@@ -21,6 +21,10 @@ Plugin + story-team-kit được đóng gói sẵn vào build Wakii (orca fork):
   schema `provides[]` tay zero-dep + two-way cross-check provides ↔ đĩa. Kit hỏng →
   desktop notification + block-all (không copy, marker giữ nguyên; lần kích hoạt
   sau retry), plugin vẫn chạy. Thiếu `kit.json` → silent no-op.
+- Sau khi kit cài thành công, worker `registerStoryMcpServer()` tự trỏ
+  `mcpServers["wakii-story"]` trong `~/.claude.json` (Claude Code user config)
+  vào `~/.claude/bin/wakii-mcp-server` — merge KHÔNG overwrite (chỉ đụng đúng 1
+  entry), ghi atomic (tmp + rename), parse fail → cảnh báo + không đụng file.
 - Fork bật `pluginSystemEnabled: true` mặc định; consent plugin vẫn duyệt 1 lần.
 
 **Update plugin/kit rồi build lại:**

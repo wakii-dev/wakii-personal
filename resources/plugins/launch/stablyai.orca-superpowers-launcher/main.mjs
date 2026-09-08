@@ -24,7 +24,7 @@
 import directives from './directives.json' with { type: 'json' }
 import { execFile as execFileCb } from 'node:child_process'
 import { promisify } from 'node:util'
-import { accessSync, readFileSync, existsSync, mkdirSync, readdirSync, cpSync, rmSync, writeFileSync, chmodSync, statSync } from 'node:fs'
+import { accessSync, readFileSync, existsSync, mkdirSync, readdirSync, cpSync, rmSync, writeFileSync, chmodSync, statSync, renameSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 const execFileAsync = promisify(execFileCb)
 
@@ -705,6 +705,7 @@ function notifyKitBlocked(orca, summary) {
 // Testability: named export + injectable seams — `root` (destination, default
 // ~/.claude) và `kitRoot` (nguồn bundle) để negative harness chạy trên temp
 // dirs, KHÔNG BAO GIỜ chạm HOME thật. Trả true = cài/đã-cứu/skip, false = blocked.
+let kitCopyRan = false  // copy thật sự chạy lần activate này (marker-skip = false)
 export function installKit(orca, { root, kitRoot: kitRootOverride } = {}) {
   try {
     const kitRoot = kitRootOverride || join(fileURLToPath(new URL('.', import.meta.url)), 'kit')
@@ -742,6 +743,7 @@ export function installKit(orca, { root, kitRoot: kitRootOverride } = {}) {
     }
     mkdirSync(claude, { recursive: true })
     writeFileSync(marker, String(manifest.version))
+    kitCopyRan = true
     orca.log('story-team-kit self-installed: v' + manifest.version)
     return true
   } catch (err) {
@@ -751,8 +753,71 @@ export function installKit(orca, { root, kitRoot: kitRootOverride } = {}) {
   }
 }
 
+// ---- wakii-story MCP auto-register (Claude Code user config) ----
+// Trỏ mcpServers["wakii-story"] trong ~/.claude.json (config LỚN chứa nhiều
+// state của Claude Code) vào bin kit vừa cài. Merge KHÔNG overwrite: chỉ đụng
+// đúng 1 entry, mọi field/entry khác giữ nguyên; entry đúng command thì skip
+// (idempotent). Parse fail → cảnh báo + KHÔNG đụng file (không ghi đè config
+// hỏng của user). Ghi atomic: tmp cùng thư mục → rename, giữ file mode cũ.
+// Injectable seam `configPath` cho test — KHÔNG BAO GIỜ ghi HOME thật trong test.
+const STORY_MCP_NAME = 'wakii-story'
+const STORY_MCP_BIN = 'wakii-mcp-server'
+
+export function registerStoryMcpServer(orca, binDir, { configPath } = {}) {
+  try {
+    const cfgPath = configPath || join(process.env.HOME || '', '.claude.json')
+    const command = join(binDir, STORY_MCP_BIN)
+    let config
+    try {
+      config = JSON.parse(readFileSync(cfgPath, 'utf8'))
+    } catch (err) {
+      if (existsSync(cfgPath)) {
+        orca.log(`wakii-story MCP: skip — ${cfgPath} đọc/parse lỗi (${err.message}), không đụng file`)
+        return false
+      }
+      config = {} // chưa có file → tạo minimal
+    }
+    if (!config || typeof config !== 'object' || Array.isArray(config)) {
+      orca.log(`wakii-story MCP: skip — ${cfgPath} không phải JSON object, không đụng file`)
+      return false
+    }
+    if (config.mcpServers !== undefined && (config.mcpServers === null || typeof config.mcpServers !== 'object' || Array.isArray(config.mcpServers))) {
+      orca.log('wakii-story MCP: skip — mcpServers không phải object, không đụng file')
+      return false
+    }
+    const servers = config.mcpServers || {}
+    const existing = servers[STORY_MCP_NAME]
+    const existingCommand = existing && typeof existing === 'object' ? existing.command : undefined
+    if (existingCommand === command) return true // idempotent
+    servers[STORY_MCP_NAME] = { type: 'stdio', command, args: [] }
+    config.mcpServers = servers
+    const tmp = `${cfgPath}.wakii-story-${process.pid}.tmp`
+    try {
+      writeFileSync(tmp, JSON.stringify(config, null, 2) + '\n')
+      let mode = 0o600
+      try { mode = statSync(cfgPath).mode & 0o777 } catch { /* file mới */ }
+      chmodSync(tmp, mode)
+      renameSync(tmp, cfgPath)
+    } catch (err) {
+      try { rmSync(tmp, { force: true }) } catch { /* best-effort */ }
+      throw err
+    }
+    orca.log(`wakii-story MCP: ${existing ? 'updated' : 'registered'} mcpServers["${STORY_MCP_NAME}"] → ${command}`)
+    return true
+  } catch (err) {
+    try { orca.log('wakii-story MCP register failed: ' + (err instanceof Error ? err.message : String(err))) } catch { /* log channel chết */ }
+    return false
+  }
+}
+
 export default function activate(orca) {
-  installKit(orca)
+  const kitOk = installKit(orca)
+  // wakii-story MCP: register khi kit copy chạy thật, hoặc marker-skip mà bin
+  // thiếu (bên trong tự skip khi entry đúng command)
+  const claudeHome = join(process.env.HOME || '', '.claude')
+  if (kitOk && (kitCopyRan || !existsSync(join(claudeHome, 'bin', STORY_MCP_BIN)))) {
+    registerStoryMcpServer(orca, join(claudeHome, 'bin'))
+  }
   // Story-request poll: panel writes story.request {linear} (fork: panel can
   // storage.set) → worker finds the bracket file with that linear ID and loads it.
   let lastReqAt = 0
