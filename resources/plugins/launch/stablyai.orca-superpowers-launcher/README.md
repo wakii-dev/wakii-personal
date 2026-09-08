@@ -25,6 +25,9 @@ Plugin + story-team-kit được đóng gói sẵn vào build Wakii (orca fork):
   `mcpServers["wakii-story"]` trong `~/.claude.json` (Claude Code user config)
   vào `~/.claude/bin/wakii-mcp-server` — merge KHÔNG overwrite (chỉ đụng đúng 1
   entry), ghi atomic (tmp + rename), parse fail → cảnh báo + không đụng file.
+  Máy có cài Kiro (`~/.kiro` tồn tại) thì `registerStoryMcpKiro()` ghi thêm vào
+  `~/.kiro/settings/mcp.json` (entry Kiro: `command`/`args`/`disabled`), cùng
+  merge-atomic semantics; không có `~/.kiro` → skip.
 - Fork bật `pluginSystemEnabled: true` mặc định; consent plugin vẫn duyệt 1 lần.
 
 **Update plugin/kit rồi build lại:**

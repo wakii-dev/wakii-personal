@@ -215,7 +215,7 @@ async function sendToTerminal(orca, text, { terminalId } = {}) {
 // Fallback source: issues-with-children from Linear (no bracket file yet).
 
 import { readFile, readdir, writeFile, unlink } from 'node:fs/promises'
-import { join, basename } from 'node:path'
+import { join, basename, dirname } from 'node:path'
 import { tmpdir } from 'node:os'
 
 async function worktreeRoot(orca) {
@@ -753,44 +753,45 @@ export function installKit(orca, { root, kitRoot: kitRootOverride } = {}) {
   }
 }
 
-// ---- wakii-story MCP auto-register (Claude Code user config) ----
-// Trỏ mcpServers["wakii-story"] trong ~/.claude.json (config LỚN chứa nhiều
-// state của Claude Code) vào bin kit vừa cài. Merge KHÔNG overwrite: chỉ đụng
-// đúng 1 entry, mọi field/entry khác giữ nguyên; entry đúng command thì skip
-// (idempotent). Parse fail → cảnh báo + KHÔNG đụng file (không ghi đè config
-// hỏng của user). Ghi atomic: tmp cùng thư mục → rename, giữ file mode cũ.
-// Injectable seam `configPath` cho test — KHÔNG BAO GIỜ ghi HOME thật trong test.
+// ---- wakii-story MCP auto-register (Claude Code ~/.claude.json + Kiro ~/.kiro) ----
+// Trỏ mcpServers["wakii-story"] vào bin kit vừa cài, trên config của từng MCP
+// host. Merge KHÔNG overwrite: chỉ đụng đúng 1 entry, mọi field/entry khác giữ
+// nguyên; entry đúng command thì skip (idempotent). Parse fail → cảnh báo +
+// KHÔNG đụng file (không ghi đè config hỏng của user). Ghi atomic: tmp cùng
+// thư mục → rename, giữ file mode cũ. Injectable seams (`configPath`/`kiroHome`)
+// cho test — KHÔNG BAO GIỜ ghi HOME thật trong test.
 const STORY_MCP_NAME = 'wakii-story'
 const STORY_MCP_BIN = 'wakii-mcp-server'
 
-export function registerStoryMcpServer(orca, binDir, { configPath } = {}) {
+// Shared merge cho mọi host config. Trả 'registered'|'updated'|'skipped',
+// hoặc null khi skip/fail (đã log). logTag chỉ để phân biệt nguồn trong log.
+function mergeStoryMcpEntry(orca, cfgPath, entry, logTag) {
   try {
-    const cfgPath = configPath || join(process.env.HOME || '', '.claude.json')
-    const command = join(binDir, STORY_MCP_BIN)
     let config
     try {
       config = JSON.parse(readFileSync(cfgPath, 'utf8'))
     } catch (err) {
       if (existsSync(cfgPath)) {
-        orca.log(`wakii-story MCP: skip — ${cfgPath} đọc/parse lỗi (${err.message}), không đụng file`)
-        return false
+        orca.log(`wakii-story MCP (${logTag}): skip — ${cfgPath} đọc/parse lỗi (${err.message}), không đụng file`)
+        return null
       }
-      config = {} // chưa có file → tạo minimal
+      config = {} // chưa có file → tạo mới
     }
     if (!config || typeof config !== 'object' || Array.isArray(config)) {
-      orca.log(`wakii-story MCP: skip — ${cfgPath} không phải JSON object, không đụng file`)
-      return false
+      orca.log(`wakii-story MCP (${logTag}): skip — ${cfgPath} không phải JSON object, không đụng file`)
+      return null
     }
     if (config.mcpServers !== undefined && (config.mcpServers === null || typeof config.mcpServers !== 'object' || Array.isArray(config.mcpServers))) {
-      orca.log('wakii-story MCP: skip — mcpServers không phải object, không đụng file')
-      return false
+      orca.log(`wakii-story MCP (${logTag}): skip — mcpServers không phải object, không đụng file`)
+      return null
     }
     const servers = config.mcpServers || {}
     const existing = servers[STORY_MCP_NAME]
     const existingCommand = existing && typeof existing === 'object' ? existing.command : undefined
-    if (existingCommand === command) return true // idempotent
-    servers[STORY_MCP_NAME] = { type: 'stdio', command, args: [] }
+    if (existingCommand === entry.command) return 'skipped' // idempotent
+    servers[STORY_MCP_NAME] = entry
     config.mcpServers = servers
+    mkdirSync(dirname(cfgPath), { recursive: true })
     const tmp = `${cfgPath}.wakii-story-${process.pid}.tmp`
     try {
       writeFileSync(tmp, JSON.stringify(config, null, 2) + '\n')
@@ -802,10 +803,45 @@ export function registerStoryMcpServer(orca, binDir, { configPath } = {}) {
       try { rmSync(tmp, { force: true }) } catch { /* best-effort */ }
       throw err
     }
-    orca.log(`wakii-story MCP: ${existing ? 'updated' : 'registered'} mcpServers["${STORY_MCP_NAME}"] → ${command}`)
+    return existing ? 'updated' : 'registered'
+  } catch (err) {
+    try { orca.log('wakii-story MCP register failed: ' + (err instanceof Error ? err.message : String(err))) } catch { /* log channel chết */ }
+    return null
+  }
+}
+
+// Claude Code: ~/.claude.json (config LỚN chứa nhiều state — merge cẩn thận).
+export function registerStoryMcpServer(orca, binDir, { configPath } = {}) {
+  try {
+    const cfgPath = configPath || join(process.env.HOME || '', '.claude.json')
+    const command = join(binDir, STORY_MCP_BIN)
+    const action = mergeStoryMcpEntry(orca, cfgPath, { type: 'stdio', command, args: [] }, 'claude')
+    if (!action) return false
+    if (action !== 'skipped') orca.log(`wakii-story MCP: ${action} mcpServers["${STORY_MCP_NAME}"] → ${command}`)
     return true
   } catch (err) {
     try { orca.log('wakii-story MCP register failed: ' + (err instanceof Error ? err.message : String(err))) } catch { /* log channel chết */ }
+    return false
+  }
+}
+
+// Kiro: ~/.kiro/settings/mcp.json — chỉ chạy khi máy có cài Kiro (~/.kiro tồn
+// tại). Entry Kiro không có "type", có "disabled": false.
+export function registerStoryMcpKiro(orca, binDir, { kiroHome } = {}) {
+  try {
+    const home = kiroHome || join(process.env.HOME || '', '.kiro')
+    if (!existsSync(home)) {
+      orca.log('wakii-story MCP (kiro): skip — không có ~/.kiro')
+      return false
+    }
+    const cfgPath = join(home, 'settings', 'mcp.json')
+    const command = join(binDir, STORY_MCP_BIN)
+    const action = mergeStoryMcpEntry(orca, cfgPath, { command, args: [], disabled: false }, 'kiro')
+    if (!action) return false
+    if (action !== 'skipped') orca.log(`wakii-story MCP (kiro): ${action} mcpServers["${STORY_MCP_NAME}"] → ${command}`)
+    return true
+  } catch (err) {
+    try { orca.log('wakii-story MCP (kiro) register failed: ' + (err instanceof Error ? err.message : String(err))) } catch { /* log channel chết */ }
     return false
   }
 }
@@ -817,6 +853,7 @@ export default function activate(orca) {
   const claudeHome = join(process.env.HOME || '', '.claude')
   if (kitOk && (kitCopyRan || !existsSync(join(claudeHome, 'bin', STORY_MCP_BIN)))) {
     registerStoryMcpServer(orca, join(claudeHome, 'bin'))
+    registerStoryMcpKiro(orca, join(claudeHome, 'bin')) // tự skip khi máy không có ~/.kiro
   }
   // Story-request poll: panel writes story.request {linear} (fork: panel can
   // storage.set) → worker finds the bracket file with that linear ID and loads it.

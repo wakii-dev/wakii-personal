@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// Zero-dep test cho registerStoryMcpServer (wakii-dev/wakii#5) — merge không
-// overwrite ~/.claude.json. Mock orca (capture log) + configPath trong tmpdir();
-// KHÔNG BAO GIỜ chạm ~/.claude.json thật: cuối run so raw bytes HOME trước/sau
+// Zero-dep test cho registerStoryMcpServer + registerStoryMcpKiro
+// (wakii-dev/wakii#5) — merge không overwrite ~/.claude.json và
+// ~/.kiro/settings/mcp.json. Mock orca (capture log) + injectable path trong
+// tmpdir(); KHÔNG BAO GIỜ chạm file thật: cuối run so raw bytes HOME trước/sau
 // — lệch = FAIL cứng.
 // Chạy: node tests/register-story-mcp-tests.mjs  (exit 0 = pass)
 // KIT_MAIN=<path main.mjs> — override target.
@@ -12,7 +13,7 @@ import { fileURLToPath } from 'node:url'
 
 const testsDir = dirname(fileURLToPath(import.meta.url))
 const mainPath = resolve(testsDir, process.env.KIT_MAIN || '../main.mjs')
-const { registerStoryMcpServer } = await import(mainPath)
+const { registerStoryMcpServer, registerStoryMcpKiro } = await import(mainPath)
 
 const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
@@ -68,9 +69,11 @@ async function runCase(caseId, fn) {
   }
 }
 
-// HOME guard: ~/.claude.json không được đụng trong toàn bộ run
+// HOME guard: file thật không được đụng trong toàn bộ run
 const homeCfg = join(process.env.HOME || '', '.claude.json')
 const homeBefore = existsSync(homeCfg) ? readFileSync(homeCfg) : null
+const kiroCfg = join(process.env.HOME || '', '.kiro', 'settings', 'mcp.json')
+const kiroBefore = existsSync(kiroCfg) ? readFileSync(kiroCfg) : null
 
 // [1] file chưa tồn tại → tạo minimal, KHÔNG field lạ
 await runCase('[1] fresh-create', async () => {
@@ -165,12 +168,78 @@ await runCase('[6] mcpServers-not-object', async () => {
   check('[6]', 'log cảnh báo', orca.calls.logs.length === 1 && /mcpServers/.test(orca.calls.logs[0]), JSON.stringify(orca.calls.logs))
 })
 
+// ---- Kiro (~/.kiro/settings/mcp.json) ---------------------------------------
+const KIRO_ENTRY = { command: EXPECTED_COMMAND, args: [], disabled: false }
+
+// [k1] ~/.kiro có sẵn + chưa có mcp.json → tạo đúng format Kiro
+await runCase('[k1] kiro-fresh-create', async () => {
+  const kiroHome = tempDir('k1') // chính nó là ~/.kiro giả
+  const orca = mockOrca()
+  const r = registerStoryMcpKiro(orca, BIN_DIR, { kiroHome })
+  check('[k1]', 'return true', r === true, `got ${r}`)
+  const p = join(kiroHome, 'settings', 'mcp.json')
+  check('[k1]', 'settings/mcp.json được tạo', existsSync(p))
+  const cfg = JSON.parse(readFileSync(p, 'utf8'))
+  check('[k1]', 'đúng format Kiro (command/args/disabled, không type)', sameJson(cfg, { mcpServers: { 'wakii-story': KIRO_ENTRY } }), JSON.stringify(cfg))
+  check('[k1]', 'log đúng 1 dòng "registered"', orca.calls.logs.length === 1 && orca.calls.logs[0].includes('registered'), JSON.stringify(orca.calls.logs))
+  check('[k1]', 'không sót tmp', noTmpLeftover(join(kiroHome, 'settings')))
+})
+
+// [k2] ~/.kiro không có → skip hoàn toàn + log 1 dòng
+await runCase('[k2] kiro-absent-skip', async () => {
+  const kiroHome = join(tempDir('k2'), 'khong-ton-tai')
+  const orca = mockOrca()
+  const r = registerStoryMcpKiro(orca, BIN_DIR, { kiroHome })
+  check('[k2]', 'return false (skip)', r === false, `got ${r}`)
+  check('[k2]', 'log đúng 1 dòng skip', orca.calls.logs.length === 1 && /skip/i.test(orca.calls.logs[0]), JSON.stringify(orca.calls.logs))
+  check('[k2]', 'KHÔNG tạo file/thư mục nào', !existsSync(kiroHome))
+})
+
+// [k3] merge giữ entry khác + field khác; idempotent lần 2
+await runCase('[k3] kiro-merge-idempotent', async () => {
+  const kiroHome = tempDir('k3')
+  const p = join(kiroHome, 'settings', 'mcp.json')
+  mkdirSync(join(kiroHome, 'settings'), { recursive: true })
+  const before = {
+    autoUpdaterConfig: { channel: 'stable' },
+    mcpServers: { foo: { command: '/bin/foo', args: [], disabled: false } }
+  }
+  writeFileSync(p, JSON.stringify(before, null, 2))
+  const orca = mockOrca()
+  const r1 = registerStoryMcpKiro(orca, BIN_DIR, { kiroHome })
+  const cfg = JSON.parse(readFileSync(p, 'utf8'))
+  check('[k3]', 'return true (lần 1)', r1 === true, `got ${r1}`)
+  check('[k3]', 'foo + field ngoài giữ nguyên', sameJson(cfg.mcpServers.foo, before.mcpServers.foo) && sameJson(cfg.autoUpdaterConfig, before.autoUpdaterConfig), JSON.stringify(cfg))
+  check('[k3]', 'wakii-story đúng entry Kiro', sameJson(cfg.mcpServers['wakii-story'], KIRO_ENTRY), JSON.stringify(cfg.mcpServers['wakii-story']))
+  const rawAfterFirst = readFileSync(p, 'utf8')
+  const r2 = registerStoryMcpKiro(mockOrca(), BIN_DIR, { kiroHome })
+  check('[k3]', 'lần 2 idempotent: return true + raw KHÔNG đổi', r2 === true && readFileSync(p, 'utf8') === rawAfterFirst)
+})
+
+// [k4] mcp.json hỏng → KHÔNG ghi + log cảnh báo
+await runCase('[k4] kiro-corrupt-json', async () => {
+  const kiroHome = tempDir('k4')
+  const p = join(kiroHome, 'settings', 'mcp.json')
+  mkdirSync(join(kiroHome, 'settings'), { recursive: true })
+  writeFileSync(p, '{oops not json')
+  const rawBefore = readFileSync(p, 'utf8')
+  const orca = mockOrca()
+  const r = registerStoryMcpKiro(orca, BIN_DIR, { kiroHome })
+  check('[k4]', 'return false (skip)', r === false, `got ${r}`)
+  check('[k4]', 'raw file KHÔNG đổi', readFileSync(p, 'utf8') === rawBefore)
+  check('[k4]', 'log cảnh báo đúng 1 dòng', orca.calls.logs.length === 1 && /skip/i.test(orca.calls.logs[0]), JSON.stringify(orca.calls.logs))
+})
+
 // ---- HOME guard (exit criterion cứng) ---------------------------------------
 console.log('\n== HOME guard ==')
 const homeAfter = existsSync(homeCfg) ? readFileSync(homeCfg) : null
 check('guard', '~/.claude.json thật không đổi', homeBefore === null
   ? homeAfter === null
   : (homeAfter !== null && homeBefore.equals(homeAfter)))
+const kiroAfter = existsSync(kiroCfg) ? readFileSync(kiroCfg) : null
+check('guard', '~/.kiro/settings/mcp.json thật không đổi', kiroBefore === null
+  ? kiroAfter === null
+  : (kiroAfter !== null && kiroBefore.equals(kiroAfter)))
 
 // dọn temp dirs
 for (const d of tempDirs) rmSync(d, { recursive: true, force: true })
@@ -180,4 +249,4 @@ if (failures.length) {
   console.log('FAILURES:\n- ' + failures.join('\n- '))
   process.exit(1)
 }
-console.log('HARNESS GREEN (6 cases + HOME guard)')
+console.log('HARNESS GREEN (6 claude cases + 4 kiro cases + HOME guard)')
