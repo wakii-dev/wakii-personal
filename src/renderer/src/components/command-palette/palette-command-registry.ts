@@ -246,3 +246,18 @@ export function executePaletteCommand(entry: PaletteCommandEntry): boolean {
   entry.run()
   return true
 }
+
+/**
+ * QĐ-12 consumers (SF-2/3/4) with closure `run`s register their English title
+ * fallbacks here so the palette renders text before locale catalogs catch up.
+ */
+export function registerPaletteCommandTextFallbacks(
+  fallbacks: ReadonlyMap<string, { title: string; description?: string }>
+): void {
+  for (const [id, text] of fallbacks) {
+    TITLE_FALLBACKS.set(id, text.title)
+    if (text.description) {
+      DESCRIPTION_FALLBACKS.set(id, text.description)
+    }
+  }
+}
