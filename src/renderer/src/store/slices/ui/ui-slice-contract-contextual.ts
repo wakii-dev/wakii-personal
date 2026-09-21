@@ -41,6 +41,7 @@ export type UISliceContextual = {
     | 'confirm-remove-folder'
     | 'add-repo'
     | 'quick-open'
+    | 'command-palette'
     | 'worktree-palette'
     | 'workspace-cleanup'
     | 'project-added'
@@ -53,6 +54,9 @@ export type UISliceContextual = {
   modalData: Record<string, unknown>
   openModal: (modal: UISliceContextual['activeModal'], data?: Record<string, unknown>) => void
   closeModal: () => void
+  /** ⌘⇧P palette "recently run" list (LRU, newest first) — persisted via PersistedUIState. */
+  commandPaletteRecentIds: string[]
+  recordCommandPaletteRun: (commandId: string) => void
   featureTipsSeenIds: FeatureTipId[]
   markFeatureTipsSeen: (ids: FeatureTipId[]) => void
   featureInteractions: FeatureInteractionState

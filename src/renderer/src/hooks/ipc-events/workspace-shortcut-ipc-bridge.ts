@@ -1,4 +1,5 @@
 import { TOGGLE_QUICK_COMMANDS_MENU_EVENT } from '@/lib/quick-commands-menu-events'
+import { toggleCommandPaletteModal } from '@/store/slices/ui/ui-slice-command-palette-actions'
 import { TOGGLE_WORKSPACE_BOARD_EVENT } from '@/components/sidebar/useWorkspaceBoardPanel'
 import { activateTabNumberShortcut } from '@/lib/tab-number-shortcuts'
 import { emitCmdJRowIndexJump } from '@/lib/cmd-j-row-index-jump'
@@ -18,6 +19,12 @@ export function registerWorkspaceShortcutIpcBridge(unsubs: (() => void)[]): void
       if (store.activeView === 'terminal' && store.activeWorktreeId !== null) {
         store.openModal('quick-open')
       }
+    })
+  )
+
+  unsubs.push(
+    window.api.ui.onToggleCommandPalette(() => {
+      toggleCommandPaletteModal(useAppStore.getState())
     })
   )
 

@@ -26,6 +26,7 @@ export type PluginKeybindingActionId = `plugin:${string}`
 
 export type KeybindingActionId =
   | 'worktree.quickOpen'
+  | 'app.commandPalette'
   | 'worktree.palette'
   | 'worktree.navigateUp'
   | 'worktree.navigateDown'
@@ -152,6 +153,8 @@ export type KeybindingDefinition = {
   allowBareKeybindings?: boolean
   allowShiftOnlyKeybindings?: boolean
   conflictGroup?: string
+  /** Why: ⌘⇧P palette visibility (absent/true lists the action; explicit false hides it — consumed by the SF-1 command-palette registry). */
+  paletteVisible?: boolean
 }
 
 export type ModifierToken = 'Mod' | 'Cmd' | 'Ctrl' | 'Alt' | 'Shift'
