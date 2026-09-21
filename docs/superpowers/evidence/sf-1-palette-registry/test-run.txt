@@ -1,5 +1,7 @@
 SF-1 ⌘⇧P Command palette + unified registry — test run evidence
-Date: 2026-09-22 · Worktree: wakii-dev/sf-1-palette-registry · HEAD: c2b1ed911a5407e95f6e73b277e471b7c6bc376f (HEAD~1 = 46a66af64e registry commit; base = 8f0b387a48)
+Date: 2026-09-22 · Worktree: wakii-dev/sf-1-palette-registry
+Code commits: 46a66af64e (registry + fuzzy rank) → c2b1ed911a5407e95f6e73b277e471b7c6bc376f (wiring + UI) → cb22e4e080 (pinned queries + evidence)
+Base: 8f0b387a48
 
 tdd: RED→GREEN (palette-fuzzy-rank.test.ts written first — 1 RED run on a bad fixture
 ("to each reader" scored equal to the consecutive case), fixed the fixture, GREEN 15/15;
@@ -31,7 +33,7 @@ window, diagnosed and worked around):
   (seeded theme) matches the prototype: 600px solid card top 15%, flat scrim, dense
   full-bleed rows 13px, mono keybinding labels right (no chips), yellow match highlight,
   accent selected row, italic Recent group (when non-empty), hint footer. Light mode
-  auto-maps the same tokens (fresh-profile default). Files: tier2-*.png.
+  auto-maps the same tokens (fresh-profile default). Files: tier2-*.png (path docs/superpowers/evidence/sf-1-palette-registry/).
 - FLOW: ⌘⇧P opens palette → typed "settings" → Enter → REAL command ran (Settings view
   opened, screenshot tier3-after-enter-settings.png) → palette closed → ⌘⇧P reopens
   (toggle) with "Open Settings" FIRST in the list (recent LRU end-to-end) → Esc closes.
