@@ -1,0 +1,4 @@
+
+## 2026-09-22 — FI-478/SF-1 (worker session)
+- story-verify B3 đọc worktree metadata (`orca worktree list` — instance dev/prod) trỏ nhầm issue FI-306 cho worktree sf-1-palette-registry (đúng story = FI-478) → B3 FAIL kể cả khi review APPROVED locally. Suggested change: gate nên KHÔI usually cảnh báo rõ khi linear id không khớp pattern của bracket/epic (FI-306 vs FI-478 story prefix mismatch) thay vì FAIL im; hoặc cho phép run-level Linear-deferred token ghi trong bracket. Where: ~/.claude/bin/story-verify verify_sf WT_META resolution.
+- task-update từ worker terminal: `run_required` (chưa bind run) — cần `orca orchestration run-use --id <run>` trước; attempt đầu no-op an toàn (CLI tự báo effectsApplied:false). Where: orca-superpowers-workflow SKILL.md Phase 4 / orchestration skill — nêu rõ bước bind trước mutation.
