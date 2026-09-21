@@ -54,3 +54,9 @@ terminal yield" — app/terminal context × both policies), not against a live f
 terminal. Review follow-ups left as P2 notes: ⌘⇧P not forwarded from a focused browser
 guest (spec silent — follow-up SF decision), strict-schema ui.set key rejection on old
 paired hosts (convention-consistent with contextualToursAutoEligible).
+
+Fix-round (review P1 modal-clobber, hậu-chứng trên diff đã merge 8f0b387a48..5306ff1447):
+- RED: entry worktree.palette chạy qua palette giữ slot worktree-palette — test ĐỎ trên
+  base f95c01cdcd (activeModal về 'none' do closeModal() vô điều kiện).
+- GREEN: fix commit 218a021be8 — closeModal chỉ khi palette còn owning slot; palette
+  suite 39/39 + pnpm tc sạch.
