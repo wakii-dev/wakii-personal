@@ -5,6 +5,7 @@ import { useAppStore } from '@/store'
 import { getRevealAncestorDirs } from './file-explorer-paths'
 import type { DirCache } from './file-explorer-types'
 import type { FileExplorerRowProjection } from './file-explorer-row-projection'
+import { EXPLORER_REVEAL_FLASH_MS } from './useFileExplorerAutoReveal'
 
 type UseFileExplorerRevealParams = {
   activeWorktreeId: string | null
@@ -193,7 +194,7 @@ export function useFileExplorerReveal({
       flashTimeoutRef.current = window.setTimeout(() => {
         setFlashingPath((current) => (current === revealPath ? null : current))
         flashTimeoutRef.current = null
-      }, 2000)
+      }, EXPLORER_REVEAL_FLASH_MS)
     }
 
     cancelRevealScroll()
