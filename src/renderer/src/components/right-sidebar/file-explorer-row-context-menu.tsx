@@ -304,11 +304,7 @@ export function FileExplorerRowContextMenu({
       <ContextMenuItem onSelect={() => onStartRename(node)}>
         <Pencil />
         {translate('auto.components.right.sidebar.FileExplorerRow.fc747429bf', 'Rename')}
-        <ContextMenuShortcut>
-          {isMac
-            ? '↩'
-            : translate('auto.components.right.sidebar.FileExplorerRow.a06551beee', 'Enter')}
-        </ContextMenuShortcut>
+        <ContextMenuShortcut>F2</ContextMenuShortcut>
       </ContextMenuItem>
       <ContextMenuItem variant="destructive" onSelect={onRequestDelete}>
         <Trash2 />
