@@ -2,6 +2,7 @@ SF-1 ⌘⇧P Command palette + unified registry — test run evidence
 Date: 2026-09-22 · Worktree: wakii-dev/sf-1-palette-registry
 Code commits: 46a66af64e (registry + fuzzy rank) → c2b1ed911a5407e95f6e73b277e471b7c6bc376f (wiring + UI) → cb22e4e080 (pinned queries + evidence) → 39a5f01a8d (evidence slug) → 0d56abb187 (terminal-yield tests + review P2 fixes)
 Base: 8f0b387a48
+Merge vào story: 5306ff1447 (no-ff) · story head sau improvements-log: ac991be151
 
 tdd: RED→GREEN (palette-fuzzy-rank.test.ts written first — 1 RED run on a bad fixture
 ("to each reader" scored equal to the consecutive case), fixed the fixture, GREEN 15/15;
