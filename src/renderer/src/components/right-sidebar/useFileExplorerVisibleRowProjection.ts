@@ -14,6 +14,7 @@ import {
   type FileExplorerNameFilterProjectionSource
 } from './file-explorer-name-filter-projection'
 import { useFileExplorerIgnoredPaths } from './use-file-explorer-ignored-paths'
+import { foldCompactDirectoryChain } from './file-explorer-compact-folders'
 
 const EMPTY_RELATIVE_PATHS: string[] = []
 
@@ -23,6 +24,7 @@ type VisibleFileExplorerRowProjectionOptions = {
   nameFilterCollapsedPaths?: ReadonlySet<string> | null
   showDotfiles: boolean
   showGitIgnoredFiles: boolean
+  compactFolders?: boolean
 }
 
 type VisibleFileExplorerRowProjectionInput = {
@@ -88,7 +90,7 @@ export function createVisibleFileExplorerRowProjection(
     return !options.showGitIgnoredFiles && isPathIgnored(options.ignoredSet, row.relativePath)
   }
 
-  const visitChildren = (parentPath: string): void => {
+  const visitChildren = (parentPath: string, depthDelta: number): void => {
     const cached = dirCache[parentPath]
     if (!cached?.children) {
       return
@@ -97,14 +99,28 @@ export function createVisibleFileExplorerRowProjection(
       if (shouldHideRow(row)) {
         continue
       }
-      visibleFlatRows.push(row)
-      rowsByPath.set(row.path, row)
+      if (options.compactFolders) {
+        const folded = foldCompactDirectoryChain(row, {
+          dirCache,
+          expanded,
+          isRowHidden: shouldHideRow
+        })
+        if (folded) {
+          visibleFlatRows.push(folded.node)
+          rowsByPath.set(folded.node.path, folded.node)
+          visitChildren(folded.node.path, folded.childDepthDelta)
+          continue
+        }
+      }
+      const displayRow = depthDelta === 0 ? row : { ...row, depth: row.depth + depthDelta }
+      visibleFlatRows.push(displayRow)
+      rowsByPath.set(displayRow.path, displayRow)
       if (row.isDirectory && expanded.has(row.path)) {
-        visitChildren(row.path)
+        visitChildren(row.path, depthDelta)
       }
     }
   }
-  visitChildren(worktreePath)
+  visitChildren(worktreePath, 0)
 
   return createFileExplorerRowProjectionFromParts(visibleFlatRows, rowsByPath)
 }
@@ -165,6 +181,7 @@ export function useFileExplorerVisibleRowProjection(
   const settings = useAppStore((s) => s.settings)
   const updateSettings = useAppStore((s) => s.updateSettings)
   const showGitIgnoredFiles = settings?.showGitIgnoredFiles ?? true
+  const compactFolders = settings?.explorerCompactFolders ?? true
   const rebuiltRelativePaths = useMemo(
     () =>
       activeRepoSupportsGit
@@ -203,7 +220,8 @@ export function useFileExplorerVisibleRowProjection(
           nameFilter,
           nameFilterCollapsedPaths,
           showDotfiles,
-          showGitIgnoredFiles
+          showGitIgnoredFiles,
+          compactFolders
         }
       ),
     [
@@ -212,6 +230,7 @@ export function useFileExplorerVisibleRowProjection(
       ignoredSet,
       nameFilter,
       nameFilterCollapsedPaths,
+      compactFolders,
       showDotfiles,
       showGitIgnoredFiles,
       worktreePath

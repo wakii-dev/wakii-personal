@@ -15,6 +15,12 @@ export type TreeNode = {
   depth: number
   /** Host snapshot that produced this node. Destructive actions fail closed without it. */
   operationOwner?: FileExplorerOperationOwner
+  /**
+   * Compact-folders display node only: real directory paths merged into this
+   * row, shallow → deep (the last entry equals `path`). Toggling the row must
+   * collapse every dir in the chain, not just the deepest one.
+   */
+  compactChainPaths?: string[]
 }
 
 /** Why no `loading` here: see file-explorer-loading-dirs.ts — identity changes re-walk the tree. */

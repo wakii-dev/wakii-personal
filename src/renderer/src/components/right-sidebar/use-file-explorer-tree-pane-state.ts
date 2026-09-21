@@ -1,5 +1,5 @@
 import type { Dispatch, RefObject, SetStateAction } from 'react'
-import { useMemo, useRef } from 'react'
+import { useCallback, useMemo, useRef } from 'react'
 import { useAppStore } from '@/store'
 import { getRuntimeEnvironmentIdForWorktree } from '@/lib/worktree-runtime-owner'
 import { useWorkspaceFileBrowserActionPredicate } from '@/lib/file-preview'
@@ -117,6 +117,7 @@ export function useFileExplorerTreePaneState({
     getRuntimeEnvironmentIdForWorktree(s, activeWorktreeId)
   )
   const toggleDir = useAppStore((s) => s.toggleDir)
+  const toggleCompactDir = useAppStore((s) => s.toggleCompactDir)
   const openFile = useAppStore((s) => s.openFile)
   const makePreviewFilePermanent = useAppStore((s) => s.makePreviewFilePermanent)
   const gitStatusByWorktree = useAppStore((s) => s.gitStatusByWorktree)
@@ -135,6 +136,20 @@ export function useFileExplorerTreePaneState({
     [activeRepo?.connectionId, activeRuntimeEnvironmentId, activeWorktreeId, worktreePath]
   )
   const isWindows = useMemo(() => navigator.userAgent.includes('Windows'), [])
+
+  // Why: compact-folder rows merge a chain of real dirs, so collapsing must remove
+  // every chain dir — plain toggleDir on the deepest path would leave the chain intact.
+  const toggleDirResolved = useCallback(
+    (worktreeId: string, dirPath: string) => {
+      const chain = rowProjection.getRowByPath(dirPath)?.compactChainPaths
+      if (chain && chain.length > 0) {
+        toggleCompactDir(worktreeId, chain)
+        return
+      }
+      toggleDir(worktreeId, dirPath)
+    },
+    [rowProjection, toggleCompactDir, toggleDir]
+  )
 
   const entries = useMemo(
     () => (activeWorktreeId ? (gitStatusByWorktree[activeWorktreeId] ?? []) : []),
@@ -230,7 +245,7 @@ export function useFileExplorerTreePaneState({
     runtimeEnvironmentId: activeRuntimeEnvironmentId,
     openFile,
     makePreviewFilePermanent,
-    toggleDir: hasNameFilter ? handleToggleNameFilterDir : toggleDir,
+    toggleDir: hasNameFilter ? handleToggleNameFilterDir : toggleDirResolved,
     loadDir,
     statPath,
     authorizeExternalPath: window.api.fs.authorizeExternalPath,
@@ -257,7 +272,7 @@ export function useFileExplorerTreePaneState({
     refreshDir,
     handleClick: handlers.handleClick,
     cancelPendingDirToggle: handlers.cancelPendingDirToggle,
-    toggleDir: hasNameFilter ? handleToggleNameFilterDir : toggleDir,
+    toggleDir: hasNameFilter ? handleToggleNameFilterDir : toggleDirResolved,
     scrollToIndex: rowScrolling.scrollToIndex
   })
 
