@@ -130,7 +130,10 @@ function CommandPaletteContent({ visible }: { visible: boolean }): React.JSX.Ele
       recordCommandPaletteRun(entry.id)
       // Why: the command owns whatever focus it needs next; don't restore to the pre-palette surface.
       skipReturnFocus()
-      closeModal()
+      // Why: a modal-opening entry (⌘J palette, composer, …) claims the slot synchronously — close only while the palette still owns it.
+      if (useAppStore.getState().activeModal === 'command-palette') {
+        closeModal()
+      }
     },
     [closeModal, recordCommandPaletteRun, skipReturnFocus]
   )
