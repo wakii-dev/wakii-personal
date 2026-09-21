@@ -89,11 +89,11 @@ export function useFileDeletion({
             description: node.isDirectory
               ? translate(
                   'auto.components.right.sidebar.useFileDeletion.7fb9435c86',
-                  'This permanently deletes the directory and its contents on the remote host. This cannot be undone.'
+                  'This permanently deletes the directory and its contents on the remote host. The remote host has no trash, so this cannot be undone.'
                 )
               : translate(
                   'auto.components.right.sidebar.useFileDeletion.23e98f192f',
-                  'This permanently deletes the file on the remote host. This cannot be undone.'
+                  'This permanently deletes the file on the remote host. The remote host has no trash, so this cannot be undone.'
                 ),
             confirmLabel: translate(
               'auto.components.right.sidebar.useFileDeletion.92276aceb7',

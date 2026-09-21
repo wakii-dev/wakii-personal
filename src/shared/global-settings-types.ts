@@ -92,6 +92,10 @@ export type GlobalSettings = {
   editorFontFamily?: string
   /** Defaults on for profiles saved before file-editor wrapping became configurable. */
   editorWordWrap?: boolean
+  /** Explorer auto-reveals + scrolls to the active editor file. Optional for pre-SF-2 profiles; readers default to true. */
+  explorerAutoReveal?: boolean
+  /** Explorer merges single-child directory chains into one compressed node (VSCode parity). Optional for pre-SF-2 profiles; readers default to true. */
+  explorerCompactFolders?: boolean
   /** Persisted opt-out for browser spellcheck noise in rich Markdown editing surfaces. */
   richMarkdownSpellcheckEnabled?: boolean
   /** Whether local markdown review note controls and the review panel are shown. */
