@@ -1,5 +1,6 @@
 const LAZY_MODAL_IDS = [
   'quick-open',
+  'command-palette',
   'worktree-palette',
   'workspace-cleanup',
   'setup-guide',

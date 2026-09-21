@@ -19,6 +19,7 @@ import type {
   PhysicalModifierToken
 } from '../../../shared/keybindings'
 import { shortcutPlatform } from './app-window-chrome'
+import { createPaletteCommandHandlerEntries } from './app-command-handlers-palette'
 
 type AppStoreState = ReturnType<typeof useAppStore.getState>
 
@@ -147,6 +148,12 @@ export function createAppCommandHandlers(
       : false
 
   return new Map<KeybindingActionId, () => boolean>([
+    ...createPaletteCommandHandlerEntries({
+      actions,
+      canRevealRightSidebar,
+      claim,
+      keybindingContext
+    }),
     [
       'worktree.history.back',
       () => {

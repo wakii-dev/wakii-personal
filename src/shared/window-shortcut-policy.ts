@@ -32,6 +32,7 @@ export type WindowShortcutAction =
   | { type: 'openSettings' }
   | { type: 'forceReload' }
   | { type: 'toggleWorktreePalette' }
+  | { type: 'toggleCommandPalette' }
   | { type: 'toggleFloatingTerminal' }
   | { type: 'toggleLeftSidebar' }
   | { type: 'toggleRightSidebar' }
@@ -134,37 +135,7 @@ function actionMatches(
   return keybindingMatchesAction(actionId, input, platform, keybindings, options)
 }
 
-export function nativeZoomCommandMatchesKeybindings(
-  direction: 'in' | 'out',
-  platform: NodeJS.Platform,
-  keybindings?: KeybindingOverrides,
-  options: KeybindingMatchOptions = {}
-): boolean {
-  const primary =
-    platform === 'darwin' ? { meta: true, control: false } : { meta: false, control: true }
-  const actionId = direction === 'in' ? 'zoom.in' : 'zoom.out'
-  const candidates =
-    direction === 'in'
-      ? [
-          { key: '=', code: 'Equal', shift: false },
-          { key: '+', code: 'Equal', shift: true },
-          { key: 'Add', code: 'NumpadAdd', shift: false }
-        ]
-      : [
-          { key: '-', code: 'Minus', shift: false },
-          { key: 'Subtract', code: 'NumpadSubtract', shift: false }
-        ]
-
-  return candidates.some((candidate) =>
-    keybindingMatchesAction(
-      actionId,
-      { ...primary, alt: false, ...candidate },
-      platform,
-      keybindings,
-      options
-    )
-  )
-}
+export { nativeZoomCommandMatchesKeybindings } from './window-shortcut-policy-zoom'
 
 export function resolveWindowShortcutAction(
   input: WindowShortcutInput,
@@ -224,6 +195,16 @@ export function resolveWindowShortcutAction(
 
   if (actionMatches('worktree.quickOpen', input, platform, keybindings, options)) {
     return { type: 'openQuickOpen' }
+  }
+
+  // Why: the command palette always yields to a focused terminal (SF-1 acceptance) — the
+  // chord must reach the PTY under orca-first AND terminal-first, so the context gate here
+  // is stricter than keybindingIsActiveInContext.
+  if (
+    options.context !== 'terminal' &&
+    actionMatches('app.commandPalette', input, platform, keybindings, options)
+  ) {
+    return { type: 'toggleCommandPalette' }
   }
 
   // Why: Cmd/Ctrl+N opens the new-workspace composer. Routed through the
@@ -311,6 +292,8 @@ export function getWindowShortcutActionId(action: WindowShortcutAction): Keybind
       return 'app.forceReload'
     case 'toggleWorktreePalette':
       return 'worktree.palette'
+    case 'toggleCommandPalette':
+      return 'app.commandPalette'
     case 'toggleFloatingTerminal':
       return 'floatingTerminal.toggle'
     case 'toggleLeftSidebar':

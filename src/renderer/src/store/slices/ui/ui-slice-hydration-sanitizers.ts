@@ -16,6 +16,8 @@ import {
 } from '../../../../../shared/execution-host'
 import { persistedUIValuesEqual } from '../../../../../shared/persisted-ui-equality'
 import { DEFAULT_STATUS_BAR_ITEMS } from '../../../../../shared/constants'
+import { normalizeBrowserPageZoomLevel } from '../../../../../shared/browser-page-zoom'
+import { normalizeKagiSessionLink } from '../../../../../shared/browser-url'
 import type { UISlice } from './ui-slice-contract'
 
 const MIN_SIDEBAR_WIDTH = 220
@@ -249,5 +251,22 @@ export function hydrateUnexpectedSignoutDismissal(
     // A later sync must never undo any dismissal observed in this session.
     unexpectedSignoutDismissedVersions:
       typeof version === 'string' && !observed.includes(version) ? [...observed, version] : observed
+  }
+}
+
+export function hydrateBrowserPreferences(
+  ui: PersistedUIState
+): Pick<
+  UISlice,
+  | 'browserDefaultUrl'
+  | 'browserDefaultSearchEngine'
+  | 'browserDefaultZoomLevel'
+  | 'browserKagiSessionLink'
+> {
+  return {
+    browserDefaultUrl: ui.browserDefaultUrl ?? null,
+    browserDefaultSearchEngine: ui.browserDefaultSearchEngine ?? null,
+    browserDefaultZoomLevel: normalizeBrowserPageZoomLevel(ui.browserDefaultZoomLevel),
+    browserKagiSessionLink: normalizeKagiSessionLink(ui.browserKagiSessionLink ?? '')
   }
 }

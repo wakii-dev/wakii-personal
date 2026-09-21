@@ -22,6 +22,18 @@ export function registerWorkspaceShortcutIpcBridge(unsubs: (() => void)[]): void
   )
 
   unsubs.push(
+    window.api.ui.onToggleCommandPalette(() => {
+      const store = useAppStore.getState()
+      // Why: ⌘⇧P toggles — closes the palette when it already owns the modal slot.
+      if (store.activeModal === 'command-palette') {
+        store.closeModal()
+        return
+      }
+      store.openModal('command-palette')
+    })
+  )
+
+  unsubs.push(
     window.api.ui.onToggleQuickCommandsMenu(() => {
       window.dispatchEvent(new CustomEvent(TOGGLE_QUICK_COMMANDS_MENU_EVENT))
     })

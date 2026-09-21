@@ -14941,5 +14941,20 @@
       "stopped": "detenido",
       "finished": "finalizado"
     }
+  },
+  "commandPalette": {
+    "ariaLabel": "Paleta de comandos",
+    "ariaDescription": "Busca un comando para ejecutar",
+    "placeholder": "Escribe un comando para ejecutar…",
+    "recentHeader": "Recientes",
+    "empty": "Ningún comando coincide con «{{value0}}»",
+    "emptyHintFile": "ir a archivo",
+    "emptyHintPalette": "paleta de worktree",
+    "footerNavigate": "navegar",
+    "footerRun": "ejecutar",
+    "footerClose": "cerrar",
+    "resultCount": "{{value0}} comandos",
+    "unavailable": "Ese comando no está disponible aquí.",
+    "pluginCommandFailed": "No se pudo ejecutar el comando del plugin."
   }
 }

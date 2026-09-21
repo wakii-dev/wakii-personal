@@ -246,7 +246,8 @@ export const UiUpdateFields = z
     featureTipsSeenIds: FeatureTipIds.optional(),
     featureInteractions: FeatureInteractions.optional(),
     contextualToursSeenIds: StringArray.optional(),
-    contextualToursAutoEligible: z.boolean().optional()
+    contextualToursAutoEligible: z.boolean().optional(),
+    commandPaletteRecentIds: StringArray.optional()
   })
   .strict()
 

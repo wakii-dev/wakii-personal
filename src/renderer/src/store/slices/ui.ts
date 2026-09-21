@@ -6,6 +6,7 @@ import { createUiTaskActions } from './ui/ui-slice-task-actions'
 import { createUiViewActions } from './ui/ui-slice-view-actions'
 import { createUiSettingsActions } from './ui/ui-slice-settings-actions'
 import { createUiModalActions } from './ui/ui-slice-modal-actions'
+import { createUiCommandPaletteActions } from './ui/ui-slice-command-palette-actions'
 import { createUiFeatureActions } from './ui/ui-slice-feature-actions'
 import { createUiTourActions } from './ui/ui-slice-tour-actions'
 import { createUiTrustActions } from './ui/ui-slice-trust-actions'
@@ -32,6 +33,7 @@ export const createUISlice: StateCreator<AppState, [], [], UISlice> = (set, get)
     ...createUiViewActions(set, get),
     ...createUiSettingsActions(set, get),
     ...createUiModalActions(set, get),
+    ...createUiCommandPaletteActions(set, get),
     ...createUiFeatureActions(set, get),
     ...createUiTourActions(set, get),
     ...createUiTrustActions(set, get),

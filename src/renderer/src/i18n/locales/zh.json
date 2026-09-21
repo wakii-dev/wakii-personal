@@ -15082,5 +15082,20 @@
       "stopped": "已停止",
       "finished": "已完成"
     }
+  },
+  "commandPalette": {
+    "ariaLabel": "命令面板",
+    "ariaDescription": "搜索要运行的命令",
+    "placeholder": "输入要运行的命令…",
+    "recentHeader": "最近使用",
+    "empty": "没有匹配「{{value0}}」的命令",
+    "emptyHintFile": "转到文件",
+    "emptyHintPalette": "工作区面板",
+    "footerNavigate": "导航",
+    "footerRun": "运行",
+    "footerClose": "关闭",
+    "resultCount": "{{value0}} 个命令",
+    "unavailable": "该命令在当前上下文不可用。",
+    "pluginCommandFailed": "无法运行插件命令。"
   }
 }

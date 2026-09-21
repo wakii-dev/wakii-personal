@@ -15,6 +15,7 @@ import {
 import { normalizeFeatureInteractions } from '../../../../../shared/feature-interactions'
 import { normalizeContextualTourIds } from '../../../../../shared/contextual-tours'
 import { normalizeFeatureTipIds } from '../../../../../shared/feature-tips'
+import { sanitizeCommandPaletteRecentIds } from './ui-slice-command-palette-actions'
 import {
   DEFAULT_HIDE_SLEEPING_WORKSPACES,
   normalizeWorktreeCardProperties,
@@ -35,8 +36,6 @@ import { clampCombinedDiffFileTreeWidth } from '../../../../../shared/combined-d
 import { parsePersistedAutomationHostFilter } from '../../../../../shared/automation-host-filter'
 import { normalizeUsagePercentageDisplay } from '../../../../../shared/usage-percentage-display'
 import { normalizeStatusBarUsageMode } from '../../../../../shared/status-bar-usage-mode'
-import { normalizeBrowserPageZoomLevel } from '../../../../../shared/browser-page-zoom'
-import { normalizeKagiSessionLink } from '../../../../../shared/browser-url'
 import { isReleaseChannel } from '../../../../../shared/release-channel'
 import type { StatusBarItem } from '../../../../../shared/ui-chrome-types'
 import {
@@ -59,6 +58,7 @@ import {
   sanitizePersistedRepoIds,
   sanitizeShowDotfilesByWorktree,
   sanitizeWorkspaceCleanupDismissals,
+  hydrateBrowserPreferences,
   sanitizePersistedSidebarWidth,
   hydratedUIPartialMatchesState,
   migrateStatusBarItems,
@@ -236,12 +236,10 @@ export function createUiHydrationActions(set: UISliceSet, _get: UISliceGet): Par
             : null,
           updateReassuranceSeen: ui.updateReassuranceSeen ?? false,
           osc52ClipboardDefaultOnNoticePending: ui.osc52ClipboardDefaultOnNoticePending === true,
-          browserDefaultUrl: ui.browserDefaultUrl ?? null,
-          browserDefaultSearchEngine: ui.browserDefaultSearchEngine ?? null,
-          browserDefaultZoomLevel: normalizeBrowserPageZoomLevel(ui.browserDefaultZoomLevel),
-          browserKagiSessionLink: normalizeKagiSessionLink(ui.browserKagiSessionLink ?? ''),
+          ...hydrateBrowserPreferences(ui),
           taskResumeState: sanitizeTaskResumeState(ui.taskResumeState),
           featureTipsSeenIds: normalizeFeatureTipIds(ui.featureTipsSeenIds),
+          commandPaletteRecentIds: sanitizeCommandPaletteRecentIds(ui.commandPaletteRecentIds),
           featureInteractions: normalizeFeatureInteractions(ui.featureInteractions),
           contextualToursSeenIds: normalizeContextualTourIds(ui.contextualToursSeenIds),
           contextualToursAutoEligible:
