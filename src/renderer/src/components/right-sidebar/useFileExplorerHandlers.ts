@@ -5,7 +5,10 @@ import { detectLanguage } from '@/lib/language-detect'
 import { toast } from 'sonner'
 import type { TreeNode } from './file-explorer-types'
 import { FILE_EXPLORER_DRAGGABLE_SELECTOR } from './file-explorer-drag-scroll-marker'
-import { DIR_TOGGLE_DOUBLE_CLICK_MS } from './file-explorer-dir-toggle-timing'
+import {
+  DIR_TOGGLE_DOUBLE_CLICK_MS,
+  createDeferredDirToggleRun
+} from './file-explorer-dir-toggle-timing'
 import type { DirToggleTiming } from './file-explorer-dir-toggle-timing'
 import { translate } from '@/i18n/i18n'
 import {
@@ -33,6 +36,7 @@ type UseFileExplorerHandlersParams = {
   ) => void
   makePreviewFilePermanent: (filePath: string) => void
   toggleDir: (worktreeId: string, dirPath: string) => void
+  toggleCompactDir: (worktreeId: string, chainPaths: readonly string[]) => void
   canToggleDirectories?: boolean
   loadDir: (
     dirPath: string,
@@ -164,6 +168,7 @@ export function useFileExplorerHandlers({
   openFile,
   makePreviewFilePermanent,
   toggleDir,
+  toggleCompactDir,
   canToggleDirectories = true,
   loadDir,
   statPath,
@@ -219,7 +224,13 @@ export function useFileExplorerHandlers({
         toggleDir:
           dirToggle === 'deferred'
             ? (worktreeId, dirPath) => {
-                const run = (): void => toggleDir(worktreeId, dirPath)
+                const deferredRun = createDeferredDirToggleRun({
+                  compactChainPaths: node.compactChainPaths,
+                  dirPath,
+                  toggleDir,
+                  toggleCompactDir
+                })
+                const run = (): void => deferredRun(worktreeId)
                 pendingDirToggle.current = {
                   dirPath,
                   run,
@@ -249,6 +260,7 @@ export function useFileExplorerHandlers({
       statPath,
       authorizeExternalPath,
       toggleDir,
+      toggleCompactDir,
       setSelectedPath
     ]
   )

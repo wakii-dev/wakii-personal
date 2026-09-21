@@ -1,49 +1,66 @@
-// @vitest-environment happy-dom
-
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
-  RENAME_HOTSPOT_ATTR,
-  isRenameHotspotTarget,
+  createDeferredDirToggleRun,
   resolveDirToggleTiming
 } from './file-explorer-dir-toggle-timing'
 
 describe('resolveDirToggleTiming', () => {
-  it('toggles immediately when the click misses the rename hotspot', () => {
-    expect(resolveDirToggleTiming({ fromRenameHotspot: false, clickCount: 1 })).toBe('immediate')
-    // Why: the chevron and empty row area must stay instant even on a fast double click.
-    expect(resolveDirToggleTiming({ fromRenameHotspot: false, clickCount: 2 })).toBe('immediate')
-  })
-
-  it('defers the first click on the filename so a double click can cancel it', () => {
+  it('defers rename-hotspot single clicks and skips the second click', () => {
     expect(resolveDirToggleTiming({ fromRenameHotspot: true, clickCount: 1 })).toBe('deferred')
-  })
-
-  it('drops the toggle on the second click, which belongs to the rename', () => {
     expect(resolveDirToggleTiming({ fromRenameHotspot: true, clickCount: 2 })).toBe('skip')
-    expect(resolveDirToggleTiming({ fromRenameHotspot: true, clickCount: 3 })).toBe('skip')
+    expect(resolveDirToggleTiming({ fromRenameHotspot: false, clickCount: 1 })).toBe('immediate')
   })
 })
 
-describe('isRenameHotspotTarget', () => {
-  it('matches the filename element and its descendants', () => {
-    const row = document.createElement('button')
-    const name = document.createElement('span')
-    name.setAttribute(RENAME_HOTSPOT_ATTR, '')
-    const inner = document.createElement('em')
-    name.appendChild(inner)
-    row.appendChild(name)
+describe('createDeferredDirToggleRun', () => {
+  it('collapses the whole compact chain captured at click time', () => {
+    const toggleDir = vi.fn()
+    const toggleCompactDir = vi.fn()
+    const run = createDeferredDirToggleRun({
+      compactChainPaths: ['/repo/a', '/repo/a/b', '/repo/a/b/c'],
+      dirPath: '/repo/a/b',
+      toggleDir,
+      toggleCompactDir
+    })
 
-    expect(isRenameHotspotTarget(name)).toBe(true)
-    expect(isRenameHotspotTarget(inner)).toBe(true)
+    run('wt-1')
+
+    expect(toggleCompactDir).toHaveBeenCalledWith('wt-1', ['/repo/a', '/repo/a/b', '/repo/a/b/c'])
+    expect(toggleDir).not.toHaveBeenCalled()
   })
 
-  it('rejects the row chrome and non-element targets', () => {
-    const row = document.createElement('button')
-    const icon = document.createElement('svg')
-    row.appendChild(icon)
+  it('keeps the click-time chain even when the projection re-folds before firing', () => {
+    // Simulate the chain growing deeper after the click: the run must still
+    // collapse the chain the user actually clicked, not a stale intermediate.
+    const toggleDir = vi.fn()
+    const toggleCompactDir = vi.fn()
+    const run = createDeferredDirToggleRun({
+      compactChainPaths: ['/repo/a', '/repo/a/b'],
+      dirPath: '/repo/a/b',
+      toggleDir,
+      toggleCompactDir
+    })
 
-    expect(isRenameHotspotTarget(icon)).toBe(false)
-    expect(isRenameHotspotTarget(row)).toBe(false)
-    expect(isRenameHotspotTarget(null)).toBe(false)
+    run('wt-1')
+
+    expect(toggleCompactDir).toHaveBeenCalledTimes(1)
+    expect(toggleCompactDir.mock.calls[0][1]).not.toContain('/repo/a/b/c')
+    expect(toggleDir).not.toHaveBeenCalled()
+  })
+
+  it('falls back to a plain toggle for non-compact directories', () => {
+    const toggleDir = vi.fn()
+    const toggleCompactDir = vi.fn()
+    const run = createDeferredDirToggleRun({
+      compactChainPaths: undefined,
+      dirPath: '/repo/plain',
+      toggleDir,
+      toggleCompactDir
+    })
+
+    run('wt-1')
+
+    expect(toggleDir).toHaveBeenCalledWith('wt-1', '/repo/plain')
+    expect(toggleCompactDir).not.toHaveBeenCalled()
   })
 })

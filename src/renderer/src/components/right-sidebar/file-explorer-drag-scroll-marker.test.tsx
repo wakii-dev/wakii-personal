@@ -265,6 +265,7 @@ function HandlersProbe({ scrollRef }: { scrollRef: React.RefObject<HTMLDivElemen
     openFile: vi.fn(),
     makePreviewFilePermanent: vi.fn(),
     toggleDir: vi.fn(),
+    toggleCompactDir: vi.fn(),
     loadDir: vi.fn(),
     statPath: vi.fn(),
     authorizeExternalPath: vi.fn(),

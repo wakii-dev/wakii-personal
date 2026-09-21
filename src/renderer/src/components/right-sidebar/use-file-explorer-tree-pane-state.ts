@@ -136,6 +136,17 @@ export function useFileExplorerTreePaneState({
     [activeRepo?.connectionId, activeRuntimeEnvironmentId, activeWorktreeId, worktreePath]
   )
   const isWindows = useMemo(() => navigator.userAgent.includes('Windows'), [])
+  const compactFoldersEnabled = useAppStore((s) => s.settings?.explorerCompactFolders ?? true)
+
+  useFileExplorerCompactChain({
+    activeWorktreeId,
+    enabled: compactFoldersEnabled,
+    rowProjection,
+    expanded,
+    dirCache,
+    loadingDirPaths,
+    loadDir
+  })
 
   // Why: compact-folder rows merge a chain of real dirs, so collapsing must remove
   // every chain dir — plain toggleDir on the deepest path would leave the chain intact.
@@ -246,6 +257,7 @@ export function useFileExplorerTreePaneState({
     openFile,
     makePreviewFilePermanent,
     toggleDir: hasNameFilter ? handleToggleNameFilterDir : toggleDirResolved,
+    toggleCompactDir,
     loadDir,
     statPath,
     authorizeExternalPath: window.api.fs.authorizeExternalPath,

@@ -23,13 +23,17 @@ const siblingDirectoryNode: TreeNode = {
   depth: 1
 }
 
-function renderHandlers(toggleDir: (worktreeId: string, dirPath: string) => void) {
+function renderHandlers(
+  toggleDir: (worktreeId: string, dirPath: string) => void,
+  toggleCompactDir: (worktreeId: string, chainPaths: readonly string[]) => void = vi.fn()
+) {
   return renderHook(() =>
     useFileExplorerHandlers({
       activeWorktreeId: 'wt-1',
       openFile: vi.fn(),
       makePreviewFilePermanent: vi.fn(),
       toggleDir,
+      toggleCompactDir,
       loadDir: vi.fn().mockResolvedValue(true),
       statPath: vi.fn().mockResolvedValue({ isDirectory: true }),
       authorizeExternalPath: vi.fn(),
@@ -144,6 +148,29 @@ describe('deferred directory toggle', () => {
     unmount()
 
     await flush(DIR_TOGGLE_DOUBLE_CLICK_MS * 2)
+    expect(toggleDir).not.toHaveBeenCalled()
+  })
+
+  it('routes a deferred compact-chain toggle through the chain, captured at click time', async () => {
+    const toggleDir = vi.fn()
+    const toggleCompactDir = vi.fn()
+    const { result } = renderHandlers(toggleDir, toggleCompactDir)
+    const compactNode: TreeNode = {
+      name: 'a/b/c',
+      path: '/repo/a/b/c',
+      relativePath: 'a/b/c',
+      isDirectory: true,
+      depth: 0,
+      compactChainPaths: ['/repo/a', '/repo/a/b', '/repo/a/b/c']
+    }
+
+    await act(async () => {
+      result.current.handleClick(compactNode, 'deferred')
+      await Promise.resolve()
+    })
+    await flush(DIR_TOGGLE_DOUBLE_CLICK_MS)
+
+    expect(toggleCompactDir).toHaveBeenCalledWith('wt-1', ['/repo/a', '/repo/a/b', '/repo/a/b/c'])
     expect(toggleDir).not.toHaveBeenCalled()
   })
 })

@@ -32,3 +32,32 @@ export function resolveDirToggleTiming({
   }
   return clickCount > 1 ? 'skip' : 'deferred'
 }
+
+/**
+ * Build the run() for a deferred directory toggle.
+ *
+ * Why the chain is captured now: the projection may re-fold a compact chain
+ * deeper while the double-click window runs, removing the intermediate path
+ * this click landed on — resolving it at fire time would silently turn the
+ * intended collapse into an expand.
+ */
+export function createDeferredDirToggleRun({
+  compactChainPaths,
+  dirPath,
+  toggleDir,
+  toggleCompactDir
+}: {
+  compactChainPaths?: readonly string[]
+  dirPath: string
+  toggleDir: (worktreeId: string, dirPath: string) => void
+  toggleCompactDir: (worktreeId: string, chainPaths: readonly string[]) => void
+}): (worktreeId: string) => void {
+  const chainPaths = compactChainPaths
+  return (worktreeId: string) => {
+    if (chainPaths && chainPaths.length > 0) {
+      toggleCompactDir(worktreeId, chainPaths)
+      return
+    }
+    toggleDir(worktreeId, dirPath)
+  }
+}
