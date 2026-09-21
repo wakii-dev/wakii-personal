@@ -4,9 +4,11 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
 import { translate } from '@/i18n/i18n'
 import type { RuntimeFileListState } from '@/components/quick-open-file-list'
+import type { OpenFile } from '@/store/slices/editor'
 import type { Repo } from '../../../../shared/repo-types'
 import type { RightSidebarExplorerView } from '../../../../shared/ui-chrome-types'
 import { FileExplorerTreeStatus } from './FileExplorerTreeStatus'
+import { FileExplorerOpenEditors } from './FileExplorerOpenEditors'
 import { FileExplorerVirtualRows } from './FileExplorerVirtualRows'
 import { canShowAddAsProjectAction } from './file-explorer-add-project-action'
 import type { FileExplorerNameFilterProjectionSource } from './file-explorer-name-filter-projection'
@@ -22,6 +24,7 @@ type FileExplorerFilesTreePaneProps = {
   explorerView: RightSidebarExplorerView
   isFilesViewActive: boolean
   activeFileId: string | null
+  openFiles: OpenFile[]
   hasNameFilter: boolean
   nameFilterSource: FileExplorerNameFilterProjectionSource | null
   nameFilterFiles: RuntimeFileListState
@@ -45,6 +48,7 @@ export function FileExplorerFilesTreePane({
   explorerView,
   isFilesViewActive,
   activeFileId,
+  openFiles,
   hasNameFilter,
   nameFilterSource,
   nameFilterFiles,
@@ -125,96 +129,103 @@ export function FileExplorerFilesTreePane({
       : undefined
 
   return (
-    <ScrollArea
-      className={cn(
-        // Why: Radix ScrollArea.Root hard-sets inline `position: relative`,
-        // defeating `absolute`; size by height so the viewport can overflow.
-        'h-full min-h-0',
-        explorerView !== 'files' && 'pointer-events-none invisible',
-        isRootDragOver &&
-          explorerView === 'files' &&
-          !(dragSourcePath && dirname(dragSourcePath) === worktreePath) &&
-          'bg-border',
-        isNativeDragOver && explorerView === 'files' && !nativeDropTargetDir && 'bg-border'
-      )}
-      viewportRef={scrollRef}
-      viewportTabIndex={-1}
-      viewportClassName="h-full min-h-0 py-2"
-      data-native-file-drop-target={isFilesViewActive ? 'file-explorer' : undefined}
-      data-native-file-drop-dir={visibleFilesWorktreePath ?? undefined}
-      onWheelCapture={handleWheelCapture}
-      onDragOver={rootDragHandlers.onDragOver}
-      onDragEnter={rootDragHandlers.onDragEnter}
-      onDragLeave={rootDragHandlers.onDragLeave}
-      onDrop={rootDragHandlers.onDrop}
-      onDragEnd={() => {
-        stopDragEdgeScroll()
-        setDropTargetDir(null)
-      }}
-      viewportProps={{
-        onContextMenuCapture: handleExplorerBackgroundContextMenuCapture,
-        onDoubleClick: handleExplorerBackgroundDoubleClick
-      }}
-    >
-      {!showTree && (
-        <FileExplorerTreeStatus
-          isLoading={isLoading}
-          error={hasError ? treeError : null}
-          isEmpty={isEmptyState && !isLoading && !hasError}
-          emptyMessage={emptyMessage}
-        />
-      )}
-      {showTree && (
-        <FileExplorerVirtualRows
-          virtualizer={virtualizer}
-          inlineInputIndex={inlineInputIndex}
-          rowProjection={rowProjection}
-          inlineInput={inlineInput}
-          handleInlineSubmit={handleInlineSubmit}
-          dismissInlineInput={dismissInlineInput}
-          folderStatusByRelativePath={folderStatusByRelativePath}
-          statusByRelativePath={statusByRelativePath}
-          ignoredByRelativePath={ignoredByRelativePath}
-          expanded={rowExpandedPaths}
-          canCollapseFolderSubtree={!hasNameFilter}
-          loadingDirPaths={loadingDirPaths}
-          selectedPaths={selectedPaths}
-          activeFileId={activeFileId}
-          flashingPath={flashingPath}
-          deleteShortcutLabel={deletion.deleteShortcutLabel}
-          connectionId={activeRepo?.connectionId ?? null}
-          sourceWorkspaceId={tree.sourceWorkspaceId}
-          dirCache={tree.dirCache}
-          runtimeDownloadContext={runtimeDownloadContext}
-          supportsFolderDownload={supportsFolderDownload}
-          canOpenInWakiiBrowser={canOpenWorkspaceFileBrowserForPath}
-          onClick={handleRowClick}
-          onDoubleClick={handleDoubleClick}
-          onViewFile={handleClick}
-          onContextMenuSelect={preserveSelectionForContextMenu}
-          onCopyPaths={copyPathsForNode}
-          onStartNew={startNew}
-          onStartRename={handleStartRename}
-          onDuplicate={handleDuplicate}
-          onAddFolderAsProject={handleAddFolderAsProject}
-          canAddFolderAsProject={(node) => canShowAddAsProjectAction(node, activeRepo)}
-          onOpenInTerminal={handleOpenInTerminal}
-          onRequestDelete={handleContextMenuDelete}
-          onCollapseFolderSubtree={handleCollapseFolderSubtree}
-          onFindInFolder={handleFindInFolder}
-          onMoveDrop={handleMoveDrop}
-          onDragTargetChange={setDropTargetDir}
-          onDragSourceChange={setDragSourcePath}
-          onDragExpandDir={hasNameFilter ? handleExpandNameFilterDir : handleDragExpandDir}
-          onNativeDragTargetChange={setNativeDropTargetDir}
-          onNativeDragExpandDir={
-            hasNameFilter ? handleExpandNameFilterDir : handleNativeDragExpandDir
-          }
-          dropTargetDir={dropTargetDir}
-          dragSourcePath={dragSourcePath}
-          nativeDropTargetDir={nativeDropTargetDir}
-        />
-      )}
-    </ScrollArea>
+    <>
+      <FileExplorerOpenEditors
+        openFiles={openFiles}
+        activeFileId={activeFileId}
+        hidden={!isFilesViewActive}
+      />
+      <ScrollArea
+        className={cn(
+          // Why: Radix ScrollArea.Root hard-sets inline `position: relative`,
+          // defeating `absolute`; size by height so the viewport can overflow.
+          'h-full min-h-0',
+          explorerView !== 'files' && 'pointer-events-none invisible',
+          isRootDragOver &&
+            explorerView === 'files' &&
+            !(dragSourcePath && dirname(dragSourcePath) === worktreePath) &&
+            'bg-border',
+          isNativeDragOver && explorerView === 'files' && !nativeDropTargetDir && 'bg-border'
+        )}
+        viewportRef={scrollRef}
+        viewportTabIndex={-1}
+        viewportClassName="h-full min-h-0 py-2"
+        data-native-file-drop-target={isFilesViewActive ? 'file-explorer' : undefined}
+        data-native-file-drop-dir={visibleFilesWorktreePath ?? undefined}
+        onWheelCapture={handleWheelCapture}
+        onDragOver={rootDragHandlers.onDragOver}
+        onDragEnter={rootDragHandlers.onDragEnter}
+        onDragLeave={rootDragHandlers.onDragLeave}
+        onDrop={rootDragHandlers.onDrop}
+        onDragEnd={() => {
+          stopDragEdgeScroll()
+          setDropTargetDir(null)
+        }}
+        viewportProps={{
+          onContextMenuCapture: handleExplorerBackgroundContextMenuCapture,
+          onDoubleClick: handleExplorerBackgroundDoubleClick
+        }}
+      >
+        {!showTree && (
+          <FileExplorerTreeStatus
+            isLoading={isLoading}
+            error={hasError ? treeError : null}
+            isEmpty={isEmptyState && !isLoading && !hasError}
+            emptyMessage={emptyMessage}
+          />
+        )}
+        {showTree && (
+          <FileExplorerVirtualRows
+            virtualizer={virtualizer}
+            inlineInputIndex={inlineInputIndex}
+            rowProjection={rowProjection}
+            inlineInput={inlineInput}
+            handleInlineSubmit={handleInlineSubmit}
+            dismissInlineInput={dismissInlineInput}
+            folderStatusByRelativePath={folderStatusByRelativePath}
+            statusByRelativePath={statusByRelativePath}
+            ignoredByRelativePath={ignoredByRelativePath}
+            expanded={rowExpandedPaths}
+            canCollapseFolderSubtree={!hasNameFilter}
+            loadingDirPaths={loadingDirPaths}
+            selectedPaths={selectedPaths}
+            activeFileId={activeFileId}
+            flashingPath={flashingPath}
+            deleteShortcutLabel={deletion.deleteShortcutLabel}
+            connectionId={activeRepo?.connectionId ?? null}
+            sourceWorkspaceId={tree.sourceWorkspaceId}
+            dirCache={tree.dirCache}
+            runtimeDownloadContext={runtimeDownloadContext}
+            supportsFolderDownload={supportsFolderDownload}
+            canOpenInWakiiBrowser={canOpenWorkspaceFileBrowserForPath}
+            onClick={handleRowClick}
+            onDoubleClick={handleDoubleClick}
+            onViewFile={handleClick}
+            onContextMenuSelect={preserveSelectionForContextMenu}
+            onCopyPaths={copyPathsForNode}
+            onStartNew={startNew}
+            onStartRename={handleStartRename}
+            onDuplicate={handleDuplicate}
+            onAddFolderAsProject={handleAddFolderAsProject}
+            canAddFolderAsProject={(node) => canShowAddAsProjectAction(node, activeRepo)}
+            onOpenInTerminal={handleOpenInTerminal}
+            onRequestDelete={handleContextMenuDelete}
+            onCollapseFolderSubtree={handleCollapseFolderSubtree}
+            onFindInFolder={handleFindInFolder}
+            onMoveDrop={handleMoveDrop}
+            onDragTargetChange={setDropTargetDir}
+            onDragSourceChange={setDragSourcePath}
+            onDragExpandDir={hasNameFilter ? handleExpandNameFilterDir : handleDragExpandDir}
+            onNativeDragTargetChange={setNativeDropTargetDir}
+            onNativeDragExpandDir={
+              hasNameFilter ? handleExpandNameFilterDir : handleNativeDragExpandDir
+            }
+            dropTargetDir={dropTargetDir}
+            dragSourcePath={dragSourcePath}
+            nativeDropTargetDir={nativeDropTargetDir}
+          />
+        )}
+      </ScrollArea>
+    </>
   )
 }

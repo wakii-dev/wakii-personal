@@ -1,10 +1,11 @@
-import React, { useCallback, useMemo } from 'react'
+import React, { useCallback, useEffect, useMemo } from 'react'
 import { useAppStore } from '@/store'
 import { useActiveWorktree, useRepoById } from '@/store/selectors'
 import { basename } from '@/lib/path'
 import { cn } from '@/lib/utils'
 import { isGitRepoKind } from '../../../../shared/repo-kind'
 import { getVisibleFileExplorerWorktreePath } from './file-explorer-reset'
+import { subscribeExplorerUiCommands } from './explorer-command-bus'
 import { FileExplorerBackgroundMenu } from './FileExplorerBackgroundMenu'
 import { FileExplorerFilesTreePane } from './FileExplorerFilesTreePane'
 import { FileExplorerNameFilter } from './FileExplorerNameFilter'
@@ -125,6 +126,10 @@ function FileExplorerFiles(): React.JSX.Element {
     }
   }, [activeWorktreeId, toggleShowDotfilesForWorktree])
   const isMac = useMemo(() => navigator.userAgent.includes('Mac'), [])
+  const worktreeOpenFiles = useMemo(
+    () => openFiles.filter((file) => file.worktreeId === activeWorktreeId),
+    [openFiles, activeWorktreeId]
+  )
   const selection = useFileExplorerSelection(rowProjection, isMac)
   const selectedNode = selection.selectedPath
     ? rowProjection.getRowByPath(selection.selectedPath)
@@ -167,6 +172,17 @@ function FileExplorerFiles(): React.JSX.Element {
     visibleRowCount
   })
   const { inlineInputState, rowScrolling } = paneState
+  const { startNew } = inlineInputState
+  // Why: app-level entry points (⌘⇧P File Explorer: New File/Folder) land here
+  // — the inline input is explorer pane state, not global store state.
+  useEffect(() => {
+    if (!isFilesViewActive || !visibleFilesWorktreePath) {
+      return
+    }
+    return subscribeExplorerUiCommands((command) => {
+      startNew(command.type === 'new-folder' ? 'folder' : 'file', visibleFilesWorktreePath, 0)
+    })
+  }, [isFilesViewActive, visibleFilesWorktreePath, startNew])
   const {
     bgMenuOpen,
     setBgMenuOpen,
@@ -203,7 +219,7 @@ function FileExplorerFiles(): React.JSX.Element {
         data-selected-folder-relative-path={
           selectedNode?.isDirectory ? selectedNode.relativePath : undefined
         }
-        className="flex min-h-0 flex-1 flex-col"
+        className={cn('flex min-h-0 flex-1 flex-col', isFilesViewActive && 'bg-editor-surface')}
       >
         <FileExplorerToolbar
           repoName={repoName}
@@ -218,6 +234,8 @@ function FileExplorerFiles(): React.JSX.Element {
           onToggleGitIgnoredFiles={toggleGitIgnoredFiles}
           showDotfiles={showDotfiles}
           onToggleDotfiles={handleToggleDotfiles}
+          canCreateEntries={isFilesViewActive}
+          onStartNewRoot={(type) => inlineInputState.startNew(type, worktreePath, 0)}
         />
         <FileExplorerQueryStrip view={explorerView} onSelectView={handleSelectExplorerView}>
           {/* Why: keep both query rows mounted and cross-fade so the Names/Contents
@@ -264,6 +282,7 @@ function FileExplorerFiles(): React.JSX.Element {
             explorerView={explorerView}
             isFilesViewActive={isFilesViewActive}
             activeFileId={activeFileId}
+            openFiles={worktreeOpenFiles}
             hasNameFilter={hasNameFilter}
             nameFilterSource={nameFilterSource}
             nameFilterFiles={nameFilterFiles}

@@ -174,6 +174,11 @@
   --border: #e5e5e5;
   --input: #e5e5e5;
   --ring: #a1a1a1;
+  /* Explorer file-icon hues (Seti parity — design A of FI-478/SF-2).
+     Theme-independent by intent: the same hues VSCode paints in both themes. */
+  --explorer-icon-code: #519aba;
+  --explorer-icon-json: #cbcb41;
+  --explorer-icon-folder: #dcb67a;
   --terminal-pane-locate: var(--color-blue-600);
   --ai-action-accent: var(--color-violet-500);
   /* "An agent is asking you something" — one hue for every surface that shows
@@ -1221,6 +1226,33 @@ html.native-shell .app-layout {
 
 .dark [data-file-explorer-row][data-selected='true']:hover {
   background: color-mix(in srgb, var(--accent) 80%, transparent);
+}
+
+/* Reveal highlight (SC2): one accent flash, 700ms ease-out, then it settles
+   back to the selected state the reveal just applied. */
+@keyframes explorer-reveal-flash {
+  from {
+    background: color-mix(in srgb, var(--accent) 95%, transparent);
+  }
+  to {
+    background: transparent;
+  }
+}
+
+[data-file-explorer-row][data-flashing='true'] {
+  animation: explorer-reveal-flash 700ms ease-out;
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+/* Open Editors section reuses the explorer row selection language. */
+[data-orca-open-editor-row][data-active='true'] {
+  background: color-mix(in srgb, var(--foreground) 8%, var(--accent));
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--accent-foreground);
+}
+
+.dark [data-orca-open-editor-row][data-active='true'] {
+  background: color-mix(in srgb, var(--accent) 70%, transparent);
 }
 
 .sidebar {

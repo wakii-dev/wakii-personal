@@ -172,6 +172,8 @@ function makeToolbar(overrides: Partial<Parameters<typeof FileExplorerToolbar>[0
     onToggleGitIgnoredFiles: vi.fn(),
     showDotfiles: true,
     onToggleDotfiles: vi.fn(),
+    canCreateEntries: true,
+    onStartNewRoot: vi.fn(),
     ...overrides
   })
 }
@@ -307,6 +309,18 @@ describe('FileExplorerToolbar', () => {
 
   it('keeps the overflow menu as the last toolbar button', () => {
     const element = makeToolbar()
+
+    expect(getToolbarButtonLabels(element)).toEqual([
+      'New File...',
+      'New Folder...',
+      'Collapse All',
+      'Refresh Explorer',
+      'More Explorer Actions'
+    ])
+  })
+
+  it('hides the new file/folder actions outside the files view', () => {
+    const element = makeToolbar({ canCreateEntries: false })
 
     expect(getToolbarButtonLabels(element)).toEqual([
       'Collapse All',
