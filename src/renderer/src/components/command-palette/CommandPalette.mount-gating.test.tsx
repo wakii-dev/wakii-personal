@@ -4,6 +4,7 @@ import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
+import { registerAppCommandDispatcher } from '@/lib/app-command-dispatch'
 import CommandPalette from './CommandPalette'
 
 // Why: the palette renders Radix + cmdk primitives directly (design B), so the mount
@@ -29,7 +30,12 @@ vi.mock('cmdk', () => ({
     ),
     List: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
     Empty: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
-    Item: ({ children }: { children?: ReactNode }) => <div>{children}</div>
+    // Why: value + onSelect land on the node so tests can run a real entry through the component's run path.
+    Item: (props: { children?: ReactNode; value?: string; onSelect?: (value: string) => void }) => (
+      <div data-cmdk-item={props.value} onClick={() => props.onSelect?.(props.value ?? '')}>
+        {props.children}
+      </div>
+    )
   })
 }))
 
@@ -53,6 +59,8 @@ beforeEach(() => {
   testContainer = document.createElement('div')
   document.body.appendChild(testContainer)
   testRoot = createRoot(testContainer)
+  // Why: recordCommandPaletteRun persists through the ui api; happy-dom has no preload bridge.
+  ;(window as { api?: unknown }).api = { ui: { set: vi.fn(async () => ({})) } }
 })
 
 afterEach(() => {
@@ -103,6 +111,34 @@ describe('CommandPalette mount gating', () => {
       expect(document.querySelector('[data-command-dialog]')).toBeNull()
     } finally {
       vi.useRealTimers()
+    }
+  })
+
+  // Review P1 (fi478): a modal-opening command (⌘J quick open, composer, …) claims the
+  // modal slot synchronously inside the run — the palette must not close over it.
+  it('keeps the slot of a modal opened by the entry that just ran', async () => {
+    const unregister = registerAppCommandDispatcher((actionId) => {
+      if (actionId === 'worktree.palette') {
+        useAppStore.getState().openModal('worktree-palette')
+        return true
+      }
+      return false
+    })
+    try {
+      await act(async () => {
+        testRoot.render(<CommandPalette />)
+      })
+      await act(async () => {
+        useAppStore.getState().openModal('command-palette')
+      })
+      const item = document.querySelector('[data-cmdk-item="worktree.palette"]')
+      expect(item).not.toBeNull()
+      await act(async () => {
+        item?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      })
+      expect(useAppStore.getState().activeModal).toBe('worktree-palette')
+    } finally {
+      unregister()
     }
   })
 })
