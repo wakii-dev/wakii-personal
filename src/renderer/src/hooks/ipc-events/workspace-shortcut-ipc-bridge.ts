@@ -1,4 +1,5 @@
 import { TOGGLE_QUICK_COMMANDS_MENU_EVENT } from '@/lib/quick-commands-menu-events'
+import { toggleCommandPaletteModal } from '@/store/slices/ui/ui-slice-command-palette-actions'
 import { TOGGLE_WORKSPACE_BOARD_EVENT } from '@/components/sidebar/useWorkspaceBoardPanel'
 import { activateTabNumberShortcut } from '@/lib/tab-number-shortcuts'
 import { emitCmdJRowIndexJump } from '@/lib/cmd-j-row-index-jump'
@@ -23,13 +24,7 @@ export function registerWorkspaceShortcutIpcBridge(unsubs: (() => void)[]): void
 
   unsubs.push(
     window.api.ui.onToggleCommandPalette(() => {
-      const store = useAppStore.getState()
-      // Why: ⌘⇧P toggles — closes the palette when it already owns the modal slot.
-      if (store.activeModal === 'command-palette') {
-        store.closeModal()
-        return
-      }
-      store.openModal('command-palette')
+      toggleCommandPaletteModal(useAppStore.getState())
     })
   )
 

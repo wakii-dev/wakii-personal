@@ -2,6 +2,17 @@ import type { UISlice, UISliceGet, UISliceSet } from './ui-slice-contract'
 
 export const COMMAND_PALETTE_RECENT_LIMIT = 5
 
+type CommandPaletteModalStore = Pick<UISlice, 'activeModal' | 'openModal' | 'closeModal'>
+
+/** Single owner of ⌘⇧P toggle semantics — shared by the IPC bridge and the dispatcher handler. */
+export function toggleCommandPaletteModal(store: CommandPaletteModalStore): void {
+  if (store.activeModal === 'command-palette') {
+    store.closeModal()
+    return
+  }
+  store.openModal('command-palette')
+}
+
 export function sanitizeCommandPaletteRecentIds(value: unknown): string[] {
   if (!Array.isArray(value)) {
     return []

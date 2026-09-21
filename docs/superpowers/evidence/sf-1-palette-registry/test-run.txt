@@ -5,8 +5,10 @@ Base: 8f0b387a48
 
 tdd: RED→GREEN (palette-fuzzy-rank.test.ts written first — 1 RED run on a bad fixture
 ("to each reader" scored equal to the consecutive case), fixed the fixture, GREEN 15/15;
-palette-command-registry.test.ts GREEN alongside implementation; window-shortcut-policy +
-keybinding-context tests extended for the terminal-yield rule).
+palette-command-registry.test.ts GREEN alongside implementation). Terminal-yield unit
+tests (resolveWindowShortcutAction × context app/terminal × policy orca-first/
+terminal-first) were ADDED after the independent review flagged their absence — they run
+GREEN against the existing guard (code was already correct; the gap was coverage).
 
 Unit / integration:
 - pnpm test src/renderer/src/components/command-palette src/renderer/src/app-shell/app-command-handlers.palette.test.ts → 35 passed (5 files)
@@ -45,5 +47,9 @@ Known partial (honest): core actions whose execution lives inside a surface's lo
 keydown handler (editor.*, terminal.* panes, browser.*, fileExplorer.*, zoom, dictation,
 force reload, floating panels, agent tabs) are listed 100% but Enter reports
 "not available here" until their owning SF wires a handler — pinned queries only pin
-runnable commands, per tier-gate. Terminal-focus policy is verified by unit tests
-(window-shortcut-policy + keybindings-terminal-context), not in the live app.
+runnable commands, per tier-gate. Terminal-focus policy ("⌘⇧P đi vào terminal") is
+verified by unit tests only (window-shortcut-policy.test.ts, describe "command palette
+terminal yield" — app/terminal context × both policies), not against a live focused
+terminal. Review follow-ups left as P2 notes: ⌘⇧P not forwarded from a focused browser
+guest (spec silent — follow-up SF decision), strict-schema ui.set key rejection on old
+paired hosts (convention-consistent with contextualToursAutoEligible).

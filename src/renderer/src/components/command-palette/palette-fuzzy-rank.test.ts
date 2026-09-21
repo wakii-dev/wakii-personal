@@ -96,6 +96,17 @@ describe('rankPaletteEntries', () => {
     expect(ranked[0].highlightIndices.map((i) => title[i].toLowerCase()).join('')).toBe('wrap')
   })
 
+  it('leaves the title unhighlighted when only the id matches', () => {
+    const ranked = rankPaletteEntries(
+      'terminal',
+      [{ id: 'terminal.something', title: 'Unrelated title' }],
+      (e) => e.title,
+      (e) => e.id
+    )
+    expect(ranked[0].score).toBeGreaterThan(0)
+    expect(ranked[0].highlightIndices).toEqual([])
+  })
+
   it('breaks score ties by shorter title, then id', () => {
     const ranked = rankPaletteEntries(
       'settings',

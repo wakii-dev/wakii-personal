@@ -9,6 +9,7 @@ import {
   showClientCreationActionError
 } from '@/lib/client-creation-action-error'
 import { useAppStore } from '../store'
+import { toggleCommandPaletteModal } from '../store/slices/ui/ui-slice-command-palette-actions'
 import type { AppShortcutActions } from './app-command-handlers'
 import type { KeybindingActionId, KeybindingContext } from '../../../shared/keybindings'
 
@@ -38,15 +39,7 @@ export function createPaletteCommandHandlerEntries(args: {
   return [
     [
       'app.commandPalette',
-      () =>
-        claim('app.commandPalette', () => {
-          const store = useAppStore.getState()
-          if (store.activeModal === 'command-palette') {
-            store.closeModal()
-            return
-          }
-          store.openModal('command-palette')
-        })
+      () => claim('app.commandPalette', () => toggleCommandPaletteModal(useAppStore.getState()))
     ],
     [
       'worktree.quickOpen',

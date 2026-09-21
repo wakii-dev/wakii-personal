@@ -19,10 +19,12 @@ Linear: DEFERRED (workspace unreachable) · Done = merge + orchestration complet
   allowlist `window-shortcut-policy.ts`: KHÔNG resolve khi `context === 'terminal'` (yield
   dưới cả 2 policy — acceptance). IPC `ui:toggleCommandPalette` → bridge toggle
   `openModal('command-palette')` mọi view.
-- **UI**: `CommandDialog` (ui/command.tsx KHÔNG sửa) + override `contentClassName`
-  (600px, top-15%, radius-sm, card solid, shadow-floating) + `overlayClassName`
-  (flat black/45 không blur) + input row tự dựng bằng `Command.Input` (prefix ">"
-  thay SearchIcon) + rows full-bleed qua `CommandItem` className. Fuzzy subsequence
+- **UI**: Radix Dialog + cmdk primitives render TRỰC TIẾP trong component SF-1 sở hữu
+  (check:code-quality chặn restyle primitive → đúng lối thoát design B cho phép:
+  "dùng cmdk primitives với override className ở component sở hữu", không sửa
+  ui/command.tsx): 600px, top-15%, radius-sm, card solid, shadow-floating, scrim flat
+  black/45, input row tự dựng bằng `Command.Input` (prefix ">" thay SearchIcon),
+  rows full-bleed qua `Command.Item`. Fuzzy subsequence
   (consecutive +6, word-boundary +5, base +2; title ×3 + id ×1) — pure module.
 - **Recent**: `PersistedUIState.commandPaletteRecentIds?` (additive) → ui slice +
   hydration sanitize (cap 5, LRU).

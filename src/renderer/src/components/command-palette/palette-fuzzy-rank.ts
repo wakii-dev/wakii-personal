@@ -60,7 +60,8 @@ export function rankPaletteEntries<Entry>(
     ranked.push({
       entry,
       score: (titleMatch ? titleMatch.score * 3 : 0) + (idMatch ? idMatch.score : 0),
-      highlightIndices: titleMatch ? titleMatch.indices : idMatch ? idMatch.indices : []
+      // Why: highlight indices are title-relative — an id-only match must not paint the title.
+      highlightIndices: titleMatch ? titleMatch.indices : []
     })
   }
   if (query === '') {
