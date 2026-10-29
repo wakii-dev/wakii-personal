@@ -15,3 +15,9 @@ rules:
   oas3-api-servers: off
   # Mọi operation đã có summary + description cấp path/info — không ép description riêng từng op
   operation-description: off
+  # ─── Wakii program hardening (Slice 0 Task 2): contract violations BLOCK CI ───
+  # A contract without an operationId breaks client generation — hard error.
+  operation-operationId: error
+  # Every operation belongs to a domain tag (conventions: contracts are per-domain).
+  operation-tags: error
+  oas3-valid-schema-example: error

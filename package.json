@@ -14,7 +14,7 @@
     "gen:service": "node scripts/generators/gen-service.mjs",
     "gen:app": "node scripts/generators/gen-app.mjs",
     "gen:feature": "node scripts/generators/gen-feature.mjs",
-    "lint:contracts": "spectral lint contracts/openapi/*.yaml",
+    "lint:contracts": "spectral lint --fail-severity=error contracts/openapi/*.yaml",
     "prepare": "test -e .git && husky || true",
     "remove:service": "node scripts/generators/remove-service.mjs",
     "verify:quick": "bash scripts/verify-quick.sh"

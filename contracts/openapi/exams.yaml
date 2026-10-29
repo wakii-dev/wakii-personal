@@ -1,0 +1,52 @@
+openapi: 3.1.0
+info:
+  title: Exams
+  version: 0.1.0
+  description: >
+    The exams domain contract (Wakii master plan §3.5, §38). Seeded at Slice 0;
+    grows per slice (S3a English vertical, S3b THPT). Authoritative scorer lives
+    in exams-svc; submit is 202 + async scoring by contract.
+paths:
+  /exams/v1/health:
+    get:
+      operationId: examsHealth
+      tags: [exams]
+      responses:
+        "200":
+          description: ok
+  /exams/v1/attempts/{attemptId}/submit:
+    post:
+      operationId: submitAttempt
+      tags: [exams]
+      description: Durable-accept contract — 202 + handle, NEVER the score (§3.5).
+      parameters:
+        - name: attemptId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idempotencyKey]
+              properties:
+                idempotencyKey: { type: string, format: uuid }
+      responses:
+        "202":
+          description: accepted — poll getAttempt for pending|partial|scored
+        "409":
+          description: attempt already closed with a different idempotency key
+  /exams/v1/attempts/{attemptId}:
+    get:
+      operationId: getAttempt
+      tags: [exams]
+      parameters:
+        - name: attemptId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: status + partial results + handle
