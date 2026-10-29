@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "4f7d1a2e-9c3b-4a55-8e21-000000000003",
+  "type": "answer.skipped",
+  "occurredAt": "2026-10-30T06:40:00Z",
+  "payload": {
+    "attemptId": "0f9e8d7c-6b5a-4321-9cde-000000000001",
+    "userId": "u_1001",
+    "questionId": "q_drag_in_017"
+  }
+}

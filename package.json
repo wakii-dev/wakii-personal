@@ -18,7 +18,8 @@
     "lint:secrets": "gitleaks detect --source . --no-git --redact --no-banner",
     "prepare": "test -e .git && husky || true",
     "remove:service": "node scripts/generators/remove-service.mjs",
-    "verify:quick": "bash scripts/verify-quick.sh"
+    "verify:quick": "bash scripts/verify-quick.sh",
+    "test:learner-events": "node scripts/verify/learner-events-fixtures.mjs"
   },
   "devDependencies": {
     "@stoplight/spectral-cli": "^6.17.0",
