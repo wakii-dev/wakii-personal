@@ -1,0 +1,17 @@
+/* Tailwind v4 entry của remote tasks — mirror app/shell/src/app.css (spec
+ * tailwind-migration): import ui-kit theme/utilities + @source qua node_modules
+ * symlink (path repo-relative bị ignore — xem comment shell). */
+@import '@wakii/ui-kit/styles/tailwind.css';
+
+@source './';
+@source '../node_modules/@wakii/ui-kit/src';
+
+/* Motion redesign (remotes wave): badge status đổi màu mượt khi PATCH status —
+ * Badge swap variant (todo/doing/done) là đổi class utility → transition trên
+ * chính các property màu; prefers-reduced-motion đã được kit xử lý global. */
+.tsk-item__badge .bp-badge {
+  transition:
+    background-color 0.3s var(--ease-smooth, ease-out),
+    border-color 0.3s var(--ease-smooth, ease-out),
+    color 0.3s var(--ease-smooth, ease-out);
+}

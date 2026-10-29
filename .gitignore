@@ -1,0 +1,15 @@
+# deps / build artifacts
+node_modules/
+dist/
+coverage/
+storybook-static/
+
+# env — secret không commit (conventions/06: chỉ .env.example)
+.env
+.env.local
+.env.*.local
+
+# OS / editor / misc
+.DS_Store
+*.log
+.vercel

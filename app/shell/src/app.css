@@ -1,0 +1,37 @@
+/* Tailwind v4 entry của shell — import ui-kit tailwind.css (theme + utilities, KHÔNG
+ * preflight). Utilities nằm layer(theme/utilities) nên css scoped .sh-* (unlayered)
+ * vẫn thắng khi cùng specificity — parity giữ nguyên trong giai đoạn migrate dần
+ * (spec tailwind-migration).
+ * ⚠️ @source PHẢI trỏ qua node_modules symlink ĐÚNG NHƯ THẾ: path repo-relative
+ * '../ui-kit/src' bị tailwind resolve qua symlink → node_modules → BỊ IGNORE (đã
+ * nghiệm chứng 2026-10-17 — chỉ explicit node_modules path được scan). */
+@import '@wakii/ui-kit/styles/tailwind.css';
+
+@source './';
+@source '../node_modules/@wakii/ui-kit/src';
+
+/* ── Landing motion (mission boilerplate-redesign) ──
+ * Marquee: dải tech chạy ngang vô hạn — track nhân đôi ×2, translateX -50% = loop
+ * liền mạch. Pause on hover; prefers-reduced-motion → dừng hẳn (nội dung tĩnh). */
+@keyframes marquee-x {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.marquee-track {
+  animation: marquee-x 28s linear infinite;
+}
+
+.marquee-track:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "wakii",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Boilerplate microservice + micro-frontend — template nội bộ copy-able (epic FI-62)",
+  "license": "MIT",
+  "author": "wakii-dev",
+  "packageManager": "pnpm@9.15.9",
+  "engines": {
+    "node": ">=22",
+    "pnpm": ">=9"
+  },
+  "scripts": {
+    "gen:service": "node scripts/generators/gen-service.mjs",
+    "gen:app": "node scripts/generators/gen-app.mjs",
+    "gen:feature": "node scripts/generators/gen-feature.mjs",
+    "lint:contracts": "spectral lint contracts/openapi/*.yaml",
+    "prepare": "test -e .git && husky || true",
+    "remove:service": "node scripts/generators/remove-service.mjs",
+    "verify:quick": "bash scripts/verify-quick.sh"
+  },
+  "devDependencies": {
+    "@stoplight/spectral-cli": "^6.17.0",
+    "husky": "^9.1.0",
+    "yaml": "^2.9.1"
+  }
+}
