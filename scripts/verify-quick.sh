@@ -99,6 +99,9 @@ EOF
 labels=(); cmds=()
 add() { labels+=("$1"); cmds+=("$2"); }
 
+# Wakii: secrets gate — ALWAYS, mọi scope (Slice 0 T4; policy .gitleaks.toml)
+add "secrets gitleaks" "pnpm run lint:secrets"
+
 if [ "$scope_ui_kit" -eq 1 ]; then
   add "ui-kit typecheck"      "pnpm --filter @wakii/ui-kit typecheck"
   add "ui-kit test --changed" "pnpm --filter @wakii/ui-kit test -- --changed $BASE --passWithNoTests"

@@ -15,6 +15,7 @@
     "gen:app": "node scripts/generators/gen-app.mjs",
     "gen:feature": "node scripts/generators/gen-feature.mjs",
     "lint:contracts": "spectral lint --fail-severity=error contracts/openapi/*.yaml",
+    "lint:secrets": "gitleaks detect --source . --no-git --redact --no-banner",
     "prepare": "test -e .git && husky || true",
     "remove:service": "node scripts/generators/remove-service.mjs",
     "verify:quick": "bash scripts/verify-quick.sh"
