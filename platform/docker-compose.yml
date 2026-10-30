@@ -253,13 +253,16 @@ services:
   ai-grading-svc:
     build: ../services/ai-grading-svc
     environment:
-      PORT: 3002 # container port FIXED (conventions/05)
+      PORT: 3002
+      JWT_SECRET: ${JWT_SECRET:?set in .env}
+      GRADING_PROVIDER: ${GRADING_PROVIDER:-fake}
+      KAFKA_BROKERS: kafka:9092 # container port FIXED (conventions/05)
       DATABASE_URL: postgres://ai_grading_svc:${AI_GRADING_SVC_DB_PASSWORD:?set in .env}@postgres:5432/${POSTGRES_DB:?set in .env}
   # gen:service 2026-10-30 — conventions/01/02/05/06 (details: services/report-svc/README.md)
   report-svc:
     build: ../services/report-svc
     environment:
-      PORT: 3002 # container port FIXED (conventions/05)
+      PORT: 3003 # container port FIXED (conventions/05)
       DATABASE_URL: postgres://report_svc:${REPORT_SVC_DB_PASSWORD:?set in .env}@postgres:5432/${POSTGRES_DB:?set in .env}
       JWT_SECRET: ${JWT_SECRET:?set in .env}
       CORS_DEV_ORIGIN: ${CORS_DEV_ORIGIN:-}
