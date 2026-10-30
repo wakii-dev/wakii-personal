@@ -1,6 +1,9 @@
-// steps.tsx — các step của wizard v1 (S3a-T3). Shared steps port TRƯỚC
+// steps.tsx — các step của wizard v1 (S3a-T3), layout port 1:1 doltech
+// (USER DIRECTIVE): mỗi step = SectionCard 712px giữa màn hình trên nền gray
+// (BasicStepLayout + LayoutAdminSectionCard doltech). Shared steps port TRƯỚC
 // (deep-read: BasicInfo/Preview/PublishFor là literal clones legacy — §3.9):
-//   BasicInfoStep     — title/description/skill/duration/level;
+//   BasicInfoStep     — SectionCard "Basic info" + GroupItem 2-col (doltech
+//                       DataEntryBasicInfo: full-width select rồi grid 2 cột);
 //   ExcelImportStep   — CẢ HAI behavior legacy sau config (k10 validate |
 //                       g12 queue+poll) — engine từ question-editor;
 //   ContentStep       — contentEditor switch (flat/section/speaking/writing/
@@ -8,12 +11,13 @@
 //   SelectExistingStep— pick câu có sẵn (valid-for-pick search);
 //   PreviewStep       — render qua STUDENT renderer (@wakii/question) —
 //                       WYSIWYG by construction;
-//   PublishForStep    — target (cohort/user/listing) + gate status=approved
-//                       (legacy-import: publish → approved, ADR-0019).
+//   PublishForStep    — SectionCard "Publish" + PublishForPill (port 1:1
+//                       ButtonDataEntryPublishFor: No Publish / For All —
+//                       map sang cohort/user/listing) + gate governance.
 import { useState } from 'react';
-import { Alert, Button, Card, EmptyState, Flex, Input, Segmented, Select, Tag, Textarea } from '@wakii/ui-kit';
+import { Alert, Button, Card, EmptyState, Flex, Input, Select, Tag, Textarea } from '@wakii/ui-kit';
 
-import { isQuestionValid, parseQuestion, type AnyQuestion } from '@wakii/fe-shared/question';
+import { isQuestionValid, parseQuestion } from '@wakii/fe-shared/question';
 import {
   registerAllEditors,
   resolveEditorForQuestion,
@@ -23,17 +27,20 @@ import {
   type ResolvedWizardConfig,
   type RowError,
 } from '@wakii/fe-shared/question-editor';
+import type { AnyQuestion } from '@wakii/fe-shared/question';
 import { QuestionRenderer, registerAllRenderers } from '@wakii/fe-shared/question/renderers';
 import { SEMANTICS } from '@wakii/fe-shared/question';
 import type { ExcelImportApi } from '@wakii/fe-shared/question-editor';
 import { PassageScriptEditor, type PassageDoc } from '@wakii/fe-shared/question-editor';
 
+import { GroupItem, PublishForPill, SectionCard } from './doltech/SectionCard';
 import type { SectionDraft } from './wizard-api';
 
 registerAllRenderers();
 registerAllEditors();
 
-// ── BasicInfoStep ───────────────────────────────────────────────────────────
+// ── BasicInfoStep — doltech DataEntryBasicInfo: card "Basic info", select
+//    full-width rồi GroupItem 2 cột (Level+Difficulty ↔ Skill+Level). ────────
 
 export function BasicInfoStep(props: {
   value: BasicInfo;
@@ -43,11 +50,11 @@ export function BasicInfoStep(props: {
 }) {
   const { value, market, disabled, onChange } = props;
   return (
-    <Flex vertical gap={12}>
-      <Flex justify="space-between" align="center">
-        <strong>Thông tin chung</strong>
-        {market && <Tag>market: {market} (prop-set — 1 component set)</Tag>}
-      </Flex>
+    <SectionCard
+      title="Basic info"
+      extra={market ? <Tag>market: {market}</Tag> : undefined}
+    >
+      {/* doltech FormItemTopic — select full-width */}
       <Input
         aria-label="Tiêu đề section"
         disabled={disabled}
@@ -63,12 +70,12 @@ export function BasicInfoStep(props: {
         value={value.description}
         onChange={(e) => onChange({ description: e.target.value })}
       />
-      <Flex gap={12} wrap>
+      {/* doltech GroupItem — grid 2 cột (Level + Difficulty ↔ Skill + Level) */}
+      <GroupItem>
         <Select
           ariaLabel="Skill"
           disabled={disabled}
           value={value.skill}
-          style={{ minWidth: 160 }}
           options={[
             { value: 'reading', label: 'Reading' },
             { value: 'listening', label: 'Listening' },
@@ -78,23 +85,23 @@ export function BasicInfoStep(props: {
           onChange={(v) => onChange({ skill: String(v ?? 'reading') as BasicInfo['skill'] })}
         />
         <Input
-          aria-label="Thời lượng (phút)"
-          disabled={disabled}
-          type="number"
-          style={{ maxWidth: 140 }}
-          value={String(value.durationMinutes)}
-          onChange={(e) => onChange({ durationMinutes: Number(e.target.value || 0) })}
-        />
-        <Input
           aria-label="Cấp độ"
           disabled={disabled}
           placeholder="Cấp độ (B2/C1…)"
           value={value.level}
           onChange={(e) => onChange({ level: e.target.value })}
-          style={{ maxWidth: 200 }}
         />
-      </Flex>
-    </Flex>
+      </GroupItem>
+      <GroupItem>
+        <Input
+          aria-label="Thời lượng (phút)"
+          disabled={disabled}
+          type="number"
+          value={String(value.durationMinutes)}
+          onChange={(e) => onChange({ durationMinutes: Number(e.target.value || 0) })}
+        />
+      </GroupItem>
+    </SectionCard>
   );
 }
 
@@ -138,22 +145,19 @@ export function ExcelImportStep(props: {
         setRun({ phase: 'errors', errors: res.errors ?? [] });
         return;
       }
-      // queue mode: server import trực tiếp — wizard refetch questions qua callback rỗng
       onImported([]);
       setRun({ phase: 'done', imported: res.imported ?? 0, mode: 'queue (g12)' });
     }
   }
 
   return (
-    <Flex vertical gap={12}>
+    <SectionCard title="Import">
       <Flex align="center" gap={8}>
-        <strong>Import Excel (CSV/TSV)</strong>
         <Tag>{mode === 'validate' ? 'k10 — validate inline' : 'g12 — queue + polling'}</Tag>
+        <span style={{ fontSize: 13, opacity: 0.7 }}>
+          Hai behavior legacy sống sau config tới khi drift decision (ADR-0019).
+        </span>
       </Flex>
-      <AlertLike>
-        Hai behavior legacy sống sau config tới khi drift decision (S0.5
-        drift-findings — ADR-0019). Header: type,content,options,correctAnswer,hint.
-      </AlertLike>
       <Textarea
         aria-label="CSV import"
         disabled={disabled}
@@ -165,7 +169,12 @@ export function ExcelImportStep(props: {
         onChange={(e) => setText(e.target.value)}
       />
       <Flex gap={8}>
-        <Button type="primary" disabled={disabled || !text.trim()} loading={run.phase === 'validating' || run.phase === 'queueing'} onClick={doImport}>
+        <Button
+          type="primary"
+          disabled={disabled || !text.trim()}
+          loading={run.phase === 'validating' || run.phase === 'queueing'}
+          onClick={doImport}
+        >
           Import
         </Button>
       </Flex>
@@ -196,15 +205,7 @@ export function ExcelImportStep(props: {
           }
         />
       )}
-    </Flex>
-  );
-}
-
-function AlertLike({ children }: { children: React.ReactNode }) {
-  return (
-    <div style={{ fontSize: 13, opacity: 0.75, borderLeft: '3px solid rgba(0,0,0,0.15)', paddingLeft: 10 }}>
-      {children}
-    </div>
+    </SectionCard>
   );
 }
 
@@ -225,8 +226,8 @@ function QuestionEditorHost(props: {
     console.error(String(err));
     return (
       <div role="alert" style={{ color: '#b91c1c', fontSize: 13 }}>
-        Chưa có editor cho semantic "{question.semantic}" (type {question.type}) — đăng ký qua
-        registerEditor().
+        Chưa có editor cho semantic &quot;{question.semantic}&quot; (type {question.type}) — đăng ký
+        qua registerEditor().
       </div>
     );
   }
@@ -301,7 +302,7 @@ export function ContentStep(props: {
   const questionsPane = (list: AnyQuestion[]) => (
     <Flex vertical gap={12}>
       <Flex align="center" gap={8} wrap>
-        <strong>Câu hỏi ({list.length})</strong>
+        <span style={{ fontSize: 13, color: '#6b7280' }}>Câu hỏi ({list.length})</span>
         <Select
           ariaLabel="Thêm câu hỏi"
           disabled={disabled}
@@ -321,11 +322,21 @@ export function ContentStep(props: {
         <EmptyState title="Chưa có câu hỏi" description="Chọn loại câu hỏi ở trên để bắt đầu soạn." />
       )}
       {list.map((q, i) => (
-        <Card key={q.uuid} title={`Câu ${i + 1} — ${q.semantic}`} size="small" extra={
-          <Button size="small" danger disabled={disabled} onClick={() => onQuestions(list.filter((x) => x.uuid !== q.uuid))}>
-            Xoá
-          </Button>
-        }>
+        <Card
+          key={q.uuid}
+          size="small"
+          title={`Câu ${i + 1} — ${q.semantic}`}
+          extra={
+            <Button
+              size="small"
+              danger
+              disabled={disabled}
+              onClick={() => onQuestions(list.filter((x) => x.uuid !== q.uuid))}
+            >
+              Xoá
+            </Button>
+          }
+        >
           <QuestionEditorHost
             question={q}
             disabled={disabled}
@@ -346,38 +357,38 @@ export function ContentStep(props: {
   );
 
   return (
-    <Flex vertical gap={16}>
+    <SectionCard title="Tạo câu hỏi">
       {(kind === 'flat' || kind === 'section') && (
-        <>
+        <Flex vertical gap={16}>
           {kind === 'section' && passagePane}
           {questionsPane(content.questions)}
-        </>
+        </Flex>
       )}
       {kind === 'speaking' && (
-        <>
-          <AlertLike>
-            Speaking — avatar-audio prompt model là engine capability (§3.9, không
-            unified): prompt gắn RecordAudio questions.
-          </AlertLike>
+        <Flex vertical gap={16}>
+          <span style={{ fontSize: 13, opacity: 0.7 }}>
+            Speaking — avatar-audio prompt model là engine capability (§3.9, không unified):
+            prompt gắn RecordAudio questions.
+          </span>
           {questionsPane(content.questions)}
-        </>
+        </Flex>
       )}
       {kind === 'writing' && (
-        <>
-          <AlertLike>
-            Writing — sample-response model là engine capability (§3.9): prompt +
-            bài mẫu tham chiếu, chấm AI.
-          </AlertLike>
+        <Flex vertical gap={16}>
+          <span style={{ fontSize: 13, opacity: 0.7 }}>
+            Writing — sample-response model là engine capability (§3.9): prompt + bài mẫu tham
+            chiếu, chấm AI.
+          </span>
           {questionsPane(content.questions)}
-        </>
+        </Flex>
       )}
       {kind === 'assembler' && (
-        <AlertLike>
-          Assembler — ghép từ ngân hàng câu có sẵn: dùng bước SelectExisting
-          (valid-for-pick) rồi sắp thứ tự ở đây.
-        </AlertLike>
+        <span style={{ fontSize: 13, opacity: 0.7 }}>
+          Assembler — ghép từ ngân hàng câu có sẵn: dùng bước SelectExisting (valid-for-pick) rồi
+          sắp thứ tự ở đây.
+        </span>
       )}
-    </Flex>
+    </SectionCard>
   );
 }
 
@@ -409,8 +420,7 @@ export function SelectExistingStep(props: {
   }
 
   return (
-    <Flex vertical gap={12}>
-      <strong>Chọn câu có sẵn (valid-for-pick)</strong>
+    <SectionCard title="Chọn câu có sẵn (valid-for-pick)">
       <Flex gap={8}>
         <Input
           aria-label="Tìm câu hỏi"
@@ -432,7 +442,12 @@ export function SelectExistingStep(props: {
                 <Tag>{q.semantic}</Tag>
                 {String((q as { content?: unknown }).content ?? q.uuid)}
               </span>
-              <Button size="small" type={checked ? 'default' : 'primary'} disabled={disabled} onClick={() => toggle(q)}>
+              <Button
+                size="small"
+                type={checked ? 'default' : 'primary'}
+                disabled={disabled}
+                onClick={() => toggle(q)}
+              >
                 {checked ? 'Bỏ chọn' : 'Chọn'}
               </Button>
             </Flex>
@@ -440,8 +455,8 @@ export function SelectExistingStep(props: {
         );
       })}
       {results.length === 0 && <EmptyState title="Không có kết quả" description="Nhập từ khoá rồi bấm Tìm." />}
-      <span>Đã chọn: {selected.length} câu</span>
-    </Flex>
+      <span style={{ fontSize: 13, color: '#6b7280' }}>Đã chọn: {selected.length} câu</span>
+    </SectionCard>
   );
 }
 
@@ -450,8 +465,7 @@ export function SelectExistingStep(props: {
 export function PreviewStep(props: { content: SectionDraft; disabled?: boolean }) {
   const { content } = props;
   return (
-    <Flex vertical gap={12}>
-      <strong>Xem trước (student renderer — @wakii/question)</strong>
+    <SectionCard title="Preview">
       {content.passage.title || content.passage.paragraphs.join('').trim() ? (
         <Card size="small" title={content.passage.title || undefined}>
           {content.passage.paragraphs.map((p, i) => (
@@ -467,20 +481,27 @@ export function PreviewStep(props: { content: SectionDraft; disabled?: boolean }
           <QuestionRenderer question={q} value={undefined} onChange={() => undefined} disabled />
         </Card>
       ))}
-    </Flex>
+    </SectionCard>
   );
 }
 
-// ── PublishForStep — target + governance gate ───────────────────────────────
+// ── PublishForStep — doltech ContentSectionBodyPublishFor: pill buttons ─────
 
 export function PublishForStep(props: {
   status: string;
   reviewMode: 'required' | 'legacy-import';
   disabled?: boolean;
-  onPublish: (target: { kind: 'cohort' | 'user' | 'listing'; ref: string }) => Promise<void>;
+  onPublish: (target: { kind: 'cohort' | 'user' | 'listing'; ref: string } | null) => Promise<void>;
 }) {
   const { status, reviewMode, disabled, onPublish } = props;
-  const [kind, setKind] = useState<'cohort' | 'user' | 'listing'>('cohort');
+  // Doltech: [No Publish] [For All] — map sang target kinds của hợp đồng mới
+  const KINDS = [
+    { kind: null, label: 'No Publish', icon: '✕' },
+    { kind: 'cohort' as const, label: 'For cohort', icon: '👥' },
+    { kind: 'user' as const, label: 'For user', icon: '👤' },
+    { kind: 'listing' as const, label: 'For listing', icon: '☰' },
+  ];
+  const [kind, setKind] = useState<'cohort' | 'user' | 'listing' | null>(null);
   const [ref, setRef] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
   const publishable = status === 'approved';
@@ -488,53 +509,57 @@ export function PublishForStep(props: {
   async function doPublish() {
     setNotice(null);
     try {
-      await onPublish({ kind, ref });
-      setNotice('published ✓');
+      await onPublish(kind ? { kind, ref } : null);
+      setNotice(kind ? 'published ✓' : 'No publish — giữ draft.');
     } catch (err) {
       setNotice(err instanceof Error ? err.message : String(err));
     }
   }
 
   return (
-    <Flex vertical gap={12}>
-      <strong>Publish cho…</strong>
-      <Flex gap={8} wrap>
-        <Segmented
-          options={[
-            { value: 'cohort', label: 'Cohort' },
-            { value: 'user', label: 'User' },
-            { value: 'listing', label: 'Listing' },
-          ]}
-          value={kind}
-          onChange={(v) => setKind(String(v) as typeof kind)}
-        />
+    <SectionCard title="Publish">
+      {/* doltech ContentSectionBodyPublishFor — hàng pill chọn target */}
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
+        {KINDS.map((k) => (
+          <PublishForPill
+            key={k.label}
+            text={k.label}
+            icon={k.icon}
+            selected={kind === k.kind}
+            disabled={disabled}
+            onClick={() => setKind(k.kind as typeof kind)}
+          />
+        ))}
+      </div>
+      {kind && (
         <Input
           aria-label="Publish target ref"
           disabled={disabled}
-          placeholder={kind === 'cohort' ? 'VD: 2026-12-cohort' : kind === 'user' ? 'user id' : 'listing flags'}
+          placeholder={
+            kind === 'cohort' ? 'VD: 2026-12-cohort' : kind === 'user' ? 'user id' : 'listing flags'
+          }
           value={ref}
           onChange={(e) => setRef(e.target.value)}
-          style={{ maxWidth: 280 }}
+          style={{ maxWidth: 320 }}
         />
+      )}
+      <Flex gap={8} align="center">
         <Button
           type="primary"
-          disabled={disabled || !publishable || !ref.trim()}
+          disabled={disabled || !publishable || !kind || !ref.trim()}
           onClick={doPublish}
         >
           Publish
         </Button>
+        {status !== 'approved' && (
+          <span style={{ fontSize: 13, opacity: 0.7 }}>
+            {reviewMode === 'legacy-import'
+              ? 'Legacy-import: publish sẽ map → approved (content migrate bỏ review — ADR-0019).'
+              : 'Cần status = approved (reviewer duyệt) trước khi publish — governance ADR-0019.'}
+          </span>
+        )}
       </Flex>
-      {!publishable && (
-        <Alert
-          type="info"
-          message={
-            reviewMode === 'legacy-import'
-              ? 'Legacy-import: bấm Publish sẽ map publish → approved (content migrate bỏ review — ADR-0019).'
-              : 'Cần status = approved (reviewer duyệt) trước khi publish — governance ADR-0019.'
-          }
-        />
-      )}
       {notice && <Tag>{notice}</Tag>}
-    </Flex>
+    </SectionCard>
   );
 }

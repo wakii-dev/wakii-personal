@@ -1,13 +1,9 @@
-// Wizard integration (jsdom) — happy path Simulation B + governance gate +
-// excel import 2 behavior + lock conflict banner. InMemoryWizardApi = luật thật.
+// Wizard integration (jsdom) — chrome doltech 1:1 (StepNavbar + StepActionGroup):
+// create mode [Create]; edit [Save][Back][Next][Finish]. InMemoryWizardApi = luật thật.
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import {
-  ROLE_AUTHOR,
-  ROLE_REVIEWER,
-  type Actor,
-} from '@wakii/fe-shared/question-editor';
+import { ROLE_AUTHOR, ROLE_REVIEWER, type Actor } from '@wakii/fe-shared/question-editor';
 
 import AuthoringPage from '../src/AuthoringPage';
 import { Wizard } from '../src/wizard/Wizard';
@@ -43,29 +39,44 @@ async function renderWizard(actor: Actor = author) {
   return api;
 }
 
+describe('Wizard — chrome doltech (StepNavbar + StepActionGroup)', () => {
+  it('create mode: chỉ nút [Create]; Create disabled khi basicInfo thiếu title', () => {
+    render(<Wizard config={FLAT_CONFIG} api={new InMemoryWizardApi()} actor={author} />);
+    expect(screen.getByRole('button', { name: 'Create' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+    // nav items theo STEP_LABEL doltech (current±1 layout full — còn lại simplify
+    // chỉ icon, faithful doltech: Preview/Publish ở simplified → truy cập qua aria-label)
+    expect(screen.getAllByText('Basic info').length).toBeGreaterThan(0);
+    expect(screen.getByText('Tạo câu hỏi')).toBeInTheDocument();
+    expect(screen.getByLabelText('Bước 4: Publish')).toBeInTheDocument();
+    // description states (Waiting/In progress)
+    expect(screen.getByText('In progress')).toBeInTheDocument();
+  });
+
+  it('Create → tạo resource + chuyển edit mode [Save][Back][Next][Finish]', async () => {
+    await renderWizard();
+    fireEvent.change(screen.getByLabelText('Tiêu đề section'), { target: { value: 'S1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument());
+    // Finish chỉ ở step cuối
+    expect(screen.queryByRole('button', { name: 'Finish' })).toBeNull();
+  });
+});
+
 describe('Wizard — Simulation B happy path (author)', () => {
   it('basicInfo → content (thêm matching question) → preview renders student renderer', async () => {
     await renderWizard();
-    // basicInfo: gate Next tới khi có title
-    const next = screen.getByRole('button', { name: 'Next →' });
-    expect(next).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Tiêu đề section'), { target: { value: 'C19 T2 P3' } });
-    expect(next).toBeEnabled();
-    fireEvent.click(next);
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Next' })).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     // content: thêm câu single-choice qua picker
     fireEvent.click(screen.getByLabelText('Thêm câu hỏi'));
     fireEvent.click(await screen.findByText('single-choice — options[] + 1 key — radio (CircleText-style)'));
     await waitFor(() => expect(screen.getByText('Câu 1 — single-choice')).toBeInTheDocument());
-    // next → preview: renderer student render (CircleText-style radio → role radio)
-    fireEvent.click(screen.getByRole('button', { name: 'Next →' }));
+    // next → preview: renderer student render
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     await waitFor(() => expect(screen.getByText('Câu 1')).toBeInTheDocument());
-  });
-
-  it('Lưu → status draft + revision panel xuất hiện (history)', async () => {
-    await renderWizard();
-    fireEvent.change(screen.getByLabelText('Tiêu đề section'), { target: { value: 'S1' } });
-    fireEvent.click(screen.getByRole('button', { name: /Lưu/ }));
-    await waitFor(() => expect(screen.getByText(/Audit chain/)).toBeInTheDocument());
   });
 });
 
@@ -73,13 +84,13 @@ describe('Wizard — governance (S3a-T3 Step 3)', () => {
   it('author gửi duyệt → không thấy nút Duyệt + publish bị chặn (chưa approved)', async () => {
     await renderWizard(author);
     fireEvent.change(screen.getByLabelText('Tiêu đề section'), { target: { value: 'S' } });
-    fireEvent.click(screen.getByRole('button', { name: /Lưu/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
     await waitFor(() => expect(screen.getByText('Gửi duyệt (in_review)')).toBeInTheDocument());
     fireEvent.click(screen.getByText('Gửi duyệt (in_review)'));
     await waitFor(() => expect(screen.getByText(/Đang chờ reviewer/)).toBeInTheDocument());
     expect(screen.queryByRole('button', { name: 'Duyệt (approved)' })).toBeNull();
-    // publish bị chặn (status in_review ≠ approved)
-    fireEvent.click(screen.getByText('publishFor'));
+    // publish bị chặn (status in_review ≠ approved) — sang step Publish
+    fireEvent.click(screen.getByLabelText('Bước 4: Publish'));
     await waitFor(() => expect(screen.getByText(/Cần status = approved/)).toBeInTheDocument());
     expect(screen.getByRole('button', { name: 'Publish' })).toBeDisabled();
   });
@@ -90,9 +101,11 @@ describe('Wizard — governance (S3a-T3 Step 3)', () => {
     await api.submitReview(id, author);
     await api.approve(id, reviewer);
     render(<Wizard config={FLAT_CONFIG} api={api} actor={author} resourceId={id} />);
-    // mount-load detail (approved) — chờ thấy rồi mới sang step publishFor
+    // mount-load detail (approved) — chờ thấy rồi mới sang step Publish
     await waitFor(() => expect(screen.getByText(/Audit chain/)).toBeInTheDocument());
-    fireEvent.click(screen.getByText('publishFor'));
+    fireEvent.click(screen.getByLabelText('Bước 4: Publish'));
+    // pill "For cohort" chọn target (doltech ButtonDataEntryPublishFor) → input ref hiện
+    fireEvent.click(screen.getByText('For cohort'));
     fireEvent.change(screen.getByLabelText('Publish target ref'), {
       target: { value: '2026-12-cohort' },
     });
@@ -111,8 +124,7 @@ describe('Wizard — governance (S3a-T3 Step 3)', () => {
     const { id } = await api.create({ basicInfo: { ...EMPTY_DRAFT.basicInfo, title: 'S' } }, author);
     await api.submitReview(id, author);
     render(<Wizard config={FLAT_CONFIG} api={api} actor={author} resourceId={id} />);
-    const trail = await screen.findByText(/Audit chain/);
-    expect(trail).toBeInTheDocument();
+    expect(await screen.findByText(/Audit chain/)).toBeInTheDocument();
     expect(screen.getByText(/draft → in_review — data-entry-1/)).toBeInTheDocument();
   });
 });
@@ -134,7 +146,7 @@ describe('Wizard — Excel import 2 behavior sau config', () => {
     fireEvent.change(screen.getByLabelText('CSV import'), { target: { value: GOOD_CSV } });
     fireEvent.click(screen.getByRole('button', { name: 'Import' }));
     await waitFor(() => expect(screen.getByText(/Import xong \(validate \(k10\)\)/)).toBeInTheDocument());
-    fireEvent.click(screen.getByText('content'));
+    fireEvent.click(screen.getByText('Tạo câu hỏi'));
     await waitFor(() => expect(screen.getByText('Câu 1 — single-choice')).toBeInTheDocument());
   });
 
@@ -151,7 +163,7 @@ describe('Wizard — Excel import 2 behavior sau config', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Import' }));
     await waitFor(() => expect(screen.getByText(/1 row lỗi — không import gì/)).toBeInTheDocument());
-    fireEvent.click(screen.getByText('content'));
+    fireEvent.click(screen.getByText('Tạo câu hỏi'));
     expect(screen.getByText('Chưa có câu hỏi')).toBeInTheDocument();
   });
 
@@ -177,10 +189,11 @@ describe('Wizard — Excel import 2 behavior sau config', () => {
 });
 
 describe('AuthoringPage demo', () => {
-  it('render + user switcher + governance tag', () => {
+  it('render + user switcher + governance tag + chrome doltech', () => {
     render(<AuthoringPage />);
     expect(screen.getByText(/Authoring — wizard v1/)).toBeInTheDocument();
     expect(screen.getByText(/governance: draft → in_review → approved → published/)).toBeInTheDocument();
     expect(screen.getByLabelText('Tiêu đề section')).toBeInTheDocument();
+    expect(screen.getByText('In progress')).toBeInTheDocument();
   });
 });

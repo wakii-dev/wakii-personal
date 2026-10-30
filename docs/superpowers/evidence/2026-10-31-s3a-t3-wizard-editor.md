@@ -14,7 +14,7 @@ tsc --noEmit  → PASS (0 error)
 
 === @wakii/remote-authoring test (Wizard integration + api governance) ===
 Test Files   3 passed (3)
-     Tests   18 passed (18)
+     Tests   19 passed (19)
 
 === @wakii/remote-authoring typecheck ===
 tsc --noEmit  → PASS (0 error)
@@ -26,14 +26,30 @@ deprecation từ tooling — không phải lỗi; index entry MF OK)
 
 === shell typecheck (không đụng — smoke) ===
 tsc --noEmit  → PASS
+
+=== verify:quick (bash scripts/verify-quick.sh) ===
+secrets gitleaks                     PASS
+shell typecheck (fallback)           PASS
+remote-tasks typecheck (fallback)    PASS
+remote-activity typecheck (fallback) PASS
+remote-ai-mock-test typecheck (fallback) PASS
+admin typecheck (fallback)           PASS
+fe-shared test (fallback)            PASS
+contracts spectral (fallback)        PASS
+learner-events fixtures (fallback)   PASS
+SUMMARY pass=9 fail=0 total=27s
 ```
 
 ## 2) Browser evidence — standalone :4004 (Playwright)
 
 | Screenshot | Nội dung |
 |---|---|
-| `s3a-t3-wizard-standalone.png` | Bước 1 basicInfo: StepHeader 5 bước (1 basicInfo → 5 publishFor), user switcher (Author ONLINE_TESTS_INPUT / Reviewer / Guest), tag governance `draft → in_review → approved → published (ADR-0019)`, gate Next disable khi chưa có title, footer Back/Lưu/Next |
-| `s3a-t3-wizard-content-matching.png` | Bước 3 content: Reading passage editor + picker "Thêm câu hỏi" + card `Câu 1 — select-per-statement` render **MatchingEditor** (statements × options × allowReuse × correct-answer select), tag "chưa lưu" (dirty tracking) |
+| `s3a-t3-wizard-standalone.png` | Bước 1 basicInfo — **chrome doltech 1:1**: fixed 64px navbar (× close · step items Waiting/In progress · actions), user switcher (Author ONLINE_TESTS_INPUT / Reviewer / Guest), tag governance ADR-0019, nút [Create] disable khi thiếu title |
+| `s3a-t3-wizard-content-matching.png` | Bước 3 "Tạo câu hỏi": nav step ✓✓ (finished) + 3 In progress + 4 Preview Waiting + 5 simplify; card 712px nền gray (BasicStepLayout + SectionCard); Reading passage + Matching editor; Review & duyệt + Audit chain (governance MỚI) |
+
+**USER DIRECTIVE parity:** UI/UX wizard GIỐNG doltech (apps/lms-v2 admin sat-auto/question-bank
++ libs/ui StepHeader/figma) — steps/layout/flow 1:1, port sang @wakii/ui-kit. Mapping đầy đủ
+doltech ↔ component: **`s3a-t3-doltech-wizard-mapping.md`** (cùng thư mục evidence này).
 
 Luồng demo nhìn thấy trong ảnh: config IELTS reading (`[basicInfo, excelImport, content, preview, publishFor]`, contentEditor section, market DOL).
 
