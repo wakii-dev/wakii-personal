@@ -49,4 +49,6 @@ services/** → be-dev | app/** → fe-dev | platform/** → forge
 4. /goal condition: full student flow + auth works on :8080
 
 ## CHỜ-OWNER
-1. Staging account  2. Secret rotation  3. Budget  4. BE repo  5. ADR review
+1. Staging account + fixture S0.5 → golden-master `prepareDataForSubmit` (S3a-T1 Step 3 bỏ qua — substitute: coverage lock 281/281 keys→semantics, app/shared/question/README.md)
+2. Secret rotation — Firebase service account JSON (live export)
+3. Budget  4. BE repo  5. ADR review

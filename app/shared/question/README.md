@@ -7,13 +7,21 @@ S3a Task 1. Đây là schema library — consumed qua source như `@wakii/fe-sha
 
 ## Files
 
+Layout theo brief S3a-T1 (refactor 2026-10-30, coordinator ACK) — schema tách
+`base`/`semantics`, registry surface cho T2 cắm renderer vào `src/renderers/`.
+Path cũ giữ re-export shim để không vỡ consumer.
+
 | File | Vai trò |
 |---|---|
-| `schema.ts` | Base + 4 mixins (zod) + 10 semantic schemas (zod composition + `rendererId` + `scorerKind`) + `QuestionUnionSchema` registry |
-| `legacy-map.ts` | **GENERATED** — 281 legacy enum keys → 10 semantics + auxiliary kinds, từ inventory |
+| `src/schema/base.ts` | Base + 4 mixins (zod, passport §21.3) |
+| `src/schema/semantics.ts` | 10 semantic schemas (zod composition + `rendererId` + `scorerKind`) + `SEMANTICS` registry + `QuestionUnionSchema` + `parseQuestion` |
+| `src/registry.ts` | **Surface** renderer registry cho T2 — `registerRenderer`/`resolveRenderer` (loud-fail) + `RendererDef{componentKey,scorerKind}`; v1 KHÔNG đăng ký renderer nào |
+| `src/legacy-map.ts` | **GENERATED** — 281 legacy enum keys → 10 semantics + auxiliary kinds, từ inventory |
+| `index.ts` | Barrel (entry của export map `"@wakii/fe-shared/question"`) |
+| `schema.ts` / `legacy-map.ts` | SHIM path cũ — re-export từ `src/` |
 | `question-types.inventory.json` | Fixture seed S0.5 (characterization 2026-10-30) — DO NOT hand-edit |
-| `scripts/generate-legacy-map.mjs` | Generator — chạy lại khi inventory đổi: `node scripts/generate-legacy-map.mjs` |
-| `schema.spec.ts` / `legacy-map.spec.ts` | Validation + coverage contract (inventory drift = CI đỏ) |
+| `scripts/generate-legacy-map.mjs` | Generator — chạy lại khi inventory đổi: `node scripts/generate-legacy-map.mjs` (ghi thẳng `src/legacy-map.ts`) |
+| `schema.spec.ts` / `legacy-map.spec.ts` / `registry.spec.ts` | Validation + coverage contract (inventory drift = CI đỏ) + registry surface contract |
 
 ## 10 semantics (§21.1)
 
@@ -74,4 +82,17 @@ pnpm --filter @wakii/fe-shared test
 ```
 
 `legacy-map.spec.ts` khoá coverage 281/281 + family totals + bảng spot-check §21.2:
-inventory đổi (thêm/sửa/xoá legacy key) = CI đỏ → regenerate `legacy-map.ts` kèm lý do.
+inventory đổi (thêm/sửa/xoá legacy key) = CI đỏ → regenerate `src/legacy-map.ts` kèm lý do.
+
+## CHỜ-BẠN: golden-master `prepareDataForSubmit` (S3a-T1 Step 3)
+
+Step 3 của brief ("mọi type trong S0.5 fixture snapshots parse qua semantic +
+`prepareDataForSubmit` ra golden master byte-for-byte") **chưa wire được**:
+fixture S0.5 (`full-test-basic.answered.dto.json`, `full-test-v2.*`,
+`practice-test.*`) chưa tồn tại — cần staging URL + test account để capture
+(goal-state CHỜ-BẠN #2; workspace characterization:
+`~/Documents/doltech/characterization` chỉ có enum/inventory snapshots).
+
+**Substitute được chấp nhận cho T1 v1** (coordinator ACK 2026-10-30): coverage
+lock 281/281 legacy keys → semantics + spot-check bảng §21.2 (`legacy-map.spec.ts`).
+Golden-master test sẽ được wire vào `schema.spec.ts` ngay khi fixtures có mặt.
