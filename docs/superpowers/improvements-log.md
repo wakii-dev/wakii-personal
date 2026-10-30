@@ -163,3 +163,7 @@ MINI-RITUAL SF-5B-VU58: 4 patterns → logged ở trên (kit MF spike checklist:
 4. `orca terminal read` trả `.result.terminal.tail` (không phải lines/output). **Fix:** parse đúng shape.
 5. Watcher grep "DONE|BLOCKED" bắt nhịp brief-echo trong terminal → dương tính giả. **Fix:** matcher chặt (dòng bắt đầu bằng DONE/BLOCKED) + loại dòng chứa "Kết thúc:".
 6. (kiến trúc) Chuỗi tự đánh thức: watcher hoàn thành = notification = turn mới của coordinator — KHÔNG cần user nhắc. Phải TÁI ARM mỗi turn.
+## 2026-10-30 (muộn) — Orca-native upgrade (3 syntax bugs)
+7. `dispatch --from` cần terminal handle THẬT (tôi có pane: ORCA_AGENT_PANE) — không phải "h0". Check env ORCA_AGENT_PANE.
+8. `task-update` dùng `--id` (không phải `--task`); status enum: pending→ready→dispatched→completed (không có in_progress).
+9. Tasks tạo qua `task-create` mặc định `blocked` — cần `task-update --status ready` TRƯỚC khi `dispatch`.
