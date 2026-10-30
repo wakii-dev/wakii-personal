@@ -13,6 +13,8 @@
 
 import type { ReactNode } from 'react';
 
+import { Q } from './shared';
+
 /** Node AST Slate — mọi field optional vì AST là z.unknown() từ schema. */
 export interface SlateNode {
   type?: string;
@@ -104,10 +106,10 @@ function renderTable(node: SlateNode, renderBlank: RenderBlank, keyPrefix: strin
                 <td
                   key={`${keyPrefix}-r${ri}c${ci}`}
                   style={{
-                    border: '1px solid var(--wk-color-line, #d4d4d8)',
+                    borderWidth: 1, borderStyle: 'solid', borderColor: Q.line,
                     padding: '6px 10px',
                     fontWeight: isHead ? 600 : undefined,
-                    background: isHead ? 'var(--wk-color-s2, #f4f4f5)' : undefined,
+                    background: isHead ? Q.surfaceAlt : undefined,
                   }}
                 >
                   {renderInline(cell.children ?? [], renderBlank, `${keyPrefix}-r${ri}c${ci}`)}
@@ -126,7 +128,7 @@ export function renderEditorValue(value: unknown, renderBlank: RenderBlank): Rea
   const nodes = asSlateNodes(value);
   if (nodes.length === 0) return null;
   return (
-    <div style={{ lineHeight: 2, whiteSpace: 'pre-wrap', color: 'var(--wk-color-ink2, #3f3f46)' }}>
+    <div style={{ lineHeight: 2, whiteSpace: 'pre-wrap', color: Q.ink2 }}>
       {nodes.map((node, i) => {
         const key = `blk-${i}`;
         if (node.type === 'table') return renderTable(node, renderBlank, key);
@@ -144,7 +146,7 @@ export function renderEditorValue(value: unknown, renderBlank: RenderBlank): Rea
         if (node.type === 'heading') {
           return <h4 key={key} style={{ margin: '8px 0 4px' }}>{renderInline(children, renderBlank, key)}</h4>;
         }
-        return <p key={key} style={{ margin: '2px 0' }}>{renderInline(children, renderBlank, key)}</p>;
+        return <p key={key} style={{ margin: '8px 0 0' }}>{renderInline(children, renderBlank, key)}</p>;
       })}
     </div>
   );
