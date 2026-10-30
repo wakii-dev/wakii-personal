@@ -351,6 +351,6 @@ export const LEGACY_STATS = {
 } as const;
 `;
 
-writeFileSync(join(HERE, '..', 'legacy-map.ts'), out);
+writeFileSync(join(HERE, '..', 'src', 'legacy-map.ts'), out);
 console.log(`legacy-map.ts: ${rows.length} keys (answer-bearing ${Object.values(semanticCounts).reduce((a, b) => a + b, 0)}, auxiliary ${rows.length - Object.values(semanticCounts).reduce((a, b) => a + b, 0)})`);
 console.log('bySemantic:', semanticCounts);

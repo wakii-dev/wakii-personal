@@ -7,7 +7,7 @@ import {
   getSemantic,
   parseQuestion,
   isQuestionValid,
-} from './schema';
+} from './src/schema/semantics';
 
 // @wakii/question schema v1 — 10 answer-semantics (master plan §21.1, S3a-T1).
 // Mỗi semantic phải parse được payload hợp lệ VÀ từ chối payload sai shape.

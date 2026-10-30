@@ -8,9 +8,9 @@ import {
   legacyKeysBySemantic,
   semanticForLegacyKey,
   type LegacyEntryKind,
-} from './legacy-map';
-import { SEMANTIC_IDS } from './schema';
-import type { SemanticId } from './schema';
+} from './src/legacy-map';
+import { SEMANTIC_IDS } from './src/schema/semantics';
+import type { SemanticId } from './src/schema/semantics';
 
 // Inventory seed S0.5 — fixture khoá cùng commit (DO NOT hand-edit).
 // Test này là contract: inventory drift (thêm/sửa/xoá legacy key) = CI đỏ,

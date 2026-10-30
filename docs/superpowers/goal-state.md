@@ -30,7 +30,9 @@
 4. 2 auto-default gate: gateway KHÔNG có healthcheck (by design FI-75); form data mirror schema structurally (Dockerfile build-context — T3 note)
 
 ## CHỜ-BẠN (không chặn — chỉ mở khóa thêm)
-1. staging URL + test account → golden-master characterization
+1. staging URL + test account → golden-master characterization (S3a-T1 Step 3:
+   `prepareDataForSubmit` byte-for-byte chưa wire — fixture S0.5 chưa capture;
+   substitute T1 v1 = coverage lock 281/281 keys→semantics, xem app/shared/question/README.md)
 2. secret rotation (console access) — Firebase service account JSON cho live export
 3. budget thật (finance)
 4. BE repo access (scoring engine port)
