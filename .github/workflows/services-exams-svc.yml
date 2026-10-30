@@ -1,0 +1,107 @@
+# T3 exams cutover — mirrors the services-*.yml pattern (gen-service shape, hand-adapted:
+# no DB → no postgres boot-smoke dep; mock scoring delays tua nhanh qua env).
+# GitHub Actions are currently DISABLED (billing) — the file is kept ready for re-enable (CLAUDE.md).
+name: services-exams-svc
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "services/exams-svc/**"
+      - "platform/docker-compose.yml" # a compose change must re-test the service
+      - "platform/gateway/nginx/nginx.conf" # exams route cutover lives here
+      - "contracts/openapi/exams.yaml" # typegen drift + contract
+      - ".github/workflows/services-exams-svc.yml"
+  pull_request:
+    paths:
+      - "services/exams-svc/**"
+      - "platform/docker-compose.yml"
+      - "contracts/openapi/exams.yaml"
+
+permissions:
+  contents: read # least-privilege
+
+jobs:
+  build-test:
+    name: build + test (exams-svc)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        # version comes from packageManager in the root package.json — do not duplicate it here
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - name: Install (workspace root, frozen)
+        run: pnpm install --frozen-lockfile
+      - name: Unit tests
+        run: pnpm --filter exams-svc test
+      - name: Build (tsc)
+        run: pnpm --filter exams-svc build
+      - name: Typegen drift check (contract-first)
+        run: |
+          pnpm --filter exams-svc generate:types
+          git diff --exit-code -- services/exams-svc/src/types/api.d.ts \
+            || (echo "::error::src/types/api.d.ts diverged from contracts/openapi/exams.yaml — run generate:types and commit" && exit 1)
+
+  docker-build:
+    name: docker build (exams-svc)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image (multi-stage — platform/conventions/01)
+        run: docker build -t exams-svc:ci services/exams-svc
+
+  boot-smoke:
+    name: boot-smoke (exams-svc, health + T3 flow smoke)
+    runs-on: ubuntu-latest
+    env:
+      JWT_SECRET: ci-smoke-secret-placeholder-not-real-32chars
+    steps:
+      - uses: actions/checkout@v4
+      - name: Boot exams-svc (compose — mock service, no postgres dep)
+        run: |
+          docker compose -f platform/docker-compose.yml --env-file platform/.env.example \
+            up -d --build exams-svc
+      - name: Smoke — healthz/readyz 200
+        run: |
+          ok=0
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:3004/readyz >/dev/null && ok=1 && break
+            sleep 2
+          done
+          if [ "$ok" != "1" ]; then
+            echo "::error::readyz not 200 within 120s — exams-svc logs:"
+            docker compose -f platform/docker-compose.yml --env-file platform/.env.example logs exams-svc
+            exit 1
+          fi
+          curl -sf http://localhost:3004/healthz | grep -q '"status":"ok"'
+          curl -sf http://localhost:3004/readyz | grep -q '"status":"ok"'
+      - name: Smoke — T3 flow: form → submit 202 → poll scored (self-signed JWT)
+        run: |
+          TOKEN=$(node -e '
+            const c = require("crypto");
+            const b = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+            const h = b({ alg: "HS256", typ: "JWT" });
+            const now = Math.floor(Date.now() / 1000);
+            const p = b({ sub: "11111111-1111-4111-8111-111111111111", email: "alice@demo.local", roles: ["student"], iat: now, exp: now + 3600 });
+            const s = c.createHmac("sha256", process.env.JWT_SECRET).update(h + "." + p).digest("base64url");
+            console.log(h + "." + p + "." + s);')
+          BASE=http://localhost:3004/api/exams
+          FORM_ID=form-ielts-mock-001
+          ATTEMPT=$(curl -sf "$BASE/v1/forms/$FORM_ID" -H "Authorization: Bearer $TOKEN" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>console.log(JSON.parse(d).mockAttemptId))')
+          CODE=$(curl -s -o /tmp/submit.json -w '%{http_code}' -X POST "$BASE/v1/attempts/$ATTEMPT/submit" \
+            -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+            -d '{"idempotencyKey":"11111111-1111-4111-8111-111111111111"}')
+          echo "submit → $CODE"
+          [ "$CODE" = "202" ] || (cat /tmp/submit.json && exit 1)
+          scored=0
+          for i in $(seq 1 15); do
+            ST=$(curl -sf "$BASE/v1/attempts/$ATTEMPT" -H "Authorization: Bearer $TOKEN" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>console.log(JSON.parse(d).status))')
+            echo "poll → $ST"
+            [ "$ST" = "scored" ] && scored=1 && break
+            sleep 1
+          done
+          [ "$scored" = "1" ] || (echo "::error::attempt never reached scored" && exit 1)
+      - name: Smoke — 401 without token (the service blocks, not the gateway)
+        run: |
+          CODE=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3004/api/exams/v1/forms/form-ielts-mock-001)
+          [ "$CODE" = "401" ] || (echo "no-token → $CODE (expected 401)" && exit 1)

@@ -20,6 +20,7 @@ Port cố định, giá trị dev = giá trị compose (override được qua `.
 | `remote ai-mock-test` (FE) | 4003 | dev server; gateway `/remotes/ai-mock-test/` |
 | ai-grading-svc | 3002 | Fastify + TS |
 | report-svc | 3002 | Fastify + TS |
+| exams-svc | 3004 | Fastify + TS (T3 cutover — mock KHÔNG DB) |
 
 ## Env var tương ứng (khai trong `platform/.env.example`)
 
@@ -34,6 +35,7 @@ GO_SVC_PORT=8082
 DOTNET_SVC_PORT=8083
 AUTH_PORT=8090
 POSTGRES_PORT=5432
+EXAMS_SVC_PORT=3004
 ```
 
 ## Quy tắc

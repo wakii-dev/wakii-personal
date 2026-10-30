@@ -12,6 +12,7 @@ packages:
   - services/ai-grading-svc
   - services/report-svc
   - services/pdf-svc
+  - services/exams-svc
 
 # Catalog — single source versions cho MF singletons (SF-5/6 import cùng pin).
 # Nguồn: SF-1 spike + SF-5 re-validation (GAP epic FI-62 2026-10-12). Coordinator sở hữu.
