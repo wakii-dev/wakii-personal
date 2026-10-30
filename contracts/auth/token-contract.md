@@ -136,6 +136,10 @@ dual-issuer ở gateway.
 | Rotation | CAS 1 tx + reuse-detect revoke-all | **giống hệt** (token-contract §3, bảng khác) |
 | Audit | — (log JSON) | **auth.audit_events** row MỌI login/refresh/fail (§3.9 evidence-grade, không vào Loki) |
 | Roles nguồn | users.roles (mảng) | **auth.roles table**, rỗng → fallback users.roles |
+| Refresh storage FE | `localStorage['bp.rt']` | **httpOnly cookie `wakii_rt`** (`HttpOnly; SameSite=Lax; Secure; Path=/api/auth/v1; Max-Age=2592000`, auth.yaml v0.4.0) — FE không bao giờ giữ refresh token trong localStorage; `Secure` tắt qua `AUTH_COOKIE_SECURE=0` cho staging plain-http |
+| Access storage FE | `localStorage['bp.jwt']` | **memory** (module-level, `@wakii/auth-client`) — mất khi đóng tab, re-hydrate từ cookie qua `/v1/refresh` |
 
 S2 endpoints do Slice 2 Task 4 (shell login) + Task 3 (gateway dual-issuer + bridge)
-tiêu thụ; legacy v2 FE flow không đổi gì.
+tiêu thụ; legacy v2 FE flow không đổi gì. Client S2 chuẩn là `@wakii/auth-client`
+(S2-T4): cookie-only cho refresh, access token chỉ sống trong memory + header
+`Authorization` per-request, refresh single-flight khi 401.

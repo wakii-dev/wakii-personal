@@ -1,63 +1,63 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router';
-import { tokenStorage } from '@wakii/fe-shared';
+import { authTokenStorage } from '@wakii/fe-shared/auth-client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { LoginPage } from '../src/pages/LoginPage';
+import { LoginPage } from '../src/auth/login';
+import { bootstrapSession } from '../src/auth/session-slice';
+import { makeStore } from '../src/auth/store';
+import { TEST_USER } from './support-user';
 
-// SF-4 (VU-63): LoginPage đi qua wrapper refresh-client (auth trong src/api) — test
-// mock-fetch TẦNG fetch (timeoutFetch bind lazy nên vi.stubGlobal có hiệu lực),
-// response shape v2 {user, accessToken, refreshToken} (auth.yaml v2 — không còn
-// tokenType/expiresIn). Chain thật: form → auth.login/register → tokenStorage + bp.rt.
+// S2-T4: LoginPage đi qua redux thunk loginSession → auth-client (surface v1
+// /api/auth/v1/login) — access token MEMORY-ONLY, refresh token là httpOnly cookie
+// do SERVER set (fetch mock không cần làm gì cho cookie). Hard rule được test chặn:
+// localStorage KHÔNG BAO GIỜ nhận token (§14.1-3).
+
+const USER = TEST_USER;
+
+function jwt(): string {
+  const b64 = (o: object) => btoa(JSON.stringify(o)).replace(/=+$/, '');
+  return `${b64({ alg: 'HS256' })}.${b64({ sub: 'u1', roles: ['admin'], exp: Math.floor(Date.now() / 1000) + 900 })}.sig`;
+}
 
 const ENVELOPE_401 = {
   error: { code: 'UNAUTHORIZED', message: 'bad credentials', requestId: null, details: null },
 };
-const ENVELOPE_409 = {
-  error: { code: 'CONFLICT', message: 'email already registered', requestId: null, details: null },
-};
-
-function jwt(): string {
-  const b64 = (o: object) => btoa(JSON.stringify(o)).replace(/=+$/, '');
-  return `${b64({ alg: 'HS256' })}.${b64({ sub: 'u1', email: 'alice@demo.local', roles: ['admin'], exp: Math.floor(Date.now() / 1000) + 3600 })}.sig`;
-}
-
-function session() {
-  return {
-    user: { id: 'u1', email: 'alice@demo.local', displayName: 'Alice', roles: ['admin'] },
-    accessToken: jwt(),
-    refreshToken: 'rt-1',
-  };
-}
 
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 }
 
-function stubFetch(handler: (url: string, body: unknown) => Response) {
+/** Stub fetch tầng global (timeoutFetch của api.ts bind lazy nên có hiệu lực).
+ * Mặc định: /v1/login → 200 session, /v1/refresh → 401 (anonymous). */
+function stubAuthFetch(loginHandler?: () => Response) {
   const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
-    const body = init?.body ? JSON.parse(String(init.body)) : null;
-    return Promise.resolve(handler(String(input), body));
+    const url = String(input);
+    if (url === '/api/auth/v1/login') {
+      return Promise.resolve(loginHandler ? loginHandler() : jsonResponse(200, { user: USER, accessToken: jwt(), refreshToken: 'rt-body-ignored' }));
+    }
+    if (url === '/api/auth/v1/refresh') {
+      return Promise.resolve(jsonResponse(401, ENVELOPE_401));
+    }
+    return Promise.resolve(jsonResponse(404, { error: { code: 'NOT_FOUND', message: 'x', requestId: null, details: null } }));
   });
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
 }
 
-afterEach(() => {
-  cleanup();
-  // tokenStorage giữ memoryToken module-level — phải clearToken (không chỉ localStorage)
-  // nếu không test kế thừa token cũ → LoginPage early-return Navigate → render rỗng
-  tokenStorage.clearToken();
-  window.localStorage.clear();
-  vi.unstubAllGlobals();
-});
-
-function renderLogin() {
-  return render(
-    <MemoryRouter initialEntries={['/login']}>
-      <LoginPage />
-    </MemoryRouter>,
+/** Store 'anonymous' (đã boot — refresh 401) + LoginPage mount tại /login. */
+async function renderAnonymous() {
+  const store = makeStore();
+  await store.dispatch(bootstrapSession()); // fetch phải được stub trước
+  render(
+    <Provider store={store}>
+      <MemoryRouter initialEntries={['/login']}>
+        <LoginPage />
+      </MemoryRouter>
+    </Provider>,
   );
+  return store;
 }
 
 async function fillAndSubmit(email: string, password: string) {
@@ -67,161 +67,158 @@ async function fillAndSubmit(email: string, password: string) {
   await user.click(screen.getByRole('button', { name: 'Đăng nhập' }));
 }
 
-describe('LoginPage — login (shape v2)', () => {
-  it('login thành công → lưu cặp token (bp.jwt + bp.rt), gọi đúng endpoint', async () => {
-    const fetchMock = stubFetch((url) =>
-      url === '/api/auth/login' ? jsonResponse(200, session()) : jsonResponse(404, null),
-    );
+afterEach(() => {
+  cleanup();
+  // auth-client giữ token trên globalThis — clear đủ (kèm legacy keys) cho test kế
+  authTokenStorage.clearToken();
+  window.localStorage.clear();
+  vi.unstubAllGlobals();
+});
 
-    renderLogin();
+describe('LoginPage S2 — render các trạng thái session', () => {
+  it("'booting' (chưa re-hydrate xong) → spinner, KHÔNG render form/redirect sớm", () => {
+    render(
+      <Provider store={makeStore()}>
+        <MemoryRouter initialEntries={['/login']}>
+          <LoginPage />
+        </MemoryRouter>
+      </Provider>,
+    );
+    expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toBeInTheDocument(); // Spinner (role=status, label bắt buộc)
+  });
+
+  it("'anonymous' → form + heading + demo hint + banner slider (doltech layout)", async () => {
+    stubAuthFetch();
+    await renderAnonymous();
+    expect(screen.getByRole('heading', { name: 'Đăng nhập vào Boilerplate' })).toBeInTheDocument();
+    expect(screen.getByText(/alice@demo\.local/)).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Giới thiệu' })).toBeInTheDocument();
+    expect(screen.getByRole('form', { name: 'Form đăng nhập' })).toBeInTheDocument();
+  });
+
+  it("'authenticated' (cookie re-hydrate được) → redirect về đích, không form", async () => {
+    // refresh 200 — cookie còn sống, bootstrap session thành công
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL) =>
+        String(input) === '/api/auth/v1/refresh'
+          ? Promise.resolve(jsonResponse(200, { user: USER, accessToken: jwt() }))
+          : Promise.resolve(jsonResponse(404, { error: { code: 'NOT_FOUND', message: 'x', requestId: null, details: null } })),
+      ),
+    );
+    const store = makeStore();
+    await store.dispatch(bootstrapSession()); // refresh 200 → authenticated
+    render(
+      <Provider store={store}>
+        <MemoryRouter initialEntries={['/login']}>
+          <LoginPage />
+        </MemoryRouter>
+      </Provider>,
+    );
+    await waitFor(() => {
+      expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
+    });
+  });
+});
+
+describe('LoginPage S2 — login qua /api/auth/v1/login (cookie + memory)', () => {
+  it('login thành công → POST đúng endpoint/payload/credentials; session redux + memory token', async () => {
+    const token = jwt();
+    const fetchMock = stubAuthFetch(() => jsonResponse(200, { user: USER, accessToken: token, refreshToken: 'rt-body-ignored' }));
+    await renderAnonymous();
+
     await fillAndSubmit('alice@demo.local', 'demo-password');
 
     await waitFor(() => {
-      expect(window.localStorage.getItem('bp.jwt')).toBe(session().accessToken);
+      expect(screen.queryByLabelText('Email')).not.toBeInTheDocument(); // Navigate home
     });
-    expect(window.localStorage.getItem('bp.rt')).toBe('rt-1');
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchMock.mock.calls[0];
-    expect(String(url)).toBe('/api/auth/login');
+    // call 1 = bootstrap refresh (401 trong renderAnonymous), call 2 = login
+    const loginCallIndex = fetchMock.mock.calls.findIndex(([u]) => String(u) === '/api/auth/v1/login');
+    expect(loginCallIndex).toBeGreaterThanOrEqual(0);
+    expect(fetchMock.mock.calls.filter(([u]) => String(u) === '/api/auth/v1/login')).toHaveLength(1);
+    const [, init] = fetchMock.mock.calls[loginCallIndex]!;
+    expect(init?.credentials).toBe('include'); // cookie wakii_rt đi kèm
     expect(JSON.parse(String(init?.body))).toEqual({ email: 'alice@demo.local', password: 'demo-password' });
+    // token vào MEMORY (adapter) — không localStorage
+    expect(authTokenStorage.getToken()).toBe(token);
   });
 
-  it('sai mật khẩu (401) → hiện lỗi, KHÔNG lưu token', async () => {
-    stubFetch(() => jsonResponse(401, ENVELOPE_401));
+  it('HARD RULE §14.1-3: sau login localStorage KHÔNG có bp.jwt/bp.rt (refresh là cookie httpOnly)', async () => {
+    stubAuthFetch();
+    await renderAnonymous();
 
-    renderLogin();
-    await fillAndSubmit('alice@demo.local', 'wrong');
+    await fillAndSubmit('alice@demo.local', 'demo-password');
 
     await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent('Email hoặc mật khẩu không đúng.');
+      expect(authTokenStorage.getToken()).not.toBeNull();
     });
     expect(window.localStorage.getItem('bp.jwt')).toBeNull();
     expect(window.localStorage.getItem('bp.rt')).toBeNull();
   });
 
-  it('lỗi server khác (500) → hiện message từ error envelope', async () => {
-    stubFetch(() =>
-      jsonResponse(500, {
-        error: { code: 'INTERNAL', message: 'Máy chủ bận.', requestId: null, details: null },
-      }),
+  it('sai mật khẩu (401) → Alert lỗi, KHÔNG có token ở memory lẫn localStorage', async () => {
+    stubAuthFetch(() => jsonResponse(401, ENVELOPE_401));
+    await renderAnonymous();
+
+    await fillAndSubmit('alice@demo.local', 'wrong');
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent('Email hoặc mật khẩu không đúng.');
+    });
+    expect(authTokenStorage.getToken()).toBeNull();
+    expect(window.localStorage.getItem('bp.jwt')).toBeNull();
+  });
+
+  it('lỗi server khác (500) → message từ error envelope', async () => {
+    stubAuthFetch(() =>
+      jsonResponse(500, { error: { code: 'INTERNAL', message: 'Máy chủ bận.', requestId: null, details: null } }),
     );
+    await renderAnonymous();
 
-    renderLogin();
     await fillAndSubmit('alice@demo.local', 'demo-password');
-
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent('Máy chủ bận.');
     });
   });
 
   it('lỗi mạng → thông báo không kết nối được', async () => {
-    stubFetch(() => {
-      throw new TypeError('Failed to fetch');
-    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))),
+    );
+    await renderAnonymous();
 
-    renderLogin();
     await fillAndSubmit('alice@demo.local', 'demo-password');
-
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent('Không kết nối được máy chủ đăng nhập.');
     });
   });
-});
 
-describe('LoginPage — tab Đăng ký (SF-4)', () => {
-  it('register thành công → POST /api/auth/register đủ 3 trường + lưu cặp token', async () => {
-    const fetchMock = stubFetch((url) =>
-      url === '/api/auth/register'
-        ? jsonResponse(201, {
-            user: { id: 'u2', email: 'new@demo.local', displayName: 'Nguyen Van A', roles: ['user'] },
-            accessToken: jwt(),
-            refreshToken: 'rt-new',
-          })
-        : jsonResponse(404, null),
-    );
+  it('validation FE: email rỗng → chặn ở form, KHÔNG gọi mạng', async () => {
+    const fetchMock = stubAuthFetch();
+    await renderAnonymous();
 
-    renderLogin();
     const user = userEvent.setup();
-    await user.click(screen.getByRole('tab', { name: 'Đăng ký' }));
+    await user.click(screen.getByRole('button', { name: 'Đăng nhập' }));
 
-    await user.type(screen.getByLabelText('Email'), 'new@demo.local');
-    await user.type(screen.getByLabelText('Mật khẩu'), 'sup-secret-1');
-    await user.type(screen.getByLabelText('Tên hiển thị'), 'Nguyen Van A');
-    await user.click(screen.getByRole('button', { name: 'Đăng ký' }));
-
-    await waitFor(() => {
-      expect(window.localStorage.getItem('bp.jwt')).toBeTruthy();
-    });
-    expect(window.localStorage.getItem('bp.rt')).toBe('rt-new');
-    const [url, init] = fetchMock.mock.calls[0];
-    expect(String(url)).toBe('/api/auth/register');
-    expect(JSON.parse(String(init?.body))).toEqual({
-      email: 'new@demo.local',
-      password: 'sup-secret-1',
-      displayName: 'Nguyen Van A',
-    });
-  });
-
-  it('email trùng (409) → hiện lỗi đã đăng ký, KHÔNG lưu token', async () => {
-    stubFetch(() => jsonResponse(409, ENVELOPE_409));
-
-    renderLogin();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('tab', { name: 'Đăng ký' }));
-    await user.type(screen.getByLabelText('Email'), 'alice@demo.local');
-    await user.type(screen.getByLabelText('Mật khẩu'), 'demo-password');
-    await user.type(screen.getByLabelText('Tên hiển thị'), 'Alice');
-    await user.click(screen.getByRole('button', { name: 'Đăng ký' }));
-
-    await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent('Email này đã được đăng ký.');
-    });
-    expect(window.localStorage.getItem('bp.jwt')).toBeNull();
-  });
-
-  it('password ngắn hơn 8 ký tự → chặn ở FE (Mật khẩu cần 8–72 ký tự), không gọi mạng', async () => {
-    const fetchMock = stubFetch(() => jsonResponse(201, session()));
-
-    renderLogin();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('tab', { name: 'Đăng ký' }));
-    await user.type(screen.getByLabelText('Email'), 'new@demo.local');
-    await user.type(screen.getByLabelText('Mật khẩu'), 'short');
-    await user.type(screen.getByLabelText('Tên hiển thị'), 'A');
-    await user.click(screen.getByRole('button', { name: 'Đăng ký' }));
-
-    expect(screen.getByRole('alert')).toHaveTextContent('Mật khẩu cần 8–72 ký tự.');
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it('đổi tab qua lại giữ các tab aria-selected đúng (tablist a11y)', async () => {
-    renderLogin();
-    const user = userEvent.setup();
-    const loginTab = screen.getByRole('tab', { name: 'Đăng nhập' });
-    const registerTab = screen.getByRole('tab', { name: 'Đăng ký' });
-
-    expect(loginTab).toHaveAttribute('aria-selected', 'true');
-    await user.click(registerTab);
-    expect(registerTab).toHaveAttribute('aria-selected', 'true');
-    expect(loginTab).toHaveAttribute('aria-selected', 'false');
-    // form register hiện (label Tên hiển thị), form login ẩn
-    expect(screen.getByLabelText('Tên hiển thị')).toBeInTheDocument();
-    await user.click(loginTab);
-    expect(screen.queryByLabelText('Tên hiển thị')).not.toBeInTheDocument();
+    // Field error render role=alert (email + password đều lỗi khi submit rỗng)
+    const alerts = await screen.findAllByRole('alert');
+    expect(alerts.map((a) => a.textContent)).toContain('Email bắt buộc');
+    // chỉ có call bootstrap refresh (từ renderAnonymous) — KHÔNG có call login
+    expect(fetchMock.mock.calls.filter(([u]) => String(u) === '/api/auth/v1/login')).toHaveLength(0);
   });
 });
 
-describe('LoginPage — render + redirect', () => {
-  it('render login card: wordmark Boilerplate + heading Đăng nhập + hint demo', () => {
-    renderLogin();
-    expect(screen.getByText('Boilerplate')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Đăng nhập' })).toBeInTheDocument();
-    expect(screen.getByText(/alice@demo\.local/)).toBeInTheDocument();
-  });
+describe('LoginPage S2 — banner slider (doltech parity)', () => {
+  it('3 banner slides + 3 dots, dot đầu active (accent)', async () => {
+    stubAuthFetch();
+    await renderAnonymous();
 
-  it('đã có token hợp lệ → redirect về trang chủ, không render form', () => {
-    window.localStorage.setItem('bp.jwt', jwt());
-    renderLogin();
-    expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
+    const banner = screen.getByRole('region', { name: 'Giới thiệu' });
+    expect(banner).toBeInTheDocument();
+    const dots = banner.querySelectorAll('span.size-2');
+    expect(dots).toHaveLength(3);
+    expect(dots[0]).toHaveClass('bg-accent');
   });
 });

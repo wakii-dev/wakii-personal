@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { motion } from 'framer-motion';
-import { isExpired, readClaims, tokenStorage } from '@wakii/fe-shared';
 import { Avatar, Button, Divider, Layout, useLocalStorage } from '@wakii/ui-kit';
-import { auth } from '../api';
+import { useAppDispatch, useAppSelector } from '../auth/store';
+import { logoutSession } from '../auth/session-slice';
 
 /* Dark toggle toàn host (batch ⑰ — pattern AdminLayout): data-bp-theme trên
  * <html> + useLocalStorage persist. Remote trong host ăn theo CSS cascade —
@@ -59,7 +59,7 @@ const NAV_ITEMS = [
  * Layout.Header (sticky, role=banner), user chip dùng Avatar kit. GIỮ HÀNH VI:
  * NavLink aria-current="page" (contract test — Menu kit render button/menuitem,
  * không đúng semantic site-nav) + active pill layoutId framer-motion (motion đã
- * duyệt; kit không có nav-pill primitive) + dark toggle + logout refresh-client.
+ * duyệt; kit không có nav-pill primitive) + dark toggle + logout S2 (cookie + memory).
  * Scroll-blur giữ: override qua inline style (kit Header mặc định bg-s1 đặc —
  * inline style thắng chắc, không phụ thuộc thứ tự utilities).
  */
@@ -68,12 +68,15 @@ export function NavBar() {
   const location = useLocation();
   const scrolled = useScrolled();
   const { theme, setTheme } = useHostTheme();
-  const token = tokenStorage.getToken();
-  const claims = token && !isExpired(token) ? readClaims(token) : null;
+  const dispatch = useAppDispatch();
+  // S2-T4: user/roles từ redux session slice (profile thật từ auth-svc — không còn
+  // decode claims từ token; roles gồm cả auth.roles table, không chỉ JWT claims).
+  const user = useAppSelector((s) => s.session.user);
 
-  // Logout qua wrapper refresh-client (SF-4): revoke rt server-side + clear CẢ 2 key.
+  // Logout S2-T4: revoke session qua cookie wakii_rt (auth.logout) + clear memory —
+  // server xoá cookie httpOnly; redux về anonymous → /login.
   async function logout() {
-    await auth.logout();
+    await dispatch(logoutSession());
     navigate('/login');
   }
 
@@ -142,7 +145,7 @@ export function NavBar() {
         >
           {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
         </button>
-        {claims ? (
+        {user ? (
           <>
             <span
               className="flex h-7 max-w-[260px] items-center gap-2 rounded-2 border border-line bg-s2 py-0 pl-1 pr-2.5 max-md:max-w-[180px]"
@@ -158,10 +161,10 @@ export function NavBar() {
                   color: 'var(--color-accent)',
                 }}
               >
-                {claims.email?.charAt(0)?.toUpperCase() ?? '?'}
+                {user.email?.charAt(0)?.toUpperCase() ?? '?'}
               </Avatar>
               <span className="overflow-hidden text-ellipsis whitespace-nowrap text-meta text-ink2">
-                {claims.email}
+                {user.email}
               </span>
             </span>
             <Button type="text" onClick={logout}>

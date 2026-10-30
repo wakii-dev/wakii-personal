@@ -16,7 +16,7 @@ import { InMemorySessionStore, type SessionUserRow } from './sessions.test-suppo
 const SECRET = 'test-secret-at-least-32-characters!!';
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
-function makeEnv(): Env {
+function makeEnv(overrides: Partial<Env> = {}): Env {
   return {
     port: 8090,
     databaseUrl: 'postgres://unused',
@@ -25,13 +25,15 @@ function makeEnv(): Env {
     authDevPassword: 'demo-password',
     usersFixturePath: null,
     corsDevOrigin: '',
+    cookieSecure: true, // S2-T4 — mặc định đúng spec; test turn-off ở suite cookie
     logLevel: 'error',
+    ...overrides,
   };
 }
 
-async function buildTestApp(seed: SessionUserRow[] = []) {
+async function buildTestApp(seed: SessionUserRow[] = [], envOverrides: Partial<Env> = {}) {
   const store = new InMemorySessionStore(seed);
-  const app = buildApp({ env: makeEnv(), repo: new InMemoryAuthRepo([aliceRow()]), sessions: store });
+  const app = buildApp({ env: makeEnv(envOverrides), repo: new InMemoryAuthRepo([aliceRow()]), sessions: store });
   return { app, store };
 }
 
@@ -155,7 +157,9 @@ describe('POST /api/auth/v1/refresh — rotation revoke-old + reuse-detect + aud
     const res = await app.inject({ method: 'POST', url: '/api/auth/v1/refresh', payload: { refreshToken: oldRefresh } });
     expect(res.statusCode).toBe(200);
     const body = res.json();
-    expect(Object.keys(body).sort()).toEqual(['accessToken', 'refreshToken'].sort());
+    // v0.4.0: response kèm `user` (re-hydrate session từ cookie — S2-T4 Step 2)
+    expect(Object.keys(body).sort()).toEqual(['accessToken', 'refreshToken', 'user'].sort());
+    expect(body.user).toMatchObject({ id: user.id, roles: ['teacher'] });
     expect(body.refreshToken).not.toBe(oldRefresh); // rotation — luôn token mới
 
     const oldRow = store.rowByToken(oldRefresh)!;
@@ -232,5 +236,111 @@ describe('POST /api/auth/v1/logout — 204 idempotent + revoke + audit', () => {
     expect(again.statusCode).toBe(204); // idempotent — không leak tồn tại
 
     expect(store.auditLog).toContainEqual(expect.objectContaining({ action: 'logout' }));
+  });
+});
+
+// ------------------------------------------------------------------ cookie ----
+// S2-T4 (auth.yaml v0.4.0): refresh token đi qua httpOnly cookie `wakii_rt` —
+// FE không bao giờ giữ nó trong localStorage (token-contract.md §9).
+
+/** set-cookie header của cookie wakii_rt (assert trên chuỗi thô — không phụ thuộc parser). */
+function refreshCookieHeader(res: { headers: Record<string, unknown> }): string {
+  const raw = res.headers['set-cookie'];
+  const list = Array.isArray(raw) ? raw : [String(raw)];
+  const found = list.find((c) => c.startsWith('wakii_rt='));
+  expect(found).toBeDefined();
+  return found!;
+}
+
+describe('cookie wakii_rt — Set-Cookie đúng thuộc tính + refresh/logout cookie-only', () => {
+  it('login Set-Cookie: HttpOnly + SameSite=Lax + Secure + Path=/api/auth/v1 + Max-Age 30d', async () => {
+    const user = await migratedUser();
+    const { app } = await buildTestApp([user]);
+    const res = await login(app, user.email, 'fixture-pass-1');
+    expect(res.statusCode).toBe(200);
+    const header = refreshCookieHeader(res);
+    expect(header).toBe(
+      `wakii_rt=${res.json().refreshToken}; HttpOnly; SameSite=Lax; Secure; Path=/api/auth/v1; Max-Age=2592000`,
+    );
+  });
+
+  it('refresh COOKIE-ONLY (không body) → 200 + user + Set-Cookie token MỚI; body rỗng {} hợp lệ', async () => {
+    const user = await migratedUser();
+    const { app, store } = await buildTestApp([user]);
+    const first = await login(app, user.email, 'fixture-pass-1');
+    const oldRaw = first.json().refreshToken!;
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/auth/v1/refresh',
+      payload: {}, // FE cookie-only — body rỗng
+      headers: { cookie: `wakii_rt=${oldRaw}` },
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.user).toMatchObject({ id: user.id, email: user.email });
+    expect(body.refreshToken).not.toBe(oldRaw);
+    // rotation: cookie mới = token MỚI; session cũ revoked
+    expect(refreshCookieHeader(res)).toContain(`wakii_rt=${body.refreshToken};`);
+    expect(store.rowByToken(oldRaw)!.revokedAt).not.toBeNull();
+    expect(store.auditLog).toContainEqual(expect.objectContaining({ action: 'refresh', actor: user.id }));
+  });
+
+  it('refresh thiếu CẢ cookie lẫn body → 401 (không 400 validation) + audit refresh_fail', async () => {
+    const { app, store } = await buildTestApp([]);
+    const res = await app.inject({ method: 'POST', url: '/api/auth/v1/refresh', payload: {} });
+    expect(res.statusCode).toBe(401);
+    expect(res.json().error?.code).toBe('UNAUTHORIZED');
+    expect(store.auditLog).toContainEqual(expect.objectContaining({ action: 'refresh_fail', actor: null }));
+  });
+
+  it('logout COOKIE-ONLY → 204 revoke session + Set-Cookie Max-Age=0 xoá cookie', async () => {
+    const user = await migratedUser();
+    const { app, store } = await buildTestApp([user]);
+    const first = await login(app, user.email, 'fixture-pass-1');
+    const raw = first.json().refreshToken!;
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/auth/v1/logout',
+      payload: {},
+      headers: { cookie: `wakii_rt=${raw}` },
+    });
+    expect(res.statusCode).toBe(204);
+    expect(store.rowByToken(raw)!.revokedAt).not.toBeNull();
+    expect(refreshCookieHeader(res)).toBe('wakii_rt=; HttpOnly; SameSite=Lax; Secure; Path=/api/auth/v1; Max-Age=0');
+    // cookie hết — refresh sau đó 401
+    const after = await app.inject({ method: 'POST', url: '/api/auth/v1/refresh', payload: {}, headers: { cookie: `wakii_rt=${raw}` } });
+    expect(after.statusCode).toBe(401);
+  });
+
+  it('AUTH_COOKIE_SECURE=0 → cookie không có flag Secure (staging plain-http)', async () => {
+    const user = await migratedUser();
+    const { app } = await buildTestApp([user], { cookieSecure: false });
+    const res = await login(app, user.email, 'fixture-pass-1');
+    expect(refreshCookieHeader(res)).toBe(
+      `wakii_rt=${res.json().refreshToken}; HttpOnly; SameSite=Lax; Path=/api/auth/v1; Max-Age=2592000`,
+    );
+  });
+
+  it('cookie THẮNG body khi cả hai có mặt (contract v0.4.0 — cookie-first)', async () => {
+    const user = await migratedUser();
+    const { app, store } = await buildTestApp([user]);
+    const first = await login(app, user.email, 'fixture-pass-1');
+    const cookieRaw = first.json().refreshToken!;
+    const second = await login(app, user.email, 'fixture-pass-1');
+    const bodyRaw = second.json().refreshToken!;
+
+    // cookie = session 1, body = session 2 → rotate theo COOKIE; body bỏ qua
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/auth/v1/refresh',
+      payload: { refreshToken: bodyRaw },
+      headers: { cookie: `wakii_rt=${cookieRaw}` },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().refreshToken).not.toBe(cookieRaw);
+    // session 2 (body) KHÔNG bị revoke — body bị bỏ qua hoàn toàn
+    expect(store.rowByToken(bodyRaw)!.revokedAt).toBeNull();
   });
 });

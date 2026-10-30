@@ -2,7 +2,10 @@
 // Base URL build-time (conventions/06): dev native = http://localhost:8082 (go-svc trực tiếp,
 // CORS dev mở — conventions/07); prod = '' (same-origin qua gateway, pass-through giữ prefix).
 // JWT + error envelope do fe-shared ApiClient (READ-ONLY) lo.
-import { ApiClient, ApiError, tokenStorage } from '@wakii/fe-shared';
+// S2-T4: token từ authTokenStorage (memory-only, chia sẻ qua globalThis giữa shell/remote —
+// xem app/shared/auth-client/README.md). Fallback ĐỌC legacy bp.jwt khi memory rỗng.
+import { ApiClient, ApiError } from '@wakii/fe-shared';
+import { authTokenStorage } from '@wakii/fe-shared/auth-client';
 
 const TIMEOUT_MS = 10_000;
 
@@ -23,7 +26,7 @@ export function timeoutFetch(timeoutMs: number, fetchImpl?: typeof fetch): typeo
 
 export const api = new ApiClient({
   baseUrl: __API_BASE_URL__,
-  tokenStorage,
+  tokenStorage: authTokenStorage,
   fetchImpl: timeoutFetch(TIMEOUT_MS),
 });
 

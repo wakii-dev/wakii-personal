@@ -16,7 +16,8 @@
     "./mf-bootstrap": "./src/mf-bootstrap.ts",
     "./flags": "./src/flags.ts",
     "./question": "./question/index.ts",
-    "./question/renderers": "./question/src/renderers/index.ts"
+    "./question/renderers": "./question/src/renderers/index.ts",
+    "./auth-client": "./auth-client/src/index.ts"
   },
   "engines": {
     "node": ">=22"

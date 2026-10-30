@@ -1,9 +1,12 @@
 // API layer remote `tasks` — gọi /api/tasks (node-svc) theo contract contracts/openapi/tasks.yaml.
 // Base URL build-time (conventions/06): dev native = http://localhost:3001 (node-svc trực tiếp,
 // CORS dev mở — conventions/07); prod = '' (same-origin qua gateway, pass-through giữ prefix /api/tasks).
-// JWT + error envelope do fe-shared ApiClient (READ-ONLY) lo — token đọc từ tokenStorage (cùng origin
-// với shell vì remote render TRONG shell).
-import { ApiClient, ApiError, tokenStorage } from '@wakii/fe-shared';
+// JWT + error envelope do fe-shared ApiClient (READ-ONLY) lo — token đọc từ storage
+// adapter (cùng JS realm với shell vì remote render TRONG shell).
+// S2-T4: token từ authTokenStorage (memory-only, chia sẻ qua globalThis giữa shell/remote —
+// xem app/shared/auth-client/README.md). Fallback ĐỌC legacy bp.jwt khi memory rỗng.
+import { ApiClient, ApiError } from '@wakii/fe-shared';
+import { authTokenStorage } from '@wakii/fe-shared/auth-client';
 
 const TIMEOUT_MS = 10_000;
 
@@ -26,7 +29,7 @@ export function timeoutFetch(timeoutMs: number, fetchImpl?: typeof fetch): typeo
 
 export const api = new ApiClient({
   baseUrl: __API_BASE_URL__,
-  tokenStorage,
+  tokenStorage: authTokenStorage,
   fetchImpl: timeoutFetch(TIMEOUT_MS),
 });
 

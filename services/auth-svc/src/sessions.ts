@@ -1,14 +1,19 @@
 // sessions.ts — S2 session surface v1 (master plan §15 Slice 2 Task 1, Step 3):
 //   POST /api/auth/v1/login    200 {user, accessToken, refreshToken} | 401
-//   POST /api/auth/v1/refresh  200 {accessToken, refreshToken} | 401 (reuse → revoke-all)
+//   POST /api/auth/v1/refresh  200 {user, accessToken, refreshToken} | 401 (reuse → revoke-all)
 //   POST /api/auth/v1/logout   204 idempotent
 // KHÁC surface v2 (routes/auth.ts — contract pin, ĐỪNG đụng): access JWT TTL 15m
 // `iss=wakii-auth`, refresh TTL 30d, password verify dispatch argon2 (auth-real)
 // vs scrypt Firebase-compatible (user migrated), và MỌI login/refresh/fail ghi
 // row auth.audit_events (evidence-grade — master plan §3.9, không vào Loki).
+// S2-T4 (auth.yaml v0.4.0): refresh token ĐI QUA httpOnly cookie `wakii_rt`
+// (SameSite=Lax, Secure, Path=/api/auth/v1) — FE không bao giờ giữ nó trong
+// localStorage; /v1/refresh + /v1/logout nhận token từ cookie HOẶC body (body cho
+// caller máy-máy/rehearsal; cookie thắng khi cả hai có mặt), /v1/refresh trả thêm
+// `user` để FE re-hydrate session từ cookie khi load app.
 // Store inject qua opts → unit test chạy InMemorySessionStore, không cần postgres.
 import { randomUUID } from 'node:crypto';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import jwt from 'jsonwebtoken';
 import { newRefreshToken, sha256Hex, verifyPassword as verifyArgon2 } from './auth-crypto.js';
 import { HttpError } from './routes/auth.js';
@@ -91,15 +96,67 @@ const loginBodySchema = {
   },
 } as const;
 
+// Body schema của /v1/refresh + /v1/logout — refreshToken KHÔNG required nữa
+// (S2RefreshRequest, auth.yaml v0.4.0): cookie-only FE gửi `{}`; thiếu cả cookie
+// lẫn body → 401/204 tại handler (không phải 400 validation).
 const refreshBodySchema = {
   type: 'object',
-  required: ['refreshToken'],
   properties: { refreshToken: { type: 'string', minLength: 1 } },
 } as const;
+
+// ---- cookie wakii_rt (S2-T4) — serialize tay, không thêm dep @fastify/cookie ----
+
+/** Tên cookie refresh token — pin token-contract.md §9. */
+export const REFRESH_COOKIE = 'wakii_rt';
+/** Path phủ CẢ /v1/refresh (rotation) LẪN /v1/logout (revoke-by-cookie) — hẹp hơn
+ * /api/auth/v1 là logout không đọc được cookie (Path khớp prefix request). */
+const REFRESH_COOKIE_PATH = '/api/auth/v1';
+const REFRESH_COOKIE_MAX_AGE = Math.floor(S2_REFRESH_TTL_MS / 1000); // 2592000
+
+function refreshCookieValue(raw: string, secure: boolean): string {
+  const attrs = [`HttpOnly`, `SameSite=Lax`, `Secure`, `Path=${REFRESH_COOKIE_PATH}`, `Max-Age=${REFRESH_COOKIE_MAX_AGE}`];
+  if (!secure) {
+    const i = attrs.indexOf('Secure');
+    if (i >= 0) attrs.splice(i, 1);
+  }
+  return [`${REFRESH_COOKIE}=${raw}`, ...attrs].join('; ');
+}
+
+/** Set-Cookie xoá cookie (logout) — cùng Path/attributes lúc set để browser DROP chắc. */
+function clearRefreshCookieValue(secure: boolean): string {
+  const attrs = [`HttpOnly`, `SameSite=Lax`, `Secure`, `Path=${REFRESH_COOKIE_PATH}`, `Max-Age=0`];
+  if (!secure) {
+    const i = attrs.indexOf('Secure');
+    if (i >= 0) attrs.splice(i, 1);
+  }
+  return [`${REFRESH_COOKIE}=`, ...attrs].join('; ');
+}
+
+/** Đọc cookie `wakii_rt` từ header Cookie (cookie đầu thắng nếu lặp — không có lý do lặp). */
+function readRefreshCookie(request: FastifyRequest): string | null {
+  const header = request.headers.cookie;
+  if (typeof header !== 'string' || header === '') return null;
+  for (const part of header.split(';')) {
+    const eq = part.indexOf('=');
+    if (eq <= 0) continue;
+    if (part.slice(0, eq).trim() === REFRESH_COOKIE) {
+      const value = part.slice(eq + 1).trim();
+      return value === '' ? null : value;
+    }
+  }
+  return null;
+}
+
+/** refresh token của request — cookie TRƯỚC (môi trường FE), body fallback (máy-máy). */
+function resolveRefreshToken(request: FastifyRequest, bodyRefreshToken?: string): string | null {
+  return readRefreshCookie(request) ?? bodyRefreshToken ?? null;
+}
 
 interface Deps {
   store: SessionStore;
   jwtSecret: string;
+  /** Flag `Secure` của cookie wakii_rt (env AUTH_COOKIE_SECURE — default true). */
+  cookieSecure: boolean;
 }
 
 function signAccessToken(sub: string, roles: string[], jwtSecret: string): string {
@@ -110,9 +167,9 @@ function signAccessToken(sub: string, roles: string[], jwtSecret: string): strin
 }
 
 export function registerSessionRoutes(app: FastifyInstance, deps: Deps): void {
-  const { store, jwtSecret } = deps;
+  const { store, jwtSecret, cookieSecure } = deps;
 
-  app.post('/login', { schema: { body: loginBodySchema } }, async (request) => {
+  app.post('/login', { schema: { body: loginBodySchema } }, async (request, reply) => {
     const body = request.body as { email: string; password: string };
     const email = body.email.trim().toLowerCase();
     const user = await store.findUserByEmail(email);
@@ -136,6 +193,9 @@ export function registerSessionRoutes(app: FastifyInstance, deps: Deps): void {
       expiresAt: new Date(Date.now() + S2_REFRESH_TTL_MS),
     });
     await store.appendAudit({ actor: email, action: 'login', target: user.id, after: { roles } });
+    // S2-T4: refresh token VỀ COOKIE httpOnly — body vẫn trả (S2AuthSession, auth.yaml
+    // v0.4.0) cho caller máy-máy; FE @wakii/auth-client bỏ qua trường này.
+    reply.header('set-cookie', refreshCookieValue(refreshToken, cookieSecure));
     return {
       user: { id: user.id, email: user.email, displayName: user.displayName, roles },
       accessToken: signAccessToken(user.id, roles, jwtSecret),
@@ -143,8 +203,14 @@ export function registerSessionRoutes(app: FastifyInstance, deps: Deps): void {
     };
   });
 
-  app.post('/refresh', { schema: { body: refreshBodySchema } }, async (request) => {
-    const { refreshToken } = request.body as { refreshToken: string };
+  app.post('/refresh', { schema: { body: refreshBodySchema } }, async (request, reply) => {
+    const { refreshToken: bodyToken } = (request.body ?? {}) as { refreshToken?: string };
+    const refreshToken = resolveRefreshToken(request, bodyToken);
+    if (!refreshToken) {
+      // Không cookie lẫn body — không có gì rotate (auth.yaml v0.4.0: 401, không phải 400)
+      await store.appendAudit({ actor: null, action: 'refresh_fail', target: null });
+      throw new HttpError(401, 'UNAUTHORIZED', 'Invalid or expired refresh token');
+    }
     // Sinh raw token mới TRƯỚC (mirror v2) — repo/store chỉ thấy hash.
     const nextRaw = newRefreshToken();
     const result = await store.rotateSession(sha256Hex(refreshToken), {
@@ -167,13 +233,25 @@ export function registerSessionRoutes(app: FastifyInstance, deps: Deps): void {
     }
     const roles = await store.getRoles(user.id);
     await store.appendAudit({ actor: user.id, action: 'refresh', target: user.id });
-    return { accessToken: signAccessToken(user.id, roles, jwtSecret), refreshToken: nextRaw };
+    // Rotation → cookie thay bằng token MỚI; response kèm `user` để FE re-hydrate
+    // session từ cookie khi load app (S2-T4 Step 2) không cần gọi thứ 2.
+    reply.header('set-cookie', refreshCookieValue(nextRaw, cookieSecure));
+    return {
+      user: { id: user.id, email: user.email, displayName: user.displayName, roles },
+      accessToken: signAccessToken(user.id, roles, jwtSecret),
+      refreshToken: nextRaw,
+    };
   });
 
   app.post('/logout', { schema: { body: refreshBodySchema } }, async (request, reply) => {
-    const { refreshToken } = request.body as { refreshToken: string };
-    await store.revokeByTokenHash(sha256Hex(refreshToken));
+    const { refreshToken: bodyToken } = (request.body ?? {}) as { refreshToken?: string };
+    const refreshToken = resolveRefreshToken(request, bodyToken);
+    if (refreshToken) {
+      await store.revokeByTokenHash(sha256Hex(refreshToken));
+    }
     await store.appendAudit({ actor: null, action: 'logout', target: null });
+    // Xoá cookie BẤT KỂ revoke được gì — intent đăng xuất phải luôn DROP cookie httpOnly.
+    reply.header('set-cookie', clearRefreshCookieValue(cookieSecure));
     reply.status(204);
     return null;
   });
