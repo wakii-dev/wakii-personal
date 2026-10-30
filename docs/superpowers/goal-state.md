@@ -5,7 +5,9 @@ Wakii :8080 có full student flow: login → chọn đề → làm bài → nộ
 
 ## TRẠNG THÁI
 ✅ S0 + S0.5 (partial) + S1 hoàn thành (17 containers, verify 9/9)
-🔄 Wave 1 đang chạy: S3a-T1 (question schema) + S2-T1 (auth scrypt)
+✅ WAVE 1 DONE (2026-10-31): S3a-T1 merged 7e4d0b9 (layout brief + registry) · S2-T1 merged (scrypt + sessions iss=wakii-auth + import v2, verify live :8080 — legacy 200, v1 login/refresh/reuse-detect OK)
+🔄 WAVE 2 đang chạy: S3a-T2 renderers (merged 056276f, 82/82) + T2b parity pass (task_9b131fcf82a5) · S2-T3 bridge (ctx_3ff183871758)
+⭐ USER DIRECTIVE (2026-10-31): "UI/UX phải làm giống như doltech" — MỌI task UI từ giờ bám UI thật doltech (~/Documents/doltech: libs/ui/question-group, libs/modules/student-do-test-questions, libs/domains/ielts-test/questionsV2). Áp dụng: S2-T4 shell login + mọi FE sau này.
 
 ## KẾ HOẠCH 5 WAVES
 
