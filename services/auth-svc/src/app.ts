@@ -11,15 +11,19 @@ import type { Env } from './env.js';
 import { authSvcLogger } from './logger.js';
 import { registerHealthRoutes } from './routes/health.js';
 import { registerAuthRoutes } from './routes/auth.js';
+import { registerSessionRoutes } from './sessions.js';
 import type { AuthRepo } from './repo.js';
+import type { SessionStore } from './sessions.js';
 
 export interface AppDeps {
   env: Env;
   repo: AuthRepo;
+  /** Surface S2 v1 (/api/auth/v1/*) — master plan §15 T1. */
+  sessions: SessionStore;
 }
 
 export function buildApp(deps: AppDeps): FastifyInstance {
-  const { env, repo } = deps;
+  const { env, repo, sessions } = deps;
   const logger = authSvcLogger(env.logLevel);
 
   const app = Fastify({
@@ -94,10 +98,24 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     { prefix: '/api/auth' },
   );
 
+  // Surface S2 v1 (§15 T1 Step 3) — login/refresh/logout iss=wakii-auth, access
+  // 15m + refresh 30d + audit_events. Gateway location /api/auth (MỞ) đã pass
+  // through /api/auth/v1/* → không đổi nginx (dual-issuer là Task 3).
+  app.register(
+    async (scope) => {
+      registerSessionRoutes(scope, { store: sessions, jwtSecret: env.jwtSecret });
+    },
+    { prefix: '/api/auth/v1' },
+  );
+
   return app;
 }
 
-/** Đường dẫn thư mục migration — đúng cho tsx (src/), dist/ và Docker /app/dist. */
-export function migrationsFolder(): string {
-  return path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../drizzle');
+/** Các thư mục migration theo THỨ TỰ chạy — đúng cho tsx (src/), dist/ và Docker. */
+export function migrationsFolders(): string[] {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  return [
+    path.resolve(here, '../drizzle'), // drizzle-kit generate (0000, tương lai 000N)
+    path.resolve(here, '../src/db/migrations'), // migration viết tay Slice 2 (001_auth.sql)
+  ];
 }

@@ -117,3 +117,25 @@ Nguyên tắc: gateway là tiện ích giảm noise, **không phải biên bảo
 - **RS256/JWKS + OIDC thật**: chuyển sign/verify sang asymmetric + expose `/.well-known/openid-configuration` thật (v2 DROP discovery stub v1 — không ai consume). Claims `sub/email/roles` giữ nguyên để FE/services không đổi.
 - **httpOnly-cookie** cho refresh token (thay `localStorage['bp.rt']`) + CSRF protection.
 - **Đổi chuỗi `iss`** thành `"auth-svc"` — follow-up nhỏ riêng: 3 constants service + 2 CI workflows, làm khi có SF chạm cả 3 vùng.
+
+## 9. Surface S2 — `iss=wakii-auth` (Slice 2 identity, master plan §15 T1 — v0.3.0)
+
+Surface `/api/auth/v1/{login,refresh,logout}` (auth.yaml v0.3.0) phát token S2 KHÁC
+biết bên dưới. Đây là dual-issuer transition (§15 Slice 2): v2 phía trên KHÔNG đổi —
+`iss` vẫn pinned `"auth-mock"`, 3 service verify chuỗi đó tới khi Slice 2 T3 bật
+dual-issuer ở gateway.
+
+| Thuộc tính | v2 (epic auth-real) | v1 S2 (Slice 2) |
+|---|---|---|
+| Access TTL | 30m (`ACCESS_TOKEN_TTL`) | **15m** (pin §15 T1 Step 3) |
+| Refresh TTL | 7d | **30d** |
+| `iss` | `"auth-mock"` PINNED | **`"wakii-auth"`** |
+| Claims | sub/email/roles | **sub/roles** (email không vào claim S2) |
+| Password verify | argon2id | **dispatch**: composite scrypt Firebase-compatible (`base64(salt):base64(hash)`, N=16384/r=8/p=1 + separator `Bw==`) cho user migrated, argon2id cho user auth-real |
+| Session table | auth.refresh_tokens | **auth.sessions** (refresh_token_hash sha256, revoked_at) |
+| Rotation | CAS 1 tx + reuse-detect revoke-all | **giống hệt** (token-contract §3, bảng khác) |
+| Audit | — (log JSON) | **auth.audit_events** row MỌI login/refresh/fail (§3.9 evidence-grade, không vào Loki) |
+| Roles nguồn | users.roles (mảng) | **auth.roles table**, rỗng → fallback users.roles |
+
+S2 endpoints do Slice 2 Task 4 (shell login) + Task 3 (gateway dual-issuer + bridge)
+tiêu thụ; legacy v2 FE flow không đổi gì.

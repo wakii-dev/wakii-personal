@@ -2,13 +2,14 @@
 // seed users fixture (idempotent — USERS_FIXTURE_PATH optional, thiếu = warn +
 // bỏ seed, register vẫn chạy) → listen PORT. Migration chạy lúc boot → CI
 // boot-smoke thấy "migration chạy xong" qua readyz 200 (SELECT 1 thật).
-import { buildApp, migrationsFolder } from './app.js';
+import { buildApp, migrationsFolders } from './app.js';
 import { closeDb, createDb } from './db/client.js';
 import { runMigrations } from './db/migrate.js';
 import { seedUsersFromFixture } from './db/seed.js';
 import { loadEnv } from './env.js';
 import { authSvcLogger } from './logger.js';
 import { DrizzleAuthRepo } from './repo.drizzle.js';
+import { DrizzleSessionStore } from './sessions.drizzle.js';
 
 async function main(): Promise<void> {
   const env = loadEnv();
@@ -16,10 +17,11 @@ async function main(): Promise<void> {
 
   const { pool, db } = createDb(env.databaseUrl);
   const repo = new DrizzleAuthRepo(db);
+  const sessions = new DrizzleSessionStore(db); // surface S2 v1 (§15 T1)
 
   // Migration — custom runner (xem db/migrate.ts: role auth_svc không có CREATE
   // trên database, chỉ trên schema auth — SF-5 init script).
-  const ran = await runMigrations(db, migrationsFolder());
+  const ran = await runMigrations(db, migrationsFolders());
   logger.info({ migrations: ran }, 'migrations applied');
 
   // Seed fixture — idempotent ON CONFLICT (id) DO NOTHING. USERS_FIXTURE_PATH:
@@ -31,7 +33,7 @@ async function main(): Promise<void> {
     logger.warn('USERS_FIXTURE_PATH not set — skip seeding fixture users (register vẫn hoạt động)');
   }
 
-  const app = buildApp({ env, repo });
+  const app = buildApp({ env, repo, sessions });
 
   const shutdown = async (signal: string): Promise<void> => {
     logger.info({ signal }, 'shutting down');

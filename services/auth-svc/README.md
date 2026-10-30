@@ -4,9 +4,16 @@ Register/login/refresh(rotation)/logout của epic **auth-real (VU-59, SF-2 = VU
 thay auth-mock (JWT dev NOT-FOR-PROD) bằng auth thật, giữ nguyên surface
 `:8090 /api/auth/*` để gateway/port-table/FE-flow không đổi.
 
+**Slice 2 identity (master plan §15 T1, 2026-10-31)** — surface `/api/auth/v1/*`
+song song: login/refresh/logout phát JWT `iss=wakii-auth` (access 15m + refresh 30d,
+rotation revoke-old, audit_events mọi login/refresh/fail), verify password DISPATCH —
+composite scrypt Firebase-compatible (`src/scrypt.ts`, user migrated từ Firebase) và
+argon2id (user auth-real). Schema S2 (firebase_uid/sessions/roles/audit_events) ở
+`src/db/migrations/001_auth.sql`. Contract: auth.yaml v0.3.0 + token-contract §9.
+
 Contract-first — 2 file là MỘT hiệp ước, đọc cùng nhau:
-- `contracts/openapi/auth.yaml` (v2) — 5 endpoints + `GET /users` + health mirror
-- `contracts/auth/token-contract.md` (v2) — TTL, rotation CAS, reuse-detect, `iss` pinned, storage FE
+- `contracts/openapi/auth.yaml` (v0.3.0) — 5 endpoints v2 + `GET /users` + health mirror + 3 endpoints `/v1/*` S2
+- `contracts/auth/token-contract.md` (v2 + §9 S2) — TTL, rotation CAS, reuse-detect, `iss` pinned, storage FE
 
 ## Chạy native (dev — máy không Docker)
 
@@ -45,6 +52,9 @@ chưa có; role không có CREATE trên DB vẫn chạy được nhờ try/verif
 | `POST /api/auth/logout` | — | 204 idempotent |
 | `POST /api/auth/logout-all` | Bearer | 204 revoke mọi refresh của `sub` |
 | `GET /api/auth/users` | — | 200 `{users:[{id,email,roles}]}` từ schema auth (giữ v1) |
+| `POST /api/auth/v1/login` | — | 200 `{user, accessToken, refreshToken}` — S2: JWT 15m `iss=wakii-auth` + refresh 30d; verify scrypt (migrated) hoặc argon2 (auth-real); 401 + audit login_fail |
+| `POST /api/auth/v1/refresh` | — | 200 `{accessToken, refreshToken}` — S2 rotation revoke-old; reuse → revoke-all + audit refresh_fail |
+| `POST /api/auth/v1/logout` | — | 204 idempotent — revoke session S2 (auth.sessions) |
 | `/healthz` + `/readyz` | — | naked + mirror `/api/auth/*` (conventions/02 rule 6); readyz = SELECT 1 thật |
 
 ## Decision đáng nhớ (chi tiết trong spec + token-contract)

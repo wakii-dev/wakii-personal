@@ -27,7 +27,7 @@ async function ensureAuthSchema(db: NodePgDatabase): Promise<void> {
   }
 }
 
-export async function runMigrations(db: NodePgDatabase, migrationsFolder: string): Promise<string[]> {
+export async function runMigrations(db: NodePgDatabase, migrationsFolders: string[]): Promise<string[]> {
   // History table nằm TRONG schema auth — schema phải có trước (fresh DB:
   // statement đầu của file 0000 chưa chạy tới lúc này).
   await ensureAuthSchema(db);
@@ -40,33 +40,40 @@ export async function runMigrations(db: NodePgDatabase, migrationsFolder: string
     ),
   );
 
-  const files = readdirSync(migrationsFolder)
-    .filter((f) => f.endsWith('.sql'))
-    .sort();
+  // NHIỀU FOLDER, theo thứ tự truyền vào: drizzle-kit sinh vào drizzle/ (0000,
+  // `pnpm exec drizzle-kit generate` giữ nguyên workflow), migration viết tay
+  // của Slice 2 nằm src/db/migrations/ (master plan §15 T1) — CHẠY SAU cùng.
+  // History key = tên file (tên unique giữa các folder).
   const ran: string[] = [];
 
-  for (const file of files) {
-    if (applied.has(file)) continue;
-    const content = readFileSync(path.join(migrationsFolder, file), 'utf8');
-    const statements = content
-      .split('--> statement-breakpoint')
-      .map((s) => s.trim())
-      .filter(Boolean);
+  for (const migrationsFolder of migrationsFolders) {
+    const files = readdirSync(migrationsFolder)
+      .filter((f) => f.endsWith('.sql'))
+      .sort();
 
-    for (const stmt of statements) {
-      if (/^create schema/i.test(stmt)) {
-        // Statement CREATE SCHEMA trong file — cùng luật: thử chạy (setup mới,
-        // role có quyền), schema đã tồn tại → chấp nhận, chưa tồn tại thật sự
-        // → rethrow. (Match cả `IF NOT EXISTS` lẫn không — tuỳ version
-        // drizzle-kit sinh.)
-        await ensureAuthSchema(db);
-        continue;
+    for (const file of files) {
+      if (applied.has(file)) continue;
+      const content = readFileSync(path.join(migrationsFolder, file), 'utf8');
+      const statements = content
+        .split('--> statement-breakpoint')
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      for (const stmt of statements) {
+        if (/^create schema/i.test(stmt)) {
+          // Statement CREATE SCHEMA trong file — cùng luật: thử chạy (setup mới,
+          // role có quyền), schema đã tồn tại → chấp nhận, chưa tồn tại thật sự
+          // → rethrow. (Match cả `IF NOT EXISTS` lẫn không — tuỳ version
+          // drizzle-kit sinh.)
+          await ensureAuthSchema(db);
+          continue;
+        }
+        await db.execute(sql.raw(stmt));
       }
-      await db.execute(sql.raw(stmt));
-    }
 
-    await db.execute(sql`insert into auth.migrations_history (name) values (${file})`);
-    ran.push(file);
+      await db.execute(sql`insert into auth.migrations_history (name) values (${file})`);
+      ran.push(file);
+    }
   }
   return ran;
 }

@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Auth API (auth-svc)
-  version: 0.2.0
+  version: 0.3.0
   description: |
     Hiệp ước v2 của epic auth-real (VU-59) — thay auth-mock bằng auth-svc thật
     (register + login + refresh rotation + logout), giữ nguyên surface `/api/auth` :8090
@@ -14,6 +14,12 @@ info:
     Chuyển tiếp: auth-mock chỉ còn serve subset v1 (login shape cũ + /users + health)
     đến khi SF-5 decommission; paths register/refresh/logout do SF-2 (auth-svc)
     implement — CI schemathesis scope hẹp theo đúng subset đó (.github/workflows/contracts.yml).
+
+    v0.3.0 — surface `/v1/*` của Slice 2 identity (master plan §15 T1): login/refresh/
+    logout phát token `iss=wakii-auth` (access 15m + refresh 30d, rotation revoke-old,
+    audit_events mọi login/refresh/fail) cho user migrated từ Firebase (verify scrypt
+    Firebase-compatible) CẢ user argon2 của epic auth-real — dual-issuer transition,
+    KHÔNG đụng contract v2 (`iss` vẫn pinned "auth-mock").
 servers:
   - url: /api/auth
 tags:
@@ -180,6 +186,80 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/FixtureUserList"
+  # ---------------- Slice 2 identity v1 (master plan §15 T1) — iss=wakii-auth ----------------
+  /v1/login:
+    post:
+      tags: [auth]
+      summary: "S2: đăng nhập → JWT 15m iss=wakii-auth + refresh 30d (verify scrypt Firebase-compatible hoặc argon2)"
+      description: |
+        Surface Slice 2 — user migrated từ Firebase (hash composite `base64(salt):base64(hash)`,
+        scrypt N=16384/r=8/p=1 + salt separator) và user argon2 của epic auth-real login được
+        CÙNG endpoint (dispatch theo định dạng hash). Mỗi login/thất bại ghi 1 row
+        auth.audit_events (evidence-grade §3.9).
+      operationId: s2Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Cặp token S2 (claims sub/roles + iss wakii-auth, TTL 15m; refresh 30d sha256-at-rest)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/S2AuthSession"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          description: Email lạ / sai password / user không có hash (SSO-only) — message chung, audit login_fail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/refresh:
+    post:
+      tags: [auth]
+      summary: "S2: rotation refresh (revoke-old trong 1 tx; reuse → revoke-all + audit refresh_fail)"
+      operationId: s2Refresh
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshRequest"
+      responses:
+        "200":
+          description: Cặp token S2 mới (cũ revoked — rotation; TTL như v1/login)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/S2TokenPair"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          description: Token lạ / đã rotate (reuse-detect strict → revoke-all) / hết hạn 30d
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/logout:
+    post:
+      tags: [auth]
+      summary: "S2: revoke một session theo refresh token (idempotent)"
+      operationId: s2Logout
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshRequest"
+      responses:
+        "204":
+          description: Đã revoke (hoặc token không tồn tại — idempotent)
+        "400":
+          $ref: "#/components/responses/BadRequest"
 components:
   responses:
     BadRequest:
@@ -261,6 +341,26 @@ components:
           type: array
           items:
             type: string
+    S2TokenPair:
+      type: object
+      description: Cặp token surface S2 (§15 T1) — iss=wakii-auth, KHÔNG dùng cho v2 endpoints
+      required: [accessToken, refreshToken]
+      properties:
+        accessToken:
+          type: string
+          description: JWT HS256 — claims sub/roles + iss "wakii-auth", TTL 15m (master plan §15 T1 Step 3)
+        refreshToken:
+          type: string
+          description: Opaque 256-bit, TTL 30d, server chỉ lưu sha256 (auth.sessions.refresh_token_hash)
+    S2AuthSession:
+      description: Response S2 login — shape tương ứng AuthSession nhưng token là S2TokenPair
+      allOf:
+        - $ref: "#/components/schemas/S2TokenPair"
+        - type: object
+          required: [user]
+          properties:
+            user:
+              $ref: "#/components/schemas/UserRef"
     FixtureUser:
       type: object
       required: [id, email, roles]
