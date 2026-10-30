@@ -24,8 +24,9 @@ const ATTEMPT_ID = mockAttemptId(FORM_ID);
 const BASE = '/api/exams';
 const UUID = '11111111-1111-4111-8111-111111111111';
 
-function token(): string {
-  return jwt.sign({ sub: UUID, email: 'alice@demo.local', roles: ['student'] }, SECRET, { expiresIn: '5m' });
+function token(overrides: Record<string, unknown> = {}): string {
+  // iss mặc định 'auth-mock' (v2 pin §1) — token thật từ auth-svc luôn mang iss.
+  return jwt.sign({ sub: UUID, email: 'alice@demo.local', roles: ['student'], iss: 'auth-mock', ...overrides }, SECRET, { expiresIn: '5m' });
 }
 
 const AUTH = { authorization: 'Bearer ' + token() };
@@ -96,6 +97,25 @@ describe('JWT guard (conventions/08 rule 4)', () => {
       headers: { authorization: 'Bearer not-a-jwt' },
     });
     expect(bad.statusCode).toBe(401);
+    await a.close();
+  });
+
+  it('dual-issuer (token-contract §6 T3b): iss=wakii-auth (S2 /api/auth/v1/*) → 200; iss lạ → 401', async () => {
+    const a = makeApp();
+    const wakii = await a.inject({
+      method: 'GET',
+      url: `${BASE}/v1/forms/${FORM_ID}`,
+      headers: { authorization: 'Bearer ' + token({ iss: 'wakii-auth' }) },
+    });
+    expect(wakii.statusCode).toBe(200);
+
+    const wrong = await a.inject({
+      method: 'GET',
+      url: `${BASE}/v1/forms/${FORM_ID}`,
+      headers: { authorization: 'Bearer ' + token({ iss: 'not-a-known-issuer' }) },
+    });
+    expect(wrong.statusCode).toBe(401);
+    expect(wrong.json().error.code).toBe('UNAUTHORIZED');
     await a.close();
   });
 });

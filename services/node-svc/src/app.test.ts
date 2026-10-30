@@ -246,6 +246,13 @@ describe('auth (token-contract.md §4 lớp 2)', () => {
     const res = await app.inject({ method: 'GET', url: '/api/tasks', headers: { authorization: `Bearer ${wrongIss}` } });
     expect(res.statusCode).toBe(401);
   });
+
+  it('iss=wakii-auth (S2 /api/auth/v1/*) → 200 — dual-issuer transition (token-contract §6 T3b)', async () => {
+    const { app } = buildTestApp();
+    const wakii = makeToken({ iss: 'wakii-auth', email: undefined }); // S2 claim: sub/roles, KHÔNG email
+    const res = await app.inject({ method: 'GET', url: '/api/tasks', headers: { authorization: `Bearer ${wakii}` } });
+    expect(res.statusCode).toBe(200);
+  });
 });
 
 describe('CRUD /api/tasks + outbox event matrix (contract: tasks.yaml + task-events.md)', () => {
