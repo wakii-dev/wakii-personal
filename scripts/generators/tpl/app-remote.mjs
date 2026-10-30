@@ -21,7 +21,7 @@ function pkg(ctx) {
     dependencies: {
       '@tanstack/react-query': 'catalog:',
       '@wakii/fe-shared': 'workspace:*',
-      '@wakii/ui-kit': 'workspace:*',
+      '@wakii/ui-kit': 'latest',
       react: 'catalog:',
       'react-dom': 'catalog:',
     },
@@ -146,6 +146,11 @@ export default {
       exposes: {
         './${ctx.pascal}Page': './src/${ctx.pascal}Page.tsx',
       },
+      // Name có dấu gạch ngang ≠ JS identifier → library mặc định type 'var' FAIL build
+      // ("Library name base (${ctx.name}) must be a valid identifier" — tasks/activity
+      // không dính vì name là identifier hợp lệ). 'global' gán self['${ctx.name}'] —
+      // host MF lookup theo remote name nên KHÔNG đổi name.
+      library: { type: 'global', name: '${ctx.name}' },
       // Singletons per the pin matrix — requiredVersion: false ("catalog:" deps confuse
       // mf-enhanced's inference); eager: true (BUG-1 sf-5b — stale prod chunk ids). Tasks pattern.
       shared: {
@@ -445,8 +450,9 @@ function dockerfile(ctx) {
 # context .., dockerfile app/remotes/${ctx.name}/Dockerfile) — needs app/shared (raw TS
 # workspace dep) + pnpm-workspace.yaml + the root lockfile.
 #
-# ⚠️ COPY EVERY importer present in pnpm-lock.yaml — ADD new importers when the repo
-# gains packages; missing a single importer breaks frozen-lockfile (the remote-tasks pattern).
+# ⚠️ ui-kit consumed from NPM (ADR-0009) — app/ui-kit KHÔNG tồn tại trong repo này;
+# copy đúng importer subset theo remote-tasks pattern (projects thiếu package.json
+# trên disk bị pnpm bỏ qua, frozen-lockfile chỉ check importer có mặt).
 
 # build stage — install + rspack build
 FROM node:22-alpine AS build
@@ -455,16 +461,12 @@ WORKDIR /repo
 RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY app/shared/package.json app/shared/
-COPY app/ui-kit/package.json app/ui-kit/
-COPY app/spike/host/package.json app/spike/host/
-COPY app/spike/remote/package.json app/spike/remote/
 COPY app/shell/package.json app/shell/
 COPY app/remotes/tasks/package.json app/remotes/tasks/
 COPY app/remotes/activity/package.json app/remotes/activity/
 COPY app/remotes/${ctx.name}/package.json app/remotes/${ctx.name}/
 RUN pnpm install --frozen-lockfile --filter @wakii/remote-${ctx.name}...
 COPY app/shared app/shared
-COPY app/ui-kit app/ui-kit
 COPY app/remotes/${ctx.name} app/remotes/${ctx.name}
 # build-time env (conventions/06+08): prod API base = '' (same-origin via the gateway),
 # publicPath = /remotes/${ctx.name}/ (gateway /remotes/<name>/)
