@@ -12,7 +12,8 @@
     "build": "tsc -p tsconfig.json",
     "dev": "tsx watch src/server.ts",
     "start": "node dist/server.js",
-    "test": "vitest run"
+    "test": "vitest run",
+    "typecheck:scripts": "tsc -p tsconfig.scripts.json"
   },
   "dependencies": {
     "@fastify/cors": "^11.0.0",
@@ -28,6 +29,7 @@
     "@types/node": "^22.0.0",
     "@types/pg": "^8.15.0",
     "drizzle-kit": "^0.31.0",
+    "firebase-admin": "^14.5.0",
     "tsx": "^4.20.0",
     "typescript": "^5.8.0",
     "vitest": "^3.2.0"
