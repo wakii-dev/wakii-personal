@@ -159,6 +159,10 @@ services:
       # ENRICH S2-T3: UNSET = DEV mode (mọi issuer securetoken.google.com/* pass);
       # set ở cutover Task 5 (CHỜ-BẠN #2) → strict iss match
       FB_PROJECT_ID: ${FB_PROJECT_ID:-}
+      # ROLLBACK SWITCH S2-T5 (§15 T5 Step 1 — drill ×2 2026-10-31): unset = đủ 3 issuer
+      # (dual-issuer T3 nguyên vẹn). Rollback = .env đặt JWT_CHECK_ISSUERS=auth-mock,firebase
+      # + `docker compose up -d jwt-check` + `docker compose stop auth-bridge` — 1 dòng env.
+      ISSUERS: ${JWT_CHECK_ISSUERS:-auth-mock,wakii-auth,firebase}
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8092/healthz"]
       interval: 5s
