@@ -18,6 +18,7 @@ describe('registerBuildtimeRemoteUrls (retry phải dùng đúng url webpack đ�
     // giá trị define trong vitest.config.mô phỏng DefinePlugin build-time
     expect(resolveRemoteUrl('tasks')).toBe('http://buildtime:4001/remoteEntry.js');
     expect(resolveRemoteUrl('activity')).toBe('http://buildtime:4002/remoteEntry.js');
+    expect(resolveRemoteUrl('ai-mock-test')).toBe('http://buildtime:4003/remoteEntry.js');
   });
 
   it('KHÔNG đăng ký → resolveRemoteUrl giữ fallback prod (qua gateway conventions/08)', () => {

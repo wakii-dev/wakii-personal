@@ -91,4 +91,33 @@ describe('integration: login → nav → remote-down fallback', () => {
       expect(screen.getByRole('heading', { name: 'Đăng nhập' })).toBeInTheDocument();
     });
   });
+
+  it('login xong nav sang /ai-mock-test → slot load remote ai-mock-test (fallback khi remote down)', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal('fetch', stubLoginFetch());
+    loadRemoteModuleMock.mockRejectedValue(new Error('Remote "ai-mock-test" load failed'));
+
+    render(
+      <MemoryRouter initialEntries={['/login']}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText('Email'), 'alice@demo.local');
+    await user.type(screen.getByLabelText('Mật khẩu'), 'demo-password');
+    await user.click(screen.getByRole('button', { name: 'Đăng nhập' }));
+    await waitFor(() => {
+      expect(screen.getByTestId('nav-user')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('link', { name: 'AI Mock Test' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Không tải được phần ai-mock-test');
+    // retry phải re-register ĐÚNG url build-time (BUG-2) — resolveRemoteUrl nhận tên mới
+    expect(loadRemoteModuleMock).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'ai-mock-test' }),
+      './AiMockTestPage',
+      undefined,
+    );
+  });
 });

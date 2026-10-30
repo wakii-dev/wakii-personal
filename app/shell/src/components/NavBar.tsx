@@ -49,6 +49,7 @@ const NAV_ITEMS = [
   { to: '/', label: 'Trang chủ' },
   { to: '/tasks', label: 'Tasks' },
   { to: '/activity', label: 'Activity' },
+  { to: '/ai-mock-test', label: 'AI Mock Test' },
 ] as const;
 
 /**

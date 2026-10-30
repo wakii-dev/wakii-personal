@@ -43,6 +43,7 @@ export default defineConfig({
     __API_BASE_URL__: "''",
     __REMOTE_TASKS_URL__: "'http://buildtime:4001/remoteEntry.js'",
     __REMOTE_ACTIVITY_URL__: "'http://buildtime:4002/remoteEntry.js'",
+    __REMOTE_AI_MOCK_TEST_URL__: "'http://buildtime:4003/remoteEntry.js'",
   },
   resolve: {
     // fe-shared src/ui (SF-1) import 'react' nhưng package không khai báo dep (giữ

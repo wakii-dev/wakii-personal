@@ -11,8 +11,8 @@ const rootDir = path.dirname(fileURLToPath(import.meta.url));
  * react 19.3.0 / rspack 1.7.12 / mf-enhanced 0.21.6 (nâng cấp = re-spike).
  *
  * Env build-time (conventions/06 + 08 — KHÔNG hardcode):
- *   REMOTE_TASKS_URL / REMOTE_ACTIVITY_URL — remoteEntry của 2 remote
- *     (dev native: http://localhost:4001|4002/remoteEntry.js; prod: mặc định đi qua gateway /remotes/<name>/)
+ *   REMOTE_TASKS_URL / REMOTE_ACTIVITY_URL / REMOTE_AI_MOCK_TEST_URL — remoteEntry của các remote
+ *     (dev native: http://localhost:4001|4002|4003/remoteEntry.js; prod: mặc định đi qua gateway /remotes/<name>/)
  *   API_BASE_URL — base gọi API. Dev native: http://localhost:8090 (auth-svc trực tiếp,
  *     CORS dev mở — conventions/07). Prod (qua gateway): '' (same-origin).
  *   SHELL_PORT — port dev server (default 3000, conventions/05).
@@ -21,6 +21,7 @@ const isDev = process.env.NODE_ENV !== 'production';
 
 const remoteTasksUrl = process.env.REMOTE_TASKS_URL || '/remotes/tasks/remoteEntry.js';
 const remoteActivityUrl = process.env.REMOTE_ACTIVITY_URL || '/remotes/activity/remoteEntry.js';
+const remoteAiMockTestUrl = process.env.REMOTE_AI_MOCK_TEST_URL || '/remotes/ai-mock-test/remoteEntry.js';
 const apiBaseUrl = process.env.API_BASE_URL ?? (isDev ? 'http://localhost:8090' : '');
 
 export default {
@@ -90,6 +91,7 @@ export default {
       // __REMOTE_URLS__ (remote-urls.ts) để retry BUG-2 re-register ĐÚNG url build-time
       __REMOTE_TASKS_URL__: JSON.stringify(remoteTasksUrl),
       __REMOTE_ACTIVITY_URL__: JSON.stringify(remoteActivityUrl),
+      __REMOTE_AI_MOCK_TEST_URL__: JSON.stringify(remoteAiMockTestUrl),
     }),
     new ModuleFederationPlugin({
       name: 'shell',
@@ -97,6 +99,9 @@ export default {
       remotes: {
         tasks: `tasks@${remoteTasksUrl}`,
         activity: `activity@${remoteActivityUrl}`,
+        // Khoá phải khớp MF name của remote (`ai-mock-test` — dấu gạch ngang KHÔNG đổi:
+        // remote dùng library type 'global' vì name không phải identifier hợp lệ).
+        'ai-mock-test': `ai-mock-test@${remoteAiMockTestUrl}`,
       },
       // Singleton theo pin matrix — KHÔNG bundle duplicate react (spec slice mục 3).
       // react/jsx-runtime: JSX fe-shared compile ra import này — thiếu = remote bundle
