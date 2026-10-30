@@ -9,6 +9,7 @@
 | `/api/activity/*` | `go-svc:8082` | ✓ 401 | |
 | `/api/dotnet/*` | `dotnet-svc:8083` | ✓ 401 | notifications (ADR-0011) |
 | `/api/auth/*` | `auth-svc:8090` | ✗ mở | entry login + register + refresh (auth.yaml v2) |
+| `= /api/auth/v1/exchange` | `auth-bridge:8091` | ✗ mở, **limit_req zone=bridge** | S2 T3 — exchange fb→wakii (auth-bridge.yaml); route EXACT chặn trước prefix auth; transitional REMOVED at S6 |
 | `/` | `shell:3000` | ✗ | MF host (SF-5) — 502 đến khi shell tồn tại |
 | `/remotes/<name>/*` | remote `<name>` | ✗ | remote static (SF-6) — 502 đến khi tồn tại |
 
@@ -17,6 +18,7 @@ Quy tắc kỹ thuật:
 2. **Lazy DNS**: mọi upstream set qua biến + `resolver 127.0.0.11` (Docker DNS) — gateway KHÔNG crash-loop khi một upstream chưa tồn tại (stage đầu chỉ có postgres + auth-svc + gateway chạy được; shell/services vào sau).
 3. Gateway sinh `X-Request-Id` nếu client thiếu (mirror vào response) — trace xuyên service, xem [03-logging.md](03-logging.md).
 4. Gateway chỉ làm **presence check** JWT — KHÔNG verify signature (không giữ secret). Verify thật ở từng service, xem `contracts/auth/token-contract.md` §4.
+5. **Dual-issuer presence check (Slice 2 T3, đến S6)**: zone có presence check gọi `auth_request /_jwt_presence` → sidecar `jwt-check` (platform/gateway/jwt-check.js, compose-internal :8092) decode-only chấp nhận `iss ∈ {https://securetoken.google.com/<FB_PROJECT_ID>, wakii-auth}` + exp hợp lệ. Vẫn KHÔNG phải biên bảo mật — service verify thật (lớp 2 token-contract §6); jwt-check chết → 503 fail-closed (ADR-0005). 401 từ sidecar bọc envelope bằng `@unauthorized`; bridge 429 bọc bằng `@rate_limited_bridge`.
 
 ## MF remote registry
 

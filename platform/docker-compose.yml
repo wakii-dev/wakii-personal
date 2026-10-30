@@ -26,6 +26,14 @@
 #     DOTNET_SVC_DB_PASSWORD (init script creates schema notifications + role
 #     dotnet_svc); gateway depends_on dotnet-svc service_healthy. NO kafka
 #     (service consumes nothing — requires is postgres only).
+#   2026-10-31: Slice 2 T3 (task_e6b1cb59e5e3, master plan §15 T3) — + entries
+#     jwt-check (gateway sidecar dual-issuer presence check — platform component,
+#     stock node:22-alpine mount script như pattern gateway nginx mount conf;
+#     KHÔNG expose ra host) + auth-bridge (exchange fb→wakii, transitional
+#     REMOVED at S6); postgres env gains AUTH_BRIDGE_DB_PASSWORD (init
+#     02-auth-bridge.sh tạo role auth_bridge — DML schema auth); gateway
+#     depends_on jwt-check + auth-bridge service_healthy. ⚠️ Volume cũ chưa có
+#     role auth_bridge → down -v 1 lần (gotcha CLAUDE.md, precedent auth_svc).
 # ============================================================================
 
 name: wakii
@@ -47,6 +55,7 @@ services:
       AI_GRADING_SVC_DB_PASSWORD: ${AI_GRADING_SVC_DB_PASSWORD:?set in .env}
       REPORT_SVC_DB_PASSWORD: ${REPORT_SVC_DB_PASSWORD:?set in .env}
       PDF_SVC_DB_PASSWORD: ${PDF_SVC_DB_PASSWORD:?set in .env}
+      AUTH_BRIDGE_DB_PASSWORD: ${AUTH_BRIDGE_DB_PASSWORD:?set in .env} # init 02-auth-bridge.sh — role auth_bridge (S2 T3)
     volumes:
       - ./postgres/init:/docker-entrypoint-initdb.d:ro
       - pgdata:/var/lib/postgresql/data
@@ -133,6 +142,54 @@ services:
       retries: 12
       start_period: 20s # chờ migration + seed fixture lúc boot
 
+  # S2 T3 2026-10-31 — gateway sidecar dual-issuer presence check (platform
+  # component KHÔNG phải service: 0-dep script mount vào stock node image, cùng
+  # pattern gateway nginx mount conf; chỉ trong mạng compose, KHÔNG port host).
+  # Gateway VẪN không verify signature (token-contract §6) — jwt-check decode
+  # issuer+exp; verify thật ở từng service / auth-bridge. Fail-closed ADR-0005:
+  # jwt-check chết → auth_request 503 → không request nào lọt.
+  jwt-check:
+    image: node:22-alpine
+    user: node
+    command: ["node", "/app/jwt-check.js"]
+    volumes:
+      - ./gateway/jwt-check.js:/app/jwt-check.js:ro
+    environment:
+      PORT: 8092 # container port CỐ ĐỊNH (conventions/05) — compose-internal only
+      # CHỜ-BẠN #2 (goal-state): project Firebase thật biết lúc cutover
+      FB_PROJECT_ID: ${FB_PROJECT_ID:-wakii-demo}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8092/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  # S2 T3 2026-10-31 — auth-bridge: exchange Firebase→wakii (§15 T3 Step 2;
+  # transitional — REMOVED at S6). Contract contracts/openapi/auth-bridge.yaml.
+  auth-bridge:
+    build: ../services/auth-bridge
+    environment:
+      PORT: 8091 # container port CỐ ĐỊNH (conventions/05)
+      DATABASE_URL: postgres://auth_bridge:${AUTH_BRIDGE_DB_PASSWORD:?set in .env}@postgres:5432/${POSTGRES_DB:?set in .env}
+      JWT_SECRET: ${JWT_SECRET:?set in .env} # chung auth-svc — sign wakii JWT (token-contract §5)
+      FIREBASE_PROJECT_ID: ${FB_PROJECT_ID:-wakii-demo} # CHỜ-BẠN #2
+      CORS_DEV_ORIGIN: ${CORS_DEV_ORIGIN:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "${AUTH_BRIDGE_PORT:-8091}:8091" # host-side — debug + schemathesis thẳng bridge
+    depends_on:
+      postgres:
+        condition: service_healthy
+      # bảng auth phải đã migrate (schema thuộc auth-svc — bridge không DDL)
+      auth-svc:
+        condition: service_healthy
+    healthcheck: # health-gated /readyz (conventions/02) — alpine base has busybox wget
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8091/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
   gateway:
     image: nginx:1.27-alpine
     volumes:
@@ -142,6 +199,12 @@ services:
       - "${GATEWAY_PORT:-8080}:8080"
     depends_on:
       auth-svc:
+        condition: service_healthy
+      # T3: presence-check route qua jwt-check; exchange route qua auth-bridge —
+      # gateway chỉ nhận traffic khi cả 2 sẵn sàng (fail-closed, không 503 loét)
+      jwt-check:
+        condition: service_healthy
+      auth-bridge:
         condition: service_healthy
       node-svc:
         condition: service_healthy
