@@ -24,6 +24,7 @@ import { PgAttemptsRepo } from './db/repo.pg.js';
 import { attempts } from './db/schema.js';
 import { OutboxRelay, DrizzleOutboxStore, KafkaEventPublisher } from './outbox-relay.js';
 import { DLQ_TOPIC, ScoringWorker } from './scoring/worker.js';
+import { AutosaveConsumer } from './autosave/consumer.js';
 
 async function main(): Promise<void> {
   const env = loadEnv();
@@ -38,6 +39,7 @@ async function main(): Promise<void> {
   let db: Db | null = null;
   let relay: OutboxRelay | null = null;
   let worker: ScoringWorker | null = null;
+  let autosave: AutosaveConsumer | null = null;
   let repo: AttemptsStore;
   let readiness: () => Promise<void>;
 
@@ -75,6 +77,19 @@ async function main(): Promise<void> {
       void worker.start().catch((err: unknown) => {
         logger.error({ err: err instanceof Error ? err.message : String(err) }, 'scoring worker crashed');
       });
+      // S3a-T5: autosave consumer (topic `session-events` — buffer 5s/50 của
+      // exam-session-svc → upsert exams.answers). Cùng lazy-connect rules.
+      autosave = new AutosaveConsumer(
+        env.kafkaBrokers,
+        {
+          apply: (attemptId, events) => pgRepo.applyAutosaveBatch(attemptId, events),
+          dlq: { send: (value) => publisher.send(DLQ_TOPIC, [{ key: null, value }]) },
+        },
+        log,
+      );
+      void autosave.start().catch((err: unknown) => {
+        logger.error({ err: err instanceof Error ? err.message : String(err) }, 'autosave consumer crashed');
+      });
     } else {
       logger.warn('KAFKA_BROKERS trống — outbox relay + scoring worker KHÔNG start (lazy-connect, conventions/09 r1)');
     }
@@ -95,6 +110,7 @@ async function main(): Promise<void> {
     logger.info({ signal }, 'shutting down');
     relay?.stop();
     await worker?.stop();
+    await autosave?.stop();
     await app.close();
     if (db) await closeDb(db);
     process.exit(0);

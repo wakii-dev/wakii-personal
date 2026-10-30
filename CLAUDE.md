@@ -24,6 +24,9 @@ services/     node-svc :3001 (Fastify+TS+Drizzle — CRUD, outbox, compensation)
               spring-svc :8081 (Boot 3 — users/teams) · go-svc :8082 (chi — activity, Kafka consumer, saga)
               dotnet-svc :8083 (ASP.NET Core 8 Minimal API — notifications, ADR-0011)
               auth-svc :8090 (Fastify+TS+Drizzle — register/login/refresh/RBAC, epic auth-real)
+              exams-svc :3004 (Fastify+TS — attempts/submit 202 + ONE scorer + outbox, S3a-T4)
+              exam-session-svc :8082 (GO — WS speech stream-through + Redis presence + autosave buffer, S3a-T5)
+              ai-grading-svc :3002 · report-svc :3002 (compose-internal) · pdf-svc :3003 (S1 gen:service)
 app/     shared (fe-shared — logic: api/token/error/MF) · ui-kit (38 components + Storybook + motion)
               shell :3000 (MF host) · remotes/tasks :4001 · remotes/activity :4002 · spike (MF pins)
 scripts/      smoke/e2e.sh (2 chiều) · scaffold/scaffold.sh
@@ -47,7 +50,7 @@ docs/         walkthrough · adr/0001–0010 · toolchain · superpowers/ (spec+
 
 ## Ports (nguồn sự thật: `platform/conventions/05-ports.md`)
 
-gateway **8080** · shell 3000 · remote tasks 4001 · remote activity 4002 · node-svc 3001 · spring-svc 8081 · go-svc 8082 · dotnet-svc 8083 · auth-svc 8090 · postgres 5432. Sửa port = 4 chỗ cùng commit (conventions/05 + .env.example + compose + README).
+gateway **8080** · shell 3000 · remote tasks 4001 · remote activity 4002 · remote ai-mock-test 4003 · node-svc 3001 · spring-svc 8081 · exam-session-svc 8082 (Go WS — S3a-T5) · dotnet-svc 8083 · auth-svc 8090 · auth-bridge 3005 · exams-svc 3004 · ai-grading-svc 3002 · pdf-svc 3003 · postgres 5432 · redis (compose-internal). Sửa port = 4 chỗ cùng commit (conventions/05 + .env.example + compose + README).
 
 ## Workflow có contracts (sửa API)
 
@@ -97,6 +100,7 @@ spec OpenAPI → `pnpm lint:contracts` → codegen node-svc types → impl → s
 - Vitest ranh giới ngày: TZ pin trong `vitest.config.ts` (`test.env`) — đừng bỏ.
 - pgdata volume cũ thiếu user saga-seed + role `auth_svc`/schema `auth` (auth-real SF-5) → `docker compose down -v` 1 lần rồi up lại; `.env` bản cũ thêm `AUTH_SVC_DB_PASSWORD`.
 - `assignment_failed` system-owned: re-assign không tự reset — PATCH `{assigneeId, status:"todo"}`.
+- exam-session-svc (S3a-T5): distroless không wget — compose healthcheck chạy chính binary `-probe` (conventions/02); WS browser không set được Authorization header → token qua query `?token=`, service tự verify (layer 2); audio chunk stream-through KHÔNG persist (§12.6).
 - `.env` không commit. Compose env luôn kèm `--env-file platform/.env`.
 
 ## AI boilerplate

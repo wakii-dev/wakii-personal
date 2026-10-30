@@ -38,5 +38,5 @@ chỉ quy tắc VẬN HÀNH. Quyết định kiến trúc: [ADR-0008](../../docs
 
 | Biến | Dùng bởi |
 |------|----------|
-| `KAFKA_BROKERS` | node-svc (relay + compensation consumer), go-svc (consumer) |
+| `KAFKA_BROKERS` | node-svc (relay + compensation consumer), go-svc (consumer), exams-svc (relay + scoring + autosave consumers), exam-session-svc (autosave producer — S3a-T5) |
 | `SVC_ACTIVITY_PASSWORD` | go-svc — login fixture user `svc-activity` lấy service token (khớp `AUTH_MOCK_DEV_PASSWORD`) |

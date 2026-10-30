@@ -10,6 +10,8 @@
 | `/api/dotnet/*` | `dotnet-svc:8083` | ✓ 401 | notifications (ADR-0011) |
 | `/api/auth/*` | `auth-svc:8090` | ✗ mở | entry login + register + refresh (auth.yaml v2) |
 | `= /api/auth/v1/exchange` | `auth-bridge:3005` | ✗ mở, **limit_req zone=bridge** | S2 T3 — exchange fb→wakii (auth-bridge.yaml); route EXACT chặn trước prefix auth; transitional REMOVED at S6 |
+| `/api/exam-session/*` | `exam-session-svc:8082` | ✓ 401 | S3a-T5 — REST (health mirror + presence); service tự verify HS256 (lớp 2) |
+| `= /api/exam-session/v1/ws` | `exam-session-svc:8082` | ✗ (token qua query `?token=`) | S3a-T5 — **WS upgrade**: `proxy_http_version 1.1` + Upgrade/Connection headers + read/send timeout 3600s + **limit_req zone=wsconnect**; browser WS không set được Authorization header → enforcement thật ở service (lớp 2); route EXACT thắng prefix trên |
 | `/` | `shell:3000` | ✗ | MF host (SF-5) — 502 đến khi shell tồn tại |
 | `/remotes/<name>/*` | remote `<name>` | ✗ | remote static (SF-6) — 502 đến khi tồn tại |
 

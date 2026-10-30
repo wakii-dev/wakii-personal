@@ -26,6 +26,8 @@ contracts:
   ddl_canonical: contracts/db/tasks-schema.sql
   ddl_dotnet: contracts/db/notifications-schema.sql   # canonical dotnet-svc (mirror embedded migration)
   events_contract: contracts/events/task-events.md
+  events_exams: contracts/events/exam-events.md        # exam.submitted/exam.scored — S3a-T4
+  events_session: contracts/events/session-events.md   # session.autosaved — S3a-T5 (+ session.autosaved.schema.json)
   event_fixtures: contracts/events/fixtures/   # golden envelope — node/go test cùng nguồn
   auth_users_fixture: contracts/auth/users.json  # id UUID CỐ ĐỊNH — không đổi id user cũ
   lint: pnpm lint:contracts                    # spectral
@@ -62,6 +64,16 @@ services:
     healthz: [/healthz, /readyz]
     owns: schema activity (tự migrate) — feed/stats + Kafka consumer (idempotent, retry ×3 → DLQ + saga)
     note: đọc-ONLY schema tasks qua role go_readonly; snapshot openapi nhúng phải bit-identical contract (CI drift-guard)
+  exam-session-svc:
+    path: services/exam-session-svc
+    port: 8082
+    tech: Go 1.24 + gorilla/websocket + go-redis + kafka-go (S3a-T5 — service Go DUY NHẤT, rationale §3.3)
+    run: docker run --rm -v "$PWD/services/exam-session-svc":/src -w /src golang:1.24-alpine go run .
+    test: docker run --rm -v "$PWD/services/exam-session-svc":/src -w /src golang:1.24-alpine sh -c "go vet ./... && go test ./..."
+    loadtest: go run ./cmd/loadtest -url ws://localhost:8082/api/exam-session/v1/ws -secret "$JWT_SECRET" -n 10000 -ramp 28 -interval 60s
+    healthz: [/healthz, /readyz]
+    owns: KHÔNG DB — Redis presence (SETEX presence:{attemptId} 30, TTL mọi key §12.6) + WS session state in-memory; producer topic `session-events` (autosave batch 5s/50)
+    note: speech stream-through (audio KHÔNG persist §12.6, token ngắn hạn qua ai-grading-svc S1); no-stickiness; distroless healthcheck = chính binary `-probe` (conventions/02); WS token qua query (browser không set được header) — service tự verify HS256 (layer 2)
   dotnet-svc:
     path: services/dotnet-svc
     port: 8083

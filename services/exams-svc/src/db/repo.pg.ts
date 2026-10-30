@@ -7,6 +7,7 @@
 // Schema: contracts/db/exams-schema.sql (partitioned per §12.3 L0).
 import { and, eq } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import type { ApplyResult, AutosaveEventInput } from '../autosave/consumer.js';
 import type { MockForm } from '../forms.data.js';
 import { findForm, formQuestions } from '../forms.data.js';
 import type { AttemptsStore, AttemptView } from '../attempts.store.js';
@@ -206,7 +207,13 @@ export class PgAttemptsRepo implements AttemptsStore {
     if (!form) throw new Error('form không tồn tại: ' + att.testId);
 
     const answerRows = await this.db.select().from(answers).where(eq(answers.attemptId, attemptId));
-    const answerInput: AnswerEntry[] = answerRows.map((r) => ({
+    // Draft (autosave consumer) + final (submit) có thể cùng tồn tại cho 1 câu —
+    // scoring lấy MỖI câu đúng 1 lần: recorded_at mới nhất thắng (S3a-T5).
+    const latestByQuestion = new Map<string, (typeof answerRows)[number]>();
+    for (const r of [...answerRows].sort((a, b) => a.recordedAt.getTime() - b.recordedAt.getTime())) {
+      latestByQuestion.set(r.questionUuid, r);
+    }
+    const answerInput: AnswerEntry[] = [...latestByQuestion.values()].map((r) => ({
       questionUuid: r.questionUuid,
       value: r.payload,
     }));
@@ -247,5 +254,40 @@ export class PgAttemptsRepo implements AttemptsStore {
     });
 
     return { replay: !inserted, status, rawScore: result.rawScore };
+  }
+
+  /**
+   * Autosave consumer entry (consume `session.autosaved` — S3a-T5, topic
+   * `session-events`): 1 tx — guard attempt còn `open` + resolve semantic từ
+   * form (KHÔNG tin client — như submit) + upsert per question. Upsert =
+   * DELETE dòng cũ của (attempt, question) rồi INSERT 1 dòng mới — latest-wins
+   * idempotent theo end-state (replay an toàn). Bảng `answers` partitioned
+   * KHÔNG có unique (attempt, question) vì PG đòi partition key trong unique —
+   * serialization đảm bảo bởi Kafka key (= attemptId, 1 partition per attempt)
+   * + group đơn (contracts/events/session-events.md). payload rỗng → {} (cột
+   * jsonb NOT NULL).
+   * Trả `skipped_*` = hành vi đúng, KHÔNG lỗi (consumer commit không retry).
+   */
+  async applyAutosaveBatch(attemptId: string, events: AutosaveEventInput[]): Promise<ApplyResult> {
+    return this.db.transaction(async (tx) => {
+      const rows = await tx.select().from(attempts).where(eq(attempts.id, attemptId));
+      if (rows.length === 0) return 'skipped_missing';
+      const att = rows[0];
+      if (att.status !== 'open') return 'skipped_closed'; // draft sau submit không đè final answers
+      const form = findForm(att.testId);
+      const semanticByUuid = new Map(form ? formQuestions(form).map((q) => [q.uuid, q.semantic]) : []);
+      for (const e of events) {
+        await tx
+          .delete(answers)
+          .where(and(eq(answers.attemptId, attemptId), eq(answers.questionUuid, e.questionUuid)));
+        await tx.insert(answers).values({
+          attemptId,
+          questionUuid: e.questionUuid,
+          semantic: semanticByUuid.get(e.questionUuid) ?? 'unknown',
+          payload: (e.payload ?? {}) as object,
+        });
+      }
+      return 'applied';
+    });
   }
 }

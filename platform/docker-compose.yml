@@ -34,6 +34,16 @@
 #     02-auth-bridge.sh tạo role auth_bridge — DML schema auth); gateway
 #     depends_on jwt-check + auth-bridge service_healthy. ⚠️ Volume cũ chưa có
 #     role auth_bridge → down -v 1 lần (gotcha CLAUDE.md, precedent auth_svc).
+#   S3a-T5 2026-10-31 (master plan §16 T5, task_c9cf498a737a) — + entries redis
+#     (presence exam-session-svc — SETEX TTL 30s mọi key, §12.6; compose-internal,
+#     no persistence — ephemeral by design) + exam-session-svc (Go distroless,
+#     port 8082; KHÔNG DB; KHÔNG depends_on kafka/redis — lazy-connect
+#     conventions/09 r1); kafka-init + topic `session-events` (4 partitions —
+#     autosave batch per attempt, key=attemptId); gateway depends_on
+#     exam-session-svc service_healthy — healthcheck chạy CHÍNH BINARY `-probe`
+#     (distroless không wget — conventions/02 note T5); gateway thêm location
+#     /api/exam-session (REST, presence-check) + /api/exam-session/v1/ws (WS
+#     upgrade, token qua query — service tự verify, zone wsconnect).
 # ============================================================================
 
 name: wakii
@@ -110,6 +120,9 @@ services:
         set -e
         /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic task-events --partitions 1 --replication-factor 1
         /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic task-events.dlq --partitions 1 --replication-factor 1
+        # S3a-T5: autosave buffer (exam-session-svc) — 4 partitions cho parallel
+        # consumer + per-attempt ordering giữ nguyên (key = attemptId, Hash balancer)
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic session-events --partitions 4 --replication-factor 1
 
   auth-svc:
     build: ../services/auth-svc # auth thật (VU-59) thay auth-mock — cùng surface :8090 /api/auth/*
@@ -220,6 +233,10 @@ services:
         condition: service_healthy
       # T3 cutover: exams route chỉ nhận traffic khi exams-svc thật sự sẵn sàng
       exams-svc:
+        condition: service_healthy
+      # S3a-T5: /api/exam-session (REST) + /api/exam-session/v1/ws (WS) —
+      # health-gated qua self-probe healthcheck của chính binary (distroless)
+      exam-session-svc:
         condition: service_healthy
     # KHÔNG healthcheck cho gateway — nginx proxy thuần, không route /readyz
     # (probe sẽ 404); wait do scripts/smoke/e2e.sh poll /api/auth/readyz đảm nhiệm.
@@ -421,6 +438,51 @@ services:
       timeout: 3s
       retries: 12
       start_period: 20s # migrate-at-boot cần thêm đầu (pattern pdf-svc)
+
+  # S3a-T5 2026-10-31 — redis: presence exam-session-svc (SETEX
+  # presence:{attemptId} 30 — TTL trên MỌI key, §12.6). Compose-internal
+  # (không host port — chỉ service nội bộ chạm, pattern kafka). KHÔNG
+  # persistence (save "" + appendonly no) — presence là ephemeral: chết =
+  # reconnect set lại, dữ liệu thật nằm ở Kafka/Postgres.
+  redis:
+    image: redis:7.2-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  # S3a-T5 2026-10-31 — exam-session-svc (Go — service Go DUY NHẤT, rationale
+  # §3.3): WS gateway 10k concurrent — speech stream-through (audio KHÔNG BAO
+  # GIỜ persist, §12.6) + Redis presence + autosave buffer → Kafka
+  # `session-events` (master plan §16 T5; details services/exam-session-svc/README.md).
+  # KHÔNG DB (presence = Redis TTL; drafts = Kafka). KHÔNG depends_on kafka/
+  # redis (lazy-connect — conventions/09 rule 1). Distroless không shell/wget →
+  # healthcheck chạy CHÍNH BINARY `-probe` (GET /readyz, exit 0|1 — conventions/02
+  # note T5; thay precedent `service_started` của go-svc cũ bằng health-gated).
+  exam-session-svc:
+    build: ../services/exam-session-svc
+    environment:
+      PORT: 8082 # container port CỐ ĐỊNH (conventions/05)
+      JWT_SECRET: ${JWT_SECRET:?set in .env}
+      REDIS_ADDR: redis:6379 # compose-internal — presence
+      KAFKA_BROKERS: ${KAFKA_BROKERS:-kafka:9092}
+      AI_GRADING_URL: http://ai-grading-svc:3002/api/ai-grading-svc # S1 pattern — short-lived speech token (client gọi {url}/ai/v1/speech-token — mount prefix conventions/08)
+      AZURE_SPEECH_REGION: ${AZURE_SPEECH_REGION:-}
+      # handshake guard per-IP — load-gen staging nới (10k từ ít IP); exam-day giữ default
+      HANDSHAKE_RATE: ${HANDSHAKE_RATE:-10}
+      HANDSHAKE_BURST: ${HANDSHAKE_BURST:-40}
+      CORS_DEV_ORIGIN: ${CORS_DEV_ORIGIN:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "${EXAM_SESSION_SVC_PORT:-8082}:8082" # host-side
+    healthcheck: # self-probe — binary tự GET /readyz (distroless, conventions/02)
+      test: ["CMD", "/exam-session-svc", "-probe"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
 
 volumes:
   pgdata:
