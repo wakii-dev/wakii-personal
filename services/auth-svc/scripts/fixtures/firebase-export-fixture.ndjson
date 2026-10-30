@@ -1,0 +1,5 @@
+{"uid":"fixtureUid001","email":"fixture.alice@rehearsal.invalid","emailVerified":true,"displayName":"Alice Fixture","passwordHash":"Zml4dHVyZS1oYXNoLTI4LWJ5dGVzLW9rLT0wMQ==","passwordSalt":"Zml4dHVyZS1zYWx0LThiLTAx","customClaims":{"roles":["teacher"]}}
+{"uid":"fixtureUid002","email":"fixture.bob@rehearsal.invalid","emailVerified":false,"displayName":null,"passwordHash":"Zml4dHVyZS1oYXNoLTI4LWJ5dGVzLW9rLT0wMg==","passwordSalt":"Zml4dHVyZS1zYWx0LThiLTAy","customClaims":null}
+{"uid":"fixtureUid003","email":"fixture.carol@rehearsal.invalid","emailVerified":false,"displayName":"Carol Fixture","passwordHash":null,"passwordSalt":null,"customClaims":null}
+{"uid":"fixtureUid004","email":"fixture.dave@rehearsal.invalid","emailVerified":false,"displayName":"Dave Fixture","passwordHash":"Zml4dHVyZS1oYXNoLTI4LWJ5dGVzLW9rLT0wNA==","passwordSalt":"Zml4dHVyZS1zYWx0LThiLTA0","customClaims":null}
+{"uid":"fixtureUid005","email":"fixture.erin@rehearsal.invalid","emailVerified":true,"displayName":null,"passwordHash":null,"passwordSalt":null,"customClaims":{"roles":["teacher","admin"]}}

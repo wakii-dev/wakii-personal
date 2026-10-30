@@ -22,7 +22,7 @@ S1 greenfield HOÀN TẤT (2026-10-30): ai-mock-test + ai-grading + report-svc +
 Root pnpm-lock thiếu firebase-admin cho importer services/auth-svc (T8 chỉ cập nhật standalone lockfile) → `pnpm install --frozen-lockfile` fail toàn workspace, verify:quick fail remote-ai-mock-test typecheck. Fix commit 0b6d11d.
 
 ## Bước tiếp theo (cho coordinator kế tiếp)
-1. S2 auth migration — rehearsal live export (cần Firebase credentials thật, xem CHỜ-BẠN #2)
+1. S2 auth migration — rehearsal dry-run ĐÃ XONG (2026-10-30, task_a4df16424c67): import-firebase.ts + fixture 5 user synthetic, PASS (INSERT 5 → DoD count=10 → idempotent UPDATE 5 → cleanup về 5 seed; evidence `docs/superpowers/evidence/s2-firebase-import-dry-run.txt`, README `services/auth-svc/scripts/README.md`). LIVE export vẫn CHỜ-BẠN #2 — khi có service account JSON chỉ cần chạy `export-firebase.ts` rồi import lại (pipeline không đổi).
 2. S3 exams-svc (đề thi hiện là fixture FE-side trong ai-mock-test)
 3. media-svc (audioRef hiện là quy ước rec-local-* chưa có upload thật)
 4. AZURE_SPEECH_KEY để speech-token chạy token thật
