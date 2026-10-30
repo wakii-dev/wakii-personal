@@ -21,6 +21,12 @@ export interface AppDeps {
   /** readyz probe (conventions/02 rule 2 — REAL dependency check):
    *  DB mode = postgres ping + attempts seeded; mock mode = store đã seed. */
   readiness: () => Promise<void>;
+  /** S3a T6/T7 sync surface (flags per-user read source + legacy bridge reader)
+   *  — inject từ server.ts; undefined = mọi read local (mock mode/tests). */
+  sync?: {
+    readSourceFor?: (userId: string) => 'legacy' | 'new';
+    legacyReader?: (attemptId: string) => Promise<import('./attempts.store.js').AttemptView | null>;
+  };
 }
 
 export function buildApp(deps: AppDeps): FastifyInstance {
@@ -89,7 +95,12 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     async (scope) => {
       registerFormRoutes(scope, { jwtSecret: env.jwtSecret, forms });
       registerSubmitRoute(scope, { jwtSecret: env.jwtSecret, repo });
-      registerAttemptRoutes(scope, { jwtSecret: env.jwtSecret, repo });
+      registerAttemptRoutes(scope, {
+        jwtSecret: env.jwtSecret,
+        repo,
+        readSourceFor: deps.sync?.readSourceFor,
+        legacyReader: deps.sync?.legacyReader,
+      });
     },
     { prefix: '/api/exams' },
   );

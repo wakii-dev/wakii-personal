@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    // fe-shared/question barrel kéo registry.ts (type-only `import('react')`)
+    // — TS map types về @types/react của package này (đối xứng pattern
+    // app/remotes/tasks — react không vào runtime: type bị erase khi build).
+    "baseUrl": ".",
+    "paths": {
+      "react": ["node_modules/@types/react"]
+    }
+  },
+  "include": ["src", "vitest.config.ts"]
+}

@@ -32,6 +32,7 @@ là hợp đồng riêng của [`grading-events.md`](grading-events.md); exams-s
 | Group | Nhận | Bỏ qua |
 |---|---|---|
 | `exams-scoring` (exams-svc scoring worker) | **CHỈ** `exam.submitted` | mọi type khác (kể cả `exam.scored` do chính nó emit) |
+| `exams-legacy-mirror` (exams-svc dual-write mirror — S3a T6) | **CHỈ** `exam.submitted` khi flag `EXAMS_DUAL_WRITE` ON | flag off = no-op + commit (rollback instant — T7 Step 2); mọi type khác |
 | (report-svc / personalization-svc — S1 ingest, sau này) | fan-out §3.5 step 5 | — |
 
 Consumer rules (conventions/09): idempotent theo envelope `id` — scoring worker
@@ -40,3 +41,11 @@ upsert `exams.results` (PK attempt_id, output deterministic) và CHỈ emit
 manual offset commit SAU khi DB tx commit; retry ×3 in-memory hết lượt →
 `task-events.dlq`; lazy-connect — `KAFKA_BROKERS` thiếu = relay + consumer
 KHÔNG start, service vẫn boot.
+
+Mirror consumer (`exams-legacy-mirror`, S3a T6) — dual-write: mirror `exam.submitted`
+sang legacy qua bridge (POST idempotent theo `attemptId` phía bridge — replay
+broker = duplicate POST là hành vi chuẩn), log `exams.legacy_mirror_log`, retry
+×3 → `task-events.dlq` như mọi consumer. Flag `EXAMS_DUAL_WRITE` off (default)
+= no-op + commit — KHÔNG DLQ (không phải lỗi): rollback T7 Step 2 là instant,
+đổi lại attempt sinh trong cửa sổ flag-off không mirror lùi (runbook
+s3a-cutover.md ghi rõ cửa sổ này).
