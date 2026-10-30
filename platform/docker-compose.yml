@@ -255,6 +255,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:?set in .env}
       CORS_DEV_ORIGIN: ${CORS_DEV_ORIGIN:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      # PRE-ADD (VU-66/T4) — grading consumer đọc (lazy-connect, conventions/09).
+      KAFKA_BROKERS: ${KAFKA_BROKERS:-kafka:9092}
     ports:
       - "${AI_GRADING_SVC_PORT:-3002}:3002" # host-side
     depends_on:

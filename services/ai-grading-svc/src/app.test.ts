@@ -95,6 +95,10 @@ describe('items CRUD (conventions/04 + 08)', () => {
     const created = await a.inject({ method: 'POST', url: BASE + '/items', headers: auth, payload: { name: 'before' } });
     const id = created.json().id;
 
+    // TIMESTAMP MS-PRECISION — create/patch cùng 1ms → updatedAt === createdAt
+    // (flake thật: loop-run 6/10/2026). Đảm bảo đồng hồ trôi qua ranh giới ms.
+    await new Promise((r) => setTimeout(r, 5));
+
     const patched = await a.inject({ method: 'PATCH', url: BASE + '/items/' + id, headers: auth, payload: { name: 'after' } });
     expect(patched.statusCode).toBe(200);
     expect(patched.json().name).toBe('after');
@@ -160,7 +164,9 @@ describe('grading routes', () => {
   });
 
   it('grading job: 202 + handle; kết quả deterministic qua fake provider', async () => {
-    const res = await app().inject({
+    // CÙNG app instance: store per-app — poll handle trên service đã enqueue.
+    const a = app();
+    const res = await a.inject({
       method: 'POST',
       url: `${BASE}/ai/v1/grading/jobs`,
       payload: { attemptId: 'a-1', kind: 'speaking', prompt: 'Describe your city', audioRef: 'media/x.webm' },
@@ -171,15 +177,17 @@ describe('grading routes', () => {
     expect(jobId).toBeDefined();
     // async settle — poll một lúc
     for (let i = 0; i < 20; i++) {
-      const got = await app().inject({ method: 'GET', url: `${BASE}/ai/v1/grading/jobs/${jobId}` });
+      const got = await a.inject({ method: 'GET', url: `${BASE}/ai/v1/grading/jobs/${jobId}` });
       const j = got.json();
       if (j.status === 'done') {
         expect(j.result.score).toBeGreaterThanOrEqual(0);
         expect(j.result.score).toBeLessThanOrEqual(100);
+        await a.close();
         return;
       }
       await new Promise((r) => setTimeout(r, 25));
     }
+    await a.close();
     throw new Error('job không done sau 500ms — fake provider phải gần-tức-thời');
   });
 
