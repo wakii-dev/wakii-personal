@@ -19,6 +19,13 @@
 //   • "wakii-auth"                                   — token S2 (auth-svc /v1/*, auth-bridge exchange)
 //   • "https://securetoken.google.com/<FB_PROJECT>"  — Firebase ID token (legacy apps, đến S6)
 //
+// ROLLBACK SWITCH (S2-T5, §15 Step 1 — drill ×2 2026-10-31, 16.4s < gate 5m):
+//   ISSUERS env — comma list, default ĐẦY ĐỦ `auth-mock,wakii-auth,firebase` (hành vi
+//   dual-issuer T3 nguyên vẹn khi unset). Rollback = bỏ `wakii-auth` khỏi danh sách:
+//   set `JWT_CHECK_ISSUERS=auth-mock,firebase` trong platform/.env + `docker compose
+//   up -d jwt-check` (+ `stop auth-bridge`) — 1 dòng env, KHÔNG đụng code, không đụng
+//   nginx. auth.users additive → zero data loss; boot in warn khi wakii-auth bị tắt.
+//
 // API (chỉ trong mạng compose — jwt-check KHÔNG expose port ra host):
 //   GET /check    — target của nginx auth_request: 204 chấp nhận | 401 từ chối
 //   GET /healthz  — compose healthcheck (gateway depends_on service_healthy)
@@ -40,6 +47,17 @@ const FB_ISSUER = FB_PROJECT_ID ? FB_ISSUER_PREFIX + FB_PROJECT_ID : null;
 const WAKII_ISSUER = 'wakii-auth'; // trùng sessions.ts (auth-svc S2) — đổi 2 nơi cùng commit
 const AUTH_MOCK_ISSUER = 'auth-mock'; // issuer v2 PINNED (token-contract §1 — shell/e2e đang sống)
 
+// ROLLBACK SWITCH S2-T5 — xem header. Đổi tên env compose ↔ .env: JWT_CHECK_ISSUERS.
+const ISSUERS = (process.env.ISSUERS || 'auth-mock,wakii-auth,firebase')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+const ISSUER_ENABLED = {
+  [AUTH_MOCK_ISSUER]: ISSUERS.includes(AUTH_MOCK_ISSUER),
+  [WAKII_ISSUER]: ISSUERS.includes(WAKII_ISSUER),
+  firebase: ISSUERS.includes('firebase'),
+};
+
 function base64UrlDecode(segment) {
   return Buffer.from(segment, 'base64url');
 }
@@ -49,8 +67,10 @@ function base64UrlDecode(segment) {
  * KHÔNG verify signature — layer 2 (từng service) là biên bảo mật thật.
  * @param fbProject project Firebase đang cấu hình; null/'' = DEV mode (mọi issuer
  *                  securetoken.google.com/* đều pass — signature là việc lớp 2).
+ * @param issuerSwitch bảng bật/tắt theo issuer (default ISSUER_ENABLED từ env ISSUERS —
+ *                     rollback S2-T5 tắt `wakii-auth` bằng env, không đụng code).
  */
-function presenceCheck(authHeader, nowMs, fbProject = FB_PROJECT_ID) {
+function presenceCheck(authHeader, nowMs, fbProject = FB_PROJECT_ID, issuerSwitch = ISSUER_ENABLED) {
   if (typeof authHeader !== 'string') return false;
   const m = /^Bearer[ ]+(\S+)$/i.exec(authHeader.trim());
   if (!m) return false;
@@ -64,9 +84,12 @@ function presenceCheck(authHeader, nowMs, fbProject = FB_PROJECT_ID) {
   }
   if (payload === null || typeof payload !== 'object') return false;
   const iss = payload.iss;
-  if (iss === AUTH_MOCK_ISSUER || iss === WAKII_ISSUER) {
-    // issuer v2 + S2 — ok, rơi xuống check exp/sub
+  if (iss === AUTH_MOCK_ISSUER) {
+    if (!issuerSwitch[AUTH_MOCK_ISSUER]) return false; // rollback switch — issuer v2
+  } else if (iss === WAKII_ISSUER) {
+    if (!issuerSwitch[WAKII_ISSUER]) return false; // rollback switch S2-T5 — issuer S2
   } else {
+    if (!issuerSwitch.firebase) return false; // rollback switch — issuer Firebase
     const issFirebase = fbProject
       ? iss === FB_ISSUER_PREFIX + fbProject
       : typeof iss === 'string' && iss.startsWith(FB_ISSUER_PREFIX);
@@ -108,7 +131,7 @@ const server = http.createServer((req, res) => {
 });
 
 // node:test đích thân module — export để test matrix 204/204/401/401 không cần listen
-module.exports = { presenceCheck, FB_ISSUER, FB_ISSUER_PREFIX, WAKII_ISSUER };
+module.exports = { presenceCheck, FB_ISSUER, FB_ISSUER_PREFIX, WAKII_ISSUER, ISSUERS };
 
 if (require.main === module) {
   server.listen(PORT, '0.0.0.0', () => {
@@ -118,8 +141,14 @@ if (require.main === module) {
         `${JSON.stringify({ ts: new Date().toISOString(), level: 'warn', service: 'jwt-check', msg: 'FB_PROJECT_ID unset — DEV mode: accepts any securetoken.google.com/* issuer (strict iss/aud at cutover, CHỜ-BẠN #2)' })}\n`,
       );
     }
+    if (!ISSUER_ENABLED[WAKII_ISSUER]) {
+      // Rollback S2-T5 ĐANG BẬT — phải thấy dòng này khi drill/cutover-rollback, không thấy khi thường.
+      process.stdout.write(
+        `${JSON.stringify({ ts: new Date().toISOString(), level: 'warn', service: 'jwt-check', msg: `ROLLBACK S2 active — issuer ${WAKII_ISSUER} DROPPED (ISSUERS=${ISSUERS.join(',')}; §15 T5 Step 1)` })}\n`,
+      );
+    }
     process.stdout.write(
-      `${JSON.stringify({ ts: new Date().toISOString(), level: 'info', service: 'jwt-check', msg: 'listening', port: PORT, firebaseIssuer: FB_ISSUER ?? `${FB_ISSUER_PREFIX}* (dev mode)`, wakiiIssuer: WAKII_ISSUER })}\n`,
+      `${JSON.stringify({ ts: new Date().toISOString(), level: 'info', service: 'jwt-check', msg: 'listening', port: PORT, issuers: ISSUERS, firebaseIssuer: FB_ISSUER ?? `${FB_ISSUER_PREFIX}* (dev mode)`, wakiiIssuer: WAKII_ISSUER })}\n`,
     );
   });
 }

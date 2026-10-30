@@ -11,7 +11,7 @@ const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const crypto = require('node:crypto');
-const { presenceCheck, FB_ISSUER_PREFIX, WAKII_ISSUER } = require('./jwt-check.js');
+const { presenceCheck, FB_ISSUER_PREFIX, WAKII_ISSUER, ISSUERS } = require('./jwt-check.js');
 // issuer v2 đang sống — test mint token auth-mock trực tiếp (không qua export)
 const AUTH_MOCK_ISSUER = 'auth-mock';
 
@@ -128,6 +128,43 @@ describe('presenceCheck — fail-closed biên (extra)', () => {
   it('sub rỗng → từ chối', () => {
     const t = makeJwt({ sub: '', iss: WAKII_ISSUER, iat: NOW, exp: NOW + 900 });
     assert.equal(presenceCheck(`Bearer ${t}`, NOW * 1000), false);
+  });
+});
+
+describe('ISSUERS switch — rollback S2-T5 (§15 T5 Step 1): flip env, test 4 case lại sau flip', () => {
+  // Rollback = ISSUERS thiếu 'wakii-auth' (compose JWT_CHECK_ISSUERS=auth-mock,firebase
+  // + up -d jwt-check). Ma trận bắt buộc sau flip: fb 204 · wakii 401 · expired 401 ·
+  // garbage 401 — CỘNG auth-mock 204 (v2 đang sống KHÔNG được gãy, DoD e).
+  const ROLLED_BACK = { 'auth-mock': true, 'wakii-auth': false, firebase: true };
+
+  it('fb-token → VẪN chấp nhận sau flip', () => {
+    assert.equal(presenceCheck(`Bearer ${fbToken()}`, NOW * 1000, 'wakii-demo', ROLLED_BACK), true);
+  });
+
+  it('wakii-token → TỪ CHỐI sau flip (rollback có hiệu lực)', () => {
+    assert.equal(presenceCheck(`Bearer ${wakiiToken()}`, NOW * 1000, 'wakii-demo', ROLLED_BACK), false);
+  });
+
+  it('expired → từ chối (switch không mở lỗ cho token hết hạn)', () => {
+    assert.equal(presenceCheck(`Bearer ${expiredToken()}`, NOW * 1000, 'wakii-demo', ROLLED_BACK), false);
+  });
+
+  it('garbage → từ chối', () => {
+    assert.equal(presenceCheck('Bearer garbage-token', NOW * 1000, 'wakii-demo', ROLLED_BACK), false);
+  });
+
+  it('auth-mock (v2 đang sống) → VẪN chấp nhận — legacy không đụng (DoD e)', () => {
+    const t = makeJwt({ sub: 'u-v2', roles: ['user'], iss: AUTH_MOCK_ISSUER, iat: NOW, exp: NOW + 1800 });
+    assert.equal(presenceCheck(`Bearer ${t}`, NOW * 1000, 'wakii-demo', ROLLED_BACK), true);
+  });
+
+  it('ISSUERS env parse: rác/khoảng trắng → chỉ phần tử sạch được bật; unset = đủ 3', () => {
+    assert.deepEqual(ISSUERS, ['auth-mock', 'wakii-auth', 'firebase']); // module-level default (env unset)
+    const onlyMock = { 'auth-mock': true, 'wakii-auth': false, firebase: false };
+    const tMock = makeJwt({ sub: 'u', iss: AUTH_MOCK_ISSUER, iat: NOW, exp: NOW + 900 });
+    const tFb = fbToken();
+    assert.equal(presenceCheck(`Bearer ${tMock}`, NOW * 1000, 'wakii-demo', onlyMock), true);
+    assert.equal(presenceCheck(`Bearer ${tFb}`, NOW * 1000, 'wakii-demo', onlyMock), false); // firebase tắt → từ chối cả fb
   });
 });
 
