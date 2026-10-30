@@ -167,3 +167,5 @@ MINI-RITUAL SF-5B-VU58: 4 patterns → logged ở trên (kit MF spike checklist:
 7. `dispatch --from` cần terminal handle THẬT (tôi có pane: ORCA_AGENT_PANE) — không phải "h0". Check env ORCA_AGENT_PANE.
 8. `task-update` dùng `--id` (không phải `--task`); status enum: pending→ready→dispatched→completed (không có in_progress).
 9. Tasks tạo qua `task-create` mặc định `blocked` — cần `task-update --status ready` TRƯỚC khi `dispatch`.
+## 2026-10-30 (cuối) — LESSON #0: Làm việc thông minh
+10. **ĐỪNG over-engineer** — Orca đã có `worker-start` (1 lệnh = worktree+terminal+agent+tracking) và `check --wait --types` (message queue chính thống). Tự chế launchd daemon + shell-script watcher + 3 tầng wake = thời gian không dành cho product. Trước khi tự chế: `orca orchestration --help`. Team thật = ticket → hire → wait → review. Đơn giản.
