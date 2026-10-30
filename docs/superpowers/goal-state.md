@@ -6,7 +6,11 @@ Wakii :8080 có full student flow: login → chọn đề → làm bài → nộ
 ## TRẠNG THÁI
 ✅ S0 + S0.5 (partial) + S1 hoàn thành (17 containers, verify 9/9)
 ✅ WAVE 1 DONE (2026-10-31): S3a-T1 merged 7e4d0b9 (layout brief + registry) · S2-T1 merged (scrypt + sessions iss=wakii-auth + import v2, verify live :8080 — legacy 200, v1 login/refresh/reuse-detect OK)
-🔄 WAVE 2 đang chạy: S3a-T2 renderers (merged 056276f, 82/82) + T2b parity pass (task_9b131fcf82a5) · S2-T3 bridge (ctx_3ff183871758)
+✅ WAVE 2 DONE: S3a-T2 renderers (056276f) + T2b doltech-parity (ad30f4c — 12 renderer 1:1, 123/123) · S2-T3 bridge tri-issuer (jwt-check + auth-bridge :3005)
+✅ S2-T3b DONE: layer-2 dual-issuer 5 services (3379399) — v1 token → /api/tasks 200 live
+✅ WAVE 3 DONE: S3a-T4 exams thật (partition + ONE scorer ielts-band verbatim doltech + outbox exam-events, 85 tests, live create→submit→scored-ish partial aiPending BY DESIGN) · S2-T4 shell login (79c1958 — auth-client memory-only + wakii_rt cookie + redux session + login UI doltech, proof 17/17 + browser)
+🔄 WAVE 4 đang chạy (4 workers): S3a-T3 editor (ctx_ddd9b66769e6) · S3a-T5 Go session (ctx_4511ff918dca) · S3a-T6 dual-write (ctx_bbe1c57abb35) · S2-T5 rollback drill (ctx_785c7bdfe962)
+⚠️ OPS: Docker Desktop crash-loop 2026-10-31 — root cause swap 10.9/11GB (isolated worker stacks nhân đôi tải). Quy tắc mới: KHÔNG isolated compose project; proof trên stack chính. Engine nhạy memory — theo dõi sysctl vm.swapusage.
 ⭐ USER DIRECTIVE (2026-10-31): "UI/UX phải làm giống như doltech" — MỌI task UI từ giờ bám UI thật doltech (~/Documents/doltech: libs/ui/question-group, libs/modules/student-do-test-questions, libs/domains/ielts-test/questionsV2). Áp dụng: S2-T4 shell login + mọi FE sau này.
 
 ## KẾ HOẠCH 5 WAVES
