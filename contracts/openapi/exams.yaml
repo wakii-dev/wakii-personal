@@ -1,24 +1,100 @@
-openapi: 3.1.0
+openapi: 3.0.3
 info:
-  title: Exams
-  version: 0.1.0
-  description: >
+  title: Exams API (exams-svc)
+  version: 0.2.0
+  description: |
     The exams domain contract (Wakii master plan §3.5, §38). Seeded at Slice 0;
-    grows per slice (S3a English vertical, S3b THPT). Authoritative scorer lives
-    in exams-svc; submit is 202 + async scoring by contract.
+    v0.2.0 = T3 cutover: exams-svc exists and serves the attempts flow with MOCK data.
+    Authoritative scorer lives in exams-svc; submit is 202 + async scoring by contract
+    (durable-accept — the 202 NEVER carries a score; poll getAttempt for pending|partial|scored).
+    Mock notes (T3): form data mirrors question schema v1 (T1 — 10 answer-semantics,
+    server-only answer fields stripped from student payloads); scoring is a 2-phase
+    in-process timer (exact → partial, AI record-audio → scored) standing in for the
+    grading.requested → exam.scored Kafka seam (S3a). Each seeded form exposes
+    mockAttemptId — the open attempt to submit against (real attempt creation lands with S3a).
+    Gateway routes `/api/exams/*` pass-through — the service mounts exactly this
+    prefix (servers.url matches, conventions/08); the legacy-mirror 503 block for
+    /api/exams/ is REPLACED by this route (strangler cutover, submit-storm limit_req rides along).
+  contact:
+    name: wakii rebuild — slice 3a (T3)
+servers:
+  - url: /api/exams
+tags:
+  - name: exams
+security:
+  - bearerAuth: []
 paths:
-  /exams/v1/health:
+  /healthz:
     get:
-      operationId: examsHealth
       tags: [exams]
+      summary: Liveness probe
+      operationId: getHealthz
+      security: [] # probes are auth-free (conventions/02)
       responses:
         "200":
-          description: ok
-  /exams/v1/attempts/{attemptId}/submit:
-    post:
-      operationId: submitAttempt
+          description: Service alive
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /readyz:
+    get:
       tags: [exams]
-      description: Durable-accept contract — 202 + handle, NEVER the score (§3.5).
+      summary: Readiness probe (real dependency check — conventions/02 rule 2)
+      operationId: getReadyz
+      security: []
+      responses:
+        "200":
+          description: Ready to serve traffic
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+        "503":
+          description: Not ready
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/forms/{formId}:
+    get:
+      tags: [exams]
+      summary: Get one test form (mock data — question schema v1 student view)
+      operationId: getForm
+      description: |
+        MOCK form (T3): sections + questions conform to question schema v1 (T1) —
+        each question carries semantic + rendererId + scorerKind. Server-only answer
+        fields (correctOptions/correctAnswers/correctAnswer) are STRIPPED from the
+        student payload (§21.3 API-layer rule). mockAttemptId = the seeded open
+        attempt for this form (mock affordance until real attempt creation in S3a).
+      parameters:
+        - name: formId
+          in: path
+          required: true
+          schema: { type: string, minLength: 1 }
+      responses:
+        "200":
+          description: The form (student view)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Form"
+        "404":
+          description: Unknown form
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/attempts/{attemptId}/submit:
+    post:
+      tags: [exams]
+      summary: Durable-accept a submission — 202 + handle, NEVER the score (§3.5)
+      operationId: submitAttempt
+      description: |
+        Accepts the submission and returns 202 with the handle (submissionId).
+        Idempotency: replaying the SAME idempotencyKey returns 202 with the SAME
+        submissionId; a DIFFERENT key after the attempt closed → 409 CONFLICT.
+        Answers are optional — missing questions score 0 in the exact phase.
       parameters:
         - name: attemptId
           in: path
@@ -29,19 +105,41 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              required: [idempotencyKey]
-              properties:
-                idempotencyKey: { type: string, format: uuid }
+              $ref: "#/components/schemas/SubmitRequest"
       responses:
         "202":
           description: accepted — poll getAttempt for pending|partial|scored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Attempt"
+        "400":
+          description: Validation error (missing/invalid idempotencyKey)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Unknown attempt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "409":
           description: attempt already closed with a different idempotency key
-  /exams/v1/attempts/{attemptId}:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/attempts/{attemptId}:
     get:
-      operationId: getAttempt
       tags: [exams]
+      summary: Poll attempt status + partial results + handle
+      operationId: getAttempt
+      description: |
+        status lifecycle (mock 2-phase): open → pending (accepted, scoring not
+        settled) → partial (exact questions scored, record-audio AI pending) →
+        scored (all questions settled; result.rawScore / perQuestion present).
       parameters:
         - name: attemptId
           in: path
@@ -50,3 +148,190 @@ paths:
       responses:
         "200":
           description: status + partial results + handle
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Attempt"
+        "404":
+          description: Unknown attempt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+    Error:
+      type: object
+      description: Shared error envelope — shape standardised in platform/conventions/04-error-envelope.md
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              description: Machine-readable code, e.g. VALIDATION_ERROR / UNAUTHORIZED / NOT_FOUND / CONFLICT
+            message:
+              type: string
+            requestId:
+              type: string
+              nullable: true
+            details:
+              description: Service-specific — extra structured data
+              nullable: true
+    Question:
+      type: object
+      description: |
+        Student view of one question — question schema v1 (T1). semantic is the
+        discriminator (10 canonical semantics); rendererId/scorerKind come from the
+        SEMANTICS registry. Server-only answer fields are stripped.
+      required: [uuid, type, semantic, rendererId, scorerKind]
+      properties:
+        uuid:
+          type: string
+        type:
+          type: string
+          description: Legacy enum value (mapKey family:key from legacy-map) — reverse trace
+        semantic:
+          type: string
+          enum: [single-choice, multi-choice, three-way, select-per-statement, text-blank, select-into-blank, drag-pair, ordered-list, record-audio, categorize]
+        rendererId:
+          type: string
+        scorerKind:
+          type: string
+          enum: [exact, exact-set, exact-per-pair, exact-per-item, normalized-compare, exact-order, ai-grading]
+      additionalProperties: true # per-semantic answer fields — shape owned by schema v1
+    FormSection:
+      type: object
+      required: [id, title, questions]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Question"
+    Form:
+      type: object
+      required: [id, title, vertical, level, durationSec, questionCount, sections]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        vertical:
+          type: string
+          description: e.g. ielts | toeic | sat | thpt | cambridge (§3.6 — verticals are configs)
+        level:
+          type: string
+        durationSec:
+          type: integer
+        questionCount:
+          type: integer
+        mockAttemptId:
+          type: string
+          format: uuid
+          description: MOCK affordance (T3) — the seeded open attempt for this form
+        sections:
+          type: array
+          items:
+            $ref: "#/components/schemas/FormSection"
+    SubmitRequest:
+      type: object
+      required: [idempotencyKey]
+      properties:
+        idempotencyKey:
+          type: string
+          format: uuid
+        answers:
+          type: array
+          description: Per-question answers; per-semantic value shapes (string | string[] | statement/blank maps | audioRef)
+          items:
+            type: object
+            required: [questionUuid, value]
+            properties:
+              questionUuid:
+                type: string
+                format: uuid
+              value:
+                description: Semantic-dependent — schema v1 answer shapes
+    AttemptStatus:
+      type: string
+      enum: [open, pending, partial, scored]
+    QuestionResult:
+      type: object
+      required: [questionUuid, semantic, scorerKind, score, maxScore, correct]
+      properties:
+        questionUuid:
+          type: string
+          format: uuid
+        semantic:
+          type: string
+        scorerKind:
+          type: string
+        score:
+          type: number
+          nullable: true
+          description: null = not settled yet (AI pending)
+        maxScore:
+          type: number
+        correct:
+          type: boolean
+          nullable: true
+    AttemptResult:
+      type: object
+      required: [rawScore, maxScore, aiPending, perQuestion]
+      properties:
+        rawScore:
+          type: number
+        maxScore:
+          type: number
+        aiPending:
+          type: boolean
+        perQuestion:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuestionResult"
+    Attempt:
+      type: object
+      description: Attempt view — the submit handle + status poll shape
+      required: [attemptId, formId, userId, status, submissionId, submittedAt, scoredAt, result]
+      properties:
+        attemptId:
+          type: string
+          format: uuid
+        formId:
+          type: string
+        userId:
+          type: string
+        status:
+          $ref: "#/components/schemas/AttemptStatus"
+        submissionId:
+          type: string
+          nullable: true
+          description: The submit handle (202) — stable across idempotent replays
+        submittedAt:
+          type: string
+          nullable: true
+        scoredAt:
+          type: string
+          nullable: true
+        result:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/AttemptResult"

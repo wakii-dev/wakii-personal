@@ -153,6 +153,9 @@ services:
       # gen: gated on the new service readiness
       pdf-svc:
         condition: service_healthy
+      # T3 cutover: exams route chỉ nhận traffic khi exams-svc thật sự sẵn sàng
+      exams-svc:
+        condition: service_healthy
     # KHÔNG healthcheck cho gateway — nginx proxy thuần, không route /readyz
     # (probe sẽ 404); wait do scripts/smoke/e2e.sh poll /api/auth/readyz đảm nhiệm.
 
@@ -324,6 +327,28 @@ services:
       timeout: 3s
       retries: 12
       start_period: 20s
+
+  # T3 2026-10-30 — exams domain cutover (mock, KHÔNG DB — mockAttempt + mock scoring
+  # 2-phase; Kafka grading seam lands S3a). Details: services/exams-svc/README.md
+  exams-svc:
+    build: ../services/exams-svc
+    environment:
+      PORT: 3004 # container port FIXED (conventions/05)
+      JWT_SECRET: ${JWT_SECRET:?set in .env}
+      CORS_DEV_ORIGIN: ${CORS_DEV_ORIGIN:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # mock scoring timing — default 1000/2000ms; e2e có thể tua nhanh qua env
+      EXAMS_SCORING_DELAY_MS: ${EXAMS_SCORING_DELAY_MS:-1000}
+      EXAMS_AI_DELAY_MS: ${EXAMS_AI_DELAY_MS:-2000}
+    ports:
+      - "${EXAMS_SVC_PORT:-3004}:3004" # host-side
+    # KHÔNG depends_on postgres — service mock chưa có DB (S3a thêm exams schema)
+    healthcheck: # health-gated /readyz (conventions/02) — alpine base has busybox wget
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3004/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
 
 volumes:
   pgdata:
