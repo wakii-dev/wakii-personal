@@ -32,6 +32,7 @@ import {
 import { HttpLegacyBridge, type LegacyBridgeClient } from './sync/legacy-bridge.js';
 import { LegacyMirrorWorker } from './sync/legacy-mirror.js';
 import { DrizzleSyncStore } from './sync/stores.js';
+import { AutosaveConsumer } from './autosave/consumer.js';
 
 async function main(): Promise<void> {
   const env = loadEnv();
@@ -68,6 +69,7 @@ async function main(): Promise<void> {
   let relay: OutboxRelay | null = null;
   let worker: ScoringWorker | null = null;
   let mirror: LegacyMirrorWorker | null = null;
+  let autosave: AutosaveConsumer | null = null;
   let repo: AttemptsStore;
   let readiness: () => Promise<void>;
 
@@ -122,12 +124,20 @@ async function main(): Promise<void> {
           },
           recordMirrored: (attemptId, submissionId) => syncStore.recordMirrored(attemptId, submissionId),
           // DLQ chung boilerplate (conventions/09 rule 7) — cùng pattern scoring.
+      // S3a-T5: autosave consumer (topic `session-events` — buffer 5s/50 của
+      // exam-session-svc → upsert exams.answers). Cùng lazy-connect rules.
+      autosave = new AutosaveConsumer(
+        env.kafkaBrokers,
+        {
+          apply: (attemptId, events) => pgRepo.applyAutosaveBatch(attemptId, events),
           dlq: { send: (value) => publisher.send(DLQ_TOPIC, [{ key: null, value }]) },
         },
         log,
       );
       void mirror.start().catch((err: unknown) => {
         logger.error({ err: err instanceof Error ? err.message : String(err) }, 'legacy-mirror worker crashed');
+      void autosave.start().catch((err: unknown) => {
+        logger.error({ err: err instanceof Error ? err.message : String(err) }, 'autosave consumer crashed');
       });
     } else {
       logger.warn('KAFKA_BROKERS trống — outbox relay + scoring worker KHÔNG start (lazy-connect, conventions/09 r1)');
@@ -150,6 +160,7 @@ async function main(): Promise<void> {
     relay?.stop();
     await worker?.stop();
     await mirror?.stop();
+    await autosave?.stop();
     await app.close();
     if (db) await closeDb(db);
     process.exit(0);

@@ -21,6 +21,15 @@ Schema partitioned from day one (§12.3 L0): canonical DDL
 Active forms pre-warmed trong memory (`forms.cache.ts` — start-herd mitigation,
 Appendix C: single-flight, 200 fetch đồng thời = 1 upstream call).
 
+**S3a-T5 (2026-10-31) — autosave consumer:** group `exams-autosave` consume topic
+`session-events` (`session.autosaved` — buffer 5s/50-events của exam-session-svc
+Go) → `applyAutosaveBatch` upsert `exams.answers`: guard attempt còn `open`
+(draft sau submit KHÔNG đè final) + resolve `semantic` từ form (KHÔNG tin client,
+như submit) + latest-wins per (attempt_id, question_uuid) — idempotent theo
+end-state. Hợp đồng: [contracts/events/session-events.md](../../contracts/events/session-events.md).
+`scoreSubmission` đọc answers dedupe latest-per-question (draft + final có thể
+cùng tồn tại cho 1 câu).
+
 **Dual-mode:** KHÔNG `DATABASE_URL` → mock in-memory (T3 fallback — compose hiện
 chưa wire DB/schema `exams`; platform wiring là đầu việc platform/**). Mock mode
 giữ nguyên behavior T3 (scoring 2-phase timer) để compose/boot không vỡ.

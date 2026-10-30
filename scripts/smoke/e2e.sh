@@ -33,11 +33,14 @@
 #                      cạnh tranh CPU)
 #   SMOKE_SAGA_RETRIES (default 60 — saga: relay + go retry ×3 backoff 500ms +
 #                      compensating publish + node compensation UPDATE)
+#   SMOKE_SESSION      (default 1 — S3a-T5: WS exam-session autosave → Kafka
+#                      session-events → exams.answers; 0 = stack cũ chưa có
+#                      exam-session-svc/redis; cần Node ≥22 global WebSocket)
 #
 # Exit 0 = PASS; exit N = fail ở bước N (in rõ bước fail).
 # Lịch sử đánh số (bảo toàn contract exit N = fail bước N): FI-81 8 bước nhãn
 # /8 (exit tới 10); VU-64 +6 bước auth-real → nhãn /15, exit = label+1 (tới 16,
-# unique từng bước) — marker
+# unique từng bước); S3a-T5 +1 bước exam-session → nhãn /16, exit tới 17 — marker
 # `SAGA_TASK_ID=` + `SMOKE_SAGA=0` exit 0 giữ nguyên (CI convergence.yml parse).
 # ============================================================================
 set -u
@@ -71,7 +74,8 @@ command -v curl >/dev/null || fail 1 "curl không có trong PATH"
 LOGIN_BODY=""; STATS_BEFORE=""; TASK_BODY=""; FEED_BODY=""; STATS_AFTER=""
 REGISTER_BODY=""; REFRESH_BODY=""; RBAC_403_BODY=""
 SAGA_TASK_BODY=""; SAGA_GET_BODY=""; DLQ_OUT=""; DLQ_ERR=""
-trap 'rm -f "$LOGIN_BODY" "$STATS_BEFORE" "$TASK_BODY" "$FEED_BODY" "$STATS_AFTER" "$REGISTER_BODY" "$REFRESH_BODY" "$RBAC_403_BODY" "$SAGA_TASK_BODY" "$SAGA_GET_BODY" "$DLQ_OUT" "$DLQ_ERR"' EXIT 2>/dev/null || true
+FORMS_BODY=""; WS_RESULT=""
+trap 'rm -f "$LOGIN_BODY" "$STATS_BEFORE" "$TASK_BODY" "$FEED_BODY" "$STATS_AFTER" "$REGISTER_BODY" "$REFRESH_BODY" "$RBAC_403_BODY" "$SAGA_TASK_BODY" "$SAGA_GET_BODY" "$DLQ_OUT" "$DLQ_ERR" "$FORMS_BODY" "$WS_RESULT"' EXIT 2>/dev/null || true
 
 # compose file resolve từ vị trí script — e2e.sh chạy được từ repo root lẫn platform/
 # (script nằm ở scripts/smoke/ → lên 2 cấp mới tới platform/ — bug `../platform`
@@ -302,4 +306,59 @@ else
   say "SMOKE_SAGA=0 — bỏ qua saga path + DLQ assert (chạy happy only)"
 fi
 
-say "PASS — chuỗi auth-svc → node-svc (outbox → Kafka) → go-svc liền mạch qua gateway $GW$( [ "$SAGA" = "1" ] && echo ' + saga compensation → assignment_failed → DLQ' )"
+# ============================================================================
+# EXAM-SESSION PATH (S3a-T5 — master plan §16 T5): WS gateway (qua nginx WS
+# route — upgrade + zone wsconnect) → autosave buffer (flush ≤5s) → Kafka
+# `session-events` → exams-svc consumer `exams-autosave` → upsert exams.answers.
+# SMOKE_SESSION=0 để tắt (stack cũ chưa có exam-session-svc/redis). Cần Node ≥22
+# (global WebSocket — trình duyệt thật không curl được WS).
+# ============================================================================
+SESSION="${SMOKE_SESSION:-1}"
+if [ "$SESSION" = "1" ]; then
+  command -v node >/dev/null || fail 17 "node không có trong PATH — bước WS cần Node ≥22 (global WebSocket)"
+  # --- Bước 16: seeded attempt (exams-svc) → WS draft.diff → poll exams.answers ---
+  FORMS_BODY="$(mktemp)"
+  HTTP=$($CURL -o "$FORMS_BODY" -w '%{http_code}' "$GW/api/exams/v1/forms/form-ielts-mock-001" \
+    -H "Authorization: Bearer $TOKEN")
+  [ "$HTTP" = "200" ] || fail 17 "GET form exams HTTP $HTTP (expect 200 — exams-svc seed active forms): $(cat "$FORMS_BODY")"
+  ATTEMPT_ID="$(extract mockAttemptId "$FORMS_BODY")"
+  [ -n "$ATTEMPT_ID" ] || fail 17 "mockAttemptId không parse được (seed attempt? exams-svc DB mode?): $(cat "$FORMS_BODY")"
+  WS_RESULT="$(mktemp)"
+  WS_ERR=0
+  node - "$TOKEN" "$ATTEMPT_ID" "$GW" "$WS_RESULT" <<'NODE_EOF' || WS_ERR=1
+const [token, attemptId, gw, out] = process.argv.slice(2);
+const wsUrl = gw.replace(/^http/, 'ws') + '/api/exam-session/v1/ws?attemptId=' + attemptId + '&token=' + encodeURIComponent(token);
+const ws = new WebSocket(wsUrl);
+const done = (ok, msg) => { require('node:fs').writeFileSync(out, (ok ? 'OK' : 'ERR') + ' ' + msg); process.exit(ok ? 0 : 1); };
+ws.onmessage = (e) => {
+  const m = JSON.parse(e.data);
+  if (m.type === 'ready' && !global.ready) { global.ready = true;
+    return ws.send(JSON.stringify({ type: 'draft.diff', events: [{ questionUuid: 'q-smoke-e2e', payload: 'B', seq: 1 }] }));
+  }
+  if (m.type === 'ack' && m.count === 1) return done(true, 'ready+ack');
+  if (m.type === 'error') return done(false, 'error frame ' + JSON.stringify(m));
+};
+ws.onclose = () => done(false, 'closed before ack');
+setTimeout(() => done(false, 'timeout 10s'), 10000);
+NODE_EOF
+  [ "$WS_ERR" = "0" ] || fail 17 "WS exam-session fail: $(cat "$WS_RESULT") (kiểm: exam-session-svc lên chưa? token iss? nginx route /api/exam-session/v1/ws?)"
+  # poll DB — chuỗi: buffer flush ≤5s + Kafka + consumer upsert (nới 20s cho CI load)
+  PG_USER="$(grep -E '^POSTGRES_USER=' "$COMPOSE_ENV" | cut -d= -f2 | tr -d '[:space:]')"
+  PG_DB="$(grep -E '^POSTGRES_DB=' "$COMPOSE_ENV" | cut -d= -f2 | tr -d '[:space:]')"
+  PG_USER="${PG_USER:-boilerplate}"; PG_DB="${PG_DB:-boilerplate}"
+  ROWS=0; GOT=0
+  for _ in $(seq 1 20); do
+    ROWS="$(docker compose -f "$COMPOSE_FILE" --env-file "$COMPOSE_ENV" exec -T postgres \
+      psql -U "$PG_USER" -d "$PG_DB" -tAc "select count(*) from exams.answers where attempt_id='$ATTEMPT_ID' and question_uuid='q-smoke-e2e'" 2>/dev/null)"
+    ROWS="${ROWS:-0}"
+    case "$ROWS" in ''|*[!0-9]*) ROWS=0;; esac
+    if [ "$ROWS" -ge 1 ]; then GOT=1; break; fi
+    sleep 1
+  done
+  [ "$GOT" = "1" ] || fail 17 "draft không tới exams.answers sau 20s (kiểm: exam-session buffer degraded (KAFKA_BROKERS)? exams-autosave consumer? guard attempt open?) — rows=$ROWS"
+  say "16/16 exam-session: WS draft.diff → buffer ≤5s → Kafka session-events → exams-autosave upsert → exams.answers ($ROWS row)"
+else
+  say "SMOKE_SESSION=0 — bỏ qua exam-session path (stack cũ)"
+fi
+
+say "PASS — chuỗi auth-svc → node-svc (outbox → Kafka) → go-svc liền mạch qua gateway $GW$( [ "$SAGA" = "1" ] && echo ' + saga compensation → assignment_failed → DLQ' )$( [ "$SESSION" = "1" ] && echo ' + exam-session WS autosave → exams.answers' )"
