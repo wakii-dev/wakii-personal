@@ -14,13 +14,15 @@
     "./token-storage": "./src/token-storage.ts",
     "./error-envelope": "./src/error-envelope.ts",
     "./mf-bootstrap": "./src/mf-bootstrap.ts",
-    "./flags": "./src/flags.ts"
+    "./flags": "./src/flags.ts",
+    "./question": "./question/index.ts"
   },
   "engines": {
     "node": ">=22"
   },
   "dependencies": {
-    "@module-federation/enhanced": "catalog:"
+    "@module-federation/enhanced": "catalog:",
+    "zod": "^4.0.0"
   },
   "devDependencies": {
     "typescript": "^5.7.0",
