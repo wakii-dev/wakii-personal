@@ -124,6 +124,10 @@ async function main(): Promise<void> {
           },
           recordMirrored: (attemptId, submissionId) => syncStore.recordMirrored(attemptId, submissionId),
           // DLQ chung boilerplate (conventions/09 rule 7) — cùng pattern scoring.
+          dlq: { send: (value) => publisher.send(DLQ_TOPIC, [{ key: null, value }]) },
+        },
+        log,
+      );
       // S3a-T5: autosave consumer (topic `session-events` — buffer 5s/50 của
       // exam-session-svc → upsert exams.answers). Cùng lazy-connect rules.
       autosave = new AutosaveConsumer(
@@ -136,6 +140,7 @@ async function main(): Promise<void> {
       );
       void mirror.start().catch((err: unknown) => {
         logger.error({ err: err instanceof Error ? err.message : String(err) }, 'legacy-mirror worker crashed');
+      });
       void autosave.start().catch((err: unknown) => {
         logger.error({ err: err instanceof Error ? err.message : String(err) }, 'autosave consumer crashed');
       });

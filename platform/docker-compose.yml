@@ -431,6 +431,17 @@ services:
       # mock scoring timing (chỉ dùng khi DATABASE_URL rỗng — fallback mode)
       EXAMS_SCORING_DELAY_MS: ${EXAMS_SCORING_DELAY_MS:-1000}
       EXAMS_AI_DELAY_MS: ${EXAMS_AI_DELAY_MS:-2000}
+      # S3a T6/T7 cutover flags — DEFAULT-OFF (an toàn; docs/runbooks/s3a-cutover.md §0).
+      # Flip = biến lúc bấm lệnh (không sửa .env): vd drill `scripts/smoke/s3a-rollback-drill.sh` —
+      # `EXAMS_DUAL_WRITE=true EXAMS_LEGACY_BRIDGE_URL=… docker compose --env-file platform/.env up -d exams-svc`.
+      # dualWrite=true thiếu bridge URL → exams-svc boot fail-fast (sync/flags.ts).
+      EXAMS_DUAL_WRITE: ${EXAMS_DUAL_WRITE:-false}
+      EXAMS_PILOT_STAGE: ${EXAMS_PILOT_STAGE:-off}
+      EXAMS_PILOT_STAFF: ${EXAMS_PILOT_STAFF:-}
+      EXAMS_PILOT_COHORT: ${EXAMS_PILOT_COHORT:-}
+      EXAMS_READ_SOURCE: ${EXAMS_READ_SOURCE:-legacy}
+      EXAMS_LEGACY_BRIDGE_URL: ${EXAMS_LEGACY_BRIDGE_URL:-}
+      EXAMS_LEGACY_BRIDGE_TOKEN: ${EXAMS_LEGACY_BRIDGE_TOKEN:-}
     ports:
       - "${EXAMS_SVC_PORT:-3004}:3004" # host-side
     depends_on:
