@@ -51,7 +51,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     databaseUrl,
     jwtSecret,
     firebaseProjectId: source.FIREBASE_PROJECT_ID?.trim() || null,
-    firebaseJwksUrl: (source.FIREBASE_JWKS_URL ?? DEFAULT_FIREBASE_JWKS_URL).trim(),
+    firebaseJwksUrl: source.FIREBASE_JWKS_URL?.trim() || DEFAULT_FIREBASE_JWKS_URL, // `||` chứ không `??` — compose truyền '' (unset) là truthy-string rỗng, new URL('') nổ boot (S2-T3 gate fix)
     corsDevOrigin: source.CORS_DEV_ORIGIN ?? '',
     logLevel: logLevelRaw as Env['logLevel'],
   };
