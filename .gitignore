@@ -4,6 +4,9 @@ dist/
 coverage/
 storybook-static/
 
+# parity harness bundle output (S3a-T2) — baseline/ + report/ COMMIT, .dist không
+app/shared/question/parity/.dist/
+
 # env — secret không commit (conventions/06: chỉ .env.example)
 .env
 .env.local

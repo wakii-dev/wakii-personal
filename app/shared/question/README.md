@@ -1,9 +1,11 @@
-# @wakii/question — schema v1 (10 answer-semantics)
+# @wakii/question — schema v1 (10 answer-semantics) + renderers v1 (12)
 
 Port của legacy `question-data-model` (doltech) về **10 canonical answer-semantics**,
 theo master plan §21.1 (question-type passport) + §21.3 (shared base contract) +
-S3a Task 1. Đây là schema library — consumed qua source như `@wakii/fe-shared`
-(export `"@wakii/fe-shared/question"`).
+S3a Task 1. T2 (2026-10-31) thêm **12 renderer** (10 semantics + 2 variant S5)
+vào `src/renderers/` — registry thay chuỗi switch legacy. Đây là library consumed
+qua source như `@wakii/fe-shared` (export `"@wakii/fe-shared/question"`, renderers
+qua `"@wakii/fe-shared/question/renderers"`).
 
 ## Files
 
@@ -15,13 +17,16 @@ Path cũ giữ re-export shim để không vỡ consumer.
 |---|---|
 | `src/schema/base.ts` | Base + 4 mixins (zod, passport §21.3) |
 | `src/schema/semantics.ts` | 10 semantic schemas (zod composition + `rendererId` + `scorerKind`) + `SEMANTICS` registry + `QuestionUnionSchema` + `parseQuestion` |
-| `src/registry.ts` | **Surface** renderer registry cho T2 — `registerRenderer`/`resolveRenderer` (loud-fail) + `RendererDef{componentKey,scorerKind}`; v1 KHÔNG đăng ký renderer nào |
+| `src/registry.ts` | Renderer registry — `registerRenderer`/`resolveRenderer` (loud-fail) + `RendererDef{componentKey,scorerKind,Component,MobileComponent}` + `QuestionRendererProps` (T2 mở rộng từ surface T1) |
+| `src/renderers/` | **12 renderer T2** — xem bảng dưới + `registerAll.ts` (idempotent) + `QuestionRenderer.tsx` (host + `pickRendererId`) |
 | `src/legacy-map.ts` | **GENERATED** — 281 legacy enum keys → 10 semantics + auxiliary kinds, từ inventory |
-| `index.ts` | Barrel (entry của export map `"@wakii/fe-shared/question"`) |
+| `index.ts` | Barrel schema-only (không React — entry của export map `"@wakii/fe-shared/question"`) |
 | `schema.ts` / `legacy-map.ts` | SHIM path cũ — re-export từ `src/` |
+| `fixtures.ts` | Fixtures schema-sạch dùng chung spec + parity harness (12 renderer) |
+| `parity/` | Visual parity harness (Step 4) — gallery + runner + baseline + report |
 | `question-types.inventory.json` | Fixture seed S0.5 (characterization 2026-10-30) — DO NOT hand-edit |
 | `scripts/generate-legacy-map.mjs` | Generator — chạy lại khi inventory đổi: `node scripts/generate-legacy-map.mjs` (ghi thẳng `src/legacy-map.ts`) |
-| `schema.spec.ts` / `legacy-map.spec.ts` / `registry.spec.ts` | Validation + coverage contract (inventory drift = CI đỏ) + registry surface contract |
+| `schema.spec.ts` / `legacy-map.spec.ts` / `registry.spec.ts` / `renderers.spec.tsx` | Validation + coverage contract (inventory drift = CI đỏ) + registry contract + interaction tests (jsdom) |
 
 ## 10 semantics (§21.1)
 
@@ -46,6 +51,69 @@ import { parseQuestion, isQuestionValid, semanticForLegacyKey } from '@wakii/fe-
 const q = parseQuestion(rawPayload);            // throw ZodError nếu sai shape
 semanticForLegacyKey('QuestionTypeEnum.TFN_ANSWER'); // → 'three-way'
 ```
+
+## Renderers v1 (S3a-T2 — registry thay switch)
+
+12 renderer đăng ký vào `src/registry.ts` qua `registerAllRenderers()` (idempotent,
+barrel `question/renderers` tự gọi lúc import). `resolveRenderer` thiếu = **throw
+loud** — thay legacy silent-default fallthrough (D.2).
+
+| rendererId | Component | Ghi chú port |
+|---|---|---|
+| `single-choice` | `SingleChoice` | ui-kit RadioGroup (CircleText-style §21.1) — 64 legacy key |
+| `multi-choice` | `MultiChoice` | Checkbox + cap `maxSelectedOptions` |
+| `three-way` | `ThreeWay` | §21.4 #2: 5 chỗ định nghĩa → 1 renderer, preset chỉ đổi nhãn |
+| `select-per-statement` | `Matching` | §21.4 #4: 4 near-dupe (Heading/Paragraph/Ending/FeatureName) → **MỘT** renderer tham số hoá theo `type` (nhãn + roman/abc) |
+| `text-blank` | `TextBlank` | blank plugin **view mode** — walker AST Slate (`blank-v2` legacy + `blank` fixture), không cần Slate runtime |
+| `select-into-blank` | `SelectIntoBlank` | dropdown per blank + bank (S6 v1 chưa có editorValue trong schema — fallback list; schema v2 T3 sẽ chính thức hoá) |
+| `drag-pair` | `DragPair` + `DragPairMobile` | @dnd-kit desktop; **mobileVariant DUY NHẤT** (drag→tap-select — policy dưới) |
+| `ordered-list` | `OrderedList` | @dnd-kit sortable + nút ▲▼ (a11y) — 6 legacy enum gộp 1 |
+| `record-audio` | `RecordAudio` | MediaRecorder local (port useSpeechRecorder remote ai-mock-test); WS stream là T5 |
+| `categorize` | `Categorize` | drag-to-bucket + tap item→bucket (a11y, cùng component) |
+| `table-completion` | `TableCompletion` | variant S5 — AST node `table` |
+| `diagram-label` | `DiagramLabel` | variant S5 + toạ độ — blank x/y (**PHẦN TRĂM 0–100**) đè lên ảnh (node `image` trong AST) |
+
+Contract renderer (controlled): `value`/`onChange` **đúng shape `userAnswers` của
+semantic** (xem `src/renderers/types.ts`) → payload sẵn sàng cho
+`prepareDataForSubmit` không cần transform. Host:
+
+```tsx
+import { QuestionRenderer } from '@wakii/fe-shared/question/renderers';
+
+<QuestionRenderer question={parseQuestion(raw)} value={answers[uuid]}
+  onChange={(next) => setAnswer(uuid, next)} disabled={review} />
+```
+
+`pickRendererId(question)` chọn variant: text-blank + blank có x/y → `diagram-label`;
+có bảng → `table-completion`; còn lại = `SEMANTICS[semantic].rendererId`.
+
+### Mobile policy (Step 3 — quyết định theo D.2)
+
+Legacy: 10 dedicated mobile variants + desktop-fallback, 3 cây renderer phân kỳ
+(`questions` / `questionsV2` / `questionMobileV2`). Cây mới **responsive-first**:
+MỘT component tự co giãn (CSS grid/flex), KHÔNG nhân bản renderer theo viewport.
+`MobileComponent` chỉ đăng ký khi legacy mobile **khác interaction thật** —
+verify từ code legacy (không phải đoán):
+
+| Renderer | Legacy mobile | Kết luận |
+|---|---|---|
+| drag-pair (DRAG_IN/OUT) | `DoTestDragIn/OutAnswerMobileV2` — **tap-select** (QuestionItemSelectBordered), không drag | ✅ đăng ký `MobileComponent` |
+| select-per-statement | `MatchingContentMobile` — select row, cùng interaction | ❌ responsive base |
+| ordered-list / categorize | không có dedicated mobile (desktop-fallback) | ❌ responsive base (+ nút ▲▼ / tap gán làm affordance a11y luôn bật) |
+| còn lại | cùng interaction, khác layout | ❌ responsive base |
+
+### Visual parity harness (Step 4)
+
+```sh
+pnpm --filter @wakii/fe-shared parity          # chụp + so baseline → report/diff-report.md
+pnpm --filter @wakii/fe-shared parity:update   # re-seed baseline (kèm lý do trong commit)
+```
+
+12 fixtures (`fixtures.ts`) × 2 mode (desktop 1280 / mobile 390 qua `forceMobile`)
+→ Playwright chromium → pixelmatch vs `parity/baseline/`. Ngưỡng **2% px =
+layout-equivalent** (không pixel-perfect). Baseline v1 là **cây mới tự-chuẩn**
+(chống thối hoá); nửa "vs staging legacy screenshots" là CHỜ-BẠN như golden-master
+S0.5 (goal-state CHỜ-OWNER #1) — chi tiết trong `parity/report/diff-report.md`.
 
 ## Mapping 281 legacy keys
 

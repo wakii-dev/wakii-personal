@@ -41,7 +41,7 @@ describe('S1 single-choice', () => {
 
   it('parse hợp lệ; userAnswers/marked/markedForReview có default', () => {
     const q = QuestionUnionSchema.parse({ ...base, semantic: 'single-choice' });
-    expect(q.userAnswers).toEqual([]);
+    expect((q as { userAnswers: unknown[] }).userAnswers).toEqual([]);
     if ('marked' in q) {
       expect(q.marked).toEqual([]);
       expect(q.markedForReview).toBe(false);
@@ -107,7 +107,7 @@ describe('S3 three-way', () => {
 
   it('parse hợp lệ với tri-state value', () => {
     const q = parseQuestion({ ...base, userAnswers: [{ statementId: 's1', value: 'true' }] });
-    expect(q.userAnswers).toHaveLength(1);
+    expect((q as { userAnswers: unknown[] }).userAnswers).toHaveLength(1);
   });
 
   it('từ chối: value ngoài tri-state', () => {
@@ -146,7 +146,7 @@ describe('S4 select-per-statement (matching family)', () => {
         { statementId: 's2', optionKey: 'H2' },
       ],
     });
-    expect(q.userAnswers).toHaveLength(2);
+    expect((q as { userAnswers: unknown[] }).userAnswers).toHaveLength(2);
   });
 
   it('từ chối: optionKey lạ', () => {
@@ -170,7 +170,7 @@ describe('S5 text-blank', () => {
 
   it('parse hợp lệ: userAnswers theo blankId', () => {
     const q = parseQuestion({ ...base, userAnswers: [{ blankId: 'b1', userAnswer: 'is' }] });
-    expect(q.userAnswers[0]).toEqual({ blankId: 'b1', userAnswer: 'is' });
+    expect((q as { userAnswers: Array<unknown> }).userAnswers[0]).toEqual({ blankId: 'b1', userAnswer: 'is' });
   });
 
   it('từ chối: blank no trùng', () => {
