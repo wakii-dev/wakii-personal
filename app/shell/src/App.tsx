@@ -1,16 +1,34 @@
+import { useEffect } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Provider } from 'react-redux';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { store, useAppDispatch } from './auth/store';
+import { bootstrapSession } from './auth/session-slice';
+import { LoginPage } from './auth/login';
 import { Layout } from './components/Layout';
 import { RemoteSlot } from './components/RemoteSlot';
 import { RequireAuth } from './components/RequireAuth';
 import { ExamPage } from './pages/ExamPage';
 import { HomePage } from './pages/HomePage';
-import { LoginPage } from './pages/LoginPage';
+
+/** Kích hoạt re-hydrate session từ refresh cookie ĐÚNG 1 lần khi host mount
+ * (S2-T4 Step 2) — trước khi xong, session status 'booting' nên RequireAuth
+ * spinner thay vì redirect. Render null — chỉ là side-effect hook. Đặt TRONG
+ * AppRoutes để unit test mount AppRoutes cũng chạy đúng vòng đời session. */
+function SessionBootstrap() {
+  const dispatch = useAppDispatch();
+  useEffect(() => {
+    void dispatch(bootstrapSession());
+  }, [dispatch]);
+  return null;
+}
 
 /** Routes inner — tách riêng để test mount được với MemoryRouter. */
 export function AppRoutes() {
   return (
-    <Routes>
+    <>
+      <SessionBootstrap />
+      <Routes>
       <Route element={<Layout />}>
         <Route path="/" element={<HomePage />} />
         {/* Remote slots theo registry conventions/08: expose ./TasksPage, ./ActivityPage (SF-6 impl) */}
@@ -50,7 +68,8 @@ export function AppRoutes() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
-    </Routes>
+      </Routes>
+    </>
   );
 }
 
@@ -66,10 +85,14 @@ const queryClient = new QueryClient({
 
 export function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <AppRoutes />
-      </BrowserRouter>
-    </QueryClientProvider>
+    // One Redux store owned by the shell (§14.2) — remotes register slices vào đây
+    // khi cần; KHÔNG persist session (re-hydrate từ cookie, session-slice.ts header).
+    <Provider store={store}>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <AppRoutes />
+        </BrowserRouter>
+      </QueryClientProvider>
+    </Provider>
   );
 }

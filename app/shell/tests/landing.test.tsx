@@ -1,20 +1,38 @@
 // Landing showcase smoke (redesign 2026-10-25): hero + bento + marquee + demo
 // access render đúng — contract nội dung, không assert animation (jsdom).
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { Provider } from 'react-redux';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router';
 import { AppRoutes } from '../src/App';
+import { makeStore } from '../src/auth/store';
 
+// S2-T4: AppRoutes có SessionBootstrap (redux) + NavBar (useAppSelector) — mount
+// cần Provider + stub fetch refresh 401 (jsdom không có cookie → anonymous).
 afterEach(() => {
   cleanup();
   window.localStorage.clear();
+  vi.unstubAllGlobals();
 });
 
 function renderHome() {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({ error: { code: 'UNAUTHORIZED', message: 'no session', requestId: null, details: null } }),
+          { status: 401 },
+        ),
+      ),
+    ),
+  );
   return render(
-    <MemoryRouter initialEntries={['/']}>
-      <AppRoutes />
-    </MemoryRouter>,
+    <Provider store={makeStore()}>
+      <MemoryRouter initialEntries={['/']}>
+        <AppRoutes />
+      </MemoryRouter>
+    </Provider>,
   );
 }
 

@@ -10,6 +10,7 @@ export interface Env {
   authDevPassword: string; // chỉ seed dùng — login verify với hash đã lưu
   usersFixturePath: string | null; // optional — thiếu = bỏ seed (register vẫn chạy)
   corsDevOrigin: string; // rỗng = deny-by-default (conventions/07)
+  cookieSecure: boolean; // flag Secure của cookie wakii_rt (S2-T4) — default ĐÚNG spec; tắt chỉ cho staging plain-http
   logLevel: 'debug' | 'info' | 'warn' | 'error';
 }
 
@@ -52,6 +53,9 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     authDevPassword: source.AUTH_DEV_PASSWORD?.trim() || 'demo-password',
     usersFixturePath: source.USERS_FIXTURE_PATH?.trim() || null,
     corsDevOrigin: source.CORS_DEV_ORIGIN ?? '',
+    // S2-T4 — cookie wakii_rt mặc định Secure (brief pin); AUTH_COOKIE_SECURE=0|false
+    // chỉ cho staging plain-http KHÔNG phải localhost (browser tin localhost http).
+    cookieSecure: !['0', 'false'].includes((source.AUTH_COOKIE_SECURE ?? '').trim().toLowerCase()),
     logLevel: logLevelRaw as Env['logLevel'],
   };
 }

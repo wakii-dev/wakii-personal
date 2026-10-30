@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Auth API (auth-svc)
-  version: 0.3.0
+  version: 0.4.0
   description: |
     Hiệp ước v2 của epic auth-real (VU-59) — thay auth-mock bằng auth-svc thật
     (register + login + refresh rotation + logout), giữ nguyên surface `/api/auth` :8090
@@ -20,6 +20,16 @@ info:
     audit_events mọi login/refresh/fail) cho user migrated từ Firebase (verify scrypt
     Firebase-compatible) CẢ user argon2 của epic auth-real — dual-issuer transition,
     KHÔNG đụng contract v2 (`iss` vẫn pinned "auth-mock").
+
+    v0.4.0 — S2-T4 (master plan §15 T4): refresh token của surface `/v1/*` chuyển sang
+    httpOnly cookie `wakii_rt` (`HttpOnly; SameSite=Lax; Secure; Path=/api/auth/v1;
+    Max-Age=2592000`) — FE không bao giờ giữ refresh token trong localStorage
+    (token-contract.md §9: access token ở memory, refresh do cookie mang).
+    `/v1/login` + `/v1/refresh`Set-Cookie token MỚI sau rotation; `/v1/logout` nhận
+    token từ cookie HOẶC body rồi xoá cookie. `/v1/refresh` + `/v1/logout` nhận
+    refreshToken từ cookie HOẶC body (body giữ cho caller máy-máy/rehearsal —
+    cookie-only FE gửi body rỗng). `/v1/refresh` trả thêm `user` để FE re-hydrate
+    session từ cookie khi load app mà KHÔNG cần gọi thứ 2.
 servers:
   - url: /api/auth
 tags:
@@ -205,7 +215,17 @@ paths:
               $ref: "#/components/schemas/LoginRequest"
       responses:
         "200":
-          description: Cặp token S2 (claims sub/roles + iss wakii-auth, TTL 15m; refresh 30d sha256-at-rest)
+          description: >
+            Cặp token S2 (claims sub/roles + iss wakii-auth, TTL 15m; refresh 30d
+            sha256-at-rest). Kèm Set-Cookie `wakii_rt` (httpOnly — v0.4.0).
+          headers:
+            Set-Cookie:
+              description: >
+                `wakii_rt=<opaque>; HttpOnly; SameSite=Lax; Secure; Path=/api/auth/v1;
+                Max-Age=2592000` — FE cookie-only KHÔNG đọc/ lưu refresh token; flag
+                `Secure` tắt được qua AUTH_COOKIE_SECURE=0 cho staging plain-http.
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -222,24 +242,36 @@ paths:
     post:
       tags: [auth]
       summary: "S2: rotation refresh (revoke-old trong 1 tx; reuse → revoke-all + audit refresh_fail)"
+      description: |
+        refreshToken nhận từ cookie `wakii_rt` (FE — mặc định) HOẶC body (caller
+        máy-máy/rehearsal). Cả hai thiếu → 401. Body rỗng `{}` là hợp lệ cho
+        cookie-only client.
       operationId: s2Refresh
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/RefreshRequest"
+              $ref: "#/components/schemas/S2RefreshRequest"
       responses:
         "200":
-          description: Cặp token S2 mới (cũ revoked — rotation; TTL như v1/login)
+          description: >
+            Session S2 mới (rotation — token cũ revoked, TTL như v1/login) + `user`
+            cho FE re-hydrate session từ cookie (v0.4.0). Kèm Set-Cookie `wakii_rt`
+            token MỚI (rotation xoá cookie cũ trong trình duyệt).
+          headers:
+            Set-Cookie:
+              description: "`wakii_rt` mới — thuộc tính như /v1/login."
+              schema:
+                type: string
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/S2TokenPair"
+                $ref: "#/components/schemas/S2AuthSession"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
-          description: Token lạ / đã rotate (reuse-detect strict → revoke-all) / hết hạn 30d
+          description: Token lạ / đã rotate (reuse-detect strict → revoke-all) / hết hạn 30d / không có cookie lẫn body
           content:
             application/json:
               schema:
@@ -248,16 +280,24 @@ paths:
     post:
       tags: [auth]
       summary: "S2: revoke một session theo refresh token (idempotent)"
+      description: |
+        refreshToken nhận từ cookie `wakii_rt` HOẶC body — idempotent. 204 kèm
+        Set-Cookie xoá `wakii_rt` (Max-Age=0) để browser DROP cookie bất kể revoke.
       operationId: s2Logout
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/RefreshRequest"
+              $ref: "#/components/schemas/S2RefreshRequest"
       responses:
         "204":
-          description: Đã revoke (hoặc token không tồn tại — idempotent)
+          description: Đã revoke (hoặc token không tồn tại — idempotent) + cookie đã xoá
+          headers:
+            Set-Cookie:
+              description: "`wakii_rt=; Max-Age=0` — cùng Path/attributes lúc set."
+              schema:
+                type: string
         "400":
           $ref: "#/components/responses/BadRequest"
 components:
@@ -305,6 +345,17 @@ components:
           type: string
           minLength: 1
           description: Opaque 256-bit client nhận từ login/register/refresh (KHÔNG phải JWT)
+    S2RefreshRequest:
+      type: object
+      description: >
+        Body của `/v1/refresh` + `/v1/logout` (v0.4.0) — refreshToken ĐÃ chuyển sang
+        cookie `wakii_rt` (httpOnly, Path=/api/auth/v1); body giữ cho caller
+        máy-máy/rehearsal. Cookie lẫn body cùng thiếu → 401 (refresh) / 204 (logout).
+      properties:
+        refreshToken:
+          type: string
+          minLength: 1
+          description: Opaque 256-bit (như RefreshRequest) — bỏ qua khi cookie `wakii_rt` có mặt (cookie thắng).
     TokenPair:
       type: object
       required: [accessToken, refreshToken]
@@ -351,7 +402,10 @@ components:
           description: JWT HS256 — claims sub/roles + iss "wakii-auth", TTL 15m (master plan §15 T1 Step 3)
         refreshToken:
           type: string
-          description: Opaque 256-bit, TTL 30d, server chỉ lưu sha256 (auth.sessions.refresh_token_hash)
+          description: >
+            Opaque 256-bit, TTL 30d, server chỉ lưu sha256 (auth.sessions.refresh_token_hash).
+            v0.4.0: FE cookie-only (`wakii_rt`) — trường body này chỉ cho caller máy-máy;
+            FE (@wakii/auth-client) KHÔNG đọc và KHÔNG BAO GIỜ lưu vào localStorage.
     S2AuthSession:
       description: Response S2 login — shape tương ứng AuthSession nhưng token là S2TokenPair
       allOf:

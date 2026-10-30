@@ -40,12 +40,16 @@ export function buildApp(deps: AppDeps): FastifyInstance {
 
   // CORS dev-profile — conventions/07: origin từ CORS_DEV_ORIGIN (phẩy);
   // rỗng (compose/prod) → origin:false = KHÔNG emit ACAO (deny-by-default).
+  // credentials: true (S2-T4) — FE dev-native (:3000 → :8090) gửi cookie wakii_rt
+  // qua fetch credentials:'include'; chỉ có tác dụng khi origin là list tường minh
+  // (không bao giờ là '*' — deny-by-default vẫn giữ nguyên).
   const devOrigins = env.corsDevOrigin
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
   void app.register(cors, {
     origin: devOrigins.length > 0 ? devOrigins : false,
+    credentials: true,
     methods: ['GET', 'POST'],
     allowedHeaders: ['Authorization', 'Content-Type', 'X-Request-Id'],
   });
@@ -101,9 +105,10 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   // Surface S2 v1 (§15 T1 Step 3) — login/refresh/logout iss=wakii-auth, access
   // 15m + refresh 30d + audit_events. Gateway location /api/auth (MỞ) đã pass
   // through /api/auth/v1/* → không đổi nginx (dual-issuer là Task 3).
+  // S2-T4: refresh token đi cookie wakii_rt (cookieSecure từ env).
   app.register(
     async (scope) => {
-      registerSessionRoutes(scope, { store: sessions, jwtSecret: env.jwtSecret });
+      registerSessionRoutes(scope, { store: sessions, jwtSecret: env.jwtSecret, cookieSecure: env.cookieSecure });
     },
     { prefix: '/api/auth/v1' },
   );

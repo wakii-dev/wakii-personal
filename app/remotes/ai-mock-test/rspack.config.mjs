@@ -70,7 +70,7 @@ export default {
       {
         test: /\.tsx?$/,
         // fe-shared is a raw TS package (main: ./src/index.ts) — the bundler compiles it too
-        include: [path.resolve(rootDir, 'src'), /[\\/]app[\\/](shared|ui-kit)[\\/]src/],
+        include: [path.resolve(rootDir, 'src'), /[\\/]app[\\/](shared|ui-kit)[\\/](src|auth-client[\\/]src)/],
         use: {
           loader: 'builtin:swc-loader',
           options: {

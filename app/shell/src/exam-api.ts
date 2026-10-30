@@ -4,14 +4,16 @@
 // mở — conventions/07); prod = '' (same-origin qua gateway — pass-through giữ prefix
 // /api/exams, nginx.conf T3 cutover). JWT + error envelope do fe-shared ApiClient
 // (READ-ONLY) lo — mirror tasks/src/api.ts (timeoutFetch bind lazy cho vi.stubGlobal).
-import { ApiClient, ApiError, tokenStorage } from '@wakii/fe-shared';
+// S2-T4: token từ authTokenStorage (memory-only — access token của auth-client).
+import { ApiClient, ApiError } from '@wakii/fe-shared';
+import { authTokenStorage } from '@wakii/fe-shared/auth-client';
 import { timeoutFetch } from './api';
 
 const EXAMS_TIMEOUT_MS = 10_000;
 
 export const examsApi = new ApiClient({
   baseUrl: __EXAMS_API_BASE_URL__,
-  tokenStorage,
+  tokenStorage: authTokenStorage,
   fetchImpl: timeoutFetch(EXAMS_TIMEOUT_MS),
 });
 
