@@ -18,6 +18,7 @@ Port cố định, giá trị dev = giá trị compose (override được qua `.
 | postgres | 5432 | Postgres 16 |
 | `remote ai-mock-test` (FE) | 4003 | dev server; gateway `/remotes/ai-mock-test/` |
 | ai-grading-svc | 3002 | Fastify + TS |
+| report-svc | 3002 | Fastify + TS |
 
 ## Env var tương ứng (khai trong `platform/.env.example`)
 

@@ -45,6 +45,7 @@ services:
       AUTH_SVC_DB_PASSWORD: ${AUTH_SVC_DB_PASSWORD:?set in .env}
       DOTNET_SVC_DB_PASSWORD: ${DOTNET_SVC_DB_PASSWORD:?set in .env}
       AI_GRADING_SVC_DB_PASSWORD: ${AI_GRADING_SVC_DB_PASSWORD:?set in .env}
+      REPORT_SVC_DB_PASSWORD: ${REPORT_SVC_DB_PASSWORD:?set in .env}
     volumes:
       - ./postgres/init:/docker-entrypoint-initdb.d:ro
       - pgdata:/var/lib/postgresql/data
@@ -145,6 +146,7 @@ services:
         condition: service_healthy
       # gen: gated on the new service readiness
       ai-grading-svc:
+      report-svc:
         condition: service_healthy
     # KHÔNG healthcheck cho gateway — nginx proxy thuần, không route /readyz
     # (probe sẽ 404); wait do scripts/smoke/e2e.sh poll /api/auth/readyz đảm nhiệm.
@@ -252,11 +254,18 @@ services:
     environment:
       PORT: 3002 # container port FIXED (conventions/05)
       DATABASE_URL: postgres://ai_grading_svc:${AI_GRADING_SVC_DB_PASSWORD:?set in .env}@postgres:5432/${POSTGRES_DB:?set in .env}
+  # gen:service 2026-10-30 — conventions/01/02/05/06 (details: services/report-svc/README.md)
+  report-svc:
+    build: ../services/report-svc
+    environment:
+      PORT: 3002 # container port FIXED (conventions/05)
+      DATABASE_URL: postgres://report_svc:${REPORT_SVC_DB_PASSWORD:?set in .env}@postgres:5432/${POSTGRES_DB:?set in .env}
       JWT_SECRET: ${JWT_SECRET:?set in .env}
       CORS_DEV_ORIGIN: ${CORS_DEV_ORIGIN:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     ports:
       - "${AI_GRADING_SVC_PORT:-3002}:3002" # host-side
+      - "${REPORT_SVC_PORT:-3002}:3002" # host-side
     depends_on:
       postgres:
         condition: service_healthy
