@@ -17,7 +17,7 @@ expect() { # expect <desc> <want> <got>
   if [ "$2" = "$3" ]; then ok "$1 (got $3)"; else bad "$1 — want $2, got $3"; fi
 }
 
-DB() { docker compose -p "$PROJ" --env-file platform/.env exec -T postgres psql -U boilerplate -d boilerplate -tAc "$1"; }
+DB() { docker compose -p "$PROJ" --env-file platform/.env -f platform/docker-compose.yml exec -T postgres psql -U boilerplate -d boilerplate -tAc "$1"; }
 
 say "0. Gateway + auth-svc ready"
 READY=$(curl -s --max-time 5 "$GW/api/auth/readyz" | grep -c '"status":"ok"' || true)
@@ -65,7 +65,7 @@ V1R2=$(curl -s -o /dev/null -w '%{http_code}' -b /tmp/s2t4-jar.txt -X POST "$GW/
 expect "refresh sau logout (session revoked)" 401 "$V1R2"
 
 say "7. Audit trail — auth.audit_events"
-AUDIT=$(DB "SELECT action || 'x' || count FROM (SELECT action, count(*) AS count FROM auth.audit_events WHERE created_at > now() - interval '10 minutes' GROUP BY action) t ORDER BY action")
+AUDIT=$(DB "SELECT action || 'x' || count FROM (SELECT action, count(*) AS count FROM auth.audit_events WHERE occurred_at > now() - interval '10 minutes' GROUP BY action) t ORDER BY action")
 echo "  audit (10p gần nhất): $(echo "$AUDIT" | tr '\n' ' ')"
 echo "$AUDIT" | grep -q '^login' && ok "audit_events có row login" || bad "audit thiếu login"
 

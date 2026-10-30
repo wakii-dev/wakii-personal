@@ -27,21 +27,28 @@ refresh chỉ đi trong cookie httpOnly (JS không đọc được).
   danh sách tường minh — conventions/07 giữ deny-by-default).
 - Không đổi nginx: `/api/auth` là route MỞ (entry login), cookie pass-through tự nhiên.
 
-## 3. Chạy proof (stack compose, project riêng không đụng `wakii_pgdata` của máy)
+## 3. Chạy proof (2 đường)
+
+**Đường A — stack chính `wakii` :8080 (đã dùng cho proof 2026-10-31):** build image từ
+branch + recreate 2 service, env GIỮ NGUYÊN của stack:
 
 ```bash
-cd platform && cp -n .env.example .env   # điền JWT_SECRET (đã làm — secret KHÔNG commit)
-docker compose -p wakii-s2t4 --env-file .env up -d postgres kafka
-# đợi kafka healthy rồi tạo topic TRƯỚC (orca.yaml run.compose.prep):
-for topic in task-events task-events.dlq; do
-  docker compose -p wakii-s2t4 --env-file .env exec -T kafka /opt/kafka/bin/kafka-topics.sh \
-    --bootstrap-server localhost:9092 --create --if-not-exists --topic "$topic" \
-    --partitions 1 --replication-factor 1
-done
-docker compose -p wakii-s2t4 --env-file .env up -d --build
+docker build -t wakii-auth-svc services/auth-svc
+docker build -f app/shell/Dockerfile -t wakii-shell .
+cd <main-checkout>/platform && docker compose -p wakii --env-file .env up -d --no-deps --force-recreate auth-svc shell
+S2T4_PROJECT=wakii GW=http://localhost:8080 bash scripts/smoke/s2-t4-proof.sh   # từ worktree/checkout repo
+node app/shared/scripts/s2-t4-screenshots.mjs                                   # browser evidence
+```
 
-# proof ma trận 2 surface + cookie rotation + audit (script mới S2-T4):
-S2T4_PROJECT=wakii-s2t4 bash scripts/smoke/s2-t4-proof.sh
+**Đường B — isolated project (khi stack chính không được đụng; ⚠️ MÁY YẾU SWAP THÌ
+ĐỪNG — project phụ nhân đôi tải memory, là nguyên nhân kill-loop Docker 2026-10-31):**
+
+```bash
+cd platform && cp -n .env.example .env   # + sửa *_PORT ra host ports rảnh (GATEWAY_PORT=…)
+docker compose -p wakii-s2t4 --env-file .env up -d postgres kafka
+docker compose -p wakii-s2t4 --env-file .env up -d --build   # kafka-init tự tạo topics
+S2T4_PROJECT=wakii-s2t4 GW=http://localhost:<GATEWAY_PORT> bash scripts/smoke/s2-t4-proof.sh
+docker compose -p wakii-s2t4 --env-file .env down -v --remove-orphans   # dọn sạch sau proof
 ```
 
 `firebase_uid` join trong proof: compose postgres là DB demo (users.json seed argon2),
@@ -62,19 +69,42 @@ và sẽ chạy lại ở Task 5 cutover.
 4. F5 → vẫn login (bootstrap re-hydrate từ cookie — session KHÔNG persist).
 5. Đăng xuất → cookie bị xoá (Max-Age=0), về /login.
 
-## 5. Kết quả proof (output thật — §3 + §4)
+## 5. Kết quả proof (output thật — 2026-10-31)
 
-> Điền sau khi chạy — xem phần "Kết quả" trong evidence
-> `docs/superpowers/evidence/2026-10-31-s2-t4-shell-login.md`.
+**Môi trường thực tế:** Docker Desktop máy dev bị swap-thrash (VM kill-loop) giữa phiên
+→ isolated project bị THÁO theo chỉ đạo captain; proof chạy **TRỰC TIẾP trên stack chính
+`wakii` :8080** — auth-svc + shell được recreate bằng image build từ branch này (tag
+`wakii-auth-svc` / `wakii-shell`, env giữ nguyên từ `/Users/hoivu/Documents/wakii/platform/.env`;
+recreate từ main checkout để đúng secrets). Sau merge, captain rebuild 2 image này từ main
+là về trạng thái chuẩn.
 
-## 6. Screenshots
+`S2T4_PROJECT=wakii bash scripts/smoke/s2-t4-proof.sh` → **PASS=17 FAIL=0 — ALL GREEN**:
+
+| # | Check | Kết quả |
+|---|---|---|
+| 0 | readyz qua gateway | 200 ok |
+| 1 | firebase_uid join alice (`aliceProofUid001`, argon2 hash GIỮ NGUYÊN) | OK ×2 |
+| 2 | legacy v2 login `POST /api/auth/login` — 200, `iss=auth-mock` pinned | OK ×3 |
+| 3 | new v1 login `POST /api/auth/v1/login` — 200, `iss=wakii-auth`, cookie `wakii_rt` httpOnly qua jar, body refreshToken (compat) | OK ×5 |
+| 4 | v1 refresh COOKIE-ONLY (body `{}`) — 200 + `user` (re-hydrate) | OK ×2 |
+| 5 | v2 login lần 2 SAU khi v1 rotate — 200 (2 surface không đụng nhau) | OK |
+| 6 | v1 logout cookie-only — 204 + refresh sau logout 401 | OK ×2 |
+| 7 | audit_events (login×2 logout×2 refresh×2 refresh_fail×2 trong 10p) | OK |
+
+Browser (Chromium headless, `app/shared/scripts/s2-t4-screenshots.mjs`) — **hard rule
+§14.1-3 PASS**: `localStorage` KHÔNG có key nào (`bp.jwt`/`bp.rt` null); cookie
+`wakii_rt` `{httpOnly: true, sameSite: "Lax", secure: true, path: "/api/auth/v1"}`;
+F5 → vẫn đăng nhập (bootstrap re-hydrate từ refresh cookie).
+
+## 6. Screenshots (docs/superpowers/evidence/)
 
 | File | Nội dung |
 |---|---|
-| `docs/superpowers/evidence/s2-t4-login-page.png` | Trang login mới (layout doltech: info + banner slider dots) |
-| `docs/superpowers/evidence/s2-t4-logged-in.png` | Sau login — nav chip email (session redux), trang chủ |
-| `docs/superpowers/evidence/s2-t4-devtools-cookies.png` | DevTools: cookie `wakii_rt` httpOnly + localStorage TRỐNG token |
-| `docs/superpowers/evidence/s2-t4-proof-matrix.png` | Terminal: `s2-t4-proof.sh` ALL GREEN (legacy v2 + v1 cùng account) |
+| `s2-t4-login-page.png` | Trang login mới — layout doltech: info trái + banner slider dots phải |
+| `s2-t4-logged-in.png` | Sau login — nav chip `alice@demo.local` (session redux), landing |
+| `s2-t4-devtools-cookies.png` | Evidence storage: localStorage TRỐNG token + cookie `wakii_rt` httpOnly/Lax/Secure |
+| `s2-t4-reload-still-logged-in.png` | F5 → vẫn login (session re-hydrate từ cookie, không persist) |
+| `s2-t4-proof-matrix.png` | Terminal render: proof script 17/17 ALL GREEN |
 
 ## 7. Biết trước (out-of-scope có chủ ý — không phải bug)
 
