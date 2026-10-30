@@ -1,0 +1,254 @@
+openapi: 3.0.3
+info:
+  title: PdfSvc API (pdf-svc)
+  version: 0.1.0
+  description: |
+    PDF render domain (epic VU-67): async render jobs over bảng `pdf.jobs`.
+    POST /pdf/v1/jobs enqueue → 202 queued; kết quả đọc qua handle GET /pdf/v1/jobs/:id
+    (objectKey/renderMs/finishedAt khi done); GET .../download trả presigned URL GIẢ
+    (MinIO wiring lands sau — URL host placeholder + HMAC dev-only, không fetch được).
+    Canonical DDL: contracts/db/pdf-svc-schema.sql (schema `pdf`, schema-per-service);
+    bảng được tạo bởi boot migration services/pdf-svc/migrations/ (pattern node-svc).
+    Gateway routes `/api/pdf-svc/*` pass-through — the service mounts exactly this
+    prefix (servers.url matches, conventions/08).
+  contact:
+    name: boilerplate epic FI-62
+servers:
+  - url: /api/pdf-svc
+tags:
+  - name: pdf
+security:
+  - bearerAuth: []
+paths:
+  /healthz:
+    get:
+      tags: [pdf]
+      summary: Liveness probe
+      operationId: getHealthz
+      security: [] # probes are auth-free (conventions/02)
+      responses:
+        "200":
+          description: Service alive
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /readyz:
+    get:
+      tags: [pdf]
+      summary: Readiness probe (real dependency check — conventions/02 rule 2)
+      operationId: getReadyz
+      security: []
+      responses:
+        "200":
+          description: Ready to serve traffic
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+        "503":
+          description: Not ready
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /pdf/v1/jobs:
+    post:
+      tags: [pdf]
+      summary: Enqueue one PDF render job (async — 202 contract)
+      operationId: enqueuePdfJob
+      description: |
+        Nhận việc NGAY, render chạy sau (hiện tại: fake renderer gần-tức-thời;
+        engine + MinIO thật lands sau trong epic). Response luôn ở status "queued" —
+        poll GET /pdf/v1/jobs/{jobId} để thấy done.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EnqueuePdfJobRequest"
+      responses:
+        "202":
+          description: Job accepted (queued) — poll by id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PdfJob"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /pdf/v1/jobs/{jobId}:
+    parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [pdf]
+      summary: Status của một render job
+      operationId: getPdfJob
+      description: Trạng thái vòng đời queued → done | failed; objectKey/renderMs/finishedAt null cho tới khi done.
+      responses:
+        "200":
+          description: Job record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PdfJob"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /pdf/v1/jobs/{jobId}/download:
+    parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [pdf]
+      summary: Presigned URL tải PDF đã render (GIẢ — MinIO sau)
+      operationId: downloadPdfJob
+      description: |
+        Job done → 200 {objectKey, url, expiresIn}. URL hiện tại là GIẢ (host
+        placeholder + HMAC dev-only) — wiring MinIO thật lands sau, shape giữ nguyên.
+        Job chưa done → 409 JOB_NOT_READY; failed → 409 RENDER_FAILED.
+      responses:
+        "200":
+          description: Presigned URL (giả) cho object_key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PdfJobDownload"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    Unauthorized:
+      description: Missing/invalid JWT (gateway presence-check + service verifies signature)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    BadRequest:
+      description: Payload violates the schema
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: Resource does not exist
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Conflict:
+      description: Job chưa done (JOB_NOT_READY) hoặc failed (RENDER_FAILED)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+    Error:
+      type: object
+      description: Shared error envelope — shape standardised in platform/conventions/04-error-envelope.md
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              description: Machine-readable code, e.g. VALIDATION_ERROR / UNAUTHORIZED / NOT_FOUND / JOB_NOT_READY
+            message:
+              type: string
+            requestId:
+              type: string
+              nullable: true
+            details:
+              description: Service-specific — extra structured data
+              nullable: true
+    EnqueuePdfJobRequest:
+      type: object
+      required: [kind, payload]
+      properties:
+        kind:
+          type: string
+          minLength: 1
+          maxLength: 50
+          description: Loại tài liệu cần render (free-form ngắn — per-kind renderer lands sau)
+        payload:
+          type: object
+          description: Tham số render per-kind (jsonb) — lưu nguyên vẹn, pdf-svc không hiểu sâu nội dung
+          additionalProperties: true
+    PdfJob:
+      type: object
+      required: [id, kind, status, payload, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: DB sinh (gen_random_uuid) — client giữ làm handle
+        kind:
+          type: string
+        status:
+          type: string
+          enum: [queued, done, failed]
+        payload:
+          type: object
+          additionalProperties: true
+          description: Echo nguyên vẹn từ enqueue
+        objectKey:
+          type: string
+          nullable: true
+          description: 'pdf/<kind>/<id>.pdf — null cho tới khi done'
+        renderMs:
+          type: integer
+          nullable: true
+          minimum: 0
+          description: null cho tới khi done
+        createdAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+          nullable: true
+    PdfJobDownload:
+      type: object
+      required: [objectKey, url, expiresIn]
+      properties:
+        objectKey:
+          type: string
+        url:
+          type: string
+          description: Presigned URL — GIẢ hiện tại (MinIO thật lands sau, shape giữ nguyên)
+        expiresIn:
+          type: integer
+          description: TTL giây của URL (300)
