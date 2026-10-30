@@ -1,0 +1,1182 @@
+{
+  "generatedAt": "2026-10-30T14:39:00.651Z",
+  "purpose": "Seed for @wakii/question legacy-map (master plan §13.5/§21). DO NOT hand-edit.",
+  "totals": {
+    "ielts-core": 52,
+    "exercise-v2": 68,
+    "entrance-test-quiz": 7,
+    "k10": 55,
+    "k12": 20,
+    "g12": 70,
+    "hsa": 9
+  },
+  "totalTypes": 281,
+  "families": [
+    {
+      "family": "ielts-core",
+      "source": "@doltech/utils/lib/constants",
+      "types": [
+        {
+          "key": "QuestionTypeEnum.DEFAULT",
+          "value": "0"
+        },
+        {
+          "key": "QuestionTypeEnum.SINGLE_ANSWER",
+          "value": "SINGLE_ANSWER"
+        },
+        {
+          "key": "QuestionTypeEnum.TFN_ANSWER",
+          "value": "TFN_ANSWER"
+        },
+        {
+          "key": "QuestionTypeEnum.YNN_ANSWER",
+          "value": "YNN_ANSWER"
+        },
+        {
+          "key": "QuestionTypeEnum.MULTIPLE_ANSWER",
+          "value": "MULTIPLE_ANSWER"
+        },
+        {
+          "key": "QuestionTypeEnum.SHORT_ANSWER",
+          "value": "SHORT_ANSWER"
+        },
+        {
+          "key": "QuestionTypeEnum.NOTE_COMPLETION_NO_HINT",
+          "value": "NOTE_COMPLETION_NO_HINT"
+        },
+        {
+          "key": "QuestionTypeEnum.SENTENCE_COMPLETE",
+          "value": "SENTENCE_COMPLETE"
+        },
+        {
+          "key": "QuestionTypeEnum.MATCHING_PARAGRAPH",
+          "value": "MATCHING_PARAGRAPH"
+        },
+        {
+          "key": "QuestionTypeEnum.MATCHING_FEATURE_NAME",
+          "value": "MATCHING_FEATURE_NAME"
+        },
+        {
+          "key": "QuestionTypeEnum.MATCHING_HEADING",
+          "value": "MATCHING_HEADING"
+        },
+        {
+          "key": "QuestionTypeEnum.MATCHING_ENDING",
+          "value": "MATCHING_ENDING"
+        },
+        {
+          "key": "QuestionTypeEnum.NOTE_COMPLETION_WITH_HINT",
+          "value": "NOTE_COMPLETION_WITH_HINT"
+        },
+        {
+          "key": "QuestionTypeEnum.FLOWCHART_ANSWER",
+          "value": "FLOWCHART_ANSWER"
+        },
+        {
+          "key": "QuestionTypeEnum.TABLE_COMPLETION",
+          "value": "TABLE_COMPLETION"
+        },
+        {
+          "key": "QuestionTypeEnum.DIAGRAM_LABEL_COMPLETION",
+          "value": "DIAGRAM_LABEL_COMPLETION"
+        },
+        {
+          "key": "QuestionTypeEnum.DRAG_IN",
+          "value": "DRAG_IN"
+        },
+        {
+          "key": "QuestionTypeEnum.DRAG_OUT",
+          "value": "DRAG_OUT"
+        },
+        {
+          "key": "QuestionTypeEnum.FLOW_CHART_COMPLEX",
+          "value": "FLOW_CHART_COMPLEX"
+        },
+        {
+          "key": "QuestionTypeEnum.DESCRIBE_THE_PICTURE_SINGLE_FILL",
+          "value": "DESCRIBE_THE_PICTURE_SINGLE_FILL"
+        },
+        {
+          "key": "QuestionTypeEnum.DESCRIBE_THE_PICTURE_DOUBLE_FILL",
+          "value": "DESCRIBE_THE_PICTURE_DOUBLE_FILL"
+        },
+        {
+          "key": "QuestionTypeEnum.DESCRIBE_THE_PICTURE_DOUBLE_FILL_SEQUENCE",
+          "value": "DESCRIBE_THE_PICTURE_DOUBLE_FILL_SEQUENCE"
+        },
+        {
+          "key": "QuestionTypeEnum.ARRANGEMENT_ORGANISE_THE_PHRASES",
+          "value": "ARRANGEMENT_ORGANISE_THE_PHRASES"
+        },
+        {
+          "key": "QuestionTypeV2Enum.DEFAULT",
+          "value": "0"
+        },
+        {
+          "key": "QuestionTypeV2Enum.SINGLE_ANSWER_V2",
+          "value": "SINGLE_ANSWER_V2"
+        },
+        {
+          "key": "QuestionTypeV2Enum.TFN_ANSWER_V2",
+          "value": "TFN_ANSWER_V2"
+        },
+        {
+          "key": "QuestionTypeV2Enum.YNN_ANSWER_V2",
+          "value": "YNN_ANSWER_V2"
+        },
+        {
+          "key": "QuestionTypeV2Enum.MULTIPLE_ANSWER_V2",
+          "value": "MULTIPLE_ANSWER_V2"
+        },
+        {
+          "key": "QuestionTypeV2Enum.SHORT_ANSWER_V2",
+          "value": "SHORT_ANSWER_V2"
+        },
+        {
+          "key": "QuestionTypeV2Enum.NOTE_COMPLETION_NO_HINT_V2",
+          "value": "NOTE_COMPLETION_NO_HINT_V2"
+        },
+        {
+          "key": "QuestionTypeV2Enum.SENTENCE_COMPLETE_V2",
+          "value": "SENTENCE_COMPLETE_V2"
+        },
+        {
+          "key": "QuestionTypeV2Enum.MATCHING_PARAGRAPH_V2",
+          "value": "MATCHING_PARAGRAPH_V2"
+        },
+        {
+          "key": "QuestionTypeV2Enum.MATCHING_FEATURE_NAME_V2",
+          "value": "MATCHING_FEATURE_NAME_V2"
+        },
+        {
+          "key": "QuestionTypeV2Enum.MATCHING_HEADING_V2",
+          "value": "MATCHING_HEADING_V2"
+        },
+        {
+          "key": "QuestionTypeV2Enum.MATCHING_ENDING_V2",
+          "value": "MATCHING_ENDING_V2"
+        },
+        {
+          "key": "QuestionTypeV2Enum.NOTE_COMPLETION_WITH_HINT_V2",
+          "value": "NOTE_COMPLETION_WITH_HINT_V2"
+        },
+        {
+          "key": "QuestionTypeV2Enum.FLOWCHART_ANSWER_V2",
+          "value": "FLOWCHART_ANSWER_V2"
+        },
+        {
+          "key": "QuestionTypeV2Enum.TABLE_COMPLETION_V2",
+          "value": "TABLE_COMPLETION_V2"
+        },
+        {
+          "key": "QuestionTypeV2Enum.DIAGRAM_LABEL_COMPLETION_V2",
+          "value": "DIAGRAM_LABEL_COMPLETION_V2"
+        },
+        {
+          "key": "QuestionTypeV2Enum.DRAG_IN_V2",
+          "value": "DRAG_IN_V2"
+        },
+        {
+          "key": "QuestionTypeV2Enum.DRAG_IN_GAP_FILL_V2",
+          "value": "DRAG_IN_GAP_FILL_V2"
+        },
+        {
+          "key": "QuestionTypeV2Enum.DRAG_OUT_V2",
+          "value": "DRAG_OUT_V2"
+        },
+        {
+          "key": "QuestionTypeV2Enum.FLOW_CHART_COMPLEX_V2",
+          "value": "FLOW_CHART_COMPLEX_V2"
+        },
+        {
+          "key": "QuestionTypeV2Enum.NOTE_FORM_COMPLETION_V2",
+          "value": "NOTE_FORM_COMPLETION_V2"
+        },
+        {
+          "key": "QuestionTypeV2Enum.MATCHING_DRAG_DROP_V2",
+          "value": "MATCHING_DRAG_DROP_V2"
+        },
+        {
+          "key": "QuestionTypeV2Enum.FLOW_CHART_GAP_FILL_V2",
+          "value": "FLOW_CHART_GAP_FILL_V2"
+        },
+        {
+          "key": "QuestionTypeV2Enum.FLOW_CHART_DRAG_DROP_V2",
+          "value": "FLOW_CHART_DRAG_DROP_V2"
+        },
+        {
+          "key": "QuestionTypeV2Enum.FLOW_CHART_COMPLEX",
+          "value": "FLOW_CHART_COMPLEX"
+        },
+        {
+          "key": "QUESTION_CSS_VARIABLES.QUESTION_CIRCLE_LR_PADDING",
+          "value": "--question-circle-left-right-padding"
+        },
+        {
+          "key": "AttachedQuestionTypeEnum.PASSAGE",
+          "value": "PASSAGE"
+        },
+        {
+          "key": "AttachedQuestionTypeEnum.AUDIO",
+          "value": "AUDIO"
+        },
+        {
+          "key": "AttachedQuestionTypeEnum.IMAGE",
+          "value": "IMAGE"
+        }
+      ]
+    },
+    {
+      "family": "exercise-v2",
+      "source": "@doltech/domains/exercise-v2/lib/shared/utils/constants",
+      "types": [
+        {
+          "key": "ExerciseSkillDisplayEnum.READING",
+          "value": "READING"
+        },
+        {
+          "key": "ExerciseSkillDisplayEnum.LISTENING",
+          "value": "LISTENING"
+        },
+        {
+          "key": "ExerciseSkillDisplayEnum.WRITING",
+          "value": "WRITING"
+        },
+        {
+          "key": "ExerciseSkillDisplayEnum.SPEAKING",
+          "value": "SPEAKING"
+        },
+        {
+          "key": "ExerciseSkillDisplayEnum.VOCAB",
+          "value": "VOCAB"
+        },
+        {
+          "key": "ExerciseSkillDisplayEnum.GRAMMAR",
+          "value": "GRAMMAR"
+        },
+        {
+          "key": "EXERCISE_DEFAULT_SKILL_DISPLAY_BY_TYPE.READING",
+          "value": "READING"
+        },
+        {
+          "key": "EXERCISE_DEFAULT_SKILL_DISPLAY_BY_TYPE.LISTENING",
+          "value": "LISTENING"
+        },
+        {
+          "key": "EXERCISE_DEFAULT_SKILL_DISPLAY_BY_TYPE.WRITING",
+          "value": "WRITING"
+        },
+        {
+          "key": "EXERCISE_DEFAULT_SKILL_DISPLAY_BY_TYPE.SPEAKING",
+          "value": "SPEAKING"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.MULTIPLE_CHOICE",
+          "value": "MULTIPLE_CHOICE"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.INFO_MATCHING",
+          "value": "INFO_MATCHING"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.COMPLETION_WITHOUT_HINTS",
+          "value": "COMPLETION_WITHOUT_HINTS"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.COMPLETION_WITH_HINTS",
+          "value": "COMPLETION_WITH_HINTS"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.COMPLETION_WITH_GIVEN_LETTERS",
+          "value": "COMPLETION_WITH_GIVEN_LETTERS"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.SIMPLIFY_SENTENCE",
+          "value": "SIMPLIFY_SENTENCE"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.SIMPLIFY_SENTENCE_MAIN_IDEA",
+          "value": "SIMPLIFY_SENTENCE_MAIN_IDEA"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.DICTATION",
+          "value": "DICTATION"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.NOTE_COMPLETION_BY_SENTENCE",
+          "value": "NOTE_COMPLETION_BY_SENTENCE"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.NOTE_COMPLETION_BY_PARAGRAPH",
+          "value": "NOTE_COMPLETION_BY_PARAGRAPH"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.NOTE_COMPLETION_FULL_QUESTION",
+          "value": "NOTE_COMPLETION_FULL_QUESTION"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.PREDICTING_ANSWERS_BY_SENTENCE",
+          "value": "PREDICTING_ANSWERS_BY_SENTENCE"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.PREDICTING_ANSWERS_FULL_QUESTION",
+          "value": "PREDICTING_ANSWERS_FULL_QUESTION"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.LISTENING_TEST",
+          "value": "LISTENING_TEST"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.DICTATION_WORD_WITH_MULTIPLE_CHOICE",
+          "value": "DICTATION_WORD_WITH_MULTIPLE_CHOICE"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.DICTATION_SENTENCE_WITH_MULTIPLE_CHOICE",
+          "value": "DICTATION_SENTENCE_WITH_MULTIPLE_CHOICE"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.DICTATION_WITH_TEXT_AREA",
+          "value": "DICTATION_WITH_TEXT_AREA"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.DICTATION_WITH_ARRANGEMENT",
+          "value": "DICTATION_WITH_ARRANGEMENT"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.DICTATION_GAP_FILL",
+          "value": "DICTATION_GAP_FILL"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.DICTATION_GAP_FILL_SELECTION",
+          "value": "DICTATION_GAP_FILL_SELECTION"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.DICTATION_GAP_FILL_MULTIPLE_CHOICE",
+          "value": "DICTATION_GAP_FILL_MULTIPLE_CHOICE"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.DICTATION_SENTENCE_MAIN_IDEA",
+          "value": "DICTATION_SENTENCE_MAIN_IDEA"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.DICTATION_CONNECTION_AND_RELATIONSHIP",
+          "value": "DICTATION_CONNECTION_AND_RELATIONSHIP"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.SENTENCE_BUILDING",
+          "value": "SENTENCE_BUILDING"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.ERROR_DETECTION",
+          "value": "MISTAKES_CORRECTION"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.SENTENCE_ARRANGEMENT",
+          "value": "SENTENCE_ARRANGEMENT"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.CONNECTION_READING",
+          "value": "CONNECTION_READING"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.COMPLETION_SENTENCE_ARRANGEMENT",
+          "value": "COMPLETION_SENTENCE_ARRANGEMENT"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.COMPLETION_SENTENCE_MULTIPLE_CHOICE",
+          "value": "COMPLETION_SENTENCE_MULTIPLE_CHOICE"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.COMPLETION_SENTENCE_GAP_FILL",
+          "value": "COMPLETION_SENTENCE_GAP_FILL"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.SINGLE_ANSWER_GAP_FILL",
+          "value": "SINGLE_ANSWER_GAP_FILL"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.REPEATING",
+          "value": "REPEATING"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.CONVERSATION",
+          "value": "CONVERSATION"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.SPEAKING_MINI_MOCK_TEST_SIMPLE",
+          "value": "SPEAKING_MINI_MOCK_TEST_SIMPLE"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.SPEAKING_MINI_MOCK_TEST_CUECARD",
+          "value": "SPEAKING_MINI_MOCK_TEST_CUECARD"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.SPEAKING_MINI_MOCK_TEST_IMAGE",
+          "value": "SPEAKING_MINI_MOCK_TEST_IMAGE"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.REPEATING_SIMPLE",
+          "value": "REPEATING_SIMPLE"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.COMPLETION_CONVERSATION_MULTIPLE_CHOICE",
+          "value": "COMPLETION_CONVERSATION_MULTIPLE_CHOICE"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.MINI_MENTAL_MODAL",
+          "value": "MINI_MENTAL_MODAL"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.VOCAB_WORD_SCRAMBLE",
+          "value": "VOCAB_WORD_SCRAMBLE"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.VOCAB_WORD_COMPLETION",
+          "value": "VOCAB_WORD_COMPLETION"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.VOCAB_WORD_MULTIPLE_CHOICE",
+          "value": "VOCAB_WORD_MULTIPLE_CHOICE"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.VOCAB_WORD_MULTIPLE_CHOICE_AUDIO",
+          "value": "VOCAB_WORD_MULTIPLE_CHOICE_AUDIO"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.VOCAB_LISTENING_COMPLETION",
+          "value": "VOCAB_LISTENING_COMPLETION"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.VOCAB_LISTENING_MULTIPLE_CHOICE",
+          "value": "VOCAB_LISTENING_MULTIPLE_CHOICE"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.VOCAB_ILLUSTRATED_LISTENING_WORD_SCRAMBLE",
+          "value": "VOCAB_ILLUSTRATED_LISTENING_WORD_SCRAMBLE"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.VOCAB_ILLUSTRATED_LISTENING_WORD_MULTIPLE_CHOICE",
+          "value": "VOCAB_ILLUSTRATED_LISTENING_WORD_MULTIPLE_CHOICE"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.VOCAB_ILLUSTRATED_LISTENING_TEXT_AREA",
+          "value": "VOCAB_ILLUSTRATED_LISTENING_TEXT_AREA"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.VOCAB_MATCHING_TEXT",
+          "value": "VOCAB_MATCHING_TEXT"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.VOCAB_MATCHING_AUDIO",
+          "value": "VOCAB_MATCHING_AUDIO"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.VOCAB_MATCHING_IMAGE",
+          "value": "VOCAB_MATCHING_IMAGE"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.VOCAB_CATEGORIZE",
+          "value": "VOCAB_CATEGORIZE"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.VOCAB_LABELING",
+          "value": "VOCAB_LABELING"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.VOCAB_SPOT",
+          "value": "VOCAB_SPOT"
+        },
+        {
+          "key": "ExerciseQuestionTypeEnum.VOCAB_LISTENING_AND_GAP_FILL",
+          "value": "VOCAB_LISTENING_AND_GAP_FILL"
+        },
+        {
+          "key": "ExerciseAttachedQuestionTypeEnum.PASSAGE",
+          "value": "PASSAGE"
+        },
+        {
+          "key": "ExerciseAttachedQuestionTypeEnum.AUDIO",
+          "value": "AUDIO"
+        },
+        {
+          "key": "ExerciseAttachedQuestionTypeEnum.IMAGE",
+          "value": "IMAGE"
+        }
+      ]
+    },
+    {
+      "family": "entrance-test-quiz",
+      "source": "@doltech/modules/lib/entrance-test-quiz/shared/utils/constants",
+      "types": [
+        {
+          "key": "EntranceTestQuizQuestionTypeEnum.SINGLE_ANSWER",
+          "value": "SINGLE_ANSWER"
+        },
+        {
+          "key": "EntranceTestQuizQuestionTypeEnum.SENTENCE_COMPLETE",
+          "value": "SENTENCE_COMPLETE"
+        },
+        {
+          "key": "EntranceTestQuizQuestionTypeEnum.NOTE_COMPLETION_NO_HINT",
+          "value": "NOTE_COMPLETION_NO_HINT"
+        },
+        {
+          "key": "EntranceTestQuizQuestionTypeEnum.DESCRIBE_THE_PICTURE_SINGLE_FILL",
+          "value": "DESCRIBE_THE_PICTURE_SINGLE_FILL"
+        },
+        {
+          "key": "EntranceTestQuizQuestionTypeEnum.DESCRIBE_THE_PICTURE_DOUBLE_FILL",
+          "value": "DESCRIBE_THE_PICTURE_DOUBLE_FILL"
+        },
+        {
+          "key": "EntranceTestQuizQuestionTypeEnum.DESCRIBE_THE_PICTURE_DOUBLE_FILL_SEQUENCE",
+          "value": "DESCRIBE_THE_PICTURE_DOUBLE_FILL_SEQUENCE"
+        },
+        {
+          "key": "EntranceTestQuizQuestionTypeEnum.ARRANGEMENT_ORGANISE_THE_PHRASES",
+          "value": "ARRANGEMENT_ORGANISE_THE_PHRASES"
+        }
+      ]
+    },
+    {
+      "family": "k10",
+      "source": "@doltech/modules/lib/k10/constants",
+      "types": [
+        {
+          "key": "K10QuestionTypeEnum.STRESS",
+          "value": "STRESS"
+        },
+        {
+          "key": "K10QuestionTypeEnum.PRONUNCIATION",
+          "value": "PRONUNCIATION"
+        },
+        {
+          "key": "K10QuestionTypeEnum.BASIC",
+          "value": "BASIC"
+        },
+        {
+          "key": "K10QuestionTypeEnum.FORM",
+          "value": "FORM"
+        },
+        {
+          "key": "K10QuestionTypeEnum.CONVERSATION",
+          "value": "CONVERSATION"
+        },
+        {
+          "key": "K10QuestionTypeEnum.PASSAGE",
+          "value": "PASSAGE"
+        },
+        {
+          "key": "K10QuestionTypeEnum.OPPOSITE_MEANING",
+          "value": "OPPOSITE_MEANING"
+        },
+        {
+          "key": "K10QuestionTypeEnum.CLOSEST_MEANING",
+          "value": "CLOSEST_MEANING"
+        },
+        {
+          "key": "K10QuestionTypeEnum.MISTAKE_CORRECTION",
+          "value": "MISTAKE_CORRECTION"
+        },
+        {
+          "key": "K10QuestionTypeEnum.REORDER",
+          "value": "REORDER"
+        },
+        {
+          "key": "K10QuestionTypeEnum.READING",
+          "value": "READING"
+        },
+        {
+          "key": "K10QuestionTypeEnum.CONTEXTUAL_UNDERSTANDING",
+          "value": "CONTEXTUAL_UNDERSTANDING"
+        },
+        {
+          "key": "K10QuestionTypeEnum.MATCHING_WITH_BLANK",
+          "value": "MATCHING_WITH_BLANK"
+        },
+        {
+          "key": "K10QuestionTypeEnum.MATCHING",
+          "value": "MATCHING"
+        },
+        {
+          "key": "K10QuestionTypeEnum.MULTIPLE_CHOICE",
+          "value": "MULTIPLE_CHOICE"
+        },
+        {
+          "key": "K10QuestionTypeEnum.T_F_NG",
+          "value": "T_F_NG"
+        },
+        {
+          "key": "K10QuestionTypeEnum.WORD_FORMATION",
+          "value": "WORD_FORMATION"
+        },
+        {
+          "key": "K10QuestionTypeEnum.SENTENCE_TRANSFORMATION",
+          "value": "SENTENCE_TRANSFORMATION"
+        },
+        {
+          "key": "K10QuestionTypeEnum.FORM_COMPLETION",
+          "value": "FORM_COMPLETION"
+        },
+        {
+          "key": "K10QuestionTypeEnum.PARAGRAPH_COMPLETION",
+          "value": "PARAGRAPH_COMPLETION"
+        },
+        {
+          "key": "K10QuestionTypeEnum.WRITE_A_PARAGRAPH",
+          "value": "WRITE_A_PARAGRAPH"
+        },
+        {
+          "key": "K10QuestionTypeEnum.ERROR_IDENTIFICATION",
+          "value": "ERROR_IDENTIFICATION"
+        },
+        {
+          "key": "K10QuestionTypeEnum.ERROR_IDENTIFICATION_AND_FIX",
+          "value": "ERROR_IDENTIFICATION_AND_FIX"
+        },
+        {
+          "key": "K10QuestionTypeEnum.CORRECT_INCORRECT",
+          "value": "CORRECT_INCORRECT"
+        },
+        {
+          "key": "K10QuestionTypeEnum.SENTENCE_COMPLETION",
+          "value": "SENTENCE_COMPLETION"
+        },
+        {
+          "key": "K10QuestionTypeEnum.SAME_WORD_GAP_FILL",
+          "value": "SAME_WORD_GAP_FILL"
+        },
+        {
+          "key": "EnumQuestionLayout.ONE_ROW",
+          "value": "ONE_ROW"
+        },
+        {
+          "key": "EnumQuestionLayout.TWO_ROWS",
+          "value": "TWO_ROWS"
+        },
+        {
+          "key": "EnumQuestionLayout.FOUR_ROWS",
+          "value": "FOUR_ROWS"
+        },
+        {
+          "key": "K10QuestionTypeToK10AnswerType.STRESS",
+          "value": "PICK_OPTION"
+        },
+        {
+          "key": "K10QuestionTypeToK10AnswerType.PRONUNCIATION",
+          "value": "PICK_OPTION"
+        },
+        {
+          "key": "K10QuestionTypeToK10AnswerType.BASIC",
+          "value": "PICK_OPTION"
+        },
+        {
+          "key": "K10QuestionTypeToK10AnswerType.FORM",
+          "value": "PICK_OPTION"
+        },
+        {
+          "key": "K10QuestionTypeToK10AnswerType.CONVERSATION",
+          "value": "PICK_OPTION"
+        },
+        {
+          "key": "K10QuestionTypeToK10AnswerType.PASSAGE",
+          "value": "PICK_OPTION"
+        },
+        {
+          "key": "K10QuestionTypeToK10AnswerType.OPPOSITE_MEANING",
+          "value": "PICK_OPTION"
+        },
+        {
+          "key": "K10QuestionTypeToK10AnswerType.CLOSEST_MEANING",
+          "value": "PICK_OPTION"
+        },
+        {
+          "key": "K10QuestionTypeToK10AnswerType.MISTAKE_CORRECTION",
+          "value": "PICK_OPTION"
+        },
+        {
+          "key": "K10QuestionTypeToK10AnswerType.REORDER",
+          "value": "PICK_OPTION"
+        },
+        {
+          "key": "K10QuestionTypeToK10AnswerType.READING",
+          "value": "PICK_OPTION"
+        },
+        {
+          "key": "K10QuestionTypeToK10AnswerType.CONTEXTUAL_UNDERSTANDING",
+          "value": "PICK_OPTION"
+        },
+        {
+          "key": "K10QuestionTypeToK10AnswerType.MULTIPLE_CHOICE",
+          "value": "PICK_OPTION"
+        },
+        {
+          "key": "K10QuestionTypeToK10AnswerType.CORRECT_INCORRECT",
+          "value": "CORRECT_INCORRECT"
+        },
+        {
+          "key": "K10QuestionTypeToK10AnswerType.T_F_NG",
+          "value": "TRUE_FALSE_NOT_GIVEN"
+        },
+        {
+          "key": "K10QuestionTypeToK10AnswerType.MATCHING",
+          "value": "PICK_OPTION"
+        },
+        {
+          "key": "K10QuestionTypeToK10AnswerType.MATCHING_WITH_BLANK",
+          "value": "PICK_OPTION"
+        },
+        {
+          "key": "K10QuestionTypeToK10AnswerType.WORD_FORMATION",
+          "value": "FILL_ANSWER"
+        },
+        {
+          "key": "K10QuestionTypeToK10AnswerType.SENTENCE_TRANSFORMATION",
+          "value": "FILL_ANSWER"
+        },
+        {
+          "key": "K10QuestionTypeToK10AnswerType.FORM_COMPLETION",
+          "value": "FILL_ANSWER"
+        },
+        {
+          "key": "K10QuestionTypeToK10AnswerType.SAME_WORD_GAP_FILL",
+          "value": "FILL_ANSWER"
+        },
+        {
+          "key": "K10QuestionTypeToK10AnswerType.SENTENCE_COMPLETION",
+          "value": "FILL_ANSWER"
+        },
+        {
+          "key": "K10QuestionTypeToK10AnswerType.PARAGRAPH_COMPLETION",
+          "value": "FILL_ANSWER"
+        },
+        {
+          "key": "K10QuestionTypeToK10AnswerType.ERROR_IDENTIFICATION",
+          "value": "FILL_ANSWER"
+        },
+        {
+          "key": "K10QuestionTypeToK10AnswerType.ERROR_IDENTIFICATION_AND_FIX",
+          "value": "FIND_ERROR_FIXED"
+        },
+        {
+          "key": "K10QuestionTypeToK10AnswerType.WRITE_A_PARAGRAPH",
+          "value": "FREE_TEXT"
+        }
+      ]
+    },
+    {
+      "family": "k12",
+      "source": "@doltech/modules/lib/k12/constants",
+      "types": [
+        {
+          "key": "K12QuestionTypeEnum.STRESS",
+          "value": "STRESS"
+        },
+        {
+          "key": "K12QuestionTypeEnum.PRONUNCIATION",
+          "value": "PRONUNCIATION"
+        },
+        {
+          "key": "K12QuestionTypeEnum.BASIC",
+          "value": "BASIC"
+        },
+        {
+          "key": "K12QuestionTypeEnum.FORM",
+          "value": "FORM"
+        },
+        {
+          "key": "K12QuestionTypeEnum.CONVERSATION",
+          "value": "CONVERSATION"
+        },
+        {
+          "key": "K12QuestionTypeEnum.PASSAGE",
+          "value": "PASSAGE"
+        },
+        {
+          "key": "K12QuestionTypeEnum.OPPOSITE_MEANING",
+          "value": "OPPOSITE_MEANING"
+        },
+        {
+          "key": "K12QuestionTypeEnum.CLOSEST_MEANING",
+          "value": "CLOSEST_MEANING"
+        },
+        {
+          "key": "K12QuestionTypeEnum.MISTAKE_CORRECTION",
+          "value": "MISTAKE_CORRECTION"
+        },
+        {
+          "key": "K12QuestionTypeEnum.REORDER",
+          "value": "REORDER"
+        },
+        {
+          "key": "K12QuestionTypeEnum.READING",
+          "value": "READING"
+        },
+        {
+          "key": "K12QuestionTypeEnum.SENTENCE_REWRITING",
+          "value": "SENTENCE_REWRITING"
+        },
+        {
+          "key": "K12QuestionTypeEnum.SENTENCE_COMBINING",
+          "value": "SENTENCE_COMBINING"
+        },
+        {
+          "key": "K12QuestionTypeEnum.SENTENCE_ORDERING",
+          "value": "SENTENCE_ORDERING"
+        },
+        {
+          "key": "QuestionLayoutEnum.ONE_ROW",
+          "value": "ONE_ROW"
+        },
+        {
+          "key": "QuestionLayoutEnum.TWO_ROWS",
+          "value": "TWO_ROWS"
+        },
+        {
+          "key": "QuestionLayoutEnum.FOUR_ROWS",
+          "value": "FOUR_ROWS"
+        },
+        {
+          "key": "MathQuestionTypeEnum.MULTIPLE_CHOICE",
+          "value": "MULTIPLE_CHOICE"
+        },
+        {
+          "key": "MathQuestionTypeEnum.SELF_RESPONSIVE",
+          "value": "SHORT_ANSWER"
+        },
+        {
+          "key": "MathQuestionTypeEnum.TRUE_FALSE_STATEMENTS",
+          "value": "TRUE_FALSE_STATEMENT"
+        }
+      ]
+    },
+    {
+      "family": "g12",
+      "source": "@doltech/modules/lib/g12/constants",
+      "types": [
+        {
+          "key": "G12QuestionDisplayTypeEnum.NOTICE_COMPLETION",
+          "value": "NOTICE_COMPLETION"
+        },
+        {
+          "key": "G12QuestionDisplayTypeEnum.LEAFLET_COMPLETION",
+          "value": "LEAFLET_COMPLETION"
+        },
+        {
+          "key": "G12QuestionDisplayTypeEnum.PASSAGE_COMPLETION",
+          "value": "PASSAGE_COMPLETION"
+        },
+        {
+          "key": "G12QuestionDisplayTypeEnum.SENTENCE_ARRANGEMENT",
+          "value": "SENTENCE_ARRANGEMENT"
+        },
+        {
+          "key": "G12QuestionDisplayTypeEnum.EIGHT_QUESTION_PASSAGE",
+          "value": "EIGHT_QUESTION_PASSAGE"
+        },
+        {
+          "key": "G12QuestionDisplayTypeEnum.TEN_QUESTION_PASSAGE",
+          "value": "TEN_QUESTION_PASSAGE"
+        },
+        {
+          "key": "G12QuestionDisplayTypeNameMapping.NOTICE_COMPLETION",
+          "value": "Notice Completion"
+        },
+        {
+          "key": "G12QuestionDisplayTypeNameMapping.LEAFLET_COMPLETION",
+          "value": "Leaflet Completion"
+        },
+        {
+          "key": "G12QuestionDisplayTypeNameMapping.PASSAGE_COMPLETION",
+          "value": "Passage Completion"
+        },
+        {
+          "key": "G12QuestionDisplayTypeNameMapping.SENTENCE_ARRANGEMENT",
+          "value": "Sentence Arrangement"
+        },
+        {
+          "key": "G12QuestionDisplayTypeNameMapping.EIGHT_QUESTION_PASSAGE",
+          "value": "8-question passage"
+        },
+        {
+          "key": "G12QuestionDisplayTypeNameMapping.TEN_QUESTION_PASSAGE",
+          "value": "10-question passage"
+        },
+        {
+          "key": "G12EnglishSubQuestionDisplayType.RELATIVE_CLAUSE",
+          "value": "RELATIVE_CLAUSE"
+        },
+        {
+          "key": "G12EnglishSubQuestionDisplayType.WORD_FORM",
+          "value": "WORD_FORM"
+        },
+        {
+          "key": "G12EnglishSubQuestionDisplayType.COLLOCATION",
+          "value": "COLLOCATION"
+        },
+        {
+          "key": "G12EnglishSubQuestionDisplayType.DETERMINERS",
+          "value": "DETERMINERS"
+        },
+        {
+          "key": "G12EnglishSubQuestionDisplayType.PREPOSITION",
+          "value": "PREPOSITION"
+        },
+        {
+          "key": "G12EnglishSubQuestionDisplayType.CONJUNCTION",
+          "value": "CONJUNCTION"
+        },
+        {
+          "key": "G12EnglishSubQuestionDisplayType.SYNONYMS",
+          "value": "SYNONYMS"
+        },
+        {
+          "key": "G12EnglishSubQuestionDisplayType.ANTONYMS",
+          "value": "ANTONYMS"
+        },
+        {
+          "key": "G12EnglishSubQuestionDisplayType.TRUE_NOT_TRUE",
+          "value": "TRUE_NOT_TRUE"
+        },
+        {
+          "key": "G12EnglishSubQuestionDisplayType.MATCHING_INFO",
+          "value": "MATCHING_INFO"
+        },
+        {
+          "key": "G12EnglishSubQuestionDisplayType.PARAPHRASE",
+          "value": "PARAPHRASE"
+        },
+        {
+          "key": "G12EnglishSubQuestionDisplayType.REFERENCING",
+          "value": "REFERENCING"
+        },
+        {
+          "key": "G12EnglishSubQuestionDisplayType.DETAIL",
+          "value": "DETAIL"
+        },
+        {
+          "key": "G12EnglishSubQuestionDisplayType.SUMMARY",
+          "value": "SUMMARY"
+        },
+        {
+          "key": "G12EnglishSubQuestionDisplayType.NOT_MENTIONED",
+          "value": "NOT_MENTIONED"
+        },
+        {
+          "key": "G12EnglishSubQuestionDisplayType.VOCABULARY",
+          "value": "VOCABULARY"
+        },
+        {
+          "key": "G12EnglishSubQuestionDisplayType.SENTENCE_ADDING",
+          "value": "SENTENCE_ADDING"
+        },
+        {
+          "key": "G12EnglishSubQuestionDisplayTypeNameMapping.RELATIVE_CLAUSE",
+          "value": "Relative Clause"
+        },
+        {
+          "key": "G12EnglishSubQuestionDisplayTypeNameMapping.WORD_FORM",
+          "value": "Word Form"
+        },
+        {
+          "key": "G12EnglishSubQuestionDisplayTypeNameMapping.COLLOCATION",
+          "value": "Collocation"
+        },
+        {
+          "key": "G12EnglishSubQuestionDisplayTypeNameMapping.DETERMINERS",
+          "value": "Determiners"
+        },
+        {
+          "key": "G12EnglishSubQuestionDisplayTypeNameMapping.PREPOSITION",
+          "value": "Preposition"
+        },
+        {
+          "key": "G12EnglishSubQuestionDisplayTypeNameMapping.CONJUNCTION",
+          "value": "Conjunction"
+        },
+        {
+          "key": "G12EnglishSubQuestionDisplayTypeNameMapping.SYNONYMS",
+          "value": "Synonyms"
+        },
+        {
+          "key": "G12EnglishSubQuestionDisplayTypeNameMapping.ANTONYMS",
+          "value": "Antonyms"
+        },
+        {
+          "key": "G12EnglishSubQuestionDisplayTypeNameMapping.TRUE_NOT_TRUE",
+          "value": "True/Not True"
+        },
+        {
+          "key": "G12EnglishSubQuestionDisplayTypeNameMapping.MATCHING_INFO",
+          "value": "Matching Info"
+        },
+        {
+          "key": "G12EnglishSubQuestionDisplayTypeNameMapping.PARAPHRASE",
+          "value": "Paraphrase"
+        },
+        {
+          "key": "G12EnglishSubQuestionDisplayTypeNameMapping.REFERENCING",
+          "value": "Referencing"
+        },
+        {
+          "key": "G12EnglishSubQuestionDisplayTypeNameMapping.DETAIL",
+          "value": "Detail"
+        },
+        {
+          "key": "G12EnglishSubQuestionDisplayTypeNameMapping.SUMMARY",
+          "value": "Summary"
+        },
+        {
+          "key": "G12EnglishSubQuestionDisplayTypeNameMapping.NOT_MENTIONED",
+          "value": "Not Mentioned"
+        },
+        {
+          "key": "G12EnglishSubQuestionDisplayTypeNameMapping.VOCABULARY",
+          "value": "Vocabulary"
+        },
+        {
+          "key": "G12EnglishSubQuestionDisplayTypeNameMapping.SENTENCE_ADDING",
+          "value": "Sentence Adding"
+        },
+        {
+          "key": "QuestionLayoutEnum.ONE_ROW",
+          "value": "ONE_ROW"
+        },
+        {
+          "key": "QuestionLayoutEnum.TWO_ROWS",
+          "value": "TWO_ROWS"
+        },
+        {
+          "key": "QuestionLayoutEnum.FOUR_ROWS",
+          "value": "FOUR_ROWS"
+        },
+        {
+          "key": "G12EnglishQuestionTypeEnum.STRESS",
+          "value": "STRESS"
+        },
+        {
+          "key": "G12EnglishQuestionTypeEnum.PRONUNCIATION",
+          "value": "PRONUNCIATION"
+        },
+        {
+          "key": "G12EnglishQuestionTypeEnum.BASIC",
+          "value": "BASIC"
+        },
+        {
+          "key": "G12EnglishQuestionTypeEnum.FORM",
+          "value": "FORM"
+        },
+        {
+          "key": "G12EnglishQuestionTypeEnum.CONVERSATION",
+          "value": "CONVERSATION"
+        },
+        {
+          "key": "G12EnglishQuestionTypeEnum.PASSAGE",
+          "value": "PASSAGE"
+        },
+        {
+          "key": "G12EnglishQuestionTypeEnum.OPPOSITE_MEANING",
+          "value": "OPPOSITE_MEANING"
+        },
+        {
+          "key": "G12EnglishQuestionTypeEnum.CLOSEST_MEANING",
+          "value": "CLOSEST_MEANING"
+        },
+        {
+          "key": "G12EnglishQuestionTypeEnum.MISTAKE_CORRECTION",
+          "value": "MISTAKE_CORRECTION"
+        },
+        {
+          "key": "G12EnglishQuestionTypeEnum.REORDER",
+          "value": "REORDER"
+        },
+        {
+          "key": "G12EnglishQuestionTypeEnum.READING",
+          "value": "READING"
+        },
+        {
+          "key": "G12EnglishQuestionTypeEnum.SENTENCE_REWRITING",
+          "value": "SENTENCE_REWRITING"
+        },
+        {
+          "key": "G12EnglishQuestionTypeEnum.SENTENCE_COMBINING",
+          "value": "SENTENCE_COMBINING"
+        },
+        {
+          "key": "G12EnglishQuestionTypeEnum.SENTENCE_ORDERING",
+          "value": "SENTENCE_ORDERING"
+        },
+        {
+          "key": "G12QuestionTypeEnum.MULTIPLE_CHOICE",
+          "value": "MULTIPLE_CHOICE"
+        },
+        {
+          "key": "G12QuestionTypeEnum.SELF_RESPONSIVE",
+          "value": "SHORT_ANSWER"
+        },
+        {
+          "key": "G12QuestionTypeEnum.TRUE_FALSE_STATEMENTS",
+          "value": "TRUE_FALSE_STATEMENT"
+        },
+        {
+          "key": "G12QuestionTypeEnum.MIX",
+          "value": "MIX"
+        },
+        {
+          "key": "G12SectionTypeMappingQuestionType.SESSION_1",
+          "value": "MULTIPLE_CHOICE"
+        },
+        {
+          "key": "G12SectionTypeMappingQuestionType.SESSION_2",
+          "value": "TRUE_FALSE_STATEMENT"
+        },
+        {
+          "key": "G12SectionTypeMappingQuestionType.SESSION_3",
+          "value": "SHORT_ANSWER"
+        }
+      ]
+    },
+    {
+      "family": "hsa",
+      "source": "@doltech/modules/lib/hsa/shared/constants",
+      "types": [
+        {
+          "key": "QuestionLayoutEnum.ONE_ROW",
+          "value": "ONE_ROW"
+        },
+        {
+          "key": "QuestionLayoutEnum.TWO_ROWS",
+          "value": "TWO_ROWS"
+        },
+        {
+          "key": "QuestionLayoutEnum.FOUR_ROWS",
+          "value": "FOUR_ROWS"
+        },
+        {
+          "key": "MathQuestionTypeEnum.MULTIPLE_CHOICE",
+          "value": "MULTIPLE_CHOICE"
+        },
+        {
+          "key": "MathQuestionTypeEnum.MULTIPLE_SELECTION",
+          "value": "MULTIPLE_SELECTION"
+        },
+        {
+          "key": "MathQuestionTypeEnum.SELF_RESPONSIVE",
+          "value": "SELF_RESPONSIVE"
+        },
+        {
+          "key": "MathQuestionTypeEnum.TRUE_FALSE_STATEMENTS",
+          "value": "TRUE_FALSE_STATEMENT"
+        },
+        {
+          "key": "MathQuestionTypeEnum.DRAG_AND_DROP",
+          "value": "DRAG_AND_DROP"
+        },
+        {
+          "key": "MathQuestionTypeEnum.GAP_FILL",
+          "value": "GAP_FILL"
+        }
+      ]
+    }
+  ]
+}
