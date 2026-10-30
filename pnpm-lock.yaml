@@ -228,6 +228,61 @@ importers:
         specifier: 3.2.4
         version: 3.2.4(@types/node@22.20.5)(jiti@2.7.0)(jsdom@27.0.0)(lightningcss@1.32.0)(tsx@4.23.15)(yaml@2.9.1)
 
+  app/remotes/authoring:
+    dependencies:
+      '@tanstack/react-query':
+        specifier: 'catalog:'
+        version: 5.104.3(react@19.3.0)
+      '@wakii/fe-shared':
+        specifier: workspace:*
+        version: link:../../shared
+      '@wakii/ui-kit':
+        specifier: latest
+        version: 2.0.2(@fullcalendar/core@6.1.22)(@fullcalendar/daygrid@6.1.22(@fullcalendar/core@6.1.22))(@fullcalendar/interaction@6.1.22(@fullcalendar/core@6.1.22))(@tiptap/react@3.32.0(@floating-ui/dom@1.8.0)(@tiptap/core@3.32.0(@tiptap/pm@3.32.0))(@tiptap/pm@3.32.0)(@types/react-dom@19.2.3(@types/react@19.2.2))(@types/react@19.2.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(@tiptap/starter-kit@3.32.0)(chart.js@4.5.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(swiper@14.3.0)(zod@4.6.7)
+      react:
+        specifier: 'catalog:'
+        version: 19.3.0
+      react-dom:
+        specifier: 'catalog:'
+        version: 19.3.0(react@19.3.0)
+    devDependencies:
+      '@module-federation/enhanced':
+        specifier: 'catalog:'
+        version: 0.21.6(@rspack/core@1.7.12)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3)
+      '@rspack/cli':
+        specifier: 1.7.12
+        version: 1.7.12(@rspack/core@1.7.12)(@types/express@4.17.25)
+      '@rspack/core':
+        specifier: 'catalog:'
+        version: 1.7.12
+      '@tailwindcss/postcss':
+        specifier: ^4.3.3
+        version: 4.3.3
+      '@testing-library/jest-dom':
+        specifier: 6.9.0
+        version: 6.9.0
+      '@testing-library/react':
+        specifier: 16.3.0
+        version: 16.3.0(@testing-library/dom@10.4.2)(@types/react-dom@19.2.3(@types/react@19.2.2))(@types/react@19.2.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@types/react':
+        specifier: 19.2.2
+        version: 19.2.2
+      '@types/react-dom':
+        specifier: 19.2.3
+        version: 19.2.3(@types/react@19.2.2)
+      jsdom:
+        specifier: 27.0.0
+        version: 27.0.0
+      postcss-loader:
+        specifier: ^8.2.1
+        version: 8.2.1(@rspack/core@1.7.12)(postcss@8.5.29)(typescript@5.9.3)
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+      vitest:
+        specifier: 3.2.4
+        version: 3.2.4(@types/node@22.20.5)(jiti@2.7.0)(jsdom@27.0.0)(lightningcss@1.32.0)(tsx@4.23.15)(yaml@2.9.1)
+
   app/remotes/exams:
     dependencies:
       '@wakii/fe-shared':

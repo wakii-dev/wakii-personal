@@ -18,6 +18,7 @@ Port cố định, giá trị dev = giá trị compose (override được qua `.
 | auth-bridge | 3005 | Fastify + TS (S2 T3 — exchange fb→wakii; transitional, REMOVED at S6) |
 | jwt-check | 8092 | **compose-internal only** (không host port) — gateway sidecar dual-issuer presence check (S2 T3) |
 | postgres | 5432 | Postgres 16 |
+| `remote authoring` (FE) | 4004 | dev server; gateway `/remotes/authoring/` |
 | pdf-svc | 3003 | Fastify + TS |
 | `remote ai-mock-test` (FE) | 4003 | dev server; gateway `/remotes/ai-mock-test/` |
 | ai-grading-svc | 3002 | Fastify + TS |
