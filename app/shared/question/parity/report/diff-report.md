@@ -1,6 +1,6 @@
 # Visual parity report — @wakii/question renderers (S3a-T2 Step 4)
 
-Chạy: 2026-10-30T17:36:12.440Z · ngưỡng **2% px khác nhau = LAYOUT-EQUIVALENT pass** (không pixel-perfect) · compare mode
+Chạy: 2026-10-30T18:33:14.500Z · ngưỡng **2% px khác nhau = LAYOUT-EQUIVALENT pass** (không pixel-perfect) · compare mode
 
 | Renderer | Mode | Status | Diff px | Baseline | Screenshot mới |
 |---|---|---|---|---|---|

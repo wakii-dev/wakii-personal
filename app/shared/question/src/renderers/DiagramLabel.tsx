@@ -1,19 +1,24 @@
-// Diagram label completion — VARIANT S5 + toạ độ (§21.2: S5+Spots, positioned
-// blanks on image; DIAGRAM_LABEL_COMPLETION / FLOW_CHART_COMPLEX alias).
-// Blank có x/y (PHẦN TRĂM 0–100 so với khung ảnh — schema BlankSchema x,y)
-// → input định vị tuyệt đối trên ảnh; ảnh lấy từ node `image` trong editorValue
-// (legacy gắn media vào AST, không phải field schema riêng).
-// Không có x/y đủ cặp → rơi về TextBlank (layout-equivalent fallback).
+// Diagram label completion — VARIANT S5 + toạ độ (§21.2: S5+Spots,
+// DIAGRAM_LABEL_COMPLETION). doltech DiagramLabelCompletionAnswerV2 (libs/
+// modules/src/lib/student-do-test-questions/TestQuestionV2/): ẢNH CHỈ CÓ MARKER
+// SỐ (SpotItem/SpotOrder — tròn 24px nền đen chữ trắng), inputs nằm TRONG
+// phần text bên cạnh/dưới ảnh ("input-blank" — Blank underline + QuestionV2 số),
+// KHÔNG phải input đặt trên ảnh. Blank có x/y → marker số trên ảnh + 1 hàng
+// input trong cột đáp án; blank không toạ độ → inline trong AST text.
 import { useState } from 'react';
+import { useMediaQuery } from '@wakii/ui-kit';
 
 import type { QuestionRendererProps } from '../registry';
 import type { TextBlankQuestion } from '../schema/semantics';
+import { MOBILE_QUERY } from './QuestionRenderer';
+import { Q, QuestionCard, ensureStyles, stackStyle } from './shared';
 import { asSlateNodes, renderEditorValue } from './slate-view';
 import { BlankInput, TextBlank } from './TextBlank';
-import { stackStyle } from './shared';
 
 export function DiagramLabel({ question, value, onChange, disabled }: QuestionRendererProps) {
+  ensureStyles();
   const q = question as TextBlankQuestion;
+  const mobile = useMediaQuery(MOBILE_QUERY);
   const positioned = q.blanks.filter((b) => typeof b.x === 'number' && typeof b.y === 'number');
   const answers = (Array.isArray(value) ? value : []).filter(
     (a) => a && typeof a === 'object',
@@ -57,49 +62,72 @@ export function DiagramLabel({ question, value, onChange, disabled }: QuestionRe
   );
 
   return (
-    <div style={stackStyle}>
-      <div style={{ position: 'relative', minHeight: frameReady ? undefined : 240 }}>
-        {imageSrc && (
-          <img
-            src={imageSrc}
-            alt={typeof imageNode?.alt === 'string' ? imageNode.alt : 'Diagram'}
-            onLoad={() => setFrameReady(true)}
-            style={{ width: '100%', maxWidth: 640, borderRadius: 8, display: 'block' }}
-          />
-        )}
-        {!imageSrc && (
-          <div
-            style={{
-              width: '100%',
-              maxWidth: 640,
-              height: 240,
-              borderRadius: 8,
-              border: '1px dashed var(--wk-color-line, #d4d4d8)',
-              background: 'var(--wk-color-s2, #f4f4f5)',
-            }}
-          />
-        )}
-        {positioned.map((blank) => (
-          <div
-            key={blank.id}
-            style={{
-              position: 'absolute',
-              left: `${blank.x}%`,
-              top: `${blank.y}%`,
-              transform: 'translate(-50%, -50%)',
-            }}
-          >
-            <BlankInput
-              no={blank.no}
-              width={96}
-              value={byBlank.get(blank.id) ?? ''}
-              disabled={disabled}
-              onChange={(text) => emit(blank.id, text)}
+    <QuestionCard mobile={mobile} testId="diagram-label-card">
+      <div className="wrapper-blank-editor" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ position: 'relative', minHeight: frameReady ? undefined : 240 }}>
+          {imageSrc && (
+            <img
+              src={imageSrc}
+              alt={typeof imageNode?.alt === 'string' ? imageNode.alt : 'Diagram'}
+              onLoad={() => setFrameReady(true)}
+              style={{ width: '100%', maxWidth: 640, borderRadius: Q.r2, display: 'block' }}
             />
-          </div>
-        ))}
+          )}
+          {!imageSrc && (
+            <div
+              style={{
+                width: '100%',
+                maxWidth: 640,
+                height: 240,
+                borderRadius: Q.r2,
+                borderWidth: 1, borderStyle: 'dashed', borderColor: Q.line,
+                background: Q.surfaceAlt,
+              }}
+            />
+          )}
+          {/* Marker số — doltech SpotOrder: tròn 24px nền đen chữ trắng bold 12 */}
+          {positioned.map((blank) => (
+            <span
+              key={blank.id}
+              className="spot-item"
+              aria-label={`Vị trí ${blank.no}`}
+              style={{
+                position: 'absolute',
+                left: `${blank.x}%`,
+                top: `${blank.y}%`,
+                transform: 'translate(-50%, -50%)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                minWidth: 24,
+                height: 24,
+                padding: '0 6px',
+                borderRadius: Q.rPill,
+                background: 'rgba(0, 0, 0, 0.8)',
+                color: '#fff',
+                fontSize: 12,
+                fontWeight: 600,
+              }}
+            >
+              {blank.no}
+            </span>
+          ))}
+        </div>
+        {/* Cột input — doltech .input-blank: Blank underline + QuestionV2 số */}
+        <div className="input-blank" style={{ ...stackStyle, gap: 8 }}>
+          {[...positioned].sort((a, b) => a.no - b.no).map((blank) => (
+            <div key={blank.id} style={{ display: 'flex', alignItems: 'center' }}>
+              <BlankInput
+                no={blank.no}
+                value={byBlank.get(blank.id) ?? ''}
+                disabled={disabled}
+                onChange={(text) => emit(blank.id, text)}
+              />
+            </div>
+          ))}
+        </div>
+        {inlineBody}
       </div>
-      {inlineBody}
-    </div>
+    </QuestionCard>
   );
 }

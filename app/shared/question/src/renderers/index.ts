@@ -20,19 +20,31 @@ export type {
 } from './types';
 export { matchingVariantOf, optionBadgeLabel } from './Matching';
 export type { MatchingVariant } from './Matching';
-export { THREE_WAY_PRESET_LABELS } from './ThreeWay';
+export { THREE_WAY_PRESET_LABELS, TRIO_ORDER } from './ThreeWay';
 export { BlankInput } from './TextBlank';
 export { DragPair, DragPairMobile } from './DragPair';
+export { formatMMSS } from './RecordAudio';
 export { formatSec, useQuestionRecorder } from './useQuestionRecorder';
 export { asSlateNodes, astHasTable, blankIdOf, isBlankNode, renderEditorValue } from './slate-view';
 export type { SlateNode } from './slate-view';
 export {
+  // primitives doltech-port (S3a-T2b parity) — sắp chữ cái
+  AnswerNode,
+  BankChipStyle,
+  CircleCheckbox,
+  CircleRadio,
+  DragGlyph,
+  OptionContent,
+  OptionRow,
+  OptionSelectItem,
+  Q,
+  QUESTION_STYLES_CSS,
+  QUESTION_STYLES_ID,
+  QuestionCard,
+  QuestionNo,
+  ensureStyles,
   numberToABC,
   numberToRoman,
-  KeyBadge,
-  OptionContent,
-  removeBy,
-  upsertBy,
 } from './shared';
 
 registerAllRenderers();

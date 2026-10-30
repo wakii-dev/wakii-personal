@@ -118,10 +118,25 @@ describe('MultiChoice (S2)', () => {
     expect(onChange).toHaveBeenCalledWith(['a', 'c']);
   });
 
-  it('đạt maxSelectedOptions → option chưa tick bị disabled', () => {
-    render(<QuestionRenderer question={multiChoice} value={['a', 'b']} onChange={() => {}} />);
-    expect(screen.getByRole('checkbox', { name: /Lựa chọn C/i })).toBeDisabled();
-    expect(screen.getByRole('checkbox', { name: /Lựa chọn A/i })).toBeEnabled();
+  // doltech multiple-answer-progress.store.setUserAnswers: đủ cap → click
+  // option mới là NO-OP, option KHÔNG bao giờ disabled (QuestionCheckbox chỉ
+  // nhìn selected/state).
+  it('đạt maxSelectedOptions → click option mới KHÔNG đổi state, không disable', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<QuestionRenderer question={multiChoice} value={['a', 'b']} onChange={onChange} />);
+    const unticked = screen.getByRole('checkbox', { name: /Lựa chọn C/i });
+    expect(unticked).toBeEnabled();
+    await user.click(unticked);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('tick trùng option đã chọn → gỡ (toggle off luôn cho phép)', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<QuestionRenderer question={multiChoice} value={['a', 'b']} onChange={onChange} />);
+    await user.click(screen.getByRole('checkbox', { name: /Lựa chọn A/i }));
+    expect(onChange).toHaveBeenCalledWith(['b']);
   });
 });
 
@@ -148,24 +163,27 @@ describe('ThreeWay (S3)', () => {
 // ── S4 matching family — MỘT renderer tham số hoá ────────────────────────────
 
 describe('Matching (S4 — 4 legacy near-dupe gộp 1)', () => {
-  it('MATCHING_HEADING → variant heading + nhãn roman; select → onChange', async () => {
+  it('MATCHING_HEADING → UI rows: bank "List of heading" + pill Drop or Select; chọn → onChange', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(<QuestionRenderer question={matching} value={undefined} onChange={onChange} />);
-    expect(screen.getByText(/Headings/)).toBeInTheDocument();
-    // chọn option cho statement 1 — label "Heading I" (roman)
-    await user.click(screen.getByLabelText(/Chọn heading cho phát biểu 1/i));
-    await user.click(screen.getByRole('option', { name: /^Heading I$/ }));
+    // doltech HeadingDraggable optionTitle="List of heading" (uppercase CSS)
+    expect(screen.getByText(/List of heading/i)).toBeInTheDocument();
+    // pill DropOrSelect trống → text literal "Drop or Select" (DropOrSelect.tsx)
+    expect(screen.getAllByText('Drop or Select')).toHaveLength(2);
+    await user.click(screen.getByLabelText('Chọn đáp án cho phát biểu 1'));
+    await user.click(screen.getByRole('option', { name: /The beginnings of a drink/ }));
     expect(onChange).toHaveBeenCalledWith([{ statementId: 'p1', optionKey: 'h1' }]);
   });
 
-  it('MATCHING_PARAGRAPH → variant paragraph (abc) — cùng renderer, chỉ config khác', async () => {
+  it('MATCHING_PARAGRAPH → UI matrix (MatchingTableSelection): ô tick per option', async () => {
     const user = userEvent.setup();
+    const onChange = vi.fn();
     const q = parseQuestion({ ...matching, type: 'MATCHING_PARAGRAPH' });
-    render(<QuestionRenderer question={q} value={undefined} onChange={() => {}} />);
-    expect(screen.getByText(/Paragraphs/)).toBeInTheDocument();
-    await user.click(screen.getByLabelText(/Chọn paragraph cho phát biểu 1/i));
-    expect(screen.getByRole('option', { name: /^Paragraph A$/ })).toBeInTheDocument();
+    render(<QuestionRenderer question={q} value={undefined} onChange={onChange} />);
+    expect(screen.getAllByRole('checkbox')).toHaveLength(4); // 2 statements × 2 options
+    await user.click(screen.getByRole('checkbox', { name: /Talks about the origin of tea\. — A/ }));
+    expect(onChange).toHaveBeenCalledWith([{ statementId: 'p1', optionKey: 'h1' }]);
   });
 
   it('allowReuse=false → option đã dùng bị khoá ở statement khác', async () => {
@@ -177,8 +195,8 @@ describe('Matching (S4 — 4 legacy near-dupe gộp 1)', () => {
         onChange={() => {}}
       />,
     );
-    await user.click(screen.getByLabelText(/Chọn heading cho phát biểu 2/i));
-    const taken = screen.getByRole('option', { name: /^Heading I$/ });
+    await user.click(screen.getByLabelText('Chọn đáp án cho phát biểu 2'));
+    const taken = screen.getByRole('option', { name: /The beginnings of a drink/ });
     expect(taken).toHaveAttribute('aria-disabled', 'true');
   });
 });
@@ -216,28 +234,35 @@ describe('TableCompletion (variant S5)', () => {
 });
 
 describe('DiagramLabel (variant S5 + toạ độ)', () => {
-  it('blank x/y → input định vị tuyệt đối theo %', () => {
+  // doltech DiagramLabelCompletionAnswerV2: ảnh CHỈ có marker số (SpotOrder),
+  // inputs nằm trong cột .input-blank — KHÔNG đặt input trên ảnh.
+  it('blank x/y → marker số trên ảnh + input nằm trong cột .input-blank', () => {
     render(<QuestionRenderer question={diagramLabel} value={undefined} onChange={() => {}} />);
-    const input = screen.getByLabelText('Ô trống 1').closest('div');
-    expect(input).toHaveStyle({ left: '30%', top: '20%' });
+    const marker = screen.getByLabelText('Vị trí 1');
+    expect(marker).toHaveStyle({ position: 'absolute', left: '30%', top: '20%' });
+    // SpotOrder tròn: borderRadius = var(--r-pill)
+    expect(marker.style.borderRadius).toContain('--r-pill');
+    const input = screen.getByLabelText('Ô trống 1');
+    expect(input.closest('.input-blank')).toBeInTheDocument();
+    expect(input.closest('.input-blank')).not.toContain(marker);
   });
 });
 
 // ── S6 / S7 (+ mobileVariant policy) / S8 / S9 / S10 ─────────────────────────
 
 describe('SelectIntoBlank (S6)', () => {
-  it('dropdown per blank + bank; chọn → onChange', async () => {
+  it('pill Select answer + popover option; chọn → onChange', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(<QuestionRenderer question={selectIntoBlank} value={undefined} onChange={onChange} />);
-    await user.click(screen.getByLabelText(/Chọn đáp án cho ô trống 1/i));
-    await user.click(screen.getByRole('option', { name: 'Tokyo' }));
+    await user.click(screen.getByLabelText('Chọn đáp án cho ô trống 1'));
+    await user.click(screen.getByRole('option', { name: /Tokyo/ }));
     expect(onChange).toHaveBeenCalledWith([{ blankId: 'bl1', optionKey: 'o1' }]);
   });
 });
 
 describe('DragPair (S7 — mobileVariant duy nhất theo policy)', () => {
-  it('desktop: render ảnh + spots + bank chip; click chip đã đặt → gỡ', async () => {
+  it('desktop: ảnh + spot pill (đã đặt → text + × gỡ); xóa → onChange []', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(
@@ -248,12 +273,14 @@ describe('DragPair (S7 — mobileVariant duy nhất theo policy)', () => {
       />,
     );
     expect(screen.getByRole('img', { name: 'Question' })).toBeInTheDocument();
-    // spot 1 đã đặt — bấm để gỡ về bank
-    await user.click(screen.getByRole('button', { name: /Vị trí 1 — đã đặt/i }));
+    // spot 1 đã đặt — × gỡ (RemoveItem doltech) trả option về bank
+    await user.click(screen.getByRole('button', { name: 'Gỡ đáp án vị trí 1' }));
     expect(onChange).toHaveBeenCalledWith([]);
   });
 
-  it('forceMobile → tap-select: tap chip → tap spot → payload', async () => {
+  // doltech DoTestDragInAnswerMobileV2: marker số trên ảnh + list "ANSWERS"
+  // per spot (QuestionItemSelectBordered) — tap pill → popover chọn.
+  it('forceMobile → marker số trên ảnh + pill Select answer → popover → payload', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(
@@ -264,20 +291,25 @@ describe('DragPair (S7 — mobileVariant duy nhất theo policy)', () => {
         forceMobile={true}
       />,
     );
-    await user.click(screen.getByRole('button', { name: /Lựa chọn X1/i }));
-    await user.click(screen.getByRole('button', { name: /Vị trí 2 — trống/i }));
+    expect(screen.getByText('ANSWERS')).toBeInTheDocument();
+    await user.click(screen.getByLabelText('Chọn đáp án cho vị trí 2'));
+    await user.click(screen.getByRole('option', { name: /Lựa chọn X1/ }));
     expect(onChange).toHaveBeenCalledWith([{ spotId: 'sp2', optionKey: 'x1' }]);
   });
 });
 
 describe('OrderedList (S8)', () => {
-  it('hiển thị userSequence; ▲ đổi chỗ → onChange(arrayMove)', async () => {
-    const user = userEvent.setup();
-    const onChange = vi.fn();
-    render(<QuestionRenderer question={orderedList} value={['k2', 'k1', 'k3']} onChange={onChange} />);
-    expect(screen.getByText('Add tea leaves')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Mục 2 lên trên' }));
-    expect(onChange).toHaveBeenCalledWith(['k1', 'k2', 'k3']);
+  // doltech AnswerArrangement: kéo TOÀN row (SortableItem) + KeyboardSensor —
+  // KHÔNG có nút ▲▼; row duy nhất tương tác = chính sortable row (dnd-kit
+  // gắn role="button" + aria-roledescription="sortable").
+  it('hiển thị userSequence như các row sortable; KHÔNG nút ▲▼ (doltech)', () => {
+    render(<QuestionRenderer question={orderedList} value={['k2', 'k1', 'k3']} onChange={() => {}} />);
+    const rows = screen.getAllByRole('button').filter((el) => el.getAttribute('aria-roledescription') === 'sortable');
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toHaveTextContent('Add tea leaves');
+    expect(rows[1]).toHaveTextContent('Boil water');
+    // không còn nút mũi tên lên/xuống của v1
+    expect(screen.queryByRole('button', { name: /lên trên|xuống dưới/i })).not.toBeInTheDocument();
   });
 
   it('chưa trả lời → fallback thứ tự items gốc', () => {
@@ -297,7 +329,9 @@ describe('RecordAudio (S9)', () => {
 });
 
 describe('Categorize (S10)', () => {
-  it('tap item → tap bucket → onChange assignment', async () => {
+  // doltech VocabCategorizePage: click-option → click-category (state
+  // click-option/click-category của ExerciseCategoryCard).
+  it('tap item → tap category → onChange assignment', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(<QuestionRenderer question={categorize} value={undefined} onChange={onChange} />);

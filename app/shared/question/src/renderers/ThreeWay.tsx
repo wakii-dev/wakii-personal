@@ -1,13 +1,13 @@
-// S3 three-way — trio 3 radio mỗi statement (§21.1). Legacy định nghĩa 5 chỗ
-// (TFN/YNN/CORRECT_INCORRECT/T_F_NG/TRUE_FALSE_STATEMENTS — §21.4 #2) → 1
-// renderer, preset chỉ đổi nhãn cột. Layout: wide = dòng (statement + 3 radio),
-// hẹp = stacked (CSS grid responsive-first, không cần mobileVariant — cùng
-// interaction).
-import { RadioGroup } from '@wakii/ui-kit';
+// S3 three-way — doltech TFNAnswer/YNNAnswer (libs/modules/src/lib/student-do-
+// test-questions/TFNAnswer.tsx) = styled(SingleAnswer): options True/False/Not
+// Given là 3 radio rows doltech — MỖI statement 1 block "đề + 3 row". Preset
+// chỉ đổi nhãn; thứ tự cột true→false→not-given giữ nguyên TRIO_ORDER.
+import { useMediaQuery } from '@wakii/ui-kit';
 
 import type { ThreeWayPreset, ThreeWayQuestion, TriState } from '../schema/semantics';
 import type { QuestionRendererProps } from '../registry';
-import { stackStyle } from './shared';
+import { MOBILE_QUERY } from './QuestionRenderer';
+import { CircleRadio, OptionRow, QuestionCard, QuestionNo, ensureStyles, stackStyle, text14 } from './shared';
 
 /** Nhãn cột mặc định theo preset — `labels` trên question override. */
 export const THREE_WAY_PRESET_LABELS: Record<
@@ -20,10 +20,12 @@ export const THREE_WAY_PRESET_LABELS: Record<
   'true-not-true': { true: 'True', false: 'Not True', notGiven: 'Not Given' },
 };
 
-const TRIO_ORDER: TriState[] = ['true', 'false', 'not-given'];
+export const TRIO_ORDER: TriState[] = ['true', 'false', 'not-given'];
 
 export function ThreeWay({ question, value, onChange, disabled }: QuestionRendererProps) {
+  ensureStyles();
   const q = question as ThreeWayQuestion;
+  const mobile = useMediaQuery(MOBILE_QUERY);
   const labels = q.labels ?? THREE_WAY_PRESET_LABELS[q.preset];
   const byStatement = new Map(
     (Array.isArray(value) ? value : [])
@@ -40,40 +42,55 @@ export function ThreeWay({ question, value, onChange, disabled }: QuestionRender
   }
 
   return (
-    <div style={stackStyle}>
+    <QuestionCard mobile={mobile} testId="three-way-card">
       {q.statements.map((st, i) => {
         const current = byStatement.get(st.id);
         return (
-          <div
-            key={st.id}
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'minmax(240px, 1fr) auto',
-              gap: '4px 16px',
-              alignItems: 'center',
-            }}
-          >
-            <span style={{ color: 'var(--wk-color-ink2, #3f3f46)' }}>
-              {i + 1}. {st.text}
+          <div key={st.id} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <span style={{ ...text14, fontWeight: 600, display: 'flex', gap: 8 }}>
+              <QuestionNo no={i + 1} />
+              {st.text}
             </span>
-            <RadioGroup
-              aria-label={st.text}
-              value={typeof current === 'string' ? current : undefined}
-              disabled={disabled}
-              onChange={(next) => {
-                const map = new Map(byStatement);
-                map.set(st.id, next as TriState);
-                emit(map);
-              }}
-              options={TRIO_ORDER.map((value) => ({
-                value,
-                // TriState 'not-given' ↔ key labels.notGiven (schema labels shape)
-                label: labels[value === 'not-given' ? 'notGiven' : value],
-              }))}
-            />
+            <div role="radiogroup" aria-label={st.text} style={stackStyle}>
+              {TRIO_ORDER.map((trio) => {
+                const isSel = current === trio;
+                return (
+                  <OptionRow
+                    key={trio}
+                    as="label"
+                    selected={isSel}
+                    disabled={disabled}
+                    onSelect={() => {
+                      const map = new Map(byStatement);
+                      map.set(st.id, trio);
+                      emit(map);
+                    }}
+                    circle={
+                      <>
+                        <input
+                          type="radio"
+                          name={`${q.uuid}-${st.id}`}
+                          checked={isSel}
+                          disabled={disabled}
+                          onChange={() => {
+                            const map = new Map(byStatement);
+                            map.set(st.id, trio);
+                            emit(map);
+                          }}
+                          style={{ position: 'absolute', opacity: 0, width: 1, height: 1, margin: 0 }}
+                        />
+                        <CircleRadio selected={isSel} />
+                      </>
+                    }
+                  >
+                    {labels[trio === 'not-given' ? 'notGiven' : trio]}
+                  </OptionRow>
+                );
+              })}
+            </div>
           </div>
         );
       })}
-    </div>
+    </QuestionCard>
   );
 }

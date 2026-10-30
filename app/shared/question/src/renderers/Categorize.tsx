@@ -1,11 +1,20 @@
-// S10 categorize — item → bucket (§21.1 "drag-to-bucket"). Legacy: VOCAB_CATEGORIZE
-// (1 key — vocabulary quiz). Không có dedicated mobile trong legacy → responsive
-// MỘT component: desktop drag (@dnd-kit), touch/a11y = tap item → tap bucket
-// (affordance luôn sẵn, không phải mobileVariant — policy Step 3).
+// S10 categorize — doltech VocabCategorizePage (libs/modules/src/lib/
+// entrance-test-junior/shared/exercises-question/VocabCategorizePage/):
+// option cards (ExerciseDragAndDropOptionCardLayout radius 12 padding
+// `8px 16px 8px 4px`, selected → tint + viền accent) + category cards
+// (ExerciseCategoryCardLayout radius 24, tiêu đề bold/20-28 căn giữa,
+// drag-over → viền accent). Interaction 1:1 3 state: drag / click-option →
+// click-category / click-category = huỷ chọn; gán lại MOVE item
+// (vocab-categorize-progress-model.setUserAnswers lọc answerKey cũ rồi thêm);
+// option đã dùng ẨN khỏi bank + empty state dashed khi hết.
+// KHÔNG có remove-by-click trong doltech V2 — 1:1 (unassign = không có).
 import { useState } from 'react';
 import {
   DndContext,
+  KeyboardSensor,
+  MouseSensor,
   PointerSensor,
+  TouchSensor,
   useDraggable,
   useDroppable,
   useSensor,
@@ -15,98 +24,111 @@ import {
 
 import type { CategorizeQuestion } from '../schema/semantics';
 import type { QuestionRendererProps } from '../registry';
-import { OptionContent, stackStyle } from './shared';
+import { DragGlyph, OptionContent, Q, ensureStyles, text14, text14Bold } from './shared';
 
 type CategorizeValue = CategorizeQuestion['userAssignments'];
 
-function ItemChip({
+function ItemCard({
   itemId,
   content,
+  hidden,
   disabled,
   selected,
   onSelect,
 }: {
   itemId: string;
   content: unknown;
+  hidden: boolean;
   disabled?: boolean;
-  selected?: boolean;
-  onSelect?: () => void;
+  selected: boolean;
+  onSelect: () => void;
 }) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: itemId, disabled });
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: itemId,
+    disabled: disabled || hidden,
+  });
+  // dnd-kit attributes đã gắn role="button" + aria-roledescription="draggable"
+  // trên span ngoài — KHÔNG thêm role nữa (trùng accessible element).
   return (
-    <button
+    <span
       ref={setNodeRef}
-      type="button"
-      disabled={disabled}
       {...attributes}
       {...listeners}
-      onClick={onSelect}
+      onClick={disabled ? undefined : onSelect}
+      aria-pressed={selected}
+      className={`wkq-opt-card${selected ? ' selected' : ''}`}
       style={{
-        display: 'inline-flex',
+        display: hidden ? 'none' : 'inline-flex',
         alignItems: 'center',
         gap: 6,
-        padding: '4px 12px',
-        borderRadius: 999,
-        border: '1px solid var(--wk-color-line, #d4d4d8)',
-        background: selected ? 'var(--wk-color-primary-light, #dbeafe)' : 'var(--wk-color-s1, #fff)',
+        padding: '8px 16px 8px 4px',
+        borderRadius: 12,
+        borderWidth: 1, borderStyle: 'solid', borderColor: selected ? Q.accent : Q.line,
+        background: selected ? Q.tint : Q.surface,
         cursor: disabled ? 'default' : 'grab',
-        opacity: isDragging ? 0.5 : 1,
-        fontSize: 13,
+        opacity: isDragging ? 0.9 : 1,
+        boxShadow: isDragging ? Q.shadowLift : undefined,
         touchAction: 'none',
+        userSelect: 'none',
       }}
     >
-      <OptionContent content={content} />
-    </button>
+      <DragGlyph />
+      <span style={text14}>
+        <OptionContent content={content} />
+      </span>
+    </span>
   );
 }
 
-function Bucket({
+function CategoryCard({
   id,
   name,
   assigned,
+  selected,
   disabled,
-  onDropTarget,
+  onCardClick,
 }: {
   id: string;
   name: string;
   assigned: Array<{ itemId: string; content: unknown }>;
+  selected: boolean;
   disabled?: boolean;
-  onDropTarget: () => void;
+  onCardClick: () => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id, disabled });
   return (
     <div
       ref={setNodeRef}
+      role="button"
+      aria-label={name}
+      aria-disabled={disabled || undefined}
+      className={`wkq-cat${isOver || selected ? ' selected' : ''}`}
+      onClick={disabled ? undefined : onCardClick}
       style={{
-        flex: '1 1 180px',
-        minHeight: 120,
-        borderRadius: 10,
-        border: `2px dashed ${isOver ? 'var(--wk-color-primary, #2563eb)' : 'var(--wk-color-line, #d4d4d8)'}`,
-        background: isOver ? 'var(--wk-color-primary-light, #eff6ff)' : 'var(--wk-color-s2, #fafafa)',
-        padding: 10,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 6,
+        display: 'grid',
+        gridTemplateRows: 'auto minmax(0, 1fr)',
+        gap: 8,
+        padding: 12,
+        borderRadius: 24,
+        borderWidth: 1, borderStyle: 'solid', borderColor: isOver || selected ? Q.accent : Q.line,
+        background: Q.surface,
+        cursor: disabled ? 'default' : 'pointer',
       }}
     >
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={onDropTarget}
+      <span
         style={{
-          fontWeight: 600,
-          fontSize: 13,
-          background: 'transparent',
-          border: 'none',
-          padding: 0,
-          textAlign: 'left',
-          cursor: disabled ? 'default' : 'pointer',
-          color: 'var(--wk-color-ink, #18181b)',
+          ...text14Bold,
+          fontSize: 20,
+          lineHeight: '28px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '6px 0 2px',
         }}
       >
         {name}
-      </button>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+      </span>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignContent: 'flex-start', gap: 6, minHeight: 60 }}>
         {assigned.map(({ itemId, content }) => (
           <span
             key={itemId}
@@ -115,10 +137,11 @@ function Bucket({
               alignItems: 'center',
               gap: 4,
               padding: '2px 8px',
-              borderRadius: 999,
-              border: '1px solid var(--wk-color-line, #e4e4e7)',
-              background: 'var(--wk-color-s1, #fff)',
+              borderRadius: 12,
+              borderWidth: 1, borderStyle: 'solid', borderColor: Q.line,
+              background: Q.surfaceAlt,
               fontSize: 12,
+              lineHeight: '20px',
             }}
           >
             <OptionContent content={content} />
@@ -130,82 +153,104 @@ function Bucket({
 }
 
 export function Categorize({ question, value, onChange, disabled }: QuestionRendererProps) {
+  ensureStyles();
   const q = question as CategorizeQuestion;
   const assignments = (Array.isArray(value) ? value : []).filter(
     (a) => a && typeof a === 'object',
   ) as CategorizeValue;
-  const contentOf = new Map([
-    ...q.items.map((i) => [i.id, i.content] as const),
-    ...q.categories.map((c) => [c.id, c.name] as const),
-  ]);
+  const contentOf = new Map(q.items.map((i) => [i.id, i.content]));
   const [picked, setPicked] = useState<string | undefined>(undefined);
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 3, tolerance: 15, delay: 200 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
+    useSensor(KeyboardSensor),
+    useSensor(PointerSensor, { activationConstraint: { distance: 3 } }),
+  );
 
   const assignedBy = new Map(assignments.map((a) => [a.itemId, a.categoryId]));
   const pool = q.items.filter((i) => !assignedBy.has(i.id));
 
+  // doltech setUserAnswers(categoryId, answerKey): lọc entry cũ CỦA ITEM rồi
+  // thêm vào bucket mới (re-assign = MOVE).
   function assign(itemId: string, categoryId: string) {
-    // 1 item 1 category — gỡ entry cũ của item, thêm vào bucket mới
     const rest = assignments.filter((a) => a.itemId !== itemId);
     onChange([...rest, { itemId, categoryId }]);
-  }
-
-  function removeFrom(categoryId: string) {
-    onChange(assignments.filter((a) => a.categoryId !== categoryId));
   }
 
   function onDragEnd(event: DragEndEvent) {
     const itemId = event.active.id;
     const categoryId = event.over?.id;
-    if (typeof itemId === 'string' && typeof categoryId === 'string') assign(itemId, categoryId);
+    if (typeof itemId === 'string' && typeof categoryId === 'string') {
+      assign(itemId, categoryId);
+      setPicked(undefined);
+    }
   }
 
   return (
     <DndContext sensors={sensors} onDragEnd={onDragEnd}>
-      <div style={stackStyle}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, minHeight: 36 }}>
-          {pool.map((item) => (
-            <ItemChip
-              key={item.id}
-              itemId={item.id}
-              content={item.content}
-              disabled={disabled}
-              selected={picked === item.id}
-              onSelect={() => setPicked(picked === item.id ? undefined : item.id)}
-            />
-          ))}
-          {pool.length === 0 && (
-            <span style={{ fontSize: 12, color: 'var(--wk-color-ink3, #71717a)' }}>
-              Đã phân loại hết — bấm tên bucket để gỡ cả bucket.
-            </span>
+      <div style={{ display: 'grid', gap: 20, paddingTop: 12 }}>
+        {/* Option panel — doltech BlockItemVocabCategorizeOptionPanelInline */}
+        <div style={{ display: 'grid', gap: 20, justifyContent: 'start' }}>
+          <span
+            className="wkq-panel-label"
+            style={{ ...text14Bold, fontSize: 16, lineHeight: '24px', textTransform: 'uppercase', color: Q.ink2 }}
+          >
+            Đáp án ({q.items.length})
+          </span>
+          {pool.length === 0 ? (
+            <div
+              style={{
+                padding: 24,
+                borderWidth: 1, borderStyle: 'dashed', borderColor: Q.line,
+                borderRadius: 20,
+                color: Q.ink2,
+                ...text14,
+              }}
+            >
+              Đã sắp xếp xong hết đáp án.
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {pool.map((item) => (
+                <ItemCard
+                  key={item.id}
+                  itemId={item.id}
+                  content={item.content}
+                  hidden={false}
+                  disabled={disabled}
+                  selected={picked === item.id}
+                  onSelect={() => setPicked(picked === item.id ? undefined : item.id)}
+                />
+              ))}
+            </div>
           )}
         </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-          {q.categories.map((category) => (
-            <Bucket
-              key={category.id}
-              id={category.id}
-              name={category.name}
-              disabled={disabled}
-              assigned={assignments
-                .filter((a) => a.categoryId === category.id)
-                .map((a) => ({ itemId: a.itemId, content: contentOf.get(a.itemId) }))}
-              onDropTarget={() => {
-                if (picked) {
-                  assign(picked, category.id);
-                  setPicked(undefined);
-                } else {
-                  removeFrom(category.id);
-                }
-              }}
-            />
-          ))}
+        {/* Category grid — doltech BlockItemVocabCategorizeCategoryPanel
+           (≥960: 2 cột; dưới: cuộn ngang 344px — CSS class wkq-cat-grid) */}
+        <div className="wkq-cat-grid">
+          {q.categories.map((category) => {
+            const assigned = assignments
+              .filter((a) => a.categoryId === category.id)
+              .map((a) => ({ itemId: a.itemId, content: contentOf.get(a.itemId) }));
+            return (
+              <CategoryCard
+                key={category.id}
+                id={category.id}
+                name={category.name}
+                assigned={assigned}
+                selected={picked !== undefined}
+                disabled={disabled}
+                onCardClick={() => {
+                  // doltech state machine: có option picked → gán; không → chọn/huỷ bucket
+                  if (picked) {
+                    assign(picked, category.id);
+                    setPicked(undefined);
+                  }
+                }}
+              />
+            );
+          })}
         </div>
-        <span style={{ fontSize: 12, color: 'var(--wk-color-ink3, #71717a)' }}>
-          {picked
-            ? 'Chạm một bucket để gán mục đã chọn.'
-            : 'Kéo mục vào bucket — hoặc chạm mục rồi chạm bucket.'}
-        </span>
       </div>
     </DndContext>
   );
