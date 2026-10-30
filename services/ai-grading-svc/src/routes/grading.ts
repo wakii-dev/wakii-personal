@@ -3,12 +3,14 @@
 // §3.5 async contract in miniature). Persistence: in-memory for the S1
 // opening; lands in Postgres schema ai_grading when report-svc ingest wiring
 // arrives (next batch) — marked TODO-PERSIST, not forgotten.
+// Store dùng chung 2 đường enqueue (grading-events.md): HTTP POST tạo job mới
+// luôn; Kafka consumer dedupe theo envelope eventId (at-least-once replay).
 import type { FastifyInstance } from 'fastify';
 import { randomUUID, createHmac } from 'node:crypto';
 import { resolveProvider } from '../grading/external.js';
-import type { GradingKind } from '../grading/provider.js';
+import type { GradingInput, GradingKind, GradingProvider } from '../grading/provider.js';
 
-interface JobRecord {
+export interface JobRecord {
   id: string;
   attemptId: string;
   kind: GradingKind;
@@ -19,7 +21,70 @@ interface JobRecord {
   createdAt: string;
 }
 
-export function registerGradingRoutes(app: FastifyInstance, store: Map<string, JobRecord>) {
+export interface EnqueueInput {
+  attemptId: string;
+  kind: GradingKind;
+  prompt: string;
+  audioRef?: string;
+  text?: string;
+}
+
+export class GradingJobStore {
+  private readonly jobs = new Map<string, JobRecord>();
+  private readonly eventJobs = new Map<string, string>(); // envelope eventId → jobId
+
+  get size(): number {
+    return this.jobs.size;
+  }
+
+  get(id: string): JobRecord | undefined {
+    return this.jobs.get(id);
+  }
+
+  getByEvent(eventId: string): JobRecord | undefined {
+    const jobId = this.eventJobs.get(eventId);
+    return jobId ? this.jobs.get(jobId) : undefined;
+  }
+
+  /** HTTP path — client giữ jobId, không cần dedupe. */
+  create(input: EnqueueInput): JobRecord {
+    const job: JobRecord = {
+      id: randomUUID(),
+      attemptId: input.attemptId,
+      kind: input.kind,
+      status: 'queued',
+      createdAt: new Date().toISOString(),
+    };
+    this.jobs.set(job.id, job);
+    return job;
+  }
+
+  /** Kafka path — idempotent theo envelope eventId: replay trả undefined. */
+  createFromEvent(eventId: string, input: EnqueueInput): JobRecord | undefined {
+    if (this.eventJobs.has(eventId)) return undefined;
+    const job = this.create(input);
+    this.eventJobs.set(eventId, job.id);
+    return job;
+  }
+}
+
+/** Xử lý async — 202 contract in miniature (§3.5): queued giờ, kết quả qua handle.
+ *  Mutate job IN PLACE (cùng reference trong Map) — GET thấy queued → done/failed. */
+export function startJob(job: JobRecord, provider: GradingProvider, input: GradingInput): void {
+  void provider
+    .grade(input)
+    .then((out) => {
+      job.status = 'done';
+      job.provider = provider.name;
+      job.result = { score: out.score, subscores: out.subscores };
+    })
+    .catch((e: Error) => {
+      job.status = 'failed';
+      job.error = e.message.slice(0, 200);
+    });
+}
+
+export function registerGradingRoutes(app: FastifyInstance, store: GradingJobStore) {
   const providers = resolveProvider(process.env);
 
   // Short-lived speech token. Fake mode (no AZURE key) returns a dev token so
@@ -52,20 +117,9 @@ export function registerGradingRoutes(app: FastifyInstance, store: Map<string, J
       if (!provider) {
         return reply.code(422).send({ error: { code: 'NO_PROVIDER', message: `không có provider cho kind="${kind}" (mode=${process.env.GRADING_PROVIDER ?? 'fake'})` } });
       }
-      const job: JobRecord = { id: randomUUID(), attemptId, kind, status: 'queued', createdAt: new Date().toISOString() };
-      store.set(job.id, job);
+      const job = store.create({ attemptId, kind, prompt, audioRef, text });
       // Process async — 202 contract in miniature (§3.5): accepted now, result by handle.
-      void provider
-        .grade({ kind, prompt, audioRef, text })
-        .then((out) => {
-          job.status = 'done';
-          job.provider = provider.name;
-          job.result = { score: out.score, subscores: out.subscores };
-        })
-        .catch((e: Error) => {
-          job.status = 'failed';
-          job.error = e.message.slice(0, 200);
-        });
+      startJob(job, provider, { kind, prompt, audioRef, text });
       return reply.code(202).send({ jobId: job.id, status: job.status, provider: provider.name });
     }
   );

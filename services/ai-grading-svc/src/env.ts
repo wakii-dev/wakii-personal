@@ -6,6 +6,9 @@ export interface Env {
   corsDevOrigin: string; // empty = deny-by-default (conventions/07)
   logLevel: 'debug' | 'info' | 'warn' | 'error';
   dbUrl: string;
+  // OPTIONAL (conventions/09 rule 1 — lazy-connect): thiếu = grading consumer
+  // KHÔNG start (warn 1 lần), service vẫn boot — Kafka KHÔNG vào readyz.
+  kafkaBrokers: string | null;
 }
 
 const LEVELS = ['debug', 'info', 'warn', 'error'] as const;
@@ -39,5 +42,6 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     corsDevOrigin: source.CORS_DEV_ORIGIN ?? '',
     logLevel: logLevelRaw as Env['logLevel'],
     dbUrl,
+    kafkaBrokers: source.KAFKA_BROKERS?.trim() || null,
   };
 }

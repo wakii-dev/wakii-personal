@@ -8,18 +8,21 @@ import type { Env } from './env.js';
 import { aiGradingSvcLogger } from './logger.js';
 import { registerHealthRoutes } from './routes/health.js';
 import { registerItemRoutes } from './routes/items.js';
-import { registerGradingRoutes } from './routes/grading.js';
-const gradingStore = new Map<string, any>();
+import { GradingJobStore, registerGradingRoutes } from './routes/grading.js';
 import type { ItemsRepo } from './repo.js';
 
 export interface AppDeps {
   env: Env;
   /** Repository — inject an in-memory fake in tests; server.ts wires the pg implementation. */
   repo: ItemsRepo;
+  /** Grading job store — server.ts injects THE SAME store the Kafka consumer
+   *  writes into (grading-events.md); omitted → fresh store (unit tests). */
+  gradingJobStore?: GradingJobStore;
 }
 
 export function buildApp(deps: AppDeps): FastifyInstance {
   const { env, repo } = deps;
+  const gradingStore = deps.gradingJobStore ?? new GradingJobStore();
   const logger = aiGradingSvcLogger(env.logLevel);
 
   const app = Fastify({
