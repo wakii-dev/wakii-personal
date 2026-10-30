@@ -146,6 +146,7 @@ services:
         condition: service_healthy
       # gen: gated on the new service readiness
       ai-grading-svc:
+        condition: service_healthy
       report-svc:
         condition: service_healthy
     # KHÔNG healthcheck cho gateway — nginx proxy thuần, không route /readyz
