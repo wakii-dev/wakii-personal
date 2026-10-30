@@ -14,5 +14,6 @@ export function registerBuildtimeRemoteUrls(): void {
   (globalThis as Record<string, unknown>)['__REMOTE_URLS__'] = {
     tasks: __REMOTE_TASKS_URL__,
     activity: __REMOTE_ACTIVITY_URL__,
+    'ai-mock-test': __REMOTE_AI_MOCK_TEST_URL__,
   };
 }

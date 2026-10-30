@@ -29,6 +29,14 @@ export function AppRoutes() {
             </RequireAuth>
           }
         />
+        <Route
+          path="/ai-mock-test"
+          element={
+            <RequireAuth>
+              <RemoteSlot name="ai-mock-test" exposedModule="./AiMockTestPage" />
+            </RequireAuth>
+          }
+        />
         <Route path="/login" element={<LoginPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
