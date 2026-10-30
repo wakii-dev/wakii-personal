@@ -17,6 +17,7 @@ import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import type { FirebasePrincipal, FirebaseVerifier } from './firebase-verify.js';
 import { HttpError } from './http-error.js';
+import { rateLimitPreHandler } from './rate-limit.js';
 import { newRefreshToken, sha256Hex, signWakiiAccessToken, S2_REFRESH_TTL_MS } from './wakii-token.js';
 
 export interface ExchangeUser {
@@ -133,7 +134,9 @@ async function resolveUser(store: ExchangeStore, principal: FirebasePrincipal): 
 export function registerExchangeRoute(app: FastifyInstance, deps: ExchangeDeps): void {
   const { store, verifyFirebaseToken, jwtSecret } = deps;
 
-  app.post('/exchange', { schema: { body: exchangeBodySchema } }, async (request): Promise<ExchangeResponse> => {
+  // in-memory token bucket (lớp 2 — gateway limit_req là lớp 1, xem rate-limit.ts)
+  const limiter = rateLimitPreHandler();
+  app.post('/exchange', { preHandler: limiter.preHandler, schema: { body: exchangeBodySchema } }, async (request): Promise<ExchangeResponse> => {
     const { idToken } = request.body as { idToken: string };
 
     let principal: FirebasePrincipal;

@@ -13,7 +13,7 @@ const SECRET = 'test-secret-exchange';
 
 function makeEnv(): Env {
   return {
-    port: 8091,
+    port: 3005,
     databaseUrl: 'postgres://unused',
     jwtSecret: SECRET,
     firebaseProjectId: 'wakii-demo',
@@ -184,6 +184,23 @@ describe('POST /api/auth/v1/exchange', () => {
     const res = await app.inject({ method: 'POST', url: exchangeRouteMounted, payload: {} });
     expect(res.statusCode).toBe(400);
     expect(res.json().error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('token bucket in-memory (lớp 2 — ENRICH): 11 request nhanh liên tiếp → #11+ 429 RATE_LIMITED', async () => {
+    const store = new InMemoryExchangeStore();
+    const app = await build(store);
+    const statuses: number[] = [];
+    for (let i = 0; i < 12; i++) {
+      const res = await app.inject({ method: 'POST', url: exchangeRouteMounted, payload: { idToken: 'x' } });
+      statuses.push(res.statusCode);
+    }
+    // burst 10 + 1 đang rơi ngay lúc bucket sinh (10 - 1 còn lại + refill ≈ 0) —
+    // chốt: KHÔNG vượt quá burst và có 429; số 200 chính xác phụ thuộc refill ms
+    expect(statuses.filter((s) => s === 200).length).toBeLessThanOrEqual(10);
+    expect(statuses).toContain(429);
+    const last = await app.inject({ method: 'POST', url: exchangeRouteMounted, payload: { idToken: 'x' } });
+    expect(last.statusCode).toBe(429);
+    expect(last.json().error.code).toBe('RATE_LIMITED');
   });
 
   it('race adopt: uid bị gắn giữa chừng bởi request khác → re-resolve theo uid vẫn 200', async () => {

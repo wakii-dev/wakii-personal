@@ -9,7 +9,7 @@
 // Claims bắt buộc (Firebase ID token spec): iss = https://securetoken.google.
 // com/<project>, aud = <project>, sub = uid, exp. KHÔNG chấp nhận token của
 // project khác ngay cả khi signature đúng (iss/aud pin theo project id env).
-import { createRemoteJWKSet, jwtVerify, type JWTPayload, type RemoteJWKSetOptions } from 'jose';
+import { createRemoteJWKSet, jwtVerify, type JWTPayload, type JWTVerifyOptions, type RemoteJWKSetOptions } from 'jose';
 
 export interface FirebasePrincipal {
   uid: string;
@@ -34,19 +34,22 @@ export function firebaseIssuer(projectId: string): string {
  * Remote verifier — compose dùng (FIREBASE_JWKS_URL default endpoint Google).
  * JWKS_URL inject được → unit test trỏ vào fixture server cục bộ (RS256 key
  * sinh lúc test, KHÔNG commit key nào).
+ *
+ * @param projectId project Firebase; null = DEV mode (ENRICH captain S2-T3):
+ *                  chỉ verify signature JWKS + exp (Google cert là global — không
+ *                  cần biết project), BỎ qua iss/aud match. Strict iss/aud bật
+ *                  lại bằng cách set FIREBASE_PROJECT_ID (cutover Task 5).
  */
-export function createFirebaseVerifier(projectId: string, jwksUrl: string, options?: RemoteJWKSetOptions): FirebaseVerifier {
+export function createFirebaseVerifier(projectId: string | null, jwksUrl: string, options?: RemoteJWKSetOptions): FirebaseVerifier {
   const JWKS = createRemoteJWKSet(new URL(jwksUrl), options);
-  const issuer = firebaseIssuer(projectId);
+  const verifyOptions: JWTVerifyOptions = projectId
+    ? { issuer: firebaseIssuer(projectId), audience: projectId, algorithms: ['RS256'] }
+    : { algorithms: ['RS256'] }; // DEV mode — signature + exp là đủ ở đây
   return {
     async verify(idToken: string): Promise<FirebasePrincipal> {
       let payload: JWTPayload;
       try {
-        ({ payload } = await jwtVerify(idToken, JWKS, {
-          issuer,
-          audience: projectId,
-          algorithms: ['RS256'],
-        }));
+        ({ payload } = await jwtVerify(idToken, JWKS, verifyOptions));
       } catch (err) {
         // signature sai / issuer-audience lệch / hết hạn / garbage — chung một
         // kết luận 401, không phân biệt nguyên nhân cho caller (không leak).

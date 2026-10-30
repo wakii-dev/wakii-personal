@@ -38,7 +38,7 @@ docker compose -f platform/docker-compose.yml --env-file platform/.env up -d
 - remote-tasks: http://localhost:4001
 - remote-activity: http://localhost:4002
 - auth-svc: http://localhost:8090
-- auth-bridge: http://localhost:8091 (S2 — exchange Firebase→wakii, transitional)
+- auth-bridge: http://localhost:3005 (S2 — exchange Firebase→wakii, transitional)
 - node-svc: http://localhost:3001
 - postgres: localhost:5432
 - jwt-check: compose-internal only (:8092) — gateway dual-issuer sidecar, không mở ra host

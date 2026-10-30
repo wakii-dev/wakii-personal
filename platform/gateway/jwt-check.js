@@ -13,7 +13,9 @@
 //   • Fail-closed: header thiếu / JWT hỏng / issuer lạ / hết hạn / sidecar
 //     chết (auth_request 503) → request KHÔNG qua gateway.
 //
-// Issuer chấp nhận (dual-issuer S2–S6):
+// Issuer chấp nhận — dual-issuer transition S2–S6 + issuer v2 đang sống:
+//   • "auth-mock"                                    — token v2 epic auth-real (shell + e2e đang dùng —
+//                                                    token-contract §1 pin; bỏ = break hiện trạng, DoD e)
 //   • "wakii-auth"                                   — token S2 (auth-svc /v1/*, auth-bridge exchange)
 //   • "https://securetoken.google.com/<FB_PROJECT>"  — Firebase ID token (legacy apps, đến S6)
 //
@@ -27,11 +29,16 @@
 const http = require('node:http');
 
 const PORT = Number(process.env.PORT || '8092');
-// CHỜ-BẠN #2 (goal-state): Firebase project id thật chỉ biết lúc cutover —
-// default placeholder cho demo; compose set từ ${FB_PROJECT_ID:-wakii-demo}.
-const FB_PROJECT_ID = (process.env.FB_PROJECT_ID || 'wakii-demo').trim();
-const FB_ISSUER = `https://securetoken.google.com/${FB_PROJECT_ID}`;
+// FB_PROJECT_ID (ENRICH captain S2-T3): SET → iss phải khớp exact
+// `https://securetoken.google.com/<project>` (strict, cutover); UNSET → DEV mode —
+// chấp nhận MỌI issuer `https://securetoken.google.com/*` (signature vẫn là việc
+// của service/lớp 2 — presence check chỉ là noise-guard) + warn lúc boot.
+// CHỜ-BẠN #2 (goal-state): project thật biết lúc cutover Task 5.
+const FB_PROJECT_ID = (process.env.FB_PROJECT_ID || '').trim();
+const FB_ISSUER_PREFIX = 'https://securetoken.google.com/';
+const FB_ISSUER = FB_PROJECT_ID ? FB_ISSUER_PREFIX + FB_PROJECT_ID : null;
 const WAKII_ISSUER = 'wakii-auth'; // trùng sessions.ts (auth-svc S2) — đổi 2 nơi cùng commit
+const AUTH_MOCK_ISSUER = 'auth-mock'; // issuer v2 PINNED (token-contract §1 — shell/e2e đang sống)
 
 function base64UrlDecode(segment) {
   return Buffer.from(segment, 'base64url');
@@ -40,8 +47,10 @@ function base64UrlDecode(segment) {
 /**
  * Presence check decode-only: trả iss/exp/sub hợp lệ hay không.
  * KHÔNG verify signature — layer 2 (từng service) là biên bảo mật thật.
+ * @param fbProject project Firebase đang cấu hình; null/'' = DEV mode (mọi issuer
+ *                  securetoken.google.com/* đều pass — signature là việc lớp 2).
  */
-function presenceCheck(authHeader, nowMs) {
+function presenceCheck(authHeader, nowMs, fbProject = FB_PROJECT_ID) {
   if (typeof authHeader !== 'string') return false;
   const m = /^Bearer[ ]+(\S+)$/i.exec(authHeader.trim());
   if (!m) return false;
@@ -54,7 +63,15 @@ function presenceCheck(authHeader, nowMs) {
     return false; // payload không parse được = garbage
   }
   if (payload === null || typeof payload !== 'object') return false;
-  if (payload.iss !== WAKII_ISSUER && payload.iss !== FB_ISSUER) return false;
+  const iss = payload.iss;
+  if (iss === AUTH_MOCK_ISSUER || iss === WAKII_ISSUER) {
+    // issuer v2 + S2 — ok, rơi xuống check exp/sub
+  } else {
+    const issFirebase = fbProject
+      ? iss === FB_ISSUER_PREFIX + fbProject
+      : typeof iss === 'string' && iss.startsWith(FB_ISSUER_PREFIX);
+    if (!issFirebase) return false;
+  }
   if (typeof payload.exp !== 'number' || payload.exp * 1000 <= (nowMs ?? Date.now())) return false;
   if (typeof payload.sub !== 'string' || payload.sub === '') return false;
   return true;
@@ -91,13 +108,18 @@ const server = http.createServer((req, res) => {
 });
 
 // node:test đích thân module — export để test matrix 204/204/401/401 không cần listen
-module.exports = { presenceCheck, FB_ISSUER, WAKII_ISSUER };
+module.exports = { presenceCheck, FB_ISSUER, FB_ISSUER_PREFIX, WAKII_ISSUER };
 
 if (require.main === module) {
   server.listen(PORT, '0.0.0.0', () => {
     // conventions/03 — JSON log 1 dòng (sidecar không pino: 0-dep platform component)
+    if (!FB_PROJECT_ID) {
+      process.stdout.write(
+        `${JSON.stringify({ ts: new Date().toISOString(), level: 'warn', service: 'jwt-check', msg: 'FB_PROJECT_ID unset — DEV mode: accepts any securetoken.google.com/* issuer (strict iss/aud at cutover, CHỜ-BẠN #2)' })}\n`,
+      );
+    }
     process.stdout.write(
-      `${JSON.stringify({ ts: new Date().toISOString(), level: 'info', service: 'jwt-check', msg: 'listening', port: PORT, firebaseIssuer: FB_ISSUER })}\n`,
+      `${JSON.stringify({ ts: new Date().toISOString(), level: 'info', service: 'jwt-check', msg: 'listening', port: PORT, firebaseIssuer: FB_ISSUER ?? `${FB_ISSUER_PREFIX}* (dev mode)`, wakiiIssuer: WAKII_ISSUER })}\n`,
     );
   });
 }

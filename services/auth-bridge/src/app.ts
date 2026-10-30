@@ -78,7 +78,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   });
 
   // Health: naked (compose healthcheck + boot-smoke) + mirror /api/auth/*
-  // (conventions/02 rule 6 — schemathesis chạy thẳng :8091; gateway không route
+  // (conventions/02 rule 6 — schemathesis chạy thẳng :3005; gateway không route
   // mirror này sang bridge). Không-auth.
   if (db) {
     registerHealthRoutes(app, db);

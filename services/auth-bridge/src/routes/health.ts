@@ -2,7 +2,7 @@
 // conventions/02 rule 2, KHÔNG hardcode 200). Đăng ký 2 lần: naked path
 // (compose healthcheck + CI boot-smoke) và mirror /api/auth/* (conventions/02
 // rule 6 — qua gateway mirror rơi vào auth-svc, mirror này phục vụ schemathesis
-// chạy thẳng :8091; bridge KHÔNG bị gateway route cho health path nào).
+// chạy thẳng :3005; bridge KHÔNG bị gateway route cho health path nào).
 import { sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';

@@ -7,7 +7,7 @@ info:
     "The ONLY consumer-side change legacy apps may ever adopt": app cũ giữ nguyên
     Firebase ID token, đổi nó lấy wakii token để gọi bề mặt mới; app không bao
     giờ migrate cũng không sao (S6 xoá bridge thì xoá route này theo).
-    Serve bởi service `auth-bridge` :8091 (KHÔNG phải auth-svc) — gateway route
+    Serve bởi service `auth-bridge` :3005 (KHÔNG phải auth-svc) — gateway route
     exact `location = /api/auth/v1/exchange` pass-through, rate-limited
     (limit_req zone=bridge → 429). Chi tiết luồng + biên an toàn:
     services/auth-bridge/README.md. Token wakii trả ra: token-contract.md §9
@@ -15,11 +15,11 @@ info:
     auth.sessions). Mọi attempt (kể cả fail) ghi row auth.audit_events.
     Health endpoints (/healthz, /readyz) KHÔNG khai ở đây — spec này chỉ mô tả
     surface exchange của bridge; schemathesis (khi bật lại CI) chạy thẳng
-    :8091, không qua gateway (mirror health của bridge không được gateway
+    :3005, không qua gateway (mirror health của bridge không được gateway
     route — xem conventions/02 rule 6 + README bridge).
 servers:
   - url: /api/auth
-    description: Qua gateway :8080 (route exact /api/auth/v1/exchange → auth-bridge). Chạy thẳng bridge :8091 với cùng prefix cũng được (schemathesis).
+    description: Qua gateway :8080 (route exact /api/auth/v1/exchange → auth-bridge). Chạy thẳng bridge :3005 với cùng prefix cũng được (schemathesis).
 tags:
   - name: auth-bridge
 paths:

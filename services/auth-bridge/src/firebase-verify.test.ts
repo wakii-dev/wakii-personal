@@ -99,6 +99,15 @@ describe('createFirebaseVerifier (remote JWKS thật — RS256)', () => {
     await expect(v.verify(await signFbToken({ iss: firebaseIssuer('other-project') }))).rejects.toBeInstanceOf(FirebaseTokenError);
   });
 
+  it('DEV mode (projectId null): token issuer project BẤT KỲ signature đúng → chấp nhận (ENRICH: signature-only, iss/aud là việc cutover)', async () => {
+    const v = createFirebaseVerifier(null, jwksUrl, { cooldownDuration: 0 });
+    const principal = await v.verify(await signFbToken({ iss: firebaseIssuer('some-unknown-project') }));
+    expect(principal.uid).toBe('fb-uid-1');
+    // signature/exp vẫn là biên ở DEV mode
+    await expect(v.verify(await signFbToken({ iatOffset: -7200, expOffset: -3600 }))).rejects.toBeInstanceOf(FirebaseTokenError);
+    await expect(v.verify('garbage')).rejects.toBeInstanceOf(FirebaseTokenError);
+  });
+
   it('audience khác project → reject', async () => {
     const v = createFirebaseVerifier(PROJECT, jwksUrl, { cooldownDuration: 0 });
     await expect(v.verify(await signFbToken({ aud: 'other-project' }))).rejects.toBeInstanceOf(FirebaseTokenError);

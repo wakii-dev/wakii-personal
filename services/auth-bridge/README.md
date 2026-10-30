@@ -34,9 +34,11 @@ Mọi attempt (kể cả fail) ghi 1 row `auth.audit_events` (`exchange` /
   `JWT_SECRET` chung (token-contract §5) — secret này chỉ sống trong compose
   env, KHÔNG bao giờ log/commit. Firebase token verify bằng RS256 + JWKS
   Google (`FIREBASE_JWKS_URL`, iss/aud pin `FIREBASE_PROJECT_ID`).
-- **Rate-limit nằm ở gateway**: `limit_req zone=bridge` trên location
-  `= /api/auth/v1/exchange` (5r/s burst 10 → 429 envelope). Bridge không tự
-  limiter — nó chỉ reachable qua gateway trong compose.
+- **Rate-limit 2 lớp**: gateway `limit_req zone=bridge` trên location
+  `= /api/auth/v1/exchange` (5r/s burst 10 → 429 envelope) LÀM lớp 1; bridge tự
+  mang **token bucket in-memory** theo IP cùng tham số (`src/rate-limit.ts`) cho
+  đường KHÔNG qua gateway (native dev, schemathesis trỏ thẳng :3005) — ENRICH
+  captain S2-T3. Đổi tham số = đổi cả 2 nơi (gateway zone + RATE_LIMIT_*).
 - **Chỉ mình bridge tạo user SSO-only** (`password_hash NULL`). Nếu thấy user
   `firebase-*@sso.wakii.local` lạ → đó là exchange flow, không phải leak.
 - Soft-deleted user (`auth.users.deleted_at`) → 401 disabled, KHÔNG tạo lại.
@@ -45,10 +47,10 @@ Mọi attempt (kể cả fail) ghi 1 row `auth.audit_events` (`exchange` /
 
 | Biến | Bắt buộc | Ý nghĩa |
 |---|---|---|
-| `PORT` | — | default **8091** (conventions/05) |
+| `PORT` | — | default **3005** (conventions/05) |
 | `DATABASE_URL` | ✓ | postgres, role `auth_bridge` (chỉ DML schema auth) |
 | `JWT_SECRET` | ✓ | chung với auth-svc — sign wakii JWT |
-| `FIREBASE_PROJECT_ID` | — | default `wakii-demo` (CHỜ-BẠN #2: project thật lúc cutover) |
+| `FIREBASE_PROJECT_ID` | — | **unset = DEV mode** (ENRICH captain S2-T3): verify signature JWKS only + warn lúc boot, chấp nhận mọi issuer `securetoken.google.com/*`. SET → strict iss/aud (CHỜ-BẠN #2: project thật lúc cutover Task 5) |
 | `FIREBASE_JWKS_URL` | — | default endpoint JWKS Google; test override cục bộ |
 | `CORS_DEV_ORIGIN` / `LOG_LEVEL` | — | conventions/07/03 |
 
@@ -70,7 +72,7 @@ AUTH_BRIDGE_TEST_DATABASE_URL=postgres://... pnpm test
 
 ## Compose wiring (đã wire trong platform/docker-compose.yml)
 
-- `auth-bridge` :8091 — build `../services/auth-bridge`, healthcheck `/readyz`
+- `auth-bridge` :3005 — build `../services/auth-bridge`, healthcheck `/readyz`
   (SELECT 1 thật — conventions/02 rule 2), depends postgres healthy.
 - Gateway: `location = /api/auth/v1/exchange` → pass-through KHÔNG rewrite
   (bridge mount đúng path này); `limit_req zone=bridge`; `error_page 429 =
@@ -84,7 +86,7 @@ AUTH_BRIDGE_TEST_DATABASE_URL=postgres://... pnpm test
 
 - **Không migration/DDL** — schema `auth` thuộc auth-svc.
 - **Không mirror health qua gateway** — `/api/auth/healthz` qua gateway rơi vào
-  auth-svc; bridge serve mirror health ở :8091 trực tiếp cho schemathesis
+  auth-svc; bridge serve mirror health ở :3005 trực tiếp cho schemathesis
   (conventions/02 rule 6, ghi chú lệch routing có chủ đích).
 - **Không refresh/logout** — wakii refresh/logout là surface auth-svc
   `/api/auth/v1/{refresh,logout}` (chung bảng sessions); bridge chỉ exchange.

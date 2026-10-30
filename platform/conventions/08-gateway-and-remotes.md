@@ -9,7 +9,7 @@
 | `/api/activity/*` | `go-svc:8082` | ✓ 401 | |
 | `/api/dotnet/*` | `dotnet-svc:8083` | ✓ 401 | notifications (ADR-0011) |
 | `/api/auth/*` | `auth-svc:8090` | ✗ mở | entry login + register + refresh (auth.yaml v2) |
-| `= /api/auth/v1/exchange` | `auth-bridge:8091` | ✗ mở, **limit_req zone=bridge** | S2 T3 — exchange fb→wakii (auth-bridge.yaml); route EXACT chặn trước prefix auth; transitional REMOVED at S6 |
+| `= /api/auth/v1/exchange` | `auth-bridge:3005` | ✗ mở, **limit_req zone=bridge** | S2 T3 — exchange fb→wakii (auth-bridge.yaml); route EXACT chặn trước prefix auth; transitional REMOVED at S6 |
 | `/` | `shell:3000` | ✗ | MF host (SF-5) — 502 đến khi shell tồn tại |
 | `/remotes/<name>/*` | remote `<name>` | ✗ | remote static (SF-6) — 502 đến khi tồn tại |
 

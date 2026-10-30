@@ -15,7 +15,7 @@ Port cố định, giá trị dev = giá trị compose (override được qua `.
 | go-svc | 8082 | Go chi |
 | dotnet-svc | 8083 | ASP.NET Core 8 Minimal API (notifications — ADR-0011) |
 | auth-svc | 8090 | Fastify + TS (auth thật — epic auth-real) |
-| auth-bridge | 8091 | Fastify + TS (S2 T3 — exchange fb→wakii; transitional, REMOVED at S6) |
+| auth-bridge | 3005 | Fastify + TS (S2 T3 — exchange fb→wakii; transitional, REMOVED at S6) |
 | jwt-check | 8092 | **compose-internal only** (không host port) — gateway sidecar dual-issuer presence check (S2 T3) |
 | postgres | 5432 | Postgres 16 |
 | pdf-svc | 3003 | Fastify + TS |
@@ -36,7 +36,7 @@ SPRING_SVC_PORT=8081
 GO_SVC_PORT=8082
 DOTNET_SVC_PORT=8083
 AUTH_PORT=8090
-AUTH_BRIDGE_PORT=8091
+AUTH_BRIDGE_PORT=3005
 POSTGRES_PORT=5432
 EXAMS_SVC_PORT=3004
 ```

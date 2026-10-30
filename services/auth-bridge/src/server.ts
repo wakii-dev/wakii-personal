@@ -17,10 +17,18 @@ async function main(): Promise<void> {
   const { pool, db } = createDb(env.databaseUrl);
   const store = new DrizzleExchangeStore(db);
   const verifier = createFirebaseVerifier(env.firebaseProjectId, env.firebaseJwksUrl);
-  logger.info(
-    { firebaseIssuer: `https://securetoken.google.com/${env.firebaseProjectId}`, jwksUrl: env.firebaseJwksUrl },
-    'firebase verifier initialised',
-  );
+  if (env.firebaseProjectId) {
+    logger.info(
+      { firebaseIssuer: `https://securetoken.google.com/${env.firebaseProjectId}`, jwksUrl: env.firebaseJwksUrl },
+      'firebase verifier initialised (strict iss/aud)',
+    );
+  } else {
+    // DEV mode — CHỜ-BẠN #2 (goal-state): project thật set FIREBASE_PROJECT_ID ở cutover
+    logger.warn(
+      { jwksUrl: env.firebaseJwksUrl },
+      'FIREBASE_PROJECT_ID unset — DEV mode: firebase tokens verified by SIGNATURE ONLY (iss/aud match off until cutover Task 5)',
+    );
+  }
 
   const app = buildApp({ env, db, store, verifier, jwtSecret: env.jwtSecret });
 

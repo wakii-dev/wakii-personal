@@ -8,7 +8,7 @@ import type { Env } from './env.js';
 
 function makeEnv(corsDevOrigin = ''): Env {
   return {
-    port: 8091,
+    port: 3005,
     databaseUrl: 'postgres://unused',
     jwtSecret: 'test-secret',
     firebaseProjectId: 'wakii-demo',

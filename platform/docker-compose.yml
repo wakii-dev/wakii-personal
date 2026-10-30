@@ -156,8 +156,9 @@ services:
       - ./gateway/jwt-check.js:/app/jwt-check.js:ro
     environment:
       PORT: 8092 # container port CỐ ĐỊNH (conventions/05) — compose-internal only
-      # CHỜ-BẠN #2 (goal-state): project Firebase thật biết lúc cutover
-      FB_PROJECT_ID: ${FB_PROJECT_ID:-wakii-demo}
+      # ENRICH S2-T3: UNSET = DEV mode (mọi issuer securetoken.google.com/* pass);
+      # set ở cutover Task 5 (CHỜ-BẠN #2) → strict iss match
+      FB_PROJECT_ID: ${FB_PROJECT_ID:-}
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8092/healthz"]
       interval: 5s
@@ -169,14 +170,15 @@ services:
   auth-bridge:
     build: ../services/auth-bridge
     environment:
-      PORT: 8091 # container port CỐ ĐỊNH (conventions/05)
+      PORT: 3005 # container port CỐ ĐỊNH (conventions/05)
       DATABASE_URL: postgres://auth_bridge:${AUTH_BRIDGE_DB_PASSWORD:?set in .env}@postgres:5432/${POSTGRES_DB:?set in .env}
       JWT_SECRET: ${JWT_SECRET:?set in .env} # chung auth-svc — sign wakii JWT (token-contract §5)
-      FIREBASE_PROJECT_ID: ${FB_PROJECT_ID:-wakii-demo} # CHỜ-BẠN #2
+      FIREBASE_PROJECT_ID: ${FB_PROJECT_ID:-} # UNSET = DEV mode signature-only (ENRICH S2-T3); set ở cutover
+      FIREBASE_JWKS_URL: ${FIREBASE_JWKS_URL:-} # rỗng = JWKS Google thật; fixture cục bộ chỉ cho test
       CORS_DEV_ORIGIN: ${CORS_DEV_ORIGIN:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     ports:
-      - "${AUTH_BRIDGE_PORT:-8091}:8091" # host-side — debug + schemathesis thẳng bridge
+      - "${AUTH_BRIDGE_PORT:-3005}:3005" # host-side — debug + schemathesis thẳng bridge
     depends_on:
       postgres:
         condition: service_healthy
@@ -184,7 +186,7 @@ services:
       auth-svc:
         condition: service_healthy
     healthcheck: # health-gated /readyz (conventions/02) — alpine base has busybox wget
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8091/readyz"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3005/readyz"]
       interval: 5s
       timeout: 3s
       retries: 12

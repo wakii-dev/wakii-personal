@@ -11,10 +11,13 @@ const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const crypto = require('node:crypto');
-const { presenceCheck, FB_ISSUER, WAKII_ISSUER } = require('./jwt-check.js');
+const { presenceCheck, FB_ISSUER_PREFIX, WAKII_ISSUER } = require('./jwt-check.js');
+// issuer v2 đang sống — test mint token auth-mock trực tiếp (không qua export)
+const AUTH_MOCK_ISSUER = 'auth-mock';
 
 const SECRET = 'jwt-check-test-secret';
 const NOW = 1_700_000_000; // giây — cố định cho test deterministic
+const FB_ISSUER = `${FB_ISSUER_PREFIX}wakii-demo`; // strict-mode issuer (module default = DEV mode)
 
 function b64url(obj) {
   return Buffer.from(JSON.stringify(obj)).toString('base64url');
@@ -55,21 +58,48 @@ const wakiiToken = (base = NOW) =>
 const expiredToken = (base = NOW) =>
   makeJwt({ sub: 'u', iss: WAKII_ISSUER, iat: base - 1800, exp: base - 900 });
 
-describe('presenceCheck — ma trận Slice 2 T3 (204/204/401/401)', () => {
-  it('fb-token (issuer Firebase) → chấp nhận', () => {
-    assert.equal(presenceCheck(`Bearer ${fbToken()}`, NOW * 1000), true);
+describe('presenceCheck — ma trận Slice 2 T3 (204/204/401/401, strict FB_PROJECT)', () => {
+  it('fb-token (issuer Firebase khớp project) → chấp nhận', () => {
+    assert.equal(presenceCheck(`Bearer ${fbToken()}`, NOW * 1000, 'wakii-demo'), true);
   });
 
   it('wakii-token (issuer wakii-auth) → chấp nhận', () => {
-    assert.equal(presenceCheck(`Bearer ${wakiiToken()}`, NOW * 1000), true);
+    assert.equal(presenceCheck(`Bearer ${wakiiToken()}`, NOW * 1000, 'wakii-demo'), true);
   });
 
   it('expired (exp trong quá khứ) → từ chối', () => {
-    assert.equal(presenceCheck(`Bearer ${expiredToken()}`, NOW * 1000), false);
+    assert.equal(presenceCheck(`Bearer ${expiredToken()}`, NOW * 1000, 'wakii-demo'), false);
   });
 
   it('garbage (không phải JWT) → từ chối', () => {
-    assert.equal(presenceCheck('Bearer garbage-token', NOW * 1000), false);
+    assert.equal(presenceCheck('Bearer garbage-token', NOW * 1000, 'wakii-demo'), false);
+  });
+});
+
+describe('presenceCheck — FB_PROJECT_ID unset → DEV mode (ENRICH captain: signature-only là việc lớp 2)', () => {
+  it('auth-mock (issuer v2 đang sống — shell/e2e) → chấp nhận, KHÔNG break hiện trạng (DoD e)', () => {
+    const t = makeJwt({ sub: '11111111-1111-4111-8111-111111111111', email: 'alice@demo.local', roles: ['admin'], iss: AUTH_MOCK_ISSUER, iat: NOW, exp: NOW + 1800 });
+    assert.equal(presenceCheck(`Bearer ${t}`, NOW * 1000, 'wakii-demo'), true);
+    assert.equal(presenceCheck(`Bearer ${t}`, NOW * 1000, ''), true);
+  });
+
+  it('issuer securetoken MỌI project → chấp nhận (presence-only)', () => {
+    const t = makeJwt({ iss: 'https://securetoken.google.com/any-project', sub: 'u', iat: NOW, exp: NOW + 900 });
+    assert.equal(presenceCheck(`Bearer ${t}`, NOW * 1000, ''), true);
+  });
+
+  it('issuer securetoken prefix sai → vẫn từ chối', () => {
+    const t = makeJwt({ iss: 'https://accounts.google.com/o/oauth2', sub: 'u', iat: NOW, exp: NOW + 900 });
+    assert.equal(presenceCheck(`Bearer ${t}`, NOW * 1000, ''), false);
+  });
+
+  it('wakii-token vẫn chấp nhận ở DEV mode', () => {
+    assert.equal(presenceCheck(`Bearer ${wakiiToken()}`, NOW * 1000, ''), true);
+  });
+
+  it('strict mode: issuer Firebase project KHÁC → từ chối', () => {
+    const t = makeJwt({ iss: 'https://securetoken.google.com/other-project', sub: 'u', iat: NOW, exp: NOW + 900 });
+    assert.equal(presenceCheck(`Bearer ${t}`, NOW * 1000, 'wakii-demo'), false);
   });
 });
 
