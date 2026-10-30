@@ -1,14 +1,16 @@
 // app.test.ts — convention smoke tests (health shape conventions/02, error envelope
-// conventions/04, JWT guard conventions/08 rule 4 — pattern pdf-svc) + T3 domain:
-// GET /forms/:id (mock data, student view strip server-only answers), submit
-// durable-accept (202 + handle, idempotent replay, 409 khác key), GET status
-// pending → partial → scored (mock 2-phase timer).
+// conventions/04, JWT guard conventions/08 rule 4 — pattern pdf-svc) + domain:
+// GET /forms/:id (mock data QUA FormCache, student view strip server-only answers),
+// submit durable-accept (202 + handle, idempotent replay, 409 khác key), GET status
+// pending → partial → scored (mock mode 2-phase timer; DB mode: submit.contract
+// .test.ts trên postgres thật).
 import jwt from 'jsonwebtoken';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from './app.js';
 import { loadEnv } from './env.js';
 import { AttemptsRepo, mockAttemptId } from './attempts.repo.js';
-import { MOCK_FORMS } from './forms.data.js';
+import { FormCache } from './forms.cache.js';
+import { MOCK_FORMS, findForm } from './forms.data.js';
 
 const SECRET = 'test-secret-not-real-32chars-xxxxxxx';
 const env = loadEnv({
@@ -31,10 +33,14 @@ function token(overrides: Record<string, unknown> = {}): string {
 
 const AUTH = { authorization: 'Bearer ' + token() };
 
+function makeForms(): FormCache {
+  return new FormCache(async (formId) => findForm(formId) ?? null);
+}
+
 function makeApp(scoringDelayMs = 5, aiDelayMs = 5) {
   const repo = new AttemptsRepo({ scoringDelayMs, aiDelayMs });
   repo.seedForForms(MOCK_FORMS);
-  return buildApp({ env, repo });
+  return buildApp({ env, repo, forms: makeForms(), readiness: async () => undefined });
 }
 
 // submit body đúng theo form mock: 4 câu exact + 1 record-audio (để AI phase)
@@ -76,7 +82,14 @@ describe('health (conventions/02)', () => {
     await a.close();
 
     const emptyRepo = new AttemptsRepo({ scoringDelayMs: 0, aiDelayMs: 0 });
-    const b = buildApp({ env, repo: emptyRepo });
+    const b = buildApp({
+      env,
+      repo: emptyRepo,
+      forms: makeForms(),
+      readiness: async () => {
+        throw new Error('attempts store chưa seed');
+      },
+    });
     const down = await b.inject({ method: 'GET', url: '/readyz' });
     expect(down.statusCode).toBe(503);
     expect(down.json().error.code).toBe('DEPENDENCY_DOWN');
@@ -157,6 +170,51 @@ describe('GET /v1/forms/:formId (mock data — T1 question schema v1)', () => {
     expect(res.statusCode).toBe(404);
     expect(res.json().error.code).toBe('NOT_FOUND');
     expect(res.json().error.requestId).toBeTruthy();
+    await a.close();
+  });
+});
+
+describe('POST /v1/attempts — create attempt (T4 flow thật)', () => {
+  it('201 status open + attemptId → submit được trên attempt vừa tạo', async () => {
+    const a = makeApp(60_000, 60_000);
+    const created = await a.inject({
+      method: 'POST',
+      url: `${BASE}/v1/attempts`,
+      headers: AUTH,
+      body: { formId: FORM_ID },
+    });
+    expect(created.statusCode).toBe(201);
+    const body = created.json();
+    expect(body.status).toBe('open');
+    expect(body.formId).toBe(FORM_ID);
+    expect(body.userId).toBe(UUID);
+    expect(body.submissionId).toBeNull();
+
+    const submitted = await a.inject({
+      method: 'POST',
+      url: `${BASE}/v1/attempts/${body.attemptId}/submit`,
+      headers: AUTH,
+      body: { idempotencyKey: '22222222-2222-4222-8222-222222222222', answers: CORRECT_ANSWERS },
+    });
+    expect(submitted.statusCode).toBe(202);
+    expect(submitted.json().status).toBe('pending');
+    await a.close();
+  });
+
+  it('form lạ → 404 NOT_FOUND; thiếu formId → 400', async () => {
+    const a = makeApp();
+    const badForm = await a.inject({
+      method: 'POST',
+      url: `${BASE}/v1/attempts`,
+      headers: AUTH,
+      body: { formId: 'khong-ton-tai' },
+    });
+    expect(badForm.statusCode).toBe(404);
+    expect(badForm.json().error.code).toBe('NOT_FOUND');
+
+    const noBody = await a.inject({ method: 'POST', url: `${BASE}/v1/attempts`, headers: AUTH, body: {} });
+    expect(noBody.statusCode).toBe(400);
+    expect(noBody.json().error.code).toBe('VALIDATION_ERROR');
     await a.close();
   });
 });

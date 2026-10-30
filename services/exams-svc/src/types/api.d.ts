@@ -62,6 +62,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create an attempt (status open) — start of the §3.5 flow
+         * @description T4: flow thật bắt đầu ở đây — create attempt (status open) cho user JWT
+         *     trên một form. Response 201 mang attemptId — client dùng cho submit.
+         *     mockAttemptId trên getForm là affordance DEPRECATED (transition):
+         *     vẫn hoạt động (ai-mock-test remote đang gọi shape cũ) nhưng flow mới
+         *     DÙNG endpoint này.
+         */
+        post: operations["createAttempt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/attempts/{attemptId}/submit": {
         parameters: {
             query?: never;
@@ -158,7 +182,10 @@ export interface components {
             questionCount: number;
             /**
              * Format: uuid
-             * @description MOCK affordance (T3) — the seeded open attempt for this form
+             * @deprecated
+             * @description DEPRECATED (T4) — mock affordance giữ cho transition (ai-mock-test
+             *     remote vẫn gọi shape cũ). Flow thật: POST /v1/attempts {formId} →
+             *     attemptId, rồi submit lên attempt đó.
              */
             mockAttemptId?: string;
             sections: components["schemas"]["FormSection"][];
@@ -190,6 +217,15 @@ export interface components {
             rawScore: number;
             maxScore: number;
             aiPending: boolean;
+            /**
+             * @description Vertical transform output (server — the ONE authoritative scorer,
+             *     never the client). Shape per transform: ielts-band → { transform,
+             *     skills, overall, cefr, range }; toeic-990 → { transform, listening,
+             *     reading, total, cefr }. Present once scoring ran (exam.scored).
+             */
+            scaled?: {
+                [key: string]: unknown;
+            };
             perQuestion: components["schemas"]["QuestionResult"][];
         };
         /** @description Attempt view — the submit handle + status poll shape */
@@ -281,6 +317,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Form"];
+                };
+            };
+            /** @description Unknown form */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    createAttempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    formId: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Attempt created (status open) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Attempt"];
+                };
+            };
+            /** @description Validation error (missing formId) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             /** @description Unknown form */

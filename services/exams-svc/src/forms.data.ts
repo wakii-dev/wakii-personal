@@ -59,14 +59,13 @@ export interface MockForm {
   sections: FormSection[];
 }
 
-export const MOCK_FORMS: MockForm[] = [
-  {
-    id: 'form-ielts-mock-001',
-    title: 'IELTS Mock — Reading & Speaking mini',
-    vertical: 'ielts',
-    level: 'B1',
-    durationSec: 1200,
-    sections: [
+export const MOCK_FORM_IELTS: MockForm = {
+  id: 'form-ielts-mock-001',
+  title: 'IELTS Mock — Reading & Speaking mini',
+  vertical: 'ielts',
+  level: 'B1',
+  durationSec: 1200,
+  sections: [
       {
         id: 'sec-reading',
         title: 'Reading — gadgets & remote work',
@@ -151,11 +150,112 @@ export const MOCK_FORMS: MockForm[] = [
         ],
       },
     ],
-  },
-];
+};
+
+export const MOCK_TOEIC_FORM: MockForm = {
+  id: 'form-toeic-mock-001',
+  title: 'TOEIC Mock — L&R mini',
+  vertical: 'toeic',
+  level: 'B1',
+  durationSec: 1800,
+  sections: [
+    {
+      // skill cho transform toeic-990 = 'listening' (sec-<skill> convention)
+      id: 'sec-listening',
+      title: 'Listening — Photographs & Q-Response mini',
+      questions: [
+        {
+          uuid: '22222222-2222-4222-8222-000000000001',
+          type: 'QuestionTypeEnum.SINGLE_ANSWER',
+          semantic: 'single-choice',
+          rendererId: 'single-choice',
+          scorerKind: 'exact',
+          options: [
+            { key: 'a', content: 'He is fixing a bicycle' },
+            { key: 'b', content: 'They are boarding a train' },
+            { key: 'c', content: 'The room is being cleaned' },
+          ],
+          correctOptions: ['b'],
+        },
+        {
+          uuid: '22222222-2222-4222-8222-000000000002',
+          type: 'QuestionTypeEnum.SINGLE_ANSWER',
+          semantic: 'single-choice',
+          rendererId: 'single-choice',
+          scorerKind: 'exact',
+          options: [
+            { key: 'a', content: 'At the reception desk' },
+            { key: 'b', content: 'In the parking lot' },
+            { key: 'c', content: 'On the second floor' },
+          ],
+          correctOptions: ['a'],
+        },
+        {
+          uuid: '22222222-2222-4222-8222-000000000003',
+          type: 'QuestionTypeEnum.MULTIPLE_ANSWER',
+          semantic: 'multi-choice',
+          rendererId: 'multi-choice',
+          scorerKind: 'exact-set',
+          options: [
+            { key: 'a', content: 'Send the invoice' },
+            { key: 'b', content: 'Sign the contract' },
+            { key: 'c', content: 'Reschedule the meeting' },
+          ],
+          correctOptions: ['a', 'c'],
+        },
+      ],
+    },
+    {
+      id: 'sec-reading',
+      title: 'Reading — Incomplete Sentences & Completion mini',
+      questions: [
+        {
+          uuid: '22222222-2222-4222-8222-000000000004',
+          type: 'QuestionTypeEnum.SINGLE_ANSWER',
+          semantic: 'single-choice',
+          rendererId: 'single-choice',
+          scorerKind: 'exact',
+          options: [
+            { key: 'a', content: 'although' },
+            { key: 'b', content: 'despite' },
+            { key: 'c', content: 'however' },
+          ],
+          correctOptions: ['b'],
+        },
+        {
+          uuid: '22222222-2222-4222-8222-000000000005',
+          type: 'ExerciseQuestionTypeEnum.COMPLETION_SENTENCE_GAP_FILL',
+          semantic: 'text-blank',
+          rendererId: 'text-blank',
+          scorerKind: 'normalized-compare',
+          editorValue: [{ type: 'paragraph', children: [{ text: 'Please submit the report by ' }, { blank: 'b1' }, { text: '.' }] }],
+          blanks: [{ id: 'b1', no: 1, correctAnswer: 'Friday' }],
+        },
+        {
+          uuid: '22222222-2222-4222-8222-000000000006',
+          type: 'QuestionTypeEnum.TFN_ANSWER',
+          semantic: 'three-way',
+          rendererId: 'three-way',
+          scorerKind: 'exact',
+          preset: 'true-false-not-given',
+          statements: [{ id: 'st-1', text: 'The memo announces a schedule change.' }],
+          correctAnswers: [{ statementId: 'st-1', value: 'true' }],
+        },
+      ],
+    },
+  ],
+};
+
+// MOCK_FORMS = danh sách active form — start-herd cache (forms.cache.ts) prewarm
+// đúng danh sách này lúc boot.
+export const MOCK_FORMS: MockForm[] = [MOCK_FORM_IELTS, MOCK_TOEIC_FORM];
+
+function findFormIn(forms: MockForm[], formId: string): MockForm | undefined {
+  return forms.find((f) => f.id === formId);
+}
 
 export function findForm(formId: string): MockForm | undefined {
-  return MOCK_FORMS.find((f) => f.id === formId);
+  return findFormIn(MOCK_FORMS, formId);
 }
 
 /** Student view — strip server-only answer fields (schema v1 §21.3 API-layer rule). */

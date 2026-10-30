@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "3a4b5c6d-7e80-4c90-9d01-1e2f3a4b5c6d",
+  "type": "exam.submitted",
+  "occurredAt": "2026-11-14T09:00:00Z",
+  "payload": {
+    "attemptId": "b1a2c3d4-e5f6-4a70-8b90-c1d2e3f4a5b6",
+    "submissionId": "c2d3e4f5-a6b7-4b80-9c01-d2e3f4a5b6c7",
+    "formId": "form-toeic-mock-001",
+    "vertical": "toeic",
+    "userId": "11111111-1111-4111-8111-111111111111",
+    "answerCount": 200,
+    "submittedAt": "2026-11-14T09:00:00Z"
+  }
+}
