@@ -16,7 +16,7 @@
 #   app/admin/**                     → typecheck + test
 #   app/shared/**                    → test (vitest — types phủ qua typecheck FE
 #                                       apps consume fe-shared QUA SOURCE)
-#   services/{node-svc,auth-svc,ai-grading-svc,report-svc,pdf-svc}
+#   services/{node-svc,auth-svc,ai-grading-svc,report-svc,pdf-svc,exams-svc}
 #            /{src,package.json}     → test service đó (vitest)
 #   contracts/events/**              → fixtures golden (pnpm test:learner-events)
 #   contracts/** (còn lại)           → spectral lint (pnpm lint:contracts)
@@ -71,7 +71,7 @@ changed="$( {
 # ---------------------------------------------------------------------------
 scope_shell=0; scope_tasks=0; scope_activity=0; scope_aimock=0; scope_admin=0
 scope_shared=0; scope_events=0; scope_contracts=0
-svc_node=0; svc_auth=0; svc_aigrading=0; svc_report=0; svc_pdf=0
+svc_node=0; svc_auth=0; svc_aigrading=0; svc_report=0; svc_pdf=0; svc_exams=0
 unknown=0
 unknown_files=""
 
@@ -89,6 +89,7 @@ while IFS= read -r f; do
     services/ai-grading-svc/src/* | services/ai-grading-svc/package.json) svc_aigrading=1 ;;
     services/report-svc/src/* | services/report-svc/package.json) svc_report=1 ;;
     services/pdf-svc/src/* | services/pdf-svc/package.json) svc_pdf=1 ;;
+    services/exams-svc/src/* | services/exams-svc/package.json) svc_exams=1 ;;
     contracts/events/*)       scope_events=1 ;;
     contracts/*)              scope_contracts=1 ;;
     *) unknown=1; unknown_files="$unknown_files $f" ;;
@@ -148,6 +149,9 @@ fi
 if [ "$svc_pdf" -eq 1 ]; then
   add "pdf-svc test" "pnpm --filter pdf-svc test"
 fi
+if [ "$svc_exams" -eq 1 ]; then
+  add "exams-svc test" "pnpm --filter exams-svc test"
+fi
 if [ "$scope_events" -eq 1 ]; then
   add "learner-events fixtures" "pnpm run test:learner-events"
 fi
@@ -192,6 +196,7 @@ svcs=""
 [ "$svc_aigrading" -eq 1 ] && svcs="$svcs ai-grading-svc"
 [ "$svc_report" -eq 1 ]    && svcs="$svcs report-svc"
 [ "$svc_pdf" -eq 1 ]       && svcs="$svcs pdf-svc"
+[ "$svc_exams" -eq 1 ]     && svcs="$svcs exams-svc"
 fb="no"
 [ "$unknown" -eq 1 ] || [ -z "$changed" ] && fb="yes"
 hdr_scope="base=$BASE files=$n_files apps=[${apps# }] services=[${svcs# }] events=$scope_events contracts=$scope_contracts fallback=$fb"

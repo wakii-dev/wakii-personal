@@ -154,6 +154,51 @@ describe('GET /v1/forms/:formId (mock data — T1 question schema v1)', () => {
   });
 });
 
+describe('POST /v1/attempts — create attempt (T4 flow thật)', () => {
+  it('201 status open + attemptId → submit được trên attempt vừa tạo', async () => {
+    const a = makeApp(60_000, 60_000);
+    const created = await a.inject({
+      method: 'POST',
+      url: `${BASE}/v1/attempts`,
+      headers: AUTH,
+      body: { formId: FORM_ID },
+    });
+    expect(created.statusCode).toBe(201);
+    const body = created.json();
+    expect(body.status).toBe('open');
+    expect(body.formId).toBe(FORM_ID);
+    expect(body.userId).toBe(UUID);
+    expect(body.submissionId).toBeNull();
+
+    const submitted = await a.inject({
+      method: 'POST',
+      url: `${BASE}/v1/attempts/${body.attemptId}/submit`,
+      headers: AUTH,
+      body: { idempotencyKey: '22222222-2222-4222-8222-222222222222', answers: CORRECT_ANSWERS },
+    });
+    expect(submitted.statusCode).toBe(202);
+    expect(submitted.json().status).toBe('pending');
+    await a.close();
+  });
+
+  it('form lạ → 404 NOT_FOUND; thiếu formId → 400', async () => {
+    const a = makeApp();
+    const badForm = await a.inject({
+      method: 'POST',
+      url: `${BASE}/v1/attempts`,
+      headers: AUTH,
+      body: { formId: 'khong-ton-tai' },
+    });
+    expect(badForm.statusCode).toBe(404);
+    expect(badForm.json().error.code).toBe('NOT_FOUND');
+
+    const noBody = await a.inject({ method: 'POST', url: `${BASE}/v1/attempts`, headers: AUTH, body: {} });
+    expect(noBody.statusCode).toBe(400);
+    expect(noBody.json().error.code).toBe('VALIDATION_ERROR');
+    await a.close();
+  });
+});
+
 describe('POST /v1/attempts/:attemptId/submit — durable-accept (202 + handle)', () => {
   it('202 + submissionId, KHÔNG trả score; status ban đầu pending', async () => {
     const a = makeApp(60_000, 60_000); // giữ pending đủ lâu để assert

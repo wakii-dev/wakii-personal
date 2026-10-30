@@ -93,6 +93,47 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /v1/attempts:
+    post:
+      tags: [exams]
+      summary: Create an attempt (status open) — start of the §3.5 flow
+      operationId: createAttempt
+      description: |
+        T4: flow thật bắt đầu ở đây — create attempt (status open) cho user JWT
+        trên một form. Response 201 mang attemptId — client dùng cho submit.
+        mockAttemptId trên getForm là affordance DEPRECATED (transition):
+        vẫn hoạt động (ai-mock-test remote đang gọi shape cũ) nhưng flow mới
+        DÙNG endpoint này.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [formId]
+              properties:
+                formId:
+                  type: string
+                  minLength: 1
+      responses:
+        "201":
+          description: Attempt created (status open)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Attempt"
+        "400":
+          description: Validation error (missing formId)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Unknown form
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /v1/attempts/{attemptId}/submit:
     post:
       tags: [exams]
@@ -254,7 +295,11 @@ components:
         mockAttemptId:
           type: string
           format: uuid
-          description: MOCK affordance (T3) — the seeded open attempt for this form
+          deprecated: true
+          description: |
+            DEPRECATED (T4) — mock affordance giữ cho transition (ai-mock-test
+            remote vẫn gọi shape cũ). Flow thật: POST /v1/attempts {formId} →
+            attemptId, rồi submit lên attempt đó.
         sections:
           type: array
           items:

@@ -64,4 +64,24 @@ describe('toToeic990 — transform chính', () => {
     expect(out.total).toBe(10);
     expect(out.cefr).toBe('A1B1');
   });
+
+  it('transfer_curve — bảng quy đổi L/R raw → scaled/total/cefr (đọc thẳng, không giấu trong công thức)', () => {
+    // (listening correct, reading correct | total 100/skill) → scaled L, scaled R, total, cefr
+    const curve: Array<[number, number, number, number, number, string]> = [
+      // L,   R,   sL,  sR,  total, cefr
+      [100, 100, 495, 495, 990, 'C2'],
+      [92, 90, 456, 446, 902, 'C2'], // golden vector khớp fixture exam.scored.json
+      [78, 75, 387, 373, 760, 'B2'], // 785-990→C2; 760 rơi 605-780 → B2
+      [50, 50, 250, 250, 500, 'B1'],
+      [40, 30, 201, 152, 353, 'A1B1'],
+      [0, 0, 5, 5, 10, 'A1B1'],
+    ];
+    for (const [l, r, sL, sR, total, cefr] of curve) {
+      const out = toToeic990([
+        { sectionId: 'sec-listening', skill: 'listening', correct: l, total: 100, pending: false },
+        { sectionId: 'sec-reading', skill: 'reading', correct: r, total: 100, pending: false },
+      ]);
+      expect([out.listening.scaled, out.reading.scaled, out.total, out.cefr]).toEqual([sL, sR, total, cefr]);
+    }
+  });
 });

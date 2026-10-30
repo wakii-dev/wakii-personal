@@ -20,6 +20,8 @@ export interface AttemptView {
 }
 
 export interface AttemptsStore {
+  /** T4 flow thật: create attempt (status open) cho user trên một form. */
+  create(formId: string, userId: string): Promise<AttemptView>;
   /** Durable-accept: validate idempotency key, persist answers + đóng attempt +
    *  outbox `exam.submitted` trong MỘT tx; replay cùng key → cùng handle. */
   submit(id: string, idempotencyKey: string, answers: AnswerEntry[], userId: string): Promise<AttemptView>;

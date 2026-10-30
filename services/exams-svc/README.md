@@ -29,7 +29,8 @@ giữ nguyên behavior T3 (scoring 2-phase timer) để compose/boot không vỡ
 
 | Endpoint | Mô tả |
 |---|---|
-| `GET /api/exams/v1/forms/:formId` | Form (student view) QUA FormCache + `mockAttemptId` — attempt mở sẵn để submit (affordance của mock; attempt creation thật ở S3a sau) |
+| `GET /api/exams/v1/forms/:formId` | Form (student view) QUA FormCache + `mockAttemptId` — **DEPRECATED affordance** (transition, ai-mock-test remote vẫn gọi); flow thật dùng POST /v1/attempts |
+| `POST /api/exams/v1/attempts` | **T4 flow thật**: create attempt (status open). Body: `{formId}` → **201** + Attempt view (attemptId dùng cho submit); form lạ → 404 |
 | `POST /api/exams/v1/attempts/:attemptId/submit` | Durable-accept: **202 + handle** (`submissionId`), KHÔNG trả score. Body: `{idempotencyKey: uuid, answers?: [{questionUuid, value}]}`. Replay cùng key → 202 cùng handle; khác key sau khi submit → **409 CONFLICT**; key tái dụng chéo attempt → 409 (registry) |
 | `GET /api/exams/v1/attempts/:attemptId` | Status `open\|pending\|partial\|scored` + `result` (rawScore/perQuestion/**scaled** — transform output) khi scoring worker đã chấm |
 | `/healthz` `/readyz` (+ mirror `/api/exams/healthz\|readyz`) | conventions/02 — DB mode: readyz = postgres ping + attempts seeded (rule 2) |

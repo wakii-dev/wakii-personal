@@ -10,7 +10,7 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { MockForm } from '../forms.data.js';
 import { findForm, formQuestions } from '../forms.data.js';
 import type { AttemptsStore, AttemptView } from '../attempts.store.js';
-import { AttemptAlreadySubmittedError, AttemptNotFoundError, mockAttemptId } from '../attempts.repo.js';
+import { AttemptAlreadySubmittedError, AttemptNotFoundError, FormNotFoundError, mockAttemptId } from '../attempts.repo.js';
 import type { AnswerEntry } from '../scoring/engine.js';
 import { applyTransform, scoreExactPhase } from '../scoring/engine.js';
 import { answers, attempts, idempotencyKeys, outbox, results, type AttemptRow } from './schema.js';
@@ -56,6 +56,29 @@ export class PgAttemptsRepo implements AttemptsStore {
         })),
       )
       .onConflictDoNothing({ target: [attempts.id, attempts.startedAt] }); // PK composite
+  }
+
+  /**
+   * T4 flow thật: create attempt (status open) cho user JWT trên một form.
+   * idempotency_key NOT NULL (schema) → placeholder UUID lúc tạo; submit GHI ĐÈ
+   * bằng key của client trong cùng tx (canonical DDL note #1b).
+   */
+  async create(formId: string, userId: string): Promise<AttemptView> {
+    const form = findForm(formId);
+    if (!form) throw new FormNotFoundError(formId);
+    const rows: AttemptRow[] = await this.db
+      .insert(attempts)
+      .values({
+        id: crypto.randomUUID(),
+        userId,
+        testId: form.id,
+        vertical: form.vertical,
+        status: 'open',
+        idempotencyKey: crypto.randomUUID(),
+        startedAt: new Date(),
+      })
+      .returning();
+    return toView(rows[0]!, null, null);
   }
 
   /**

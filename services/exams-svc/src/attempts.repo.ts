@@ -32,6 +32,12 @@ export class AttemptNotFoundError extends Error {
   }
 }
 
+export class FormNotFoundError extends Error {
+  constructor(formId: string) {
+    super('form ' + formId + ' không tồn tại');
+  }
+}
+
 export interface AttemptRecord extends AttemptView {
   idempotencyKey: string | null;
   answers: AnswerEntry[];
@@ -77,6 +83,26 @@ export class AttemptsRepo implements AttemptsStore {
 
   async get(id: string): Promise<AttemptRecord | undefined> {
     return this.attempts.get(id);
+  }
+
+  /** T4 flow thật (mock mode): create attempt mới (status open). */
+  async create(formId: string, userId: string): Promise<AttemptRecord> {
+    const form = findForm(formId);
+    if (!form) throw new FormNotFoundError(formId);
+    const record: AttemptRecord = {
+      id: crypto.randomUUID(),
+      formId: form.id,
+      userId,
+      status: 'open',
+      submissionId: null,
+      idempotencyKey: null,
+      answers: [],
+      submittedAt: null,
+      scoredAt: null,
+      result: null,
+    };
+    this.attempts.set(record.id, record);
+    return record;
   }
 
   /** Số attempt đã seed — readyz dùng làm REAL check (conventions/02 rule 2). */
