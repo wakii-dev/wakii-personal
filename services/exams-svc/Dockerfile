@@ -19,6 +19,9 @@ WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
+# boot migration đọc dist/db/migrations (server.ts resolve cạnh server.js) — SQL
+# không qua tsc, copy thẳng (pattern auth-svc:28–30 / pdf-svc:24, S3a-T4 gate fix)
+COPY src/db/migrations ./dist/db/migrations
 COPY package.json ./
 USER node
 EXPOSE 3004
