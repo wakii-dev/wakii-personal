@@ -25,7 +25,7 @@ export default defineConfig({
     globals: true,
     // Schema/legacy-map specs = node thuần; specs .tsx (renderers) = jsdom
     environment: 'node',
-    environmentMatchGlobs: [['question/**/*.spec.tsx', 'jsdom']],
+    environmentMatchGlobs: [['question/**/*.spec.tsx', 'jsdom'], ['question-editor/**/*.spec.tsx', 'jsdom']],
     setupFiles: ['./tests/setup.ts'],
   },
 });

@@ -422,5 +422,18 @@ services:
       retries: 12
       start_period: 20s # migrate-at-boot cần thêm đầu (pattern pdf-svc)
 
+  # gen:app --remote 2026-10-30 — MF remote static (conventions/05+08; remote-tasks pattern)
+  remote-authoring:
+    build:
+      context: .. # repo root — Dockerfile needs app/shared + workspace lockfile
+      dockerfile: app/remotes/authoring/Dockerfile
+    ports:
+      - "${REMOTE_AUTHORING_PORT:-4004}:4004" # container port fixed at 4004 (conventions/05)
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4004/remoteEntry.js"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
 volumes:
   pgdata:

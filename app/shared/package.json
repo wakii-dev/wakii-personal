@@ -17,6 +17,7 @@
     "./flags": "./src/flags.ts",
     "./question": "./question/index.ts",
     "./question/renderers": "./question/src/renderers/index.ts",
+    "./question-editor": "./question-editor/index.ts",
     "./auth-client": "./auth-client/src/index.ts"
   },
   "engines": {
