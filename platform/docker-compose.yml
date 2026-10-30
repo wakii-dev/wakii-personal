@@ -262,11 +262,17 @@ services:
       GRADING_PROVIDER: ${GRADING_PROVIDER:-fake}
       KAFKA_BROKERS: kafka:9092 # container port FIXED (conventions/05)
       DATABASE_URL: postgres://ai_grading_svc:${AI_GRADING_SVC_DB_PASSWORD:?set in .env}@postgres:5432/${POSTGRES_DB:?set in .env}
+    healthcheck: # health-gated /readyz (conventions/02) — thiếu từ gen, alpine base có busybox wget
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3002/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 20s
   # gen:service 2026-10-30 — conventions/01/02/05/06 (details: services/report-svc/README.md)
   report-svc:
     build: ../services/report-svc
     environment:
-      PORT: 3003 # container port FIXED (conventions/05)
+      PORT: 3002 # container port FIXED (conventions/05) — restore 3002, đã drift thành 3003 ở 1547cc6 (VU-66 P5) làm healthcheck chết
       DATABASE_URL: postgres://report_svc:${REPORT_SVC_DB_PASSWORD:?set in .env}@postgres:5432/${POSTGRES_DB:?set in .env}
       JWT_SECRET: ${JWT_SECRET:?set in .env}
       CORS_DEV_ORIGIN: ${CORS_DEV_ORIGIN:-}
@@ -274,7 +280,6 @@ services:
       # PRE-ADD (VU-66/T4) — grading consumer đọc (lazy-connect, conventions/09).
       KAFKA_BROKERS: ${KAFKA_BROKERS:-kafka:9092}
     ports:
-      - "${AI_GRADING_SVC_PORT:-3002}:3002" # host-side
       - "${REPORT_SVC_PORT:-3002}:3002" # host-side
     depends_on:
       postgres:
