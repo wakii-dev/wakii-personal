@@ -16,6 +16,7 @@ Port cố định, giá trị dev = giá trị compose (override được qua `.
 | dotnet-svc | 8083 | ASP.NET Core 8 Minimal API (notifications — ADR-0011) |
 | auth-svc | 8090 | Fastify + TS (auth thật — epic auth-real) |
 | postgres | 5432 | Postgres 16 |
+| report-svc | 3002 | Fastify + TS |
 
 ## Env var tương ứng (khai trong `platform/.env.example`)
 
