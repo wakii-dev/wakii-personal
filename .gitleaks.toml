@@ -24,5 +24,8 @@ paths = [
   '''services\/auth-svc\/.*seed.*''',
   '''\.github\/workflows\/services-dotnet-svc\.yml''',
   '''\.github\/workflows\/services-go-svc\.yml''',
+  # Local secrets STORE (gitignored) — chính sách secrets.md: secret sống Ở ĐÂY,
+  # được inject lúc deploy. Gate canh CODE; quét kho-secret là dương tính.
+  '''platform\/\.env''',
 ]
 regexes = ['''demo-password''']
