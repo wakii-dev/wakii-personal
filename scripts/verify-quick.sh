@@ -10,17 +10,19 @@
 #             2 lỗi môi trường.
 #
 # Phạm vi phát hiện (file đổi so với origin/main — kể cả CHƯA commit):
-#   app/ui-kit/**            → ui-kit typecheck + test --changed (vitest related;
-#                              đổi package.json/vitest config → chạy full suite)
-#   app/shell|remotes/**     → typecheck + test + build app đó (rspack)
-#   app/admin/**             → typecheck + test
-#   app/create-wakii-*/**    → typecheck + test (scaffold tool)
-#   services/node-svc|auth-svc/{src,package.json} → test service đó (vitest)
-#   services/go-svc/**       → go test ./... (rẻ, có cache — kể cả README)
-#   services/spring-svc/{src,pom.xml} → ./mvnw test
-#   contracts/**             → spectral lint (pnpm lint:contracts)
-#   không diff / file ngoài các scope trên (docs, app/shared, scripts, …)
-#                            → FALLBACK: mọi FE typecheck + create-wakii-stack test
+#   app/shell/**                     → typecheck + test + build (rspack)
+#   app/remotes/{tasks,activity,
+#                ai-mock-test}/**    → typecheck + test + build (rspack)
+#   app/admin/**                     → typecheck + test
+#   app/shared/**                    → test (vitest — types phủ qua typecheck FE
+#                                       apps consume fe-shared QUA SOURCE)
+#   services/{node-svc,auth-svc,ai-grading-svc,report-svc,pdf-svc}
+#            /{src,package.json}     → test service đó (vitest)
+#   contracts/events/**              → fixtures golden (pnpm test:learner-events)
+#   contracts/** (còn lại)           → spectral lint (pnpm lint:contracts)
+#   không diff / file ngoài các scope trên (docs, scripts, platform, …)
+#                                    → FALLBACK: typecheck mọi FE app + test
+#                                      fe-shared + 2 check contracts root
 #
 # Base so diff: env VERIFY_QUICK_BASE (mặc định origin/main).
 #
@@ -29,8 +31,9 @@
 #     `cmd | tail` nuốt exit-code — AGENTS.md §4).
 #   • `touch` file đã track KHÔNG đổi nội dung → git không thấy (chỉ đổi mtime);
 #     tạo/sửa file (kể cả chưa track) → thấy ngay.
-#   • node-svc/auth-svc: `pnpm install --frozen-lockfile --ignore-workspace`
-#     trong thư mục service trước khi test lần đầu (standalone lockfile).
+#   • 5 services (node-svc/auth-svc/ai-grading-svc/report-svc/pdf-svc):
+#     standalone lockfile — `pnpm install --frozen-lockfile --ignore-workspace`
+#     trong thư mục service trước khi test lần đầu (conventions/01 rule 7).
 # ============================================================================
 set -euo pipefail
 
@@ -66,26 +69,27 @@ changed="$( {
 # ---------------------------------------------------------------------------
 # 2. Map file → scope
 # ---------------------------------------------------------------------------
-scope_ui_kit=0; scope_shell=0; scope_tasks=0; scope_activity=0; scope_admin=0
-scope_cwapp=0; scope_cwstack=0; scope_go=0; scope_spring=0; scope_contracts=0
-svc_node=0; svc_auth=0
+scope_shell=0; scope_tasks=0; scope_activity=0; scope_aimock=0; scope_admin=0
+scope_shared=0; scope_events=0; scope_contracts=0
+svc_node=0; svc_auth=0; svc_aigrading=0; svc_report=0; svc_pdf=0
 unknown=0
 unknown_files=""
 
 while IFS= read -r f; do
   [ -n "$f" ] || continue
   case "$f" in
-    app/ui-kit/*)             scope_ui_kit=1 ;;
     app/shell/*)              scope_shell=1 ;;
     app/remotes/tasks/*)      scope_tasks=1 ;;
     app/remotes/activity/*)   scope_activity=1 ;;
+    app/remotes/ai-mock-test/*) scope_aimock=1 ;;
     app/admin/*)              scope_admin=1 ;;
-    app/create-wakii-app/*)   scope_cwapp=1 ;;
-    app/create-wakii-stack/*) scope_cwstack=1 ;;
+    app/shared/*)             scope_shared=1 ;;
     services/node-svc/src/* | services/node-svc/package.json) svc_node=1 ;;
     services/auth-svc/src/* | services/auth-svc/package.json) svc_auth=1 ;;
-    services/go-svc/*)        scope_go=1 ;;
-    services/spring-svc/src/* | services/spring-svc/pom.xml) scope_spring=1 ;;
+    services/ai-grading-svc/src/* | services/ai-grading-svc/package.json) svc_aigrading=1 ;;
+    services/report-svc/src/* | services/report-svc/package.json) svc_report=1 ;;
+    services/pdf-svc/src/* | services/pdf-svc/package.json) svc_pdf=1 ;;
+    contracts/events/*)       scope_events=1 ;;
     contracts/*)              scope_contracts=1 ;;
     *) unknown=1; unknown_files="$unknown_files $f" ;;
   esac
@@ -102,10 +106,6 @@ add() { labels+=("$1"); cmds+=("$2"); }
 # Wakii: secrets gate — ALWAYS, mọi scope (Slice 0 T4; policy .gitleaks.toml)
 add "secrets gitleaks" "pnpm run lint:secrets"
 
-if [ "$scope_ui_kit" -eq 1 ]; then
-  add "ui-kit typecheck"      "pnpm --filter @wakii/ui-kit typecheck"
-  add "ui-kit test --changed" "pnpm --filter @wakii/ui-kit test -- --changed $BASE --passWithNoTests"
-fi
 if [ "$scope_shell" -eq 1 ]; then
   add "shell typecheck" "pnpm --filter @wakii/shell typecheck"
   add "shell test"      "pnpm --filter @wakii/shell test"
@@ -121,17 +121,17 @@ if [ "$scope_activity" -eq 1 ]; then
   add "remote-activity test"      "pnpm --filter @wakii/remote-activity test"
   add "remote-activity build"     "pnpm --filter @wakii/remote-activity build"
 fi
+if [ "$scope_aimock" -eq 1 ]; then
+  add "remote-ai-mock-test typecheck" "pnpm --filter @wakii/remote-ai-mock-test typecheck"
+  add "remote-ai-mock-test test"      "pnpm --filter @wakii/remote-ai-mock-test test"
+  add "remote-ai-mock-test build"     "pnpm --filter @wakii/remote-ai-mock-test build"
+fi
 if [ "$scope_admin" -eq 1 ]; then
   add "admin typecheck" "pnpm --filter admin typecheck"
   add "admin test"      "pnpm --filter admin test"
 fi
-if [ "$scope_cwapp" -eq 1 ]; then
-  add "create-wakii-app typecheck" "pnpm --filter create-wakii-app typecheck"
-  add "create-wakii-app test"      "pnpm --filter create-wakii-app test"
-fi
-if [ "$scope_cwstack" -eq 1 ]; then
-  add "create-wakii-stack typecheck" "pnpm --filter create-wakii-stack typecheck"
-  add "create-wakii-stack test"      "pnpm --filter create-wakii-stack test"
+if [ "$scope_shared" -eq 1 ]; then
+  add "fe-shared test" "pnpm --filter @wakii/fe-shared test"
 fi
 if [ "$svc_node" -eq 1 ]; then
   add "node-svc test" "pnpm --filter node-svc test"
@@ -139,25 +139,34 @@ fi
 if [ "$svc_auth" -eq 1 ]; then
   add "auth-svc test" "pnpm --filter auth-svc test"
 fi
-if [ "$scope_go" -eq 1 ]; then
-  add "go-svc test" "cd services/go-svc && go test ./..."
+if [ "$svc_aigrading" -eq 1 ]; then
+  add "ai-grading-svc test" "pnpm --filter ai-grading-svc test"
 fi
-if [ "$scope_spring" -eq 1 ]; then
-  add "spring-svc test" "cd services/spring-svc && ./mvnw -q test"
+if [ "$svc_report" -eq 1 ]; then
+  add "report-svc test" "pnpm --filter report-svc test"
+fi
+if [ "$svc_pdf" -eq 1 ]; then
+  add "pdf-svc test" "pnpm --filter pdf-svc test"
+fi
+if [ "$scope_events" -eq 1 ]; then
+  add "learner-events fixtures" "pnpm run test:learner-events"
 fi
 if [ "$scope_contracts" -eq 1 ]; then
   add "contracts spectral" "pnpm run lint:contracts"
 fi
 
-# FALLBACK — không diff, hoặc có file ngoài mọi scope (docs/shared/scripts/…):
-# mọi FE typecheck + create-wakii-stack test. Bỏ pkg đã có scope riêng ở trên.
+# FALLBACK — không diff, hoặc có file ngoài mọi scope (docs/scripts/platform/…):
+# typecheck mọi FE app + test fe-shared + 2 check contracts root. Bỏ mục đã có
+# scope riêng ở trên.
 if [ "$unknown" -eq 1 ] || [ -z "$changed" ]; then
-  [ "$scope_ui_kit"   -eq 0 ] && add "ui-kit typecheck (fallback)"         "pnpm --filter @wakii/ui-kit typecheck"
-  [ "$scope_shell"    -eq 0 ] && add "shell typecheck (fallback)"          "pnpm --filter @wakii/shell typecheck"
-  [ "$scope_tasks"    -eq 0 ] && add "remote-tasks typecheck (fallback)"   "pnpm --filter @wakii/remote-tasks typecheck"
-  [ "$scope_activity" -eq 0 ] && add "remote-activity typecheck (fallback)" "pnpm --filter @wakii/remote-activity typecheck"
-  [ "$scope_admin"    -eq 0 ] && add "admin typecheck (fallback)"          "pnpm --filter admin typecheck"
-  [ "$scope_cwstack"  -eq 0 ] && add "create-wakii-stack test (fallback)"  "pnpm --filter create-wakii-stack test"
+  [ "$scope_shell"    -eq 0 ] && add "shell typecheck (fallback)"              "pnpm --filter @wakii/shell typecheck"
+  [ "$scope_tasks"    -eq 0 ] && add "remote-tasks typecheck (fallback)"       "pnpm --filter @wakii/remote-tasks typecheck"
+  [ "$scope_activity" -eq 0 ] && add "remote-activity typecheck (fallback)"    "pnpm --filter @wakii/remote-activity typecheck"
+  [ "$scope_aimock"   -eq 0 ] && add "remote-ai-mock-test typecheck (fallback)" "pnpm --filter @wakii/remote-ai-mock-test typecheck"
+  [ "$scope_admin"    -eq 0 ] && add "admin typecheck (fallback)"              "pnpm --filter admin typecheck"
+  [ "$scope_shared"   -eq 0 ] && add "fe-shared test (fallback)"               "pnpm --filter @wakii/fe-shared test"
+  [ "$scope_contracts" -eq 0 ] && add "contracts spectral (fallback)"          "pnpm run lint:contracts"
+  [ "$scope_events"    -eq 0 ] && add "learner-events fixtures (fallback)"     "pnpm run test:learner-events"
 fi
 
 total=${#labels[@]}
@@ -171,21 +180,21 @@ fi
 # ---------------------------------------------------------------------------
 n_files=$(printf '%s\n' "$changed" | grep -c . || true)
 apps=""
-[ "$scope_ui_kit" -eq 1 ]    && apps="$apps ui-kit"
-[ "$scope_shell" -eq 1 ]     && apps="$apps shell"
-[ "$scope_tasks" -eq 1 ]     && apps="$apps remote-tasks"
-[ "$scope_activity" -eq 1 ]  && apps="$apps remote-activity"
-[ "$scope_admin" -eq 1 ]     && apps="$apps admin"
-[ "$scope_cwapp" -eq 1 ]     && apps="$apps create-wakii-app"
-[ "$scope_cwstack" -eq 1 ]   && apps="$apps create-wakii-stack"
+[ "$scope_shell" -eq 1 ]    && apps="$apps shell"
+[ "$scope_tasks" -eq 1 ]    && apps="$apps remote-tasks"
+[ "$scope_activity" -eq 1 ] && apps="$apps remote-activity"
+[ "$scope_aimock" -eq 1 ]   && apps="$apps remote-ai-mock-test"
+[ "$scope_admin" -eq 1 ]    && apps="$apps admin"
+[ "$scope_shared" -eq 1 ]   && apps="$apps fe-shared"
 svcs=""
-[ "$svc_node" -eq 1 ] && svcs="$svcs node-svc"
-[ "$svc_auth" -eq 1 ] && svcs="$svcs auth-svc"
-[ "$scope_go" -eq 1 ] && svcs="$svcs go-svc"
-[ "$scope_spring" -eq 1 ] && svcs="$svcs spring-svc"
+[ "$svc_node" -eq 1 ]      && svcs="$svcs node-svc"
+[ "$svc_auth" -eq 1 ]      && svcs="$svcs auth-svc"
+[ "$svc_aigrading" -eq 1 ] && svcs="$svcs ai-grading-svc"
+[ "$svc_report" -eq 1 ]    && svcs="$svcs report-svc"
+[ "$svc_pdf" -eq 1 ]       && svcs="$svcs pdf-svc"
 fb="no"
 [ "$unknown" -eq 1 ] || [ -z "$changed" ] && fb="yes"
-hdr_scope="base=$BASE files=$n_files apps=[${apps# }] services=[${svcs# }] contracts=$scope_contracts fallback=$fb"
+hdr_scope="base=$BASE files=$n_files apps=[${apps# }] services=[${svcs# }] events=$scope_events contracts=$scope_contracts fallback=$fb"
 if [ "$unknown" -eq 1 ]; then
   n_unknown=$(printf '%s\n' $unknown_files | wc -l | tr -d ' ')
   hdr_scope="$hdr_scope unknown_files=$n_unknown (vd:$(echo "$unknown_files" | cut -d' ' -f2-4 | cut -c1-100))"
