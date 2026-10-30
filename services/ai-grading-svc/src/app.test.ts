@@ -11,9 +11,10 @@ const PORT = 3002;
 const SECRET = 'test-secret-not-real-32chars-xxxxxxx';
 const env = loadEnv({ PORT: String(PORT), JWT_SECRET: SECRET, DATABASE_URL: 'postgres://test:test@127.0.0.1:5432/test', LOG_LEVEL: 'warn' });
 
-function token(): string {
+function token(overrides: Record<string, unknown> = {}): string {
+  // iss mặc định 'auth-mock' (v2 pin §1) — token thật từ auth-svc luôn mang iss.
   return jwt.sign(
-    { sub: '11111111-1111-4111-8111-111111111111', email: 'alice@demo.local', roles: ['admin'] },
+    { sub: '11111111-1111-4111-8111-111111111111', email: 'alice@demo.local', roles: ['admin'], iss: 'auth-mock', ...overrides },
     SECRET,
     { expiresIn: '5m' },
   );
@@ -56,6 +57,23 @@ describe('health (conventions/02)', () => {
     expect(res.statusCode).toBe(503);
     expect(res.json().error.code).toBe('DEPENDENCY_DOWN');
     await down.close();
+  });
+});
+
+describe('auth dual-issuer (token-contract §6 T3b — transition S2–S6)', () => {
+  it('iss=wakii-auth (S2 /api/auth/v1/*) → guard pass (200)', async () => {
+    const a = app();
+    const res = await a.inject({ method: 'GET', url: BASE + '/items', headers: { authorization: 'Bearer ' + token({ iss: 'wakii-auth' }) } });
+    expect(res.statusCode).toBe(200);
+    await a.close();
+  });
+
+  it('iss lạ → 401 UNAUTHORIZED', async () => {
+    const a = app();
+    const res = await a.inject({ method: 'GET', url: BASE + '/items', headers: { authorization: 'Bearer ' + token({ iss: 'not-a-known-issuer' }) } });
+    expect(res.statusCode).toBe(401);
+    expect(res.json().error.code).toBe('UNAUTHORIZED');
+    await a.close();
   });
 });
 

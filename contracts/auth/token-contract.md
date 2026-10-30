@@ -94,8 +94,8 @@ nhánh 0-rows strict bên dưới, không có refresh-chain vô hạn.)
 
 | Lớp | Ai | Kiểm tra gì | Fail |
 |-----|----|-------------|------|
-| 1 — Presence | nginx gateway | Header `Authorization: Bearer ...` có tồn tại trên `/api/tasks`, `/api/users`, `/api/activity` | `401` ngay tại gateway. `/api/auth`, `/`, `/remotes/*` KHÔNG bị chặn |
-| 2 — Verify | Từng service (node/spring/go) | Tự verify **signature (HS256 với JWT_SECRET) + expiry (`exp`) + `iss`** (giá trị pinned §1). KHÔNG tin kết luận của gateway | `401` error envelope `{code: "UNAUTHORIZED"}` |
+| 1 — Presence | nginx gateway (+ jwt-check sidecar, Slice 2 T3) | Header `Authorization: Bearer ...` có tồn tại trên `/api/tasks`, `/api/users`, `/api/activity` | `401` ngay tại gateway. `/api/auth`, `/`, `/remotes/*` KHÔNG bị chặn |
+| 2 — Verify | Từng service (node/exams/ai-grading/report/pdf + legacy node/spring/go) | Tự verify **signature (HS256 với JWT_SECRET) + expiry (`exp`) + `sub` + `iss`** với `iss` ∈ **`{"auth-mock", "wakii-auth"}`** — dual-issuer transition S2–S6 (Slice 2 T3b 2026-10-31): `"auth-mock"` giữ PINNED §1 (token v2 legacy vẫn sống), `"wakii-auth"` là token S2 (§9). Issuer khác hai giá trị này → từ chối. KHÔNG tin kết luận của gateway | `401` error envelope `{code: "UNAUTHORIZED"}` |
 
 Nguyên tắc: gateway là tiện ích giảm noise, **không phải biên bảo mật**. RBAC (roles) là việc của service — SF-3 demo qua node-svc `DELETE` admin-only; gateway chỉ presence-check.
 
@@ -139,3 +139,7 @@ dual-issuer ở gateway.
 
 S2 endpoints do Slice 2 Task 4 (shell login) + Task 3 (gateway dual-issuer + bridge)
 tiêu thụ; legacy v2 FE flow không đổi gì.
+
+**T3b (2026-10-31)** — dual-issuer kéo xuống lớp 2: mọi service trên student-flow path
+(node/exams/ai-grading/report/pdf) verify `iss` ∈ `{"auth-mock", "wakii-auth"}` (§6) —
+token `wakii-auth` từ `/api/auth/v1/*` pass ở cả gateway lẫn service. Pin §1 KHÔNG đổi.

@@ -4,7 +4,11 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import jwt from 'jsonwebtoken';
 
-export const JWT_ISSUER = 'auth-mock';
+// Issuer chấp nhận — dual-issuer transition S2–S6 (token-contract §6 + §9,
+// Slice 2 T3b): 'auth-mock' = token v2 epic auth-real (giá trị §1 PINNED —
+// legacy vẫn sống, KHÔNG đổi); 'wakii-auth' = token S2 auth-svc /api/auth/v1/*
+// (sessions.ts WAKII_ISSUER). jsonwebtoken verify nhận mảng issuer.
+export const JWT_ISSUERS = ['auth-mock', 'wakii-auth'] as const;
 
 export interface JwtUser {
   sub: string;
@@ -30,7 +34,7 @@ export function verifyToken(
   try {
     const payload = jwt.verify(token, jwtSecret, {
       algorithms: ['HS256'],
-      issuer: JWT_ISSUER,
+      issuer: [...JWT_ISSUERS],
     });
     if (typeof payload === 'string' || typeof payload.sub !== 'string') {
       return { ok: false, reason: 'invalid claims' };
