@@ -125,10 +125,12 @@ export default {
     headers: { 'Access-Control-Allow-Origin': '*' },
     hot: true,
     // DEV-ONLY proxy (the tasks pattern): dev with API_BASE_URL='' goes through this proxy.
+    // ai-mock-test gọi /api/ai-grading-svc/* → target là ai-grading-svc :3002
+    // (conventions/05 — KHÔNG phải node-svc :3001 như remote tasks).
     proxy: [
       {
         context: ['/api'],
-        target: `http://localhost:${process.env.NODE_SVC_PORT || 3001}`,
+        target: `http://localhost:${process.env.AI_GRADING_SVC_PORT || 3002}`,
       },
     ],
   },
