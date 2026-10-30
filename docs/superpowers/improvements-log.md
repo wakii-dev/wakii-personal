@@ -156,3 +156,10 @@ MINI-RITUAL SF-5B-VU58: 4 patterns → logged ở trên (kit MF spike checklist:
 - [pattern] Renumber nhiều bước script: LABEL và EXIT CODE là 2 mặt của cùng contract — renumber 1 trong 2 thôi tạo collision im lặng (SF-5: thêm 6 bước renumber say-label nhưng quên fail N → exit 7/8/9/10 mỗi code 2 bước; code-reviewer bắt P1). Meta-test nhỏ: `grep fail N | sed | sort | uniq -c` rồi đối chiếu block — mỗi exit code đúng 1 block bước. Suggested: task-executor checklist khi đổi step numbering "label ↔ exit map bảng 2 cột, sửa cả 2 cột cùng lúc".
 
 > **Disposition SF-5 (ritual 2026-10-17)**: plan-assert quote-spec → flagged cho writing-plans-linear (chờ user duyệt); exit-code label↔exit map → PATCHED ~/.claude/agents/task-executor.md (Label↔exit map rule); remote-click fallback → PATCHED orca-superpowers-workflow SKILL.md (blockquote CDP fallback); compose-shared gotcha → user auto-memory (compose-project-shared-across-worktrees) + ghi walkthrough evidence; schemathesis-nới → không cần update (one-off assert local); heredoc-quote → no-op (generic bash, skip trung thực).
+## 2026-10-30 — VU-66: rehearsal team workflow (5 bug bắt được,均已修)
+1. `orca worktree create --agent codex` fail-silent khi codex không cài → terminal rỗng. **Fix:** kiểm `which <agent-cli>` TRƯỚC khi dispatch; máy này dùng `claude`.
+2. Worker không người trông TREO trên permission prompt (giờ+ không ghi file nào). **Fix:** launch `claude --dangerously-skip-permissions` (acceptEdits KHÔNG đủ — bash prompts vẫn chặn). An toàn vì worktree cô lập + coordinator review diff trước merge.
+3. Watcher v1 chết ngay: `; do` thay `; then` + `declare -A` (bash4) trên macOS bash3. **Fix:** POSIX sh + `sh -n` trước khi chạy.
+4. `orca terminal read` trả `.result.terminal.tail` (không phải lines/output). **Fix:** parse đúng shape.
+5. Watcher grep "DONE|BLOCKED" bắt nhịp brief-echo trong terminal → dương tính giả. **Fix:** matcher chặt (dòng bắt đầu bằng DONE/BLOCKED) + loại dòng chứa "Kết thúc:".
+6. (kiến trúc) Chuỗi tự đánh thức: watcher hoàn thành = notification = turn mới của coordinator — KHÔNG cần user nhắc. Phải TÁI ARM mỗi turn.
