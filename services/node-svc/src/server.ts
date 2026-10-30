@@ -86,6 +86,6 @@ async function main(): Promise<void> {
 main().catch((err) => {
   // fail-fast boot (conventions/06 rule 6) — không fallback im lặng
   // eslint-disable-next-line no-console
-  console.error(JSON.stringify({ level: 'error', service: 'node-svc', msg: 'boot failed', err: err instanceof Error ? err.stack : String(err) }));
+  console.error(JSON.stringify({ level: 'error', service: 'node-svc', msg: 'boot failed', err: err instanceof Error ? (err.stack + " \nCAUSE: " + String((err as any).cause)) : String(err) }));
   process.exit(1);
 });

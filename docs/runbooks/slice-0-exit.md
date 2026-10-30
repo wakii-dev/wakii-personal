@@ -10,8 +10,8 @@
 - [x] ui-kit gap bằng số: 62% phủ, gap thật = Spin+Form — ADR-0018
 - [x] Observability compose: 4/4 chạy thật — (obs commit)
 - [x] Ops baseline runbook — commit này
-- [ ] **FULL STACK BOOT**: gateway+auth+node+shell+remotes lên cùng lúc, login demo
+- [x] **FULL STACK BOOT**: gateway+auth+node+shell+remotes lên cùng lúc, login demo
       qua :8080 — thực thi ngay sau file này; kết quả ghi dòng dưới.
 - [ ] Owner review 6 ADR (auto-default chờ duyệt — không chặn kỹ thuật)
 
-Kết quả boot: (điền sau lần chạy)
+Kết quả boot (2026-10-30): 12/12 running — shell 200 · MF remoteEntry 200 · login demo 200 (JWT) · presence-check 401 · legacy-mirror 503 · storm 429. Ba bug bắt được khi boot thật: (1) compose RACE init-grants → 02-wakii-db-create-grants.sh; (2) grafana chiếm cổng node-svc → 3300; (3) password đặc-biệt-ký-tự từ example lệch diễn-giải giữa các lớp → policy: secret generator = openssl rand -hex (chỉ alphanumeric). Logger boot-failed giờ in err.cause (đã cứu debug phiên này).
