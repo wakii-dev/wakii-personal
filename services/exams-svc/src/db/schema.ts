@@ -8,6 +8,7 @@
 // started_at/recorded_at).
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   check,
   index,
   jsonb,
@@ -109,3 +110,41 @@ export const outbox = examsSchema.table(
 
 export type OutboxRow = typeof outbox.$inferSelect;
 export type NewOutboxRow = typeof outbox.$inferInsert;
+
+// legacy_mirror_log — dual-write mirror log (S3a T6, node-internal infra như
+// outbox — ngoài canonical DDL, migration 002_dual_write.sql). 1 row/attempt:
+// mirror ĐÃ ghi legacy thành công (ON CONFLICT DO NOTHING — idempotent theo
+// attempt, replay at-least-once không double-log). Reconciliation + runbook
+// đối chiếu mirrors vs DLQ qua bảng này.
+export const legacyMirrorLog = examsSchema.table('legacy_mirror_log', {
+  attemptId: uuid('attempt_id').primaryKey(),
+  submissionId: uuid('submission_id').notNull(),
+  mirroredAt: timestamp('mirrored_at', { withTimezone: true }).notNull().defaultNow(),
+  status: varchar('status', { length: 20 }).notNull().default('mirrored'),
+  lastError: text('last_error'),
+});
+
+export type LegacyMirrorLogRow = typeof legacyMirrorLog.$inferSelect;
+export type NewLegacyMirrorLogRow = typeof legacyMirrorLog.$inferInsert;
+
+// reconciliation_results — zero-diff job nightly (S3a T6 Step 2 → exit gate
+// T7 Step 4 "zero-diff 2 tuần"): mỗi lượt chạy 1 row; status ok|drift|skipped|
+// error. node-internal infra (ngoài canonical) — migration 002_dual_write.sql.
+export const reconciliationResults = examsSchema.table(
+  'reconciliation_results',
+  {
+    id: uuid('id').primaryKey(),
+    ranAt: timestamp('ran_at', { withTimezone: true }).notNull().defaultNow(),
+    status: varchar('status', { length: 12 }).notNull(),
+    attemptsNew: bigint('attempts_new', { mode: 'number' }),
+    attemptsLegacy: bigint('attempts_legacy', { mode: 'number' }),
+    resultsNew: bigint('results_new', { mode: 'number' }),
+    resultsLegacy: bigint('results_legacy', { mode: 'number' }),
+    sampledDiffs: jsonb('sampled_diffs').notNull().default(sql`'[]'::jsonb`),
+    details: jsonb('details').notNull().default(sql`'{}'::jsonb`),
+  },
+  (t) => [index('idx_reconciliation_ran_at').on(t.ranAt.desc())],
+);
+
+export type ReconciliationResultsRow = typeof reconciliationResults.$inferSelect;
+export type NewReconciliationResultsRow = typeof reconciliationResults.$inferInsert;

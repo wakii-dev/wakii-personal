@@ -24,11 +24,40 @@ import { PgAttemptsRepo } from './db/repo.pg.js';
 import { attempts } from './db/schema.js';
 import { OutboxRelay, DrizzleOutboxStore, KafkaEventPublisher } from './outbox-relay.js';
 import { DLQ_TOPIC, ScoringWorker } from './scoring/worker.js';
+import {
+  loadCutoverFlags,
+  resolveReadSource,
+  type CutoverFlags,
+} from './sync/flags.js';
+import { HttpLegacyBridge, type LegacyBridgeClient } from './sync/legacy-bridge.js';
+import { LegacyMirrorWorker } from './sync/legacy-mirror.js';
+import { DrizzleSyncStore } from './sync/stores.js';
 
 async function main(): Promise<void> {
   const env = loadEnv();
   const logger = examsSvcLogger(env.logLevel);
   const log: LogFn = (level, msg, fields) => logger[level](fields ?? {}, msg);
+
+  // Cutover flags (S3a T6/T7 — docs/runbooks/s3a-cutover.md): default-off nếu
+  // env không set (captain DoD). dualWrite=true thiếu bridge → loadCutoverFlags
+  // throw (fail-fast boot — mirror không được chạy thiếu đích).
+  const flags: CutoverFlags = loadCutoverFlags();
+  const bridge: LegacyBridgeClient | null = flags.legacyBridgeUrl
+    ? new HttpLegacyBridge(flags.legacyBridgeUrl, flags.legacyBridgeToken)
+    : null;
+  if (flags.readSource === 'legacy' && !bridge) {
+    logger.warn(
+      'EXAMS_READ_SOURCE=legacy nhưng EXAMS_LEGACY_BRIDGE_URL trống — dev-mode: reads serve DB mới (soak thật cần legacy bridge — runbook s3a-cutover.md §Local rehearse)',
+    );
+  }
+  // Reads per-user (T6 Step 2 "reads still legacy" → T7 vertical-wide = new).
+  const readSourceFor = (userId: string): 'legacy' | 'new' => {
+    const source = resolveReadSource(flags, userId);
+    return source === 'legacy' && !bridge ? 'new' : source;
+  };
+  const legacyReader = bridge
+    ? async (attemptId: string) => bridge.getAttempt(attemptId)
+    : undefined;
 
   // Start-herd cache (Appendix C): active forms prewarm TRƯỚC listen; loader
   // hiện là mock question bank — DB `exams.test_forms` thay vào (task sau).
@@ -38,6 +67,7 @@ async function main(): Promise<void> {
   let db: Db | null = null;
   let relay: OutboxRelay | null = null;
   let worker: ScoringWorker | null = null;
+  let mirror: LegacyMirrorWorker | null = null;
   let repo: AttemptsStore;
   let readiness: () => Promise<void>;
 
@@ -75,6 +105,30 @@ async function main(): Promise<void> {
       void worker.start().catch((err: unknown) => {
         logger.error({ err: err instanceof Error ? err.message : String(err) }, 'scoring worker crashed');
       });
+
+      // Dual-write mirror (S3a T6 Step 2) — worker start BẤKỂ flag (roll-back
+      // instant: flag off = per-message no-op + commit, không mất offset).
+      const syncStore = new DrizzleSyncStore(db.db);
+      mirror = new LegacyMirrorWorker(
+        env.kafkaBrokers,
+        {
+          dualWriteOn: () => flags.dualWrite,
+          bridge: bridge ?? {
+            // Không bridge mà worker vẫn chạy: dualWriteOn() false (default) →
+            // không bao giờ gọi tới. Phòng vệ: throw rõ nếu config sai trạng thái.
+            mirrorSubmission: async () => {
+              throw new Error('legacy bridge chưa cấu hình nhưng EXAMS_DUAL_WRITE=true? (loadCutoverFlags đã chặn)');
+            },
+          },
+          recordMirrored: (attemptId, submissionId) => syncStore.recordMirrored(attemptId, submissionId),
+          // DLQ chung boilerplate (conventions/09 rule 7) — cùng pattern scoring.
+          dlq: { send: (value) => publisher.send(DLQ_TOPIC, [{ key: null, value }]) },
+        },
+        log,
+      );
+      void mirror.start().catch((err: unknown) => {
+        logger.error({ err: err instanceof Error ? err.message : String(err) }, 'legacy-mirror worker crashed');
+      });
     } else {
       logger.warn('KAFKA_BROKERS trống — outbox relay + scoring worker KHÔNG start (lazy-connect, conventions/09 r1)');
     }
@@ -89,12 +143,13 @@ async function main(): Promise<void> {
     };
   }
 
-  const app = buildApp({ env, repo, forms, readiness });
+  const app = buildApp({ env, repo, forms, readiness, sync: { readSourceFor, legacyReader } });
 
   const shutdown = async (signal: string): Promise<void> => {
     logger.info({ signal }, 'shutting down');
     relay?.stop();
     await worker?.stop();
+    await mirror?.stop();
     await app.close();
     if (db) await closeDb(db);
     process.exit(0);
@@ -109,6 +164,10 @@ async function main(): Promise<void> {
       mode: db ? 'postgres' : 'mock',
       forms: MOCK_FORMS.length,
       kafka: env.kafkaBrokers.length > 0,
+      dualWrite: flags.dualWrite,
+      pilotStage: flags.pilotStage,
+      readSource: flags.readSource,
+      legacyBridge: Boolean(bridge),
     },
     'exams-svc listening',
   );

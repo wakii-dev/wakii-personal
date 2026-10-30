@@ -45,6 +45,11 @@ function notFound(requestId: string, message: string) {
 export interface AttemptRouteOpts {
   jwtSecret: string;
   repo: AttemptsStore;
+  /** S3a T6/T7 — reads per-user theo cutover flags (mặc định: mọi read local). */
+  readSourceFor?: (userId: string) => 'legacy' | 'new';
+  /** Bridge trả view ĐÚNG contract (mapping legacy→contract là việc bridge);
+   *  chỉ có khi EXAMS_LEGACY_BRIDGE_URL cấu hình. */
+  legacyReader?: (attemptId: string) => Promise<AttemptView | null>;
 }
 
 export function registerAttemptRoutes(app: FastifyInstance, opts: AttemptRouteOpts): void {
@@ -75,6 +80,18 @@ export function registerAttemptRoutes(app: FastifyInstance, opts: AttemptRouteOp
     { preHandler: [guard], schema: { params: attemptIdParam } },
     async (request, reply) => {
       const { attemptId } = request.params as { attemptId: string };
+      const user = verifyJwt((request.headers.authorization as string).slice(7), opts.jwtSecret);
+
+      // Soak reads legacy-first (S3a T6 Step 2 "reads still legacy") — khi
+      // user nằm trong cohort đọc 'new' (T7 vertical-wide) hoặc bridge không
+      // có (dev-mode, server.ts đã warn lớn) thì đọc local.
+      if (opts.readSourceFor && opts.legacyReader && opts.readSourceFor(user.sub) === 'legacy') {
+        const legacy = await opts.legacyReader(attemptId);
+        if (legacy) return toAttemptView(legacy);
+        // legacy không có attempt này (sinh sau khi legacy ngừng nhận writes?)
+        // → rơi xuống local, không 404 vội (zero-diff cửa sổ chuyển tiếp).
+      }
+
       const attempt = await opts.repo.get(attemptId);
       if (!attempt) {
         reply.status(404);

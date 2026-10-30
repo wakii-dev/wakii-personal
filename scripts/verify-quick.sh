@@ -13,6 +13,8 @@
 #   app/shell/**                     → typecheck + test + build (rspack)
 #   app/remotes/{tasks,activity,
 #                ai-mock-test}/**    → typecheck + test + build (rspack)
+#   app/remotes/exams/**             → typecheck + test (config/logic — chưa
+#                                       rspack, build thêm khi UI do-test land)
 #   app/admin/**                     → typecheck + test
 #   app/shared/**                    → test (vitest — types phủ qua typecheck FE
 #                                       apps consume fe-shared QUA SOURCE)
@@ -70,7 +72,7 @@ changed="$( {
 # 2. Map file → scope
 # ---------------------------------------------------------------------------
 scope_shell=0; scope_tasks=0; scope_activity=0; scope_aimock=0; scope_admin=0
-scope_shared=0; scope_events=0; scope_contracts=0
+scope_examsremote=0; scope_shared=0; scope_events=0; scope_contracts=0
 svc_node=0; svc_auth=0; svc_aigrading=0; svc_report=0; svc_pdf=0; svc_exams=0
 unknown=0
 unknown_files=""
@@ -82,6 +84,7 @@ while IFS= read -r f; do
     app/remotes/tasks/*)      scope_tasks=1 ;;
     app/remotes/activity/*)   scope_activity=1 ;;
     app/remotes/ai-mock-test/*) scope_aimock=1 ;;
+    app/remotes/exams/*)        scope_examsremote=1 ;;
     app/admin/*)              scope_admin=1 ;;
     app/shared/*)             scope_shared=1 ;;
     services/node-svc/src/* | services/node-svc/package.json) svc_node=1 ;;
@@ -126,6 +129,10 @@ if [ "$scope_aimock" -eq 1 ]; then
   add "remote-ai-mock-test typecheck" "pnpm --filter @wakii/remote-ai-mock-test typecheck"
   add "remote-ai-mock-test test"      "pnpm --filter @wakii/remote-ai-mock-test test"
   add "remote-ai-mock-test build"     "pnpm --filter @wakii/remote-ai-mock-test build"
+fi
+if [ "$scope_examsremote" -eq 1 ]; then
+  add "remote-exams typecheck" "pnpm --filter @wakii/remote-exams typecheck"
+  add "remote-exams test"      "pnpm --filter @wakii/remote-exams test"
 fi
 if [ "$scope_admin" -eq 1 ]; then
   add "admin typecheck" "pnpm --filter admin typecheck"
@@ -188,6 +195,7 @@ apps=""
 [ "$scope_tasks" -eq 1 ]    && apps="$apps remote-tasks"
 [ "$scope_activity" -eq 1 ] && apps="$apps remote-activity"
 [ "$scope_aimock" -eq 1 ]   && apps="$apps remote-ai-mock-test"
+[ "$scope_examsremote" -eq 1 ] && apps="$apps remote-exams"
 [ "$scope_admin" -eq 1 ]    && apps="$apps admin"
 [ "$scope_shared" -eq 1 ]   && apps="$apps fe-shared"
 svcs=""
