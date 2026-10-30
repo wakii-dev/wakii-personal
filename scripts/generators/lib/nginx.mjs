@@ -20,11 +20,14 @@ export const REMOTE_MARKERS = { open: '        # >>> GEN:remotes (scripts/genera
 /**
  * Location block for an API service (conventions/08): pass-through (proxy_pass has
  * NO URI part), lazy DNS via variable + resolver, presence-check 401 when auth=true.
+ * Slice 2 T3 (dual-issuer): presence check 2 lớp — `if` chặn thiếu header ngay,
+ * auth_request hỏi sidecar jwt-check issuer+exp (platform/gateway/jwt-check.js).
  * The 401 error body reuses the conf-wide @unauthorized (envelope — conventions/04).
  */
 export function apiLocationBlock(name, port, { auth = true } = {}) {
   const guard = auth
-    ? '            if ($http_authorization = "") { return 401; }\n'
+    ? '            if ($http_authorization = "") { return 401; }\n' +
+      '            auth_request /_jwt_presence; # dual-issuer (Slice 2 T3 — jwt-check sidecar)\n'
     : '            # open — public entry point (login/health), conventions/08\n';
   const block = (path) =>
     `        location ${path} {\n` +

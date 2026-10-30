@@ -1,0 +1,133 @@
+openapi: 3.0.3
+info:
+  title: Auth Bridge API (auth-bridge — † transitional, REMOVED at S6)
+  version: 0.1.0
+  description: |
+    Token exchange Firebase → wakii — Slice 2 Task 3 (master plan §15 T3 Step 2).
+    "The ONLY consumer-side change legacy apps may ever adopt": app cũ giữ nguyên
+    Firebase ID token, đổi nó lấy wakii token để gọi bề mặt mới; app không bao
+    giờ migrate cũng không sao (S6 xoá bridge thì xoá route này theo).
+    Serve bởi service `auth-bridge` :3005 (KHÔNG phải auth-svc) — gateway route
+    exact `location = /api/auth/v1/exchange` pass-through, rate-limited
+    (limit_req zone=bridge → 429). Chi tiết luồng + biên an toàn:
+    services/auth-bridge/README.md. Token wakii trả ra: token-contract.md §9
+    (HS256, iss=wakii-auth, access 15m, refresh 30d sha256-at-rest, bảng
+    auth.sessions). Mọi attempt (kể cả fail) ghi row auth.audit_events.
+    Health endpoints (/healthz, /readyz) KHÔNG khai ở đây — spec này chỉ mô tả
+    surface exchange của bridge; schemathesis (khi bật lại CI) chạy thẳng
+    :3005, không qua gateway (mirror health của bridge không được gateway
+    route — xem conventions/02 rule 6 + README bridge).
+servers:
+  - url: /api/auth
+    description: Qua gateway :8080 (route exact /api/auth/v1/exchange → auth-bridge). Chạy thẳng bridge :3005 với cùng prefix cũng được (schemathesis).
+tags:
+  - name: auth-bridge
+paths:
+  /v1/exchange:
+    post:
+      tags: [auth-bridge]
+      summary: "S2: Firebase ID token → wakii session (find-or-create theo firebase_uid, audit mỗi attempt)"
+      description: |
+        Verify Firebase ID token (RS256) bằng JWKS public keys của Google
+        (cache tự hồi phục khi key rotate — kid lạ refetch ngay). Find-or-create:
+        ① user đã migrate theo firebase_uid → dùng; ② chưa có + token có email →
+        ADOPT user cùng email (backfill firebase_uid, giữ chain); ③ user lạ →
+        CREATE SSO-only (password_hash NULL, roles ["user"], email placeholder
+        `firebase-<uid>@sso.wakii.local` khi token không có email). User
+        soft-deleted → 401 disabled. Response shape = S2AuthSession (auth.yaml):
+        accessToken HS256 iss=wakii-auth TTL 15m + refreshToken opaque 30d.
+      operationId: exchangeFirebaseToken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExchangeRequest"
+      responses:
+        "200":
+          description: Session wakii mới (access 15m + refresh 30d; user find-or-created)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BridgeAuthSession"
+        "400":
+          description: Payload sai schema (thiếu/không phải string idToken)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: |
+            Firebase token không verify được (signature/iss/aud/exp — không phân
+            biệt nguyên nhân) HOẶC user soft-deleted/disabled. Mỗi attempt vẫn
+            được audit (exchange_fail + reason).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Vượt limit_req zone=bridge tại gateway (5r/s burst 10)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+components:
+  schemas:
+    ExchangeRequest:
+      type: object
+      required: [idToken]
+      properties:
+        idToken:
+          type: string
+          minLength: 1
+          description: Firebase ID token (JWT RS256) app cũ đang giữ — bridge verify bằng JWKS Google
+    BridgeAuthSession:
+      type: object
+      description: Shape trùng S2AuthSession của auth.yaml v0.3.0 — FE/storage client dùng chung không phân biệt nguồn
+      required: [user, accessToken, refreshToken]
+      properties:
+        user:
+          $ref: "#/components/schemas/BridgeUserRef"
+        accessToken:
+          type: string
+          description: JWT HS256 — claims sub (UUID auth.users)/roles + iss "wakii-auth", TTL 15m (token-contract.md §9)
+        refreshToken:
+          type: string
+          description: Opaque 256-bit, TTL 30d, server chỉ lưu sha256 (auth.sessions.refresh_token_hash)
+    BridgeUserRef:
+      type: object
+      required: [id, email, displayName, roles]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: UUID auth.users — là `sub` trong wakii JWT
+        email:
+          type: string
+          format: email
+          description: Từ Firebase token; user anonymous nhận placeholder firebase-<uid>@sso.wakii.local
+        displayName:
+          type: string
+        roles:
+          type: array
+          items:
+            type: string
+          description: Nguồn auth.roles, fallback users.roles (token-contract.md §9)
+    Error:
+      type: object
+      description: Error envelope chung — platform/conventions/04-error-envelope.md
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            requestId:
+              type: string
+              nullable: true
+            details:
+              nullable: true

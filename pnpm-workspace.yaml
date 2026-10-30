@@ -9,6 +9,8 @@ packages:
   - "services/node-svc"
   # auth-svc (VU-59 SF-2 / VU-61) — standalone lockfile như node-svc
   - "services/auth-svc"
+  # auth-bridge (S2 T3 — §15 T3) — standalone lockfile như auth-svc
+  - "services/auth-bridge"
   - services/ai-grading-svc
   - services/report-svc
   - services/pdf-svc
