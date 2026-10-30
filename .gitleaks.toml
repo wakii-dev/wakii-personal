@@ -24,6 +24,9 @@ paths = [
   '''services\/auth-svc\/.*seed.*''',
   '''\.github\/workflows\/services-dotnet-svc\.yml''',
   '''\.github\/workflows\/services-go-svc\.yml''',
+  # Fixture rehearsal S2 (T5): passwordHash/passwordSalt là blob scrypt SYNTHETIC
+  # (không phải secret thật — user @rehearsal.invalid, dùng cho dry-run import).
+  '''services\/auth-svc\/scripts\/fixtures\/.*\.ndjson''',
   # Local secrets STORE (gitignored) — chính sách secrets.md: secret sống Ở ĐÂY,
   # được inject lúc deploy. Gate canh CODE; quét kho-secret là dương tính.
   '''platform\/\.env''',
