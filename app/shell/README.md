@@ -65,7 +65,9 @@ Copy thư mục này **KÈM `app/shared/`** (workspace dep `@wakii/fe-shared`) +
 
 - `src/index.tsx` → async boundary `import('./bootstrap')` (bắt buộc MF — tránh loadShareSync)
 - `src/bootstrap.tsx` — import global `@wakii/ui-kit/styles/tokens.css` + `base.css` + `themes/dark.css` + `./app.css` (shell LÀM CHỦ global base — remotes KHÔNG import lại base khi chạy trong shell)
-- `src/App.tsx` — routes `/`, `/tasks`, `/activity` (remote slots), `/login`
+- `src/App.tsx` — routes `/`, `/tasks`, `/activity`, `/ai-mock-test` (remote slots), `/exam/:id` (student flow — exams-svc), `/login`
+- `src/exam-api.ts` — API layer exams-svc (contract `contracts/openapi/exams.yaml`), base `__EXAMS_API_BASE_URL__` (dev native `http://localhost:3004`, prod same-origin `/api/exams/*` qua gateway)
+- `src/pages/ExamPage.tsx` — student flow T4: đề → đáp án (renderer theo semantic) → nộp (202 + handle) → poll → kết quả
 - `src/components/RemoteSlot.tsx` — lazy remote + error boundary + retry (Suspense fallback = Skeleton primitive)
 - `src/api.ts` — ApiClient từ fe-shared, base `__API_BASE_URL__`
 - Login dùng `tokenStorage` + `ApiClient` từ `@wakii/fe-shared` (READ-ONLY — SF-1 sở hữu)

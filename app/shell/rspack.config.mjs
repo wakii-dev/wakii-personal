@@ -15,6 +15,9 @@ const rootDir = path.dirname(fileURLToPath(import.meta.url));
  *     (dev native: http://localhost:4001|4002|4003/remoteEntry.js; prod: mặc định đi qua gateway /remotes/<name>/)
  *   API_BASE_URL — base gọi API. Dev native: http://localhost:8090 (auth-svc trực tiếp,
  *     CORS dev mở — conventions/07). Prod (qua gateway): '' (same-origin).
+ *   EXAMS_API_BASE_URL — base gọi exams-svc (T4 student flow /exam/:id). Dev native:
+ *     http://localhost:3004 (exams-svc trực tiếp — conventions/05); prod: '' (same-origin,
+ *     gateway pass-through /api/exams/* — T3 cutover).
  *   SHELL_PORT — port dev server (default 3000, conventions/05).
  */
 const isDev = process.env.NODE_ENV !== 'production';
@@ -23,6 +26,7 @@ const remoteTasksUrl = process.env.REMOTE_TASKS_URL || '/remotes/tasks/remoteEnt
 const remoteActivityUrl = process.env.REMOTE_ACTIVITY_URL || '/remotes/activity/remoteEntry.js';
 const remoteAiMockTestUrl = process.env.REMOTE_AI_MOCK_TEST_URL || '/remotes/ai-mock-test/remoteEntry.js';
 const apiBaseUrl = process.env.API_BASE_URL ?? (isDev ? 'http://localhost:8090' : '');
+const examsApiBaseUrl = process.env.EXAMS_API_BASE_URL ?? (isDev ? 'http://localhost:3004' : '');
 
 export default {
   entry: './src/index.tsx',
@@ -87,6 +91,7 @@ export default {
     }),
     new DefinePlugin({
       __API_BASE_URL__: JSON.stringify(apiBaseUrl),
+      __EXAMS_API_BASE_URL__: JSON.stringify(examsApiBaseUrl),
       // F1 (review VU-53): cùng nguồn với remotes config ở trên — shell bootstrap nạp vào
       // __REMOTE_URLS__ (remote-urls.ts) để retry BUG-2 re-register ĐÚNG url build-time
       __REMOTE_TASKS_URL__: JSON.stringify(remoteTasksUrl),

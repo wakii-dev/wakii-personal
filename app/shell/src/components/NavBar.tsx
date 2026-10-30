@@ -50,6 +50,8 @@ const NAV_ITEMS = [
   { to: '/tasks', label: 'Tasks' },
   { to: '/activity', label: 'Activity' },
   { to: '/ai-mock-test', label: 'AI Mock Test' },
+  // T4 student flow — trỏ thẳng đề mock seeds của exams-svc (T3); attempt thật lands S3a
+  { to: '/exam/form-ielts-mock-001', label: 'Bài thi' },
 ] as const;
 
 /**

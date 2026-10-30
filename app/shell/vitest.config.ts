@@ -41,6 +41,7 @@ export default defineConfig({
   // remote URLs stub giá trị "buildtime" để remote-urls.test khẳng định đường inject
   define: {
     __API_BASE_URL__: "''",
+    __EXAMS_API_BASE_URL__: "''",
     __REMOTE_TASKS_URL__: "'http://buildtime:4001/remoteEntry.js'",
     __REMOTE_ACTIVITY_URL__: "'http://buildtime:4002/remoteEntry.js'",
     __REMOTE_AI_MOCK_TEST_URL__: "'http://buildtime:4003/remoteEntry.js'",

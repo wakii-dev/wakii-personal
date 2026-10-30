@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { Layout } from './components/Layout';
 import { RemoteSlot } from './components/RemoteSlot';
 import { RequireAuth } from './components/RequireAuth';
+import { ExamPage } from './pages/ExamPage';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 
@@ -34,6 +35,15 @@ export function AppRoutes() {
           element={
             <RequireAuth>
               <RemoteSlot name="ai-mock-test" exposedModule="./AiMockTestPage" />
+            </RequireAuth>
+          }
+        />
+        {/* T4 student flow: đề → đáp án → nộp → kết quả (exams-svc qua exam-api) */}
+        <Route
+          path="/exam/:id"
+          element={
+            <RequireAuth>
+              <ExamPage />
             </RequireAuth>
           }
         />

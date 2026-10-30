@@ -1,5 +1,6 @@
 // Build-time env do rspack DefinePlugin inject (xem rspack.config.mjs)
 declare const __API_BASE_URL__: string;
+declare const __EXAMS_API_BASE_URL__: string;
 declare const __REMOTE_TASKS_URL__: string;
 declare const __REMOTE_ACTIVITY_URL__: string;
 declare const __REMOTE_AI_MOCK_TEST_URL__: string;
