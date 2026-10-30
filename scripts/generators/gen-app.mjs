@@ -177,7 +177,7 @@ export function runGenApp(opts) {
       `verify: pnpm --filter @wakii/remote-${name} build  # rspack build PASS (2 entries: index + standalone)`,
       `edit: app/shell — add the remote slot: Route path "/${name}" + RemoteSlot name="${name}" exposedModule="./${ctx.pascal}Page" + NavBar item (registry conventions/08; the shell MF bootstrap is READ-LOCKED — only touch slots/routes)`,
       `edit: platform/.env.example CORS_DEV_ORIGIN — add http://localhost:${ctx.port} if the FE dev calls APIs directly (conventions/07)`,
-      'note: the Dockerfile at app/remotes/' + name + ' COPYs every importer — extend it manually when the repo gains new packages',
+      'note: the Dockerfile at app/remotes/' + name + ' COPYs an importer subset (shared + this remote) — extend it manually if the remote gains new workspace deps',
     );
   } else {
     res.next(
