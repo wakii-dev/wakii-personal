@@ -24,8 +24,10 @@ WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
-# migration chạy lúc boot (server.ts) — folder phải nằm cạnh dist/../drizzle
+# migration chạy lúc boot (server.ts) — folder phải nằm cạnh dist/../
+# (migrationsFolders(): ../drizzle + ../src/db/migrations — Slice 2 §15 T1)
 COPY drizzle ./drizzle
+COPY src/db/migrations ./src/db/migrations
 COPY package.json ./
 USER node
 EXPOSE 8090

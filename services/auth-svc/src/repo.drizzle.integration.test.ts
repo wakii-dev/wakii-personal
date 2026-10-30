@@ -11,7 +11,7 @@ import { eq } from 'drizzle-orm';
 import { describe, expect, it, afterAll, beforeAll } from 'vitest';
 import { closeDb, createDb } from './db/client.js';
 import { runMigrations } from './db/migrate.js';
-import { migrationsFolder } from './app.js';
+import { migrationsFolders } from './app.js';
 import { seedUsersFromFixture } from './db/seed.js';
 import { DrizzleAuthRepo } from './repo.drizzle.js';
 import { hashPassword, sha256Hex } from './auth-crypto.js';
@@ -29,7 +29,7 @@ d('DrizzleAuthRepo — postgres thật (rotation CAS + seed idempotent)', () => 
   let fixtureUsers: Array<{ id: string; email: string; displayName: string; roles: string[] }> = [];
 
   beforeAll(async () => {
-    await runMigrations(db, migrationsFolder());
+    await runMigrations(db, migrationsFolders());
     fixtureUsers = JSON.parse(readFileSync(FIXTURE, 'utf8')).users;
   });
 

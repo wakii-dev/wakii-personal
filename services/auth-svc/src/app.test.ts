@@ -13,6 +13,7 @@ import {
   aliceRow,
   bobRow,
 } from './repo.test-support.js';
+import { InMemorySessionStore } from './sessions.test-support.js';
 
 const SECRET = 'test-secret-at-least-32-characters!!';
 const TTL_30M = '30m';
@@ -31,7 +32,9 @@ function makeEnv(): Env {
 }
 
 function buildTestApp(repo = new InMemoryAuthRepo([aliceRow(), bobRow()])) {
-  const app = buildApp({ env: makeEnv(), repo });
+  // Surface S2 v1 cần store — test của nó ở sessions.test.ts; ở đây chỉ cần
+  // instance hợp lệ để buildApp đăng ký đủ routes.
+  const app = buildApp({ env: makeEnv(), repo, sessions: new InMemorySessionStore() });
   return { app, repo };
 }
 
