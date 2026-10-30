@@ -2,7 +2,7 @@
 // envelope (conventions/04), JSON logs (conventions/03), health naked + mirror
 // (conventions/02 rule 6), exams domain under /api/exams (contract-first theo
 // contracts/openapi/exams.yaml). Dependencies inject qua opts → unit tests không
-// cần DB/network.
+// cần DB/network: store (AttemptsStore — pg hoặc mock) + FormCache + readiness.
 import Fastify, { type FastifyBaseLogger, type FastifyError, type FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
 import type { Env } from './env.js';
@@ -10,15 +10,21 @@ import { examsSvcLogger } from './logger.js';
 import { registerHealthRoutes } from './routes/health.js';
 import { registerFormRoutes } from './routes/forms.js';
 import { registerAttemptRoutes } from './routes/attempts.js';
-import type { AttemptsRepo } from './attempts.repo.js';
+import { registerSubmitRoute } from './api/submit.js';
+import type { AttemptsStore } from './attempts.store.js';
+import type { FormCache } from './forms.cache.js';
 
 export interface AppDeps {
   env: Env;
-  repo: AttemptsRepo;
+  repo: AttemptsStore;
+  forms: FormCache;
+  /** readyz probe (conventions/02 rule 2 — REAL dependency check):
+   *  DB mode = postgres ping + attempts seeded; mock mode = store đã seed. */
+  readiness: () => Promise<void>;
 }
 
 export function buildApp(deps: AppDeps): FastifyInstance {
-  const { env, repo } = deps;
+  const { env, repo, forms } = deps;
   const logger = examsSvcLogger(env.logLevel);
 
   const app = Fastify({
@@ -70,15 +76,10 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   });
 
   // Health: naked (compose healthcheck + boot-smoke) + mirror /api/exams/*.
-  const ready = async (): Promise<void> => {
-    // Mock service, chưa có DB — ready = attempts store đã seed (seedForForms chạy
-    // trước buildApp). Khi DB vào (S3a), probe thật ở đây (conventions/02 rule 2).
-    if (repo.size() === 0) throw new Error('attempts store chưa seed');
-  };
-  registerHealthRoutes(app, { check: ready });
+  registerHealthRoutes(app, { check: deps.readiness });
   app.register(
     async (scope) => {
-      registerHealthRoutes(scope, { check: ready });
+      registerHealthRoutes(scope, { check: deps.readiness });
     },
     { prefix: '/api/exams' },
   );
@@ -86,7 +87,8 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   // Exams domain under /api/exams — contract-first per contracts/openapi/exams.yaml.
   app.register(
     async (scope) => {
-      registerFormRoutes(scope, { jwtSecret: env.jwtSecret });
+      registerFormRoutes(scope, { jwtSecret: env.jwtSecret, forms });
+      registerSubmitRoute(scope, { jwtSecret: env.jwtSecret, repo });
       registerAttemptRoutes(scope, { jwtSecret: env.jwtSecret, repo });
     },
     { prefix: '/api/exams' },

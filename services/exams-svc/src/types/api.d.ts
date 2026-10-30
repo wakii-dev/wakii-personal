@@ -190,6 +190,15 @@ export interface components {
             rawScore: number;
             maxScore: number;
             aiPending: boolean;
+            /**
+             * @description Vertical transform output (server — the ONE authoritative scorer,
+             *     never the client). Shape per transform: ielts-band → { transform,
+             *     skills, overall, cefr, range }; toeic-990 → { transform, listening,
+             *     reading, total, cefr }. Present once scoring ran (exam.scored).
+             */
+            scaled?: {
+                [key: string]: unknown;
+            };
             perQuestion: components["schemas"]["QuestionResult"][];
         };
         /** @description Attempt view — the submit handle + status poll shape */

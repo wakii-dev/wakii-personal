@@ -1,14 +1,16 @@
 // app.test.ts — convention smoke tests (health shape conventions/02, error envelope
-// conventions/04, JWT guard conventions/08 rule 4 — pattern pdf-svc) + T3 domain:
-// GET /forms/:id (mock data, student view strip server-only answers), submit
-// durable-accept (202 + handle, idempotent replay, 409 khác key), GET status
-// pending → partial → scored (mock 2-phase timer).
+// conventions/04, JWT guard conventions/08 rule 4 — pattern pdf-svc) + domain:
+// GET /forms/:id (mock data QUA FormCache, student view strip server-only answers),
+// submit durable-accept (202 + handle, idempotent replay, 409 khác key), GET status
+// pending → partial → scored (mock mode 2-phase timer; DB mode: submit.contract
+// .test.ts trên postgres thật).
 import jwt from 'jsonwebtoken';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from './app.js';
 import { loadEnv } from './env.js';
 import { AttemptsRepo, mockAttemptId } from './attempts.repo.js';
-import { MOCK_FORMS } from './forms.data.js';
+import { FormCache } from './forms.cache.js';
+import { MOCK_FORMS, findForm } from './forms.data.js';
 
 const SECRET = 'test-secret-not-real-32chars-xxxxxxx';
 const env = loadEnv({
@@ -30,10 +32,14 @@ function token(): string {
 
 const AUTH = { authorization: 'Bearer ' + token() };
 
+function makeForms(): FormCache {
+  return new FormCache(async (formId) => findForm(formId) ?? null);
+}
+
 function makeApp(scoringDelayMs = 5, aiDelayMs = 5) {
   const repo = new AttemptsRepo({ scoringDelayMs, aiDelayMs });
   repo.seedForForms(MOCK_FORMS);
-  return buildApp({ env, repo });
+  return buildApp({ env, repo, forms: makeForms(), readiness: async () => undefined });
 }
 
 // submit body đúng theo form mock: 4 câu exact + 1 record-audio (để AI phase)
@@ -75,7 +81,14 @@ describe('health (conventions/02)', () => {
     await a.close();
 
     const emptyRepo = new AttemptsRepo({ scoringDelayMs: 0, aiDelayMs: 0 });
-    const b = buildApp({ env, repo: emptyRepo });
+    const b = buildApp({
+      env,
+      repo: emptyRepo,
+      forms: makeForms(),
+      readiness: async () => {
+        throw new Error('attempts store chưa seed');
+      },
+    });
     const down = await b.inject({ method: 'GET', url: '/readyz' });
     expect(down.statusCode).toBe(503);
     expect(down.json().error.code).toBe('DEPENDENCY_DOWN');

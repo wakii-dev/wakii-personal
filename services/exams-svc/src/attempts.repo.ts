@@ -1,4 +1,6 @@
-// attempts.repo.ts — in-memory attempts store + submit state machine (T3 mock).
+// attempts.repo.ts — in-memory attempts store + submit state machine (T3 mock,
+// giữ làm fallback khi KHÔNG có DATABASE_URL — compose hiện tại; DB-backed thật
+// là db/repo.pg.ts, cả hai implement AttemptsStore).
 //
 // Contract (contracts/openapi/exams.yaml §3.5 durable-accept):
 //   submit  → 202 + handle (submissionId), KHÔNG BAO GIỜ trả score trong 202;
@@ -6,28 +8,17 @@
 //   different key sau khi attempt đã đóng → 409 CONFLICT;
 //   status  → open | pending | partial | scored.
 //
-// Async scoring là MOCK 2 phase (timer, không Kafka — Kafka seam lands ở S3a):
-//   t0+scoringDelayMs → exact-scorable questions có điểm (partial khi còn AI);
-//   t0+scoringDelayMs+aiDelayMs → record-audio có điểm AI giả (scored).
+// Async scoring là MOCK 2 phase (timer, không Kafka): t0+scoringDelayMs →
+// exact-scorable questions có điểm (partial khi còn AI); t0+scoringDelayMs+
+// aiDelayMs → record-audio có điểm AI giả (scored). Engine thật (scoring/engine
+// + Kafka exam.submitted/exam.scored) nằm ở repo.pg.ts + scoring/worker.ts.
 import type { MockForm } from './forms.data.js';
 import { findForm, formQuestions } from './forms.data.js';
-import type { AnswerEntry, AttemptResult } from './scoring.js';
-import { scoreExactPhase } from './scoring.js';
+import type { AttemptResult, AnswerEntry } from './scoring/engine.js';
+import { scoreExactPhase } from './scoring/engine.js';
+import type { AttemptsStore, AttemptStatus, AttemptView } from './attempts.store.js';
 
-export type AttemptStatus = 'open' | 'pending' | 'partial' | 'scored';
-
-export interface AttemptRecord {
-  id: string;
-  formId: string;
-  userId: string;
-  status: AttemptStatus;
-  submissionId: string | null;
-  idempotencyKey: string | null;
-  answers: AnswerEntry[];
-  submittedAt: string | null;
-  scoredAt: string | null;
-  result: AttemptResult | null;
-}
+export type { AttemptStatus };
 
 export class AttemptAlreadySubmittedError extends Error {
   constructor() {
@@ -35,16 +26,27 @@ export class AttemptAlreadySubmittedError extends Error {
   }
 }
 
+export class AttemptNotFoundError extends Error {
+  constructor(id: string) {
+    super('attempt ' + id + ' không tồn tại');
+  }
+}
+
+export interface AttemptRecord extends AttemptView {
+  idempotencyKey: string | null;
+  answers: AnswerEntry[];
+}
+
 export interface AttemptsRepoDeps {
   /** Mock phase-1 delay (exact scoring) — ms. */
   scoringDelayMs: number;
-  /** Mock phase-2 delay (AI grading) — ms, cộng thêm sau phase 1. */
+  /** Mock AI grading: ms THÊM sau scoring để record-audio chấm xong (partial → scored). */
   aiDelayMs: number;
   /** Test seam: thay setTimeout (mặc định global). */
   schedule?: (fn: () => void, ms: number) => unknown;
 }
 
-export class AttemptsRepo {
+export class AttemptsRepo implements AttemptsStore {
   private readonly attempts = new Map<string, AttemptRecord>();
   private readonly schedule: (fn: () => void, ms: number) => unknown;
 
@@ -73,7 +75,7 @@ export class AttemptsRepo {
     }
   }
 
-  get(id: string): AttemptRecord | undefined {
+  async get(id: string): Promise<AttemptRecord | undefined> {
     return this.attempts.get(id);
   }
 
@@ -86,7 +88,7 @@ export class AttemptsRepo {
    * Durable-accept (mock): attempt phải đang open. Trả record ở trạng thái pending
    * (status máy đã nhận, chờ scoring) — score đọc qua GET /attempts/:id.
    */
-  submit(id: string, idempotencyKey: string, answers: AnswerEntry[], userId: string): AttemptRecord {
+  async submit(id: string, idempotencyKey: string, answers: AnswerEntry[], userId: string): Promise<AttemptRecord> {
     const attempt = this.attempts.get(id);
     if (!attempt) {
       // Mock affordance: attempt mới theo client cung cấp vẫn phải thuộc 1 form biết trước.
@@ -143,14 +145,15 @@ export class AttemptsRepo {
   }
 }
 
-export class AttemptNotFoundError extends Error {
-  constructor(id: string) {
-    super('attempt ' + id + ' không tồn tại');
-  }
-}
-
-/** Deterministic mock attempt id cho form (curl/e2e discoverable, test-stable). */
-export function mockAttemptId(formId: string): string {
-  // UUID v4-shaped, determinstic từ formId — không cần thêm API create-attempt ở T3.
-  return 'a0000000-0000-4000-8000-' + formId.replace(/[^0-9a-f]/gi, '').padEnd(12, '0').slice(0, 12);
+/**
+ * Deterministic mock attempt id cho form (curl/e2e discoverable, test-stable).
+ * Có năm/tháng (UTC) trong input — DB mode seed theo (formId, tháng) nên mỗi
+ * tháng có attempt riêng: không đụng PK composite (id, started_at) của bảng
+ * partitioned (attempt cũ ở partition tháng trước không sinh duplicate id
+ * cross-partition). Không cần thêm API create-attempt ở T3/T4.
+ */
+export function mockAttemptId(formId: string, at: Date = new Date()): string {
+  const ym = at.getUTCFullYear() + String(at.getUTCMonth() + 1).padStart(2, '0');
+  const input = formId + '-' + ym;
+  return 'a0000000-0000-4000-8000-' + input.replace(/[^0-9a-f]/gi, '').padEnd(12, '0').slice(0, 12);
 }

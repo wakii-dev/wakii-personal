@@ -1,11 +1,20 @@
 // env.ts — parse + fail-fast env config (conventions/06: 100% env-var, no silent
-// fallback for secrets). exams-svc là service mock KHÔNG DB — chỉ JWT + tuning delay.
+// fallback for secrets).
+// T4 dual-mode: DATABASE_URL CÓ → DB-backed (durable-accept thật + outbox +
+// scoring worker); KHÔNG → mock in-memory (compose hiện tại chưa wire DB —
+// platform wiring là đầu việc platform). DATABASE_URL thiếu = log warn LỚN ở
+// boot (không im lặng). KAFKA_BROKERS thiếu → relay + scoring worker KHÔNG
+// start (lazy-connect, conventions/09 rule 1) — service vẫn boot.
 export interface Env {
   port: number;
   jwtSecret: string;
   corsDevOrigin: string; // empty = deny-by-default (conventions/07)
   logLevel: 'debug' | 'info' | 'warn' | 'error';
-  /** Mock scoring: ms từ submit đến khi các câu exact-score xong (status → partial). */
+  /** DATABASE_URL — có = DB mode (schema `exams`, migrations chạy lúc boot). */
+  databaseUrl?: string;
+  /** KAFKA_BROKERS (comma-separated) — rỗng = relay + scoring worker không start. */
+  kafkaBrokers: string[];
+  /** Mock scoring (mock mode): ms từ submit đến khi các câu exact-score xong. */
   scoringDelayMs: number;
   /** Mock AI grading: ms THÊM sau scoring để record-audio chấm xong (partial → scored). */
   aiDelayMs: number;
@@ -26,6 +35,11 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const logLevelRaw = source.LOG_LEVEL ?? 'info';
   const scoringDelayMs = Number(source.EXAMS_SCORING_DELAY_MS ?? '1000');
   const aiDelayMs = Number(source.EXAMS_AI_DELAY_MS ?? '2000');
+  const databaseUrl = source.DATABASE_URL && source.DATABASE_URL.trim() !== '' ? source.DATABASE_URL : undefined;
+  const kafkaBrokers = (source.KAFKA_BROKERS ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
 
   if (Number.isNaN(port) || port <= 0) {
     throw new Error('PORT invalid: "' + source.PORT + '" (conventions/05: exams-svc = 3004)');
@@ -45,6 +59,8 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     jwtSecret,
     corsDevOrigin: source.CORS_DEV_ORIGIN ?? '',
     logLevel: logLevelRaw as Env['logLevel'],
+    databaseUrl,
+    kafkaBrokers,
     scoringDelayMs,
     aiDelayMs,
   };

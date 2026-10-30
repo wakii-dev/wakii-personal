@@ -1,22 +1,30 @@
 openapi: 3.0.3
 info:
   title: Exams API (exams-svc)
-  version: 0.2.0
+  version: 0.3.0
   description: |
     The exams domain contract (Wakii master plan §3.5, §38). Seeded at Slice 0;
     v0.2.0 = T3 cutover: exams-svc exists and serves the attempts flow with MOCK data.
-    Authoritative scorer lives in exams-svc; submit is 202 + async scoring by contract
-    (durable-accept — the 202 NEVER carries a score; poll getAttempt for pending|partial|scored).
-    Mock notes (T3): form data mirrors question schema v1 (T1 — 10 answer-semantics,
-    server-only answer fields stripped from student payloads); scoring is a 2-phase
-    in-process timer (exact → partial, AI record-audio → scored) standing in for the
-    grading.requested → exam.scored Kafka seam (S3a). Each seeded form exposes
-    mockAttemptId — the open attempt to submit against (real attempt creation lands with S3a).
+    v0.3.0 = T4: the submit path is DB-backed durable-accept exactly per §3.5 —
+    validate idempotency key (replay same key → 202 with the SAME submissionId
+    handle), persist final answers + close attempt + outbox-emit `exam.submitted`
+    in ONE transaction (schema `exams`, monthly partitions per §12.3 L0), return
+    202 + handle. The ONE authoritative scorer runs server-side (never the
+    client — split-brain fix R3): scoring worker consumes `exam.submitted`
+    (contracts/events/exam-events.md), runs the exact rules + vertical transform
+    (ielts-band / toeic-990 — golden-master tested), persists `exams.results`
+    and emits `exam.scored`. `Attempt.result.scaled` (additive in v0.3.0) carries
+    the transform output. Active test forms are served from the pre-warmed
+    in-memory cache (Appendix C start-herd mitigation — single-flight loader).
+    Mock notes (T3, still the no-DB fallback profile): form data mirrors question
+    schema v1 (T1 — 10 answer-semantics, server-only answer fields stripped from
+    student payloads); each seeded form exposes mockAttemptId — the open attempt
+    to submit against (real attempt creation lands with S3a).
     Gateway routes `/api/exams/*` pass-through — the service mounts exactly this
     prefix (servers.url matches, conventions/08); the legacy-mirror 503 block for
     /api/exams/ is REPLACED by this route (strangler cutover, submit-storm limit_req rides along).
   contact:
-    name: wakii rebuild — slice 3a (T3)
+    name: wakii rebuild — slice 3a (T4)
 servers:
   - url: /api/exams
 tags:
@@ -303,6 +311,14 @@ components:
           type: number
         aiPending:
           type: boolean
+        scaled:
+          description: |
+            Vertical transform output (server — the ONE authoritative scorer,
+            never the client). Shape per transform: ielts-band → { transform,
+            skills, overall, cefr, range }; toeic-990 → { transform, listening,
+            reading, total, cefr }. Present once scoring ran (exam.scored).
+          type: object
+          additionalProperties: true
         perQuestion:
           type: array
           items:
