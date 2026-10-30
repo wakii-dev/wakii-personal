@@ -228,6 +228,28 @@ importers:
         specifier: 3.2.4
         version: 3.2.4(@types/node@22.20.5)(jiti@2.7.0)(jsdom@27.0.0)(lightningcss@1.32.0)(tsx@4.23.15)(yaml@2.9.1)
 
+  app/remotes/exams:
+    dependencies:
+      '@wakii/fe-shared':
+        specifier: workspace:*
+        version: link:../../shared
+      zod:
+        specifier: ^4.0.0
+        version: 4.6.7
+    devDependencies:
+      '@types/react':
+        specifier: 19.2.2
+        version: 19.2.2
+      react:
+        specifier: 'catalog:'
+        version: 19.3.0
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+      vitest:
+        specifier: 3.2.4
+        version: 3.2.4(@types/node@22.20.5)(jiti@2.7.0)(jsdom@27.0.0)(lightningcss@1.32.0)(tsx@4.23.15)(yaml@2.9.1)
+
   app/remotes/tasks:
     dependencies:
       '@tanstack/react-query':

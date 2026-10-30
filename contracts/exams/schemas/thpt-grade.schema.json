@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wakii.dev/contracts/exams/schemas/thpt-grade.schema.json",
+  "title": "ThptGradeDefinition",
+  "description": "Slice 3b T1 (WAKII-MASTER-PLAN.md §17) — THE ONE config mỗi grade THPT (k10/k12/g12/hsa) cung cấp cho shared exam core. 5 grade-banks legacy (~216k LOC) là MỘT shape đóng dấu 5 lần (landing+marketer+data-entry+do-test) → mọi khác biệt giữa các grade nằm Ở ĐÂY, không nằm trong code (engine/wizard/renderer/scorer dùng chung). Mirror TS: app/remotes/exams/src/verticals/thpt/definition.ts (zod) — test golden giữ 2 chiều đồng bộ.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["grade", "purposes", "subjects", "scoring", "wizard"],
+  "properties": {
+    "grade": {
+      "enum": ["k10", "k12", "g12", "hsa"],
+      "description": "Grade-bank id. Legacy: modules k10 38.5k · k12 56.4k · g12 37.6k · hsa 47.2k LOC (design §792)."
+    },
+    "purposes": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "enum": ["entry", "graduation", "aptitude"] },
+      "description": "Mục đích thi: entry (thi vào 10) · graduation (thi tốt nghiệp THPT) · aptitude (đánh giá năng lực, per-university) — design §230."
+    },
+    "subjects": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "name"],
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Slug theo thư mục legacy (vd 'math', 'civic-education' = dir data-entry/g12/civic-education)."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Tên hiển thị tiếng Việt."
+          },
+          "semanticOverrides": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 },
+            "description": "Semantic ids ghi đè mapping mặc định cho subject này (vd math → text-blank variant 'math' khi MathInput port). Hiện chưa grade nào dùng — sinh khi characterization mở rộng (S3b T3)."
+          }
+        }
+      },
+      "description": "Danh sách môn của grade — từ bằng chứng legacy (g12/k12: 11 subject dirs data-entry+marketer; k10: Toán+Văn+Ngoại ngữ HN; hsa: HSATopicTypeEnum)."
+    },
+    "provinces": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "k10 per-province variants — OPEN QUESTION (plan §17 Step 1): list CHỜ OWNER cung cấp, không chế dữ liệu."
+    },
+    "universities": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "hsa per-university dimension (plan §17 Step 3) — đối xứng `provinces` của k10. Legacy: HSASectionTypeEnum nhóm theo //HN //HCM //Bach khoa HN."
+    },
+    "scoring": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["transform"],
+      "properties": {
+        "transform": {
+          "enum": ["thpt-10", "quy-doi"],
+          "description": "Transform id cho THE ONE scorer của exams-svc (design §230: 'thang 10 / quy đổi'). Engine applyTransform trả null cho vertical chưa port — THPT transforms port theo đúng vòng golden-master."
+        },
+        "rules": {
+          "description": "Rules do scorer evaluate (unknown theo plan §17) —vd per-university section tables cho quy-doi. Khởi đầu {} — đổ dữ liệu khi port transform theo golden-master."
+        }
+      }
+    },
+    "wizard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["steps", "contentEditor", "api"],
+      "properties": {
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["basicInfo", "excelImport", "content", "selectExisting", "preview", "publishFor"] },
+          "description": "StepHeader wizard dùng chung (mọi legacy type đã cùng contract — design §270)."
+        },
+        "contentEditor": {
+          "enum": ["flat", "section", "speaking", "writing", "assembler"],
+          "description": "g12 = 'flat' (test-first + flat list); k10 = 'section' (plan §17 Step 2 — CÙNG wizard, khác config); hsa = 'section' (full-test/practices-test theo HSASectionTypeEnum)."
+        },
+        "market": {
+          "enum": ["DOL", "GLOBAL", "CHINA"],
+          "description": "Legacy MarketEnum — THPT trees chỉ nằm dưới pages/admin (không admin-china/admin-global) → 'DOL'."
+        },
+        "api": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["create", "update", "publish", "detail"],
+          "properties": {
+            "create": { "type": "string", "minLength": 1 },
+            "update": { "type": "string", "minLength": 1 },
+            "publish": { "type": "string", "minLength": 1 },
+            "detail": { "type": "string", "minLength": 1 }
+          },
+          "description": "SEAM: authoring API chưa có contract (seed 'valid-for-pick', design §268) — path hiện là placeholder theo vertical, chốt lại khi contracts/exams authoring land."
+        }
+      }
+    },
+    "marketer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["surface", "dimensions"],
+      "properties": {
+        "surface": {
+          "enum": ["seo-listing"],
+          "description": "MỘT SEO surface parameterized (design §667 — legacy copy-paste `ExamTestSEOManagementListing` gần-đuplicate)."
+        },
+        "dimensions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["subject", "exam", "testType", "university", "province"] },
+          "description": "Thứ dimensions của surface: g12/k12 marketer/{subject}; k10 marketer/{english,exam}; hsa marketer/{full-test,practice-test} + per-university (§17 Step 3)."
+        }
+      }
+    }
+  }
+}
