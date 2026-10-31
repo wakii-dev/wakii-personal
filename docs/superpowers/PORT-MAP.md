@@ -101,3 +101,52 @@ Port into `app/shared/packages/dol-theme`: colorsV2 (#D42525 primary, neutrals, 
 1. Unit tests green + build green in wakii.
 2. Side-by-side screenshot comparison vs doltech source page where feasible (browser).
 3. Behavior checklist from sweep flow descriptions (timer direction, autosave 60s, time-up 15s auto-submit, resume modal, retake semantics).
+
+## F. GAP AUDIT (2026-10-29, 4 audit agents) — bổ sung vào map
+> Chi tiết: `port-map-sources/audit-{1..4}-*.md`. Kết luận: 35-app enumeration 100% chính xác,
+> nhưng các audits phát hiện thêm ~15% surfaces bị summarize mất + 9 cụm gap hạ tầng.
+
+### F1. Feature gaps (thêm vào §B)
+| Gap | Nguồn | Target wakii |
+|---|---|---|
+| IELTS test vertical riêng (results renderers, full-test/sample authoring, IELTS + knowledge landing, ie-blog CMS) — gap LỚN NHẤT | `libs/domains/ielts-test`, `libs/modules/src/lib/ielts-*` | exams remote + /admin/ielts + landing routes |
+| g12 (~25 types) + hsa math (6) + k10 (28 answer-modes) | `libs/modules/src/lib/{g12,hsa,k10}` | app/shared/question verticals THPT/K12 |
+| ai-mock-test domain (distinct virtual-exam: WritingTask1/2, SpeakingPart1-3 + AI result) | `libs/domains/ai-mock-test` | remotes/ai-mock-test (build full) |
+| Student: free-trial onboarding, profile, per-class feedback form, test/dictation history | lms-student pages | shell /my-classes sub-routes |
+| Teacher ops suite: logwork (pay input), penalty/reward, my-statistic, tickets, recover-account | lms-teacher pages | admin /teacher/* |
+| ECCS: gold-list (công nợ/duy trì) ⚠️, red-flags (mark-cheating), daily-task sub-flows, van-hoa-dol, referral user-code | lms-eccs pages | admin /cs-ops/* |
+| ec-cs-uef (partner program variant) ⚠️ franchise | lms-course-management | admin /cs-ops/uef |
+| entrance-test-v2: manage-by-company (multi-tenant franchise) ⚠️ + EC lead pipeline (admission CRM) ⚠️ + offline/junior marking | entrance-test-v2 pages | admin /marking/* + /crm/* |
+| lms-v2: syllabus admin, sat-auto generation, virtual-exam authoring, TA workforce mgmt | lms-v2 pages | authoring modes + admin /ta |
+| Referral đầy đủ: payout ops (5 trạng thái + complaint), KYC, fraud, KOL/teacher approval | referral-admin | admin /referral/ops |
+| Landing account: premium-user ⚠️, gift-code ⚠️, rewards, referred deep-link (GTM+CustomerIO) | account libs | shell /account + billing |
+| Global site search, practice micro-apps, compliance APIs (data-deletion, rss) | search + tuhoc | landings + content-svc |
+| Speech/pronunciation stack (Gemini transcribe, PCM WS — websocket duy nhất repo, audio-visualizer) | voice-recognition libs | ai-grading-svc + shared audio |
+| Collaboration edit-locking + presence (RTDB, 46 files) ⚠️ block | collaboration libs | realtime presence svc (MỚI) |
+| AI paraphrasing (author tool), embedded blog quizzes (Slate plugins) | paraphrasing + editor-save-data | ai-svc + blog editor |
+| SEO templates + URL management (riêng dolvn-redirect) | seo libs | content-svc SEO module |
+| Memory capsule approval workflow, material progress, reading statistics | memories/material/reading | course svc module |
+| Books admin/SEO, news-site CMS, daily-learning, dictionary EN→VI CMS (Excel import), marketer blog CMS (Linear sync) | online-test-v2 + libs | content-svc + admin content modes |
+| Impersonation (admin support tool) | impersonate | admin /system (audit-logged) |
+| Global shell: withPixelTracking (Meta/TikTok attribution) ⚠️ | landing _app | analytics wrapper |
+
+### F2. Backend gap clusters (thêm services / quyết định)
+| Cụm | Bằng chứng | Hướng |
+|---|---|---|
+| Realtime marking collaboration (RTDB) | useOnlyOneEditRealtimeFlow, TA mark sync, marking notify | realtime presence svc MỚI (không dùng Firebase) |
+| User-activity events từ BROWSER qua kafka-rest | api.urls L535-539 | outbox chuẩn wakii + activity svc |
+| Billing/payments (membership, VCB gen-qr, MoMo payouts) ⚠️ tiền thật | qr BFF + referral redemption | billing-svc MỚI |
+| RBAC authorization svc | api-int /authorization | mở rộng auth-svc hoặc svc riêng |
+| Object-storage + upload tokens + audio convert | s3-service-v2, Cloud Run /convert | media/storage svc MỚI |
+| Video DRM licensing (Shaka raw-key qua BFF) | video-license-key.ts, video-cert.ts | media svc + gateway |
+| Search index (dictionary-only hiện tại) | search-transform svc | content-svc + ES/OpenSearch quyết định |
+| Worker platform (course-app-sheet Google-Sheets sync-job) | env L306-308 | cron/worker trong platform |
+| Course domain services (course-mgmt, syllabus, course-app-sheet) | ~70 API clients | lms-svc MỚI (khởi điểm cho P0-B course detail) |
+| Speech-analyzer WS + LLM proxy | wss speech-analyzer, english-utils-worker | ai-grading-svc extension |
+| AppSync M2M token store | m2mTokenUtil | wakii service-token nội bộ |
+| Keep external: Hubspot, CustomerIO (→notify-svc relay), GTM/Meta pixel, Sentry, VNG/FPT CDN, Gotenberg (→pdf-svc), Zoom (data only), AWS SUBMIT_LEAD | — | gateway proxy/content-svc |
+| Dead (skip): DESMOS_API_KEY, WRITING_ASSESSMENT, user-location CF; GMAT/GRE renderers (blog only) | — | — |
+
+### F3. Corrections
+- Question universe = ~200 renderers thật + 81 noise enums (281 inventory). Buckets đúng trừ: g12/hsa/k10 tách riêng; exercise-v2 56 enum vs 55 pages (verify 1 enum trước port); marking-mode wrapper cần thiết (renderers tái dùng ở marker mode); 3 bản sao TestQuestionResultV2 (ielts-test + offline-course ×2) → unify khi port result renderers.
+
