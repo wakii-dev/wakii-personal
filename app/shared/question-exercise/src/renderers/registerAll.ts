@@ -1,6 +1,6 @@
-// Đăng ký 12 renderer batch 1 vào registry (src/registry.ts) — idempotent.
-// valueContract lấy TRỰC TIẾP từ EXERCISE_VALUE_CONTRACTS — không tay-chấm,
-// registry không thể lệch types.ts (registry.spec chốt).
+// Đăng ký 24 renderer (batch 1 + batch 2) vào registry (src/registry.ts) —
+// idempotent. valueContract lấy TRỰC TIẾP từ EXERCISE_VALUE_CONTRACTS — không
+// tay-chấm, registry không thể lệch types.ts (registry.spec chốt).
 import { EXERCISE_VALUE_CONTRACTS } from '../types';
 import { registerExerciseRenderer } from '../registry';
 
@@ -16,12 +16,26 @@ import { ErrorDetection } from './ErrorDetection';
 import { Repeating } from './Repeating';
 import { SpeakingMiniMockSimple } from './SpeakingMiniMockSimple';
 import { VocabLabeling } from './VocabLabeling';
+// batch 2 (audio-family)
+import { VocabListeningAndGapFill } from './VocabListeningAndGapFill';
+import { VocabListeningCompletion } from './VocabListeningCompletion';
+import { VocabListeningMultipleChoice } from './VocabListeningMultipleChoice';
+import { VocabIllustratedListeningTextArea } from './VocabIllustratedListeningTextArea';
+import { VocabIllustratedListeningWordMultipleChoice } from './VocabIllustratedListeningWordMultipleChoice';
+import { VocabIllustratedListeningWordScramble } from './VocabIllustratedListeningWordScramble';
+import { Conversation } from './Conversation';
+import { RepeatingSimple } from './RepeatingSimple';
+import { SpeakingMiniMockCueCard } from './SpeakingMiniMockCueCard';
+import { SpeakingMiniMockImage } from './SpeakingMiniMockImage';
+import { DictationConnectionAndRelationship } from './DictationConnectionAndRelationship';
+import { DictationSentenceMainIdea } from './DictationSentenceMainIdea';
 
 let registered = false;
 
-/** Cắm 12 renderer batch 1 — gọi nhiều lần an toàn. */
+/** Cắm 24 renderer batch 1+2 — gọi nhiều lần an toàn. */
 export function registerAllExerciseRenderers(): void {
   if (registered) return;
+  // ── batch 1 ──
   registerExerciseRenderer('dictation', {
     componentKey: 'Dictation',
     valueContract: EXERCISE_VALUE_CONTRACTS['dictation'],
@@ -81,6 +95,67 @@ export function registerAllExerciseRenderers(): void {
     componentKey: 'VocabLabeling',
     valueContract: EXERCISE_VALUE_CONTRACTS['vocab-labeling'],
     Component: VocabLabeling,
+  });
+  // ── batch 2 (audio-family) ──
+  registerExerciseRenderer('vocab-listening-and-gap-fill', {
+    componentKey: 'VocabListeningAndGapFill',
+    valueContract: EXERCISE_VALUE_CONTRACTS['vocab-listening-and-gap-fill'],
+    Component: VocabListeningAndGapFill,
+  });
+  registerExerciseRenderer('vocab-listening-completion', {
+    componentKey: 'VocabListeningCompletion',
+    valueContract: EXERCISE_VALUE_CONTRACTS['vocab-listening-completion'],
+    Component: VocabListeningCompletion,
+  });
+  registerExerciseRenderer('vocab-listening-multiple-choice', {
+    componentKey: 'VocabListeningMultipleChoice',
+    valueContract: EXERCISE_VALUE_CONTRACTS['vocab-listening-multiple-choice'],
+    Component: VocabListeningMultipleChoice,
+  });
+  registerExerciseRenderer('vocab-illustrated-listening-text-area', {
+    componentKey: 'VocabIllustratedListeningTextArea',
+    valueContract: EXERCISE_VALUE_CONTRACTS['vocab-illustrated-listening-text-area'],
+    Component: VocabIllustratedListeningTextArea,
+  });
+  registerExerciseRenderer('vocab-illustrated-listening-word-multiple-choice', {
+    componentKey: 'VocabIllustratedListeningWordMultipleChoice',
+    valueContract: EXERCISE_VALUE_CONTRACTS['vocab-illustrated-listening-word-multiple-choice'],
+    Component: VocabIllustratedListeningWordMultipleChoice,
+  });
+  registerExerciseRenderer('vocab-illustrated-listening-word-scramble', {
+    componentKey: 'VocabIllustratedListeningWordScramble',
+    valueContract: EXERCISE_VALUE_CONTRACTS['vocab-illustrated-listening-word-scramble'],
+    Component: VocabIllustratedListeningWordScramble,
+  });
+  registerExerciseRenderer('conversation', {
+    componentKey: 'Conversation',
+    valueContract: EXERCISE_VALUE_CONTRACTS['conversation'],
+    Component: Conversation,
+  });
+  registerExerciseRenderer('repeating-simple', {
+    componentKey: 'RepeatingSimple',
+    valueContract: EXERCISE_VALUE_CONTRACTS['repeating-simple'],
+    Component: RepeatingSimple,
+  });
+  registerExerciseRenderer('speaking-mini-mock-cue-card', {
+    componentKey: 'SpeakingMiniMockCueCard',
+    valueContract: EXERCISE_VALUE_CONTRACTS['speaking-mini-mock-cue-card'],
+    Component: SpeakingMiniMockCueCard,
+  });
+  registerExerciseRenderer('speaking-mini-mock-image', {
+    componentKey: 'SpeakingMiniMockImage',
+    valueContract: EXERCISE_VALUE_CONTRACTS['speaking-mini-mock-image'],
+    Component: SpeakingMiniMockImage,
+  });
+  registerExerciseRenderer('dictation-connection-and-relationship', {
+    componentKey: 'DictationConnectionAndRelationship',
+    valueContract: EXERCISE_VALUE_CONTRACTS['dictation-connection-and-relationship'],
+    Component: DictationConnectionAndRelationship,
+  });
+  registerExerciseRenderer('dictation-sentence-main-idea', {
+    componentKey: 'DictationSentenceMainIdea',
+    valueContract: EXERCISE_VALUE_CONTRACTS['dictation-sentence-main-idea'],
+    Component: DictationSentenceMainIdea,
   });
   registered = true;
 }

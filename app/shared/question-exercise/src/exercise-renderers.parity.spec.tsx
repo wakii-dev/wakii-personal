@@ -36,23 +36,71 @@
 //   VocabLabeling spot ← VocabLabelingPage/.../BlockItemVocabLabelingImageQuestionPanel.tsx
 //                         (top/left % từ containerWidth/Height) + ui/ItemLabelBlank
 //                         (pill 999, dashed 2px primaryAlpha60, content 8px 12px)
+// ── batch 2 (audio-family) ──────────────────────────────────────────────────
+//   SpeakerMini        ← ui/ButtonSpeakerMiniWithLimit/ButtonSpeakerMiniWithLimit.tsx
+//                         (padding 6, radius 10, bg blue100; disabled gray10/gray80)
+//   AudioButtonBlue    ← libs/ui Media/AudioButtonBlueStyleAnimate.tsx (92px: 92×92
+//                         radius 28, padding 16, bg blue100, shadow `0 4px 0 <đậm>` —
+//                         doltech raw hex #154f80 → token gần nhất blue140, translateY(-4px))
+//   AudioButtonMedium  ← shared/ui/AudioButtonMedium/AudioButtonMedium.tsx (padding
+//                         8px 16px 8px 14px, radius 16, gap 8, shadow `0 4px 0 0 blue140`)
+//   MultiQuestionAudio ← shared/ui/ExerciseMultiQuestionAudio.tsx (radius 16 viền
+//                         neutral40 shadow `0 2px 0 0 neutral20`; block padding
+//                         16px 32px gap 20; AudioButton 40×40)
+//   OrderChip          ← ui/ExerciseOption/ExerciseOptionContent/ExerciseOptionNumber.tsx
+//                         (QuestionItem 32×32 radius 8 nền neutral10 chữ neutral140)
+//   WordButton         ← ui/ExerciseWordButton/ExerciseWordButton.tsx (padding 8 12,
+//                         radius 16, innerBorder 1px neutral20, shadow `0 2px 0 neutral20`,
+//                         translateY(-2px); empty nền neutral20)
+//   EmptyWordBox       ← DictationSentenceMainIdeaPage/.../MainIdeaAnswerSheet.tsx
+//                         (EmptyBox h48 radius 16 viền neutral40, width = textWidth + 2×20)
+//   LetterButtonBlank  ← ui/ExerciseLetterButtonBlank/ExerciseLetterButtonBlank.tsx
+//                         (default padding 4px 14px min 18×40 chữ 24/32; small min-height 32
+//                         chữ 20/24; underline bottom qua ::after — active 2px blue100)
+//   TextInputBox       ← VocabListeningCompletionPage/.../VocabAnswerTextArea.tsx +
+//                         VocabIllustratedListeningTextAreaPage/...TextInput (320×52
+//                         radius 16 innerBorder neutral20; textarea 600/18-24 center)
+//   ConversationBubble ← ui/ItemConversationBubbleLayout/ItemConversationBubbleLayout.tsx
+//                         (padding 16px 20px, radius 20, viền neutral40, minWidth 300)
+//   CueCard            ← shared/ui/CueCard/CuecardContainer.tsx (card rotate -1.2deg
+//                         radius 24 viền neutral40 shadow neutralShadowToBot3; content
+//                         padding 16px 20px 20px radius 16 dashed neutral20)
+//   ImageWrapper       ← shared/ui/ImageWrapper/ImageWrapper.tsx (max-width 500 padding 8
+//                         radius 24 dashed neutral40 shadow neutralShadowToBot5; img radius 16)
+//   ImageLargeWithAudio← shared/ui/ImageLargeWithAudio/ImageLargeWithAudio.tsx (container
+//                         min-width 140 max-width 520 margin 0 auto; img max-height 390 radius 16)
+//   Conversation cover ← ConversationPage/.../BlockItemConversationTitleCover.tsx
+//                         (cover 175×175 radius 32; title ExerciseH2 800/24-32)
+//   DoSpeakingLarge    ← ui/ButtonDoSpeakingLarge/ButtonDoSpeakingLargeRecorder.tsx
+//                         (h72 padding 16px 20px radius 12; disabled neutral10 không viền)
 // ─────────────────────────────────────────────────────────────────────────────
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { ExerciseRenderer } from './ExerciseRenderer';
 import {
   completionSentenceArrangement,
+  conversation,
   dictation,
+  dictationConnectionAndRelationship,
+  dictationSentenceMainIdea,
   dictationWithArrangement,
   errorDetection,
   repeating,
+  repeatingSimple,
   sentenceArrangement,
+  speakingMiniMockCueCard,
+  speakingMiniMockImage,
+  vocabIllustratedListeningTextArea,
   vocabLabeling,
+  vocabListeningAndGapFill,
+  vocabListeningCompletion,
+  vocabListeningCompletionTextArea,
   vocabMatchingText,
   wordScramble,
 } from './fixtures';
-import { colorsV2 } from '../../dol-theme';
+import { colorsV2, shadows } from '../../dol-theme';
 import { EXERCISE_STYLES_ID } from './renderers/shared';
 
 function styleOf(el: Element): CSSStyleDeclaration {
@@ -386,5 +434,339 @@ describe('colorsV2 discipline (no hardcoded colors)', () => {
     ]) {
       expect(css).toContain(token);
     }
+  });
+
+  it('batch 2: stylesheet có token của rule mới (speak-icon hover, word-chip, letter-blank-btn, text-input placeholder, audio playing)', () => {
+    render(<ExerciseRenderer question={dictation} value={undefined} onChange={() => {}} />);
+    const css = `${document.getElementById(EXERCISE_STYLES_ID)?.textContent}`;
+    // ItemExerciseSpeakIconPlaybackIcon hover brightness
+    expect(css).toContain('.wke-speak-icon:hover:not(.disabled){filter:brightness(1.2);}');
+    // ExerciseWordButton status (hover shadow neutral40, empty nền neutral20)
+    expect(css).toContain(`.wke-word-chip:hover:not(.empty):not(.readonly):not(.selected){background:${colorsV2.neutral5}`);
+    expect(css).toContain(`.wke-word-chip.empty{transform:none;box-shadow:none;background:${colorsV2.neutral20}`);
+    // ExerciseLetterButtonBlank underline (::after bottom)
+    expect(css).toContain(`.wke-letter-blank-btn.active::after{border-bottom:2px solid ${colorsV2.blue100}`);
+    expect(css).toContain(`.wke-letter-blank-btn:hover:not(.readonly):not(.empty):not(.active):not(.disabled)::after{border-bottom:2px solid ${colorsV2.blue40}`);
+    // TextAreaContentSimple placeholder + correct/incorrect
+    expect(css).toContain(`color:${colorsV2.inputColorTextColorInputTextPlaceHolder}`);
+    expect(css).toContain(`.wke-text-input.correct::after{border:1px solid ${colorsV2.green40};}`);
+    // AudioButtonMedium playing innerBorder 2px blue140
+    expect(css).toContain(`.wke-audio-btn-medium.playing::after{border:2px solid ${colorsV2.blue140};}`);
+    // ExerciseTextWord underline dashed gray20 + active blue100
+    expect(css).toContain(`.wke-conversation-word.underline{border-bottom:2px dashed ${colorsV2.gray20};}`);
+    expect(css).toContain('.wke-speak-icon');
+  });
+});
+
+// ═══ batch 2 (audio-family) parity anchors ═══════════════════════════════════
+
+describe('SpeakerMiniButton ↔ doltech ButtonSpeakerMiniWithLimit', () => {
+  it('padding 6, radius 10, nền blue100 chữ trắng; hết lượt → gray10/gray80 disabled', async () => {
+    const { user } = await renderAndClickSpeakerTwice();
+    const exhausted = screen.getAllByTestId('wke-speaker-mini')[0];
+    expect(styleOf(exhausted).padding).toBe('6px');
+    expect(styleOf(exhausted).borderRadius).toBe('10px');
+    expect(styleOf(exhausted).backgroundColor).toBe(cssColor(colorsV2.gray10));
+    expect(styleOf(exhausted).color).toBe(cssColor(colorsV2.gray80));
+  });
+
+  it('còn lượt → nền blue100 (doltech Container background-color)', () => {
+    render(<ExerciseRenderer question={vocabListeningAndGapFill} value={undefined} onChange={() => {}} />);
+    const speaker = screen.getAllByTestId('wke-speaker-mini')[0];
+    expect(styleOf(speaker).backgroundColor).toBe(cssColor(colorsV2.blue100));
+    expect(styleOf(speaker).color).toBe(cssColor(colorsV2.white100));
+    expect(styleOf(speaker).gap).toBe('4px');
+  });
+});
+
+/** helper: render + click speaker 2 lần (hết lượt). */
+async function renderAndClickSpeakerTwice() {
+  const user = userEvent.setup();
+  render(<ExerciseRenderer question={vocabListeningAndGapFill} value={undefined} onChange={() => {}} />);
+  await user.click(screen.getAllByTestId('wke-speaker-mini')[0]);
+  await user.click(screen.getAllByTestId('wke-speaker-mini')[0]);
+  return { user };
+}
+
+describe('AudioButtonBlue ↔ doltech AudioButtonBlueStyleAnimate (92px)', () => {
+  it('92×92 radius 28, padding 16, nền blue100, shadow 0 4px 0 blue140, translateY(-4px)', () => {
+    render(<ExerciseRenderer question={vocabListeningCompletion} value={undefined} onChange={() => {}} />);
+    const btn = screen.getByTestId('wke-audio-button-blue');
+    expect(styleOf(btn).width).toBe('92px');
+    expect(styleOf(btn).height).toBe('92px');
+    expect(styleOf(btn).minWidth).toBe('92px');
+    expect(styleOf(btn).borderRadius).toBe('28px');
+    expect(styleOf(btn).padding).toBe('16px');
+    expect(styleOf(btn).backgroundColor).toBe(cssColor(colorsV2.blue100));
+    expect(styleOf(btn).color).toBe(cssColor(colorsV2.white100));
+    // doltech raw hex #154f80 (ngoài colorsV2) → token gần nhất blue140
+    expect(styleOf(btn).boxShadow).toBe(`0 4px 0 ${colorsV2.blue140}`);
+    expect(styleOf(btn).transform).toContain('translateY(-4px)');
+    const css = document.getElementById(EXERCISE_STYLES_ID)?.textContent ?? '';
+    expect(css).toContain('.wke-audio-btn-blue:active{box-shadow:none;transform:translateY(0) translateZ(0);}');
+  });
+});
+
+describe('AudioButtonMedium ↔ doltech AudioButtonMedium', () => {
+  it('padding 8px 16px 8px 14px, radius 16, gap 8, shadow `0 4px 0 0 blue140`, translateY(-4px)', () => {
+    render(
+      <ExerciseRenderer question={vocabIllustratedListeningTextArea} value={undefined} onChange={() => {}} />,
+    );
+    const btn = screen.getByTestId('image-audio-button');
+    expect(styleOf(btn).padding).toBe('8px 16px 8px 14px');
+    expect(styleOf(btn).borderRadius).toBe('16px');
+    expect(styleOf(btn).gap).toBe('8px');
+    expect(styleOf(btn).backgroundColor).toBe(cssColor(colorsV2.blue100));
+    expect(styleOf(btn).boxShadow).toBe(`0 4px 0 0 ${colorsV2.blue140}`);
+    expect(styleOf(btn).transform).toContain('translateY(-4px)');
+  });
+});
+
+describe('ImageLargeWithAudio ↔ doltech ImageLargeWithAudio', () => {
+  it('container min-width 140 max-width 520 margin auto; img max-height 390 radius 16', () => {
+    render(
+      <ExerciseRenderer question={vocabIllustratedListeningTextArea} value={undefined} onChange={() => {}} />,
+    );
+    const container = screen.getByTestId('vil-image-audio');
+    expect(styleOf(container).minWidth).toBe('140px');
+    expect(styleOf(container).maxWidth).toBe('520px');
+    expect(styleOf(container).margin).toBe('0px auto');
+    const img = container.querySelector('img')!;
+    expect(styleOf(img).maxHeight).toBe('390px');
+    expect(styleOf(img).borderRadius).toBe('16px');
+    expect(styleOf(img).objectFit).toBe('contain');
+  });
+});
+
+describe('MultiQuestionAudio ↔ doltech ExerciseMultiQuestionAudio', () => {
+  it('container radius 16 viền neutral40 shadow `0 2px 0 0 neutral20`; block padding 16px 32px gap 20', () => {
+    render(
+      <ExerciseRenderer question={dictationConnectionAndRelationship} value={undefined} onChange={() => {}} />,
+    );
+    const container = screen.getByTestId('dcar-multi-audio');
+    expect(styleOf(container).borderRadius).toBe('16px');
+    expect(styleOf(container).borderColor).toBe(cssColor(colorsV2.neutral40));
+    expect(styleOf(container).boxShadow).toBe(`0 2px 0 0 ${colorsV2.neutral20}`);
+    const block = container.firstElementChild as HTMLElement;
+    expect(styleOf(block).padding).toBe('16px 32px');
+    expect(styleOf(block).gap).toBe('20px');
+    // nút 40×40 thường + chậm (Normal/SlowAudioAnimate) — 2 audio × 2 nút
+    const normal = screen.getAllByTestId('wke-audio-normal')[0];
+    expect(styleOf(normal).width).toBe('40px');
+    expect(styleOf(normal).height).toBe('40px');
+    expect(styleOf(normal).color).toBe(cssColor(colorsV2.blue100));
+    expect(screen.getAllByTestId('wke-audio-slow')).toHaveLength(2);
+  });
+});
+
+describe('OrderChip ↔ doltech ExerciseOptionNumber', () => {
+  it('chip số mục 32×32 radius 8 nền neutral10 chữ neutral140', () => {
+    render(<ExerciseRenderer question={vocabListeningAndGapFill} value={undefined} onChange={() => {}} />);
+    const chip = document.querySelector('.option-number') as HTMLElement;
+    expect(styleOf(chip).width).toBe('32px');
+    expect(styleOf(chip).height).toBe('32px');
+    expect(styleOf(chip).borderRadius).toBe('8px');
+    expect(styleOf(chip).backgroundColor).toBe(cssColor(colorsV2.neutral10));
+    expect(styleOf(chip).color).toBe(cssColor(colorsV2.neutral140));
+  });
+});
+
+describe('WordButton/EmptyWordBox ↔ doltech ExerciseWordButton + MainIdeaAnswerSheet EmptyBox', () => {
+  it('WordButton: radius 16, shadow `0 2px 0 neutral20`, translateY(-2px); empty nền neutral20', () => {
+    render(
+      <ExerciseRenderer question={dictationSentenceMainIdea} value={['k3']} onChange={() => {}} />,
+    );
+    const filled = screen.getByTestId('main-idea-filled-k3');
+    expect(styleOf(filled).borderRadius).toBe('16px');
+    expect(styleOf(filled).boxShadow).toBe(`0 2px 0 ${colorsV2.neutral20}`);
+    expect(styleOf(filled).transform).toContain('translateY(-2px)');
+    const empty = screen.getByTestId('main-idea-empty-k1');
+    expect(styleOf(empty).borderColor).toBe(cssColor(colorsV2.neutral40));
+  });
+
+  it('EmptyBox: height 48 radius 16 viền 1px neutral40, width = text + 2×20', () => {
+    render(
+      <ExerciseRenderer question={dictationSentenceMainIdea} value={undefined} onChange={() => {}} />,
+    );
+    const box = screen.getByTestId('main-idea-empty-k1');
+    expect(styleOf(box).height).toBe('48px');
+    expect(styleOf(box).borderRadius).toBe('16px');
+    expect(styleOf(box).borderColor).toBe(cssColor(colorsV2.neutral40));
+    expect(styleOf(box).boxSizing).toBe('border-box');
+    // kẻ dòng rowHeight 54 / spacing 16 (MainIdeaAnswerSheet props)
+    const sheet = document.querySelector('.main-idea-answer-sheet')!;
+    const paper = sheet.firstElementChild as HTMLElement;
+    const row = paper.firstElementChild as HTMLElement;
+    expect(styleOf(row).height).toBe('54px');
+    // answer list columnGap 16 / rowGap 8, answer paddingBottom 6
+    const list = document.querySelector('.main-idea-answer-list') as HTMLElement;
+    expect(styleOf(list).columnGap).toBe('16px');
+    expect(styleOf(list).rowGap).toBe('8px');
+    const answer = list.querySelector('.main-idea-answer') as HTMLElement;
+    expect(styleOf(answer).paddingBottom).toBe('6px');
+  });
+
+  it('bank word-selection center wrap gap 8 (MainIdeaWordSelection)', () => {
+    render(
+      <ExerciseRenderer question={dictationSentenceMainIdea} value={undefined} onChange={() => {}} />,
+    );
+    const bank = document.querySelector('.main-idea-word-selection') as HTMLElement;
+    expect(styleOf(bank).justifyContent).toBe('center');
+    expect(styleOf(bank).flexWrap).toBe('wrap');
+    expect(styleOf(bank).gap).toBe('8px');
+  });
+});
+
+describe('LetterButtonBlank ↔ doltech ExerciseLetterButtonBlank (small)', () => {
+  it('small: min-height 32, chữ 20/24 weight 800 uppercase; underline active 2px blue100 (::after rule)', () => {
+    render(<ExerciseRenderer question={vocabListeningCompletion} value={undefined} onChange={() => {}} />);
+    const blank = screen.getByTestId('vlc-blank-b1');
+    expect(blank.className).toContain('small');
+    const text = blank.querySelector('.letter-button-text') as HTMLElement;
+    expect(styleOf(text).minHeight).toBe('32px');
+    expect(styleOf(text).fontSize).toBe('20px');
+    expect(styleOf(text).fontWeight).toBe('800');
+    expect(styleOf(text).textTransform).toBe('uppercase');
+    // TEXT mở sẵn → disabled (doltech branch non-BLANK)
+    const literal = screen.getByTestId('vlc-word-l1');
+    expect(literal.className).toContain('disabled');
+    const css = document.getElementById(EXERCISE_STYLES_ID)?.textContent ?? '';
+    expect(css).toContain(`.wke-letter-blank-btn.active::after{border-bottom:2px solid ${colorsV2.blue100}`);
+  });
+});
+
+describe('TextInputBox ↔ doltech VocabAnswerTextArea / TextAreaAnswer TextInput', () => {
+  it('320×52 radius 16 nền trắng; textarea 600/18-24 centered (stylesheet)', () => {
+    render(
+      <ExerciseRenderer question={vocabListeningCompletionTextArea} value={undefined} onChange={() => {}} />,
+    );
+    const box = screen.getByTestId('vlc-text-area');
+    expect(styleOf(box).width).toBe('320px');
+    expect(styleOf(box).minHeight).toBe('52px');
+    expect(styleOf(box).borderRadius).toBe('16px');
+    expect(styleOf(box).backgroundColor).toBe(cssColor(colorsV2.white100));
+    const css = document.getElementById(EXERCISE_STYLES_ID)?.textContent ?? '';
+    expect(css).toContain('.wke-text-input textarea{font-family:Nunito,sans-serif;font-weight:600;font-size:18px;line-height:24px;text-align:center;');
+    expect(css).toContain('resize:none');
+  });
+});
+
+describe('ConversationBubble/BubbleAvatar/cover ↔ doltech conversation UI', () => {
+  it('bubble: padding 16px 20px, radius 20, viền neutral40, minWidth 300, maxWidth 70%', () => {
+    render(
+      <ExerciseRenderer question={conversation} value={undefined} onChange={() => {}} disabled />,
+    );
+    const bubble = document.querySelector('.item-conversation-bubble-layout') as HTMLElement;
+    expect(styleOf(bubble).padding).toBe('16px 20px');
+    expect(styleOf(bubble).borderRadius).toBe('20px');
+    expect(styleOf(bubble).borderColor).toBe(cssColor(colorsV2.neutral40));
+    expect(styleOf(bubble).minWidth).toBe('300px');
+    expect(styleOf(bubble).maxWidth).toBe('70%');
+  });
+
+  it('cover 175×175 radius 32 (BlockItemConversationTitleCover); avatar pill 48', () => {
+    render(
+      <ExerciseRenderer question={conversation} value={undefined} onChange={() => {}} disabled />,
+    );
+    const cover = screen.getByTestId('conversation-card').querySelector('img')!;
+    expect(styleOf(cover).width).toBe('175px');
+    expect(styleOf(cover).height).toBe('175px');
+    expect(styleOf(cover).borderRadius).toBe('32px');
+    const avatar = document.querySelector('.item-conversation-image-bubble-avatar img') as HTMLElement;
+    expect(styleOf(avatar).borderRadius).toBe('999px');
+  });
+});
+
+describe('CueCard ↔ doltech CuecardContainer', () => {
+  it('card radius 24 rotate -1.2deg shadow neutralShadowToBot3; content dashed neutral20 padding 16px 20px 20px', () => {
+    render(
+      <ExerciseRenderer question={speakingMiniMockCueCard} value={undefined} onChange={() => {}} />,
+    );
+    const card = screen.getByTestId('mini-mock-cue-card');
+    expect(styleOf(card).borderRadius).toBe('24px');
+    expect(styleOf(card).transform).toContain('rotate(-1.2deg)');
+    expect(styleOf(card).boxShadow).toBe(shadows.neutralShadowToBot3);
+    expect(styleOf(card).borderColor).toBe(cssColor(colorsV2.neutral40));
+    const content = card.querySelector('.card-content') as HTMLElement;
+    expect(styleOf(content).padding).toBe('16px 20px 20px');
+    expect(styleOf(content).borderRadius).toBe('16px');
+    expect(styleOf(content).borderStyle).toBe('dashed');
+    expect(styleOf(content).borderColor).toBe(cssColor(colorsV2.neutral20));
+  });
+});
+
+describe('ImageWrapper ↔ doltech ImageWrapper (mini-mock image)', () => {
+  it('max-width 500 padding 8 radius 24 dashed neutral40 shadow neutralShadowToBot5; img radius 16', () => {
+    render(
+      <ExerciseRenderer question={speakingMiniMockImage} value={undefined} onChange={() => {}} />,
+    );
+    const wrapper = screen.getByTestId('mini-mock-image-wrapper');
+    expect(styleOf(wrapper).maxWidth).toBe('500px');
+    expect(styleOf(wrapper).padding).toBe('8px');
+    expect(styleOf(wrapper).borderRadius).toBe('24px');
+    expect(styleOf(wrapper).borderStyle).toBe('dashed');
+    expect(styleOf(wrapper).borderColor).toBe(cssColor(colorsV2.neutral40));
+    expect(styleOf(wrapper).boxShadow).toBe(shadows.neutralShadowToBot5);
+    const img = wrapper.querySelector('img')!;
+    expect(styleOf(img).borderRadius).toBe('16px');
+    // layout ≥744: 480px | 1fr, column-gap 68, row-gap 20 (AnswerAreaLayout)
+    const layout = document.querySelector('.content-layout') as HTMLElement;
+    expect(styleOf(layout).gridTemplateColumns).toBe('480px minmax(0, 1fr)');
+    expect(styleOf(layout).columnGap).toBe('68px');
+    expect(styleOf(layout).rowGap).toBe('20px');
+  });
+});
+
+describe('RepeatingSimple bubble ↔ doltech ExerciseSpeechBubbleAvatarLayout', () => {
+  it('content card radius 16 viền neutral40; BubbleContent padding 16px 20px; bubble phải (align flex-end)', () => {
+    render(<ExerciseRenderer question={repeatingSimple} value={undefined} onChange={() => {}} />);
+    const speech = screen.getByTestId('repeating-simple-speech');
+    expect(styleOf(speech).alignItems).toBe('flex-end');
+    const card = speech.querySelector('.item-conversation-bubble-layout')?.nextSibling as HTMLElement
+      ?? (screen.getByTestId('repeating-simple-line').parentElement?.parentElement as HTMLElement);
+    expect(styleOf(card).borderRadius).toBe('16px');
+    expect(styleOf(card).borderColor).toBe(cssColor(colorsV2.neutral40));
+    const bubbleContent = screen.getByTestId('repeating-simple-line').parentElement as HTMLElement;
+    expect(styleOf(bubbleContent).padding).toBe('16px 20px');
+  });
+});
+
+describe('RecordButtonPlaceholder do-speaking ↔ doltech ButtonDoSpeakingLargeRecorder (disabled)', () => {
+  it('radius 12 (khác record 16); vẫn height 72 padding 16px 20px nền neutral10', () => {
+    render(
+      <ExerciseRenderer question={speakingMiniMockCueCard} value={undefined} onChange={() => {}} />,
+    );
+    const btn = screen.getByTestId('mini-mock-cue-card-recorder-placeholder')
+      .firstElementChild as HTMLElement;
+    expect(styleOf(btn).height).toBe('72px');
+    expect(styleOf(btn).padding).toBe('16px 20px');
+    expect(styleOf(btn).borderRadius).toBe('12px');
+    expect(styleOf(btn).backgroundColor).toBe(cssColor(colorsV2.neutral10));
+    expect(styleOf(btn).borderWidth).toBe('');
+    expect(btn.getAttribute('aria-disabled')).toBe('true');
+  });
+});
+
+describe('ConversationLine ↔ doltech ItemConversationLine + ExerciseTextWord', () => {
+  it('line inline line-height 28; word cách 6px (trừ đầu); punct không margin-left', () => {
+    render(
+      <ExerciseRenderer question={conversation} value={undefined} onChange={() => {}} disabled />,
+    );
+    const line = screen.getByTestId('conversation-line-s1');
+    expect(styleOf(line).lineHeight).toBe('28px');
+    const words = line.querySelectorAll('.line-word');
+    expect(words.length).toBeGreaterThan(2);
+    // word đầu không margin-left; word kế 6px
+    expect(styleOf(words[0]).marginLeft).toBe('0px');
+    expect(styleOf(words[1]).marginLeft).toBe('6px');
+    // punctuation KHÔNG margin-left (doltech :not(.punctuation))
+    const punct = line.querySelector('.line-word.punctuation') as HTMLElement;
+    expect(punct).not.toBeNull();
+    expect(styleOf(punct).marginLeft).toBe('');
+    // word có meaning → underline dashed gray20 (rule) — class anchor
+    const hinted = line.querySelector('.wke-conversation-word.underline') as HTMLElement;
+    expect(hinted).not.toBeNull();
+    const css = document.getElementById(EXERCISE_STYLES_ID)?.textContent ?? '';
+    expect(css).toContain(`.wke-conversation-word.underline{border-bottom:2px dashed ${colorsV2.gray20};}`);
   });
 });

@@ -52,7 +52,7 @@ export function resolveExerciseRenderer(id: string): ExerciseRendererDef {
   return def;
 }
 
-/** Danh sách type đã đăng ký — test coverage (12/12 batch 1). */
+/** Danh sách type đã đăng ký — test coverage (24/24 batch 1 + batch 2). */
 export function registeredExerciseRendererIds(): string[] {
   return [...renderers.keys()].sort();
 }

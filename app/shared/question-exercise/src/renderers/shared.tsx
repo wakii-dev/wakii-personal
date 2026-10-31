@@ -14,9 +14,10 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import type { CSSProperties, ReactNode } from 'react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
-import { colorsV2 } from '../../../dol-theme';
+import { colorsV2, shadows } from '../../../dol-theme';
+import type { ExerciseWord } from '../types';
 
 // ── Stylesheet inject (hover/focus/::after — inline không diễn đạt được) ─────
 
@@ -110,6 +111,50 @@ export const EXERCISE_STYLES_CSS = `
 .wke-correct-highlight.editable,.wke-correct-highlight.filled{box-shadow:0 0 0 1px ${colorsV2.gray20};}
 .wke-correct-highlight .wke-remove-btn:hover{background:${colorsV2.gray10};}
 .wke-correct-highlight.strike .wke-ch-label{text-decoration:line-through;}
+/* ── batch 2 (audio-family) — anchor doltech ghi ở từng rule ─────────────── */
+/* ItemExerciseSpeakIconPlaybackIcon — shared/ui/ItemExerciseSpeakIconPlaybackIcon */
+.wke-speak-icon{transition:filter 150ms ease-out;}
+.wke-speak-icon:hover:not(.disabled){filter:brightness(1.2);}
+/* ExerciseWordButton — ui/ExerciseWordButton (hover/active/selected/status) */
+.wke-word-chip{transition:all 120ms ease-out;}
+.wke-word-chip:hover:not(.empty):not(.readonly):not(.selected){background:${colorsV2.neutral5};box-shadow:0 2px 0 ${colorsV2.neutral40};}
+.wke-word-chip:hover:not(.empty):not(.readonly):not(.selected)::after{border:1px solid ${colorsV2.neutral80};}
+.wke-word-chip.selected{background:${colorsV2.blue10};color:${colorsV2.blue100};box-shadow:none;transform:none;}
+.wke-word-chip.selected::after{border:1px solid ${colorsV2.blue100};}
+.wke-word-chip.correct{background:${colorsV2.green10};color:${colorsV2.green100};}
+.wke-word-chip.correct::after{border:1px solid ${colorsV2.green100};}
+.wke-word-chip.incorrect{background:${colorsV2.red10};color:${colorsV2.red100};}
+.wke-word-chip.incorrect::after{border:1px solid ${colorsV2.red100};}
+.wke-word-chip.missed{background:${colorsV2.yellow10};color:${colorsV2.yellow100};}
+.wke-word-chip.missed::after{border:1px solid ${colorsV2.yellow100};}
+.wke-word-chip.empty{transform:none;box-shadow:none;background:${colorsV2.neutral20};color:transparent;cursor:default;}
+.wke-word-chip.empty::after{border:1px solid ${colorsV2.neutral20};}
+/* ExerciseLetterButtonBlank — ui/ExerciseLetterButtonBlank (innerBorder bottom) */
+.wke-letter-blank-btn:hover:not(.readonly):not(.empty):not(.active):not(.disabled)::after{border-bottom:2px solid ${colorsV2.blue40};}
+.wke-letter-blank-btn.active::after{border-bottom:2px solid ${colorsV2.blue100};}
+.wke-letter-blank-btn.correct::after{border-bottom:2px solid ${colorsV2.green100};}
+.wke-letter-blank-btn.incorrect::after{border-bottom:2px solid ${colorsV2.red100};}
+.wke-letter-blank-btn.error-alert::after{border-bottom:2px solid ${colorsV2.yellow100};}
+.wke-letter-blank-btn.disabled::after{border:none;}
+/* VocabAnswerTextArea + BlockItemVocabIllustratedListeningTextAreaAnswer
+   (TextAreaContentSimple + correct/incorrect variants) */
+.wke-text-input textarea{font-family:Nunito,sans-serif;font-weight:600;font-size:18px;line-height:24px;text-align:center;border:none;outline:none;background:transparent;resize:none;width:100%;padding:0;}
+.wke-text-input textarea::placeholder{color:${colorsV2.inputColorTextColorInputTextPlaceHolder};transition:all 0.15s ease-out;}
+.wke-text-input.correct{background-color:${colorsV2.green10};color:${colorsV2.green100};}
+.wke-text-input.correct::after{border:1px solid ${colorsV2.green40};}
+.wke-text-input.incorrect{background-color:${colorsV2.red10};color:${colorsV2.red100};}
+.wke-text-input.incorrect::after{border:1px solid ${colorsV2.red40};}
+/* AudioButtonBlueStyleAnimate — libs/ui Media/AudioButtonBlueStyleAnimate (:active nhấn xuống) */
+.wke-audio-btn-blue:active{box-shadow:none;transform:translateY(0) translateZ(0);}
+/* AudioButtonMedium — shared/ui/AudioButtonMedium (:active + playing innerBorder) */
+.wke-audio-btn-medium:active{box-shadow:none;transform:translateY(0) translateZ(0);}
+.wke-audio-btn-medium.playing::after{border:2px solid ${colorsV2.blue140};}
+/* ExerciseTextWord — ui/ExerciseTextWord (underline dashed + trạng thái màu) */
+.wke-conversation-word.underline{border-bottom:2px dashed ${colorsV2.gray20};}
+.wke-conversation-word.underline:hover,.wke-conversation-word.underline.hover{border-bottom-color:${colorsV2.neutral100};}
+.wke-conversation-word.active{color:${colorsV2.blue100};}
+.wke-conversation-word.active.underline{border-bottom-color:${colorsV2.blue100};}
+.wke-conversation-word.hidden .wke-conversation-word-text{visibility:hidden;}
 `;
 
 /** Inject stylesheet 1 lần (idempotent). */
@@ -708,14 +753,25 @@ export function AudioPlayButton({
  * DISABLED: speech infra (useScriptedPCMSimple / useVoiceRecorder +
  * WS streaming + upload) CHƯA có ở wakii — placeholder "Chưa thể ghi âm"
  * đúng branch recordDisabled của doltech. TODO(HOI-9): cắm recorder thật.
+ *
+ * batch 2 mở rộng: `size="medium"` (ButtonRecordButton medium 48px —
+ * ConversationSpeechRecorder) và `variant="do-speaking"`
+ * (ui/ButtonDoSpeakingLarge/ButtonDoSpeakingLargeRecorder — radius 12,
+ * viền borderColorNeutralPrimary). Mặc định giữ nguyên hình batch 1.
  */
 export function RecordButtonPlaceholder({
   label = 'Chưa thể ghi âm',
   note = 'Tính năng ghi âm sẽ sớm có mặt',
+  size = 'large',
+  variant = 'record',
   testId,
 }: {
   label?: string;
   note?: string;
+  /** medium = ButtonRecordButton medium (48px); large (mặc định) = 72px. */
+  size?: 'medium' | 'large';
+  /** do-speaking = ButtonDoSpeakingLargeRecorder (radius 12). */
+  variant?: 'record' | 'do-speaking';
   testId?: string;
 }) {
   useExerciseStyles();
@@ -728,10 +784,10 @@ export function RecordButtonPlaceholder({
           display: 'grid',
           gridTemplateColumns: 'minmax(0, 1fr)',
           alignItems: 'center',
-          height: 72,
-          padding: '16px 20px',
+          height: size === 'medium' ? 48 : 72,
+          padding: size === 'medium' ? '12px 16px' : '16px 20px',
           backgroundColor: colorsV2.neutral10,
-          borderRadius: 16,
+          borderRadius: variant === 'do-speaking' ? 12 : 16,
           userSelect: 'none',
           width: '100%',
           maxWidth: 480,
@@ -811,5 +867,1064 @@ export function ExerciseImage({
         style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', borderRadius: 16 }}
       />
     </span>
+  );
+}
+
+// ═══ batch 2 primitives (audio-family) — port 1:1 do-exercise/ui + shared/ui ═══
+//
+// Anchor doltech từng primitive ghi ở comment; interaction audio/ghi âm là
+// MOCK (jsdom không playback thật, speech infra pending — AudioPlayButton /
+// RecordButtonPlaceholder cùng quy ước batch 1).
+
+// ── Typography variants (ResponsiveTypography v3: medium 500 / semi-bold 600
+//    / bold 700 / bolder 800) ──────────────────────────────────────────────────
+
+export const textMedium18: CSSProperties = {
+  fontSize: 18,
+  lineHeight: '24px',
+  fontWeight: 500,
+  color: colorsV2.neutral180,
+};
+export const textBold18: CSSProperties = {
+  fontSize: 18,
+  lineHeight: '24px',
+  fontWeight: 700,
+  color: colorsV2.neutral180,
+};
+export const textBold16: CSSProperties = {
+  fontSize: 16,
+  lineHeight: '20px',
+  fontWeight: 700,
+  color: colorsV2.neutral180,
+};
+export const textRegular16: CSSProperties = {
+  fontSize: 16,
+  lineHeight: '20px',
+  fontWeight: 400,
+  color: colorsV2.neutral180,
+};
+export const textBolder16: CSSProperties = {
+  fontSize: 16,
+  lineHeight: '24px',
+  fontWeight: 800,
+  color: colorsV2.neutral180,
+};
+export const textBolder14: CSSProperties = {
+  fontSize: 14,
+  lineHeight: '20px',
+  fontWeight: 800,
+  color: colorsV2.neutral180,
+};
+export const textMedium14: CSSProperties = {
+  fontSize: 14,
+  lineHeight: '20px',
+  fontWeight: 500,
+  color: colorsV2.neutral180,
+};
+export const textRegular14: CSSProperties = {
+  fontSize: 14,
+  lineHeight: '20px',
+  fontWeight: 400,
+  color: colorsV2.neutral180,
+};
+/** ExerciseH2 — 800/24-32 (doltech shared/typography/ExerciseH2). */
+export const exerciseH2: CSSProperties = {
+  fontSize: 24,
+  lineHeight: '32px',
+  fontWeight: 800,
+  color: colorsV2.neutral180,
+};
+
+/**
+ * Độ rộng ước lượng chữ Nunito 500/18px — thay calculateTextLength (canvas)
+ * của doltech (jsdom không measureText); ≈9px/ký tự + 2. Dùng cho EmptyBox
+ * MainIdeaAnswerSheet (width = textWidth + 2×HORIZONTAL_PADDING 20).
+ */
+export function approxTextWidth18(text?: string): number {
+  return Math.max(0, (text?.length ?? 0) * 9 + 2);
+}
+
+// ── SpeakIcon — shared/ui/ItemExerciseSpeakIconPlaybackIcon ──────────────────
+
+/**
+ * Icon loa playback — doltech ItemExerciseSpeakIconPlaybackIcon: size vuông,
+ * màu blue100 (disabled black20), hover brightness 1.2 (rule stylesheet).
+ * Glyph ▶/❚❚ thay OptionAudioAnimate (lottie — không kéo vào fe-shared).
+ */
+export function SpeakIcon({
+  size = 24,
+  playing,
+  disabled,
+  onClick,
+  label,
+  testId,
+}: {
+  size?: number;
+  playing?: boolean;
+  disabled?: boolean;
+  onClick?: () => void;
+  label?: string;
+  testId?: string;
+}) {
+  useExerciseStyles();
+  return (
+    <button
+      type="button"
+      aria-label={label ?? 'Phát audio'}
+      data-testid={testId}
+      disabled={disabled}
+      className={['wke-speak-icon', disabled ? 'disabled' : ''].filter(Boolean).join(' ')}
+      onClick={() => {
+        if (!disabled) onClick?.();
+      }}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: size,
+        height: size,
+        minWidth: size,
+        padding: 0,
+        fontSize: Math.round(size * 0.6),
+        lineHeight: 0,
+        color: disabled ? colorsV2.black20 : colorsV2.blue100,
+        backgroundColor: 'transparent',
+        border: 'none',
+        cursor: disabled ? 'not-allowed' : 'pointer',
+        userSelect: 'none',
+      }}
+    >
+      <AudioPlayGlyph playing={playing} />
+    </button>
+  );
+}
+
+// ── AudioButtonBlue — libs/ui Media/AudioButtonBlueStyleAnimate ──────────────
+
+/**
+ * Nút audio tròn-tròn nền blue lớn — doltech AudioButtonBlueStyleAnimate
+ * (size 56/72/92: vuông + radius 12/20/28, padding 16, bg blue100, chữ trắng,
+ * shadow `0 4px 0 <đậm>` + translateY(-4px); :active nhấn xuống qua rule).
+ * doltech shadow dùng raw hex #154f80 (không thuộc colorsV2) → wakii dùng
+ * token gần nhất blue140 (cùng giá trị AudioButtonMedium shadow).
+ */
+export function AudioButtonBlue({
+  size = '92px',
+  url,
+  label,
+  testId,
+}: {
+  size?: '56px' | '72px' | '92px';
+  url?: string;
+  label?: string;
+  testId?: string;
+}) {
+  useExerciseStyles();
+  const dimension = Number.parseInt(size, 10);
+  const radius = { '56px': 12, '72px': 20, '92px': 28 } as const;
+  return (
+    <button
+      type="button"
+      aria-label={label ?? 'Phát audio'}
+      data-testid={testId ?? 'wke-audio-button-blue'}
+      className="wke-audio-btn-blue"
+      onClick={() => {
+        if (!url) return;
+        try {
+          const Ctor = (globalThis as { Audio?: typeof Audio }).Audio;
+          const audio = Ctor ? new Ctor(url) : null;
+          audio?.play()?.catch?.(() => undefined);
+        } catch {
+          /* jsdom / môi trường không audio — bỏ qua */
+        }
+      }}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 16,
+        width: dimension,
+        height: dimension,
+        minWidth: dimension,
+        minHeight: dimension,
+        fontSize: Math.round(dimension * 0.56),
+        lineHeight: 0,
+        backgroundColor: colorsV2.blue100,
+        color: colorsV2.white100,
+        borderRadius: radius[size],
+        border: 'none',
+        cursor: 'pointer',
+        userSelect: 'none',
+        boxShadow: `0 4px 0 ${colorsV2.blue140}`,
+        transform: 'translateY(-4px) translateZ(0)',
+      }}
+    >
+      <AudioPlayGlyph />
+    </button>
+  );
+}
+
+// ── AudioButtonMedium — shared/ui/AudioButtonMedium ──────────────────────────
+
+/**
+ * Nút audio pill có chữ — doltech AudioButtonMedium: padding 8px 16px 8px
+ * 14px, radius 16, gap 8, icon 28 + text bold/18-24 nền blue100 chữ trắng,
+ * shadow `0 4px 0 0 blue140`, translateY(-4px); playing → innerBorder 2px
+ * blue140 (rule .playing::after). type 'replay' đổi icon (doltech
+ * IconSystemV2MediaResetVolumn → glyph ↺).
+ */
+export function AudioButtonMedium({
+  text,
+  type = 'default',
+  playing,
+  onClick,
+  testId,
+}: {
+  text: string;
+  type?: 'default' | 'replay';
+  playing?: boolean;
+  onClick?: () => void;
+  testId?: string;
+}) {
+  useExerciseStyles();
+  return (
+    <button
+      type="button"
+      data-testid={testId}
+      className={['wke-audio-btn-medium', 'wke-inner', playing ? 'playing' : '']
+        .filter(Boolean)
+        .join(' ')}
+      onClick={onClick}
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 8,
+        lineHeight: 0,
+        padding: '8px 16px 8px 14px',
+        borderRadius: 16,
+        backgroundColor: colorsV2.blue100,
+        color: colorsV2.white100,
+        border: 'none',
+        cursor: 'pointer',
+        userSelect: 'none',
+        boxShadow: `0 4px 0 0 ${colorsV2.blue140}`,
+        transform: 'translateY(-4px) translateZ(0)',
+      }}
+    >
+      <span aria-hidden="true" style={{ fontSize: 28, display: 'inline-flex' }}>
+        {type === 'replay' ? '↺' : <AudioPlayGlyph playing={playing} />}
+      </span>
+      <span style={{ ...textBold18, color: colorsV2.white100 }}>{text}</span>
+    </button>
+  );
+}
+
+// ── MultiQuestionAudio — shared/ui/ExerciseMultiQuestionAudio ────────────────
+
+/**
+ * Danh sách audio theo câu — doltech ExerciseMultiQuestionAudio: container
+ * trắng radius 16 viền neutral40 shadow `0 2px 0 0 neutral20`; mỗi block:
+ * padding 16px 32px gap 20, label bolder/14-20 uppercase neutral120,
+ * divider giữa các block 1px neutral20; player: 2 nút 40×40 (thường + chậm
+ * 0.75x) màu blue100 hover blue80 (rule). Playback mock — không phát thật.
+ */
+export function MultiQuestionAudio({
+  audios,
+  testId,
+}: {
+  audios: Array<{ label: string; url: string }>;
+  testId?: string;
+}) {
+  useExerciseStyles();
+  return (
+    <div
+      className="exercise-multi-question-audio"
+      data-testid={testId}
+      style={{
+        backgroundColor: colorsV2.white100,
+        border: `1px solid ${colorsV2.neutral40}`,
+        borderRadius: 16,
+        boxShadow: `0 2px 0 0 ${colorsV2.neutral20}`,
+        overflow: 'hidden',
+      }}
+    >
+      {audios.map((audio, index) => (
+        <div
+          key={`${audio.label}-${index}`}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 20,
+            padding: '16px 32px',
+            borderBottom:
+              index < audios.length - 1 ? `1px solid ${colorsV2.neutral20}` : undefined,
+          }}
+        >
+          <span
+            style={{
+              ...textBolder14,
+              color: colorsV2.neutral120,
+              textTransform: 'uppercase',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {audio.label}
+          </span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+            <MultiAudioSpeedButton url={audio.url} speedLabel="1x" label={`Phát audio ${audio.label}`} />
+            <MultiAudioSpeedButton url={audio.url} speedLabel="0.75x" label={`Phát chậm ${audio.label}`} />
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Nút 40×40 thường/chậm — doltech AudioButton (Normal/SlowAudioAnimate). */
+function MultiAudioSpeedButton({
+  url,
+  speedLabel,
+  label,
+}: {
+  url: string;
+  speedLabel: string;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      data-testid={speedLabel === '1x' ? 'wke-audio-normal' : 'wke-audio-slow'}
+      onClick={() => {
+        try {
+          const Ctor = (globalThis as { Audio?: typeof Audio }).Audio;
+          const audio = Ctor ? new Ctor(url) : null;
+          audio?.play()?.catch?.(() => undefined);
+        } catch {
+          /* jsdom / môi trường không audio — bỏ qua */
+        }
+      }}
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: 40,
+        height: 40,
+        minWidth: 40,
+        minHeight: 40,
+        fontSize: 24,
+        color: colorsV2.blue100,
+        backgroundColor: 'transparent',
+        border: 'none',
+        cursor: 'pointer',
+        userSelect: 'none',
+      }}
+    >
+      <AudioPlayGlyph />
+      <span style={{ fontSize: 10, fontWeight: 700 }}>{speedLabel}</span>
+    </button>
+  );
+}
+
+// ── OrderChip — ui/ExerciseOption/ExerciseOptionContent/ExerciseOptionNumber ─
+
+/**
+ * Chip số mục 32×32 — doltech ExerciseOptionNumber (QuestionItem): nền
+ * neutral10, chữ neutral140 semi-bold/16-24 uppercase, radius 8.
+ * (Khác NumberChip 28×28 nền trắng của ExerciseOptionContentTextNumber.)
+ */
+export function OrderChip({ label }: { label: number | string }) {
+  return (
+    <span
+      className="option-number wke-inner b-all"
+      style={{
+        display: 'inline-flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
+        alignItems: 'center',
+        width: 32,
+        height: 32,
+        backgroundColor: colorsV2.neutral10,
+        color: colorsV2.neutral140,
+        borderRadius: 8,
+        flexShrink: 0,
+        fontSize: 16,
+        lineHeight: '24px',
+        fontWeight: 600,
+        textTransform: 'uppercase',
+      }}
+    >
+      {label}
+    </span>
+  );
+}
+
+// ── SpeakerMiniButton — ui/ButtonSpeakerMiniWithLimit ────────────────────────
+
+/**
+ * Nút loa mini giới hạn lượt nghe — doltech ButtonSpeakerMiniWithLimit:
+ * padding 6, radius 10, gap 4, nền blue100 chữ trắng, icon + "/" + số lượt
+ * còn lại (bold/16-20); hết lượt → disabled (nền gray10 chữ gray80, không
+ * bấm được). Playback mock — click trừ lượt, không phát thật.
+ */
+export function SpeakerMiniButton({
+  url,
+  limit = 2,
+  disabled,
+  testId,
+}: {
+  url?: string;
+  limit?: number;
+  disabled?: boolean;
+  testId?: string;
+}) {
+  const [remaining, setRemaining] = useState(limit);
+  const exhausted = remaining <= 0;
+  const inactive = disabled || exhausted;
+  return (
+    <button
+      type="button"
+      aria-label={`Phát audio (còn ${Math.max(0, remaining)} lượt)`}
+      title={
+        exhausted ? 'Đã hết lượt nghe' : `Còn ${remaining} lần nghe`
+      }
+      data-testid={testId ?? 'wke-speaker-mini'}
+      disabled={inactive}
+      onClick={() => {
+        if (inactive || !url) return;
+        setRemaining((n) => n - 1);
+        try {
+          const Ctor = (globalThis as { Audio?: typeof Audio }).Audio;
+          const audio = Ctor ? new Ctor(url) : null;
+          audio?.play()?.catch?.(() => undefined);
+        } catch {
+          /* jsdom / môi trường không audio — bỏ qua */
+        }
+      }}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 4,
+        padding: 6,
+        borderRadius: 10,
+        backgroundColor: inactive ? colorsV2.gray10 : colorsV2.blue100,
+        color: inactive ? colorsV2.gray80 : colorsV2.white100,
+        border: 'none',
+        cursor: inactive ? 'not-allowed' : 'pointer',
+        userSelect: 'none',
+        transition: 'all 0.15s ease-in-out',
+      }}
+    >
+      <AudioPlayGlyph />
+      <span style={{ ...textBold16, color: 'inherit', lineHeight: '20px' }}>/</span>
+      <span style={{ ...textBold16, color: 'inherit', lineHeight: '20px' }}>
+        {Math.max(0, remaining)}
+      </span>
+    </button>
+  );
+}
+
+// ── WordButton — ui/ExerciseWordButton ───────────────────────────────────────
+
+/**
+ * Tile từ — doltech ui/ExerciseWordButton: padding 8px 12px, radius 16,
+ * innerBorder 1px neutral20, shadow `0 2px 0 neutral20`, nhô translateY(-2px);
+ * selected nền blue10 chữ blue100, empty nền neutral20, correct/incorrect/
+ * missed green/red/yellow. Text medium/18-24. (Khác WordTile batch 1 = ui/
+ * ExerciseButton radius 8 viền 2px gray20.)
+ */
+export function WordButton({
+  text,
+  status = 'default',
+  selected,
+  empty,
+  disabled,
+  onClick,
+  testId,
+}: {
+  text?: string;
+  status?: 'default' | 'correct' | 'incorrect' | 'missed';
+  selected?: boolean;
+  empty?: boolean;
+  disabled?: boolean;
+  onClick?: () => void;
+  testId?: string;
+}) {
+  const readonly = status !== 'default';
+  const clickable = !readonly && !empty && !disabled;
+  return (
+    <button
+      type="button"
+      data-testid={testId}
+      className={[
+        'wke-word-chip',
+        'wke-inner',
+        status,
+        readonly ? 'readonly' : '',
+        selected ? 'selected' : '',
+        empty ? 'empty' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      onClick={clickable ? onClick : undefined}
+      style={{
+        padding: 0,
+        backgroundColor: empty
+          ? colorsV2.neutral20
+          : selected
+            ? colorsV2.blue10
+            : status === 'correct'
+              ? colorsV2.green10
+              : status === 'incorrect'
+                ? colorsV2.red10
+                : status === 'missed'
+                  ? colorsV2.yellow10
+                  : colorsV2.white100,
+        color: empty
+          ? 'transparent'
+          : selected
+            ? colorsV2.blue100
+            : status === 'correct'
+              ? colorsV2.green100
+              : status === 'incorrect'
+                ? colorsV2.red100
+                : status === 'missed'
+                  ? colorsV2.yellow100
+                  : colorsV2.neutral180,
+        border: 'none',
+        borderRadius: 16,
+        cursor: clickable ? 'pointer' : 'default',
+        userSelect: 'none',
+        boxShadow:
+          empty || readonly || selected ? 'none' : `0 2px 0 ${colorsV2.neutral20}`,
+        transform: empty || readonly || selected ? 'none' : 'translateY(-2px) translateZ(0)',
+      }}
+    >
+      <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '4px 8px' }}>
+        <span style={{ ...textMedium18, color: 'inherit' }}>{text}</span>
+      </span>
+    </button>
+  );
+}
+
+// ── EmptyWordBox — DictationSentenceMainIdea MainIdeaAnswerSheet EmptyBox ────
+
+/**
+ * Ô trống chữ chưa điền — doltech MainIdeaAnswerSheet EmptyBox: width =
+ * textWidth + 2×20 (HORIZONTAL_PADDING), height 48, viền 1px neutral40,
+ * radius 16 (submitted correct/incorrect là branch engine — chưa port).
+ */
+export function EmptyWordBox({ width, testId }: { width: number; testId?: string }) {
+  return (
+    <span
+      data-testid={testId}
+      style={{
+        display: 'inline-block',
+        width: width + 40,
+        height: 48,
+        border: `1px solid ${colorsV2.neutral40}`,
+        borderRadius: 16,
+        boxSizing: 'border-box',
+      }}
+    />
+  );
+}
+
+// ── LetterButtonBlank — ui/ExerciseLetterButtonBlank ─────────────────────────
+
+/**
+ * Ô chữ có underline — doltech ui/ExerciseLetterButtonBlank: default padding
+ * 4px 14px, chữ 24/32 weight 800 uppercase, min 18×40; small: padding 0,
+ * min-height 32, chữ 20/24; underline bottom QUA ::after (innerBorder bottom
+ * 1px neutral40; hover 2px blue40; active 2px blue100; correct/incorrect
+ * green/red; disabled none — rule .wke-letter-blank-btn). Text hiển thị qua
+ * <p> margin 0.
+ */
+export function LetterButtonBlank({
+  text,
+  size = 'default',
+  status = 'default',
+  active,
+  disabled,
+  onClick,
+  testId,
+}: {
+  text?: string;
+  size?: 'default' | 'small';
+  status?: 'default' | 'correct' | 'incorrect' | 'error-alert';
+  active?: boolean;
+  disabled?: boolean;
+  onClick?: () => void;
+  testId?: string;
+}) {
+  const readonly = status !== 'default';
+  const clickable = !readonly && !disabled;
+  return (
+    <span
+      data-testid={testId}
+      className={[
+        'wke-letter-blank-btn',
+        'wke-inner',
+        size,
+        status,
+        active ? 'active' : '',
+        disabled ? 'disabled' : '',
+        readonly ? 'readonly' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      onClick={clickable ? onClick : undefined}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: size === 'small' ? 0 : '4px 14px',
+        cursor: clickable ? 'pointer' : 'default',
+        userSelect: 'none',
+        position: 'relative',
+      }}
+    >
+      <span
+        className="letter-button-text"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          minWidth: 18,
+          minHeight: size === 'small' ? 32 : 40,
+          fontSize: size === 'small' ? 20 : 24,
+          lineHeight: size === 'small' ? '24px' : '32px',
+          fontWeight: 800,
+          textTransform: 'uppercase',
+          color: colorsV2.neutral180,
+        }}
+      >
+        {text}
+      </span>
+    </span>
+  );
+}
+
+// ── TextInputBox — VocabAnswerTextArea / BlockItem…TextAreaAnswer ────────────
+
+/**
+ * Ô nhập 320×52 — doltech VocabAnswerTextArea + BlockItemVocabIllustrated
+ * ListeningTextAreaAnswer TextInput: width 320, min-height 52, nền trắng,
+ * innerBorder 1px neutral20, radius 16; textarea centered 600/18-24
+ * (rule .wke-text-input textarea + placeholder token); correct/incorrect
+ * variant qua class (rule stylesheet).
+ */
+export function TextInputBox({
+  value,
+  placeholder,
+  status = 'default',
+  disabled,
+  onChange,
+  testId,
+}: {
+  value?: string;
+  placeholder?: string;
+  status?: 'default' | 'correct' | 'incorrect';
+  disabled?: boolean;
+  onChange?: (next: string) => void;
+  testId?: string;
+}) {
+  useExerciseStyles();
+  return (
+    <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 16px' }}>
+      <span
+        data-testid={testId}
+        className={['wke-text-input', 'wke-inner', status].filter(Boolean).join(' ')}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          width: 320,
+          maxWidth: '100%',
+          minHeight: 52,
+          backgroundColor: colorsV2.white100,
+          borderRadius: 16,
+          boxSizing: 'border-box',
+        }}
+      >
+        <textarea
+          rows={1}
+          value={value ?? ''}
+          placeholder={placeholder}
+          readOnly={disabled || status !== 'default'}
+          onChange={(e) => onChange?.(e.target.value)}
+          style={{ display: 'flex', alignItems: 'center' }}
+        />
+      </span>
+    </span>
+  );
+}
+
+// ── ConversationBubble — ui/ItemConversationBubbleLayout ─────────────────────
+
+/**
+ * Bubble hội thoại — doltech ItemConversationBubbleLayout: padding 16px 20px,
+ * nền white100, viền 1px neutral40, radius 20, minWidth 300, maxWidth theo
+ * position (70% cho speaker line). (Arrow/aiLoading decorative — chưa port.)
+ */
+export function ConversationBubble({
+  children,
+  maxWidth,
+  testId,
+}: {
+  children: ReactNode;
+  maxWidth?: number | string;
+  testId?: string;
+}) {
+  return (
+    <div
+      data-testid={testId}
+      className="item-conversation-bubble-layout"
+      style={{
+        position: 'relative',
+        padding: '16px 20px',
+        backgroundColor: colorsV2.white100,
+        border: `1px solid ${colorsV2.neutral40}`,
+        borderRadius: 20,
+        minWidth: 300,
+        maxWidth,
+        boxSizing: 'border-box',
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+// ── BubbleAvatar — ui/ItemConversationImageBubbleAvatar (size small) ─────────
+
+/**
+ * Avatar tròn small — port rút gọn doltech ItemConversationImageBubbleAvatar
+ * (small: avatar-block 75×40, khung ChatBubble + rotate decorative): giữ
+ * avatar 48×48 object-fit cover radius 999 + nền trắng — tương tác chính
+ * (nhận diện người nói trái/phải) không đổi. Note: khung bubble-speech là
+ * decoration — TODO port ChatBubble svg khi cần pixel-perfect.
+ */
+export function BubbleAvatar({
+  src,
+  alt,
+  side = 'right',
+}: {
+  src?: string;
+  alt?: string;
+  side?: 'left' | 'right';
+}) {
+  return (
+    <span
+      className={`item-conversation-image-bubble-avatar ${side}`}
+      data-side={side}
+      style={{
+        display: 'inline-flex',
+        width: 48,
+        height: 48,
+        padding: side === 'right' ? '0 0 8px 12px' : '0 12px 8px 0',
+        boxSizing: 'content-box',
+      }}
+    >
+      {src ? (
+        <img
+          src={src}
+          alt={alt ?? 'avatar'}
+          style={{
+            width: 48,
+            height: 48,
+            maxWidth: '100%',
+            objectFit: 'cover',
+            borderRadius: 999,
+            backgroundColor: colorsV2.neutral10,
+          }}
+        />
+      ) : (
+        <span
+          aria-hidden="true"
+          style={{
+            width: 48,
+            height: 48,
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: 999,
+            backgroundColor: colorsV2.neutral10,
+            color: colorsV2.neutral140,
+            fontSize: 14,
+            lineHeight: '20px',
+            fontWeight: 600,
+          }}
+        >
+          {side === 'right' ? 'DOL' : 'ME'}
+        </span>
+      )}
+    </span>
+  );
+}
+
+// ── ConversationLine — ui/ItemConversationLine ───────────────────────────────
+
+/**
+ * Line hội thoại — doltech ItemConversationLine: icon loa 28 (bấm phát đọc
+ * — mock) + các word inline: line-height 28, cách nhau 6px (margin-left trừ
+ * word đầu + punctuation); word có meaning → gạch chân dashed 2px gray20
+ * (ExerciseTextWord.underline, hover đậm hơn qua rule); activeWords → chữ
+ * blue100 (state spoken — result view); hidden → ẩn chữ (visibility).
+ */
+export function ConversationLine({
+  words,
+  activeWords,
+  hidden,
+  onPlayText,
+  playing,
+  disabled,
+  testId,
+}: {
+  words: ExerciseWord[];
+  /** Các từ đã nói đúng — tô blue100 (result/correction view). */
+  activeWords?: string[];
+  /** Ẩn toàn bộ word (repeating-simple "Ẩn nội dung"). */
+  hidden?: boolean;
+  onPlayText?: () => void;
+  playing?: boolean;
+  disabled?: boolean;
+  testId?: string;
+}) {
+  useExerciseStyles();
+  const activeSet = new Set((activeWords ?? []).map((w) => w.toLowerCase()));
+  let childOrdinal = 0; // đếm MỌI child (kể cả punct) — doltech :not(:first-child)
+  return (
+    <span data-testid={testId} style={{ display: 'inline-block', lineHeight: '28px' }}>
+      <span style={{ display: 'inline-flex', gap: 6, verticalAlign: 'middle' }}>
+        <SpeakIcon size={28} onClick={onPlayText} playing={playing} disabled={disabled} label="Phát đọc câu" />
+      </span>
+      {words.map((word) => {
+        const isFirst = childOrdinal++ === 0;
+        if (word.type === 'PUNCTUATION') {
+          // .punctuation không nhận margin-left (dính sát từ trước)
+          return (
+            <span
+              key={word.key}
+              className="line-word punctuation"
+              style={{ display: 'inline-block', verticalAlign: 'middle', marginBottom: 6, fontSize: 18, lineHeight: '24px', fontWeight: 500, color: colorsV2.black100 }}
+            >
+              {word.value}
+            </span>
+          );
+        }
+        const active = activeSet.has(word.value.toLowerCase());
+        const underline = Boolean(word.meaning?.trim());
+        return (
+          <span
+            key={word.key}
+            className={[
+              'line-word',
+              'wke-conversation-word',
+              active ? 'active' : '',
+              underline ? 'underline' : '',
+              hidden ? 'hidden' : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
+            style={{
+              display: 'inline-block',
+              verticalAlign: 'middle',
+              marginBottom: 6,
+              marginLeft: isFirst ? 0 : 6,
+              color: active ? colorsV2.blue100 : colorsV2.black100,
+            }}
+          >
+            <span className="wke-conversation-word-text" style={{ fontSize: 18, lineHeight: '28px', fontWeight: 500 }}>
+              {word.value}
+            </span>
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+// ── HideShowButton — ui/HideShowContent + SubActionTextButton ────────────────
+
+/** Nút ẩn/hiện nội dung — doltech HideShowContent ("Ẩn nội dung"/"Hiện nội dung"). */
+export function HideShowButton({
+  type,
+  onClick,
+  testId,
+}: {
+  type: 'show' | 'hide';
+  onClick?: () => void;
+  testId?: string;
+}) {
+  return (
+    <button
+      type="button"
+      data-testid={testId}
+      onClick={onClick}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'flex-start',
+        padding: 0,
+        border: 'none',
+        background: 'transparent',
+        cursor: 'pointer',
+        ...textMedium14,
+        color: colorsV2.blue100,
+        textDecoration: 'underline',
+      }}
+    >
+      {type === 'show' ? 'Hiện nội dung' : 'Ẩn nội dung'}
+    </button>
+  );
+}
+
+// ── CueCard — shared/ui/CueCard/CuecardContainer ─────────────────────────────
+
+/**
+ * Cuecard — doltech CuecardContainer (Card): min-width 320 max-width 680,
+ * rotate -1.2deg, padding 8, radius 24, viền 1px borderColorNeutralDeep
+ * (neutral40), nền neutral0, shadow neutralShadowToBot3; content padding
+ * `16px 20px 20px` radius 16 viền DASHED 1px borderColorNeutralPrimary
+ * (neutral20), gap 12; title bold/16-20 + text regular/16-20.
+ * (Minimized + expand hover — branch engine, chưa port.)
+ */
+export function CueCard({
+  title,
+  text,
+  testId,
+}: {
+  title?: string;
+  text?: string;
+  testId?: string;
+}) {
+  return (
+    <div
+      data-testid={testId}
+      className="cuecard-container"
+      style={{
+        position: 'relative',
+        minWidth: 320,
+        maxWidth: 680,
+        transform: 'rotate(-1.2deg)',
+        padding: 8,
+        borderRadius: 24,
+        border: `1px solid ${colorsV2.neutral40}`,
+        backgroundColor: colorsV2.neutral0,
+        boxShadow: shadows.neutralShadowToBot3,
+        boxSizing: 'border-box',
+      }}
+    >
+      <div
+        className="card-content"
+        style={{
+          display: 'grid',
+          gap: 12,
+          padding: '16px 20px 20px',
+          borderRadius: 16,
+          border: `1px dashed ${colorsV2.neutral20}`,
+        }}
+      >
+        {title ? <span style={textBold16}>{title}</span> : null}
+        {text ? <span style={textRegular16}>{text}</span> : null}
+      </div>
+    </div>
+  );
+}
+
+// ── HintSuggestion — ui/FreeSpeechTestHintForFreeSpeech ──────────────────────
+
+/**
+ * Gợi ý đáp án nói tự do — doltech FreeSpeechTestHintForFreeSpeech: padding
+ * 20px 0, gap 16; tiêu đề "Hãy thử nói (Gợi ý cho bạn):" bolder/16-24
+ * uppercase textColorInfoPrimary (blue100) + nội dung medium/18-24.
+ */
+export function HintSuggestion({ text, testId }: { text?: string; testId?: string }) {
+  if (!text) return null;
+  return (
+    <div
+      data-testid={testId}
+      className="free-speech-test-hint"
+      style={{ display: 'grid', gap: 16, padding: '20px 0' }}
+    >
+      <span
+        style={{
+          ...textBolder16,
+          color: colorsV2.blue100,
+          textTransform: 'uppercase',
+        }}
+      >
+        Hãy thử nói (Gợi ý cho bạn):
+      </span>
+      <span style={textMedium18}>{text}</span>
+    </div>
+  );
+}
+
+// ── ImageLargeWithAudio — shared/ui/ImageLargeWithAudio ──────────────────────
+
+/**
+ * Ảnh lớn kèm nút audio — doltech ImageLargeWithAudio: container min-width
+ * 140 max-width 520 margin auto gap 12; nút AudioButtonMedium (text theo
+ * trạng thái: "Nghe audio" / "Đang phát" — autoPlay countdown 2s là audio
+ * infra, wakii mock chỉ bấm phát UI); img max-height 390 radius 16.
+ */
+export function ImageLargeWithAudio({
+  image,
+  audio,
+  audioEnabled = false,
+  audioLabel = 'Nghe audio',
+  testId,
+}: {
+  image?: ExerciseImageAsset;
+  audio?: ExerciseAudioAsset;
+  audioEnabled?: boolean;
+  audioLabel?: string;
+  testId?: string;
+}) {
+  const [playing, setPlaying] = useState(false);
+  return (
+    <div
+      data-testid={testId}
+      className="image-large-with-audio"
+      style={{
+        display: 'grid',
+        gap: 12,
+        justifyItems: 'center',
+        minWidth: 140,
+        maxWidth: 520,
+        margin: '0 auto',
+      }}
+    >
+      {audioEnabled ? (
+        <AudioButtonMedium
+          testId="image-audio-button"
+          text={playing ? 'Đang phát' : audioLabel}
+          playing={playing}
+          onClick={() => {
+            setPlaying((p) => !p);
+            if (audio?.url) {
+              try {
+                const Ctor = (globalThis as { Audio?: typeof Audio }).Audio;
+                const el = Ctor ? new Ctor(audio.url) : null;
+                el?.play()?.catch?.(() => undefined);
+              } catch {
+                /* jsdom / môi trường không audio — bỏ qua */
+              }
+            }
+          }}
+        />
+      ) : null}
+      {image ? (
+        <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', maxWidth: '100%' }}>
+          <img
+            src={image.path}
+            alt={image.name ?? ''}
+            style={{ maxWidth: '100%', maxHeight: 390, objectFit: 'contain', borderRadius: 16 }}
+          />
+        </span>
+      ) : null}
+    </div>
   );
 }

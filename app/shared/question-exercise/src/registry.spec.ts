@@ -1,5 +1,5 @@
-// Registry contract HOI-9 — 12 renderer batch 1 + value contracts (2 nguồn
-// không được lệch: registry def ↔ EXERCISE_VALUE_CONTRACTS trong types.ts).
+// Registry contract HOI-9 — 24 renderer (batch 1 + batch 2) + value contracts
+// (2 nguồn không được lệch: registry def ↔ EXERCISE_VALUE_CONTRACTS types.ts).
 import { describe, it, expect } from 'vitest';
 
 import {
@@ -29,6 +29,19 @@ const EXPECTED_KEYS: Record<ExerciseQuestionType, string> = {
   repeating: 'Repeating',
   'speaking-mini-mock-simple': 'SpeakingMiniMockSimple',
   'vocab-labeling': 'VocabLabeling',
+  // batch 2 (audio-family)
+  'vocab-listening-and-gap-fill': 'VocabListeningAndGapFill',
+  'vocab-listening-completion': 'VocabListeningCompletion',
+  'vocab-listening-multiple-choice': 'VocabListeningMultipleChoice',
+  'vocab-illustrated-listening-text-area': 'VocabIllustratedListeningTextArea',
+  'vocab-illustrated-listening-word-multiple-choice': 'VocabIllustratedListeningWordMultipleChoice',
+  'vocab-illustrated-listening-word-scramble': 'VocabIllustratedListeningWordScramble',
+  conversation: 'Conversation',
+  'repeating-simple': 'RepeatingSimple',
+  'speaking-mini-mock-cue-card': 'SpeakingMiniMockCueCard',
+  'speaking-mini-mock-image': 'SpeakingMiniMockImage',
+  'dictation-connection-and-relationship': 'DictationConnectionAndRelationship',
+  'dictation-sentence-main-idea': 'DictationSentenceMainIdea',
 };
 
 // ── Surface (mirror question/registry.spec.ts) ───────────────────────────────
@@ -65,12 +78,12 @@ describe('exercise renderer registry (surface)', () => {
   });
 });
 
-// ── 12 renderer batch 1 ──────────────────────────────────────────────────────
+// ── 24 renderer (batch 1 + batch 2) ──────────────────────────────────────────
 
-describe('12 exercise renderer batch 1 (registerAllExerciseRenderers)', () => {
+describe('24 exercise renderer (registerAllExerciseRenderers)', () => {
   registerAllExerciseRenderers(); // idempotent
 
-  it('đủ 12 id — không thiếu, không thừa (so EXERCISE_QUESTION_TYPES)', () => {
+  it('đủ 24 id — không thiếu, không thừa (so EXERCISE_QUESTION_TYPES)', () => {
     const ids = registeredExerciseRendererIds().filter((id) => !id.startsWith('spec:'));
     expect(ids).toHaveLength(EXERCISE_QUESTION_TYPES.length);
     expect([...ids].sort()).toEqual([...EXERCISE_QUESTION_TYPES].sort());
@@ -104,28 +117,37 @@ describe('12 exercise renderer batch 1 (registerAllExerciseRenderers)', () => {
 
 // ── Value contracts (HOI-9 chốt shape onChange của từng family) ──────────────
 
-describe('value contracts batch 1', () => {
-  it('dictation + word-scramble = string', () => {
+describe('value contracts (batch 1 + batch 2)', () => {
+  it('dictation + word-scramble + multiple-choice/text-area family = string', () => {
     expect(EXERCISE_VALUE_CONTRACTS['dictation']).toBe('string');
     expect(EXERCISE_VALUE_CONTRACTS['word-scramble']).toBe('string');
+    expect(EXERCISE_VALUE_CONTRACTS['vocab-listening-multiple-choice']).toBe('string');
+    expect(EXERCISE_VALUE_CONTRACTS['vocab-illustrated-listening-text-area']).toBe('string');
+    expect(EXERCISE_VALUE_CONTRACTS['vocab-illustrated-listening-word-multiple-choice']).toBe('string');
   });
 
-  it('matching family + gap-fill + vocab-labeling = pairs-map', () => {
+  it('matching family + gap-fill + vocab-labeling + vocab-listening family = pairs-map', () => {
     for (const id of [
       'vocab-matching-text',
       'vocab-matching-audio',
       'gap-fill',
       'vocab-labeling',
+      'vocab-listening-and-gap-fill',
+      'vocab-listening-completion',
+      'vocab-illustrated-listening-word-scramble',
+      'conversation',
     ] as const) {
       expect(EXERCISE_VALUE_CONTRACTS[id]).toBe('pairs-map');
     }
   });
 
-  it('arrangement family = ordered-ids', () => {
+  it('arrangement family + connection-and-relationship + main-idea = ordered-ids', () => {
     for (const id of [
       'dictation-with-arrangement',
       'sentence-arrangement',
       'completion-sentence-arrangement',
+      'dictation-connection-and-relationship',
+      'dictation-sentence-main-idea',
     ] as const) {
       expect(EXERCISE_VALUE_CONTRACTS[id]).toBe('ordered-ids');
     }
@@ -135,6 +157,9 @@ describe('value contracts batch 1', () => {
     expect(EXERCISE_VALUE_CONTRACTS['error-detection']).toBe('indexed-corrections');
     expect(EXERCISE_VALUE_CONTRACTS['repeating']).toBe('speech-ref');
     expect(EXERCISE_VALUE_CONTRACTS['speaking-mini-mock-simple']).toBe('speech-ref');
+    expect(EXERCISE_VALUE_CONTRACTS['repeating-simple']).toBe('speech-ref');
+    expect(EXERCISE_VALUE_CONTRACTS['speaking-mini-mock-cue-card']).toBe('speech-ref');
+    expect(EXERCISE_VALUE_CONTRACTS['speaking-mini-mock-image']).toBe('speech-ref');
   });
 });
 

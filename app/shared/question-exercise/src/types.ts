@@ -1,12 +1,13 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// @wakii/question-exercise — types batch 1 (HOI-9, 12 interactive types).
+// @wakii/question-exercise — types (HOI-9): batch 1 (12 interactive types)
+// + batch 2 (12 types audio-family — port 1:1 doltech question-pages).
 //
 // Nguồn spec (READ-ONLY): doltech libs/domains/exercise-v2/src/lib/do-exercise/
 //  - Engine: DoExercise.tsx + shared/utils/constants.ts (ExerciseTestTypeEnum)
 //    — flow page Loading → Introduction → {Question | Break | Text}* →
 //    Conclusion (→ Ending). MAX_REDO_ATTEMPT = 2 lấy từ app entry
 //    apps/course-exercise-v2/pages/user-exercise/[exerciseId]/index.tsx.
-//  - 12 question-pages/*/ (mỗi renderer ghi anchor file doltech ở header).
+//  - 24 question-pages/*/ (mỗi renderer ghi anchor file doltech ở header).
 //
 // Word-shape chung theo doltech shared/utils/page-types/common-types.ts:
 // script/passage là dãy word {key, value, type} với type ∈ TEXT | PUNCTUATION
@@ -73,9 +74,10 @@ export interface ExerciseAudioAsset {
   url: string;
 }
 
-// ── 12 question types (batch 1) ──────────────────────────────────────────────
+// ── 24 question types (batch 1 + batch 2) ────────────────────────────────────
 
 export const EXERCISE_QUESTION_TYPES = [
+  // batch 1 (HOI-9)
   'dictation',
   'dictation-with-arrangement',
   'gap-fill',
@@ -88,6 +90,19 @@ export const EXERCISE_QUESTION_TYPES = [
   'repeating',
   'speaking-mini-mock-simple',
   'vocab-labeling',
+  // batch 2 (audio-family — doltech question-pages, đúng thứ tự brief)
+  'vocab-listening-and-gap-fill',
+  'vocab-listening-completion',
+  'vocab-listening-multiple-choice',
+  'vocab-illustrated-listening-text-area',
+  'vocab-illustrated-listening-word-multiple-choice',
+  'vocab-illustrated-listening-word-scramble',
+  'conversation',
+  'repeating-simple',
+  'speaking-mini-mock-cue-card',
+  'speaking-mini-mock-image',
+  'dictation-connection-and-relationship',
+  'dictation-sentence-main-idea',
 ] as const;
 
 export type ExerciseQuestionType = (typeof EXERCISE_QUESTION_TYPES)[number];
@@ -243,6 +258,252 @@ export interface VocabLabelingQuestion extends QuestionBase {
   correctPairs?: Record<string, string>;
 }
 
+// ── batch 2 (audio-family) ───────────────────────────────────────────────────
+
+/** Speaker type hội thoại — doltech ExerciseSpeakerTypeEnum (constants.ts). */
+export type ConversationSpeakerType = 'DOL' | 'USER' | 'NARRATOR';
+
+/**
+ * 13. VocabListeningAndGapFill — VocabListeningAndGapFillPage
+ * (ListVocabListeningAndGapFillDoTest → BlockItemVocabListeningAndGapFillDoTest,
+ * question-preview/vocab-listening-and-gap-fill): DANH SÁCH mục — mỗi mục:
+ * chip số (ExerciseOptionNumber 32×32) + nút loa mini giới hạn lượt nghe
+ * (ButtonSpeakerMiniWithLimit, limit 2) + câu hỏi (medium/18-24) + mũi tên →
+ * ô điền (ExerciseFieldLineText min-width 64).
+ * Value contract (HOI-9): pairs-map — Record<itemKey, answer>.
+ */
+export interface VocabListeningGapFillItem {
+  key: string;
+  /** Câu hỏi của mục (doltech item.question). */
+  prompt: string;
+  audio?: ExerciseAudioAsset;
+}
+export interface VocabListeningAndGapFillQuestion extends QuestionBase {
+  type: 'vocab-listening-and-gap-fill';
+  items: VocabListeningGapFillItem[];
+}
+
+/** Thuật ngữ vocab kèm nghĩa — doltech VocabTermModel (common-types). */
+export interface VocabTerm {
+  key?: string;
+  word: string;
+  vocabType?: string;
+  meaning?: string;
+}
+
+/**
+ * 14. VocabListeningCompletion — VocabListeningCompletionPage
+ * (BlockItemVocabListeningCompletionAnswer): nghe audio (AudioButtonBlue
+ * 92px) rồi hoàn thành thuật ngữ theo 2 dạng answerType:
+ *  - 'letter': dãy chữ scramble (VocabAnswerLetter — ExerciseLetterButtonBlank
+ *    small, click chọn blank + gõ phím chữ; tự nhảy blank chưa điền).
+ *  - 'text-area': ô textarea 320×52 radius 16 (VocabAnswerTextArea,
+ *    placeholder "Nhập từ tiếng Anh").
+ * Value contract (HOI-9): pairs-map — 'letter' → Record<blankKey, letter>;
+ * 'text-area' → { [answerKey]: text } (answerKey = key của vocabTerm,
+ * fallback 'term' — doltech userAnswer là string không key, wakii cần key
+ * để cùng một contract pairs-map cho cả 2 answerType).
+ */
+export interface VocabListeningCompletionQuestion extends QuestionBase {
+  type: 'vocab-listening-completion';
+  audio?: ExerciseAudioAsset;
+  answerType: 'letter' | 'text-area';
+  vocabTerm?: VocabTerm;
+  /** 'letter': dãy chữ (BLANK = ô điền 1 chữ cái). */
+  scrambleWords?: ExerciseWord[];
+  /** Khá value của text-area mode khi vocabTerm không có key. */
+  answerKey?: string;
+}
+
+/**
+ * 15. VocabListeningMultipleChoice — VocabListeningMultipleChoicePage
+ * (AnswerSelection/AnswerResult): audio 92px + grid 1 cột
+ * `minmax(320px, max-content)` gap 12 (≥744) các option card số + text.
+ * doltech setUserAnswers REPLACE ([userAnswer]) → chọn 1.
+ * Value contract (HOI-9): string — optionKey đã chọn.
+ */
+export interface VocabListeningMultipleChoiceQuestion extends QuestionBase {
+  type: 'vocab-listening-multiple-choice';
+  audio?: ExerciseAudioAsset;
+  options: ExerciseOption[];
+  /** Đáp án đúng (có thể >1 để chấm 'missed' ở result — engine/review). */
+  correctAnswers?: string[];
+}
+
+/**
+ * 16. VocabIllustratedListeningTextArea — VocabIllustratedListeningTextAreaPage
+ * (ImageLargeWithAudio + BlockItemVocabIllustratedListeningTextAreaAnswer):
+ * ảnh (max-height 390 radius 16) + nút audio medium (AudioButtonMedium:
+ * padding 8px 16px 8px 14px radius 16 nền blue100 shadow `0 4px 0 0 blue140`)
+ * + ô textarea 320×52 radius 16 placeholder "Nhập đáp án".
+ * Value contract (HOI-9): string — text đã nhập.
+ */
+export interface VocabIllustratedListeningTextAreaQuestion extends QuestionBase {
+  type: 'vocab-illustrated-listening-text-area';
+  image: ExerciseImageAsset;
+  audio?: ExerciseAudioAsset;
+  /** doltech audioEnabled — false => ẩn nút nghe. */
+  audioEnabled?: boolean;
+  placeholder?: string;
+}
+
+/**
+ * 17. VocabIllustratedListeningWordMultipleChoice —
+ * VocabIllustratedListeningWordMultipleChoicePage (AnswerSelection):
+ * ImageLargeWithAudio + grid 2 cột `repeat(2, minmax(320px, max-content))`
+ * gap 12 paddingTop 20 (≥744). setUserAnswers REPLACE → chọn 1.
+ * Value contract (HOI-9): string — optionKey đã chọn.
+ */
+export interface VocabIllustratedListeningWordMultipleChoiceQuestion extends QuestionBase {
+  type: 'vocab-illustrated-listening-word-multiple-choice';
+  image: ExerciseImageAsset;
+  audio?: ExerciseAudioAsset;
+  audioEnabled?: boolean;
+  options: ExerciseOption[];
+  correctAnswers?: string[];
+}
+
+/**
+ * 18. VocabIllustratedListeningWordScramble —
+ * VocabIllustratedListeningWordScramblePage (WordOptionSelection +
+ * WordGapFill): ImageLargeWithAudio + bank chữ (ExerciseLetterButton, click
+ * điền vào blank CHƯA điền ĐẦU TIÊN) + dãy ô (ExerciseLetterBlankSelect,
+ * click chữ đã đặt để GỠ).
+ * Value contract (HOI-9): pairs-map — Record<blankKey, optionKey>
+ * (doltech userAnswers [{blankKey, answerKey}] — gỡ được từng blank độc lập,
+ * khác word-scramble batch 1 (string) vì có thể xoá giữa).
+ */
+export interface VocabIllustratedListeningWordScrambleQuestion extends QuestionBase {
+  type: 'vocab-illustrated-listening-word-scramble';
+  image?: ExerciseImageAsset;
+  audio?: ExerciseAudioAsset;
+  audioEnabled?: boolean;
+  vocabTerm?: VocabTerm;
+  /** Dãy chữ của thuật ngữ — BLANK = ô điền. */
+  scrambleWords: ExerciseWord[];
+  options: ExerciseOption[];
+}
+
+/**
+ * 19. Conversation — ConversationPage (BlockContentIntro →
+ * BlockContentConversation → BlockItemConversationTitleCover +
+ * BlockItemConversationLines): cover 175×175 radius 32 + title (ExerciseH2)
+ * + các line hiện DẦN theo currentSentenceIndex; DOL/NARRATOR line bấm loa
+ * (ItemExerciseSpeakIconPlaybackIcon 28) → hết audio chuyển line kế;
+ * USER line bubble phải + recorder (ButtonRecordButton medium).
+ * SPEECH INFRA PENDING: recorder placeholder disabled (như Repeating batch 1);
+ * line DOL/NARRATOR: bấm loa line HIỆN TẠI = mô phỏng hết audio → advance.
+ * Value contract (HOI-9): pairs-map — Record<sentenceId, speechRef>
+ * (placeholder chưa emit cho tới khi cắm recorder thật).
+ */
+export interface ConversationSpeaker {
+  key: string;
+  type: ConversationSpeakerType;
+  name?: string;
+  avatar?: ExerciseImageAsset;
+}
+export interface ConversationSentence {
+  id: string;
+  script: string;
+  speakerType: ConversationSpeakerType;
+  /** Words của line (nghĩa → gạch chân hint, doltech sentenceMeanings.words). */
+  words?: ExerciseWord[];
+}
+export interface ConversationQuestion extends QuestionBase {
+  type: 'conversation';
+  cover?: ExerciseImageAsset;
+  speakers: ConversationSpeaker[];
+  sentences: ConversationSentence[];
+}
+
+/**
+ * 20. RepeatingSimple — RepeatingSimplePage (BlockItemRepeatingSimpleSpeech
+ * + BlockItemRepeatingSimpleRecorder): bubble avatar phải (nền trắng radius 16
+ * viền neutral40) chứa script (ItemConversationLine — ẩn/hiện nội dung qua
+ * HideShowContent "Ẩn/Hiện nội dung") + recorder LARGE (ButtonRecordButton
+ * 72px). SPEECH INFRA PENDING → placeholder disabled, KHÔNG emit.
+ * Value contract (HOI-9): speech-ref.
+ */
+export interface RepeatingSimpleQuestion extends QuestionBase {
+  type: 'repeating-simple';
+  avatar?: ExerciseImageAsset;
+  script: string;
+  /** Words của script (để ẩn/hiện + play mock). */
+  words?: ExerciseWord[];
+}
+
+/**
+ * 21. SpeakingMiniMockCueCard — SpeakingMiniMockTestCueCardPage
+ * (BlockContentAnswerArea): recorder (BlockItemFreeSpeech —
+ * ButtonDoSpeakingLargeRecorder height 72 radius 12) + CuecardContainer
+ * (card rotate -1.2deg radius 24 shadow neutralShadowToBot3, content dashed
+ * border) + hint gợi ý (FreeSpeechTestHintForFreeSpeech). SPEECH INFRA
+ * PENDING → placeholder disabled, KHÔNG emit.
+ * Value contract (HOI-9): speech-ref.
+ */
+export interface SpeakingMiniMockCueCardQuestion extends QuestionBase {
+  type: 'speaking-mini-mock-cue-card';
+  avatar?: ExerciseImageAsset;
+  /** Nội dung cuecard (doltech cueCardContent). */
+  cueCard: string;
+  /** Gợi ý đáp án (doltech recommendAnswer). */
+  recommendAnswer?: string;
+}
+
+/**
+ * 22. SpeakingMiniMockImage — SpeakingMiniMockTestImagePage
+ * (SpeakingMiniMockTestImageContentAnswerAreaLayout + ImageWrapper):
+ * grid ≥744 `480px minmax(0,1fr)` — ảnh trong khung dashed radius 24
+ * (neutralShadowToBot5) cột trái; title + recorder + hint cột phải.
+ * SPEECH INFRA PENDING → placeholder disabled, KHÔNG emit.
+ * Value contract (HOI-9): speech-ref.
+ */
+export interface SpeakingMiniMockImageQuestion extends QuestionBase {
+  type: 'speaking-mini-mock-image';
+  avatar?: ExerciseImageAsset;
+  image: ExerciseImageAsset;
+  recommendAnswer?: string;
+}
+
+/**
+ * 23. DictationConnectionAndRelationship — DictationConnectionAndRelationshipPage
+ * (ExerciseMultiQuestionAudio + AnswerSelection): DANH SÁCH audio (mỗi câu:
+ * label "Câu N" + 2 nút 40×40 thường/chậm 0.75x, divider neutral20) + option
+ * cards. doltech setUserAnswers: choiceType SINGLE → replace, MULTIPLE →
+ * toggle. Value contract (HOI-9): ordered-ids — mảng optionKey đã chọn
+ * (SINGLE luôn length ≤ 1; MULTIPLE toggle theo thứ tự bấm).
+ */
+export interface DictationConnectionAndRelationshipQuestion extends QuestionBase {
+  type: 'dictation-connection-and-relationship';
+  /** Nhiều audio — ExerciseMultiQuestionAudio (label "Câu N" tự sinh). */
+  audios: ExerciseAudioAsset[];
+  choiceType?: 'single' | 'multiple';
+  options: ExerciseOption[];
+  correctAnswers?: string[];
+}
+
+/**
+ * 24. DictationSentenceMainIdea — DictationSentenceMainIdeaPage
+ * (MainIdeaAnswerSheet + MainIdeaWordSelection): audio bubble avatar (2 nút
+ * 40×40 thường/chậm) + giấy kẻ dòng (ExerciseAnswerLinePaper rowHeight 54 /
+ * spacing 16) nơi TỪNG từ non-PUNCT là ô trống (EmptyBox height 48 radius 16
+ * viền neutral40, rộng theo calculateTextLength + padding 2×20) — click chữ
+ * ở bank để đặt vào, click chữ đã đặt để GỠ.
+ * doltech: options.key TRÙNG word.key (option chính là từ bị lấy khỏi câu);
+ * userAnswers push/remove theo key → Value contract (HOI-9): ordered-ids.
+ */
+export interface DictationSentenceMainIdeaQuestion extends QuestionBase {
+  type: 'dictation-sentence-main-idea';
+  audio?: ExerciseAudioAsset;
+  avatar?: ExerciseImageAsset;
+  /** Script gốc — non-PUNCT là các ô trống cần điền lại. */
+  words: ExerciseWord[];
+  /** key TRÙNG words.key (doltech MainIdeaWordModel). */
+  options: ExerciseOption[];
+  /** doltech isShuffleOption — bank đã trộn (fixture tự trộn, renderer giữ thứ tự). */
+  isShuffleOption?: boolean;
+}
+
 export type AnyExerciseQuestion =
   | DictationQuestion
   | DictationWithArrangementQuestion
@@ -254,17 +515,29 @@ export type AnyExerciseQuestion =
   | ErrorDetectionQuestion
   | RepeatingQuestion
   | SpeakingMiniMockSimpleQuestion
-  | VocabLabelingQuestion;
+  | VocabLabelingQuestion
+  | VocabListeningAndGapFillQuestion
+  | VocabListeningCompletionQuestion
+  | VocabListeningMultipleChoiceQuestion
+  | VocabIllustratedListeningTextAreaQuestion
+  | VocabIllustratedListeningWordMultipleChoiceQuestion
+  | VocabIllustratedListeningWordScrambleQuestion
+  | ConversationQuestion
+  | RepeatingSimpleQuestion
+  | SpeakingMiniMockCueCardQuestion
+  | SpeakingMiniMockImageQuestion
+  | DictationConnectionAndRelationshipQuestion
+  | DictationSentenceMainIdeaQuestion;
 
 // ── Value contracts (HOI-9) ──────────────────────────────────────────────────
 
 /** Hợp đồng giá trị của từng renderer — khóa trong registry.spec. */
 export type ExerciseValueContract =
-  | 'string' // dictation, word-scramble
-  | 'ordered-ids' // dictation-with-arrangement, sentence-arrangement, completion-sentence-arrangement
-  | 'pairs-map' // vocab-matching-*, vocab-labeling, gap-fill
+  | 'string' // dictation, word-scramble, multiple-choice family, text-area family
+  | 'ordered-ids' // arrangement family, dictation-connection-and-relationship, main-idea
+  | 'pairs-map' // vocab-matching-*, vocab-labeling, gap-fill, vocab-listening-*
   | 'indexed-corrections' // error-detection
-  | 'speech-ref'; // repeating, speaking-mini-mock-simple (placeholder — chưa emit)
+  | 'speech-ref'; // repeating family, speaking-mini-mock family (placeholder — chưa emit)
 
 /** Nguồn sự thật contract ↔ renderer id (registry mirror, spec chốt). */
 export const EXERCISE_VALUE_CONTRACTS: Record<ExerciseQuestionType, ExerciseValueContract> = {
@@ -280,13 +553,26 @@ export const EXERCISE_VALUE_CONTRACTS: Record<ExerciseQuestionType, ExerciseValu
   repeating: 'speech-ref',
   'speaking-mini-mock-simple': 'speech-ref',
   'vocab-labeling': 'pairs-map',
+  // batch 2
+  'vocab-listening-and-gap-fill': 'pairs-map',
+  'vocab-listening-completion': 'pairs-map',
+  'vocab-listening-multiple-choice': 'string',
+  'vocab-illustrated-listening-text-area': 'string',
+  'vocab-illustrated-listening-word-multiple-choice': 'string',
+  'vocab-illustrated-listening-word-scramble': 'pairs-map',
+  conversation: 'pairs-map',
+  'repeating-simple': 'speech-ref',
+  'speaking-mini-mock-cue-card': 'speech-ref',
+  'speaking-mini-mock-image': 'speech-ref',
+  'dictation-connection-and-relationship': 'ordered-ids',
+  'dictation-sentence-main-idea': 'ordered-ids',
 };
 
-/** dictation / word-scramble — text hoàn chỉnh. */
+/** dictation / word-scramble / multiple-choice / text-area family — text hoặc optionKey. */
 export type TextValue = string;
-/** arrangement family — mảng option key theo thứ tự. */
+/** arrangement family / connection-and-relationship / main-idea — mảng option key theo thứ tự. */
 export type OrderedIdsValue = string[];
-/** pairs-map — blankKey→answer | optionKey→matchKey | positionKey→optionKey. */
+/** pairs-map — blankKey→answer | optionKey→matchKey | positionKey→optionKey | itemKey→answer | sentenceId→speechRef. */
 export type PairsMapValue = Record<string, string>;
 /** error-detection — {index, correction}[] theo thứ tự ô lỗi. */
 export interface IndexedCorrection {
@@ -294,7 +580,7 @@ export interface IndexedCorrection {
   correction: string;
 }
 export type IndexedCorrectionsValue = IndexedCorrection[];
-/** repeating / speaking — ref audio đã nói (blob/S3 path); null = chưa nói. */
+/** repeating / speaking family — ref audio đã nói (blob/S3 path); null = chưa nói. */
 export type SpeechRefValue = string | null;
 
 /** Ép value không-tin-cậy về PairsMapValue an toàn (review screens feed lạ). */

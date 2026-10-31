@@ -1,18 +1,29 @@
-// Fixtures batch 1 dùng chung cho exercise-renderers.spec.tsx + parity spec —
-// MỖI fixture tương ứng 1 doltech page; giá trị mô phỏng question content
-// (không parse schema ở module này — types là TS structural, sai shape sẽ
-// nổ ngay khi renderer render trong spec).
+// Fixtures batch 1 + batch 2 dùng chung cho exercise-renderers.spec.tsx +
+// parity spec — MỖI fixture tương ứng 1 doltech page; giá trị mô phỏng
+// question content (không parse schema ở module này — types là TS structural,
+// sai shape sẽ nổ ngay khi renderer render trong spec).
 import type {
   AnyExerciseQuestion,
   CompletionSentenceArrangementQuestion,
+  ConversationQuestion,
   DictationQuestion,
+  DictationSentenceMainIdeaQuestion,
   DictationWithArrangementQuestion,
   ErrorDetectionQuestion,
   GapFillQuestion,
   RepeatingQuestion,
+  RepeatingSimpleQuestion,
   SentenceArrangementQuestion,
+  SpeakingMiniMockCueCardQuestion,
+  SpeakingMiniMockImageQuestion,
   SpeakingMiniMockSimpleQuestion,
+  VocabIllustratedListeningTextAreaQuestion,
+  VocabIllustratedListeningWordMultipleChoiceQuestion,
+  VocabIllustratedListeningWordScrambleQuestion,
   VocabLabelingQuestion,
+  VocabListeningAndGapFillQuestion,
+  VocabListeningCompletionQuestion,
+  VocabListeningMultipleChoiceQuestion,
   VocabMatchingQuestion,
   WordScrambleQuestion,
 } from './types';
@@ -225,7 +236,221 @@ export const vocabLabeling: VocabLabelingQuestion = {
   correctPairs: { pos1: 'opt1', pos2: 'opt2' },
 };
 
-/** Toàn bộ 12 fixture theo renderer id — host dispatch test dùng. */
+// ── batch 2 (audio-family) ───────────────────────────────────────────────────
+
+/** 13. vocab-listening-and-gap-fill — 2 mục nghe-điền. */
+export const vocabListeningAndGapFill: VocabListeningAndGapFillQuestion = {
+  id: 'qe-vlgf',
+  type: 'vocab-listening-and-gap-fill',
+  title: 'Nghe và điền từ',
+  items: [
+    {
+      key: 'q1',
+      prompt: 'I go to school by',
+      audio: { url: 'https://cdn.example.com/audio/bus.mp3' },
+    },
+    {
+      key: 'q2',
+      prompt: 'She drinks coffee in the',
+      audio: { url: 'https://cdn.example.com/audio/morning.mp3' },
+    },
+  ],
+};
+
+/** 14. vocab-listening-completion — answerType 'letter' (ghép chữ). */
+export const vocabListeningCompletion: VocabListeningCompletionQuestion = {
+  id: 'qe-vlc',
+  type: 'vocab-listening-completion',
+  title: 'Nghe và hoàn thành từ',
+  audio: { url: 'https://cdn.example.com/audio/apple.mp3' },
+  answerType: 'letter',
+  vocabTerm: { key: 'term', word: 'APPLE', meaning: 'quả táo', vocabType: 'noun' },
+  scrambleWords: [
+    { key: 'l1', value: 'A', type: 'TEXT' },
+    { key: 'b1', value: 'P', type: 'BLANK' },
+    { key: 'b2', value: 'P', type: 'BLANK' },
+    { key: 'l2', value: 'E', type: 'TEXT' },
+  ],
+};
+
+/** 14b. vocab-listening-completion — answerType 'text-area' (cùng registry id). */
+export const vocabListeningCompletionTextArea: VocabListeningCompletionQuestion = {
+  ...vocabListeningCompletion,
+  answerType: 'text-area',
+};
+
+/** 15. vocab-listening-multiple-choice — audio + 3 option. */
+export const vocabListeningMultipleChoice: VocabListeningMultipleChoiceQuestion = {
+  id: 'qe-vlmc',
+  type: 'vocab-listening-multiple-choice',
+  title: 'Nghe và chọn nghĩa',
+  audio: { url: 'https://cdn.example.com/audio/water.mp3' },
+  options: [
+    { key: 'o1', value: 'nước' },
+    { key: 'o2', value: 'lửa' },
+    { key: 'o3', value: 'gió' },
+  ],
+  correctAnswers: ['o1'],
+};
+
+/** 16. vocab-illustrated-listening-text-area — ảnh + ô nhập. */
+export const vocabIllustratedListeningTextArea: VocabIllustratedListeningTextAreaQuestion = {
+  id: 'qe-vilta',
+  type: 'vocab-illustrated-listening-text-area',
+  title: 'Nhìn tranh nghe và nhập đáp án',
+  image: { path: TINY_SVG, name: 'ball' },
+  audio: { url: 'https://cdn.example.com/audio/ball.mp3' },
+  audioEnabled: true,
+};
+
+/** 17. vocab-illustrated-listening-word-multiple-choice — ảnh + 4 từ. */
+export const vocabIllustratedListeningWordMultipleChoice: VocabIllustratedListeningWordMultipleChoiceQuestion = {
+  id: 'qe-vilwmc',
+  type: 'vocab-illustrated-listening-word-multiple-choice',
+  title: 'Chọn từ đúng cho tranh',
+  image: { path: TINY_SVG, name: 'fruit' },
+  audio: { url: 'https://cdn.example.com/audio/fruit.mp3' },
+  audioEnabled: true,
+  options: [
+    { key: 'w1', value: 'apple' },
+    { key: 'w2', value: 'banana' },
+    { key: 'w3', value: 'cherry' },
+    { key: 'w4', value: 'durian' },
+  ],
+  correctAnswers: ['w1'],
+};
+
+/** 18. vocab-illustrated-listening-word-scramble — ghép "C_AT" từ bank. */
+export const vocabIllustratedListeningWordScramble: VocabIllustratedListeningWordScrambleQuestion = {
+  id: 'qe-vilws',
+  type: 'vocab-illustrated-listening-word-scramble',
+  title: 'Nghe và ghép chữ',
+  image: { path: TINY_SVG, name: 'cat' },
+  audio: { url: 'https://cdn.example.com/audio/cat.mp3' },
+  audioEnabled: true,
+  vocabTerm: { word: 'CAT', meaning: 'con mèo', vocabType: 'noun' },
+  scrambleWords: [
+    { key: 'l1', value: 'C', type: 'TEXT' },
+    { key: 'b1', value: 'A', type: 'BLANK' },
+    { key: 'b2', value: 'T', type: 'BLANK' },
+  ],
+  options: [
+    { key: 'o1', value: 'A' },
+    { key: 'o2', value: 'T' },
+    { key: 'o3', value: 'X' }, // chữ nhiễu
+  ],
+};
+
+/** 19. conversation — cover + 3 line (DOL → USER → NARRATOR). */
+export const conversation: ConversationQuestion = {
+  id: 'qe-conversation',
+  type: 'conversation',
+  title: 'At the coffee shop',
+  cover: { path: TINY_SVG, name: 'coffee-shop' },
+  speakers: [
+    { key: 'sp1', type: 'DOL', name: 'Mai', avatar: { path: TINY_SVG, name: 'mai' } },
+    { key: 'sp2', type: 'USER', name: 'Bạn' },
+    { key: 'sp3', type: 'NARRATOR' },
+  ],
+  sentences: [
+    {
+      id: 's1',
+      script: 'Good morning! What can I get for you?',
+      speakerType: 'DOL',
+      words: [
+        { key: 's1-w1', value: 'Good', type: 'TEXT' },
+        { key: 's1-w2', value: 'morning', type: 'TEXT', meaning: 'buổi sáng' },
+        { key: 's1-p1', value: '!', type: 'PUNCTUATION' },
+      ],
+    },
+    {
+      id: 's2',
+      script: 'I would like an iced coffee, please.',
+      speakerType: 'USER',
+    },
+    {
+      id: 's3',
+      script: 'Mai orders an iced coffee.',
+      speakerType: 'NARRATOR',
+    },
+  ],
+};
+
+/** 20. repeating-simple — script trong bubble + toggle ẩn/hiện. */
+export const repeatingSimple: RepeatingSimpleQuestion = {
+  id: 'qe-repeating-simple',
+  type: 'repeating-simple',
+  title: 'Nói lại câu sau',
+  avatar: { path: TINY_SVG, name: 'teacher' },
+  script: 'Practice makes perfect.',
+  words: [
+    { key: 'w1', value: 'Practice', type: 'TEXT' },
+    { key: 'w2', value: 'makes', type: 'TEXT', meaning: 'làm cho' },
+    { key: 'w3', value: 'perfect', type: 'TEXT', meaning: 'hoàn hảo' },
+    { key: 'p1', value: '.', type: 'PUNCTUATION' },
+  ],
+};
+
+/** 21. speaking-mini-mock-cue-card — cuecard + gợi ý. */
+export const speakingMiniMockCueCard: SpeakingMiniMockCueCardQuestion = {
+  id: 'qe-smcc',
+  type: 'speaking-mini-mock-cue-card',
+  title: 'Describe your best friend',
+  avatar: { path: TINY_SVG, name: 'examiner' },
+  cueCard: 'Name, how you met, personality, a memory together.',
+  recommendAnswer: 'My best friend is Lan. We met in primary school...',
+};
+
+/** 22. speaking-mini-mock-image — ảnh + gợi ý. */
+export const speakingMiniMockImage: SpeakingMiniMockImageQuestion = {
+  id: 'qe-smi',
+  type: 'speaking-mini-mock-image',
+  title: 'Describe the picture',
+  image: { path: TINY_SVG, name: 'market' },
+  recommendAnswer: 'In the picture, people are shopping at a market...',
+};
+
+/** 23. dictation-connection-and-relationship — 2 audio + 3 option. */
+export const dictationConnectionAndRelationship: DictationConnectionAndRelationshipQuestion = {
+  id: 'qe-dcar',
+  type: 'dictation-connection-and-relationship',
+  title: 'Nghe và chọn mối quan hệ',
+  audios: [
+    { url: 'https://cdn.example.com/audio/q1.mp3' },
+    { url: 'https://cdn.example.com/audio/q2.mp3' },
+  ],
+  choiceType: 'single',
+  options: [
+    { key: 'o1', value: 'Họ là bạn học' },
+    { key: 'o2', value: 'Họ là đồng nghiệp' },
+    { key: 'o3', value: 'Họ là chị em' },
+  ],
+  correctAnswers: ['o3'],
+};
+
+/** 24. dictation-sentence-main-idea — điền lại câu từ bank (key trùng word). */
+export const dictationSentenceMainIdea: DictationSentenceMainIdeaQuestion = {
+  id: 'qe-dsmi',
+  type: 'dictation-sentence-main-idea',
+  title: 'Nghe và điền ý chính',
+  audio: { url: 'https://cdn.example.com/audio/sentence.mp3' },
+  words: [
+    { key: 'k1', value: 'Teamwork', type: 'TEXT' },
+    { key: 'k2', value: 'makes', type: 'TEXT' },
+    { key: 'k3', value: 'dreams', type: 'TEXT' },
+    { key: 'k4', value: 'work', type: 'TEXT' },
+    { key: 'p1', value: '.', type: 'PUNCTUATION' },
+  ],
+  options: [
+    { key: 'k3', value: 'dreams' },
+    { key: 'k1', value: 'Teamwork' },
+    { key: 'k4', value: 'work' },
+    { key: 'k2', value: 'makes' },
+  ],
+  isShuffleOption: true,
+};
+
+/** Toàn bộ 24 fixture theo renderer id — host dispatch test dùng. */
 export const ALL_FIXTURES: Array<[string, AnyExerciseQuestion]> = [
   ['dictation', dictation],
   ['dictation-with-arrangement', dictationWithArrangement],
@@ -239,4 +464,17 @@ export const ALL_FIXTURES: Array<[string, AnyExerciseQuestion]> = [
   ['repeating', repeating],
   ['speaking-mini-mock-simple', speakingMiniMockSimple],
   ['vocab-labeling', vocabLabeling],
+  // batch 2 (audio-family)
+  ['vocab-listening-and-gap-fill', vocabListeningAndGapFill],
+  ['vocab-listening-completion', vocabListeningCompletion],
+  ['vocab-listening-multiple-choice', vocabListeningMultipleChoice],
+  ['vocab-illustrated-listening-text-area', vocabIllustratedListeningTextArea],
+  ['vocab-illustrated-listening-word-multiple-choice', vocabIllustratedListeningWordMultipleChoice],
+  ['vocab-illustrated-listening-word-scramble', vocabIllustratedListeningWordScramble],
+  ['conversation', conversation],
+  ['repeating-simple', repeatingSimple],
+  ['speaking-mini-mock-cue-card', speakingMiniMockCueCard],
+  ['speaking-mini-mock-image', speakingMiniMockImage],
+  ['dictation-connection-and-relationship', dictationConnectionAndRelationship],
+  ['dictation-sentence-main-idea', dictationSentenceMainIdea],
 ];
