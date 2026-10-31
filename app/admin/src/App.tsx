@@ -22,6 +22,8 @@ import { CenterWorkspace } from './sections/center/CenterWorkspace.js';
 import { ProgramWorkspace } from './sections/program/ProgramWorkspace.js';
 // P2-8 referral ops (KYC / withdrawal / complaint / suspicious / program).
 import { ReferralOpsConsolePage } from './sections/referral-ops/ReferralOpsConsole.js';
+// P2-11 marking tools (entrance queue / manage-by-company / AI streaming marking).
+import { MarkingConsolePage } from './sections/marking/MarkingConsole.js';
 
 export function AppRoutes() {
   return (
@@ -37,6 +39,8 @@ export function AppRoutes() {
       <Route path="/program/*" element={<ProgramWorkspace />} />
       {/* P2-8 referral ops console */}
       <Route path="/referral-ops" element={<ReferralOpsConsolePage />} />
+      {/* P2-11 marking tools console */}
+      <Route path="/marking" element={<MarkingConsolePage />} />
       <Route element={<AdminLayout />}>
         <Route path="/" element={<Dashboard />} />
         <Route path="/users" element={<Users />} />
