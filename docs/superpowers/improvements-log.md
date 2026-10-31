@@ -169,3 +169,11 @@ MINI-RITUAL SF-5B-VU58: 4 patterns → logged ở trên (kit MF spike checklist:
 9. Tasks tạo qua `task-create` mặc định `blocked` — cần `task-update --status ready` TRƯỚC khi `dispatch`.
 ## 2026-10-30 (cuối) — LESSON #0: Làm việc thông minh
 10. **ĐỪNG over-engineer** — Orca đã có `worker-start` (1 lệnh = worktree+terminal+agent+tracking) và `check --wait --types` (message queue chính thống). Tự chế launchd daemon + shell-script watcher + 3 tầng wake = thời gian không dành cho product. Trước khi tự chế: `orca orchestration --help`. Team thật = ticket → hire → wait → review. Đơn giản.
+
+## 2026-10-31 — LESSON #11: CAPTAIN dispatched-worker không spawn được orca worker
+11. `orca orchestration worker-start` từ terminal của CAPTAIN-khi-là-worker bị `nested_worker_depth_exceeded` (max nesting 1) — worker-start cần depth 0. Fallback đã chạy: (a) `run-use` bind run về terminal mình (bắt buộc trước mọi mutation); (b) chạy fe-dev subagents song song trong session với brief chuẩn (DoD đo được, file-ownership rời nhau, KHÔNG commit); (c) Captain verify thật + commit. Nếu Owner nâng "Nested worker depth"=2 (Settings → Orchestration) thì quay lại orca workers. Ask đang pending: msg_1fcdef670953.
+
+## 2026-10-31 (cuối) — WAVE P2 wrap-up (3 lessons)
+12. **tsconfig/swc include = nguồn lỗi "kín tiếng"** — `app/shared/tsconfig.json` thiếu `question-exercise` trong include (tsc không soi folder, latent errors sống cả tháng); shell rspack swc include thiếu question*/dol-theme (build đỏ pre-existing nhưng không ai chạy build). Luật: thêm package mới vào include CÙNG commit tạo package + chạy `build` (không chỉ test) trước khi tuyên bố surfaces chạy được.
+13. **Build output không vào git** — `.next/` + `tsconfig.tsbuildinfo` phải gitignore từ lúc tạo site mới (P2-9 đã nhốt 273 file rác, amend kịp vì chưa push). Luật: `git status` trước `git commit` — số file bất thường (nhiều trăm) = dừng soát.
+14. **Chế độ CAPTAIN-khi-là-worker (depth cap)** — fe-dev subagents in-session + brief chuẩn (DoD đo được, file-ownership rời nhau, DONE/BLOCKED marker, KHÔNG commit) + Captain verify thật (vitest/tsc/hex-scan/scope) hoạt động thay thế trọn vẹn orca worker-start: 13/13 task, 0 xung đột file, toàn bộ suite xanh.
