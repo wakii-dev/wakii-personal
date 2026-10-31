@@ -16,6 +16,10 @@ import { TeacherWorkspace } from './sections/teacher/TeacherWorkspace.js';
 // Teacher consoles (wave P2) — tự chứa shell như TeacherWorkspace, NGOÀI AdminLayout.
 import { AssignmentConsolePage } from './sections/assignment/AssignmentConsole.js';
 import { FinalTestWorkspace } from './sections/final-test/FinalTestWorkspace.js';
+// P2-6/P2-7 consoles — shell tự chứa, NGOÀI AdminLayout.
+import { CsOpsConsolePage } from './sections/cs-ops/CsOpsConsole.js';
+import { CenterWorkspace } from './sections/center/CenterWorkspace.js';
+import { ProgramWorkspace } from './sections/program/ProgramWorkspace.js';
 
 export function AppRoutes() {
   return (
@@ -25,6 +29,10 @@ export function AppRoutes() {
       {/* P2-4 assignment-correction console (6 tab) + P2-5 final-test marking */}
       <Route path="/teacher/assignment" element={<AssignmentConsolePage />} />
       <Route path="/teacher/final-test/*" element={<FinalTestWorkspace />} />
+      {/* P2-6 cs-ops (ECCS daily task + entrance dashboard) + P2-7 center/program director */}
+      <Route path="/cs-ops" element={<CsOpsConsolePage />} />
+      <Route path="/center/*" element={<CenterWorkspace />} />
+      <Route path="/program/*" element={<ProgramWorkspace />} />
       <Route element={<AdminLayout />}>
         <Route path="/" element={<Dashboard />} />
         <Route path="/users" element={<Users />} />
