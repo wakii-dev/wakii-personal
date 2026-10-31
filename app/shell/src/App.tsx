@@ -10,6 +10,7 @@ import { RemoteSlot } from './components/RemoteSlot';
 import { RequireAuth } from './components/RequireAuth';
 import { ExamPage } from './pages/ExamPage';
 import { HomePage } from './pages/HomePage';
+import { HomePage as MyClassesHomePage } from './pages/my-classes/HomePage';
 
 /** Kích hoạt re-hydrate session từ refresh cookie ĐÚNG 1 lần khi host mount
  * (S2-T4 Step 2) — trước khi xong, session status 'booting' nên RequireAuth
@@ -68,6 +69,16 @@ export function AppRoutes() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
+      {/* LMS student dashboard (port 1:1 lms-student) — tự render shell riêng
+          (LmsShell 64/264px), đặt NGOÀI Layout để không lồng chrome 2 tầng */}
+      <Route
+        path="/my-classes"
+        element={
+          <RequireAuth>
+            <MyClassesHomePage />
+          </RequireAuth>
+        }
+      />
       </Routes>
     </>
   );
