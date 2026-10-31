@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@wakii/fe-shared": "workspace:*",
     "@wakii/ui-kit": "latest",
     "chart.js": "^4.5.1",
     "react": "catalog:",

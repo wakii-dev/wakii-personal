@@ -47,6 +47,9 @@ importers:
 
   app/admin:
     dependencies:
+      '@wakii/fe-shared':
+        specifier: workspace:*
+        version: link:../shared
       '@wakii/ui-kit':
         specifier: latest
         version: 2.0.2(@fullcalendar/core@6.1.22)(@fullcalendar/daygrid@6.1.22(@fullcalendar/core@6.1.22))(@fullcalendar/interaction@6.1.22(@fullcalendar/core@6.1.22))(@tiptap/react@3.32.0(@floating-ui/dom@1.8.0)(@tiptap/core@3.32.0(@tiptap/pm@3.32.0))(@tiptap/pm@3.32.0)(@types/react-dom@19.2.3(@types/react@19.2.2))(@types/react@19.2.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(@tiptap/starter-kit@3.32.0)(chart.js@4.5.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(swiper@14.3.0)(zod@4.6.7)

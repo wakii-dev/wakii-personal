@@ -10,10 +10,15 @@ import { UploadPage } from './pages/UploadPage.js';
 import { HooksDemo } from './pages/HooksDemo.js';
 import { ComponentsDemo } from './pages/ComponentsDemo.js';
 import { Settings } from './pages/Settings.js';
+// Teacher workspace (port 1:1 doltech lms-teacher) — shell riêng 64/264px nên
+// đặt NGOÀI AdminLayout (mirror app/shell: /my-classes ngoài Layout).
+import { TeacherWorkspace } from './sections/teacher/TeacherWorkspace.js';
 
 export function AppRoutes() {
   return (
     <Routes>
+      {/* LMS teacher workspace (HOI-10) — header + sider dol-tech riêng */}
+      <Route path="/teacher" element={<TeacherWorkspace />} />
       <Route element={<AdminLayout />}>
         <Route path="/" element={<Dashboard />} />
         <Route path="/users" element={<Users />} />
