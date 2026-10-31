@@ -9,6 +9,7 @@ import { Layout } from './components/Layout';
 import { RemoteSlot } from './components/RemoteSlot';
 import { RequireAuth } from './components/RequireAuth';
 import { ExamPage } from './pages/ExamPage';
+import { ResultPageRoute } from './pages/ResultPage';
 import { HomePage } from './pages/HomePage';
 import { HomePage as MyClassesHomePage } from './pages/my-classes/HomePage';
 
@@ -63,6 +64,15 @@ export function AppRoutes() {
           element={
             <RequireAuth>
               <ExamPage />
+            </RequireAuth>
+          }
+        />
+        {/* Result screen parity (port 1:1 student-test-result) — nhận attemptId sau nộp bài */}
+        <Route
+          path="/result/:userTestId"
+          element={
+            <RequireAuth>
+              <ResultPageRoute />
             </RequireAuth>
           }
         />
