@@ -12,6 +12,7 @@ import { ExamPage } from './pages/ExamPage';
 import { ResultPageRoute } from './pages/ResultPage';
 import { HomePage } from './pages/HomePage';
 import { HomePage as MyClassesHomePage } from './pages/my-classes/HomePage';
+import { CourseDetailRoute } from './pages/my-classes/CourseDetailPage';
 
 /** Kích hoạt re-hydrate session từ refresh cookie ĐÚNG 1 lần khi host mount
  * (S2-T4 Step 2) — trước khi xong, session status 'booting' nên RequireAuth
@@ -86,6 +87,16 @@ export function AppRoutes() {
         element={
           <RequireAuth>
             <MyClassesHomePage />
+          </RequireAuth>
+        }
+      />
+      {/* LMS course detail (port 1:1 lms-student course-detail) — 24 MENU_KEY
+          qua query ?menu=&weekKey= theo pattern worker định nghĩa */}
+      <Route
+        path="/my-classes/courses/:courseId"
+        element={
+          <RequireAuth>
+            <CourseDetailRoute />
           </RequireAuth>
         }
       />
