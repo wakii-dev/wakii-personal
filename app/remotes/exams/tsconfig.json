@@ -1,9 +1,13 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": ["ES2022"],
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "bundler",
+    // HOI-7 (TOEIC vertical): vertical đầu tiên mang UI .tsx — bật automatic
+    // JSX runtime (đối xứng app/shell tsconfig). DOM lib cho drag-divider
+    // port ReadingTwoPane (document.addEventListener / window.innerWidth).
+    "jsx": "react-jsx",
     "strict": true,
     "skipLibCheck": true,
     "esModuleInterop": true,
@@ -16,7 +20,8 @@
     // app/remotes/tasks — react không vào runtime: type bị erase khi build).
     "baseUrl": ".",
     "paths": {
-      "react": ["node_modules/@types/react"]
+      "react": ["node_modules/@types/react"],
+      "react/jsx-runtime": ["node_modules/@types/react/jsx-runtime"]
     }
   },
   "include": ["src", "vitest.config.ts"]
