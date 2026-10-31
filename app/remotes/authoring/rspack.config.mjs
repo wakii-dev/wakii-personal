@@ -77,6 +77,10 @@ export default {
           path.resolve(rootDir, 'src'),
           path.resolve(rootDir, '../../shared/question'),
           path.resolve(rootDir, '../../shared/question-editor'),
+          // TOEIC data-entry (port doltech) import colorsV2 từ @wakii/fe-shared/dol-theme
+          // (raw TS consumed qua source) — thiếu entry này swc bỏ qua file → rspack parse
+          // TS bằng parser JS mặc định → "Expected ',', got 'ident'" ở export { type X }.
+          path.resolve(rootDir, '../../shared/dol-theme'),
           /[\\/]app[\\/](shared|ui-kit)[\\/]src/,
           /[\\/]app[\\/]shared[\\/]auth-client[\\/]src/,
         ],

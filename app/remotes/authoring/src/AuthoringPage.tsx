@@ -1,10 +1,12 @@
 // AuthoringPage — expose `./AuthoringPage` (DEFAULT export — RemoteSlot render
-// module.default, mirror ActivityPage/AiMockTestPage). Demo wizard v1 với
-// IELTS reading config + InMemoryWizardApi + user switcher (author/reviewer)
-// để nhìn thấy governance gate S3a-T3 Step 3 trong standalone :4004.
+// module.default, mirror ActivityPage/AiMockTestPage). 2 surface:
+//   1. Wizard v1 (IELTS reading demo — governance S3a-T3) — DEFAULT giữ nguyên.
+//   2. TOEIC data-entry (port 1:1 doltech lms-toeic course-data-entry — 5 mode
+//      ?mode=toeic-full|toeic-reading|toeic-listening|toeic-practice|toeic-mini:
+//      list/create/edit/preview, fixture + localStorage).
 // In-shell: shell cấp QueryClientProvider (singleton) — trang này không dùng
 // react-query nên không phụ thuộc; mount thẳng như tasks/activity pattern.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Card, Flex, Segmented, Tag } from '@wakii/ui-kit';
 
 import { parseQuestion } from '@wakii/fe-shared/question';
@@ -17,6 +19,19 @@ import {
 
 import { Wizard } from './wizard/Wizard';
 import { InMemoryWizardApi, type WizardApi } from './wizard/wizard-api';
+import { ToeicDataEntryPage } from './toeic/ToeicDataEntryPage';
+import { isToeicMode } from './toeic/model';
+
+type Surface = 'ielts-wizard' | 'toeic-data-entry';
+
+function surfaceFromQuery(): Surface | null {
+  try {
+    const value = new URLSearchParams(window.location.search).get('mode');
+    return isToeicMode(value) ? 'toeic-data-entry' : null;
+  } catch {
+    return null;
+  }
+}
 
 const AUTHOR: Actor = { id: 'data-entry-1', displayName: 'Lan (Data Entry)', roles: [ROLE_AUTHOR] };
 const REVIEWER: Actor = {
@@ -33,6 +48,13 @@ export interface AuthoringPageProps {
 
 export default function AuthoringPage(props: AuthoringPageProps) {
   const [roleIdx, setRoleIdx] = useState<string>('author');
+  // Surface: ?mode=toeic-* → TOEIC data-entry; default wizard v1 (giữ contract cũ).
+  const [surface, setSurface] = useState<Surface>(surfaceFromQuery() ?? 'ielts-wizard');
+  useEffect(() => {
+    // URL đổi (back/forward hoặc consumer điều hướng) → surface theo query
+    const fromQuery = surfaceFromQuery();
+    if (fromQuery) setSurface(fromQuery);
+  }, []);
   // API + seed passage IELTS — useMemo để giữ state trong suốt phiên demo
   const api = useMemo(() => {
     if (props.api) return props.api;
@@ -69,25 +91,42 @@ export default function AuthoringPage(props: AuthoringPageProps) {
 
   return (
     <Flex vertical gap={12}>
-      <Card size="small" title="Authoring — wizard v1 (IELTS reading demo)">
-        <Flex gap={12} align="center" wrap>
-          <span>Đăng nhập như:</span>
-          <Segmented
-            options={[
-              { value: 'author', label: 'Author (ONLINE_TESTS_INPUT)' },
-              { value: 'reviewer', label: 'Reviewer (+REVIEWER)' },
-              { value: 'viewer', label: 'Guest' },
-            ]}
-            value={roleIdx}
-            onChange={(v) => setRoleIdx(String(v))}
-          />
-          <Tag>
-            governance: draft → in_review → approved → published (ADR-0019 — legacy author
-            self-publishes)
-          </Tag>
-        </Flex>
+      <Card size="small" title="Authoring — chọn surface">
+        <Segmented
+          ariaLabel="Authoring surface"
+          value={surface}
+          onChange={(v) => setSurface(v as Surface)}
+          options={[
+            { value: 'ielts-wizard', label: 'IELTS wizard v1' },
+            { value: 'toeic-data-entry', label: 'TOEIC data-entry' },
+          ]}
+        />
       </Card>
-      <Wizard config={props.config ?? IELTS_READING_CONFIG} api={api} actor={actor} />
+      {surface === 'toeic-data-entry' ? (
+        <ToeicDataEntryPage />
+      ) : (
+        <>
+          <Card size="small" title="Authoring — wizard v1 (IELTS reading demo)">
+            <Flex gap={12} align="center" wrap>
+              <span>Đăng nhập như:</span>
+              <Segmented
+                options={[
+                  { value: 'author', label: 'Author (ONLINE_TESTS_INPUT)' },
+                  { value: 'reviewer', label: 'Reviewer (+REVIEWER)' },
+                  { value: 'viewer', label: 'Guest' },
+                ]}
+                value={roleIdx}
+                onChange={(v) => setRoleIdx(String(v))}
+              />
+              <Tag>
+                governance: draft → in_review → approved → published (ADR-0019 — legacy author
+                self-publishes)
+              </Tag>
+            </Flex>
+          </Card>
+          <Wizard config={props.config ?? IELTS_READING_CONFIG} api={api} actor={actor} />
+        </>
+      )}
     </Flex>
   );
 }
