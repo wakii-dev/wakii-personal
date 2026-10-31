@@ -52,10 +52,47 @@ export interface GradingJob {
   attemptId: string;
   kind: GradingKind;
   status: 'queued' | 'done' | 'failed';
-  result?: { score: number; subscores: Record<string, number> };
+  result?: GradingJobResult;
   error?: string;
   provider?: string;
   createdAt: string;
+}
+
+/** Gợi ý cải thiện bài writing (HOI-14 — mirror improvement step của WritingImprovementCard). */
+export interface ImprovementStepInput {
+  title: string;
+  description: string;
+  content: string;
+}
+
+/** Từ vựng nên học (HOI-14 — mirror vocab item của VocabWordCard). */
+export interface VocabItemInput {
+  enWord: string;
+  /** Phiên âm IPA. */
+  transcription?: string;
+  /** Nghĩa tiếng Việt (doltech viWords). */
+  viWords?: string[];
+  /** Câu ví dụ (expand card). */
+  example?: string;
+}
+
+/**
+ * HOI-14 (additive): result enriched cho full-runner UI — band IELTS theo tiêu chí
+ * (criteria, thang 0–9 nửa đơn vị), nhận xét từng tiêu chí (comments), bài tham khảo
+ * (answerSuggestion), improvement steps + vocab list. Provider fake S1 chỉ trả
+ * score/subscores (thô 0–100) — FE map fallback (xem user-result/marked-result.ts);
+ * các trường enriched này là contract provider S2, fixture tests dùng đầy đủ.
+ */
+export interface GradingJobResult {
+  score: number;
+  subscores: Record<string, number>;
+  /** IELTS criteria name (TA/CC/LR/GRA · FC/LR/GRA/P) → band 0–9. */
+  criteria?: Record<string, number>;
+  /** IELTS criteria name → nhận xét của AI. */
+  comments?: Record<string, string>;
+  answerSuggestion?: string;
+  improvementSteps?: ImprovementStepInput[];
+  vocabList?: VocabItemInput[];
 }
 
 /** Body POST /ai/v1/grading/jobs — attemptId/kind/prompt bắt buộc (400 nếu thiếu). */
