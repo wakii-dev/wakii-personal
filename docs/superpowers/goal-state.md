@@ -1,6 +1,10 @@
 # Goal State — Wakii Program (Captain reads FIRST every turn)
 
-## ĐÍCH
+## ĐÍCH HIỆN TẠI (USER DIRECTIVE 2026-10-29: "mọi tính năng của doltech đều phải map vào wakii" + "UI/UX phải giống doltech")
+Port TOÀN BỘ tính năng doltech vào wakii. Đã xong: exam core path (12 renderers 1:1, scorer ielts-band, session WS, authoring, dual-write). Còn thiếu: LMS student/teacher, landings (blog/dictionary/grammar/dolacademy/tuhoc), admin/ops (course-mgmt, sale, referral, eccs, marketing), AI mock test UI, multi-vertical configs. Mọi port UI bám source doltech làm visual spec.
+→ Bản đồ port authoritative: `docs/superpowers/PORT-MAP.md` (sinh từ 5 sweep agents 2026-10-29).
+
+## ĐÍCH CŨ (ĐÃ ĐẠT)
 Wakii :8080 có full student flow: login → chọn đề → làm bài → nộp → xem kết quả. Auth migration completed.
 
 ## TRẠNG THÁI
