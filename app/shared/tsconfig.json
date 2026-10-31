@@ -22,5 +22,5 @@
       "react/jsx-runtime": ["node_modules/@types/react/jsx-runtime"]
     }
   },
-  "include": ["src", "question", "question-editor", "tests", "vitest.config.ts"]
+  "include": ["src", "question", "question-editor", "dol-theme", "tests", "vitest.config.ts"]
 }

@@ -18,7 +18,8 @@
     "./question": "./question/index.ts",
     "./question/renderers": "./question/src/renderers/index.ts",
     "./question-editor": "./question-editor/index.ts",
-    "./auth-client": "./auth-client/src/index.ts"
+    "./auth-client": "./auth-client/src/index.ts",
+    "./dol-theme": "./dol-theme/index.ts"
   },
   "engines": {
     "node": ">=22"
