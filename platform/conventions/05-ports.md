@@ -25,6 +25,7 @@ Port cố định, giá trị dev = giá trị compose (override được qua `.
 | report-svc | 3002 | Fastify + TS |
 | exams-svc | 3004 | Fastify + TS (T3 cutover — mock KHÔNG DB) |
 | exam-session-svc | 8082 | **Go** WS gateway (S3a-T5 — speech + presence + autosave; port kế thừa go-svc cũ đã decommission) |
+| content-svc | 8084 | Fastify + TS (content port — doltech Page Management CMS model cho landing sites) |
 
 ## Env var tương ứng (khai trong `platform/.env.example`)
 
@@ -42,6 +43,7 @@ AUTH_BRIDGE_PORT=3005
 POSTGRES_PORT=5432
 EXAMS_SVC_PORT=3004
 EXAM_SESSION_SVC_PORT=8082
+CONTENT_SVC_PORT=8084
 ```
 
 ## Quy tắc

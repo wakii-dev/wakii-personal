@@ -65,6 +65,7 @@ services:
       AI_GRADING_SVC_DB_PASSWORD: ${AI_GRADING_SVC_DB_PASSWORD:?set in .env}
       REPORT_SVC_DB_PASSWORD: ${REPORT_SVC_DB_PASSWORD:?set in .env}
       PDF_SVC_DB_PASSWORD: ${PDF_SVC_DB_PASSWORD:?set in .env}
+      CONTENT_SVC_DB_PASSWORD: ${CONTENT_SVC_DB_PASSWORD:?set in .env} # init 02-content-svc.sh — role content_svc (schema content)
       AUTH_BRIDGE_DB_PASSWORD: ${AUTH_BRIDGE_DB_PASSWORD:?set in .env} # init 02-auth-bridge.sh — role auth_bridge (S2 T3)
     volumes:
       - ./postgres/init:/docker-entrypoint-initdb.d:ro
@@ -241,6 +242,9 @@ services:
         condition: service_healthy
       # T3 cutover: exams route chỉ nhận traffic khi exams-svc thật sự sẵn sàng
       exams-svc:
+        condition: service_healthy
+      # content port (SMITH BE): /api/content/* — doltech Page Management model
+      content-svc:
         condition: service_healthy
     # KHÔNG healthcheck cho gateway — nginx proxy thuần, không route /readyz
     # (probe sẽ 404); wait do scripts/smoke/e2e.sh poll /api/auth/readyz đảm nhiệm.
@@ -448,11 +452,40 @@ services:
       postgres:
         condition: service_healthy
     healthcheck: # health-gated /readyz (conventions/02) — alpine base has busybox wget
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3004/readyz"]
+      test: [ "CMD", "wget", "-qO-", "http://127.0.0.1:3004/readyz" ]
       interval: 5s
       timeout: 3s
       retries: 12
       start_period: 20s # migrate-at-boot cần thêm đầu (pattern pdf-svc)
+
+  # content port 2026-10-29 (SMITH BE — Wakii port của doltech Page Management
+  # CMS content model; prerequisite cho 6 landing sites; details
+  # services/content-svc/README.md). Read-only serving: KHÔNG kafka (conventions
+  # /09 là nghĩa vụ producer — chưa có write side). Nếu pgdata volume CŨ chưa có
+  # role content_svc/schema content → chạy tay init script trong container
+  # postgres (pattern 02-exams-svc.sh) hoặc down -v.
+  content-svc:
+    build: ../services/content-svc
+    environment:
+      PORT: 8084 # container port FIXED (conventions/05)
+      JWT_SECRET: ${JWT_SECRET:?set in .env}
+      DATABASE_URL: postgres://content_svc:${CONTENT_SVC_DB_PASSWORD:?set in .env}@postgres:5432/${POSTGRES_DB:?set in .env}
+      CORS_DEV_ORIGIN: ${CORS_DEV_ORIGIN:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # variant fallback defaults (doltech landings: vi / global)
+      CONTENT_DEFAULT_LOCALE: ${CONTENT_DEFAULT_LOCALE:-vi}
+      CONTENT_DEFAULT_REGION: ${CONTENT_DEFAULT_REGION:-global}
+    ports:
+      - "${CONTENT_SVC_PORT:-8084}:8084" # host-side
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck: # health-gated /readyz (conventions/02) — alpine base has busybox wget
+      test: [ "CMD", "wget", "-qO-", "http://127.0.0.1:8084/readyz" ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 20s # migrate-at-boot + boot-seed corpus (pattern exams-svc)
 
   # gen:app --remote 2026-10-30 — MF remote static (conventions/05+08; remote-tasks pattern)
   remote-authoring:
