@@ -13,6 +13,16 @@
 ## B. 35 apps → wakii targets (status: ✅ done · 🔨 partial · ❌ todo)
 
 ### Exam core (shared engine)
+
+#### §B1a. online-test-v2 breakdown (verified 2026-10-29 — 678 page files, 50+ admin sections)
+NOT a student app — it is the content/marketer authoring back-office for ALL online-test + marketing content:
+- Test content: sat (one-type math/verbal, full-test, mini, single, global, book-collection), ielts (full-test), toeic, reading/listening-test-sections, tests, gmat, gre, view-explanation (× admin-china + admin-global regional variants)
+- Skills content: dictations (+listing/urls), dictionary-management (+en-to-vi, listing, preview), maketer-grammar, maketer-vocab, speaking-sample, writing-sample, daily-learning
+- Blogs/SEO: blogs (dol-linear, student-story, dol-news, typical-event, linear-listing, linear-all-urls), seo, news-site, sharing-experience, home seo-info, home-page-preview
+- K12: k10, g12, hsa, k12, dolacademy, book, sat-book-collection
+- Ops: accounts, impersonate, playground (blog-editor, segment)
+- wakii mapping: test/skill content → app/remotes/authoring data-entry modes; blogs/SEO/K12 marketing content → content-svc + app/admin content modes; regional variants → locale/locale config on the same modes.
+
 | # | doltech app | wakii target | Status |
 |---|---|---|---|
 | 1 | entrance-test-student | app/shell `/test/*` (state machine + renderers) | 🔨 runner TODO |
@@ -25,7 +35,7 @@
 | 8 | final-test-sat-student | sheet variant sat | ❌ |
 | 9 | mid-final-test | app/admin AI-streaming marking tool | ❌ |
 | 10 | online-test (dead/empty) | — (nothing to port) | ⬜ skip |
-| 11 | online-test-v2 | marketing/SEO + admin → app/landings sat site + admin | ❌ |
+| 11 | online-test-v2 | content/marketer authoring back-office → app/remotes/authoring extensions + app/admin (see §B1a) | ❌ **678 trang — surface lớn** |
 | 12 | course-exercise-v2 | exercise state machine (55 interactive types) → app/shared/question + shell routes | 🔨 (12 MC renderers done; 55 exercise types todo) |
 
 **Shared exam systems** (from sweep-1):
