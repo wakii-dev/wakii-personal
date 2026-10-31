@@ -17,7 +17,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ApiClient } from '@wakii/fe-shared';
 import { authTokenStorage } from '@wakii/fe-shared/auth-client';
 import { timeoutFetch } from '../api';
-import { FIXTURE_LMS_DASHBOARD } from './lms-fixtures';
+import { FIXTURE_COURSE_DETAIL, FIXTURE_LMS_DASHBOARD } from './lms-fixtures';
 
 const LMS_TIMEOUT_MS = 10_000;
 
@@ -183,6 +183,176 @@ export function useLmsDashboard(): LmsDashboard {
   }
   if (query.isError || !query.data) {
     return { data: FIXTURE_LMS_DASHBOARD, source: 'fixture', isPending: false };
+  }
+  return { data: query.data, source: 'live', isPending: false };
+}
+
+// ─── Course detail (trang chi tiết khóa học) ──────────────────────────────────
+//
+// Port doltech lms-student course-detail shell: menu + overview tiêu thụ
+// getCourseAppSheetGeneralInfo (courseInfo) + getCourseOverviewSyllabus
+// (syllabus). Wakii gộp thành MỘT endpoint hợp đồng tương lai
+// GET /api/lms/v1/courses/:courseId/detail — cùng pattern fallback như dashboard.
+
+/** SyllabusResourceType doltech (libs/ui syllabus Card/SyllabusFile) — drives menu điều kiện. */
+export const LMS_SYLLABUS_RESOURCE_TYPES = [
+  'ASSIGNMENT',
+  'EXERCISE',
+  'VOCAB_SET',
+  'DICTATION',
+  'ONLINE_TEST',
+  'SAMPLE',
+  'AI_MOCK_TEST',
+  'SAT_FULL_TEST',
+  'SAT_SECTION_TEST',
+  'SAT_MODULE_TEST',
+  'SAT_MODULE_TEST_MINI',
+  'ROADMAP',
+  'MATERIAL',
+  'TOEIC_FULL_TEST',
+  'TOEIC_SKILL_TEST',
+  'TOEIC_PRACTICE_TEST',
+  'SAT_TEST',
+  'TOEIC_ASSIGNMENT',
+  'TOEIC_PRACTICE_TEST_MINI',
+  'TOEIC_TEST',
+  'MENTAL_MODEL',
+  'VIRTUAL_EXAM',
+] as const;
+
+export type LmsSyllabusResourceType = (typeof LMS_SYLLABUS_RESOURCE_TYPES)[number];
+
+/** Trạng thái 1 tuần syllabus — syllabusIconMapper getSyllabusHomeworkItem doltech. */
+export type LmsSyllabusWeekStatus = 'NOT_OPEN' | 'DONE' | 'SUBMITTED' | 'IN_PROGRESS';
+
+/** Một tuần syllabus (syllabus.weeks[i] / syllabusWeekMenus[i] doltech). */
+export interface LmsSyllabusWeek {
+  key: string;
+  name: string;
+  status?: LmsSyllabusWeekStatus;
+}
+
+/** getCourseOverviewSyllabus doltech — stats tổng hợp luyện tập/assignment. */
+export interface LmsCourseSyllabus {
+  weeks: LmsSyllabusWeek[];
+  totalPractice: number;
+  totalCompletePractice: number;
+  assignment: { totalResources: number; totalDone: number };
+}
+
+/** Teacher của lớp (courseInfo.teachers[].teacherInfo doltech). */
+export interface LmsCourseTeacherInfo {
+  name: string;
+  email: string;
+  picture?: string;
+}
+
+/** Bạn học (courseInfo.students doltech — SectionOfflineCourseInfo). */
+export interface LmsCourseStudentInfo {
+  name: string;
+  email: string;
+  picture?: string;
+}
+
+export interface LmsSessionStatistic {
+  totalSession: number;
+  countStandardSessionPassed: number;
+  countExtraSessionPassed: number;
+  sessionPassedPercentage: number;
+}
+
+/** Lịch một buổi (nextSchedule/previousSchedule doltech). */
+export interface LmsCourseScheduleItem {
+  date?: string;
+  startTime?: string;
+  endTime?: string;
+  room?: string;
+  center?: string;
+}
+
+/** courseInfo — getCourseAppSheetGeneralInfo (fields sider + overview tiêu thụ). */
+export interface LmsCourseGeneralInfo {
+  correctCourseName: string;
+  classType: 'ROLLING' | 'NORMAL';
+  opDataCourseInfo: {
+    key: string;
+    program: string;
+    level: string;
+    center?: string;
+    group: 'online' | 'offline';
+    classDate?: string[];
+  };
+  opDataSubClassId: {
+    skill?: string;
+    skillNames?: string[];
+    subClassNumber: number;
+    startDate: string;
+    endDate: string;
+    correctedCourseStatus: 'UPCOMING' | 'IN_PROGRESS' | 'COMPLETED';
+    room?: string;
+  };
+  teachers: { teacherInfo: LmsCourseTeacherInfo }[];
+  students: LmsCourseStudentInfo[];
+  sessionStatistic: LmsSessionStatistic;
+  nextSchedule?: LmsCourseScheduleItem | null;
+  previousSchedule?: LmsCourseScheduleItem | null;
+  /** RESOURCE TYPES driving conditional menu (syllabusResourceTypes doltech). */
+  syllabusResourceTypes: LmsSyllabusResourceType[];
+  /** Menu tuần fallback khi syllabus query chưa trả (syllabusWeekMenus doltech). */
+  syllabusWeekMenus: LmsSyllabusWeek[];
+}
+
+/** useStudentRegistrationInfo doltech — fields header + overview tiêu thụ. */
+export interface LmsCourseRegistrationInfo {
+  registrationStatus?: string;
+  updateStatusDate?: string;
+  attendanceStatistic?: {
+    presentCount: number;
+    totalCount: number;
+    presentPercentage: number;
+  };
+  recentSessionPassedAttendance?: number;
+}
+
+/** Aggregate course detail — duy nhất shape UI tiêu thụ (live hay fixture như nhau). */
+export interface LmsCourseDetail {
+  courseId: string;
+  courseInfo: LmsCourseGeneralInfo;
+  registrationInfo: LmsCourseRegistrationInfo;
+  syllabus: LmsCourseSyllabus;
+}
+
+export type LmsCourseDetailSource = 'live' | 'fixture';
+
+export interface LmsCourseDetailResult {
+  data: LmsCourseDetail;
+  source: LmsCourseDetailSource;
+  isPending: boolean;
+}
+
+export function fetchCourseDetail(courseId: string): Promise<LmsCourseDetail> {
+  return lmsApi.get<LmsCourseDetail>(`/api/lms/v1/courses/${encodeURIComponent(courseId)}/detail`);
+}
+
+/**
+ * useCourseDetail — live-first, fixture fallback (same pattern useLmsDashboard):
+ * lỗi bất kỳ (LMS chưa có = 404/501, gateway chết, mạng) hoặc courseId rỗng →
+ * FIXTURE_COURSE_DETAIL (1 khóa IELTS đầy đủ syllabus weeks + resource types).
+ */
+export function useCourseDetail(courseId?: string): LmsCourseDetailResult {
+  const query = useQuery({
+    queryKey: ['lms-course-detail', courseId],
+    queryFn: () => fetchCourseDetail(courseId as string),
+    enabled: Boolean(courseId),
+    retry: false,
+    staleTime: 60_000,
+  });
+
+  if (!courseId || query.isPending) {
+    return { data: FIXTURE_COURSE_DETAIL, source: 'fixture', isPending: Boolean(courseId) };
+  }
+  if (query.isError || !query.data) {
+    return { data: FIXTURE_COURSE_DETAIL, source: 'fixture', isPending: false };
   }
   return { data: query.data, source: 'live', isPending: false };
 }
