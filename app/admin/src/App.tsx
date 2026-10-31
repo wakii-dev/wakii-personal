@@ -20,6 +20,8 @@ import { FinalTestWorkspace } from './sections/final-test/FinalTestWorkspace.js'
 import { CsOpsConsolePage } from './sections/cs-ops/CsOpsConsole.js';
 import { CenterWorkspace } from './sections/center/CenterWorkspace.js';
 import { ProgramWorkspace } from './sections/program/ProgramWorkspace.js';
+// P2-8 referral ops (KYC / withdrawal / complaint / suspicious / program).
+import { ReferralOpsConsolePage } from './sections/referral-ops/ReferralOpsConsole.js';
 
 export function AppRoutes() {
   return (
@@ -33,6 +35,8 @@ export function AppRoutes() {
       <Route path="/cs-ops" element={<CsOpsConsolePage />} />
       <Route path="/center/*" element={<CenterWorkspace />} />
       <Route path="/program/*" element={<ProgramWorkspace />} />
+      {/* P2-8 referral ops console */}
+      <Route path="/referral-ops" element={<ReferralOpsConsolePage />} />
       <Route element={<AdminLayout />}>
         <Route path="/" element={<Dashboard />} />
         <Route path="/users" element={<Users />} />
