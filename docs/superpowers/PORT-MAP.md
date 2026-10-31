@@ -41,7 +41,7 @@ NOT a student app — it is the content/marketer authoring back-office for ALL o
 **Shared exam systems** (from sweep-1):
 | System | doltech source | wakii target | Status |
 |---|---|---|---|
-| Question renderers (30 types) | `libs/modules/src/lib/student-do-test-questions/` + `TestQuestionV2/` | app/shared/question | ✅ 12/30 (1:1) — remaining 18 ❌ |
+| Question renderers (30 types) | `libs/modules/src/lib/student-do-test-questions/` + `TestQuestionV2/` | app/shared/question | ✅ **30/30 runtime types (12/2026-10-29 + 5 new + 13 dedupe-verified)** |
 | Renderer registry | `student-do-test/components/TestContent.tsx` | app/shared/question registry | ✅ |
 | Exam runner UI | `libs/modules/src/lib/student-do-test/` (timer/palette/2-pane/nav/modals/autosave) | app/shell ExamPage | ❌ **P0** |
 | Result screens | `libs/modules/src/lib/student-test-result/` | app/shell result view | ❌ **P0** |
