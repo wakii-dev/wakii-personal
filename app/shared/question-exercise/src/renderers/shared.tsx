@@ -17,7 +17,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 
 import { colorsV2, shadows } from '../../../dol-theme';
-import type { ExerciseWord } from '../types';
+import type { ExerciseAudioAsset, ExerciseImageAsset, ExerciseOption, ExerciseWord } from '../types';
 
 // ── Stylesheet inject (hover/focus/::after — inline không diễn đạt được) ─────
 
@@ -155,6 +155,21 @@ export const EXERCISE_STYLES_CSS = `
 .wke-conversation-word.active{color:${colorsV2.blue100};}
 .wke-conversation-word.active.underline{border-bottom-color:${colorsV2.blue100};}
 .wke-conversation-word.hidden .wke-conversation-word-text{visibility:hidden;}
+/* ── batch 3 (dictation-MC / listening / matching / note-completion) ──────── */
+/* ExerciseTextBlankText — ui/ExerciseTextBlankText (AnsweredBlock innerBorder bottom) */
+.wke-blank-answer.filled{color:${colorsV2.blue100};}
+.wke-blank-answer.active{color:${colorsV2.blue100};}
+.wke-blank-answer.correct{color:${colorsV2.green100};}
+.wke-blank-answer.incorrect{color:${colorsV2.red100};}
+/* ExerciseTextBlankSelection — ui/ExerciseTextBlankSelection (AnsweredBlock bottom) */
+.wke-blank-select.active::after{border-bottom:2px solid ${colorsV2.blue100};}
+/* WritingTextContent + TextAreaContentSimple — dictation-with-text-area */
+.wke-writing-text textarea{font-weight:500;font-size:16px;line-height:24px;flex:1;background-color:transparent;border:none;outline:none;resize:none;width:100%;padding:0;color:${colorsV2.inputColorTextColorInputTextFilled};}
+.wke-writing-text textarea::placeholder{color:${colorsV2.inputColorTextColorInputTextPlaceHolder};transition:all 0.15s ease-out;}
+/* ExerciseFieldDropdownText — ui/ExerciseFieldDropdown/ExerciseFieldDropdownText */
+.wke-dropdown{transition:all 150ms ease-out;}
+.wke-dropdown select{appearance:none;-webkit-appearance:none;border:none;outline:none;background:transparent;font-weight:500;font-size:16px;line-height:24px;padding:0;width:100%;cursor:pointer;text-align:center;text-align-last:center;color:${colorsV2.black100};}
+.wke-dropdown.filled select{color:${colorsV2.black100};}
 `;
 
 /** Inject stylesheet 1 lần (idempotent). */
@@ -1926,5 +1941,811 @@ export function ImageLargeWithAudio({
         </span>
       ) : null}
     </div>
+  );
+}
+
+// ═══ batch 3 primitives (dictation-MC / listening / matching / note-completion)
+// — port 1:1 do-exercise/ui + shared/ui (anchor doltech ghi ở từng primitive;
+// playback/audio vẫn MOCK như batch 1+2 — jsdom không phát thật).
+
+/**
+ * Composite key của 1 ô chọn cho page multi-question multi-select
+ * (listening-test / mini-mental-modal) — contract pairs-map
+ * `${questionId}:${optionKey}` → optionKey.
+ */
+export function listeningSelectionKey(questionId: string, optionKey: string): string {
+  return `${questionId}:${optionKey}`;
+}
+
+// ── AudioBubbleAvatar — ui/ExerciseAudioBubbleAvatar + ExerciseSpeechBubble
+//    AvatarLayout ──────────────────────────────────────────────────────────────
+
+/**
+ * Bubble avatar kèm 2 nút audio — doltech ExerciseAudioBubbleAvatar:
+ * ExerciseSpeechBubbleAvatarLayout (avatar bubble trái + content card trắng
+ * radius 16 viền neutral40, container align flex-end padding-bottom 32) +
+ * BubbleAudio padding 16px 24px với 2 nút 40×40 blue100 (thường + chậm
+ * 0.75x), divider 1px neutral20 space 16 (horizontalSpaceLineDivider).
+ * Playback mock — bấm chỉ đổi trạng thái UI, không phát thật.
+ */
+export function AudioBubbleAvatar({
+  audio,
+  avatar,
+  avatarAlt = 'avatar',
+  disabled,
+  testId,
+}: {
+  audio?: ExerciseAudioAsset;
+  avatar?: ExerciseImageAsset;
+  avatarAlt?: string;
+  disabled?: boolean;
+  testId?: string;
+}) {
+  const [playingKey, setPlayingKey] = useState<'normal' | 'slow' | null>(null);
+  const play = (key: 'normal' | 'slow') => {
+    if (disabled || !audio?.url) return;
+    setPlayingKey(key);
+    try {
+      const Ctor = (globalThis as { Audio?: typeof Audio }).Audio;
+      const el = Ctor ? new Ctor(audio.url) : null;
+      el?.play()?.catch?.(() => undefined);
+    } catch {
+      /* jsdom / môi trường không audio — bỏ qua */
+    }
+  };
+  return (
+    <div
+      data-testid={testId}
+      className="exercise-audio-bubble-avatar"
+      style={{ display: 'flex', alignItems: 'flex-end', paddingBottom: 32 }}
+    >
+      <BubbleAvatar src={avatar?.path} alt={avatarAlt} side="left" />
+      <div
+        style={{
+          backgroundColor: colorsV2.white100,
+          border: `1px solid ${colorsV2.neutral40}`,
+          borderRadius: 16,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '16px 24px' }}>
+          <AudioBubbleButton
+            testId={testId ? `${testId}-normal` : undefined}
+            label="Phát audio"
+            playing={playingKey === 'normal'}
+            disabled={disabled}
+            onClick={() => play('normal')}
+          />
+          <span style={{ width: 1, alignSelf: 'stretch', backgroundColor: colorsV2.neutral20 }} />
+          <AudioBubbleButton
+            testId={testId ? `${testId}-slow` : undefined}
+            label="Phát chậm"
+            playing={playingKey === 'slow'}
+            disabled={disabled}
+            slow
+            onClick={() => play('slow')}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Nút 40×40 — doltech ExerciseAudioBubbleAvatar AudioButton (+ LottieAnimate glyph ▶/0.75x). */
+function AudioBubbleButton({
+  label,
+  playing,
+  slow,
+  disabled,
+  onClick,
+  testId,
+}: {
+  label: string;
+  playing?: boolean;
+  slow?: boolean;
+  disabled?: boolean;
+  onClick?: () => void;
+  testId?: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      data-testid={testId}
+      disabled={disabled}
+      className={['wke-speak-icon', disabled ? 'disabled' : ''].filter(Boolean).join(' ')}
+      onClick={onClick}
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 2,
+        width: 40,
+        height: 40,
+        minWidth: 40,
+        minHeight: 40,
+        fontSize: 24,
+        color: disabled ? colorsV2.black20 : colorsV2.blue100,
+        backgroundColor: 'transparent',
+        border: 'none',
+        cursor: disabled ? 'not-allowed' : 'pointer',
+        userSelect: 'none',
+      }}
+    >
+      <AudioPlayGlyph playing={playing} />
+      {slow ? <span style={{ fontSize: 10, fontWeight: 700 }}>0.75x</span> : null}
+    </button>
+  );
+}
+
+// ── BlankAnswerText — ui/ExerciseTextBlankText ───────────────────────────────
+
+/**
+ * Blank hiển thị đáp án (readonly trong bubble) — doltech ExerciseTextBlankText:
+ * answered → padding-bottom 4 + ::after bottom 2px neutral40 (filled blue100;
+ * correct/incorrect green/red), text medium/18-24; empty → EmptyBox 61×24.
+ */
+export function BlankAnswerText({
+  text,
+  status = 'default',
+  testId,
+}: {
+  text?: string;
+  status?: 'default' | 'correct' | 'incorrect';
+  testId?: string;
+}) {
+  useExerciseStyles();
+  if (text) {
+    return (
+      <span
+        data-testid={testId}
+        className={['wke-blank-answer', 'wke-inner', 'b-2-bottom', 'filled', status]
+          .filter(Boolean)
+          .join(' ')}
+        style={{
+          display: 'inline-block',
+          paddingBottom: 4,
+          // doltech AnsweredBlock .filled → blue100 (correct/incorrect green/red);
+          // inline cho jsdom computed-style (rule stylesheet vẫn giữ cho hover-less branch)
+          color:
+            status === 'correct'
+              ? colorsV2.green100
+              : status === 'incorrect'
+                ? colorsV2.red100
+                : colorsV2.blue100,
+        }}
+      >
+        <span style={{ ...textMedium18, color: 'inherit' }}>{text}</span>
+      </span>
+    );
+  }
+  return (
+    <span
+      data-testid={testId}
+      className={['wke-blank-answer', 'wke-inner', 'b-2-bottom', status].filter(Boolean).join(' ')}
+      style={{ display: 'inline-block', paddingBottom: 4 }}
+    >
+      {/* EmptyBox 61×24 (doltech styled EmptyBox) */}
+      <span style={{ display: 'inline-block', width: 61, height: 24 }} />
+    </span>
+  );
+}
+
+// ── BlankSelectBox — ui/ExerciseTextBlankSelection ───────────────────────────
+
+/**
+ * Blank chọn được trong word line — doltech ExerciseTextBlankSelection:
+ * container padding 0 10px; answered → ExerciseWordButton (click gỡ; trạng
+ * thái correct/incorrect giữ viền bottom neutral40); empty → EmptyBox 89×48
+ * (::after bottom 2px neutral40, active blue100 — rule .wke-blank-select);
+ * click ô trống → chọn blank (onSelectBlank).
+ */
+export function BlankSelectBox({
+  text,
+  status = 'default',
+  active,
+  disabled,
+  onRemove,
+  onSelect,
+  testId,
+}: {
+  text?: string;
+  status?: 'default' | 'correct' | 'incorrect';
+  active?: boolean;
+  disabled?: boolean;
+  /** Bấm chữ đã điền → gỡ (doltech onWordClick). */
+  onRemove?: () => void;
+  /** Bấm ô trống → chọn blank (doltech onEmptyBoxClick). */
+  onSelect?: () => void;
+  testId?: string;
+}) {
+  useExerciseStyles();
+  return (
+    <span
+      data-testid={testId}
+      className={['wke-blank-select', 'wke-inner', 'b-2-bottom', status, active ? 'active' : '']
+        .filter(Boolean)
+        .join(' ')}
+      onClick={() => {
+        if (disabled || text) return;
+        onSelect?.();
+      }}
+      style={{ display: 'inline-block', padding: '0 10px', cursor: text ? undefined : 'pointer' }}
+    >
+      <span style={{ display: 'inline-block', paddingBottom: 6 }}>
+        {text ? (
+          <WordButton text={text} status={status} disabled={disabled} onClick={onRemove} />
+        ) : (
+          // EmptyBox 89×48 (doltech styled EmptyBox)
+          <span style={{ display: 'inline-block', width: 89, height: 48 }} />
+        )}
+      </span>
+    </span>
+  );
+}
+
+// ── AudioWordLine — ui/ItemAudioGapFillLine (+ ItemAudioGapFillMultipleChoice
+//    Line) ─────────────────────────────────────────────────────────────────────
+
+/**
+ * Word flow có loa + blank inline — doltech ItemAudioGapFillLine: line-height
+ * 28, các child margin-left 8 (:not(:first-child):not(.punctuation)); loa
+ * ItemExerciseSpeakIconPlaybackIcon size 24; BLANK render qua renderBlank
+ * (ExerciseTextBlankText readonly / ExerciseTextBlankSelection click-fill —
+ * 2 page dùng chung layout); TEXT có meaning → underline dashed (ExerciseText
+ * Hint — tooltip ngữ nghĩa là engine, wakii giữ gạch chân).
+ */
+export function AudioWordLine({
+  words,
+  renderBlank,
+  onPlayAudio,
+  audioPlaying,
+  disabled,
+  testId,
+}: {
+  words: ExerciseWord[];
+  /** Render ô blank inline (đã trả lời hay chưa) cho word type BLANK. */
+  renderBlank: (word: ExerciseWord) => ReactNode;
+  onPlayAudio?: () => void;
+  audioPlaying?: boolean;
+  disabled?: boolean;
+  testId?: string;
+}) {
+  useExerciseStyles();
+  let childOrdinal = 0; // đếm MỌI child — doltech :not(:first-child):not(.punctuation)
+  return (
+    <span
+      data-testid={testId}
+      style={{ display: 'inline-block', lineHeight: '28px', marginBottom: -8 }}
+    >
+      <span style={{ display: 'inline-flex', gap: 8, verticalAlign: 'middle', marginRight: 8 }}>
+        <SpeakIcon size={24} onClick={onPlayAudio} playing={audioPlaying} disabled={disabled} label="Phát audio câu" />
+      </span>
+      {words.map((word) => {
+        const isFirst = childOrdinal++ === 0;
+        const base = {
+          display: 'inline-block' as const,
+          verticalAlign: 'middle' as const,
+          marginBottom: 8,
+        };
+        if (word.type === 'PUNCTUATION') {
+          return (
+            <span key={word.key} className="line-word punctuation" style={base}>
+              <span style={textMedium18}>{word.value}</span>
+            </span>
+          );
+        }
+        if (word.type === 'BLANK') {
+          return (
+            <span
+              key={word.key}
+              className="line-word blank"
+              style={{ ...base, marginLeft: isFirst ? 0 : 8 }}
+            >
+              {renderBlank(word)}
+            </span>
+          );
+        }
+        return (
+          <span
+            key={word.key}
+            className={[
+              'line-word',
+              'wke-conversation-word',
+              word.meaning?.trim() ? 'underline' : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
+            style={{ ...base, marginLeft: isFirst ? 0 : 8 }}
+          >
+            <span
+              className="wke-conversation-word-text"
+              style={{ fontSize: 18, lineHeight: '28px', fontWeight: 500, color: colorsV2.black100 }}
+            >
+              {word.value}
+            </span>
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+// ── WritingTextArea — DictationWithTextAreaPage WritingTextContent +
+//    libs/ui TextAreaContentSimple ─────────────────────────────────────────────
+
+/**
+ * Ô nhập câu viết lại — doltech WritingTextContent: container min-height 164,
+ * padding 20px 24px, radius 12, innerBorder 1px gray40 (correct/incorrect
+ * green/red qua class — branch submitted); textarea TextAreaContentSimple
+ * (padding 0 — override .text-area-content-simple) 500/16-24, rows 5.
+ */
+export function WritingTextArea({
+  value,
+  placeholder,
+  status = 'default',
+  disabled,
+  onChange,
+  testId,
+}: {
+  value?: string;
+  placeholder?: string;
+  status?: 'default' | 'correct' | 'incorrect';
+  disabled?: boolean;
+  onChange?: (next: string) => void;
+  testId?: string;
+}) {
+  useExerciseStyles();
+  return (
+    <div
+      data-testid={testId}
+      className={['wke-writing-text', 'wke-inner', 'b-all', status].filter(Boolean).join(' ')}
+      style={{
+        minHeight: 164,
+        padding: '20px 24px',
+        borderRadius: 12,
+        boxSizing: 'border-box',
+        backgroundColor:
+          status === 'correct'
+            ? colorsV2.green10
+            : status === 'incorrect'
+              ? colorsV2.red10
+              : 'transparent',
+        color:
+          status === 'correct'
+            ? colorsV2.green100
+            : status === 'incorrect'
+              ? colorsV2.red100
+              : colorsV2.black100,
+      }}
+    >
+      <textarea
+        rows={5}
+        value={value ?? ''}
+        placeholder={placeholder ?? 'Nhập câu viết lại bằng tiếng Anh'}
+        readOnly={disabled || status !== 'default'}
+        onChange={(e) => onChange?.(e.target.value)}
+        style={{ display: 'flex', alignItems: 'flex-start' }}
+      />
+    </div>
+  );
+}
+
+// ── AudioPlayerFull — shared/ui/ExerciseAudioFull (+ ExerciseAudioListening
+//    Exercise viewMode LONG) ───────────────────────────────────────────────────
+
+/**
+ * Player audio đầy đủ — doltech ExerciseAudioFull: container grid `auto 1fr
+ * auto` column-gap 12 padding 8px 12px nền gray10 viền 1px gray20 radius 8;
+ * control (±15s ButtonIconSecondary gray2 + MediaButton play/pause 40×40);
+ * progress PlayerBar + time medium/12-20 gray100; nút tốc độ 1x/0.75x.
+ * PLAYBACK MOCK — không phát thật: play/pause chỉ đổi glyph, seek không chạy
+ * (audio infra là việc của media layer — TODO cắm <audio> thật).
+ */
+export function AudioPlayerFull({
+  url,
+  disabled,
+  testId,
+}: {
+  url?: string;
+  disabled?: boolean;
+  testId?: string;
+}) {
+  useExerciseStyles();
+  const [playing, setPlaying] = useState(false);
+  const [slow, setSlow] = useState(false);
+  const tryPlay = () => {
+    if (!url) return;
+    try {
+      const Ctor = (globalThis as { Audio?: typeof Audio }).Audio;
+      const el = Ctor ? new Ctor(url) : null;
+      el?.play()?.catch?.(() => undefined);
+    } catch {
+      /* jsdom / môi trường không audio — bỏ qua */
+    }
+  };
+  return (
+    <div
+      data-testid={testId}
+      className="exercise-audio-full"
+      style={{
+        display: 'grid',
+        gridTemplateColumns: 'auto minmax(0, 1fr) auto',
+        alignItems: 'center',
+        columnGap: 12,
+        padding: '8px 12px',
+        backgroundColor: colorsV2.gray10,
+        border: `1px solid ${colorsV2.gray20}`,
+        borderRadius: 8,
+      }}
+    >
+      <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <PlayerControlButton label="Lùi 15 giây" testId={testId ? `${testId}-back` : undefined} disabled={disabled}>
+          «15
+        </PlayerControlButton>
+        <PlayerControlButton
+          label={playing ? 'Tạm dừng' : 'Phát audio'}
+          testId={testId ? `${testId}-play` : undefined}
+          primary
+          disabled={disabled}
+          onClick={() => {
+            setPlaying((p) => !p);
+            if (!playing) tryPlay();
+          }}
+        >
+          <AudioPlayGlyph playing={playing} />
+        </PlayerControlButton>
+        <PlayerControlButton label="Tới 15 giây" testId={testId ? `${testId}-forward` : undefined} disabled={disabled}>
+          15»
+        </PlayerControlButton>
+      </span>
+      {/* PlayerBar — track 4px radius 999 nền gray20 + thumb 12×12 blue100 */}
+      <span
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'minmax(0, 1fr) 76px',
+          alignItems: 'center',
+          columnGap: 12,
+        }}
+      >
+        <span
+          aria-hidden="true"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            height: 4,
+            borderRadius: 999,
+            backgroundColor: colorsV2.gray20,
+          }}
+        >
+          <span
+            style={{
+              width: 12,
+              height: 12,
+              borderRadius: 999,
+              backgroundColor: colorsV2.blue100,
+              marginLeft: playing ? '60%' : 0,
+              transition: 'margin-left 150ms ease-out',
+            }}
+          />
+        </span>
+        <span style={{ ...textMedium14, color: colorsV2.gray100, whiteSpace: 'nowrap' }}>
+          00:00/00:00
+        </span>
+      </span>
+      <PlayerControlButton
+        label={slow ? 'Chuyển tốc độ thường' : 'Chuyển tốc độ chậm'}
+        testId={testId ? `${testId}-speed` : undefined}
+        disabled={disabled}
+        onClick={() => setSlow((s) => !s)}
+      >
+        <span style={{ fontSize: 14, fontWeight: 700 }}>{slow ? '0.75x' : '1x'}</span>
+      </PlayerControlButton>
+    </div>
+  );
+}
+
+/** Nút player 40×40 — doltech ButtonIconSecondary gray2 / MediaButton. */
+function PlayerControlButton({
+  children,
+  label,
+  primary,
+  disabled,
+  onClick,
+  testId,
+}: {
+  children: ReactNode;
+  label: string;
+  primary?: boolean;
+  disabled?: boolean;
+  onClick?: () => void;
+  testId?: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      data-testid={testId}
+      disabled={disabled}
+      onClick={onClick}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: primary ? 40 : 32,
+        height: 40,
+        borderRadius: 8,
+        color: primary ? colorsV2.blue100 : colorsV2.neutral120,
+        backgroundColor: primary ? colorsV2.white100 : 'transparent',
+        border: `1px solid ${primary ? colorsV2.gray20 : 'transparent'}`,
+        cursor: disabled ? 'not-allowed' : 'pointer',
+        userSelect: 'none',
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
+// ── FieldDropdown — ui/ExerciseFieldDropdown/ExerciseFieldDropdownText ───────
+
+/**
+ * Dropdown chọn đáp án — doltech ExerciseFieldDropdownText (SelectDropdown
+ * Layout + DropdownAction): trigger grid `1fr auto` column-gap 12 padding
+ * 12px 12px 12px 16px nền trắng innerBorder 1px gray20 radius 8, text
+ * medium/16-24 center, chevron ⌄ 24; placeholder "Chọn đáp án" black40.
+ * wakii mock: dùng <select> native thật cho interaction (custom popup
+ * SelectDropdownListContent của doltech là overlay — jsdom/native giữ đúng
+ * behavior chọn option; geometry trigger giữ nguyên).
+ */
+export function FieldDropdown({
+  options,
+  value,
+  placeholder = 'Chọn đáp án',
+  status = 'default',
+  disabled,
+  onChange,
+  testId,
+}: {
+  options: ExerciseOption[];
+  value?: string;
+  placeholder?: string;
+  status?: 'default' | 'correct' | 'incorrect';
+  disabled?: boolean;
+  onChange?: (optionKey: string) => void;
+  testId?: string;
+}) {
+  useExerciseStyles();
+  const selected = options.find((option) => option.key === value);
+  return (
+    <span
+      data-testid={testId}
+      className={['wke-dropdown', 'wke-inner', 'b-all', status, selected?.value ? 'filled' : '']
+        .filter(Boolean)
+        .join(' ')}
+      style={{
+        display: 'grid',
+        gridTemplateColumns: 'minmax(0, 1fr) auto',
+        columnGap: 12,
+        alignItems: 'center',
+        padding: '12px 12px 12px 16px',
+        backgroundColor: colorsV2.white100,
+        borderRadius: 8,
+      }}
+    >
+      <select
+        aria-label={placeholder}
+        data-testid={testId ? `${testId}-select` : undefined}
+        value={value ?? ''}
+        disabled={disabled}
+        onChange={(e) => onChange?.(e.target.value)}
+      >
+        <option value="" disabled>
+          {placeholder}
+        </option>
+        {options.map((option) => (
+          <option key={option.key} value={option.key}>
+            {option.value}
+          </option>
+        ))}
+      </select>
+      <span aria-hidden="true" style={{ fontSize: 16, color: colorsV2.black100, userSelect: 'none' }}>
+        ⌄
+      </span>
+    </span>
+  );
+}
+
+// ── LineConnector — shared/ui/LineConnector ──────────────────────────────────
+
+/**
+ * Đường nối 2 chấm dashed — doltech LineConnector: svg width size (92) height
+ * 12 — 2 đầu circle trắng viền currentColor + chấm currentColor, line dashed
+ * 4 2; màu qua CSS (option-connector gray40, filled/active blue100).
+ */
+export function LineConnector({ size = 92, color }: { size?: number; color: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      className="wke-line-connector"
+      width={size}
+      height="12"
+      viewBox={`0 0 ${size} 12`}
+      fill="none"
+      style={{ color, flexShrink: 0 }}
+    >
+      <circle cx="6" cy="6" r="5.25" fill={colorsV2.white100} stroke="currentColor" strokeWidth="1.5" />
+      <circle cx="6" cy="6" r="3" fill="currentColor" />
+      <line
+        x1="12"
+        y1="6"
+        x2={size - 12}
+        y2="6"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeDasharray="4 2"
+      />
+      <circle cx={size - 6} cy="6" r="5.25" fill={colorsV2.white100} stroke="currentColor" strokeWidth="1.5" />
+      <circle cx={size - 6} cy="6" r="3" fill="currentColor" />
+    </svg>
+  );
+}
+
+// ── ProcessTag — MiniMentalModalPage/ui/ProcessTag ───────────────────────────
+
+/**
+ * Tag tiến độ chọn đáp án — doltech ProcessTag: padding 8px 16px radius 12
+ * nền neutral10 chữ neutral120 (bold/18-24); in-progress blue10/blue100,
+ * completed green10/green100, over yellow10/yellow120.
+ */
+export function ProcessTag({
+  status = 'empty',
+  count = 0,
+  total = 0,
+  testId,
+}: {
+  status?: 'empty' | 'in-progress' | 'completed' | 'over';
+  count?: number;
+  total?: number;
+  testId?: string;
+}) {
+  const bg =
+    status === 'in-progress'
+      ? colorsV2.blue10
+      : status === 'completed'
+        ? colorsV2.green10
+        : status === 'over'
+          ? colorsV2.yellow10
+          : colorsV2.neutral10;
+  const fg =
+    status === 'in-progress'
+      ? colorsV2.blue100
+      : status === 'completed'
+        ? colorsV2.green100
+        : status === 'over'
+          ? colorsV2.yellow120
+          : colorsV2.neutral120;
+  return (
+    <span
+      data-testid={testId}
+      className={`process-tag ${status}`}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '8px 16px',
+        backgroundColor: bg,
+        color: fg,
+        borderRadius: 12,
+        fontSize: 18,
+        lineHeight: '24px',
+        fontWeight: 700,
+      }}
+    >
+      {count} / {total}
+    </span>
+  );
+}
+
+// ── OptionTextImageContent — ui/ExerciseOption/ExerciseOptionContent/
+//    ExerciseOptionContentTextImage ────────────────────────────────────────────
+
+/**
+ * Content option ảnh — doltech ExerciseOptionContentTextImage: grid rows
+ * `minmax(0,1fr) max-content` gap bottom 8; img aspect 4/3 radius 4 object-fit
+ * cover; số tròn 28×28 radius 32 nền gray20 chữ black70 → selected blue100/
+ * trắng (correct/incorrect/missed green/red/yellow).
+ */
+export function OptionTextImageContent({
+  image,
+  no,
+  text,
+  selected,
+  status = 'default',
+  testId,
+}: {
+  image?: ExerciseImageAsset;
+  no: number | string;
+  text: string;
+  selected?: boolean;
+  status?: OptionStatus;
+  testId?: string;
+}) {
+  const chipBg =
+    status === 'correct'
+      ? colorsV2.green100
+      : status === 'incorrect'
+        ? colorsV2.red100
+        : status === 'missed'
+          ? colorsV2.yellow100
+          : selected
+            ? colorsV2.blue100
+            : colorsV2.gray20;
+  const chipFg =
+    selected || status !== 'default' ? colorsV2.white100 : colorsV2.black70;
+  return (
+    <span
+      data-testid={testId}
+      style={{
+        display: 'grid',
+        gridTemplateRows: 'minmax(0, 1fr) max-content',
+        gap: 8,
+        height: '100%',
+      }}
+    >
+      {image ? (
+        <img
+          src={image.path}
+          alt={image.name ?? ''}
+          style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 4, aspectRatio: '4 / 3' }}
+        />
+      ) : null}
+      <span
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'auto minmax(0, 1fr)',
+          alignItems: 'center',
+          columnGap: 12,
+        }}
+      >
+        <span
+          className="wke-num-round"
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            alignItems: 'center',
+            width: 28,
+            height: 28,
+            backgroundColor: chipBg,
+            color: chipFg,
+            borderRadius: 32,
+            flexShrink: 0,
+            fontSize: 16,
+            lineHeight: '24px',
+            fontWeight: 600,
+          }}
+        >
+          {no}
+        </span>
+        <span
+          className="wke-opt-text"
+          style={{
+            fontSize: 16,
+            lineHeight: '24px',
+            fontWeight: 500,
+            color:
+              status === 'correct'
+                ? colorsV2.green100
+                : status === 'incorrect'
+                  ? colorsV2.red100
+                  : status === 'missed'
+                    ? colorsV2.yellow100
+                    : colorsV2.black100,
+          }}
+        >
+          {text}
+        </span>
+      </span>
+    </span>
   );
 }

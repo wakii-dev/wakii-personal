@@ -1,16 +1,29 @@
-// Fixtures batch 1 + batch 2 dùng chung cho exercise-renderers.spec.tsx +
-// parity spec — MỖI fixture tương ứng 1 doltech page; giá trị mô phỏng
+// Fixtures batch 1 + batch 2 + batch 3 dùng chung cho exercise-renderers.spec
+// .tsx + parity spec — MỖI fixture tương ứng 1 doltech page; giá trị mô phỏng
 // question content (không parse schema ở module này — types là TS structural,
 // sai shape sẽ nổ ngay khi renderer render trong spec).
 import type {
   AnyExerciseQuestion,
   CompletionSentenceArrangementQuestion,
   ConversationQuestion,
+  DictationGapFillMultipleChoiceQuestion,
+  DictationGapFillSelectionQuestion,
   DictationQuestion,
+  DictationConnectionAndRelationshipQuestion,
   DictationSentenceMainIdeaQuestion,
+  DictationSentenceMultipleChoiceQuestion,
   DictationWithArrangementQuestion,
+  DictationWithTextAreaQuestion,
+  DictationWordMultipleChoiceQuestion,
   ErrorDetectionQuestion,
   GapFillQuestion,
+  ListeningTestQuestion,
+  MatchingInfoQuestion,
+  MiniMentalModalQuestion,
+  MultipleChoiceQuestion,
+  NoteCompletionByParagraphQuestion,
+  NoteCompletionBySentenceQuestion,
+  NoteCompletionFullQuestionQuestion,
   RepeatingQuestion,
   RepeatingSimpleQuestion,
   SentenceArrangementQuestion,
@@ -450,7 +463,310 @@ export const dictationSentenceMainIdea: DictationSentenceMainIdeaQuestion = {
   isShuffleOption: true,
 };
 
-/** Toàn bộ 24 fixture theo renderer id — host dispatch test dùng. */
+// ── batch 3 (dictation-MC / listening / matching / note-completion) ──────────
+
+/** 25. dictation-sentence-multiple-choice — bubble avatar + 3 option. */
+export const dictationSentenceMultipleChoice: DictationSentenceMultipleChoiceQuestion = {
+  id: 'qe-dsmc',
+  type: 'dictation-sentence-multiple-choice',
+  title: 'Nghe câu và chọn nghĩa đúng',
+  audio: { url: 'https://cdn.example.com/audio/sentence-mc.mp3' },
+  avatar: { path: TINY_SVG, name: 'speaker' },
+  options: [
+    { key: 'o1', value: 'Cô ấy đi chợ' },
+    { key: 'o2', value: 'Cô ấy đi học' },
+    { key: 'o3', value: 'Cô ấy đi làm' },
+  ],
+  correctAnswers: ['o2'],
+};
+
+/** 26. dictation-word-multiple-choice — audio 92 + 4 option (2 cột). */
+export const dictationWordMultipleChoice: DictationWordMultipleChoiceQuestion = {
+  id: 'qe-dwmc',
+  type: 'dictation-word-multiple-choice',
+  title: 'Nghe và chọn từ bạn nghe được',
+  audio: { url: 'https://cdn.example.com/audio/word-mc.mp3' },
+  options: [
+    { key: 'w1', value: 'beautiful' },
+    { key: 'w2', value: 'bautiful' },
+    { key: 'w3', value: 'beautifl' },
+    { key: 'w4', value: 'beautyful' },
+  ],
+  correctAnswers: ['w1'],
+};
+
+/** 27. dictation-gap-fill-multiple-choice — câu khuyết trong bubble + 3 option. */
+export const dictationGapFillMultipleChoice: DictationGapFillMultipleChoiceQuestion = {
+  id: 'qe-dgfmc',
+  type: 'dictation-gap-fill-multiple-choice',
+  title: 'Nghe và chọn từ thích hợp',
+  audio: { url: 'https://cdn.example.com/audio/gap-mc.mp3' },
+  avatar: { path: TINY_SVG, name: 'teacher' },
+  words: [
+    { key: 't1', value: 'She', type: 'TEXT', meaning: 'cô ấy' },
+    { key: 'b1', value: 'drinks', type: 'BLANK' },
+    { key: 't2', value: 'coffee', type: 'TEXT' },
+    { key: 'p1', value: '.', type: 'PUNCTUATION' },
+  ],
+  options: [
+    { key: 'o1', value: 'drinks' },
+    { key: 'o2', value: 'eats' },
+    { key: 'o3', value: 'plays' },
+  ],
+  correctAnswers: ['o1'],
+};
+
+/** 28. dictation-gap-fill-selection — 2 blank + bank 4 từ (1 nhiễu). */
+export const dictationGapFillSelection: DictationGapFillSelectionQuestion = {
+  id: 'qe-dgfs',
+  type: 'dictation-gap-fill-selection',
+  title: 'Nghe và điền từ vào chỗ trống',
+  audio: { url: 'https://cdn.example.com/audio/gap-select.mp3' },
+  words: [
+    { key: 't1', value: 'I', type: 'TEXT' },
+    { key: 'b1', value: 'usually', type: 'BLANK' },
+    { key: 't2', value: 'go', type: 'TEXT' },
+    { key: 'b2', value: 'swimming', type: 'BLANK' },
+    { key: 'p1', value: '.', type: 'PUNCTUATION' },
+  ],
+  options: [
+    { key: 'o1', value: 'usually' },
+    { key: 'o2', value: 'swimming' },
+    { key: 'o3', value: 'never' },
+    { key: 'o4', value: 'running' },
+  ],
+  correctAnswers: [
+    { blankKey: 'b1', answers: ['o1', 'o3'] },
+    { blankKey: 'b2', answers: ['o2', 'o4'] },
+  ],
+};
+
+/** 29. dictation-with-text-area — nghe và viết lại câu. */
+export const dictationWithTextArea: DictationWithTextAreaQuestion = {
+  id: 'qe-dwta',
+  type: 'dictation-with-text-area',
+  title: 'Nghe và viết lại câu bằng tiếng Anh',
+  audio: { url: 'https://cdn.example.com/audio/rewrite.mp3' },
+  avatar: { path: TINY_SVG, name: 'speaker' },
+};
+
+/** 30. listening-test — player đầy đủ + 2 câu hỏi. */
+export const listeningTest: ListeningTestQuestion = {
+  id: 'qe-listening-test',
+  type: 'listening-test',
+  title: 'Nghe đoạn hội thoại và trả lời câu hỏi',
+  audio: { url: 'https://cdn.example.com/audio/conversation-full.mp3' },
+  questions: [
+    {
+      id: 'q1',
+      questionDetail: 'What does the woman want to buy?',
+      textType: 'short',
+      choiceType: 'single',
+      options: [
+        { key: 'a1', value: 'A shirt' },
+        { key: 'a2', value: 'Shoes' },
+      ],
+      correctAnswers: ['a1'],
+    },
+    {
+      id: 'q2',
+      questionDetail: 'Which colors are available?',
+      textType: 'short',
+      choiceType: 'multiple',
+      options: [
+        { key: 'b1', value: 'Blue' },
+        { key: 'b2', value: 'Red' },
+        { key: 'b3', value: 'Green' },
+      ],
+      correctAnswers: ['b1', 'b3'],
+    },
+  ],
+};
+
+/** 31. matching-info — 2 câu hỏi dropdown nối với 3 option. */
+export const matchingInfo: MatchingInfoQuestion = {
+  id: 'qe-matching-info',
+  type: 'matching-info',
+  title: 'Chọn thông tin phù hợp cho mỗi câu',
+  answerType: 'text',
+  textType: 'short',
+  options: [
+    { key: 'm1', value: 'Mary' },
+    { key: 'm2', value: 'Tom' },
+    { key: 'm3', value: 'Lisa' },
+  ],
+  questions: [
+    { key: 's1', value: 'Who likes swimming?' },
+    { key: 's2', value: 'Who plays the guitar?' },
+  ],
+  correctPairs: { s1: 'm2', s2: 'm1' },
+};
+
+/** 32. mini-mental-modal — 2 nhóm phân loại (intro + test per question). */
+export const miniMentalModal: MiniMentalModalQuestion = {
+  id: 'qe-mini-mental',
+  type: 'mini-mental-modal',
+  title: 'Phân loại đáp án',
+  questions: [
+    {
+      id: 'cat1',
+      categoryName: 'Trái cây',
+      image: { path: TINY_SVG, name: 'fruits' },
+      correctAnswers: [
+        { key: 'c1', value: 'apple' },
+        { key: 'c2', value: 'banana' },
+      ],
+      confusionAnswers: [
+        { key: 'x1', value: 'carrot' },
+        { key: 'x2', value: 'potato' },
+      ],
+    },
+    {
+      id: 'cat2',
+      categoryName: 'Rau củ',
+      image: { path: TINY_SVG, name: 'vegetables' },
+      correctAnswers: [
+        { key: 'x1', value: 'carrot' },
+        { key: 'x2', value: 'potato' },
+      ],
+      confusionAnswers: [
+        { key: 'c1', value: 'apple' },
+        { key: 'c2', value: 'banana' },
+      ],
+    },
+  ],
+};
+
+/** 33. multiple-choice — TEXT SHORT single (4 option). */
+export const multipleChoice: MultipleChoiceQuestion = {
+  id: 'qe-mc',
+  type: 'multiple-choice',
+  title: 'Chọn đáp án đúng',
+  answerType: 'text',
+  textType: 'short',
+  choiceType: 'single',
+  options: [
+    { key: 'o1', value: 'because' },
+    { key: 'o2', value: 'although' },
+    { key: 'o3', value: 'however' },
+    { key: 'o4', value: 'therefore' },
+  ],
+  correctAnswers: ['o2'],
+};
+
+/** 33b. multiple-choice — MULTIPLE toggle. */
+export const multipleChoiceMultiple: MultipleChoiceQuestion = {
+  ...multipleChoice,
+  choiceType: 'multiple',
+};
+
+/** 34. note-completion-by-paragraph — 1 đoạn 2 blank (PARAGRAPH). */
+export const noteCompletionByParagraph: NoteCompletionByParagraphQuestion = {
+  id: 'qe-ncp',
+  type: 'note-completion-by-paragraph',
+  title: 'Note ý chính 1 đoạn',
+  audio: { url: 'https://cdn.example.com/audio/note-paragraph.mp3' },
+  formType: 'paragraph',
+  contents: [
+    {
+      id: 'para1',
+      words: [
+        { key: 't1', value: 'Bees', type: 'TEXT' },
+        { key: 't2', value: 'make', type: 'TEXT' },
+        { key: 'b1', value: 'honey', type: 'BLANK' },
+        { key: 't3', value: 'from', type: 'TEXT' },
+        { key: 't4', value: 'flowers', type: 'TEXT' },
+        { key: 'p1', value: '.', type: 'PUNCTUATION' },
+      ],
+    },
+  ],
+};
+
+/** 34b. note-completion-by-paragraph — formType SENTENCES (2 dòng đánh số). */
+export const noteCompletionByParagraphSentences: NoteCompletionByParagraphQuestion = {
+  ...noteCompletionByParagraph,
+  formType: 'sentences',
+  contents: [
+    {
+      id: 'sent1',
+      words: [
+        { key: 'b1', value: 'honey', type: 'BLANK' },
+        { key: 't1', value: 'is', type: 'TEXT' },
+        { key: 't2', value: 'sweet', type: 'TEXT' },
+        { key: 'p1', value: '.', type: 'PUNCTUATION' },
+      ],
+    },
+    {
+      id: 'sent2',
+      words: [
+        { key: 't3', value: 'Bees', type: 'TEXT' },
+        { key: 't4', value: 'live', type: 'TEXT' },
+        { key: 'b2', value: 'together', type: 'BLANK' },
+        { key: 'p2', value: '.', type: 'PUNCTUATION' },
+      ],
+    },
+  ],
+};
+
+/** 35. note-completion-by-sentence — 1 câu 2 blank. */
+export const noteCompletionBySentence: NoteCompletionBySentenceQuestion = {
+  id: 'qe-ncs',
+  type: 'note-completion-by-sentence',
+  title: 'Nghe và hoàn thành câu',
+  audio: { url: 'https://cdn.example.com/audio/note-sentence.mp3' },
+  words: [
+    { key: 't1', value: 'The', type: 'TEXT' },
+    { key: 'b1', value: 'library', type: 'BLANK' },
+    { key: 't2', value: 'opens', type: 'TEXT' },
+    { key: 't3', value: 'at', type: 'TEXT' },
+    { key: 'b2', value: 'eight', type: 'BLANK' },
+    { key: 'p1', value: '.', type: 'PUNCTUATION' },
+  ],
+};
+
+/** 36. note-completion-full-question — 2 đoạn có title (mỗi đoạn 1 blank). */
+export const noteCompletionFullQuestion: NoteCompletionFullQuestionQuestion = {
+  id: 'qe-ncf',
+  type: 'note-completion-full-question',
+  title: 'Note ý chính nhiều đoạn',
+  audio: { url: 'https://cdn.example.com/audio/note-full.mp3' },
+  questions: [
+    {
+      id: 'part1',
+      title: 'B Laughing club',
+      formType: 'paragraph',
+      contents: [
+        {
+          id: 'part1-content',
+          words: [
+            { key: 't1', value: 'They', type: 'TEXT' },
+            { key: 'b1', value: 'laugh', type: 'BLANK' },
+            { key: 't2', value: 'together', type: 'TEXT' },
+            { key: 'p1', value: '.', type: 'PUNCTUATION' },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'part2',
+      title: 'B Yoga class',
+      formType: 'paragraph',
+      contents: [
+        {
+          id: 'part2-content',
+          words: [
+            { key: 't3', value: 'Members', type: 'TEXT' },
+            { key: 'b2', value: 'relax', type: 'BLANK' },
+            { key: 't4', value: 'deeply', type: 'TEXT' },
+            { key: 'p2', value: '.', type: 'PUNCTUATION' },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+/** Toàn bộ 36 fixture theo renderer id — host dispatch test dùng. */
 export const ALL_FIXTURES: Array<[string, AnyExerciseQuestion]> = [
   ['dictation', dictation],
   ['dictation-with-arrangement', dictationWithArrangement],
@@ -477,4 +793,17 @@ export const ALL_FIXTURES: Array<[string, AnyExerciseQuestion]> = [
   ['speaking-mini-mock-image', speakingMiniMockImage],
   ['dictation-connection-and-relationship', dictationConnectionAndRelationship],
   ['dictation-sentence-main-idea', dictationSentenceMainIdea],
+  // batch 3
+  ['dictation-sentence-multiple-choice', dictationSentenceMultipleChoice],
+  ['dictation-word-multiple-choice', dictationWordMultipleChoice],
+  ['dictation-gap-fill-multiple-choice', dictationGapFillMultipleChoice],
+  ['dictation-gap-fill-selection', dictationGapFillSelection],
+  ['dictation-with-text-area', dictationWithTextArea],
+  ['listening-test', listeningTest],
+  ['matching-info', matchingInfo],
+  ['mini-mental-modal', miniMentalModal],
+  ['multiple-choice', multipleChoice],
+  ['note-completion-by-paragraph', noteCompletionByParagraph],
+  ['note-completion-by-sentence', noteCompletionBySentence],
+  ['note-completion-full-question', noteCompletionFullQuestion],
 ];

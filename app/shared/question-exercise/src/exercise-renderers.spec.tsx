@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Interaction spec HOI-9 — mỗi renderer (batch 1 + batch 2): fixture
+// Interaction spec HOI-9 — mỗi renderer (batch 1 + batch 2 + batch 3): fixture
 // (fixtures.ts) → render qua host ExerciseRenderer → interaction thật
 // (user-event) → payload onChange đúng VALUE CONTRACT (registry chốt family:
 // string | ordered-ids | pairs-map | indexed-corrections | speech-ref).
@@ -16,10 +16,24 @@ import {
   conversation,
   dictation,
   dictationConnectionAndRelationship,
+  dictationGapFillMultipleChoice,
+  dictationGapFillSelection,
   dictationSentenceMainIdea,
+  dictationSentenceMultipleChoice,
   dictationWithArrangement,
+  dictationWithTextArea,
+  dictationWordMultipleChoice,
   errorDetection,
   gapFill,
+  listeningTest,
+  matchingInfo,
+  miniMentalModal,
+  multipleChoice,
+  multipleChoiceMultiple,
+  noteCompletionByParagraph,
+  noteCompletionByParagraphSentences,
+  noteCompletionBySentence,
+  noteCompletionFullQuestion,
   repeating,
   repeatingSimple,
   sentenceArrangement,
@@ -66,7 +80,7 @@ function StatefulHost({
 }
 
 describe('ExerciseRenderer host', () => {
-  it('dispatch đủ 24 type tới renderer đúng (không crash, có card đặc trưng)', () => {
+  it('dispatch đủ 36 type tới renderer đúng (không crash, có card đặc trưng)', () => {
     for (const [id, question] of ALL_FIXTURES) {
       const { unmount } = render(
         <ExerciseRenderer question={question} value={undefined} onChange={() => {}} />,
@@ -825,5 +839,382 @@ describe('DictationSentenceMainIdea', () => {
     await user.click(screen.getByTestId('main-idea-option-k2'));
     await user.click(screen.getByTestId('main-idea-filled-k1'));
     expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+// ═══ batch 3 (dictation-MC / listening / matching / note-completion) ═════════
+
+// ── 25. dictation-sentence-multiple-choice (string — replace) ────────────────
+
+describe('DictationSentenceMultipleChoice', () => {
+  it('bubble avatar 2 nút audio + click option → onChange optionKey; chọn khác → replace', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StatefulHost question={dictationSentenceMultipleChoice} onChangeSpy={onChange} />);
+    expect(screen.getByTestId('dsmc-audio-bubble')).toBeInTheDocument();
+    expect(screen.getByTestId('dsmc-audio-bubble-normal')).toBeInTheDocument();
+    expect(screen.getByTestId('dsmc-audio-bubble-slow')).toBeInTheDocument();
+    await user.click(screen.getByTestId('dsmc-option-o2'));
+    expect(onChange).toHaveBeenCalledWith('o2');
+    await user.click(screen.getByTestId('dsmc-option-o1'));
+    expect(onChange).toHaveBeenLastCalledWith('o1');
+  });
+
+  it('disabled → không chọn được', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <ExerciseRenderer question={dictationSentenceMultipleChoice} value="o2" onChange={onChange} disabled />,
+    );
+    await user.click(screen.getByTestId('dsmc-option-o1'));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+// ── 26. dictation-word-multiple-choice (string — replace) ────────────────────
+
+describe('DictationWordMultipleChoice', () => {
+  it('audio 92px + click option → onChange optionKey (replace)', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StatefulHost question={dictationWordMultipleChoice} onChangeSpy={onChange} />);
+    expect(screen.getByTestId('wke-audio-button-blue')).toBeInTheDocument();
+    await user.click(screen.getByTestId('dwmc-option-w1'));
+    expect(onChange).toHaveBeenCalledWith('w1');
+    await user.click(screen.getByTestId('dwmc-option-w4'));
+    expect(onChange).toHaveBeenLastCalledWith('w4');
+  });
+
+  it('disabled → không chọn được', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <ExerciseRenderer question={dictationWordMultipleChoice} value="w1" onChange={onChange} disabled />,
+    );
+    await user.click(screen.getByTestId('dwmc-option-w2'));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+// ── 27. dictation-gap-fill-multiple-choice (string — blank hiển thị option) ──
+
+describe('DictationGapFillMultipleChoice', () => {
+  it('click option → onChange optionKey; blank trong bubble hiển thị value đã chọn', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const first = render(
+      <StatefulHost question={dictationGapFillMultipleChoice} onChangeSpy={onChange} />,
+    );
+    expect(screen.getByTestId('dgfm-blank-b1')).toBeInTheDocument();
+    await user.click(screen.getByTestId('dgfm-option-o1'));
+    expect(onChange).toHaveBeenCalledWith('o1');
+    first.rerender(
+      <ExerciseRenderer question={dictationGapFillMultipleChoice} value="o1" onChange={onChange} />,
+    );
+    expect(screen.getByTestId('dgfm-blank-b1')).toHaveTextContent('drinks');
+  });
+
+  it('disabled → không chọn được', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <ExerciseRenderer question={dictationGapFillMultipleChoice} value="o1" onChange={onChange} disabled />,
+    );
+    await user.click(screen.getByTestId('dgfm-option-o2'));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+// ── 28. dictation-gap-fill-selection (pairs-map blankKey→optionKey) ──────────
+
+describe('DictationGapFillSelection', () => {
+  it('click chữ bank → điền blank đang chọn + tự nhảy blank chưa điền', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StatefulHost question={dictationGapFillSelection} onChangeSpy={onChange} />);
+    await user.click(screen.getByTestId('dgfs-option-o1')); // usually → b1
+    expect(onChange).toHaveBeenCalledWith({ b1: 'o1' });
+    await user.click(screen.getByTestId('dgfs-option-o2')); // swimming → b2 (auto-advance)
+    expect(onChange).toHaveBeenLastCalledWith({ b1: 'o1', b2: 'o2' });
+  });
+
+  it('click chữ đã điền → gỡ khỏi map + blank được chọn lại', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <ExerciseRenderer question={dictationGapFillSelection} value={{ b1: 'o1', b2: 'o2' }} onChange={onChange} />,
+    );
+    await user.click(within(screen.getByTestId('dgfs-blank-b1')).getByRole('button'));
+    expect(onChange).toHaveBeenCalledWith({ b2: 'o2' });
+  });
+
+  it('click ô trống → chọn blank đó; chữ kế điền vào blank vừa chọn', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StatefulHost question={dictationGapFillSelection} initial={{ b1: 'o1' }} onChangeSpy={onChange} />);
+    // blank kế tiếp sau auto-advance là b2 — chọn lại b1 (đã điền thì không; dùng b2 trống)
+    await user.click(screen.getByTestId('dgfs-blank-b2'));
+    await user.click(screen.getByTestId('dgfs-option-o3')); // never → b2 (đang chọn)
+    expect(onChange).toHaveBeenLastCalledWith({ b1: 'o1', b2: 'o3' });
+  });
+
+  it('disabled → không đặt, không gỡ', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <ExerciseRenderer question={dictationGapFillSelection} value={{ b1: 'o1' }} onChange={onChange} disabled />,
+    );
+    await user.click(screen.getByTestId('dgfs-option-o2'));
+    await user.click(within(screen.getByTestId('dgfs-blank-b1')).getByRole('button'));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+// ── 29. dictation-with-text-area (string) ────────────────────────────────────
+
+describe('DictationWithTextArea', () => {
+  it('bubble avatar + gõ textarea → onChange string', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StatefulHost question={dictationWithTextArea} onChangeSpy={onChange} />);
+    expect(screen.getByTestId('dwta-audio-bubble')).toBeInTheDocument();
+    const textarea = screen.getByTestId('dwta-writing-text-area').querySelector('textarea')!;
+    expect(textarea).toHaveAttribute('placeholder', 'Nhập câu viết lại bằng tiếng Anh');
+    await user.type(textarea, 'She drinks coffee.');
+    expect(onChange).toHaveBeenLastCalledWith('She drinks coffee.');
+  });
+
+  it('disabled → readonly', () => {
+    render(<ExerciseRenderer question={dictationWithTextArea} value="x" onChange={() => {}} disabled />);
+    expect(screen.getByTestId('dwta-writing-text-area').querySelector('textarea')).toHaveAttribute('readonly');
+  });
+});
+
+// ── 30. listening-test (pairs-map `${questionId}:${optionKey}` → optionKey) ──
+
+describe('ListeningTest', () => {
+  it('player đầy đủ + SINGLE: chọn option → cell entry; chọn option khác → replace trong câu', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StatefulHost question={listeningTest} onChangeSpy={onChange} />);
+    expect(screen.getByTestId('listening-test-audio-full')).toBeInTheDocument();
+    await user.click(screen.getByTestId('listening-test-option-q1-a1'));
+    expect(onChange).toHaveBeenCalledWith({ 'q1:a1': 'a1' });
+    await user.click(screen.getByTestId('listening-test-option-q1-a2'));
+    expect(onChange).toHaveBeenLastCalledWith({ 'q1:a2': 'a2' }); // replace, không giữ a1
+  });
+
+  it('MULTIPLE: toggle — thêm rồi bấm lại → gỡ; không ảnh hưởng câu khác', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <StatefulHost
+        question={listeningTest}
+        initial={{ 'q1:a1': 'a1' }}
+        onChangeSpy={onChange}
+      />,
+    );
+    await user.click(screen.getByTestId('listening-test-option-q2-b1'));
+    expect(onChange).toHaveBeenLastCalledWith({ 'q1:a1': 'a1', 'q2:b1': 'b1' });
+    await user.click(screen.getByTestId('listening-test-option-q2-b3'));
+    expect(onChange).toHaveBeenLastCalledWith({ 'q1:a1': 'a1', 'q2:b1': 'b1', 'q2:b3': 'b3' });
+    await user.click(screen.getByTestId('listening-test-option-q2-b1'));
+    expect(onChange).toHaveBeenLastCalledWith({ 'q1:a1': 'a1', 'q2:b3': 'b3' });
+  });
+
+  it('chip số câu answered → blue100 (inline style); disabled → không chọn', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <ExerciseRenderer
+        question={listeningTest}
+        value={{ 'q1:a1': 'a1' }}
+        onChange={onChange}
+        disabled
+      />,
+    );
+    const chip = screen.getByTestId('listening-test-item-q1').querySelector('.question-number') as HTMLElement;
+    expect(chip.style.backgroundColor).not.toBe('');
+    await user.click(screen.getByTestId('listening-test-option-q2-b1'));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+// ── 31. matching-info (pairs-map questionKey→answerKey) ──────────────────────
+
+describe('MatchingInfo', () => {
+  it('chip option readonly + dropdown chọn → onChange {questionKey: answerKey}; đổi → replace', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StatefulHost question={matchingInfo} onChangeSpy={onChange} />);
+    expect(screen.getAllByTestId(/^matching-info-option-/)).toHaveLength(3);
+    await user.selectOptions(screen.getByTestId('matching-info-dropdown-s1-select'), 'm2');
+    expect(onChange).toHaveBeenCalledWith({ s1: 'm2' });
+    await user.selectOptions(screen.getByTestId('matching-info-dropdown-s2-select'), 'm1');
+    expect(onChange).toHaveBeenLastCalledWith({ s1: 'm2', s2: 'm1' });
+    await user.selectOptions(screen.getByTestId('matching-info-dropdown-s1-select'), 'm3');
+    expect(onChange).toHaveBeenLastCalledWith({ s1: 'm3', s2: 'm1' }); // replace
+  });
+
+  it('disabled → select không tương tác', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <ExerciseRenderer question={matchingInfo} value={{ s1: 'm1' }} onChange={onChange} disabled />,
+    );
+    expect(screen.getByTestId('matching-info-dropdown-s1-select')).toBeDisabled();
+    await user.selectOptions(screen.getByTestId('matching-info-dropdown-s1-select'), 'm2');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+// ── 32. mini-mental-modal (pairs-map `${questionId}:${optionKey}`) ───────────
+
+describe('MiniMentalModal', () => {
+  it('intro → "Tiếp tục" vào câu 1; toggle option → pairs-map entry thêm/bớt', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StatefulHost question={miniMentalModal} onChangeSpy={onChange} />);
+    expect(screen.getByTestId('mini-mental-modal-intro')).toBeInTheDocument();
+    expect(screen.getAllByTestId(/^mini-mental-modal-intro-/)).toHaveLength(2);
+    await user.click(screen.getByTestId('mini-mental-modal-continue'));
+    expect(screen.getByTestId('mini-mental-modal-test')).toBeInTheDocument();
+    expect(screen.getByTestId('mini-mental-modal-process-tag')).toHaveTextContent('0 / 2');
+    await user.click(screen.getByTestId('mini-mental-modal-option-c1'));
+    expect(onChange).toHaveBeenCalledWith({ 'cat1:c1': 'c1' });
+    await user.click(screen.getByTestId('mini-mental-modal-option-c1'));
+    expect(onChange).toHaveBeenLastCalledWith({}); // toggle gỡ
+  });
+
+  it('"Tiếp tục" câu cuối → về intro (mock engine flow); disabled → không toggle', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const first = render(
+      <StatefulHost question={miniMentalModal} onChangeSpy={onChange} />,
+    );
+    await user.click(screen.getByTestId('mini-mental-modal-continue'));
+    // canCheck (doltech): chưa chọn gì → nút next disabled
+    expect(screen.getByTestId('mini-mental-modal-next')).toBeDisabled();
+    await user.click(screen.getByTestId('mini-mental-modal-option-c2'));
+    await user.click(screen.getByTestId('mini-mental-modal-next')); // → cat2
+    expect(screen.getByTestId('mini-mental-modal-process-tag')).toHaveTextContent('0 / 2');
+    await user.click(screen.getByTestId('mini-mental-modal-option-x1'));
+    await user.click(screen.getByTestId('mini-mental-modal-next')); // câu cuối → hoàn thành về intro
+    expect(screen.getByTestId('mini-mental-modal-intro')).toBeInTheDocument();
+    first.unmount();
+    const disabledSpy = vi.fn();
+    render(<ExerciseRenderer question={miniMentalModal} value={undefined} onChange={disabledSpy} disabled />);
+    await user.click(screen.getByTestId('mini-mental-modal-continue'));
+    await user.click(screen.getByTestId('mini-mental-modal-option-c1'));
+    expect(disabledSpy).not.toHaveBeenCalled();
+  });
+});
+
+// ── 33. multiple-choice (ordered-ids — SINGLE replace / MULTIPLE toggle) ─────
+
+describe('MultipleChoice', () => {
+  it('TEXT SINGLE: click → [key] replace; MULTIPLE: toggle thêm/gỡ', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const single = render(<StatefulHost question={multipleChoice} onChangeSpy={onChange} />);
+    await user.click(screen.getByTestId('mc-option-o2'));
+    expect(onChange).toHaveBeenCalledWith(['o2']);
+    await user.click(screen.getByTestId('mc-option-o4'));
+    expect(onChange).toHaveBeenLastCalledWith(['o4']); // replace
+    single.unmount();
+    render(<StatefulHost question={multipleChoiceMultiple} initial={['o2']} onChangeSpy={onChange} />);
+    await user.click(screen.getByTestId('mc-option-o4'));
+    expect(onChange).toHaveBeenLastCalledWith(['o2', 'o4']);
+    await user.click(screen.getByTestId('mc-option-o2'));
+    expect(onChange).toHaveBeenLastCalledWith(['o4']); // toggle gỡ
+  });
+
+  it('disabled → không chọn được', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<ExerciseRenderer question={multipleChoice} value={['o1']} onChange={onChange} disabled />);
+    await user.click(screen.getByTestId('mc-option-o2'));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+// ── 34. note-completion-by-paragraph (pairs-map blankKey→answer) ─────────────
+
+describe('NoteCompletionByParagraph', () => {
+  it('PARAGRAPH: gõ blank → onChange {blankKey: answer}; player đầy đủ có mặt', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StatefulHost question={noteCompletionByParagraph} onChangeSpy={onChange} />);
+    expect(screen.getByTestId('note-completion-by-paragraph-card-audio-full')).toBeInTheDocument();
+    await user.type(screen.getByTestId('ncp-blank-b1'), 'honey');
+    expect(onChange).toHaveBeenLastCalledWith({ b1: 'honey' });
+  });
+
+  it('SENTENCES: dòng đánh số + blank riêng theo content', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StatefulHost question={noteCompletionByParagraphSentences} onChangeSpy={onChange} />);
+    const rows = screen.getAllByText(/\d+\./);
+    expect(rows.length).toBe(2);
+    await user.type(screen.getByTestId('ncp-blank-b2'), 'together');
+    expect(onChange).toHaveBeenLastCalledWith({ b2: 'together' });
+  });
+
+  it('disabled → blank readonly', () => {
+    render(
+      <ExerciseRenderer question={noteCompletionByParagraph} value={{ b1: 'honey' }} onChange={() => {}} disabled />,
+    );
+    expect(screen.getByTestId('ncp-blank-b1')).toHaveAttribute('readonly');
+  });
+});
+
+// ── 35. note-completion-by-sentence (pairs-map) ──────────────────────────────
+
+describe('NoteCompletionBySentence', () => {
+  it('gõ 2 blank → onChange map; xóa trắng → remove key', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StatefulHost question={noteCompletionBySentence} onChangeSpy={onChange} />);
+    await user.type(screen.getByTestId('ncs-blank-b1'), 'library');
+    expect(onChange).toHaveBeenLastCalledWith({ b1: 'library' });
+    await user.type(screen.getByTestId('ncs-blank-b2'), 'eight');
+    expect(onChange).toHaveBeenLastCalledWith({ b1: 'library', b2: 'eight' });
+    await user.clear(screen.getByTestId('ncs-blank-b1'));
+    expect(onChange).toHaveBeenLastCalledWith({ b2: 'eight' });
+  });
+
+  it('disabled → readonly', () => {
+    render(
+      <ExerciseRenderer question={noteCompletionBySentence} value={{ b1: 'library' }} onChange={() => {}} disabled />,
+    );
+    expect(screen.getByTestId('ncs-blank-b1')).toHaveAttribute('readonly');
+  });
+});
+
+// ── 36. note-completion-full-question (pairs-map blankKey→answer phẳng) ──────
+
+describe('NoteCompletionFullQuestion', () => {
+  it('header "Đoạn N" + title; gõ blank 2 đoạn → 1 map phẳng', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StatefulHost question={noteCompletionFullQuestion} onChangeSpy={onChange} />);
+    expect(screen.getByText('Đoạn 1')).toBeInTheDocument();
+    expect(screen.getByText('Đoạn 2')).toBeInTheDocument();
+    await user.type(screen.getByTestId('ncf-part1-blank-b1'), 'laugh');
+    expect(onChange).toHaveBeenLastCalledWith({ b1: 'laugh' });
+    await user.type(screen.getByTestId('ncf-part2-blank-b2'), 'relax');
+    expect(onChange).toHaveBeenLastCalledWith({ b1: 'laugh', b2: 'relax' });
+  });
+
+  it('disabled → blank readonly', () => {
+    render(
+      <ExerciseRenderer
+        question={noteCompletionFullQuestion}
+        value={{ b1: 'laugh' }}
+        onChange={() => {}}
+        disabled
+      />,
+    );
+    expect(screen.getByTestId('ncf-part1-blank-b1')).toHaveAttribute('readonly');
   });
 });

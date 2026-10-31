@@ -54,7 +54,7 @@ export function Dictation({ question, value, onChange, disabled }: ExerciseRende
   const blankAnswers = blankTokensOf(asText(value), q.words);
 
   const emit = (blankIndex: number, next: string) => {
-    const tokens = [...blankAnswers];
+    const tokens: Array<string | undefined> = [...blankAnswers];
     tokens[blankIndex] = next.trim() === '' ? undefined : next.trim();
     const parts: string[] = [];
     let cursor = 0;

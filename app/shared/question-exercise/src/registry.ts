@@ -7,7 +7,7 @@
 // trong types.ts — spec chốt 2 nguồn không được lệch nhau).
 // ─────────────────────────────────────────────────────────────────────────────
 
-import type { ExerciseQuestionType, ExerciseValueContract } from './types';
+import type { ExerciseValueContract } from './types';
 
 /**
  * Props chung của mọi renderer exercise — controlled `value`/`onChange` đúng

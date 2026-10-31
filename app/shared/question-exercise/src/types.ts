@@ -1,13 +1,15 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // @wakii/question-exercise — types (HOI-9): batch 1 (12 interactive types)
-// + batch 2 (12 types audio-family — port 1:1 doltech question-pages).
+// + batch 2 (12 types audio-family — port 1:1 doltech question-pages)
+// + batch 3 (12 types dictation-MC / listening-test / matching-info /
+// mini-mental-modal / multiple-choice / note-completion-*).
 //
 // Nguồn spec (READ-ONLY): doltech libs/domains/exercise-v2/src/lib/do-exercise/
 //  - Engine: DoExercise.tsx + shared/utils/constants.ts (ExerciseTestTypeEnum)
 //    — flow page Loading → Introduction → {Question | Break | Text}* →
 //    Conclusion (→ Ending). MAX_REDO_ATTEMPT = 2 lấy từ app entry
 //    apps/course-exercise-v2/pages/user-exercise/[exerciseId]/index.tsx.
-//  - 24 question-pages/*/ (mỗi renderer ghi anchor file doltech ở header).
+//  - 36 question-pages/*/ (mỗi renderer ghi anchor file doltech ở header).
 //
 // Word-shape chung theo doltech shared/utils/page-types/common-types.ts:
 // script/passage là dãy word {key, value, type} với type ∈ TEXT | PUNCTUATION
@@ -74,7 +76,7 @@ export interface ExerciseAudioAsset {
   url: string;
 }
 
-// ── 24 question types (batch 1 + batch 2) ────────────────────────────────────
+// ── 36 question types (batch 1 + batch 2 + batch 3) ──────────────────────────
 
 export const EXERCISE_QUESTION_TYPES = [
   // batch 1 (HOI-9)
@@ -103,6 +105,19 @@ export const EXERCISE_QUESTION_TYPES = [
   'speaking-mini-mock-image',
   'dictation-connection-and-relationship',
   'dictation-sentence-main-idea',
+  // batch 3 (dictation-MC + listening/matching + note-completion — thứ tự brief)
+  'dictation-sentence-multiple-choice',
+  'dictation-word-multiple-choice',
+  'dictation-gap-fill-multiple-choice',
+  'dictation-gap-fill-selection',
+  'dictation-with-text-area',
+  'listening-test',
+  'matching-info',
+  'mini-mental-modal',
+  'multiple-choice',
+  'note-completion-by-paragraph',
+  'note-completion-by-sentence',
+  'note-completion-full-question',
 ] as const;
 
 export type ExerciseQuestionType = (typeof EXERCISE_QUESTION_TYPES)[number];
@@ -504,6 +519,232 @@ export interface DictationSentenceMainIdeaQuestion extends QuestionBase {
   isShuffleOption?: boolean;
 }
 
+// ── batch 3 (dictation-MC / listening-test / matching-info / mini-mental-modal
+//    / multiple-choice / note-completion-*) ─────────────────────────────────────
+
+/**
+ * 25. DictationSentenceMultipleChoice — DictationSentenceMultipleChoicePage
+ * (BlockItemDictationSentenceMultipleChoiceAudio profile AVATAR —
+ * ExerciseAudioBubbleAvatar bubble avatar + 2 nút 40×40 thường/chậm trong
+ * BubbleAudio padding 16px 24px divider neutral20 — + AnswerSelection):
+ * option cards grid 1 cột gap 12 paddingTop 40, chọn 1 (setUserAnswers
+ * replace — doltech userAnswers [{answerKey}]).
+ * Value contract (HOI-9): string — optionKey đã chọn.
+ */
+export interface DictationSentenceMultipleChoiceQuestion extends QuestionBase {
+  type: 'dictation-sentence-multiple-choice';
+  audio?: ExerciseAudioAsset;
+  /** profile AVATAR (doltech profile.type=AVATAR; CHARACTER branch animate — chưa port). */
+  avatar?: ExerciseImageAsset;
+  options: ExerciseOption[];
+  correctAnswers?: string[];
+}
+
+/**
+ * 26. DictationWordMultipleChoice — DictationWordMultipleChoicePage
+ * (BlockItemDictationWordMultipleChoiceAudio — AudioButtonBlueStyleAnimate
+ * WithoutStore 92px + AnswerSelection): audio tròn 92 + option cards grid
+ * `minmax(0,1fr)` gap 12 (≥744 2 cột — responsive-first giữ desktop), chọn 1.
+ * Value contract (HOI-9): string — optionKey đã chọn.
+ */
+export interface DictationWordMultipleChoiceQuestion extends QuestionBase {
+  type: 'dictation-word-multiple-choice';
+  audio?: ExerciseAudioAsset;
+  options: ExerciseOption[];
+  correctAnswers?: string[];
+}
+
+/**
+ * 27. DictationGapFillMultipleChoice — DictationGapFillMultipleChoicePage
+ * (BlockItemDictationGapFillMultipleChoiceAudio — ExerciseSpeechBubbleAvatar
+ * Layout bubble chứa ItemAudioGapFillMultipleChoiceLine: loa 24 + word flow,
+ * BLANK hiển thị đáp án đã chọn qua ExerciseTextBlankText + AnswerSelection
+ * grid gap 12 (≥744 2 cột)): nghe câu khuyết, chọn option thay thế blank.
+ * Value contract (HOI-9): string — optionKey đã chọn.
+ */
+export interface DictationGapFillMultipleChoiceQuestion extends QuestionBase {
+  type: 'dictation-gap-fill-multiple-choice';
+  audio?: ExerciseAudioAsset;
+  avatar?: ExerciseImageAsset;
+  /** Câu có blank (doltech words; blanks[0] là ô thay bằng option). */
+  words: ExerciseWord[];
+  options: ExerciseOption[];
+  correctAnswers?: string[];
+}
+
+/**
+ * 28. DictationGapFillSelection — DictationGapFillSelectionPage
+ * (ItemAudioGapFillLine + ExerciseTextBlankSelection + WordOptionSelection):
+ * câu nhiều blank — bấm ô trống (89×48) CHỌN blank, bấm chữ ở bank ĐIỀN vào
+ * blank đang chọn rồi tự nhảy blank chưa điền kế tiếp, bấm chữ đã điền GỠ.
+ * Value contract (HOI-9): pairs-map — Record<blankKey, optionKey>
+ * (doltech userAnswers [{blankKey, answerKey}]).
+ */
+export interface DictationGapFillSelectionQuestion extends QuestionBase {
+  type: 'dictation-gap-fill-selection';
+  audio?: ExerciseAudioAsset;
+  words: ExerciseWord[];
+  options: ExerciseOption[];
+  /** Đáp án — doltech correctAnswers [{blankKey, answers[]}] (nhiều Method nhận). */
+  correctAnswers?: Array<{ blankKey: string; answers: string[] }>;
+}
+
+/**
+ * 29. DictationWithTextArea — DictationWithTextAreaPage
+ * (BlockItemDictationWithTextAreaAudio profile AVATAR — ExerciseAudioBubble
+ * Avatar + BlockItemDictationWithTextAreaAnswer — WritingTextContent:
+ * container min-height 164 padding 20px 24px radius 12 viền 1px gray40,
+ * textarea 500/16-24 rows 5). Value contract (HOI-9): string — text đã nhập.
+ */
+export interface DictationWithTextAreaQuestion extends QuestionBase {
+  type: 'dictation-with-text-area';
+  audio?: ExerciseAudioAsset;
+  avatar?: ExerciseImageAsset;
+  /** Mặc định doltech "Nhập câu viết lại bằng tiếng Anh". */
+  placeholder?: string;
+}
+
+/**
+ * 30. ListeningTest — ListeningTestPage (ExerciseAudioFull + BlockList
+ * ListeningTestAnswers): player đầy đủ (±15s / play-pause / progress + time /
+ * speed 1x-0.75x — playback mock) + danh sách câu hỏi (chip số 28×28 nền
+ * black80 → answered blue100, questionText bold/20-28, options grid gap 16 —
+ * SHORT ≥744 2 cột, divider 1px neutral20 space 32 giữa các câu). doltech
+ * setUserAnswers: SINGLE replace answers của questionId, MULTIPLE toggle.
+ * Value contract (HOI-9): pairs-map — Record<`${questionId}:${optionKey}`,
+ * optionKey> — mỗi entry = 1 ô đã chọn (MULTIPLE = nhiều entry cùng
+ * questionId; key composite vì option key chỉ unique trong 1 câu).
+ */
+export interface ListeningTestQuestionItem {
+  id: string;
+  /** Đề của câu (doltech questionDetail). */
+  questionDetail: string;
+  options: ExerciseOption[];
+  textType?: 'short' | 'long';
+  choiceType?: 'single' | 'multiple';
+  correctAnswers?: string[];
+}
+export interface ListeningTestQuestion extends QuestionBase {
+  type: 'listening-test';
+  audio?: ExerciseAudioAsset;
+  questions: ListeningTestQuestionItem[];
+}
+
+/** Option của matching-info / multiple-choice — có thể kèm ảnh (doltech MediaInfo). */
+export interface OptionWithImage extends ExerciseOption {
+  image?: ExerciseImageAsset;
+}
+
+/**
+ * 31. MatchingInfo — MatchingInfoPage (BlockItemMatchingInfoAnswer theo
+ * answer.type: TEXT SHORT — hàng `label 176px | LineConnector 92px | dropdown`
+ * column-gap 48; LONG — label + dropdown full; AUDIO/IMAGE — chip readonly
+ * tương ứng): mỗi question chọn 1 option qua ExerciseFieldDropdownText
+ * (setUserAnswers(questionKey, answerKey) — replace).
+ * Value contract (HOI-9): pairs-map — Record<questionKey, answerKey>.
+ */
+export interface MatchingInfoQuestionItem {
+  key: string;
+  value: string;
+}
+export interface MatchingInfoQuestion extends QuestionBase {
+  type: 'matching-info';
+  answerType: 'text' | 'audio' | 'image';
+  textType?: 'short' | 'long';
+  options: Array<OptionWithImage & { audio?: ExerciseAudioAsset }>;
+  questions: MatchingInfoQuestionItem[];
+  /** Đáp án questionKey → optionKey (khi có dữ liệu chấm). */
+  correctPairs?: Record<string, string>;
+}
+
+/**
+ * 32. MiniMentalModal — MiniMentalModalPage (Intro — H1 + IntroCategoryItem
+ * grid 3 cột ≥744 (tag blue10 + image max-height 200) → Test per question:
+ * BlockItemMiniMentalModalQuestion (H1 "Chọn N đáp án phù hợp với {category}"
+ * + ProcessTag count/total) + BlockItemMiniMentalModalAnswer grid 2 cột
+ * columnGap 12/20 rowGap 8 — TOGGLE nhiều đáp án (correct + confusion trộn),
+ * checked → readonly; footer "Kiểm tra" → correct/incorrect → câu kế).
+ * wakii: intro + step question nội bộ renderer (mock engine flow), chưa có
+ * bước chấm (engine). Value contract (HOI-9): pairs-map — Record<
+ * `${questionId}:${optionKey}`, optionKey> (toggle thêm/bớt entry).
+ */
+export interface MiniMentalModalQuestionItem {
+  id: string;
+  categoryName: string;
+  image?: ExerciseImageAsset;
+  correctAnswers: ExerciseOption[];
+  confusionAnswers?: ExerciseOption[];
+}
+export interface MiniMentalModalQuestion extends QuestionBase {
+  type: 'mini-mental-modal';
+  questions: MiniMentalModalQuestionItem[];
+  /** Intro H1 — mặc định chuỗi doltech "Trong bài tập này hãy cùng DOL...". */
+  introText?: string;
+}
+
+/**
+ * 33. MultipleChoice — MultipleChoicePage (BlockItemMultipleChoiceAnswer
+ * AnswerSelection theo answer.type TEXT (SHORT ≥744 2 cột / LONG 1 cột) |
+ * AUDIO (ExerciseOptionAudioNumber — bấm option phát audio option đó) |
+ * IMAGE (ExerciseOptionContentTextImage — ảnh aspect 4/3 + số tròn 28×28)):
+ * choiceType SINGLE → replace, MULTIPLE → toggle (isVoiced chỉ mock).
+ * Value contract (HOI-9): ordered-ids — mảng optionKey đã chọn (SINGLE length
+ * ≤ 1; MULTIPLE theo thứ tự bấm — như dictation-connection-and-relationship).
+ */
+export interface MultipleChoiceQuestion extends QuestionBase {
+  type: 'multiple-choice';
+  answerType?: 'text' | 'audio' | 'image';
+  textType?: 'short' | 'long';
+  choiceType?: 'single' | 'multiple';
+  /** doltech isVoiced — phát đọc option khi chọn (speech infra pending — mock no-op). */
+  isVoiced?: boolean;
+  options: OptionWithImage[];
+  correctAnswers?: string[];
+}
+
+/**
+ * 34/35/36. NoteCompletion family — NoteCompletionByParagraphPage /
+ * NoteCompletionBySentencePage / NoteCompletionFullQuestionPage
+ * (ExerciseAudioListeningExercise LONG — AudioFull player + completion form
+ * Slate BLANK inline = ExerciseFieldLineText min-width 64):
+ *  - by-paragraph: completionForm PARAGRAPH (block text) | SENTENCES (dòng
+ *    đánh số `1.` regular/14-20 black40).
+ *  - by-sentence: 1 câu đơn (completionForm.content).
+ *  - full-question: nhiều đoạn — header "Đoạn N" medium/14-20 black60 + title
+ *    ExerciseH2.
+ * Nội dung doltech là Slate editor JSON — wakii shape bằng words (BLANK là ô
+ * điền, blankKey unique trong whole question). Value contract (HOI-9):
+ * pairs-map — Record<blankKey, answer>.
+ */
+export interface NoteCompletionFormContent {
+  id: string;
+  words: ExerciseWord[];
+}
+export interface NoteCompletionByParagraphQuestion extends QuestionBase {
+  type: 'note-completion-by-paragraph';
+  audio?: ExerciseAudioAsset;
+  /** doltech ExerciseNoteTypeEnum — mặc định PARAGRAPH. */
+  formType?: 'paragraph' | 'sentences';
+  contents: NoteCompletionFormContent[];
+}
+export interface NoteCompletionBySentenceQuestion extends QuestionBase {
+  type: 'note-completion-by-sentence';
+  audio?: ExerciseAudioAsset;
+  /** 1 câu duy nhất (doltech completionForm.content). */
+  words: ExerciseWord[];
+}
+export interface NoteCompletionFullQuestionItem {
+  id: string;
+  title?: string;
+  formType?: 'paragraph' | 'sentences';
+  contents: NoteCompletionFormContent[];
+}
+export interface NoteCompletionFullQuestionQuestion extends QuestionBase {
+  type: 'note-completion-full-question';
+  audio?: ExerciseAudioAsset;
+  questions: NoteCompletionFullQuestionItem[];
+}
+
 export type AnyExerciseQuestion =
   | DictationQuestion
   | DictationWithArrangementQuestion
@@ -527,7 +768,20 @@ export type AnyExerciseQuestion =
   | SpeakingMiniMockCueCardQuestion
   | SpeakingMiniMockImageQuestion
   | DictationConnectionAndRelationshipQuestion
-  | DictationSentenceMainIdeaQuestion;
+  | DictationSentenceMainIdeaQuestion
+  // batch 3
+  | DictationSentenceMultipleChoiceQuestion
+  | DictationWordMultipleChoiceQuestion
+  | DictationGapFillMultipleChoiceQuestion
+  | DictationGapFillSelectionQuestion
+  | DictationWithTextAreaQuestion
+  | ListeningTestQuestion
+  | MatchingInfoQuestion
+  | MiniMentalModalQuestion
+  | MultipleChoiceQuestion
+  | NoteCompletionByParagraphQuestion
+  | NoteCompletionBySentenceQuestion
+  | NoteCompletionFullQuestionQuestion;
 
 // ── Value contracts (HOI-9) ──────────────────────────────────────────────────
 
@@ -566,13 +820,26 @@ export const EXERCISE_VALUE_CONTRACTS: Record<ExerciseQuestionType, ExerciseValu
   'speaking-mini-mock-image': 'speech-ref',
   'dictation-connection-and-relationship': 'ordered-ids',
   'dictation-sentence-main-idea': 'ordered-ids',
+  // batch 3
+  'dictation-sentence-multiple-choice': 'string',
+  'dictation-word-multiple-choice': 'string',
+  'dictation-gap-fill-multiple-choice': 'string',
+  'dictation-gap-fill-selection': 'pairs-map',
+  'dictation-with-text-area': 'string',
+  'listening-test': 'pairs-map',
+  'matching-info': 'pairs-map',
+  'mini-mental-modal': 'pairs-map',
+  'multiple-choice': 'ordered-ids',
+  'note-completion-by-paragraph': 'pairs-map',
+  'note-completion-by-sentence': 'pairs-map',
+  'note-completion-full-question': 'pairs-map',
 };
 
 /** dictation / word-scramble / multiple-choice / text-area family — text hoặc optionKey. */
 export type TextValue = string;
 /** arrangement family / connection-and-relationship / main-idea — mảng option key theo thứ tự. */
 export type OrderedIdsValue = string[];
-/** pairs-map — blankKey→answer | optionKey→matchKey | positionKey→optionKey | itemKey→answer | sentenceId→speechRef. */
+/** pairs-map — blankKey→answer | optionKey→matchKey | positionKey→optionKey | itemKey→answer | sentenceId→speechRef | composite key (listening-test/mini-mental-modal `${questionId}:${optionKey}`→optionKey). */
 export type PairsMapValue = Record<string, string>;
 /** error-detection — {index, correction}[] theo thứ tự ô lỗi. */
 export interface IndexedCorrection {

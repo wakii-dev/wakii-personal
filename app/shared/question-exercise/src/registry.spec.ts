@@ -1,5 +1,6 @@
-// Registry contract HOI-9 — 24 renderer (batch 1 + batch 2) + value contracts
-// (2 nguồn không được lệch: registry def ↔ EXERCISE_VALUE_CONTRACTS types.ts).
+// Registry contract HOI-9 — 36 renderer (batch 1 + batch 2 + batch 3) + value
+// contracts (2 nguồn không được lệch: registry def ↔ EXERCISE_VALUE_CONTRACTS
+// types.ts).
 import { describe, it, expect } from 'vitest';
 
 import {
@@ -42,6 +43,19 @@ const EXPECTED_KEYS: Record<ExerciseQuestionType, string> = {
   'speaking-mini-mock-image': 'SpeakingMiniMockImage',
   'dictation-connection-and-relationship': 'DictationConnectionAndRelationship',
   'dictation-sentence-main-idea': 'DictationSentenceMainIdea',
+  // batch 3
+  'dictation-sentence-multiple-choice': 'DictationSentenceMultipleChoice',
+  'dictation-word-multiple-choice': 'DictationWordMultipleChoice',
+  'dictation-gap-fill-multiple-choice': 'DictationGapFillMultipleChoice',
+  'dictation-gap-fill-selection': 'DictationGapFillSelection',
+  'dictation-with-text-area': 'DictationWithTextArea',
+  'listening-test': 'ListeningTest',
+  'matching-info': 'MatchingInfo',
+  'mini-mental-modal': 'MiniMentalModal',
+  'multiple-choice': 'MultipleChoice',
+  'note-completion-by-paragraph': 'NoteCompletionByParagraph',
+  'note-completion-by-sentence': 'NoteCompletionBySentence',
+  'note-completion-full-question': 'NoteCompletionFullQuestion',
 };
 
 // ── Surface (mirror question/registry.spec.ts) ───────────────────────────────
@@ -78,12 +92,12 @@ describe('exercise renderer registry (surface)', () => {
   });
 });
 
-// ── 24 renderer (batch 1 + batch 2) ──────────────────────────────────────────
+// ── 36 renderer (batch 1 + batch 2 + batch 3) ─────────────────────────────────────────────────────────────────────────
 
-describe('24 exercise renderer (registerAllExerciseRenderers)', () => {
+describe('36 exercise renderer (registerAllExerciseRenderers)', () => {
   registerAllExerciseRenderers(); // idempotent
 
-  it('đủ 24 id — không thiếu, không thừa (so EXERCISE_QUESTION_TYPES)', () => {
+  it('đủ 36 id — không thiếu, không thừa (so EXERCISE_QUESTION_TYPES)', () => {
     const ids = registeredExerciseRendererIds().filter((id) => !id.startsWith('spec:'));
     expect(ids).toHaveLength(EXERCISE_QUESTION_TYPES.length);
     expect([...ids].sort()).toEqual([...EXERCISE_QUESTION_TYPES].sort());
@@ -124,6 +138,11 @@ describe('value contracts (batch 1 + batch 2)', () => {
     expect(EXERCISE_VALUE_CONTRACTS['vocab-listening-multiple-choice']).toBe('string');
     expect(EXERCISE_VALUE_CONTRACTS['vocab-illustrated-listening-text-area']).toBe('string');
     expect(EXERCISE_VALUE_CONTRACTS['vocab-illustrated-listening-word-multiple-choice']).toBe('string');
+    // batch 3 — chọn-1 / text nhập
+    expect(EXERCISE_VALUE_CONTRACTS['dictation-sentence-multiple-choice']).toBe('string');
+    expect(EXERCISE_VALUE_CONTRACTS['dictation-word-multiple-choice']).toBe('string');
+    expect(EXERCISE_VALUE_CONTRACTS['dictation-gap-fill-multiple-choice']).toBe('string');
+    expect(EXERCISE_VALUE_CONTRACTS['dictation-with-text-area']).toBe('string');
   });
 
   it('matching family + gap-fill + vocab-labeling + vocab-listening family = pairs-map', () => {
@@ -136,6 +155,14 @@ describe('value contracts (batch 1 + batch 2)', () => {
       'vocab-listening-completion',
       'vocab-illustrated-listening-word-scramble',
       'conversation',
+      // batch 3 — mapping/cells + blank điền tự do
+      'dictation-gap-fill-selection',
+      'listening-test',
+      'matching-info',
+      'mini-mental-modal',
+      'note-completion-by-paragraph',
+      'note-completion-by-sentence',
+      'note-completion-full-question',
     ] as const) {
       expect(EXERCISE_VALUE_CONTRACTS[id]).toBe('pairs-map');
     }
@@ -148,6 +175,8 @@ describe('value contracts (batch 1 + batch 2)', () => {
       'completion-sentence-arrangement',
       'dictation-connection-and-relationship',
       'dictation-sentence-main-idea',
+      // batch 3 — MULTIPLE/ALL choice (toggle/replace như connection-and-relationship)
+      'multiple-choice',
     ] as const) {
       expect(EXERCISE_VALUE_CONTRACTS[id]).toBe('ordered-ids');
     }

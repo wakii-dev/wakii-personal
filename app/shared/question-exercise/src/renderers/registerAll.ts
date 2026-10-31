@@ -1,6 +1,7 @@
-// Đăng ký 24 renderer (batch 1 + batch 2) vào registry (src/registry.ts) —
-// idempotent. valueContract lấy TRỰC TIẾP từ EXERCISE_VALUE_CONTRACTS — không
-// tay-chấm, registry không thể lệch types.ts (registry.spec chốt).
+// Đăng ký 36 renderer (batch 1 + batch 2 + batch 3) vào registry
+// (src/registry.ts) — idempotent. valueContract lấy TRỰC TIẾP từ
+// EXERCISE_VALUE_CONTRACTS — không tay-chấm, registry không thể lệch types.ts
+// (registry.spec chốt).
 import { EXERCISE_VALUE_CONTRACTS } from '../types';
 import { registerExerciseRenderer } from '../registry';
 
@@ -29,10 +30,23 @@ import { SpeakingMiniMockCueCard } from './SpeakingMiniMockCueCard';
 import { SpeakingMiniMockImage } from './SpeakingMiniMockImage';
 import { DictationConnectionAndRelationship } from './DictationConnectionAndRelationship';
 import { DictationSentenceMainIdea } from './DictationSentenceMainIdea';
+// batch 3 (dictation-MC + listening/matching + note-completion)
+import { DictationSentenceMultipleChoice } from './DictationSentenceMultipleChoice';
+import { DictationWordMultipleChoice } from './DictationWordMultipleChoice';
+import { DictationGapFillMultipleChoice } from './DictationGapFillMultipleChoice';
+import { DictationGapFillSelection } from './DictationGapFillSelection';
+import { DictationWithTextArea } from './DictationWithTextArea';
+import { ListeningTest } from './ListeningTest';
+import { MatchingInfo } from './MatchingInfo';
+import { MiniMentalModal } from './MiniMentalModal';
+import { MultipleChoice } from './MultipleChoice';
+import { NoteCompletionByParagraph } from './NoteCompletionByParagraph';
+import { NoteCompletionBySentence } from './NoteCompletionBySentence';
+import { NoteCompletionFullQuestion } from './NoteCompletionFullQuestion';
 
 let registered = false;
 
-/** Cắm 24 renderer batch 1+2 — gọi nhiều lần an toàn. */
+/** Cắm 36 renderer batch 1+2+3 — gọi nhiều lần an toàn. */
 export function registerAllExerciseRenderers(): void {
   if (registered) return;
   // ── batch 1 ──
@@ -156,6 +170,67 @@ export function registerAllExerciseRenderers(): void {
     componentKey: 'DictationSentenceMainIdea',
     valueContract: EXERCISE_VALUE_CONTRACTS['dictation-sentence-main-idea'],
     Component: DictationSentenceMainIdea,
+  });
+  // ── batch 3 (dictation-MC + listening/matching + note-completion) ──
+  registerExerciseRenderer('dictation-sentence-multiple-choice', {
+    componentKey: 'DictationSentenceMultipleChoice',
+    valueContract: EXERCISE_VALUE_CONTRACTS['dictation-sentence-multiple-choice'],
+    Component: DictationSentenceMultipleChoice,
+  });
+  registerExerciseRenderer('dictation-word-multiple-choice', {
+    componentKey: 'DictationWordMultipleChoice',
+    valueContract: EXERCISE_VALUE_CONTRACTS['dictation-word-multiple-choice'],
+    Component: DictationWordMultipleChoice,
+  });
+  registerExerciseRenderer('dictation-gap-fill-multiple-choice', {
+    componentKey: 'DictationGapFillMultipleChoice',
+    valueContract: EXERCISE_VALUE_CONTRACTS['dictation-gap-fill-multiple-choice'],
+    Component: DictationGapFillMultipleChoice,
+  });
+  registerExerciseRenderer('dictation-gap-fill-selection', {
+    componentKey: 'DictationGapFillSelection',
+    valueContract: EXERCISE_VALUE_CONTRACTS['dictation-gap-fill-selection'],
+    Component: DictationGapFillSelection,
+  });
+  registerExerciseRenderer('dictation-with-text-area', {
+    componentKey: 'DictationWithTextArea',
+    valueContract: EXERCISE_VALUE_CONTRACTS['dictation-with-text-area'],
+    Component: DictationWithTextArea,
+  });
+  registerExerciseRenderer('listening-test', {
+    componentKey: 'ListeningTest',
+    valueContract: EXERCISE_VALUE_CONTRACTS['listening-test'],
+    Component: ListeningTest,
+  });
+  registerExerciseRenderer('matching-info', {
+    componentKey: 'MatchingInfo',
+    valueContract: EXERCISE_VALUE_CONTRACTS['matching-info'],
+    Component: MatchingInfo,
+  });
+  registerExerciseRenderer('mini-mental-modal', {
+    componentKey: 'MiniMentalModal',
+    valueContract: EXERCISE_VALUE_CONTRACTS['mini-mental-modal'],
+    Component: MiniMentalModal,
+  });
+  registerExerciseRenderer('multiple-choice', {
+    componentKey: 'MultipleChoice',
+    valueContract: EXERCISE_VALUE_CONTRACTS['multiple-choice'],
+    Component: MultipleChoice,
+  });
+  registerExerciseRenderer('note-completion-by-paragraph', {
+    componentKey: 'NoteCompletionByParagraph',
+    valueContract: EXERCISE_VALUE_CONTRACTS['note-completion-by-paragraph'],
+    Component: NoteCompletionByParagraph,
+  });
+  registerExerciseRenderer('note-completion-by-sentence', {
+    componentKey: 'NoteCompletionBySentence',
+    valueContract: EXERCISE_VALUE_CONTRACTS['note-completion-by-sentence'],
+    Component: NoteCompletionBySentence,
+  });
+  registerExerciseRenderer('note-completion-full-question', {
+    componentKey: 'NoteCompletionFullQuestion',
+    valueContract: EXERCISE_VALUE_CONTRACTS['note-completion-full-question'],
+    Component: NoteCompletionFullQuestion,
   });
   registered = true;
 }
