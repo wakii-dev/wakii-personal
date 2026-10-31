@@ -13,12 +13,18 @@ import { Settings } from './pages/Settings.js';
 // Teacher workspace (port 1:1 doltech lms-teacher) — shell riêng 64/264px nên
 // đặt NGOÀI AdminLayout (mirror app/shell: /my-classes ngoài Layout).
 import { TeacherWorkspace } from './sections/teacher/TeacherWorkspace.js';
+// Teacher consoles (wave P2) — tự chứa shell như TeacherWorkspace, NGOÀI AdminLayout.
+import { AssignmentConsolePage } from './sections/assignment/AssignmentConsole.js';
+import { FinalTestWorkspace } from './sections/final-test/FinalTestWorkspace.js';
 
 export function AppRoutes() {
   return (
     <Routes>
       {/* LMS teacher workspace (HOI-10) — header + sider dol-tech riêng */}
       <Route path="/teacher" element={<TeacherWorkspace />} />
+      {/* P2-4 assignment-correction console (6 tab) + P2-5 final-test marking */}
+      <Route path="/teacher/assignment" element={<AssignmentConsolePage />} />
+      <Route path="/teacher/final-test/*" element={<FinalTestWorkspace />} />
       <Route element={<AdminLayout />}>
         <Route path="/" element={<Dashboard />} />
         <Route path="/users" element={<Users />} />
