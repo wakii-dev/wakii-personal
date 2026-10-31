@@ -255,6 +255,12 @@ export const TextBlankQuestionSchema = QuestionBaseSchema.extend({
 // S6 — option bank kéo/chọn vào blanks (NOTE_COMPLETION_WITH_HINT, MATCHING_DRAG_DROP_V2).
 export const SelectIntoBlankQuestionSchema = QuestionBaseSchema.extend({
   semantic: z.literal('select-into-blank'),
+  /**
+   * AST định vị blank inline (FLOW_CHART_DRAG_DROP_V2 — step cards). Optional:
+   * S6 cơ bản vẫn blanks + options; THÊM field optional không đổi value
+   * contract (`userAnswers` {blankId, optionKey}) — extend, không redesign.
+   */
+  editorValue: z.unknown().optional(),
   blanks: z.array(z.object({ id: z.string().min(1), no: z.number().int().positive() })),
   options: z.array(OptionSchema),
   correctAnswers: z

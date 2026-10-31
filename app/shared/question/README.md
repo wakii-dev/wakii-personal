@@ -1,9 +1,12 @@
-# @wakii/question — schema v1 (10 answer-semantics) + renderers v1 (12)
+# @wakii/question — schema v1 (10 answer-semantics) + renderers v1 (17)
 
 Port của legacy `question-data-model` (doltech) về **10 canonical answer-semantics**,
 theo master plan §21.1 (question-type passport) + §21.3 (shared base contract) +
 S3a Task 1. T2 (2026-10-31) thêm **12 renderer** (10 semantics + 2 variant S5)
-vào `src/renderers/` — registry thay chuỗi switch legacy. Đây là library consumed
+vào `src/renderers/` — registry thay chuỗi switch legacy. Port đợt 2 (từ doltech
+`libs/modules/src/lib/student-do-test-questions/` + `TestQuestionV2/`, READ-ONLY
+spec) thêm **5 variant**: `matching-drag-drop`, `drag-out`, `flow-chart`,
+`flow-chart-drag-drop`, `drag-in-gap-fill`. Đây là library consumed
 qua source như `@wakii/fe-shared` (export `"@wakii/fe-shared/question"`, renderers
 qua `"@wakii/fe-shared/question/renderers"`).
 
@@ -72,6 +75,11 @@ loud** — thay legacy silent-default fallthrough (D.2).
 | `categorize` | `Categorize` | drag-to-bucket + tap item→bucket (a11y, cùng component) |
 | `table-completion` | `TableCompletion` | variant S5 — AST node `table` |
 | `diagram-label` | `DiagramLabel` | variant S5 + toạ độ — blank x/y (**PHẦN TRĂM 0–100**) đè lên ảnh (node `image` trong AST) |
+| `matching-drag-drop` | `MatchingDragDrop` | variant S4 — MATCHING_DRAG_DROP(_V2): statement rows + answer box dashed radius 16 (MatchingContentDropable) + bank GRID (option đã dùng ẩn) |
+| `drag-out` | `DragOut` | variant S4 — DRAG_OUT(_V2): bảng lựa chọn rows × option letters (DragOutAnswerV2 = MatchingTableSelection), đã trả lời → text blue100 |
+| `flow-chart` | `FlowChart` | variant S5 — FLOWCHART_ANSWER(_V2)/FLOW_CHART_GAP_FILL_V2: STEP cards + arrows (path SVG gốc), blank typed không số; AST `flow-heading`/`flow-step` (doubleBranchIndex) |
+| `flow-chart-drag-drop` | `FlowChartDragDrop` | variant S6 — FLOW_CHART_DRAG_DROP_V2: STEP cards + pill DropBlankDash (dashed radius 10) + bank; S6 schema có `editorValue` OPTIONAL |
+| `drag-in-gap-fill` | `DragInGapFill` | variant S5 — DRAG_IN_GAP_FILL(_V2): ảnh + marker số tròn **blue100** (khác diagram-label nền đen) + block ANSWERS typed |
 
 Contract renderer (controlled): `value`/`onChange` **đúng shape `userAnswers` của
 semantic** (xem `src/renderers/types.ts`) → payload sẵn sàng cho
@@ -84,7 +92,10 @@ import { QuestionRenderer } from '@wakii/fe-shared/question/renderers';
   onChange={(next) => setAnswer(uuid, next)} disabled={review} />
 ```
 
-`pickRendererId(question)` chọn variant: text-blank + blank có x/y → `diagram-label`;
+`pickRendererId(question)` chọn variant: legacy `type` có UI riêng trong
+TYPE_VARIANTS (matching-drag-drop / drag-out / flow-chart / flow-chart-drag-drop /
+drag-in-gap-fill; FLOW_CHART_COMPLEX → diagram-label alias) → variant id;
+text-blank + blank có x/y → `diagram-label`;
 có bảng → `table-completion`; còn lại = `SEMANTICS[semantic].rendererId`.
 
 ### Mobile policy (Step 3 — quyết định theo D.2)

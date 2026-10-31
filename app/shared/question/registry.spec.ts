@@ -86,3 +86,59 @@ describe('12 renderer T2 (registerAllRenderers)', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 });
+
+// ── 5 variant port doltech modules (student-do-test-questions) ───────────────
+// Cùng pattern table-completion/diagram-label: presentation variant của semantic
+// gốc — scorerKind mirror, KHÔNG thêm semantic mới (registry READ-ONLY extend).
+describe('5 variant doltech modules (port đợt 2)', () => {
+  registerAllRenderers();
+
+  it('đủ 5 id variant: matching-drag-drop, drag-out, flow-chart, flow-chart-drag-drop, drag-in-gap-fill', () => {
+    const ids = registeredRendererIds();
+    for (const id of [
+      'matching-drag-drop',
+      'drag-out',
+      'flow-chart',
+      'flow-chart-drag-drop',
+      'drag-in-gap-fill',
+    ]) {
+      expect(ids).toContain(id);
+    }
+  });
+
+  it('scorerKind mirror semantic gốc — không thể lệch schema', () => {
+    expect(resolveRenderer('matching-drag-drop').scorerKind).toBe(
+      SEMANTICS['select-per-statement'].scorerKind,
+    );
+    expect(resolveRenderer('drag-out').scorerKind).toBe(
+      SEMANTICS['select-per-statement'].scorerKind,
+    );
+    expect(resolveRenderer('flow-chart').scorerKind).toBe(SEMANTICS['text-blank'].scorerKind);
+    expect(resolveRenderer('drag-in-gap-fill').scorerKind).toBe(SEMANTICS['text-blank'].scorerKind);
+    expect(resolveRenderer('flow-chart-drag-drop').scorerKind).toBe(
+      SEMANTICS['select-into-blank'].scorerKind,
+    );
+  });
+
+  it('mỗi def cắm Component; không renderer mới nào có MobileComponent (policy Step 3)', () => {
+    for (const id of [
+      'matching-drag-drop',
+      'drag-out',
+      'flow-chart',
+      'flow-chart-drag-drop',
+      'drag-in-gap-fill',
+    ]) {
+      const def = resolveRenderer(id);
+      expect(def.Component, `Component của ${id}`).toBeDefined();
+      expect(def.MobileComponent, `MobileComponent của ${id}`).toBeUndefined();
+    }
+  });
+
+  it('componentKey khớp file renderer (trace — resolveRenderer contract)', () => {
+    expect(resolveRenderer('matching-drag-drop').componentKey).toBe('MatchingDragDrop');
+    expect(resolveRenderer('drag-out').componentKey).toBe('DragOut');
+    expect(resolveRenderer('flow-chart').componentKey).toBe('FlowChart');
+    expect(resolveRenderer('flow-chart-drag-drop').componentKey).toBe('FlowChartDragDrop');
+    expect(resolveRenderer('drag-in-gap-fill').componentKey).toBe('DragInGapFill');
+  });
+});

@@ -20,6 +20,21 @@ export type {
 } from './types';
 export { matchingVariantOf, optionBadgeLabel } from './Matching';
 export type { MatchingVariant } from './Matching';
+export { MatchingDragDrop } from './MatchingDragDrop';
+export { DragOut } from './DragOut';
+export { FlowChart } from './FlowChart';
+export { FlowChartDragDrop } from './FlowChartDragDrop';
+export { DragInGapFill } from './DragInGapFill';
+export {
+  FlowArrowDown,
+  FlowArrowMerge,
+  FlowArrowRow,
+  FlowArrowSplit,
+  FlowStepCard,
+  groupFlowSteps,
+  parseFlowDoc,
+} from './flow-steps';
+export type { FlowDoc, FlowStep } from './flow-steps';
 export { THREE_WAY_PRESET_LABELS, TRIO_ORDER } from './ThreeWay';
 export { BlankInput } from './TextBlank';
 export { DragPair, DragPairMobile } from './DragPair';

@@ -62,6 +62,11 @@ import {
   categorize,
   tableCompletion,
   diagramLabel,
+  matchingDragDrop,
+  dragOut,
+  flowChart,
+  flowChartDragDrop,
+  dragInGapFill,
 } from './fixtures';
 
 function styleOf(el: Element): CSSStyleDeclaration {
@@ -569,5 +574,138 @@ describe('DiagramLabel ↔ doltech DiagramLabelCompletionAnswerV2', () => {
     );
     expect(container.querySelector('.input-blank')).toBeNull();
     expect(screen.getByLabelText('Ô trống 1')).toBeInTheDocument();
+  });
+});
+
+// ── Port đợt 2 ↔ doltech libs/modules student-do-test-questions (+TestQuestionV2) ─
+//   MatchingDragDrop   ← TestQuestionV2/MatchingDragDropAnswerV2.tsx
+//                         + components/MatchingContentDropable.tsx (AnswerWrapper)
+//   DragOut            ← TestQuestionV2/DragOutAnswerV2.tsx (OptionItem/OptionBordered/
+//                         HeaderTextWrapper/TableRowSelection — bảng = MatchingTableSelection)
+//   FlowChart          ← TestQuestionV2/FlowChartAnswerV2.tsx + components/FlowChartFormSentence.tsx
+//   FlowChartDragDrop  ← TestQuestionV2/FlowChartDragDropAnswerV2.tsx
+//                         + libs/ui BlankEditor/DoTest/DropBlankDash.tsx
+//   DragInGapFill      ← TestQuestionV2/DragInGapFillAnswerV2.tsx
+//                         + libs/ui QuestionWithSpotsV2/DragInGapFillV2.tsx (DragOutSpot .order)
+
+describe('MatchingDragDrop ↔ doltech MatchingDragDropAnswerV2', () => {
+  it('AnswerWrapper: dashed radius 16 padding 8px 12px 8px 8px (MatchingContentDropable)', () => {
+    render(<QuestionRenderer question={matchingDragDrop} value={undefined} onChange={() => {}} />);
+    const box = screen.getByRole('button', { name: 'Chọn đáp án cho phát biểu 1' });
+    expect(box.style.borderRadius).toBe('16px');
+    expect(box.style.padding).toBe('8px 12px 8px 8px');
+    expect(box.style.borderStyle).toBe('dashed');
+    expect(screen.getAllByText('Drop or Select your answer')).toHaveLength(2);
+  });
+
+  it('Main: grid 788/320 + bank title "Kéo option vào câu hỏi" (OptionWrapper sticky)', () => {
+    render(<QuestionRenderer question={matchingDragDrop} value={undefined} onChange={() => {}} />);
+    expect(screen.getByText(/Kéo option vào câu hỏi/i).textContent).toMatch(/^KÉO OPTION VÀO CÂU HỎI$/i);
+    // chips bank là GRID (OptionContentDraggable default, KHÔNG with-item-inline
+    // — khác SelectIntoBlank bank inline)
+    const chip = screen.getByText('Trade routes').closest('[class*="wkq-mdrop-option"]');
+    expect(chip).not.toBeNull();
+  });
+});
+
+describe('DragOut ↔ doltech DragOutAnswerV2', () => {
+  it('OptionItem: min-height 40, radius 12, border neutral20; OptionBordered radius 8 selected blue10', () => {
+    render(<QuestionRenderer question={dragOut} value={undefined} onChange={() => {}} />);
+    const cell = screen.getByRole('checkbox', { name: /stores water\. — A/ });
+    expect(cell.style.minHeight).toBe('40px');
+    expect(cell.style.borderRadius).toBe('12px');
+    expect(cell.style.padding).toBe('4px');
+    const inner = cell.firstElementChild as HTMLElement;
+    expect(inner.style.borderRadius).toBe('8px');
+    expect(inner.style.minWidth).toBe('40px');
+  });
+
+  it('selected → OptionItem border blue100 + OptionBordered nền blue10 (colors-v2)', () => {
+    render(
+      <QuestionRenderer question={dragOut} value={[{ statementId: 'q1', optionKey: 's1' }]} onChange={() => {}} />,
+    );
+    const cell = screen.getByRole('checkbox', { name: /stores water\. — A/ });
+    expect(cell).toHaveStyle({ borderColor: '#2b52d4' });
+    expect(cell.firstElementChild as HTMLElement).toHaveStyle({ background: '#edf2fd' });
+  });
+
+  it('header letters 36px, option đã dùng có viền blue40 (HeaderTextWrapper with-option-selected)', () => {
+    render(
+      <QuestionRenderer question={dragOut} value={[{ statementId: 'q1', optionKey: 's1' }]} onChange={() => {}} />,
+    );
+    const headerA = screen.getByText('A');
+    expect(headerA.style.height).toBe('36px');
+    expect(headerA).toHaveStyle({ borderColor: '#a7bff1' });
+    expect(screen.getByText('B').style.borderColor).toBe('');
+  });
+});
+
+describe('FlowChart ↔ doltech FlowChartAnswerV2 + FlowChartFormSentence', () => {
+  it('ContentWrapper nền neutral10 radius 12 padding 20; STEP card trắng radius 16 min-height 80', () => {
+    const { container } = render(<QuestionRenderer question={flowChart} value={undefined} onChange={() => {}} />);
+    const card = container.querySelector<HTMLElement>('.sentence-item')!;
+    expect(card.style.padding).toBe('12px 16px');
+    expect(card.style.borderRadius).toBe('16px');
+    expect(card.style.minHeight).toBe('80px');
+    expect(card.style.background).toBe('rgb(255, 255, 255)');
+    // heading giữa semi-bold 20/28
+    const heading = screen.getByText('How tea is made');
+    expect(heading.style.textAlign).toBe('center');
+    expect(heading.style.fontSize).toBe('20px');
+  });
+
+  it('blank typed KHÔNG chip số (showQuestionNo=false) — border-bottom 2px như Blank', () => {
+    render(<QuestionRenderer question={flowChart} value={undefined} onChange={() => {}} />);
+    const input = screen.getByLabelText('Ô trống 1') as HTMLInputElement;
+    expect(input.style.borderBottomWidth).toBe('2px');
+    // không có chip số trong wrapper blank (FlowChartAnswerV2 showQuestionNo=false)
+    expect(input.parentElement?.previousElementSibling).toBeNull();
+  });
+});
+
+describe('FlowChartDragDrop ↔ doltech FlowChartDragDropAnswerV2 + DropBlankDash', () => {
+  it('pill DropBlankDash: dashed radius 10 padding 2px 6px, text "Drop or Select"', () => {
+    render(<QuestionRenderer question={flowChartDragDrop} value={undefined} onChange={() => {}} />);
+    const pill = screen.getByRole('button', { name: 'Chọn đáp án cho ô trống 1' });
+    expect(pill.style.borderRadius).toBe('10px');
+    expect(pill.style.padding).toBe('2px 6px');
+    expect(pill.style.borderStyle).toBe('dashed');
+    expect(screen.getAllByText('Drop or Select')).toHaveLength(4);
+  });
+
+  it('bank option đã dùng → chip display:none (OptionContentDraggable userAnswers)', () => {
+    render(
+      <QuestionRenderer
+        question={flowChartDragDrop}
+        value={[{ blankId: 'fc1', optionKey: 'o1' }]}
+        onChange={() => {}}
+      />,
+    );
+    // 'young' xuất hiện ở pill (đã chọn) + chip bank (display:none)
+    const used = screen
+      .getAllByText('young')
+      .map((el) => el.closest('.wkq-fcdd-option'))
+      .find(Boolean)!;
+    expect((used as HTMLElement).style.display).toBe('none');
+  });
+});
+
+describe('DragInGapFill ↔ doltech DragInGapFillAnswerV2', () => {
+  it('marker DragOutSpot .order: tròn 24px nền blue100 chữ trắng (khác diagram-label đen)', () => {
+    render(<QuestionRenderer question={dragInGapFill} value={undefined} onChange={() => {}} />);
+    const marker = screen.getByLabelText('Vị trí 1') as HTMLElement;
+    expect(marker.style.width).toBe('24px');
+    expect(marker.style.height).toBe('24px');
+    expect(marker.style.borderRadius).toBe('50%');
+    expect(marker).toHaveStyle({ background: '#2b52d4' });
+    expect(marker).toHaveStyle({ color: '#ffffff' });
+  });
+
+  it('block "Answers" uppercase + ảnh radius 8 (DragInGapFillV2 Container/ImgBorder)', () => {
+    const { container } = render(<QuestionRenderer question={dragInGapFill} value={undefined} onChange={() => {}} />);
+    const label = screen.getByText('Answers');
+    expect(label.style.textTransform).toBe('uppercase');
+    const img = container.querySelector('img');
+    expect(img?.style.borderRadius).toBe('8px');
   });
 });

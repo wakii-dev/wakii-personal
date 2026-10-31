@@ -8,6 +8,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { parseQuestion, SEMANTICS } from './src/schema/semantics';
+import { colorsV2 } from '../dol-theme';
 import { QuestionRenderer, pickRendererId } from './src/renderers/QuestionRenderer';
 import {
   singleChoice,
@@ -22,6 +23,11 @@ import {
   categorize,
   tableCompletion,
   diagramLabel,
+  matchingDragDrop,
+  dragOut,
+  flowChart,
+  flowChartDragDrop,
+  dragInGapFill,
 } from './fixtures';
 
 /** Host có state thật — renderer là controlled component: mock onChange phải
@@ -81,6 +87,15 @@ describe('QuestionRenderer host', () => {
     expect(pickRendererId(textBlank)).toBe('text-blank');
     expect(pickRendererId(tableCompletion)).toBe('table-completion');
     expect(pickRendererId(diagramLabel)).toBe('diagram-label');
+  });
+
+  it('pickRendererId: legacy type có variant UI riêng (doltech modules) → variant id', () => {
+    expect(pickRendererId(matchingDragDrop)).toBe('matching-drag-drop');
+    expect(pickRendererId(dragOut)).toBe('drag-out');
+    expect(pickRendererId(flowChart)).toBe('flow-chart');
+    expect(pickRendererId(flowChartDragDrop)).toBe('flow-chart-drag-drop');
+    // DRAG_IN_GAP_FILL thắng rule x/y (type-check trước diagram-label)
+    expect(pickRendererId(dragInGapFill)).toBe('drag-in-gap-fill');
   });
 
   it('disabled → renderer vẫn render nhưng chặn interaction', async () => {
@@ -338,5 +353,192 @@ describe('Categorize (S10)', () => {
     await user.click(screen.getByRole('button', { name: /Apple/i }));
     await user.click(screen.getByRole('button', { name: 'Fruit' }));
     expect(onChange).toHaveBeenCalledWith([{ itemId: 'it1', categoryId: 'cat-a' }]);
+  });
+});
+
+// ── Variant port doltech modules (student-do-test-questions) ─────────────────
+// MatchingDragDrop ← TestQuestionV2/MatchingDragDropAnswerV2 + MatchingContentDropable
+// DragOut         ← TestQuestionV2/DragOutAnswerV2 (bảng lựa chọn = MatchingTableSelection)
+// FlowChart       ← TestQuestionV2/FlowChartAnswerV2 (+ V1 FlowChartAnswer fallback)
+// FlowChartDragDrop ← TestQuestionV2/FlowChartDragDropAnswerV2 + DropBlankDash
+// DragInGapFill   ← TestQuestionV2/DragInGapFillAnswerV2 + DragInGapFillV2
+
+describe('MatchingDragDrop (variant S4 — MATCHING_DRAG_DROP_V2)', () => {
+  it('hàng statement + answer box "Drop or Select your answer"; chọn → onChange', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<QuestionRenderer question={matchingDragDrop} value={undefined} onChange={onChange} />);
+    expect(screen.getByText(/Where the tea was first discovered\./)).toBeInTheDocument();
+    expect(screen.getAllByText('Drop or Select your answer')).toHaveLength(2);
+    await user.click(screen.getByLabelText('Chọn đáp án cho phát biểu 1'));
+    await user.click(screen.getByRole('option', { name: /Ancient China/ }));
+    expect(onChange).toHaveBeenCalledWith([{ statementId: 'f1', optionKey: 'o1' }]);
+  });
+
+  it('bank grid "Kéo option vào câu hỏi" — option đã dùng ẨN (isShowOptionSelected)', () => {
+    render(
+      <QuestionRenderer
+        question={matchingDragDrop}
+        value={[{ statementId: 'f1', optionKey: 'o1' }]}
+        onChange={() => {}}
+      />,
+    );
+    expect(screen.getByText(/Kéo option vào câu hỏi/i)).toBeInTheDocument();
+    expect(screen.getByText('Trade routes')).toBeInTheDocument();
+    // 'Ancient China' xuất hiện ở answer box (đã chọn) + chip bank (display:none)
+    const used = screen
+      .getAllByText('Ancient China')
+      .map((el) => el.closest('.wkq-mdrop-option'))
+      .find(Boolean)!;
+    expect((used as HTMLElement).style.display).toBe('none');
+  });
+
+  it('× RemoveItem → gỡ đáp án (onChange [])', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <QuestionRenderer
+        question={matchingDragDrop}
+        value={[{ statementId: 'f1', optionKey: 'o1' }]}
+        onChange={onChange}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Gỡ đáp án phát biểu 1' }));
+    expect(onChange).toHaveBeenCalledWith([]);
+  });
+
+  it('disabled (result screen) → answer box disabled, không mở popover', async () => {
+    const user = userEvent.setup();
+    render(
+      <QuestionRenderer
+        question={matchingDragDrop}
+        value={[{ statementId: 'f1', optionKey: 'o1' }]}
+        onChange={() => {}}
+        disabled={true}
+      />,
+    );
+    expect(screen.getAllByText('Ancient China').length).toBeGreaterThan(0); // vẫn hiển thị lựa chọn
+    const box = screen.getByRole('button', { name: 'Chọn đáp án cho phát biểu 2' });
+    expect(box).toBeDisabled();
+    await user.click(box);
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+});
+
+describe('DragOut (variant S4 — DRAG_OUT)', () => {
+  it('bảng lựa chọn: hàng statement × ô tick option; click → onChange', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<QuestionRenderer question={dragOut} value={undefined} onChange={onChange} />);
+    const cells = screen.getAllByRole('checkbox');
+    expect(cells).toHaveLength(4); // 2 statements × 2 options
+    await user.click(screen.getByRole('checkbox', { name: /stores water\. — A/ }));
+    expect(onChange).toHaveBeenCalledWith([{ statementId: 'q1', optionKey: 's1' }]);
+  });
+
+  it('đã trả lời → ô tick checked + text statement chuyển blue100 (TableRowSelection)', () => {
+    render(
+      <QuestionRenderer
+        question={dragOut}
+        value={[{ statementId: 'q1', optionKey: 's1' }]}
+        onChange={() => {}}
+      />,
+    );
+    expect(screen.getByRole('checkbox', { name: /stores water\. — A/ })).toBeChecked();
+    // doltech TableRowSelection: color = text ? blue100 : neutralPrimary
+    const answered = screen.getByText(/stores water\./).parentElement!;
+    expect(answered).toHaveStyle({ color: colorsV2.blue100 });
+    const pending = screen.getByText(/heats water\./).parentElement!;
+    expect(pending).toHaveStyle({ color: colorsV2.neutralPrimary });
+  });
+
+  it('click ô tick đã chọn → bỏ chọn (toggle off)', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <QuestionRenderer
+        question={dragOut}
+        value={[{ statementId: 'q1', optionKey: 's1' }]}
+        onChange={onChange}
+      />,
+    );
+    await user.click(screen.getByRole('checkbox', { name: /stores water\. — A/ }));
+    expect(onChange).toHaveBeenCalledWith([]);
+  });
+
+  it('disabled → click ô tick không đổi state', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<QuestionRenderer question={dragOut} value={undefined} onChange={onChange} disabled={true} />);
+    await user.click(screen.getByRole('checkbox', { name: /stores water\. — A/ }));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe('FlowChart (variant S5 — FLOWCHART_ANSWER_V2)', () => {
+  it('flow-heading giữa + STEP cards (title override + default) + arrows', () => {
+    render(<QuestionRenderer question={flowChart} value={undefined} onChange={() => {}} />);
+    expect(screen.getByText('How tea is made')).toBeInTheDocument();
+    expect(screen.getByText('Harvest')).toBeInTheDocument(); // title từ AST
+    expect(screen.getAllByText('STEP 2')).toHaveLength(2); // double branch cùng default title
+    expect(screen.getByText('STEP 3')).toBeInTheDocument();
+  });
+
+  it('gõ vào blank trong STEP → onChange theo blankId (typed, không số câu)', async () => {
+    const user = userEvent.setup();
+    const calls: unknown[] = [];
+    render(<StatefulHost question={flowChart} onChangeSpy={(v) => calls.push(v)} />);
+    await user.type(screen.getByLabelText('Ô trống 2'), 'six');
+    expect(calls.at(-1)).toEqual([{ blankId: 'fc2', userAnswer: 'six' }]);
+  });
+
+  it('disabled → input disabled, vẫn render text', () => {
+    render(<QuestionRenderer question={flowChart} value={[{ blankId: 'fc1', userAnswer: 'young' }]} onChange={() => {}} disabled={true} />);
+    const input = screen.getByLabelText('Ô trống 1') as HTMLInputElement;
+    expect(input).toBeDisabled();
+    expect(input).toHaveValue('young');
+  });
+});
+
+describe('FlowChartDragDrop (variant S6 — FLOW_CHART_DRAG_DROP_V2)', () => {
+  it('pill "Drop or Select" trong STEP; chọn option → onChange {blankId, optionKey}', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<QuestionRenderer question={flowChartDragDrop} value={undefined} onChange={onChange} />);
+    expect(screen.getAllByText('Drop or Select')).toHaveLength(4);
+    await user.click(screen.getByLabelText('Chọn đáp án cho ô trống 1'));
+    await user.click(screen.getByRole('option', { name: /young/ }));
+    expect(onChange).toHaveBeenCalledWith([{ blankId: 'fc1', optionKey: 'o1' }]);
+  });
+
+  it('đã chọn → pill text + × gỡ; bank ẩn option đã dùng', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <QuestionRenderer
+        question={flowChartDragDrop}
+        value={[{ blankId: 'fc1', optionKey: 'o1' }]}
+        onChange={onChange}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Gỡ đáp án ô trống 1' }));
+    expect(onChange).toHaveBeenCalledWith([]);
+  });
+});
+
+describe('DragInGapFill (variant S5 — DRAG_IN_GAP_FILL_V2)', () => {
+  it('ảnh + marker số + block ANSWERS với input typed (không phải select)', () => {
+    render(<QuestionRenderer question={dragInGapFill} value={undefined} onChange={() => {}} />);
+    expect(screen.getByLabelText('Vị trí 1')).toBeInTheDocument();
+    expect(screen.getByText('Answers')).toBeInTheDocument();
+    expect(screen.getByLabelText('Ô trống 1')).toBeInTheDocument();
+  });
+
+  it('gõ ANSWER input → onChange theo blankId', async () => {
+    const user = userEvent.setup();
+    const calls: unknown[] = [];
+    render(<StatefulHost question={dragInGapFill} onChangeSpy={(v) => calls.push(v)} />);
+    await user.type(screen.getByLabelText('Ô trống 2'), 'rain');
+    expect(calls.at(-1)).toEqual([{ blankId: 'gf2', userAnswer: 'rain' }]);
   });
 });

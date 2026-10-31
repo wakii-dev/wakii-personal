@@ -29,17 +29,21 @@ const blankInputStyle = {
   boxSizing: 'border-box' as const,
 };
 
-/** Input underline cho 1 blank — doltech Blank (AutoResizeInputStyled). */
+/** Input underline cho 1 blank — doltech Blank (AutoResizeInputStyled).
+ * `showNo=false` — flowchart V2 (showQuestionNo=false): input trần không số. */
 export function BlankInput({
   no,
   value,
   disabled,
   onChange,
+  showNo = true,
 }: {
   no: number | undefined;
   value: string;
   disabled?: boolean;
   onChange: (text: string) => void;
+  /** false → không render chip số câu (doltech Blank showQuestionNo=false). */
+  showNo?: boolean;
 }) {
   const hasValue = value.length > 0;
   return (
@@ -47,7 +51,7 @@ export function BlankInput({
       className={`wkq-blank${hasValue ? ' has-value' : ''}`}
       style={{ display: 'inline-flex', alignItems: 'center', gap: 10, margin: '0 8px', verticalAlign: 'middle' }}
     >
-      <QuestionNo no={no ?? '?'} />
+      {showNo && <QuestionNo no={no ?? '?'} />}
       <span style={{ display: 'inline-flex', alignItems: 'center', position: 'relative' }}>
         <input
           className="wkq-blank-input"

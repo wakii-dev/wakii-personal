@@ -96,10 +96,8 @@ export const selectIntoBlank = parseQuestion({
   ...base,
   type: 'NOTE_COMPLETION_WITH_HINT',
   semantic: 'select-into-blank',
-  // LƯU Ý: SelectIntoBlankQuestionSchema v1 KHÔNG có editorValue (S6 = blanks +
-  // options) — zod strip field lạ lúc parse nên fixture không truyền; renderer
-  // render fallback list-dropdown per blank + bank. Schema v2 (T3 editor-kit)
-  // sẽ chính thức hoá AST inline cho S6.
+  // S6 cơ bản = blanks + options (editorValue optional — chỉ flow-chart-drag-drop
+  // dùng AST step; không truyền → renderer fallback list-dropdown + bank).
   blanks: [{ id: 'bl1', no: 1 }],
   options: [
     { key: 'o1', content: 'Tokyo' },
@@ -198,6 +196,122 @@ export const diagramLabel = parseQuestion({
   userAnswers: [],
 });
 
+// ── 5 variant port doltech modules (student-do-test-questions) ────────────────
+
+export const matchingDragDrop = parseQuestion({
+  ...base,
+  type: 'MATCHING_DRAG_DROP_V2',
+  semantic: 'select-per-statement',
+  statements: [
+    { id: 'f1', text: 'Where the tea was first discovered.' },
+    { id: 'f2', text: 'How tea reached Europe.' },
+  ],
+  options: [
+    { key: 'o1', content: 'Ancient China' },
+    { key: 'o2', content: 'Trade routes' },
+    { key: 'o3', content: 'Modern Japan' },
+  ],
+  correctAnswers: [
+    { statementId: 'f1', optionKey: 'o1' },
+    { statementId: 'f2', optionKey: 'o2' },
+  ],
+  userAnswers: [],
+  allowReuse: true,
+});
+
+export const dragOut = parseQuestion({
+  ...base,
+  type: 'DRAG_OUT',
+  semantic: 'select-per-statement',
+  statements: [
+    { id: 'q1', text: 'The part that stores water.' },
+    { id: 'q2', text: 'The part that heats water.' },
+  ],
+  options: [
+    { key: 's1', content: 'tank' },
+    { key: 's2', content: 'boiler' },
+  ],
+  correctAnswers: [
+    { statementId: 'q1', optionKey: 's1' },
+    { statementId: 'q2', optionKey: 's2' },
+  ],
+  userAnswers: [],
+  allowReuse: true,
+});
+
+const flowAst = [
+  { type: 'flow-heading', children: [{ text: 'How tea is made' }] },
+  {
+    type: 'flow-step',
+    title: 'Harvest',
+    children: [{ children: [{ text: 'Pick the ' }, { type: 'blank-v2', id: 'fc1', children: [{ text: '' }] }, { text: ' leaves.' }] }],
+  },
+  {
+    type: 'flow-step',
+    doubleBranchIndex: 1,
+    children: [{ children: [{ text: 'Dry in the sun for ' }, { type: 'blank-v2', id: 'fc2', children: [{ text: '' }] }, { text: ' hours.' }] }],
+  },
+  {
+    type: 'flow-step',
+    doubleBranchIndex: 1,
+    children: [{ children: [{ text: 'Or steam them for ' }, { type: 'blank-v2', id: 'fc3', children: [{ text: '' }] }, { text: ' minutes.' }] }],
+  },
+  {
+    type: 'flow-step',
+    children: [{ children: [{ text: 'Pack into ' }, { type: 'blank-v2', id: 'fc4', children: [{ text: '' }] }, { text: ' bags.' }] }],
+  },
+];
+
+export const flowChart = parseQuestion({
+  ...base,
+  type: 'FLOWCHART_ANSWER_V2',
+  semantic: 'text-blank',
+  editorValue: flowAst,
+  blanks: [
+    { id: 'fc1', no: 1, correctAnswer: 'young' },
+    { id: 'fc2', no: 2, correctAnswer: 'six' },
+    { id: 'fc3', no: 3, correctAnswer: 'ten' },
+    { id: 'fc4', no: 4, correctAnswer: 'paper' },
+  ],
+  userAnswers: [],
+});
+
+export const flowChartDragDrop = parseQuestion({
+  ...base,
+  type: 'FLOW_CHART_DRAG_DROP_V2',
+  semantic: 'select-into-blank',
+  editorValue: flowAst,
+  blanks: [
+    { id: 'fc1', no: 1 },
+    { id: 'fc2', no: 2 },
+    { id: 'fc3', no: 3 },
+    { id: 'fc4', no: 4 },
+  ],
+  options: [
+    { key: 'o1', content: 'young' },
+    { key: 'o2', content: 'six' },
+    { key: 'o3', content: 'ten' },
+    { key: 'o4', content: 'paper' },
+  ],
+  correctAnswers: [
+    { blankId: 'fc1', optionKey: 'o1' },
+    { blankId: 'fc2', optionKey: 'o2' },
+  ],
+  userAnswers: [],
+});
+
+export const dragInGapFill = parseQuestion({
+  ...base,
+  type: 'DRAG_IN_GAP_FILL_V2',
+  semantic: 'text-blank',
+  editorValue: [{ type: 'image', src: TINY_SVG, alt: 'The water cycle' }],
+  blanks: [
+    { id: 'gf1', no: 1, correctAnswer: 'evaporation', x: 30, y: 20 },
+    { id: 'gf2', no: 2, correctAnswer: 'condensation', x: 70, y: 60 },
+  ],
+  userAnswers: [],
+});
+
 /** Catalog cho parity harness + test coverage — id renderer → fixture. */
 export const PARITY_FIXTURES: Record<string, AnyQuestion> = {
   'single-choice': singleChoice,
@@ -212,4 +326,9 @@ export const PARITY_FIXTURES: Record<string, AnyQuestion> = {
   categorize,
   'table-completion': tableCompletion,
   'diagram-label': diagramLabel,
+  'matching-drag-drop': matchingDragDrop,
+  'drag-out': dragOut,
+  'flow-chart': flowChart,
+  'flow-chart-drag-drop': flowChartDragDrop,
+  'drag-in-gap-fill': dragInGapFill,
 };
