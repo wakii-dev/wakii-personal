@@ -12,14 +12,42 @@ import { NavBar } from './NavBar';
  * cũ (a11y baseline, có test).
  * LƯU Ý kit: Layout.Content chưa nhận id/ref/aria passthrough → focus target
  * là div ĐẦU TIÊN trong main mang id="main-content" (test a11y neo đúng).
+ *
+ * Exam runner (/exam/:id — WEAVER port doltech student-do-test): trang chiếm
+ * toàn viewport với top bar riêng (DoTestHeaderDesktop port) — doltech cũng
+ * KHÔNG nằm trong LMS shell (LayoutPageHamburger riêng). Route exam → full-bleed:
+ * không NavBar, không max-w container; giữ skip-link + #main-content cho a11y.
  */
 export function Layout() {
   const location = useLocation();
   const contentRef = useRef<HTMLDivElement>(null);
+  const isExamRoute = location.pathname.startsWith('/exam/');
 
   useEffect(() => {
     contentRef.current?.focus();
   }, [location.pathname]);
+
+  if (isExamRoute) {
+    return (
+      <KitLayout style={{ minHeight: '100dvh' }}>
+        <a href="#main-content" className="skip-link">
+          Tới nội dung chính
+        </a>
+        <KitLayout.Content>
+          {/* biome-ignore lint/a11y/noNoninteractiveTabindex: focus target cho route change */}
+          <div
+            className="w-full outline-none focus-visible:outline-2 focus-visible:outline-accent-hi"
+            id="main-content"
+            ref={contentRef}
+            tabIndex={-1}
+            style={{ height: '100dvh', display: 'flex', flexDirection: 'column' }}
+          >
+            <Outlet />
+          </div>
+        </KitLayout.Content>
+      </KitLayout>
+    );
+  }
 
   return (
     <KitLayout style={{ minHeight: '100dvh' }}>
