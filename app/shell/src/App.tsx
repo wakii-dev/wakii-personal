@@ -15,6 +15,7 @@ import { HomePage } from './pages/HomePage';
 import { HomePage as MyClassesHomePage } from './pages/my-classes/HomePage';
 import { CourseDetailRoute } from './pages/my-classes/CourseDetailPage';
 import { SheetKioskRoute } from './pages/sheet/SheetLoginPage';
+import { ReferralPortalPage } from './pages/referral/ReferralPortalPage';
 
 /** Kích hoạt re-hydrate session từ refresh cookie ĐÚNG 1 lần khi host mount
  * (S2-T4 Step 2) — trước khi xong, session status 'booting' nên RequireAuth
@@ -116,6 +117,16 @@ export function AppRoutes() {
       {/* Kiosk public sheets (port 1:1 lms-student /sheet/*) — PUBLIC route:
           kiosk gate bằng test-code bên trong trang, không dùng session user */}
       <Route path="/sheet/:type/:id" element={<SheetKioskRoute />} />
+      {/* Referral user portal (port 1:1 referral-user) — portal tự route nội bộ
+          theo section (sectionFromPath hỗ trợ deep-link /redemption, /profile) */}
+      <Route
+        path="/referral/*"
+        element={
+          <RequireAuth>
+            <ReferralPortalPage />
+          </RequireAuth>
+        }
+      />
       </Routes>
     </>
   );
