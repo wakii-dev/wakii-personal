@@ -1,67 +1,41 @@
-# Goal State — Wakii Program (Captain reads FIRST every turn)
+# Goal State — Wakii Program (CAPTAIN reads FIRST every turn)
 
-## ĐÍCH HIỆN TẠI (USER DIRECTIVE 2026-10-29: "mọi tính năng của doltech đều phải map vào wakii" + "UI/UX phải giống doltech")
-Port TOÀN BỘ tính năng doltech vào wakii. Đã xong: exam core path (12 renderers 1:1, scorer ielts-band, session WS, authoring, dual-write). Còn thiếu: LMS student/teacher, landings (blog/dictionary/grammar/dolacademy/tuhoc), admin/ops (course-mgmt, sale, referral, eccs, marketing), AI mock test UI, multi-vertical configs. Mọi port UI bám source doltech làm visual spec.
-→ Bản đồ port authoritative: `docs/superpowers/PORT-MAP.md` (sinh từ 5 sweep agents 2026-10-29).
+## ĐÍCH HIỆN TẠI — WAVE P2 (bàn giao từ ZCode 2026-10-29)
+Port tiếp theo PORT-MAP: exercise-v2 đủ 55 types, teacher deep-sections, cs-ops + center/program consoles, referral admin, 4 landings còn lại, marking tools, authoring mode đầu tiên. Mọi port 1:1 doltech (UI/UX parity mandate).
+**/goal condition (product end-state):** Mọi task P2-1..P2-12 completed + committed + tests xanh + surfaces chạy được (admin consoles, landings, marking, authoring toeic mode). KHÔNG dừng khi "hết task" nếu còn surface hỏng. Dừng + escalate khi chạm mục CHỜ-BẠN.
 
-## ĐÍCH CŨ (ĐÃ ĐẠT)
-Wakii :8080 có full student flow: login → chọn đề → làm bài → nộp → xem kết quả. Auth migration completed.
+## TASK 0 (làm TRƯỚC) — cứu WIP exercise engine
+`app/shared/question-exercise/` có thể dở (ZCode worker chết giữa chừng). Kiểm tra: `cd app/shared && pnpm vitest run`. Nếu đỏ/thiếu: re-dispatch worker hoàn chỉnh theo spec P1-T3 trong `docs/superpowers/plans/2026-10-29-wave-p1-doltech-port.md` Task 3 (12 types + registry theo pattern app/shared/question). Xong → commit `feat(question-exercise): ...` + `orca linear status set HOI-9 --to Done`.
 
-## TRẠNG THÁI
-✅ S0 + S0.5 (partial) + S1 hoàn thành (17 containers, verify 9/9)
-✅ WAVE 1 DONE (2026-10-31): S3a-T1 merged 7e4d0b9 (layout brief + registry) · S2-T1 merged (scrypt + sessions iss=wakii-auth + import v2, verify live :8080 — legacy 200, v1 login/refresh/reuse-detect OK)
-✅ WAVE 2 DONE: S3a-T2 renderers (056276f) + T2b doltech-parity (ad30f4c — 12 renderer 1:1, 123/123) · S2-T3 bridge tri-issuer (jwt-check + auth-bridge :3005)
-✅ S2-T3b DONE: layer-2 dual-issuer 5 services (3379399) — v1 token → /api/tasks 200 live
-✅ WAVE 3 DONE: S3a-T4 exams thật (partition + ONE scorer ielts-band verbatim doltech + outbox exam-events, 85 tests, live create→submit→scored-ish partial aiPending BY DESIGN) · S2-T4 shell login (79c1958 — auth-client memory-only + wakii_rt cookie + redux session + login UI doltech, proof 17/17 + browser)
-✅ WAVE 4 DONE: S3a-T3 editor + authoring remote :4004 (216fe5d — wizard doltech parity, 195+19 tests) · S3a-T5 Go exam-session-svc (8f7b3ee — WS + Redis + autosave→session-events, live consumers joined) · S3a-T6 dual-write + reconciliation + S3b-T1 test-bank (flags DEFAULT-OFF) · S2-T5 rollback drill ×3 thật 16.4–16.6s + ISSUERS switch
-✅ WAVE 5 DONE — CHƯƠNG TRÌNH HOÀN TẤT (2026-10-31): 20/20 orchestration tasks processed (18 completed + 1 record-cleanup + 1 probe-cancelled). Final verify: student flow e2e qua :8080 bằng v1 token (login → form 5 câu → submit 202 → result ielts-band perQuestion 5) + legacy login 200 + tri-issuer 200 + exam-session ready 200. Stack 22 containers all healthy. verify:quick 9/9, fe-shared 195, exams 113, shell 62, auth-svc 52, auth-client 17.
-📦 Stack: 22 containers (redis, exam-session-svc :8082 Go, remote-authoring :4004, auth-bridge :3005, jwt-check 8092)
-🎯 CHỜ-BẠN để đi tiếp: (1) Firebase creds — live export + exchange thật; (2) staging/real exam cycle — R5 gate cho cutover thật + exit-gate verdict; (3) AZURE_SPEECH_KEY — speech thật (session fake provider đang dùng); (4) subjects config OQ-1..6 (runbook s3a-cutover §7); (5) e2e.sh convergence cần quyết go-svc Decommission (S2-T5 note).
-⚠️ OPS: Docker Desktop crash-loop 2026-10-31 — root cause swap 10.9/11GB (isolated worker stacks nhân đôi tải). Quy tắc mới: KHÔNG isolated compose project; proof trên stack chính. Engine nhạy memory — theo dõi sysctl vm.swapusage.
-⭐ USER DIRECTIVE (2026-10-31): "UI/UX phải làm giống như doltech" — MỌI task UI từ giờ bám UI thật doltech (~/Documents/doltech: libs/ui/question-group, libs/modules/student-do-test-questions, libs/domains/ielts-test/questionsV2). Áp dụng: S2-T4 shell login + mọi FE sau này.
+## TRẠNG THÁI (từ ZCode, đã verify-commit)
+- P0 hoàn tất: exam runner + state-machine + result + LMS dashboard + course detail (24 menu) + renderers 30/30 + content-svc :8084 + dol-theme tokens
+- P1 7/8: TOEIC+SAT verticals `edf3043` · teacher `/teacher` `246ceb0` · kiosk `/sheet/*` `6e87b99` · referral `/referral/*` `88e1462` · blog landing `a16c47f` · ai-mock runner `8df3708` (Linear HOI-7/8/10/11/12/13/14 Done; HOI-9 = Task 0 trên)
+- Stack 23 containers healthy; shell 197+ tests, shared 226+, admin 19, exams-remote 33, landings 16
 
-## KẾ HOẠCH 5 WAVES
-
-### WAVE 1 — Foundation (ĐANG CHẠY)
-| Task | Agent | ID | Việc |
+## WAVE P2 QUEUE (dispatch theo thứ tự, tối đa 4 workers song song, scope không giao nhau)
+| # | Task | Spec doltech (đọc làm visual spec) | Target wakii |
 |---|---|---|---|
-| S3a-T1 | fe-dev | task_6c43ad110a11 | question schema (10 semantics) |
-| S2-T1 | be-dev | task_a4a1d96fd073 | auth scrypt + sessions |
-
-### WAVE 2 — Build (sau Wave 1)
-| Task | Agent | ID | Việc |
-|---|---|---|---|
-| S3a-T2 | fe-dev | task_9db95c09613e | renderers (12 components) |
-| S2-T3 | forge | task_e6b1cb59e5e3 | gateway dual-issuer |
-
-### WAVE 3 — Core (sau Wave 2)
-| Task | Agent | ID | Việc |
-|---|---|---|---|
-| S3a-T4 | be-dev | task_2d75da88d527 | exams-svc submit+scorer |
-| S2-T4 | fe-dev | task_805ac111d0c | shell login |
-
-### WAVE 4 — Resilience (sau Wave 3)
-| Task | Agent | ID | Việc |
-|---|---|---|---|
-| S3a-T5 | be-dev | task_c9cf498a737a | exam-session Go WS |
-| S3a-T6 | be-dev | task_08ce61ade7df | dual-write |
-| S2-T5 | forge | task_efe381ea2a54 | rollback drill |
-
-### WAVE 5 — Ship (sau Wave 4)
-| Task | Agent | ID | Việc |
-|---|---|---|---|
-| S3a-T7 | forge | task_02573a4ac261 | cutover + first exam |
+| P2-1 | exercise batch 2 (12 types audio-family: VocabListening, VocabIllustrated, DictationListening, Conversation, RepeatingSimple, CueCard, ImageSpeak + 5 khác trong `question-pages/` chưa port) | `libs/domains/exercise-v2/src/lib/do-exercise/question-pages/` | app/shared/question-exercise |
+| P2-2 | exercise batch 3 (12 types tiếp theo) | same | same |
+| P2-3 | exercise batch 4 (19 types còn lại) + state-machine pages (Introduction/Break/Text/Conclusion, MAX_REDO_ATTEMPT=2) | `do-exercise/` root | same + shell route |
+| P2-4 | teacher assignment correction (queue: all/by-course/by-deadline/late 3-5 days/manage-ta, waiting-for-approve) | `apps/lms-teacher/pages/assignment-management/` + libs assignment domain | app/admin /teacher/assignment |
+| P2-5 | teacher final-test marking (overview, waiting-for-mark, in-marking, marked, request-re-submit, stats) | `apps/lms-teacher/pages/final-test/` | app/admin /teacher/final-test |
+| P2-6 | cs-ops console (Daily Task: attendance GV/HV, goi-vang gold-list, missing forms, red-flags, xep-hoc-bu; entrance-test dashboard) | `apps/lms-eccs/pages/admin/` + `libs/modules/src/lib/eccs/` (menu 603 dòng) | app/admin /cs-ops |
+| P2-7 | center-director + program-director consoles (course-mgmt calendar, course detail 17 sub-tabs, teacher-mgmt dạy-thay, reward/penalty) | `apps/lms-course-management/pages/{center-director,program-director}/` + libs | app/admin /center, /program |
+| P2-8 | referral admin console (KYC identity-card, withdrawal 5 trạng thái + complaint, suspicious-activity, program mgmt) | `apps/referral-admin/pages/` | app/admin /referral/ops |
+| P2-9 | landings dictionary + grammar (lookup/search + Auth/NotAuth layouts) | `apps/landing-{dictionary,grammar}/` | app/landings 2 sites mới |
+| P2-10 | landings tuhoc + dolacademy (test player routes embed exams, K12 portal 112 trang lõi) | `apps/landing-{tuhoc,dolacademy}/` | app/landings 2 sites mới |
+| P2-11 | marking tools (entrance-test-v2 marking queues + manage-by-company; mid-final-test AI streaming marking) | `apps/entrance-test-v2/`, `apps/mid-final-test/` | app/admin /marking |
+| P2-12 | authoring data-entry mode TOEIC (full/reading/listening/practice/mini create-list-edit-preview) | `apps/lms-toeic/pages/` (40 trang) | app/remotes/authoring mode toeic |
 
 ## AGENT RULES
-services/** → be-dev | app/** → fe-dev | platform/** → forge
+services/** → be-dev (Smith) | app/** → fe-dev (Weaver) | platform/** → forge. Workers: `--dangerously-skip-permissions`, brief tự chứa (spec paths + DoD + verify), KHÔNG commit — Captain verify (tests + tsc thật, paste output) rồi commit theo convention `<type>(<scope>): <mô tả>`. Route wiring App.tsx/admin router: Captain tự wire. Tokens từ `@wakii/fe-shared/dol-theme` — cấm hardcode màu. Linear: hoàn thành task → `orca linear status set <id> --to Done` (P2 không có subtask riêng — tạo comment vào HOI-6 nếu cần trace).
 
-## CAPTAIN INSTRUCTIONS
-1. Check orchestration every 3 min (sleep 180)
-2. When worker completes: verify evidence, commit, merge, cleanup
-3. Dispatch NEXT WAVE tasks (respect agent assignment)
-4. /goal condition: full student flow + auth works on :8080
+## CAPTAIN LOOP
+1. Đọc file này đầu mỗi turn. 2. Check `orca orchestration check --run <RUN> --wait --timeout-ms 180000` — worker xong: verify evidence thật → commit → task-update completed → dispatch tiếp (giữ pipeline đầy, không để worker idle). 3. Mỗi 5 task: chạy `pnpm verify:quick` toàn repo (nếu có) hoặc min: tests 3 package đụng chạm + docker ps. 4. Ghi tiến độ vào file này (1 dòng/task). 5. Escalate NGAY khi: chạm CHỜ-BẠN, tests đỏ 2 lần cùng chỗ, hoặc cần quyết kiến trúc.
 
-## CHỜ-OWNER
-1. Staging account + fixture S0.5 → golden-master `prepareDataForSubmit` (S3a-T1 Step 3 bỏ qua — substitute: coverage lock 281/281 keys→semantics, app/shared/question/README.md)
-2. Secret rotation — Firebase service account JSON (live export)
-3. Budget  4. BE repo  5. ADR review
+## CHỜ-OWNER (KHÔNG tự quyết — escalate)
+1. Firebase creds (live export) 2. staging account/fixture 3. AZURE_SPEECH_KEY 4. subjects config OQ-1..6 5. 5 quyết định kiến trúc gap-audit §F2: realtime presence svc · billing-svc (VCB/MoMo/membership) · media svc (audio convert + video DRM) · RBAC · search index 6. 3 câu business: doanh thu ưu thế? Page Management CMS port vs giữ? payment provider wakii?
+
+## TÀI LIỆU
+PORT-MAP: `docs/superpowers/PORT-MAP.md` (§F gaps) · Sweeps+audits: `docs/superpowers/port-map-sources/` · P1 plan: `docs/superpowers/plans/2026-10-29-wave-p1-doltech-port.md` · Conventions: `platform/conventions/01-09` · Team manual: ~/orca/architecture-overview/docs/superpowers/team/TEAM-WORKFLOW.md
