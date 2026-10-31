@@ -114,6 +114,39 @@
 //   NoteCompletion     ← FormTypeSentences.tsx (OrderNumber min-width 16 black40,
 //                         Sentence gap 6) + BlockListFullQuestionForms.tsx
 //                         ("Đoạn N" medium/14-20 black60 + ExerciseH2)
+// ── batch 4 (completion family / predicting / simplify / vocab) ─────────────
+//   PredictFlowItem    ← PredictingAnswersFullQuestionPage/.../PredictFlowFull
+//                         QuestionMatchingItem.tsx (grid auto 60px 1fr colGap 20;
+//                         chip tròn 28×28 radius 32 neutral20/black70 → filled
+//                         blue100; connector 60) + BlockItem...Image (viền
+//                         neutral20 r12 p12)
+//   SingleAnswerInput  ← SingleAnswerGapFillPage/.../WritingTextContent.tsx
+//                         (container p14/16 r16 innerBorder neutral20; input
+//                         600/18-24 "Nhập nội dung"; ≥744 max-width 320) +
+//                         BlockItem (rows minmax(130px,180px)/1fr gap 32)
+//   SentenceBuilding   ← SentenceBuildingPage/.../ArrangementAnswerSheet.tsx
+//                         (min-height 124 innerBorder top gray20; paper
+//                         rowHeight 62; Answer p16/6) + CharacterSpeech (grid
+//                         auto/1fr; bubble p16px 20px)
+//   ConnectionPick     ← ui/ExerciseOptionPick/ExerciseOptionPick.tsx (grid
+//                         auto/1fr colGap 16; chip tròn 24×24 gray20/black70;
+//                         Options wrap gap 8)
+//   VocabSpot          ← VocabSpotPage/.../BlockItemVocabSpotAnswer.tsx (x% =
+//                         100x/containerWidth) + ui/ItemHotspotBlankSpot.tsx
+//                         (p4 dashed 2px primaryAlpha60; content 44 white60
+//                         → selected blueAlpha80/blue100)
+//   AnswerHint         ← CompletionWithoutHintPage/...AnswerHint.tsx (label
+//                         semi-bold/16-24 black40; pill p12/16 black5 r8)
+//   CompletionSGF      ← CompletionSentenceGapFillPage/.../BlockItem...
+//                         Answer.tsx (min-height 108 p14/16 r16 viền neutral20)
+//   ConversationUser   ← CompletionConversationMultipleChoicePage/.../
+//                         ConversationSpeakerUser.tsx (bubble phải blue10
+//                         viền blue60; Answer min-width 120) + AnswerSelection
+//                         (grid 1 cột gap 12 padding 60px 0 40px)
+//   OptionAudioNumber  ← ui/ExerciseOption/ExerciseOptionContent/
+//                         ExerciseOptionContentAudioNumber.tsx (chip 28×28 r8
+//                         grid auto/1fr colGap 12; wave p2px 20px 2px 12px) +
+//                         AnswerSelection (minmax(304px, max-content) center)
 // ─────────────────────────────────────────────────────────────────────────────
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
@@ -121,7 +154,13 @@ import userEvent from '@testing-library/user-event';
 
 import { ExerciseRenderer } from './ExerciseRenderer';
 import {
+  completionConversationMultipleChoice,
   completionSentenceArrangement,
+  completionSentenceGapFill,
+  completionWithGivenLetters,
+  completionWithHint,
+  completionWithoutHint,
+  connectionReading,
   conversation,
   dictation,
   dictationConnectionAndRelationship,
@@ -139,9 +178,12 @@ import {
   multipleChoice,
   noteCompletionByParagraphSentences,
   noteCompletionFullQuestion,
+  predictingAnswersFullQuestion,
   repeating,
   repeatingSimple,
   sentenceArrangement,
+  sentenceBuilding,
+  singleAnswerGapFill,
   speakingMiniMockCueCard,
   speakingMiniMockImage,
   vocabIllustratedListeningTextArea,
@@ -150,6 +192,8 @@ import {
   vocabListeningCompletion,
   vocabListeningCompletionTextArea,
   vocabMatchingText,
+  vocabSpot,
+  vocabWordMultipleChoiceAudio,
   wordScramble,
 } from './fixtures';
 import { colorsV2, shadows } from '../../dol-theme';
@@ -1121,5 +1165,215 @@ describe('NoteCompletion ↔ doltech FormTypeSentences + BlockListFullQuestionFo
     const title = header.nextElementSibling as HTMLElement;
     expect(styleOf(title).fontSize).toBe('24px');
     expect(styleOf(title).fontWeight).toBe('800');
+  });
+});
+
+// ═══ batch 4 (completion family / predicting / simplify / vocab) parity ══════
+
+describe('PredictingAnswersFullQuestion ↔ doltech PredictFlowFullQuestionMatchingItem', () => {
+  it('matching item grid auto/60px/1fr colGap 20; chip tròn 28×28 radius 32 → filled blue100', () => {
+    render(
+      <ExerciseRenderer
+        question={predictingAnswersFullQuestion}
+        value={{ q1: 'a1' }}
+        onChange={() => {}}
+      />,
+    );
+    const item = screen.getByTestId('paf-item-q1');
+    expect(styleOf(item).gridTemplateColumns).toBe('auto 60px minmax(0, 1fr)');
+    expect(styleOf(item).columnGap).toBe('20px');
+    const chip = item.querySelector('.wke-num-round-chip') as HTMLElement;
+    expect(styleOf(chip).width).toBe('28px');
+    expect(styleOf(chip).height).toBe('28px');
+    expect(styleOf(chip).borderRadius).toBe('32px');
+    expect(styleOf(chip).backgroundColor).toBe(cssColor(colorsV2.blue100));
+    expect(styleOf(chip).color).toBe(cssColor(colorsV2.white100));
+    // connector 60×12 dashed — filled blue100
+    const svg = item.querySelector('svg')!;
+    expect(svg.getAttribute('width')).toBe('60');
+    expect(svg.style.color).toBe(cssColor(colorsV2.blue100));
+    // chip chưa chọn → neutral20/black70
+    const chip2 = screen.getByTestId('paf-item-q2').querySelector('.wke-num-round-chip') as HTMLElement;
+    expect(styleOf(chip2).backgroundColor).toBe(cssColor(colorsV2.neutral20));
+    expect(styleOf(chip2).color).toBe(cssColor(colorsV2.black70));
+  });
+
+  it('SectionHeader — "Phần làm bài" bolder/16-20 uppercase neutral120; ảnh viền neutral20 r12 p12', () => {
+    render(
+      <ExerciseRenderer question={predictingAnswersFullQuestion} value={undefined} onChange={() => {}} />,
+    );
+    const header = screen.getByText('Phần làm bài');
+    expect(styleOf(header).fontWeight).toBe('800');
+    expect(styleOf(header).fontSize).toBe('16px');
+    expect(styleOf(header).textTransform).toBe('uppercase');
+    expect(styleOf(header).color).toBe(cssColor(colorsV2.neutral120));
+    const image = screen.getByTestId('paf-image');
+    expect(styleOf(image).borderRadius).toBe('12px');
+    expect(styleOf(image).padding).toBe('12px');
+    expect(styleOf(image).borderColor).toBe(cssColor(colorsV2.neutral20));
+  });
+});
+
+describe('SingleAnswerGapFill ↔ doltech WritingTextContent (SingleAnswerGapFill)', () => {
+  it('grid rows minmax(130px,180px)/1fr gap 32; input container p14/16 r16, input 600/18-24', () => {
+    render(<ExerciseRenderer question={singleAnswerGapFill} value={undefined} onChange={() => {}} />);
+    const grid = screen.getByTestId('sagf-answer');
+    expect(styleOf(grid).gridTemplateRows).toBe('minmax(130px, 180px) minmax(0, 1fr)');
+    expect(styleOf(grid).gap).toBe('32px');
+    const input = screen.getByTestId('sagf-input');
+    expect(styleOf(input).padding).toBe('14px 16px');
+    expect(styleOf(input).borderRadius).toBe('16px');
+    expect(styleOf(input).maxWidth).toBe('320px');
+    const field = screen.getByTestId('sagf-input-field') as HTMLInputElement;
+    expect(field.style.fontSize).toBe('18px');
+    expect(field.style.fontWeight).toBe('600');
+    expect(field).toHaveAttribute('placeholder', 'Nhập nội dung');
+  });
+});
+
+describe('SentenceBuilding ↔ doltech ArrangementAnswerSheet + CharacterSpeech', () => {
+  it('sheet min-height 124 viền top gray20; line paper rowHeight 62; bank WordTile', () => {
+    render(<ExerciseRenderer question={sentenceBuilding} value={['w1']} onChange={() => {}} />);
+    const sheet = document.querySelector('.arrangement-answer-sheet') as HTMLElement;
+    expect(styleOf(sheet).minHeight).toBe('124px');
+    expect(styleOf(sheet).borderTop).toBe(`1px solid ${cssColor(colorsV2.gray20)}`);
+    const paper = sheet.firstElementChild as HTMLElement;
+    const row = paper.firstElementChild as HTMLElement;
+    expect(styleOf(row).height).toBe('62px');
+    // bubble trái — ConversationBubble padding 16px 20px + speak 24
+    const speech = screen.getByTestId('sentence-building-speech');
+    expect(styleOf(speech).gridTemplateColumns).toBe('auto minmax(0, 1fr)');
+    const bubble = speech.querySelector('.item-conversation-bubble-layout') as HTMLElement;
+    expect(styleOf(bubble).padding).toBe('16px 20px');
+  });
+});
+
+describe('ConnectionReading ↔ doltech ExerciseOptionPick + BlockItemConnectionReading', () => {
+  it('pick row grid auto/1fr colGap 16; chip tròn 24×24 gray20/black70; word flow wrap gap 8', () => {
+    render(<ExerciseRenderer question={connectionReading} value={undefined} onChange={() => {}} />);
+    const row = screen.getByTestId('connection-reading-sentence-0');
+    expect(styleOf(row).gridTemplateColumns).toBe('auto minmax(0, 1fr)');
+    expect(styleOf(row).columnGap).toBe('16px');
+    const chip = row.querySelector('.question-item') as HTMLElement;
+    expect(styleOf(chip).width).toBe('24px');
+    expect(styleOf(chip).height).toBe('24px');
+    expect(styleOf(chip).borderRadius).toBe('32px');
+    expect(styleOf(chip).backgroundColor).toBe(cssColor(colorsV2.gray20));
+    expect(styleOf(chip).color).toBe(cssColor(colorsV2.black70));
+    const options = row.querySelector('.option-list') as HTMLElement;
+    expect(styleOf(options).flexWrap).toBe('wrap');
+    expect(styleOf(options).gap).toBe('8px');
+  });
+});
+
+describe('VocabSpot ↔ doltech ItemHotspotBlankSpot + FloatingSpot', () => {
+  it('spot pill: dashed 2px primaryAlpha60 → selected blueAlpha80; content 44 nền white60 → blue100', () => {
+    render(<ExerciseRenderer question={vocabSpot} value={['s1']} onChange={() => {}} />);
+    const selected = screen.getByTestId('vocab-spot-item-s1');
+    expect(styleOf(selected).borderStyle).toBe('dashed');
+    expect(styleOf(selected).borderWidth).toBe('2px');
+    expect(styleOf(selected).borderColor).toBe(cssColor(colorsV2.blueAlpha80));
+    const content = selected.querySelector('.blank-content') as HTMLElement;
+    expect(styleOf(content).width).toBe('44px');
+    expect(styleOf(content).height).toBe('44px');
+    expect(styleOf(content).borderRadius).toBe('999px');
+    expect(styleOf(content).backgroundColor).toBe(cssColor(colorsV2.blue100));
+    // spot chưa chọn → primaryAlpha60 + white60
+    const idle = screen.getByTestId('vocab-spot-item-s2');
+    expect(styleOf(idle).borderColor).toBe(cssColor(colorsV2.primaryAlpha60));
+    expect((idle.querySelector('.blank-content') as HTMLElement).style.backgroundColor).toBe(
+      cssColor(colorsV2.white60),
+    );
+  });
+});
+
+describe('Completion family ↔ doltech AnswerHint + AttachedQuestion + gap-fill form', () => {
+  it('AnswerHint — label semi-bold/16-24 black40 + pill p12/16 black5 r8 text medium/18-24', () => {
+    render(<ExerciseRenderer question={completionWithoutHint} value={undefined} onChange={() => {}} />);
+    const hint = screen.getByTestId('cwoh-answer-hint');
+    const label = hint.firstElementChild as HTMLElement;
+    expect(styleOf(label).fontSize).toBe('18px');
+    expect(styleOf(label).lineHeight).toBe('24px');
+    expect(styleOf(label).fontWeight).toBe('600');
+    expect(styleOf(label).color).toBe(cssColor(colorsV2.black40));
+    const pill = hint.querySelector('span[style] + span > span') as HTMLElement;
+    expect(styleOf(pill).padding).toBe('12px 16px');
+    expect(styleOf(pill).backgroundColor).toBe(cssColor(colorsV2.black5));
+    expect(styleOf(pill).borderRadius).toBe('8px');
+    // attached audio player (ExerciseAudioFull mock) có mặt trên form
+    expect(screen.getByTestId('cwoh-attached-audio')).toBeInTheDocument();
+  });
+
+  it('completion-sentence-gap-fill — answer box min-height 108 p14/16 r16 viền neutral20', () => {
+    render(<ExerciseRenderer question={completionSentenceGapFill} value={undefined} onChange={() => {}} />);
+    const answer = screen.getByTestId('csgf-answer');
+    expect(styleOf(answer).minHeight).toBe('108px');
+    expect(styleOf(answer).padding).toBe('14px 16px');
+    expect(styleOf(answer).borderRadius).toBe('16px');
+    expect(styleOf(answer).borderColor).toBe(cssColor(colorsV2.neutral20));
+    // bubble avatar passage — ItemPassageLine gap 6 (word kế ml 6)
+    const line = screen.getByTestId('csgf-passage-line');
+    expect(styleOf(line).lineHeight).toBe('28px');
+    const words = line.querySelectorAll('.line-word');
+    expect(styleOf(words[0]).marginLeft).toBe('0px');
+    expect(styleOf(words[1]).marginLeft).toBe('6px');
+  });
+
+  it('completion-with-given-letters — blank revealed prefix + input min-width 40', () => {
+    render(
+      <ExerciseRenderer question={completionWithGivenLetters} value={undefined} onChange={() => {}} />,
+    );
+    expect(screen.getByTestId('cwgl-revealed-b1')).toHaveTextContent('li');
+    // FieldLineInput — input min-width 64 (CSS) với placeholder = hint chữ cái
+    const input = screen.getByTestId('cwgl-blank-b1') as HTMLInputElement;
+    expect(input.tagName).toBe('INPUT');
+    expect(input.getAttribute('placeholder')).toBe('k');
+  });
+
+  it('completion-with-hint — blank dropdown trong line (FieldDropdown trigger r8)', () => {
+    render(<ExerciseRenderer question={completionWithHint} value={undefined} onChange={() => {}} />);
+    const dropdown = screen.getByTestId('cwh-blank-b1');
+    expect(styleOf(dropdown).padding).toBe('12px 12px 12px 16px');
+    expect(styleOf(dropdown).borderRadius).toBe('8px');
+  });
+});
+
+describe('CompletionConversationMultipleChoice ↔ doltech ConversationSpeakerUser/Dol', () => {
+  it('USER bubble phải nền blue10 viền blue60; answer grid 1 cột gap 12 padding 60px 0 40px', () => {
+    render(
+      <ExerciseRenderer
+        question={completionConversationMultipleChoice}
+        value="o1"
+        onChange={() => {}}
+      />,
+    );
+    const bubble = screen.getByTestId('ccmc-user-bubble-s2').querySelector('.speaker-bubble') as HTMLElement;
+    expect(styleOf(bubble).backgroundColor).toBe(cssColor(colorsV2.blue10));
+    expect(styleOf(bubble).borderColor).toBe(cssColor(colorsV2.blue60));
+    expect(styleOf(bubble).minWidth).toBe('120px');
+    const grid = screen.getByTestId('ccmc-grid');
+    expect(styleOf(grid).gridTemplateColumns).toBe('minmax(0, 1fr)');
+    expect(styleOf(grid).gap).toBe('12px');
+    expect(styleOf(grid).padding).toBe('60px 0px 40px');
+  });
+});
+
+describe('VocabWordMultipleChoiceAudio ↔ doltech ExerciseOptionContentAudioNumber', () => {
+  it('option audio: chip 28×28 r8 + vùng wave padding 2px 20px 2px 12px; grid minmax(304px, max-content)', () => {
+    render(
+      <ExerciseRenderer question={vocabWordMultipleChoiceAudio} value={undefined} onChange={() => {}} />,
+    );
+    const grid = screen.getByTestId('vwmca-grid');
+    expect(styleOf(grid).gridTemplateColumns).toBe('minmax(304px, max-content)');
+    expect(styleOf(grid).justifyContent).toBe('center');
+    expect(styleOf(grid).gap).toBe('12px');
+    const audio = document.querySelector('.exercise-option-content-audio-number') as HTMLElement;
+    expect(styleOf(audio).gridTemplateColumns).toBe('auto minmax(0, 1fr)');
+    expect(styleOf(audio).columnGap).toBe('12px');
+    const chip = audio.querySelector('.wke-num-chip') as HTMLElement;
+    expect(styleOf(chip).width).toBe('28px');
+    expect(styleOf(chip).borderRadius).toBe('8px');
+    const wave = chip.nextElementSibling as HTMLElement;
+    expect(styleOf(wave).padding).toBe('2px 20px 2px 12px');
   });
 });

@@ -1,4 +1,4 @@
-// Đăng ký 36 renderer (batch 1 + batch 2 + batch 3) vào registry
+// Đăng ký 55 renderer (batch 1 + batch 2 + batch 3 + batch 4) vào registry
 // (src/registry.ts) — idempotent. valueContract lấy TRỰC TIẾP từ
 // EXERCISE_VALUE_CONTRACTS — không tay-chấm, registry không thể lệch types.ts
 // (registry.spec chốt).
@@ -43,10 +43,30 @@ import { MultipleChoice } from './MultipleChoice';
 import { NoteCompletionByParagraph } from './NoteCompletionByParagraph';
 import { NoteCompletionBySentence } from './NoteCompletionBySentence';
 import { NoteCompletionFullQuestion } from './NoteCompletionFullQuestion';
+// batch 4 (19 types cuối — completion family + predicting + simplify + vocab)
+import { PredictingAnswersBySentence } from './PredictingAnswersBySentence';
+import { PredictingAnswersFullQuestion } from './PredictingAnswersFullQuestion';
+import { SentenceBuilding } from './SentenceBuilding';
+import { SimplifySentence } from './SimplifySentence';
+import { SimplifySentenceMainIdea } from './SimplifySentenceMainIdea';
+import { SingleAnswerGapFill } from './SingleAnswerGapFill';
+import { VocabCategorize } from './VocabCategorize';
+import { VocabMatchingImage } from './VocabMatchingImage';
+import { VocabSpot } from './VocabSpot';
+import { VocabWordCompletion } from './VocabWordCompletion';
+import { VocabWordMultipleChoice } from './VocabWordMultipleChoice';
+import { VocabWordMultipleChoiceAudio } from './VocabWordMultipleChoiceAudio';
+import { CompletionConversationMultipleChoice } from './CompletionConversationMultipleChoice';
+import { CompletionSentenceGapFill } from './CompletionSentenceGapFill';
+import { CompletionSentenceMultipleChoice } from './CompletionSentenceMultipleChoice';
+import { CompletionWithGivenLetters } from './CompletionWithGivenLetters';
+import { CompletionWithHint } from './CompletionWithHint';
+import { CompletionWithoutHint } from './CompletionWithoutHint';
+import { ConnectionReading } from './ConnectionReading';
 
 let registered = false;
 
-/** Cắm 36 renderer batch 1+2+3 — gọi nhiều lần an toàn. */
+/** Cắm 55 renderer batch 1+2+3+4 — gọi nhiều lần an toàn. */
 export function registerAllExerciseRenderers(): void {
   if (registered) return;
   // ── batch 1 ──
@@ -231,6 +251,102 @@ export function registerAllExerciseRenderers(): void {
     componentKey: 'NoteCompletionFullQuestion',
     valueContract: EXERCISE_VALUE_CONTRACTS['note-completion-full-question'],
     Component: NoteCompletionFullQuestion,
+  });
+  // ── batch 4 (19 types cuối) ──
+  registerExerciseRenderer('predicting-answers-by-sentence', {
+    componentKey: 'PredictingAnswersBySentence',
+    valueContract: EXERCISE_VALUE_CONTRACTS['predicting-answers-by-sentence'],
+    Component: PredictingAnswersBySentence,
+  });
+  registerExerciseRenderer('predicting-answers-full-question', {
+    componentKey: 'PredictingAnswersFullQuestion',
+    valueContract: EXERCISE_VALUE_CONTRACTS['predicting-answers-full-question'],
+    Component: PredictingAnswersFullQuestion,
+  });
+  registerExerciseRenderer('sentence-building', {
+    componentKey: 'SentenceBuilding',
+    valueContract: EXERCISE_VALUE_CONTRACTS['sentence-building'],
+    Component: SentenceBuilding,
+  });
+  registerExerciseRenderer('simplify-sentence', {
+    componentKey: 'SimplifySentence',
+    valueContract: EXERCISE_VALUE_CONTRACTS['simplify-sentence'],
+    Component: SimplifySentence,
+  });
+  registerExerciseRenderer('simplify-sentence-main-idea', {
+    componentKey: 'SimplifySentenceMainIdea',
+    valueContract: EXERCISE_VALUE_CONTRACTS['simplify-sentence-main-idea'],
+    Component: SimplifySentenceMainIdea,
+  });
+  registerExerciseRenderer('single-answer-gap-fill', {
+    componentKey: 'SingleAnswerGapFill',
+    valueContract: EXERCISE_VALUE_CONTRACTS['single-answer-gap-fill'],
+    Component: SingleAnswerGapFill,
+  });
+  registerExerciseRenderer('vocab-categorize', {
+    componentKey: 'VocabCategorize',
+    valueContract: EXERCISE_VALUE_CONTRACTS['vocab-categorize'],
+    Component: VocabCategorize,
+  });
+  registerExerciseRenderer('vocab-matching-image', {
+    componentKey: 'VocabMatchingImage',
+    valueContract: EXERCISE_VALUE_CONTRACTS['vocab-matching-image'],
+    Component: VocabMatchingImage,
+  });
+  registerExerciseRenderer('vocab-spot', {
+    componentKey: 'VocabSpot',
+    valueContract: EXERCISE_VALUE_CONTRACTS['vocab-spot'],
+    Component: VocabSpot,
+  });
+  registerExerciseRenderer('vocab-word-completion', {
+    componentKey: 'VocabWordCompletion',
+    valueContract: EXERCISE_VALUE_CONTRACTS['vocab-word-completion'],
+    Component: VocabWordCompletion,
+  });
+  registerExerciseRenderer('vocab-word-multiple-choice', {
+    componentKey: 'VocabWordMultipleChoice',
+    valueContract: EXERCISE_VALUE_CONTRACTS['vocab-word-multiple-choice'],
+    Component: VocabWordMultipleChoice,
+  });
+  registerExerciseRenderer('vocab-word-multiple-choice-audio', {
+    componentKey: 'VocabWordMultipleChoiceAudio',
+    valueContract: EXERCISE_VALUE_CONTRACTS['vocab-word-multiple-choice-audio'],
+    Component: VocabWordMultipleChoiceAudio,
+  });
+  registerExerciseRenderer('completion-conversation-multiple-choice', {
+    componentKey: 'CompletionConversationMultipleChoice',
+    valueContract: EXERCISE_VALUE_CONTRACTS['completion-conversation-multiple-choice'],
+    Component: CompletionConversationMultipleChoice,
+  });
+  registerExerciseRenderer('completion-sentence-gap-fill', {
+    componentKey: 'CompletionSentenceGapFill',
+    valueContract: EXERCISE_VALUE_CONTRACTS['completion-sentence-gap-fill'],
+    Component: CompletionSentenceGapFill,
+  });
+  registerExerciseRenderer('completion-sentence-multiple-choice', {
+    componentKey: 'CompletionSentenceMultipleChoice',
+    valueContract: EXERCISE_VALUE_CONTRACTS['completion-sentence-multiple-choice'],
+    Component: CompletionSentenceMultipleChoice,
+  });
+  registerExerciseRenderer('completion-with-given-letters', {
+    componentKey: 'CompletionWithGivenLetters',
+    valueContract: EXERCISE_VALUE_CONTRACTS['completion-with-given-letters'],
+    Component: CompletionWithGivenLetters,
+  });
+  registerExerciseRenderer('completion-with-hint', {
+    componentKey: 'CompletionWithHint',
+    valueContract: EXERCISE_VALUE_CONTRACTS['completion-with-hint'],
+    Component: CompletionWithHint,
+  });
+  registerExerciseRenderer('completion-without-hint', {
+    componentKey: 'CompletionWithoutHint',
+    valueContract: EXERCISE_VALUE_CONTRACTS['completion-without-hint'],
+    Component: CompletionWithoutHint,
+  });
+  registerExerciseRenderer('connection-reading', {
+    componentKey: 'ConnectionReading',
+    valueContract: EXERCISE_VALUE_CONTRACTS['connection-reading'],
+    Component: ConnectionReading,
   });
   registered = true;
 }

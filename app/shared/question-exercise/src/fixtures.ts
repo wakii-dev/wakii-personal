@@ -1,10 +1,17 @@
-// Fixtures batch 1 + batch 2 + batch 3 dùng chung cho exercise-renderers.spec
-// .tsx + parity spec — MỖI fixture tương ứng 1 doltech page; giá trị mô phỏng
-// question content (không parse schema ở module này — types là TS structural,
-// sai shape sẽ nổ ngay khi renderer render trong spec).
+// Fixtures batch 1 + batch 2 + batch 3 + batch 4 dùng chung cho exercise-
+// renderers.spec.tsx + parity spec — MỖI fixture tương ứng 1 doltech page;
+// giá trị mô phỏng question content (không parse schema ở module này — types
+// là TS structural, sai shape sẽ nổ ngay khi renderer render trong spec).
 import type {
   AnyExerciseQuestion,
   CompletionSentenceArrangementQuestion,
+  CompletionConversationMultipleChoiceQuestion,
+  CompletionSentenceGapFillQuestion,
+  CompletionSentenceMultipleChoiceQuestion,
+  CompletionWithGivenLettersQuestion,
+  CompletionWithHintQuestion,
+  CompletionWithoutHintQuestion,
+  ConnectionReadingQuestion,
   ConversationQuestion,
   DictationGapFillMultipleChoiceQuestion,
   DictationGapFillSelectionQuestion,
@@ -24,12 +31,19 @@ import type {
   NoteCompletionByParagraphQuestion,
   NoteCompletionBySentenceQuestion,
   NoteCompletionFullQuestionQuestion,
+  PredictingAnswersBySentenceQuestion,
+  PredictingAnswersFullQuestionQuestion,
   RepeatingQuestion,
   RepeatingSimpleQuestion,
   SentenceArrangementQuestion,
+  SentenceBuildingQuestion,
+  SimplifySentenceMainIdeaQuestion,
+  SimplifySentenceQuestion,
+  SingleAnswerGapFillQuestion,
   SpeakingMiniMockCueCardQuestion,
   SpeakingMiniMockImageQuestion,
   SpeakingMiniMockSimpleQuestion,
+  VocabCategorizeQuestion,
   VocabIllustratedListeningTextAreaQuestion,
   VocabIllustratedListeningWordMultipleChoiceQuestion,
   VocabIllustratedListeningWordScrambleQuestion,
@@ -37,7 +51,12 @@ import type {
   VocabListeningAndGapFillQuestion,
   VocabListeningCompletionQuestion,
   VocabListeningMultipleChoiceQuestion,
+  VocabMatchingImageQuestion,
   VocabMatchingQuestion,
+  VocabSpotQuestion,
+  VocabWordCompletionQuestion,
+  VocabWordMultipleChoiceAudioQuestion,
+  VocabWordMultipleChoiceQuestion,
   WordScrambleQuestion,
 } from './types';
 
@@ -766,6 +785,350 @@ export const noteCompletionFullQuestion: NoteCompletionFullQuestionQuestion = {
   ],
 };
 
+// ── batch 4 (19 types cuối — completion family + predicting + simplify + vocab)
+
+/** 37. predicting-answers-by-sentence — script + 3 option SINGLE SHORT. */
+export const predictingAnswersBySentence: PredictingAnswersBySentenceQuestion = {
+  id: 'qe-pas',
+  type: 'predicting-answers-by-sentence',
+  title: 'Dự đoán đáp án',
+  script: 'I think he ___ the bus to school.',
+  textType: 'short',
+  choiceType: 'single',
+  options: [
+    { key: 'o1', value: 'takes' },
+    { key: 'o2', value: 'take' },
+    { key: 'o3', value: 'taking' },
+  ],
+  correctAnswers: ['o1'],
+};
+
+/** 38. predicting-answers-full-question — ảnh + 2 câu dropdown + gợi ý. */
+export const predictingAnswersFullQuestion: PredictingAnswersFullQuestionQuestion = {
+  id: 'qe-paf',
+  type: 'predicting-answers-full-question',
+  title: 'Chọn đáp án cho từng câu',
+  image: { path: TINY_SVG, name: 'map' },
+  questionKeys: [{ key: 'q1' }, { key: 'q2' }],
+  options: [
+    { key: 'a1', value: 'library' },
+    { key: 'a2', value: 'gym' },
+    { key: 'a3', value: 'canteen' },
+  ],
+  correctPairs: { q1: 'a1', q2: 'a2' },
+  showSuggestion: true,
+};
+
+/** 39. sentence-building — bubble câu mẫu + bank 4 từ (1 nhiễu). */
+export const sentenceBuilding: SentenceBuildingQuestion = {
+  id: 'qe-sb',
+  type: 'sentence-building',
+  title: 'Xếp câu',
+  sentence: 'She reads a book every night.',
+  avatar: { path: TINY_SVG, name: 'dol' },
+  inputMode: 'arrangement',
+  options: [
+    { key: 'w1', value: 'She' },
+    { key: 'w2', value: 'reads' },
+    { key: 'w3', value: 'a' },
+    { key: 'w4', value: 'book' },
+    { key: 'w5', value: 'night' }, // từ nhiễu
+  ],
+};
+
+/** 39b. sentence-building — mode WRITING. */
+export const sentenceBuildingWriting: SentenceBuildingQuestion = {
+  ...sentenceBuilding,
+  inputMode: 'writing',
+};
+
+/** 40. simplify-sentence — câu 5 từ + 1 dấu (chọn từ rút gọn). */
+export const simplifySentence: SimplifySentenceQuestion = {
+  id: 'qe-ss',
+  type: 'simplify-sentence',
+  title: 'Rút gọn câu',
+  sentence: 'Because it was raining heavily, we stayed at home.',
+  words: [
+    { key: 'w1', value: 'Because', type: 'TEXT' },
+    { key: 'w2', value: 'raining', type: 'TEXT' },
+    { key: 'w3', value: 'heavily', type: 'TEXT' },
+    { key: 'w4', value: 'stayed', type: 'TEXT' },
+    { key: 'p1', value: ',', type: 'PUNCTUATION' },
+    { key: 'w5', value: 'home', type: 'TEXT' },
+  ],
+  correctAnswers: ['w2', 'w4', 'w5'],
+};
+
+/** 41. simplify-sentence-main-idea — điền từ chính (như main-idea không audio). */
+export const simplifySentenceMainIdea: SimplifySentenceMainIdeaQuestion = {
+  id: 'qe-ssmi',
+  type: 'simplify-sentence-main-idea',
+  title: 'Điền ý chính',
+  words: [
+    { key: 'b1', value: 'make', type: 'BLANK' },
+    { key: 'w2', value: 'honey', type: 'BLANK' },
+    { key: 'p1', value: '.', type: 'PUNCTUATION' },
+  ],
+  options: [
+    { key: 'b1', value: 'make' },
+    { key: 'w2', value: 'honey' },
+    { key: 'w3', value: 'wax' }, // nhiễu
+  ],
+};
+
+/** 42. single-answer-gap-fill — ảnh + 1 ô nhập. */
+export const singleAnswerGapFill: SingleAnswerGapFillQuestion = {
+  id: 'qe-sagf',
+  type: 'single-answer-gap-fill',
+  title: 'Trả lời ngắn',
+  image: { path: TINY_SVG, name: 'classroom' },
+  correctAnswers: ['whiteboard'],
+};
+
+/** 43. vocab-categorize — 2 nhóm × 3 option (1 có ảnh). */
+export const vocabCategorize: VocabCategorizeQuestion = {
+  id: 'qe-vcat',
+  type: 'vocab-categorize',
+  title: 'Phân loại từ vựng',
+  categories: [
+    { key: 'cat1', name: 'Fruits' },
+    { key: 'cat2', name: 'Vegetables' },
+  ],
+  options: [
+    { key: 'o1', value: 'apple', image: { path: TINY_SVG, name: 'apple' } },
+    { key: 'o2', value: 'banana' },
+    { key: 'o3', value: 'carrot' },
+    { key: 'o4', value: 'potato' },
+  ],
+  correctPairs: { cat1: ['o1', 'o2'], cat2: ['o3', 'o4'] },
+};
+
+/** 44. vocab-matching-image — 2 ảnh nối 2 thuật ngữ. */
+export const vocabMatchingImage: VocabMatchingImageQuestion = {
+  id: 'qe-vmi',
+  type: 'vocab-matching-image',
+  title: 'Nối ảnh với từ',
+  options: [
+    { key: 'op1', image: { path: TINY_SVG, name: 'sun' } },
+    { key: 'op2', image: { path: TINY_SVG, name: 'moon' } },
+  ],
+  matches: [
+    { key: 'm1', value: 'sun' },
+    { key: 'm2', value: 'moon' },
+  ],
+  correctPairs: { op1: 'm1', op2: 'm2' },
+};
+
+/** 45. vocab-spot — ảnh 320×200 + 2 spot + 1 area. */
+export const vocabSpot: VocabSpotQuestion = {
+  id: 'qe-vspot',
+  type: 'vocab-spot',
+  title: 'Chọn đúng vị trí',
+  image: { path: TINY_SVG, name: 'room' },
+  spotType: 'spot',
+  containerWidth: 320,
+  containerHeight: 200,
+  spots: [
+    { key: 's1', x: 80, y: 100 },
+    { key: 's2', x: 200, y: 60 },
+  ],
+  correctAnswers: ['s1'],
+};
+
+/** 46. vocab-word-completion — ảnh + letter mode. */
+export const vocabWordCompletion: VocabWordCompletionQuestion = {
+  id: 'qe-vwc',
+  type: 'vocab-word-completion',
+  title: 'Hoàn thành từ',
+  image: { path: TINY_SVG, name: 'cat' },
+  answerType: 'letter',
+  vocabTerm: { key: 'term1', word: 'cat' },
+  scrambleWords: [
+    { key: 'l1', value: 'c', type: 'TEXT' },
+    { key: 'b1', value: 'a', type: 'BLANK' },
+    { key: 'b2', value: 't', type: 'BLANK' },
+  ],
+};
+
+/** 46b. vocab-word-completion — text-area mode. */
+export const vocabWordCompletionTextArea: VocabWordCompletionQuestion = {
+  ...vocabWordCompletion,
+  answerType: 'text-area',
+};
+
+/** 47. vocab-word-multiple-choice — ảnh + 2 option. */
+export const vocabWordMultipleChoice: VocabWordMultipleChoiceQuestion = {
+  id: 'qe-vwmc',
+  type: 'vocab-word-multiple-choice',
+  title: 'Chọn từ đúng',
+  image: { path: TINY_SVG, name: 'dog' },
+  options: [
+    { key: 'o1', value: 'dog' },
+    { key: 'o2', value: 'cat' },
+  ],
+  correctAnswers: ['o1'],
+};
+
+/** 48. vocab-word-multiple-choice-audio — option audio (mock). */
+export const vocabWordMultipleChoiceAudio: VocabWordMultipleChoiceAudioQuestion = {
+  id: 'qe-vwmca',
+  type: 'vocab-word-multiple-choice-audio',
+  title: 'Nghe và chọn',
+  image: { path: TINY_SVG, name: 'bird' },
+  inputType: 'audio',
+  options: [
+    { key: 'o1', value: 'bird', audio: { url: 'https://cdn.example.com/audio/bird.mp3' } },
+    { key: 'o2', value: 'fish', pronounce: '/fɪʃ/' },
+  ],
+  correctAnswers: ['o1'],
+};
+
+/** 49. completion-conversation-multiple-choice — DOL hỏi + USER chọn. */
+export const completionConversationMultipleChoice: CompletionConversationMultipleChoiceQuestion = {
+  id: 'qe-ccmc',
+  type: 'completion-conversation-multiple-choice',
+  title: 'Hoàn thành hội thoại',
+  speakers: [
+    { key: 'dol', type: 'DOL', name: 'DOL', avatar: { path: TINY_SVG, name: 'dol' } },
+    { key: 'me', type: 'USER', name: 'Me' },
+  ],
+  sentences: [
+    {
+      id: 's1',
+      script: 'What do you do in the morning?',
+      speakerType: 'DOL',
+      words: [
+        { key: 'w1', value: 'What', type: 'TEXT' },
+        { key: 'w2', value: 'do', type: 'TEXT' },
+        { key: 'w3', value: 'you', type: 'TEXT' },
+        { key: 'w4', value: 'do', type: 'TEXT' },
+        { key: 'p1', value: '?', type: 'PUNCTUATION' },
+      ],
+    },
+    { id: 's2', script: '', speakerType: 'USER' },
+  ],
+  options: [
+    { key: 'o1', value: 'I go to school' },
+    { key: 'o2', value: 'I sleep' },
+  ],
+  correctAnswers: ['o1'],
+};
+
+/** 50. completion-sentence-gap-fill — bubble câu mẫu + form điền. */
+export const completionSentenceGapFill: CompletionSentenceGapFillQuestion = {
+  id: 'qe-csgf',
+  type: 'completion-sentence-gap-fill',
+  title: 'Điền vào câu',
+  avatar: { path: TINY_SVG, name: 'dol' },
+  words: [
+    { key: 'w1', value: 'Look', type: 'TEXT' },
+    { key: 'w2', value: 'at', type: 'TEXT' },
+    { key: 'w3', value: 'the', type: 'TEXT' },
+    { key: 'w4', value: 'board', type: 'TEXT' },
+    { key: 'p1', value: '.', type: 'PUNCTUATION' },
+  ],
+  script: [
+    { key: 't1', value: 'Look', type: 'TEXT' },
+    { key: 'b1', value: 'at', type: 'BLANK' },
+    { key: 't2', value: 'the', type: 'TEXT' },
+    { key: 'b2', value: 'board', type: 'BLANK' },
+    { key: 'p1', value: '.', type: 'PUNCTUATION' },
+  ],
+};
+
+/** 51. completion-sentence-multiple-choice — bubble blank + 2 option. */
+export const completionSentenceMultipleChoice: CompletionSentenceMultipleChoiceQuestion = {
+  id: 'qe-csmc',
+  type: 'completion-sentence-multiple-choice',
+  title: 'Chọn từ thay blank',
+  avatar: { path: TINY_SVG, name: 'dol' },
+  words: [
+    { key: 'w1', value: 'I', type: 'TEXT' },
+    { key: 'b1', value: 'play', type: 'BLANK' },
+    { key: 'w2', value: 'football', type: 'TEXT' },
+    { key: 'p1', value: '.', type: 'PUNCTUATION' },
+  ],
+  options: [
+    { key: 'o1', value: 'play' },
+    { key: 'o2', value: 'plays' },
+  ],
+  correctAnswers: ['o1'],
+};
+
+/** 52. completion-with-given-letters — prefix "li" + ô điền hint b. */
+export const completionWithGivenLetters: CompletionWithGivenLettersQuestion = {
+  id: 'qe-cwgl',
+  type: 'completion-with-given-letters',
+  title: 'Điền chữ cái còn thiếu',
+  words: [
+    { key: 't1', value: 'I', type: 'TEXT' },
+    { key: 'b1', value: 'like', type: 'BLANK' },
+    { key: 't2', value: 'milk', type: 'TEXT' },
+    { key: 'p1', value: '.', type: 'PUNCTUATION' },
+  ],
+  correctAnswers: [
+    { blankKey: 'b1', originalAnswer: 'like', displayedChars: 2, hint: 'k' },
+  ],
+};
+
+/** 53. completion-with-hint — blank dropdown + hint pills. */
+export const completionWithHint: CompletionWithHintQuestion = {
+  id: 'qe-cwh',
+  type: 'completion-with-hint',
+  title: 'Chọn đáp án điền vào chỗ trống',
+  words: [
+    { key: 't1', value: 'She', type: 'TEXT' },
+    { key: 'b1', value: 'goes', type: 'BLANK' },
+    { key: 't2', value: 'to', type: 'TEXT' },
+    { key: 't3', value: 'school', type: 'TEXT' },
+    { key: 'p1', value: '.', type: 'PUNCTUATION' },
+  ],
+  options: [
+    { key: 'o1', value: 'goes' },
+    { key: 'o2', value: 'go' },
+  ],
+  answerHint: { enabled: true, content: ['Ngôi thứ 3 số ít thêm -es'] },
+  correctPairs: { b1: 'o1' },
+};
+
+/** 54. completion-without-hint — blank điền tay + hint pills. */
+export const completionWithoutHint: CompletionWithoutHintQuestion = {
+  id: 'qe-cwoh',
+  type: 'completion-without-hint',
+  title: 'Điền từ còn thiếu',
+  attached: { audio: { url: 'https://cdn.example.com/audio/cwoh.mp3' } },
+  words: [
+    { key: 't1', value: 'We', type: 'TEXT' },
+    { key: 'b1', value: 'study', type: 'BLANK' },
+    { key: 't2', value: 'English', type: 'TEXT' },
+    { key: 'p1', value: '.', type: 'PUNCTUATION' },
+  ],
+  answerHint: { enabled: true, content: ['học'] },
+};
+
+/** 55. connection-reading — 2 câu × 3 từ, 1 nhóm đúng. */
+export const connectionReading: ConnectionReadingQuestion = {
+  id: 'qe-cr',
+  type: 'connection-reading',
+  title: 'Nối câu',
+  sentences: [
+    [
+      { key: 'c1w1', value: 'The' },
+      { key: 'c1w2', value: 'sun' },
+      { key: 'c1w3', value: 'rises' },
+    ],
+    [
+      { key: 'c2w1', value: 'Birds' },
+      { key: 'c2w2', value: 'sing' },
+      { key: 'c2w3', value: 'loudly' },
+    ],
+  ],
+  correctGroups: [
+    { key: 'g1', items: ['c1w1', 'c1w2', 'c1w3'] },
+    { key: 'g2', items: ['c2w1', 'c2w2', 'c2w3'] },
+  ],
+};
+
 /** Toàn bộ 36 fixture theo renderer id — host dispatch test dùng. */
 export const ALL_FIXTURES: Array<[string, AnyExerciseQuestion]> = [
   ['dictation', dictation],
@@ -806,4 +1169,24 @@ export const ALL_FIXTURES: Array<[string, AnyExerciseQuestion]> = [
   ['note-completion-by-paragraph', noteCompletionByParagraph],
   ['note-completion-by-sentence', noteCompletionBySentence],
   ['note-completion-full-question', noteCompletionFullQuestion],
+  // batch 4
+  ['predicting-answers-by-sentence', predictingAnswersBySentence],
+  ['predicting-answers-full-question', predictingAnswersFullQuestion],
+  ['sentence-building', sentenceBuilding],
+  ['simplify-sentence', simplifySentence],
+  ['simplify-sentence-main-idea', simplifySentenceMainIdea],
+  ['single-answer-gap-fill', singleAnswerGapFill],
+  ['vocab-categorize', vocabCategorize],
+  ['vocab-matching-image', vocabMatchingImage],
+  ['vocab-spot', vocabSpot],
+  ['vocab-word-completion', vocabWordCompletion],
+  ['vocab-word-multiple-choice', vocabWordMultipleChoice],
+  ['vocab-word-multiple-choice-audio', vocabWordMultipleChoiceAudio],
+  ['completion-conversation-multiple-choice', completionConversationMultipleChoice],
+  ['completion-sentence-gap-fill', completionSentenceGapFill],
+  ['completion-sentence-multiple-choice', completionSentenceMultipleChoice],
+  ['completion-with-given-letters', completionWithGivenLetters],
+  ['completion-with-hint', completionWithHint],
+  ['completion-without-hint', completionWithoutHint],
+  ['connection-reading', connectionReading],
 ];

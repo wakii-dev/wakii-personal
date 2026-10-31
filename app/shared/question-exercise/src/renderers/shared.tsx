@@ -17,7 +17,14 @@ import type { CSSProperties, ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 
 import { colorsV2, shadows } from '../../../dol-theme';
-import type { ExerciseAudioAsset, ExerciseImageAsset, ExerciseOption, ExerciseWord } from '../types';
+import type {
+  AnswerHintContent,
+  AttachedQuestionContent,
+  ExerciseAudioAsset,
+  ExerciseImageAsset,
+  ExerciseOption,
+  ExerciseWord,
+} from '../types';
 
 // ── Stylesheet inject (hover/focus/::after — inline không diễn đạt được) ─────
 
@@ -1957,6 +1964,307 @@ export function listeningSelectionKey(questionId: string, optionKey: string): st
   return `${questionId}:${optionKey}`;
 }
 
+// ═══ batch 4 primitives (completion family / predicting / vocab) — anchor
+// doltech ghi ở từng primitive; audio playback vẫn MOCK như batch 1+2+3.
+
+/**
+ * Chip số tròn 28×28 — doltech PredictFlowFullQuestionMatchingItem
+ * QuestionItem + BlockItemListeningTest style: radius 32, nền neutral20 chữ
+ * black70 (semi-bold/12-20 uppercase); filled → blue100/trắng, correct/
+ * incorrect green/red.
+ */
+export function RoundNumberChip({
+  label,
+  status = 'default',
+  filled,
+  testId,
+}: {
+  label: number | string;
+  status?: 'default' | 'correct' | 'incorrect';
+  filled?: boolean;
+  testId?: string;
+}) {
+  const bg =
+    status === 'correct'
+      ? colorsV2.green100
+      : status === 'incorrect'
+        ? colorsV2.red100
+        : filled
+          ? colorsV2.blue100
+          : colorsV2.neutral20;
+  const fg = filled || status !== 'default' ? colorsV2.white100 : colorsV2.black70;
+  return (
+    <span
+      data-testid={testId}
+      className={`wke-num-round-chip ${status}`}
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
+        alignItems: 'center',
+        width: 28,
+        height: 28,
+        backgroundColor: bg,
+        color: fg,
+        borderRadius: 32,
+        flexShrink: 0,
+        fontSize: 12,
+        lineHeight: '20px',
+        fontWeight: 600,
+        textTransform: 'uppercase',
+      }}
+    >
+      {label}
+    </span>
+  );
+}
+
+/**
+ * Word flow KHÔNG loa — doltech ItemPassageLine (gap 6) / ItemGapFillMultiple
+ * ChoiceLine (gap 8): inline line-height 28, child margin-left gap (trừ đầu +
+ * .punctuation); BLANK render qua renderBlank; TEXT có meaning → underline
+ * dashed (ExerciseTextHint). ConversationLine là biến thể CÓ loa (batch 2).
+ */
+export function WordFlowLine({
+  words,
+  gap = 6,
+  renderBlank,
+  testId,
+}: {
+  words: ExerciseWord[];
+  /** doltech: ItemPassageLine 6px, ItemGapFillMultipleChoiceLine 8px. */
+  gap?: 6 | 8;
+  renderBlank?: (word: ExerciseWord) => ReactNode;
+  testId?: string;
+}) {
+  useExerciseStyles();
+  let childOrdinal = 0; // đếm MỌI child — doltech :not(:first-child):not(.punctuation)
+  return (
+    <span data-testid={testId} style={{ display: 'inline-block', lineHeight: '28px', marginBottom: -8 }}>
+      <span style={{ display: 'inline-flex', flexWrap: 'wrap', verticalAlign: 'middle' }}>
+        {words.map((word) => {
+          const isFirst = childOrdinal++ === 0;
+          const base = {
+            display: 'inline-block' as const,
+            verticalAlign: 'middle' as const,
+            marginBottom: 8,
+            marginLeft: isFirst ? 0 : gap,
+          };
+          if (word.type === 'PUNCTUATION') {
+            return (
+              <span key={word.key} className="line-word punctuation" style={base}>
+                <span style={textMedium18}>{word.value}</span>
+              </span>
+            );
+          }
+          if (word.type === 'BLANK' && renderBlank) {
+            return (
+              <span key={word.key} className="line-word blank" style={base}>
+                {renderBlank(word)}
+              </span>
+            );
+          }
+          return (
+            <span
+              key={word.key}
+              className={[
+                'line-word',
+                'wke-conversation-word',
+                word.meaning?.trim() ? 'underline' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              style={base}
+            >
+              <span
+                className="wke-conversation-word-text"
+                style={{ fontSize: 18, lineHeight: '28px', fontWeight: 500, color: colorsV2.black100 }}
+              >
+                {word.value}
+              </span>
+            </span>
+          );
+        })}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * Gợi ý đáp án cuối trang — doltech BlockItemCompletionWithoutHintAnswerHint:
+ * label "💡 Gợi ý" semi-bold/16-24 black40 mb 16 + pills (padding 12px 16px
+ * nền black5 radius 8, text medium/16-24 black100) wrap gap 8/16.
+ */
+export function AnswerHint({ hint, testId }: { hint?: AnswerHintContent; testId?: string }) {
+  if (!hint?.enabled || hint.content.length === 0) return null;
+  return (
+    <div data-testid={testId} className="block-item-completion-answer-hint" style={{ display: 'grid', gap: 16 }}>
+      <span style={{ ...textSemiBold18, color: colorsV2.black40 }}>
+        <span role="img" aria-label="hint">💡</span> Gợi ý
+      </span>
+      <span style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 16px' }}>
+        {hint.content.map((content, index) => (
+          <span
+            key={`${content}-${index}`}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              padding: '12px 16px',
+              backgroundColor: colorsV2.black5,
+              borderRadius: 8,
+              ...textMedium18,
+            }}
+          >
+            {content}
+          </span>
+        ))}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * Question đính kèm trên đầu completion form — doltech
+ * BlockItemAttachedQuestion (AudioPlayer/Image/Passage theo nội dung có mặt).
+ * Audio playback mock (AudioPlayerFull như note-completion batch 3).
+ */
+export function AttachedQuestionBlock({
+  attached,
+  testId,
+}: {
+  attached?: AttachedQuestionContent;
+  testId?: string;
+}) {
+  useExerciseStyles();
+  if (!attached) return null;
+  const hasAudio = Boolean(attached.audio?.url);
+  const hasImage = Boolean(attached.image?.path);
+  const hasWords = (attached.words ?? []).length > 0;
+  if (!hasAudio && !hasImage && !hasWords) return null;
+  return (
+    <div data-testid={testId} className="block-item-attached-question" style={{ display: 'grid', gap: 16 }}>
+      {hasAudio ? <AudioPlayerFull url={attached.audio?.url} testId={testId ? `${testId}-audio` : undefined} /> : null}
+      {hasImage ? (
+        <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <img
+            src={attached.image?.path}
+            alt={attached.image?.name ?? ''}
+            style={{ maxWidth: '100%', maxHeight: 200, objectFit: 'contain', borderRadius: 16 }}
+          />
+        </span>
+      ) : null}
+      {hasWords ? <WordFlowLine words={attached.words ?? []} gap={6} testId={testId ? `${testId}-passage` : undefined} /> : null}
+    </div>
+  );
+}
+
+/**
+ * Option audio (wave) — doltech ExerciseOptionContentAudioNumber: chip số
+ * 28×28 (selected blue20/blue100, correct/incorrect green/red) + vùng
+ * "waveform" padding 2px 20px 2px 12px (wakii mock glyph ▶ — wavesurfer
+ * visualizer là audio infra, TODO cắm thật).
+ */
+export function OptionAudioChip({
+  no,
+  playing,
+  selected,
+  status = 'default',
+  disabled,
+  onClick,
+  testId,
+}: {
+  no: number | string;
+  playing?: boolean;
+  selected?: boolean;
+  status?: OptionStatus;
+  disabled?: boolean;
+  onClick?: () => void;
+  testId?: string;
+}) {
+  const chipBg =
+    status === 'correct'
+      ? colorsV2.green20
+      : status === 'incorrect'
+        ? colorsV2.red20
+        : status === 'missed'
+          ? colorsV2.yellow20
+          : selected
+            ? colorsV2.blue20
+            : colorsV2.white100;
+  const chipFg =
+    status === 'correct'
+      ? colorsV2.green100
+      : status === 'incorrect'
+        ? colorsV2.red100
+        : status === 'missed'
+          ? colorsV2.yellow120
+          : selected
+            ? colorsV2.blue100
+            : colorsV2.neutral140;
+  return (
+    <span
+      data-testid={testId}
+      className="exercise-option-content-audio-number"
+      style={{
+        display: 'grid',
+        gridTemplateColumns: 'auto minmax(0, 1fr)',
+        alignItems: 'center',
+        columnGap: 12,
+        width: '100%',
+      }}
+    >
+      <span
+        className="wke-num-chip option-number"
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'center',
+          alignItems: 'center',
+          width: 28,
+          height: 28,
+          backgroundColor: chipBg,
+          color: chipFg,
+          borderRadius: 8,
+          flexShrink: 0,
+          fontSize: 12,
+          lineHeight: '20px',
+          fontWeight: 600,
+          textTransform: 'uppercase',
+        }}
+      >
+        {no}
+      </span>
+      <span style={{ display: 'inline-flex', alignItems: 'center', padding: '2px 20px 2px 12px', color: colorsV2.blue100 }}>
+        <button
+          type="button"
+          aria-label="Phát audio đáp án"
+          data-testid={testId ? `${testId}-play` : undefined}
+          disabled={disabled}
+          onClick={(e) => {
+            e.stopPropagation();
+            onClick?.();
+          }}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 3,
+            padding: 0,
+            backgroundColor: 'transparent',
+            border: 'none',
+            cursor: disabled ? 'not-allowed' : 'pointer',
+            color: 'inherit',
+          }}
+        >
+          <AudioPlayGlyph playing={playing} />
+          <span aria-hidden="true" style={{ fontSize: 10, letterSpacing: 2 }}>
+            ||||
+          </span>
+        </button>
+      </span>
+    </span>
+  );
+}
+
 // ── AudioBubbleAvatar — ui/ExerciseAudioBubbleAvatar + ExerciseSpeechBubble
 //    AvatarLayout ──────────────────────────────────────────────────────────────
 
@@ -2082,15 +2390,19 @@ function AudioBubbleButton({
 /**
  * Blank hiển thị đáp án (readonly trong bubble) — doltech ExerciseTextBlankText:
  * answered → padding-bottom 4 + ::after bottom 2px neutral40 (filled blue100;
- * correct/incorrect green/red), text medium/18-24; empty → EmptyBox 61×24.
+ * correct/incorrect green/red), text medium/18-24; empty → EmptyBox 61×24
+ * (`active` = chỗ trống đang chờ điền — chữ blue100 như doltech active).
  */
 export function BlankAnswerText({
   text,
   status = 'default',
+  active,
   testId,
 }: {
   text?: string;
   status?: 'default' | 'correct' | 'incorrect';
+  /** Chỗ trống đang chờ chọn/điền — doltech &.active (chữ blue100). */
+  active?: boolean;
   testId?: string;
 }) {
   useExerciseStyles();
@@ -2121,8 +2433,14 @@ export function BlankAnswerText({
   return (
     <span
       data-testid={testId}
-      className={['wke-blank-answer', 'wke-inner', 'b-2-bottom', status].filter(Boolean).join(' ')}
-      style={{ display: 'inline-block', paddingBottom: 4 }}
+      className={['wke-blank-answer', 'wke-inner', 'b-2-bottom', active ? 'active' : '', status]
+        .filter(Boolean)
+        .join(' ')}
+      style={{
+        display: 'inline-block',
+        paddingBottom: 4,
+        color: active ? colorsV2.blue100 : undefined,
+      }}
     >
       {/* EmptyBox 61×24 (doltech styled EmptyBox) */}
       <span style={{ display: 'inline-block', width: 61, height: 24 }} />

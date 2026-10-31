@@ -1,6 +1,6 @@
-// @wakii/question-exercise renderers — barrel. Import barrel = đăng ký 36
-// renderer (batch 1 + batch 2 + batch 3) (side-effect cố ý, idempotent —
-// ExerciseRenderer host cũng tự gọi).
+// @wakii/question-exercise renderers — barrel. Import barrel = đăng ký 55
+// renderer (batch 1 + batch 2 + batch 3 + batch 4) (side-effect cố ý,
+// idempotent — ExerciseRenderer host cũng tự gọi).
 import { registerAllExerciseRenderers } from './registerAll';
 
 export { registerAllExerciseRenderers } from './registerAll';
@@ -45,9 +45,31 @@ export { MultipleChoice } from './MultipleChoice';
 export { NoteCompletionByParagraph } from './NoteCompletionByParagraph';
 export { NoteCompletionBySentence } from './NoteCompletionBySentence';
 export { NoteCompletionFullQuestion } from './NoteCompletionFullQuestion';
+// batch 4 (19 types cuối — completion family + predicting + simplify + vocab)
+export { PredictingAnswersBySentence } from './PredictingAnswersBySentence';
+export { PredictingAnswersFullQuestion } from './PredictingAnswersFullQuestion';
+export { SentenceBuilding } from './SentenceBuilding';
+export { SimplifySentence } from './SimplifySentence';
+export { SimplifySentenceMainIdea } from './SimplifySentenceMainIdea';
+export { SingleAnswerGapFill } from './SingleAnswerGapFill';
+export { VocabCategorize } from './VocabCategorize';
+export { VocabMatchingImage } from './VocabMatchingImage';
+export { VocabSpot } from './VocabSpot';
+export { VocabWordCompletion } from './VocabWordCompletion';
+export { VocabWordMultipleChoice } from './VocabWordMultipleChoice';
+export { VocabWordMultipleChoiceAudio } from './VocabWordMultipleChoiceAudio';
+export { CompletionConversationMultipleChoice } from './CompletionConversationMultipleChoice';
+export { CompletionSentenceGapFill } from './CompletionSentenceGapFill';
+export { CompletionSentenceMultipleChoice } from './CompletionSentenceMultipleChoice';
+export { CompletionWithGivenLetters } from './CompletionWithGivenLetters';
+export { CompletionWithHint } from './CompletionWithHint';
+export { CompletionWithoutHint } from './CompletionWithoutHint';
+export { ConnectionReading } from './ConnectionReading';
 // primitives doltech-port (parity anchored — do-exercise/ui/**, shared/ui/**)
 export {
+  AnswerHint,
   AnswerLinePaper,
+  AttachedQuestionBlock,
   AudioBubbleAvatar,
   AudioButtonBlue,
   AudioButtonMedium,
@@ -80,16 +102,19 @@ export {
   MicGlyph,
   MultiQuestionAudio,
   NumberChip,
+  OptionAudioChip,
   OptionCard,
   OptionCardText,
   OptionTextImageContent,
   OrderChip,
   ProcessTag,
   RecordButtonPlaceholder,
+  RoundNumberChip,
   SpeakIcon,
   SpeakerMiniButton,
   TextInputBox,
   WordButton,
+  WordFlowLine,
   WordTile,
   WritingTextArea,
   approxTextWidth18,

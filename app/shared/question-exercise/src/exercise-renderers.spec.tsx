@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// Interaction spec HOI-9 — mỗi renderer (batch 1 + batch 2 + batch 3): fixture
-// (fixtures.ts) → render qua host ExerciseRenderer → interaction thật
+// Interaction spec HOI-9 — mỗi renderer (batch 1 + batch 2 + batch 3 + batch 4):
+// fixture (fixtures.ts) → render qua host ExerciseRenderer → interaction thật
 // (user-event) → payload onChange đúng VALUE CONTRACT (registry chốt family:
 // string | ordered-ids | pairs-map | indexed-corrections | speech-ref).
 // Disabled/review: chặn interaction, vẫn render giá trị hiện tại.
@@ -12,7 +12,14 @@ import userEvent from '@testing-library/user-event';
 import { ExerciseRenderer } from './ExerciseRenderer';
 import {
   ALL_FIXTURES,
+  completionConversationMultipleChoice,
   completionSentenceArrangement,
+  completionSentenceGapFill,
+  completionSentenceMultipleChoice,
+  completionWithGivenLetters,
+  completionWithHint,
+  completionWithoutHint,
+  connectionReading,
   conversation,
   dictation,
   dictationConnectionAndRelationship,
@@ -34,12 +41,20 @@ import {
   noteCompletionByParagraphSentences,
   noteCompletionBySentence,
   noteCompletionFullQuestion,
+  predictingAnswersBySentence,
+  predictingAnswersFullQuestion,
   repeating,
   repeatingSimple,
   sentenceArrangement,
+  sentenceBuilding,
+  sentenceBuildingWriting,
+  simplifySentence,
+  simplifySentenceMainIdea,
+  singleAnswerGapFill,
   speakingMiniMockCueCard,
   speakingMiniMockImage,
   speakingMiniMockSimple,
+  vocabCategorize,
   vocabIllustratedListeningTextArea,
   vocabIllustratedListeningWordMultipleChoice,
   vocabIllustratedListeningWordScramble,
@@ -49,7 +64,13 @@ import {
   vocabListeningCompletionTextArea,
   vocabListeningMultipleChoice,
   vocabMatchingAudio,
+  vocabMatchingImage,
   vocabMatchingText,
+  vocabSpot,
+  vocabWordCompletion,
+  vocabWordCompletionTextArea,
+  vocabWordMultipleChoice,
+  vocabWordMultipleChoiceAudio,
   wordScramble,
 } from './fixtures';
 import { resolveExerciseRenderer } from './registry';
@@ -80,7 +101,7 @@ function StatefulHost({
 }
 
 describe('ExerciseRenderer host', () => {
-  it('dispatch đủ 36 type tới renderer đúng (không crash, có card đặc trưng)', () => {
+  it('dispatch đủ 55 type tới renderer đúng (không crash, có card đặc trưng)', () => {
     for (const [id, question] of ALL_FIXTURES) {
       const { unmount } = render(
         <ExerciseRenderer question={question} value={undefined} onChange={() => {}} />,
@@ -1216,5 +1237,502 @@ describe('NoteCompletionFullQuestion', () => {
       />,
     );
     expect(screen.getByTestId('ncf-part1-blank-b1')).toHaveAttribute('readonly');
+  });
+});
+
+// ═══ batch 4 (19 types cuối — completion family + predicting + simplify + vocab)
+
+// ── 37. predicting-answers-by-sentence (ordered-ids) ─────────────────────────
+
+describe('PredictingAnswersBySentence', () => {
+  it('SINGLE: chọn option → onChange [optionKey] (script hiển thị)', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StatefulHost question={predictingAnswersBySentence} onChangeSpy={onChange} />);
+    expect(screen.getByTestId('pas-script')).toHaveTextContent('I think he');
+    await user.click(screen.getByTestId('pas-option-o1'));
+    expect(onChange).toHaveBeenLastCalledWith(['o1']);
+    // SINGLE replace — chọn option khác thay thế
+    await user.click(screen.getByTestId('pas-option-o2'));
+    expect(onChange).toHaveBeenLastCalledWith(['o2']);
+  });
+
+  it('MULTIPLE: toggle — chọn/bỏ theo thứ tự bấm', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <StatefulHost
+        question={{ ...predictingAnswersBySentence, choiceType: 'multiple' }}
+        onChangeSpy={onChange}
+      />,
+    );
+    await user.click(screen.getByTestId('pas-option-o1'));
+    await user.click(screen.getByTestId('pas-option-o2'));
+    expect(onChange).toHaveBeenLastCalledWith(['o1', 'o2']);
+    await user.click(screen.getByTestId('pas-option-o1'));
+    expect(onChange).toHaveBeenLastCalledWith(['o2']);
+  });
+
+  it('disabled → không chọn được', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<ExerciseRenderer question={predictingAnswersBySentence} value={['o1']} onChange={onChange} disabled />);
+    await user.click(screen.getByTestId('pas-option-o2'));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+// ── 38. predicting-answers-full-question (pairs-map questionKey→optionKey) ───
+
+describe('PredictingAnswersFullQuestion', () => {
+  it('chọn dropdown per câu → onChange map; header "Phần làm bài" + gợi ý', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StatefulHost question={predictingAnswersFullQuestion} onChangeSpy={onChange} />);
+    expect(screen.getByText('Phần làm bài')).toBeInTheDocument();
+    expect(screen.getByText('Đáp án gợi ý')).toBeInTheDocument();
+    const select1 = screen.getByTestId('paf-dropdown-q1-select');
+    await user.selectOptions(select1, 'a1');
+    expect(onChange).toHaveBeenLastCalledWith({ q1: 'a1' });
+    // dropdown câu 2 — chip filled khi đã chọn
+    expect(screen.getByTestId('paf-dropdown-q1')).toBeInTheDocument();
+  });
+
+  it('disabled → dropdown không chọn được', () => {
+    const onChange = vi.fn();
+    render(
+      <ExerciseRenderer question={predictingAnswersFullQuestion} value={{ q1: 'a1' }} onChange={onChange} disabled />,
+    );
+    expect(screen.getByTestId('paf-dropdown-q1-select')).toBeDisabled();
+  });
+});
+
+// ── 39. sentence-building (ordered-ids — arrangement mặc định) ───────────────
+
+describe('SentenceBuilding', () => {
+  it('ARRANGEMENT: bấm bank → onChange [...ids]; bấm từ đã xếp → gỡ', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StatefulHost question={sentenceBuilding} onChangeSpy={onChange} />);
+    expect(screen.getByTestId('sentence-building-bubble')).toHaveTextContent('She reads a book');
+    await user.click(screen.getByTestId('sentence-building-option-w1'));
+    expect(onChange).toHaveBeenLastCalledWith(['w1']);
+    await user.click(screen.getByTestId('sentence-building-option-w2'));
+    expect(onChange).toHaveBeenLastCalledWith(['w1', 'w2']);
+    await user.click(screen.getByTestId('sentence-building-filled-w1'));
+    expect(onChange).toHaveBeenLastCalledWith(['w2']);
+  });
+
+  it('WRITING: gõ input → onChange string', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StatefulHost question={sentenceBuildingWriting} onChangeSpy={onChange} />);
+    await user.type(screen.getByTestId('sentence-building-writing').querySelector('textarea')!, 'She reads a book');
+    expect(onChange).toHaveBeenLastCalledWith('She reads a book');
+  });
+
+  it('disabled → không bấm được bank', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<ExerciseRenderer question={sentenceBuilding} value={[]} onChange={onChange} disabled />);
+    await user.click(screen.getByTestId('sentence-building-option-w1'));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+// ── 40. simplify-sentence (ordered-ids toggle) ───────────────────────────────
+
+describe('SimplifySentence', () => {
+  it('bấm từ → onChange [...keys] toggle; PUNCT không bấm được', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StatefulHost question={simplifySentence} onChangeSpy={onChange} />);
+    await user.click(screen.getByTestId('simplify-word-w2'));
+    expect(onChange).toHaveBeenLastCalledWith(['w2']);
+    await user.click(screen.getByTestId('simplify-word-w4'));
+    expect(onChange).toHaveBeenLastCalledWith(['w2', 'w4']);
+    await user.click(screen.getByTestId('simplify-word-w2'));
+    expect(onChange).toHaveBeenLastCalledWith(['w4']);
+    // dấu câu tĩnh — không có testId bấm được
+    expect(screen.queryByTestId('simplify-word-p1')).not.toBeInTheDocument();
+  });
+
+  it('disabled → không bấm được', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<ExerciseRenderer question={simplifySentence} value={['w2']} onChange={onChange} disabled />);
+    await user.click(screen.getByTestId('simplify-word-w4'));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+// ── 41. simplify-sentence-main-idea (ordered-ids như main-idea) ──────────────
+
+describe('SimplifySentenceMainIdea', () => {
+  it('bấm bank → điền ô trống; bấm từ đã điền → gỡ; bank đã dùng = empty', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StatefulHost question={simplifySentenceMainIdea} onChangeSpy={onChange} />);
+    expect(screen.getByTestId('ssmi-empty-b1')).toBeInTheDocument();
+    await user.click(screen.getByTestId('ssmi-option-b1'));
+    expect(onChange).toHaveBeenLastCalledWith(['b1']);
+    await user.click(screen.getByTestId('ssmi-option-w2'));
+    expect(onChange).toHaveBeenLastCalledWith(['b1', 'w2']);
+    await user.click(screen.getByTestId('ssmi-filled-b1'));
+    expect(onChange).toHaveBeenLastCalledWith(['w2']);
+  });
+
+  it('guard: đủ ô trống → bank disabled', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <StatefulHost question={simplifySentenceMainIdea} initial={['b1', 'w2']} onChangeSpy={onChange} />,
+    );
+    await user.click(screen.getByTestId('ssmi-option-w3'));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+// ── 42. single-answer-gap-fill (string) ──────────────────────────────────────
+
+describe('SingleAnswerGapFill', () => {
+  it('gõ input → onChange string; ảnh hiển thị', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StatefulHost question={singleAnswerGapFill} onChangeSpy={onChange} />);
+    expect(screen.getByRole('img')).toBeInTheDocument();
+    await user.type(screen.getByTestId('sagf-input-field'), 'whiteboard');
+    expect(onChange).toHaveBeenLastCalledWith('whiteboard');
+  });
+
+  it('disabled → readonly', () => {
+    render(
+      <ExerciseRenderer question={singleAnswerGapFill} value="abc" onChange={() => {}} disabled />,
+    );
+    expect(screen.getByTestId('sagf-input-field')).toHaveAttribute('readonly');
+  });
+});
+
+// ── 43. vocab-categorize (pairs-map optionKey→categoryId) ────────────────────
+
+describe('VocabCategorize', () => {
+  it('chọn option → click category → onChange map; bấm chip đã gán → gỡ', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StatefulHost question={vocabCategorize} onChangeSpy={onChange} />);
+    await user.click(screen.getByTestId('vocab-categorize-option-o1'));
+    await user.click(screen.getByTestId('vocab-categorize-category-cat1'));
+    expect(onChange).toHaveBeenLastCalledWith({ o1: 'cat1' });
+    // gán tiếp option 2
+    await user.click(screen.getByTestId('vocab-categorize-option-o2'));
+    await user.click(screen.getByTestId('vocab-categorize-category-cat1'));
+    expect(onChange).toHaveBeenLastCalledWith({ o1: 'cat1', o2: 'cat1' });
+    // bấm option đã gán → gỡ khỏi nhóm
+    await user.click(screen.getByTestId('vocab-categorize-option-o1'));
+    expect(onChange).toHaveBeenLastCalledWith({ o2: 'cat1' });
+  });
+
+  it('disabled → không gán được', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<ExerciseRenderer question={vocabCategorize} value={undefined} onChange={onChange} disabled />);
+    await user.click(screen.getByTestId('vocab-categorize-option-o1'));
+    await user.click(screen.getByTestId('vocab-categorize-category-cat1'));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+// ── 44. vocab-matching-image (pairs-map — click-to-pair) ─────────────────────
+
+describe('VocabMatchingImage', () => {
+  it('đúng cặp → onChange lock; sai cặp → KHÔNG onChange', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StatefulHost question={vocabMatchingImage} onChangeSpy={onChange} />);
+    await user.click(screen.getByTestId('vmi-option-op1'));
+    await user.click(screen.getByTestId('vmi-match-m1'));
+    expect(onChange).toHaveBeenLastCalledWith({ op1: 'm1' });
+    // sai cặp — không lưu
+    await user.click(screen.getByTestId('vmi-option-op2'));
+    await user.click(screen.getByTestId('vmi-match-m1'));
+    expect(onChange).not.toHaveBeenCalledTimes(2);
+  });
+
+  it('disabled → không pair được', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<ExerciseRenderer question={vocabMatchingImage} value={undefined} onChange={onChange} disabled />);
+    await user.click(screen.getByTestId('vmi-option-op1'));
+    await user.click(screen.getByTestId('vmi-match-m1'));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+// ── 45. vocab-spot (ordered-ids toggle) ──────────────────────────────────────
+
+describe('VocabSpot', () => {
+  it('bấm spot → toggle [...keys]; toạ độ % theo container', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StatefulHost question={vocabSpot} onChangeSpy={onChange} />);
+    const spot1 = screen.getByTestId('vocab-spot-item-s1');
+    expect(spot1.style.left).toBe('25%'); // 80/320
+    expect(spot1.style.top).toBe('50%'); // 100/200
+    await user.click(spot1);
+    expect(onChange).toHaveBeenLastCalledWith(['s1']);
+    await user.click(screen.getByTestId('vocab-spot-item-s2'));
+    expect(onChange).toHaveBeenLastCalledWith(['s1', 's2']);
+    await user.click(spot1);
+    expect(onChange).toHaveBeenLastCalledWith(['s2']);
+  });
+
+  it('disabled → không bấm được', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<ExerciseRenderer question={vocabSpot} value={[]} onChange={onChange} disabled />);
+    await user.click(screen.getByTestId('vocab-spot-item-s1'));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+// ── 46. vocab-word-completion (pairs-map như listening-completion) ───────────
+
+describe('VocabWordCompletion', () => {
+  it('LETTER: gõ phím chữ → điền blank rồi nhảy blank chưa điền', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StatefulHost question={vocabWordCompletion} onChangeSpy={onChange} />);
+    expect(screen.getByTestId('vocab-word-completion-image')).toBeInTheDocument();
+    await user.click(screen.getByTestId('vwc-blank-b1'));
+    await user.keyboard('A');
+    expect(onChange).toHaveBeenLastCalledWith({ b1: 'A' });
+  });
+
+  it('TEXT-AREA: gõ → onChange {[answerKey]: text}', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StatefulHost question={vocabWordCompletionTextArea} onChangeSpy={onChange} />);
+    await user.type(screen.getByTestId('vwc-text-area').querySelector('textarea')!, 'cat');
+    expect(onChange).toHaveBeenLastCalledWith({ term1: 'cat' });
+  });
+});
+
+// ── 47. vocab-word-multiple-choice (string) ──────────────────────────────────
+
+describe('VocabWordMultipleChoice', () => {
+  it('chọn 1 → onChange optionKey (replace)', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StatefulHost question={vocabWordMultipleChoice} onChangeSpy={onChange} />);
+    await user.click(screen.getByTestId('vwmc-option-o1'));
+    expect(onChange).toHaveBeenLastCalledWith('o1');
+    await user.click(screen.getByTestId('vwmc-option-o2'));
+    expect(onChange).toHaveBeenLastCalledWith('o2');
+  });
+
+  it('disabled → không chọn được', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<ExerciseRenderer question={vocabWordMultipleChoice} value="o1" onChange={onChange} disabled />);
+    await user.click(screen.getByTestId('vwmc-option-o2'));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+// ── 48. vocab-word-multiple-choice-audio (string) ────────────────────────────
+
+describe('VocabWordMultipleChoiceAudio', () => {
+  it('chọn option → onChange optionKey; nút audio phát (mock)', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StatefulHost question={vocabWordMultipleChoiceAudio} onChangeSpy={onChange} />);
+    await user.click(screen.getByTestId('vwmca-option-o1'));
+    expect(onChange).toHaveBeenLastCalledWith('o1');
+    // nút audio trong card — stopPropagation, không đổi đáp án
+    await user.click(screen.getByTestId('vwmca-audio-o1-play'));
+    expect(onChange).toHaveBeenLastCalledWith('o1');
+  });
+
+  it('disabled → không chọn được', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<ExerciseRenderer question={vocabWordMultipleChoiceAudio} value="o1" onChange={onChange} disabled />);
+    await user.click(screen.getByTestId('vwmca-option-o2'));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+// ── 49. completion-conversation-multiple-choice (string) ─────────────────────
+
+describe('CompletionConversationMultipleChoice', () => {
+  it('DOL line + USER blank; chọn option → onChange optionKey + bubble hiện đáp án', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StatefulHost question={completionConversationMultipleChoice} onChangeSpy={onChange} />);
+    expect(screen.getByTestId('ccmc-dol-line-s1')).toHaveTextContent('What');
+    expect(screen.getByTestId('ccmc-user-blank-s2')).toBeInTheDocument();
+    await user.click(screen.getByTestId('ccmc-option-o1'));
+    expect(onChange).toHaveBeenLastCalledWith('o1');
+    expect(screen.getByTestId('ccmc-user-bubble-s2')).toHaveTextContent('I go to school');
+  });
+
+  it('disabled → không chọn được', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <ExerciseRenderer question={completionConversationMultipleChoice} value="o1" onChange={onChange} disabled />,
+    );
+    await user.click(screen.getByTestId('ccmc-option-o2'));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+// ── 50. completion-sentence-gap-fill (pairs-map) ─────────────────────────────
+
+describe('CompletionSentenceGapFill', () => {
+  it('bubble passage + form: gõ 2 blank → onChange map', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StatefulHost question={completionSentenceGapFill} onChangeSpy={onChange} />);
+    // inline-block words không có khoảng trắng text — so khớp chuỗi liền
+    expect(screen.getByTestId('csgf-passage-line').textContent).toBe('Lookattheboard.');
+    await user.type(screen.getByTestId('csgf-blank-b1'), 'at');
+    expect(onChange).toHaveBeenLastCalledWith({ b1: 'at' });
+    await user.type(screen.getByTestId('csgf-blank-b2'), 'board');
+    expect(onChange).toHaveBeenLastCalledWith({ b1: 'at', b2: 'board' });
+  });
+
+  it('disabled → blank readonly', () => {
+    render(
+      <ExerciseRenderer question={completionSentenceGapFill} value={{ b1: 'at' }} onChange={() => {}} disabled />,
+    );
+    expect(screen.getByTestId('csgf-blank-b1')).toHaveAttribute('readonly');
+  });
+});
+
+// ── 51. completion-sentence-multiple-choice (string) ─────────────────────────
+
+describe('CompletionSentenceMultipleChoice', () => {
+  it('chọn → onChange optionKey; blank trong bubble hiện đáp án đã chọn', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StatefulHost question={completionSentenceMultipleChoice} onChangeSpy={onChange} />);
+    expect(screen.getByTestId('csmc-blank-b1')).toBeInTheDocument();
+    await user.click(screen.getByTestId('csmc-option-o1'));
+    expect(onChange).toHaveBeenLastCalledWith('o1');
+    expect(screen.getByTestId('csmc-blank-b1')).toHaveTextContent('play');
+  });
+
+  it('disabled → không chọn được', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <ExerciseRenderer question={completionSentenceMultipleChoice} value="o1" onChange={onChange} disabled />,
+    );
+    await user.click(screen.getByTestId('csmc-option-o2'));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+// ── 52. completion-with-given-letters (pairs-map + revealed prefix) ──────────
+
+describe('CompletionWithGivenLetters', () => {
+  it('prefix revealed "li" + gõ ô điền → onChange map', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StatefulHost question={completionWithGivenLetters} onChangeSpy={onChange} />);
+    expect(screen.getByTestId('cwgl-revealed-b1')).toHaveTextContent('li');
+    await user.type(screen.getByTestId('cwgl-blank-b1'), 'ke');
+    expect(onChange).toHaveBeenLastCalledWith({ b1: 'ke' });
+  });
+
+  it('disabled → readonly', () => {
+    render(
+      <ExerciseRenderer question={completionWithGivenLetters} value={{ b1: 'ke' }} onChange={() => {}} disabled />,
+    );
+    expect(screen.getByTestId('cwgl-blank-b1')).toHaveAttribute('readonly');
+  });
+});
+
+// ── 53. completion-with-hint (pairs-map blankKey→optionKey + hint pills) ─────
+
+describe('CompletionWithHint', () => {
+  it('blank dropdown → onChange map; hint pills "💡 Gợi ý" hiển thị', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StatefulHost question={completionWithHint} onChangeSpy={onChange} />);
+    expect(screen.getByTestId('cwh-answer-hint')).toHaveTextContent('Gợi ý');
+    await user.selectOptions(screen.getByTestId('cwh-blank-b1-select'), 'o1');
+    expect(onChange).toHaveBeenLastCalledWith({ b1: 'o1' });
+  });
+
+  it('answerHint disabled → không render hint', () => {
+    render(
+      <ExerciseRenderer
+        question={{ ...completionWithHint, answerHint: { enabled: false, content: ['x'] } }}
+        value={undefined}
+        onChange={() => {}}
+      />,
+    );
+    expect(screen.queryByTestId('cwh-answer-hint')).not.toBeInTheDocument();
+  });
+});
+
+// ── 54. completion-without-hint (pairs-map) ──────────────────────────────────
+
+describe('CompletionWithoutHint', () => {
+  it('attached audio + gõ blank → onChange map; xóa trắng → remove key', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StatefulHost question={completionWithoutHint} onChangeSpy={onChange} />);
+    expect(screen.getByTestId('cwoh-attached-audio')).toBeInTheDocument();
+    await user.type(screen.getByTestId('cwoh-blank-b1'), 'study');
+    expect(onChange).toHaveBeenLastCalledWith({ b1: 'study' });
+    await user.clear(screen.getByTestId('cwoh-blank-b1'));
+    expect(onChange).toHaveBeenLastCalledWith({});
+  });
+
+  it('disabled → readonly', () => {
+    render(
+      <ExerciseRenderer question={completionWithoutHint} value={{ b1: 'study' }} onChange={() => {}} disabled />,
+    );
+    expect(screen.getByTestId('cwoh-blank-b1')).toHaveAttribute('readonly');
+  });
+});
+
+// ── 55. connection-reading (ordered-ids + nhóm đúng khoá) ────────────────────
+
+describe('ConnectionReading', () => {
+  it('bấm từ đúng nhóm → onChange [...keys]; đủ nhóm → khoá correct', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StatefulHost question={connectionReading} onChangeSpy={onChange} />);
+    await user.click(screen.getByTestId('connection-reading-word-c1w1'));
+    expect(onChange).toHaveBeenLastCalledWith(['c1w1']);
+    await user.click(screen.getByTestId('connection-reading-word-c1w2'));
+    await user.click(screen.getByTestId('connection-reading-word-c1w3'));
+    expect(onChange).toHaveBeenLastCalledWith(['c1w1', 'c1w2', 'c1w3']);
+    // nhóm 1 đủ → khoá: tile correct + không bỏ chọn được
+    await user.click(screen.getByTestId('connection-reading-word-c1w1'));
+    expect(onChange).not.toHaveBeenCalledTimes(4);
+  });
+
+  it('từ khác nhóm đang chọn sai → onChange [] reset ngay (flash 800ms chỉ UI)', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StatefulHost question={connectionReading} onChangeSpy={onChange} />);
+    await user.click(screen.getByTestId('connection-reading-word-c1w1'));
+    expect(onChange).toHaveBeenLastCalledWith(['c1w1']);
+    // key không cùng nhóm nào đang chọn → doltech removeCurrentUserAnswers → reset
+    await user.click(screen.getByTestId('connection-reading-word-c2w1'));
+    expect(onChange).toHaveBeenLastCalledWith([]);
+  });
+
+  it('disabled → không bấm được', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<ExerciseRenderer question={connectionReading} value={[]} onChange={onChange} disabled />);
+    await user.click(screen.getByTestId('connection-reading-word-c1w1'));
+    expect(onChange).not.toHaveBeenCalled();
   });
 });

@@ -45,6 +45,66 @@ export interface ExercisePage {
  */
 export const MAX_REDO_ATTEMPT = 2;
 
+// ── Engine flow (DoExercise — port 1:1 do-exercise/pages/*) ──────────────────
+
+/** Nội dung trang Introduction/Break — doltech IntroductionPageModel/BreakPageModel. */
+export interface ExerciseIntroPageContent {
+  title: string;
+  description?: string;
+  /** Ảnh nhân vật 130×156 (≥744 150×180) object-fit contain. */
+  character?: ExerciseImageAsset;
+  /** Nhãn nút next (BreakPage có buttonLabel; Introduction mặc định "Ok! Let's linear it"). */
+  buttonLabel?: string;
+}
+
+/** Nội dung trang Text — doltech TextPageModel (BlogEditorReadOnly body). */
+export interface ExerciseTextPageContent {
+  /** Tiêu đề phụ (optional — doltech chỉ render body). */
+  title?: string;
+  /** Thân bài text — Slate doltech, wakii shape string (h2/h3 style qua engine). */
+  body: string;
+  buttonLabel?: string;
+}
+
+/**
+ * 1 bước trong flow exercise —Introduction/Break/Text/Question xếp tuần tự
+ * (doltech do-exercise store pages: INTRODUCTION → {QUESTION | BREAK | TEXT}*
+ * → CONCLUSION/ENDING — CONCLUSION engine tự sinh cuối flow).
+ */
+export type ExerciseFlowStep =
+  | ({ id: string; type: 'INTRODUCTION' } & ExerciseIntroPageContent)
+  | ({ id: string; type: 'BREAK' } & ExerciseIntroPageContent)
+  | ({ id: string; type: 'TEXT' } & ExerciseTextPageContent)
+  | { id: string; type: 'QUESTION'; question: AnyExerciseQuestion };
+
+/** Đầu vào engine DoExercise — exercise + các trang ngoài question. */
+export interface ExerciseFlow {
+  id: string;
+  /** Các bước theo thứ tự playing (bắt đầu INTRODUCTION, kết thúc questions). */
+  steps: ExerciseFlowStep[];
+  /** Tiêu đề conclusion (mặc định "Hoàn thành bài tập"). */
+  conclusionTitle?: string;
+}
+
+/** Kết quả 1 question đã chấm — engine tổng hợp cho conclusion/onComplete. */
+export interface ExerciseQuestionResult {
+  questionId: string;
+  /** null = không có đáp án kèm theo (không chấm được). */
+  isCorrect: boolean | null;
+}
+
+/** Payload onComplete — tổng kết cuối exercise (doltech ENDING). */
+export interface ExerciseOutcome {
+  flowId: string;
+  /** Số lần ĐÃ làm lại (0 = lần đầu; capped MAX_REDO_ATTEMPT). */
+  redoCount: number;
+  total: number;
+  correct: number;
+  results: ExerciseQuestionResult[];
+  /** Đáp án theo questionId (shape theo value contract từng type). */
+  answers: Record<string, unknown>;
+}
+
 // ── Word / option primitives (doltech common-types) ──────────────────────────
 
 /** Loại word trong script/passage — ExerciseWordTypeEnum (doltech cùng giá trị). */
@@ -118,6 +178,26 @@ export const EXERCISE_QUESTION_TYPES = [
   'note-completion-by-paragraph',
   'note-completion-by-sentence',
   'note-completion-full-question',
+  // batch 4 (19 types cuối — completion family + predicting + simplify + vocab)
+  'predicting-answers-by-sentence',
+  'predicting-answers-full-question',
+  'sentence-building',
+  'simplify-sentence',
+  'simplify-sentence-main-idea',
+  'single-answer-gap-fill',
+  'vocab-categorize',
+  'vocab-matching-image',
+  'vocab-spot',
+  'vocab-word-completion',
+  'vocab-word-multiple-choice',
+  'vocab-word-multiple-choice-audio',
+  'completion-conversation-multiple-choice',
+  'completion-sentence-gap-fill',
+  'completion-sentence-multiple-choice',
+  'completion-with-given-letters',
+  'completion-with-hint',
+  'completion-without-hint',
+  'connection-reading',
 ] as const;
 
 export type ExerciseQuestionType = (typeof EXERCISE_QUESTION_TYPES)[number];
@@ -745,6 +825,378 @@ export interface NoteCompletionFullQuestionQuestion extends QuestionBase {
   questions: NoteCompletionFullQuestionItem[];
 }
 
+// ── batch 4 (19 types cuối — completion family + predicting + simplify + vocab)
+
+/**
+ * 37. PredictingAnswersBySentence — PredictingAnswersBySentencePage
+ * (BlockItemPredictingAnswersBySentenceScript — ExerciseEditorText regular/
+ * 16-24 black80 + AnswerSelection): script passage + option cards grid 1 cột
+ * (SHORT ≥744 2 cột) gap 12; choiceType SINGLE → replace, MULTIPLE → toggle
+ * (isVoiced mock — speech infra pending).
+ * Value contract (HOI-9): ordered-ids — như multiple-choice batch 3.
+ */
+export interface PredictingAnswersBySentenceQuestion extends QuestionBase {
+  type: 'predicting-answers-by-sentence';
+  /** Đoạn văn dự đoán (doltech script.content — Slate, wakii shape string). */
+  script?: string;
+  textType?: 'short' | 'long';
+  choiceType?: 'single' | 'multiple';
+  isVoiced?: boolean;
+  options: ExerciseOption[];
+  correctAnswers?: string[];
+}
+
+/** 1 mục dropdown câu hỏi — predicting-full-question (questionKeys[]). */
+export interface PredictFlowMatchingItem {
+  key: string;
+}
+/**
+ * 38. PredictingAnswersFullQuestion — PredictingAnswersFullQuestionPage
+ * (BlockItemPredictingAnswersFullQuestionImage — ảnh viền neutral20 radius 12
+ * padding 12 + SectionHeader "Phần làm bài" bolder/16-20 neutral120 uppercase
+ * + info blue100 + PredictFlowFullQuestionMatchingItem: chip tròn 28×28
+ * (neutral20/black70 → filled blue100) + LineConnector 60 + ExerciseField
+ * DropdownText + AnswerWordSuggestion ≥769: option đã dùng → EmptyBox text,
+ * chưa → option card readonly).
+ * Value contract (HOI-9): pairs-map — Record<questionKey, optionKey>
+ * (doltech setUserAnswers(questionKey, answerKey)).
+ */
+export interface PredictingAnswersFullQuestionQuestion extends QuestionBase {
+  type: 'predicting-answers-full-question';
+  image?: ExerciseImageAsset;
+  /** Danh sách câu (chip số theo thứ tự) — doltech questionKeys. */
+  questionKeys: PredictFlowMatchingItem[];
+  /** Ngân hàng đáp án dropdown (doltech answerOptions). */
+  options: ExerciseOption[];
+  /** Đáp án questionKey → optionKey (khi có dữ liệu chấm). */
+  correctPairs?: Record<string, string>;
+  /** doltech showSuggestion — ẩn/hiện khối "Đáp án gợi ý". */
+  showSuggestion?: boolean;
+}
+
+/**
+ * 39. SentenceBuilding — SentenceBuildingPage (BlockItemSentenceBuilding
+ * CharacterSpeech — bubble trái + SpeakIcon 24 + answer 2 mode):
+ *  - 'arrangement' (doltech mặc định): ArrangementAnswerSheet (giấy kẻ dòng
+ *    rowHeight 62 + từ đã xếp WordTile, click GỠ) + ArrangementWordSelection
+ *    (bank WordTile click ĐIỀN — guard số từ).
+ *  - 'writing': WritingTextContent ô nhập (wakii dùng WritingTextArea —
+ *    TextAreaContentSimple 500/16-24; placeholder "Nhập câu").
+ * Value contract (HOI-9): ordered-ids — mode arrangement (doltech default
+ * SentenceBuildingProgressModel.mode=ARRANGEMENT); mode 'writing' renderer
+ * phát string (text) — contract ghi theo mode mặc định.
+ */
+export interface SentenceBuildingQuestion extends QuestionBase {
+  type: 'sentence-building';
+  /** Câu mẫu nhân vật đọc (bubble trái). */
+  sentence?: string;
+  avatar?: ExerciseImageAsset;
+  inputMode?: 'arrangement' | 'writing';
+  /** Bank từ (doltech answer.words — gồm từ đúng + nhiễu). */
+  options: ExerciseOption[];
+  placeholder?: string;
+}
+
+/**
+ * 40. SimplifySentence — SimplifySentencePage
+ * (BlockItemSimplifySentenceAnswer): word flow wrap gap 8 padding 12 — bấm
+ * từ chọn (ExerciseWordButton selected) để rút gọn câu; PUNCT hiển thị text
+ * medium/18-24. setUserAnswers(key) toggle.
+ * Value contract (HOI-9): ordered-ids — các từ được chọn theo thứ tự bấm.
+ */
+export interface SimplifySentenceQuestion extends QuestionBase {
+  type: 'simplify-sentence';
+  /** Câu gốc (hiển thị phụ — doltech sentence). */
+  sentence?: string;
+  /** Dãy từ — TEXT/BLANK là từ bấm được, PUNCT là dấu câu tĩnh (WordModel). */
+  words: ExerciseWord[];
+  correctAnswers?: string[];
+}
+
+/**
+ * 41. SimplifySentenceMainIdea — SimplifySentenceMainIdeaPage
+ * (MainIdeaAnswerSheet + MainIdeaWordSelection — như dictation-sentence-main
+ * -idea batch 2 nhưng KHÔNG audio/avatar): từ đã điền WordButton (click GỠ),
+ * ô trống EmptyBox 48; bank center wrap gap 8.
+ * Value contract (HOI-9): ordered-ids — options.key TRÙNG words.key.
+ */
+export interface SimplifySentenceMainIdeaQuestion extends QuestionBase {
+  type: 'simplify-sentence-main-idea';
+  /** Script gốc — non-PUNCT là các ô trống cần điền lại. */
+  words: ExerciseWord[];
+  /** key TRÙNG words.key (doltech MainIdeaWordModel). */
+  options: ExerciseOption[];
+  isShuffleOption?: boolean;
+}
+
+/**
+ * 42. SingleAnswerGapFill — SingleAnswerGapFillPage
+ * (BlockItemSingleAnswerGapFillAnswer — grid rows minmax(130px,180px)/minmax
+ * (0,1fr) gap 32 (≥744 2 cột minmax(180px,196px)/1fr) + WritingTextContent:
+ * container padding 14px 16px radius 16 innerBorder 1px neutral20, input
+ * 600/18-24 placeholder "Nhập nội dung", ≥744 max-width 320).
+ * Value contract (HOI-9): string — text đã nhập.
+ */
+export interface SingleAnswerGapFillQuestion extends QuestionBase {
+  type: 'single-answer-gap-fill';
+  image?: ExerciseImageAsset;
+  placeholder?: string;
+  correctAnswers?: string[];
+}
+
+/** 1 option phân loại — vocab-categorize (kèm ảnh tuỳ chọn). */
+export interface CategorizeOption extends ExerciseOption {
+  image?: ExerciseImageAsset;
+}
+
+/**
+ * 43. VocabCategorize — VocabCategorizePage (OptionPanelInline: hàng option
+ * 160×136 radius 12 nền neutral10 cuộn ngang gap 8, empty dashed neutral20;
+ * CategoryPanelDraggable: card 344px (≥960 2 cột gap 16) — click CHỌN option
+ * → click category GÁN (doltech drag/click 2 state); bấm chip đã gán GỠ.
+ * Value contract (HOI-9): pairs-map — Record<optionKey, categoryId>
+ * (doltech userAnswers [{categoryId, answerKey}]; wakii key theo option để
+ * review map thẳng option → nhóm).
+ */
+export interface VocabCategorizeQuestion extends QuestionBase {
+  type: 'vocab-categorize';
+  categories: Array<{ key: string; name: string }>;
+  options: CategorizeOption[];
+  /** Đáp án categoryKey → optionKeys[] (khi có dữ liệu chấm). */
+  correctPairs?: Record<string, string[]>;
+}
+
+/**
+ * 44. VocabMatchingImage — VocabMatchingImagePage (MatchingAnswerDragDrop —
+ * dnd-kit kéo ảnh option vào vocab term; wakii dùng click-to-pair như
+ * vocab-matching-text batch 1 — 2 bấm = 1 cặp, đúng khoá card disable, sai
+ * rung 800ms KHÔNG lưu). Cột trái = ảnh option (ExerciseDragAndDropCardContent
+ * ImageDrag), cột phải = thuật ngữ (text).
+ * Value contract (HOI-9): pairs-map — Record<optionKey, matchKey>.
+ */
+export interface VocabMatchingImageQuestion extends QuestionBase {
+  type: 'vocab-matching-image';
+  /** Cột trái — ảnh cần nối (doltech options[{key, image}]). */
+  options: Array<{ key: string; image: ExerciseImageAsset }>;
+  /** Cột phải — thuật ngữ (doltech vocabs). */
+  matches: ExerciseOption[];
+  /** Đáp án optionKey → matchKey. */
+  correctPairs?: Record<string, string>;
+}
+
+/** 1 điểm chạm trên ảnh — vocab-spot (doltech SpotOption). */
+export interface VocabSpotOption {
+  key: string;
+  x: number;
+  y: number;
+  /** 'area' — kích thước vùng (px theo container). */
+  width?: number;
+  height?: number;
+}
+/**
+ * 45. VocabSpot — VocabSpotPage (BlockItemVocabSpotAnswer — ảnh trong
+ * container minWidth/minHeight theo dimensionConfig + FloatingSpot absolute:
+ * spot tròn 44 (ItemHotspotBlankSpot — dashed 2px primaryAlpha60, selected
+ * blueAlpha80 + nền blue100) hoặc area w×h (ItemHotspotBlankArea); toạ độ %
+ * = 100×x/containerWidth).
+ * doltech setUserAnswers toggle push/remove → Value contract (HOI-9):
+ * ordered-ids — các spot key đã chọn theo thứ tự bấm.
+ */
+export interface VocabSpotQuestion extends QuestionBase {
+  type: 'vocab-spot';
+  image: ExerciseImageAsset;
+  spotType?: 'spot' | 'area';
+  containerWidth: number;
+  containerHeight: number;
+  spots: VocabSpotOption[];
+  correctAnswers?: string[];
+}
+
+/**
+ * 46. VocabWordCompletion — VocabWordCompletionPage (BlockItemVocabWord
+ * CompletionImage — ảnh max-height 200 radius 16 + answer theo answerType —
+ * CÙNG VocabAnswerLetter/VocabAnswerTextArea với vocab-listening-completion
+ * batch 2 nhưng nguồn là ẢNH thay vì audio):
+ * Value contract (HOI-9): pairs-map — như vocab-listening-completion
+ * ('letter' → Record<blankKey, letter>; 'text-area' → {[answerKey]: text}).
+ */
+export interface VocabWordCompletionQuestion extends QuestionBase {
+  type: 'vocab-word-completion';
+  image?: ExerciseImageAsset;
+  answerType: 'letter' | 'text-area';
+  vocabTerm?: VocabTerm;
+  scrambleWords?: ExerciseWord[];
+  answerKey?: string;
+}
+
+/**
+ * 47. VocabWordMultipleChoice — VocabWordMultipleChoicePage
+ * (BlockItemVocabWordMultipleChoiceImage — ảnh max-height 200 + Answer
+ * Selection: grid minmax(320px, max-content) justify-content center gap 12,
+ * chọn 1 — setUserAnswers replace).
+ * Value contract (HOI-9): string — optionKey đã chọn.
+ */
+export interface VocabWordMultipleChoiceQuestion extends QuestionBase {
+  type: 'vocab-word-multiple-choice';
+  image?: ExerciseImageAsset;
+  options: ExerciseOption[];
+  correctAnswers?: string[];
+}
+
+/** Option có phát âm — vocab-word-multiple-choice-audio (doltech options). */
+export interface AudioChoiceOption extends ExerciseOption {
+  /** Phiên âm IPA (inputType 'pronounce' phát theo phiên âm — mock). */
+  pronounce?: string;
+  audio?: ExerciseAudioAsset;
+}
+/**
+ * 48. VocabWordMultipleChoiceAudio — VocabWordMultipleChoiceAudioPage
+ * (AnswerSelection: grid minmax(304px, max-content) (≥744 320px) center gap
+ * 12; ExerciseOptionAudioNumber — chip số 28×28 + wave visualizer padding
+ * 2px 20px 2px 12px (wakii mock glyph ▶); bấm option CHỌN + phát audio option
+ * đó (audio url / pronounce / text theo inputType — playback mock)).
+ * Value contract (HOI-9): string — optionKey đã chọn.
+ */
+export interface VocabWordMultipleChoiceAudioQuestion extends QuestionBase {
+  type: 'vocab-word-multiple-choice-audio';
+  image?: ExerciseImageAsset;
+  inputType?: 'audio' | 'pronounce' | 'text';
+  options: AudioChoiceOption[];
+  correctAnswers?: string[];
+}
+
+/**
+ * 49. CompletionConversationMultipleChoice — CompletionConversationMultiple
+ * ChoicePage (SpeechLines: DOL bubble trái avatar + ItemConversationLine;
+ * USER bubble PHẢI nền blue10 viền blue60 chứa đáp án đã chọn — SpeakIcon 28
+ * + text medium/18-24, trống → ExerciseTextBlankText active (min-width 120);
+ * + AnswerSelection: grid 1 cột gap 12 padding `60px 0 40px`, chọn 1).
+ * Value contract (HOI-9): string — optionKey đã chọn.
+ */
+export interface CompletionConversationMultipleChoiceQuestion extends QuestionBase {
+  type: 'completion-conversation-multiple-choice';
+  /** Các line hội thoại theo thứ tự — DOL phát, USER là chỗ chọn đáp án. */
+  speakers: ConversationSpeaker[];
+  sentences: ConversationSentence[];
+  options: ExerciseOption[];
+  correctAnswers?: string[];
+}
+
+/**
+ * 50. CompletionSentenceGapFill — CompletionSentenceGapFillPage
+ * (BlockItemCompletionSentenceGapFillPassage — bubble avatar + ItemPassage
+ * Line words gap 6 + Answer: container min-height 108 padding 14px 16px
+ * radius 16 viền 1px neutral20 (focus-within blue80 + ring blue10) với blank
+ * Slate = ExerciseFieldLineText min-width 64).
+ * Value contract (HOI-9): pairs-map — Record<blankKey, answer>.
+ */
+export interface CompletionSentenceGapFillQuestion extends QuestionBase {
+  type: 'completion-sentence-gap-fill';
+  avatar?: ExerciseImageAsset;
+  /** Câu mẫu trong bubble (doltech words). */
+  words: ExerciseWord[];
+  /** Form điền — BLANK là ô nhập (doltech script.content). */
+  script: ExerciseWord[];
+}
+
+/**
+ * 51. CompletionSentenceMultipleChoice — CompletionSentenceMultipleChoicePage
+ * (Script: bubble avatar + ItemGapFillMultipleChoiceLine (words gap 8, BLANK
+ * hiển thị đáp án đã chọn qua ExerciseTextBlankText) + AnswerSelection: grid
+ * minmax(0,1fr) gap 12 paddingTop 40 — chọn 1 replace).
+ * Value contract (HOI-9): string — optionKey đã chọn.
+ */
+export interface CompletionSentenceMultipleChoiceQuestion extends QuestionBase {
+  type: 'completion-sentence-multiple-choice';
+  avatar?: ExerciseImageAsset;
+  words: ExerciseWord[];
+  options: ExerciseOption[];
+  correctAnswers?: string[];
+}
+
+/** Đính kèm trên đầu completion form — doltech AttachedQuestionModel. */
+export interface AttachedQuestionContent {
+  audio?: ExerciseAudioAsset;
+  image?: ExerciseImageAsset;
+  /** Đoạn văn đọc trước (doltech AttachedPassage — words flow). */
+  words?: ExerciseWord[];
+}
+/** Đáp án 1 blank của completion-with-given-letters. */
+export interface GivenLetterAnswer {
+  blankKey: string;
+  /** Từ đầy đủ (để reveal prefix). */
+  originalAnswer: string;
+  /** Số chữ cái mở sẵn. */
+  displayedChars?: number;
+  /** Chữ cái gợi ý kế (hint). */
+  hint?: string;
+}
+/** Gợi ý đáp án cuối trang — doltech answerHint {content[], enabled}. */
+export interface AnswerHintContent {
+  enabled?: boolean;
+  content: string[];
+}
+
+/**
+ * 52. CompletionWithGivenLetters — CompletionWithGivenLettersPage
+ * (BlockItemAttachedQuestion + completionForm BLANK = ExerciseFieldLineText
+ * Hint: revealed prefix (originalAnswer.slice(0, displayedChars)) + input
+ * min-width 40 kèm hint chữ cái) — KHÔNG answerHint (khác with/without-hint).
+ * Value contract (HOI-9): pairs-map — Record<blankKey, answer>.
+ */
+export interface CompletionWithGivenLettersQuestion extends QuestionBase {
+  type: 'completion-with-given-letters';
+  attached?: AttachedQuestionContent;
+  words: ExerciseWord[];
+  correctAnswers?: GivenLetterAnswer[];
+}
+
+/**
+ * 53. CompletionWithHint — CompletionWithHintPage (completionForm BLANK =
+ * ExerciseFieldLineDropdown — mini dropdown CHỌN đáp án trong line (options
+ * từ answer.options) + answerHint pills "💡 Gợi ý").
+ * Value contract (HOI-9): pairs-map — Record<blankKey, optionKey>.
+ */
+export interface CompletionWithHintQuestion extends QuestionBase {
+  type: 'completion-with-hint';
+  attached?: AttachedQuestionContent;
+  words: ExerciseWord[];
+  /** Ngân hàng đáp án cho dropdown blank (doltech answer.options). */
+  options: ExerciseOption[];
+  answerHint?: AnswerHintContent;
+  /** Đáp án blankKey → optionKey (khi có dữ liệu chấm). */
+  correctPairs?: Record<string, string>;
+}
+
+/**
+ * 54. CompletionWithoutHint — CompletionWithoutHintPage (completionForm BLANK
+ * = ExerciseFieldLineText min-width 64 + answerHint pills — form giống
+ * completion-sentence-gap-fill nhưng KHÔNG passage bubble, CÓ attached).
+ * Value contract (HOI-9): pairs-map — Record<blankKey, answer>.
+ */
+export interface CompletionWithoutHintQuestion extends QuestionBase {
+  type: 'completion-without-hint';
+  attached?: AttachedQuestionContent;
+  words: ExerciseWord[];
+  answerHint?: AnswerHintContent;
+}
+
+/**
+ * 55. ConnectionReading — ConnectionReadingPage (BlockItemConnectionReading
+ * Sentences — ExerciseOptionPick: chip tròn 24×24 gray20/black70 + word flow
+ * wrap gap 8 WordTile; bấm từ nối tiếp — sai nhóm → incorrect 800ms reset,
+ * đủ nhóm đúng → khoá correct (doltech correctAnswers groups)).
+ * Value contract (HOI-9): ordered-ids — các word key đã chọn theo thứ tự bấm
+ * (nhóm đúng đã khoá vẫn nằm trong mảng).
+ */
+export interface ConnectionReadingQuestion extends QuestionBase {
+  type: 'connection-reading';
+  /** Mỗi câu 1 hàng: chip số + các từ bấm được (word.id duy nhất). */
+  sentences: Array<Array<{ key: string; value: string }>>;
+  /** Nhóm đúng — mỗi nhóm = bộ key nối thành cặp/cụm (doltech selectedItems). */
+  correctGroups?: Array<{ key: string; items: string[] }>;
+}
+
 export type AnyExerciseQuestion =
   | DictationQuestion
   | DictationWithArrangementQuestion
@@ -781,7 +1233,27 @@ export type AnyExerciseQuestion =
   | MultipleChoiceQuestion
   | NoteCompletionByParagraphQuestion
   | NoteCompletionBySentenceQuestion
-  | NoteCompletionFullQuestionQuestion;
+  | NoteCompletionFullQuestionQuestion
+  // batch 4
+  | PredictingAnswersBySentenceQuestion
+  | PredictingAnswersFullQuestionQuestion
+  | SentenceBuildingQuestion
+  | SimplifySentenceQuestion
+  | SimplifySentenceMainIdeaQuestion
+  | SingleAnswerGapFillQuestion
+  | VocabCategorizeQuestion
+  | VocabMatchingImageQuestion
+  | VocabSpotQuestion
+  | VocabWordCompletionQuestion
+  | VocabWordMultipleChoiceQuestion
+  | VocabWordMultipleChoiceAudioQuestion
+  | CompletionConversationMultipleChoiceQuestion
+  | CompletionSentenceGapFillQuestion
+  | CompletionSentenceMultipleChoiceQuestion
+  | CompletionWithGivenLettersQuestion
+  | CompletionWithHintQuestion
+  | CompletionWithoutHintQuestion
+  | ConnectionReadingQuestion;
 
 // ── Value contracts (HOI-9) ──────────────────────────────────────────────────
 
@@ -833,6 +1305,26 @@ export const EXERCISE_VALUE_CONTRACTS: Record<ExerciseQuestionType, ExerciseValu
   'note-completion-by-paragraph': 'pairs-map',
   'note-completion-by-sentence': 'pairs-map',
   'note-completion-full-question': 'pairs-map',
+  // batch 4
+  'predicting-answers-by-sentence': 'ordered-ids',
+  'predicting-answers-full-question': 'pairs-map',
+  'sentence-building': 'ordered-ids',
+  'simplify-sentence': 'ordered-ids',
+  'simplify-sentence-main-idea': 'ordered-ids',
+  'single-answer-gap-fill': 'string',
+  'vocab-categorize': 'pairs-map',
+  'vocab-matching-image': 'pairs-map',
+  'vocab-spot': 'ordered-ids',
+  'vocab-word-completion': 'pairs-map',
+  'vocab-word-multiple-choice': 'string',
+  'vocab-word-multiple-choice-audio': 'string',
+  'completion-conversation-multiple-choice': 'string',
+  'completion-sentence-gap-fill': 'pairs-map',
+  'completion-sentence-multiple-choice': 'string',
+  'completion-with-given-letters': 'pairs-map',
+  'completion-with-hint': 'pairs-map',
+  'completion-without-hint': 'pairs-map',
+  'connection-reading': 'ordered-ids',
 };
 
 /** dictation / word-scramble / multiple-choice / text-area family — text hoặc optionKey. */

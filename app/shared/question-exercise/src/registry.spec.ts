@@ -1,6 +1,6 @@
-// Registry contract HOI-9 — 36 renderer (batch 1 + batch 2 + batch 3) + value
-// contracts (2 nguồn không được lệch: registry def ↔ EXERCISE_VALUE_CONTRACTS
-// types.ts).
+// Registry contract HOI-9 — 55 renderer (batch 1 + batch 2 + batch 3 +
+// batch 4) + value contracts (2 nguồn không được lệch: registry def ↔
+// EXERCISE_VALUE_CONTRACTS types.ts).
 import { describe, it, expect } from 'vitest';
 
 import {
@@ -56,6 +56,26 @@ const EXPECTED_KEYS: Record<ExerciseQuestionType, string> = {
   'note-completion-by-paragraph': 'NoteCompletionByParagraph',
   'note-completion-by-sentence': 'NoteCompletionBySentence',
   'note-completion-full-question': 'NoteCompletionFullQuestion',
+  // batch 4 (19 types cuối)
+  'predicting-answers-by-sentence': 'PredictingAnswersBySentence',
+  'predicting-answers-full-question': 'PredictingAnswersFullQuestion',
+  'sentence-building': 'SentenceBuilding',
+  'simplify-sentence': 'SimplifySentence',
+  'simplify-sentence-main-idea': 'SimplifySentenceMainIdea',
+  'single-answer-gap-fill': 'SingleAnswerGapFill',
+  'vocab-categorize': 'VocabCategorize',
+  'vocab-matching-image': 'VocabMatchingImage',
+  'vocab-spot': 'VocabSpot',
+  'vocab-word-completion': 'VocabWordCompletion',
+  'vocab-word-multiple-choice': 'VocabWordMultipleChoice',
+  'vocab-word-multiple-choice-audio': 'VocabWordMultipleChoiceAudio',
+  'completion-conversation-multiple-choice': 'CompletionConversationMultipleChoice',
+  'completion-sentence-gap-fill': 'CompletionSentenceGapFill',
+  'completion-sentence-multiple-choice': 'CompletionSentenceMultipleChoice',
+  'completion-with-given-letters': 'CompletionWithGivenLetters',
+  'completion-with-hint': 'CompletionWithHint',
+  'completion-without-hint': 'CompletionWithoutHint',
+  'connection-reading': 'ConnectionReading',
 };
 
 // ── Surface (mirror question/registry.spec.ts) ───────────────────────────────
@@ -92,12 +112,12 @@ describe('exercise renderer registry (surface)', () => {
   });
 });
 
-// ── 36 renderer (batch 1 + batch 2 + batch 3) ─────────────────────────────────────────────────────────────────────────
+// ── 55 renderer (batch 1 + batch 2 + batch 3 + batch 4) ──────────────────────
 
-describe('36 exercise renderer (registerAllExerciseRenderers)', () => {
+describe('55 exercise renderer (registerAllExerciseRenderers)', () => {
   registerAllExerciseRenderers(); // idempotent
 
-  it('đủ 36 id — không thiếu, không thừa (so EXERCISE_QUESTION_TYPES)', () => {
+  it('đủ 55 id — không thiếu, không thừa (so EXERCISE_QUESTION_TYPES)', () => {
     const ids = registeredExerciseRendererIds().filter((id) => !id.startsWith('spec:'));
     expect(ids).toHaveLength(EXERCISE_QUESTION_TYPES.length);
     expect([...ids].sort()).toEqual([...EXERCISE_QUESTION_TYPES].sort());
@@ -131,7 +151,7 @@ describe('36 exercise renderer (registerAllExerciseRenderers)', () => {
 
 // ── Value contracts (HOI-9 chốt shape onChange của từng family) ──────────────
 
-describe('value contracts (batch 1 + batch 2)', () => {
+describe('value contracts (batch 1 + batch 2 + batch 3 + batch 4)', () => {
   it('dictation + word-scramble + multiple-choice/text-area family = string', () => {
     expect(EXERCISE_VALUE_CONTRACTS['dictation']).toBe('string');
     expect(EXERCISE_VALUE_CONTRACTS['word-scramble']).toBe('string');
@@ -143,6 +163,12 @@ describe('value contracts (batch 1 + batch 2)', () => {
     expect(EXERCISE_VALUE_CONTRACTS['dictation-word-multiple-choice']).toBe('string');
     expect(EXERCISE_VALUE_CONTRACTS['dictation-gap-fill-multiple-choice']).toBe('string');
     expect(EXERCISE_VALUE_CONTRACTS['dictation-with-text-area']).toBe('string');
+    // batch 4 — chọn-1 / text nhập
+    expect(EXERCISE_VALUE_CONTRACTS['single-answer-gap-fill']).toBe('string');
+    expect(EXERCISE_VALUE_CONTRACTS['vocab-word-multiple-choice']).toBe('string');
+    expect(EXERCISE_VALUE_CONTRACTS['vocab-word-multiple-choice-audio']).toBe('string');
+    expect(EXERCISE_VALUE_CONTRACTS['completion-conversation-multiple-choice']).toBe('string');
+    expect(EXERCISE_VALUE_CONTRACTS['completion-sentence-multiple-choice']).toBe('string');
   });
 
   it('matching family + gap-fill + vocab-labeling + vocab-listening family = pairs-map', () => {
@@ -163,6 +189,15 @@ describe('value contracts (batch 1 + batch 2)', () => {
       'note-completion-by-paragraph',
       'note-completion-by-sentence',
       'note-completion-full-question',
+      // batch 4 — matching/categorize/spot-map + blank điền/dropdown
+      'predicting-answers-full-question',
+      'vocab-categorize',
+      'vocab-matching-image',
+      'vocab-word-completion',
+      'completion-sentence-gap-fill',
+      'completion-with-given-letters',
+      'completion-with-hint',
+      'completion-without-hint',
     ] as const) {
       expect(EXERCISE_VALUE_CONTRACTS[id]).toBe('pairs-map');
     }
@@ -177,6 +212,13 @@ describe('value contracts (batch 1 + batch 2)', () => {
       'dictation-sentence-main-idea',
       // batch 3 — MULTIPLE/ALL choice (toggle/replace như connection-and-relationship)
       'multiple-choice',
+      // batch 4 — toggle/replace + xếp từ + spot
+      'predicting-answers-by-sentence',
+      'sentence-building',
+      'simplify-sentence',
+      'simplify-sentence-main-idea',
+      'vocab-spot',
+      'connection-reading',
     ] as const) {
       expect(EXERCISE_VALUE_CONTRACTS[id]).toBe('ordered-ids');
     }
