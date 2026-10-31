@@ -70,7 +70,13 @@ export default {
       {
         test: /\.tsx?$/,
         // fe-shared là package TS raw (main: ./src/index.ts) — bundler phải compile luôn
-        include: [path.resolve(rootDir, 'src'), /[\\/]app[\\/]shared[\\/](src|auth-client[\\/]src)/],
+        // (cả các sub-package TS consumed qua source: question, question-editor,
+        // question-exercise, dol-theme — thiếu là parse TS bằng parser JS → build lỗi)
+        include: [
+          path.resolve(rootDir, 'src'),
+          /[\\/]app[\\/]shared[\\/](src|auth-client[\\/]src)/,
+          /[\\/]app[\\/]shared[\\/](question|question-editor|question-exercise|dol-theme)[\\/]/,
+        ],
         use: {
           loader: 'builtin:swc-loader',
           options: {

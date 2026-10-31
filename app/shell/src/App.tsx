@@ -9,6 +9,7 @@ import { Layout } from './components/Layout';
 import { RemoteSlot } from './components/RemoteSlot';
 import { RequireAuth } from './components/RequireAuth';
 import { ExamPage } from './pages/ExamPage';
+import { ExercisePage } from './pages/ExercisePage';
 import { ResultPageRoute } from './pages/ResultPage';
 import { TestFlowPage } from './pages/TestFlowPage';
 import { HomePage } from './pages/HomePage';
@@ -88,6 +89,16 @@ export function AppRoutes() {
           element={
             <RequireAuth>
               <ResultPageRoute />
+            </RequireAuth>
+          }
+        />
+        {/* Exercise flow (port 1:1 do-exercise engine, 55 renderer) — demo flow
+            cục bộ trong ExercisePage, nối exercise-svc sau */}
+        <Route
+          path="/exercise/:exerciseId"
+          element={
+            <RequireAuth>
+              <ExercisePage />
             </RequireAuth>
           }
         />
