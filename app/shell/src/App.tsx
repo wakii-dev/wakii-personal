@@ -10,6 +10,7 @@ import { RemoteSlot } from './components/RemoteSlot';
 import { RequireAuth } from './components/RequireAuth';
 import { ExamPage } from './pages/ExamPage';
 import { ResultPageRoute } from './pages/ResultPage';
+import { TestFlowPage } from './pages/TestFlowPage';
 import { HomePage } from './pages/HomePage';
 import { HomePage as MyClassesHomePage } from './pages/my-classes/HomePage';
 import { CourseDetailRoute } from './pages/my-classes/CourseDetailPage';
@@ -65,6 +66,17 @@ export function AppRoutes() {
           element={
             <RequireAuth>
               <ExamPage />
+            </RequireAuth>
+          }
+        />
+        {/* Exam state-machine đầy đủ (port 1:1 do-entrance-test/do-final-test):
+            Introduction → Preparation(device-check) → QUESTION(ExamRunner) →
+            Finished/Submitted/Expired/Inprogress. Là bản full-flow của /exam/:id */}
+        <Route
+          path="/test/:id"
+          element={
+            <RequireAuth>
+              <TestFlowPage />
             </RequireAuth>
           }
         />
