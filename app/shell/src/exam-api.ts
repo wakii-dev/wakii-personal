@@ -82,10 +82,46 @@ export interface QuestionResult {
   correct: boolean | null;
 }
 
+/** FE mirror ielts-band transform document (services/exams-svc scoring/transforms/ielts-band.ts). */
+export interface IeltsSkillBand {
+  skill: string;
+  /** null = skill còn câu AI pending — chưa chấm xong. */
+  band: number | null;
+  correct: number;
+  total: number;
+  pending: boolean;
+}
+
+export interface IeltsBandScaled {
+  transform: 'ielts-band';
+  skills: IeltsSkillBand[];
+  /** Band tổng — null khi CHƯA skill nào settled. */
+  overall: number | null;
+  cefr: string | null;
+  range: { headline: string; description: string } | null;
+}
+
+/**
+ * Vertical transform output (exams.yaml AttemptResult.scaled) — opaque ngoài
+ * `transform`; consumer narrow qua type-guard isIeltsBandScaled().
+ */
+export type ScaledDocument = ({ transform: string } & Record<string, unknown>) | null;
+
+/** Type-guard scaled → ielts-band document (vertical khác → false). */
+export function isIeltsBandScaled(scaled: unknown): scaled is IeltsBandScaled {
+  return (
+    typeof scaled === 'object' &&
+    scaled !== null &&
+    (scaled as { transform?: unknown }).transform === 'ielts-band'
+  );
+}
+
 export interface AttemptResult {
   rawScore: number;
   maxScore: number;
   aiPending: boolean;
+  /** Có mặt sau khi chấm (exam.scored) — shape theo vertical transform. */
+  scaled?: ScaledDocument;
   perQuestion: QuestionResult[];
 }
 
