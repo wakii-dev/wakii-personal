@@ -283,9 +283,7 @@ async function buildBundledSources(manifest, ledger) {
     const files = []
     for (const file of skill.files) {
       if (file.classification !== 'text') {
-        throw new Error(
-          `Bundled skill ${skill.name} ships text files only: ${file.path} is binary`
-        )
+        throw new Error(`Bundled skill ${skill.name} ships text files only: ${file.path} is binary`)
       }
       const bytes = await readFile(path.join(REPO_ROOT, skill.sourcePath, file.path))
       files.push({ path: file.path, text: normalizeText(bytes).toString('utf8') })
@@ -293,7 +291,9 @@ async function buildBundledSources(manifest, ledger) {
     if (!files.some((file) => file.path === 'SKILL.md')) {
       throw new Error(`Bundled skill ${skill.name} has no SKILL.md`)
     }
-    files.sort((a, b) => (a.path === 'SKILL.md' ? -1 : b.path === 'SKILL.md' ? 1 : a.path.localeCompare(b.path)))
+    files.sort((a, b) =>
+      a.path === 'SKILL.md' ? -1 : b.path === 'SKILL.md' ? 1 : a.path.localeCompare(b.path)
+    )
     sources.push({
       name: skill.name,
       files,
@@ -328,8 +328,12 @@ async function buildBundledSources(manifest, ledger) {
 
 // Fork rebrand: skill prose ships Wakii-hoa (giống bundled-skill-sources.ts tại 4a915b66),
 // CLI refs giữ nguyên: 'ORCA skills get' + lowercase orca + orca-compounds là never-touch.
+// "GNOME Orca" là external brand never-touch; "an Orca-" đổi cả mạo từ thành "a Wakii-".
 function wakiiizeProse(line) {
-  return line.replace(/\bORCA\b(?! skills)/g, 'WAKII').replace(/\bOrca\b/g, 'Wakii')
+  return line
+    .replace(/\bORCA\b(?! skills)/g, 'WAKII')
+    .replace(/\ban Orca\b/g, 'a Wakii')
+    .replace(/(?<!GNOME )\bOrca\b/g, 'Wakii')
 }
 
 // Why: on a PR merge ref HEAD^1 is the base; locally, the merge base with main.
