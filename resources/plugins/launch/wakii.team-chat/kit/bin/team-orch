@@ -607,6 +607,41 @@ PY
         fi
       fi
     fi
+    # PROJECT CARD (wakii.yaml `project:` — Wakii 08/11): worktree khai báo
+    # name/stack/setup/verify/docs thì MỌI worker spawn vào nhận card đính
+    # sau task — hết cảnh worker mò lệnh chạy/test project lạ. Chỉ đính vào
+    # --task đi orchestration (FILTERED); PASS giữ sạch cho nhánh --background
+    # (chạy lại $0 → card tự thêm 1 lần ở lần chạy trong, không cộng đôi).
+    WT_BARE_PC="$(bare_wt "$WT")"
+    TASK_FULL="$TASK"
+    if [ -n "$WT_BARE_PC" ] && [ -f "$WT_BARE_PC/wakii.yaml" ]; then
+      CARD_LINES=$(python3 - "$WT_BARE_PC/wakii.yaml" <<'PY' 2>/dev/null
+import re, sys
+try: lines = open(sys.argv[1], encoding='utf-8').read().split('\n')
+except Exception: sys.exit(0)
+out, sec = [], False
+for ln in lines:
+    if not ln.strip() or ln.strip().startswith('#'): continue
+    if not ln[0].isspace():
+        sec = (ln.rstrip() == 'project:')
+        continue
+    if not sec: continue
+    m = re.match(r'\s*([A-Za-z0-9_-]+):\s*(.+?)\s*$', ln)
+    if not m: continue
+    v = m.group(2).strip()
+    if len(v) >= 2 and ((v[0] == '"' and v[-1] == '"') or (v[0] == "'" and v[-1] == "'")):
+        v = v[1:-1]
+    out.append(m.group(1) + '=' + v)
+print('\n'.join(out))
+PY
+)
+      if [ -n "$CARD_LINES" ]; then
+        TASK_FULL="$TASK
+[PROJECT CARD · wakii.yaml]
+$(printf '%s' "$CARD_LINES" | sed 's/^/- /')"
+        echo "team-orch: project card từ wakii.yaml đính vào task ${NAME%%-*}"
+      fi
+    fi
     # A2 (Wakii batch 2/11): mode REUSE = worktree có sẵn (selector path:/explicit:)
     # hoặc pane có sẵn (--terminal captain / pane split mình vừa mở) —
     # orchestration CẤM creation/setup flags với worktree có sẵn và CẤM --agent
@@ -630,7 +665,14 @@ PY
     else
       FILTERED=(${PASS[@]+"${PASS[@]}"})
     fi
-    ARGS=(${FILTERED[@]+"${FILTERED[@]}"})
+    # --task hoán sang TASK_FULL (task + project card nếu có) — làm SAU khi
+    # FILTERED chốt để PASS/BG_PASS giữ task sạch
+    TASK_ARGS=(); skipval=0
+    for a in ${FILTERED[@]+"${FILTERED[@]}"}; do
+      if [ "$skipval" -eq 1 ]; then skipval=0; continue; fi
+      if [ "$a" = "--task" ]; then TASK_ARGS+=(--task "$TASK_FULL"); skipval=1; else TASK_ARGS+=("$a"); fi
+    done
+    ARGS=(${TASK_ARGS[@]+"${TASK_ARGS[@]}"})
     [ "$HAS_JSON" -eq 1 ] || ARGS+=(--json)
     [ -n "$SPLIT_PANE" ] && ARGS+=(--terminal "$SPLIT_PANE")
     # A2-nốt (agent_unconfigured 2/11): KHÔNG có --terminal nào đính →
@@ -645,7 +687,7 @@ PY
       if [ -n "$SPLIT_PANE" ]; then
         echo "team-orch: ⚠ orchestration từ chối pane split — đóng pane, fallback tab riêng" >&2
         "$ORCA" terminal close --terminal "$SPLIT_PANE" >/dev/null 2>&1
-        ARGS=(${FILTERED[@]+"${FILTERED[@]}"})  # A2: fallback CŨNG phải lọc creation flags
+        ARGS=(${TASK_ARGS[@]+"${TASK_ARGS[@]}"})  # A2: fallback CŨNG phải lọc creation flags (task card giữ nguyên)
         [ "$HAS_JSON" -eq 1 ] || ARGS+=(--json)
         # A2-nốt: pane split đã đóng — không --terminal → cần --agent cho terminal mới
         HAS_AGENT=0; for a in ${ARGS[@]+"${ARGS[@]}"}; do [ "$a" = "--agent" ] && HAS_AGENT=1; done

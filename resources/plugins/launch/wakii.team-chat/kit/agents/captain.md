@@ -406,3 +406,10 @@ Rule file: rules/team-ops/dispatch.md
 - harness-optimizer — eval-harness cần pass@k tốt hơn → cấu hình tối ưu
 - chief-of-staff — DEFER (Wakii 07/11: chưa cần — chỉ hire khi Wakii thêm multi-channel email/Slack/Messenger)
 Hire: `team-orch worker-start --agent <tên> --worktree <path>`. Khi pain thật: tham khảo agent ECC tương ứng + author in-house bám Wakii (không copy nguyên bản).
+
+## RULES DỰ ÁN — wakii.yaml (08/11, Wakii yêu cầu team chat load rules)
+Worktree có `wakii.yaml` (section `rules.declaration`) → TRƯỚC khi sửa/review/test file code ở worktree đó:
+- Đọc tờ khai báo nó trỏ (vd `rules/projects/<project>.json`) — chỉ load sheet trong `applicable` + overlay
+- Load ĐÚNG sheet khớp glob của file đang đụng (frontmatter `paths:`) + `rules/common/` + `rules/wakii-overlay.md` — theo skill `rules-index` (load on-demand, KHÔNG nhét cả bộ rule vào context)
+- Worktree không có wakii.yaml → fallback tờ mẫu trong `rules/projects/` theo glob
+- Review/diff vi phạm rule → cite `file:line` theo rule tương ứng; brief cho worker PHẢI kèm dòng rules này khi worktree có rules/

@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { execFile as execFileCb } from 'node:child_process'
 import { orcaBin } from './orca-cli-bin.mjs'
 import { chatDir, homeDir } from './bus.mjs'
+import { collectTeamChatFromRooms } from './wakii-team-chat-config.mjs'
 
 // Factory nhận `orca` (capability-gated host API) — closures từng là biến
 // trong activate(); tách module phải nhận host qua tham số tường minh.
@@ -25,6 +26,16 @@ export function createRegistry(orca) {
         ceo: (nm && nm.value) || 'CEO',
         concurrency: (st && st.value && st.value.concurrency) || 3,
         members: (ro && Array.isArray(ro.value)) ? ro.value : []
+      }
+      // Read-override wakii.yaml: room nào có worktree khai team-chat trong
+      // wakii.yaml → merge ĐÈ field `teamChat` lên mirror (members giữ nguyên;
+      // team-captain-spawn đọc room→captain từ đây). Không yaml → roster
+      // nguyên vẹn. Lỗi parse → log + fallback roster thường (best-effort).
+      try {
+        const teamChat = collectTeamChatFromRooms(chatDir)
+        if (teamChat) data.teamChat = teamChat
+      } catch (e) {
+        try { orca.log('wakii.team-chat merge wakii.yaml LỖI (fallback roster thường): ' + ((e && e.message) || e)) } catch { /* mirror best-effort */ }
       }
       const s = JSON.stringify(data)
       if (s !== rosterMirror) {

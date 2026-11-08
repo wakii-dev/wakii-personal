@@ -13,6 +13,7 @@ const PLUGIN_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 const LAYERS = {
   'orca-cli-bin.mjs': 0,
   'bus.mjs': 0,
+  'wakii-team-chat-config.mjs': 0,
   'story-prompts.mjs': 0,
   'kit-bins.mjs': 1,
   'registry.mjs': 2,

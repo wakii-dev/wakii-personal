@@ -10,6 +10,7 @@ Logic domain sống trong `lib/*.mjs` — bảng layer dưới là NGUỒN SỰ 
 |---|---|---|---|
 | L0 | `lib/orca-cli-bin.mjs` | resolve binary orca + bash Git | (không deps nội bộ) |
 | L0 | `lib/bus.mjs` | chat bus JSONL (readTail/appendLine/chatDir) + homeDir | (không deps nội bộ) |
+| L0 | `lib/wakii-team-chat-config.mjs` | parser subset wakii.yaml team-chat + collector per-room worktree | (không deps nội bộ) |
 | L0 | `lib/story-prompts.mjs` | story launch prompt builders | directives.json |
 | L1 | `lib/kit-bins.mjs` | kit guard/repeat-guard, catalog, kitHash, intact, capability, runKit | L0 |
 | L2 | `lib/registry.mjs` | roster/.workers.json/rooms.json + caches (aliveCache/termsCache) | L0 |
@@ -41,3 +42,7 @@ Logic domain sống trong `lib/*.mjs` — bảng layer dưới là NGUỒN SỰ 
 
 - Shadow `const orcaBin` (2 lần lịch sử): local const đè function module-level → Layer-2 respawn nổ im. Guard: plugin-shadow-audit.
 - Bare `orcaBin` truyền vào `execFileCb` (watchWorkers + heartbeat — fix FI-98 task 3): resolve binary qua `orcaBin()` tường minh, không truyền bare identifier.
+
+## Still open (feature wakii.yaml team-chat)
+
+- Panel settings chưa có badge "từ wakii.yaml (read-only)" cho roster do mirrorRoster merge đè (review P2 8/11) — làm sau; hiện yaml thắng per-key nhưng panel không hiển thị nguồn.

@@ -89,3 +89,44 @@ if (cleaned.length !== 1 || cleaned[0].actor !== 'clea' || cleaned[0].data?.auto
 }
 
 console.log('PASS team-orch (T2)')
+
+// 6) PROJECT CARD (wakii.yaml project:) — worktree có section → card đính sau
+// --task đi orchestration; không có → task nguyên vẹn; registration giữ task sạch.
+const taskOf = (chunk) => {
+  const m = chunk.match(/--task\n([\s\S]*?)\n--/)
+  return m && m[1]
+}
+const repoCard = join(root, 'repo-card'); mkdirSync(repoCard, { recursive: true })
+writeFileSync(join(repoCard, 'wakii.yaml'), `# cấu hình project
+project:
+  name: demo-proj
+  stack: Next.js "đậm" chất
+  setup: pnpm install && pnpm db:generate
+  verify: pnpm test
+`)
+const argsBeforeCard = readFileSync(argsLog, 'utf8')
+execFileSync(BIN, ['worker-start', '--task', 'task_card', '--name', 'card-x',
+  '--worktree', 'explicit:' + repoCard, '--repo', 'r1', '--run', 'run_1'], { env, encoding: 'utf8' })
+const cardVal = taskOf(readFileSync(argsLog, 'utf8').slice(argsBeforeCard.length))
+if (!cardVal || !cardVal.includes('[PROJECT CARD · wakii.yaml]')) {
+  console.error('thiếu PROJECT CARD trong --task dispatch'); process.exit(1)
+}
+if (!cardVal.startsWith('task_card\n') || !cardVal.includes('- name=demo-proj')
+    || !cardVal.includes('- setup=pnpm install && pnpm db:generate')
+    || !cardVal.includes('- stack=Next.js "đậm" chất')) {
+  console.error('card sai nội dung: ' + JSON.stringify(cardVal)); process.exit(1)
+}
+// registration task giữ SẠCH (không card) — check NGAY trước khi case kế đè key pane
+const regCard = JSON.parse(readFileSync(join(root, '.claude/chat/.workers.json'), 'utf8'))
+if (!Object.values(regCard).some((e) => e && e.task === 'task_card')) {
+  console.error('registration task_card phải KHÔNG chứa card'); process.exit(1)
+}
+// không có wakii.yaml → task nguyên vẹn
+const argsBefore6 = readFileSync(argsLog, 'utf8')
+execFileSync(BIN, ['worker-start', '--task', 'task_plain', '--name', 'plain-x',
+  '--worktree', 'explicit:' + repoDir, '--repo', 'r1', '--run', 'run_1'], { env, encoding: 'utf8' })
+const plainVal = taskOf(readFileSync(argsLog, 'utf8').slice(argsBefore6.length))
+if (plainVal !== 'task_plain') {
+  console.error('task phải nguyên vẹn khi không có wakii.yaml: ' + JSON.stringify(plainVal)); process.exit(1)
+}
+console.log('team-orch tests: PASS (kể cả PROJECT CARD)')

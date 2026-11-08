@@ -9,7 +9,10 @@ import { fileURLToPath } from 'node:url'
 import { winBashBin } from './orca-cli-bin.mjs'
 import { homeDir } from './bus.mjs'
 
-const KIT_ROOT = join(fileURLToPath(new URL('.', import.meta.url)), 'kit')
+// '..' vì file này ở lib/ — kit sống ở gốc plugin. Dùng '.' từng trỏ lib/kit
+// (không tồn tại) sau refactor FI-98 → installKit silent no-op, skill mới
+// không bao giờ tới ~/.claude/skills (bắt 8/11 qua việc thiếu rules-index).
+const KIT_ROOT = join(fileURLToPath(new URL('..', import.meta.url)), 'kit')
 
 const execFileAsync = promisify(execFileCb)
 

@@ -3,24 +3,69 @@
 # Terminal Captain chết theo restart app → lệnh này dựng lại ĐỦ 1 lệnh:
 # terminal claude mới + brief (đọc hợp đồng captain.md) + nối router
 # (registration pane name==captain; router ưu tiên nguồn này).
-# Usage: team-captain-spawn [--repo <selector>] [--title <t>]
+# Usage: team-captain-spawn [--repo <selector>] [--title <t>] [--room <r>] [--force] [--dry-run]
 set -u
 # Windows: stdout của orca --json là UTF-8 nhưng python3 mặc định decode theo
 # codepage (cp1258…) → UnicodeDecodeError, mất handle terminal giữa chừng.
 export PYTHONUTF8=1
 ORCA="${ORCA_BIN:-$(command -v orca 2>/dev/null || echo /opt/homebrew/bin/orca)}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
-REPO_SEL="" TITLE="Captain (always-online)" FORCE=0 ROOM=""
+REPO_SEL="" TITLE="Captain (always-online)" FORCE=0 ROOM="" DRYRUN=0
 while [ $# -gt 0 ]; do case "$1" in
   --repo) REPO_SEL="$2"; shift 2 ;;
   --title) TITLE="$2"; shift 2 ;;
   --room) ROOM="$2"; shift 2 ;;
   --force) FORCE=1; shift ;;
+  --dry-run) DRYRUN=1; shift ;;
   *) shift ;;
 esac; done
 [ -n "$ROOM" ] && TITLE="Captain #$ROOM"
+REPO_PATH=""
+# Chỉ selector path: mới có đường thư mục tuyệt đối — selector khác (name:,
+# wt:…) không resolve brief tương đối (tránh join ra path rác).
+case "$REPO_SEL" in path:*) REPO_PATH="${REPO_SEL#path:}" ;; esac
+
+# Chọn agent theo wakii.yaml team-chat (đã merge vào roster.json field `teamChat`
+# bởi registry mirrorRoster): rooms.<room>.captain → agents.<name>.{brief,role}.
+# Không khai / đọc lỗi → agent claude + captain.md như cũ (zero breaking).
+AGENT="claude" AGENT_BRIEF=""
+if [ -n "$ROOM" ]; then
+  RES=$(python3 - "$HOME/.claude/chat/roster.json" "$ROOM" "$REPO_PATH" <<'PY'
+import json, os, sys
+try: r = json.load(open(sys.argv[1], encoding="utf-8"))
+except Exception: sys.exit(0)
+tc = r.get("teamChat") or {}
+cap = ((tc.get("rooms") or {}).get(sys.argv[2]) or {}).get("captain")
+if not cap: sys.exit(0)
+a = (tc.get("agents") or {}).get(cap) or {}
+brief = a.get("brief") or ""
+if brief and not os.path.isabs(brief) and sys.argv[3]:
+    brief = os.path.join(sys.argv[3], brief)
+print(cap); print(brief)
+PY
+) || RES=""
+  if [ -n "$RES" ]; then
+    CAND=$(printf '%s\n' "$RES" | sed -n 1p)
+    CAND_BRIEF=$(printf '%s\n' "$RES" | sed -n 2p)
+    # thiếu agent-def (brief rỗng) → fallback hành vi cũ
+    if [ -n "$CAND_BRIEF" ]; then AGENT="$CAND"; AGENT_BRIEF="$CAND_BRIEF"; fi
+  fi
+fi
 
 ORCA="${ORCA_BIN:-$(command -v orca 2>/dev/null || echo /opt/homebrew/bin/orca)}"
+
+# Dry-run: in đúng lệnh sẽ chạy + brief rồi exit — TRƯỚC mọi mutation
+# (alive-check/cleanup .workers.json/registration) để --dry-run --force không
+# bao giờ xoá registration captain đang sống (review P1 8/11).
+if [ "$DRYRUN" -eq 1 ]; then
+  echo "DRY-RUN: $ORCA agent launch --agent $AGENT --surface terminal ${REPO_SEL:+--worktree \"$REPO_SEL\"} --json"
+  if [ -n "$AGENT_BRIEF" ]; then
+    echo "DRY-RUN brief: hợp đồng captain đọc tại $AGENT_BRIEF (thay ~/.claude/agents/captain.md)"
+  else
+    echo "DRY-RUN brief: ~/.claude/agents/captain.md (mặc định)"
+  fi
+  exit 0
+fi
 
 # Idempotent: captain đã ONLINE thì không làm gì (--force để ép dựng lại).
 if [ "$FORCE" -eq 0 ]; then
@@ -62,10 +107,10 @@ for pane in [k for k, e in reg.items()
 json.dump(reg, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 PY
 
-echo "team-captain-spawn: dựng Captain terminal mới (agent-launch — tự xử trust folder)..."
+echo "team-captain-spawn: dựng Captain terminal mới (agent-launch — tự xử trust folder)${AGENT:+, agent=$AGENT}..."
 # terminal create thô kẹt Claude trust prompt; agent launch là pipeline chuẩn của
 # Orca (surface terminal) — trust + agent-start được app lo.
-OUT=$("$ORCA" agent launch --agent claude --surface terminal ${REPO_SEL:+--worktree "$REPO_SEL"} --json 2>&1) || { echo "$OUT" >&2; exit 1; }
+OUT=$("$ORCA" agent launch --agent "$AGENT" --surface terminal ${REPO_SEL:+--worktree "$REPO_SEL"} --json 2>&1) || { echo "$OUT" >&2; exit 1; }
 PANE=$(printf '%s' "$OUT" | python3 -c '
 import json, sys
 def dig(o):
@@ -83,13 +128,13 @@ except Exception: pass
 [ -n "$PANE" ] || { echo "không bóc được terminal handle — xem output:" >&2; echo "$OUT" >&2; exit 1; }
 echo "→ terminal: $PANE"
 
-# Repo path cho registration (worktree active nếu biết, không thì để trống)
-REPO_PATH=""
-[ -n "$REPO_SEL" ] && REPO_PATH="${REPO_SEL#path:}"
+# Repo path đã resolve ở đầu (registration + resolve brief tương đối theo worktree)
 TC="$HERE/team-chat"; [ -x "$TC" ] || TC="$HOME/.claude/bin/team-chat"
 [ -n "$ROOM" ] && "$TC" send "🔄 Captain terminal mới ($PANE) — đang brief..." --from system --role system --channel "$ROOM" > /dev/null 2>&1 || true
 
-# Brief: Captain đọc hợp đồng đầy đủ trong captain.md — brief ở đây chỉ trỏ tới.
+# Brief: Captain đọc hợp đồng đầy đủ trong agent-def của nó (mặc định captain.md;
+# wakii.yaml team-chat khai agent → trỏ agent-def project scope tương ứng).
+CONTRACT_MD="${AGENT_BRIEF:-$HOME/.claude/agents/captain.md}"
 # Đợi agent TUI sẵn sàng TRƯỚC khi gõ prompt (Wakii bug 1/11: prompt rơi vào shell
 # trống khi claude boot chậm). Sẵn sàng = output pane có dấu hiệu TUI claude.
 wait_agent_ready() { # $1=pane $2=orca_bin → 0 khi sẵn sàng, 1 sau ~60s
@@ -106,7 +151,7 @@ wait_agent_ready() { # $1=pane $2=orca_bin → 0 khi sẵn sàng, 1 sau ~60s
 if ! wait_agent_ready "$PANE" "$ORCA"; then echo "⚠ captain agent chưa lên 60s — brief có thể trượt" >&2; fi
 ROOM_BRIEF=""
 [ -n "$ROOM" ] && ROOM_BRIEF=" Bạn TRỰC room #${ROOM} — MỌI trả lời PHẢI kèm --channel ${ROOM} để Wakii thấy đúng khung. Worktree room này là nơi anh chạy lệnh/verify."
-"$ORCA" terminal send --terminal "$PANE" --text "Bạn là CAPTAIN của Wakii team — thường trực (always-online) trong terminal này. HỢP ĐỒNG ĐẦY ĐỦ của bạn nằm ở ~/.claude/agents/captain.md — ĐỌC NGAY trước khi làm bất kỳ việc gì (gồm: CHAT STYLE 6 luật · PHÂN CÔNG cứng · Verify-first · Cleanup-on-done · Commit hygiene cấm trailer AI · HEARTBEAT). Khuôn tin: ~/.claude/skills/team-workflow/TEMPLATES.md. Cách trả lời Wakii: ~/.claude/bin/team-chat send \"<tin theo CHAT STYLE>\" --from captain --role captain. Điều phối worker: ~/.claude/bin/team-orch (worker-start/feature-open/gate-resolve/cleanup). Đọc ngữ cảnh: ~/.claude/bin/team-chat read --last 15.${ROOM_BRIEF} Xác nhận bạn đã hiểu bằng 1 tin team-chat (CHAT STYLE${ROOM:+ vào room #${ROOM}}) — xong nằm chờ lệnh Wakii qua router." --enter --json > /dev/null 2>&1 \
+"$ORCA" terminal send --terminal "$PANE" --text "Bạn là CAPTAIN của Wakii team — thường trực (always-online) trong terminal này. HỢP ĐỒNG ĐẦY ĐỦ của bạn nằm ở ${CONTRACT_MD} — ĐỌC NGAY trước khi làm bất kỳ việc gì (gồm: CHAT STYLE 6 luật · PHÂN CÔNG cứng · Verify-first · Cleanup-on-done · Commit hygiene cấm trailer AI · HEARTBEAT). Khuôn tin: ~/.claude/skills/team-workflow/TEMPLATES.md. Cách trả lời Wakii: ~/.claude/bin/team-chat send \"<tin theo CHAT STYLE>\" --from captain --role captain. Điều phối worker: ~/.claude/bin/team-orch (worker-start/feature-open/gate-resolve/cleanup). Đọc ngữ cảnh: ~/.claude/bin/team-chat read --last 15.${ROOM_BRIEF} Xác nhận bạn đã hiểu bằng 1 tin team-chat (CHAT STYLE${ROOM:+ vào room #${ROOM}}) — xong nằm chờ lệnh Wakii qua router." --enter --json > /dev/null 2>&1 \
   && echo "→ brief đã gửi vào terminal"
 
 # Nối router: registration name=captain (router ưu tiên nguồn này)
