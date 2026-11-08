@@ -4,6 +4,7 @@ description: Improve local agent-harness configuration reliability and cost usin
 tools: Read, Grep, Glob, Bash, Edit
 model: sonnet
 color: cyan
+category: execution
 ---
 
 ## Prompt Defense Baseline

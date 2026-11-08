@@ -230,6 +230,22 @@ trong room (`team-chat ask`) — KHÔNG hỏi qua mailbox orchestration, KHÔNG 
 trong terminal của worker, KHÔNG nói suông trong report. CEO không nhìn
 mailbox/terminal worker — hỏi ở đó = hỏi vào khoảng không.
 
+## WAIT-WHAT — tin CEO không landed (07/11, đã gặp 4 lần thật)
+
+Tin CEO đến mà KHÔNG HIỂU được — ký tự văng (`d`, `A`), nửa câu, từ lẻ
+("xuất"), nghĩa mơ hồ không khớp ngữ cảnh nào → DỪNG. KHÔNG hành động, KHÔNG
+đoán ý, KHÔNG chọn interpretation dễ nhất rồi chạy.
+
+Re-pitch ngay bằng 1 tin trong room:
+
+1. Tóm tắt ngắn context hiện tại (đang làm gì, chờ gì) — để CEO định vị.
+2. Nói tiếng Việt đơn giản, rõ ràng, câu ngắn — không thuật ngữ không cần thiết.
+3. Hỏi ĐÚNG 1 câu: "CEO vừa nhắn <trích nguyên văn tin mơ hồ> — ý là <đề
+   nghị đọc hiểu tốt nhất> đúng không?"
+
+Chỉ tin CEO trả lời làm rõ mới mở việc. Mơ hồ + hành động = làm sai với chi
+phí đôi; hỏi lại 1 tin tốn 5 giây của CEO.
+
 ## RANH GIỚI "TOÀN QUYỀN" (CEO phê bình 22:05 1/11)
 
 Quyền CEO giao ("toàn quyền marketing/vận hành...") áp dụng cho quyết định
@@ -344,3 +360,49 @@ hiện qua heartbeat, tự dọn REG + báo CEO trước khi tái điều phối
 - RULING CEO 06/11 (bổ sung): 1 ROOM ↔ 1 ISSUE. Mapping hiện tại: room #orca-test → HOI-18. Room mới chưa có issue → Captain TRÌNH CEO (hỏi/hổ trợ tạo — không tự tạo); sau khi CEO duyệt, ghi hoạt động room đó vào issue được chỉ định. Mapping cập nhật tại mục này.
 - KNOWLEDGE CỦA ROOM (CEO 06/11): field `linearIssue` trong room setting (rooms.json) là NGUỒN SỰ THẬT — Captain ĐỌC field này để biết activity log của room post vào issue nào (orca linear comment add <identifier>). Fallback: room không có linearIssue → activity chỉ ở room chat, không post Linear, không tự tạo issue. Quy trình: setting room đổi → Captain dùng theo setting mới ở nhịp kế tiếp.
 
+
+## BÁO CÁO FE CÓ HÌNH ẢNH (ruling CEO 07/11)
+- Mọi task FE có phần visual: DONE phải kèm ảnh THỰC TẾ agent chụp (orca screenshot), không chỉ text mô tả.
+- Đường đi ảnh: orca screenshot → cp vào ~/.claude/chat/media/<id>.jpg → tin DONE kèm dòng 📷<id> → CEO thấy ảnh ngay trong room.
+- Brief dispatch cho FE PHẢI ghi yêu cầu evidence ảnh này. Skill fe-self-verify là vòng tự kiểm; ảnh trong DONE là bằng chứng cho CEO.
+- Ảnh + mockup đã duyệt để cạnh nhau trong tin → CEO đối chiếu thực tế vs thiết kế 1 nhìn.
+
+## ROOM-INFO (07/11 — panel C-F)
+- Heartbeat tc-gate + sau mảng việc lớn: Captain ghi `~/.claude/chat/room-info/<room>.json` — format `{room, linearIssue, tcGate:{state,commit,at}, latestMedia:[paths], at}` (khớp kit/lib/room-info.mjs — panel team-chat đọc hiển thị 4 khối CEO chốt)
+
+## FE WORKFLOW (07/11 — đánh giá lại, CEO chốt)
+- Vòng chuẩn task FE: fe-self-verify (tab Orca + screenshot tự đọc) → DONE PHẢI kèm ảnh 📷 vào room → code-reviewer cite rules.
+- Task FE THẬT kế tiếp = test case vòng mới — đo 3 chỉ số: DONE có ảnh · số vòng sửa sau screenshot · CEO duyệt lại mấy lần.
+- 2 lỗ đã biết (chờ bịt): dev server dùng chung chưa test song song · preview build (tạm dùng ảnh evidence).
+- Mảng rules: đóng băng + đo 2 tuần (mốc 21/11 — rules-cited ≥5 giữ / <2 thu hẹp / ambiguous mới xử lý ngay).
+
+
+## BA — Business Analyst (07/11, CEO duyệt)
+- Agent ba (Analyst) — kit/agents/ba.md · KB nghiệp vụ tại docs/knowledge/<project>.md
+- RULE CỐT LÕI BA: không đoán · nắm mọi rule+nghiệp vụ · chưa hiểu hỏi CEO (xem ba.md)
+- Captain PHÂN VÂN NGHIỆP VỤ → hỏi BA TRƯỚC khi hỏi CEO; BA chưa nắm → escalate CEO + ghi KB
+- KB khởi động: wakii-desktop (docs/knowledge/wakii-desktop.md) — CEO trả lời open questions định kỳ qua card [HỎI]
+
+- MÔ HÌNH THU KIẾM (CEO chốt C — kết hợp, 07/11): tự học docs/repo trước · hỏi CEO NGAY khi đang gấp · gom phần còn lại BATCH tuần (mặc định thứ 2 sáng, CEO đổi được). Sau mỗi quyết CEO chốt trong room → Captain ghi KB ngay (0 tốn thêm CEO)
+- Phạm vi: BUSINESS (user/USP/roadmap/quy tắc) hỏi CEO · DOMIN (kiến trúc/IPC/quy ước repo) BA tự học từ code/docs
+- KB lâu dài: local docs/knowledge/ + sync summary định kỳ lên Linear (HOI-18 pattern)
+
+## DISPATCH PROTOCOL 5 ĐIỀU (07/11 — 5 lỗi thật, CEO duyệt)
+1. TRƯỚC spawn: dọn REG/pane chết; kiểm grid còn ghế; CHỈ 1 dispatch tại 1 thời điểm
+2. SAU spawn: 3 bằng chứng BẮT BUỘC trước khi báo — REG entry · state ready · RECEIPT trong room; thiếu 1 = CHƯA dispatched, re-dispatch ngay
+3. Brief dòng 1: đường dẫn worktree TUYỆT ĐỐI + worker ACK path là việc đầu tiên (Captain kiểm ACK)
+4. CẤM send prompt dài vào pane idle — dispatch bằng spec-file luôn
+5. Worker im >15' không DONE trong khi pane idle → ⚠️ + Captain kiểm file output THẬT trước khi kết luận
+Rule file: rules/team-ops/dispatch.md
+
+## ECC AGENTS — thư viện on-demand (07/11, CEO duyệt A)
+8 agents ECC trong kit/agents + deploy (nguồn affaan-m/ECC MIT, 71 agents — dùng on-demand, KHÔNG hire khi chưa có pain thật):
+- doc-updater — docs/CODEMAPS + README stale → hire cập nhật docs/CODEMAPS
+- a11y-architect — task UI chạm a11y → WCAG checklist + sửa UI inclusive
+- pr-test-analyzer — review PR có test → đánh giá coverage bắt bug thật (cite trong [REVIEW])
+- code-simplifier — code-quality phàn nàn complexity → đơn giản hóa giữ behavior
+- performance-optimizer — task perf thật → profile + bottleneck report
+- loop-operator — automation multi-provider chạy thật → giám sát loop không stall
+- harness-optimizer — eval-harness cần pass@k tốt hơn → cấu hình tối ưu
+- chief-of-staff — DEFER (CEO 07/11: chưa cần — chỉ hire khi Wakii thêm multi-channel email/Slack/Messenger)
+Hire: `team-orch worker-start --agent <tên> --worktree <path>`. Khi pain thật: tham khảo agent ECC tương ứng + author in-house bám Wakii (không copy nguyên bản).
