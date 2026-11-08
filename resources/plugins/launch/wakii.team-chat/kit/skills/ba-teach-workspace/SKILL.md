@@ -37,10 +37,10 @@ thì đặt cạnh KB của project đó):
 ## MISSION.md — ghi đầu tiên, revisable
 
 Lý do BA/đội cần học đề tài này — dùng để grounding: điều gì học được mà không
-phục vụ mission = kiến thức trang trí. Mission chưa rõ → HỎI CEO trước khi học
+phục vụ mission = kiến thức trang trí. Mission chưa rõ → HỎI Wakii trước khi học
 (KHÔNG đoán mission). Mission đổi khi học sâu hơn → cập nhật MISSION.md + ghi
-1 learning record mới về lý do đổi, confirm CEO trước khi đổi nếu mission do
-CEO đặt.
+1 learning record mới về lý do đổi, confirm Wakii trước khi đổi nếu mission do
+Wakii đặt.
 
 ## learning-records/ — ADR của việc học
 
@@ -51,12 +51,12 @@ vào KB project). Mẫu:
 ```markdown
 # 0001 - <tên insight>
 
-<Insight 1-2 câu. Nguồn: học từ đâu (docs/code/CEO — kèm ngày).>
+<Insight 1-2 câu. Nguồn: học từ đâu (docs/code/Wakii — kèm ngày).>
 
 **Revise khi:** <dấu hiệu nào xuất hiện thì insight này sai/cần sửa>
 ```
 
-Record NGUỒN CEO là cao nhất (ghi kèm ngày như KB project). Record mâu thuẫn
+Record NGUỒN Wakii là cao nhất (ghi kèm ngày như KB project). Record mâu thuẫn
 nhau → record mới ghi rõ nó sửa record nào.
 
 ## reference/ — cheat sheets
@@ -76,10 +76,10 @@ quá dễ thành nhàm, không quá xa thành vô nghĩa). Chưa có record nào
 ## Tích hợp KB hiện có
 
 `docs/knowledge/<project>.md` GIỮ NGUYÊN vai trò — vẫn là nguồn sự thật
-nghiệp vụ (rule CEO chốt, domain model, open questions). Workspace teach
+nghiệp vụ (rule Wakii chốt, domain model, open questions). Workspace teach
 không thay thế nó:
 
-- Rule/ng fact CEO chốt → KB project (như cũ, qua ba-knowledge-base).
+- Rule/ng fact Wakii chốt → KB project (như cũ, qua ba-knowledge-base).
 - Insight quá trình học + mission + cheat sheet → workspace teach.
 - Hai chỗ dẫn nhau bằng path; không chép lại nội dung qua lại.
 

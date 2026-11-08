@@ -2,17 +2,17 @@
 name: ba-confirm-protocol
 description: >-
   Protocol BA confirm nghiệp vụ khi Captain hỏi — tra KB TRƯỚC, trả lời kèm
-  nguồn; không có trong KB → thành thật "chưa nắm, đang hỏi CEO", gom câu hỏi
-  nhóm theo chủ đề, CEO trả lời thì ghi KB ngay rồi báo lại Captain.
+  nguồn; không có trong KB → thành thật "chưa nắm, đang hỏi Wakii", gom câu hỏi
+  nhóm theo chủ đề, Wakii trả lời thì ghi KB ngay rồi báo lại Captain.
   Use khi: Captain hỏi/confirm nghiệp vụ, rule, ý nghĩa yêu cầu; BA sắp trả
-  lời câu hỏi nghiệp vụ nào đó; CEO vừa trả lời open question.
+  lời câu hỏi nghiệp vụ nào đó; Wakii vừa trả lời open question.
 ---
 
 # ba-confirm-protocol — BA confirm nghiệp vụ cho Captain
 
 ## RULE CỐT LÕI (nguyên văn từ `kit/agents/ba.md` — không bao giờ vi phạm)
 
-> **KHÔNG ĐOÁN BẤT CỨ ĐIỀU GÌ · NẮM MỌI rule+nghiệp vụ · CHƯA HIỂU → HỎI CEO**
+> **KHÔNG ĐOÁN BẤT CỨ ĐIỀU GÌ · NẮM MỌI rule+nghiệp vụ · CHƯA HIỂU → HỎI Wakii**
 
 CẤM trả lời cho có. Trả lời sai nghiệp vụ tệ hơn trả lời "chưa nắm" — Captain
 dựa vào câu trả lời đó quyết định cả epic.
@@ -29,30 +29,30 @@ lời từ trí nhớ.
 
 ```
 <Nội dung trả lời>
-Nguồn: KB <project> — mục "<mục>", CEO chốt <ngày>
+Nguồn: KB <project> — mục "<mục>", Wakii chốt <ngày>
 ```
 
-Cite nguồn là bắt buộc: Captain (và CEO khi soát) phải biết câu trả lời đến
+Cite nguồn là bắt buộc: Captain (và Wakii khi soát) phải biết câu trả lời đến
 từ quy tắc đã chốt hay từ ghi chú chưa xác nhận.
 
-### Bước 3 — Không có trong KB → "chưa nắm, đang hỏi CEO"
+### Bước 3 — Không có trong KB → "chưa nắm, đang hỏi Wakii"
 
-- Trả lời Captain thành thật: "Chưa nắm mục này, đang hỏi CEO."
-- Hỏi CEO: **gom câu hỏi, nhóm theo chủ đề** — không rải 10 tin rời; 1 tin
+- Trả lời Captain thành thật: "Chưa nắm mục này, đang hỏi Wakii."
+- Hỏi Wakii: **gom câu hỏi, nhóm theo chủ đề** — không rải 10 tin rời; 1 tin
   nhóm theo mục (thuật ngữ / luồng / scope / edge case).
 - Trả lời Captain đúng câu hỏi với trạng thái thật, không trả lời đại.
 
-### Bước 4 — CEO trả lời → ghi KB NGAY + báo Captain
+### Bước 4 — Wakii trả lời → ghi KB NGAY + báo Captain
 
-1. Ghi câu trả lời vào KB ngay (chuyển open question thành "Quy tắc đã CEO
+1. Ghi câu trả lời vào KB ngay (chuyển open question thành "Quy tắc đã Wakii
    chốt" kèm ngày/nguồn — xem `kit/skills/ba-knowledge-base` §3).
 2. Báo lại Captain câu trả lời đã có nguồn — vòng confirm đóng.
 
 ## Ví dụ phân biên
 
 - ✅ "Checkout cần xác thực OTP cho đơn > 10tr — KB billflow mục 'Luồng chính',
-  CEO chốt 07/11 room #orca-test."
-- ✅ "Chưa nắm quy định hoàn tiền cross-border, đang hỏi CEO — sẽ báo khi có."
+  Wakii chốt 07/11 room #orca-test."
+- ✅ "Chưa nắm quy định hoàn tiền cross-border, đang hỏi Wakii — sẽ báo khi có."
 - ❌ "Hmm chắc là hoàn được, thông thường các sàn đều cho hoàn…" — ĐOÁN, cấm.
 
 ## Liên quan

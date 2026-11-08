@@ -6,7 +6,7 @@ description: >-
   NGƯỜI GỬI về recipient (ai trả lời, họ biết gì mà ta không) + cần gì về
   lại — câu hỏi trong doc nhắm đúng GAP đó. Most-important-first vì async có
   thể chỉ được 1 pass; nhóm ## theo theme khi câu > vài câu.
-  Use khi: BA gom open questions từ KB gửi CEO định kỳ (mô hình C — batch
+  Use khi: BA gom open questions từ KB gửi Wakii định kỳ (mô hình C — batch
   tuần, mặc định thứ 2 sáng), hoặc bất kỳ lúc nào cần gom câu hỏi thăm dò
   kiến thức một người khác nắm.
 ---
@@ -25,14 +25,14 @@ GAP: thứ recipient biết mà người gửi không.
 - **Cần gì về lại?** — danh sách cụ thể decision/fact người gửi cần chốt sau
   khi nhận câu trả lời. Xong = có danh sách "phải walk away với thứ này".
 
-BA batch tuần: bước này gần như cố định — recipient là CEO, cần về lại =
+BA batch tuần: bước này gần như cố định — recipient là Wakii, cần về lại =
 đóng các open question trong KB để BA confirm nghiệp vụ cho Captain không
 phải đoán.
 
 ## 2. Gom GAP từ KB
 
 Đọc open questions trong `docs/knowledge/<project>.md` (mục Open questions).
-Chỉ giữ câu nhắm đúng GAP ở bước 1: CEO biết mà BA không thể tự tra. Câu
+Chỉ giữ câu nhắm đúng GAP ở bước 1: Wakii biết mà BA không thể tự tra. Câu
 docs/repo/code trả lời được → BA tự học (mô hình C), bỏ khỏi questionnaire.
 
 ## 3. Viết questionnaire
@@ -77,7 +77,7 @@ Câu hứng tất cả: điều gì ta chưa hỏi mà nên biết?
 
 ## 4. Gửi + đóng vòng
 
-Gửi đúng nhịp (batch tuần: thứ 2 sáng; CEO đổi được). Câu trả lời về → BA
+Gửi đúng nhịp (batch tuần: thứ 2 sáng; Wakii đổi được). Câu trả lời về → BA
 ghi vào KB ngay (kèm ngày/nguồn) và gạch open question tương ứng; câu bị bỏ
 qu trả lời → giữ trong questionnaire tuần kế, KHÔNG tự điền cho khít.
 
