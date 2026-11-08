@@ -158,10 +158,13 @@ case "$CMD" in
   worker-start)
     # Flags của orchestration phải qua nguyên vẹn; mình chỉ bóc thêm giá trị cho marker/events.
     PLAN=0 WT="" NAME="worker" TASK="" REPO="" RUN="" RUN_SET=0 ROOM_FLAG=""; PASS=()
+    AUTO_CLOSE=120 KEEP_OPEN=0  # local: --auto-close <secs> (mặc định 120 — ruling CEO 08/11) / --keep-open — không qua orchestration
     while [ $# -gt 0 ]; do case "$1" in
       --require-plan-approval) PLAN=1; shift ;;
       --room) ROOM_FLAG="$2"; shift 2 ;;  # local: room của worker — không qua orchestration
       --background) BG_SPAWN=1; shift ;;  # local: spawn nền — không chặn turn captain
+      --auto-close) AUTO_CLOSE="$2"; shift 2 ;;  # local: watcher tự đóng pane N giây sau DONE
+      --keep-open) KEEP_OPEN=1; shift ;;  # local: tắt auto-close worker này (giữ transcript)
       --name) NAME="$2"; PASS+=("$1" "$2"); shift 2 ;;
       --worktree) WT="$2"; PASS+=("$1" "$2"); shift 2 ;;
       --task) TASK="$2"; PASS+=("$1" "$2"); shift 2 ;;
@@ -212,6 +215,8 @@ PY
       fi
     fi
     HAS_JSON=0; for a in ${PASS[@]+"${PASS[@]}"}; do [ "$a" = "--json" ] && HAS_JSON=1; done
+    case "$AUTO_CLOSE" in ''|*[!0-9]*) [ -n "$AUTO_CLOSE" ] && { echo "TỪ CHỐI: --auto-close cần số giây (got '$AUTO_CLOSE')" >&2; exit 2; } ;; esac
+    AUTO_CLOSE="${AUTO_CLOSE:-0}"
     # CEO bug 1/11 tối: spawn CHẶN luồng captain (split+ready+dispatch ~80s/worker
     # → turn 'Mustering' 3-4 phút, heartbeat đứt). --background: chạy lại toàn bộ
     # pipeline trong subshell detached, captain nhận quyền điều khiển ngay.
@@ -219,8 +224,11 @@ PY
       # Fail-loud (A1 — CEO batch 2/11): log spawn-<name>-<ts>.log; pipeline
       # rc!=0 → tin ⚠️ CÓ LÝ DO (tail log) vào room. KHÔNG nuốt lỗi.
       LOGF="$HOME/.claude/chat/spawn-${NAME%%-*}-$(date +%s).log"
+      BG_PASS=(${PASS[@]+"${PASS[@]}"})
+      [ "$AUTO_CLOSE" -gt 0 ] && BG_PASS+=(--auto-close "$AUTO_CLOSE")  # watcher setup ở nhánh trong (cần pane đã đăng ký)
+      [ "$KEEP_OPEN" -eq 1 ] && BG_PASS+=(--keep-open)
       (
-        "$0" worker-start ${PASS[@]+"${PASS[@]}"} > "$LOGF" 2>&1
+        "$0" worker-start ${BG_PASS[@]+"${BG_PASS[@]}"} > "$LOGF" 2>&1
         rc=$?
         if [ "$rc" -ne 0 ]; then
           tail -5 "$LOGF" > "$LOGF.tail" 2>/dev/null
@@ -483,8 +491,24 @@ print(m.group(0) if m else '')" 2>/dev/null)
       emit plan.gate.open captain "$REPO" "$RUN" "$TASK" "{\"worktree\":\"$WT_PATH\"}"
     fi
     emit worker.hired "${NAME%%-*}" "$REPO" "$RUN" "$TASK" '{"via":"team-orch"}'
+    # AUTO-CLOSE (CEO 08/11, opt-in): watcher nền theo dõi worker_done của đúng
+    # worker → chờ N giây (keep huỷ được) → đóng pane + unregister + event.
+    if [ "$AUTO_CLOSE" -gt 0 ] && [ -n "$PANE" ]; then
+      if [ "$KEEP_OPEN" -eq 1 ]; then
+        echo "team-orch: --keep-open — không bật auto-close cho ${NAME%%-*}"
+      else
+        AC_DIR="$HOME/.claude/chat/.auto-close"; mkdir -p "$AC_DIR"
+        AC_STATE="$AC_DIR/${NAME%%-*}.json"
+        ACL_LOG="$HOME/.claude/chat/spawn-${NAME%%-*}-auto-close-$(date +%s).log"
+        printf '{"pane":"%s","name":"%s","room":"%s","repo":"%s","run":"%s","task":"%s","secs":%d,"kept":false,"log":"%s"}\n' \
+          "$PANE" "${NAME%%-*}" "${ROOM_:-}" "${REPO:-unknown}" "$RUN" "$TASK" "$AUTO_CLOSE" "$ACL_LOG" > "$AC_STATE"
+        ( "$0" auto-close-watch "$AC_STATE" >/dev/null 2>&1 & )  # detached — không chặn turn
+        echo "team-orch: auto-close ${AUTO_CLOSE}s sau DONE — state $AC_STATE, log $ACL_LOG (huỷ: team-orch keep ${NAME%%-*})"
+      fi
+    fi
     echo "$OUT"
     [ "$PLAN" -eq 1 ] && echo "team-orch: plan-gate OPEN @ $WT_PATH (worker phải post [PLAN] chờ duyệt)"
+    exit 0  # spawn thành công — rc=1 từ [ ] cuối không được lọt ra ngoài
     ;;
   gate-resolve)
     WT=""; PLAN=0; PASS=()
@@ -676,6 +700,83 @@ reg.pop(sys.argv[2], None)
 json.dump(reg, open(sys.argv[1], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 PY
     echo "→ xoá đăng ký $PANE"
+    ;;
+  keep)
+    # keep <name> — huỷ auto-close của worker (phòng cần transcript sau DONE)
+    NAME_K="${1:-}"; AC_STATE="$HOME/.claude/chat/.auto-close/$NAME_K.json"
+    [ -n "$NAME_K" ] && [ -f "$AC_STATE" ] || { echo "keep cần <name> có watcher auto-close đang chạy (state $AC_STATE)" >&2; exit 2; }
+    python3 - "$AC_STATE" <<'PY'
+import json, sys
+p = sys.argv[1]
+st = json.load(open(p, encoding="utf-8")); st["kept"] = True
+json.dump(st, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+PY
+    echo "→ auto-close của $NAME_K ĐÃ HỦY — pane giữ nguyên"
+    ;;
+  auto-close-watch)
+    # Watcher nền cho worker-start --auto-close <secs>: poll state + team-events.jsonl
+    # (vòng 5s) → thấy worker.done/worker_done của đúng worker → chờ secs (keep
+    # huỷ được) → terminal close + xoá entry .workers.json + emit worker.cleaned.
+    STATE="${1:-}"; [ -f "$STATE" ] || { echo "auto-close-watch cần <state.json>" >&2; exit 2; }
+    python3 - "$STATE" "$ORCA" "$REG" "$EVENTS" "$(dirname "$0")/team-chat" <<'PY'
+import json, os, subprocess, sys, time
+state_p, orca, reg_p, ev_p, tc = sys.argv[1:6]
+st = json.load(open(state_p, encoding="utf-8"))
+name, pane, secs = st["name"], st["pane"], int(st["secs"])
+logf = st.get("log") or ""
+def log(msg):
+    line = f"[auto-close {name}] {msg}"
+    if logf:
+        try:
+            with open(logf, "a", encoding="utf-8") as f: f.write(line + "\n")
+        except Exception: pass
+def kept():
+    try: return bool(json.load(open(state_p, encoding="utf-8"))["kept"])
+    except Exception: return False
+def registered():
+    try: return pane in json.load(open(reg_p, encoding="utf-8"))
+    except Exception: return True  # REG đọc lỗi → coi như còn, đừng tự thoát nhầm
+log(f"watcher start — pane {pane}, đóng {secs}s sau worker_done (keep huỷ được)")
+while True:
+    if kept():
+        log("nhận keep — HỦY, watcher thoát"); sys.exit(0)
+    if not registered():
+        log("pane đã rời registration (stop/cleanup tay) — watcher thoát, không đụng gì"); sys.exit(0)
+    seen = False
+    try:
+        with open(ev_p, encoding="utf-8") as f:
+            for line in f:
+                try: e = json.loads(line)
+                except Exception: continue
+                if e.get("kind") not in ("worker.done", "worker_done"): continue
+                d = e.get("data") or {}
+                if e.get("actor") == name or d.get("worker") == name or d.get("name") == name:
+                    seen = True; break
+    except FileNotFoundError: pass
+    if seen:
+        log(f"thấy worker_done của {name} — chờ {secs}s (keep vẫn huỷ được)")
+        end = time.time() + secs
+        while time.time() < end:
+            if kept():
+                log("nhận keep trong lúc chờ — HỦY, pane giữ nguyên"); sys.exit(0)
+            time.sleep(2)
+        break
+    time.sleep(5)
+if kept():
+    log("nhận keep ngay trước khi đóng — HỦY"); sys.exit(0)
+subprocess.run([orca, "terminal", "close", "--terminal", pane], capture_output=True, text=True)
+log(f"đã đóng pane {pane}")
+try:
+    reg = json.load(open(reg_p, encoding="utf-8")); reg.pop(pane, None)
+    json.dump(reg, open(reg_p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    log("đã xoá entry .workers.json")
+except Exception as ex:
+    log(f"unregister fail: {ex}")
+subprocess.run([tc, "event", "worker.cleaned", "--repo", st.get("repo") or "unknown",
+                "--actor", name, "--data", json.dumps({"auto": True, "pane": pane})],
+               capture_output=True, text=True)
+log("đã phát worker.cleaned {auto:true} — xong")
+PY
     ;;
   worker-stop|worker-abandon)
     ACTOR="system"; REPO="$(repo_of_cwd)"
