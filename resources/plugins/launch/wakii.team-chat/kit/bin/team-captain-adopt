@@ -1,5 +1,5 @@
 #!/bin/bash
-# team-captain-adopt — NHẬN một terminal ĐANG MỞ làm Captain (option thủ công của CEO).
+# team-captain-adopt — NHẬN một terminal ĐANG MỞ làm Captain (option thủ công của Wakii).
 # Không tạo terminal mới: gửi brief Captain vào terminal có sẵn + đăng ký router.
 # Usage: team-captain-adopt --pane <handle> [--room <room>] [--worktree <path>]
 #   --pane     handle terminal (xem: orca terminal list)

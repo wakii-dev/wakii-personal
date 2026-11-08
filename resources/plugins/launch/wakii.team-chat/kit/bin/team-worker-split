@@ -1,7 +1,7 @@
 #!/bin/bash
 # team-worker-split — thuê worker trong room bằng SPLIT pane của terminal Captain
-# (CEO ruling: 1 room = 1 worktree; captain + worker xếp GRID 6 GHẾ trong CÙNG
-# khung terminal, CEO chốt 2/11): 1=captain · 2=phải(1) · 3=phải(2)
+# (Wakii ruling: 1 room = 1 worktree; captain + worker xếp GRID 6 GHẾ trong CÙNG
+# khung terminal, Wakii chốt 2/11): 1=captain · 2=phải(1) · 3=phải(2)
 #   4=dưới(1) · 5=dưới(2) · 6=dưới(3) — worker điền ghế theo thứ tự 2→6.
 # Terminal mới = pane con, không phải tab riêng.
 # Usage: team-worker-split --room <room> --name <tên-worker> [--title <t>]
@@ -35,7 +35,7 @@ PY
 )
 [ -n "$WT" ] || WT="$(pwd)"  # chót: cwd — room nên có worktree trong metadata
 
-# Sức chứa = concurrency CEO chỉnh trong panel (roster.json), mặc định 3
+# Sức chứa = concurrency Wakii chỉnh trong panel (roster.json), mặc định 3
 # Ghế kế + pane cha đúng cột (canonical grid; worker hiện có đếm pane còn live)
 SEAT=$(python3 - "$REG" "$ROOM" "$ORCA" "$HOME/.claude/chat/roster.json" <<'PY'
 import json, sys, subprocess
@@ -101,7 +101,7 @@ print(dig(json.loads(sys.stdin.read())) or "")
 [ -n "$TITLE" ] && "$ORCA" terminal rename --terminal "$PANE" --title "$TITLE" >/dev/null 2>&1 || true
 
 "$HERE/team-orch" register --pane "$PANE" --name "$NAME" --worktree "$WT" --repo team --room "$ROOM"
-# Đợi agent TUI sẵn sàng TRƯỚC khi gõ prompt (CEO bug 1/11: prompt rơi vào
+# Đợi agent TUI sẵn sàng TRƯỚC khi gõ prompt (Wakii bug 1/11: prompt rơi vào
 # shell trống khi claude boot chậm). Sẵn sàng = output pane có dấu hiệu TUI.
 wait_agent_ready() { # $1=pane $2=orca_bin → 0 khi sẵn sàng, 1 sau ~60s
   local i out

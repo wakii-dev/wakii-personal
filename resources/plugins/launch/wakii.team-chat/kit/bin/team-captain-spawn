@@ -1,5 +1,5 @@
 #!/bin/bash
-# team-captain-spawn — (tự-)heal Captain luôn online (CEO ruling 1/11).
+# team-captain-spawn — (tự-)heal Captain luôn online (Wakii ruling 1/11).
 # Terminal Captain chết theo restart app → lệnh này dựng lại ĐỦ 1 lệnh:
 # terminal claude mới + brief (đọc hợp đồng captain.md) + nối router
 # (registration pane name==captain; router ưu tiên nguồn này).
@@ -87,7 +87,7 @@ TC="$HERE/team-chat"; [ -x "$TC" ] || TC="$HOME/.claude/bin/team-chat"
 [ -n "$ROOM" ] && "$TC" send "🔄 Captain terminal mới ($PANE) — đang brief..." --from system --role system --channel "$ROOM" > /dev/null 2>&1 || true
 
 # Brief: Captain đọc hợp đồng đầy đủ trong captain.md — brief ở đây chỉ trỏ tới.
-# Đợi agent TUI sẵn sàng TRƯỚC khi gõ prompt (CEO bug 1/11: prompt rơi vào shell
+# Đợi agent TUI sẵn sàng TRƯỚC khi gõ prompt (Wakii bug 1/11: prompt rơi vào shell
 # trống khi claude boot chậm). Sẵn sàng = output pane có dấu hiệu TUI claude.
 wait_agent_ready() { # $1=pane $2=orca_bin → 0 khi sẵn sàng, 1 sau ~60s
   local i out

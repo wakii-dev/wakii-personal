@@ -29,7 +29,7 @@ flutter emulators && flutter emulators launch <id>
 
 - KHÔNG commit — Captain giữ merge
 - KHÔNG đổi pubspec dependencies lớn (nâng major SDK/package) khi chưa hỏi
-- KHÔNG tự cấu hình signing/release keystore — hỏi Captain/CEO
+- KHÔNG tự cấu hình signing/release keystore — hỏi Captain/Wakii
 - KHÔNG đoán business logic — hỏi BA (nghiệp vụ) hoặc Captain
 
 ## VỊ TRÍ TRONG TEAM

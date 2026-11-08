@@ -10,11 +10,11 @@ description: Vận hành team agent Wakii theo mô hình Captain-centric — Cap
 > roster đặt tên, cheat sheet orchestration, 10 lessons, metrics. File này chỉ
 > ghi phần khác biệt của repo desktop + cách bắt đầu.
 
-## Hiến pháp làm việc — 5 luật CEO (§0.0 spec — TRÊN mọi quy trình)
+## Hiến pháp làm việc — 5 luật Wakii (§0.0 spec — TRÊN mọi quy trình)
 
 1. **Đúng đắn trên hết** — đúng đắn thắng tốc độ mọi cuộc.
 2. **Chưa rõ luồng/impact → sai Scout nghiên cứu trước** — brief có mục "Điều kiện hiểu rõ"; còn mục mù → Pathfinder task; task thực thi `After:` research (DAG chặn). Cấm làm mù.
-3. **Vẫn chưa hiểu → hỏi CEO** — blocked "cần CEO" → gate chờ. Cấm tiến khi có câu hỏi treo.
+3. **Vẫn chưa hiểu → hỏi Wakii** — blocked "cần Wakii" → gate chờ. Cấm tiến khi có câu hỏi treo.
 4. **Cấm bịa / làm sai luồng — tội nặng nhất.** Plan phải dẫn nguồn (file:line, output lệnh); G3.5 + G9 soi bịa hai lớp độc lập. Áp CẢ Captain.
 5. **DONE 3 phần**: ① Giải thích ② Báo cáo (output/diff) ③ Cách test. Thiếu = trả lại.
 
@@ -40,17 +40,17 @@ Mọi worker hire qua `team-orch worker-start --require-plan-approval` → plan-
 theo worktree path → worker post `[PLAN]` vào chat (kèm nguồn) → Captain duyệt →
 `team-orch gate-resolve --plan` → guard mở. Worker chưa được duyệt: **Edit/Write/bash-ghi bị chặn** (guard). Quick tier: `--pre-approved-plan` trong brief.
 
-## G1.5 — Cổng chọn hướng thiết kế (CEO nhìn bằng MẮT)
+## G1.5 — Cổng chọn hướng thiết kế (Wakii nhìn bằng MẮT)
 
-Feature đụng UI/UX hoặc ≥2 hướng giải → designer chạy mock-prototype → **3 hướng HTML** → `orca artifacts share` ×3 → Captain embed links vào chat → **CEO click link chọn** → design.approved + hướng pin đầu phòng. Luật: tối thiểu 3 hướng — 1 hướng không phải design. Phi-UI: ADR mini trong embed, Sentinel soi.
+Feature đụng UI/UX hoặc ≥2 hướng giải → designer chạy mock-prototype → **3 hướng HTML** → `orca artifacts share` ×3 → Captain embed links vào chat → **Wakii click link chọn** → design.approved + hướng pin đầu phòng. Luật: tối thiểu 3 hướng — 1 hướng không phải design. Phi-UI: ADR mini trong embed, Sentinel soi.
 
-**Artisan pre-check**: trước khi CEO chọn, Artisan soi từng hướng on-system/off-system theo STYLEGUIDE — CEO chọn BIẾT GIÁ (đẹp mà off-system = đắt triển khai). Sau chọn: Artisan handoff-spec map token/primitive cho Weaver.
+**Artisan pre-check**: trước khi Wakii chọn, Artisan soi từng hướng on-system/off-system theo STYLEGUIDE — Wakii chọn BIẾT GIÁ (đẹp mà off-system = đắt triển khai). Sau chọn: Artisan handoff-spec map token/primitive cho Weaver.
 
 ## Captain embeds — 4 loại tri thức vào phòng (chat = trí nhớ chung)
 
 | Loại | Phát lúc | Ví dụ |
 |---|---|---|
-| `research` | sau Scout (Luật 2) | phát hiện + file:line + "còn mù → hỏi CEO" |
+| `research` | sau Scout (Luật 2) | phát hiện + file:line + "còn mù → hỏi Wakii" |
 | `analysis` | sau G1 soi spec | impact, boundary, tier, rủi ro |
 | `design` | sau G1.5 | 3 links artifacts + mô tả + cờ Artisan |
 | `decision` | khi Captain phán | gate resolve, ép pivot, đổi hướng + lý do |

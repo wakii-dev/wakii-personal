@@ -1,6 +1,6 @@
 # MESSAGE TEMPLATES — bộ khuôn tin nhắn Wakii Team
 
-Một trang duy nhất cho MỌI thành viên (workers, Captain, CEO, người mới). Workers
+Một trang duy nhất cho MỌI thành viên (workers, Captain, Wakii, người mới). Workers
 DÙNG LỆNH thay vì tự so format — lệnh đã ép đúng khuôn (gọi `team-chat` không
 flag là thấy usage).
 
@@ -14,8 +14,8 @@ flag là thấy usage).
 | `team-chat done "<task>" --did "…" --test "…" --evidence "…" [--deviations "…" --open "…" --next "…"]` | `DONE <task> — ① Đã làm: … ② Cách test: … ③ Bằng chứng: … ④ Deviations: … ⑤ Still open: … ⑥ For-next-crew: …` | Hoàn thành (hand-back 6 mục). **①②③ thiếu 1 = lệnh từ chối** (hiến pháp §0.0); ④⑥ optional — chỉ đi khi có giá trị, ⑤ bắt buộc đi khi còn việc dở |
 | `team-chat blocked "<lý do + đã thử gì>"` | `BLOCKED <lý do>` | Kẹt ~15 phút. Block×3 cùng cách → ngừng, chờ Captain ép hướng |
 | `team-chat impact "<yêu cầu>" --scope .. --arch .. --risk .. --effort .. --deps .. --rec ..` | `[IMPACT] … ①-⑥` | **Stage 1** — worker `impact-*` (agent phase0-impact-analyst). Đủ 6 chiều bắt buộc, thiếu = trả lại |
-| `team-chat design "<flow, màn hình, data model, trade-off>"` | `[DESIGN] …` card 🎨 | **Stage 3** — bằng chứng thiết kế trình CEO duyệt |
-| `team-chat mindmap "<cây thụt lề 2 space/cấp>" --file docs/mindmap.wakii` | `[MINDMAP] 📄 file` card 🧠 | **Cuối stage 2** — sơ đồ tư duy FEATURE (scope), lưu file .wakii, CEO duyệt trước design |
+| `team-chat design "<flow, màn hình, data model, trade-off>"` | `[DESIGN] …` card 🎨 | **Stage 3** — bằng chứng thiết kế trình Wakii duyệt |
+| `team-chat mindmap "<cây thụt lề 2 space/cấp>" --file docs/mindmap.wakii` | `[MINDMAP] 📄 file` card 🧠 | **Cuối stage 2** — sơ đồ tư duy FEATURE (scope), lưu file .wakii, Wakii duyệt trước design |
 | `team-chat review "<scope>" --checked ".." --findings ".." --verdict ok\|cần-sửa` | `[REVIEW] … ①-③` | **Stage 5** — worker `reviewer-*` (agent code-reviewer) review độc lập trước harvest |
 
 Tên người gửi: pane đã đăng ký thì TỰ KHÓA đúng tên (bỏ `--from`). KHÔNG commit — Captain giữ merge.
@@ -42,8 +42,8 @@ làm gì tiếp từ 1 dòng `next:`). Chi tiết ladder xử worker kẹt: skil
 
 | Tin | Ý nghĩa |
 |---|---|
-| `📡 Captain đã nhận: "<trích>" — đang xử lý.` | ACK tức thì mọi tin CEO / nhắc `@captain` (+ notification máy) |
-| `[CEO→captain] <tên>: <lệnh>` | Chuyển lệnh vào terminal Captain thường trực |
+| `📡 Captain đã nhận: "<trích>" — đang xử lý.` | ACK tức thì mọi tin Wakii / nhắc `@captain` (+ notification máy) |
+| `[Wakii→captain] <tên>: <lệnh>` | Chuyển lệnh vào terminal Captain thường trực |
 
 ## Captain → chat
 
@@ -52,7 +52,7 @@ làm gì tiếp từ 1 dòng `next:`). Chi tiết ladder xử worker kẹt: skil
 | `🏁 Feature #<repo>-<tên> mở — run <id>` | Mở feature | `team-orch feature-open` tự gửi |
 | `👷 <Tên> được thuê — plan-gate OPEN` | Thuê worker + khóa ghi | `team-orch worker-start` tự gửi |
 | `✅ Feature <tên> ĐÓNG — <kết quả>` | Chốt feature | Captain so (kết quả + số liệu verify) |
-| **CHAT STYLE 6 luật** | MỌI tin Captain | Xem `agents/captain.md`: kết luận dòng đầu · ≤8 dòng · bullet · mỗi câu hỏi 1 dòng · kết bằng việc CEO cần làm · thuật ngữ kèm giải thích |
+| **CHAT STYLE 6 luật** | MỌI tin Captain | Xem `agents/captain.md`: kết luận dòng đầu · ≤8 dòng · bullet · mỗi câu hỏi 1 dòng · kết bằng việc Wakii cần làm · thuật ngữ kèm giải thích |
 
 ## Sự kiện máy (JSONL riêng — panel Timeline sẽ đọc)
 

@@ -11,7 +11,7 @@ description: >-
 
 # Figma Implement Design — wakii-ized
 
-> Nguồn gốc: aitmpl creative-design/figma-implement-design (CEO chọn phương án "A", 02/11) —
+> Nguồn gốc: aitmpl creative-design/figma-implement-design (Wakii chọn phương án "A", 02/11) —
 > wakii-ized batch 3: setup MCP theo Claude Code (không phải codex), design-system gate review,
 > token mapping main.css, security fence figma.com.
 
