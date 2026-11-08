@@ -1,7 +1,7 @@
 import {
   resolveLocalWorktreePath,
   type RuntimeGitContext
-} from '@/runtime/runtime-git-client-context'
+} from '@/runtime/source-control/git/runtime-git-client-context'
 
 const GIT_BLAME_MESSAGE_CACHE_MAX_ENTRIES = 200
 

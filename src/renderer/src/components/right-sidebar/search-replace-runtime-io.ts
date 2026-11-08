@@ -1,12 +1,12 @@
 import { recordSelfWrite, clearSelfWrite, SELF_WRITE_REMOTE_TTL_MS } from '@/components/editor/external-changes/editor-self-write-registry'
 import {
   readRuntimeFileContent
-} from '@/runtime/runtime-file-read-client'
-import { statRuntimePath } from '@/runtime/runtime-file-metadata-client'
-import { writeRuntimeFile } from '@/runtime/runtime-file-mutation-client'
-import { getRelativePathInsideWorktree } from '@/runtime/runtime-file-routing'
-import type { RuntimeFileOperationArgs } from '@/runtime/runtime-file-client-types'
-import { runtimeTargetEnvironmentId } from '@/runtime/runtime-client-target'
+} from '@/runtime/files/reads/runtime-file-read-client'
+import { statRuntimePath } from '@/runtime/files/metadata/runtime-file-metadata-client'
+import { writeRuntimeFile } from '@/runtime/files/mutations/runtime-file-mutation-client'
+import { getRelativePathInsideWorktree } from '@/runtime/files/runtime-file-routing'
+import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
+import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import { useAppStore } from '@/store'
 import type { ReplaceAllIo } from './search-replace-all-runner'
 

@@ -7,9 +7,11 @@
  */
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import type * as AgentStatusModule from '@/lib/agent-status'
-import { createEditorStore } from './editor-slice-test-harness'
-import { createTestStore, makeWorktree, seedStore } from './store-test-helpers'
+import { createEditorStore } from './editor/editor-slice-test-harness'
 import type { GitBlameResult } from '../../../../shared/git-blame-types'
+import { createTestStore } from './worktrees/worktrees-slice-test-harness'
+import { makeWorktree } from './worktrees/worktree.test-fixture'
+import { seedStore } from '../testing/app-store-test-fixture'
 import { clearGitBlameCacheForWorktree, gitBlameCache } from '@/components/editor/git-blame-cache'
 
 vi.mock('sonner', () => ({

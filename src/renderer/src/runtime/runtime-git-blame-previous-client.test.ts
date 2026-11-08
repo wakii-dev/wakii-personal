@@ -4,7 +4,7 @@ import {
   getRuntimeGitBlameAtRevision,
   resetGitBlameRevisionDisabledHosts
 } from './runtime-git-blame-previous-client'
-import type { RuntimeGitContext } from './runtime-git-client-context'
+import type { RuntimeGitContext } from './source-control/git/runtime-git-client-context'
 
 const blameClient = vi.hoisted(() => ({
   getRuntimeGitBlame: vi.fn()

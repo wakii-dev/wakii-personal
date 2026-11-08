@@ -3,7 +3,7 @@ import { RpcDispatcher } from './dispatcher'
 import type { RpcRequest } from './core'
 import { OrcaRuntimeService } from '../orca-runtime'
 import { settledWriteStub } from '../../providers/settled-pty-write-stub'
-import { TERMINAL_METHODS } from './methods/terminal'
+import { TERMINAL_METHODS } from './methods/terminal/terminal'
 import { getDefaultWorkspaceSession } from '../../../shared/constants'
 import type { WorkspaceSessionState } from '../../../shared/workspace-session/workspace-session-state-types'
 

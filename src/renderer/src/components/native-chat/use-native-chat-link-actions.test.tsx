@@ -5,8 +5,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LinkActionPopover } from '@/components/link-actions/LinkActionPopover'
 import CommentMarkdown from '@/components/sidebar/CommentMarkdown'
-import { useNativeChatLinkActions } from './use-native-chat-link-actions'
-import type * as HttpLinkRoutingModule from '@/lib/http-link-routing'
+import { useNativeChatLinkActions } from './links/actions/use-native-chat-link-actions'
+import type * as HttpLinkRoutingModule from '@/lib/browser/navigation/http-link-routing'
 
 const mocks = vi.hoisted(() => ({
   openHttpLink: vi.fn(),

@@ -1,13 +1,19 @@
 import { EventEmitter } from 'node:events'
-import { rm } from 'node:fs/promises'
-import 'node:os'
-import { resolve } from 'node:path'
+import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { headlessServeOzonePlatformSwitches } from '../../shared/headless-serve-ozone-platform'
 import { encodePairingOffer } from '../../shared/remote-runtime/pairing/pairing'
 import { PAIRING_OFFER_VERSION } from '../../shared/remote-runtime/pairing/mobile-relay-pairing-offer'
-import '../../shared/serve-update-handoff'
-import './serve-update-supervisor'
+import {
+  getServeUpdateHandoffPath,
+  parseServeUpdateHandoffState
+} from '../../shared/serve-update-handoff'
+import {
+  readServeUpdateHandoff,
+  SERVE_REPLACEMENT_READY_TIMEOUT_MS
+} from './serve-update-supervisor'
 
 const { spawnMock, spawnSyncMock } = vi.hoisted(() => ({
   spawnMock: vi.fn(),

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { GitBlameAtRevision } from '../../../../shared/rpc-contract/git-params'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import { eraseRpcMethods } from '../core'
-import { GIT_METHODS } from './git'
+import { GIT_METHODS } from './source-control/git/git'
 
 const SHA = 'a'.repeat(40)
 

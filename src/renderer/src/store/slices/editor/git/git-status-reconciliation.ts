@@ -144,7 +144,7 @@ export function reconcileOpenFilesForStatus(
       file.mode === 'conflict-review' ||
       file.mode === 'check-details' ||
       file.mode === 'wakii-viewer' ||
-      file.mode === 'git-graph' ||
+      file.mode === 'git-graph'
     ) {
       return [file]
     }

@@ -10,7 +10,7 @@ import {
   setRuntimeDesktopSurface
 } from './runtime-desktop-surface'
 import type { ResolvedWorktree } from './workspaces/catalog/runtime-worktree-path-identity'
-import { OrchestrationDb } from './orchestration/db'
+import { OrchestrationDb } from './orchestration/db/orchestration-db'
 import {
   scanWorktreeBracketMtimes,
   wireGateTransitionNotifications

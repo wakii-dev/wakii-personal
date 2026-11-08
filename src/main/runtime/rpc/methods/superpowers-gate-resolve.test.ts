@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { OrchestrationDb } from '../../orchestration/db'
+import { OrchestrationDb } from '../../orchestration/db/orchestration-db'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import { SUPERPOWERS_GATE_RESOLVE_METHODS } from './superpowers-gate-resolve'
 

@@ -1113,7 +1113,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'git.status': GitStatusParams,
   'git.submoduleStatus': GitSubmoduleStatus,
   'git.switchBranch': GitSwitchBranch,
-  'git.unstage': GitFilePath,
+  'git.unstage': GitBlame,
   'git.upstreamStatus': GitTargetedRemote,
   'github.addIssueComment': IssueComment,
   'github.addPRReviewComment': PRReviewComment,

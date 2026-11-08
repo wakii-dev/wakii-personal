@@ -2,6 +2,7 @@
 
 import type * as AttachmentOwnerModule from '../uploads/native-chat-attachment-owner'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { toast } from 'sonner'
 import { act, cleanup, render } from '@testing-library/react'
 import { useRef, useState } from 'react'
 

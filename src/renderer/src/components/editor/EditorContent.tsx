@@ -177,7 +177,7 @@ export function EditorContent({
       // tab has none — show a clean notice instead of a half graph.
       return (
         <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
-          {translate(
+          {t(
             'auto.components.editor.EditorContent.3f8a1c2d4e',
             'This mindmap is no longer in memory — reopen the .wakii file to view it.'
           )}

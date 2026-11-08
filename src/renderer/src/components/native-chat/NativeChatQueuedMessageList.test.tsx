@@ -17,7 +17,7 @@ import { NativeChatQueuedMessageList } from './queue/NativeChatQueuedMessageList
 import {
   useStructuredAgentSessionQueuedMessages,
   type StructuredAgentSessionQueuedMessagesController
-} from './use-structured-agent-session-queued-messages'
+} from './queue/use-structured-agent-session-queued-messages'
 import type {
   AgentSessionQueuedMessage,
   AgentSessionQueuePause

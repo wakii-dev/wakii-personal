@@ -10,7 +10,7 @@ import {
   RuntimeMobileNotificationController,
   type MobileNotificationDispatchEvent
 } from '../../push/notifications/runtime-mobile-notification-controller'
-import { NOTIFICATION_METHODS } from './notifications'
+import { NOTIFICATION_METHODS } from './notifications/notifications'
 import type { RpcContext, RpcMethod } from '../core'
 
 vi.mock('electron', () => ({

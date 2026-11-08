@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { createEditorStore } from '../editor-slice-test-harness'
+import { createEditorStore } from './editor-slice-test-harness'
 import type { SearchReplaceOp } from '@/components/right-sidebar/search-replace-op'
 
 const WT = 'wt-1'

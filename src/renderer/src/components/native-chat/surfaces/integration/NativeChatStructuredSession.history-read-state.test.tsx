@@ -3,6 +3,8 @@
 import type * as LaunchRegistry from '@/lib/agent-session/launch/structured-agent-session-launch-registry'
 import type * as LaunchOptions from '@/lib/agent-session/launch/structured-agent-session-launch-options'
 import { cleanup, render, screen } from '@testing-library/react'
+import type { AgentJournalRenderItem } from '../../../../../../shared/agent-session/journal/agent-session-journal-types'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { NativeChatStructuredSession } from '../../NativeChatStructuredSession'

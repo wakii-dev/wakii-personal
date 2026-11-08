@@ -45,7 +45,7 @@
 //   composition and comparisons elsewhere must use the shared worktree-id
 //   helpers (splitWorktreeId / worktreeIdsEqual), never raw path equality.
 
-import type { OrchestrationDb } from '../runtime/orchestration/db'
+import type { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
 
 export type GateWorktreeProbe = { run_id: string; task_id: string }
 

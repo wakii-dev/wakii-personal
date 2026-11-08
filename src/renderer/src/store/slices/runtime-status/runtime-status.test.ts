@@ -6,11 +6,12 @@ import type { PublicKnownRuntimeEnvironment } from '../../../../../shared/remote
 import { createCompatibleRuntimeStatusResponse } from '../../../runtime/rpc/testing/runtime-compatibility-test-fixture'
 import { callRuntimeRpc } from '../../../runtime/rpc/calls/runtime-rpc-call'
 import { clearRuntimeCompatibilityCache as clearRuntimeCompatibilityCacheForTests } from '../../../runtime/rpc/compatibility/runtime-compatibility-cache'
-import { clearRuntimeEnvironmentConnectionGenerations as clearRuntimeEnvironmentConnectionGenerationsForTests } from './runtime-status-connection-generation'
+import { clearRuntimeEnvironmentConnectionGenerations as clearRuntimeEnvironmentConnectionGenerationsForTests,
+  getRuntimeEnvironmentConnectionGeneration } from './runtime-status-connection-generation'
+import { getPairedDeviceIdsByEnvironment } from '../../../../../shared/workspace-creator-visibility'
 import { createRuntimeStatusSlice } from './create-runtime-status-slice'
 import type { RuntimeStatusSlice } from './runtime-status-types'
 import '@/lib/provider-runtime-context'
-import '../../../../../shared/workspace-creator-visibility'
 import { stubRuntimeEnvironmentBridge } from '../../../runtime/rpc/testing/runtime-environment-bridge-fixture'
 
 vi.mock('sonner', () => ({

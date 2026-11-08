@@ -128,7 +128,7 @@ describe('OrcaYamlTrustDialog created branch review', () => {
     await waitForPrompt()
     clickButton('Run hooks')
     await expect(primary).resolves.toBe('run')
-    const primaryHash = useAppStore.getState().trustedOrcaHooks['repo-1']?.setup?.contentHash
+    const primaryHash = useAppStore.getState().trustedWakiiHooks['repo-1']?.setup?.contentHash
 
     const reviewBranch = (): ReturnType<typeof confirmCreatedWorktreeSetupContent> =>
       confirmCreatedWorktreeSetupContent(
@@ -144,7 +144,7 @@ describe('OrcaYamlTrustDialog created branch review', () => {
     const approval = await review
     expect(approval.decision).toBe('run')
 
-    expect(useAppStore.getState().trustedOrcaHooks['repo-1']?.setup).toEqual({
+    expect(useAppStore.getState().trustedWakiiHooks['repo-1']?.setup).toEqual({
       contentHash: approval.approvedContentHash,
       approvedAt: expect.any(Number),
       previousContentHashes: [primaryHash]

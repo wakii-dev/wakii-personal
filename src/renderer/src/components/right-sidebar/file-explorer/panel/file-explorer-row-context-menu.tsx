@@ -33,7 +33,7 @@ import {
   getWorkspaceFileRevealOwner,
   revealInFileManager
 } from '@/lib/reveal-in-file-manager'
-import { isRevealOrEditorOpenBlocked } from '@/lib/local-path-open-guard'
+import { isLocalPathOpenBlocked } from '@/lib/local-path-open-guard'
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import { OpenInContextSubmenu } from '../../../file-actions/OpenInContextSubmenu'
 import type { FileExplorerRowProps } from './FileExplorerRow'
@@ -215,7 +215,7 @@ export function FileExplorerRowContextMenu({
       {!node.isDirectory && activeWorktreeId && canOpenInWakiiBrowser && (
         <ContextMenuItem onSelect={handleOpenInOrcaBrowser}>
           <Globe />
-          {translate(
+          {t(
             'auto.components.right.sidebar.FileExplorerRow.dd112c81d2',
             'Open in Wakii Browser'
           )}

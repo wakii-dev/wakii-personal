@@ -1,4 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { toast } from 'sonner'
+import { loadSessionCommitDrafts } from '@/lib/source-control/drafts/source-control-commit-draft-session'
+import { makeOpenFile } from '../../editor/types/open-file.test-fixture'
 import type * as AgentStatusModule from '@/lib/agent-status'
 import { getDefaultSettings } from '../../../../../../shared/constants'
 import { createCompatibleRuntimeStatusResponseIfNeeded } from '../../../../runtime/rpc/testing/runtime-compatibility-test-fixture'

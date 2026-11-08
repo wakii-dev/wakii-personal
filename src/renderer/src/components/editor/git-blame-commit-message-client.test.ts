@@ -4,7 +4,7 @@ import {
   clearGitBlameCommitMessageCache,
   fetchGitBlameCommitMessage
 } from './git-blame-commit-message-client'
-import type { RuntimeGitContext } from '@/runtime/runtime-git-client-context'
+import type { RuntimeGitContext } from '@/runtime/source-control/git/runtime-git-client-context'
 
 const CONTEXT: RuntimeGitContext = {
   target: { kind: 'local' },

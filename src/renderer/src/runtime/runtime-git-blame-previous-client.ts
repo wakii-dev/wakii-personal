@@ -1,6 +1,6 @@
 import type { GitBlameResult } from '../../../shared/git-blame-types'
 import { getRuntimeGitBlame } from './runtime-git-blame-client'
-import type { RuntimeGitContext } from './runtime-git-client-context'
+import type { RuntimeGitContext } from './source-control/git/runtime-git-client-context'
 
 /**
  * Blame-previous (GitLens-parity SF-1): blame a file at a parent revision via

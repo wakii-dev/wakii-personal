@@ -1,7 +1,7 @@
 import { toast } from 'sonner'
 import type { WakiiFileOpenPayload } from '../../../../shared/wakii-file-open-payload'
 import { TOGGLE_FLOATING_TERMINAL_EVENT } from '@/lib/floating-terminal'
-import { selectFloatingWorkspacePanelVisible } from '@/store/floating-workspace-panel-selector'
+import { selectFloatingWorkspacePanelVisible } from '@/store/workspaces/floating/floating-workspace-panel-selector'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '../../store'
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { RuntimeRpcCallError } from './runtime-rpc-result'
-import type * as runtimeRpcClientModule from './runtime-rpc-client'
+import { RuntimeRpcCallError } from './rpc/calls/runtime-rpc-result'
+import type * as runtimeRpcClientModule from './rpc/calls/runtime-rpc-call'
 import {
   GitBlameHostUnsupportedError,
   getRuntimeGitBlame,
@@ -9,7 +9,7 @@ import {
 } from './runtime-git-blame-client'
 
 const callRuntimeRpc = vi.hoisted(() => vi.fn())
-vi.mock('./runtime-rpc-client', async (importOriginal) => {
+vi.mock('./rpc/calls/runtime-rpc-call', async (importOriginal) => {
   const actual = await importOriginal<typeof runtimeRpcClientModule>()
   return { ...actual, callRuntimeRpc }
 })

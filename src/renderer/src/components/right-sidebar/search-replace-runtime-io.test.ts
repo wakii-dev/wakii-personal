@@ -4,7 +4,7 @@ import {
   fsStat,
   fsWriteFile,
   installRuntimeFileClientEnvironment
-} from '@/runtime/runtime-file-client-test-harness'
+} from '@/runtime/files/runtime-file-client-test-harness'
 import type { SearchFileResult } from '../../../../shared/code-search-types'
 import { runReplaceAllAcrossFiles } from './search-replace-all-runner'
 import { buildReplaceAllIo } from './search-replace-runtime-io'

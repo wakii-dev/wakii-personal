@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { OrchestrationDb } from '../runtime/orchestration/db'
-import { LEGACY_RUN_ID } from '../runtime/orchestration/db/contract-constants'
+import { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
+import { ORCHESTRATION_LEGACY_RUN_ID as LEGACY_RUN_ID } from '../../shared/orchestration-rpc-contract'
 import { deriveStoryIdForWorktree, deriveWorktreeIdForGate } from './gate-worktree-derivation'
 
 describe('deriveWorktreeIdForGate', () => {

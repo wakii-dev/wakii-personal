@@ -181,20 +181,20 @@ export function RepositoryPane({
 
   const allEntries = getRepositoryPaneSearchEntries(repo, { isLocalWindowsProject }, t)
   const identityEntryTitles = new Set([
-    translate('auto.components.settings.repository.search.7e1e456a95', 'Display Name'),
-    translate('auto.components.settings.repository.search.b24f00294a', 'Project Icon'),
-    translate('components.RepositoryRulesSection.title', 'Rules Declaration'),
-    translate('components.RepositoryJiraProjectSection.title', 'Default Jira project'),
-    translate('auto.components.settings.repository.search.githubAccount', 'GitHub Account'),
-    translate(
+    t('auto.components.settings.repository.search.7e1e456a95', 'Display Name'),
+    t('auto.components.settings.repository.search.b24f00294a', 'Project Icon'),
+    t('components.RepositoryRulesSection.title', 'Rules Declaration'),
+    t('components.RepositoryJiraProjectSection.title', 'Default Jira project'),
+    t('auto.components.settings.repository.search.githubAccount', 'GitHub Account'),
+    t(
       'auto.components.settings.repository.search.keepForkUpToDate',
       'Keep Fork Up to Date'
     ),
-    translate('auto.components.settings.repository.search.094adbe930', 'Default Worktree Base'),
-    translate('auto.components.settings.repository.search.443d127b5a', 'Worktree Location'),
-    translate('auto.components.settings.repository.search.externalWorktrees', 'External worktrees'),
-    translate('auto.components.settings.repository.search.projectRuntime', 'Project Runtime'),
-    translate('auto.components.settings.repository.search.c5266c2c9d', 'Remove Project')
+    t('auto.components.settings.repository.search.094adbe930', 'Default Worktree Base'),
+    t('auto.components.settings.repository.search.443d127b5a', 'Worktree Location'),
+    t('auto.components.settings.repository.search.externalWorktrees', 'External worktrees'),
+    t('auto.components.settings.repository.search.projectRuntime', 'Project Runtime'),
+    t('auto.components.settings.repository.search.c5266c2c9d', 'Remove Project'),
     getRepositoryAgentTrustSearchEntry().title,
   ])
   const identityEntries = allEntries.filter((entry) => identityEntryTitles.has(entry.title))
@@ -320,6 +320,10 @@ export function RepositoryPane({
         />
 
         <RepositoryRulesSection
+          repo={repo}
+          updateRepo={updateSelectedRepo}
+          forceVisible={forceFullPaneForRepoMatch}
+        />
         <RepositoryAgentTrustSection
           repo={repo}
           updateRepo={updateSelectedRepo}

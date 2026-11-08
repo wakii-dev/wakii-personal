@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { worktreeRemovalReplyTimeoutMs } from '../../../../../../shared/worktree/archive-hook-removal-gate'
+import { getDefaultSettings } from '../../../../../../shared/constants'
 import type { AppState } from '../../../types'
 import type { RuntimeEnvironmentCallRequest } from '../../../../runtime/rpc/testing/runtime-compatibility-test-fixture'
 import { makeWorktree } from '../worktree.test-fixture'
-import '../../../../../../shared/constants'
 import {
   createTestStore,
   mockApi,

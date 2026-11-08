@@ -87,7 +87,7 @@ async function confirmScriptContent(
   if (isCancelled() || signal?.aborted) {
     return SKIP
   }
-  if (canUseRepoWideTrust(state.trustedOrcaHooks, state.repos, repoId)) {
+  if (canUseRepoWideTrust(state.trustedWakiiHooks, state.repos, repoId)) {
     return RUN_ANY
   }
 
@@ -99,7 +99,7 @@ async function confirmScriptContent(
   const existingHash = state.trustedWakiiHooks[repoId]?.[scriptKind]?.contentHash
   if (
     !scriptContent ||
-    isOrcaHookContentApproved(state.trustedOrcaHooks, repoId, scriptKind, contentHash)
+    isOrcaHookContentApproved(state.trustedWakiiHooks, repoId, scriptKind, contentHash)
   ) {
     return approved
   }

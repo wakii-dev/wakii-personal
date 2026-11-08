@@ -3,7 +3,6 @@ import Editor from '@monaco-editor/react'
 import type { editor, IRange } from 'monaco-editor'
 import type { MarkdownDocument } from '../../../../shared/filesystem-entry-types'
 import { useAppStore } from '@/store'
-import { getWorktreeMapFromState } from '@/store/selectors'
 import { getConnectionId } from '@/lib/connection-context'
 import {
   QUICK_OUTLINE_EDITOR_ATTRIBUTE,
@@ -25,7 +24,6 @@ import { getEditorModelOwnerKey } from './model-lifetime/identity/editor-model-o
 import { NO_RESOURCE_EVIDENCE, type WorkspaceResource } from '@/lib/workspace-copy-owner'
 import { getMonacoAutoHeightForContent, isMonacoAutoHeightCapped } from './monaco-auto-height'
 import { monacoFindOptions } from './monaco-find-options'
-import { buildEditorUnicodeHighlightOptions } from './editor-unicode-highlight-options'
 import { useMonacoRevealScheduler } from './use-monaco-reveal-scheduler'
 import type { MonacoContentSyncMode } from './monaco-content-sync'
 import { useMonacoContentSyncBridge } from './use-monaco-content-sync-bridge'
@@ -214,7 +212,7 @@ export default function MonacoEditor({
 
   // Why store-select: PTY activity replaces worktree metadata; subscribe by id like markdown documents do.
   const blameWorktreePath = useAppStore((s) =>
-    worktreeId ? (getWorktreeMapFromState(s).get(worktreeId)?.path ?? null) : null
+    worktreeId ? (Object.values(s.worktreesByRepo).flat().find((w) => w.id === worktreeId)?.path ?? null) : null
   )
 
   // GitLens-parity SF-1: the editorial hover card replaces the markdown hover

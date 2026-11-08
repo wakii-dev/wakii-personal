@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Worktree } from '../../../../../../shared/worktree/types'
+import type { Repo } from '../../../../../../shared/repo-types'
 import {
   matchWorktreePaletteTaskUrl,
   parseCmdJTaskSourceUrl

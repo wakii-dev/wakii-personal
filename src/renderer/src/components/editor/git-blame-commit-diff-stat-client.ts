@@ -1,5 +1,5 @@
-import { getRuntimeGitCommitDiff } from '@/runtime/runtime-git-diff-client'
-import type { RuntimeGitContext } from '@/runtime/runtime-git-client-context'
+import { getRuntimeGitCommitDiff } from '@/runtime/source-control/git/runtime-git-diff-client'
+import type { RuntimeGitContext } from '@/runtime/source-control/git/runtime-git-client-context'
 import { buildGitBlameFileDiff } from './git-blame-commit-diff-hunks'
 
 export type GitBlameCommitDiffStat = { added: number; removed: number }

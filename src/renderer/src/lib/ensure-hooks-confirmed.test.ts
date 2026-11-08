@@ -562,7 +562,7 @@ describe('ensureHooksConfirmed', () => {
 
   it('sends no hash when the whole repo is trusted, so any branch content runs as before', async () => {
     const { state } = createTestState()
-    state.trustedOrcaHooks['repo-1'] = { all: { approvedAt: 1 } }
+    state.trustedWakiiHooks['repo-1'] = { all: { approvedAt: 1 } }
 
     await expect(ensureHooksApproved(state, 'repo-1', 'setup')).resolves.toEqual({
       decision: 'run'
@@ -584,7 +584,7 @@ describe('ensureHooksConfirmed', () => {
 
   it('returns the created branch content hash under repo-wide trust so the host can run it', async () => {
     const { state, pending } = createTestState()
-    state.trustedOrcaHooks['repo-1'] = { all: { approvedAt: 1 } }
+    state.trustedWakiiHooks['repo-1'] = { all: { approvedAt: 1 } }
 
     await expect(
       confirmCreatedWorktreeSetupContent(() => state, 'repo-1', 'pnpm build')

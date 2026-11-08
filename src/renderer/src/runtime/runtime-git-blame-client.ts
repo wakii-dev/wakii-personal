@@ -1,9 +1,9 @@
 import type { GitBlameResult } from '../../../shared/git-blame-types'
 import { GIT_BLAME_UNSUPPORTED_HOST_MARKER } from '../../../shared/git-blame-types'
-import { resolveLocalWorktreePath, type RuntimeGitContext } from './runtime-git-client-context'
-import { callRuntimeRpc } from './runtime-rpc-client'
+import { resolveLocalWorktreePath, type RuntimeGitContext } from './source-control/git/runtime-git-client-context'
+import { callRuntimeRpc } from './rpc/calls/runtime-rpc-call'
 import type { RuntimeClientTarget } from '../../../shared/runtime-client-target'
-import { RuntimeRpcCallError } from './runtime-rpc-result'
+import { RuntimeRpcCallError } from './rpc/calls/runtime-rpc-result'
 import { toRuntimeWorktreeSelector } from './runtime-worktree-selector'
 
 /**

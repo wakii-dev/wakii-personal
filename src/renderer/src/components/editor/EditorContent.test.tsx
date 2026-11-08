@@ -2,7 +2,7 @@
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
-import type { OpenFile } from '@/store/slices/editor'
+import type { OpenFile } from '@/store/slices/editor/types/open-file'
 
 // Stub lazy renderers because renderToStaticMarkup cannot resolve them; retain the banner branch structure.
 vi.mock('@/lib/lazy-with-retry', () => ({

@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
 import {
   mocks,
-  LOCAL_TARGET,
   answer,
   mutateWith,
   REOPENED,

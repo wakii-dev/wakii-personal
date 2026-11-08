@@ -35,6 +35,7 @@ const ALLOW_PATTERNS = [
   /\borca\.(?:cmd|exe|sh|json|d\.ts|local)\b/gi, // CLI binary/dev-domain filenames
   /\borca[\w-]*\.(?:json|ya?ml)\b/gi, // config/manifest filenames (orca-plugin.json, orca-marketplace.json)
   /\borca-[a-z][\w-]*/gi, // hyphenated orca compounds (orca-linear, orca-notes, orca-ide, orca-shell)
+  /"orca-/g, // quoted orca- prefix (plugin id prefix ref trong prose — ids vẫn start with orca-)
   /[\w]+-orca\b/gi, // trailing-hyphen enum values (opened-in-orca, repo-orca)
   /\borca_[\w-]*/gi, // underscore compounds (orca_telemetry_disabled, orca_ session prefix)
   /[\w]+_orca\b/gi, // trailing underscore identifiers (app_starred_orca, coordinator_orca)
@@ -57,6 +58,7 @@ const ALLOW_PATTERNS = [
   /\borca(?:\.[\w-]+)+/g, // dotted CLI globals & channels (orca.panels.handle, orca:serve-ready)
   /# (?:BEGIN|END) ORCA AGENT STATUS HOOKS/g, // legacy profile block markers
   /[\w.-]*orca\.localhost[^\s"'`,;()[\]]*/gi, // dev localhost label domains
+  /"[^"]*orca[^"]*"\s*:/g, // i18n JSON keys mirror source identifiers (mixed-version tree dùng cả orca*/wakii* keys)
   /@orca\.local\b/gi, // dev email domain
   /com\.orca\.[\w-]+/g, // native messaging host names
   /[A-Za-z]:(?:\\\\|\\)Orca\\/g, // Windows install dir C:\Orca\

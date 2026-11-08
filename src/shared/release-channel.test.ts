@@ -5,6 +5,7 @@ import {
   isHourlyVersion,
   parseAdhocVersionStamp,
   parseDailyVersionStamp,
+  getReleaseNotesUrlForVersion,
   parseHourlyVersionStamp,
   requiresManualDevChannelInstall,
   sortReleaseBuildsNewestFirst,

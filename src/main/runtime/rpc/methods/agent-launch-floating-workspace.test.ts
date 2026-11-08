@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../shared/constants'
 import { OrcaRuntimeService } from '../../orca-runtime'
 import type { ResolvedWorktree } from '../../workspaces/catalog/runtime-worktree-path-identity'
-import { AGENT_LAUNCH_METHODS } from './agent-launch'
-import { CAPABLE_CLIENT, methodNamed, STRUCTURED_PREFERENCE } from './agent-launch.test-fixture'
+import { AGENT_LAUNCH_METHODS } from './agent-launch/agent-launch'
+import { CAPABLE_CLIENT, methodNamed, STRUCTURED_PREFERENCE } from './agent-launch/agent-launch.test-fixture'
 
 const createStructuredSession = vi.hoisted(() =>
   vi.fn(async (args: { envelope: { sessionId: string } }) => ({

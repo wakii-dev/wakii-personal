@@ -6,7 +6,7 @@ import {
   GitBlameRevisionUnsupportedError,
   isGitBlamePreviousSupportedForHost
 } from '@/runtime/runtime-git-blame-previous-client'
-import type { RuntimeGitContext } from '@/runtime/runtime-git-client-context'
+import type { RuntimeGitContext } from '@/runtime/source-control/git/runtime-git-client-context'
 import { useAppStore } from '@/store'
 import { requireRuntimeTargetForFileOwner } from '@/lib/file-owner-runtime-target'
 import type { GitBlameLine } from '../../../../shared/git-blame-types'

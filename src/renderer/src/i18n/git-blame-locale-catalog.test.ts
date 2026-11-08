@@ -55,6 +55,7 @@ describe('inline blame settings defaults', () => {
       primarySelectionMiddleClickPaste: false,
       primarySelectionDefaultedForLinux: false,
       terminalFontFamily: 'monospace',
+      terminalFontWeight: 400,
       terminalInactivePaneOpacity: 1,
       terminalRightClickToPaste: false,
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: notification/voice defaults are irrelevant to editor settings under test; those sections are exercised by their own suites.
