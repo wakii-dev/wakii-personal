@@ -360,22 +360,16 @@ PY
   worker-start)
     # Flags của orchestration phải qua nguyên vẹn; mình chỉ bóc thêm giá trị cho marker/events.
     PLAN=0 WT="" NAME="worker" TASK="" REPO="" RUN="" RUN_SET=0 ROOM_FLAG=""; PASS=()
-<<<<<<< HEAD
     PROVIDER=""; DRY_RUN=0
-=======
     AUTO_CLOSE=120 KEEP_OPEN=0  # local: --auto-close <secs> (mặc định 120 — ruling CEO 08/11) / --keep-open — không qua orchestration
->>>>>>> features/test
     while [ $# -gt 0 ]; do case "$1" in
       --require-plan-approval) PLAN=1; shift ;;
       --room) ROOM_FLAG="$2"; shift 2 ;;  # local: room của worker — không qua orchestration
       --background) BG_SPAWN=1; shift ;;  # local: spawn nền — không chặn turn captain
-<<<<<<< HEAD
       --provider) PROVIDER="$2"; shift 2 ;;  # local: claude|codex|gemini|cursor — không qua orchestration
       --dry-run) DRY_RUN=1; shift ;;  # local: in JSON plan mà không spawn
-=======
       --auto-close) AUTO_CLOSE="$2"; shift 2 ;;  # local: watcher tự đóng pane N giây sau DONE
       --keep-open) KEEP_OPEN=1; shift ;;  # local: tắt auto-close worker này (giữ transcript)
->>>>>>> features/test
       --name) NAME="$2"; PASS+=("$1" "$2"); shift 2 ;;
       --worktree) WT="$2"; PASS+=("$1" "$2"); shift 2 ;;
       --task) TASK="$2"; PASS+=("$1" "$2"); shift 2 ;;
@@ -447,11 +441,7 @@ PY
       [ "$AUTO_CLOSE" -gt 0 ] && BG_PASS+=(--auto-close "$AUTO_CLOSE")  # watcher setup ở nhánh trong (cần pane đã đăng ký)
       [ "$KEEP_OPEN" -eq 1 ] && BG_PASS+=(--keep-open)
       (
-<<<<<<< HEAD
-        "$0" worker-start ${PASS[@]+"${PASS[@]}"} --provider "$PROVIDER" > "$LOGF" 2>&1
-=======
-        "$0" worker-start ${BG_PASS[@]+"${BG_PASS[@]}"} > "$LOGF" 2>&1
->>>>>>> features/test
+        "$0" worker-start ${BG_PASS[@]+"${BG_PASS[@]}"} --provider "$PROVIDER" > "$LOGF" 2>&1
         rc=$?
         # Đánh giá theo BẰNG CHỨNG, không tin rc mù quáng (CEO 06/11: rc=1 từ
         # post-processing phụ smear thành THẤT BẠI giả dù log có ok:true).
@@ -719,16 +709,8 @@ print(m.group(0) if m else '')" 2>/dev/null)
       printf '{"taskId":"%s","planGateOpen":true,"worktreePath":"%s"}\n' "$TASK" "$WT_PATH" > "$(marker "$WT_PATH")"
       emit plan.gate.open captain "$REPO" "$RUN" "$TASK" "{\"worktree\":\"$WT_PATH\"}"
     fi
-<<<<<<< HEAD
     emit worker.hired "${NAME%%-*}" "$REPO" "$RUN" "$TASK" "{\"provider\":\"$PROVIDER\",\"via\":\"team-orch\"}"
-    echo "$OUT"
-    if [ "$PLAN" -eq 1 ]; then
-      echo "team-orch: plan-gate OPEN @ $WT_PATH (worker phải post [PLAN] chờ duyệt)"
-    fi
-    exit 0  # spawn ok — rc post-processing phụ ([ ] khi PLAN=0) không smear thành fail
-=======
-    emit worker.hired "${NAME%%-*}" "$REPO" "$RUN" "$TASK" '{"via":"team-orch"}'
-    # AUTO-CLOSE (CEO 08/11, opt-in): watcher nền theo dõi worker_done của đúng
+    # AUTO-CLOSE (CEO 08/11, mặc định 120s): watcher nền theo dõi worker_done của đúng
     # worker → chờ N giây (keep huỷ được) → đóng pane + unregister + event.
     if [ "$AUTO_CLOSE" -gt 0 ] && [ -n "$PANE" ]; then
       if [ "$KEEP_OPEN" -eq 1 ]; then
@@ -744,9 +726,10 @@ print(m.group(0) if m else '')" 2>/dev/null)
       fi
     fi
     echo "$OUT"
-    [ "$PLAN" -eq 1 ] && echo "team-orch: plan-gate OPEN @ $WT_PATH (worker phải post [PLAN] chờ duyệt)"
-    exit 0  # spawn thành công — rc=1 từ [ ] cuối không được lọt ra ngoài
->>>>>>> features/test
+    if [ "$PLAN" -eq 1 ]; then
+      echo "team-orch: plan-gate OPEN @ $WT_PATH (worker phải post [PLAN] chờ duyệt)"
+    fi
+    exit 0  # spawn ok — rc post-processing phụ ([ ] khi PLAN=0) không smear thành fail
     ;;
   gate-resolve)
     WT=""; PLAN=0; PASS=()
