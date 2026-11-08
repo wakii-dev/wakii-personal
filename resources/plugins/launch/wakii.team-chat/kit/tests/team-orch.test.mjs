@@ -12,9 +12,25 @@ const fakeOrca = join(root, 'orca'); const repoDir = join(root, 'repo'); mkdirSy
 const argsLog = join(root, 'orca-args.log')
 writeFileSync(fakeOrca, `#!/bin/bash
 printf '%s\\n' "$@" >> '${argsLog}'
-case "$2" in
-  worker-start) echo '{"result":{"worker":{"id":"w1","terminalHandle":"term_t1"}}}' ;;
-  gate-resolve) echo '{"result":{"gate":{"id":"gate_x1","status":"resolved"}}' ;;
+case "$1" in
+  orchestration)
+    cmd="$2"; has_term=0; prev=""
+    for a in "$@"; do [ "$prev" = "--terminal" ] && has_term=1; prev="$a"; done
+    case "$cmd" in
+      worker-start)
+        [ "$has_term" -eq 1 ] && exit 1  # mô phỏng orchestration từ chối pane split
+        echo '{"result":{"worker":{"id":"w1","terminalHandle":"term_t1"}}}' ;;
+      worker-release) echo '{"result":{"release":{"ok":true}}}' ;;
+      *) echo '{"result":{}}' ;;
+    esac ;;
+  terminal)
+    case "$2" in
+      list) echo '{"result":{"terminals":[{"handle":"term_cap","tabId":"tab1","leafId":"l1"},{"handle":"term_b","tabId":"tab9","leafId":"l9"}]}}' ;;
+      split) echo '{"result":{"split":{"handle":"term_t2"}}}' ;;
+      read) echo 'Claude Code ready' ;;
+      *) echo '{"result":{}}' ;;
+    esac ;;
+  worktree) echo '{"result":{"worktrees":[]}}' ;;
   *) echo '{"result":{}}' ;;
 esac
 `)
@@ -86,6 +102,71 @@ const cleaned = readFileSync(join(root, 'events.jsonl'), 'utf8').trim().split('\
   .filter(e => e.kind === 'worker.cleaned')
 if (cleaned.length !== 1 || cleaned[0].actor !== 'clea' || cleaned[0].data?.auto !== true) {
   console.error('worker.cleaned thiếu/sai: ' + JSON.stringify(cleaned)); process.exit(1)
+}
+
+// 7) auto mark-finish (A, 08/11): dispatch trong state → worker-release TRƯỚC close
+writeFileSync(regPath, JSON.stringify({ term_d1: { name: 'disp', room: 'r1-x', dispatch: 'ctx_abcdef1234' } }))
+const st7 = join(root, '.claude/chat/.auto-close/disp.json')
+writeFileSync(st7, JSON.stringify({ pane: 'term_d1', name: 'disp', room: 'r1-x', repo: 'r1',
+  run: '', task: '', dispatch: 'ctx_abcdef1234', secs: 1, kept: false, log: join(root, 'ac-disp.log') }))
+appendFileSync(join(root, 'events.jsonl'), JSON.stringify({ kind: 'worker.done', actor: 'disp', data: {} }) + '\n')
+execFileSync(BIN, ['auto-close-watch', st7], { env, encoding: 'utf8', timeout: 30000 })
+const lines7 = readFileSync(argsLog, 'utf8').split('\n')
+const rel = lines7.findIndex((l) => l === 'worker-release')
+const relDisp = lines7.findIndex((l) => l === 'ctx_abcdef1234')
+const clo7 = lines7.indexOf('close', rel) // argsLog cộng dồn — close của watcher này nằm sau rel
+const cloPane = lines7.indexOf('term_d1', clo7)
+if (rel < 0 || relDisp < 0) { console.error('watcher chưa gọi worker-release --dispatch'); process.exit(1) }
+if (clo7 < 0 || cloPane < 0) { console.error('watcher chưa close pane mark-finish'); process.exit(1) }
+if (rel > clo7) { console.error('worker-release phải TRƯỚC terminal close'); process.exit(1) }
+if (JSON.parse(readFileSync(regPath, 'utf8')).term_d1) {
+  console.error('watcher chưa xoá entry .workers.json sau mark-finish'); process.exit(1)
+}
+
+// 8) cleanup room-scoped (B, 08/11): chỉ đụng entries room caller; room khác còn sống → cảnh báo
+writeFileSync(regPath, JSON.stringify({
+  term_a: { name: 'devone', room: 'devx', worktree: repoDir, at: 1 },
+  term_b: { name: 'raiw', room: 'raix', worktree: repoDir, at: 2 },
+}))
+const out8 = execFileSync(BIN, ['cleanup', '--worktree', repoDir],
+  { env: { ...env, ORCA_AGENT_PANE: 'term_a' }, encoding: 'utf8' })
+const reg8 = JSON.parse(readFileSync(regPath, 'utf8'))
+if (reg8.term_a) { console.error('cleanup chưa unregister pane room mình'); process.exit(1) }
+if (!reg8.term_b) { console.error('cleanup XOÁ NHẦM pane room khác (raix)'); process.exit(1) }
+if (!out8.includes('room #raix đang giữ 1 pane')) {
+  console.error('thiếu cảnh báo room khác còn giữ pane: ' + out8); process.exit(1)
+}
+const args8 = readFileSync(argsLog, 'utf8').split('\n')
+const closeIdx8 = args8.findIndex((l, i) => l === 'close' && args8.slice(i, i + 4).includes('term_a'))
+if (closeIdx8 < 0) { console.error('cleanup chưa close pane room mình'); process.exit(1) }
+if (args8.some((l, i) => l === 'close' && args8.slice(i, i + 4).includes('term_b'))) {
+  console.error('cleanup đụng terminal room khác'); process.exit(1)
+}
+
+// 9) seat fallback (D, Wakii duyệt 08/11): orchestration từ chối pane split →
+// giữ ghế grid: register + brief send vào pane, KHÔNG rớt tab rời
+writeFileSync(regPath, JSON.stringify({
+  term_cap: { name: 'captain', room: 'fbx', worktree: repoDir, at: 0 },
+}))
+execFileSync(BIN, ['worker-start', '--task', 'task_fb', '--name', 'fallback-x',
+  '--room', 'fbx', '--worktree', 'explicit:' + repoDir, '--repo', 'r1', '--run', 'run_1',
+  '--auto-close', '3600'], { env, encoding: 'utf8' })
+const reg9 = JSON.parse(readFileSync(regPath, 'utf8'))
+if (!reg9.term_t2) { console.error('fallback chưa đăng ký pane split vào ghế grid'); process.exit(1) }
+if (reg9.term_t2.room !== 'fbx' || reg9.term_t2.dispatch !== '') {
+  console.error('fallback registration sai: ' + JSON.stringify(reg9.term_t2)); process.exit(1)
+}
+const args9 = readFileSync(argsLog, 'utf8').split('\n')
+const sendIdx = args9.findIndex((l) => l === 'send')
+if (sendIdx < 0 || args9[sendIdx + 1] !== '--terminal' || args9[sendIdx + 2] !== 'term_t2') {
+  console.error('fallback chưa gửi brief vào pane grid'); process.exit(1)
+}
+if (args9.some((l, i) => l === 'close' && args9.slice(i, i + 4).includes('term_t2'))) {
+  console.error('fallback không được đóng pane split'); process.exit(1)
+}
+const st9 = JSON.parse(readFileSync(join(root, '.claude/chat/.auto-close/fallback.json'), 'utf8'))
+if (st9.pane !== 'term_t2' || st9.dispatch !== '' || st9.secs !== 3600) {
+  console.error('auto-close state fallback sai: ' + JSON.stringify(st9)); process.exit(1)
 }
 
 console.log('PASS team-orch (T2)')
