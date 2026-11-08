@@ -338,7 +338,7 @@ case "$CMD" in
          while [ $# -gt 0 ]; do case "$1" in
            *) TPL_PASS+=("$1"); shift ;;
          esac; done
-         meta_note "plan" "[DESIGN] chờ CEO duyệt" ${TPL_PASS[@]+"${TPL_PASS[@]}"}
+         meta_note "plan" "[DESIGN] chờ Wakii duyệt" ${TPL_PASS[@]+"${TPL_PASS[@]}"}
          send_msg "[DESIGN] $TEXT" --role worker ${TPL_PASS[@]+"${TPL_PASS[@]}"} ;;
   mindmap) # team-chat mindmap "<cây thụt lề>" [--file docs/mindmap.wakii] [--channel c]
          # Sơ đồ tư duy FEATURE (scope/luồng — KHÔNG phải design UI). Ghi file .wakii

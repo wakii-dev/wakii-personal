@@ -94,7 +94,7 @@ def main():
         emit_event("lesson.proposed", repo, run_id, "", "scribe", {"text": d})
         print(f"  📝 lesson draft: {d}")
 
-    print(f"→ run.summary + {len(drafts)} lesson.proposed ghi vào events (CEO duyệt qua team-chat)")
+    print(f"→ run.summary + {len(drafts)} lesson.proposed ghi vào events (Wakii duyệt qua team-chat)")
     return 0
 
 if __name__ == "__main__":
