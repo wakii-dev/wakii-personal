@@ -1,6 +1,15 @@
 {
   "schemaVersion": 1,
   "skills": {
+    "be-api-contract": [
+      "2e27aa2d41f288a174f13046cfae2eb2dcd1e2bd1aa0c8359af5fa35a96967a6"
+    ],
+    "be-messaging-kafka": [
+      "249125d392b9e18974c5dcf85f443b085c6da4a2c3b3c71992173ebceb98e223"
+    ],
+    "be-service-ops": [
+      "1cefae2d452a5de5ad41c6a77c08798e1fb18d1833f5148e7db014ae599c756f"
+    ],
     "computer-use": [
       "1b6e39080305dea665ce2c05c4c53ad5b49697db874920dab758d7a5cdc8292c",
       "244b06656c849aaaa79c29a6053fd4c2be98933ca10bd1edaeb727ce73ede793",
@@ -13,20 +22,50 @@
       "da1df6e6dab96373add40b36a5dee7d6b29e5a92e0cf827466ea1ad364546961",
       "f49b29fb6b209956907688692387adcdc509fad344555f09badaf383106f5f39"
     ],
+    "contract-first": [
+      "3eaacf16a9bbd92888659e9c1e15b0fa4eb96a41c257dd9e08f2e63b824f0cea"
+    ],
+    "dart-flutter-patterns": [
+      "43b6e45cc3f15d8de113ed2aa9884528a9207f83f6bb1901f72a712698705706"
+    ],
+    "database-migrations": [
+      "dad2f1964295eee14a96e06213ce3f60992bbcdc1f37a50c828bbc2e1abd79dd"
+    ],
     "design-taste-frontend": [
       "8c207109f7a96542af80630cf1d5d26527b70351d88d4249fb95999d830e07e5"
+    ],
+    "docker-patterns": [
+      "c0cedeb9b64d4468f5af3bb0a97659c654f0ceb916acbec867a29dc682dd633f"
+    ],
+    "error-handling": [
+      "e8eec6756c950b570486493e64e3bf14c12baf6bf0858bf3928097fe2bfeaf79"
     ],
     "figma-orientation": [
       "4775dfc30ce34af5f517fa8c9ee7ec93d76febefce815f6103b4912b217cba38"
     ],
+    "flutter-dart-code-review": [
+      "5ceac13c9b99c97340f9a47c081737aceee1f803ed9045b7fbc980243b01db03"
+    ],
     "frontend-design": [
       "1608ea77fbb6fc30d13a97d12cfa8ebf31358d40f0dd97beed24829d6b3f45dd"
+    ],
+    "hexagonal-architecture": [
+      "1579f70e4cd5a2dde39d29a2055d18b39f06b063a308d3b43a498900c99495b7"
+    ],
+    "i18n-ui-layout": [
+      "7491cbcfd6899f0ddcaf0813aea02333a2832a6504ab0ea69df316232fdbeda7"
     ],
     "image-to-code": [
       "54c69584b1ff6a3adb04591f2f35bd27a39970f478627404b643b23b83d4a081"
     ],
     "jira-tickets": [
       "5534da4000f4f4c87f7dbb263345a213068c0099a1440186adea865e17d90dfe"
+    ],
+    "kubernetes-patterns": [
+      "808b2ec032224e251f1bef9f6e9879e88e2e7abd0feb393632fb6042d8ac5ecc"
+    ],
+    "latency-critical-systems": [
+      "e533b86d34fe05f5db46365608e15df35386f4d9ad2b8d9d0a350cce5fa8b59d"
     ],
     "linear-tickets": [
       "050220f735ce9b0f65520d3ed7fba6f5c1f856a6e8e84093ef564901cfc97ee1",
@@ -176,8 +215,20 @@
       "f3bae76495657f27458969fe2d6510098f39b429580870f5e79fac3493f891ee",
       "f7da0dd40d8681e2b0303fa0fa2f7ee4e36f2eca6495a4af57b92b9857dff732"
     ],
+    "postgres-patterns": [
+      "9c8c391ae9e9aa87faa7ca091e1d395c97766df14080d0bfbea8a97721776163"
+    ],
     "prompt-master": [
       "b85718374d27bbada453791af92b7ae0b3256e5552d2f3f9d940ca4183131e4b"
+    ],
+    "react-native-patterns": [
+      "caf04da7ea1f20213b010f24dc19a8a20f1939c928156caa2f0482f26c31b12b"
+    ],
+    "react-performance": [
+      "ac76e8694d4f802a7bccc3c07a73ac68ace6d82a65ea10f10d8b7384dda61a8f"
+    ],
+    "redis-patterns": [
+      "6cabb1cd03174a0584ff3538371c780aba90da156db15260691278ed3307d8fe"
     ],
     "web-design-guidelines": [
       "8472f537a12e2dbbd83e400844c7dbf2452d617ab3614780d0c02f6017f2b623"

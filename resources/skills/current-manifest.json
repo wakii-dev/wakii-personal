@@ -2,6 +2,102 @@
   "schemaVersion": 3,
   "skills": [
     {
+      "name": "be-api-contract",
+      "sourcePath": "skills/be-api-contract",
+      "packageDigest": "eefae91ce98296dcb76060ec5ab20799d1b32f97a2aeb18c61041f9b711e5223",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 6756,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "2e27aa2d41f288a174f13046cfae2eb2dcd1e2bd1aa0c8359af5fa35a96967a6",
+          "textNormalizedSha256": "2e27aa2d41f288a174f13046cfae2eb2dcd1e2bd1aa0c8359af5fa35a96967a6",
+          "identitySha256": "2e27aa2d41f288a174f13046cfae2eb2dcd1e2bd1aa0c8359af5fa35a96967a6"
+        }
+      ]
+    },
+    {
+      "name": "be-messaging-kafka",
+      "sourcePath": "skills/be-messaging-kafka",
+      "packageDigest": "7422d2b97cdebd5e484d89a1112c3c1ea5d25112073c972fccd2d8ea63be9362",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 9564,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "249125d392b9e18974c5dcf85f443b085c6da4a2c3b3c71992173ebceb98e223",
+          "textNormalizedSha256": "249125d392b9e18974c5dcf85f443b085c6da4a2c3b3c71992173ebceb98e223",
+          "identitySha256": "249125d392b9e18974c5dcf85f443b085c6da4a2c3b3c71992173ebceb98e223"
+        }
+      ]
+    },
+    {
+      "name": "be-service-ops",
+      "sourcePath": "skills/be-service-ops",
+      "packageDigest": "6c263ecba1da766f5dfa24b0dfd0a0fe1423e6936689f4edaae0c36f718c3c41",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 10036,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "1cefae2d452a5de5ad41c6a77c08798e1fb18d1833f5148e7db014ae599c756f",
+          "textNormalizedSha256": "1cefae2d452a5de5ad41c6a77c08798e1fb18d1833f5148e7db014ae599c756f",
+          "identitySha256": "1cefae2d452a5de5ad41c6a77c08798e1fb18d1833f5148e7db014ae599c756f"
+        }
+      ]
+    },
+    {
+      "name": "contract-first",
+      "sourcePath": "skills/contract-first",
+      "packageDigest": "1bfc843f4e0dbe22214aba1b3b7f3f8cb723f356846661e035cd6c3e8e71c84a",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 9761,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "3eaacf16a9bbd92888659e9c1e15b0fa4eb96a41c257dd9e08f2e63b824f0cea",
+          "textNormalizedSha256": "3eaacf16a9bbd92888659e9c1e15b0fa4eb96a41c257dd9e08f2e63b824f0cea",
+          "identitySha256": "3eaacf16a9bbd92888659e9c1e15b0fa4eb96a41c257dd9e08f2e63b824f0cea"
+        }
+      ]
+    },
+    {
+      "name": "dart-flutter-patterns",
+      "sourcePath": "skills/dart-flutter-patterns",
+      "packageDigest": "95df4b2cd2f25b12c0ccd6ddf7b289a9ae4c2185fd047f71a433375504689935",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 16024,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "43b6e45cc3f15d8de113ed2aa9884528a9207f83f6bb1901f72a712698705706",
+          "textNormalizedSha256": "43b6e45cc3f15d8de113ed2aa9884528a9207f83f6bb1901f72a712698705706",
+          "identitySha256": "43b6e45cc3f15d8de113ed2aa9884528a9207f83f6bb1901f72a712698705706"
+        }
+      ]
+    },
+    {
+      "name": "database-migrations",
+      "sourcePath": "skills/database-migrations",
+      "packageDigest": "e6bc72bb8456a346d50a698d8ba1a3dd66d59afa10bc74422b4aac1a976897d2",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 12034,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "dad2f1964295eee14a96e06213ce3f60992bbcdc1f37a50c828bbc2e1abd79dd",
+          "textNormalizedSha256": "dad2f1964295eee14a96e06213ce3f60992bbcdc1f37a50c828bbc2e1abd79dd",
+          "identitySha256": "dad2f1964295eee14a96e06213ce3f60992bbcdc1f37a50c828bbc2e1abd79dd"
+        }
+      ]
+    },
+    {
       "name": "design-taste-frontend",
       "sourcePath": "skills/design-taste-frontend",
       "packageDigest": "c0ebfb928bd5fe7ed99a3732bdbd074df7377373ed2435a62908e346398a5d62",
@@ -17,66 +113,98 @@
         },
         {
           "path": "references/ai-tells.md",
-          "size": 8307,
+          "size": 8248,
           "executable": false,
           "classification": "text",
-          "exactSha256": "69b0716c530273547cee43f8ef1578cc4c76a379196ee5e50d7fc7f39e321f56",
+          "exactSha256": "84762a481f828cf19e4e16b9b589f926bd3655af4393bb7854c35927d47b0ba1",
           "textNormalizedSha256": "84762a481f828cf19e4e16b9b589f926bd3655af4393bb7854c35927d47b0ba1",
           "identitySha256": "84762a481f828cf19e4e16b9b589f926bd3655af4393bb7854c35927d47b0ba1"
         },
         {
           "path": "references/appendices.md",
-          "size": 7563,
+          "size": 7339,
           "executable": false,
           "classification": "text",
-          "exactSha256": "8f89a736734735f77e9b9a21bdb2f3d445e009a0e1e9250b5c770cf4dae42437",
+          "exactSha256": "5c49143aef9efad3e9939bd7f1d1bb19fbd8b67d30ff48393c853b3e5a225ec1",
           "textNormalizedSha256": "5c49143aef9efad3e9939bd7f1d1bb19fbd8b67d30ff48393c853b3e5a225ec1",
           "identitySha256": "5c49143aef9efad3e9939bd7f1d1bb19fbd8b67d30ff48393c853b3e5a225ec1"
         },
         {
           "path": "references/block-library.md",
-          "size": 2249,
+          "size": 2184,
           "executable": false,
           "classification": "text",
-          "exactSha256": "7a7a784533ad36961310347717201ffe83591032e7205a182fa67a73a8c44944",
+          "exactSha256": "a42b5955cfe3343f7bdc5a261e42ba87fe492c3a46b9d1e632b69157e994400a",
           "textNormalizedSha256": "a42b5955cfe3343f7bdc5a261e42ba87fe492c3a46b9d1e632b69157e994400a",
           "identitySha256": "a42b5955cfe3343f7bdc5a261e42ba87fe492c3a46b9d1e632b69157e994400a"
         },
         {
           "path": "references/design-directives.md",
-          "size": 25243,
+          "size": 25048,
           "executable": false,
           "classification": "text",
-          "exactSha256": "f092ecb972b3786d97ea00d469d30ebb246e9614f3ecf100220ac40ea40ac975",
+          "exactSha256": "369e7342c8ab3ae73672e317c455b141f31457e6ea1866f39e6f319234d944f8",
           "textNormalizedSha256": "369e7342c8ab3ae73672e317c455b141f31457e6ea1866f39e6f319234d944f8",
           "identitySha256": "369e7342c8ab3ae73672e317c455b141f31457e6ea1866f39e6f319234d944f8"
         },
         {
           "path": "references/dial-definitions.md",
-          "size": 1781,
+          "size": 1757,
           "executable": false,
           "classification": "text",
-          "exactSha256": "af226c602caa08c1f3b3ef96dd71339e4125d812b35e115757083b933f23ae55",
+          "exactSha256": "b29da63a298367e999210267871973deb9760ea59a673ea8f2f6fb41a1c97d98",
           "textNormalizedSha256": "b29da63a298367e999210267871973deb9760ea59a673ea8f2f6fb41a1c97d98",
           "identitySha256": "b29da63a298367e999210267871973deb9760ea59a673ea8f2f6fb41a1c97d98"
         },
         {
           "path": "references/gsap-skeletons.md",
-          "size": 4734,
+          "size": 4586,
           "executable": false,
           "classification": "text",
-          "exactSha256": "c0bcb82cc4bfde0eaac390e1ff93a4bcac0d0a2aa848c100d78abc43d5ac4d7a",
+          "exactSha256": "5e52ac341d2087dfef3838da340c35bf268ef9a49aa752c3dcc142a954cc85e7",
           "textNormalizedSha256": "5e52ac341d2087dfef3838da340c35bf268ef9a49aa752c3dcc142a954cc85e7",
           "identitySha256": "5e52ac341d2087dfef3838da340c35bf268ef9a49aa752c3dcc142a954cc85e7"
         },
         {
           "path": "references/vocabulary.md",
-          "size": 4490,
+          "size": 4408,
           "executable": false,
           "classification": "text",
-          "exactSha256": "f42640d33f8cc80b4749738c001eb7b94217ba729aef4421d55e3dfeb17c956e",
+          "exactSha256": "d3a086c7046aee4f8a249a2ce3b6cc2e9fcccd0dd303dfb56b18bb5f661bc2ec",
           "textNormalizedSha256": "d3a086c7046aee4f8a249a2ce3b6cc2e9fcccd0dd303dfb56b18bb5f661bc2ec",
           "identitySha256": "d3a086c7046aee4f8a249a2ce3b6cc2e9fcccd0dd303dfb56b18bb5f661bc2ec"
+        }
+      ]
+    },
+    {
+      "name": "docker-patterns",
+      "sourcePath": "skills/docker-patterns",
+      "packageDigest": "dce73bd29b9ff215a978dfa0fbf1c48255f900373d7da79747b3518b98e5835c",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 16807,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "c0cedeb9b64d4468f5af3bb0a97659c654f0ceb916acbec867a29dc682dd633f",
+          "textNormalizedSha256": "c0cedeb9b64d4468f5af3bb0a97659c654f0ceb916acbec867a29dc682dd633f",
+          "identitySha256": "c0cedeb9b64d4468f5af3bb0a97659c654f0ceb916acbec867a29dc682dd633f"
+        }
+      ]
+    },
+    {
+      "name": "error-handling",
+      "sourcePath": "skills/error-handling",
+      "packageDigest": "b32b2498e1ecf3a46dd0bfd7637f552bd2f2e7dc29a7f0d55634d15fa84b9710",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 10984,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "e8eec6756c950b570486493e64e3bf14c12baf6bf0858bf3928097fe2bfeaf79",
+          "textNormalizedSha256": "e8eec6756c950b570486493e64e3bf14c12baf6bf0858bf3928097fe2bfeaf79",
+          "identitySha256": "e8eec6756c950b570486493e64e3bf14c12baf6bf0858bf3928097fe2bfeaf79"
         }
       ]
     },
@@ -97,27 +225,50 @@
       ]
     },
     {
-      "name": "frontend-design",
-      "sourcePath": "skills/frontend-design",
-      "packageDigest": "d19145386e035de88569cae57dd42b82411eeb8de07f872bcc892866e310dea4",
+      "name": "flutter-dart-code-review",
+      "sourcePath": "skills/flutter-dart-code-review",
+      "packageDigest": "6c259b1ab5b4ddf8c52e200dfa412b75bed13a5c2a1dea02ef7a8c96f1ecb7bd",
       "files": [
         {
-          "path": "LICENSE-upstream",
-          "size": 10351,
+          "path": "SKILL.md",
+          "size": 23194,
           "executable": false,
           "classification": "text",
-          "exactSha256": "eb3d7b5485466acbd81f2b496f595ab637d2792e268206b27d99e793bdb67549",
-          "textNormalizedSha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
-          "identitySha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
-        },
+          "exactSha256": "5ceac13c9b99c97340f9a47c081737aceee1f803ed9045b7fbc980243b01db03",
+          "textNormalizedSha256": "5ceac13c9b99c97340f9a47c081737aceee1f803ed9045b7fbc980243b01db03",
+          "identitySha256": "5ceac13c9b99c97340f9a47c081737aceee1f803ed9045b7fbc980243b01db03"
+        }
+      ]
+    },
+    {
+      "name": "hexagonal-architecture",
+      "sourcePath": "skills/hexagonal-architecture",
+      "packageDigest": "78ae80408323401d9f16c7e97d90e691ca60665e5a69a69db8cb8bd4abfeeeab",
+      "files": [
         {
           "path": "SKILL.md",
-          "size": 8260,
+          "size": 11520,
           "executable": false,
           "classification": "text",
-          "exactSha256": "1608ea77fbb6fc30d13a97d12cfa8ebf31358d40f0dd97beed24829d6b3f45dd",
-          "textNormalizedSha256": "1608ea77fbb6fc30d13a97d12cfa8ebf31358d40f0dd97beed24829d6b3f45dd",
-          "identitySha256": "1608ea77fbb6fc30d13a97d12cfa8ebf31358d40f0dd97beed24829d6b3f45dd"
+          "exactSha256": "1579f70e4cd5a2dde39d29a2055d18b39f06b063a308d3b43a498900c99495b7",
+          "textNormalizedSha256": "1579f70e4cd5a2dde39d29a2055d18b39f06b063a308d3b43a498900c99495b7",
+          "identitySha256": "1579f70e4cd5a2dde39d29a2055d18b39f06b063a308d3b43a498900c99495b7"
+        }
+      ]
+    },
+    {
+      "name": "i18n-ui-layout",
+      "sourcePath": "skills/i18n-ui-layout",
+      "packageDigest": "a4d66c058bd731bd259d128046cc622845be581d53cfb8d20f4701d6b41e9e33",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 6632,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "7491cbcfd6899f0ddcaf0813aea02333a2832a6504ab0ea69df316232fdbeda7",
+          "textNormalizedSha256": "7491cbcfd6899f0ddcaf0813aea02333a2832a6504ab0ea69df316232fdbeda7",
+          "identitySha256": "7491cbcfd6899f0ddcaf0813aea02333a2832a6504ab0ea69df316232fdbeda7"
         }
       ]
     },
@@ -150,6 +301,38 @@
           "exactSha256": "5534da4000f4f4c87f7dbb263345a213068c0099a1440186adea865e17d90dfe",
           "textNormalizedSha256": "5534da4000f4f4c87f7dbb263345a213068c0099a1440186adea865e17d90dfe",
           "identitySha256": "5534da4000f4f4c87f7dbb263345a213068c0099a1440186adea865e17d90dfe"
+        }
+      ]
+    },
+    {
+      "name": "kubernetes-patterns",
+      "sourcePath": "skills/kubernetes-patterns",
+      "packageDigest": "25f6efbf286340813c1ca99efe775bc3f5a6a9c2471c3ccc424f0c076a190948",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 20099,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "808b2ec032224e251f1bef9f6e9879e88e2e7abd0feb393632fb6042d8ac5ecc",
+          "textNormalizedSha256": "808b2ec032224e251f1bef9f6e9879e88e2e7abd0feb393632fb6042d8ac5ecc",
+          "identitySha256": "808b2ec032224e251f1bef9f6e9879e88e2e7abd0feb393632fb6042d8ac5ecc"
+        }
+      ]
+    },
+    {
+      "name": "latency-critical-systems",
+      "sourcePath": "skills/latency-critical-systems",
+      "packageDigest": "2010297763f5943caf2b654bf6dc71af75f5a9865941fc4c6de9dd484625edad",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 2500,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "e533b86d34fe05f5db46365608e15df35386f4d9ad2b8d9d0a350cce5fa8b59d",
+          "textNormalizedSha256": "e533b86d34fe05f5db46365608e15df35386f4d9ad2b8d9d0a350cce5fa8b59d",
+          "identitySha256": "e533b86d34fe05f5db46365608e15df35386f4d9ad2b8d9d0a350cce5fa8b59d"
         }
       ]
     },
@@ -314,25 +497,41 @@
       ]
     },
     {
+      "name": "postgres-patterns",
+      "sourcePath": "skills/postgres-patterns",
+      "packageDigest": "7cb1cd82410ef3f4c466c308331f6202385ba7ff5dac5b85794f6bc38032f223",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 3914,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "9c8c391ae9e9aa87faa7ca091e1d395c97766df14080d0bfbea8a97721776163",
+          "textNormalizedSha256": "9c8c391ae9e9aa87faa7ca091e1d395c97766df14080d0bfbea8a97721776163",
+          "identitySha256": "9c8c391ae9e9aa87faa7ca091e1d395c97766df14080d0bfbea8a97721776163"
+        }
+      ]
+    },
+    {
       "name": "prompt-master",
       "sourcePath": "skills/prompt-master",
       "packageDigest": "371a8212e0e7d44d822e5d7226f21e444317c81705553d71aa831ce11611f21e",
       "files": [
         {
           "path": "LICENSE",
-          "size": 1098,
+          "size": 1077,
           "executable": false,
           "classification": "text",
-          "exactSha256": "0e1cb4fc0f3b84b7e0180246a2966cfedf5eaa84158d620f9bc0ceb8fa96431b",
+          "exactSha256": "29e8ba0b54274eaa92b7cb074fe1765ba7b83993e0d2605e5308c6972a47daa7",
           "textNormalizedSha256": "29e8ba0b54274eaa92b7cb074fe1765ba7b83993e0d2605e5308c6972a47daa7",
           "identitySha256": "29e8ba0b54274eaa92b7cb074fe1765ba7b83993e0d2605e5308c6972a47daa7"
         },
         {
           "path": "README.md",
-          "size": 21435,
+          "size": 21020,
           "executable": false,
           "classification": "text",
-          "exactSha256": "9fc5c156c32f0d41c2147ef3bd7672fa18cac16dd6535880002b28db9c5db518",
+          "exactSha256": "0990269b91ccbcd50e6574bd89edbf176043e097cf1584a5746240bc473afefc",
           "textNormalizedSha256": "0990269b91ccbcd50e6574bd89edbf176043e097cf1584a5746240bc473afefc",
           "identitySha256": "0990269b91ccbcd50e6574bd89edbf176043e097cf1584a5746240bc473afefc"
         },
@@ -347,21 +546,69 @@
         },
         {
           "path": "references/patterns.md",
-          "size": 6165,
+          "size": 6083,
           "executable": false,
           "classification": "text",
-          "exactSha256": "dacb32a507cef7532b4a24055cb62c574d049bee9b3de4ba8fdeddc3882367fa",
+          "exactSha256": "2d2eb623396ce5edade402cfcafbd457af093cf85fa5966c34c210e58ce1f9d1",
           "textNormalizedSha256": "2d2eb623396ce5edade402cfcafbd457af093cf85fa5966c34c210e58ce1f9d1",
           "identitySha256": "2d2eb623396ce5edade402cfcafbd457af093cf85fa5966c34c210e58ce1f9d1"
         },
         {
           "path": "references/templates.md",
-          "size": 17102,
+          "size": 16650,
           "executable": false,
           "classification": "text",
-          "exactSha256": "492a7a104c0e5a731af7a44dc7ed1577f1c6076af6cf61caa920ca3a590b8638",
+          "exactSha256": "0850a3871058077bfc6a16372fa3beb28d81f02baab8d42d3607ddc3a681ae67",
           "textNormalizedSha256": "0850a3871058077bfc6a16372fa3beb28d81f02baab8d42d3607ddc3a681ae67",
           "identitySha256": "0850a3871058077bfc6a16372fa3beb28d81f02baab8d42d3607ddc3a681ae67"
+        }
+      ]
+    },
+    {
+      "name": "react-native-patterns",
+      "sourcePath": "skills/react-native-patterns",
+      "packageDigest": "d0a59cfe74ec9cd010e661f43f7717c461aa1e85d91eec409226c2569615bf8a",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 11752,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "caf04da7ea1f20213b010f24dc19a8a20f1939c928156caa2f0482f26c31b12b",
+          "textNormalizedSha256": "caf04da7ea1f20213b010f24dc19a8a20f1939c928156caa2f0482f26c31b12b",
+          "identitySha256": "caf04da7ea1f20213b010f24dc19a8a20f1939c928156caa2f0482f26c31b12b"
+        }
+      ]
+    },
+    {
+      "name": "react-performance",
+      "sourcePath": "skills/react-performance",
+      "packageDigest": "4194bb53dea8b3d681c0e7c678093ca4e3a2bb5be1c2b2e49de57ea8631c1f93",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 18184,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "ac76e8694d4f802a7bccc3c07a73ac68ace6d82a65ea10f10d8b7384dda61a8f",
+          "textNormalizedSha256": "ac76e8694d4f802a7bccc3c07a73ac68ace6d82a65ea10f10d8b7384dda61a8f",
+          "identitySha256": "ac76e8694d4f802a7bccc3c07a73ac68ace6d82a65ea10f10d8b7384dda61a8f"
+        }
+      ]
+    },
+    {
+      "name": "redis-patterns",
+      "sourcePath": "skills/redis-patterns",
+      "packageDigest": "88d492337a0e4abb2c01027a1b33210b5a594f9a4334091226bac29ee8a2de0e",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 11977,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "6cabb1cd03174a0584ff3538371c780aba90da156db15260691278ed3307d8fe",
+          "textNormalizedSha256": "6cabb1cd03174a0584ff3538371c780aba90da156db15260691278ed3307d8fe",
+          "identitySha256": "6cabb1cd03174a0584ff3538371c780aba90da156db15260691278ed3307d8fe"
         }
       ]
     },
@@ -381,19 +628,19 @@
         },
         {
           "path": "resources/LICENSE-upstream",
-          "size": 1089,
+          "size": 1068,
           "executable": false,
           "classification": "text",
-          "exactSha256": "13071e827f4b5cfdb252ab27758488ae86dc8fa392fe36a45ea7952e05546519",
+          "exactSha256": "6cd1609c9c12233507cdd2ce0d32e9a721e3c27494951be06b90090deeeb7af2",
           "textNormalizedSha256": "6cd1609c9c12233507cdd2ce0d32e9a721e3c27494951be06b90090deeeb7af2",
           "identitySha256": "6cd1609c9c12233507cdd2ce0d32e9a721e3c27494951be06b90090deeeb7af2"
         },
         {
           "path": "resources/web-interface-guidelines.md",
-          "size": 7950,
+          "size": 7760,
           "executable": false,
           "classification": "text",
-          "exactSha256": "00d0ca1473f1db8632b832a1d1a62bc116e15bb57ee58a38c1a74d3108fb9443",
+          "exactSha256": "5a775e6411f790f518dbc9c1fa7c50a89e6873502d9a3530a6eb223a590bcfe8",
           "textNormalizedSha256": "5a775e6411f790f518dbc9c1fa7c50a89e6873502d9a3530a6eb223a590bcfe8",
           "identitySha256": "5a775e6411f790f518dbc9c1fa7c50a89e6873502d9a3530a6eb223a590bcfe8"
         }
