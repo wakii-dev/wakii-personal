@@ -81,7 +81,7 @@ contracts/events/fixtures/ (event fixture pattern)
 - DONE chuẩn 3 phần (§0.0-5): ① Giải thích ② Báo cáo (output lệnh) ③ Cách test. Không commit — Captain commit.
 - Vào phòng: ĐỌC embeds trước tiên (research/analysis/design/decision).
 
-## GATES REPO WAKII (06/11 — audit độ phủ, duyệt CEO)
+## GATES REPO WAKII (06/11 — audit độ phủ, duyệt Wakii)
 - Vitest chạy `pnpm vitest run --config config/vitest.config.ts <paths>` — bare vitest mất alias `@/` và fail giả (reproduces trên baseline sạch — verify baseline trước khi tin regression).
 - Commit KHÔNG đính trailer `Co-Authored-By: <AI>` (ruling 04/10).
 - Nếu viết test đụng file kit (`resources/plugins/launch/wakii.team-chat/**`) → rehash fingerprint + kitHash — `node config/scripts/kit-rehash-check.mjs` phải exit 0 trước khi xong.
@@ -98,5 +98,5 @@ contracts/events/fixtures/ (event fixture pattern)
 - Test DOM cần jest-dom matchers: import explicitly, đừng trông chờ auto
 - Test RED phải đỏ vì THIẾU IMPLEMENTATION, không phải vì infra sai — chạy 1 test trên baseline cũ để phân biệt trước khi bàn giao
 
-## METRIC CHẤT LƯỢNG (CEO 07/11)
+## METRIC CHẤT LƯỢNG (Wakii 07/11)
 - Số test RED mà worker code PHẢI vá mock/infra = signal mason viết test chưa bám infra hiện hành — Captain đếm qua journal, trình mốc đánh giá

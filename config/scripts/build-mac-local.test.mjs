@@ -1,15 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { createLocalBuildVersion } from './build-mac-local.mjs'
+import { readFileSync } from 'node:fs'
+import { getLocalBuildIdentity } from './build-mac-local.mjs'
 
-describe('createLocalBuildVersion', () => {
-  it('creates unique valid prerelease versions without changing the release base', () => {
-    expect(createLocalBuildVersion('1.4.159-rc.0', 123456, 'abc123')).toBe(
-      '1.4.159-rc.0.local.123456.abc123'
-    )
-    expect(createLocalBuildVersion('1.4.159', 123456, 'abc123')).toBe('1.4.159-local.123456.abc123')
-  })
-
-  it('sanitizes commit identifiers', () => {
-    expect(createLocalBuildVersion('1.0.0', 1, 'abc/def')).toBe('1.0.0-local.1.abcdef')
+describe('getLocalBuildIdentity', () => {
+  it('uses the package.json version verbatim — no -local suffix (ruling Wakii 08/11)', () => {
+    const packageVersion = JSON.parse(readFileSync('package.json', 'utf8')).version
+    const identity = getLocalBuildIdentity()
+    expect(identity.version).toBe(packageVersion)
+    expect(identity.commit).toMatch(/^[0-9a-f]{12}$/)
   })
 })

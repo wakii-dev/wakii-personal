@@ -103,7 +103,7 @@ const lines = readFileSync(chatLog, 'utf8')
   .map((l) => JSON.parse(l))
 ok(lines.at(-1).from === 'smith', 'bus ghi tên smith')
 
-// pane KHÔNG đăng ký → tự do (CEO/Captain terminal)
+// pane KHÔNG đăng ký → tự do (Wakii/Captain terminal)
 r = run('team-chat', ['send', 'từ terminal tự do', '--from', 'captain'], {
   ORCA_AGENT_PANE: 'term_other'
 })

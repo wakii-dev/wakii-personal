@@ -663,7 +663,7 @@
       "category": "review",
       "owner": "wakii",
       "inputs": [
-        "3 hướng mock hoặc hướng CEO đã chọn",
+        "3 hướng mock hoặc hướng Wakii đã chọn",
         "STYLEGUIDE.md + tokens main.css"
       ],
       "outputs": "pre-check on-system/off-system mỗi hướng + handoff-spec (map token/primitive) cho Weaver",
@@ -710,7 +710,7 @@
       "type": "bin",
       "category": "ops",
       "owner": "wakii",
-      "description": "Retro cuối run (§5): auto-sync → digest → run.summary + lesson.proposed drafts — CEO duyệt qua chat"
+      "description": "Retro cuối run (§5): auto-sync → digest → run.summary + lesson.proposed drafts — Wakii duyệt qua chat"
     },
     {
       "name": "team-session-brief",
@@ -724,11 +724,11 @@
       "type": "agent",
       "category": "execution",
       "inputs": [
-        "lệnh CEO từ chat panel (router forward [CEO→captain])",
+        "lệnh Wakii từ chat panel (router forward [Wakii→captain])",
         "ngữ cảnh team-chat",
         "team-orch CLI"
       ],
-      "outputs": "trả lời CEO qua team-chat theo CHAT STYLE (≤8 dòng, kết luận đầu, mỗi câu hỏi 1 dòng) + plan/kết quả điều phối",
+      "outputs": "trả lời Wakii qua team-chat theo CHAT STYLE (≤8 dòng, kết luận đầu, mỗi câu hỏi 1 dòng) + plan/kết quả điều phối",
       "owner": "wakii"
     },
     {
@@ -753,7 +753,7 @@
         "--worktree <path>"
       ],
       "outputs": "terminal có sẵn trở thành Captain trực room (brief + registration)",
-      "description": "Option thủ công CEO: nhận terminal ĐANG MỞ làm Captain — gửi brief + đăng ký router, không tạo terminal mới"
+      "description": "Option thủ công Wakii: nhận terminal ĐANG MỞ làm Captain — gửi brief + đăng ký router, không tạo terminal mới"
     },
     {
       "name": "team-worker-split",
@@ -829,5 +829,5 @@
       "owner": "wakii"
     }
   ],
-  "kitHash": "ca707657bcea7281"
+  "kitHash": "79653ba4d815452a"
 }

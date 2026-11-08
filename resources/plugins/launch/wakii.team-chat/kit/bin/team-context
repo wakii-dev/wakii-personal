@@ -1,5 +1,5 @@
 #!/bin/bash
-# team-context — context pack 1 file/room cho Captain (hướng A, CEO duyệt 06/11).
+# team-context — context pack 1 file/room cho Captain (hướng A, Wakii duyệt 06/11).
 # Tổng hợp 5 nguồn room vào ~/.claude/chat/context/<room>.md — Captain mới
 # restart/nhận room nạp 1 file thay ghép tay 5 nguồn. Thuần đọc, không ghi state.
 #

@@ -5,7 +5,7 @@ description: >-
   chụp screenshot bằng orca CLI, ĐỌC ảnh bằng mắt agent, tự đánh giá so ý định
   thiết kế, sửa code, chụp lại — TRƯỚC khi báo DONE.
   Use khi: "verify UI", "tự kiểm UI", "screenshot", "trước khi DONE UI",
-  task FE có phần visual sắp xong, hoặc CEO yêu cầu evidence ảnh kèm DONE.
+  task FE có phần visual sắp xong, hoặc Wakii yêu cầu evidence ảnh kèm DONE.
   Chỉ cho WEB UI (MF dev server / Storybook); app Electron renderer dùng
   pattern CDP riêng (xem mục Bẫy thật).
 ---
@@ -13,9 +13,9 @@ description: >-
 # fe-self-verify — FE worker tự nhìn UI mình viết trước khi DONE
 
 Nguyên tắc: **đưa ra claim "UI xong" mà chưa nhìn thấy UI = claim vô căn cứ**.
-Agent đọc được ảnh — screenshot là bằng chứng rẻ nhất, nhanh nhất, CEO nhìn
+Agent đọc được ảnh — screenshot là bằng chứng rẻ nhất, nhanh nhất, Wakii nhìn
 live được trên tab trong Wakii. Ảnh before/after hover-blame 06-07/11 là
-evidence quyết định giúp CEO duyệt mà không phải tự chạy lại.
+evidence quyết định giúp Wakii duyệt mà không phải tự chạy lại.
 
 ## 1. Vòng fe-self-verify (4 bước, lặp cho tới khi đạt)
 
@@ -32,7 +32,7 @@ evidence quyết định giúp CEO duyệt mà không phải tự chạy lại.
 orca tab list --json                  # tab đã có cùng URL → orca tab switch (đừng tạo trùng)
 orca tab create --url localhost:<port>
 ```
-Tab nằm trong browser của Wakii — **CEO nhìn live được** từ panel, đây là lý
+Tab nằm trong browser của Wakii — **Wakii nhìn live được** từ panel, đây là lý
 do dùng tab Orca thay vì mở trình duyệt ngoài.
 
 ### Bước 3 — Chụp + ĐỌC + tự đánh giá
@@ -74,14 +74,14 @@ DONE mục 4.
    hard-code hex — quy tắc token mapping BẮT BUỘC trong skill
    figma-implement-design của kit).
 
-**Người đánh giá cuối = CEO trên tab live** — screenshot của bạn là đề xuất
+**Người đánh giá cuối = Wakii trên tab live** — screenshot của bạn là đề xuất
 evidence, không phải phê duyệt thay thế.
 
 ## 4. Chuẩn DONE
 
 **Task UI chưa có screenshot kèm DONE = chưa DONE.** Báo DONE phải kèm:
 - đường dẫn ảnh cuối (và before/after nếu đã sửa theo vòng trên), và
-- 1 dòng tự đánh giá so tiêu chí mục 3 (mục nào đạt, mục nào đang chờ CEO).
+- 1 dòng tự đánh giá so tiêu chí mục 3 (mục nào đạt, mục nào đang chờ Wakii).
 
 ## Bẫy thật
 
@@ -112,4 +112,4 @@ evidence, không phải phê duyệt thay thế.
 - Electron renderer (KHÔNG dùng skill này): `AGENTS.md` Electron UI Validation
   + `skills/electron-renderer` (task authoring song song).
 - Bằng chứng quyết định: kinh nghiệm 06-07/11 — ảnh hover-blame before/after
-  là evidence giúp CEO duyệt SF-1 blame GitLens mà không chạy lại tay.
+  là evidence giúp Wakii duyệt SF-1 blame GitLens mà không chạy lại tay.

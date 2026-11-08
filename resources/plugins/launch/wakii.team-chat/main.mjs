@@ -1330,7 +1330,7 @@ export function installKit(orca, { root, kitRoot: kitRootOverride } = {}) {
   }
 }
 
-// ── Crash diagnostics (CEO ruling 1/11: 'thêm log') — mọi lỗi chết worker phải
+// ── Crash diagnostics (Wakii ruling 1/11: 'thêm log') — mọi lỗi chết worker phải
 // để lại stack trong log app trước khi supervisor thấy 'Stopped after an error'.
 process.on('uncaughtException', (e) => {
   try { console.error('[wakii.team-chat] UNCAUGHT:', e && e.stack || e) } catch {}
@@ -1347,7 +1347,7 @@ export default function activate(orca) {
   // Command invoke là trigger đánh thức worker này (worker lazy-start);
   // activate() mới là nơi poller chat sống. Không có action declarative
   // "open panel" nên team.chat báo qua notification + trả trạng thái bus.
-  // Auto-activate on workspace.changed (CEO 3/11: plugin lazy-start means
+  // Auto-activate on workspace.changed (Wakii 3/11: plugin lazy-start means
   // every app restart requires manually opening the panel; subscribing to
   // workspace.changed ensures the plugin host activates this worker when the
   // app restores workspaces on startup, keeping chat + captain supervisor alive.)
@@ -1389,7 +1389,7 @@ export default function activate(orca) {
   //từ activate, không thì create-room đầu tiên ENOENT fail âm thầm.
   mkdir(chatDir, { recursive: true }).catch(() => {})
 
-  // FIFO 300 tin/room (CEO 3/11): đọc toàn bus, group theo room, giữ 300
+  // FIFO 300 tin/room (Wakii 3/11): đọc toàn bus, group theo room, giữ 300
   // mới nhất mỗi room — tail tổng = ghép tất cả, sắp theo at.
   const readTail = async () => {
     try {
@@ -1439,7 +1439,7 @@ export default function activate(orca) {
   let lastSendAt = 0
   let lastTailLen = -1
   let lastTailSig = ''
-  // Captain luôn online (CEO ruling 1/11): poller là router — mọi tin của
+  // Captain luôn online (Wakii ruling 1/11): poller là router — mọi tin của
   // Owner/@captain được ACK ngay vào room + chuyển tiếp vào terminal Captain
   // (claude thật) nếu đã cấu hình storage 'team.captain.terminal' = handle.
   // Mirror roster + settings (panel settings ghi storage) ra file cho
@@ -1453,7 +1453,7 @@ export default function activate(orca) {
         orca.host.call('storage.get', { key: 'team.chat.settings' }).catch(() => null)
       ])
       const data = {
-        ceo: (nm && nm.value) || 'CEO',
+        ceo: (nm && nm.value) || 'Wakii',
         concurrency: (st && st.value && st.value.concurrency) || 3,
         members: (ro && Array.isArray(ro.value)) ? ro.value : []
       }
@@ -1479,7 +1479,7 @@ export default function activate(orca) {
       text: `📡 Captain đã nhận: "${preview}" — đang xử lý.`
     }).catch(() => {})
     await orca.host.call('notifications.show', {
-      title: 'Wakii Team — lệnh mới từ CEO',
+      title: 'Wakii Team — lệnh mới từ Wakii',
       body: String(msg.text || '').slice(0, 120)
     }).catch(() => {})
   }
@@ -1537,7 +1537,7 @@ export default function activate(orca) {
     }
   }
 
-  // WATCHDOG (CEO 1/11): worker pane chết/im lặng không còn âm thầm — poller
+  // WATCHDOG (Wakii 1/11): worker pane chết/im lặng không còn âm thầm — poller
   // so REG với terminal list + lastOutputAt, post tin ⚠️ vào room (mỗi sự kiện
   // 1 lần) và dọn REG chết. Best-effort: lỗi không được giết poller.
   const wdNotified = new Map() // paneHandle -> {kind, at}
@@ -1575,7 +1575,7 @@ export default function activate(orca) {
     } catch { /* watchdog best-effort */ }
   }
 
-  // Danh sách project đang mở cho create-room (CEO 1/11 tối: phải load được
+  // Danh sách project đang mở cho create-room (Wakii 1/11 tối: phải load được
   // current project / select project — hết cảnh gõ tay repo rồi fallback "team").
   // current = worktree của terminal active mới nhất; items = repo duy nhất từ
   // worktree list. Throttle 60s như terminals.
@@ -1601,9 +1601,9 @@ export default function activate(orca) {
       }
       let current = ''
       let currentPath = ''
-      // Ưu tiên FOCUS (CEO ruling 2/11): workspace.readContext trả workspace
+      // Ưu tiên FOCUS (Wakii ruling 2/11): workspace.readContext trả workspace
       // đang focus + terminal ids — project default = project của terminal
-      // CEO đang focus, không phải terminal "ồn nhất".
+      // Wakii đang focus, không phải terminal "ồn nhất".
       try {
         const ctx = await orca.host.call('workspace.readContext').catch(() => null)
         const ft = ctx && ctx.value && Array.isArray(ctx.value.terminals) && ctx.value.terminals[0]
@@ -1644,7 +1644,7 @@ export default function activate(orca) {
       } }).catch(() => {})
     } catch { /* projects best-effort */ }
   }
-  // CAPTAIN SUPERVISOR (CEO 3/11): captain tự phục hồi — không cần CEO đánh thức.
+  // CAPTAIN SUPERVISOR (Wakii 3/11): captain tự phục hồi — không cần Wakii đánh thức.
   // 3 lớp chạy mỗi tick (throttle 30s cho respawn/heal, 10 phút cho heartbeat):
   //   1. REGISTRATION HEALER: pane sống + title "CAPTAIN" nhưng mất REG → re-register
   //   2. DEATH DETECTOR: room open + captain pane chết → auto-respawn + brief
@@ -1816,7 +1816,7 @@ export default function activate(orca) {
   const forwardTo = async (handle, msg) => {
     await orca.host.call('terminal.sendText', {
       terminalId: handle,
-      text: `[CEO→captain|#${msg.channel || 'general'}] ${msg.from}: ${msg.text}\n(trả lời vào ĐÚNG room: ~/.claude/bin/team-chat send "..." --from captain --role captain --channel ${msg.channel || 'general'})\n`,
+      text: `[Wakii→captain|#${msg.channel || 'general'}] ${msg.from}: ${msg.text}\n(trả lời vào ĐÚNG room: ~/.claude/bin/team-chat send "..." --from captain --role captain --channel ${msg.channel || 'general'})\n`,
       enter: true
     })
   }
@@ -1841,7 +1841,7 @@ export default function activate(orca) {
       const room = msg.channel || 'general'
       const entries = await captainEntries()
       const live = await livePanes()
-      // Linh hoạt không block (CEO ruling 1/11): captain room → captain nào còn sống;
+      // Linh hoạt không block (Wakii ruling 1/11): captain room → captain nào còn sống;
       // im lặng tuyệt đối là lỗi thiết kế.
       const pick = entries.find((c) => c.room === room && live.has(c.pane))
              || entries.find((c) => live.has(c.pane))
@@ -1882,7 +1882,7 @@ export default function activate(orca) {
         orca.log('[wake] nhận lệnh wake room=' + room)
         if (ccReq.action !== 'wake') {
           // Adopt/release điều phối file thuần (.workers.json) — không cần spawn:
-          // CEO chọn terminal đang sống làm Captain, hoặc gỡ Captain hiện tại.
+          // Wakii chọn terminal đang sống làm Captain, hoặc gỡ Captain hiện tại.
           void (async () => {
             try {
               const roomsPath = join(chatDir, 'rooms.json')
@@ -1899,10 +1899,10 @@ export default function activate(orca) {
                 } catch { /* rooms.json chưa có */ }
                 reg[ccReq.pane] = { name: 'captain', worktree: wt, task: '', run: '', repo: 'team', room, at: Date.now() }
                 note = '🤝 Captain mới #' + room + ': ' + ccReq.pane + (wt ? ' — worktree ' + wt : '')
-                // GỬI BRIEF vào terminal (CEO bug 3/11: adopt chỉ đăng ký mà
+                // GỬI BRIEF vào terminal (Wakii bug 3/11: adopt chỉ đăng ký mà
                 // không phân vai — terminal không biết mình là captain)
                 const orcaBin2 = process.env.ORCA_BIN || 'orca'
-                const brief = 'Bạn được CEO chỉ định làm CAPTAIN trực room #' + room + ' của Wakii team. HỢP ĐỒNG ĐẦY ĐỦ: ~/.claude/agents/captain.md — đọc NGAY (CHAT STYLE · PHÂN CÔNG cứng · Verify-first · Cleanup-on-done · Commit hygiene cấm trailer AI · HEARTBEAT · DISPATCH=CÓ CHỨNG CỨ · JOURNAL · BẢN GHẾ 6 chỗ). Mọi trả lời PHẢI kèm --channel ' + room + '. Điều phối: ~/.claude/bin/team-orch (feature-open/worker-start/gate-resolve/cleanup). Ngữ cảnh: ~/.claude/bin/team-chat read --last 15 --channel ' + room + '. Journal: ~/.claude/chat/notes/' + room + '.md. Worktree: ' + wt + '. Xác nhận bằng 1 tin team-chat (CHAT STYLE, vào room #' + room + ') rồi nằm chờ lệnh CEO.'
+                const brief = 'Bạn được Wakii chỉ định làm CAPTAIN trực room #' + room + ' của Wakii team. HỢP ĐỒNG ĐẦY ĐỦ: ~/.claude/agents/captain.md — đọc NGAY (CHAT STYLE · PHÂN CÔNG cứng · Verify-first · Cleanup-on-done · Commit hygiene cấm trailer AI · HEARTBEAT · DISPATCH=CÓ CHỨNG CỨ · JOURNAL · BẢN GHẾ 6 chỗ). Mọi trả lời PHẢI kèm --channel ' + room + '. Điều phối: ~/.claude/bin/team-orch (feature-open/worker-start/gate-resolve/cleanup). Ngữ cảnh: ~/.claude/bin/team-chat read --last 15 --channel ' + room + '. Journal: ~/.claude/chat/notes/' + room + '.md. Worktree: ' + wt + '. Xác nhận bằng 1 tin team-chat (CHAT STYLE, vào room #' + room + ') rồi nằm chờ lệnh Wakii.'
                 execFileCb(orcaBin2, ['terminal', 'send', '--terminal', ccReq.pane, '--text', brief, '--enter'], { timeout: 15000 }, () => {})
               } else {
                 note = '🔓 Released Captain #' + room + ' — bấm 🔔 hoặc gửi tin để tự đánh thức.'
@@ -1976,9 +1976,9 @@ export default function activate(orca) {
             lastTailLen = -1 // ép publish tabs mới
             appendLine({ from: 'captain', role: 'captain', channel: room,
               text: '🏁 Room #' + room + ' mở — đang tạo worktree cho room…' }).catch(() => {})
-            // CEO ruling: 1 room = 1 worktree = 1 captain; workers dùng CHUNG
+            // Wakii ruling: 1 room = 1 worktree = 1 captain; workers dùng CHUNG
             // worktree room (chỉ tách khi bắt buộc). Worktree/captain fail không
-            // chặn room (linh hoạt không block) — báo vào room để CEO biết.
+            // chặn room (linh hoạt không block) — báo vào room để Wakii biết.
             void (async () => {
               try {
                 const orcaBin = process.env.ORCA_BIN || 'orca'
@@ -1991,7 +1991,7 @@ export default function activate(orca) {
                     // repo khớp tên → dùng; 'team' (bỏ trống) KHÔNG match mù theo
                     // substring nữa mà rơi về worktree project đang hoạt động
                     // (currentPath từ publishProjects) — hết cảnh wts[0] trỏ
-                    // nhầm project khác với project CEO đang đứng (2/11).
+                    // nhầm project khác với project Wakii đang đứng (2/11).
                     const matched = wts.find((p) => p.endsWith('/' + repo))
                       || (repo && repo !== 'team' ? wts.find((p) => p.includes(repo)) : '')
                     let curWt = ''
@@ -2032,7 +2032,7 @@ export default function activate(orca) {
               } catch (e) { orca.log('[create-room] lỗi: ' + (e && e.message || e)) }
             })()
           } else if (rcReq.action === 'update') {
-            // Metadata room do CEO định nghĩa trong settings: name/description/
+            // Metadata room do Wakii định nghĩa trong settings: name/description/
             // worktree/ticket/files/artifacts/plan/mindmap…
             const meta = (rcReq.meta && typeof rcReq.meta === 'object') ? rcReq.meta : {}
             if (!rooms[rcReq.room]) rooms[rcReq.room] = { feature: rcReq.room, status: 'open', createdAt: Date.now() }
@@ -2056,12 +2056,12 @@ export default function activate(orca) {
           }
         } catch (e) { orca.log('[room-cmd] lỗi: ' + (e && e.message || e)) }
         // Luôn ép publish lại tail+rooms — close/open không đổi độ dài tail nên
-        // không được ràng vào điều kiện đó (bug 'nút không phản hồi' CEO bắt).
+        // không được ràng vào điều kiện đó (bug 'nút không phản hồi' Wakii bắt).
         lastTailLen = -1
         await orca.host.call('storage.set', { key: 'team.chat.roomCmd', value: null }).catch(() => {})
       }
       // readTail trong try riêng (3/11: error từ router/send nuốt block →
-      // tail không update → CEO không send/nhận được chat)
+      // tail không update → Wakii không send/nhận được chat)
       let tail = []
       try { tail = await readTail() } catch { /* best-effort */ }
       // So LAST LINE thay vì length (bug 2/11: bus > 200 dòng → readTail cap 200
@@ -2145,12 +2145,12 @@ export default function activate(orca) {
           stalledNotified = false
         }
       }
-      // Watchman mini: lệnh CEO > 10 phút không thấy captain trả lời thật → cảnh báo CEO 1 lần.
+      // Watchman mini: lệnh Wakii > 10 phút không thấy captain trả lời thật → cảnh báo Wakii 1 lần.
       if (lastOwnerCommandAt && Date.now() - lastOwnerCommandAt > 10 * 60 * 1000 && !stalledNotified) {
         stalledNotified = true
         await orca.host.call('notifications.show', {
           title: 'Wakii Team — Captain im lặng >10 phút',
-          body: 'Có lệnh CEO chưa được Captain trả lời. Kiểm tra terminal Captain (có thể kẹt turn dài).'
+          body: 'Có lệnh Wakii chưa được Captain trả lời. Kiểm tra terminal Captain (có thể kẹt turn dài).'
         }).catch(() => {})
       }
     } catch { /* chat là best-effort — không chặn activate */ }
@@ -2167,12 +2167,12 @@ export default function activate(orca) {
 
 // Brief Captain floating — đi qua param `prompt` của agent.launchFloating
 // (binding có composer-wait chờ agent ready tới 1 phút; KHÔNG send trần —
-// bug CEO 1/11: prompt rơi vào shell trống khi claude boot chậm).
+// bug Wakii 1/11: prompt rơi vào shell trống khi claude boot chậm).
 export function floatingCaptainBrief(room) {
-  return 'Bạn là CAPTAIN trực room #' + room + ' của Wakii team — terminal của bạn nằm trong Floating Workspace (không gắn worktree). HỢP ĐỒNG ĐẦY ĐỦ: ~/.claude/agents/captain.md — đọc NGAY (CHAT STYLE · PHÂN CÔNG cứng · Verify-first · Cleanup-on-done · Commit hygiene cấm trailer AI · HEARTBEAT · DISPATCH=CÓ CHỨNG CỨ · JOURNAL · BẢN GHẾ 6 chỗ). Mọi trả lời PHẢI kèm --channel ' + room + '. Điều phối: ~/.claude/bin/team-orch (feature-open/worker-start/gate-resolve/cleanup). Ngữ cảnh: ~/.claude/bin/team-chat read --last 15 --channel ' + room + '. Journal: ~/.claude/chat/notes/' + room + '.md. Xác nhận (ACK) bằng 1 tin team-chat vào room #' + room + ' rồi nằm chờ lệnh CEO.'
+  return 'Bạn là CAPTAIN trực room #' + room + ' của Wakii team — terminal của bạn nằm trong Floating Workspace (không gắn worktree). HỢP ĐỒNG ĐẦY ĐỦ: ~/.claude/agents/captain.md — đọc NGAY (CHAT STYLE · PHÂN CÔNG cứng · Verify-first · Cleanup-on-done · Commit hygiene cấm trailer AI · HEARTBEAT · DISPATCH=CÓ CHỨNG CỨ · JOURNAL · BẢN GHẾ 6 chỗ). Mọi trả lời PHẢI kèm --channel ' + room + '. Điều phối: ~/.claude/bin/team-orch (feature-open/worker-start/gate-resolve/cleanup). Ngữ cảnh: ~/.claude/bin/team-chat read --last 15 --channel ' + room + '. Journal: ~/.claude/chat/notes/' + room + '.md. Xác nhận (ACK) bằng 1 tin team-chat vào room #' + room + ' rồi nằm chờ lệnh Wakii.'
 }
 
-// Hai đường wake Captain (🔔 panel + tin CEO auto-wake) DÙNG CHUNG 1 in-flight
+// Hai đường wake Captain (🔔 panel + tin Wakii auto-wake) DÙNG CHUNG 1 in-flight
 // set: check-AND-set trước launch, clear trong finally → race chỉ spawn 1.
 // Room có worktree → team-captain-spawn; không → agent.launchFloating (op trả
 // handle ngay, brief composer-wait fire-and-forget phía binding).

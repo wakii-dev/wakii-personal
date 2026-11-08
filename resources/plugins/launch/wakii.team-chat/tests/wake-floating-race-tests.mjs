@@ -1,5 +1,5 @@
 // Race/serialization unit test cho 2 đường wake Captain (SF-2 · FI-89, P1-2):
-// 🔔 wake cmd + tin CEO auto-wake DÙNG CHUNG 1 in-flight set — check-AND-set
+// 🔔 wake cmd + tin Wakii auto-wake DÙNG CHUNG 1 in-flight set — check-AND-set
 // trước launch, clear trong finally → race chỉ spawn 1 Captain. Live không tái
 // lập được race → unit test là exit criterion (SF-2 acceptance #2).
 // Chạy: node tests/wake-floating-race-tests.mjs

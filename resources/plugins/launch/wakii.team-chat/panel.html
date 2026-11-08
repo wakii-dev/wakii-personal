@@ -254,7 +254,7 @@
   <h3>Cài đặt đội hình <button type="button" id="closeSettings">Đóng</button></h3>
   <details class="set-sec" open>
     <summary>Người dùng</summary>
-    <div class="flabel">👑 Tên CEO — hiển thị khi bạn nhắn <span class="ftag">text</span></div>
+    <div class="flabel">👑 Tên Wakii — hiển thị khi bạn nhắn <span class="ftag">text</span></div>
     <input type="text" id="ceoName" maxlength="24" placeholder="Ví dụ: Hoi" />
   </details>
   <details class="set-sec">
@@ -291,7 +291,7 @@
       <button type="button" class="ibtn no" id="releaseCaptain" title="Release Captain để chọn terminal khác">🔓</button>
       <span class="hint" id="wakeHint" style="margin:0">Captain room không worktree tự nằm trong Floating Workspace</span>
     </div>
-    <div class="hint">Mỗi tin CEO đều tự kiểm tra: Captain offline → tự đánh thức → chuyển tiếp. Terminal sinh ở workspace; kéo vào floating workspace 1 lần là router theo.</div>
+    <div class="hint">Mỗi tin Wakii đều tự kiểm tra: Captain offline → tự đánh thức → chuyển tiếp. Terminal sinh ở workspace; kéo vào floating workspace 1 lần là router theo.</div>
   </details>
   <details class="set-sec">
     <summary id="curRoomTitle">Room này</summary>
@@ -333,12 +333,12 @@
     { av: '🔭', nm: 'scout', ti: 'Research' },
     { av: '🛡️', nm: 'warden', ti: 'Reviewer' }
   ]
-  var ROLE_TITLE = { owner: 'CEO', captain: 'Điều phối (PM)', worker: 'Worker', system: 'Hệ thống' }
+  var ROLE_TITLE = { owner: 'Wakii', captain: 'Điều phối (PM)', worker: 'Worker', system: 'Hệ thống' }
   var members = DEFAULT_MEMBERS.slice()
-  var ceoName = 'CEO'
+  var ceoName = 'Wakii'
   var concurrency = 3
 
-  // Mỗi worker 1 màu riêng (CEO ruling 1/11): palette cố định theo hash tên —
+  // Mỗi worker 1 màu riêng (Wakii ruling 1/11): palette cố định theo hash tên —
   // avatar nền màu + viền, tên tint, viền trái bubble (trừ tin owner).
   var NAME_COLORS = ['#e07a7a','#e0a97a','#d9c26a','#8fcf7a','#6fcfb4','#6fbfcf','#7fa8dc','#a08fd9','#c98fd9','#d98fb4']
   function colorOf(name) {
@@ -354,7 +354,7 @@
     var f = String(m.from || '').toLowerCase()
     var hit = members.find(function (x) { return x.nm && x.nm.toLowerCase() === f })
     if (hit) return hit
-    if (m.role === 'owner') return { av: '👑', nm: m.from, ti: 'CEO' }
+    if (m.role === 'owner') return { av: '👑', nm: m.from, ti: 'Wakii' }
     if (m.role === 'captain') return { av: '🧭', nm: m.from, ti: 'Điều phối (PM)' }
     if (m.role === 'system') return { av: '⚙️', nm: m.from, ti: '' }
     return { av: (f[0] || '?').toUpperCase(), nm: m.from, ti: ROLE_TITLE[m.role] || 'Worker' }
@@ -417,7 +417,7 @@
     bubble.innerHTML = ''
     var rest = text
     if (kind === 'k-plan' || kind === 'k-done' || kind === 'k-blocked' || kind === 'k-design' || kind === 'k-mindmap' || kind === 'k-impact' || kind === 'k-review' || kind === 'k-bug') {
-      var labels = { 'k-plan': '📋 Plan', 'k-done': '✅ Done', 'k-blocked': '⛔ Blocked', 'k-design': '🎨 Design — chờ CEO duyệt', 'k-mindmap': '🧠 Mindmap — chờ CEO duyệt', 'k-impact': '🔍 Impact — phân tích đa chiều', 'k-review': '🔎 Review code — độc lập với người viết', 'k-bug': '🔥 Bug — chờ xử lý' }
+      var labels = { 'k-plan': '📋 Plan', 'k-done': '✅ Done', 'k-blocked': '⛔ Blocked', 'k-design': '🎨 Design — chờ Wakii duyệt', 'k-mindmap': '🧠 Mindmap — chờ Wakii duyệt', 'k-impact': '🔍 Impact — phân tích đa chiều', 'k-review': '🔎 Review code — độc lập với người viết', 'k-bug': '🔥 Bug — chờ xử lý' }
       var h = document.createElement('div'); h.className = 'c-head ' + kind
       h.textContent = labels[kind]
       bubble.appendChild(h)
@@ -513,7 +513,7 @@
       return
     }
     if (kind === 'k-impact') {
-      // IMPACT đa chiều: tiêu đề + ①-⑥ sections (Scout trình CEO trước brainstorm)
+      // IMPACT đa chiều: tiêu đề + ①-⑥ sections (Scout trình Wakii trước brainstorm)
       var isecs = rest.split(/[①②③④⑤⑥]/)
       var ititle = (isecs.shift() || '').replace(/[\s—-]+$/, '').trim()
       if (ititle) { var it = document.createElement('div'); it.className = 'c-title'; inlineInto(it, ititle); bubble.appendChild(it) }
@@ -581,7 +581,7 @@
     sendB.addEventListener('click', function () {
       var ans = Object.keys(picks).map(function (k) { return k + picks[k] }).sort().join(' ')
       sendB.disabled = true; sendB.textContent = '→ đã gửi ✓'
-      postAs(ceoName || 'CEO', 'owner', m.channel || 'general', ans + ' (trả lời form #' + (m.channel || 'general') + ')')
+      postAs(ceoName || 'Wakii', 'owner', m.channel || 'general', ans + ' (trả lời form #' + (m.channel || 'general') + ')')
     })
     box.appendChild(sendB)
     msg.appendChild(box)
@@ -592,12 +592,12 @@
     var okB = document.createElement('button'); okB.type = 'button'; okB.className = 'f-act ok'; okB.textContent = '✅ Duyệt'
     okB.addEventListener('click', function () {
       okB.disabled = true; okB.textContent = '→ đã duyệt ✓'
-      postAs(ceoName || 'CEO', 'owner', m.channel || 'general', 'Duyệt ' + tag + ' ' + m.from + ': "' + preview + '" — Captain mở gate cho worker làm.')
+      postAs(ceoName || 'Wakii', 'owner', m.channel || 'general', 'Duyệt ' + tag + ' ' + m.from + ': "' + preview + '" — Captain mở gate cho worker làm.')
     })
     var noB = document.createElement('button'); noB.type = 'button'; noB.className = 'f-act no'; noB.textContent = '✏️ Yêu cầu sửa'
     noB.addEventListener('click', function () {
       noB.disabled = true; noB.textContent = '→ đã gửi ✓'
-      postAs(ceoName || 'CEO', 'owner', m.channel || 'general', 'Yêu cầu sửa ' + tag + ' ' + m.from + ': "' + preview + '" — nêu điều cần đổi.')
+      postAs(ceoName || 'Wakii', 'owner', m.channel || 'general', 'Yêu cầu sửa ' + tag + ' ' + m.from + ': "' + preview + '" — nêu điều cần đổi.')
     })
     acts.appendChild(okB); acts.appendChild(noB)
     msg.appendChild(acts)
@@ -607,7 +607,7 @@
     var okB = document.createElement('button'); okB.type = 'button'; okB.className = 'f-act ok'; okB.textContent = '✅ Đã sửa — đóng bug'
     okB.addEventListener('click', function () {
       okB.disabled = true; okB.textContent = '→ đã đóng ✓'
-      postAs(ceoName || 'CEO', 'owner', m.channel || 'general', 'Duyệt [BUG] ' + m.from + ': "' + text.replace(/^\[BUG\]\s*/, '').split('\n')[0].slice(0, 40) + '" — bug ĐÓNG.')
+      postAs(ceoName || 'Wakii', 'owner', m.channel || 'general', 'Duyệt [BUG] ' + m.from + ': "' + text.replace(/^\[BUG\]\s*/, '').split('\n')[0].slice(0, 40) + '" — bug ĐÓNG.')
     })
     acts.appendChild(okB)
     msg.appendChild(acts)
@@ -663,7 +663,7 @@
 
   function render(all, pending) {
     var lines = all.filter(function (m) { return (m.channel || 'general') === activeRoom })
-    // Pending echo: tin CEO vừa gửi chưa lên bus — hiện mờ cuối khung, tự thay
+    // Pending echo: tin Wakii vừa gửi chưa lên bus — hiện mờ cuối khung, tự thay
     // bằng bản thật khi bus có tin cùng at (không lặp).
     if (pending) {
       var known = new Set(all.map(function (m) { return m.at + '|' + m.text }))
@@ -703,7 +703,7 @@
       if (wc && !kindOf(text)) bubble.style.borderLeft = '2px solid ' + tintOf(wc, 0.55)
       renderContent(bubble, text, kindOf(text), m)
       msg.appendChild(meta); msg.appendChild(bubble)
-      // Form tương tác: [HỎI] → chip trả lời nhanh; [PLAN]/[DESIGN]/[MINDMAP] → nút Duyệt cho CEO
+      // Form tương tác: [HỎI] → chip trả lời nhanh; [PLAN]/[DESIGN]/[MINDMAP] → nút Duyệt cho Wakii
       if (m.role !== 'owner') {
         if (text.indexOf('[HỎI]') === 0) appendAskForm(msg, m)
         else if (kindOf(text) === 'k-plan') appendPlanActions(msg, m, text, '[PLAN]')
@@ -774,7 +774,7 @@
     })
   }
 
-  // ── Gửi: tên = CEO name từ settings; room = tab đang mở ──
+  // ── Gửi: tên = Wakii name từ settings; room = tab đang mở ──
   // HÀNG ĐỢI (không block, không mất tin): mọi tin vào outbox; pump ghi slot
   // → đợi worker pick (slot sạch) → flush tin kế. Double-send trùng nội dung
   // đang chờ bị chặn trong send().
@@ -806,7 +806,7 @@
     outbox.push({ at: Date.now(), from: from, role: role, channel: room, text: text })
     pumpOutbox()
   }
-  // ── Paste ảnh vào message (CEO 1/11): clipboard → downscale ≤900px JPEG →
+  // ── Paste ảnh vào message (Wakii 1/11): clipboard → downscale ≤900px JPEG →
   // slot riêng team.chat.img.<id> (cap 256KB/slot của host) → tin nhắn chỉ chứa
   // token 📷<id>; panel render <img> lazy-fetch từ slot.
   var pendingImg = null
@@ -866,7 +866,7 @@
     var text = textInput.value.trim()
     var img = pendingImg
     if (!text && !img) return
-    var from = (ceoName || 'CEO').trim().slice(0, 40)
+    var from = (ceoName || 'Wakii').trim().slice(0, 40)
     var room = activeRoom === 'general' ? 'general' : activeRoom
     if (outbox.some(function (it) { return it.text === text && it.channel === room })) {
       textInput.value = ''; textInput.focus(); return // tin đang gửi — chặn bản 2
@@ -954,15 +954,15 @@
   document.getElementById('newRoomBtn').addEventListener('click', function () {
     nrForm.classList.toggle('open')
     if (nrForm.classList.contains('open')) {
-      // Prefill project = project đang FOCUS (CEO 2/11): slot projects.current
-      // do plugin tính từ workspace.readContext — terminal CEO đang nhìn.
+      // Prefill project = project đang FOCUS (Wakii 2/11): slot projects.current
+      // do plugin tính từ workspace.readContext — terminal Wakii đang nhìn.
       var ri = document.getElementById('nrRepo')
       var cur = (window.projects && window.projects.current) || ''
       if (ri && !ri.value && cur) ri.value = cur
       document.getElementById('nrName').focus(); updateWtHint()
     }
   })
-  // Transliterate tiếng Việt → ASCII (thông báo → thong-bao) — CEO 3/11:
+  // Transliterate tiếng Việt → ASCII (thông báo → thong-bao) — Wakii 3/11:
   // user gõ "thông báo" → replace(/[^a-z0-9-]/g,'') XOÁ HẾT → tên rỗng → lỗi
   function viToAscii(str) {
     return str
@@ -979,7 +979,7 @@
     return r ? r + '-' + n : n // repo bỏ trống → worker tự dùng worktree đang mở
   }
   // Path worktree dự kiến: <root>/<repo|current>/<tên> — hiện ngay khi gõ để
-  // CEO biết room sẽ làm việc trên project nào trước khi bấm Tạo.
+  // Wakii biết room sẽ làm việc trên project nào trước khi bấm Tạo.
   function updateWtHint() {
     var el = document.getElementById('nrWt')
     if (!el) return
@@ -1062,7 +1062,7 @@
       var byRoom = (r && r.value) || {}
       var s = byRoom[activeRoom] || { online: false }
       var paneInput = document.getElementById('captainPane')
-      // Chỉ sync value khi ĐỔI room (CEO 3/11: input giữ giá trị room cũ
+      // Chỉ sync value khi ĐỔI room (Wakii 3/11: input giữ giá trị room cũ
       // → Wake/Adopt dùng captain SAI room). Giữa các poll thì KHÔNG đè —
       // đè mỗi tick làm mất value user vừa chọn từ datalist / đang gõ.
       if (paneInput && activeRoom !== captainPaneSyncedRoom) {
@@ -1173,7 +1173,7 @@
     settingsEl.classList.remove('open')
   })
   document.getElementById('saveSettings').addEventListener('click', function () {
-    ceoName = document.getElementById('ceoName').value.trim() || 'CEO'
+    ceoName = document.getElementById('ceoName').value.trim() || 'Wakii'
     concurrency = Math.min(8, Math.max(1, parseInt(document.getElementById('concurrency').value, 10) || 3))
     members = [...membersEl.querySelectorAll('.mem-row')]
       .map(function (row) {

@@ -50,7 +50,7 @@ Agent(subagent_type="Explore", prompt="...")
 ```
 
 **Interaction Protocol:**
-- User = **Owner/CEO** → "Hey Captain" = gọi PM (Zcode) → PM báo cáo + nhận chỉ đạo
+- User = **Owner/Wakii** → "Hey Captain" = gọi PM (Zcode) → PM báo cáo + nhận chỉ đạo
 - "How's Smith doing?" → Captain checks Smith's worktree + reports
 
 ### 0.1 Agent Definitions (nơi AI THỰC SỰ đọc)
@@ -336,15 +336,15 @@ orca terminal close --terminal <handle> --json  # KHÔNG phải kill
 
 *Tài liệu này là OPERATING MANUAL — session sau đọc file này + SKILL.md là biết đủ mọi thứ.*
 
-## 6. Vòng đời feature 5 STAGE — CEO duyệt từng cổng (CEO ruling 1/11)
+## 6. Vòng đời feature 5 STAGE — Wakii duyệt từng cổng (Wakii ruling 1/11)
 
 Mọi feature trong room chat đi đúng thứ tự — bằng chứng mỗi stage là CARD trong
-room (nút Duyệt cho CEO), KHÔNG dispatch stage kế khi chưa duyệt:
+room (nút Duyệt cho Wakii), KHÔNG dispatch stage kế khi chưa duyệt:
 
 | Stage | Ai làm | Bằng chứng (card) |
 |---|---|---|
 | 1 NGHIÊN CỨU + IMPACT | worker `impact-*` (agent `phase0-impact-analyst`, READ-ONLY) | `team-chat impact` — 6 chiều bắt buộc |
-| 2 BRAINSTORM | Captain hỏi CEO | `team-chat ask` — form chip bấm |
+| 2 BRAINSTORM | Captain hỏi Wakii | `team-chat ask` — form chip bấm |
 | 3 DESIGN + MINDMAP | worker design / Captain tổng hợp | `team-chat design` + `team-chat mindmap` |
 | 4 SPEC + SCAFFOLD + TEST TRƯỚC | smith/weaver + `mason-*` viết acceptance tests từ DoD | `[PLAN]` → DONE; test là hợp đồng đo được |
 | 5 THI CÔNG + REVIEW + SMOKE | workers + `reviewer-*` (agent `code-reviewer`) + `mason-*` e2e smoke cuối gói | DONE ③ (chạy suite mason) → `team-chat review` ok → mason smoke → harvest |

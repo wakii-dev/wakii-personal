@@ -99,7 +99,7 @@ ok(rooms['shop-pay'].status === 'closed', 'cleanup đóng room shop-pay')
 
 // 6) TEMPLATES.md tồn tại trong skill + chứa đủ markers
 const tpl = readFileSync(join(HERE, '..', 'skills', 'team-workflow', 'TEMPLATES.md'), 'utf8')
-for (const marker of ['[PLAN]', 'DONE', 'BLOCKED', '📡', '[CEO→captain]', '🏁', '👷', '✅', 'run.created', 'lesson.proposed']) {
+for (const marker of ['[PLAN]', 'DONE', 'BLOCKED', '📡', '[Wakii→captain]', '🏁', '👷', '✅', 'run.created', 'lesson.proposed']) {
   ok(tpl.includes(marker), 'TEMPLATES.md thiếu marker: ' + marker)
 }
 

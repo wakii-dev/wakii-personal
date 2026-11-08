@@ -11,7 +11,7 @@ CMD="${1:-}"; [ $# -gt 0 ] && shift
 
 b64() { printf '%s' "$1" | base64 | tr '+/' '-_' | tr -d '='; }
 marker() { echo "$GATES_DIR/$(b64 "$1").json"; }
-bare_wt() { # A3 (CEO batch 2/11): strip prefix selector — marker key = b64(cwd
+bare_wt() { # A3 (Wakii batch 2/11): strip prefix selector — marker key = b64(cwd
             # TRẦN) đúng như story-guard-plan-gate đọc; install_worker_hooks
             # cũng hết tạo dir rác "path:/Users/..." (1 chỗ strip chung).
   local p="${1#explicit:}"
@@ -23,7 +23,7 @@ emit() { # kind actor repo run task data
     --actor "$2" --data "${6:-{\}}" 2>/dev/null | grep -o '→ .*' || true
 }
 
-# Đợi agent TUI sẵn sàng TRƯỚC khi gõ prompt (CEO bug 1/11: prompt rơi vào
+# Đợi agent TUI sẵn sàng TRƯỚC khi gõ prompt (Wakii bug 1/11: prompt rơi vào
 # shell trống khi claude boot chậm). Sẵn sàng = output pane có dấu hiệu TUI.
 wait_agent_ready() { # $1=pane $2=orca_bin → 0 khi sẵn sàng, 1 sau ~60s
   local i out
@@ -158,7 +158,7 @@ case "$CMD" in
   worker-start)
     # Flags của orchestration phải qua nguyên vẹn; mình chỉ bóc thêm giá trị cho marker/events.
     PLAN=0 WT="" NAME="worker" TASK="" REPO="" RUN="" RUN_SET=0 ROOM_FLAG=""; PASS=()
-    AUTO_CLOSE=120 KEEP_OPEN=0  # local: --auto-close <secs> (mặc định 120 — ruling CEO 08/11) / --keep-open — không qua orchestration
+    AUTO_CLOSE=120 KEEP_OPEN=0  # local: --auto-close <secs> (mặc định 120 — ruling Wakii 08/11) / --keep-open — không qua orchestration
     while [ $# -gt 0 ]; do case "$1" in
       --require-plan-approval) PLAN=1; shift ;;
       --room) ROOM_FLAG="$2"; shift 2 ;;  # local: room của worker — không qua orchestration
@@ -172,7 +172,7 @@ case "$CMD" in
       --run) RUN="$2"; RUN_SET=1; PASS+=("$1" "$2"); shift 2 ;;
       *) PASS+=("$1"); shift ;;
     esac; done
-    # CEO ruling: 1 room tối đa 3 worker (terminal grid 3). Đếm worker cùng
+    # Wakii ruling: 1 room tối đa 3 worker (terminal grid 3). Đếm worker cùng
     # room (theo pane đăng ký + terminal còn sống) — vượt thì từ chối thẳng.
     if [ -n "${ORCA_AGENT_PANE:-}" ]; then
       MY_ROOM=$(python3 - "$REG" "$ORCA_AGENT_PANE" "$ORCA" <<'PY' 2>/dev/null
@@ -217,11 +217,11 @@ PY
     HAS_JSON=0; for a in ${PASS[@]+"${PASS[@]}"}; do [ "$a" = "--json" ] && HAS_JSON=1; done
     case "$AUTO_CLOSE" in ''|*[!0-9]*) [ -n "$AUTO_CLOSE" ] && { echo "TỪ CHỐI: --auto-close cần số giây (got '$AUTO_CLOSE')" >&2; exit 2; } ;; esac
     AUTO_CLOSE="${AUTO_CLOSE:-0}"
-    # CEO bug 1/11 tối: spawn CHẶN luồng captain (split+ready+dispatch ~80s/worker
+    # Wakii bug 1/11 tối: spawn CHẶN luồng captain (split+ready+dispatch ~80s/worker
     # → turn 'Mustering' 3-4 phút, heartbeat đứt). --background: chạy lại toàn bộ
     # pipeline trong subshell detached, captain nhận quyền điều khiển ngay.
     if [ "${BG_SPAWN:-0}" -eq 1 ]; then
-      # Fail-loud (A1 — CEO batch 2/11): log spawn-<name>-<ts>.log; pipeline
+      # Fail-loud (A1 — Wakii batch 2/11): log spawn-<name>-<ts>.log; pipeline
       # rc!=0 → tin ⚠️ CÓ LÝ DO (tail log) vào room. KHÔNG nuốt lỗi.
       LOGF="$HOME/.claude/chat/spawn-${NAME%%-*}-$(date +%s).log"
       BG_PASS=(${PASS[@]+"${PASS[@]}"})
@@ -252,7 +252,7 @@ import json,sys
 try: print('\n'.join(w.get('path','') for w in json.load(sys.stdin)['result']['worktrees']))
 except Exception: pass
 " 2>/dev/null)
-    # GRID-3 (CEO ruling): room có captain pane sống → worker là pane SPLIT
+    # GRID-3 (Wakii ruling): room có captain pane sống → worker là pane SPLIT
     # trong tab captain, rồi trao pane cho orchestration qua --terminal —
     # supervision (worker-read/stop/release) giữ nguyên. Split fail → fallback
     # tab riêng như cũ, không block việc thuê worker.
@@ -290,7 +290,7 @@ except Exception:
 PY
 )
       if [ -n "$CAP_PANE" ]; then
-        # CEO ruling: worker dùng CHUNG worktree room — bỏ selector tạo worktree
+        # Wakii ruling: worker dùng CHUNG worktree room — bỏ selector tạo worktree
         # mới (new-top-level…), thay bằng worktree room (từ registration captain).
         ROOM_WT=$(python3 - "$REG" "$CAP_PANE" <<'PY' 2>/dev/null
 import json, sys
@@ -314,7 +314,7 @@ PY
           ROOM_WT_REUSE=1  # A2: selector path: có sẵn trong PASS — lọc creation flags
           echo "team-orch: worker dùng CHUNG worktree room — $ROOM_WT"
         fi
-        # CANONICAL GRID (CEO ruling 2/11): mỗi ghế split từ ĐÚNG pane cha
+        # CANONICAL GRID (Wakii ruling 2/11): mỗi ghế split từ ĐÚNG pane cha
         # theo đúng hướng — 100% renderer split machinery có sẵn:
         #   ghế 2,3: split dọc (vertical) từ ghế 1,2 → cạnh phải
         #   ghế 4,5,6: split ngang (horizontal) từ ghế 1,2,3 → bên dưới
@@ -389,7 +389,7 @@ PY
         fi
       fi
     fi
-    # A2 (CEO batch 2/11): mode REUSE = worktree có sẵn (selector path:/explicit:)
+    # A2 (Wakii batch 2/11): mode REUSE = worktree có sẵn (selector path:/explicit:)
     # hoặc pane có sẵn (--terminal captain / pane split mình vừa mở) —
     # orchestration CẤM creation/setup flags với worktree có sẵn và CẤM --agent
     # đi kèm --terminal (2 flag loại trừ nhau). Lọc khỏi argv Ở MỌI nhánh,
@@ -474,7 +474,7 @@ except Exception: pass
     if [ -n "$PANE" ]; then
       reg_put "$PANE" "${NAME%%-*}" "$WT_PATH" "$TASK" "$RUN" "$REPO" "${ROOM_:-${REPO}-${NAME%%-*}}"
       echo "team-orch: đăng ký $PANE → ${NAME%%-*} (danh tính khóa theo pane)"
-      # RECEIPT (CEO 2/11): bin tự post sự thật vào room — captain chỉ được
+      # RECEIPT (Wakii 2/11): bin tự post sự thật vào room — captain chỉ được
       # relay số liệu từ tin này, không tự khai "đã spawn" (gốc lỗi claim-trống).
       DISPATCH_ID=$(printf '%s' "$OUT" | python3 -c "
 import sys, re
@@ -491,7 +491,7 @@ print(m.group(0) if m else '')" 2>/dev/null)
       emit plan.gate.open captain "$REPO" "$RUN" "$TASK" "{\"worktree\":\"$WT_PATH\"}"
     fi
     emit worker.hired "${NAME%%-*}" "$REPO" "$RUN" "$TASK" '{"via":"team-orch"}'
-    # AUTO-CLOSE (CEO 08/11, opt-in): watcher nền theo dõi worker_done của đúng
+    # AUTO-CLOSE (Wakii 08/11, opt-in): watcher nền theo dõi worker_done của đúng
     # worker → chờ N giây (keep huỷ được) → đóng pane + unregister + event.
     if [ "$AUTO_CLOSE" -gt 0 ] && [ -n "$PANE" ]; then
       if [ "$KEEP_OPEN" -eq 1 ]; then
@@ -518,7 +518,7 @@ print(m.group(0) if m else '')" 2>/dev/null)
     WT="$(bare_wt "$WT")"  # A3: so khớp registration + marker theo cwd TRẦN —
                            # guard đọc key b64(cwd), prefix selector làm gate lệch key
     # P0-2: worker không tự duyệt plan của chính mình — pane đã đăng ký vào đúng
-    # worktree này thì từ chối (Captain/CEO chạy từ terminal không đăng ký thì qua).
+    # worktree này thì từ chối (Captain/Wakii chạy từ terminal không đăng ký thì qua).
     MY_PANE="${ORCA_AGENT_PANE:-}"
     if [ -n "$MY_PANE" ] && [ -n "$WT" ]; then
       MY_REG=$(reg_get "$MY_PANE")
@@ -631,7 +631,7 @@ PY
     ;;
   room-delete)
     # room-delete <room> — XOÁ khung: registry + toàn bộ tin của room khỏi bus (không hoàn tác)
-    # general cũng xoá được theo CEO ruling 1/11 (mặc định gửi về room đầu tiên còn lại)
+    # general cũng xoá được theo Wakii ruling 1/11 (mặc định gửi về room đầu tiên còn lại)
     ROOM="${1:-}"; [ -n "$ROOM" ] || { echo "room-delete cần <room>" >&2; exit 2; }
     ROOMS="$HOME/.claude/chat/rooms.json"; LOG="${TEAM_CHAT_LOG:-$HOME/.claude/chat/team-chat.jsonl}"
     python3 - "$ROOMS" "$LOG" "$ROOM" <<'PY'
@@ -659,7 +659,7 @@ print(f"→ 🗑 room #{room}: {'đã xoá (nhớ deleted — không tự hồi 
 PY
     ;;
   reg-clean)
-    # Dọn REG: xoá entry pane đã chết (không còn trong terminal list) — bug CEO
+    # Dọn REG: xoá entry pane đã chết (không còn trong terminal list) — bug Wakii
     # báo 1/11: REG tích tụ entry chết làm đội hình room hiển thị sai.
     LIST_RAW=$("$ORCA" terminal list --json 2>/dev/null)
     python3 - "$REG" "$LIST_RAW" <<'PY'
