@@ -29,6 +29,21 @@ if (process.env.KIT_REHASH_SKIP === '1') {
   process.exit(0)
 }
 
+// bash -n fence (08/11: merge kit sót conflict marker trong bins — bash vỡ mà
+// manifest không bắt): mọi bin staged có shebang bash/sh phải parse pass.
+const stagedBins = staged.filter((f) => f.startsWith(`${KIT_DIR}/bin/`))
+for (const bin of stagedBins) {
+  const shebang = fs.readFileSync(bin, 'utf8').split('\n', 1)[0]
+  if (!/#![^\n]*\b(bash|sh)\b/.test(shebang)) continue // python/node/.ps1 — không phải bash
+  try {
+    execFileSync('bash', ['-n', bin], { stdio: ['ignore', 'ignore', 'pipe'] })
+  } catch (e) {
+    console.error(`kit-rehash-check FAIL — bash -n vỡ: ${bin}\n${e.stderr}`)
+    process.exit(1)
+  }
+}
+if (stagedBins.length) console.log(`bash -n: ${stagedBins.length} bin staged parse OK ✓`)
+
 const kitJson = JSON.parse(fs.readFileSync(KIT_JSON, 'utf8'))
 const bundled = JSON.parse(fs.readFileSync(BUNDLED, 'utf8'))
 

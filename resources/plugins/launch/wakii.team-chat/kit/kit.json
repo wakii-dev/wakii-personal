@@ -1,6 +1,6 @@
 {
   "name": "story-team-kit",
-  "version": "2.25.2",
+  "version": "2.25.3",
   "description": "10-agent story team + graph memory cho orca-superpowers-workflow — portable install. Tự chứa đủ để chạy local.superpowers-launcher trên máy mới. 31/10: team-chat bus + team-workflow skill (HOI-15/16).",
   "requires": {
     "claude-code": ">=2.0",
@@ -829,5 +829,5 @@
       "owner": "wakii"
     }
   ],
-  "kitHash": "79653ba4d815452a"
+  "kitHash": "431cfd71c82f2a48"
 }

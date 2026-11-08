@@ -93,6 +93,29 @@ if mine:
         lines.append(f"- {w.get('name', '?')} — {handle}{task}")
 else:
     lines.append("(trống)")
+# B (Wakii 08/11): REG dùng chung các captain session — cảnh báo room khác còn
+# giữ pane sống thay vì im lặng (tránh Captain nhìn nhầm pane room khác).
+try:
+    import subprocess
+    _out = subprocess.run([os.environ.get("ORCA_BIN", "orca"), "terminal", "list", "--json"],
+                          capture_output=True, text=True, timeout=15).stdout
+    _live = {t.get("handle") for t in json.loads(_out).get("result", {}).get("terminals", [])}
+except Exception:
+    _live = None
+other = {}
+for k, v in workers.items():
+    if not isinstance(v, dict):
+        continue
+    r = v.get("room")
+    if not r or r == room or r == "general":
+        continue
+    if _live is not None and k not in _live:
+        continue
+    other[r] = other.get(r, 0) + 1
+if other:
+    lines.append("")
+    for r, n in sorted(other.items()):
+        lines.append(f"⚠ room #{r} đang giữ {n} pane — KHÔNG phải của room này (REG dùng chung)")
 lines.append("")
 
 # 3. Journal — 25 dòng cuối + open items còn mở (liệt kê).
