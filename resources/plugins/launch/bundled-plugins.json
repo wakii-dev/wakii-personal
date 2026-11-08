@@ -4,7 +4,11 @@
     {
       "pluginKey": "wakii.team-chat",
       "path": "wakii.team-chat",
+<<<<<<< HEAD
       "contentHash": "49abb3266b693fa031c25e7cafa09e484996d524410116ee6ef3b8c80770277a"
+=======
+      "contentHash": "de5c2272d09c546a936f981859559f37bf5c027cbc1dbe7765a0e78fae46adbe"
+>>>>>>> features/test
     }
   ]
 }

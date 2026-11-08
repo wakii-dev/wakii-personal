@@ -1,7 +1,7 @@
 {
   "name": "story-team-kit",
-  "version": "2.28.0",
-  "description": "10-agent story team + graph memory cho orca-superpowers-workflow — portable install. Tự chứa đủ để chạy local.superpowers-launcher trên máy mới. 31/10: team-chat bus + team-workflow skill (HOI-15/16). 07/11: team-lookout danger-scan pre-check + team-orch multi-provider --provider (mượn 2 mảnh OMC). 07/11: 4 skill pattern mattpocock in-house — ba-grilling (phỏng vấn design tree), session-handoff, ba-questionnaire (batch tuần CEO), ba-teach-workspace (KB pattern teach) + captain WAIT-WHAT. 07/11: constitution-check lib + skill + marker [CHƯA RỐ] (mượn 2 pattern Spec Kit, CEO duyệt).",
+  "version": "2.25.2",
+  "description": "10-agent story team + graph memory cho orca-superpowers-workflow — portable install. Tự chứa đủ để chạy local.superpowers-launcher trên máy mới. 31/10: team-chat bus + team-workflow skill (HOI-15/16).",
   "requires": {
     "claude-code": ">=2.0",
     "external": {
@@ -614,17 +614,6 @@
       "owner": "wakii"
     },
     {
-      "name": "mobile-dev",
-      "type": "agent",
-      "category": "execution",
-      "inputs": [
-        "task + worktree + brief có DoD"
-      ],
-      "outputs": "DONE/BLOCKED + code trong worktree",
-      "description": "Mobile dev — app Flutter, Dart code, widget tests, build + test emulator/device",
-      "owner": "wakii"
-    },
-    {
       "name": "forge",
       "type": "agent",
       "category": "infra",
@@ -688,13 +677,6 @@
       "description": "umbrella họ team-*: team chat/orch/who/retro — §Đ1a"
     },
     {
-      "name": "team-lookout",
-      "type": "bin",
-      "category": "ops",
-      "owner": "wakii",
-      "description": "Danger-scan briefing + workspace TRƯỚC dispatch unattended (mượn ý omc lookout scan): destructive cmd/secret=high, scope-ngoài-worktree+thiếu-tiêu-chỉ-kiểm-chứng=medium; --strict exit 1 khi có high; --json {findings,exit_code} cho team-orch"
-    },
-    {
       "name": "team-orch",
       "type": "bin",
       "category": "ops",
@@ -715,26 +697,6 @@
       ],
       "outputs": "exit 2 chặn Edit/Write/bash-ghi khi plan-gate open; exit 0 fail-open",
       "description": "Guard G3.5 — chặn-sắt trước khi Captain duyệt [PLAN]; fence theo worktree path"
-    },
-    {
-      "name": "team-usage",
-      "type": "bin",
-      "category": "ops",
-      "owner": "wakii",
-      "description": "Token usage per dispatch từ ledger room (~/.claude/chat/ledger/<room>.jsonl): --top N đắt nhất, --why <pane> phân tích round-trip/blocked — dẫn xuất thuần từ session jsonl, cấm state riêng"
-    },
-    {
-      "name": "token-review",
-      "type": "skill",
-      "category": "ops",
-      "inputs": [
-        "team-usage --top thấy dispatch đốt token bất thường",
-        "blocked/hỏi nhiều quanh 1 worker",
-        "trước khi tái dispatch cùng task"
-      ],
-      "outputs": "đề xuất sửa context pack/brief cho dispatch kế — KHÔNG mở transcript trần",
-      "description": "Token review Captain-centric (port triết lý mate): usage đắt → giả thuyết → sửa brief, không phê worker",
-      "owner": "wakii"
     },
     {
       "name": "team-who",
@@ -826,15 +788,14 @@
       "owner": "wakii"
     },
     {
-      "name": "crew-recovery",
+      "name": "fe-self-verify",
       "type": "skill",
-      "category": "ops",
+      "category": "knowledge",
       "inputs": [
-        "worker im lặng",
-        "pane chết",
-        "tin ⚠️ watchdog"
+        "task FE có phần visual sắp xong",
+        "dev server MF/Storybook per worktree"
       ],
-      "outputs": "ladder 4 bậc state→peek→respawn/adopt→stop cho Captain xử worker kẹt",
+      "outputs": "vòng tự kiểm UI: server chung → orca tab → orca screenshot → đọc ảnh → sửa → chụp lại; DONE UI phải kèm screenshot",
       "owner": "wakii"
     },
     {
@@ -845,55 +806,14 @@
       "description": "Context pack 1 file/room (~/.claude/chat/context/<room>.md): rooms.json + workers sống + journal 25 dòng + open items + 15 tin cuối + Linear — Captain mới restart/nhận room nạp 1 file thay ghép tay 5 nguồn"
     },
     {
-      "name": "frontend-design",
+      "name": "rule-authoring",
       "type": "skill",
       "category": "knowledge",
       "inputs": [
-        "xây UI mới hoặc reshaping UI hiện có"
+        "tạo/thêm rule ECC team-wide hoặc per-project",
+        "tờ khai báo rules/projects/<project>.json cho project mới"
       ],
-      "outputs": "guidance thị giác độc nhất — plan token, typography, tránh mẫu AI sáo mòn",
-      "owner": "wakii"
-    },
-    {
-      "name": "ui-ux-pro-max",
-      "type": "skill",
-      "category": "knowledge",
-      "inputs": [
-        "task UI/UX: plan/build/design/review — website, dashboard, mobile app"
-      ],
-      "outputs": "50 styles · 21 palettes · 50 font pairings · 9 stacks (React/Next/Tailwind/shadcn…)",
-      "owner": "wakii"
-    },
-    {
-      "name": "wakii-tokens-workflow",
-      "type": "skill",
-      "category": "knowledge",
-      "inputs": [
-        "UI task đụng renderer component",
-        "review về restyle/hex hardcode"
-      ],
-      "outputs": "map token↔tình huống + quy trình thêm token (main.css :root/.dark/@theme inline) + checklist dark/light parity + anti-patterns, dẫn nguồn STYLEGUIDE/main.css",
-      "owner": "wakii"
-    },
-    {
-      "name": "electron-renderer",
-      "type": "skill",
-      "category": "knowledge",
-      "inputs": [
-        "task đụng main/preload/renderer hoặc IPC",
-        "cần verify UI Electron không steal focus"
-      ],
-      "outputs": "ranh giới process/IPC + quy tắc preload expose trắng + quy trình debug renderer ẩn ORCA_BACKGROUND_LAUNCH + CDP + bảng bẫy thật (keyboard, keychain, session leak)",
-      "owner": "wakii"
-    },
-    {
-      "name": "fe-self-verify",
-      "type": "skill",
-      "category": "knowledge",
-      "inputs": [
-        "task FE có phần visual sắp xong, trước khi báo DONE UI"
-      ],
-      "outputs": "vòng tự kiểm: tab Orca + screenshot đọc ảnh + DONE kèm evidence",
+      "outputs": "quy trình 5 bước tạo rule chuẩn ECC: scope → viết (1 ý tưởng + ví dụ) → frontmatter paths + link common → đăng ký README/projects/rules-index → review Captain",
       "owner": "wakii"
     },
     {
@@ -902,309 +822,12 @@
       "category": "knowledge",
       "inputs": [
         "sắp sửa/review/test file code — cần rule theo glob",
-        "review diff cần cite rule vi phạm"
+        "review diff cần cite rule vi phạm",
+        "project có rulesDeclaration trong Project Setting — load rule theo tờ đó"
       ],
-      "outputs": "bảng glob → rule ECC trong rules/ + overlay Wakii — load on-demand, không nhét cả bộ vào context",
-      "owner": "wakii"
-    },
-    {
-      "name": "rule-authoring",
-      "type": "skill",
-      "category": "knowledge",
-      "inputs": [
-        "tạo rule mới cho scope team hoặc per-project"
-      ],
-      "outputs": "rule chuẩn ECC + frontmatter paths + tờ khai báo project + đăng ký index",
-      "owner": "wakii"
-    },
-    {
-      "name": "test-authoring",
-      "type": "skill",
-      "category": "knowledge",
-      "inputs": [
-        "viết acceptance test RED có chủ đích trong repo wakii",
-        "review test worker bàn giao"
-      ],
-      "outputs": "quy trình test tên theo hành vi + mock seam vi.hoisted/vi.mock + checklist infra vitest hiện hành + RED-on-baseline phân loại + pattern PENDING SF sau",
-      "owner": "wakii"
-    },
-    {
-      "name": "ba-knowledge-base",
-      "type": "skill",
-      "category": "knowledge",
-      "inputs": [
-        "project mới của BA",
-        "CEO chốt rule/mạch nghiệp vụ mới",
-        "open question được trả lời"
-      ],
-      "outputs": "KB nghiệp vụ 1 file/project (~/.claude/chat/kb/<project>.md) — domain model + thuật ngữ + luồng + quy tắc CEO chốt kèm ngày/nguồn + open questions; không đoán, không ghi secret",
-      "owner": "wakii"
-    },
-    {
-      "name": "ba-confirm-protocol",
-      "type": "skill",
-      "category": "knowledge",
-      "inputs": [
-        "câu hỏi/confirm nghiệp vụ từ Captain"
-      ],
-      "outputs": "trả lời kèm cite nguồn KB (mục/ngày) hoặc 'chưa nắm, đang hỏi CEO' — gom câu hỏi theo chủ đề, CEO trả lời → ghi KB ngay → báo Captain đóng vòng",
-      "owner": "wakii"
-    },
-    {
-      "name": "ba-requirements-authoring",
-      "type": "skill",
-      "category": "knowledge",
-      "inputs": [
-        "yêu cầu CEO cần thành user story",
-        "nguồn quy tắc từ KB"
-      ],
-      "outputs": "user story As a/I want/So that + acceptance criteria Gherkin Given/When/Then đo được (Mason dùng làm acceptance test) + scope IN/OUT + edge cases tách mục; chưa rõ → ba-confirm-protocol trước",
-      "owner": "wakii"
-    },
-    {
-      "name": "ba",
-      "type": "agent",
-      "category": "knowledge",
-      "inputs": [
-        "câu hỏi/confirm nghiệp vụ từ Captain",
-        "yêu cầu CEO cần user stories + acceptance criteria",
-        "yêu cầu mới chưa rõ nghĩa nghiệp vụ"
-      ],
-      "outputs": "trả lời/confirm nghiệp vụ kèm nguồn KB (hoặc 'chưa nắm, đang hỏi CEO') + user story + criteria Gherkin đo được; KHÔNG ĐOÁN — chưa hiểu hỏi CEO",
-      "owner": "wakii"
-    },
-    {
-      "name": "a11y-architect",
-      "type": "agent",
-      "category": "review",
-      "inputs": [
-        "UI component/design-system cần audit accessibility",
-        "design mới cần check WCAG trước build"
-      ],
-      "outputs": "audit WCAG 2.2 (Web + Native) + fixes cho inclusive UX",
-      "description": "Accessibility Architect — WCAG 2.2, dùng chủ động khi thiết kế UI/design system/audit UX",
-      "owner": "wakii"
-    },
-    {
-      "name": "code-simplifier",
-      "type": "agent",
-      "category": "execution",
-      "inputs": [
-        "code mới sửa gần đây cần dọn",
-        "scope refactor chỉ định"
-      ],
-      "outputs": "code refactored rõ ràng/dễ maintain, behavior giữ nguyên",
-      "description": "Simplify + refine code cho clarity/consistency, focus code vừa sửa",
-      "owner": "wakii"
-    },
-    {
-      "name": "doc-updater",
-      "type": "agent",
-      "category": "execution",
-      "inputs": [
-        "codemaps/docs cần cập nhật theo code mới",
-        "README/guides cần cập nhật"
-      ],
-      "outputs": "docs/CODEMAPS/* + README/guides cập nhật khớp code",
-      "description": "Documentation + codemap specialist — backing /update-codemaps, /update-docs",
-      "owner": "wakii"
-    },
-    {
-      "name": "harness-optimizer",
-      "type": "agent",
-      "category": "execution",
-      "inputs": [
-        "cấu hình agent-harness local cần cải thiện reliability/cost",
-        "eval dataset để grading pass@k/pass^k"
-      ],
-      "outputs": "harness config tối ưu theo eval-driven grading (eval-harness skill)",
-      "description": "Cải thiện agent-harness config reliability + cost bằng eval-driven grading",
-      "owner": "wakii"
-    },
-    {
-      "name": "loop-operator",
-      "type": "agent",
-      "category": "ops",
-      "inputs": [
-        "agent loop tự động cần vận hành/giám sát",
-        "loop stall/intervention cần xử lý an toàn"
-      ],
-      "outputs": "loop vận hành + progress monitor + intervention an toàn khi stall",
-      "description": "Vận hành agent loop tự động, monitor progress, intervene an toàn khi loop kẹt",
-      "owner": "wakii"
-    },
-    {
-      "name": "performance-optimizer",
-      "type": "agent",
-      "category": "execution",
-      "inputs": [
-        "code path chậm/bottleneck cần tối ưu",
-        "bundle size/memory/render cần phân tích"
-      ],
-      "outputs": "phân tích bottleneck + tối ưu hiệu năng (profiling, memory leak, render, algorithm)",
-      "description": "Performance analysis + optimization — dùng chủ động khi nghi bottleneck",
-      "owner": "wakii"
-    },
-    {
-      "name": "pr-test-analyzer",
-      "type": "agent",
-      "category": "review",
-      "inputs": [
-        "PR diff cần review test coverage",
-        "test suite cần đánh giá behavioral coverage"
-      ],
-      "outputs": "review chất lượng + độ phủ test PR, nhấn behavioral coverage + prevention bug thật",
-      "description": "Review test coverage PR — chất lượng + completeness",
-      "owner": "wakii"
-    },
-    {
-      "name": "caveman",
-      "type": "skill",
-      "category": "knowledge",
-      "inputs": [
-        "caveman mode",
-        "/caveman",
-        "'be brief'",
-        "worker cần voice terse"
-      ],
-      "outputs": "voice terse mọi response — answer first, fluff die, technical fact giữ nguyên; dừng bằng 'stop caveman'/'normal mode'",
-      "owner": "wakii"
-    },
-    {
-      "name": "caveman-compress",
-      "type": "skill",
-      "category": "knowledge",
-      "inputs": [
-        "memory file dày (CLAUDE.md, todo) cần nén"
-      ],
-      "outputs": "file nén caveman format tiết kiệm input tokens + backup đọc được (gọi model provider đã cấu hình)",
-      "owner": "wakii"
-    },
-    {
-      "name": "lean-build",
-      "type": "skill",
-      "category": "execution",
-      "inputs": [
-        "feature work mới có rủi ro overbuild",
-        "product slice/integration"
-      ],
-      "outputs": "build phạm vi hẹp: reuse repo trước, scope chặt, stop condition ghi rõ trước khi code",
-      "owner": "wakii"
-    },
-    {
-      "name": "surgical-patch",
-      "type": "skill",
-      "category": "execution",
-      "inputs": [
-        "bug fix",
-        "behavior change nhỏ"
-      ],
-      "outputs": "patch ở layer hẹp nhất chịu trách nhiệm — regression proof + giữ behavior lân cận + test đúng phạm vi",
-      "owner": "wakii"
-    },
-    {
-      "name": "verify-and-stop",
-      "type": "skill",
-      "category": "execution",
-      "inputs": [
-        "công việc đã làm cần proof acceptance",
-        "completion check",
-        "gate run cuối"
-      ],
-      "outputs": "chứng minh acceptance conditions bằng lệnh chạy thật, KHÔNG mở rộng phạm vi; xong thì dừng",
-      "owner": "wakii"
-    },
-    {
-      "name": "investigate-first",
-      "type": "skill",
-      "category": "execution",
-      "inputs": [
-        "failure mơ hồ",
-        "hành vi intermittent",
-        "performance regression"
-      ],
-      "outputs": "chẩn đoán trước khi sửa: hypotheses xếp hạng theo evidence, mỗi hypothesis có phép thử",
-      "owner": "wakii"
-    },
-    {
-      "name": "ponytail",
-      "type": "skill",
-      "category": "knowledge",
-      "inputs": [
-        "task code bất kỳ (viết/sửa/refactor/review/chọn dependency)",
-        "'be lazy'",
-        "'simplest solution'"
-      ],
-      "outputs": "lười senior dev: diff nhỏ nhất giải trọn bài, không abstraction/config không ai hỏi; kèm dòng skip/risk cuối reply",
-      "owner": "wakii"
-    },
-    {
-      "name": "ponytail-audit",
-      "type": "skill",
-      "category": "review",
-      "inputs": [
-        "'audit this codebase'",
-        "'find bloat'",
-        "'what can I delete'"
-      ],
-      "outputs": "báo cáo one-shot xếp hạng: bug, lỗ hổng, rủi ro load, code rủi ro thiếu test, path chậm, cái nên xoá/gộp/split",
-      "owner": "wakii"
-    },
-    {
-      "name": "ba-grilling",
-      "type": "skill",
-      "category": "knowledge",
-      "inputs": [
-        "Captain cần CEO chốt nghiệp vụ/decisions",
-        "BA thiếu kiến thức nghiệp vụ"
-      ],
-      "outputs": "rounds card [HỎI] đầy frontier, mỗi câu kèm đề xuất; frontier rỗng + confirm shared understanding rồi mới hành động",
-      "owner": "wakii"
-    },
-    {
-      "name": "session-handoff",
-      "type": "skill",
-      "category": "execution",
-      "inputs": [
-        "Captain restart/chuyển session",
-        "bàn giao worker/room"
-      ],
-      "outputs": "handoff doc ($TMPDIR||/tmp): trạng thái · next steps · suggested skills · redact secrets; tham chiếu path, không trùng specs/KB/rules",
-      "owner": "wakii"
-    },
-    {
-      "name": "ba-questionnaire",
-      "type": "skill",
-      "category": "knowledge",
-      "inputs": [
-        "BA gom open questions KB gửi CEO batch tuần (mô hình C)"
-      ],
-      "outputs": "questionnaire chuẩn most-important-first, nhóm theo theme, nhắm GAP recipient; trả lời về → đóng open question trong KB",
-      "owner": "wakii"
-    },
-    {
-      "name": "ba-teach-workspace",
-      "type": "skill",
-      "category": "knowledge",
-      "inputs": [
-        "BA bắt đầu học project/đề tài mới",
-        "session học định kỳ",
-        "insight cần ghi để session kế tiếp"
-      ],
-      "outputs": "teach workspace cạnh KB project: MISSION.md + learning-records ADR + reference cheat sheets + zone of proximal development",
-      "owner": "wakii"
-    },
-    {
-      "name": "constitution-check",
-      "type": "skill",
-      "category": "knowledge",
-      "inputs": [
-        "Spec/plan do agent generate cần validate trước khi execute",
-        "Spec thiếu thông tin cần CEO quyết"
-      ],
-      "outputs": "{valid, violations, markers} — vi phạm nguyên tắc bất invariant = RED + card [HỎI] từ marker [CHƯA RỐ] (script kit/lib/constitution-check.mjs)",
+      "outputs": "bảng glob → rule ECC trong rules/ + overlay Wakii — load on-demand, không nhét cả bộ vào context; project có rulesDeclaration trong setting thì ưu tiên tờ đó (orca repo show --json), không có thì fallback tờ mẫu rules/projects/",
       "owner": "wakii"
     }
   ],
-  "kitHash": "d1b436a05b800e5d"
+  "kitHash": "feb86cbb81f334e0"
 }
