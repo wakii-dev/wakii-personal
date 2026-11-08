@@ -14,7 +14,7 @@ on:
   push:
     branches: [wakii-dev]
     paths:
-      - ".github/workflows/macos-build.yml"
+      - '.github/workflows/macos-build.yml'
 
 permissions:
   contents: write
@@ -111,6 +111,8 @@ jobs:
           done
 
       - uses: actions/upload-artifact@v4
+        # Artifact chỉ bản trùng release — quota đầy không được fail run (09/11)
+        continue-on-error: true
         with:
           name: wakii-macos
           path: dist/release
