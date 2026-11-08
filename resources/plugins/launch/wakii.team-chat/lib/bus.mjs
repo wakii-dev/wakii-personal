@@ -22,6 +22,11 @@ mkdir(chatDir, { recursive: true }).catch(() => {})
 
 // FIFO 300 tin/room (CEO 3/11): đọc toàn bus, group theo room, giữ 300
 // mới nhất mỗi room — tail tổng = ghép tất cả, sắp theo at.
+// Cap byte JSON dưới ngưỡng slot host PLUGIN_STORAGE_VALUE_MAX_BYTES (256KB,
+// src/shared/plugins/plugin-host-api.ts) — vượt là host từ chối storage.set
+// âm thầm → panel đứng hình từ snapshot cũ (bug 8/11 tối: 4 room × FIFO 300
+// = 295KB bị reject, slot giữ bản 17:22 mãi).
+export const TAIL_MAX_JSON_BYTES = 240 * 1024
 export const readTail = async () => {
   try {
     const raw = await readFile(chatLog, 'utf8')
@@ -43,7 +48,18 @@ export const readTail = async () => {
     result.sort((a, b) => {
       try { return JSON.parse(a).at - JSON.parse(b).at } catch { return 0 }
     })
-    return result
+    // cắt CŨ NHẤT trước khi payload vượt cap — 1 tin tối đa ~4.2KB nên luôn ≥ 1 tin
+    let total = 2
+    let start = 0
+    let overflow = false
+    for (; start < result.length; start++) {
+      total += Buffer.byteLength(result[start]) + 1
+      if (total > TAIL_MAX_JSON_BYTES) {
+        overflow = true
+        break
+      }
+    }
+    return overflow ? result.slice(start) : result
   } catch { return [] }
 }
 

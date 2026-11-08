@@ -444,7 +444,9 @@ export default function activate(orca) {
       if (lastSig !== lastTailSig || tail.length !== lastTailLen) {
         lastTailLen = tail.length
         lastTailSig = lastSig
-        await orca.host.call('storage.set', { key: 'team.chat.tail', value: tail }).catch(() => {})
+        // log thay vì nuốt (bug 8/11: tail vượt cap slot 256KB bị host từ chối
+        // âm thầm suốt 4 tiếng, panel đứng hình không ai biết tại sao)
+        await orca.host.call('storage.set', { key: 'team.chat.tail', value: tail }).catch((e) => orca.log('[tail] publish bị host từ chối: ' + ((e && (e.message || e.error || e)) || e)))
         // Room list cho panel tabs: registry (rooms.json) + mọi channel từng
         // xuất hiện trong tail (room tự phát vẫn hiện tab).
         let rooms = {}

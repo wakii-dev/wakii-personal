@@ -11,7 +11,8 @@ export const UNIT_INCLUDE = [
   'config/scripts/**/*.test.mjs',
   'tests/tools/**/*.test.mjs',
   'tests/e2e/**/*.unit.test.ts',
-  'resources/plugins/launch/wakii.team-chat/kit/lib/**/*.test.mjs'
+  'resources/plugins/launch/wakii.team-chat/kit/lib/**/*.test.mjs',
+  'resources/plugins/launch/wakii.team-chat/lib/**/*.test.mjs'
 ]
 
 export const UNIT_SETUP_FILES = [
