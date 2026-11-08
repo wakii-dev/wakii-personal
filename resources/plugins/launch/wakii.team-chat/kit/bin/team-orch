@@ -41,6 +41,35 @@ repo_of_cwd() { # repoId từ worktree hiện tại qua app — đơn giản ho�
   echo "${TEAM_REPO_ID:-unknown}"
 }
 
+provider_tui() { # provider → regex TUI sẵn sàng của agent CLI (nguồn duy nhất, worker-start + dispatch cùng dùng)
+  case "$1" in
+    codex)  echo 'Codex|OpenAI|╭|⏺|esc to interrupt|no sandbox' ;;
+    gemini) echo 'Gemini|gemini-cli|╭|⏺' ;;
+    cursor) echo 'cursor|Cursor|agent|╭|⏺' ;;
+    *)      echo 'Claude Code|✻|╭|⏺|Esc to interrupt|no auto-accept' ;;
+  esac
+}
+
+room_of_pane() { # pane handle (cả dạng tab:leaf) → room trong REG (rỗng nếu chưa đăng ký)
+  python3 - "$REG" "$1" "$ORCA" <<'PY' 2>/dev/null
+import json, subprocess, sys
+try: reg = json.load(open(sys.argv[1], encoding="utf-8"))
+except Exception: sys.exit(0)
+pane = sys.argv[2]
+if pane and pane not in reg and ':' in pane:
+    tab, leaf = pane.split(':', 1)
+    try:
+        out = subprocess.run([sys.argv[3], 'terminal', 'list', '--json'],
+                             capture_output=True, text=True, timeout=15).stdout
+        for t in json.loads(out).get('result', {}).get('terminals', []):
+            if t.get('tabId') == tab and t.get('leafId') == leaf:
+                pane = t.get('handle', pane); break
+    except Exception: pass
+e = reg.get(pane)
+if isinstance(e, dict): print(e.get("room", ""))
+PY
+}
+
 # ── Registration pane→worker (P0-2): nguồn sự thật cho danh tính + brief ──
 REG="${TEAM_WORKERS_REG:-$HOME/.claude/chat/.workers.json}"
 reg_put() { # pane name worktree task run repo room [provider]
@@ -206,6 +235,128 @@ case "$CMD" in
     echo "RUN=${RUN:-none}  ROOM=#$ROOM_ID (khung chat riêng — panel tự hiện tab)"
     echo "Tiếp: orca worktree create --name $NAME (Captain) → worker-start trong worktree đó"
     ;;
+  dispatch)
+    # Protocol 5 điều (O1+O5 Spec Kit): 1 lệnh = trọn bộ pre/post-flight tự động —
+    # Captain không phải nhớ. Pre-flight: reconcile REG stale → grid đủ ghế →
+    # lock 1-dispatch. Spawn qua worker-start. Post-flight ≤ACK_TIMEOUT giây chờ
+    # 3 bằng chứng (REG · state ready · RECEIPT) — thiếu bằng chứng nào = fail-loud.
+    # Tuning test: TEAM_DISPATCH_ACK_TIMEOUT (giây, default 60).
+    NAME="worker" RAW_NAME="" ROOM_IN="" PROVIDER_IN=""; PASS=()
+    while [ $# -gt 0 ]; do case "$1" in
+      --name) RAW_NAME="$2"; NAME="${2%%-*}"; PASS+=("$1" "$2"); shift 2 ;;
+      --room) ROOM_IN="$2"; PASS+=("$1" "$2"); shift 2 ;;
+      --provider) PROVIDER_IN="$2"; PASS+=("$1" "$2"); shift 2 ;;
+      --background|--dry-run)
+        echo "TỪ CHỐI: $1 mâu thuẫn protocol dispatch (đồng bộ, phải có bằng chứng) — bỏ flag" >&2; exit 2 ;;
+      *) PASS+=("$1"); shift ;;
+    esac; done
+    ROOM_="$ROOM_IN"
+    if [ -z "$ROOM_" ] && [ -n "${ORCA_AGENT_PANE:-}" ]; then ROOM_=$(room_of_pane "$ORCA_AGENT_PANE"); fi
+    [ -n "$ROOM_" ] || { echo "TỪ CHỐI: dispatch cần room — truyền --room hoặc chạy từ pane captain đã đăng ký" >&2; exit 2; }
+    LOGC="${TEAM_CHAT_LOG:-$HOME/.claude/chat/team-chat.jsonl}"
+    # PRE-FLIGHT 1: REG vs pane sống — entry "đang chạy" (không endedAt) mà pane
+    # chết = stale → cảnh báo + đánh dấu endedAt (tự dọn REG, không phải reg-clean tay).
+    PF=$(python3 - "$REG" "$ORCA" "$ROOM_" <<'PY'
+import json, subprocess, sys, time
+reg_p, orca, room = sys.argv[1:4]
+try: reg = json.load(open(reg_p, encoding="utf-8"))
+except Exception: reg = {}
+try:
+    out = subprocess.run([orca, "terminal", "list", "--json"], capture_output=True, text=True, timeout=15).stdout
+    live = {t.get("handle") for t in json.loads(out)["result"]["terminals"]}
+except Exception:
+    print("TERMLIST_FAIL"); sys.exit(0)
+if not live:
+    print("TERMLIST_FAIL"); sys.exit(0)  # app ngủ/list rỗng — không dọn mù (như reg-clean)
+stale = [p for p, e in reg.items() if isinstance(e, dict)
+         and not e.get("endedAt") and p.startswith("term_") and p not in live]
+now = int(time.time() * 1000)
+for p in stale: reg[p]["endedAt"] = now
+if stale:
+    json.dump(reg, open(reg_p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+busy = sum(1 for p, e in reg.items() if isinstance(e, dict)
+           and e.get("room") == room and e.get("name") != "captain"
+           and not e.get("endedAt") and p in live)
+print(len(stale), busy)
+PY
+) || PF="TERMLIST_FAIL"
+    if printf '%s' "$PF" | grep -q TERMLIST_FAIL; then
+      echo "TỪ CHỐI: orca terminal list lỗi — pre-flight không có dữ liệu sống, không dispatch mù" >&2; exit 1
+    fi
+    STALE_N=$(printf '%s' "$PF" | cut -d' ' -f1); BUSY=$(printf '%s' "$PF" | cut -d' ' -f2)
+    [ "$STALE_N" -gt 0 ] && echo "team-orch: ⚠ pre-flight — $STALE_N entry REG stale (đang chạy theo REG nhưng pane chết) → đã đánh dấu endedAt"
+    # PRE-FLIGHT 2: grid còn ≥1 ghế (2×3 = 6).
+    if [ "$BUSY" -ge 6 ]; then
+      echo "TỪ CHỐI: grid đầy — room #$ROOM_ đã 6/6 worker sống, không dispatch được. Cleanup worker xong rồi thử lại." >&2
+      exit 4
+    fi
+    # PRE-FLIGHT 3: CHỈ 1 dispatch tại 1 thời điểm — lock tạo trước spawn, xoá sau RECEIPT (trap EXIT).
+    LOCK="$HOME/.claude/chat/.dispatch.lock"
+    LOCK_STALE_S="${TEAM_DISPATCH_LOCK_STALE:-600}"
+    if [ -f "$LOCK" ]; then
+      LPID=$(cut -d' ' -f1 "$LOCK" 2>/dev/null)
+      LAGE=$(( $(date +%s) - $(cut -d' ' -f2 "$LOCK" 2>/dev/null || echo 0) ))
+      if [ -n "$LPID" ] && kill -0 "$LPID" 2>/dev/null; then
+        echo "TỪ CHỐI: dispatch khác đang chạy (lock PID $LPID) — CHỈ 1 dispatch tại 1 thời điểm" >&2; exit 6
+      elif [ "$LAGE" -lt "$LOCK_STALE_S" ]; then
+        echo "TỪ CHỐI: lock còn mới (${LAGE}s < ${LOCK_STALE_S}s, PID $LPID đã chết) — chờ hết hạn hoặc xoá $LOCK" >&2; exit 6
+      fi
+      echo "team-orch: lock rác (${LAGE}s, PID chết) — phá và tiếp tục"
+    fi
+    ( set -C; printf '%s %s\n' "$$" "$(date +%s)" > "$LOCK" ) 2>/dev/null \
+      || { echo "TỪ CHỐI: tạo lock thất bại — dispatch khác vừa chiếm (race)" >&2; exit 6; }
+    trap 'rm -f "$LOCK"' EXIT
+    # SPAWN: worker-start giữ toàn bộ creation/brief/receipt cũ — dispatch chỉ bọc protocol.
+    T0=$(python3 -c 'import time; print(int(time.time()*1000))')
+    SPAWN_OUT=$("$0" worker-start ${PASS[@]+"${PASS[@]}"} 2>&1) || {
+      echo "$SPAWN_OUT"
+      echo "❌ dispatch THẤT BẠI ở spawn (output worker-start ở trên)" >&2; exit 1; }
+    PANE=$(printf '%s\n' "$SPAWN_OUT" | sed -n 's/.*đăng ký \(term_[0-9a-f-]*\).*/\1/p' | head -1)
+    [ -n "$PANE" ] || {
+      echo "$SPAWN_OUT"
+      echo "❌ dispatch THẤT BẠI — spawn xong nhưng không bóc được pane worker (đăng ký tay: team-orch register)" >&2; exit 1; }
+    # POST-FLIGHT: poll 3 bằng chứng tới ACK_TIMEOUT giây — thiếu = fail-loud.
+    ACK_TIMEOUT="${TEAM_DISPATCH_ACK_TIMEOUT:-60}"
+    TUI=$(provider_tui "${PROVIDER_IN:-claude}")
+    REG_OK=0 READY_OK=0 RCPT_OK=0
+    DEADLINE=$(( $(date +%s) + ACK_TIMEOUT ))
+    while [ "$(date +%s)" -lt "$DEADLINE" ]; do
+      if [ "$REG_OK" -eq 0 ] && grep -q "\"$PANE\":" "$REG" 2>/dev/null; then REG_OK=1; fi
+      if [ "$READY_OK" -eq 0 ] && "$ORCA" terminal read --terminal "$PANE" 2>/dev/null | tail -14 | grep -qE "$TUI"; then READY_OK=1; fi
+      if [ "$RCPT_OK" -eq 0 ]; then
+        RCPT_OK=$(python3 - "$LOGC" "$NAME" "${RAW_NAME:-}" "$ROOM_" "$T0" <<'PY'
+import json, sys
+path, frm, raw, room, t0 = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], int(sys.argv[5])
+ok = False
+try:
+    for l in open(path, encoding="utf-8"):
+        try: m = json.loads(l)
+        except Exception: continue
+        f = m.get("from", "")
+        if (f == frm or (raw and f == raw)) and m.get("channel") == room and int(m.get("at", 0)) >= t0:
+            ok = True; break
+except FileNotFoundError: pass
+print(1 if ok else 0)
+PY
+)
+        [ -n "$RCPT_OK" ] || RCPT_OK=0
+      fi
+      [ "$REG_OK" -eq 1 ] && [ "$READY_OK" -eq 1 ] && [ "$RCPT_OK" -eq 1 ] && break
+      sleep 2
+    done
+    echo "$SPAWN_OUT"
+    E_REG=✗; E_READY=✗; E_RCPT=✗
+    [ "$REG_OK" -eq 1 ] && E_REG=✓
+    [ "$READY_OK" -eq 1 ] && E_READY=✓
+    [ "$RCPT_OK" -eq 1 ] && E_RCPT=✓
+    if [ "$REG_OK" -eq 1 ] && [ "$READY_OK" -eq 1 ] && [ "$RCPT_OK" -eq 1 ]; then
+      echo "✅ dispatched $NAME — REG $E_REG · state ready $E_READY · RECEIPT $E_RCPT"
+    else
+      echo "❌ dispatch TIMEOUT ${ACK_TIMEOUT}s — worker spawned nhưng không ACK đủ — kiểm manual pane $PANE" >&2
+      echo "   bằng chứng: REG $E_REG · state ready $E_READY · RECEIPT $E_RCPT" >&2
+      exit 5
+    fi
+    ;;
   worker-start)
     # Flags của orchestration phải qua nguyên vẹn; mình chỉ bóc thêm giá trị cho marker/events.
     PLAN=0 WT="" NAME="worker" TASK="" REPO="" RUN="" RUN_SET=0 ROOM_FLAG=""; PASS=()
@@ -227,18 +378,15 @@ case "$CMD" in
     # đã chọn THAY vì claude, cùng REG/worktree/brief flow. Preflight fail-loud:
     # CLI thiếu → lỗi RÕ tên provider + hướng dẫn cài, KHÔNG fallback im lặng.
     PROVIDER="${PROVIDER:-claude}"
+    PROVIDER_TUI=$(provider_tui "$PROVIDER")
     case "$PROVIDER" in
       claude) PROVIDER_CLI="claude"; PROVIDER_CMD="claude --dangerously-skip-permissions"
-              PROVIDER_TUI='Claude Code|✻|╭|⏺|Esc to interrupt|no auto-accept'
               PROVIDER_INSTALL="đã có sẵn (claude-code)" ;;
       codex)  PROVIDER_CLI="codex"; PROVIDER_CMD="codex --dangerously-bypass-approvals-and-sandbox"
-              PROVIDER_TUI='Codex|OpenAI|╭|⏺|esc to interrupt|no sandbox'
               PROVIDER_INSTALL="npm i -g @openai/codex && codex login" ;;
       gemini) PROVIDER_CLI="gemini"; PROVIDER_CMD="gemini --yolo"
-              PROVIDER_TUI='Gemini|gemini-cli|╭|⏺'
               PROVIDER_INSTALL="npm i -g @google/gemini-cli && gemini (OAuth lần đầu)" ;;
       cursor) PROVIDER_CLI="cursor-agent"; PROVIDER_CMD="cursor-agent"
-              PROVIDER_TUI='cursor|Cursor|agent|╭|⏺'
               PROVIDER_INSTALL="npm i -g @cursor/agent && cursor-agent login" ;;
       *) echo "TỪ CHỐI: --provider '$PROVIDER' không hỗ trợ — chọn: claude | codex | gemini | cursor" >&2; exit 2 ;;
     esac
@@ -254,24 +402,7 @@ case "$CMD" in
     # CEO ruling: 1 room tối đa 3 worker (terminal grid 3). Đếm worker cùng
     # room (theo pane đăng ký + terminal còn sống) — vượt thì từ chối thẳng.
     if [ -n "${ORCA_AGENT_PANE:-}" ]; then
-      MY_ROOM=$(python3 - "$REG" "$ORCA_AGENT_PANE" "$ORCA" <<'PY' 2>/dev/null
-import json, subprocess, sys
-try: reg = json.load(open(sys.argv[1], encoding="utf-8"))
-except Exception: sys.exit(0)
-pane = sys.argv[2]
-if pane and pane not in reg and ':' in pane:
-    tab, leaf = pane.split(':', 1)
-    try:
-        out = subprocess.run([sys.argv[3], 'terminal', 'list', '--json'],
-                             capture_output=True, text=True, timeout=15).stdout
-        for t in json.loads(out).get('result', {}).get('terminals', []):
-            if t.get('tabId') == tab and t.get('leafId') == leaf:
-                pane = t.get('handle', pane); break
-    except Exception: pass
-e = reg.get(pane) or {}
-print(e.get("room", "") if isinstance(e, dict) else "")
-PY
-)
+      MY_ROOM=$(room_of_pane "$ORCA_AGENT_PANE")
       ROOM_="${ROOM_FLAG:-${MY_ROOM:-}}"
       if [ -n "$ROOM_" ] && [ "$ROOM_" != "general" ]; then
         CNT=$(python3 - "$REG" "$MY_ROOM" "$ORCA" <<'PY' 2>/dev/null
