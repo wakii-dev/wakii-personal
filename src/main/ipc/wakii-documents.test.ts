@@ -128,3 +128,100 @@ describe('decodeWakiiContents', () => {
     expect(payload).toMatchObject({ error: { code: 'schema' } })
   })
 })
+
+describe('decodeWakiiContents — kit outline format', () => {
+  it('decodes a plain 2-space outline into an epic/sf/task/step graph', () => {
+    const outline = [
+      '# wakii-mindmap v1',
+      'room-x (tổng quan)',
+      '  CHỐT HƯỚNG',
+      '    nội bộ không ship',
+      '    slice P1 → P2',
+      '      drill cuối',
+      '  ĐO THÀNH CÔNG',
+      '    cài ≤ 1 buổi'
+    ].join('\n')
+    const payload = decodeWakiiContents('/maps/room-x.wakii', outline)
+    expect('error' in payload).toBe(false)
+    if ('error' in payload) {
+      return
+    }
+    expect(payload.mindmap.meta.generator).toBe('wakii-outline-import')
+    expect(payload.mindmap.meta.story).toBe('room-x')
+    const epic = payload.mindmap.nodes.find((n) => n.id === 'epic')
+    expect(epic).toMatchObject({ kind: 'epic', title: 'room-x (tổng quan)' })
+    const sfs = payload.mindmap.nodes.filter((n) => n.kind === 'sf')
+    expect(sfs.map((n) => n.title)).toEqual(['CHỐT HƯỚNG', 'ĐO THÀNH CÔNG'])
+    expect(sfs.every((n) => n.parent === 'epic')).toBe(true)
+    expect(payload.mindmap.nodes.find((n) => n.title === 'nội bộ không ship')?.kind).toBe('task')
+    // depth ≥ 3 → step, parent về SF (layout contract), edge contains giữ cha thật
+    const drill = payload.mindmap.nodes.find((n) => n.title === 'drill cuối')
+    expect(drill).toMatchObject({ kind: 'step', parent: sfs[0]?.id })
+    const drillEdge = payload.mindmap.edges.find((e) => e.to === drill?.id)
+    expect(drillEdge).toMatchObject({ rel: 'contains' })
+    expect(payload.mindmap.edges.every((e) => e.rel === 'contains')).toBe(true)
+  })
+
+  it('decodes the box-drawing outline captains hand-write (├── │ └──)', () => {
+    const outline = [
+      '# wakii-mindmap v1',
+      'captain-rai (nội bộ)',
+      '├── CHỐT HƯỚNG',
+      '│   ├── nội bộ máy',
+      '│   └── tên agent',
+      '└── ĐO THÀNH CÔNG',
+      '    ├── cài ≤ 1 buổi',
+      '    └── classify đúng 3 nhánh'
+    ].join('\n')
+    const payload = decodeWakiiContents('/maps/rai.wakii', outline)
+    expect('error' in payload).toBe(false)
+    if ('error' in payload) {
+      return
+    }
+    const titles = (kind: string) =>
+      payload.mindmap.nodes.filter((n) => n.kind === kind).map((n) => n.title)
+    expect(payload.mindmap.nodes.find((n) => n.id === 'epic')?.title).toBe('captain-rai (nội bộ)')
+    expect(titles('sf')).toEqual(['CHỐT HƯỚNG', 'ĐO THÀNH CÔNG'])
+    expect(titles('task')).toEqual([
+      'nội bộ máy',
+      'tên agent',
+      'cài ≤ 1 buổi',
+      'classify đúng 3 nhánh'
+    ])
+  })
+
+  it('merges multiple depth-0 roots under one epic titled by file name', () => {
+    const outline = ['# wakii-mindmap v1', 'gốc A', '  con A1', 'gốc B', '  con B1'].join('\n')
+    const payload = decodeWakiiContents('/maps/flat.wakii', outline)
+    expect('error' in payload).toBe(false)
+    if ('error' in payload) {
+      return
+    }
+    expect(payload.mindmap.nodes.find((n) => n.id === 'epic')?.title).toBe('flat')
+    expect(payload.mindmap.nodes.filter((n) => n.kind === 'sf').map((n) => n.title)).toEqual([
+      'gốc A',
+      'gốc B'
+    ])
+  })
+
+  it('still errors for text without the outline header or with no outline lines', () => {
+    expect(decodeWakiiContents('/maps/nope.wakii', 'chỉ là text thường')).toMatchObject({
+      error: { code: 'schema' }
+    })
+    expect(
+      decodeWakiiContents('/maps/empty.wakii', '# wakii-mindmap v1\n\n# ghi chú')
+    ).toMatchObject({
+      error: { code: 'schema' }
+    })
+  })
+
+  it('keeps JSON winning: valid schema-v1 documents do not take the outline path', () => {
+    const payload = decodeWakiiContents('/maps/valid.wakii', validWakiiJson)
+    expect(payload).toEqual({
+      path: '/maps/valid.wakii',
+      mindmap: expect.objectContaining({
+        meta: expect.objectContaining({ generator: 'story-mindmap 1.0.0' })
+      })
+    })
+  })
+})

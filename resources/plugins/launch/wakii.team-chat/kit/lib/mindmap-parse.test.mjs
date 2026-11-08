@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { parseMindmap } from './mindmap-parse.mjs'
+import { parseMindmap, parseOutlineLine } from './mindmap-parse.mjs'
 
 // Fixture = nguyên văn docs/mindmap.wakii thật (room #orca-test, mindmap
 // GitLens-parity). Checkout wakii-dev không có file này (untracked, chỉ sống
@@ -102,7 +102,62 @@ describe('parseMindmap', () => {
     expect(withFixture('# wakii-mindmap v1\n\n', parseMindmap)).toBeNull()
   })
 
+  it('file chỉ còn comment dòng # → null (comment bị bỏ như room-embed)', () => {
+    expect(withFixture('# wakii-mindmap v1\n# ghi chú riêng\n', parseMindmap)).toBeNull()
+  })
+
   it('file thiếu → null, không throw', () => {
     expect(parseMindmap(join(tmpdir(), `khong-ton-tai-${Date.now()}.wakii`))).toBeNull()
+  })
+})
+
+describe('parseOutlineLine — biến thể box-drawing (bug 8/11)', () => {
+  it('độ sâu từ cột tiếp diễn │ + connector ├──/└──, bóc ký tự vẽ khỏi text', () => {
+    expect(parseOutlineLine('captain-rai (nội bộ)')).toEqual({ depth: 0, text: 'captain-rai (nội bộ)' })
+    expect(parseOutlineLine('├── CHỐT HƯỚNG')).toEqual({ depth: 1, text: 'CHỐT HƯỚNG' })
+    expect(parseOutlineLine('│   ├── Nội bộ máy Wakii')).toEqual({ depth: 2, text: 'Nội bộ máy Wakii' })
+    expect(parseOutlineLine('│   └── Tên agent: captain-rai')).toEqual({ depth: 2, text: 'Tên agent: captain-rai' })
+    expect(parseOutlineLine('    ├── Cài ≤ 1 buổi')).toEqual({ depth: 2, text: 'Cài ≤ 1 buổi' })
+    expect(parseOutlineLine('│       └── drill sâu')).toEqual({ depth: 3, text: 'drill sâu' })
+    expect(parseOutlineLine('└── ĐO THÀNH CÔNG')).toEqual({ depth: 1, text: 'ĐO THÀNH CÔNG' })
+  })
+
+  it('giữ nguyên semantics outline thường (thụt lề 2 space)', () => {
+    expect(parseOutlineLine('gốc')).toEqual({ depth: 0, text: 'gốc' })
+    expect(parseOutlineLine('  nhánh')).toEqual({ depth: 1, text: 'nhánh' })
+    expect(parseOutlineLine('    con')).toEqual({ depth: 2, text: 'con' })
+    expect(parseOutlineLine('# wakii-mindmap v1')).toBeNull()
+    expect(parseOutlineLine('   ')).toBeNull()
+  })
+
+  it('cây box-drawing cho cấu trúc giống outline thường tương ứng', () => {
+    const boxDrawing = `# wakii-mindmap v1
+wakii-rai (bản custom)
+├── CHỐT HƯỚNG
+│   ├── Branch riêng — zero-touch
+│   └── Instance cách ly
+├── ĐO THÀNH CÔNG
+│   ├── zero-touch đo được
+└── ĐANG CHỜ
+    ├── Ticket thử
+`
+    const plain = `# wakii-mindmap v1
+wakii-rai (bản custom)
+  CHỐT HƯỚNG
+    Branch riêng — zero-touch
+    Instance cách ly
+  ĐO THÀNH CÔNG
+    zero-touch đo được
+  ĐANG CHỜ
+    Ticket thử
+`
+    const boxTree = withFixture(boxDrawing, parseMindmap)
+    const plainTree = withFixture(plain, parseMindmap)
+    expect(boxTree).toEqual(plainTree)
+    expect(plainTree.children.map((c) => c.text)).toEqual(['CHỐT HƯỚNG', 'ĐO THÀNH CÔNG', 'ĐANG CHỜ'])
+    expect(plainTree.children[0].children.map((c) => c.text)).toEqual([
+      'Branch riêng — zero-touch',
+      'Instance cách ly'
+    ])
   })
 })
