@@ -134,7 +134,9 @@ export function createSupervisor(orca, deps = {}) {
             const tPath = String(t.worktreePath || '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
             const title = String(t.title || '').toLowerCase()
             const wtMatch = normWt !== '' && tPath === normWt
-            const titleMatch = title.includes('captain') && title.includes(roomId.toLowerCase().split('-')[0])
+            // Khớp nguyên roomId — phân đoạn đầu là tên repo, khớp lỏng sẽ nhận
+            // captain của room khác cùng repo (bug 8/11).
+            const titleMatch = title.includes('captain') && title.includes(roomId.toLowerCase())
             if (!wtMatch && !titleMatch) continue
             reg[handle] = { name: 'captain', worktree: wt, task: '', run: '', repo: roomEntry.repo || '', room: roomId, at: Date.now() }
             supervisorMisses.delete(handle)

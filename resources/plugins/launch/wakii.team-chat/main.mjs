@@ -261,7 +261,9 @@ export default function activate(orca) {
               const workersPath = join(chatDir, '.workers.json')
               let reg = {}
               try { reg = JSON.parse(await readFile(workersPath, 'utf8')) } catch { /* chưa có */ }
-              for (const pane of Object.keys(reg).filter((p) => reg[p] && reg[p].name === 'captain')) delete reg[pane]
+              // Chỉ gỡ captain của room trong lệnh — gỡ hết mọi room làm captain
+              // room cũ mất registration rồi trỏ về captain room khác (bug 8/11).
+              for (const pane of Object.keys(reg).filter((p) => reg[p] && reg[p].name === 'captain' && (reg[p].room || 'general') === room)) delete reg[pane]
               let note = ''
               if (ccReq.action === 'adopt' && /^term_[A-Za-z0-9-]+$/.test(ccReq.pane || '')) {
                 let wt = ''

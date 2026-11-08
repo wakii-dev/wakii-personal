@@ -48,13 +48,16 @@ PY
   fi
 fi
 
-# Dọn registration captain cũ (chết/theo yêu cầu force) trước khi đăng ký mới.
-python3 - "$HOME/.claude/chat/.workers.json" <<'PY'
-import json, sys, os
-p = sys.argv[1]
+# Dọn registration captain cũ của CHỈ room này (chết/force) — đụng captain room
+# khác làm mọi room cũ trỏ về captain room mới (bug 8/11).
+python3 - "$HOME/.claude/chat/.workers.json" "${ROOM:-general}" <<'PY'
+import json, sys
+p, room = sys.argv[1], sys.argv[2]
 try: reg = json.load(open(p, encoding="utf-8"))
 except Exception: reg = {}
-for pane in [k for k, e in reg.items() if isinstance(e, dict) and e.get("name") == "captain"]:
+for pane in [k for k, e in reg.items()
+             if isinstance(e, dict) and e.get("name") == "captain"
+             and (e.get("room") or "general") == room]:
     reg.pop(pane)
 json.dump(reg, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 PY
