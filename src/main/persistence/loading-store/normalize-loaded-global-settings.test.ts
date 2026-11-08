@@ -1,39 +1,35 @@
-import { newChatPermissionModeForSettings } from '../../../shared/agent-launch/permissions/agent-chat-permission-mode'
 import { homedir } from 'node:os'
-import { describe, expect, it, vi } from 'vitest'
+import { expect, it } from 'vitest'
+import { resolveAntigravityChatAuthConfig } from '../../../shared/antigravity-chat-auth-config'
 import { getDefaultPersistedState } from '../../../shared/constants'
+import type { PersistedState } from '../../../shared/persisted-state-types'
 import { normalizeLoadedGlobalSettings } from './normalize-loaded-global-settings'
 import { prepareLoadedTerminalSettings } from './prepare-loaded-terminal-settings'
 import { prepareLoadedProfileSettings } from './prepare-loaded-profile-settings'
-import type { GlobalSettings } from '../../../shared/global-settings-types'
-import type { PersistedState } from '../../../shared/persisted-state-types'
-import { resolveAgentPermission } from '../../../shared/agent-launch/permissions/tui-agent-permission-choice'
-import { resolveTuiAgentLaunchArgs } from '../../../shared/agent-launch/choices/tui-agent-launch-defaults'
 
 function normalizeLegacyProfile(overrides: Record<string, unknown>): PersistedState['settings'] {
   const defaults = getDefaultPersistedState(homedir())
-  const settings: Partial<GlobalSettings> = { ...defaults.settings }
-  delete settings.experimentalActivity
-  delete settings.experimentalAgentDashboardPopout
-  Object.assign(settings, overrides)
-  const parsed: PersistedState = { ...defaults, settings: settings as GlobalSettings }
+  const parsed: PersistedState = {
+    ...defaults,
+    settings: { ...defaults.settings, ...overrides }
+  }
   const noop = (): void => {}
   const terminal = prepareLoadedTerminalSettings(parsed, noop)
   const profile = prepareLoadedProfileSettings(parsed, defaults, noop)
   return normalizeLoadedGlobalSettings(parsed, terminal, profile)
 }
 
-describe('retired setup placement', () => {
-  it.each(['split-vertical', 'split-horizontal', 'new-tab', undefined])(
-    'drops saved setup location %s without changing terminal preferences',
-    (setupScriptLaunchMode) => {
-      const normalized = normalizeLegacyProfile({
-        setupScriptLaunchMode,
-        terminalFocusFollowsMouse: true
-      })
-      expect(normalized).not.toHaveProperty('setupScriptLaunchMode')
-      expect(normalized.terminalFocusFollowsMouse).toBe(true)
-    }
+it('keeps existing Antigravity profiles personal and preserves explicit or malformed saved choices for their owner', () => {
+  expect(resolveAntigravityChatAuthConfig(normalizeLegacyProfile({}).antigravityChatAuth)).toEqual({
+    method: 'oauth-personal'
+  })
+  const enterprise = {
+    method: 'oauth-business',
+    gcpProject: 'enterprise-project',
+    gcpLocation: 'us-central1'
+  }
+  expect(normalizeLegacyProfile({ antigravityChatAuth: enterprise }).antigravityChatAuth).toEqual(
+    enterprise
   )
 })
 

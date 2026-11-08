@@ -11,6 +11,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { WorktreeOpenInMenuItems } from '@/components/sidebar/workspace-actions/open/WorktreeOpenInMenu'
 import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/utils'
 
 type FileExplorerToolbarProps = {
@@ -68,6 +69,7 @@ export function FileExplorerToolbar({
   onStartNewFile,
   onStartNewFolder
 }: FileExplorerToolbarProps): React.JSX.Element {
+  const t = useTranslate()
   return (
     <div className="flex h-8 min-h-8 items-center gap-2 border-b border-border px-2">
       <span
@@ -130,7 +132,7 @@ export function FileExplorerToolbar({
               'text-muted-foreground hover:text-foreground',
               !canCollapseAll && 'cursor-not-allowed opacity-50'
             )}
-            aria-label={translate(
+            aria-label={t(
               'auto.components.right.sidebar.FileExplorerToolbar.6026b16950',
               'Collapse All'
             )}
@@ -148,10 +150,7 @@ export function FileExplorerToolbar({
           </Button>
         </TooltipTrigger>
         <TooltipContent side="bottom" sideOffset={4}>
-          {translate(
-            'auto.components.right.sidebar.FileExplorerToolbar.6026b16950',
-            'Collapse All'
-          )}
+          {t('auto.components.right.sidebar.FileExplorerToolbar.6026b16950', 'Collapse All')}
         </TooltipContent>
       </Tooltip>
       <Tooltip>
@@ -164,7 +163,7 @@ export function FileExplorerToolbar({
               'text-muted-foreground hover:text-foreground',
               !canRefresh && 'cursor-not-allowed opacity-50'
             )}
-            aria-label={translate(
+            aria-label={t(
               'auto.components.right.sidebar.FileExplorerToolbar.d95e30fe28',
               'Refresh Explorer'
             )}
@@ -186,10 +185,7 @@ export function FileExplorerToolbar({
           </Button>
         </TooltipTrigger>
         <TooltipContent side="bottom" sideOffset={4}>
-          {translate(
-            'auto.components.right.sidebar.FileExplorerToolbar.d95e30fe28',
-            'Refresh Explorer'
-          )}
+          {t('auto.components.right.sidebar.FileExplorerToolbar.d95e30fe28', 'Refresh Explorer')}
         </TooltipContent>
       </Tooltip>
       <DropdownMenu>
@@ -201,7 +197,7 @@ export function FileExplorerToolbar({
                 variant="ghost"
                 size="icon-xs"
                 className="text-muted-foreground hover:text-foreground"
-                aria-label={translate(
+                aria-label={t(
                   'auto.components.right.sidebar.FileExplorerToolbar.31b4c3195d',
                   'More Explorer Actions'
                 )}
@@ -211,7 +207,7 @@ export function FileExplorerToolbar({
             </DropdownMenuTrigger>
           </TooltipTrigger>
           <TooltipContent side="bottom" sideOffset={4}>
-            {translate(
+            {t(
               'auto.components.right.sidebar.FileExplorerToolbar.31b4c3195d',
               'More Explorer Actions'
             )}
@@ -219,17 +215,14 @@ export function FileExplorerToolbar({
         </Tooltip>
         <DropdownMenuContent align="end" className="min-w-[12rem]">
           <DropdownMenuCheckboxItem checked={showDotfiles} onCheckedChange={onToggleDotfiles}>
-            {translate(
-              'auto.components.right.sidebar.FileExplorerToolbar.78f133232c',
-              'Show Dotfiles'
-            )}
+            {t('auto.components.right.sidebar.FileExplorerToolbar.78f133232c', 'Show Dotfiles')}
           </DropdownMenuCheckboxItem>
           {showGitIgnoredFilesToggle ? (
             <DropdownMenuCheckboxItem
               checked={showGitIgnoredFiles}
               onCheckedChange={onToggleGitIgnoredFiles}
             >
-              {translate(
+              {t(
                 'auto.components.right.sidebar.FileExplorerToolbar.d238264654',
                 'Show Git Ignored Files'
               )}

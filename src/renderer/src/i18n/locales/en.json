@@ -1,5 +1,11 @@
 {
   "agentLaunch": {
+    "connectSsh": "Connect to this workspace’s SSH host, then try again.",
+    "sshUnavailable": "Terminal launch is unavailable on this SSH host. Open a terminal in the workspace and start the agent there.",
+    "reconnectServer": "Reconnect to this workspace’s Wakii server, then try again.",
+    "updateServer": "Update Wakii on this workspace’s server, then try again.",
+    "checkSettings": "Check the agent’s launch settings, then try again.",
+    "invalidArgs": "The CLI arguments for {{value0}} have an unclosed quote. Fix them, then try again.",
     "terminalPreparationFailed": "Couldn't open a terminal for {{value0}}. Check the workspace connection and agent settings, then try again.",
     "terminalPromptFailed": "Wakii opened a terminal for {{value0}}, but could not pass it your prompt. Send the prompt in that terminal.",
     "opencode": {
@@ -218,7 +224,10 @@
       "title": "Run {{distro}} as a host (recommended)",
       "why": "Git, files and terminals then run natively in Linux instead of across the Windows file share.",
       "accept": "Run as host",
-      "projectNotFound": "Could not find the added project to move. Use \"Move to {{distro}} host…\" on the project in the sidebar."
+      "projectNotFound": "Could not find the added project to move. Use \"Move to {{distro}} host…\" on the project in the sidebar.",
+      "existingTitle": "Add on the {{distro}} host (recommended)",
+      "existingWhy": "{{distro}} already runs as a host, so Git, files and terminals run natively in Linux instead of across the Windows file share.",
+      "existingAccept": "Add on host"
     }
   },
   "app": {
@@ -459,6 +468,7 @@
         "importFailedTryClosing": "Could not import cookies from {{browser}}. Try closing {{browser}} first.",
         "importFailedWithLog": "Could not import cookies from {{browser}}: {{detail}}. Details were written to {{logPath}}.",
         "safariFullDiskAccess": "macOS denied access to Safari cookies. Grant Full Disk Access to Wakii in System Settings → Privacy & Security → Full Disk Access.",
+        "macFullDiskAccess": "macOS denied access to {{browser}} cookies. Grant Full Disk Access to Wakii in System Settings → Privacy & Security → Full Disk Access, then restart Wakii.",
         "connectionEnded": "The connection to this server ended during the import. Reconnect and try again.",
         "serverRepaired": "This server was re-paired during the import. Try again."
       },
@@ -468,6 +478,24 @@
         "imported_one": "Imported {{count}} cookie for {{domains}}. Reload the page to use them.",
         "imported_other": "Imported {{count}} cookies for {{domains}}. Reload the page to use them.",
         "failed": "Cookie import failed: {{reason}}"
+      }
+    },
+    "passwords": {
+      "savePrompt": {
+        "open": "Saved password offer",
+        "updateTitle": "Update password?",
+        "saveTitle": "Save password?",
+        "username": "Username",
+        "password": "Password",
+        "never": "Never for this site",
+        "notNow": "Not now",
+        "update": "Update",
+        "save": "Save"
+      },
+      "fill": {
+        "noUsername": "(no username)",
+        "title": "Saved logins",
+        "otherLogins": "Other logins on this site"
       }
     }
   },
@@ -514,6 +542,17 @@
   },
   "settings": {
     "chat": {
+      "launch": {
+        "on": "Chat UI is on",
+        "off": "Chat UI is off",
+        "agents": "Default launch mode per agent",
+        "agentsDescription": "Choose whether each agent opens in Chat UI or its CLI.",
+        "chatDescription": "New agents will launch in chat mode by default.",
+        "cliDescription": "New agents will launch as CLI by default.",
+        "turnOn": "Turn on",
+        "turnOff": "Turn off",
+        "toggle": "Use Chat UI by default"
+      },
       "permissionsAgentsLink": "Settings → Agents",
       "permissionsTitle": "Permissions for new chats",
       "permissionsDescription": "New chats only. Agent-specific defaults are in Settings → Agents.",
@@ -539,9 +578,9 @@
         "searchAgents": "agents",
         "searchCli": "CLI",
         "searchTerminal": "terminal",
+        "antigravityAccount": "Account",
         "antigravityDescription": "Antigravity chats run a server Wakii downloads to this host, separate from the agy CLI.",
         "antigravityNotSignedIn": "Not signed in. Chats need an Antigravity sign-in, separate from your agy terminal account.",
-        "antigravityAccount": "Account",
         "antigravitySignInNeeded": "Chats need an Antigravity sign-in, separate from your agy terminal account."
       },
       "permissionsDescriptionOwnAgents": "New chats follow each agent’s permission in Settings → Agents."
@@ -641,7 +680,8 @@
         "antigravityToggleDescription": "Show Antigravity subscription usage for the active workspace.",
         "grokToggleDescription": "Show Grok subscription credit usage when signed in via Grok CLI.",
         "cursorToggleDescription": "Show Cursor plan usage when signed in through cursor-agent or Cursor IDE.",
-        "zcodeToggleDescription": "Show ZCode Coding Plan quota usage."
+        "zcodeToggleDescription": "Show ZCode Coding Plan quota usage.",
+        "museToggleDescription": "Show Muse subscription quota from the Muse CLI."
       },
       "menuBarIcon": {
         "title": "Show Menu Bar Icon",
@@ -707,6 +747,23 @@
           "performance": "performance",
           "remote": "remote",
           "gpu": "gpu"
+        }
+      },
+      "appIcon": {
+        "importCustom": "Custom…",
+        "replaceCustom": "Replace custom icon…",
+        "removeCustom": "Remove custom icon",
+        "customKeyword": "custom",
+        "importKeyword": "import",
+        "importErrors": {
+          "unsupportedFormat": "Unsupported image. Pick a PNG or JPEG file.",
+          "unreadable": "Could not read the selected file.",
+          "tooLarge": "Image is larger than {{max}} MB.",
+          "notSquare": "App icons must be square.",
+          "tooSmall": "Image must be at least {{min}}×{{min}} pixels.",
+          "tooBig": "Image must be at most {{max}}×{{max}} pixels.",
+          "undecodable": "Could not decode the selected image.",
+          "saveFailed": "Could not save the custom icon."
         }
       }
     },
@@ -818,6 +875,87 @@
           "browse": "Browse the Chrome Web Store",
           "openFailed": "Open a workspace to browse the Chrome Web Store."
         }
+      },
+      "passwords": {
+        "searchKeywords": {
+          "passwords": "passwords",
+          "autofill": "autofill",
+          "vault": "vault",
+          "logins": "logins",
+          "import": "import",
+          "csv": "csv",
+          "touchId": "touch id"
+        },
+        "authFailed": "Could not confirm it was you",
+        "copied": "Password copied. Wakii clears it from the clipboard in 2 minutes.",
+        "search": "Search {{count}} passwords",
+        "add": "Add",
+        "noMatches": "No saved passwords match.",
+        "noUsername": "(no username)",
+        "edit": "Edit",
+        "copy": "Copy password",
+        "delete": "Delete…",
+        "neverHeading": "Never saved for {{count}} sites",
+        "removeNever": "Remove",
+        "importFailed": "Could not import passwords",
+        "importDuplicates": "{{count}} already saved",
+        "importConflicts": "{{count}} kept because a different password is saved",
+        "importInvalid": "{{count}} unreadable rows",
+        "importUndecryptable": "{{count}} protected by the browser; export a CSV from it instead",
+        "imported": "Imported {{count}} passwords",
+        "deleteAllConfirmTitle": "Delete all password data?",
+        "deleteAllConfirmDescription": "Every saved password in the {{profile}} profile is permanently deleted. This can’t be undone.",
+        "deleteAll": "Delete data",
+        "deletedAll": "Password data deleted",
+        "form": {
+          "invalidSite": "Enter a website address, like example.com.",
+          "invalidPassword": "Enter a password.",
+          "duplicate": "A password for this username is already saved for this site.",
+          "unavailable": "Could not save this password.",
+          "editTitle": "Edit password",
+          "addTitle": "Add password",
+          "site": "Site",
+          "sitePlaceholder": "example.com",
+          "username": "Username",
+          "password": "Password",
+          "currentHint": "Save the password you use on this site today.",
+          "note": "Note",
+          "cancel": "Cancel",
+          "save": "Save",
+          "description": "Wakii fills it when you pick it under a sign-in field on this site.",
+          "usernamePlaceholder": "Email or username",
+          "addNote": "Add a note"
+        },
+        "hide": "Hide password",
+        "show": "Show password",
+        "offerToSave": "Offer to save passwords",
+        "offerToSaveDescription": "After you sign in to a site in Wakii’s browser, offer to save the login.",
+        "fillReauth": "Ask for Touch ID before filling",
+        "fillReauthDescription": "For a shared computer. Showing or copying a password already asks.",
+        "noReauth": "This computer can’t confirm it’s you with Touch ID, so passwords show and fill without a check.",
+        "reauthUnavailable": "Touch ID can’t be used right now, so Wakii won’t show, copy or fill a password that needs it.",
+        "import": "Import",
+        "importCsv": "From a CSV file…",
+        "deleteAllTitle": "Delete all password data",
+        "deleteAllDescription": "Every saved password, note and never-save site in the {{profile}} profile.",
+        "empty": "Wakii offers to save a login after you sign in. You can also bring them from another browser or a CSV file.",
+        "account": "{{username}} on {{site}}",
+        "lastUsed": "Used {{when}}",
+        "copyFor": "Copy password for {{account}}",
+        "editFor": "Edit {{account}}",
+        "moreActions": "More actions for {{account}}",
+        "accountCount": "{{count}} accounts",
+        "deleteConfirmTitle": "Delete the {{site}} password for {{username}}?",
+        "deleteConfirmDescription": "Wakii won’t fill it anymore. This can’t be undone.",
+        "deleteConfirm": "Delete",
+        "profileDescription": "Saved logins for the {{profile}} profile. Wakii fills one only when you pick it under a sign-in field.",
+        "unavailableTitle": "Saved passwords are off on this computer",
+        "emptyTitle": "No saved passwords yet",
+        "searchLabel": "Search passwords",
+        "deleteAllAction": "Delete…",
+        "title": "Passwords",
+        "description": "Saved logins for Wakii’s browser: add, import, edit and delete them.",
+        "httpSuffix": " · http"
       }
     },
     "agents": {
@@ -916,7 +1054,9 @@
       "defaultSurfaceKeptChat_other": "{{agents}} stay as chats, as you set.",
       "defaultSurfaceSetAllChat": "Set all to Chat",
       "defaultSurfaceSetAllTerminal": "Set all to Terminal",
-      "sameAsChoice": "Same as {{agent}} · {{choice}}"
+      "sameAsChoice": "Same as {{agent}} · {{choice}}",
+      "chatUnavailableOnWindows": "{{value0}} Chat isn't available on Windows yet, so {{value0}} opens in a terminal on this host. Chats on a macOS or Linux host still work.",
+      "undetectedCommandHint": "If the {{agent}} CLI is installed outside PATH, enter the full path to its executable on this host."
     },
     "followSymlinkedDirectoriesKeywords": {
       "symlink": "symlink",
@@ -935,7 +1075,6 @@
       "actionModel": {
         "on": "On",
         "off": "Off",
-        "invalidArgs": "The CLI arguments for {{value0}} are invalid. Fix them in Settings → Source Control AI.",
         "model": "Model",
         "effort": "Effort",
         "agentDefault": "Agent default",
@@ -945,7 +1084,8 @@
         "terminalsOnly": "Applies to terminals only",
         "extraArgs": "Extra CLI arguments",
         "launchOptions": "Model and permissions",
-        "savedLaunchOptions": "Saved options: {{value0}}. Older servers use their own permission settings."
+        "savedLaunchOptions": "Saved options: {{value0}}. Older servers use their own permission settings.",
+        "invalidArgs": "The CLI arguments for {{value0}} are invalid. Fix them in Settings → Source Control AI."
       },
       "actionPermissions": {
         "sameAsAgent": "Same as {{agent}}"
@@ -1003,13 +1143,15 @@
         "keyword": {
           "windsurf": "windsurf",
           "devin": "devin",
-          "devinDesktop": "devin desktop"
+          "devinDesktop": "devin desktop",
+          "antigravity": "antigravity"
         }
       }
     },
     "openInApp": {
       "preset": {
-        "devinDesktop": "Devin Desktop"
+        "devinDesktop": "Devin Desktop",
+        "antigravityIde": "Antigravity IDE"
       }
     },
     "network": {
@@ -1026,14 +1168,15 @@
         "parakeetV2": "English only. Faster than v3 with similar accuracy. Punctuation and capitalization.",
         "zipformerBilingual": "Chinese + English with code-switching. Low-latency real-time streaming.",
         "paraformerBilingual": "Chinese (Mandarin + dialects) + English. Strong on accented and regional Chinese.",
-        "zipformerStreamingEn": "English only. Lightweight 20M-param model, good balance of speed and size.",
+        "zipformerStreamingEnRetired": "No longer offered: it drops the start of sentences. Delete it to free up space.",
         "zipformerStreamingZh": "Chinese only. Ultra-lightweight 14M-param model, ideal for low-resource devices.",
         "zipformerStreamingKo": "Korean only. Low-latency real-time streaming.",
         "parakeetJa": "Japanese only. Trained on 35k+ hours of natural speech. Punctuation included.",
         "whisperTiny": "90+ languages. Lower accuracy than Parakeet but broadest language coverage.",
         "senseVoice": "Chinese, English, Japanese, Korean, and Cantonese with automatic language detection.",
         "gpt4oMiniTranscribe": "Cloud transcription with strong accuracy and low cost. Requires an OpenAI API key.",
-        "gpt4oTranscribe": "Cloud transcription with higher accuracy. Requires an OpenAI API key."
+        "gpt4oTranscribe": "Cloud transcription with higher accuracy. Requires an OpenAI API key.",
+        "zipformerStreamingEn": "English only. Lightweight 20M-param model, good balance of speed and size."
       }
     },
     "diagnostics": {
@@ -1074,7 +1217,50 @@
         "acrylic": "acrylic"
       },
       "windowsUnsupported": "Requires Windows 11 version 22H2 or later."
-    }
+    },
+    "updateDelay": {
+      "title": "Update Delay",
+      "description": "Wait this many days after a release is published before Wakii offers it.",
+      "info": "About Update Delay",
+      "none": "None",
+      "availableSoon": "Available to you {{relative}}",
+      "availableOn": "Available to you {{date}} ({{relative}})",
+      "clearedTitle": "Wakii {{version}} is ready",
+      "heldTitle": "Wakii {{version}} is on hold",
+      "released": "Released {{released}}",
+      "progress": "Time until Wakii {{version}} is available",
+      "skipDelayOnceHint": "Check for this release now. Your delay setting stays the same.",
+      "skipDelayOnce": "Skip Delay Once",
+      "upToDateWithHeld": "You’re up to date. A newer release is on hold until {{date}}.",
+      "heldReleaseReady": "A newer release is ready. Check for updates to get it.",
+      "keywordDelay": "delay",
+      "keywordCooldown": "cooldown",
+      "keywordSecurity": "security"
+    },
+    "editorFormatOnSave": {
+      "title": "Format on Save",
+      "description": "Format text before manual saves and auto save. Configure a formatter command in Settings > Projects. Off by default.",
+      "keywords": "formatter format on save prettier biome gofmt"
+    },
+    "editorInsertFinalNewline": {
+      "title": "Insert Final Newline",
+      "description": "Add a line break when saving a non-empty code file that does not end with one. Off by default.",
+      "keywordNewline": "newline",
+      "keywordEndOfFile": "end of file"
+    },
+    "repositoryFormatter": {
+      "title": "Formatter Command",
+      "description": "Use this project’s formatter for Format on Save.",
+      "saveFailed": "Could not save formatter settings.",
+      "command": "Command",
+      "commandHelp": "Runs on the file’s host in the workspace root. Reads the buffer from stdin and must print only formatted text to stdout. Use ${file} or ${relativeFile} for the path. Arguments are passed directly, without a shell. Do not use --write. Leave empty to disable for this project.",
+      "include": "Include globs (one per line)",
+      "includeHelp": "Match paths relative to the workspace root. No matching glob means no formatting. * and ** skip dot-prefixed names; list them explicitly, e.g. .github/**/*.yml. Enable Format on Save in General > Editor to use this command.",
+      "saving": "Saving…",
+      "save": "Save formatter",
+      "placeholder": "npx --no-install prettier --stdin-filepath \"${file}\""
+    },
+    "experimental": {}
   },
   "menu": {
     "checkForUpdates": "Check for Updates...",
@@ -1108,7 +1294,8 @@
     "copy": "Copy",
     "selectAll": "Select All",
     "quitAndStopAllSessions": "Quit Completely...",
-    "quitAndStopAllSessionsTooltip": "Also stops every terminal session, including running agents. Plain Quit keeps them running so Wakii reattaches on next launch."
+    "quitAndStopAllSessionsTooltip": "Also stops every terminal session, including running agents. Plain Quit keeps them running so Wakii reattaches on next launch.",
+    "exploreWakii": "Explore Wakii"
   },
   "tray": {
     "openWakii": "Open Wakii",
@@ -1117,7 +1304,8 @@
       "body": "Wakii is still running in the system tray"
     },
     "activityWaiting": "Wakii - activity waiting",
-    "activityWaitingSuffix": "activity waiting"
+    "activityWaitingSuffix": "activity waiting",
+    "openWakii": "Open Wakii"
   },
   "worktreeJumpPalette": {
     "goToWebsite": "Go to {{value0}}",
@@ -1242,7 +1430,9 @@
         "cb4d287238": "Server name",
         "3affe7de3a": "Paste a pairing URL from a Wakii server that this browser can reach.",
         "e3bcd082ac": "Connect to Wakii",
-        "mobileScopeRejected": "This QR code grants limited (mobile) access. To use the full web app, open the browser access link from Settings → Runtime Environments → Share this Wakii server → New Link."
+        "mobileScopeRejected": "This QR code grants limited (mobile) access. To use the full web app, open the browser access link from Settings → Runtime Environments → Share this Wakii server → New Link.",
+        "replaceSavedServer": "This link connects to a different server than \"{{name}}\" ({{endpoint}}). Connect only if you trust the endpoint below.",
+        "keepSavedServer": "Keep saved server"
       },
       "webPreloadApi": {
         "aiVaultUnavailableForHost": "Agent Session History is not available for this execution host.",
@@ -1290,7 +1480,8 @@
       "runtimeAuth": {
         "insecureOrigin": "Wakii refused to pair from this page: it is plain http on another machine, so anyone on the network path could replace it and take the pairing code. Open the web client over https, at localhost on this computer, or through an SSH tunnel. To allow it anyway, the server operator can restart Wakii with ORCA_ALLOW_INSECURE_WEB_PAIRING=1.",
         "deviceDowngraded": "This Wakii server no longer supports this browser’s sign-in key (it may have been downgraded). Update the server, or pair this browser again.",
-        "unauthorized": "Unauthorized. Pair this web client again."
+        "unauthorized": "Unauthorized. Pair this web client again.",
+        "unauthorizedLinkUsedOrExpired": "Unauthorized. This pairing link may have expired or already been used. Create a new pairing link in Wakii and open it."
       }
     },
     "store": {
@@ -1449,7 +1640,7 @@
         "linear": {
           "37d36984d0": "Linear connection was superseded by a newer request."
         },
-        "wakii": {
+        "orca": {
           "profiles": {
             "612f7f6861": "Failed to create profile",
             "319d7cf39b": "Cloud profile created",
@@ -1483,6 +1674,25 @@
                 "5b7d781d67": "Failed to save quick command"
               }
             }
+          }
+        },
+        "wakii": {
+          "profiles": {
+            "612f7f6861": "Failed to create profile",
+            "319d7cf39b": "Cloud profile created",
+            "d6e764e7db": "Reconnect this profile",
+            "f0c9e11a6d": "Failed to create cloud profile",
+            "8b8fa73174": "Wakii Cloud sign-in is not configured",
+            "33290e88ed": "Failed to connect profile",
+            "9fcb07a796": "Profile connected",
+            "2f6c78a039": "Failed to refresh profile auth",
+            "a37b5e6d37": "Signed out of profile",
+            "83600521e7": "Failed to sign out",
+            "76deec8f58": "Failed to switch organization",
+            "7d4bc516ee": "Failed to switch profile",
+            "f518e89aa5": "Project already exists in that profile",
+            "f03ae7f27b": "Failed to transfer project",
+            "signInTimedOut": "Sign-in timed out"
           }
         }
       },
@@ -1587,13 +1797,13 @@
           "agent": {
             "launch": {
               "027228a06b": "Unable to find a workspace for these checks.",
-              "fb6c294e85": "Could not build the agent launch command.",
               "03c1d61f83": "Unable to open the workspace attached to these checks.",
-              "822bf52295": "Unable to resolve the workspace launch platform.",
               "dfb4dd7c00": "Unable to find the workspace attached to these checks.",
               "9f00d7df0c": "Fix checks prompt is empty. Update Source Control AI settings.",
               "2ebf794906": "No enabled AI agent was detected on this workspace host.",
-              "4c7f783a7a": "Saved checks agent is not available on this workspace host."
+              "4c7f783a7a": "Saved checks agent is not available on this workspace host.",
+              "fb6c294e85": "Could not build the agent launch command.",
+              "822bf52295": "Unable to resolve the workspace launch platform."
             }
           }
         }
@@ -2034,13 +2244,6 @@
       }
     },
     "hooks": {
-      "useAutomationDispatchEvents": {
-        "59718b120b": "The target workspace is no longer available.",
-        "16a21d6413": "SSH reconnect requires interactive credentials.",
-        "386db94f3e": "The target project is no longer available.",
-        "3ad7d77f57": "The target workspace is on a different host than this automation run target.",
-        "workspaceHostUnresolved": "The target workspace spans more than one host, so this run has no single host to use."
-      },
       "useComposerState": {
         "b2ead86962": "Failed to resolve PR base.",
         "3db83fc58a": "No project path is available on this host for attachments.",
@@ -2207,6 +2410,13 @@
           "refusedBlocked": "Wakii couldn’t set itself up on this SSH host. SSH Hosts in Settings shows why."
         }
       },
+      "useAutomationDispatchEvents": {
+        "59718b120b": "The target workspace is no longer available.",
+        "16a21d6413": "SSH reconnect requires interactive credentials.",
+        "386db94f3e": "The target project is no longer available.",
+        "3ad7d77f57": "The target workspace is on a different host than this automation run target.",
+        "workspaceHostUnresolved": "The target workspace spans more than one host, so this run has no single host to use."
+      },
       "ipc": {
         "events": {
           "browserStateIpcBridge": {
@@ -2321,7 +2531,6 @@
         "9c3ba11a05": "Status:",
         "934d87ab96": "Loading check details…",
         "71c11aff84": "Rerun all checks",
-        "e31651a224": "Rerun failed checks",
         "1b56e28faa": "Rerun",
         "f4b1292569": "Start the default AI agent on these checks",
         "9a1004fc76": "Refresh checks",
@@ -2480,6 +2689,7 @@
         "middotUpdatedRelativeTime": "· updated {{time}}",
         "resolvedThreadBy": "Resolved thread by {{author}}",
         "resolvedCommentBy": "Resolved comment by {{author}}",
+        "e31651a224": "Rerun failed checks",
         "3ab6ac0fc8": "Preview and edit the selected GitHub issue or pull request.",
         "474c59b4b3": "Close · Esc",
         "45af57999b": "Close preview",
@@ -2538,6 +2748,7 @@
         "cb55b0390f": "Manage",
         "4f9313984d": "Reviewers",
         "02cbe2de44": "Pipeline",
+        "itemLoadFailed": "Could not load this item. Refresh to try again.",
         "be3d291837": "Files",
         "c996e2962c": "Conversation",
         "b3c156dd51": "Refresh",
@@ -2830,6 +3041,8 @@
         "skipForNow": "Skip for now",
         "skipCommands": "Skip commands",
         "connectProject": "Connect {{name}}",
+        "addRemoteWakiiServer": "Add Remote Wakii Server",
+        "addRemoteWakiiServerHint": "Pair another Wakii runtime",
         "reuseExistingBranch": "Reuse branch",
         "reuseExistingBranchHint": "Check out the existing branch instead of creating a new one from it.",
         "01d1e8f601": "Agent",
@@ -2872,7 +3085,6 @@
       },
       "PullRequestPage": {
         "2560588245": "Failed to request reviewer",
-        "3450247584": "Comment",
         "6ad2c1ab9c": "No files changed.",
         "filesUnavailable": "Couldn't load changed files.",
         "filesRetry": "Retry",
@@ -2889,8 +3101,6 @@
         "25690a3855": "Start workspace from PR",
         "a459866967": "Resume workspace attached to PR",
         "347034903a": "Copy GitHub link",
-        "5a01ca7253": "Failed to sync viewed state with GitHub.",
-        "996a1897d2": "Unable to sync viewed state for this pull request.",
         "e0b15c793f": "Failed to copy GitHub link",
         "992e799227": "GitHub link copied",
         "61bfc81ada": "Unable to open the workspace attached to this pull request.",
@@ -2918,7 +3128,6 @@
         "662bc2998d": "Status:",
         "d8e82b7f15": "Loading check details…",
         "54cddd1858": "Rerun all checks",
-        "68605516dd": "Rerun failed checks",
         "522d9353e1": "Rerun",
         "0fa8b8faec": "Start the default AI agent on these checks",
         "5d0f42766d": "Refresh checks",
@@ -3027,6 +3236,10 @@
           "participant": "Participant",
           "teamMember": "Team member"
         },
+        "3450247584": "Comment",
+        "5a01ca7253": "Failed to sync viewed state with GitHub.",
+        "996a1897d2": "Unable to sync viewed state for this pull request.",
+        "68605516dd": "Rerun failed checks",
         "e6996f4024": "· updated",
         "e1f3641bfd": "from",
         "b0e80f083d": "wants to merge into",
@@ -3377,7 +3590,6 @@
         "9cd11ba218": "Jira",
         "11a828abf8": "GitLab",
         "acef77f7ca": "GitHub",
-        "524f095d55": "Needs review",
         "7698af5263": "Mine",
         "94f0339621": "Assigned to me",
         "c2268a9982": "All",
@@ -3473,6 +3685,8 @@
         "loadGitHubWorkFailed": "Failed to load GitHub work.",
         "gitlabViewIssues": "Issues",
         "gitlabViewMrs": "MRs",
+        "gitlabInvolvementEveryone": "Everyone",
+        "gitlabInvolvementReviewing": "Reviewing",
         "gitlabViewTodos": "My Todos",
         "startWorkspaceFromMr": "Start workspace from MR {{number}}",
         "startWorkspaceFromIssue": "Start workspace from issue {{number}}",
@@ -3494,6 +3708,7 @@
           "linearViewRestoreFailed": "Failed to restore saved Linear view."
         },
         "shownCount_one": "{{count}} shown",
+        "524f095d55": "Needs review",
         "513cddfa7a": "Verifying…",
         "2abe22ef76": "Your token is encrypted via the OS keychain and stored locally.",
         "246c2b3dd3": "Atlassian account settings",
@@ -3569,10 +3784,10 @@
         "a2a279b32a": "Save timed out or failed. Fix errors before closing.",
         "46e08bc5c8": "This file has unsaved changes.",
         "61ed600d29": "\"{{value0}}\" has unsaved changes. Do you want to save before closing?",
-        "e57db40c11": "Could not build launch command for {{value0}}.",
         "5b2c1a9e44": "No agent CLI detected — install one or pick a default agent in Settings.",
         "quitSnapshotSaveFailed": "Quit canceled: the session snapshot could not be saved ({{value0}}).",
         "reloadSnapshotSaveFailed": "Reload canceled: the session snapshot could not be saved ({{value0}}).",
+        "e57db40c11": "Could not build launch command for {{value0}}.",
         "cdc9ac4b2d": "editor"
       },
       "TerminalSearch": {
@@ -4241,7 +4456,6 @@
             "e8b3741ff7": "Ignored",
             "a9957007eb": "Ignore {{value0}}",
             "bef0adef9b": "Branch",
-            "0b1766738a": "Repo",
             "bbb1ab6a6f": "Select {{value0}}",
             "b771c92598": "Delete selected",
             "7eee951968": "Scanning workspaces",
@@ -4250,7 +4464,6 @@
             "b2c1331844": "Delete Inactive Workspaces",
             "7f451a3e2c": "Could not ignore cleanup suggestion",
             "662b8ec3f8": "Workspace cleanup scan failed",
-            "4d0b72481c": "Ignore",
             "9cc26c019d": "Remove",
             "0e2d235c63": "Workspace scan ready",
             "4a35c08764": "Review",
@@ -4258,12 +4471,14 @@
             "1d3503357d": "You can close this and come back while deletion continues.",
             "4c2990886e": "{{value0}}/{{value1}} deleted",
             "86ba852118": "{{value0}}, {{value1}} failed",
-            "deletingCount": "Deleting workspaces: {{value0}}",
-            "deleteCount": "Delete workspaces: {{value0}}?",
-            "selectedForDeletionCount": "Selected for deletion: {{value0}}",
             "deleteButtonCount": "Delete {{value0}}",
             "archivedStatus": "Archived",
             "74f6c16279": "Back",
+            "0b1766738a": "Repo",
+            "4d0b72481c": "Ignore",
+            "deletingCount": "Deleting workspaces: {{value0}}",
+            "deleteCount": "Delete workspaces: {{value0}}?",
+            "selectedForDeletionCount": "Selected for deletion: {{value0}}",
             "352f15d6fc": "Last active",
             "cbf2f664e2": "Delete",
             "592fbab446": "Sorted by oldest activity",
@@ -4325,7 +4540,6 @@
           },
           "candidateRow": {
             "gitLabel": "Git",
-            "commitsLabel": "Commits",
             "contextLabel": "Context",
             "flagsLabel": "Flags",
             "collapseDetails": "Collapse details",
@@ -4358,6 +4572,7 @@
             "dirtyFilesBlocker": "Changed files",
             "unknownBaseBlocker": "Could not verify unpushed commits",
             "dismissedBlocker": "Ignored",
+            "commitsLabel": "Commits",
             "contextCount": "Context: {{value0}}"
           },
           "workspace": {
@@ -4576,7 +4791,7 @@
             "switchTerminal": "Switch terminal",
             "openTaskTerminal": "Open task terminal",
             "systemBrowser": "System Browser",
-            "wakiiBrowser": "Wakii Browser",
+            "orcaBrowser": "Wakii Browser",
             "terminalLinkSettings": "Terminal link settings",
             "copyLink": "Copy link",
             "copyFilePath": "Copy file path",
@@ -4587,8 +4802,10 @@
             "copyFilePathFailed": "Failed to copy file path",
             "downloadOpenWithDefaultApp": "Download & open with default app",
             "downloadOpenFailed": "Failed to download '{{value0}}'.",
-            "openInThisGroup": "Open in this group",
-            "openInThisGroupRefused": "Couldn't open {{value0}} in this group"
+            "openInNewTab": "Open in new tab",
+            "openInThisGroupRefused": "Couldn't open {{value0}} in this group",
+            "wakiiBrowser": "Wakii Browser",
+            "openInThisGroup": "Open in this group"
           },
           "TerminalSessionStateSaveFailureDialog": {
             "6bee0c8f17": "Open Disk Space Analyzer",
@@ -4755,6 +4972,9 @@
             "connectionLostTitle": "Reconnecting to {{server}}",
             "connectionLostBody": "The connection to the server dropped. Wakii is retrying automatically, and terminals resume when it returns.",
             "reattachingBody": "Wakii is reattaching this terminal to {{server}} automatically.",
+            "serverReplacedTitle": "This host runs a different Wakii server",
+            "serverReplacedBody": "Wakii connects to the host as a different SSH user, or its server was reinstalled, so reconnecting can’t restore this terminal. Forget this server in Settings, then connect the SSH host to pair with its current server.",
+            "serverReplacedButton": "Open server settings",
             "retryingTitle": "Reconnecting to remote runtime",
             "retryingBody": "Wakii is retrying automatically. This terminal will resume if the connection returns."
           },
@@ -4864,7 +5084,6 @@
           "QuickLaunchButton": {
             "348a04c1ad": "Agent settings…",
             "ec2adf093e": "Launch {{value0}} in a new terminal",
-            "465e432ef1": "Could not build launch command for {{value0}}.",
             "e518f544b1": "No agents detected",
             "8dea9b5cdf": "No enabled agents",
             "terminalListNeedsServerUpdate": "Update Wakii on this server to list terminal agents",
@@ -4879,6 +5098,8 @@
             "startChat": "Start a chat with {{value0}}",
             "cliTag": "(CLI)",
             "agentsLoading": "Loading agents",
+            "chatNotOnWindows": "No chat on Windows yet",
+            "465e432ef1": "Could not build launch command for {{value0}}.",
             "needsServerUpdate": "Update Wakii on this server to list this workspace’s agents",
             "hostUnreachable": "Can’t reach this workspace’s host to list its agents"
           },
@@ -5230,7 +5451,6 @@
             "5c938d39ac": "wk",
             "54e8d6bb2d": "Fable",
             "a79c64f87e": "Fable",
-            "c98ea88392": "No other accounts",
             "d450654fa2": "Claude Account",
             "11e2354daf": "Claude usage runtime",
             "3dd7ddfae1": "Open Claude details and account switcher",
@@ -5260,8 +5480,12 @@
             "zcodeUsageMenu": "ZCode Usage",
             "rateLimitResetsAvailable_one": "{{count}} rate-limit reset available",
             "rateLimitResetsAvailable_other": "{{count}} rate-limit resets available",
+            "signedOutAccounts": "Signed out",
+            "addAnotherAccount": "Add another account…",
             "staleCodexSessions_one": "{{count}} Codex session is still on the old account.",
             "staleCodexSessions_other": "{{count}} Codex sessions are still on the old account.",
+            "museUsageMenu": "Muse Usage",
+            "c98ea88392": "No other accounts",
             "9332ba8684": "Switch to",
             "4dff061aab": "·",
             "2483c60695": "···",
@@ -5642,7 +5866,11 @@
             "update_required": "Update required",
             "update_required_summary": "Wakii versions are not compatible",
             "update_required_explanation": "Update Wakii on this computer or on the server, then connect again.",
-            "repair": "Re-pair…"
+            "repair": "Re-pair…",
+            "open_settings": "Open settings…",
+            "server_replaced": "Different server",
+            "server_replaced_summary": "This host now runs a different Wakii server than the one this computer paired with",
+            "server_replaced_explanation": "Wakii connects to the host as a different SSH user, or its server was reinstalled. In Settings › Remote Wakii Servers, open the ⋯ menu on this server and choose Forget…, then connect the SSH host to pair with its current server."
           },
           "NativeChatResumeStatusSegment": {
             "tooltip": "Open interrupted chats available to resume",
@@ -5771,6 +5999,12 @@
             },
             "mainWorktree": "main worktree",
             "detached": "detached"
+          },
+          "antigravity": {
+            "unknownAccount": "Google account",
+            "accounts": "Saved Antigravity Accounts",
+            "readAgo": "Read {{time}}",
+            "notRead": "Usage unknown: not read yet"
           }
         }
       },
@@ -6261,6 +6495,7 @@
           "unselectedForeignMany": "{{value0}} skills not installed by Wakii are unselected."
         },
         "SkillUpdateRow": {
+          "replaceWithWakii": "Replace with Wakii's copy (keeps a backup)",
           "replaceWithWakii": "Replace with Wakii's copy (keeps a backup)",
           "oneLocation": "1 location",
           "manyLocations": "{{value0}} locations",
@@ -7120,14 +7355,14 @@
           "expandAriaLabel": "Expand hidden worktrees for {{repo}}",
           "hiding_one": "Hiding {{count}} discovered worktree",
           "hiding_other": "Hiding {{count}} discovered worktrees",
-          "hidingInRepo_one": "Hiding {{count}} discovered worktree in {{repo}}",
-          "hidingInRepo_other": "Hiding {{count}} discovered worktrees in {{repo}}",
           "keepHiddenAriaLabel_one": "Keep {{count}} discovered worktree hidden for {{repo}}; recover from the project menu",
           "keepHiddenAriaLabel_other": "Keep {{count}} discovered worktrees hidden for {{repo}}; recover from the project menu",
           "keepHiddenTooltip": "Keep hidden - recover from the project menu",
           "repoOnHost": "{{repo}} on {{host}}",
           "moreLocations_one": "+ {{count}} more location",
           "moreLocations_other": "+ {{count}} more locations",
+          "hidingInRepo_one": "Hiding {{count}} discovered worktree in {{repo}}",
+          "hidingInRepo_other": "Hiding {{count}} discovered worktrees in {{repo}}",
           "b2bc47c080": "more locations",
           "f54f2bec5d": "{{value0}} hidden worktrees for {{value1}}"
         },
@@ -7169,18 +7404,7 @@
           "newVmRecipe": "New VM recipe",
           "vmRecipe": "VM recipe",
           "thisRepository": "this repository",
-          "alwaysTrustRepo": "Always trust <code>orca.yaml</code> in <repo/>",
-          "c494b3ccb1": "in",
-          "79afc6772b": "orca.yaml",
-          "531689199b": "Always trust",
-          "bf800b7e04": ". Only run if you trust",
-          "831f2cd9f0": "runs on your machine",
-          "aa3ffb33fb": "This repository's",
-          "c55beddbf8": "changed since you last approved. Re-review before it runs",
-          "95bf974a1a": "{{value0}} script",
-          "9e52effffd": "New {{value0}} script",
-          "e4a51dc4b3": "Run {{value0}} from {{value1}}?",
-          "02b0ede5ad": "{{value0}}'s {{value1}} changed — run the new version?"
+          "alwaysTrustRepo": "Always trust <code>orca.yaml</code> in <repo/>"
         },
         "PendingWorktreeRow": {
           "af21e953d1": "Cancel worktree creation",
@@ -7269,7 +7493,6 @@
           "dcaa645da5": "ok"
         },
         "SetupScriptPromptCardViews": {
-          "96a7f4198c": "Save local setup",
           "3933401d28": "Configure",
           "31b8b01a45": "Settings",
           "4a98f907ae": "Retry",
@@ -7285,12 +7508,21 @@
           "detectedFromSource": "Detected from <source>{{source}}</source>",
           "ignoresSharedSetup": "This repo ignores shared <yaml>orca.yaml</yaml> setup scripts. Add a local command, or change the source in Settings.",
           "foundSetupCommandIn": "Found a setup command in <source>{{source}}</source>. Save it to run for new worktrees.",
+          "reviewSetupScript": "Review setup script",
+          "96a7f4198c": "Save local setup",
           "8349e3fa4c": ". Save it to run for new worktrees.",
           "b56d1322f7": "Found a setup command in",
           "660cdc17f8": "setup scripts. Add a local command, or change the source in Settings.",
           "8f6be51aa1": "orca.yaml",
           "bb879db364": "This repo ignores shared",
           "d02e6a42b1": "Detected from"
+        },
+        "SetupScriptReviewDialog": {
+          "title": "Review setup script",
+          "description": "Saving runs this whenever Wakii creates a worktree for {{repo}}.",
+          "setupScript": "Setup script",
+          "archiveScript": "Archive script",
+          "save": "Save local setup"
         },
         "SidebarFeedbackDialog": {
           "8bf619e4cf": "Cancel",
@@ -7339,6 +7571,8 @@
         "SidebarHeader": {
           "92154beb7e": "New workspace",
           "addProject": "Add project",
+          "expandAllProjects": "Expand all projects",
+          "collapseAllProjects": "Collapse all projects",
           "projects": "Projects",
           "spaces": "Spaces",
           "49f62c5665": "Workspace board",
@@ -7596,6 +7830,7 @@
           "cliStartupAgent": "Started with {{value0}}",
           "cliCreated": "Created by Wakii CLI",
           "linkedJira": "Linked Jira {{value0}}",
+          "openInWakiiBrowser": "Open in Wakii browser",
           "e42941631a": "View on Linear",
           "5e982e6128": "Linear {{value0}}",
           "b22f058067": "View on GitHub",
@@ -7658,6 +7893,7 @@
           "250de158fd": "Remove Workspace",
           "changeParentWorkspace": "Change Parent Worktree...",
           "setParentWorkspace": "Set Parent Worktree...",
+          "newChildWorktree": "New Child Worktree...",
           "workspaceSection": "Workspace",
           "primaryDeleteDisabled": "Primary worktree — can't be deleted. Remove the project instead.",
           "deleteWorktree": "Delete Worktree",
@@ -7706,6 +7942,15 @@
           "childCount_other": "{{count}} children",
           "groupProjectsRemained_one": "{{remaining}} of {{count}} contained project remained after deleting the group.",
           "groupProjectsRemained_other": "{{remaining}} of {{count}} contained projects remained after deleting the group.",
+          "projectGroupRefreshScanFailed": "Could not scan this project group",
+          "projectGroupRefreshNoProjects": "No new projects found",
+          "projectGroupRefreshPartial": "Some new projects could not be added to the group",
+          "projectGroupRefreshIncomplete": "The folder scan stopped early; some new projects may not have been found",
+          "projectGroupRefreshSuccess_one": "Added {{count}} project to {{group}}",
+          "projectGroupRefreshSuccess_other": "Added {{count}} projects to {{group}}",
+          "projectGroupRefreshing": "Refreshing {{group}}…",
+          "refreshProjectGroup": "Refresh projects",
+          "hostServerReplaced": "Different server: forget it, then connect",
           "0c6ee14f23": "child",
           "5fc9d1891b": "Deleting…",
           "45fbfe0335": "rename",
@@ -8249,6 +8494,8 @@
           "sshImportSynced_one": "Added {{count}} host to Wakii.",
           "sshImportSynced_other": "Added {{count}} hosts to Wakii.",
           "sshConfigPickerInvalidResponse": "Invalid SSH config host response",
+          "nameInWakii": "Name in Wakii",
+          "sshConfigPickerInWakii": "In Wakii",
           "sshPersistenceDefault": "Remote terminals on this host stay alive until you end them or reset the relay.",
           "serverName": "Name in Wakii",
           "pairingCode": "Access link",
@@ -8473,7 +8720,8 @@
         },
         "repoHeaderProjectActions": {
           "hideNonWakiiWorktrees": "Hide non-Wakii worktrees",
-          "showHiddenWorktrees": "Show hidden worktrees"
+          "showHiddenWorktrees": "Show hidden worktrees",
+          "hideNonWakiiWorktrees": "Hide non-Wakii worktrees"
         },
         "useWorktreeCardLinkedDetails": {
           "issueUnavailable": "Issue details unavailable",
@@ -8534,6 +8782,47 @@
           "needsInput": "Needs input",
           "running": "Running",
           "idle": "Idle"
+        },
+        "WakiiYamlTrustDialog": {
+          "f3e2b868fb": "Run hooks",
+          "43b7bec4cd": "Don't run",
+          "setupChangedTitle": "{{repo}}'s setup script changed — run the new version?",
+          "archiveChangedTitle": "{{repo}}'s archive script changed — run the new version?",
+          "issueCommandChangedTitle": "{{repo}}'s issue command changed — run the new version?",
+          "vmRecipeChangedTitle": "{{repo}}'s VM recipe changed — run the new version?",
+          "setupRunTitle": "Run setup script from {{repo}}?",
+          "archiveRunTitle": "Run archive script from {{repo}}?",
+          "issueCommandRunTitle": "Run issue command from {{repo}}?",
+          "vmRecipeRunTitle": "Run VM recipe from {{repo}}?",
+          "setupChangedBody": "<code>orca.yaml</code> changed since you last approved. Re-review before it runs when this workspace is created.",
+          "archiveChangedBody": "<code>orca.yaml</code> changed since you last approved. Re-review before it runs when this workspace is removed.",
+          "issueCommandChangedBody": "<code>orca.yaml</code> changed since you last approved. Re-review before it runs when this workspace launches with a linked issue.",
+          "vmRecipeChangedBody": "<code>orca.yaml</code> changed since you last approved. Re-review before it runs before provisioning a VM.",
+          "setupRunBody": "This repository's <code>orca.yaml</code> runs on your machine when this workspace is created. Only run if you trust <repo/>.",
+          "archiveRunBody": "This repository's <code>orca.yaml</code> runs on your machine when this workspace is removed. Only run if you trust <repo/>.",
+          "issueCommandRunBody": "This repository's <code>orca.yaml</code> runs on your machine when this workspace launches with a linked issue. Only run if you trust <repo/>.",
+          "vmRecipeRunBody": "This repository's <code>orca.yaml</code> runs on your machine before provisioning a VM. Only run if you trust <repo/>.",
+          "newSetupScript": "New setup script",
+          "setupScript": "Setup script",
+          "newArchiveScript": "New archive script",
+          "archiveScript": "Archive script",
+          "newIssueCommand": "New issue command",
+          "issueCommand": "Issue command",
+          "newVmRecipe": "New VM recipe",
+          "vmRecipe": "VM recipe",
+          "thisRepository": "this repository",
+          "alwaysTrustRepo": "Always trust <code>orca.yaml</code> in <repo/>",
+          "c494b3ccb1": "in",
+          "79afc6772b": "orca.yaml",
+          "531689199b": "Always trust",
+          "bf800b7e04": ". Only run if you trust",
+          "831f2cd9f0": "runs on your machine",
+          "aa3ffb33fb": "This repository's",
+          "c55beddbf8": "changed since you last approved. Re-review before it runs",
+          "95bf974a1a": "{{value0}} script",
+          "9e52effffd": "New {{value0}} script",
+          "e4a51dc4b3": "Run {{value0}} from {{value1}}?",
+          "02b0ede5ad": "{{value0}}'s {{value1}} changed — run the new version?"
         },
         "SidebarHostScopeStrip": {
           "scopedTo": "{{value0}} visible",
@@ -8868,6 +9157,7 @@
           "runCommandDescription": "Press Enter to run the command.",
           "4c05b9d7cb": "Preparing setup terminal.",
           "setupCommandFailed": "The setup command exited with code {{value0}}. This error will clear after a successful retry.",
+          "replaceWithWakiiCopy": "Replace with Wakii's copy",
           "0b810ec59f": "Press Enter to run the command.",
           "817d3f9f18": "Copy command",
           "a31e2aa302": "Failed to copy command.",
@@ -9023,9 +9313,9 @@
           "ee110e1830": "No default base ref"
         },
         "BrowserDefaultZoomSetting": {
-          "2622126877": "Zoom level applied to newly opened browser tabs.",
           "265597101f": "Default Zoom",
           "siteDefault": "Zoom for sites you haven't zoomed.",
+          "2622126877": "Zoom level applied to newly opened browser tabs.",
           "bbeec087d3": "Applied to newly opened browser tabs."
         },
         "BrowserHomePageSetting": {
@@ -9130,7 +9420,7 @@
           "5dae812f50": "Refresh",
           "52e640f3a0": "Refresh CLI status",
           "38edbb5721": "Shell command",
-          "outsideOrcaDescription": "Wakii terminals already have `orca`. Turn this on to use `orca` from other terminals outside Wakii.",
+          "outsideWakiiDescription": "Wakii terminals already have `orca`. Turn this on to use `orca` from other terminals outside Wakii.",
           "c5c0f2641d": "Wakii CLI",
           "d77352f2df": "Failed to remove `{{value0}}` from PATH.",
           "af5540930c": "Removed `{{value0}}` from PATH.",
@@ -9435,6 +9725,8 @@
           "9b18de6eea": "Wrap long lines in file editors instead of requiring horizontal scrolling.",
           "collapseUnchangedTitle": "Collapse Unchanged Regions",
           "collapseUnchangedDescription": "Show only changed lines and a little surrounding context in a file diff, hiding the rest behind expandable bands. The View All Changes diff always collapses this way.",
+          "markdownDefaultView": "Default Markdown View",
+          "markdownDefaultViewDesc": "The view Markdown files open in. Right-click the view switcher in a Markdown tab to change it there.",
           "7fef986df3": "Sticky Scroll",
           "e9731181a3": "Keep the current scope header pinned at the top of the file editor."
         },
@@ -9539,7 +9831,6 @@
           "9d3e56ca36": "Apply Changes",
           "f96688b6bc": "Cancel",
           "b7ddae600c": "Done",
-          "e4bda7ce6f": "No Ghostty config found on this system.",
           "b58d4c9051": "Unsupported keys",
           "674b5ccd6b": "No new settings to import — your current settings already match.",
           "a4c5dec640": "Settings to update",
@@ -9548,7 +9839,11 @@
           "2763b0c045": "Review the settings that will be imported from your Ghostty config.",
           "d2f33670a9": "Import from Ghostty",
           "273e7e81fe": "Configs",
-          "1f744a72f4": "Config"
+          "1f744a72f4": "Config",
+          "choose_file": "Choose Config File",
+          "not_found_choose_file": "No Ghostty config found on this computer. Choose a config file to import one from another location.",
+          "cleared": "Cleared",
+          "e4bda7ce6f": "No Ghostty config found on this system."
         },
         "WarpThemeImportModal": {
           "title": "Import from Warp",
@@ -9789,13 +10084,13 @@
           "251b96564a": "detected ·"
         },
         "MobileEmulatorAgentControlRow": {
-          "1861982430": "Failed to load CLI status.",
           "8af7a8bc38": "Commands target the active emulator for the current worktree. Coordinates are normalized from 0..1.",
           "c7f3fe0a6e": "Common emulator commands",
           "d94ca6a623": "Enables agents to use Wakii CLI commands, including mobile emulator control.",
           "67e19ee03c": "Wakii CLI skill",
           "ff4b7e65d6": "Let coding agents control the active mobile emulator with Wakii CLI commands.",
           "2a674aa810": "Agent Mobile Emulator Control",
+          "1861982430": "Failed to load CLI status.",
           "cdeaed9e37": "Registered the Wakii CLI in PATH."
         },
         "MobileEmulatorExamples": {
@@ -9811,7 +10106,6 @@
         "MobileEmulatorSettingsPane": {
           "19d39113b6": "Let coding agents control the active mobile emulator with Wakii CLI commands.",
           "f2f8d97bb6": "Agent Mobile Emulator Control",
-          "143961d031": "Default Device",
           "8aec2f99a0": "Refresh emulator availability",
           "ae1612c58c": "Availability",
           "f9af91ea26": "Shows the New Mobile Emulator action and allows agents to attach to the active emulator.",
@@ -9825,6 +10119,7 @@
           "06b06429c6": "Checking Android SDK and iOS Simulator support.",
           "6d1483d4a0": "1 emulator device detected.",
           "0a452d4d3b": "{{value0}} emulator devices detected.",
+          "143961d031": "Default Device",
           "f62a1bb759": "Wakii will auto-select an emulator device after devices are detected.",
           "b2fd62ea75": "Default device for new emulator tabs and agent attach commands. Auto-select prefers an already running device."
         },
@@ -9871,6 +10166,9 @@
           "diagnosticsCopied": "Diagnostics copied",
           "diagnosticsCopyFailed": "Failed to copy diagnostics",
           "5e2c7a1f84": "While you're using a terminal on your phone, Wakii shrinks it to fit your phone screen. When you close the app or switch away, this controls whether it stays at phone size (so interactive CLI tools don't reflow) or resizes back to your desktop. You can always use Restore or Restore all on the banner to resize manually.",
+          "codeRefreshesAutomatically": "Code refreshes automatically. A copied code works for up to 10 minutes.",
+          "legacyEncryption": "Uses older encryption. Update the Wakii app on this device.",
+          "olderPairingMethod": "Uses an older pairing method. Update the Wakii app on this phone.",
           "relayDegradedNotice": "Relay couldn’t be reached — this code only works on your LAN or Tailscale. Regenerate to try again.",
           "35100bca5d": "While you're using a terminal on your phone, Wakii shrinks it to fit your phone screen. When you close the app or switch away, this controls whether it stays at phone size (so interactive CLI tools don't reflow) or resizes back to your desktop. You can always use Restore this terminal or Restore all terminals on the banner to resize manually."
         },
@@ -10277,12 +10575,12 @@
         },
         "RepositorySourceControlAiActionRows": {
           "548a6e1281": "Command template",
-          "2b2f38652b": "Custom command",
-          "0ffb081b3a": "Use default agent",
           "f4310cf63f": "Agent",
           "1cd88d470a": "Customize",
           "403876bb48": "Use global",
           "f0aa2cfaea": "Action recipes",
+          "2b2f38652b": "Custom command",
+          "0ffb081b3a": "Use default agent",
           "7a3a8e431d": "CLI arguments"
         },
         "RepositorySourceControlAiCustomCommand": {
@@ -10328,12 +10626,14 @@
           "6f6d5188ed": "Revoke {{value0}}",
           "434e4a6af6": "Current link",
           "df142657a5": "Not used yet",
+          "olderPairingMethod": "Uses an older pairing method. Update Wakii on the device that uses this link.",
           "b18d1764ef": "Last used {{value0}}",
           "linkName": "Link · {{value0}}",
           "activeLinks": "Active links",
           "noActiveLinks": "No active links.",
           "createdAt": "Created {{value0}}",
           "revoke": "Revoke",
+          "legacyEncryption": "Last used with older encryption. Update Wakii where this link is used.",
           "8b82879581": "Anyone with an active grant can connect until you revoke it. Revoking shared access disconnects active clients immediately.",
           "68ec21309f": "Revoke access",
           "87b16cd11d": "Created",
@@ -10393,6 +10693,7 @@
           "removeDefaultServerDescription": "This server is the default host for new projects. Choose another one under New projects open on before removing it. Existing host sessions are left alone.",
           "connectedNewProjectsHint": "Connected to {{value0}}. To create new projects there by default, choose it under New projects open on.",
           "removeDefaultServerBlocked": "This server is the default host for new projects. Choose another one under New projects open on before removing it.",
+          "serverReplaced": "{{value0}} is not the Wakii server this computer paired with: Wakii connects to the host as a different SSH user, or its server was reinstalled. Open the ⋯ menu here and choose Forget…, then connect the SSH host to pair with its current server.",
           "aeb26635d2": "Remove {{value0}}",
           "f3a3d6d834": "{{value0}} capabilities",
           "0ef838094a": "Protocol {{value0}}",
@@ -10498,6 +10799,8 @@
           "accessLinkLabel": "Access link",
           "accessLinkHelp": "Paste this into Add server on the other Wakii.",
           "staleAddressCreate": "The connection address changed. Create a new link for {{address}}.",
+          "linkExpired": "Link expired",
+          "unusedLinkExpires": "Unused link expires at {{time}}",
           "849825e829": "Paste this pairing URL into another Wakii client.",
           "2e5c4e3c93": "Pair another Wakii client",
           "6b9ca3e69b": "Open in browser",
@@ -10610,6 +10913,8 @@
           "c822571b2e": " matching \"{{value0}}\"",
           "plugin_themes": "Plugins",
           "from_plugin": "From {{value0}}",
+          "delete_imported_theme": "Delete {{value0}}",
+          "delete_theme": "Delete theme",
           "fac59213fc": "Search builtin themes",
           "3119c012a5": "string"
         },
@@ -10774,11 +11079,12 @@
           "removing": "Removing…",
           "testing": "Testing…",
           "select": "Select {{label}}",
-          "wakiiServer": "Wakii server",
+          "orcaServer": "Wakii server",
           "moreActions": "More actions for {{label}}",
           "testConnection": "Test connection",
           "edit": "Edit…",
           "remove": "Remove…",
+          "wakiiServer": "Wakii server",
           "0e53e9f8e8": "Test",
           "7f7b3d7ab4": "Remove target",
           "3d21a22d0e": "Removing target",
@@ -10923,6 +11229,7 @@
           "4415beb958": "disabled",
           "4e7d41a9f0": "enabled",
           "dimUnfocusedPanes": "Dim unfocused panes.",
+          "kitty_import": "Import from Kitty",
           "1b79379d4f": "Control inactive pane dimming and split divider thickness.",
           "70beb1bbc7": "Preview",
           "7233d594bf": "Render programming ligatures (e.g. =>, !=, ===) for fonts that ship them. \"Auto\" enables ligatures only for known ligature fonts (Fira Code, JetBrains Mono, Cascadia Code, Iosevka, etc.).",
@@ -11099,6 +11406,8 @@
           "match_dark_mode_description": "Share the dark terminal theme and divider color in light mode.",
           "light_preview_description": "Shows the effective light terminal appearance.",
           "dark_preview_description": "Shows the effective dark terminal appearance.",
+          "deleted_imported_theme": "Deleted \"{{value0}}\"",
+          "undo": "Undo",
           "f012172e21": "Choose the theme used for terminal panes in dark mode.",
           "catalog_description": "Choose terminal themes and divider colors for dark and light mode.",
           "target_label": "Theme Mode"
@@ -11608,7 +11917,11 @@
                 "cursor": "cursor"
               }
             },
-            "matchTerminal": "match terminal"
+            "matchTerminal": "match terminal",
+            "museUsageTitle": "Muse Usage",
+            "museUsageDescription": "Show Muse subscription quota in the status bar.",
+            "muse": "muse",
+            "meta": "meta"
           }
         },
         "auto": {
@@ -12149,6 +12462,10 @@
             "confirm": "confirm",
             "close": "close",
             "omp": "OMP",
+            "markdownDefaultView": "Default Markdown View",
+            "markdownDefaultViewDesc": "The view Markdown files open in. Right-click the view switcher in a Markdown tab to change it there.",
+            "markdownSourceKw": "source",
+            "markdownRichKw": "rich",
             "c61b14be7c": "grok",
             "5d9ba08673": "copilot",
             "f472e97440": "aider",
@@ -13081,6 +13398,8 @@
             "ddd5efe113": "shell",
             "3de504994c": "Shell and arguments used for new local interactive terminal panes",
             "1733ccd3e9": "Terminal shell",
+            "kitty_import": "Import from Kitty",
+            "kitty_import_description": "One-time import of supported settings from kitty.conf.",
             "bc2054657a": "Apply background blur to the terminal window. Requires restart.",
             "72d0482137": "Window Blur",
             "c047f398cc": "launch",
@@ -13162,7 +13481,14 @@
               "micInput": "input",
               "micDevice": "device",
               "micAirpods": "airpods",
-              "micDefault": "system default"
+              "micDefault": "system default",
+              "dictationLanguageTitle": "Dictation Language",
+              "dictationLanguageDescription": "Tell the speech model which language you speak.",
+              "dictationLanguageKeyword": "language",
+              "modelUnloadTitle": "Unload Speech Model",
+              "modelUnloadDescription": "Choose when the on-device speech model is unloaded from memory.",
+              "modelUnloadKeyword": "unload",
+              "modelMemoryKeyword": "memory"
             }
           }
         },
@@ -13172,6 +13498,7 @@
               "recipe": {
                 "options": {
                   "commitMessage": "Generate the commit message from staged changes.",
+                  "commitMessageSharedModel": "Pull request details, Branch name and Chat name can also use this model when they don’t pick their own; their “Same as default” option shows which model they use.",
                   "pullRequest": "Generate the hosted review title and description.",
                   "branchName": "Rename Wakii-created branches from the initial agent task.",
                   "fixCommitFailure": "Start an agent when a commit hook or git commit fails.",
@@ -13534,14 +13861,21 @@
           "notificationPlayground": "Notification playground",
           "notificationPlaygroundDescription": "Dev-only triggers for checking toast layout, recovery actions, and long-copy wrapping.",
           "devOnly": "Dev only",
+          "orcaCloud": "Wakii Cloud",
+          "orcaCloudDescription": "Dev-only preview of first-party cloud sign-in. Hidden in production; in dev it also appears in the sidebar account switcher once ORCA_CLOUD_API_URL and ORCA_CLOUD_CLIENT_ID are set.",
+          "orcaCloudStatus": "Status",
+          "orcaCloudSignOut": "Sign out",
+          "orcaCloudConnect": "Connect profile",
+          "orcaCloudRefresh": "Refresh status",
+          "orcaCloudNotConfigured": "Set ORCA_CLOUD_API_URL and ORCA_CLOUD_CLIENT_ID to preview Wakii Cloud sign-in in this dev build.",
+          "deleteAnywayClicked": "Delete Anyway clicked",
           "wakiiCloud": "Wakii Cloud",
           "wakiiCloudDescription": "Dev-only preview of first-party cloud sign-in. Hidden in production; in dev it also appears in the sidebar account switcher once ORCA_CLOUD_API_URL and ORCA_CLOUD_CLIENT_ID are set.",
           "wakiiCloudStatus": "Status",
           "wakiiCloudSignOut": "Sign out",
           "wakiiCloudConnect": "Connect profile",
           "wakiiCloudRefresh": "Refresh status",
-          "wakiiCloudNotConfigured": "Set ORCA_CLOUD_API_URL and ORCA_CLOUD_CLIENT_ID to preview Wakii Cloud sign-in in this dev build.",
-          "deleteAnywayClicked": "Delete Anyway clicked"
+          "wakiiCloudNotConfigured": "Set ORCA_CLOUD_API_URL and ORCA_CLOUD_CLIENT_ID to preview Wakii Cloud sign-in in this dev build."
         },
         "EphemeralVmRecipeRow": {
           "useInWorkspace": "Use in workspace"
@@ -13653,6 +13987,7 @@
                 "tickets": "tickets",
                 "issues": "issues",
                 "skill": "skill",
+                "orcaLinear": "orca-linear",
                 "wakiiLinear": "orca-linear"
               }
             }
@@ -13810,6 +14145,8 @@
           "titleSystem": "Hold Shift to open in your web browser",
           "titleWakii": "Hold Shift to open in Wakii",
           "descriptionSystem": "Links open in Wakii, so {{chord}}+click sends one to your system browser instead.",
+          "descriptionWakii": "Links open in your system browser. When enabled, {{chord}}+click opens one in Wakii's built-in browser instead.",
+          "titleWakii": "Hold Shift to open in Wakii",
           "descriptionWakii": "Links open in your system browser. When enabled, {{chord}}+click opens one in Wakii's built-in browser instead."
         },
         "BrowserLinkRoutingBackgroundSetting": {
@@ -14069,7 +14406,8 @@
           "installedManifestUnloadable": "This version can't load in this Wakii. Update or reinstall it.",
           "invalidArtifact": "A worker or panel file is missing or unsafe. Fix it, then refresh.",
           "consentChanged": "This plugin changed while you were reviewing it. Review it again.",
-          "installGitMoved": "The repository changed after Wakii checked it. Try again."
+          "installGitMoved": "The repository changed after Wakii checked it. Try again.",
+          "installReservedIdentity": "This plugin uses a name reserved for official Wakii plugins, which install only from Wakii’s catalog. For your own copy or fork, change \"id\" in orca-plugin.json so it doesn’t start with \"orca-\", and set \"publisher\" to your own name."
         },
         "plugins": {
           "search": {
@@ -14293,7 +14631,7 @@
           "signInRequired": "Sign in is required to upload and manage artifacts.",
           "openArtifactsDescription": "View and delete links shared through your account."
         },
-        "wakiiAccount": {
+        "orcaAccount": {
           "connected": "Connected",
           "reconnectRequired": "Your session expired. Sign in again to use cloud features.",
           "unavailable": "Wakii sign-in is unavailable in this build.",
@@ -14548,12 +14886,14 @@
             "confirmForget": "Forget on this desktop",
             "keepLinked": "Keep linked",
             "forgetDescription": "Unlinks this server here without contacting its host. If the host comes back, the server may still be running there.",
-            "wakiiVersion": "Wakii on this host: {{version}}",
-            "stopOrcaDescription": "Stops Wakii on the SSH host and removes it from this list.",
+            "orcaVersion": "Wakii on this host: {{version}}",
+            "stopWakiiDescription": "Stops Wakii on the SSH host and removes it from this list.",
             "updateWakiiOnHost": "Update Wakii on this host",
             "updateAnyway": "Update anyway",
             "notNow": "Not now",
-            "forceUpdate": "Terminals are running on this host. They keep running through the update, and their panes reconnect when Wakii’s server restarts."
+            "forceUpdate": "Terminals are running on this host. They keep running through the update, and their panes reconnect when Wakii’s server restarts.",
+            "wakiiVersion": "Wakii on this host: {{version}}",
+            "updateWakiiOnHost": "Update Wakii on this host"
           },
           "description": "Wakii installs itself on an empty SSH host and keeps itself up to date.",
           "deploy": {
@@ -14665,6 +15005,9 @@
           "unsupportedUnknown": "This host isn’t supported by this version of Wakii. To keep using it, install an older version of Wakii.",
           "tunnelUnsupported": "This host isn’t supported by this version of Wakii: its SSH server doesn’t allow port forwarding, and Wakii couldn’t reach its server through the SSH session either. To keep using it, install an older version of Wakii.",
           "setupRetry": "Wakii couldn’t start its server on this host. Try connecting again.",
+          "setupFreeHostSpace": "This host doesn’t have enough free disk space for Wakii to keep a backup of its server data while starting it. Free up space on the host, then connect again.",
+          "setupStopUnmanagedRuntime": "An Wakii server this app didn’t start still appears to be using this host’s Wakii data. Stop it on the host, then connect again. This host’s Details, in Settings > SSH Hosts, names its process.",
+          "setupSeeDetails": "Wakii couldn’t start its server on this host. The cause is in this host’s Details, in Settings > SSH Hosts.",
           "moveHeld": "Wakii paused moving this host’s projects to its Wakii server because it couldn’t confirm the server’s copy. Nothing is lost: the host keeps its projects and stays locked until the move finishes. Connect again to resume. If the server can’t come back, stop or forget it in Settings > Wakii on your SSH hosts.",
           "olderTerminalsBridged": "Wakii isn’t set up on this host yet: terminals started by an older version of Wakii are still running in this host’s projects. They keep working here. Close them or end them on the host, then reconnect.",
           "olderTerminalsUncounted": "Terminals started by an older version of Wakii are still running on this host, and they don’t stop on their own. Close them in that version of Wakii or end them on the host, then reconnect.",
@@ -14903,7 +15246,8 @@
           "fromConfig": "From ~/.ssh/config",
           "filteredCount": "{{count}} of {{total}}",
           "selectManualGroup": "Select all hosts added in Wakii",
-          "selectConfigGroup": "Select all hosts from ~/.ssh/config"
+          "selectConfigGroup": "Select all hosts from ~/.ssh/config",
+          "addedInWakii": "Added in Wakii"
         },
         "serverList": {
           "addTitle": "Add server",
@@ -15069,13 +15413,16 @@
           "browseThemes": "Browse themes",
           "moreThemes": "More themes",
           "moreThemesLoading": "Loading themes…",
-          "installingTheme": "Installing {{value0}}…"
+          "installingTheme": "Installing {{value0}}…",
+          "searchThemes": "Search themes…",
+          "noThemes": "No themes match your search."
         },
         "AppearanceInterfaceSection": {
           "pluginIconTheme": {
             "title": "Icon theme",
             "description": "File and folder icons from an enabled plugin.",
-            "builtIn": "Built-in"
+            "builtIn": "Built-in",
+            "search": "Search icon themes…"
           },
           "lightTheme": "Light theme",
           "darkTheme": "Dark theme",
@@ -15126,6 +15473,7 @@
           "needsWakiiTitle": "Needs Wakii {{value0}} or later",
           "needsWakiiBody": "You have Wakii {{value0}}.",
           "back": "Plugins",
+          "backToPlugin": "Back",
           "info": "Info",
           "version": "Version",
           "latest": "Latest",
@@ -15138,7 +15486,9 @@
           "newerBody": "The catalog changed while you were here.",
           "showNewer": "Show newer",
           "stoppedDataBody": "Couldn’t load its files. Restart to try again.",
-          "alsoListedBy": "Also listed by {{value0}}. Updates come only from the catalog it was installed from; to switch, remove it and install it again."
+          "alsoListedBy": "Also listed by {{value0}}. Updates come only from the catalog it was installed from; to switch, remove it and install it again.",
+          "needsWakiiTitle": "Needs Wakii {{value0}} or later",
+          "needsWakiiBody": "You have Wakii {{value0}}."
         },
         "PluginDetailSections": {
           "typeLanguagePack": "Interface language",
@@ -15190,7 +15540,9 @@
           "reviewUpdate": "Review update",
           "updateNeedsReview": "update {{value0}} needs review",
           "updatedTo": "updated to {{value0}}",
-          "dataLoadFailed": "Couldn’t load its files"
+          "dataLoadFailed": "Couldn’t load its files",
+          "bundledWithWakii": "Bundled with Wakii",
+          "needsWakii": "Needs Wakii {{value0}}"
         },
         "PluginSettingsOverview": {
           "offTitle": "Plugins are off"
@@ -15233,7 +15585,22 @@
           "allAccess": "See all access",
           "update": "Update",
           "review": "Review",
-          "replacesAction": "{{value0}} runs instead of Wakii’s {{value1}}"
+          "replacesAction": "{{value0}} runs instead of Wakii’s {{value1}}",
+          "needsWakii": "Needs Wakii {{value0}} or later"
+        },
+        "PluginAuthor": {
+          "publisher": "Publisher",
+          "catalogByline": "Listed as {{publisher}} by {{catalog}}",
+          "publisherByline": "Publisher: {{publisher}}",
+          "declaredByline": "Declared publisher: {{publisher}}",
+          "catalogClaim": "Publisher listed by {{catalog}}. Authorship is not verified.",
+          "unnamedCatalogClaim": "Publisher listed by the catalog. Authorship is not verified.",
+          "gitClaim": "Publisher derived by Wakii from the repository URL. Authorship is not verified.",
+          "unknownClaim": "Publisher source is unknown. Authorship is not verified.",
+          "manifestClaim": "Publisher declared by the plugin. Authorship is not verified.",
+          "shownPluginCount_one": "{{count}} matching plugin shown, including this one",
+          "shownPluginCount_other": "{{count}} matching plugins shown, including this one",
+          "samePublisher": "More listed as {{value0}}"
         },
         "PluginDetailInfo": {
           "previous": "Previous",
@@ -15258,7 +15625,8 @@
           "newFileMenu": "Adds to the + menu",
           "editorReplacesViewer": "Opens {{value0}} instead of Wakii’s viewer",
           "editorMayReplaceViewer": "May open {{value0}} instead of Wakii’s viewer",
-          "statusBar": "Status bar"
+          "statusBar": "Status bar",
+          "font": "Font for the terminal, editor or interface"
         },
         "PluginCardAction": {
           "installed": "Installed",
@@ -15421,7 +15789,8 @@
           "oneDescription": "Published by {{value0}}. It won’t update until you review it.",
           "manyDescription": "They won’t update until you review them.",
           "review": "Review",
-          "dismiss": "Dismiss"
+          "dismiss": "Dismiss",
+          "movedInstalled": "It stays off until you review it."
         },
         "PluginInstallTrustDialog": {
           "titleFolder": "Make sure you trust this folder",
@@ -15477,6 +15846,45 @@
         "PluginSettingsSection": {
           "reset": "Reset",
           "title": "Settings"
+        },
+        "FontAutocomplete": {
+          "installedFontsUnavailable": "Couldn’t list installed fonts. Type any installed font name to use it."
+        },
+        "TerminalConfigImportModal": {
+          "kitty_title": "Import from Kitty",
+          "kitty_description": "Review the settings that will be imported from your kitty.conf and the files it includes.",
+          "kitty_not_found": "No kitty.conf found on this computer. Choose a config file to import one from another location."
+        },
+        "SettingsSearchableSelect": {
+          "noMatches": "No matches."
+        },
+        "wakiiAccount": {
+          "connected": "Connected",
+          "reconnectRequired": "Your session expired. Sign in again to use cloud features.",
+          "unavailable": "Wakii sign-in is unavailable in this build.",
+          "signedOut": "Sign in to extend Wakii with cloud features, including Artifacts and Wakii Relay.",
+          "checking": "Checking account status…",
+          "account": "Wakii account",
+          "signOut": "Sign out",
+          "signInAgain": "Sign in again",
+          "signIn": "Sign in to Wakii",
+          "title": "Wakii Account",
+          "description": "Share work instantly and reach your desktop from Wakii Mobile wherever you are.",
+          "searchDescription": "Sign in or out of the account used by Artifacts and Wakii Relay.",
+          "benefitsTitle": "Included with your account",
+          "artifactsTitle": "Artifact sharing",
+          "artifactsDescription": "Publish HTML and Markdown files, then manage every shared link from Wakii.",
+          "relayTitle": "Wakii Relay",
+          "relayDescription": "Connect Wakii Mobile to this desktop across cellular or any Wi-Fi.",
+          "skillsTitle": "Skill sharing",
+          "skillsDescription": "Share one skill or a whole set behind an unlisted link, and install them on any machine you use.",
+          "keywordAccount": "account",
+          "keywordLogin": "login",
+          "keywordLogout": "logout",
+          "keywordSignIn": "sign in",
+          "keywordSignOut": "sign out",
+          "keywordRelay": "relay",
+          "keywordCloud": "cloud"
         },
         "AgentLocationSetting": {
           "92f4238f1a": "WSL default",
@@ -15717,7 +16125,6 @@
           },
           "GitHistoryPanel": {
             "cf7cad58d2": "No commits yet",
-            "781a8bcf7b": "Loading graph...",
             "d0fb0f4bf2": "Refresh commits",
             "9f7535d22b": "Refs are branch or tag names pointing at that exact commit. They only appear where Git has a named ref for the commit.",
             "9289ba0cb9": "What are refs?",
@@ -15725,6 +16132,7 @@
             "8232c8b2f2": "Open commit {{value0}}: {{value1}}",
             "e5e81e59a6": "Resize commits",
             "6d1e0a7c3b": "Failed to load commit files",
+            "781a8bcf7b": "Loading graph...",
             "9a8b85882d": "loading",
             "62e685d5ec": "idle",
             "111e1d0db4": "error"
@@ -16118,6 +16526,7 @@
             "markResolved": "Mark as resolved",
             "keepFile": "Keep file",
             "keepDeletion": "Keep deletion",
+            "refreshAll": "Refresh all",
             "413a3ba113": "conflict",
             "3278b2767b": "ahead",
             "783a808870": "Close",
@@ -16222,7 +16631,6 @@
             "panel": {
               "loadFailedOnMachine": "Could not load from {{machine}}: {{detail}}",
               "content": {
-                "3916814392": "behind (base commit:",
                 "755be805f6": "No comments",
                 "751f7c6e5c": "Showing first 100 comments per source",
                 "94557d68e2": "Comments",
@@ -16329,6 +16737,7 @@
                   "merge": "Merge",
                   "cherryPick": "Cherry-pick"
                 },
+                "3916814392": "behind (base commit:",
                 "0fc6f743b3": "by",
                 "9ad98f2a17": "pending",
                 "5e52f4ef7f": "failing",
@@ -16351,9 +16760,9 @@
               },
               "empty": {
                 "state": {
-                  "3322603418": "Pull request status unavailable",
                   "05e4aec17b": "{{value0}} checks will be available after the operation completes",
                   "d77c513c1e": "{{value0}} in progress",
+                  "3322603418": "Pull request status unavailable",
                   "5b0cfae9a5": "Create a {{value0}} to start checks and review.",
                   "13e1c7d5ed": "No {{value0}} found",
                   "d372072df1": "GitHub refresh is paused by the current rate-limit budget",
@@ -16499,6 +16908,13 @@
                   "title": "{{reviewLabelCap}} not supported here",
                   "body": "This repository provider does not support creating a {{reviewLabel}} from Wakii."
                 }
+              },
+              "runTime": {
+                "justNow": "just now",
+                "started": "Started {{time}}",
+                "finished": "Finished {{time}}",
+                "notLatestCommitDetail": "Ran on commit {{sha}}, not the latest commit",
+                "notLatestCommit": "Earlier commit"
               }
             }
           },
@@ -16553,6 +16969,7 @@
             "aiVaultSessionHistory": "Agents",
             "folderWorkspaces": "Attached worktrees",
             "parentPrChecks": "PR Checks",
+            "creatingWorkspace": "Available when the workspace is ready",
             "06219e4cb1": "Search",
             "45b78f03bc": "side",
             "34af8aadf5": "top",
@@ -16592,9 +17009,9 @@
                     },
                     "d481ab22f9": "Saved AI agent is unavailable. Use Customize launch to choose another agent.",
                     "9bbd9077a2": "No enabled AI agents. Configure agents in Settings.",
-                    "5540ff50cc": "Could not build the agent launch command.",
                     "216f762bd7": "Unable to resolve the workspace connection.",
-                    "success": "Started an AI agent for the {{value0}} failure."
+                    "success": "Started an AI agent for the {{value0}} failure.",
+                    "5540ff50cc": "Could not build the agent launch command."
                   }
                 },
                 "commit": {
@@ -17099,6 +17516,7 @@
             "openLog": "Open Log",
             "revealLog": "Reveal Log",
             "openWorkingDirectory": "Open Working Directory",
+            "revealArtifactsFolder": "Reveal Artifacts Folder",
             "copySessionId": "Copy Session ID",
             "copyLogPath": "Copy Log Path",
             "messageCount": "{{value0}} msgs",
@@ -17145,9 +17563,9 @@
             "f8a2c4d1e0": "Explorer search mode"
           },
           "GitHistoryCommitFiles": {
-            "a1b2c3d4e5": "Loading files…",
             "b2c3d4e5f6": "No file changes in this commit",
-            "c3d4e5f6a7": "Open all changes together"
+            "c3d4e5f6a7": "Open all changes together",
+            "a1b2c3d4e5": "Loading files…"
           },
           "GitHistoryRow": {
             "2f9c41ab07": "Show files in commit {{value0}}: {{value1}}",
@@ -17575,13 +17993,13 @@
           "ae3b00ca82": "Set up GitHub tasks",
           "ff92d15436": "Wakii will notify you when agents are done or need help.",
           "b054332836": "Set up notifications",
-          "04ae28d8ca": "Pick the look you want to stare at for hours.",
           "f396db9f20": "Make it feel like home",
-          "322fc50a18": "Wakii works with every CLI agent. Choose the one you'll reach for most. Switch any time.",
           "198b148b3c": "Pick your default agent",
           "windowsTerminalTitle": "Set Windows terminal defaults",
           "windowsTerminalSubtitle": "Choose the DEFAULT Shell for new panes and how right-click behaves in the terminal.",
           "stepOfTotal": "{{current}} of {{total}}",
+          "04ae28d8ca": "Pick the look you want to stare at for hours.",
+          "322fc50a18": "Wakii works with every CLI agent. Choose the one you'll reach for most. Switch any time.",
           "4db04f2f57": "of",
           "a5e5da02f7": "integrations",
           "35bbaf5ae0": "notifications",
@@ -18074,9 +18492,9 @@
             "3f4ca29961": "Maximize floating workspace",
             "1c79cba25d": "Restore floating workspace",
             "648352c51f": "Open {{value0}} in floating workspace",
-            "82da3701e7": "Could not build launch command for {{value0}}.",
             "109870e023": "Maximize",
             "b5686fee1e": "Restore",
+            "82da3701e7": "Could not build launch command for {{value0}}.",
             "1e502f1284": "Open"
           }
         }
@@ -18104,8 +18522,6 @@
           "AiCommitPrSettingsCard": {
             "8d4152701a": "e.g. ollama run llama3.1 {{value0}}",
             "9ee54037a4": "Custom command",
-            "4b2fc4b80c": "Thinking effort",
-            "be8917699e": "Model",
             "560d4feb00": "Custom",
             "29d119fe95": "Agent",
             "f9382b48a1": "Enable AI author",
@@ -18113,6 +18529,8 @@
             "bd14e9c42a": "Not configured",
             "1f9468c5c9": "{{value0}} unsupported",
             "unsupportedAgent": "{{agent}} is not supported. Choose Claude, Codex, or Custom.",
+            "4b2fc4b80c": "Thinking effort",
+            "be8917699e": "Model",
             "4d9b6d84df": "unsupported. Choose Claude, Codex, or Custom."
           },
           "BrowserAnimatedVisual": {
@@ -18296,7 +18714,7 @@
                   "6d2b0a84e1": "Unavailable in this build",
                   "notInstalled": "Not installed",
                   "needsMacAccess": "Needs macOS access",
-                  "requiresOrcaDesktop": "Requires Wakii Desktop"
+                  "requiresWakiiDesktop": "Requires Wakii Desktop"
                 }
               }
             }
@@ -18582,9 +19000,9 @@
                 "06e10d7356": "Shut down emulator",
                 "e7a0d1897e": "Home",
                 "6bd8dff42a": "Rotate",
-                "3d836b879c": "Choose emulator",
                 "81b3571a07": "Connect",
-                "868c0f2938": "Working…"
+                "868c0f2938": "Working…",
+                "3d836b879c": "Choose emulator"
               }
             },
             "screen": {
@@ -19452,7 +19870,8 @@
                 "description": "This file isn't UTF-8 text. Saving it as UTF-8 replaces any characters that aren't valid UTF-8 with �, and the original bytes can't be recovered.",
                 "action": "Save as UTF-8"
               }
-            }
+            },
+            "deniedByPlugin": "The plugin {{plugin}} refused this save: {{reason}}"
           }
         },
         "RichMarkdownTableControls": {
@@ -19595,6 +20014,9 @@
           "heading": "This editor needs the Wakii desktop app",
           "openSource": "Open Source"
         },
+        "MarkdownDefaultViewContextMenu": {
+          "label": "Default Markdown View"
+        },
         "ImageViewerPopup": {
           "0ef78475e7": "Press Esc to close",
           "535f4e2b56": "Close",
@@ -19675,13 +20097,24 @@
       "dictation": {
         "DictationController": {
           "de136f1199": "Speech error: {{value0}}",
-          "7afff43472": "Dictation finished, but no text field was focused.",
           "55127a3706": "Dictation failed: {{value0}}",
           "bb7f599ee7": "Open Settings",
           "2d5b9fabf9": "Microphone access denied. Grant access in system settings, then restart Wakii.",
+          "noModel": "No speech model selected. Download one in Settings > Voice.",
+          "disabled": "Voice dictation is disabled. Enable it in Settings > Voice.",
+          "notReady": "Speech model not ready. Download it in Settings > Voice.",
+          "unknownModel": "Selected model is no longer available. Please choose another in Settings > Voice.",
           "5d2c3e7ae3": "No speech detected.",
           "micFallback": "Selected microphone unavailable. Using system default.",
-          "micDisconnected": "Microphone disconnected. Dictation stopped."
+          "micDisconnected": "Microphone disconnected. Dictation stopped.",
+          "cloudLimitReached": "Dictation stopped at the 10-minute cloud limit.",
+          "stoppedAfterSilence": "Stopped after a minute of silence",
+          "7afff43472": "Dictation finished, but no text field was focused."
+        },
+        "dictation-transcript-delivery": {
+          "copiedAfterFailedInsert": "Dictation couldn't be inserted, so it was copied to the clipboard.",
+          "copiedWithoutTarget": "No text field was focused, so dictation was copied to the clipboard.",
+          "lost": "Dictation couldn't be inserted or copied."
         },
         "DictationIndicator": {
           "335e1bc6cb": "Stop dictation",
@@ -19689,7 +20122,8 @@
           "f082d0cb9d": "Processing…",
           "3de5a129e7": "Listening",
           "4977162383": "Too loud",
-          "25f2b7a6a5": "Speaking"
+          "25f2b7a6a5": "Speaking",
+          "loadingModel": "Loading speech model…"
         }
       },
       "dashboard": {
@@ -19928,6 +20362,8 @@
               "25349b66fc": "New Markdown File",
               "784812ca24": "Open a browser tab in the active workspace.",
               "892bfa9339": "New Browser Tab",
+              "splitChatRight": "Split Chat Right",
+              "splitChatDown": "Split Chat Down",
               "verbs": {
                 "newBrowser": "new browser",
                 "newBrowserTab": "new browser tab",
@@ -19941,6 +20377,10 @@
                 "newTerminal": "new terminal",
                 "newTerminalTab": "new terminal tab",
                 "newShell": "new shell",
+                "splitChatRight": "split chat right",
+                "splitChatDown": "split chat down",
+                "chatPaneRight": "chat pane right",
+                "chatPaneBelow": "chat pane below",
                 "terminalTab": "terminal tab",
                 "createWorktree": "create worktree",
                 "addWorktree": "add worktree",
@@ -19951,24 +20391,18 @@
                 "trashWorktree": "trash worktree",
                 "addQuickCommand": "add quick command",
                 "newQuickCommand": "new quick command",
-                "splitChatRight": "split chat right",
-                "newChatRight": "new chat right",
-                "chatPaneRight": "chat pane right",
-                "splitChatDown": "split chat down",
-                "newChatBelow": "new chat below",
-                "chatPaneBelow": "chat pane below",
                 "browserRight": "browser right",
                 "splitBrowser": "split browser",
                 "browserSplit": "browser split",
+                "newChatRight": "new chat right",
+                "newChatBelow": "new chat below",
                 "moveChatRight": "move chat right",
                 "moveChatDown": "move chat down"
               },
-              "splitChatRight": "Split Chat Right",
-              "splitChatRightDescription": "Open a new chat in a split pane to the right.",
-              "splitChatDown": "Split Chat Down",
-              "splitChatDownDescription": "Open a new chat in a split pane below.",
               "newBrowserTabSplitRight": "New Browser Tab in Right Split",
-              "newBrowserTabSplitRightDescription": "Open a browser tab in a new split to the right."
+              "newBrowserTabSplitRightDescription": "Open a browser tab in a new split to the right.",
+              "splitChatRightDescription": "Open a new chat in a split pane to the right.",
+              "splitChatDownDescription": "Open a new chat in a split pane below."
             }
           },
           "palette": {
@@ -20157,6 +20591,7 @@
             "appearanceLight": "Light",
             "appearanceDark": "Dark",
             "zoomPercent": "Zoom {{value0}}%",
+            "appearanceMatchWakii": "Match Wakii",
             "6aa42813e4": "Imported {{value0}} cookies from {{value1}}{{value2}}."
           },
           "GrabConfirmationSheet": {
@@ -20313,6 +20748,9 @@
           "freshEachRun": "Fresh each run",
           "precheckEnabled": "Enabled, {{timeout}}",
           "precheckNone": "None",
+          "migrate": "Migrate",
+          "migrateNotice": "{{host}} was upgraded to a new remote host. Migrate this automation to keep it running.",
+          "needsMigration": "Needs migration",
           "007c8ad874": "Prompt",
           "de0fedac06": "new_per_run",
           "51a470b966": "ssh"
@@ -20415,7 +20853,6 @@
           "5ad314118e": "Session"
         },
         "AutomationsPage": {
-          "2695883141": "delete",
           "c3a28c9793": "Select an automation to view runs.",
           "295698292f": "Rerun",
           "0e110a3469": "Runs",
@@ -20467,6 +20904,8 @@
           "noRunUsageYet": "No run usage yet",
           "noWorkspace": "No workspace",
           "latestSavedOutput": "Latest saved output",
+          "fullOutputUnavailable": "Couldn't load the full output.",
+          "retryFullOutput": "Retry",
           "backToList": "All automations",
           "tableName": "Name",
           "tableProject": "Project",
@@ -20478,10 +20917,12 @@
           "tableLastRun": "Last run",
           "ownerChanged": "This automation changed hosts. Refresh and try again.",
           "runError": "Error:",
+          "setupSkippedChanged": "Setup didn't run: this run's branch has different orca.yaml setup commands than the ones approved when the automation was saved. Save the automation again to review the current commands.",
           "deleteAutomationDescription": "Delete <name/> and its run history. Workspaces created by previous runs are not deleted.",
           "deleteExternalAutomationDescription": "Delete <name/> from <provider/> on <host/>.",
           "runUsageSummaryTokens_one": "{{cost}} est. · {{tokens}} token",
           "runUsageSummaryTokens_other": "{{cost}} est. · {{tokens}} tokens",
+          "2695883141": "delete",
           "97ff587ee3": "Connect this source to check for Hermes automations in the remote profile.",
           "aaa007846f": "source unavailable",
           "82eb6cb933": "source",
@@ -20884,6 +21325,9 @@
         "automationTargetAvailability": {
           "hostMismatch": "The saved run host no longer matches this project setup."
         },
+        "launchSettings": {
+          "needsFreshSession": "Agent launch settings require a fresh session for every run."
+        },
         "ExternalAutomationRunTable": {
           "0ba9c0a95c": "Next run page",
           "52d468a0b8": "Previous run page",
@@ -21164,6 +21608,10 @@
           "loadFailedKeptLastGood": "{{value0}} failed to load. Showing the last version that loaded.",
           "pluginMessage": "Message from {{value0}}: {{value1}}",
           "reloaded": "Reloaded"
+        },
+        "FolderWorkspaceSourceControl": {
+          "openWorktree": "Open this worktree",
+          "reconnect": "Reconnect to see this worktree’s changes."
         }
       },
       "link": {
@@ -21175,6 +21623,9 @@
               "keep": {
                 "title": "Keep terminal links in Wakii's browser?",
                 "description": "Or use your system browser by default.",
+                "orca": {
+                  "button": "Keep Wakii"
+                },
                 "wakii": {
                   "button": "Keep Wakii"
                 }
@@ -21184,7 +21635,7 @@
               "link": {
                 "label": "Link"
               },
-              "wakii": {
+              "orca": {
                 "note": "Wakii can use imported cookies for logged-in sites.",
                 "button": "Open in Wakii"
               },
@@ -21199,6 +21650,10 @@
               },
               "system": {
                 "button": "Use system browser"
+              },
+              "wakii": {
+                "note": "Wakii can use imported cookies for logged-in sites.",
+                "button": "Open in Wakii"
               }
             }
           }
@@ -21397,7 +21852,7 @@
           "copy": "Copy"
         }
       },
-      "wakii": {
+      "orca": {
         "profiles": {
           "signout": {
             "confirm": {
@@ -21903,6 +22358,7 @@
         "promptCopyFailed": "Failed to copy prompt"
       },
       "prCheckCounts": {
+        "noCheckDetails": "No check details available",
         "noChecksFound": "No checks found",
         "checksFailing_one": "{{count}} check failing",
         "checksFailing_other": "{{count}} checks failing",
@@ -21986,7 +22442,43 @@
           "conflict": "Not used: {{value0}}, installed first, replaces it",
           "detail": "From its shortcut, the palette and menus. If the plugin fails, Wakii’s own runs.",
           "switch": "Use {{value0}} instead of Wakii’s {{value1}}"
+        },
+        "pluginNameDisambiguation": {
+          "nameWithPublisher": "{{value0}} ({{value1}})"
         }
+      },
+      "agent-workspace-trust-decision": {
+        "prompt-title": "Trust {{repo}} for agents?",
+        "prompt-description": "Agents like Claude Code and Codex ask \"Do you trust this folder?\" before they load the project's own agent settings and hooks, which can run commands. Wakii can answer yes for you in every worktree of this repository.",
+        "prompt-remembered": "Wakii remembers your answer for this repository. You can change it in the repository's settings.",
+        "trust-repository": "Trust repository",
+        "let-agents-ask": "Let agents ask",
+        "setting-title": "Agent Folder Trust",
+        "setting-description": "Whether agents Wakii starts in this repository's worktrees skip their \"Do you trust this folder?\" prompt and load the project's agent settings and hooks right away.",
+        "setting-undecided": "Not decided yet. Wakii will ask the next time you start an agent here.",
+        "setting-global-off": "Folder trust is turned off in Agents settings, so agents always ask.",
+        "keyword-trust": "trust",
+        "keyword-hooks": "hooks"
+      },
+      "wakii": {
+        "profiles": {
+          "signout": {
+            "confirm": {
+              "title": "Sign out of Wakii?",
+              "description": "Artifacts and Wakii Relay will be unavailable until you sign in again. Your local projects and worktrees won't be affected.",
+              "cancel": "Cancel",
+              "action": "Sign out"
+            }
+          }
+        }
+      },
+      "WakiiSignInProgress": {
+        "waiting": "Waiting for sign-in in your browser",
+        "copyLink": "Copy sign-in link",
+        "copied": "Sign-in link copied",
+        "copyFailed": "Could not copy the link.",
+        "signingIn": "Signing in…",
+        "cancel": "Cancel"
       }
     },
     "i18n": {
@@ -22311,12 +22803,23 @@
           "theme": "Appearance",
           "windowsTerminal": "Windows Terminal",
           "notifications": "Notifications",
-          "integrations": "Integrations"
+          "integrations": "Integrations",
+          "agentSurface": "Chat or Terminal"
         },
         "actions": {
           "addFirstProject": "Add your first project",
           "continue": "Continue",
           "openingAddProject": "Opening Add Project..."
+        },
+        "agentSurface": {
+          "title": "How do you want to work with agents?",
+          "pickWhereAgentsOpen": "Pick where new agents open."
+        },
+        "agentChat": {
+          "subtitle": "Pick a Chat UI agent. Agents without chat support open in a terminal instead."
+        },
+        "agentTerminal": {
+          "subtitle": "Wakii works with every CLI agent. Choose the one you'll reach for most."
         }
       },
       "skipConfirmation": {
@@ -22328,7 +22831,32 @@
           "system": "Match OS",
           "dark": "Easy on the eyes",
           "light": "Bright & crisp"
-        }
+        },
+        "looks": {
+          "activeNow": "now",
+          "browsePlugins": "Browse plugins",
+          "browseThemePlugins": "Browse theme plugins",
+          "colorMode": "Color mode",
+          "colorModeCaption": "Light, dark, or follow your OS.",
+          "darkLook": "Dark look",
+          "darkLooks": "Dark looks",
+          "lightLook": "Light look",
+          "lightLooks": "Light looks",
+          "moreThemes": "More themes",
+          "next": "More looks",
+          "orcaDark": "Wakii Dark",
+          "orcaLight": "Wakii Light",
+          "pluginsHint": "More themes are available as plugins.",
+          "previous": "Previous looks",
+          "showsWhenDark": "Shows when your system is dark",
+          "showsWhenLight": "Shows when your system is light",
+          "slotLabel": "Look to edit",
+          "sourceBuiltIn": "Built in",
+          "sourceCommunity": "Terminal palette",
+          "themes": "Theme",
+          "themesCaption": "Optional. Go further with app themes and terminal palettes."
+        },
+        "subtitle": "Choose light or dark, then optionally a theme. Change either any time in Settings."
       },
       "integrations": {
         "capabilities": {
@@ -22337,6 +22865,56 @@
           "reviewStatus": "See issue state, review status, and CI checks on every worktree",
           "managePullRequests": "Read, comment on, and merge pull requests without leaving Wakii"
         }
+      },
+      "yoloPermissions": {
+        "overrideDescription": "These agents can still run commands and edit files without asking. Their individual settings override Yolo mode.",
+        "fullAccessOverride": "{{agent}} still has full access",
+        "useAgentOwnSettings": "Use {{agent}}’s own settings",
+        "useOwnSettings": "Use own settings",
+        "saveError": "Could not change permissions. Try again.",
+        "ownSettingsDescription": "Off uses each agent’s own settings. Individual agent permissions can override this switch."
+      },
+      "agentStep": {
+        "worksInChat": "Works in Chat UI",
+        "chatAgents": "Chat UI agents",
+        "terminalAgents": "Available as terminal agents",
+        "terminalAgentsHint": "No Chat UI support, so these fall back to a terminal.",
+        "chatAvailable": "Chat available",
+        "agentsOpenIn": "Agents open in",
+        "terminalUi": "Terminal UI",
+        "noAgentsForChat": "<em>No agents found on your PATH.</em> Chat UI works with {{agents}}. Install one, or continue and add an agent later.",
+        "noChatAgentsDetected": "<em>None of your agents work in Chat UI.</em> They would all open in a terminal, so Terminal fits better.",
+        "opensInTerminalFit": "<em>{{agent}} opens in a terminal</em>, so Terminal fits better.",
+        "useTerminalInstead": "Use Terminal instead",
+        "terminalTipHow": "Show how to start an agent in a terminal",
+        "terminalTip": "Switch back any time in <em>Settings → Chat UI</em>. You can also start any agent in a terminal from the <em>+</em> menu.",
+        "terminalTipWeb": "Switch back any time in <em>Settings → Onboarding checklist</em>. You can also start any agent in a terminal from the <em>+</em> menu.",
+        "terminalTipCaption": "Click <em>+</em> in the tab bar, then pick an agent marked <em>(CLI)</em>. If a chat agent's CLI is installed, hover its row and click the terminal icon to use the CLI.",
+        "chatTip": "Want chat too? Turn it on any time in <em>Settings → Chat UI</em>.",
+        "turnOnChat": "Turn on now"
+      },
+      "agentSurface": {
+        "chat": {
+          "label": "Chat UI",
+          "description": "Agents reply in a chat, with rendered messages and diffs.",
+          "terminalFallback": "Agents without chat support, and SSH or WSL projects, still open in a terminal.",
+          "noneDetected": "None of your detected agents work in Chat UI."
+        },
+        "terminal": {
+          "label": "Terminal",
+          "description": "Each agent's own CLI, exactly as it ships. Works with every CLI agent."
+        },
+        "switchNote": "Not a permanent choice. Switch any time in <em>Settings → Chat UI</em>.",
+        "preview": {
+          "userMessage": "Add retry to fetchUser",
+          "agentMessage": "Failed requests now retry up to 3 times.",
+          "composerPlaceholder": "Ask a follow-up…"
+        }
+      },
+      "launchDemo": {
+        "userMessage": "Fix the flaky upload test",
+        "agentMessage": "Found it. The retry timer wasn't mocked.",
+        "cliReady": "{{agent}} CLI ready."
       }
     },
     "jiraIssueAssigneeField": {
@@ -22351,6 +22929,23 @@
       "useKnownId": "Use known user ID \"{{value0}}\""
     },
     "native-chat": {
+      "textAttachmentPreview": {
+        "copiedContents": "Copied contents",
+        "textAttachment": "Text attachment",
+        "byteSize": "{{size}} bytes",
+        "copyContents": "Copy contents",
+        "saveFile": "Save file",
+        "copyTooLarge": "This file is too large to copy. Save it instead.",
+        "exportError": "Unable to export attachment. Try again.",
+        "unreadableReply": "Unreadable attachment reply. Try again.",
+        "incompleteReply": "Attachment changed or its reply was incomplete. Close it and try again.",
+        "notText": "This file cannot be previewed as text. Save it to open it in another app.",
+        "openFailed": "Unable to open attachment. Try again.",
+        "hostUpdate": "This host cannot open text attachments yet. Update Wakii on that host, then retry.",
+        "hostUnavailable": "The attachment host is unavailable. Reconnect and retry.",
+        "connectionChanged": "Connection changed. Close this attachment and reopen it.",
+        "readFailed": "Unable to read this attachment on its host. Reconnect and try again. The file may have been removed or changed."
+      },
       "install": {
         "checking": "Checking whether {{agent}} is ready on this host…"
       },
@@ -22358,6 +22953,7 @@
       "failureWords": {
         "theAgent": "The agent",
         "providerStartFailed": "{{agent}} stopped before it finished starting.",
+        "savedConversationMissing": "{{agent}} couldn't find this chat's saved conversation.",
         "runCommandAgain": "Run /{{command}} again.",
         "sendToTryAgain": "Send your message to try again.",
         "sendAgainToTryOnceMore": "Send your message again to try once more.",
@@ -22372,6 +22968,7 @@
         "codexSystemNotSignedIn": "Codex isn't signed in. Run `{{loginCommand}}`.",
         "codexManagedNotSignedIn": "This Codex account isn't signed in. Sign in again in Codex Accounts settings.",
         "antigravityNotSignedIn": "Antigravity isn't signed in. Sign in under Settings → Accounts → Antigravity. Then send your message again.",
+        "antigravitySystemNotSignedIn": "Antigravity isn't signed in. Sign in by running `agy` on the computer running this chat, then send your message again.",
         "cliMissing": "{{agent}} wasn't found on the computer running this chat. Install it, or check its Command in Settings → Agents.",
         "cliMissingInWslDistro": "{{agent}} isn't installed in the WSL distro {{distro}}. Install it inside {{distro}}, or check its Command in Settings → Agents.",
         "signInFirst": "Sign in first.",
@@ -22399,6 +22996,8 @@
         "providerExitedAnswer": "{{agent}} has stopped, so your answer was not sent. Send a message to continue.",
         "claudeEffortInvalid": "Claude effort is invalid; choose low, medium, high, xhigh, or max and send again.",
         "modelUnavailable": "{{agent}} couldn't use {{detail}}. Pick another model and send again.",
+        "modelUnavailableUpdate": "{{agent}} couldn't use {{detail}}. Update {{agent}} to {{minimumVersion}} or later to keep it after a restart, or pick another model and send again.",
+        "modelNotSelected": "{{agent}} has no model selected. Check your model selection and {{agent}} sign-in, then send again.",
         "providerRejected": "{{agent}} didn't accept this message.",
         "providerRejectedQuoted": "{{agent}} didn't accept this message: {{detail}}.",
         "attachmentEmpty": "An image on this message is empty, so the message was not sent.",
@@ -22412,6 +23011,7 @@
         "attachmentNotAFile": "An image on this message isn't a file, so the message was not sent.",
         "attachmentNoSource": "An image on this message has no file to send, so the message was not sent.",
         "attachmentInvalid": "An attachment on this message can't be sent to the agent.",
+        "attachmentsExpired": "{{names}} expired.",
         "attachmentUnreadable": "An attachment on this message couldn't be read, so the message was not sent.",
         "emptyMessage": "This message is empty, so it was not sent.",
         "commandUnavailable": "This command isn't available in {{agent}} chats, so it was not sent.",
@@ -22420,6 +23020,7 @@
         "cancelled": "This message was withdrawn before the agent started it.",
         "chatClosed": "The chat closed before this message was sent.",
         "hostRestarted": "Wakii restarted before this message was sent.",
+        "unconfirmed": "Couldn't confirm whether this was sent. It hasn't been resent.",
         "notDelivered": "This message was not delivered.",
         "notDeliveredSendAgain": "This message was not delivered. Send it again to continue.",
         "commandRefused": "This command didn't run.",
@@ -22436,6 +23037,7 @@
         "couldNotStopTheAgent": "Couldn't stop the agent.",
         "noTurnToStop": "{{agent}} had no turn running to stop.",
         "answerUnconfirmed": "Your answer was recorded but the agent did not confirm it.",
+        "pluginInputRequired": "{{agent}} stopped because the \"{{plugin}}\" plugin is waiting for input in a terminal pane. Disable the plugin for chat sessions, or run the task in a {{agent}} terminal.",
         "hostFault": "Wakii ran into a problem, so this didn't go through.",
         "hostFaultTryAgain": "Wakii ran into a problem, so this didn't go through. Try again.",
         "hostStopped": "{{agent}} never finished starting, so Wakii stopped it.",
@@ -22502,6 +23104,7 @@
         "recordFailed": "Wakii couldn't save this to the chat's history.",
         "attachmentExpired": "This attachment expired.",
         "reattachFile": "Remove it and attach it again.",
+        "reattachFiles": "Remove them and attach them again.",
         "conversationCleared": "This conversation has been cleared.",
         "openCurrentConversation": "Open the current conversation to continue.",
         "clearUnfinished": "The last /clear didn't finish.",
@@ -22531,6 +23134,7 @@
         "hostReconciling": "Wakii is still checking on this chat after restarting.",
         "waitMoment": "Wait a moment.",
         "recordUnreadable": "Wakii couldn't read this chat's saved state.",
+        "mailOwnerUnconfirmed": "Wakii couldn't confirm this message is still meant for this chat.",
         "chatNotFound": "Wakii can't find this chat.",
         "startNewChat": "Start a new chat to continue.",
         "tryAgain": "Try again.",
@@ -22544,6 +23148,10 @@
         "clearAfterSending": "Your earlier message is still being sent. Run /clear once it has gone.",
         "compactAfterSending": "Your earlier message is still being sent. Run /compact once it has gone.",
         "pendingWork": "Wait for pending work and messages to finish before using this command.",
+        "savedByNewerWakii": "Chats were saved by a newer Wakii.",
+        "updateWakiiToKeepUsing": "Update Wakii to keep using them.",
+        "chatSavedByNewerWakii": "This chat was saved by a newer Wakii.",
+        "updateWakiiToOpenChat": "Update Wakii to open it.",
         "notDoneGoal": "The goal wasn't changed."
       },
       "taskList": {
@@ -22566,10 +23174,13 @@
       },
       "turnDiff": {
         "partial": "Partial diff",
-        "showDiff": "Show diff",
-        "hideDiff": "Hide diff",
         "changedFiles_one": "{{count}} changed file",
         "changedFiles_other": "{{count}} changed files",
+        "showMoreFiles": "Show {{count}} more",
+        "hide": "Hide",
+        "hidden": "Wakii won't show turn diffs anymore",
+        "showDiff": "Show diff",
+        "hideDiff": "Hide diff",
         "one": "1 changed file",
         "many": "{{count}} changed files",
         "recorded": "Totals from recorded edits in this turn."
@@ -22580,7 +23191,10 @@
         "cancelled": "Cancelled",
         "resolved": "Resolved",
         "resolver": "Answered on {{device}}",
-        "cancelledBy": "Cancelled on {{device}}"
+        "cancelledBy": "Cancelled on {{device}}",
+        "thisComputer": "this computer",
+        "computer": "the computer",
+        "otherDevice": "another device"
       },
       "notices": {
         "contextCleared": "Context cleared",
@@ -22594,19 +23208,33 @@
         "stoppedBeforeStart": "Stopped manually",
         "dismiss": "Dismiss",
         "copyError": "Copy error",
+        "orcaStopUpdate": "Wakii on {{machine}} restarted for an update while this response was in progress.",
+        "orcaStopQuit": "Wakii on {{machine}} was closed while this response was in progress.",
+        "orcaStopCrash": "Wakii on {{machine}} stopped unexpectedly while this response was in progress.",
+        "orcaStopRemote": "Wakii on {{machine}} stopped while this response was in progress.",
+        "orcaStopCanContinue": "You can continue in this conversation.",
+        "orcaStopUnnamedServer": "the remote server",
+        "permissionDenied": "{{agent}} denied permission. View details.",
+        "safetyReview": "{{agent}} reported a safety review warning. View details.",
+        "truncatedResponse": "Provider response truncated (original size: {{bytes}} bytes).",
+        "modelFallback": "Claude switched models: {{from}} → {{to}}.",
+        "forkedFrom": "Forked from",
         "wakiiStopUpdate": "Wakii on {{machine}} restarted for an update while this response was in progress.",
         "wakiiStopQuit": "Wakii on {{machine}} was closed while this response was in progress.",
         "wakiiStopCrash": "Wakii on {{machine}} stopped unexpectedly while this response was in progress.",
         "wakiiStopRemote": "Wakii on {{machine}} stopped while this response was in progress.",
         "wakiiStopCanContinue": "You can continue in this conversation.",
-        "wakiiStopUnnamedServer": "the remote server",
-        "permissionDenied": "{{agent}} denied permission. View details.",
-        "safetyReview": "{{agent}} reported a safety review warning. View details.",
-        "truncatedResponse": "Provider response truncated (original size: {{bytes}} bytes)."
+        "wakiiStopUnnamedServer": "the remote server"
       },
       "composer": {
         "send": "Send",
+        "planMode": "Plan",
+        "moreControls": "More chat controls",
+        "exitPlanMode": "Exit plan mode",
         "alternateSteerHint": "{{shortcut}} to steer",
+        "previewQueue": "Queue",
+        "previewSteer": "Steer",
+        "previewSteerQueued": "Steer queued",
         "alternateQueueHint": "{{shortcut}} to queue",
         "noPty": "No live terminal — toggle back to reconnect.",
         "locked": "Input is held by another device.",
@@ -22675,6 +23303,7 @@
         "availableAfterSessionStarts": "Available after the session starts.",
         "optionUpdateFailed": "Could not update option",
         "optionValue": {
+          "ultracode": "Ultracode",
           "fast": "Fast",
           "minimal": "Minimal",
           "low": "Low",
@@ -22948,6 +23577,7 @@
         "stateIdleCount_other": "{{value0}} stopped",
         "stateUnverifiableCount_one": "{{value0}} with status unavailable",
         "stateUnverifiableCount_other": "{{value0}} with status unavailable",
+        "showAgent": "Show {{value0}} in the conversation",
         "countAgentsOne": "1 agent",
         "countAgentsMany": "{{value0}} agents",
         "countShellOne": "1 shell",
@@ -22968,8 +23598,6 @@
         "stateUnverifiableCount": "{{value0}} with status unavailable"
       },
       "jumpToLatest": "Jump to latest",
-      "newRowsAnnouncement": "New messages arrived while you were away",
-      "newRowsMarker": "New",
       "find": {
         "label": "Find in chat",
         "noResults": "No results",
@@ -23063,6 +23691,7 @@
           "reviewTitle": "Review proposed plan",
           "refineHint": "Refine plan closes the review so you can send what to change."
         },
+        "needsNewerWakii": "This request needs a newer version of Wakii.",
         "blockedPath": "Blocked path",
         "askRule": "Ask rule"
       },
@@ -23142,12 +23771,16 @@
         "unnamedSender": "an agent",
         "goToAgent": "Go to agent",
         "messageFromCoordinator": "Message from coordinator",
-        "showMore": "Show more",
         "startedWorker": "Started worker",
         "handedOffToAgent": "Handed off to agent",
         "startedAgent": "Started agent",
         "taskFromCoordinator": "Task from coordinator",
-        "updateFromWorker": "Update from worker"
+        "updateFromWorker": "Update from worker",
+        "senderReplaced": "{{name}} is no longer running in its terminal; another agent is running there now. Open that terminal from the sidebar if you need it.",
+        "senderAmbiguous": "Wakii can't tell which terminal {{name}} is running in. Open it from the sidebar.",
+        "senderNotRunning": "{{name}} is no longer running. Start a new agent from the sidebar to continue its work.",
+        "unnamedSenderSubject": "An agent",
+        "showMore": "Show more"
       },
       "goal": {
         "placeholder": "Describe your goal, define measurable outcomes for best results",
@@ -23177,15 +23810,20 @@
         "estimated": "Estimated from the last response."
       },
       "contextMenu": {
+        "noSessionContext": "No chat context is available.",
+        "copyWakiiSessionId": "Copy Wakii Session ID",
+        "orcaSessionIdCopied": "Wakii session ID copied",
+        "orcaSessionIdCopyFailed": "Unable to copy Wakii session ID",
+        "orcaSessionIdTooltip": "Wakii's ID for this chat, separate from the agent CLI's own session ID. Agents use it to refer to each other through Wakii.",
         "copyWakiiSessionId": "Copy Wakii Session ID",
         "wakiiSessionIdCopied": "Wakii session ID copied",
         "wakiiSessionIdCopyFailed": "Unable to copy Wakii session ID",
         "wakiiSessionIdTooltip": "Wakii's ID for this chat, separate from the agent CLI's own session ID. Agents use it to refer to each other through Wakii."
       },
       "dismissDeliveryNotice": "Dismiss",
+      "editDeliveryNotice": "Edit",
       "addSelectionToChat": "Add to chat",
       "messageNotSent": "Message not sent",
-      "deliveryUnconfirmed": "Delivery unconfirmed — check chat before retrying",
       "messageSending": "Sending…",
       "userMessage": {
         "showFull": "Show full message",
@@ -23195,7 +23833,6 @@
       "visualLoading": "Loading visualization",
       "visualOpenInNewTab": "Open in new tab",
       "queuedMessages": {
-        "behindReturnedHold": "Waiting — a message ahead needs attention",
         "steer": "Steer",
         "send": "Send",
         "steerHint": "Submit without interrupting the model",
@@ -23232,6 +23869,7 @@
         "clearAll": "Clear all",
         "editReturned": "Your edit is in the chat box.",
         "commandsUnsupported": "Commands can't be saved in a queued message.",
+        "behindReturnedHold": "Waiting — a message ahead needs attention",
         "turnOffQueueing": "Turn off queueing",
         "queuePausedStopped": "Queue paused because you interrupted",
         "queuePaused": "Queue paused",
@@ -23273,8 +23911,8 @@
         "continue": "Continue",
         "failed": "Couldn't continue this chat. Try again, or send a message.",
         "explanation": "Continue, and the agent first checks whether its last step finished.",
-        "unconfirmed": "Couldn't confirm whether {{agent}} received Continue. Check the chat before trying again.",
-        "usageLimitExplanation": "Asks the agent to continue where it left off. Use it once the limit resets."
+        "usageLimitExplanation": "Asks the agent to continue where it left off. Use it once the limit resets.",
+        "unconfirmed": "Couldn't confirm whether {{agent}} received Continue. Check the chat before trying again."
       },
       "antigravitySignIn": {
         "sentence": "Antigravity isn't signed in. Sign in under <settings>Settings → Accounts → Antigravity</settings>. Then send your message again."
@@ -23305,7 +23943,8 @@
         "settingsRejected": "Codex could not apply the selected model and effort. This goal change was not sent. Check the selection and try again.",
         "settingsUnconfirmed": "Codex did not confirm the selected model and effort. This goal change was not sent. Check the chat and try again.",
         "pauseUnconfirmed": "Codex stopped running, but its goal pause was not confirmed. Check the goal before continuing.",
-        "stopUnconfirmed": "Codex could not confirm Stop. Check the chat before continuing."
+        "stopUnconfirmed": "Codex could not confirm Stop. Check the chat before continuing.",
+        "noGoal": "Codex has no goal to change in this chat. Set one with /goal followed by the objective."
       },
       "slashCommandDescriptions": {
         "clearConversation": "Clear the conversation",
@@ -23446,6 +24085,79 @@
         "addAccount": "Add Account…",
         "accountUnavailable": "This chat cannot move to another account. Hand it off to another agent instead."
       },
+      "usageLimitAutoContinue": {
+        "cancelFailed": "Couldn't cancel automatic continuation. Try again.",
+        "openSetting": "Continue automatically when limits reset",
+        "cancelled": "Wakii won't continue this chat automatically.",
+        "scheduled": "Wakii will continue this chat at {{time}}.",
+        "cancel": "Don't continue"
+      },
+      "settings": "Chat settings",
+      "composerWorkspace": {
+        "copyFailed": "Failed to copy",
+        "copyIdentity": "Copy {{value0}}",
+        "folder": "Folder",
+        "mainCheckout": "Main checkout",
+        "worktree": "Worktree"
+      },
+      "creationChatNotOpened": "Your worktree is ready, but the chat could not open. Retry to open it with your message.",
+      "fork": {
+        "action": "Fork from this response",
+        "pending": "Forking this chat…",
+        "checking": "Checking whether this chat can fork…",
+        "tooltip": "Fork from this response. The new chat includes this whole response, up to the end of its turn.",
+        "unconfirmed": "{{agent}} couldn't confirm the fork",
+        "unconfirmedDetail": "It may have opened anyway. Check Session History before forking again.",
+        "failed": "{{agent}} couldn't fork this chat",
+        "hostUnsupported": "This host runs an older Wakii. Update Wakii on the host, then try again.",
+        "failedDetail": "Your chat is unchanged. Try again.",
+        "commandDescription": "Fork this chat from its latest response",
+        "commandWorking": "Wait for the response to finish, then fork.",
+        "commandNothing": "There’s no response to fork yet.",
+        "commandTakesNoText": "Send /fork on its own, then write in the new chat."
+      },
+      "usage": {
+        "description": "Show usage for this chat’s Codex account",
+        "loading": "Loading Codex usage…",
+        "failed": "Codex usage couldn’t be loaded. Try again.",
+        "codexVersion": "This Codex version doesn’t report usage. Update Codex.",
+        "apiKeyAuth": "Codex usage isn’t available with an API key. Sign in to Codex with a ChatGPT account to view usage.",
+        "title": "Codex usage",
+        "account": "Account used by this chat",
+        "retry": "Retry",
+        "resetFailed": "Codex limits couldn’t be reset. Try again.",
+        "confirmReset": "This uses one Codex rate-limit reset credit for {{account}} and resets any eligible usage windows immediately.",
+        "sharedAccount": "Current shared account",
+        "outcome": {
+          "reset": "Codex limits were reset.",
+          "nothingToReset": "Nothing to reset right now.",
+          "noCredit": "No Codex reset credit is left on this account.",
+          "alreadyRedeemed": "That reset credit was already used."
+        }
+      },
+      "cardKindHidden": {
+        "description": "You can change this anytime in",
+        "settingsLink": "Settings > Chat UI > Turn activity",
+        "failed": "Couldn't save that. You can turn it off in Settings > Chat UI > Turn activity."
+      },
+      "ciResultLine": {
+        "failingLead": "CI failing on",
+        "greenLead": "CI green on",
+        "at": "at",
+        "hide": "Don't show CI result lines",
+        "hidden": "Wakii won't show CI result lines anymore"
+      },
+      "openedPullRequests": {
+        "one": "Opened {{name}}",
+        "hide": "Don't show opened pull requests",
+        "hidden": "Wakii won't show opened pull requests anymore",
+        "many_one": "Opened {{count}} pull request",
+        "many_other": "Opened {{count}} pull requests"
+      },
+      "explicitChatWindows": "This agent's chat isn't available on Windows yet. Open it in a terminal instead.",
+      "newRowsAnnouncement": "New messages arrived while you were away",
+      "newRowsMarker": "New",
+      "deliveryUnconfirmed": "Delivery unconfirmed — check chat before retrying",
       "conversationCommand": {
         "pendingWork": "Wait for pending work and messages to finish before using this command."
       },
@@ -23505,9 +24217,7 @@
         "browse": {
           "noSizes": "No workspace sizes measured yet.",
           "noSizesDescription": "Sizes appear after disk usage has been measured.",
-          "measureSizes": "Scan",
           "measureSizesTitle": "Scan workspace sizes",
-          "measureSizesDescription": "Scan disk usage to compare, sort, and filter workspaces by size.",
           "sizeOnDisk": "Size on disk: {{value0}}",
           "checkingGitRow": "Checking git status",
           "searchPlaceholder": "Search name, repo, branch, path, host",
@@ -23693,6 +24403,19 @@
           "selectAllSafetyChecked_one": "Select {{count}} safety-checked workspace",
           "selectAllSafetyChecked_other": "Select all {{count}} safety-checked workspaces",
           "lastActive": "Last active {{value0}}",
+          "projectNamed": "Project: {{value0}}",
+          "moreFlags": "Show {{value0}} more flags",
+          "pathLabel": "Path",
+          "copyPath": "Copy path",
+          "gitNotChecked": "Not checked",
+          "workspaceCount_one": "{{count}} workspace",
+          "workspaceCount_other": "{{count}} workspaces",
+          "restoreFailed": "Could not stop ignoring {{value0}}",
+          "ignoreTooltip": "Ignore: skip in bulk delete",
+          "stopIgnoring": "Stop ignoring",
+          "stopIgnoringNamed": "Stop ignoring {{value0}}",
+          "measureSizes": "Scan",
+          "measureSizesDescription": "Scan disk usage to compare, sort, and filter workspaces by size.",
           "tier": {
             "ready": "Ready",
             "review": "Needs review",
@@ -23757,6 +24480,12 @@
             "unpushed": "Unpushed",
             "unknown": "Unknown"
           }
+        },
+        "confirm": {
+          "deletingTitle_one": "Deleting {{count}} workspace",
+          "deletingTitle_other": "Deleting {{count}} workspaces",
+          "deleteTitle_one": "Delete {{count}} workspace?",
+          "deleteTitle_other": "Delete {{count}} workspaces?"
         }
       },
       "creation": {
@@ -23849,7 +24578,9 @@
       "TerminalInteraction": {
         "copyTrimsGutter": "Trim Gutter on Copy",
         "copyTrimsGutterDescription": "Drop the left gutter agent output is painted behind, so copied text is not indented. Only the indent every selected line shares is removed.",
-        "copyOnSelectDescription": "Automatically copy text you select in a terminal or chat to the clipboard."
+        "copyOnSelectDescription": "Automatically copy text you select in a terminal or chat to the clipboard.",
+        "scrollOnUserInput": "Scroll to Bottom on Input",
+        "scrollOnUserInputDescription": "Typing or pasting while scrolled up jumps to the latest output. Turn off to keep your place."
       },
       "terminal": {
         "clipboard": {
@@ -23864,10 +24595,22 @@
             "whitespace": "whitespace",
             "spaces": "spaces"
           }
+        },
+        "search": {
+          "typing": "typing",
+          "input": "input",
+          "jump": "jump",
+          "bottom": "bottom",
+          "scrollback": "scrollback",
+          "snap": "snap",
+          "position": "position"
         }
       },
       "nativeChat": {
         "followUpBehaviorTitle": "Queue follow-ups",
+        "scrollToLatestOnSendTitle": "Scroll to latest when sending",
+        "scrollToLatestOnSendCopy": "Sending while scrolled up jumps to the latest message and follows the reply. Turn off to keep your place.",
+        "scrollToLatestOnSendSearchPosition": "position",
         "inlineVisualsTitle": "Inline visuals",
         "inlineVisualsCopy": "Let the agent show charts, diagrams and mockups inside its replies. Applies to newly started chats.",
         "inlineVisualsToggleLabel": "Toggle inline visuals",
@@ -23884,7 +24627,47 @@
         "linkPreviewsTitle": "Link previews",
         "linkPreviewsCopy": "Hovering a web link shows a preview card. Wakii fetches the page to build it, so the site can see the request.",
         "linkPreviewsSearchUnfurl": "unfurl",
-        "linkPreviewsSearchHover": "hover card"
+        "linkPreviewsSearchHover": "hover card",
+        "usageLimitContinueTitle": "Continue chats automatically when a usage limit resets",
+        "usageLimitContinueCopy": "Wakii sends \"Continue where you left off.\" when the limit resets. Applies to all chats with a known reset time.",
+        "usageLimitContinueSearchLimit": "usage limit",
+        "usageLimitContinueSearchReset": "reset",
+        "usageLimitContinueToggleLabel": "Toggle continuing chats when a usage limit resets",
+        "idleStopTitle": "Stop idle agents after",
+        "idleStopCopy": "Ends a chat's agent once the chat has been idle this long, to free memory. The chat stays, and your next message starts the agent again. Choose Never for agents that keep working in the background between turns.",
+        "idleStopSearchIdle": "idle",
+        "idleStopSearchTimeout": "timeout",
+        "idleStopSearchKeepAlive": "keep alive",
+        "idleStopNever": "Never",
+        "openedPullRequestsTitle": "Opened pull requests",
+        "openedPullRequestsCopy": "Shows the pull requests each turn opened, with titles and line counts, below the reply.",
+        "openedPullRequestsSearchPr": "PR",
+        "openedPullRequestsSearchCard": "pull request card",
+        "ciResultLinesTitle": "CI result lines",
+        "ciResultLinesCopy": "A line in the chat when CI finishes on a pull request the agent opened or pushed to.",
+        "ciResultLinesSearchChecks": "checks",
+        "ciResultLinesSearchPr": "PR",
+        "turnActivityTitle": "Turn activity",
+        "turnDiffsTitle": "Turn diffs",
+        "turnDiffsCopy": "Shows the files each turn changed, with line counts, below the reply.",
+        "turnDiffsSearchChangedFiles": "changed files",
+        "turnDiffsSearchEdits": "edits"
+      },
+      "voice": {
+        "dictationLanguage": {
+          "ignored": "{{model}} only transcribes the languages it was built for, so it ignores this setting.",
+          "unsupported": "{{model}} doesn't support {{language}}, so it detects the language itself.",
+          "description": "The language you speak. Auto-detect lets the model work it out each time.",
+          "title": "Dictation Language",
+          "auto": "Auto-detect"
+        },
+        "modelUnload": {
+          "title": "Unload Speech Model",
+          "description": "How long the on-device model stays in memory after you stop dictating. While it is loaded, dictation starts at once; “Immediately” frees the memory, so each dictation waits for the model to load.",
+          "cloud": "Cloud models run on the provider’s servers, so nothing stays loaded here.",
+          "never": "Never",
+          "immediately": "Immediately"
+        }
       }
     },
     "agentChildRow": {
@@ -24018,11 +24801,82 @@
       "stepUnpack": "Unpack",
       "stepCheck": "Check"
     },
+    "orchestrationCrew": {
+      "mentionAll": "Mention all",
+      "mentionAgent": "Mention {{name}}:",
+      "mentionInMessage": "Mention in message",
+      "mentionRejected": "The terminal did not accept the agent reference. Try again.",
+      "title": "Orchestration",
+      "sendingUnavailable": "Sending unavailable",
+      "workers_one": "{{count}} worker",
+      "workers_other": "{{count}} workers",
+      "managedBy": "Managed by",
+      "managing": "Managing",
+      "talkingWith": "Talking with",
+      "collapse": "Collapse orchestration panel",
+      "show": "Show orchestration: {{counts}}",
+      "summary": "Orchestration: {{counts}}",
+      "needsYou_one": "{{count}} needs you",
+      "needsYou_other": "{{count}} need you",
+      "waitingPrefix": "Waiting for you · ",
+      "noTask": "No shared task",
+      "open": "Open {{name}}",
+      "more": "More for {{name}}",
+      "openChat": "Open its chat",
+      "copiedAddress": "Copied {{name}}'s address",
+      "copyAddress": "Copy address",
+      "showDetails": "Show {{name}}'s task and latest message",
+      "task": "Task",
+      "asksYou": "Asks you",
+      "openFailed": "{{name}}: {{detail}}",
+      "chatUnavailable": "This host cannot open the chat. Try again.",
+      "terminalExited": "This terminal has exited.",
+      "openOnHost": "Open this agent on {{host}}.",
+      "cannotLocate": "This host cannot locate this agent. Try again.",
+      "latest": "Latest",
+      "to": "To",
+      "from": "From"
+    },
     "orchestration": {
       "workerAutoClose": {
         "running": "Temporary orchestration worker · Closes 2 minutes after it finishes",
         "finished": "Temporary orchestration worker finished · Closes in {{countdown}}",
-        "keepOpen": "Keep open"
+        "keepOpen": "Keep open",
+        "bannerRunning": "Orchestration worker · Closes 2 minutes after it finishes",
+        "bannerFinished": "Orchestration worker finished · Closes in {{countdown}}",
+        "temporaryBadge": "Temporary"
+      }
+    },
+    "wslHostMark": {
+      "runsOn": "Runs on WSL: {{distro}} (Linux)"
+    },
+    "editor": {
+      "formatOnSave": {
+        "failed": "Could not format {{file}}. Saving without formatting: {{reason}}"
+      }
+    },
+    "contextualTours": {
+      "agentSessions": {
+        "newTab": {
+          "title": "New agents start here",
+          "body": "Click + to start an agent, a terminal, or a browser tab."
+        },
+        "splitChat": {
+          "body": "Press {terminal.splitRight}, or click the split button at the top of the chat. Each side gets its own tabs.",
+          "bodyWithoutShortcut": "Click the split button at the top of the chat. Each side gets its own tabs."
+        },
+        "split": {
+          "bodyWithoutShortcut": "Right-click the pane for split options."
+        }
+      },
+      "badgeNew": "New",
+      "projectsCollapseAll": {
+        "intro": {
+          "title": "Collapse all projects at once",
+          "body": "Press {sidebar.projects.toggleCollapse}, click this button, or {{modifier}}-click any project header.",
+          "bodyWithoutShortcut": "Click this button, or {{modifier}}-click any project header.",
+          "action": "Got it"
+        }
       }
     },
     "RepositoryRulesSection": {
@@ -24209,7 +25063,7 @@
     },
     "eyebrowNew": "New",
     "eyebrowTip": "Tip",
-    "wakiiCli": {
+    "orcaCli": {
       "title": "Let agents drive Wakii with the Wakii CLI",
       "description": "Enable agents to coordinate child worktrees and communicate between worktrees.",
       "cta": "Install CLI & Skills"
@@ -24231,14 +25085,11 @@
       "cta": "Use Chat UI",
       "saveFailed": "Could not turn on Chat UI. Choose Chat in Settings → Agents.",
       "terminalSaveFailed": "Could not switch to terminal. Choose Terminal in Settings → Agents.",
+      "switched": "Chat UI is now the default for new agents. You can switch back any time in Settings → Chat UI.",
+      "switchedNoteTitle": "New agents will open in Chat UI",
+      "switchedNoteBody": "Prefer the terminal? Switch back anytime: search <term>Chat UI</term> in Settings.",
+      "openSettings": "Open Settings",
       "dismiss": "Dismiss",
-      "liveSwitching": "Live switching available",
-      "liveSwitchingTitle": "Live switching 101",
-      "liveSwitchingDescription": "Right-click an agent tab to switch between Chat UI and the terminal.",
-      "liveSwitchingGotIt": "Got it",
-      "liveSwitchingTerminalTab": "Claude Code",
-      "liveSwitchingPolishTab": "Polish Bottom…",
-      "liveSwitchingCouncilTab": "Council Review",
       "demoTabTitle": "Explain login",
       "demoPrompt": "Map out how login works",
       "demoReply": "Login starts in {{file}}: the browser posts to /login, the server checks the password and creates a session, then redirects you to the app. Here’s the flow:",
@@ -24246,7 +25097,19 @@
       "demoSession": "Session",
       "demoApp": "App",
       "demoPassword": "password",
-      "demoCookie": "cookie"
+      "demoCookie": "cookie",
+      "liveSwitching": "Live switching available",
+      "liveSwitchingTitle": "Live switching 101",
+      "liveSwitchingDescription": "Right-click an agent tab to switch between Chat UI and the terminal.",
+      "liveSwitchingGotIt": "Got it",
+      "liveSwitchingTerminalTab": "Claude Code",
+      "liveSwitchingPolishTab": "Polish Bottom…",
+      "liveSwitchingCouncilTab": "Council Review"
+    },
+    "wakiiCli": {
+      "title": "Let agents drive Wakii with the Wakii CLI",
+      "description": "Enable agents to coordinate child worktrees and communicate between worktrees.",
+      "cta": "Install CLI & Skills"
     },
     "nativeChatUpgrade": {
       "eyebrow": "New",
@@ -24277,6 +25140,7 @@
     }
   },
   "sourceControl": {
+    "sectionAgentStarted": "Started in {{value0}}",
     "actionSaveFailed": "Could not save this action. Try saving it again in Settings.",
     "discard": {
       "deleteUntrackedFileDescription": "This will permanently delete this untracked file. This cannot be undone.",
@@ -24544,6 +25408,29 @@
       "loading": "Loading submodule changes…",
       "empty": "No changes in submodule",
       "loadFailed": "Failed to load submodule changes"
+    },
+    "branchPicker": {
+      "switch": "Switch branch: {{branch}}",
+      "search": "Search branches",
+      "recover": "Switch to {{branch}}",
+      "create": "Create branch {{name}} from {{branch}}",
+      "open": "Open workspace",
+      "occupied": "Checked out in {{path}}",
+      "remote": "remote",
+      "statusFailed": "Wakii couldn't read this checkout's changes. Refresh Source Control before switching.",
+      "statusUnknown": "Read this checkout’s changes before switching.",
+      "conflict": "Finish or abort the {{operation}} before switching branches.",
+      "dirty_one": "Commit or discard {{count}} changed file before switching branches.",
+      "dirty_other": "Commit or discard {{count}} changed files before switching branches.",
+      "agentWorking": "An agent is working in this workspace. Switch branches after it finishes, or close its tab if it has stopped.",
+      "listFailed": "Wakii couldn't list local branches. Try reopening the picker.",
+      "discoveryFailed": "Wakii couldn't find remote branches. You can still switch local branches or create a branch.",
+      "switchFailed": "Wakii couldn't switch branches. Try again.",
+      "switchFailedTitle": "Couldn't switch branches",
+      "switchFailedIn": "Couldn't switch branches in {{workspace}}",
+      "switchedIn": "In {{workspace}}",
+      "thisComputer": "this computer",
+      "updateHost": "Update Wakii on {{host}} to switch branches from here."
     }
   },
   "agentsSidebarIntro": {
@@ -24718,6 +25605,7 @@
     "searchHitSourceHost": "Found on {{value0}}",
     "antigravityIdeToCli": "IDE → CLI",
     "antigravity2ToCli": "2.0 → CLI",
+    "antigravityChatToCli": "Chat → CLI",
     "continueInCli": "Continue in CLI",
     "continueInCliNewTab": "Continue in CLI in New Tab",
     "subagents": {
@@ -24869,7 +25757,12 @@
       "count": "{{count}} running terminals"
     },
     "restartedInputNotSent": "The terminal restarted while you were typing, so some input may not have reached it. Check the new shell before typing it again.",
-    "typingBeforeStartNotSent": "Some keys typed while the terminal was starting were not sent."
+    "typingBeforeStartNotSent": "Some keys typed while the terminal was starting were not sent.",
+    "windowsFontWeight": {
+      "title": "Terminal text on Windows is now lighter",
+      "okay": "Okay",
+      "lighterText": "Lighter terminal text"
+    }
   },
   "fileExplorer": {
     "root": {
@@ -24943,7 +25836,6 @@
     },
     "antigravity": {
       "chatTitle": "Antigravity chats",
-      "chatDescription": "Chats use their own Antigravity sign-in, separate from your agy account above. Sign in once on this device.",
       "chatSignIn": "Sign in",
       "chatChangeAccount": "Change account",
       "chatRetry": "Retry sign-in",
@@ -24956,14 +25848,11 @@
       "chatVerifying": "Finishing sign-in…",
       "chatPasteHelp": "If the last page after signing in doesn't load, copy its full address from your browser and paste it here.",
       "chatContinue": "Continue",
-      "chatSignedInOn": "Signed in on {{host}}.",
       "chatCancelled": "Sign-in cancelled.",
       "chatExpired": "Sign-in timed out. Try again.",
       "chatFailed": "Sign-in failed. Try again.",
-      "chatNotSignedIn": "Not signed in on {{host}}.",
       "chatOtherClient": "Sign-in is in progress in another client.",
       "chatReadFailed": "Could not check the sign-in on {{host}}.",
-      "scope": "Manage the native agy account on {{host}}.",
       "signIn": "Start agy on this host and complete its browser sign-in, then save the current account. To add a different account, use /logout in agy and sign in again.",
       "docs": "Sign-in instructions",
       "retry": "Retry",
@@ -24991,7 +25880,33 @@
         "accounts": "accounts"
       },
       "windowsChanged": "The host default account changed. Select a saved account to apply it again.",
-      "windowsSessions": "Select applies and verifies the host default agy credential. Command choices and later account changes are handled by agy. Existing sessions may keep their previous account."
+      "windowsSessions": "Select applies and verifies the host default agy credential. Command choices and later account changes are handled by agy. Existing sessions may keep their previous account.",
+      "authMethod": "Sign in with",
+      "personal": "Google account",
+      "enterprise": "Gemini Enterprise",
+      "gcpProject": "Google Cloud project",
+      "gcpLocation": "Google Cloud location",
+      "projectPlaceholder": "my-project-id",
+      "locationPlaceholder": "us-central1",
+      "settingsIncomplete": "Choose an Antigravity account type and enter its Google Cloud project and location.",
+      "settingsLoadFailed": "Wakii couldn't load your Antigravity sign-in settings. Try again.",
+      "settingsSaveFailed": "Wakii couldn't save your Antigravity sign-in settings. Try again.",
+      "lastReading": "{{reading}} · Read {{time}}",
+      "noReading": "Usage unknown: not read yet",
+      "personalDescription": "Uses your personal Google AI plan.",
+      "enterpriseDescription": "Uses your organization's Gemini Enterprise license.",
+      "chatSeparate": "Separate from your agy terminal account.",
+      "chatBadgeSigningIn": "Signing in",
+      "chatBadgeSignedIn": "Signed in",
+      "chatBadgeSignedOut": "Not signed in",
+      "chatSignInWith": "Sign in with {{method}}",
+      "chatPasteOpen": "Browser page didn't load?",
+      "chatSwitchMethod": "Sign in again to switch to {{method}}.",
+      "enterpriseFieldsNeeded": "Enter a Google Cloud project and location.",
+      "chatDescription": "Chats use their own Antigravity sign-in, separate from your agy account above. Sign in once on this device.",
+      "chatSignedInOn": "Signed in on {{host}}.",
+      "chatNotSignedIn": "Not signed in on {{host}}.",
+      "scope": "Manage the native agy account on {{host}}."
     },
     "claude": {
       "added": "Account added. Select it to use it for the next Claude you start.",
@@ -25042,6 +25957,9 @@
         "reasonOwnFolder": "Uses your own Claude folder",
         "reasonUnknownAccount": "Account unknown",
         "reasonNoSession": "Can't resume",
+        "reasonSharedSession": "Also open in another pane",
+        "sharedOne": "1 Claude session stays on {{previous}} because another pane has the same conversation open. Restarting could reopen the other pane's conversation.",
+        "sharedOther": "{{count}} Claude sessions stay on {{previous}} because another pane has the same conversation open. Restarting could reopen the other pane's conversation.",
         "notMovedOne": "1 other session wasn't moved.",
         "notMovedOther": "{{count}} other sessions weren't moved.",
         "review": "Review",
@@ -25107,6 +26025,16 @@
     "alwaysForceDeleteBranchesTooltip": "Applies to branches kept after future workspace deletions."
   },
   "worktree": {
+    "setupTrust": {
+      "createdBranchSkipped": "Setup didn't run: this workspace's branch has different orca.yaml setup commands than the ones you approved.",
+      "runFailed": "Could not start setup.",
+      "changedAgain": "Setup didn't run: this workspace's orca.yaml changed again since you reviewed it.",
+      "hostUnsupported": "Approved. Update Wakii on the workspace host to run setup for an existing workspace.",
+      "reviewAction": "Review setup",
+      "branchDiffersTitle": "This workspace's branch has different setup commands",
+      "branchDiffersBody": "The workspace was created, but its setup didn't run: its branch's <code>orca.yaml</code> differs from what you approved. Run these for this workspace only if you trust <repo/>.",
+      "branchSetupScript": "Branch's setup script"
+    },
     "nestedRemoval": {
       "refreshFailed": "Could not refresh the workspace list",
       "review": "Delete with nested worktrees…",
@@ -25598,7 +26526,8 @@
       "changed": "Moved earlier, then changed here by an older version of Wakii. It is not moved again.",
       "chatsStay": "Existing chats stay on this computer. New chats in this project start on the WSL host.",
       "browserLoginsConflict": "Browser sign-ins won’t carry over, because the host’s browser profile is already in use. Sign in again in the host’s browser tabs after the move.",
-      "browserLoginsNotCarried": "Browser sign-ins won’t carry over to this host. Sign in again in its browser tabs after the move."
+      "browserLoginsNotCarried": "Browser sign-ins won’t carry over to this host. Sign in again in its browser tabs after the move.",
+      "why": "Work then runs inside Linux, next to your files, so terminals, Git and file changes are faster and more reliable. Your projects don’t change, and you can move any project back with “Use on this computer again”."
     },
     "cancel": "Cancel",
     "progress": {
@@ -25793,7 +26722,8 @@
       "selectAll": "Select all terminals",
       "selectAllShort": "Select all",
       "endSelected": "End selected ({{count}})",
-      "selectNamed": "Select {{terminal}}"
+      "selectNamed": "Select {{terminal}}",
+      "noLocalWakiiPtys": "No local Wakii PTYs"
     },
     "resources": "Resources",
     "ptys": "PTYs",
@@ -25855,7 +26785,8 @@
     }
   },
   "browserTab": {
-    "agentDriving": "An agent is using this page"
+    "agentDriving": "An agent is using this page",
+    "controlledByHost": "Controlled by {{host}}"
   },
   "nativeChat": {
     "math": {
@@ -25971,7 +26902,8 @@
       "terminalSwitchInputSource": "Switch input source / language (native)",
       "newAgentTab": "New {{agent}} tab",
       "tabNewBrowserSplitRight": "New browser tab in right split",
-      "viewPlugins": "Open Plugins"
+      "viewPlugins": "Open Plugins",
+      "sidebarProjectsToggleCollapse": "Collapse / Expand All Projects"
     },
     "group": {
       "global": "Global",
@@ -26040,6 +26972,7 @@
     },
     "repairChoice": {
       "sectionStartsEmpty": "{{section}}: no readable backup, so it will start empty.",
+      "sectionKeptCurrent": "{{section}}: your current runs will be kept",
       "sectionRestored": "{{section}}: restored from the backup saved {{time}}.",
       "projectsForgotten": "Wakii will forget your projects and their workspace details. Files on disk are not touched.",
       "newerProjectsRemoved": "Projects added after that backup will be removed from Wakii, along with their workspace details. Files on disk are not touched.",
@@ -26161,7 +27094,8 @@
       "disconnected": "Disconnected",
       "error": "Needs attention",
       "repair": "Re-pair needed",
-      "update": "Update needed"
+      "update": "Update needed",
+      "serverReplaced": "Different server"
     },
     "compat": {
       "compatible": "Runtime client and server are compatible.",
@@ -26186,7 +27120,8 @@
       "idNeedsNewerWakii": "A server with this id already exists in a format that needs a newer version of Wakii.",
       "hostSaveFailed": "Wakii verified the host but could not save it. Check local settings storage and try again.",
       "repairSaveFailed": "Wakii verified the server but could not save the new pairing. Check local settings storage and try again.",
-      "repairCloudWorkspace": "This server belongs to a cloud workspace, which pairs it again when it resumes."
+      "repairCloudWorkspace": "This server belongs to a cloud workspace, which pairs it again when it resumes.",
+      "idNeedsNewerWakii": "A server with this id already exists in a format that needs a newer version of Wakii."
     }
   },
   "native": {
@@ -26216,7 +27151,11 @@
       "importWarpFolder": "Import Warp Theme Folder",
       "images": "Images",
       "repoIconImages": "Repo icon images",
-      "audio": "Audio"
+      "audio": "Audio",
+      "importGhosttyConfig": "Import Ghostty Config",
+      "importKittyConfig": "Import Kitty Config",
+      "pickAppIcon": "Choose app icon",
+      "appIconImage": "App icon image"
     }
   },
   "taskProviders": {
@@ -26346,23 +27285,41 @@
     "viewed": {
       "markFile": "Mark {{path}} as viewed",
       "unmarkFile": "Unmark {{path}} as viewed"
-    }
+    },
+    "pasteImageFile": "Paste the image as a file to attach it to GitHub.",
+    "imageUploadFailed": "Could not attach image: {{message}}",
+    "imageUploadError": "GitHub could not upload this image.",
+    "waitForImageUploads": "Wait for images to finish uploading, then retry Create PR."
   },
   "agentPicker": {
+    "catalogUnsupported": "{{agent}} models are unavailable on this host. You can keep your current choices or use Arguments.",
+    "catalogFailed": "Could not load {{agent}} models. Close and reopen the agent picker to try again.",
+    "catalogSignIn": "Sign in to {{agent}} to load its models, then close and reopen the agent picker.",
+    "catalogInstall": "Install {{agent}} on this host to load its models, then close and reopen the agent picker.",
+    "catalogUnresolved": "{{agent}} models have not loaded. Close and reopen the agent picker to try again.",
+    "catalogEmpty": "{{agent}} has no available models.",
+    "workspaceStartupFailed": "Could not start {{agent}}. Check Arguments in this setup and try again.",
     "search": "Search agents and setups…",
     "configure": "Configure {{agent}}",
     "arguments": "Arguments",
     "argumentsHint": "Applies only to CLI launches.",
     "launchChat": "Launch chat",
     "launchTerminal": "Launch terminal",
+    "sameAsTextDefault": "Same as default · {{value0}}",
     "setByArguments": "Set by your Arguments",
     "searchModels": "Search models",
     "noModels": "No models match your search.",
     "legacyModels": "Legacy models",
     "toggleArguments": "Toggle Arguments",
     "argumentsTerminalHint": "Only applies to terminal (CLI) launches",
+    "chatChoicesNote": "{{agent}} model or effort choices without a CLI flag apply to chats.",
+    "composedChoicesNote": "{{agent}} effort and speed choices are included in the model argument.",
     "searchAgentModels": "Search {{agent}} models…",
-    "legacyModelCount": "{{total}} models"
+    "legacyModelCount": "{{total}} models",
+    "use": "Use",
+    "select": "Select agent",
+    "promptPlaceholder": "Add a prompt (optional): / for skills, @ for files",
+    "promptPlaceholderFilesOnly": "Add a prompt (optional): @ for files"
   },
   "automations": {
     "runFailures": {
@@ -26371,6 +27328,7 @@
       "noRunnableHost": "This automation has no host to run on.",
       "wslMoveInProgress": "This automation's project is moving to its WSL host, so Wakii skipped this run. Runs resume when the move finishes.",
       "wslMoveOwnedByHost": "This automation's project now runs on its WSL host, which runs this automation there. Wakii no longer runs this local copy.",
+      "managedHostServer": "Needs migration to {{host}}",
       "missedGraceWindow": "This run was past its missed-run grace window when Wakii next checked.",
       "targetMissing": "The automation host is no longer registered, so this automation has nowhere to run.",
       "targetReplaced": "The automation host was removed and re-registered, so this automation must be re-adopted before it can run.",
@@ -26388,6 +27346,7 @@
       "hooksReviewBlocked": "The agent is waiting for someone to review new or changed hooks (\"Hooks need review\"). Open this run and trust them, or remove them. Scheduled runs keep going and succeed once nothing needs review.",
       "agentNeverStarted": "Automation agent never started after the prompt was submitted.",
       "agentNoCompletion": "Automation agent did not report completion.",
+      "agentInterrupted": "The agent was interrupted before it finished this run.",
       "watchTimedOut": "Wakii stopped watching this run after 6h without a completion signal.",
       "wslDistroStopped": "The WSL distro {{distro}} is stopped, so this scheduled run did not start it. Start the distro or use Run now; later runs go ahead while it runs.",
       "projectSetupState": {
@@ -26412,6 +27371,17 @@
         "effortRepeated": "Extra arguments set the effort more than once."
       },
       "hostUpdateRequired": "Update Wakii on this host to use extra arguments."
+    },
+    "setupTrust": {
+      "reviewTitle": "Approve the new setup commands for this automation?",
+      "reviewBody": "A run skipped setup because its branch's <code>orca.yaml</code> setup commands changed. Approving lets later runs use these commands. Only approve if you trust <repo/>.",
+      "approve": "Approve",
+      "approved": "Setup approved. Later runs of this automation will run it.",
+      "skippedSinceApproved": "Setup didn't run for this run because its branch's orca.yaml setup commands changed. They've since been approved, so later runs run them.",
+      "skippedReview": "Setup didn't run: this run's branch has different orca.yaml setup commands than the ones approved for this automation. Review them to run setup in later runs.",
+      "reviewAction": "Review and approve setup",
+      "listSkipped": "Setup skipped",
+      "listSkippedTitle": "The last run skipped setup because its branch's orca.yaml setup commands changed. Review them from the actions menu."
     }
   },
   "codeHost": {
@@ -26597,6 +27567,21 @@
     }
   },
   "emulator": {
+    "opening": {
+      "when": "When opening",
+      "description": "Applies to new emulator tabs on this computer. Existing workspace sessions stay connected.",
+      "lastUsed": "Last used",
+      "ask": "Ask every time",
+      "specific": "Specific device",
+      "fixed": "Default device",
+      "fixedDescription": "Choose an existing device. A missing or unavailable device prompts for another selection instead of starting a different platform.",
+      "choose": "Choose device",
+      "notFound": "Not found",
+      "missing": "The saved device is no longer on this computer. Choose another device.",
+      "unavailable": "The saved device runtime is unavailable. Choose another device or install its runtime.",
+      "askPrompt": "Choose a device to open.",
+      "firstUse": "Choose your first device. Wakii will remember successful selections on this computer."
+    },
     "errors": {
       "disabled": "Mobile Emulator is disabled in Settings.",
       "notAvailable": "Mobile Emulator is not available.",
@@ -26630,6 +27615,18 @@
     },
     "settings": {
       "availabilityCheckFailed": "Could not check emulator availability."
+    },
+    "picker": {
+      "choose": "Choose emulator",
+      "search": "Search devices…",
+      "empty": "No matching devices",
+      "used": "Used devices",
+      "other": "Other devices on this computer",
+      "unavailable": "Unavailable runtimes",
+      "runtimeUnavailable": "Runtime unavailable",
+      "running": "Running",
+      "starting": "Starting",
+      "stopped": "Stopped"
     }
   },
   "ephemeralVm": {
@@ -26725,6 +27722,65 @@
       "message": "{{plugin}} wants to open {{host}}",
       "alwaysAllow": "Always allow {{host}} for this plugin"
     }
+  },
+  "checks": {
+    "rerunUnsuccessful": "Rerun unsuccessful"
+  },
+  "gitGraph": {
+    "copyHash": "Copy commit hash",
+    "parents": "Parents",
+    "files": "Files",
+    "currentBranch": "Current branch",
+    "allBranches": "All branches",
+    "chosenBranches": "Chosen branches",
+    "searchRefs": "Search branches and tags",
+    "oldServer": "This server's Wakii version shows only the current branch",
+    "copyBranch": "Copy branch name",
+    "switchWorkspace": "Switch to workspace",
+    "workspaceClosed": "This branch isn't open in another workspace anymore.",
+    "workspaceCheckFailed": "Couldn't check this workspace. Try again when connected.",
+    "refresh": "Refresh commits",
+    "branchTag": "Branch / Tag",
+    "graph": "Graph",
+    "resizeColumn": "Resize graph column",
+    "message": "Message",
+    "author": "Author",
+    "date": "Date",
+    "loadMore": "Load more",
+    "noCommits": "No commits yet",
+    "historyChanged": "History changed again. Refresh the Git Graph to try again.",
+    "loadFailed": "Failed to load Git history",
+    "updateHost": "Update Wakii on {{host}} to open the Git Graph",
+    "title": "Git Graph"
+  },
+  "macosUpdateRequirement": {
+    "title": "Wakii updates now need macOS {{macos}}",
+    "description": "Wakii {{version}} requires macOS {{macos}} or later. This version keeps working, but it won’t get new updates on this Mac.",
+    "checking": "Checking whether this Mac can upgrade…",
+    "upgradeDescription": "Your Mac can upgrade. Update macOS to get the latest Wakii.",
+    "unsupportedDescription": "Apple doesn’t support macOS {{macos}} on this Mac.",
+    "unknownDescription": "We couldn’t confirm an upgrade for this Mac. Apple’s compatibility guide can help.",
+    "whyTitle": "Why is this changing?",
+    "whyIntro": "We updated parts of Wakii’s foundation, like Electron and the on-device speech engine, to bring:",
+    "whySecurity": "Ongoing security fixes from Electron and Chromium.",
+    "whyPerformance": "Faster startup and more efficient native API calls.",
+    "whySystemApis": "Support for current macOS notification APIs and secure Keychain storage.",
+    "whyRequirement": "That newer foundation requires macOS {{macos}} or later.",
+    "dismiss": "Got it",
+    "checkingAction": "Checking your Mac…",
+    "updateAction": "How to update macOS",
+    "discussionAction": "Join the discussion",
+    "checkAction": "Check compatibility",
+    "settingsStatus": "Wakii {{version}} requires macOS {{macos}} or later. This is the latest version for this Mac."
+  },
+  "remoteHostBrowserControl": {
+    "title": "{{host}} is controlling a browser tab",
+    "description": "Agents on this SSH host can open and use Wakii browser tabs in its workspaces. Tabs it controls show its name. You can change this in Settings > SSH.",
+    "stop": "Stop",
+    "disallow": "Don’t allow",
+    "stopped": "{{host}} stopped controlling browser tabs until Wakii restarts.",
+    "disallowed": "{{host}} can no longer control browser tabs. Turn it back on in Settings > SSH.",
+    "failed": "Couldn’t stop {{host}}. Turn off its browser control in Settings > SSH."
   },
   "settings.appearance.chat.title": "Chat",
   "settings.agents.environmentName": "Environment variable name",

@@ -7119,7 +7119,7 @@
           "6f894ef9c2": "Hiển thị trong Trình tìm kiếm",
           "cbe55e4d48": "Hiển thị trong Explorer",
           "9fd4023db0": "Hiển thị trong Trình quản lý tệp",
-          "outsideOrcaDescription": "Terminal của Wakii đã có sẵn `orca`. Bật để dùng `orca` từ terminal khác bên ngoài Wakii."
+          "outsideWakiiDescription": "Terminal của Wakii đã có sẵn `orca`. Bật để dùng `orca` từ terminal khác bên ngoài Wakii."
         },
         "CliSkillRuntimeSetup": {
           "04325573f8": "WSL",
@@ -14723,7 +14723,7 @@
                   "6d2b0a84e1": "Không có sẵn trong bản dựng này",
                   "notInstalled": "Chưa cài",
                   "needsMacAccess": "Cần quyền truy cập macOS",
-                  "requiresOrcaDesktop": "Cần Wakii Desktop"
+                  "requiresWakiiDesktop": "Cần Wakii Desktop"
                 }
               }
             }

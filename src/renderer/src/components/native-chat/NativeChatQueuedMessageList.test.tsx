@@ -12,7 +12,7 @@ vi.mock('@/runtime/structured-conversation-name', () => ({
 
 import { TooltipProvider } from '@/components/ui/tooltip'
 import type { QueuedMessageCard } from '../../../../shared/agent-session/view/structured-agent-session-queued-cards'
-import { NativeChatQueuedMessageList } from './NativeChatQueuedMessageList'
+import { NativeChatQueuedMessageList } from './queue/NativeChatQueuedMessageList'
 
 import {
   useStructuredAgentSessionQueuedMessages,

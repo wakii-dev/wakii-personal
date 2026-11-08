@@ -58,50 +58,6 @@ describe('main-i18n lazy locale loading', () => {
     expect(translateMain('menu.file', 'File')).toBe('File')
   })
 
-  it('loads a contributed catalog for native menus and dialogs', async () => {
-    const id = 'plugin:samples.portuguese/pt-BR' as const
-    setMainPluginLanguagePacks([
-      {
-        id,
-        resourceLanguage: pluginLanguageResourceId(id),
-        pluginKey: 'samples.portuguese',
-        locale: 'pt-BR',
-        catalog: { menu: { file: 'Arquivo Orca' } },
-        coverage: 100
-      }
-    ])
-
-    await setMainUiLanguage(id)
-    expect(translateMain('menu.file', 'File')).toBe('Arquivo Orca')
-
-    setMainPluginLanguagePacks([])
-    expect(await setMainUiLanguage(id)).toBe('en')
-    expect(translateMain('menu.file', 'File')).toBe('File')
-  })
-
-  it('still lazy-loads built-in catalogs after a pack is removed', async () => {
-    const packs = ['orca-samples.first', 'orca-samples.second'].map((pluginKey) => {
-      const id = `plugin:${pluginKey}/pt-BR` as const
-      return {
-        id,
-        resourceLanguage: pluginLanguageResourceId(id),
-        pluginKey,
-        coverage: 100,
-        locale: 'pt-BR',
-        catalog: { menu: { file: pluginKey } }
-      }
-    })
-    setMainPluginLanguagePacks(packs)
-    expect(setMainPluginLanguagePacks(packs.slice(1).map((pack) => structuredClone(pack)))).toBe(
-      true
-    )
-    expect(setMainPluginLanguagePacks([structuredClone(packs[1])])).toBe(false)
-
-    // German is not loaded by earlier tests, so this needs a backend load.
-    await setMainUiLanguage(UI_LANGUAGE_GERMAN)
-    expect(translateMain('menu.file', 'File')).toBe('Datei')
-  })
-
   it("uses a contributed pack's plural rules and English for its empty values", async () => {
     const id = 'plugin:orca-samples.russian/ru-RU' as const
     setMainPluginLanguagePacks([

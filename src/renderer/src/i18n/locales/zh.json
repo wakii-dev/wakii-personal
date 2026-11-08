@@ -1,5 +1,11 @@
 {
   "agentLaunch": {
+    "connectSsh": "连接到此工作区的 SSH 主机，然后重试。",
+    "sshUnavailable": "此 SSH 主机无法启动终端会话。请在工作区中打开终端，并在那里启动智能体。",
+    "reconnectServer": "重新连接到此工作区的 Wakii 服务器，然后重试。",
+    "updateServer": "更新此工作区服务器上的 Wakii，然后重试。",
+    "checkSettings": "检查智能体的启动设置，然后重试。",
+    "invalidArgs": "{{value0}} 的 CLI 参数中有未闭合的引号。请修正后重试。",
     "opencode": {
       "updateRequired": "此版本的 OpenCode 无法使用所选模型安全启动。请将 OpenCode 更新到受支持的版本，或不指定模型。",
       "invalidConfig": "OpenCode 无法将所选模型应用到启动配置。请检查 OpenCode 启动配置后重试，或不指定模型。",
@@ -54,15 +60,26 @@
       },
       "providers": {
         "title": "提供方",
-        "antigravityDescription": "Antigravity 聊天运行在 Wakii 下载到此主机的服务器上，与 agy CLI 相互独立。",
-        "antigravityNotSignedIn": "未登录。聊天需要单独的 Antigravity 登录，与终端中的 agy 帐户分开。",
         "antigravityAccount": "账户",
-        "antigravitySignInNeeded": "聊天需要单独的 Antigravity 登录，与终端中的 agy 帐户分开。",
         "searchAgents": "智能体",
         "searchTerminal": "终端",
-        "searchCli": "CLI"
+        "searchCli": "CLI",
+        "antigravityDescription": "Antigravity 聊天运行在 Wakii 下载到此主机的服务器上，与 agy CLI 相互独立。",
+        "antigravityNotSignedIn": "未登录。聊天需要单独的 Antigravity 登录，与终端中的 agy 帐户分开。",
+        "antigravitySignInNeeded": "聊天需要单独的 Antigravity 登录，与终端中的 agy 帐户分开。"
       },
-      "permissionsDescriptionOwnAgents": "新聊天遵循设置 → 智能体中各智能体的权限。"
+      "permissionsDescriptionOwnAgents": "新聊天遵循设置 → 智能体中各智能体的权限。",
+      "launch": {
+        "on": "Chat UI 已开启",
+        "off": "Chat UI 已关闭",
+        "agents": "每个智能体的默认启动模式",
+        "agentsDescription": "选择每个智能体在 Chat UI 还是 CLI 中打开。",
+        "chatDescription": "新智能体默认以聊天模式启动。",
+        "cliDescription": "新智能体默认以 CLI 启动。",
+        "turnOn": "开启",
+        "turnOff": "关闭",
+        "toggle": "默认使用 Chat UI"
+      }
     },
     "terminal": {
       "optionLayoutAlt": "ABC 或 U.S. — Option 键发送 Alt/Esc 序列",
@@ -400,7 +417,9 @@
       "defaultSurfaceKeptChat_other": "{{agents}} 按你的设置继续以聊天方式打开。",
       "defaultSurfaceSetAllChat": "全部设为聊天",
       "defaultSurfaceSetAllTerminal": "全部设为终端",
-      "sameAsChoice": "与 {{agent}} 相同 · {{choice}}"
+      "sameAsChoice": "与 {{agent}} 相同 · {{choice}}",
+      "chatUnavailableOnWindows": "{{value0}} Chat 暂不支持 Windows，因此 {{value0}} 会在此主机的终端中打开。macOS 或 Linux 主机上的聊天仍可正常使用。",
+      "undetectedCommandHint": "如果 {{agent}} CLI 安装在 PATH 之外，请输入其在此主机上的可执行文件完整路径。"
     },
     "followSymlinkedDirectoriesKeywords": {
       "symlink": "符号链接",
@@ -419,7 +438,6 @@
       "actionModel": {
         "on": "开启",
         "off": "关闭",
-        "invalidArgs": "{{value0}} 的 CLI 参数无效。请在设置 → Source Control AI 中修正。",
         "model": "模型",
         "agentDefault": "智能体默认",
         "effortDefault": "默认",
@@ -428,7 +446,8 @@
         "terminalsOnly": "仅适用于终端",
         "extraArgs": "额外 CLI 参数",
         "launchOptions": "模型和权限",
-        "savedLaunchOptions": "已保存的选项：{{value0}}。旧版服务器使用其自身的权限设置。"
+        "savedLaunchOptions": "已保存的选项：{{value0}}。旧版服务器使用其自身的权限设置。",
+        "invalidArgs": "{{value0}} 的 CLI 参数无效。请在设置 → Source Control AI 中修正。"
       },
       "actionPermissions": {
         "sameAsAgent": "与 {{agent}} 相同"
@@ -495,14 +514,15 @@
         "parakeetV2": "仅限英语。准确度与 v3 相近，速度更快。支持标点和大小写。",
         "zipformerBilingual": "中文 + 英文，支持语言混用。低延迟实时流式处理。",
         "paraformerBilingual": "中文（普通话 + 方言）+ 英文。擅长识别各地口音和方言。",
-        "zipformerStreamingEn": "仅限英语。2000 万参数的轻量模型，兼顾速度和体积。",
+        "zipformerStreamingEnRetired": "已不再提供：它会丢失句子开头。删除它以释放空间。",
         "zipformerStreamingZh": "仅限中文。1400 万参数的超轻量模型，适合资源有限的设备。",
         "zipformerStreamingKo": "仅限韩语。低延迟实时流式处理。",
         "parakeetJa": "仅限日语。使用超过 3.5 万小时的自然语音训练。支持标点。",
         "whisperTiny": "支持 90 多种语言。准确度低于 Parakeet，但语言覆盖最广。",
         "senseVoice": "支持中文、英语、日语、韩语和粤语，并自动检测语言。",
         "gpt4oMiniTranscribe": "准确度高、成本低的云端转录。需要 OpenAI API 密钥。",
-        "gpt4oTranscribe": "准确度更高的云端转录。需要 OpenAI API 密钥。"
+        "gpt4oTranscribe": "准确度更高的云端转录。需要 OpenAI API 密钥。",
+        "zipformerStreamingEn": "仅限英语。2000 万参数的轻量模型，兼顾速度和体积。"
       }
     },
     "diagnostics": {
@@ -527,6 +547,28 @@
         "notPng": "仓库图标必须是 PNG 文件。",
         "tooLarge": "仓库图标图片不得超过 256 KB。"
       }
+    },
+    "editorFormatOnSave": {
+      "title": "保存时格式化",
+      "description": "在手动保存和自动保存前格式化文本。在设置 > 项目中配置格式化程序命令。默认关闭。",
+      "keywords": "格式化程序 保存时格式化 prettier biome gofmt"
+    },
+    "editorInsertFinalNewline": {
+      "title": "插入末尾换行符",
+      "description": "保存非空代码文件时，如果文件末尾没有换行符，则添加一个。默认关闭。",
+      "keywordNewline": "换行",
+      "keywordEndOfFile": "文件末尾"
+    },
+    "repositoryFormatter": {
+      "title": "格式化程序命令",
+      "description": "保存时格式化使用此项目的格式化程序。",
+      "saveFailed": "无法保存格式化程序设置。",
+      "command": "命令",
+      "saving": "正在保存…",
+      "save": "保存格式化程序",
+      "commandHelp": "在文件所在主机的工作区根目录中运行。从 stdin 读取缓冲区，并且只能向 stdout 输出格式化后的文本。使用 ${file} 或 ${relativeFile} 表示路径。参数直接传递，不经过 shell。请勿使用 --write。留空可在此项目中禁用。",
+      "include": "包含的 glob（每行一个）",
+      "includeHelp": "匹配相对于工作区根目录的路径。没有匹配的 glob 时不会格式化。* 和 ** 会跳过以点开头的名称；请明确列出，例如 .github/**/*.yml。要使用此命令，请在通用 > 编辑器中启用“保存时格式化”。"
     }
   },
   "menu": {
@@ -561,7 +603,8 @@
     "copy": "复制",
     "selectAll": "全选",
     "quitAndStopAllSessions": "完全退出...",
-    "quitAndStopAllSessionsTooltip": "同时停止所有终端会话，包括正在运行的智能体。普通退出会保留这些会话，以便 Wakii 下次启动时重新连接。"
+    "quitAndStopAllSessionsTooltip": "同时停止所有终端会话，包括正在运行的智能体。普通退出会保留这些会话，以便 Wakii 下次启动时重新连接。",
+    "exploreWakii": "探索 Wakii"
   },
   "tray": {
     "openWakii": "打开 Wakii",
@@ -570,7 +613,8 @@
       "body": "Wakii 仍在系统托盘中运行"
     },
     "activityWaiting": "Wakii - 活动等待中",
-    "activityWaitingSuffix": "等待活动"
+    "activityWaitingSuffix": "等待活动",
+    "openWakii": "打开 Wakii"
   },
   "worktreeJumpPalette": {
     "matchLabel": {
@@ -694,7 +738,9 @@
         "cb4d287238": "服务器名称",
         "3affe7de3a": "粘贴来自该浏览器可以访问的 Wakii 服务器的配对 URL。",
         "e3bcd082ac": "连接到 Wakii",
-        "mobileScopeRejected": "此二维码仅授予受限（移动端）访问权限。若要使用完整 Web 应用，请从设置 → 远程 Wakii 服务器 → 分享此 Wakii 服务器 → 新链接打开浏览器访问链接。"
+        "mobileScopeRejected": "此二维码仅授予受限（移动端）访问权限。若要使用完整 Web 应用，请从设置 → 远程 Wakii 服务器 → 分享此 Wakii 服务器 → 新链接打开浏览器访问链接。",
+        "replaceSavedServer": "此链接会连接到与“{{name}}”({{endpoint}}) 不同的服务器。只有在你信任下方端点时才连接。",
+        "keepSavedServer": "保留已保存的服务器"
       },
       "webPreloadApi": {
         "aiVaultUnavailableForHost": "此执行主机不支持智能体会话历史。",
@@ -740,7 +786,8 @@
       "runtimeAuth": {
         "insecureOrigin": "Wakii 拒绝从此页面配对：它是另一台机器上的纯 http 页面，因此网络路径上的任何人都可以替换它并取走配对码。请通过 https、本机的 localhost 或 SSH 隧道打开 Web 客户端。如需仍然允许，服务器操作员可以使用 ORCA_ALLOW_INSECURE_WEB_PAIRING=1 重新启动 Wakii。",
         "deviceDowngraded": "此 Wakii 服务器不再支持此浏览器的登录密钥（可能已被降级）。请更新服务器，或重新配对此浏览器。",
-        "unauthorized": "未授权。请重新配对此 Web 客户端。"
+        "unauthorized": "未授权。请重新配对此 Web 客户端。",
+        "unauthorizedLinkUsedOrExpired": "未授权。此配对链接可能已过期或已被使用。请在 Wakii 中创建新的配对链接并打开。"
       }
     },
     "store": {
@@ -898,7 +945,7 @@
         "linear": {
           "37d36984d0": "Linear 连接已被新的请求取代。"
         },
-        "wakii": {
+        "orca": {
           "profiles": {
             "612f7f6861": "创建配置文件失败",
             "319d7cf39b": "已创建云配置文件",
@@ -932,6 +979,25 @@
                 "5b7d781d67": "保存快速命令失败"
               }
             }
+          }
+        },
+        "wakii": {
+          "profiles": {
+            "612f7f6861": "创建配置文件失败",
+            "319d7cf39b": "已创建云配置文件",
+            "d6e764e7db": "请重新连接此配置文件",
+            "f0c9e11a6d": "创建云配置文件失败",
+            "8b8fa73174": "未配置 Wakii Cloud 登录",
+            "33290e88ed": "连接配置文件失败",
+            "9fcb07a796": "配置文件已连接",
+            "2f6c78a039": "刷新配置文件身份验证失败",
+            "a37b5e6d37": "已退出配置文件",
+            "83600521e7": "退出登录失败",
+            "76deec8f58": "切换组织失败",
+            "7d4bc516ee": "切换配置文件失败",
+            "f518e89aa5": "该项目已存在于那个配置文件中",
+            "f03ae7f27b": "转移项目失败",
+            "signInTimedOut": "登录超时"
           }
         }
       },
@@ -1036,13 +1102,13 @@
           "agent": {
             "launch": {
               "027228a06b": "无法找到用于这些检查的工作区。",
-              "fb6c294e85": "无法构建智能体启动命令。",
               "03c1d61f83": "无法打开附加到这些检查的工作区。",
-              "822bf52295": "无法解析工作区启动平台。",
               "dfb4dd7c00": "无法找到附加到这些检查的工作区。",
               "9f00d7df0c": "检查提示为空。请更新源代码管理 AI 设置。",
               "2ebf794906": "此工作区主机上未检测到已启用的 AI 智能体。",
-              "4c7f783a7a": "保存的检查智能体在此工作区主机上不可用。"
+              "4c7f783a7a": "保存的检查智能体在此工作区主机上不可用。",
+              "fb6c294e85": "无法构建智能体启动命令。",
+              "822bf52295": "无法解析工作区启动平台。"
             }
           }
         }
@@ -1479,13 +1545,6 @@
       }
     },
     "hooks": {
-      "useAutomationDispatchEvents": {
-        "59718b120b": "目标工作区不再可用。",
-        "16a21d6413": "SSH 重新连接需要交互式凭据。",
-        "386db94f3e": "目标项目不再可用。",
-        "3ad7d77f57": "目标工作区所在的主机与此自动化运行目标不同。",
-        "workspaceHostUnresolved": "目标工作区跨越多个主机，因此此运行没有可供使用的单个主机。"
-      },
       "useComposerState": {
         "b2ead86962": "无法解析 PR 基础引用。",
         "3db83fc58a": "没有可用于附件的远程项目路径。",
@@ -1652,6 +1711,13 @@
           "refusedBlocked": "无法在此 SSH 主机上设置 Wakii。设置中的“SSH 主机”会显示原因。"
         }
       },
+      "useAutomationDispatchEvents": {
+        "59718b120b": "目标工作区不再可用。",
+        "16a21d6413": "SSH 重新连接需要交互式凭据。",
+        "386db94f3e": "目标项目不再可用。",
+        "3ad7d77f57": "目标工作区所在的主机与此自动化运行目标不同。",
+        "workspaceHostUnresolved": "目标工作区跨越多个主机，因此此运行没有可供使用的单个主机。"
+      },
       "ipc": {
         "events": {
           "browserStateIpcBridge": {
@@ -1749,7 +1815,6 @@
         "9c3ba11a05": "状态：",
         "934d87ab96": "正在加载检查详细信息...",
         "71c11aff84": "重新运行所有检查",
-        "e31651a224": "重新运行失败的检查",
         "1b56e28faa": "重新运行",
         "f4b1292569": "在这些检查中启动默认的 AI 智能体",
         "9a1004fc76": "刷新检查",
@@ -1906,6 +1971,7 @@
         "middotUpdatedRelativeTime": "· 更新于 {{time}}",
         "resolvedThreadBy": "{{author}} 发起的已解决讨论串",
         "resolvedCommentBy": "{{author}} 发表的已解决评论",
+        "e31651a224": "重新运行失败的检查",
         "3ab6ac0fc8": "预览并编辑选定的 GitHub 议题或拉取请求。",
         "474c59b4b3": "关闭 · Esc",
         "45af57999b": "关闭预览",
@@ -1964,6 +2030,7 @@
         "cb55b0390f": "管理",
         "4f9313984d": "评审人",
         "02cbe2de44": "管道",
+        "itemLoadFailed": "无法加载此项目。请刷新后重试。",
         "be3d291837": "文件",
         "c996e2962c": "对话",
         "b3c156dd51": "刷新",
@@ -2254,6 +2321,8 @@
         "skipForNow": "暂时跳过",
         "skipCommands": "跳过命令",
         "connectProject": "连接 {{name}}",
+        "addRemoteWakiiServer": "添加远程 Wakii 服务器",
+        "addRemoteWakiiServerHint": "配对另一个 Wakii 运行时",
         "01d1e8f601": "智能体",
         "b5a0796911": "连接",
         "2132b670da": "两者",
@@ -2296,7 +2365,6 @@
       },
       "PullRequestPage": {
         "2560588245": "请求评审人失败",
-        "3450247584": "评论",
         "6ad2c1ab9c": "没有更改任何文件。",
         "4d18310d55": "文件已更改",
         "94d95cf1f7": "检查项",
@@ -2309,8 +2377,6 @@
         "25690a3855": "从 PR 启动工作区",
         "a459866967": "恢复关联 PR 的工作区",
         "347034903a": "复制 GitHub 链接",
-        "5a01ca7253": "无法将查看的状态与 GitHub 同步。",
-        "996a1897d2": "无法同步此PR的查看状态。",
         "e0b15c793f": "复制 GitHub 链接失败",
         "992e799227": "GitHub 链接已复制",
         "61bfc81ada": "无法打开附加到此PR的工作区。",
@@ -2338,7 +2404,6 @@
         "662bc2998d": "状态：",
         "d8e82b7f15": "正在加载检查详细信息...",
         "54cddd1858": "重新运行所有检查",
-        "68605516dd": "重新运行失败的检查",
         "522d9353e1": "重新运行",
         "0fa8b8faec": "在这些检查中启动默认的 AI 智能体",
         "5d0f42766d": "刷新检查",
@@ -2450,6 +2515,10 @@
           "participant": "参与者",
           "teamMember": "团队成员"
         },
+        "3450247584": "评论",
+        "5a01ca7253": "无法将查看的状态与 GitHub 同步。",
+        "996a1897d2": "无法同步此PR的查看状态。",
+        "68605516dd": "重新运行失败的检查",
         "e6996f4024": "· 已更新",
         "e1f3641bfd": "从",
         "b0e80f083d": "想要合并到",
@@ -2726,7 +2795,6 @@
         "9cd11ba218": "Jira",
         "11a828abf8": "GitLab",
         "acef77f7ca": "GitHub",
-        "524f095d55": "待评审",
         "7698af5263": "我的",
         "94f0339621": "分配给我",
         "c2268a9982": "全部",
@@ -2821,6 +2889,8 @@
         "loadGitHubWorkFailed": "加载 GitHub 工作项失败。",
         "gitlabViewIssues": "议题",
         "gitlabViewMrs": "MR",
+        "gitlabInvolvementEveryone": "所有人",
+        "gitlabInvolvementReviewing": "审阅中",
         "gitlabViewTodos": "我的待办",
         "startWorkspaceFromMr": "从 MR {{number}} 启动工作区",
         "startWorkspaceFromIssue": "从议题 {{number}} 启动工作区",
@@ -2838,6 +2908,7 @@
           "linearViewNotFound": "未找到已保存的 Linear 视图。",
           "linearViewRestoreFailed": "恢复已保存的 Linear 视图失败。"
         },
+        "524f095d55": "待评审",
         "513cddfa7a": "正在验证...",
         "2abe22ef76": "您的token通过操作系统钥匙串加密并存储在本地。",
         "246c2b3dd3": "Atlassian 账户设置",
@@ -2912,11 +2983,11 @@
         "a2a279b32a": "保存超时或失败。关闭前修复错误。",
         "46e08bc5c8": "该文件有未保存的更改。",
         "61ed600d29": "“{{value0}}”有未保存的更改。您想在关闭前保存吗？",
-        "e57db40c11": "无法为 {{value0}} 构建启动命令。",
         "5b2c1a9e44": "未检测到智能体 CLI，请安装一个，或在设置中选择默认智能体。",
         "b7c1f0a934": "无法访问远程主机，因此 Wakii 无法判断工作是否仍在运行。还是关窗吧？",
         "quitSnapshotSaveFailed": "退出已取消：无法保存会话快照 ({{value0}})。",
         "reloadSnapshotSaveFailed": "重新加载已取消：无法保存会话快照（{{value0}}）。",
+        "e57db40c11": "无法为 {{value0}} 构建启动命令。",
         "cdc9ac4b2d": "编辑"
       },
       "TerminalSearch": {
@@ -3567,7 +3638,6 @@
             "e8b3741ff7": "被忽略",
             "a9957007eb": "忽略 {{value0}}",
             "bef0adef9b": "分支",
-            "0b1766738a": "仓库",
             "bbb1ab6a6f": "选择{{value0}}",
             "b771c92598": "删除所选内容",
             "7eee951968": "检查工作区安全",
@@ -3576,7 +3646,6 @@
             "b2c1331844": "删除不活动的工作区",
             "7f451a3e2c": "无法忽略清理建议",
             "662b8ec3f8": "工作区清理扫描失败",
-            "4d0b72481c": "忽略",
             "9cc26c019d": "移除",
             "0e2d235c63": "非活动工作区扫描已就绪",
             "4a35c08764": "查看",
@@ -3584,12 +3653,14 @@
             "1d3503357d": "删除继续期间，你可以关闭此窗口并稍后回来。",
             "4c2990886e": "已删除 {{value0}}/{{value1}}",
             "86ba852118": "{{value0}}，{{value1}} 个失败",
-            "deletingCount": "正在删除工作区：{{value0}}",
-            "deleteCount": "删除工作区：{{value0}}？",
-            "selectedForDeletionCount": "已选择删除：{{value0}}",
             "deleteButtonCount": "删除 {{value0}}",
             "archivedStatus": "已归档",
             "74f6c16279": "返回",
+            "0b1766738a": "仓库",
+            "4d0b72481c": "忽略",
+            "deletingCount": "正在删除工作区：{{value0}}",
+            "deleteCount": "删除工作区：{{value0}}？",
+            "selectedForDeletionCount": "已选择删除：{{value0}}",
             "352f15d6fc": "最后活跃",
             "cbf2f664e2": "删除",
             "592fbab446": "按最旧的活动排序",
@@ -3651,7 +3722,6 @@
           },
           "candidateRow": {
             "gitLabel": "Git",
-            "commitsLabel": "提交",
             "contextLabel": "上下文",
             "flagsLabel": "标记",
             "collapseDetails": "收起详情",
@@ -3684,6 +3754,7 @@
             "dirtyFilesBlocker": "已更改文件",
             "unknownBaseBlocker": "无法验证未推送提交",
             "dismissedBlocker": "已忽略",
+            "commitsLabel": "提交",
             "contextCount": "上下文：{{value0}}"
           },
           "workspace": {
@@ -4052,6 +4123,9 @@
             "connectionLostTitle": "正在重新连接 {{server}}",
             "connectionLostBody": "与服务器的连接已断开。Wakii 正在自动重试，连接恢复后终端会继续运行。",
             "reattachingBody": "Wakii 正在自动将此终端重新连接到 {{server}}。",
+            "serverReplacedTitle": "此主机运行的是另一个 Wakii 服务器",
+            "serverReplacedBody": "Wakii 正以其他 SSH 用户连接主机，或者其服务器已重新安装，因此重新连接无法恢复此终端。请在设置中遗忘此服务器，然后连接 SSH 主机以配对当前服务器。",
+            "serverReplacedButton": "打开服务器设置",
             "retryingTitle": "正在重新连接到远程运行时",
             "retryingBody": "Wakii 正在自动重试。如果连接恢复，此终端将恢复。"
           },
@@ -4065,7 +4139,7 @@
             "switchTerminal": "切换终端",
             "openTaskTerminal": "打开任务终端",
             "systemBrowser": "系统浏览器",
-            "wakiiBrowser": "Wakii 浏览器",
+            "orcaBrowser": "Wakii 浏览器",
             "terminalLinkSettings": "终端链接设置",
             "copyLink": "复制链接",
             "copied": "已复制",
@@ -4073,8 +4147,10 @@
             "copyLinkFailed": "复制链接失败",
             "downloadOpenWithDefaultApp": "下载并使用默认应用程序打开",
             "downloadOpenFailed": "无法下载“{{value0}}”。",
-            "openInThisGroup": "在此分组中打开",
-            "openInThisGroupRefused": "无法在此分组中打开 {{value0}}"
+            "openInNewTab": "在新标签页中打开",
+            "openInThisGroupRefused": "无法在此分组中打开 {{value0}}",
+            "wakiiBrowser": "Wakii 浏览器",
+            "openInThisGroup": "在此分组中打开"
           },
           "TerminalQuickCommandsSubmenu": {
             "3ccc7981bb": "主机不可用",
@@ -4181,7 +4257,6 @@
           "QuickLaunchButton": {
             "348a04c1ad": "智能体设置...",
             "ec2adf093e": "在新终端中启动 {{value0}}",
-            "465e432ef1": "无法为 {{value0}} 构建启动命令。",
             "e518f544b1": "未检测到智能体",
             "8dea9b5cdf": "没有启用智能体",
             "terminalListNeedsServerUpdate": "更新此服务器上的 Wakii 以列出终端智能体",
@@ -4196,6 +4271,8 @@
             "chatNotInWsl": "WSL 不支持聊天",
             "cliTag": "(CLI)",
             "chatNotOverSsh": "SSH 连接不支持聊天",
+            "chatNotOnWindows": "Windows 暂不支持聊天",
+            "465e432ef1": "无法为 {{value0}} 构建启动命令。",
             "needsServerUpdate": "请更新此服务器上的 Wakii 以列出此工作区的智能体"
           },
           "RecentTabSwitcher": {
@@ -4549,7 +4626,6 @@
             "5c938d39ac": "周",
             "54e8d6bb2d": "Fable",
             "a79c64f87e": "Fable",
-            "c98ea88392": "没有其他账户",
             "d450654fa2": "Claude 账户",
             "11e2354daf": "Claude 使用量运行时",
             "3dd7ddfae1": "打开 Claude 详情和账户切换器",
@@ -4577,6 +4653,7 @@
             "zcodeUsageMenu": "Z代码使用",
             "rateLimitResetsAvailable_other": "可重置速率限制 {{count}} 次",
             "staleCodexSessions_other": "{{count}} 个 Codex 会话仍在使用旧账户。",
+            "c98ea88392": "没有其他账户",
             "9332ba8684": "切换到",
             "4dff061aab": "·",
             "2483c60695": "···",
@@ -4928,7 +5005,11 @@
             "update_required": "Update required",
             "update_required_summary": "Wakii 版本不兼容",
             "update_required_explanation": "更新此计算机或服务器上的 Wakii，然后重新连接。",
-            "repair": "Re-pair…"
+            "repair": "Re-pair…",
+            "open_settings": "打开设置…",
+            "server_replaced": "不同的服务器",
+            "server_replaced_summary": "此主机现在运行的 Wakii 服务器与此计算机配对的服务器不同",
+            "server_replaced_explanation": "Wakii 正以其他 SSH 用户连接主机，或者其服务器已重新安装。请在“设置”›“远程 Wakii 服务器”中打开此服务器的 ⋯ 菜单并选择“遗忘…”，然后连接 SSH 主机以配对当前服务器。"
           },
           "NativeChatResumeStatusSegment": {
             "tooltip": "打开可恢复的中断聊天",
@@ -5040,6 +5121,12 @@
             },
             "mainWorktree": "主工作树",
             "detached": "分离状态"
+          },
+          "antigravity": {
+            "unknownAccount": "Google 账户",
+            "accounts": "已保存的 Antigravity 账户",
+            "readAgo": "读取于 {{time}}",
+            "notRead": "用量未知：尚未读取"
           }
         }
       },
@@ -5628,6 +5715,7 @@
           "connectHost": "请连接 SSH 主机"
         },
         "SkillUpdateRow": {
+          "replaceWithWakii": "替换为 Wakii 的副本（保留备份）",
           "replaceWithWakii": "替换为 Wakii 的副本（保留备份）",
           "oneLocation": "1 个位置",
           "manyLocations": "{{value0}} 个位置",
@@ -6300,13 +6388,13 @@
           "expandAriaLabel": "展开 {{repo}} 的隐藏工作树",
           "hiding_one": "已隐藏 {{count}} 个检测到的工作树",
           "hiding_other": "已隐藏 {{count}} 个检测到的工作树",
-          "hidingInRepo_one": "已隐藏 {{repo}} 中的 {{count}} 个检测到的工作树",
-          "hidingInRepo_other": "已隐藏 {{repo}} 中的 {{count}} 个检测到的工作树",
           "keepHiddenAriaLabel_one": "为 {{repo}} 保留 {{count}} 个检测到的工作树为隐藏状态；可从项目菜单恢复",
           "keepHiddenAriaLabel_other": "为 {{repo}} 保留 {{count}} 个检测到的工作树为隐藏状态；可从项目菜单恢复",
           "keepHiddenTooltip": "保持隐藏 - 从项目菜单恢复",
           "repoOnHost": "{{host}} 上的 {{repo}}",
           "moreLocations_other": "另有 {{count}} 个位置",
+          "hidingInRepo_one": "已隐藏 {{repo}} 中的 {{count}} 个检测到的工作树",
+          "hidingInRepo_other": "已隐藏 {{repo}} 中的 {{count}} 个检测到的工作树",
           "b2bc47c080": "更多位置",
           "f54f2bec5d": "{{value0}} 隐藏 {{value1}} 的工作树"
         },
@@ -6348,18 +6436,7 @@
           "newVmRecipe": "新的 VM 配方",
           "vmRecipe": "VM 配方",
           "thisRepository": "此仓库",
-          "alwaysTrustRepo": "始终信任 <repo/> 中的 <code>orca.yaml</code>",
-          "c494b3ccb1": "在",
-          "79afc6772b": "orca.yaml",
-          "531689199b": "永远信任",
-          "bf800b7e04": "。仅当您信任时才运行",
-          "831f2cd9f0": "在你的机器上运行",
-          "aa3ffb33fb": "这个存储库的",
-          "c55beddbf8": "自您上次批准以来已发生变化。运行前请重新评审",
-          "95bf974a1a": "{{value0}} 脚本",
-          "9e52effffd": "新的 {{value0}} 脚本",
-          "e4a51dc4b3": "从 {{value1}} 运行 {{value0}}？",
-          "02b0ede5ad": "{{value0}} 的 {{value1}} 已更改 — 运行新版本吗？"
+          "alwaysTrustRepo": "始终信任 <repo/> 中的 <code>orca.yaml</code>"
         },
         "PendingWorktreeRow": {
           "af21e953d1": "取消工作树创建",
@@ -6445,7 +6522,6 @@
           "dcaa645da5": "好的"
         },
         "SetupScriptPromptCardViews": {
-          "96a7f4198c": "保存本地设置",
           "3933401d28": "配置",
           "31b8b01a45": "设置",
           "4a98f907ae": "重试",
@@ -6461,12 +6537,21 @@
           "detectedFromSource": "从 <source>{{source}}</source> 已检测",
           "ignoresSharedSetup": "此仓库会忽略共享的 <yaml>orca.yaml</yaml> 设置脚本。请添加本地命令，或在“设置”中更改来源。",
           "foundSetupCommandIn": "在 <source>{{source}}</source> 中找到设置命令。保存后即可在新工作树中运行。",
+          "reviewSetupScript": "查看设置脚本",
+          "96a7f4198c": "保存本地设置",
           "8349e3fa4c": "。保存它以运行新的工作树。",
           "b56d1322f7": "找到一个设置命令",
           "660cdc17f8": "设置脚本。添加本地命令，或在“设置”中更改源。",
           "8f6be51aa1": "orca.yaml",
           "bb879db364": "此仓库忽略共享",
           "d02e6a42b1": "检测自"
+        },
+        "SetupScriptReviewDialog": {
+          "title": "查看设置脚本",
+          "description": "保存后，Wakii 每次为 {{repo}} 创建工作树时都会运行此脚本。",
+          "setupScript": "设置脚本",
+          "archiveScript": "存档脚本",
+          "save": "保存本地设置"
         },
         "SidebarFeedbackDialog": {
           "8bf619e4cf": "取消",
@@ -6761,6 +6846,7 @@
           "cliCreated": "由 Wakii CLI 创建",
           "linkedJira": "已关联 Jira {{value0}}",
           "openInWakiiBrowser": "在 Wakii 浏览器中打开",
+          "openInWakiiBrowser": "在 Wakii 浏览器中打开",
           "e42941631a": "Linear 视图",
           "5e982e6128": "Linear {{value0}}",
           "b22f058067": "在 GitHub 上查看",
@@ -6866,6 +6952,7 @@
           "hideChildWorkspaces_other": "隐藏 {{count}} 个子工作区",
           "childCount_other": "{{count}} 个子项",
           "groupProjectsRemained_other": "删除组后，原先包含的 {{count}} 个项目中仍保留了 {{remaining}} 个。",
+          "hostServerReplaced": "服务器不同：请先遗忘，再连接",
           "0c6ee14f23": "子",
           "5fc9d1891b": "正在删除...",
           "45fbfe0335": "重命名",
@@ -7474,6 +7561,8 @@
           "pairingHelpShareComputer": "在另一台电脑上通过“设置 → 远程 Wakii 服务器 → 共享此电脑”创建。",
           "sshImportSynced_other": "已向 Wakii 添加 {{count}} 个主机。",
           "sshConfigPickerInvalidResponse": "SSH 配置主机响应无效",
+          "nameInWakii": "在 Wakii 中的名称",
+          "sshConfigPickerInWakii": "在 Wakii",
           "serverName": "服务器名称",
           "pairingCode": "配对码",
           "pairingHelpPrefix": "在服务器上运行",
@@ -7665,7 +7754,8 @@
         },
         "repoHeaderProjectActions": {
           "hideNonWakiiWorktrees": "隐藏非 Wakii 工作树",
-          "showHiddenWorktrees": "显示隐藏的工作树"
+          "showHiddenWorktrees": "显示隐藏的工作树",
+          "hideNonWakiiWorktrees": "隐藏非 Wakii 工作树"
         },
         "useWorktreeCardLinkedDetails": {
           "issueUnavailable": "议题详情不可用",
@@ -7724,6 +7814,47 @@
           "needsInput": "需要输入",
           "running": "运行中",
           "idle": "空闲"
+        },
+        "WakiiYamlTrustDialog": {
+          "f3e2b868fb": "运行钩子",
+          "43b7bec4cd": "不运行",
+          "setupChangedTitle": "{{repo}} 的设置脚本已更改 — 运行新版本？",
+          "archiveChangedTitle": "{{repo}} 的存档脚本已更改 — 运行新版本？",
+          "issueCommandChangedTitle": "{{repo}} 的议题命令已更改 — 运行新版本？",
+          "vmRecipeChangedTitle": "{{repo}} 的 VM 配方已更改 — 运行新版本？",
+          "setupRunTitle": "运行 {{repo}} 的设置脚本？",
+          "archiveRunTitle": "运行 {{repo}} 的存档脚本？",
+          "issueCommandRunTitle": "运行 {{repo}} 的议题命令？",
+          "vmRecipeRunTitle": "运行 {{repo}} 的 VM 配方？",
+          "setupChangedBody": "<code>orca.yaml</code> 自您上次批准后已更改。它会在创建此工作区时运行，请在运行前重新审查。",
+          "archiveChangedBody": "<code>orca.yaml</code> 自您上次批准后已更改。它会在移除此工作区时运行，请在运行前重新审查。",
+          "issueCommandChangedBody": "<code>orca.yaml</code> 自您上次批准后已更改。它会在启动带有关联议题的此工作区时运行，请在运行前重新审查。",
+          "vmRecipeChangedBody": "<code>orca.yaml</code> 自您上次批准后已更改。它会在预配 VM 前运行，请在运行前重新审查。",
+          "setupRunBody": "此仓库的 <code>orca.yaml</code> 会在创建此工作区时在您的计算机上运行。仅在信任 <repo/> 时运行。",
+          "archiveRunBody": "此仓库的 <code>orca.yaml</code> 会在移除此工作区时在您的计算机上运行。仅在信任 <repo/> 时运行。",
+          "issueCommandRunBody": "此仓库的 <code>orca.yaml</code> 会在启动带有关联议题的此工作区时在您的计算机上运行。仅在信任 <repo/> 时运行。",
+          "vmRecipeRunBody": "此仓库的 <code>orca.yaml</code> 会在预配 VM 前在您的计算机上运行。仅在信任 <repo/> 时运行。",
+          "newSetupScript": "新的设置脚本",
+          "setupScript": "设置脚本",
+          "newArchiveScript": "新的存档脚本",
+          "archiveScript": "存档脚本",
+          "newIssueCommand": "新的议题命令",
+          "issueCommand": "议题命令",
+          "newVmRecipe": "新的 VM 配方",
+          "vmRecipe": "VM 配方",
+          "thisRepository": "此仓库",
+          "alwaysTrustRepo": "始终信任 <repo/> 中的 <code>orca.yaml</code>",
+          "c494b3ccb1": "在",
+          "79afc6772b": "orca.yaml",
+          "531689199b": "永远信任",
+          "bf800b7e04": "。仅当您信任时才运行",
+          "831f2cd9f0": "在你的机器上运行",
+          "aa3ffb33fb": "这个存储库的",
+          "c55beddbf8": "自您上次批准以来已发生变化。运行前请重新评审",
+          "95bf974a1a": "{{value0}} 脚本",
+          "9e52effffd": "新的 {{value0}} 脚本",
+          "e4a51dc4b3": "从 {{value1}} 运行 {{value0}}？",
+          "02b0ede5ad": "{{value0}} 的 {{value1}} 已更改 — 运行新版本吗？"
         },
         "WorktreeCardReviewDetailSection": {
           "reviewHeader": "{{value0}} #{{value1}}",
@@ -8043,6 +8174,7 @@
           "runCommandDescription": "按 Enter 运行命令。",
           "4c05b9d7cb": "正在准备设置终端。",
           "setupCommandFailed": "设置命令退出，代码为 {{value0}}。重试成功后，此错误将会清除。",
+          "replaceWithWakiiCopy": "替换为 Wakii 的副本",
           "0b810ec59f": "按 Enter 运行命令。",
           "817d3f9f18": "复制命令",
           "a31e2aa302": "复制命令失败。",
@@ -8198,9 +8330,9 @@
           "ee110e1830": "未设置默认基础引用"
         },
         "BrowserDefaultZoomSetting": {
-          "2622126877": "缩放级别应用于新打开的浏览器选项卡。",
           "265597101f": "默认缩放",
           "siteDefault": "未单独设置缩放的网站使用的缩放级别。",
+          "2622126877": "缩放级别应用于新打开的浏览器选项卡。",
           "bbeec087d3": "应用于新打开的浏览器选项卡。"
         },
         "BrowserHomePageSetting": {
@@ -8325,7 +8457,7 @@
           "9fd4023db0": "在文件管理器中显示",
           "installFailureUnknownReason": "Wakii 无法完成 CLI 注册，且未报告任何原因。",
           "installFailureConflictRemedy": "删除 {{value0}} 并在不再需要时重新注册。",
-          "outsideOrcaDescription": "Wakii 终端已内置 `orca`。开启后可在 Wakii 以外的其他终端中使用 `orca`。",
+          "outsideWakiiDescription": "Wakii 终端已内置 `orca`。开启后可在 Wakii 以外的其他终端中使用 `orca`。",
           "cliSkillTerminalTitle": "CLI 技能设置",
           "cliSkillTerminalAria": "CLI 技能安装终端",
           "4c7e3e4c5f": "安装",
@@ -8712,7 +8844,6 @@
           "9d3e56ca36": "应用更改",
           "f96688b6bc": "取消",
           "b7ddae600c": "完成",
-          "e4bda7ce6f": "在此系统上未找到 Ghostty 配置。",
           "b58d4c9051": "不支持的按键",
           "674b5ccd6b": "无需导入新设置 — 您当前设置已经匹配。",
           "a4c5dec640": "要更新的设置",
@@ -8721,7 +8852,8 @@
           "2763b0c045": "查看将从 Ghostty 配置导入的设置。",
           "d2f33670a9": "从Ghostty导入",
           "273e7e81fe": "配置",
-          "1f744a72f4": "配置"
+          "1f744a72f4": "配置",
+          "e4bda7ce6f": "在此系统上未找到 Ghostty 配置。"
         },
         "BranchPrefixFeedback": {
           "6c40c0908f": "前缀不能包含空格或 ~ ^ : ? * [ \\ 等特殊字符",
@@ -8925,13 +9057,13 @@
           "251b96564a": "已检测·"
         },
         "MobileEmulatorAgentControlRow": {
-          "1861982430": "无法加载 CLI 状态。",
           "8af7a8bc38": "命令针对当前工作树的活动模拟器。坐标从 0..1 标准化。",
           "c7f3fe0a6e": "常用模拟器命令",
           "d94ca6a623": "使智能体能够使用 Wakii CLI 命令，包括手机模拟器控制。",
           "67e19ee03c": "Wakii CLI 技能",
           "ff4b7e65d6": "让编码智能体使用 Wakii CLI 命令控制活动手机模拟器。",
           "2a674aa810": "智能体手机模拟器控制",
+          "1861982430": "无法加载 CLI 状态。",
           "cdeaed9e37": "在 PATH 中注册 Wakii CLI。"
         },
         "MobileEmulatorExamples": {
@@ -8947,7 +9079,6 @@
         "MobileEmulatorSettingsPane": {
           "19d39113b6": "让编码智能体使用 Wakii CLI 命令控制活动手机模拟器。",
           "f2f8d97bb6": "智能体手机模拟器控制",
-          "143961d031": "默认设备",
           "8aec2f99a0": "刷新模拟器可用性",
           "ae1612c58c": "可用性",
           "f9af91ea26": "显示“新建手机模拟器”操作并允许智能体连接到活动模拟器。",
@@ -8961,6 +9092,7 @@
           "06b06429c6": "正在检查 Android SDK 和 iOS 模拟器支持。",
           "6d1483d4a0": "检测到 1 个模拟器设备。",
           "0a452d4d3b": "检测到 {{value0}} 个模拟器设备。",
+          "143961d031": "默认设备",
           "f62a1bb759": "检测到设备后，Wakii 会自动选择一个模拟器设备。",
           "b2fd62ea75": "新模拟器标签页和智能体附加命令使用的默认设备。自动选择会优先使用已在运行的设备。"
         },
@@ -9007,6 +9139,9 @@
           "diagnosticsCopied": "已复制诊断信息",
           "diagnosticsCopyFailed": "无法复制诊断信息",
           "5e2c7a1f84": "当您在手机上使用终端时，Wakii 会将其缩小以适合您的手机屏幕。当您关闭应用程序或切换离开时，这可以控制它是保持手机大小（因此交互式 CLI 工具不会回流）还是将大小调整回桌面。您始终可以使用横幅上的“还原”或“全部还原”来手动调整大小。",
+          "codeRefreshesAutomatically": "配对码会自动刷新。复制的配对码最多可使用 10 分钟。",
+          "legacyEncryption": "使用旧版加密。请在此设备上更新 Wakii 应用。",
+          "olderPairingMethod": "使用较旧的配对方式。请更新这部手机上的 Wakii 应用。",
           "relayDegradedNotice": "无法连接 Relay — 此二维码仅在局域网或 Tailscale 内可用。请重新生成后再试。",
           "35100bca5d": "当您在手机上使用终端时，Wakii 会将其缩小以适合您的手机屏幕。当您关闭应用程序或切换离开时，这可以控制它是保持手机大小（因此交互式 CLI 工具不会回流）还是将大小调整回桌面。您始终可以在横幅上使用“恢复此终端”或“恢复所有终端”来手动调整大小。"
         },
@@ -9263,7 +9398,7 @@
           "0e8b2a520d": "忽略 orca.yaml；仅运行本地命令。",
           "83dc78202a": "仅限本地",
           "29397e8bbc": "仅运行已 commit 的仓库命令；忽略本地命令。",
-          "d88b6ff88f": "仅 Orca.yaml",
+          "d88b6ff88f": "仅 Wakii.yaml",
           "99e3264a49": "仅在选择时运行安装程序。",
           "15debc1fd9": "默认跳过",
           "022ba10cf2": "自动运行安装程序。",
@@ -9405,12 +9540,12 @@
         },
         "RepositorySourceControlAiActionRows": {
           "548a6e1281": "提示词模板",
-          "2b2f38652b": "自定义命令",
-          "0ffb081b3a": "使用默认智能体",
           "f4310cf63f": "智能体",
           "1cd88d470a": "定制",
           "403876bb48": "使用全局",
           "f0aa2cfaea": "操作方案",
+          "2b2f38652b": "自定义命令",
+          "0ffb081b3a": "使用默认智能体",
           "7a3a8e431d": "CLI 参数"
         },
         "RepositorySourceControlAiCustomCommand": {
@@ -9456,12 +9591,14 @@
           "6f6d5188ed": "撤销 {{value0}}",
           "434e4a6af6": "当前链接",
           "df142657a5": "尚未使用",
+          "olderPairingMethod": "使用较旧的配对方式。请更新使用此链接的设备上的 Wakii。",
           "b18d1764ef": "最后使用 {{value0}}",
           "linkName": "链接 · {{value0}}",
           "activeLinks": "有效链接",
           "noActiveLinks": "没有有效链接。",
           "createdAt": "创建于 {{value0}}",
           "revoke": "撤销",
+          "legacyEncryption": "上次使用的是旧版加密。请在使用此链接的设备上更新 Wakii。",
           "8b82879581": "任何拥有有效授权的人都可以连接，直到您撤销授权为止。撤销共享访问会立即断开活动客户端的连接。",
           "68ec21309f": "撤销访问权限",
           "87b16cd11d": "已创建",
@@ -9521,6 +9658,7 @@
           "removeDefaultServerDescription": "此服务器是新项目的默认主机。移除前请在“新项目打开位置”中选择其他主机。现有会话不受影响。",
           "connectedNewProjectsHint": "已连接到 {{value0}}。若要默认在此创建新项目，请在“新项目打开位置”中选择它。",
           "removeDefaultServerBlocked": "此服务器是新项目的默认主机。移除前请在“新项目打开位置”中选择其他主机。",
+          "serverReplaced": "{{value0}} 不是此计算机配对的 Wakii 服务器：Wakii 正以其他 SSH 用户连接主机，或者其服务器已重新安装。请在此处打开 ⋯ 菜单并选择“遗忘…”，然后连接 SSH 主机以配对当前服务器。",
           "aeb26635d2": "删除 {{value0}}",
           "84b9b2be05": "创建可撤销的访问授权，以便浏览器或其他 Wakii 客户端可以连接。",
           "6e1280ca55": "分享此 Wakii 服务器",
@@ -9626,6 +9764,8 @@
           "accessLinkLabel": "访问链接",
           "accessLinkHelp": "将其粘贴到另一个 Wakii 的“添加服务器”中。",
           "staleAddressCreate": "连接地址已更改。请为 {{address}} 创建新链接。",
+          "linkExpired": "链接已过期",
+          "unusedLinkExpires": "未使用的链接将于 {{time}} 过期",
           "849825e829": "将此配对 URL 粘贴到另一个 Wakii 客户端中。",
           "2e5c4e3c93": "与另一个 Wakii 客户端配对",
           "6b9ca3e69b": "在浏览器中打开",
@@ -9902,11 +10042,12 @@
           "removing": "正在移除…",
           "testing": "正在测试…",
           "select": "选择 {{label}}",
-          "wakiiServer": "Wakii 服务器",
+          "orcaServer": "Wakii 服务器",
           "moreActions": "{{label}} 的更多操作",
           "testConnection": "测试连接",
           "edit": "编辑…",
           "remove": "移除…",
+          "wakiiServer": "Wakii 服务器",
           "0e53e9f8e8": "测试",
           "7f7b3d7ab4": "删除目标",
           "3d21a22d0e": "移除目标",
@@ -11735,7 +11876,7 @@
             "d141897c90": "命令源和 orca.yaml 详细信息。",
             "cc11699c3d": "高级",
             "bf460fded8": "yaml",
-            "9cad92fe77": "Orca.yaml 挂钩",
+            "9cad92fe77": "Wakii.yaml 挂钩",
             "6b80f7d3c8": "本地设置脚本",
             "a1a4c51d58": "归档命令",
             "fbfd2386e8": "存档脚本",
@@ -12277,7 +12418,14 @@
               "micInput": "输入",
               "micDevice": "设备",
               "micAirpods": "耳机",
-              "micDefault": "系统默认"
+              "micDefault": "系统默认",
+              "dictationLanguageTitle": "听写语言",
+              "dictationLanguageDescription": "告诉语音模型你说的是哪种语言。",
+              "dictationLanguageKeyword": "语言",
+              "modelUnloadTitle": "卸载语音模型",
+              "modelUnloadDescription": "选择何时从内存中卸载本地语音模型。",
+              "modelUnloadKeyword": "卸载",
+              "modelMemoryKeyword": "内存"
             }
           }
         },
@@ -12296,7 +12444,8 @@
                   "supportedAgents": "此预设支持的智能体：{{value0}}。",
                   "unsupportedSavedAgent": "{{value0}} 无法运行此文本生成预设。请在下方选择一个支持的智能体。",
                   "resolveComments": "从选中的未解决 PR 或 MR 评论启动智能体。",
-                  "fixPushFailure": "当 pre-push 钩子或 git push 失败时启动智能体。"
+                  "fixPushFailure": "当 pre-push 钩子或 git push 失败时启动智能体。",
+                  "commitMessageSharedModel": "拉取请求详情、分支名称和聊天名称未选择自己的模型时也可以使用此模型；其“与默认值相同”选项会显示所用模型。"
                 }
               }
             }
@@ -12725,14 +12874,21 @@
           "notificationPlayground": "通知测试面板",
           "notificationPlaygroundDescription": "用于检查提示布局、恢复操作和长文案换行的开发触发器。",
           "devOnly": "仅开发",
+          "orcaCloud": "Wakii Cloud",
+          "orcaCloudDescription": "仅限开发环境的第一方云登录预览。在生产环境中隐藏；在开发环境中，设置 ORCA_CLOUD_API_URL 和 ORCA_CLOUD_CLIENT_ID 后也会出现在侧边栏账户切换器中。",
+          "orcaCloudStatus": "状态",
+          "orcaCloudSignOut": "退出登录",
+          "orcaCloudConnect": "连接配置文件",
+          "orcaCloudRefresh": "刷新状态",
+          "orcaCloudNotConfigured": "设置 ORCA_CLOUD_API_URL 和 ORCA_CLOUD_CLIENT_ID 以在此开发版本中预览 Wakii Cloud 登录。",
+          "deleteAnywayClicked": "仍然删除点击",
           "wakiiCloud": "Wakii Cloud",
           "wakiiCloudDescription": "仅限开发环境的第一方云登录预览。在生产环境中隐藏；在开发环境中，设置 ORCA_CLOUD_API_URL 和 ORCA_CLOUD_CLIENT_ID 后也会出现在侧边栏账户切换器中。",
           "wakiiCloudStatus": "状态",
           "wakiiCloudSignOut": "退出登录",
           "wakiiCloudConnect": "连接配置文件",
           "wakiiCloudRefresh": "刷新状态",
-          "wakiiCloudNotConfigured": "设置 ORCA_CLOUD_API_URL 和 ORCA_CLOUD_CLIENT_ID 以在此开发版本中预览 Wakii Cloud 登录。",
-          "deleteAnywayClicked": "仍然删除点击"
+          "wakiiCloudNotConfigured": "设置 ORCA_CLOUD_API_URL 和 ORCA_CLOUD_CLIENT_ID 以在此开发版本中预览 Wakii Cloud 登录。"
         },
         "EphemeralVmRecipeRow": {
           "useInWorkspace": "在工作区中使用"
@@ -12844,6 +13000,7 @@
                 "tickets": "门票",
                 "issues": "议题",
                 "skill": "技能",
+                "orcaLinear": "Wakii-线性",
                 "wakiiLinear": "Wakii-线性"
               }
             }
@@ -13001,6 +13158,8 @@
           "titleSystem": "按住 Shift 在系统浏览器中打开",
           "titleWakii": "按住 Shift 在 Wakii 中打开",
           "descriptionSystem": "链接在 Wakii 中打开，因此 {{chord}}+点击会将其发送到系统浏览器。",
+          "descriptionWakii": "链接在系统浏览器中打开。启用后，{{chord}}+点击会改在 Wakii 内置浏览器中打开。",
+          "titleWakii": "按住 Shift 在 Wakii 中打开",
           "descriptionWakii": "链接在系统浏览器中打开。启用后，{{chord}}+点击会改在 Wakii 内置浏览器中打开。"
         },
         "BrowserLinkRoutingBackgroundSetting": {
@@ -13548,7 +13707,7 @@
           "signInRequired": "需要登录才能上传和管理工件。",
           "openArtifactsDescription": "查看和删除通过您的帐户共享的链接。"
         },
-        "wakiiAccount": {
+        "orcaAccount": {
           "connected": "已连接",
           "reconnectRequired": "您的会话已过期。重新登录即可使用云功能。",
           "unavailable": "Wakii 登录在此版本中不可用。",
@@ -13835,12 +13994,14 @@
             "confirmForget": "在此桌面上忘记",
             "keepLinked": "保持关联",
             "forgetDescription": "在此处取消关联此服务器，而不联系其主机。如果主机恢复，服务器可能仍在那里运行。",
-            "wakiiVersion": "此主机上的 Wakii：{{version}}",
-            "stopOrcaDescription": "停止 SSH 主机上的 Wakii，并将其从此列表中移除。",
+            "orcaVersion": "此主机上的 Wakii：{{version}}",
+            "stopWakiiDescription": "停止 SSH 主机上的 Wakii，并将其从此列表中移除。",
             "updateWakiiOnHost": "更新此主机上的 Wakii",
             "updateAnyway": "仍然更新",
             "notNow": "暂不",
-            "forceUpdate": "此主机上有终端正在运行。更新期间它们会继续运行，Wakii 服务器重启后其窗格会重新连接。"
+            "forceUpdate": "此主机上有终端正在运行。更新期间它们会继续运行，Wakii 服务器重启后其窗格会重新连接。",
+            "wakiiVersion": "此主机上的 Wakii：{{version}}",
+            "updateWakiiOnHost": "更新此主机上的 Wakii"
           },
           "description": "Wakii 会将自身安装到空的 SSH 主机上，并自动保持最新。",
           "deploy": {
@@ -14125,7 +14286,8 @@
           "fromConfig": "来自 ~/.ssh/config",
           "filteredCount": "{{count}} / {{total}}",
           "selectManualGroup": "选择所有在 Wakii 中添加的主机",
-          "selectConfigGroup": "选择所有来自 ~/.ssh/config 的主机"
+          "selectConfigGroup": "选择所有来自 ~/.ssh/config 的主机",
+          "addedInWakii": "在 Wakii 中添加"
         },
         "sshBulkRemove": {
           "removedCount": "已移除 {{count}} 个",
@@ -14293,13 +14455,16 @@
         "AppearanceThemeControl": {
           "useTerminalTheme": "使用其终端配色",
           "matchTerminal": "匹配终端",
-          "dynamic": "动态"
+          "dynamic": "动态",
+          "searchThemes": "搜索主题…",
+          "noThemes": "没有与搜索内容匹配的主题。"
         },
         "AppearanceInterfaceSection": {
           "pluginIconTheme": {
             "title": "图标主题",
             "description": "来自已启用插件的文件和文件夹图标。",
-            "builtIn": "内置"
+            "builtIn": "内置",
+            "search": "搜索图标主题…"
           },
           "lightTheme": "浅色主题",
           "darkTheme": "深色主题",
@@ -14362,7 +14527,10 @@
           "newerBody": "你浏览时目录已更改。",
           "showNewer": "查看新版本",
           "newerTitle": "有更新的版本",
-          "alsoListedBy": "{{value0}} 也收录了此插件。更新只来自安装时所用的目录；如需切换，请移除后重新安装。"
+          "alsoListedBy": "{{value0}} 也收录了此插件。更新只来自安装时所用的目录；如需切换，请移除后重新安装。",
+          "backToPlugin": "返回",
+          "needsWakiiTitle": "需要 Wakii {{value0}} 或更高版本",
+          "needsWakiiBody": "你的 Wakii 版本为 {{value0}}。"
         },
         "PluginDetailSections": {
           "typeLanguagePack": "界面语言",
@@ -14414,7 +14582,9 @@
           "reviewUpdate": "审核更新",
           "dataLoadFailed": "无法加载其文件",
           "updateNeedsReview": "更新 {{value0}} 需要审查",
-          "updatedTo": "已更新到 {{value0}}"
+          "updatedTo": "已更新到 {{value0}}",
+          "bundledWithWakii": "随 Wakii 附带",
+          "needsWakii": "需要 Wakii {{value0}}"
         },
         "PluginSettingsOverview": {
           "offTitle": "插件已关闭"
@@ -14456,7 +14626,8 @@
           "newShortcuts": "键盘快捷键",
           "sourceMoved": "新来源：{{value0}}（原为 {{value1}}）",
           "update": "更新",
-          "review": "查看"
+          "review": "查看",
+          "needsWakii": "需要 Wakii {{value0}} 或更高版本"
         },
         "PluginDetailInfo": {
           "previous": "上一版本",
@@ -14568,7 +14739,8 @@
           "oneDescription": "发布者：{{value0}}。在你审核之前不会更新。",
           "manyDescription": "在你审核之前不会更新。",
           "review": "审核",
-          "dismiss": "关闭"
+          "dismiss": "关闭",
+          "movedInstalled": "在你审查之前会保持关闭。"
         },
         "PluginInstallTrustDialog": {
           "titleFolder": "请确认你信任此文件夹",
@@ -14602,6 +14774,51 @@
         },
         "PluginContributionActionNewFile": {
           "create": "创建"
+        },
+        "SettingsSearchableSelect": {
+          "noMatches": "没有匹配项。"
+        },
+        "PluginAuthor": {
+          "publisher": "发布者",
+          "catalogByline": "{{catalog}} 将其列为 {{publisher}}",
+          "publisherByline": "发布者：{{publisher}}",
+          "declaredByline": "声明的发布者：{{publisher}}",
+          "catalogClaim": "发布者由 {{catalog}} 列出。作者身份未经验证。",
+          "unnamedCatalogClaim": "发布者由目录列出。作者身份未经验证。",
+          "gitClaim": "发布者由 Wakii 根据仓库 URL 推断。作者身份未经验证。",
+          "unknownClaim": "发布者来源未知。作者身份未经验证。",
+          "manifestClaim": "发布者由插件声明。作者身份未经验证。",
+          "shownPluginCount_one": "显示 {{count}} 个匹配的插件，包括此插件",
+          "shownPluginCount_other": "显示 {{count}} 个匹配的插件，包括此插件",
+          "samePublisher": "更多列为 {{value0}} 的插件"
+        },
+        "wakiiAccount": {
+          "connected": "已连接",
+          "reconnectRequired": "您的会话已过期。重新登录即可使用云功能。",
+          "unavailable": "Wakii 登录在此版本中不可用。",
+          "signedOut": "登录以使用云功能扩展 Wakii，包括 Artifacts 和 Wakii Relay。",
+          "checking": "检查帐户状态...",
+          "account": "Wakii 账户",
+          "signOut": "登出",
+          "signInAgain": "重新登录",
+          "signIn": "登录 Wakii",
+          "title": "Wakii 账户",
+          "description": "无论您身在何处，都可以立即共享工作并通过 Wakii Mobile 访问您的桌面。",
+          "searchDescription": "登录或退出 Artifacts 和 Wakii Relay 使用的帐户。",
+          "benefitsTitle": "包含在您的帐户中",
+          "artifactsTitle": "神器分享",
+          "artifactsDescription": "发布 HTML 和 Markdown 文件，然后管理 Wakii 中的每个共享链接。",
+          "relayTitle": "Wakii Relay",
+          "relayDescription": "通过蜂窝网络或任何 Wi-Fi 将 Wakii Mobile 连接到此桌面。",
+          "skillsTitle": "技能分享",
+          "skillsDescription": "在未列出的链接后面共享一项技能或一整套技能，并将它们安装在您使用的任何计算机上。",
+          "keywordAccount": "帐户",
+          "keywordLogin": "登录",
+          "keywordLogout": "注销",
+          "keywordSignIn": "登入",
+          "keywordSignOut": "登出",
+          "keywordRelay": "中继",
+          "keywordCloud": "云"
         },
         "AgentLocationSetting": {
           "92f4238f1a": "WSL 默认值",
@@ -14839,7 +15056,6 @@
           },
           "GitHistoryPanel": {
             "cf7cad58d2": "尚无提交",
-            "781a8bcf7b": "正在加载图表...",
             "d0fb0f4bf2": "刷新提交记录",
             "9f7535d22b": "引用是指向该确切提交的分支或标签名称。它们仅出现在 Git 具有该提交的命名引用的位置。",
             "9289ba0cb9": "什么是参考文献？",
@@ -14847,6 +15063,7 @@
             "8232c8b2f2": "打开 commit {{value0}}: {{value1}}",
             "e5e81e59a6": "调整提交记录高度",
             "6d1e0a7c3b": "无法加载提交文件",
+            "781a8bcf7b": "正在加载图表...",
             "9a8b85882d": "加载中",
             "62e685d5ec": "空闲",
             "111e1d0db4": "错误"
@@ -15225,6 +15442,7 @@
             "markResolved": "标记为已解决",
             "keepFile": "保留文件",
             "keepDeletion": "保留删除",
+            "refreshAll": "全部刷新",
             "413a3ba113": "冲突",
             "3278b2767b": "前面",
             "783a808870": "关闭",
@@ -15328,7 +15546,6 @@
           "checks": {
             "panel": {
               "content": {
-                "3916814392": "落后（基础提交：",
                 "755be805f6": "暂无评论",
                 "751f7c6e5c": "显示每个来源的前 100 条评论",
                 "94557d68e2": "评论",
@@ -15430,6 +15647,7 @@
                   "merge": "合并",
                   "cherryPick": "挑选"
                 },
+                "3916814392": "落后（基础提交：",
                 "0fc6f743b3": "由",
                 "9ad98f2a17": "待办的",
                 "5e52f4ef7f": "失败",
@@ -15452,9 +15670,9 @@
               },
               "empty": {
                 "state": {
-                  "3322603418": "PR 状态不可用",
                   "05e4aec17b": "{{value0}} 检查将在操作完成后可用",
                   "d77c513c1e": "{{value0}} 正在进行中",
+                  "3322603418": "PR 状态不可用",
                   "5b0cfae9a5": "创建 {{value0}} 以开始检查和评审。",
                   "13e1c7d5ed": "未找到 {{value0}}",
                   "d372072df1": "GitHub 刷新因当前速率限制预算而暂停",
@@ -15601,7 +15819,14 @@
                   "body": "此仓库提供程序不支持从 Wakii 创建 {{reviewLabel}}。"
                 }
               },
-              "loadFailedOnMachine": "无法从 {{machine}} 加载：{{detail}}"
+              "loadFailedOnMachine": "无法从 {{machine}} 加载：{{detail}}",
+              "runTime": {
+                "justNow": "刚刚",
+                "started": "开始于 {{time}}",
+                "finished": "完成于 {{time}}",
+                "notLatestCommitDetail": "在提交 {{sha}} 上运行，而不是最新提交",
+                "notLatestCommit": "较早的提交"
+              }
             }
           },
           "gitlab": {
@@ -15694,9 +15919,9 @@
                     },
                     "d481ab22f9": "已保存的 AI 智能体不可用。请使用「自定义启动」选择其他智能体。",
                     "9bbd9077a2": "没有已启用的 AI 智能体。请在设置中配置智能体。",
-                    "5540ff50cc": "无法构建智能体启动命令。",
                     "216f762bd7": "无法解析工作区连接。",
-                    "success": "已为 {{value0}} 失败启动 AI 智能体。"
+                    "success": "已为 {{value0}} 失败启动 AI 智能体。",
+                    "5540ff50cc": "无法构建智能体启动命令。"
                   }
                 },
                 "commit": {
@@ -16188,6 +16413,7 @@
             "openLog": "打开日志",
             "revealLog": "显示日志",
             "openWorkingDirectory": "打开工作目录",
+            "revealArtifactsFolder": "显示产物文件夹",
             "copySessionId": "复制会话 ID",
             "copyLogPath": "复制日志路径",
             "messageCount": "{{value0}} 条消息",
@@ -16238,9 +16464,9 @@
             "f8a2c4d1e0": "资源管理器搜索模式"
           },
           "GitHistoryCommitFiles": {
-            "a1b2c3d4e5": "正在加载文件…",
             "b2c3d4e5f6": "此提交没有文件更改",
-            "c3d4e5f6a7": "一起打开所有更改"
+            "c3d4e5f6a7": "一起打开所有更改",
+            "a1b2c3d4e5": "正在加载文件…"
           },
           "GitHistoryRow": {
             "2f9c41ab07": "显示提交{{value0}}中的文件：{{value1}}",
@@ -16617,13 +16843,13 @@
           "ae3b00ca82": "设置 GitHub 任务",
           "ff92d15436": "Wakii 会在智能体完成工作或需要帮助时通知你。",
           "b054332836": "设置通知",
-          "04ae28d8ca": "选择你想盯着看几个小时的主题。",
           "f396db9f20": "让这里有家的感觉",
-          "322fc50a18": "Wakii 支持所有 CLI 智能体。选择你最常用的一个，随时可切换。",
           "198b148b3c": "选择默认智能体",
           "windowsTerminalTitle": "设置 Windows 终端默认值",
           "windowsTerminalSubtitle": "为新面板选择默认 Shell，以及终端中右键单击的行为。",
           "stepOfTotal": "{{current}} / {{total}}",
+          "04ae28d8ca": "选择你想盯着看几个小时的主题。",
+          "322fc50a18": "Wakii 支持所有 CLI 智能体。选择你最常用的一个，随时可切换。",
           "4db04f2f57": "/",
           "a5e5da02f7": "集成",
           "35bbaf5ae0": "通知",
@@ -17104,9 +17330,9 @@
             "3f4ca29961": "最大化浮动工作区",
             "1c79cba25d": "恢复浮动工作区",
             "648352c51f": "在浮动工作区中打开 {{value0}}",
-            "82da3701e7": "无法为 {{value0}} 构建启动命令。",
             "109870e023": "最大化",
             "b5686fee1e": "恢复",
+            "82da3701e7": "无法为 {{value0}} 构建启动命令。",
             "1e502f1284": "打开"
           }
         }
@@ -17134,8 +17360,6 @@
           "AiCommitPrSettingsCard": {
             "8d4152701a": "例如llama 运行 llama3.1 {{value0}}",
             "9ee54037a4": "自定义命令",
-            "4b2fc4b80c": "思考努力",
-            "be8917699e": "模型",
             "560d4feb00": "自定义",
             "29d119fe95": "智能体",
             "f9382b48a1": "启用AI作者",
@@ -17143,6 +17367,8 @@
             "bd14e9c42a": "未配置",
             "1f9468c5c9": "{{value0}} 不支持",
             "unsupportedAgent": "不支持 {{agent}}。请选择 Claude、Codex 或自定义。",
+            "4b2fc4b80c": "思考努力",
+            "be8917699e": "模型",
             "4d9b6d84df": "不支持。选择 Claude、Codex 或 Custom。"
           },
           "BrowserAnimatedVisual": {
@@ -17326,7 +17552,7 @@
                   "6d2b0a84e1": "此版本不可用",
                   "needsMacAccess": "需要 macOS 访问权限",
                   "notInstalled": "未安装",
-                  "requiresOrcaDesktop": "需要 Wakii Desktop"
+                  "requiresWakiiDesktop": "需要 Wakii Desktop"
                 }
               }
             }
@@ -17612,9 +17838,9 @@
                 "06e10d7356": "关闭模拟器",
                 "e7a0d1897e": "家",
                 "6bd8dff42a": "旋转",
-                "3d836b879c": "选择模拟器",
                 "81b3571a07": "连接",
-                "868c0f2938": "处理中…"
+                "868c0f2938": "处理中…",
+                "3d836b879c": "选择模拟器"
               }
             },
             "screen": {
@@ -18684,13 +18910,24 @@
       "dictation": {
         "DictationController": {
           "de136f1199": "语音错误：{{value0}}",
-          "7afff43472": "听写完成，但没有聚焦文本字段。",
           "55127a3706": "听写失败：{{value0}}",
           "bb7f599ee7": "打开设置",
           "2d5b9fabf9": "麦克风访问被拒绝。在系统设置中授予访问权限，然后重新启动 Wakii。",
+          "noModel": "未选择语音模型。请在“设置 > 语音”中下载一个。",
+          "disabled": "语音听写已禁用。请在“设置 > 语音”中启用。",
+          "notReady": "语音模型尚未就绪。请在“设置 > 语音”中下载。",
+          "unknownModel": "所选模型已不可用。请在“设置 > 语音”中选择其他模型。",
           "5d2c3e7ae3": "未检测到语音。",
           "micFallback": "所选麦克风不可用。使用系统默认值。",
-          "micDisconnected": "麦克风已断开。听写停止了。"
+          "micDisconnected": "麦克风已断开。听写停止了。",
+          "cloudLimitReached": "已达 10 分钟云端上限。听写已停止。",
+          "stoppedAfterSilence": "静音一分钟后已停止",
+          "7afff43472": "听写完成，但没有聚焦文本字段。"
+        },
+        "dictation-transcript-delivery": {
+          "copiedAfterFailedInsert": "无法插入听写内容，已复制到剪贴板。",
+          "copiedWithoutTarget": "没有聚焦的文本框，已将听写内容复制到剪贴板。",
+          "lost": "无法插入或复制听写内容。"
         },
         "DictationIndicator": {
           "335e1bc6cb": "停止听写",
@@ -18698,7 +18935,8 @@
           "f082d0cb9d": "正在处理…",
           "3de5a129e7": "正在聆听",
           "4977162383": "音量过大",
-          "25f2b7a6a5": "正在说话"
+          "25f2b7a6a5": "正在说话",
+          "loadingModel": "正在加载语音模型…"
         }
       },
       "dashboard": {
@@ -18934,6 +19172,8 @@
               "25349b66fc": "新的 Markdown 文件",
               "784812ca24": "在活动工作区中打开浏览器选项卡。",
               "892bfa9339": "新浏览器选项卡",
+              "splitChatRight": "右侧拆分聊天",
+              "splitChatDown": "拆分聊天",
               "verbs": {
                 "newBrowser": "新浏览器",
                 "newBrowserTab": "新的浏览器页",
@@ -18947,6 +19187,10 @@
                 "newTerminal": "新终端",
                 "newTerminalTab": "新的终端选项卡",
                 "newShell": "新shell",
+                "splitChatRight": "拆分聊天权限",
+                "splitChatDown": "拆分聊天",
+                "chatPaneRight": "聊天窗格右侧",
+                "chatPaneBelow": "下面的聊天窗格",
                 "terminalTab": "终端选项卡",
                 "createWorktree": "创建工作树",
                 "addWorktree": "添加工作树",
@@ -18957,18 +19201,12 @@
                 "trashWorktree": "垃圾工作树",
                 "addQuickCommand": "添加快捷命令",
                 "newQuickCommand": "新的快捷命令",
-                "splitChatRight": "拆分聊天权限",
                 "newChatRight": "在右侧新建聊天",
-                "chatPaneRight": "聊天窗格右侧",
-                "splitChatDown": "拆分聊天",
                 "newChatBelow": "在下方新建聊天",
-                "chatPaneBelow": "下面的聊天窗格",
                 "moveChatRight": "向右移动聊天",
                 "moveChatDown": "下移聊天"
               },
-              "splitChatRight": "右侧拆分聊天",
               "splitChatRightDescription": "在右侧的拆分窗格中打开新聊天。",
-              "splitChatDown": "拆分聊天",
               "splitChatDownDescription": "在下面的拆分窗格中打开新聊天。"
             }
           },
@@ -19158,6 +19396,7 @@
             "appearanceLight": "浅色",
             "appearanceDark": "深色",
             "zoomPercent": "缩放 {{value0}}%",
+            "appearanceMatchWakii": "与 Wakii 一致",
             "6aa42813e4": "从 {{value1}}{{value2}} 导入 {{value0}} cookie。"
           },
           "GrabConfirmationSheet": {
@@ -19341,6 +19580,9 @@
           "freshEachRun": "每次运行新建",
           "precheckEnabled": "已启用，{{timeout}}",
           "precheckNone": "无",
+          "migrate": "迁移",
+          "migrateNotice": "{{host}} 已升级为新的远程主机。请迁移此自动化以继续运行。",
+          "needsMigration": "需要迁移",
           "007c8ad874": "提示词",
           "de0fedac06": "每次运行新的",
           "51a470b966": "SSH"
@@ -19440,7 +19682,6 @@
           "5ad314118e": "会话"
         },
         "AutomationsPage": {
-          "2695883141": "删除",
           "c3a28c9793": "选择一个自动化来查看运行。",
           "295698292f": "重新运行",
           "0e110a3469": "执行",
@@ -19492,6 +19733,8 @@
           "noRunUsageYet": "尚无运行用量",
           "noWorkspace": "无工作区",
           "latestSavedOutput": "最近保存的输出",
+          "fullOutputUnavailable": "无法加载完整输出。",
+          "retryFullOutput": "重试",
           "backToList": "全部自动化",
           "tableName": "名称",
           "tableProject": "项目",
@@ -19506,6 +19749,7 @@
           "deleteAutomationDescription": "删除 <name/> 及其运行历史。不会删除之前运行创建的工作区。",
           "deleteExternalAutomationDescription": "从 <host/> 上的 <provider/> 中删除 <name/>。",
           "runUsageSummaryTokens_other": "预估 {{cost}} · {{tokens}} token",
+          "2695883141": "删除",
           "97ff587ee3": "连接此源以检查远程配置文件中的 Hermes 自动化。",
           "aaa007846f": "来源不可用",
           "82eb6cb933": "来源",
@@ -19873,6 +20117,9 @@
         "automationTargetAvailability": {
           "hostMismatch": "保存的运行主机与此项目配置不再匹配。"
         },
+        "launchSettings": {
+          "needsFreshSession": "智能体启动设置要求每次运行都使用新会话。"
+        },
         "ExternalAutomationRunTable": {
           "0ba9c0a95c": "下一个运行页面",
           "52d468a0b8": "上一个运行页面",
@@ -20137,6 +20384,10 @@
           "actionsUnavailable": "此客户端不支持插件操作。",
           "messageTooLarge": "消息超过大小限制。",
           "tooManyRequests": "请求过多。"
+        },
+        "FolderWorkspaceSourceControl": {
+          "openWorktree": "打开此工作树",
+          "reconnect": "请重新连接以查看此工作树的更改。"
         }
       },
       "link": {
@@ -20147,7 +20398,7 @@
               "preview": "预览",
               "title": "在 Wakii 浏览器中打开终端链接？",
               "description": "用 Wakii 浏览器打开终端链接，或继续使用系统浏览器。",
-              "wakii": {
+              "orca": {
                 "button": "在 Wakii 中打开",
                 "note": "Wakii 可以使用已导入的 Cookie 打开已登录的网站。"
               },
@@ -20169,9 +20420,16 @@
               "keep": {
                 "title": "继续在 Wakii 浏览器中打开终端链接？",
                 "description": "或默认使用系统浏览器。",
+                "orca": {
+                  "button": "继续使用 Wakii"
+                },
                 "wakii": {
                   "button": "继续使用 Wakii"
                 }
+              },
+              "wakii": {
+                "button": "在 Wakii 中打开",
+                "note": "Wakii 可以使用已导入的 Cookie 打开已登录的网站。"
               }
             }
           }
@@ -20365,7 +20623,7 @@
           "copy": "复制"
         }
       },
-      "wakii": {
+      "orca": {
         "profiles": {
           "signout": {
             "confirm": {
@@ -20988,7 +21246,43 @@
           "cancel": "取消",
           "add": "添加目录",
           "body": "有链接请求显示此目录中的 {{value0}}。请只添加你信任的人的目录。"
+        },
+        "pluginNameDisambiguation": {
+          "nameWithPublisher": "{{value0}}（{{value1}}）"
         }
+      },
+      "agent-workspace-trust-decision": {
+        "prompt-title": "为智能体信任 {{repo}}？",
+        "prompt-description": "Claude Code 和 Codex 等智能体在加载项目自带的智能体设置和钩子（可以运行命令）之前，会询问“Do you trust this folder?”。Wakii 可以在此仓库的每个工作树中替你回答“是”。",
+        "prompt-remembered": "Wakii 会记住你对此仓库的回答。你可以在仓库设置中更改。",
+        "trust-repository": "信任仓库",
+        "let-agents-ask": "让智能体询问",
+        "setting-title": "智能体文件夹信任",
+        "setting-description": "Wakii 在此仓库的工作树中启动的智能体是否跳过“Do you trust this folder?”提示，并立即加载项目的智能体设置和钩子。",
+        "setting-undecided": "尚未决定。下次你在这里启动智能体时，Wakii 会询问。",
+        "setting-global-off": "已在智能体设置中关闭文件夹信任，因此智能体总会询问。",
+        "keyword-trust": "信任",
+        "keyword-hooks": "钩子"
+      },
+      "wakii": {
+        "profiles": {
+          "signout": {
+            "confirm": {
+              "title": "退出 Wakii？",
+              "description": "你将在此设备上退出 Wakii。本地项目和工作树不会受到影响。",
+              "cancel": "取消",
+              "action": "退出登录"
+            }
+          }
+        }
+      },
+      "WakiiSignInProgress": {
+        "waiting": "正在等待在浏览器中登录",
+        "copyLink": "复制登录链接",
+        "copied": "已复制登录链接",
+        "copyFailed": "无法复制链接。",
+        "signingIn": "正在登录…",
+        "cancel": "取消"
       }
     },
     "i18n": {
@@ -21144,6 +21438,10 @@
       "reasoning": "推理",
       "contextMenu": {
         "copyWakiiSessionId": "复制 Wakii 会话 ID",
+        "orcaSessionIdCopied": "已复制 Wakii 会话 ID",
+        "orcaSessionIdCopyFailed": "无法复制 Wakii 会话 ID",
+        "orcaSessionIdTooltip": "Wakii 为此聊天分配的 ID，独立于智能体 CLI 自身的会话 ID。智能体通过 Wakii 用它来相互指代。",
+        "copyWakiiSessionId": "复制 Wakii 会话 ID",
         "wakiiSessionIdCopied": "已复制 Wakii 会话 ID",
         "wakiiSessionIdCopyFailed": "无法复制 Wakii 会话 ID",
         "wakiiSessionIdTooltip": "Wakii 为此聊天分配的 ID，独立于智能体 CLI 自身的会话 ID。智能体通过 Wakii 用它来相互指代。"
@@ -21151,6 +21449,7 @@
       "failureWords": {
         "theAgent": "智能体",
         "providerStartFailed": "{{agent}} 在完成启动前已停止。",
+        "savedConversationMissing": "{{agent}} 找不到此聊天已保存的对话。",
         "runCommandAgain": "请重新运行 /{{command}}。",
         "sendToTryAgain": "请发送您的消息以重试。",
         "sendAgainToTryOnceMore": "请重新发送您的消息，再试一次。",
@@ -21192,6 +21491,8 @@
         "providerExitedRejection": "{{agent}} 在发送此消息前已停止。",
         "providerExitedAnswer": "{{agent}} 已停止，因此您的回答未发送。发送消息以继续。",
         "modelUnavailable": "{{agent}} 无法使用 {{detail}}。请选择其他模型并重新发送。",
+        "modelUnavailableUpdate": "{{agent}} 无法使用 {{detail}}。请将 {{agent}} 更新到 {{minimumVersion}} 或更高版本，以便重启后继续使用；或者选择其他模型并重新发送。",
+        "modelNotSelected": "{{agent}} 没有选择模型。请检查模型选择和 {{agent}} 登录状态，然后重新发送。",
         "providerRejected": "{{agent}} 未接受此消息。",
         "providerRejectedQuoted": "{{agent}} 未接受此消息：{{detail}}。",
         "attachmentEmpty": "此消息中的一张图片为空，因此消息未发送。",
@@ -21205,6 +21506,7 @@
         "attachmentNotAFile": "此消息中的一张图片不是文件，因此消息未发送。",
         "attachmentNoSource": "此消息中的一张图片没有可发送的文件，因此消息未发送。",
         "attachmentInvalid": "此消息中的附件无法发送给智能体。",
+        "attachmentsExpired": "{{names}} 已过期。",
         "attachmentUnreadable": "无法读取此消息中的附件，因此消息未发送。",
         "emptyMessage": "此消息为空，因此未发送。",
         "commandUnavailable": "此命令在 {{agent}} 聊天中不可用，因此未发送。",
@@ -21258,6 +21560,7 @@
         "thenSendAgain": "然后再次发送消息。",
         "runCommandWhenDone": "完成后再运行 /{{command}}。",
         "commandAfterAnswer": "请先回答智能体的问题或审批，然后再运行 /{{command}}。",
+        "pluginInputRequired": "{{agent}} 已停止，因为“{{plugin}}”插件正在终端窗格中等待输入。请为聊天会话禁用该插件，或在 {{agent}} 终端中运行任务。",
         "codexCliTooOld": "Codex {{installedVersion}} 版本过旧，无法用于聊天。请更新到 {{minimumVersion}} 或更高版本。"
       },
       "writeNotice": {
@@ -21294,6 +21597,7 @@
         "recordFailed": "Wakii 无法将此内容保存到聊天历史记录中。",
         "attachmentExpired": "此附件已过期。",
         "reattachFile": "请将其移除后重新附加。",
+        "reattachFiles": "请将它们移除后重新附加。",
         "conversationCleared": "此对话已被清除。",
         "openCurrentConversation": "请打开当前对话以继续。",
         "clearUnfinished": "上一次 /clear 未完成。",
@@ -21336,11 +21640,19 @@
         "clearAfterSending": "您之前的消息仍在发送中。发送完成后再运行 /clear。",
         "compactAfterSending": "您之前的消息仍在发送中。发送完成后再运行 /compact。",
         "pendingWork": "在使用此命令之前，请等待挂起的工作和消息完成。",
+        "savedByNewerWakii": "这些聊天由更新版本的 Wakii 保存。",
+        "updateWakiiToKeepUsing": "请更新 Wakii 以继续使用这些聊天。",
+        "chatSavedByNewerWakii": "此聊天由更新版本的 Wakii 保存。",
+        "updateWakiiToOpenChat": "请更新 Wakii 以打开它。",
         "notDoneGoal": "目标未更改。"
       },
       "composer": {
+        "planMode": "规划",
         "send": "发送",
         "alternateSteerHint": "{{shortcut}} 立即发送",
+        "previewQueue": "加入队列",
+        "previewSteer": "立即发送",
+        "previewSteerQueued": "立即发送下一条",
         "alternateQueueHint": "{{shortcut}} 加入队列",
         "noPty": "没有实时终端，请切回终端以重新连接。",
         "locked": "输入正被另一台设备占用。",
@@ -21452,6 +21764,8 @@
         },
         "sessionAttachmentsFailed": "{{agent}} 聊天无法打开。在聊天中使用“重试”，然后再次附加文件。",
         "sessionAttachmentsStarting": "正在打开 {{agent}} 聊天。请等待聊天打开后再重新附加文件。",
+        "moreControls": "更多聊天控件",
+        "exitPlanMode": "退出计划模式",
         "imageUnsupported": "此智能体不支持粘贴图片。",
         "options": "选项",
         "imagePreview": "全尺寸图像预览",
@@ -21602,8 +21916,6 @@
         "toggleDetails": "切换回合详情"
       },
       "jumpToLatest": "跳到最新消息",
-      "newRowsAnnouncement": "你离开期间有新消息",
-      "newRowsMarker": "新消息",
       "find": {
         "label": "在聊天中查找",
         "noResults": "没有结果",
@@ -21682,6 +21994,7 @@
           "reviewTitle": "审阅建议的计划",
           "refineHint": "优化计划会关闭审阅，以便你发送要更改的内容。"
         },
+        "needsNewerWakii": "此请求需要更新版本的 Wakii。",
         "blockedPath": "路径受阻",
         "askRule": "询问规则"
       },
@@ -21709,9 +22022,11 @@
       },
       "turnDiff": {
         "partial": "部分差异",
+        "changedFiles_other": "{{count}} 个已更改的文件",
+        "hide": "隐藏",
+        "hidden": "Wakii 将不再显示每轮更改",
         "showDiff": "显示差异",
         "hideDiff": "隐藏差异",
-        "changedFiles_other": "{{count}} 个已更改的文件",
         "one": "1 个已更改的文件",
         "many": "{{count}} 更改了文件",
         "recorded": "本轮记录编辑的总计。"
@@ -21722,7 +22037,10 @@
         "cancelled": "取消",
         "resolved": "已解决",
         "resolver": "回复于 {{device}}",
-        "cancelledBy": "于 {{device}} 取消"
+        "cancelledBy": "于 {{device}} 取消",
+        "thisComputer": "此电脑",
+        "computer": "电脑",
+        "otherDevice": "其他设备"
       },
       "notices": {
         "contextCleared": "上下文已清除",
@@ -21736,15 +22054,22 @@
         "stoppedBeforeStart": "已手动停止",
         "dismiss": "关闭",
         "copyError": "复制错误",
+        "orcaStopUpdate": "此回复进行期间，{{machine}} 上的 Wakii 为更新而重新启动。",
+        "orcaStopQuit": "此回复进行期间，{{machine}} 上的 Wakii 已关闭。",
+        "orcaStopCrash": "此回复进行期间，{{machine}} 上的 Wakii 意外停止。",
+        "orcaStopRemote": "此回复进行期间，{{machine}} 上的 Wakii 已停止。",
+        "orcaStopCanContinue": "你可以在此对话中继续。",
+        "orcaStopUnnamedServer": "远程服务器",
+        "permissionDenied": "{{agent}} 拒绝了权限。查看详情。",
+        "safetyReview": "{{agent}} 报告了安全审查警告。查看详情。",
+        "truncatedResponse": "提供方响应已截断（原始大小：{{bytes}} 字节）。",
+        "forkedFrom": "分支来源",
         "wakiiStopUpdate": "此回复进行期间，{{machine}} 上的 Wakii 为更新而重新启动。",
         "wakiiStopQuit": "此回复进行期间，{{machine}} 上的 Wakii 已关闭。",
         "wakiiStopCrash": "此回复进行期间，{{machine}} 上的 Wakii 意外停止。",
         "wakiiStopRemote": "此回复进行期间，{{machine}} 上的 Wakii 已停止。",
         "wakiiStopCanContinue": "你可以在此对话中继续。",
-        "wakiiStopUnnamedServer": "远程服务器",
-        "permissionDenied": "{{agent}} 拒绝了权限。查看详情。",
-        "safetyReview": "{{agent}} 报告了安全审查警告。查看详情。",
-        "truncatedResponse": "提供方响应已截断（原始大小：{{bytes}} 字节）。"
+        "wakiiStopUnnamedServer": "远程服务器"
       },
       "providerFrame": {
         "byteCount_other": "{{count}} 字节",
@@ -21790,6 +22115,7 @@
         "stateDoneCount_other": "已完成：{{value0}}",
         "stateIdleCount_other": "已停止：{{value0}}",
         "stateUnverifiableCount_other": "状态不可用：{{value0}}",
+        "showAgent": "在对话中显示 {{value0}}",
         "countAgentsOne": "1 个智能体",
         "countAgentsMany": "{{value0}} 智能体",
         "countShellOne": "1 个外壳",
@@ -21869,7 +22195,11 @@
         "handedOffToAgent": "已移交给智能体",
         "startedAgent": "已启动智能体",
         "taskFromCoordinator": "来自协调者的任务",
-        "updateFromWorker": "来自工作者的更新"
+        "updateFromWorker": "来自工作者的更新",
+        "senderReplaced": "{{name}} 已不在其终端中运行；现在有另一个智能体在该终端中运行。如有需要，请从侧边栏打开该终端。",
+        "senderAmbiguous": "Wakii 无法确定 {{name}} 在哪个终端中运行。请从侧边栏打开终端。",
+        "senderNotRunning": "{{name}} 已停止运行。请从侧边栏启动新智能体以继续其工作。",
+        "unnamedSenderSubject": "一个智能体"
       },
       "goal": {
         "placeholder": "描述您的目标，定义可衡量的结果以获得最佳结果",
@@ -21901,7 +22231,6 @@
       "dismissDeliveryNotice": "关闭",
       "addSelectionToChat": "添加到聊天",
       "messageNotSent": "消息未发送",
-      "deliveryUnconfirmed": "无法确认送达 — 重试前请检查聊天",
       "messageSending": "正在发送…",
       "userMessage": {
         "showFull": "显示完整消息",
@@ -21910,7 +22239,6 @@
       "queuedMessages": {
         "alreadySent": "此消息已发送。",
         "listLabel": "排队的消息",
-        "behindReturnedHold": "等待中 — 前面有一条消息需要处理",
         "steer": "立即发送",
         "send": "发送",
         "steerHint": "提交且不中断模型",
@@ -21943,6 +22271,7 @@
         "expand": "展开",
         "queued": "已排队",
         "clearAll": "全部清除",
+        "behindReturnedHold": "等待中 — 前面有一条消息需要处理",
         "turnOffQueueing": "关闭排队",
         "queuePausedStopped": "因你中断了操作，队列已暂停",
         "queuePaused": "队列已暂停",
@@ -21978,8 +22307,8 @@
         "continue": "继续",
         "failed": "无法继续此聊天。请重试，或发送一条消息。",
         "explanation": "继续后，智能体会先检查其上一步是否已完成。",
-        "unconfirmed": "无法确认 {{agent}} 是否收到“继续”。在重试之前请检查聊天记录。",
-        "usageLimitExplanation": "让智能体从中断处继续。请在上限重置后使用。"
+        "usageLimitExplanation": "让智能体从中断处继续。请在上限重置后使用。",
+        "unconfirmed": "无法确认 {{agent}} 是否收到“继续”。在重试之前请检查聊天记录。"
       },
       "rewind": {
         "unsupported": "此聊天无法返回到更早的消息。",
@@ -22165,6 +22494,65 @@
         "addAccount": "添加账号…",
         "accountUnavailable": "此聊天无法切换到其他账户。请将其移交给其他智能体。"
       },
+      "usageLimitAutoContinue": {
+        "cancelFailed": "无法取消自动继续。请重试。",
+        "openSetting": "额度重置后自动继续",
+        "cancelled": "Wakii 不会自动继续此聊天。",
+        "scheduled": "Wakii 将在 {{time}} 继续此聊天。",
+        "cancel": "不要继续"
+      },
+      "settings": "聊天设置",
+      "textAttachmentPreview": {
+        "copiedContents": "已复制内容",
+        "textAttachment": "文本附件",
+        "byteSize": "{{size}} 字节",
+        "copyContents": "复制内容",
+        "saveFile": "保存文件",
+        "copyTooLarge": "此文件过大，无法复制。请改为保存文件。",
+        "exportError": "无法导出附件。请重试。",
+        "unreadableReply": "无法读取附件响应。请重试。",
+        "incompleteReply": "附件已更改或响应不完整。请关闭后重试。",
+        "notText": "无法以文本形式预览此文件。请保存后在其他应用中打开。",
+        "openFailed": "无法打开附件。请重试。",
+        "hostUpdate": "此主机尚无法打开文本附件。请更新该主机上的 Wakii，然后重试。",
+        "hostUnavailable": "附件所在主机不可用。请重新连接后重试。",
+        "connectionChanged": "连接已更改。请关闭并重新打开此附件。",
+        "readFailed": "无法在主机上读取此附件。请重新连接后重试。文件可能已被删除或更改。"
+      },
+      "composerWorkspace": {
+        "copyFailed": "复制失败",
+        "copyIdentity": "复制 {{value0}}",
+        "folder": "文件夹",
+        "mainCheckout": "主工作副本",
+        "worktree": "工作树"
+      },
+      "explicitChatWindows": "此 Agent 的聊天暂不支持 Windows。请改为在终端中打开。",
+      "fork": {
+        "action": "从此回复创建分支",
+        "pending": "正在为此聊天创建分支…",
+        "checking": "正在检查是否可以为此聊天创建分支…",
+        "tooltip": "从此回复创建分支。新聊天将包含本轮结束前的完整回复。",
+        "unconfirmed": "{{agent}} 无法确认是否已创建分支",
+        "unconfirmedDetail": "它可能已经打开。请先检查会话历史，再创建分支。",
+        "failed": "{{agent}} 无法从此聊天创建分支",
+        "hostUnsupported": "此主机运行的是旧版 Wakii。请更新主机上的 Wakii 后重试。",
+        "failedDetail": "聊天未发生更改。请重试。"
+      },
+      "cardKindHidden": {
+        "description": "你可以随时在此处更改",
+        "settingsLink": "设置 > 聊天界面 > 回合活动",
+        "failed": "无法保存。你可以在“设置 > 聊天界面 > 回合活动”中将其关闭。"
+      },
+      "openedPullRequests": {
+        "one": "已创建 {{name}}",
+        "hide": "不显示已创建的拉取请求",
+        "hidden": "Wakii 将不再显示已创建的拉取请求",
+        "many_one": "已创建 {{count}} 个拉取请求",
+        "many_other": "已创建 {{count}} 个拉取请求"
+      },
+      "newRowsAnnouncement": "你离开期间有新消息",
+      "newRowsMarker": "新消息",
+      "deliveryUnconfirmed": "无法确认送达 — 重试前请检查聊天",
       "conversationCommand": {
         "pendingWork": "在使用此命令之前，请等待挂起的工作和消息完成。"
       },
@@ -22264,9 +22652,7 @@
           },
           "noSizes": "尚未测量工作区大小。",
           "noSizesDescription": "测量磁盘使用情况后会显示大小。",
-          "measureSizes": "扫描",
           "measureSizesTitle": "扫描工作区大小",
-          "measureSizesDescription": "扫描磁盘使用情况，按大小比较、排序和过滤工作区。",
           "sizeOnDisk": "磁盘大小：{{value0}}",
           "checkingGitRow": "检查 git 状态",
           "searchPlaceholder": "搜索名称、仓库、分支、路径、主机",
@@ -22399,6 +22785,8 @@
           "selectionWithheldCount_other": "所选的 {{count}} 个工作区被当前筛选条件隐藏，已取消选择。",
           "selectAllSafetyChecked_other": "选择全部 {{count}} 个已通过安全检查的工作区",
           "lastActive": "最后活跃：{{value0}}",
+          "measureSizes": "扫描",
+          "measureSizesDescription": "扫描磁盘使用情况，按大小比较、排序和过滤工作区。",
           "forceDeleteProjectionOne": "当前有 {{count}} 个工作区显示风险，可能需要强制删除",
           "forceDeleteProjectionMany": "当前有 {{count}} 个工作区显示风险，可能需要强制删除",
           "selectionWithheldOne": "当前筛选条件隐藏了 1 个已选工作区，已取消选择。",
@@ -22564,7 +22952,32 @@
           "system": "匹配操作系统",
           "dark": "轻松护眼",
           "light": "明亮、清脆"
-        }
+        },
+        "looks": {
+          "activeNow": "当前",
+          "browsePlugins": "浏览插件",
+          "browseThemePlugins": "浏览主题插件",
+          "colorMode": "颜色模式",
+          "colorModeCaption": "浅色、深色或跟随系统。",
+          "darkLook": "深色外观",
+          "darkLooks": "深色外观",
+          "lightLook": "浅色外观",
+          "lightLooks": "浅色外观",
+          "moreThemes": "更多主题",
+          "next": "更多外观",
+          "orcaDark": "Wakii 深色",
+          "orcaLight": "Wakii 浅色",
+          "pluginsHint": "更多主题以插件形式提供。",
+          "previous": "上一组外观",
+          "showsWhenDark": "系统为深色时显示",
+          "showsWhenLight": "系统为浅色时显示",
+          "slotLabel": "要编辑的外观",
+          "sourceBuiltIn": "内置",
+          "sourceCommunity": "终端调色板",
+          "themes": "主题",
+          "themesCaption": "可选。使用应用主题和终端调色板进一步自定义。"
+        },
+        "subtitle": "选择浅色或深色，也可以再选一个主题。两者都可以随时在设置中更改。"
       },
       "integrations": {
         "capabilities": {
@@ -22600,7 +23013,9 @@
       "TerminalInteraction": {
         "copyTrimsGutter": "修剪副本上的装订线",
         "copyTrimsGutterDescription": "将左侧装订线智能体输出绘制在后面，因此复制的文本不会缩进。仅删除每个选定行共享的缩进。",
-        "copyOnSelectDescription": "自动将在终端或聊天中选择的文本复制到剪贴板。"
+        "copyOnSelectDescription": "自动将在终端或聊天中选择的文本复制到剪贴板。",
+        "scrollOnUserInput": "输入时滚动到底部",
+        "scrollOnUserInputDescription": "向上滚动时键入或粘贴会跳至最新输出。关闭此项可保持当前位置。"
       },
       "terminal": {
         "clipboard": {
@@ -22615,10 +23030,22 @@
             "highlight": "高亮",
             "chat": "聊天"
           }
+        },
+        "search": {
+          "typing": "键入",
+          "input": "输入",
+          "jump": "跳转",
+          "bottom": "底部",
+          "scrollback": "回滚",
+          "snap": "吸附",
+          "position": "位置"
         }
       },
       "nativeChat": {
         "followUpBehaviorTitle": "将后续消息加入队列",
+        "scrollToLatestOnSendTitle": "发送时滚动到最新消息",
+        "scrollToLatestOnSendCopy": "向上滚动时发送消息会跳到最新消息并跟随回复。关闭后将保持当前位置。",
+        "scrollToLatestOnSendSearchPosition": "位置",
         "followUpBehaviorCopy": "智能体工作时发送的消息会以卡片形式等待到回合结束，而不是进入正在进行的回合。Cmd/Ctrl+Enter 会对单条消息采取相反做法。",
         "inlineVisualsTitle": "内联可视化",
         "inlineVisualsCopy": "允许智能体在其回复中显示图表、示意图和原型图。适用于新启动的聊天。",
@@ -22630,7 +23057,42 @@
         "queueSearchSteer": "立即发送",
         "shellEnvSearchVariables": "环境变量",
         "shellEnvSearchPath": "PATH",
-        "shellEnvSearchProxy": "代理"
+        "shellEnvSearchProxy": "代理",
+        "usageLimitContinueTitle": "使用额度重置后自动继续聊天",
+        "usageLimitContinueCopy": "额度重置后，Wakii 会发送“Continue where you left off.”。适用于所有已知重置时间的聊天。",
+        "usageLimitContinueSearchLimit": "使用额度",
+        "usageLimitContinueSearchReset": "重置",
+        "usageLimitContinueToggleLabel": "切换使用额度重置后自动继续聊天",
+        "idleStopTitle": "空闲多久后停止智能体",
+        "idleStopCopy": "聊天空闲达到此时长后，结束该聊天的智能体以释放内存。聊天会保留，你发送下一条消息时智能体会重新启动。如果智能体在轮次之间仍会在后台继续工作，请选择“从不”。",
+        "idleStopSearchIdle": "idle",
+        "idleStopSearchTimeout": "超时",
+        "idleStopSearchKeepAlive": "保持活动",
+        "idleStopNever": "从不",
+        "openedPullRequestsTitle": "已创建的拉取请求",
+        "openedPullRequestsCopy": "在回复下方显示每轮创建的拉取请求及其标题和行数。",
+        "openedPullRequestsSearchCard": "拉取请求卡片",
+        "turnActivityTitle": "回合活动",
+        "turnDiffsTitle": "每轮更改",
+        "turnDiffsCopy": "在回复下方显示每轮更改的文件及其行数。",
+        "turnDiffsSearchChangedFiles": "已更改文件",
+        "turnDiffsSearchEdits": "编辑"
+      },
+      "voice": {
+        "dictationLanguage": {
+          "ignored": "{{model}} 只能转写它支持的语言，因此会忽略此设置。",
+          "unsupported": "{{model}} 不支持{{language}}，因此会自动检测语言。",
+          "description": "你说的语言。选择自动检测时，模型每次都会自行判断语言。",
+          "title": "听写语言",
+          "auto": "自动检测"
+        },
+        "modelUnload": {
+          "title": "卸载语音模型",
+          "description": "停止听写后本地模型在内存中保留多久。模型已加载时，听写会立即开始；选择“立即”会释放内存，因此每次听写都要等待模型加载。",
+          "cloud": "云端模型在服务商的服务器上运行，因此这里不会加载任何内容。",
+          "never": "从不",
+          "immediately": "立即"
+        }
       }
     },
     "agentChildRow": {
@@ -22772,7 +23234,18 @@
       "workerAutoClose": {
         "running": "临时编排工作代理 · 完成后 2 分钟关闭",
         "finished": "临时编排工作代理已完成 · {{countdown}}后关闭",
-        "keepOpen": "保持打开"
+        "keepOpen": "保持打开",
+        "bannerRunning": "编排工作代理 · 完成后 2 分钟关闭",
+        "bannerFinished": "编排工作代理已完成 · {{countdown}}后关闭",
+        "temporaryBadge": "临时"
+      }
+    },
+    "wslHostMark": {
+      "runsOn": "在 WSL 上运行：{{distro}}（Linux）"
+    },
+    "editor": {
+      "formatOnSave": {
+        "failed": "无法格式化 {{file}}。将不经格式化直接保存：{{reason}}"
       }
     },
     "RepositoryRulesSection": {
@@ -23083,7 +23556,8 @@
         "importFailedWithLog": "无法从 {{browser}} 导入 Cookie：{{detail}}。详细信息已写入 {{logPath}}。",
         "safariFullDiskAccess": "macOS 拒绝访问 Safari 的 Cookie。请在系统设置 → 隐私与安全 → 完全磁盘访问权限中授予 Wakii 完全磁盘访问权限。",
         "connectionEnded": "导入期间与此服务器的连接已断开。请重新连接后重试。",
-        "serverRepaired": "此服务器在导入期间已重新配对。请重试。"
+        "serverRepaired": "此服务器在导入期间已重新配对。请重试。",
+        "macFullDiskAccess": "macOS 拒绝访问 {{browser}} Cookie。请在“系统设置”→“隐私与安全性”→“完全磁盘访问权限”中授予 Wakii 权限，然后重启 Wakii。"
       },
       "notice": {
         "importedMore_other": "已为 {{domains}} 及其他 {{more}} 个域名导入 {{count}} 个 Cookie。请重新加载页面以使用它们。",
@@ -23279,7 +23753,10 @@
       "title": "将 {{distro}} 作为主机运行（推荐）",
       "why": "Git、文件和终端将在 Linux 中原生运行，而不是通过 Windows 文件共享。",
       "accept": "作为主机运行",
-      "projectNotFound": "找不到要移动的已添加项目。请在侧边栏的项目上使用“移到 {{distro}} 主机…”。"
+      "projectNotFound": "找不到要移动的已添加项目。请在侧边栏的项目上使用“移到 {{distro}} 主机…”。",
+      "existingTitle": "添加到 {{distro}} 主机（推荐）",
+      "existingWhy": "{{distro}} 已作为主机运行，因此 Git、文件和终端将在 Linux 中原生运行，而不是通过 Windows 文件共享。",
+      "existingAccept": "添加到主机"
     }
   },
   "editor": {
@@ -23379,7 +23856,7 @@
     },
     "eyebrowNew": "新功能",
     "eyebrowTip": "提示",
-    "wakiiCli": {
+    "orcaCli": {
       "title": "让智能体通过 Wakii CLI 操控 Wakii",
       "description": "让智能体协调子工作树，并在工作树之间通信。",
       "cta": "安装 CLI 与技能"
@@ -23395,10 +23872,8 @@
       "offTerminal": "更喜欢终端？终端将继续获得完整支持。在你选择聊天之前，智能体会继续在终端中打开。",
       "onIntro": "聊天界面已结束实验阶段，正式成为 Wakii 的一部分。你的智能体会继续以聊天方式打开，支持富文本消息、可视化内容和图片。",
       "onTerminal": "终端同样会继续获得完整支持。你可以随时把任何智能体切换回终端。",
-      "changeInSettings": "可随时在<link>设置 → 智能体</link>中更改。",
       "stayInTerminal": "继续使用终端",
       "cta": "使用聊天界面",
-      "saveFailed": "无法开启聊天界面。请在“设置 → 智能体”中选择聊天。",
       "demoTabTitle": "解释登录流程",
       "demoPrompt": "梳理一下登录是怎么工作的",
       "demoReply": "登录从 {{file}} 开始：浏览器提交到 /login，服务器检查密码并创建会话，然后将你重定向到应用。流程如下：",
@@ -23406,7 +23881,17 @@
       "demoSession": "会话",
       "demoApp": "应用",
       "demoPassword": "密码",
-      "demoCookie": "Cookie"
+      "demoCookie": "Cookie",
+      "switchedNoteTitle": "新智能体将在聊天界面中打开",
+      "switchedNoteBody": "更喜欢终端？随时可以切换回来：在设置中搜索 <term>Chat UI</term>。",
+      "openSettings": "打开设置",
+      "changeInSettings": "可随时在<link>设置 → 智能体</link>中更改。",
+      "saveFailed": "无法开启聊天界面。请在“设置 → 智能体”中选择聊天。"
+    },
+    "wakiiCli": {
+      "title": "让智能体通过 Wakii CLI 操控 Wakii",
+      "description": "让智能体协调子工作树，并在工作树之间通信。",
+      "cta": "安装 CLI 与技能"
     },
     "nativeChatUpgrade": {
       "eyebrow": "新功能",
@@ -23437,6 +23922,7 @@
     }
   },
   "sourceControl": {
+    "sectionAgentStarted": "已在 {{value0}} 中启动",
     "actionSaveFailed": "无法保存此操作。请在设置中重试保存。",
     "unlinkedPr": {
       "status": "PR #{{number}} 未链接"
@@ -23702,6 +24188,29 @@
       "loading": "正在加载子模块更改…",
       "empty": "子模块中没有更改",
       "loadFailed": "无法加载子模块更改"
+    },
+    "branchPicker": {
+      "switch": "切换分支：{{branch}}",
+      "search": "搜索分支",
+      "recover": "切换到 {{branch}}",
+      "create": "从 {{branch}} 创建分支 {{name}}",
+      "open": "打开工作区",
+      "occupied": "已在 {{path}} 中检出",
+      "remote": "远程",
+      "statusFailed": "Wakii 无法读取此检出的更改。请先刷新源代码管理再切换。",
+      "statusUnknown": "切换前请先读取此检出的更改。",
+      "conflict": "切换分支前，请完成或中止 {{operation}}。",
+      "dirty_one": "切换分支前，请提交或放弃 {{count}} 个已更改的文件。",
+      "dirty_other": "切换分支前，请提交或放弃 {{count}} 个已更改的文件。",
+      "agentWorking": "有代理正在此工作区中工作。请在其完成后再切换分支；如果它已停止，请关闭其标签页。",
+      "listFailed": "Wakii 无法列出本地分支。请尝试重新打开选择器。",
+      "discoveryFailed": "Wakii 找不到远程分支。你仍然可以切换本地分支或创建分支。",
+      "switchFailed": "Wakii 无法切换分支。请重试。",
+      "switchFailedTitle": "无法切换分支",
+      "switchFailedIn": "无法在 {{workspace}} 中切换分支",
+      "switchedIn": "在 {{workspace}} 中",
+      "thisComputer": "此电脑",
+      "updateHost": "请在 {{host}} 上更新 Wakii，以便从这里切换分支。"
     }
   },
   "rendererRecovery": {
@@ -23949,7 +24458,6 @@
     },
     "antigravity": {
       "chatTitle": "Antigravity 聊天",
-      "chatDescription": "聊天使用自己的 Antigravity 登录，与上方的 agy 帐户分开。在此设备上登录一次即可。",
       "chatSignIn": "登录",
       "chatChangeAccount": "更换帐户",
       "chatRetry": "重试登录",
@@ -23962,14 +24470,11 @@
       "chatVerifying": "正在完成登录…",
       "chatPasteHelp": "如果登录后的最后一个页面无法加载，请从浏览器复制它的完整地址并粘贴到这里。",
       "chatContinue": "继续",
-      "chatSignedInOn": "已在 {{host}} 上登录。",
       "chatCancelled": "已取消登录。",
       "chatExpired": "登录超时。请重试。",
       "chatFailed": "登录失败。请重试。",
-      "chatNotSignedIn": "未在 {{host}} 上登录。",
       "chatOtherClient": "另一个客户端正在登录。",
       "chatReadFailed": "无法检查 {{host}} 上的登录。",
-      "scope": "管理 {{host}} 上的本机 agy 帐户。",
       "signIn": "在此主机上启动 agy 并完成其浏览器登录，然后保存当前帐户。要添加其他帐户，请在 agy 中使用 /logout 并再次登录。",
       "docs": "登录说明",
       "retry": "重试",
@@ -23995,7 +24500,20 @@
         "agy": "阿吉",
         "google": "谷歌",
         "accounts": "账户"
-      }
+      },
+      "authMethod": "登录方式",
+      "personal": "Google 账户",
+      "gcpProject": "Google Cloud 项目",
+      "gcpLocation": "Google Cloud 位置",
+      "settingsIncomplete": "请选择 Antigravity 账户类型并输入其 Google Cloud 项目和位置。",
+      "settingsLoadFailed": "Wakii 无法加载 Antigravity 登录设置。请重试。",
+      "settingsSaveFailed": "Wakii 无法保存 Antigravity 登录设置。请重试。",
+      "lastReading": "{{reading}} · 读取于 {{time}}",
+      "noReading": "用量未知：尚未读取",
+      "chatDescription": "聊天使用自己的 Antigravity 登录，与上方的 agy 帐户分开。在此设备上登录一次即可。",
+      "chatSignedInOn": "已在 {{host}} 上登录。",
+      "chatNotSignedIn": "未在 {{host}} 上登录。",
+      "scope": "管理 {{host}} 上的本机 agy 帐户。"
     },
     "claude": {
       "added": "已添加账户。选择它即可将其用于您下次启动的 Claude。",
@@ -24051,7 +24569,10 @@
         "review": "查看",
         "restartCount_other": "重启 {{count}} 个会话",
         "reviewBody_other": "其他 {{count}} 个 Claude 会话未移至 {{next}}。",
-        "body_other": "{{count}} 个 Claude 会话仍在 {{previous}} 上运行。重启后，各对话将在 {{next}} 上继续。忙碌的会话会等待空闲后再重启。"
+        "body_other": "{{count}} 个 Claude 会话仍在 {{previous}} 上运行。重启后，各对话将在 {{next}} 上继续。忙碌的会话会等待空闲后再重启。",
+        "reasonSharedSession": "在另一个窗格中也已打开",
+        "sharedOne": "由于另一个窗格打开了同一对话，1 个 Claude 会话将保持在 {{previous}}。重新启动可能会重新打开另一个窗格的对话。",
+        "sharedOther": "由于另一个窗格打开了同一对话，{{count}} 个 Claude 会话将保持在 {{previous}}。重新启动可能会重新打开另一个窗格的对话。"
       }
     },
     "hostSignIn": {
@@ -24255,6 +24776,9 @@
     }
   },
   "worktree": {
+    "setupTrust": {
+      "createdBranchSkipped": "设置脚本未运行：此工作区分支中的 orca.yaml 配置命令与你批准的命令不同。"
+    },
     "nestedRemoval": {
       "refreshFailed": "无法刷新工作区列表",
       "review": "连同嵌套工作树一起删除…",
@@ -24718,7 +25242,8 @@
       "endHint": "结束此终端及其子进程。",
       "claimed": "智能体现在拥有此终端。请刷新后重试。",
       "attached": "客户端现在已连接到此终端。请刷新后重试。",
-      "unverifiableEnd": "无法验证：主机无法确认结果。终端可能仍在运行。"
+      "unverifiableEnd": "无法验证：主机无法确认结果。终端可能仍在运行。",
+      "noLocalWakiiPtys": "没有本地 Wakii PTY"
     },
     "resources": "资源",
     "ptys": "PTY",
@@ -24838,7 +25363,8 @@
     "rowActions": "{{name}} 的操作"
   },
   "browserTab": {
-    "agentDriving": "智能体正在使用此页面"
+    "agentDriving": "智能体正在使用此页面",
+    "controlledByHost": "由 {{host}} 控制"
   },
   "nativeChat": {
     "math": {
@@ -25008,6 +25534,7 @@
     },
     "repairChoice": {
       "sectionStartsEmpty": "{{section}}：没有可读取的备份，因此将从空白开始。",
+      "sectionKeptCurrent": "{{section}}：将保留当前运行记录",
       "sectionRestored": "{{section}}：将从 {{time}} 保存的备份中恢复。",
       "projectsForgotten": "Wakii 将忘记你的项目及其工作区详情。磁盘上的文件不受影响。",
       "newerProjectsRemoved": "该备份之后添加的项目将连同其工作区详情一起从 Wakii 中移除。磁盘上的文件不受影响。",
@@ -25100,7 +25627,8 @@
       "error": "需要处理",
       "mixed": "混合状态",
       "repair": "需要重新配对",
-      "update": "需要更新"
+      "update": "需要更新",
+      "serverReplaced": "不同的服务器"
     },
     "compat": {
       "compatible": "运行时客户端与服务器兼容。",
@@ -25125,7 +25653,8 @@
       "idNeedsNewerWakii": "具有此 ID 的服务器已存在，其格式需要更新版本的 Wakii。",
       "hostSaveFailed": "Wakii 已验证主机，但无法保存。请检查本地设置存储并重试。",
       "repairSaveFailed": "Wakii 已验证服务器，但无法保存新的配对。请检查本地设置存储并重试。",
-      "repairCloudWorkspace": "此服务器属于一个云工作区，该工作区恢复运行时会再次与其配对。"
+      "repairCloudWorkspace": "此服务器属于一个云工作区，该工作区恢复运行时会再次与其配对。",
+      "idNeedsNewerWakii": "具有此 ID 的服务器已存在，其格式需要更新版本的 Wakii。"
     }
   },
   "native": {
@@ -25288,6 +25817,12 @@
     }
   },
   "agentPicker": {
+    "catalogUnsupported": "此主机上无法使用 {{agent}} 模型。你可以保留当前选择或使用参数。",
+    "catalogFailed": "无法加载 {{agent}} 模型。请关闭并重新打开智能体选择器以重试。",
+    "catalogSignIn": "请登录 {{agent}} 以加载模型，然后重新打开智能体选择器。",
+    "catalogInstall": "请在此主机上安装 {{agent}} 以加载模型，然后重新打开智能体选择器。",
+    "catalogUnresolved": "尚未加载 {{agent}} 模型。请关闭并重新打开智能体选择器以重试。",
+    "catalogEmpty": "{{agent}} 没有可用模型。",
     "search": "搜索智能体和配置…",
     "configure": "配置 {{agent}}",
     "arguments": "参数",
@@ -25301,7 +25836,15 @@
     "toggleArguments": "切换参数显示",
     "argumentsTerminalHint": "仅适用于终端（CLI）启动",
     "searchAgentModels": "搜索 {{agent}} 模型…",
-    "legacyModelCount": "{{total}} 个模型"
+    "legacyModelCount": "{{total}} 个模型",
+    "use": "使用",
+    "select": "选择智能体",
+    "promptPlaceholder": "添加提示词（可选）：/ 选择技能，@ 选择文件",
+    "promptPlaceholderFilesOnly": "添加提示词（可选）：@ 选择文件",
+    "workspaceStartupFailed": "无法启动 {{agent}}。请检查此设置中的参数并重试。",
+    "sameAsTextDefault": "与默认值相同 · {{value0}}",
+    "chatChoicesNote": "没有 CLI 标志的 {{agent}} 模型或推理力度选项适用于聊天。",
+    "composedChoicesNote": "{{agent}} 的推理力度和速度选项包含在模型参数中。"
   },
   "wslMove": {
     "entry": {
@@ -25331,7 +25874,8 @@
       "changed": "之前已移动，之后又被旧版 Wakii 在此处更改。不会再次移动。",
       "chatsStay": "现有聊天保留在此电脑上。此项目中的新聊天将在 WSL 主机上开始。",
       "browserLoginsConflict": "浏览器登录状态不会迁移，因为主机的浏览器配置文件已在使用中。移动后，请在主机的浏览器标签页中重新登录。",
-      "browserLoginsNotCarried": "浏览器登录状态不会迁移到此主机。移动后，请在其浏览器标签页中重新登录。"
+      "browserLoginsNotCarried": "浏览器登录状态不会迁移到此主机。移动后，请在其浏览器标签页中重新登录。",
+      "why": "之后工作会在 Linux 中、紧挨着你的文件运行，因此终端、Git 和文件更改会更快、更可靠。你的项目不会改变，也可以随时用“重新在此电脑上使用”把任意项目移回来。"
     },
     "cancel": "取消",
     "progress": {
@@ -25466,6 +26010,7 @@
       "noRunnableHost": "此自动化没有可运行的主机。",
       "wslMoveInProgress": "此自动化的项目正在移到其 WSL 主机，因此 Wakii 跳过了此次运行。移动完成后将恢复运行。",
       "wslMoveOwnedByHost": "此自动化的项目现在在其 WSL 主机上运行，自动化本身也由该主机运行。Wakii 不再运行此本地副本。",
+      "managedHostServer": "需要迁移到 {{host}}",
       "missedGraceWindow": "Wakii 再次检查时，此次运行的补跑宽限期已过。",
       "targetMissing": "自动化主机已不在注册列表中，因此此自动化已无处运行。",
       "targetReplaced": "自动化主机已被移除并重新注册，因此必须重新关联此自动化后才能运行。",
@@ -25507,6 +26052,17 @@
         "effortRepeated": "额外参数重复设置了推理强度。"
       },
       "hostUpdateRequired": "请更新此主机上的 Wakii 以使用额外参数。"
+    },
+    "setupTrust": {
+      "reviewTitle": "要批准此自动化的新设置命令吗？",
+      "reviewBody": "由于分支的 <code>orca.yaml</code> 设置命令已更改，某次运行跳过了设置。批准后，之后的运行将使用这些命令。仅在你信任 <repo/> 时批准。",
+      "approve": "批准",
+      "approved": "已批准设置。此自动化之后的运行将执行它。",
+      "skippedSinceApproved": "由于分支的 orca.yaml 设置命令已更改，此次运行未执行设置。这些命令此后已获批准，之后的运行将执行它们。",
+      "skippedReview": "设置未运行：此次运行分支中的 orca.yaml 设置命令与此自动化已批准的命令不同。请审查它们，以便之后的运行执行设置。",
+      "reviewAction": "审查并批准设置",
+      "listSkipped": "已跳过设置",
+      "listSkippedTitle": "由于分支的 orca.yaml 设置命令已更改，上次运行跳过了设置。请从操作菜单中审查。"
     }
   },
   "codeHost": {
@@ -25725,6 +26281,33 @@
     },
     "settings": {
       "availabilityCheckFailed": "无法检查模拟器可用性。"
+    },
+    "opening": {
+      "when": "打开时",
+      "description": "适用于此计算机上的新模拟器标签页。现有工作区会话将保持连接。",
+      "lastUsed": "上次使用的设备",
+      "ask": "每次询问",
+      "specific": "指定设备",
+      "fixed": "默认设备",
+      "fixedDescription": "选择现有设备。如果设备缺失或不可用，系统会提示选择其他设备，而不会启动其他平台。",
+      "choose": "选择设备",
+      "notFound": "未找到",
+      "missing": "保存的设备已不在此计算机上。请选择其他设备。",
+      "unavailable": "保存的设备运行时不可用。请选择其他设备或安装其运行时。",
+      "askPrompt": "选择要打开的设备。",
+      "firstUse": "选择第一台设备。Wakii 会记住在此计算机上成功选择的设备。"
+    },
+    "picker": {
+      "choose": "选择模拟器",
+      "search": "搜索设备…",
+      "empty": "没有匹配的设备",
+      "used": "使用过的设备",
+      "other": "此计算机上的其他设备",
+      "unavailable": "不可用的运行时",
+      "runtimeUnavailable": "运行时不可用",
+      "running": "运行中",
+      "starting": "正在启动",
+      "stopped": "已停止"
     }
   },
   "ephemeralVm": {
@@ -25808,6 +26391,62 @@
   "wslDistroHold": {
     "terminalStopped": "WSL 发行版 {{distro}} 已停止，因此 Wakii 没有启动此终端。请启动该发行版后重试。",
     "terminalUnverifiable": "Wakii 无法确认 WSL 发行版 {{distro}} 是否正在运行，因此没有启动此终端。请启动该发行版后重试。"
+  },
+  "remoteHostBrowserControl": {
+    "title": "{{host}} 正在控制一个浏览器标签页",
+    "description": "此 SSH 主机上的智能体可以打开并使用其工作区中的 Wakii 浏览器标签页。它控制的标签页会显示其名称。你可以在“设置 > SSH”中更改此项。",
+    "stop": "停止",
+    "disallow": "不允许",
+    "stopped": "在 Wakii 重启之前，{{host}} 将不再控制浏览器标签页。",
+    "disallowed": "{{host}} 已无法控制浏览器标签页。可在“设置 > SSH”中重新开启。",
+    "failed": "无法停止 {{host}}。请在“设置 > SSH”中关闭其浏览器控制。"
+  },
+  "macosUpdateRequirement": {
+    "title": "Wakii 更新现在需要 macOS {{macos}}",
+    "description": "Wakii {{version}} 需要 macOS {{macos}} 或更高版本。此版本仍可使用，但不会在此 Mac 上获得新更新。",
+    "checking": "正在检查此 Mac 是否可以升级…",
+    "upgradeDescription": "此 Mac 可以升级。请更新 macOS 以获取最新版 Wakii。",
+    "unsupportedDescription": "Apple 不支持在此 Mac 上运行 macOS {{macos}}。",
+    "unknownDescription": "无法确认此 Mac 是否可以升级。请参考 Apple 的兼容性指南。",
+    "whyTitle": "为何要做此更改？",
+    "whyIntro": "我们更新了 Wakii 赖以运行的 Electron，以提供：",
+    "whySecurity": "来自 Electron 和 Chromium 的持续安全修复。",
+    "whyPerformance": "更快的启动速度和更高效的原生 API 调用。",
+    "whySystemApis": "支持当前 macOS 通知 API 和安全的钥匙串存储。",
+    "whyRequirement": "更新后的基础组件需要 macOS {{macos}} 或更高版本。",
+    "dismiss": "知道了",
+    "checkingAction": "正在检查 Mac…",
+    "updateAction": "如何更新 macOS",
+    "discussionAction": "加入讨论",
+    "checkAction": "检查兼容性",
+    "settingsStatus": "Wakii {{version}} 需要 macOS {{macos}} 或更高版本。这是适用于此 Mac 的最新版本。"
+  },
+  "gitGraph": {
+    "copyHash": "复制提交哈希",
+    "parents": "父提交",
+    "files": "文件",
+    "currentBranch": "当前分支",
+    "allBranches": "所有分支",
+    "chosenBranches": "选定分支",
+    "searchRefs": "搜索分支和标签",
+    "oldServer": "此服务器的 Wakii 版本仅显示当前分支",
+    "copyBranch": "复制分支名称",
+    "switchWorkspace": "切换到工作区",
+    "workspaceClosed": "此分支已不再在其他工作区中打开。",
+    "workspaceCheckFailed": "无法检查此工作区。请在连接后重试。",
+    "refresh": "刷新提交",
+    "branchTag": "分支 / 标签",
+    "graph": "图",
+    "resizeColumn": "调整图形列宽",
+    "message": "消息",
+    "author": "作者",
+    "date": "日期",
+    "loadMore": "加载更多",
+    "noCommits": "暂无提交",
+    "historyChanged": "历史记录再次发生变化。请刷新 Git 图后重试。",
+    "loadFailed": "无法加载 Git 历史记录",
+    "updateHost": "请更新 {{host}} 上的 Wakii 以打开 Git 图",
+    "title": "Git 图"
   },
   "settings.agents.environmentName": "环境变量名称",
   "settings.agents.environmentValue": "{{name}} 的值",

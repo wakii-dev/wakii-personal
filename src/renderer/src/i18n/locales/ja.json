@@ -1,5 +1,11 @@
 {
   "agentLaunch": {
+    "connectSsh": "このワークスペースのSSHホストに接続してから、もう一度お試しください。",
+    "sshUnavailable": "この SSH ホストではターミナルからの起動を利用できません。ワークスペースでターミナルを開き、そこで Agent を起動してください。",
+    "reconnectServer": "このワークスペースのWakiiサーバーに再接続してから、もう一度お試しください。",
+    "updateServer": "このワークスペースのサーバーでWakiiを更新してから、もう一度お試しください。",
+    "checkSettings": "Agent の起動設定を確認してから、もう一度お試しください。",
+    "invalidArgs": "{{value0}} の CLI 引数に閉じられていない引用符があります。修正してから、もう一度お試しください。",
     "opencode": {
       "updateRequired": "このバージョンの OpenCode では、選択したモデルで安全に起動できません。OpenCode を対応バージョンに更新するか、モデルの指定を省略してください。",
       "invalidConfig": "OpenCode は選択したモデルを起動設定に適用できませんでした。OpenCode の起動設定を確認して再試行するか、モデルの指定を省略してください。",
@@ -32,6 +38,17 @@
   },
   "settings": {
     "chat": {
+      "launch": {
+        "on": "チャット UI はオンです",
+        "off": "チャット UI はオフです",
+        "agents": "Agent ごとのデフォルト起動モード",
+        "agentsDescription": "各 Agent をチャット UI と CLI のどちらで開くか選択します。",
+        "chatDescription": "新しい Agent はデフォルトでチャットモードで起動します。",
+        "cliDescription": "新しい Agent はデフォルトで CLI として起動します。",
+        "turnOn": "オンにする",
+        "turnOff": "オフにする",
+        "toggle": "デフォルトでチャット UI を使用"
+      },
       "permissionsAgentsLink": "設定 → Agent",
       "permissionsTitle": "新しいチャットの権限",
       "permissionsDescription": "新しいチャットにのみ適用されます。Agentごとのデフォルト設定は、設定 → Agent にあります。",
@@ -54,13 +71,13 @@
       },
       "providers": {
         "title": "プロバイダー",
-        "antigravityDescription": "Antigravity チャットは、Wakii がこのホストにダウンロードするサーバーで動作します。agy CLI とは別です。",
-        "antigravityNotSignedIn": "サインインしていません。チャットには、ターミナルの agy アカウントとは別の Antigravity サインインが必要です。",
         "antigravityAccount": "アカウント",
-        "antigravitySignInNeeded": "チャットには、ターミナルの agy アカウントとは別の Antigravity サインインが必要です。",
         "searchAgents": "Agent",
         "searchTerminal": "ターミナル",
-        "searchCli": "CLI"
+        "searchCli": "CLI",
+        "antigravityDescription": "Antigravity チャットは、Wakii がこのホストにダウンロードするサーバーで動作します。agy CLI とは別です。",
+        "antigravityNotSignedIn": "サインインしていません。チャットには、ターミナルの agy アカウントとは別の Antigravity サインインが必要です。",
+        "antigravitySignInNeeded": "チャットには、ターミナルの agy アカウントとは別の Antigravity サインインが必要です。"
       },
       "permissionsDescriptionOwnAgents": "新しいチャットは、設定 → Agent にある各 Agent の権限に従います。"
     },
@@ -400,7 +417,9 @@
       "defaultSurfaceKeptChat_other": "{{agents}} は設定どおりチャットとして開きます。",
       "defaultSurfaceSetAllChat": "すべてチャットにする",
       "defaultSurfaceSetAllTerminal": "すべてターミナルにする",
-      "sameAsChoice": "{{agent}} と同じ · {{choice}}"
+      "sameAsChoice": "{{agent}} と同じ · {{choice}}",
+      "chatUnavailableOnWindows": "{{value0}} Chat はまだ Windows では利用できないため、このホストでは {{value0}} がターミナルで開きます。macOS または Linux ホストでのチャットは引き続き利用できます。",
+      "undetectedCommandHint": "{{agent}} CLI が PATH 以外にインストールされている場合、このホスト上の実行ファイルのフルパスを入力してください。"
     },
     "followSymlinkedDirectoriesKeywords": {
       "symlink": "シンボリックリンク",
@@ -419,7 +438,6 @@
       "actionModel": {
         "on": "オン",
         "off": "オフ",
-        "invalidArgs": "{{value0}} の CLI 引数が無効です。設定 → Source Control AI で修正してください。",
         "model": "モデル",
         "agentDefault": "Agent の既定",
         "effortDefault": "既定",
@@ -428,7 +446,8 @@
         "terminalsOnly": "ターミナルにのみ適用",
         "extraArgs": "追加の CLI 引数",
         "launchOptions": "モデルと権限",
-        "savedLaunchOptions": "保存されたオプション: {{value0}}。古いサーバーでは、サーバー側の権限設定が使用されます。"
+        "savedLaunchOptions": "保存されたオプション: {{value0}}。古いサーバーでは、サーバー側の権限設定が使用されます。",
+        "invalidArgs": "{{value0}} の CLI 引数が無効です。設定 → Source Control AI で修正してください。"
       },
       "actionPermissions": {
         "sameAsAgent": "{{agent}} と同じ"
@@ -495,14 +514,15 @@
         "parakeetV2": "英語のみ。v3 と同程度の精度で、より高速。句読点と大文字・小文字に対応。",
         "zipformerBilingual": "中国語 + 英語の混在に対応。低遅延のリアルタイムストリーミング。",
         "paraformerBilingual": "中国語（標準中国語 + 方言）+ 英語。なまりや地域ごとの中国語に強い。",
-        "zipformerStreamingEn": "英語のみ。2,000 万パラメーターの軽量モデル。速度とサイズのバランスが良好。",
+        "zipformerStreamingEnRetired": "提供を終了しました。文の冒頭が抜け落ちます。削除して空き容量を確保してください。",
         "zipformerStreamingZh": "中国語のみ。1,400 万パラメーターの超軽量モデル。リソースの少ないデバイスに最適。",
         "zipformerStreamingKo": "韓国語のみ。低遅延のリアルタイムストリーミング。",
         "parakeetJa": "日本語のみ。3.5 万時間以上の自然な音声で学習。句読点に対応。",
         "whisperTiny": "90 以上の言語に対応。Parakeet より精度は低いものの、対応言語が最も豊富。",
         "senseVoice": "中国語、英語、日本語、韓国語、広東語に対応。言語を自動検出。",
         "gpt4oMiniTranscribe": "高精度で低コストのクラウド文字起こし。OpenAI API キーが必要です。",
-        "gpt4oTranscribe": "より高精度なクラウド文字起こし。OpenAI API キーが必要です。"
+        "gpt4oTranscribe": "より高精度なクラウド文字起こし。OpenAI API キーが必要です。",
+        "zipformerStreamingEn": "英語のみ。2,000 万パラメーターの軽量モデル。速度とサイズのバランスが良好。"
       }
     },
     "diagnostics": {
@@ -527,6 +547,28 @@
         "notPng": "リポジトリアイコンには PNG ファイルを使用してください。",
         "tooLarge": "リポジトリアイコンの画像は 256 KB 以下にしてください。"
       }
+    },
+    "editorFormatOnSave": {
+      "title": "保存時にフォーマット",
+      "description": "手動保存と自動保存の前にテキストをフォーマットします。設定 > プロジェクトでフォーマッターコマンドを設定してください。デフォルトではオフです。",
+      "keywords": "フォーマッター 保存時 フォーマット prettier biome gofmt"
+    },
+    "editorInsertFinalNewline": {
+      "title": "末尾に改行を挿入",
+      "description": "空でないコードファイルを保存する際、末尾に改行がなければ追加します。デフォルトではオフです。",
+      "keywordNewline": "改行",
+      "keywordEndOfFile": "ファイルの末尾"
+    },
+    "repositoryFormatter": {
+      "title": "フォーマッターコマンド",
+      "description": "このプロジェクトのフォーマッターを保存時のフォーマットに使用します。",
+      "saveFailed": "フォーマッターの設定を保存できませんでした。",
+      "command": "コマンド",
+      "saving": "保存中…",
+      "save": "フォーマッターを保存",
+      "commandHelp": "ワークスペースのルートでファイルのホスト上で実行されます。バッファーを stdin から読み取り、フォーマット済みテキストのみを stdout に出力する必要があります。パスには ${file} または ${relativeFile} を使用します。引数はシェルを介さず直接渡されます。--write は使用しないでください。このプロジェクトで無効にするには空欄にします。",
+      "include": "対象の glob（1 行に 1 つ）",
+      "includeHelp": "ワークスペースのルートからの相対パスに一致させます。一致する glob がない場合はフォーマットしません。* と ** はドットで始まる名前を除外します。例: .github/**/*.yml のように明示的に指定してください。このコマンドを使用するには、一般 > エディターで保存時のフォーマットを有効にしてください。"
     }
   },
   "menu": {
@@ -561,7 +603,8 @@
     "copy": "コピー",
     "selectAll": "すべて選択",
     "quitAndStopAllSessions": "完全に終了…",
-    "quitAndStopAllSessionsTooltip": "実行中の Agent を含む、すべてのターミナルセッションも停止します。通常の終了ではセッションは実行されたままになり、次回起動時に Wakii が再接続します。"
+    "quitAndStopAllSessionsTooltip": "実行中の Agent を含む、すべてのターミナルセッションも停止します。通常の終了ではセッションは実行されたままになり、次回起動時に Wakii が再接続します。",
+    "exploreWakii": "Wakii を探索"
   },
   "tray": {
     "openWakii": "Wakii を開く",
@@ -570,7 +613,8 @@
       "body": "Wakii はシステムトレイで実行中です"
     },
     "activityWaiting": "Wakii - アクティビティ待機中",
-    "activityWaitingSuffix": "件のアクティビティが待機中"
+    "activityWaitingSuffix": "件のアクティビティが待機中",
+    "openWakii": "Wakii を開く"
   },
   "worktreeJumpPalette": {
     "matchLabel": {
@@ -694,7 +738,9 @@
         "cb4d287238": "サーバー名",
         "3affe7de3a": "このブラウザが到達できる Wakii サーバーからペアリング URL を貼り付けます。",
         "e3bcd082ac": "Wakii に接続",
-        "mobileScopeRejected": "この QR コードでは、モバイル向けの制限付きアクセスのみ利用できます。完全版の Web アプリを使用するには、[設定] → [リモート Wakii サーバー] → [この Wakii サーバーを共有する] → [新規リンク] から、ブラウザ用アクセスリンクを開いてください。"
+        "mobileScopeRejected": "この QR コードでは、モバイル向けの制限付きアクセスのみ利用できます。完全版の Web アプリを使用するには、[設定] → [リモート Wakii サーバー] → [この Wakii サーバーを共有する] → [新規リンク] から、ブラウザ用アクセスリンクを開いてください。",
+        "replaceSavedServer": "このリンクは「{{name}}」({{endpoint}}) とは別のサーバーに接続します。下のエンドポイントを信頼できる場合にのみ接続してください。",
+        "keepSavedServer": "保存済みサーバーを維持"
       },
       "webPreloadApi": {
         "aiVaultUnavailableForHost": "この実行ホストでは Agent セッション履歴を使用できません。",
@@ -740,7 +786,8 @@
       "runtimeAuth": {
         "insecureOrigin": "Wakii はこのページからのペアリングを拒否しました。このページが別のマシン上の平文 http であるため、ネットワーク経路上の誰でも置き換えてペアリングコードを奪う可能性があります。https で、このコンピュータの localhost で、または SSH トンネル経由で Web クライアントを開いてください。それでも許可するには、サーバーの管理者が ORCA_ALLOW_INSECURE_WEB_PAIRING=1 を指定して Wakii を再起動できます。",
         "deviceDowngraded": "この Wakii サーバーはこのブラウザのサインインキーをサポートしなくなりました (ダウングレードされた可能性があります)。サーバーを更新するか、このブラウザを再度ペアリングしてください。",
-        "unauthorized": "未認証です。この Web クライアントを再度ペアリングしてください。"
+        "unauthorized": "未認証です。この Web クライアントを再度ペアリングしてください。",
+        "unauthorizedLinkUsedOrExpired": "未認証です。このペアリングリンクは期限切れか、すでに使用された可能性があります。Wakii で新規ペアリングリンクを作成して開いてください。"
       }
     },
     "store": {
@@ -898,7 +945,7 @@
         "linear": {
           "37d36984d0": "Linear 接続は新規リクエストに置き換えられました。"
         },
-        "wakii": {
+        "orca": {
           "profiles": {
             "612f7f6861": "プロファイルの作成に失敗しました",
             "319d7cf39b": "クラウドプロファイルが作成されました",
@@ -932,6 +979,25 @@
                 "5b7d781d67": "クイックコマンドの保存に失敗しました"
               }
             }
+          }
+        },
+        "wakii": {
+          "profiles": {
+            "612f7f6861": "プロファイルの作成に失敗しました",
+            "319d7cf39b": "クラウドプロファイルが作成されました",
+            "d6e764e7db": "このプロファイルを再接続してください",
+            "f0c9e11a6d": "クラウドプロファイルの作成に失敗しました",
+            "8b8fa73174": "Wakii Cloud へのサインインが設定されていません",
+            "33290e88ed": "プロファイルの接続に失敗しました",
+            "9fcb07a796": "プロファイルが接続されました",
+            "2f6c78a039": "プロファイル認証の更新に失敗しました",
+            "a37b5e6d37": "プロファイルからサインアウトしました",
+            "83600521e7": "サインアウトに失敗しました",
+            "76deec8f58": "組織の切り替えに失敗しました",
+            "7d4bc516ee": "プロファイルの切り替えに失敗しました",
+            "f518e89aa5": "プロジェクトはそのプロファイルに既に存在します",
+            "f03ae7f27b": "プロジェクトの転送に失敗しました",
+            "signInTimedOut": "サインインがタイムアウトしました"
           }
         }
       },
@@ -1036,13 +1102,13 @@
           "agent": {
             "launch": {
               "027228a06b": "これらのチェックのためのワークスペースが見つかりません。",
-              "fb6c294e85": "Agent 起動コマンドを構築できませんでした。",
               "03c1d61f83": "これらのチェックに関連付けられたワークスペースを開けません。",
-              "822bf52295": "ワークスペース起動プラットフォームを解決できません。",
               "dfb4dd7c00": "これらのチェックに関連付けられたワークスペースが見つかりません。",
               "9f00d7df0c": "チェックプロンプトが空です。ソース管理 AI 設定を更新してください。",
               "2ebf794906": "このワークスペースホストでは有効な AI Agent が検出されませんでした。",
-              "4c7f783a7a": "保存されたチェック Agent は、このワークスペースホストでは使用できません。"
+              "4c7f783a7a": "保存されたチェック Agent は、このワークスペースホストでは使用できません。",
+              "fb6c294e85": "Agent 起動コマンドを構築できませんでした。",
+              "822bf52295": "ワークスペース起動プラットフォームを解決できません。"
             }
           }
         }
@@ -1479,13 +1545,6 @@
       }
     },
     "hooks": {
-      "useAutomationDispatchEvents": {
-        "59718b120b": "ターゲットワークスペースは使用できなくなりました。",
-        "16a21d6413": "SSH の再接続には対話型の認証情報が必要です。",
-        "386db94f3e": "対象のプロジェクトは利用できなくなりました。",
-        "3ad7d77f57": "対象ワークスペースは、この自動化実行ターゲットとは別のホスト上にあります。",
-        "workspaceHostUnresolved": "ターゲットワークスペースは複数のホストにまたがっているため、この実行では使用する単一のホストがありません。"
-      },
       "useComposerState": {
         "b2ead86962": "PR ベースを解決できませんでした。",
         "3db83fc58a": "このホスト上に、添付に使用できるプロジェクトパスがありません。",
@@ -1652,6 +1711,13 @@
           "refusedBlocked": "この SSH ホストに Wakii をセットアップできませんでした。理由は設定の [SSH ホスト] で確認できます。"
         }
       },
+      "useAutomationDispatchEvents": {
+        "59718b120b": "ターゲットワークスペースは使用できなくなりました。",
+        "16a21d6413": "SSH の再接続には対話型の認証情報が必要です。",
+        "386db94f3e": "対象のプロジェクトは利用できなくなりました。",
+        "3ad7d77f57": "対象ワークスペースは、この自動化実行ターゲットとは別のホスト上にあります。",
+        "workspaceHostUnresolved": "ターゲットワークスペースは複数のホストにまたがっているため、この実行では使用する単一のホストがありません。"
+      },
       "ipc": {
         "events": {
           "browserStateIpcBridge": {
@@ -1749,7 +1815,6 @@
         "9c3ba11a05": "ステータス:",
         "934d87ab96": "チェックの詳細を読み込んでいます…",
         "71c11aff84": "すべてのチェックを再実行します",
-        "e31651a224": "失敗したチェックを再実行する",
         "1b56e28faa": "再実行",
         "f4b1292569": "これらのチェックでデフォルトの AI Agent を開始します",
         "9a1004fc76": "チェックを更新",
@@ -1906,6 +1971,7 @@
         "middotUpdatedRelativeTime": "· {{time}} に更新",
         "resolvedThreadBy": "{{author}} の解決済みスレッド",
         "resolvedCommentBy": "{{author}} の解決済みコメント",
+        "e31651a224": "失敗したチェックを再実行する",
         "3ab6ac0fc8": "選択した GitHub Issue または PR をプレビュー・編集します。",
         "474c59b4b3": "閉じる・Esc",
         "45af57999b": "プレビューを閉じる",
@@ -1964,6 +2030,7 @@
         "cb55b0390f": "管理",
         "4f9313984d": "レビュアー",
         "02cbe2de44": "パイプライン",
+        "itemLoadFailed": "この項目を読み込めませんでした。更新して再試行してください。",
         "be3d291837": "ファイル",
         "c996e2962c": "会話",
         "b3c156dd51": "更新",
@@ -2254,6 +2321,8 @@
         "skipForNow": "今はスキップ",
         "skipCommands": "コマンドをスキップ",
         "connectProject": "{{name}} に接続",
+        "addRemoteWakiiServer": "リモート Wakii サーバーを追加",
+        "addRemoteWakiiServerHint": "別の Wakii ランタイムとペアリングします",
         "01d1e8f601": "Agent",
         "b5a0796911": "接続",
         "2132b670da": "両方",
@@ -2296,7 +2365,6 @@
       },
       "PullRequestPage": {
         "2560588245": "レビュアーのリクエストに失敗しました",
-        "3450247584": "コメント",
         "6ad2c1ab9c": "ファイルは変更されませんでした。",
         "4d18310d55": "ファイルが変更されました",
         "94d95cf1f7": "チェック",
@@ -2309,8 +2377,6 @@
         "25690a3855": "PR からワークスペースを開始する",
         "a459866967": "PR に紐づくワークスペースを再開",
         "347034903a": "GitHub リンクをコピーする",
-        "5a01ca7253": "表示された状態を GitHub と同期できませんでした。",
-        "996a1897d2": "この PR の表示状態を同期できません。",
         "e0b15c793f": "GitHub リンクのコピーに失敗しました",
         "992e799227": "GitHub リンクがコピーされました",
         "61bfc81ada": "この PR に添付されたワークスペースを開けません。",
@@ -2338,7 +2404,6 @@
         "662bc2998d": "ステータス:",
         "d8e82b7f15": "チェックの詳細を読み込んでいます…",
         "54cddd1858": "すべてのチェックを再実行します",
-        "68605516dd": "失敗したチェックを再実行する",
         "522d9353e1": "再実行",
         "0fa8b8faec": "これらのチェックでデフォルトの AI Agent を開始します",
         "5d0f42766d": "チェックを更新",
@@ -2450,6 +2515,10 @@
           "participant": "参加者",
           "teamMember": "チームメンバー"
         },
+        "3450247584": "コメント",
+        "5a01ca7253": "表示された状態を GitHub と同期できませんでした。",
+        "996a1897d2": "この PR の表示状態を同期できません。",
+        "68605516dd": "失敗したチェックを再実行する",
         "e6996f4024": "· 更新されました",
         "e1f3641bfd": "から",
         "b0e80f083d": "に合併したい",
@@ -2726,7 +2795,6 @@
         "9cd11ba218": "Jira",
         "11a828abf8": "GitLab",
         "acef77f7ca": "GitHub",
-        "524f095d55": "レビュー待ち",
         "7698af5263": "私の",
         "94f0339621": "私に割り当てられた Issue",
         "c2268a9982": "全て",
@@ -2821,6 +2889,8 @@
         "loadGitHubWorkFailed": "GitHub の作業項目を読み込めませんでした。",
         "gitlabViewIssues": "Issue",
         "gitlabViewMrs": "MR",
+        "gitlabInvolvementEveryone": "全員",
+        "gitlabInvolvementReviewing": "レビュー担当",
         "gitlabViewTodos": "自分の ToDo",
         "startWorkspaceFromMr": "MR {{number}} からワークスペースを開始",
         "startWorkspaceFromIssue": "Issue {{number}} からワークスペースを開始",
@@ -2838,6 +2908,7 @@
           "linearViewNotFound": "保存された Linear ビューが見つかりませんでした。",
           "linearViewRestoreFailed": "保存された Linear ビューを復元できませんでした。"
         },
+        "524f095d55": "レビュー待ち",
         "513cddfa7a": "確認中…",
         "2abe22ef76": "トークンは OS キーチェーンを介して暗号化され、ローカルに保存されます。",
         "246c2b3dd3": "Atlassian のアカウント設定",
@@ -2912,11 +2983,11 @@
         "a2a279b32a": "保存がタイムアウトしたか失敗しました。閉じる前にエラーを修正してください。",
         "46e08bc5c8": "このファイルには保存されていない変更が含まれています。",
         "61ed600d29": "「{{value0}}」には未保存の変更があります。閉じる前に保存しますか?",
-        "e57db40c11": "{{value0}} の起動コマンドを作成できませんでした。",
         "5b2c1a9e44": "Agent CLI が検出されません。インストールするか、設定で既定の Agent を選択してください。",
         "b7c1f0a934": "リモートホストに到達できなかったため、Wakii はそこで作業がまだ実行されているかどうかを判断できません。とにかく窓を閉めますか？",
         "quitSnapshotSaveFailed": "終了がキャンセルされました: セッションのスナップショットを保存できませんでした ({{value0}})。",
         "reloadSnapshotSaveFailed": "再読み込みをキャンセルしました: セッションのスナップショットを保存できませんでした ({{value0}})。",
+        "e57db40c11": "{{value0}} の起動コマンドを作成できませんでした。",
         "cdc9ac4b2d": "エディター"
       },
       "TerminalSearch": {
@@ -3567,7 +3638,6 @@
             "e8b3741ff7": "無視済み",
             "a9957007eb": "{{value0}} を無視する",
             "bef0adef9b": "ブランチ",
-            "0b1766738a": "Repo",
             "bbb1ab6a6f": "{{value0}} を選択",
             "b771c92598": "選択したものを削除",
             "7eee951968": "作業場の安全性の確認",
@@ -3576,7 +3646,6 @@
             "b2c1331844": "非アクティブなワークスペースの削除",
             "7f451a3e2c": "クリーンアップの提案を無視できませんでした",
             "662b8ec3f8": "ワークスペースのクリーンアップスキャンに失敗しました",
-            "4d0b72481c": "無視",
             "9cc26c019d": "削除",
             "0e2d235c63": "非アクティブなワークスペースのスキャン準備完了",
             "4a35c08764": "レビュー",
@@ -3584,12 +3653,14 @@
             "1d3503357d": "削除の続行中にこれを閉じて後で戻れます。",
             "4c2990886e": "{{value0}}/{{value1}} 件を削除済み",
             "86ba852118": "{{value0}}、{{value1}} 件が失敗",
-            "deletingCount": "削除中のワークスペース: {{value0}}",
-            "deleteCount": "ワークスペースを削除しますか: {{value0}}?",
-            "selectedForDeletionCount": "削除対象として選択済み: {{value0}}",
             "deleteButtonCount": "{{value0}} を削除",
             "archivedStatus": "アーカイブ済み",
             "74f6c16279": "戻る",
+            "0b1766738a": "Repo",
+            "4d0b72481c": "無視",
+            "deletingCount": "削除中のワークスペース: {{value0}}",
+            "deleteCount": "ワークスペースを削除しますか: {{value0}}?",
+            "selectedForDeletionCount": "削除対象として選択済み: {{value0}}",
             "352f15d6fc": "最終アクティブ",
             "cbf2f664e2": "削除",
             "592fbab446": "最も古いアクティビティ順に並べ替え",
@@ -3651,7 +3722,6 @@
           },
           "candidateRow": {
             "gitLabel": "Git",
-            "commitsLabel": "コミット",
             "contextLabel": "コンテキスト",
             "flagsLabel": "フラグ",
             "collapseDetails": "詳細を折りたたむ",
@@ -3684,6 +3754,7 @@
             "dirtyFilesBlocker": "変更済みファイル",
             "unknownBaseBlocker": "未プッシュのコミットを確認できませんでした",
             "dismissedBlocker": "無視済み",
+            "commitsLabel": "コミット",
             "contextCount": "コンテキスト: {{value0}}"
           },
           "workspace": {
@@ -4052,6 +4123,9 @@
             "connectionLostTitle": "{{server}} に再接続しています",
             "connectionLostBody": "サーバーとの接続が切断されました。Wakii が自動的に再試行しており、接続が戻るとターミナルは再開します。",
             "reattachingBody": "Wakii がこのターミナルを {{server}} に自動的に再接続しています。",
+            "serverReplacedTitle": "このホストでは別の Wakii サーバーが実行されています",
+            "serverReplacedBody": "Wakii が別の SSH ユーザーとしてホストに接続しているか、サーバーが再インストールされたため、再接続してもこのターミナルを復元できません。設定でこのサーバーの登録を解除し、SSH ホストに接続して現在のサーバーとペアリングしてください。",
+            "serverReplacedButton": "サーバー設定を開く",
             "retryingTitle": "リモートランタイムに再接続中",
             "retryingBody": "Wakii は自動的に再試行します。接続が復元されると、このターミナルが再開されます。"
           },
@@ -4065,7 +4139,7 @@
             "switchTerminal": "スイッチ端子",
             "openTaskTerminal": "タスクターミナルを開く",
             "systemBrowser": "システムブラウザ",
-            "wakiiBrowser": "Wakii ブラウザ",
+            "orcaBrowser": "Wakii ブラウザ",
             "terminalLinkSettings": "ターミナルリンク設定",
             "copyLink": "リンクをコピー",
             "copied": "コピーしました",
@@ -4073,8 +4147,10 @@
             "copyLinkFailed": "リンクのコピーに失敗しました",
             "downloadOpenWithDefaultApp": "ダウンロードしてデフォルトのアプリで開く",
             "downloadOpenFailed": "「{{value0}}」のダウンロードに失敗しました。",
-            "openInThisGroup": "このグループで開く",
-            "openInThisGroupRefused": "{{value0}} をこのグループで開けませんでした"
+            "openInNewTab": "新しいタブで開く",
+            "openInThisGroupRefused": "{{value0}} をこのグループで開けませんでした",
+            "wakiiBrowser": "Wakii ブラウザ",
+            "openInThisGroup": "このグループで開く"
           },
           "TerminalQuickCommandsSubmenu": {
             "3ccc7981bb": "ホストが利用不可",
@@ -4181,7 +4257,6 @@
           "QuickLaunchButton": {
             "348a04c1ad": "Agent 設定…",
             "ec2adf093e": "新規ターミナルで {{value0}} を起動",
-            "465e432ef1": "{{value0}} の起動コマンドを作成できませんでした。",
             "e518f544b1": "Agent が検出されませんでした",
             "8dea9b5cdf": "有効な Agent がありません",
             "chatNotInstalled": "未インストール",
@@ -4196,6 +4271,8 @@
             "cliTag": "(CLI)",
             "terminalListNeedsServerUpdate": "ターミナル Agent を一覧表示するには、このサーバーの Wakii を更新してください",
             "terminalListFailed": "このワークスペースのターミナル Agent を一覧表示できませんでした",
+            "chatNotOnWindows": "Windows ではまだチャットを利用できません",
+            "465e432ef1": "{{value0}} の起動コマンドを作成できませんでした。",
             "needsServerUpdate": "このワークスペースの Agent を表示するには、このサーバーの Wakii を更新してください"
           },
           "RecentTabSwitcher": {
@@ -4549,7 +4626,6 @@
             "5c938d39ac": "週",
             "54e8d6bb2d": "Fable",
             "a79c64f87e": "Fable",
-            "c98ea88392": "他のアカウントはありません",
             "d450654fa2": "Claude アカウント",
             "11e2354daf": "Claude 使用ランタイム",
             "3dd7ddfae1": "Claude の詳細とアカウント切り替えを開く",
@@ -4577,6 +4653,7 @@
             "zcodeUsageMenu": "ZCode の使用量",
             "rateLimitResetsAvailable_other": "レート制限リセットが {{count}} 回利用可能",
             "staleCodexSessions_other": "{{count}} 件の Codex セッションがまだ以前のアカウントを使用しています。",
+            "c98ea88392": "他のアカウントはありません",
             "9332ba8684": "切り替え先",
             "4dff061aab": "·",
             "2483c60695": "・・・",
@@ -4928,7 +5005,11 @@
             "update_required": "Update required",
             "update_required_summary": "Wakii のバージョンに互換性がありません",
             "update_required_explanation": "このコンピュータまたはサーバーの Wakii を更新してから、再度接続してください。",
-            "repair": "Re-pair…"
+            "repair": "Re-pair…",
+            "open_settings": "設定を開く…",
+            "server_replaced": "別のサーバー",
+            "server_replaced_summary": "このホストでは、このコンピューターとペアリングしたものとは別の Wakii サーバーが実行されています",
+            "server_replaced_explanation": "Wakii が別の SSH ユーザーとしてホストに接続しているか、サーバーが再インストールされました。「設定」›「リモート Wakii サーバー」でこのサーバーの ⋯ メニューから「登録を解除…」を選び、SSH ホストに接続して現在のサーバーとペアリングしてください。"
           },
           "NativeChatResumeStatusSegment": {
             "tooltip": "中断されたチャットを開いて再開可能",
@@ -5040,6 +5121,12 @@
             },
             "mainWorktree": "メインワークツリー",
             "detached": "分離状態"
+          },
+          "antigravity": {
+            "unknownAccount": "Google アカウント",
+            "accounts": "保存済み Antigravity アカウント",
+            "readAgo": "{{time}} に取得",
+            "notRead": "使用量は不明：未取得"
           }
         }
       },
@@ -5628,6 +5715,7 @@
           "connectHost": "SSH ホストに接続してください"
         },
         "SkillUpdateRow": {
+          "replaceWithWakii": "Wakii のコピーに置き換える（バックアップを保持）",
           "replaceWithWakii": "Wakii のコピーに置き換える（バックアップを保持）",
           "oneLocation": "1 件の場所",
           "manyLocations": "{{value0}} 件の場所",
@@ -6300,13 +6388,13 @@
           "expandAriaLabel": "{{repo}} の非表示のワークツリー一覧を展開",
           "hiding_one": "{{count}} 件のワークツリーを非表示中",
           "hiding_other": "{{count}} 件のワークツリーを非表示中",
-          "hidingInRepo_one": "{{repo}} の {{count}} 件のワークツリーを非表示中",
-          "hidingInRepo_other": "{{repo}} の {{count}} 件のワークツリーを非表示中",
           "keepHiddenAriaLabel_one": "{{repo}} で検出されたワークツリー {{count}} 件を非表示のままにする（プロジェクトメニューから再表示できます）",
           "keepHiddenAriaLabel_other": "{{repo}} で検出されたワークツリー {{count}} 件を非表示のままにする（プロジェクトメニューから再表示できます）",
           "keepHiddenTooltip": "非表示のままにする（プロジェクトメニューから再表示できます）",
           "repoOnHost": "{{repo}}（{{host}}）",
           "moreLocations_other": "ほか {{count}} か所",
+          "hidingInRepo_one": "{{repo}} の {{count}} 件のワークツリーを非表示中",
+          "hidingInRepo_other": "{{repo}} の {{count}} 件のワークツリーを非表示中",
           "b2bc47c080": "さらに多くの場所",
           "f54f2bec5d": "{{value0}} {{value1}} の非表示ワークツリー"
         },
@@ -6348,18 +6436,7 @@
           "newVmRecipe": "新しい VM レシピ",
           "vmRecipe": "VM レシピ",
           "thisRepository": "このリポジトリ",
-          "alwaysTrustRepo": "<repo/> の <code>orca.yaml</code> を常に信頼する",
-          "c494b3ccb1": "で",
-          "79afc6772b": "orca.yaml",
-          "531689199b": "常に信頼する",
-          "bf800b7e04": "。信頼できる場合のみ実行してください",
-          "831f2cd9f0": "あなたのマシン上で動作します",
-          "aa3ffb33fb": "このリポジトリの",
-          "c55beddbf8": "最後に承認してから変更されました。実行前に再確認する",
-          "95bf974a1a": "{{value0}} スクリプト",
-          "9e52effffd": "新規{{value0}}スクリプト",
-          "e4a51dc4b3": "{{value1}} から {{value0}} を実行しますか?",
-          "02b0ede5ad": "{{value0}} の {{value1}} が変更されました — 新規バージョンを実行しますか?"
+          "alwaysTrustRepo": "<repo/> の <code>orca.yaml</code> を常に信頼する"
         },
         "PendingWorktreeRow": {
           "af21e953d1": "ワークツリーの作成をキャンセルする",
@@ -6445,7 +6522,6 @@
           "dcaa645da5": "わかりました"
         },
         "SetupScriptPromptCardViews": {
-          "96a7f4198c": "ローカル設定を保存する",
           "3933401d28": "設定する",
           "31b8b01a45": "設定",
           "4a98f907ae": "再試行",
@@ -6461,12 +6537,21 @@
           "detectedFromSource": "<source>{{source}}</source> から検出",
           "ignoresSharedSetup": "このリポジトリは共有の <yaml>orca.yaml</yaml> セットアップスクリプトを無視します。ローカルコマンドを追加するか、設定でソースを変更してください。",
           "foundSetupCommandIn": "<source>{{source}}</source> でセットアップコマンドが見つかりました。新規ワークツリーで実行するには保存してください。",
+          "reviewSetupScript": "セットアップスクリプトを確認",
+          "96a7f4198c": "ローカル設定を保存する",
           "8349e3fa4c": "。新規ワークツリーに対して実行するために保存します。",
           "b56d1322f7": "セットアップコマンドが見つかりました",
           "660cdc17f8": "セットアップスクリプト。ローカルコマンドを追加するか、設定でソースを変更します。",
           "8f6be51aa1": "orca.yaml",
           "bb879db364": "このリポジトリは共有を無視します",
           "d02e6a42b1": "から検出されました"
+        },
+        "SetupScriptReviewDialog": {
+          "title": "セットアップスクリプトを確認",
+          "description": "保存すると、Wakii が {{repo}} のワークツリーを作成するたびに実行されます。",
+          "setupScript": "セットアップスクリプト",
+          "archiveScript": "アーカイブスクリプト",
+          "save": "ローカル設定を保存する"
         },
         "SidebarFeedbackDialog": {
           "8bf619e4cf": "キャンセル",
@@ -6761,6 +6846,7 @@
           "cliCreated": "Wakii CLI が作成",
           "linkedJira": "リンク済み Jira {{value0}}",
           "openInWakiiBrowser": "Wakii ブラウザで開く",
+          "openInWakiiBrowser": "Wakii ブラウザで開く",
           "e42941631a": "Linear で見る",
           "5e982e6128": "Linear {{value0}}",
           "b22f058067": "GitHub で見る",
@@ -6866,6 +6952,7 @@
           "hideChildWorkspaces_other": "{{count}} 件の子ワークスペースを非表示",
           "childCount_other": "子 {{count}} 件",
           "groupProjectsRemained_other": "グループの削除後も、含まれていた {{count}} 件のプロジェクトのうち {{remaining}} 件が残りました。",
+          "hostServerReplaced": "別のサーバー：登録を解除してから接続",
           "0c6ee14f23": "子供",
           "5fc9d1891b": "削除中…",
           "45fbfe0335": "名前変更",
@@ -7474,6 +7561,8 @@
           "pairingHelpShareComputer": "もう一方のコンピューターで「設定 → リモート Wakii サーバー → このコンピューターを共有」から作成します。",
           "sshImportSynced_other": "{{count}} 台のホストを Wakii に追加しました。",
           "sshConfigPickerInvalidResponse": "SSH 設定のホスト応答が無効です",
+          "nameInWakii": "Wakii での名前",
+          "sshConfigPickerInWakii": "Wakii で",
           "serverName": "サーバー名",
           "pairingCode": "ペアリングコード",
           "pairingHelpPrefix": "実行",
@@ -7665,7 +7754,8 @@
         },
         "repoHeaderProjectActions": {
           "hideNonWakiiWorktrees": "Wakii 以外のワークツリーを非表示にする",
-          "showHiddenWorktrees": "非表示のワークツリーを表示する"
+          "showHiddenWorktrees": "非表示のワークツリーを表示する",
+          "hideNonWakiiWorktrees": "Wakii 以外のワークツリーを非表示にする"
         },
         "useWorktreeCardLinkedDetails": {
           "issueUnavailable": "Issue の詳細を表示できません",
@@ -7724,6 +7814,47 @@
           "needsInput": "入力待ち",
           "running": "実行中",
           "idle": "アイドル"
+        },
+        "WakiiYamlTrustDialog": {
+          "f3e2b868fb": "フックを実行する",
+          "43b7bec4cd": "実行しない",
+          "setupChangedTitle": "{{repo}} のセットアップスクリプトが変更されました。新しいバージョンを実行しますか？",
+          "archiveChangedTitle": "{{repo}} のアーカイブスクリプトが変更されました。新しいバージョンを実行しますか？",
+          "issueCommandChangedTitle": "{{repo}} の Issue コマンドが変更されました。新しいバージョンを実行しますか？",
+          "vmRecipeChangedTitle": "{{repo}} の VM レシピが変更されました。新しいバージョンを実行しますか？",
+          "setupRunTitle": "{{repo}} のセットアップスクリプトを実行しますか？",
+          "archiveRunTitle": "{{repo}} のアーカイブスクリプトを実行しますか？",
+          "issueCommandRunTitle": "{{repo}} の Issue コマンドを実行しますか？",
+          "vmRecipeRunTitle": "{{repo}} の VM レシピを実行しますか？",
+          "setupChangedBody": "<code>orca.yaml</code> は前回の承認後に変更されました。このワークスペースの作成時に実行される前に、再確認してください。",
+          "archiveChangedBody": "<code>orca.yaml</code> は前回の承認後に変更されました。このワークスペースの削除時に実行される前に、再確認してください。",
+          "issueCommandChangedBody": "<code>orca.yaml</code> は前回の承認後に変更されました。リンクされた Issue があるこのワークスペースの起動時に実行される前に、再確認してください。",
+          "vmRecipeChangedBody": "<code>orca.yaml</code> は前回の承認後に変更されました。VM のプロビジョニングに先立って実行される前に、再確認してください。",
+          "setupRunBody": "このリポジトリの <code>orca.yaml</code> は、このワークスペースの作成時にお使いのマシンで実行されます。<repo/> を信頼できる場合のみ実行してください。",
+          "archiveRunBody": "このリポジトリの <code>orca.yaml</code> は、このワークスペースの削除時にお使いのマシンで実行されます。<repo/> を信頼できる場合のみ実行してください。",
+          "issueCommandRunBody": "このリポジトリの <code>orca.yaml</code> は、リンクされた Issue があるこのワークスペースの起動時にお使いのマシンで実行されます。<repo/> を信頼できる場合のみ実行してください。",
+          "vmRecipeRunBody": "このリポジトリの <code>orca.yaml</code> は、VM のプロビジョニング前にお使いのマシンで実行されます。<repo/> を信頼できる場合のみ実行してください。",
+          "newSetupScript": "新しいセットアップスクリプト",
+          "setupScript": "セットアップスクリプト",
+          "newArchiveScript": "新しいアーカイブスクリプト",
+          "archiveScript": "アーカイブスクリプト",
+          "newIssueCommand": "新しい Issue コマンド",
+          "issueCommand": "Issue コマンド",
+          "newVmRecipe": "新しい VM レシピ",
+          "vmRecipe": "VM レシピ",
+          "thisRepository": "このリポジトリ",
+          "alwaysTrustRepo": "<repo/> の <code>orca.yaml</code> を常に信頼する",
+          "c494b3ccb1": "で",
+          "79afc6772b": "orca.yaml",
+          "531689199b": "常に信頼する",
+          "bf800b7e04": "。信頼できる場合のみ実行してください",
+          "831f2cd9f0": "あなたのマシン上で動作します",
+          "aa3ffb33fb": "このリポジトリの",
+          "c55beddbf8": "最後に承認してから変更されました。実行前に再確認する",
+          "95bf974a1a": "{{value0}} スクリプト",
+          "9e52effffd": "新規{{value0}}スクリプト",
+          "e4a51dc4b3": "{{value1}} から {{value0}} を実行しますか?",
+          "02b0ede5ad": "{{value0}} の {{value1}} が変更されました — 新規バージョンを実行しますか?"
         },
         "WorktreeCardReviewDetailSection": {
           "reviewHeader": "{{value0}} #{{value1}}",
@@ -8043,6 +8174,7 @@
           "runCommandDescription": "Enter を押してコマンドを実行します。",
           "4c05b9d7cb": "セットアップ用ターミナルを準備しています。",
           "setupCommandFailed": "セットアップコマンドはコード {{value0}} で終了しました。このエラーは再試行が成功すると解消されます。",
+          "replaceWithWakiiCopy": "Wakii のコピーに置き換える",
           "0b810ec59f": "Enter を押してコマンドを実行します。",
           "817d3f9f18": "コマンドをコピー",
           "a31e2aa302": "コマンドのコピーに失敗しました。",
@@ -8198,9 +8330,9 @@
           "ee110e1830": "デフォルトの基本参照はありません"
         },
         "BrowserDefaultZoomSetting": {
-          "2622126877": "新しく開いたブラウザタブに適用されるズームレベル。",
           "265597101f": "デフォルトのズーム",
           "siteDefault": "まだズームしていないサイトのズーム。",
+          "2622126877": "新しく開いたブラウザタブに適用されるズームレベル。",
           "bbeec087d3": "新しく開いたブラウザタブに適用されます。"
         },
         "BrowserHomePageSetting": {
@@ -8325,7 +8457,7 @@
           "9fd4023db0": "ファイルマネージャーで表示",
           "installFailureUnknownReason": "Wakii は CLI 登録を完了できず、理由を報告しませんでした。",
           "installFailureConflictRemedy": "{{value0}} を削除して、不要になった場合は再度登録してください。",
-          "outsideOrcaDescription": "Wakii のターミナルでは `orca` がすでに使えます。Wakii 以外のターミナルから `orca` を使うにはオンにしてください。",
+          "outsideWakiiDescription": "Wakii のターミナルでは `orca` がすでに使えます。Wakii 以外のターミナルから `orca` を使うにはオンにしてください。",
           "cliSkillTerminalTitle": "CLI スキルのセットアップ",
           "cliSkillTerminalAria": "CLI スキルのインストールターミナル",
           "4c7e3e4c5f": "インストール",
@@ -8712,7 +8844,6 @@
           "9d3e56ca36": "変更を適用する",
           "f96688b6bc": "キャンセル",
           "b7ddae600c": "完了",
-          "e4bda7ce6f": "このシステムには Ghostty 構成が見つかりません。",
           "b58d4c9051": "サポートされていないキー",
           "674b5ccd6b": "インポートする新規設定はありません。現在の設定はすでに一致しています。",
           "a4c5dec640": "更新する設定",
@@ -8721,7 +8852,8 @@
           "2763b0c045": "Ghostty 構成からインポートされる設定を確認します。",
           "d2f33670a9": "Ghostty からインポート",
           "273e7e81fe": "構成",
-          "1f744a72f4": "構成"
+          "1f744a72f4": "構成",
+          "e4bda7ce6f": "このシステムには Ghostty 構成が見つかりません。"
         },
         "WarpThemeImportModal": {
           "title": "Warp からインポート",
@@ -8962,13 +9094,13 @@
           "251b96564a": "検出された・"
         },
         "MobileEmulatorAgentControlRow": {
-          "1861982430": "CLI ステータスの読み込みに失敗しました。",
           "8af7a8bc38": "コマンドは、現在のワークツリーのアクティブなエミュレータをターゲットとします。座標は 0..1 で正規化されます。",
           "c7f3fe0a6e": "よく使うエミュレータコマンド",
           "d94ca6a623": "Agent がモバイルエミュレータ制御を含む Wakii CLI コマンドを使用できるようにします。",
           "67e19ee03c": "Wakii CLI スキル",
           "ff4b7e65d6": "コーディング Agent が Wakii CLI コマンドを使用してアクティブなモバイルエミュレータを制御できるようにします。",
           "2a674aa810": "Agent モバイルエミュレータ制御",
+          "1861982430": "CLI ステータスの読み込みに失敗しました。",
           "cdeaed9e37": "Wakii CLI を PATH に登録しました。"
         },
         "MobileEmulatorExamples": {
@@ -8984,7 +9116,6 @@
         "MobileEmulatorSettingsPane": {
           "19d39113b6": "コーディング Agent が Wakii CLI コマンドを使用してアクティブなモバイルエミュレータを制御できるようにします。",
           "f2f8d97bb6": "Agent モバイルエミュレータ制御",
-          "143961d031": "デフォルトのデバイス",
           "8aec2f99a0": "エミュレータの利用可能性を更新する",
           "ae1612c58c": "可用性",
           "f9af91ea26": "新規モバイルエミュレータ 操作を表示し、Agent がアクティブなエミュレータに接続できるようにします。",
@@ -8998,6 +9129,7 @@
           "06b06429c6": "Android SDK と iOS シミュレーターのサポートを確認しています。",
           "6d1483d4a0": "1 つのエミュレータデバイスが検出されました。",
           "0a452d4d3b": "{{value0}} エミュレータデバイスが検出されました。",
+          "143961d031": "デフォルトのデバイス",
           "f62a1bb759": "Wakii は、デバイスが検出された後、エミュレータデバイスを自動選択します。",
           "b2fd62ea75": "新規エミュレータタブと Agent 接続コマンドのデフォルトデバイス。自動選択では、すでに実行中のデバイスが優先されます。"
         },
@@ -9044,6 +9176,9 @@
           "diagnosticsCopied": "診断がコピーされました",
           "diagnosticsCopyFailed": "診断情報のコピーに失敗しました",
           "5e2c7a1f84": "スマートフォンでターミナルを使用している間、Wakii はスマートフォンの画面に合わせてターミナルを縮小します。アプリを閉じるか別のアプリに切り替えるときに、アプリをスマートフォンサイズのままにするか (インタラクティブ CLI ツールがリフローしないように)、サイズを変更してデスクトップに戻るかを制御します。バナーの [復元] または [すべて復元] を使用すると、いつでも手動でサイズを変更できます。",
+          "codeRefreshesAutomatically": "コードは自動的に更新されます。コピーしたコードは最大10分間有効です。",
+          "legacyEncryption": "古い暗号化方式を使用しています。このデバイスの Wakii アプリを更新してください。",
+          "olderPairingMethod": "古いペアリング方式を使用しています。この電話の Wakii アプリを更新してください。",
           "relayDegradedNotice": "Relay に接続できませんでした — このコードは LAN または Tailscale でのみ動作します。再生成してからお試しください。",
           "35100bca5d": "スマートフォンでターミナルを使用している間、Wakii はスマートフォンの画面に合わせてターミナルを縮小します。アプリを閉じるか別のアプリに切り替えるときに、アプリをスマートフォンサイズのままにするか (インタラクティブ CLI ツールがリフローしないように)、サイズを変更してデスクトップに戻るかを制御します。バナーの「このターミナルを復元」または「すべてのターミナルを復元」を使えば、いつでも手動でサイズを変更できます。"
         },
@@ -9442,12 +9577,12 @@
         },
         "RepositorySourceControlAiActionRows": {
           "548a6e1281": "コマンドテンプレート",
-          "2b2f38652b": "カスタムコマンド",
-          "0ffb081b3a": "デフォルトの Agent を使用する",
           "f4310cf63f": "Agent",
           "1cd88d470a": "カスタマイズ",
           "403876bb48": "グローバルを使用する",
           "f0aa2cfaea": "操作レシピ",
+          "2b2f38652b": "カスタムコマンド",
+          "0ffb081b3a": "デフォルトの Agent を使用する",
           "7a3a8e431d": "CLI 引数"
         },
         "RepositorySourceControlAiCustomCommand": {
@@ -9493,12 +9628,14 @@
           "6f6d5188ed": "{{value0}}を取り消す",
           "434e4a6af6": "現在のリンク",
           "df142657a5": "まだ使用されていません",
+          "olderPairingMethod": "古いペアリング方式を使用しています。このリンクを使用しているデバイスの Wakii を更新してください。",
           "b18d1764ef": "最後に使用したのは {{value0}}",
           "linkName": "リンク · {{value0}}",
           "activeLinks": "有効なリンク",
           "noActiveLinks": "有効なリンクはありません。",
           "createdAt": "作成 {{value0}}",
           "revoke": "取り消す",
+          "legacyEncryption": "前回は古い暗号化方式で使用されました。このリンクを使用している環境の Wakii を更新してください。",
           "8b82879581": "アクティブな許可を持っている人は誰でも、許可を取り消すまで接続できます。共有アクセスを取り消すと、アクティブなクライアントはただちに切断されます。",
           "68ec21309f": "アクセスを取り消す",
           "87b16cd11d": "作成日時",
@@ -9558,6 +9695,7 @@
           "removeDefaultServerDescription": "このサーバーは新しいプロジェクトの既定のホストです。削除する前に「新しいプロジェクトを開く場所」で別のものを選んでください。既存のセッションはそのままです。",
           "connectedNewProjectsHint": "{{value0}} に接続しました。新しいプロジェクトを既定でそこに作成するには、「新しいプロジェクトを開く場所」で選択してください。",
           "removeDefaultServerBlocked": "このサーバーは新しいプロジェクトの既定のホストです。削除する前に「新しいプロジェクトを開く場所」で別のものを選んでください。",
+          "serverReplaced": "{{value0}} はこのコンピューターとペアリングした Wakii サーバーではありません。Wakii が別の SSH ユーザーとして接続しているか、サーバーが再インストールされました。ここで ⋯ メニューから「登録を解除…」を選び、SSH ホストに接続して現在のサーバーとペアリングしてください。",
           "aeb26635d2": "{{value0}} を削除",
           "84b9b2be05": "ブラウザまたは別の Wakii クライアントが接続できるように、取り消し可能なアクセス許可を作成します。",
           "6e1280ca55": "この Wakii サーバーを共有する",
@@ -9663,6 +9801,8 @@
           "accessLinkLabel": "アクセスリンク",
           "accessLinkHelp": "もう一方の Wakii の「サーバーを追加」に貼り付けます。",
           "staleAddressCreate": "接続アドレスが変わりました。{{address}} 用の新しいリンクを作成してください。",
+          "linkExpired": "リンクの有効期限が切れました",
+          "unusedLinkExpires": "未使用のリンクは {{time}} に期限切れになります",
           "849825e829": "このペアリング URL を別の Wakii クライアントに貼り付けます。",
           "2e5c4e3c93": "別の Wakii クライアントをペアリングする",
           "6b9ca3e69b": "ブラウザで開く",
@@ -9939,11 +10079,12 @@
           "removing": "削除中…",
           "testing": "テスト中…",
           "select": "{{label}} を選択",
-          "wakiiServer": "Wakii サーバー",
+          "orcaServer": "Wakii サーバー",
           "moreActions": "{{label}} のその他の操作",
           "testConnection": "接続をテスト",
           "edit": "編集…",
           "remove": "削除…",
+          "wakiiServer": "Wakii サーバー",
           "0e53e9f8e8": "テスト",
           "7f7b3d7ab4": "ターゲットの削除",
           "3d21a22d0e": "ターゲットの削除",
@@ -12314,7 +12455,14 @@
               "micInput": "入力",
               "micDevice": "デバイス",
               "micAirpods": "エアポッド",
-              "micDefault": "システムのデフォルト"
+              "micDefault": "システムのデフォルト",
+              "dictationLanguageTitle": "音声入力の言語",
+              "dictationLanguageDescription": "話す言語を音声モデルに伝えます。",
+              "dictationLanguageKeyword": "言語",
+              "modelUnloadTitle": "音声モデルの解放",
+              "modelUnloadDescription": "ローカル音声モデルをメモリから解放するタイミングを選びます。",
+              "modelUnloadKeyword": "解放",
+              "modelMemoryKeyword": "メモリ"
             }
           }
         },
@@ -12333,7 +12481,8 @@
                   "supportedAgents": "このレシピでサポートされている Agent: {{value0}}。",
                   "unsupportedSavedAgent": "{{value0}} はこのテキスト生成レシピを実行できません。以下からサポートされている Agent のいずれかを選択してください。",
                   "resolveComments": "選択した未解決の PR または MR コメントから Agent を開始します。",
-                  "fixPushFailure": "pre-pushフックまたはgit pushが失敗したときに Agent を起動します。"
+                  "fixPushFailure": "pre-pushフックまたはgit pushが失敗したときに Agent を起動します。",
+                  "commitMessageSharedModel": "PR の詳細、ブランチ名、チャット名も、それぞれのモデルを選択していない場合はこのモデルを使用できます。「デフォルトと同じ」には使用するモデルが表示されます。"
                 }
               }
             }
@@ -12725,14 +12874,21 @@
           "notificationPlayground": "通知プレイグラウンド",
           "notificationPlaygroundDescription": "トーストレイアウト、復元操作、長文コピーの折り返しを確認するための開発専用トリガー。",
           "devOnly": "開発専用",
+          "orcaCloud": "Wakii Cloud",
+          "orcaCloudDescription": "ファーストパーティクラウドサインインの開発者限定プレビュー。本番環境では非表示。開発環境では、ORCA_CLOUD_API_URLとORCA_CLOUD_CLIENT_IDを設定するとサイドバーのアカウント切替にも表示されます。",
+          "orcaCloudStatus": "状態",
+          "orcaCloudSignOut": "サインアウト",
+          "orcaCloudConnect": "プロファイルを接続",
+          "orcaCloudRefresh": "ステータスを更新",
+          "orcaCloudNotConfigured": "ORCA_CLOUD_API_URLとORCA_CLOUD_CLIENT_IDを設定して、この開発ビルドで Wakii Cloudのサインインをプレビューします。",
+          "deleteAnywayClicked": "とにかく削除をクリックしました",
           "wakiiCloud": "Wakii Cloud",
           "wakiiCloudDescription": "ファーストパーティクラウドサインインの開発者限定プレビュー。本番環境では非表示。開発環境では、ORCA_CLOUD_API_URLとORCA_CLOUD_CLIENT_IDを設定するとサイドバーのアカウント切替にも表示されます。",
           "wakiiCloudStatus": "状態",
           "wakiiCloudSignOut": "サインアウト",
           "wakiiCloudConnect": "プロファイルを接続",
           "wakiiCloudRefresh": "ステータスを更新",
-          "wakiiCloudNotConfigured": "ORCA_CLOUD_API_URLとORCA_CLOUD_CLIENT_IDを設定して、この開発ビルドで Wakii Cloudのサインインをプレビューします。",
-          "deleteAnywayClicked": "とにかく削除をクリックしました"
+          "wakiiCloudNotConfigured": "ORCA_CLOUD_API_URLとORCA_CLOUD_CLIENT_IDを設定して、この開発ビルドで Wakii Cloudのサインインをプレビューします。"
         },
         "EphemeralVmRecipeRow": {
           "useInWorkspace": "ワークスペースでの使用"
@@ -12844,6 +13000,7 @@
                 "tickets": "チケット",
                 "issues": "Issue",
                 "skill": "スキル",
+                "orcaLinear": "orca-linear",
                 "wakiiLinear": "orca-linear"
               }
             }
@@ -13001,6 +13158,8 @@
           "titleSystem": "Shift を押しながらクリックすると Web ブラウザで開きます",
           "titleWakii": "Shift を押しながらクリックすると Wakii で開きます",
           "descriptionSystem": "リンクは Wakii で開きます。{{chord}}+クリックすると、システムのブラウザで開きます。",
+          "descriptionWakii": "リンクはシステムのブラウザで開きます。有効にすると、{{chord}}+クリックで Wakii 内蔵のブラウザで開きます。",
+          "titleWakii": "Shift を押しながらクリックすると Wakii で開きます",
           "descriptionWakii": "リンクはシステムのブラウザで開きます。有効にすると、{{chord}}+クリックで Wakii 内蔵のブラウザで開きます。"
         },
         "BrowserLinkRoutingBackgroundSetting": {
@@ -13548,7 +13707,7 @@
           "signInRequired": "アーティファクトをアップロードして管理するには、サインインが必要です。",
           "openArtifactsDescription": "アカウントを通じて共有されたリンクを表示および削除します。"
         },
-        "wakiiAccount": {
+        "orcaAccount": {
           "connected": "接続済み",
           "reconnectRequired": "セッションの有効期限が切れました。クラウド機能を使用するには、再度サインインします。",
           "unavailable": "このビルドでは Wakii サインインは利用できません。",
@@ -13821,12 +13980,14 @@
             "confirmForget": "このデスクトップから登録を解除",
             "keepLinked": "リンクを維持",
             "forgetDescription": "ホストに接続せずに、このサーバーのリンクをここで解除します。ホストが復帰した場合、サーバーはまだそこで動作している可能性があります。",
-            "wakiiVersion": "このホストの Wakii: {{version}}",
-            "stopOrcaDescription": "SSH ホスト上の Wakii を停止し、この一覧から削除します。",
+            "orcaVersion": "このホストの Wakii: {{version}}",
+            "stopWakiiDescription": "SSH ホスト上の Wakii を停止し、この一覧から削除します。",
             "updateWakiiOnHost": "このホストの Wakii を更新",
             "updateAnyway": "それでも更新",
             "notNow": "後で",
-            "forceUpdate": "このホストでターミナルが実行中です。更新中も実行は続き、Wakii のサーバーが再起動するとペインが再接続されます。"
+            "forceUpdate": "このホストでターミナルが実行中です。更新中も実行は続き、Wakii のサーバーが再起動するとペインが再接続されます。",
+            "wakiiVersion": "このホストの Wakii: {{version}}",
+            "updateWakiiOnHost": "このホストの Wakii を更新"
           },
           "description": "Wakii は空の SSH ホストに自身をインストールし、常に最新の状態を保ちます。",
           "deploy": {
@@ -14125,7 +14286,8 @@
           "fromConfig": "~/.ssh/config から",
           "filteredCount": "{{total}} 件中 {{count}} 件",
           "selectManualGroup": "Wakii で追加したホストをすべて選択",
-          "selectConfigGroup": "~/.ssh/config のホストをすべて選択"
+          "selectConfigGroup": "~/.ssh/config のホストをすべて選択",
+          "addedInWakii": "Wakii で追加"
         },
         "sshBulkRemove": {
           "removedCount": "{{count}} 件を削除",
@@ -14260,13 +14422,16 @@
         "AppearanceThemeControl": {
           "useTerminalTheme": "このテーマのターミナル配色を使う",
           "matchTerminal": "ターミナルに合わせる",
-          "dynamic": "動的"
+          "dynamic": "動的",
+          "searchThemes": "テーマを検索…",
+          "noThemes": "検索に一致するテーマはありません。"
         },
         "AppearanceInterfaceSection": {
           "pluginIconTheme": {
             "title": "アイコンテーマ",
             "description": "有効なプラグインのファイルとフォルダーのアイコンです。",
-            "builtIn": "組み込み"
+            "builtIn": "組み込み",
+            "search": "アイコンテーマを検索…"
           },
           "lightTheme": "ライトテーマ",
           "darkTheme": "ダークテーマ",
@@ -14329,7 +14494,10 @@
           "newerBody": "表示中にカタログが更新されました。",
           "showNewer": "新しい版を表示",
           "newerTitle": "新しいバージョンがあります",
-          "alsoListedBy": "{{value0}} にも掲載されています。アップデートはインストール元のカタログからのみ届きます。切り替えるには、削除してから再インストールしてください。"
+          "alsoListedBy": "{{value0}} にも掲載されています。アップデートはインストール元のカタログからのみ届きます。切り替えるには、削除してから再インストールしてください。",
+          "backToPlugin": "戻る",
+          "needsWakiiTitle": "Wakii {{value0}} 以降が必要です",
+          "needsWakiiBody": "現在は Wakii {{value0}} です。"
         },
         "PluginDetailSections": {
           "typeLanguagePack": "表示言語",
@@ -14381,7 +14549,9 @@
           "reviewUpdate": "アップデートを確認",
           "dataLoadFailed": "ファイルを読み込めませんでした",
           "updateNeedsReview": "アップデート {{value0}} のレビューが必要です",
-          "updatedTo": "{{value0}} にアップデート済み"
+          "updatedTo": "{{value0}} にアップデート済み",
+          "bundledWithWakii": "Wakii に同梱",
+          "needsWakii": "Wakii {{value0}} が必要"
         },
         "PluginSettingsOverview": {
           "offTitle": "プラグインはオフです"
@@ -14423,7 +14593,8 @@
           "newShortcuts": "キーボードショートカット",
           "sourceMoved": "新しいソース: {{value0}} (以前: {{value1}})",
           "update": "アップデート",
-          "review": "確認"
+          "review": "確認",
+          "needsWakii": "Wakii {{value0}} 以降が必要です"
         },
         "PluginDetailInfo": {
           "previous": "以前のバージョン",
@@ -14568,7 +14739,8 @@
           "oneDescription": "公開元: {{value0}}。確認するまで更新されません。",
           "manyDescription": "確認するまで更新されません。",
           "review": "確認",
-          "dismiss": "閉じる"
+          "dismiss": "閉じる",
+          "movedInstalled": "確認するまでオフのままです。"
         },
         "PluginInstallTrustDialog": {
           "titleFolder": "このフォルダーを信頼できることを確認してください",
@@ -14602,6 +14774,51 @@
         },
         "PluginContributionActionNewFile": {
           "create": "作成"
+        },
+        "SettingsSearchableSelect": {
+          "noMatches": "一致する項目がありません。"
+        },
+        "PluginAuthor": {
+          "publisher": "公開元",
+          "catalogByline": "{{catalog}} による掲載名：{{publisher}}",
+          "publisherByline": "公開元：{{publisher}}",
+          "declaredByline": "申告された公開元：{{publisher}}",
+          "catalogClaim": "{{catalog}} に掲載された公開元です。作成者は検証されていません。",
+          "unnamedCatalogClaim": "カタログに掲載された公開元です。作成者は検証されていません。",
+          "gitClaim": "Wakii がリポジトリ URL から判断した公開元です。作成者は検証されていません。",
+          "unknownClaim": "公開元の情報源は不明です。作成者は検証されていません。",
+          "manifestClaim": "プラグインが申告した公開元です。作成者は検証されていません。",
+          "shownPluginCount_one": "これを含む {{count}} 件の一致するプラグインを表示",
+          "shownPluginCount_other": "これを含む {{count}} 件の一致するプラグインを表示",
+          "samePublisher": "{{value0}} として掲載された他のプラグイン"
+        },
+        "wakiiAccount": {
+          "connected": "接続済み",
+          "reconnectRequired": "セッションの有効期限が切れました。クラウド機能を使用するには、再度サインインします。",
+          "unavailable": "このビルドでは Wakii サインインは利用できません。",
+          "signedOut": "サインインして、Artifacts や Wakii Relay などのクラウド機能を使用して Wakii を拡張します。",
+          "checking": "アカウントのステータスを確認しています…",
+          "account": "Wakii アカウント",
+          "signOut": "サインアウト",
+          "signInAgain": "再度サインインしてください",
+          "signIn": "Wakii にサインインする",
+          "title": "Wakii アカウント",
+          "description": "作業を即座に共有し、どこにいても Wakii Mobile からデスクトップにアクセスできます。",
+          "searchDescription": "Artifacts と Wakii Relay で使用されるアカウントにサインインまたはサインアウトします。",
+          "benefitsTitle": "アカウントに含まれています",
+          "artifactsTitle": "成果物の共有",
+          "artifactsDescription": "HTML ファイルと Markdown ファイルを公開し、Wakii からのすべての共有リンクを管理します。",
+          "relayTitle": "Wakii リレー",
+          "relayDescription": "Wakii Mobile をモバイル回線でも、どの Wi-Fi からでも、このデスクトップに接続します。",
+          "skillsTitle": "スキルの共有",
+          "skillsDescription": "1 つのスキルまたはスキルセット全体を非公開リンクで共有し、使用するマシンにインストールします。",
+          "keywordAccount": "アカウント",
+          "keywordLogin": "ログイン",
+          "keywordLogout": "ログアウト",
+          "keywordSignIn": "サインイン",
+          "keywordSignOut": "サインアウト",
+          "keywordRelay": "リレー",
+          "keywordCloud": "雲"
         },
         "AgentLocationSetting": {
           "92f4238f1a": "WSL のデフォルト",
@@ -14839,7 +15056,6 @@
           },
           "GitHistoryPanel": {
             "cf7cad58d2": "まだコミットはありません",
-            "781a8bcf7b": "グラフを読み込んでいます…",
             "d0fb0f4bf2": "コミットを更新する",
             "9f7535d22b": "Ref は、そのコミットそのものを指すブランチ名またはタグ名です。これらは、Git にコミットの名前付き参照がある場合にのみ表示されます。",
             "9289ba0cb9": "リファレンスとは何ですか?",
@@ -14847,6 +15063,7 @@
             "8232c8b2f2": "commit {{value0}}: {{value1}} を開く",
             "e5e81e59a6": "コミットのサイズ変更",
             "6d1e0a7c3b": "コミットファイルを読み込めませんでした",
+            "781a8bcf7b": "グラフを読み込んでいます…",
             "9a8b85882d": "読み込み中",
             "62e685d5ec": "idle",
             "111e1d0db4": "エラー"
@@ -15225,6 +15442,7 @@
             "markResolved": "解決済みとしてマーク",
             "keepFile": "ファイルを残す",
             "keepDeletion": "削除を維持",
+            "refreshAll": "すべて更新",
             "413a3ba113": "競合",
             "3278b2767b": "進んでいる",
             "783a808870": "閉じる",
@@ -15328,7 +15546,6 @@
           "checks": {
             "panel": {
               "content": {
-                "3916814392": "遅れ (ベースコミット:",
                 "755be805f6": "コメントはありません",
                 "751f7c6e5c": "ソースごとに最初の 100 件のコメントを表示",
                 "94557d68e2": "コメント",
@@ -15430,6 +15647,7 @@
                   "merge": "マージ",
                   "cherryPick": "チェリーピック"
                 },
+                "3916814392": "遅れ (ベースコミット:",
                 "0fc6f743b3": "による",
                 "9ad98f2a17": "保留中",
                 "5e52f4ef7f": "失敗",
@@ -15452,9 +15670,9 @@
               },
               "empty": {
                 "state": {
-                  "3322603418": "PR の状態を取得できません",
                   "05e4aec17b": "{{value0}} チェックは操作の完了後に利用可能になります",
                   "d77c513c1e": "{{value0}} が進行中です",
+                  "3322603418": "PR の状態を取得できません",
                   "5b0cfae9a5": "{{value0}} を作成してチェックとレビューを開始します。",
                   "13e1c7d5ed": "{{value0}} が見つかりませんでした",
                   "d372072df1": "現在のレート制限予算により GitHub の更新が一時停止されています",
@@ -15601,7 +15819,14 @@
                   "body": "このリポジトリプロバイダーは、Wakii からの {{reviewLabel}} の作成をサポートしていません。"
                 }
               },
-              "loadFailedOnMachine": "{{machine}} から読み込めませんでした: {{detail}}"
+              "loadFailedOnMachine": "{{machine}} から読み込めませんでした: {{detail}}",
+              "runTime": {
+                "justNow": "たった今",
+                "started": "{{time}} に開始",
+                "finished": "{{time}} に完了",
+                "notLatestCommitDetail": "最新ではなくコミット {{sha}} で実行",
+                "notLatestCommit": "以前のコミット"
+              }
             }
           },
           "gitlab": {
@@ -15694,9 +15919,9 @@
                     },
                     "d481ab22f9": "保存された AI Agent は使用できません。[起動のカスタマイズ] から別の Agent を選択してください。",
                     "9bbd9077a2": "有効な AI Agent がありません。[設定] で Agent を構成してください。",
-                    "5540ff50cc": "Agent 起動コマンドを構築できませんでした。",
                     "216f762bd7": "ワークスペースの接続を解決できません。",
-                    "success": "{{value0}}の失敗に対してAIAgent を起動しました。"
+                    "success": "{{value0}}の失敗に対してAIAgent を起動しました。",
+                    "5540ff50cc": "Agent 起動コマンドを構築できませんでした。"
                   }
                 },
                 "commit": {
@@ -16188,6 +16413,7 @@
             "openLog": "ログを開く",
             "revealLog": "ログを表示",
             "openWorkingDirectory": "作業ディレクトリを開く",
+            "revealArtifactsFolder": "成果物フォルダを表示",
             "copySessionId": "セッション ID をコピー",
             "copyLogPath": "ログパスをコピー",
             "messageCount": "{{value0}} 件のメッセージ",
@@ -16238,9 +16464,9 @@
             "f8a2c4d1e0": "エクスプローラー検索モード"
           },
           "GitHistoryCommitFiles": {
-            "a1b2c3d4e5": "ファイルを読み込み中…",
             "b2c3d4e5f6": "このコミットにはファイルの変更がありません",
-            "c3d4e5f6a7": "すべての変更をまとめて開く"
+            "c3d4e5f6a7": "すべての変更をまとめて開く",
+            "a1b2c3d4e5": "ファイルを読み込み中…"
           },
           "GitHistoryRow": {
             "2f9c41ab07": "commit{{value0}}のファイルを表示: {{value1}}",
@@ -16617,13 +16843,13 @@
           "ae3b00ca82": "GitHub タスクをセットアップする",
           "ff92d15436": "Wakii は、Agent の作業が完了したとき、またはサポートが必要になったときに通知します。",
           "b054332836": "通知を設定する",
-          "04ae28d8ca": "何時間も眺めていたくなるテーマを選んでください。",
           "f396db9f20": "まるで家にいるような気分にさせてくれる",
-          "322fc50a18": "Wakii はすべての CLI Agent で動作します。最もよく使うものを選択してください。いつでも切り替えられます。",
           "198b148b3c": "デフォルトの Agent を選択",
           "windowsTerminalTitle": "Windows ターミナルの既定値を設定",
           "windowsTerminalSubtitle": "新規ペインで使う既定のシェルと、ターミナルでの右クリックの動作を選びます。",
           "stepOfTotal": "{{current}} / {{total}}",
+          "04ae28d8ca": "何時間も眺めていたくなるテーマを選んでください。",
+          "322fc50a18": "Wakii はすべての CLI Agent で動作します。最もよく使うものを選択してください。いつでも切り替えられます。",
           "4db04f2f57": "の",
           "a5e5da02f7": "連携",
           "35bbaf5ae0": "通知",
@@ -17104,9 +17330,9 @@
             "3f4ca29961": "フローティングワークスペースを最大化する",
             "1c79cba25d": "フローティングワークスペースを復元する",
             "648352c51f": "フローティングワークスペースで {{value0}} を開く",
-            "82da3701e7": "{{value0}} の起動コマンドを作成できませんでした。",
             "109870e023": "最大化",
             "b5686fee1e": "復元",
+            "82da3701e7": "{{value0}} の起動コマンドを作成できませんでした。",
             "1e502f1284": "オープン"
           }
         }
@@ -17134,8 +17360,6 @@
           "AiCommitPrSettingsCard": {
             "8d4152701a": "例: ollama run llama3.1 {{value0}}",
             "9ee54037a4": "カスタムコマンド",
-            "4b2fc4b80c": "考える努力",
-            "be8917699e": "モデル",
             "560d4feb00": "カスタム",
             "29d119fe95": "Agent",
             "f9382b48a1": "AI 著者を有効にする",
@@ -17143,6 +17367,8 @@
             "bd14e9c42a": "未設定",
             "1f9468c5c9": "{{value0}} はサポートされていません",
             "unsupportedAgent": "{{agent}} はサポートされていません。Claude、Codex、カスタムのいずれかを選択してください。",
+            "4b2fc4b80c": "考える努力",
+            "be8917699e": "モデル",
             "4d9b6d84df": "サポートされていません。Claude、Codex、またはカスタムを選択します。"
           },
           "BrowserAnimatedVisual": {
@@ -17326,7 +17552,7 @@
                   "6d2b0a84e1": "このビルドでは利用できません",
                   "needsMacAccess": "macOS のアクセス許可が必要",
                   "notInstalled": "未インストール",
-                  "requiresOrcaDesktop": "Wakii Desktop が必要"
+                  "requiresWakiiDesktop": "Wakii Desktop が必要"
                 }
               }
             }
@@ -17612,9 +17838,9 @@
                 "06e10d7356": "エミュレータをシャットダウンする",
                 "e7a0d1897e": "ホーム",
                 "6bd8dff42a": "回転",
-                "3d836b879c": "エミュレータの選択",
                 "81b3571a07": "接続",
-                "868c0f2938": "処理中…"
+                "868c0f2938": "処理中…",
+                "3d836b879c": "エミュレータの選択"
               }
             },
             "screen": {
@@ -18684,13 +18910,24 @@
       "dictation": {
         "DictationController": {
           "de136f1199": "音声エラー: {{value0}}",
-          "7afff43472": "ディクテーションは終了しましたが、テキストフィールドにフォーカスがありませんでした。",
           "55127a3706": "ディクテーションが失敗しました: {{value0}}",
           "bb7f599ee7": "設定を開く",
           "2d5b9fabf9": "マイクへのアクセスが拒否されました。システム設定でアクセスを許可し、Wakii を再起動。",
+          "noModel": "音声モデルが選択されていません。設定 > 音声 からダウンロードしてください。",
+          "disabled": "音声ディクテーションは無効です。設定 > 音声 で有効にしてください。",
+          "notReady": "音声モデルの準備ができていません。設定 > 音声 からダウンロードしてください。",
+          "unknownModel": "選択したモデルは使用できなくなりました。設定 > 音声 で別のモデルを選択してください。",
           "5d2c3e7ae3": "音声が検出されませんでした。",
           "micFallback": "選択したマイクが使用できません。システムのデフォルトを使用します。",
-          "micDisconnected": "マイクが接続されていません。ディクテーションが停止しました。"
+          "micDisconnected": "マイクが接続されていません。ディクテーションが停止しました。",
+          "cloudLimitReached": "クラウドの10分の上限に達したため、ディクテーションが停止しました。",
+          "stoppedAfterSilence": "1分間音声がなかったため停止しました。",
+          "7afff43472": "ディクテーションは終了しましたが、テキストフィールドにフォーカスがありませんでした。"
+        },
+        "dictation-transcript-delivery": {
+          "copiedAfterFailedInsert": "音声入力を挿入できなかったため、クリップボードにコピーしました。",
+          "copiedWithoutTarget": "テキストフィールドにフォーカスがなかったため、音声入力をクリップボードにコピーしました。",
+          "lost": "音声入力を挿入もコピーもできませんでした。"
         },
         "DictationIndicator": {
           "335e1bc6cb": "ディクテーションを停止する",
@@ -18698,7 +18935,8 @@
           "f082d0cb9d": "処理中…",
           "3de5a129e7": "聞き取り中",
           "4977162383": "音量が大きすぎます",
-          "25f2b7a6a5": "発話中"
+          "25f2b7a6a5": "発話中",
+          "loadingModel": "音声モデルを読み込み中…"
         }
       },
       "dashboard": {
@@ -18934,6 +19172,8 @@
               "25349b66fc": "新規 Markdown ファイル",
               "784812ca24": "アクティブなワークスペースでブラウザタブを開きます。",
               "892bfa9339": "新規ブラウザタブ",
+              "splitChatRight": "右の分割チャット",
+              "splitChatDown": "チャットを下に分割",
               "verbs": {
                 "newBrowser": "新規ブラウザ",
                 "newBrowserTab": "新規ブラウザタブ",
@@ -18947,6 +19187,10 @@
                 "newTerminal": "新規ターミナル",
                 "newTerminalTab": "新規ターミナルタブ",
                 "newShell": "新規シェル",
+                "splitChatRight": "チャットを右に分割",
+                "splitChatDown": "チャットを分割する",
+                "chatPaneRight": "チャットペイン右",
+                "chatPaneBelow": "下のチャットペイン",
                 "terminalTab": "ターミナルタブ",
                 "createWorktree": "ワークツリーを作成する",
                 "addWorktree": "ワークツリーを追加",
@@ -18957,18 +19201,12 @@
                 "trashWorktree": "ワークツリーをゴミ箱へ移動",
                 "addQuickCommand": "クイックコマンドを追加",
                 "newQuickCommand": "新規クイックコマンド",
-                "splitChatRight": "チャットを右に分割",
                 "newChatRight": "右に新しいチャット",
-                "chatPaneRight": "チャットペイン右",
-                "splitChatDown": "チャットを分割する",
                 "newChatBelow": "下に新しいチャット",
-                "chatPaneBelow": "下のチャットペイン",
                 "moveChatRight": "チャットを右に移動",
                 "moveChatDown": "チャットを下に移動"
               },
-              "splitChatRight": "右の分割チャット",
               "splitChatRightDescription": "右側の分割ペインで新しいチャットを開きます。",
-              "splitChatDown": "チャットを下に分割",
               "splitChatDownDescription": "下の分割ペインで新しいチャットを開きます。"
             }
           },
@@ -19158,6 +19396,7 @@
             "appearanceLight": "ライト",
             "appearanceDark": "ダーク",
             "zoomPercent": "ズーム {{value0}}%",
+            "appearanceMatchWakii": "Wakii に合わせる",
             "6aa42813e4": "{{value1}}{{value2}} から {{value0}} Cookie をインポートしました。"
           },
           "GrabConfirmationSheet": {
@@ -19341,6 +19580,9 @@
           "freshEachRun": "実行ごとに新規作成",
           "precheckEnabled": "有効、{{timeout}}",
           "precheckNone": "なし",
+          "migrate": "移行",
+          "migrateNotice": "{{host}} は新しいリモートホストにアップグレードされました。実行を続けるには、この自動化を移行してください。",
+          "needsMigration": "移行が必要",
           "007c8ad874": "プロンプト",
           "de0fedac06": "実行ごとの新規",
           "51a470b966": "ssh"
@@ -19440,7 +19682,6 @@
           "5ad314118e": "セッション"
         },
         "AutomationsPage": {
-          "2695883141": "削除",
           "c3a28c9793": "実行を表示するオートメーションを選択します。",
           "295698292f": "再実行",
           "0e110a3469": "実行履歴",
@@ -19492,6 +19733,8 @@
           "noRunUsageYet": "まだ実行の使用量がありません",
           "noWorkspace": "ワークスペースなし",
           "latestSavedOutput": "最新の保存済み出力",
+          "fullOutputUnavailable": "完全な出力を読み込めませんでした。",
+          "retryFullOutput": "再試行",
           "backToList": "すべての自動化",
           "tableName": "名前",
           "tableProject": "プロジェクト",
@@ -19506,6 +19749,7 @@
           "deleteAutomationDescription": "<name/> とその実行履歴を削除します。過去の実行で作成されたワークスペースは削除されません。",
           "deleteExternalAutomationDescription": "<host/> 上の <provider/> から <name/> を削除します。",
           "runUsageSummaryTokens_other": "推定 {{cost}} · {{tokens}} トークン",
+          "2695883141": "削除",
           "97ff587ee3": "このソースに接続すると、リモートプロファイル内の Hermes オートメーションを確認できます。",
           "aaa007846f": "ソースが利用できない",
           "82eb6cb933": "ソース",
@@ -19873,6 +20117,9 @@
         "automationTargetAvailability": {
           "hostMismatch": "保存された実行ホストが、このプロジェクトの設定と一致しなくなりました。"
         },
+        "launchSettings": {
+          "needsFreshSession": "起動設定を使うには、実行ごとに新しいセッションが必要です。"
+        },
         "ExternalAutomationRunTable": {
           "0ba9c0a95c": "次回実行ページ",
           "52d468a0b8": "前回の実行ページ",
@@ -20137,6 +20384,10 @@
           "actionsUnavailable": "このクライアントではプラグイン操作を利用できません。",
           "messageTooLarge": "メッセージがサイズ制限を超えています。",
           "tooManyRequests": "リクエストが多すぎます。"
+        },
+        "FolderWorkspaceSourceControl": {
+          "openWorktree": "このワークツリーを開く",
+          "reconnect": "再接続して、このワークツリーの変更を表示してください。"
         }
       },
       "link": {
@@ -20147,7 +20398,7 @@
               "preview": "プレビュー",
               "title": "ターミナルのリンクを Wakii のブラウザで開きますか？",
               "description": "ターミナルのリンクを Wakii のブラウザで開くか、システムブラウザを使い続けます。",
-              "wakii": {
+              "orca": {
                 "button": "Wakii で開く",
                 "note": "Wakii はインポート済み Cookie を使ってログイン済みサイトを開けます。"
               },
@@ -20169,9 +20420,16 @@
               "keep": {
                 "title": "ターミナルのリンクを Wakii のブラウザで開き続けますか？",
                 "description": "またはシステムブラウザを既定で使用します。",
+                "orca": {
+                  "button": "Wakii のままにする"
+                },
                 "wakii": {
                   "button": "Wakii のままにする"
                 }
+              },
+              "wakii": {
+                "button": "Wakii で開く",
+                "note": "Wakii はインポート済み Cookie を使ってログイン済みサイトを開けます。"
               }
             }
           }
@@ -20365,7 +20623,7 @@
           "copy": "コピー"
         }
       },
-      "wakii": {
+      "orca": {
         "profiles": {
           "signout": {
             "confirm": {
@@ -20988,7 +21246,43 @@
           "cancel": "キャンセル",
           "add": "カタログを追加",
           "body": "リンクがこのカタログの {{value0}} の表示を求めています。カタログは信頼できる相手からのものだけを追加してください。"
+        },
+        "pluginNameDisambiguation": {
+          "nameWithPublisher": "{{value0}}（{{value1}}）"
         }
+      },
+      "agent-workspace-trust-decision": {
+        "prompt-title": "{{repo}} を Agent 用に信頼しますか？",
+        "prompt-description": "Claude Code や Codex などの Agent は、プロジェクト独自の Agent 設定とフック（コマンドを実行できます）を読み込む前に「Do you trust this folder?」と確認します。Wakii がこのリポジトリのすべてのワークツリーで代わりに「はい」と答えることができます。",
+        "prompt-remembered": "Wakii はこのリポジトリへの回答を記憶します。リポジトリの設定で変更できます。",
+        "trust-repository": "リポジトリを信頼",
+        "let-agents-ask": "Agent に確認させる",
+        "setting-title": "Agent のフォルダー信頼",
+        "setting-description": "このリポジトリのワークツリーで Wakii が起動した Agent が「Do you trust this folder?」の確認を省略し、プロジェクトの Agent 設定とフックをすぐに読み込むかどうかを指定します。",
+        "setting-undecided": "まだ決めていません。次にここで Agent を起動したときに Wakii が確認します。",
+        "setting-global-off": "Agent 設定でフォルダーの信頼がオフになっているため、Agent は常に確認します。",
+        "keyword-trust": "信頼",
+        "keyword-hooks": "フック"
+      },
+      "wakii": {
+        "profiles": {
+          "signout": {
+            "confirm": {
+              "title": "Wakii からログアウトしますか？",
+              "description": "このデバイスで Wakii からログアウトします。ローカルのプロジェクトとワークツリーには影響しません。",
+              "cancel": "キャンセル",
+              "action": "サインアウト"
+            }
+          }
+        }
+      },
+      "WakiiSignInProgress": {
+        "waiting": "ブラウザでのサインインを待っています",
+        "copyLink": "サインインリンクをコピー",
+        "copied": "サインインリンクをコピーしました",
+        "copyFailed": "リンクをコピーできませんでした。",
+        "signingIn": "サインイン中…",
+        "cancel": "キャンセル"
       }
     },
     "i18n": {
@@ -21161,7 +21455,32 @@
           "system": "OS に合わせる",
           "dark": "目にやさしい",
           "light": "明るく鮮明"
-        }
+        },
+        "looks": {
+          "activeNow": "現在",
+          "browsePlugins": "プラグインを見る",
+          "browseThemePlugins": "テーマプラグインを見る",
+          "colorMode": "カラーモード",
+          "colorModeCaption": "ライト、ダーク、または OS に合わせる。",
+          "darkLook": "ダークルック",
+          "darkLooks": "ダークルック",
+          "lightLook": "ライトルック",
+          "lightLooks": "ライトルック",
+          "moreThemes": "その他のテーマ",
+          "next": "その他のルック",
+          "orcaDark": "Wakii ダーク",
+          "orcaLight": "Wakii ライト",
+          "pluginsHint": "その他のテーマはプラグインとして入手できます。",
+          "previous": "前のルック",
+          "showsWhenDark": "システムがダークのときに表示",
+          "showsWhenLight": "システムがライトのときに表示",
+          "slotLabel": "編集するルック",
+          "sourceBuiltIn": "組み込み",
+          "sourceCommunity": "ターミナルパレット",
+          "themes": "テーマ",
+          "themesCaption": "任意。アプリテーマやターミナルパレットでさらにカスタマイズできます。"
+        },
+        "subtitle": "ライトかダークを選び、必要ならテーマも選びましょう。どちらも設定からいつでも変更できます。"
       },
       "integrations": {
         "capabilities": {
@@ -21179,6 +21498,10 @@
       "reasoning": "推論",
       "contextMenu": {
         "copyWakiiSessionId": "Wakii セッション ID をコピー",
+        "orcaSessionIdCopied": "Wakii セッション ID をコピーしました",
+        "orcaSessionIdCopyFailed": "Wakii セッション ID をコピーできませんでした",
+        "orcaSessionIdTooltip": "このチャットに対する Wakii の ID です。Agent CLI 独自のセッション ID とは別のものです。Agent は Wakii を通じて互いを指すときにこれを使います。",
+        "copyWakiiSessionId": "Wakii セッション ID をコピー",
         "wakiiSessionIdCopied": "Wakii セッション ID をコピーしました",
         "wakiiSessionIdCopyFailed": "Wakii セッション ID をコピーできませんでした",
         "wakiiSessionIdTooltip": "このチャットに対する Wakii の ID です。Agent CLI 独自のセッション ID とは別のものです。Agent は Wakii を通じて互いを指すときにこれを使います。"
@@ -21186,6 +21509,7 @@
       "failureWords": {
         "theAgent": "Agent",
         "providerStartFailed": "{{agent}} は起動が完了する前に停止しました。",
+        "savedConversationMissing": "{{agent}} はこのチャットの保存された会話を見つけられませんでした。",
         "runCommandAgain": "/{{command}} をもう一度実行してください。",
         "sendToTryAgain": "もう一度試すには、メッセージを送信してください。",
         "sendAgainToTryOnceMore": "メッセージをもう一度送信して、再度お試しください。",
@@ -21239,6 +21563,7 @@
         "attachmentNotAFile": "このメッセージの画像がファイルではないため、メッセージは送信されませんでした。",
         "attachmentNoSource": "このメッセージの画像に送信するファイルがないため、メッセージは送信されませんでした。",
         "attachmentInvalid": "このメッセージの添付ファイルは Agent に送信できません。",
+        "attachmentsExpired": "{{names}} は期限切れです。",
         "attachmentUnreadable": "このメッセージの添付ファイルを読み取れなかったため、メッセージは送信されませんでした。",
         "emptyMessage": "このメッセージは空のため、送信されませんでした。",
         "commandUnavailable": "このコマンドは {{agent}} のチャットでは使用できないため、送信されませんでした。",
@@ -21292,6 +21617,9 @@
         "thenSendAgain": "その後、メッセージをもう一度送信してください。",
         "runCommandWhenDone": "終わったら /{{command}} を実行してください。",
         "commandAfterAnswer": "Agent の質問または承認に回答してから、/{{command}} を実行してください。",
+        "modelUnavailableUpdate": "{{agent}} は {{detail}} を使用できませんでした。再起動後も使い続けるには {{agent}} を {{minimumVersion}} 以降に更新するか、別のモデルを選んで再送信してください。",
+        "modelNotSelected": "{{agent}} のモデルが選択されていません。モデルの選択と {{agent}} へのサインインを確認してから再送信してください。",
+        "pluginInputRequired": "{{agent}} は「{{plugin}}」プラグインがターミナルペインで入力を待っているため停止しました。チャットセッションでプラグインを無効にするか、{{agent}} のターミナルでタスクを実行してください。",
         "codexCliTooOld": "Codex {{installedVersion}} はチャットには古すぎます。{{minimumVersion}} 以降に更新してください。"
       },
       "writeNotice": {
@@ -21327,6 +21655,7 @@
         "recordFailed": "Wakii はこれをチャットの履歴に保存できませんでした。",
         "attachmentExpired": "この添付ファイルは期限切れです。",
         "reattachFile": "削除してから、もう一度添付してください。",
+        "reattachFiles": "削除してから、もう一度添付してください。",
         "conversationCleared": "この会話はクリアされました。",
         "openCurrentConversation": "続けるには、現在の会話を開いてください。",
         "clearUnfinished": "前回の /clear は完了しませんでした。",
@@ -21370,11 +21699,19 @@
         "compactAfterSending": "以前のメッセージはまだ送信中です。送信が終わったら /compact を実行してください。",
         "pendingWork": "このコマンドを使用する前に、保留中の作業とメッセージが完了するまで待ってください。",
         "notDoneGoalChangeIncomplete": "目標の変更を完了できませんでした。チャットを確認してください。",
+        "savedByNewerWakii": "チャットは新しいバージョンの Wakii で保存されました。",
+        "updateWakiiToKeepUsing": "引き続き使用するには、Wakii を更新してください。",
+        "chatSavedByNewerWakii": "このチャットは新しいバージョンの Wakii で保存されました。",
+        "updateWakiiToOpenChat": "開くには Wakii を更新してください。",
         "notDoneGoal": "目標は変更されませんでした。"
       },
       "composer": {
+        "planMode": "計画",
         "send": "送信",
         "alternateSteerHint": "{{shortcut}} で今すぐ送信",
+        "previewQueue": "キューに入れる",
+        "previewSteer": "今すぐ送信",
+        "previewSteerQueued": "次を今すぐ送信",
         "alternateQueueHint": "{{shortcut}} でキューに入れる",
         "noPty": "ライブターミナルがありません - 再接続するには元に切り替えてください。",
         "locked": "入力は別のデバイスによって保持されます。",
@@ -21486,6 +21823,8 @@
         "imageUnavailable": "プレビューを利用できません",
         "sessionAttachmentsStarting": "{{agent}} のチャットを起動中です。開くまで待ってから、ファイルを再度添付してください。",
         "sessionAttachmentsFailed": "{{agent}} チャットを開けませんでした。チャットで [再試行] を使用して、ファイルを再度添付してください。",
+        "moreControls": "その他のチャット操作",
+        "exitPlanMode": "プランモードを終了",
         "imageUnsupported": "この Agent では画像の貼り付けはサポートされていません。",
         "options": "オプション",
         "imagePreview": "フルサイズの画像プレビュー",
@@ -21636,8 +21975,6 @@
         "toggleDetails": "ターンの詳細を切り替えます"
       },
       "jumpToLatest": "最新にジャンプ",
-      "newRowsAnnouncement": "離れている間に新しいメッセージが届きました",
-      "newRowsMarker": "新着",
       "find": {
         "label": "チャット内を検索",
         "noResults": "結果はありません",
@@ -21653,8 +21990,8 @@
       "resumeInNewChat": {
         "hostUpdateRequired": "チャット UI で続けるには、このホストの Wakii を更新してください。",
         "notSavedYet": "{{agent}} はまだこの会話を保存していません。応答してから再度お試しください。",
-        "exitUnconfirmedFromTerminal": "{{agent}} は別のターミナルですでにこの会話を実行しています。そちらの {{agent}} を終了するか、そのターミナルを閉じてから、セッション履歴でこの会話を開いてください。",
         "exitUnconfirmed": "{{agent}} は別のターミナルですでにこの会話を実行しています。そちらの {{agent}} を終了するか、そのターミナルを閉じてから、セッション履歴でこの会話を開いてください。",
+        "exitUnconfirmedFromTerminal": "{{agent}} は別のターミナルですでにこの会話を実行しています。そちらの {{agent}} を終了するか、そのターミナルを閉じてから、セッション履歴でこの会話を開いてください。",
         "cannotResume": "この {{agent}} の会話はネイティブチャットで再開できません。"
       },
       "state": {
@@ -21716,6 +22053,7 @@
           "reviewTitle": "提案されたプランをレビュー",
           "refineHint": "プランを調整するとレビューが閉じ、変更内容を送信できます。"
         },
+        "needsNewerWakii": "このリクエストには新しいバージョンの Wakii が必要です。",
         "blockedPath": "ブロックされたパス",
         "askRule": "質問ルール"
       },
@@ -21739,9 +22077,11 @@
       },
       "turnDiff": {
         "partial": "部分的な差分",
+        "changedFiles_other": "変更されたファイル {{count}} 個",
+        "hide": "非表示",
+        "hidden": "Wakii は今後ターンの差分を表示しません",
         "showDiff": "差分を表示",
         "hideDiff": "差分を非表示",
-        "changedFiles_other": "変更されたファイル {{count}} 個",
         "one": "1 つの変更されたファイル",
         "many": "{{count}} がファイルを変更しました",
         "recorded": "このターンに記録された編集の合計。"
@@ -21752,7 +22092,10 @@
         "cancelled": "キャンセル",
         "resolved": "解決済み",
         "resolver": "{{device}} に回答しました",
-        "cancelledBy": "{{device}}にキャンセルされました"
+        "cancelledBy": "{{device}}にキャンセルされました",
+        "thisComputer": "このコンピュータ",
+        "computer": "コンピュータ",
+        "otherDevice": "別のデバイス"
       },
       "notices": {
         "contextCleared": "コンテキストをクリアしました",
@@ -21766,15 +22109,22 @@
         "stoppedBeforeStart": "手動で停止しました",
         "dismiss": "閉じる",
         "copyError": "エラーをコピー",
+        "orcaStopUpdate": "この応答の途中で、{{machine}} の Wakii がアップデートのため再起動しました。",
+        "orcaStopQuit": "この応答の途中で、{{machine}} の Wakii が終了しました。",
+        "orcaStopCrash": "この応答の途中で、{{machine}} の Wakii が予期せず停止しました。",
+        "orcaStopRemote": "この応答の途中で、{{machine}} の Wakii が停止しました。",
+        "orcaStopCanContinue": "この会話で続行できます。",
+        "orcaStopUnnamedServer": "リモートサーバー",
+        "permissionDenied": "{{agent}} が権限を拒否しました。詳細を表示。",
+        "safetyReview": "{{agent}} が安全性レビューの警告を報告しました。詳細を表示。",
+        "truncatedResponse": "プロバイダーの応答は切り詰められています（元のサイズ：{{bytes}} バイト）。",
+        "forkedFrom": "分岐元",
         "wakiiStopUpdate": "この応答の途中で、{{machine}} の Wakii がアップデートのため再起動しました。",
         "wakiiStopQuit": "この応答の途中で、{{machine}} の Wakii が終了しました。",
         "wakiiStopCrash": "この応答の途中で、{{machine}} の Wakii が予期せず停止しました。",
         "wakiiStopRemote": "この応答の途中で、{{machine}} の Wakii が停止しました。",
         "wakiiStopCanContinue": "この会話で続行できます。",
-        "wakiiStopUnnamedServer": "リモートサーバー",
-        "permissionDenied": "{{agent}} が権限を拒否しました。詳細を表示。",
-        "safetyReview": "{{agent}} が安全性レビューの警告を報告しました。詳細を表示。",
-        "truncatedResponse": "プロバイダーの応答は切り詰められています（元のサイズ：{{bytes}} バイト）。"
+        "wakiiStopUnnamedServer": "リモートサーバー"
       },
       "providerFrame": {
         "byteCount_other": "{{count}} バイト",
@@ -21820,6 +22170,7 @@
         "stateDoneCount_other": "完了: {{value0}}",
         "stateIdleCount_other": "停止: {{value0}}",
         "stateUnverifiableCount_other": "状態取得不可: {{value0}}",
+        "showAgent": "会話に {{value0}} を表示",
         "countAgentsOne": "Agent1名",
         "countAgentsMany": "{{value0}} Agent",
         "countShellOne": "1 シェル",
@@ -21899,7 +22250,11 @@
         "handedOffToAgent": "Agentに引き継ぎました",
         "startedAgent": "Agentを開始しました",
         "taskFromCoordinator": "コーディネーターからのタスク",
-        "updateFromWorker": "ワーカーからの更新"
+        "updateFromWorker": "ワーカーからの更新",
+        "senderReplaced": "{{name}} はターミナルで実行されていません。現在は別の Agent が実行されています。必要に応じてサイドバーからターミナルを開いてください。",
+        "senderAmbiguous": "Wakii は {{name}} がどのターミナルで実行されているか判別できません。サイドバーから開いてください。",
+        "senderNotRunning": "{{name}} は実行されていません。作業を続けるにはサイドバーから新規 Agent を起動してください。",
+        "unnamedSenderSubject": "Agent"
       },
       "goal": {
         "placeholder": "目標を説明し、最良の結果を得るために測定可能な結果を​​定義する",
@@ -21931,7 +22286,6 @@
       "dismissDeliveryNotice": "閉じる",
       "addSelectionToChat": "チャットに追加",
       "messageNotSent": "メッセージは送信されませんでした",
-      "deliveryUnconfirmed": "配信を確認できません — 再試行する前にチャットを確認してください",
       "messageSending": "送信中…",
       "userMessage": {
         "showFull": "メッセージ全体を表示",
@@ -21940,7 +22294,6 @@
       "queuedMessages": {
         "alreadySent": "このメッセージはすでに送信されています。",
         "listLabel": "キュー内のメッセージ",
-        "behindReturnedHold": "待機中 — 前のメッセージの対応が必要です",
         "steer": "今すぐ送信",
         "send": "送信",
         "steerHint": "モデルを中断せずに送信します",
@@ -21973,6 +22326,7 @@
         "moveChanged": "移動の前にキューが変更されました。もう一度メッセージをドラッグしてください。",
         "reorderHint": "ドラッグするか、上下の矢印キーを使って並べ替えます。",
         "reorderMessage": "メッセージを並べ替え",
+        "behindReturnedHold": "待機中 — 前のメッセージの対応が必要です",
         "turnOffQueueing": "キューへの追加をオフにする",
         "queuePausedStopped": "中断したため、キューを一時停止しました",
         "queuePaused": "キューは一時停止中です",
@@ -22008,8 +22362,8 @@
         "continue": "続行",
         "failed": "このチャットを続行できませんでした。もう一度試すか、メッセージを送信してください。",
         "explanation": "続行すると、Agent はまず最後の手順が完了したかどうかを確認します。",
-        "unconfirmed": "{{agent}} が続行を受信したかどうかを確認できませんでした。もう一度試す前にチャットを確認してください。",
-        "usageLimitExplanation": "中断したところから続けるよう Agent に依頼します。上限がリセットされてから使ってください。"
+        "usageLimitExplanation": "中断したところから続けるよう Agent に依頼します。上限がリセットされてから使ってください。",
+        "unconfirmed": "{{agent}} が続行を受信したかどうかを確認できませんでした。もう一度試す前にチャットを確認してください。"
       },
       "rewind": {
         "unsupported": "このチャットは以前のメッセージに戻れません。",
@@ -22199,6 +22553,65 @@
         "addAccount": "アカウントを追加…",
         "accountUnavailable": "このチャットは別のアカウントに移せません。別の Agent に引き継いでください。"
       },
+      "usageLimitAutoContinue": {
+        "cancelFailed": "自動続行をキャンセルできませんでした。もう一度お試しください。",
+        "openSetting": "上限がリセットされたら自動的に続ける",
+        "cancelled": "Wakii はこのチャットを自動的には続けません。",
+        "scheduled": "Wakii は {{time}} にこのチャットを続けます。",
+        "cancel": "続けない"
+      },
+      "settings": "チャット設定",
+      "textAttachmentPreview": {
+        "copiedContents": "内容をコピーしました",
+        "textAttachment": "テキストの添付ファイル",
+        "byteSize": "{{size}} バイト",
+        "copyContents": "内容をコピー",
+        "saveFile": "ファイルを保存",
+        "copyTooLarge": "このファイルは大きすぎるためコピーできません。代わりに保存してください。",
+        "exportError": "添付ファイルをエクスポートできません。もう一度お試しください。",
+        "unreadableReply": "添付ファイルの応答を読み取れません。もう一度お試しください。",
+        "incompleteReply": "添付ファイルが変更されたか、応答が不完全です。閉じてからもう一度お試しください。",
+        "notText": "このファイルはテキストとしてプレビューできません。保存して別のアプリで開いてください。",
+        "openFailed": "添付ファイルを開けません。もう一度お試しください。",
+        "hostUpdate": "このホストではまだテキストの添付ファイルを開けません。ホストの Wakii を更新してから再試行してください。",
+        "hostUnavailable": "添付ファイルのホストを利用できません。再接続して再試行してください。",
+        "connectionChanged": "接続が変更されました。添付ファイルを閉じてから開き直してください。",
+        "readFailed": "ホスト上の添付ファイルを読み取れません。再接続してもう一度お試しください。ファイルが削除または変更された可能性があります。"
+      },
+      "composerWorkspace": {
+        "copyFailed": "コピーできませんでした",
+        "copyIdentity": "{{value0}} をコピー",
+        "folder": "フォルダー",
+        "mainCheckout": "メインチェックアウト",
+        "worktree": "ワークツリー"
+      },
+      "explicitChatWindows": "この Agent のチャットはまだ Windows では利用できません。ターミナルで開いてください。",
+      "fork": {
+        "action": "この応答から分岐",
+        "pending": "このチャットを分岐中…",
+        "checking": "このチャットを分岐できるか確認中…",
+        "tooltip": "この応答から分岐します。新しいチャットには、このターンの終わりまでの応答全体が含まれます。",
+        "unconfirmed": "{{agent}} は分岐を確認できませんでした",
+        "unconfirmedDetail": "チャットが開いている可能性があります。再度分岐する前にセッション履歴を確認してください。",
+        "failed": "{{agent}} はこのチャットを分岐できませんでした",
+        "hostUnsupported": "このホストでは古いバージョンの Wakii が実行されています。ホストの Wakii を更新して再試行してください。",
+        "failedDetail": "チャットは変更されていません。もう一度お試しください。"
+      },
+      "cardKindHidden": {
+        "description": "いつでも次の場所で変更できます：",
+        "settingsLink": "設定 > Chat UI > ターンのアクティビティ",
+        "failed": "保存できませんでした。「設定 > Chat UI > ターンのアクティビティ」でオフにできます。"
+      },
+      "openedPullRequests": {
+        "one": "{{name}} を開きました",
+        "hide": "開いたプルリクエストを表示しない",
+        "hidden": "Wakii は今後開いたプルリクエストを表示しません",
+        "many_one": "{{count}} 件のプルリクエストを開きました",
+        "many_other": "{{count}} 件のプルリクエストを開きました"
+      },
+      "newRowsAnnouncement": "離れている間に新しいメッセージが届きました",
+      "newRowsMarker": "新着",
+      "deliveryUnconfirmed": "配信を確認できません — 再試行する前にチャットを確認してください",
       "conversationCommand": {
         "pendingWork": "このコマンドを使用する前に、保留中の作業とメッセージが完了するまで待ってください。"
       },
@@ -22256,9 +22669,7 @@
         "browse": {
           "noSizes": "ワークスペースのサイズはまだ測定されていません。",
           "noSizesDescription": "サイズは、ディスク使用量が測定された後に表示されます。",
-          "measureSizes": "スキャン",
           "measureSizesTitle": "スキャンワークスペースのサイズ",
-          "measureSizesDescription": "ディスク使用量をスキャンして、サイズ別にワークスペースを比較、並べ替え、フィルター処理します。",
           "sizeOnDisk": "ディスク上のサイズ: {{value0}}",
           "checkingGitRow": "gitのステータスを確認する",
           "searchPlaceholder": "名前、リポジトリ、ブランチ、パス、ホストを検索します",
@@ -22440,6 +22851,8 @@
           "selectionWithheldCount_other": "選択した {{count}} 件のワークスペースは現在のフィルターで非表示になっているため、選択を解除しました。",
           "selectAllSafetyChecked_other": "安全性を確認した {{count}} 件のワークスペースをすべて選択",
           "lastActive": "最終アクティブ：{{value0}}",
+          "measureSizes": "スキャン",
+          "measureSizesDescription": "ディスク使用量をスキャンして、サイズ別にワークスペースを比較、並べ替え、フィルター処理します。",
           "tier": {
             "ready": "準備完了",
             "review": "レビュー待ち",
@@ -22599,7 +23012,9 @@
       "TerminalInteraction": {
         "copyTrimsGutter": "コピー時に余白をトリミングする",
         "copyTrimsGutterDescription": "左側のガターをドロップすると、Agent の出力が後ろに描画されるため、コピーされたテキストはインデントされません。選択した行ごとに共有されるインデントのみが削除されます。",
-        "copyOnSelectDescription": "ターミナルやチャットで選択したテキストをクリップボードに自動的にコピーします。"
+        "copyOnSelectDescription": "ターミナルやチャットで選択したテキストをクリップボードに自動的にコピーします。",
+        "scrollOnUserInput": "入力時に一番下へスクロール",
+        "scrollOnUserInputDescription": "上にスクロール中に入力または貼り付けを行うと、最新の出力に移動します。オフにすると現在の位置を維持します。"
       },
       "terminal": {
         "clipboard": {
@@ -22614,10 +23029,22 @@
             "highlight": "ハイライト",
             "chat": "チャット"
           }
+        },
+        "search": {
+          "typing": "タイピング",
+          "input": "入力",
+          "jump": "ジャンプ",
+          "bottom": "一番下",
+          "scrollback": "スクロールバック",
+          "snap": "スナップ",
+          "position": "位置"
         }
       },
       "nativeChat": {
         "followUpBehaviorTitle": "フォローアップをキューに入れる",
+        "scrollToLatestOnSendTitle": "送信時に最新までスクロール",
+        "scrollToLatestOnSendCopy": "上にスクロールした状態で送信すると、最新のメッセージに移動して返信を追従します。オフにすると現在の位置を維持します。",
+        "scrollToLatestOnSendSearchPosition": "位置",
         "followUpBehaviorCopy": "Agent の作業中に送信したメッセージは、実行中のターンに送られる代わりに、ターンが終わるまでカードとして待機します。Cmd/Ctrl+Enter では 1 件だけその逆になります。",
         "inlineVisualsTitle": "インライン表示",
         "inlineVisualsCopy": "Agent が返信内でグラフ、図、モックアップを表示できるようにします。新しく開始したチャットに適用されます。",
@@ -22629,7 +23056,43 @@
         "queueSearchSteer": "今すぐ送信",
         "shellEnvSearchVariables": "環境変数",
         "shellEnvSearchPath": "PATH",
-        "shellEnvSearchProxy": "プロキシ"
+        "shellEnvSearchProxy": "プロキシ",
+        "usageLimitContinueTitle": "使用量の上限がリセットされたらチャットを自動的に続ける",
+        "usageLimitContinueCopy": "上限がリセットされると、Wakii が「Continue where you left off.」を送信します。リセット時刻がわかっているすべてのチャットに適用されます。",
+        "usageLimitContinueSearchLimit": "使用量の上限",
+        "usageLimitContinueSearchReset": "リセット",
+        "usageLimitContinueToggleLabel": "使用量の上限リセット時にチャットを続けるかを切り替える",
+        "idleStopTitle": "アイドル状態の Agent を停止するまでの時間",
+        "idleStopCopy": "チャットがこの時間アイドル状態になると、メモリを解放するためにそのチャットの Agent を終了します。チャットは残り、次にメッセージを送ると Agent が再び起動します。ターンの合間もバックグラウンドで作業を続ける Agent には「しない」を選んでください。",
+        "idleStopSearchIdle": "idle",
+        "idleStopSearchTimeout": "タイムアウト",
+        "idleStopSearchKeepAlive": "キープアライブ",
+        "idleStopNever": "しない",
+        "openedPullRequestsTitle": "開いたプルリクエスト",
+        "openedPullRequestsCopy": "各ターンで開いたプルリクエストを、タイトルと行数とともに応答の下に表示します。",
+        "openedPullRequestsSearchPr": "PR",
+        "openedPullRequestsSearchCard": "プルリクエストカード",
+        "turnActivityTitle": "ターンのアクティビティ",
+        "turnDiffsTitle": "ターンの差分",
+        "turnDiffsCopy": "各ターンで変更したファイルを行数とともに応答の下に表示します。",
+        "turnDiffsSearchChangedFiles": "変更されたファイル",
+        "turnDiffsSearchEdits": "編集"
+      },
+      "voice": {
+        "dictationLanguage": {
+          "ignored": "{{model}} は対応する言語しか文字起こしできないため、この設定は使われません。",
+          "unsupported": "{{model}} は{{language}}に対応していないため、言語を自動で判定します。",
+          "description": "話す言語です。自動検出では、モデルが毎回言語を判定します。",
+          "title": "音声入力の言語",
+          "auto": "自動検出"
+        },
+        "modelUnload": {
+          "title": "音声モデルの解放",
+          "description": "音声入力を終えたあと、ローカルモデルをメモリに残しておく時間です。読み込まれている間は音声入力がすぐに始まります。「すぐに」を選ぶとメモリを解放し、毎回モデルの読み込みを待ってから音声入力が始まります。",
+          "cloud": "クラウドモデルはプロバイダーのサーバーで動くため、ここには何も読み込まれません。",
+          "never": "しない",
+          "immediately": "すぐに"
+        }
       }
     },
     "agentChildRow": {
@@ -22771,7 +23234,18 @@
       "workerAutoClose": {
         "running": "一時的なオーケストレーションワーカー · 完了の2分後に閉じます",
         "finished": "一時的なオーケストレーションワーカーが完了 · {{countdown}}後に閉じます",
-        "keepOpen": "開いたままにする"
+        "keepOpen": "開いたままにする",
+        "bannerRunning": "オーケストレーションワーカー · 完了の2分後に閉じます",
+        "bannerFinished": "オーケストレーションワーカーが完了 · {{countdown}}後に閉じます",
+        "temporaryBadge": "一時的"
+      }
+    },
+    "wslHostMark": {
+      "runsOn": "WSL で実行: {{distro}} (Linux)"
+    },
+    "editor": {
+      "formatOnSave": {
+        "failed": "{{file}} をフォーマットできませんでした。フォーマットせずに保存します: {{reason}}"
       }
     },
     "RepositoryRulesSection": {
@@ -23082,7 +23556,8 @@
         "importFailedWithLog": "{{browser}} から Cookie をインポートできませんでした: {{detail}}。詳細は {{logPath}} に記録されました。",
         "safariFullDiskAccess": "macOS が Safari の Cookie へのアクセスを拒否しました。「システム設定」→「プライバシーとセキュリティ」→「フルディスクアクセス」で Wakii にフルディスクアクセスを許可してください。",
         "connectionEnded": "インポート中にこのサーバーへの接続が切れました。再接続して、もう一度お試しください。",
-        "serverRepaired": "インポート中にこのサーバーが再ペアリングされました。もう一度お試しください。"
+        "serverRepaired": "インポート中にこのサーバーが再ペアリングされました。もう一度お試しください。",
+        "macFullDiskAccess": "macOS が {{browser}} の Cookie へのアクセスを拒否しました。「システム設定」→「プライバシーとセキュリティ」→「フルディスクアクセス」で Wakii にアクセスを許可し、Wakii を再起動してください。"
       },
       "notice": {
         "importedMore_other": "{{domains}} と他 {{more}} 件のドメイン用に Cookie を {{count}} 個インポートしました。使用するにはページを再読み込みしてください。",
@@ -23278,7 +23753,10 @@
       "title": "{{distro}} をホストとして実行（推奨）",
       "why": "Git、ファイル、ターミナルが Windows のファイル共有を経由せず、Linux 上でネイティブに動作します。",
       "accept": "ホストとして実行",
-      "projectNotFound": "移動する追加済みのプロジェクトが見つかりませんでした。サイドバーのプロジェクトで「{{distro}} ホストへ移動…」を使用してください。"
+      "projectNotFound": "移動する追加済みのプロジェクトが見つかりませんでした。サイドバーのプロジェクトで「{{distro}} ホストへ移動…」を使用してください。",
+      "existingTitle": "{{distro}} ホストに追加（推奨）",
+      "existingWhy": "{{distro}} はすでにホストとして実行中のため、Git、ファイル、ターミナルが Windows のファイル共有を経由せず、Linux 上でネイティブに動作します。",
+      "existingAccept": "ホストに追加"
     }
   },
   "editor": {
@@ -23378,7 +23856,7 @@
     },
     "eyebrowNew": "新機能",
     "eyebrowTip": "ヒント",
-    "wakiiCli": {
+    "orcaCli": {
       "title": "Wakii CLI で Agent に Wakii を操作させる",
       "description": "Agent が子ワークツリーを連携させ、ワークツリー間で通信できるようにします。",
       "cta": "CLI とスキルをインストール"
@@ -23394,10 +23872,8 @@
       "offTerminal": "ターミナルのほうが好みですか？ターミナルは引き続き完全にサポートされます。チャットを選ぶまで、Agent はこれまでどおりターミナルで開きます。",
       "onIntro": "チャット UI は実験的機能を卒業し、Wakii の標準機能になりました。Agent はこれまでどおりチャットとして開き、リッチなメッセージ、ビジュアル、画像を表示できます。",
       "onTerminal": "ターミナルも引き続き完全にサポートされます。どの Agent もいつでもターミナルに戻せます。",
-      "changeInSettings": "<link>設定 → Agent</link> でいつでも変更できます。",
       "stayInTerminal": "ターミナルのまま使う",
       "cta": "チャット UI を使う",
-      "saveFailed": "チャット UI をオンにできませんでした。設定 → Agent でチャットを選んでください。",
       "demoTabTitle": "ログインの説明",
       "demoPrompt": "ログインの仕組みを図にして",
       "demoReply": "ログインは {{file}} から始まります。ブラウザが /login に送信し、サーバーがパスワードを確認してセッションを作成し、アプリにリダイレクトします。流れは次のとおりです:",
@@ -23405,7 +23881,17 @@
       "demoSession": "セッション",
       "demoApp": "アプリ",
       "demoPassword": "パスワード",
-      "demoCookie": "Cookie"
+      "demoCookie": "Cookie",
+      "switchedNoteTitle": "新しい Agent は Chat UI で開きます",
+      "switchedNoteBody": "ターミナルを使いますか？ 設定で <term>Chat UI</term> を検索すると、いつでも元に戻せます。",
+      "openSettings": "設定を開く",
+      "changeInSettings": "<link>設定 → Agent</link> でいつでも変更できます。",
+      "saveFailed": "チャット UI をオンにできませんでした。設定 → Agent でチャットを選んでください。"
+    },
+    "wakiiCli": {
+      "title": "Wakii CLI で Agent に Wakii を操作させる",
+      "description": "Agent が子ワークツリーを連携させ、ワークツリー間で通信できるようにします。",
+      "cta": "CLI とスキルをインストール"
     },
     "nativeChatUpgrade": {
       "eyebrow": "新機能",
@@ -23436,6 +23922,7 @@
     }
   },
   "sourceControl": {
+    "sectionAgentStarted": "{{value0}} で開始しました",
     "actionSaveFailed": "このアクションを保存できませんでした。設定でもう一度保存してください。",
     "unlinkedPr": {
       "status": "PR #{{number}} のリンクが解除されました"
@@ -23701,6 +24188,29 @@
       "loading": "サブモジュールの変更を読み込み中…",
       "empty": "サブモジュールに変更はありません",
       "loadFailed": "サブモジュールの変更を読み込めませんでした"
+    },
+    "branchPicker": {
+      "switch": "ブランチを切り替え: {{branch}}",
+      "search": "ブランチを検索",
+      "recover": "{{branch}} に切り替え",
+      "create": "{{branch}} からブランチ {{name}} を作成",
+      "open": "ワークスペースを開く",
+      "occupied": "{{path}} でチェックアウト済み",
+      "remote": "リモート",
+      "statusFailed": "このチェックアウトの変更を読み取れませんでした。切り替える前にソース管理を更新してください。",
+      "statusUnknown": "切り替える前に、このチェックアウトの変更を読み取ってください。",
+      "conflict": "ブランチを切り替える前に {{operation}} を完了または中止してください。",
+      "dirty_one": "ブランチを切り替える前に、変更された {{count}} 個のファイルをコミットまたは破棄してください。",
+      "dirty_other": "ブランチを切り替える前に、変更された {{count}} 個のファイルをコミットまたは破棄してください。",
+      "agentWorking": "このワークスペースで Agent が作業中です。完了してからブランチを切り替えるか、停止している場合はそのタブを閉じてください。",
+      "listFailed": "ローカルブランチを一覧表示できませんでした。ピッカーを開き直してください。",
+      "discoveryFailed": "リモートブランチが見つかりませんでした。ローカルブランチへの切り替えやブランチの作成は引き続き可能です。",
+      "switchFailed": "ブランチを切り替えられませんでした。もう一度お試しください。",
+      "switchFailedTitle": "ブランチを切り替えられませんでした",
+      "switchFailedIn": "{{workspace}} でブランチを切り替えられませんでした",
+      "switchedIn": "{{workspace}} で",
+      "thisComputer": "このコンピューター",
+      "updateHost": "ここからブランチを切り替えるには、{{host}} の Wakii を更新してください。"
     }
   },
   "rendererRecovery": {
@@ -23948,7 +24458,6 @@
     },
     "antigravity": {
       "chatTitle": "Antigravity チャット",
-      "chatDescription": "チャットは上の agy アカウントとは別の、独自の Antigravity サインインを使用します。このデバイスで一度サインインしてください。",
       "chatSignIn": "サインイン",
       "chatChangeAccount": "アカウントを変更",
       "chatRetry": "サインインを再試行",
@@ -23961,14 +24470,11 @@
       "chatVerifying": "サインインを完了しています…",
       "chatPasteHelp": "サインイン後の最後のページが読み込まれない場合は、ブラウザーからそのページの完全なアドレスをコピーしてここに貼り付けてください。",
       "chatContinue": "続行",
-      "chatSignedInOn": "{{host}} でサインイン済みです。",
       "chatCancelled": "サインインをキャンセルしました。",
       "chatExpired": "サインインがタイムアウトしました。もう一度お試しください。",
       "chatFailed": "サインインに失敗しました。もう一度お試しください。",
-      "chatNotSignedIn": "{{host}} でサインインしていません。",
       "chatOtherClient": "別のクライアントでサインインが進行中です。",
       "chatReadFailed": "{{host}} のサインインを確認できませんでした。",
-      "scope": "{{host}} でネイティブ agy アカウントを管理します。",
       "signIn": "このホストで agy を起動し、ブラウザのサインインを完了して、現在のアカウントを保存します。別のアカウントを追加するには、agy で /logout を使用し、再度サインインします。",
       "docs": "サインイン手順",
       "retry": "再試行",
@@ -23994,7 +24500,20 @@
         "agy": "agy",
         "google": "グーグル",
         "accounts": "アカウント"
-      }
+      },
+      "authMethod": "サインイン方法",
+      "personal": "Google アカウント",
+      "gcpProject": "Google Cloud プロジェクト",
+      "gcpLocation": "Google Cloud ロケーション",
+      "settingsIncomplete": "Antigravity アカウントの種類を選択し、Google Cloud のプロジェクトとロケーションを入力してください。",
+      "settingsLoadFailed": "Wakii は Antigravity のサインイン設定を読み込めませんでした。もう一度お試しください。",
+      "settingsSaveFailed": "Wakii は Antigravity のサインイン設定を保存できませんでした。もう一度お試しください。",
+      "lastReading": "{{reading}} · {{time}} に取得",
+      "noReading": "使用量は不明：未取得",
+      "chatDescription": "チャットは上の agy アカウントとは別の、独自の Antigravity サインインを使用します。このデバイスで一度サインインしてください。",
+      "chatSignedInOn": "{{host}} でサインイン済みです。",
+      "chatNotSignedIn": "{{host}} でサインインしていません。",
+      "scope": "{{host}} でネイティブ agy アカウントを管理します。"
     },
     "claude": {
       "added": "アカウントを追加しました。次に起動する Claude で使用するには、これを選択してください。",
@@ -24050,7 +24569,10 @@
         "uncheckedOther": "{{count}} 個のターミナルで Claude を確認できませんでした。そこで実行中の Claude は、再起動するまで {{previous}} のままになります。",
         "restartCount_other": "{{count}} 件のセッションを再起動",
         "reviewBody_other": "ほかの {{count}} 件の Claude セッションは {{next}} に移動されませんでした。",
-        "body_other": "{{count}} 件の Claude セッションがまだ {{previous}} で実行中です。再起動すると、各会話が {{next}} で続行されます。処理中のセッションは待機状態になってから再起動します。"
+        "body_other": "{{count}} 件の Claude セッションがまだ {{previous}} で実行中です。再起動すると、各会話が {{next}} で続行されます。処理中のセッションは待機状態になってから再起動します。",
+        "reasonSharedSession": "別のペインでも開いています",
+        "sharedOne": "別のペインで同じ会話が開いているため、1 件の Claude セッションは {{previous}} のままです。再起動すると別のペインの会話が再び開く可能性があります。",
+        "sharedOther": "別のペインで同じ会話が開いているため、{{count}} 件の Claude セッションは {{previous}} のままです。再起動すると別のペインの会話が再び開く可能性があります。"
       }
     },
     "hostSignIn": {
@@ -24254,6 +24776,9 @@
     }
   },
   "worktree": {
+    "setupTrust": {
+      "createdBranchSkipped": "セットアップは実行されませんでした。このワークスペースのブランチにある orca.yaml のセットアップコマンドが、承認済みのものと異なります。"
+    },
     "nestedRemoval": {
       "refreshFailed": "ワークスペースリストを更新できませんでした",
       "review": "ネストされたワークツリーと共に削除…",
@@ -24717,7 +25242,8 @@
       "endHint": "このターミナルとその子プロセスを終了します。",
       "claimed": "このターミナルは Agent が所有しています。再試行する前に更新してください。",
       "attached": "このターミナルにはクライアントが接続されています。再試行する前に更新してください。",
-      "unverifiableEnd": "検証不可: ホストが結果を確認できませんでした。ターミナルはまだ実行中の可能性があります。"
+      "unverifiableEnd": "検証不可: ホストが結果を確認できませんでした。ターミナルはまだ実行中の可能性があります。",
+      "noLocalWakiiPtys": "ローカル Wakii PTY はありません"
     },
     "resources": "リソース",
     "ptys": "PTY",
@@ -24789,7 +25315,8 @@
     "rowActions": "{{name}} の操作"
   },
   "browserTab": {
-    "agentDriving": "Agent がこのページを使用中です"
+    "agentDriving": "Agent がこのページを使用中です",
+    "controlledByHost": "{{host}} が操作中"
   },
   "quitAndStopAllSessions": {
     "title": "完全に終了",
@@ -24954,6 +25481,7 @@
     },
     "repairChoice": {
       "sectionStartsEmpty": "{{section}}: 読み取れるバックアップがないため、空の状態から始まります。",
+      "sectionKeptCurrent": "{{section}}：現在の実行履歴は保持されます",
       "sectionRestored": "{{section}}: {{time}} に保存されたバックアップから復元されます。",
       "projectsForgotten": "Wakii はプロジェクトとそのワークスペースの詳細を忘れます。ディスク上のファイルには影響しません。",
       "newerProjectsRemoved": "そのバックアップ以降に追加したプロジェクトは、ワークスペースの詳細とともに Wakii から削除されます。ディスク上のファイルには影響しません。",
@@ -25099,7 +25627,8 @@
       "error": "対応が必要",
       "mixed": "混在",
       "repair": "再ペアリングが必要",
-      "update": "更新が必要"
+      "update": "更新が必要",
+      "serverReplaced": "別のサーバー"
     },
     "compat": {
       "compatible": "ランタイムのクライアントとサーバーは互換性があります。",
@@ -25124,7 +25653,8 @@
       "idNeedsNewerWakii": "この ID のサーバーは、新しいバージョンの Wakii が必要な形式ですでに存在します。",
       "hostSaveFailed": "Wakii はホストを検証しましたが、保存できませんでした。ローカル設定の保存先を確認し、もう一度お試しください。",
       "repairSaveFailed": "Wakii はサーバーを検証しましたが、新しいペアリングを保存できませんでした。ローカル設定の保存先を確認し、もう一度お試しください。",
-      "repairCloudWorkspace": "このサーバーはクラウドワークスペースに属しており、ワークスペースの再開時に再びペアリングされます。"
+      "repairCloudWorkspace": "このサーバーはクラウドワークスペースに属しており、ワークスペースの再開時に再びペアリングされます。",
+      "idNeedsNewerWakii": "この ID のサーバーは、新しいバージョンの Wakii が必要な形式ですでに存在します。"
     }
   },
   "native": {
@@ -25287,6 +25817,12 @@
     }
   },
   "agentPicker": {
+    "catalogUnsupported": "このホストでは{{agent}}のモデルを利用できません。現在の選択を保持するか、引数を使用できます。",
+    "catalogFailed": "{{agent}}のモデルを読み込めませんでした。Agent 選択を閉じて開き直してください。",
+    "catalogSignIn": "{{agent}}にサインインしてモデルを読み込み、Agent 選択を開き直してください。",
+    "catalogInstall": "このホストに{{agent}}をインストールしてモデルを読み込み、Agent 選択を開き直してください。",
+    "catalogUnresolved": "{{agent}}のモデルは読み込まれていません。Agent 選択を閉じて開き直してください。",
+    "catalogEmpty": "{{agent}}に利用可能なモデルはありません。",
     "search": "Agent と設定を検索…",
     "configure": "{{agent}} を設定",
     "arguments": "引数",
@@ -25300,7 +25836,15 @@
     "toggleArguments": "引数の表示を切り替え",
     "argumentsTerminalHint": "ターミナル（CLI）からの起動にのみ適用",
     "searchAgentModels": "{{agent}} のモデルを検索…",
-    "legacyModelCount": "{{total}} 個のモデル"
+    "legacyModelCount": "{{total}} 個のモデル",
+    "use": "使用",
+    "select": "Agent を選択",
+    "promptPlaceholder": "プロンプトを追加 (オプション): / でスキル、@ でファイル",
+    "promptPlaceholderFilesOnly": "プロンプトを追加 (オプション): @ でファイル",
+    "workspaceStartupFailed": "{{agent}} を起動できませんでした。この設定の引数を確認して再試行してください。",
+    "sameAsTextDefault": "デフォルトと同じ · {{value0}}",
+    "chatChoicesNote": "CLI フラグがない {{agent}} のモデルまたは推論レベルの選択はチャットに適用されます。",
+    "composedChoicesNote": "{{agent}} の推論レベルと速度の選択はモデルの引数に含まれます。"
   },
   "wslMove": {
     "entry": {
@@ -25330,7 +25874,8 @@
       "changed": "以前に移動した後、古いバージョンの Wakii によってここで変更されました。再び移動されることはありません。",
       "chatsStay": "既存のチャットはこのコンピューターに残ります。このプロジェクトの新しいチャットは WSL ホストで開始されます。",
       "browserLoginsConflict": "ホストのブラウザープロファイルがすでに使用中のため、ブラウザーのサインイン状態は引き継がれません。移動後、ホストのブラウザータブで再度サインインしてください。",
-      "browserLoginsNotCarried": "ブラウザーのサインイン状態はこのホストに引き継がれません。移動後、そのブラウザータブで再度サインインしてください。"
+      "browserLoginsNotCarried": "ブラウザーのサインイン状態はこのホストに引き継がれません。移動後、そのブラウザータブで再度サインインしてください。",
+      "why": "作業はファイルと同じ Linux 内で実行されるため、ターミナル、Git、ファイルの変更がより速く安定します。プロジェクトは変わらず、「このコンピューターで再び使用」でいつでも元に戻せます。"
     },
     "cancel": "キャンセル",
     "progress": {
@@ -25465,6 +26010,7 @@
       "noRunnableHost": "このオートメーションには実行するホストがありません。",
       "wslMoveInProgress": "このオートメーションのプロジェクトを WSL ホストへ移動中のため、Wakii は今回の実行をスキップしました。移動が完了すると実行が再開されます。",
       "wslMoveOwnedByHost": "このオートメーションのプロジェクトは現在 WSL ホスト上で動作しており、オートメーションもそこで実行されます。Wakii はこのローカルコピーを実行しなくなりました。",
+      "managedHostServer": "{{host}} への移行が必要",
       "missedGraceWindow": "Wakii が次に確認した時点で、この実行は実行漏れの猶予時間を過ぎていました。",
       "targetMissing": "オートメーションのホストは登録されていないため、このオートメーションを実行する場所がありません。",
       "targetReplaced": "オートメーションのホストが削除され、再登録されたため、実行するにはこのオートメーションを再度関連付ける必要があります。",
@@ -25506,6 +26052,17 @@
         "effortRepeated": "追加の引数で推論レベルが複数回指定されています。"
       },
       "hostUpdateRequired": "追加の引数を使用するには、このホストの Wakii を更新してください。"
+    },
+    "setupTrust": {
+      "reviewTitle": "このオートメーションの新しいセットアップコマンドを承認しますか？",
+      "reviewBody": "ブランチの <code>orca.yaml</code> のセットアップコマンドが変更されたため、実行でセットアップがスキップされました。承認すると、以降の実行でこれらのコマンドが使われます。<repo/> を信頼できる場合のみ承認してください。",
+      "approve": "承認",
+      "approved": "セットアップを承認しました。このオートメーションの以降の実行で実行されます。",
+      "skippedSinceApproved": "ブランチの orca.yaml のセットアップコマンドが変更されたため、この実行ではセットアップが実行されませんでした。その後承認されたため、以降の実行では実行されます。",
+      "skippedReview": "セットアップは実行されませんでした。この実行のブランチにある orca.yaml のセットアップコマンドが、このオートメーションで承認済みのものと異なります。以降の実行でセットアップを実行するには、内容を確認してください。",
+      "reviewAction": "セットアップを確認して承認",
+      "listSkipped": "セットアップをスキップ",
+      "listSkippedTitle": "ブランチの orca.yaml のセットアップコマンドが変更されたため、前回の実行でセットアップがスキップされました。アクションメニューから確認してください。"
     }
   },
   "codeHost": {
@@ -25724,6 +26281,33 @@
     },
     "settings": {
       "availabilityCheckFailed": "エミュレータが利用可能か確認できませんでした。"
+    },
+    "opening": {
+      "when": "起動時",
+      "description": "このコンピューター上の新しいエミュレータータブに適用されます。既存のワークスペースセッションは接続されたままです。",
+      "lastUsed": "前回使用したデバイス",
+      "ask": "毎回確認する",
+      "specific": "特定のデバイス",
+      "fixed": "デフォルトデバイス",
+      "fixedDescription": "既存のデバイスを選択します。デバイスが見つからないか使用できない場合、別のプラットフォームを起動せずに再選択を求めます。",
+      "choose": "デバイスを選択",
+      "notFound": "見つかりません",
+      "missing": "保存されたデバイスはこのコンピューターに存在しません。別のデバイスを選択してください。",
+      "unavailable": "保存されたデバイスのランタイムを使用できません。別のデバイスを選択するか、ランタイムをインストールしてください。",
+      "askPrompt": "開くデバイスを選択してください。",
+      "firstUse": "最初のデバイスを選択してください。Wakii はこのコンピューターで正常に選択されたデバイスを記憶します。"
+    },
+    "picker": {
+      "choose": "エミュレーターを選択",
+      "search": "デバイスを検索…",
+      "empty": "一致するデバイスがありません",
+      "used": "使用したデバイス",
+      "other": "このコンピューター上の他のデバイス",
+      "unavailable": "使用できないランタイム",
+      "runtimeUnavailable": "ランタイムを使用できません",
+      "running": "実行中",
+      "starting": "起動中",
+      "stopped": "停止中"
     }
   },
   "ephemeralVm": {
@@ -25807,6 +26391,62 @@
   "wslDistroHold": {
     "terminalStopped": "WSL ディストリビューション {{distro}} が停止しているため、Wakii はこのターミナルを起動しませんでした。ディストリビューションを起動してから、もう一度お試しください。",
     "terminalUnverifiable": "WSL ディストリビューション {{distro}} が実行中か確認できなかったため、Wakii はこのターミナルを起動しませんでした。ディストリビューションを起動してから、もう一度お試しください。"
+  },
+  "remoteHostBrowserControl": {
+    "title": "{{host}} がブラウザのタブを操作しています",
+    "description": "この SSH ホストの Agent は、ホストのワークスペース内の Wakii ブラウザのタブを開いて操作できます。操作中のタブにはホスト名が表示されます。この設定は 設定 > SSH で変更できます。",
+    "stop": "停止",
+    "disallow": "許可しない",
+    "stopped": "Wakii を再起動するまで、{{host}} はブラウザのタブを操作しません。",
+    "disallowed": "{{host}} はブラウザのタブを操作できなくなりました。設定 > SSH で再度オンにできます。",
+    "failed": "{{host}} を停止できませんでした。設定 > SSH でブラウザの操作をオフにしてください。"
+  },
+  "macosUpdateRequirement": {
+    "title": "Wakii の更新には macOS {{macos}} が必要になりました",
+    "description": "Wakii {{version}} には macOS {{macos}} 以降が必要です。このバージョンは引き続き使えますが、この Mac では新しい更新を受け取れません。",
+    "checking": "この Mac をアップグレードできるか確認中…",
+    "upgradeDescription": "この Mac はアップグレードできます。最新の Wakii を使うには macOS を更新してください。",
+    "unsupportedDescription": "Apple はこの Mac で macOS {{macos}} をサポートしていません。",
+    "unknownDescription": "この Mac をアップグレードできるか確認できませんでした。Apple の互換性ガイドをご確認ください。",
+    "whyTitle": "なぜ変更されるのですか？",
+    "whyIntro": "Wakii の基盤である Electron を更新し、次の改善を提供します：",
+    "whySecurity": "Electron と Chromium による継続的なセキュリティ修正。",
+    "whyPerformance": "起動の高速化とネイティブ API 呼び出しの効率化。",
+    "whySystemApis": "最新の macOS 通知 API と安全なキーチェーンストレージのサポート。",
+    "whyRequirement": "新しい基盤には macOS {{macos}} 以降が必要です。",
+    "dismiss": "了解",
+    "checkingAction": "Mac を確認中…",
+    "updateAction": "macOS の更新方法",
+    "discussionAction": "ディスカッションに参加",
+    "checkAction": "互換性を確認",
+    "settingsStatus": "Wakii {{version}} には macOS {{macos}} 以降が必要です。この Mac ではこのバージョンが最新です。"
+  },
+  "gitGraph": {
+    "copyHash": "コミットハッシュをコピー",
+    "parents": "親コミット",
+    "files": "ファイル",
+    "currentBranch": "現在のブランチ",
+    "allBranches": "すべてのブランチ",
+    "chosenBranches": "選択したブランチ",
+    "searchRefs": "ブランチとタグを検索",
+    "oldServer": "このサーバーのWakiiは現在のブランチのみ表示します",
+    "copyBranch": "ブランチ名をコピー",
+    "switchWorkspace": "ワークスペースに切り替え",
+    "workspaceClosed": "このブランチは別のワークスペースで開かれていません。",
+    "workspaceCheckFailed": "このワークスペースを確認できませんでした。接続後にもう一度お試しください。",
+    "refresh": "コミットを更新",
+    "branchTag": "ブランチ / タグ",
+    "graph": "グラフ",
+    "resizeColumn": "グラフ列の幅を変更",
+    "message": "メッセージ",
+    "author": "作成者",
+    "date": "日付",
+    "loadMore": "さらに読み込む",
+    "noCommits": "コミットはまだありません",
+    "historyChanged": "履歴が再び変更されました。Gitグラフを更新して再試行してください。",
+    "loadFailed": "Git履歴を読み込めませんでした",
+    "updateHost": "Gitグラフを開くには{{host}}のWakiiを更新してください",
+    "title": "Gitグラフ"
   },
   "settings.agents.environmentName": "環境変数名",
   "settings.agents.environmentValue": "{{name}} の値",

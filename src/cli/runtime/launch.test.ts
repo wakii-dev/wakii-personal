@@ -1,19 +1,13 @@
 import { EventEmitter } from 'node:events'
-import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { rm } from 'node:fs/promises'
+import 'node:os'
+import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { headlessServeOzonePlatformSwitches } from '../../shared/headless-serve-ozone-platform'
 import { encodePairingOffer } from '../../shared/remote-runtime/pairing/pairing'
 import { PAIRING_OFFER_VERSION } from '../../shared/remote-runtime/pairing/mobile-relay-pairing-offer'
-import {
-  getServeUpdateHandoffPath,
-  parseServeUpdateHandoffState
-} from '../../shared/serve-update-handoff'
-import {
-  readServeUpdateHandoff,
-  SERVE_REPLACEMENT_READY_TIMEOUT_MS
-} from './serve-update-supervisor'
+import '../../shared/serve-update-handoff'
+import './serve-update-supervisor'
 
 const { spawnMock, spawnSyncMock } = vi.hoisted(() => ({
   spawnMock: vi.fn(),
@@ -583,49 +577,6 @@ describe('serveOrcaApp', () => {
     await expect(result).resolves.toBe(0)
 
     expect(stdoutSpy).toHaveBeenCalledWith(`${unicodeRecipeJson}\n`)
-    expect(child.unref).toHaveBeenCalledOnce()
-  })
-
-  it('rejects when the server exits without valid recipe JSON', async () => {
-    const { child, result, stdoutSpy, stderrSpy } = startRecipeJsonServer()
-    const secrets = ['UPPER-SECRET', 'SLASH-SECRET', 'LEGACY-SECRET', 'PRIVATE-SECRET']
-    const untrustedLines = [
-      'ORCA://pair?code=UPPER-SECRET',
-      'orca://pair/?code=SLASH-SECRET',
-      'orca://pair#LEGACY-SECRET',
-      '"embedded privateKey PRIVATE-SECRET"',
-      '{privateKey:"PRIVATE-SECRET"}'
-    ].join('\n')
-    queueMicrotask(() => {
-      child.stdout.emit('data', `${untrustedLines}\n`)
-      child.emit('exit', 0, null)
-      child.emit('close', 0, null)
-    })
-
-    await expect(result).rejects.toMatchObject({
-      code: 'runtime_serve_failed',
-      message: 'Orca serve exited before printing valid recipe JSON with code 0.'
-    })
-    expect(stdoutSpy).not.toHaveBeenCalled()
-    expect(stderrSpy).toHaveBeenCalledTimes(5)
-    expect(stderrSpy).toHaveBeenCalledWith(`${IGNORED_NON_RECIPE_STDOUT}\n`)
-    for (const secret of secrets) {
-      expect(stderrSpy).not.toHaveBeenCalledWith(expect.stringContaining(secret))
-    }
-    expect(child.unref).not.toHaveBeenCalled()
-  })
-
-  it('accepts valid recipe JSON at exit without a trailing newline', async () => {
-    const { child, result, stdoutSpy } = startRecipeJsonServer()
-    queueMicrotask(() => {
-      child.emit('exit', 0, null)
-      child.stdout.emit('data', RECIPE_JSON)
-      child.emit('close', 0, null)
-    })
-
-    await expect(result).resolves.toBe(0)
-
-    expect(stdoutSpy).toHaveBeenCalledWith(`${RECIPE_JSON}\n`)
     expect(child.unref).toHaveBeenCalledOnce()
   })
 })

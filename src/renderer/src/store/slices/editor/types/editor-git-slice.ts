@@ -1,6 +1,6 @@
 import type { RemoteOpKind } from '@/components/right-sidebar/source-control/review/source-control-primary-action-types'
 import type { SearchReplaceOp } from '@/components/right-sidebar/search-replace-op'
-import type { WorkspaceSessionHydrationOptions } from '@/lib/workspace-session-hydration-keys'
+import type { WorkspaceSessionHydrationOptions } from '@/lib/workspace/persistence/workspace-session-hydration-keys'
 import type {
   GitBranchChangeEntry,
   GitBranchCompareSummary

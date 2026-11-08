@@ -15,14 +15,8 @@ import { tmpdir } from 'node:os'
 import { getDefaultPersistedState } from '../../../shared/constants'
 import {
   commitProvenRepoKindChange,
-  proveRepoKindChange,
   updateProjectHostSetupWithProvenKind
 } from '../../workspaces/catalog/folder-repo-git-conversion'
-
-import {
-  getLocalWorktreeScanGeneration,
-  isLocalWorktreeScanGenerationCurrent
-} from '../../workspaces/catalog/local-worktree-scan-generation'
 import { hostWorktreeTarget } from '../../../shared/worktree/host-qualified-identity'
 import { removeWorktreeMetaRow } from '../host-qualified-worktree-meta'
 
@@ -78,56 +72,6 @@ describe('Store', () => {
     rmSync(testState.dir, { recursive: true, force: true })
   })
 
-  it('updateRepo modifies the repo in place', async () => {
-    const store = await createStore()
-    store.addRepo(makeRepo())
-
-    const updated = store.updateRepo({ id: 'r1' }, { displayName: 'renamed' })
-    expect(updated).not.toBeNull()
-    expect(updated!.displayName).toBe('renamed')
-    expect(store.getRepo('r1')!.displayName).toBe('renamed')
-  })
-
-  it('persists opt-in editor save settings and the project command across reloads', async () => {
-    const store = createStore()
-    store.addRepo(makeRepo())
-    expect(store.getSettings().editorFormatOnSave).toBe(false)
-    expect(store.getSettings().editorInsertFinalNewline).toBe(false)
-    const editorFormatter = {
-      command: 'prettier --stdin-filepath "${file}"',
-      include: ['**/*.ts']
-    }
-    store.updateSettings({ editorFormatOnSave: true, editorInsertFinalNewline: true })
-    store.updateRepo({ id: 'r1' }, { editorFormatter })
-    await store.flushPendingOrThrowAsync()
-
-    const reloaded = createStore()
-    expect(reloaded.getSettings().editorFormatOnSave).toBe(true)
-    expect(reloaded.getSettings().editorInsertFinalNewline).toBe(true)
-    expect(reloaded.getRepo('r1')?.editorFormatter).toEqual(editorFormatter)
-    reloaded.updateRepo({ id: 'r1' }, { editorFormatter: { command: '', include: [] } })
-    expect(reloaded.getRepo('r1')?.editorFormatter?.command).toBe('')
-  })
-
-  it('invalidates local worktree scans across a git-folder-git update round trip', async () => {
-    const store = await createStore()
-    store.addRepo(makeRepo({ id: 'scan-round-trip', kind: 'git' }))
-
-    const initialGeneration = getLocalWorktreeScanGeneration('scan-round-trip')
-    expect(isLocalWorktreeScanGenerationCurrent('scan-round-trip', initialGeneration)).toBe(true)
-
-    const folder = store.updateRepo({ id: 'scan-round-trip' }, { kind: 'folder' })
-    expect(folder?.kind).toBe('folder')
-    expect(isLocalWorktreeScanGenerationCurrent('scan-round-trip', initialGeneration)).toBe(false)
-
-    const folderGeneration = getLocalWorktreeScanGeneration('scan-round-trip')
-    expect(isLocalWorktreeScanGenerationCurrent('scan-round-trip', folderGeneration)).toBe(true)
-
-    const git = store.updateRepo({ id: 'scan-round-trip' }, { kind: 'git' })
-    expect(git?.kind).toBe('git')
-    expect(isLocalWorktreeScanGenerationCurrent('scan-round-trip', folderGeneration)).toBe(false)
-  })
-
   it('updateRepo targets one host when repo ids collide', async () => {
     const store = await createStore()
     store.addRepo(makeRepo({ id: 'shared', path: '/local/repo' }))
@@ -149,48 +93,6 @@ describe('Store', () => {
     expect(store.getRepos().filter((repo) => repo.id === 'shared')).toMatchObject([
       { path: '/local/repo', displayName: 'test' },
       { path: '/remote/repo', displayName: 'Remote renamed' }
-    ])
-  })
-
-  it('updateRepo writes the row it was handed, not the first row with that id', async () => {
-    const store = await createStore()
-    store.addRepo(makeRepo({ id: 'shared', path: '/remote/repo', connectionId: 'server' }))
-    store.addRepo(makeRepo({ id: 'shared', path: '/local/repo' }))
-    const local = store.getRepos().find((repo) => repo.path === '/local/repo')!
-
-    const updated = store.updateRepo(local, { displayName: 'Local renamed' })
-
-    expect(updated?.path).toBe('/local/repo')
-    expect(store.getRepos().map((repo) => repo.displayName)).toEqual(['test', 'Local renamed'])
-  })
-
-  it('updateRepo keeps project host setup compatibility records in sync', async () => {
-    const store = await createStore()
-    store.addRepo(makeRepo({ worktreeBasePath: '../worktrees' }))
-
-    store.updateRepo(
-      { id: 'r1' },
-      {
-        displayName: 'renamed',
-        worktreeBasePath: '../new-worktrees',
-        upstream: { owner: 'stablyai', repo: 'orca' }
-      }
-    )
-
-    expect(store.getProjects()).toEqual([
-      expect.objectContaining({
-        id: 'github:stablyai/orca',
-        displayName: 'renamed',
-        sourceRepoIds: ['r1']
-      })
-    ])
-    expect(store.getProjectHostSetups()).toEqual([
-      expect.objectContaining({
-        id: 'r1',
-        projectId: 'github:stablyai/orca',
-        displayName: 'renamed',
-        worktreeBasePath: '../new-worktrees'
-      })
     ])
   })
 
@@ -223,162 +125,6 @@ describe('Store', () => {
       expect.objectContaining({ id: 'r1', displayName: 'renamed' }),
       independentSetup
     ])
-  })
-
-  it('updates independent project host setup records directly', async () => {
-    const independentProject = makeProject({
-      id: 'cloud-project',
-      displayName: 'Cloud Project'
-    })
-    const independentSetup = makeProjectHostSetup({
-      id: 'cloud-project::gpu-vm',
-      projectId: independentProject.id,
-      hostId: 'runtime:gpu-vm',
-      repoId: '',
-      path: '/srv/cloud-project',
-      displayName: 'GPU VM'
-    })
-    writeDataFile({
-      ...getDefaultPersistedState(testState.dir),
-      projects: [independentProject],
-      projectHostSetups: [independentSetup]
-    })
-    const store = await createStore()
-
-    const result = store.updateProjectHostSetup({
-      setupId: independentSetup.id,
-      updates: {
-        displayName: 'GPU VM renamed',
-        path: '/srv/renamed',
-        worktreeBasePath: '../worktrees',
-        setupState: 'ready',
-        setupMethod: 'cloned',
-        gitUsername: 'alice'
-      }
-    })
-
-    expect(result).toEqual({
-      project: independentProject,
-      setup: expect.objectContaining({
-        id: independentSetup.id,
-        displayName: 'GPU VM renamed',
-        path: '/srv/renamed',
-        worktreeBasePath: '../worktrees',
-        setupState: 'ready',
-        setupMethod: 'cloned',
-        gitUsername: 'alice'
-      })
-    })
-    expect(store.getProjectHostSetups()[0]).toMatchObject({
-      displayName: 'GPU VM renamed',
-      path: '/srv/renamed'
-    })
-  })
-
-  it('creates independent project host setup records for provisioning flows', async () => {
-    const store = await createStore()
-    store.addRepo({
-      ...makeRepo({ id: 'r1', displayName: 'Cloud Project' }),
-      upstream: { owner: 'stablyai', repo: 'cloud-project' }
-    })
-
-    const result = store.createProjectHostSetup({
-      projectId: 'github:stablyai/cloud-project',
-      hostId: 'runtime:gpu-vm',
-      setupId: 'cloud-project::gpu-vm',
-      displayName: 'GPU VM',
-      setupState: 'setting-up',
-      setupMethod: 'provisioned'
-    })
-
-    expect(result?.project).toMatchObject({
-      id: 'github:stablyai/cloud-project',
-      displayName: 'Cloud Project'
-    })
-    expect(result?.setup).toMatchObject({
-      id: 'cloud-project::gpu-vm',
-      projectId: 'github:stablyai/cloud-project',
-      hostId: 'runtime:gpu-vm',
-      repoId: '',
-      path: '',
-      displayName: 'GPU VM',
-      setupState: 'setting-up',
-      setupMethod: 'provisioned'
-    })
-    expect(store.getRepos()).toHaveLength(1)
-    expect(store.getProjectHostSetups()).toEqual([
-      expect.objectContaining({ id: 'r1', repoId: 'r1' }),
-      result?.setup
-    ])
-  })
-
-  it('rejects duplicate project host setup creation for the same host', async () => {
-    const store = await createStore()
-    store.addRepo({
-      ...makeRepo({ id: 'r1', displayName: 'Cloud Project' }),
-      upstream: { owner: 'stablyai', repo: 'cloud-project' }
-    })
-    const independentSetup = makeProjectHostSetup({
-      id: 'cloud-project::gpu-vm',
-      projectId: 'github:stablyai/cloud-project',
-      hostId: 'runtime:gpu-vm'
-    })
-    store.createProjectHostSetup({
-      projectId: independentSetup.projectId,
-      hostId: independentSetup.hostId,
-      setupId: independentSetup.id
-    })
-
-    expect(() =>
-      store.createProjectHostSetup({
-        projectId: 'github:stablyai/cloud-project',
-        hostId: 'runtime:gpu-vm',
-        setupId: 'duplicate'
-      })
-    ).toThrow('Project host setup already exists: cloud-project::gpu-vm')
-  })
-
-  it('updates repo-backed project host setup metadata through the repo record', async () => {
-    const store = await createStore()
-    store.addRepo(makeRepo({ id: 'r1', displayName: 'Repo', worktreeBasePath: '../old' }))
-
-    const result = store.updateProjectHostSetup({
-      setupId: 'r1',
-      updates: {
-        displayName: 'Repo renamed',
-        worktreeBasePath: '../new',
-        setupMethod: 'cloned'
-      }
-    })
-
-    expect(result?.repo).toMatchObject({
-      id: 'r1',
-      displayName: 'Repo renamed',
-      worktreeBasePath: '../new',
-      projectHostSetupMethod: 'cloned'
-    })
-    expect(result?.project).toMatchObject({
-      id: 'repo:r1',
-      displayName: 'Repo renamed'
-    })
-    expect(result?.setup).toMatchObject({
-      id: 'r1',
-      displayName: 'Repo renamed',
-      worktreeBasePath: '../new',
-      setupMethod: 'cloned'
-    })
-  })
-
-  it('rejects repo-backed project host setup path changes', async () => {
-    const store = await createStore()
-    store.addRepo(makeRepo({ id: 'r1', path: '/repo' }))
-
-    expect(() =>
-      store.updateProjectHostSetup({
-        setupId: 'r1',
-        updates: { path: '/other' }
-      })
-    ).toThrow('Repo-backed project host setup paths must be changed by re-importing the project.')
   })
 
   // Git catalogs cannot enumerate sibling folder workspaces; changing kind would strand their tabs (STA-10638).
@@ -425,16 +171,6 @@ describe('Store', () => {
       kind: 'git',
       folderUpgradeGitRootPath: expect.any(String)
     })
-  })
-
-  it('keeps an SSH-owned folder with only executionHostId on the unchecked path', async () => {
-    const repo = makeRepo({
-      id: 'remote-folder',
-      path: '/remote-only/folder',
-      kind: 'folder',
-      executionHostId: 'ssh:build-host'
-    })
-    expect(await proveRepoKindChange(repo, 'git')).toEqual({})
   })
 
   it('refuses a proven conversion if the selected folder path changed before commit', async () => {

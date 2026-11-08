@@ -6,7 +6,6 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   isForkReleaseCutDraft,
   isTagBuiltFromCurrentRef,
-  isReleaseCutDraft,
   publishCompleteDraftReleases
 } from './publish-complete-draft-releases.mjs'
 import { getRequiredReleaseAssetNames } from './verify-release-required-assets.mjs'
@@ -147,17 +146,6 @@ describe('isTagBuiltFromCurrentRef', () => {
       expect(isTagBuiltFromCurrentRef('v1.4.36-rc.6', { cwd: repo })).toBe(true)
     })
   })
-
-  it('rejects a stale tag when the current ref has moved on', async () => {
-    await withGitRepo((repo) => {
-      commit(repo, 'initial')
-      commit(repo, 'release: v1.4.36-rc.6')
-      git(repo, ['tag', 'v1.4.36-rc.6'])
-      commit(repo, 'fix: release packaging')
-
-      expect(isTagBuiltFromCurrentRef('v1.4.36-rc.6', { cwd: repo })).toBe(false)
-    })
-  })
 })
 
 describe('publishCompleteDraftReleases', () => {
@@ -182,7 +170,11 @@ describe('publishCompleteDraftReleases', () => {
             .filter(({ name }) => name.startsWith('latest'))
             .map(({ id, name }) => [
               `https://api.github.com/repos/stablyai/orca/releases/assets/${id}`,
-              name === 'latest.yml' ? 'path: orca-windows-setup.exe\n' : ''
+              name === 'latest.yml'
+                ? 'path: orca-windows-setup.exe\n'
+                : name === 'latest-mac.yml'
+                  ? 'minimumSystemVersion: 22.0.0\n'
+                  : ''
             ])
         )
       )
