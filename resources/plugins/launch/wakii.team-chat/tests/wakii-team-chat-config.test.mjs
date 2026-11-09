@@ -181,3 +181,28 @@ test('collectTeamChatFromRooms: cache theo mtime — yaml đổi là data mới'
     rmSync(wt, { recursive: true, force: true })
   }
 })
+
+// ── Provider per agent (CEO 9/11): agents.provider + rooms.default-provider ──
+test('parseTeamChatYaml: agents.provider + rooms.default-provider tùy chọn', () => {
+  const out = parseTeamChatYaml(`team-chat:\n  agents:\n    mason:\n      brief: .claude/agents/mason.md\n      role: qa\n      provider: codex\n  rooms:\n    dev-cli-test:\n      captain: cap\n      default-provider: gemini\n`)
+  assert.deepEqual(out.agents, { mason: { brief: '.claude/agents/mason.md', role: 'qa', provider: 'codex' } })
+  assert.deepEqual(out.rooms, { 'dev-cli-test': { captain: 'cap', 'default-provider': 'gemini' } })
+})
+
+test('parseTeamChatYaml: không khai provider/default-provider vẫn parse như cũ', () => {
+  assert.deepEqual(parseTeamChatYaml(VALID), {
+    agents: { 'captain-rai': { brief: '.claude/agents/captain-rai.md', role: 'captain' } },
+    rooms: { 'orca-rai': { captain: 'captain-rai' } },
+    providers: {},
+  })
+})
+
+test('normalizeTeamChat: provider/default-provider không phải string bỏ qua — entry vẫn hợp lệ', () => {
+  // mini-yaml đọc mọi scalar thành string — type-check chỉ đạt qua normalize trực tiếp
+  const out = normalizeTeamChat({
+    agents: { a: { brief: 'x.md', role: 'cap', provider: 5 } },
+    rooms: { r: { captain: 'a', 'default-provider': ['x'] } },
+  })
+  assert.deepEqual(out.agents, { a: { brief: 'x.md', role: 'cap' } })
+  assert.deepEqual(out.rooms, { r: { captain: 'a' } })
+})

@@ -78,3 +78,84 @@ test('dry-run không tạo .workers.json khi chưa có', () => {
     rmSync(home, { recursive: true, force: true })
   }
 })
+
+// ── Captain provider 2 tầng (CEO 9/11): flag --provider > agents.<captain>.provider > claude ──
+function capSpawn(home, args) {
+  return execFileSync('bash', [SPAWN, '--dry-run', '--room', 'orca-rai', ...args], {
+    env: { ...process.env, HOME: home, ORCA_BIN: '/nonexistent-orca' },
+    encoding: 'utf8',
+  })
+}
+
+test('dry-run: agents.<captain>.provider (builtin) được dùng khi không truyền flag', () => {
+  const roster = JSON.stringify({
+    teamChat: {
+      agents: { 'captain-rai': { brief: '/wt/.claude/agents/captain-rai.md', role: 'captain', provider: 'codex' } },
+      rooms: { 'orca-rai': { captain: 'captain-rai' } },
+    },
+  })
+  const home = fakeHome(null, roster)
+  try {
+    const out = capSpawn(home, [])
+    assert.match(out, /DRY-RUN provider: codex/)
+    assert.match(out, /--agent captain-rai/)
+  } finally { rmSync(home, { recursive: true, force: true }) }
+})
+
+test('dry-run: provider config qua captain entry chỉ hợp lệ khi entry có brief (agent-def)', () => {
+  const roster = JSON.stringify({
+    teamChat: {
+      agents: { 'captain-rai': { brief: 'cap.md', role: 'captain', provider: 'kiro' } },
+      rooms: { 'orca-rai': { captain: 'captain-rai' } },
+      providers: { kiro: { cli: 'kiro', cmd: 'kiro --yolo', tui: 'Kiro|╭', 'install-hint': 'x' } },
+    },
+  })
+  const home = fakeHome(null, roster)
+  try { assert.match(capSpawn(home, []), /DRY-RUN provider: kiro/) }
+  finally { rmSync(home, { recursive: true, force: true }) }
+  // entry cùng provider config NHƯNG thiếu brief → TỪ CHỐI (captain cần agent-def)
+  const roster2 = JSON.stringify({
+    teamChat: {
+      agents: { 'captain-rai': { role: 'captain', provider: 'kiro' } },
+      rooms: { 'orca-rai': { captain: 'captain-rai' } },
+      providers: { kiro: { cli: 'kiro', cmd: 'kiro --yolo', tui: 'Kiro|╭', 'install-hint': 'x' } },
+    },
+  })
+  const home2 = fakeHome(null, roster2)
+  try {
+    let failed = false
+    try { execFileSync('bash', [SPAWN, '--dry-run', '--room', 'orca-rai'], { env: { ...process.env, HOME: home2 }, encoding: 'utf8' }) }
+    catch (e) { failed = true; assert.match(String(e.stderr), /agent-def/) }
+    assert.ok(failed, 'phải TỪ CHỐI entry provider config thiếu brief')
+  } finally { rmSync(home2, { recursive: true, force: true }) }
+})
+
+test('dry-run: flag --provider vẫn builtin-only — provider config qua flag → TỪ CHỐI', () => {
+  const roster = JSON.stringify({
+    teamChat: { providers: { kiro: { cli: 'kiro', cmd: 'kiro --yolo', tui: 'Kiro|╭', 'install-hint': 'x' } } },
+  })
+  const home = fakeHome(null, roster)
+  try {
+    let failed = false
+    try { execFileSync('bash', [SPAWN, '--dry-run', '--room', 'orca-rai', '--provider', 'kiro'], { env: { ...process.env, HOME: home }, encoding: 'utf8' }) }
+    catch (e) { failed = true; assert.match(String(e.stderr), /builtin/) }
+    assert.ok(failed, 'phải TỪ CHỐI flag provider config')
+    // flag builtin vẫn qua
+    assert.match(capSpawn(home, ['--provider', 'gemini']), /DRY-RUN provider: gemini/)
+  } finally { rmSync(home, { recursive: true, force: true }) }
+})
+
+test('dry-run: không entry không flag → provider claude; flag thắng entry provider', () => {
+  const roster = JSON.stringify({
+    teamChat: {
+      agents: { 'captain-rai': { brief: 'cap.md', role: 'captain', provider: 'codex' } },
+      rooms: { 'orca-rai': { captain: 'captain-rai' } },
+    },
+  })
+  const home = fakeHome(null, null)
+  try { assert.match(capSpawn(home, []), /DRY-RUN provider: claude/) }
+  finally { rmSync(home, { recursive: true, force: true }) }
+  const home2 = fakeHome(null, roster)
+  try { assert.match(capSpawn(home2, ['--provider', 'gemini']), /DRY-RUN provider: gemini/) }
+  finally { rmSync(home2, { recursive: true, force: true }) }
+})

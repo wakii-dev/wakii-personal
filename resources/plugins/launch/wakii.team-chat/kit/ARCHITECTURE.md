@@ -12,6 +12,7 @@ Logic domain sống trong `lib/*.mjs` — bảng layer dưới là NGUỒN SỰ 
 | L0 | `lib/orca-cli-bin.mjs` | resolve binary orca + bash Git | (không deps nội bộ) |
 | L1 | `lib/bus.mjs` | chat bus JSONL (readTail/appendLine) + re-export homeDir/chatDir từ claude-root | claude-root |
 | L0 | `lib/wakii-team-chat-config.mjs` | parser subset wakii.yaml team-chat + collector per-room worktree | (không deps nội bộ) |
+| L0 | `lib/provider-availability.mjs` | check CLI provider cài trên máy (command -v qua sh / where) | (không deps nội bộ) |
 | L0 | `lib/story-prompts.mjs` | story launch prompt builders | directives.json |
 | L1 | `lib/kit-bins.mjs` | kit guard/repeat-guard, catalog, kitHash, intact, capability, runKit | L0 |
 | L2 | `lib/registry.mjs` | roster/.workers.json/rooms.json + caches (aliveCache/termsCache) | L0 |

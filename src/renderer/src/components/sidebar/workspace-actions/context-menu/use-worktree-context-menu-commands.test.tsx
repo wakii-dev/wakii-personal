@@ -45,6 +45,7 @@ function runNewChildWorktree(args: {
       openModal: state.openModal,
       setMenuOpenState: () => {},
       folderWorkspaceId: null,
+      menuOpen: false,
       activeContextWorktrees: [],
       batchDeleteWorktrees: [],
       createGroupDialogActiveRef: { current: false },

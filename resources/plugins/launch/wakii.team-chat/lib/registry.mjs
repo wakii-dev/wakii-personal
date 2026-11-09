@@ -8,6 +8,7 @@ import { execFile as execFileCb } from 'node:child_process'
 import { orcaBin } from './orca-cli-bin.mjs'
 import { chatDir, homeDir } from './bus.mjs'
 import { collectTeamChatFromRooms } from './wakii-team-chat-config.mjs'
+import { checkProviderAvailability } from './provider-availability.mjs'
 
 // Factory nhận `orca` (capability-gated host API) — closures từng là biến
 // trong activate(); tách module phải nhận host qua tham số tường minh.
@@ -193,15 +194,26 @@ export function createRegistry(orca) {
   // Provider-as-setting (CEO 9/11): panel đọc builtin + config provider +
   // defaultProvider + default-agent từng room qua 1 slot — nguồn = roster.json mirror.
   let provCache = { sig: '', data: null }
+  let availCache = { at: 0, data: null }
   const publishProviders = async () => {
     try {
       let roster = {}
       try { roster = JSON.parse(readFileSync(join(chatDir, 'roster.json'), 'utf8')) } catch { /* mirror chưa có */ }
       const tc = roster.teamChat || {}
+      // availability (CEO 9/11): CLI cài thật trên máy — re-check tối đa 60s/lần
+      // (mỗi provider 1 probe command -v; không đốt tick 2s).
+      if (!availCache.data || Date.now() - availCache.at > 60000) {
+        const clis = { claude: 'claude', codex: 'codex', gemini: 'gemini', cursor: 'cursor-agent' }
+        for (const [k, e] of Object.entries(tc.providers || {})) {
+          if (e && typeof e === 'object' && typeof e.cli === 'string' && e.cli.trim()) clis[k] = e.cli.trim()
+        }
+        availCache = { at: Date.now(), data: await checkProviderAvailability(clis) }
+      }
       const data = {
         builtin: ['claude', 'codex', 'gemini', 'cursor'],
         config: tc.providers || {},
         default: roster.defaultProvider || 'claude',
+        availability: availCache.data,
         roomAgent: Object.fromEntries(Object.entries(tc.rooms || {})
           .filter(([, e]) => e && e['default-agent']).map(([r, e]) => [r, e['default-agent']]))
       }

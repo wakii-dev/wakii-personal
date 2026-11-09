@@ -402,13 +402,18 @@
     var cfg = providersData && providersData.config ? providersData.config : {}
     Object.keys(cfg).forEach(function (k) { if (names.indexOf(k) < 0) names.push(k) })
     sel.textContent = ''
+    var avail = providersData && providersData.availability ? providersData.availability : {}
     names.forEach(function (n) {
       var o = document.createElement('option')
       o.value = n
-      o.textContent = n + (cfg[n] && cfg[n].cli ? ' — ' + cfg[n].cli : '')
+      var missing = avail[n] === false
+      o.textContent = n + (cfg[n] && cfg[n].cli ? ' — ' + cfg[n].cli : '') + (missing ? ' [chưa cài]' : '')
+      if (missing) o.disabled = true  // vẫn hiện — CEO biết cần cài gì
       sel.appendChild(o)
     })
-    sel.value = names.indexOf(defaultProvider) >= 0 ? defaultProvider : 'claude'
+    var want = names.indexOf(defaultProvider) >= 0 ? defaultProvider : 'claude'
+    sel.value = want
+    if (sel.selectedIndex >= 0 && sel.options[sel.selectedIndex].disabled) sel.value = 'claude'
     var box = document.getElementById('providerWorkers')
     box.textContent = ''
     var rows = workersData.filter(function (w) { return w.live })

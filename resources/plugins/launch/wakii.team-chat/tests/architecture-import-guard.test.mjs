@@ -15,6 +15,7 @@ const LAYERS = {
   'orca-cli-bin.mjs': 0,
   'bus.mjs': 1,
   'wakii-team-chat-config.mjs': 0,
+  'provider-availability.mjs': 0,
   'story-prompts.mjs': 0,
   'kit-bins.mjs': 1,
   'registry.mjs': 2,

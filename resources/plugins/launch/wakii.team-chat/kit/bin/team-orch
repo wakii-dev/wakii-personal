@@ -391,8 +391,8 @@ PY
     PROVIDER=""; AGENT_IN=""; DRY_RUN=0
     AUTO_CLOSE=120 KEEP_OPEN=0  # local: --auto-close <secs> (mặc định 120 — ruling Wakii 08/11) / --keep-open — không qua orchestration
     while [ $# -gt 0 ]; do case "$1" in
-      --require-plan-approval) PLAN=1; shift ;;
-      --room) ROOM_FLAG="$2"; shift 2 ;;  # local: room của worker — không qua orchestration
+      --require-plan-approval) PLAN=1; PASS+=("$1"); shift ;;  # PASS: sống sót qua re-invoke spawn nền
+      --room) ROOM_FLAG="$2"; PASS+=("$1" "$2"); shift 2 ;;  # PASS: không thì shell nền mất room → register sai room captain
       --background) BG_SPAWN=1; shift ;;  # local: spawn nền — không chặn turn captain
       --provider) PROVIDER="$2"; shift 2 ;;  # local: builtin hoặc tên trong team-chat.providers — không qua orchestration
       --agent) AGENT_IN="$2"; PASS+=("$1" "$2"); shift 2 ;;  # bóc cục bộ để suy agent (CEO 9/11) — vẫn qua orchestration
@@ -409,13 +409,32 @@ PY
     # ── Provider (mượn ý `omc team N:provider`): pane worker chạy CLI của provider
     # đã chọn THAY vì claude, cùng REG/worktree/brief flow. Nguồn DUY NHẤT =
     # provider_lookup: builtin 4 + override team-chat.providers (roster.json mirror).
-    # Không truyền --provider → defaultProvider Wakii lưu panel (roster.json).
+    # Resolve 5 tầng (CEO 9/11): flag --provider > agents.<member>.provider >
+    # rooms.<room>.default-provider > defaultProvider panel (roster.json) > claude.
+    ROOM_FOR_AGENT="${ROOM_FLAG:-}"
+    if [ -z "$ROOM_FOR_AGENT" ] && [ -n "${ORCA_AGENT_PANE:-}" ]; then ROOM_FOR_AGENT=$(room_of_pane "$ORCA_AGENT_PANE"); fi
     if [ -z "$PROVIDER" ]; then
-      PROVIDER=$(python3 -c "
-import json, os
-try: print((json.load(open(os.path.expanduser('${ROSTER}'), encoding='utf-8')).get('defaultProvider') or 'claude'))
-except Exception: print('claude')" 2>/dev/null)
+      PROVIDER=$(python3 - "$ROSTER" "$AGENT_IN" "$ROOM_FOR_AGENT" <<'PY' 2>/dev/null
+import json, os, sys
+def tc():
+    try: return json.load(open(sys.argv[1], encoding="utf-8")).get("teamChat") or {}
+    except Exception: return {}
+t = tc()
+# member: --agent flag, hoặc default-agent room (member thực sự sẽ spawn)
+names = [sys.argv[2]]
+da = ((t.get("rooms") or {}).get(sys.argv[3] or "") or {}).get("default-agent") or ""
+if da: names.append(da)
+for n in names:
+    p = ((t.get("agents") or {}).get(n) or {}).get("provider") or ""
+    if p: print(p); raise SystemExit
+dp = ((t.get("rooms") or {}).get(sys.argv[3] or "") or {}).get("default-provider") or ""
+if dp: print(dp); raise SystemExit
+try: print(json.load(open(sys.argv[1], encoding="utf-8")).get("defaultProvider") or "claude")
+except Exception: print("claude")
+PY
+) || PROVIDER=""
     fi
+    [ -n "$PROVIDER" ] || PROVIDER="claude"
     LOOKUP=$(provider_lookup "$PROVIDER") || { echo "$LOOKUP" >&2; exit 2; }
     PROVIDER_CLI=$(printf '%s\n' "$LOOKUP" | sed -n 1p)
     PROVIDER_CMD=$(printf '%s\n' "$LOOKUP" | sed -n 2p)
@@ -423,8 +442,6 @@ except Exception: print('claude')" 2>/dev/null)
     PROVIDER_INSTALL=$(printf '%s\n' "$LOOKUP" | sed -n 4p)
     IS_BUILTIN=$(printf '%s\n' "$LOOKUP" | sed -n 5p)
     # Agent orchestration (CEO 9/11): flag > default-agent room > builtin provider > claude.
-    ROOM_FOR_AGENT="${ROOM_FLAG:-}"
-    if [ -z "$ROOM_FOR_AGENT" ] && [ -n "${ORCA_AGENT_PANE:-}" ]; then ROOM_FOR_AGENT=$(room_of_pane "$ORCA_AGENT_PANE"); fi
     if [ -n "$AGENT_IN" ]; then AGENT_FINAL="$AGENT_IN"
     else
       AGENT_FINAL=$(python3 - "$ROSTER" "$ROOM_FOR_AGENT" <<'PY' 2>/dev/null
@@ -1208,10 +1225,12 @@ print(f"team-orch sync: quét {len(runs)} runs — phát bổ sung {n} event thi
 PY
     ;;
   provider-get)
-    # provider-get <name> → 4 dòng cli/cmd/tui/install (bins khác dùng: split/captain-spawn)
+    # provider-get [--full] <name> → 4 dòng cli/cmd/tui/install (--full: thêm dòng
+    # 5 cờ builtin 1/0 — captain-spawn cần để phân biệt flag builtin-only)
+    if [ "${1:-}" = "--full" ]; then FULL=1; shift; else FULL=0; fi
     [ -n "${1:-}" ] || { echo "provider-get cần <tên provider>" >&2; exit 2; }
     OUT=$(provider_lookup "$1") || { echo "$OUT" >&2; exit 2; }
-    printf '%s\n' "$OUT" | sed -n 1,4p
+    if [ "$FULL" -eq 1 ]; then printf '%s\n' "$OUT"; else printf '%s\n' "$OUT" | sed -n 1,4p; fi
     ;;
   *) exec "$ORCA" orchestration "$CMD" "$@" ;;
 esac

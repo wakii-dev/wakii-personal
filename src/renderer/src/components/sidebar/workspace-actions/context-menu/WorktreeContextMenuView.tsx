@@ -25,7 +25,8 @@ import {
   FolderInput,
   FolderPlus,
   FolderTree,
-  GitBranchPlus
+  GitBranchPlus,
+  MessagesSquare
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { WorktreeRowOpenInSubMenu } from '../open/WorktreeRowOpenInSubMenu'
@@ -63,6 +64,7 @@ export default function WorktreeContextMenuView({ model }: { model: WorktreeCont
     developerMenuRevealed,
     eligibleParentCount,
     effectiveSelectedWorktrees,
+    existingTeamRoom,
     folderWorkspaceId,
     handleAssignWorkspaceStatus,
     handleCloseAutoFocus,
@@ -70,6 +72,7 @@ export default function WorktreeContextMenuView({ model }: { model: WorktreeCont
     handleCopyName,
     handleCopyPath,
     handleCreateGroupFromRepo,
+    handleCreateTeamRoom,
     handleDelete,
     handleMoveProjectToGroup,
     handleNewChildWorktree,
@@ -264,6 +267,13 @@ export default function WorktreeContextMenuView({ model }: { model: WorktreeCont
                   )}
                 </DropdownMenuItem>
               ) : null}
+              <DropdownMenuItem
+                onSelect={handleCreateTeamRoom}
+                disabled={isDeleting || existingTeamRoom !== null}
+              >
+                <MessagesSquare className="size-3.5" />
+                {t('auto.components.sidebar.WorktreeContextMenu.createRoom', 'Create Team Room')}
+              </DropdownMenuItem>
               <DropdownMenuItem
                 onSelect={handleOpenParentPicker}
                 disabled={isWorktreeParentPickerDisabled({ isDeleting, eligibleParentCount })}

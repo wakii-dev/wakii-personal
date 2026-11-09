@@ -11,14 +11,14 @@ export PYTHONUTF8=1
 ORCA="${ORCA_BIN:-$(command -v orca 2>/dev/null || echo /opt/homebrew/bin/orca)}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 CL="${WAKII_CLAUDE_HOME:-$HOME/.claude}"
-REPO_SEL="" TITLE="Captain (always-online)" FORCE=0 ROOM="" DRYRUN=0 PROVIDER="claude"
+REPO_SEL="" TITLE="Captain (always-online)" FORCE=0 ROOM="" DRYRUN=0 PROVIDER_IN=""
 while [ $# -gt 0 ]; do case "$1" in
   --repo) REPO_SEL="$2"; shift 2 ;;
   --title) TITLE="$2"; shift 2 ;;
   --room) ROOM="$2"; shift 2 ;;
   --force) FORCE=1; shift ;;
   --dry-run) DRYRUN=1; shift ;;
-  --provider) PROVIDER="$2"; shift 2 ;;
+  --provider) PROVIDER_IN="$2"; shift 2 ;;
   *) shift ;;
 esac; done
 [ -n "$ROOM" ] && TITLE="Captain #$ROOM"
@@ -27,19 +27,10 @@ REPO_PATH=""
 # wt:…) không resolve brief tương đối (tránh join ra path rác).
 case "$REPO_SEL" in path:*) REPO_PATH="${REPO_SEL#path:}" ;; esac
 
-# Captain provider: CHỈ builtin 4 — captain cần agent-def (agent launch); provider
-# config không agent-def → TỪ CHỐI rõ. Lookup cho TUI regex + agent mặc định.
-P_TUI="Claude Code|✻|╭|⏺|Esc to interrupt|no auto-accept"
-LOOKUP=$("$HERE/team-orch" provider-get "$PROVIDER" 2>/dev/null) || {
-  echo "TỪ CHỐI: captain --provider '$PROVIDER' không có trong builtin (claude/codex/gemini/cursor) — captain cần agent-def; provider config chỉ dùng cho worker (worker-start --provider)." >&2
-  exit 2
-}
-P_TUI=$(printf '%s\n' "$LOOKUP" | sed -n 3p)
-
 # Chọn agent theo wakii.yaml team-chat (đã merge vào roster.json field `teamChat`
-# bởi registry mirrorRoster): rooms.<room>.captain → agents.<name>.{brief,role}.
+# bởi registry mirrorRoster): rooms.<room>.captain → agents.<name>.{brief,role,provider}.
 # Không khai → agent theo --provider (builtin, mặc định claude) + captain.md.
-AGENT="$PROVIDER" AGENT_BRIEF=""
+AGENT="claude" AGENT_BRIEF="" CAP_PROVIDER=""
 if [ -n "$ROOM" ]; then
   RES=$(python3 - "$CL/chat/roster.json" "$ROOM" "$REPO_PATH" <<'PY'
 import json, os, sys
@@ -52,14 +43,41 @@ a = (tc.get("agents") or {}).get(cap) or {}
 brief = a.get("brief") or ""
 if brief and not os.path.isabs(brief) and sys.argv[3]:
     brief = os.path.join(sys.argv[3], brief)
-print(cap); print(brief)
+print(cap); print(brief); print(a.get("provider") or "")
 PY
 ) || RES=""
   if [ -n "$RES" ]; then
     CAND=$(printf '%s\n' "$RES" | sed -n 1p)
     CAND_BRIEF=$(printf '%s\n' "$RES" | sed -n 2p)
+    CAP_PROVIDER=$(printf '%s\n' "$RES" | sed -n 3p)
     # thiếu agent-def (brief rỗng) → fallback hành vi cũ
     if [ -n "$CAND_BRIEF" ]; then AGENT="$CAND"; AGENT_BRIEF="$CAND_BRIEF"; fi
+  fi
+fi
+
+# Captain provider 2 tầng (CEO 9/11): flag --provider > agents.<captain>.provider > claude.
+if [ -n "$PROVIDER_IN" ]; then PROVIDER="$PROVIDER_IN"
+elif [ -n "$CAP_PROVIDER" ]; then PROVIDER="$CAP_PROVIDER"
+else PROVIDER="claude"; fi
+[ -n "$PROVIDER" ] || PROVIDER="claude"
+
+# Lookup cho TUI regex. Flag chỉ nhận builtin (captain cần agent-def — agent launch);
+# provider config từ captain entry chỉ chấp nhận khi entry có agent-def (brief).
+P_TUI="Claude Code|✻|╭|⏺|Esc to interrupt|no auto-accept"
+LOOKUP=$("$HERE/team-orch" provider-get --full "$PROVIDER" 2>/dev/null) || {
+  echo "TỪ CHỐI: captain provider '$PROVIDER' không có — không thuộc builtin (claude/codex/gemini/cursor) và không khai trong team-chat.providers của wakii.yaml." >&2
+  exit 2
+}
+P_TUI=$(printf '%s\n' "$LOOKUP" | sed -n 3p)
+IS_BUILTIN=$(printf '%s\n' "$LOOKUP" | sed -n 5p)
+if [ "$IS_BUILTIN" = "0" ]; then
+  if [ -n "$PROVIDER_IN" ]; then
+    echo "TỪ CHỐI: captain --provider '$PROVIDER' là provider config — captain cần agent-def; flag chỉ nhận builtin (claude/codex/gemini/cursor). Đặt provider qua agents.<captain>.provider trong wakii.yaml." >&2
+    exit 2
+  fi
+  if [ -z "$AGENT_BRIEF" ]; then
+    echo "TỪ CHỐI: provider config '$PROVIDER' cho captain cần agents.<captain>.brief (agent-def) — entry hiện thiếu brief." >&2
+    exit 2
   fi
 fi
 
@@ -69,6 +87,7 @@ ORCA="${ORCA_BIN:-$(command -v orca 2>/dev/null || echo /opt/homebrew/bin/orca)}
 # (alive-check/cleanup .workers.json/registration) để --dry-run --force không
 # bao giờ xoá registration captain đang sống (review P1 8/11).
 if [ "$DRYRUN" -eq 1 ]; then
+  echo "DRY-RUN provider: $PROVIDER"
   echo "DRY-RUN: $ORCA agent launch --agent $AGENT --surface terminal ${REPO_SEL:+--worktree \"$REPO_SEL\"} --json"
   if [ -n "$AGENT_BRIEF" ]; then
     echo "DRY-RUN brief: hợp đồng captain đọc tại $AGENT_BRIEF (thay $CL/agents/captain.md)"

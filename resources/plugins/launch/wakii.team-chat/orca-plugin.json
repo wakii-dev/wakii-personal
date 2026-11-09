@@ -44,6 +44,14 @@
       {
         "id": "panelWake",
         "title": "Team: (nội bộ) panel wake"
+      },
+      {
+        "id": "team.createRoom",
+        "title": "Team: Tạo room từ worktree"
+      },
+      {
+        "id": "team.rooms",
+        "title": "Team: Danh sách room"
       }
     ],
     "events": [

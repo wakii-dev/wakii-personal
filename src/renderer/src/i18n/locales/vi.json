@@ -5823,6 +5823,7 @@
           "sleepWithDescendants": "Ngủ với Con cháu ({{value0}})",
           "sleepWithDescendantsDescription": "Đóng các bảng đang hoạt động trong không gian làm việc này và mọi phần tử con lồng nhau để giải phóng bộ nhớ và CPU.",
           "deleteWithDescendants": "Xóa với Hậu duệ…",
+          "createRoom": "Tạo room Team",
           "copyWorktreeName": "Sao chép tên Worktree"
         },
         "WorktreeList": {

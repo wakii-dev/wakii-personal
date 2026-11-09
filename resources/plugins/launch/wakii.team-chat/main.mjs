@@ -15,7 +15,7 @@
 // wiring + tick poller. Exports cũ được re-export giữ tương thích tests +
 // kit-rehash-check (import computeKitHash từ main.mjs).
 import { execFile as execFileCb } from 'node:child_process'
-import { readFile, writeFile, mkdir, stat } from 'node:fs/promises'
+import { readFile, writeFile, mkdir, stat, realpath } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 import { orcaBin, winBashBin } from './lib/orca-cli-bin.mjs'
 import { homeDir, chatDir, chatLog, readTail, appendLine } from './lib/bus.mjs'
@@ -65,6 +65,42 @@ export default function activate(orca) {
       body: 'Chạy `story-doctor` trong terminal để kiểm tra toolbox (kit bins + guards).'
     })
     return { ok: true }
+  })
+  // Room từ worktree CÓ SẴN (khác action 'create' tự tạo worktree mới):
+  // menu worktree của app gọi qua plugins:invokeCommand. Captain spawn BOUND
+  // trên worktree đó — giữ ruling 1 room = 1 worktree = 1 captain.
+  orca.commands.register('team.createRoom', async (args) => {
+    const a = args && typeof args === 'object' ? args : {}
+    const wtRaw = String(a.worktree || '').trim()
+    if (!wtRaw) throw new Error('thiếu args.worktree (đường dẫn worktree)')
+    let wt = wtRaw.replace(/\\/g, '/')
+    try { wt = (await realpath(wtRaw)).replace(/\\/g, '/') } catch { /* path chưa tồn tại — giữ nguyên */ }
+    const rawName = String(a.name || wt.split('/').filter(Boolean).pop() || '')
+    const room = String(rawName).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '')
+    if (!/^[a-z0-9][a-z0-9-]{0,40}$/.test(room)) throw new Error('tên room không hợp lệ (sau chuẩn hoá: "' + room + '")')
+    await mkdir(chatDir, { recursive: true })
+    const roomsPath = join(chatDir, 'rooms.json')
+    let rooms = {}
+    try { rooms = JSON.parse(await readFile(roomsPath, 'utf8')) } catch { /* chưa có */ }
+    if (rooms[room] && rooms[room].status !== 'deleted') throw new Error('room #' + room + ' đã tồn tại')
+    const taken = Object.entries(rooms).find(([r, m]) => r !== room && m && m.status !== 'deleted' && String((m && m.worktree) || '').replace(/\\/g, '/') === wt)
+    if (taken) throw new Error('worktree đã thuộc room #' + taken[0] + ' — 1 room = 1 worktree')
+    rooms[room] = { feature: room, repo: '', worktree: wt, status: 'open', createdAt: Date.now() }
+    await writeFile(roomsPath, JSON.stringify(rooms, null, 1))
+    lastTailLen = -1 // ép publish tabs mới
+    appendLine({ from: 'captain', role: 'captain', channel: room,
+      text: '🏁 Room #' + room + ' mở từ worktree ' + wt + ' — đang gọi captain…' }).catch(() => {})
+    const spawnBin = resolveClaudePath(join('bin', 'team-captain-spawn'))
+    execFileCb(winBashBin(), [spawnBin, '--room', room, '--repo', 'path:' + wt], { timeout: 120000, env: { ...process.env, ORCA_BIN: orcaBin() } }, () => {})
+    return { ok: true, room, worktree: wt }
+  })
+  // Pre-check cho menu app: room mở + worktree bind (nguồn rooms.json).
+  orca.commands.register('team.rooms', async () => {
+    let rooms = {}
+    try { rooms = JSON.parse(await readFile(join(chatDir, 'rooms.json'), 'utf8')) } catch { /* chưa có */ }
+    return Object.entries(rooms)
+      .filter(([, m]) => m && m.status !== 'deleted')
+      .map(([id, m]) => ({ id, worktree: String(m.worktree || '').replace(/\\/g, '/') }))
   })
 
   // ── Team Chat bus (HOI-16): log JSONL là nguồn sự thật duy nhất ──────────

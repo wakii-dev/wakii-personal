@@ -2,8 +2,8 @@
 // Layer L0: (không deps nội bộ) ← registry (L2) import. Plugin KHÔNG import
 // package 'yaml' (chỉ builtin node) — parser này chỉ hỗ trợ đúng shape schema:
 //   team-chat:
-//     agents: { <name>: { brief: <str>, role: <str> } }
-//     rooms: { <room>: { captain: <str> } }
+//     agents: { <name>: { brief: <str>, role: <str>, provider: <str tùy chọn> } }
+//     rooms: { <room>: { captain: <str>, default-agent/default-provider: <str tùy chọn> } }
 // Section vắng/sai shape/YAML hỏng → null (caller fallback roster thường).
 import { readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -24,9 +24,10 @@ export function parseTeamChatYaml(source) {
 export function normalizeTeamChat(tc) {
   if (!tc || typeof tc !== 'object' || Array.isArray(tc)) return null
   // section vắng = {} (providers-only wakii.yaml hợp lệ); section SAI shape = null
-  const agents = scalarMapOfMaps(tc.agents ?? {}, ['brief', 'role'])
-  // rooms: captain bắt buộc, default-agent tùy chọn (CEO 9/11 — agent-def tầng vai)
-  const rooms = scalarMapOfMaps(tc.rooms ?? {}, ['captain', 'default-agent'], ['captain'])
+  // agents: brief+role bắt buộc, provider tùy chọn (provider per member — CEO 9/11)
+  const agents = scalarMapOfMaps(tc.agents ?? {}, ['brief', 'role', 'provider'], ['brief', 'role'])
+  // rooms: captain bắt buộc; default-agent + default-provider tùy chọn (CEO 9/11)
+  const rooms = scalarMapOfMaps(tc.rooms ?? {}, ['captain', 'default-agent', 'default-provider'], ['captain'])
   // providers: đủ 4 trường (tui bắt buộc — sai regex = dispatch vào shell trống, bug 1/11)
   const providers = scalarMapOfMaps(tc.providers ?? {}, ['cli', 'cmd', 'tui', 'install-hint'])
   if (!agents || !rooms || !providers) return null

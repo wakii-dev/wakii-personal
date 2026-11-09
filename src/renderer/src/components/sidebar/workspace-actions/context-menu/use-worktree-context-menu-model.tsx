@@ -279,6 +279,7 @@ export function useWorktreeContextMenuModel({
     createProjectGroup,
     folderWorkspaceId,
     isMultiContext,
+    menuOpen,
     moveProjectToGroup,
     onAssignWorkspaceStatus,
     openModal,
