@@ -4,10 +4,10 @@ import { execFile as execFileCb } from 'node:child_process'
 import { promisify } from 'node:util'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { join, resolve, extname } from 'node:path'
+import { join, extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { winBashBin } from './orca-cli-bin.mjs'
-import { homeDir } from './bus.mjs'
+import { claudeRoot, resolveClaudePath } from './claude-root.mjs'
 
 // '..' vì file này ở lib/ — kit sống ở gốc plugin. Dùng '.' từng trỏ lib/kit
 // (không tồn tại) sau refactor FI-98 → installKit silent no-op, skill mới
@@ -16,7 +16,7 @@ const KIT_ROOT = join(fileURLToPath(new URL('..', import.meta.url)), 'kit')
 
 const execFileAsync = promisify(execFileCb)
 
-const KIT_BIN = join(homeDir(), '.claude', 'bin')
+const KIT_BIN = join(claudeRoot(), 'bin')
 
 // ---- Guard advisory nhãn nguồn + reject-reason log (issue #22) -------------
 // camel: mọi item bị chặn phải để lại log lý do đọc được (reason ≤200 ký tự,
@@ -144,7 +144,7 @@ export async function runKit(bin, args, { kitRoot } = {}) {
     return advisory ? { ...cap, advisory } : cap
   }
   try {
-    const [spawnBin, spawnArgs] = kitSpawnArgv(join(KIT_BIN, bin), args)
+    const [spawnBin, spawnArgs] = kitSpawnArgv(resolveClaudePath(join('bin', bin)), args)
     const { stdout } = await execFileAsync(spawnBin, spawnArgs,
       { timeout: 90000, maxBuffer: 2 * 1024 * 1024 })
     return advisory ? { ok: true, stdout, advisory } : { ok: true, stdout }

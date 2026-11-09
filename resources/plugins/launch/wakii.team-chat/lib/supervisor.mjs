@@ -9,7 +9,8 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { execFile as execFileCb } from 'node:child_process'
 import { orcaBin, winBashBin } from './orca-cli-bin.mjs'
-import { homeDir, chatDir } from './bus.mjs'
+import { chatDir } from './bus.mjs'
+import { resolveClaudePath } from './claude-root.mjs'
 
 export function createSupervisor(orca, deps = {}) {
   const {
@@ -181,7 +182,7 @@ export function createSupervisor(orca, deps = {}) {
 
           supervisorRespawned.set(roomId, now)
           actions.push('respawn: captain #' + roomId + ' chết → tự spawn')
-          const spawnBin = join(homeDir(), '.claude', 'bin', 'team-captain-spawn')
+          const spawnBin = resolveClaudePath(join('bin', 'team-captain-spawn'))
           execFileCb(winBashBin(), [spawnBin, '--room', roomId, '--repo', 'path:' + wt],
             { timeout: 120000, env: { ...process.env, ORCA_BIN: orcaBin() } },
             (e, so, se) => { orca.log('[captain-supervisor] spawn #' + roomId + ' rc=' + (e && e.code || 0) + ' out=' + String(so).slice(0, 100) + ' err=' + String(se).slice(0, 100)) })

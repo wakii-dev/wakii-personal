@@ -41,13 +41,41 @@ repo_of_cwd() { # repoId từ worktree hiện tại qua app — đơn giản ho�
   echo "${TEAM_REPO_ID:-unknown}"
 }
 
-provider_tui() { # provider → regex TUI sẵn sàng của agent CLI (nguồn duy nhất, worker-start + dispatch cùng dùng)
-  case "$1" in
-    codex)  echo 'Codex|OpenAI|╭|⏺|esc to interrupt|no sandbox' ;;
-    gemini) echo 'Gemini|gemini-cli|╭|⏺' ;;
-    cursor) echo 'cursor|Cursor|agent|╭|⏺' ;;
-    *)      echo 'Claude Code|✻|╭|⏺|Esc to interrupt|no auto-accept' ;;
-  esac
+ROSTER="${TEAM_ROSTER:-$HOME/.claude/chat/roster.json}"
+provider_lookup() { # name → 5 dòng cli/cmd/tui/install/builtin; miss → TỪ CHỐI stdout, exit 2. 1 nguồn: builtin 4 + roster teamChat.providers override
+  python3 - "$ROSTER" "$1" <<'PY'
+import json, sys
+roster_p, name = sys.argv[1], sys.argv[2]
+BUILTIN = {
+    "claude": ("claude", "claude --dangerously-skip-permissions",
+               "Claude Code|✻|╭|⏺|Esc to interrupt|no auto-accept", "đã có sẵn (claude-code)"),
+    "codex":  ("codex", "codex --dangerously-bypass-approvals-and-sandbox",
+               "Codex|OpenAI|╭|⏺|esc to interrupt|no sandbox", "npm i -g @openai/codex && codex login"),
+    "gemini": ("gemini", "gemini --yolo",
+               "Gemini|gemini-cli|╭|⏺", "npm i -g @google/gemini-cli && gemini (OAuth lần đầu)"),
+    "cursor": ("cursor-agent", "cursor-agent",
+               "cursor|Cursor|agent|╭|⏺", "npm i -g @cursor/agent && cursor-agent login"),
+}
+cfg = {}
+try:
+    tc = json.load(open(roster_p, encoding="utf-8")).get("teamChat") or {}
+    cfg = tc.get("providers") or {}
+except Exception:
+    pass
+e = cfg.get(name)
+if isinstance(e, dict) and e.get("cli") and e.get("cmd") and e.get("tui"):
+    print(e["cli"]); print(e["cmd"]); print(e["tui"]); print(e.get("install-hint") or ""); print(0)
+    sys.exit(0)
+if name in BUILTIN:
+    cli, cmd, tui, inst = BUILTIN[name]
+    print(cli); print(cmd); print(tui); print(inst); print(1)
+    sys.exit(0)
+print("TỪ CHỐI: provider '%s' không có — không thuộc builtin (claude/codex/gemini/cursor) và không khai trong wakii.yaml. Thêm vào team-chat.providers.%s: { cli: …, cmd: '…', tui: '<regex TUI>', install-hint: … }" % (name, name))
+sys.exit(2)
+PY
+}
+provider_tui() { # provider → regex TUI (dòng 3 của lookup); miss → rỗng (caller đã validate trước)
+  provider_lookup "$1" 2>/dev/null | sed -n 3p
 }
 
 room_of_pane() { # pane handle (cả dạng tab:leaf) → room trong REG (rỗng nếu chưa đăng ký)
@@ -360,13 +388,14 @@ PY
   worker-start)
     # Flags của orchestration phải qua nguyên vẹn; mình chỉ bóc thêm giá trị cho marker/events.
     PLAN=0 WT="" NAME="worker" TASK="" REPO="" RUN="" RUN_SET=0 ROOM_FLAG=""; PASS=()
-    PROVIDER=""; DRY_RUN=0
+    PROVIDER=""; AGENT_IN=""; DRY_RUN=0
     AUTO_CLOSE=120 KEEP_OPEN=0  # local: --auto-close <secs> (mặc định 120 — ruling Wakii 08/11) / --keep-open — không qua orchestration
     while [ $# -gt 0 ]; do case "$1" in
       --require-plan-approval) PLAN=1; shift ;;
       --room) ROOM_FLAG="$2"; shift 2 ;;  # local: room của worker — không qua orchestration
       --background) BG_SPAWN=1; shift ;;  # local: spawn nền — không chặn turn captain
-      --provider) PROVIDER="$2"; shift 2 ;;  # local: claude|codex|gemini|cursor — không qua orchestration
+      --provider) PROVIDER="$2"; shift 2 ;;  # local: builtin hoặc tên trong team-chat.providers — không qua orchestration
+      --agent) AGENT_IN="$2"; PASS+=("$1" "$2"); shift 2 ;;  # bóc cục bộ để suy agent (CEO 9/11) — vẫn qua orchestration
       --dry-run) DRY_RUN=1; shift ;;  # local: in JSON plan mà không spawn
       --auto-close) AUTO_CLOSE="$2"; shift 2 ;;  # local: watcher tự đóng pane N giây sau DONE
       --keep-open) KEEP_OPEN=1; shift ;;  # local: tắt auto-close worker này (giữ transcript)
@@ -378,30 +407,49 @@ PY
       *) PASS+=("$1"); shift ;;
     esac; done
     # ── Provider (mượn ý `omc team N:provider`): pane worker chạy CLI của provider
-    # đã chọn THAY vì claude, cùng REG/worktree/brief flow. Preflight fail-loud:
-    # CLI thiếu → lỗi RÕ tên provider + hướng dẫn cài, KHÔNG fallback im lặng.
-    PROVIDER="${PROVIDER:-claude}"
-    PROVIDER_TUI=$(provider_tui "$PROVIDER")
-    case "$PROVIDER" in
-      claude) PROVIDER_CLI="claude"; PROVIDER_CMD="claude --dangerously-skip-permissions"
-              PROVIDER_INSTALL="đã có sẵn (claude-code)" ;;
-      codex)  PROVIDER_CLI="codex"; PROVIDER_CMD="codex --dangerously-bypass-approvals-and-sandbox"
-              PROVIDER_INSTALL="npm i -g @openai/codex && codex login" ;;
-      gemini) PROVIDER_CLI="gemini"; PROVIDER_CMD="gemini --yolo"
-              PROVIDER_INSTALL="npm i -g @google/gemini-cli && gemini (OAuth lần đầu)" ;;
-      cursor) PROVIDER_CLI="cursor-agent"; PROVIDER_CMD="cursor-agent"
-              PROVIDER_INSTALL="npm i -g @cursor/agent && cursor-agent login" ;;
-      *) echo "TỪ CHỐI: --provider '$PROVIDER' không hỗ trợ — chọn: claude | codex | gemini | cursor" >&2; exit 2 ;;
-    esac
+    # đã chọn THAY vì claude, cùng REG/worktree/brief flow. Nguồn DUY NHẤT =
+    # provider_lookup: builtin 4 + override team-chat.providers (roster.json mirror).
+    # Không truyền --provider → defaultProvider Wakii lưu panel (roster.json).
+    if [ -z "$PROVIDER" ]; then
+      PROVIDER=$(python3 -c "
+import json, os
+try: print((json.load(open(os.path.expanduser('${ROSTER}'), encoding='utf-8')).get('defaultProvider') or 'claude'))
+except Exception: print('claude')" 2>/dev/null)
+    fi
+    LOOKUP=$(provider_lookup "$PROVIDER") || { echo "$LOOKUP" >&2; exit 2; }
+    PROVIDER_CLI=$(printf '%s\n' "$LOOKUP" | sed -n 1p)
+    PROVIDER_CMD=$(printf '%s\n' "$LOOKUP" | sed -n 2p)
+    PROVIDER_TUI=$(printf '%s\n' "$LOOKUP" | sed -n 3p)
+    PROVIDER_INSTALL=$(printf '%s\n' "$LOOKUP" | sed -n 4p)
+    IS_BUILTIN=$(printf '%s\n' "$LOOKUP" | sed -n 5p)
+    # Agent orchestration (CEO 9/11): flag > default-agent room > builtin provider > claude.
+    ROOM_FOR_AGENT="${ROOM_FLAG:-}"
+    if [ -z "$ROOM_FOR_AGENT" ] && [ -n "${ORCA_AGENT_PANE:-}" ]; then ROOM_FOR_AGENT=$(room_of_pane "$ORCA_AGENT_PANE"); fi
+    if [ -n "$AGENT_IN" ]; then AGENT_FINAL="$AGENT_IN"
+    else
+      AGENT_FINAL=$(python3 - "$ROSTER" "$ROOM_FOR_AGENT" <<'PY' 2>/dev/null
+import json, sys
+try:
+    r = json.load(open(sys.argv[1], encoding="utf-8"))
+    room = (r.get("teamChat") or {}).get("rooms") or {}
+    entry = room.get(sys.argv[2]) or {}
+    print(entry.get("default-agent", ""))
+except Exception: print("")
+PY
+)
+      [ -n "$AGENT_FINAL" ] || { [ "$IS_BUILTIN" = "1" ] && AGENT_FINAL="$PROVIDER"; }
+      [ -n "$AGENT_FINAL" ] || AGENT_FINAL="claude"
+    fi
+    if [ "$DRY_RUN" -eq 1 ]; then  # test dispatch không spawn: in plan JSON rồi dừng — install chỉ là THÔNG TIN plan
+      command -v "$PROVIDER_CLI" >/dev/null 2>&1 && INSTALLED=1 || INSTALLED=0
+      printf '{"dry_run":true,"provider":"%s","cli":"%s","command":"%s","installed":%s,"worker":"%s","agent":"%s"}\n' \
+        "$PROVIDER" "$PROVIDER_CLI" "$PROVIDER_CMD" "$INSTALLED" "${NAME%%-*}" "$AGENT_FINAL"
+      exit 0
+    fi
     command -v "$PROVIDER_CLI" >/dev/null 2>&1 || {
       echo "TỪ CHỐI: provider '$PROVIDER' cần CLI '$PROVIDER_CLI' — CHƯA CÀI. Cài: $PROVIDER_INSTALL. Không fallback về claude." >&2
       exit 2
     }
-    if [ "$DRY_RUN" -eq 1 ]; then  # test dispatch không spawn: in plan JSON rồi dừng
-      printf '{"dry_run":true,"provider":"%s","cli":"%s","command":"%s","installed":true,"worker":"%s"}\n' \
-        "$PROVIDER" "$PROVIDER_CLI" "$PROVIDER_CMD" "${NAME%%-*}"
-      exit 0
-    fi
     # Wakii ruling: 1 room tối đa 3 worker (terminal grid 3). Đếm worker cùng
     # room (theo pane đăng ký + terminal còn sống) — vượt thì từ chối thẳng.
     if [ -n "${ORCA_AGENT_PANE:-}" ]; then
@@ -676,12 +724,17 @@ $(printf '%s' "$CARD_LINES" | sed 's/^/- /')"
     [ "$HAS_JSON" -eq 1 ] || ARGS+=(--json)
     [ -n "$SPLIT_PANE" ] && ARGS+=(--terminal "$SPLIT_PANE")
     # A2-nốt (agent_unconfigured 2/11): KHÔNG có --terminal nào đính →
-    # orchestration tự TẠO terminal mới → bắt buộc --agent; mặc định theo
-    # --provider (claude giữ nguyên behavior cũ). Có --terminal thì bỏ qua.
+    # orchestration tự TẠO terminal mới → bắt buộc --agent; agent theo chuỗi
+    # flag > default-agent room > builtin provider > claude. Provider config
+    # (IS_BUILTIN=0) không có agent-def → đường này TỪ CHỐI: phải qua split
+    # captain pane (--terminal) với --command của provider.
     HAS_T=0; for a in ${ARGS[@]+"${ARGS[@]}"}; do [ "$a" = "--terminal" ] && HAS_T=1; done
     if [ "$HAS_T" -eq 0 ]; then
-      HAS_AGENT=0; for a in ${ARGS[@]+"${ARGS[@]}"}; do [ "$a" = "--agent" ] && HAS_AGENT=1; done
-      [ "$HAS_AGENT" -eq 0 ] && ARGS+=(--agent "$PROVIDER")
+      if [ "$IS_BUILTIN" != "1" ]; then
+        echo "TỪ CHỐI: provider '$PROVIDER' (config) không có agent-def orchestration — worker-start provider config cần captain pane trong room (split --command) hoặc truyền --terminal." >&2
+        exit 2
+      fi
+      ARGS+=(--agent "$AGENT_FINAL")
     fi
     OUT=$("$ORCA" orchestration "$CMD" "${ARGS[@]}" 2>&1) || {
       if [ -n "$SPLIT_PANE" ]; then
@@ -1153,6 +1206,12 @@ for run in runs[:50]:  # 50 run gần nhất — đủ cho máy 1 team
             emit("task.abandoned", "unknown", rid, tid); n += 1
 print(f"team-orch sync: quét {len(runs)} runs — phát bổ sung {n} event thiếu (id-dedup tự no-op phần trùng)")
 PY
+    ;;
+  provider-get)
+    # provider-get <name> → 4 dòng cli/cmd/tui/install (bins khác dùng: split/captain-spawn)
+    [ -n "${1:-}" ] || { echo "provider-get cần <tên provider>" >&2; exit 2; }
+    OUT=$(provider_lookup "$1") || { echo "$OUT" >&2; exit 2; }
+    printf '%s\n' "$OUT" | sed -n 1,4p
     ;;
   *) exec "$ORCA" orchestration "$CMD" "$@" ;;
 esac

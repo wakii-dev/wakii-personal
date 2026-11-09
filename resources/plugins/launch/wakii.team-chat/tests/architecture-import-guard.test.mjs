@@ -11,8 +11,9 @@ const PLUGIN_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
 // Layer map — NGUỒN SỰ THẬT phải khớp kit/ARCHITECTURE.md (test sync assert bên dưới).
 const LAYERS = {
+  'claude-root.mjs': 0,
   'orca-cli-bin.mjs': 0,
-  'bus.mjs': 0,
+  'bus.mjs': 1,
   'wakii-team-chat-config.mjs': 0,
   'story-prompts.mjs': 0,
   'kit-bins.mjs': 1,
@@ -47,7 +48,7 @@ function resolveRel(fromLib, rel) {
 test('layer map: mọi lib/*.mjs đều được phân layer (file lạ → đỏ)', () => {
   const dir = join(PLUGIN_ROOT, 'lib')
   assert.ok(existsSync(dir), 'lib/ phải tồn tại')
-  const files = readdirSync(dir).filter((f) => f.endsWith('.mjs'))
+  const files = readdirSync(dir).filter((f) => f.endsWith('.mjs') && !f.endsWith('.test.mjs'))
   const unmapped = files.filter((f) => !(f in LAYERS))
   assert.deepEqual(unmapped, [], 'lib file chưa có trong layer map: ' + unmapped.join(', '))
 })

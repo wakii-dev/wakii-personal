@@ -1,5 +1,7 @@
 // Router Captain: ACK tin CEO/owner + chuyển tiếp vào terminal Captain.
 // Layer: bus + registry + wake ← router — cấm import lên.
+import { claudeRoot } from './claude-root.mjs'
+
 export function createRouter(orca, deps = {}) {
   const {
     appendLine = async () => {},
@@ -9,6 +11,7 @@ export function createRouter(orca, deps = {}) {
   } = deps
 
   const ackedAt = new Set() // dedup: 1 tin chỉ ACK 1 lần (bug thấy thật 1/11 01:32)
+  const cl = claudeRoot()
   const captainAck = async (msg) => {
     if (ackedAt.has(msg.at)) return
     ackedAt.add(msg.at)
@@ -26,7 +29,7 @@ export function createRouter(orca, deps = {}) {
   const forwardTo = async (handle, msg) => {
     await orca.host.call('terminal.sendText', {
       terminalId: handle,
-      text: `[CEO→captain|#${msg.channel || 'general'}] ${msg.from}: ${msg.text}\n(trả lời vào ĐÚNG room: ~/.claude/bin/team-chat send "..." --from captain --role captain --channel ${msg.channel || 'general'})\n`,
+      text: `[CEO→captain|#${msg.channel || 'general'}] ${msg.from}: ${msg.text}\n(trả lời vào ĐÚNG room: ${cl}/bin/team-chat send "..." --from captain --role captain --channel ${msg.channel || 'general'})\n`,
       enter: true
     })
   }
@@ -42,7 +45,7 @@ export function createRouter(orca, deps = {}) {
              || entries.find((c) => live.has(c.pane))
       if (pick) { await forwardTo(pick.pane, msg); return }
       appendLine({ from: 'system', role: 'system', channel: room,
-        text: '💤 Captain#' + room + ' đang offline — tự đánh thức (room không worktree → Captain nổi trong Floating Workspace), dự kiến ~1 phút. Việc gấp chạy tay: ~/.claude/bin/team-captain-spawn --room ' + room }).catch(() => {})
+        text: '💤 Captain#' + room + ' đang offline — tự đánh thức (room không worktree → Captain nổi trong Floating Workspace), dự kiến ~1 phút. Việc gấp chạy tay: ' + cl + '/bin/team-captain-spawn --room ' + room }).catch(() => {})
       void (async () => {
         try {
           await wakeCaptainFor(room)

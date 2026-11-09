@@ -25,6 +25,7 @@ export function createRegistry(orca) {
       const data = {
         ceo: (nm && nm.value) || 'CEO',
         concurrency: (st && st.value && st.value.concurrency) || 3,
+        defaultProvider: (st && st.value && st.value.defaultProvider) || 'claude',
         members: (ro && Array.isArray(ro.value)) ? ro.value : []
       }
       // Read-override wakii.yaml: room nào có worktree khai team-chat trong
@@ -77,7 +78,7 @@ export function createRegistry(orca) {
 
   const captainEntries = async () => {
     try {
-      const reg = JSON.parse(await readFile(join(homeDir(), '.claude', 'chat', '.workers.json'), 'utf8'))
+      const reg = JSON.parse(await readFile(join(chatDir, '.workers.json'), 'utf8'))
       return Object.entries(reg)
         .filter(([, e]) => e && e.name === 'captain')
         .map(([pane, e]) => ({ pane, room: e.room || null, worktree: e.worktree || '' }))
@@ -189,6 +190,48 @@ export function createRegistry(orca) {
     } catch { /* projects best-effort */ }
   }
 
+  // Provider-as-setting (CEO 9/11): panel đọc builtin + config provider +
+  // defaultProvider + default-agent từng room qua 1 slot — nguồn = roster.json mirror.
+  let provCache = { sig: '', data: null }
+  const publishProviders = async () => {
+    try {
+      let roster = {}
+      try { roster = JSON.parse(readFileSync(join(chatDir, 'roster.json'), 'utf8')) } catch { /* mirror chưa có */ }
+      const tc = roster.teamChat || {}
+      const data = {
+        builtin: ['claude', 'codex', 'gemini', 'cursor'],
+        config: tc.providers || {},
+        default: roster.defaultProvider || 'claude',
+        roomAgent: Object.fromEntries(Object.entries(tc.rooms || {})
+          .filter(([, e]) => e && e['default-agent']).map(([r, e]) => [r, e['default-agent']]))
+      }
+      const sig = JSON.stringify(data)
+      if (sig !== provCache.sig) {
+        provCache = { sig, data }
+        await orca.host.call('storage.set', { key: 'team.chat.providers', value: data }).catch(() => {})
+      }
+    } catch { /* providers best-effort */ }
+  }
+
+  // Worker hiện có + provider từng pane (REG .workers.json là nguồn) — panel settings hiển thị.
+  let workersAt = 0
+  const publishWorkers = async () => {
+    try {
+      if (Date.now() - workersAt < 10000) return
+      workersAt = Date.now()
+      const reg = JSON.parse(await readFile(join(chatDir, '.workers.json'), 'utf8'))
+      const live = await livePanes()
+      const list = Object.entries(reg)
+        .filter(([, e]) => e && e.name !== 'captain')
+        .map(([pane, e]) => ({
+          pane, name: e.name || pane, room: e.room || null,
+          worktree: e.worktree || '', provider: e.provider || 'claude',
+          live: live.has(pane)
+        }))
+      await orca.host.call('storage.set', { key: 'team.chat.workers', value: list }).catch(() => {})
+    } catch { /* workers best-effort */ }
+  }
+
   const resolveRoomWorktree = async (room) => {
     // (0) metadata worktree room ghi tường minh trong rooms.json — nguồn chuẩn nhất
     // (đặt trước match-by-repo: endsWith('/'+repo) dính main checkout trước room worktree).
@@ -220,6 +263,8 @@ export function createRegistry(orca) {
     captainEntries,
     publishMindmaps,
     publishProjects,
+    publishProviders,
+    publishWorkers,
     resolveRoomWorktree,
   }
 }

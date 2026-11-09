@@ -19,6 +19,7 @@ import { readFile, writeFile, mkdir, stat } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 import { orcaBin, winBashBin } from './lib/orca-cli-bin.mjs'
 import { homeDir, chatDir, chatLog, readTail, appendLine } from './lib/bus.mjs'
+import { claudeRoot, resolveClaudePath } from './lib/claude-root.mjs'
 import { linearState } from './kit/lib/linear-state.mjs'
 import { parseMindmap } from './kit/lib/mindmap-parse.mjs'
 import { createRegistry } from './lib/registry.mjs'
@@ -86,6 +87,8 @@ export default function activate(orca) {
     captainEntries,
     publishMindmaps,
     publishProjects,
+    publishProviders,
+    publishWorkers,
     resolveRoomWorktree,
   } = createRegistry(orca)
   const { wakeCaptainFor } = createWake(orca, { resolveRoomWorktree, invalidateAliveCache })
@@ -276,7 +279,8 @@ export default function activate(orca) {
                 // GỬI BRIEF vào terminal (Wakii bug 3/11: adopt chỉ đăng ký mà
                 // không phân vai — terminal không biết mình là captain)
                 const orcaBin2 = process.env.ORCA_BIN || 'orca'
-                const brief = 'Bạn được Wakii chỉ định làm CAPTAIN trực room #' + room + ' của Wakii team. HỢP ĐỒNG ĐẦY ĐỦ: ~/.claude/agents/captain.md — đọc NGAY (CHAT STYLE · PHÂN CÔNG cứng · Verify-first · Cleanup-on-done · Commit hygiene cấm trailer AI · HEARTBEAT · DISPATCH=CÓ CHỨNG CỨ · JOURNAL · BẢN GHẾ 6 chỗ). Mọi trả lời PHẢI kèm --channel ' + room + '. Điều phối: ~/.claude/bin/team-orch (feature-open/worker-start/gate-resolve/cleanup). Ngữ cảnh: ~/.claude/bin/team-chat read --last 15 --channel ' + room + '. Journal: ~/.claude/chat/notes/' + room + '.md. Worktree: ' + wt + '. Xác nhận bằng 1 tin team-chat (CHAT STYLE, vào room #' + room + ') rồi nằm chờ lệnh Wakii.'
+                const cl = claudeRoot()
+                const brief = 'Bạn được Wakii chỉ định làm CAPTAIN trực room #' + room + ' của Wakii team. HỢP ĐỒNG ĐẦY ĐỦ: ' + cl + '/agents/captain.md — đọc NGAY (CHAT STYLE · PHÂN CÔNG cứng · Verify-first · Cleanup-on-done · Commit hygiene cấm trailer AI · HEARTBEAT · DISPATCH=CÓ CHỨNG CỨ · JOURNAL · BẢN GHẾ 6 chỗ). Mọi trả lời PHẢI kèm --channel ' + room + '. Điều phối: ' + cl + '/bin/team-orch (feature-open/worker-start/gate-resolve/cleanup). Ngữ cảnh: ' + cl + '/bin/team-chat read --last 15 --channel ' + room + '. Journal: ' + cl + '/chat/notes/' + room + '.md. Worktree: ' + wt + '. Xác nhận bằng 1 tin team-chat (CHAT STYLE, vào room #' + room + ') rồi nằm chờ lệnh Wakii.'
                 execFileCb(orcaBin2, ['terminal', 'send', '--terminal', ccReq.pane, '--text', brief, '--enter'], { timeout: 15000 }, () => {})
               } else {
                 note = '🔓 Released Captain #' + room + ' — bấm 🔔 hoặc gửi tin để tự đánh thức.'
@@ -400,7 +404,7 @@ export default function activate(orca) {
                     : '⚠ Chưa tạo được worktree (repo "' + repo + '" chưa mở trong app?). Room chat vẫn dùng được; mở repo rồi tạo lại metadata worktree trong ⋮.' }).catch(() => {})
                 // captain trực room, đứng trên worktree room
                 if (wtPath) {
-                  const spawnBin = join(homeDir(), '.claude', 'bin', 'team-captain-spawn')
+                  const spawnBin = resolveClaudePath(join('bin', 'team-captain-spawn'))
                   execFileCb(winBashBin(), [spawnBin, '--room', room, '--repo', 'path:' + wtPath], { timeout: 120000, env: { ...process.env, ORCA_BIN: orcaBin() } }, () => {})
                 }
               } catch (e) { orca.log('[create-room] lỗi: ' + (e && e.message || e)) }
@@ -476,6 +480,8 @@ export default function activate(orca) {
       }
       void publishTerminals()
       void publishProjects()
+      void publishProviders()
+      void publishWorkers()
       void publishMindmaps().catch(() => {})
       void watchWorkers().catch(() => {})
       void captainSupervisor().catch(() => {})

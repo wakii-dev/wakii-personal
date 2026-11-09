@@ -8,17 +8,32 @@
 set -u
 ORCA="${ORCA_BIN:-/opt/homebrew/bin/orca}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
-ROOM="" NAME="" TITLE=""
+CL="${WAKII_CLAUDE_HOME:-$HOME/.claude}"
+ROOM="" NAME="" TITLE="" PROVIDER=""
 while [ $# -gt 0 ]; do case "$1" in
   --room) ROOM="$2"; shift 2 ;;
   --name) NAME="$2"; shift 2 ;;
   --title) TITLE="$2"; shift 2 ;;
+  --provider) PROVIDER="$2"; shift 2 ;;
   *) shift ;;
 esac; done
-[ -n "$ROOM" ] && [ -n "$NAME" ] || { echo "usage: team-worker-split --room <room> --name <tên>" >&2; exit 2; }
+[ -n "$ROOM" ] && [ -n "$NAME" ] || { echo "usage: team-worker-split --room <room> --name <tên> [--provider <p>]" >&2; exit 2; }
 
-REG="$HOME/.claude/chat/.workers.json"
-ROOMS="$HOME/.claude/chat/rooms.json"
+# Provider: flag > defaultProvider Wakii lưu panel (roster.json) > claude — hết hardcode (CEO 9/11).
+if [ -z "$PROVIDER" ]; then
+  PROVIDER=$(python3 -c "
+import json, os
+try: print((json.load(open(os.path.expanduser('${CL}/chat/roster.json'), encoding='utf-8')).get('defaultProvider') or 'claude'))
+except Exception: print('claude')" 2>/dev/null)
+fi
+LOOKUP=$("$HERE/team-orch" provider-get "$PROVIDER") || { echo "$LOOKUP" >&2; exit 2; }
+P_CLI=$(printf '%s\n' "$LOOKUP" | sed -n 1p)
+P_CMD=$(printf '%s\n' "$LOOKUP" | sed -n 2p)
+P_TUI=$(printf '%s\n' "$LOOKUP" | sed -n 3p)
+command -v "$P_CLI" >/dev/null 2>&1 || { echo "TỪ CHỐI: provider '$PROVIDER' cần CLI '$P_CLI' — CHƯA CÀI. Không fallback." >&2; exit 2; }
+
+REG="$CL/chat/.workers.json"
+ROOMS="$CL/chat/rooms.json"
 WT=$(python3 - "$ROOMS" "$REG" "$ROOM" <<'PY'
 import json, sys
 wt = ""
@@ -37,7 +52,7 @@ PY
 
 # Sức chứa = concurrency Wakii chỉnh trong panel (roster.json), mặc định 3
 # Ghế kế + pane cha đúng cột (canonical grid; worker hiện có đếm pane còn live)
-SEAT=$(python3 - "$REG" "$ROOM" "$ORCA" "$HOME/.claude/chat/roster.json" <<'PY'
+SEAT=$(python3 - "$REG" "$ROOM" "$ORCA" "$CL/chat/roster.json" <<'PY'
 import json, sys, subprocess
 reg_path, room, orca, roster = sys.argv[1:5]
 try: reg = json.load(open(reg_path, encoding="utf-8"))
@@ -83,9 +98,9 @@ DIR=$(printf '%s' "$SEAT" | cut -d' ' -f2)
 SEATNO=$(printf '%s' "$SEAT" | cut -d' ' -f3)
 CNT=$(printf '%s' "$SEAT" | cut -d' ' -f4)
 
-echo "team-worker-split: ghế $SEATNO/6 — split $DIR từ $BASE…"
+echo "team-worker-split: ghế $SEATNO/6 — split $DIR từ $BASE (provider $PROVIDER)…"
 OUT=$("$ORCA" terminal split --terminal "$BASE" --direction "$DIR" \
-  --command "claude --dangerously-skip-permissions" --json 2>&1) || { echo "$OUT" >&2; exit 1; }
+  --command "$P_CMD" --json 2>&1) || { echo "$OUT" >&2; exit 1; }
 PANE=$(printf '%s' "$OUT" | python3 -c '
 import json, sys
 def dig(o):
@@ -100,14 +115,14 @@ print(dig(json.loads(sys.stdin.read())) or "")
 [ -n "$PANE" ] || { echo "không bóc được pane từ split — output:" >&2; echo "$OUT" >&2; exit 1; }
 [ -n "$TITLE" ] && "$ORCA" terminal rename --terminal "$PANE" --title "$TITLE" >/dev/null 2>&1 || true
 
-"$HERE/team-orch" register --pane "$PANE" --name "$NAME" --worktree "$WT" --repo team --room "$ROOM"
+"$HERE/team-orch" register --pane "$PANE" --name "$NAME" --worktree "$WT" --repo team --room "$ROOM" --provider "$PROVIDER"
 # Đợi agent TUI sẵn sàng TRƯỚC khi gõ prompt (Wakii bug 1/11: prompt rơi vào
-# shell trống khi claude boot chậm). Sẵn sàng = output pane có dấu hiệu TUI.
-wait_agent_ready() { # $1=pane $2=orca_bin → 0 khi sẵn sàng, 1 sau ~60s
+# shell trống khi claude boot chậm). Sẵn sàng = output pane có dấu hiệu TUI provider.
+wait_agent_ready() { # $1=pane $2=orca_bin $3=regex TUI → 0 khi sẵn sàng, 1 sau ~60s
   local i out
   for i in $(seq 1 20); do
     out=$("$2" terminal read --terminal "$1" 2>/dev/null | tail -14)
-    if printf '%s' "$out" | grep -qE 'Claude Code|✻|╭|⏺|Esc to interrupt|no auto-accept'; then
+    if printf '%s' "$out" | grep -qE "${3:-Claude Code|✻|╭|⏺|Esc to interrupt|no auto-accept}"; then
       return 0
     fi
     sleep 3
@@ -115,7 +130,7 @@ wait_agent_ready() { # $1=pane $2=orca_bin → 0 khi sẵn sàng, 1 sau ~60s
   return 1
 }
 
-if ! wait_agent_ready "$PANE" "$ORCA"; then echo "⚠ agent chưa lên 60s — brief có thể trượt" >&2; fi
-"$ORCA" terminal send --terminal "$PANE" --text "Bạn là $NAME — worker trong room #${ROOM} (Wakii team). Worktree: $WT. HỢP ĐỒNG: ~/.claude/agents/captain.md mục Team Contract + Templates: ~/.claude/skills/team-workflow/TEMPLATES.md. Nói chuyện qua chat: ~/.claude/bin/team-chat send \"...\" (KHÔNG --from — tên theo pane). Có plan-gate: post [PLAN] trước khi ghi file: team-chat plan \"...\". DONE: team-chat done --did --test --evidence. KHÔNG commit. Xác nhận 1 tin rồi nhận lệnh." --enter --json > /dev/null 2>&1 \
+if ! wait_agent_ready "$PANE" "$ORCA" "$P_TUI"; then echo "⚠ agent chưa lên 60s — brief có thể trượt" >&2; fi
+"$ORCA" terminal send --terminal "$PANE" --text "Bạn là $NAME — worker trong room #${ROOM} (Wakii team). Worktree: $WT. HỢP ĐỒNG: ${CL}/agents/captain.md mục Team Contract + Templates: ${CL}/skills/team-workflow/TEMPLATES.md. Nói chuyện qua chat: ${CL}/bin/team-chat send \"...\" (KHÔNG --from — tên theo pane). Có plan-gate: post [PLAN] trước khi ghi file: team-chat plan \"...\". DONE: team-chat done --did --test --evidence. KHÔNG commit. Xác nhận 1 tin rồi nhận lệnh." --enter --json > /dev/null 2>&1 \
   && echo "→ brief đã gửi"
 echo "team-worker-split XONG: $NAME = $PANE (pane split, room #$ROOM, ghế $SEATNO/6)"

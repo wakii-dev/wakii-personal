@@ -23,16 +23,20 @@ export function parseTeamChatYaml(source) {
 
 export function normalizeTeamChat(tc) {
   if (!tc || typeof tc !== 'object' || Array.isArray(tc)) return null
-  const agents = scalarMapOfMaps(tc.agents, ['brief', 'role'])
-  const rooms = scalarMapOfMaps(tc.rooms, ['captain'])
-  if (!agents || !rooms) return null
-  if (!Object.keys(agents).length && !Object.keys(rooms).length) return null
-  return { agents, rooms }
+  // section vắng = {} (providers-only wakii.yaml hợp lệ); section SAI shape = null
+  const agents = scalarMapOfMaps(tc.agents ?? {}, ['brief', 'role'])
+  // rooms: captain bắt buộc, default-agent tùy chọn (CEO 9/11 — agent-def tầng vai)
+  const rooms = scalarMapOfMaps(tc.rooms ?? {}, ['captain', 'default-agent'], ['captain'])
+  // providers: đủ 4 trường (tui bắt buộc — sai regex = dispatch vào shell trống, bug 1/11)
+  const providers = scalarMapOfMaps(tc.providers ?? {}, ['cli', 'cmd', 'tui', 'install-hint'])
+  if (!agents || !rooms || !providers) return null
+  if (!Object.keys(agents).length && !Object.keys(rooms).length && !Object.keys(providers).length) return null
+  return { agents, rooms, providers }
 }
 
 // { k: { fields… } } → { k: { chỉ fields cần } } — giá trị phải scalar string.
-// Map rỗng hợp lệ ({}), sai shape → null.
-function scalarMapOfMaps(v, fields) {
+// fields sau optionalFrom là tùy chọn; sai shape → null.
+function scalarMapOfMaps(v, fields, required = fields) {
   if (v === undefined) return null
   if (!v || typeof v !== 'object' || Array.isArray(v)) return null
   const out = {}
@@ -41,7 +45,10 @@ function scalarMapOfMaps(v, fields) {
     const item = {}
     for (const f of fields) {
       const val = entry[f]
-      if (typeof val !== 'string' || !val.trim()) return null
+      if (typeof val !== 'string' || !val.trim()) {
+        if (required.includes(f)) return null
+        continue
+      }
       item[f] = val.trim()
     }
     out[key] = item
@@ -147,13 +154,17 @@ export function collectTeamChatFromRooms(chatDir, now = Date.now()) {
   if (sig === tcCache.sig && now - tcCache.at < 20000) return tcCache.data
   const agents = {}
   const roomMap = {}
+  const providerMap = {}
   for (const [, e] of Object.entries(rooms)) {
     const tc = readWorktreeTeamChat(e && e.worktree)
     if (!tc) continue
     Object.assign(agents, tc.agents)
     Object.assign(roomMap, tc.rooms)
+    Object.assign(providerMap, tc.providers)
   }
-  const data = Object.keys(agents).length || Object.keys(roomMap).length ? { agents, rooms: roomMap } : null
+  const data = Object.keys(agents).length || Object.keys(roomMap).length || Object.keys(providerMap).length
+    ? { agents, rooms: roomMap, providers: providerMap }
+    : null
   tcCache = { sig, at: now, data }
   return data
 }

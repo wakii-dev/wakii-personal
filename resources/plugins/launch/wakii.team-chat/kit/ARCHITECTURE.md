@@ -8,8 +8,9 @@ Logic domain sống trong `lib/*.mjs` — bảng layer dưới là NGUỒN SỰ 
 
 | Layer | Module | Domain | Import được phép |
 |---|---|---|---|
+| L0 | `lib/claude-root.mjs` | claude-home root resolver (WAKII_CLAUDE_HOME → room-bind → home) + homeDir/chatDir | (không deps nội bộ) |
 | L0 | `lib/orca-cli-bin.mjs` | resolve binary orca + bash Git | (không deps nội bộ) |
-| L0 | `lib/bus.mjs` | chat bus JSONL (readTail/appendLine/chatDir) + homeDir | (không deps nội bộ) |
+| L1 | `lib/bus.mjs` | chat bus JSONL (readTail/appendLine) + re-export homeDir/chatDir từ claude-root | claude-root |
 | L0 | `lib/wakii-team-chat-config.mjs` | parser subset wakii.yaml team-chat + collector per-room worktree | (không deps nội bộ) |
 | L0 | `lib/story-prompts.mjs` | story launch prompt builders | directives.json |
 | L1 | `lib/kit-bins.mjs` | kit guard/repeat-guard, catalog, kitHash, intact, capability, runKit | L0 |

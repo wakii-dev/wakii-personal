@@ -347,6 +347,18 @@
     </div>
     <div class="hint">Captain đọc giới hạn này khi dispatch (file roster.json). 1–8.</div>
   </details>
+  <details class="set-sec">
+    <summary>Provider — CLI chạy worker</summary>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span style="font-size:12px;color:#b9b9c0;flex:none">Provider mặc định (worker mới)</span>
+      <select id="defaultProvider" style="flex:1;background:#17171b;border:1px solid #2b2b31;color:#e6e6e9;border-radius:8px;padding:7px 9px;font-size:13px"></select>
+    </div>
+    <div class="hint">Worker-start không truyền --provider thì dùng giá trị này. Provider lạ (kiro, zcode…) thêm vào wakii.yaml team-chat.providers — sẽ hiện ở đây.</div>
+    <div class="flabel" style="margin-top:8px">Worker đang chạy — provider hiện tại</div>
+    <div id="providerWorkers" class="hint" style="margin:0">… chưa có worker nào</div>
+    <div class="flabel" style="margin-top:8px">Default-agent room <span class="ftag">wakii.yaml</span></div>
+    <div id="roomDefaultAgent" class="hint" style="margin:0">—</div>
+  </details>
   <button type="button" id="saveSettings">Lưu cài đặt</button>
 </div>
 
@@ -378,6 +390,55 @@
   var members = DEFAULT_MEMBERS.slice()
   var ceoName = 'Wakii'
   var concurrency = 3
+  var defaultProvider = 'claude'
+  var providersData = null
+  var workersData = []
+
+  // Provider settings (CEO 9/11): dropdown = builtin + config wakii.yaml; worker chip = provider hiện tại.
+  function renderProviderSection() {
+    var sel = document.getElementById('defaultProvider')
+    if (!sel) return
+    var names = ['claude', 'codex', 'gemini', 'cursor']
+    var cfg = providersData && providersData.config ? providersData.config : {}
+    Object.keys(cfg).forEach(function (k) { if (names.indexOf(k) < 0) names.push(k) })
+    sel.textContent = ''
+    names.forEach(function (n) {
+      var o = document.createElement('option')
+      o.value = n
+      o.textContent = n + (cfg[n] && cfg[n].cli ? ' — ' + cfg[n].cli : '')
+      sel.appendChild(o)
+    })
+    sel.value = names.indexOf(defaultProvider) >= 0 ? defaultProvider : 'claude'
+    var box = document.getElementById('providerWorkers')
+    box.textContent = ''
+    var rows = workersData.filter(function (w) { return w.live })
+    if (!rows.length) { box.textContent = '… chưa có worker nào'; return }
+    rows.forEach(function (w) {
+      var chip = document.createElement('div')
+      chip.className = 'room-mgmt'
+      var nm = document.createElement('span')
+      nm.className = 'rn'
+      nm.textContent = (w.room ? '#' + w.room + ' · ' : '') + w.name
+      var st = document.createElement('span')
+      st.className = 'st'
+      st.textContent = w.provider
+      chip.appendChild(nm)
+      chip.appendChild(st)
+      box.appendChild(chip)
+    })
+    var ra = providersData && providersData.roomAgent && providersData.roomAgent[activeRoom]
+    document.getElementById('roomDefaultAgent').textContent = ra ? activeRoom + ' → ' + ra : 'room này không khai default-agent trong wakii.yaml'
+  }
+  function loadProviderData() {
+    Promise.all([
+      call('storage.get', { key: 'team.chat.providers' }).catch(function () { return null }),
+      call('storage.get', { key: 'team.chat.workers' }).catch(function () { return null })
+    ]).then(function (rs) {
+      if (rs[0] && rs[0].value) providersData = rs[0].value
+      if (Array.isArray(rs[1] && rs[1].value)) workersData = rs[1].value
+      if (settingsEl.classList.contains('open')) renderProviderSection()
+    }).catch(function () {})
+  }
 
   // Mỗi worker 1 màu riêng (Wakii ruling 1/11): palette cố định theo hash tên —
   // avatar nền màu + viền, tên tint, viền trái bubble (trừ tin owner).
@@ -1373,6 +1434,7 @@
     renderMembers()
     renderRoomRows()
     fillRoomMeta()
+    loadProviderData()
   })
   document.getElementById('closeSettings').addEventListener('click', function () {
     settingsEl.classList.remove('open')
@@ -1380,6 +1442,7 @@
   document.getElementById('saveSettings').addEventListener('click', function () {
     ceoName = document.getElementById('ceoName').value.trim() || 'Wakii'
     concurrency = Math.min(8, Math.max(1, parseInt(document.getElementById('concurrency').value, 10) || 3))
+    defaultProvider = document.getElementById('defaultProvider').value || 'claude'
     members = [...membersEl.querySelectorAll('.mem-row')]
       .map(function (row) {
         return {
@@ -1392,7 +1455,7 @@
     Promise.all([
       call('storage.set', { key: 'team.chat.name', value: ceoName }),
       call('storage.set', { key: 'team.chat.roster', value: members }),
-      call('storage.set', { key: 'team.chat.settings', value: { concurrency: concurrency } })
+      call('storage.set', { key: 'team.chat.settings', value: { concurrency: concurrency, defaultProvider: defaultProvider } })
     ]).then(function () {
       settingsEl.classList.remove('open')
       render(lastMsgs)
@@ -1409,8 +1472,9 @@
     if (rs[0] && typeof rs[0].value === 'string' && rs[0].value) ceoName = rs[0].value
     if (Array.isArray(rs[1] && rs[1].value) && rs[1].value.length) members = rs[1].value
     if (rs[2] && rs[2].value && rs[2].value.concurrency) concurrency = rs[2].value.concurrency
+    if (rs[2] && rs[2].value && rs[2].value.defaultProvider) defaultProvider = rs[2].value.defaultProvider
     if (rs[3] && typeof rs[3].value === 'string' && rs[3].value) activeRoom = rs[3].value
-  }).catch(function () {}).then(function () { poll() })
+  }).catch(function () {}).then(function () { poll(); loadProviderData() })
 </script>
 </body>
 </html>

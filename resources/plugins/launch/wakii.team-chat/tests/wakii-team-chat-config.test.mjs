@@ -1,6 +1,6 @@
 // wakii-team-chat-config — parser subset + collector (feature wakii.yaml team-chat).
 // Chạy: node --test tests/wakii-team-chat-config.test.mjs (hoặc orca plugin test).
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync, utimesSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync, utimesSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -28,6 +28,7 @@ test('parseTeamChatYaml: parse đúng shape chuẩn (comment + giá trị)', () 
   assert.deepEqual(parseTeamChatYaml(VALID), {
     agents: { 'captain-rai': { brief: '.claude/agents/captain-rai.md', role: 'captain' } },
     rooms: { 'orca-rai': { captain: 'captain-rai' } },
+    providers: {},
   })
 })
 
@@ -35,6 +36,7 @@ test('parseTeamChatYaml: giá trị quote đơn/kép được bỏ quote', () =>
   assert.deepEqual(parseTeamChatYaml(`team-chat:\n  agents:\n    a:\n      brief: 'x.md'\n      role: "cap"\n  rooms:\n    r:\n      captain: a\n`), {
     agents: { a: { brief: 'x.md', role: 'cap' } },
     rooms: { r: { captain: 'a' } },
+    providers: {},
   })
 })
 
@@ -54,17 +56,67 @@ test('parseTeamChatYaml: section vắng / yaml hỏng / sai shape → null', () 
 test('parseTeamChatYaml: quote + comment cuối vẫn bỏ quote đúng (review P2)', () => {
   assert.deepEqual(
     parseTeamChatYaml(`team-chat:\n  agents:\n    a:\n      brief: 'x.md' # ghi chú\n      role: "cap" # ghi chú kép\n  rooms:\n    r:\n      captain: a\n`),
-    { agents: { a: { brief: 'x.md', role: 'cap' } }, rooms: { r: { captain: 'a' } } },
+    { agents: { a: { brief: 'x.md', role: 'cap' } }, rooms: { r: { captain: 'a' } }, providers: {} },
   )
   // "#" bên trong quote không bị coi là comment
   assert.deepEqual(
     parseTeamChatYaml(`team-chat:\n  agents:\n    a:\n      brief: "x # y.md"\n      role: cap\n  rooms:\n    r:\n      captain: a\n`),
-    { agents: { a: { brief: 'x # y.md', role: 'cap' } }, rooms: { r: { captain: 'a' } } },
+    { agents: { a: { brief: 'x # y.md', role: 'cap' } }, rooms: { r: { captain: 'a' } }, providers: {} },
   )
 })
 
 test('normalizeTeamChat: cả agents lẫn rooms rỗng → null', () => {
   assert.equal(normalizeTeamChat({ agents: {}, rooms: {} }), null)
+  // providers một mình vẫn hợp lệ (registry builtin-4 + override)
+  assert.deepEqual(normalizeTeamChat({ agents: {}, rooms: {}, providers: { kiro: { cli: 'k', cmd: 'k --yolo', tui: 'Kiro', 'install-hint': '…' } } }), {
+    agents: {}, rooms: {}, providers: { kiro: { cli: 'k', cmd: 'k --yolo', tui: 'Kiro', 'install-hint': '…' } },
+  })
+})
+
+// ── Provider-as-setting + default-agent (CEO 9/11) ──
+test('parseTeamChatYaml: providers map-of-maps scalar 4 trường', () => {
+  const out = parseTeamChatYaml(`team-chat:\n  providers:\n    kiro:\n      cli: kiro\n      cmd: 'kiro --yolo'\n      tui: 'Kiro|╭'\n      install-hint: 'brew install kiro'\n`)
+  assert.deepEqual(out.providers, { kiro: { cli: 'kiro', cmd: 'kiro --yolo', tui: 'Kiro|╭', 'install-hint': 'brew install kiro' } })
+})
+
+test('parseTeamChatYaml: provider thiếu trường (tui/cli/cmd) → null toàn khối', () => {
+  assert.equal(parseTeamChatYaml(`team-chat:\n  providers:\n    kiro:\n      cli: kiro\n      cmd: 'kiro --yolo'\n      install-hint: x\n`), null)
+  assert.equal(parseTeamChatYaml(`team-chat:\n  providers:\n    kiro:\n      cli: kiro\n      cmd: 'kiro --yolo'\n      tui: 'Kiro'\n      extra: 5\n`), null)
+})
+
+test('parseTeamChatYaml: rooms.default-agent tùy chọn — không khai vẫn parse', () => {
+  const out = parseTeamChatYaml(`team-chat:\n  rooms:\n    dev-cli-test:\n      captain: cap\n      default-agent: mason\n`)
+  assert.deepEqual(out.rooms, { 'dev-cli-test': { captain: 'cap', 'default-agent': 'mason' } })
+  assert.deepEqual(parseTeamChatYaml(`team-chat:\n  rooms:\n    dev-cli-test:\n      captain: cap\n`).rooms,
+    { 'dev-cli-test': { captain: 'cap' } })
+})
+
+test('collectTeamChatFromRooms: merge providers + default-agent theo room', () => {
+  const chatDir = mkdtempSync(join(tmpdir(), 'tc-config-prov-'))
+  const wt = mkdtempSync(join(tmpdir(), 'tc-config-prov-wt-'))
+  try {
+    writeFileSync(join(wt, 'wakii.yaml'), [
+      'team-chat:',
+      '  rooms:',
+      '    dev-cli-test:',
+      '      captain: cap',
+      '      default-agent: mason',
+      '  providers:',
+      '    kiro:',
+      '      cli: kiro',
+      "      cmd: 'kiro --yolo'",
+      "      tui: 'Kiro'",
+      "      install-hint: 'brew install kiro'",
+      '',
+    ].join('\n'))
+    writeFileSync(join(chatDir, 'rooms.json'), JSON.stringify({ 'dev-cli-test': { worktree: wt } }))
+    const tc = collectTeamChatFromRooms(chatDir)
+    assert.deepEqual(tc.providers, { kiro: { cli: 'kiro', cmd: 'kiro --yolo', tui: 'Kiro', 'install-hint': 'brew install kiro' } })
+    assert.equal(tc.rooms['dev-cli-test']['default-agent'], 'mason')
+  } finally {
+    rmSync(chatDir, { recursive: true, force: true })
+    rmSync(wt, { recursive: true, force: true })
+  }
 })
 
 test('readWorktreeTeamChat: đọc wakii.yaml từ worktree; thiếu file → null', () => {
@@ -99,6 +151,7 @@ test('collectTeamChatFromRooms: merge rooms.json → teamChat; không yaml → n
     assert.deepEqual(tc, {
       agents: { 'captain-rai': { brief: '.claude/agents/captain-rai.md', role: 'captain' } },
       rooms: { 'orca-rai': { captain: 'captain-rai' } },
+      providers: {},
     })
     // rooms.json hỏng cú pháp → null (fallback)
     writeFileSync(join(chatDir, 'rooms.json'), '{broken')

@@ -50,6 +50,7 @@ def add(sev, rule, line_no, msg):
 
 lines = text.splitlines()
 home = os.path.expanduser("~")
+claude = os.environ.get("WAKII_CLAUDE_HOME") or (home + "/.claude")
 
 # ── Rule 1: destructive-command (high) — rm -rf / force-push / reset --hard ──
 for i, ln in enumerate(lines, 1):
@@ -89,7 +90,7 @@ for i, ln in enumerate(lines, 1):
         if p in seen_scope: continue
         if not p.startswith("/"): continue
         if any(p.startswith(x + "/" if not x.endswith("/") else x) for x in IGNORE_PREFIXES): continue
-        if p.startswith(home + "/.claude") or p.startswith(home + "/.cache"): continue
+        if p.startswith(claude) or p.startswith(home + "/.cache"): continue
         if p.startswith(home) and not os.path.realpath(cwd).startswith(home):
             continue  # cwd ngoài home — so scope tương đối bỏ qua
         if not p.startswith(os.path.realpath(cwd) + "/"):

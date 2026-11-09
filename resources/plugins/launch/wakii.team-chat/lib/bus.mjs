@@ -5,15 +5,11 @@
 // CLI (Captain/workers) → bin team-chat append thẳng file.
 import { readFile, appendFile, mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
+import { chatDir } from './claude-root.mjs'
 
-// Windows GUI processes have USERPROFILE but often no HOME (the app scrubs
-// worker env to an allowlist that may carry only one of the two) — always
-// resolve the user root through this instead of process.env.HOME directly.
-export function homeDir() {
-  return process.env.HOME || process.env.USERPROFILE || ''
-}
-
-export const chatDir = join(homeDir(), '.claude', 'chat')
+// homeDir + chatDir chuyển sang claude-root (root resolver) — re-export giữ
+// compat cho các importer cũ (kit-install, wakii-save, supervisor…).
+export { homeDir, chatDir } from './claude-root.mjs'
 export const chatLog = join(chatDir, 'team-chat.jsonl')
 
 //appendLine mới mkdir — roomCmd/mirrorRoster ghi thẳng nên dir phải có sẵn

@@ -6,6 +6,7 @@ import { KIT_ROOT, computeKitHash, installedKitIntact } from './kit-bins.mjs'
 import { validateKitManifest, kitDiskEntries, notifyKitBlocked } from './kit-manifest.mjs'
 import { mergeStoryHooks } from './story-hooks.mjs'
 import { homeDir } from './bus.mjs'
+import { baseClaudeHome } from './claude-root.mjs'
 
 
 // Skills đã retire khỏi kit nhưng còn nằm lại ~/.claude/skills từ các bản cài
@@ -80,7 +81,7 @@ export function installKit(orca, { root, kitRoot: kitRootOverride } = {}) {
       notifyKitBlocked(orca, problems.join(' | '))
       return false
     }
-    const claude = root || join(homeDir(), '.claude')
+    const claude = root || baseClaudeHome()
     const marker = join(claude, '.story-team-kit-version')
     // Marker `version[:kitHash]` — hash lệch (đổi kit mà không bump version) cũng
     // phải recopy, không skip. kitHash vắng (kit cũ) → so version như trước.
