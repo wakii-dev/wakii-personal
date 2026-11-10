@@ -1,4 +1,4 @@
-import type { SearchFileResult } from '../../../../shared/code-search-types'
+import type { SearchFileResult } from '../../../../shared/file-search/code-search-types'
 import type { SearchReplaceFileRecord } from './search-replace-op'
 import { deriveReplacements, type SearchReplaceFlags } from './search-replace-engine'
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { SearchFileResult } from '../../../../shared/code-search-types'
+import type { SearchFileResult } from '../../../../shared/file-search/code-search-types'
 import {
   runReplaceAllAcrossFiles,
   type ReplaceAllIo,

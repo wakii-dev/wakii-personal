@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { SearchFileResult } from '../../../../shared/code-search-types'
+import type { SearchFileResult } from '../../../../shared/file-search/code-search-types'
 import {
   REPLACE_ALL_MAX_FILES,
   runReplaceAllAcrossFiles,

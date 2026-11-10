@@ -2,7 +2,7 @@
 
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import type { SearchFileResult } from '../../../../shared/code-search-types'
+import type { SearchFileResult } from '../../../../shared/file-search/code-search-types'
 import { useFileSearchReplacePreview } from './use-file-search-replace-preview'
 import type { ReplaceAllIo } from './search-replace-all-runner'
 

@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import type { SearchResult } from '../../../../shared/code-search-types'
+import type { SearchResult } from '../../../../shared/file-search/code-search-types'
 import { useFileSearchReplacePreview } from './use-file-search-replace-preview'
 import { useFileSearchReplaceRun } from './use-file-search-replace-run'
 import { useFileSearchReplaceUndo } from './use-file-search-replace-undo'

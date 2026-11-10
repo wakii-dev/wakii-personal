@@ -10,7 +10,7 @@ import {
   getFileExplorerOwnerUnresolvedMessage
 } from './file-explorer/navigation/file-explorer-operation-owner'
 import type { SearchReplaceFlags } from './search-replace-engine'
-import type { SearchFileResult } from '../../../../shared/code-search-types'
+import type { SearchFileResult } from '../../../../shared/file-search/code-search-types'
 
 export type UseFileSearchReplaceRunParams = {
   activeWorktreeId: string | null

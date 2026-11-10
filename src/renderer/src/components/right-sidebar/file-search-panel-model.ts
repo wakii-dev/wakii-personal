@@ -3,7 +3,7 @@ import type {
   SearchFileResult,
   SearchMatch,
   SearchResult
-} from '../../../../shared/code-search-types'
+} from '../../../../shared/file-search/code-search-types'
 import type { buildSearchRows } from './file-explorer/content-search/search-rows'
 import type { SearchQueryRowProps } from './file-explorer/content-search/SearchQueryRow.tsx'
 import type { SearchFiltersProps } from './file-explorer/content-search/SearchFilters.tsx'
