@@ -10,7 +10,7 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { DiffViewer } from '@/components/editor/editor-lazy-views'
-import { detectLanguage } from '@/lib/language-detect'
+import { detectLanguage } from '../../../../shared/editor-language/editor-language-detect'
 import { translate } from '@/i18n/i18n'
 import type { ReplaceAllRunSummary } from './search-replace-all-runner'
 

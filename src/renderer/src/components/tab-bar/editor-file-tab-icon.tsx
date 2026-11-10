@@ -4,7 +4,7 @@ import {
   FILE_ICON_COLOR_CLASS,
   getFileTypeIcon,
   type FileTypeIconColorGroup
-} from '@/lib/file-type-icons'
+} from '@/lib/file-icons/file-type-icons'
 import { cn } from '@/lib/utils'
 
 // Icon của EditorFileTab theo mode: conflict/check/diff/preview icon hoặc

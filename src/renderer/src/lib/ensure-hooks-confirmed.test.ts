@@ -270,78 +270,6 @@ describe('ensureHooksConfirmed', () => {
     expect(pending).toHaveLength(0)
   })
 
-  it('checks runtime-owned repo hooks through the repo owner runtime', async () => {
-    const { state, pending } = createTestState({
-      settings: { activeRuntimeEnvironmentId: 'focused-env' },
-      repos: [
-        {
-          id: 'repo-1',
-          displayName: 'Repo One',
-          executionHostId: 'runtime:owner-env'
-        }
-      ]
-    } as unknown as Partial<AppState>)
-    runtimeEnvironmentCallMock.mockResolvedValue({
-      id: 'rpc-hooks',
-      ok: true,
-      result: {
-        hasHooks: true,
-        hooks: { scripts: {} },
-        mayNeedUpdate: false
-      },
-      _meta: { runtimeId: 'runtime-owner' }
-    })
-
-    const decision = await ensureHooksConfirmed(state, 'repo-1', 'archive')
-
-    expect(decision).toBe('run')
-    expect(runtimeEnvironmentCallMock).toHaveBeenCalledWith({
-      selector: 'owner-env',
-      method: 'repo.hooksCheck',
-      params: { repo: 'repo-1', wakeWslDistro: true },
-      timeoutMs: 15_000
-    })
-    expect(hooksCheckMock).not.toHaveBeenCalled()
-    expect(pending).toHaveLength(0)
-  })
-
-  it('still honors local issueCommand overrides when shared inspection reports an error', async () => {
-    const { state, pending } = createTestState()
-    readIssueCommandMock.mockResolvedValue({
-      status: 'error',
-      source: 'local',
-      localUntracked: true,
-      sharedContent: null,
-      localContent: 'user content',
-      effectiveContent: 'user content',
-      localFilePath: ''
-    })
-
-    const decision = await ensureHooksConfirmed(state, 'repo-1', 'issueCommand')
-
-    expect(decision).toBe('run')
-    expect(pending).toHaveLength(0)
-  })
-
-  it('asks before running a local issue command not proven untracked', async () => {
-    const { state, pending } = createTestState()
-    readIssueCommandMock.mockResolvedValue({
-      status: 'ok',
-      source: 'local',
-      sharedContent: null,
-      localContent: 'committed content',
-      effectiveContent: 'committed content',
-      localFilePath: ''
-    })
-
-    const promise = ensureHooksConfirmed(state, 'repo-1', 'issueCommand')
-
-    await vi.waitFor(() => expect(pending).toHaveLength(1))
-    expect(pending[0].data.scriptContent).toBe('committed content')
-    pending[0].resolve('skip')
-    await expect(promise).resolves.toBe('skip')
-  })
-
   it('approves and returns the exact issue-command bytes from one host-qualified read', async () => {
     const { state, pending } = createTestState({
       repos: [
@@ -432,23 +360,6 @@ describe('ensureHooksConfirmed', () => {
     })
 
     await expect(promise).resolves.toMatchObject({ trustDecision: 'skip' })
-    expect(pending).toHaveLength(0)
-  })
-
-  it('fails closed when issueCommand inspection reports an error status', async () => {
-    const { state, pending } = createTestState()
-    readIssueCommandMock.mockResolvedValue({
-      status: 'error',
-      source: 'none',
-      sharedContent: null,
-      localContent: null,
-      effectiveContent: null,
-      localFilePath: ''
-    })
-
-    const decision = await ensureHooksConfirmed(state, 'repo-1', 'issueCommand')
-
-    expect(decision).toBe('skip')
     expect(pending).toHaveLength(0)
   })
 

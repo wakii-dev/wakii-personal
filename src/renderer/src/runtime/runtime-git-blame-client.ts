@@ -4,7 +4,7 @@ import { resolveLocalWorktreePath, type RuntimeGitContext } from './source-contr
 import { callRuntimeRpc } from './rpc/calls/runtime-rpc-call'
 import type { RuntimeClientTarget } from '../../../shared/runtime-client-target'
 import { RuntimeRpcCallError } from './rpc/calls/runtime-rpc-result'
-import { toRuntimeWorktreeSelector } from './runtime-worktree-selector'
+import { toRuntimeWorktreeSelector } from './rpc/targets/runtime-worktree-selector'
 
 /**
  * Silent signal for "this host cannot serve blame" — the hook renders no

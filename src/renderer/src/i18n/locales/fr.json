@@ -251,6 +251,24 @@
         "imported_many": "{{count}} cookies importés pour {{domains}}. Rechargez la page pour les utiliser.",
         "failed": "Impossible d'importer les cookies : {{reason}}"
       }
+    },
+    "passwords": {
+      "savePrompt": {
+        "open": "Proposition d’enregistrer le mot de passe",
+        "updateTitle": "Mettre à jour le mot de passe ?",
+        "saveTitle": "Enregistrer le mot de passe ?",
+        "username": "Nom d’utilisateur",
+        "password": "Mot de passe",
+        "never": "Jamais pour ce site",
+        "notNow": "Pas maintenant",
+        "update": "Mettre à jour",
+        "save": "Enregistrer"
+      },
+      "fill": {
+        "noUsername": "(sans nom d’utilisateur)",
+        "title": "Identifiants enregistrés",
+        "otherLogins": "Autres identifiants sur ce site"
+      }
     }
   },
   "githubChecks": {
@@ -345,7 +363,8 @@
         "returnStandardHelp": "Guide du mode standard",
         "runAdministratorHelp": "Guide de l'administrateur",
         "standardStatus": "Utilisateur standard",
-        "unknownAdministrator": "Impossible de déterminer"
+        "unknownAdministrator": "Impossible de déterminer",
+        "10aafff216": "Ouvrir Gérer les sessions"
       },
       "limit": {
         "label": "Nombre maximal de terminaux actifs",
@@ -407,7 +426,8 @@
           "menuBar": "barre de menu",
           "statusItem": "élément de statut",
           "activity": "activité"
-        }
+        },
+        "026624e2ec": "Afficher l'icône dans la barre de menus"
       },
       "chat": {
         "fontFamily": "Police",
@@ -784,13 +804,15 @@
     "editorFormatOnSave": {
       "title": "Formater à l’enregistrement",
       "description": "Formate le texte avant les enregistrements manuels et automatiques. Configurez une commande de formatage dans Paramètres > Projets. Désactivé par défaut.",
-      "keywords": "formateur formatage enregistrer prettier biome gofmt"
+      "keywords": "formateur formatage enregistrer prettier biome gofmt",
+      "47b45a6179": "Formater à l’enregistrement"
     },
     "editorInsertFinalNewline": {
       "title": "Insérer un saut de ligne final",
       "description": "Ajoute un saut de ligne à l’enregistrement d’un fichier de code non vide qui n’en possède pas à la fin. Désactivé par défaut.",
       "keywordNewline": "saut de ligne",
-      "keywordEndOfFile": "fin de fichier"
+      "keywordEndOfFile": "fin de fichier",
+      "62aa3336d9": "Insérer un saut de ligne final"
     },
     "repositoryFormatter": {
       "title": "Commande de formatage",
@@ -801,7 +823,8 @@
       "include": "Motifs glob à inclure (un par ligne)",
       "includeHelp": "Compare les chemins relatifs à la racine de l’espace de travail. Sans motif correspondant, aucun formatage n’est effectué. * et ** ignorent les noms commençant par un point ; indiquez-les explicitement, par exemple .github/**/*.yml. Activez Formater à l’enregistrement dans Général > Éditeur pour utiliser cette commande.",
       "saving": "Enregistrement…",
-      "save": "Enregistrer le formateur"
+      "save": "Enregistrer le formateur",
+      "710343e374": "Commande de formatage"
     }
   },
   "menu": {
@@ -837,7 +860,7 @@
     "selectAll": "Tout sélectionner",
     "quitAndStopAllSessions": "Quitter complètement...",
     "quitAndStopAllSessionsTooltip": "Arrête aussi toutes les sessions de terminal, y compris les agents en cours. Quitter simplement les laisse tourner pour qu'Wakii s'y reconnecte au prochain lancement.",
-    "exploreWakii": "Découvrir Wakii"
+    "exploreOrca": "Découvrir Wakii"
   },
   "tray": {
     "openWakii": "Ouvrir Wakii",
@@ -847,7 +870,7 @@
     },
     "activityWaiting": "Wakii - activité en attente",
     "activityWaitingSuffix": "activité en attente",
-    "openWakii": "Ouvrir Wakii"
+    "openOrca": "Ouvrir Wakii"
   },
   "worktreeJumpPalette": {
     "matchLabel": {
@@ -2586,8 +2609,6 @@
         "skipForNow": "Ignorer pour le moment",
         "skipCommands": "Ignorer les commandes",
         "connectProject": "Connecter {{name}}",
-        "addRemoteWakiiServer": "Ajouter un serveur Wakii distant",
-        "addRemoteWakiiServerHint": "Appairer un autre runtime Wakii",
         "reuseExistingBranch": "Réutiliser la branche",
         "reuseExistingBranchHint": "Faites un checkout de la branche existante au lieu d'en créer une nouvelle à partir de celle-ci.",
         "01d1e8f601": "Agent",
@@ -2611,7 +2632,9 @@
         "setupHostExistingFolderHelp": "Reliez un checkout déjà présent à cet emplacement, puis créez cet espace de travail sur cet hôte.",
         "importingHostSetup": "Import...",
         "importHostSetup": "Importer",
-        "addHostHint": "Enregistrer une autre machine ou un serveur Wakii"
+        "addHostHint": "Enregistrer une autre machine ou un serveur Wakii",
+        "addRemoteOrcaServer": "Ajouter un serveur Wakii distant",
+        "addRemoteOrcaServerHint": "Appairer un autre runtime Wakii"
       },
       "NewWorkspaceComposerModal": {
         "createWorktree": "Créer un worktree",
@@ -3343,7 +3366,8 @@
         "ccd8b0a793": "en plus depuis votre dernière mise à jour",
         "d5253b54af": "error",
         "7ffc08506e": "check",
-        "522df222b9": "spinner"
+        "522df222b9": "spinner",
+        "b3b02a9d84": "Réessayer"
       },
       "WorktreeJumpPalette": {
         "ac037cfac2": "Déplacer",
@@ -4480,6 +4504,10 @@
           },
           "WslHostUnavailableBanner": {
             "turnOn": "Activer"
+          },
+          "RemoteViewportHeldChip": {
+            "sizedElsewhere": "Dimensionné pour une autre fenêtre",
+            "fitHere": "Ajuster ici"
           }
         }
       },
@@ -5494,6 +5522,9 @@
             "accounts": "Comptes Antigravity enregistrés",
             "readAgo": "Relevé {{time}}",
             "notRead": "Utilisation inconnue : pas encore relevée"
+          },
+          "InlineUsageBars": {
+            "resetsAt": "Réinitialisation à {{when}}"
           }
         }
       },
@@ -5995,13 +6026,13 @@
         },
         "SkillUpdateRow": {
           "replaceWithWakii": "Remplacer par la copie d’Wakii (conserve une sauvegarde)",
-          "replaceWithWakii": "Remplacer par la copie d’Wakii (conserve une sauvegarde)",
           "oneLocation": "1 emplacement",
           "manyLocations": "{{value0}} emplacements",
           "notFromWakii": "Hors Wakii",
           "notFromWakiiSourceTip": "Installé depuis {{value0}}. Le sélectionner le remplace par la version d’Wakii.",
           "notFromWakiiNoRecordTip": "Aucune trace d’installation par Wakii pour cette copie. La sélectionner la remplace par la version d’Wakii.",
-          "includeSkill": "Inclure {{value0}}"
+          "includeSkill": "Inclure {{value0}}",
+          "replaceWithOrca": "Remplacer par la copie d’Wakii (conserve une sauvegarde)"
         },
         "SkillFreshnessStatusPill": {
           "updateAvailable": "Mise à jour disponible",
@@ -6774,7 +6805,10 @@
           "cloneOnHostDescription": "Saisissez l'URL Git et choisissez où le cloner sur {{value0}}.",
           "cloneParentFolder": "Dossier parent",
           "remoteCloneParentPlaceholder": "/home/user/projects",
-          "04a4c4e84a": "Emplacement du clone"
+          "04a4c4e84a": "Emplacement du clone",
+          "cloneFolderName": "Nom du dossier",
+          "cloneFolderTakenByRepo": "« {{value0}} » dans ce dossier est déjà un autre dépôt, ce clone a donc besoin de son propre dossier.",
+          "cloneFolderNotEmpty": "« {{value0}} » existe déjà dans ce dossier, ce clone a donc besoin de son propre dossier."
         },
         "AutoRenameFailedDialog": {
           "aed1623b1e": "Fermer",
@@ -6826,7 +6860,9 @@
           "removeWithChildrenGit_other": "Retirer <target/> et <descendants>{{count}} espaces de travail enfants</descendants> de git et supprimer leurs dossiers d'espace de travail.",
           "removeWithChildrenGit_many": "Retirer <target/> et <descendants>{{count}} espaces de travail enfants</descendants> de git et supprimer leurs dossiers d'espace de travail.",
           "ff2a74ac0e": "et",
-          "91492c9ad6": "Supprimer"
+          "91492c9ad6": "Supprimer",
+          "removeSingleFolderFromOrca": "Le retire d'Wakii. Le dossier sur le disque est conservé.",
+          "deleteSingleWorktreeAndBranch": "Supprime le worktree et sa branche (conservée si non fusionnée)."
         },
         "DeleteWorktreeDirtyChangeHint": {
           "showLoadedPaths": "Afficher les chemins chargés",
@@ -6841,7 +6877,11 @@
           "moreLoadedPaths_other": "et {{count}} autres chemins chargés",
           "moreLoadedPaths_many": "et {{count}} autres chemins chargés",
           "8e2994ce28": "Supprimer cet espace de travail efface définitivement ces modifications du disque.",
-          "moreLoadedPaths": "et {{value0}} autres chemins chargés"
+          "moreLoadedPaths": "et {{value0}} autres chemins chargés",
+          "changesLost_one": "{{count}} modification non commitée sera perdue",
+          "changesLost_other": "{{count}} modifications non commitées seront perdues",
+          "changesLost_many": "{{count}} modifications non commitées seront perdues",
+          "uncountedChangesLost": "Les modifications non commitées seront perdues"
         },
         "DeleteWorktreeLineageNotice": {
           "a940f3c96e": "Les espaces de travail enfants seront supprimés",
@@ -6929,7 +6969,18 @@
           "newVmRecipe": "Nouvelle recette de VM",
           "vmRecipe": "Recette de VM",
           "thisRepository": "ce dépôt",
-          "alwaysTrustRepo": "Toujours faire confiance à <code>orca.yaml</code> dans <repo/>"
+          "alwaysTrustRepo": "Toujours faire confiance à <code>orca.yaml</code> dans <repo/>",
+          "c494b3ccb1": "dans",
+          "79afc6772b": "orca.yaml",
+          "531689199b": "Toujours faire confiance",
+          "bf800b7e04": ". N'exécutez que si vous faites confiance",
+          "831f2cd9f0": "s'exécute sur votre machine",
+          "aa3ffb33fb": "De ce dépôt, le",
+          "c55beddbf8": "a changé depuis votre dernière approbation. Revérifiez avant son exécution",
+          "95bf974a1a": "script {{value0}}",
+          "9e52effffd": "Nouveau script {{value0}}",
+          "e4a51dc4b3": "Exécuter {{value0}} de {{value1}} ?",
+          "02b0ede5ad": "Le {{value1}} de {{value0}} a changé — exécuter la nouvelle version ?"
         },
         "PendingWorktreeRow": {
           "af21e953d1": "Annuler la création du worktree",
@@ -7362,7 +7413,6 @@
           "cliCreated": "Créé par Wakii CLI",
           "linkedJira": "Lié à Jira {{value0}}",
           "openInWakiiBrowser": "Ouvrir dans le navigateur Wakii",
-          "openInWakiiBrowser": "Ouvrir dans le navigateur Wakii",
           "e42941631a": "Voir sur Linear",
           "5e982e6128": "Linear {{value0}}",
           "b22f058067": "Voir sur GitHub",
@@ -7372,7 +7422,8 @@
           "eace1d2cf6": "neutre",
           "ae76907ca6": "Délier {{value0}}",
           "ad25c3ff05": "Voir sur {{value0}}",
-          "reviewLinkLabel": "Lien {{value0}}"
+          "reviewLinkLabel": "Lien {{value0}}",
+          "openInOrcaBrowser": "Ouvrir dans le navigateur Wakii"
         },
         "WorktreeCardMetadataStatusBadges": {
           "fe188062a1": "État : ouvert",
@@ -7431,7 +7482,15 @@
           "deleteWorktree": "Supprimer le worktree",
           "sleepWithDescendants": "Mettre en veille avec les descendants ({{value0}})",
           "sleepWithDescendantsDescription": "Fermez les panneaux actifs de cet espace de travail et de chaque descendant imbriqué pour libérer de la mémoire et du CPU.",
-          "deleteWithDescendants": "Supprimer avec les descendants…"
+          "deleteWithDescendants": "Supprimer avec les descendants…",
+          "sleepThisWorkspace": "Cet espace de travail",
+          "sleepDescendantsOption": "Avec les descendants ({{value0}})",
+          "editDetails": "Modifier les détails…",
+          "copySubmenu": "Copier",
+          "copyPathOption": "Chemin",
+          "copyNameOption": "Nom du worktree",
+          "lineageSubmenu": "Parent et enfants",
+          "projectGroupSubmenu": "Groupe de projets"
         },
         "WorktreeList": {
           "7a8b9c0d1e": "Mise à jour requise",
@@ -8014,8 +8073,6 @@
           "sshImportSynced_other": "{{count}} hôtes ajoutés à Wakii.",
           "sshImportSynced_many": "{{count}} hôtes ajoutés à Wakii.",
           "sshConfigPickerInvalidResponse": "Réponse d’hôte de configuration SSH invalide",
-          "nameInWakii": "Nom dans Wakii",
-          "sshConfigPickerInWakii": "Dans Wakii",
           "sshPersistenceDefault": "Les terminaux distants de cet hôte restent actifs jusqu'à ce que vous les fermiez ou réinitialisiez le relais.",
           "serverName": "Nom du serveur",
           "pairingCode": "Code d'appairage",
@@ -8025,7 +8082,9 @@
           "sshImportSynced": "Ajout de {{value0}} hôte{{value1}} à Wakii.",
           "sshConfigPickerDescription": "Choisissez un hôte pour remplir le formulaire. Rien n'est enregistré tant que vous n'avez pas cliqué sur Enregistrer.",
           "sshConfigPickerBulkHint": "La synchronisation groupée reste dans Paramètres → SSH",
-          "sshRelayGraceInvalid": "Le délai d'expiration du terminal doit être compris entre 60 et {{value0}} secondes."
+          "sshRelayGraceInvalid": "Le délai d'expiration du terminal doit être compris entre 60 et {{value0}} secondes.",
+          "nameInOrca": "Nom dans Wakii",
+          "sshConfigPickerInOrca": "Dans Wakii"
         },
         "ForgetSshWorkspaceDialog": {
           "ghostBody": "{{host}} n'est plus un hôte SSH enregistré ; cet espace de travail n'est donc plus connecté à un hôte actif. Il ne peut être que retiré d'Wakii — les fichiers et branches distants restent intacts.",
@@ -8258,7 +8317,7 @@
         "repoHeaderProjectActions": {
           "hideNonWakiiWorktrees": "Masquer les worktrees hors Wakii",
           "showHiddenWorktrees": "Afficher les worktrees masqués",
-          "hideNonWakiiWorktrees": "Masquer les worktrees hors Wakii"
+          "hideNonOrcaWorktrees": "Masquer les worktrees hors Wakii"
         },
         "useWorktreeCardLinkedDetails": {
           "issueUnavailable": "Détails de l'issue indisponibles",
@@ -8324,47 +8383,6 @@
           "running": "En cours",
           "idle": "Inactif"
         },
-        "WakiiYamlTrustDialog": {
-          "f3e2b868fb": "Exécuter les hooks",
-          "43b7bec4cd": "Ne pas exécuter",
-          "setupChangedTitle": "Le script de setup de {{repo}} a changé — exécuter la nouvelle version ?",
-          "archiveChangedTitle": "Le script d'archivage de {{repo}} a changé — exécuter la nouvelle version ?",
-          "issueCommandChangedTitle": "La commande d'issue de {{repo}} a changé — exécuter la nouvelle version ?",
-          "vmRecipeChangedTitle": "La recette de VM de {{repo}} a changé — exécuter la nouvelle version ?",
-          "setupRunTitle": "Exécuter le script de setup de {{repo}} ?",
-          "archiveRunTitle": "Exécuter le script d'archivage de {{repo}} ?",
-          "issueCommandRunTitle": "Exécuter la commande d'issue de {{repo}} ?",
-          "vmRecipeRunTitle": "Exécuter la recette de VM de {{repo}} ?",
-          "setupChangedBody": "<code>orca.yaml</code> a changé depuis votre dernière approbation. Revérifiez-le avant son exécution à la création de cet espace de travail.",
-          "archiveChangedBody": "<code>orca.yaml</code> a changé depuis votre dernière approbation. Revérifiez-le avant son exécution à la suppression de cet espace de travail.",
-          "issueCommandChangedBody": "<code>orca.yaml</code> a changé depuis votre dernière approbation. Revérifiez-le avant son exécution au lancement de cet espace de travail avec une issue liée.",
-          "vmRecipeChangedBody": "<code>orca.yaml</code> a changé depuis votre dernière approbation. Revérifiez-le avant son exécution préalable au provisionnement d'une VM.",
-          "setupRunBody": "Le fichier <code>orca.yaml</code> de ce dépôt s'exécute sur votre machine à la création de cet espace de travail. Ne l'exécutez que si vous faites confiance à <repo/>.",
-          "archiveRunBody": "Le fichier <code>orca.yaml</code> de ce dépôt s'exécute sur votre machine à la suppression de cet espace de travail. Ne l'exécutez que si vous faites confiance à <repo/>.",
-          "issueCommandRunBody": "Le fichier <code>orca.yaml</code> de ce dépôt s'exécute sur votre machine au lancement de cet espace de travail avec une issue liée. Ne l'exécutez que si vous faites confiance à <repo/>.",
-          "vmRecipeRunBody": "Le fichier <code>orca.yaml</code> de ce dépôt s'exécute sur votre machine avant le provisionnement d'une VM. Ne l'exécutez que si vous faites confiance à <repo/>.",
-          "newSetupScript": "Nouveau script de setup",
-          "setupScript": "Script de setup",
-          "newArchiveScript": "Nouveau script d'archivage",
-          "archiveScript": "Script d'archivage",
-          "newIssueCommand": "Nouvelle commande d'issue",
-          "issueCommand": "Commande d'issue",
-          "newVmRecipe": "Nouvelle recette de VM",
-          "vmRecipe": "Recette de VM",
-          "thisRepository": "ce dépôt",
-          "alwaysTrustRepo": "Toujours faire confiance à <code>orca.yaml</code> dans <repo/>",
-          "c494b3ccb1": "dans",
-          "79afc6772b": "orca.yaml",
-          "531689199b": "Toujours faire confiance",
-          "bf800b7e04": ". N'exécutez que si vous faites confiance",
-          "831f2cd9f0": "s'exécute sur votre machine",
-          "aa3ffb33fb": "De ce dépôt, le",
-          "c55beddbf8": "a changé depuis votre dernière approbation. Revérifiez avant son exécution",
-          "95bf974a1a": "script {{value0}}",
-          "9e52effffd": "Nouveau script {{value0}}",
-          "e4a51dc4b3": "Exécuter {{value0}} de {{value1}} ?",
-          "02b0ede5ad": "Le {{value1}} de {{value0}} a changé — exécuter la nouvelle version ?"
-        },
         "SidebarHostScopeStrip": {
           "scopedTo": "{{value0}} visible(s)",
           "backToAll": "Tous les hôtes"
@@ -8401,6 +8419,36 @@
         "worktreeIssueDisplacement": {
           "3f61c0a8d2": "Linear {{value}}",
           "9c4b7e1f60": "GitHub #{{value}}"
+        },
+        "OrcaYamlTrustDialog": {
+          "f3e2b868fb": "Exécuter les hooks",
+          "43b7bec4cd": "Ne pas exécuter",
+          "setupChangedTitle": "Le script de setup de {{repo}} a changé — exécuter la nouvelle version ?",
+          "archiveChangedTitle": "Le script d'archivage de {{repo}} a changé — exécuter la nouvelle version ?",
+          "issueCommandChangedTitle": "La commande d'issue de {{repo}} a changé — exécuter la nouvelle version ?",
+          "vmRecipeChangedTitle": "La recette de VM de {{repo}} a changé — exécuter la nouvelle version ?",
+          "setupRunTitle": "Exécuter le script de setup de {{repo}} ?",
+          "archiveRunTitle": "Exécuter le script d'archivage de {{repo}} ?",
+          "issueCommandRunTitle": "Exécuter la commande d'issue de {{repo}} ?",
+          "vmRecipeRunTitle": "Exécuter la recette de VM de {{repo}} ?",
+          "setupChangedBody": "<code>orca.yaml</code> a changé depuis votre dernière approbation. Revérifiez-le avant son exécution à la création de cet espace de travail.",
+          "archiveChangedBody": "<code>orca.yaml</code> a changé depuis votre dernière approbation. Revérifiez-le avant son exécution à la suppression de cet espace de travail.",
+          "issueCommandChangedBody": "<code>orca.yaml</code> a changé depuis votre dernière approbation. Revérifiez-le avant son exécution au lancement de cet espace de travail avec une issue liée.",
+          "vmRecipeChangedBody": "<code>orca.yaml</code> a changé depuis votre dernière approbation. Revérifiez-le avant son exécution préalable au provisionnement d'une VM.",
+          "setupRunBody": "Le fichier <code>orca.yaml</code> de ce dépôt s'exécute sur votre machine à la création de cet espace de travail. Ne l'exécutez que si vous faites confiance à <repo/>.",
+          "archiveRunBody": "Le fichier <code>orca.yaml</code> de ce dépôt s'exécute sur votre machine à la suppression de cet espace de travail. Ne l'exécutez que si vous faites confiance à <repo/>.",
+          "issueCommandRunBody": "Le fichier <code>orca.yaml</code> de ce dépôt s'exécute sur votre machine au lancement de cet espace de travail avec une issue liée. Ne l'exécutez que si vous faites confiance à <repo/>.",
+          "vmRecipeRunBody": "Le fichier <code>orca.yaml</code> de ce dépôt s'exécute sur votre machine avant le provisionnement d'une VM. Ne l'exécutez que si vous faites confiance à <repo/>.",
+          "newSetupScript": "Nouveau script de setup",
+          "setupScript": "Script de setup",
+          "newArchiveScript": "Nouveau script d'archivage",
+          "archiveScript": "Script d'archivage",
+          "newIssueCommand": "Nouvelle commande d'issue",
+          "issueCommand": "Commande d'issue",
+          "newVmRecipe": "Nouvelle recette de VM",
+          "vmRecipe": "Recette de VM",
+          "thisRepository": "ce dépôt",
+          "alwaysTrustRepo": "Toujours faire confiance à <code>orca.yaml</code> dans <repo/>"
         }
       },
       "shared": {
@@ -8484,7 +8532,8 @@
                 "to": {
                   "date": {
                     "setting": {
-                      "f8bda25f29": "Garder la branche main locale à jour"
+                      "f8bda25f29": "Garder la branche main locale à jour",
+                      "f4c23aee76": "Garder la branche main locale à jour"
                     }
                   }
                 }
@@ -8635,7 +8684,8 @@
               "placeholder": "Laissez vide pour utiliser la clé enregistrée par /connect ou OPENCODE_API_KEY",
               "help": "Utilisé pour l'utilisation d'OpenCode Go dans la barre d'état. Le cookie de session ci-dessous n'est nécessaire que pour les anciens comptes console (OpenCode Black).",
               "checking": "Vérification…",
-              "unavailable": "Statut indisponible"
+              "unavailable": "Statut indisponible",
+              "9447604f08": "Clé API OpenCode Go"
             }
           },
           "remoteScopeLocalAccountsKeptHostPicker": "Les comptes gérés sur ce bureau sont inchangés. Choisissez cet ordinateur dans le menu Hôte en haut des Paramètres pour les afficher.",
@@ -8664,7 +8714,15 @@
           "remoteScopeLocalAccountsKept": "Les comptes gérés sur ce bureau restent inchangés. Repassez le runtime par défaut sur Local desktop pour les voir.",
           "854ebbcc45": "Wakii supprimera l'authentification Claude gérée pour ce compte enregistré. S'il est actuellement actif, Wakii revient à la connexion Claude par défaut du système.",
           "79e484c3b2": "Sélecteur de comptes facultatif pour les fichiers d'authentification Claude partagés.",
-          "b15ce90870": "{{value0}} -> {{value1}}. Redémarrez les terminaux Claude actifs avant de poursuivre les anciennes sessions."
+          "b15ce90870": "{{value0}} -> {{value1}}. Redémarrez les terminaux Claude actifs avant de poursuivre les anciennes sessions.",
+          "91a1b78e67": "Emplacement des comptes",
+          "699680a328": "Supprimer le compte",
+          "89b9a151c3": "Comptes Claude",
+          "bd16d363ed": "Comptes Codex",
+          "4d274a02f0": "Cookie de session OpenCode Go",
+          "4d41177f74": "Cookie de session MiniMax",
+          "7e9977b560": "Ajouter un compte",
+          "109431f707": "ID d'espace de travail OpenCode Go"
         },
         "AdvancedPane": {
           "40b29e0bf3": "Redémarrer",
@@ -8698,11 +8756,11 @@
           "runCommandDescription": "Appuyez sur Entrée pour lancer la commande.",
           "4c05b9d7cb": "Préparation du terminal de configuration.",
           "setupCommandFailed": "La commande de configuration s'est terminée avec le code {{value0}}. Cette erreur disparaîtra après une nouvelle tentative réussie.",
-          "replaceWithWakiiCopy": "Remplacer par la copie d'Wakii",
           "0b810ec59f": "Appuyez sur Entrée pour lancer la commande.",
           "817d3f9f18": "Copier la commande",
           "a31e2aa302": "Échec de la copie de la commande.",
-          "378ad26865": "Commande copiée."
+          "378ad26865": "Commande copiée.",
+          "replaceWithOrcaCopy": "Remplacer par la copie d'Wakii"
         },
         "AgentsPane": {
           "d83834f5e6": "Détection des agents installés…",
@@ -8753,7 +8811,9 @@
           "agentPermissionsTooltip": "Ne s'applique pas aux agents dont vous avez remplacé les arguments de lancement.",
           "agentPermissionsDescription": "Choisissez si Wakii lance les agents avec moins de demandes de permission ou avec des vérifications manuelles.",
           "agentPermissionsYolo": "Yolo",
-          "agentPermissionsManual": "Manuel"
+          "agentPermissionsManual": "Manuel",
+          "9f30095d49": "Permissions des agents",
+          "3bddd54c9e": "Agent par défaut"
         },
         "AppIconSelector": {
           "d5a112dc9b": "Icône suivante",
@@ -8790,7 +8850,10 @@
             "tintColorDescription": "Couleur mélangée à la surface de la barre latérale gauche.",
             "tintOpacity": "Intensité de la teinte",
             "tintOpacityDescription": "Contrôle l'intensité avec laquelle la teinte est mélangée à la barre latérale.",
-            "tintDescription": "Gardez la barre latérale gauche par défaut ou teintez-la. Pour suivre le terminal, choisissez Comme le terminal comme thème clair ou sombre."
+            "tintDescription": "Gardez la barre latérale gauche par défaut ou teintez-la. Pour suivre le terminal, choisissez Comme le terminal comme thème clair ou sombre.",
+            "fcc653abee": "Apparence de la barre latérale gauche",
+            "df205a675e": "Intensité de la teinte",
+            "ba1d9a0607": "Teinte de la barre latérale"
           },
           "interfaceDefaultFont": "Police par défaut",
           "terminalDefaultFont": "Police par défaut",
@@ -8819,7 +8882,19 @@
           "622e1c3465": "Met toute l'interface de l'application à l'échelle.",
           "0f28e7b30c": "Choisissez l'apparence d'Wakii dans la fenêtre de l'app.",
           "workspaceCardLayoutGuidance": "Géré depuis la barre latérale des espaces de travail.",
-          "statusBarCount": "{{value0}} indicateurs visibles."
+          "statusBarCount": "{{value0}} indicateurs visibles.",
+          "e0f9902e18": "Afficher le bouton Tâches",
+          "7e958ee950": "Afficher les fichiers ignorés par Git",
+          "173edfb768": "Zoom de l'interface",
+          "907888cd09": "Icône de l'app",
+          "8e374ce9a3": "Explorateur de fichiers",
+          "3a5d06686d": "Barre d'état",
+          "7be0027489": "Afficher le bouton Automatisations",
+          "8063dd3b6b": "Nom de l'app dans la barre de titre",
+          "d2b4ddbea0": "Afficher le bouton Wakii Mobile",
+          "657a7230a2": "Police de l'IDE",
+          "95a5581f66": "Réduire dans la zone de notification à la fermeture",
+          "e90c5d745a": "Fenêtre & barre latérale"
         },
         "AutoRenameBranchFromWorkSetting": {
           "1626524572": "Nautilus",
@@ -8857,14 +8932,16 @@
           "265597101f": "Zoom par défaut",
           "siteDefault": "Zoom pour les sites que vous n’avez pas encore zoomés.",
           "2622126877": "Niveau de zoom appliqué aux nouveaux onglets du navigateur.",
-          "bbeec087d3": "Appliqué aux nouveaux onglets du navigateur."
+          "bbeec087d3": "Appliqué aux nouveaux onglets du navigateur.",
+          "f3d989184e": "Zoom par défaut"
         },
         "BrowserHomePageSetting": {
           "d4ddcd0056": "Enregistrer",
           "37a30c5bfd": "https://google.com",
           "c6cbd1c105": "Page d'accueil enregistrée.",
           "6a37540f4b": "URL ouverte à la création d'un nouvel onglet du navigateur. Laissez vide pour un onglet vierge.",
-          "70224e37b1": "Page d'accueil par défaut"
+          "70224e37b1": "Page d'accueil par défaut",
+          "9b9df9fe19": "Page d'accueil par défaut"
         },
         "BrowserPane": {
           "81ff774667": "Annuler",
@@ -8889,7 +8966,13 @@
           "64898ecdab": "Créer",
           "7b649a578a": "Création…",
           "4399c77caa": "Par défaut",
-          "4af9a17947": "kagi"
+          "4af9a17947": "kagi",
+          "bc44903d30": "Session & cookies",
+          "7a366a05e1": "Routage des liens",
+          "549f28cf10": "Ajouter un profil",
+          "e25fd16b91": "Moteur de recherche par défaut",
+          "ddd634b250": "Session & cookies",
+          "f36182ff2f": "Nouveau profil de navigateur"
         },
         "BrowserProfileRow": {
           "8e636cae25": "Profil « {{value0}} » supprimé.",
@@ -8904,15 +8987,19 @@
           "c5a273a809": "Depuis {{value0}}",
           "7df818977e": "Depuis",
           "d420c43729": "{{value0}} cookies importés depuis {{value1}}{{value2}} vers {{value3}}.",
-          "b5c0479e21": "User agent non modifié"
+          "b5c0479e21": "User agent non modifié",
+          "80bffd32bf": "Importer des cookies",
+          "bd7d68f138": "Depuis un fichier…"
         },
         "BrowserUseComputerUseNotice": {
           "15b5e680ba": "Ouvrir Computer Use",
           "79209b37b9": "Si l'import de cookies ne convient pas, Computer Use peut contrôler des apps locales et, le cas échéant, réutiliser des sessions de navigateur déjà connectées. Installez la skill Computer Use ; macOS exige aussi des autorisations de confidentialité.",
-          "333984cf90": "Utiliser une session de navigateur existante"
+          "333984cf90": "Utiliser une session de navigateur existante",
+          "9895ed44de": "Ouvrir Computer Use"
         },
         "BrowserUseEnableSwitch": {
-          "aea3f45349": "Activer Agent Browser Use"
+          "aea3f45349": "Activer Agent Browser Use",
+          "ce4d6f80d8": "Activer Agent Browser Use"
         },
         "BrowserUseExamples": {
           "1199258ace": "Copier",
@@ -8942,7 +9029,11 @@
           "5301857d88": "Depuis {{value0}}",
           "finishSteps": "Laissez les agents de code piloter ce navigateur avec vos connexions. Suivez les étapes ci-dessous.",
           "e44c5d681e": "Depuis",
-          "de9b2f32f3": "Activer"
+          "de9b2f32f3": "Activer",
+          "b3e79d1c51": "Importer les cookies du navigateur",
+          "507fdae102": "Agent Browser Use",
+          "4ab048c0b8": "Depuis un fichier…",
+          "4451b3c0a6": "Installer la skill Browser Use"
         },
         "BrowserUseSkillStep": {
           "0871b6998d": "Permet aux agents de naviguer et de vérifier des pages dans le navigateur d'Wakii.",
@@ -8987,7 +9078,8 @@
           "5d432fe44d": "installé",
           "8a9b784c60": "périmé",
           "cliSkillTerminalTitle": "Configuration de la skill CLI",
-          "cliSkillTerminalAria": "Terminal d'installation de la skill CLI"
+          "cliSkillTerminalAria": "Terminal d'installation de la skill CLI",
+          "71e5d9feae": "Afficher dans le Gestionnaire de fichiers"
         },
         "CliSkillRuntimeSetup": {
           "c47127f222": "WSL par défaut",
@@ -9133,7 +9225,14 @@
           "connectionTestAction": "Tester la connexion",
           "appStatus": "Application : ",
           "terminalHostStatus": "Hôtes de terminaux : ",
-          "terminalHostRecovery": "Si un terminal ne peut pas lire des fichiers protégés, enregistrez son travail et fermez-le dans Terminal → Gérer les sessions. Redémarrez le daemon si les nouveaux terminaux sont aussi concernés ; le redémarrage ferme ses terminaux actuels."
+          "terminalHostRecovery": "Si un terminal ne peut pas lire des fichiers protégés, enregistrez son travail et fermez-le dans Terminal → Gérer les sessions. Redémarrez le daemon si les nouveaux terminaux sont aussi concernés ; le redémarrage ferme ses terminaux actuels.",
+          "28350e590b": "Déclencher l'invite",
+          "e2596159f6": "Demander l'accès",
+          "78b1e0b9d4": "Réseau local",
+          "a162df27d5": "Tester la connexion",
+          "91f887e323": "Périphériques USB",
+          "b8cd05701d": "Ouvrir les paramètres",
+          "515baa0f5c": "Enregistrement de l'écran"
         },
         "ExperimentalPane": {
           "a20d5ea365": "Maintient un surlignage au niveau du volet après une sonnerie de terminal ou la fin d'un agent, jusqu'à ce que vous interagissiez avec ce volet. Expérimental pendant que nous ajustons le signal.",
@@ -9217,7 +9316,13 @@
           "41eb95f7f0": "Affiche le bouton et le panneau de l'espace de travail flottant.",
           "5136813663": "Activer l'espace de travail flottant",
           "37df688d6f": "Activez l'espace de travail flottant et choisissez où démarrent les nouveaux onglets.",
-          "1f67f39384": "Espace de travail flottant"
+          "1f67f39384": "Espace de travail flottant",
+          "172d1d75c3": "Activer l'espace de travail flottant",
+          "2374e81dd8": "Espace de travail flottant",
+          "73ac917638": "Bouton flottant",
+          "7cedc178d6": "Dossier du terminal",
+          "b9c2a85346": "Emplacement du bouton d'activation",
+          "dd7eb9270a": "Barre d'état"
         },
         "AgentCacheTimerSection": {
           "05de84a104": "1 heure",
@@ -9229,7 +9334,10 @@
           "9c20253679": "Afficher un compte à rebours quand un agent Claude devient inactif.",
           "fe590653c1": "Claude met votre conversation en cache pour réduire les coûts. Après une trop longue inactivité, le cache expire et le message suivant renvoie tout le contexte, à un coût plus élevé. Ce compte à rebours vous indique quand reprendre.",
           "a137f8854d": "Minuteur de cache de prompt",
-          "80c454e8a6": "Alignez cette durée sur le TTL de cache de votre fournisseur."
+          "80c454e8a6": "Alignez cette durée sur le TTL de cache de votre fournisseur.",
+          "915265188a": "Minuteur de cache de prompt",
+          "988e060497": "Minuteur de cache",
+          "eec81ddfee": "Durée du minuteur"
         },
         "GeneralEditorSettingsSection": {
           "f80603d293": "Afficher les contrôles des notes markdown dans toutes les vues markdown et inclure ces notes dans les actions de passation aux agents.",
@@ -9265,7 +9373,17 @@
           "f1b3ceeb98": "Diff Afficher les espaces",
           "94a479cef3": "Afficher les différences d'espaces de début et de fin dans les différences.",
           "collapseUnchangedTitle": "Réduire les régions inchangées",
-          "collapseUnchangedDescription": "Afficher uniquement les lignes modifiées et un peu de contexte environnant dans un fichier de comparaison, en cachant le reste derrière des bandes extensibles. Le diff Afficher toutes les modifications se réduit toujours de cette façon."
+          "collapseUnchangedDescription": "Afficher uniquement les lignes modifiées et un peu de contexte environnant dans un fichier de comparaison, en cachant le reste derrière des bandes extensibles. Le diff Afficher toutes les modifications se réduit toujours de cette façon.",
+          "a37865966c": "Enregistrement automatique des fichiers",
+          "8b3f8e6b83": "Notes de revue Markdown",
+          "89ba15b474": "Délai d'enregistrement automatique",
+          "75e326278e": "Retour à la ligne dans l'éditeur",
+          "a0361dfb05": "Vérification orthographique du Markdown enrichi",
+          "3f63d16992": "Arborescence de fichiers des diffs par défaut",
+          "b11d620d45": "Vue de diff par défaut",
+          "0971ef5c63": "Diff Afficher les espaces",
+          "916c5582f2": "Réduire les régions inchangées",
+          "6f33c2a32f": "Retour à la ligne dans les diffs"
         },
         "AdvancedNetworkSettingsSection": {
           "3e431564b5": "localhost, 127.0.0.1, *.internal",
@@ -9282,7 +9400,9 @@
           "nodeDistMirrorLabel": "Miroir de téléchargement de Node.js",
           "nodeDistMirrorDescription": "Facultatif. Un miroir de nodejs.org/dist qu’Wakii utilise en priorité pour installer Node sur les serveurs SSH et WSL. Chaque fichier reste vérifié par rapport à la version attendue par Wakii.",
           "fb7130dcb9": "Hôtes qui doivent contourner le proxy HTTP configuré.",
-          "d93c7cd531": "Configure le routage réseau au niveau de l'application."
+          "d93c7cd531": "Configure le routage réseau au niveau de l'application.",
+          "f8ec545b7c": "Proxy HTTP",
+          "abbc3efa4a": "Règles de contournement du proxy"
         },
         "GeneralPane": {
           "d58fccfd84": "Navigation",
@@ -9338,7 +9458,10 @@
           "90eb7309d7": "not-available",
           "82465b2444": "disponible",
           "3394d1f663": "vérification",
-          "7173352632": "idle"
+          "7173352632": "idle",
+          "6d27bd46e3": "Rechercher des mises à jour",
+          "857ca887da": "Installer la mise à jour (",
+          "c0a8f827c7": "Redémarrer pour mettre à jour ("
         },
         "GeneralWorkspaceSettingsSection": {
           "3d538a98f7": "Choisissez les applications proposées dans le menu « Ouvrir dans » d'un espace de travail.",
@@ -9362,7 +9485,13 @@
           "externalWorktrees": "Worktrees externes",
           "externalWorktreesDescription": "Choisissez quels worktrees créés en dehors d'Wakii apparaissent par défaut sur cet hôte.",
           "show": "Afficher",
-          "hide": "Masquer"
+          "hide": "Masquer",
+          "ad65d146f6": "Applications « Ouvrir dans »",
+          "2ffd7c4fc8": "Confirmer avant de supprimer les artefacts",
+          "a8ce626e4b": "Imbriquer les espaces de travail",
+          "c2d4beaf3a": "Confirmer avant de supprimer les espaces de travail",
+          "9d0ef6a2a6": "Dossier des espaces de travail",
+          "3ae2a59ce9": "Confirmer avant de supprimer les automatisations"
         },
         "GhosttyImportModal": {
           "9d3e56ca36": "Appliquer les modifications",
@@ -9377,7 +9506,8 @@
           "d2f33670a9": "Importer depuis Ghostty",
           "273e7e81fe": "Configurations",
           "1f744a72f4": "Configuration",
-          "e4bda7ce6f": "Aucune configuration Ghostty trouvée sur ce système."
+          "e4bda7ce6f": "Aucune configuration Ghostty trouvée sur ce système.",
+          "9759d2dfa2": "Appliquer les modifications"
         },
         "WarpThemeImportModal": {
           "title": "Importer depuis Warp",
@@ -9405,7 +9535,10 @@
           "import_theme_one": "Importer {{value0}} thème",
           "import_theme_other": "Importer {{value0}} thèmes",
           "import_theme_many": "Importer {{value0}} thèmes",
-          "import_themes": "Importer des thèmes"
+          "import_themes": "Importer des thèmes",
+          "1bceb1553d": "Importer des thèmes",
+          "00aaf588da": "Choisir un dossier",
+          "77f3e3d390": "Choisir un fichier"
         },
         "useWarpThemeImport": {
           "unknown_error": "Erreur inconnue",
@@ -9462,11 +9595,19 @@
           "jiraIssueKeyCasingLowercase": "Minuscules",
           "jiraIssueKeyCasingPreserve": "Clé en majuscules",
           "f35007e6e8": "git-username",
-          "untrackedFirst": "Non suivis d'abord"
+          "untrackedFirst": "Non suivis d'abord",
+          "d12c81a103": "Nom d'utilisateur Git",
+          "53a0daed73": "Ordre des groupes du contrôle de code source",
+          "7826f35f63": "Préfixe de branche",
+          "f2765fbbf6": "Budget API GitLab",
+          "8cdbaf4b03": "Casse de la clé Jira",
+          "fdbcd676b0": "Quota d'API GitHub",
+          "074f7aa0d6": "Base de comparaison par défaut"
         },
         "InputPane": {
           "db15068196": "Activé par défaut sur Linux et macOS. Linux utilise le presse-papiers de sélection du système ; les autres plateformes utilisent un tampon privé.",
-          "ad31c3c5fb": "Collage de la sélection au clic milieu"
+          "ad31c3c5fb": "Collage de la sélection au clic milieu",
+          "dc26974909": "Collage de la sélection au clic milieu"
         },
         "IntegrationsPane": {
           "3ba07f933b": "Connectez les trackers d'issues qu'Wakii peut utiliser pour parcourir les tâches et démarrer des espaces de travail avec le contexte associé.",
@@ -9565,7 +9706,11 @@
           "1c2be2b2c6": "Modifier le fichier dans Wakii",
           "c5886a31cc": "Échec de l'ouverture de l'éditeur externe.",
           "cdf794f46d": "Le fichier de raccourcis clavier n'est pas disponible.",
-          "dd532a01ce": "Échec de l'ouverture des raccourcis clavier dans Wakii."
+          "dd532a01ce": "Échec de l'ouverture des raccourcis clavier dans Wakii.",
+          "ad58206841": "Modifier le fichier dans Wakii",
+          "c322555264": "Révéler dans le gestionnaire de fichiers",
+          "5b639aea5c": "Recharger depuis le disque",
+          "4bfe7a2e43": "Ouvrir avec l'application par défaut"
         },
         "ManageSessionKillDialog": {
           "6bf4627168": "Annuler",
@@ -9593,7 +9738,8 @@
           "9c940434af": "Repassez au runtime local pour redémarrer ou tuer les sessions du démon local.",
           "ad467eaadc": "La gestion des sessions est indisponible tant qu'un serveur runtime distant est actif.",
           "e3d1fbe008": "Redémarrer",
-          "a06ababda0": "killAll"
+          "a06ababda0": "killAll",
+          "0e07cc838b": "Gérer les sessions"
         },
         "McpConfigFileRow": {
           "b145eb6009": "env:",
@@ -9615,7 +9761,8 @@
           "detectedServers_other": "Détectés : {{detected}} · {{count}} serveurs",
           "detectedServers_many": "Détectés : {{detected}} · {{count}} serveurs",
           "3b224167ff": "serveur",
-          "251b96564a": "détecté ·"
+          "251b96564a": "détecté ·",
+          "283bebb198": "Configurations MCP"
         },
         "MobileEmulatorAgentControlRow": {
           "8af7a8bc38": "Les commandes ciblent l'émulateur actif du worktree courant. Les coordonnées sont normalisées entre 0 et 1.",
@@ -9625,7 +9772,8 @@
           "ff4b7e65d6": "Laisser les agents de codage contrôler l'émulateur mobile actif avec des commandes CLI Wakii.",
           "2a674aa810": "Contrôle de l'émulateur mobile par les agents",
           "1861982430": "Échec du chargement de l'état de la CLI.",
-          "cdeaed9e37": "Wakii CLI enregistré dans PATH."
+          "cdeaed9e37": "Wakii CLI enregistré dans PATH.",
+          "10243e70ff": "Contrôle de l'émulateur mobile par les agents"
         },
         "MobileEmulatorExamples": {
           "edf13dd03b": "Copier",
@@ -9655,7 +9803,10 @@
           "0a452d4d3b": "{{value0}} appareils émulateur détectés.",
           "143961d031": "Appareil par défaut",
           "f62a1bb759": "Wakii sélectionnera automatiquement un appareil émulateur une fois les appareils détectés.",
-          "b2fd62ea75": "Appareil par défaut pour les nouveaux onglets d'émulateur et les commandes d'attachement des agents. La sélection automatique privilégie un appareil déjà démarré."
+          "b2fd62ea75": "Appareil par défaut pour les nouveaux onglets d'émulateur et les commandes d'attachement des agents. La sélection automatique privilégie un appareil déjà démarré.",
+          "d2d8632e0d": "Émulateur mobile",
+          "b1e5af97e9": "Activer l'émulateur mobile",
+          "fd698d2d47": "Contrôle de l'émulateur mobile par les agents"
         },
         "MobileNetworkInterfaceSection": {
           "b2c384cfd6": "Aucune interface trouvée",
@@ -9704,7 +9855,8 @@
           "legacyEncryption": "Utilise un ancien chiffrement. Mettez à jour l’app Wakii sur cet appareil.",
           "olderPairingMethod": "Utilise une ancienne méthode d’association. Mettez à jour l’app Wakii sur ce téléphone.",
           "relayDegradedNotice": "Le relais est injoignable — ce code ne fonctionne que sur votre LAN ou via Tailscale. Régénérez-le pour réessayer.",
-          "35100bca5d": "Pendant que vous utilisez un terminal sur votre téléphone, Wakii le réduit pour tenir sur l'écran du téléphone. À la fermeture de l'app ou quand vous passez à autre chose, ce réglage détermine s'il garde la taille téléphone (pour que les outils CLI interactifs ne se reforment pas) ou reprend sa taille bureau. Vous pouvez toujours utiliser Restaurer ce terminal ou Restaurer tous les terminaux sur la bannière pour redimensionner manuellement."
+          "35100bca5d": "Pendant que vous utilisez un terminal sur votre téléphone, Wakii le réduit pour tenir sur l'écran du téléphone. À la fermeture de l'app ou quand vous passez à autre chose, ce réglage détermine s'il garde la taille téléphone (pour que les outils CLI interactifs ne se reforment pas) ou reprend sa taille bureau. Vous pouvez toujours utiliser Restaurer ce terminal ou Restaurer tous les terminaux sur la bannière pour redimensionner manuellement.",
+          "5f539ff331": "Appareils appairés"
         },
         "MobileSettingsPane": {
           "b5a2ed83ff": "App Store",
@@ -9718,7 +9870,8 @@
           "d4f2b65f30": "Afficher le raccourci Wakii Mobile dans la barre latérale.",
           "9a3c280e49": "GitHub Releases",
           "b0088412a1": "ou l'APK Android depuis",
-          "c8491c17ef": "Contrôlez Wakii depuis votre téléphone en scannant un QR code. Bêta / avant-première — attendez-vous à des bugs et à des changements incompatibles. Obtenez l'app iOS depuis"
+          "c8491c17ef": "Contrôlez Wakii depuis votre téléphone en scannant un QR code. Bêta / avant-première — attendez-vous à des bugs et à des changements incompatibles. Obtenez l'app iOS depuis",
+          "49089c92b3": "Afficher le bouton Wakii Mobile"
         },
         "NotificationsPane": {
           "906b4afebf": "Envoyer une notification de test",
@@ -9751,7 +9904,16 @@
           "6e6df3a09a": "Choisir un fichier personnalisé",
           "76e02467b8": "Changer de fichier personnalisé",
           "274af61bc0": "système",
-          "d3756cf5bc": "désactivé"
+          "d3756cf5bc": "désactivé",
+          "6bc7bd7b6e": "Sonnerie du terminal",
+          "0acae1066d": "Tâche d'agent terminée",
+          "3b77513cd0": "Notifier pour les espaces de travail masqués",
+          "0b8141ed49": "Changer de fichier personnalisé",
+          "badd7ed4cf": "Masquer quand la fenêtre est active",
+          "9c41a0d367": "Activer les notifications",
+          "f5b0498e1f": "Envoyer une notification de test",
+          "b3c7207c8f": "Son de notification",
+          "38e3bbeb25": "Choisir un fichier personnalisé"
         },
         "OpenAiTranscriptionKeyDialog": {
           "fa83512e48": "Enregistrer la clé",
@@ -9761,7 +9923,11 @@
           "2f797018f0": "Clé API configurée",
           "16015322f9": "Clé API",
           "07ed3e512e": "L'audio n'est envoyé à OpenAI que lorsqu'un modèle vocal OpenAI est sélectionné.",
-          "439e91879e": "Transcription OpenAI"
+          "439e91879e": "Transcription OpenAI",
+          "bce1b6d18a": "Enregistrer la clé",
+          "be6c3f2eba": "Effacer la clé",
+          "bf1ff9c891": "Transcription OpenAI",
+          "c3dfb3840e": "Clé API"
         },
         "OpenAiTranscriptionSettingsRow": {
           "85c589cd61": "Ajouter une clé API",
@@ -9770,7 +9936,8 @@
           "3b0ab3fc0b": "Connecté",
           "27e0cb656d": "Transcription OpenAI",
           "893790e13b": "Ajoutez une clé API OpenAI avant de sélectionner des modèles de transcription vocale cloud.",
-          "b59b9b2b51": "Clé API configurée pour les modèles de transcription vocale cloud."
+          "b59b9b2b51": "Clé API configurée pour les modèles de transcription vocale cloud.",
+          "ff28e99b54": "Transcription OpenAI"
         },
         "OpenInMenuSetting": {
           "03b00b1f64": "App personnalisée",
@@ -9787,7 +9954,8 @@
           "810ef39b56": "cursor",
           "3ebe650f74": "Nom de l'app",
           "3743ed080c": "Définir la commande",
-          "f79084947b": "Nouvelle app"
+          "f79084947b": "Nouvelle app",
+          "d686e15816": "Applications « Ouvrir dans »"
         },
         "OrchestrationPane": {
           "52e0634e2c": "Demandez à un agent coordinateur d'utiliser l'orchestration pour les passations, les transferts de worktree et les agents enfants séquentiels ou parallèles.",
@@ -9816,7 +9984,8 @@
           "heartbeatIntervalTitle": "Intervalle des signaux de vie",
           "heartbeatIntervalDescription": "Un intervalle plus court donne au coordinateur des nouvelles plus fréquentes, mais lui envoie plus de messages. Un intervalle plus long envoie moins de messages, mais laisse plus de temps entre deux signaux. S'applique aux travailleurs assignés après le changement.",
           "heartbeatIntervalSuffix": "minutes",
-          "832f1f3ee6": "Vous préférez votre propre terminal ?"
+          "832f1f3ee6": "Vous préférez votre propre terminal ?",
+          "8a94078d05": "Orchestration d'agents"
         },
         "OrchestrationSetupCard": {
           "e7d2a5146c": "Permet aux agents de transmettre le contexte et de coordonner le travail via Wakii.",
@@ -9903,13 +10072,15 @@
           "69a1441a21": "Rien à copier",
           "f91b649324": "Commandes enregistrées",
           "7784912ed6": "dépôt",
-          "44923dd982": "destructive"
+          "44923dd982": "destructive",
+          "f8cf6fc086": "Ajouter une commande"
         },
         "RecentTabOrderControl": {
           "3b17c81ede": "Ordre de la barre d'onglets",
           "6e6a3fcc61": "Plus récents",
           "7a546f2309": "Ordre des onglets",
-          "a867a0889f": "Récents ou barre d'onglets."
+          "a867a0889f": "Récents ou barre d'onglets.",
+          "b5cfdc0198": "Ordre des onglets"
         },
         "RepositoryHooksSection": {
           "af49e2a19e": "Le fichier est présent, mais Wakii n'a pas trouvé de définitions valides de `scripts` ou d'`issueCommand`.",
@@ -9995,7 +10166,13 @@
           "32f417fe17": "text-emerald-700 dark:text-emerald-300",
           "8dbe6bedf5": "invalide",
           "0e0dd5b9a5": "chargé",
-          "b5e3e77e89": "action"
+          "b5e3e77e89": "action",
+          "bfdb1266ce": "Script d'archivage",
+          "1c17e751c4": "Quand exécuter le setup",
+          "da00f141c2": "Commande d'issue GitHub personnalisée",
+          "88c6d1e54a": "Source des commandes",
+          "01bdba296f": "Hooks de worktree",
+          "1ecf0b115a": "Script de setup"
         },
         "RepositoryIconPicker": {
           "2b7d27b93c": "Utiliser la couleur de dépôt {{value0}}",
@@ -10021,7 +10198,9 @@
           "868c5c9b56": "Échec de l'importation de l'icône du dépôt",
           "emojiTooLongForRepoIcon": "Cet émoji ne peut pas servir d'icône de dépôt.",
           "currentEmojiSelection": "Actuel : {{value0}}",
-          "searchEmojiPlaceholder": "Rechercher un émoji"
+          "searchEmojiPlaceholder": "Rechercher un émoji",
+          "cc76342291": "Utiliser l'avatar GitHub",
+          "43bf3709dd": "Icône du dépôt"
         },
         "RepositoryPane": {
           "15a99d9b9f": "Les chemins relatifs sont résolus depuis la racine de ce projet.",
@@ -10104,7 +10283,15 @@
           "setupProjectOnHostHelp": "Choisissez un hôte, puis importez un checkout existant, clonez-y le dépôt, ou suivez une configuration qui sera provisionnée plus tard.",
           "setupExistingFolder": "Importer un dossier existant",
           "setupExistingFolderHelp": "Rendez ce projet disponible sur un autre hôte en reliant un checkout qui y existe déjà.",
-          "createPendingSetup": "Suivre la configuration"
+          "createPendingSetup": "Suivre la configuration",
+          "07deadaa00": "Nom d'affichage",
+          "41ccd99b57": "Runtime des projets",
+          "04eebebbea": "Retirer le projet",
+          "38df44846b": "Base de worktree par défaut",
+          "077dc18a4a": "Utiliser le réglage global",
+          "82733ff808": "Hôtes disponibles",
+          "5ff7788414": "Emplacement des worktrees",
+          "e856e61455": "Icône du projet"
         },
         "RepositorySourceControlAiActionRows": {
           "548a6e1281": "Modèle de commande",
@@ -10152,7 +10339,8 @@
           "152268c295": "Enregistrer",
           "57e6e9d4b1": "Enregistrement...",
           "ccb07dd027": "Enregistré",
-          "e57dde9d93": "Modifications non enregistrées"
+          "e57dde9d93": "Modifications non enregistrées",
+          "112f3b934f": "IA du contrôle de code source"
         },
         "RuntimeAccessGrantList": {
           "sshAccessCaveat": "Révoquer l'accès ici n'empêche pas une personne ayant un accès SSH à cet ordinateur de s'associer de nouveau. Pour la bloquer, retirez son accès SSH.",
@@ -10282,7 +10470,9 @@
           "troubleshootStepRegenerate": "Générez un nouveau lien d'accès et utilisez ici uniquement le lien le plus récent.",
           "troubleshootTunnel": "Vous utilisez une redirection locale SSH ? Revenez à « Se connecter à un hôte », collez le lien loopback, puis activez « J'utilise un tunnel SSH » sous « Avancé ».",
           "cloudVmWorkflow": "VM cloud",
-          "cloudVmWorkflowHelp": "Gérer les machines cloud créées par recette"
+          "cloudVmWorkflowHelp": "Gérer les machines cloud créées par recette",
+          "6f303a89a3": "Changer de serveur",
+          "4ae8a4a381": "Supprimer le serveur"
         },
         "RuntimePairingGeneratedUrlRows": {
           "0495f68959": "Copier {{value0}}"
@@ -10425,7 +10615,20 @@
           "add3b97ee6": "\"",
           "3c88ec55d6": "Aucun paramètre trouvé pour \"",
           "mobile_group": "Mobile",
-          "2309068a6f": "destructive"
+          "2309068a6f": "destructive",
+          "045db77e21": "Hôtes SSH",
+          "c0900fa64a": "Sources de tâches",
+          "129ae9859c": "Émulateur mobile",
+          "022effa46f": "Serveurs Wakii distants",
+          "d09b9d8f00": "Git & gestion de code source",
+          "3eac6fb97f": "Outils dev",
+          "4198aae333": "Comptes de fournisseurs d'IA",
+          "3f3e11cb5d": "Computer Use",
+          "084f34826d": "Statistiques & usage",
+          "742ca66ea6": "Confidentialité & télémétrie",
+          "c2bb9fc528": "Espace de travail flottant",
+          "f1fddf7764": "Saisie & édition",
+          "d60b7f0e58": "Commandes rapides"
         },
         "SettingsFormControls": {
           "42a4d15a30": "Aucune police correspondante.",
@@ -10478,7 +10681,8 @@
           "63308571d8": "Wakii en priorité",
           "c43c7ff5f9": "Décidez qui intercepte en premier les raccourcis",
           "c3a554288e": "Raccourcis dans le terminal",
-          "0f55c6f15c": "Choisissez si Wakii ou le terminal ciblé l'emporte lorsque des raccourcis se chevauchent."
+          "0f55c6f15c": "Choisissez si Wakii ou le terminal ciblé l'emporte lorsque des raccourcis se chevauchent.",
+          "7d81bebd89": "Raccourcis dans le terminal"
         },
         "ShortcutsPane": {
           "4b7ae34062": "directement.",
@@ -10493,7 +10697,8 @@
           "781cb74d22": "S'exécute depuis les volets de terminal.",
           "cb02e00202": "Terminal",
           "d8c988dab4": "~/.orca/keybindings.json",
-          "shortcutUnavailable": "Le raccourci n'est plus disponible."
+          "shortcutUnavailable": "Le raccourci n'est plus disponible.",
+          "9a3a3ca03d": "Raccourcis clavier"
         },
         "SourceControlAiActionRecipeDefaults": {
           "2576299196": "args",
@@ -10551,7 +10756,9 @@
           "3dfa765ca7": "{{value0}} répertoires seront enregistrés.",
           "b532b9c17d": "1 répertoire sera enregistré.",
           "623b4cf910": "Modifier le préréglage",
-          "68bbcd864a": "nouveau"
+          "68bbcd864a": "nouveau",
+          "124ff6ea6c": "Préréglages de sparse checkout",
+          "683e781027": "Nouveau préréglage"
         },
         "SshDestructiveActionDialog": {
           "895b216267": "Annuler",
@@ -10642,7 +10849,8 @@
           "7e66942808": "Ceci arrêtera les sessions de terminal actives sur cette cible SSH. La reconnexion ne les restaurera pas.",
           "accf177a03": "Arrêter les terminaux distants ?",
           "26be00392d": "Ceci force l'arrêt du relais distant pour cette cible SSH. Les terminaux distants actifs et les redirections de port de cette cible seront terminés.",
-          "570a7a0574": "Réinitialiser le relais distant ?"
+          "570a7a0574": "Réinitialiser le relais distant ?",
+          "916f480036": "Supprimer la cible SSH"
         },
         "SshTargetForm": {
           "fea9cb402e": "Annuler",
@@ -10693,7 +10901,10 @@
           "remoteRuntimeHelp": "Quel Node.js exécute Wakii sur cet hôte. Le nœud géré par Wakii télécharge le sien et n'a besoin d'aucun npm ; Host Node utilise le Node.js déjà installé là-bas.",
           "remoteRuntimeAuto": "Auto ",
           "remoteRuntimePinnedNode": "Nœud géré par Wakii",
-          "remoteRuntimeHostNode": "Nœud hôte"
+          "remoteRuntimeHostNode": "Nœud hôte",
+          "bc9854a353": "Mon serveur",
+          "8349b7b4fa": "Fichier d'identité",
+          "92ea40234c": "Enregistrer les modifications"
         },
         "TasksPane": {
           "f71d8a9dd3": "Fournisseurs de tâches",
@@ -10723,7 +10934,8 @@
           "integrationsHint": "Les identifiants de tous les fournisseurs se trouvent aussi sous",
           "integrationsLink": "Intégrations",
           "skillHint": ". Une fois Linear connecté, des exemples d'utilisation restent disponibles sous Paramètres → Linear.",
-          "incompleteBannerBodyWithLinear": "Masquez les fournisseurs que vous n'utilisez pas, ou dépliez une carte et terminez ses étapes. Pour Linear : accès API, skill d'agent et Afficher dans Tâches."
+          "incompleteBannerBodyWithLinear": "Masquez les fournisseurs que vous n'utilisez pas, ou dépliez une carte et terminez ses étapes. Pour Linear : accès API, skill d'agent et Afficher dans Tâches.",
+          "30255b39dc": "Fournisseurs de tâches"
         },
         "TerminalAppearanceSection": {
           "a14a427ae4": "Épaisseur de la ligne de séparation des volets.",
@@ -10767,16 +10979,28 @@
           "711e589f18": "Typographie du terminal par défaut pour les nouveaux volets et les mises à jour en direct.",
           "e90afcc44f": "désactivé",
           "16c471ee03": "activé",
-          "typographyAdvanced": "Typographie"
+          "typographyAdvanced": "Typographie",
+          "4adb9364f4": "Forme du curseur",
+          "4d8b35c479": "Opacité des volets inactifs",
+          "55c3f22e7c": "Opacité du curseur",
+          "835aad4f9d": "Épaisseur du séparateur",
+          "e4cccb139e": "Ligatures de police",
+          "0f6515bf50": "Volets de terminal",
+          "d9c0df9673": "Hauteur de ligne",
+          "bb4ac88514": "Graisse de la police",
+          "5ae74b7796": "Typographie du terminal",
+          "a157b95a08": "Famille de polices"
         },
         "TerminalAdvancedTypographyControls": {
           "f5fa1a08f1": "Graisse de la police en gras",
-          "0e0d1ee15a": "À ajuster indépendamment de Graisse de la police. Certaines polices associent plusieurs valeurs à un même dessin ; baissez la graisse ou choisissez une autre police si le gras semble inchangé."
+          "0e0d1ee15a": "À ajuster indépendamment de Graisse de la police. Certaines polices associent plusieurs valeurs à un même dessin ; baissez la graisse ou choisissez une autre police si le gras semble inchangé.",
+          "f40f6ef17c": "Graisse de la police en gras"
         },
         "TerminalFontSizeSetting": {
           "9b5252c85a": "px",
           "0f4c92e595": "Taille de police du terminal par défaut pour les nouveaux volets et les mises à jour en direct.",
-          "a4a352b1e9": "Taille de police"
+          "a4a352b1e9": "Taille de police",
+          "a653570abf": "Taille de police"
         },
         "TerminalPane": {
           "4263e940e0": "L'appui sur la touche Yen JIS (¥) envoie un antislash (\\\\) à la place.",
@@ -10847,7 +11071,8 @@
             "fast": "Rapide",
             "fastDescription": "Multiplicateur supplémentaire lors du défilement avec une touche modificateur.",
             "tui": "TUI",
-            "tuiDescription": "Rapports de molette discrets pour les applications de terminal plein écran."
+            "tuiDescription": "Rapports de molette discrets pour les applications de terminal plein écran.",
+            "f7b030e015": "Vitesse de défilement"
           },
           "8dbe0bc942": "Arguments du shell, un par ligne",
           "f58cb71f53": "--rcfile\n/path/to/rcfile",
@@ -10905,7 +11130,17 @@
           "ab20575a8a": "désactivé",
           "ab3a1f9068": "wsl.exe",
           "ask_before_closing_running_terminals_title": "Demander avant de fermer les terminaux en cours d'exécution",
-          "ask_before_closing_running_terminals_description": "Afficher une confirmation avant de fermer un terminal où tourne une commande ou un agent."
+          "ask_before_closing_running_terminals_description": "Afficher une confirmation avant de fermer un terminal où tourne une commande ou un agent.",
+          "d54811df09": "Autoriser les écritures presse-papiers des TUI (OSC 52)",
+          "1be0263c55": "Version de PowerShell",
+          "8c07bc4d7a": "Le focus suit la souris",
+          "37389522c6": "Accélération GPU",
+          "5aab473c7e": "Shell Windows",
+          "143ca8e340": "Lignes de scrollback",
+          "82e19f00f0": "Interaction avec le terminal",
+          "8f3e7bc91f": "Copie à la sélection",
+          "8abcfcf8d3": "Séparateurs de mots",
+          "e9c84d0338": "Shell par défaut"
         },
         "TerminalSettingsPreview": {
           "a63953a48a": "Prévisualiser le thème {{value0}}",
@@ -10936,7 +11171,15 @@
           "dark_preview_description": "Affiche l'apparence effective du terminal en mode sombre.",
           "f012172e21": "Choisissez le thème utilisé pour les volets de terminal en mode sombre.",
           "catalog_description": "Choisissez les thèmes de terminal et les couleurs de séparateur pour les modes sombre et clair.",
-          "target_label": "Mode de thème"
+          "target_label": "Mode de thème",
+          "3ebb499929": "Aperçu du mode sombre",
+          "43afde3df7": "Couleur du séparateur en mode clair",
+          "2a11e028ff": "Aperçu du mode clair",
+          "a39d64fe4a": "Thèmes du terminal",
+          "2318e07c68": "Mode de thème",
+          "3a05b51211": "Couleur du séparateur en mode sombre",
+          "3d91303d0d": "Thème clair",
+          "44a006ab99": "Thème sombre"
         },
         "TerminalWindowSection": {
           "1705318506": "Couleur ANSI magenta",
@@ -11007,7 +11250,26 @@
           "color_overrides_dark_description": "Remplacer individuellement les couleurs du thème de terminal sombre.",
           "color_overrides_light_description": "Remplacer individuellement les couleurs du thème de terminal clair.",
           "reset_dark_color_overrides": "Réinitialiser les surcharges de couleurs du thème sombre",
-          "reset_light_color_overrides": "Réinitialiser les surcharges de couleurs du thème clair"
+          "reset_light_color_overrides": "Réinitialiser les surcharges de couleurs du thème clair",
+          "44c6f429e9": "Marge verticale",
+          "8a4b23b3c4": "Bleu vif",
+          "2e5ea3f11b": "Blanc vif",
+          "b1dce93161": "Premier plan de la sélection",
+          "e3e70efcec": "Texte du curseur",
+          "a649973dd3": "Masquer la souris pendant la saisie",
+          "93e2bff3ed": "Vert vif",
+          "c863ae6b57": "Rouge vif",
+          "5bea0a1ca1": "ANSI normal",
+          "db0a91c623": "Cyan vif",
+          "c9d73aee44": "Surcharges de couleurs",
+          "6ec3252c1f": "Texte en gras",
+          "2b813ceecc": "Magenta vif",
+          "0451b1e684": "Jaune vif",
+          "cd4ab89dc6": "Arrière-plan de la sélection",
+          "e80b782206": "Opacité de l'arrière-plan",
+          "9881daf4f5": "ANSI vif",
+          "f5bda64f57": "Noir vif",
+          "2d8a13cabd": "Marge horizontale"
         },
         "UIZoomControl": {
           "c2c64b24d0": "Réinitialiser"
@@ -11040,7 +11302,13 @@
           "dictationShortcutDescription": "Appuyez sur {{shortcut}} pour dicter du texte dans n'importe quel volet actif.",
           "dictationModesDescription": "Bascule : appuyez une fois sur {{shortcut}} pour démarrer, puis à nouveau pour arrêter. Maintien : dictez tant que {{shortcut}} est maintenu.",
           "b6536a1d12": "extraction",
-          "901985625d": "bascule"
+          "901985625d": "bascule",
+          "dictationModeAuto": "Auto",
+          "dictationModesWithAutoDescription": "Auto : maintenez {{shortcut}} pour dicter jusqu’à ce que vous relâchiez, ou appuyez brièvement pour démarrer et arrêter. Maintien : dictez tant que {{shortcut}} est maintenu. Bascule : appuyez une fois sur {{shortcut}} pour démarrer, puis à nouveau pour arrêter.",
+          "speechGpuLabel": "Utiliser le GPU",
+          "speechGpuDescription": "Reconnaît la parole sur la carte graphique quand elle fonctionne, et sur le processeur en cas d’échec. Désactivez-le si la dictée fige ou redémarre votre ordinateur.",
+          "updateToFasterVersion": "Passer à la version plus rapide ({{value0}} Mo)",
+          "c5ea32143e": "Modèle vocal"
         },
         "WorktreeSymlinksSection": {
           "1c1e35b219": "Supprimer {{value0}}",
@@ -11055,7 +11323,9 @@
           "4755f120b6": "Chemins partagés des worktrees",
           "b07ef5a8b6": "Chemins à matérialiser depuis le checkout principal vers les nouveaux worktrees.",
           "d72ba8dc68": "{{value0}} chemins",
-          "9ea912d811": "1 chemin"
+          "9ea912d811": "1 chemin",
+          "9a7cd44772": "Ajouter un chemin",
+          "a995ebf5ab": "Chemins partagés des worktrees"
         },
         "WslCliRegistration": {
           "c6f6f89d7c": "Annuler",
@@ -11153,7 +11423,8 @@
                 "statusBar": "barre d'état",
                 "usage": "utilisation"
               },
-              "title": "Utilisation Cursor"
+              "title": "Utilisation Cursor",
+              "39bbdebe13": "Utilisation Cursor"
             },
             "zcodePlan": {
               "title": "Plan de codage GLM",
@@ -11165,9 +11436,17 @@
                 "bigmodel": "grand modèle",
                 "codingPlan": "plan de codage",
                 "rateLimit": "limite de taux"
-              }
+              },
+              "0db9d0465f": "Plan de codage GLM"
             },
-            "d1d2ae383c": "Collez votre cookie de session opencode.ai pour récupérer les rate limits."
+            "d1d2ae383c": "Collez votre cookie de session opencode.ai pour récupérer les rate limits.",
+            "5e2101f61f": "Emplacement des comptes",
+            "f0e6678f99": "Cookie de session OpenCode Go",
+            "8eef999193": "ID de workspace OpenCode Go",
+            "54c541fc6e": "Comptes Codex",
+            "4518496456": "Compte Codex actif",
+            "be3a748ebb": "Comptes Claude",
+            "9b6ce52c36": "Utilisation MiniMax"
           }
         },
         "advanced": {
@@ -11263,7 +11542,9 @@
             "9a84e65118": "aperçu des agents",
             "cbdd7f3b9e": "Choisissez si les agents installés sont détectés sur cet appareil ou dans WSL.",
             "ef804b7337": "Emplacement des agents",
-            "agentPermissionsDescription": "Basculer les autorisations d'agent par défaut entre Yolo et Manuelle."
+            "agentPermissionsDescription": "Basculer les autorisations d'agent par défaut entre Yolo et Manuelle.",
+            "1523c4190f": "Runtime des agents",
+            "788559d398": "Permissions des agents"
           }
         },
         "appearance": {
@@ -11389,7 +11670,8 @@
               "project": "projet",
               "background": "arrière-plan",
               "tint": "teinte",
-              "tintDescription": "Gardez la barre latérale gauche par défaut ou teintez-la. Pour suivre le terminal, choisissez Comme le terminal comme thème clair ou sombre."
+              "tintDescription": "Gardez la barre latérale gauche par défaut ou teintez-la. Pour suivre le terminal, choisissez Comme le terminal comme thème clair ou sombre.",
+              "0a5d3677f0": "Apparence de la barre latérale gauche"
             },
             "workspaceCardLayout": {
               "title": "Disposition des cartes d'espace de travail",
@@ -11400,7 +11682,8 @@
               "worktreeCards": "cartes de worktree",
               "cardLayout": "disposition des cartes",
               "workspaceOptions": "options d'espace de travail",
-              "detailed": "détaillé"
+              "detailed": "détaillé",
+              "fc7c945fd9": "Disposition des cartes d'espace de travail"
             },
             "showPinnedWorktreesInGroups": {
               "title": "Afficher aussi les worktrees épinglés dans leurs listes d'origine",
@@ -11436,14 +11719,35 @@
               "kw": {
                 "cursor": "cursor"
               },
-              "title": "Utilisation Cursor"
+              "title": "Utilisation Cursor",
+              "34f2b8c539": "Utilisation Cursor"
             },
             "zcodeUsageTitle": "Utilisation du code Z",
             "zcodeUsageDescription": "Afficher l'utilisation du quota du plan de codage ZCode dans la barre d'état.",
             "zcode": "code z",
             "zai": "zaï",
             "glm": "GLM",
-            "matchTerminal": "Comme le terminal"
+            "matchTerminal": "Comme le terminal",
+            "37e6b58b0e": "Zoom de l'interface",
+            "931c53cd16": "Utilisation Claude",
+            "1b404ee6ad": "Afficher le bouton Wakii Mobile",
+            "183e6b8ef9": "Utilisation du code Z",
+            "d408ece868": "Réduire dans la zone de notification à la fermeture",
+            "585be839e9": "Utilisation Gemini",
+            "20e7d30150": "Utilisation OpenCode Go",
+            "ca64c95969": "Utilisation Grok",
+            "7f5d534f81": "Afficher le bouton Automatisations",
+            "fb2353b8dd": "Nom de l'app dans la barre de titre",
+            "4af9002a0c": "Afficher les fichiers ignorés par Git",
+            "b8dc238d07": "Gestionnaire de ressources",
+            "20b33a61c8": "Hôtes distants",
+            "40c10c4deb": "Utilisation Codex",
+            "19aa904233": "Icône de l'app",
+            "9bc701a4d1": "Afficher le bouton Tâches",
+            "c29089716e": "Utilisation Kimi",
+            "96e32c1118": "Utilisation MiniMax",
+            "aff6e6afdf": "Police de l'IDE",
+            "ba1f9d39a6": "Utilisation Antigravity"
           }
         },
         "auto": {
@@ -11569,7 +11873,13 @@
               "native": "natif",
               "cleaned": "nettoyé",
               "restart": "redémarrage"
-            }
+            },
+            "f0eb09ce09": "Routage des liens",
+            "e2e32ba6da": "Libellés localhost des worktrees",
+            "5a70844e54": "Moteur de recherche par défaut",
+            "f1da035bcb": "Session & cookies",
+            "f6de9e25a0": "Zoom par défaut",
+            "1c2aff8f82": "Page d'accueil par défaut"
           },
           "use": {
             "search": {
@@ -11599,7 +11909,9 @@
               "a2d489263e": "skill",
               "a7e82445fa": "Installez la skill Browser Use pour que les agents pilotent le navigateur d'Wakii.",
               "a1414dcefb": "Installer la skill Browser Use",
-              "6ea88e5206": "npx"
+              "6ea88e5206": "npx",
+              "9e2bfa1405": "Importer les cookies du navigateur",
+              "e72d500ca5": "Installer la skill Browser Use"
             }
           }
         },
@@ -11652,7 +11964,8 @@
               "82f01c2d2c": "accessibilité",
               "fefb452f5b": "computer use",
               "9210db582b": "Autoriser les agents à analyser des captures d'écran et à piloter des applications locales à votre demande.",
-              "442bec10fe": "Computer Use"
+              "442bec10fe": "Computer Use",
+              "c3c3d70b5e": "Computer Use"
             }
           }
         },
@@ -11698,7 +12011,10 @@
               "2270ccff3f": "confidentialité",
               "a98aa11a9c": "autorisations",
               "bc8ac95310": "Autorisations macOS pour les outils développeur lancés depuis le terminal.",
-              "e92cb0896d": "Autorisations développeur"
+              "e92cb0896d": "Autorisations développeur",
+              "70ffdc218d": "Enregistrement d'écran et accessibilité",
+              "16490ec4cd": "Micro et caméra",
+              "ad085fa291": "Autorisations développeur"
             }
           }
         },
@@ -11754,7 +12070,8 @@
               "popout": "pop-out",
               "board": "conseil",
               "inWindow": "dans la fenêtre",
-              "worktrees": "arbres de travail"
+              "worktrees": "arbres de travail",
+              "eaf17a7214": "Tableau de bord des agents"
             },
             "browserExtensions": {
               "title": "Extensions de navigateur",
@@ -11815,7 +12132,8 @@
               "6f183fa1b9": "terminal flottant",
               "a08e482f6d": "espace de travail flottant",
               "b96b5ee6cf": "Activer l'espace de travail flottant, choisir où s'ouvrent les nouveaux onglets et où apparaît le bouton de bascule.",
-              "b2b60e7163": "Workspace flottant"
+              "b2b60e7163": "Workspace flottant",
+              "0eb607e5ef": "Workspace flottant"
             }
           }
         },
@@ -12004,7 +12322,22 @@
             "e55d62dfa4": "launchpad",
             "9da6c875e5": "dock",
             "e3b1d42f95": "URL de proxy pour les requêtes réseau d'Wakii et les processus enfants des terminaux locaux.",
-            "c29f23ab57": "Proxy HTTP"
+            "c29f23ab57": "Proxy HTTP",
+            "d9168badd2": "Délai d'enregistrement automatique",
+            "34cda90656": "Minuteur de cache de prompt",
+            "b8e1e1ac68": "Arborescence de fichiers des diffs par défaut",
+            "0e030ce4e3": "Dossier des espaces de travail",
+            "11003cbcbd": "Imbriquer les espaces de travail",
+            "a361519c97": "Runtime par défaut des projets",
+            "e2947b3723": "Retour à la ligne dans l'éditeur",
+            "aa367d753d": "Réduire les régions inchangées",
+            "b180c1041b": "Ordre des onglets",
+            "0504f69ba0": "Rechercher des mises à jour",
+            "728a309ce1": "Notes de revue Markdown",
+            "66395fb7ff": "Police de l'éditeur",
+            "aa1c06eb2c": "Vue de diff par défaut",
+            "8ad175042b": "Vérification orthographique du Markdown enrichi",
+            "da5c42780e": "Applications « Ouvrir dans »"
           },
           "editor": {
             "search": {
@@ -12075,7 +12408,14 @@
             "jira": "jira",
             "issueKey": "clé d'issue",
             "uppercase": "majuscules",
-            "lowercase": "minuscules"
+            "lowercase": "minuscules",
+            "85983bb4f9": "Ordre des groupes du contrôle de code source",
+            "1ad8060ddc": "Base de comparaison par défaut",
+            "b7562365cd": "Budget API GitLab",
+            "410e821889": "Garder la branche main locale à jour",
+            "f760fc929e": "Casse de la clé Jira",
+            "52d52b099d": "Quota d'API GitHub",
+            "25eac7e904": "Préfixe de branche"
           }
         },
         "input": {
@@ -12092,7 +12432,8 @@
             "e25165320e": "édition",
             "b51d47ceb7": "entrée",
             "874d88f4a6": "Activé par défaut sur Linux et macOS. Linux utilise le presse-papiers de sélection du système ; les autres plateformes utilisent un tampon privé.",
-            "d952ce9b46": "Collage de la sélection au clic milieu"
+            "d952ce9b46": "Collage de la sélection au clic milieu",
+            "0e98af0293": "Collage de la sélection au clic milieu"
           }
         },
         "integrations": {
@@ -12134,7 +12475,14 @@
             "f16e41cc72": "Intégration GitHub",
             "760e2446e0": "Authentification Bitbucket Cloud avec un jeton API enregistré ou des variables d'environnement.",
             "af5ae87847": "jeton d'accès",
-            "c97d58a0f3": "Authentification Bitbucket Cloud via des variables d'environnement de jeton API."
+            "c97d58a0f3": "Authentification Bitbucket Cloud via des variables d'environnement de jeton API.",
+            "d8906d60a9": "Intégration Jira",
+            "9e238582e8": "Intégration Bitbucket",
+            "a17a94d0b0": "Intégration GitHub",
+            "86a08aa60c": "Intégration Gitea",
+            "cd74b2f587": "Intégration GitLab",
+            "d905b3ecee": "Intégration Linear",
+            "b3efe7ab71": "Intégration Azure DevOps"
           }
         },
         "jira": {
@@ -12222,7 +12570,11 @@
               "c5eca29310": "simulateur iOS",
               "25159de808": "émulateur mobile",
               "9595354cff": "Configurez la prise en charge des émulateurs mobiles pour Wakii et les agents de codage.",
-              "cdd3c31918": "Émulateur mobile"
+              "cdd3c31918": "Émulateur mobile",
+              "de556a0911": "Disponibilité de l'émulateur",
+              "b8c9f903eb": "Appareil émulateur par défaut",
+              "0d6e7dba38": "Contrôle par CLI d'agent",
+              "f8468700d1": "Émulateur mobile"
             }
           },
           "pane": {
@@ -12264,7 +12616,10 @@
               "4a0c826f3d": "code",
               "3c1807a81a": "QR",
               "7fb728fb2b": "Appairez un appareil mobile en scannant un code QR.",
-              "d49925710a": "Appairage mobile"
+              "d49925710a": "Appairage mobile",
+              "cb018bcc07": "Appareils connectés",
+              "1dcb1d1a11": "Appairage mobile",
+              "a068d70f7b": "Interface réseau"
             }
           },
           "settings": {
@@ -12291,7 +12646,8 @@
               "5bff6a2ef0": "barre latérale",
               "6cf5f54ce1": "bouton",
               "648eeada79": "cacher",
-              "ac79fe4a04": "montrer"
+              "ac79fe4a04": "montrer",
+              "b305668a18": "Afficher le bouton Wakii Mobile"
             }
           }
         },
@@ -12343,7 +12699,14 @@
             "host": "hôte",
             "remote": "distant",
             "ssh": "ssh",
-            "mute": "muet"
+            "mute": "muet",
+            "55ecae5b7e": "Envoyer une notification de test",
+            "25f58f061f": "Activer les notifications",
+            "fe11c91724": "Volume des notifications",
+            "8517a2dd51": "Son de notification",
+            "209323590a": "Sonnerie du terminal",
+            "db32fed5aa": "Tâche d'agent terminée",
+            "8eeee85a4f": "Masquer quand la fenêtre est active"
           }
         },
         "orchestration": {
@@ -12364,7 +12727,8 @@
             "d86705ba77": "multi-agents",
             "a7f76b4ca7": "orchestration",
             "e05ff36753": "Coordonnez plusieurs agents de codage via messagerie, DAG de tâches, dispatch et points de décision.",
-            "c34045764e": "Orchestration d'agents"
+            "c34045764e": "Orchestration d'agents",
+            "abafc3f10f": "Orchestration d'agents"
           }
         },
         "privacy": {
@@ -12396,7 +12760,9 @@
             "4104f6f0f3": "analytique",
             "10124159f1": "confidentialité",
             "aa3b794c17": "Données d'utilisation anonymes du produit, diagnostics et contrôles de télémétrie.",
-            "5c508bad41": "Confidentialité & télémétrie"
+            "5c508bad41": "Confidentialité & télémétrie",
+            "a966af0840": "Confidentialité & télémétrie",
+            "6776226be7": "Partager les données d'utilisation anonymes"
           }
         },
         "quick": {
@@ -12418,7 +12784,8 @@
               "fecb031823": "command",
               "236d4cfac8": "rapide",
               "d691c4e8d8": "Commandes de terminal enregistrées, lançables depuis n'importe quel terminal, à portée globale ou propre à un projet donné.",
-              "4c8945952b": "Commandes rapides"
+              "4c8945952b": "Commandes rapides",
+              "915776ccfa": "Commandes rapides"
             }
           }
         },
@@ -12564,7 +12931,23 @@
             "host": "hôte",
             "ssh": "ssh",
             "remote": "distant",
-            "vm": "VM"
+            "vm": "VM",
+            "0fe07b9e90": "Icône du projet",
+            "810b9f4106": "Script de setup",
+            "355868ac19": "Préréglages de sparse checkout",
+            "2e216fbad2": "Emplacement des worktrees",
+            "ea22e2187e": "Chemins partagés des worktrees",
+            "aced2fc1be": "Commande d'issue GitHub personnalisée",
+            "7a89e2dc09": "Runtime des projets",
+            "b1b5a4139d": "Configurations MCP",
+            "7f380f89ea": "Nom d'affichage",
+            "88d466b2e3": "Base de worktree par défaut",
+            "1617bc353d": "Script d'archivage",
+            "6259586017": "Auteur IA Git",
+            "bbbe994528": "Retirer le projet",
+            "cedbe6c02c": "Quand exécuter le setup",
+            "eefc3e51ef": "Compte GitHub",
+            "f94afd4078": "Garder le fork à jour"
           }
         },
         "runtime": {
@@ -12591,7 +12974,8 @@
               "shareComputerKeyword": "partager cet ordinateur",
               "accessLinkKeyword": "lien d’accès",
               "installKeyword": "installer un serveur",
-              "4575341c77": "Choisissez le bureau local, ajoutez un serveur Wakii distant enregistré ou générez une URL d'appairage."
+              "4575341c77": "Choisissez le bureau local, ajoutez un serveur Wakii distant enregistré ou générez une URL d'appairage.",
+              "24cc0a2244": "Serveurs Wakii distants"
             }
           }
         },
@@ -12608,7 +12992,8 @@
             "7e3fc707aa": "terminal",
             "0ecba9aa5f": "clavier",
             "ebd7d81e1d": "Choisissez si Wakii ou le terminal ciblé l'emporte lorsque des raccourcis se chevauchent.",
-            "f052906167": "Raccourcis dans le terminal"
+            "f052906167": "Raccourcis dans le terminal",
+            "d6b5c7dd6d": "Raccourcis dans le terminal"
           }
         },
         "ssh": {
@@ -12633,7 +13018,11 @@
             "f5a691bb6c": "Ajouter une cible SSH",
             "d4bcd497c7": "distant",
             "74c6d90d78": "Gérez les hôtes SSH.",
-            "380a788da7": "Connexions SSH"
+            "380a788da7": "Connexions SSH",
+            "53ae83cb55": "Connexions SSH",
+            "893c8717f2": "Importer depuis la config SSH",
+            "50416e3809": "Tester la connexion",
+            "004ef87a84": "Ajouter une cible SSH"
           }
         },
         "tasks": {
@@ -12653,7 +13042,8 @@
             "setup": "configuration",
             "apiKey": "clé API",
             "skill": "skill",
-            "connect": "connect"
+            "connect": "connect",
+            "12d2fdff3c": "Fournisseurs de tâches"
           }
         },
         "terminal": {
@@ -12682,7 +13072,9 @@
               "3bdc84f059": "Copie à la sélection",
               "zellij": "zellige",
               "grok": "grok",
-              "603818e8d8": "Copiez automatiquement les sélections du terminal vers le presse-papiers dès qu'une sélection est faite."
+              "603818e8d8": "Copiez automatiquement les sélections du terminal vers le presse-papiers dès qu'une sélection est faite.",
+              "eacb392fe3": "Autoriser les écritures presse-papiers des TUI (OSC 52)",
+              "5639f17c59": "Copie à la sélection"
             }
           },
           "search": {
@@ -12858,12 +13250,14 @@
             "ask_before_closing_running_terminals_description": "Afficher une confirmation avant de fermer un terminal où tourne une commande ou un agent.",
             "scrollSpeed": {
               "title": "Vitesse de défilement",
-              "description": "Ajustez le défilement normal du terminal, le défilement rapide avec modificateur et la vitesse de molette des TUI plein écran."
+              "description": "Ajustez le défilement normal du terminal, le défilement rapide avec modificateur et la vitesse de molette des TUI plein écran.",
+              "dd481aaad2": "Vitesse de défilement"
             },
             "theme_target": {
               "title": "Mode de thème",
               "keyword_target": "cible",
-              "keyword_editing": "édition"
+              "keyword_editing": "édition",
+              "329882bdda": "Mode de thème"
             },
             "39ea7c0d28": "Terminal",
             "scroll": "rouleau",
@@ -12891,7 +13285,8 @@
               "powerline": "ligne électrique",
               "statusline": "ligne d'état",
               "dim": "faible",
-              "colors": "couleurs"
+              "colors": "couleurs",
+              "26ffe2edb6": "Contraste des couleurs"
             },
             "d31ed1ac1c": "rcfile",
             "d9e29543a1": "wrapper",
@@ -12916,7 +13311,31 @@
             "6b659fff2a": "script",
             "4529806908": "configuration",
             "2610ee3b56": "Où s'exécute le script de setup du dépôt lorsqu'un nouvel espace de travail est créé : un fractionnement vertical (par défaut), un fractionnement horizontal ou un onglet en arrière-plan intitulé « Setup ».",
-            "5be2d67678": "Emplacement du script de configuration"
+            "5be2d67678": "Emplacement du script de configuration",
+            "10344a316c": "Séparateurs de mots",
+            "b1061a2826": "Accélération GPU",
+            "8afdce471f": "Taille de police",
+            "990137dab4": "Forme du curseur",
+            "edd38f8bb8": "Lignes de scrollback",
+            "ee9665265e": "Thème sombre",
+            "9b41f4be64": "Opacité de l'arrière-plan",
+            "317af36f37": "Opacité du curseur",
+            "e3dae5017c": "Ligatures de police",
+            "c1794a43d7": "Hauteur de ligne",
+            "7fabc609fa": "Graisse de la police",
+            "9d81f938fd": "Masquer la souris pendant la saisie",
+            "a5e5d2bca5": "Surcharges de couleurs",
+            "cfdaed8dae": "Marge horizontale",
+            "6e795fc619": "Opacité des volets inactifs",
+            "bf8746544c": "Gérer les sessions",
+            "1b00063795": "Demander avant de fermer les terminaux en cours d'exécution",
+            "9ae234eae2": "Épaisseur du séparateur",
+            "88f3d1cec0": "Couleur du séparateur en mode sombre",
+            "e4d3288a81": "Thème clair",
+            "3fdccf0277": "Marge verticale",
+            "651c993c32": "Famille de polices",
+            "64f6b4fdf6": "Le focus suit la souris",
+            "18a9f63aff": "Couleur du séparateur en mode clair"
           },
           "windows": {
             "search": {
@@ -12951,7 +13370,9 @@
               "02c772582a": "linux",
               "6e3adf4cba": "wsl",
               "978457945b": "Choisissez la distribution WSL utilisée par les nouveaux terminaux WSL et les analyses d'agents locaux.",
-              "1f402b3651": "Distribution WSL"
+              "1f402b3651": "Distribution WSL",
+              "6efd8b2174": "Version de PowerShell",
+              "94792c10ac": "Shell par défaut"
             }
           }
         },
@@ -12993,7 +13414,19 @@
               "modelUnloadTitle": "Décharger le modèle vocal",
               "modelUnloadDescription": "Choisissez quand le modèle vocal local est déchargé de la mémoire.",
               "modelUnloadKeyword": "décharger",
-              "modelMemoryKeyword": "mémoire"
+              "modelMemoryKeyword": "mémoire",
+              "fillerWordsDescription": "Supprime « euh », « hum » et les sons similaires du texte dicté.",
+              "fillerWordsKeyword": "hésitations",
+              "vocabularyTitle": "Vocabulaire",
+              "vocabularyDescription": "Noms et termes de code que la dictée écrit à votre façon, pour vous ou pour un dépôt.",
+              "vocabularyKeyword": "dictionnaire",
+              "b3920972d4": "Décharger le modèle vocal",
+              "7f5a2416a6": "Modèle vocal",
+              "9d83747eae": "Langue de dictée",
+              "a5fb30e4da": "Activer la dictée vocale",
+              "ffaa3efe7c": "Transcription OpenAI",
+              "c7a7eaa0da": "Supprimer les hésitations",
+              "d0c230c061": "Mode de dictée"
             }
           }
         },
@@ -13233,7 +13666,10 @@
           "modeLabel": "Mode de synchronisation du fork",
           "ask": "Demander",
           "safeAuto": "Auto sécurisé",
-          "off": "Désactivé"
+          "off": "Désactivé",
+          "7a1ea2076d": "Auto sécurisé",
+          "c64463b5fc": "Synchroniser maintenant",
+          "1b00dcc746": "Garder le fork à jour"
         },
         "DefaultWindowsProjectRuntimeSetting": {
           "defaultRuntime": "Runtime de projet par défaut",
@@ -13308,7 +13744,8 @@
         },
         "BrowserLocalhostWorktreeLabelsSetting": {
           "8ac8c3ad19": "Libellés localhost des worktrees",
-          "1db3c8b983": "Ouvrir les ports des espaces de travail sous forme d'URL localhost Wakii propres à chaque worktree, pour mieux distinguer les onglets du navigateur."
+          "1db3c8b983": "Ouvrir les ports des espaces de travail sous forme d'URL localhost Wakii propres à chaque worktree, pour mieux distinguer les onglets du navigateur.",
+          "1af20fbf51": "Libellés localhost des worktrees"
         },
         "AgentRuntimeSetting": {
           "label": "Runtime des agents",
@@ -13419,7 +13856,8 @@
           "empty": "Aucun runtime de VM temporaire à nettoyer.",
           "cloudVmTitle": "Runtimes de VM Cloud",
           "cloudVmLoading": "Vérification des runtimes de VM Cloud…",
-          "cloudVmEmptyWithSetup": "Aucun runtime de VM Cloud pour l'instant. Créez-en un depuis un espace de travail avec une recette d'environnement."
+          "cloudVmEmptyWithSetup": "Aucun runtime de VM Cloud pour l'instant. Créez-en un depuis un espace de travail avec une recette d'environnement.",
+          "cca21fb369": "Actualiser les Cloud VM"
         },
         "ephemeralVms": {
           "search": {
@@ -13589,7 +14027,8 @@
         "EditorFontFamilySetting": {
           "title": "Police de l'éditeur",
           "description": "Police utilisée par les éditeurs de fichiers et les vues de diff. Laissez vide pour suivre la police du terminal.",
-          "placeholder": "Identique à la police du terminal"
+          "placeholder": "Identique à la police du terminal",
+          "458ec82128": "Police de l'éditeur"
         },
         "GeneralRemoteServerUpdates": {
           "serverCount": "{{value0}} serveurs jumelés",
@@ -13603,7 +14042,9 @@
           "reviewServers": "Rechercher des mises à jour du serveur",
           "serverCountOne": "1 serveur jumelé",
           "reviewUpdates": "{{value0}} mises à jour disponibles",
-          "reviewUpdateOne": "1 mise à jour disponible"
+          "reviewUpdateOne": "1 mise à jour disponible",
+          "fdd271abf0": "Serveurs Wakii distants",
+          "e4e5937469": "Rechercher des mises à jour du serveur"
         },
         "RemoteServerUpdateDialog": {
           "versionUnavailable": "Version indisponible",
@@ -13624,7 +14065,8 @@
           "livePanes": "{{value0}} volets actifs",
           "checkAgain": "Rechercher des mises à jour du serveur",
           "updating": "Mise à jour des serveurs…",
-          "updateOne": "Mettre à jour le serveur"
+          "updateOne": "Mettre à jour le serveur",
+          "dca6780b3a": "Mettre à jour les serveurs distants Wakii"
         },
         "RemoteServerUpdateStatus": {
           "checking": "Vérification…",
@@ -13652,8 +14094,8 @@
           "titleWakii": "Maintenez Shift pour ouvrir dans Wakii",
           "descriptionSystem": "Les liens s'ouvrent dans Wakii ; {{chord}}+clic les envoie plutôt à votre navigateur système.",
           "descriptionWakii": "Les liens s'ouvrent dans votre navigateur système. Une fois activé, {{chord}}+clic en ouvre un dans le navigateur intégré d'Wakii.",
-          "titleWakii": "Maintenez Shift pour ouvrir dans Wakii",
-          "descriptionWakii": "Les liens s'ouvrent dans votre navigateur système. Une fois activé, {{chord}}+clic en ouvre un dans le navigateur intégré d'Wakii."
+          "titleOrca": "Maintenez Shift pour ouvrir dans Wakii",
+          "descriptionOrca": "Les liens s'ouvrent dans votre navigateur système. Une fois activé, {{chord}}+clic en ouvre un dans le navigateur intégré d'Wakii."
         },
         "BrowserLinkRoutingBackgroundSetting": {
           "title": "Ouvrir les liens en arrière-plan",
@@ -14005,7 +14447,8 @@
           "noteVisibilityTitle": "Masquer ≠ déconnecter",
           "noteVisibilityBody": "Masquer Linear dans Task Sources le retire seulement du sélecteur. Cela ne supprime ni votre clé ni votre skill.",
           "setupChecking": "Vérification…",
-          "setupUnverified": "Impossible de vérifier"
+          "setupUnverified": "Impossible de vérifier",
+          "c5cd02806b": "Sources de tâches"
         },
         "TaskSourceLinearSetup": {
           "connectTitle": "Connecter Linear",
@@ -14032,7 +14475,8 @@
           "statusIncomplete": "Configuration requise",
           "collapseSetup": "Réduire les étapes de configuration de {{provider}}",
           "expandSetup": "Afficher les étapes de configuration de {{provider}}",
-          "statusUnverified": "Impossible de vérifier"
+          "statusUnverified": "Impossible de vérifier",
+          "d2d9e9707b": "Masqué dans Tasks"
         },
         "TaskSourceShowInTasksStep": {
           "shown": "Affichée",
@@ -14043,7 +14487,8 @@
           "lastProviderAction": "{{provider}} est affiché dans Tasks. Au moins un fournisseur doit rester visible.",
           "lastProviderHint": "Au moins un fournisseur doit rester visible dans Tasks.",
           "title": "Afficher dans Tasks",
-          "description": "Inclure ce fournisseur dans le sélecteur de sources Tasks et les raccourcis de la barre latérale."
+          "description": "Inclure ce fournisseur dans le sélecteur de sources Tasks et les raccourcis de la barre latérale.",
+          "8f0bb9edf3": "Afficher dans Tasks"
         },
         "RuntimeHostAccessForm": {
           "namePlaceholder": "Station de travail Linux",
@@ -14141,7 +14586,8 @@
         "TerminalTccAttributionNotice": {
           "body": "Le daemon du terminal a été démarré par une installation d'Wakii qui n'existe plus, donc macOS ne peut pas attribuer ses commandes à Wakii — les autorisations Accessibilité et Automatisation sont ignorées silencieusement (osascript échoue avec l'erreur -25211). Redémarrer le daemon corrige le problème ; les sessions de terminal en cours seront fermées.",
           "openManageSessions": "Ouvrir Gérer les sessions",
-          "title": "Les autorisations macOS n'arrivent pas aux terminaux"
+          "title": "Les autorisations macOS n'arrivent pas aux terminaux",
+          "63b8513f1e": "Ouvrir Gérer les sessions"
         },
         "artifacts": {
           "signIn": "Se connecter à Wakii",
@@ -14183,7 +14629,9 @@
           "account": "Compte Wakii",
           "connected": "Connecté",
           "signInRequired": "La connexion est requise pour téléverser et gérer les artifacts.",
-          "openArtifactsDescription": "Consultez et supprimez les liens partagés via votre compte."
+          "openArtifactsDescription": "Consultez et supprimez les liens partagés via votre compte.",
+          "09f41ce46c": "Afficher le bouton Artifacts",
+          "7b2b114099": "Ouvrir Artifacts"
         },
         "orcaAccount": {
           "connected": "Connecté",
@@ -14231,7 +14679,9 @@
           "keywordAutomations": "automatisations",
           "keywordSchedule": "planification",
           "keywordAgent": "agent",
-          "keywordRuns": "exécutions"
+          "keywordRuns": "exécutions",
+          "d92f253d2d": "Afficher le bouton Automatisations",
+          "9cb6e73d53": "Ouvrir Automations"
         },
         "AgentAwakeSetting": {
           "on": "Activé",
@@ -14284,7 +14734,10 @@
           "keywordLink": "lien",
           "keywordUnlisted": "non répertorié",
           "keywordRevoke": "révoquer",
-          "refreshLinks": "Actualiser"
+          "refreshLinks": "Actualiser",
+          "ca754fefa1": "Partage de skills",
+          "57e360b791": "Gérer dans Skills",
+          "c07ba8ab0b": "Ouvrir Skills"
         },
         "bitbucket": {
           "credentials": {
@@ -14311,7 +14764,13 @@
               "storageNote": "Stocké sur cette machine avec chiffrement quand le trousseau de l'OS est disponible. Les variables d'environnement ORCA_BITBUCKET_* ont toujours priorité sur ce que vous enregistrez ici.",
               "cancel": "Annuler",
               "verifying": "Vérification...",
-              "connect": "Se connecter"
+              "connect": "Se connecter",
+              "scopesTitle": "Sélectionnez ces portées du token API Bitbucket :",
+              "scopeUser": "Vérifier votre compte",
+              "scopeRepository": "Lire les statuts de build",
+              "scopeReadPullRequest": "Lire les pull requests",
+              "scopeWritePullRequest": "Créer des pull requests",
+              "scopesWriteNote": "Pour une utilisation en lecture seule, omettez la portée d'écriture. L'écriture n'inclut pas la lecture ; sélectionnez chaque portée séparément."
             }
           },
           "integration": {
@@ -14372,7 +14831,8 @@
           "capabilityUnknownHint": "Impossible de déterminer la prise en charge de la liaison de compte GitHub CLI sur ce runtime. Effacez la liaison ou réessayez.",
           "notEnforced": "Enregistré, mais non appliqué par ce runtime (hôte à version mixte).",
           "refreshAccounts": "Actualiser les comptes GitHub",
-          "retry": "Réessayer"
+          "retry": "Réessayer",
+          "b3249d1abc": "Compte GitHub"
         },
         "contrast": {
           "title": "Contraste des couleurs",
@@ -14386,11 +14846,13 @@
           "custom": "Coutume",
           "targetDescription": "Des valeurs plus élevées augmentent le contraste lorsque cela est possible. Les couleurs d'arrière-plan restent inchangées.",
           "subtle": "Subtil",
-          "strong": "Fort"
+          "strong": "Fort",
+          "aa914efccf": "Contraste des couleurs"
         },
         "TerminalRenderingSection": {
           "6d4c55bacc": "Images en ligne",
-          "fffab5890b": "Affichez les images directement dans le terminal à l'aide des protocoles graphiques SIXEL, iTerm2 (IIP) et Kitty."
+          "fffab5890b": "Affichez les images directement dans le terminal à l'aide des protocoles graphiques SIXEL, iTerm2 (IIP) et Kitty.",
+          "08db7947d8": "Images en ligne"
         },
         "CursorAccountsSection": {
           "dashboardLink": "Tableau de bord Cursor",
@@ -14473,7 +14935,8 @@
         },
         "sshManagedHostRemove": {
           "openServers": "Ouvrir les serveurs Wakii distants",
-          "descriptionServerHost": "Wakii s’exécute sur {{label}}. Dans Serveurs Wakii distants, ouvrez le menu ⋯ de {{label}} et choisissez Arrêter… pour retirer Wakii de l’hôte, ou Oublier… si l’hôte n’existe plus. Vous pourrez ensuite supprimer cet hôte SSH."
+          "descriptionServerHost": "Wakii s’exécute sur {{label}}. Dans Serveurs Wakii distants, ouvrez le menu ⋯ de {{label}} et choisissez Arrêter… pour retirer Wakii de l’hôte, ou Oublier… si l’hôte n’existe plus. Vous pourrez ensuite supprimer cet hôte SSH.",
+          "2ca95e9fd7": "Ouvrir les serveurs Wakii distants"
         },
         "managedServers": {
           "row": {
@@ -14503,7 +14966,8 @@
             "notNow": "Pas maintenant",
             "forceUpdate": "Des terminaux sont en cours d’exécution sur cet hôte. Ils continuent de tourner pendant la mise à jour, et leurs panneaux se reconnectent au redémarrage du serveur Wakii.",
             "wakiiVersion": "Wakii sur cet hôte : {{version}}",
-            "updateWakiiOnHost": "Mettre à jour Wakii sur cet hôte"
+            "stopOrcaDescription": "Arrête Wakii sur l’hôte SSH et le retire de cette liste.",
+            "updateOrcaOnHost": "Mettre à jour Wakii sur cet hôte"
           },
           "description": "Wakii s’installe sur un hôte SSH vide et se maintient à jour.",
           "deploy": {
@@ -14806,7 +15270,7 @@
           "filteredCount": "{{count}} sur {{total}}",
           "selectManualGroup": "Sélectionner tous les hôtes ajoutés dans Wakii",
           "selectConfigGroup": "Sélectionner tous les hôtes de ~/.ssh/config",
-          "addedInWakii": "Ajoutés dans Wakii"
+          "addedInOrca": "Ajoutés dans Wakii"
         },
         "sshBulkRemove": {
           "removedCount": "{{count}} supprimés",
@@ -14943,7 +15407,8 @@
           "matchTerminal": "Comme le terminal",
           "dynamic": "dynamique",
           "searchThemes": "Rechercher des thèmes…",
-          "noThemes": "Aucun thème ne correspond à votre recherche."
+          "noThemes": "Aucun thème ne correspond à votre recherche.",
+          "7ad388ec82": "Comme le terminal"
         },
         "AppearanceInterfaceSection": {
           "pluginIconTheme": {
@@ -15015,8 +15480,8 @@
           "newerTitle": "Une version plus récente est disponible",
           "alsoListedBy": "Également proposé par {{value0}}. Les mises à jour proviennent uniquement du catalogue d’installation ; pour en changer, supprimez-le puis réinstallez-le.",
           "backToPlugin": "Retour",
-          "needsWakiiTitle": "Nécessite Wakii {{value0}} ou une version ultérieure",
-          "needsWakiiBody": "Vous avez Wakii {{value0}}."
+          "needsOrcaTitle": "Nécessite Wakii {{value0}} ou une version ultérieure",
+          "needsOrcaBody": "Vous avez Wakii {{value0}}."
         },
         "PluginDetailSections": {
           "typeLanguagePack": "Langue de l’interface",
@@ -15069,8 +15534,8 @@
           "dataLoadFailed": "Impossible de charger ses fichiers",
           "updateNeedsReview": "la mise à jour {{value0}} doit être relue",
           "updatedTo": "mis à jour vers {{value0}}",
-          "bundledWithWakii": "Fourni avec Wakii",
-          "needsWakii": "Nécessite Wakii {{value0}}"
+          "bundledWithOrca": "Fourni avec Wakii",
+          "needsOrca": "Nécessite Wakii {{value0}}"
         },
         "PluginSettingsOverview": {
           "offTitle": "Les plugins sont désactivés"
@@ -15113,7 +15578,7 @@
           "sourceMoved": "Nouvelle source : {{value0}} (avant {{value1}})",
           "update": "Mettre à jour",
           "review": "Examiner",
-          "needsWakii": "Nécessite Wakii {{value0}} ou ultérieur"
+          "needsOrca": "Nécessite Wakii {{value0}} ou ultérieur"
         },
         "PluginDetailInfo": {
           "previous": "Précédente",
@@ -18159,7 +18624,8 @@
                   "6d2b0a84e1": "Indisponible dans ce build",
                   "needsMacAccess": "Nécessite l'accès macOS",
                   "notInstalled": "Non installée",
-                  "requiresWakiiDesktop": "Nécessite Wakii Desktop"
+                  "requiresWakiiDesktop": "Nécessite Wakii Desktop",
+                  "requiresOrcaDesktop": "Nécessite Wakii Desktop"
                 }
               }
             }
@@ -18746,7 +19212,8 @@
           "ac3bb87913": "Édition",
           "0d193dc03c": "Aperçu",
           "aff15f94f5": "Éditeur enrichi",
-          "4d6ccb7ba6": "Source"
+          "4d6ccb7ba6": "Source",
+          "bcaccaddf1": "Éditeur enrichi"
         },
         "ImageDiffViewer": {
           "a651be62b0": "Modifié",
@@ -18831,7 +19298,8 @@
           "8c3b21369a": "nbformat",
           "329764e9fc": "BÊTA",
           "59b6cd874b": "code",
-          "ba149053d5": "markdown"
+          "ba149053d5": "markdown",
+          "outputTruncated": "Sortie tronquée : Wakii a conservé le début de la sortie de cette cellule et supprimé le reste. Pour tout garder, écrivez-la plutôt dans un fichier."
         },
         "MarkdownPreview": {
           "e4683f70c4": "Annuler",
@@ -19557,7 +20025,9 @@
           "micDisconnected": "Micro déconnecté. Dictée arrêtée.",
           "cloudLimitReached": "Dictée arrêtée à la limite cloud de 10 minutes.",
           "stoppedAfterSilence": "Arrêt après une minute de silence",
-          "7afff43472": "La dictée est terminée, mais aucun champ de texte n'avait le focus."
+          "7afff43472": "La dictée est terminée, mais aucun champ de texte n'avait le focus.",
+          "modelNeedsUpdate": "Votre modèle vocal doit être mis à jour pour continuer à fonctionner. Passez à la version plus rapide dans Paramètres > Voix.",
+          "retryUnmatched": "La nouvelle tentative n'a pas pu repérer les mots déjà saisis, ils ont donc tous été insérés."
         },
         "dictation-transcript-delivery": {
           "copiedAfterFailedInsert": "La dictée n'a pas pu être insérée, elle a donc été copiée dans le presse-papiers.",
@@ -19571,7 +20041,21 @@
           "3de5a129e7": "Écoute en cours",
           "4977162383": "Trop fort",
           "25f2b7a6a5": "Vous parlez",
-          "loadingModel": "Chargement du modèle vocal…"
+          "loadingModel": "Chargement du modèle vocal…",
+          "finishing": "Finalisation…",
+          "listening": "Écoute…",
+          "cancel": "Annuler",
+          "finish": "Terminer",
+          "oneMinuteLeft": "Plus qu’une minute.",
+          "sendsWhenLanded": "Envoi dès que le texte arrive",
+          "entersWhenLanded": "Entrée dès que le texte arrive"
+        },
+        "DictationPillFailure": {
+          "discard": "Supprimer l'enregistrement",
+          "modelFailed": "Modèle non chargé.",
+          "transcribeFailed": "Échec. Enregistrement conservé.",
+          "openSettings": "Paramètres",
+          "retry": "Réessayer"
         }
       },
       "dashboard": {
@@ -20037,8 +20521,8 @@
             "53bbe3dab4": "{{value0}} cookies importés depuis un fichier.",
             "c5f0e4d3b2a1": "{{value0}} cookies importés depuis {{value1}} ({{value2}}).",
             "d6a1f5e4c3b2": "{{value0}} cookies importés depuis {{value1}}.",
-            "appearanceMatchWakii": "Comme Wakii",
-            "6aa42813e4": "{{value0}} cookies importés depuis {{value1}}{{value2}}."
+            "6aa42813e4": "{{value0}} cookies importés depuis {{value1}}{{value2}}.",
+            "appearanceMatchOrca": "Comme Wakii"
           },
           "GrabConfirmationSheet": {
             "314a0aaa5b": "Joindre à l'IA",
@@ -21978,7 +22462,7 @@
           }
         }
       },
-      "WakiiSignInProgress": {
+      "OrcaSignInProgress": {
         "waiting": "En attente de la connexion dans votre navigateur",
         "copyLink": "Copier le lien de connexion",
         "copied": "Lien de connexion copié",
@@ -22139,7 +22623,9 @@
         "linkActions": "Actions sur le lien"
       },
       "install": {
-        "checking": "Vérification que {{agent}} est prêt sur cet hôte…"
+        "checking": "Vérification que {{agent}} est prêt sur cet hôte…",
+        "cliInstall": "Installer",
+        "cliRecheck": "Revérifier"
       },
       "reasoning": "Raisonnement",
       "contextMenu": {
@@ -22147,10 +22633,10 @@
         "orcaSessionIdCopied": "ID de session Wakii copié",
         "orcaSessionIdCopyFailed": "Impossible de copier l'ID de session Wakii",
         "orcaSessionIdTooltip": "L'ID qu'Wakii attribue à ce chat, distinct de l'ID de session propre à la CLI de l'agent. Les agents l'utilisent pour se désigner entre eux via Wakii.",
-        "copyWakiiSessionId": "Copier l'ID de session Wakii",
         "wakiiSessionIdCopied": "ID de session Wakii copié",
         "wakiiSessionIdCopyFailed": "Impossible de copier l'ID de session Wakii",
-        "wakiiSessionIdTooltip": "L'ID qu'Wakii attribue à ce chat, distinct de l'ID de session propre à la CLI de l'agent. Les agents l'utilisent pour se désigner entre eux via Wakii."
+        "wakiiSessionIdTooltip": "L'ID qu'Wakii attribue à ce chat, distinct de l'ID de session propre à la CLI de l'agent. Les agents l'utilisent pour se désigner entre eux via Wakii.",
+        "copyOrcaSessionId": "Copier l'ID de session Wakii"
       },
       "failureWords": {
         "theAgent": "L'agent",
@@ -22266,7 +22752,12 @@
         "commandAfterAnswer": "Répondez à la question ou à la demande d'approbation de l'agent, puis lancez /{{command}}.",
         "modelUnavailableUpdate": "{{agent}} n’a pas pu utiliser {{detail}}. Mettez {{agent}} à jour vers {{minimumVersion}} ou une version ultérieure pour le conserver après un redémarrage, ou choisissez un autre modèle et renvoyez.",
         "modelNotSelected": "Aucun modèle n’est sélectionné pour {{agent}}. Vérifiez votre sélection de modèle et votre connexion à {{agent}}, puis renvoyez.",
-        "codexCliTooOld": "Codex {{installedVersion}} est trop ancien pour les conversations. Mettez-le à jour vers {{minimumVersion}} ou une version ultérieure."
+        "codexCliTooOld": "Codex {{installedVersion}} est trop ancien pour les conversations. Mettez-le à jour vers {{minimumVersion}} ou une version ultérieure.",
+        "providerUnavailable": "{{agent}} n’a pas pu répondre car le service est occupé. Choisissez un autre modèle ou patientez un peu, puis renvoyez le message.",
+        "providerSafetyStopped": "{{agent}} a arrêté cette réponse après un contrôle de sécurité. Vérifiez votre demande et renvoyez-la.",
+        "providerResponseFailed": "{{agent}} n’a pas pu terminer cette réponse. Ouvrez les détails pour en savoir plus.",
+        "modelUnavailable": "{{agent}} n'a pas pu utiliser {{detail}}. Choisissez un autre modèle, puis renvoyez le message.",
+        "selectedModel": "le modèle sélectionné"
       },
       "writeNotice": {
         "notDoneReadHistory": "L'historique de ce chat n'a pas pu être chargé.",
@@ -22345,11 +22836,11 @@
         "compactAfterSending": "Votre message précédent est encore en cours d'envoi. Lancez /compact une fois qu'il est parti.",
         "pendingWork": "Attendez la fin du travail et des messages en attente avant d'utiliser cette commande.",
         "notDoneGoalChangeIncomplete": "Impossible de terminer la modification de l’objectif. Consultez le chat.",
-        "savedByNewerWakii": "Les chats ont été enregistrés par une version plus récente d'Wakii.",
-        "updateWakiiToKeepUsing": "Mettez à jour Wakii pour continuer à les utiliser.",
-        "chatSavedByNewerWakii": "Ce chat a été enregistré par une version plus récente d'Wakii.",
-        "updateWakiiToOpenChat": "Mettez à jour Wakii pour l'ouvrir.",
-        "notDoneGoal": "L'objectif n'a pas été modifié."
+        "notDoneGoal": "L'objectif n'a pas été modifié.",
+        "savedByNewerOrca": "Les chats ont été enregistrés par une version plus récente d'Wakii.",
+        "updateOrcaToKeepUsing": "Mettez à jour Wakii pour continuer à les utiliser.",
+        "chatSavedByNewerOrca": "Ce chat a été enregistré par une version plus récente d'Wakii.",
+        "updateOrcaToOpenChat": "Mettez à jour Wakii pour l'ouvrir."
       },
       "composer": {
         "planMode": "Planifier",
@@ -22476,7 +22967,8 @@
         "imagePreview": "Aperçu de l'image en taille réelle",
         "permissionAskCodexDescription": "Modifie des fichiers et exécute des commandes dans cet espace de travail ; demande avant toute autre action",
         "uploadingAttachments": "Envoi de {{value0}} fichier(s) vers le distant…",
-        "mentionHint": "Fichier référencé :"
+        "mentionHint": "Fichier référencé :",
+        "checkingSkills": "Recherche de nouvelles compétences…"
       },
       "tool": {
         "result": "Résultat",
@@ -22745,9 +23237,9 @@
           "reviewTitle": "Examiner le plan proposé",
           "refineHint": "Affiner le plan ferme l’examen pour que vous puissiez indiquer ce qui doit changer."
         },
-        "needsNewerWakii": "Cette demande nécessite une version plus récente d'Wakii.",
         "blockedPath": "Chemin bloqué",
-        "askRule": "Demander la règle"
+        "askRule": "Demander la règle",
+        "needsNewerOrca": "Cette demande nécessite une version plus récente d'Wakii."
       },
       "launchPromptNotDelivered": "Non livré — vérifiez le terminal",
       "taskList": {
@@ -22820,7 +23312,8 @@
         "wakiiStopCrash": "Wakii sur {{machine}} s'est arrêté de manière inattendue pendant que cette réponse était en cours.",
         "wakiiStopRemote": "Wakii sur {{machine}} s'est arrêté pendant que cette réponse était en cours.",
         "wakiiStopCanContinue": "Vous pouvez continuer dans cette conversation.",
-        "wakiiStopUnnamedServer": "le serveur distant"
+        "wakiiStopUnnamedServer": "le serveur distant",
+        "safetyReviewApproved": "{{agent}} a approuvé cette action. Voir les détails."
       },
       "providerFrame": {
         "byteCount_one": "{{count}} octet",
@@ -23021,7 +23514,8 @@
       "contextUsage": {
         "label": "Contexte : {{used}} tokens sur {{window}}, {{percent}} % utilisés",
         "title": "Contexte",
-        "estimated": "Estimation basée sur la dernière réponse."
+        "estimated": "Estimation basée sur la dernière réponse.",
+        "deferredNote": "Chargé à la demande. Non compté dans le total utilisé."
       },
       "dismissDeliveryNotice": "Ignorer",
       "addSelectionToChat": "Ajouter au chat",
@@ -23320,7 +23814,9 @@
         "copyIdentity": "Copier {{value0}}",
         "folder": "Dossier",
         "mainCheckout": "Copie principale",
-        "worktree": "Worktree"
+        "worktree": "Worktree",
+        "detachedCommit": "Commit {{head}} (pas une branche)",
+        "turnWorking": "L’agent de ce chat est en cours d’exécution. Changez de branche une fois son tour terminé."
       },
       "explicitChatWindows": "Le chat de cet agent n’est pas encore disponible sous Windows. Ouvrez-le plutôt dans un terminal.",
       "fork": {
@@ -23356,7 +23852,9 @@
       "visualOpenInSidebar": "Ouvrir dans la barre latérale",
       "visualClose": "Fermer la visualisation",
       "structuredSessionLaunchFailed": "Impossible d'ouvrir le chat {{value0}}",
-      "structuredSessionLaunchFailedDescription": "Wakii n'a pas pu ouvrir une discussion structurée {{value0}}. Consultez les journaux pour plus de détails."
+      "structuredSessionLaunchFailedDescription": "Wakii n'a pas pu ouvrir une discussion structurée {{value0}}. Consultez les journaux pour plus de détails.",
+      "splitRight": "Diviser à droite",
+      "splitDown": "Diviser vers le bas"
     },
     "tab": {
       "bar": {
@@ -23681,7 +24179,8 @@
           "unavailable": "Impossible de vérifier les modifications",
           "checking": "Recherche de modifications…",
           "checkingDetails": "Vérification…",
-          "unavailableDetails": "Détails indisponibles"
+          "unavailableDetails": "Détails indisponibles",
+          "none": "Aucune modification non commitée"
         },
         "unsavedEdits": {
           "discarded_one": "Les modifications non enregistrées de {{count}} fichier seront ignorées :",
@@ -23829,7 +24328,9 @@
         "copyTrimsGutterDescription": "Déposez la sortie de l'agent de gouttière gauche qui est peinte derrière, donc le texte copié n'est pas en retrait. Seul le retrait de chaque partage de ligne sélectionnée est supprimé.",
         "copyOnSelectDescription": "Copier automatiquement vers le presse-papiers le texte sélectionné dans un terminal ou un chat.",
         "scrollOnUserInput": "Défiler vers le bas lors de la saisie",
-        "scrollOnUserInputDescription": "Taper ou coller pendant que le volet est défilé vers le haut ramène à la dernière sortie. Désactivez pour conserver votre position."
+        "scrollOnUserInputDescription": "Taper ou coller pendant que le volet est défilé vers le haut ramène à la dernière sortie. Désactivez pour conserver votre position.",
+        "4ed43d5060": "Couper la gouttière lors de la copie",
+        "4c690cdfc3": "Défiler vers le bas lors de la saisie"
       },
       "terminal": {
         "clipboard": {
@@ -23890,7 +24391,10 @@
         "turnDiffsTitle": "Différences des tours",
         "turnDiffsCopy": "Affiche sous la réponse les fichiers modifiés à chaque tour, avec les nombres de lignes.",
         "turnDiffsSearchChangedFiles": "fichiers modifiés",
-        "turnDiffsSearchEdits": "modifications"
+        "turnDiffsSearchEdits": "modifications",
+        "markNewMessagesTitle": "Signaler les nouveaux messages au retour dans un chat",
+        "markNewMessagesCopy": "En revenant dans un chat, une ligne Nouveau s'affiche au-dessus de ce qui est arrivé pendant votre absence, et le chat y défile si vous lisiez les derniers messages.",
+        "markNewMessagesSearchUnread": "non lu"
       },
       "voice": {
         "dictationLanguage": {
@@ -23898,15 +24402,106 @@
           "unsupported": "{{model}} ne prend pas en charge {{language}} et détecte donc la langue lui-même.",
           "description": "La langue que vous parlez. Avec la détection automatique, le modèle la devine à chaque fois.",
           "title": "Langue de dictée",
-          "auto": "Détection automatique"
+          "auto": "Détection automatique",
+          "a9df191aba": "Langue de dictée"
         },
         "modelUnload": {
           "title": "Décharger le modèle vocal",
           "description": "Durée pendant laquelle le modèle local reste en mémoire après la dictée. Tant qu’il est chargé, la dictée démarre aussitôt ; « Immédiatement » libère la mémoire, et chaque dictée attend alors le chargement du modèle.",
           "cloud": "Les modèles cloud tournent sur les serveurs du fournisseur, donc rien ne reste chargé ici.",
           "never": "Jamais",
-          "immediately": "Immédiatement"
+          "immediately": "Immédiatement",
+          "94afd37271": "Décharger le modèle vocal"
+        },
+        "fillerWords": {
+          "description": "Supprime les sons comme « euh » et « hum » du texte dicté, selon la langue de dictée.",
+          "0134406785": "Supprimer les hésitations"
+        },
+        "sectionDescription": "Parlez au lieu de taper, dans n’importe quel volet. La parole est reconnue sur cet ordinateur, sauf si vous choisissez un modèle cloud.",
+        "input": {
+          "title": "Entrée",
+          "shortcut": "Raccourci",
+          "shortcutDescription": "Lance la dictée dans le volet actif.",
+          "changeShortcut": "Modifier"
+        },
+        "language": {
+          "title": "Langue"
+        },
+        "cleanup": {
+          "title": "Nettoyage"
+        },
+        "advanced": {
+          "title": "Avancé"
+        },
+        "setup": {
+          "downloadingDescription": "Vous pouvez quitter cette page. La dictée fonctionnera une fois le téléchargement terminé.",
+          "title": "Configurer la dictée",
+          "pickModel": "Parlez au lieu de taper, dans n’importe quel volet. Téléchargez un modèle vocal ci-dessous pour commencer ; les modèles de cet ordinateur gardent votre audio ici.",
+          "microphoneMissingTitle": "{{microphone}} n’est pas connecté",
+          "microphoneMissingDescription": "La dictée utilise le micro par défaut du système jusqu’à son retour.",
+          "changeMicrophone": "Changer de micro",
+          "onTitle": "La dictée est activée",
+          "onLocal": "Appuyez sur {{shortcut}} dans n’importe quel volet. {{model}} tourne sur cet ordinateur.",
+          "onCloud": "Appuyez sur {{shortcut}} dans n’importe quel volet. {{model}} tourne dans le cloud.",
+          "offTitle": "La dictée est désactivée",
+          "offDescription": "Activez-la pour dicter avec {{shortcut}} dans n’importe quel volet.",
+          "savedMicrophone": "Votre micro",
+          "description": "Parlez au lieu de taper, dans n’importe quel volet. La parole est reconnue sur cet ordinateur, votre audio reste donc ici.",
+          "setUp": "Configurer",
+          "asksForMicrophone": "Wakii demandera l’accès au micro."
+        },
+        "quality": {
+          "unsupported": "Ne prend pas en charge votre langue",
+          "unmeasured": "Non mesuré",
+          "poor": "Faible",
+          "fair": "Passable",
+          "good": "Bonne",
+          "veryGood": "Très bonne",
+          "excellent": "Excellente",
+          "characterErrorRate": "{{percent}} % d’erreurs par caractère",
+          "wordErrorRate": "{{percent}} % d’erreurs par mot",
+          "librispeech": "Test : LibriSpeech (parole lue), {{clips}} extraits, mesuré le {{date}}.",
+          "fleurs": "Test : FLEURS (parole lue), {{clips}} extraits, mesuré le {{date}}.",
+          "bench": "Benchmark d’Wakii sur un Mac avec puce Apple.",
+          "label": "Qualité : {{word}}"
+        },
+        "models": {
+          "retired": "N’est plus proposé. Supprimez-le pour libérer de l’espace.",
+          "sendsToOpenAi": "Envoie votre audio à OpenAI.",
+          "delete": "Supprimer",
+          "cancelDownload": "Annuler le téléchargement",
+          "inUse": "Utilisé",
+          "use": "Utiliser",
+          "setUpCloud": "Configurer",
+          "download": "Télécharger",
+          "cloud": "Cloud",
+          "description": "La qualité est évaluée pour {{language}}. Survolez une note pour voir le test.",
+          "where": "Où les modèles tournent",
+          "local": "Sur cet ordinateur",
+          "cloudDescription": "Les modèles cloud envoient votre audio au fournisseur. Ceux de cet ordinateur le gardent ici.",
+          "sendsToCompatible": "Envoie votre audio au service que vous avez configuré."
+        },
+        "vocabulary": {
+          "title": "Vocabulaire",
+          "description": "Noms et termes de code à écrire à votre façon. Ajoutez ce que le modèle entend à la place s’il se trompe toujours.",
+          "repoScope": "Utilisé seulement quand vous dictez dans {{repo}}.",
+          "personalScope": "Utilisé dans tous les dépôts.",
+          "scope": "Termes pour",
+          "personal": "Personnel · {{total}}",
+          "repo": "{{repo}} · {{total}}",
+          "heardAsChip": "← {{heardAs}}",
+          "remove": "Retirer {{term}}",
+          "term": "Mot ou expression",
+          "heardAs": "Entendu comme (facultatif)",
+          "heardAsLabel": "Entendu comme",
+          "add": "Ajouter",
+          "repoNameHint": "Utiliser le nom du dépôt comme indice",
+          "repoNameHintDescription": "Aide à reconnaître le nom du dépôt.",
+          "repoSaveFailed": "Impossible d’enregistrer les termes du dépôt. L’hôte de ce dépôt doit peut-être mettre Wakii à jour."
         }
+      },
+      "repositoryHooks": {
+        "availableEnvVars": "Variables d'environnement disponibles"
       }
     },
     "agentChildRow": {
@@ -24068,6 +24663,19 @@
       "keywordRules": "règles",
       "keywordDeclaration": "déclaration de règles",
       "placeholder": "rules/projects/…"
+    },
+    "tabGroup": {
+      "splitPaneLanding": {
+        "newAgent": "Nouvel agent"
+      }
+    },
+    "contextualTours": {
+      "agentSessions": {
+        "splitChatPane": {
+          "title": "Ouvrir un volet à côté du chat",
+          "action": "Diviser le volet"
+        }
+      }
     }
   },
   "dashboardPopout": {
@@ -24843,7 +25451,8 @@
       "switchFailedIn": "Impossible de changer de branche dans {{workspace}}",
       "switchedIn": "Dans {{workspace}}",
       "thisComputer": "cet ordinateur",
-      "updateHost": "Mettez à jour Wakii sur {{host}} pour changer de branche d’ici."
+      "updateHost": "Mettez à jour Wakii sur {{host}} pour changer de branche d’ici.",
+      "copy": "Copier le nom de la branche"
     }
   },
   "agentsSidebarIntro": {
@@ -25169,7 +25778,8 @@
       "chatDescription": "Les discussions utilisent leur propre connexion Antigravity, distincte de votre compte agy ci-dessus. Connectez-vous une seule fois sur cet appareil.",
       "chatSignedInOn": "Connecté sur {{host}}.",
       "chatNotSignedIn": "Non connecté sur {{host}}.",
-      "scope": "Gérez le compte agy natif sur {{host}}."
+      "scope": "Gérez le compte agy natif sur {{host}}.",
+      "fd47b5a5dd": "Comptes antigravité"
     },
     "claude": {
       "added": "Compte ajouté. Sélectionnez-le pour l'utiliser pour le prochain Claude que vous démarrez.",
@@ -25427,7 +26037,7 @@
       "claimed": "Un agent possède maintenant ce terminal. Actualisez avant de réessayer.",
       "attached": "Un client est maintenant attaché à ce terminal. Actualisez avant de réessayer.",
       "unverifiableEnd": "Non vérifiable : l’hôte n’a pas pu confirmer le résultat. Le terminal est peut-être encore en cours d’exécution.",
-      "noLocalWakiiPtys": "Aucun PTY Wakii local"
+      "noLocalOrcaPtys": "Aucun PTY Wakii local"
     },
     "resources": "Ressources",
     "ptys": "PTY",
@@ -25437,7 +26047,8 @@
     "refresh": "Actualiser",
     "restartLocal": "Redémarrer le daemon local",
     "killAllLocal": "Terminer toutes les sessions locales",
-    "killFailed": "Le terminal n’a pas pu être arrêté. Les sessions observées en dernier sont conservées."
+    "killFailed": "Le terminal n’a pas pu être arrêté. Les sessions observées en dernier sont conservées.",
+    "metricDetails": "Détails des métriques"
   },
   "csv": {
     "detectingDelimiter": "Détection du délimiteur…",
@@ -25618,7 +26229,12 @@
     "alwaysForceDeleteTooltip": "S'applique à toutes les futures suppressions d'espace de travail.",
     "alwaysForceDeleteBranchesTooltip": "S'applique aux branches conservées après les suppressions futures de l'espace de travail.",
     "alwaysForceDeleteBranches": "Toujours supprimer les branches conservées",
-    "moreBranchActions": "Plus d'options de suppression de branche"
+    "moreBranchActions": "Plus d'options de suppression de branche",
+    "alwaysForceDeleteDescription": "S'applique à toutes les futures suppressions d'espace de travail.",
+    "alwaysForceDeleteBranchesDescription": "S'applique aux branches conservées après les suppressions futures de l'espace de travail.",
+    "moreDeleteOptions": "Plus d'options de suppression",
+    "alwaysDelete": "Toujours supprimer",
+    "alwaysDeleteTooltip": "Ignorer cette confirmation pour les prochaines suppressions."
   },
   "workspace": {
     "branchChoice": {
@@ -26107,7 +26723,53 @@
       "terminalSplitDown": "Scinder le terminal vers le bas",
       "terminalSwitchInputSource": "Changer de source de saisie / langue (natif)",
       "newAgentTab": "Nouvel onglet {{agent}}",
-      "viewPlugins": "Ouvrir les plugins"
+      "viewPlugins": "Ouvrir les plugins",
+      "eca3c9fdd7": "Sélectionner l'onglet 1–9",
+      "53ae577e44": "Avancer dans le navigateur",
+      "324e886c0f": "Aller à la modification précédente",
+      "196b416429": "Afficher/masquer la barre latérale",
+      "82c1bf448c": "Afficher/masquer le tableau de bord des agents",
+      "9cb1023d40": "Ajouter une note de revue",
+      "57c4fb0edd": "Avancer dans l'historique des worktrees",
+      "02dd0f77a0": "Reculer dans l'historique des worktrees",
+      "bb3beaeef6": "Réinitialiser la taille",
+      "258e7f75ec": "Copier le contexte",
+      "e0d7e6b665": "Afficher/masquer la barre latérale droite",
+      "1d2c86248c": "Supprimer l'espace de travail",
+      "69b2b72c98": "Annoter un élément de la page",
+      "6a99c55b2d": "Enregistrer le fichier",
+      "e25a3e5f9a": "Afficher l'aperçu Markdown",
+      "92fad2c21f": "Afficher l'historique du navigateur",
+      "7055c70bdb": "Aller à la modification suivante",
+      "e37b19864c": "Afficher les vérifications",
+      "6bd12f3071": "Rechargement forcé de la page du navigateur",
+      "8788e3be3a": "Afficher/masquer les espaces de travail enfants",
+      "44e8b7dcb5": "Afficher le contrôle de code source",
+      "2f2961bebf": "Placer le focus sur la barre d'adresse du navigateur",
+      "cb816639bd": "Afficher les ports",
+      "0fe8d02935": "Reculer dans le navigateur",
+      "2f207aa199": "Activer/désactiver le retour à la ligne",
+      "e316152321": "Ouvrir les paramètres",
+      "8a1982d598": "Forcer le rechargement",
+      "81bcb6ec24": "Ouvrir les tâches",
+      "67ce6cf5a0": "Recharger la page du navigateur",
+      "23350d5072": "Capturer un élément de la page",
+      "1d1d2ec47b": "Aller au fichier",
+      "fbf2216baa": "Rechercher dans le navigateur",
+      "e67a41569d": "Afficher/masquer le terminal flottant",
+      "3e3a2d18d4": "Agrandir le panneau de l'espace de travail flottant",
+      "746ff0c872": "Réduire le panneau de l'espace de travail flottant",
+      "437260810f": "Afficher/masquer les espaces de travail en veille",
+      "3acf4e9eb1": "Rechercher dans les paramètres",
+      "5c1a9f83e0": "Ouvrir les plugins",
+      "da4e681113": "Afficher la recherche",
+      "f233164080": "Zoom avant",
+      "0feb1f0496": "Sélectionner l'espace de travail 1–9",
+      "2b20f1f14a": "Zoom arrière",
+      "128cce6e6d": "Définir le titre…",
+      "e9da9f872a": "Envoyer les notes de revue à l'agent",
+      "1524825c2c": "Afficher/masquer le tableau des espaces de travail",
+      "d286d1ab85": "Effacer le titre du volet"
     },
     "group": {
       "global": "Global",
@@ -26120,7 +26782,10 @@
       "settings": "Paramètres",
       "terminalPanes": "Volets du terminal",
       "chat": "Chat",
-      "agents": "Agents"
+      "agents": "Agents",
+      "45347db2a3": "Navigation entre onglets",
+      "aab2837fa5": "Commandes rapides",
+      "3492a954c8": "Volets du terminal"
     }
   },
   "gpuFallback": {
@@ -26338,7 +27003,7 @@
       "hostSaveFailed": "Wakii a vérifié l’hôte, mais n’a pas pu l’enregistrer. Vérifiez le stockage local des paramètres, puis réessayez.",
       "repairSaveFailed": "Wakii a vérifié le serveur, mais n’a pas pu enregistrer le nouvel appairage. Vérifiez le stockage local des paramètres, puis réessayez.",
       "repairCloudWorkspace": "Ce serveur appartient à un espace de travail cloud, qui l’appaire à nouveau à chaque reprise.",
-      "idNeedsNewerWakii": "Un serveur avec cet identifiant existe déjà dans un format qui nécessite une version plus récente d’Wakii."
+      "idNeedsNewerOrca": "Un serveur avec cet identifiant existe déjà dans un format qui nécessite une version plus récente d’Wakii."
     }
   },
   "native": {
@@ -26536,7 +27201,8 @@
     "workspaceStartupFailed": "Impossible de démarrer {{agent}}. Vérifiez les arguments de cette configuration et réessayez.",
     "sameAsTextDefault": "Identique au modèle par défaut · {{value0}}",
     "chatChoicesNote": "Les choix de modèle ou d’effort de {{agent}} sans option CLI s’appliquent aux chats.",
-    "composedChoicesNote": "Les choix d’effort et de vitesse de {{agent}} sont inclus dans l’argument du modèle."
+    "composedChoicesNote": "Les choix d’effort et de vitesse de {{agent}} sont inclus dans l’argument du modèle.",
+    "catalogUnsupportedLaunch": "Les modèles de {{agent}} sont indisponibles sur cet hôte. Vos choix actuels s'appliquent toujours."
   },
   "wslMove": {
     "entry": {
@@ -27138,7 +27804,42 @@
     "historyChanged": "L’historique a encore changé. Actualisez le graphe Git pour réessayer.",
     "loadFailed": "Impossible de charger l’historique Git",
     "updateHost": "Mettez à jour Wakii sur {{host}} pour ouvrir le graphe Git",
-    "title": "Graphe Git"
+    "title": "Graphe Git",
+    "revertConflicts": "Conflits de réversion",
+    "revertInProgress": "Réversion en cours",
+    "abortOperationTitle": "Abandonner {{operation}} ?",
+    "abortOperationDescription": "Cette action annule l’opération en cours et peut supprimer les résolutions de conflits effectuées pendant celle-ci.",
+    "abortOperation": "Abandonner {{operation}}",
+    "recoveryFailed": "Impossible de terminer l’opération. Actualisez le contrôle de code source et réessayez.",
+    "continueOperation": "Continuer {{operation}}",
+    "reverting": "Réversion",
+    "updateActionsHost": "Mettez à jour Wakii sur {{host}} pour agir sur les commits",
+    "thisHost": "cet hôte",
+    "cannotApplyMerge": "Impossible d’appliquer un cherry-pick ou de révoquer un commit de fusion ici",
+    "confirmCommitAction": "{{action}} {{commit}} ?",
+    "cancelAction": "Annuler",
+    "checkoutCommit": "Extraire le commit",
+    "cherryPick": "Cherry-pick",
+    "revert": "Révoquer",
+    "actionLanded": "Maintenant sur {{commit}} dans {{branch}}",
+    "detachedHead": "HEAD détachée",
+    "actionWarning": "L’action est terminée, mais Git a signalé un problème.",
+    "actionConflicted": "Résolvez les conflits dans le contrôle de code source, puis continuez ou abandonnez l’opération.",
+    "alreadyApplied": "Déjà appliqué, aucun cherry-pick à effectuer",
+    "nothingToRevert": "Rien à annuler ; les modifications sont déjà annulées.",
+    "actionRefused": "L’action n’a pas abouti.",
+    "actionUnavailable": "Cet espace de travail n’est plus disponible pour cette action. Rouvrez le graphe Git et réessayez.",
+    "ownerChanged": "L’hôte de l’espace de travail a changé. Rouvrez le graphe Git et réessayez.",
+    "showAllBranches": "Afficher toutes les branches",
+    "actionDirty": "Validez ou remisez vos modifications, puis réessayez.",
+    "actionFailed": "Git n’a pas créé de commit. Vérifiez la copie de travail et réessayez.",
+    "operationInProgress": "Terminez ou abandonnez l’opération {{operation}} en cours avant de réessayer.",
+    "checkoutBranch": "Basculer sur la branche",
+    "createBranch": "Créer une branche ici",
+    "branchCreated": "{{branch}} créée sur {{commit}}",
+    "branchName": "Nom de la branche",
+    "invalidBranchName": "Ce nom de branche n’est pas valide. Choisissez un autre nom.",
+    "createBranchFailed": "Wakii n’a pas pu créer la branche. Vérifiez ce dépôt dans un terminal, puis réessayez."
   },
   "settings.agents.environmentName": "Nom de la variable d’environnement",
   "settings.agents.environmentValue": "Valeur de {{name}}",
@@ -27150,5 +27851,34 @@
   "settings.agents.readFailed": "Impossible de lire les paramètres des agents. Vérifiez la connexion à l’hôte et réessayez.",
   "settings.agents.saveFailed": "Impossible d’enregistrer les paramètres des agents. Vérifiez la connexion à l’hôte et réessayez.",
   "settings.agents.hostDefaults": "Paramètres par défaut des nouveaux agents sur l’hôte sélectionné.",
-  "settings.agents.save": "Enregistrer"
+  "settings.agents.save": "Enregistrer",
+  "checks": {
+    "gitlabAllowedFailure": "Échec autorisé"
+  },
+  "speechModelUpdate": {
+    "updateTitle": "Mettez à jour votre modèle vocal",
+    "updateDescription": "La dictée utilise désormais un moteur plus rapide. {{model}} doit être téléchargé une seule fois ({{size}} Mo) avant que vous puissiez dicter à nouveau.",
+    "update": "Mettre à jour",
+    "replacedTitle": "Votre modèle vocal a été remplacé",
+    "replacedDescription": "{{old}} ne fonctionne pas avec le nouveau moteur vocal. {{model}} le remplace ({{size}} Mo).",
+    "downloadReplacement": "Télécharger {{model}}",
+    "later": "Plus tard",
+    "dismiss": "Fermer",
+    "updatingTitle": "Mise à jour de {{model}}",
+    "downloadingTitle": "Téléchargement de {{model}}",
+    "downloadingDescription": "Vous pouvez continuer à travailler. La dictée revient une fois l’opération terminée.",
+    "progress": "{{done}} sur {{total}} Mo",
+    "cancel": "Annuler",
+    "doneTitle": "La dictée est prête",
+    "doneDescription": "{{model}} est à jour. Les anciens fichiers ont été supprimés.",
+    "doneRetiredDescription": "{{model}} est prêt. Les anciens fichiers de {{old}} sont toujours sur le disque.",
+    "keep": "Conserver",
+    "deleteOld": "Supprimer l’ancien modèle",
+    "deleteFailed": "Impossible de supprimer {{model}}.",
+    "updateFailedTitle": "Impossible de mettre à jour {{model}}",
+    "downloadFailedTitle": "Impossible de télécharger {{model}}",
+    "failedAtDescription": "Le téléchargement s’est arrêté à {{mb}} Mo. Vérifiez votre connexion et réessayez.",
+    "failedDescription": "Le téléchargement s’est arrêté. Vérifiez votre connexion et réessayez.",
+    "tryAgain": "Réessayer"
+  }
 }

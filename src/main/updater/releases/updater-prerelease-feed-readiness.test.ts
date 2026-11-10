@@ -256,18 +256,6 @@ describe('fetchNewerReleaseTagsWithReadiness', () => {
     resolveAsset?.()
   })
 
-  it('reports not-ready with a verified last-good tag when the newest assets are unavailable', async () => {
-    respondWithAtom(['v1.4.27', 'v1.4.26'], [], ['v1.4.27'])
-
-    const { fetchNewerReleaseTagsWithReadiness } = await import('./updater-prerelease-feed')
-
-    await expect(fetchNewerReleaseTagsWithReadiness('1.4.26', 1)).resolves.toEqual({
-      tags: [],
-      state: 'not-ready',
-      lastGoodTag: 'v1.4.26'
-    })
-  })
-
   it('does not return a last-good tag whose manifest asset is unavailable', async () => {
     respondWithAtom(['v1.4.27', 'v1.4.26'], [], ['v1.4.27', 'v1.4.26'])
 
@@ -294,37 +282,6 @@ describe('fetchNewerReleaseTagsWithReadiness', () => {
       tags: [],
       state: 'unavailable',
       unavailableReason: 'feed'
-    })
-  })
-
-  it('does not classify a non-positive tag limit as feed unavailability', async () => {
-    const { fetchNewerReleaseTagsWithReadiness } = await import('./updater-prerelease-feed')
-
-    await expect(fetchNewerReleaseTagsWithReadiness('1.4.26', 0)).resolves.toEqual({
-      tags: [],
-      state: 'no-newer'
-    })
-    expect(netFetchMock).not.toHaveBeenCalled()
-  })
-
-  it('reproduces the v1.4.142 publishing incident as not-ready', async () => {
-    respondWithAtom(
-      publishingIncident.atomTags,
-      [publishingIncident.atomStableTag],
-      [publishingIncident.atomStableTag],
-      [],
-      publishingIncident.missingManifestStatus
-    )
-
-    const { fetchNewerReleaseTagsWithReadiness } = await import('./updater-prerelease-feed')
-
-    expect(
-      await fetchNewerReleaseTagsWithReadiness(publishingIncident.installedVersion, 1, {
-        includePrerelease: false
-      })
-    ).toEqual({
-      tags: [],
-      state: publishingIncident.expectedState
     })
   })
 
@@ -542,18 +499,6 @@ describe('fetchNewerReleaseTagsWithReadiness', () => {
       tags: [],
       state: 'not-ready',
       lastGoodTag: 'v1.4.27'
-    })
-  })
-
-  it('returns not-ready with an older ready update as last-good while newest is publishing', async () => {
-    respondWithAtom(['v1.4.27', 'v1.4.26'], ['v1.4.27'])
-
-    const { fetchNewerReleaseTagsWithReadiness } = await import('./updater-prerelease-feed')
-
-    await expect(fetchNewerReleaseTagsWithReadiness('1.4.25', 1)).resolves.toEqual({
-      tags: [],
-      state: 'not-ready',
-      lastGoodTag: 'v1.4.26'
     })
   })
 

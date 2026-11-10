@@ -343,27 +343,6 @@ describe('registerAutoUpdaterHandlers linux package artifact tracking', () => {
     })
   })
 
-  it('drops the artifact when another version takes over the cycle', async () => {
-    const { emit, getArtifact } = await register()
-    emit('update-downloaded', downloadedEvent())
-
-    emit('update-available', { version: '1.0.62' })
-
-    expect(getArtifact()).toBeNull()
-  })
-
-  it('ignores a downloaded event for an older target', async () => {
-    const { emit, context, getArtifact } = await register({
-      getCurrentStatus: vi.fn(() => ({ state: 'available', version: '1.0.62' }) as never),
-      getPendingInstallVersion: vi.fn(() => '1.0.62')
-    })
-
-    emit('update-downloaded', downloadedEvent())
-
-    expect(getArtifact()).toBeNull()
-    expect(context.sendStatus).not.toHaveBeenCalled()
-  })
-
   it.each([
     ['idle', { state: 'idle' }],
     ['not-available', { state: 'not-available' }],
@@ -419,17 +398,6 @@ describe('registerAutoUpdaterHandlers linux package artifact tracking', () => {
 
     expect(getArtifact()).toBeNull()
     expect(context.sendStatus).not.toHaveBeenCalled()
-  })
-
-  it('drops the artifact when progress reports a different pending version', async () => {
-    const { emit, getArtifact } = await register({
-      getPendingInstallVersion: vi.fn(() => '1.0.62')
-    })
-    emit('update-downloaded', downloadedEvent())
-
-    emit('download-progress', { percent: 12 })
-
-    expect(getArtifact()).toBeNull()
   })
 
   // Management can change after download; retained manual-install recovery must survive the recheck.

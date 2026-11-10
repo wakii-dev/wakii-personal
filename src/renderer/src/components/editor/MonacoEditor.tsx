@@ -1,9 +1,9 @@
 import React, { useRef, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import Editor from '@monaco-editor/react'
 import type { editor, IRange } from 'monaco-editor'
-import type { MarkdownDocument } from '../../../../shared/filesystem-entry-types'
+import type { MarkdownDocument } from '../../../../shared/file-listing/file-document'
 import { useAppStore } from '@/store'
-import { getConnectionId } from '@/lib/connection-context'
+import { getConnectionId } from '@/lib/workspace/ownership/connection-context'
 import {
   QUICK_OUTLINE_EDITOR_ATTRIBUTE,
   hasQuickOutlineSymbols
@@ -11,8 +11,8 @@ import {
 import { EditorBreadcrumbs } from './EditorBreadcrumbs'
 import { useMonacoGitBlame } from './use-monaco-git-blame'
 import { GitBlameEditorHoverOverlay } from './git-blame-editor-hover-overlay'
-import '@/lib/monaco-setup'
-import { monacoTypographyOptions } from '@/lib/editor-typography'
+import '@/lib/editor/monaco/monaco-setup'
+import { monacoTypographyOptions } from '@/lib/editor/appearance/editor-typography'
 import { useEditorTypography } from '@/hooks/use-editor-typography'
 import { useContextualCopySetup } from './useContextualCopySetup'
 import { MonacoGutterContextMenu } from './MonacoGutterContextMenu'
@@ -21,9 +21,10 @@ import { MAX_TOKENIZATION_LINE_LENGTH } from '@/lib/monaco-languages/monarch-emb
 import { buildFileEditorWordWrapOptions } from './file-editor-word-wrap-options'
 import { toEditorModelUri } from './model-lifetime/identity/editor-model-uri'
 import { getEditorModelOwnerKey } from './model-lifetime/identity/editor-model-owner'
-import { NO_RESOURCE_EVIDENCE, type WorkspaceResource } from '@/lib/workspace-copy-owner'
+import { NO_RESOURCE_EVIDENCE, type WorkspaceResource } from '@/lib/workspace/ownership/workspace-copy-owner'
 import { getMonacoAutoHeightForContent, isMonacoAutoHeightCapped } from './monaco-auto-height'
 import { monacoFindOptions } from './monaco-find-options'
+import { buildEditorUnicodeHighlightOptions } from './editor-unicode-highlight-options'
 import { useMonacoRevealScheduler } from './use-monaco-reveal-scheduler'
 import type { MonacoContentSyncMode } from './monaco-content-sync'
 import { useMonacoContentSyncBridge } from './use-monaco-content-sync-bridge'
@@ -360,10 +361,7 @@ export default function MonacoEditor({
             lineNumbers: 'on',
             renderLineHighlight: 'line',
             automaticLayout: true,
-            unicodeHighlight: {
-              ambiguousCharacters: language !== 'markdown',
-              invisibleCharacters: true
-            },
+            unicodeHighlight: buildEditorUnicodeHighlightOptions(language),
             tabSize: 2,
             readOnly,
             scrollbar: autoHeight

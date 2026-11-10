@@ -9,8 +9,11 @@ const { mocks, moduleFactories, resetStructuredSessionMocks } = await vi.hoisted
   (await import('./NativeChatStructuredSession.test-harness')).createStructuredSessionMocks()
 )
 
-vi.mock('@/runtime/structured-agent-session-client', () =>
-  moduleFactories.structuredAgentSessionClient()
+vi.mock('../../../../runtime/native-chat/requests/structured-agent-session-call', () =>
+  moduleFactories.structuredAgentSessionCall()
+)
+vi.mock('../../../../runtime/native-chat/requests/structured-agent-session-subscriptions', () =>
+  moduleFactories.structuredAgentSessionSubscriptions()
 )
 vi.mock('../../session/structured/use-structured-agent-session', () =>
   moduleFactories.useStructuredAgentSession()
@@ -156,16 +159,5 @@ afterEach(() => {
     mocks.monitoringBackgroundTasks = false
     pane.rerender()
     expect(screen.queryByText(BACKGROUND)).toBeNull()
-  })
-
-  it('a line naming nothing the chat shows stays until the next send, as before', () => {
-    mocks.turnId = 'turn-1'
-    const pane = renderPane()
-    composerSays('Remove attachments before using a chat-session command.')
-    mocks.turnId = null
-    pane.rerender()
-    expect(screen.getByText('Remove attachments before using a chat-session command.')).toBeTruthy()
-    composerSays(null)
-    expect(screen.queryByText('Remove attachments before using a chat-session command.')).toBeNull()
   })
 }

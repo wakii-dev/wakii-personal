@@ -4,7 +4,7 @@ import { FolderOpen, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import type { CliInstallStatus } from '../../../../../../shared/cli-install-types'
 import type { GlobalSettings } from '../../../../../../shared/global-settings-types'
-import { ORCA_CLI_SKILL_NAME } from '@/lib/agent-feature-skill-names'
+import { ORCA_CLI_SKILL_NAME } from '@/lib/skills/installation/agent-feature-skill-names'
 import {
   GLOBAL_AGENT_SKILL_SOURCE_KINDS,
   useInstalledAgentSkill
@@ -42,7 +42,7 @@ function getRevealLabel(platform: string, t: Translate = translate): string {
   if (platform === 'win32') {
     return t('auto.components.settings.CliSection.cbe55e4d48', 'Show in Explorer')
   }
-  return t('auto.components.settings.CliSection.9fd4023db0', 'Show in File Manager')
+  return t('auto.components.settings.CliSection.71e5d9feae', 'Show in file manager')
 }
 
 function getInstallDescription(platform: string): string {
@@ -152,8 +152,20 @@ export function CliSection({
   const canRevealCommandPath =
     status?.commandPath != null && ['installed', 'stale', 'conflict'].includes(status.state)
 
-  const shellCommandLabel = t('auto.components.settings.CliSection.38edbb5721', 'Shell command')
   const agentSkillsLabel = t('auto.components.settings.CliSection.04873eea3e', 'Agent skills')
+  const shellCommandLabel = t(
+    'settings.general.cli.otherTerminals',
+    '{{command}} in other terminals',
+    { command: commandName }
+  )
+  const showDiagnostics = Boolean(
+    installFailure ||
+    pathStatusUnknown ||
+    status?.state === 'stale' ||
+    status?.state === 'conflict' ||
+    status?.state === 'unsupported' ||
+    (status?.state === 'installed' && status.pathConfigured === false)
+  )
 
   return (
     <div data-settings-section="cli">
@@ -176,11 +188,16 @@ export function CliSection({
                       'auto.components.settings.CliSection.d363e5929b',
                       'Checking CLI registration…'
                     )
-                  : (status?.detail ?? getInstallDescription(currentPlatform))}
+                  : showDiagnostics
+                    ? (status?.detail ?? getInstallDescription(currentPlatform))
+                    : t(
+                        'settings.general.cli.description',
+                        'Orca’s own terminals already have it.'
+                      )}
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <TooltipProvider delayDuration={250}>
+              <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
@@ -213,7 +230,7 @@ export function CliSection({
             </div>
           </div>
 
-          {status?.commandPath ? (
+          {showDiagnostics && status?.commandPath ? (
             <p className="text-xs text-muted-foreground">
               {t('auto.components.settings.CliSection.15eaad0d31', 'Command path:')}{' '}
               <code className="rounded bg-muted px-1 py-0.5 text-[11px]">{status.commandPath}</code>
@@ -268,7 +285,7 @@ export function CliSection({
             </div>
           ) : null}
 
-          {status?.commandPath ? (
+          {showDiagnostics && status?.commandPath ? (
             <div className="flex items-center gap-2">
               <Button
                 variant="ghost"
