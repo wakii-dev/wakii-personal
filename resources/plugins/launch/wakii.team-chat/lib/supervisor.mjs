@@ -5,12 +5,26 @@
 //   3. HEARTBEAT PING: captain im >10 phút → gửi ping giữ session tươi
 // + WATCHDOG (CEO 1/11): worker pane chết/im lặng không còn âm thầm.
 // Layer: cli-bin + bus + wake ← supervisor — cấm import lên.
-import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { execFile as execFileCb } from 'node:child_process'
 import { orcaBin, winBashBin } from './orca-cli-bin.mjs'
-import { chatDir } from './bus.mjs'
+import { withTeamDb, withTeamDbVal, loadRoomsDb, loadWorkersDb, upsertWorkerFull, deleteWorker } from './team-db.mjs'
 import { resolveClaudePath } from './claude-root.mjs'
+
+// Mutation REG qua helper python (flock + atomic tmp+rename) — fix wipe-race:
+// write chéo không khoá với bash writer mất hàng; DB mirror PER-PANE, không
+// saveWorkersDb(prune=true) toàn cục (2 JS writer chéo cũng mất hàng kiểu cũ).
+const regPy = () => resolveClaudePath(join('lib', 'workers-reg.py'))
+const regPut = (pane, e) => {
+  withTeamDb((db) => upsertWorkerFull(db, pane, e))
+  return new Promise((res) => execFileCb('python3', [regPy(), 'put', pane, 'name=' + (e.name || ''), 'worktree=' + (e.worktree || ''),
+    'task=' + (e.task || ''), 'run=' + (e.run || ''), 'repo=' + (e.repo || ''), 'room=' + (e.room || ''),
+    'provider=' + (e.provider || ''), 'dispatch=' + (e.dispatch || '')], { timeout: 15000 }, () => res()))
+}
+const regPop = (pane) => {
+  withTeamDb((db) => deleteWorker(db, pane))
+  return new Promise((res) => execFileCb('python3', [regPy(), 'pop', pane], { timeout: 15000 }, () => res()))
+}
 
 export function createSupervisor(orca, deps = {}) {
   const {
@@ -22,10 +36,11 @@ export function createSupervisor(orca, deps = {}) {
   // so REG với terminal list + lastOutputAt, post tin ⚠️ vào room (mỗi sự kiện
   // 1 lần) và dọn REG chết. Best-effort: lỗi không được giết poller.
   const wdNotified = new Map() // paneHandle -> {kind, at}
+  const wdMisses = new Map() // pane → tick vắng liên tiếp — 2 tick + tuổi ≥2' mới dọn
   const watchWorkers = async () => {
     try {
-      let reg = {}
-      try { reg = JSON.parse(readFileSync(join(chatDir, '.workers.json'), 'utf8')) } catch { return }
+      const reg = withTeamDbVal(loadWorkersDb)
+      if (!Object.keys(reg).length) return
       // FI-98: trước đây truyền bare `orcaBin` (function) vào execFileCb →
       // TypeError chết im trong best-effort catch — watchdog chưa bao giờ chạy.
       const cliBin = orcaBin()
@@ -33,7 +48,7 @@ export function createSupervisor(orca, deps = {}) {
       if (!listOut) return
       const terms = JSON.parse(listOut).result.terminals
       const byHandle = new Map(terms.map((t) => [t.handle, t]))
-      let dirty = false
+      const now = Date.now()
       for (const [pane, e] of Object.entries(reg)) {
         if (!pane.startsWith('term_') || !e || typeof e !== 'object') continue
         const room = e.room || ''
@@ -41,21 +56,27 @@ export function createSupervisor(orca, deps = {}) {
         const notify = (kind) => {
           const key = pane + ':' + kind
           const last = wdNotified.get(key)
-          if (last && Date.now() - last < 30 * 60 * 1000) return
-          wdNotified.set(key, Date.now())
+          if (last && now - last < 30 * 60 * 1000) return
+          wdNotified.set(key, now)
           appendLine({ from: 'system', role: 'system', channel: room,
             text: '⚠️ WATCHDOG: worker ' + (e.name || pane.slice(0, 14)) + ' ' + kind + ' (room #' + room + '). Captain: verify worktree worker này ngay — việc có thể đã xong chưa kịp báo DONE; dở thì respawn --background.' }).catch(() => {})
         }
         if (!t) {
+          // Terminal list eventual-consistency: pane mới spawn chưa kịp hiện —
+          // xoá ngay tick đầu là wipe nhầm entry sống (bug 10/11). 2 tick + tuổi.
+          const miss = (wdMisses.get(pane) || 0) + 1
+          wdMisses.set(pane, miss)
+          if (miss < 2 || now - (e.at || 0) < 2 * 60 * 1000) continue
+          wdMisses.delete(pane)
           notify('pane đã CHẾT')
+          await regPop(pane)
           delete reg[pane]
-          dirty = true
           continue
         }
-        const staleMs = Date.now() - (t.lastOutputAt || 0)
+        wdMisses.delete(pane)
+        const staleMs = now - (t.lastOutputAt || 0)
         if (staleMs > 15 * 60 * 1000 && e.name && e.name !== 'captain') notify('im lặng >15 phút')
       }
-      if (dirty) writeFileSync(join(chatDir, '.workers.json'), JSON.stringify(reg, null, 1))
     } catch { /* watchdog best-effort */ }
   }
 
@@ -71,10 +92,9 @@ export function createSupervisor(orca, deps = {}) {
       supervisorAt = now
 
       // Đọc registry + REG
-      let rooms = {}
-      try { rooms = JSON.parse(readFileSync(join(chatDir, 'rooms.json'), 'utf8')) } catch { return }
-      let reg = {}
-      try { reg = JSON.parse(readFileSync(join(chatDir, '.workers.json'), 'utf8')) } catch { /* */ }
+      const rooms = withTeamDbVal(loadRoomsDb)
+      if (!Object.keys(rooms).length) return
+      const reg = withTeamDbVal(loadWorkersDb)
 
       // Terminal list — KHÔNG đặt tên `orcaBin` ở đây: đè function orcaBin() của
       // module làm Layer-2 respawn (orcaBin() env resolve) nổ TypeError chết im.
@@ -84,7 +104,6 @@ export function createSupervisor(orca, deps = {}) {
       const terms = JSON.parse(listOut).result.terminals
       const byHandle = new Map(terms.map((t) => [t.handle, t]))
 
-      let dirty = false
       const actions = []
 
       for (const [roomId, roomEntry] of Object.entries(rooms)) {
@@ -118,9 +137,9 @@ export function createSupervisor(orca, deps = {}) {
           if (miss.n < 2 || regAge < 5 * 60 * 1000) {
             continue
           }
+          regPop(capPane)
           delete reg[capPane]
           supervisorMisses.delete(capPane)
-          dirty = true
           capPane = ''
           capEntry = null
           actions.push('heal: xoá REG chết cho #' + roomId + ' (xác nhận ' + miss.n + ' tick, tuổi ' + Math.round(regAge / 60000) + ' phút)')
@@ -140,8 +159,8 @@ export function createSupervisor(orca, deps = {}) {
             const titleMatch = title.includes('captain') && title.includes(roomId.toLowerCase())
             if (!wtMatch && !titleMatch) continue
             reg[handle] = { name: 'captain', worktree: wt, task: '', run: '', repo: roomEntry.repo || '', room: roomId, at: Date.now() }
+            regPut(handle, reg[handle])
             supervisorMisses.delete(handle)
-            dirty = true
             capPane = handle
             actions.push('heal: re-register ' + handle.slice(0, 14) + ' → captain #' + roomId)
             break
@@ -157,8 +176,8 @@ export function createSupervisor(orca, deps = {}) {
             if (tPath !== normWt) continue
             if (!String(t.title || '').toLowerCase().includes('claude')) continue
             reg[handle] = { name: 'captain', worktree: wt, task: '', run: '', repo: roomEntry.repo || '', room: roomId, at: Date.now() }
+            regPut(handle, reg[handle])
             supervisorMisses.delete(handle)
-            dirty = true
             capPane = handle
             actions.push('adopt: orphan ' + handle.slice(0, 14) + ' → captain #' + roomId)
             break
@@ -205,9 +224,6 @@ export function createSupervisor(orca, deps = {}) {
         }
       }
 
-      if (dirty) {
-        writeFileSync(join(chatDir, '.workers.json'), JSON.stringify(reg, null, 1))
-      }
       if (actions.length > 0) {
         orca.log('[captain-supervisor] ' + actions.join(' | '))
       }

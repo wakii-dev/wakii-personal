@@ -11,6 +11,7 @@ Logic domain sống trong `lib/*.mjs` — bảng layer dưới là NGUỒN SỰ 
 | L0 | `lib/claude-root.mjs` | claude-home root resolver (WAKII_CLAUDE_HOME → room-bind → home) + homeDir/chatDir | (không deps nội bộ) |
 | L0 | `lib/orca-cli-bin.mjs` | resolve binary orca + bash Git | (không deps nội bộ) |
 | L1 | `lib/bus.mjs` | chat bus JSONL (readTail/appendLine) + re-export homeDir/chatDir từ claude-root | claude-root |
+| L1 | `lib/team-db.mjs` | team-chat.db SQLite (initTeamDb WAL + migrations 7 bảng; upsertWorker/tailMessages/takeCommands) | claude-root |
 | L0 | `lib/wakii-team-chat-config.mjs` | parser subset wakii.yaml team-chat + collector per-room worktree | (không deps nội bộ) |
 | L0 | `lib/provider-availability.mjs` | check CLI provider cài trên máy (command -v qua sh / where) | (không deps nội bộ) |
 | L0 | `lib/story-prompts.mjs` | story launch prompt builders | directives.json |

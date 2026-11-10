@@ -14,6 +14,7 @@ const LAYERS = {
   'claude-root.mjs': 0,
   'orca-cli-bin.mjs': 0,
   'bus.mjs': 1,
+  'team-db.mjs': 1,
   'wakii-team-chat-config.mjs': 0,
   'provider-availability.mjs': 0,
   'story-prompts.mjs': 0,

@@ -1,0 +1,381 @@
+// team-chat.db — SQLite WAL nguồn sự thật (nền P1; JSON bus chạy song song,
+// KHÔNG switch writer ở file này). Schema chốt:
+// docs/superpowers/reports/sqlite-team-chat-migration-plan.md
+import { mkdirSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import { homeDir } from './claude-root.mjs'
+
+// DB sống trong APP DATA của Wakii (CEO ruling 10/11), KHÔNG ~/.claude/chat —
+// không fallback chatDir. ORCA_APP_DATA override (app/daemon set khi spawn bins;
+// dev chạy orca-dev cũng qua env này — spawn points đang khảo sát, tích hợp sau).
+export function resolveDbPath(env = process.env.ORCA_APP_DATA, platform = process.platform, home = homeDir()) {
+  if (env) return join(env, 'team-chat', 'team-chat.db')
+  if (platform === 'darwin') {
+    return join(home, 'Library', 'Application Support', 'orca', 'team-chat', 'team-chat.db')
+  }
+  if (platform === 'win32') {
+    return join(process.env.APPDATA || join(home, 'AppData', 'Roaming'), 'orca', 'team-chat', 'team-chat.db')
+  }
+  return join(process.env.XDG_CONFIG_HOME || join(home, '.config'), 'orca', 'team-chat', 'team-chat.db')
+}
+
+export function defaultDbPath() {
+  return resolveDbPath()
+}
+
+const MIGRATIONS = [
+  {
+    version: 1,
+    sql: `
+CREATE TABLE rooms (
+  id         TEXT PRIMARY KEY,
+  worktree   TEXT,
+  status     TEXT NOT NULL DEFAULT 'open',
+  feature    TEXT, repo TEXT,
+  meta       TEXT DEFAULT '{}',
+  created_at INTEGER
+);
+CREATE INDEX idx_rooms_wt ON rooms(worktree) WHERE status='open';
+
+CREATE TABLE messages (
+  id      INTEGER PRIMARY KEY AUTOINCREMENT,
+  room    TEXT NOT NULL REFERENCES rooms(id),
+  sender  TEXT NOT NULL,
+  role    TEXT NOT NULL,
+  kind    TEXT DEFAULT 'text',
+  payload TEXT NOT NULL,
+  ts      INTEGER NOT NULL
+);
+CREATE INDEX idx_msg_room_ts ON messages(room, ts);
+
+CREATE TABLE workers (
+  pane     TEXT PRIMARY KEY,
+  name     TEXT NOT NULL,
+  room     TEXT NOT NULL,
+  provider TEXT DEFAULT 'claude',
+  agent    TEXT,
+  worktree TEXT, task TEXT, run TEXT, dispatch TEXT,
+  hired_at INTEGER
+);
+CREATE INDEX idx_workers_room ON workers(room);
+
+CREATE TABLE events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind TEXT NOT NULL, room TEXT, pane TEXT,
+  payload TEXT, ts INTEGER
+);
+CREATE INDEX idx_events_room_ts ON events(room, ts);
+
+CREATE TABLE ledger (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  room TEXT NOT NULL, pane TEXT, session TEXT,
+  kind TEXT, payload TEXT, ts INTEGER
+);
+CREATE UNIQUE INDEX idx_ledger_session ON ledger(room, session) WHERE session <> '';
+
+CREATE TABLE commands (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  action TEXT NOT NULL,
+  payload TEXT NOT NULL,
+  taken_at INTEGER
+);
+
+CREATE TABLE kv (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER);
+`,
+  },
+  {
+    // v2 (cutover DB-only 10/11): REG đầy đủ sống trong workers — endedAt của
+    // pre-flight stale + meta cho field không cột hoá (repo, extra REG entry).
+    version: 2,
+    sql: `
+ALTER TABLE workers ADD COLUMN ended_at INTEGER;
+ALTER TABLE workers ADD COLUMN meta TEXT DEFAULT '{}';
+`,
+  },
+]
+
+// Mỗi process 1 connection (WAL + busy_timeout 5000) — ghi serialize, không fail ngay.
+export function initTeamDb(dbPath = defaultDbPath()) {
+  mkdirSync(dirname(dbPath), { recursive: true })
+  const db = new DatabaseSync(dbPath)
+  db.exec('PRAGMA journal_mode=WAL')
+  db.exec('PRAGMA busy_timeout=5000')
+  db.exec('PRAGMA foreign_keys=ON')
+  db.exec(`CREATE TABLE IF NOT EXISTS schema_migrations (
+    version INTEGER PRIMARY KEY,
+    applied_at INTEGER NOT NULL
+  )`)
+  const applied = new Set(
+    db.prepare('SELECT version FROM schema_migrations').all().map((r) => r.version)
+  )
+  for (const m of MIGRATIONS) {
+    if (applied.has(m.version)) continue
+    db.exec('BEGIN')
+    try {
+      db.exec(m.sql)
+      db.prepare('INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)').run(m.version, Date.now())
+      db.exec('COMMIT')
+    } catch (e) {
+      db.exec('ROLLBACK')
+      throw e
+    }
+  }
+  return db
+}
+
+// REG upsert theo pane — hết wipe full-file rewrite.
+export function upsertWorker(db, w) {
+  db.prepare(`INSERT INTO workers (pane, name, room, provider, agent, worktree, task, run, dispatch, hired_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(pane) DO UPDATE SET
+      name=excluded.name, room=excluded.room, provider=excluded.provider,
+      agent=excluded.agent, worktree=excluded.worktree, task=excluded.task,
+      run=excluded.run, dispatch=excluded.dispatch`)
+    .run(w.pane, w.name, w.room, w.provider ?? 'claude', w.agent ?? null, w.worktree ?? null,
+      w.task ?? null, w.run ?? null, w.dispatch ?? null, w.hired_at ?? Date.now())
+}
+
+// Thứ tự thật theo id (ts có thể trùng ms) — trả cũ→mới.
+export function tailMessages(db, room, n = 20) {
+  return db.prepare('SELECT * FROM messages WHERE room = ? ORDER BY id DESC LIMIT ?')
+    .all(room, n)
+    .reverse()
+}
+
+// Command queue at-least-once: nhận những hàng chưa taken, đánh dấu taken_at —
+// hết last-write-wins của roomCmd single-slot.
+export function takeCommands(db, limit = 1) {
+  return db.prepare(`UPDATE commands SET taken_at = ?
+    WHERE id IN (SELECT id FROM commands WHERE taken_at IS NULL ORDER BY id LIMIT ?)
+    RETURNING id, action, payload`)
+    .all(Date.now(), limit)
+}
+
+// ── Dual-write (task_d1f593d88eb0): JSON bus giữ nguyên writer, DB là mirror ──
+
+// Singleton lazy-init — init fail (path bại, đĩa đầy) trả null, KHÔNG cache lỗi
+// (tick kế thử lại). Cache duy nhất success để các mirror dùng chung 1 connection.
+let dbSingleton = null
+export function getTeamDb() {
+  if (dbSingleton) return dbSingleton
+  try {
+    dbSingleton = initTeamDb()
+    return dbSingleton
+  } catch { return null }
+}
+
+// Mirror best-effort: DB hỏng KHÔNG được làm chết luồng JSON (chat vẫn chạy).
+export function withTeamDb(fn) {
+  try {
+    const db = getTeamDb()
+    if (db) fn(db)
+  } catch { /* mirror best-effort — swallow */ }
+}
+
+// Room phải tồn tại trước message (FK ON) — channel tự phát không có trong registry vẫn nhận tin.
+export function ensureRoom(db, id) {
+  db.prepare('INSERT OR IGNORE INTO rooms (id, status, created_at) VALUES (?, ?, ?)')
+    .run(id, 'open', Date.now())
+}
+
+export function insertMessage(db, m) {
+  db.prepare('INSERT INTO messages (room, sender, role, kind, payload, ts) VALUES (?, ?, ?, ?, ?, ?)')
+    .run(m.room, String(m.from || 'unknown').slice(0, 40), String(m.role || 'system').slice(0, 12),
+      m.kind || 'text', JSON.stringify({ text: String(m.text || '').slice(0, 4000) }), m.at || Date.now())
+}
+
+// Purge room (panel purgeMessages) — xoá đúng room, room khác giữ nguyên.
+export function deleteRoomMessages(db, room) {
+  db.prepare('DELETE FROM messages WHERE room = ?').run(room)
+}
+
+export function upsertRoom(db, r) {
+  db.prepare(`INSERT INTO rooms (id, worktree, status, feature, repo, meta, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET
+      worktree=excluded.worktree, status=excluded.status, feature=excluded.feature,
+      repo=excluded.repo, meta=excluded.meta`)
+    .run(r.id, r.worktree ?? null, r.status ?? 'open', r.feature ?? null, r.repo ?? null,
+      r.meta ?? '{}', r.created_at ?? Date.now())
+}
+
+// Reconcile rooms.json → bảng rooms: upsert hết + mark room đã biến mất khỏi
+// JSON là 'deleted'. Gọi theo tick khi sig rooms.json đổi — không ghi mỗi 2s.
+export function syncRoomsFromJson(db, rooms) {
+  for (const [id, m] of Object.entries(rooms || {})) {
+    if (!m || typeof m !== 'object') continue
+    upsertRoom(db, { id, worktree: m.worktree, status: m.status || 'open',
+      feature: m.feature, repo: m.repo, meta: '{}', created_at: m.createdAt })
+  }
+  const jsonIds = new Set(Object.keys(rooms || {}))
+  for (const row of db.prepare('SELECT id FROM rooms').all()) {
+    if (!jsonIds.has(row.id)) {
+      db.prepare('UPDATE rooms SET status = ? WHERE id = ?').run('deleted', row.id)
+    }
+  }
+}
+
+export function deleteWorker(db, pane) {
+  db.prepare('DELETE FROM workers WHERE pane = ?').run(pane)
+}
+
+// Reconcile .workers.json → bảng workers: upsert hết + xoá pane đã biến mất
+// (hire/remove đến từ nhiều bin bash — mirror tại 1 điểm đọc duy nhất).
+export function syncWorkersFromJson(db, reg) {
+  for (const [pane, e] of Object.entries(reg || {})) {
+    if (!e || typeof e !== 'object' || !e.name || !e.room) continue
+    upsertWorker(db, { pane, name: e.name, room: e.room, provider: e.provider,
+      agent: e.agent, worktree: e.worktree, task: e.task, run: e.run,
+      dispatch: e.dispatch, hired_at: e.at || e.hired_at })
+  }
+  const jsonPanes = new Set(Object.keys(reg || {}))
+  for (const row of db.prepare('SELECT pane FROM workers').all()) {
+    if (!jsonPanes.has(row.pane)) deleteWorker(db, row.pane)
+  }
+}
+
+export function insertEvent(db, e) {
+  db.prepare('INSERT INTO events (kind, room, pane, payload, ts) VALUES (?, ?, ?, ?, ?)')
+    .run(e.kind, e.room ?? null, e.pane ?? null,
+      e.payload ? JSON.stringify(e.payload) : null, e.ts || Date.now())
+}
+
+export function appendLedger(db, l) {
+  db.prepare('INSERT OR IGNORE INTO ledger (room, pane, session, kind, payload, ts) VALUES (?, ?, ?, ?, ?, ?)')
+    .run(l.room, l.pane ?? null, l.session ?? '', l.kind ?? null,
+      l.payload ? JSON.stringify(l.payload) : null, l.ts || Date.now())
+}
+
+export function enqueueCommand(db, action, payload) {
+  db.prepare('INSERT INTO commands (action, payload) VALUES (?, ?)')
+    .run(action, JSON.stringify(payload ?? {}))
+}
+
+// ── Cutover DB-only (CEO 10/11): DB là kho duy nhất — JSON/JSONL chỉ là nguồn
+// import một lần (forge-p2-import), không ghi nữa. Node đọc/ghi qua seams dưới.
+
+export function appendMessageDb(db, msg) {
+  const channel = String(msg.channel || 'general').slice(0, 32).replace(/-+$/, '')
+  ensureRoom(db, channel)
+  insertMessage(db, { room: channel, from: msg.from, role: msg.role, text: msg.text, at: msg.at })
+}
+
+// Tail toàn bus (cùng shape dòng JSONL cũ để panel/bins không đổi format),
+// cắt CŨ NHẤT trước khi payload vượt cap slot host 256KB.
+export function readTailDb(db, capBytes = 240 * 1024) {
+  const rows = db.prepare('SELECT room, sender, role, payload, ts FROM messages ORDER BY ts, id').all()
+  const lines = rows.map((r) => JSON.stringify({ at: r.ts, from: r.sender, role: r.role, channel: r.room, text: JSON.parse(r.payload).text }))
+  // Giữ MỚI NHẤT dưới cap (đi từ cuối về) — slice-từ-trên của bản JSONL cũ chỉ
+  // đúng khi tổng ≤ 2×cap; bỏ FIFO thì bus lớn vô hạn, phải cắt đủ. Đếm theo
+  // size SERIALIZED (JSON.stringify thêm quote/escape) — đúng ngưỡng slot host.
+  const sizes = lines.map((l) => Buffer.byteLength(JSON.stringify(l)) + 1)
+  let total = 0
+  let i = lines.length
+  while (i > 0) {
+    if (total + sizes[i - 1] > capBytes && i < lines.length) break // 1 tin > cap vẫn trả đúng 1 tin, không đói tail
+    total += sizes[i - 1]
+    i--
+  }
+  return lines.slice(i)
+}
+
+// Trang tin CŨ HƠN beforeAt của 1 room (infinite scroll) — mới nhất gần beforeAt
+// trước, tối đa limit dòng, tăng dần at.
+export function readOlderDb(db, channel, beforeAt, limit = 200) {
+  return db.prepare(`SELECT room, sender, role, payload, ts FROM messages
+    WHERE room = ? AND ts < ? ORDER BY ts DESC, id DESC LIMIT ?`)
+    .all(String(channel || 'general'), Number(beforeAt) || 0, limit)
+    .map((r) => JSON.stringify({ at: r.ts, from: r.sender, role: r.role, channel: r.room, text: JSON.parse(r.payload).text }))
+    .reverse()
+}
+
+// rooms.json seam — entry đầy đủ sống trong DB: cột chuẩn hoá + meta cho phần còn lại.
+function roomToRow(r) {
+  const { id, worktree, status, feature, repo, createdAt, ...meta } = r || {}
+  return { id, worktree: worktree ?? null, status: status ?? 'open', feature: feature ?? null,
+    repo: repo ?? null, meta: JSON.stringify(meta), created_at: createdAt ?? Date.now() }
+}
+
+export function upsertRoomFull(db, r) {
+  const row = roomToRow(r)
+  db.prepare(`INSERT INTO rooms (id, worktree, status, feature, repo, meta, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET worktree=excluded.worktree, status=excluded.status,
+      feature=excluded.feature, repo=excluded.repo, meta=excluded.meta`)
+    .run(row.id, row.worktree, row.status, row.feature, row.repo, row.meta, row.created_at)
+}
+
+export function saveRoomsDb(db, rooms) {
+  for (const [id, entry] of Object.entries(rooms || {})) {
+    if (!entry || typeof entry !== 'object') continue
+    upsertRoomFull(db, { ...entry, id })
+  }
+}
+
+export function loadRoomsDb(db) {
+  const out = {}
+  for (const r of db.prepare('SELECT * FROM rooms').all()) {
+    let meta = {}
+    try { meta = JSON.parse(r.meta || '{}') } catch { /* meta hỏng → bỏ qua */ }
+    out[r.id] = { ...meta, feature: r.feature ?? meta.feature, repo: r.repo ?? meta.repo,
+      worktree: r.worktree ?? meta.worktree, status: r.status, createdAt: r.created_at }
+  }
+  return out
+}
+
+// .workers.json seam — REG entry {name, room, provider, agent, worktree, task,
+// run, dispatch, at, endedAt, ...meta}.
+function workerToRow(pane, e) {
+  const { name, room, provider, agent, worktree, task, run, dispatch, at, endedAt, ...meta } = e || {}
+  return { pane, name, room, provider: provider ?? 'claude', agent: agent ?? null,
+    worktree: worktree ?? null, task: task ?? null, run: run ?? null, dispatch: dispatch ?? null,
+    hired_at: at ?? Date.now(), ended_at: endedAt ?? null, meta: JSON.stringify(meta) }
+}
+
+export function upsertWorkerFull(db, pane, e) {
+  const row = workerToRow(pane, e)
+  db.prepare(`INSERT INTO workers (pane, name, room, provider, agent, worktree, task, run, dispatch, hired_at, ended_at, meta)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(pane) DO UPDATE SET name=excluded.name, room=excluded.room, provider=excluded.provider,
+      agent=excluded.agent, worktree=excluded.worktree, task=excluded.task, run=excluded.run,
+      dispatch=excluded.dispatch, hired_at=excluded.hired_at, ended_at=excluded.ended_at, meta=excluded.meta`)
+    .run(row.pane, row.name, row.room, row.provider, row.agent, row.worktree, row.task, row.run,
+      row.dispatch, row.hired_at, row.ended_at, row.meta)
+}
+
+export function saveWorkersDb(db, reg, prune = false) {
+  const seen = new Set()
+  for (const [pane, e] of Object.entries(reg || {})) {
+    if (!e || typeof e !== 'object' || !e.name) continue
+    upsertWorkerFull(db, pane, e)
+    seen.add(pane)
+  }
+  if (prune) {
+    for (const row of db.prepare('SELECT pane FROM workers').all()) {
+      if (!seen.has(row.pane)) deleteWorker(db, row.pane)
+    }
+  }
+}
+
+export function loadWorkersDb(db) {
+  const out = {}
+  for (const w of db.prepare('SELECT * FROM workers').all()) {
+    let meta = {}
+    try { meta = JSON.parse(w.meta || '{}') } catch { /* meta hỏng → bỏ qua */ }
+    out[w.pane] = { ...meta, name: w.name, room: w.room, provider: w.provider,
+      agent: w.agent ?? meta.agent, worktree: w.worktree ?? meta.worktree,
+      task: w.task ?? meta.task, run: w.run ?? meta.run, dispatch: w.dispatch ?? meta.dispatch,
+      at: w.hired_at, endedAt: w.ended_at ?? meta.endedAt }
+  }
+  return out
+}
+
+// Seam trả GIÁ TRỊ (không callback) — DB hỏng trả fallback; dùng chỗ đọc 1 dòng.
+export function withTeamDbVal(fn, fallback) {
+  try {
+    const db = getTeamDb()
+    if (db) return fn(db)
+  } catch { /* DB-only vẫn phải không chết luồng gọi */ }
+  return fallback
+}

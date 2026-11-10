@@ -736,6 +736,16 @@
   var roomList = [{ id: 'general', status: 'open', msgs: 0 }]
   var readCount = {}
   var lastMsgs = []
+  // Infinite scroll (task_a7745e794602): tin cũ fetch theo trang qua slot
+  // pageReq/pageRes — buffer per room, prepend khi render, giữ scroll anchor.
+  var older = {} // roomId -> [{at,from,...}] tăng at (tin cũ hơn tail)
+  var hasOlder = {} // roomId -> false khi trang rỗng (hết bus)
+  var renderedLines = [] // dòng đang render của activeRoom (cũ→mới, đã ghép older)
+  var pagePending = false
+  var lastPageReqSig = ''
+  var pageAppliedSig = ''
+  var lastRenderedRoom = null
+  var pagePrepend = false
 
   function fmt(ts) {
     var d = new Date(ts)
@@ -769,7 +779,9 @@
   }
 
   function render(all, pending) {
-    var lines = all.filter(function (m) { return (m.channel || 'general') === activeRoom })
+    var h0 = messages.scrollHeight, top0 = messages.scrollTop
+    // Tin cũ (infinite scroll buffer) prepend trước tail — cùng tăng at.
+    var lines = (older[activeRoom] || []).concat(all.filter(function (m) { return (m.channel || 'general') === activeRoom }))
     // Pending echo: tin Wakii vừa gửi chưa lên bus — hiện mờ cuối khung, tự thay
     // bằng bản thật khi bus có tin cùng at (không lặp).
     if (pending) {
@@ -822,8 +834,38 @@
       row.appendChild(av); row.appendChild(msg)
       messages.appendChild(row)
     })
-    messages.scrollTop = messages.scrollHeight
+    renderedLines = lines
+    if (hasOlder[activeRoom] === false && lines.length) {
+      var end = document.createElement('div'); end.className = 'notice'
+      end.textContent = '— Đầu phòng —'
+      messages.insertBefore(end, messages.firstChild)
+    }
+    // Cuối phòng mới auto-scroll; đọc lưng giữ nguyên viewport, prepend Older
+    // dịch xuống đúng phần nội dung thêm phía trên (scroll anchor).
+    var stick = activeRoom !== lastRenderedRoom || (h0 - top0 - messages.clientHeight) < 80
+    lastRenderedRoom = activeRoom
+    if (pagePrepend) {
+      pagePrepend = false
+      messages.scrollTop = top0 + (messages.scrollHeight - h0)
+    } else if (stick) {
+      messages.scrollTop = messages.scrollHeight
+    } else {
+      messages.scrollTop = top0
+    }
     countEl.textContent = lines.length + ' tin'
+  }
+
+  // ── Infinite scroll: chạm đỉnh khung → xin trang tin cũ hơn (slot pageReq) ──
+  messages.addEventListener('scroll', function () {
+    if (messages.scrollTop > 40) return
+    requestOlder()
+  })
+  function requestOlder() {
+    if (pagePending || hasOlder[activeRoom] === false || !renderedLines.length) return
+    pagePending = true
+    var first = renderedLines[0]
+    lastPageReqSig = activeRoom + '|' + first.at + '|' + renderedLines.length
+    call('storage.set', { key: 'team.chat.pageReq', value: { sig: lastPageReqSig, channel: activeRoom, before: first.at } }).catch(function () { pagePending = false })
   }
 
   var lastRenderedSig = ''
@@ -833,12 +875,34 @@
       call('storage.get', { key: 'team.chat.mindmaps' }).catch(function () { return null }),
       call('storage.get', { key: 'team.chat.projects' }).catch(function () { return null }),
       call('storage.get', { key: 'team.chat.roomInfo' }).catch(function () { return null }),
-      call('storage.get', { key: 'team.chat.roomStatus' }).catch(function () { return null })
+      call('storage.get', { key: 'team.chat.roomStatus' }).catch(function () { return null }),
+      call('storage.get', { key: 'team.chat.pageRes' }).catch(function () { return null })
     ]).then(function (rs) {
       var r = rs[0]
       window.mmLive = (rs[1] && rs[1].value) || {}
       window.roomInfo = (rs[3] && rs[3].value) || {}
       window.roomStatus = (rs[4] && rs[4].value) || {}
+      // Trang tin cũ về: khớp req đang chờ + chưa apply → ghép buffer (dedup theo at),
+      // rỗng = hết bus. Req của room khác bỏ qua (buffer room đó apply khi quay lại).
+      var pres = rs[5] && rs[5].value
+      if (pres && pres.req === lastPageReqSig && pres.req !== pageAppliedSig) {
+        pageAppliedSig = pres.req
+        pagePending = false
+        if (pres.req.indexOf(activeRoom + '|') === 0) {
+          var buf = older[activeRoom] || (older[activeRoom] = [])
+          var pageLines = pres.lines || []
+          if (!pageLines.length) { hasOlder[activeRoom] = false }
+          else {
+            var seenAt = {}
+            buf.forEach(function (m) { seenAt[m.at] = true })
+            pageLines.forEach(function (l) {
+              try { var m = JSON.parse(l); if (!seenAt[m.at]) { seenAt[m.at] = true; buf.push(m) } } catch (e) {}
+            })
+            buf.sort(function (a, b) { return a.at - b.at })
+            pagePrepend = true
+          }
+        }
+      }
       var projR = rs[2] && rs[2].value
       if (projR) {
         window.projects = projR
@@ -860,7 +924,7 @@
       ;((r && r.value) || []).forEach(function (l) { try { all.push(JSON.parse(l)) } catch (e) {} })
       // Chỉ re-render khi nội dung đổi — rebuild mỗi tick sẽ nuốt click chuột
       // thật đang giữa press→release (bug form [HỎI] 1/11) và tốn CPU.
-      var sig = JSON.stringify(all) + '|' + activeRoom + '|' + ceoName + '|' + JSON.stringify(members) + '|' + JSON.stringify(outbox) + '|' + JSON.stringify(window.mmLive || {}) + '|' + JSON.stringify(imgCache || {})
+      var sig = JSON.stringify(all) + '|' + activeRoom + '|' + ceoName + '|' + JSON.stringify(members) + '|' + JSON.stringify(outbox) + '|' + JSON.stringify(window.mmLive || {}) + '|' + JSON.stringify(imgCache || {}) + '|' + (older[activeRoom] || []).length + '|' + (hasOlder[activeRoom] === false ? 'e' : 'm')
       lastMsgs = all
       document.getElementById('live').classList.remove('off')
       if (sig !== lastRenderedSig) { lastRenderedSig = sig; render(all, outbox.slice()) }
