@@ -59,13 +59,20 @@ export const readTail = async () => {
   } catch { return [] }
 }
 
+export const normalizeChannel = (raw) => {
+  let ch = String(raw || '').trim().replace(/^#+/, '').toLowerCase()
+  ch = ch.replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '')
+  return ch || 'general'
+}
+
 export const appendLine = async (msg) => {
   await mkdir(chatDir, { recursive: true })
+  const channel = normalizeChannel(msg.channel).slice(0, 32).replace(/-+$/, '')
   const line = JSON.stringify({
     at: Date.now(),
     from: String(msg.from || 'unknown').slice(0, 40),
     role: String(msg.role || 'system').slice(0, 12),
-    channel: String(msg.channel || 'general').slice(0, 32),
+    channel,
     text: String(msg.text || '').slice(0, 4000)
   })
   await appendFile(chatLog, line + '\n')

@@ -15,6 +15,7 @@
 // wiring + tick poller. Exports cũ được re-export giữ tương thích tests +
 // kit-rehash-check (import computeKitHash từ main.mjs).
 import { execFile as execFileCb } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { readFile, writeFile, mkdir, stat, realpath } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 import { orcaBin, winBashBin } from './lib/orca-cli-bin.mjs'
@@ -82,9 +83,15 @@ export default function activate(orca) {
     const roomsPath = join(chatDir, 'rooms.json')
     let rooms = {}
     try { rooms = JSON.parse(await readFile(roomsPath, 'utf8')) } catch { /* chưa có */ }
-    if (rooms[room] && rooms[room].status !== 'deleted') throw new Error('room #' + room + ' đã tồn tại')
-    const taken = Object.entries(rooms).find(([r, m]) => r !== room && m && m.status !== 'deleted' && String((m && m.worktree) || '').replace(/\\/g, '/') === wt)
-    if (taken) throw new Error('worktree đã thuộc room #' + taken[0] + ' — 1 room = 1 worktree')
+    const normWt = (p) => String(p || '').replace(/\\/g, '/').toLowerCase()
+    if (rooms[room] && rooms[room].status !== 'deleted') {
+      if (normWt(rooms[room].worktree) === normWt(wt)) {
+        return { ok: true, room, worktree: wt, existing: true }
+      }
+      throw new Error('room #' + room + ' đã tồn tại')
+    }
+    const taken = Object.entries(rooms).find(([r, m]) => r !== room && m && m.status !== 'deleted' && normWt(m.worktree) === normWt(wt))
+    if (taken) throw new Error('worktree đã thuộc room #' + taken[0] + ' — hãy dùng room đó hoặc xoá room cũ trước khi tạo room mới')
     rooms[room] = { feature: room, repo: '', worktree: wt, status: 'open', createdAt: Date.now() }
     await writeFile(roomsPath, JSON.stringify(rooms, null, 1))
     lastTailLen = -1 // ép publish tabs mới
@@ -458,15 +465,19 @@ export default function activate(orca) {
             if (rooms[rcReq.room]) rooms[rcReq.room].status = rcReq.action === 'close' ? 'closed' : 'open'
             await writeFile(roomsPath, JSON.stringify(rooms, null, 1))
           } else if (rcReq.action === 'delete') {
-            delete rooms[rcReq.room]
+            if (rooms[rcReq.room]) {
+              rooms[rcReq.room].status = 'deleted'
+              rooms[rcReq.room].deletedAt = Date.now()
+            }
             await writeFile(roomsPath, JSON.stringify(rooms, null, 1))
+          } else if (rcReq.action === 'purgeMessages') {
             const raw = await readFile(chatLog, 'utf8').catch(() => '')
             const kept = raw.split('\n').filter((l) => {
               if (!l.trim()) return false
               try { return (JSON.parse(l).channel || 'general') !== rcReq.room } catch { return true }
             })
             await writeFile(chatLog, kept.map((l) => l + '\n').join(''))
-            lastTailLen = -1 // buộc publish lại tail + rooms
+            lastTailLen = -1
           }
         } catch (e) { orca.log('[room-cmd] lỗi: ' + (e && e.message || e)) }
         // Luôn ép publish lại tail+rooms — close/open không đổi độ dài tail nên
@@ -474,6 +485,26 @@ export default function activate(orca) {
         lastTailLen = -1
         await orca.host.call('storage.set', { key: 'team.chat.roomCmd', value: null }).catch(() => {})
       }
+      // Xoá worktree = xoá room: room chưa deleted mà worktree bind đã biến mất
+      // khỏi đĩa → mark deleted, tab biến mất ở lần publish kế. Chỉ quét path
+      // local (drive Windows hoặc POSIX tuyệt đối) — remote/SSH không tồn tại
+      // cục bộ, không đánh giá được.
+      try {
+        const roomsPath = join(chatDir, 'rooms.json')
+        let roomsReg = {}
+        try { roomsReg = JSON.parse(await readFile(roomsPath, 'utf8')) } catch { /* chưa có */ }
+        let dirty = false
+        for (const [id, m] of Object.entries(roomsReg)) {
+          if (!m || m.status === 'deleted') continue
+          const wtPath = String(m.worktree || '')
+          if (!wtPath || !/^(?:[a-zA-Z]:[\\/]|\/)/.test(wtPath)) continue
+          if (!existsSync(wtPath)) { roomsReg[id].status = 'deleted'; roomsReg[id].deletedAt = Date.now(); dirty = true }
+        }
+        if (dirty) {
+          await writeFile(roomsPath, JSON.stringify(roomsReg, null, 1))
+          lastTailLen = -1
+        }
+      } catch { /* best-effort */ }
       // readTail trong try riêng (3/11: error từ router/send nuốt block →
       // tail không update → Wakii không send/nhận được chat)
       let tail = []
@@ -501,7 +532,9 @@ export default function activate(orca) {
           } catch { /* skip dòng hỏng */ }
         }
         const list = [...new Set([...Object.keys(rooms), ...seen.keys()])]
-          .filter((c) => !rooms[c] || rooms[c].status !== 'deleted') // xoá là xoá hẳn — không hồi sinh
+          .filter((c) => c === 'general'
+            ? !(rooms[c] && rooms[c].status === 'deleted')
+            : rooms[c] && rooms[c].status === 'open') // tab chỉ cho room mở + general; channel lạ không tạo tab (tin còn trong log)
           .map((c) => ({
             id: c,
             status: rooms[c] ? rooms[c].status : 'open',

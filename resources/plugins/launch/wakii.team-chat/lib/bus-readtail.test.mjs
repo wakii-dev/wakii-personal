@@ -11,12 +11,13 @@ import { join } from 'node:path'
 let home
 let readTail
 let appendLine
+let normalizeChannel
 let TAIL_MAX_JSON_BYTES
 
 beforeAll(async () => {
   home = mkdtempSync(join(tmpdir(), 'bus-tail-'))
   process.env.HOME = home
-  ;({ readTail, appendLine, TAIL_MAX_JSON_BYTES } = await import('./bus.mjs'))
+  ;({ readTail, appendLine, normalizeChannel, TAIL_MAX_JSON_BYTES } = await import('./bus.mjs'))
 })
 
 describe('readTail — cap byte JSON', () => {
@@ -46,6 +47,32 @@ describe('readTail — cap byte JSON', () => {
     // thứ tự vẫn tăng theo at
     const ats = tail.map((l) => JSON.parse(l).at)
     expect([...ats].sort((a, b) => a - b)).toEqual(ats)
+  })
+})
+
+describe('normalizeChannel — channel ghi log luôn sạch', () => {
+  it('strip # đầu, lowercase, ký tự lạ → -, strip - hai đầu', () => {
+    expect(normalizeChannel('#ICT-RSA-Web')).toBe('ict-rsa-web')
+    expect(normalizeChannel('  #Foo_Bar  ')).toBe('foo-bar')
+    expect(normalizeChannel('-warden')).toBe('warden')
+    expect(normalizeChannel('--x--')).toBe('x')
+  })
+
+  it('rỗng/undefined → general', () => {
+    expect(normalizeChannel('')).toBe('general')
+    expect(normalizeChannel(undefined)).toBe('general')
+    expect(normalizeChannel('###')).toBe('general')
+  })
+
+  it('appendLine ghi channel đã normalize (tên có # và lớn không sinh tab rác)', async () => {
+    await appendLine({ from: 'w', role: 'worker', channel: '#ICT-RSA-Web-RSA-Ecom', text: 'a' })
+    await appendLine({ from: 'w', role: 'worker', channel: '-warden', text: 'b' })
+    const tail = await readTail()
+    const chans = tail.map((l) => JSON.parse(l).channel)
+    expect(chans).toContain('ict-rsa-web-rsa-ecom')
+    expect(chans).toContain('warden')
+    expect(chans).not.toContain('#ict-rsa-web-rsa-ecom')
+    expect(chans).not.toContain('-warden')
   })
 })
 
