@@ -8,7 +8,7 @@ import { BrowserWindow } from 'electron'
 import {
   setNotificationSettingsSupplier,
   setRuntimeDesktopSurface
-} from './runtime-desktop-surface'
+} from './construction/runtime-desktop-surface'
 import type { ResolvedWorktree } from './workspaces/catalog/runtime-worktree-path-identity'
 import { OrchestrationDb } from './orchestration/db/orchestration-db'
 import {

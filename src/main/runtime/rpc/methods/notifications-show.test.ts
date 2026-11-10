@@ -5,7 +5,7 @@ import { NotificationsShowParams } from '../../../../shared/rpc-contract/notific
 import {
   setNotificationSettingsSupplier,
   setRuntimeDesktopSurface
-} from '../../runtime-desktop-surface'
+} from '../../construction/runtime-desktop-surface'
 import {
   RuntimeMobileNotificationController,
   type MobileNotificationDispatchEvent
