@@ -1306,15 +1306,28 @@
       var roomList = (rs[1] && rs[1].value) || []
       var meta = roomList.find(function (x) { return x.id === activeRoom })
       var wt = ((meta && meta.meta && meta.meta.worktree) || '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
-      if (wt) list = list.filter(function (t) {
-        var p = (t.worktreePath || '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
-        return p === wt
-      })
+      if (wt) {
+        var inRoom = list.filter(function (t) {
+          var p = (t.worktreePath || '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
+          return p === wt
+        })
+        // Filter rỗng (terminal room bind sai worktree / chưa spawn) → fallback
+        // hiện tất cả kèm worktree trong label — dropdown không bao giờ trống.
+        if (inRoom.length) {
+          list = inRoom
+        } else {
+          list = list.map(function (t) {
+            var p = (t.worktreePath || '').replace(/\\/g, '/')
+            var leaf = p.split('/').slice(-2).join('/')
+            return { handle: t.handle, title: (t.title || '(không tên)') + ' · ' + leaf }
+          })
+        }
+      }
       dl.innerHTML = ''
       list.forEach(function (t) {
         var o = document.createElement('option')
         o.value = t.handle
-        o.label = (t.title || '(không tên)').slice(0, 50)
+        o.label = (t.title || '(không tên)').slice(0, 60)
         dl.appendChild(o)
       })
     }).catch(function () {})
