@@ -113,7 +113,7 @@ if pane and pane not in reg and ':' in pane:
     tab, leaf = pane.split(':', 1)
     try:
         out = subprocess.run([sys.argv[3], 'terminal', 'list', '--json'],
-                             capture_output=True, text=True, timeout=15).stdout
+                             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15).stdout
         for t in json.loads(out).get('result', {}).get('terminals', []):
             if t.get('tabId') == tab and t.get('leafId') == leaf:
                 pane = t.get('handle', pane); break
@@ -315,7 +315,7 @@ reg_p, orca, room = sys.argv[1:4]
 try: reg = json.load(open(reg_p, encoding="utf-8"))
 except Exception: reg = {}
 try:
-    out = subprocess.run([orca, "terminal", "list", "--json"], capture_output=True, text=True, timeout=15).stdout
+    out = subprocess.run([orca, "terminal", "list", "--json"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15).stdout
     live = {t.get("handle") for t in json.loads(out)["result"]["terminals"]}
 except Exception:
     print("TERMLIST_FAIL"); sys.exit(0)
@@ -505,7 +505,7 @@ except Exception: print(0); sys.exit(0)
 room = sys.argv[2]
 panes = [p for p, e in reg.items() if isinstance(e, dict) and e.get("room") == room and e.get("name") != "captain"]
 try:
-    out = subprocess.run([sys.argv[3], "terminal", "list", "--json"], capture_output=True, text=True, timeout=15).stdout
+    out = subprocess.run([sys.argv[3], "terminal", "list", "--json"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15).stdout
     live = {t.get("handle") for t in json.loads(out).get("result", {}).get("terminals", [])}
     print(sum(1 for p in panes if p in live))
 except Exception: print(len(panes))
@@ -589,7 +589,7 @@ cands = [p for p, e in reg.items()
 if not cands: sys.exit(0)
 try:
     out = subprocess.run([sys.argv[3], "terminal", "list", "--json"],
-                         capture_output=True, text=True, timeout=15).stdout
+                         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15).stdout
     live = {t.get("handle") for t in json.loads(out).get("result", {}).get("terminals", [])}
     for p in cands:
         if p in live: print(p); break
@@ -631,7 +631,7 @@ PY
 import json, subprocess, sys
 reg_p, room, cap, orca = sys.argv[1:5]
 try:
-    out = subprocess.run([orca, 'terminal', 'list', '--json'], capture_output=True, text=True, timeout=15).stdout
+    out = subprocess.run([orca, 'terminal', 'list', '--json'], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15).stdout
     terms = {t['handle']: t for t in json.loads(out)['result']['terminals']}
 except Exception:
     sys.exit(0)
@@ -650,7 +650,7 @@ if cap_tab:
         if t.get('tabId') == cap_tab and h not in reg_panes and h != cap:
             # ghost — đóng
             subprocess.run([orca, 'terminal', 'close', '--terminal', h],
-                         capture_output=True, text=True, timeout=10)
+                         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10)
             terms.pop(h, None)
 if len(seats) > 6: sys.exit(0)
 n = len(seats)  # pane hiện có = ghế đã chiếm
@@ -1184,9 +1184,9 @@ if kept():
 disp = st.get("dispatch") or ""
 if disp:
     r = subprocess.run([orca, "orchestration", "worker-release", "--dispatch", disp],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, encoding="utf-8", errors="replace"
     log(f"worker-release {disp} rc={r.returncode}")
-subprocess.run([orca, "terminal", "close", "--terminal", pane], capture_output=True, text=True)
+subprocess.run([orca, "terminal", "close", "--terminal", pane], capture_output=True, text=True, encoding="utf-8", errors="replace"
 log(f"đã đóng pane {pane}")
 try:
     reg = json.load(open(reg_p, encoding="utf-8")); reg.pop(pane, None)
@@ -1196,7 +1196,7 @@ except Exception as ex:
     log(f"unregister fail: {ex}")
 subprocess.run([tc, "event", "worker.cleaned", "--repo", st.get("repo") or "unknown",
                 "--actor", name, "--data", json.dumps({"auto": True, "pane": pane, "dispatch": disp})],
-               capture_output=True, text=True)
+               capture_output=True, text=True, encoding="utf-8", errors="replace"
 log("đã phát worker.cleaned {auto:true} — xong")
 PY
     ;;
@@ -1221,13 +1221,13 @@ PY
 import json, subprocess, sys, os
 orca, ev_path, tc = sys.argv[1:4]
 def jrun(args):
-    r = subprocess.run([orca, "orchestration"] + args, capture_output=True, text=True, timeout=30)
+    r = subprocess.run([orca, "orchestration"] + args, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
     try: return json.loads(r.stdout).get("result", {})
     except Exception: return {}
 def emit(kind, repo, run, task, actor="system", data="{}"):
     subprocess.run([tc, "event", kind, "--repo", repo] + (["--run-id", run] if run else [])
                    + (["--task-id", task] if task else []) + ["--actor", actor, "--data", data],
-                   capture_output=True, text=True)
+                   capture_output=True, text=True, encoding="utf-8", errors="replace"
 seen = set()
 try:
     for l in open(ev_path, encoding="utf-8"):
