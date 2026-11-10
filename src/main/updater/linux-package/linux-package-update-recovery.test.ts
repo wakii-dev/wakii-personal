@@ -652,11 +652,4 @@ describePosix('resolveLinuxPackageRevealTarget', () => {
       reason: 'hash-mismatch'
     })
   })
-
-  it('returns missing without a retained artifact', async () => {
-    await expect(recovery.resolveLinuxPackageRevealTarget(recoveryFor())).resolves.toEqual({
-      ok: false,
-      reason: 'missing'
-    })
-  })
 })

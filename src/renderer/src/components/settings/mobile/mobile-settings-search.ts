@@ -48,12 +48,12 @@ export const getMobileOverviewSearchEntry = createLocalizedCatalog((): SettingsS
 export const getMobileSidebarShortcutSearchEntry = createLocalizedCatalog(
   (): SettingsSearchEntry => ({
     title: translate(
-      'auto.components.settings.mobile.settings.search.1de96ec8a6',
-      'Show Wakii Mobile Button'
+      'auto.components.settings.mobile.settings.search.b305668a18',
+      'Show Orca Mobile button'
     ),
     description: translate(
       'auto.components.settings.mobile.settings.search.682293cadf',
-      'Show the Wakii Mobile button at the top of the left sidebar.'
+      'Show the Orca Mobile button at the top of the left sidebar.'
     ),
     keywords: [
       ...translateSearchKeyword(

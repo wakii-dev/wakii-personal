@@ -428,6 +428,24 @@
         "imported_other": "已為 {{domains}} 匯入 {{count}} 個 Cookie。請重新載入頁面以使用這些 Cookie。",
         "failed": "Cookie 匯入失敗：{{reason}}"
       }
+    },
+    "passwords": {
+      "savePrompt": {
+        "open": "儲存密碼提示",
+        "updateTitle": "更新密碼？",
+        "saveTitle": "儲存密碼？",
+        "username": "使用者名稱",
+        "password": "密碼",
+        "never": "永不儲存此網站的密碼",
+        "notNow": "暫時不要",
+        "update": "更新",
+        "save": "儲存"
+      },
+      "fill": {
+        "noUsername": "（沒有使用者名稱）",
+        "title": "已儲存的登入資料",
+        "otherLogins": "此網站的其他登入資料"
+      }
     }
   },
   "editor": {
@@ -544,7 +562,8 @@
         "restartingAdministrator": "正在重新啟動…",
         "openManageSessions": "開啟管理工作階段",
         "administratorSearchDescription": "檢視 Wakii 的 Windows 權限，或經系統管理員核准後重新啟動。",
-        "administratorApproval": "Windows 將要求核准。請使用您常用的帳戶。"
+        "administratorApproval": "Windows 將要求核准。請使用您常用的帳戶。",
+        "10aafff216": "開啟管理工作階段"
       }
     },
     "appearance": {
@@ -586,7 +605,8 @@
           "menuBar": "選單列",
           "statusItem": "狀態項",
           "activity": "活動"
-        }
+        },
+        "026624e2ec": "顯示選單列圖示"
       },
       "chat": {
         "fontFamily": "字型",
@@ -950,13 +970,15 @@
     "editorFormatOnSave": {
       "title": "儲存時格式化",
       "description": "在手動儲存和自動儲存前格式化文字。請在設定 > 專案中設定格式化工具指令。預設為關閉。",
-      "keywords": "格式化工具 儲存時格式化 prettier biome gofmt"
+      "keywords": "格式化工具 儲存時格式化 prettier biome gofmt",
+      "47b45a6179": "儲存時格式化"
     },
     "editorInsertFinalNewline": {
       "title": "插入結尾換行符號",
       "description": "儲存非空的程式碼檔案時，若結尾沒有換行符號，則加入一個。預設為關閉。",
       "keywordNewline": "換行",
-      "keywordEndOfFile": "檔案結尾"
+      "keywordEndOfFile": "檔案結尾",
+      "62aa3336d9": "插入結尾換行符號"
     },
     "repositoryFormatter": {
       "title": "格式化工具指令",
@@ -967,7 +989,8 @@
       "save": "儲存格式化工具",
       "commandHelp": "在檔案所在主機的工作區根目錄中執行。從 stdin 讀取緩衝區，且只能將格式化後的文字輸出到 stdout。使用 ${file} 或 ${relativeFile} 表示路徑。引數會直接傳遞，不經由 shell。請勿使用 --write。留空即可在此專案中停用。",
       "include": "包含的 glob（每行一個）",
-      "includeHelp": "比對相對於工作區根目錄的路徑。沒有相符的 glob 時不會格式化。* 和 ** 會略過以點開頭的名稱；請明確列出，例如 .github/**/*.yml。若要使用此指令，請在一般 > 編輯器中啟用「儲存時格式化」。"
+      "includeHelp": "比對相對於工作區根目錄的路徑。沒有相符的 glob 時不會格式化。* 和 ** 會略過以點開頭的名稱；請明確列出，例如 .github/**/*.yml。若要使用此指令，請在一般 > 編輯器中啟用「儲存時格式化」。",
+      "710343e374": "格式化工具指令"
     }
   },
   "menu": {
@@ -1003,7 +1026,7 @@
     "selectAll": "全選",
     "quitAndStopAllSessions": "完全結束...",
     "quitAndStopAllSessionsTooltip": "同時停止所有終端機工作階段，包括執行中的代理程式。一般的「結束」會讓這些工作階段繼續執行，以便 Wakii 下次啟動時重新連線。",
-    "exploreWakii": "探索 Wakii"
+    "exploreOrca": "探索 Wakii"
   },
   "tray": {
     "openWakii": "開啟 Wakii",
@@ -1013,7 +1036,7 @@
     },
     "activityWaiting": "Wakii - 活動等待中",
     "activityWaitingSuffix": "活動等待中",
-    "openWakii": "開啟 Wakii"
+    "openOrca": "開啟 Wakii"
   },
   "worktreeJumpPalette": {
     "goToWebsite": "前往 {{value0}}",
@@ -2564,8 +2587,8 @@
         "skipForNow": "暫時略過",
         "skipCommands": "略過指令",
         "connectProject": "連線至 {{name}}",
-        "addRemoteWakiiServer": "新增遠端 Wakii 伺服器",
-        "addRemoteWakiiServerHint": "配對另一個 Wakii 執行環境"
+        "addRemoteOrcaServer": "新增遠端 Wakii 伺服器",
+        "addRemoteOrcaServerHint": "配對另一個 Wakii 執行環境"
       },
       "NewWorkspaceComposerModal": {
         "createWorktree": "建立工作樹",
@@ -3216,7 +3239,8 @@
           "statusDownloading": "正在下載更新",
           "statusDownloaded": "更新已準備就緒，可安裝",
           "statusError": "更新錯誤"
-        }
+        },
+        "b3b02a9d84": "重試"
       },
       "WorktreeJumpPalette": {
         "ac037cfac2": "移動",
@@ -4173,6 +4197,10 @@
           },
           "WslHostUnavailableBanner": {
             "turnOn": "開啟"
+          },
+          "RemoteViewportHeldChip": {
+            "sizedElsewhere": "已依其他視窗調整大小",
+            "fitHere": "在此調整"
           }
         }
       },
@@ -4980,6 +5008,9 @@
             "accounts": "已儲存的 Antigravity 帳戶",
             "readAgo": "讀取於 {{time}}",
             "notRead": "用量未知：尚未讀取"
+          },
+          "InlineUsageBars": {
+            "resetsAt": "將於 {{when}} 重設"
           }
         }
       },
@@ -5366,7 +5397,7 @@
         },
         "SkillUpdateRow": {
           "replaceWithWakii": "以 Wakii 的副本取代（保留備份）",
-          "replaceWithWakii": "以 Wakii 的副本取代（保留備份）"
+          "replaceWithOrca": "以 Wakii 的副本取代（保留備份）"
         },
         "SkillFreshnessStatusPill": {
           "updateAvailable": "有可用更新",
@@ -5877,7 +5908,10 @@
           "69f5b5380d": "複製中...",
           "cloneOnHostDescription": "輸入 Git URL，並選擇要在 {{value0}} 上複製到的位置。",
           "cloneParentFolder": "父資料夾",
-          "remoteCloneParentPlaceholder": "/home/user/projects"
+          "remoteCloneParentPlaceholder": "/home/user/projects",
+          "cloneFolderName": "資料夾名稱",
+          "cloneFolderTakenByRepo": "此資料夾中的「{{value0}}」已是另一個儲存庫，因此這次複製需要使用獨立的資料夾。",
+          "cloneFolderNotEmpty": "此資料夾中已存在「{{value0}}」，因此這次複製需要使用獨立的資料夾。"
         },
         "AutoRenameFailedDialog": {
           "aed1623b1e": "關閉",
@@ -5913,7 +5947,9 @@
           "removeSingleGit": "從 git 移除 <target/>，並刪除其工作區資料夾。",
           "removeWithChildrenFolder_other": "從 Wakii 移除 <target/> 和 <descendants>{{count}} 個子工作區</descendants>。磁碟上的專案資料夾不會被刪除。",
           "removeWithChildrenMixed_other": "從 Wakii 移除 <target/> 和 <descendants>{{count}} 個子工作區</descendants>。Git 工作樹也會從 git 和磁碟中移除；資料夾工作區只會移除 Wakii 中的工作區項目。",
-          "removeWithChildrenGit_other": "從 git 移除 <target/> 和 <descendants>{{count}} 個子工作區</descendants>，並刪除其工作區資料夾。"
+          "removeWithChildrenGit_other": "從 git 移除 <target/> 和 <descendants>{{count}} 個子工作區</descendants>，並刪除其工作區資料夾。",
+          "removeSingleFolderFromOrca": "將其從 Wakii 中移除。磁碟上的資料夾會保留。",
+          "deleteSingleWorktreeAndBranch": "刪除工作樹及其分支（未合併的分支會保留）。"
         },
         "DeleteWorktreeDirtyChangeHint": {
           "showLoadedPaths": "顯示已載入的路徑",
@@ -5923,7 +5959,10 @@
           "changeCount_one": "{{count}} 項未提交或未追蹤的變更",
           "changeCount_other": "{{count}} 項未提交或未追蹤的變更",
           "changes": "未提交或未追蹤的變更",
-          "moreLoadedPaths_other": "以及另外 {{count}} 個已載入的路徑"
+          "moreLoadedPaths_other": "以及另外 {{count}} 個已載入的路徑",
+          "changesLost_one": "{{count}} 項未提交的變更將遺失",
+          "changesLost_other": "{{count}} 項未提交的變更將遺失",
+          "uncountedChangesLost": "未提交的變更將遺失"
         },
         "DeleteWorktreeLineageNotice": {
           "a940f3c96e": "子工作區將被刪除",
@@ -6364,7 +6403,7 @@
           "cliStartupAgent": "以 {{value0}} 啟動",
           "cliCreated": "由 Wakii CLI 建立",
           "linkedJira": "已關聯 Jira {{value0}}",
-          "openInWakiiBrowser": "在 Wakii 瀏覽器中開啟"
+          "openInOrcaBrowser": "在 Wakii 瀏覽器中開啟"
         },
         "WorktreeCardMetadataStatusBadges": {
           "fe188062a1": "狀態：開放",
@@ -6417,7 +6456,15 @@
           "deleteWorktree": "刪除工作樹",
           "sleepWithDescendants": "連同所有下層工作區一起進入睡眠 ({{value0}})",
           "sleepWithDescendantsDescription": "關閉此工作區及其所有下層工作區中使用中的面板以釋放記憶體和 CPU。",
-          "deleteWithDescendants": "連同所有下層工作區一起刪除…"
+          "deleteWithDescendants": "連同所有下層工作區一起刪除…",
+          "sleepThisWorkspace": "此工作區",
+          "sleepDescendantsOption": "連同下層工作區 ({{value0}})",
+          "editDetails": "編輯詳細資料…",
+          "copySubmenu": "複製",
+          "copyPathOption": "路徑",
+          "copyNameOption": "工作樹名稱",
+          "lineageSubmenu": "父層與子層",
+          "projectGroupSubmenu": "專案群組"
         },
         "WorktreeList": {
           "7a8b9c0d1e": "需要更新",
@@ -6920,8 +6967,8 @@
           "pairingHelpShareComputer": "在另一台電腦的「設定 → 遠端 Wakii 伺服器 → 共用此電腦」中建立。",
           "sshImportSynced_other": "已將 {{count}} 個主機新增至 Wakii。",
           "sshConfigPickerInvalidResponse": "SSH 設定主機回應無效",
-          "nameInWakii": "Wakii 中的名稱",
-          "sshConfigPickerInWakii": "在 Wakii"
+          "nameInOrca": "Wakii 中的名稱",
+          "sshConfigPickerInOrca": "在 Wakii"
         },
         "ForgetSshWorkspaceDialog": {
           "ghostBody": "{{host}} 不再是已儲存的 SSH 主機，因此此工作區不再連線到活躍主機。只能從 Wakii 中移除 — 遠端檔案和分支保持不變。",
@@ -7116,7 +7163,7 @@
         "repoHeaderProjectActions": {
           "hideNonWakiiWorktrees": "隱藏非 Wakii 工作樹",
           "showHiddenWorktrees": "顯示隱藏的工作樹",
-          "hideNonWakiiWorktrees": "隱藏非 Wakii 工作樹"
+          "hideNonOrcaWorktrees": "隱藏非 Wakii 工作樹"
         },
         "useWorktreeCardLinkedDetails": {
           "issueUnavailable": "無法取得議題詳細資訊",
@@ -7176,7 +7223,7 @@
           "running": "執行中",
           "idle": "閒置"
         },
-        "WakiiYamlTrustDialog": {
+        "OrcaYamlTrustDialog": {
           "f3e2b868fb": "執行鉤子",
           "43b7bec4cd": "不執行",
           "setupChangedTitle": "{{repo}} 的設定指令碼已變更 — 執行新版本？",
@@ -7278,7 +7325,8 @@
                 "to": {
                   "date": {
                     "setting": {
-                      "f8bda25f29": "保持本機 main 最新"
+                      "f8bda25f29": "保持本機 main 最新",
+                      "f4c23aee76": "保持本機 main 最新"
                     }
                   }
                 }
@@ -7429,11 +7477,20 @@
               "placeholder": "留空以使用 /connect 儲存的金鑰或 OPENCODE_API_KEY",
               "help": "用於在狀態列中顯示 OpenCode Go 用量。下方的工作階段 Cookie 僅供舊版控制台 (OpenCode Black) 帳戶使用。",
               "checking": "檢查中…",
-              "unavailable": "無法取得狀態"
+              "unavailable": "無法取得狀態",
+              "9447604f08": "OpenCode Go API 金鑰"
             }
           },
           "remoteScopeLocalAccountsKeptHostPicker": "在此桌面上管理的帳戶保持不變。請在設定頂端的「主機」選單中選擇「本機」以檢視它們。",
-          "apiKeyUpdateFailed": "MiniMax API 金鑰更新失敗。"
+          "apiKeyUpdateFailed": "MiniMax API 金鑰更新失敗。",
+          "91a1b78e67": "帳戶位置",
+          "699680a328": "移除帳戶",
+          "89b9a151c3": "Claude 帳戶",
+          "bd16d363ed": "Codex 帳戶",
+          "4d274a02f0": "OpenCode Go 工作階段 Cookie",
+          "4d41177f74": "MiniMax 工作階段 Cookie",
+          "7e9977b560": "新增帳戶",
+          "109431f707": "OpenCode Go 工作區 ID"
         },
         "AdvancedPane": {
           "40b29e0bf3": "重新啟動",
@@ -7467,7 +7524,7 @@
           "runCommandDescription": "按 Enter 執行命令。",
           "4c05b9d7cb": "正在準備設定終端機。",
           "setupCommandFailed": "設定命令已結束，結束代碼為 {{value0}}。重試成功後，此錯誤將會清除。",
-          "replaceWithWakiiCopy": "替換為 Wakii 的副本"
+          "replaceWithOrcaCopy": "替換為 Wakii 的副本"
         },
         "AgentsPane": {
           "d83834f5e6": "正在偵測已安裝的代理程式…",
@@ -7504,7 +7561,9 @@
           "codexSessionSourceInfo": "關於匯入 Codex 歷史記錄",
           "codexSessionSourceTooltip": "Wakii 在隔離的主目錄中執行 Codex。將此項指向您現有的 Codex 主目錄以匯入工作階段歷史記錄。留空則使用 ~/.codex。",
           "storedDefaultUndetected": "已儲存為預設值，但目前未偵測到",
-          "noAgentsDetected": "未偵測到代理程式。若已安裝代理程式，可能是偵測作業逾時。"
+          "noAgentsDetected": "未偵測到代理程式。若已安裝代理程式，可能是偵測作業逾時。",
+          "9f30095d49": "代理程式權限",
+          "3bddd54c9e": "預設代理程式"
         },
         "AppIconSelector": {
           "d5a112dc9b": "下一個圖示",
@@ -7541,7 +7600,10 @@
             "tintColorDescription": "混入左側邊欄表面的顏色。",
             "tintOpacity": "色調強度",
             "tintOpacityDescription": "控制色調混入側邊欄的強度。",
-            "tintDescription": "讓左側邊欄保持預設或套用色調。若要跟隨終端機，請將淺色或深色主題設為「與終端機一致」。"
+            "tintDescription": "讓左側邊欄保持預設或套用色調。若要跟隨終端機，請將淺色或深色主題設為「與終端機一致」。",
+            "fcc653abee": "左側邊欄外觀",
+            "df205a675e": "色調強度",
+            "ba1d9a0607": "側邊欄色調"
           },
           "interfaceDefaultFont": "預設字型",
           "terminalDefaultFont": "預設字型",
@@ -7554,7 +7616,19 @@
           "showPinnedWorktreesInGroups": {
             "title": "也在原來的清單中顯示已固定的工作樹",
             "description": "已固定的工作樹會保留在「已固定」中，同時也顯示在全部、專案、狀態和 PR 中。"
-          }
+          },
+          "e0f9902e18": "顯示任務按鈕",
+          "7e958ee950": "顯示 Git 忽略的檔案",
+          "173edfb768": "使用者介面縮放",
+          "907888cd09": "應用程式圖示",
+          "8e374ce9a3": "檔案瀏覽器",
+          "3a5d06686d": "狀態列",
+          "7be0027489": "顯示自動化按鈕",
+          "8063dd3b6b": "標題列應用程式名稱",
+          "d2b4ddbea0": "顯示 Wakii Mobile 按鈕",
+          "657a7230a2": "IDE 字型",
+          "95a5581f66": "關閉時最小化到系統匣",
+          "e90c5d745a": "視窗和側邊欄"
         },
         "AutoRenameBranchFromWorkSetting": {
           "1626524572": "Nautilus",
@@ -7590,14 +7664,16 @@
         },
         "BrowserDefaultZoomSetting": {
           "265597101f": "預設縮放",
-          "siteDefault": "適用於尚未個別調整縮放比例的網站。"
+          "siteDefault": "適用於尚未個別調整縮放比例的網站。",
+          "f3d989184e": "預設縮放"
         },
         "BrowserHomePageSetting": {
           "d4ddcd0056": "儲存",
           "37a30c5bfd": "https://google.com",
           "c6cbd1c105": "首頁已儲存。",
           "6a37540f4b": "建立新瀏覽器分頁時開啟的 URL。留空以開啟空白分頁。",
-          "70224e37b1": "預設首頁"
+          "70224e37b1": "預設首頁",
+          "9b9df9fe19": "預設首頁"
         },
         "BrowserPane": {
           "81ff774667": "取消",
@@ -7621,7 +7697,13 @@
           "7b225c78f5": "在位址列中輸入非 URL 文字時使用的搜尋引擎。",
           "64898ecdab": "建立",
           "7b649a578a": "建立中…",
-          "4399c77caa": "預設"
+          "4399c77caa": "預設",
+          "bc44903d30": "工作階段和 Cookie",
+          "7a366a05e1": "連結路由",
+          "549f28cf10": "新增設定檔",
+          "e25fd16b91": "預設搜尋引擎",
+          "ddd634b250": "工作階段和 Cookie",
+          "f36182ff2f": "新的瀏覽器設定檔"
         },
         "BrowserProfileRow": {
           "8e636cae25": "已刪除設定檔「{{value0}}」。",
@@ -7633,15 +7715,19 @@
           "b4c167764d": "已從檔案將 {{value0}} 個 Cookie 匯入到 {{value1}}。",
           "a3f8c2d1e0b4": "已從 {{value1}} ({{value2}}) 匯入 {{value0}} 個 Cookie 到 {{value3}}。",
           "b4e9d3f2a1c5": "已從 {{value1}} 匯入 {{value0}} 個 Cookie 到 {{value2}}。",
-          "c5a273a809": "從 {{value0}}"
+          "c5a273a809": "從 {{value0}}",
+          "80bffd32bf": "匯入 Cookie",
+          "bd7d68f138": "從檔案..."
         },
         "BrowserUseComputerUseNotice": {
           "15b5e680ba": "開啟電腦使用",
           "79209b37b9": "如果 cookie 匯入不合適，「電腦使用」可以控制本機應用程式，並可視情況使用瀏覽器現有的已登入工作階段。安裝電腦使用技能； macOS 還需要隱私權限。",
-          "333984cf90": "使用現有的瀏覽器工作階段"
+          "333984cf90": "使用現有的瀏覽器工作階段",
+          "9895ed44de": "開啟電腦使用"
         },
         "BrowserUseEnableSwitch": {
-          "aea3f45349": "啟用代理程式使用瀏覽器"
+          "aea3f45349": "啟用代理程式使用瀏覽器",
+          "ce4d6f80d8": "啟用代理程式使用瀏覽器"
         },
         "BrowserUseExamples": {
           "1199258ace": "複製",
@@ -7669,7 +7755,11 @@
           "0462565413": "重新匯入",
           "8f2675c2f3": "已從檔案匯入 {{value0}} 個 Cookie。",
           "5301857d88": "從 {{value0}}",
-          "finishSteps": "讓程式設計代理程式使用你的登入狀態操作此瀏覽器。請完成以下步驟。"
+          "finishSteps": "讓程式設計代理程式使用你的登入狀態操作此瀏覽器。請完成以下步驟。",
+          "b3e79d1c51": "匯入瀏覽器 Cookie",
+          "507fdae102": "代理程式使用瀏覽器",
+          "4ab048c0b8": "從檔案...",
+          "4451b3c0a6": "安裝瀏覽器使用技能"
         },
         "BrowserUseSkillStep": {
           "0871b6998d": "使代理程式能夠在 Wakii 瀏覽器中導覽和驗證頁面。",
@@ -7708,7 +7798,8 @@
           "installFailureConflictRemedy": "如果不再需要，請刪除 {{value0}} 並重新註冊。",
           "6f894ef9c2": "在 Finder 中顯示",
           "cbe55e4d48": "在檔案總管中顯示",
-          "9fd4023db0": "在檔案總管中顯示"
+          "9fd4023db0": "在檔案總管中顯示",
+          "71e5d9feae": "在檔案總管中顯示"
         },
         "CliSkillRuntimeSetup": {
           "c47127f222": "WSL 預設值"
@@ -7841,7 +7932,14 @@
           "connectionTestAction": "測試連線",
           "appStatus": "應用程式： ",
           "terminalHostStatus": "終端機主機： ",
-          "terminalHostRecovery": "如果終端機無法讀取受保護的檔案，請儲存其工作並在「終端機」→「管理工作階段」中將其關閉。如果新終端機也受到影響，請重新啟動背景常駐程式；重新啟動會關閉其目前的終端機。"
+          "terminalHostRecovery": "如果終端機無法讀取受保護的檔案，請儲存其工作並在「終端機」→「管理工作階段」中將其關閉。如果新終端機也受到影響，請重新啟動背景常駐程式；重新啟動會關閉其目前的終端機。",
+          "28350e590b": "觸發提示",
+          "e2596159f6": "請求存取權限",
+          "78b1e0b9d4": "區域網路",
+          "a162df27d5": "測試連線",
+          "91f887e323": "USB 裝置",
+          "b8cd05701d": "開啟設定",
+          "515baa0f5c": "螢幕錄製"
         },
         "ExperimentalPane": {
           "a20d5ea365": "在終端機響鈴或代理程式完成事件後，持續醒目顯示該窗格，直到您與該窗格互動。我們仍在調整提示方式，此功能目前為實驗性功能。",
@@ -7906,7 +8004,13 @@
           "41eb95f7f0": "顯示浮動工作區按鈕和面板。",
           "5136813663": "啟用浮動工作區",
           "37df688d6f": "啟用浮動工作區並選擇新分頁的開始位置。",
-          "1f67f39384": "浮動工作區"
+          "1f67f39384": "浮動工作區",
+          "172d1d75c3": "啟用浮動工作區",
+          "2374e81dd8": "浮動工作區",
+          "73ac917638": "浮動按鈕",
+          "7cedc178d6": "終端機目錄",
+          "b9c2a85346": "切換按鈕位置",
+          "dd7eb9270a": "狀態列"
         },
         "AgentCacheTimerSection": {
           "05de84a104": "1 小時",
@@ -7918,7 +8022,10 @@
           "9c20253679": "在 Claude 代理程式閒置後顯示倒數計時。",
           "fe590653c1": "Claude 會快取對話以降低成本。閒置過久後快取會過期，下一則訊息將以更高成本重新傳送完整上下文。此倒數計時可幫助您瞭解何時繼續。",
           "a137f8854d": "提示詞快取計時器",
-          "80c454e8a6": "請將此設為與供應商的快取 TTL 相同的時間。"
+          "80c454e8a6": "請將此設為與供應商的快取 TTL 相同的時間。",
+          "915265188a": "提示詞快取計時器",
+          "988e060497": "快取計時器",
+          "eec81ddfee": "計時器持續時間"
         },
         "GeneralEditorSettingsSection": {
           "f80603d293": "在所有 Markdown 檢視中顯示 Markdown 筆記控制元件，並在代理程式交接操作中包含這些筆記。",
@@ -7954,7 +8061,17 @@
           "7ddd66fede": "編輯器自動換行",
           "9b18de6eea": "在檔案編輯器中自動換行長行，而無需水平捲動。",
           "collapseUnchangedTitle": "折疊未變更的區域",
-          "collapseUnchangedDescription": "在檔案差異中僅顯示變更的行及少量周圍內容，其餘部分隱藏在可展開的區塊中。「檢視所有變更」的差異一律以這種方式折疊。"
+          "collapseUnchangedDescription": "在檔案差異中僅顯示變更的行及少量周圍內容，其餘部分隱藏在可展開的區塊中。「檢視所有變更」的差異一律以這種方式折疊。",
+          "a37865966c": "自動儲存檔案",
+          "8b3f8e6b83": "Markdown 審查筆記",
+          "89ba15b474": "自動儲存延遲",
+          "75e326278e": "編輯器自動換行",
+          "a0361dfb05": "Markdown 拼字檢查（格式化文字）",
+          "3f63d16992": "預設差異檔案樹",
+          "b11d620d45": "預設差異檢視",
+          "0971ef5c63": "差異顯示空白",
+          "916c5582f2": "折疊未變更的區域",
+          "6f33c2a32f": "差異自動換行"
         },
         "AdvancedNetworkSettingsSection": {
           "3e431564b5": "localhost, 127.0.0.1, *.internal",
@@ -7969,7 +8086,9 @@
           "nodeDistMirrorLabel": "Node.js 下載鏡像站",
           "nodeDistMirrorPlaceholder": "https://mirror.example.com/nodejs/dist",
           "nodeDistMirrorDescription": "選填。Wakii 在 SSH 和 WSL 伺服器上安裝 Node 時，會優先使用此 nodejs.org/dist 鏡像站。每個檔案仍會依 Wakii 預期的發行版本進行驗證。",
-          "configureProxy": "設定代理"
+          "configureProxy": "設定代理",
+          "f8ec545b7c": "HTTP 代理",
+          "abbc3efa4a": "代理繞過規則"
         },
         "GeneralPane": {
           "editor_preview_tabs": "瀏覽檔案時重複使用預覽分頁",
@@ -8010,7 +8129,10 @@
           "f40d88390d": "您使用的是最新版本。",
           "31fd7150cf": "正在檢查更新...",
           "d69a09b672": "啟動時會自動檢查更新。",
-          "e3b9d21c07": "可用。透過系統套件管理員更新 Wakii — Wakii 無法自行安裝此版本。"
+          "e3b9d21c07": "可用。透過系統套件管理員更新 Wakii — Wakii 無法自行安裝此版本。",
+          "6d27bd46e3": "檢查更新",
+          "857ca887da": "下載更新（",
+          "c0a8f827c7": "重新啟動以更新（"
         },
         "GeneralWorkspaceSettingsSection": {
           "3d538a98f7": "選擇工作區「開啟方式」選單中可用的應用程式。",
@@ -8032,7 +8154,13 @@
           "fb29a73a17": "在刪除共用成品並斷開其公開連結之前顯示確認對話方塊。",
           "bf46474e33": "在刪除共用成品之前顯示確認訊息。任何持有其公開連結的人都會失去存取權限。",
           "externalWorktrees": "外部工作樹",
-          "externalWorktreesDescription": "選擇此主機預設要顯示哪些在 Wakii 外建立的工作樹。"
+          "externalWorktreesDescription": "選擇此主機預設要顯示哪些在 Wakii 外建立的工作樹。",
+          "ad65d146f6": "在應用程式中開啟",
+          "2ffd7c4fc8": "刪除成品前詢問",
+          "a8ce626e4b": "巢狀工作區",
+          "c2d4beaf3a": "刪除工作區之前詢問",
+          "9d0ef6a2a6": "工作區目錄",
+          "3ae2a59ce9": "刪除自動化之前詢問"
         },
         "GhosttyImportModal": {
           "9d3e56ca36": "套用變更",
@@ -8047,7 +8175,8 @@
           "d2f33670a9": "從 Ghostty 匯入",
           "273e7e81fe": "設定檔",
           "1f744a72f4": "設定檔",
-          "e4bda7ce6f": "在此系統上未找到 Ghostty 設定檔。"
+          "e4bda7ce6f": "在此系統上未找到 Ghostty 設定檔。",
+          "9759d2dfa2": "套用變更"
         },
         "WarpThemeImportModal": {
           "title": "從 Warp 匯入",
@@ -8073,7 +8202,10 @@
           "cancel": "取消",
           "import_theme_one": "匯入 {{value0}} 個主題",
           "import_theme_other": "匯入 {{value0}} 個主題",
-          "import_themes": "匯入主題"
+          "import_themes": "匯入主題",
+          "1bceb1553d": "匯入主題",
+          "00aaf588da": "選擇資料夾",
+          "77f3e3d390": "選擇檔案"
         },
         "useWarpThemeImport": {
           "unknown_error": "未知錯誤",
@@ -8126,7 +8258,14 @@
           "jiraIssueKeyCasingTitle": "Jira 鍵大小寫",
           "jiraIssueKeyCasingDescription": "Wakii 為新的 Jira 關聯工作區建議的工作區和分支名稱中 Jira 議題鍵的大小寫，例如使用 PROJ-123-fix-login 而非 proj-123-fix-login。現有工作區和你輸入的名稱絕不會更改。",
           "jiraIssueKeyCasingLowercase": "小寫",
-          "jiraIssueKeyCasingPreserve": "大寫鍵"
+          "jiraIssueKeyCasingPreserve": "大寫鍵",
+          "d12c81a103": "Git 使用者名稱",
+          "53a0daed73": "原始碼控制分組順序",
+          "7826f35f63": "分支前綴",
+          "f2765fbbf6": "GitLab API 預算",
+          "8cdbaf4b03": "Jira 鍵大小寫",
+          "fdbcd676b0": "GitHub API 預算",
+          "074f7aa0d6": "預設對比基準"
         },
         "HiddenExperimentalGroup": {
           "7c4e18d2f6": "在本機上啟用粗體顯示異常的擷取手勢：{{samplingShortcut}} 啟動密集取樣；{{captureShortcut}} 將窗格診斷資料擷取至磁碟。",
@@ -8135,7 +8274,8 @@
         },
         "InputPane": {
           "db15068196": "在 Linux 和 macOS 上預設啟用。 Linux 使用系統選擇剪貼簿；其他平台使用私有緩衝區。",
-          "ad31c3c5fb": "按一下滑鼠中鍵從所選內容貼上"
+          "ad31c3c5fb": "按一下滑鼠中鍵從所選內容貼上",
+          "dc26974909": "按一下滑鼠中鍵從所選內容貼上"
         },
         "IntegrationsPane": {
           "3ba07f933b": "連線至議題追蹤器，讓 Wakii 能瀏覽任務，並使用關聯的上下文啟動工作區。",
@@ -8163,7 +8303,11 @@
           "1c2be2b2c6": "在 Wakii 中編輯檔案",
           "c5886a31cc": "無法開啟外部編輯器。",
           "cdf794f46d": "鍵繫結檔案不可用。",
-          "dd532a01ce": "無法在 Wakii 中開啟鍵繫結。"
+          "dd532a01ce": "無法在 Wakii 中開啟鍵繫結。",
+          "ad58206841": "在 Wakii 中編輯檔案",
+          "c322555264": "在檔案管理員中顯示",
+          "5b639aea5c": "從磁碟重新載入",
+          "4bfe7a2e43": "使用預設應用程式開啟"
         },
         "ManageSessionKillDialog": {
           "6bf4627168": "取消",
@@ -8187,7 +8331,8 @@
           "8dbd96b463": "無法終止工作階段。",
           "0735b7a586": "無法終止工作階段 — 它可能已經結束。",
           "bfba05dccd": "已終止工作階段。",
-          "c535cbdd09": "無法載入工作階段。"
+          "c535cbdd09": "無法載入工作階段。",
+          "0e07cc838b": "管理工作階段"
         },
         "McpConfigFileRow": {
           "b145eb6009": "環境：",
@@ -8205,7 +8350,8 @@
           "82436439eb": "新增 MCP 設定檔",
           "0a5c1ead54": "建立空設定檔",
           "detectedServers_one": "已偵測到 {{detected}} 個 · {{count}} 個伺服器",
-          "detectedServers_other": "已偵測到 {{detected}} 個 · {{count}} 個伺服器"
+          "detectedServers_other": "已偵測到 {{detected}} 個 · {{count}} 個伺服器",
+          "283bebb198": "MCP 設定檔"
         },
         "MobileEmulatorAgentControlRow": {
           "8af7a8bc38": "命令會作用於目前工作樹中使用中的模擬器。座標會正規化至 0..1 範圍。",
@@ -8213,7 +8359,8 @@
           "d94ca6a623": "使代理程式能夠使用 Wakii CLI 命令，包括手機模擬器控制。",
           "67e19ee03c": "Wakii CLI 技能",
           "ff4b7e65d6": "讓程式開發代理程式使用 Wakii CLI 命令控制使用中的手機模擬器。",
-          "2a674aa810": "代理程式控制手機模擬器"
+          "2a674aa810": "代理程式控制手機模擬器",
+          "10243e70ff": "代理程式控制手機模擬器"
         },
         "MobileEmulatorExamples": {
           "edf13dd03b": "複製",
@@ -8243,7 +8390,10 @@
           "0a452d4d3b": "偵測到 {{value0}} 個模擬器裝置。",
           "143961d031": "預設裝置",
           "f62a1bb759": "偵測到裝置後，Wakii 會自動選擇一個模擬器裝置。",
-          "b2fd62ea75": "新模擬器分頁和代理程式附加命令使用的預設裝置。自動選擇會優先使用已在執行的裝置。"
+          "b2fd62ea75": "新模擬器分頁和代理程式附加命令使用的預設裝置。自動選擇會優先使用已在執行的裝置。",
+          "d2d8632e0d": "手機模擬器",
+          "b1e5af97e9": "啟用手機模擬器",
+          "fd698d2d47": "代理程式控制手機模擬器"
         },
         "MobileNetworkInterfaceSection": {
           "b2c384cfd6": "沒有找到介面"
@@ -8277,7 +8427,8 @@
           "5e2c7a1f84": "當您在手機上使用終端機時，Wakii 會將其縮小以適合您的手機螢幕。當您關閉應用程式或切換離開時，此設定可控制終端機要保持手機尺寸（讓互動式 CLI 工具不會重新排版），還是調整回桌面尺寸。您隨時可以使用橫幅上的「還原」或「全部還原」來手動調整大小。",
           "codeRefreshesAutomatically": "配對碼會自動重新整理。複製的配對碼最多可使用 10 分鐘。",
           "legacyEncryption": "使用舊版加密。請在此裝置上更新 Wakii 應用程式。",
-          "olderPairingMethod": "使用較舊的配對方式。請更新這支手機上的 Wakii App。"
+          "olderPairingMethod": "使用較舊的配對方式。請更新這支手機上的 Wakii App。",
+          "5f539ff331": "配對裝置"
         },
         "MobileSettingsPane": {
           "b5a2ed83ff": "App Store",
@@ -8288,7 +8439,8 @@
           "174f4a3c6d": "透過手機控制終端機和代理程式。",
           "1de96ec8a6": "顯示 Wakii Mobile 按鈕",
           "682293cadf": "在左側邊欄頂部顯示 Wakii Mobile 按鈕。",
-          "d4f2b65f30": "在側邊欄中顯示 Wakii Mobile 按鈕。"
+          "d4f2b65f30": "在側邊欄中顯示 Wakii Mobile 按鈕。",
+          "49089c92b3": "顯示 Wakii Mobile 按鈕"
         },
         "NotificationsPane": {
           "906b4afebf": "傳送測試通知",
@@ -8319,7 +8471,16 @@
           "98d70fb261": "自訂通知聲音無法播放",
           "c83b05a055": "該系統不支援通知",
           "6e6df3a09a": "選擇自訂檔案",
-          "76e02467b8": "變更自訂檔案"
+          "76e02467b8": "變更自訂檔案",
+          "6bc7bd7b6e": "終端機響鈴",
+          "0acae1066d": "代理程式任務完成",
+          "3b77513cd0": "接收已隱藏工作區的通知",
+          "0b8141ed49": "變更自訂檔案",
+          "badd7ed4cf": "取得焦點時抑制通知",
+          "9c41a0d367": "啟用通知",
+          "f5b0498e1f": "傳送測試通知",
+          "b3c7207c8f": "通知聲音",
+          "38e3bbeb25": "選擇自訂檔案"
         },
         "OpenAiTranscriptionKeyDialog": {
           "fa83512e48": "儲存金鑰",
@@ -8329,7 +8490,11 @@
           "2f797018f0": "API 金鑰已設定",
           "16015322f9": "API 金鑰",
           "07ed3e512e": "僅當選擇 OpenAI 語音模型時，音訊才會傳送到 OpenAI。",
-          "439e91879e": "OpenAI 轉錄"
+          "439e91879e": "OpenAI 轉錄",
+          "bce1b6d18a": "儲存金鑰",
+          "be6c3f2eba": "清除金鑰",
+          "bf1ff9c891": "OpenAI 轉錄",
+          "c3dfb3840e": "API 金鑰"
         },
         "OpenAiTranscriptionSettingsRow": {
           "85c589cd61": "新增 API 金鑰",
@@ -8338,7 +8503,8 @@
           "3b0ab3fc0b": "已連線",
           "27e0cb656d": "OpenAI 轉錄",
           "893790e13b": "在選擇雲端語音轉文字模型之前新增 OpenAI API 金鑰。",
-          "b59b9b2b51": "已為雲端語音轉文字模型設定 API 金鑰。"
+          "b59b9b2b51": "已為雲端語音轉文字模型設定 API 金鑰。",
+          "ff28e99b54": "OpenAI 轉錄"
         },
         "OpenInMenuSetting": {
           "03b00b1f64": "自訂應用程式",
@@ -8355,7 +8521,8 @@
           "810ef39b56": "cursor",
           "3ebe650f74": "應用程式名稱",
           "3743ed080c": "設定命令",
-          "f79084947b": "新應用程式"
+          "f79084947b": "新應用程式",
+          "d686e15816": "在應用程式中開啟"
         },
         "OrchestrationPane": {
           "52e0634e2c": "要求協調代理程式使用編排功能，進行交接、工作樹移交，並依序或平行執行子代理程式。",
@@ -8370,7 +8537,8 @@
           "workerAutoReleaseTitle": "自動關閉已完成的工作代理程式",
           "workerAutoReleaseDescription": "除非選擇「保持開啟」，否則工作代理程式完成 2 分鐘後會關閉其終端機或聊天。如果它再次開始工作，完成後會重新計時 2 分鐘。",
           "workerAutoReleaseKeywordClose": "關閉",
-          "workerAutoReleaseKeywordRelease": "釋放"
+          "workerAutoReleaseKeywordRelease": "釋放",
+          "8a94078d05": "代理程式編排"
         },
         "OrchestrationSetupCard": {
           "e7d2a5146c": "使代理程式能夠透過 Wakii 交接上下文並協調工作。",
@@ -8452,13 +8620,15 @@
           "8d525e5f15": "已複製",
           "53b17a4b1b": "無法複製",
           "a9a564b7e7": "複製 {{value0}}",
-          "69a1441a21": "無可複製內容"
+          "69a1441a21": "無可複製內容",
+          "f8cf6fc086": "新增命令"
         },
         "RecentTabOrderControl": {
           "3b17c81ede": "分頁列順序",
           "6e6a3fcc61": "最近的",
           "7a546f2309": "分頁順序",
-          "a867a0889f": "最近或分頁列。"
+          "a867a0889f": "最近或分頁列。",
+          "b5cfdc0198": "分頁順序"
         },
         "RepositoryHooksSection": {
           "af49e2a19e": "該檔案存在，但 Wakii 找不到有效的 `scripts` 或 `issueCommand` 定義。",
@@ -8538,7 +8708,13 @@
           "issueCommandSharedDefault": "留空則使用 <yaml>orca.yaml</yaml> 中的存放庫預設值。",
           "issueCommandOptionalDefault": "留空則使用 <yaml>orca.yaml</yaml> 中的存放庫預設值（如果有）。",
           "commandSourceDescription": "當 <yaml>orca.yaml</yaml> 和本機命令同時存在時，選擇要執行哪些命令。",
-          "issueCommandWslStopped": "WSL 發行版 {{distro}} 已停止。請在其中開啟終端機以檢視或編輯此命令。"
+          "issueCommandWslStopped": "WSL 發行版 {{distro}} 已停止。請在其中開啟終端機以檢視或編輯此命令。",
+          "bfdb1266ce": "封存指令碼",
+          "1c17e751c4": "何時執行設定指令碼",
+          "da00f141c2": "自訂 GitHub 議題命令",
+          "88c6d1e54a": "命令來源",
+          "01bdba296f": "工作樹掛鉤",
+          "1ecf0b115a": "設定指令碼"
         },
         "RepositoryIconPicker": {
           "2b7d27b93c": "使用 {{value0}} 存放庫顏色",
@@ -8564,7 +8740,9 @@
           "868c5c9b56": "無法匯入存放庫圖示",
           "emojiTooLongForRepoIcon": "此表情符號無法用作存放庫圖示。",
           "currentEmojiSelection": "目前：{{value0}}",
-          "searchEmojiPlaceholder": "搜尋表情符號"
+          "searchEmojiPlaceholder": "搜尋表情符號",
+          "cc76342291": "使用 GitHub 頭像",
+          "43bf3709dd": "存放庫圖示"
         },
         "RepositoryPane": {
           "15a99d9b9f": "相對路徑從該專案根解析。",
@@ -8642,7 +8820,15 @@
           "show": "顯示",
           "hide": "隱藏",
           "externalWorktreesGlobal": "全域預設值：{{value0}}",
-          "useGlobal": "使用全域"
+          "useGlobal": "使用全域",
+          "07deadaa00": "顯示名稱",
+          "41ccd99b57": "專案執行環境",
+          "04eebebbea": "刪除專案",
+          "38df44846b": "預設工作樹基底",
+          "077dc18a4a": "使用全域",
+          "82733ff808": "可用主機",
+          "5ff7788414": "工作樹位置",
+          "e856e61455": "專案圖示"
         },
         "RepositorySourceControlAiActionRows": {
           "548a6e1281": "命令範本",
@@ -8679,7 +8865,8 @@
           "981eae7e14": "預設草稿"
         },
         "RepositorySourceControlAiSection": {
-          "71b003b62b": "原始碼控制 AI"
+          "71b003b62b": "原始碼控制 AI",
+          "112f3b934f": "原始碼控制 AI"
         },
         "RuntimeAccessGrantList": {
           "sshAccessCaveat": "在此撤銷存取權，無法阻止擁有此電腦 SSH 存取權限的人再次配對。若要阻止其存取，請移除其 SSH 存取權限。",
@@ -8747,7 +8934,9 @@
           "removeDefaultServerDescription": "此伺服器是新專案的預設主機。移除前，請在「新專案開啟位置」中選擇其他主機。現有主機工作階段不受影響。",
           "connectedNewProjectsHint": "已連線至 {{value0}}。若要預設在此建立新專案，請在「新專案開啟位置」中選擇此主機。",
           "removeDefaultServerBlocked": "此伺服器是新專案的預設主機。移除前，請在「新專案開啟位置」中選擇其他主機。",
-          "serverReplaced": "{{value0}} 不是此電腦配對的 Wakii 伺服器：Wakii 正以其他 SSH 使用者連線至主機，或其伺服器已重新安裝。請在此處開啟 ⋯ 選單並選擇「忘記…」，然後連線至 SSH 主機以配對目前的伺服器。"
+          "serverReplaced": "{{value0}} 不是此電腦配對的 Wakii 伺服器：Wakii 正以其他 SSH 使用者連線至主機，或其伺服器已重新安裝。請在此處開啟 ⋯ 選單並選擇「忘記…」，然後連線至 SSH 主機以配對目前的伺服器。",
+          "6f303a89a3": "切換伺服器",
+          "4ae8a4a381": "刪除伺服器"
         },
         "RuntimePairingGeneratedUrlRows": {
           "0495f68959": "複製 {{value0}}"
@@ -8872,7 +9061,20 @@
           "linearDescription": "Linear 在 Wakii 中的工作方式、設定清單、代理程式技能和提示詞示例。",
           "tasksDescription": "連線供應商、安裝 Linear 技能並選擇要在任務中顯示的內容。",
           "remoteServersDescription": "在另一臺電腦上執行 Wakii，並在這裡操作。",
-          "noSettingsFoundForQuery": "找不到符合「{{value0}}」的設定"
+          "noSettingsFoundForQuery": "找不到符合「{{value0}}」的設定",
+          "045db77e21": "SSH 遠端主機",
+          "c0900fa64a": "任務來源",
+          "129ae9859c": "手機模擬器",
+          "022effa46f": "遠端 Wakii 伺服器",
+          "d09b9d8f00": "Git 和原始碼控制",
+          "3eac6fb97f": "開發工具",
+          "4198aae333": "AI 供應商帳戶",
+          "3f3e11cb5d": "電腦控制",
+          "084f34826d": "統計和用量",
+          "742ca66ea6": "隱私與遙測",
+          "c2bb9fc528": "浮動工作區",
+          "f1fddf7764": "輸入與編輯",
+          "d60b7f0e58": "快速命令"
         },
         "SettingsFormControls": {
           "42a4d15a30": "沒有符合的字型。",
@@ -8923,7 +9125,8 @@
           "63308571d8": "Wakii 優先",
           "c43c7ff5f9": "決定誰首先攔截快速鍵",
           "c3a554288e": "終端機中的快速鍵",
-          "0f55c6f15c": "選擇快速鍵重疊時，優先由 Wakii 還是取得焦點的終端機處理。"
+          "0f55c6f15c": "選擇快速鍵重疊時，優先由 Wakii 還是取得焦點的終端機處理。",
+          "7d81bebd89": "終端機中的快速鍵"
         },
         "ShortcutsPane": {
           "4b7ae34062": "。",
@@ -8938,7 +9141,8 @@
           "781cb74d22": "從終端機窗格執行。",
           "cb02e00202": "終端機",
           "d8c988dab4": "~/.orca/keybindings.json",
-          "shortcutUnavailable": "此快速鍵已不再可用。"
+          "shortcutUnavailable": "此快速鍵已不再可用。",
+          "9a3a3ca03d": "鍵盤快速鍵"
         },
         "SourceControlAiActionRecipeDefaults": {
           "2576299196": "參數",
@@ -8981,7 +9185,9 @@
           "9d3c087fc0": "1 個目錄",
           "8deb7024ab": "正在載入稀疏預設...",
           "92c08ccae3": "無法載入稀疏預設。",
-          "2ef2b2674b": "刪除 {{value0}}"
+          "2ef2b2674b": "刪除 {{value0}}",
+          "124ff6ea6c": "稀疏檢出預設",
+          "683e781027": "新預設"
         },
         "SshDestructiveActionDialog": {
           "895b216267": "取消",
@@ -9052,7 +9258,8 @@
           "bulkAction": "移除 {{count}} 個",
           "bulkProgress": "正在移除第 {{done}} 個，共 {{count}} 個…",
           "bulkConnectedSingular": "{{count}} 個主機已連線，其遠端終端機將會關閉。",
-          "bulkConnectedPlural": "{{count}} 個主機已連線，其遠端終端機將會關閉。"
+          "bulkConnectedPlural": "{{count}} 個主機已連線，其遠端終端機將會關閉。",
+          "916f480036": "刪除 SSH 目標"
         },
         "SshTargetForm": {
           "fea9cb402e": "取消",
@@ -9086,7 +9293,10 @@
           "editDescription": "更新此機器的連線詳情。變更將在下次連線時生效。",
           "addDescription": "新增一台可長期使用且能透過 SSH 登入的主機。",
           "editingPrefix": "正在編輯",
-          "addHost": "新增主機"
+          "addHost": "新增主機",
+          "bc9854a353": "我的伺服器",
+          "8349b7b4fa": "身分檔案",
+          "92ea40234c": "儲存變更"
         },
         "TasksPane": {
           "f71d8a9dd3": "任務提供者",
@@ -9116,7 +9326,8 @@
           "integrationsHint": "所有供應商的憑證也可在此管理：",
           "integrationsLink": "整合",
           "skillHint": "。連線 Linear 後，可在設定 → Linear 中檢視使用示例。",
-          "incompleteBannerBodyWithLinear": "隱藏不使用的供應商，或展開卡片並完成其中的步驟。Linear 需要 API 存取權限、代理程式技能以及在任務中顯示。"
+          "incompleteBannerBodyWithLinear": "隱藏不使用的供應商，或展開卡片並完成其中的步驟。Linear 需要 API 存取權限、代理程式技能以及在任務中顯示。",
+          "30255b39dc": "任務提供者"
         },
         "TerminalAppearanceSection": {
           "a14a427ae4": "窗格分隔線的厚度。",
@@ -9150,16 +9361,28 @@
           "048aac8a64": "終端機排版",
           "4415beb958": "已停用",
           "4e7d41a9f0": "已啟用",
-          "dimUnfocusedPanes": "調暗未聚焦的窗格。"
+          "dimUnfocusedPanes": "調暗未聚焦的窗格。",
+          "4adb9364f4": "游標形狀",
+          "4d8b35c479": "非作用中窗格不透明度",
+          "55c3f22e7c": "游標不透明度",
+          "835aad4f9d": "分隔線厚度",
+          "e4cccb139e": "字型連字",
+          "0f6515bf50": "終端機窗格",
+          "d9c0df9673": "行高",
+          "bb4ac88514": "字型粗細",
+          "5ae74b7796": "終端機排版",
+          "a157b95a08": "字型家族"
         },
         "TerminalAdvancedTypographyControls": {
           "f5fa1a08f1": "粗體字體粗細",
-          "0e0d1ee15a": "獨立於字型粗細進行調整。某些字型會將多個值對應到同一種字型樣式，因此如果粗體看起來沒有變化，請降低字型粗細或選擇另一種字型。"
+          "0e0d1ee15a": "獨立於字型粗細進行調整。某些字型會將多個值對應到同一種字型樣式，因此如果粗體看起來沒有變化，請降低字型粗細或選擇另一種字型。",
+          "f40f6ef17c": "粗體字體粗細"
         },
         "TerminalFontSizeSetting": {
           "9b5252c85a": "px",
           "0f4c92e595": "終端機的預設字型大小，適用於新窗格，變更會即時套用。",
-          "a4a352b1e9": "字型大小"
+          "a4a352b1e9": "字型大小",
+          "a653570abf": "字型大小"
         },
         "TerminalPane": {
           "4263e940e0": "按 JIS 日圓 (¥) 鍵會改為傳送反斜線 (\\\\)。",
@@ -9230,7 +9453,8 @@
             "fast": "快速",
             "fastDescription": "按住修飾鍵捲動時的額外倍數。",
             "tui": "TUI",
-            "tuiDescription": "傳送給全螢幕終端機應用程式的個別滾輪事件。"
+            "tuiDescription": "傳送給全螢幕終端機應用程式的個別滾輪事件。",
+            "f7b030e015": "捲動速度"
           },
           "8dbe0bc942": "shell 引數，每行一個",
           "f58cb71f53": "--rcfile\n/path/to/rcfile",
@@ -9262,7 +9486,17 @@
           "a909136b3f": "shell",
           "1c29734248": "用於新終端機窗格的 shell",
           "9589abc009": "預設 shell",
-          "5a5eac2f44": "未找到 shell：{{value0}}"
+          "5a5eac2f44": "未找到 shell：{{value0}}",
+          "d54811df09": "允許 TUI 剪貼簿寫入 (OSC 52)",
+          "1be0263c55": "PowerShell 版本",
+          "8c07bc4d7a": "焦點跟隨滑鼠",
+          "37389522c6": "GPU 加速",
+          "5aab473c7e": "Windows Shell",
+          "143ca8e340": "回捲列數",
+          "82e19f00f0": "終端機互動",
+          "8f3e7bc91f": "選取時複製",
+          "8abcfcf8d3": "字詞分隔字元",
+          "e9c84d0338": "預設 Shell"
         },
         "TerminalSettingsPreview": {
           "a63953a48a": "預覽 {{value0}} 主題",
@@ -9289,7 +9523,15 @@
           "match_dark_mode": "與深色模式相同",
           "match_dark_mode_description": "在淺色模式中沿用深色模式的終端機主題和分隔線顏色。",
           "light_preview_description": "顯示實際生效的淺色終端機外觀。",
-          "dark_preview_description": "顯示實際生效的深色終端機外觀。"
+          "dark_preview_description": "顯示實際生效的深色終端機外觀。",
+          "3ebb499929": "深色模式預覽",
+          "43afde3df7": "淺色模式分隔線顏色",
+          "2a11e028ff": "淺色模式預覽",
+          "a39d64fe4a": "終端機主題",
+          "2318e07c68": "主題模式",
+          "3a05b51211": "深色分隔線顏色",
+          "3d91303d0d": "淺色主題",
+          "44a006ab99": "深色主題"
         },
         "TerminalWindowSection": {
           "1705318506": "ANSI 洋紅色",
@@ -9360,7 +9602,26 @@
           "color_overrides_dark_description": "覆寫深色終端機主題的個別顏色。",
           "color_overrides_light_description": "覆寫淺色終端機主題的個別顏色。",
           "reset_dark_color_overrides": "重設深色主題顏色覆寫設定",
-          "reset_light_color_overrides": "重設淺色主題顏色覆寫設定"
+          "reset_light_color_overrides": "重設淺色主題顏色覆寫設定",
+          "44c6f429e9": "垂直內距",
+          "8a4b23b3c4": "亮藍色",
+          "2e5ea3f11b": "亮白",
+          "b1dce93161": "選取範圍前景",
+          "e3e70efcec": "游標文字",
+          "a649973dd3": "打字時隱藏滑鼠",
+          "93e2bff3ed": "亮綠色",
+          "c863ae6b57": "亮紅色",
+          "5bea0a1ca1": "ANSI 標準",
+          "db0a91c623": "亮青色",
+          "c9d73aee44": "顏色覆寫設定",
+          "6ec3252c1f": "粗體文字",
+          "2b813ceecc": "亮洋紅色",
+          "0451b1e684": "亮黃色",
+          "cd4ab89dc6": "選取範圍背景",
+          "e80b782206": "背景不透明度",
+          "9881daf4f5": "ANSI 亮色",
+          "f5bda64f57": "亮黑色",
+          "2d8a13cabd": "水平內距"
         },
         "UIZoomControl": {
           "c2c64b24d0": "重設"
@@ -9391,7 +9652,13 @@
           "cd9fe37556": "已授予麥克風權限",
           "openAiKeyName": "您的 OpenAI 轉錄金鑰",
           "dictationShortcutDescription": "按 {{shortcut}} 可將文字聽寫到目前取得焦點的任意窗格中。",
-          "dictationModesDescription": "切換：按一次 {{shortcut}} 開始，再按一次停止。按住：按住 {{shortcut}} 期間進行聽寫。"
+          "dictationModesDescription": "切換：按一次 {{shortcut}} 開始，再按一次停止。按住：按住 {{shortcut}} 期間進行聽寫。",
+          "dictationModeAuto": "自動",
+          "dictationModesWithAutoDescription": "自動：按住 {{shortcut}} 聽寫，放開即停止；輕按則開始或停止。按住：按住 {{shortcut}} 期間進行聽寫。切換：按一次 {{shortcut}} 開始，再按一次停止。",
+          "speechGpuLabel": "使用 GPU",
+          "speechGpuDescription": "顯示卡可用時在顯示卡上辨識語音，失敗時改用 CPU。如果聽寫導致電腦當機或重新啟動，請關閉。",
+          "updateToFasterVersion": "更新到更快的版本（{{value0}} MB）",
+          "c5ea32143e": "語音模型"
         },
         "WorktreeSymlinksSection": {
           "1c1e35b219": "刪除 {{value0}}",
@@ -9406,7 +9673,9 @@
           "4755f120b6": "工作樹共用路徑",
           "b07ef5a8b6": "從主檢出目錄放入新建工作樹的路徑。",
           "d72ba8dc68": "{{value0}} 路徑",
-          "9ea912d811": "1 條路徑"
+          "9ea912d811": "1 條路徑",
+          "9a7cd44772": "新增路徑",
+          "a995ebf5ab": "工作樹共用路徑"
         },
         "WslCliRegistration": {
           "c6f6f89d7c": "取消",
@@ -9501,7 +9770,8 @@
                 "spend": "支出",
                 "rateLimit": "速率限制",
                 "statusBar": "狀態列"
-              }
+              },
+              "39bbdebe13": "Cursor 用量"
             },
             "zcodePlan": {
               "title": "GLM Coding Plan",
@@ -9513,8 +9783,16 @@
                 "bigmodel": "bigmodel",
                 "codingPlan": "coding plan",
                 "rateLimit": "速率限制"
-              }
-            }
+              },
+              "0db9d0465f": "GLM Coding Plan"
+            },
+            "5e2101f61f": "帳戶位置",
+            "f0e6678f99": "OpenCode Go 工作階段 Cookie",
+            "8eef999193": "OpenCode Go 工作區 ID",
+            "54c541fc6e": "Codex 帳戶",
+            "4518496456": "使用中的 Codex 帳戶",
+            "be3a748ebb": "Claude 帳戶",
+            "9b6ce52c36": "MiniMax 用量"
           }
         },
         "advanced": {
@@ -9607,7 +9885,9 @@
             "yolo": "yolo",
             "manual": "手動的",
             "skip": "跳過",
-            "checks": "檢查"
+            "checks": "檢查",
+            "1523c4190f": "代理程式執行環境",
+            "788559d398": "代理程式權限"
           }
         },
         "appearance": {
@@ -9733,7 +10013,8 @@
               "project": "專案",
               "background": "背景",
               "tint": "著色",
-              "tintDescription": "讓左側邊欄保持預設或套用色調。若要跟隨終端機，請將淺色或深色主題設為「與終端機一致」。"
+              "tintDescription": "讓左側邊欄保持預設或套用色調。若要跟隨終端機，請將淺色或深色主題設為「與終端機一致」。",
+              "0a5d3677f0": "左側邊欄外觀"
             },
             "workspaceCardLayout": {
               "title": "工作區卡片版面配置",
@@ -9744,7 +10025,8 @@
               "worktreeCards": "工作樹卡片",
               "cardLayout": "卡片版面配置",
               "workspaceOptions": "工作區選項",
-              "detailed": "詳細"
+              "detailed": "詳細",
+              "fc7c945fd9": "工作區卡片版面配置"
             },
             "showPinnedWorktreesInGroups": {
               "title": "也在原來的清單中顯示已固定的工作樹",
@@ -9785,9 +10067,30 @@
               "description": "顯示這臺電腦上已登入 Cursor 帳戶的方案用量。",
               "kw": {
                 "cursor": "cursor"
-              }
+              },
+              "34f2b8c539": "Cursor 用量"
             },
-            "matchTerminal": "與終端機一致"
+            "matchTerminal": "與終端機一致",
+            "37e6b58b0e": "使用者介面縮放",
+            "931c53cd16": "Claude 用量",
+            "1b404ee6ad": "顯示 Wakii Mobile 按鈕",
+            "183e6b8ef9": "ZCode 用量",
+            "d408ece868": "關閉時最小化到系統匣",
+            "585be839e9": "Gemini 用量",
+            "20e7d30150": "OpenCode Go 用量",
+            "ca64c95969": "Grok 用量",
+            "7f5d534f81": "顯示自動化按鈕",
+            "fb2353b8dd": "標題列應用程式名稱",
+            "4af9002a0c": "顯示 Git 忽略的檔案",
+            "b8dc238d07": "資源管理員",
+            "20b33a61c8": "遠端主機",
+            "40c10c4deb": "Codex 用量",
+            "19aa904233": "應用程式圖示",
+            "9bc701a4d1": "顯示任務按鈕",
+            "c29089716e": "Kimi 用量",
+            "96e32c1118": "MiniMax 用量",
+            "aff6e6afdf": "IDE 字型",
+            "ba1f9d39a6": "Antigravity 用量"
           }
         },
         "auto": {
@@ -9913,7 +10216,13 @@
               "native": "原生",
               "cleaned": "已清理",
               "restart": "重新啟動"
-            }
+            },
+            "f0eb09ce09": "連結路由",
+            "e2e32ba6da": "localhost 工作樹標籤",
+            "5a70844e54": "預設搜尋引擎",
+            "f1da035bcb": "工作階段和 Cookie",
+            "f6de9e25a0": "預設縮放",
+            "1c2aff8f82": "預設首頁"
           },
           "use": {
             "search": {
@@ -9942,7 +10251,9 @@
               "9d97446873": "代理程式",
               "a2d489263e": "技能",
               "a7e82445fa": "安裝瀏覽器使用技能，以便代理程式可以操作 Wakii 的瀏覽器。",
-              "a1414dcefb": "安裝瀏覽器使用技能"
+              "a1414dcefb": "安裝瀏覽器使用技能",
+              "9e2bfa1405": "匯入瀏覽器 Cookie",
+              "e72d500ca5": "安裝瀏覽器使用技能"
             }
           }
         },
@@ -9995,7 +10306,8 @@
               "82f01c2d2c": "輔助使用",
               "fefb452f5b": "電腦控制",
               "9210db582b": "當您要求時，允許代理程式檢查螢幕截圖並操作本機應用程式。",
-              "442bec10fe": "電腦控制"
+              "442bec10fe": "電腦控制",
+              "c3c3d70b5e": "電腦控制"
             }
           }
         },
@@ -10041,7 +10353,10 @@
               "2270ccff3f": "隱私",
               "a98aa11a9c": "權限",
               "bc8ac95310": "由終端機啟動的開發者工具的 macOS 權限。",
-              "e92cb0896d": "開發者權限"
+              "e92cb0896d": "開發者權限",
+              "70ffdc218d": "螢幕錄製和輔助使用",
+              "16490ec4cd": "麥克風和攝影機",
+              "ad085fa291": "開發者權限"
             }
           }
         },
@@ -10097,7 +10412,8 @@
               "popout": "彈出",
               "board": "看板",
               "inWindow": "視窗內",
-              "worktrees": "工作樹"
+              "worktrees": "工作樹",
+              "eaf17a7214": "代理程式儀表板"
             },
             "browserExtensions": {
               "title": "瀏覽器擴充功能",
@@ -10125,7 +10441,8 @@
               "6f183fa1b9": "浮動終端機",
               "a08e482f6d": "浮動工作區",
               "b96b5ee6cf": "啟用浮動工作區，選擇新分頁的開始位置，然後選擇切換按鈕的顯示位置。",
-              "b2b60e7163": "浮動工作區"
+              "b2b60e7163": "浮動工作區",
+              "0eb607e5ef": "浮動工作區"
             }
           }
         },
@@ -10293,7 +10610,22 @@
             "command": "命令",
             "confirm": "確認",
             "close": "關閉",
-            "omp": "OMP"
+            "omp": "OMP",
+            "d9168badd2": "自動儲存延遲",
+            "34cda90656": "提示詞快取計時器",
+            "b8e1e1ac68": "預設差異檔案樹",
+            "0e030ce4e3": "工作區目錄",
+            "11003cbcbd": "巢狀工作區",
+            "a361519c97": "預設專案執行環境",
+            "e2947b3723": "編輯器自動換行",
+            "aa367d753d": "折疊未變更的區域",
+            "b180c1041b": "分頁順序",
+            "0504f69ba0": "檢查更新",
+            "728a309ce1": "Markdown 審查筆記",
+            "66395fb7ff": "編輯器字型",
+            "aa1c06eb2c": "預設差異檢視",
+            "8ad175042b": "格式化 Markdown 拼字檢查",
+            "da5c42780e": "在應用程式中開啟"
           }
         },
         "git": {
@@ -10354,7 +10686,14 @@
             "jira": "Jira",
             "issueKey": "議題鍵",
             "uppercase": "大寫",
-            "lowercase": "小寫"
+            "lowercase": "小寫",
+            "85983bb4f9": "原始碼控制分組順序",
+            "1ad8060ddc": "預設對比基準",
+            "b7562365cd": "GitLab API 預算",
+            "410e821889": "保持本機 main 最新",
+            "f760fc929e": "Jira 鍵大小寫",
+            "52d52b099d": "GitHub API 預算",
+            "25eac7e904": "分支前綴"
           }
         },
         "input": {
@@ -10371,7 +10710,8 @@
             "e25165320e": "編輯",
             "b51d47ceb7": "輸入",
             "874d88f4a6": "在 Linux 和 macOS 上預設啟用。 Linux 使用系統選取剪貼簿；其他平台使用私有緩衝區。",
-            "d952ce9b46": "按一下滑鼠中鍵從所選內容貼上"
+            "d952ce9b46": "按一下滑鼠中鍵從所選內容貼上",
+            "0e98af0293": "按一下滑鼠中鍵從所選內容貼上"
           }
         },
         "integrations": {
@@ -10412,7 +10752,14 @@
             "7166b9090c": "透過 gh CLI 進行 GitHub 身分驗證。",
             "f16e41cc72": "GitHub 整合",
             "760e2446e0": "使用已儲存的 API 權杖或環境變數進行 Bitbucket Cloud 驗證。",
-            "af5ae87847": "存取權杖"
+            "af5ae87847": "存取權杖",
+            "d8906d60a9": "Jira 整合",
+            "9e238582e8": "Bitbucket 整合",
+            "a17a94d0b0": "GitHub 整合",
+            "86a08aa60c": "Gitea 整合",
+            "cd74b2f587": "GitLab 整合",
+            "d905b3ecee": "Linear 整合",
+            "b3efe7ab71": "Azure DevOps 整合"
           }
         },
         "jira": {
@@ -10476,7 +10823,11 @@
               "c5eca29310": "ios 模擬器",
               "25159de808": "手機模擬器",
               "9595354cff": "設定 Wakii 和程式設計代理程式的手機模擬器支援。",
-              "cdd3c31918": "手機模擬器"
+              "cdd3c31918": "手機模擬器",
+              "de556a0911": "模擬器可用性",
+              "b8c9f903eb": "預設模擬器裝置",
+              "0d6e7dba38": "代理程式 CLI 控制",
+              "f8468700d1": "手機模擬器"
             }
           },
           "pane": {
@@ -10518,7 +10869,10 @@
               "4a0c826f3d": "配對碼",
               "3c1807a81a": "qr",
               "7fb728fb2b": "透過掃描 QR Code 來配對手機裝置。",
-              "d49925710a": "手機配對"
+              "d49925710a": "手機配對",
+              "cb018bcc07": "連線裝置",
+              "1dcb1d1a11": "手機配對",
+              "a068d70f7b": "網路介面"
             }
           },
           "settings": {
@@ -10545,7 +10899,8 @@
               "5bff6a2ef0": "側邊欄",
               "6cf5f54ce1": "按鈕",
               "648eeada79": "隱藏",
-              "ac79fe4a04": "顯示"
+              "ac79fe4a04": "顯示",
+              "b305668a18": "顯示 Wakii Mobile 按鈕"
             }
           }
         },
@@ -10597,7 +10952,14 @@
             "host": "主機",
             "remote": "遠端",
             "ssh": "ssh",
-            "mute": "靜音"
+            "mute": "靜音",
+            "55ecae5b7e": "傳送測試通知",
+            "25f58f061f": "啟用通知",
+            "fe11c91724": "通知音量",
+            "8517a2dd51": "通知聲音",
+            "209323590a": "終端機響鈴",
+            "db32fed5aa": "代理程式任務完成",
+            "8eeee85a4f": "聚焦時抑制"
           }
         },
         "orchestration": {
@@ -10618,7 +10980,8 @@
             "d86705ba77": "多代理程式",
             "a7f76b4ca7": "編排",
             "e05ff36753": "透過訊息傳遞、任務 DAG、派遣和決策關卡來協調多個程式設計代理程式。",
-            "c34045764e": "代理程式編排"
+            "c34045764e": "代理程式編排",
+            "abafc3f10f": "代理程式編排"
           }
         },
         "privacy": {
@@ -10650,7 +11013,9 @@
             "4104f6f0f3": "分析",
             "10124159f1": "隱私",
             "aa3b794c17": "匿名產品使用資料、診斷和遙測控制。",
-            "5c508bad41": "隱私與遙測"
+            "5c508bad41": "隱私與遙測",
+            "a966af0840": "隱私與遙測",
+            "6776226be7": "共用匿名使用資料"
           }
         },
         "quick": {
@@ -10672,7 +11037,8 @@
               "fecb031823": "命令",
               "236d4cfac8": "快的",
               "d691c4e8d8": "儲存的終端機命令可以從任何終端機啟動，適用範圍為全域或特定專案。",
-              "4c8945952b": "快捷命令"
+              "4c8945952b": "快捷命令",
+              "915776ccfa": "快捷命令"
             }
           }
         },
@@ -10812,7 +11178,23 @@
             "wsl": "wsl",
             "distro": "發行版",
             "agentRuntime": "代理程式執行環境",
-            "skillRuntime": "技能執行環境"
+            "skillRuntime": "技能執行環境",
+            "0fe07b9e90": "專案圖示",
+            "810b9f4106": "設定指令碼",
+            "355868ac19": "稀疏檢出預設",
+            "2e216fbad2": "工作樹位置",
+            "ea22e2187e": "工作樹共用路徑",
+            "aced2fc1be": "自訂 GitHub 議題命令",
+            "7a89e2dc09": "專案執行環境",
+            "b1b5a4139d": "MCP 設定檔",
+            "7f380f89ea": "顯示名稱",
+            "88d466b2e3": "預設工作樹基底",
+            "1617bc353d": "封存指令碼",
+            "6259586017": "Git AI 作者",
+            "bbbe994528": "移除專案",
+            "cedbe6c02c": "何時執行設定",
+            "eefc3e51ef": "GitHub 帳戶",
+            "f94afd4078": "保持 Fork 最新"
           }
         },
         "runtime": {
@@ -10838,7 +11220,8 @@
               "addShareDefault": "新增遠端 Wakii 伺服器、共用這臺電腦，或選擇新專案的開啟位置。",
               "shareComputerKeyword": "共用這臺電腦",
               "accessLinkKeyword": "存取連結",
-              "installKeyword": "安裝伺服器"
+              "installKeyword": "安裝伺服器",
+              "24cc0a2244": "遠端 Wakii 伺服器"
             }
           }
         },
@@ -10855,7 +11238,8 @@
             "7e3fc707aa": "終端機",
             "0ecba9aa5f": "鍵盤",
             "ebd7d81e1d": "選擇快速鍵重疊時，由 Wakii 或目前聚焦的終端機優先處理。",
-            "f052906167": "終端機中的快速鍵"
+            "f052906167": "終端機中的快速鍵",
+            "d6b5c7dd6d": "終端機中的快速鍵"
           }
         },
         "ssh": {
@@ -10880,7 +11264,11 @@
             "f5a691bb6c": "新增 SSH 目標",
             "d4bcd497c7": "遠端",
             "74c6d90d78": "管理 SSH 主機。",
-            "380a788da7": "SSH 連線"
+            "380a788da7": "SSH 連線",
+            "53ae83cb55": "SSH 連線",
+            "893c8717f2": "從 SSH 設定檔匯入",
+            "50416e3809": "測試連線",
+            "004ef87a84": "新增 SSH 目標"
           }
         },
         "tasks": {
@@ -10900,7 +11288,8 @@
             "setup": "設定",
             "apiKey": "API 金鑰",
             "skill": "技能",
-            "connect": "連線"
+            "connect": "連線",
+            "12d2fdff3c": "任務提供者"
           }
         },
         "terminal": {
@@ -10928,7 +11317,9 @@
               "797fdfe4ca": "選取",
               "3bdc84f059": "選取時複製",
               "zellij": "zellij",
-              "grok": "grok"
+              "grok": "grok",
+              "eacb392fe3": "允許 TUI 剪貼簿寫入 (OSC 52)",
+              "5639f17c59": "選取時複製"
             }
           },
           "search": {
@@ -11104,12 +11495,14 @@
             "ask_before_closing_running_terminals_description": "在關閉有執行中命令或代理程式的終端機前顯示確認。",
             "scrollSpeed": {
               "title": "捲動速度",
-              "description": "調整一般終端機回捲、按住修飾鍵時的快速捲動，以及全螢幕 TUI 的滾輪速度。"
+              "description": "調整一般終端機回捲、按住修飾鍵時的快速捲動，以及全螢幕 TUI 的滾輪速度。",
+              "dd481aaad2": "捲動速度"
             },
             "theme_target": {
               "title": "主題模式",
               "keyword_target": "目標",
-              "keyword_editing": "編輯"
+              "keyword_editing": "編輯",
+              "329882bdda": "主題模式"
             },
             "39ea7c0d28": "終端機",
             "scroll": "捲動",
@@ -11137,7 +11530,8 @@
               "powerline": "Powerline",
               "statusline": "狀態列",
               "dim": "暗淡",
-              "colors": "顏色"
+              "colors": "顏色",
+              "26ffe2edb6": "色彩對比"
             },
             "d31ed1ac1c": "rcfile",
             "d9e29543a1": "包裝程式",
@@ -11150,7 +11544,31 @@
             "454df22a5e": "fish",
             "ddd5efe113": "殼層",
             "3de504994c": "用於新開啟的本機互動式終端機窗格的殼層與引數",
-            "1733ccd3e9": "終端機殼層"
+            "1733ccd3e9": "終端機殼層",
+            "10344a316c": "字詞分隔字元",
+            "b1061a2826": "GPU 加速",
+            "8afdce471f": "字型大小",
+            "990137dab4": "游標形狀",
+            "edd38f8bb8": "回捲列數",
+            "ee9665265e": "深色主題",
+            "9b41f4be64": "背景不透明度",
+            "317af36f37": "游標不透明度",
+            "e3dae5017c": "字型連字",
+            "c1794a43d7": "行高",
+            "7fabc609fa": "字型粗細",
+            "9d81f938fd": "打字時隱藏滑鼠",
+            "a5e5d2bca5": "顏色覆蓋",
+            "cfdaed8dae": "水平內距",
+            "6e795fc619": "非作用中窗格不透明度",
+            "bf8746544c": "管理工作階段",
+            "1b00063795": "關閉執行中的終端機前詢問",
+            "9ae234eae2": "分隔線粗細",
+            "88f3d1cec0": "深色分隔線顏色",
+            "e4d3288a81": "淺色主題",
+            "3fdccf0277": "垂直內距",
+            "651c993c32": "字型家族",
+            "64f6b4fdf6": "焦點跟隨滑鼠",
+            "18a9f63aff": "淺色模式分隔線顏色"
           },
           "windows": {
             "search": {
@@ -11177,7 +11595,9 @@
               "6cd20b9e64": "cmd",
               "7c7056940a": "shell",
               "713c4a2f92": "為 Windows 上的新終端機窗格選擇預設 Shell。",
-              "13715f9d23": "預設 Shell"
+              "13715f9d23": "預設 Shell",
+              "6efd8b2174": "PowerShell 版本",
+              "94792c10ac": "預設 Shell"
             }
           }
         },
@@ -11219,7 +11639,19 @@
               "modelUnloadTitle": "卸載語音模型",
               "modelUnloadDescription": "選擇何時從記憶體中卸載本機語音模型。",
               "modelUnloadKeyword": "卸載",
-              "modelMemoryKeyword": "記憶體"
+              "modelMemoryKeyword": "記憶體",
+              "fillerWordsDescription": "從聽寫文字中移除「嗯」「呃」之類的語氣詞。",
+              "fillerWordsKeyword": "語氣詞",
+              "vocabularyTitle": "詞彙",
+              "vocabularyDescription": "聽寫依你的寫法拼寫的名稱和程式碼術語，可用於個人或某個儲存庫。",
+              "vocabularyKeyword": "詞典",
+              "b3920972d4": "卸載語音模型",
+              "7f5a2416a6": "語音模型",
+              "9d83747eae": "聽寫語言",
+              "a5fb30e4da": "啟用語音聽寫",
+              "ffaa3efe7c": "OpenAI 轉錄",
+              "c7a7eaa0da": "移除語氣詞",
+              "d0c230c061": "聽寫模式"
             }
           }
         },
@@ -11445,7 +11877,10 @@
           "modeLabel": "Fork 同步模式",
           "ask": "詢問",
           "safeAuto": "安全自動",
-          "off": "關閉"
+          "off": "關閉",
+          "7a1ea2076d": "安全自動",
+          "c64463b5fc": "立即同步",
+          "1b00dcc746": "保持 Fork 最新"
         },
         "DefaultWindowsProjectRuntimeSetting": {
           "defaultRuntime": "預設專案執行環境",
@@ -11520,7 +11955,8 @@
         },
         "BrowserLocalhostWorktreeLabelsSetting": {
           "8ac8c3ad19": "localhost 工作樹標籤",
-          "1db3c8b983": "將工作區連接埠開啟為工作樹專屬的 Wakii localhost URL，便於區分瀏覽器分頁。"
+          "1db3c8b983": "將工作區連接埠開啟為工作樹專屬的 Wakii localhost URL，便於區分瀏覽器分頁。",
+          "1af20fbf51": "localhost 工作樹標籤"
         },
         "AgentRuntimeSetting": {
           "label": "代理程式執行環境",
@@ -11617,7 +12053,8 @@
           "stopCleanup": "停止清理",
           "cleanupStopped": "清理已停止",
           "stopCleanupFailed": "無法停止雲端虛擬機器清理。",
-          "cloudVmRefreshLabel": "重新整理雲端虛擬機器"
+          "cloudVmRefreshLabel": "重新整理雲端虛擬機器",
+          "cca21fb369": "重新整理雲端虛擬機器"
         },
         "ephemeralVms": {
           "search": {
@@ -11780,7 +12217,8 @@
         "EditorFontFamilySetting": {
           "title": "編輯器字型",
           "description": "檔案編輯器和差異檢視使用的字型。留空則使用終端機字型。",
-          "placeholder": "與終端機字型相同"
+          "placeholder": "與終端機字型相同",
+          "458ec82128": "編輯器字型"
         },
         "GeneralRemoteServerUpdates": {
           "serverCount": "{{value0}} 台已配對的伺服器",
@@ -11792,7 +12230,9 @@
           "description": "從此用戶端檢查和更新已配對的 Wakii 伺服器。",
           "updating": "正在更新伺服器…",
           "reviewServers": "檢查伺服器更新",
-          "serverCountOne": "1 台已配對的伺服器"
+          "serverCountOne": "1 台已配對的伺服器",
+          "fdd271abf0": "遠端 Wakii 伺服器",
+          "e4e5937469": "檢查伺服器更新"
         },
         "RemoteServerUpdateDialog": {
           "versionUnavailable": "無法取得版本資訊",
@@ -11810,7 +12250,8 @@
           "liveTabOne": "1 個使用中的分頁",
           "liveTabs": "{{value0}} 個使用中的分頁",
           "livePaneOne": "1 個使用中的窗格",
-          "livePanes": "{{value0}} 個使用中的窗格"
+          "livePanes": "{{value0}} 個使用中的窗格",
+          "dca6780b3a": "更新遠端 Wakii 伺服器"
         },
         "RemoteServerUpdateStatus": {
           "checking": "檢查中…",
@@ -11838,8 +12279,8 @@
           "titleWakii": "按住 Shift 在 Wakii 中開啟",
           "descriptionSystem": "連結在 Wakii 中開啟，因此 {{chord}}+點選會將其傳送到系統瀏覽器。",
           "descriptionWakii": "連結在系統瀏覽器中開啟。啟用後，{{chord}}+點選會改在 Wakii 內建瀏覽器中開啟。",
-          "titleWakii": "按住 Shift 在 Wakii 中開啟",
-          "descriptionWakii": "連結在系統瀏覽器中開啟。啟用後，{{chord}}+點選會改在 Wakii 內建瀏覽器中開啟。"
+          "titleOrca": "按住 Shift 在 Wakii 中開啟",
+          "descriptionOrca": "連結在系統瀏覽器中開啟。啟用後，{{chord}}+點選會改在 Wakii 內建瀏覽器中開啟。"
         },
         "BrowserLinkRoutingBackgroundSetting": {
           "title": "在背景開啟連結",
@@ -12079,7 +12520,8 @@
           "noteVisibilityTitle": "隱藏不等於斷開連線",
           "noteVisibilityBody": "在任務來源中隱藏 Linear 只會將其從選擇器中移除，不會刪除金鑰或技能。",
           "setupChecking": "檢查中…",
-          "setupUnverified": "無法驗證"
+          "setupUnverified": "無法驗證",
+          "c5cd02806b": "任務來源"
         },
         "TaskSourceLinearSetup": {
           "connectTitle": "連線 Linear",
@@ -12104,7 +12546,8 @@
           "statusIncomplete": "需要設定",
           "collapseSetup": "收起 {{provider}} 設定步驟",
           "expandSetup": "顯示 {{provider}} 設定步驟",
-          "statusUnverified": "無法驗證"
+          "statusUnverified": "無法驗證",
+          "d2d9e9707b": "已從任務中隱藏"
         },
         "TaskSourceShowInTasksStep": {
           "shown": "已顯示",
@@ -12115,7 +12558,8 @@
           "lastProviderAction": "{{provider}} 已顯示在任務中。必須至少保留一個可見供應商。",
           "lastProviderHint": "任務中必須至少保留一個可見供應商。",
           "title": "在任務中顯示",
-          "description": "在任務來源選擇器和側邊欄捷徑中顯示此供應商。"
+          "description": "在任務來源選擇器和側邊欄捷徑中顯示此供應商。",
+          "8f0bb9edf3": "在任務中顯示"
         },
         "RuntimeHostAccessForm": {
           "namePlaceholder": "Linux 工作站",
@@ -12198,7 +12642,8 @@
         "TerminalTccAttributionNotice": {
           "body": "終端機常駐行程是由已不存在的 Wakii 安裝副本啟動的，因此 macOS 無法將其命令歸屬於 Wakii —「輔助使用」和「自動化」的授權會被忽略，且不會顯示提示（osascript 執行失敗，錯誤碼為 -25211）。重新啟動常駐行程即可解決此問題；正在執行的終端機工作階段將會關閉。",
           "openManageSessions": "開啟管理工作階段",
-          "title": "macOS 權限授權未套用至終端機"
+          "title": "macOS 權限授權未套用至終端機",
+          "63b8513f1e": "開啟管理工作階段"
         },
         "artifacts": {
           "signIn": "登入 Wakii",
@@ -12234,7 +12679,9 @@
           "keywordPermission": "權限",
           "keywordHtml": "超文字標記語言",
           "keywordMarkdown": "Markdown",
-          "keywordUpload": "上傳"
+          "keywordUpload": "上傳",
+          "09f41ce46c": "顯示成品按鈕",
+          "7b2b114099": "開啟成品"
         },
         "orcaAccount": {
           "connected": "已連線",
@@ -12282,7 +12729,9 @@
           "keywordAutomations": "自動化",
           "keywordSchedule": "排程",
           "keywordAgent": "代理程式",
-          "keywordRuns": "執行"
+          "keywordRuns": "執行",
+          "d92f253d2d": "顯示自動化按鈕",
+          "9cb6e73d53": "開啟自動化"
         },
         "AgentAwakeSetting": {
           "on": "開啟",
@@ -12305,7 +12754,8 @@
           "capabilityBlocked": "此執行環境的 GitHub CLI 支援 `gh auth token --user` (gh ≥ 2.40) 後，才能使用帳戶綁定。",
           "capabilityUnknownHint": "無法確定此執行環境上的 GitHub CLI 帳戶綁定支援。清除綁定或重試。",
           "notEnforced": "已儲存，但此執行環境（混合版本主機）不強制執行。",
-          "refreshAccounts": "重新整理 GitHub 帳戶"
+          "refreshAccounts": "重新整理 GitHub 帳戶",
+          "b3249d1abc": "GitHub 帳戶"
         },
         "shareSkills": {
           "title": "分享技能",
@@ -12352,7 +12802,10 @@
           "keywordBundle": "套件",
           "keywordLink": "連結",
           "keywordUnlisted": "未公開列出",
-          "keywordRevoke": "撤銷"
+          "keywordRevoke": "撤銷",
+          "ca754fefa1": "分享技能",
+          "57e360b791": "在「技能」中管理",
+          "c07ba8ab0b": "開啟技能"
         },
         "bitbucket": {
           "credentials": {
@@ -12379,7 +12832,13 @@
               "storageNote": "當作業系統鑰匙圈可用時，會以加密方式儲存在本電腦上。 ORCA_BITBUCKET_* 環境變數始終優先於您在此處儲存的內容。",
               "cancel": "取消",
               "verifying": "正在驗證...",
-              "connect": "連線"
+              "connect": "連線",
+              "scopesTitle": "請選擇下列 Bitbucket API 權杖範圍：",
+              "scopeUser": "驗證您的帳戶",
+              "scopeRepository": "讀取建置狀態",
+              "scopeReadPullRequest": "讀取 PR",
+              "scopeWritePullRequest": "建立 PR",
+              "scopesWriteNote": "若僅需唯讀存取，請省略寫入範圍。寫入不包含讀取；請分別選擇每個範圍。"
             }
           },
           "integration": {
@@ -12430,11 +12889,13 @@
           "custom": "自訂",
           "targetDescription": "較高的值會盡可能增加對比。背景顏色不變。",
           "subtle": "柔和",
-          "strong": "強的"
+          "strong": "強的",
+          "aa914efccf": "色彩對比"
         },
         "TerminalRenderingSection": {
           "6d4c55bacc": "內嵌影像",
-          "fffab5890b": "使用 SIXEL、iTerm2 (IIP) 和 Kitty 圖形協定直接在終端機中顯示影像。"
+          "fffab5890b": "使用 SIXEL、iTerm2 (IIP) 和 Kitty 圖形協定直接在終端機中顯示影像。",
+          "08db7947d8": "內嵌影像"
         },
         "CursorAccountsSection": {
           "source": {
@@ -12466,7 +12927,8 @@
         },
         "sshManagedHostRemove": {
           "descriptionServerHost": "Wakii 正在 {{label}} 上執行。在「遠端 Wakii 伺服器」中開啟 {{label}} 的 ⋯ 選單，選擇「停止…」以從主機移除 Wakii；若主機已不存在，則選擇「忘記…」。完成後即可移除此 SSH 主機。",
-          "openServers": "開啟遠端 Wakii 伺服器"
+          "openServers": "開啟遠端 Wakii 伺服器",
+          "2ca95e9fd7": "開啟遠端 Wakii 伺服器"
         },
         "managedServers": {
           "row": {
@@ -12496,7 +12958,8 @@
             "notNow": "暫時不要",
             "forceUpdate": "此主機上有終端機正在執行。更新期間會持續執行，Wakii 伺服器重新啟動後，終端機窗格會重新連線。",
             "wakiiVersion": "此主機上的 Wakii：{{version}}",
-            "updateWakiiOnHost": "更新此主機上的 Wakii"
+            "stopOrcaDescription": "停止 SSH 主機上的 Wakii，並將其從此清單移除。",
+            "updateOrcaOnHost": "更新此主機上的 Wakii"
           },
           "description": "Wakii 會在空白的 SSH 主機上自行安裝，並自動保持最新版本。",
           "deploy": {
@@ -12824,7 +13287,7 @@
           "filteredCount": "{{count}} / {{total}}",
           "selectManualGroup": "選取所有在 Wakii 中新增的主機",
           "selectConfigGroup": "選取所有來自 ~/.ssh/config 的主機",
-          "addedInWakii": "在 Wakii 中新增"
+          "addedInOrca": "在 Wakii 中新增"
         },
         "serverList": {
           "addTitle": "新增伺服器",
@@ -13016,7 +13479,7 @@
           "newContributions": "代替你執行動作的功能",
           "allAccess": "查看所有存取權限",
           "update": "更新",
-          "needsWakii": "需要 Wakii {{value0}} 或更新版本"
+          "needsOrca": "需要 Wakii {{value0}} 或更新版本"
         },
         "PluginUpdateReview": {
           "title": "檢視 {{value0}} 的更新",
@@ -13091,8 +13554,8 @@
           "stoppedDataBody": "無法載入其檔案。請重新啟動以再試一次。",
           "alsoListedBy": "{{value0}} 也有列出此外掛。更新只會來自安裝時使用的目錄；若要切換，請移除後重新安裝。",
           "backToPlugin": "返回",
-          "needsWakiiTitle": "需要 Wakii {{value0}} 或更新版本",
-          "needsWakiiBody": "你目前使用 Wakii {{value0}}。"
+          "needsOrcaTitle": "需要 Wakii {{value0}} 或更新版本",
+          "needsOrcaBody": "你目前使用 Wakii {{value0}}。"
         },
         "PluginDetailSections": {
           "typeLanguagePack": "介面語言",
@@ -13208,8 +13671,8 @@
           "updateAvailable": "有可用的更新 {{value0}}",
           "updateNeedsReview": "更新 {{value0}} 需要審查",
           "updatedTo": "已更新至 {{value0}}",
-          "bundledWithWakii": "隨 Wakii 一併提供",
-          "needsWakii": "需要 Wakii {{value0}}"
+          "bundledWithOrca": "隨 Wakii 一併提供",
+          "needsOrca": "需要 Wakii {{value0}}"
         },
         "pluginInstallAction": {
           "installed": "已安裝 {{value0}}",
@@ -13355,7 +13818,8 @@
           "matchTerminal": "與終端機一致",
           "dynamic": "動態",
           "searchThemes": "搜尋主題…",
-          "noThemes": "沒有符合搜尋條件的主題。"
+          "noThemes": "沒有符合搜尋條件的主題。",
+          "7ad388ec82": "與終端機一致"
         },
         "SettingsSearchableSelect": {
           "noMatches": "沒有符合的項目。"
@@ -15690,7 +16154,8 @@
                   "6d2b0a84e1": "此版本不可用",
                   "notInstalled": "未安裝",
                   "needsMacAccess": "需要 macOS 存取權限",
-                  "requiresWakiiDesktop": "需要 Wakii Desktop"
+                  "requiresWakiiDesktop": "需要 Wakii Desktop",
+                  "requiresOrcaDesktop": "需要 Wakii Desktop"
                 }
               }
             }
@@ -16160,7 +16625,8 @@
           "ac3bb87913": "編輯",
           "0d193dc03c": "預覽",
           "aff15f94f5": "富文字編輯器",
-          "4d6ccb7ba6": "原始碼"
+          "4d6ccb7ba6": "原始碼",
+          "bcaccaddf1": "富文字編輯器"
         },
         "ImageDiffViewer": {
           "a651be62b0": "修改的",
@@ -16238,7 +16704,8 @@
           "pythonOnly": "Wakii 中只能執行 Python 筆記本。",
           "ownerUnresolved": "Wakii 尚無法判斷此筆記本位於哪台電腦，因此無法執行其中的儲存格。",
           "invalidNotebook": "無效的筆記本",
-          "cellCount_other": "{{count}} 個儲存格"
+          "cellCount_other": "{{count}} 個儲存格",
+          "outputTruncated": "輸出已截斷：Wakii 保留了此儲存格輸出的開頭部分，並捨棄其餘內容。如需保留全部輸出，請改為寫入檔案。"
         },
         "MarkdownPreview": {
           "e4683f70c4": "取消",
@@ -16894,7 +17361,9 @@
           "micDisconnected": "麥克風已中斷連線。聽寫已停止。",
           "cloudLimitReached": "已達 10 分鐘雲端上限。聽寫已停止。",
           "stoppedAfterSilence": "靜音一分鐘後已停止",
-          "7afff43472": "聽寫完成，但沒有聚焦文字欄位。"
+          "7afff43472": "聽寫完成，但沒有聚焦文字欄位。",
+          "modelNeedsUpdate": "你的語音模型需要更新才能繼續使用。請在「設定 > 語音」中更新到更快的版本。",
+          "retryUnmatched": "重試時無法判斷哪些字詞已輸入，因此已全部插入。"
         },
         "dictation-transcript-delivery": {
           "copiedAfterFailedInsert": "無法插入聽寫內容，已複製到剪貼簿。",
@@ -16908,7 +17377,21 @@
           "3de5a129e7": "正在聆聽",
           "4977162383": "聲音太大",
           "25f2b7a6a5": "正在說話",
-          "loadingModel": "正在載入語音模型…"
+          "loadingModel": "正在載入語音模型…",
+          "finishing": "正在完成…",
+          "listening": "正在聆聽…",
+          "cancel": "取消",
+          "finish": "完成",
+          "oneMinuteLeft": "剩下 1 分鐘。",
+          "sendsWhenLanded": "文字送達後自動傳送",
+          "entersWhenLanded": "文字送達後自動按 Enter"
+        },
+        "DictationPillFailure": {
+          "discard": "捨棄錄音",
+          "modelFailed": "無法載入語音模型。",
+          "transcribeFailed": "無法轉錄。已保留錄音。",
+          "openSettings": "開啟設定",
+          "retry": "重試"
         }
       },
       "dashboard": {
@@ -17337,7 +17820,7 @@
             "appearanceLight": "淺色",
             "appearanceDark": "深色",
             "zoomPercent": "縮放 {{value0}}%",
-            "appearanceMatchWakii": "與 Wakii 一致"
+            "appearanceMatchOrca": "與 Wakii 一致"
           },
           "GrabConfirmationSheet": {
             "314a0aaa5b": "附加到 AI",
@@ -18924,7 +19407,7 @@
           }
         }
       },
-      "WakiiSignInProgress": {
+      "OrcaSignInProgress": {
         "waiting": "等待在瀏覽器中完成登入",
         "copyLink": "複製登入連結",
         "copied": "已複製登入連結",
@@ -19130,7 +19613,9 @@
     },
     "native-chat": {
       "install": {
-        "checking": "正在檢查 {{agent}} 是否已在此主機上準備就緒…"
+        "checking": "正在檢查 {{agent}} 是否已在此主機上準備就緒…",
+        "cliInstall": "安裝",
+        "cliRecheck": "再次檢查"
       },
       "reasoning": "推理",
       "failureWords": {
@@ -19247,7 +19732,11 @@
         "thenSendAgain": "然後再次傳送訊息。",
         "runCommandWhenDone": "完成後再執行 /{{command}}。",
         "commandAfterAnswer": "請先回答代理程式的問題或回應核准要求，然後再執行 /{{command}}。",
-        "pluginInputRequired": "{{agent}} 已停止，因為「{{plugin}}」外掛正在終端機窗格中等待輸入。請在聊天工作階段中停用此外掛，或在 {{agent}} 終端機中執行任務。"
+        "pluginInputRequired": "{{agent}} 已停止，因為「{{plugin}}」外掛正在終端機窗格中等待輸入。請在聊天工作階段中停用此外掛，或在 {{agent}} 終端機中執行任務。",
+        "providerUnavailable": "{{agent}} 因服務忙碌而無法回覆。請選擇其他模型，或稍候片刻後重新傳送。",
+        "providerSafetyStopped": "{{agent}} 在安全檢查後停止了此次回覆。請檢查您的請求後重新傳送。",
+        "providerResponseFailed": "{{agent}} 未能完成此回覆。開啟詳細資料以取得更多資訊。",
+        "selectedModel": "所選模型"
       },
       "writeNotice": {
         "notDoneReadHistory": "無法載入此聊天的歷史記錄。",
@@ -19326,10 +19815,10 @@
         "clearAfterSending": "您之前的訊息仍在傳送中。傳送完成後再執行 /clear。",
         "compactAfterSending": "您之前的訊息仍在傳送中。傳送完成後再執行 /compact。",
         "pendingWork": "請等候待處理的工作和訊息處理完畢，再使用此命令。",
-        "savedByNewerWakii": "這些聊天由更新版本的 Wakii 儲存。",
-        "updateWakiiToKeepUsing": "請更新 Wakii 以繼續使用這些聊天。",
-        "chatSavedByNewerWakii": "此聊天由更新版本的 Wakii 儲存。",
-        "updateWakiiToOpenChat": "請更新 Wakii 以開啟它。"
+        "savedByNewerOrca": "這些聊天由更新版本的 Wakii 儲存。",
+        "updateOrcaToKeepUsing": "請更新 Wakii 以繼續使用這些聊天。",
+        "chatSavedByNewerOrca": "此聊天由更新版本的 Wakii 儲存。",
+        "updateOrcaToOpenChat": "請更新 Wakii 以開啟它。"
       },
       "taskList": {
         "title": "任務",
@@ -19393,7 +19882,8 @@
         "wakiiStopCrash": "此回覆進行期間，{{machine}} 上的 Wakii 意外停止。",
         "wakiiStopRemote": "此回覆進行期間，{{machine}} 上的 Wakii 已停止。",
         "wakiiStopCanContinue": "你可以在此對話中繼續。",
-        "wakiiStopUnnamedServer": "遠端伺服器"
+        "wakiiStopUnnamedServer": "遠端伺服器",
+        "safetyReviewApproved": "{{agent}} 已核准此操作。查看詳細資訊。"
       },
       "composer": {
         "planMode": "規劃",
@@ -19514,7 +20004,8 @@
         },
         "imageUnavailable": "無法預覽",
         "moreControls": "更多聊天控制項",
-        "exitPlanMode": "結束計畫模式"
+        "exitPlanMode": "結束計畫模式",
+        "checkingSkills": "正在檢查新技能…"
       },
       "tool": {
         "exitCode": "結束碼 {{value0}}",
@@ -19730,7 +20221,7 @@
           "reviewTitle": "審查建議的計畫",
           "refineHint": "「調整計畫」會關閉審查畫面，以便傳送要變更的內容。"
         },
-        "needsNewerWakii": "此請求需要更新版本的 Wakii。"
+        "needsNewerOrca": "此請求需要更新版本的 Wakii。"
       },
       "launchPromptNotDelivered": "未送達 — 請檢查終端機",
       "subagents": {
@@ -19826,17 +20317,18 @@
       "contextUsage": {
         "label": "上下文 {{used}}/{{window}} token，已用 {{percent}}%",
         "title": "上下文",
-        "estimated": "根據上一次回應的估算值。"
+        "estimated": "根據上一次回應的估算值。",
+        "deferredNote": "按需載入，不計入已用總量。"
       },
       "contextMenu": {
         "copyWakiiSessionId": "複製 Wakii 工作階段 ID",
         "orcaSessionIdCopied": "已複製 Wakii 工作階段 ID",
         "orcaSessionIdCopyFailed": "無法複製 Wakii 工作階段 ID",
         "orcaSessionIdTooltip": "Wakii 為此聊天分配的 ID，獨立於代理程式 CLI 自身的工作階段 ID。代理程式透過 Wakii 使用此 ID 互相指稱。",
-        "copyWakiiSessionId": "複製 Wakii 工作階段 ID",
         "wakiiSessionIdCopied": "已複製 Wakii 工作階段 ID",
         "wakiiSessionIdCopyFailed": "無法複製 Wakii 工作階段 ID",
-        "wakiiSessionIdTooltip": "Wakii 為此聊天分配的 ID，獨立於代理程式 CLI 自身的工作階段 ID。代理程式透過 Wakii 使用此 ID 互相指稱。"
+        "wakiiSessionIdTooltip": "Wakii 為此聊天分配的 ID，獨立於代理程式 CLI 自身的工作階段 ID。代理程式透過 Wakii 使用此 ID 互相指稱。",
+        "copyOrcaSessionId": "複製 Wakii 工作階段 ID"
       },
       "dismissDeliveryNotice": "關閉",
       "addSelectionToChat": "新增到聊天",
@@ -20088,7 +20580,9 @@
         "copyIdentity": "複製 {{value0}}",
         "folder": "資料夾",
         "mainCheckout": "主要工作副本",
-        "worktree": "工作樹"
+        "worktree": "工作樹",
+        "detachedCommit": "提交 {{head}}（非分支）",
+        "turnWorking": "此聊天的代理正在工作。請在其回合結束後再切換分支。"
       },
       "explicitChatWindows": "此 Agent 的聊天尚不支援 Windows。請改為在終端機中開啟。",
       "fork": {
@@ -20116,7 +20610,9 @@
       },
       "newRowsAnnouncement": "你離開期間有新訊息",
       "newRowsMarker": "新訊息",
-      "deliveryUnconfirmed": "無法確認送達 — 重試前請檢查聊天"
+      "deliveryUnconfirmed": "無法確認送達 — 重試前請檢查聊天",
+      "splitRight": "向右分割",
+      "splitDown": "向下分割"
     },
     "tab": {
       "bar": {
@@ -20397,7 +20893,8 @@
           "unavailable": "無法檢查變更",
           "checking": "正在檢查變更…",
           "checkingDetails": "檢查…",
-          "unavailableDetails": "詳細資訊不可用"
+          "unavailableDetails": "詳細資訊不可用",
+          "none": "沒有未提交的變更"
         },
         "unsavedEdits": {
           "discarded_one": "將捨棄 {{count}} 個檔案中未儲存的變更：",
@@ -20475,7 +20972,9 @@
         "copyTrimsGutterDescription": "移除代理程式輸出左側的共用縮排，讓複製的文字不會多出空格。只會移除所有選取行共同擁有的縮排。",
         "copyOnSelectDescription": "自動將在終端機或聊天中選取的文字複製到剪貼簿。",
         "scrollOnUserInput": "輸入時捲動到底部",
-        "scrollOnUserInputDescription": "向上捲動時鍵入或貼上會跳至最新輸出。關閉此項可保留目前位置。"
+        "scrollOnUserInputDescription": "向上捲動時鍵入或貼上會跳至最新輸出。關閉此項可保留目前位置。",
+        "4ed43d5060": "複製時移除左側留白",
+        "4c690cdfc3": "輸入時捲動到底部"
       },
       "terminal": {
         "clipboard": {
@@ -20531,7 +21030,10 @@
         "turnDiffsTitle": "回合差異",
         "turnDiffsCopy": "在回覆下方顯示每個回合變更的檔案及行數。",
         "turnDiffsSearchChangedFiles": "已變更檔案",
-        "turnDiffsSearchEdits": "編輯"
+        "turnDiffsSearchEdits": "編輯",
+        "markNewMessagesTitle": "返回聊天時標記新訊息",
+        "markNewMessagesCopy": "返回聊天時，在你離開期間收到的內容上方顯示「新訊息」分隔線；如果你之前在看最新訊息，會捲動到該處。",
+        "markNewMessagesSearchUnread": "未讀"
       },
       "voice": {
         "dictationLanguage": {
@@ -20539,15 +21041,106 @@
           "unsupported": "{{model}} 不支援{{language}}，因此會自動偵測語言。",
           "description": "你說的語言。選擇自動偵測時，模型每次都會自行判斷語言。",
           "title": "聽寫語言",
-          "auto": "自動偵測"
+          "auto": "自動偵測",
+          "a9df191aba": "聽寫語言"
         },
         "modelUnload": {
           "title": "卸載語音模型",
           "description": "停止聽寫後本機模型在記憶體中保留多久。模型已載入時，聽寫會立即開始；選擇「立即」會釋放記憶體，因此每次聽寫都要等待模型載入。",
           "cloud": "雲端模型在服務商的伺服器上執行，因此這裡不會載入任何內容。",
           "never": "從不",
-          "immediately": "立即"
+          "immediately": "立即",
+          "94afd37271": "卸載語音模型"
+        },
+        "fillerWords": {
+          "description": "依聽寫語言，從聽寫文字中移除「嗯」「呃」之類的語氣詞。",
+          "0134406785": "移除語氣詞"
+        },
+        "sectionDescription": "在任何面板中用說話取代打字。除非你選擇雲端模型，否則語音都在這台電腦上辨識。",
+        "input": {
+          "title": "輸入",
+          "shortcut": "快捷鍵",
+          "shortcutDescription": "在目前聚焦的面板中開始聽寫。",
+          "changeShortcut": "變更"
+        },
+        "language": {
+          "title": "語言"
+        },
+        "cleanup": {
+          "title": "清理"
+        },
+        "advanced": {
+          "title": "進階"
+        },
+        "setup": {
+          "downloadingDescription": "你可以離開此頁面。下載完成後即可使用聽寫。",
+          "title": "設定聽寫",
+          "pickModel": "在任何面板中用說話取代打字。先在下方下載一個語音模型；本機模型會把你的音訊留在這台電腦上。",
+          "microphoneMissingTitle": "{{microphone}} 未連接",
+          "microphoneMissingDescription": "在它重新連接前，聽寫會使用系統預設麥克風。",
+          "changeMicrophone": "更換麥克風",
+          "onTitle": "聽寫已開啟",
+          "onLocal": "在任何面板中按 {{shortcut}}。{{model}} 在這台電腦上執行。",
+          "onCloud": "在任何面板中按 {{shortcut}}。{{model}} 在雲端執行。",
+          "offTitle": "聽寫已關閉",
+          "offDescription": "開啟後，可在任何面板中按 {{shortcut}} 聽寫。",
+          "savedMicrophone": "你的麥克風",
+          "description": "在任何面板中用說話取代打字。語音在這台電腦上辨識，你的音訊不會離開這裡。",
+          "setUp": "設定",
+          "asksForMicrophone": "Wakii 會要求麥克風權限。"
+        },
+        "quality": {
+          "unsupported": "不支援你的語言",
+          "unmeasured": "未測量",
+          "poor": "差",
+          "fair": "普通",
+          "good": "良好",
+          "veryGood": "很好",
+          "excellent": "優秀",
+          "characterErrorRate": "字元錯誤率 {{percent}}%",
+          "wordErrorRate": "詞錯誤率 {{percent}}%",
+          "librispeech": "測試：LibriSpeech（朗讀語音），{{clips}} 段音訊，測於 {{date}}。",
+          "fleurs": "測試：FLEURS（朗讀語音），{{clips}} 段音訊，測於 {{date}}。",
+          "bench": "Wakii 在 Apple 晶片 Mac 上的基準測試。",
+          "label": "品質：{{word}}"
+        },
+        "models": {
+          "retired": "已不再提供。刪除即可釋放空間。",
+          "sendsToOpenAi": "會把你的音訊傳送給 OpenAI。",
+          "delete": "刪除",
+          "cancelDownload": "取消下載",
+          "inUse": "使用中",
+          "use": "使用",
+          "setUpCloud": "設定",
+          "download": "下載",
+          "cloud": "雲端",
+          "description": "品質依{{language}}評定。將指標停在評分上可查看所用測試。",
+          "where": "模型執行位置",
+          "local": "這台電腦",
+          "cloudDescription": "雲端模型會把你的音訊傳送給服務商。本機模型會把音訊留在這台電腦上。",
+          "sendsToCompatible": "會把你的音訊傳送到你設定的服務。"
+        },
+        "vocabulary": {
+          "title": "詞彙",
+          "description": "依你的寫法拼寫的名稱和程式碼術語。如果模型總是聽錯，可以加上它聽成的說法。",
+          "repoScope": "僅在 {{repo}} 中聽寫時使用。",
+          "personalScope": "在所有儲存庫中使用。",
+          "scope": "術語範圍",
+          "personal": "個人 · {{total}}",
+          "repo": "{{repo}} · {{total}}",
+          "heardAsChip": "← {{heardAs}}",
+          "remove": "移除 {{term}}",
+          "term": "詞語或片語",
+          "heardAs": "聽成（選填）",
+          "heardAsLabel": "聽成",
+          "add": "新增",
+          "repoNameHint": "將儲存庫名稱用作提示",
+          "repoNameHintDescription": "幫助辨識儲存庫名稱。",
+          "repoSaveFailed": "無法儲存儲存庫的術語。執行此儲存庫的主機可能需要更新 Wakii。"
         }
+      },
+      "repositoryHooks": {
+        "availableEnvVars": "可用的環境變數"
       }
     },
     "agentChildRow": {
@@ -20704,6 +21297,19 @@
       "keywordRules": "規則",
       "keywordDeclaration": "規則宣告",
       "placeholder": "rules/projects/…"
+    },
+    "tabGroup": {
+      "splitPaneLanding": {
+        "newAgent": "新增代理程式"
+      }
+    },
+    "contextualTours": {
+      "agentSessions": {
+        "splitChatPane": {
+          "title": "在聊天旁開啟窗格",
+          "action": "分割窗格"
+        }
+      }
     }
   },
   "dashboardPopout": {
@@ -21208,7 +21814,8 @@
       "switchFailedIn": "無法在 {{workspace}} 中切換分支",
       "switchedIn": "在 {{workspace}} 中",
       "thisComputer": "這台電腦",
-      "updateHost": "請在 {{host}} 上更新 Wakii，以便從這裡切換分支。"
+      "updateHost": "請在 {{host}} 上更新 Wakii，以便從這裡切換分支。",
+      "copy": "複製分支名稱"
     }
   },
   "agentsSidebarIntro": {
@@ -21630,7 +22237,8 @@
       "chatDescription": "聊天功能需另行登入 Antigravity，與上方的 agy 帳戶分開。只需在此裝置上登入一次。",
       "chatSignedInOn": "已在 {{host}} 上登入。",
       "chatNotSignedIn": "尚未在 {{host}} 上登入。",
-      "scope": "管理 {{host}} 上的 agy 原生帳戶。"
+      "scope": "管理 {{host}} 上的 agy 原生帳戶。",
+      "fd47b5a5dd": "Antigravity 帳戶"
     },
     "claude": {
       "added": "已新增帳戶。選擇它即可將其用於您下次啟動的 Claude。",
@@ -21743,7 +22351,12 @@
     "alwaysForceDeleteTooltip": "適用於今後所有工作區刪除操作。",
     "moreBranchActions": "更多分支刪除選項",
     "alwaysForceDeleteBranches": "始終刪除保留的分支",
-    "alwaysForceDeleteBranchesTooltip": "適用於日後刪除工作區後保留的分支。"
+    "alwaysForceDeleteBranchesTooltip": "適用於日後刪除工作區後保留的分支。",
+    "alwaysForceDeleteDescription": "適用於今後所有工作區刪除操作。",
+    "alwaysForceDeleteBranchesDescription": "適用於日後刪除工作區後保留的分支。",
+    "moreDeleteOptions": "更多刪除選項",
+    "alwaysDelete": "始終刪除",
+    "alwaysDeleteTooltip": "日後刪除時略過此確認。"
   },
   "worktree": {
     "setupTrust": {
@@ -22263,7 +22876,7 @@
       "claimed": "代理程式已接管此終端機。請重新整理後再試。",
       "attached": "已有用戶端連線至此終端機。請重新整理後再試。",
       "unverifiableEnd": "無法驗證：主機無法確認結果。終端機可能仍在執行。",
-      "noLocalWakiiPtys": "沒有本機 Wakii PTY"
+      "noLocalOrcaPtys": "沒有本機 Wakii PTY"
     },
     "resources": "資源",
     "ptys": "PTY",
@@ -22273,7 +22886,8 @@
     "refresh": "重新整理",
     "restartLocal": "重新啟動本機常駐程式",
     "killAllLocal": "結束所有本機工作階段",
-    "killFailed": "無法結束終端機。將保留上次觀察到的工作階段。"
+    "killFailed": "無法結束終端機。將保留上次觀察到的工作階段。",
+    "metricDetails": "指標詳細資訊"
   },
   "browserExtensions": {
     "permission": {
@@ -22440,7 +23054,53 @@
       "terminalSplitDown": "向下分割終端機",
       "terminalSwitchInputSource": "切換輸入來源／語言（原生）",
       "newAgentTab": "新增 {{agent}} 分頁",
-      "viewPlugins": "開啟外掛程式"
+      "viewPlugins": "開啟外掛程式",
+      "eca3c9fdd7": "選取分頁 1–9",
+      "53ae577e44": "瀏覽器下一頁",
+      "324e886c0f": "移至上一個變更",
+      "196b416429": "顯示或隱藏側邊欄",
+      "82c1bf448c": "顯示或隱藏代理程式儀表板",
+      "9cb1023d40": "新增審查註記",
+      "57c4fb0edd": "工作樹歷程：前進",
+      "02dd0f77a0": "工作樹歷程：返回",
+      "bb3beaeef6": "重設大小",
+      "258e7f75ec": "複製上下文",
+      "e0d7e6b665": "顯示或隱藏右側邊欄",
+      "1d2c86248c": "刪除工作區",
+      "69b2b72c98": "標註網頁元素",
+      "6a99c55b2d": "儲存檔案",
+      "e25a3e5f9a": "顯示 Markdown 預覽",
+      "92fad2c21f": "顯示瀏覽紀錄",
+      "7055c70bdb": "移至下一個變更",
+      "e37b19864c": "顯示檢查",
+      "6bd12f3071": "強制重新載入瀏覽器網頁",
+      "8788e3be3a": "顯示／隱藏子工作區",
+      "44e8b7dcb5": "顯示原始碼控制",
+      "2f2961bebf": "將焦點移至瀏覽器網址列",
+      "cb816639bd": "顯示連接埠",
+      "0fe8d02935": "瀏覽器上一頁",
+      "2f207aa199": "切換自動換行",
+      "e316152321": "開啟設定",
+      "8a1982d598": "強制重新載入",
+      "81bcb6ec24": "開啟任務",
+      "67ce6cf5a0": "重新載入瀏覽器網頁",
+      "23350d5072": "擷取網頁元素",
+      "1d1d2ec47b": "移至檔案",
+      "fbf2216baa": "在瀏覽器中尋找",
+      "e67a41569d": "顯示或隱藏浮動終端機",
+      "3e3a2d18d4": "最大化浮動工作區面板",
+      "746ff0c872": "最小化浮動工作區面板",
+      "437260810f": "顯示或隱藏休眠工作區",
+      "3acf4e9eb1": "搜尋設定",
+      "5c1a9f83e0": "開啟外掛程式",
+      "da4e681113": "顯示搜尋",
+      "f233164080": "放大",
+      "0feb1f0496": "選取工作區 1–9",
+      "2b20f1f14a": "縮小",
+      "128cce6e6d": "設定標題…",
+      "e9da9f872a": "將審查註記傳送給代理程式",
+      "1524825c2c": "顯示或隱藏工作區看板",
+      "d286d1ab85": "清除窗格標題"
     },
     "group": {
       "global": "全域",
@@ -22453,7 +23113,10 @@
       "settings": "設定",
       "terminalPanes": "終端機窗格",
       "chat": "聊天",
-      "agents": "代理程式"
+      "agents": "代理程式",
+      "45347db2a3": "分頁導覽",
+      "aab2837fa5": "快速指令",
+      "3492a954c8": "終端機窗格"
     }
   },
   "gpuFallback": {
@@ -22645,7 +23308,7 @@
       "hostSaveFailed": "Wakii 已驗證主機，但無法儲存。請檢查本機設定儲存區後再試一次。",
       "repairSaveFailed": "Wakii 已驗證伺服器，但無法儲存新的配對。請檢查本機設定儲存區後再試一次。",
       "repairCloudWorkspace": "此伺服器屬於雲端工作區，該工作區恢復執行時會再次與其配對。",
-      "idNeedsNewerWakii": "具有此 ID 的伺服器已存在，其格式需要較新版本的 Wakii。"
+      "idNeedsNewerOrca": "具有此 ID 的伺服器已存在，其格式需要較新版本的 Wakii。"
     }
   },
   "taskProviders": {
@@ -23346,7 +24009,8 @@
     "workspaceStartupFailed": "無法啟動 {{agent}}。請檢查此設定中的引數並重試。",
     "sameAsTextDefault": "與預設值相同 · {{value0}}",
     "chatChoicesNote": "沒有 CLI 旗標的 {{agent}} 模型或推理力度選項適用於聊天。",
-    "composedChoicesNote": "{{agent}} 的推理力度和速度選項包含在模型引數中。"
+    "composedChoicesNote": "{{agent}} 的推理力度和速度選項包含在模型引數中。",
+    "catalogUnsupportedLaunch": "此主機上無法使用 {{agent}} 模型。目前的選擇仍會套用。"
   },
   "remoteHostBrowserControl": {
     "title": "{{host}} 正在控制一個瀏覽器分頁",
@@ -23402,6 +24066,67 @@
     "historyChanged": "歷史記錄再次變更。請重新整理 Git 圖後重試。",
     "loadFailed": "無法載入 Git 歷史記錄",
     "updateHost": "請更新 {{host}} 上的 Wakii 以開啟 Git 圖",
-    "title": "Git 圖"
+    "title": "Git 圖",
+    "revertConflicts": "還原提交衝突",
+    "revertInProgress": "正在還原提交",
+    "abortOperationTitle": "中止{{operation}}？",
+    "abortOperationDescription": "這會取消進行中的操作，並可能捨棄在此期間完成的衝突解決。",
+    "abortOperation": "中止{{operation}}",
+    "recoveryFailed": "無法完成操作。請重新整理原始碼管理後再試。",
+    "continueOperation": "繼續{{operation}}",
+    "reverting": "正在還原提交",
+    "updateActionsHost": "請更新{{host}}上的 Wakii 以操作提交",
+    "thisHost": "此主機",
+    "cannotApplyMerge": "無法在此處揀選或還原合併提交",
+    "confirmCommitAction": "對{{commit}}執行{{action}}？",
+    "cancelAction": "取消",
+    "checkoutCommit": "簽出提交",
+    "cherryPick": "揀選",
+    "revert": "還原提交",
+    "actionLanded": "目前位於{{branch}}上的{{commit}}",
+    "detachedHead": "分離的 HEAD",
+    "actionWarning": "操作已完成，但 Git 回報了問題。",
+    "actionConflicted": "請在原始碼管理中解決衝突，然後繼續或中止操作。",
+    "alreadyApplied": "已套用，沒有可揀選的變更",
+    "nothingToRevert": "無需還原；變更已撤銷。",
+    "actionRefused": "操作未完成。",
+    "actionUnavailable": "此工作區已無法執行該操作。請重新開啟 Git 圖後再試。",
+    "ownerChanged": "工作區主機已變更。請重新開啟 Git 圖後再試。",
+    "showAllBranches": "顯示所有分支",
+    "actionDirty": "請先提交或暫存變更，然後再試一次。",
+    "actionFailed": "Git 未建立提交。請檢查工作目錄，然後再試一次。",
+    "operationInProgress": "請先完成或中止進行中的 {{operation}}，然後再試一次。",
+    "checkoutBranch": "切換分支",
+    "createBranch": "在此建立分支",
+    "branchCreated": "已在 {{commit}} 建立 {{branch}}",
+    "branchName": "分支名稱",
+    "invalidBranchName": "此分支名稱無效。請選擇其他名稱。",
+    "createBranchFailed": "Wakii 無法建立分支。請在終端機中檢查此儲存庫，然後重試。"
+  },
+  "speechModelUpdate": {
+    "updateTitle": "更新你的語音模型",
+    "updateDescription": "聽寫現在使用更快的引擎。{{model}} 需要下載一次（{{size}} MB）才能再次聽寫。",
+    "update": "更新",
+    "replacedTitle": "你的語音模型已被取代",
+    "replacedDescription": "{{old}} 無法在新的語音引擎上執行。{{model}} 將取代它（{{size}} MB）。",
+    "downloadReplacement": "下載 {{model}}",
+    "later": "稍後",
+    "dismiss": "關閉",
+    "updatingTitle": "正在更新 {{model}}",
+    "downloadingTitle": "正在下載 {{model}}",
+    "downloadingDescription": "你可以繼續工作。完成後即可再次使用聽寫。",
+    "progress": "{{done}} / {{total}} MB",
+    "cancel": "取消",
+    "doneTitle": "聽寫已就緒",
+    "doneDescription": "{{model}} 已更新。舊檔案已移除。",
+    "doneRetiredDescription": "{{model}} 已設定完成。舊的 {{old}} 檔案仍在磁碟上。",
+    "keep": "保留",
+    "deleteOld": "刪除舊模型",
+    "deleteFailed": "無法刪除 {{model}}。",
+    "updateFailedTitle": "無法更新 {{model}}",
+    "downloadFailedTitle": "無法下載 {{model}}",
+    "failedAtDescription": "下載在 {{mb}} MB 時中斷。請檢查連線後再試一次。",
+    "failedDescription": "下載已中斷。請檢查連線後再試一次。",
+    "tryAgain": "再試一次"
   }
 }

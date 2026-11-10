@@ -8,6 +8,11 @@ description: >-
   "Wakii browser". Prefer it over raw git worktree, ad hoc PTYs, or Computer Use when Wakii
   state is involved. Use Computer Use only when a visible window needs GUI control that a
   CLI, filesystem, or API cannot do.
+  "Orca browser". Also use for opening, testing, screenshotting, or checking how a local or
+  external web page renders while working in Orca, unless the user or project names another
+  browser tool; plain HTTP or API calls (curl, fetch) do not need it. Prefer it over raw git
+  worktree, ad hoc PTYs, or Computer Use when Orca state is involved. Use Computer Use only
+  when a visible window needs GUI control that a CLI, filesystem, or API cannot do.
 ---
 
 # Orca CLI

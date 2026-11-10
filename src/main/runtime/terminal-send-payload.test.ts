@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   buildTerminalSendPayload,
   maybeWrapTerminalSendTextForTuiAgent
-} from './terminal-send-payload'
+} from './terminal/input/terminal-send-payload'
 import { TERMINAL_INPUT_CHUNK_MAX_BYTES } from '../../shared/terminal/input/terminal-input'
 
 // Why: plugin terminal.sendText is the path panels use to reach agent TUIs. A

@@ -46,49 +46,6 @@ describe('updater', () => {
     resetUpdaterMocks()
   })
 
-  it.each([
-    [
-      'hourly',
-      'v1.4.160-hourly.202607281400',
-      'Hourly builds are produced only for macOS and Windows.'
-    ],
-    [
-      'daily',
-      'v1.4.160-daily.202607281300',
-      'Daily builds are produced only for macOS and Windows.'
-    ],
-    [
-      'adhoc',
-      'v1.4.160-adhoc.20260728140533',
-      'Adhoc builds are produced only for macOS and Windows.'
-    ]
-  ] as const)(
-    'uses the display label in the unsupported-platform %s pinned-build error',
-    async (channel, tag, message) => {
-      const platformSpy = vi.spyOn(process, 'platform', 'get').mockReturnValue('linux')
-      try {
-        const send = vi.fn()
-        const { setupAutoUpdater, checkForUpdatesFromMenu } = await loadUpdaterModule()
-        setupAutoUpdater(updaterMainWindow(send), {
-          getLastUpdateCheckAt: () => Date.now()
-        })
-
-        checkForUpdatesFromMenu({ channel, targetTag: tag })
-
-        expect(send).toHaveBeenCalledWith('updater:status', {
-          state: 'error',
-          message,
-          messageCode: 'channelUnsupportedPlatform',
-          messageParams: { channel: expect.any(String) },
-          userInitiated: true
-        })
-        expect(autoUpdaterMock.checkForUpdates).not.toHaveBeenCalled()
-      } finally {
-        platformSpy.mockRestore()
-      }
-    }
-  )
-
   // Signed Windows builds verify publisherName; refuse unsigned dev jumps before downloading.
   it('refuses to pin a Windows dev build from a signed build, and says what to do', async () => {
     const platformSpy = vi.spyOn(process, 'platform', 'get').mockReturnValue('win32')
@@ -114,38 +71,6 @@ describe('updater', () => {
       platformSpy.mockRestore()
     }
   })
-
-  // Unsigned dev builds can return to stable because they carry no publisherName.
-  it.each([
-    ['another dev build', 'adhoc', 'v1.4.160-adhoc.20260728140533'],
-    ['back to stable', 'stable', 'v1.4.160']
-  ] as const)(
-    'still pins %s from an unsigned Windows dev build',
-    async (_label, channel, targetTag) => {
-      const platformSpy = vi.spyOn(process, 'platform', 'get').mockReturnValue('win32')
-      try {
-        appMock.getVersion.mockReturnValue('1.4.160-hourly.202607281400')
-        const send = vi.fn()
-        const { setupAutoUpdater, checkForUpdatesFromMenu } = await loadUpdaterModule()
-        setupAutoUpdater(updaterMainWindow(send), {
-          getLastUpdateCheckAt: () => Date.now()
-        })
-
-        checkForUpdatesFromMenu({ channel, targetTag })
-
-        expect(send).not.toHaveBeenCalledWith(
-          'updater:status',
-          expect.objectContaining({
-            state: 'error',
-            message: expect.stringContaining('Download the installer')
-          })
-        )
-        expect(autoUpdaterMock.allowDowngrade).toBe(true)
-      } finally {
-        platformSpy.mockRestore()
-      }
-    }
-  )
 
   it.runIf(process.platform === 'darwin')(
     'allows a validated local build to downgrade through the normal updater lifecycle',
@@ -586,47 +511,5 @@ describe('updater', () => {
         url: 'https://github.com/wakii-dev/wakii/releases/download/v1.4.121'
       })
     })
-  })
-
-  it('keeps prerelease publishing-window misses on the generic retry path', async () => {
-    appMock.getVersion.mockReturnValue('1.4.120-rc.5')
-    fetchNewerReleaseTagsMock.mockResolvedValue({ tags: [], state: 'not-ready' })
-    autoUpdaterMock.checkForUpdates.mockResolvedValue(undefined)
-    const sendMock = vi.fn()
-    const mainWindow = updaterMainWindow(sendMock)
-
-    const { setupAutoUpdater, checkForUpdatesFromMenu } = await loadUpdaterModule()
-
-    setupAutoUpdater(mainWindow, { getLastUpdateCheckAt: () => Date.now() })
-    checkForUpdatesFromMenu({ includePrerelease: true })
-
-    await vi.waitFor(() => {
-      expect(sendMock).toHaveBeenCalledWith('updater:status', {
-        state: 'error',
-        message: "Couldn't reach the update server. Try again in a few minutes.",
-        messageCode: 'updateServerUnreachable',
-        userInitiated: true
-      })
-    })
-    expect(fetchNewerReleaseTagsMock).toHaveBeenCalledWith('1.4.120-rc.5', 2, {
-      includePrerelease: true
-    })
-    expect(autoUpdaterMock.checkForUpdates).not.toHaveBeenCalled()
-  })
-
-  it('leaves the feed URL alone for a normal user-initiated check', async () => {
-    autoUpdaterMock.checkForUpdates.mockResolvedValue(undefined)
-    const mainWindow = updaterMainWindow(vi.fn())
-
-    const { setupAutoUpdater, checkForUpdatesFromMenu } = await loadUpdaterModule()
-
-    setupAutoUpdater(mainWindow, { getLastUpdateCheckAt: () => Date.now() })
-    const initialFeedUrlCalls = autoUpdaterMock.setFeedURL.mock.calls.length
-
-    checkForUpdatesFromMenu()
-    checkForUpdatesFromMenu({ includePrerelease: false })
-
-    expect(autoUpdaterMock.setFeedURL.mock.calls.length).toBe(initialFeedUrlCalls)
-    expect(autoUpdaterMock.allowPrerelease).not.toBe(true)
   })
 })

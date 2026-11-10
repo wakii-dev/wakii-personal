@@ -18,7 +18,7 @@ import type {
 } from '../../../../shared/mobile-push-contract'
 import { MobileNotificationReplayBuffer } from './mobile-notification-replay'
 import { notifyRuntimeListeners } from '../../events/runtime-listener-delivery'
-import { getNotificationSettings, getRuntimeDesktopSurface } from '../../runtime-desktop-surface'
+import { getNotificationSettings, getRuntimeDesktopSurface } from '../../construction/runtime-desktop-surface'
 import { MobileNotificationDismissalStore } from './mobile-notification-dismissal-store'
 import { DesktopClientPresenceTracker } from './desktop-client-presence-tracker'
 import type { DeliveredNotificationIdentity } from '../../../../shared/mobile-notification-identity'
@@ -261,15 +261,18 @@ export class RuntimeMobileNotificationController {
     title: string
     body?: string
   }): Promise<{ delivered: boolean }> {
-    return this.showAndDispatch({
-      title: `${input.pluginId}: ${input.title}`,
-      body: input.body ?? ''
-    })
+    const title = `${input.pluginId}: ${input.title}`
+    const body = input.body ?? ''
+    let delivered = false
+    try {
+      delivered = getRuntimeDesktopSurface().showNotification({ title, body })
+    } catch {
+      // Headless runtimes still relay the notification to mobile clients.
+    }
+    this.dispatch({ type: 'notification', source: 'plugin', title, body })
+    return { delivered }
   }
 
-  // Why source 'plugin': the notification stream's source union is wire-compatible
-  // closed — CLI callers ride the already-understood generic external source
-  // instead of teaching every client a new value.
   async dispatchCli(input: { title: string; body?: string }): Promise<{ delivered: boolean }> {
     return this.showAndDispatch({ title: input.title, body: input.body ?? '' })
   }

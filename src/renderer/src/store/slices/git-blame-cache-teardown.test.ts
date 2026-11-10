@@ -6,7 +6,7 @@
  * task-6 exit criteria: eviction on tab close + worktree remove).
  */
 import { describe, expect, it, vi, beforeEach } from 'vitest'
-import type * as AgentStatusModule from '@/lib/agent-status'
+import type * as AgentStatusModule from '@/lib/agent-status/aggregation/worktree-agent-status'
 import { createEditorStore } from './editor/editor-slice-test-harness'
 import type { GitBlameResult } from '../../../../shared/git-blame-types'
 import { createTestStore } from './worktrees/worktrees-slice-test-harness'
@@ -23,7 +23,7 @@ vi.mock('@/components/terminal-pane/pty-dispatcher', () => ({
   unregisterPtyDataHandlers: vi.fn()
 }))
 
-vi.mock('@/lib/agent-status', async (importOriginal) => {
+vi.mock('@/lib/agent-status/aggregation/worktree-agent-status', async (importOriginal) => {
   const actual = await importOriginal<typeof AgentStatusModule>()
   return { ...actual, detectAgentStatusFromTitle: vi.fn().mockReturnValue(null) }
 })

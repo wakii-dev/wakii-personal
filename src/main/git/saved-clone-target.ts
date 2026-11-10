@@ -138,6 +138,6 @@ export async function reuseSavedCloneTarget(
       storedOrigin
         ? 'Wakii has that project recorded as a different repository'
         : 'Wakii has no record of which repository that project holds, so it cannot tell whether the folder is missing or holds something else'
-    }. Remove the project from Wakii or choose another folder.`
+    }. Clone into a different folder name, or remove the project from Wakii.`
   )
 }

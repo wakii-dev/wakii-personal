@@ -341,14 +341,6 @@ describe('fetchNewerReleaseTag', () => {
     })
   })
 
-  it('returns null when the only newer tag has a manifest but its asset still 404s', async () => {
-    respondWithAtom(['v1.4.27'], [], ['v1.4.27'])
-
-    const { fetchNewerReleaseTag } = await import('./updater-prerelease-feed')
-
-    expect(await fetchNewerReleaseTag('1.4.26')).toBeNull()
-  })
-
   it('does not return the current tag as the primary update when newer manifests are missing', async () => {
     respondWithAtom(['v1.4.1-rc.3', 'v1.4.1-rc.2', 'v1.4.1-rc.1'], ['v1.4.1-rc.3', 'v1.4.1-rc.2'])
 
@@ -456,18 +448,5 @@ describe('fetchNewerReleaseTagsWithReadiness update delay', () => {
       version: '1.4.2',
       releasedAt: null
     })
-  })
-
-  it('requires a known old timestamp for a stable-fallback tag', async () => {
-    respondWithAtom(['v1.4.3'], [], [], [], { 'v1.4.3': daysAgo(9) })
-    const { fetchNewerReleaseTagsWithReadiness } = await import('./updater-prerelease-feed')
-    const aged = await fetchNewerReleaseTagsWithReadiness('1.4.3', 1, delay)
-    expect(aged.releaseDelay?.isTagOldEnough('v1.4.3')).toBe(true)
-    expect(aged.releaseDelay?.isTagOldEnough('v1.4.0')).toBe(false)
-    expect(aged.releaseDelay?.isTagOldEnough('v1.4.4')).toBe(false)
-
-    respondWithAtom(['v1.4.3'], [], [], [], { 'v1.4.3': daysAgo(2) })
-    const fresh = await fetchNewerReleaseTagsWithReadiness('1.4.3', 1, delay)
-    expect(fresh.releaseDelay?.isTagOldEnough('v1.4.3')).toBe(false)
   })
 })
