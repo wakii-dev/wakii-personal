@@ -20,6 +20,16 @@ if [ -z "$ORCA" ]; then
     ORCA="orca"
   fi
 fi
+
+# Windows: python nhúng subprocess.run([orca,...]) không exec shim .cmd —
+# đổi sang orca.exe thật (cạnh shim) để MỌI khối python dùng được.
+case "$ORCA" in
+  *.cmd|orca)
+    if [ -n "${LOCALAPPDATA:-}" ] && [ -f "${LOCALAPPDATA}/Programs/orca/resources/bin/orca.exe" ]; then
+      ORCA="${LOCALAPPDATA}/Programs/orca/resources/bin/orca.exe"
+    fi
+    ;;
+esac
 GATES_DIR="${TEAM_TASK_GATES_DIR:-$HOME/.claude/chat/.task-gates}"
 EVENTS="${TEAM_EVENTS_LOG:-$HOME/.claude/chat/team-events.jsonl}"
 CMD="${1:-}"; [ $# -gt 0 ] && shift
