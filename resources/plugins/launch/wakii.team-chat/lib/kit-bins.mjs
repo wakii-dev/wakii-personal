@@ -165,3 +165,4 @@ export async function runKit(bin, args, { kitRoot } = {}) {
 // (file bị regenerate dưới chân panel) → 'stale-doc' để panel reload.
 
 export { guardLog, truncateReason, KIT_ROOT, KIT_BIN }
+export const hasKitGuardLogger = () => guardLogSink !== null

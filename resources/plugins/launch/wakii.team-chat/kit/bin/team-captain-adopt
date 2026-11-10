@@ -3,12 +3,28 @@
 # Không tạo terminal mới: gửi brief Captain vào terminal có sẵn + đăng ký router.
 # Usage: team-captain-adopt --pane <handle> [--room <room>] [--worktree <path>]
 #   --pane     handle terminal (xem: orca terminal list)
-#   --room     room captain trực (mặc định: room đầu rooms.json hoặc general)
+#   --room     room captain trực (mặc định: room đầu rooms mở trong team-chat.db)
 #   --worktree worktree gắn kèm (mặc định: resolve theo room)
 set -u
 ORCA="${ORCA_BIN:-$(command -v orca 2>/dev/null || echo /opt/homebrew/bin/orca)}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 CL="${WAKII_CLAUDE_HOME:-$HOME/.claude}"
+DB=$(python3 - <<'PY'
+import os, sys
+env = os.environ.get("ORCA_APP_DATA")
+home = os.path.expanduser("~")
+if env: p = os.path.join(env, "team-chat", "team-chat.db")
+elif sys.platform == "darwin": p = os.path.join(home, "Library", "Application Support", "orca", "team-chat", "team-chat.db")
+elif sys.platform == "win32":
+    base = os.environ.get("APPDATA") or os.path.join(home, "AppData", "Roaming")
+    p = os.path.join(base, "orca", "team-chat", "team-chat.db")
+else:
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
+    p = os.path.join(base, "orca", "team-chat", "team-chat.db")
+print(p)
+PY
+)
+[ -n "$DB" ] || DB="$HOME/.local/share/orca/team-chat/team-chat.db"
 PANE="" ROOM="" WT=""
 while [ $# -gt 0 ]; do case "$1" in
   --pane) PANE="$2"; shift 2 ;;
@@ -18,38 +34,32 @@ while [ $# -gt 0 ]; do case "$1" in
 esac; done
 [ -n "$PANE" ] || { echo "usage: team-captain-adopt --pane <handle> [--room <room>] [--worktree <path>]" >&2; exit 2; }
 
-# room mặc định: room mở mới nhất trong registry
-[ -n "$ROOM" ] || ROOM=$(python3 - "$CL/chat/rooms.json" <<'PY'
-import json, sys
-try: reg = json.load(open(sys.argv[1], encoding="utf-8"))
-except Exception: sys.exit(0)
-opens = [(v.get("createdAt", 0), k) for k, v in reg.items() if isinstance(v, dict) and v.get("status") == "open"]
-print(max(opens)[1] if opens else "general")
+# room mặc định: room mở mới nhất trong registry (DB)
+[ -n "$ROOM" ] || ROOM=$(python3 - "$DB" <<'PY'
+import sqlite3, sys
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    opens = db.execute("SELECT id FROM rooms WHERE status = 'open' ORDER BY created_at DESC LIMIT 1").fetchall()
+    print(opens[0][0] if opens else "general")
+except Exception: print("general")
 PY
 )
 # worktree: chỉ định → resolve theo room → cwd hiện tại
 if [ -z "$WT" ]; then
-  WT=$(python3 - "$CL/chat/.workers.json" "$ROOM" <<'PY'
-import json, sys
-try: reg = json.load(open(sys.argv[1], encoding="utf-8"))
-except Exception: sys.exit(0)
-print(next((e.get("worktree", "") for e in reg.values()
-            if isinstance(e, dict) and e.get("room") == sys.argv[2] and e.get("worktree") and e.get("name") != "captain"), ""))
+  WT=$(python3 - "$DB" "$ROOM" <<'PY'
+import sqlite3, sys
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    row = db.execute("SELECT worktree FROM workers WHERE room = ? AND worktree IS NOT NULL AND worktree <> '' AND name <> 'captain' LIMIT 1", (sys.argv[2],)).fetchone()
+    print(row[0] if row else "")
+except Exception: print("")
 PY
 )
 fi
 [ -n "$WT" ] || WT="$(pwd)"
 
-# xoá đăng ký captain cũ cùng room (1 room 1 captain) rồi đăng ký pane này
-python3 - "$CL/chat/.workers.json" "$ROOM" <<'PY'
-import json, sys
-p = sys.argv[1]
-try: reg = json.load(open(p, encoding="utf-8"))
-except Exception: reg = {}
-for k in [k for k, e in reg.items() if isinstance(e, dict) and e.get("name") == "captain" and e.get("room") == sys.argv[2]]:
-    reg.pop(k)
-json.dump(reg, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-PY
+# xoá đăng ký captain cũ cùng room (1 room 1 captain) rồi đăng ký pane này — pop-match qua workers-reg
+python3 "$HERE/../lib/workers-reg.py" pop-match "name=captain" "room=$ROOM" >/dev/null 2>&1 || true
 "$HERE/team-orch" register --pane "$PANE" --name captain --worktree "$WT" --repo team --room "$ROOM"
 
 # gửi brief vào terminal đang mở (term có thể đang chạy claude — text vào input của nó)

@@ -1,15 +1,17 @@
 #!/usr/bin/env node
-// FI-97 SF-C — team-usage: token usage per dispatch từ ledger room + session jsonl;
-// team-chat done ghi endedAt vào ledger (lifecycle).
+// FI-97 SF-C — team-usage: token usage per dispatch từ bảng ledger (DB) + session jsonl;
+// team-chat done ghi hàng end vào ledger (lifecycle). DB-only (CEO 10/11).
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync, mkdirSync, existsSync, readFileSync } from 'node:fs'
+import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { DatabaseSync } from 'node:sqlite'
 
 const KIT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const USAGE = join(KIT, 'bin', 'team-usage')
 const CHAT = join(KIT, 'bin', 'team-chat')
+const { initTeamDb } = await import(join(KIT, '..', 'lib', 'team-db.mjs'))
 
 const now = Date.now()
 const T = (minAgo) => now - minAgo * 60000
@@ -24,38 +26,53 @@ function scenario({ ledger = [], sessions = {}, bus = [], reg = {} } = {}) {
   const projDir = join(root, '.claude', 'projects', MUNGED)
   mkdirSync(chatDir, { recursive: true })
   mkdirSync(projDir, { recursive: true })
-  if (ledger.length) {
-    mkdirSync(join(chatDir, 'ledger'), { recursive: true })
-    writeFileSync(join(chatDir, 'ledger', 'alpha.jsonl'), ledger.join('\n') + '\n')
+  const appData = join(root, 'appdata')
+  const dbPath = join(appData, 'team-chat', 'team-chat.db')
+  initTeamDb(dbPath)
+  const db = new DatabaseSync(dbPath)
+  const roomSet = new Set([...bus.map((m) => m.channel || 'alpha'), ...ledger.filter((r) => r.kind === 'dispatch').map(() => 'alpha')])
+  for (const room of roomSet) {
+    db.prepare("INSERT OR IGNORE INTO rooms (id, status, created_at) VALUES (?, 'open', ?)").run(room, T(60))
   }
+  for (const row of ledger) {
+    if (row.kind === 'dispatch') {
+      db.prepare("INSERT INTO ledger (room, pane, session, kind, payload, ts) VALUES ('alpha', ?, ?, 'dispatch', ?, ?)")
+        .run(row.pane, row.session || '', JSON.stringify({ name: row.name, task: row.task, worktree: row.worktree, dispatchId: row.dispatchId, startedAt: row.startedAt }), row.startedAt)
+    } else if (row.kind === 'end') {
+      db.prepare("INSERT INTO ledger (room, pane, session, kind, payload, ts) VALUES ('alpha', ?, '', 'end', ?, ?)")
+        .run(row.pane, JSON.stringify({ endedAt: row.endedAt }), row.endedAt)
+    }
+  }
+  for (const [pane, w] of Object.entries(reg)) {
+    db.prepare("INSERT INTO workers (pane, name, room, worktree, task, hired_at) VALUES (?, ?, ?, ?, ?, ?)")
+      .run(pane, w.name, w.room, w.worktree ?? null, w.task ?? null, w.at ?? T(10))
+  }
+  for (const m of bus) {
+    db.prepare("INSERT INTO messages (room, sender, role, kind, payload, ts) VALUES (?, ?, ?, 'text', ?, ?)")
+      .run(m.channel || 'alpha', m.from, m.role, JSON.stringify({ text: m.text }), m.at)
+  }
+  db.close()
   for (const [name, lines] of Object.entries(sessions)) {
     writeFileSync(join(projDir, name + '.jsonl'), lines.join('\n') + '\n')
   }
-  if (bus.length) writeFileSync(join(chatDir, 'team-chat.jsonl'), bus.join('\n') + '\n')
-  if (Object.keys(reg).length) writeFileSync(join(chatDir, '.workers.json'), JSON.stringify(reg))
   return {
     root,
     run(args) {
       return spawnSync('bash', [USAGE, ...args], {
         encoding: 'utf8',
-        env: {
-          ...process.env, HOME: root, TEAM_LEDGER_DIR: join(chatDir, 'ledger'),
-          TEAM_CHAT_LOG: join(chatDir, 'team-chat.jsonl'), PYTHONUTF8: '1',
-        },
+        env: { ...process.env, HOME: root, ORCA_APP_DATA: appData, PYTHONUTF8: '1' },
       })
     },
     chatRun(args, extraEnv = {}) {
       return spawnSync('bash', [CHAT, ...args], {
         encoding: 'utf8',
         env: {
-          ...process.env, HOME: root, TEAM_LEDGER_DIR: join(chatDir, 'ledger'),
-          TEAM_CHAT_LOG: join(chatDir, 'team-chat.jsonl'),
-          TEAM_WORKERS_REG: join(chatDir, '.workers.json'),
+          ...process.env, HOME: root, ORCA_APP_DATA: appData,
           TEAM_CHAT_MACHINE: '1', PYTHONUTF8: '1', ...extraEnv,
         },
       })
     },
-    ledgerPath: join(chatDir, 'ledger', 'alpha.jsonl'),
+    dbPath,
   }
 }
 
@@ -65,12 +82,10 @@ const asst = (minAgo, inp, out, cacheR, cacheW) => JSON.stringify({
     cache_read_input_tokens: cacheR, cache_creation_input_tokens: cacheW } },
 })
 const noise = (minAgo) => JSON.stringify({ type: 'user', timestamp: iso(minAgo), message: { role: 'user' } })
-const busMsg = (minAgo, from, role, text, channel = 'alpha') =>
-  JSON.stringify({ at: T(minAgo), from, role, channel, text })
+const busMsg = (minAgo, from, role, text, channel = 'alpha') => ({ at: T(minAgo), from, role, channel, text })
 
-const dispatch = (pane, name, session, startedMinAgo, task, disp) => JSON.stringify({
-  v: 1, kind: 'dispatch', pane, name, room: 'alpha', task, worktree: WT,
-  dispatchId: disp, session, startedAt: T(startedMinAgo),
+const dispatch = (pane, name, session, startedMinAgo, task, disp) => ({
+  kind: 'dispatch', pane, name, session, task, worktree: WT, dispatchId: disp, startedAt: T(startedMinAgo),
 })
 
 // ── 1) --top: rank theo in+out+cacheW, loại usage ngoài cửa sổ (sau endedAt) ──
@@ -78,8 +93,7 @@ const s1 = scenario({
   ledger: [
     dispatch('term_a', 'smith', 'sessA', 30, 't1', 'd1'), // đã DONE (end T(10))
     dispatch('term_b', 'vic', 'sessB', 20, 't2', 'd2'), // còn chạy → window tới now
-    JSON.stringify({ v: 1, kind: 'end', pane: 'term_a', room: 'alpha', endedAt: T(10) }),
-    '{dòng hỏng\n',
+    { kind: 'end', pane: 'term_a', endedAt: T(10) },
   ],
   sessions: {
     sessA: [noise(29), asst(28, 1000, 100, 0, 50), asst(25, 2000, 200, 5000, 150), asst(5, 99999, 99999, 0, 0), noise(3)],
@@ -114,8 +128,7 @@ const s2 = scenario({
 const r2 = s2.run(['--why', 'term_a'])
 if (r2.status !== 0) { console.error('2) exit ≠ 0: ' + r2.stderr); process.exit(1) }
 const out2 = r2.stdout
-for (const [key, val] of [['round-trips=2', 1], ['BLOCKED=1', 1], ['hỏi=1', 1], ['done=1', 1],
-  ['total(in+out+cacheW)=3500', 1], ['task=t1', 1], ['dispatch=d1', 1]]) {
+for (const key of ['round-trips=2', 'BLOCKED=1', 'hỏi=1', 'done=1', 'total(in+out+cacheW)=3500', 'task=t1', 'dispatch=d1']) {
   if (!out2.includes(key)) { console.error(`2) thiếu "${key}":\n` + out2); process.exit(1) }
 }
 
@@ -126,7 +139,7 @@ const s3 = scenario({})
 const r3b = s3.run(['--room', 'alpha'])
 if (r3b.status !== 0 || !r3b.stdout.includes('trống')) { console.error('3b) ledger trống: ' + r3b.stdout + r3b.stderr); process.exit(1) }
 
-// ── 4) team-chat done → ghi endedAt vào ledger room (pane đã đăng ký) ──
+// ── 4) team-chat done → ghi hàng end vào ledger room (pane đã đăng ký qua workers-reg DB) ──
 const s4 = scenario({
   ledger: [dispatch('term_x', 'bee', '', 30, 't1', 'd1')],
   reg: { term_x: { name: 'bee', room: 'alpha', worktree: WT, at: T(31), task: 't1' } },
@@ -134,19 +147,21 @@ const s4 = scenario({
 const r4 = s4.chatRun(['done', 't1', '--did', 'xong', '--test', 'node test', '--evidence', 'PASS', '--channel', 'alpha'],
   { ORCA_AGENT_PANE: 'term_x' })
 if (r4.status !== 0) { console.error('4) done exit ≠ 0: ' + r4.stderr); process.exit(1) }
-const ledgerAfter = readFileSync(s4.ledgerPath, 'utf8').trim().split('\n').map((l) => { try { return JSON.parse(l) } catch { return {} } })
-const endLine = ledgerAfter.find((l) => l.kind === 'end')
-if (!endLine || endLine.pane !== 'term_x' || endLine.room !== 'alpha' || !endLine.endedAt) {
-  console.error('4) thiếu dòng end sau done: ' + JSON.stringify(ledgerAfter)); process.exit(1)
+const db4 = new DatabaseSync(s4.dbPath)
+const endRow = db4.prepare("SELECT pane, room, payload FROM ledger WHERE kind = 'end'").get()
+db4.close()
+if (!endRow || endRow.pane !== 'term_x' || endRow.room !== 'alpha' || !JSON.parse(endRow.payload).endedAt) {
+  console.error('4) thiếu hàng end sau done'); process.exit(1)
 }
 
-// ── 5) done khi room CHƯA có ledger → không tạo file rác ──
+// ── 5) done khi room CHƯA có ledger → không tạo hàng ──
 const s5 = scenario({ reg: { term_y: { name: 'cal', room: 'beta', worktree: WT, at: T(5) } } })
 const r5 = s5.chatRun(['done', 't9', '--did', 'x', '--test', 'y', '--evidence', 'z', '--channel', 'beta'],
   { ORCA_AGENT_PANE: 'term_y' })
 if (r5.status !== 0) { console.error('5) done exit ≠ 0: ' + r5.stderr); process.exit(1) }
-if (existsSync(join(s5.root, '.claude', 'chat', 'ledger', 'beta.jsonl'))) {
-  console.error('5) done tự tạo ledger room chưa có dispatch'); process.exit(1)
-}
+const db5 = new DatabaseSync(s5.dbPath)
+const end5 = db5.prepare("SELECT COUNT(*) c FROM ledger WHERE room = 'beta' AND kind = 'end'").get().c
+db5.close()
+if (end5 !== 0) { console.error('5) done tự tạo ledger room chưa có dispatch'); process.exit(1) }
 
-console.log('PASS team-usage (FI-97 SF-C): rank theo in+out+cacheW + window startedAt→endedAt + --why bus counts + done ghi endedAt + không tạo ledger rác')
+console.log('PASS team-usage (FI-97 SF-C — DB ledger): rank theo in+out+cacheW + window startedAt→endedAt + --why bus counts + done ghi end + không tạo ledger rác')

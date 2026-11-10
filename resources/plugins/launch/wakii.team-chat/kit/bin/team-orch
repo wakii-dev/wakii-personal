@@ -31,7 +31,23 @@ case "$ORCA" in
     ;;
 esac
 GATES_DIR="${TEAM_TASK_GATES_DIR:-$HOME/.claude/chat/.task-gates}"
-EVENTS="${TEAM_EVENTS_LOG:-$HOME/.claude/chat/team-events.jsonl}"
+# team-chat.db — DB-only (CEO 10/11): REG/rooms/ledger/events/tin đọc-ghi qua SQLite.
+DB=$(python3 - <<'PY'
+import os, sys
+env = os.environ.get("ORCA_APP_DATA")
+home = os.path.expanduser("~")
+if env: p = os.path.join(env, "team-chat", "team-chat.db")
+elif sys.platform == "darwin": p = os.path.join(home, "Library", "Application Support", "orca", "team-chat", "team-chat.db")
+elif sys.platform == "win32":
+    base = os.environ.get("APPDATA") or os.path.join(home, "AppData", "Roaming")
+    p = os.path.join(base, "orca", "team-chat", "team-chat.db")
+else:
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
+    p = os.path.join(base, "orca", "team-chat", "team-chat.db")
+print(p)
+PY
+)
+[ -n "$DB" ] || DB="$HOME/.local/share/orca/team-chat/team-chat.db"
 CMD="${1:-}"; [ $# -gt 0 ] && shift
 
 b64() { printf '%s' "$1" | base64 | tr '+/' '-_' | tr -d '='; }
@@ -103,13 +119,17 @@ provider_tui() { # provider → regex TUI (dòng 3 của lookup); miss → rỗn
   provider_lookup "$1" 2>/dev/null | sed -n 3p
 }
 
-room_of_pane() { # pane handle (cả dạng tab:leaf) → room trong REG (rỗng nếu chưa đăng ký)
-  python3 - "$REG" "$1" "$ORCA" <<'PY' 2>/dev/null
-import json, subprocess, sys
-try: reg = json.load(open(sys.argv[1], encoding="utf-8"))
+room_of_pane() { # pane handle (cả dạng tab:leaf) → room trong REG/DB (rỗng nếu chưa đăng ký)
+  python3 - "$DB" "$1" "$ORCA" <<'PY' 2>/dev/null
+import json, sqlite3, subprocess, sys
+try: db = sqlite3.connect(sys.argv[1], timeout=5)
 except Exception: sys.exit(0)
 pane = sys.argv[2]
-if pane and pane not in reg and ':' in pane:
+def lookup(p):
+    row = db.execute("SELECT room FROM workers WHERE pane = ?", (p,)).fetchone()
+    return row[0] if row else None
+room = lookup(pane) if pane else None
+if pane and room is None and ':' in pane:
     tab, leaf = pane.split(':', 1)
     try:
         out = subprocess.run([sys.argv[3], 'terminal', 'list', '--json'],
@@ -118,14 +138,13 @@ if pane and pane not in reg and ':' in pane:
             if t.get('tabId') == tab and t.get('leafId') == leaf:
                 pane = t.get('handle', pane); break
     except Exception: pass
-e = reg.get(pane)
-if isinstance(e, dict): print(e.get("room", ""))
+    room = lookup(pane)
+if room is not None: print(room)
 PY
 }
 
-# ── Registration pane→worker (P0-2): nguồn sự thật cho danh tính + brief ──
-REG="${TEAM_WORKERS_REG:-$HOME/.claude/chat/.workers.json}"
-REG_PY="$(dirname "$0")/../lib/workers-reg.py"  # mutation REG tập trung: flock + atomic
+# ── Registration pane→worker (P0-2): nguồn sự thật cho danh tính + brief — DB workers ──
+REG_PY="$(dirname "$0")/../lib/workers-reg.py"  # mutation REG tập trung qua workers-reg (DB)
 reg_put() { # pane name worktree task run repo room provider [dispatch]
   python3 "$REG_PY" put "$1" "name=$2" "worktree=$3" "task=$4" "run=$5" \
     "repo=$6" "room=$7" "provider=$8" "dispatch=${9:-}"
@@ -133,33 +152,34 @@ reg_put() { # pane name worktree task run repo room provider [dispatch]
 # reg_pop <pane> — chỉ caller đã verify pane chết; helper tự khoá + write atomic
 reg_pop() { python3 "$REG_PY" pop "$1"; }
 reg_get() { # pane → in JSON entry hoặc rỗng
-  python3 - "$REG" "$1" <<'PY'
-import json, sys
-try: reg = json.load(open(sys.argv[1], encoding="utf-8"))
+  python3 - "$DB" "$1" <<'PY'
+import json, sqlite3, sys
+try: db = sqlite3.connect(sys.argv[1], timeout=5)
 except Exception: sys.exit(0)
-e = reg.get(sys.argv[2])
-if e: print(json.dumps(e))
+row = db.execute("SELECT name, room, provider, agent, worktree, task, run, dispatch, hired_at, ended_at, meta FROM workers WHERE pane = ?", (sys.argv[2],)).fetchone()
+if not row: sys.exit(0)
+name, room, provider, agent, wt, task, run, disp, hired, ended, meta_raw = row
+try: meta = json.loads(meta_raw or "{}")
+except Exception: meta = {}
+print(json.dumps({**meta, "name": name, "room": room, "provider": provider, "agent": agent,
+                  "worktree": wt, "task": task, "run": run, "dispatch": disp,
+                  "at": hired, "endedAt": ended}))
 PY
 }
-LEDGER_DIR="${TEAM_LEDGER_DIR:-$HOME/.claude/chat/ledger}"
-ledger_dispatch() { # pane name room task worktree dispatchId → ghi dòng dispatch + dò session jsonl mới nhất chưa claim
-  python3 - "$LEDGER_DIR" "$@" <<'PY'
-import datetime, json, os, re, sys, time
-ledger_dir, pane, name, room, task, wt, disp = sys.argv[1:8]
+ledger_dispatch() { # pane name room task worktree dispatchId → ghi hàng dispatch (DB ledger) + dò session jsonl Claude mới nhất chưa claim
+  python3 - "$DB" "$@" <<'PY'
+import datetime, json, os, re, sqlite3, sys, time
+db_path, pane, name, room, task, wt, disp = sys.argv[1:8]
 home = os.environ.get("HOME") or os.path.expanduser("~")
 now = int(time.time() * 1000)
-line = {"v": 1, "kind": "dispatch", "pane": pane, "name": name, "room": room,
-        "task": task or "", "worktree": wt, "dispatchId": disp or "",
-        "session": "", "startedAt": now}
+session = ""
 proj = os.path.join(home, ".claude", "projects", re.sub(r"[\\/:]", "-", wt or ""))
 claimed = set()
-try:
-    for l in open(os.path.join(ledger_dir, room + ".jsonl"), encoding="utf-8"):
-        try:
-            e = json.loads(l)
-            if e.get("kind") == "dispatch" and e.get("session"): claimed.add(e["session"])
-        except Exception: continue
-except FileNotFoundError: pass
+db = sqlite3.connect(db_path, timeout=5)
+db.execute("PRAGMA busy_timeout=5000")
+for (payload,) in db.execute("SELECT payload FROM ledger WHERE room = ? AND kind = 'dispatch'", (room,)).fetchall():
+    try: claimed.add(json.loads(payload).get("session"))
+    except Exception: continue
 cands = []
 try:
     for f in os.listdir(proj):
@@ -173,40 +193,53 @@ try:
                     if now - 150000 <= t <= now: cands.append((t, f))
                     break
 except OSError: pass
-if cands: line["session"] = max(cands)[1][:-6]
-os.makedirs(ledger_dir, exist_ok=True)
-with open(os.path.join(ledger_dir, room + ".jsonl"), "a", encoding="utf-8") as fh:
-    fh.write(json.dumps(line, ensure_ascii=False) + "\n")
+if cands: session = max(cands)[1][:-6]
+payload = json.dumps({"name": name, "task": task or "", "worktree": wt,
+                      "dispatchId": disp or "", "startedAt": now}, ensure_ascii=False)
+db.execute("INSERT INTO ledger (room, pane, session, kind, payload, ts) VALUES (?, ?, ?, 'dispatch', ?, ?)",
+           (room, pane, session, payload, now))
+db.commit()
 PY
 }
-ledger_end() { # pane room → ghi endedAt (chỉ khi ledger room đã tồn tại — không dispatch thì không có gì đóng)
-  python3 - "$LEDGER_DIR" "$1" "$2" <<'PY'
-import json, os, sys, time
-ledger_dir, pane, room = sys.argv[1:4]
-path = os.path.join(ledger_dir, room + ".jsonl")
-if not room or not os.path.isfile(path): sys.exit(0)
-with open(path, "a", encoding="utf-8") as fh:
-    fh.write(json.dumps({"v": 1, "kind": "end", "pane": pane, "room": room,
-                         "endedAt": int(time.time() * 1000)}, ensure_ascii=False) + "\n")
+ledger_end() { # pane room → ghi hàng end (chỉ khi room đã có dispatch — không dispatch thì không có gì đóng)
+  python3 - "$DB" "$1" "$2" <<'PY'
+import json, sqlite3, sys, time
+db_path, pane, room = sys.argv[1:4]
+if not room: sys.exit(0)
+db = sqlite3.connect(db_path, timeout=5)
+db.execute("PRAGMA busy_timeout=5000")
+if not db.execute("SELECT COUNT(*) FROM ledger WHERE room = ?", (room,)).fetchone()[0]: sys.exit(0)
+now = int(time.time() * 1000)
+db.execute("INSERT INTO ledger (room, pane, session, kind, payload, ts) VALUES (?, ?, '', 'end', ?, ?)",
+           (room, pane, json.dumps({"endedAt": now}), now))
+db.commit()
 PY
 }
 rooms_reg() { # rooms_reg open <room> <feature> <repo> <run> | close <room> | list
-  python3 - "$HOME/.claude/chat/rooms.json" "$@" <<'PY'
-import json, sys, os, time
-path, cmd = sys.argv[1], sys.argv[2]
-try: reg = json.load(open(path, encoding="utf-8"))
-except Exception: reg = {}
+  python3 - "$DB" "$@" <<'PY'
+import json, sqlite3, sys, time
+db_path, cmd = sys.argv[1], sys.argv[2]
+db = sqlite3.connect(db_path, timeout=5)
+db.execute("PRAGMA busy_timeout=5000")
 if cmd == "open":
     room, feature, repo, run = sys.argv[3:7]
-    reg[room] = {"feature": feature, "repo": repo, "run": run,
-                 "status": "open", "createdAt": int(time.time() * 1000)}
+    now = int(time.time() * 1000)
+    meta = json.dumps({"run": run} if run else {})
+    db.execute("INSERT INTO rooms (id, status, feature, repo, meta, created_at) VALUES (?, 'open', ?, ?, ?, ?) "
+               "ON CONFLICT(id) DO UPDATE SET status='open', feature=excluded.feature, repo=excluded.repo, meta=excluded.meta",
+               (room, feature or None, repo or None, meta, now))
 elif cmd == "close":
-    room = sys.argv[3]
-    if room in reg: reg[room]["status"] = "closed"
+    db.execute("UPDATE rooms SET status = 'closed' WHERE id = ?", (sys.argv[3],))
 elif cmd == "list":
-    print(json.dumps(reg)); sys.exit(0)
-os.makedirs(os.path.dirname(path), exist_ok=True)
-json.dump(reg, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    out = {}
+    for rid, wt, status, feature, repo, meta_raw, created in db.execute(
+            "SELECT id, worktree, status, feature, repo, meta, created_at FROM rooms").fetchall():
+        try: meta = json.loads(meta_raw or "{}")
+        except Exception: meta = {}
+        out[rid] = {**meta, "worktree": wt or "", "status": status,
+                    "feature": feature or "", "repo": repo or "", "createdAt": created}
+    print(json.dumps(out)); sys.exit(0)
+db.commit()
 PY
 }
 pane_of_worker_json() { # <json receipt> → in terminal handle hoặc rỗng (argv, không pipe — heredoc chiếm stdin)
@@ -299,14 +332,14 @@ case "$CMD" in
     ROOM_="$ROOM_IN"
     if [ -z "$ROOM_" ] && [ -n "${ORCA_AGENT_PANE:-}" ]; then ROOM_=$(room_of_pane "$ORCA_AGENT_PANE"); fi
     [ -n "$ROOM_" ] || { echo "TỪ CHỐI: dispatch cần room — truyền --room hoặc chạy từ pane captain đã đăng ký" >&2; exit 2; }
-    LOGC="${TEAM_CHAT_LOG:-$HOME/.claude/chat/team-chat.jsonl}"
-    # PRE-FLIGHT 1: REG vs pane sống — entry "đang chạy" (không endedAt) mà pane
-    # chết = stale → cảnh báo + đánh dấu endedAt (tự dọn REG, không phải reg-clean tay).
-    PF=$(python3 - "$REG" "$ORCA" "$ROOM_" <<'PY'
-import json, subprocess, sys, time
-reg_p, orca, room = sys.argv[1:4]
-try: reg = json.load(open(reg_p, encoding="utf-8"))
-except Exception: reg = {}
+    DB_DISPATCH="$DB"
+    # PRE-FLIGHT 1: REG (DB) vs pane sống — entry "đang chạy" (không ended_at) mà
+    # pane chết = stale → cảnh báo + đánh dấu ended_at (tự dọn REG, không tay).
+    PF=$(python3 - "$DB" "$ORCA" <<'PY'
+import json, sqlite3, subprocess, sys, time
+db_p, orca = sys.argv[1:3]
+try: db = sqlite3.connect(db_p, timeout=5)
+except Exception: print("TERMLIST_FAIL"); sys.exit(0)
 try:
     out = subprocess.run([orca, "terminal", "list", "--json"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15).stdout
     live = {t.get("handle") for t in json.loads(out)["result"]["terminals"]}
@@ -314,15 +347,14 @@ except Exception:
     print("TERMLIST_FAIL"); sys.exit(0)
 if not live:
     print("TERMLIST_FAIL"); sys.exit(0)  # app ngủ/list rỗng — không dọn mù (như reg-clean)
-stale = [p for p, e in reg.items() if isinstance(e, dict)
-         and not e.get("endedAt") and p.startswith("term_") and p not in live]
+stale = [p for (p,) in db.execute(
+    "SELECT pane FROM workers WHERE ended_at IS NULL AND pane LIKE 'term_%'").fetchall() if p not in live]
 now = int(time.time() * 1000)
-for p in stale: reg[p]["endedAt"] = now
-if stale:
-    json.dump(reg, open(reg_p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-busy = sum(1 for p, e in reg.items() if isinstance(e, dict)
-           and e.get("room") == room and e.get("name") != "captain"
-           and not e.get("endedAt") and p in live)
+for p in stale: db.execute("UPDATE workers SET ended_at = ? WHERE pane = ?", (now, p))
+db.commit()
+busy = sum(1 for (p, r, nm) in db.execute(
+    "SELECT pane, room, name FROM workers WHERE ended_at IS NULL AND name <> 'captain'").fetchall()
+    if p in live and r == room)
 print(len(stale), busy)
 PY
 ) || PF="TERMLIST_FAIL"
@@ -367,21 +399,25 @@ PY
     REG_OK=0 READY_OK=0 RCPT_OK=0
     DEADLINE=$(( $(date +%s) + ACK_TIMEOUT ))
     while [ "$(date +%s)" -lt "$DEADLINE" ]; do
-      if [ "$REG_OK" -eq 0 ] && grep -q "\"$PANE\":" "$REG" 2>/dev/null; then REG_OK=1; fi
+      if [ "$REG_OK" -eq 0 ] && python3 -c "
+import sqlite3, sys
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    sys.exit(0 if db.execute('SELECT 1 FROM workers WHERE pane = ?', (sys.argv[2],)).fetchone() else 1)
+except Exception: sys.exit(1)" "$DB" "$PANE"; then REG_OK=1; fi
       if [ "$READY_OK" -eq 0 ] && "$ORCA" terminal read --terminal "$PANE" 2>/dev/null | tail -14 | grep -qE "$TUI"; then READY_OK=1; fi
       if [ "$RCPT_OK" -eq 0 ]; then
-        RCPT_OK=$(python3 - "$LOGC" "$NAME" "${RAW_NAME:-}" "$ROOM_" "$T0" <<'PY'
-import json, sys
-path, frm, raw, room, t0 = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], int(sys.argv[5])
+        RCPT_OK=$(python3 - "$DB_DISPATCH" "$NAME" "${RAW_NAME:-}" "$ROOM_" "$T0" <<'PY'
+import json, sqlite3, sys
+db_p, frm, raw, room, t0 = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], int(sys.argv[5])
 ok = False
 try:
-    for l in open(path, encoding="utf-8"):
-        try: m = json.loads(l)
-        except Exception: continue
-        f = m.get("from", "")
-        if (f == frm or (raw and f == raw)) and m.get("channel") == room and int(m.get("at", 0)) >= t0:
-            ok = True; break
-except FileNotFoundError: pass
+    db = sqlite3.connect(db_p, timeout=5)
+    conds = "sender = ?" if not raw else "sender IN (?, ?)"
+    args = (frm, raw) if raw else (frm,)
+    row = db.execute(f"SELECT 1 FROM messages WHERE room = ? AND ts >= ? AND {conds} LIMIT 1", (room, t0, *args)).fetchone()
+    ok = bool(row)
+except Exception: pass
 print(1 if ok else 0)
 PY
 )
@@ -491,12 +527,12 @@ PY
       MY_ROOM=$(room_of_pane "$ORCA_AGENT_PANE")
       ROOM_="${ROOM_FLAG:-${MY_ROOM:-}}"
       if [ -n "$ROOM_" ] && [ "$ROOM_" != "general" ]; then
-        CNT=$(python3 - "$REG" "$MY_ROOM" "$ORCA" <<'PY' 2>/dev/null
-import json, sys, subprocess
-try: reg = json.load(open(sys.argv[1], encoding="utf-8"))
+        CNT=$(python3 - "$DB" "$MY_ROOM" "$ORCA" <<'PY' 2>/dev/null
+import json, sqlite3, subprocess, sys
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    panes = [p for (p,) in db.execute("SELECT pane FROM workers WHERE room = ? AND name <> 'captain'", (sys.argv[2],)).fetchall()]
 except Exception: print(0); sys.exit(0)
-room = sys.argv[2]
-panes = [p for p, e in reg.items() if isinstance(e, dict) and e.get("room") == room and e.get("name") != "captain"]
 try:
     out = subprocess.run([sys.argv[3], "terminal", "list", "--json"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15).stdout
     live = {t.get("handle") for t in json.loads(out).get("result", {}).get("terminals", [])}
@@ -572,13 +608,12 @@ except Exception: pass
       RUN=""
     fi
     if [ "$HAS_TERM_FLAG" -eq 0 ] && [ -n "${ROOM_:-}" ] && [ "$ROOM_" != "general" ]; then
-      CAP_PANE=$(python3 - "$REG" "$ROOM_" "$ORCA" <<'PY' 2>/dev/null
-import json, sys, subprocess
-try: reg = json.load(open(sys.argv[1], encoding="utf-8"))
+      CAP_PANE=$(python3 - "$DB" "$ROOM_" "$ORCA" <<'PY' 2>/dev/null
+import json, sqlite3, subprocess, sys
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    cands = [p for (p,) in db.execute("SELECT pane FROM workers WHERE name = 'captain' AND room = ?", (sys.argv[2],)).fetchall()]
 except Exception: sys.exit(0)
-room = sys.argv[2]
-cands = [p for p, e in reg.items()
-         if isinstance(e, dict) and e.get("name") == "captain" and e.get("room") == room]
 if not cands: sys.exit(0)
 try:
     out = subprocess.run([sys.argv[3], "terminal", "list", "--json"],
@@ -593,12 +628,13 @@ PY
       if [ -n "$CAP_PANE" ]; then
         # Wakii ruling: worker dùng CHUNG worktree room — bỏ selector tạo worktree
         # mới (new-top-level…), thay bằng worktree room (từ registration captain).
-        ROOM_WT=$(python3 - "$REG" "$CAP_PANE" <<'PY' 2>/dev/null
-import json, sys
-try: reg = json.load(open(sys.argv[1], encoding="utf-8"))
-except Exception: sys.exit(0)
-e = reg.get(sys.argv[2]) or {}
-wt = e.get("worktree", "") if isinstance(e, dict) else ""
+        ROOM_WT=$(python3 - "$DB" "$CAP_PANE" <<'PY' 2>/dev/null
+import sqlite3, sys
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    row = db.execute("SELECT worktree FROM workers WHERE pane = ?", (sys.argv[2],)).fetchone()
+    wt = row[0] or "" if row else ""
+except Exception: wt = ""
 print(wt[5:] if wt.startswith("path:") else wt)
 PY
 )
@@ -620,19 +656,21 @@ PY
         #   ghế 2,3: split dọc (vertical) từ ghế 1,2 → cạnh phải
         #   ghế 4,5,6: split ngang (horizontal) từ ghế 1,2,3 → bên dưới
         # Kết quả: 3 trên / 3 dưới, cột thẳng hàng.
-        SEAT_CFG=$(python3 - "$REG" "$ROOM_" "$CAP_PANE" "$ORCA" <<'PY' 2>/dev/null
-import json, subprocess, sys
-reg_p, room, cap, orca = sys.argv[1:5]
+        SEAT_CFG=$(python3 - "$DB" "$ROOM_" "$CAP_PANE" "$ORCA" <<'PY' 2>/dev/null
+import json, sqlite3, subprocess, sys
+db_p, room, cap, orca = sys.argv[1:5]
 try:
     out = subprocess.run([orca, 'terminal', 'list', '--json'], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15).stdout
     terms = {t['handle']: t for t in json.loads(out)['result']['terminals']}
 except Exception:
     sys.exit(0)
-try: reg = json.load(open(reg_p, encoding='utf-8'))
-except Exception: reg = {}
+try:
+    db = sqlite3.connect(db_p, timeout=5)
+    reg_panes = {p: hired for p, hired in db.execute(
+        "SELECT pane, hired_at FROM workers WHERE room = ?", (room,)).fetchall()}
+except Exception: reg_panes = {}
 # thứ tự ghế: captain (1) → workers theo REG 'at' (2,3,4...) → ghost cuối
-room_panes = sorted((e.get('at', 0), p) for p, e in reg.items()
-                    if isinstance(e, dict) and e.get('room') == room and p in terms)
+room_panes = sorted((at, p) for p, at in reg_panes.items() if p in terms)
 seats = [p for _, p in room_panes if p != cap]
 if cap in terms: seats = [cap] + seats
 # ghost cleanup: pane trong tab captain mà KHÔNG REG → đóng trước khi tính ghế
@@ -786,6 +824,7 @@ $(printf '%s' "$CARD_LINES" | sed 's/^/- /')"
         [ -n "${ROOM_:-}" ] && TEAM_CHAT_MACHINE=1 "$TC_R" send "⚠️ RECEIPT fallback ${NAME%%-*} @ ${SPLIT_PANE%%-*} — orchestration từ chối, worker ngồi ghế grid, brief gửi trực tiếp (không có dispatch orchestration)" --from system --role system --channel "$ROOM_" >/dev/null 2>&1 || true
         if [ "$AUTO_CLOSE" -gt 0 ] && [ "$KEEP_OPEN" -ne 1 ]; then
           AC_DIR="$HOME/.claude/chat/.auto-close"; mkdir -p "$AC_DIR"
+          "$0" auto-close-prune "$AC_DIR" >/dev/null 2>&1 || true  # dọn state mồ côi trước khi thêm state mới
           AC_STATE="$AC_DIR/${NAME%%-*}.json"
           ACL_LOG="$HOME/.claude/chat/spawn-${NAME%%-*}-auto-close-$(date +%s).log"
           printf '{"pane":"%s","name":"%s","room":"%s","repo":"%s","run":"%s","task":"%s","dispatch":"","secs":%d,"kept":false,"log":"%s"}\n' \
@@ -862,6 +901,7 @@ print(m.group(0) if m else '')" 2>/dev/null)
         echo "team-orch: --keep-open — không bật auto-close cho ${NAME%%-*}"
       else
         AC_DIR="$HOME/.claude/chat/.auto-close"; mkdir -p "$AC_DIR"
+        "$0" auto-close-prune "$AC_DIR" >/dev/null 2>&1 || true  # dọn state mồ côi trước khi thêm state mới
         AC_STATE="$AC_DIR/${NAME%%-*}.json"
         ACL_LOG="$HOME/.claude/chat/spawn-${NAME%%-*}-auto-close-$(date +%s).log"
         printf '{"pane":"%s","name":"%s","room":"%s","repo":"%s","run":"%s","task":"%s","dispatch":"%s","secs":%d,"kept":false,"log":"%s"}\n' \
@@ -920,13 +960,12 @@ print(m.group(0) if m else '')" 2>/dev/null)
       echo "team-orch: plan-gate CLOSED @ $WT — worker được làm"
       TC_R="$HOME/.claude/bin/team-chat"; [ -x "$TC_R" ] || TC_R="$(dirname "$0")/team-chat"
       RROOM=$(python3 -c "
-import json, os
+import sqlite3, sys
 try:
-    reg = json.load(open(os.path.expanduser('~/.claude/chat/rooms.json')))
-    for k, e in reg.items():
-        if isinstance(e, dict) and e.get('worktree') == '$WT':
-            print(k); break
-except Exception: pass" 2>/dev/null)
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    row = db.execute('SELECT id FROM rooms WHERE worktree = ? LIMIT 1', (sys.argv[2],)).fetchone()
+    if row: print(row[0])
+except Exception: pass" "$DB" "$WT" 2>/dev/null)
       [ -n "$RROOM" ] && TEAM_CHAT_MACHINE=1 "$TC_R" send "✅ RECEIPT gate CLOSED @ ${WT##*/} — worker được làm (task ${TASK:-?})" --from system --role system --channel "$RROOM" >/dev/null 2>&1 || true
     fi
     echo "$OUT"
@@ -948,12 +987,13 @@ except Exception: pass" 2>/dev/null)
     [ -d "$WT" ] || { echo "worktree không tồn tại: $WT" >&2; exit 1; }
     # B (Wakii 08/11): REG dùng chung các captain session — room hiện hành từ pane
     # caller; cleanup CHỈ đụng entries room khớp, không xoá/danh sách room khác.
-    MY_ROOM=$(python3 - "$REG" "${ORCA_AGENT_PANE:-}" <<'PY' 2>/dev/null
-import json, sys
-try: reg = json.load(open(sys.argv[1], encoding="utf-8"))
-except Exception: sys.exit(0)
-e = reg.get(sys.argv[2]) or {}
-print(e.get("room", "") if isinstance(e, dict) else "")
+    MY_ROOM=$(python3 - "$DB" "${ORCA_AGENT_PANE:-}" <<'PY' 2>/dev/null
+import sqlite3, sys
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    row = db.execute("SELECT room FROM workers WHERE pane = ?", (sys.argv[2],)).fetchone()
+    print(row[0] if row else "")
+except Exception: print("")
 PY
 )
     # 1) thu hoạch sản phẩm vào đích trước khi xoá (mất là mất thật)
@@ -962,24 +1002,29 @@ PY
       cp -R "$WT/$HARVEST/." "$DEST/" && echo "team-orch: harvest $WT/$HARVEST → $DEST"
     fi
     # Bóc room TRƯỚC khi unregister (registration là nguồn room) — lọc theo room hiện hành.
-    CROOM=$(python3 - "$REG" "$WT" "${MY_ROOM:-}" <<'PY'
-import json, sys
-try: reg = json.load(open(sys.argv[1], encoding="utf-8"))
-except Exception: sys.exit(0)
-print(next((e.get("room") for e in reg.values()
-            if isinstance(e, dict) and e.get("worktree") == sys.argv[2]
-            and (not sys.argv[3] or e.get("room") == sys.argv[3])), ""))
+    CROOM=$(python3 - "$DB" "$WT" "${MY_ROOM:-}" <<'PY' 2>/dev/null
+import sqlite3, sys
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    conds, args = "worktree = ?", [sys.argv[2]]
+    if sys.argv[3]:
+        conds += " AND room = ?"; args.append(sys.argv[3])
+    row = db.execute(f"SELECT room FROM workers WHERE {conds} LIMIT 1", args).fetchone()
+    print(row[0] if row else "")
+except Exception: print("")
 PY
 )
     # 2) đóng terminal worker đứng ở worktree này (pane từ registration, đúng room)
-    CPANE=$(python3 - "$REG" "$WT" "${MY_ROOM:-}" <<'PY'
-import json, sys
-try: reg = json.load(open(sys.argv[1], encoding="utf-8"))
-except Exception: sys.exit(0)
-for pane, e in reg.items():
-    if isinstance(e, dict) and e.get("worktree") == sys.argv[2] \
-       and (not sys.argv[3] or e.get("room") == sys.argv[3]):
-        print(pane); break
+    CPANE=$(python3 - "$DB" "$WT" "${MY_ROOM:-}" <<'PY' 2>/dev/null
+import sqlite3, sys
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    conds, args = "worktree = ?", [sys.argv[2]]
+    if sys.argv[3]:
+        conds += " AND room = ?"; args.append(sys.argv[3])
+    row = db.execute(f"SELECT pane FROM workers WHERE {conds} LIMIT 1", args).fetchone()
+    print(row[0] if row else "")
+except Exception: print("")
 PY
 )
     [ -n "$CPANE" ] && [ -n "$CROOM" ] && ledger_end "$CPANE" "$CROOM" 2>/dev/null
@@ -989,9 +1034,12 @@ PY
       LIST_AFTER=$("$ORCA" terminal list --json 2>/dev/null)
       if python3 - "$CPANE" "$LIST_AFTER" <<'PY'
 import json, sys
-try: live = {t.get("handle") for t in json.loads(sys.argv[2])["result"]["terminals"]}
+try: live = [t.get("handle") or "" for t in json.loads(sys.argv[2])["result"]["terminals"]]
 except Exception: sys.exit(2)  # list lỗi → không dám kết luận chết, giữ entry
-sys.exit(1 if sys.argv[1] in live else 0)
+# pane REG có thể dạng ngắn, handle list là UUID đầy đủ — so khớp prefix 2 chiều
+# rc 1 = còn sống (giữ entry); rc 0 = đã mất (pop)
+pane = sys.argv[1]
+sys.exit(1 if any(h == pane or h.startswith(pane) or pane.startswith(h) for h in live if h) else 0)
 PY
       then
         reg_pop "$CPANE"; echo "team-orch: đóng terminal + unregister $CPANE"
@@ -1001,17 +1049,17 @@ PY
     fi
     # B: cảnh báo room khác còn giữ pane sống — REG dùng chung, không im lặng
     LIST_NOW=$("$ORCA" terminal list --json 2>/dev/null)
-    python3 - "$REG" "$LIST_NOW" "${MY_ROOM:-}" <<'PY'
-import json, sys
+    python3 - "$DB" "$LIST_NOW" "${MY_ROOM:-}" <<'PY'
+import json, sqlite3, sys
 from collections import Counter
-try: reg = json.load(open(sys.argv[1], encoding="utf-8"))
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    rows = db.execute("SELECT pane, room FROM workers WHERE room IS NOT NULL AND room <> '' AND pane LIKE 'term_%'").fetchall()
 except Exception: sys.exit(0)
 try: live = {t.get("handle") for t in json.loads(sys.argv[2])["result"]["terminals"]}
 except Exception: sys.exit(0)
 mine = sys.argv[3]
-other = Counter(e.get("room", "?") for p, e in reg.items()
-                if isinstance(e, dict) and e.get("room") and e.get("room") != mine
-                and e.get("room") != "general" and p.startswith("term_") and p in live)
+other = Counter(r for p, r in rows if r != mine and r != "general" and p in live)
 for r, n in sorted(other.items()):
     print(f"⚠ room #{r} đang giữ {n} pane (không thuộc room hiện hành — không đụng)")
 PY
@@ -1033,48 +1081,38 @@ PY
     # room-delete <room> — XOÁ khung: registry + toàn bộ tin của room khỏi bus (không hoàn tác)
     # general cũng xoá được theo Wakii ruling 1/11 (mặc định gửi về room đầu tiên còn lại)
     ROOM="${1:-}"; [ -n "$ROOM" ] || { echo "room-delete cần <room>" >&2; exit 2; }
-    ROOMS="$HOME/.claude/chat/rooms.json"; LOG="${TEAM_CHAT_LOG:-$HOME/.claude/chat/team-chat.jsonl}"
-    python3 - "$ROOMS" "$LOG" "$ROOM" <<'PY'
-import json, sys, os
-rooms_p, log_p, room = sys.argv[1:4]
-try: reg = json.load(open(rooms_p, encoding="utf-8"))
-except Exception: reg = {}
-gone = room in reg
+    python3 - "$DB" "$ROOM" <<'PY'
+import json, sqlite3, sys
+db_p, room = sys.argv[1:3]
+db = sqlite3.connect(db_p, timeout=5)
+db.execute("PRAGMA busy_timeout=5000")
+gone = bool(db.execute("SELECT 1 FROM rooms WHERE id = ?", (room,)).fetchone())
 if gone:
-    reg[room] = dict(reg[room] or {})
-    reg[room]["status"] = "deleted"  # nhớ đã xoá: publish lọc bỏ, không hồi sinh
-json.dump(reg, open(rooms_p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-kept, dropped = [], 0
-try:
-    for l in open(log_p, encoding="utf-8"):
-        try: m = json.loads(l)
-        except Exception: kept.append(l); continue
-        if (m.get("channel") or "general") == room: dropped += 1
-        else: kept.append(l)
-except FileNotFoundError: pass
-tmp = log_p + ".tmp"
-open(tmp, "w", encoding="utf-8").writelines(kept)
-os.replace(tmp, log_p)
-print(f"→ 🗑 room #{room}: {'đã xoá (nhớ deleted — không tự hồi sinh)' if gone else 'không có trong registry (đã đánh dấu deleted nếu tồn tại)'}; {dropped} tin đã xoá khỏi bus")
+    db.execute("UPDATE rooms SET status = 'deleted' WHERE id = ?", (room,))  # nhớ đã xoá: publish lọc bỏ, không hồi sinh
+cur = db.execute("DELETE FROM messages WHERE room = ?", (room,))
+db.commit()
+print(f"→ 🗑 room #{room}: {'đã xoá (nhớ deleted — không tự hồi sinh)' if gone else 'không có trong registry (đã đánh dấu deleted nếu tồn tại)'}; {cur.rowcount} tin đã xoá khỏi bus")
 PY
     ;;
   reg-clean)
-    # Dọn REG: xoá entry pane đã chết (không còn trong terminal list) — bug Wakii
-    # báo 1/11: REG tích tụ entry chết làm đội hình room hiển thị sai.
+    # Dọn REG (DB workers): xoá entry pane đã chết (không còn trong terminal list) —
+    # bug Wakii báo 1/11: REG tích tụ entry chết làm đội hình room hiển thị sai.
     LIST_RAW=$("$ORCA" terminal list --json 2>/dev/null)
-    python3 - "$REG" "$LIST_RAW" <<'PY'
-import json, sys, os
-try: reg = json.load(open(sys.argv[1], encoding="utf-8"))
+    python3 - "$DB" "$LIST_RAW" <<'PY'
+import json, sqlite3, sys
+try: db = sqlite3.connect(sys.argv[1], timeout=5)
 except Exception: sys.exit(0)
 try: live = {t.get("handle") for t in json.loads(sys.argv[2])["result"]["terminals"]}
 except Exception: live = set()
 if not live:
     print("reg-clean: terminal list rỗng/lỗi — HỦY, không dọn gì (chống xoá nhầm entry sống)")
     sys.exit(1)
-dead = [p for p in reg if p.startswith("term_") and p not in live]
-for p in dead: del reg[p]
-json.dump(reg, open(sys.argv[1], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-print(f"reg-clean: bỏ {len(dead)} pane chết; còn {len(reg)} entry sống")
+panes = [p for (p,) in db.execute("SELECT pane FROM workers WHERE pane LIKE 'term_%'").fetchall()]
+dead = [p for p in panes if p not in live]
+for p in dead: db.execute("DELETE FROM workers WHERE pane = ?", (p,))
+db.commit()
+left = db.execute("SELECT COUNT(*) FROM workers").fetchone()[0]
+print(f"reg-clean: bỏ {len(dead)} pane chết; còn {left} entry sống")
 PY
     ;;
   register)
@@ -1087,12 +1125,13 @@ PY
     esac; done
     [ -n "$PANE" ] && [ -n "$NAME" ] || { echo "register cần --pane + --name (--worktree tùy chọn)" >&2; exit 2; }
     # B (Wakii 08/11): REG dùng chung — cấm cướp pane đã đăng ký room khác (trộn room)
-    EX_ROOM=$(python3 - "$REG" "$PANE" <<'PY'
-import json, sys
-try: reg = json.load(open(sys.argv[1], encoding="utf-8"))
-except Exception: sys.exit(0)
-e = reg.get(sys.argv[2]) or {}
-print(e.get("room", "") if isinstance(e, dict) else "")
+    EX_ROOM=$(python3 - "$DB" "$PANE" <<'PY'
+import sqlite3, sys
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    row = db.execute("SELECT room FROM workers WHERE pane = ?", (sys.argv[2],)).fetchone()
+    print(row[0] if row else "")
+except Exception: print("")
 PY
 )
     if [ -n "$EX_ROOM" ] && [ "$EX_ROOM" != "general" ] && [ "$ROOM" != "general" ] && [ "$EX_ROOM" != "$ROOM" ]; then
@@ -1121,13 +1160,13 @@ PY
     echo "→ auto-close của $NAME_K ĐÃ HỦY — pane giữ nguyên"
     ;;
   auto-close-watch)
-    # Watcher nền cho worker-start --auto-close <secs>: poll state + team-events.jsonl
+    # Watcher nền cho worker-start --auto-close <secs>: poll state + events DB
     # (vòng 5s) → thấy worker.done/worker_done của đúng worker → chờ secs (keep
-    # huỷ được) → terminal close + xoá entry .workers.json + emit worker.cleaned.
+    # huỷ được) → terminal close + xoá entry REG + emit worker.cleaned.
     STATE="${1:-}"; [ -f "$STATE" ] || { echo "auto-close-watch cần <state.json>" >&2; exit 2; }
-    python3 - "$STATE" "$ORCA" "$REG" "$EVENTS" "$(dirname "$0")/team-chat" "$REG_PY" <<'PY'
-import json, os, subprocess, sys, time
-state_p, orca, reg_p, ev_p, tc, reg_py = sys.argv[1:7]
+    python3 - "$STATE" "$ORCA" "$DB" "$(dirname "$0")/team-chat" "$REG_PY" <<'PY'
+import json, os, sqlite3, subprocess, sys, time
+state_p, orca, db_p, tc, reg_py = sys.argv[1:6]
 st = json.load(open(state_p, encoding="utf-8"))
 name, pane, secs = st["name"], st["pane"], int(st["secs"])
 logf = st.get("log") or ""
@@ -1140,37 +1179,45 @@ def log(msg):
 def kept():
     try: return bool(json.load(open(state_p, encoding="utf-8"))["kept"])
     except Exception: return False
+def db():
+    conn = sqlite3.connect(db_p, timeout=5)
+    conn.execute("PRAGMA busy_timeout=5000")
+    return conn
 def registered():
-    try: return pane in json.load(open(reg_p, encoding="utf-8"))
+    try:
+        return bool(db().execute("SELECT 1 FROM workers WHERE pane = ?", (pane,)).fetchone())
     except Exception: return True  # REG đọc lỗi → coi như còn, đừng tự thoát nhầm
+def cleanup_state():
+    # state file chỉ sống bằng watcher — thoát là xoá, chống tích tụ .auto-close/
+    try: os.remove(state_p)
+    except OSError: pass
 log(f"watcher start — pane {pane}, đóng {secs}s sau worker_done (keep huỷ được)")
 while True:
     if kept():
-        log("nhận keep — HỦY, watcher thoát"); sys.exit(0)
+        log("nhận keep — HỦY, watcher thoát"); cleanup_state(); sys.exit(0)
     if not registered():
-        log("pane đã rời registration (stop/cleanup tay) — watcher thoát, không đụng gì"); sys.exit(0)
+        log("pane đã rời registration (stop/cleanup tay) — watcher thoát, không đụng gì"); cleanup_state(); sys.exit(0)
     seen = False
     try:
-        with open(ev_p, encoding="utf-8") as f:
-            for line in f:
-                try: e = json.loads(line)
-                except Exception: continue
-                if e.get("kind") not in ("worker.done", "worker_done"): continue
-                d = e.get("data") or {}
-                if e.get("actor") == name or d.get("worker") == name or d.get("name") == name:
-                    seen = True; break
-    except FileNotFoundError: pass
+        conn = db()
+        for (payload,) in conn.execute(
+                "SELECT payload FROM events WHERE kind IN ('worker.done', 'worker_done')").fetchall():
+            try: d = json.loads(payload) if payload else {}
+            except Exception: d = {}
+            if d.get("actor") == name or d.get("worker") == name or d.get("name") == name:
+                seen = True; break
+    except Exception: pass
     if seen:
         log(f"thấy worker_done của {name} — chờ {secs}s (keep vẫn huỷ được)")
         end = time.time() + secs
         while time.time() < end:
             if kept():
-                log("nhận keep trong lúc chờ — HỦY, pane giữ nguyên"); sys.exit(0)
+                log("nhận keep trong lúc chờ — HỦY, pane giữ nguyên"); cleanup_state(); sys.exit(0)
             time.sleep(2)
         break
     time.sleep(5)
 if kept():
-    log("nhận keep ngay trước khi đóng — HỦY"); sys.exit(0)
+    log("nhận keep ngay trước khi đóng — HỦY"); cleanup_state(); sys.exit(0)
 # A (Wakii 08/11): worker spawn qua orchestration có dispatch — mark-finish
 # chính thống TRƯỚC khi close pane (terminal external không autoRelease).
 disp = st.get("dispatch") or ""
@@ -1181,21 +1228,53 @@ if disp:
 subprocess.run([orca, "terminal", "close", "--terminal", pane], capture_output=True, text=True, encoding="utf-8", errors="replace")
 log(f"đã đóng pane {pane}")
 # VERIFY: chỉ pop khi pane thật sự mất khỏi terminal list — close fail thì giữ entry
+# (pane state có thể dạng ngắn, handle list là UUID đầy đủ — so khớp prefix 2 chiều)
 try:
     out = subprocess.run([orca, "terminal", "list", "--json"], capture_output=True, text=True,
                          encoding="utf-8", errors="replace", timeout=20).stdout
-    live = {t.get("handle") for t in json.loads(out).get("result", {}).get("terminals", [])}
+    live = [t.get("handle") or "" for t in json.loads(out).get("result", {}).get("terminals", [])]
 except Exception:
-    live = {pane}  # list lỗi → không dám kết luận chết, giữ entry
-if pane in live:
-    log("pane VẪN SỐNG sau close — giữ entry .workers.json")
+    live = [pane]  # list lỗi → không dám kết luận chết, giữ entry
+if any(h == pane or h.startswith(pane) or pane.startswith(h) for h in live if h):
+    log("pane VẪN SỐNG sau close — giữ entry REG")
 else:
     r2 = subprocess.run([sys.executable, reg_py, "pop", pane], capture_output=True, text=True, encoding="utf-8", errors="replace")
-    log(f"đã xoá entry .workers.json rc={r2.returncode}")
+    log(f"đã xoá entry REG rc={r2.returncode}")
 subprocess.run([tc, "event", "worker.cleaned", "--repo", st.get("repo") or "unknown",
                 "--actor", name, "--data", json.dumps({"auto": True, "pane": pane, "dispatch": disp})],
                capture_output=True, text=True, encoding="utf-8", errors="replace")
 log("đã phát worker.cleaned {auto:true} — xong")
+cleanup_state()
+PY
+    ;;
+  auto-close-prune)
+    # Dọn state .auto-close/ mồ côi: state cũ (≥5') có pane KHÔNG còn trong
+    # terminal list — watcher của nó đã chết/thoát. Called khi tạo state mới.
+    AC_PRUNE_DIR="${1:-$HOME/.claude/chat/.auto-close}"; [ -d "$AC_PRUNE_DIR" ] || exit 0
+    python3 - "$AC_PRUNE_DIR" "$ORCA" <<'PY'
+import json, os, subprocess, sys, time
+ac_dir, orca = sys.argv[1:3]
+try:
+    out = subprocess.run([orca, "terminal", "list", "--json"], capture_output=True, text=True,
+                         encoding="utf-8", errors="replace", timeout=20).stdout
+    live = [t.get("handle") or "" for t in json.loads(out).get("result", {}).get("terminals", [])]
+except Exception:
+    print("auto-close-prune: không đọc được terminal list — bỏ lượt, không dọn mù")
+    sys.exit(0)
+def is_live(pane):
+    # pane trong state có thể dạng ngắn (term_9c3fab39) còn handle list là UUID đầy đủ
+    return any(h == pane or h.startswith(pane) or pane.startswith(h) for h in live if h)
+removed = fresh = 0
+for fn in sorted(os.listdir(ac_dir)):
+    if not fn.endswith(".json"): continue
+    p = os.path.join(ac_dir, fn)
+    try: st = json.load(open(p, encoding="utf-8"))
+    except Exception: continue  # hỏng — để keep/watcher tự xử, không xoá mù
+    if time.time() - os.path.getmtime(p) < 300:
+        fresh += 1; continue  # state vừa tạo — pane có thể chưa kịp lên list
+    if st.get("pane") and not is_live(st["pane"]):
+        os.remove(p); removed += 1
+print(f"auto-close-prune: xoá {removed} state mồ côi, giữ {fresh} state mới + state pane sống")
 PY
     ;;
   worker-stop|worker-abandon)
@@ -1215,9 +1294,9 @@ PY
     ;;
   sync)
     # §2.5 reconciliation — thuần CLI (T0 findings). Đối chiếu DB thật vs events, phát thiếu.
-    python3 - "$ORCA" "$EVENTS" "$(dirname "$0")/team-chat" <<'PY'
-import json, subprocess, sys, os
-orca, ev_path, tc = sys.argv[1:4]
+    python3 - "$ORCA" "$DB" "$(dirname "$0")/team-chat" <<'PY'
+import json, sqlite3, subprocess, sys, os
+orca, db_p, tc = sys.argv[1:4]
 def jrun(args):
     r = subprocess.run([orca, "orchestration"] + args, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
     try: return json.loads(r.stdout).get("result", {})
@@ -1228,12 +1307,12 @@ def emit(kind, repo, run, task, actor="system", data="{}"):
                    capture_output=True, text=True, encoding="utf-8", errors="replace")
 seen = set()
 try:
-    for l in open(ev_path, encoding="utf-8"):
-        try:
-            e = json.loads(l)
-            seen.add((e.get("kind"), e.get("taskId") or e.get("runId") or ""))
-        except Exception: continue
-except FileNotFoundError: pass
+    db = sqlite3.connect(db_p, timeout=5)
+    for kind, payload in db.execute("SELECT kind, payload FROM events").fetchall():
+        try: d = json.loads(payload) if payload else {}
+        except Exception: d = {}
+        seen.add((kind, d.get("taskId") or d.get("runId") or ""))
+except sqlite3.Error: pass
 runs = jrun(["run-list", "--json"]).get("runs", [])
 n = 0
 for run in runs[:50]:  # 50 run gần nhất — đủ cho máy 1 team

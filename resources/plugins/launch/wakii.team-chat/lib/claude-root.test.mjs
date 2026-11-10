@@ -1,23 +1,32 @@
 // Resolver claude-root (card IMPACT — kiến trúc b): 3 tier WAKII_CLAUDE_HOME →
 // room-bind <repo>/.claude → ~/.claude + overlay project>home per-path.
 import { describe, expect, it, beforeAll, afterAll } from 'vitest'
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { DatabaseSync } from 'node:sqlite'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { initTeamDb } from './team-db.mjs'
+
 let home
 let mod
+let appDataDir
 
 beforeAll(async () => {
   home = mkdtempSync(join(tmpdir(), 'claude-root-'))
   process.env.HOME = home
   process.env.USERPROFILE = home
   delete process.env.WAKII_CLAUDE_HOME
+  delete process.env.ORCA_APP_DATA
   mod = await import('./claude-root.mjs')
+  appDataDir = mkdtempSync(join(tmpdir(), 'claude-root-db-'))
+  initTeamDb(join(appDataDir, 'team-chat', 'team-chat.db'))
 })
 
 afterAll(() => {
+  delete process.env.ORCA_APP_DATA
   try { rmSync(home, { recursive: true, force: true }) } catch { /* tmp */ }
+  try { rmSync(appDataDir, { recursive: true, force: true }) } catch { /* tmp */ }
 })
 
 describe('resolveClaudeRoot — 3 tier', () => {
@@ -50,11 +59,13 @@ describe('resolveClaudeRoot — 3 tier', () => {
     expect(mod.resolveClaudeRoot({ env: '', home, rooms: { x: { worktree: a }, y: { worktree: b } } })).toBe(join(home, '.claude'))
   })
 
-  it('discovery file — đọc rooms.json từ baseClaudeHome chat', () => {
+  it('discovery — đọc rooms từ team-chat.db (DB-only, hết rooms.json)', () => {
     const wt = mkdtempSync(join(tmpdir(), 'claude-root-disc-'))
     mkdirSync(join(wt, '.claude'))
-    mkdirSync(join(home, '.claude', 'chat'), { recursive: true })
-    writeFileSync(join(home, '.claude', 'chat', 'rooms.json'), JSON.stringify({ solo: { worktree: wt } }))
+    process.env.ORCA_APP_DATA = appDataDir
+    const db = new DatabaseSync(join(appDataDir, 'team-chat', 'team-chat.db'))
+    db.prepare("INSERT INTO rooms (id, status, worktree, created_at) VALUES ('solo', 'open', ?, ?)").run(wt, Date.now())
+    db.close()
     expect(mod.resolveClaudeRoot({ env: '', home })).toBe(join(wt, '.claude'))
   })
 })
@@ -76,7 +87,7 @@ describe('baseClaudeHome + singleton + overlay', () => {
 
   it('singleton claudeRoot — cache lần resolve đầu, env đổi sau không hiệu lực', () => {
     delete process.env.WAKII_CLAUDE_HOME
-    rmSync(join(home, '.claude', 'chat', 'rooms.json'), { force: true }) // discovery test để lại rooms.json
+    delete process.env.ORCA_APP_DATA // discovery test seed DB qua env — singleton test cần home thuần
     const first = mod.claudeRoot()
     expect(first).toBe(join(home, '.claude'))
     process.env.WAKII_CLAUDE_HOME = '/env/claude'

@@ -48,11 +48,14 @@ export function createSupervisor(orca, deps = {}) {
       if (!listOut) return
       const terms = JSON.parse(listOut).result.terminals
       const byHandle = new Map(terms.map((t) => [t.handle, t]))
+      // pane REG có thể dạng ngắn, handle list là UUID đầy đủ — so khớp prefix 2 chiều
+      const handleMatch = (pane) => byHandle.get(pane) ||
+        terms.find((t) => { const h = t.handle || ''; return h && (h.startsWith(pane) || pane.startsWith(h)) })
       const now = Date.now()
       for (const [pane, e] of Object.entries(reg)) {
         if (!pane.startsWith('term_') || !e || typeof e !== 'object') continue
         const room = e.room || ''
-        const t = byHandle.get(pane)
+        const t = handleMatch(pane)
         const notify = (kind) => {
           const key = pane + ':' + kind
           const last = wdNotified.get(key)
@@ -103,6 +106,12 @@ export function createSupervisor(orca, deps = {}) {
       if (!listOut) return
       const terms = JSON.parse(listOut).result.terminals
       const byHandle = new Map(terms.map((t) => [t.handle, t]))
+      // pane REG có thể dạng ngắn, handle list là UUID đầy đủ — so khớp prefix 2 chiều
+      const handleMatch = (pane) => byHandle.get(pane) ||
+        terms.find((t) => { const h = t.handle || ''; return h && (h.startsWith(pane) || pane.startsWith(h)) })
+      // REG pane ngắn + handle list full UUID là CÙNG terminal — chặn re-register trùng
+      const regHasHandle = (handle) => Object.keys(reg).some((p) =>
+        p === handle || (p.startsWith('term_') && (handle.startsWith(p) || p.startsWith(handle))))
 
       const actions = []
 
@@ -121,14 +130,14 @@ export function createSupervisor(orca, deps = {}) {
           }
         }
 
-        if (capPane && byHandle.has(capPane)) {
+        if (capPane && handleMatch(capPane)) {
           supervisorMisses.delete(capPane)
         }
 
         // LAYER 1: REGISTRATION HEALER — chết phải xác nhận 2 tick liên tiếp
         // ĐÚNG độ tuổi REG > 5 phút. Terminal list eventual-consistency: captain
         // mới spawn chưa kịp xuất hiện là bị bỏ nhầm → churn orphan captain.
-        if (capPane && !byHandle.has(capPane)) {
+        if (capPane && !handleMatch(capPane)) {
           const miss = supervisorMisses.get(capPane) || { n: 0 }
           miss.n++
           miss.at = miss.at || now
@@ -150,7 +159,7 @@ export function createSupervisor(orca, deps = {}) {
         if (!capPane) {
           const normWt = wt.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
           for (const [handle, t] of byHandle) {
-            if (reg[handle]) continue
+            if (reg[handle] || regHasHandle(handle)) continue
             const tPath = String(t.worktreePath || '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
             const title = String(t.title || '').toLowerCase()
             const wtMatch = normWt !== '' && tPath === normWt
@@ -171,7 +180,7 @@ export function createSupervisor(orca, deps = {}) {
         if (!capPane && wt) {
           const normWt = wt.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
           for (const [handle, t] of byHandle) {
-            if (reg[handle]) continue
+            if (reg[handle] || regHasHandle(handle)) continue
             const tPath = String(t.worktreePath || '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
             if (tPath !== normWt) continue
             if (!String(t.title || '').toLowerCase().includes('claude')) continue
@@ -201,18 +210,29 @@ export function createSupervisor(orca, deps = {}) {
 
           supervisorRespawned.set(roomId, now)
           actions.push('respawn: captain #' + roomId + ' chết → tự spawn')
-          const spawnBin = resolveClaudePath(join('bin', 'team-captain-spawn'))
-          execFileCb(winBashBin(), [spawnBin, '--room', roomId, '--repo', 'path:' + wt],
-            { timeout: 120000, env: { ...process.env, ORCA_BIN: orcaBin() } },
-            (e, so, se) => { orca.log('[captain-supervisor] spawn #' + roomId + ' rc=' + (e && e.code || 0) + ' out=' + String(so).slice(0, 100) + ' err=' + String(se).slice(0, 100)) })
-          // Post tin hệ thống
-          appendLine({ from: 'system', role: 'system', channel: roomId,
-            text: '🔄 Captain Supervisor: captain pane đã chết — tự khởi động lại (worktree ' + wt + '). Journal + chat history đảm bảo không mất ngữ cảnh.' }).catch(() => {})
+          try {
+            // team-captain-spawn tự resolve provider → TUI id (AGENT=provider, hết
+            // 'Unknown TUI agent'); spawn fail (rc≠0) = callback log, KHÔNG throw tick.
+            const spawnBin = resolveClaudePath(join('bin', 'team-captain-spawn'))
+            orca.log('[captain-supervisor] spawnBin=' + spawnBin)
+            execFileCb(winBashBin(), [spawnBin, '--room', roomId, '--repo', 'path:' + wt],
+              { timeout: 120000, env: { ...process.env, ORCA_BIN: orcaBin() } },
+              (e, so, se) => { try { orca.log('[captain-supervisor] spawn #' + roomId + ' rc=' + (e && e.code || 0) + ' out=' + String(so).slice(0, 100) + ' err=' + String(se).slice(0, 100)) } catch { /* log best-effort */ } })
+            // Post tin hệ thống
+            appendLine({ from: 'system', role: 'system', channel: roomId,
+              text: '🔄 Captain Supervisor: captain pane đã chết — tự khởi động lại (worktree ' + wt + '). Journal + chat history đảm bảo không mất ngữ cảnh.' }).catch(() => {})
+          } catch (spawnErr) {
+            // respawn lỗi đồng bộ (resolve path/bash bin) — nhả ra log, tick tiếp tục,
+            // anti-spam 5' tự retry (xóa mark để tick sau spawn lại ngay)
+            supervisorRespawned.delete(roomId)
+            orca.log('[captain-supervisor] spawn #' + roomId + ' lỗi đồng bộ: ' + ((spawnErr && spawnErr.message) || spawnErr))
+          }
         }
 
         // LAYER 3: HEARTBEAT PING — captain im >10 phút
-        if (isHeartbeatTick && capPane && byHandle.has(capPane)) {
-          const t = byHandle.get(capPane)
+        if (isHeartbeatTick && capPane) {
+          const t = handleMatch(capPane)
+          if (!t) continue  // pane không trong list — LAYER 1 lo miss-count, không ping
           const lastOut = t.lastOutputAt || 0
           if (now - lastOut > 10 * 60 * 1000) {
             // FI-98: trước đây truyền bare `orcaBin` (function) → ping chết im.

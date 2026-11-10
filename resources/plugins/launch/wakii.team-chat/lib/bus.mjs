@@ -13,7 +13,7 @@ import { withTeamDb, appendMessageDb, readTailDb, readOlderDb } from './team-db.
 // compat cho các importer cũ (kit-install, wakii-save, supervisor…).
 export { homeDir, chatDir } from './claude-root.mjs'
 // Đường dẫn JSONL cũ — CHỀ cho import/archive (forge-p2-import); không ai ghi nữa.
-export const chatLog = join(chatDir, 'team-chat.jsonl')
+export const chatLog = join(chatDir, 'team-chat.jsonl') // ARCHIVE-PATH-ONLY
 
 //appendLine ghi DB — dir không còn bắt buộc cho bus, giữ cho mirrorRoster ghi file khác.
 mkdir(chatDir, { recursive: true }).catch(() => {})

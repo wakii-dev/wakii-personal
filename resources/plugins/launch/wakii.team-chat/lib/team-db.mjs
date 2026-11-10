@@ -1,28 +1,15 @@
-// team-chat.db — SQLite WAL nguồn sự thật (nền P1; JSON bus chạy song song,
-// KHÔNG switch writer ở file này). Schema chốt:
-// docs/superpowers/reports/sqlite-team-chat-migration-plan.md
+// team-chat.db — SQLite WAL nguồn sự thật DUY NHẤT (cutover DB-only CEO 10/11).
+// Schema chốt: docs/superpowers/reports/sqlite-team-chat-migration-plan.md
 import { mkdirSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { homeDir } from './claude-root.mjs'
 
 // DB sống trong APP DATA của Wakii (CEO ruling 10/11), KHÔNG ~/.claude/chat —
-// không fallback chatDir. ORCA_APP_DATA override (app/daemon set khi spawn bins;
-// dev chạy orca-dev cũng qua env này — spawn points đang khảo sát, tích hợp sau).
-export function resolveDbPath(env = process.env.ORCA_APP_DATA, platform = process.platform, home = homeDir()) {
-  if (env) return join(env, 'team-chat', 'team-chat.db')
-  if (platform === 'darwin') {
-    return join(home, 'Library', 'Application Support', 'orca', 'team-chat', 'team-chat.db')
-  }
-  if (platform === 'win32') {
-    return join(process.env.APPDATA || join(home, 'AppData', 'Roaming'), 'orca', 'team-chat', 'team-chat.db')
-  }
-  return join(process.env.XDG_CONFIG_HOME || join(home, '.config'), 'orca', 'team-chat', 'team-chat.db')
-}
-
-export function defaultDbPath() {
-  return resolveDbPath()
-}
+// không fallback chatDir. resolveDbPath/defaultDbPath sống ở claude-root.mjs
+// (path domain) — import vào scope local (re-export-from không tạo binding
+// local → initTeamDb rơi vào ReferenceError) + re-export giữ compat.
+import { resolveDbPath, defaultDbPath } from './claude-root.mjs'
+export { resolveDbPath, defaultDbPath }
 
 const MIGRATIONS = [
   {
@@ -93,14 +80,25 @@ ALTER TABLE workers ADD COLUMN ended_at INTEGER;
 ALTER TABLE workers ADD COLUMN meta TEXT DEFAULT '{}';
 `,
   },
+  {
+    // v3 (DB-only 10/11): dedup event của emit_event qua DB — eid sha1 trong
+    // event_id (dedup trong DB); import cũ fill từ payload id.
+    version: 3,
+    sql: `
+ALTER TABLE events ADD COLUMN event_id TEXT;
+CREATE UNIQUE INDEX idx_events_eid ON events(event_id) WHERE event_id <> '';
+`,
+  },
 ]
 
 // Mỗi process 1 connection (WAL + busy_timeout 5000) — ghi serialize, không fail ngay.
 export function initTeamDb(dbPath = defaultDbPath()) {
   mkdirSync(dirname(dbPath), { recursive: true })
   const db = new DatabaseSync(dbPath)
-  db.exec('PRAGMA journal_mode=WAL')
+  // busy_timeout TRƯỚC journal_mode: đổi WAL cần write-lock — nhiều process mở
+  // cùng lúc (bins + 2 host) thì WAL-first nổ SQLITE_BUSY ngay khi connect.
   db.exec('PRAGMA busy_timeout=5000')
+  db.exec('PRAGMA journal_mode=WAL')
   db.exec('PRAGMA foreign_keys=ON')
   db.exec(`CREATE TABLE IF NOT EXISTS schema_migrations (
     version INTEGER PRIMARY KEY,
@@ -152,25 +150,43 @@ export function takeCommands(db, limit = 1) {
     .all(Date.now(), limit)
 }
 
-// ── Dual-write (task_d1f593d88eb0): JSON bus giữ nguyên writer, DB là mirror ──
+// ── Mirror helpers (task_d1f593d88eb0) — giờ chỉ phục vụ import JSON cũ một lần ──
 
 // Singleton lazy-init — init fail (path bại, đĩa đầy) trả null, KHÔNG cache lỗi
 // (tick kế thử lại). Cache duy nhất success để các mirror dùng chung 1 connection.
 let dbSingleton = null
+let dbLogger = null
+// Log kênh cho init/read fail (main.mjs set orca.log) — hết swallow câm:
+// init fail mỗi tick retry + log throttle 60s/lần cùng lý do.
+let dbLastError = { msg: '', at: 0 }
+export function setTeamDbLogger(fn) { dbLogger = typeof fn === 'function' ? fn : null }
+function dbLogFail(where, e) {
+  const msg = (e && (e.message || e)) || 'unknown'
+  const now = Date.now()
+  if (dbLogger && (msg !== dbLastError.msg || now - dbLastError.at > 60000)) {
+    dbLastError = { msg, at: now }
+    try { dbLogger('[team-db] ' + where + ' FAIL db=' + defaultDbPath() + ' — ' + msg) } catch { /* log best-effort */ }
+  }
+}
+
 export function getTeamDb() {
   if (dbSingleton) return dbSingleton
   try {
     dbSingleton = initTeamDb()
     return dbSingleton
-  } catch { return null }
+  } catch (e) {
+    dbLogFail('initTeamDb', e)
+    return null
+  }
 }
 
 // Mirror best-effort: DB hỏng KHÔNG được làm chết luồng JSON (chat vẫn chạy).
 export function withTeamDb(fn) {
   try {
     const db = getTeamDb()
-    if (db) fn(db)
-  } catch { /* mirror best-effort — swallow */ }
+    if (!db) dbLogFail('withTeamDb:no-db', new Error('getTeamDb trả null — init fail thấy log initTeamDb FAIL'))
+    else fn(db)
+  } catch (e) { dbLogFail('withTeamDb:fn', e) }
 }
 
 // Room phải tồn tại trước message (FK ON) — channel tự phát không có trong registry vẫn nhận tin.
@@ -200,8 +216,8 @@ export function upsertRoom(db, r) {
       r.meta ?? '{}', r.created_at ?? Date.now())
 }
 
-// Reconcile rooms.json → bảng rooms: upsert hết + mark room đã biến mất khỏi
-// JSON là 'deleted'. Gọi theo tick khi sig rooms.json đổi — không ghi mỗi 2s.
+// Import JSON cũ → bảng rooms: upsert hết + mark room đã biến mất khỏi JSON
+// là 'deleted'. CHỈ gọi từ team-db-import (nguồn JSON một lần, archive sau).
 export function syncRoomsFromJson(db, rooms) {
   for (const [id, m] of Object.entries(rooms || {})) {
     if (!m || typeof m !== 'object') continue
@@ -220,8 +236,8 @@ export function deleteWorker(db, pane) {
   db.prepare('DELETE FROM workers WHERE pane = ?').run(pane)
 }
 
-// Reconcile .workers.json → bảng workers: upsert hết + xoá pane đã biến mất
-// (hire/remove đến từ nhiều bin bash — mirror tại 1 điểm đọc duy nhất).
+// Import JSON cũ → bảng workers: upsert hết + xoá pane đã biến mất khỏi JSON.
+// CHỈ gọi từ team-db-import (nguồn JSON một lần, archive sau).
 export function syncWorkersFromJson(db, reg) {
   for (const [pane, e] of Object.entries(reg || {})) {
     if (!e || typeof e !== 'object' || !e.name || !e.room) continue
@@ -290,7 +306,7 @@ export function readOlderDb(db, channel, beforeAt, limit = 200) {
     .reverse()
 }
 
-// rooms.json seam — entry đầy đủ sống trong DB: cột chuẩn hoá + meta cho phần còn lại.
+// rooms seam — entry đầy đủ sống trong DB: cột chuẩn hoá + meta cho phần còn lại.
 function roomToRow(r) {
   const { id, worktree, status, feature, repo, createdAt, ...meta } = r || {}
   return { id, worktree: worktree ?? null, status: status ?? 'open', feature: feature ?? null,
@@ -324,7 +340,7 @@ export function loadRoomsDb(db) {
   return out
 }
 
-// .workers.json seam — REG entry {name, room, provider, agent, worktree, task,
+// workers seam — REG entry {name, room, provider, agent, worktree, task,
 // run, dispatch, at, endedAt, ...meta}.
 function workerToRow(pane, e) {
   const { name, room, provider, agent, worktree, task, run, dispatch, at, endedAt, ...meta } = e || {}
@@ -375,7 +391,8 @@ export function loadWorkersDb(db) {
 export function withTeamDbVal(fn, fallback) {
   try {
     const db = getTeamDb()
-    if (db) return fn(db)
-  } catch { /* DB-only vẫn phải không chết luồng gọi */ }
+    if (!db) dbLogFail('withTeamDbVal:no-db', new Error('getTeamDb trả null — init fail thấy log initTeamDb FAIL'))
+    else return fn(db)
+  } catch (e) { dbLogFail('withTeamDbVal:fn', e) }
   return fallback
 }

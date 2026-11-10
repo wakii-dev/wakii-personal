@@ -9,7 +9,7 @@ import { orcaBin } from './orca-cli-bin.mjs'
 import { chatDir, homeDir } from './bus.mjs'
 import { collectTeamChatFromRooms } from './wakii-team-chat-config.mjs'
 import { checkProviderAvailability } from './provider-availability.mjs'
-import { withTeamDb, loadRoomsDb, loadWorkersDb } from './team-db.mjs'
+import { withTeamDb, withTeamDbVal, loadRoomsDb, loadWorkersDb } from './team-db.mjs'
 
 // Factory nhận `orca` (capability-gated host API) — closures từng là biến
 // trong activate(); tách module phải nhận host qua tham số tường minh.
@@ -267,6 +267,11 @@ export function createRegistry(orca) {
     } catch { return '' }
   }
 
+  // workspace.changed → tick ngay nhưng publishProjects throttle 60s nuốt mất
+  // lần publish đầu → currentPath mới chạm panel trễ cả phút. Reset để tick
+  // event publish được projects (focus mới) ngay.
+  const resetProjectsThrottle = () => { projectsAt = 0 }
+
   return {
     mirrorRoster,
     livePanes,
@@ -278,5 +283,6 @@ export function createRegistry(orca) {
     publishProviders,
     publishWorkers,
     resolveRoomWorktree,
+    resetProjectsThrottle,
   }
 }

@@ -13,23 +13,36 @@ import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { DatabaseSync } from 'node:sqlite'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const BIN = join(HERE, '..', 'bin')
 const root = mkdtempSync(join(tmpdir(), 'pg-id-'))
 const gates = join(root, 'gates')
-const reg = join(root, 'reg.json')
-const chatLog = join(root, 'chat.jsonl')
-const eventsLog = join(root, 'events.jsonl')
+const appData = join(root, 'appdata')
+const dbPath = join(appData, 'team-chat', 'team-chat.db')
 const wt = join(root, 'wt-demo')
 mkdirSync(gates)
 mkdirSync(wt)
+// schema DB do plugin init — REG/messages/events đều qua team-chat.db (DB-only)
+const { initTeamDb } = await import(join(HERE, '..', '..', 'lib', 'team-db.mjs'))
+initTeamDb(dbPath)
+const workerRow = (pane) => {
+  const db = new DatabaseSync(dbPath)
+  const row = db.prepare('SELECT * FROM workers WHERE pane = ?').get(pane)
+  db.close()
+  return row
+}
+const lastMsg = () => {
+  const db = new DatabaseSync(dbPath)
+  const row = db.prepare('SELECT sender, payload FROM messages ORDER BY id DESC LIMIT 1').get()
+  db.close()
+  return row ? { from: row.sender, text: JSON.parse(row.payload).text } : null
+}
 const env = {
   ...process.env,
   TEAM_TASK_GATES_DIR: gates,
-  TEAM_WORKERS_REG: reg,
-  TEAM_CHAT_LOG: chatLog,
-  TEAM_EVENTS_LOG: eventsLog,
+  ORCA_APP_DATA: appData,
   ORCA_BIN: '/usr/bin/false'
 }
 const b64 = Buffer.from(wt).toString('base64url')
@@ -89,19 +102,14 @@ let r = run('team-orch', [
   'demo-hello'
 ])
 ok(r.status === 0, 'register phải exit 0: ' + r.stderr)
-const regData = JSON.parse(readFileSync(reg, 'utf8'))
-ok(regData.term_smith?.name === 'smith', 'registration ghi pane→name')
+ok(workerRow('term_smith')?.name === 'smith', 'registration ghi pane→name (DB workers)')
 
 // pane đã đăng ký, giả danh weaver → exit 1; đúng tên smith → exit 0
 r = run('team-chat', ['send', 'giả danh', '--from', 'weaver'], { ORCA_AGENT_PANE: 'term_smith' })
 ok(r.status === 1 && /TỪ CHỐI/.test(r.stderr), 'spoof phải bị từ chối exit 1')
 r = run('team-chat', ['send', 'smith thật', '--from', 'smith'], { ORCA_AGENT_PANE: 'term_smith' })
 ok(r.status === 0, 'gửi đúng tên phải OK: ' + r.stderr)
-const lines = readFileSync(chatLog, 'utf8')
-  .trim()
-  .split('\n')
-  .map((l) => JSON.parse(l))
-ok(lines.at(-1).from === 'smith', 'bus ghi tên smith')
+ok(lastMsg()?.from === 'smith', 'bus ghi tên smith')
 
 // pane KHÔNG đăng ký → tự do (Wakii/Captain terminal)
 r = run('team-chat', ['send', 'từ terminal tự do', '--from', 'captain'], {
@@ -229,10 +237,9 @@ ok(
   'hook không nhân đôi'
 )
 // registration tự ghi từ receipt
-const reg2 = JSON.parse(readFileSync(reg, 'utf8'))
 ok(
-  reg2.term_newworker?.name === 'weaver',
-  'pane từ receipt được đăng ký: ' + JSON.stringify(reg2.term_newworker)
+  workerRow('term_newworker')?.name === 'weaver',
+  'pane từ receipt được đăng ký (DB workers)'
 )
 // marker mở theo worktree thật bóc từ receipt
 const b642 = Buffer.from(wt2).toString('base64url')
@@ -242,17 +249,8 @@ ok(
   'plan-gate mở theo path từ receipt'
 )
 
-// ── 5) team-session-brief (P0-1) ──
-writeFileSync(
-  chatLog,
-  JSON.stringify({
-    at: 1,
-    from: 'captain',
-    role: 'captain',
-    channel: 'demo-hello',
-    text: 'bắt đầu nhé'
-  }) + '\n'
-)
+// ── 5) team-session-brief (P0-1) — tail đọc DB messages ──
+run('team-chat', ['send', 'bắt đầu nhé', '--from', 'captain', '--role', 'captain', '--channel', 'demo-hello'])
 const r5 = spawnSync('python3', [join(BIN, 'team-session-brief')], {
   encoding: 'utf8',
   env: { ...env, ORCA_AGENT_PANE: 'term_newworker', TEAM_WORKTREE: wt2, PWD: wt2 }
@@ -264,10 +262,7 @@ ok(/team-chat plan/.test(r5.stdout), 'brief chỉ thị lệnh plan template')
 
 // unregister dọn
 r = run('team-orch', ['unregister', '--pane', 'term_newworker'])
-ok(
-  r.status === 0 && !JSON.parse(readFileSync(reg, 'utf8')).term_newworker,
-  'unregister xoá đăng ký'
-)
+ok(r.status === 0 && !workerRow('term_newworker'), 'unregister xoá đăng ký (DB)')
 
 rmSync(root, { recursive: true, force: true })
 console.log(

@@ -47,19 +47,33 @@ P_CMD=$(printf '%s\n' "$LOOKUP" | sed -n 2p)
 P_TUI=$(printf '%s\n' "$LOOKUP" | sed -n 3p)
 command -v "$P_CLI" >/dev/null 2>&1 || { echo "TỪ CHỐI: provider '$PROVIDER' cần CLI '$P_CLI' — CHƯA CÀI. Không fallback." >&2; exit 2; }
 
-REG="$CL/chat/.workers.json"
-ROOMS="$CL/chat/rooms.json"
-WT=$(python3 - "$ROOMS" "$REG" "$ROOM" <<'PY'
-import json, sys
+DB=$(python3 - <<'PY'
+import os, sys
+env = os.environ.get("ORCA_APP_DATA")
+home = os.path.expanduser("~")
+if env: p = os.path.join(env, "team-chat", "team-chat.db")
+elif sys.platform == "darwin": p = os.path.join(home, "Library", "Application Support", "orca", "team-chat", "team-chat.db")
+elif sys.platform == "win32":
+    base = os.environ.get("APPDATA") or os.path.join(home, "AppData", "Roaming")
+    p = os.path.join(base, "orca", "team-chat", "team-chat.db")
+else:
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
+    p = os.path.join(base, "orca", "team-chat", "team-chat.db")
+print(p)
+PY
+)
+[ -n "$DB" ] || DB="$HOME/.local/share/orca/team-chat/team-chat.db"
+WT=$(python3 - "$DB" "$ROOM" <<'PY'
+import sqlite3, sys
 wt = ""
-try: wt = (json.load(open(sys.argv[1], encoding="utf-8")).get(sys.argv[2]) or {}).get("worktree", "")
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    row = db.execute("SELECT worktree FROM rooms WHERE id = ?", (sys.argv[2],)).fetchone()
+    wt = (row[0] if row else "") or ""
+    if not wt:
+        row = db.execute("SELECT worktree FROM workers WHERE room = ? AND worktree IS NOT NULL AND worktree <> '' ORDER BY hired_at LIMIT 1", (sys.argv[2],)).fetchone()
+        wt = (row[0] if row else "") or ""
 except Exception: pass
-if not wt:
-    try:
-        reg = json.load(open(sys.argv[2], encoding="utf-8"))
-        wt = next((e.get("worktree", "") for e in reg.values()
-                   if isinstance(e, dict) and e.get("room") == sys.argv[3] and e.get("worktree")), "")
-    except Exception: pass
 print(wt)
 PY
 )
@@ -67,11 +81,17 @@ PY
 
 # Sức chứa = concurrency Wakii chỉnh trong panel (roster.json), mặc định 3
 # Ghế kế + pane cha đúng cột (canonical grid; worker hiện có đếm pane còn live)
-SEAT=$(python3 - "$REG" "$ROOM" "$ORCA" "$CL/chat/roster.json" <<'PY'
-import json, sys, subprocess
-reg_path, room, orca, roster = sys.argv[1:5]
-try: reg = json.load(open(reg_path, encoding="utf-8"))
-except Exception: reg = {}
+SEAT=$(python3 - "$DB" "$ROOM" "$ORCA" "$CL/chat/roster.json" <<'PY'
+import json, sqlite3, subprocess, sys
+db_path, room, orca, roster = sys.argv[1:5]
+try:
+    db = sqlite3.connect(db_path, timeout=5)
+    workers = [(p, {"at": hired}) for p, hired in db.execute(
+        "SELECT pane, hired_at FROM workers WHERE room = ? AND name <> 'captain'", (room,)).fetchall()]
+    capt = next((p for (p,) in db.execute(
+        "SELECT pane FROM workers WHERE room = ? AND name = 'captain'", (room,)).fetchall()), "")
+except Exception:
+    workers, capt = [], ""
 try: cap = int(json.load(open(roster, encoding="utf-8")).get("concurrency", 3))
 except Exception: cap = 3
 live = None
@@ -79,16 +99,12 @@ try:
     out = subprocess.run([orca, "terminal", "list", "--json"], capture_output=True, text=True, timeout=15).stdout
     live = {t.get("handle") for t in json.loads(out).get("result", {}).get("terminals", [])}
 except Exception: pass
-workers = [(p, e) for p, e in reg.items()
-           if isinstance(e, dict) and e.get("room") == room and e.get("name") != "captain"]
 if live is not None:
     workers = [(p, e) for p, e in workers if p in live]
 workers.sort(key=lambda pe: pe[1].get("at", 0))  # thứ tự vào = thứ tự ghế
 cnt = len(workers)
 if cnt >= cap:
     print("FULL %d %d" % (cnt, cap)); sys.exit(0)
-capt = next((p for p, e in reg.items()
-             if isinstance(e, dict) and e.get("name") == "captain" and e.get("room") == room), "")
 if not capt:
     print("NOCAPTAIN"); sys.exit(0)
 seat = cnt + 2  # worker 1..5 → ghế 2..6

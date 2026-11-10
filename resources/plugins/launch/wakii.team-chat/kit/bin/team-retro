@@ -7,27 +7,40 @@ lesson.proposed vào events. GĐ1: lesson là gợi ý (§9a GĐ2 mới enforcem
 """
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
-EV = os.environ.get("TEAM_EVENTS_LOG",
-                    os.path.join(os.path.expanduser("~"), ".claude", "chat", "team-events.jsonl"))
+
+def _db_path():
+    env = os.environ.get("ORCA_APP_DATA")
+    home = os.path.expanduser("~")
+    if env: return os.path.join(env, "team-chat", "team-chat.db")
+    if sys.platform == "darwin":
+        return os.path.join(home, "Library", "Application Support", "orca", "team-chat", "team-chat.db")
+    if sys.platform == "win32":
+        base = os.environ.get("APPDATA") or os.path.join(home, "AppData", "Roaming")
+        return os.path.join(base, "orca", "team-chat", "team-chat.db")
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
+    return os.path.join(base, "orca", "team-chat", "team-chat.db")
 
 def emit_event(kind, repo, run, task, actor, data):
     subprocess.run([os.path.join(HERE, "team-chat"), "event", kind, "--repo", repo,
-                    "--run-id", run, "--task", task, "--actor", actor,
+                    "--run-id", run, "--task-id", task, "--actor", actor,
                     "--data", json.dumps(data, ensure_ascii=False)],
                    capture_output=True, text=True)
 
 def load_events():
     events = []
     try:
-        for l in open(EV, encoding="utf-8"):
-            try: events.append(json.loads(l))
+        db = sqlite3.connect(_db_path(), timeout=5)
+        db.execute("PRAGMA busy_timeout=5000")
+        for (payload,) in db.execute("SELECT payload FROM events ORDER BY ts, id").fetchall():
+            try: events.append(json.loads(payload))
             except Exception: continue
-    except FileNotFoundError: pass
+    except sqlite3.Error: pass
     return events
 
 def main():

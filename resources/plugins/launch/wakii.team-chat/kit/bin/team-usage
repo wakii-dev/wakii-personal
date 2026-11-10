@@ -1,6 +1,6 @@
 #!/bin/bash
 # team-usage — token usage per dispatch từ ledger room (FI-97 SF-C, port usage ledger của mate).
-# Nguồn: ~/.claude/chat/ledger/<room>.jsonl (team-orch ghi dispatch + session, done/cleanup ghi endedAt)
+# Nguồn: bảng ledger trong team-chat.db (team-orch ghi dispatch + session, done/cleanup ghi endedAt)
 #   → đọc session jsonl Claude Code (~/.claude/projects/<munged-cwd>/<session>.jsonl), cộng usage
 #   trong cửa sổ [startedAt, endedAt|now] của từng dispatch.
 # Thuần đọc — không ghi gì, không state riêng (parity team-who).
@@ -9,7 +9,6 @@
 #   team-usage --room <room> [--top N]     # dispatch đốt token nhiều nhất (rank = in+out+cacheW), default top 10
 #   team-usage --why <pane>                # 1 pane: task, window, tokens, round-trips, blocked/hỏi/DONE từ bus
 set -u
-LEDGER_DIR="${TEAM_LEDGER_DIR:-$HOME/.claude/chat/ledger}"
 ROOM=""; TOP=10; WHY=""
 while [ $# -gt 0 ]; do case "$1" in
   --room) ROOM="$2"; shift 2 ;;
@@ -18,17 +17,27 @@ while [ $# -gt 0 ]; do case "$1" in
   *) echo "team-usage: flag lạ '$1' — dùng --room <r> [--top N] | --why <pane>" >&2; exit 2 ;;
 esac; done
 
-python3 - "$LEDGER_DIR" "$ROOM" "$TOP" "$WHY" \
-  "${TEAM_CHAT_LOG:-$HOME/.claude/chat/team-chat.jsonl}" <<'PY'
-import datetime, json, os, re, sys
+python3 - "$ROOM" "$TOP" "$WHY" <<'PY'
+import datetime, json, os, re, sqlite3, sys
 
-ledger_dir, room_arg, top, why, bus_path = sys.argv[1:6]
-top = int(top)
+room_arg, top, why = sys.argv[1], int(sys.argv[2]), sys.argv[3]
 home = os.environ.get("HOME") or os.path.expanduser("~")  # Windows expanduser ưu tiên USERPROFILE — HOME phải thắng (fixture/kit sandbox)
 
-def load_json(path):
-    try: return json.load(open(path, encoding="utf-8"))
-    except Exception: return {}
+def _db_path():
+    env = os.environ.get("ORCA_APP_DATA")
+    if env: return os.path.join(env, "team-chat", "team-chat.db")
+    if sys.platform == "darwin":
+        return os.path.join(home, "Library", "Application Support", "orca", "team-chat", "team-chat.db")
+    if sys.platform == "win32":
+        base = os.environ.get("APPDATA") or os.path.join(home, "AppData", "Roaming")
+        return os.path.join(base, "orca", "team-chat", "team-chat.db")
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
+    return os.path.join(base, "orca", "team-chat", "team-chat.db")
+
+def open_db():
+    db = sqlite3.connect(_db_path(), timeout=5)
+    db.execute("PRAGMA busy_timeout=5000")
+    return db
 
 def munge(path):  # C:\a\b → C--a-b (munge cwd của Claude Code projects dir)
     return re.sub(r"[\\/:]", "-", path)
@@ -42,16 +51,16 @@ def hm_dur(ms):
     m, s = divmod(int(ms / 1000), 60)
     return f"{m}m{s:02d}s" if m else f"{s}s"
 
-def read_ledger(room):
+def read_ledger(db, room):
     disp, ends = [], {}
-    try:
-        for l in open(os.path.join(ledger_dir, room + ".jsonl"), encoding="utf-8"):
-            try: e = json.loads(l)
-            except Exception: continue
-            if e.get("kind") == "dispatch": disp.append(e)
-            elif e.get("kind") == "end" and e.get("pane"):
-                ends[e["pane"]] = max(ends.get(e["pane"], 0), e.get("endedAt", 0))
-    except FileNotFoundError: pass
+    for room_l, pane, session, kind, payload, ts in db.execute(
+            "SELECT room, pane, session, kind, payload, ts FROM ledger WHERE room = ?", (room,)):
+        try: p = json.loads(payload) if payload else {}
+        except Exception: p = {}
+        if kind == "dispatch":
+            disp.append({**p, "pane": pane, "session": session, "startedAt": p.get("startedAt") or ts})
+        elif kind == "end" and pane:
+            ends[pane] = max(ends.get(pane, 0), p.get("endedAt", 0) or ts or 0)
     return disp, ends
 
 def session_usage(worktree, session, started, ended):
@@ -74,23 +83,19 @@ def session_usage(worktree, session, started, ended):
     except OSError: pass
     return t
 
-def room_default():
-    rooms = load_json(os.path.join(home, ".claude", "chat", "rooms.json"))
-    opens = [(v.get("createdAt", 0), k) for k, v in rooms.items()
-             if isinstance(v, dict) and v.get("status") == "open"]
-    return max(opens)[1] if opens else "general"
+def room_default(db):
+    opens = db.execute("SELECT id FROM rooms WHERE status = 'open' ORDER BY created_at DESC LIMIT 1").fetchall()
+    return opens[0][0] if opens else "general"
+
+db = open_db()
 
 if why:
     hits = []  # (room, dispatch, ended)
-    try: files = sorted(os.listdir(ledger_dir))
-    except FileNotFoundError: files = []
-    for f in files:
-        if not f.endswith(".jsonl"): continue
-        r = f[:-6]
-        disp, ends = read_ledger(r)
+    for (room,) in db.execute("SELECT DISTINCT room FROM ledger").fetchall():
+        disp, ends = read_ledger(db, room)
         for d in disp:
             if d.get("pane") == why:
-                hits.append((r, d, ends.get(why)))
+                hits.append((room, d, ends.get(why)))
     if not hits:
         print(f"(không có dispatch nào của pane {why} trong ledger — room chưa ghi hoặc pane sai)")
         sys.exit(0)
@@ -104,24 +109,20 @@ if why:
         print(f"  window={hm_dur(ended - d['startedAt'])} ({ended - d['startedAt']}ms) session={d.get('session') or '(không định danh)'}")
         print(f"  tokens: in={u['in']} out={u['out']} cacheR={u['cacheR']} cacheW={u['cacheW']} total(in+out+cacheW)={total}")
         print(f"  round-trips={u['msgs']} (1 round-trip = 1 message assistant có usage)")
+    started_min = min(d["startedAt"] for _, d, _ in hits)
     bus = {"BLOCKED": 0, "HỎI": 0, "DONE": 0}
-    try:
-        for l in open(bus_path, encoding="utf-8"):
-            try: m = json.loads(l)
-            except Exception: continue
-            if name and m.get("from") == name and any(
-                    m.get("at", 0) >= d["startedAt"] for _, d, _ in hits):
-                txt = m.get("text", "")
-                if txt.startswith("BLOCKED"): bus["BLOCKED"] += 1
-                elif txt.startswith("[HỎI]"): bus["HỎI"] += 1
-                elif txt.startswith("DONE"): bus["DONE"] += 1
-    except FileNotFoundError: pass
+    for ts, sender, payload in db.execute("SELECT ts, sender, payload FROM messages WHERE sender = ? AND ts >= ?", (name, started_min)):
+        try: txt = json.loads(payload).get("text", "")
+        except Exception: continue
+        if txt.startswith("BLOCKED"): bus["BLOCKED"] += 1
+        elif txt.startswith("[HỎI]"): bus["HỎI"] += 1
+        elif txt.startswith("DONE"): bus["DONE"] += 1
     print(f"  bus: BLOCKED={bus['BLOCKED']} hỏi={bus['HỎI']} done={bus['DONE']}")
     print("  → tổng số liệu trên là đầu vào cho skill token-review (đề xuất sửa brief) — không mở transcript trần")
     sys.exit(0)
 
-room = room_arg or room_default()
-disp, ends = read_ledger(room)
+room = room_arg or room_default(db)
+disp, ends = read_ledger(db, room)
 if not disp:
     print(f"(ledger #{room} trống — chưa có dispatch nào được ghi; team-orch worker-start sẽ ghi)")
     sys.exit(0)

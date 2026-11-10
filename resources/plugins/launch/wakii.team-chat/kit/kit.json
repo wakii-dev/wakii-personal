@@ -1204,7 +1204,18 @@
       ],
       "outputs": "{valid, violations, markers} — vi phạm nguyên tắc bất invariant = RED + card [HỎI] từ marker [CHƯA RỐ] (script kit/lib/constitution-check.mjs)",
       "owner": "wakii"
+    },
+    {
+      "name": "wakii-mindmap",
+      "type": "skill",
+      "category": "knowledge",
+      "inputs": [
+        "yêu cầu tạo file .wakii (story/db/kiến trúc)"
+      ],
+      "outputs": "file .wakii JSON schema v1 validate qua kit/lib/validate-wakii.mjs",
+      "owner": "wakii",
+      "description": "tạo mindmap .wakii đúng schema v1 của viewer Wakii — validate trước khi ghi"
     }
   ],
-  "kitHash": "a6a0c4fa71cd39ae"
+  "kitHash": "1ccf4720f036e285"
 }
