@@ -145,6 +145,8 @@ export default function activate(orca) {
   let roomsEmptyLogged = false
   let roomsPubLogged = false
   let roomsPubHadValue = false
+  let roomsTickLogged = 0
+  let roomsSigLastLogged = ''
   let lastPageResSig = ''
   // Captain luôn online (Wakii ruling 1/11): poller là router — mọi tin của
   // Owner/@captain được ACK ngay vào room + chuyển tiếp vào terminal Captain
@@ -530,7 +532,7 @@ export default function activate(orca) {
         lastTailSig = lastSig
         // log thay vì nuốt (bug 8/11: tail vượt cap slot 256KB bị host từ chối
         // âm thầm suốt 4 tiếng, panel đứng hình không ai biết tại sao)
-        await orca.host.call('storage.set', { key: 'team.chat.tail', value: tail }).catch((e) => orca.log('[tail] publish bị host từ chối: ' + ((e && (e.message || e.error || e)) || e)))
+        await orca.host.call('storage.set', { key: 'team.chat.tail', value: JSON.parse(JSON.stringify(tail)) }).catch((e) => orca.log('[tail] publish bị host từ chối: ' + ((e && (e.message || e.error || e)) || e)))
       }
       // Room list cho panel tabs: DB rooms + mọi channel trong tail — publish
       // theo sig RIÊNG (bug 10/11: slot team.chat.rooms stale sau restart vì
@@ -547,6 +549,14 @@ export default function activate(orca) {
       } catch (e) {
         roomsLoadOk = false
         orca.log('[rooms] loadRooms lỗi: ' + ((e && e.message) || e))
+      }
+      // Fallback nguồn rooms: loadRooms rỗng (DB chưa init / mirror lỗi) mà
+      // rooms.json có room → đọc rooms.json trực tiếp, panel không chết theo DB.
+      if (!Object.keys(rooms).length) {
+        try {
+          const fromJson = JSON.parse(await readFile(join(chatDir, 'rooms.json'), 'utf8'))
+          if (fromJson && typeof fromJson === 'object') rooms = fromJson
+        } catch { /* rooms.json chưa có — giữ rooms rỗng */ }
       }
       const seen = new Map()
       for (const line of tail) {
@@ -570,6 +580,13 @@ export default function activate(orca) {
         }))
         .sort((a, b) => (a.id === 'general' ? -1 : b.id === 'general' ? 1 : b.lastAt - a.lastAt))
       {
+        // Debug publish gate (blocker 11/11): 3 tick đầu + khi gate đổi — thấy
+        // rooms nguồn nào, sig gì, vì sao publish/nhảy cóc.
+        if (roomsTickLogged < 3 || roomsSigLastLogged !== JSON.stringify(list)) {
+          roomsTickLogged++
+          roomsSigLastLogged = JSON.stringify(list)
+          orca.log('[rooms] tick ' + roomsTickLogged + ': roomsDB=' + Object.keys(rooms).length + ' ok=' + roomsLoadOk + ' tail=' + tail.length + ' list=' + list.length + ' sig=' + (roomsSigLastLogged.slice(0, 40)) + ' last=' + (lastRoomsSig.slice(0, 40)) + ' hadValue=' + roomsPubHadValue)
+        }
         if (!roomsLoadOk && roomsPubHadValue) {
           // loadRooms lỗi — GIỮ slot tốt cuối, không publish list cụt đè panel
           orca.log('[rooms] skip publish — loadRooms lỗi, giữ slot tốt cuối')
@@ -582,7 +599,7 @@ export default function activate(orca) {
               roomsPubHadValue = list.length > 0
               orca.log('[rooms] publish đầu — dbPath=' + defaultDbPath() + ' rooms từ DB=' + Object.keys(rooms).length + ' list=' + list.length + ' wt=' + list.filter((r) => r.meta && r.meta.worktree).length)
             }
-            await orca.host.call('storage.set', { key: 'team.chat.rooms', value: list }).catch((e) => orca.log('[rooms] publish bị từ chối: ' + ((e && (e.message || e.error || e)) || e)))
+            await orca.host.call('storage.set', { key: 'team.chat.rooms', value: JSON.parse(JSON.stringify(list)) }).catch((e) => orca.log('[rooms] publish bị từ chối: ' + ((e && (e.message || e.error || e)) || e)))
           }
         }
       }

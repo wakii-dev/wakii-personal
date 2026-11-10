@@ -152,11 +152,17 @@ export function createRegistry(orca) {
       // CEO đang focus, không phải terminal "ồn nhất".
       try {
         const ctx = await orca.host.call('workspace.readContext').catch(() => null)
+        // ft: terminal ĐANG focus do app chọn — chỉ có {id, title?}. Match theo
+        // id/handle (so handle === object luôn false → rơi fallback output-mới-nhất
+        // → currentPath sai worktree, bug 10/11 room load nhầm).
         const ft = ctx && ctx.value && Array.isArray(ctx.value.terminals) && ctx.value.terminals[0]
-        if (ft) {
+        const ftId = ft && (ft.id || ft)
+        if (ftId) {
           const tOut2 = await new Promise((res) => execFileCb(orcaBin(), ['terminal', 'list', '--json'], { timeout: 15000 }, (e, o) => res(e ? '' : o)))
           if (tOut2) {
-            const t2 = JSON.parse(tOut2).result.terminals.find((x) => x.handle === ft.handle || x.handle === ft)
+            const terms = JSON.parse(tOut2).result.terminals
+            const t2 = terms.find((x) => x.handle === ftId || x.id === ftId) ||
+              terms.find((x) => ft.title && x.title === ft.title)
             const w2 = t2 && String(t2.worktreePath || '').replace(/\\/g, '/')
             if (w2) {
               const m2 = w2.match(/\/workspaces\/([^/]+)\//)
