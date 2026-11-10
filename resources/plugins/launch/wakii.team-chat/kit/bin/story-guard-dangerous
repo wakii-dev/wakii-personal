@@ -30,9 +30,11 @@ for _s in (sys.stdin, sys.stdout, sys.stderr):
         pass
 
 GUARD_NAME = "story-guard-dangerous"
-# Repo chính wakii — guard chỉ cứng trên máy này (máy khác → khác toplevel →
-# không bao giờ block, fail-open đúng hướng).
-MAIN_REPO = "C:/Users/hoivk/Documents/wakii"
+# Repo chính wakii — nhận diện máy-huyết-máy-vụ qua remote origin URL
+# (wakii-dev/wakii) thay vì path cứng: guard hoạt động cả trên macOS/máy khác.
+# Path cũ giữ làm fast-path cho máy này. Override: env WAKII_MAIN_REPO.
+MAIN_REPO = os.environ.get("WAKII_MAIN_REPO") or "C:/Users/hoivk/Documents/wakii"
+MAIN_REPO_REMOTE = "wakii-dev/wakii"
 
 RE_RM = re.compile(r"(?:^|\s)rm(?:\s|$)")
 RE_RM_FLAGS = {"-rf", "-fr"}
@@ -52,8 +54,17 @@ def is_main_repo():
         return False
     if not top:
         return False
-    return os.path.normcase(os.path.normpath(top)) == \
-        os.path.normcase(os.path.normpath(MAIN_REPO))
+    if os.path.normcase(os.path.normpath(top)) == \
+        os.path.normcase(os.path.normpath(MAIN_REPO)):
+        return True
+    try:
+        r2 = subprocess.run(["git", "-C", top, "remote", "get-url", "origin"],
+                            capture_output=True, encoding="utf-8",
+                            errors="replace", timeout=5)
+        url = (r2.stdout or "").strip() if r2.returncode == 0 else ""
+        return MAIN_REPO_REMOTE in url
+    except Exception:
+        return False
 
 
 def block(reason):

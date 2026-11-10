@@ -82,7 +82,9 @@ for i, ln in enumerate(lines, 1):
 
 # ── Rule 3: scope-outside-worktree (medium) — path tuyệt đối ngoài worktree ──
 IGNORE_PREFIXES = ("/tmp", "/private/tmp", "/var", "/usr", "/opt", "/etc", "/bin",
-                   "/sbin", "/Applications", "/System", "/Library", "/dev", "/cores")
+                   "/sbin", "/Applications", "/System", "/Library", "/dev", "/cores",
+                   "C:/Program Files", "C:/Program Files (x86)", "C:/Windows",
+                   "C:/ProgramData", "C:/Users/Public")
 seen_scope = set()
 for i, ln in enumerate(lines, 1):
     for p in re.findall(r"(?:~(?:/[\w.@+-]+)+|/[\w.@+-]+(?:/[\w.@+-]+)+)", ln):
