@@ -6,7 +6,22 @@
 # Terminal mới = pane con, không phải tab riêng.
 # Usage: team-worker-split --room <room> --name <tên-worker> [--title <t>]
 set -u
-ORCA="${ORCA_BIN:-/opt/homebrew/bin/orca}"
+ORCA="${ORCA_BIN:-}"
+if [ -z "$ORCA" ]; then
+  if command -v orca &>/dev/null; then
+    ORCA="$(command -v orca)"
+  elif [ -f "/opt/homebrew/bin/orca" ]; then
+    ORCA="/opt/homebrew/bin/orca"
+  elif [ -f "/usr/local/bin/orca" ]; then
+    ORCA="/usr/local/bin/orca"
+  elif [ -n "${USERPROFILE:-}" ] && [ -f "${USERPROFILE}/AppData/Local/Programs/orca/resources/bin/orca" ]; then
+    ORCA="${USERPROFILE}/AppData/Local/Programs/orca/resources/bin/orca"
+  elif [ -f "${HOME}/AppData/Local/Programs/orca/resources/bin/orca" ]; then
+    ORCA="${HOME}/AppData/Local/Programs/orca/resources/bin/orca"
+  else
+    ORCA="orca"
+  fi
+fi
 HERE="$(cd "$(dirname "$0")" && pwd)"
 CL="${WAKII_CLAUDE_HOME:-$HOME/.claude}"
 ROOM="" NAME="" TITLE="" PROVIDER=""

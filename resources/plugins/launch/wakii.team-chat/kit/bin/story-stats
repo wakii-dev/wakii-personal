@@ -6,7 +6,7 @@
 # Usage: story-stats [epic-id]     # không đối số = mọi bracket tìm thấy
 set -u
 exec python3 - "$@" <<'PYEOF'
-import json, os, re, subprocess, sys, urllib.request
+import json, shutil, os, re, subprocess, sys, urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -52,7 +52,8 @@ def fmt_h(h):
 # bracket roots: orca repo list + ~/orca/projects (dedup)
 roots = set()
 try:
-    out = subprocess.run(["/opt/homebrew/bin/orca", "repo", "list", "--json"],
+    _orca = shutil.which("orca") or "/opt/homebrew/bin/orca"
+    out = subprocess.run([_orca, "repo", "list", "--json"],
                          capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15,
                          env={**os.environ, "ORCA_USER_DATA_PATH": str(HOME/"Library/Application Support/orca-dev")})
     for r in json.loads(out.stdout).get("result", {}).get("repos", []):

@@ -9,10 +9,21 @@
 set -e
 TAIL="${1:-}"
 REPO="${REPO:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
-ORCA_BIN="${ORCA_BIN:-/opt/homebrew/bin/orca}"
-# story worktrees sống ở DEV runtime — luôn thử dev trước, production sau
-ORCA_DEV="$HOME/Library/Application Support/orca-dev"
-ORCA_PROD="$HOME/Library/Application Support/orca"
+ORCA_BIN="${ORCA_BIN:-}"
+[ -x "$ORCA_BIN" ] || ORCA_BIN="$(command -v orca 2>/dev/null)"
+[ -x "$ORCA_BIN" ] || ORCA_BIN="/opt/homebrew/bin/orca"
+[ -x "$ORCA_BIN" ] || ORCA_BIN="/usr/local/bin/orca"
+[ -x "$ORCA_BIN" ] || { [ -n "${USERPROFILE:-}" ] && [ -x "${USERPROFILE}/AppData/Local/Programs/orca/resources/bin/orca" ] && ORCA_BIN="${USERPROFILE}/AppData/Local/Programs/orca/resources/bin/orca"; }
+# story worktrees sống ở DEV runtime — luôn thử dev trước, production sau.
+# App-support theo OS: macOS Library/Application Support, Windows AppData/Roaming
+CASE_OS="$(uname -s 2>/dev/null || echo Windows_NT)"
+if [ "${CASE_OS#*NT}" != "$CASE_OS" ]; then
+  AS_BASE="${APPDATA:-$USERPROFILE/AppData/Roaming}"
+else
+  AS_BASE="$HOME/Library/Application Support"
+fi
+ORCA_DEV="$AS_BASE/orca-dev"
+ORCA_PROD="$AS_BASE/orca"
 
 # 1. Story files = registry — mindmaps/*.wakii TRƯỚC (canonical VU-14), rồi
 #    brackets/*.md legacy. Quét repo chính + mọi sf-* worktree (story file thường
