@@ -97,15 +97,38 @@ PY
       *) role="worker" ;;
     esac
   fi
-  mkdir -p "$(dirname "$LOG")"
-  python3 - "$LOG" "$from" "$role" "$channel" "$text" <<'PY'
-import json, sys, time
-log, frm, role, channel, text = sys.argv[1:6]
-line = json.dumps({"at": int(time.time()*1000), "from": frm[:40], "role": role[:12],
-                   "channel": channel[:32], "text": text[:4000]})
-with open(log, "a", encoding="utf-8") as f:
-    f.write(line + "\n")
+  # DB-only (CEO 10/11): tin ghi thẳng SQLite — hết JSONL. DB hỏng = send fail-loud
+  # (không còn JSON để rơi về); schema do plugin init lúc start.
+  if ! python3 - "$from" "$role" "$channel" "$text" <<'PY'
+import json, sys, time, os, sqlite3
+frm, role, channel, text = sys.argv[1:5]
+at = int(time.time() * 1000)
+
+def _db_path():
+    env = os.environ.get("ORCA_APP_DATA")
+    home = os.path.expanduser("~")
+    if env: return os.path.join(env, "team-chat", "team-chat.db")
+    if sys.platform == "darwin":
+        return os.path.join(home, "Library", "Application Support", "orca", "team-chat", "team-chat.db")
+    if sys.platform == "win32":
+        base = os.environ.get("APPDATA") or os.path.join(home, "AppData", "Roaming")
+        return os.path.join(base, "orca", "team-chat", "team-chat.db")
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
+    return os.path.join(base, "orca", "team-chat", "team-chat.db")
+
+db = sqlite3.connect(_db_path(), timeout=5)
+db.execute("PRAGMA busy_timeout=5000")
+db.execute("PRAGMA foreign_keys=ON")
+db.execute("INSERT OR IGNORE INTO rooms (id, status, created_at) VALUES (?, 'open', ?)", (channel[:32], at))
+db.execute("INSERT INTO messages (room, sender, role, kind, payload, ts) VALUES (?, ?, ?, 'text', ?, ?)",
+           (channel[:32], frm[:40], role[:12], json.dumps({"text": text[:4000]}), at))
+db.commit()
+db.close()
 PY
+  then
+    echo "team-chat: GHI DB THẤT BẠI (schema chưa init? plugin chưa start?) — tin KHÔNG được ghi." >&2
+    return 1
+  fi
   echo "→ #$channel $from: ${text:0:60}"
 }
 
@@ -159,37 +182,103 @@ read_msgs() {
     --channel) channel="$2"; shift 2 ;;
     *) shift ;;
   esac; done
-  [ -f "$LOG" ] || { echo "(chưa có tin nhắn — bus: $LOG)"; exit 0; }
   python3 - "$LOG" "$n" "$channel" <<'PY'
-import json, sys, datetime
+import json, sys, datetime, os, sqlite3
 log, n, channel = sys.argv[1], int(sys.argv[2]), sys.argv[3]
-try:
-    lines = [l for l in open(log, encoding="utf-8") if l.strip()]
-except FileNotFoundError:
-    lines = []
-for l in lines[-n*3 if channel else -n:]:
-    try:
-        m = json.loads(l)
-    except Exception:
-        continue
-    if channel and m.get("channel") != channel:
-        continue
+
+def _db_path():
+    env = os.environ.get("ORCA_APP_DATA")
+    home = os.path.expanduser("~")
+    if env: return os.path.join(env, "team-chat", "team-chat.db")
+    if sys.platform == "darwin":
+        return os.path.join(home, "Library", "Application Support", "orca", "team-chat", "team-chat.db")
+    if sys.platform == "win32":
+        base = os.environ.get("APPDATA") or os.path.join(home, "AppData", "Roaming")
+        return os.path.join(base, "orca", "team-chat", "team-chat.db")
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
+    return os.path.join(base, "orca", "team-chat", "team-chat.db")
+
+def show(m):
     t = datetime.datetime.fromtimestamp(m["at"]/1000).strftime("%H:%M")
     print(f'{t} {m.get("from","?"):12.12} [{m.get("role","?"):7.7}] {m.get("text","")}')
+
+msgs = []
+if os.path.exists(_db_path()):
+    db = sqlite3.connect(_db_path(), timeout=5)
+    db.execute("PRAGMA busy_timeout=5000")
+    if channel:
+        rows = db.execute("SELECT ts, sender, role, payload FROM messages WHERE room = ? ORDER BY ts DESC, id DESC LIMIT ?",
+                          (channel, n)).fetchall()
+    else:
+        rows = db.execute("SELECT ts, sender, role, payload FROM messages ORDER BY ts DESC, id DESC LIMIT ?",
+                          (n,)).fetchall()
+    db.close()
+    for ts, sender, role, payload in reversed(rows):
+        msgs.append({"at": ts, "from": sender, "role": role, "text": json.loads(payload).get("text", "")})
+elif os.path.exists(log):  # legacy JSONL — chỉ còn đọc (transition trước import)
+    try:
+        lines = [l for l in open(log, encoding="utf-8") if l.strip()]
+    except FileNotFoundError:
+        lines = []
+    for l in lines[-n*3 if channel else -n:]:
+        try:
+            m = json.loads(l)
+        except Exception:
+            continue
+        if channel and m.get("channel") != channel:
+            continue
+        msgs.append(m)
+for m in msgs[-n:]:
+    show(m)
 PY
 }
 
 tail_msgs() {
   if [ "${1:-}" = "-f" ]; then
-    [ -f "$LOG" ] && tail -n 20 "$LOG" >/dev/null 2>&1
-    exec tail -f "$LOG" 2>/dev/null | python3 -u -c '
-import sys, json, datetime
-for l in sys.stdin:
-    try: m = json.loads(l)
-    except Exception: continue
-    t = datetime.datetime.fromtimestamp(m["at"]/1000).strftime("%H:%M")
-    print(f"{t} {m.get(chr(102)+chr(114)+chr(111)+chr(109),chr(63)):12.12} [{m.get(chr(114)+chr(111)+chr(108)+chr(101),chr(63)):7.7}] {m.get(chr(116)+chr(101)+chr(120)+chr(116),chr(32))}", flush=True)
-'
+    python3 -u - "$LOG" <<'PY'
+import json, sys, datetime, os, sqlite3, time
+log = sys.argv[1]
+
+def _db_path():
+    env = os.environ.get("ORCA_APP_DATA")
+    home = os.path.expanduser("~")
+    if env: return os.path.join(env, "team-chat", "team-chat.db")
+    if sys.platform == "darwin":
+        return os.path.join(home, "Library", "Application Support", "orca", "team-chat", "team-chat.db")
+    if sys.platform == "win32":
+        base = os.environ.get("APPDATA") or os.path.join(home, "AppData", "Roaming")
+        return os.path.join(base, "orca", "team-chat", "team-chat.db")
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
+    return os.path.join(base, "orca", "team-chat", "team-chat.db")
+
+db = None
+if os.path.exists(_db_path()):
+    db = sqlite3.connect(_db_path(), timeout=5)
+    db.execute("PRAGMA busy_timeout=5000")
+    row = db.execute("SELECT id FROM messages ORDER BY id DESC LIMIT 1").fetchone()
+    last_id = row[0] if row else 0
+    while db:
+        for mid, ts, sender, role, payload in db.execute(
+                "SELECT id, ts, sender, role, payload FROM messages WHERE id > ? ORDER BY id", (last_id,)):
+            last_id = mid
+            t = datetime.datetime.fromtimestamp(ts / 1000).strftime("%H:%M")
+            print(f'{t} {sender:12.12} [{role:7.7}] {json.loads(payload).get("text","")}', flush=True)
+        time.sleep(1)
+else:  # legacy JSONL — chỉ còn đọc (transition trước import)
+    with open(log, encoding="utf-8") as f:
+        f.seek(0, 2)
+        while True:
+            line = f.readline()
+            if line.strip():
+                try:
+                    m = json.loads(line)
+                except Exception:
+                    continue
+                t = datetime.datetime.fromtimestamp(m["at"]/1000).strftime("%H:%M")
+                print(f'{t} {m.get("from","?"):12.12} [{m.get("role","?"):7.7}] {m.get("text","")}', flush=True)
+            time.sleep(1)
+PY
+    exit 0
   fi
   read_msgs --last 5
 }

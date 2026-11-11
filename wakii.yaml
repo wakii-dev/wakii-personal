@@ -1,3 +1,48 @@
-# Wakii project config — rules
+# Wakii project config — rules + project card + team-chat (đầy đủ, 10/11)
+project:
+  name: wakii-desktop
+  stack: Electron · TypeScript · pnpm · vitest · Playwright
+  verify: pnpm tc && pnpm vitest run --config config/vitest.config.ts
+  docs: AGENTS.md
+
 rules:
   declaration: rules/projects/wakii-desktop.json
+
+team-chat:
+  agents:
+    captain:
+      brief: .claude/agents/captain.md
+      role: 'Điều phối (PM) — nhận lệnh Wakii, hire workers, verify DoD'
+    zcaptain:
+      brief: .claude/agents/captain.md
+      role: 'Điều phối (PM) — captain chạy CLI zcode (bật bằng cách trỏ rooms.captain sang entry này)'
+      provider: zcode
+    smith:
+      brief: .claude/agents/be-dev.md
+      role: 'BE Developer — API, DB schema/migration, Kafka, service code'
+    weaver:
+      brief: .claude/agents/fe-dev.md
+      role: 'FE Developer — UI, components, tests front-end'
+    forge:
+      brief: .claude/agents/forge.md
+      role: 'Infra / DevOps — compose, CI/CD, nginx, monitoring'
+    mason:
+      brief: .claude/agents/mason.md
+      role: 'QA / Tests — characterization tests, e2e smoke, fixtures'
+    scout:
+      brief: .claude/agents/phase0-impact-analyst.md
+      role: 'Research — phân tích READ-ONLY, impact đa chiều (dùng agent-def impact analyst)'
+    warden:
+      brief: .claude/agents/code-reviewer.md
+      role: 'Reviewer — review diff/PR, P0/P1/P2, không tự sửa code'
+  providers:
+    zcode:
+      cli: zcode
+      cmd: 'zcode --mode yolo'
+      tui: 'zcode|⏺|╭'
+      install-hint: 'npm i -g zcode (đã có sẵn trên máy này — zcode 0.16.9)'
+  rooms:
+    dev-cli-test:
+      captain: captain
+      default-agent: claude
+      default-provider: claude

@@ -7,6 +7,7 @@
 // Section vắng/sai shape/YAML hỏng → null (caller fallback roster thường).
 import { readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { withTeamDbVal, loadRoomsDb } from './team-db.mjs'
 
 // Parse minimal YAML mapping (nested maps của scalar, comment #, quote đơn/kép
 // trên value). Không hỗ trợ list/multi-line/anchor — đủ cho schema trên.
@@ -124,26 +125,15 @@ export function readWorktreeTeamChat(worktree) {
   return parseTeamChatYaml(source)
 }
 
-// Gom team-chat từ MỌI room có worktree trong rooms.json (multi-home: wakii.yaml
-// của worktree room là nguồn). Merge map theo key (room/agent trùng → sau thắng).
-// Cache theo sig [mtime rooms.json + mtime wakii.yaml từng room] — tick 2s rẻ.
+// Gom team-chat từ MỌI room có worktree (DB rooms là nguồn — cutover DB-only
+// 10/11). Merge map theo key (room/agent trùng → sau thắng).
+// Cache theo sig [mtime wakii.yaml từng room] — tick 2s rẻ.
 let tcCache = { sig: '', at: 0, data: null }
 export function collectTeamChatFromRooms(chatDir, now = Date.now()) {
-  const roomsFile = join(chatDir, 'rooms.json')
-  let st
-  try {
-    st = statSync(roomsFile)
-  } catch {
-    return null
-  }
-  let rooms
-  try {
-    rooms = JSON.parse(readFileSync(roomsFile, 'utf8'))
-  } catch {
-    return null
-  }
+  const rooms = withTeamDbVal(loadRoomsDb)
+  if (!rooms || !Object.keys(rooms).length) return null
   // sig gồm cả mtime từng yaml — file đổi là cache vỡ ngay, không chờ TTL.
-  const sigs = [String(st.mtimeMs)]
+  const sigs = []
   for (const e of Object.values(rooms)) {
     const wt = e && e.worktree
     if (typeof wt === 'string' && wt) {

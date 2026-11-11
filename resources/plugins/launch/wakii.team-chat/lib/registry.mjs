@@ -10,6 +10,7 @@ import { chatDir, homeDir } from './bus.mjs'
 import { collectTeamChatFromRooms } from './wakii-team-chat-config.mjs'
 import { checkProviderAvailability } from './provider-availability.mjs'
 import { setupWorkspaceSymlinks } from './setup-workspace-symlinks.mjs'
+import { withTeamDbVal, loadRoomsDb, loadWorkersDb } from './team-db.mjs'
 
 // Factory nhận `orca` (capability-gated host API) — closures từng là biến
 // trong activate(); tách module phải nhận host qua tham số tường minh.
@@ -90,7 +91,7 @@ export function createRegistry(orca) {
 
   const captainEntries = async () => {
     try {
-      const reg = JSON.parse(await readFile(join(chatDir, '.workers.json'), 'utf8'))
+      const reg = withTeamDbVal(loadWorkersDb)
       return Object.entries(reg)
         .filter(([, e]) => e && e.name === 'captain')
         .map(([pane, e]) => ({ pane, room: e.room || null, worktree: e.worktree || '' }))
@@ -104,8 +105,7 @@ export function createRegistry(orca) {
   const mmCache = new Map()
   const publishMindmaps = async () => {
     try {
-      let rooms = {}
-      try { rooms = JSON.parse(readFileSync(join(chatDir, 'rooms.json'), 'utf8')) } catch { return }
+      const rooms = withTeamDbVal(loadRoomsDb)
       const out = {}
       for (const [room, e] of Object.entries(rooms)) {
         const p = e && e.mindmap
@@ -236,13 +236,13 @@ export function createRegistry(orca) {
     } catch { /* providers best-effort */ }
   }
 
-  // Worker hiện có + provider từng pane (REG .workers.json là nguồn) — panel settings hiển thị.
+  // Worker hiện có + provider từng pane (DB workers là nguồn) — panel settings hiển thị.
   let workersAt = 0
   const publishWorkers = async () => {
     try {
       if (Date.now() - workersAt < 10000) return
       workersAt = Date.now()
-      const reg = JSON.parse(await readFile(join(chatDir, '.workers.json'), 'utf8'))
+      const reg = withTeamDbVal(loadWorkersDb)
       const live = await livePanes()
       const list = Object.entries(reg)
         .filter(([, e]) => e && e.name !== 'captain')
@@ -259,17 +259,17 @@ export function createRegistry(orca) {
     // (0) metadata worktree room ghi tường minh trong rooms.json — nguồn chuẩn nhất
     // (đặt trước match-by-repo: endsWith('/'+repo) dính main checkout trước room worktree).
     try {
-      const rooms = JSON.parse(await readFile(join(chatDir, 'rooms.json'), 'utf8'))
+      const rooms = withTeamDbVal(loadRoomsDb)
       const meta = rooms[room] && rooms[room].worktree
       if (meta) return meta
-    } catch { /* chưa có rooms.json */ }
+    } catch { /* DB chưa có */ }
     try {
-      const reg = JSON.parse(await readFile(join(chatDir, '.workers.json'), 'utf8'))
+      const reg = withTeamDbVal(loadWorkersDb)
       const wt = Object.values(reg).find((e) => e && e.room === room && e.worktree && e.name !== 'captain')?.worktree
       if (wt) return wt
-    } catch { /* chưa có registration */ }
+    } catch { /* DB chưa có registration */ }
     try {
-      const rooms = JSON.parse(await readFile(join(chatDir, 'rooms.json'), 'utf8'))
+      const rooms = withTeamDbVal(loadRoomsDb)
       const repo = rooms[room] && rooms[room].repo
       const out = await new Promise((res) => execFileCb(orcaBin(), ['worktree', 'list', '--json'], { timeout: 15000 }, (e, o) => res(e ? '' : o)))
       if (!out) return ''

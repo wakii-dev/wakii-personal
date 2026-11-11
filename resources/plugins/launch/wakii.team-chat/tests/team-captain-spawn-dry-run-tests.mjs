@@ -50,7 +50,8 @@ test('dry-run không --force: captain sống vẫn nguyên + in agent từ wakii
       env: { ...process.env, HOME: home },
       encoding: 'utf8',
     })
-    assert.match(out, /DRY-RUN: .*--agent captain-rai/)
+    // entry name không phải TUI id — --agent = provider id (mặc định claude)
+    assert.match(out, /DRY-RUN: .*--agent claude/)
     assert.match(out, /DRY-RUN brief: .*captain-rai\.md/)
     assert.equal(readFileSync(join(home, '.claude', 'chat', '.workers.json'), 'utf8'), LIVE_REG)
     // dry-run không gọi orca terminal list (exit trước alive-check) — env ORCA
@@ -60,6 +61,49 @@ test('dry-run không --force: captain sống vẫn nguyên + in agent từ wakii
       encoding: 'utf8',
     })
     assert.match(out2, /DRY-RUN: \/nonexistent-orca agent launch/)
+  } finally {
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('captain provider config → --agent = provider TUI id, KHÔNG tên entry (bug Unknown TUI agent zcaptain)', () => {
+  const roster = JSON.stringify({
+    teamChat: {
+      providers: {
+        zcode: { cli: 'zcode', cmd: 'zcode --mode yolo', tui: 'zcode|⏺|╭', 'install-hint': 'npm i -g zcode' },
+      },
+      agents: { zcaptain: { brief: '/wt/.claude/agents/captain.md', role: 'captain', provider: 'zcode' } },
+      rooms: { 'dev-cli-test': { captain: 'zcaptain' } },
+    },
+  })
+  const home = fakeHome(LIVE_REG, roster)
+  try {
+    const out = execFileSync('bash', [SPAWN, '--dry-run', '--force', '--room', 'dev-cli-test'], {
+      env: { ...process.env, HOME: home },
+      encoding: 'utf8',
+    })
+    assert.match(out, /DRY-RUN: .*--agent zcode/)
+    assert.doesNotMatch(out, /--agent zcaptain/)
+    assert.match(out, /DRY-RUN brief: .*captain\.md/)
+  } finally {
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('captain entry không provider → --agent claude (flag --provider builtin vẫn ăn)', () => {
+  const roster = JSON.stringify({
+    teamChat: {
+      agents: { 'captain-rai': { brief: '/wt/.claude/agents/captain-rai.md', role: 'captain' } },
+      rooms: { 'orca-rai': { captain: 'captain-rai' } },
+    },
+  })
+  const home = fakeHome(LIVE_REG, roster)
+  try {
+    const out = execFileSync('bash', [SPAWN, '--dry-run', '--force', '--room', 'orca-rai', '--provider', 'codex'], {
+      env: { ...process.env, HOME: home },
+      encoding: 'utf8',
+    })
+    assert.match(out, /DRY-RUN: .*--agent codex/)
   } finally {
     rmSync(home, { recursive: true, force: true })
   }
@@ -98,7 +142,7 @@ test('dry-run: agents.<captain>.provider (builtin) được dùng khi không tru
   try {
     const out = capSpawn(home, [])
     assert.match(out, /DRY-RUN provider: codex/)
-    assert.match(out, /--agent captain-rai/)
+    assert.match(out, /--agent codex/)
   } finally { rmSync(home, { recursive: true, force: true }) }
 })
 

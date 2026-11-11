@@ -19,11 +19,13 @@ import { existsSync } from 'node:fs'
 import { readFile, writeFile, mkdir, stat, realpath } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 import { orcaBin, winBashBin } from './lib/orca-cli-bin.mjs'
-import { homeDir, chatDir, chatLog, readTail, appendLine } from './lib/bus.mjs'
+import { homeDir, chatDir, appendLine } from './lib/bus.mjs'
+import { readTailFromDb, readOlderFromDb } from './lib/team-db-message-pages.mjs'
 import { claudeRoot, resolveClaudePath } from './lib/claude-root.mjs'
 import { linearState } from './kit/lib/linear-state.mjs'
 import { parseMindmap } from './kit/lib/mindmap-parse.mjs'
 import { createRegistry } from './lib/registry.mjs'
+import { withTeamDb, loadRoomsDb, saveRoomsDb, loadWorkersDb, saveWorkersDb, deleteRoomMessages } from './lib/team-db.mjs'
 import { createWake } from './lib/wake.mjs'
 import { createSupervisor } from './lib/supervisor.mjs'
 import { createRouter } from './lib/router.mjs'
@@ -53,7 +55,7 @@ export default function activate(orca) {
 
   orca.commands.register('panelWake', async () => ({ ok: true }))
   orca.commands.register('team.chat', async () => {
-    const tail = await readTail(5)
+    const tail = readTailFromDb().slice(-5)
     await orca.host.call('notifications.show', {
       title: 'Wakii Team Chat',
       body: `Chat bus đang chạy — mở panel Team Chat ở sidebar phải. ${tail.length} tin mới nhất trên bus.`
@@ -80,9 +82,7 @@ export default function activate(orca) {
     const room = String(rawName).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '')
     if (!/^[a-z0-9][a-z0-9-]{0,40}$/.test(room)) throw new Error('tên room không hợp lệ (sau chuẩn hoá: "' + room + '")')
     await mkdir(chatDir, { recursive: true })
-    const roomsPath = join(chatDir, 'rooms.json')
-    let rooms = {}
-    try { rooms = JSON.parse(await readFile(roomsPath, 'utf8')) } catch { /* chưa có */ }
+    let rooms = await loadRooms()
     const normWt = (p) => String(p || '').replace(/\\/g, '/').toLowerCase()
     if (rooms[room] && rooms[room].status !== 'deleted') {
       if (normWt(rooms[room].worktree) === normWt(wt)) {
@@ -93,7 +93,7 @@ export default function activate(orca) {
     const taken = Object.entries(rooms).find(([r, m]) => r !== room && m && m.status !== 'deleted' && normWt(m.worktree) === normWt(wt))
     if (taken) throw new Error('worktree đã thuộc room #' + taken[0] + ' — hãy dùng room đó hoặc xoá room cũ trước khi tạo room mới')
     rooms[room] = { feature: room, repo: '', worktree: wt, status: 'open', createdAt: Date.now() }
-    await writeFile(roomsPath, JSON.stringify(rooms, null, 1))
+    await saveRooms(rooms)
     lastTailLen = -1 // ép publish tabs mới
     appendLine({ from: 'captain', role: 'captain', channel: room,
       text: '🏁 Room #' + room + ' mở từ worktree ' + wt + ' — đang gọi captain…' }).catch(() => {})
@@ -101,26 +101,21 @@ export default function activate(orca) {
     execFileCb(winBashBin(), [spawnBin, '--room', room, '--repo', 'path:' + wt], { timeout: 120000, env: { ...process.env, ORCA_BIN: orcaBin() } }, () => {})
     return { ok: true, room, worktree: wt }
   })
-  // Pre-check cho menu app: room mở + worktree bind (nguồn rooms.json).
+  // Pre-check cho menu app: room mở + worktree bind (nguồn DB).
   orca.commands.register('team.rooms', async () => {
-    let rooms = {}
-    try { rooms = JSON.parse(await readFile(join(chatDir, 'rooms.json'), 'utf8')) } catch { /* chưa có */ }
+    const rooms = await loadRooms()
     return Object.entries(rooms)
       .filter(([, m]) => m && m.status !== 'deleted')
       .map(([id, m]) => ({ id, worktree: String(m.worktree || '').replace(/\\/g, '/') }))
   })
 
-  // ── Team Chat bus (HOI-16): log JSONL là nguồn sự thật duy nhất ──────────
+  // ── Team Chat bus (HOI-16, cutover DB-only 10/11) ────────────────────────
   // bus + registry đã tách sang lib/ (FI-98 SF-D) — main chỉ còn wiring.
-  // Outbound: poller refresh storage 'team.chat.tail' (500 tin cuối) mỗi 2s cho panel.
-  const _oldReadTail = async (limit = 500) => {
-    try {
-      const raw = await readFile(chatLog, 'utf8')
-      return raw.split('\n').filter((l) => l.trim()).slice(-limit)
-    } catch {
-      return []
-    }
-  }
+  // Seams rooms/REG: DB là kho duy nhất (loadRoomsDb/saveRoomsDb).
+  const loadRooms = async () => { let r = {}; withTeamDb((db) => { r = loadRoomsDb(db) }); return r }
+  const saveRooms = async (rooms) => withTeamDb((db) => saveRoomsDb(db, rooms))
+  const loadReg = async () => { let r = {}; withTeamDb((db) => { r = loadWorkersDb(db) }); return r }
+  const saveReg = async (reg) => withTeamDb((db) => saveWorkersDb(db, reg))
 
   const {
     mirrorRoster,
@@ -141,6 +136,7 @@ export default function activate(orca) {
   let lastSendAt = 0
   let lastTailLen = -1
   let lastTailSig = ''
+  let lastPageResSig = ''
   // Captain luôn online (Wakii ruling 1/11): poller là router — mọi tin của
   // Owner/@captain được ACK ngay vào room + chuyển tiếp vào terminal Captain
   // (claude thật) nếu đã cấu hình storage 'team.captain.terminal' = handle.
@@ -303,10 +299,7 @@ export default function activate(orca) {
           // Wakii chọn terminal đang sống làm Captain, hoặc gỡ Captain hiện tại.
           void (async () => {
             try {
-              const roomsPath = join(chatDir, 'rooms.json')
-              const workersPath = join(chatDir, '.workers.json')
-              let reg = {}
-              try { reg = JSON.parse(await readFile(workersPath, 'utf8')) } catch { /* chưa có */ }
+              let reg = await loadReg()
               // Chỉ gỡ captain của room trong lệnh — gỡ hết mọi room làm captain
               // room cũ mất registration rồi trỏ về captain room khác (bug 8/11).
               for (const pane of Object.keys(reg).filter((p) => reg[p] && reg[p].name === 'captain' && (reg[p].room || 'general') === room)) delete reg[pane]
@@ -314,7 +307,7 @@ export default function activate(orca) {
               if (ccReq.action === 'adopt' && /^term_[A-Za-z0-9-]+$/.test(ccReq.pane || '')) {
                 let wt = ''
                 try {
-                  const rooms = JSON.parse(await readFile(roomsPath, 'utf8'))
+                  const rooms = await loadRooms()
                   wt = (rooms[room] && rooms[room].worktree) || ''
                 } catch { /* rooms.json chưa có */ }
                 reg[ccReq.pane] = { name: 'captain', worktree: wt, task: '', run: '', repo: 'team', room, at: Date.now() }
@@ -328,8 +321,7 @@ export default function activate(orca) {
               } else {
                 note = '🔓 Released Captain #' + room + ' — bấm 🔔 hoặc gửi tin để tự đánh thức.'
               }
-              await mkdir(chatDir, { recursive: true })
-              await writeFile(workersPath, JSON.stringify(reg, null, 1))
+              await saveReg(reg)
               invalidateAliveCache()
               await appendLine({ from: 'system', role: 'system', channel: room, text: note }).catch(() => {})
             } catch (e) { orca.log('[adopt] lỗi: ' + (e && e.message || e)) }
@@ -382,9 +374,7 @@ export default function activate(orca) {
         lastRoomCmdAt = rcReq.at
         try {
           await mkdir(chatDir, { recursive: true })
-          const roomsPath = join(chatDir, 'rooms.json')
-          let rooms = {}
-          try { rooms = JSON.parse(await readFile(roomsPath, 'utf8')) } catch { /* chưa có */ }
+          let rooms = await loadRooms()
           if (rcReq.action === 'create') {
             let room = String(rcReq.room || '').toLowerCase()
             const repo = String(rcReq.repo || 'team').toLowerCase()
@@ -393,7 +383,7 @@ export default function activate(orca) {
             if (rooms[room] && rooms[room].status !== 'deleted') throw new Error('room #' + room + ' đã tồn tại')
             const feature = room.includes('-') ? room.split('-').slice(1).join('-') : room
             rooms[room] = { feature, repo, run: '', status: 'open', createdAt: Date.now() }
-            await writeFile(roomsPath, JSON.stringify(rooms, null, 1))
+            await saveRooms(rooms)
             lastTailLen = -1 // ép publish tabs mới
             appendLine({ from: 'captain', role: 'captain', channel: room,
               text: '🏁 Room #' + room + ' mở — đang tạo worktree cho room…' }).catch(() => {})
@@ -439,9 +429,8 @@ export default function activate(orca) {
                     }
                   } catch { /* create fail */ }
                 }
-                let roomsNow = {}
-                try { roomsNow = JSON.parse(await readFile(roomsPath, 'utf8')) } catch { /* rỗng */ }
-                if (roomsNow[room]) { roomsNow[room].worktree = wtPath; await writeFile(roomsPath, JSON.stringify(roomsNow, null, 1)) }
+                const roomsNow = await loadRooms()
+                if (roomsNow[room]) { roomsNow[room].worktree = wtPath; await saveRooms(roomsNow) }
                 appendLine({ from: 'system', role: 'system', channel: room,
                   text: wtPath ? '📁 Worktree room: ' + wtPath + ' — captain + workers đều làm ở đây.'
                     : '⚠ Chưa tạo được worktree (repo "' + repo + '" chưa mở trong app?). Room chat vẫn dùng được; mở repo rồi tạo lại metadata worktree trong ⋮.' }).catch(() => {})
@@ -460,23 +449,18 @@ export default function activate(orca) {
             for (const k of ['name', 'description', 'worktree', 'ticket', 'linearIssue', 'files', 'artifacts', 'plan', 'mindmap', 'repo', 'run']) {
               if (meta[k] !== undefined) rooms[rcReq.room][k] = String(meta[k]).slice(0, 2000)
             }
-            await writeFile(roomsPath, JSON.stringify(rooms, null, 1))
+            await saveRooms(rooms)
           } else if (rcReq.action === 'close' || rcReq.action === 'open') {
             if (rooms[rcReq.room]) rooms[rcReq.room].status = rcReq.action === 'close' ? 'closed' : 'open'
-            await writeFile(roomsPath, JSON.stringify(rooms, null, 1))
+            await saveRooms(rooms)
           } else if (rcReq.action === 'delete') {
             if (rooms[rcReq.room]) {
               rooms[rcReq.room].status = 'deleted'
               rooms[rcReq.room].deletedAt = Date.now()
             }
-            await writeFile(roomsPath, JSON.stringify(rooms, null, 1))
+            await saveRooms(rooms)
           } else if (rcReq.action === 'purgeMessages') {
-            const raw = await readFile(chatLog, 'utf8').catch(() => '')
-            const kept = raw.split('\n').filter((l) => {
-              if (!l.trim()) return false
-              try { return (JSON.parse(l).channel || 'general') !== rcReq.room } catch { return true }
-            })
-            await writeFile(chatLog, kept.map((l) => l + '\n').join(''))
+            withTeamDb((db) => deleteRoomMessages(db, rcReq.room))
             lastTailLen = -1
           }
         } catch (e) { orca.log('[room-cmd] lỗi: ' + (e && e.message || e)) }
@@ -490,9 +474,7 @@ export default function activate(orca) {
       // local (drive Windows hoặc POSIX tuyệt đối) — remote/SSH không tồn tại
       // cục bộ, không đánh giá được.
       try {
-        const roomsPath = join(chatDir, 'rooms.json')
-        let roomsReg = {}
-        try { roomsReg = JSON.parse(await readFile(roomsPath, 'utf8')) } catch { /* chưa có */ }
+        const roomsReg = await loadRooms()
         let dirty = false
         for (const [id, m] of Object.entries(roomsReg)) {
           if (!m || m.status === 'deleted') continue
@@ -501,14 +483,14 @@ export default function activate(orca) {
           if (!existsSync(wtPath)) { roomsReg[id].status = 'deleted'; roomsReg[id].deletedAt = Date.now(); dirty = true }
         }
         if (dirty) {
-          await writeFile(roomsPath, JSON.stringify(roomsReg, null, 1))
+          await saveRooms(roomsReg)
           lastTailLen = -1
         }
       } catch { /* best-effort */ }
       // readTail trong try riêng (3/11: error từ router/send nuốt block →
       // tail không update → Wakii không send/nhận được chat)
       let tail = []
-      try { tail = await readTail() } catch { /* best-effort */ }
+      try { tail = readTailFromDb() } catch { /* best-effort */ }
       // So LAST LINE thay vì length (bug 2/11: bus > 200 dòng → readTail cap 200
       // → length không bao giờ đổi → panel đứng hình từ khi bus đầy).
       const lastSig = tail.length ? String(JSON.parse(tail[tail.length - 1]).at || 0) + ':' + String(JSON.parse(tail[tail.length - 1]).from || '') : ''
@@ -522,7 +504,7 @@ export default function activate(orca) {
         // xuất hiện trong tail (room tự phát vẫn hiện tab).
         let rooms = {}
         try {
-          rooms = JSON.parse(await readFile(join(chatDir, 'rooms.json'), 'utf8'))
+          rooms = await loadRooms()
         } catch { /* chưa có registry */ }
         const seen = new Map()
         for (const line of tail) {
@@ -547,6 +529,17 @@ export default function activate(orca) {
           .sort((a, b) => (a.id === 'general' ? -1 : b.id === 'general' ? 1 : b.lastAt - a.lastAt))
         await orca.host.call('storage.set', { key: 'team.chat.rooms', value: list }).catch(() => {})
       }
+      // Infinite scroll (task_a7745e794602): panel ghi pageReq {sig, channel, before}
+      // → publish trang tin cũ vào pageRes (1 res/req — req cũ không lặp lại).
+      try {
+        const reqR = await orca.host.call('storage.get', { key: 'team.chat.pageReq' })
+        const req = reqR && reqR.value
+        if (req && req.sig && req.sig !== lastPageResSig) {
+          lastPageResSig = req.sig
+          const lines = await readOlderFromDb(String(req.channel || 'general'), Number(req.before) || 0, 200)
+          await orca.host.call('storage.set', { key: 'team.chat.pageRes', value: { req: req.sig, lines } }).catch((e) => orca.log('[page] publish bị từ chối: ' + ((e && (e.message || e.error || e)) || e)))
+        }
+      } catch (e) { orca.log('[page] lỗi: ' + (e && e.message || e)) }
       void publishTerminals()
       void publishProjects()
       void publishProviders()
@@ -560,8 +553,7 @@ export default function activate(orca) {
       try {
         const entries = await captainEntries()
         const live = await livePanes()
-        let roomsReg = {}
-        try { roomsReg = JSON.parse(await readFile(join(chatDir, 'rooms.json'), 'utf8')) } catch { /* chưa có */ }
+        const roomsReg = await loadRooms()
         const roomSet = new Set(Object.keys(roomsReg).filter((r) => roomsReg[r].status !== 'deleted'))
         for (const line of tail) {
           try {
@@ -614,7 +606,7 @@ export default function activate(orca) {
     tick().catch((e) => orca.log('wakii.team-chat tick LỖI (bỏ qua, tick kế tiếp): ' + ((e && e.stack) || e)))
   }, 2000)
 
-  orca.log('wakii.team-chat v1.0.0: chat bus sẵn sàng — ' + chatLog)
+  orca.log('wakii.team-chat v1.0.0: chat bus sẵn sàng (SQLite DB-only)')
   return () => clearInterval(chatTimer)
 }
 

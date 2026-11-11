@@ -121,20 +121,13 @@ PY
 
 # ── Registration pane→worker (P0-2): nguồn sự thật cho danh tính + brief ──
 REG="${TEAM_WORKERS_REG:-$HOME/.claude/chat/.workers.json}"
+REG_PY="$(dirname "$0")/../lib/workers-reg.py"  # mutation REG tập trung: flock + atomic
 reg_put() { # pane name worktree task run repo room provider [dispatch]
-  python3 - "$REG" "$@" <<'PY'
-import json, sys, os, time
-path, pane, name, wt, task, run, repo, room, provider = sys.argv[1:10]
-dispatch = sys.argv[10] if len(sys.argv) > 10 else ""
-try: reg = json.load(open(path, encoding="utf-8"))
-except Exception: reg = {}
-reg[pane] = {"name": name, "worktree": wt, "task": task, "run": run,
-             "repo": repo, "room": room, "provider": provider, "dispatch": dispatch,
-             "at": int(time.time() * 1000)}
-os.makedirs(os.path.dirname(path), exist_ok=True)
-json.dump(reg, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-PY
+  python3 "$REG_PY" put "$1" "name=$2" "worktree=$3" "task=$4" "run=$5" \
+    "repo=$6" "room=$7" "provider=$8" "dispatch=${9:-}"
 }
+# reg_pop <pane> — chỉ caller đã verify pane chết; helper tự khoá + write atomic
+reg_pop() { python3 "$REG_PY" pop "$1"; }
 reg_get() { # pane → in JSON entry hoặc rỗng
   python3 - "$REG" "$1" <<'PY'
 import json, sys
@@ -988,14 +981,19 @@ PY
     [ -n "$CPANE" ] && [ -n "$CROOM" ] && ledger_end "$CPANE" "$CROOM" 2>/dev/null
     if [ -n "$CPANE" ]; then
       "$ORCA" terminal close --terminal "$CPANE" --json > /dev/null 2>&1 || true
-      python3 - "$REG" "$CPANE" <<'PY'
+      # VERIFY trước khi pop: close fail = pane còn sống → giữ entry, không wipe nhầm
+      LIST_AFTER=$("$ORCA" terminal list --json 2>/dev/null)
+      if python3 - "$CPANE" "$LIST_AFTER" <<'PY'
 import json, sys
-try: reg = json.load(open(sys.argv[1], encoding="utf-8"))
-except Exception: reg = {}
-reg.pop(sys.argv[2], None)
-json.dump(reg, open(sys.argv[1], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+try: live = {t.get("handle") for t in json.loads(sys.argv[2])["result"]["terminals"]}
+except Exception: sys.exit(2)  # list lỗi → không dám kết luận chết, giữ entry
+sys.exit(1 if sys.argv[1] in live else 0)
 PY
-      echo "team-orch: đóng terminal + unregister $CPANE"
+      then
+        reg_pop "$CPANE"; echo "team-orch: đóng terminal + unregister $CPANE"
+      else
+        echo "team-orch: close $CPANE chưa chết — GIỮ entry REG"
+      fi
     fi
     # B: cảnh báo room khác còn giữ pane sống — REG dùng chung, không im lặng
     LIST_NOW=$("$ORCA" terminal list --json 2>/dev/null)
@@ -1103,13 +1101,7 @@ PY
   unregister)
     while [ $# -gt 0 ]; do case "$1" in --pane) PANE="$2"; shift 2 ;; *) shift ;; esac; done
     [ -n "${PANE:-}" ] || { echo "unregister cần --pane" >&2; exit 2; }
-    python3 - "$REG" "$PANE" <<'PY'
-import json, sys
-try: reg = json.load(open(sys.argv[1], encoding="utf-8"))
-except Exception: reg = {}
-reg.pop(sys.argv[2], None)
-json.dump(reg, open(sys.argv[1], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-PY
+    reg_pop "$PANE"
     echo "→ xoá đăng ký $PANE"
     ;;
   keep)
@@ -1129,9 +1121,9 @@ PY
     # (vòng 5s) → thấy worker.done/worker_done của đúng worker → chờ secs (keep
     # huỷ được) → terminal close + xoá entry .workers.json + emit worker.cleaned.
     STATE="${1:-}"; [ -f "$STATE" ] || { echo "auto-close-watch cần <state.json>" >&2; exit 2; }
-    python3 - "$STATE" "$ORCA" "$REG" "$EVENTS" "$(dirname "$0")/team-chat" <<'PY'
+    python3 - "$STATE" "$ORCA" "$REG" "$EVENTS" "$(dirname "$0")/team-chat" "$REG_PY" <<'PY'
 import json, os, subprocess, sys, time
-state_p, orca, reg_p, ev_p, tc = sys.argv[1:6]
+state_p, orca, reg_p, ev_p, tc, reg_py = sys.argv[1:7]
 st = json.load(open(state_p, encoding="utf-8"))
 name, pane, secs = st["name"], st["pane"], int(st["secs"])
 logf = st.get("log") or ""
@@ -1180,19 +1172,25 @@ if kept():
 disp = st.get("dispatch") or ""
 if disp:
     r = subprocess.run([orca, "orchestration", "worker-release", "--dispatch", disp],
-                       capture_output=True, text=True, encoding="utf-8", errors="replace"
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
     log(f"worker-release {disp} rc={r.returncode}")
-subprocess.run([orca, "terminal", "close", "--terminal", pane], capture_output=True, text=True, encoding="utf-8", errors="replace"
+subprocess.run([orca, "terminal", "close", "--terminal", pane], capture_output=True, text=True, encoding="utf-8", errors="replace")
 log(f"đã đóng pane {pane}")
+# VERIFY: chỉ pop khi pane thật sự mất khỏi terminal list — close fail thì giữ entry
 try:
-    reg = json.load(open(reg_p, encoding="utf-8")); reg.pop(pane, None)
-    json.dump(reg, open(reg_p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    log("đã xoá entry .workers.json")
-except Exception as ex:
-    log(f"unregister fail: {ex}")
+    out = subprocess.run([orca, "terminal", "list", "--json"], capture_output=True, text=True,
+                         encoding="utf-8", errors="replace", timeout=20).stdout
+    live = {t.get("handle") for t in json.loads(out).get("result", {}).get("terminals", [])}
+except Exception:
+    live = {pane}  # list lỗi → không dám kết luận chết, giữ entry
+if pane in live:
+    log("pane VẪN SỐNG sau close — giữ entry .workers.json")
+else:
+    r2 = subprocess.run([sys.executable, reg_py, "pop", pane], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    log(f"đã xoá entry .workers.json rc={r2.returncode}")
 subprocess.run([tc, "event", "worker.cleaned", "--repo", st.get("repo") or "unknown",
                 "--actor", name, "--data", json.dumps({"auto": True, "pane": pane, "dispatch": disp})],
-               capture_output=True, text=True, encoding="utf-8", errors="replace"
+               capture_output=True, text=True, encoding="utf-8", errors="replace")
 log("đã phát worker.cleaned {auto:true} — xong")
 PY
     ;;
@@ -1223,7 +1221,7 @@ def jrun(args):
 def emit(kind, repo, run, task, actor="system", data="{}"):
     subprocess.run([tc, "event", kind, "--repo", repo] + (["--run-id", run] if run else [])
                    + (["--task-id", task] if task else []) + ["--actor", actor, "--data", data],
-                   capture_output=True, text=True, encoding="utf-8", errors="replace"
+                   capture_output=True, text=True, encoding="utf-8", errors="replace")
 seen = set()
 try:
     for l in open(ev_path, encoding="utf-8"):
