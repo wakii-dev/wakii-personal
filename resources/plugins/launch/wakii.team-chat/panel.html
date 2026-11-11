@@ -1320,6 +1320,8 @@
         }
         clearTimeout(armTimer)
         sendRoomCmd('delete', r.id, delB)
+        // CEO 10/11: xoá xong → đóng settings panel
+        settingsEl.classList.remove('open')
       })
       row.appendChild(rn); row.appendChild(st); row.appendChild(closeB); row.appendChild(delB)
       box.appendChild(row)

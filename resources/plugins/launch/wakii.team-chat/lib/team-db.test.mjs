@@ -63,7 +63,7 @@ describe('initTeamDb', () => {
     const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all()
       .map((r) => r.name)
     expect(tables).toEqual(['commands', 'events', 'kv', 'ledger', 'messages', 'rooms', 'schema_migrations', 'sqlite_sequence', 'workers']) // sqlite_sequence = internal của AUTOINCREMENT
-    expect(db.prepare('SELECT COUNT(*) c FROM schema_migrations').get().c).toBe(3) // v1 + v2 + v3 (events dedup)
+    expect(db.prepare('SELECT COUNT(*) c FROM schema_migrations').get().c).toBe(4) // v1 + v2 + v3 + v4 (rooms require worktree)
     db.close()
   })
 
@@ -243,8 +243,8 @@ describe('dual-write CRUD', () => {
 describe('DB-only seams', () => {
   it('appendMessageDb + readTailDb — shape dòng JSONL cũ, đúng thứ tự at', () => {
     const db = initTeamDb(join(dir, 'seam-tail.db'))
-    appendMessageDb(db, { channel: 'r1', from: 'a', role: 'worker', text: 'một', at: 100 })
-    appendMessageDb(db, { channel: 'r2', from: 'b', role: 'owner', text: 'hai', at: 200 })
+    appendMessageDb(db, { channel: 'r1', worktree: '/wt/r1', from: 'a', role: 'worker', text: 'một', at: 100 })
+    appendMessageDb(db, { channel: 'r2', worktree: '/wt/r2', from: 'b', role: 'owner', text: 'hai', at: 200 })
     const lines = readTailDb(db)
     expect(lines.map((l) => JSON.parse(l).text)).toEqual(['một', 'hai'])
     expect(JSON.parse(lines[0])).toEqual({ at: 100, from: 'a', role: 'worker', channel: 'r1', text: 'một' })
@@ -253,7 +253,7 @@ describe('DB-only seams', () => {
 
   it('readTailDb cap byte — cắt cũ nhất trước, giữ tin mới', () => {
     const db = initTeamDb(join(dir, 'seam-cap.db'))
-    for (let i = 0; i < 300; i++) appendMessageDb(db, { channel: 'cap', from: 'u', role: 'w', text: 'x'.repeat(1000), at: 1000 + i })
+    for (let i = 0; i < 300; i++) appendMessageDb(db, { channel: 'cap', worktree: '/wt/cap', from: 'u', role: 'w', text: 'x'.repeat(1000), at: 1000 + i })
     const lines = readTailDb(db, 50 * 1024)
     expect(Buffer.byteLength(lines.join('\n'))).toBeLessThanOrEqual(50 * 1024)
     expect(lines.length).toBeLessThan(300)
@@ -263,7 +263,7 @@ describe('DB-only seams', () => {
 
   it('readOlderDb — tin cũ hơn beforeAt của đúng room, limit, tăng at', () => {
     const db = initTeamDb(join(dir, 'seam-older.db'))
-    for (let i = 0; i < 30; i++) appendMessageDb(db, { channel: 'p', from: 'u', role: 'w', text: 'p' + i, at: 1000 + i })
+    for (let i = 0; i < 30; i++) appendMessageDb(db, { channel: 'p', worktree: '/wt/p', from: 'u', role: 'w', text: 'p' + i, at: 1000 + i })
     const older = readOlderDb(db, 'p', 1010, 5).map((l) => JSON.parse(l))
     expect(older.map((m) => m.text)).toEqual(['p5', 'p6', 'p7', 'p8', 'p9'])
     expect(readOlderDb(db, 'p', 1000, 5)).toEqual([])
@@ -302,7 +302,7 @@ describe('DB-only seams', () => {
   it('ensureRoom idempotent — INSERT OR IGNORE không đè status room đã có', () => {
     const db = initTeamDb(join(dir, 'seam-ensure.db'))
     upsertRoom(db, { id: 'x', status: 'closed' })
-    ensureRoom(db, 'x')
+    ensureRoom(db, 'x', '/wt/x')
     expect(db.prepare('SELECT status FROM rooms WHERE id = ?').get('x').status).toBe('closed')
     db.close()
   })

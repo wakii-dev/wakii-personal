@@ -11,7 +11,7 @@ beforeAll(() => {
 
 describe('team-db DB-only contract', () => {
   it('insertMessage → SELECT roundtrip giữ unicode + emoji', () => {
-    ensureRoom(db, 'room-vi')
+    ensureRoom(db, 'room-vi', '/wt/room-vi')
     insertMessage(db, { room: 'room-vi', from: 'Wakii', role: 'owner', text: 'tiếng Việt 🇻🇳 dấuVa "quote"', at: 1000 })
     const row = db.prepare('SELECT payload FROM messages WHERE room=?').get('room-vi')
     const p = JSON.parse(row.payload)
@@ -19,12 +19,12 @@ describe('team-db DB-only contract', () => {
   })
 
   it('ensureRoom idempotent — gọi ×2 không lỗi không nhân đôi', () => {
-    ensureRoom(db, 'room-x'); ensureRoom(db, 'room-x')
+    ensureRoom(db, 'room-x'); ensureRoom(db, 'room-x', '/wt/room-x')
     expect(db.prepare('SELECT COUNT(*) c FROM rooms WHERE id=?').get('room-x').c).toBe(1)
   })
 
   it('phân trang SQL LIMIT không trùng, không sót', () => {
-    ensureRoom(db, 'room-page') // FK: room phải tồn tại trước message (worker luôn ensureRoom trước)
+    ensureRoom(db, 'room-page', '/wt/room-page') // FK: room phải tồn tại trước message (worker luôn ensureRoom trước)
     for (let i = 0; i < 10; i++) insertMessage(db, { room: 'room-page', from: 'w', role: 'worker', text: 'm' + i, at: 2000 + i })
     const page1 = db.prepare("SELECT payload FROM messages WHERE room='room-page' ORDER BY id DESC LIMIT 5").all()
     expect(page1.length).toBe(5)

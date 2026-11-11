@@ -21,7 +21,7 @@ beforeAll(async () => {
 })
 
 const seed = (db, room, from, text, at) => {
-  ensureRoom(db, room)
+  ensureRoom(db, room, '/wt/' + room)
   insertMessage(db, { room, from, role: 'worker', text, at })
 }
 

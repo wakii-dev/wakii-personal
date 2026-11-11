@@ -155,3 +155,15 @@ export function resolveStoredWorkspaceContext(
 function nonEmpty(...values: readonly (string | undefined)[]): string {
   return values.find((value) => value && value.trim().length > 0)?.trim() ?? ''
 }
+
+/** The worktree of the first graph tab showing an active leaf; Map order is insertion, not focus. */
+export function firstActiveGraphTabWorktreeId(
+  tabs: Iterable<{ activeLeafId: string | null; worktreeId: string | null }>
+): string | null {
+  for (const tab of tabs) {
+    if (tab.activeLeafId && tab.worktreeId) {
+      return tab.worktreeId
+    }
+  }
+  return null
+}

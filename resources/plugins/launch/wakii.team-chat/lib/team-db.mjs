@@ -89,6 +89,15 @@ ALTER TABLE events ADD COLUMN event_id TEXT;
 CREATE UNIQUE INDEX idx_events_eid ON events(event_id) WHERE event_id <> '';
 `,
   },
+  {
+    // v4 (CEO 10/11): room PHẢI có worktree — xoá room floating (general giữ lại
+    // bằng cách bind worktree active nếu có, không thì xoá luôn).
+    version: 4,
+    sql: `
+DELETE FROM messages WHERE room IN (SELECT id FROM rooms WHERE worktree IS NULL OR worktree = '');
+DELETE FROM rooms WHERE worktree IS NULL OR worktree = '';
+`,
+  },
 ]
 
 // Mỗi process 1 connection (WAL + busy_timeout 5000) — ghi serialize, không fail ngay.
@@ -192,10 +201,13 @@ export function withTeamDb(fn) {
   } catch (e) { dbLogFail('withTeamDb:fn', e) }
 }
 
-// Room phải tồn tại trước message (FK ON) — channel tự phát không có trong registry vẫn nhận tin.
-export function ensureRoom(db, id) {
-  db.prepare('INSERT OR IGNORE INTO rooms (id, status, created_at) VALUES (?, ?, ?)')
-    .run(id, 'open', Date.now())
+// Room phải tồn tại trước message (FK ON). CEO 10/11: room PHẢI có worktree —
+// KHÔNG tự tạo room floating; room chưa có trong DB → message bỏ qua (caller
+// có room hợp lệ từ registry/DB mới gọi đến đây).
+export function ensureRoom(db, id, worktree) {
+  if (!worktree) return
+  db.prepare('INSERT OR IGNORE INTO rooms (id, worktree, status, created_at) VALUES (?, ?, ?, ?)')
+    .run(id, worktree, 'open', Date.now())
 }
 
 export function insertMessage(db, m) {
@@ -207,6 +219,12 @@ export function insertMessage(db, m) {
 // Purge room (panel purgeMessages) — xoá đúng room, room khác giữ nguyên.
 export function deleteRoomMessages(db, room) {
   db.prepare('DELETE FROM messages WHERE room = ?').run(room)
+}
+
+// Xoá HOÀN TOÀN room (CEO 10/11): xoá messages + xoá row room — không soft-delete.
+export function deleteRoomHard(db, room) {
+  db.prepare('DELETE FROM messages WHERE room = ?').run(room)
+  db.prepare('DELETE FROM rooms WHERE id = ?').run(room)
 }
 
 export function upsertRoom(db, r) {
@@ -276,7 +294,9 @@ export function enqueueCommand(db, action, payload) {
 
 export function appendMessageDb(db, msg) {
   const channel = String(msg.channel || 'general').slice(0, 32).replace(/-+$/, '')
-  ensureRoom(db, channel)
+  // CEO 10/11: room PHẢI có worktree — caller truyền msg.worktree (panel/bin
+  // lấy từ room registry); không có worktree → không tự tạo room floating.
+  ensureRoom(db, channel, msg.worktree)
   insertMessage(db, { room: channel, from: msg.from, role: msg.role, text: msg.text, at: msg.at })
 }
 

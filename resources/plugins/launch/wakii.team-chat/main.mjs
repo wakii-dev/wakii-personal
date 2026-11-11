@@ -26,7 +26,6 @@ import { linearState } from './kit/lib/linear-state.mjs'
 import { parseMindmap } from './kit/lib/mindmap-parse.mjs'
 import { createRegistry } from './lib/registry.mjs'
 import { withTeamDb, loadRoomsDb, saveRoomsDb, loadWorkersDb, saveWorkersDb, deleteRoomMessages, ensureRoom, insertMessage, setTeamDbLogger, defaultDbPath } from './lib/team-db.mjs'
-import { planRoomSync } from './lib/team-rooms-worktree-sync.mjs'
 import { createWake } from './lib/wake.mjs'
 import { createSupervisor } from './lib/supervisor.mjs'
 import { createRouter } from './lib/router.mjs'
@@ -470,10 +469,10 @@ export default function activate(orca) {
             if (rooms[rcReq.room]) rooms[rcReq.room].status = rcReq.action === 'close' ? 'closed' : 'open'
             await saveRooms(rooms)
           } else if (rcReq.action === 'delete') {
-            if (rooms[rcReq.room]) {
-              rooms[rcReq.room].status = 'deleted'
-              rooms[rcReq.room].deletedAt = Date.now()
-            }
+            // CEO 10/11: xoá room = XOÁ HOÀN TOÀN — xoá messages + xoá row room
+            // (không soft-delete), rồi close settings panel phía panel tự làm.
+            withTeamDb((db) => deleteRoomHard(db, rcReq.room))
+            delete rooms[rcReq.room]
             await saveRooms(rooms)
           } else if (rcReq.action === 'purgeMessages') {
             withTeamDb((db) => deleteRoomMessages(db, rcReq.room))
@@ -503,23 +502,9 @@ export default function activate(orca) {
           lastTailLen = -1
         }
       } catch { /* best-effort */ }
-      // Ngược chiều sweep: worktree còn sống mà chưa room nào bind → tạo/mở room
-      // theo slug leaf path (throttle 60s, dùng `orca worktree list`). Logic
-      // thuần ở lib/team-rooms-worktree-sync.mjs (planRoomSync).
-      try {
-        if (Date.now() - lastRoomsSyncAt > 60000) {
-          lastRoomsSyncAt = Date.now()
-          const out = await new Promise((res) => execFileCb(orcaBin(), ['worktree', 'list', '--json'], { timeout: 15000 }, (e, o) => res(e ? '' : o)))
-          const wts = out ? (JSON.parse(out).result.worktrees || []) : []
-          const paths = wts.map((w) => String(w.path || '').replace(/\\/g, '/'))
-            .filter((p) => p.startsWith('/') || /^[a-z]:/i.test(p))
-          if (paths.length) {
-            const roomsNow = await loadRooms()
-            const { rooms: synced, dirty } = planRoomSync(roomsNow, paths)
-            if (dirty) { await saveRooms(synced); lastTailLen = -1; lastRoomsSig = '' }
-          }
-        }
-      } catch (e) { orca.log('[rooms-sync] lỗi: ' + ((e && e.message) || e)) }
+      // planRoomSync BỎ (CEO 10/11): room chỉ tạo khi CEO tạo tường minh
+      // (Create Team Room / ＋) — không tự sweep worktree → room.
+      // lastRoomsSyncAt giữ để không vỡ state các seam khác.
       // readTail trong try riêng (3/11: error từ router/send nuốt block →
       // tail không update → Wakii không send/nhận được chat)
       let tail = []
