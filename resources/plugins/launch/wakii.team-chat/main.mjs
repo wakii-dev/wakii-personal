@@ -550,14 +550,6 @@ export default function activate(orca) {
         roomsLoadOk = false
         orca.log('[rooms] loadRooms lỗi: ' + ((e && e.message) || e))
       }
-      // Fallback nguồn rooms: loadRooms rỗng (DB chưa init / mirror lỗi) mà
-      // rooms.json có room → đọc rooms.json trực tiếp, panel không chết theo DB.
-      if (!Object.keys(rooms).length) {
-        try {
-          const fromJson = JSON.parse(await readFile(join(chatDir, 'rooms.json'), 'utf8'))
-          if (fromJson && typeof fromJson === 'object') rooms = fromJson
-        } catch { /* rooms.json chưa có — giữ rooms rỗng */ }
-      }
       const seen = new Map()
       for (const line of tail) {
         try {

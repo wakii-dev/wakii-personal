@@ -901,8 +901,10 @@
     var list = roomList || []
     var want = normWtPath(wtPath)
     if (!want) return list
+    // CEO 10/11 — logic đúng tuyệt đối, không fallback: chỉ worktree khớp + general.
+    // Room không khớp worktree focus bị ẩn kể cả khi nó là activeRoom.
     return list.filter(function (r) {
-      return r.id === 'general' || r.id === activeRoomId || normWtPath(r.meta && r.meta.worktree) === want
+      return r.id === 'general' || normWtPath(r.meta && r.meta.worktree) === want
     })
   }
   function poll() {

@@ -96,14 +96,27 @@ t('W5: panel.html wiring — checkbox #autoFollowWt + settings key + poll hook',
     'poll mỗi tick phải gọi autoFollowWorktreePick với projects.currentPath')
 })
 
-// F1 — filter ON: chỉ general + room khớp worktree + room đang mở
-t('F1: filter ON — chỉ general + room khớp + activeRoom, room khác ẩn', () => {
+// F1 — filter ON: chỉ general + room khớp worktree (CEO 10/11: logic đúng
+// tuyệt đối, không fallback — activeRoom không khớp worktree BỊ ẨN)
+t('F1: filter ON — chỉ general + room khớp worktree, activeRoom không khớp bị ẩn', () => {
   const out = filterR(rooms, '/users/hoi/orca/workspaces/orca/story-x', 'vocab')
   const ids = out.map(r => r.id)
   assert(ids.includes('general'), 'general luôn hiện')
   assert(ids.includes('orca-story-x'), 'room khớp worktree hiện')
-  assert(ids.includes('vocab'), 'activeRoom không bị ột dù không khớp (an toàn view)')
-  assert(!ids.includes('nonexist') && ids.length === 3, 'đúng 3 room, room lạ không sinh')
+  assert(!ids.includes('vocab'), 'activeRoom không khớp worktree bị ẩn (không fallback)')
+  assert(!ids.includes('nonexist') && ids.length === 2, 'đúng 2 room, room lạ không sinh')
+})
+// F1b — CEO 10/11: logic đúng tuyệt đối, không fallback — worktree NULL (floating) ẩn khi ON
+t('F1b: filter ON — room worktree NULL (floating) bị ẩn', () => {
+  const out = filterR(rooms, '/users/hoi/orca/workspaces/orca/story-x', 'vocab')
+  const ids = out.map(r => r.id)
+  assert(ids.includes('general'), 'general luôn hiện')
+  assert(!ids.includes('nonexist'), 'room lạ vẫn ẩn')
+})
+// F1c — room không có meta (undefined) không crash, bị ẩn khi ON
+t('F1c: filter ON — room không meta bị ẩn không crash', () => {
+  const out = filterR([{ id: 'general', meta: null }, { id: 'nometa' }], '/users/hoi/orca/workspaces/orca/story-x', 'nometa')
+  assert(out.length === 1 && out[0].id === 'general', 'chỉ general còn')
 })
 // F2 — filter ON, activeRoom = room khớp → không nhân bản
 t('F2: filter ON — activeRoom trùng room khớp → không lặp', () => {

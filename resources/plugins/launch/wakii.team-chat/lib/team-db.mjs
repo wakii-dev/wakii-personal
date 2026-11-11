@@ -173,6 +173,9 @@ export function getTeamDb() {
   if (dbSingleton) return dbSingleton
   try {
     dbSingleton = initTeamDb()
+    // Log path ĐÚNG FILE worker mở — đối chiếu rooms.DB 15 room của captain
+    // với file worker resolve (nghi ORCA_APP_DATA dev app → file khác).
+    if (dbLogger) { try { dbLogger('[team-db] init OK db=' + defaultDbPath()) } catch { /* log best-effort */ } }
     return dbSingleton
   } catch (e) {
     dbLogFail('initTeamDb', e)
@@ -334,8 +337,10 @@ export function loadRoomsDb(db) {
   for (const r of db.prepare('SELECT * FROM rooms').all()) {
     let meta = {}
     try { meta = JSON.parse(r.meta || '{}') } catch { /* meta hỏng → bỏ qua */ }
-    out[r.id] = { ...meta, feature: r.feature ?? meta.feature, repo: r.repo ?? meta.repo,
-      worktree: r.worktree ?? meta.worktree ?? null, status: r.status, createdAt: r.created_at }
+    out[r.id] = { ...meta,
+      feature: r.feature ?? meta.feature ?? null, repo: r.repo ?? meta.repo ?? null,
+      worktree: r.worktree ?? meta.worktree ?? null,
+      status: r.status, createdAt: r.created_at }
   }
   return out
 }
