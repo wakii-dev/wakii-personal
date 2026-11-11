@@ -111,7 +111,10 @@ function unquote(s) {
 
 // Đọc wakii.yaml team-chat từ 1 worktree — fail → null (best-effort).
 export function readWorktreeTeamChat(worktree) {
-  if (!worktree || typeof worktree !== 'string' || !worktree.startsWith('/')) return null
+  // Accept POSIX paths ('/') and Windows drive paths ('C:/', 'C:\')
+  if (!worktree || typeof worktree !== 'string') return null
+  const isAbsPath = worktree.startsWith('/') || /^[A-Za-z]:[/\\]/.test(worktree)
+  if (!isAbsPath) return null
   let source
   try {
     source = readFileSync(join(worktree, 'wakii.yaml'), 'utf8')

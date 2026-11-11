@@ -9,11 +9,14 @@
 set -e
 TAIL="${1:-}"
 REPO="${REPO:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
-ORCA_BIN="${ORCA_BIN:-}"
-[ -x "$ORCA_BIN" ] || ORCA_BIN="$(command -v orca 2>/dev/null)"
-[ -x "$ORCA_BIN" ] || ORCA_BIN="/opt/homebrew/bin/orca"
-[ -x "$ORCA_BIN" ] || ORCA_BIN="/usr/local/bin/orca"
-[ -x "$ORCA_BIN" ] || { [ -n "${USERPROFILE:-}" ] && [ -x "${USERPROFILE}/AppData/Local/Programs/orca/resources/bin/orca" ] && ORCA_BIN="${USERPROFILE}/AppData/Local/Programs/orca/resources/bin/orca"; }
+# Source cross-platform resolver (macOS + Windows) / Nạp resolver orca đa nền tảng.
+# Thứ tự tìm: ../lib (đã cài ~/.claude/lib) → ../../lib (chạy từ source plugin) → $WAKII_CLAUDE_HOME/lib.
+_RB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
+for _rb in "$_RB_DIR/../lib/resolve-orca-bin.sh" "$_RB_DIR/../../lib/resolve-orca-bin.sh" "${WAKII_CLAUDE_HOME:-$HOME/.claude}/lib/resolve-orca-bin.sh"; do
+  # shellcheck source=../lib/resolve-orca-bin.sh
+  [ -f "$_rb" ] && { . "$_rb"; break; }
+done
+: "${ORCA_BIN:=orca}"
 # story worktrees sống ở DEV runtime — luôn thử dev trước, production sau.
 # App-support theo OS: macOS Library/Application Support, Windows AppData/Roaming
 CASE_OS="$(uname -s 2>/dev/null || echo Windows_NT)"

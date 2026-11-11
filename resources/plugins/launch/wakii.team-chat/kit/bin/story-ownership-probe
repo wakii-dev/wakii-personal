@@ -83,16 +83,33 @@ import sys
 mode = os.environ.get("OP_MODE", "tsv")
 self_arg = os.environ.get("OP_SELF_ARG", "")
 
+def _resolve_orca():
+    # Cross-platform orca resolver (macOS + Windows) / Tìm orca đa nền tảng
+    import os, shutil as _shutil
+    e = os.environ.get("ORCA_BIN")
+    if e and os.path.isfile(e):
+        return e
+    p = _shutil.which("orca")
+    if p:
+        return p
+    for c in ("/opt/homebrew/bin/orca", "/usr/local/bin/orca",
+              "/Applications/Wakii.app/Contents/Resources/bin/orca",
+              "/Applications/Orca.app/Contents/Resources/bin/orca"):
+        if os.path.isfile(c):
+            return c
+    lad = os.environ.get("LOCALAPPDATA", "").replace("\\", "/")
+    up = os.environ.get("USERPROFILE", "").replace("\\", "/")
+    bases = [b for b in (lad, up + "/AppData/Local" if up else "") if b]
+    for base in bases:
+        for name in ("Programs/orca/resources/bin/orca.exe", "Programs/orca/resources/bin/orca"):
+            c = base + "/" + name
+            if os.path.isfile(c):
+                return c
+    return "orca"
+
 orca_bin = os.environ.get("OP_ORCA_BIN", "")
 if not orca_bin or not os.access(orca_bin, os.X_OK):
-    import shutil
-    orca_bin = (shutil.which("orca") or "/opt/homebrew/bin/orca"
-                or "/usr/local/bin/orca")
-for cand in ("/Applications/Wakii.app/Contents/Resources/bin/orca",
-             "/Applications/Orca.app/Contents/Resources/bin/orca"):
-    if not orca_bin or not os.access(orca_bin, os.X_OK):
-        if os.access(cand, os.X_OK):
-            orca_bin = cand
+    orca_bin = _resolve_orca()
 if not orca_bin:
     print("ownership-probe: orca binary không tìm thấy", file=sys.stderr)
     sys.exit(1)

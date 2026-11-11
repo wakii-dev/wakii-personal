@@ -1,0 +1,23 @@
+## ⚡ Wakii 2.2.8 — hết orphan Captain (supervisor churn fix)
+
+### Fix churn Supervisor
+- Layer-1 xoá REG cần **xác nhận chết 2 tick liên tiếp + REG tuổi > 5 phút** — terminal list eventual-consistency từng bỏ nhầm captain mới spawn → churn orphan
+- Re-register ưu tiên **worktreePath khớp room** (title-match chỉ fallback room floating)
+- Layer-2 **ADOPT orphan Claude sống** trên worktree room trước khi spawn mới — hết chồng captain, hết đốt token orphan
+- Fix create-room  — spawn captain room mới chết im (61c1478332)
+
+### Sau khi cài — DUYỆT PLUGIN 1 lần
+```
+orca plugin enable wakii.team-chat --approve ap1-<fingerprint>
+```
+(fingerprint in trong output lần enable đầu)
+
+### Trạng thái verify
+- ✅ Windows: live verify (room wakii-sync-vscode)
+- ⚠️ macOS: asset có mặt, chưa verify
+
+### Rollback
+Captain vỡ → quay installer v2.2.7.
+
+**Full Changelog**: https://github.com/wakii-dev/wakii/compare/v2.2.7...v2.2.8
+

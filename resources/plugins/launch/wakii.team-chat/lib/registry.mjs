@@ -9,6 +9,7 @@ import { orcaBin } from './orca-cli-bin.mjs'
 import { chatDir, homeDir } from './bus.mjs'
 import { collectTeamChatFromRooms } from './wakii-team-chat-config.mjs'
 import { checkProviderAvailability } from './provider-availability.mjs'
+import { setupWorkspaceSymlinks } from './setup-workspace-symlinks.mjs'
 
 // Factory nhận `orca` (capability-gated host API) — closures từng là biến
 // trong activate(); tách module phải nhận host qua tham số tường minh.
@@ -39,6 +40,16 @@ export function createRegistry(orca) {
       } catch (e) {
         try { orca.log('wakii.team-chat merge wakii.yaml LỖI (fallback roster thường): ' + ((e && e.message) || e)) } catch { /* mirror best-effort */ }
       }
+      // Lazy symlink setup: fix .kiro/agents + .kiro/steering text-files on Windows
+      // Run best-effort after each roster refresh; silently skips if already OK
+      try {
+        const roomsFile = join(chatDir, 'rooms.json')
+        const rooms = JSON.parse(readFileSync(roomsFile, 'utf8'))
+        for (const room of Object.values(rooms)) {
+          const wt = room && typeof room === 'object' ? room.worktree : null
+          if (wt) setupWorkspaceSymlinks(wt)
+        }
+      } catch { /* best-effort ? never block roster write */ }
       const s = JSON.stringify(data)
       if (s !== rosterMirror) {
         rosterMirror = s

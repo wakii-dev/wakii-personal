@@ -1,7 +1,7 @@
 // Kit install: đồng bộ kit/ ra ~/.claude (bins/skills/agents) + hooks + manifest
 // validation + kitHash/intact check. Layer L3: kit-bins + kit-manifest + story-hooks ← kit-install.
 import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, cpSync, rmSync, chmodSync, renameSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { join, resolve, extname } from 'node:path'
 import { KIT_ROOT, computeKitHash, installedKitIntact } from './kit-bins.mjs'
 import { validateKitManifest, kitDiskEntries, notifyKitBlocked } from './kit-manifest.mjs'
 import { mergeStoryHooks } from './story-hooks.mjs'
@@ -118,6 +118,42 @@ export function installKit(orca, { root, kitRoot: kitRootOverride } = {}) {
       const homes = installKitSkillsToAgentHomes(homeDir(), kitRoot, (m) => orca.log(m))
       if (homes.length) orca.log(`story-team-kit: kit skills đa home → ${homes.length} agent home`)
     }
+    // Shared bash helper (resolve-orca-bin.sh) → ~/.claude/lib: kit bins source it từ
+    // ../lib. Copy MỌI activate (trước early-return) để máy cũ/mới đều có; non-fatal.
+    // Shared bash helper for kit bins (cross-platform orca resolver); always refreshed.
+    try {
+      const helperSrc = join(kitRoot, '..', 'lib', 'resolve-orca-bin.sh')
+      if (existsSync(helperSrc)) {
+        const libDir = join(claude, 'lib')
+        mkdirSync(libDir, { recursive: true })
+        cpSync(helperSrc, join(libDir, 'resolve-orca-bin.sh'))
+      }
+    } catch { /* helper thiếu → bins tự fallback ORCA_BIN=orca */ }
+    // Windows .cmd shims: batch wrappers cho bash bin scripts — chạy MỌI activate
+    // (trước early-return) để máy cũ cài thiếu wrapper cũng được vá không cần
+    // bump kit version. Script tự dò bash qua %ProgramFiles% lúc gọi (runtime),
+    // không hardcode path lúc build. Idempotent — overwrite an toàn.
+    if (process.platform === 'win32') {
+      const winBinDir = join(claude, 'bin')
+      if (existsSync(winBinDir)) {
+        for (const wEnt of readdirSync(winBinDir, { withFileTypes: true })) {
+          if (!wEnt.isFile() || extname(wEnt.name)) continue
+          try {
+            const fp = join(winBinDir, wEnt.name)
+            const shebang = readFileSync(fp, 'utf8').split('\n', 1)[0] || ''
+            if (!/^#!\s*\S*?(?:env\s+)?(bash|sh)\b/.test(shebang)) continue
+            const wrapper = [
+              '@echo off',
+              'set "BASH="',
+              'if exist "%ProgramFiles%\\Git\\bin\\bash.exe" set "BASH=%ProgramFiles%\\Git\\bin\\bash.exe"',
+              'if "%BASH%"=="" set "BASH=bash"',
+              `"%BASH%" "%~dp0${wEnt.name}" %*`,
+            ].join('\r\n') + '\r\n'
+            writeFileSync(fp + '.cmd', wrapper)
+          } catch { /* non-fatal per shim */ }
+        }
+      }
+    }
     if (existsSync(marker) && readFileSync(marker, 'utf8').trim() === expectedMarker && installedKitIntact(claude, kitRoot)) return true
     for (const name of ['skills', 'agents', 'bin']) {
       const src = join(kitRoot, name)
@@ -130,6 +166,23 @@ export function installKit(orca, { root, kitRoot: kitRootOverride } = {}) {
         cpSync(from, to, { recursive: true })
         if (name === 'bin') {
           try { chmodSync(to, 0o755) } catch { /* non-fatal */ }
+          // Windows .cmd shim: generate đồng thời với copy để first-install
+          // cũng có wrapper ngay (không chờ activate kế).
+          if (process.platform === 'win32' && ent.isFile() && !extname(ent.name)) {
+            try {
+              const shebang = readFileSync(to, 'utf8').split('\n', 1)[0] || ''
+              if (/^#!\s*\S*?(?:env\s+)?(bash|sh)\b/.test(shebang)) {
+                const wrapper = [
+                  '@echo off',
+                  'set "BASH="',
+                  'if exist "%ProgramFiles%\\Git\\bin\\bash.exe" set "BASH=%ProgramFiles%\\Git\\bin\\bash.exe"',
+                  'if "%BASH%"=="" set "BASH=bash"',
+                  `"%BASH%" "%~dp0${ent.name}" %*`,
+                ].join('\r\n') + '\r\n'
+                writeFileSync(to + '.cmd', wrapper)
+              }
+            } catch { /* non-fatal per shim */ }
+          }
         }
       }
     }
