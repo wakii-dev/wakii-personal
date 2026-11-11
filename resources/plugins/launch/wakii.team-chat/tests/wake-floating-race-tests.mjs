@@ -1,5 +1,5 @@
-// Race/serialization unit test cho 2 đường wake Captain (SF-2 · FI-89, P1-2):
-// 🔔 wake cmd + tin Wakii auto-wake DÙNG CHUNG 1 in-flight set — check-AND-set
+// Race/serialization unit test cho wake Captain (SF-2 · FI-89, P1-2):
+// lệnh wake trùng nhau (🔔 bấm dồn) DÙNG CHUNG 1 in-flight set — check-AND-set
 // trước launch, clear trong finally → race chỉ spawn 1 Captain. Live không tái
 // lập được race → unit test là exit criterion (SF-2 acceptance #2).
 // Chạy: node tests/wake-floating-race-tests.mjs
@@ -20,8 +20,8 @@ const ok = (name, cond, detail = '') => {
 
 const TEXT_MAX = 4096 // khớp schema host: agent.launchFloating params.prompt.max
 
-function makeDeps({ wt = '', resolveDelay = 0, launchError = null } = {}) {
-  const calls = { floating: [], spawn: [] }
+function makeDeps({ wt = '', resolveDelay = 0, launchError = null, spawnError = '', registerError = null } = {}) {
+  const calls = { floating: [], spawn: [], registered: [] }
   const inFlight = new Set()
   const deps = {
     inFlight,
@@ -34,7 +34,14 @@ function makeDeps({ wt = '', resolveDelay = 0, launchError = null } = {}) {
       calls.floating.push(params)
       return { terminalId: 'term_test_' + calls.floating.length }
     },
-    spawnWorktree: async (room, path) => { calls.spawn.push({ room, wt: path }) },
+    spawnWorktree: async (room, path) => {
+      calls.spawn.push({ room, wt: path })
+      return spawnError ? { error: spawnError } : {}
+    },
+    registerFloating: async (pane, room) => {
+      if (registerError) throw registerError
+      calls.registered.push({ pane, room })
+    },
     log: () => {},
   }
   return { deps, calls, inFlight }
@@ -51,6 +58,8 @@ function makeDeps({ wt = '', resolveDelay = 0, launchError = null } = {}) {
   ok('params.agent = claude', p.agent === 'claude', JSON.stringify(p.agent))
   ok("params.title = 'Captain #general'", p.title === 'Captain #general', JSON.stringify(p.title))
   ok('brief đi qua param prompt (composer-wait)', typeof p.prompt === 'string' && p.prompt.length > 0)
+  ok('captain floating được đăng ký REG đúng handle + room', calls.registered.length === 1
+    && calls.registered[0].pane === 'term_test_1' && calls.registered[0].room === 'general', JSON.stringify(calls.registered))
 }
 
 // 2 — race: 2 đường wake đồng thời cùng room → chỉ 1 launch
@@ -73,6 +82,8 @@ function makeDeps({ wt = '', resolveDelay = 0, launchError = null } = {}) {
   ok('spawn bin đúng room + path', calls.spawn.length === 1 && calls.spawn[0].room === 'feat-x'
     && calls.spawn[0].wt === 'C:/repo/worktrees/feat-x', JSON.stringify(calls.spawn))
   ok('không gọi launchFloating', calls.floating.length === 0, String(calls.floating.length))
+  ok('room có wt không qua registerFloating (bin tự register)', calls.registered.length === 0, String(calls.registered.length))
+  ok('spawn ok → không có field error', !('error' in r), JSON.stringify(r))
 }
 
 // 4 — in-flight clear trong finally: xong lần 1, lần 2 chạy lại được
@@ -113,6 +124,22 @@ function makeDeps({ wt = '', resolveDelay = 0, launchError = null } = {}) {
   ])
   ok('2 room khác nhau → cả 2 đều launch', calls.floating.length === 2, String(calls.floating.length))
   ok('cả 2 đường đều thắng', a && a.floating === true && b && b.floating === true)
+}
+
+// 8 — spawn bin fail → trả {wt, error} để 🔔 báo thất bại thay vì "đã đánh thức"
+{
+  const { deps } = makeDeps({ wt: '/repo/wt/feat-y', spawnError: "TỪ CHỐI: captain provider 'x' không có" })
+  const r = await wakeRoomCaptain('feat-y', deps)
+  ok('spawn fail → error được trả ra', r && r.wt === '/repo/wt/feat-y' && r.error === "TỪ CHỐI: captain provider 'x' không có", JSON.stringify(r))
+}
+
+// 9 — registerFloating lỗi → captain đã launch vẫn được báo thành công (REG best-effort)
+{
+  const { deps, calls, inFlight } = makeDeps({ registerError: new Error('db locked') })
+  const r = await wakeRoomCaptain('general', deps)
+  ok('register lỗi → vẫn trả {floating:true} + terminalId', r && r.floating === true && r.terminalId === 'term_test_1', JSON.stringify(r))
+  ok('register lỗi → vẫn chỉ 1 launch', calls.floating.length === 1, String(calls.floating.length))
+  ok('register lỗi → in-flight vẫn clear', inFlight.size === 0, String(inFlight.size))
 }
 
 console.log(`\n${pass} passed, ${fail} failed`)

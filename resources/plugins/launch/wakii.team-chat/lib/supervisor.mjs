@@ -1,13 +1,14 @@
-// Captain Supervisor (CEO 3/11): captain tự phục hồi — không cần CEO đánh thức.
-// 3 lớp chạy mỗi tick (throttle 30s cho respawn/heal, 10 phút cho heartbeat):
+// Captain Supervisor (CEO 3/11 · gỡ respawn 11/11): KHÔNG tự spawn captain —
+// captain chết thì nằm offline, wake là thao tác thủ công (🔔 panel /
+// team-captain-spawn). Mỗi tick (throttle 30s cho heal, 10 phút cho heartbeat):
 //   1. REGISTRATION HEALER: pane sống + title "CAPTAIN" nhưng mất REG → re-register
-//   2. DEATH DETECTOR: room open + captain pane chết → auto-respawn + brief
+//   2. ADOPT: terminal claude mồ côi đúng worktree room → nhận làm captain
 //   3. HEARTBEAT PING: captain im >10 phút → gửi ping giữ session tươi
 // + WATCHDOG (CEO 1/11): worker pane chết/im lặng không còn âm thầm.
-// Layer: cli-bin + bus + wake ← supervisor — cấm import lên.
+// Layer: cli-bin + bus ← supervisor — cấm import lên.
 import { join } from 'node:path'
 import { execFile as execFileCb } from 'node:child_process'
-import { orcaBin, winBashBin } from './orca-cli-bin.mjs'
+import { orcaBin } from './orca-cli-bin.mjs'
 import { withTeamDb, withTeamDbVal, loadRoomsDb, loadWorkersDb, upsertWorkerFull, deleteWorker } from './team-db.mjs'
 import { resolveClaudePath } from './claude-root.mjs'
 
@@ -29,7 +30,6 @@ const regPop = (pane) => {
 export function createSupervisor(orca, deps = {}) {
   const {
     appendLine = async () => {},
-    wakeCaptainFor = async () => null,
   } = deps
 
   // WATCHDOG (CEO 1/11): worker pane chết/im lặng không còn âm thầm — poller
@@ -84,7 +84,6 @@ export function createSupervisor(orca, deps = {}) {
   }
 
   let supervisorAt = 0
-  const supervisorRespawned = new Map() // room → timestamp (anti-spam 5')
   const supervisorMisses = new Map() // pane → {n, at} — chết phải xác nhận 2 tick + REG > 5 phút mới xoá
   const captainSupervisor = async () => {
     try {
@@ -176,7 +175,7 @@ export function createSupervisor(orca, deps = {}) {
           }
         }
 
-        // LAYER 2: DEATH DETECTOR — ADOPT orphan trước, spawn là giải pháp cuối
+        // LAYER 2: ADOPT orphan — chỉ nhận terminal đang sống, không spawn mới
         if (!capPane && wt) {
           const normWt = wt.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
           for (const [handle, t] of byHandle) {
@@ -192,42 +191,8 @@ export function createSupervisor(orca, deps = {}) {
             break
           }
         }
-        if (!capPane && !wt) {
-          // Room không worktree → Captain floating: respawn qua agent.launchFloating
-          // (nhánh này thiếu thì Captain floating chết không bao giờ tự hồi).
-          const lastRespawn = supervisorRespawned.get(roomId)
-          if (lastRespawn && now - lastRespawn < 5 * 60 * 1000) continue
-          supervisorRespawned.set(roomId, now)
-          actions.push('respawn: captain #' + roomId + ' chết → floating')
-          void wakeCaptainFor(roomId).catch(() => {})
-          appendLine({ from: 'system', role: 'system', channel: roomId,
-            text: '🔄 Captain Supervisor: captain room không worktree đã chết — tự spawn lại trong Floating Workspace. Journal + chat history đảm bảo không mất ngữ cảnh.' }).catch(() => {})
-        }
-        if (!capPane && wt) {
-          // Anti-spam: không respawn lại nếu vừa respawn <5 phút
-          const lastRespawn = supervisorRespawned.get(roomId)
-          if (lastRespawn && now - lastRespawn < 5 * 60 * 1000) continue
-
-          supervisorRespawned.set(roomId, now)
-          actions.push('respawn: captain #' + roomId + ' chết → tự spawn')
-          try {
-            // team-captain-spawn tự resolve provider → TUI id (AGENT=provider, hết
-            // 'Unknown TUI agent'); spawn fail (rc≠0) = callback log, KHÔNG throw tick.
-            const spawnBin = resolveClaudePath(join('bin', 'team-captain-spawn'))
-            orca.log('[captain-supervisor] spawnBin=' + spawnBin)
-            execFileCb(winBashBin(), [spawnBin, '--room', roomId, '--repo', 'path:' + wt],
-              { timeout: 120000, env: { ...process.env, ORCA_BIN: orcaBin() } },
-              (e, so, se) => { try { orca.log('[captain-supervisor] spawn #' + roomId + ' rc=' + (e && e.code || 0) + ' out=' + String(so).slice(0, 100) + ' err=' + String(se).slice(0, 100)) } catch { /* log best-effort */ } })
-            // Post tin hệ thống
-            appendLine({ from: 'system', role: 'system', channel: roomId,
-              text: '🔄 Captain Supervisor: captain pane đã chết — tự khởi động lại (worktree ' + wt + '). Journal + chat history đảm bảo không mất ngữ cảnh.' }).catch(() => {})
-          } catch (spawnErr) {
-            // respawn lỗi đồng bộ (resolve path/bash bin) — nhả ra log, tick tiếp tục,
-            // anti-spam 5' tự retry (xóa mark để tick sau spawn lại ngay)
-            supervisorRespawned.delete(roomId)
-            orca.log('[captain-supervisor] spawn #' + roomId + ' lỗi đồng bộ: ' + ((spawnErr && spawnErr.message) || spawnErr))
-          }
-        }
+        // Room không captain sống → để nguyên: panel hiện 🔴 qua slot
+        // team.chat.captain, CEO tự wake bằng 🔔.
 
         // LAYER 3: HEARTBEAT PING — captain im >10 phút
         if (isHeartbeatTick && capPane) {

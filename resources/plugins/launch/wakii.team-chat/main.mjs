@@ -133,8 +133,8 @@ export default function activate(orca) {
     resetProjectsThrottle,
   } = createRegistry(orca)
   const { wakeCaptainFor } = createWake(orca, { resolveRoomWorktree, invalidateAliveCache })
-  const { captainSupervisor, watchWorkers } = createSupervisor(orca, { appendLine, wakeCaptainFor })
-  const { captainAck, captainRoute } = createRouter(orca, { appendLine, captainEntries, livePanes, wakeCaptainFor })
+  const { captainSupervisor, watchWorkers } = createSupervisor(orca, { appendLine })
+  const { captainAck, captainRoute } = createRouter(orca, { appendLine, captainEntries, livePanes })
 
   let lastSendAt = 0
   let lastTailLen = -1
@@ -345,6 +345,9 @@ export default function activate(orca) {
           return
         }
         void (async () => {
+          // Kết quả 🔔 phải hiện NGAY trong room: notification hệ thống dễ bị
+          // tắt/Focus che → CEO bấm xong tưởng nút chết.
+          const say = (text) => appendLine({ from: 'system', role: 'system', channel: room, text }).catch(() => {})
           try {
             // Alive-check (registration + terminal list — floating terminal CÓ
             // trong unscoped terminal list): Captain còn sống → no-op.
@@ -353,6 +356,7 @@ export default function activate(orca) {
             const alive = entries.find((c) => c.room === room && live.has(c.pane))
             if (alive) {
               orca.log('[wake] captain #' + room + ' còn sống (' + alive.pane + ') — no-op')
+              say('🔔 Captain #' + room + ' đang online — không spawn thêm.')
               await orca.host.call('notifications.show', {
                 title: 'Wakii Team — Captain đang online',
                 body: 'Captain #' + room + ' còn sống — không spawn thêm.'
@@ -361,24 +365,34 @@ export default function activate(orca) {
             }
             const r = await wakeCaptainFor(room)
             if (!r) {
+              say('🔔 Captain #' + room + ' đang được đánh thức — bỏ qua lệnh trùng.')
               await orca.host.call('notifications.show', {
                 title: 'Wakii Team — đang đánh thức',
                 body: 'Captain #' + room + ' đang được đánh thức — bỏ qua lệnh trùng.'
               }).catch(() => {})
               return
             }
+            if (r.error) {
+              say('⚠ 🔔 Đánh thức Captain #' + room + ' THẤT BẠI (worktree ' + r.wt + '): ' + r.error)
+              return
+            }
             if (r.floating) {
+              say('🔔 Đã đánh thức Captain #' + room + ' trong Floating Workspace — chờ captain ACK (~1 phút).')
               await orca.host.call('notifications.show', {
                 title: 'Wakii Team — Captain đã online',
                 body: 'Captain #' + room + ' nổi trong Floating Workspace (room không worktree) — không cần kéo tay.'
               }).catch(() => {})
             } else {
+              say('🔔 Đã đánh thức Captain #' + room + ' trong worktree ' + r.wt + ' — chờ captain ACK (~1 phút).')
               await orca.host.call('notifications.show', {
                 title: 'Wakii Team — Captain đã online',
                 body: 'Terminal Captain gắn worktree ' + r.wt + ' (room #' + room + '). Kéo tab vào floating workspace nếu muốn — router theo handle.'
               }).catch(() => {})
             }
-          } catch (e) { orca.log('[wake] lỗi: ' + ((e && e.message) || e)) }
+          } catch (e) {
+            orca.log('[wake] lỗi: ' + ((e && e.message) || e))
+            say('⚠ 🔔 Đánh thức Captain #' + room + ' lỗi: ' + ((e && e.message) || e))
+          }
         })()
         await orca.host.call('storage.set', { key: 'team.chat.captainCmd', value: null }).catch(() => {})
       }
