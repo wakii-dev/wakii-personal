@@ -335,7 +335,7 @@ export function loadRoomsDb(db) {
     let meta = {}
     try { meta = JSON.parse(r.meta || '{}') } catch { /* meta hỏng → bỏ qua */ }
     out[r.id] = { ...meta, feature: r.feature ?? meta.feature, repo: r.repo ?? meta.repo,
-      worktree: r.worktree ?? meta.worktree, status: r.status, createdAt: r.created_at }
+      worktree: r.worktree ?? meta.worktree ?? null, status: r.status, createdAt: r.created_at }
   }
   return out
 }

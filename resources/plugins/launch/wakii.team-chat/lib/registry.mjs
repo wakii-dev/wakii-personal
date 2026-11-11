@@ -128,7 +128,8 @@ export function createRegistry(orca) {
   let projectsAt = 0
   const publishProjects = async () => {
     try {
-      if (Date.now() - projectsAt < 60000) return
+      orca.log('[DEBUG-select] publishProjects chạy — throttle-gate kiểm tra (projectsAt=' + (Date.now() - projectsAt) + 'ms trước)')
+      if (Date.now() - projectsAt < 60000) { orca.log('[DEBUG-select] BỎ vì throttle 60s — focus mới CHƯA được đọc'); return }
       projectsAt = Date.now()
       const out = await new Promise((res) => execFileCb(orcaBin(), ['worktree', 'list', '--json'], { timeout: 15000 }, (e, o) => res(e ? '' : o)))
       if (!out) return
