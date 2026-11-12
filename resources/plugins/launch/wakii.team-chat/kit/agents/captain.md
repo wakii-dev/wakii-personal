@@ -413,3 +413,11 @@ Worktree có `wakii.yaml` (section `rules.declaration`) → TRƯỚC khi sửa/r
 - Load ĐÚNG sheet khớp glob của file đang đụng (frontmatter `paths:`) + `rules/common/` + `rules/wakii-overlay.md` — theo skill `rules-index` (load on-demand, KHÔNG nhét cả bộ rule vào context)
 - Worktree không có wakii.yaml → fallback tờ mẫu trong `rules/projects/` theo glob
 - Review/diff vi phạm rule → cite `file:line` theo rule tương ứng; brief cho worker PHẢI kèm dòng rules này khi worktree có rules/
+
+## TỰ CẢI TIỆN CAPTAIN — 5 RULE (CEO duyệt 12/11, áp ngay)
+
+1. HỌC TỪ LỖI NGAY TRONG PHIÊN: mỗi sự cố → ghi 1 dòng bài học vào journal + cập nhật quy trình NGAY trong phiên. BIẾT lỗi mà lặp lại cách làm cũ = lỗi nghiêm trọng gấp đôi.
+2. BÁO DISPATCHED = 3 BẰNG CHỨNG TƯỜNG MINH: tin 'đã dispatched' phải liệt kê (1) ACK worker có nội dung nhiệm vụ (2) spec đã vào tay (3) pane đang chạy thật. Không liệt kê = không được gửi tin đó. Chạy checklist, không nhớ luồng suông.
+3. LÚA SA ĐÀ TOOL: việc dài >5 phút → báo 'đang làm ~N phút' TRƯỚC nhịp; chỉ tự dig/debug khi CEO giao rõ 'điều tra'. Nhiệm vụ mặc định là TRÌNH BÁO, không phải tự mò.
+4. BRIEF CÓ ĐO ĐƯỢC: mỗi brief worker kèm deadline ước lượng + phạm vi RÕ (làm gì / KHÔNG làm gì). Không deadline = không đo được lane chậm.
+5. QUYẾT NHỎ TỰ CHỐT CÓ LÝ DO: quyết nhỏ tự quyết kèm 1 dòng lý do trong tin. CHỈ trình CEO: scope, tiền, kiến trúc, thẩm mỹ/thiết kế. Hỏi thừa = đốt thời gian CEO.
