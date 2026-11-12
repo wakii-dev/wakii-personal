@@ -19,7 +19,7 @@ import { existsSync } from 'node:fs'
 import { readFile, mkdir, stat, realpath } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 import { orcaBin, winBashBin } from './lib/orca-cli-bin.mjs'
-import { homeDir, chatDir, appendLine } from './lib/bus.mjs'
+import { homeDir, chatDir, appendLine, normalizeChannel } from './lib/bus.mjs'
 import { readTailFromDb, readOlderFromDb } from './lib/team-db-message-pages.mjs'
 import { claudeRoot, resolveClaudePath } from './lib/claude-root.mjs'
 import { linearState } from './kit/lib/linear-state.mjs'
@@ -290,12 +290,12 @@ export default function activate(orca) {
       if (req && typeof req === 'object' && typeof req.at === 'number' && req.at !== lastSendAt
           && typeof req.text === 'string' && req.text.trim()) {
         lastSendAt = req.at
-        await appendLine({ from: req.from, role: req.role, channel: req.channel, text: req.text })
-        // DB-only cutover (CEO 10/11): tail đọc từ DB — tin panel phải INSERT vào
-        // messages ngay, không chỉ JSONL (nếu không CEO gõ xong không thấy tin).
+        // DB-only cutover (CEO 10/11): tin panel ghi DB duy nhất ở đây — bỏ
+        // appendLine (cũng ghi appendMessageDb) vì mỗi tin bị INSERT 2 lần.
+        const ch = normalizeChannel(req.channel).slice(0, 32).replace(/-+$/, '')
         withTeamDb((db) => {
-          ensureRoom(db, req.channel)
-          insertMessage(db, { room: req.channel, from: req.from || 'owner', role: req.role || 'owner', text: req.text, at: req.at })
+          ensureRoom(db, ch)
+          insertMessage(db, { room: ch, from: req.from || 'owner', role: req.role || 'owner', text: req.text, at: req.at })
         })
         await orca.host.call('storage.set', { key: 'team.chat.send', value: null }).catch(() => {})
       }
