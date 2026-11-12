@@ -15,7 +15,7 @@
 // wiring + tick poller. Exports cũ được re-export giữ tương thích tests +
 // kit-rehash-check (import computeKitHash từ main.mjs).
 import { execFile as execFileCb } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { readFile, mkdir, stat, realpath } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 import { orcaBin, winBashBin } from './lib/orca-cli-bin.mjs'
@@ -31,6 +31,63 @@ import { createSupervisor } from './lib/supervisor.mjs'
 import { createRouter } from './lib/router.mjs'
 import { setKitGuardLogger } from './lib/kit-bins.mjs'
 import { installKit } from './lib/kit-install.mjs'
+
+// Slot consume 'team.chat.send' tách khỏi activate để test được (kit/tests/
+// owner-single-insert.test.mjs). Debounce (CEO 12/11 "dùng debounce"): tin
+// trùng room+from+text trong cửa sổ 3s bị bỏ qua (không insert, slot vẫn
+// clear) — double-Enter/panel repost có `at` khác không còn ghi ×2.
+// Allowlist passthrough room-status (CEO duyệt mục 2 — thay passthrough từng
+// field): mỗi nguồn là file cấu hình có placeholder {room}, field object trong
+// nguồn được merge thẳng vào slot team.chat.roomStatus — chip panel mới không
+// phải sửa main.mjs. Mặc định đăng ký sẵn room-info/<room>.json field release;
+// override runtime: file room-status-allowlist.json trong chatDir (đọc 1 lần
+// mỗi tick). Helper thuần để test.
+export const ROOM_STATUS_ALLOWLIST_DEFAULT = {
+  passthrough: [{ file: 'room-info/{room}.json', fields: ['release'] }],
+}
+
+export function roomStatusPassthrough(allowlist, room, readRaw, baseDir) {
+  const out = {}
+  for (const s of (allowlist && allowlist.passthrough) || []) {
+    const rel = String(s.file).replaceAll('{room}', room)
+    const raw = readRaw(baseDir ? join(baseDir, rel) : rel)
+    if (raw == null) continue
+    let info
+    try { info = JSON.parse(raw) } catch { continue }
+    for (const f of s.fields || []) {
+      const v = info && info[f]
+      if (v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length) out[f] = v
+    }
+  }
+  return Object.keys(out).length ? out : null
+}
+
+export function createOwnerSendGate({ dupWindowMs = 3000 } = {}) {
+  let lastSendAt = 0
+  let lastInsert = null // { room, from, text, at }
+  return async function consumeOwnerSlot(orca) {
+    const stored = await orca.host.call('storage.get', { key: 'team.chat.send' })
+    const req = stored?.value?.value !== undefined ? stored.value.value : stored?.value
+    if (req && typeof req === 'object' && typeof req.at === 'number' && req.at !== lastSendAt
+        && typeof req.text === 'string' && req.text.trim()) {
+      lastSendAt = req.at
+      // DB-only cutover (CEO 10/11): tin panel ghi DB duy nhất ở đây — bỏ
+      // appendLine (cũng ghi appendMessageDb) vì mỗi tin bị INSERT 2 lần.
+      const ch = normalizeChannel(req.channel).slice(0, 32).replace(/-+$/, '')
+      const from = String(req.from || 'owner')
+      const dup = lastInsert && lastInsert.room === ch && lastInsert.from === from
+        && lastInsert.text === req.text && Math.abs(req.at - lastInsert.at) <= dupWindowMs
+      if (!dup) {
+        withTeamDb((db) => {
+          ensureRoom(db, ch)
+          insertMessage(db, { room: ch, from, role: req.role || 'owner', text: req.text, at: req.at })
+        })
+        lastInsert = { room: ch, from, text: req.text, at: req.at }
+      }
+      await orca.host.call('storage.set', { key: 'team.chat.send', value: null }).catch(() => {})
+    }
+  }
+}
 
 export default function activate(orca) {
   setKitGuardLogger((line) => orca.log(line))
@@ -136,7 +193,7 @@ export default function activate(orca) {
   const { captainSupervisor, watchWorkers } = createSupervisor(orca, { appendLine })
   const { captainAck, captainRoute } = createRouter(orca, { appendLine, captainEntries, livePanes })
 
-  let lastSendAt = 0
+  const consumeOwnerSlot = createOwnerSendGate({ dupWindowMs: 3000 })
   let lastTailLen = -1
   let lastTailSig = ''
   let lastRoomsSig = ''
@@ -251,10 +308,20 @@ export default function activate(orca) {
   }
   const publishRoomStatus = async (roomSet, roomsReg) => {
     const byRoom = {}
+    // Nguồn passthrough đọc 1 lần mỗi tick: allowlist override runtime hoặc mặc định; cache raw theo path đã resolve.
+    let allow = ROOM_STATUS_ALLOWLIST_DEFAULT
+    try { allow = JSON.parse(await readFile(join(chatDir, 'room-status-allowlist.json'), 'utf8')) } catch { /* không có override — dùng mặc định */ }
+    const rawCache = {}
+    const readRaw = (p) => {
+      if (!(p in rawCache)) { try { rawCache[p] = readFileSync(p, 'utf8') } catch { rawCache[p] = null } }
+      return rawCache[p]
+    }
     for (const r of roomSet) {
       const meta = (roomsReg && roomsReg[r]) || {}
+      const infoPath = join(chatDir, 'room-info', r + '.json')
       let info = null
-      try { info = JSON.parse(await readFile(join(chatDir, 'room-info', r + '.json'), 'utf8')) } catch { /* room chưa có room-info */ }
+      const rawInfo = readRaw(infoPath)
+      if (rawInfo != null) { try { info = JSON.parse(rawInfo) } catch { /* room chưa có room-info */ } }
       // (c) Linear: issue id ưu tiên room meta, fallback room-info JSON
       const issueId = linearIdentifierOf(meta.linearIssue) || (info ? linearIdentifierOf(info.linearIssue) : '')
       let lin = null
@@ -275,7 +342,10 @@ export default function activate(orca) {
       // (e) tcGate: Captain heartbeat ghi room-info JSON
       const g = info && info.tcGate && typeof info.tcGate === 'object' ? info.tcGate : null
       const tcGate = g ? { state: String(g.state ?? g.status ?? ''), commit: String(g.commit ?? g.baseline ?? ''), at: String(g.at ?? g.checkedAt ?? '') } : null
-      if (lin || mm || tcGate) byRoom[r] = { linear: lin, mindmap: mm, tcGate: tcGate }
+      // (f) passthrough allowlist (CEO duyệt mục 2): field object từ nguồn cấu
+      // hình merge thẳng vào slot — mặc định room-info/<room>.json field release.
+      const pass = roomStatusPassthrough(allow, r, readRaw, chatDir)
+      if (lin || mm || tcGate || pass) byRoom[r] = { linear: lin, mindmap: mm, tcGate: tcGate, ...pass }
     }
     const sig = JSON.stringify(byRoom)
     if (sig !== roomStatusState.lastSig) {
@@ -285,20 +355,7 @@ export default function activate(orca) {
   }
   const tick = async () => {
     try {
-      const stored = await orca.host.call('storage.get', { key: 'team.chat.send' })
-      const req = stored?.value?.value !== undefined ? stored.value.value : stored?.value
-      if (req && typeof req === 'object' && typeof req.at === 'number' && req.at !== lastSendAt
-          && typeof req.text === 'string' && req.text.trim()) {
-        lastSendAt = req.at
-        // DB-only cutover (CEO 10/11): tin panel ghi DB duy nhất ở đây — bỏ
-        // appendLine (cũng ghi appendMessageDb) vì mỗi tin bị INSERT 2 lần.
-        const ch = normalizeChannel(req.channel).slice(0, 32).replace(/-+$/, '')
-        withTeamDb((db) => {
-          ensureRoom(db, ch)
-          insertMessage(db, { room: ch, from: req.from || 'owner', role: req.role || 'owner', text: req.text, at: req.at })
-        })
-        await orca.host.call('storage.set', { key: 'team.chat.send', value: null }).catch(() => {})
-      }
+      await consumeOwnerSlot(orca)
       // Wake Captain từ panel settings: spawn terminal claude gắn worktree của room.
       // Worker không có API tạo terminal nhưng CÓ child_process + ORCA_BIN (app
       // inject) → chạy bin team-captain-spawn của kit.

@@ -793,6 +793,24 @@
     })
   }
 
+  // Dedupe notice (Batch B mục 7): tin system/ACK 📡 giống hệt tin notice liền trước
+  // → 1 dòng + suffix ×N. Trả mảng cùng length: đầu run lặp → tổng số tin trong run,
+  // tin lặp sau → 0 (bỏ render), tin thường → -1. Chuỗi ngắt bởi tin khác loại/text.
+  function noticeRunCounts(lines) {
+    var out = new Array(lines.length)
+    var runStart = -1, runText = null, runCount = 0
+    var flush = function () { if (runStart >= 0) { out[runStart] = runCount; runStart = -1 } }
+    for (var i = 0; i < lines.length; i++) {
+      var text = String(lines[i].text || '')
+      var isNotice = lines[i].role === 'system' || text.indexOf('📡') === 0
+      if (!isNotice) { flush(); out[i] = -1; runText = null; continue }
+      if (runStart >= 0 && text === runText) { out[i] = 0; runCount++; continue }
+      flush(); runStart = i; runText = text; runCount = 1
+    }
+    flush()
+    return out
+  }
+
   function render(all, pending) {
     var h0 = messages.scrollHeight, top0 = messages.scrollTop
     // Tin cũ (infinite scroll buffer) prepend trước tail — cùng tăng at.
@@ -810,12 +828,15 @@
     empty.textContent = 'Chưa có tin nhắn trong ' + (activeRoom === 'general' ? 'Team' : '#' + activeRoom) + '.'
     empty.style.display = lines.length ? 'none' : 'block'
     messages.innerHTML = ''
-    lines.forEach(function (m) {
+    var runs = noticeRunCounts(lines)
+    lines.forEach(function (m, i) {
       var text = String(m.text || '')
-      // Thông báo hệ thống / ACK: hiện gọn giữa, không avatar
+      // Thông báo hệ thống / ACK: hiện gọn giữa, không avatar; lặp liền trước → 1 dòng ×N
       if (m.role === 'system' || text.indexOf('📡') === 0) {
+        var rc = runs[i]
+        if (!rc) return
         var n = document.createElement('div'); n.className = 'notice'
-        n.textContent = text; messages.appendChild(n); return
+        n.textContent = text + (rc > 1 ? ' ×' + rc : ''); messages.appendChild(n); return
       }
       var mem = memberOf(m)
       var row = document.createElement('div')
@@ -1038,6 +1059,7 @@
     }).catch(function () { outbox.shift(); pumping = false; setTimeout(pumpOutbox, 500) })
   }
   function postAs(from, role, room, text) {
+    lastSent = { room: room, text: text, at: Date.now() }
     outbox.push({ at: Date.now(), from: from, role: role, channel: room, text: text })
     pumpOutbox()
   }
@@ -1166,8 +1188,19 @@
     var st = (window.roomStatus || {})[activeRoom]
     mmPanel.style.display = 'none'; mmPanel.innerHTML = ''
     stStrip.innerHTML = ''
-    if (!st || (!st.linear && !st.mindmap && !st.tcGate)) { stStrip.style.display = 'none'; return }
+    if (!st || (!st.linear && !st.mindmap && !st.tcGate && !st.release)) { stStrip.style.display = 'none'; return }
     stStrip.style.display = 'flex'
+    // (f) Release state (Batch B mục 10): room-info JSON field release:{state,tag,at}
+    // (state building|green|red — Captain ghi qua bin) xuống slot team.chat.roomStatus.
+    // Room không có field → không render gì.
+    var rel = st.release
+    if (rel && rel.state) {
+      var rchip = mkChip(null, { title: 'release ' + rel.state + (rel.at ? ' · ' + rel.at : '') })
+      var rdot = document.createElement('span'); rdot.className = 'rs-dot'; rdot.style.background = stateColor(rel.state, true); rchip.appendChild(rdot)
+      var rb = document.createElement('b'); rb.textContent = rel.tag ? String(rel.tag) : 'release'; rchip.appendChild(rb)
+      var rtxt = document.createElement('span'); rtxt.className = 'rs-t'; rtxt.textContent = String(rel.state); rchip.appendChild(rtxt)
+      stStrip.appendChild(rchip)
+    }
     // (c) Linear issue của room + state
     var lin = st.linear
     if (lin && lin.identifier) {
@@ -1241,12 +1274,16 @@
     })
   }
 
+  var lastSent = null // { room, text, at } — debounce (CEO 12/11): chặn double-Enter repost trong 3s
   function send() {
     var text = textInput.value.trim()
     var img = pendingImg
     if (!text && !img) return
     var from = (ceoName || 'Wakii').trim().slice(0, 40)
     var room = activeRoom === 'general' ? 'general' : activeRoom
+    if (lastSent && lastSent.text === text && lastSent.room === room && Date.now() - lastSent.at < 3000) {
+      return // repost trong cửa sổ debounce — bỏ qua, giữ nguyên ô nhập
+    }
     if (outbox.some(function (it) { return it.text === text && it.channel === room })) {
       textInput.value = ''; textInput.focus(); return // tin đang gửi — chặn bản 2
     }
