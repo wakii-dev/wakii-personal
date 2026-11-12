@@ -3,7 +3,7 @@
 
 In brief tự chứa cho phiên claude trong worktree: tôi là ai, room nào,
 run/task, gate đang mở hay đóng, 5 tin cuối room, và luật Bước 0 nếu gate
-OPEN. Nguồn sự thật: bảng đăng ký ~/.claude/chat/.workers.json (pane→name,
+OPEN. Nguồn sự thật: bảng workers trong team-chat.db (pane→name,
 do team-orch worker-start ghi) + marker plan-gate theo cwd + bus chat.
 Không đăng ký pane → im lặng thoát 0 (terminal thường, không chặn ai).
 """
@@ -11,27 +11,41 @@ import base64
 import datetime
 import json
 import os
+import sqlite3
 import sys
 
 sys.dont_write_bytecode = True
 
 CHAT_DIR = os.path.join(os.path.expanduser("~"), ".claude", "chat")
-REG_PATH = os.environ.get("TEAM_WORKERS_REG", os.path.join(CHAT_DIR, ".workers.json"))
 GATES_DIR = os.environ.get("TEAM_TASK_GATES_DIR", os.path.join(CHAT_DIR, ".task-gates"))
+
+
+def db_path():
+    env = os.environ.get("ORCA_APP_DATA")
+    home = os.path.expanduser("~")
+    if env: return os.path.join(env, "team-chat", "team-chat.db")
+    if sys.platform == "darwin":
+        return os.path.join(home, "Library", "Application Support", "orca", "team-chat", "team-chat.db")
+    if sys.platform == "win32":
+        base = os.environ.get("APPDATA") or os.path.join(home, "AppData", "Roaming")
+        return os.path.join(base, "orca", "team-chat", "team-chat.db")
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
+    return os.path.join(base, "orca", "team-chat", "team-chat.db")
 
 
 def load_registration(pane):
     """ORCA_AGENT_PANE mang pane key 'tabId:leafId' (alias ORCA_PANE_KEY);
-    .workers.json keyed theo handle 'term_*' — đổi qua terminal list."""
+    bảng workers keyed theo handle 'term_*' — đổi qua terminal list."""
     try:
-        with open(REG_PATH, encoding="utf-8") as f:
-            reg = json.load(f)
+        db = sqlite3.connect(db_path(), timeout=5)
+        db.execute("PRAGMA busy_timeout=5000")
     except Exception:
         return None
     try:
         import subprocess
         key = pane
-        if key and key not in reg and ':' in key:
+        row = db.execute("SELECT pane FROM workers WHERE pane = ?", (key,)).fetchone() if key else None
+        if key and not row and ':' in key:
             tab, leaf = key.split(':', 1)
             out = subprocess.run(
                 [os.environ.get("ORCA_BIN", "orca"), "terminal", "list", "--json"],
@@ -41,8 +55,15 @@ def load_registration(pane):
                 if t.get("tabId") == tab and t.get("leafId") == leaf:
                     key = t.get("handle", key)
                     break
-        entry = reg.get(key)
-        return entry if isinstance(entry, dict) else None
+        cur = db.execute(
+            "SELECT name, room, worktree, task, run, meta FROM workers WHERE pane = ?", (key,)
+        ).fetchone()
+        if not cur:
+            return None
+        name, room, wt, task, run, meta_raw = cur
+        try: meta = json.loads(meta_raw or "{}")
+        except Exception: meta = {}
+        return {**meta, "name": name, "room": room, "worktree": wt, "task": task, "run": run}
     except Exception:
         return None
 
@@ -60,20 +81,21 @@ def gate_open(cwd):
 
 
 def chat_tail(room, limit=5):
-    path = os.path.join(CHAT_DIR, "team-chat.jsonl")
     out = []
     try:
-        with open(path, encoding="utf-8") as f:
-            for line in f:
-                try:
-                    m = json.loads(line)
-                except Exception:
-                    continue
-                if room in ("general", "*") or m.get("channel") == room:
-                    out.append(m)
-    except FileNotFoundError:
+        db = sqlite3.connect(db_path(), timeout=5)
+        db.execute("PRAGMA busy_timeout=5000")
+        if room in ("general", "*"):
+            rows = db.execute("SELECT ts, sender, payload FROM messages ORDER BY ts DESC, id DESC LIMIT ?", (limit,)).fetchall()
+        else:
+            rows = db.execute("SELECT ts, sender, payload FROM messages WHERE room = ? ORDER BY ts DESC, id DESC LIMIT ?", (room, limit)).fetchall()
+    except Exception:
         return []
-    return out[-limit:]
+    for ts, sender, payload in reversed(rows):
+        try: text = json.loads(payload).get("text", "")
+        except Exception: text = ""
+        out.append({"at": ts, "from": sender, "text": text})
+    return out
 
 
 

@@ -6,21 +6,35 @@ Usage: team-who <actor> [--events <file>] [--last N]
 """
 import json
 import os
+import sqlite3
 import sys
 import datetime
 
 sys.dont_write_bytecode = True
 
-EV = os.environ.get("TEAM_EVENTS_LOG",
-                    os.path.join(os.path.expanduser("~"), ".claude", "chat", "team-events.jsonl"))
+def _db_path():
+    env = os.environ.get("ORCA_APP_DATA")
+    home = os.path.expanduser("~")
+    if env: return os.path.join(env, "team-chat", "team-chat.db")
+    if sys.platform == "darwin":
+        return os.path.join(home, "Library", "Application Support", "orca", "team-chat", "team-chat.db")
+    if sys.platform == "win32":
+        base = os.environ.get("APPDATA") or os.path.join(home, "AppData", "Roaming")
+        return os.path.join(base, "orca", "team-chat", "team-chat.db")
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
+    return os.path.join(base, "orca", "team-chat", "team-chat.db")
+
+DB = _db_path()
 
 def load():
     events = []
     try:
-        for l in open(EV, encoding="utf-8"):
-            try: events.append(json.loads(l))
-            except Exception: continue  # lỗ F: skip dòng hỏng
-    except FileNotFoundError:
+        db = sqlite3.connect(DB, timeout=5)
+        db.execute("PRAGMA busy_timeout=5000")
+        for (payload,) in db.execute("SELECT payload FROM events ORDER BY ts, id").fetchall():
+            try: events.append(json.loads(payload))
+            except Exception: continue  # lỗ F: skip hàng payload hỏng
+    except sqlite3.Error:
         pass
     return events
 

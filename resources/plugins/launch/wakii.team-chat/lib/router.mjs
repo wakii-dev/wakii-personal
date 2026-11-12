@@ -1,5 +1,6 @@
 // Router Captain: ACK tin CEO/owner + chuyển tiếp vào terminal Captain.
-// Layer: bus + registry + wake ← router — cấm import lên.
+// Captain offline → chỉ báo CEO wake thủ công (🔔), KHÔNG tự spawn (CEO 11/11).
+// Layer: bus + registry ← router — cấm import lên.
 import { claudeRoot } from './claude-root.mjs'
 
 export function createRouter(orca, deps = {}) {
@@ -7,7 +8,6 @@ export function createRouter(orca, deps = {}) {
     appendLine = async () => {},
     captainEntries = async () => [],
     livePanes = async () => new Set(),
-    wakeCaptainFor = async () => null,
   } = deps
 
   const ackedAt = new Set() // dedup: 1 tin chỉ ACK 1 lần (bug thấy thật 1/11 01:32)
@@ -45,17 +45,7 @@ export function createRouter(orca, deps = {}) {
              || entries.find((c) => live.has(c.pane))
       if (pick) { await forwardTo(pick.pane, msg); return }
       appendLine({ from: 'system', role: 'system', channel: room,
-        text: '💤 Captain#' + room + ' đang offline — tự đánh thức (room không worktree → Captain nổi trong Floating Workspace), dự kiến ~1 phút. Việc gấp chạy tay: ' + cl + '/bin/team-captain-spawn --room ' + room }).catch(() => {})
-      void (async () => {
-        try {
-          await wakeCaptainFor(room)
-          await new Promise((r) => setTimeout(r, 12000)) // chờ Captain nhận brief (script gửi ở giây 8)
-          const after = await captainEntries()
-          const live2 = await livePanes()
-          const ok2 = after.find((c) => c.room === room && live2.has(c.pane))
-          if (ok2) await forwardTo(ok2.pane, msg)
-        } catch { /* bỏ qua */ }
-      })()
+        text: '💤 Captain#' + room + ' đang offline — tin này CHƯA tới captain. Bấm 🔔 (⚙ settings) để đánh thức rồi gửi lại, hoặc chạy tay: ' + cl + '/bin/team-captain-spawn --room ' + room }).catch(() => {})
     } catch { /* route best-effort — ACK đã khẳng định presence */ }
   }
 

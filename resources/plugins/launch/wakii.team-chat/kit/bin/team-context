@@ -2,11 +2,28 @@
 # team-context — context pack 1 file/room cho Captain (hướng A, Wakii duyệt 06/11).
 # Tổng hợp 5 nguồn room vào ~/.claude/chat/context/<room>.md — Captain mới
 # restart/nhận room nạp 1 file thay ghép tay 5 nguồn. Thuần đọc, không ghi state.
+# DB-only (CEO 10/11): rooms/workers/messages đọc từ team-chat.db.
 #
 # Usage:
 #   team-context <room>    # room trống = room duy nhất đang open
 set -u
 CHAT="${TEAM_CHAT_DIR:-$HOME/.claude/chat}"
+DB=$(python3 - <<'PY'
+import os, sys
+env = os.environ.get("ORCA_APP_DATA")
+home = os.path.expanduser("~")
+if env: p = os.path.join(env, "team-chat", "team-chat.db")
+elif sys.platform == "darwin": p = os.path.join(home, "Library", "Application Support", "orca", "team-chat", "team-chat.db")
+elif sys.platform == "win32":
+    base = os.environ.get("APPDATA") or os.path.join(home, "AppData", "Roaming")
+    p = os.path.join(base, "orca", "team-chat", "team-chat.db")
+else:
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
+    p = os.path.join(base, "orca", "team-chat", "team-chat.db")
+print(p)
+PY
+)
+[ -n "$DB" ] || DB="$HOME/.local/share/orca/team-chat/team-chat.db"
 
 usage() { echo "usage: team-context <room>   # room trống = room duy nhất đang open"; exit 2; }
 
@@ -15,60 +32,64 @@ ROOM="${1:-}"
 
 # Room trống → room open duy nhất; không duy nhất thì liệt kê để người chạy chọn.
 if [ -z "$ROOM" ]; then
-  ROOM=$(python3 - "$CHAT/rooms.json" <<'PY' 2>/dev/null
-import json, sys
-try: reg = json.load(open(sys.argv[1], encoding="utf-8"))
+  ROOM=$(python3 - "$DB" <<'PY' 2>/dev/null
+import sqlite3, sys
+try: db = sqlite3.connect(sys.argv[1], timeout=5)
 except Exception: raise SystemExit(1)
-opens = sorted((v.get("createdAt", 0), k) for k, v in reg.items()
-               if isinstance(v, dict) and v.get("status") == "open")
-if len(opens) == 1: print(opens[0][1])
+opens = db.execute("SELECT id FROM rooms WHERE status = 'open' ORDER BY created_at").fetchall()
+if len(opens) == 1: print(opens[0][0])
 PY
 ) || ROOM=""
   if [ -z "$ROOM" ]; then
     echo "LỖI: không xác định room tự động (cần đúng 1 room open) — chỉ định rõ: team-context <room>." >&2
     echo "Room đang open:" >&2
-    python3 - "$CHAT/rooms.json" <<'PY' >&2 2>/dev/null
-import json, sys
-try: reg = json.load(open(sys.argv[1], encoding="utf-8"))
+    python3 - "$DB" <<'PY' >&2 2>/dev/null
+import sqlite3, sys
+try: db = sqlite3.connect(sys.argv[1], timeout=5)
 except Exception: raise SystemExit(0)
-for k, v in reg.items():
-    if isinstance(v, dict) and v.get("status") == "open": print(f"  {k}")
+for (rid,) in db.execute("SELECT id FROM rooms WHERE status = 'open'").fetchall():
+    print(f"  {rid}")
 PY
     exit 1
   fi
 fi
 
 # Room phải có trong registry — thiếu là báo lỗi rõ, không sinh file nửa vời.
-if ! python3 - "$CHAT/rooms.json" "$ROOM" <<'PY' 2>/dev/null
-import json, sys
-try: reg = json.load(open(sys.argv[1], encoding="utf-8"))
+if ! python3 - "$DB" "$ROOM" <<'PY' 2>/dev/null
+import sqlite3, sys
+try: db = sqlite3.connect(sys.argv[1], timeout=5)
 except Exception: raise SystemExit(1)
-raise SystemExit(0 if isinstance(reg.get(sys.argv[2]), dict) else 1)
+row = db.execute("SELECT id FROM rooms WHERE id = ?", (sys.argv[2],)).fetchone()
+raise SystemExit(0 if row else 1)
 PY
 then
-  echo "LỖI: room '$ROOM' không có trong $CHAT/rooms.json — xem tên room đúng: team-chat read --last 5." >&2
+  echo "LỖI: room '$ROOM' không có trong team-chat.db — xem tên room đúng: team-chat read --last 5." >&2
   exit 1
 fi
 
 OUT="$CHAT/context/$ROOM.md"
 mkdir -p "$CHAT/context"
 
-python3 - "$CHAT" "$ROOM" "$OUT" <<'PY'
-import datetime, json, os, sys
+python3 - "$DB" "$CHAT" "$ROOM" "$OUT" <<'PY'
+import datetime, json, os, sqlite3, sys
 
-chat, room, out_path = sys.argv[1], sys.argv[2], sys.argv[3]
+db_path, chat, room, out_path = sys.argv[1:5]
 now = datetime.datetime.now().strftime("%d/%m %H:%M")
 lines = [f"# Context pack — #{room}", f"_(team-context sinh {now} — đọc thứ tự từ trên xuống)_", ""]
 
-# 1. Room state (rooms.json) — linearIssue là field mới, đọc optional.
+db = sqlite3.connect(db_path, timeout=5)
+db.execute("PRAGMA busy_timeout=5000")
+
+# 1. Room state (DB rooms) — linearIssue/mindmap sống trong meta JSON, đọc optional.
 info = {}
-try:
-    reg = json.load(open(os.path.join(chat, "rooms.json"), encoding="utf-8"))
-    if isinstance(reg.get(room), dict):
-        info = reg[room]
-except Exception:
-    pass
-lines.append("## 1. Room state (rooms.json)")
+row = db.execute("SELECT worktree, status, feature, repo, meta, created_at FROM rooms WHERE id = ?", (room,)).fetchone()
+if row:
+    wt, status, feature, repo, meta_raw, created_at = row
+    try: meta = json.loads(meta_raw or "{}")
+    except Exception: meta = {}
+    info = {**meta, "worktree": wt or meta.get("worktree"), "status": status,
+            "feature": feature or meta.get("feature"), "repo": repo or meta.get("repo")}
+lines.append("## 1. Room state (team-chat.db rooms)")
 if info:
     for f in ("feature", "repo", "status", "worktree", "mindmap"):
         lines.append(f"- {f}: {info.get(f) or '(trống)'}")
@@ -79,14 +100,15 @@ else:
     lines.append("(trống)")
 lines.append("")
 
-# 2. Worker đang sống của room (.workers.json).
-lines.append("## 2. Worker đang sống (.workers.json)")
-try:
-    workers = json.load(open(os.path.join(chat, ".workers.json"), encoding="utf-8"))
-except Exception:
-    workers = {}
-mine = [(k, v) for k, v in workers.items()
-        if isinstance(v, dict) and v.get("room") == room]
+# 2. Worker đang sống của room (DB workers).
+lines.append("## 2. Worker đang sống (team-chat.db workers)")
+mine = []
+others = {}
+for pane, name, wroom, task in db.execute("SELECT pane, name, room, task FROM workers").fetchall():
+    if wroom == room:
+        mine.append((pane, {"name": name, "task": task}))
+    elif wroom and wroom not in (room, "general"):
+        others.setdefault(wroom, []).append(pane)
 if mine:
     for handle, w in mine:
         task = f" · task {w['task']}" if w.get("task") else ""
@@ -95,27 +117,19 @@ else:
     lines.append("(trống)")
 # B (Wakii 08/11): REG dùng chung các captain session — cảnh báo room khác còn
 # giữ pane sống thay vì im lặng (tránh Captain nhìn nhầm pane room khác).
+import subprocess
 try:
-    import subprocess
     _out = subprocess.run([os.environ.get("ORCA_BIN", "orca"), "terminal", "list", "--json"],
                           capture_output=True, text=True, timeout=15).stdout
     _live = {t.get("handle") for t in json.loads(_out).get("result", {}).get("terminals", [])}
 except Exception:
     _live = None
-other = {}
-for k, v in workers.items():
-    if not isinstance(v, dict):
-        continue
-    r = v.get("room")
-    if not r or r == room or r == "general":
-        continue
-    if _live is not None and k not in _live:
-        continue
-    other[r] = other.get(r, 0) + 1
-if other:
+if others:
     lines.append("")
-    for r, n in sorted(other.items()):
-        lines.append(f"⚠ room #{r} đang giữ {n} pane — KHÔNG phải của room này (REG dùng chung)")
+    for r, panes in sorted(others.items()):
+        alive = [p for p in panes if _live is None or p in _live]
+        if alive:
+            lines.append(f"⚠ room #{r} đang giữ {len(alive)} pane — KHÔNG phải của room này (REG dùng chung)")
 lines.append("")
 
 # 3. Journal — 25 dòng cuối + open items còn mở (liệt kê).
@@ -138,23 +152,19 @@ lines.append(f"**Open items còn mở: {len(open_items)}**")
 lines.extend(open_items or ["(không có)"])
 lines.append("")
 
-# 4. 15 tin cuối của room trên bus chat.
-lines.append(f"## 4. Chat — 15 tin cuối #{room} (team-chat.jsonl)")
+# 4. 15 tin cuối của room trên bus chat (DB messages).
+lines.append(f"## 4. Chat — 15 tin cuối #{room} (team-chat.db)")
 msgs = []
-try:
-    with open(os.path.join(chat, "team-chat.jsonl"), encoding="utf-8") as f:
-        for raw in f:
-            try:
-                m = json.loads(raw)
-            except Exception:
-                continue
-            if m.get("channel") == room:
-                msgs.append(m)
-except FileNotFoundError:
-    pass
+for ts, sender, role, payload in db.execute(
+        "SELECT ts, sender, role, payload FROM messages WHERE room = ? ORDER BY ts DESC, id DESC LIMIT 15",
+        (room,)).fetchall():
+    try: text = json.loads(payload).get("text", "")
+    except Exception: text = ""
+    msgs.append({"at": ts, "from": sender, "role": role, "text": text})
+msgs.reverse()
 if msgs:
     ts = datetime.datetime.fromtimestamp
-    for m in msgs[-15:]:
+    for m in msgs:
         t = ts(m.get("at", 0) / 1000).strftime("%H:%M")
         text = " ".join(str(m.get("text", "")).split())[:120]
         lines.append(f"{t} {m.get('from', '?')}({m.get('role', '?')}): {text}")

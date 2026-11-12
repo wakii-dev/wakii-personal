@@ -2,7 +2,7 @@
 // + notify kit-blocked. Layer L2: kit-bins ← story-prompts ← kit-manifest.
 import { readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { computeKitHash, guardLog, truncateReason } from './kit-bins.mjs'
+import { computeKitHash, guardLog, hasKitGuardLogger, truncateReason } from './kit-bins.mjs'
 import { SKILL } from './story-prompts.mjs'
 
 const KIT_ENTRY_TYPES = ['skill', 'agent', 'bin']
@@ -109,7 +109,7 @@ function notifyKitBlocked(orca, summary) {
   const body = full.length > 400 ? `${full.slice(0, 397)}…` : full
   Promise.resolve()
     .then(() => orca.host.call('notifications.show', { title: 'story-team-kit', body }))
-    .catch(() => { if (!guardLogSink) { try { orca.log(body) } catch { /* không còn kênh nào */ } } })
+    .catch(() => { if (!hasKitGuardLogger()) { try { orca.log(body) } catch { /* không còn kênh nào */ } } })
 }
 
 // ---- Story hooks auto-install (SF-2 GH-26) --------------------------------

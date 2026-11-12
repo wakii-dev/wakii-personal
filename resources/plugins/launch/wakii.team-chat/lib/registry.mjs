@@ -10,7 +10,7 @@ import { chatDir, homeDir } from './bus.mjs'
 import { collectTeamChatFromRooms } from './wakii-team-chat-config.mjs'
 import { checkProviderAvailability } from './provider-availability.mjs'
 import { setupWorkspaceSymlinks } from './setup-workspace-symlinks.mjs'
-import { withTeamDbVal, loadRoomsDb, loadWorkersDb } from './team-db.mjs'
+import { withTeamDb, withTeamDbVal, loadRoomsDb, loadWorkersDb } from './team-db.mjs'
 
 // Factory nhận `orca` (capability-gated host API) — closures từng là biến
 // trong activate(); tách module phải nhận host qua tham số tường minh.
@@ -139,7 +139,8 @@ export function createRegistry(orca) {
   let projectsAt = 0
   const publishProjects = async () => {
     try {
-      if (Date.now() - projectsAt < 60000) return
+      orca.log('[DEBUG-select] publishProjects chạy — throttle-gate kiểm tra (projectsAt=' + (Date.now() - projectsAt) + 'ms trước)')
+      if (Date.now() - projectsAt < 60000) { orca.log('[DEBUG-select] BỎ vì throttle 60s — focus mới CHƯA được đọc'); return }
       projectsAt = Date.now()
       const out = await new Promise((res) => execFileCb(orcaBin(), ['worktree', 'list', '--json'], { timeout: 15000 }, (e, o) => res(e ? '' : o)))
       if (!out) return
@@ -163,11 +164,17 @@ export function createRegistry(orca) {
       // CEO đang focus, không phải terminal "ồn nhất".
       try {
         const ctx = await orca.host.call('workspace.readContext').catch(() => null)
+        // ft: terminal ĐANG focus do app chọn — chỉ có {id, title?}. Match theo
+        // id/handle (so handle === object luôn false → rơi fallback output-mới-nhất
+        // → currentPath sai worktree, bug 10/11 room load nhầm).
         const ft = ctx && ctx.value && Array.isArray(ctx.value.terminals) && ctx.value.terminals[0]
-        if (ft) {
+        const ftId = ft && (ft.id || ft)
+        if (ftId) {
           const tOut2 = await new Promise((res) => execFileCb(orcaBin(), ['terminal', 'list', '--json'], { timeout: 15000 }, (e, o) => res(e ? '' : o)))
           if (tOut2) {
-            const t2 = JSON.parse(tOut2).result.terminals.find((x) => x.handle === ft.handle || x.handle === ft)
+            const terms = JSON.parse(tOut2).result.terminals
+            const t2 = terms.find((x) => x.handle === ftId || x.id === ftId) ||
+              terms.find((x) => ft.title && x.title === ft.title)
             const w2 = t2 && String(t2.worktreePath || '').replace(/\\/g, '/')
             if (w2) {
               const m2 = w2.match(/\/workspaces\/([^/]+)\//)
@@ -278,6 +285,11 @@ export function createRegistry(orca) {
     } catch { return '' }
   }
 
+  // workspace.changed → tick ngay nhưng publishProjects throttle 60s nuốt mất
+  // lần publish đầu → currentPath mới chạm panel trễ cả phút. Reset để tick
+  // event publish được projects (focus mới) ngay.
+  const resetProjectsThrottle = () => { projectsAt = 0 }
+
   return {
     mirrorRoster,
     livePanes,
@@ -289,5 +301,6 @@ export function createRegistry(orca) {
     publishProviders,
     publishWorkers,
     resolveRoomWorktree,
+    resetProjectsThrottle,
   }
 }

@@ -16,7 +16,7 @@
 // kit-rehash-check (import computeKitHash từ main.mjs).
 import { execFile as execFileCb } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { readFile, writeFile, mkdir, stat, realpath } from 'node:fs/promises'
+import { readFile, mkdir, stat, realpath } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 import { orcaBin, winBashBin } from './lib/orca-cli-bin.mjs'
 import { homeDir, chatDir, appendLine } from './lib/bus.mjs'
@@ -25,7 +25,7 @@ import { claudeRoot, resolveClaudePath } from './lib/claude-root.mjs'
 import { linearState } from './kit/lib/linear-state.mjs'
 import { parseMindmap } from './kit/lib/mindmap-parse.mjs'
 import { createRegistry } from './lib/registry.mjs'
-import { withTeamDb, loadRoomsDb, saveRoomsDb, loadWorkersDb, saveWorkersDb, deleteRoomMessages } from './lib/team-db.mjs'
+import { withTeamDb, loadRoomsDb, saveRoomsDb, loadWorkersDb, saveWorkersDb, deleteRoomMessages, ensureRoom, insertMessage, setTeamDbLogger, defaultDbPath } from './lib/team-db.mjs'
 import { createWake } from './lib/wake.mjs'
 import { createSupervisor } from './lib/supervisor.mjs'
 import { createRouter } from './lib/router.mjs'
@@ -48,6 +48,8 @@ export default function activate(orca) {
     if (orca.events && typeof orca.events.on === 'function') {
       orca.events.on('workspace.changed', () => {
         orca.log('[team-chat] workspace.changed event received')
+        resetProjectsThrottle() // publish focus mới ngay — panel auto-follow được trong tick đầu
+        lastRoomsSyncAt = 0 // worktree mới chọn được sync room ngay, không chờ 60s
         void tick()
       })
     }
@@ -128,14 +130,22 @@ export default function activate(orca) {
     publishProviders,
     publishWorkers,
     resolveRoomWorktree,
+    resetProjectsThrottle,
   } = createRegistry(orca)
   const { wakeCaptainFor } = createWake(orca, { resolveRoomWorktree, invalidateAliveCache })
-  const { captainSupervisor, watchWorkers } = createSupervisor(orca, { appendLine, wakeCaptainFor })
-  const { captainAck, captainRoute } = createRouter(orca, { appendLine, captainEntries, livePanes, wakeCaptainFor })
+  const { captainSupervisor, watchWorkers } = createSupervisor(orca, { appendLine })
+  const { captainAck, captainRoute } = createRouter(orca, { appendLine, captainEntries, livePanes })
 
   let lastSendAt = 0
   let lastTailLen = -1
   let lastTailSig = ''
+  let lastRoomsSig = ''
+  let lastRoomsSyncAt = 0
+  let roomsEmptyLogged = false
+  let roomsPubLogged = false
+  let roomsPubHadValue = false
+  let roomsTickLogged = 0
+  let roomsSigLastLogged = ''
   let lastPageResSig = ''
   // Captain luôn online (Wakii ruling 1/11): poller là router — mọi tin của
   // Owner/@captain được ACK ngay vào room + chuyển tiếp vào terminal Captain
@@ -146,7 +156,6 @@ export default function activate(orca) {
   let lastOwnerCommandAt = 0
   let stalledNotified = false
   let lastCaptainSig = ''
-  let roomListSeen = []
   // Room info evidence (Wakii 07/11 — F): Captain ghi ~/.claude/chat/room-info/<room>.json
   // (format kit/lib/room-info.mjs công bố — đọc tolerant: ảnh mới nhất lấy
   // screenshot.path hoặc latestMedia[0], đường ~ mở rộng về home). Panel không
@@ -225,7 +234,7 @@ export default function activate(orca) {
   // Room status C/D/E (lane UI 08/11): slot 'team.chat.roomStatus' — (c) linear
   // (kit/lib/linear-state — fail-open; lib chỉ cache thành công nên throttle tự
   // 60s tránh spawn mỗi tick khi Linear lỗi), (d) mindmap (kit/lib/mindmap-parse —
-  // path rooms.json meta, tương đối ghép worktree room), (e) tcGate (room-info
+  // path rooms meta DB, tương đối ghép worktree room), (e) tcGate (room-info
   // JSON). Slot media 'team.chat.roomInfo' ở trên giữ nguyên.
   const roomStatusState = { lastSig: '', linearTry: {} }
   const linearIdentifierOf = (v) => {
@@ -282,6 +291,12 @@ export default function activate(orca) {
           && typeof req.text === 'string' && req.text.trim()) {
         lastSendAt = req.at
         await appendLine({ from: req.from, role: req.role, channel: req.channel, text: req.text })
+        // DB-only cutover (CEO 10/11): tail đọc từ DB — tin panel phải INSERT vào
+        // messages ngay, không chỉ JSONL (nếu không CEO gõ xong không thấy tin).
+        withTeamDb((db) => {
+          ensureRoom(db, req.channel)
+          insertMessage(db, { room: req.channel, from: req.from || 'owner', role: req.role || 'owner', text: req.text, at: req.at })
+        })
         await orca.host.call('storage.set', { key: 'team.chat.send', value: null }).catch(() => {})
       }
       // Wake Captain từ panel settings: spawn terminal claude gắn worktree của room.
@@ -295,7 +310,7 @@ export default function activate(orca) {
         const room = ccReq.room || 'general'
         orca.log('[wake] nhận lệnh wake room=' + room)
         if (ccReq.action !== 'wake') {
-          // Adopt/release điều phối file thuần (.workers.json) — không cần spawn:
+          // Adopt/release điều phối registration thuần (DB workers) — không cần spawn:
           // Wakii chọn terminal đang sống làm Captain, hoặc gỡ Captain hiện tại.
           void (async () => {
             try {
@@ -309,7 +324,7 @@ export default function activate(orca) {
                 try {
                   const rooms = await loadRooms()
                   wt = (rooms[room] && rooms[room].worktree) || ''
-                } catch { /* rooms.json chưa có */ }
+                } catch { /* rooms DB chưa có */ }
                 reg[ccReq.pane] = { name: 'captain', worktree: wt, task: '', run: '', repo: 'team', room, at: Date.now() }
                 note = '🤝 Captain mới #' + room + ': ' + ccReq.pane + (wt ? ' — worktree ' + wt : '')
                 // GỬI BRIEF vào terminal (Wakii bug 3/11: adopt chỉ đăng ký mà
@@ -330,6 +345,9 @@ export default function activate(orca) {
           return
         }
         void (async () => {
+          // Kết quả 🔔 phải hiện NGAY trong room: notification hệ thống dễ bị
+          // tắt/Focus che → CEO bấm xong tưởng nút chết.
+          const say = (text) => appendLine({ from: 'system', role: 'system', channel: room, text }).catch(() => {})
           try {
             // Alive-check (registration + terminal list — floating terminal CÓ
             // trong unscoped terminal list): Captain còn sống → no-op.
@@ -338,6 +356,7 @@ export default function activate(orca) {
             const alive = entries.find((c) => c.room === room && live.has(c.pane))
             if (alive) {
               orca.log('[wake] captain #' + room + ' còn sống (' + alive.pane + ') — no-op')
+              say('🔔 Captain #' + room + ' đang online — không spawn thêm.')
               await orca.host.call('notifications.show', {
                 title: 'Wakii Team — Captain đang online',
                 body: 'Captain #' + room + ' còn sống — không spawn thêm.'
@@ -346,24 +365,34 @@ export default function activate(orca) {
             }
             const r = await wakeCaptainFor(room)
             if (!r) {
+              say('🔔 Captain #' + room + ' đang được đánh thức — bỏ qua lệnh trùng.')
               await orca.host.call('notifications.show', {
                 title: 'Wakii Team — đang đánh thức',
                 body: 'Captain #' + room + ' đang được đánh thức — bỏ qua lệnh trùng.'
               }).catch(() => {})
               return
             }
+            if (r.error) {
+              say('⚠ 🔔 Đánh thức Captain #' + room + ' THẤT BẠI (worktree ' + r.wt + '): ' + r.error)
+              return
+            }
             if (r.floating) {
+              say('🔔 Đã đánh thức Captain #' + room + ' trong Floating Workspace — chờ captain ACK (~1 phút).')
               await orca.host.call('notifications.show', {
                 title: 'Wakii Team — Captain đã online',
                 body: 'Captain #' + room + ' nổi trong Floating Workspace (room không worktree) — không cần kéo tay.'
               }).catch(() => {})
             } else {
+              say('🔔 Đã đánh thức Captain #' + room + ' trong worktree ' + r.wt + ' — chờ captain ACK (~1 phút).')
               await orca.host.call('notifications.show', {
                 title: 'Wakii Team — Captain đã online',
                 body: 'Terminal Captain gắn worktree ' + r.wt + ' (room #' + room + '). Kéo tab vào floating workspace nếu muốn — router theo handle.'
               }).catch(() => {})
             }
-          } catch (e) { orca.log('[wake] lỗi: ' + ((e && e.message) || e)) }
+          } catch (e) {
+            orca.log('[wake] lỗi: ' + ((e && e.message) || e))
+            say('⚠ 🔔 Đánh thức Captain #' + room + ' lỗi: ' + ((e && e.message) || e))
+          }
         })()
         await orca.host.call('storage.set', { key: 'team.chat.captainCmd', value: null }).catch(() => {})
       }
@@ -454,10 +483,10 @@ export default function activate(orca) {
             if (rooms[rcReq.room]) rooms[rcReq.room].status = rcReq.action === 'close' ? 'closed' : 'open'
             await saveRooms(rooms)
           } else if (rcReq.action === 'delete') {
-            if (rooms[rcReq.room]) {
-              rooms[rcReq.room].status = 'deleted'
-              rooms[rcReq.room].deletedAt = Date.now()
-            }
+            // CEO 10/11: xoá room = XOÁ HOÀN TOÀN — xoá messages + xoá row room
+            // (không soft-delete), rồi close settings panel phía panel tự làm.
+            withTeamDb((db) => deleteRoomHard(db, rcReq.room))
+            delete rooms[rcReq.room]
             await saveRooms(rooms)
           } else if (rcReq.action === 'purgeMessages') {
             withTeamDb((db) => deleteRoomMessages(db, rcReq.room))
@@ -487,6 +516,9 @@ export default function activate(orca) {
           lastTailLen = -1
         }
       } catch { /* best-effort */ }
+      // planRoomSync BỎ (CEO 10/11): room chỉ tạo khi CEO tạo tường minh
+      // (Create Team Room / ＋) — không tự sweep worktree → room.
+      // lastRoomsSyncAt giữ để không vỡ state các seam khác.
       // readTail trong try riêng (3/11: error từ router/send nuốt block →
       // tail không update → Wakii không send/nhận được chat)
       let tail = []
@@ -499,35 +531,68 @@ export default function activate(orca) {
         lastTailSig = lastSig
         // log thay vì nuốt (bug 8/11: tail vượt cap slot 256KB bị host từ chối
         // âm thầm suốt 4 tiếng, panel đứng hình không ai biết tại sao)
-        await orca.host.call('storage.set', { key: 'team.chat.tail', value: tail }).catch((e) => orca.log('[tail] publish bị host từ chối: ' + ((e && (e.message || e.error || e)) || e)))
-        // Room list cho panel tabs: registry (rooms.json) + mọi channel từng
-        // xuất hiện trong tail (room tự phát vẫn hiện tab).
-        let rooms = {}
-        try {
-          rooms = await loadRooms()
-        } catch { /* chưa có registry */ }
-        const seen = new Map()
-        for (const line of tail) {
-          try {
-            const m = JSON.parse(line)
-            if (m.channel) seen.set(m.channel, (seen.get(m.channel) || 0) + 1)
-          } catch { /* skip dòng hỏng */ }
+        await orca.host.call('storage.set', { key: 'team.chat.tail', value: JSON.parse(JSON.stringify(tail)) }).catch((e) => orca.log('[tail] publish bị host từ chối: ' + ((e && (e.message || e.error || e)) || e)))
+      }
+      // Room list cho panel tabs: DB rooms + mọi channel trong tail — publish
+      // theo sig RIÊNG (bug 10/11: slot team.chat.rooms stale sau restart vì
+      // rooms đổi khi tail đứng im). Chạy ngay tick đầu (list rỗng vẫn publish).
+      let rooms = {}
+      let roomsLoadOk = false
+      try {
+        rooms = await loadRooms()
+        roomsLoadOk = true
+        if (!Object.keys(rooms).length && !roomsEmptyLogged) {
+          roomsEmptyLogged = true
+          orca.log('[rooms] loadRooms trả rỗng — db=' + defaultDbPath() + ' (DB thật rỗng hay đọc nhầm file, soi log [team-db] FAIL)')
         }
-        const list = [...new Set([...Object.keys(rooms), ...seen.keys()])]
-          .filter((c) => c === 'general'
-            ? !(rooms[c] && rooms[c].status === 'deleted')
-            : rooms[c] && rooms[c].status === 'open') // tab chỉ cho room mở + general; channel lạ không tạo tab (tin còn trong log)
-          .map((c) => ({
-            id: c,
-            status: rooms[c] ? rooms[c].status : 'open',
-            feature: rooms[c] ? rooms[c].feature : null,
-            run: rooms[c] ? rooms[c].run : null,
-            meta: rooms[c] || null,
-            msgs: seen.get(c) || 0,
-            lastAt: Math.max(...tail.filter((l) => { try { return JSON.parse(l).channel === c } catch { return false } }).map((l) => { try { return JSON.parse(l).at } catch { return 0 } }), 0)
-          }))
-          .sort((a, b) => (a.id === 'general' ? -1 : b.id === 'general' ? 1 : b.lastAt - a.lastAt))
-        await orca.host.call('storage.set', { key: 'team.chat.rooms', value: list }).catch(() => {})
+      } catch (e) {
+        roomsLoadOk = false
+        orca.log('[rooms] loadRooms lỗi: ' + ((e && e.message) || e))
+      }
+      const seen = new Map()
+      for (const line of tail) {
+        try {
+          const m = JSON.parse(line)
+          if (m.channel) seen.set(m.channel, (seen.get(m.channel) || 0) + 1)
+        } catch { /* skip dòng hỏng */ }
+      }
+      const list = [...new Set([...Object.keys(rooms), ...seen.keys()])]
+        .filter((c) => c === 'general'
+          ? !(rooms[c] && rooms[c].status === 'deleted')
+          : rooms[c] && rooms[c].status === 'open') // tab chỉ cho room mở + general; channel lạ không tạo tab (tin còn trong log)
+        .map((c) => ({
+          id: c,
+          status: rooms[c] ? rooms[c].status : 'open',
+          feature: rooms[c] ? rooms[c].feature : null,
+          run: rooms[c] ? rooms[c].run : null,
+          meta: rooms[c] || null,
+          msgs: seen.get(c) || 0,
+          lastAt: Math.max(...tail.filter((l) => { try { return JSON.parse(l).channel === c } catch { return false } }).map((l) => { try { return JSON.parse(l).at } catch { return 0 } }), 0)
+        }))
+        .sort((a, b) => (a.id === 'general' ? -1 : b.id === 'general' ? 1 : b.lastAt - a.lastAt))
+      {
+        // Debug publish gate (blocker 11/11): 3 tick đầu + khi gate đổi — thấy
+        // rooms nguồn nào, sig gì, vì sao publish/nhảy cóc.
+        if (roomsTickLogged < 3 || roomsSigLastLogged !== JSON.stringify(list)) {
+          roomsTickLogged++
+          roomsSigLastLogged = JSON.stringify(list)
+          orca.log('[rooms] tick ' + roomsTickLogged + ': roomsDB=' + Object.keys(rooms).length + ' ok=' + roomsLoadOk + ' tail=' + tail.length + ' list=' + list.length + ' sig=' + (roomsSigLastLogged.slice(0, 40)) + ' last=' + (lastRoomsSig.slice(0, 40)) + ' hadValue=' + roomsPubHadValue)
+        }
+        if (!roomsLoadOk && roomsPubHadValue) {
+          // loadRooms lỗi — GIỮ slot tốt cuối, không publish list cụt đè panel
+          orca.log('[rooms] skip publish — loadRooms lỗi, giữ slot tốt cuối')
+        } else {
+          const roomsSig = JSON.stringify(list)
+          if (roomsSig !== lastRoomsSig) {
+            lastRoomsSig = roomsSig
+            if (!roomsPubLogged) {
+              roomsPubLogged = true
+              roomsPubHadValue = list.length > 0
+              orca.log('[rooms] publish đầu — dbPath=' + defaultDbPath() + ' rooms từ DB=' + Object.keys(rooms).length + ' list=' + list.length + ' wt=' + list.filter((r) => r.meta && r.meta.worktree).length)
+            }
+            await orca.host.call('storage.set', { key: 'team.chat.rooms', value: JSON.parse(JSON.stringify(list)) }).catch((e) => orca.log('[rooms] publish bị từ chối: ' + ((e && (e.message || e.error || e)) || e)))
+          }
+        }
       }
       // Infinite scroll (task_a7745e794602): panel ghi pageReq {sig, channel, before}
       // → publish trang tin cũ vào pageRes (1 res/req — req cũ không lặp lại).
@@ -545,8 +610,10 @@ export default function activate(orca) {
       void publishProviders()
       void publishWorkers()
       void publishMindmaps().catch(() => {})
-      void watchWorkers().catch(() => {})
-      void captainSupervisor().catch(() => {})
+      void watchWorkers().catch((e) => orca.log('[watchdog] lỗi tick: ' + ((e && e.message) || e)))
+      // Spawn fail KHÔNG được giết tick (publish slots cùng tick phải vẫn chạy) —
+      // captainSupervisor có try/catch trong; catch ngoài chỉ log thay vì nuốt câm.
+      void captainSupervisor().catch((e) => orca.log('[captain-supervisor] lỗi tick: ' + ((e && e.message) || e)))
       // Captain status cho settings panel: theo TỪNG room (room = worktree + captain trực).
       // Room-set tự tính mỗi tick (registry + kênh trong tail) — không phụ thuộc
       // biến chỉ cập nhật khi tail đổi (bug settings 🔴 dù captain online).
@@ -601,6 +668,7 @@ export default function activate(orca) {
     } catch { /* chat là best-effort — không chặn activate */ }
   }
   orca.log('wakii.team-chat activate: tick đầu…')
+  setTeamDbLogger((m) => orca.log(m)) // init/read DB fail log ra plugin logs — hết swallow câm (blocker DONE 10/11)
   void tick().catch((e) => orca.log('wakii.team-chat tick đầu LỖI: ' + ((e && e.stack) || e)))
   const chatTimer = setInterval(() => {
     tick().catch((e) => orca.log('wakii.team-chat tick LỖI (bỏ qua, tick kế tiếp): ' + ((e && e.stack) || e)))

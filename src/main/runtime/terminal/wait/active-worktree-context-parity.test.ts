@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 vi.mock('electron', () => {
   const ipcMain = {
@@ -20,6 +20,8 @@ vi.mock('electron', () => {
 })
 
 import { OrcaRuntimeService } from '../../orca-runtime'
+import { setRuntimeDesktopSurface } from '../../construction/runtime-desktop-surface'
+import type { RuntimeSyncedTab } from '../../../../shared/runtime-session-contracts'
 import type { ExecutionHostId } from '../../../../shared/execution-host'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
 import type { ProjectGroup } from '../../../../shared/project-group-types'
@@ -245,5 +247,61 @@ describe('active workspace context for a focused desktop-catalog workspace (real
     await expect(runtime.resolveActiveWorktreeContext()).resolves.toMatchObject({
       path: '/srv/runtime:env-1'
     })
+  })
+})
+
+/** Focus wiring for the graph-fallback gate: null models a surface that cannot tell. */
+function wireFocus(focused: boolean | null): void {
+  setRuntimeDesktopSurface({
+    showNotification: () => false,
+    findWindowById: () => null,
+    onIpc: () => {},
+    removeIpcListener: () => {},
+    isMainWindowFocused: () => focused
+  })
+}
+
+function graphTab(id: string, worktreeId: string): RuntimeSyncedTab {
+  return { tabId: id, worktreeId, title: id, activeLeafId: `${id}-leaf`, layout: null }
+}
+
+function runtimeWithGraph(session: Session, tabs: RuntimeSyncedTab[]): OrcaRuntimeService {
+  const runtime = runtimeFor(session)
+  runtime.syncWindowGraph(1, { tabs, leaves: [] })
+  return runtime
+}
+
+describe('focus-gated graph fallback for an empty session focus', () => {
+  const MAIN = () => `${REPO_ID}::${repoPath}`
+  const LINKED = () => `${REPO_ID}::${linkedPath}`
+
+  afterEach(() => {
+    setRuntimeDesktopSurface(null)
+  })
+
+  it('a focused window answers from its graph tabs', async () => {
+    wireFocus(true)
+    await expect(
+      runtimeWithGraph({}, [graphTab('linked-tab', LINKED())]).resolveActiveWorktreeContext()
+    ).resolves.toMatchObject({ worktreeId: LINKED() })
+  })
+
+  it('a background app keeps the session focus and never guesses a graph tab', async () => {
+    wireFocus(false)
+    await expect(
+      runtimeWithGraph(focused(MAIN(), 'local'), [
+        graphTab('linked-tab', LINKED())
+      ]).resolveActiveWorktreeContext()
+    ).resolves.toMatchObject({ worktreeId: MAIN() })
+    await expect(
+      runtimeWithGraph({}, [graphTab('linked-tab', LINKED())]).resolveActiveWorktreeContext()
+    ).resolves.toBeNull()
+  })
+
+  it('a surface without a focus answer also refuses to guess (fail-safe, unlike notifications)', async () => {
+    wireFocus(null)
+    await expect(
+      runtimeWithGraph({}, [graphTab('linked-tab', LINKED())]).resolveActiveWorktreeContext()
+    ).resolves.toBeNull()
   })
 })

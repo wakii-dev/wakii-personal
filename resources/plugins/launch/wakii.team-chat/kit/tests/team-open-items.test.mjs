@@ -1,41 +1,58 @@
 #!/usr/bin/env node
-// FI-96 SF-B — team-chat open-items: quét bus + rooms.json + .workers.json + events,
+// FI-96 SF-B — team-chat open-items: quét DB (messages + workers + events + rooms),
 // in open items theo thứ tự xử lý (①lost ②hỏi/blocked ③unack ④undone), mỗi item có "next:".
+// DB-only (CEO 10/11): seed qua team-chat.db — hết bus/rooms/.workers/events JSON.
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync, mkdirSync, chmodSync } from 'node:fs'
+import { mkdtempSync, writeFileSync, chmodSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { DatabaseSync } from 'node:sqlite'
 
-const BIN = join(dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'team-chat')
+const HERE = dirname(fileURLToPath(import.meta.url))
+const BIN = join(HERE, '..', 'bin', 'team-chat')
 const root = mkdtempSync(join(tmpdir(), 'tc-open-items-'))
-const chatDir = join(root, '.claude', 'chat')
-mkdirSync(chatDir, { recursive: true })
+const appData = join(root, 'appdata')
+const dbPath = join(appData, 'team-chat', 'team-chat.db')
+const { initTeamDb } = await import(join(HERE, '..', '..', 'lib', 'team-db.mjs'))
 
 const now = Date.now()
 const T = (minAgo) => now - minAgo * 60000
-const msg = (at, from, role, text, channel = 'alpha') =>
-  JSON.stringify({ at: T(at), from, role, channel, text })
 const stubTerms = join(root, 'terms.json')
 
 const stubOrca = join(root, 'orca-stub.sh')
 writeFileSync(stubOrca, '#!/bin/bash\nif [ "$2" = list ]; then cat "$STUB_TERMS"; else exit 3; fi\n')
 chmodSync(stubOrca, 0o755)
 
-function scenario({ bus = [], reg = {}, rooms = {}, events = [], terms = [], rawTerms = null, channel = ['open-items', '--channel', 'alpha'] }) {
+function scenario({ rooms = {}, workers = {}, msgs = [], events = [], terms = [], rawTerms = null, channel = ['open-items', '--channel', 'alpha'] }) {
+  for (const suffix of ['', '-wal', '-shm']) { try { rmSync(dbPath + suffix, { force: true }) } catch { /* chưa có */ } }
+  initTeamDb(dbPath)
+  const db = new DatabaseSync(dbPath)
+  for (const [id, r] of Object.entries(rooms)) {
+    db.prepare("INSERT INTO rooms (id, status, created_at) VALUES (?, ?, ?)").run(id, r.status || 'open', r.createdAt ?? T(60))
+  }
+  for (const [pane, w] of Object.entries(workers)) {
+    db.prepare("INSERT INTO workers (pane, name, room, task, run, hired_at) VALUES (?, ?, ?, ?, ?, ?)")
+      .run(pane, w.name, w.room || 'general', w.task ?? null, w.run ?? null, w.at ?? T(10))
+  }
+  for (const m of msgs) {
+    db.prepare("INSERT INTO messages (room, sender, role, kind, payload, ts) VALUES (?, ?, ?, 'text', ?, ?)")
+      .run(m.channel || 'alpha', m.from, m.role, JSON.stringify({ text: m.text }), m.at)
+  }
+  for (const ev of events) {
+    db.prepare("INSERT INTO events (kind, room, pane, payload, event_id, ts) VALUES (?, ?, NULL, ?, ?, ?)")
+      .run(ev.kind, ev.repoId, JSON.stringify(ev), ev.id, ev.at)
+  }
+  db.close()
   writeFileSync(stubTerms, rawTerms ?? JSON.stringify({ result: { terminals: terms.map((h) => ({ handle: h })) } }))
-  writeFileSync(join(chatDir, 'rooms.json'), JSON.stringify(rooms))
-  writeFileSync(join(chatDir, '.workers.json'), JSON.stringify(reg))
-  if (events.length) writeFileSync(join(root, 'events.jsonl'), events.join('\n') + '\n')
-  if (bus.length) writeFileSync(join(root, 'bus.jsonl'), bus.join('\n') + '\n')
-  return spawnSync('bash', [BIN, ...channel], {
+  const r = spawnSync('bash', [BIN, ...channel], {
     encoding: 'utf8',
     env: {
       ...process.env, HOME: root, STUB_TERMS: stubTerms, ORCA_BIN: stubOrca,
-      TEAM_CHAT_LOG: join(root, 'bus.jsonl'), TEAM_WORKERS_REG: join(chatDir, '.workers.json'),
-      TEAM_EVENTS_LOG: join(root, 'events.jsonl'), PYTHONUTF8: '1',
+      ORCA_APP_DATA: appData, PYTHONUTF8: '1',
     },
   })
+  return r
 }
 
 const roomsBase = { alpha: { status: 'open', createdAt: T(60) }, beta: { status: 'open', createdAt: T(59) } }
@@ -44,17 +61,17 @@ const roomsBase = { alpha: { status: 'open', createdAt: T(60) }, beta: { status:
 //      theo timestamp: tin owner sau chip "chạm" chip, nên chip + UNACK không cùng hiện) ──
 const r1 = scenario({
   rooms: roomsBase,
-  bus: [
-    msg(50, 'smith', 'worker', 'DONE t1 — ① xong ② test ③ evidence'), // worker đã DONE — nhiễu
-    msg(40, 'ceo', 'owner', 'bắt đầu gói A'), // ACKed bởi worker T(35) — nhiễu
-    msg(35, 'smith', 'worker', 'ok nhận gói A'),
-    msg(28, 'vic', 'worker', '[HỎI] chip đã được captain trả lời'), // captain T(26) trả lời — nhiễu
-    msg(26, 'captain', 'captain', 'chip đó chọn (a)'),
-    msg(20, 'vic', 'worker', 'BLOCKED gate không mở được'), // ② BLOCKED chưa trả lời
-    msg(15, 'kate', 'worker', '[HỎI] chọn (a) hay (b)?'), // ② HỎI chưa trả lời
-    '{dòng hỏng\n', // bus hỏng không được làm chết lệnh
+  msgs: [
+    { at: T(50), from: 'smith', role: 'worker', text: 'DONE t1 — ① xong ② test ③ evidence' }, // worker đã DONE — nhiễu
+    { at: T(40), from: 'ceo', role: 'owner', text: 'bắt đầu gói A' }, // ACKed bởi worker T(35) — nhiễu
+    { at: T(35), from: 'smith', role: 'worker', text: 'ok nhận gói A' },
+    { at: T(28), from: 'vic', role: 'worker', text: '[HỎI] chip đã được captain trả lời' }, // captain T(26) trả lời — nhiễu
+    { at: T(26), from: 'captain', role: 'captain', text: 'chip đó chọn (a)' },
+    { at: T(20), from: 'vic', role: 'worker', text: 'BLOCKED gate không mở được' }, // ② BLOCKED chưa trả lời
+    { at: T(15), from: 'kate', role: 'worker', text: '[HỎI] chọn (a) hay (b)?' }, // ② HỎI chưa trả lời
+    { at: T(14), from: 'x', role: 'worker', text: '{dòng payload hỏng không chết lệnh' },
   ],
-  reg: {
+  workers: {
     term_alive: { name: 'smith', room: 'alpha', at: T(55), task: 't1', run: 'r1' },
     term_dead: { name: 'kate', room: 'alpha', at: T(16), task: 't2', run: 'r1' }, // ① LOST (subsume UNDONE)
     term_live2: { name: 'dave', room: 'alpha', at: T(8), task: 't3', run: 'r1' }, // ④ UNDONE
@@ -62,7 +79,7 @@ const r1 = scenario({
     term_event: { name: 'eve', room: 'alpha', at: T(9), task: 't9', run: 'r1' }, // event worker.done — không flag
     'pane-không-term': { name: 'p0', room: 'alpha', at: T(6), task: 't5' }, // không term_ — parity watchdog
   },
-  events: [JSON.stringify({ v: 1, id: 'e1', at: T(5), kind: 'worker.done', repoId: 'r1', runId: 'r1', taskId: 't9', actor: 'eve', data: {} })],
+  events: [{ v: 1, id: 'e1', at: T(5), kind: 'worker.done', repoId: 'r1', runId: 'r1', taskId: 't9', actor: 'eve', data: {} }],
   terms: ['term_alive', 'term_live2', 'term_event'],
 })
 if (r1.status !== 0) { console.error('1) exit ≠ 0: ' + r1.stderr); process.exit(1) }
@@ -82,12 +99,12 @@ for (const noise of ['smith', 'eve', 'p0', 'other']) {
 // ── 2) ③UNACK + ④UNDONE (room beta): tin owner cuối chưa ACK, owner đầu đã ACK ──
 const r2 = scenario({
   rooms: roomsBase,
-  bus: [
-    msg(30, 'ceo', 'owner', 'bắt đầu gói B', 'beta'), // ACKed bởi worker T(25) — nhiễu
-    msg(25, 'bee', 'worker', 'ok nhận gói B', 'beta'),
-    msg(20, 'ceo', 'owner', 'xong gói B chưa?', 'beta'), // ③ UNACK
+  msgs: [
+    { at: T(30), from: 'ceo', role: 'owner', text: 'bắt đầu gói B', channel: 'beta' }, // ACKed bởi worker T(25) — nhiễu
+    { at: T(25), from: 'bee', role: 'worker', text: 'ok nhận gói B', channel: 'beta' },
+    { at: T(20), from: 'ceo', role: 'owner', text: 'xong gói B chưa?', channel: 'beta' }, // ③ UNACK
   ],
-  reg: { term_beta1: { name: 'bee', room: 'beta', at: T(10), task: 'b1', run: 'r1' } }, // ④ UNDONE
+  workers: { term_beta1: { name: 'bee', room: 'beta', at: T(10), task: 'b1', run: 'r1' } }, // ④ UNDONE
   terms: ['term_beta1'],
   channel: ['open-items', '--channel', 'beta'],
 })
@@ -97,15 +114,15 @@ if (lines2.length !== 2 || !lines2[0].startsWith('1 UNACK') || !lines2[1].starts
   console.error('2) kỳ [UNACK, UNDONE]:\n' + r2.stdout); process.exit(1)
 }
 
-// ── 3) bus + reg rỗng → room sạch ──
-const r3 = scenario({ rooms: { alpha: { status: 'open', createdAt: T(60) } }, bus: [], reg: {}, terms: [] })
+// ── 3) DB rỗng → room sạch ──
+const r3 = scenario({ rooms: { alpha: { status: 'open', createdAt: T(60) } }, msgs: [], workers: {}, terms: [] })
 if (r3.status !== 0 || !r3.stdout.includes('sạch')) { console.error('3) kỳ room sạch: ' + r3.stdout + r3.stderr); process.exit(1) }
 
 // ── 4) default channel = room open mới nhất (không --channel) ──
 const r4 = scenario({
   rooms: { newer: { status: 'open', createdAt: T(10) }, older: { status: 'open', createdAt: T(50) } },
-  bus: [JSON.stringify({ at: T(10), from: 'ceo', role: 'owner', channel: 'newer', text: 'lệnh mới nhất' })],
-  reg: {}, terms: [], channel: ['open-items'],
+  msgs: [{ at: T(10), from: 'ceo', role: 'owner', channel: 'newer', text: 'lệnh mới nhất' }],
+  workers: {}, terms: [], channel: ['open-items'],
 })
 if (r4.status !== 0 || !r4.stdout.includes('UNACK') || !r4.stdout.includes('lệnh mới nhất')) {
   console.error('4) default channel sai: ' + r4.stdout + r4.stderr); process.exit(1)
@@ -114,12 +131,12 @@ if (r4.status !== 0 || !r4.stdout.includes('UNACK') || !r4.stdout.includes('lệ
 // ── 5) fail-soft: terminal list hỏng → bỏ qua LOST, không false-positive respawn ──
 const r5 = scenario({
   rooms: roomsBase,
-  bus: [msg(10, 'ceo', 'owner', 'còn việc không?')],
-  reg: { term_dead: { name: 'ghost', room: 'alpha', at: T(12), task: 't2' } },
+  msgs: [{ at: T(10), from: 'ceo', role: 'owner', text: 'còn việc không?' }],
+  workers: { term_dead: { name: 'ghost', room: 'alpha', at: T(12), task: 't2' } },
   rawTerms: '{not json', // stub trả JSON sai → parse fail → fail-soft
 })
 if (r5.status !== 0) { console.error('5) exit ≠ 0: ' + r5.stderr); process.exit(1) }
 if (r5.stdout.includes('LOST')) { console.error('5) terminal list hỏng mà vẫn flag LOST'); process.exit(1) }
 if (!r5.stdout.includes('UNACK')) { console.error('5) mất UNACK khi terminal list hỏng: ' + r5.stdout); process.exit(1) }
 
-console.log('PASS team-chat open-items (FI-96 SF-B): thứ tự ①②③④ + next: + room sạch + default channel + fail-soft LOST')
+console.log('PASS team-chat open-items (FI-96 SF-B — DB): thứ tự ①②③④ + next: + room sạch + default channel + fail-soft LOST')

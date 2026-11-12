@@ -317,7 +317,7 @@
       <button type="button" id="saveRoomMeta" class="ibtn ghosty" title="Lưu thông tin room" disabled>💾</button>
       <span class="hint" id="roomMetaHint" style="margin:0">đổi gì đó để bật Lưu</span>
     </div>
-    <div class="hint">Metadata gắn với room đang mở — Captain + worker đọc rooms.json để biết ngữ cảnh.</div>
+    <div class="hint">Metadata gắn với room đang mở — Captain + worker đọc rooms trong team-chat.db để biết ngữ cảnh.</div>
   </details>
   <details class="set-sec" open>
     <summary>Captain — luôn online</summary>
@@ -327,12 +327,12 @@
       <datalist id="termDatalist"></datalist>
     </div>
     <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
-      <button type="button" class="ibtn" id="wakeCaptain" title="Wake up Captain (tự động khi có tin — bấm để chủ động)">🔔</button>
+      <button type="button" class="ibtn" id="wakeCaptain" title="Wake up Captain (thủ công — captain không tự dậy)">🔔</button>
       <button type="button" class="ibtn ghosty" id="adoptCaptain" title="Nhận terminal ở ô trên làm Captain">🤝</button>
       <button type="button" class="ibtn no" id="releaseCaptain" title="Release Captain để chọn terminal khác">🔓</button>
       <span class="hint" id="wakeHint" style="margin:0">Captain room không worktree tự nằm trong Floating Workspace</span>
     </div>
-    <div class="hint">Mỗi tin Wakii đều tự kiểm tra: Captain offline → tự đánh thức → chuyển tiếp. Terminal sinh ở workspace; kéo vào floating workspace 1 lần là router theo.</div>
+    <div class="hint">Captain không tự dậy: offline thì bấm 🔔 — kết quả hiện ngay trong room. Room có worktree → captain sinh trong worktree đó; room không worktree (general) → Floating Workspace.</div>
   </details>
   <details class="set-sec">
     <summary id="curRoomTitle">Room này</summary>
@@ -346,6 +346,10 @@
       <input type="number" id="concurrency" min="1" max="8" style="width:64px" />
     </div>
     <div class="hint">Captain đọc giới hạn này khi dispatch (file roster.json). 1–8.</div>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+      <input type="checkbox" id="autoFollowWt" style="flex:none" />
+      <span style="font-size:12px;color:#b9b9c0">Auto-follow worktree — room tự chuyển theo terminal đang focus</span>
+    </div>
   </details>
   <details class="set-sec">
     <summary>Provider — CLI chạy worker</summary>
@@ -390,6 +394,8 @@
   var members = DEFAULT_MEMBERS.slice()
   var ceoName = 'Wakii'
   var concurrency = 3
+  var autoFollowOn = true
+  var currentWtPath = null // worktree terminal đang focus — room list lọc theo nó khi auto-follow ON
   var defaultProvider = 'claude'
   var providersData = null
   var workersData = []
@@ -754,7 +760,7 @@
 
   function renderRooms() {
     roomsEl.innerHTML = ''
-    roomList.forEach(function (r) {
+    filterRoomsForWorktree(roomList, autoFollowOn ? currentWtPath : null, activeRoom).forEach(function (r) {
       var b = document.createElement('button')
       b.className = 'room' + (r.id === activeRoom ? ' active' : '') + (r.status === 'closed' ? ' closed' : '')
       b.type = 'button'
@@ -869,6 +875,38 @@
   }
 
   var lastRenderedSig = ''
+  // ── Auto-follow worktree (task_27cd0de456a1): room tự chuyển theo worktree
+  // terminal Wakii đang focus (projects.currentPath do plugin tính từ
+  // workspace.readContext). Match chuẩn hoá \→/ + lowercase; không khớp giữ
+  // nguyên room. Hàm thuần — test bởi tests/panel-autofollow-worktree-tests.mjs.
+  function normWtPath(p) {
+    return String(p || '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
+  }
+  function matchWorktreeRoom(roomList, wtPath) {
+    var want = normWtPath(wtPath)
+    if (!want) return null
+    var list = roomList || []
+    for (var i = 0; i < list.length; i++) {
+      if (normWtPath(list[i].meta && list[i].meta.worktree) === want) return list[i]
+    }
+    return null
+  }
+  function autoFollowWorktreePick(roomList, wtPath, activeRoomId) {
+    var hit = matchWorktreeRoom(roomList, wtPath)
+    return hit && hit.id !== activeRoomId ? hit.id : null
+  }
+  // Room list chỉ show room thuộc worktree focus (+ general + room đang mở);
+  // wtPath rỗng/tắt auto-follow → nguyên list.
+  function filterRoomsForWorktree(roomList, wtPath, activeRoomId) {
+    var list = roomList || []
+    var want = normWtPath(wtPath)
+    if (!want) return list
+    // CEO 10/11 — logic đúng tuyệt đối, không fallback: chỉ worktree khớp + general.
+    // Room không khớp worktree focus bị ẩn kể cả khi nó là activeRoom.
+    return list.filter(function (r) {
+      return r.id === 'general' || normWtPath(r.meta && r.meta.worktree) === want
+    })
+  }
   function poll() {
     Promise.all([
       call('storage.get', { key: 'team.chat.tail' }),
@@ -906,6 +944,7 @@
       var projR = rs[2] && rs[2].value
       if (projR) {
         window.projects = projR
+        currentWtPath = projR.currentPath || null
         if (projR.items) {
           var dl = document.getElementById('projDatalist')
           if (dl && dl.children.length !== projR.items.length) {
@@ -919,6 +958,14 @@
         var ri = document.getElementById('nrRepo')
         if (ri && !ri.value && projR.current) ri.value = projR.current
         updateWtHint()
+        if (autoFollowOn) {
+          var followId = autoFollowWorktreePick(roomList, projR.currentPath, activeRoom)
+          if (followId) {
+            activeRoom = followId
+            readCount[followId] = (roomList.find(function (x) { return x.id === followId }) || {}).msgs || 0
+            call('storage.set', { key: 'team.chat.ui.activeRoom', value: activeRoom }).catch(function () {})
+          }
+        }
       }
       var all = []
       ;((r && r.value) || []).forEach(function (l) { try { all.push(JSON.parse(l)) } catch (e) {} })
@@ -1273,6 +1320,8 @@
         }
         clearTimeout(armTimer)
         sendRoomCmd('delete', r.id, delB)
+        // CEO 10/11: xoá xong → đóng settings panel
+        settingsEl.classList.remove('open')
       })
       row.appendChild(rn); row.appendChild(st); row.appendChild(closeB); row.appendChild(delB)
       box.appendChild(row)
@@ -1416,7 +1465,7 @@
         el.textContent = '🟢 Trực #' + activeRoom + ' — @ ' + (s.worktree || '?')
         el.style.color = '#6fcf97'
       } else {
-        el.textContent = '🔴 Chưa có Captain trực #' + activeRoom + ' — tự đánh thức ở tin kế'
+        el.textContent = '🔴 Chưa có Captain trực #' + activeRoom + ' — bấm 🔔 để đánh thức'
         el.style.color = '#e07a7a'
       }
     }).catch(function () {})
@@ -1492,7 +1541,7 @@
   document.getElementById('saveRoomMeta').addEventListener('click', function () {
     var b = document.getElementById('saveRoomMeta')
     b.disabled = true; b.textContent = '✓'
-    var h = document.getElementById('roomMetaHint'); if (h) h.textContent = 'đã lưu — chờ worker ghi rooms.json'
+    var h = document.getElementById('roomMetaHint'); if (h) h.textContent = 'đã lưu — chờ worker ghi rooms (team-chat.db)'
     setTimeout(function () { b.textContent = '💾'; roomMetaDirty = false }, 2000)
     call('storage.set', { key: 'team.chat.roomCmd', value: {
       at: Date.now(), action: 'update', room: activeRoom,
@@ -1513,6 +1562,7 @@
     settingsEl.classList.add('open')
     document.getElementById('ceoName').value = ceoName
     document.getElementById('concurrency').value = concurrency
+    document.getElementById('autoFollowWt').checked = autoFollowOn
     renderMembers()
     renderRoomRows()
     fillRoomMeta()
@@ -1524,6 +1574,7 @@
   document.getElementById('saveSettings').addEventListener('click', function () {
     ceoName = document.getElementById('ceoName').value.trim() || 'Wakii'
     concurrency = Math.min(8, Math.max(1, parseInt(document.getElementById('concurrency').value, 10) || 3))
+    autoFollowOn = document.getElementById('autoFollowWt').checked
     defaultProvider = document.getElementById('defaultProvider').value || 'claude'
     members = [...membersEl.querySelectorAll('.mem-row')]
       .map(function (row) {
@@ -1537,10 +1588,11 @@
     Promise.all([
       call('storage.set', { key: 'team.chat.name', value: ceoName }),
       call('storage.set', { key: 'team.chat.roster', value: members }),
-      call('storage.set', { key: 'team.chat.settings', value: { concurrency: concurrency, defaultProvider: defaultProvider } })
+      call('storage.set', { key: 'team.chat.settings', value: { concurrency: concurrency, defaultProvider: defaultProvider, autoFollowWorktree: autoFollowOn } })
     ]).then(function () {
       settingsEl.classList.remove('open')
       render(lastMsgs)
+      renderRooms() // tắt auto-follow → hiện lại đầy đủ room list ngay
     }).catch(function () {})
   })
 
@@ -1555,6 +1607,7 @@
     if (Array.isArray(rs[1] && rs[1].value) && rs[1].value.length) members = rs[1].value
     if (rs[2] && rs[2].value && rs[2].value.concurrency) concurrency = rs[2].value.concurrency
     if (rs[2] && rs[2].value && rs[2].value.defaultProvider) defaultProvider = rs[2].value.defaultProvider
+    if (rs[2] && rs[2].value && rs[2].value.autoFollowWorktree === false) autoFollowOn = false
     if (rs[3] && typeof rs[3].value === 'string' && rs[3].value) activeRoom = rs[3].value
   }).catch(function () {}).then(function () { poll(); loadProviderData() })
 </script>

@@ -1,57 +1,83 @@
 #!/bin/bash
-# team-chat — CLI vào bus chat team (~/.claude/chat/team-chat.jsonl) cho Captain/workers.
-# Panel trong app đọc cùng file qua plugin wakii.team-chat.
+# team-chat — CLI vào bus chat team (team-chat.db, SQLite) cho Captain/workers.
+# DB-only (CEO 10/11): MỌI đọc/ghi qua SQLite — hết JSONL/JSON. DB path chuẩn
+# dưới, override qua ORCA_APP_DATA (app/daemon set khi spawn bins).
 #
 # Usage:
 #   team-chat send "<text>" [--from <tên>] [--role captain|worker|owner|system] [--channel <kênh>]
 #   team-chat read  [--last N] [--channel <kênh>]     # in N tin mới nhất (default 20)
 #   team-chat tail  [-f] [--channel <kênh>]           # tin mới nhất; -f = theo dõi live
 #   team-chat open-items [--channel <kênh>]             # open items theo thứ tự xử lý, mỗi item có "next:"
-#   team-chat path                                      # in đường dẫn bus
+#   team-chat path                                      # in đường dẫn DB
 set -u
-LOG="${TEAM_CHAT_LOG:-$HOME/.claude/chat/team-chat.jsonl}"
 CMD="${1:-read}"; [ $# -gt 0 ] && shift
+
+# Đường dẫn team-chat.db — resolve 1 lần qua python (đúng path cả Windows MSYS).
+DB=$(python3 - <<'PY'
+import os, sys
+env = os.environ.get("ORCA_APP_DATA")
+home = os.path.expanduser("~")
+if env: p = os.path.join(env, "team-chat", "team-chat.db")
+elif sys.platform == "darwin": p = os.path.join(home, "Library", "Application Support", "orca", "team-chat", "team-chat.db")
+elif sys.platform == "win32":
+    base = os.environ.get("APPDATA") or os.path.join(home, "AppData", "Roaming")
+    p = os.path.join(base, "orca", "team-chat", "team-chat.db")
+else:
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
+    p = os.path.join(base, "orca", "team-chat", "team-chat.db")
+print(p)
+PY
+)
+[ -n "$DB" ] || DB="$HOME/.local/share/orca/team-chat/team-chat.db"
 
 # Tên đã đăng ký của pane này (P0-2); rỗng = pane chưa đăng ký (terminal tự do).
 REGISTERED_NAME() {
-  python3 - "${TEAM_WORKERS_REG:-$HOME/.claude/chat/.workers.json}" "${ORCA_AGENT_PANE:-}" "${ORCA_BIN:-orca}" <<'PY' 2>/dev/null
-import json, subprocess, sys
-try: reg = json.load(open(sys.argv[1], encoding="utf-8"))
+  python3 - "$DB" "${ORCA_AGENT_PANE:-}" "${ORCA_BIN:-orca}" <<'PY' 2>/dev/null
+import json, sqlite3, subprocess, sys
+db_path, pane, orca_bin = sys.argv[1:4]
+try: db = sqlite3.connect(db_path, timeout=5)
 except Exception: raise SystemExit
-pane = sys.argv[2]
-if pane and pane not in reg and ':' in pane:
-    tab, leaf = pane.split(':', 1)
-    try:
-        out = subprocess.run([sys.argv[3], 'terminal', 'list', '--json'],
-                             capture_output=True, text=True, timeout=15).stdout
-        for t in json.loads(out).get('result', {}).get('terminals', []):
-            if t.get('tabId') == tab and t.get('leafId') == leaf:
-                pane = t.get('handle', pane); break
-    except Exception: pass
-e = reg.get(pane)
-if isinstance(e, dict): print(e.get("name", ""))
+def entry(p):
+    row = db.execute("SELECT name FROM workers WHERE pane = ?", (p,)).fetchone()
+    return row[0] if row else None
+name = None
+if pane:
+    name = entry(pane)
+    if name is None and ':' in pane:
+        tab, leaf = pane.split(':', 1)
+        try:
+            out = subprocess.run([orca_bin, 'terminal', 'list', '--json'],
+                                 capture_output=True, text=True, timeout=15).stdout
+            for t in json.loads(out).get('result', {}).get('terminals', []):
+                if t.get('tabId') == tab and t.get('leafId') == leaf:
+                    pane = t.get('handle', pane); break
+        except Exception: pass
+    name = entry(pane)
+if name: print(name)
 PY
 }
 
 # Ghi metadata room (settings ⋮) cho bằng chứng design/mindmap — best-effort,
-# room không có trong registry thì bỏ qua, không block tin nhắn.
+# room không có trong DB thì bỏ qua, không block tin nhắn. Field sống trong
+# rooms.meta JSON (loadRoomsDb merge lại thành entry đầy đủ).
 meta_note() { # field value [--channel c ...passthrough]
   FIELD_="$1" VALUE_="$2"; shift 2; CHANNEL_=""
   while [ $# -gt 0 ]; do case "$1" in
     --channel) CHANNEL_="$2"; break ;; *) shift ;;
   esac; done
-  python3 - "$HOME/.claude/chat/rooms.json" "$FIELD_" "$VALUE_" "$CHANNEL_" <<'PY' 2>/dev/null || true
-import json, sys
-path, field, value, channel = sys.argv[1:5]
-try: reg = json.load(open(path, encoding="utf-8"))
+  python3 - "$DB" "$FIELD_" "$VALUE_" "$CHANNEL_" <<'PY' 2>/dev/null || true
+import json, sqlite3, sys
+db_path, field, value, channel = sys.argv[1:5]
+try: db = sqlite3.connect(db_path, timeout=5)
 except Exception: sys.exit(0)
 if not channel:
-    opens = [(v.get("createdAt", 0), k) for k, v in reg.items()
-             if isinstance(v, dict) and v.get("status") == "open"]
-    channel = max(opens)[1] if opens else ""
-if channel and channel in reg:
-    reg[channel][field] = value[:2000]
-    json.dump(reg, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    opens = db.execute("SELECT id FROM rooms WHERE status = 'open' ORDER BY created_at DESC LIMIT 1").fetchall()
+    channel = opens[0][0] if opens else ""
+try: meta = json.loads(db.execute("SELECT meta FROM rooms WHERE id = ?", (channel,)).fetchone()[0] or '{}')
+except Exception: sys.exit(0)
+meta[field] = value[:2000]
+db.execute("UPDATE rooms SET meta = ? WHERE id = ?", (json.dumps(meta, ensure_ascii=False), channel))
+db.commit()
 PY
 }
 
@@ -66,13 +92,13 @@ send_msg() {
   # Mặc định linh hoạt (không block): thiếu --channel → room open mới nhất;
   # 'general' chỉ khi không còn room open (general đã xoá không hồi sinh).
   if [ "$channel" = "__DEFAULT__" ]; then
-    channel=$(python3 - "$HOME/.claude/chat/rooms.json" <<'PY' 2>/dev/null
-import json, sys
-try: reg = json.load(open(sys.argv[1], encoding="utf-8"))
-except Exception: print("general"); raise SystemExit
-opens = [(v.get("createdAt", 0), k) for k, v in reg.items()
-         if isinstance(v, dict) and v.get("status") == "open"]
-print(max(opens)[1] if opens else "general")
+    channel=$(python3 - "$DB" <<'PY' 2>/dev/null
+import sqlite3, sys
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    opens = db.execute("SELECT id FROM rooms WHERE status = 'open' ORDER BY created_at DESC LIMIT 1").fetchall()
+    print(opens[0][0] if opens else "general")
+except Exception: print("general")
 PY
 )
     [ -n "$channel" ] || channel="general"
@@ -99,31 +125,17 @@ PY
   fi
   # DB-only (CEO 10/11): tin ghi thẳng SQLite — hết JSONL. DB hỏng = send fail-loud
   # (không còn JSON để rơi về); schema do plugin init lúc start.
-  if ! python3 - "$from" "$role" "$channel" "$text" <<'PY'
-import json, sys, time, os, sqlite3
-frm, role, channel, text = sys.argv[1:5]
+  if ! python3 - "$DB" "$from" "$role" "$channel" "$text" <<'PY'
+import json, sys, time, sqlite3
+db_path, frm, role, channel, text = sys.argv[1:6]
 at = int(time.time() * 1000)
-
-def _db_path():
-    env = os.environ.get("ORCA_APP_DATA")
-    home = os.path.expanduser("~")
-    if env: return os.path.join(env, "team-chat", "team-chat.db")
-    if sys.platform == "darwin":
-        return os.path.join(home, "Library", "Application Support", "orca", "team-chat", "team-chat.db")
-    if sys.platform == "win32":
-        base = os.environ.get("APPDATA") or os.path.join(home, "AppData", "Roaming")
-        return os.path.join(base, "orca", "team-chat", "team-chat.db")
-    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
-    return os.path.join(base, "orca", "team-chat", "team-chat.db")
-
-db = sqlite3.connect(_db_path(), timeout=5)
+db = sqlite3.connect(db_path, timeout=5)
 db.execute("PRAGMA busy_timeout=5000")
 db.execute("PRAGMA foreign_keys=ON")
 db.execute("INSERT OR IGNORE INTO rooms (id, status, created_at) VALUES (?, 'open', ?)", (channel[:32], at))
 db.execute("INSERT INTO messages (room, sender, role, kind, payload, ts) VALUES (?, ?, ?, 'text', ?, ?)",
            (channel[:32], frm[:40], role[:12], json.dumps({"text": text[:4000]}), at))
 db.commit()
-db.close()
 PY
   then
     echo "team-chat: GHI DB THẤT BẠI (schema chưa init? plugin chưa start?) — tin KHÔNG được ghi." >&2
@@ -134,7 +146,8 @@ PY
 
 emit_event() {
   # team-chat event <kind> --repo <id> [--repo-path p] [--run-id r] [--task-id t]
-  #   [--actor a] [--data '<json>'] — id = sha1(kind|sourceEntityId) (vòng 5: dedup qua đường phát).
+  #   [--actor a] [--data '<json>'] — id = sha1(kind|sourceEntityId) (vòng 5: dedup
+  # qua unique index events.event_id thay rà file jsonl).
   local kind="$1" repo="" repo_path="" run="" task="" actor="system" data="{}"
   [ $# -gt 0 ] && shift
   while [ $# -gt 0 ]; do case "$1" in
@@ -147,31 +160,27 @@ emit_event() {
     *) shift ;;
   esac; done
   [ -n "$repo" ] || { echo "team-chat event: --repo <repoId> bắt buộc (§1 spec)" >&2; exit 2; }
-  EVENTS_LOG="${TEAM_EVENTS_LOG:-$HOME/.claude/chat/team-events.jsonl}"
-  mkdir -p "$(dirname "$EVENTS_LOG")"
-  python3 - "$EVENTS_LOG" "$kind" "$repo" "$repo_path" "$run" "$task" "$actor" "$data" <<'PY'
-import hashlib, json, sys, time
-log, kind, repo, repo_path, run, task, actor, data = sys.argv[1:9]
+  python3 - "$DB" "$kind" "$repo" "$repo_path" "$run" "$task" "$actor" "$data" <<'PY'
+import hashlib, json, sqlite3, sys, time
+db_path, kind, repo, repo_path, run, task, actor, data = sys.argv[1:9]
 try: d = json.loads(data)
 except Exception: d = {}
-src = task or run or f"{kind}|{int(time.time()*1000)}|{actor}"
+at = int(time.time() * 1000)
+src = task or run or f"{kind}|{at}|{actor}"
 eid = hashlib.sha1(f"{kind}|{src}".encode()).hexdigest()[:12]
-line = {"v": 1, "id": eid, "at": int(time.time() * 1000), "kind": kind, "repoId": repo,
-        "repoPath": repo_path or None, "runId": run or None, "taskId": task or None,
-        "actor": actor, "data": d}
-seen = set()
+payload = json.dumps({"v": 1, "id": eid, "at": at, "kind": kind, "repoId": repo,
+                      "repoPath": repo_path or None, "runId": run or None, "taskId": task or None,
+                      "actor": actor, "data": d},
+                     ensure_ascii=False)
+db = sqlite3.connect(db_path, timeout=5)
+db.execute("PRAGMA busy_timeout=5000")
 try:
-    for l in open(log, encoding="utf-8"):
-        try: seen.add(json.loads(l).get("id"))
-        except Exception: continue  # dòng hỏng — bỏ qua (lỗ F), không chặn bus
-except FileNotFoundError:
-    pass
-if eid in seen:
-    print(f"→ event {kind} {actor} ({eid}) [dedup — đã có]")
-else:
-    with open(log, "a", encoding="utf-8") as f:
-        f.write(json.dumps(line, ensure_ascii=False) + "\n")
+    db.execute("INSERT INTO events (kind, room, pane, payload, event_id, ts) VALUES (?, ?, NULL, ?, ?, ?)",
+               (kind, repo, payload, eid, at))
+    db.commit()
     print(f"→ event {kind} {actor} ({eid})")
+except sqlite3.IntegrityError:
+    print(f"→ event {kind} {actor} ({eid}) [dedup — đã có]")
 PY
 }
 
@@ -182,29 +191,11 @@ read_msgs() {
     --channel) channel="$2"; shift 2 ;;
     *) shift ;;
   esac; done
-  python3 - "$LOG" "$n" "$channel" <<'PY'
-import json, sys, datetime, os, sqlite3
-log, n, channel = sys.argv[1], int(sys.argv[2]), sys.argv[3]
-
-def _db_path():
-    env = os.environ.get("ORCA_APP_DATA")
-    home = os.path.expanduser("~")
-    if env: return os.path.join(env, "team-chat", "team-chat.db")
-    if sys.platform == "darwin":
-        return os.path.join(home, "Library", "Application Support", "orca", "team-chat", "team-chat.db")
-    if sys.platform == "win32":
-        base = os.environ.get("APPDATA") or os.path.join(home, "AppData", "Roaming")
-        return os.path.join(base, "orca", "team-chat", "team-chat.db")
-    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
-    return os.path.join(base, "orca", "team-chat", "team-chat.db")
-
-def show(m):
-    t = datetime.datetime.fromtimestamp(m["at"]/1000).strftime("%H:%M")
-    print(f'{t} {m.get("from","?"):12.12} [{m.get("role","?"):7.7}] {m.get("text","")}')
-
-msgs = []
-if os.path.exists(_db_path()):
-    db = sqlite3.connect(_db_path(), timeout=5)
+  python3 - "$DB" "$n" "$channel" <<'PY'
+import json, sqlite3, sys, datetime
+db_path, n, channel = sys.argv[1], int(sys.argv[2]), sys.argv[3]
+try:
+    db = sqlite3.connect(db_path, timeout=5)
     db.execute("PRAGMA busy_timeout=5000")
     if channel:
         rows = db.execute("SELECT ts, sender, role, payload FROM messages WHERE room = ? ORDER BY ts DESC, id DESC LIMIT ?",
@@ -212,80 +203,52 @@ if os.path.exists(_db_path()):
     else:
         rows = db.execute("SELECT ts, sender, role, payload FROM messages ORDER BY ts DESC, id DESC LIMIT ?",
                           (n,)).fetchall()
-    db.close()
-    for ts, sender, role, payload in reversed(rows):
-        msgs.append({"at": ts, "from": sender, "role": role, "text": json.loads(payload).get("text", "")})
-elif os.path.exists(log):  # legacy JSONL — chỉ còn đọc (transition trước import)
-    try:
-        lines = [l for l in open(log, encoding="utf-8") if l.strip()]
-    except FileNotFoundError:
-        lines = []
-    for l in lines[-n*3 if channel else -n:]:
-        try:
-            m = json.loads(l)
-        except Exception:
-            continue
-        if channel and m.get("channel") != channel:
-            continue
-        msgs.append(m)
-for m in msgs[-n:]:
-    show(m)
+except sqlite3.Error:
+    rows = []  # DB chưa init — in rỗng (schema do plugin start tạo)
+for ts, sender, role, payload in reversed(rows):
+    t = datetime.datetime.fromtimestamp(ts / 1000).strftime("%H:%M")
+    text = ""
+    try: text = json.loads(payload).get("text", "")
+    except Exception: pass
+    print(f'{t} {sender:12.12} [{role:7.7}] {text}')
 PY
 }
 
 tail_msgs() {
   if [ "${1:-}" = "-f" ]; then
-    python3 -u - "$LOG" <<'PY'
-import json, sys, datetime, os, sqlite3, time
-log = sys.argv[1]
-
-def _db_path():
-    env = os.environ.get("ORCA_APP_DATA")
-    home = os.path.expanduser("~")
-    if env: return os.path.join(env, "team-chat", "team-chat.db")
-    if sys.platform == "darwin":
-        return os.path.join(home, "Library", "Application Support", "orca", "team-chat", "team-chat.db")
-    if sys.platform == "win32":
-        base = os.environ.get("APPDATA") or os.path.join(home, "AppData", "Roaming")
-        return os.path.join(base, "orca", "team-chat", "team-chat.db")
-    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
-    return os.path.join(base, "orca", "team-chat", "team-chat.db")
-
+    python3 -u - "$DB" <<'PY'
+import json, sqlite3, sys, datetime, time
+db_path = sys.argv[1]
 db = None
-if os.path.exists(_db_path()):
-    db = sqlite3.connect(_db_path(), timeout=5)
-    db.execute("PRAGMA busy_timeout=5000")
-    row = db.execute("SELECT id FROM messages ORDER BY id DESC LIMIT 1").fetchone()
-    last_id = row[0] if row else 0
-    while db:
-        for mid, ts, sender, role, payload in db.execute(
-                "SELECT id, ts, sender, role, payload FROM messages WHERE id > ? ORDER BY id", (last_id,)):
-            last_id = mid
-            t = datetime.datetime.fromtimestamp(ts / 1000).strftime("%H:%M")
-            print(f'{t} {sender:12.12} [{role:7.7}] {json.loads(payload).get("text","")}', flush=True)
+while db is None:  # DB chưa init — đợi plugin start (không còn JSONL để fallback)
+    try:
+        db = sqlite3.connect(db_path, timeout=5)
+        db.execute("PRAGMA busy_timeout=5000")
+        db.execute("SELECT COUNT(*) FROM messages").fetchone()
+    except Exception:
+        db = None
         time.sleep(1)
-else:  # legacy JSONL — chỉ còn đọc (transition trước import)
-    with open(log, encoding="utf-8") as f:
-        f.seek(0, 2)
-        while True:
-            line = f.readline()
-            if line.strip():
-                try:
-                    m = json.loads(line)
-                except Exception:
-                    continue
-                t = datetime.datetime.fromtimestamp(m["at"]/1000).strftime("%H:%M")
-                print(f'{t} {m.get("from","?"):12.12} [{m.get("role","?"):7.7}] {m.get("text","")}', flush=True)
-            time.sleep(1)
+row = db.execute("SELECT id FROM messages ORDER BY id DESC LIMIT 1").fetchone()
+last_id = row[0] if row else 0
+while True:
+    for mid, ts, sender, role, payload in db.execute(
+            "SELECT id, ts, sender, role, payload FROM messages WHERE id > ? ORDER BY id", (last_id,)):
+        last_id = mid
+        t = datetime.datetime.fromtimestamp(ts / 1000).strftime("%H:%M")
+        text = ""
+        try: text = json.loads(payload).get("text", "")
+        except Exception: pass
+        print(f'{t} {sender:12.12} [{role:7.7}] {text}', flush=True)
+    time.sleep(1)
 PY
     exit 0
   fi
   read_msgs --last 5
 }
 
-# open-items — wake pattern (FI-96, port từ mate): quét bus + rooms.json +
-# .workers.json + team-events.jsonl, in open items theo THỨ TỰ XỬ LÝ, mỗi item
-# 1 dòng "next:" là lệnh cụ thể captain chạy. Thuần đọc, không ghi gì.
+# open-items — wake pattern (FI-96, port từ mate): quét DB (messages + rooms +
+# workers + events), in open items theo THỨ TỰ XỬ LÝ, mỗi item 1 dòng "next:"
+# là lệnh cụ thể captain chạy. Thuần đọc, không ghi gì.
 # Thứ tự = mức chặn tiến độ: ①lost ②hỏi/blocked ③unack ④undone; cũ nhất trước.
 # ACK/DONE theo timestamp là xấp xỉ (bus chưa có ACK tường minh — spec FI-96).
 open_items() {
@@ -294,42 +257,44 @@ open_items() {
     --channel) channel="$2"; shift 2 ;;
     *) shift ;;
   esac; done
-  python3 - "$LOG" "$HOME/.claude/chat/rooms.json" \
-    "${TEAM_WORKERS_REG:-$HOME/.claude/chat/.workers.json}" \
-    "${TEAM_EVENTS_LOG:-$HOME/.claude/chat/team-events.jsonl}" \
-    "${ORCA_BIN:-orca}" "$channel" <<'PY'
-import json, subprocess, sys, datetime
-bus, rooms_path, reg_path, events_path, orca_bin, channel = sys.argv[1:7]
+  python3 - "$DB" "${ORCA_BIN:-orca}" "$channel" <<'PY'
+import json, sqlite3, subprocess, sys, datetime
+db_path, orca_bin, channel = sys.argv[1:4]
 
-def load_json(path):
-    try: return json.load(open(path, encoding="utf-8"))
-    except Exception: return {}
+def worker_entries(db):
+    out = {}
+    for w in db.execute("SELECT pane, name, room, worktree, task, run, dispatch, hired_at, meta FROM workers").fetchall():
+        pane, name, room, wt, task, run, disp, hired, meta = w
+        try: m = json.loads(meta or '{}')
+        except Exception: m = {}
+        out[pane] = {**m, "name": name, "room": room, "worktree": wt, "task": task,
+                     "run": run, "dispatch": disp, "at": hired}
+    return out
 
-def read_lines(path):
-    try: return [l for l in open(path, encoding="utf-8") if l.strip()]
-    except FileNotFoundError: return []
-
-rooms = load_json(rooms_path)
-if not channel:
-    opens = [(v.get("createdAt", 0), k) for k, v in rooms.items()
-             if isinstance(v, dict) and v.get("status") == "open"]
-    channel = max(opens)[1] if opens else "general"
-
-msgs = []
-for l in read_lines(bus):
-    try: msgs.append(json.loads(l))
-    except Exception: continue  # dòng hỏng — bỏ qua, không chặn
-msgs = sorted((m for m in msgs if m.get("channel") == channel),
-              key=lambda m: m.get("at", 0))
-
-events = []
-for l in read_lines(events_path):
-    try: events.append(json.loads(l))
-    except Exception: continue
+try:
+    db = sqlite3.connect(db_path, timeout=5)
+    db.execute("PRAGMA busy_timeout=5000")
+    rooms = {r[0]: r[1] for r in db.execute("SELECT id, created_at FROM rooms WHERE status = 'open'")}
+    if not channel:
+        channel = max(rooms, key=lambda k: rooms.get(k, 0)) if rooms else "general"
+    msgs = []
+    rows = db.execute("SELECT ts, sender, role, payload FROM messages WHERE room = ? ORDER BY ts, id", (channel,)).fetchall()
+    for ts, sender, role, payload in rows:
+        try: text = json.loads(payload).get("text", "")
+        except Exception: text = ""
+        msgs.append({"at": ts, "from": sender, "role": role, "text": text})
+    events = []
+    for (payload,) in db.execute("SELECT payload FROM events").fetchall():
+        try: events.append(json.loads(payload))
+        except Exception: continue
+    reg = worker_entries(db)
+except sqlite3.Error:
+    print("(team-chat.db chưa init — plugin chưa start?)")
+    raise SystemExit
+msgs = sorted(msgs, key=lambda m: m.get("at", 0))
 done_task_ids = {ev.get("taskId") for ev in events
                  if ev.get("kind") == "worker.done" and ev.get("taskId")}
 
-reg = load_json(reg_path)
 workers = sorted(((p, e) for p, e in reg.items() if isinstance(e, dict)),
                  key=lambda kv: kv[1].get("at", 0))
 
@@ -421,7 +386,7 @@ case "$CMD" in
          esac; done
          send_msg "[PLAN] $TEXT" --role worker ${TPL_PASS[@]+"${TPL_PASS[@]}"} ;;
   design) # team-chat design "<thiết kế>" [--channel c] → [DESIGN] bằng chứng trình Wakii duyệt (stage-gate 3)
-         case "$1" in -*) echo "usage: team-chat design \"<flow, màn hình, data model, trade-off>\" [--channel c]" >&2; exit 2 ;; esac
+         case "$1" in -*) echo "usage: team-chat design \"<flow, màn hình, data model, trade-off>\" [--channel c] (text positional, không phải flag)" >&2; exit 2 ;; esac
          [ $# -eq 0 ] && { echo "usage: team-chat design \"<nội dung thiết kế>\" [--channel c]" >&2; exit 2; }
          TEXT="$1"; shift; TPL_PASS=()
          while [ $# -gt 0 ]; do case "$1" in
@@ -432,7 +397,7 @@ case "$CMD" in
   mindmap) # team-chat mindmap "<cây thụt lề>" [--file docs/mindmap.wakii] [--channel c]
          # Sơ đồ tư duy FEATURE (scope/luồng — KHÔNG phải design UI). Ghi file .wakii
          # (chuẩn Wakii) trong worktree + card 🧠 trình Wakii duyệt scope.
-         case "$1" in -*) echo "usage: team-chat mindmap \"<cây thụt lề, 2 space/cấp>\" [--file docs/mindmap.wakii] [--channel c]" >&2; exit 2 ;; esac
+         case "$1" in -*) echo "usage: team-chat mindmap \"<cây thụt lề, 2 space/cấp>\" [--file docs/mindmap.wakii] [--channel c] (text positional, không phải flag)" >&2; exit 2 ;; esac
          [ $# -eq 0 ] && { echo "usage: team-chat mindmap \"<cây>\" [--file f] [--channel c]" >&2; exit 2; }
          TEXT="$1"; shift; MM_FILE=""; TPL_PASS=()
          while [ $# -gt 0 ]; do case "$1" in
@@ -531,19 +496,20 @@ $SHOT_}" --role worker ${TPL_PASS[@]+"${TPL_PASS[@]}"} ;;
            cp "$img" "$MEDIA_DIR/$id.$ext"
            send_msg "📷$id" --role worker ${TPL_PASS[@]+"${TPL_PASS[@]}"}
          done
-         # Ledger (FI-97): done của worker ghi endedAt vào ledger room — chỉ khi room đã có ledger.
+         # Ledger (FI-97): done của worker ghi kind='end' vào bảng ledger — chỉ khi
+         # room đã có dispatch trong ledger (room chưa có ledger thì bỏ qua như cũ).
          if [ -n "${ORCA_AGENT_PANE:-}" ]; then
-           python3 - "${TEAM_WORKERS_REG:-$HOME/.claude/chat/.workers.json}" "${ORCA_AGENT_PANE}" "${TEAM_LEDGER_DIR:-$HOME/.claude/chat/ledger}" <<'PY' 2>/dev/null
-import json, os, sys, time
-try: reg = json.load(open(sys.argv[1], encoding="utf-8"))
+           python3 - "$DB" "${ORCA_AGENT_PANE}" <<'PY' 2>/dev/null
+import json, sqlite3, sys, time
+db_path, pane = sys.argv[1:3]
+try: db = sqlite3.connect(db_path, timeout=5)
 except Exception: raise SystemExit
-e = reg.get(sys.argv[2]) or {}
-room = e.get("room") if isinstance(e, dict) else ""
-path = os.path.join(sys.argv[3], room + ".jsonl") if room else ""
-if not path or not os.path.isfile(path): raise SystemExit
-with open(path, "a", encoding="utf-8") as fh:
-    fh.write(json.dumps({"v": 1, "kind": "end", "pane": sys.argv[2], "room": room,
-                         "endedAt": int(time.time() * 1000)}, ensure_ascii=False) + "\n")
+row = db.execute("SELECT room FROM workers WHERE pane = ?", (pane,)).fetchone()
+room = row[0] if row else ""
+if room and db.execute("SELECT COUNT(*) FROM ledger WHERE room = ?", (room,)).fetchone()[0]:
+    db.execute("INSERT INTO ledger (room, pane, session, kind, payload, ts) VALUES (?, ?, '', 'end', ?, ?)",
+               (room, pane, json.dumps({"endedAt": int(time.time() * 1000)}), int(time.time() * 1000)))
+    db.commit()
 PY
          fi
          ;;
@@ -601,26 +567,27 @@ PY
          send_msg "BLOCKED $TEXT" --role worker ${TPL_PASS[@]+"${TPL_PASS[@]}"} ;;
   event) [ $# -lt 2 ] && { echo "usage: team-chat event <kind> --repo <id> [--run-id r] [--task-id t] [--actor a] [--data json]" >&2; exit 2; }
          emit_event "$@" ;;
-  rooms) python3 - "$HOME/.claude/chat/rooms.json" "$LOG" <<'PY'
-import json, sys, os
-try: reg = json.load(open(sys.argv[1], encoding="utf-8"))
-except Exception: reg = {}
-counts = {}
+  rooms) python3 - "$DB" <<'PY'
+import json, sqlite3, sys
 try:
-    for l in open(sys.argv[2], encoding="utf-8"):
-        try: m = json.loads(l)
-        except Exception: continue
-        c = m.get("channel", "general"); counts[c] = counts.get(c, 0) + 1
-except FileNotFoundError: pass
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    rooms = db.execute("SELECT id, status, feature, meta, created_at FROM rooms").fetchall()
+    counts = dict(db.execute("SELECT room, COUNT(*) FROM messages GROUP BY room").fetchall())
+except sqlite3.Error:
+    print("team-chat.db chưa init (plugin chưa start?)"); raise SystemExit
+def room_run(e):
+    try: return json.loads(e[3] or '{}').get('run') or '?'
+    except Exception: return '?'
 print(f"{'#general':32} {counts.get('general', 0):5} tin (mặc định)")
-for room, e in sorted(reg.items(), key=lambda kv: -kv[1].get("createdAt", 0)):
-    mark = "🟢" if e.get("status") == "open" else "🔒"
-    print(f"#{room:31} {counts.get(room, 0):5} tin {mark} feature={e.get('feature','?')} run={(e.get('run') or '?')[:18]}")
+for rid, status, feature, meta, created in sorted(rooms, key=lambda r: -(r[4] or 0)):
+    if rid == 'general': continue
+    mark = "🟢" if status == "open" else "🔒"
+    print(f"#{rid:31} {counts.get(rid, 0):5} tin {mark} feature={feature or '?'} run={room_run((rid, status, feature, meta, created))[:18]}")
 PY
   ;;
   read)  read_msgs "$@" ;;
   tail)  tail_msgs "$@" ;;
   open-items) open_items "$@" ;;
-  path)  echo "$LOG" ;;
+  path)  echo "$DB" ;;
   *)     echo "usage: team-chat send|plan|done|ask|blocked|rooms|read|tail|open-items|event|path — hand-back 6 mục xem skills/team-workflow/TEMPLATES.md" >&2; exit 2 ;;
 esac

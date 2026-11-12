@@ -94,7 +94,7 @@ fi
 ORCA="${ORCA_BIN}"
 
 # Dry-run: in đúng lệnh sẽ chạy + brief rồi exit — TRƯỚC mọi mutation
-# (alive-check/cleanup .workers.json/registration) để --dry-run --force không
+# (alive-check/cleanup registration) để --dry-run --force không
 # bao giờ xoá registration captain đang sống (review P1 8/11).
 if [ "$DRYRUN" -eq 1 ]; then
   echo "DRY-RUN provider: $PROVIDER"
@@ -109,21 +109,32 @@ fi
 
 # Idempotent: captain đã ONLINE thì không làm gì (--force để ép dựng lại).
 if [ "$FORCE" -eq 0 ]; then
-  ALIVE=$(python3 - "$CL/chat/.workers.json" "$ORCA" "$ROOM" <<'PY'
-import json, subprocess, sys, os
-try: reg = json.load(open(sys.argv[1], encoding="utf-8"))
+  ALIVE=$(python3 - "$ORCA" "$ROOM" <<'PY'
+import json, sqlite3, subprocess, sys, os
+def dbp():
+    env = os.environ.get("ORCA_APP_DATA")
+    home = os.path.expanduser("~")
+    if env: return os.path.join(env, "team-chat", "team-chat.db")
+    if sys.platform == "darwin":
+        return os.path.join(home, "Library", "Application Support", "orca", "team-chat", "team-chat.db")
+    if sys.platform == "win32":
+        base = os.environ.get("APPDATA") or os.path.join(home, "AppData", "Roaming")
+        return os.path.join(base, "orca", "team-chat", "team-chat.db")
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
+    return os.path.join(base, "orca", "team-chat", "team-chat.db")
+try: db = sqlite3.connect(dbp(), timeout=5)
 except Exception: sys.exit(0)
-panes = [p for p, e in reg.items() if isinstance(e, dict) and e.get("name") == "captain"]
+panes = [(p, r) for p, r in db.execute("SELECT pane, room FROM workers WHERE name = 'captain'").fetchall()]
 if not panes: sys.exit(0)
 try:
-    out = subprocess.run([sys.argv[2], "terminal", "list", "--json"], capture_output=True, text=True, timeout=15).stdout
+    out = subprocess.run([sys.argv[1], "terminal", "list", "--json"], capture_output=True, text=True, timeout=15).stdout
     live = {t.get("handle") for t in json.loads(out).get("result", {}).get("terminals", [])}
 except Exception: sys.exit(0)
-if len(sys.argv) > 3 and sys.argv[3]:
-    room = sys.argv[3]
-    cand = [p for p in panes if reg.get(p, {}).get("room") == room and p in live]
+if len(sys.argv) > 2 and sys.argv[2]:
+    room = sys.argv[2]
+    cand = [p for p, r in panes if r == room and p in live]
 else:
-    cand = [p for p in panes if p in live]  # không chỉ định room → bất kỳ captain sống
+    cand = [p for p, r in panes if p in live]  # không chỉ định room → bất kỳ captain sống
 if cand: print(cand[0])
 PY
 )

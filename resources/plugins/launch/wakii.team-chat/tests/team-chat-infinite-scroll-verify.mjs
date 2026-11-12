@@ -51,7 +51,7 @@ async function seedDb(appData) {
   // 450 tin ~1KB → tổng ~460KB > cap slot 240KB: tail bị cắt cũ-nhất → infinite scroll có việc
   const big = 'z'.repeat(1000)
   ensureRoom(db, 'general')
-  for (let i = 0; i < 450; i++) insertMessage(db, { room: 'general', from: 'seeder', role: 'system', text: 'seed-' + i + ' ' + big, at: base + i * 1000 })
+  for (let i = 0; i < 450; i++) insertMessage(db, { room: 'general', from: 'seeder', role: 'worker', text: 'seed-' + i + ' ' + big, at: base + i * 1000 })
   db.close()
   return 450
 }
@@ -113,7 +113,9 @@ async function main() {
   mkdirSync(path.join(isolatedHome, '.claude', 'chat'), { recursive: true })
 
   await rehashBundledIndex()
-  const seeded = await seedDb(appData)
+  const workerAppData = path.join(isolatedHome, 'Library', 'Application Support', 'orca')
+  mkdirSync(path.join(workerAppData, 'team-chat'), { recursive: true })
+  const seeded = await seedDb(workerAppData)
   await seedProfile(userDataDir, isolatedHome, await collectConsents())
   console.log(`seeded ${seeded} messages, profile + consents at ${tempRoot}`)
 
@@ -141,11 +143,13 @@ async function main() {
     const browser = await chromium.connectOverCDP(`http://127.0.0.1:${CDP_PORT}`)
     try {
       const pages = () => browser.contexts().flatMap((c) => c.pages())
+      const withTimeout = (promise, ms) => Promise.race([promise, new Promise((r) => setTimeout(() => r(null), ms))])
       const findPanel = async () => {
         // Plugin frame = srcdoc iframe (url 'about:srcdoc') — detect theo marker DOM.
+        // Evaluate có thể treo trên frame chưa có execution context — race 2s.
         for (const page of pages()) {
           for (const f of page.frames()) {
-            const isPanel = await f.evaluate(() => !!document.getElementById('messages') && !!document.getElementById('count')).catch(() => false)
+            const isPanel = await withTimeout(f.evaluate(() => !!document.getElementById('messages') && !!document.getElementById('count')).catch(() => null), 2000)
             if (isPanel) return { frame: f, page }
           }
         }
@@ -153,12 +157,12 @@ async function main() {
       }
       let panel = null
       let panelPage = null
-      const deadline = Date.now() + 90_000
+      const deadline = Date.now() + 300_000
       let clicked = false
       while (Date.now() < deadline && !panel) {
         const hit = await findPanel()
         if (hit) { panel = hit.frame; panelPage = hit.page; break }
-        if (!clicked) {
+        if (!clicked || Date.now() % 60_000 < 3_000) {
           for (const page of pages()) {
             const btn = page.getByRole('button', { name: /team chat/i }).first()
             try {
@@ -249,11 +253,14 @@ async function main() {
       }
       report(endSeen, 'hết bus hiện — Đầu phòng —', `rows=${finalRows}`)
       report(finalRows >= seeded, 'unlimited — đủ toàn bộ tin sau khi load hết', `rows=${finalRows}/${seeded}`)
-      await panelPage.screenshot({ path: path.join(EVIDENCE, '3-end-of-room.png') })
 
       // Tin mới (ghi DB) → panel poll thấy + auto-scroll đáy
+      // Quay đáy trước (đang đọc đầu phòng) — auto-scroll chỉ áp dụng khi ở đáy
+      await panelPage.screenshot({ path: path.join(EVIDENCE, '3-end-of-room.png') })
+      await panel.evaluate(() => { const m = document.getElementById('messages'); m.scrollTop = m.scrollHeight })
+      await new Promise((r) => setTimeout(r, 1000))
       const { initTeamDb, insertMessage } = await import(pathToFileURL(path.join(PLUGIN_DIR, 'lib/team-db.mjs')))
-      const db = initTeamDb(path.join(appData, 'team-chat', 'team-chat.db'))
+      const db = initTeamDb(path.join(workerAppData, 'team-chat', 'team-chat.db'))
       insertMessage(db, { room: 'general', from: 'livesender', role: 'worker', text: 'live-tin-moi-cuoi', at: Date.now() })
       db.close()
       let liveSeen = false
