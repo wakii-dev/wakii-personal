@@ -123,6 +123,22 @@ PY
       *) role="worker" ;;
     esac
   fi
+  # Fence nhẹ (CEO 12/11 mục 8): pane đăng ký room khác room gửi → cảnh báo
+  # stderr, KHÔNG chặn (smith 2 tin rơi #dev-cli-test không ai hay).
+  if [ -n "${ORCA_AGENT_PANE:-}" ] && [ "${TEAM_CHAT_MACHINE:-0}" != "1" ]; then
+    REG_ROOM=$(python3 - "$DB" "$from" <<'PY' 2>/dev/null
+import sqlite3, sys
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    row = db.execute("SELECT room FROM workers WHERE name = ? AND ended_at IS NULL ORDER BY hired_at DESC LIMIT 1", (sys.argv[2],)).fetchone()
+    print(row[0] if row else "")
+except Exception: print("")
+PY
+)
+    if [ -n "$REG_ROOM" ] && [ "$channel" != "$REG_ROOM" ]; then
+      echo "⚠ CẢNH BÁO fence room: pane này đăng ký room #$REG_ROOM nhưng đang gửi vào #$channel — tin có thể rơi lạc (chỉ cảnh báo, không chặn)." >&2
+    fi
+  fi
   # DB-only (CEO 10/11): tin ghi thẳng SQLite — hết JSONL. DB hỏng = send fail-loud
   # (không còn JSON để rơi về); schema do plugin init lúc start.
   if ! python3 - "$DB" "$from" "$role" "$channel" "$text" <<'PY'
@@ -141,7 +157,8 @@ PY
     echo "team-chat: GHI DB THẤT BẠI (schema chưa init? plugin chưa start?) — tin KHÔNG được ghi." >&2
     return 1
   fi
-  echo "→ #$channel $from: ${text:0:60}"
+  # Receipt đầy đủ (CEO 12/11 mục 3): cắt 60 ký tự làm receipt méo — DB vẫn nguyên 4000.
+  echo "→ #$channel $from: $text"
 }
 
 emit_event() {
@@ -258,7 +275,7 @@ open_items() {
     *) shift ;;
   esac; done
   python3 - "$DB" "${ORCA_BIN:-orca}" "$channel" <<'PY'
-import json, sqlite3, subprocess, sys, datetime
+import json, sqlite3, subprocess, sys, datetime, time
 db_path, orca_bin, channel = sys.argv[1:4]
 
 def worker_entries(db):
@@ -368,8 +385,12 @@ items.sort(key=lambda t: (t[0], t[1]))
 if not items:
     print(f"(room #{channel} sạch — không có open items)")
 else:
-    for i, (_, _, line) in enumerate(items, 1):
-        print(f"{i} {line}")
+    # Flag stale (CEO 12/11 mục 9): item treo >24h → [STALE >24h] đầu dòng —
+    # context pack không còn nhồi item chết mà không biết.
+    now_ms = int(time.time() * 1000)
+    for i, (_, at, line) in enumerate(items, 1):
+        stale = "[STALE >24h] " if now_ms - at > 24 * 3600 * 1000 else ""
+        print(f"{i} {stale}{line}")
 PY
 }
 

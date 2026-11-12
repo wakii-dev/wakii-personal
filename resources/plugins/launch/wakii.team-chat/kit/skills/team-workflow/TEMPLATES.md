@@ -8,7 +8,7 @@ flag là thấy usage).
 
 | Lệnh | Tin tạo ra | Khi nào |
 |---|---|---|
-| `team-chat plan "<các bước + DoD đo được>"` | `[PLAN] <text>` | Plan-gate đang OPEN — Bước 0 (G3.5). Đề xuất kế hoạch, DỪNG chờ duyệt |
+| `team-chat plan "<các bước + DoD đo được>"` | `[PLAN] <text>` | Plan-gate đang OPEN — Bước 0 (G3.5). Đề xuất kế hoạch rồi CHỜ duyệt TRONG turn — KHÔNG end turn (end turn = orchestration escalate 'Worker stopped without reporting'): `timeout 2700 bash -c 'until team-chat read --last 5 2>/dev/null \| grep -q "RECEIPT gate CLOSED"; do sleep 60; done'` — poll 60s/lần, thoát ngay khi thấy gate CLOSED |
 
 **Spawn worker (Captain)**: `team-orch worker-start --name <role>-* --room <room> --background` — LUÔN `--background` (spawn đồng bộ chặn captain ~80s/worker, sự cố "Mustering 3-4 phút" 1/11). Worker tự ACK vào room khi nạp brief xong.
 | `team-chat done "<task>" --did "…" --test "…" --evidence "…" [--deviations "…" --open "…" --next "…"]` | `DONE <task> — ① Đã làm: … ② Cách test: … ③ Bằng chứng: … ④ Deviations: … ⑤ Still open: … ⑥ For-next-crew: …` | Hoàn thành (hand-back 6 mục). **①②③ thiếu 1 = lệnh từ chối** (hiến pháp §0.0); ④⑥ optional — chỉ đi khi có giá trị, ⑤ bắt buộc đi khi còn việc dở |

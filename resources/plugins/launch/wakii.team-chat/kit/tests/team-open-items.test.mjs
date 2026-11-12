@@ -139,4 +139,20 @@ if (r5.status !== 0) { console.error('5) exit ≠ 0: ' + r5.stderr); process.exi
 if (r5.stdout.includes('LOST')) { console.error('5) terminal list hỏng mà vẫn flag LOST'); process.exit(1) }
 if (!r5.stdout.includes('UNACK')) { console.error('5) mất UNACK khi terminal list hỏng: ' + r5.stdout); process.exit(1) }
 
-console.log('PASS team-chat open-items (FI-96 SF-B — DB): thứ tự ①②③④ + next: + room sạch + default channel + fail-soft LOST')
+// ── 6) item treo >24h → flag [STALE >24h] đầu dòng; item tươi không flag (CEO 12/11 mục 9) ──
+const r6 = scenario({
+  rooms: roomsBase,
+  msgs: [
+    { at: T(25 * 60), from: 'old', role: 'worker', text: '[HỎI] chip treo từ hôm qua (25h)' }, // ② stale
+    { at: T(10), from: 'new', role: 'worker', text: '[HỎI] chip tươi' }, // ② tươi
+  ],
+  workers: {}, terms: [],
+})
+if (r6.status !== 0) { console.error('6) exit ≠ 0: ' + r6.stderr); process.exit(1) }
+const lines6 = r6.stdout.trim().split('\n')
+if (lines6.length !== 2) { console.error('6) kỳ 2 item, thấy ' + lines6.length + ':\n' + r6.stdout); process.exit(1) }
+// stale (25h) cũ hơn → xếp trước (sort theo at trong cùng cat)
+if (!lines6[0].startsWith('1 [STALE >24h] HỎI')) { console.error('6) item stale thiếu flag đầu dòng: ' + lines6[0]); process.exit(1) }
+if (!lines6[1].startsWith('2 HỎI') || lines6[1].includes('[STALE')) { console.error('6) item tươi bị gắn flag stale: ' + lines6[1]); process.exit(1) }
+
+console.log('PASS team-chat open-items (FI-96 SF-B — DB): thứ tự ①②③④ + next: + room sạch + default channel + fail-soft LOST + flag STALE >24h')

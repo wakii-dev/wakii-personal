@@ -158,6 +158,6 @@ wait_agent_ready() { # $1=pane $2=orca_bin $3=regex TUI → 0 khi sẵn sàng, 1
 }
 
 if ! wait_agent_ready "$PANE" "$ORCA" "$P_TUI"; then echo "⚠ agent chưa lên 60s — brief có thể trượt" >&2; fi
-"$ORCA" terminal send --terminal "$PANE" --text "Bạn là $NAME — worker trong room #${ROOM} (Wakii team). Worktree: $WT. HỢP ĐỒNG: ${CL}/agents/captain.md mục Team Contract + Templates: ${CL}/skills/team-workflow/TEMPLATES.md. Nói chuyện qua chat: ${CL}/bin/team-chat send \"...\" (KHÔNG --from — tên theo pane). Có plan-gate: post [PLAN] trước khi ghi file: team-chat plan \"...\". DONE: team-chat done --did --test --evidence. KHÔNG commit. Xác nhận 1 tin rồi nhận lệnh." --enter --json > /dev/null 2>&1 \
+"$ORCA" terminal send --terminal "$PANE" --text "Bạn là $NAME — worker trong room #${ROOM} (Wakii team). Worktree: $WT. HỢP ĐỒNG: ${CL}/agents/captain.md mục Team Contract + Templates: ${CL}/skills/team-workflow/TEMPLATES.md. Nói chuyện qua chat: ${CL}/bin/team-chat send \"...\" (KHÔNG --from — tên theo pane). Có plan-gate: post [PLAN] trước khi ghi file: team-chat plan \"...\". Sau [PLAN] KHÔNG end turn — chờ duyệt TRONG turn: timeout 2700 bash -c 'until ${CL}/bin/team-chat read --last 5 --channel ${ROOM} 2>/dev/null | grep -q \"RECEIPT gate CLOSED\"; do sleep 60; done' (poll 60s, thoát ngay khi thấy gate CLOSED). DONE: team-chat done --did --test --evidence. KHÔNG commit. Xác nhận 1 tin rồi nhận lệnh." --enter --json > /dev/null 2>&1 \
   && echo "→ brief đã gửi"
 echo "team-worker-split XONG: $NAME = $PANE (pane split, room #$ROOM, ghế $SEATNO/6)"

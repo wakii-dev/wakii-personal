@@ -187,6 +187,26 @@ reg_put() { # pane name worktree task run repo room provider [dispatch]
 }
 # reg_pop <pane> — chỉ caller đã verify pane chết; helper tự khoá + write atomic
 reg_pop() { python3 "$REG_PY" pop "$1"; }
+# reg_prune — prune mọi REG entry pane không còn trong terminal list (fence:
+# list rỗng/lỗi = HỦY). reg-clean + cleanup-workers dùng chung.
+reg_prune() { # $1 = terminal list --json raw
+  python3 - "$DB" "$1" <<'PY'
+import json, sqlite3, sys
+try: db = sqlite3.connect(sys.argv[1], timeout=5)
+except Exception: sys.exit(0)
+try: live = {t.get("handle") for t in json.loads(sys.argv[2])["result"]["terminals"]}
+except Exception: live = set()
+if not live:
+    print("reg-clean: terminal list rỗng/lỗi — HỦY, không dọn gì (chống xoá nhầm entry sống)")
+    sys.exit(1)
+panes = [p for (p,) in db.execute("SELECT pane FROM workers WHERE pane LIKE 'term_%'").fetchall()]
+dead = [p for p in panes if p not in live]
+for p in dead: db.execute("DELETE FROM workers WHERE pane = ?", (p,))
+db.commit()
+left = db.execute("SELECT COUNT(*) FROM workers").fetchone()[0]
+print(f"reg-clean: bỏ {len(dead)} pane chết; còn {left} entry sống")
+PY
+}
 reg_get() { # pane → in JSON entry hoặc rỗng
   python3 - "$DB" "$1" <<'PY'
 import json, sqlite3, sys
@@ -916,7 +936,7 @@ $(printf '%s' "$CARD_LINES" | sed 's/^/- /')"
         fi
         # RETRY + FAIL-LOUD (bug CEO 12/11: terminal_handle_stale bị nuốt silent —
         # pane im lặng mà bin vẫn báo gửi ok). 3 lần thử, lần nào exit 0 = xong.
-        BRIEF="Bạn là ${NAME%%-*} — worker room #${ROOM_:-general} (Wakii team). Worktree: $WT_PATH. Task: ${TASK:-chưa gán}. HỢP ĐỒNG: ~/.claude/agents/captain.md mục Team Contract. Chat: ~/.claude/bin/team-chat send \"...\" (KHÔNG --from — tên theo pane). Plan-gate: post [PLAN] trước khi ghi file: team-chat plan \"...\". DONE: team-chat done --did --test --evidence. KHÔNG commit. Xác nhận 1 tin rồi nhận lệnh."
+        BRIEF="Bạn là ${NAME%%-*} — worker room #${ROOM_:-general} (Wakii team). Worktree: $WT_PATH. Task: ${TASK:-chưa gán}. HỢP ĐỒNG: ~/.claude/agents/captain.md mục Team Contract. Chat: ~/.claude/bin/team-chat send \"...\" (KHÔNG --from — tên theo pane). Plan-gate: post [PLAN] trước khi ghi file: team-chat plan \"...\". Sau [PLAN] KHÔNG end turn — chờ duyệt TRONG turn: timeout 2700 bash -c 'until ~/.claude/bin/team-chat read --last 5 --channel ${ROOM_:-general} 2>/dev/null | grep -q \"RECEIPT gate CLOSED\"; do sleep 60; done' (poll 60s, thoát ngay khi thấy gate CLOSED). DONE: team-chat done --did --test --evidence. KHÔNG commit. Xác nhận 1 tin rồi nhận lệnh."
         wait_agent_ready "$SPLIT_PANE" "$ORCA" "$PROVIDER_TUI" || true
         BRIEF_OK=0; BRIEF_TRY=0
         for BRIEF_TRY in 1 2 3; do
@@ -1221,22 +1241,56 @@ PY
     # Dọn REG (DB workers): xoá entry pane đã chết (không còn trong terminal list) —
     # bug Wakii báo 1/11: REG tích tụ entry chết làm đội hình room hiển thị sai.
     LIST_RAW=$("$ORCA" terminal list --json 2>/dev/null)
-    python3 - "$DB" "$LIST_RAW" <<'PY'
+    reg_prune "$LIST_RAW"
+    ;;
+  cleanup-workers)
+    # cleanup-workers [--dry-run] — 1 lệnh dọn hậu chiến (CEO 12/11 mục 6, tổng
+    # hợp đúng các bước captain làm tay): (1) release dispatch settled
+    # (succeeded/failed + terminalState=retained → worker-release đóng pane,
+    # giữ output archive) rồi (2) prune REG entry pane chết (luồng reg-clean).
+    # worker-release chỉ đụng terminal coordinator-owned — an toàn đa room.
+    CW_DRY=0
+    while [ $# -gt 0 ]; do case "$1" in --dry-run) CW_DRY=1; shift ;; *) shift ;; esac; done
+    LIST_RAW=$("$ORCA" orchestration worker-list 2>/dev/null | grep '^dispatchId=' || true)
+    RELEASED=0; KEPT=0
+    for d in $(echo "$LIST_RAW" | awk '
+      /state=(succeeded|failed)/ && /terminalState=retained/ {
+        for (i = 1; i <= NF; i++) if ($i ~ /^dispatchId=/) { sub(/^dispatchId=/, "", $i); print $i }
+      }'); do
+      if [ "$CW_DRY" = "1" ]; then
+        echo "cleanup-workers: [dry-run] sẽ release dispatch $d (settled, terminal retained)"
+        RELEASED=$((RELEASED + 1))
+      else
+        if OUT=$("$ORCA" orchestration worker-release --dispatch "$d" --json 2>&1); then
+          echo "cleanup-workers: released $d"; RELEASED=$((RELEASED + 1))
+        else
+          echo "cleanup-workers: release $d fail — giữ nguyên: $(printf '%s' "$OUT" | tail -1)"
+          KEPT=$((KEPT + 1))
+        fi
+      fi
+    done
+    # 2) prune REG chết: release đóng pane → entry REG treo; same-fence reg-clean
+    # (list rỗng/lỗi = HỦY, chống xoá nhầm entry sống).
+    REG_RAW=$("$ORCA" terminal list --json 2>/dev/null)
+    if [ "$CW_DRY" = "1" ]; then
+      python3 - "$DB" "$REG_RAW" <<'PY'
 import json, sqlite3, sys
 try: db = sqlite3.connect(sys.argv[1], timeout=5)
 except Exception: sys.exit(0)
 try: live = {t.get("handle") for t in json.loads(sys.argv[2])["result"]["terminals"]}
-except Exception: live = set()
-if not live:
-    print("reg-clean: terminal list rỗng/lỗi — HỦY, không dọn gì (chống xoá nhầm entry sống)")
-    sys.exit(1)
-panes = [p for (p,) in db.execute("SELECT pane FROM workers WHERE pane LIKE 'term_%'").fetchall()]
-dead = [p for p in panes if p not in live]
-for p in dead: db.execute("DELETE FROM workers WHERE pane = ?", (p,))
-db.commit()
-left = db.execute("SELECT COUNT(*) FROM workers").fetchone()[0]
-print(f"reg-clean: bỏ {len(dead)} pane chết; còn {left} entry sống")
+except Exception: live = None
+if live is None:
+    print("cleanup-workers: [dry-run] terminal list lỗi — sẽ không dám prune")
+else:
+    dead = [p for (p,) in db.execute("SELECT pane FROM workers WHERE pane LIKE 'term_%'").fetchall() if p not in live]
+    print(f"cleanup-workers: [dry-run] sẽ prune {len(dead)} REG entry chết: {' '.join(dead[:8])}{' …' if len(dead) > 8 else ''}")
 PY
+    else
+      LIST_RAW="$REG_RAW"
+      reg_prune "$LIST_RAW"
+    fi
+    [ "$CW_DRY" = "1" ] && echo "cleanup-workers: [dry-run] tổng: sẽ release $RELEASED dispatch" \
+      || echo "cleanup-workers: xong — release $RELEASED dispatch, giữ $KEPT (release fail)"
     ;;
   register)
     # register --pane <handle> --name <n> --worktree <path> [--task --run --repo --room --provider --dispatch]

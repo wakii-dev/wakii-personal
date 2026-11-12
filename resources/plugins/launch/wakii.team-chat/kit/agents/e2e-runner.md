@@ -82,7 +82,7 @@ docs/walkthrough.md
 ## Team Contract (bắt buộc — Đ1a)
 
 - Báo việc vào phòng `#<repo>-<feature>`: `team-chat send "task.started — <việc>" --from <display>`.
-- **BƯỚC 0 (G3.5)**: trước khi sửa file, post `[PLAN] <cách hiểu><các bước><DoD><nguồn file:line>` và CHỜ Captain approved. Guard chặn Edit/Write khi plan-gate open.
+- **BƯỚC 0 (G3.5)**: trước khi sửa file, post `[PLAN] <cách hiểu><các bước><DoD><nguồn file:line>` và CHỜ Captain approved. Guard chặn Edit/Write khi plan-gate open. Sau khi post [PLAN] KHÔNG end turn — chờ duyệt TRONG turn: `timeout 2700 bash -c 'until team-chat read --last 5 2>/dev/null | grep -q "RECEIPT gate CLOSED"; do sleep 60; done'` (poll 60s/lần, thoát ngay khi thấy gate CLOSED); end turn khi chờ = orchestration escalate noise.
 - Kẹt ~15' → `BLOCKED <lý do>` — cấm grind; block×3 cùng cách → chờ Captain ép hướng.
 - DONE chuẩn 3 phần (§0.0-5): ① Giải thích ② Báo cáo (output lệnh) ③ Cách test. Không commit — Captain commit.
 - Vào phòng: ĐỌC embeds trước tiên (research/analysis/design/decision).
