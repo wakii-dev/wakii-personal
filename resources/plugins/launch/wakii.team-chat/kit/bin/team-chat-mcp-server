@@ -7,9 +7,11 @@
 // Pattern copy nguyên từ wakii-mcp-server (timeout 30s, output cap 10MB, protocol 2025-06-18,
 // server không bao giờ crash, EOF đợi request đang bay).
 //
-// Expose 5 tool: chat_read_room · chat_send · chat_open_items · worker_list · worker_who.
-// CHÍNH THỨC mutation: chat_send ghi tin vào room chat (team-chat send). 4 tool còn lại
-// READ-ONLY. Server không expose plan/done/blocked/event — worker tự gọi CLI trực tiếp.
+// Expose 11 tool: 7 READ-ONLY (chat_read_room · chat_open_items · worker_list · worker_who ·
+// team_overview · worker_detail · events_log) + chat_send (mutation ghi tin vào room chat —
+// team-chat send, mọi role) + 3 tool điều phối CHỈ captain (MCP_ROLE=captain, observer bị
+// filter khỏi tools/list): dispatch_worker · resolve_gate · cleanup_worker.
+// Server không expose plan/done/blocked/event — worker tự gọi CLI trực tiếp.
 //
 // Đăng ký với MCP client (Claude Code .mcp.json / claude_desktop_config.json):
 //   "mcpServers": { "team-chat": { "command": "<kit>/bin/team-chat-mcp-server" } }
