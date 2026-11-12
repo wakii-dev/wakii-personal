@@ -263,6 +263,52 @@ PY
   read_msgs --last 5
 }
 
+# wait — poll DB chờ tin khớp (CEO 12/11 mục 3: thay watcher grep tay của
+# captain). Chỉ soi tin đến SAU lúc gọi (id > last_id lúc start) — không match
+# tin cũ. Khớp → in tin, exit 0; hết timeout → exit 1.
+wait_msgs() {
+  local pattern="" from="" timeout=60 channel=""
+  while [ $# -gt 0 ]; do case "$1" in
+    --pattern) pattern="$2"; shift 2 ;;
+    --from)    from="$2"; shift 2 ;;
+    --timeout) timeout="$2"; shift 2 ;;
+    --channel) channel="$2"; shift 2 ;;
+    *) echo "usage: team-chat wait --from <tên> --pattern <regex> --timeout <giây> [--channel <room>]" >&2; exit 2 ;;
+  esac; done
+  [ -n "$pattern" ] || { echo "usage: team-chat wait --from <tên> --pattern <regex> --timeout <giây> [--channel <room>]" >&2; exit 2; }
+  python3 -u - "$DB" "$pattern" "$from" "$timeout" "$channel" <<'PY'
+import json, re, sqlite3, sys, time, datetime
+db_path, pattern, sender, timeout, channel = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4]), sys.argv[5]
+db = sqlite3.connect(db_path, timeout=5)
+db.execute("PRAGMA busy_timeout=5000")
+try:
+    row = db.execute("SELECT id FROM messages ORDER BY id DESC LIMIT 1").fetchone()
+except sqlite3.Error:
+    row = None  # DB chưa init — plugin chưa start, coi như chờ tin đầu tiên
+last_id = row[0] if row else 0
+rx = re.compile(pattern)
+deadline = time.monotonic() + timeout
+while True:
+    sql = "SELECT id, ts, sender, role, payload FROM messages WHERE id > ?" + (" AND room = ?" if channel else "")
+    params = (last_id, channel) if channel else (last_id,)
+    for mid, ts, snd, role, payload in db.execute(sql, params):
+        last_id = mid
+        if sender and snd != sender:
+            continue
+        try: text = json.loads(payload).get("text", "")
+        except Exception: text = ""
+        if rx.search(text):
+            t = datetime.datetime.fromtimestamp(ts / 1000).strftime("%H:%M")
+            print(f'{t} {snd:12.12} [{role:7.7}] {text}')
+            raise SystemExit(0)
+    if time.monotonic() >= deadline:
+        print(f'wait: hết timeout {timeout:g}s — không có tin khớp pattern={pattern!r}'
+              + (f' from={sender}' if sender else '') + (f' #{channel}' if channel else ''))
+        raise SystemExit(1)
+    time.sleep(1)
+PY
+}
+
 # open-items — wake pattern (FI-96, port từ mate): quét DB (messages + rooms +
 # workers + events), in open items theo THỨ TỰ XỬ LÝ, mỗi item 1 dòng "next:"
 # là lệnh cụ thể captain chạy. Thuần đọc, không ghi gì.
@@ -608,6 +654,7 @@ PY
   ;;
   read)  read_msgs "$@" ;;
   tail)  tail_msgs "$@" ;;
+  wait)  wait_msgs "$@" ;;
   open-items) open_items "$@" ;;
   path)  echo "$DB" ;;
   *)     echo "usage: team-chat send|plan|done|ask|blocked|rooms|read|tail|open-items|event|path — hand-back 6 mục xem skills/team-workflow/TEMPLATES.md" >&2; exit 2 ;;
