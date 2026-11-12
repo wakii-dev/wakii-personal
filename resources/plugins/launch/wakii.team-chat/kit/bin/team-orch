@@ -78,6 +78,22 @@ wait_agent_ready() { # $1=pane $2=orca_bin [$3=regex TUI của provider] → 0 k
   return 1
 }
 
+# Biên nhận giao hàng (CEO duyệt hướng (a) 12/11: `terminal send` có thể "input
+# accepted, delivery unconfirmed"). Needle = 8-10 ký tự đầu tin vừa gõ; 3 vòng
+# đọc 40 dòng cuối, sleep 3 giữa vòng. Thấy = 0; hết = echo lỗi + ⚠ vào room + 1.
+verify_delivered() { # $1=pane $2=needle
+  local i out room="${ROOM_:-general}"
+  for i in 1 2 3; do
+    [ "$i" -gt 1 ] && sleep 3
+    out=$("$ORCA" terminal read --terminal "$1" --limit 40 2>/dev/null) || continue
+    printf '%s' "$out" | grep -qF -- "$2" && return 0
+  done
+  echo "team-orch: ❌ giao hàng KHÔNG xác nhận — needle '$2' không thấy trong output pane $1 sau 3 vòng" >&2
+  TC_V="$HOME/.claude/bin/team-chat"; [ -x "$TC_V" ] || TC_V="$(dirname "$0")/team-chat"
+  TEAM_CHAT_MACHINE=1 "$TC_V" send "⚠️ giao hàng KHÔNG xác nhận vào pane $1 — needle '$2' không thấy trong output sau 3 vòng; kiểm tra pane, gửi tay nếu trống" --from system --role system --channel "$room" >/dev/null 2>&1 || true
+  return 1
+}
+
 repo_of_cwd() { # repoId từ worktree hiện tại qua app — đơn giản hoá: env hoặc 'unknown'
   echo "${TEAM_REPO_ID:-unknown}"
 }
@@ -442,6 +458,7 @@ PY
   worker-start)
     # Flags của orchestration phải qua nguyên vẹn; mình chỉ bóc thêm giá trị cho marker/events.
     PLAN=0 WT="" NAME="worker" TASK="" REPO="" RUN="" RUN_SET=0 ROOM_FLAG=""; PASS=()
+    SPEC_TEXT=""; SPEC_FILE_IN=""  # fallback cần khi orchestration từ chối (spec không qua orchestration)
     PROVIDER=""; AGENT_IN=""; DRY_RUN=0
     AUTO_CLOSE=120 KEEP_OPEN=0  # local: --auto-close <secs> (mặc định 120 — ruling Wakii 08/11) / --keep-open — không qua orchestration
     while [ $# -gt 0 ]; do case "$1" in
@@ -456,6 +473,8 @@ PY
       --name) NAME="$2"; PASS+=("$1" "$2"); shift 2 ;;
       --worktree) WT="$2"; PASS+=("$1" "$2"); shift 2 ;;
       --task) TASK="$2"; PASS+=("$1" "$2"); shift 2 ;;
+      --spec) SPEC_TEXT="$2"; PASS+=("$1" "$2"); shift 2 ;;
+      --spec-file) SPEC_FILE_IN="$2"; PASS+=("$1" "$2"); shift 2 ;;
       --repo) REPO="$2"; PASS+=("$1" "$2"); shift 2 ;;
       --run) RUN="$2"; RUN_SET=1; PASS+=("$1" "$2"); shift 2 ;;
       *) PASS+=("$1"); shift ;;
@@ -817,11 +836,46 @@ $(printf '%s' "$CARD_LINES" | sed 's/^/- /')"
         echo "team-orch: ⚠ orchestration từ chối pane split — fallback ghế grid: register + brief trực tiếp" >&2
         WT_PATH="$(bare_wt "$WT")"; [ -n "$WT_PATH" ] || WT_PATH="$(pwd)"
         install_worker_hooks "$WT_PATH"
-        "$ORCA" terminal send --terminal "$SPLIT_PANE" --text "Bạn là ${NAME%%-*} — worker room #${ROOM_:-general} (Wakii team). Worktree: $WT_PATH. Task: ${TASK:-chưa gán}. HỢP ĐỒNG: ~/.claude/agents/captain.md mục Team Contract. Chat: ~/.claude/bin/team-chat send \"...\" (KHÔNG --from — tên theo pane). Plan-gate: post [PLAN] trước khi ghi file: team-chat plan \"...\". DONE: team-chat done --did --test --evidence. KHÔNG commit. Xác nhận 1 tin rồi nhận lệnh." --enter >/dev/null 2>&1 || true
+        # Spec pointer (bug CEO 12/11: fallback mất spec): pane idle cấm prompt dài —
+        # file → trỏ path; inline ≤5 dòng → nguyên văn, quá → ghi file rồi trỏ path.
+        SPEC_NOTE=""
+        if [ -n "$SPEC_FILE_IN" ] && [ "$SPEC_FILE_IN" != "-" ] && [ -f "$SPEC_FILE_IN" ]; then
+          SPEC_NOTE="Nhiệm vụ đầy đủ ở $(cd "$(dirname "$SPEC_FILE_IN")" && pwd)/$(basename "$SPEC_FILE_IN") — đọc file, làm theo DoD, DONE qua team-chat."
+        elif [ -n "$SPEC_TEXT" ]; then
+          if [ "$(printf '%s' "$SPEC_TEXT" | grep -c '')" -le 5 ]; then
+            SPEC_NOTE="$SPEC_TEXT"
+          else
+            printf '%s\n' "$SPEC_TEXT" > "/tmp/${NAME%%-*}-spec.md"
+            SPEC_NOTE="Nhiệm vụ đầy đủ ở /tmp/${NAME%%-*}-spec.md — đọc file, làm theo DoD, DONE qua team-chat."
+          fi
+        fi
+        # RETRY + FAIL-LOUD (bug CEO 12/11: terminal_handle_stale bị nuốt silent —
+        # pane im lặng mà bin vẫn báo gửi ok). 3 lần thử, lần nào exit 0 = xong.
+        BRIEF="Bạn là ${NAME%%-*} — worker room #${ROOM_:-general} (Wakii team). Worktree: $WT_PATH. Task: ${TASK:-chưa gán}. HỢP ĐỒNG: ~/.claude/agents/captain.md mục Team Contract. Chat: ~/.claude/bin/team-chat send \"...\" (KHÔNG --from — tên theo pane). Plan-gate: post [PLAN] trước khi ghi file: team-chat plan \"...\". DONE: team-chat done --did --test --evidence. KHÔNG commit. Xác nhận 1 tin rồi nhận lệnh."
+        wait_agent_ready "$SPLIT_PANE" "$ORCA" "$PROVIDER_TUI" || true
+        BRIEF_OK=0; BRIEF_TRY=0
+        for BRIEF_TRY in 1 2 3; do
+          [ "$BRIEF_TRY" -gt 1 ] && sleep 3
+          if "$ORCA" terminal send --terminal "$SPLIT_PANE" --text "$BRIEF" --enter >/dev/null 2>&1; then BRIEF_OK=1; break; fi
+        done
+        if [ "$BRIEF_OK" -eq 1 ]; then
+          # send exit 0 chưa đủ — verify needle trong output pane (CEO 12/11)
+          verify_delivered "$SPLIT_PANE" "$(printf '%s' "$BRIEF" | cut -c1-10)" || BRIEF_OK=0
+        fi
+        if [ "$BRIEF_OK" -eq 1 ] && [ -n "$SPEC_NOTE" ]; then
+          sleep 2  # tránh đè tin brief đang paint
+          if "$ORCA" terminal send --terminal "$SPLIT_PANE" --text "$SPEC_NOTE" --enter >/dev/null 2>&1; then
+            verify_delivered "$SPLIT_PANE" "$(printf '%s' "$SPEC_NOTE" | cut -c1-10)" || true
+          fi
+        fi
         reg_put "$SPLIT_PANE" "${NAME%%-*}" "$WT_PATH" "$TASK" "$RUN" "$REPO" "${ROOM_:-${REPO}-${NAME%%-*}}" "$PROVIDER" ""
         emit worker.hired "${NAME%%-*}" "$REPO" "$RUN" "$TASK" "{\"provider\":\"$PROVIDER\",\"via\":\"team-orch-fallback\"}"
         TC_R="$HOME/.claude/bin/team-chat"; [ -x "$TC_R" ] || TC_R="$(dirname "$0")/team-chat"
-        [ -n "${ROOM_:-}" ] && TEAM_CHAT_MACHINE=1 "$TC_R" send "⚠️ RECEIPT fallback ${NAME%%-*} @ ${SPLIT_PANE%%-*} — orchestration từ chối, worker ngồi ghế grid, brief gửi trực tiếp (không có dispatch orchestration)" --from system --role system --channel "$ROOM_" >/dev/null 2>&1 || true
+        if [ "$BRIEF_OK" -eq 1 ]; then
+          [ -n "${ROOM_:-}" ] && TEAM_CHAT_MACHINE=1 "$TC_R" send "⚠️ RECEIPT fallback ${NAME%%-*} @ ${SPLIT_PANE%%-*} — orchestration từ chối, worker ngồi ghế grid, brief gửi trực tiếp sau ${BRIEF_TRY}/3 lần thử (không có dispatch orchestration)" --from system --role system --channel "$ROOM_" >/dev/null 2>&1 || true
+        else
+          [ -n "${ROOM_:-}" ] && TEAM_CHAT_MACHINE=1 "$TC_R" send "⚠️ brief KHÔNG vào pane ${SPLIT_PANE} — worker ${NAME%%-*} cần captain gửi tay" --from system --role system --channel "$ROOM_" >/dev/null 2>&1 || true
+        fi
         if [ "$AUTO_CLOSE" -gt 0 ] && [ "$KEEP_OPEN" -ne 1 ]; then
           AC_DIR="$HOME/.claude/chat/.auto-close"; mkdir -p "$AC_DIR"
           "$0" auto-close-prune "$AC_DIR" >/dev/null 2>&1 || true  # dọn state mồ côi trước khi thêm state mới
@@ -832,7 +886,11 @@ $(printf '%s' "$CARD_LINES" | sed 's/^/- /')"
           ( "$0" auto-close-watch "$AC_STATE" >/dev/null 2>&1 & )
           echo "team-orch: auto-close ${AUTO_CLOSE}s sau DONE (fallback) — state $AC_STATE"
         fi
-        echo "team-orch: fallback xong — ${NAME%%-*} = $SPLIT_PANE (ghế grid, KHÔNG có dispatch orchestration)"
+        if [ "$BRIEF_OK" -eq 1 ]; then
+          echo "team-orch: fallback xong — ${NAME%%-*} = $SPLIT_PANE (ghế grid, brief + spec vào pane sau ${BRIEF_TRY}/3 lần thử, KHÔNG có dispatch orchestration)"
+        else
+          echo "team-orch: fallback XẤU — ${NAME%%-*} = $SPLIT_PANE (ghế grid) nhưng brief KHÔNG vào pane sau 3 lần thử — đã báo room, captain gửi tay" >&2
+        fi
         exit 0
       else
         echo "$OUT"; exit 1
