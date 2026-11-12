@@ -97,10 +97,34 @@ repo_of_cwd() { # repoId từ worktree hiện tại qua app — đơn giản ho�
 ROSTER="${TEAM_ROSTER:-$HOME/.claude/chat/roster.json}"
 provider_lookup() { # name → 5 dòng cli/cmd/tui/install/builtin; miss → TỪ CHỐI stdout, exit 2. 1 nguồn: builtin 4 + roster teamChat.providers override
   python3 - "$ROSTER" "$1" <<'PY'
-import json, sys
+import json, sys, glob, os
 roster_p, name = sys.argv[1], sys.argv[2]
+# agent-view plugin (12/11): pane không chạy agent CÓ plugin agent-view →
+# orchestration từ chối agent_unconfigured → mọi spawn rơi fallback (mất
+# supervision + dispatch id). Resolve userData đa nền (Electron, theo thứ tự
+# spec BỔ SUNG 12/11 — cấm hardcode macOS-only), glob match đầu — KHÔNG
+# hardcode hash (path đổi theo version). Pattern giống resolve-orca-bin.sh.
+_claude_cmd = "claude --dangerously-skip-permissions"
+_av_cands = []
+_av_local = os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA") or ""
+if _av_local:
+    _av_cands.append(os.path.join(_av_local, "orca"))
+if os.environ.get("HOME"):
+    _av_cands.append(os.path.join(os.environ["HOME"], "Library", "Application Support", "orca"))
+_av_xdg = os.environ.get("XDG_CONFIG_HOME") or (
+    os.path.join(os.environ["HOME"], ".config") if os.environ.get("HOME") else "")
+if _av_xdg:
+    _av_cands.append(os.path.join(_av_xdg, "orca"))
+_av_hit = ""
+for _c in _av_cands:
+    _m = sorted(glob.glob(os.path.join(_c, "claude-agent-view", "*", "orca-agent-view")))
+    if _m:
+        _av_hit = _m[0]
+        break
+if _av_hit:
+    _claude_cmd = "claude --plugin-dir '" + _av_hit + "' --dangerously-skip-permissions"
 BUILTIN = {
-    "claude": ("claude", "claude --dangerously-skip-permissions",
+    "claude": ("claude", _claude_cmd,
                "Claude Code|✻|╭|⏺|Esc to interrupt|no auto-accept", "đã có sẵn (claude-code)"),
     "codex":  ("codex", "codex --dangerously-bypass-approvals-and-sandbox",
                "Codex|OpenAI|╭|⏺|esc to interrupt|no sandbox", "npm i -g @openai/codex && codex login"),
@@ -828,6 +852,16 @@ $(printf '%s' "$CARD_LINES" | sed 's/^/- /')"
       if [ "$a" = "--task" ]; then TASK_ARGS+=(--task "$TASK_FULL"); skipval=1; else TASK_ARGS+=("$a"); fi
     done
     ARGS=(${TASK_ARGS[@]+"${TASK_ARGS[@]}"})
+    # --room là cờ LOCAL (REG + tin room) — orchestration không nhận (12/11:
+    # "Unknown flag --room" → TỪ CHỐI oan → fallback mất supervision). Bóc
+    # khỏi ARGS mọi nhánh; PASS giữ nguyên để spawn nền vẫn nhận room.
+    ARGS_ROOM=(); skiprm=0
+    for a in ${ARGS[@]+"${ARGS[@]}"}; do
+      if [ "$skiprm" -eq 1 ]; then skiprm=0; continue; fi
+      if [ "$a" = "--room" ]; then skiprm=1; continue; fi
+      ARGS_ROOM+=("$a")
+    done
+    ARGS=(${ARGS_ROOM[@]+"${ARGS_ROOM[@]}"})
     [ "$HAS_JSON" -eq 1 ] || ARGS+=(--json)
     [ -n "$SPLIT_PANE" ] && ARGS+=(--terminal "$SPLIT_PANE")
     # A2-nốt (agent_unconfigured 2/11): KHÔNG có --terminal nào đính →
@@ -843,12 +877,28 @@ $(printf '%s' "$CARD_LINES" | sed 's/^/- /')"
       fi
       ARGS+=(--agent "$AGENT_FINAL")
     fi
-    OUT=$("$ORCA" orchestration "$CMD" "${ARGS[@]}" 2>&1) || {
+    # RETRY agent_unconfigured (12/11): pane agent kịp đăng ký plugin — lỗi này
+    # là tạm thời, retry 3 lần backoff 10/20/30s trước khi chịu fallback
+    # (fallback = mất supervision + dispatch id). Lỗi khác → fallback ngay.
+    ORCH_OK=0; ORCH_TRY=0
+    for ORCH_ATTEMPT in 0 1 2 3; do
+      ORCH_TRY=$ORCH_ATTEMPT
+      if OUT=$("$ORCA" orchestration "$CMD" "${ARGS[@]}" 2>&1); then ORCH_OK=1; break; fi
+      case "$OUT" in
+        *agent_unconfigured*)
+          [ "$ORCH_ATTEMPT" -lt 3 ] || break
+          echo "team-orch: ⚠ orchestration agent_unconfigured (lần $((ORCH_ATTEMPT+1)) — retry sau $(((ORCH_ATTEMPT+1)*10))s cho pane agent đăng ký)" >&2
+          sleep $(((ORCH_ATTEMPT+1)*10)) ;;
+        *) break ;;
+      esac
+    done
+    if [ "$ORCH_OK" -ne 1 ]; then
       if [ -n "$SPLIT_PANE" ]; then
         # Seat fallback (Wakii duyệt 08/11): orchestration từ chối pane split →
         # worker vẫn ngồi GHẾ GRID — giữ pane split từ captain (đường
         # team-worker-split), register + gửi brief trực tiếp, KHÔNG rớt tab rời.
         echo "team-orch: ⚠ orchestration từ chối pane split — fallback ghế grid: register + brief trực tiếp" >&2
+        printf '%s\n' "$OUT" | head -3 | sed 's/^/team-orch:   orchestration: /' >&2  # fail-loud: lý do từ chối không được nuốt (12/11)
         WT_PATH="$(bare_wt "$WT")"; [ -n "$WT_PATH" ] || WT_PATH="$(pwd)"
         install_worker_hooks "$WT_PATH"
         # Spec pointer (bug CEO 12/11: fallback mất spec): pane idle cấm prompt dài —
@@ -910,7 +960,7 @@ $(printf '%s' "$CARD_LINES" | sed 's/^/- /')"
       else
         echo "$OUT"; exit 1
       fi
-    }
+    fi  # ORCH_OK — hết nhánh fallback, continue đường receipt ✅
     echo "$OUT"
     WT_PATH="$(bare_wt "$WT")"; [ -n "$WT_PATH" ] || WT_PATH="$(pwd)"
     # Bóc worktree path thật: (1) từ receipt, (2) snapshot-diff worktree list
@@ -1260,6 +1310,16 @@ def registered():
     try:
         return bool(db().execute("SELECT 1 FROM workers WHERE pane = ?", (pane,)).fetchone())
     except Exception: return True  # REG đọc lỗi → coi như còn, đừng tự thoát nhầm
+def really_gone():
+    # (12/11) miss 1 lần CHƯA đủ kết luận — miss thoáng qua (DB lock burst spawn dồn
+    # dập, reconcile 2 host) từng làm watcher thoát nhầm "rời registration" dù pane
+    # còn. Phải miss 2 lần cách 5s mới coi pane thật sự bị xoá khỏi DB.
+    if registered(): return False
+    log("pane vắng trong REG lần 1 — kiểm lại sau 5s trước khi kết luận")
+    for _ in range(5):
+        time.sleep(1)
+        if kept(): return False  # keep lúc nghi ngờ → để vòng chính xử lý HỦY
+    return not registered()
 def cleanup_state():
     # state file chỉ sống bằng watcher — thoát là xoá, chống tích tụ .auto-close/
     try: os.remove(state_p)
@@ -1268,8 +1328,8 @@ log(f"watcher start — pane {pane}, đóng {secs}s sau worker_done (keep huỷ 
 while True:
     if kept():
         log("nhận keep — HỦY, watcher thoát"); cleanup_state(); sys.exit(0)
-    if not registered():
-        log("pane đã rời registration (stop/cleanup tay) — watcher thoát, không đụng gì"); cleanup_state(); sys.exit(0)
+    if not registered() and really_gone():
+        log("pane đã rời registration (xoá khỏi DB xác nhận 2 lần cách 5s) — watcher thoát, không đụng gì"); cleanup_state(); sys.exit(0)
     seen = False
     try:
         conn = db()

@@ -24,7 +24,7 @@ beforeAll(() => {
   appData = join(dir, 'appdata')
   writeFileSync(fakeOrca, `#!/bin/bash
 case "$1 $2" in
-  "terminal list") echo '{"result":{"terminals":[{"handle":"term_alive","lastOutputAt":${Date.now()}}]}}' ;;
+  "terminal list") echo '{"result":{"terminals":[{"handle":"term_alive","lastOutputAt":${Date.now()}},{"handle":"term_noout"}]}}' ;;
   *) echo '{"result":{}}' ;;
 esac
 `)
@@ -118,14 +118,42 @@ describe('supervisor watchWorkers — prune chỉ khi pane chết thật (DB)', 
     expect(dbPane('term_young')).toBeDefined()
   })
 
-  it('entry chết (2 tick + tuổi ≥2 phút) bị dọn khỏi DB', async () => {
+  // 2 mẫu báo sai 12/11 — list CLI hiccup không được báo oan pane sống
+  it('list rỗng 1-3 tick → không alarm, không xoá REG (miss đơn không đáng tin)', async () => {
     const old = Date.now() - 3 * 60 * 1000
     const sup = fresh()
     seed('term_dead', old)
-    await tick(sup) // tick 1: miss=1 — còn giữ
+    await tick(sup); await tick(sup); await tick(sup)
     expect(dbPane('term_dead')).toBeDefined()
-    await tick(sup) // tick 2: xác nhận chết — dọn
+    expect(notices).toEqual([])
+  })
+
+  it('list rỗng 4 tick → alarm đúng tên + pane + dọn REG (chỉ khi xác nhận)', async () => {
+    const old = Date.now() - 3 * 60 * 1000
+    const sup = fresh()
+    seed('term_dead', old, 'forge')
+    await tick(sup); await tick(sup); await tick(sup)
+    await tick(sup) // tick 4: xác nhận chết thật
     expect(dbPane('term_dead')).toBeUndefined()
-    expect(notices.some((m) => m.text.includes('CHẾT'))).toBe(true)
+    const hit = notices.find((m) => m.text.includes('CHẾT'))
+    expect(hit).toBeDefined()
+    expect(hit.text).toContain('forge') // tên thật có trong tin; pane handle chỉ đính cho name mặc định 'worker'
+  })
+
+  it('REG name default "worker" → tin kèm pane handle để CEO định danh', async () => {
+    const old = Date.now() - 3 * 60 * 1000
+    const sup = fresh()
+    seed('term_dead', old, 'worker')
+    await tick(sup); await tick(sup); await tick(sup); await tick(sup)
+    const hit = notices.find((m) => m.text.includes('CHẾT'))
+    expect(hit.text).toContain('worker (term_dead')
+  })
+
+  it('entry không lastOutputAt → không alarm im lặng (tránh staleMs nhầm)', async () => {
+    const sup = fresh()
+    seed('term_noout', Date.now() - 3 * 60 * 1000, 'idle')
+    await tick(sup); await tick(sup)
+    expect(notices.some((m) => m.text.includes('im lặng'))).toBe(false)
+    expect(dbPane('term_noout')).toBeDefined() // pane sống trong list — không bị dọn
   })
 })

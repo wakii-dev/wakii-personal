@@ -1,0 +1,912 @@
+#!/usr/bin/env node
+// team-chat-mcp-server — MCP stdio server quanh team-chat/team-orch (thay wakii-story, 12/11)
+//
+// Zero-dep: chỉ Node builtins — KHÔNG @modelcontextprotocol/sdk. Extensionless + không
+// package.json "type" phía trên → luôn parse là CommonJS (cả trong kit lẫn ~/.claude/bin).
+// Transport: newline-delimited JSON-RPC 2.0 (MCP spec) trên stdin/stdout; log → stderr.
+// Pattern copy nguyên từ wakii-mcp-server (timeout 30s, output cap 10MB, protocol 2025-06-18,
+// server không bao giờ crash, EOF đợi request đang bay).
+//
+// Expose 5 tool: chat_read_room · chat_send · chat_open_items · worker_list · worker_who.
+// CHÍNH THỨC mutation: chat_send ghi tin vào room chat (team-chat send). 4 tool còn lại
+// READ-ONLY. Server không expose plan/done/blocked/event — worker tự gọi CLI trực tiếp.
+//
+// Đăng ký với MCP client (Claude Code .mcp.json / claude_desktop_config.json):
+//   "mcpServers": { "team-chat": { "command": "<kit>/bin/team-chat-mcp-server" } }
+//   với <kit> = resources/plugins/launch/wakii.team-chat/kit (source) hoặc ~/.claude (đã cài).
+'use strict';
+
+const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const BIN_DIR = __dirname;
+const KIT_ROOT = path.dirname(BIN_DIR);
+const SERVER_NAME = 'team-chat-mcp';
+const LATEST_PROTOCOL_VERSION = '2025-06-18';
+const TOOL_TIMEOUT_MS = 30_000;
+const OUTPUT_CAP = 10 * 1024 * 1024; // chặn OOM nếu CLI đề stdout bất tận
+
+// ── kit.json → serverInfo.version (cùng pattern wakii-mcp-server) ─────────────
+function kitVersion() {
+  try {
+    return String(JSON.parse(fs.readFileSync(path.join(KIT_ROOT, 'kit.json'), 'utf8')).version || '') || installedVersion();
+  } catch {
+    return installedVersion();
+  }
+}
+
+function installedVersion() {
+  for (const p of [
+    path.join(os.homedir(), '.claude', '.story-team-kit-version'),
+    path.join(os.homedir(), '.story-team-kit-version'),
+  ]) {
+    try {
+      const marker = fs.readFileSync(p, 'utf8').trim();
+      if (marker) return marker.split(':')[0] || '0.0.0';
+    } catch {
+      /* thử đường kế tiếp */
+    }
+  }
+  return '0.0.0';
+}
+
+// team-chat/team-orch/team-who: cùng bin dir (kit) — fallback bản cài ~/.claude/bin
+function resolveTool(name) {
+  const sibling = path.join(BIN_DIR, name);
+  if (fs.existsSync(sibling)) return sibling;
+  const installed = path.join(os.homedir(), '.claude', 'bin', name);
+  if (fs.existsSync(installed)) return installed;
+  return null;
+}
+
+// ── spawn chung: timeout 30s, mọi lỗi → {ok:false} — server không bao giờ crash ──
+const liveChildren = new Set();
+
+function spawnOnce(cmd, args, opts) {
+  return new Promise((resolve) => {
+    const env = { ...process.env, ...(opts.env || {}) };
+    let child;
+    try {
+      child = spawn(cmd, args, {
+        cwd: opts.cwd || process.cwd(),
+        env,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+    } catch (err) {
+      return resolve({ ok: false, code: null, stdout: '', stderr: String((err && err.message) || err) });
+    }
+    liveChildren.add(child);
+    child.once('close', () => liveChildren.delete(child));
+    let stdout = '';
+    let stderr = '';
+    let timedOut = false;
+    let settled = false;
+    const done = (result) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      clearTimeout(hardKill);
+      resolve(result);
+    };
+    const timer = setTimeout(() => {
+      timedOut = true;
+      try {
+        child.kill('SIGTERM');
+      } catch {}
+    }, opts.timeoutMs || TOOL_TIMEOUT_MS);
+    const hardKill = setTimeout(() => {
+      try {
+        child.kill('SIGKILL');
+      } catch {}
+    }, (opts.timeoutMs || TOOL_TIMEOUT_MS) + 3000);
+    child.stdout.on('data', (d) => {
+      if (stdout.length < OUTPUT_CAP) stdout += d;
+    });
+    child.stderr.on('data', (d) => {
+      if (stderr.length < OUTPUT_CAP) stderr += d;
+    });
+    child.on('error', (err) => done({ ok: false, code: null, stdout, stderr: String((err && err.message) || err) }));
+    child.on('close', (code) => done({ ok: code === 0 && !timedOut, code, stdout, stderr, timedOut }));
+  });
+}
+
+// Windows không exec được script shebang (EFTYPE) — retry 1 lần qua bash
+// (cùng pattern với wakii-mcp-server / kit bash CLIs).
+const SPAWN_SCRIPT_ERRORS = new Set(['EFTYPE', 'EACCES', 'EINVAL', 'ENOEXEC', 'ENOENT']);
+
+async function runCommand(cmd, args, opts = {}) {
+  const direct = await spawnOnce(cmd, args, opts);
+  if (
+    process.platform === 'win32' &&
+    !direct.ok &&
+    direct.code === null &&
+    fs.existsSync(cmd) &&
+    SPAWN_SCRIPT_ERRORS.has((direct.stderr || '').match(/\b(EFTYPE|EACCES|EINVAL|ENOEXEC|ENOENT)\b/)?.[1] || '')
+  ) {
+    return spawnOnce('bash', [cmd, ...args], opts);
+  }
+  return direct;
+}
+
+// ── tool results ──────────────────────────────────────────────────────────────
+const ok = (text) => ({ isError: false, text });
+const err = (text) => ({ isError: true, text });
+
+function clip(r, label) {
+  if (r.timedOut) return err(`timed out after 30s: ${label}`);
+  if (!r.ok) return err(`${label} failed (exit ${r.code}): ${(r.stderr || r.stdout || '(no output)').trim().slice(-500)}`);
+  return ok(r.stdout.trim() || '(không có output)');
+}
+
+// room/last/name: charset chặt — args của CLI không được Inject từ ngoài (spawn
+// array đã không qua shell; guard này chặn thêm flag-like/garbage).
+const NAME_RE = /^[\w][\w .:@/-]{0,63}$/;
+
+function cleanRoom(args) {
+  const raw = typeof args.room === 'string' ? args.room.trim() : '';
+  if (!raw) return ''; // rỗng → CLI tự default theo room registry
+  if (!NAME_RE.test(raw)) return null;
+  return raw;
+}
+
+// ── DB read-only (Pha 1: tracking đọc trực tiếp team-chat.db) ────────────────
+// Connection PER CALL mở-đóng (design 12/11) — không giữ connection dài.
+function teamDbPath() {
+  const env = process.env.ORCA_APP_DATA;
+  const home = os.homedir();
+  if (env) return path.join(env, 'team-chat', 'team-chat.db');
+  if (process.platform === 'darwin') return path.join(home, 'Library', 'Application Support', 'orca', 'team-chat', 'team-chat.db');
+  if (process.platform === 'win32') return path.join(process.env.APPDATA || path.join(home, 'AppData', 'Roaming'), 'orca', 'team-chat', 'team-chat.db');
+  return path.join(process.env.XDG_CONFIG_HOME || path.join(home, '.config'), 'orca', 'team-chat', 'team-chat.db');
+}
+
+function openTeamDb() {
+  const { DatabaseSync } = require('node:sqlite');
+  return new DatabaseSync(teamDbPath(), { readOnly: true });
+}
+
+function loadWorkers(db) {
+  return db
+    .prepare(
+      'SELECT pane, name, room, provider, worktree, task, run, dispatch, hired_at, ended_at, meta FROM workers ORDER BY hired_at, pane'
+    )
+    .all()
+    .map((w) => {
+      try {
+        w.meta = JSON.parse(w.meta || '{}');
+      } catch {
+        w.meta = {};
+      }
+      return w;
+    });
+}
+
+function loadMessages(db, room) {
+  return db
+    .prepare('SELECT ts, sender, role, payload FROM messages WHERE room = ? ORDER BY ts, id')
+    .all(room)
+    .map((m) => {
+      try {
+        m.text = String(JSON.parse(m.payload || '{}').text || '');
+      } catch {
+        m.text = '';
+      }
+      delete m.payload;
+      return m;
+    });
+}
+
+function defaultRoom(db) {
+  const rooms = db.prepare("SELECT id FROM rooms WHERE status = 'open' ORDER BY created_at, id").all();
+  return rooms.length ? rooms[rooms.length - 1].id : 'general';
+}
+
+// Gates đang mở = plan-gate markers GATES_DIR/<b64url(worktreePath)>.json — file
+// thương pháp của captain (team-orch spawn --require-plan-approval ghi, gate-resolve xóa).
+function openGates() {
+  const dir = process.env.TEAM_TASK_GATES_DIR || path.join(os.homedir(), '.claude', 'chat', '.task-gates');
+  let names;
+  try {
+    names = fs.readdirSync(dir);
+  } catch {
+    return [];
+  }
+  const out = [];
+  for (const n of names) {
+    if (!n.endsWith('.json')) continue;
+    try {
+      const g = JSON.parse(fs.readFileSync(path.join(dir, n), 'utf8'));
+      if (!g.planGateOpen) continue;
+      let wt = '';
+      try {
+        wt = Buffer.from(n.replace(/\.json$/, ''), 'base64url').toString('utf8');
+      } catch {}
+      out.push({ worktree: wt, taskId: g.taskId || '', marker: n });
+    } catch {
+      /* marker hỏng — bỏ qua */
+    }
+  }
+  return out;
+}
+
+// Open-items DB-only (port ②③④ từ team-chat open_items; ① LOST cần terminal list
+// = subprocess — overview giữ thuần DB nên bỏ loại này, kèm ghi chú).
+function openItemsDb(msgs, workers, room) {
+  const items = [];
+  const add = (cat, at, line) => items.push({ cat, at, line });
+  const hm = (ms) => new Date(ms || 0).toISOString().slice(11, 16);
+  for (const m of msgs) {
+    const kind = m.text.startsWith('[HỎI]') ? 'HỎI' : m.text.startsWith('BLOCKED') ? 'BLOCKED' : '';
+    if (!kind || m.role === 'owner') continue;
+    if (!msgs.some((x) => x.ts > m.ts && (x.role === 'captain' || x.role === 'owner'))) {
+      add(2, m.ts, `${kind} từ ${m.sender} lúc ${hm(m.ts)}: ${m.text.slice(0, 60)} — next: trả lời chip`);
+    }
+  }
+  for (const m of msgs) {
+    if (m.role !== 'owner') continue;
+    if (!msgs.some((x) => x.ts > m.ts && (x.role === 'captain' || x.role === 'worker'))) {
+      add(3, m.ts, `UNACK tin Wakii ${m.sender} lúc ${hm(m.ts)}: ${m.text.slice(0, 60)} — next: ACK + nhận việc`);
+    }
+  }
+  for (const e of workers) {
+    const name = e.name || '';
+    if (!name || name === 'captain' || !e.pane.startsWith('term_')) continue;
+    if (e.room && e.room !== room) continue;
+    if (msgs.some((m) => m.sender === name && m.text.startsWith('DONE') && m.ts >= (e.hired_at || 0))) continue;
+    add(4, e.hired_at || 0, `UNDONE worker '${name}' (spawn ${hm(e.hired_at)}, task ${e.task || '?'}) — next: heartbeat/đợi DONE; stall thì crew-recovery`);
+  }
+  items.sort((a, b) => a.cat - b.cat || a.at - b.at);
+  return items;
+}
+
+function jtext(obj) {
+  return ok(JSON.stringify(obj, null, 1));
+}
+
+// ── Pha 1: 3 tool tracking đọc DB trực tiếp ───────────────────────────────────
+function teamOverview(args) {
+  let db;
+  try {
+    db = openTeamDb();
+  } catch (e) {
+    return err(`team-chat.db không mở được (read-only): ${String((e && e.message) || e)}`);
+  }
+  try {
+    const roomArg = cleanRoom(args);
+    if (roomArg === null) return err(`room không hợp lệ: ${JSON.stringify(args.room)}`);
+    let last = 10;
+    if (args.last !== undefined && args.last !== null && args.last !== '') {
+      last = Number(args.last);
+      if (!Number.isInteger(last) || last < 1 || last > 200) return err(`last phải integer 1..200, nhận: ${JSON.stringify(args.last)}`);
+    }
+    const room = roomArg || defaultRoom(db);
+    const rooms = db.prepare("SELECT id, worktree, status, feature, repo, created_at FROM rooms WHERE status = 'open' ORDER BY created_at").all();
+    const workers = loadWorkers(db);
+    const msgs = loadMessages(db, room);
+    const events = db
+      .prepare('SELECT ts, kind, room, pane, payload FROM events ORDER BY ts DESC LIMIT ?')
+      .all(Math.min(last, 200))
+      .map((e) => {
+        try {
+          const p = JSON.parse(e.payload || '{}');
+          return { ts: e.ts, kind: e.kind, repo: e.room, actor: p.actor || '', taskId: p.taskId || null };
+        } catch {
+          return { ts: e.ts, kind: e.kind, repo: e.room, actor: '', taskId: null };
+        }
+      });
+    const byName = {};
+    for (const m of msgs) if (!byName[m.sender] || m.ts > byName[m.sender]) byName[m.sender] = m.ts;
+    const out = {
+      room,
+      rooms_open: rooms,
+      workers: workers.map((w) => ({
+        name: w.name,
+        pane: w.pane,
+        room: w.room,
+        task: w.task,
+        run: w.run,
+        dispatch: w.dispatch,
+        state: w.ended_at ? 'ended' : 'registered',
+        hired_at: w.hired_at,
+        ended_at: w.ended_at || null,
+        last_msg_at: byName[w.name] || null,
+      })),
+      gates_open: openGates(),
+      open_items: openItemsDb(msgs, workers, room),
+      open_items_note: 'thuần DB — thiếu loại LOST (cần terminal list qua orca CLI; xem chat_open_items/supervisor)',
+      latest_messages: msgs.slice(-last).map((m) => ({ at: m.ts, from: m.sender, role: m.role, text: m.text.slice(0, 200) })),
+      latest_events: events,
+    };
+    return jtext(out);
+  } finally {
+    try {
+      db.close();
+    } catch {}
+  }
+}
+
+function workerDetail(args) {
+  const name = typeof args.name === 'string' ? args.name.trim() : '';
+  if (!name || !NAME_RE.test(name)) return err(`name bắt buộc (tên worker theo REG), nhận: ${JSON.stringify(args.name)}`);
+  let db;
+  try {
+    db = openTeamDb();
+  } catch (e) {
+    return err(`team-chat.db không mở được (read-only): ${String((e && e.message) || e)}`);
+  }
+  try {
+    const rows = db
+      .prepare('SELECT pane, name, room, provider, worktree, task, run, dispatch, hired_at, ended_at, meta FROM workers WHERE name = ? ORDER BY hired_at DESC LIMIT 1')
+      .all(name);
+    if (!rows.length) return err(`không thấy worker '${name}' trong REG — team-who(name) xem hồ sơ theo event log`);
+    const w = rows[0];
+    try {
+      w.meta = JSON.parse(w.meta || '{}');
+    } catch {
+      w.meta = {};
+    }
+    const ack = db
+      .prepare('SELECT ts, role, payload FROM messages WHERE sender = ? ORDER BY ts DESC LIMIT 1')
+      .all(name)[0];
+    let ackText = '';
+    if (ack) {
+      try {
+        ackText = String(JSON.parse(ack.payload || '{}').text || '');
+      } catch {}
+    }
+    const events = db
+      .prepare('SELECT ts, kind, payload FROM events ORDER BY ts DESC LIMIT 200')
+      .all()
+      .filter((e) => {
+        try {
+          const p = JSON.parse(e.payload || '{}');
+          return p.actor === name || p.worker === name || p.name === name;
+        } catch {
+          return false;
+        }
+      })
+      .slice(0, 10)
+      .map((e) => ({ ts: e.ts, kind: e.kind }));
+    return jtext({
+      name: w.name,
+      pane: w.pane,
+      room: w.room,
+      provider: w.provider,
+      worktree: w.worktree,
+      task: w.task,
+      run: w.run,
+      dispatch: w.dispatch,
+      hired_at: w.hired_at,
+      ended_at: w.ended_at || null,
+      state: w.ended_at ? 'ended' : 'registered',
+      meta: w.meta,
+      last_msg: ack ? { at: ack.ts, role: ack.role, text: ackText.slice(0, 200) } : null,
+      recent_events: events,
+    });
+  } finally {
+    try {
+      db.close();
+    } catch {}
+  }
+}
+
+function eventsLog(args) {
+  let limit = 50;
+  if (args.limit !== undefined && args.limit !== null && args.limit !== '') {
+    limit = Number(args.limit);
+    if (!Number.isInteger(limit) || limit < 1 || limit > 500) return err(`limit phải integer 1..500, nhận: ${JSON.stringify(args.limit)}`);
+  }
+  const since = args.since !== undefined && args.since !== null && args.since !== '' ? Number(args.since) : null;
+  if (since !== null && (!Number.isFinite(since) || since < 0)) return err(`since phải epoch ms, nhận: ${JSON.stringify(args.since)}`);
+  const room = cleanRoom({ room: args.repo !== undefined && args.repo !== null ? args.repo : args.room });
+  if (room === null) return err(`repo không hợp lệ: ${JSON.stringify(args.repo !== undefined ? args.repo : args.room)}`);
+  const kind = typeof args.kind === 'string' && args.kind.trim() ? args.kind.trim() : '';
+  if (kind && !NAME_RE.test(kind)) return err(`kind không hợp lệ: ${JSON.stringify(args.kind)}`);
+  let db;
+  try {
+    db = openTeamDb();
+  } catch (e) {
+    return err(`team-chat.db không mở được (read-only): ${String((e && e.message) || e)}`);
+  }
+  try {
+    const conds = [];
+    const argv = [];
+    if (room) {
+      conds.push('room = ?');
+      argv.push(room);
+    }
+    if (kind) {
+      conds.push('kind = ?');
+      argv.push(kind);
+    }
+    if (since !== null) {
+      conds.push('ts >= ?');
+      argv.push(since);
+    }
+    const where = conds.length ? `WHERE ${conds.join(' AND ')}` : '';
+    argv.push(Math.min(limit, 500));
+    const rows = db
+      .prepare(`SELECT ts, kind, room, pane, payload FROM events ${where} ORDER BY ts DESC LIMIT ?`)
+      .all(...argv)
+      .map((e) => {
+        let actor = '';
+        let taskId = null;
+        try {
+          const p = JSON.parse(e.payload || '{}');
+          actor = p.actor || '';
+          taskId = p.taskId || null;
+        } catch {}
+        return { ts: e.ts, kind: e.kind, repo: e.room, actor, taskId };
+      });
+    return jtext({ count: rows.length, note: 'events.room = repo id (không phải chat room)', events: rows });
+  } finally {
+    try {
+      db.close();
+    } catch {}
+  }
+}
+
+// ── Pha 2: 3 tool điều phối — mutation QUA CLI bin, gate MCP_ROLE ─────────────
+const MCP_ROLE = process.env.MCP_ROLE === 'captain' ? 'captain' : 'observer';
+
+async function dispatchWorker(args) {
+  const orch = resolveTool('team-orch');
+  if (!orch) return err('team-orch not found (looked in kit/bin and ~/.claude/bin)');
+  const name = typeof args.name === 'string' ? args.name.trim() : '';
+  if (!name || !NAME_RE.test(name)) return err(`name bắt buộc (tên worker, vd "scout"), nhận: ${JSON.stringify(args.name)}`);
+  const argv = ['worker-start', '--name', name];
+  const opt = (flag, key, re) => {
+    const v = typeof args[key] === 'string' ? args[key].trim() : '';
+    if (!v) return true;
+    if (re && !re.test(v)) return err(`${key} không hợp lệ: ${JSON.stringify(args[key])}`);
+    argv.push(flag, v);
+    return true;
+  };
+  const PATHLIKE_RE = /^[/~\w][\w .:@/~-]{0,180}$/; // chấp nhận path tuyệt đối /... và ~...
+  for (const [flag, key, re] of [
+    ['--room', 'room', null],
+    ['--worktree', 'worktree', PATHLIKE_RE],
+    ['--task', 'task', null],
+    ['--spec', 'spec', null],
+    ['--spec-file', 'spec_file', PATHLIKE_RE],
+    ['--repo', 'repo', null],
+    ['--run', 'run', /^[\w:-]{1,64}$/],
+  ]) {
+    const r = opt(flag, key, re);
+    if (r !== true) return r;
+  }
+  if (args.auto_close !== undefined && args.auto_close !== null && args.auto_close !== '') {
+    const ac = Number(args.auto_close);
+    if (!Number.isInteger(ac) || ac < 0 || ac > 86400) return err(`auto_close phải integer 0..86400 giây, nhận: ${JSON.stringify(args.auto_close)}`);
+    argv.push('--auto-close', String(ac));
+  }
+  return clip(await runCommand(orch, argv), `team-orch worker-start --name ${name}`);
+}
+
+async function resolveGate(args) {
+  const orch = resolveTool('team-orch');
+  if (!orch) return err('team-orch not found (looked in kit/bin and ~/.claude/bin)');
+  const wt = typeof args.worktree === 'string' ? args.worktree.trim() : '';
+  if (!wt || !/^[/~\w][\w .:@/~-]{0,180}$/.test(wt)) return err(`worktree bắt buộc (path thật của worktree), nhận: ${JSON.stringify(args.worktree)}`);
+  const argv = ['gate-resolve', '--worktree', wt];
+  if (args.plan === true) argv.push('--plan');
+  const pass = Array.isArray(args.pass) ? args.pass : [];
+  for (const p of pass) {
+    const s = typeof p === 'string' ? p.trim() : '';
+    if (!s || !NAME_RE.test(s)) return err(`pass chứa mục không hợp lệ: ${JSON.stringify(p)}`);
+    argv.push(s);
+  }
+  return clip(await runCommand(orch, argv), `team-orch gate-resolve --worktree ${wt}${args.plan ? ' --plan' : ''}`);
+}
+
+async function cleanupWorker(args) {
+  const orch = resolveTool('team-orch');
+  if (!orch) return err('team-orch not found (looked in kit/bin and ~/.claude/bin)');
+  const wt = typeof args.worktree === 'string' ? args.worktree.trim() : '';
+  if (!wt || !/^[/~\w][\w .:@/~-]{0,180}$/.test(wt)) return err(`worktree bắt buộc (path thật của worktree), nhận: ${JSON.stringify(args.worktree)}`);
+  const argv = ['cleanup', '--worktree', wt];
+  const harvest = typeof args.harvest === 'string' ? args.harvest.trim() : '';
+  const dest = typeof args.dest === 'string' ? args.dest.trim() : '';
+  if (harvest && dest) {
+    if (!/^[\w][\w ./-]{0,120}$/.test(harvest) || !/^[\w][/~][\w .@/~-]{0,180}$/.test(dest)) {
+      return err(`harvest/dest không hợp lệ: ${JSON.stringify(args.harvest)} / ${JSON.stringify(args.dest)}`);
+    }
+    argv.push('--harvest', harvest, '--dest', dest);
+  } else if (harvest || dest) {
+    return err('harvest và dest phải đi CẶP (harvest <subdir> + dest <abs>) — thiếu một là mất sản phẩm');
+  }
+  return clip(await runCommand(orch, argv), `team-orch cleanup --worktree ${wt}${harvest ? ' --harvest ' + harvest : ''}`);
+}
+
+// ── tool (Pha 0 5 + Pha 1-2 6) ────────────────────────────────────────────────
+async function chatReadRoom(args) {
+  const room = cleanRoom(args);
+  if (room === null) return err(`room không hợp lệ: ${JSON.stringify(args.room)}`);
+  let last = 15;
+  if (args.last !== undefined && args.last !== null && args.last !== '') {
+    last = Number(args.last);
+    if (!Number.isInteger(last) || last < 1 || last > 500) return err(`last phải integer 1..500, nhận: ${JSON.stringify(args.last)}`);
+  }
+  const tc = resolveTool('team-chat');
+  if (!tc) return err('team-chat not found (looked in kit/bin and ~/.claude/bin)');
+  const argv = ['read', '--last', String(last)];
+  if (room) argv.push('--channel', room);
+  return clip(await runCommand(tc, argv), `team-chat read --last ${last}${room ? ' --channel ' + room : ''}`);
+}
+
+async function chatSend(args) {
+  const text = typeof args.text === 'string' ? args.text.trim() : '';
+  if (!text) return err('text bắt buộc (nội dung tin gửi vào room)');
+  const from = typeof args.from === 'string' ? args.from.trim() : '';
+  if (!from || !NAME_RE.test(from)) return err(`from bắt buộc (tên người gửi, vd tên worker theo pane), nhận: ${JSON.stringify(args.from)}`);
+  const room = cleanRoom(args);
+  if (room === null) return err(`room không hợp lệ: ${JSON.stringify(args.room)}`);
+  const role = typeof args.role === 'string' && args.role.trim() ? args.role.trim() : 'captain';
+  if (!NAME_RE.test(role)) return err(`role không hợp lệ: ${JSON.stringify(args.role)}`);
+  const tc = resolveTool('team-chat');
+  if (!tc) return err('team-chat not found (looked in kit/bin and ~/.claude/bin)');
+  const argv = ['send', text, '--from', from, '--role', role];
+  if (room) argv.push('--channel', room);
+  return clip(await runCommand(tc, argv), `team-chat send --from ${from} --role ${role}${room ? ' --channel ' + room : ''}`);
+}
+
+async function chatOpenItems(args) {
+  const room = cleanRoom(args);
+  if (room === null) return err(`room không hợp lệ: ${JSON.stringify(args.room)}`);
+  const tc = resolveTool('team-chat');
+  if (!tc) return err('team-chat not found (looked in kit/bin and ~/.claude/bin)');
+  const argv = ['open-items'];
+  if (room) argv.push('--channel', room);
+  return clip(await runCommand(tc, argv), `team-chat open-items${room ? ' --channel ' + room : ''}`);
+}
+
+async function workerList(args) {
+  const orch = resolveTool('team-orch');
+  if (!orch) return err('team-orch not found (looked in kit/bin and ~/.claude/bin)');
+  const argv = ['worker-list', '--limit', '100'];
+  const r = await runCommand(orch, argv);
+  const base = clip(r, 'team-orch worker-list');
+  const room = cleanRoom(args);
+  if (room === null) return err(`room không hợp lệ: ${JSON.stringify(args.room)}`);
+  if (!room || base.isError) return base; // CLI worker-list không có --room — lọc best-effort qua REG
+  const panes = regPanesOfRoom(room);
+  if (!panes) return ok(`${base.text}\n(lưu ý: không lọc được theo room #${room} — REG đọc lỗi/node thiếu node:sqlite; trên đây là TOÀN BỘ dispatch)`);
+  const lines = String(base.text || '').split('\n');
+  const kept = lines.filter((l) => {
+    const m = l.match(/terminal=(term_[0-9a-f-]+)/);
+    return !m || panes.some((p) => p === m[1] || p.startsWith(m[1]) || m[1].startsWith(p));
+  });
+  return ok(`${kept.join('\n')}\n(đã lọc theo room #${room} qua REG — ${kept.length}/${lines.length} dòng)`);
+}
+
+// REG (DB workers) — best-effort qua node:sqlite (Node ≥22.5; thiếu → trả null, caller fallback)
+function regPanesOfRoom(room) {
+  try {
+    const { DatabaseSync } = require('node:sqlite');
+    const env = process.env.ORCA_APP_DATA;
+    const home = os.homedir();
+    const dbP = env
+      ? path.join(env, 'team-chat', 'team-chat.db')
+      : process.platform === 'darwin'
+        ? path.join(home, 'Library', 'Application Support', 'orca', 'team-chat', 'team-chat.db')
+        : process.platform === 'win32'
+          ? path.join(process.env.APPDATA || path.join(home, 'AppData', 'Roaming'), 'orca', 'team-chat', 'team-chat.db')
+          : path.join(process.env.XDG_CONFIG_HOME || path.join(home, '.config'), 'orca', 'team-chat', 'team-chat.db');
+    const db = new DatabaseSync(dbP, { readOnly: true });
+    const rows = db.prepare('SELECT pane FROM workers WHERE room = ?').all(room);
+    db.close();
+    return rows.map((r) => r.pane);
+  } catch {
+    return null;
+  }
+}
+
+async function workerWho(args) {
+  const name = typeof args.name === 'string' ? args.name.trim() : '';
+  if (!name || !NAME_RE.test(name)) return err(`name bắt buộc (tên actor trong event log), nhận: ${JSON.stringify(args.name)}`);
+  const who = resolveTool('team-who');
+  if (!who) return err('team-who not found (looked in kit/bin and ~/.claude/bin)');
+  return clip(await runCommand(who, [name]), `team-who ${name}`);
+}
+
+const TOOLS = [
+  {
+    name: 'chat_read_room',
+    description:
+      'Read recent messages from a Wakii team-chat room — runs `team-chat read --last N --channel room`. READ-ONLY. No room: the CLI picks the default room from the room registry.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        room: { type: 'string', description: 'Room id (vd "orca"). Empty/omitted → CLI default theo room registry.' },
+        last: { type: 'number', description: 'Số tin mới nhất cần đọc, 1..500 (default 15).' },
+      },
+    },
+    run: chatReadRoom,
+  },
+  {
+    name: 'chat_send',
+    description:
+      '⚠ MUTATION — gửi tin vào Wakii team-chat room, ghi DB + hiện trên panel của mọi thành viên — runs `team-chat send <text> --from <from> [--role <role>] [--channel <room>]`. Dùng để ACK/báo cáo/hỏi đáp với captain/worker. from bắt buộc: tên thật của người gửi (worker dùng đúng tên theo pane registration). role mặc định captain (worker nên truyền role "worker").',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        text: { type: 'string', description: 'Nội dung tin (bắt buộc).' },
+        from: { type: 'string', description: 'Tên người gửi (bắt buộc) — vd "smith", "captain".' },
+        room: { type: 'string', description: 'Room id. Empty/omitted → CLI default theo room registry.' },
+        role: { type: 'string', description: 'Role người gửi: captain|worker|system (default captain).' },
+      },
+      required: ['text', 'from'],
+    },
+    run: chatSend,
+  },
+  {
+    name: 'chat_open_items',
+    description:
+      'List open items của một room Wakii team-chat (wake pattern: tin chưa ACK, task chưa DONE, …) — runs `team-chat open-items --channel room`. READ-ONLY.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        room: { type: 'string', description: 'Room id. Empty/omitted → CLI default theo room registry.' },
+      },
+    },
+    run: chatOpenItems,
+  },
+  {
+    name: 'worker_list',
+    description:
+      'List orchestration dispatches/workers — runs `team-orch worker-list --limit 100`. READ-ONLY. Optional room: best-effort lọc dòng dispatch theo terminal ∈ REG panes của room (qua node:sqlite đọc DB workers; không lọc được thì trả nguyên danh sách kèm ghi chú).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        room: { type: 'string', description: 'Room id để lọc (best-effort qua REG). Empty/omitted → toàn bộ dispatch.' },
+      },
+    },
+    run: workerList,
+  },
+  {
+    name: 'worker_who',
+    description:
+      'Hồ sơ một worker/actor từ event log team-chat — runs `team-who <name>` (số event, loại event, khoảng thời gian hoạt động). READ-ONLY.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', description: 'Tên actor (bắt buộc) — vd "scout", "captain".' },
+      },
+      required: ['name'],
+    },
+    run: workerWho,
+  },
+  {
+    name: 'team_overview',
+    description:
+      'Toàn cảnh team 1 call — đọc trực tiếp team-chat.db (read-only, connection per call): rooms open, workers (name/pane/task/run/dispatch/state/last-msg), plan-gates đang mở, open-items (thuần DB: HỎI/BLOCKED · UNACK · UNDONE), N tin mới nhất + N events mới nhất. READ-ONLY.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        room: { type: 'string', description: 'Room id. Empty/omitted → room open mới nhất trong registry.' },
+        last: { type: 'number', description: 'Số tin + events mới nhất, 1..200 (default 10).' },
+      },
+    },
+    run: (args) => Promise.resolve(teamOverview(args)),
+  },
+  {
+    name: 'worker_detail',
+    description:
+      'Chi tiết 1 worker từ REG team-chat.db (read-only): task, run, dispatch id, pane, worktree, hired/ended, meta, tin cuối (ACK xấp xỉ theo timestamp), 10 events gần nhất của actor. READ-ONLY.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', description: 'Tên worker (bắt buộc) — khớp cột name trong bảng workers.' },
+      },
+      required: ['name'],
+    },
+    run: (args) => Promise.resolve(workerDetail(args)),
+  },
+  {
+    name: 'events_log',
+    description:
+      'Event log team-chat.db (read-only): worker.hired/done/lost/plan.gate… — lọc theo repo id (cột events.room), kind, since (epoch ms); trả mới nhất trước, limit 1..500 (default 50). Lưu ý: events.room là REPO ID, không phải chat room.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        repo: { type: 'string', description: 'Repo id để lọc (cột events.room). Empty/omitted → mọi repo.' },
+        kind: { type: 'string', description: 'Loại event, vd worker.hired, plan.gate.open.' },
+        since: { type: 'number', description: 'Epoch ms — chỉ lấy event từ mốc này.' },
+        limit: { type: 'number', description: 'Số event tối đa 1..500 (default 50).' },
+      },
+    },
+    run: (args) => Promise.resolve(eventsLog(args)),
+  },
+  {
+    name: 'dispatch_worker',
+    description:
+      '⚠ MUTATION (yêu cầu MCP_ROLE=captain) — spawn worker mới qua `team-orch worker-start`: name bắt buộc; room/worktree (path: hoặc explicit path)/task/spec inline hoặc spec_file/repo/run/auto_close tùy chọn. Server KHÔNG tự sinh brief — worker-start tự gửi brief + spec vào pane.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', description: 'Tên worker (bắt buộc), vd "scout".' },
+        room: { type: 'string', description: 'Room id.' },
+        worktree: { type: 'string', description: 'Worktree selector: path:<dir> hoặc explicit:<path>, hoặc path thật.' },
+        task: { type: 'string', description: 'Task ngắn cho worker.' },
+        spec: { type: 'string', description: 'Spec inline (≤5 dòng).' },
+        spec_file: { type: 'string', description: 'Path file spec (spec dài).' },
+        repo: { type: 'string', description: 'Repo id.' },
+        run: { type: 'string', description: 'Orchestration run id (run_xxx).' },
+        auto_close: { type: 'number', description: 'Giây tự đóng pane sau DONE, 0..86400 (0 = không bật).' },
+      },
+      required: ['name'],
+    },
+    run: dispatchWorker,
+    captainOnly: true,
+  },
+  {
+    name: 'resolve_gate',
+    description:
+      '⚠ MUTATION (yêu cầu MCP_ROLE=captain) — giải quyết plan-gate của 1 worktree qua `team-orch gate-resolve --worktree <path> [--plan] <pass…>`: duyệt [PLAN] của worker (plan=true mở plan-gate) hoặc ghi nhận PASS/verify.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        worktree: { type: 'string', description: 'Path thật của worktree (bắt buộc — marker key theo cwd trần).' },
+        plan: { type: 'boolean', description: 'true = mở plan-gate (chờ worker post [PLAN]).' },
+        pass: { type: 'array', items: { type: 'string' }, description: 'Các mục PASS/ghi nhận.' },
+      },
+      required: ['worktree'],
+    },
+    run: resolveGate,
+    captainOnly: true,
+  },
+  {
+    name: 'cleanup_worker',
+    description:
+      '⚠ MUTATION (yêu cầu MCP_ROLE=captain) — dọn worker xong việc qua `team-orch cleanup --worktree <path> [--harvest <subdir> --dest <abs>]`: harvest sản phẩm (nếu cặp harvest+dest) → đóng pane → unregister. Chỉ gọi sau khi verify DONE/verify PASS.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        worktree: { type: 'string', description: 'Path thật của worktree (bắt buộc).' },
+        harvest: { type: 'string', description: 'Subdir cần thu hoạch (đi cặp với dest).' },
+        dest: { type: 'string', description: 'Đích thu hoạch (đi cặp với harvest).' },
+      },
+      required: ['worktree'],
+    },
+    run: cleanupWorker,
+    captainOnly: true,
+  },
+];
+
+// ── JSON-RPC 2.0 / MCP framing — copy nguyên wakii-mcp-server ─────────────────
+const resultResponse = (id, result) => ({ jsonrpc: '2.0', id, result });
+const errorResponse = (id, code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
+
+function send(msg) {
+  process.stdout.write(JSON.stringify(msg) + '\n');
+}
+
+async function handleOne(msg) {
+  if (!msg || typeof msg !== 'object' || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') {
+    return msg && msg.id !== undefined && msg.id !== null ? errorResponse(msg.id, -32600, 'Invalid Request') : null;
+  }
+  const isNotification = msg.id === undefined || msg.id === null;
+  const params = msg.params && typeof msg.params === 'object' ? msg.params : {};
+  try {
+    switch (msg.method) {
+      case 'initialize':
+        if (isNotification) return null;
+        // echo version client hỏi (spec: server support thì trả đúng version đó)
+        return resultResponse(msg.id, {
+          protocolVersion: typeof params.protocolVersion === 'string' ? params.protocolVersion : LATEST_PROTOCOL_VERSION,
+          capabilities: { tools: {} },
+          serverInfo: { name: SERVER_NAME, version: kitVersion() },
+          instructions:
+            `Wakii team-chat surface (role ${MCP_ROLE}): tracking đọc trực tiếp team-chat.db read-only (team_overview, worker_detail, events_log, chat_read_room, chat_open_items, worker_list, worker_who); mutation luôn QUA CLI bin giữ fence/fail-loud (chat_send mọi role; dispatch_worker/resolve_gate/cleanup_worker chỉ role captain).`,
+        });
+      case 'ping':
+        return isNotification ? null : resultResponse(msg.id, {});
+      case 'tools/list':
+        return isNotification
+          ? null
+          : resultResponse(msg.id, {
+              tools: TOOLS.filter((t) => !t.captainOnly || MCP_ROLE === 'captain').map((t) => ({
+                name: t.name,
+                description: t.description,
+                inputSchema: t.inputSchema,
+              })),
+            });
+      case 'tools/call': {
+        if (isNotification) return null;
+        const tool = TOOLS.find((t) => t.name === params.name);
+        if (!tool) return errorResponse(msg.id, -32602, `Unknown tool: ${params.name}`);
+        if (tool.captainOnly && MCP_ROLE !== 'captain') {
+          return resultResponse(msg.id, {
+            content: [
+              {
+                type: 'text',
+                text: `tool '${params.name}' yêu cầu MCP_ROLE=captain — server đang chạy role ${MCP_ROLE}. Đổi đăng ký: "env": { "MCP_ROLE": "captain" }.`,
+              },
+            ],
+            isError: true,
+          });
+        }
+        const args = params.arguments && typeof params.arguments === 'object' ? params.arguments : {};
+        try {
+          const r = await tool.run(args);
+          const result = { content: [{ type: 'text', text: r.text }] };
+          if (r.isError) result.isError = true;
+          return resultResponse(msg.id, result);
+        } catch (e) {
+          return resultResponse(msg.id, {
+            content: [{ type: 'text', text: String((e && e.message) || e) }],
+            isError: true,
+          });
+        }
+      }
+      default:
+        if (msg.method.startsWith('notifications/')) return null; // initialized/cancelled/… — ignore
+        return isNotification ? null : errorResponse(msg.id, -32601, `Method not found: ${msg.method}`);
+    }
+  } catch (e) {
+    return isNotification ? null : errorResponse(msg.id, -32603, `Internal error: ${String((e && e.message) || e)}`);
+  }
+}
+
+async function handleLine(line) {
+  let parsed;
+  try {
+    parsed = JSON.parse(line);
+  } catch {
+    return send(errorResponse(null, -32700, 'Parse error'));
+  }
+  const messages = Array.isArray(parsed) ? parsed : [parsed];
+  const responses = [];
+  for (const m of messages) responses.push(await handleOne(m));
+  const present = responses.filter(Boolean);
+  if (!present.length) return;
+  send(Array.isArray(parsed) ? present : present[0]);
+}
+
+// ── main loop — stdout chỉ chứa JSON-RPC, mọi thứ khác ra stderr ──────────────
+process.stdout.on('error', () => process.exit(0)); // EPIPE khi client đóng
+let pending = 0;
+let stdinClosed = false;
+let closing = false;
+function maybeExit() {
+  // EOF không cắt request đang bay — đợi trả xong (tối đa 1 chu kỳ timeout tool)
+  if (stdinClosed && pending === 0 && !closing) {
+    closing = true;
+    process.exit(0);
+  }
+}
+let buffer = '';
+process.stdin.setEncoding('utf8');
+process.stdin.on('data', (chunk) => {
+  buffer += chunk;
+  let idx;
+  while ((idx = buffer.indexOf('\n')) >= 0) {
+    const line = buffer.slice(0, idx);
+    buffer = buffer.slice(idx + 1);
+    if (!line.trim()) continue;
+    pending++;
+    void handleLine(line)
+      .catch(() => {})
+      .finally(() => {
+        pending--;
+        maybeExit();
+      });
+  }
+});
+process.stdin.on('end', () => {
+  stdinClosed = true;
+  maybeExit();
+  setTimeout(() => process.exit(0), TOOL_TIMEOUT_MS + 5000).unref();
+});
+process.on('SIGTERM', () => shutdown());
+process.on('SIGINT', () => shutdown());
+function shutdown() {
+  for (const c of liveChildren) {
+    try {
+      c.kill('SIGKILL');
+    } catch {}
+  }
+  process.exit(0);
+}

@@ -81,6 +81,16 @@ contracts/events/fixtures/ (event fixture pattern)
 - DONE chuẩn 3 phần (§0.0-5): ① Giải thích ② Báo cáo (output lệnh) ③ Cách test. Không commit — Captain commit.
 - Vào phòng: ĐỌC embeds trước tiên (research/analysis/design/decision).
 
+### MCP team-chat (mới 12/11)
+
+- MCP server `team-chat` đã đăng ký (MCP_ROLE=observer với worker) — 5 tools đọc:
+  `chat_read_room`, `chat_open_items`, `worker_list`, `worker_who` (+`chat_send`);
+  Pha 1-2 (`team_overview`, `dispatch_worker`, `resolve_gate`, `cleanup_worker`,
+  `events_log`) đang triển khai.
+- ƯU TIÊN: đọc/tracking room dùng MCP tool khi có (nhanh, có cấu trúc); gửi tin
+  DONE/PLAN/BLOCKED vẫn ưu tiên CLI `team-chat` (fence + fail-loud đã verify).
+- MCP_ROLE=observer chỉ được tools đọc — không dispatch.
+
 ## GATES REPO WAKII (06/11 — audit độ phủ, duyệt Wakii)
 - Vitest chạy `pnpm vitest run --config config/vitest.config.ts <paths>` — bare vitest mất alias `@/` và fail giả (reproduces trên baseline sạch — verify baseline trước khi tin regression).
 - Commit KHÔNG đính trailer `Co-Authored-By: <AI>` (ruling 04/10).

@@ -405,6 +405,12 @@
       "description": "read-only MCP server (stdio) — bracket/gate/watchdog/tasklist tools cho agent bên ngoài kit; task/gate-list nhận run param (--run, 2.14.4); version fallback marker khi installed layout"
     },
     {
+      "name": "team-chat-mcp-server",
+      "type": "bin",
+      "category": "infra",
+      "description": "MCP server (stdio) quanh team-chat/team-orch — chat_read_room · chat_send (mutation duy nhất) · chat_open_items · worker_list · worker_who; thay wakii-story MCP cho team operations (12/11)"
+    },
+    {
       "name": "wakii-skill-export",
       "type": "bin",
       "category": "infra",
@@ -1217,5 +1223,5 @@
       "description": "tạo mindmap .wakii đúng schema v1 của viewer Wakii — validate trước khi ghi"
     }
   ],
-  "kitHash": "67ca528c5b3c7d8c"
+  "kitHash": "aadc4824ca5762cd"
 }

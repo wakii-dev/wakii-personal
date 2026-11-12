@@ -36,7 +36,7 @@ export function createSupervisor(orca, deps = {}) {
   // so REG với terminal list + lastOutputAt, post tin ⚠️ vào room (mỗi sự kiện
   // 1 lần) và dọn REG chết. Best-effort: lỗi không được giết poller.
   const wdNotified = new Map() // paneHandle -> {kind, at}
-  const wdMisses = new Map() // pane → tick vắng liên tiếp — 2 tick + tuổi ≥2' mới dọn
+  const wdMisses = new Map() // pane → {n, firstAt} — vắng liên tiếp; chỉ xác nhận chết khi ≥4 tick HOẶC 2 lần đọc cách ≥60s
   const watchWorkers = async () => {
     try {
       const reg = withTeamDbVal(loadWorkersDb)
@@ -56,20 +56,29 @@ export function createSupervisor(orca, deps = {}) {
         if (!pane.startsWith('term_') || !e || typeof e !== 'object') continue
         const room = e.room || ''
         const t = handleMatch(pane)
+        // Tên 'worker' là default spawn thiếu --name — đính handle để CEO định danh
+        const who = (!e.name || e.name === 'worker')
+          ? (e.name || 'worker') + ' (' + pane + ')'
+          : (e.name || pane.slice(0, 14))
         const notify = (kind) => {
           const key = pane + ':' + kind
           const last = wdNotified.get(key)
           if (last && now - last < 30 * 60 * 1000) return
           wdNotified.set(key, now)
           appendLine({ from: 'system', role: 'system', channel: room,
-            text: '⚠️ WATCHDOG: worker ' + (e.name || pane.slice(0, 14)) + ' ' + kind + ' (room #' + room + '). Captain: verify worktree worker này ngay — việc có thể đã xong chưa kịp báo DONE; dở thì respawn --background.' }).catch(() => {})
+            text: '⚠️ WATCHDOG: worker ' + who + ' ' + kind + ' (room #' + room + '). Captain: verify worktree worker này ngay — việc có thể đã xong chưa kịp báo DONE; dở thì respawn --background.' }).catch(() => {})
         }
         if (!t) {
-          // Terminal list eventual-consistency: pane mới spawn chưa kịp hiện —
-          // xoá ngay tick đầu là wipe nhầm entry sống (bug 10/11). 2 tick + tuổi.
-          const miss = (wdMisses.get(pane) || 0) + 1
+          // 2 mẫu báo sai 12/11: orca terminal list hiccup (handle stale, list rỗng
+          // tạm thời) — 2 tick miss là báo oan pane ĐANG SỐNG. Chỉ tin khi miss ≥4
+          // tick liên tiếp HOẶC 2 lần đọc cách nhau ≥60s vẫn vắng. regPop chỉ khi
+          // xác nhận chết thật — nghi chỉ giữ tracking, không xoá entry sống.
+          const miss = wdMisses.get(pane) || { n: 0, firstAt: 0 }
+          miss.n++
+          miss.firstAt = miss.firstAt || now
           wdMisses.set(pane, miss)
-          if (miss < 2 || now - (e.at || 0) < 2 * 60 * 1000) continue
+          const confirmed = miss.n >= 4 || (miss.n >= 2 && now - miss.firstAt >= 60 * 1000)
+          if (!confirmed) continue
           wdMisses.delete(pane)
           notify('pane đã CHẾT')
           await regPop(pane)
@@ -77,7 +86,11 @@ export function createSupervisor(orca, deps = {}) {
           continue
         }
         wdMisses.delete(pane)
-        const staleMs = now - (t.lastOutputAt || 0)
+        // Entry thiếu lastOutputAt (field chưa có) → staleMs không đáng tin —
+        // bỏ qua, không alarm im lặng nhầm (bug 12/11 mẫu 2).
+        const lastOut = t.lastOutputAt
+        if (typeof lastOut !== 'number' || !lastOut) continue
+        const staleMs = now - lastOut
         if (staleMs > 15 * 60 * 1000 && e.name && e.name !== 'captain') notify('im lặng >15 phút')
       }
     } catch { /* watchdog best-effort */ }

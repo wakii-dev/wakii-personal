@@ -5,7 +5,7 @@ import { join, resolve, extname } from 'node:path'
 import { KIT_ROOT, computeKitHash, installedKitIntact } from './kit-bins.mjs'
 import { validateKitManifest, kitDiskEntries, notifyKitBlocked } from './kit-manifest.mjs'
 import { mergeStoryHooks } from './story-hooks.mjs'
-import { homeDir } from './bus.mjs'
+import { homeDir, chatDir } from './bus.mjs'
 import { baseClaudeHome } from './claude-root.mjs'
 
 
@@ -63,6 +63,137 @@ export function installKitSkillsToAgentHomes(userHome, kitRoot, log = () => {}) 
   return done
 }
 
+// ── MCP team-chat per-provider (CEO duyệt 12/11): sau kit-install, MỌI agent
+// trong roster teamChat.agents có entry MCP team-chat trong client config của
+// provider nó — env MCP_ROLE (tên *captain* → captain, còn lại → worker) +
+// MCP_FROM = <agent name>; command = <deploy>/bin/team-chat-mcp-server.
+// Merge JSON trong Node (KHÔNG spawn provider CLI từ app — house ruling
+// kit-install: runProcess seam risk trên Windows; format mcpServers/mcp.servers
+// xác định, merge giữ nguyên phần khác). Idempotent: entry cùng name → so
+// command/args/env, khác thì update, giống thì skip. Fail không chặn install.
+
+const MCP_TEAM_CHAT_BIN = join('bin', 'team-chat-mcp-server')
+// captain + zcaptain (entry thay captain trong rooms.captain) → role captain.
+const isCaptainAgent = (name) => name === 'captain' || name === 'zcaptain'
+// Tên server trong config: captain/zcaptain giữ tên canonical `team-chat`
+// (khớp docs captain.md + entry có sẵn), worker → `team-chat-<agent>`.
+const mcpServerKey = (name) => (isCaptainAgent(name) ? 'team-chat' : `team-chat-${name}`)
+
+// Agent không khai provider → defaultProvider roster (claude); zcaptain → zcode.
+export function agentMcpPlan(rosterAgents, defaultProvider, claudeHome) {
+  const command = join(claudeHome, MCP_TEAM_CHAT_BIN)
+  const plan = []
+  for (const [name, info] of Object.entries(rosterAgents || {})) {
+    if (!name || typeof name !== 'string') continue
+    const provider = (info && typeof info.provider === 'string' && info.provider) || defaultProvider || 'claude'
+    plan.push({
+      name,
+      provider,
+      command,
+      env: { MCP_ROLE: isCaptainAgent(name) ? 'captain' : 'worker', MCP_FROM: name },
+    })
+  }
+  return plan
+}
+
+const sameMcpEntry = (a, b) =>
+  a.command === b.command
+  && JSON.stringify(Array.isArray(a.args) ? a.args : []) === JSON.stringify(Array.isArray(b.args) ? b.args : [])
+  && JSON.stringify(a.env && typeof a.env === 'object' ? a.env : {}) === JSON.stringify(b.env && typeof b.env === 'object' ? b.env : {})
+
+function atomicWriteJson(path, value) {
+  const tmp = path + '.tmp'
+  writeFileSync(tmp, JSON.stringify(value, null, 2) + '\n')
+  renameSync(tmp, path)
+}
+
+// ~/.claude.json mcpServers (user scope) — 1 file cho mọi claude agent.
+function applyClaudeMcp(userHome, plan, log) {
+  const cfgPath = join(userHome, '.claude.json')
+  let cfg
+  try {
+    cfg = JSON.parse(readFileSync(cfgPath, 'utf8'))
+  } catch (e) {
+    log(`story-team-kit: mcp claude skip — ${cfgPath} không đọc được: ${e && e.message}`)
+    return
+  }
+  if (!cfg.mcpServers || typeof cfg.mcpServers !== 'object') cfg.mcpServers = {}
+  let dirty = false
+  for (const e of plan) {
+    if (e.provider !== 'claude') continue
+    const next = { type: 'stdio', command: e.command, args: [], env: e.env }
+    const cur = cfg.mcpServers[mcpServerKey(e.name)]
+    if (cur && typeof cur === 'object' && sameMcpEntry(cur, next)) {
+      log(`story-team-kit: mcp ${mcpServerKey(e.name)} (claude) up-to-date`)
+      continue
+    }
+    cfg.mcpServers[mcpServerKey(e.name)] = next
+    dirty = true
+    log(`story-team-kit: mcp ${mcpServerKey(e.name)} (claude) ${cur ? 'update' : 'thêm'} → ${cfgPath}`)
+  }
+  if (dirty) atomicWriteJson(cfgPath, cfg)
+}
+
+// ~/.zcode/cli/setting.json → mcp.servers (format stdio cùng trường). File vắng
+// → skip (config zcode phải do zcode tự tạo lần đầu — tự dựng file một phần
+// có thể mất defaults CLI).
+function applyZcodeMcp(userHome, plan, log) {
+  const cfgPath = join(userHome, '.zcode', 'cli', 'setting.json')
+  if (!existsSync(cfgPath)) {
+    log(`story-team-kit: mcp zcode skip — ${cfgPath} chưa tồn tại (zcode chưa chạy lần đầu)`)
+    return
+  }
+  let cfg
+  try {
+    cfg = JSON.parse(readFileSync(cfgPath, 'utf8'))
+  } catch (e) {
+    log(`story-team-kit: mcp zcode skip — ${cfgPath} không đọc được: ${e && e.message}`)
+    return
+  }
+  if (!cfg.mcp || typeof cfg.mcp !== 'object') cfg.mcp = {}
+  if (!cfg.mcp.servers || typeof cfg.mcp.servers !== 'object') cfg.mcp.servers = {}
+  let dirty = false
+  for (const e of plan) {
+    if (e.provider !== 'zcode') continue
+    const next = { type: 'stdio', command: e.command, args: [], env: e.env }
+    const cur = cfg.mcp.servers[mcpServerKey(e.name)]
+    if (cur && typeof cur === 'object' && sameMcpEntry(cur, next)) {
+      log(`story-team-kit: mcp ${mcpServerKey(e.name)} (zcode) up-to-date`)
+      continue
+    }
+    cfg.mcp.servers[mcpServerKey(e.name)] = next
+    dirty = true
+    log(`story-team-kit: mcp ${mcpServerKey(e.name)} (zcode) ${cur ? 'update' : 'thêm'} → ${cfgPath}`)
+  }
+  if (dirty) atomicWriteJson(cfgPath, cfg)
+}
+
+// Roster nguồn: mirror ~/.claude/chat/roster.json (registry publish) — thiếu
+// teamChat.agents → fallback roster mặc định 7 agent claude (log rõ).
+const DEFAULT_ROSTER_AGENTS = ['captain', 'smith', 'weaver', 'forge', 'mason', 'scout', 'warden']
+
+export function setupTeamChatMcp(userHome, claudeHome, log = () => {}, rosterFile = join(chatDir, 'roster.json')) {
+  let agents = null
+  let defaultProvider = 'claude'
+  try {
+    const roster = JSON.parse(readFileSync(rosterFile, 'utf8'))
+    if (roster.teamChat && roster.teamChat.agents && typeof roster.teamChat.agents === 'object') {
+      agents = roster.teamChat.agents
+    }
+    if (typeof roster.defaultProvider === 'string' && roster.defaultProvider) defaultProvider = roster.defaultProvider
+  } catch { /* mirror chưa có → fallback */ }
+  if (!agents) {
+    log('story-team-kit: mcp roster.json thiếu teamChat.agents — fallback 7 agent mặc định (claude)')
+    agents = Object.fromEntries(DEFAULT_ROSTER_AGENTS.map((n) => [n, {}]))
+  }
+  const plan = agentMcpPlan(agents, defaultProvider, claudeHome)
+  const appliers = { claude: applyClaudeMcp, zcode: applyZcodeMcp }
+  for (const e of plan) {
+    if (!appliers[e.provider]) log(`story-team-kit: mcp ${e.name} skip — provider '${e.provider}' chưa có config applier`)
+  }
+  for (const apply of Object.values(appliers)) apply(userHome, plan, log)
+}
+
 export function installKit(orca, { root, kitRoot: kitRootOverride } = {}) {
   try {
     const kitRoot = kitRootOverride || KIT_ROOT
@@ -117,6 +248,14 @@ export function installKit(orca, { root, kitRoot: kitRootOverride } = {}) {
     if (!root) {
       const homes = installKitSkillsToAgentHomes(homeDir(), kitRoot, (m) => orca.log(m))
       if (homes.length) orca.log(`story-team-kit: kit skills đa home → ${homes.length} agent home`)
+      // MCP team-chat per-provider (CEO 12/11) — merge roster-driven vào config
+      // claude/zcode. Chạy MỖI activate (trước early-return) — roster đổi vẫn
+      // cập nhật; root override (test harness) KHÔNG đụng config thật.
+      try {
+        setupTeamChatMcp(homeDir(), claude, (m) => orca.log(m))
+      } catch (e) {
+        orca.log(`story-team-kit: mcp setup skip — ${e && e.message}`)
+      }
     }
     // Shared bash helper (resolve-orca-bin.sh) → ~/.claude/lib: kit bins source it từ
     // ../lib. Copy MỌI activate (trước early-return) để máy cũ/mới đều có; non-fatal.

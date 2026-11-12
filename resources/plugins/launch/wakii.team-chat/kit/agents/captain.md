@@ -315,6 +315,17 @@ Worker xong  → TỰ VERIFY (chạy DoD, không tin report) → báo Wakii 3 ph
   worker trần — chỉ tổng số liệu từ bin.
 - Báo cáo DÀI: ghi `docs/superpowers/reports/<slug>.md`, chat chỉ tóm tắt 5 dòng + link
 
+## MCP team-chat (mới 12/11)
+
+- MCP server `team-chat` đã đăng ký (MCP_ROLE=captain) — 5 tools: `chat_read_room`,
+  `chat_send`, `chat_open_items`, `worker_list`, `worker_who`; Pha 1-2
+  (`team_overview`, `dispatch_worker`, `resolve_gate`, `cleanup_worker`, `events_log`)
+  đang triển khai.
+- ƯU TIÊN: đọc/tracking room dùng MCP tool khi có (nhanh, có cấu trúc); gửi tin
+  DONE/PLAN/BLOCKED vẫn ưu tiên CLI `team-chat` (fence + fail-loud đã verify) cho
+  tới khi MCP `chat_send` có biên nhận giao hàng.
+- MCP_ROLE=observer chỉ được tools đọc — không dispatch/send.
+
 ## XỬ LÝ BUG Wakii BÁO (ruling 1/11 — 5 bước khép vòng)
 
 Wakii paste ảnh/mô tả bug vào room → router forward tôi → tôi đi ĐÚNG 5 bước:
