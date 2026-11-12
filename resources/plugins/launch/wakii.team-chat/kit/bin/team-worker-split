@@ -8,19 +8,15 @@
 set -u
 ORCA="${ORCA_BIN:-}"
 if [ -z "$ORCA" ]; then
-  if command -v orca &>/dev/null; then
-    ORCA="$(command -v orca)"
-  elif [ -f "/opt/homebrew/bin/orca" ]; then
-    ORCA="/opt/homebrew/bin/orca"
-  elif [ -f "/usr/local/bin/orca" ]; then
-    ORCA="/usr/local/bin/orca"
-  elif [ -n "${USERPROFILE:-}" ] && [ -f "${USERPROFILE}/AppData/Local/Programs/orca/resources/bin/orca" ]; then
-    ORCA="${USERPROFILE}/AppData/Local/Programs/orca/resources/bin/orca"
-  elif [ -f "${HOME}/AppData/Local/Programs/orca/resources/bin/orca" ]; then
-    ORCA="${HOME}/AppData/Local/Programs/orca/resources/bin/orca"
-  else
-    ORCA="orca"
-  fi
+  # Source cross-platform resolver (macOS + Windows) / Nạp resolver orca đa nền tảng.
+  # Thứ tự tìm: ../lib (đã cài ~/.claude/lib) → ../../lib (chạy từ source plugin) → $WAKII_CLAUDE_HOME/lib.
+  _RB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
+  for _rb in "$_RB_DIR/../lib/resolve-orca-bin.sh" "$_RB_DIR/../../lib/resolve-orca-bin.sh" "${WAKII_CLAUDE_HOME:-$HOME/.claude}/lib/resolve-orca-bin.sh"; do
+    # shellcheck source=../lib/resolve-orca-bin.sh
+    [ -f "$_rb" ] && { . "$_rb"; break; }
+  done
+  : "${ORCA_BIN:=orca}"
+  ORCA="${ORCA_BIN}"
 fi
 HERE="$(cd "$(dirname "$0")" && pwd)"
 CL="${WAKII_CLAUDE_HOME:-$HOME/.claude}"

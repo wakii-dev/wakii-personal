@@ -6,7 +6,15 @@
 #   --room     room captain trực (mặc định: room đầu rooms mở trong team-chat.db)
 #   --worktree worktree gắn kèm (mặc định: resolve theo room)
 set -u
-ORCA="${ORCA_BIN:-$(command -v orca 2>/dev/null || echo /opt/homebrew/bin/orca)}"
+# Source cross-platform resolver (macOS + Windows) / Nạp resolver orca đa nền tảng.
+# Thứ tự tìm: ../lib (đã cài ~/.claude/lib) → ../../lib (chạy từ source plugin) → $WAKII_CLAUDE_HOME/lib.
+_RB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
+for _rb in "$_RB_DIR/../lib/resolve-orca-bin.sh" "$_RB_DIR/../../lib/resolve-orca-bin.sh" "${WAKII_CLAUDE_HOME:-$HOME/.claude}/lib/resolve-orca-bin.sh"; do
+  # shellcheck source=../lib/resolve-orca-bin.sh
+  [ -f "$_rb" ] && { . "$_rb"; break; }
+done
+: "${ORCA_BIN:=orca}"
+ORCA="${ORCA_BIN}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 CL="${WAKII_CLAUDE_HOME:-$HOME/.claude}"
 DB=$(python3 - <<'PY'

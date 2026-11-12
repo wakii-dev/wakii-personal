@@ -49,10 +49,34 @@ def fmt_h(h):
     if h is None: return "—"
     return f"{h:.1f}h" if h < 48 else f"{h/24:.1f}d"
 
+def _resolve_orca():
+    # Cross-platform orca resolver (macOS + Windows) / Tìm orca đa nền tảng
+    import os, shutil as _shutil
+    e = os.environ.get("ORCA_BIN")
+    if e and os.path.isfile(e):
+        return e
+    p = _shutil.which("orca")
+    if p:
+        return p
+    for c in ("/opt/homebrew/bin/orca", "/usr/local/bin/orca",
+              "/Applications/Wakii.app/Contents/Resources/bin/orca",
+              "/Applications/Orca.app/Contents/Resources/bin/orca"):
+        if os.path.isfile(c):
+            return c
+    lad = os.environ.get("LOCALAPPDATA", "").replace("\\", "/")
+    up = os.environ.get("USERPROFILE", "").replace("\\", "/")
+    bases = [b for b in (lad, up + "/AppData/Local" if up else "") if b]
+    for base in bases:
+        for name in ("Programs/orca/resources/bin/orca.exe", "Programs/orca/resources/bin/orca"):
+            c = base + "/" + name
+            if os.path.isfile(c):
+                return c
+    return "orca"
+
 # bracket roots: orca repo list + ~/orca/projects (dedup)
 roots = set()
 try:
-    _orca = shutil.which("orca") or "/opt/homebrew/bin/orca"
+    _orca = _resolve_orca()
     out = subprocess.run([_orca, "repo", "list", "--json"],
                          capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15,
                          env={**os.environ, "ORCA_USER_DATA_PATH": str(HOME/"Library/Application Support/orca-dev")})
