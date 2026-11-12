@@ -30,6 +30,6 @@ Mỗi mục có dòng **Trong code** trỏ tới identifier thật (bin + hàm) 
 - **Hand-back** — `team-chat done` (`kit/bin/team-chat`)
 - **BRIEF** — `team-session-brief` (`kit/bin/team-session-brief`) + `install_worker_hooks` BRIEF_BIN (`kit/bin/team-orch`)
 - **Heartbeat** — section HEARTBEAT (`kit/agents/captain.md`) + `captainSupervisor` (`lib/supervisor.mjs`)
-- **Churn** — `supervisorMisses`/`supervisorRespawned` (`lib/supervisor.mjs`) + commit `3d93504529`
+- **Churn** — `supervisorMisses` (`lib/supervisor.mjs`) + commit `3d93504529` (respawn gỡ 11/11 — captain wake chỉ thủ công)
 - **Dispatch** — `dispatch $DISPATCH_ID` trong RECEIPT (`kit/bin/team-orch`) + `dispatchId` (`kit/bin/story-coordinator-pass`)
 - **Ledger** — `ledger_dispatch`/`ledger_end` (`kit/bin/team-orch`) + dòng end trong `team-chat done` (`kit/bin/team-chat`) + đọc qua `kit/bin/team-usage`

@@ -671,36 +671,51 @@ PY
         #   ghế 2,3: split dọc (vertical) từ ghế 1,2 → cạnh phải
         #   ghế 4,5,6: split ngang (horizontal) từ ghế 1,2,3 → bên dưới
         # Kết quả: 3 trên / 3 dưới, cột thẳng hàng.
-        SEAT_CFG=$(python3 - "$DB" "$ROOM_" "$CAP_PANE" "$ORCA" <<'PY' 2>/dev/null
+        SEAT_CFG=$(python3 - "$DB" "$ROOM_" "$CAP_PANE" "$ORCA" <<'PY'
 import json, sqlite3, subprocess, sys
 db_p, room, cap, orca = sys.argv[1:5]
+out = ''
+def die(msg):
+    # fail-loud (bug 12/11 19:21): chết im → shell gắn mác oan "grid đầy 6".
+    # Lý do + giá trị từng biến in stderr để chẩn đoán 1 giây.
+    sys.stderr.write('SEAT_CFG: ' + msg + '\n')
+    sys.exit(3)
 try:
     out = subprocess.run([orca, 'terminal', 'list', '--json'], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15).stdout
-    terms = {t['handle']: t for t in json.loads(out)['result']['terminals']}
-except Exception:
-    sys.exit(0)
+    terms = {}
+    for t in json.loads(out)['result']['terminals']:
+        h = t.get('handle')
+        if h: terms[h] = t
+except Exception as e:
+    die(f"orca terminal list lỗi: {e!r} — out đầu: {out[:200]!r}")
 try:
     db = sqlite3.connect(db_p, timeout=5)
     reg_panes = {p: hired for p, hired in db.execute(
         "SELECT pane, hired_at FROM workers WHERE room = ?", (room,)).fetchall()}
-except Exception: reg_panes = {}
+except Exception as e:
+    sys.stderr.write(f"SEAT_CFG: DB REG đọc lỗi ({e!r}) — tính ghế chỉ theo terms\n")
+    reg_panes = {}
 # thứ tự ghế: captain (1) → workers theo REG 'at' (2,3,4...) → ghost cuối
-room_panes = sorted((at, p) for p, at in reg_panes.items() if p in terms)
+room_panes = sorted(((at if isinstance(at, int) else 0, p) for p, at in reg_panes.items() if p in terms))
 seats = [p for _, p in room_panes if p != cap]
 if cap in terms: seats = [cap] + seats
 # ghost cleanup: pane trong tab captain mà KHÔNG REG → đóng trước khi tính ghế
 cap_tab = terms.get(cap, {}).get('tabId')
 if cap_tab:
-    reg_panes = set(seats)
-    for h, t in terms.items():
-        if t.get('tabId') == cap_tab and h not in reg_panes and h != cap:
+    reg_set = set(seats)
+    # iterate bản sao — pop trong khi đi dict gốc = RuntimeError (bug 12/11)
+    for h, t in list(terms.items()):
+        if t.get('tabId') == cap_tab and h not in reg_set and h != cap:
             # ghost — đóng
             subprocess.run([orca, 'terminal', 'close', '--terminal', h],
                          capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10)
             terms.pop(h, None)
-if len(seats) > 6: sys.exit(0)
+if len(seats) >= 6:
+    print('FULL')  # thật sự đầy — shell exit 4; khác rỗng-do-lỗi
+    sys.exit(0)
 n = len(seats)  # pane hiện có = ghế đã chiếm
-if n < 1: sys.exit(0)
+if n < 1:
+    die(f"không có pane sống làm base split — cap={cap!r} in_terms={cap in terms} terms={len(terms)} reg_orca={len(reg_panes)} seats={seats}")
 # ghế MỚI (thứ n+1) split từ ghế nào, hướng nào:
 if n == 1:
     # ghế 2: split ghế 1 dọc
@@ -717,29 +732,33 @@ elif n == 4:
 elif n == 5:
     # ghế 6: split ghế 3 ngang
     print('horizontal\t' + seats[2])
-else:
-    sys.exit(0)  # đầy 6
 PY
 )
         SPLIT_DIR=$(printf '%s' "$SEAT_CFG" | cut -f1); SPLIT_BASE=$(printf '%s' "$SEAT_CFG" | cut -f2)
-        if [ -z "$SPLIT_DIR" ] || [ -z "$SPLIT_BASE" ]; then
-          echo "TỪ CHỐI: grid đầy 6 ghế hoặc không tính được ghế — không split thêm" >&2
+        if [ "$SEAT_CFG" = "FULL" ]; then
+          echo "TỪ CHỐI: grid thật sự đầy 6 ghế — không split thêm" >&2
           exit 4
         fi
-        SPLIT_ARGS=(--terminal "$SPLIT_BASE" --direction "$SPLIT_DIR")
-        NEW_PANE=$("$ORCA" terminal split "${SPLIT_ARGS[@]}" \
-                     --command "$PROVIDER_CMD" --json 2>/dev/null \
-                   | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"]["split"]["handle"])' 2>/dev/null)
-        if [ -n "$NEW_PANE" ]; then
-          if wait_agent_ready "$NEW_PANE" "$ORCA" "$PROVIDER_TUI"; then
-            :
+        if [ -n "$SPLIT_DIR" ] && [ -n "$SPLIT_BASE" ]; then
+          SPLIT_ARGS=(--terminal "$SPLIT_BASE" --direction "$SPLIT_DIR")
+          NEW_PANE=$("$ORCA" terminal split "${SPLIT_ARGS[@]}" \
+                       --command "$PROVIDER_CMD" --json 2>/dev/null \
+                     | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"]["split"]["handle"])' 2>/dev/null)
+          if [ -n "$NEW_PANE" ]; then
+            if wait_agent_ready "$NEW_PANE" "$ORCA" "$PROVIDER_TUI"; then
+              :
+            else
+              echo "team-orch: ⚠ agent chưa lên sau 45s — orchestration gõ task có thể trượt; theo dõi pane" >&2
+            fi
+            SPLIT_PANE="$NEW_PANE"
+            echo "team-orch: grid — worker pane $NEW_PANE ($SPLIT_DIR từ ${SPLIT_BASE%%-*}) trong tab captain"
           else
-            echo "team-orch: ⚠ agent chưa lên sau 45s — orchestration gõ task có thể trượt; theo dõi pane" >&2
+            echo "team-orch: ⚠ split từ captain fail — worker mở tab riêng như cũ" >&2
           fi
-          SPLIT_PANE="$NEW_PANE"
-          echo "team-orch: grid — worker pane $NEW_PANE ($SPLIT_DIR từ ${SPLIT_BASE%%-*}) trong tab captain"
         else
-          echo "team-orch: ⚠ split từ captain fail — worker mở tab riêng như cũ" >&2
+          # không tính được ghế (lỗi orca list/DB — lý do chi tiết ở stderr trên):
+          # KHÔNG từ chối oan — rơi xuống nhánh cũ, worker mở tab riêng
+          echo "team-orch: ⚠ không tính được ghế grid — bỏ split, worker mở tab riêng như cũ" >&2
         fi
       fi
     fi
