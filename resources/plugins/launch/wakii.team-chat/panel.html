@@ -201,6 +201,7 @@
   }
   .mem-row { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; }
   .mem-row input.av { width: 38px; text-align: center; flex: none; }
+  .mem-row input.cl { width: 74px; flex: none; }
   .mem-row input.nm { flex: 1; }
   .mem-row input.ti { flex: 1.2; }
   .room-mgmt { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 12px; }
@@ -382,13 +383,13 @@
   var settingsEl = document.getElementById('settings')
 
   var DEFAULT_MEMBERS = [
-    { av: '🧭', nm: 'captain', ti: 'Điều phối (PM)' },
-    { av: '🔨', nm: 'smith', ti: 'BE Developer' },
-    { av: '🧵', nm: 'weaver', ti: 'FE Developer' },
-    { av: '🔥', nm: 'forge', ti: 'Infra / DevOps' },
-    { av: '🧱', nm: 'mason', ti: 'QA / Tests' },
-    { av: '🔭', nm: 'scout', ti: 'Research' },
-    { av: '🛡️', nm: 'warden', ti: 'Reviewer' }
+    { av: '🧭', nm: 'captain', ti: 'Điều phối (PM)', color: '#e07a7a' },
+    { av: '🔨', nm: 'smith', ti: 'BE Developer', color: '#d98fb4' },
+    { av: '🧵', nm: 'weaver', ti: 'FE Developer', color: '#7fa8dc' },
+    { av: '🔥', nm: 'forge', ti: 'Infra / DevOps', color: '#e0a97a' },
+    { av: '🧱', nm: 'mason', ti: 'QA / Tests', color: '#d9c26a' },
+    { av: '🔭', nm: 'scout', ti: 'Research', color: '#c98fd9' },
+    { av: '🛡️', nm: 'warden', ti: 'Reviewer', color: '#a08fd9' }
   ]
   var ROLE_TITLE = { owner: 'Wakii', captain: 'Điều phối (PM)', worker: 'Worker', system: 'Hệ thống' }
   var members = DEFAULT_MEMBERS.slice()
@@ -454,7 +455,15 @@
   // Mỗi worker 1 màu riêng (Wakii ruling 1/11): palette cố định theo hash tên —
   // avatar nền màu + viền, tên tint, viền trái bubble (trừ tin owner).
   var NAME_COLORS = ['#e07a7a','#e0a97a','#d9c26a','#8fcf7a','#6fcfb4','#6fbfcf','#7fa8dc','#a08fd9','#c98fd9','#d98fb4']
+  function hexColorOf(v) { return /^#[0-9a-fA-F]{6}$/.test(String(v || '')) ? v : null }
+  function rosterColorOf(name) {
+    var f = String(name || '').toLowerCase()
+    var hit = members.find(function (x) { return x.nm && x.nm.toLowerCase() === f })
+    return hit ? hexColorOf(hit.color) : null
+  }
   function colorOf(name) {
+    var rc = rosterColorOf(name)
+    if (rc) return rc
     var h = 0
     for (var i = 0; i < name.length; i++) { h = (h * 31 + name.charCodeAt(i)) >>> 0 }
     return NAME_COLORS[h % NAME_COLORS.length]
@@ -811,7 +820,7 @@
       var mem = memberOf(m)
       var row = document.createElement('div')
       row.className = 'row' + (m.role === 'owner' ? ' mine' : '')
-      var wc = m.role === 'owner' ? null : colorOf(m.from || '')
+      var wc = m.role === 'owner' ? null : (hexColorOf(mem.color) || colorOf(m.from || ''))
       var av = document.createElement('div'); av.className = 'avatar'; av.textContent = mem.av
       av.title = mem.nm + (mem.ti ? ' · ' + mem.ti : '')
       if (wc) { av.style.background = tintOf(wc, 0.22); av.style.border = '1.5px solid ' + tintOf(wc, 0.6) }
@@ -1262,11 +1271,12 @@
   function memberRow(mem) {
     var row = document.createElement('div'); row.className = 'mem-row'
     var av = document.createElement('input'); av.className = 'av'; av.type = 'text'; av.value = mem.av || ''; av.maxLength = 3
+    var cl = document.createElement('input'); cl.className = 'cl'; cl.type = 'text'; cl.value = mem.color || ''; cl.maxLength = 7; cl.placeholder = '#rrggbb'; cl.title = 'Màu riêng của member (#hex) — bỏ trống = màu theo hash tên'
     var nm = document.createElement('input'); nm.className = 'nm'; nm.type = 'text'; nm.value = mem.nm || ''; nm.maxLength = 24; nm.placeholder = 'tên'
     var ti = document.createElement('input'); ti.className = 'ti'; ti.type = 'text'; ti.value = mem.ti || ''; ti.maxLength = 30; ti.placeholder = 'chức vụ'
     var rm = document.createElement('button'); rm.className = 'rm'; rm.type = 'button'; rm.textContent = '✕'
     rm.addEventListener('click', function () { row.remove() })
-    row.appendChild(av); row.appendChild(nm); row.appendChild(ti); row.appendChild(rm)
+    row.appendChild(av); row.appendChild(cl); row.appendChild(nm); row.appendChild(ti); row.appendChild(rm)
     return row
   }
   function renderMembers() {
@@ -1580,6 +1590,7 @@
       .map(function (row) {
         return {
           av: row.querySelector('.av').value.trim() || '👤',
+          color: row.querySelector('.cl').value.trim().toLowerCase(),
           nm: row.querySelector('.nm').value.trim(),
           ti: row.querySelector('.ti').value.trim()
         }

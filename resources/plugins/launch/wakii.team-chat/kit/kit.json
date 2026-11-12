@@ -1,16 +1,16 @@
 {
   "name": "story-team-kit",
   "version": "2.28.0",
-  "description": "10-agent story team + graph memory cho orca-superpowers-workflow — portable install. Tự chứa đủ để chạy local.superpowers-launcher trên máy mới. 31/10: team-chat bus + team-workflow skill (HOI-15/16). 07/11: team-lookout danger-scan pre-check + team-orch multi-provider --provider (mượn 2 mảnh OMC). 07/11: 4 skill pattern mattpocock in-house — ba-grilling (phỏng vấn design tree), session-handoff, ba-questionnaire (batch tuần CEO), ba-teach-workspace (KB pattern teach) + captain WAIT-WHAT. 07/11: constitution-check lib + skill + marker [CHƯA RỐ] (mượn 2 pattern Spec Kit, CEO duyệt).",
+  "description": "10-agent story team + graph memory cho orca-superpowers-workflow \u2014 portable install. T\u1ef1 ch\u1ee9a \u0111\u1ee7 \u0111\u1ec3 ch\u1ea1y local.superpowers-launcher tr\u00ean m\u00e1y m\u1edbi. 31/10: team-chat bus + team-workflow skill (HOI-15/16). 07/11: team-lookout danger-scan pre-check + team-orch multi-provider --provider (m\u01b0\u1ee3n 2 m\u1ea3nh OMC). 07/11: 4 skill pattern mattpocock in-house \u2014 ba-grilling (ph\u1ecfng v\u1ea5n design tree), session-handoff, ba-questionnaire (batch tu\u1ea7n CEO), ba-teach-workspace (KB pattern teach) + captain WAIT-WHAT. 07/11: constitution-check lib + skill + marker [CH\u01afA R\u1ed0] (m\u01b0\u1ee3n 2 pattern Spec Kit, CEO duy\u1ec7t).",
   "requires": {
     "claude-code": ">=2.0",
     "external": {
-      "orca-app": "Orca app (worktrees, gates, Linear, orchestration) — cung cấp sẵn skills: orca-cli, orchestration, orca-linear trong orca/skills/",
+      "orca-app": "Orca app (worktrees, gates, Linear, orchestration) \u2014 cung c\u1ea5p s\u1eb5n skills: orca-cli, orchestration, orca-linear trong orca/skills/",
       "superpowers-plugin": "claude plugin install superpowers@superpowers-marketplace",
-      "local-superpowers-launcher": "git clone https://github.com/VuHoi/local.superpowers-launcher (private) — panel điều khiển, cần kit này + 2 mục trên"
+      "local-superpowers-launcher": "git clone https://github.com/VuHoi/local.superpowers-launcher (private) \u2014 panel \u0111i\u1ec1u khi\u1ec3n, c\u1ea7n kit n\u00e0y + 2 m\u1ee5c tr\u00ean"
     },
     "optional": {
-      "huashu-design": "designer skill (32MB, cài qua --with-designer)"
+      "huashu-design": "designer skill (32MB, c\u00e0i qua --with-designer)"
     },
     "python": ">=3.10"
   },
@@ -22,7 +22,7 @@
       "inputs": [
         "feature work trong orca-managed project"
       ],
-      "outputs": "6-phase pipeline spec→plan→execute→review→verify với orca infra (worktree/DAG/gates/Linear sync) tự động",
+      "outputs": "6-phase pipeline spec\u2192plan\u2192execute\u2192review\u2192verify v\u1edbi orca infra (worktree/DAG/gates/Linear sync) t\u1ef1 \u0111\u1ed9ng",
       "owner": "wakii"
     },
     {
@@ -42,7 +42,7 @@
       "type": "skill",
       "category": "infra",
       "inputs": [
-        "superpowers skill đang chạy",
+        "superpowers skill \u0111ang ch\u1ea1y",
         "orca CLI"
       ],
       "outputs": "bridge action: worktree+Linear link, decision gate, task DAG, review coordination, status sync",
@@ -66,7 +66,7 @@
       "inputs": [
         "design request"
       ],
-      "outputs": "3 hướng HTML prototype → unlisted artifact links → user chọn → final hand-off",
+      "outputs": "3 h\u01b0\u1edbng HTML prototype \u2192 unlisted artifact links \u2192 user ch\u1ecdn \u2192 final hand-off",
       "owner": "wakii"
     },
     {
@@ -96,10 +96,10 @@
       "type": "agent",
       "category": "review",
       "inputs": [
-        "SF slice có UI/visual",
+        "SF slice c\u00f3 UI/visual",
         "style refs"
       ],
-      "outputs": "3 hướng HTML draft → user chọn → hand-off spec (DESIGN-BLOCKED khi thiếu)",
+      "outputs": "3 h\u01b0\u1edbng HTML draft \u2192 user ch\u1ecdn \u2192 hand-off spec (DESIGN-BLOCKED khi thi\u1ebfu)",
       "owner": "wakii"
     },
     {
@@ -122,7 +122,7 @@
         "implementation",
         "evidence"
       ],
-      "outputs": "VERDICT: PASS — <bằng chứng> | PARTIAL | FAIL + Gate Status",
+      "outputs": "VERDICT: PASS \u2014 <b\u1eb1ng ch\u1ee9ng> | PARTIAL | FAIL + Gate Status",
       "owner": "wakii"
     },
     {
@@ -155,7 +155,7 @@
         "feature idea",
         "files in scope"
       ],
-      "outputs": "5-section impact analysis (framing, touch map, second-order, alternatives, risks) — IMPACT-BLOCKED khi thiếu",
+      "outputs": "5-section impact analysis (framing, touch map, second-order, alternatives, risks) \u2014 IMPACT-BLOCKED khi thi\u1ebfu",
       "owner": "wakii"
     },
     {
@@ -166,7 +166,7 @@
         "code surface",
         "threat context"
       ],
-      "outputs": "VERDICT: CLEAN | FINDINGS — P0/P1/P2 counts + top finding",
+      "outputs": "VERDICT: CLEAN | FINDINGS \u2014 P0/P1/P2 counts + top finding",
       "owner": "wakii"
     },
     {
@@ -177,94 +177,94 @@
         "diverged/abandoned state",
         "last known-good ref"
       ],
-      "outputs": "ROLLBACK-DONE: reverted <commits> | ROLLBACK-BLOCKED: <lý do> + audit trail",
+      "outputs": "ROLLBACK-DONE: reverted <commits> | ROLLBACK-BLOCKED: <l\u00fd do> + audit trail",
       "owner": "wakii"
     },
     {
       "name": "story-attempt",
       "type": "bin",
       "category": "execution",
-      "description": "track debugging attempts — chặn lặp cùng cách fail (3 lần cùng approach → buộc đổi hướng)"
+      "description": "track debugging attempts \u2014 ch\u1eb7n l\u1eb7p c\u00f9ng c\u00e1ch fail (3 l\u1ea7n c\u00f9ng approach \u2192 bu\u1ed9c \u0111\u1ed5i h\u01b0\u1edbng)"
     },
     {
       "name": "story-compact-recovery",
       "type": "bin",
       "category": "infra",
-      "description": "SessionStart hook (matcher: compact) — inject lời nhắc khôi phục story state sau mỗi lần compaction"
+      "description": "SessionStart hook (matcher: compact) \u2014 inject l\u1eddi nh\u1eafc kh\u00f4i ph\u1ee5c story state sau m\u1ed7i l\u1ea7n compaction"
     },
     {
       "name": "story-diff-review",
       "type": "bin",
       "category": "review",
-      "description": "tự review diff trước commit — chặn debug code, commented-out code, secrets, files ngoài plan"
+      "description": "t\u1ef1 review diff tr\u01b0\u1edbc commit \u2014 ch\u1eb7n debug code, commented-out code, secrets, files ngo\u00e0i plan"
     },
     {
       "name": "story-impact",
       "type": "bin",
       "category": "review",
-      "description": "Bản đồ tác động: file đổi/targets → importer ngược theo feature area → lưới test vitest --related; P0 dùng --targets ký hợp đồng blast radius, review đo actual so expected",
+      "description": "B\u1ea3n \u0111\u1ed3 t\u00e1c \u0111\u1ed9ng: file \u0111\u1ed5i/targets \u2192 importer ng\u01b0\u1ee3c theo feature area \u2192 l\u01b0\u1edbi test vitest --related; P0 d\u00f9ng --targets k\u00fd h\u1ee3p \u0111\u1ed3ng blast radius, review \u0111o actual so expected",
       "inputs": [
-        "git base ref (tự detect nếu bỏ)",
-        "--targets \"p1,p2\" (P0: blast radius touch targets, không cần git)",
+        "git base ref (t\u1ef1 detect n\u1ebfu b\u1ecf)",
+        "--targets \"p1,p2\" (P0: blast radius touch targets, kh\u00f4ng c\u1ea7n git)",
         "--run-tests",
         "--json"
       ],
-      "outputs": "bản đồ reverse-import + areas bị chạm + lệnh lưới test; exit != 0 khi base sai",
+      "outputs": "b\u1ea3n \u0111\u1ed3 reverse-import + areas b\u1ecb ch\u1ea1m + l\u1ec7nh l\u01b0\u1edbi test; exit != 0 khi base sai",
       "owner": "wakii"
     },
     {
       "name": "story-launch",
       "type": "bin",
       "category": "execution",
-      "description": "nguồn duy nhất dựng SF launch prompt + tạo worktree — PM/watchdog/panel đều gọi"
+      "description": "ngu\u1ed3n duy nh\u1ea5t d\u1ef1ng SF launch prompt + t\u1ea1o worktree \u2014 PM/watchdog/panel \u0111\u1ec1u g\u1ecdi"
     },
     {
       "name": "story-memory",
       "type": "bin",
       "category": "knowledge",
-      "description": "consumer layer graph memory — đọc docs/superpowers/memory/{entities,triples,provenance}.md (CLI chỉ đọc)"
+      "description": "consumer layer graph memory \u2014 \u0111\u1ecdc docs/superpowers/memory/{entities,triples,provenance}.md (CLI ch\u1ec9 \u0111\u1ecdc)"
     },
     {
       "name": "story-memory-fuse",
       "type": "bin",
       "category": "knowledge",
-      "description": "fusion rules cho memory files — dedupe triple/provenance, refuse entity xung đột (exit 2), rewrite idempotent"
+      "description": "fusion rules cho memory files \u2014 dedupe triple/provenance, refuse entity xung \u0111\u1ed9t (exit 2), rewrite idempotent"
     },
     {
       "name": "story-memory-index-hook",
       "type": "bin",
       "category": "knowledge",
-      "description": "post-pass incremental index graph memory — đọc watermark git, index commit mới"
+      "description": "post-pass incremental index graph memory \u2014 \u0111\u1ecdc watermark git, index commit m\u1edbi"
     },
     {
       "name": "story-memory-parse",
       "type": "bin",
       "category": "knowledge",
-      "description": "validate/roundtrip memory files — entities/triples/provenance, 1 dòng = 1 record"
+      "description": "validate/roundtrip memory files \u2014 entities/triples/provenance, 1 d\u00f2ng = 1 record"
     },
     {
       "name": "story-notify",
       "type": "bin",
       "category": "ops",
-      "description": "thông báo có context, screenshot, đề xuất — story-notify <type> <sf> [detail]"
+      "description": "th\u00f4ng b\u00e1o c\u00f3 context, screenshot, \u0111\u1ec1 xu\u1ea5t \u2014 story-notify <type> <sf> [detail]"
     },
     {
       "name": "story-notify-toast.ps1",
       "type": "bin",
       "category": "ops",
-      "description": "toast WinRT cho story-notify trên Windows — WinPS 5.1 -File (không bypass/encode, windows-edr-posture), script gọi cạnh nó"
+      "description": "toast WinRT cho story-notify tr\u00ean Windows \u2014 WinPS 5.1 -File (kh\u00f4ng bypass/encode, windows-edr-posture), script g\u1ecdi c\u1ea1nh n\u00f3"
     },
     {
       "name": "story-post-merge",
       "type": "bin",
       "category": "ops",
-      "description": "verify sau merge — tests + browser flow + agents"
+      "description": "verify sau merge \u2014 tests + browser flow + agents"
     },
     {
       "name": "story-preflight",
       "type": "bin",
       "category": "ops",
-      "description": "chạy trước khi code — chặn sai branch, tree dirty, deps thiếu; cảnh báo server chết, DB trống, .env thiếu"
+      "description": "ch\u1ea1y tr\u01b0\u1edbc khi code \u2014 ch\u1eb7n sai branch, tree dirty, deps thi\u1ebfu; c\u1ea3nh b\u00e1o server ch\u1ebft, DB tr\u1ed1ng, .env thi\u1ebfu"
     },
     {
       "name": "story-resume",
@@ -276,187 +276,187 @@
       "name": "story-skill-lint",
       "type": "bin",
       "category": "review",
-      "description": "structural integrity check cho story-workflow SKILL.md — bắt mất bước spec-critic/plan-critic"
+      "description": "structural integrity check cho story-workflow SKILL.md \u2014 b\u1eaft m\u1ea5t b\u01b0\u1edbc spec-critic/plan-critic"
     },
     {
       "name": "story-snapshot-env",
       "type": "bin",
       "category": "ops",
-      "description": "chụp trạng thái môi trường trước/sau thay đổi lớn — story-snapshot-env [tag]"
+      "description": "ch\u1ee5p tr\u1ea1ng th\u00e1i m\u00f4i tr\u01b0\u1eddng tr\u01b0\u1edbc/sau thay \u0111\u1ed5i l\u1edbn \u2014 story-snapshot-env [tag]"
     },
     {
       "name": "story-stats",
       "type": "bin",
       "category": "ops",
-      "description": "số liệu vận hành per SF — cycle-time, khối lượng, events sống sót (Linear GraphQL + worktree git)"
+      "description": "s\u1ed1 li\u1ec7u v\u1eadn h\u00e0nh per SF \u2014 cycle-time, kh\u1ed1i l\u01b0\u1ee3ng, events s\u1ed1ng s\u00f3t (Linear GraphQL + worktree git)"
     },
     {
       "name": "story",
       "type": "bin",
       "category": "infra",
-      "description": "umbrella dispatcher — `story <từ>` ≡ bin story-<từ> (story status, story doctor --fix, story list); symlink vào ~/.local/bin bởi doctor --fix"
+      "description": "umbrella dispatcher \u2014 `story <t\u1eeb>` \u2261 bin story-<t\u1eeb> (story status, story doctor --fix, story list); symlink v\u00e0o ~/.local/bin b\u1edfi doctor --fix"
     },
     {
       "name": "story-status",
       "type": "bin",
       "category": "ops",
-      "description": "30 giây nắm tình hình mọi story active — story nào chạy, SF Done/chạy/chờ"
+      "description": "30 gi\u00e2y n\u1eafm t\u00ecnh h\u00ecnh m\u1ecdi story active \u2014 story n\u00e0o ch\u1ea1y, SF Done/ch\u1ea1y/ch\u1edd"
     },
     {
       "name": "story-sync-dest",
       "type": "bin",
       "category": "ops",
-      "description": "đưa meta commits từ main vào nhánh đích an toàn — wrapper sync của story-workflow"
+      "description": "\u0111\u01b0a meta commits t\u1eeb main v\u00e0o nh\u00e1nh \u0111\u00edch an to\u00e0n \u2014 wrapper sync c\u1ee7a story-workflow"
     },
     {
       "name": "story-test",
       "type": "bin",
       "category": "ops",
-      "description": "RULE 0 enforcer — tự mở browser đi flow, phải PASS trước khi tick Done"
+      "description": "RULE 0 enforcer \u2014 t\u1ef1 m\u1edf browser \u0111i flow, ph\u1ea3i PASS tr\u01b0\u1edbc khi tick Done"
     },
     {
       "name": "story-top",
       "type": "bin",
       "category": "ops",
-      "description": "một màn hình theo dõi mọi agent đang chạy (Orca + ngoài Orca) — watch-style tự refresh"
+      "description": "m\u1ed9t m\u00e0n h\u00ecnh theo d\u00f5i m\u1ecdi agent \u0111ang ch\u1ea1y (Orca + ngo\u00e0i Orca) \u2014 watch-style t\u1ef1 refresh"
     },
     {
       "name": "story-verify",
       "type": "bin",
       "category": "ops",
-      "description": "enforce COMPLETE-RUN CHECKLIST 5 bước trước Linear Done — exit 0 sạch / 1 INCOMPLETE / 2 VIOLATION"
+      "description": "enforce COMPLETE-RUN CHECKLIST 5 b\u01b0\u1edbc tr\u01b0\u1edbc Linear Done \u2014 exit 0 s\u1ea1ch / 1 INCOMPLETE / 2 VIOLATION"
     },
     {
       "name": "story-visual-regress",
       "type": "bin",
       "category": "ops",
-      "description": "so screenshot hiện tại vs baseline — --baseline <dir> --current <dir> [--threshold 5]"
+      "description": "so screenshot hi\u1ec7n t\u1ea1i vs baseline \u2014 --baseline <dir> --current <dir> [--threshold 5]"
     },
     {
       "name": "story-watchdog",
       "type": "bin",
       "category": "ops",
-      "description": "self-sustainment loop — diagnose mọi SF, notify khi stall mới, optionally launch next"
+      "description": "self-sustainment loop \u2014 diagnose m\u1ecdi SF, notify khi stall m\u1edbi, optionally launch next"
     },
     {
       "name": "hook-post-tool-use",
       "type": "bin",
       "category": "infra",
-      "description": "wrapper PostToolUse cho settings.json — resolve story-checkpoint record, nuốt missing-bin (exit 0 im lặng)"
+      "description": "wrapper PostToolUse cho settings.json \u2014 resolve story-checkpoint record, nu\u1ed1t missing-bin (exit 0 im l\u1eb7ng)"
     },
     {
       "name": "hook-session-start",
       "type": "bin",
       "category": "infra",
-      "description": "wrapper SessionStart cho settings.json — resolve story-fact-pack, stdout inject vào context, nuốt missing-bin"
+      "description": "wrapper SessionStart cho settings.json \u2014 resolve story-fact-pack, stdout inject v\u00e0o context, nu\u1ed1t missing-bin"
     },
     {
       "name": "hook-stop",
       "type": "bin",
       "category": "infra",
-      "description": "wrapper Stop cho settings.json — no-op SF-2 (logic audit lessons SF-3 thay bên trong), nuốt mọi input"
+      "description": "wrapper Stop cho settings.json \u2014 no-op SF-2 (logic audit lessons SF-3 thay b\u00ean trong), nu\u1ed1t m\u1ecdi input"
     },
     {
       "name": "story-checkpoint",
       "type": "bin",
       "category": "knowledge",
-      "description": "session memory + checkpoint CLI — record git commit thành JSONL v-stamped, query/restore/prune-refs/stats (SF-1 GH-26)"
+      "description": "session memory + checkpoint CLI \u2014 record git commit th\u00e0nh JSONL v-stamped, query/restore/prune-refs/stats (SF-1 GH-26)"
     },
     {
       "name": "story-fact-pack",
       "type": "bin",
       "category": "knowledge",
-      "description": "SessionStart hook — inject fact-pack (story đang chạy + gates pending + tail checkpoint) ≤2KB vào context (SF-2 GH-26)"
+      "description": "SessionStart hook \u2014 inject fact-pack (story \u0111ang ch\u1ea1y + gates pending + tail checkpoint) \u22642KB v\u00e0o context (SF-2 GH-26)"
     },
     {
       "name": "story-hooks-install",
       "type": "bin",
       "category": "infra",
-      "description": "merge 3 hook entries vào ~/.claude/settings.json — atomic RMW, idempotent, giữ entry user/Orca (SF-2 GH-26; runtime chính trong installKit Node)"
+      "description": "merge 3 hook entries v\u00e0o ~/.claude/settings.json \u2014 atomic RMW, idempotent, gi\u1eef entry user/Orca (SF-2 GH-26; runtime ch\u00ednh trong installKit Node)"
     },
     {
       "name": "story-lesson",
       "type": "bin",
       "category": "knowledge",
-      "description": "lessons provenance CLI + Stop audit — add/list schema-validated ghi lessons.jsonl qua atomic+stamp, stop-audit đếm theo session (SF-3 GH-26)"
+      "description": "lessons provenance CLI + Stop audit \u2014 add/list schema-validated ghi lessons.jsonl qua atomic+stamp, stop-audit \u0111\u1ebfm theo session (SF-3 GH-26)"
     },
     {
       "name": "story-report-validate",
       "type": "bin",
       "category": "review",
-      "description": "schema-validate REPORT fence của task-executor (GH-40) — strict-reject: MISSING-FIELD <name> (got: <v>) / BAD-STATUS / NONE-ON-DONE / UNCLOSED-REPORT, legacy no-fence WARN LEGACY-REPORT (FAIL từ kit 2.8.0); stdin primary + --file, exit 0/1/2"
+      "description": "schema-validate REPORT fence c\u1ee7a task-executor (GH-40) \u2014 strict-reject: MISSING-FIELD <name> (got: <v>) / BAD-STATUS / NONE-ON-DONE / UNCLOSED-REPORT, legacy no-fence WARN LEGACY-REPORT (FAIL t\u1eeb kit 2.8.0); stdin primary + --file, exit 0/1/2"
     },
     {
       "name": "story-review-fuse",
       "type": "bin",
       "category": "review",
-      "description": "gộp findings nhiều OUTBOX reviews/<agent>-<sf>*.md (GH-32) — parse tolerant bullet+bảng, cluster (file, line±10, severity), sort confidence, conf-thấp → NEEDS VERIFICATION; heading ### Deterministic = kênh facts tool (2.14.3), NEEDS VERIFICATION bullets → needs bucket, Surgical-scope/[coverage] → kênh attest (2.14.4); KHÔNG bao giờ drop finding (invariant in_ra == parsed+unparsed+facts+attest)"
+      "description": "g\u1ed9p findings nhi\u1ec1u OUTBOX reviews/<agent>-<sf>*.md (GH-32) \u2014 parse tolerant bullet+b\u1ea3ng, cluster (file, line\u00b110, severity), sort confidence, conf-th\u1ea5p \u2192 NEEDS VERIFICATION; heading ### Deterministic = k\u00eanh facts tool (2.14.3), NEEDS VERIFICATION bullets \u2192 needs bucket, Surgical-scope/[coverage] \u2192 k\u00eanh attest (2.14.4); KH\u00d4NG bao gi\u1edd drop finding (invariant in_ra == parsed+unparsed+facts+attest)"
     },
     {
       "name": "story-surface-lint",
       "type": "bin",
       "category": "review",
-      "description": "bounded rewrite enforcer (constitution VI) — diff từ base-ref: rename surface công khai đòi alias_of + migration guide + expiry YYYY-MM-DD; hết hạn FAIL"
+      "description": "bounded rewrite enforcer (constitution VI) \u2014 diff t\u1eeb base-ref: rename surface c\u00f4ng khai \u0111\u00f2i alias_of + migration guide + expiry YYYY-MM-DD; h\u1ebft h\u1ea1n FAIL"
     },
     {
       "name": "wakii-mcp-server",
       "type": "bin",
       "category": "infra",
-      "description": "read-only MCP server (stdio) — bracket/gate/watchdog/tasklist tools cho agent bên ngoài kit; task/gate-list nhận run param (--run, 2.14.4); version fallback marker khi installed layout"
+      "description": "read-only MCP server (stdio) \u2014 bracket/gate/watchdog/tasklist tools cho agent b\u00ean ngo\u00e0i kit; task/gate-list nh\u1eadn run param (--run, 2.14.4); version fallback marker khi installed layout"
     },
     {
       "name": "team-chat-mcp-server",
       "type": "bin",
       "category": "infra",
-      "description": "MCP server (stdio) quanh team-chat/team-orch — chat_read_room · chat_send (mutation duy nhất) · chat_open_items · worker_list · worker_who; thay wakii-story MCP cho team operations (12/11)"
+      "description": "MCP server (stdio) quanh team-chat/team-orch \u2014 chat_read_room \u00b7 chat_send (mutation duy nh\u1ea5t) \u00b7 chat_open_items \u00b7 worker_list \u00b7 worker_who; thay wakii-story MCP cho team operations (12/11)"
     },
     {
       "name": "wakii-skill-export",
       "type": "bin",
       "category": "infra",
-      "description": "export skills ra pack (dirs + INDEX.md + package.json) để community cài vào harness khác"
+      "description": "export skills ra pack (dirs + INDEX.md + package.json) \u0111\u1ec3 community c\u00e0i v\u00e0o harness kh\u00e1c"
     },
     {
       "name": "wakii-skill-import",
       "type": "bin",
       "category": "infra",
-      "description": "import 1 skill chuẩn Claude (thư mục SKILL.md) vào kit — validate + collide provides[], owner community/<nguồn>, bump version"
+      "description": "import 1 skill chu\u1ea9n Claude (th\u01b0 m\u1ee5c SKILL.md) v\u00e0o kit \u2014 validate + collide provides[], owner community/<ngu\u1ed3n>, bump version"
     },
     {
       "name": "story-smoke",
       "type": "bin",
       "category": "ops",
-      "description": "Runtime smoke gate — chạy smoke command SF + scan ERROR + ghi evidence cho B3.5"
+      "description": "Runtime smoke gate \u2014 ch\u1ea1y smoke command SF + scan ERROR + ghi evidence cho B3.5"
     },
     {
       "name": "story-sequence",
       "type": "bin",
       "category": "knowledge",
-      "description": "Mermaid sequenceDiagram quá trình chạy thật của story — git + Linear verdicts + evidence, không cần LLM"
+      "description": "Mermaid sequenceDiagram qu\u00e1 tr\u00ecnh ch\u1ea1y th\u1eadt c\u1ee7a story \u2014 git + Linear verdicts + evidence, kh\u00f4ng c\u1ea7n LLM"
     },
     {
       "name": "story-mindmap",
       "type": "bin",
       "category": "knowledge",
-      "description": "sinh file mindmap .wakii schema v1 của story từ bracket + context pack + story-impact — 3 lớp tiến độ/logic/impact, idempotent (generatedAt chỉ bump khi payload đổi), atomic; --decode verdict cho consumer"
+      "description": "sinh file mindmap .wakii schema v1 c\u1ee7a story t\u1eeb bracket + context pack + story-impact \u2014 3 l\u1edbp ti\u1ebfn \u0111\u1ed9/logic/impact, idempotent (generatedAt ch\u1ec9 bump khi payload \u0111\u1ed5i), atomic; --decode verdict cho consumer"
     },
     {
       "name": "wakii-validate",
       "type": "bin",
       "category": "review",
-      "description": "validate file .wakii schema v1 — exit 0/1/2, verdict OK/INVALID/WARN; luật §3 + story-level (sf/linear/tier/deps) + --linear kiểm ID tồn tại (fail-open) + --resolve-primary"
+      "description": "validate file .wakii schema v1 \u2014 exit 0/1/2, verdict OK/INVALID/WARN; lu\u1eadt \u00a73 + story-level (sf/linear/tier/deps) + --linear ki\u1ec3m ID t\u1ed3n t\u1ea1i (fail-open) + --resolve-primary"
     },
     {
       "name": "story-mindmap-trigger",
       "type": "bin",
       "category": "infra",
-      "description": "wrapper fail-open 3 lifecycle trigger story-mindmap (launch/sweep/close) — nuốt missing-bin + timeout 30s, --commit force-add cho close"
+      "description": "wrapper fail-open 3 lifecycle trigger story-mindmap (launch/sweep/close) \u2014 nu\u1ed1t missing-bin + timeout 30s, --commit force-add cho close"
     },
     {
       "name": "story-distributed-claim",
       "type": "bin",
       "category": "infra",
-      "description": "Claim CLI distributed — --claim/--machine-id/--host/--list-claims (FI-458)"
+      "description": "Claim CLI distributed \u2014 --claim/--machine-id/--host/--list-claims (FI-458)"
     },
     {
       "name": "story-kb",
@@ -468,110 +468,110 @@
       "name": "story-plan-validate",
       "type": "bin",
       "category": "review",
-      "description": "kiểm task DAG của orchestration run — bắt lỗi DAG ngay sau Bridge 3 (học từ story-validate)"
+      "description": "ki\u1ec3m task DAG c\u1ee7a orchestration run \u2014 b\u1eaft l\u1ed7i DAG ngay sau Bridge 3 (h\u1ecdc t\u1eeb story-validate)"
     },
     {
       "name": "story-coordinator-pass",
       "type": "bin",
       "category": "ops",
-      "description": "MỘT lượt coordination pass bounded — run discovery → ownership probe → inbox (question/escalation/worker_done verify evidence) → stall sweep → PASS SUMMARY; automation chỉ cần gọi 1 dòng (LOCAL-1 SF-1)"
+      "description": "M\u1ed8T l\u01b0\u1ee3t coordination pass bounded \u2014 run discovery \u2192 ownership probe \u2192 inbox (question/escalation/worker_done verify evidence) \u2192 stall sweep \u2192 PASS SUMMARY; automation ch\u1ec9 c\u1ea7n g\u1ecdi 1 d\u00f2ng (LOCAL-1 SF-1)"
     },
     {
       "name": "story-automation-install",
       "type": "bin",
       "category": "infra",
-      "description": "installer idempotent cho Orca automation coordinator-pass + morning briefing — cron tuỳ chọn, workspace existing, retire sạch (LOCAL-1 SF-2)"
+      "description": "installer idempotent cho Orca automation coordinator-pass + morning briefing \u2014 cron tu\u1ef3 ch\u1ecdn, workspace existing, retire s\u1ea1ch (LOCAL-1 SF-2)"
     },
     {
       "name": "story-ownership-probe",
       "type": "bin",
       "category": "infra",
-      "description": "thư viện ownership probe dùng chung — run/worktree nào đang có worker live của coordinator nào (LOCAL-1 SF-3)"
+      "description": "th\u01b0 vi\u1ec7n ownership probe d\u00f9ng chung \u2014 run/worktree n\u00e0o \u0111ang c\u00f3 worker live c\u1ee7a coordinator n\u00e0o (LOCAL-1 SF-3)"
     },
     {
       "name": "story-medic",
       "type": "agent",
       "category": "ops",
-      "description": "Story cấp cứu — chẩn đoán + điều trị SF stall và xung đột session (watchdog báo STALLED, session chết giữa turn, nghi double-dispatch, absorb provenance run cũ). KHÔNG sửa code, KHÔNG quyết done-semantics, KHÔNG xoá state.",
+      "description": "Story c\u1ea5p c\u1ee9u \u2014 ch\u1ea9n \u0111o\u00e1n + \u0111i\u1ec1u tr\u1ecb SF stall v\u00e0 xung \u0111\u1ed9t session (watchdog b\u00e1o STALLED, session ch\u1ebft gi\u1eefa turn, nghi double-dispatch, absorb provenance run c\u0169). KH\u00d4NG s\u1eeda code, KH\u00d4NG quy\u1ebft done-semantics, KH\u00d4NG xo\u00e1 state.",
       "inputs": [
         "sf-* worktree stall report",
         "session/terminal state",
         "Linear story bracket"
       ],
-      "outputs": "verdict per worktree (live/idle/resumed/escalate) + actions taken + còn treo",
+      "outputs": "verdict per worktree (live/idle/resumed/escalate) + actions taken + c\u00f2n treo",
       "owner": "wakii"
     },
     {
       "name": "story-close",
       "type": "bin",
       "category": "ops",
-      "description": "chuẩn hoá CLOSE phase — audit sf-branches merged → ownership probe → cleanup worktree/branch (3 guards) → next-steps; BLOCK liệt kê rõ, fail-open khi probe chết (20/09)"
+      "description": "chu\u1ea9n ho\u00e1 CLOSE phase \u2014 audit sf-branches merged \u2192 ownership probe \u2192 cleanup worktree/branch (3 guards) \u2192 next-steps; BLOCK li\u1ec7t k\u00ea r\u00f5, fail-open khi probe ch\u1ebft (20/09)"
     },
     {
       "name": "linear-rate-limit",
       "type": "bin",
       "category": "infra",
-      "description": "state machine Linear rate-limit — check/note/clear/pending/classify (policy skip+note+resume 2026-09-20) + run: bọc Linear mutation, fail khớp signature → tự note op exit 3 — 429 hết rơi qua sàng"
+      "description": "state machine Linear rate-limit \u2014 check/note/clear/pending/classify (policy skip+note+resume 2026-09-20) + run: b\u1ecdc Linear mutation, fail kh\u1edbp signature \u2192 t\u1ef1 note op exit 3 \u2014 429 h\u1ebft r\u01a1i qua s\u00e0ng"
     },
     {
       "name": "story-doctor",
       "type": "bin",
       "category": "knowledge",
-      "description": "kit health check read-only — 8 checks PASS/WARN/FAIL + fix hint trên install dir: marker/kitHash/bins/deps/hooks/KB/orphans/agents-skills; --json machine-readable, exit 0 WARN-only / 1 khi FAIL (GH-85 #111)"
+      "description": "kit health check read-only \u2014 8 checks PASS/WARN/FAIL + fix hint tr\u00ean install dir: marker/kitHash/bins/deps/hooks/KB/orphans/agents-skills; --json machine-readable, exit 0 WARN-only / 1 khi FAIL (GH-85 #111)"
     },
     {
       "name": "story-pane-watch",
       "type": "bin",
       "category": "infra",
-      "description": "detector 4-state worker panes của 1 story (working/waiting-approval/blocked/idle-done) qua tail — Orchestrated HITL spec 04/10; fail-open; --story <hub>"
+      "description": "detector 4-state worker panes c\u1ee7a 1 story (working/waiting-approval/blocked/idle-done) qua tail \u2014 Orchestrated HITL spec 04/10; fail-open; --story <hub>"
     },
     {
       "name": "story-guard-secrets",
       "type": "bin",
       "category": "infra",
-      "description": "PreToolUse Bash guard chặn secret trong command (AKIA/ghp_/xox/assignment quoted 20+) — exit 2 block, fail-open mọi lỗi, WAKII_GUARD_OFF=1 tắt (GH-87)"
+      "description": "PreToolUse Bash guard ch\u1eb7n secret trong command (AKIA/ghp_/xox/assignment quoted 20+) \u2014 exit 2 block, fail-open m\u1ecdi l\u1ed7i, WAKII_GUARD_OFF=1 t\u1eaft (GH-87)"
     },
     {
       "name": "story-guard-dangerous",
       "type": "bin",
       "category": "infra",
-      "description": "PreToolUse Bash guard chặn rm -rf /|~ · git push --force/-f lên wakii-dev|main|master · git reset --hard trên repo chính wakii — exit 2, fail-open, GUARD_OFF escape (GH-87)"
+      "description": "PreToolUse Bash guard ch\u1eb7n rm -rf /|~ \u00b7 git push --force/-f l\u00ean wakii-dev|main|master \u00b7 git reset --hard tr\u00ean repo ch\u00ednh wakii \u2014 exit 2, fail-open, GUARD_OFF escape (GH-87)"
     },
     {
       "name": "story-guard-envfiles",
       "type": "bin",
       "category": "infra",
-      "description": "PreToolUse Edit|Write|MultiEdit guard chặn ghi .env/.env.*/pem/id_rsa*/key — exit 2, fail-open, GUARD_OFF escape (GH-87)"
+      "description": "PreToolUse Edit|Write|MultiEdit guard ch\u1eb7n ghi .env/.env.*/pem/id_rsa*/key \u2014 exit 2, fail-open, GUARD_OFF escape (GH-87)"
     },
     {
       "name": "source-sync-dispatch",
       "type": "bin",
       "category": "infra",
-      "description": "dispatch generic cho source-sync pipeline (vscode-sync là instance) — phân rã ý tưởng, state machine backlog, pane protocol, prechecks"
+      "description": "dispatch generic cho source-sync pipeline (vscode-sync l\u00e0 instance) \u2014 ph\u00e2n r\u00e3 \u00fd t\u01b0\u1edfng, state machine backlog, pane protocol, prechecks"
     },
     {
       "name": "story-pr-checks",
       "type": "bin",
       "category": "review",
-      "description": "CI gate cho PR truoc khi merge — doc gh pr checks (cung nguon Checks panel): exit 0 pass/no-checks, 1 fail, 2 pending, 3 loi"
+      "description": "CI gate cho PR truoc khi merge \u2014 doc gh pr checks (cung nguon Checks panel): exit 0 pass/no-checks, 1 fail, 2 pending, 3 loi"
     },
     {
       "name": "vscode-sync-dispatch",
       "type": "bin",
       "category": "infra",
-      "description": "DEPRECATED compat shim — exec sang source-sync-dispatch cho automation prompts cũ"
+      "description": "DEPRECATED compat shim \u2014 exec sang source-sync-dispatch cho automation prompts c\u0169"
     },
     {
       "name": "workfront-driver",
       "type": "bin",
       "category": "execution",
-      "description": "workfront driver — 1 story = 1 navigator: verify executor → tick mindmap → convergence → DONE gate (cửa người); --repo <path> portable (worktree per-story, PR completion); attempts ≥3 blocked, breaker, single-instance, outcome logging instincts-v0 (03/10)"
+      "description": "workfront driver \u2014 1 story = 1 navigator: verify executor \u2192 tick mindmap \u2192 convergence \u2192 DONE gate (c\u1eeda ng\u01b0\u1eddi); --repo <path> portable (worktree per-story, PR completion); attempts \u22653 blocked, breaker, single-instance, outcome logging instincts-v0 (03/10)"
     },
     {
       "name": "team-chat",
       "type": "bin",
       "category": "ops",
-      "description": "CLI vào bus chat team (~/.claude/chat/team-chat.jsonl): send/read/tail — Captain & workers báo DONE/BLOCKED, panel app đọc cùng bus",
+      "description": "CLI v\u00e0o bus chat team (~/.claude/chat/team-chat.jsonl): send/read/tail \u2014 Captain & workers b\u00e1o DONE/BLOCKED, panel app \u0111\u1ecdc c\u00f9ng bus",
       "owner": "wakii"
     },
     {
@@ -579,11 +579,11 @@
       "type": "skill",
       "category": "execution",
       "inputs": [
-        "mục tiêu từ Owner",
+        "m\u1ee5c ti\u00eau t\u1eeb Owner",
         "Linear project wakii-ade"
       ],
-      "outputs": "Captain điều phối: ticket → worker-start → verify DoD (battery) → gate → merge → audit; workers báo qua team-chat",
-      "description": "Team workflow Captain-centric (adapt TEAM-WORKFLOW v2.1 cho desktop) — bảng chọn workflow, vòng lặp 4 bước, cheat sheet orchestration",
+      "outputs": "Captain \u0111i\u1ec1u ph\u1ed1i: ticket \u2192 worker-start \u2192 verify DoD (battery) \u2192 gate \u2192 merge \u2192 audit; workers b\u00e1o qua team-chat",
+      "description": "Team workflow Captain-centric (adapt TEAM-WORKFLOW v2.1 cho desktop) \u2014 b\u1ea3ng ch\u1ecdn workflow, v\u00f2ng l\u1eb7p 4 b\u01b0\u1edbc, cheat sheet orchestration",
       "owner": "wakii"
     },
     {
@@ -591,10 +591,10 @@
       "type": "agent",
       "category": "execution",
       "inputs": [
-        "task + worktree + brief có DoD"
+        "task + worktree + brief c\u00f3 DoD"
       ],
       "outputs": "DONE/BLOCKED + code trong worktree",
-      "description": "BE developer — services, API, DB",
+      "description": "BE developer \u2014 services, API, DB",
       "owner": "wakii"
     },
     {
@@ -602,10 +602,10 @@
       "type": "agent",
       "category": "execution",
       "inputs": [
-        "task + worktree + brief có DoD"
+        "task + worktree + brief c\u00f3 DoD"
       ],
       "outputs": "DONE/BLOCKED + code trong worktree",
-      "description": "FE developer — UI remotes, components",
+      "description": "FE developer \u2014 UI remotes, components",
       "owner": "wakii"
     },
     {
@@ -613,10 +613,10 @@
       "type": "agent",
       "category": "execution",
       "inputs": [
-        "task + worktree + brief có DoD"
+        "task + worktree + brief c\u00f3 DoD"
       ],
       "outputs": "DONE/BLOCKED + code trong worktree",
-      "description": "UI với ui-kit",
+      "description": "UI v\u1edbi ui-kit",
       "owner": "wakii"
     },
     {
@@ -624,10 +624,10 @@
       "type": "agent",
       "category": "execution",
       "inputs": [
-        "task + worktree + brief có DoD"
+        "task + worktree + brief c\u00f3 DoD"
       ],
       "outputs": "DONE/BLOCKED + code trong worktree",
-      "description": "Mobile dev — app Flutter, Dart code, widget tests, build + test emulator/device",
+      "description": "Mobile dev \u2014 app Flutter, Dart code, widget tests, build + test emulator/device",
       "owner": "wakii"
     },
     {
@@ -635,10 +635,10 @@
       "type": "agent",
       "category": "infra",
       "inputs": [
-        "task + worktree + brief có DoD"
+        "task + worktree + brief c\u00f3 DoD"
       ],
       "outputs": "DONE/BLOCKED + code trong worktree",
-      "description": "DevOps — Docker, CI/CD, monitoring",
+      "description": "DevOps \u2014 Docker, CI/CD, monitoring",
       "owner": "wakii"
     },
     {
@@ -646,10 +646,10 @@
       "type": "agent",
       "category": "review",
       "inputs": [
-        "task + worktree + brief có DoD"
+        "task + worktree + brief c\u00f3 DoD"
       ],
-      "outputs": "DONE/BLOCKED + code trong worktree · test plan + quality metrics (Bước 0 strategy)",
-      "description": "QA — tests, characterization",
+      "outputs": "DONE/BLOCKED + code trong worktree \u00b7 test plan + quality metrics (B\u01b0\u1edbc 0 strategy)",
+      "description": "QA \u2014 tests, characterization",
       "owner": "wakii"
     },
     {
@@ -657,10 +657,10 @@
       "type": "agent",
       "category": "review",
       "inputs": [
-        "task + worktree + brief có DoD"
+        "task + worktree + brief c\u00f3 DoD"
       ],
       "outputs": "DONE/BLOCKED + code trong worktree",
-      "description": "Verify gate trước merge",
+      "description": "Verify gate tr\u01b0\u1edbc merge",
       "owner": "wakii"
     },
     {
@@ -668,10 +668,10 @@
       "type": "agent",
       "category": "ops",
       "inputs": [
-        "task + worktree + brief có DoD"
+        "task + worktree + brief c\u00f3 DoD"
       ],
       "outputs": "DONE/BLOCKED + code trong worktree",
-      "description": "Chạy stack thật + e2e",
+      "description": "Ch\u1ea1y stack th\u1eadt + e2e",
       "owner": "wakii"
     },
     {
@@ -680,25 +680,25 @@
       "category": "review",
       "owner": "wakii",
       "inputs": [
-        "3 hướng mock hoặc hướng Wakii đã chọn",
+        "3 h\u01b0\u1edbng mock ho\u1eb7c h\u01b0\u1edbng Wakii \u0111\u00e3 ch\u1ecdn",
         "STYLEGUIDE.md + tokens main.css"
       ],
-      "outputs": "pre-check on-system/off-system mỗi hướng + handoff-spec (map token/primitive) cho Weaver",
-      "description": "Design-system guardian (Artisan) — gác STYLEGUIDE trước G1.5 và chuyển hướng chọn thành spec thực thi"
+      "outputs": "pre-check on-system/off-system m\u1ed7i h\u01b0\u1edbng + handoff-spec (map token/primitive) cho Weaver",
+      "description": "Design-system guardian (Artisan) \u2014 g\u00e1c STYLEGUIDE tr\u01b0\u1edbc G1.5 v\u00e0 chuy\u1ec3n h\u01b0\u1edbng ch\u1ecdn th\u00e0nh spec th\u1ef1c thi"
     },
     {
       "name": "team",
       "type": "bin",
       "category": "ops",
       "owner": "wakii",
-      "description": "umbrella họ team-*: team chat/orch/who/retro — §Đ1a"
+      "description": "umbrella h\u1ecd team-*: team chat/orch/who/retro \u2014 \u00a7\u01101a"
     },
     {
       "name": "team-lookout",
       "type": "bin",
       "category": "ops",
       "owner": "wakii",
-      "description": "Danger-scan briefing + workspace TRƯỚC dispatch unattended (mượn ý omc lookout scan): destructive cmd/secret=high, scope-ngoài-worktree+thiếu-tiêu-chỉ-kiểm-chứng=medium; --strict exit 1 khi có high; --json {findings,exit_code} cho team-orch"
+      "description": "Danger-scan briefing + workspace TR\u01af\u1edaC dispatch unattended (m\u01b0\u1ee3n \u00fd omc lookout scan): destructive cmd/secret=high, scope-ngo\u00e0i-worktree+thi\u1ebfu-ti\u00eau-ch\u1ec9-ki\u1ec3m-ch\u1ee9ng=medium; --strict exit 1 khi c\u00f3 high; --json {findings,exit_code} cho team-orch"
     },
     {
       "name": "team-orch",
@@ -706,10 +706,10 @@
       "category": "ops",
       "owner": "wakii",
       "inputs": [
-        "orchestration lệnh + --require-plan-approval + worktree path"
+        "orchestration l\u1ec7nh + --require-plan-approval + worktree path"
       ],
-      "outputs": "event phát tự động + marker plan-gate theo path + sync reconciliation thuần CLI",
-      "description": "Wrapper orchestration: feature-open/worker-start/gate-resolve/stop/abandon/task-update phát event; sync đối chiếu DB thật"
+      "outputs": "event ph\u00e1t t\u1ef1 \u0111\u1ed9ng + marker plan-gate theo path + sync reconciliation thu\u1ea7n CLI",
+      "description": "Wrapper orchestration: feature-open/worker-start/gate-resolve/stop/abandon/task-update ph\u00e1t event; sync \u0111\u1ed1i chi\u1ebfu DB th\u1eadt"
     },
     {
       "name": "story-guard-plan-gate",
@@ -719,27 +719,27 @@
       "inputs": [
         "stdin JSON Claude PreToolUse + cwd"
       ],
-      "outputs": "exit 2 chặn Edit/Write/bash-ghi khi plan-gate open; exit 0 fail-open",
-      "description": "Guard G3.5 — chặn-sắt trước khi Captain duyệt [PLAN]; fence theo worktree path"
+      "outputs": "exit 2 ch\u1eb7n Edit/Write/bash-ghi khi plan-gate open; exit 0 fail-open",
+      "description": "Guard G3.5 \u2014 ch\u1eb7n-s\u1eaft tr\u01b0\u1edbc khi Captain duy\u1ec7t [PLAN]; fence theo worktree path"
     },
     {
       "name": "team-usage",
       "type": "bin",
       "category": "ops",
       "owner": "wakii",
-      "description": "Token usage per dispatch từ ledger room (~/.claude/chat/ledger/<room>.jsonl): --top N đắt nhất, --why <pane> phân tích round-trip/blocked — dẫn xuất thuần từ session jsonl, cấm state riêng"
+      "description": "Token usage per dispatch t\u1eeb ledger room (~/.claude/chat/ledger/<room>.jsonl): --top N \u0111\u1eaft nh\u1ea5t, --why <pane> ph\u00e2n t\u00edch round-trip/blocked \u2014 d\u1eabn xu\u1ea5t thu\u1ea7n t\u1eeb session jsonl, c\u1ea5m state ri\u00eang"
     },
     {
       "name": "token-review",
       "type": "skill",
       "category": "ops",
       "inputs": [
-        "team-usage --top thấy dispatch đốt token bất thường",
-        "blocked/hỏi nhiều quanh 1 worker",
-        "trước khi tái dispatch cùng task"
+        "team-usage --top th\u1ea5y dispatch \u0111\u1ed1t token b\u1ea5t th\u01b0\u1eddng",
+        "blocked/h\u1ecfi nhi\u1ec1u quanh 1 worker",
+        "tr\u01b0\u1edbc khi t\u00e1i dispatch c\u00f9ng task"
       ],
-      "outputs": "đề xuất sửa context pack/brief cho dispatch kế — KHÔNG mở transcript trần",
-      "description": "Token review Captain-centric (port triết lý mate): usage đắt → giả thuyết → sửa brief, không phê worker",
+      "outputs": "\u0111\u1ec1 xu\u1ea5t s\u1eeda context pack/brief cho dispatch k\u1ebf \u2014 KH\u00d4NG m\u1edf transcript tr\u1ea7n",
+      "description": "Token review Captain-centric (port tri\u1ebft l\u00fd mate): usage \u0111\u1eaft \u2192 gi\u1ea3 thuy\u1ebft \u2192 s\u1eeda brief, kh\u00f4ng ph\u00ea worker",
       "owner": "wakii"
     },
     {
@@ -747,32 +747,32 @@
       "type": "bin",
       "category": "ops",
       "owner": "wakii",
-      "description": "Hồ sơ nhân viên từ events (§7.1): đếm kinds, hire→done TB, BLOCKED/LOST cảnh báo — dẫn xuất thuần, cấm state riêng"
+      "description": "H\u1ed3 s\u01a1 nh\u00e2n vi\u00ean t\u1eeb events (\u00a77.1): \u0111\u1ebfm kinds, hire\u2192done TB, BLOCKED/LOST c\u1ea3nh b\u00e1o \u2014 d\u1eabn xu\u1ea5t thu\u1ea7n, c\u1ea5m state ri\u00eang"
     },
     {
       "name": "team-retro",
       "type": "bin",
       "category": "ops",
       "owner": "wakii",
-      "description": "Retro cuối run (§5): auto-sync → digest → run.summary + lesson.proposed drafts — Wakii duyệt qua chat"
+      "description": "Retro cu\u1ed1i run (\u00a75): auto-sync \u2192 digest \u2192 run.summary + lesson.proposed drafts \u2014 Wakii duy\u1ec7t qua chat"
     },
     {
       "name": "team-session-brief",
       "type": "bin",
       "category": "ops",
       "owner": "wakii",
-      "description": "SessionStart hook worker (G3.5 Bước 0): brief tự chứa từ registration pane — xưng danh, gate OPEN/kín, chỉ thị [PLAN], 5 tin cuối room"
+      "description": "SessionStart hook worker (G3.5 B\u01b0\u1edbc 0): brief t\u1ef1 ch\u1ee9a t\u1eeb registration pane \u2014 x\u01b0ng danh, gate OPEN/k\u00edn, ch\u1ec9 th\u1ecb [PLAN], 5 tin cu\u1ed1i room"
     },
     {
       "name": "captain",
       "type": "agent",
       "category": "execution",
       "inputs": [
-        "lệnh Wakii từ chat panel (router forward [Wakii→captain])",
-        "ngữ cảnh team-chat",
+        "l\u1ec7nh Wakii t\u1eeb chat panel (router forward [Wakii\u2192captain])",
+        "ng\u1eef c\u1ea3nh team-chat",
         "team-orch CLI"
       ],
-      "outputs": "trả lời Wakii qua team-chat theo CHAT STYLE (≤8 dòng, kết luận đầu, mỗi câu hỏi 1 dòng) + plan/kết quả điều phối",
+      "outputs": "tr\u1ea3 l\u1eddi Wakii qua team-chat theo CHAT STYLE (\u22648 d\u00f2ng, k\u1ebft lu\u1eadn \u0111\u1ea7u, m\u1ed7i c\u00e2u h\u1ecfi 1 d\u00f2ng) + plan/k\u1ebft qu\u1ea3 \u0111i\u1ec1u ph\u1ed1i",
       "owner": "wakii"
     },
     {
@@ -783,8 +783,8 @@
       "inputs": [
         "--repo <selector> (optional)"
       ],
-      "outputs": "terminal Captain mới + brief + router registration — heal sau restart app",
-      "description": "(Tự-)heal Captain luôn online: dựng terminal claude + brief đọc captain.md + nối router qua registration pane name==captain"
+      "outputs": "terminal Captain m\u1edbi + brief + router registration \u2014 heal sau restart app",
+      "description": "(T\u1ef1-)heal Captain lu\u00f4n online: d\u1ef1ng terminal claude + brief \u0111\u1ecdc captain.md + n\u1ed1i router qua registration pane name==captain"
     },
     {
       "name": "team-captain-adopt",
@@ -796,8 +796,8 @@
         "--room <room>",
         "--worktree <path>"
       ],
-      "outputs": "terminal có sẵn trở thành Captain trực room (brief + registration)",
-      "description": "Option thủ công Wakii: nhận terminal ĐANG MỞ làm Captain — gửi brief + đăng ký router, không tạo terminal mới"
+      "outputs": "terminal c\u00f3 s\u1eb5n tr\u1edf th\u00e0nh Captain tr\u1ef1c room (brief + registration)",
+      "description": "Option th\u1ee7 c\u00f4ng Wakii: nh\u1eadn terminal \u0110ANG M\u1ede l\u00e0m Captain \u2014 g\u1eedi brief + \u0111\u0103ng k\u00fd router, kh\u00f4ng t\u1ea1o terminal m\u1edbi"
     },
     {
       "name": "team-worker-split",
@@ -806,19 +806,19 @@
       "owner": "wakii",
       "inputs": [
         "--room <room>",
-        "--name <tên>"
+        "--name <t\u00ean>"
       ],
-      "outputs": "pane split từ terminal Captain + registration + brief — worker xếp grid trong khung room",
-      "description": "Thuê worker bằng SPLIT pane của Captain room (grid ≤3) — terminal là pane con, không phải tab riêng"
+      "outputs": "pane split t\u1eeb terminal Captain + registration + brief \u2014 worker x\u1ebfp grid trong khung room",
+      "description": "Thu\u00ea worker b\u1eb1ng SPLIT pane c\u1ee7a Captain room (grid \u22643) \u2014 terminal l\u00e0 pane con, kh\u00f4ng ph\u1ea3i tab ri\u00eang"
     },
     {
       "name": "prompt-master",
       "type": "skill",
       "category": "knowledge",
       "inputs": [
-        "viết/sửa prompt cho AI tools"
+        "vi\u1ebft/s\u1eeda prompt cho AI tools"
       ],
-      "outputs": "prompt tối ưu tự chứa — dùng cho brief dispatch worker và copy marketing",
+      "outputs": "prompt t\u1ed1i \u01b0u t\u1ef1 ch\u1ee9a \u2014 d\u00f9ng cho brief dispatch worker v\u00e0 copy marketing",
       "owner": "wakii"
     },
     {
@@ -826,9 +826,9 @@
       "type": "skill",
       "category": "execution",
       "inputs": [
-        "Figma URL hoặc node selection (figma-desktop)"
+        "Figma URL ho\u1eb7c node selection (figma-desktop)"
       ],
-      "outputs": "UI 1:1 với design — tokens main.css + primitives shadcn, đã qua design-system gate review trước PR",
+      "outputs": "UI 1:1 v\u1edbi design \u2014 tokens main.css + primitives shadcn, \u0111\u00e3 qua design-system gate review tr\u01b0\u1edbc PR",
       "owner": "wakii"
     },
     {
@@ -836,11 +836,11 @@
       "type": "skill",
       "category": "ops",
       "inputs": [
-        "worker im lặng",
-        "pane chết",
-        "tin ⚠️ watchdog"
+        "worker im l\u1eb7ng",
+        "pane ch\u1ebft",
+        "tin \u26a0\ufe0f watchdog"
       ],
-      "outputs": "ladder 4 bậc state→peek→respawn/adopt→stop cho Captain xử worker kẹt",
+      "outputs": "ladder 4 b\u1eadc state\u2192peek\u2192respawn/adopt\u2192stop cho Captain x\u1eed worker k\u1eb9t",
       "owner": "wakii"
     },
     {
@@ -848,16 +848,16 @@
       "type": "bin",
       "category": "ops",
       "owner": "wakii",
-      "description": "Context pack 1 file/room (~/.claude/chat/context/<room>.md): rooms.json + workers sống + journal 25 dòng + open items + 15 tin cuối + Linear — Captain mới restart/nhận room nạp 1 file thay ghép tay 5 nguồn"
+      "description": "Context pack 1 file/room (~/.claude/chat/context/<room>.md): rooms.json + workers s\u1ed1ng + journal 25 d\u00f2ng + open items + 15 tin cu\u1ed1i + Linear \u2014 Captain m\u1edbi restart/nh\u1eadn room n\u1ea1p 1 file thay gh\u00e9p tay 5 ngu\u1ed3n"
     },
     {
       "name": "frontend-design",
       "type": "skill",
       "category": "knowledge",
       "inputs": [
-        "xây UI mới hoặc reshaping UI hiện có"
+        "x\u00e2y UI m\u1edbi ho\u1eb7c reshaping UI hi\u1ec7n c\u00f3"
       ],
-      "outputs": "guidance thị giác độc nhất — plan token, typography, tránh mẫu AI sáo mòn",
+      "outputs": "guidance th\u1ecb gi\u00e1c \u0111\u1ed9c nh\u1ea5t \u2014 plan token, typography, tr\u00e1nh m\u1eabu AI s\u00e1o m\u00f2n",
       "owner": "wakii"
     },
     {
@@ -865,9 +865,9 @@
       "type": "skill",
       "category": "knowledge",
       "inputs": [
-        "task UI/UX: plan/build/design/review — website, dashboard, mobile app"
+        "task UI/UX: plan/build/design/review \u2014 website, dashboard, mobile app"
       ],
-      "outputs": "50 styles · 21 palettes · 50 font pairings · 9 stacks (React/Next/Tailwind/shadcn…)",
+      "outputs": "50 styles \u00b7 21 palettes \u00b7 50 font pairings \u00b7 9 stacks (React/Next/Tailwind/shadcn\u2026)",
       "owner": "wakii"
     },
     {
@@ -875,10 +875,10 @@
       "type": "skill",
       "category": "knowledge",
       "inputs": [
-        "UI task đụng renderer component",
-        "review về restyle/hex hardcode"
+        "UI task \u0111\u1ee5ng renderer component",
+        "review v\u1ec1 restyle/hex hardcode"
       ],
-      "outputs": "map token↔tình huống + quy trình thêm token (main.css :root/.dark/@theme inline) + checklist dark/light parity + anti-patterns, dẫn nguồn STYLEGUIDE/main.css",
+      "outputs": "map token\u2194t\u00ecnh hu\u1ed1ng + quy tr\u00ecnh th\u00eam token (main.css :root/.dark/@theme inline) + checklist dark/light parity + anti-patterns, d\u1eabn ngu\u1ed3n STYLEGUIDE/main.css",
       "owner": "wakii"
     },
     {
@@ -886,10 +886,10 @@
       "type": "skill",
       "category": "knowledge",
       "inputs": [
-        "task đụng main/preload/renderer hoặc IPC",
-        "cần verify UI Electron không steal focus"
+        "task \u0111\u1ee5ng main/preload/renderer ho\u1eb7c IPC",
+        "c\u1ea7n verify UI Electron kh\u00f4ng steal focus"
       ],
-      "outputs": "ranh giới process/IPC + quy tắc preload expose trắng + quy trình debug renderer ẩn ORCA_BACKGROUND_LAUNCH + CDP + bảng bẫy thật (keyboard, keychain, session leak)",
+      "outputs": "ranh gi\u1edbi process/IPC + quy t\u1eafc preload expose tr\u1eafng + quy tr\u00ecnh debug renderer \u1ea9n ORCA_BACKGROUND_LAUNCH + CDP + b\u1ea3ng b\u1eaby th\u1eadt (keyboard, keychain, session leak)",
       "owner": "wakii"
     },
     {
@@ -897,9 +897,9 @@
       "type": "skill",
       "category": "knowledge",
       "inputs": [
-        "task FE có phần visual sắp xong, trước khi báo DONE UI"
+        "task FE c\u00f3 ph\u1ea7n visual s\u1eafp xong, tr\u01b0\u1edbc khi b\u00e1o DONE UI"
       ],
-      "outputs": "vòng tự kiểm: tab Orca + screenshot đọc ảnh + DONE kèm evidence",
+      "outputs": "v\u00f2ng t\u1ef1 ki\u1ec3m: tab Orca + screenshot \u0111\u1ecdc \u1ea3nh + DONE k\u00e8m evidence",
       "owner": "wakii"
     },
     {
@@ -907,10 +907,10 @@
       "type": "skill",
       "category": "knowledge",
       "inputs": [
-        "sắp sửa/review/test file code — cần rule theo glob",
-        "review diff cần cite rule vi phạm"
+        "s\u1eafp s\u1eeda/review/test file code \u2014 c\u1ea7n rule theo glob",
+        "review diff c\u1ea7n cite rule vi ph\u1ea1m"
       ],
-      "outputs": "bảng glob → rule ECC trong rules/ + overlay Wakii — load on-demand, không nhét cả bộ vào context",
+      "outputs": "b\u1ea3ng glob \u2192 rule ECC trong rules/ + overlay Wakii \u2014 load on-demand, kh\u00f4ng nh\u00e9t c\u1ea3 b\u1ed9 v\u00e0o context",
       "owner": "wakii"
     },
     {
@@ -918,9 +918,9 @@
       "type": "skill",
       "category": "knowledge",
       "inputs": [
-        "tạo rule mới cho scope team hoặc per-project"
+        "t\u1ea1o rule m\u1edbi cho scope team ho\u1eb7c per-project"
       ],
-      "outputs": "rule chuẩn ECC + frontmatter paths + tờ khai báo project + đăng ký index",
+      "outputs": "rule chu\u1ea9n ECC + frontmatter paths + t\u1edd khai b\u00e1o project + \u0111\u0103ng k\u00fd index",
       "owner": "wakii"
     },
     {
@@ -928,10 +928,10 @@
       "type": "skill",
       "category": "knowledge",
       "inputs": [
-        "viết acceptance test RED có chủ đích trong repo wakii",
-        "review test worker bàn giao"
+        "vi\u1ebft acceptance test RED c\u00f3 ch\u1ee7 \u0111\u00edch trong repo wakii",
+        "review test worker b\u00e0n giao"
       ],
-      "outputs": "quy trình test tên theo hành vi + mock seam vi.hoisted/vi.mock + checklist infra vitest hiện hành + RED-on-baseline phân loại + pattern PENDING SF sau",
+      "outputs": "quy tr\u00ecnh test t\u00ean theo h\u00e0nh vi + mock seam vi.hoisted/vi.mock + checklist infra vitest hi\u1ec7n h\u00e0nh + RED-on-baseline ph\u00e2n lo\u1ea1i + pattern PENDING SF sau",
       "owner": "wakii"
     },
     {
@@ -939,11 +939,11 @@
       "type": "skill",
       "category": "knowledge",
       "inputs": [
-        "project mới của BA",
-        "CEO chốt rule/mạch nghiệp vụ mới",
-        "open question được trả lời"
+        "project m\u1edbi c\u1ee7a BA",
+        "CEO ch\u1ed1t rule/m\u1ea1ch nghi\u1ec7p v\u1ee5 m\u1edbi",
+        "open question \u0111\u01b0\u1ee3c tr\u1ea3 l\u1eddi"
       ],
-      "outputs": "KB nghiệp vụ 1 file/project (~/.claude/chat/kb/<project>.md) — domain model + thuật ngữ + luồng + quy tắc CEO chốt kèm ngày/nguồn + open questions; không đoán, không ghi secret",
+      "outputs": "KB nghi\u1ec7p v\u1ee5 1 file/project (~/.claude/chat/kb/<project>.md) \u2014 domain model + thu\u1eadt ng\u1eef + lu\u1ed3ng + quy t\u1eafc CEO ch\u1ed1t k\u00e8m ng\u00e0y/ngu\u1ed3n + open questions; kh\u00f4ng \u0111o\u00e1n, kh\u00f4ng ghi secret",
       "owner": "wakii"
     },
     {
@@ -951,9 +951,9 @@
       "type": "skill",
       "category": "knowledge",
       "inputs": [
-        "câu hỏi/confirm nghiệp vụ từ Captain"
+        "c\u00e2u h\u1ecfi/confirm nghi\u1ec7p v\u1ee5 t\u1eeb Captain"
       ],
-      "outputs": "trả lời kèm cite nguồn KB (mục/ngày) hoặc 'chưa nắm, đang hỏi CEO' — gom câu hỏi theo chủ đề, CEO trả lời → ghi KB ngay → báo Captain đóng vòng",
+      "outputs": "tr\u1ea3 l\u1eddi k\u00e8m cite ngu\u1ed3n KB (m\u1ee5c/ng\u00e0y) ho\u1eb7c 'ch\u01b0a n\u1eafm, \u0111ang h\u1ecfi CEO' \u2014 gom c\u00e2u h\u1ecfi theo ch\u1ee7 \u0111\u1ec1, CEO tr\u1ea3 l\u1eddi \u2192 ghi KB ngay \u2192 b\u00e1o Captain \u0111\u00f3ng v\u00f2ng",
       "owner": "wakii"
     },
     {
@@ -961,10 +961,10 @@
       "type": "skill",
       "category": "knowledge",
       "inputs": [
-        "yêu cầu CEO cần thành user story",
-        "nguồn quy tắc từ KB"
+        "y\u00eau c\u1ea7u CEO c\u1ea7n th\u00e0nh user story",
+        "ngu\u1ed3n quy t\u1eafc t\u1eeb KB"
       ],
-      "outputs": "user story As a/I want/So that + acceptance criteria Gherkin Given/When/Then đo được (Mason dùng làm acceptance test) + scope IN/OUT + edge cases tách mục; chưa rõ → ba-confirm-protocol trước",
+      "outputs": "user story As a/I want/So that + acceptance criteria Gherkin Given/When/Then \u0111o \u0111\u01b0\u1ee3c (Mason d\u00f9ng l\u00e0m acceptance test) + scope IN/OUT + edge cases t\u00e1ch m\u1ee5c; ch\u01b0a r\u00f5 \u2192 ba-confirm-protocol tr\u01b0\u1edbc",
       "owner": "wakii"
     },
     {
@@ -972,11 +972,11 @@
       "type": "agent",
       "category": "knowledge",
       "inputs": [
-        "câu hỏi/confirm nghiệp vụ từ Captain",
-        "yêu cầu CEO cần user stories + acceptance criteria",
-        "yêu cầu mới chưa rõ nghĩa nghiệp vụ"
+        "c\u00e2u h\u1ecfi/confirm nghi\u1ec7p v\u1ee5 t\u1eeb Captain",
+        "y\u00eau c\u1ea7u CEO c\u1ea7n user stories + acceptance criteria",
+        "y\u00eau c\u1ea7u m\u1edbi ch\u01b0a r\u00f5 ngh\u0129a nghi\u1ec7p v\u1ee5"
       ],
-      "outputs": "trả lời/confirm nghiệp vụ kèm nguồn KB (hoặc 'chưa nắm, đang hỏi CEO') + user story + criteria Gherkin đo được; KHÔNG ĐOÁN — chưa hiểu hỏi CEO",
+      "outputs": "tr\u1ea3 l\u1eddi/confirm nghi\u1ec7p v\u1ee5 k\u00e8m ngu\u1ed3n KB (ho\u1eb7c 'ch\u01b0a n\u1eafm, \u0111ang h\u1ecfi CEO') + user story + criteria Gherkin \u0111o \u0111\u01b0\u1ee3c; KH\u00d4NG \u0110O\u00c1N \u2014 ch\u01b0a hi\u1ec3u h\u1ecfi CEO",
       "owner": "wakii"
     },
     {
@@ -984,11 +984,11 @@
       "type": "agent",
       "category": "review",
       "inputs": [
-        "UI component/design-system cần audit accessibility",
-        "design mới cần check WCAG trước build"
+        "UI component/design-system c\u1ea7n audit accessibility",
+        "design m\u1edbi c\u1ea7n check WCAG tr\u01b0\u1edbc build"
       ],
       "outputs": "audit WCAG 2.2 (Web + Native) + fixes cho inclusive UX",
-      "description": "Accessibility Architect — WCAG 2.2, dùng chủ động khi thiết kế UI/design system/audit UX",
+      "description": "Accessibility Architect \u2014 WCAG 2.2, d\u00f9ng ch\u1ee7 \u0111\u1ed9ng khi thi\u1ebft k\u1ebf UI/design system/audit UX",
       "owner": "wakii"
     },
     {
@@ -996,11 +996,11 @@
       "type": "agent",
       "category": "execution",
       "inputs": [
-        "code mới sửa gần đây cần dọn",
-        "scope refactor chỉ định"
+        "code m\u1edbi s\u1eeda g\u1ea7n \u0111\u00e2y c\u1ea7n d\u1ecdn",
+        "scope refactor ch\u1ec9 \u0111\u1ecbnh"
       ],
-      "outputs": "code refactored rõ ràng/dễ maintain, behavior giữ nguyên",
-      "description": "Simplify + refine code cho clarity/consistency, focus code vừa sửa",
+      "outputs": "code refactored r\u00f5 r\u00e0ng/d\u1ec5 maintain, behavior gi\u1eef nguy\u00ean",
+      "description": "Simplify + refine code cho clarity/consistency, focus code v\u1eeba s\u1eeda",
       "owner": "wakii"
     },
     {
@@ -1008,11 +1008,11 @@
       "type": "agent",
       "category": "execution",
       "inputs": [
-        "codemaps/docs cần cập nhật theo code mới",
-        "README/guides cần cập nhật"
+        "codemaps/docs c\u1ea7n c\u1eadp nh\u1eadt theo code m\u1edbi",
+        "README/guides c\u1ea7n c\u1eadp nh\u1eadt"
       ],
-      "outputs": "docs/CODEMAPS/* + README/guides cập nhật khớp code",
-      "description": "Documentation + codemap specialist — backing /update-codemaps, /update-docs",
+      "outputs": "docs/CODEMAPS/* + README/guides c\u1eadp nh\u1eadt kh\u1edbp code",
+      "description": "Documentation + codemap specialist \u2014 backing /update-codemaps, /update-docs",
       "owner": "wakii"
     },
     {
@@ -1020,11 +1020,11 @@
       "type": "agent",
       "category": "execution",
       "inputs": [
-        "cấu hình agent-harness local cần cải thiện reliability/cost",
-        "eval dataset để grading pass@k/pass^k"
+        "c\u1ea5u h\u00ecnh agent-harness local c\u1ea7n c\u1ea3i thi\u1ec7n reliability/cost",
+        "eval dataset \u0111\u1ec3 grading pass@k/pass^k"
       ],
-      "outputs": "harness config tối ưu theo eval-driven grading (eval-harness skill)",
-      "description": "Cải thiện agent-harness config reliability + cost bằng eval-driven grading",
+      "outputs": "harness config t\u1ed1i \u01b0u theo eval-driven grading (eval-harness skill)",
+      "description": "C\u1ea3i thi\u1ec7n agent-harness config reliability + cost b\u1eb1ng eval-driven grading",
       "owner": "wakii"
     },
     {
@@ -1032,11 +1032,11 @@
       "type": "agent",
       "category": "ops",
       "inputs": [
-        "agent loop tự động cần vận hành/giám sát",
-        "loop stall/intervention cần xử lý an toàn"
+        "agent loop t\u1ef1 \u0111\u1ed9ng c\u1ea7n v\u1eadn h\u00e0nh/gi\u00e1m s\u00e1t",
+        "loop stall/intervention c\u1ea7n x\u1eed l\u00fd an to\u00e0n"
       ],
-      "outputs": "loop vận hành + progress monitor + intervention an toàn khi stall",
-      "description": "Vận hành agent loop tự động, monitor progress, intervene an toàn khi loop kẹt",
+      "outputs": "loop v\u1eadn h\u00e0nh + progress monitor + intervention an to\u00e0n khi stall",
+      "description": "V\u1eadn h\u00e0nh agent loop t\u1ef1 \u0111\u1ed9ng, monitor progress, intervene an to\u00e0n khi loop k\u1eb9t",
       "owner": "wakii"
     },
     {
@@ -1044,11 +1044,11 @@
       "type": "agent",
       "category": "execution",
       "inputs": [
-        "code path chậm/bottleneck cần tối ưu",
-        "bundle size/memory/render cần phân tích"
+        "code path ch\u1eadm/bottleneck c\u1ea7n t\u1ed1i \u01b0u",
+        "bundle size/memory/render c\u1ea7n ph\u00e2n t\u00edch"
       ],
-      "outputs": "phân tích bottleneck + tối ưu hiệu năng (profiling, memory leak, render, algorithm)",
-      "description": "Performance analysis + optimization — dùng chủ động khi nghi bottleneck",
+      "outputs": "ph\u00e2n t\u00edch bottleneck + t\u1ed1i \u01b0u hi\u1ec7u n\u0103ng (profiling, memory leak, render, algorithm)",
+      "description": "Performance analysis + optimization \u2014 d\u00f9ng ch\u1ee7 \u0111\u1ed9ng khi nghi bottleneck",
       "owner": "wakii"
     },
     {
@@ -1056,11 +1056,11 @@
       "type": "agent",
       "category": "review",
       "inputs": [
-        "PR diff cần review test coverage",
-        "test suite cần đánh giá behavioral coverage"
+        "PR diff c\u1ea7n review test coverage",
+        "test suite c\u1ea7n \u0111\u00e1nh gi\u00e1 behavioral coverage"
       ],
-      "outputs": "review chất lượng + độ phủ test PR, nhấn behavioral coverage + prevention bug thật",
-      "description": "Review test coverage PR — chất lượng + completeness",
+      "outputs": "review ch\u1ea5t l\u01b0\u1ee3ng + \u0111\u1ed9 ph\u1ee7 test PR, nh\u1ea5n behavioral coverage + prevention bug th\u1eadt",
+      "description": "Review test coverage PR \u2014 ch\u1ea5t l\u01b0\u1ee3ng + completeness",
       "owner": "wakii"
     },
     {
@@ -1071,9 +1071,9 @@
         "caveman mode",
         "/caveman",
         "'be brief'",
-        "worker cần voice terse"
+        "worker c\u1ea7n voice terse"
       ],
-      "outputs": "voice terse mọi response — answer first, fluff die, technical fact giữ nguyên; dừng bằng 'stop caveman'/'normal mode'",
+      "outputs": "voice terse m\u1ecdi response \u2014 answer first, fluff die, technical fact gi\u1eef nguy\u00ean; d\u1eebng b\u1eb1ng 'stop caveman'/'normal mode'",
       "owner": "wakii"
     },
     {
@@ -1081,9 +1081,9 @@
       "type": "skill",
       "category": "knowledge",
       "inputs": [
-        "memory file dày (CLAUDE.md, todo) cần nén"
+        "memory file d\u00e0y (CLAUDE.md, todo) c\u1ea7n n\u00e9n"
       ],
-      "outputs": "file nén caveman format tiết kiệm input tokens + backup đọc được (gọi model provider đã cấu hình)",
+      "outputs": "file n\u00e9n caveman format ti\u1ebft ki\u1ec7m input tokens + backup \u0111\u1ecdc \u0111\u01b0\u1ee3c (g\u1ecdi model provider \u0111\u00e3 c\u1ea5u h\u00ecnh)",
       "owner": "wakii"
     },
     {
@@ -1091,10 +1091,10 @@
       "type": "skill",
       "category": "execution",
       "inputs": [
-        "feature work mới có rủi ro overbuild",
+        "feature work m\u1edbi c\u00f3 r\u1ee7i ro overbuild",
         "product slice/integration"
       ],
-      "outputs": "build phạm vi hẹp: reuse repo trước, scope chặt, stop condition ghi rõ trước khi code",
+      "outputs": "build ph\u1ea1m vi h\u1eb9p: reuse repo tr\u01b0\u1edbc, scope ch\u1eb7t, stop condition ghi r\u00f5 tr\u01b0\u1edbc khi code",
       "owner": "wakii"
     },
     {
@@ -1103,9 +1103,9 @@
       "category": "execution",
       "inputs": [
         "bug fix",
-        "behavior change nhỏ"
+        "behavior change nh\u1ecf"
       ],
-      "outputs": "patch ở layer hẹp nhất chịu trách nhiệm — regression proof + giữ behavior lân cận + test đúng phạm vi",
+      "outputs": "patch \u1edf layer h\u1eb9p nh\u1ea5t ch\u1ecbu tr\u00e1ch nhi\u1ec7m \u2014 regression proof + gi\u1eef behavior l\u00e2n c\u1eadn + test \u0111\u00fang ph\u1ea1m vi",
       "owner": "wakii"
     },
     {
@@ -1113,11 +1113,11 @@
       "type": "skill",
       "category": "execution",
       "inputs": [
-        "công việc đã làm cần proof acceptance",
+        "c\u00f4ng vi\u1ec7c \u0111\u00e3 l\u00e0m c\u1ea7n proof acceptance",
         "completion check",
-        "gate run cuối"
+        "gate run cu\u1ed1i"
       ],
-      "outputs": "chứng minh acceptance conditions bằng lệnh chạy thật, KHÔNG mở rộng phạm vi; xong thì dừng",
+      "outputs": "ch\u1ee9ng minh acceptance conditions b\u1eb1ng l\u1ec7nh ch\u1ea1y th\u1eadt, KH\u00d4NG m\u1edf r\u1ed9ng ph\u1ea1m vi; xong th\u00ec d\u1eebng",
       "owner": "wakii"
     },
     {
@@ -1125,11 +1125,11 @@
       "type": "skill",
       "category": "execution",
       "inputs": [
-        "failure mơ hồ",
-        "hành vi intermittent",
+        "failure m\u01a1 h\u1ed3",
+        "h\u00e0nh vi intermittent",
         "performance regression"
       ],
-      "outputs": "chẩn đoán trước khi sửa: hypotheses xếp hạng theo evidence, mỗi hypothesis có phép thử",
+      "outputs": "ch\u1ea9n \u0111o\u00e1n tr\u01b0\u1edbc khi s\u1eeda: hypotheses x\u1ebfp h\u1ea1ng theo evidence, m\u1ed7i hypothesis c\u00f3 ph\u00e9p th\u1eed",
       "owner": "wakii"
     },
     {
@@ -1137,11 +1137,11 @@
       "type": "skill",
       "category": "knowledge",
       "inputs": [
-        "task code bất kỳ (viết/sửa/refactor/review/chọn dependency)",
+        "task code b\u1ea5t k\u1ef3 (vi\u1ebft/s\u1eeda/refactor/review/ch\u1ecdn dependency)",
         "'be lazy'",
         "'simplest solution'"
       ],
-      "outputs": "lười senior dev: diff nhỏ nhất giải trọn bài, không abstraction/config không ai hỏi; kèm dòng skip/risk cuối reply",
+      "outputs": "l\u01b0\u1eddi senior dev: diff nh\u1ecf nh\u1ea5t gi\u1ea3i tr\u1ecdn b\u00e0i, kh\u00f4ng abstraction/config kh\u00f4ng ai h\u1ecfi; k\u00e8m d\u00f2ng skip/risk cu\u1ed1i reply",
       "owner": "wakii"
     },
     {
@@ -1153,7 +1153,7 @@
         "'find bloat'",
         "'what can I delete'"
       ],
-      "outputs": "báo cáo one-shot xếp hạng: bug, lỗ hổng, rủi ro load, code rủi ro thiếu test, path chậm, cái nên xoá/gộp/split",
+      "outputs": "b\u00e1o c\u00e1o one-shot x\u1ebfp h\u1ea1ng: bug, l\u1ed7 h\u1ed5ng, r\u1ee7i ro load, code r\u1ee7i ro thi\u1ebfu test, path ch\u1eadm, c\u00e1i n\u00ean xo\u00e1/g\u1ed9p/split",
       "owner": "wakii"
     },
     {
@@ -1161,10 +1161,10 @@
       "type": "skill",
       "category": "knowledge",
       "inputs": [
-        "Captain cần CEO chốt nghiệp vụ/decisions",
-        "BA thiếu kiến thức nghiệp vụ"
+        "Captain c\u1ea7n CEO ch\u1ed1t nghi\u1ec7p v\u1ee5/decisions",
+        "BA thi\u1ebfu ki\u1ebfn th\u1ee9c nghi\u1ec7p v\u1ee5"
       ],
-      "outputs": "rounds card [HỎI] đầy frontier, mỗi câu kèm đề xuất; frontier rỗng + confirm shared understanding rồi mới hành động",
+      "outputs": "rounds card [H\u1eceI] \u0111\u1ea7y frontier, m\u1ed7i c\u00e2u k\u00e8m \u0111\u1ec1 xu\u1ea5t; frontier r\u1ed7ng + confirm shared understanding r\u1ed3i m\u1edbi h\u00e0nh \u0111\u1ed9ng",
       "owner": "wakii"
     },
     {
@@ -1172,10 +1172,10 @@
       "type": "skill",
       "category": "execution",
       "inputs": [
-        "Captain restart/chuyển session",
-        "bàn giao worker/room"
+        "Captain restart/chuy\u1ec3n session",
+        "b\u00e0n giao worker/room"
       ],
-      "outputs": "handoff doc ($TMPDIR||/tmp): trạng thái · next steps · suggested skills · redact secrets; tham chiếu path, không trùng specs/KB/rules",
+      "outputs": "handoff doc ($TMPDIR||/tmp): tr\u1ea1ng th\u00e1i \u00b7 next steps \u00b7 suggested skills \u00b7 redact secrets; tham chi\u1ebfu path, kh\u00f4ng tr\u00f9ng specs/KB/rules",
       "owner": "wakii"
     },
     {
@@ -1183,9 +1183,9 @@
       "type": "skill",
       "category": "knowledge",
       "inputs": [
-        "BA gom open questions KB gửi CEO batch tuần (mô hình C)"
+        "BA gom open questions KB g\u1eedi CEO batch tu\u1ea7n (m\u00f4 h\u00ecnh C)"
       ],
-      "outputs": "questionnaire chuẩn most-important-first, nhóm theo theme, nhắm GAP recipient; trả lời về → đóng open question trong KB",
+      "outputs": "questionnaire chu\u1ea9n most-important-first, nh\u00f3m theo theme, nh\u1eafm GAP recipient; tr\u1ea3 l\u1eddi v\u1ec1 \u2192 \u0111\u00f3ng open question trong KB",
       "owner": "wakii"
     },
     {
@@ -1193,11 +1193,11 @@
       "type": "skill",
       "category": "knowledge",
       "inputs": [
-        "BA bắt đầu học project/đề tài mới",
-        "session học định kỳ",
-        "insight cần ghi để session kế tiếp"
+        "BA b\u1eaft \u0111\u1ea7u h\u1ecdc project/\u0111\u1ec1 t\u00e0i m\u1edbi",
+        "session h\u1ecdc \u0111\u1ecbnh k\u1ef3",
+        "insight c\u1ea7n ghi \u0111\u1ec3 session k\u1ebf ti\u1ebfp"
       ],
-      "outputs": "teach workspace cạnh KB project: MISSION.md + learning-records ADR + reference cheat sheets + zone of proximal development",
+      "outputs": "teach workspace c\u1ea1nh KB project: MISSION.md + learning-records ADR + reference cheat sheets + zone of proximal development",
       "owner": "wakii"
     },
     {
@@ -1205,10 +1205,10 @@
       "type": "skill",
       "category": "knowledge",
       "inputs": [
-        "Spec/plan do agent generate cần validate trước khi execute",
-        "Spec thiếu thông tin cần CEO quyết"
+        "Spec/plan do agent generate c\u1ea7n validate tr\u01b0\u1edbc khi execute",
+        "Spec thi\u1ebfu th\u00f4ng tin c\u1ea7n CEO quy\u1ebft"
       ],
-      "outputs": "{valid, violations, markers} — vi phạm nguyên tắc bất invariant = RED + card [HỎI] từ marker [CHƯA RỐ] (script kit/lib/constitution-check.mjs)",
+      "outputs": "{valid, violations, markers} \u2014 vi ph\u1ea1m nguy\u00ean t\u1eafc b\u1ea5t invariant = RED + card [H\u1eceI] t\u1eeb marker [CH\u01afA R\u1ed0] (script kit/lib/constitution-check.mjs)",
       "owner": "wakii"
     },
     {
@@ -1216,12 +1216,12 @@
       "type": "skill",
       "category": "knowledge",
       "inputs": [
-        "yêu cầu tạo file .wakii (story/db/kiến trúc)"
+        "y\u00eau c\u1ea7u t\u1ea1o file .wakii (story/db/ki\u1ebfn tr\u00fac)"
       ],
       "outputs": "file .wakii JSON schema v1 validate qua kit/lib/validate-wakii.mjs",
       "owner": "wakii",
-      "description": "tạo mindmap .wakii đúng schema v1 của viewer Wakii — validate trước khi ghi"
+      "description": "t\u1ea1o mindmap .wakii \u0111\u00fang schema v1 c\u1ee7a viewer Wakii \u2014 validate tr\u01b0\u1edbc khi ghi"
     }
   ],
-  "kitHash": "aadc4824ca5762cd"
+  "kitHash": "a2d2bad3954b1dce"
 }
