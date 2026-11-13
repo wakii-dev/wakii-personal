@@ -1,0 +1,158 @@
+// Slice 1 AUTONOMY (spec docs/superpowers/specs/2026-11-13-autonomy-linear-pr.md
+// mục 3): migration v5 bảng tickets + state machine queued→planning→building→
+// review→pr_open→done (+blocked terminal, attempts cap 2). Test trên DB copy
+// tmp — KHÔNG đụng DB thật. Migration chạy 2 lần phải idempotent.
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+let home
+let db
+let mod
+
+beforeAll(async () => {
+  home = mkdtempSync(join(tmpdir(), 'team-db-tickets-'))
+  process.env.ORCA_APP_DATA = home
+  mod = await import('./team-db.mjs')
+  db = mod.initTeamDb(join(home, 'team-chat', 'team-chat.db'))
+  mod.ensureRoom(db, 'r1', '/wt/r1')
+})
+
+afterAll(() => {
+  delete process.env.ORCA_APP_DATA
+  db?.close()
+  rmSync(home, { recursive: true, force: true })
+})
+
+describe('migration v5 — bảng tickets', () => {
+  it('tạo bảng tickets đúng cột + CHECK 7 state', () => {
+    const cols = db.prepare("PRAGMA table_info('tickets')").all().map((c) => c.name)
+    for (const c of ['id', 'room', 'provider', 'issue_id', 'identifier', 'title', 'status',
+      'dispatch_id', 'worktree', 'pr_url', 'pr_state', 'attempts', 'last_error',
+      'created_at', 'updated_at']) {
+      expect(cols, 'thiếu cột ' + c).toContain(c)
+    }
+    const attempts = db.prepare("PRAGMA table_info('tickets')").all().find((c) => c.name === 'attempts')
+    expect(attempts.dflt_value).toBe('0')
+  })
+
+  it('tạo 3 index: unique(provider,issue_id) + room_status + active partial', () => {
+    const idx = db.prepare("PRAGMA index_list('tickets')").all().map((i) => i.name)
+    expect(idx).toContain('idx_tickets_provider_issue')
+    expect(idx).toContain('idx_tickets_room_status')
+    expect(idx).toContain('idx_tickets_active')
+    const u = db.prepare("PRAGMA index_info('idx_tickets_provider_issue')").all().map((c) => c.name)
+    expect(u).toEqual(['provider', 'issue_id'])
+    // unique thật: chèn trùng (provider, issue_id) phải bị từ chối ở cấp SQL
+    expect(db.prepare("SELECT sql FROM sqlite_master WHERE name='idx_tickets_provider_issue'").get().sql.toUpperCase()).toContain('UNIQUE')
+  })
+
+  it('idempotent — initTeamDb chạy lần 2 trên cùng DB không lỗi, không nhân đôi', () => {
+    expect(() => mod.initTeamDb(join(home, 'team-chat', 'team-chat.db'))).not.toThrow()
+    const v = db.prepare('SELECT MAX(version) v FROM schema_migrations').get().v
+    expect(v).toBe(5)
+    const n = db.prepare('SELECT COUNT(*) c FROM schema_migrations WHERE version = 5').get().c
+    expect(n).toBe(1)
+  })
+})
+
+describe('tickets CRUD', () => {
+  it('insertTicket → đọc lại đủ trường; dedupe unique(provider,issue_id) no-op', () => {
+    const t = mod.insertTicket(db, {
+      room: 'r1', provider: 'linear', issueId: 'iss-1', identifier: 'WAK-1',
+      title: 'Việc 1', worktree: '/wt/r1',
+    })
+    expect(t.status).toBe('queued')
+    expect(t.attempts).toBe(0)
+    const dup = mod.insertTicket(db, {
+      room: 'r1', provider: 'linear', issueId: 'iss-1', identifier: 'WAK-1',
+    })
+    expect(dup).toBeNull() // INSERT OR IGNORE → không nhân đôi (S2 dedupe)
+    const providerKhac = mod.insertTicket(db, {
+      room: 'r1', provider: 'jira', issueId: 'iss-1', identifier: 'JR-1',
+    })
+    expect(providerKhac).not.toBeNull() // provider khác → không chạm unique
+  })
+
+  it('getTicket / listActiveTickets — terminal không nằm trong active', () => {
+    const t = mod.insertTicket(db, { room: 'r1', provider: 'linear', issueId: 'iss-2', identifier: 'WAK-2' })
+    mod.transitionTicket(db, t.id, 'blocked', { lastError: 'auth fail' })
+    const got = mod.getTicket(db, t.id)
+    expect(got.status).toBe('blocked')
+    expect(got.lastError).toBe('auth fail')
+    const active = mod.listActiveTickets(db, 'r1')
+    expect(active.map((x) => x.id)).not.toContain(t.id)
+    // active chỉ đếm non-terminal — dùng cho check maxConcurrent
+    const q = mod.insertTicket(db, { room: 'r1', provider: 'linear', issueId: 'iss-3', identifier: 'WAK-3' })
+    expect(mod.listActiveTickets(db, 'r1').map((x) => x.id)).toContain(q.id)
+  })
+})
+
+describe('state machine — transitionTicket là hàm duy nhất kiểm rule', () => {
+  it('happy path đầy đủ queued→…→done', () => {
+    const t = mod.insertTicket(db, { room: 'r1', provider: 'linear', issueId: 'iss-4', identifier: 'WAK-4' })
+    for (const next of ['planning', 'building', 'review', 'pr_open', 'done']) {
+      const row = mod.transitionTicket(db, t.id, next, next === 'pr_open' ? { prUrl: 'https://x/pr/1', prState: 'open' } : {})
+      expect(row.status).toBe(next)
+    }
+    const fin = mod.getTicket(db, t.id)
+    expect(fin.prUrl).toBe('https://x/pr/1')
+    expect(fin.attempts).toBe(1) // đã vào building 1 lần
+  })
+
+  it('từ chối cặp cấm (fail-loud throw): queued→done, queued→building, planning→review, building→planning, review→building, pr_open→review', () => {
+    const pathTo = { queued: [], planning: ['planning'], building: ['planning', 'building'],
+      review: ['planning', 'building', 'review'], pr_open: ['planning', 'building', 'review', 'pr_open'] }
+    for (const [from, to] of [['queued', 'done'], ['queued', 'building'], ['planning', 'review'],
+      ['building', 'planning'], ['review', 'building'], ['pr_open', 'review']]) {
+      const t = mod.insertTicket(db, { room: 'r1', provider: 'linear', issueId: 'f-' + from + '-' + to, identifier: 'F' })
+      for (const step of pathTo[from]) mod.transitionTicket(db, t.id, step)
+      expect(() => mod.transitionTicket(db, t.id, to), from + '→' + to + ' phải throw').toThrow()
+    }
+  })
+
+  it('blocked đạt từ MỌI state non-terminal; blocked + done là terminal (cấm chuyển tiếp)', () => {
+    const pathTo = { queued: [], planning: ['planning'], building: ['planning', 'building'],
+      review: ['planning', 'building', 'review'], pr_open: ['planning', 'building', 'review', 'pr_open'] }
+    const nonTerminal = ['queued', 'planning', 'building', 'review', 'pr_open']
+    nonTerminal.forEach((from, i) => {
+      const t = mod.insertTicket(db, { room: 'r1', provider: 'linear', issueId: 'b-' + i, identifier: 'B' })
+      for (const step of pathTo[from]) mod.transitionTicket(db, t.id, step)
+      expect(mod.transitionTicket(db, t.id, 'blocked', { lastError: 'e' }).status).toBe('blocked')
+      expect(() => mod.transitionTicket(db, t.id, 'queued')).toThrow()
+    })
+    const d = mod.insertTicket(db, { room: 'r1', provider: 'linear', issueId: 'b-done', identifier: 'D' })
+    mod.transitionTicket(db, d.id, 'planning')
+    mod.transitionTicket(db, d.id, 'building')
+    mod.transitionTicket(db, d.id, 'review')
+    mod.transitionTicket(db, d.id, 'pr_open')
+    mod.transitionTicket(db, d.id, 'done')
+    expect(() => mod.transitionTicket(db, d.id, 'blocked')).toThrow()
+  })
+
+  it('attempts cap 2 — vào building lần 2 qua retry (building→building) tính attempt; lần 3 bị từ chối', () => {
+    const t = mod.insertTicket(db, { room: 'r1', provider: 'linear', issueId: 'iss-cap', identifier: 'CAP' })
+    mod.transitionTicket(db, t.id, 'planning')
+    expect(mod.transitionTicket(db, t.id, 'building').attempts).toBe(1)
+    // retry: building→building (re-dispatch worker cùng attempt-cap máy đếm)
+    expect(mod.transitionTicket(db, t.id, 'building').attempts).toBe(2)
+    expect(() => mod.transitionTicket(db, t.id, 'building'), 'attempts cap 2 → cấm vào building lần 3').toThrow()
+    // attempt 2 thành công vẫn đi tiếp được
+    expect(mod.transitionTicket(db, t.id, 'review').status).toBe('review')
+  })
+
+  it('canTransition pure function — bảng rule không đụng DB', () => {
+    expect(mod.canTransition('queued', 'planning')).toBe(true)
+    expect(mod.canTransition('queued', 'done')).toBe(false)
+    expect(mod.canTransition('done', 'queued')).toBe(false)
+    expect(mod.canTransition('review', 'blocked')).toBe(true)
+    expect(mod.TERMINAL_STATES).toEqual(expect.arrayContaining(['done', 'blocked']))
+  })
+
+  it('chỉ báo fail-loud kèm last_error khi vào blocked', () => {
+    const t = mod.insertTicket(db, { room: 'r1', provider: 'linear', issueId: 'iss-err', identifier: 'E' })
+    mod.transitionTicket(db, t.id, 'blocked', { lastError: 'plan vi phạm policy' })
+    expect(mod.getTicket(db, t.id).lastError).toBe('plan vi phạm policy')
+  })
+})

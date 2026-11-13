@@ -55,15 +55,15 @@ describe('resolveDbPath — env ORCA_APP_DATA override > platform app data', () 
 })
 
 describe('initTeamDb', () => {
-  it('idempotent — gọi ×2: đủ 8 bảng (7 + schema_migrations), version giữ nguyên', () => {
+  it('idempotent — gọi ×2: đủ 9 bảng (8 + schema_migrations, v5 tickets), version giữ nguyên', () => {
     const path = join(dir, 'idempotent.db')
     initTeamDb(path)
     initTeamDb(path) // lần 2 không lỗi, không nhân đôi
     const db = new DatabaseSync(path) // connection thứ 3 chỉ đọc kiểm chứng
     const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all()
       .map((r) => r.name)
-    expect(tables).toEqual(['commands', 'events', 'kv', 'ledger', 'messages', 'rooms', 'schema_migrations', 'sqlite_sequence', 'workers']) // sqlite_sequence = internal của AUTOINCREMENT
-    expect(db.prepare('SELECT COUNT(*) c FROM schema_migrations').get().c).toBe(4) // v1 + v2 + v3 + v4 (rooms require worktree)
+    expect(tables).toEqual(['commands', 'events', 'kv', 'ledger', 'messages', 'rooms', 'schema_migrations', 'sqlite_sequence', 'tickets', 'workers']) // sqlite_sequence = internal của AUTOINCREMENT
+    expect(db.prepare('SELECT COUNT(*) c FROM schema_migrations').get().c).toBe(5) // v1..v4 (rooms require worktree) + v5 tickets (autonomy slice 1)
     db.close()
   })
 

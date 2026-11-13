@@ -98,7 +98,116 @@ DELETE FROM messages WHERE room IN (SELECT id FROM rooms WHERE worktree IS NULL 
 DELETE FROM rooms WHERE worktree IS NULL OR worktree = '';
 `,
   },
+  {
+    // v5 (slice 1 AUTONOMY, spec docs/superpowers/specs/2026-11-13-autonomy-linear-pr.md
+    // mục 3): bảng tickets — 1 issue task source = 1 ticket. provider = task
+    // source kind (linear/jira/github-issues/github-projects — generic từ đầu);
+    // UNIQUE(provider, issue_id) = dedupe cấp DB (poll chèn trùng → OR IGNORE
+    // no-op); idx_tickets_active phục vụ check maxConcurrent (chưa terminal).
+    version: 5,
+    sql: `
+CREATE TABLE tickets (
+  id            TEXT PRIMARY KEY,
+  room          TEXT NOT NULL REFERENCES rooms(id),
+  provider      TEXT NOT NULL DEFAULT 'linear',
+  issue_id      TEXT NOT NULL,
+  identifier    TEXT NOT NULL,
+  title         TEXT NOT NULL DEFAULT '',
+  status        TEXT NOT NULL DEFAULT 'queued'
+                CHECK (status IN ('queued','planning','building','review','pr_open','done','blocked')),
+  dispatch_id   TEXT,
+  worktree      TEXT,
+  pr_url        TEXT,
+  pr_state      TEXT,
+  attempts      INTEGER NOT NULL DEFAULT 0,
+  last_error    TEXT,
+  created_at    INTEGER NOT NULL,
+  updated_at    INTEGER NOT NULL
+);
+CREATE UNIQUE INDEX idx_tickets_provider_issue ON tickets(provider, issue_id);
+CREATE INDEX idx_tickets_room_status ON tickets(room, status);
+CREATE INDEX idx_tickets_active ON tickets(room, status) WHERE status IN ('queued','planning','building','review');
+`,
+  },
 ]
+
+// ── State machine tickets (spec mục 3) — pure, không đụng DB ──
+// queued → planning → building → review → pr_open → done; bất kỳ non-terminal
+// → blocked. Self-loop building→building = retry (mỗi lần vào building +1
+// attempt, cap 2 — attempt 2 fail → blocked qua captain/poll, không retry nữa).
+export const TICKET_STATES = ['queued', 'planning', 'building', 'review', 'pr_open', 'done', 'blocked']
+export const TERMINAL_STATES = ['done', 'blocked']
+const FORWARD_EDGES = new Set([
+  'queued>planning', 'planning>building', 'building>review', 'review>pr_open', 'pr_open>done',
+])
+
+export function canTransition(from, to) {
+  if (!TICKET_STATES.includes(from) || !TICKET_STATES.includes(to)) return false
+  if (TERMINAL_STATES.includes(from)) return false // done/blocked: poll + captain KHÔNG đụng lại
+  if (to === 'blocked') return true
+  if (from === 'building' && to === 'building') return true // retry, đếm attempt
+  return FORWARD_EDGES.has(from + '>' + to)
+}
+
+const ATTEMPTS_CAP = 2
+
+function rowToTicket(r) {
+  return {
+    id: r.id, room: r.room, provider: r.provider, issueId: r.issue_id,
+    identifier: r.identifier, title: r.title, status: r.status,
+    dispatchId: r.dispatch_id, worktree: r.worktree,
+    prUrl: r.pr_url, prState: r.pr_state,
+    attempts: r.attempts, lastError: r.last_error,
+    createdAt: r.created_at, updatedAt: r.updated_at,
+  }
+}
+
+// INSERT OR IGNORE — trùng (provider, issue_id) trả null (dedupe cấp DB, S2).
+export function insertTicket(db, t) {
+  const id = t.id || crypto.randomUUID()
+  const now = Date.now()
+  const res = db.prepare(`INSERT OR IGNORE INTO tickets
+    (id, room, provider, issue_id, identifier, title, status, dispatch_id, worktree, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?)`)
+    .run(id, t.room, t.provider || 'linear', t.issueId, t.identifier, t.title || '',
+      t.dispatchId ?? null, t.worktree ?? null, t.createdAt ?? now, now)
+  if (res.changes === 0) return null
+  return rowToTicket(db.prepare('SELECT * FROM tickets WHERE id = ?').get(id))
+}
+
+export function getTicket(db, id) {
+  const r = db.prepare('SELECT * FROM tickets WHERE id = ?').get(id)
+  return r ? rowToTicket(r) : null
+}
+
+// Ticket chưa terminal — nguồn đếm cho check maxConcurrent (spec mục 3).
+export function listActiveTickets(db, room) {
+  return db.prepare(`SELECT * FROM tickets WHERE room = ? AND status IN
+    ('queued','planning','building','review') ORDER BY created_at`).all(room).map(rowToTicket)
+}
+
+// HÀM DUY NHẤT chuyển state — kiểm rule bảng mục 3, fail-loud khi chuyển cấm.
+// Vào building +1 attempt; attempts đã chạm cap mà vẫn yêu cầu building → throw
+// (attempt 2 fail phải qua 'blocked', không có lần 3).
+export function transitionTicket(db, id, to, extra = {}) {
+  const row = db.prepare('SELECT * FROM tickets WHERE id = ?').get(id)
+  if (!row) throw new Error('transitionTicket: không thấy ticket ' + id)
+  if (!canTransition(row.status, to)) {
+    throw new Error('transitionTicket: chuyển cấm ' + row.status + ' → ' + to + ' (ticket ' + id + ')')
+  }
+  if (to === 'building' && row.attempts >= ATTEMPTS_CAP) {
+    throw new Error('transitionTicket: attempts cap ' + ATTEMPTS_CAP + ' chạm — ticket ' + id + ' phải blocked, không retry')
+  }
+  const attempts = to === 'building' ? row.attempts + 1 : row.attempts
+  db.prepare(`UPDATE tickets SET status = ?, attempts = ?,
+    last_error = COALESCE(?, last_error),
+    pr_url = COALESCE(?, pr_url), pr_state = COALESCE(?, pr_state),
+    dispatch_id = COALESCE(?, dispatch_id),
+    updated_at = ? WHERE id = ?`)
+    .run(to, attempts, extra.lastError ?? null, extra.prUrl ?? null, extra.prState ?? null,
+      extra.dispatchId ?? null, Date.now(), id)
+  return rowToTicket(db.prepare('SELECT * FROM tickets WHERE id = ?').get(id))
+}
 
 // Mỗi process 1 connection (WAL + busy_timeout 5000) — ghi serialize, không fail ngay.
 export function initTeamDb(dbPath = defaultDbPath()) {
