@@ -1,0 +1,151 @@
+// Slice 3 AUTONOMY (spec docs/superpowers/specs/2026-11-13-autonomy-linear-pr.md
+// mục 5 + 9): captain wake + policy [PLAN] tự duyệt + guard attempts→blocked.
+// Pure lib — KHÔNG mạng, KHÔNG DB thật (recordDispatchFail nhận db object test).
+import { describe, expect, it } from 'vitest'
+import { initTeamDb, ensureRoom, insertTicket, getTicket } from './team-db.mjs'
+import {
+  autonomyPolicyText,
+  ticketRoomMessage,
+  blockedRoomMessage,
+  recordDispatchFail,
+} from './autonomy-captain.mjs'
+
+const TICKET = { room: 'orca', provider: 'linear', issueId: 'i-1', identifier: 'WAK-101', title: 'Issue một' }
+
+describe('autonomyPolicyText — policy tự duyệt mục 5.1', () => {
+  it('chứa đủ 4 điều kiện tự duyệt', () => {
+    const t = autonomyPolicyText()
+    expect(t).toMatch(/scope/i)
+    expect(t).toMatch(/migration|secret|workflow release|permission/i)
+    expect(t).toMatch(/DoD|test/i)
+    expect(t).toMatch(/1 ngày|≤ 1 ngày|tách ticket/i)
+  })
+
+  it('cấm rõ ràng việc chờ duyệt CEO từng plan', () => {
+    const t = autonomyPolicyText()
+    expect(t).toMatch(/KHÔNG chờ (CEO|Wakii)/i)
+    expect(t).not.toMatch(/đợi duyệt/i) // không lại nhắc "đợi duyệt" không phủ định
+  })
+
+  it('nêu việc vi phạm → blocked + comment task source', () => {
+    const t = autonomyPolicyText()
+    expect(t).toMatch(/blocked/i)
+  })
+})
+
+describe('ticketRoomMessage / blockedRoomMessage — tin room', () => {
+  it('tin ticket chứa identifier + title + policy marker', () => {
+    const m = ticketRoomMessage(TICKET, { maxConcurrent: 1 })
+    expect(m).toContain('WAK-101')
+    expect(m).toContain('Issue một')
+    expect(m).toMatch(/autonomy/i)
+    expect(m).toContain('maxConcurrent 1')
+  })
+
+  it('tin blocked chứa identifier + lastError', () => {
+    const m = blockedRoomMessage(TICKET, 'linear down 500')
+    expect(m).toContain('WAK-101')
+    expect(m).toContain('linear down 500')
+    expect(m).toMatch(/blocked/i)
+  })
+})
+
+describe('recordDispatchFail — attempts → blocked', () => {
+  const mkDb = () => {
+    const db = initTeamDb(':memory:')
+    ensureRoom(db, 'orca', '/wt/orca')
+    return db
+  }
+
+  it('fail lần 1 → attempts=1, GIỮ state không-terminal, không blocked', () => {
+    const db = mkDb()
+    const t = insertTicket(db, TICKET)
+    const r = recordDispatchFail(db, t.id, 'worker-start timeout')
+    expect(r.status).not.toBe('blocked')
+    expect(r.attempts).toBe(1)
+    expect(getTicket(db, t.id).status).toBe(t.status) // queued giữ nguyên
+    expect(getTicket(db, t.id).attempts).toBe(1)
+  })
+
+  it('fail lần 2 → blocked + lastError + flag báo room', () => {
+    const db = mkDb()
+    const t = insertTicket(db, TICKET)
+    recordDispatchFail(db, t.id, 'lỗi A')
+    const r = recordDispatchFail(db, t.id, 'lỗi A lần 2')
+    expect(r.status).toBe('blocked')
+    expect(r.notifyRoom).toBe(true)
+    const after = getTicket(db, t.id)
+    expect(after.status).toBe('blocked')
+    expect(after.lastError).toContain('lỗi A lần 2')
+    expect(after.attempts).toBe(2)
+  })
+
+  it('ticket blocked sẵn → no-op, không throw, không đếm thêm', () => {
+    const db = mkDb()
+    const t = insertTicket(db, TICKET)
+    recordDispatchFail(db, t.id, 'e1')
+    recordDispatchFail(db, t.id, 'e2')
+    const before = getTicket(db, t.id)
+    const r = recordDispatchFail(db, t.id, 'e3')
+    expect(r.status).toBe('blocked')
+    expect(r.notifyRoom).toBe(false)
+    expect(getTicket(db, t.id).attempts).toBe(2)
+    expect(getTicket(db, t.id).lastError).toBe(before.lastError)
+  })
+
+  it('ticket không tồn tại → throw fail-loud (không nuốt câm)', () => {
+    const db = mkDb()
+    expect(() => recordDispatchFail(db, 'tk-không-có', 'e')).toThrow(/tk-không-có/)
+  })
+})
+
+describe('poll wake seam — wake nhận tickets (slice 3 mở rộng)', () => {
+  it('pollTick gọi wake(room, tickets) với ticket mới insert', async () => {
+    const { createAutonomyPoll } = await import('./autonomy-poll.mjs')
+    const seen = []
+    const poll = createAutonomyPoll({
+      readSettings: async () => ({
+        enabled: true,
+        taskSource: { kind: 'linear', projectId: 'p', stateIds: ['st'] },
+        maxConcurrent: 2, lastSeenIssueAt: null,
+      }),
+      fetchIssues: async () => [
+        { issueId: 'i-1', identifier: 'WAK-1', title: 'A', updatedAt: '2026-11-13T10:00:00.000Z', stateId: 'st' },
+        { issueId: 'i-2', identifier: 'WAK-2', title: 'B', updatedAt: '2026-11-13T09:00:00.000Z', stateId: 'st' },
+      ],
+      enqueue: async ({ provider, issue }) => ({ id: 'tk-' + issue.issueId, provider, identifier: issue.identifier }),
+      countActive: async () => 0,
+      writeSettings: async () => {},
+      wake: async (room, tickets) => { seen.push({ room, tickets }) },
+      now: () => 1_700_000_000_000,
+      pollIntervalMs: 60_000,
+      log: () => {},
+    })
+    await poll.pollTick(['orca'])
+    expect(seen).toHaveLength(1)
+    expect(seen[0].room).toBe('orca')
+    expect(seen[0].tickets.map((t) => t.identifier)).toEqual(['WAK-1', 'WAK-2'])
+  })
+
+  it('tick không ticket mới → KHÔNG gọi wake', async () => {
+    const { createAutonomyPoll } = await import('./autonomy-poll.mjs')
+    let wakes = 0
+    const poll = createAutonomyPoll({
+      readSettings: async () => ({
+        enabled: true,
+        taskSource: { kind: 'linear', projectId: 'p', stateIds: ['st'] },
+        maxConcurrent: 2, lastSeenIssueAt: null,
+      }),
+      fetchIssues: async () => [], // không issue mới
+      enqueue: async () => null,
+      countActive: async () => 0,
+      writeSettings: async () => {},
+      wake: async () => { wakes++ },
+      now: () => 1_700_000_000_000,
+      pollIntervalMs: 60_000,
+      log: () => {},
+    })
+    await poll.pollTick(['orca'])
+    expect(wakes).toBe(0)
+  })
+})

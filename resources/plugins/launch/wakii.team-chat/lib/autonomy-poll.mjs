@@ -15,7 +15,7 @@ export function createAutonomyPoll({
   enqueue,        // async ({ room, provider, issue }) => ticket | null (null = trùng, dedupe)
   countActive,    // async (room) => số ticket chưa terminal (maxConcurrent)
   writeSettings,  // async (room, settings) => void — persist lastSeenIssueAt
-  wake,           // async (room) => void — wake captain (wake.mjs có sẵn)
+  wake,           // async (room, tickets) => void — wake captain; tickets = ticket mới insert (slice 3)
   now = Date.now,
   pollIntervalMs = 7 * 60_000,
   log = () => {},
@@ -53,10 +53,10 @@ export function createAutonomyPoll({
         })
         totalFetched += issues.length
         let newest = settings.lastSeenIssueAt
-        let inserted = 0
+        const insertedTickets = []
         for (const issue of issues) {
           const t = await enqueue({ room, provider: settings.taskSource.kind, issue })
-          if (t) inserted++
+          if (t) insertedTickets.push(t)
           // mốc chỉ tiến, không lùi (chống re-fetch issue cũ sau restart).
           if (issue.updatedAt && (!newest || Date.parse(issue.updatedAt) > Date.parse(newest))) {
             newest = issue.updatedAt
@@ -66,10 +66,10 @@ export function createAutonomyPoll({
           await writeSettings(room, { ...settings, lastSeenIssueAt: newest })
           log('[autonomy] room #' + room + ' lastSeenIssueAt → ' + newest)
         }
-        totalNew += inserted
-        if (inserted > 0) {
-          log('[autonomy] room #' + room + ': ' + inserted + ' ticket mới — wake captain')
-          await wake(room) // đúng 1 lần/tick có ticket mới (không per-ticket)
+        totalNew += insertedTickets.length
+        if (insertedTickets.length > 0) {
+          log('[autonomy] room #' + room + ': ' + insertedTickets.length + ' ticket mới — wake captain')
+          await wake(room, insertedTickets) // đúng 1 lần/tick có ticket mới (không per-ticket)
         }
       } catch (e) {
         // Lỗi task source (rate-limit, auth, JSON hỏng…) → skip tick đó.

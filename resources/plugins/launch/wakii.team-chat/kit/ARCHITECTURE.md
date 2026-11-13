@@ -15,6 +15,7 @@ Logic domain sống trong `lib/*.mjs` — bảng layer dưới là NGUỒN SỰ 
 | L0 | `lib/story-prompts.mjs` | story launch prompt builders | directives.json |
 | L0 | `lib/autonomy-settings.mjs` | settings AUTONOMY per-room (storage key team.chat.autonomy.*) + normalize/clamp | (không deps nội bộ) |
 | L0 | `lib/autonomy-poll.mjs` | poll loop task source (throttle 7', dedupe enqueue, wake 1 lần) — seams inject | (không deps nội bộ) |
+| L2 | `lib/autonomy-captain.mjs` | policy [PLAN] tự duyệt + tin room ticket/blocked + recordDispatchFail attempts→blocked | team-db |
 | L0 | `lib/setup-workspace-symlinks.mjs` | symlink workspace cho room | (không deps nội bộ) |
 | L0 | `lib/team-rooms-worktree-sync.mjs` | sync rooms ↔ worktree | (không deps nội bộ) |
 | L1 | `lib/team-db.mjs` | team-chat.db SQLite (initTeamDb WAL + migrations 7 bảng; upsertWorker/tailMessages/takeCommands/tickets) | claude-root |

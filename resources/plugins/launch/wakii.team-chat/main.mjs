@@ -30,6 +30,7 @@ import { createWake } from './lib/wake.mjs'
 import { readAutonomySettings, writeAutonomySettings } from './lib/autonomy-settings.mjs'
 import { createAutonomyPoll } from './lib/autonomy-poll.mjs'
 import { createLinearSource } from './lib/task-source/linear.mjs'
+import { autonomyPolicyText, ticketRoomMessage } from './lib/autonomy-captain.mjs'
 import { createSupervisor } from './lib/supervisor.mjs'
 import { createRouter } from './lib/router.mjs'
 import { setKitGuardLogger } from './lib/kit-bins.mjs'
@@ -205,6 +206,7 @@ export default function activate(orca) {
   // Provider-agnostic: adapter chọn theo settings.taskSource.kind — slice 2 chỉ
   // wire 'linear'; kind lạ → room bị bỏ qua (log), Jira/GitHub cắm sau (mục 11).
   const autonomyAdapters = { linear: createLinearSource() }
+  const autonomyPolicyPosted = new Set() // room đã đăng policy autonomy (1 lần/room)
   const autonomyPoll = createAutonomyPoll({
     readSettings: (room) => readAutonomySettings(orca.host, room),
     fetchIssues: ({ taskSource, updatedSince }) => {
@@ -221,7 +223,21 @@ export default function activate(orca) {
     }),
     countActive: (room) => { let n = 0; withTeamDb((db) => { n = listActiveTickets(db, room).length }); return n },
     writeSettings: (room, s) => writeAutonomySettings(orca.host, room, s),
-    wake: (room) => wakeCaptainFor(room).then(() => {}),
+    // Slice 3: wake do ticket — tin 🎟 (ticket + chỉ dẫn) vào room TRƯỚC khi
+    // wake (captain ACK sẽ đọc room thấy ngay). Policy text đăng 1 lần/room
+    // (in-memory — restart thì đăng lại, vô hại vì nội dung idempotent).
+    wake: async (room, tickets) => {
+      const s = await readAutonomySettings(orca.host, room)
+      if (!autonomyPolicyPosted.has(room)) {
+        autonomyPolicyPosted.add(room)
+        await appendLine({ from: 'system', role: 'system', channel: room, text: autonomyPolicyText() }).catch(() => {})
+      }
+      const first = tickets && tickets[0]
+      if (first) {
+        await appendLine({ from: 'system', role: 'system', channel: room, text: ticketRoomMessage(first, { maxConcurrent: s.maxConcurrent }) }).catch(() => {})
+      }
+      await wakeCaptainFor(room)
+    },
     log: (m) => orca.log('[autonomy] ' + m),
   })
 
