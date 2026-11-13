@@ -686,10 +686,11 @@
       var qm = line.match(/^\s*(\d+)[.)]\s+(.+)$/)
       if (!qm) return
       var qn = qm[1], body = qm[2]
-      var q = document.createElement('div'); q.className = 'f-q'; q.textContent = qn + '. ' + body.replace(/\s*\([a-z]\)\s*[^()]*/g, '').trim()
+      // label option được phép chứa ngoặc lồng (vd "(3)", "(vd HOI-18)") — [^()] từng giết cả option đó lẫn option kế tiếp (bug form [HỎI] 13/11)
+      var q = document.createElement('div'); q.className = 'f-q'; q.textContent = qn + '. ' + body.replace(/\s*\([a-z]\)[\s\S]*$/, '').trim()
       box.appendChild(q)
       var opts = document.createElement('div'); opts.className = 'f-opts'
-      var re = /\(([a-z])\)\s*([^()]+?)(?=\s*\([a-z]\)|$)/g, om
+      var re = /\(([a-z])\)\s*([\s\S]+?)(?=\s*\([a-z]\)|$)/g, om
       while ((om = re.exec(body)) !== null) {
         (function (letter, label) {
           var b = document.createElement('button'); b.type = 'button'; b.className = 'f-opt'
