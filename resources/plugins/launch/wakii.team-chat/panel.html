@@ -262,6 +262,65 @@
     display: none; flex: none; border-bottom: 1px solid #232328; background: #131318;
     padding: 6px 14px 8px; max-height: 190px; overflow: auto;
   }
+  /* ── HOI-20 Mission Control (hướng B, design-spec 2026-11-13-autonomy-ui-mission-control.md) ── */
+  .au-mc { background:#17171b; border:1px solid #2b2b31; border-radius:10px; padding:10px 12px; margin-top:8px; }
+  .au-hero { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .au-hero-lb { font-size:13px; font-weight:600; color:#e6e6e9; flex:none; }
+  .au-switch { position:relative; width:40px; height:24px; flex:none; cursor:pointer; }
+  .au-switch input { position:absolute; opacity:0; width:100%; height:100%; margin:0; cursor:pointer; }
+  .au-knob { position:absolute; inset:0; background:#26262c; border:1px solid #2b2b31; border-radius:999px; transition:background .15s; pointer-events:none; }
+  .au-knob::after { content:''; position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:50%; background:#8b8b93; transition:left .15s, background .15s; }
+  .au-switch input:checked + .au-knob { background:#1d2b22; border-color:#3fb96f; }
+  .au-switch input:checked + .au-knob::after { left:18px; background:#3fb96f; }
+  .au-sumline { font-size:11px; color:#8b8b93; margin-top:2px; min-width:0; flex:1; }
+  .au-pipe { display:flex; align-items:center; gap:4px; margin-top:10px; opacity:.45; }
+  .au-pipe.live { opacity:1; }
+  .au-pnode { flex:1; text-align:center; font-size:10px; color:#6d6d75; padding:6px 2px; border-radius:8px; border:1px solid #2b2b31; background:#101114; min-width:0; }
+  .au-pnode b { display:block; font-size:11px; color:#8b8b93; font-weight:600; }
+  .au-pnode.live { border-color:#1d2b22; }
+  .au-pnode.live b { color:#cfe8d4; }
+  .au-parrow { flex:none; color:#2b2b31; font-size:10px; }
+  .au-pstats { display:flex; justify-content:space-between; gap:8px; font-size:10px; color:#6d6d75; margin-top:8px; flex-wrap:wrap; }
+  .au-tix { margin-top:10px; }
+  .au-tix-label { font-size:10px; letter-spacing:.08em; color:#6d6d75; margin-bottom:4px; }
+  .au-tix-row { display:flex; align-items:center; gap:8px; padding:6px 8px; border:1px solid #232328; border-radius:8px; margin-bottom:4px; background:#131318; min-width:0; }
+  .au-tix-id { font-size:11px; color:#b9b9c0; font-weight:600; flex:none; }
+  .au-tix-title { font-size:12px; color:#e6e6e9; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .au-tix-sub { font-size:10px; color:#6d6d75; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:block; }
+  a.au-tix-sub { color:#9db8e8; text-decoration:none; }
+  .au-bdg { flex:none; font-size:10px; padding:1px 8px; border-radius:999px; border:1px solid #2b2b31; background:#17171b; }
+  .au-bdg-queued { color:#8b8b93; }
+  .au-bdg-planning { color:#d9b380; }
+  .au-bdg-building, .au-bdg-review { color:#6fbfcf; }
+  .au-bdg-pr_open { color:#b79ae0; }
+  .au-bdg-blocked { color:#e07a7a; }
+  .au-bdg-done { color:#cfe8d4; background:#1d2b22; }
+  .au-bdg-building::before, .au-bdg-review::before { content:''; display:inline-block; width:5px; height:5px; border-radius:50%; background:#6fbfcf; margin-right:4px; animation:au-pulse 1.4s infinite; }
+  @keyframes au-pulse { 50% { opacity:.3; } }
+  .au-err { display:none; align-items:center; gap:8px; margin-top:8px; padding:6px 10px; border:1px solid #e07a7a; border-radius:8px; background:#101114; font-size:11px; color:#e07a7a; min-width:0; }
+  .au-err.open { display:flex; }
+  .au-retry { flex:none; background:none; border:1px solid #e07a7a; color:#e07a7a; border-radius:6px; font-size:11px; padding:2px 8px; cursor:pointer; }
+  .au-foot { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px; font-size:10px; color:#6d6d75; }
+  .au-cfg { background:none; border:0; color:#b9b9c0; font-size:11px; cursor:pointer; padding:0; flex:none; }
+  .au-cfg:hover { color:#e6e6e9; }
+  .au-form .flabel { font-size:10px; letter-spacing:.08em; color:#6d6d75; margin:10px 0 4px; text-transform:uppercase; }
+  .au-seg { display:flex; gap:6px; }
+  .au-seg-btn { flex:1; background:#17171b; border:1px solid #2b2b31; color:#b9b9c0; border-radius:8px; padding:7px 0; font-size:12px; cursor:pointer; }
+  .au-seg-btn.active { border-color:#3fb96f; color:#cfe8d4; background:#1d2b22; }
+  .au-seg-btn:disabled { opacity:.45; cursor:not-allowed; }
+  #auOverlay { position:fixed; inset:0; background:rgba(8,8,10,.72); display:none; align-items:center; justify-content:center; z-index:70; }
+  #auOverlay.open { display:flex; }
+  .au-modal { width:min(360px, 92vw); max-height:80vh; overflow:auto; background:#17171b; border:1px solid #2b2b31; border-radius:12px; padding:16px; }
+  .au-modal h4 { margin:0 0 6px; font-size:14px; color:#e6e6e9; }
+  .au-m-sub { font-size:12px; color:#8b8b93; margin-bottom:8px; }
+  .au-m-box { border:1px solid #2b2b31; border-radius:8px; padding:8px 10px; font-size:12px; color:#b9b9c0; margin-bottom:8px; }
+  .au-m-warn { font-size:11px; color:#d9b380; margin-bottom:12px; }
+  .au-m-actions { display:flex; justify-content:flex-end; gap:8px; }
+  .au-m-btn { border:0; border-radius:8px; padding:7px 14px; font-size:12px; cursor:pointer; background:#26262c; color:#e6e6e9; }
+  .au-m-btn.primary { background:#3fb96f; color:#101114; font-weight:600; }
+  .au-m-opt { display:block; width:100%; text-align:left; background:#101114; border:1px solid #2b2b31; border-radius:8px; padding:8px 10px; margin-bottom:6px; cursor:pointer; color:#e6e6e9; font-size:12px; }
+  .au-m-opt small { display:block; color:#6d6d75; font-size:10px; margin-top:2px; }
+  @media (prefers-reduced-motion: reduce) { .au-knob, .au-knob::after { transition:none; } .au-bdg-building::before, .au-bdg-review::before { animation:none; } }
 </style>
 </head>
 <body>
@@ -276,6 +335,7 @@
 <div id="mmPanel"></div>
 <div id="messages"><div id="empty">Chưa có tin nhắn trong khung này.</div></div>
 <div id="evLightbox"><img alt="Evidence" /></div>
+<div id="auOverlay"></div>
 <div class="composer">
   <input id="text" placeholder="Nhắn với room đang mở…" autocomplete="off" />
   <button id="send" type="button">Gửi</button>
@@ -321,31 +381,59 @@
     <div class="hint">Metadata gắn với room đang mở — Captain + worker đọc rooms trong team-chat.db để biết ngữ cảnh.</div>
   </details>
   <details class="set-sec" id="autonomySec">
-    <summary>AUTONOMY — task source → captain → PR (room này)</summary>
-    <div style="display:flex;gap:8px;align-items:center">
-      <input type="checkbox" id="autonomyToggle" style="flex:none" />
-      <span style="font-size:12px;color:#b9b9c0">Bật tự động: poll task source → ticket → captain tự [PLAN] theo policy → PR (CEO chỉ bấm merge)</span>
+    <summary>AUTONOMY — Mission Control (room này)</summary>
+    <div class="au-mc" id="auMc">
+      <div class="au-hero">
+        <span class="au-hero-lb">Autonomy</span>
+        <label class="au-switch" title="Bật/tắt autonomy room này">
+          <input type="checkbox" id="autonomyToggle" aria-label="Bật/tắt autonomy room này" />
+          <span class="au-knob"></span>
+        </label>
+        <div class="au-sumline" id="auSumline">Đang tắt — bật để captain tự nhận việc</div>
+      </div>
+      <div class="au-pipe" id="auPipe">
+        <div class="au-pnode" id="auNodeLinear"><b>Linear</b>poll 7 phút</div>
+        <span class="au-parrow">→</span>
+        <div class="au-pnode" id="auNodeCaptain"><b>Captain</b>lập kế hoạch</div>
+        <span class="au-parrow">→</span>
+        <div class="au-pnode" id="auNodeTeam"><b>Team</b>worker làm</div>
+        <span class="au-parrow">→</span>
+        <div class="au-pnode" id="auNodePr"><b>PR</b>bạn bấm merge</div>
+      </div>
+      <div class="au-pstats" id="auPstats"><span id="auPollInfo">chưa có lần poll nào</span><span id="auPrWait" style="display:none"></span></div>
+      <div class="au-tix" id="auTix">
+        <div class="au-tix-label">VIỆC ĐANG CHẠY</div>
+        <div id="auTixBody"></div>
+      </div>
+      <div class="au-err" id="auErr"><span id="auErrMsg" style="min-width:0;flex:1"></span><button type="button" class="au-retry" id="auRetry">Thử lại ngay</button></div>
+      <div class="au-foot">
+        <span>Không bao giờ tự merge — bạn là điểm merge duy nhất.</span>
+        <button type="button" class="au-cfg" id="auCfgBtn">Cấu hình →</button>
+      </div>
     </div>
-    <div id="autonomyFields" style="display:none">
-      <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
-        <span style="font-size:12px;color:#b9b9c0;flex:none">Task source</span>
-        <select id="autonomyKind" style="flex:1;background:#17171b;border:1px solid #2b2b31;color:#e6e6e9;border-radius:8px;padding:7px 9px;font-size:13px">
-          <option value="linear">Linear</option>
-          <option value="jira">Jira</option>
-          <option value="github-issues">GitHub Issues</option>
-          <option value="github-projects">GitHub Projects</option>
-        </select>
+    <div id="autonomyFields" class="au-form" style="display:none">
+      <div class="flabel">Nguồn việc</div>
+      <div class="au-seg" id="auSeg">
+        <button type="button" class="au-seg-btn" data-kind="linear">Linear</button>
+        <button type="button" class="au-seg-btn" disabled title="sắp có">Jira</button>
+        <button type="button" class="au-seg-btn" disabled title="sắp có">GitHub</button>
       </div>
-      <input type="text" id="autonomyProjectId" maxlength="100" placeholder="Project ID (Linear: UUID project — dán từ settings)" style="margin-top:8px;font-family:ui-monospace,Menlo,monospace;font-size:12px" />
+      <select id="autonomyKind" style="display:none">
+        <option value="linear">Linear</option>
+        <option value="jira">Jira</option>
+        <option value="github-issues">GitHub Issues</option>
+        <option value="github-projects">GitHub Projects</option>
+      </select>
+      <div class="flabel">Project</div>
+      <input type="text" id="autonomyProjectId" maxlength="100" placeholder="Project ID (Linear: UUID project — dán từ settings)" style="font-family:ui-monospace,Menlo,monospace;font-size:12px" />
+      <div class="flabel">Trạng thái sẽ hút</div>
       <input type="text" id="autonomyStateIds" maxlength="500" placeholder="State whitelist — id hoặc tên, phân cách phẩy (vd: Todo, Started). Rỗng = poll không fetch gì" style="font-family:ui-monospace,Menlo,monospace;font-size:12px" />
-      <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
-        <span style="font-size:12px;color:#b9b9c0;flex:none">Ticket chạy song song tối đa</span>
-        <select id="autonomyMaxConcurrent" style="background:#17171b;border:1px solid #2b2b31;color:#e6e6e9;border-radius:8px;padding:7px 9px;font-size:13px">
-          <option value="1">1</option>
-          <option value="2">2</option>
-        </select>
-      </div>
-      <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+      <div class="flabel">Song song tối đa</div>
+      <select id="autonomyMaxConcurrent" style="background:#17171b;border:1px solid #2b2b31;color:#e6e6e9;border-radius:8px;padding:7px 9px;font-size:13px">
+        <option value="1">1</option>
+        <option value="2">2</option>
+      </select>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:10px">
         <button type="button" id="saveAutonomy" class="ibtn ghosty" title="Lưu AUTONOMY settings room này">💾</button>
         <span class="hint" id="autonomyHint" style="margin:0">bật toggle → điền đủ projectId + stateIds rồi Lưu</span>
       </div>
@@ -1243,18 +1331,30 @@
       var rtxt = document.createElement('span'); rtxt.className = 'rs-t'; rtxt.textContent = String(rel.state); rchip.appendChild(rtxt)
       stStrip.appendChild(rchip)
     }
-    // (g) AUTONOMY (slice 5): chip OFF xám / ON xanh + số ticket đang chạy —
-    // nguồn slot roomStatus passthrough (room-info JSON field autonomy). DOM-safe.
+    // (g) AUTONOMY (slice 5 + HOI-20): chip OFF xám / ON xanh + số việc đang chạy;
+    // dot màu theo trạng thái nặng nhất trong tickets (blocked đè pr_open đè
+    // building đè queued). Click chip → mở settings + scroll tới Mission Control.
+    // Nguồn slot roomStatus passthrough (room-info JSON field autonomy). DOM-safe.
     var au = autonomyChipInfo(st)
     if (au) {
       var auc = mkChip(null, { title: 'AUTONOMY ' + (au.on ? 'ON' : 'OFF') + ' · task source ' + au.kind })
-      var aud = document.createElement('span'); aud.className = 'rs-dot'; aud.style.background = au.on ? '#3fb96f' : '#8b8b93'; auc.appendChild(aud)
+      var auDot = auWorstDot(st.autonomy.tickets)
+      var aud = document.createElement('span'); aud.className = 'rs-dot'; aud.style.background = auDot || (au.on ? '#3fb96f' : '#8b8b93'); auc.appendChild(aud)
       var aub = document.createElement('b'); aub.textContent = 'AUTONOMY'; auc.appendChild(aub)
       var aut = document.createElement('span'); aut.className = 'rs-t'
-      aut.textContent = au.on ? ('ON' + (au.active ? ' · ' + au.active + ' running' : '')) : 'OFF'
+      aut.textContent = au.on ? ('ON' + (au.active ? ' · ' + au.active + ' việc' : '')) : 'OFF'
       auc.appendChild(aut)
+      auc.style.cursor = 'pointer'
+      auc.title = 'Mở Mission Control room này'
+      auc.addEventListener('click', function () {
+        settingsEl.classList.add('open')
+        fillRoomMeta()
+        var asec = document.getElementById('autonomySec')
+        if (asec) { asec.open = true; asec.scrollIntoView({ block: 'start' }) }
+      })
       stStrip.appendChild(auc)
     }
+    renderMissionControl(st)
     // (c) Linear issue của room + state
     var lin = st.linear
     if (lin && lin.identifier) {
@@ -1646,6 +1746,15 @@
     return { on: on, active: on && !isNaN(active) && active > 0 ? active : 0, kind: a.kind || 'linear' }
   }
   var autonomyKey = function () { return 'team.chat.autonomy.' + activeRoom }
+  var auSavedEnabled = false // enabled LƯU trong storage — mốc decide modal confirm
+  function auSyncSeg() {
+    var kind = document.getElementById('autonomyKind').value
+    var seg = document.getElementById('auSeg'); if (!seg) return
+    var btns = seg.querySelectorAll('.au-seg-btn[data-kind]')
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('active', btns[i].getAttribute('data-kind') === kind)
+    }
+  }
   function fillAutonomy() {
     var key = autonomyKey()
     call('storage.get', { key: key }).then(function (rs) {
@@ -1654,9 +1763,10 @@
       var s = (rs && rs.value) || {}
       var ts = (s && s.taskSource) || {}
       var t = document.getElementById('autonomyToggle')
+      auSavedEnabled = s.enabled === true
       t.checked = s.enabled === true
-      document.getElementById('autonomyFields').style.display = t.checked ? 'block' : 'none'
       document.getElementById('autonomyKind').value = ts.kind || 'linear'
+      auSyncSeg()
       document.getElementById('autonomyProjectId').value = ts.projectId || ''
       document.getElementById('autonomyStateIds').value = Array.isArray(ts.stateIds) ? ts.stateIds.join(', ') : ''
       document.getElementById('autonomyMaxConcurrent').value = String(s.maxConcurrent || 1)
@@ -1664,7 +1774,24 @@
     }).catch(function () {})
   }
   document.getElementById('autonomyToggle').addEventListener('change', function () {
-    document.getElementById('autonomyFields').style.display = this.checked ? 'block' : 'none'
+    var on = this.checked
+    // HOI-20: bật lần đầu (trước đó chưa lưu ON) → modal cảnh báo scope, chưa
+    // confirm không đụng gì; tắt khi còn việc chạy (slot có active > 0) → modal
+    // chọn số phận việc dở. Slot chưa có field autonomy (slice main.mjs sau) →
+    // đi thẳng nhánh cũ, không chặn người dùng.
+    if (on && auNeedsEnableConfirm(auSavedEnabled)) {
+      this.checked = false
+      auShowEnableModal()
+      return
+    }
+    var stNow = (window.roomStatus || {})[activeRoom]
+    var chipNow = autonomyChipInfo(stNow)
+    if (!on && auNeedsDisableConfirm(chipNow && chipNow.active)) {
+      this.checked = true
+      auShowDisableModal(chipNow)
+      return
+    }
+    document.getElementById('autonomyFields').style.display = on ? 'block' : 'none'
   })
   document.getElementById('saveAutonomy').addEventListener('click', function () {
     var on = document.getElementById('autonomyToggle').checked
@@ -1683,11 +1810,242 @@
       })
       return call('storage.set', { key: autonomyKey(), value: s })
     }).then(function () {
+      auSavedEnabled = on
       if (h) h.textContent = on ? 'đã lưu ON — worker poll lần tới (≤7 phút)' : 'đã lưu OFF — poll dừng'
       b.textContent = '✓'
       setTimeout(function () { b.textContent = '💾' }, 2000)
     }).catch(function () { if (h) h.textContent = 'lỗi lưu — thử lại' })
   })
+  // ── HOI-20 Mission Control (hướng B, design-spec
+  // docs/superpowers/specs/2026-11-13-autonomy-ui-mission-control.md). Helpers
+  // PURE tách để test (tests/panel-hoi20-mission-control-tests.mjs extractFn).
+  // Slot team.chat.roomStatus field autonomy mở rộng (tickets/lastPollAt/
+  // lastError/scopeCount) là slice main.mjs SAU — mọi helper degrade graceful
+  // khi field chưa có (mặc định off, không crash). ──
+  function auBadgeClass(status) {
+    // whitelist inline (không tham chiếu ngoài) — helper PURE, extractFn test được
+    var ok = ['queued', 'planning', 'building', 'review', 'pr_open', 'blocked', 'done']
+    return 'au-bdg au-bdg-' + (ok.indexOf(status) >= 0 ? status : 'queued')
+  }
+  function auWorstDot(tickets) {
+    var t = Array.isArray(tickets) ? tickets : []
+    var has = function (s) { return t.some(function (x) { return x && x.status === s }) }
+    if (has('blocked')) return '#e07a7a'
+    if (has('pr_open')) return '#b79ae0'
+    if (has('building') || has('review')) return '#6fbfcf'
+    if (has('queued') || has('planning')) return '#8b8b93'
+    return null
+  }
+  function auPipelineLive(a) {
+    var st = a && typeof a === 'object' ? a : {}
+    var on = st.enabled === true
+    var tix = Array.isArray(st.tickets) ? st.tickets : []
+    var has = function (s) { return tix.some(function (x) { return x && x.status === s }) }
+    var fresh = typeof st.lastPollAt === 'number' && (Date.now() - st.lastPollAt) < 15 * 60000
+    var prCount = tix.filter(function (x) { return x && x.status === 'pr_open' }).length
+    return {
+      off: !on,
+      linear: on && fresh,
+      captain: on && has('planning'),
+      team: on && (has('building') || has('review')),
+      pr: on && prCount > 0,
+      prCount: prCount
+    }
+  }
+  function auSumline(a) {
+    var st = a && typeof a === 'object' ? a : {}
+    if (st.enabled !== true) return 'Đang tắt — bật để captain tự nhận việc'
+    var parts = []
+    if (Array.isArray(st.stateIds) && st.stateIds.length) parts.push('Đang hút ' + st.stateIds.join(', '))
+    if (st.project) parts.push('từ ' + st.project)
+    var act = parseInt(st.active, 10); var mc = parseInt(st.maxConcurrent, 10)
+    if (!isNaN(act) && !isNaN(mc) && mc > 0) parts.push(act + '/' + mc + ' việc')
+    return parts.length ? parts.join(' · ') : 'Đang bật — chưa có phạm vi hút'
+  }
+  function auNeedsEnableConfirm(prevEnabled) { return prevEnabled !== true }
+  function auNeedsDisableConfirm(active) { return parseInt(active, 10) > 0 }
+  function auDisableChoice(choice, hasStopSeam) {
+    if (choice === 'keep') return { enabled: false, stopAll: false }
+    if (choice === 'stop' && hasStopSeam === true) return { enabled: false, stopAll: true }
+    return null
+  }
+  function auTicketRows(doc, tickets) {
+    var list = Array.isArray(tickets) ? tickets : []
+    // whitelist inline (không tham chiếu ngoài) — helper PURE, extractFn test được
+    var okStatus = function (s) { return ['queued', 'planning', 'building', 'review', 'pr_open', 'blocked', 'done'].indexOf(s) >= 0 }
+    return list.map(function (tk) {
+      var d = tk && typeof tk === 'object' ? tk : {}
+      var status = okStatus(d.status) ? d.status : 'queued'
+      var row = doc.createElement('div'); row.className = 'au-tix-row'
+      var id = doc.createElement('span'); id.className = 'au-tix-id'; id.textContent = String(d.identifier || '—'); row.appendChild(id)
+      var mid = doc.createElement('div'); mid.style.minWidth = '0'; mid.style.flex = '1'
+      var ti = doc.createElement('div'); ti.className = 'au-tix-title'; ti.textContent = String(d.title || ''); mid.appendChild(ti)
+      if (status === 'pr_open' && d.pr_url) {
+        var lk = doc.createElement('a'); lk.href = String(d.pr_url); lk.target = '_blank'; lk.rel = 'noopener'
+        lk.className = 'au-tix-sub'; lk.textContent = d.pr_state ? String(d.pr_state) + ' — chờ bạn merge' : 'chờ bạn merge'
+        mid.appendChild(lk)
+      } else {
+        var sub = doc.createElement('div'); sub.className = 'au-tix-sub'
+        var bits = []
+        if (status === 'blocked') { bits.push((d.attempts || 1) + ' lần thử fail'); bits.push('cần bạn xem') }
+        else if (d.pr_state) bits.push(String(d.pr_state))
+        sub.textContent = bits.join(' · ')
+        mid.appendChild(sub)
+      }
+      row.appendChild(mid)
+      var bdg = doc.createElement('span'); bdg.className = 'au-bdg au-bdg-' + status
+      bdg.textContent = status
+      row.appendChild(bdg)
+      return row
+    })
+  }
+  function renderMissionControl(st) {
+    var mc = document.getElementById('auMc'); if (!mc) return
+    var a = st && st.autonomy && typeof st.autonomy === 'object' ? st.autonomy : null
+    var p = auPipelineLive(a)
+    var sl = document.getElementById('auSumline'); if (sl) sl.textContent = auSumline(a)
+    ;[['auNodeLinear', p.linear], ['auNodeCaptain', p.captain], ['auNodeTeam', p.team], ['auNodePr', p.pr]].forEach(function (x) {
+      var el = document.getElementById(x[0])
+      if (el) el.classList.toggle('live', !!x[1])
+    })
+    var pipe = document.getElementById('auPipe')
+    if (pipe) pipe.classList.toggle('live', !p.off)
+    var pi = document.getElementById('auPollInfo')
+    if (pi) {
+      pi.textContent = p.off
+        ? 'Đang tắt — bật để captain tự nhận việc'
+        : (a && typeof a.lastPollAt === 'number' ? 'Đợt poll trước ' + fmt(a.lastPollAt) + ' · kế tiếp +7\'' : 'chưa có lần poll nào')
+    }
+    var pw = document.getElementById('auPrWait')
+    if (pw) { pw.textContent = p.prCount ? 'Hôm nay ' + p.prCount + ' PR chờ merge' : ''; pw.style.display = p.prCount ? '' : 'none' }
+    var tixSec = document.getElementById('auTix')
+    if (tixSec) tixSec.style.display = p.off ? 'none' : ''
+    var body = document.getElementById('auTixBody')
+    if (body) {
+      body.replaceChildren()
+      var rows = auTicketRows(document, a && a.tickets)
+      if (rows.length) {
+        rows.forEach(function (r) { body.appendChild(r) })
+      } else {
+        var empty = document.createElement('div'); empty.className = 'hint'; empty.style.margin = '0'
+        empty.textContent = 'Không có việc nào trong dây chuyền.'
+        body.appendChild(empty)
+      }
+    }
+    var err = document.getElementById('auErr')
+    if (err) {
+      var msg = a && a.lastError ? String(a.lastError) : ''
+      err.classList.toggle('open', !!msg)
+      var em = document.getElementById('auErrMsg')
+      if (em) em.textContent = msg ? 'Đợt poll trước gặp lỗi: ' + msg : ''
+    }
+  }
+  document.getElementById('auRetry').addEventListener('click', function () {
+    // seam pollNow: main tick nhặt key này (slice sau) — panel chỉ ghi, không tự gọi gì
+    call('storage.set', { key: 'team.chat.autonomy.pollNow', value: { room: activeRoom, at: Date.now() } }).catch(function () {})
+    var em = document.getElementById('auErrMsg')
+    if (em) em.textContent = 'đã yêu cầu poll lại — chờ worker nhặt key'
+  })
+  document.getElementById('auCfgBtn').addEventListener('click', function () {
+    var f = document.getElementById('autonomyFields')
+    var open = f.style.display !== 'block'
+    f.style.display = open ? 'block' : 'none'
+    this.textContent = open ? 'Thu gọn ←' : 'Cấu hình →'
+  })
+  var seg = document.getElementById('auSeg')
+  if (seg) {
+    var segBtns = seg.querySelectorAll('.au-seg-btn[data-kind]')
+    for (var si = 0; si < segBtns.length; si++) {
+      ;(function (btn) {
+        btn.addEventListener('click', function () {
+          document.getElementById('autonomyKind').value = btn.getAttribute('data-kind')
+          auSyncSeg()
+        })
+      })(segBtns[si])
+    }
+  }
+  // ── 2 modal confirm (bật lần đầu / tắt giữa chừng) — overlay pattern #evLightbox.
+  // DOM-safe: toàn bộ content qua createElement/textContent. ──
+  function auOpenOverlay() { var o = document.getElementById('auOverlay'); if (o) o.classList.add('open') }
+  function auCloseOverlay() {
+    var o = document.getElementById('auOverlay')
+    if (o) { o.classList.remove('open'); o.replaceChildren() }
+  }
+  function auModalBtn(label, primary, fn) {
+    var b = document.createElement('button'); b.type = 'button'
+    b.className = 'au-m-btn' + (primary ? ' primary' : '')
+    b.textContent = label; b.addEventListener('click', fn)
+    return b
+  }
+  function auShowEnableModal() {
+    var st = (window.roomStatus || {})[activeRoom]
+    var a = st && st.autonomy && typeof st.autonomy === 'object' ? st.autonomy : {}
+    var card = document.createElement('div'); card.className = 'au-modal'
+    var ov = document.getElementById('auOverlay'); ov.replaceChildren(card)
+    var h = document.createElement('h4'); h.textContent = 'Bật autonomy cho room #' + activeRoom + '?'; card.appendChild(h)
+    var sub = document.createElement('div'); sub.className = 'au-m-sub'
+    sub.textContent = 'Captain sẽ tự nhận và làm mọi issue thoả:'; card.appendChild(sub)
+    var ts = (a && a.taskSource) || {}
+    var box = document.createElement('div'); box.className = 'au-m-box'
+    var bits = []
+    if (ts.kind) bits.push('Nguồn: ' + ts.kind)
+    if (ts.projectId) bits.push('project ' + ts.projectId)
+    if (Array.isArray(ts.stateIds) && ts.stateIds.length) bits.push('trạng thái ' + ts.stateIds.join(', '))
+    if (a && typeof a.scopeCount === 'number') bits.push('hiện có ' + a.scopeCount + ' issue trong vùng')
+    box.textContent = bits.join(' · ') || 'Chưa thấy phạm vi cấu hình — điền project + trạng thái trong Cấu hình rồi Lưu để có tác dụng.'
+    card.appendChild(box)
+    var warn = document.createElement('div'); warn.className = 'au-m-warn'
+    warn.textContent = 'Issue mới rơi vào vùng này cũng được tự nhận. Mọi việc kết thúc bằng PR — chỉ bạn bấm merge.'
+    card.appendChild(warn)
+    var acts = document.createElement('div'); acts.className = 'au-m-actions'
+    acts.appendChild(auModalBtn('Huỷ', false, function () {
+      auCloseOverlay()
+      var t = document.getElementById('autonomyToggle'); if (t) t.checked = false
+    }))
+    acts.appendChild(auModalBtn('Bật autonomy', true, function () {
+      auCloseOverlay()
+      var t = document.getElementById('autonomyToggle')
+      if (t) t.checked = true
+      var f = document.getElementById('autonomyFields'); if (f) f.style.display = 'block'
+      var hh = document.getElementById('autonomyHint'); if (hh) hh.textContent = 'bấm 💾 để lưu ON'
+    }))
+    card.appendChild(acts)
+    auOpenOverlay()
+  }
+  function auShowDisableModal(chip) {
+    var st = (window.roomStatus || {})[activeRoom]
+    var a = st && st.autonomy && typeof st.autonomy === 'object' ? st.autonomy : {}
+    var card = document.createElement('div'); card.className = 'au-modal'
+    var ov = document.getElementById('auOverlay'); ov.replaceChildren(card)
+    var h = document.createElement('h4'); h.textContent = 'Tắt autonomy?'; card.appendChild(h)
+    var n = chip && chip.active ? chip.active : 0
+    var sub = document.createElement('div'); sub.className = 'au-m-sub'
+    sub.textContent = 'Có ' + n + ' việc đang trong dây chuyền:'; card.appendChild(sub)
+    auTicketRows(document, a.tickets).forEach(function (r) { card.appendChild(r) })
+    // seam "dừng cả" chưa có ở main (slice sau) — chỉ hiện lựa chọn chạy tiếp, không fake
+    var keep = document.createElement('button'); keep.type = 'button'; keep.className = 'au-m-opt'
+    var kt = document.createElement('b'); kt.textContent = 'Tắt — việc dở chạy tiếp'; keep.appendChild(kt)
+    var ks = document.createElement('small'); ks.textContent = 'Không hút thêm. Việc đang dở hoàn tất và vẫn mở PR.'; keep.appendChild(ks)
+    keep.addEventListener('click', function () {
+      var key = autonomyKey()
+      call('storage.get', { key: key }).then(function (rs) {
+        var prev = (rs && rs.value) || {}
+        var choice = auDisableChoice('keep', false)
+        return call('storage.set', { key: key, value: Object.assign({}, prev, choice) })
+      }).then(function () {
+        auSavedEnabled = false
+        auCloseOverlay()
+        var t = document.getElementById('autonomyToggle'); if (t) t.checked = false
+        var f = document.getElementById('autonomyFields'); if (f) f.style.display = 'none'
+        var hh = document.getElementById('autonomyHint'); if (hh) hh.textContent = 'đã lưu OFF — việc dở chạy tiếp'
+      }).catch(function () { auCloseOverlay() })
+    })
+    card.appendChild(keep)
+    var later = document.createElement('div'); later.className = 'au-m-actions'
+    later.appendChild(auModalBtn('Để nguyên', false, function () { auCloseOverlay() }))
+    card.appendChild(later)
+    auOpenOverlay()
+  }
   function fillRoomMeta() {
     var r = roomList.find(function (x) { return x.id === activeRoom })
     var m = (r && r.meta) || {}
