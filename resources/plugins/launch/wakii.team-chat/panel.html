@@ -1747,6 +1747,13 @@
   }
   var autonomyKey = function () { return 'team.chat.autonomy.' + activeRoom }
   var auSavedEnabled = false // enabled LƯU trong storage — mốc decide modal confirm
+  // dirty-guard (fix-autonomy-toggle 14/11): user đụng toggle/seg/input chưa lưu →
+  // fillAutonomy KHÔNG ghi đè; đổi room (key khác) hoặc lưu xong → fill lại bình thường
+  var auDirty = false
+  var auDirtyKey = null
+  function auMarkDirty() { auDirty = true; auDirtyKey = autonomyKey() }
+  function auClearDirty() { auDirty = false; auDirtyKey = null }
+  function auFillShouldSkip(dirty, dirtyKey, key) { return dirty === true && dirtyKey === key }
   function auSyncSeg() {
     var kind = document.getElementById('autonomyKind').value
     var seg = document.getElementById('auSeg'); if (!seg) return
@@ -1757,6 +1764,8 @@
   }
   function fillAutonomy() {
     var key = autonomyKey()
+    // dirty-guard: room này còn thay đổi chưa lưu → đừng đè mất state người dùng
+    if (auFillShouldSkip(auDirty, auDirtyKey, key)) return
     call('storage.get', { key: key }).then(function (rs) {
       // room có thể đã đổi trong lúc chờ — chỉ điền nếu vẫn là room lúc gọi
       if (autonomyKey() !== key) return
@@ -1775,6 +1784,7 @@
   }
   document.getElementById('autonomyToggle').addEventListener('change', function () {
     var on = this.checked
+    auMarkDirty()
     // HOI-20: bật lần đầu (trước đó chưa lưu ON) → modal cảnh báo scope, chưa
     // confirm không đụng gì; tắt khi còn việc chạy (slot có active > 0) → modal
     // chọn số phận việc dở. Slot chưa có field autonomy (slice main.mjs sau) →
@@ -1811,6 +1821,7 @@
       return call('storage.set', { key: autonomyKey(), value: s })
     }).then(function () {
       auSavedEnabled = on
+      auClearDirty()
       if (h) h.textContent = on ? 'đã lưu ON — worker poll lần tới (≤7 phút)' : 'đã lưu OFF — poll dừng'
       b.textContent = '✓'
       setTimeout(function () { b.textContent = '💾' }, 2000)
@@ -1864,6 +1875,12 @@
   }
   function auNeedsEnableConfirm(prevEnabled) { return prevEnabled !== true }
   function auNeedsDisableConfirm(active) { return parseInt(active, 10) > 0 }
+  function auEnableSettings(input) {
+    // payload lưu NGAY khi confirm modal Bật — luôn enabled=true bất chấp input,
+    // giữ lastSeenIssueAt từ prev (mốc dedupe chỉ tiến, không lùi)
+    var i = Object.assign({}, input || {}, { enabled: true })
+    return autonomySettingsFromInputs(i)
+  }
   function auDisableChoice(choice, hasStopSeam) {
     if (choice === 'keep') return { enabled: false, stopAll: false }
     if (choice === 'stop' && hasStopSeam === true) return { enabled: false, stopAll: true }
@@ -1959,11 +1976,16 @@
       ;(function (btn) {
         btn.addEventListener('click', function () {
           document.getElementById('autonomyKind').value = btn.getAttribute('data-kind')
+          auMarkDirty()
           auSyncSeg()
         })
       })(segBtns[si])
     }
   }
+  ;['autonomyProjectId', 'autonomyStateIds', 'autonomyMaxConcurrent'].forEach(function (id) {
+    var el = document.getElementById(id)
+    if (el && !el.__auDirtyBound) { el.addEventListener('input', auMarkDirty); el.__auDirtyBound = true }
+  })
   // ── 2 modal confirm (bật lần đầu / tắt giữa chừng) — overlay pattern #evLightbox.
   // DOM-safe: toàn bộ content qua createElement/textContent. ──
   function auOpenOverlay() { var o = document.getElementById('auOverlay'); if (o) o.classList.add('open') }
@@ -2004,10 +2026,29 @@
     }))
     acts.appendChild(auModalBtn('Bật autonomy', true, function () {
       auCloseOverlay()
-      var t = document.getElementById('autonomyToggle')
-      if (t) t.checked = true
-      var f = document.getElementById('autonomyFields'); if (f) f.style.display = 'block'
-      var hh = document.getElementById('autonomyHint'); if (hh) hh.textContent = 'bấm 💾 để lưu ON'
+      // fix-autonomy-toggle (14/11): lưu NGAY storage.set — toggle bấm là có
+      // tác dụng, không đợi bấm 💾 thứ hai (tránh fillAutonomy đọc storage cũ
+      // rồi gạt toggle về OFF "tự off")
+      var key = autonomyKey()
+      call('storage.get', { key: key }).then(function (rs) {
+        var value = auEnableSettings({
+          kind: document.getElementById('autonomyKind').value,
+          projectId: document.getElementById('autonomyProjectId').value,
+          stateIdsRaw: document.getElementById('autonomyStateIds').value,
+          maxConcurrent: document.getElementById('autonomyMaxConcurrent').value,
+          prev: (rs && rs.value) || {}
+        })
+        return call('storage.set', { key: key, value: value })
+      }).then(function () {
+        auSavedEnabled = true
+        auClearDirty()
+        var t = document.getElementById('autonomyToggle'); if (t) t.checked = true
+        var f = document.getElementById('autonomyFields'); if (f) f.style.display = 'block'
+        var hh = document.getElementById('autonomyHint'); if (hh) hh.textContent = 'đã lưu ON — worker poll lần tới (≤7 phút)'
+      }).catch(function () {
+        var t = document.getElementById('autonomyToggle'); if (t) t.checked = false
+        var hh = document.getElementById('autonomyHint'); if (hh) hh.textContent = 'lỗi lưu — thử lại'
+      })
     }))
     card.appendChild(acts)
     auOpenOverlay()
@@ -2034,6 +2075,7 @@
         return call('storage.set', { key: key, value: Object.assign({}, prev, choice) })
       }).then(function () {
         auSavedEnabled = false
+        auClearDirty()
         auCloseOverlay()
         var t = document.getElementById('autonomyToggle'); if (t) t.checked = false
         var f = document.getElementById('autonomyFields'); if (f) f.style.display = 'none'

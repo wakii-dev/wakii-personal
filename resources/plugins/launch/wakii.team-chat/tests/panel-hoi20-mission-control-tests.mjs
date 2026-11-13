@@ -101,6 +101,9 @@ const needEnable = new Function('return ' + extractFn('auNeedsEnableConfirm'))()
 const needDisable = new Function('return ' + extractFn('auNeedsDisableConfirm'))()
 const disableChoice = new Function('return ' + extractFn('auDisableChoice'))()
 const ticketRows = new Function('return ' + extractFn('auTicketRows'))()
+// fix-autonomy-toggle (14/11): enable-save + dirty-guard
+const enableSettings = new Function(extractFn('autonomySettingsFromInputs') + '; return ' + extractFn('auEnableSettings'))()
+const fillSkip = new Function('return ' + extractFn('auFillShouldSkip'))()
 
 // ── auBadgeClass — badge theo status ──
 t('auBadgeClass: status chuẩn → class riêng; lạ → queued (không inject class)', () => {
@@ -213,6 +216,34 @@ t('auTicketRows: blocked hiện attempts + nhãn cần bạn xem; title/identifi
   assert(all.includes('2'), 'thiếu attempts')
   assert(all.includes('cần bạn xem'), 'thiếu nhãn blocked: ' + all)
   assert(!rows.some(r => 'innerHTML' in r && r.innerHTML), 'không dùng innerHTML')
+})
+
+// ── fix-autonomy-toggle (CEO báo 14/11): bật xong tự off ──
+t('auEnableSettings: LUÔN enabled=true bất chấp input, giữ lastSeenIssueAt từ prev', () => {
+  eq(enableSettings({ enabled: false, kind: 'linear', projectId: ' p1 ', stateIdsRaw: 'a,b', maxConcurrent: '2' }).enabled, true)
+  const s = enableSettings({ kind: 'linear', projectId: 'p1', stateIdsRaw: 'a', maxConcurrent: 1, prev: { lastSeenIssueAt: '2026-11-14T00:00:00.000Z' } })
+  eq(s.enabled, true)
+  eq(s.lastSeenIssueAt, '2026-11-14T00:00:00.000Z')
+  eq(s.taskSource.projectId, 'p1')
+})
+
+t('auFillShouldSkip: dirty CÙNG room → skip fill; khác room hoặc sạch → fill', () => {
+  eq(fillSkip(true, 'team.chat.autonomy.orca', 'team.chat.autonomy.orca'), true)
+  eq(fillSkip(true, 'team.chat.autonomy.orca', 'team.chat.autonomy.dev'), false)
+  eq(fillSkip(false, null, 'team.chat.autonomy.orca'), false)
+  eq(fillSkip(undefined, undefined, 'k'), false)
+})
+
+t('confirm "Bật autonomy" lưu NGAY storage.set qua auEnableSettings (không đợi 💾 thứ hai)', () => {
+  const fn = extractFn('auShowEnableModal')
+  assert(fn.includes("call('storage.set'"), 'confirm phải gọi storage.set lưu ON ngay')
+  assert(fn.includes('auEnableSettings('), 'confirm phải dựng payload qua auEnableSettings')
+  assert(fn.includes('auSavedEnabled = true'), 'confirm phải cập nhật auSavedEnabled')
+})
+
+t('fillAutonomy có dirty-guard auFillShouldSkip (không ghi đè unsaved state)', () => {
+  const fn = extractFn('fillAutonomy')
+  assert(fn.includes('auFillShouldSkip('), 'fillAutonomy phải qua dirty-guard')
 })
 
 console.log(results.join('\n'))
