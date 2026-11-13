@@ -95,8 +95,29 @@ try:
     out = subprocess.run([orca, "terminal", "list", "--json"], capture_output=True, text=True, timeout=15).stdout
     live = {t.get("handle") for t in json.loads(out).get("result", {}).get("terminals", [])}
 except Exception: pass
+# B (CEO duyệt 13/11): ghế chỉ bị chiếm bởi dispatch liveness=live — pane của
+# dispatch settled (succeeded/failed, terminalState=retained) không tính, spawn
+# không từ chối oan. worker-list lỗi → giữ hành vi cũ (đếm pane vật lý).
+live_disp, known_disp = set(), set()
+try:
+    wl = subprocess.run([orca, "orchestration", "worker-list"], capture_output=True,
+                        text=True, encoding="utf-8", errors="replace", timeout=15).stdout
+    for ln in wl.splitlines():
+        if not ln.startswith('dispatchId='): continue
+        kv = dict(tok.split('=', 1) for tok in ln.split() if '=' in tok)
+        h = kv.get('terminal')
+        if h:
+            known_disp.add(h)
+            if kv.get('liveness') == 'live': live_disp.add(h)
+except Exception:
+    live_disp = known_disp = None
 if live is not None:
     workers = [(p, e) for p, e in workers if p in live]
+def seat_taken(p):
+    if known_disp is None or live is None: return True  # không biết trạng thái → hành vi cũ
+    return p not in known_disp or p in live_disp
+if live_disp is not None and live is not None:
+    workers = [(p, e) for p, e in workers if seat_taken(p)]
 workers.sort(key=lambda pe: pe[1].get("at", 0))  # thứ tự vào = thứ tự ghế
 cnt = len(workers)
 if cnt >= cap:

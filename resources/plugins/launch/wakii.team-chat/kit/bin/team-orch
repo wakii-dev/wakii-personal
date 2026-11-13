@@ -739,9 +739,29 @@ try:
 except Exception as e:
     sys.stderr.write(f"SEAT_CFG: DB REG đọc lỗi ({e!r}) — tính ghế chỉ theo terms\n")
     reg_panes = {}
+# B (CEO duyệt 13/11): ghế chỉ bị chiếm bởi dispatch liveness=live (working) —
+# pane của dispatch settled (succeeded/failed, terminalState=retained) KHÔNG tính,
+# tránh từ chối spawn oan khi grid chỉ còn pane retained idle. worker-list lỗi →
+# giữ hành vi cũ (đếm pane vật lý) — fail-open, không overspawn.
+live_terms, known_terms = set(), set()
+try:
+    wl = subprocess.run([orca, 'orchestration', 'worker-list'], capture_output=True,
+                        text=True, encoding="utf-8", errors="replace", timeout=15).stdout
+    for ln in wl.splitlines():
+        if not ln.startswith('dispatchId='): continue
+        kv = dict(tok.split('=', 1) for tok in ln.split() if '=' in tok)
+        h = kv.get('terminal')
+        if h:
+            known_terms.add(h)
+            if kv.get('liveness') == 'live': live_terms.add(h)
+except Exception:
+    live_terms = known_terms = None
+def seat_taken(p):
+    if known_terms is None: return True  # không biết trạng thái → hành vi cũ
+    return p not in known_terms or p in live_terms
 # thứ tự ghế: captain (1) → workers theo REG 'at' (2,3,4...) → ghost cuối
 room_panes = sorted(((at if isinstance(at, int) else 0, p) for p, at in reg_panes.items() if p in terms))
-seats = [p for _, p in room_panes if p != cap]
+seats = [p for _, p in room_panes if p != cap and seat_taken(p)]
 if cap in terms: seats = [cap] + seats
 # ghost cleanup: pane trong tab captain mà KHÔNG REG → đóng trước khi tính ghế
 cap_tab = terms.get(cap, {}).get('tabId')
@@ -1249,26 +1269,57 @@ PY
     # (succeeded/failed + terminalState=retained → worker-release đóng pane,
     # giữ output archive) rồi (2) prune REG entry pane chết (luồng reg-clean).
     # worker-release chỉ đụng terminal coordinator-owned — an toàn đa room.
+    # A (CEO duyệt 13/11): worker-release KHÔNG đóng pane external terminal
+    # (reason external_terminal, processAction none) → pane retained vô hạn, chiếm
+    # ghế grid. Sau release xong → `orca terminal close --terminal <handle>` pane
+    # thật; pane captain + dispatch live/ready không bao giờ bị đụng.
     CW_DRY=0
     while [ $# -gt 0 ]; do case "$1" in --dry-run) CW_DRY=1; shift ;; *) shift ;; esac; done
     LIST_RAW=$("$ORCA" orchestration worker-list 2>/dev/null | grep '^dispatchId=' || true)
-    RELEASED=0; KEPT=0
-    for d in $(echo "$LIST_RAW" | awk '
-      /state=(succeeded|failed)/ && /terminalState=retained/ {
-        for (i = 1; i <= NF; i++) if ($i ~ /^dispatchId=/) { sub(/^dispatchId=/, "", $i); print $i }
-      }'); do
+    RELEASED=0; KEPT=0; CLOSED=0
+    CAP_PANES=$(python3 - "$DB" <<'PY'
+import sqlite3, sys
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    print("\n".join(p for (p,) in db.execute("SELECT pane FROM workers WHERE name = 'captain' AND pane LIKE 'term_%'").fetchall()))
+except Exception: pass
+PY
+)
+    while IFS=$'\t' read -r d t; do
+      [ -n "$d" ] || continue
       if [ "$CW_DRY" = "1" ]; then
-        echo "cleanup-workers: [dry-run] sẽ release dispatch $d (settled, terminal retained)"
+        echo "cleanup-workers: [dry-run] sẽ release dispatch $d (settled, terminal retained)$( [ -n "$t" ] && printf ' + đóng pane %s' "$t" )"
         RELEASED=$((RELEASED + 1))
       else
         if OUT=$("$ORCA" orchestration worker-release --dispatch "$d" --json 2>&1); then
           echo "cleanup-workers: released $d"; RELEASED=$((RELEASED + 1))
+          # A: release không đóng pane external terminal → đóng pane thật.
+          # Guard: không có handle → bỏ qua; handle = pane captain → tuyệt đối giữ.
+          if [ -n "$t" ] && ! printf '%s\n' "$CAP_PANES" | grep -Fxq -- "$t"; then
+            if "$ORCA" terminal close --terminal "$t" --json > /dev/null 2>&1; then
+              echo "cleanup-workers: đóng pane $t"; CLOSED=$((CLOSED + 1))
+            else
+              echo "cleanup-workers: ⚠ đóng pane $t fail (pane có thể đã tắt) — bỏ qua"
+            fi
+          elif [ -n "$t" ]; then
+            echo "cleanup-workers: giữ pane $t (pane captain — không đụng)"
+          fi
         else
           echo "cleanup-workers: release $d fail — giữ nguyên: $(printf '%s' "$OUT" | tail -1)"
           KEPT=$((KEPT + 1))
         fi
       fi
-    done
+    done <<EOF2
+$(echo "$LIST_RAW" | awk '
+      /state=(succeeded|failed)/ && /terminalState=retained/ && $0 !~ /liveness=live/ {
+        d=""; t=""
+        for (i = 1; i <= NF; i++) {
+          if ($i ~ /^dispatchId=/) { sub(/^dispatchId=/, "", $i); d=$i }
+          if ($i ~ /^terminal=/)    { sub(/^terminal=/, "", $i); t=$i }
+        }
+        print d "\t" t
+      }')
+EOF2
     # 2) prune REG chết: release đóng pane → entry REG treo; same-fence reg-clean
     # (list rỗng/lỗi = HỦY, chống xoá nhầm entry sống).
     REG_RAW=$("$ORCA" terminal list --json 2>/dev/null)
@@ -1290,7 +1341,7 @@ PY
       reg_prune "$LIST_RAW"
     fi
     [ "$CW_DRY" = "1" ] && echo "cleanup-workers: [dry-run] tổng: sẽ release $RELEASED dispatch" \
-      || echo "cleanup-workers: xong — release $RELEASED dispatch, giữ $KEPT (release fail)"
+      || echo "cleanup-workers: xong — release $RELEASED dispatch, đóng $CLOSED pane, giữ $KEPT (release fail)"
     ;;
   register)
     # register --pane <handle> --name <n> --worktree <path> [--task --run --repo --room --provider --dispatch]
