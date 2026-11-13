@@ -425,9 +425,13 @@
         <option value="github-projects">GitHub Projects</option>
       </select>
       <div class="flabel">Project</div>
-      <input type="text" id="autonomyProjectId" maxlength="100" placeholder="Project ID (Linear: UUID project — dán từ settings)" style="font-family:ui-monospace,Menlo,monospace;font-size:12px" />
+      <div style="display:flex;gap:6px;align-items:center">
+        <select id="autonomyProjectId" style="flex:1;min-width:0;background:#17171b;border:1px solid #2b2b31;color:#e6e6e9;border-radius:8px;padding:7px 9px;font-size:13px"></select>
+        <button type="button" class="ibtn ghosty" id="auCatalogRefresh" title="Tải lại danh sách project + trạng thái từ task source">⟳</button>
+      </div>
+      <div class="hint" id="auCatalogHint" style="margin:2px 0 0">danh sách load từ task source — bấm ⟳ nếu vừa đổi nguồn</div>
       <div class="flabel">Trạng thái sẽ hút</div>
-      <input type="text" id="autonomyStateIds" maxlength="500" placeholder="State whitelist — id hoặc tên, phân cách phẩy (vd: Todo, Started). Rỗng = poll không fetch gì" style="font-family:ui-monospace,Menlo,monospace;font-size:12px" />
+      <select id="autonomyStateIds" multiple size="5" title="Giữ Cmd/Ctrl bấm chọn nhiều trạng thái" style="width:100%;background:#17171b;border:1px solid #2b2b31;color:#e6e6e9;border-radius:8px;padding:7px 9px;font-size:13px"></select>
       <div class="flabel">Song song tối đa</div>
       <select id="autonomyMaxConcurrent" style="background:#17171b;border:1px solid #2b2b31;color:#e6e6e9;border-radius:8px;padding:7px 9px;font-size:13px">
         <option value="1">1</option>
@@ -1355,6 +1359,13 @@
       stStrip.appendChild(auc)
     }
     renderMissionControl(st)
+    // HOI-20: catalog mới về trong tick — fill lại dropdown khi settings mở
+    // (dirty-guard trong fillAutonomy chặn đè input chưa lưu)
+    var catSig = JSON.stringify(st && st.catalog || null)
+    if (catSig !== auCatalogSig) {
+      auCatalogSig = catSig
+      if (settingsEl.classList.contains('open')) void fillAutonomy()
+    }
     // (c) Linear issue của room + state
     var lin = st.linear
     if (lin && lin.identifier) {
@@ -1746,6 +1757,49 @@
     return { on: on, active: on && !isNaN(active) && active > 0 ? active : 0, kind: a.kind || 'linear' }
   }
   var autonomyKey = function () { return 'team.chat.autonomy.' + activeRoom }
+  // ── HOI-20 dropdown catalog (spec hoi20-dropdown-catalog.md): project/states
+  // là SELECT load từ slot team.chat.roomStatus field catalog (main publish,
+  // throttle 30'). Value settings vẫn là ID THẬT — id cũ không có trong catalog
+  // được giữ nguyên option (không mất cấu hình). Helpers PURE test được. ──
+  var auCatalogSig = null
+  function auCatalogOf(st) {
+    var c = st && st.catalog && typeof st.catalog === 'object' ? st.catalog : null
+    var cap = function (a) {
+      var out = []
+      if (Array.isArray(a)) {
+        for (var i = 0; i < a.length; i++) {
+          var x = a[i]
+          if (x && typeof x === 'object' && x.id) out.push({ id: String(x.id), name: String(x.name || x.id) })
+        }
+      }
+      return out
+    }
+    if (!c) return { projects: [], states: [], fetchedAt: 0 }
+    return { projects: cap(c.projects), states: cap(c.states), fetchedAt: typeof c.fetchedAt === 'number' ? c.fetchedAt : 0 }
+  }
+  function auFillSelect(doc, sel, items, currentValues) {
+    // items [{id,name}] → options; id trong currentValues không có trong items
+    // → thêm option giữ nguyên id (normalize giữ id, không mất setting cũ).
+    // Trả về số option đang được chọn.
+    if (!sel) return 0
+    while (sel.firstChild) sel.removeChild(sel.firstChild)
+    var cur = Array.isArray(currentValues) ? currentValues.map(String) : []
+    var mk = function (value, label) {
+      var o = doc.createElement('option')
+      o.value = value; o.textContent = label
+      sel.appendChild(o)
+      return o
+    }
+    var ids = {}
+    for (var i = 0; i < items.length; i++) ids[items[i].id] = true
+    for (var j = 0; j < items.length; j++) mk(items[j].id, items[j].name)
+    for (var k = 0; k < cur.length; k++) if (cur[k] && !ids[cur[k]]) mk(cur[k], cur[k])
+    var n = 0
+    for (var x = 0; x < sel.options.length; x++) {
+      if (cur.indexOf(sel.options[x].value) >= 0) { sel.options[x].selected = true; n++ }
+    }
+    return n
+  }
   var auSavedEnabled = false // enabled LƯU trong storage — mốc decide modal confirm
   // dirty-guard (fix-autonomy-toggle 14/11): user đụng toggle/seg/input chưa lưu →
   // fillAutonomy KHÔNG ghi đè; đổi room (key khác) hoặc lưu xong → fill lại bình thường
@@ -1776,8 +1830,18 @@
       t.checked = s.enabled === true
       document.getElementById('autonomyKind').value = ts.kind || 'linear'
       auSyncSeg()
-      document.getElementById('autonomyProjectId').value = ts.projectId || ''
-      document.getElementById('autonomyStateIds').value = Array.isArray(ts.stateIds) ? ts.stateIds.join(', ') : ''
+      // dropdown project/states từ slot catalog (HOI-20): catalog rỗng → option
+      // placeholder "Đang tải…" nhưng vẫn giữ id đã lưu
+      var cat = auCatalogOf((window.roomStatus || {})[activeRoom])
+      auFillSelect(document, document.getElementById('autonomyProjectId'),
+        cat.projects.length ? cat.projects : [{ id: '', name: 'Đang tải danh sách… (bấm ⟳)' }],
+        ts.projectId ? [ts.projectId] : [])
+      auFillSelect(document, document.getElementById('autonomyStateIds'), cat.states,
+        Array.isArray(ts.stateIds) ? ts.stateIds : [])
+      var ch = document.getElementById('auCatalogHint')
+      if (ch) ch.textContent = cat.fetchedAt
+        ? ('danh sách load từ task source lúc ' + fmt(cat.fetchedAt) + (cat.lastError ? ' — lỗi gần nhất: ' + cat.lastError : ''))
+        : 'danh sách load từ task source — bấm ⟳ nếu vừa đổi nguồn'
       document.getElementById('autonomyMaxConcurrent').value = String(s.maxConcurrent || 1)
       var h = document.getElementById('autonomyHint'); if (h) h.textContent = 'đổi gì đó rồi bấm 💾'
     }).catch(function () {})
@@ -1810,11 +1874,16 @@
     // đọc settings cũ để giữ lastSeenIssueAt (mốc dedupe chỉ tiến, không lùi)
     call('storage.get', { key: autonomyKey() }).then(function (rs) {
       var prev = (rs && rs.value) || {}
+      var stateSel = document.getElementById('autonomyStateIds')
+      var picked = []
+      for (var i = 0; i < stateSel.options.length; i++) {
+        if (stateSel.options[i].selected && stateSel.options[i].value) picked.push(stateSel.options[i].value)
+      }
       var s = autonomySettingsFromInputs({
         enabled: on,
         kind: document.getElementById('autonomyKind').value,
         projectId: document.getElementById('autonomyProjectId').value,
-        stateIdsRaw: document.getElementById('autonomyStateIds').value,
+        stateIdsRaw: picked.join(', '),
         maxConcurrent: document.getElementById('autonomyMaxConcurrent').value,
         prev: prev
       })
@@ -1984,7 +2053,13 @@
   }
   ;['autonomyProjectId', 'autonomyStateIds', 'autonomyMaxConcurrent'].forEach(function (id) {
     var el = document.getElementById(id)
-    if (el && !el.__auDirtyBound) { el.addEventListener('input', auMarkDirty); el.__auDirtyBound = true }
+    if (el && !el.__auDirtyBound) { el.addEventListener('input', auMarkDirty); el.addEventListener('change', auMarkDirty); el.__auDirtyBound = true }
+  })
+  document.getElementById('auCatalogRefresh').addEventListener('click', function () {
+    // key điều khiển: main tick nhặt → force fetch catalog (bỏ qua TTL 30')
+    call('storage.set', { key: 'team.chat.autonomy.catalogReq', value: { at: Date.now(), room: activeRoom } }).catch(function () {})
+    var h = document.getElementById('auCatalogHint')
+    if (h) h.textContent = 'đã yêu cầu tải lại — worker nhặt trong tick sau'
   })
   // ── 2 modal confirm (bật lần đầu / tắt giữa chừng) — overlay pattern #evLightbox.
   // DOM-safe: toàn bộ content qua createElement/textContent. ──

@@ -66,7 +66,55 @@ function defaultRunComment(id, text) {
   })
 }
 
-export function createLinearSource({ runList = defaultRunList, runComment = defaultRunComment } = {}) {
+function defaultRunProjectList() {
+  return new Promise((resolve, reject) => {
+    execFile(process.env.ORCA_BIN || 'orca', ['linear', 'project', 'list', '--json'],
+      { encoding: 'utf8', timeout: 20_000 },
+      (e, stdout, stderr) => {
+        if (e) return reject(new Error('orca linear project list fail: ' + (String(stderr || '').trim().split('\n').filter(Boolean).pop() || e.message)))
+        try {
+          const payload = JSON.parse(stdout)
+          if (!payload || !payload.ok || !payload.result) return reject(new Error('orca linear project list: payload sai shape'))
+          resolve(payload)
+        } catch (pe) { reject(new Error('orca linear project list: JSON hỏng — ' + pe.message)) }
+      })
+  })
+}
+
+function defaultRunTeamStates(teamKey) {
+  return new Promise((resolve, reject) => {
+    execFile(process.env.ORCA_BIN || 'orca', ['linear', 'team', 'states', '--json', '--team', String(teamKey)],
+      { encoding: 'utf8', timeout: 20_000 },
+      (e, stdout, stderr) => {
+        if (e) return reject(new Error('orca linear team states fail: ' + (String(stderr || '').trim().split('\n').filter(Boolean).pop() || e.message)))
+        try {
+          const payload = JSON.parse(stdout)
+          if (!payload || !payload.ok || !payload.result) return reject(new Error('orca linear team states: payload sai shape'))
+          resolve(payload)
+        } catch (pe) { reject(new Error('orca linear team states: JSON hỏng — ' + pe.message)) }
+      })
+  })
+}
+
+// Pure — CLI output → shape catalog slot (team.chat.roomStatus field catalog).
+// Chỉ giữ {id,name}; item thiếu id/name bị bỏ. fetchedAt thiếu → 0.
+export function normalizeCatalog(rawProjects, rawStates, fetchedAt) {
+  const cap = (arr) => {
+    const out = []
+    for (const x of Array.isArray(arr) ? arr : []) {
+      if (!x || typeof x !== 'object' || !x.id || typeof x.name !== 'string') continue
+      out.push({ id: String(x.id), name: x.name })
+    }
+    return out
+  }
+  return {
+    projects: cap(rawProjects),
+    states: cap(rawStates),
+    fetchedAt: typeof fetchedAt === 'number' ? fetchedAt : 0,
+  }
+}
+
+export function createLinearSource({ runList = defaultRunList, runComment = defaultRunComment, runProjectList = defaultRunProjectList, runTeamStates = defaultRunTeamStates } = {}) {
   return {
     kind: LINEAR_KIND,
     async fetchIssues({ projectId, stateIds, updatedSince }) {
@@ -77,6 +125,34 @@ export function createLinearSource({ runList = defaultRunList, runComment = defa
     async comment(id, text) {
       if (!id || typeof text !== 'string' || !text.trim()) throw new Error('linear comment: thiếu issueId hoặc text rỗng')
       return runComment(id, text)
+    },
+    // HOI-20 dropdown catalog: đọc thuần catalog nguồn (panel sandbox không gọi
+    // Linear được — main.mjs fetch rồi publish slot team.chat.roomStatus field
+    // catalog, throttle 30' tránh đập rate-limit).
+    async listProjects() {
+      const payload = await runProjectList()
+      const rs = payload.result || {}
+      const out = []
+      for (const p of Array.isArray(rs.projects) ? rs.projects : []) {
+        if (!p || !p.id) continue
+        out.push({
+          id: String(p.id),
+          name: String(p.name || p.id),
+          teamKeys: (Array.isArray(p.teams) ? p.teams : []).map((x) => (x && x.key) ? String(x.key) : '').filter(Boolean),
+        })
+      }
+      return out
+    },
+    async listStates(teamKey) {
+      if (!teamKey) return []
+      const payload = await runTeamStates(teamKey)
+      const rs = payload.result || {}
+      const out = []
+      for (const s of Array.isArray(rs.states) ? rs.states : []) {
+        if (!s || !s.id) continue
+        out.push({ id: String(s.id), name: String(s.name || s.id) })
+      }
+      return out
     },
   }
 }

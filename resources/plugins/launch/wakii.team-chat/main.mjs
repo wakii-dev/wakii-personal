@@ -29,7 +29,7 @@ import { withTeamDb, loadRoomsDb, saveRoomsDb, loadWorkersDb, saveWorkersDb, del
 import { createWake } from './lib/wake.mjs'
 import { readAutonomySettings, writeAutonomySettings } from './lib/autonomy-settings.mjs'
 import { createAutonomyPoll } from './lib/autonomy-poll.mjs'
-import { createLinearSource } from './lib/task-source/linear.mjs'
+import { createLinearSource, normalizeCatalog } from './lib/task-source/linear.mjs'
 import { autonomyPolicyText, ticketRoomMessage } from './lib/autonomy-captain.mjs'
 import { pollPrStates, buildPrCommentText } from './lib/autonomy-pr.mjs'
 import { createSupervisor } from './lib/supervisor.mjs'
@@ -386,6 +386,37 @@ export default function activate(orca) {
     counter.n++
     return { text: node.text, depth: node.depth, children: (node.children || []).map((c) => capMindmapTree(c, counter)).filter(Boolean) }
   }
+  // HOI-20 dropdown catalog (spec hoi20-dropdown-catalog.md): panel sandbox
+  // không gọi Linear được — main fetch project list + team states (adapter CLI
+  // thật) throttle 30' (rate-limit) hoặc force qua key team.chat.autonomy.catalogReq,
+  // rồi attach field catalog vào slot team.chat.roomStatus từng room. Lỗi fetch
+  // → giữ catalog cũ + lastError, không crash.
+  const CATALOG_TTL = 30 * 60_000
+  const catalogState = { data: null, at: 0, reqAt: 0, fetching: false }
+  const publishAutonomyCatalog = async () => {
+    const req = await orca.host.call('storage.get', { key: 'team.chat.autonomy.catalogReq' }).catch(() => null)
+    const reqVal = req && req.value && typeof req.value === 'object' ? req.value : null
+    const force = !!(reqVal && reqVal.at && reqVal.at !== catalogState.reqAt)
+    if (force) catalogState.reqAt = reqVal.at
+    const fresh = catalogState.data && catalogState.data.lastError == null && (Date.now() - catalogState.at) < CATALOG_TTL
+    if (!force && fresh) return
+    if (catalogState.fetching) return
+    catalogState.fetching = true
+    try {
+      const projects = await autonomyAdapters.linear.listProjects()
+      const teamKey = projects[0] && projects[0].teamKeys && projects[0].teamKeys[0] ? projects[0].teamKeys[0] : ''
+      const states = await autonomyAdapters.linear.listStates(teamKey)
+      catalogState.data = normalizeCatalog(projects, states, Date.now())
+      catalogState.at = Date.now()
+      await orca.host.call('storage.set', { key: 'team.chat.autonomy.catalogReq', value: null }).catch(() => {})
+    } catch (e) {
+      orca.log('[autonomy-catalog] fetch lỗi: ' + ((e && e.message) || e))
+      // giữ catalog cũ — chỉ gắn lastError (panel hiện kèm thời điểm fetch)
+      const prev = catalogState.data || { projects: [], states: [], fetchedAt: 0 }
+      catalogState.data = { ...prev, lastError: String((e && e.message) || e) }
+      catalogState.at = Date.now() // chặn fetch-storm mỗi tick khi CLI lỗi
+    } finally { catalogState.fetching = false }
+  }
   const publishRoomStatus = async (roomSet, roomsReg) => {
     const byRoom = {}
     // Nguồn passthrough đọc 1 lần mỗi tick: allowlist override runtime hoặc mặc định; cache raw theo path đã resolve.
@@ -425,7 +456,10 @@ export default function activate(orca) {
       // (f) passthrough allowlist (CEO duyệt mục 2): field object từ nguồn cấu
       // hình merge thẳng vào slot — mặc định room-info/<room>.json field release.
       const pass = roomStatusPassthrough(allow, r, readRaw, chatDir)
-      if (lin || mm || tcGate || pass) byRoom[r] = { linear: lin, mindmap: mm, tcGate: tcGate, ...pass }
+      // (g) HOI-20 catalog: field catalog (workspace-wide) attach mọi room —
+      // panel dropdown project/states đọc từ đây.
+      const cat = catalogState.data && typeof catalogState.data === 'object' ? catalogState.data : null
+      if (lin || mm || tcGate || pass || cat) byRoom[r] = { linear: lin, mindmap: mm, tcGate: tcGate, ...pass, ...(cat ? { catalog: cat } : {}) }
     }
     const sig = JSON.stringify(byRoom)
     if (sig !== roomStatusState.lastSig) {
@@ -773,6 +807,7 @@ export default function activate(orca) {
         const sig = JSON.stringify(byRoom)
         if (sig !== lastCaptainSig) { lastCaptainSig = sig; await orca.host.call('storage.set', { key: 'team.chat.captain', value: byRoom }).catch(() => {}) }
         void publishRoomInfo(roomSet).catch((e) => orca.log('[room-info] lỗi: ' + ((e && e.message) || e)))
+        void publishAutonomyCatalog().catch((e) => orca.log('[autonomy-catalog] lỗi tick: ' + ((e && e.message) || e)))
         void publishRoomStatus(roomSet, roomsReg).catch((e) => orca.log('[room-status] lỗi: ' + ((e && e.message) || e)))
         // AUTONOMY poll (slice 2): roomSet có sẵn từ captain-status — poll tự
         // throttle 7' nên gọi mỗi tick là rẻ; lỗi đã bắt trong pollTick.
