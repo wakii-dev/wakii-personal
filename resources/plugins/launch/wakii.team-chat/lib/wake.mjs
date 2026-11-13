@@ -1,5 +1,9 @@
 // Wake Captain — CHỈ thủ công (CEO 11/11: gỡ auto-wake theo tin + supervisor
 // respawn). Điểm vào duy nhất: 🔔 panel (main captainCmd).
+// AUTONOMY slice 2 (spec 2026-11-13-autonomy-linear-pr.md mục 4): wakeRoomCaptain
+// được gọi lại TỰ ĐỘNG từ poll loop (main.mjs autonomyPoll) — CHỈ khi room có
+// settings autonomy enabled=true; toggle OFF → không đường nào gọi wake. In-flight
+// set dưới đây vẫn chống spawn trùng cho cả 2 đường.
 // Layer: cli-bin + bus + team-db ← wake (registry inject qua deps) — cấm import lên.
 import { execFile as execFileCb } from 'node:child_process'
 import { join } from 'node:path'

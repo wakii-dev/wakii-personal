@@ -25,8 +25,11 @@ import { claudeRoot, resolveClaudePath } from './lib/claude-root.mjs'
 import { linearState } from './kit/lib/linear-state.mjs'
 import { parseMindmap } from './kit/lib/mindmap-parse.mjs'
 import { createRegistry } from './lib/registry.mjs'
-import { withTeamDb, loadRoomsDb, saveRoomsDb, loadWorkersDb, saveWorkersDb, deleteRoomMessages, ensureRoom, insertMessage, setTeamDbLogger, defaultDbPath } from './lib/team-db.mjs'
+import { withTeamDb, loadRoomsDb, saveRoomsDb, loadWorkersDb, saveWorkersDb, deleteRoomMessages, ensureRoom, insertMessage, setTeamDbLogger, defaultDbPath, insertTicket, listActiveTickets } from './lib/team-db.mjs'
 import { createWake } from './lib/wake.mjs'
+import { readAutonomySettings, writeAutonomySettings } from './lib/autonomy-settings.mjs'
+import { createAutonomyPoll } from './lib/autonomy-poll.mjs'
+import { createLinearSource } from './lib/task-source/linear.mjs'
 import { createSupervisor } from './lib/supervisor.mjs'
 import { createRouter } from './lib/router.mjs'
 import { setKitGuardLogger } from './lib/kit-bins.mjs'
@@ -192,6 +195,35 @@ export default function activate(orca) {
   const { wakeCaptainFor } = createWake(orca, { resolveRoomWorktree, invalidateAliveCache })
   const { captainSupervisor, watchWorkers } = createSupervisor(orca, { appendLine })
   const { captainAck, captainRoute } = createRouter(orca, { appendLine, captainEntries, livePanes })
+
+  // AUTONOMY slice 2 (spec docs/superpowers/specs/2026-11-13-autonomy-linear-pr.md
+  // mục 4): poll task source trong tick() có sẵn dưới đây — KHÔNG cron, KHÔNG
+  // process mới. Throttle 7' toàn cục (rate-limit Linear free 250 — policy
+  // STANDING); enabled=false → tick trả ngay, zero work (S5). Auto-wake qua
+  // wakeCaptainFor chỉ chạy khi room enabled=true (guard đầu pollTick) — re-open
+  // có giới hạn của auto-wake theo ruling CEO 11/11, không mở cơ chế mới.
+  // Provider-agnostic: adapter chọn theo settings.taskSource.kind — slice 2 chỉ
+  // wire 'linear'; kind lạ → room bị bỏ qua (log), Jira/GitHub cắm sau (mục 11).
+  const autonomyAdapters = { linear: createLinearSource() }
+  const autonomyPoll = createAutonomyPoll({
+    readSettings: (room) => readAutonomySettings(orca.host, room),
+    fetchIssues: ({ taskSource, updatedSince }) => {
+      const adapter = autonomyAdapters[taskSource.kind]
+      if (!adapter) throw new Error('taskSource.kind chưa hỗ trợ: ' + taskSource.kind)
+      return adapter.fetchIssues({ projectId: taskSource.projectId, stateIds: taskSource.stateIds, updatedSince })
+    },
+    enqueue: ({ room, provider, issue }) => withTeamDb((db) => {
+      ensureRoom(db, room) // tickets.room REFERENCES rooms(id) — room lạ vẫn chèn được
+      return insertTicket(db, {
+        room, provider, issueId: issue.issueId,
+        identifier: issue.identifier, title: issue.title,
+      })
+    }),
+    countActive: (room) => { let n = 0; withTeamDb((db) => { n = listActiveTickets(db, room).length }); return n },
+    writeSettings: (room, s) => writeAutonomySettings(orca.host, room, s),
+    wake: (room) => wakeCaptainFor(room).then(() => {}),
+    log: (m) => orca.log('[autonomy] ' + m),
+  })
 
   const consumeOwnerSlot = createOwnerSendGate({ dupWindowMs: 3000 })
   let lastTailLen = -1
@@ -694,6 +726,9 @@ export default function activate(orca) {
         if (sig !== lastCaptainSig) { lastCaptainSig = sig; await orca.host.call('storage.set', { key: 'team.chat.captain', value: byRoom }).catch(() => {}) }
         void publishRoomInfo(roomSet).catch((e) => orca.log('[room-info] lỗi: ' + ((e && e.message) || e)))
         void publishRoomStatus(roomSet, roomsReg).catch((e) => orca.log('[room-status] lỗi: ' + ((e && e.message) || e)))
+        // AUTONOMY poll (slice 2): roomSet có sẵn từ captain-status — poll tự
+        // throttle 7' nên gọi mỗi tick là rẻ; lỗi đã bắt trong pollTick.
+        void autonomyPoll.pollTick(roomSet).catch((e) => orca.log('[autonomy] lỗi tick: ' + ((e && e.message) || e)))
       } catch (e) { orca.log('[captain-status] lỗi: ' + (e && e.message || e)) }
       void mirrorRoster()
       // Router Captain: quét tin mới từ outside (owner/@captain) kể từ lần trước.

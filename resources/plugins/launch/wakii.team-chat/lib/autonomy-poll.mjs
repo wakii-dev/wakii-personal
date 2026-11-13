@@ -1,0 +1,82 @@
+// AUTONOMY poll loop (spec docs/superpowers/specs/2026-11-13-autonomy-linear-pr.md
+// mục 4, slice 2): hook vào tick() 2s có sẵn của plugin — KHÔNG cron, KHÔNG
+// process mới. Throttle nội bộ 7 phút (dải 5–10', rate-limit Linear free 250 —
+// policy STANDING linear-rate-limit-policy), throttle TOÀN CỤC (mọi room chung
+// 1 mốc — 1 fetch thật/tick dù nhiều room enabled). enabled=false → tick trả
+// ngay, zero work (S5). Fail-safe: lỗi Linear → skip tick đó + log, KHÔNG crash
+// loop. Provider-agnostic: fetchIssues/enqueue nhận taskSource từ settings;
+// chỉ seam 'linear' được wire ở main.mjs (mục 11).
+// Reset timer khi toggle bật: throttle toàn cục không per-room — room bật mới
+// chờ tối đa 1 chu kỳ 7', chấp nhận (pilot 1 room; per-room reset là slice sau
+// nếu pilot cần).
+export function createAutonomyPoll({
+  readSettings,   // async (room) => normalized settings (autonomy-settings.mjs)
+  fetchIssues,    // async ({ room, taskSource, updatedSince }) => [{issueId, identifier, title, updatedAt, stateId}]
+  enqueue,        // async ({ room, provider, issue }) => ticket | null (null = trùng, dedupe)
+  countActive,    // async (room) => số ticket chưa terminal (maxConcurrent)
+  writeSettings,  // async (room, settings) => void — persist lastSeenIssueAt
+  wake,           // async (room) => void — wake captain (wake.mjs có sẵn)
+  now = Date.now,
+  pollIntervalMs = 7 * 60_000,
+  log = () => {},
+}) {
+  let lastPollAt = 0
+  const pollTick = async (rooms) => {
+    const roomList = [...(rooms || [])]
+    if (!roomList.length) return { fetched: 0, newTickets: 0 }
+    // enabled=false → zero work: không fetch, không enqueue, không đụng throttle.
+    const active = []
+    for (const room of roomList) {
+      const s = await readSettings(room)
+      if (s && s.enabled === true && s.taskSource && s.taskSource.projectId
+          && Array.isArray(s.taskSource.stateIds) && s.taskSource.stateIds.length > 0) {
+        active.push({ room, settings: s })
+      }
+    }
+    if (!active.length) return { fetched: 0, newTickets: 0 }
+    if (now() - lastPollAt < pollIntervalMs) return { fetched: 0, newTickets: 0, throttled: true }
+    lastPollAt = now()
+    let totalFetched = 0
+    let totalNew = 0
+    for (const { room, settings } of active) {
+      try {
+        // maxConcurrent chạm → không enqueue thêm (queue; poll sau thử lại).
+        const activeN = await countActive(room)
+        if (activeN >= settings.maxConcurrent) {
+          log('[autonomy] room #' + room + ' đầy (' + activeN + '/' + settings.maxConcurrent + ' active) — bỏ qua tick này')
+          continue
+        }
+        const issues = await fetchIssues({
+          room,
+          taskSource: settings.taskSource,
+          updatedSince: settings.lastSeenIssueAt,
+        })
+        totalFetched += issues.length
+        let newest = settings.lastSeenIssueAt
+        let inserted = 0
+        for (const issue of issues) {
+          const t = await enqueue({ room, provider: settings.taskSource.kind, issue })
+          if (t) inserted++
+          // mốc chỉ tiến, không lùi (chống re-fetch issue cũ sau restart).
+          if (issue.updatedAt && (!newest || Date.parse(issue.updatedAt) > Date.parse(newest))) {
+            newest = issue.updatedAt
+          }
+        }
+        if (newest !== settings.lastSeenIssueAt) {
+          await writeSettings(room, { ...settings, lastSeenIssueAt: newest })
+          log('[autonomy] room #' + room + ' lastSeenIssueAt → ' + newest)
+        }
+        totalNew += inserted
+        if (inserted > 0) {
+          log('[autonomy] room #' + room + ': ' + inserted + ' ticket mới — wake captain')
+          await wake(room) // đúng 1 lần/tick có ticket mới (không per-ticket)
+        }
+      } catch (e) {
+        // Lỗi task source (rate-limit, auth, JSON hỏng…) → skip tick đó.
+        log('[autonomy] room #' + room + ' fetch lỗi: ' + ((e && e.message) || e))
+      }
+    }
+    return { fetched: totalFetched, newTickets: totalNew }
+  }
+  return { pollTick }
+}

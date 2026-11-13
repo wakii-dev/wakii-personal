@@ -1,0 +1,291 @@
+// Slice 2 AUTONOMY (spec docs/superpowers/specs/2026-11-13-autonomy-linear-pr.md
+// mục 4): poll loop trong tick có sẵn — throttle 7', dedupe qua tickets, wake
+// captain khi issue mới. Test mock toàn bộ seams (settings/fetch/enqueue/wake)
+// — KHÔNG gọi mạng thật, KHÔNG đụng DB thật.
+import { describe, expect, it } from 'vitest'
+import { createAutonomyPoll } from './autonomy-poll.mjs'
+import { filterLinearIssues } from './task-source/linear.mjs'
+
+// Linear list JSON tĩnh (shape thật của `orca linear list --json`).
+const STATIC_LINEAR_JSON = {
+  ok: true,
+  result: {
+    issues: [
+      {
+        id: 'i-1', identifier: 'WAK-101', title: 'Issue một',
+        updatedAt: '2026-11-13T10:00:00.000Z',
+        state: { id: 'st-todo', name: 'Todo', type: 'unstarted' },
+        project: { id: 'proj-a', name: 'A' },
+      },
+      {
+        id: 'i-2', identifier: 'WAK-102', title: 'Issue hai',
+        updatedAt: '2026-11-13T11:00:00.000Z',
+        state: { id: 'st-started', name: 'Started', type: 'started' },
+        project: { id: 'proj-a', name: 'A' },
+      },
+      {
+        id: 'i-3', identifier: 'WAK-103', title: 'Ngoài project',
+        updatedAt: '2026-11-13T12:00:00.000Z',
+        state: { id: 'st-todo', name: 'Todo', type: 'unstarted' },
+        project: { id: 'proj-b', name: 'B' },
+      },
+    ],
+  },
+}
+
+function makeHarness({ nowMs = 1_700_000_000_000, pollIntervalMs = 7 * 60_000, settingsByRoom } = {}) {
+  let t = nowMs
+  const calls = { fetch: 0, wake: [], writes: {}, enqueued: [], logs: [] }
+  const ticketsByKey = new Map() // provider|issueId → ticket (dedupe như UNIQUE index)
+  const settings = settingsByRoom || {
+    orca: {
+      enabled: true,
+      taskSource: { kind: 'linear', projectId: 'proj-a', stateIds: ['st-todo', 'Todo'] },
+      maxConcurrent: 1,
+      lastSeenIssueAt: null,
+    },
+  }
+  const poll = createAutonomyPoll({
+    readSettings: async (room) => settings[room] || { enabled: false },
+    fetchIssues: async ({ taskSource, updatedSince }) => {
+      calls.fetch++
+      return filterLinearIssues(STATIC_LINEAR_JSON.result.issues, {
+        projectId: taskSource.projectId, stateIds: taskSource.stateIds, updatedSince,
+      })
+    },
+    enqueue: async ({ room, provider, issue }) => {
+      const key = provider + '|' + issue.issueId
+      if (ticketsByKey.has(key)) return null
+      const ticket = { id: 'tk-' + issue.issueId, room, provider, issueId: issue.issueId, status: 'queued' }
+      ticketsByKey.set(key, ticket)
+      calls.enqueued.push(ticket)
+      return ticket
+    },
+    countActive: async () => 0,
+    writeSettings: async (room, s) => { settings[room] = s; calls.writes[room] = s },
+    wake: async (room) => { calls.wake.push(room) },
+    now: () => t,
+    pollIntervalMs,
+    log: (m) => calls.logs.push(m),
+  })
+  return {
+    poll, settings, calls, ticketsByKey,
+    advance: (ms) => { t += ms },
+  }
+}
+
+describe('autonomy poll — enabled=false', () => {
+  it('tick với enabled=false → 0 fetch, 0 enqueue, 0 wake', async () => {
+    const h = makeHarness({ settingsByRoom: { orca: { enabled: false } } })
+    const r = await h.poll.pollTick(['orca'])
+    expect(h.calls.fetch).toBe(0)
+    expect(h.calls.enqueued).toHaveLength(0)
+    expect(h.calls.wake).toHaveLength(0)
+    expect(r.fetched).toBe(0)
+  })
+
+  it('room không có settings → inert (không fetch)', async () => {
+    const h = makeHarness({ settingsByRoom: {} })
+    await h.poll.pollTick(['general', 'orca'])
+    expect(h.calls.fetch).toBe(0)
+  })
+
+  it('enabled nhưng thiếu projectId hoặc stateIds → không fetch', async () => {
+    const h = makeHarness({ settingsByRoom: {
+      orca: { enabled: true, taskSource: { kind: 'linear', projectId: '', stateIds: [] } },
+    } })
+    await h.poll.pollTick(['orca'])
+    expect(h.calls.fetch).toBe(0)
+  })
+})
+
+describe('autonomy poll — dedupe + enqueue', () => {
+  it('3 tick liên tiếp cùng issue → đúng 1 ticket (dedupe qua unique)', async () => {
+    const h = makeHarness()
+    await h.poll.pollTick(['orca'])
+    h.advance(10 * 60_000)
+    await h.poll.pollTick(['orca'])
+    h.advance(10 * 60_000)
+    await h.poll.pollTick(['orca'])
+    // i-1 (Todo) khớp whitelist + project A; i-2 Started không khớp stateIds.
+    expect(h.calls.enqueued).toHaveLength(1)
+    expect(h.calls.enqueued[0].issueId).toBe('i-1')
+    expect(h.ticketsByKey.size).toBe(1)
+  })
+
+  it('issue ngoài stateIds whitelist → 0 ticket', async () => {
+    const h = makeHarness({ settingsByRoom: {
+      orca: {
+        enabled: true,
+        taskSource: { kind: 'linear', projectId: 'proj-a', stateIds: ['Blocked'] },
+        maxConcurrent: 1, lastSeenIssueAt: null,
+      },
+    } })
+    await h.poll.pollTick(['orca'])
+    expect(h.calls.enqueued).toHaveLength(0)
+  })
+
+  it('enqueue nhận provider theo taskSource.kind (seam provider-agnostic)', async () => {
+    const h = makeHarness()
+    await h.poll.pollTick(['orca'])
+    expect(h.calls.enqueued[0].provider).toBe('linear')
+  })
+
+  it('2 issue mới cùng tick → wake đúng 1 lần cho room', async () => {
+    const h = makeHarness({ settingsByRoom: {
+      orca: {
+        enabled: true,
+        taskSource: { kind: 'linear', projectId: 'proj-a', stateIds: ['st-todo', 'st-started'] },
+        maxConcurrent: 2, lastSeenIssueAt: null,
+      },
+    } })
+    await h.poll.pollTick(['orca'])
+    expect(h.calls.enqueued).toHaveLength(2)
+    expect(h.calls.wake).toEqual(['orca'])
+  })
+
+  it('lastSeenIssueAt chỉ tiến — tick sau fetch từ mốc mới', async () => {
+    const h = makeHarness({ settingsByRoom: {
+      orca: {
+        enabled: true,
+        taskSource: { kind: 'linear', projectId: 'proj-a', stateIds: ['st-todo', 'st-started'] },
+        maxConcurrent: 2, lastSeenIssueAt: null,
+      },
+    } })
+    await h.poll.pollTick(['orca'])
+    const seen = h.settings.orca.lastSeenIssueAt
+    expect(seen).toBe('2026-11-13T11:00:00.000Z') // max updatedAt của issue fetch được
+    h.advance(10 * 60_000)
+    await h.poll.pollTick(['orca'])
+    // Mốc đã tiến — re-fetch không thấy issue nào mới (cùng JSON tĩnh).
+    expect(h.calls.enqueued).toHaveLength(2)
+    expect(h.settings.orca.lastSeenIssueAt).toBe('2026-11-13T11:00:00.000Z')
+  })
+
+  it('lastSeenIssueAt không lùi khi fetch rỗng', async () => {
+    const h = makeHarness()
+    await h.poll.pollTick(['orca'])
+    const seen = h.settings.orca.lastSeenIssueAt
+    h.advance(10 * 60_000)
+    await h.poll.pollTick(['orca']) // tick 2: mọi issue <= mốc → fetch rỗng
+    expect(h.settings.orca.lastSeenIssueAt).toBe(seen)
+  })
+})
+
+describe('autonomy poll — throttle', () => {
+  it('2 tick cách 2s → chỉ 1 lần fetch thật', async () => {
+    const h = makeHarness()
+    await h.poll.pollTick(['orca'])
+    h.advance(2_000)
+    await h.poll.pollTick(['orca'])
+    expect(h.calls.fetch).toBe(1)
+  })
+
+  it('tick kế sau pollIntervalMs → fetch lại', async () => {
+    const h = makeHarness()
+    await h.poll.pollTick(['orca'])
+    h.advance(7 * 60_000 + 1_000)
+    await h.poll.pollTick(['orca'])
+    expect(h.calls.fetch).toBe(2)
+  })
+
+  it('tick khi không room enabled KHÔNG tiêu throttle', async () => {
+    const h = makeHarness({ settingsByRoom: {} })
+    await h.poll.pollTick(['general'])
+    h.advance(1_000)
+    // bật settings giữa chừng — tick sau phải fetch được ngay
+    h.settings.orca = {
+      enabled: true,
+      taskSource: { kind: 'linear', projectId: 'proj-a', stateIds: ['st-todo'] },
+      maxConcurrent: 1, lastSeenIssueAt: null,
+    }
+    await h.poll.pollTick(['orca'])
+    expect(h.calls.fetch).toBe(1)
+  })
+})
+
+describe('autonomy poll — fail an toàn', () => {
+  it('fetch lỗi → pollTick không throw, skip room, lastSeen không đổi', async () => {
+    const t = { v: 1_700_000_000_000 }
+    const calls2 = { logs: [], writes: 0, wake: 0 }
+    const poll2 = createAutonomyPoll({
+      readSettings: async () => ({
+        enabled: true,
+        taskSource: { kind: 'linear', projectId: 'proj-a', stateIds: ['st-todo'] },
+        maxConcurrent: 1, lastSeenIssueAt: null,
+      }),
+      fetchIssues: async () => { throw new Error('linear down') },
+      enqueue: async () => { throw new Error('không được gọi') },
+      countActive: async () => 0,
+      writeSettings: async () => { calls2.writes++ },
+      wake: async () => { calls2.wake++ },
+      now: () => t.v,
+      pollIntervalMs: 60_000,
+      log: (m) => calls2.logs.push(m),
+    })
+    await expect(poll2.pollTick(['orca'])).resolves.toBeTruthy()
+    expect(calls2.writes).toBe(0)
+    expect(calls2.wake).toBe(0)
+    expect(calls2.logs.some((l) => l.includes('linear down'))).toBe(true)
+  })
+
+  it('maxConcurrent chạm → không enqueue thêm (queue, không bỏ qua room)', async () => {
+    const t = { v: 1_700_000_000_000 }
+    const poll3 = createAutonomyPoll({
+      readSettings: async () => ({
+        enabled: true,
+        taskSource: { kind: 'linear', projectId: 'proj-a', stateIds: ['st-todo'] },
+        maxConcurrent: 1, lastSeenIssueAt: null,
+      }),
+      fetchIssues: async () => [{ issueId: 'i-9', identifier: 'WAK-9', title: 'x', updatedAt: '2026-11-13T09:00:00.000Z', stateId: 'st-todo' }],
+      enqueue: async () => { throw new Error('không được gọi khi đầy') },
+      countActive: async () => 1, // đã có 1 ticket active = maxConcurrent
+      writeSettings: async () => {},
+      wake: async () => {},
+      now: () => t.v,
+      pollIntervalMs: 60_000,
+      log: () => {},
+    })
+    await expect(poll3.pollTick(['orca'])).resolves.toBeTruthy()
+  })
+})
+
+describe('filterLinearIssues — adapter linear (JSON tĩnh)', () => {
+  it('giữ issue đúng project + đúng state (khớp state.id hoặc state.name)', () => {
+    const out = filterLinearIssues(STATIC_LINEAR_JSON.result.issues, {
+      projectId: 'proj-a', stateIds: ['st-todo', 'Todo'], updatedSince: null,
+    })
+    expect(out.map((i) => i.identifier)).toEqual(['WAK-101'])
+  })
+
+  it('loại issue ngoài project + issue không project', () => {
+    const issues = [
+      ...STATIC_LINEAR_JSON.result.issues,
+      { id: 'i-4', identifier: 'WAK-104', title: 'Không project', updatedAt: '2026-11-13T13:00:00.000Z', state: { id: 'st-todo', name: 'Todo' }, project: null },
+    ]
+    const out = filterLinearIssues(issues, { projectId: 'proj-a', stateIds: ['st-todo'], updatedSince: null })
+    expect(out.map((i) => i.issueId)).toEqual(['i-1'])
+  })
+
+  it('lọc updatedAt > updatedSince (chỉ issue mới hơn mốc)', () => {
+    const out = filterLinearIssues(STATIC_LINEAR_JSON.result.issues, {
+      projectId: null, stateIds: null, updatedSince: '2026-11-13T10:30:00.000Z',
+    })
+    // i-1 đúng bằng mốc → loại (chỉ xét >); i-2, i-3 mới hơn → giữ
+    expect(out.map((i) => i.identifier)).toEqual(['WAK-102', 'WAK-103'])
+  })
+
+  it('shape trả về đầy đủ issueId/identifier/title/updatedAt/stateId', () => {
+    const out = filterLinearIssues([STATIC_LINEAR_JSON.result.issues[0]], { projectId: null, stateIds: null, updatedSince: null })
+    expect(out[0]).toMatchObject({
+      issueId: 'i-1', identifier: 'WAK-101', title: 'Issue một',
+      updatedAt: '2026-11-13T10:00:00.000Z', stateId: 'st-todo',
+    })
+  })
+
+  it('input rác (null/sai shape) → mảng rỗng, không throw', () => {
+    expect(filterLinearIssues(null, {})).toEqual([])
+    expect(filterLinearIssues('x', {})).toEqual([])
+    expect(filterLinearIssues([undefined, 42, {}], {})).toEqual([])
+  })
+})
