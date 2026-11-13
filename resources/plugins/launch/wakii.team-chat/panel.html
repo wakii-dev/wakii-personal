@@ -320,6 +320,38 @@
     </div>
     <div class="hint">Metadata gắn với room đang mở — Captain + worker đọc rooms trong team-chat.db để biết ngữ cảnh.</div>
   </details>
+  <details class="set-sec" id="autonomySec">
+    <summary>AUTONOMY — task source → captain → PR (room này)</summary>
+    <div style="display:flex;gap:8px;align-items:center">
+      <input type="checkbox" id="autonomyToggle" style="flex:none" />
+      <span style="font-size:12px;color:#b9b9c0">Bật tự động: poll task source → ticket → captain tự [PLAN] theo policy → PR (CEO chỉ bấm merge)</span>
+    </div>
+    <div id="autonomyFields" style="display:none">
+      <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+        <span style="font-size:12px;color:#b9b9c0;flex:none">Task source</span>
+        <select id="autonomyKind" style="flex:1;background:#17171b;border:1px solid #2b2b31;color:#e6e6e9;border-radius:8px;padding:7px 9px;font-size:13px">
+          <option value="linear">Linear</option>
+          <option value="jira">Jira</option>
+          <option value="github-issues">GitHub Issues</option>
+          <option value="github-projects">GitHub Projects</option>
+        </select>
+      </div>
+      <input type="text" id="autonomyProjectId" maxlength="100" placeholder="Project ID (Linear: UUID project — dán từ settings)" style="margin-top:8px;font-family:ui-monospace,Menlo,monospace;font-size:12px" />
+      <input type="text" id="autonomyStateIds" maxlength="500" placeholder="State whitelist — id hoặc tên, phân cách phẩy (vd: Todo, Started). Rỗng = poll không fetch gì" style="font-family:ui-monospace,Menlo,monospace;font-size:12px" />
+      <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+        <span style="font-size:12px;color:#b9b9c0;flex:none">Ticket chạy song song tối đa</span>
+        <select id="autonomyMaxConcurrent" style="background:#17171b;border:1px solid #2b2b31;color:#e6e6e9;border-radius:8px;padding:7px 9px;font-size:13px">
+          <option value="1">1</option>
+          <option value="2">2</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+        <button type="button" id="saveAutonomy" class="ibtn ghosty" title="Lưu AUTONOMY settings room này">💾</button>
+        <span class="hint" id="autonomyHint" style="margin:0">bật toggle → điền đủ projectId + stateIds rồi Lưu</span>
+      </div>
+      <div class="hint">Worker poll 7 phút/lần (rate-limit Linear), issue mới trong whitelist → ticket → captain tự xử lý. Tắt toggle = mọi nhánh poll/wake dừng (ticket đang chạy không bị giết). KHÔNG auto-merge — CEO là điểm merge duy nhất.</div>
+    </div>
+  </details>
   <details class="set-sec" open>
     <summary>Captain — luôn online</summary>
     <div id="captainStatus" class="hint" style="margin:0 0 8px">… đang kiểm tra</div>
@@ -1198,7 +1230,7 @@
     var st = (window.roomStatus || {})[activeRoom]
     mmPanel.style.display = 'none'; mmPanel.innerHTML = ''
     stStrip.innerHTML = ''
-    if (!st || (!st.linear && !st.mindmap && !st.tcGate && !st.release)) { stStrip.style.display = 'none'; return }
+    if (!st || (!st.linear && !st.mindmap && !st.tcGate && !st.release && !st.autonomy)) { stStrip.style.display = 'none'; return }
     stStrip.style.display = 'flex'
     // (f) Release state (Batch B mục 10): room-info JSON field release:{state,tag,at}
     // (state building|green|red — Captain ghi qua bin) xuống slot team.chat.roomStatus.
@@ -1210,6 +1242,18 @@
       var rb = document.createElement('b'); rb.textContent = rel.tag ? String(rel.tag) : 'release'; rchip.appendChild(rb)
       var rtxt = document.createElement('span'); rtxt.className = 'rs-t'; rtxt.textContent = String(rel.state); rchip.appendChild(rtxt)
       stStrip.appendChild(rchip)
+    }
+    // (g) AUTONOMY (slice 5): chip OFF xám / ON xanh + số ticket đang chạy —
+    // nguồn slot roomStatus passthrough (room-info JSON field autonomy). DOM-safe.
+    var au = autonomyChipInfo(st)
+    if (au) {
+      var auc = mkChip(null, { title: 'AUTONOMY ' + (au.on ? 'ON' : 'OFF') + ' · task source ' + au.kind })
+      var aud = document.createElement('span'); aud.className = 'rs-dot'; aud.style.background = au.on ? '#3fb96f' : '#8b8b93'; auc.appendChild(aud)
+      var aub = document.createElement('b'); aub.textContent = 'AUTONOMY'; auc.appendChild(aub)
+      var aut = document.createElement('span'); aut.className = 'rs-t'
+      aut.textContent = au.on ? ('ON' + (au.active ? ' · ' + au.active + ' running' : '')) : 'OFF'
+      auc.appendChild(aut)
+      stStrip.appendChild(auc)
     }
     // (c) Linear issue của room + state
     var lin = st.linear
@@ -1573,6 +1617,77 @@
       if (el && !el.__dirtyBound) { el.addEventListener('input', markRoomMetaDirty); el.__dirtyBound = true }
     })
   }
+  // ── AUTONOMY (slice 5, spec mục 7): settings per-room qua storage.* — panel
+  // KHÔNG gọi Linear trực tiếp (sandbox). Helpers PURE tách để test
+  // (tests/panel-autonomy-tests.mjs extractFn + vm). ──
+  var AUTONOMY_KINDS = ['linear', 'jira', 'github-issues', 'github-projects']
+  function autonomySettingsFromInputs(input) {
+    var i = input || {}
+    var prev = i.prev || {}
+    // whitelist inline (không tham chiếu ngoài) — helper PURE, extractFn test được
+    var kind = ['linear', 'jira', 'github-issues', 'github-projects'].indexOf(i.kind) >= 0 ? i.kind : 'linear'
+    var raw = String(i.stateIdsRaw || '')
+    var stateIds = raw.split(',').map(function (s) { return s.trim() }).filter(function (s) { return s })
+    var mc = parseInt(i.maxConcurrent, 10)
+    if (isNaN(mc)) mc = 1
+    mc = Math.min(2, Math.max(1, mc))
+    return {
+      enabled: i.enabled === true,
+      taskSource: { kind: kind, projectId: String(i.projectId || '').trim(), stateIds: stateIds },
+      maxConcurrent: mc,
+      lastSeenIssueAt: (typeof prev.lastSeenIssueAt === 'string' && prev.lastSeenIssueAt) ? prev.lastSeenIssueAt : null
+    }
+  }
+  function autonomyChipInfo(st) {
+    var a = st && st.autonomy
+    if (!a || typeof a !== 'object') return null
+    var on = a.enabled === true
+    var active = parseInt(a.active, 10)
+    return { on: on, active: on && !isNaN(active) && active > 0 ? active : 0, kind: a.kind || 'linear' }
+  }
+  var autonomyKey = function () { return 'team.chat.autonomy.' + activeRoom }
+  function fillAutonomy() {
+    var key = autonomyKey()
+    call('storage.get', { key: key }).then(function (rs) {
+      // room có thể đã đổi trong lúc chờ — chỉ điền nếu vẫn là room lúc gọi
+      if (autonomyKey() !== key) return
+      var s = (rs && rs.value) || {}
+      var ts = (s && s.taskSource) || {}
+      var t = document.getElementById('autonomyToggle')
+      t.checked = s.enabled === true
+      document.getElementById('autonomyFields').style.display = t.checked ? 'block' : 'none'
+      document.getElementById('autonomyKind').value = ts.kind || 'linear'
+      document.getElementById('autonomyProjectId').value = ts.projectId || ''
+      document.getElementById('autonomyStateIds').value = Array.isArray(ts.stateIds) ? ts.stateIds.join(', ') : ''
+      document.getElementById('autonomyMaxConcurrent').value = String(s.maxConcurrent || 1)
+      var h = document.getElementById('autonomyHint'); if (h) h.textContent = 'đổi gì đó rồi bấm 💾'
+    }).catch(function () {})
+  }
+  document.getElementById('autonomyToggle').addEventListener('change', function () {
+    document.getElementById('autonomyFields').style.display = this.checked ? 'block' : 'none'
+  })
+  document.getElementById('saveAutonomy').addEventListener('click', function () {
+    var on = document.getElementById('autonomyToggle').checked
+    var h = document.getElementById('autonomyHint')
+    var b = this
+    // đọc settings cũ để giữ lastSeenIssueAt (mốc dedupe chỉ tiến, không lùi)
+    call('storage.get', { key: autonomyKey() }).then(function (rs) {
+      var prev = (rs && rs.value) || {}
+      var s = autonomySettingsFromInputs({
+        enabled: on,
+        kind: document.getElementById('autonomyKind').value,
+        projectId: document.getElementById('autonomyProjectId').value,
+        stateIdsRaw: document.getElementById('autonomyStateIds').value,
+        maxConcurrent: document.getElementById('autonomyMaxConcurrent').value,
+        prev: prev
+      })
+      return call('storage.set', { key: autonomyKey(), value: s })
+    }).then(function () {
+      if (h) h.textContent = on ? 'đã lưu ON — worker poll lần tới (≤7 phút)' : 'đã lưu OFF — poll dừng'
+      b.textContent = '✓'
+      setTimeout(function () { b.textContent = '💾' }, 2000)
+    }).catch(function () { if (h) h.textContent = 'lỗi lưu — thử lại' })
+  })
   function fillRoomMeta() {
     var r = roomList.find(function (x) { return x.id === activeRoom })
     var m = (r && r.meta) || {}
@@ -1594,6 +1709,7 @@
     var b = document.getElementById('saveRoomMeta'); if (b) b.disabled = true
     var h = document.getElementById('roomMetaHint'); if (h) h.textContent = 'đổi gì đó để bật Lưu'
     bindRoomMetaDirty()
+    fillAutonomy() // settings AUTONOMY per-room (slice 5) — fire-and-forget
   }
   document.getElementById('saveRoomMeta').addEventListener('click', function () {
     var b = document.getElementById('saveRoomMeta')
