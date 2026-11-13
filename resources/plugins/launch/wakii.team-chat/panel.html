@@ -461,9 +461,16 @@
     var hit = members.find(function (x) { return x.nm && x.nm.toLowerCase() === f })
     return hit ? hexColorOf(hit.color) : null
   }
+  // Lớp (b): màu mặc định theo tên member (Wakii ruling 13/11) — roster cũ lưu
+  // trước khi có field color thì member rơi xuống đây thay vì hash trùng màu.
+  var DEFAULT_COLOR_BY_NAME = {}
+  DEFAULT_MEMBERS.forEach(function (x) { DEFAULT_COLOR_BY_NAME[x.nm.toLowerCase()] = x.color })
+  function defaultColorOf(name) { return DEFAULT_COLOR_BY_NAME[String(name || '').toLowerCase()] || null }
   function colorOf(name) {
     var rc = rosterColorOf(name)
     if (rc) return rc
+    var dc = defaultColorOf(name)
+    if (dc) return dc
     var h = 0
     for (var i = 0; i < name.length; i++) { h = (h * 31 + name.charCodeAt(i)) >>> 0 }
     return NAME_COLORS[h % NAME_COLORS.length]
@@ -476,6 +483,8 @@
     var f = String(m.from || '').toLowerCase()
     var hit = members.find(function (x) { return x.nm && x.nm.toLowerCase() === f })
     if (hit) return hit
+    var d = DEFAULT_MEMBERS.find(function (x) { return x.nm && x.nm.toLowerCase() === f })
+    if (d) return { av: d.av, nm: m.from, ti: d.ti, color: d.color }
     if (m.role === 'owner') return { av: '👑', nm: m.from, ti: 'Wakii' }
     if (m.role === 'captain') return { av: '🧭', nm: m.from, ti: 'Điều phối (PM)' }
     if (m.role === 'system') return { av: '⚙️', nm: m.from, ti: '' }
