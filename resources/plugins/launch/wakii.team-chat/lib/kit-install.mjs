@@ -2,8 +2,8 @@
 // validation + kitHash/intact check. Layer L3: kit-bins + kit-manifest + story-hooks ← kit-install.
 import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, cpSync, rmSync, chmodSync, renameSync } from 'node:fs'
 import { join, resolve, extname } from 'node:path'
-import { KIT_ROOT, computeKitHash, installedKitIntact } from './kit-bins.mjs'
-import { validateKitManifest, kitDiskEntries, notifyKitBlocked } from './kit-manifest.mjs'
+import { KIT_ROOT, installedKitIntact } from './kit-bins.mjs'
+import { validateKitManifest, notifyKitBlocked } from './kit-manifest.mjs'
 import { mergeStoryHooks } from './story-hooks.mjs'
 import { homeDir, chatDir } from './bus.mjs'
 import { baseClaudeHome } from './claude-root.mjs'
@@ -80,8 +80,13 @@ const isCaptainAgent = (name) => name === 'captain' || name === 'zcaptain'
 const mcpServerKey = (name) => (isCaptainAgent(name) ? 'team-chat' : `team-chat-${name}`)
 
 // Agent không khai provider → defaultProvider roster (claude); zcaptain → zcode.
-export function agentMcpPlan(rosterAgents, defaultProvider, claudeHome) {
-  const command = join(claudeHome, MCP_TEAM_CHAT_BIN)
+// Windows (bug CEO 13/11): không thực thi trực tiếp file node-script (shebang chỉ
+// đúng trên unix) → command 'node' + args trỏ bin. Platform khác giữ nguyên.
+export function agentMcpPlan(rosterAgents, defaultProvider, claudeHome, platform = process.platform) {
+  const binPath = join(claudeHome, MCP_TEAM_CHAT_BIN)
+  const isWin = platform === 'win32'
+  const command = isWin ? 'node' : binPath
+  const args = isWin ? [binPath] : []
   const plan = []
   for (const [name, info] of Object.entries(rosterAgents || {})) {
     if (!name || typeof name !== 'string') continue
@@ -90,6 +95,7 @@ export function agentMcpPlan(rosterAgents, defaultProvider, claudeHome) {
       name,
       provider,
       command,
+      args,
       env: { MCP_ROLE: isCaptainAgent(name) ? 'captain' : 'worker', MCP_FROM: name },
     })
   }
@@ -108,20 +114,29 @@ function atomicWriteJson(path, value) {
 }
 
 // ~/.claude.json mcpServers (user scope) — 1 file cho mọi claude agent.
+// File chưa tồn tại (máy cài mới, bug CEO 13/11) → tạo minimal rồi merge tiếp;
+// JSON hỏng → skip NHƯNG log loud (orca.log + stdout warn).
 function applyClaudeMcp(userHome, plan, log) {
   const cfgPath = join(userHome, '.claude.json')
   let cfg
   try {
     cfg = JSON.parse(readFileSync(cfgPath, 'utf8'))
   } catch (e) {
-    log(`story-team-kit: mcp claude skip — ${cfgPath} không đọc được: ${e && e.message}`)
-    return
+    if (e && e.code === 'ENOENT') {
+      cfg = { mcpServers: {} }
+      log(`story-team-kit: mcp claude — ${cfgPath} chưa tồn tại → tạo mới`)
+    } else {
+      const msg = `story-team-kit: mcp claude skip — ${cfgPath} không đọc được: ${e && e.message}`
+      log(msg)
+      console.warn(msg)
+      return
+    }
   }
   if (!cfg.mcpServers || typeof cfg.mcpServers !== 'object') cfg.mcpServers = {}
   let dirty = false
   for (const e of plan) {
     if (e.provider !== 'claude') continue
-    const next = { type: 'stdio', command: e.command, args: [], env: e.env }
+    const next = { type: 'stdio', command: e.command, args: e.args || [], env: e.env }
     const cur = cfg.mcpServers[mcpServerKey(e.name)]
     if (cur && typeof cur === 'object' && sameMcpEntry(cur, next)) {
       log(`story-team-kit: mcp ${mcpServerKey(e.name)} (claude) up-to-date`)
@@ -155,7 +170,7 @@ function applyZcodeMcp(userHome, plan, log) {
   let dirty = false
   for (const e of plan) {
     if (e.provider !== 'zcode') continue
-    const next = { type: 'stdio', command: e.command, args: [], env: e.env }
+    const next = { type: 'stdio', command: e.command, args: e.args || [], env: e.env }
     const cur = cfg.mcp.servers[mcpServerKey(e.name)]
     if (cur && typeof cur === 'object' && sameMcpEntry(cur, next)) {
       log(`story-team-kit: mcp ${mcpServerKey(e.name)} (zcode) up-to-date`)

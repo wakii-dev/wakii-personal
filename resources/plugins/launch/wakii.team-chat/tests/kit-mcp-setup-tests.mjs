@@ -1,7 +1,7 @@
 // Tests MCP team-chat per-provider setup (CEO duyệt 12/11) — chạy node trực tiếp,
 // chỉ đụng temp dirs (fake home), không đụng config thật ~/.claude.json ~/.zcode.
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -76,5 +76,30 @@ setupTeamChatMcp(home3, join(home3, '.claude'), (m) => logs5.push(m)) // roster 
 const planX = agentMcpPlan({ scout: { provider: 'codex' } }, 'claude', '/x')
 assert.equal(planX[0].provider, 'codex', 'provider từ roster giữ nguyên — applier lạ skip ở setup (log)')
 
-for (const p of [home, home2, home3]) rmSync(p, { recursive: true, force: true })
+// ── Windows: Windows không thực thi trực tiếp file node-script (shebang) →
+// entry phải là {command:'node', args:[<bin>]} — applyClaudeMcp và applyZcodeMcp
+// cùng dùng plan command nên cả 2 provider được vá chung. ──
+const homeW = mkdtempSync(join(tmpdir(), 'mcp-home-win-'))
+const planW = agentMcpPlan({ captain: {} }, 'claude', join(homeW, '.claude'), 'win32')
+assert.equal(planW[0].command, 'node', 'win32 → command là node')
+assert.equal(planW[0].args[0], join(homeW, '.claude', 'bin', 'team-chat-mcp-server'), 'win32 → args trỏ bin mcp-server')
+const planM = agentMcpPlan({ captain: {} }, 'claude', join(homeW, '.claude'), 'darwin')
+assert.equal(planM[0].command, join(homeW, '.claude', 'bin', 'team-chat-mcp-server'), 'non-win32 giữ nguyên command trực tiếp')
+assert.equal(planM[0].args[0], undefined, 'non-win32 không có args')
+
+// ── ~/.claude.json CHƯA TỒN TẠI (máy cài mới) → tạo file + merge entry ──
+const home4 = mkdtempSync(join(tmpdir(), 'mcp-home4-'))
+setupTeamChatMcp(home4, join(home4, '.claude'), () => {}, join(home4, 'chat', 'roster.json'))
+const cfg5 = JSON.parse(readFileSync(join(home4, '.claude.json'), 'utf8'))
+assert.equal(cfg5.mcpServers['team-chat'].env.MCP_ROLE, 'captain', 'file vắng → tạo + entry captain vào được')
+
+// ── ~/.claude.json tồn tại nhưng JSON hỏng → skip nhưng log LOUD (không im lặng) ──
+const home5 = mkdtempSync(join(tmpdir(), 'mcp-home5-'))
+writeFileSync(join(home5, '.claude.json'), '{ broken json')
+const logs6 = []
+setupTeamChatMcp(home5, join(home5, '.claude'), (m) => logs6.push(m), join(home5, 'chat', 'roster.json'))
+assert.ok(logs6.some((m) => m.includes('không đọc được')), 'JSON hỏng → log loud có lý do')
+assert.ok(!existsSync(join(home5, '.claude.json') + '.tmp'), 'không ghi đè file hỏng')
+
+for (const p of [home, home2, home3, homeW, home4, home5]) rmSync(p, { recursive: true, force: true })
 console.log('kit-mcp-setup-tests: PASS')
