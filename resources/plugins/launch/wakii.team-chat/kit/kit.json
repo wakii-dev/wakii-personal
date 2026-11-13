@@ -757,6 +757,13 @@
       "description": "Retro cuối run (§5): auto-sync → digest → run.summary + lesson.proposed drafts — Wakii duyệt qua chat"
     },
     {
+      "name": "team-ritual",
+      "type": "bin",
+      "category": "ops",
+      "owner": "wakii",
+      "description": "Auto post-task-ritual sau feature (CEO duyệt 14/11): thu tin DONE/review ①②③ room + commits + journal trong kỳ → ghi 3 chỗ idempotent: KB docs/knowledge/<repo>.md (marker team-ritual:<slug>), memory captain <slug>.md (CAPTAIN_MEMORY_DIR), 1 tin tóm tắt room qua fence"
+    },
+    {
       "name": "team-session-brief",
       "type": "bin",
       "category": "ops",
@@ -1223,5 +1230,5 @@
       "description": "tạo mindmap .wakii đúng schema v1 của viewer Wakii — validate trước khi ghi"
     }
   ],
-  "kitHash": "5233633d4174e109"
+  "kitHash": "d142422dc51e23cc"
 }

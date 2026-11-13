@@ -1,0 +1,233 @@
+#!/usr/bin/env node
+// team-ritual — auto post-task-ritual chảy vào KB + memory + room (CEO duyệt 14/11).
+//
+// Usage: team-ritual --feature <slug> [--since <commit|Nh|today>] [--room <id>] [--from <tên>]
+//   --since: "24h" = 24 giờ lại đây; commit-ref = từ commit đó; mặc định = 0h hôm nay (local).
+//   --from:  tên gửi tin room (mặc định "scribe"; pane đăng ký thì team-chat tự khoá tên).
+//
+// Thu thập dữ liệu có sẵn (KHÔNG mở transcript worker):
+//   • tin DONE/review trong room (team-chat.db, format ①②③)
+//   • commits trong khoảng since (git log)
+//   • journal notes trong kỳ (dir $TEAM_RITUAL_JOURNAL_DIR hoặc <repo>/journal — thiếu = skip + log)
+//   • lessons đã ghi (file memory sửa trong kỳ)
+//
+// Output 3 chỗ: KB docs/knowledge/<repo>.md (marker idempotent) · memory <slug>.md
+// (CAPTAIN_MEMORY_DIR, fallback ~/.claude/projects/-Users-hoivu-Desktop-projects-orca/memory/)
+// · 1 tin tóm tắt room (qua bin/team-chat — cùng fence mọi tin).
+//
+// Idempotent: marker `<!-- team-ritual:<slug> -->` đã có trong KB → skip toàn bộ (exit 0).
+// Extensionless + không package.json "type" phía trên → CommonJS (giống team-chat-mcp-server).
+const { execFileSync, spawnSync } = require('node:child_process')
+const fs = require('node:fs')
+const os = require('node:os')
+const path = require('node:path')
+const { DatabaseSync } = require('node:sqlite')
+
+function teamDbPath() {
+  const env = process.env.ORCA_APP_DATA
+  const home = os.homedir()
+  if (env) return path.join(env, 'team-chat', 'team-chat.db')
+  if (process.platform === 'darwin') {
+    return path.join(home, 'Library', 'Application Support', 'orca', 'team-chat', 'team-chat.db')
+  }
+  if (process.platform === 'win32') {
+    const base = process.env.APPDATA || path.join(home, 'AppData', 'Roaming')
+    return path.join(base, 'orca', 'team-chat', 'team-chat.db')
+  }
+  const base = process.env.XDG_CONFIG_HOME || path.join(home, '.config')
+  return path.join(base, 'orca', 'team-chat', 'team-chat.db')
+}
+
+function parseArgs(argv) {
+  const a = { since: 'today', room: '', from: 'scribe' }
+  let feature = ''
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--feature') feature = argv[++i] || ''
+    else if (argv[i] === '--since') a.since = argv[++i] || 'today'
+    else if (argv[i] === '--room') a.room = argv[++i] || ''
+    else if (argv[i] === '--from') a.from = argv[++i] || 'scribe'
+    else if (argv[i] === '--help' || argv[i] === '-h') { return { help: true } }
+  }
+  a.feature = feature
+  return a
+}
+
+function kebab(s) {
+  const k = String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+  return k || 'feature'
+}
+
+function resolveSince(val, repoRoot) {
+  if (/^(\d+)h$/.test(val)) return Date.now() - Number(val.slice(0, -1)) * 3600000
+  if (val === 'today') { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime() }
+  // commit ref — fail-loud nếu ref không tồn tại
+  const out = execFileSync('git', ['-C', repoRoot, 'log', '-1', '--format=%ct', val], { encoding: 'utf8' }).trim()
+  const sec = Number(out)
+  if (!Number.isFinite(sec) || sec <= 0) throw new Error(`--since '${val}': không resolve được commit`)
+  return sec * 1000
+}
+
+function repoRootOf() {
+  return execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim()
+}
+
+function gitCommits(repoRoot, sinceTs) {
+  const out = execFileSync('git', ['-C', repoRoot, 'log', `--since=@${Math.floor(sinceTs / 1000)}`, '--pretty=%h%x09%s'], { encoding: 'utf8' })
+  return out.split('\n').filter(Boolean).map((l) => {
+    const i = l.indexOf('\t')
+    return { hash: l.slice(0, i), subject: l.slice(i + 1) }
+  })
+}
+
+function roomDoneMessages(dbPath, room, sinceTs) {
+  const done = []
+  const lessons = []
+  let db
+  try {
+    db = new DatabaseSync(dbPath)
+    const rows = db.prepare('SELECT sender, payload FROM messages WHERE room = ? AND ts >= ? ORDER BY id').all(room, sinceTs)
+    for (const r of rows) {
+      let text = ''
+      try { text = String(JSON.parse(r.payload).text || '') } catch { continue }
+      if (!/DONE|review|①/i.test(text)) continue
+      done.push({ sender: r.sender, text })
+      for (const part of text.split(/[①②③]/).slice(1)) {
+        const t = part.split('\n')[0].trim()
+        if (t && !lessons.includes(t)) lessons.push(t)
+      }
+    }
+  } catch (e) {
+    console.log(`(room: đọc team-chat.db bỏ qua — ${e.message})`)
+  } finally { try { if (db) db.close() } catch { /* ignore */ } }
+  return { done, lessons: lessons.slice(0, 3) }
+}
+
+function recentFiles(dir, sinceTs, cap) {
+  let out = []
+  try {
+    out = fs.readdirSync(dir)
+      .map((f) => ({ f, m: fs.statSync(path.join(dir, f)).mtimeMs }))
+      .filter((x) => x.m >= sinceTs && x.f.endsWith('.md'))
+      .sort((a, b) => b.m - a.m)
+      .map((x) => x.f)
+      .slice(0, cap)
+  } catch { /* dir không tồn tại */ }
+  return out
+}
+
+function main() {
+  const a = parseArgs(process.argv.slice(2))
+  if (a.help) { console.log('usage: team-ritual --feature <slug> [--since <commit|Nh|today>] [--room <id>] [--from <tên>]'); return 0 }
+  if (!a.feature) { console.error('thiếu --feature <slug>'); return 2 }
+  const slug = kebab(a.feature)
+  const repoRoot = repoRootOf()
+  const sinceTs = resolveSince(a.since, repoRoot)
+  const repoName = path.basename(repoRoot)
+  const sinceLabel = a.since === 'today' ? '0h hôm nay' : a.since
+
+  // Thu thập
+  const commits = gitCommits(repoRoot, sinceTs)
+  const bus = roomDoneMessages(teamDbPath(), a.room || 'orca', sinceTs)
+  const memDir = process.env.CAPTAIN_MEMORY_DIR
+    || path.join(os.homedir(), '.claude', 'projects', '-Users-hoivu-Desktop-projects-orca', 'memory')
+  const memLessons = recentFiles(memDir, sinceTs, 5)
+  const journalDir = process.env.TEAM_RITUAL_JOURNAL_DIR || path.join(repoRoot, 'journal')
+  const journalNotes = fs.existsSync(journalDir) ? recentFiles(journalDir, sinceTs, 5) : []
+  if (!fs.existsSync(journalDir)) console.log(`(journal: bỏ qua — không có dir ${journalDir})`)
+
+  // Idempotency — marker trong KB (hoặc memory đã ghi khi KB không ghi được)
+  const kbDir = path.join(repoRoot, 'docs', 'knowledge')
+  const kbFile = path.join(kbDir, `${repoName}.md`)
+  const kbOk = fs.existsSync(kbDir)
+  const memFile = path.join(memDir, `${slug}.md`)
+  if (kbOk) {
+    let kbText = ''
+    try { kbText = fs.readFileSync(kbFile, 'utf8') } catch { /* file chưa có */ }
+    if (kbText.includes(`<!-- team-ritual:${slug} -->`)) {
+      console.log(`ritual ${slug}: marker đã có trong ${path.relative(repoRoot, kbFile)} — skip toàn bộ (idempotent)`)
+      return 0
+    }
+  } else if (fs.existsSync(memFile)) {
+    console.log(`ritual ${slug}: repo không có docs/knowledge/ + memory ${slug}.md đã có — skip toàn bộ (idempotent)`)
+    return 0
+  }
+
+  const now = new Date().toISOString().slice(0, 16).replace('T', ' ')
+  const top3 = commits.slice(0, 3)
+  const lessons = bus.lessons.length
+    ? bus.lessons
+    : memLessons.slice(0, 3).map((f) => `memory đã ghi trong kỳ: ${f}`)
+  const lessonLines = lessons.length
+    ? lessons.map((l, i) => `  ${i + 1}. ${l}`).join('\n')
+    : '  (không bắt được bài học trong kỳ)'
+
+  // 1) KB
+  let kbRel = '(skip)'
+  if (kbOk) {
+    const section = [
+      ``,
+      `<!-- team-ritual:${slug} -->`,
+      `## Ritual: ${slug} (${now}, since ${sinceLabel})`,
+      `- Commits chính: ${top3.length ? top3.map((c) => `\`${c.hash} ${c.subject}\``).join(' · ') : '(không có commit trong kỳ)'}`,
+      `- Bài học:`,
+      lessonLines,
+      `- Nguồn: ${bus.done.length} tin DONE/review #${a.room || 'orca'} · lessons đã ghi: ${memLessons.join(', ') || '—'} · journal: ${journalNotes.length} note`,
+      ``,
+    ].join('\n')
+    fs.appendFileSync(kbFile, section)
+    kbRel = path.relative(repoRoot, kbFile)
+    console.log(`→ KB: append ${kbRel}`)
+  } else {
+    console.log(`→ KB: skip — repo không có docs/knowledge/ (không tự tạo ngoài kế thừa)`)
+  }
+
+  // 2) Memory
+  let memRel = '(skip)'
+  if (fs.existsSync(memFile)) {
+    console.log(`→ Memory: skip — ${slug}.md đã có`)
+  } else {
+    const desc = lessons[0] || (top3[0] ? top3[0].subject : `ritual ${slug}`)
+    const body = [
+      `---`,
+      `name: ${slug}`,
+      `description: ritual ${slug} ${now} — ${desc}`,
+      `metadata:`,
+      `  type: project`,
+      `---`,
+      ``,
+      top3.length ? `Commits: ${top3.map((c) => `${c.hash} ${c.subject}`).join('; ')}` : 'Không có commit trong kỳ.',
+      ``,
+      `Bài học:`,
+      lessons.length ? lessons.map((l) => `- ${l}`).join('\n') : '- (không bắt được)',
+      ``,
+    ].join('\n')
+    fs.mkdirSync(memDir, { recursive: true })
+    fs.writeFileSync(memFile, body)
+    memRel = `${slug}.md`
+    console.log(`→ Memory: ${memFile}`)
+  }
+
+  // 3) Room — qua bin/team-chat (cùng fence mọi tin)
+  const chatBin = path.join(__dirname, 'team-chat')
+  const summary = [
+    `🔮 ritual ${slug}:`,
+    `bài học: ${lessons.length ? lessons.slice(0, 3).join(' · ') : '—'}`,
+    `commits chính: ${top3.map((c) => c.hash).join(', ') || '—'}`,
+    `KB: ${kbRel} · memory: ${memRel}`,
+  ].join('\n')
+  const send = spawnSync(chatBin, ['send', summary, '--from', a.from, ...(a.room ? ['--channel', a.room] : [])], {
+    encoding: 'utf8', timeout: 30000,
+  })
+  if (send.status !== 0) {
+    console.error(`post room THẤT BẠI (exit ${send.status}): ${(send.stderr || send.stdout || '').trim()}`)
+    return 1
+  }
+
+  console.log(`ritual ${slug} xong — KB:${kbOk ? 'ghi' : 'skip'} memory:${memRel === '(skip)' ? 'skip' : 'ghi'} room:ghi`)
+  return 0
+}
+
+try { process.exit(main()) } catch (e) {
+  console.error(`team-ritual: ${e.message}`)
+  process.exit(1)
+}
