@@ -18,6 +18,7 @@ const LAYERS = {
   'autonomy-settings.mjs': 0,
   'autonomy-poll.mjs': 0,
   'autonomy-captain.mjs': 2,
+  'autonomy-pr.mjs': 2,
   'setup-workspace-symlinks.mjs': 0,
   'team-rooms-worktree-sync.mjs': 0,
   'team-db.mjs': 1,

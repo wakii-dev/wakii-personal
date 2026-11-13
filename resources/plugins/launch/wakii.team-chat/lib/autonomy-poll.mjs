@@ -16,6 +16,7 @@ export function createAutonomyPoll({
   countActive,    // async (room) => số ticket chưa terminal (maxConcurrent)
   writeSettings,  // async (room, settings) => void — persist lastSeenIssueAt
   wake,           // async (room, tickets) => void — wake captain; tickets = ticket mới insert (slice 3)
+  monitorPrs,     // optional async (room) => void — giám sát PR (merged→done) cùng throttle (slice 4)
   now = Date.now,
   pollIntervalMs = 7 * 60_000,
   log = () => {},
@@ -71,6 +72,9 @@ export function createAutonomyPoll({
           log('[autonomy] room #' + room + ': ' + insertedTickets.length + ' ticket mới — wake captain')
           await wake(room, insertedTickets) // đúng 1 lần/tick có ticket mới (không per-ticket)
         }
+        // Slice 4: giám sát PR cùng throttle (merged→done); lỗi do monitorPrs
+        // tự bắt — nhưng vẫn không được giết tick nếu văng ra.
+        if (monitorPrs) await monitorPrs(room).catch((e) => log('[autonomy-pr] lỗi tick: ' + ((e && e.message) || e)))
       } catch (e) {
         // Lỗi task source (rate-limit, auth, JSON hỏng…) → skip tick đó.
         log('[autonomy] room #' + room + ' fetch lỗi: ' + ((e && e.message) || e))

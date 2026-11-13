@@ -31,6 +31,7 @@ import { readAutonomySettings, writeAutonomySettings } from './lib/autonomy-sett
 import { createAutonomyPoll } from './lib/autonomy-poll.mjs'
 import { createLinearSource } from './lib/task-source/linear.mjs'
 import { autonomyPolicyText, ticketRoomMessage } from './lib/autonomy-captain.mjs'
+import { pollPrStates, buildPrCommentText } from './lib/autonomy-pr.mjs'
 import { createSupervisor } from './lib/supervisor.mjs'
 import { createRouter } from './lib/router.mjs'
 import { setKitGuardLogger } from './lib/kit-bins.mjs'
@@ -207,6 +208,36 @@ export default function activate(orca) {
   // wire 'linear'; kind lạ → room bị bỏ qua (log), Jira/GitHub cắm sau (mục 11).
   const autonomyAdapters = { linear: createLinearSource() }
   const autonomyPolicyPosted = new Set() // room đã đăng policy autonomy (1 lần/room)
+  const autonomyPrCommented = new Set() // ticket id đã comment issue nguồn (1 lần/ticket)
+  // Slice 4 — giám sát PR (gh pr view --json state; KHÔNG auto-merge, CEO merge
+  // bằng tay): pr_open → merged → done. Ticket pr_open chưa comment → comment
+  // issue nguồn qua adapter seam (orca linear comment add; fire-and-forget + log).
+  const ghViewPrState = (ticket) => new Promise((resolve, reject) => {
+    if (!ticket.prUrl) return reject(new Error('ticket ' + ticket.identifier + ' thiếu pr_url'))
+    execFileCb('gh', ['pr', 'view', ticket.prUrl, '--json', 'state'], { encoding: 'utf8', timeout: 20_000 },
+      (e, stdout, stderr) => {
+        if (e) return reject(new Error('gh pr view fail: ' + (String(stderr || '').trim().split('\n').filter(Boolean).pop() || e.message)))
+        try { resolve(JSON.parse(stdout).state || '') } catch (pe) { reject(new Error('gh pr view JSON hỏng — ' + pe.message)) }
+      })
+  })
+  const monitorPrs = (room) => new Promise((resolve) => {
+    let db = null
+    withTeamDb((d) => { db = d })
+    if (!db) return resolve({ merged: [] }) // DB chưa init — tick kế thử lại
+    pollPrStates(db, room, { viewPr: ghViewPrState, log: (m) => orca.log(m) })
+      .then((out) => {
+        // Comment issue nguồn lúc pr_open — 1 lần/ticket (in-memory set).
+        for (const t of db.prepare("SELECT * FROM tickets WHERE room = ? AND status = 'pr_open'").all(room)) {
+          if (autonomyPrCommented.has(t.id)) continue
+          autonomyPrCommented.add(t.id)
+          const text = buildPrCommentText({ identifier: t.identifier, title: t.title }, t.pr_url)
+          void autonomyAdapters.linear.comment(t.issue_id, text)
+            .catch((e) => orca.log('[autonomy-pr] comment ' + t.identifier + ' lỗi: ' + ((e && e.message) || e)))
+        }
+        resolve(out)
+      })
+      .catch((e) => { orca.log('[autonomy-pr] lỗi tick: ' + ((e && e.message) || e)); resolve({ merged: [] }) })
+  })
   const autonomyPoll = createAutonomyPoll({
     readSettings: (room) => readAutonomySettings(orca.host, room),
     fetchIssues: ({ taskSource, updatedSince }) => {
@@ -238,6 +269,7 @@ export default function activate(orca) {
       }
       await wakeCaptainFor(room)
     },
+    monitorPrs,
     log: (m) => orca.log('[autonomy] ' + m),
   })
 

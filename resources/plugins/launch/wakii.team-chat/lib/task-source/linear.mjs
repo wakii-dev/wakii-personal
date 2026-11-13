@@ -53,12 +53,30 @@ function defaultRunList() {
   })
 }
 
-export function createLinearSource({ runList = defaultRunList } = {}) {
+// comment issue nguồn (mục 11: orca linear comment add) — dùng lúc pr_open và
+// blocked (slice 4). Fire-and-forget phía caller; lỗi reject để caller log.
+function defaultRunComment(id, text) {
+  return new Promise((resolve, reject) => {
+    execFile(process.env.ORCA_BIN || 'orca', ['linear', 'comment', 'add', id, text],
+      { encoding: 'utf8', timeout: 20_000 },
+      (e, stdout, stderr) => {
+        if (e) return reject(new Error('orca linear comment add fail: ' + (String(stderr || '').trim().split('\n').filter(Boolean).pop() || e.message)))
+        resolve(stdout)
+      })
+  })
+}
+
+export function createLinearSource({ runList = defaultRunList, runComment = defaultRunComment } = {}) {
   return {
     kind: LINEAR_KIND,
     async fetchIssues({ projectId, stateIds, updatedSince }) {
       const payload = await runList()
       return filterLinearIssues(payload.result.issues, { projectId, stateIds, updatedSince })
+    },
+    // Interface mục 11: comment(id, text) — resolve stdout, reject lỗi spawn/CLI.
+    async comment(id, text) {
+      if (!id || typeof text !== 'string' || !text.trim()) throw new Error('linear comment: thiếu issueId hoặc text rỗng')
+      return runComment(id, text)
     },
   }
 }
