@@ -172,6 +172,34 @@ describe('autonomyBriefRules — gate lớn/nhỏ + fence + kill switch (HOI-26)
   })
 })
 
+// HOI-42 — Speed mode việc nhỏ: captain tự làm không spawn, báo diff minh bạch.
+describe('autonomyBriefRules — speed mode việc nhỏ (HOI-42)', () => {
+  it('ngưỡng định lượng ≤5 phút + ≤3 file + không logic nghiệp vụ lớn', () => {
+    const t = autonomyBriefRules()
+    expect(t).toMatch(/SPEED MODE/)
+    expect(t).toMatch(/≤5 phút/)
+    expect(t).toMatch(/≤3 file/)
+    expect(t).toMatch(/logic nghiệp vụ lớn/)
+  })
+
+  it('tự làm không spawn + 1 tin báo minh bạch: việc + diff + test', () => {
+    const t = autonomyBriefRules()
+    expect(t).toMatch(/TỰ LÀM NGAY[\s\S]*KHÔNG spawn worker/is)
+    expect(t).toMatch(/việc gì \+ diff ngắn \+ test gì/)
+  })
+
+  it('phình giữa chừng → dừng tay, chuyển thành ticket + dispatch đúng quy trình', () => {
+    const t = autonomyBriefRules()
+    expect(t).toMatch(/DỪNG tay, chuyển thành ticket/)
+    expect(t).toMatch(/dispatch worker/)
+  })
+
+  it('không áp dụng cho ticket pipeline AUTONOMY', () => {
+    const t = autonomyBriefRules()
+    expect(t).toMatch(/Không áp dụng cho ticket pipeline AUTONOMY/)
+  })
+})
+
 describe('isKillSwitchMessage — khớp đầy đủ, không nuốt tin thường', () => {
   it('"dừng" đúng chuỗi sau trim/lowercase → true', () => {
     expect(isKillSwitchMessage('dừng')).toBe(true)
