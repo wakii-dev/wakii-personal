@@ -74,3 +74,26 @@ describe('ORCA_BIN injection', () => {
     expect(env.ORCA_BIN).toBe('/usr/local/bin/orca')
   })
 })
+
+describe('ORCA_APP_DATA dev handoff', () => {
+  it('maps ORCA_DEV_USER_DATA_PATH to ORCA_APP_DATA so the worker uses the dev userData DB', () => {
+    const env = buildPluginWorkerEnv({
+      PATH: '/usr/bin',
+      ORCA_DEV_USER_DATA_PATH: '/tmp/orca-dev-profile'
+    })
+    expect(env.ORCA_APP_DATA).toBe('/tmp/orca-dev-profile')
+  })
+
+  it('does not set ORCA_APP_DATA when the dev override is absent (packaged default path)', () => {
+    const env = buildPluginWorkerEnv({ PATH: '/usr/bin' })
+    expect(env.ORCA_APP_DATA).toBeUndefined()
+  })
+
+  it('does not set ORCA_APP_DATA on Windows', () => {
+    const env = buildPluginWorkerEnv(
+      { PATH: 'C:\\safe', ORCA_DEV_USER_DATA_PATH: 'C:\\dev-profile' },
+      'win32'
+    )
+    expect(env.ORCA_APP_DATA).toBeUndefined()
+  })
+})

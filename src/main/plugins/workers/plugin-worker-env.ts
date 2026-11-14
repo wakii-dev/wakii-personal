@@ -70,5 +70,14 @@ export function buildPluginWorkerEnv(
     ].find((candidate) => existsSync(candidate)) ??
     '/usr/local/bin/orca'
   env.ELECTRON_RUN_AS_NODE = '1'
+  // Why: dev instances run with a separate userData dir (orca-dev via
+  // ORCA_DEV_USER_DATA_PATH, configure-process.ts); without this the worker
+  // resolves team-chat.db under the packaged app's default data dir and the
+  // dev DB never migrates. Packaged runs never set the var and keep the
+  // platform default, which already equals their userData dir.
+  const devUserDataPath = baseEnv.ORCA_DEV_USER_DATA_PATH
+  if (platform !== 'win32' && devUserDataPath) {
+    env.ORCA_APP_DATA = devUserDataPath
+  }
   return env
 }

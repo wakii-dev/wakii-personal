@@ -173,6 +173,31 @@ t('renderRoomStatus: catalog sig watcher chạy TRƯỚC early-return (room ch�
   assert(iWatch < iEarly, 'watcher phải chạy TRƯỚC early-return — slot chỉ có catalog bị return sớm → dropdown không tự fill')
 })
 
+// ── fix dirty-guard-kẹt (14/11): modal đóng KHÔNG lưu (Huỷ của enable modal /
+// "Để nguyên" của disable modal) không auClearDirty → auDirty=true vĩnh viễn,
+// dirty-guard skip fillAutonomy mãi → dropdown trống dù slot catalog đã về
+// (chứng minh runtime 14/11: auDirty=true + auDirtyKey=room, select rỗng hoàn
+// toàn dù window.roomStatus[room].catalog đầy đủ). Cancel phải trả form về
+// state đã lưu → clear dirty. ──
+t('fix dirty-stuck: Huỷ (enable modal) + Để nguyên (disable modal) phải auClearDirty', () => {
+  assert(
+    /auModalBtn\('Huỷ', false, function \(\) \{[\s\S]{0,400}?auClearDirty\(\)[\s\S]{0,400}?\}\)/.test(main),
+    'Huỷ enable modal thiếu auClearDirty — dirty-guard kẹt chặn fillAutonomy vĩnh viễn'
+  )
+  assert(
+    /auModalBtn\('Để nguyên', false, function \(\) \{[\s\S]{0,300}?auClearDirty\(\)[\s\S]{0,300}?\}\)/.test(main),
+    'Để nguyên disable modal thiếu auClearDirty — dirty-guard kẹt chặn fillAutonomy vĩnh viễn'
+  )
+})
+
+t('fix dirty-stuck: sau cancel, auClearDirty + auFillShouldSkip trả false (guard mở lại fill)', () => {
+  const clear = new Function('return ' + extractFn('auClearDirty'))()
+  const skip = new Function('return ' + extractFn('auFillShouldSkip'))()
+  // giả lập state sau cancel: dirty reset → skip phải false
+  clear()
+  eq(skip(false, null, 'team.chat.autonomy.orca'), false, 'sau clear dirty-guard phải mở')
+})
+
 console.log(results.join('\n'))
 console.log('\n== TOTAL: ' + (results.length - fail) + ' PASS / ' + fail + ' FAIL ==')
 if (fail) process.exit(1)

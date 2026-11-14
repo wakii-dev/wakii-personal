@@ -2168,6 +2168,9 @@
     var acts = document.createElement('div'); acts.className = 'au-m-actions'
     acts.appendChild(auModalBtn('Huỷ', false, function () {
       auCloseOverlay()
+      // fix dirty-stuck (14/11): cancel = trả form về state đã lưu — không clear
+      // dirty thì dirty-guard skip fillAutonomy vĩnh viễn (dropdown trống dù catalog về)
+      auClearDirty()
       var t = document.getElementById('autonomyToggle'); if (t) t.checked = false
       auSyncHeaderFromSettings()
     }))
@@ -2245,7 +2248,8 @@
     })
     card.appendChild(keep)
     var later = document.createElement('div'); later.className = 'au-m-actions'
-    later.appendChild(auModalBtn('Để nguyên', false, function () { auCloseOverlay() }))
+    // fix dirty-stuck (14/11): đóng modal không lưu → clear dirty, tránh guard kẹt chặn fillAutonomy
+    later.appendChild(auModalBtn('Để nguyên', false, function () { auCloseOverlay(); auClearDirty() }))
     card.appendChild(later)
     auOpenOverlay()
   }
