@@ -33,9 +33,9 @@ const STATIC_LINEAR_JSON = {
   },
 }
 
-function makeHarness({ nowMs = 1_700_000_000_000, pollIntervalMs = 7 * 60_000, settingsByRoom, observe, listActive, listQueuedUnclaimed, claimRewake, countActive, fetchIssues } = {}) {
+function makeHarness({ nowMs = 1_700_000_000_000, pollIntervalMs = 7 * 60_000, settingsByRoom, observe, listActive, listQueuedUnclaimed, claimRewake, countActive, fetchIssues, onIngest } = {}) {
   let t = nowMs
-  const calls = { fetch: 0, wake: [], wakeTickets: [], writes: {}, enqueued: [], logs: [] }
+  const calls = { fetch: 0, wake: [], wakeTickets: [], writes: {}, enqueued: [], logs: [], onIngest: [] }
   const ticketsByKey = new Map() // provider|issueId → ticket (dedupe như UNIQUE index)
   const settings = settingsByRoom || {
     orca: {
@@ -64,6 +64,7 @@ function makeHarness({ nowMs = 1_700_000_000_000, pollIntervalMs = 7 * 60_000, s
     countActive: countActive || (async () => 0),
     writeSettings: async (room, s) => { settings[room] = s; calls.writes[room] = s },
     wake: async (room, tickets) => { calls.wake.push(room); calls.wakeTickets.push(tickets) },
+    onIngest: onIngest || (async (room) => { calls.onIngest.push(room) }),
     observe,
     listActive,
     listQueuedUnclaimed,
@@ -146,6 +147,35 @@ describe('autonomy poll — dedupe + enqueue', () => {
     await h.poll.pollTick(['orca'])
     expect(h.calls.enqueued).toHaveLength(2)
     expect(h.calls.wake).toEqual(['orca'])
+  })
+
+  // Fix ngâm queue (CEO directive 15/11): ingest INSERT lần đầu → tick cron NGAY
+  // cho room (debounce — 1 lần/batch, không per-ticket) thay vì đợi nhịp 7'.
+  it('2 issue mới cùng tick → onIngest đúng 1 lần cho room (debounce batch)', async () => {
+    const h = makeHarness({ settingsByRoom: {
+      orca: {
+        enabled: true,
+        taskSource: { kind: 'linear', projectId: 'proj-a', stateIds: ['st-todo', 'st-started'] },
+        maxConcurrent: 2, lastSeenIssueAt: null,
+      },
+    } })
+    await h.poll.pollTick(['orca'])
+    expect(h.calls.enqueued).toHaveLength(2)
+    expect(h.calls.onIngest).toEqual(['orca'])
+  })
+
+  it('tick fetch thật nhưng 0 ticket mới → onIngest KHÔNG gọi', async () => {
+    const h = makeHarness({ settingsByRoom: {
+      orca: {
+        enabled: true,
+        taskSource: { kind: 'linear', projectId: 'proj-a', stateIds: ['st-todo', 'st-started'] },
+        maxConcurrent: 2,
+        lastSeenIssueAt: '2026-11-13T23:59:59.000Z', // sau mọi issue fixture → 0 mới
+      },
+    } })
+    await h.poll.pollTick(['orca'])
+    expect(h.calls.fetch).toBe(1)
+    expect(h.calls.onIngest).toEqual([])
   })
 
   it('lastSeenIssueAt chỉ tiến — tick sau fetch từ mốc mới', async () => {
