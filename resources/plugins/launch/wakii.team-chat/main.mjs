@@ -36,6 +36,7 @@ import { createCaptainReprompt } from './lib/captain-reprompt.mjs'
 import { createAutonomyCronLoop, resolveClaudeBin, buildCronSpawnCommand, clearInFlightIfOwner } from './lib/autonomy-cron-loop.mjs'
 import { createWatchdog, mergeOrchestrationWorkers } from './lib/watchdog.mjs'
 import { createCaptainRespawn, encodeCwdProject } from './lib/captain-respawn.mjs'
+import { briefingDue, collectBriefing, renderBriefing } from './lib/briefing.mjs'
 import { createLinearSource, catalogStatesAsNames, normalizeCatalog } from './lib/task-source/linear.mjs'
 import { autonomyPolicyText, ticketRoomMessage, autonomyBriefRules, isKillSwitchMessage } from './lib/autonomy-captain.mjs'
 import { projectTechBlock } from './lib/project-tech.mjs'
@@ -308,6 +309,7 @@ export default function activate(orca) {
       return insertTicket(db, {
         room, provider, issueId: issue.issueId,
         identifier: issue.identifier, title: issue.title,
+        issueUrl: issue.url || null, // HOI-43: link Linear cho tin briefing
       })
     }),
     countActive: (room) => { let n = 0; withTeamDb((db) => { n = listActiveTickets(db, room).length }); return n },
@@ -1066,6 +1068,26 @@ export default function activate(orca) {
       await orca.host.call('storage.set', { key: 'team.chat.roomStatus', value: byRoom }).catch(() => {})
     }
   }
+  // HOI-43 — room briefing ≤1 phút sau trigger. Trigger soi trong lib (worker
+  // mới hired / tin "briefing"); kv `briefing:<room>:last` là mốc chống lặp —
+  // post xong mới cập nhật mốc → append fail thì tick kế tự post lại (tin
+  // onboarding quan trọng hơn dedupe khi DB/append hỏng).
+  const lastBriefingCheckAt = new Map()
+  const briefingTick = async (room) => {
+    let card = ''
+    withTeamDb((db) => {
+      const row = db.prepare('SELECT value FROM kv WHERE key = ?').get('briefing:' + room + ':last')
+      const last = row ? Number(row.value) || 0 : 0
+      if (!briefingDue(db, room, last)) return
+      card = renderBriefing(collectBriefing(db, room))
+    })
+    if (!card) return
+    await appendLine({ from: 'system', role: 'system', channel: room, text: card })
+    withTeamDb((db) => db.prepare('INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (?, ?, ?)')
+      .run('briefing:' + room + ':last', String(Date.now()), Date.now()))
+    orca.log('[briefing] room #' + room + ' đã post tin onboarding')
+  }
+
   const tick = async () => {
     try {
       await consumeOwnerSlot(orca)
@@ -1429,6 +1451,12 @@ export default function activate(orca) {
         void (async () => {
           for (const r of roomSet) {
             try {
+              // HOI-43: briefing onboarding — throttle 30s/room in-memory, trigger
+              // trong lib (worker mới hired hoặc tin "briefing"), kv DB chống post lặp.
+              if (Date.now() - (lastBriefingCheckAt.get(r) || 0) >= 30_000) {
+                lastBriefingCheckAt.set(r, Date.now())
+                void briefingTick(r).catch((e) => orca.log('[briefing] lỗi room #' + r + ': ' + ((e && e.message) || e)))
+              }
               const stAu = await readAutonomySettings(orca.host, r).catch(() => null)
               if (!stAu || stAu.enabled !== true) continue
               const out = await captainReprompt.checkTick(r)
