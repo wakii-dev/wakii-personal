@@ -49,6 +49,17 @@ describe('readTailFromDb — tail mọi room từ DB', () => {
     expect(JSON.parse(lines[lines.length - 1]).text).toContain('msg-299')
   })
 
+  it('vượt cap với tin tiếng Việt + escape — đo byte-true (escape kép khi host re-serialize), FIFO giữ tin mới', async () => {
+    const db = initTeamDb()
+    const nasty = (i) => 'tin ộ ế "' + i + '" \\path\\\n' + ' profiling'.repeat(60)
+    for (let i = 0; i < 400; i++) seed(db, 'vi', 'w', nasty(i), 7000 + i)
+    const lines = readTailFromDb()
+    expect(lines.length).toBeGreaterThan(0)
+    // Đo ĐÚNG bytes slot host lưu: JSON.stringify(array) = escape kép từng dòng.
+    expect(Buffer.byteLength(JSON.stringify(lines), 'utf8')).toBeLessThanOrEqual(240 * 1024)
+    expect(JSON.parse(lines[lines.length - 1]).text).toContain('"399"')
+  })
+
   it('DB chưa có (chưa migration) → rỗng, không chết', () => {
     // singleton đã init ở test trước — test rỗng qua room lạ ở readOlder là đủ;
     // ở đây chỉ xác nhận tail vẫn trả array khi DB sẵn sàng.

@@ -40,9 +40,13 @@ export function createAutonomyPoll({
     try {
       const unclaimed = await listQueuedUnclaimed(room)
       if (unclaimed.length > 0) {
-        // Guard chống lặp (CEO 14/11 building stale): cùng batch kv chưa đổi →
-        // skip. claim lỗi → văng ra catch (skip wake tick đó — logged).
-        if (claimRewake && (await claimRewake(room, unclaimed)) !== true) return
+        // Guard chống lặp (CEO 14/11 building stale): CHỈ batch có building
+        // stale mới qua kv claim — queued thuần giữ hành vi cũ (wake lại mỗi
+        // tick fetch thật, ruling "queued không bị bỏ đói": ticket chưa ai nhận
+        // thì không đổi state, guard chặn = kẹt vĩnh viễn nếu captain miss).
+        // claim lỗi → văng ra catch (skip wake tick đó — logged).
+        const hasStaleBuilding = unclaimed.some((t) => t.status === 'building')
+        if (hasStaleBuilding && claimRewake && (await claimRewake(room, unclaimed)) !== true) return
         log('[autonomy] room #' + room + ' còn ' + unclaimed.length + ' ticket queued chưa nhận — wake lại captain')
         await wake(room, unclaimed)
       }
@@ -131,6 +135,12 @@ export function createAutonomyPoll({
         if (insertedTickets.length > 0) {
           log('[autonomy] room #' + room + ': ' + insertedTickets.length + ' ticket mới — wake captain')
           await wake(room, insertedTickets) // đúng 1 lần/tick có ticket mới (không per-ticket)
+        } else {
+          // HOI-25 (CEO 14/11 22:3x): room KHÔNG đầy + fetch thật "mới 0" —
+          // queued chưa nhận vẫn phải được wake (không qua nhánh room-full/
+          // budget-full thì re-wake cũ không bao giờ chạy). rewakeQueued tự skip
+          // khi unclaimed rỗng; throttle fetch thật chung → không spam.
+          await rewakeQueued(room)
         }
         // Slice 4: giám sát PR cùng throttle (merged→done); lỗi do monitorPrs
         // tự bắt — nhưng vẫn không được giết tick nếu văng ra.

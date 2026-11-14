@@ -426,6 +426,23 @@ describe('autonomy poll — re-wake queued chưa nhận (CEO 14/11)', () => {
     await h.poll.pollTick(['orca'])
     expect(h.calls.wake).toEqual(['orca', 'orca']) // wake lại với batch mới
   })
+
+  // Guard CHỈ áp batch có building stale — queued thuần giữ hành vi cũ (ruling
+  // CEO 14/11: queued không bị bỏ đói, wake lại mỗi tick fetch thật); nếu guard
+  // chặn cả queued, captain miss 1 wake = backlog kẹt vĩnh viễn (batch không
+  // bao giờ reset vì ticket chưa ai nhận thì không đổi state).
+  it('queued thuần KHÔNG qua guard — wake lại mỗi tick fetch thật như cũ', async () => {
+    let guardCalled = 0
+    const h = fullHarness({
+      listQueuedUnclaimed: async () => [{ id: 'tk-a', identifier: 'HOI-20', status: 'queued' }],
+      claimRewake: async () => { guardCalled++; return false }, // guard chặn hết nếu bị hỏi
+    })
+    await h.poll.pollTick(['orca'])
+    h.advance(7 * 60_000)
+    await h.poll.pollTick(['orca'])
+    expect(h.calls.wake).toEqual(['orca', 'orca']) // 2 tick fetch thật → wake 2 lần
+    expect(guardCalled).toBe(0) // guard không bị consult với queued thuần
+  })
 })
 
 describe('autonomy poll — ngân sách toàn cục đa room (HOI-21 mục 5)', () => {
@@ -669,5 +686,43 @@ describe('autonomy poll — nợ P2 HOI-24 (budget + re-wake)', () => {
     expect(h2.calls.enqueued.some((t) => t.room === 'beta')).toBe(false)
     expect(h2.calls.wake).toContain('beta') // queued không bị bỏ đói
     expect(h2.calls.wakeTickets.find((ts) => ts.some((t) => t.id === 'tk-q'))).toBeTruthy()
+  })
+})
+
+// HOI-25 (CEO 14/11 22:3x, root cause verified): queued import từ đầu + room
+// KHÔNG đầy → không bao giờ qua nhánh room-full/budget-full → fetch "mới 0"
+// không wake ai. Re-wake phải chạy ở MỌI fetch thật khi fetch không hút được
+// ticket mới (không chỉ khi room đầy/ngân sách hết).
+describe('autonomy poll — re-wake chạy ở mọi fetch thật (HOI-25)', () => {
+  it('room 1/2 + fetch "mới 0" + queued chưa nhận → wake được gọi', async () => {
+    const h = makeHarness({
+      countActive: async () => 0, // 0/1 — room KHÔNG đầy, không qua nhánh room-full/budget
+      fetchIssues: async () => { h.calls.fetch++; return [] }, // fetch thật "mới 0"
+      listQueuedUnclaimed: async () => [{ id: 'tk-q', identifier: 'HOI-25', status: 'queued' }],
+    })
+    await h.poll.pollTick(['orca'])
+    expect(h.calls.wake).toEqual(['orca'])
+    expect(h.calls.wakeTickets[0]).toEqual([{ id: 'tk-q', identifier: 'HOI-25', status: 'queued' }])
+  })
+
+  it('fetch hút được ticket mới → KHÔNG re-wake thêm (đã wake vì ticket mới)', async () => {
+    const h = makeHarness({
+      listQueuedUnclaimed: async () => [{ id: 'tk-q', identifier: 'HOI-25', status: 'queued' }],
+    })
+    await h.poll.pollTick(['orca']) // insert mới → wake vì ticket mới
+    expect(h.calls.wake).toEqual(['orca'])
+    expect(h.calls.wakeTickets[0][0].issueId).toBe('i-1') // ticket mới, không phải queued
+  })
+
+  it('tick throttle (không fetch thật) → KHÔNG wake (không spam)', async () => {
+    const h = makeHarness({
+      fetchIssues: async () => [],
+      listQueuedUnclaimed: async () => [{ id: 'tk-q', identifier: 'HOI-25', status: 'queued' }],
+    })
+    await h.poll.pollTick(['orca'])
+    expect(h.calls.wake).toEqual(['orca'])
+    h.advance(2_000) // < 7' — tick chỉ observe, không fetch thật
+    await h.poll.pollTick(['orca'])
+    expect(h.calls.wake).toEqual(['orca'])
   })
 })

@@ -23,13 +23,18 @@ export const readTailFromDb = () => {
       .all(TAIL_FETCH_ROWS)
       .reverse()
     const lines = rows.map(toLine)
-    let total = 2
-    let start = 0
-    for (; start < lines.length; start++) {
-      total += Buffer.byteLength(lines[start]) + 1
-      if (total > TAIL_MAX_JSON_BYTES) return lines.slice(start)
+    // Slot host re-serialize array (escape kép) — đo NGUYÊN cửa sổ
+    // Buffer.byteLength(JSON.stringify(window), 'utf8') đúng hotfix 617a8ddf;
+    // cắt cũ-nhất-trước (binary search: size cửa sổ giảm đơn điệu theo start),
+    // luôn giữ ≥1 tin mới nhất (tin đơn > cap vẫn trả, như readTailDb).
+    let lo = 0
+    let hi = lines.length - 1
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1
+      if (Buffer.byteLength(JSON.stringify(lines.slice(mid)), 'utf8') > TAIL_MAX_JSON_BYTES) lo = mid + 1
+      else hi = mid
     }
-    return lines
+    return lines.slice(lo)
   } catch { return [] }
 }
 
