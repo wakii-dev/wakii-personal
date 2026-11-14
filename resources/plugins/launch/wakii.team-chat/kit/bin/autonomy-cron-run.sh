@@ -137,6 +137,22 @@ mark_lane_timeout() {
   done
 }
 
+# ── HOI-41 slice 1: dependency graph — blocked tự mở khi đủ tiền nhiệm done ──
+# Gọi 1 lần mỗi tick TRƯỚC decide (sau lane-timeout).
+unblock_ready() {
+  node --input-type=module -e '
+    import { readyToUnblock } from "file://'"$PLUGIN_ROOT"'/lib/autonomy-ticket-deps.mjs"
+    import { DatabaseSync } from "node:sqlite"
+    let db = null
+    try {
+      db = new DatabaseSync(process.argv[1])
+      db.exec("PRAGMA busy_timeout=5000")
+      process.stdout.write(JSON.stringify(readyToUnblock(db)))
+    } catch { process.stdout.write("[]") }
+    finally { try { if (db) db.close() } catch {} }
+  ' "$DB" 2>>"$LOG"
+}
+
 # ── claude -p headless, timeout tự quản (macOS không có GNU timeout) ────────
 # Prompt ngắn, 1 ticket — context nhỏ theo design. KHÔNG gh pr merge.
 # HOI-26: nhúng AUTONOMY MODE gate lớn/nhỏ + fence (POLICY room post 1 lần
@@ -172,11 +188,18 @@ tick() {
   mkdir "$LOCK" 2>/dev/null || { log "tick bỏ qua — lock còn (tick trước đang chạy)"; return 0; }
   trap 'rmdir "$LOCK" 2>/dev/null' EXIT
 
-  local settings tickets decision stale_ids
+  local settings tickets decision stale_ids opened ident
   settings="$(read_settings)"
   # HOI-37: lane timeout chạy TRƯỚC decide — ticket building stale phải rơi khỏi pick
   stale_ids="$(lane_stale_ids "$settings")" || stale_ids=""
   [ -n "$stale_ids" ] && [ "$stale_ids" != "[]" ] && mark_lane_timeout "$(node -e 'process.stdout.write(JSON.parse(process.argv[1]).join(","))' "$stale_ids")"
+  # HOI-41: mở ticket blocked đủ tiền nhiệm trước decide — pick thấy trạng thái mới
+  opened="$(unblock_ready)" || opened="[]"
+  if [ -n "$opened" ] && [ "$opened" != "[]" ]; then
+    for ident in $(node -e 'process.stdout.write(JSON.parse(process.argv[1]).join(" "))' "$opened"); do
+      log "mốc deps: ticket $ident đủ tiền nhiệm done → planning"
+    done
+  fi
   tickets="$(read_tickets)"
   # HOI-34 guard (a): captain pane sống → decideTick không spawn (idle giữ vòng)
   local CAPTAIN_LIVE=0
