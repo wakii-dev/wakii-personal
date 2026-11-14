@@ -1,0 +1,51 @@
+// Phương án A — re-prompt seam (CEO duyệt 14/11): claude REPL turn-based dừng
+// sau mỗi turn → captain dev idle ở prompt trống dù tickets building/review
+// còn tồn tại. checkTick(room) do main.mjs gọi mỗi tick 2s (room autonomy
+// enabled): tickets còn + captain pane sống + không tin captain mới trong 5'
+// → inject prompt tiếp tục qua `orca terminal send` (env orcaCliEnv — đúng
+// instance, không đụng prod). Chống spam: kv DB lastInjectAt, 1 lần/5 phút.
+// Reset mốc khi có tin captain mới hoặc tickets đổi state (captain có việc
+// mới → cửa sổ idle đếm lại). Pure seams — test mock hết (captain-reprompt.test.mjs).
+export const CAPTAIN_REPROMPT_TEXT = 'AUTONOMY tiếp tục — kiểm tickets building/review trong team-chat.db, xử lý tiếp, báo room'
+
+export function createCaptainReprompt({
+  listBuildingOrReview,  // async (room) => [{identifier, status}] — tickets building/review
+  lastCaptainMessageAt,  // async (room) => ms|0 — tin captain mới nhất trong room
+  captainPaneOf,         // async (room) => pane id | '' — pane captain CÒN SỐNG
+  getRepromptState,      // async (room) => {lastInjectAt, ticketSig}|null — kv
+  setRepromptState,      // async (room, state) => void — kv
+  inject,                // async (room, pane, text) => void — spawn CLI send
+  now = Date.now,
+  idleMs = 5 * 60_000,
+  log = () => {},
+}) {
+  const checkTick = async (room) => {
+    const tickets = await listBuildingOrReview(room)
+    const sig = tickets.map((t) => t.identifier + ':' + t.status).sort().join(',')
+    let st = (await getRepromptState(room)) || { lastInjectAt: 0, ticketSig: '' }
+    // Tickets đổi state (kể clear về rỗng) → reset mốc inject.
+    if (sig !== st.ticketSig) {
+      st = { lastInjectAt: 0, ticketSig: sig }
+      await setRepromptState(room, st)
+    }
+    if (!tickets.length) return { injected: false, reason: 'no-tickets' }
+    const pane = await captainPaneOf(room)
+    if (!pane) return { injected: false, reason: 'no-pane' }
+    const lastMsgAt = await lastCaptainMessageAt(room)
+    if (lastMsgAt && now() - lastMsgAt < idleMs) {
+      // Tin captain mới → reset mốc inject (captain đang làm, không đếm từ inject cũ).
+      if (st.lastInjectAt) {
+        st = { ...st, lastInjectAt: 0 }
+        await setRepromptState(room, st)
+      }
+      return { injected: false, reason: 'captain-active' }
+    }
+    if (now() - st.lastInjectAt < idleMs) return { injected: false, reason: 'throttled' }
+    st = { ...st, lastInjectAt: now() }
+    await setRepromptState(room, st)
+    await inject(room, pane, CAPTAIN_REPROMPT_TEXT)
+    log('room #' + room + ' captain idle quá ' + Math.round(idleMs / 60000) + ' phút — inject prompt → pane ' + pane)
+    return { injected: true, pane }
+  }
+  return { checkTick }
+}

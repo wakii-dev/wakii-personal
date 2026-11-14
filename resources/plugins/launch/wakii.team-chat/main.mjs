@@ -29,6 +29,7 @@ import { withTeamDb, withTeamDbVal, loadRoomsDb, saveRoomsDb, loadWorkersDb, sav
 import { createWake, captainSpawnEnv } from './lib/wake.mjs'
 import { readAutonomySettings, writeAutonomySettings } from './lib/autonomy-settings.mjs'
 import { createAutonomyPoll } from './lib/autonomy-poll.mjs'
+import { createCaptainReprompt } from './lib/captain-reprompt.mjs'
 import { createLinearSource, catalogStatesAsNames, normalizeCatalog } from './lib/task-source/linear.mjs'
 import { autonomyPolicyText, ticketRoomMessage } from './lib/autonomy-captain.mjs'
 import { pollPrStates, buildPrCommentText } from './lib/autonomy-pr.mjs'
@@ -328,6 +329,55 @@ export default function activate(orca) {
       return out
     },
     log: (m) => orca.log('[autonomy] ' + m),
+  })
+
+  // Phương án A — re-prompt seam (CEO duyệt 14/11): captain claude REPL idle ở
+  // prompt trống dù tickets building/review còn → inject prompt tiếp tục vào
+  // pane (1 lần/5 phút, kv DB chống spam; reset khi tin captain mới/tickets
+  // đổi state). Inject qua `orca terminal send` + orcaCliEnv() — đúng instance
+  // daemon, KHÔNG đụng prod. Chỉ room autonomy enabled (guard ở chỗ gọi tick).
+  const captainReprompt = createCaptainReprompt({
+    listBuildingOrReview: (room) => {
+      let out = []
+      withTeamDb((db) => { out = db.prepare("SELECT identifier, status FROM tickets WHERE room = ? AND status IN ('building','review')").all(room) })
+      return out
+    },
+    lastCaptainMessageAt: (room) => {
+      let at = 0
+      withTeamDb((db) => {
+        const row = db.prepare("SELECT MAX(ts) AS t FROM messages WHERE room = ? AND sender = 'captain'").get(room)
+        at = (row && row.t) || 0
+      })
+      return at
+    },
+    captainPaneOf: async (room) => {
+      const entries = await captainEntries()
+      const live = await livePanes()
+      const hit = entries.find((c) => c.room === room && live.has(c.pane))
+      return hit ? hit.pane : ''
+    },
+    // kv DB (bảng kv) — sống qua restart + multi-host cùng DB, như claimRoomPolicyPosted.
+    getRepromptState: (room) => {
+      let st = null
+      withTeamDb((db) => {
+        const row = db.prepare('SELECT value FROM kv WHERE key = ?').get('captain.reprompt.' + room)
+        if (row) { try { st = JSON.parse(row.value) } catch { st = null } }
+      })
+      return st
+    },
+    setRepromptState: (room, state) => withTeamDb((db) => {
+      db.prepare('INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (?, ?, ?)')
+        .run('captain.reprompt.' + room, JSON.stringify(state), Date.now())
+    }),
+    inject: (room, pane, text) => new Promise((resolve) => {
+      const orcaBinPath = process.env.ORCA_BIN || 'orca'
+      execFileCb(orcaBinPath, ['terminal', 'send', '--terminal', pane, '--text', text, '--enter'],
+        { timeout: 15000, env: orcaCliEnv() }, (e) => {
+          if (e) orca.log('[reprompt] inject lỗi room #' + room + ': ' + (e.message || e))
+          resolve()
+        })
+    }),
+    log: (m) => orca.log('[reprompt] ' + m),
   })
 
   const consumeOwnerSlot = createOwnerSendGate({ dupWindowMs: 3000 })
@@ -924,6 +974,18 @@ export default function activate(orca) {
         // gọi — force đưa thẳng vào tick này, key đọc 1 lần rồi clear.
         const force = await consumeAutonomySignals()
         void autonomyPoll.pollTick(roomSet, { force }).catch((e) => orca.log('[autonomy] lỗi tick: ' + ((e && e.message) || e)))
+        // Re-prompt seam (CEO duyệt 14/11): chỉ room autonomy enabled — lỗi 1
+        // room không giết room khác. Tick 2s nhưng seam tự throttle kv 5'.
+        void (async () => {
+          for (const r of roomSet) {
+            try {
+              const stAu = await readAutonomySettings(orca.host, r).catch(() => null)
+              if (!stAu || stAu.enabled !== true) continue
+              const out = await captainReprompt.checkTick(r)
+              if (out.injected) orca.log('[reprompt] room #' + r + ' đã inject captain idle → ' + out.pane)
+            } catch (e) { orca.log('[reprompt] lỗi room #' + r + ': ' + ((e && e.message) || e)) }
+          }
+        })().catch(() => {})
       } catch (e) { orca.log('[captain-status] lỗi: ' + (e && e.message || e)) }
       void mirrorRoster()
       // Router Captain: quét tin mới từ outside (owner/@captain) kể từ lần trước.
