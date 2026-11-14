@@ -12,8 +12,11 @@ export const TICKET_PRIORITY = ['queued', 'building', 'planning', 'review']
 
 export function eligibleTickets(tickets, maxAttempts = 2) {
   const active = (Array.isArray(tickets) ? tickets : []).filter((t) => ACTIVE_STATES.includes(t && t.status))
-  const capped = active.filter((t) => (Number(t.attempts) || 0) >= maxAttempts)
-  const eligible = active.filter((t) => (Number(t.attempts) || 0) < maxAttempts)
+  // HOI-34: ticket có dispatch_id (đã claim) không eligible — bin SQL lọc trước,
+  // lớp thuần này giữ invariant khi caller đưa thẳng row DB vào.
+  const unclaimed = active.filter((t) => !(typeof t.dispatch_id === 'string' && t.dispatch_id.trim() !== ''))
+  const capped = unclaimed.filter((t) => (Number(t.attempts) || 0) >= maxAttempts)
+  const eligible = unclaimed.filter((t) => (Number(t.attempts) || 0) < maxAttempts)
   return { eligible, capped }
 }
 
@@ -33,13 +36,19 @@ export function pickTicket(eligible, priority = TICKET_PRIORITY) {
 //   spawn       — có ticket eligible → bin spawn claude -p cho ticket (reset vòng trống)
 //   idle        — hết việc, vòng trống chưa đủ → đếm tiếp
 //   disband     — đủ maxEmpty vòng trống → bin tự xóa cron + post 🏖
-export function decideTick({ settings, tickets, emptyCount = 0, maxEmpty = 3, maxAttempts = 2 } = {}) {
+// HOI-34 seam-guard: captain pane còn sống → KHÔNG spawn headless (rule 3
+// pane thay headless). Trả idle giữ nguyên emptyCount — không đếm vòng trống
+// (captain sống ≠ hết việc, disband không được triggered vì guard này).
+export function decideTick({ settings, tickets, emptyCount = 0, maxEmpty = 3, maxAttempts = 2, captainLive = false } = {}) {
   if (!settings || settings.enabled !== true) return { action: 'off' }
   const ts = settings.taskSource || {}
   const hasScope = typeof ts.projectId === 'string' && ts.projectId.trim() !== ''
     || (Array.isArray(ts.stateIds) && ts.stateIds.length > 0)
   if (!hasScope) return { action: 'scope-empty', emptyCount }
   const { eligible, capped } = eligibleTickets(tickets, maxAttempts)
+  if (captainLive && eligible.length > 0) {
+    return { action: 'idle', blockedIds: capped.map((t) => t.id), emptyCount, captainLive: true }
+  }
   if (eligible.length > 0) {
     return { action: 'spawn', ticket: pickTicket(eligible), blockedIds: capped.map((t) => t.id), emptyCount: 0 }
   }

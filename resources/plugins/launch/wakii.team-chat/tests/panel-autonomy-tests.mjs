@@ -3,7 +3,7 @@
 // mục 7) — panel.html:
 //  - autonomySettingsFromInputs: input settings UI → JSON chuẩn mục 2 (storage
 //    key team.chat.autonomy.<room>) — kind whitelist, stateIds comma-split,
-//    maxConcurrent clamp 1-2, giữ lastSeenIssueAt từ settings cũ
+//    maxConcurrent clamp 1-6, giữ lastSeenIssueAt từ settings cũ
 //  - autonomyChipInfo: chip trạng thái đọc st.autonomy passthrough (OFF xám /
 //    ON xanh + số ticket đang chạy) — room không field → null
 //  - markup: #autonomySec + #autonomyToggle + fields có mặt trong HTML
@@ -89,9 +89,11 @@ t('stateIds tách phẩy + trim + bỏ rỗng, giữ thứ tự', () => {
   eq(s.taskSource.stateIds, ['a', 'b', 'a', 'b'])
 })
 
-t('maxConcurrent ngoài 1-2 → clamp', () => {
-  eq(fromInputs({ enabled: false, kind: 'linear', projectId: '', stateIdsRaw: '', maxConcurrent: 5 }).maxConcurrent, 2)
+t('maxConcurrent ngoài 1-6 → clamp (default 6)', () => {
+  eq(fromInputs({ enabled: false, kind: 'linear', projectId: '', stateIdsRaw: '', maxConcurrent: 5 }).maxConcurrent, 5)
+  eq(fromInputs({ enabled: false, kind: 'linear', projectId: '', stateIdsRaw: '', maxConcurrent: 9 }).maxConcurrent, 6)
   eq(fromInputs({ enabled: false, kind: 'linear', projectId: '', stateIdsRaw: '', maxConcurrent: 0 }).maxConcurrent, 1)
+  eq(fromInputs({ enabled: false, kind: 'linear', projectId: '', stateIdsRaw: '' }).maxConcurrent, 6)
 })
 
 t('giữ lastSeenIssueAt từ settings cũ (prev), không lùi', () => {

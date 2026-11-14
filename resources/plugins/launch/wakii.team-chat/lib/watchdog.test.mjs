@@ -24,9 +24,10 @@ function makeHarness({
   stallMs = 45 * MIN,
   dispatchTickets = [{ dispatch: 'ctx_1', identifier: 'HOI-23' }],
   preflightOk = true,
+  wake = null,
 } = {}) {
   let t = nowMs
-  const calls = { warns: [], claims: [] }
+  const calls = { warns: [], claims: [], wakes: [] }
   const claimed = new Set()
   const kvClaim = async (key) => {
     calls.claims.push(key)
@@ -43,6 +44,7 @@ function makeHarness({
     stallMs,
     listDispatchTickets: async () => dispatchTickets,
     warn: async (room, text) => calls.warns.push({ room, text }),
+    wake: wake === null ? null : async (room) => { calls.wakes.push(room); return wake },
     kvClaim,
     preflightLinear: async () => preflightOk,
     now: () => t,
@@ -495,5 +497,250 @@ describe('watchdog rule (d) — ticket building/review đứng quá stallMs (HOI
     const out = await wd.checkTick('orca')
     expect(out.warned).toBe(1)
     expect(warns[0].text || warns[0]).toContain('đứng 12 phút')
+  })
+})
+
+// HOI-30 — rules (e)/(f) ACTION: DONE hộ + respawn worker pane chết.
+describe('watchdog rule (e) — DONE hộ khi worker xong chưa báo', () => {
+  const doneTicket = () => ({
+    id: 't1', identifier: 'HOI-40', status: 'building',
+    dispatch: 'ctx_w1', prUrl: '', updatedAt: T0,
+  })
+  const succeededRow = () => ({
+    dispatchId: 'ctx_w1', state: 'succeeded', liveness: 'exited', name: 'smith',
+  })
+  function actionHarness({ orch = [succeededRow()], smithMsgAt = T0, stalled = [doneTicket()], actDone, respawnWorker } = {}) {
+    let t = T0
+    const calls = { actDone: [], respawn: [], warns: [] }
+    const claimed = new Set()
+    const wd = createWatchdog({
+      listWorkers: async () => [{ pane: 'term_s1', name: 'smith', dispatch: 'ctx_w1', hiredAt: T0 }],
+      livePanes: async () => new Set(['term_s1']),
+      lastMessageAt: async (_room, sender) => (sender ? smithMsgAt : T0),
+      listBuildingTickets: async () => [],
+      listStallTickets: async () => stalled,
+      stallMs: 45 * MIN,
+      listDispatchTickets: async () => [],
+      orchWorkers: async () => orch,
+      actDone,
+      respawnWorker,
+      warn: async (_room, text) => calls.warns.push(text),
+      kvClaim: async (key) => {
+        if (claimed.has(key)) return false
+        claimed.add(key)
+        return true
+      },
+      preflightLinear: async () => true,
+      now: () => t,
+    })
+    return { wd, calls, advance: (ms) => { t += ms } }
+  }
+
+  it('building + dispatch succeeded + worker im ≥5\' → DONE hộ ≤5\', ticket chuyển review', async () => {
+    const actDone = async (_room, text, ticket) => { h.calls.actDone.push({ text, ticket }) }
+    const h = actionHarness({ actDone })
+    h.advance(6 * MIN)
+    const out = await h.wd.checkTick('orca')
+    expect(out.acted).toBe(1)
+    expect(h.calls.actDone).toHaveLength(1)
+    expect(h.calls.actDone[0].text).toContain('[DONE-HỘ]')
+    expect(h.calls.actDone[0].text).toContain('HOI-40')
+    expect(h.calls.actDone[0].ticket.id).toBe('t1')
+  })
+
+  it('worker vừa nhắn trong 5\' (captain đang xử) → KHÔNG DONE hộ', async () => {
+    const actDone = async (_room, text) => { h.calls.actDone.push({ text }) }
+    const h = actionHarness({ actDone, smithMsgAt: T0 + 4 * MIN })
+    h.advance(6 * MIN)
+    const out = await h.wd.checkTick('orca')
+    expect(out.acted).toBe(0)
+    expect(h.calls.actDone).toHaveLength(0)
+  })
+
+  it('tick lại cùng updated_at → dedupe kv, không DONE hộ lần 2', async () => {
+    const actDone = async (_room, text) => { h.calls.actDone.push({ text }) }
+    const h = actionHarness({ actDone })
+    h.advance(6 * MIN)
+    await h.wd.checkTick('orca')
+    h.advance(2 * MIN)
+    const out = await h.wd.checkTick('orca')
+    expect(out.acted).toBe(0)
+    expect(h.calls.actDone).toHaveLength(1)
+  })
+
+  it('ticket đã review (không building) → không DONE hộ dù succeeded', async () => {
+    const actDone = async (_room, text) => { h.calls.actDone.push({ text }) }
+    const ticket = { ...doneTicket(), status: 'review' }
+    const h = actionHarness({ actDone, stalled: [ticket] })
+    h.advance(6 * MIN)
+    const out = await h.wd.checkTick('orca')
+    expect(out.acted).toBe(0)
+    expect(h.calls.actDone).toHaveLength(0)
+  })
+})
+
+describe('watchdog rule (f) — auto respawn worker pane chết', () => {
+  const respTicket = () => ({
+    id: 't2', identifier: 'HOI-41', status: 'building',
+    dispatch: 'ctx_w2', prUrl: '', updatedAt: T0,
+  })
+  function respawnHarness({ orch, respawnWorker, respawnWindowMs }) {
+    let t = T0
+    const calls = { respawn: [], warns: [], claims: [] }
+    const claimed = new Set()
+    const wd = createWatchdog({
+      listWorkers: async () => [],
+      livePanes: async () => new Set(),
+      lastMessageAt: async () => 0,
+      listBuildingTickets: async () => [],
+      listStallTickets: async () => [respTicket()],
+      stallMs: 45 * MIN,
+      listDispatchTickets: async () => [],
+      orchWorkers: async () => orch,
+      respawnWorker: async (room, ticket, w) => {
+        calls.respawn.push({ room, ticket: ticket.identifier, dispatch: w.dispatchId })
+        return respawnWorker()
+      },
+      respawnWindowMs,
+      warn: async (_room, text) => calls.warns.push(text),
+      kvClaim: async (key) => {
+        calls.claims.push(key)
+        if (claimed.has(key)) return false
+        claimed.add(key)
+        return true
+      },
+      preflightLinear: async () => true,
+      now: () => t,
+    })
+    return { wd, calls, advance: (ms) => { t += ms } }
+  }
+
+  it('state=running + liveness=exited → respawn qua retry-of, post tin 🔄', async () => {
+    const h = respawnHarness({
+      orch: [{ dispatchId: 'ctx_w2', state: 'running', liveness: 'exited' }],
+      respawnWorker: async () => ({ ok: true, detail: 'ctx_new' }),
+    })
+    const out = await h.wd.checkTick('orca')
+    expect(out.acted).toBe(1)
+    expect(h.calls.respawn).toHaveLength(1)
+    expect(h.calls.respawn[0].dispatch).toBe('ctx_w2')
+    expect(h.calls.warns[0]).toContain('🔄 [RESPAWN]')
+    expect(h.calls.warns[0]).toContain('HOI-41')
+    expect(h.calls.warns[0]).toContain('ctx_new')
+  })
+
+  it('respawn trong bucket 15\' chỉ 1 lần — tick lại không respawn lặp', async () => {
+    const h = respawnHarness({
+      orch: [{ dispatchId: 'ctx_w2', state: 'running', liveness: 'exited' }],
+      respawnWorker: async () => ({ ok: true, detail: 'ctx_new' }),
+      respawnWindowMs: 24 * 60 * 60_000, // bucket cố định suốt test (T0 khớp biên 15')
+    })
+    await h.wd.checkTick('orca')
+    h.advance(2 * MIN)
+    const out = await h.wd.checkTick('orca')
+    expect(out.acted).toBe(0)
+    expect(h.calls.respawn).toHaveLength(1)
+  })
+
+  it('liveness exited + attention interruption (panic chết) → vẫn respawn', async () => {
+    const h = respawnHarness({
+      orch: [{ dispatchId: 'ctx_w2', state: 'running', liveness: 'unverifiable', attention: ['interruption'] }],
+      respawnWorker: async () => ({ ok: true, detail: '' }),
+    })
+    const out = await h.wd.checkTick('orca')
+    expect(out.acted).toBe(1)
+    expect(h.calls.respawn).toHaveLength(1)
+  })
+
+  it('respawn fail → ⚠️ RESPAWN-FAIL đúng 1 lần/bucket, KHÔNG thử lại', async () => {
+    const h = respawnHarness({
+      orch: [{ dispatchId: 'ctx_w2', state: 'running', liveness: 'exited' }],
+      respawnWorker: async () => ({ ok: false, detail: 'runId không có' }),
+      respawnWindowMs: 24 * 60 * 60_000,
+    })
+    const out = await h.wd.checkTick('orca')
+    expect(out.acted).toBe(0)
+    expect(h.calls.warns[0]).toContain('⚠️ [RESPAWN-FAIL]')
+    expect(h.calls.warns[0]).toContain('runId không có')
+    h.advance(2 * MIN)
+    await h.wd.checkTick('orca')
+    expect(h.calls.warns).toHaveLength(1) // fence: không retry trong bucket
+    expect(h.calls.respawn).toHaveLength(1)
+  })
+
+  it('worker sống (liveness không exited, không interruption) → không respawn', async () => {
+    const h = respawnHarness({
+      orch: [{ dispatchId: 'ctx_w2', state: 'running', liveness: 'live' }],
+      respawnWorker: async () => ({ ok: true, detail: '' }),
+    })
+    const out = await h.wd.checkTick('orca')
+    expect(out.acted).toBe(0)
+    expect(h.calls.respawn).toHaveLength(0)
+  })
+})
+
+// TASK C (CEO duyệt plan A/B/C 15/11) — warn 2 mức: class stall/blocker
+// (STUCK/PREFLIGHT/CHECKLIST-A1/TICKET-STALL/RESPAWN-FAIL) post + wake(room);
+// class thường (IDLE-WARN, RESPAWN thành công) giữ chỉ post. Wake fail không
+// nuốt warn. Seam `wake` inject từ main (wakeCaptainFor — có delivery riêng).
+describe('TASK C — warn 2 mức + wake delivery', () => {
+  it('worker im quá 45\' (STUCK) → wake gọi đúng 1 lần', async () => {
+    const h = makeHarness({ wake: async () => ({ wt: '/repo' }) })
+    h.advance(46 * MIN)
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(1)
+    expect(h.calls.wakes).toEqual(['orca'])
+  })
+
+  it('worker im 31\' (IDLE-WARN — class thường) → không wake', async () => {
+    const h = makeHarness({ wake: async () => ({ wt: '/repo' }) })
+    h.advance(31 * MIN)
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(1)
+    expect(h.calls.wakes).toHaveLength(0)
+  })
+
+  it('TICKET-STALL → wake gọi 1 lần', async () => {
+    const h = makeHarness({
+      workers: [], smithMsgAt: 0, roomMsgAt: 0, wake: async () => ({ floating: true, terminalId: 'term_c' }),
+      stalled: [{ id: 'tk-1', identifier: 'HOI-25', status: 'building', dispatch: '', prUrl: '', updatedAt: T0 }],
+    })
+    h.advance(46 * MIN)
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(1)
+    expect(h.calls.wakes).toEqual(['orca'])
+  })
+
+  it('CHECKLIST-A1 → wake gọi 1 lần', async () => {
+    const h = makeHarness({ workers: [], roomMsgAt: T0, building: [{ identifier: 'HOI-23' }], wake: async () => ({}) })
+    h.advance(31 * MIN)
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(1)
+    expect(h.calls.wakes).toEqual(['orca'])
+  })
+
+  it('PREFLIGHT fail tick đầu → wake gọi 1 lần, tick sau dedupe không wake lại', async () => {
+    const h = makeHarness({ preflightOk: false, workers: [], smithMsgAt: 0, wake: async () => ({}) })
+    await h.wd.checkTick('orca')
+    expect(h.calls.wakes).toEqual(['orca'])
+    h.advance(2 * MIN)
+    await h.wd.checkTick('orca')
+    expect(h.calls.wakes).toHaveLength(1)
+  })
+
+  it('wake ném lỗi → warn vẫn post, tick không chết', async () => {
+    const h = makeHarness({ wake: async () => { throw new Error('wake boom') } })
+    h.advance(46 * MIN)
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(1)
+    expect(h.calls.warns[0].text).toContain('[STUCK]')
+  })
+
+  it('wake không wire (main cũ) → chỉ post, không lỗi', async () => {
+    const h = makeHarness({}) // wake = null
+    h.advance(46 * MIN)
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(1)
+    expect(h.calls.wakes).toHaveLength(0)
   })
 })
