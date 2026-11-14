@@ -18,7 +18,7 @@ import { execFile as execFileCb } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { readFile, mkdir, stat, realpath } from 'node:fs/promises'
 import { extname, join } from 'node:path'
-import { orcaBin, winBashBin } from './lib/orca-cli-bin.mjs'
+import { orcaCliEnv, winBashBin } from './lib/orca-cli-bin.mjs'
 import { homeDir, chatDir, appendLine, normalizeChannel } from './lib/bus.mjs'
 import { readTailFromDb, readOlderFromDb } from './lib/team-db-message-pages.mjs'
 import { claudeRoot, resolveClaudePath } from './lib/claude-root.mjs'
@@ -579,7 +579,7 @@ export default function activate(orca) {
                 const orcaBin2 = process.env.ORCA_BIN || 'orca'
                 const cl = claudeRoot()
                 const brief = 'Bạn được Wakii chỉ định làm CAPTAIN trực room #' + room + ' của Wakii team. HỢP ĐỒNG ĐẦY ĐỦ: ' + cl + '/agents/captain.md — đọc NGAY (CHAT STYLE · PHÂN CÔNG cứng · Verify-first · Cleanup-on-done · Commit hygiene cấm trailer AI · HEARTBEAT · DISPATCH=CÓ CHỨNG CỨ · JOURNAL · BẢN GHẾ 6 chỗ). Mọi trả lời PHẢI kèm --channel ' + room + '. Điều phối: ' + cl + '/bin/team-orch (feature-open/worker-start/gate-resolve/cleanup). Ngữ cảnh: ' + cl + '/bin/team-chat read --last 15 --channel ' + room + '. Journal: ' + cl + '/chat/notes/' + room + '.md. Worktree: ' + wt + '. Xác nhận bằng 1 tin team-chat (CHAT STYLE, vào room #' + room + ') rồi nằm chờ lệnh Wakii.'
-                execFileCb(orcaBin2, ['terminal', 'send', '--terminal', ccReq.pane, '--text', brief, '--enter'], { timeout: 15000 }, () => {})
+                execFileCb(orcaBin2, ['terminal', 'send', '--terminal', ccReq.pane, '--text', brief, '--enter'], { timeout: 15000, env: orcaCliEnv() }, () => {})
               } else {
                 note = '🔓 Released Captain #' + room + ' — bấm 🔔 hoặc gửi tin để tự đánh thức.'
               }
@@ -672,7 +672,7 @@ export default function activate(orca) {
                 // resolve repo path từ worktree list (match tên repo)
                 let repoPath = ''
                 try {
-                  const out = await new Promise((res) => execFileCb(orcaCli, ['worktree', 'list', '--json'], { timeout: 15000 }, (e, o) => res(e ? '' : o)))
+                  const out = await new Promise((res) => execFileCb(orcaCli, ['worktree', 'list', '--json'], { timeout: 15000, env: orcaCliEnv() }, (e, o) => res(e ? '' : o)))
                   if (out) {
                     const wts = JSON.parse(out).result.worktrees.map((w) => String(w.path || '').replace(/\\/g, '/'))
                     // repo khớp tên → dùng; 'team' (bỏ trống) KHÔNG match mù theo
@@ -696,7 +696,7 @@ export default function activate(orca) {
                     // Branch mặc định của CLI là <branch-đang-đứng>/<tên> — repo có
                     // branch gốc dạng wakii-dev/main thì git cấm tạo wakii-dev/<tên>
                     // (ref conflict). Room dùng format chuẩn của repo: features/<feature>.
-                    const out = await new Promise((res) => execFileCb(orcaCli, ['worktree', 'create', '--repo', 'path:' + repoPath, '--name', feature, '--branch', 'features/' + feature, '--no-parent', '--json'], { timeout: 60000 }, (e, o, se) => {
+                    const out = await new Promise((res) => execFileCb(orcaCli, ['worktree', 'create', '--repo', 'path:' + repoPath, '--name', feature, '--branch', 'features/' + feature, '--no-parent', '--json'], { timeout: 60000, env: orcaCliEnv() }, (e, o, se) => {
                       if (e) orca.log('[create-room] worktree create lỗi: ' + String(se || e.message || '').split('\n').filter(Boolean).slice(-2).join(' | ').slice(0, 300))
                       res(e ? '' : o)
                     }))
@@ -713,7 +713,9 @@ export default function activate(orca) {
                 // captain trực room, đứng trên worktree room
                 if (wtPath) {
                   const spawnBin = resolveClaudePath(join('bin', 'team-captain-spawn'))
-                  execFileCb(winBashBin(), [spawnBin, '--room', room, '--repo', 'path:' + wtPath], { timeout: 120000, env: { ...process.env, ORCA_BIN: orcaBin() } }, () => {})
+                  execFileCb(winBashBin(), [spawnBin, '--room', room, '--repo', 'path:' + wtPath], { timeout: 120000, env: captainSpawnEnv() }, (e) => {
+                    if (e) orca.log('[wake] spawn captain #' + room + ' lỗi: ' + ((e && e.message) || e))
+                  })
                 }
               } catch (e) { orca.log('[create-room] lỗi: ' + (e && e.message || e)) }
             })()

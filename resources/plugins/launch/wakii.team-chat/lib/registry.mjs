@@ -5,7 +5,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { execFile as execFileCb } from 'node:child_process'
-import { orcaBin } from './orca-cli-bin.mjs'
+import { orcaBin, orcaCliEnv } from './orca-cli-bin.mjs'
 import { chatDir, homeDir } from './bus.mjs'
 import { collectTeamChatFromRooms } from './wakii-team-chat-config.mjs'
 import { checkProviderAvailability } from './provider-availability.mjs'
@@ -66,7 +66,7 @@ export function createRegistry(orca) {
     let panes = new Set()
     try {
       const bin = orcaBin()
-      const out = await new Promise((res) => execFileCb(bin, ['terminal', 'list', '--json'], { timeout: 15000 }, (e, o) => res(e ? '' : o)))
+      const out = await new Promise((res) => execFileCb(bin, ['terminal', 'list', '--json'], { timeout: 15000, env: orcaCliEnv() }, (e, o) => res(e ? '' : o)))
       if (out) for (const t of JSON.parse(out).result.terminals) panes.add(t.handle)
     } catch { /* list fail → rỗng để wake */ }
     aliveCache = { at: Date.now(), panes }
@@ -81,7 +81,7 @@ export function createRegistry(orca) {
     termsCache.at = Date.now()
     try {
       const bin = orcaBin()
-      const out = await new Promise((res) => execFileCb(bin, ['terminal', 'list', '--json'], { timeout: 15000 }, (e, o) => res(e ? '' : o)))
+      const out = await new Promise((res) => execFileCb(bin, ['terminal', 'list', '--json'], { timeout: 15000, env: orcaCliEnv() }, (e, o) => res(e ? '' : o)))
       if (!out) return
       const list = JSON.parse(out).result.terminals.map((t) => ({ handle: t.handle, title: (t.title || '').slice(0, 60), worktreePath: t.worktreePath || '' }))
       const sig = JSON.stringify(list)
@@ -142,7 +142,7 @@ export function createRegistry(orca) {
       orca.log('[DEBUG-select] publishProjects chạy — throttle-gate kiểm tra (projectsAt=' + (Date.now() - projectsAt) + 'ms trước)')
       if (Date.now() - projectsAt < 60000) { orca.log('[DEBUG-select] BỎ vì throttle 60s — focus mới CHƯA được đọc'); return }
       projectsAt = Date.now()
-      const out = await new Promise((res) => execFileCb(orcaBin(), ['worktree', 'list', '--json'], { timeout: 15000 }, (e, o) => res(e ? '' : o)))
+      const out = await new Promise((res) => execFileCb(orcaBin(), ['worktree', 'list', '--json'], { timeout: 15000, env: orcaCliEnv() }, (e, o) => res(e ? '' : o)))
       if (!out) return
       const wts = JSON.parse(out).result.worktrees
       const items = []
@@ -170,7 +170,7 @@ export function createRegistry(orca) {
         const ft = ctx && ctx.value && Array.isArray(ctx.value.terminals) && ctx.value.terminals[0]
         const ftId = ft && (ft.id || ft)
         if (ftId) {
-          const tOut2 = await new Promise((res) => execFileCb(orcaBin(), ['terminal', 'list', '--json'], { timeout: 15000 }, (e, o) => res(e ? '' : o)))
+          const tOut2 = await new Promise((res) => execFileCb(orcaBin(), ['terminal', 'list', '--json'], { timeout: 15000, env: orcaCliEnv() }, (e, o) => res(e ? '' : o)))
           if (tOut2) {
             const terms = JSON.parse(tOut2).result.terminals
             const t2 = terms.find((x) => x.handle === ftId || x.id === ftId) ||
@@ -186,7 +186,7 @@ export function createRegistry(orca) {
       } catch { /* focus best-effort */ }
       if (!current) {
         try {
-          const tOut = await new Promise((res) => execFileCb(orcaBin(), ['terminal', 'list', '--json'], { timeout: 15000 }, (e, o) => res(e ? '' : o)))
+          const tOut = await new Promise((res) => execFileCb(orcaBin(), ['terminal', 'list', '--json'], { timeout: 15000, env: orcaCliEnv() }, (e, o) => res(e ? '' : o)))
           if (tOut) {
             const terms = JSON.parse(tOut).result.terminals
             const withWt = terms.filter((t) => t.worktreePath).sort((a, b) => (b.lastOutputAt || 0) - (a.lastOutputAt || 0))
@@ -278,7 +278,7 @@ export function createRegistry(orca) {
     try {
       const rooms = withTeamDbVal(loadRoomsDb)
       const repo = rooms[room] && rooms[room].repo
-      const out = await new Promise((res) => execFileCb(orcaBin(), ['worktree', 'list', '--json'], { timeout: 15000 }, (e, o) => res(e ? '' : o)))
+      const out = await new Promise((res) => execFileCb(orcaBin(), ['worktree', 'list', '--json'], { timeout: 15000, env: orcaCliEnv() }, (e, o) => res(e ? '' : o)))
       if (!out) return ''
       const wts = JSON.parse(out).result.worktrees.map((w) => String(w.path || '').replace(/\\/g, '/'))
       return wts.find((p) => repo && p.endsWith('/' + repo)) || wts.find((p) => repo && p.includes(repo)) || ''

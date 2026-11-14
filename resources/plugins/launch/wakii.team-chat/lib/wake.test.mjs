@@ -4,10 +4,36 @@
 // Pure lib — KHÔNG mạng, KHÔNG DB thật.
 import { describe, expect, it } from 'vitest'
 import { createWake, captainSpawnEnv } from './wake.mjs'
+import { orcaCliEnv } from './orca-cli-bin.mjs'
 
 const silentOrca = () => ({ log: (...a) => { logs.push(a.join(' ')) }, host: { call: async () => ({}) } })
 let logs = []
 const freshOrca = () => { logs = []; return silentOrca() }
+
+describe('orcaCliEnv — mọi exec CLI nối đúng daemon instance (bug 14/11 lần 3)', () => {
+  it('dev: plugin host chỉ có ORCA_APP_DATA → derive ORCA_USER_DATA_PATH (CLI con resolve daemon qua biến này)', () => {
+    const env = orcaCliEnv({ PATH: '/usr/bin', ORCA_APP_DATA: '/data/orca-dev' })
+    expect(env.ORCA_USER_DATA_PATH).toBe('/data/orca-dev')
+    // không đâm biến lạ vào env của process con
+    expect(env.PATH).toBe('/usr/bin')
+  })
+
+  it('prod: không biến nào → KHÔNG set, CLI dùng default platform path', () => {
+    const env = orcaCliEnv({ PATH: '/usr/bin' })
+    expect(env.ORCA_USER_DATA_PATH).toBeUndefined()
+  })
+
+  it('ORCA_USER_DATA_PATH có sẵn (pane shell daemon-inject) → giữ nguyên', () => {
+    const env = orcaCliEnv({ PATH: '/usr/bin', ORCA_USER_DATA_PATH: '/data/orca-dev' })
+    expect(env.ORCA_USER_DATA_PATH).toBe('/data/orca-dev')
+  })
+
+  it('captainSpawnEnv = orcaCliEnv + ORCA_BIN pin', () => {
+    const env = captainSpawnEnv({ PATH: '/usr/bin', ORCA_APP_DATA: '/data/orca-dev' })
+    expect(env.ORCA_BIN).toBeTruthy()
+    expect(env.ORCA_USER_DATA_PATH).toBe('/data/orca-dev')
+  })
+})
 
 describe('captainSpawnEnv — nối đúng instance daemon', () => {
   it('dev: ORCA_APP_DATA không có ORCA_USER_DATA_PATH → derive từ ORCA_APP_DATA', () => {

@@ -7,7 +7,7 @@
 // Layer: cli-bin + bus + team-db ← wake (registry inject qua deps) — cấm import lên.
 import { execFile as execFileCb } from 'node:child_process'
 import { join } from 'node:path'
-import { winBashBin, orcaBin } from './orca-cli-bin.mjs'
+import { winBashBin, orcaBin, orcaCliEnv } from './orca-cli-bin.mjs'
 import { claudeRoot, resolveClaudePath } from './claude-root.mjs'
 import { withTeamDb, upsertWorkerFull } from './team-db.mjs'
 
@@ -53,15 +53,11 @@ export async function wakeRoomCaptain(room, deps = {}) {
   } finally { inFlight.delete(room) }
 }
 
-// Env cho team-captain-spawn: CLI con resolve daemon qua ORCA_USER_DATA_PATH
-// (runtime/metadata.ts) — plugin host dev chỉ có ORCA_APP_DATA (map của
-// ORCA_DEV_USER_DATA_PATH, plugin-worker-env.ts) → thiếu nó thì alive-check +
-// agent launch nối nhầm daemon PROD, thấy captain cũ "còn sống" → exit 0
-// không spawn (bug 14/11). Prod không set biến nào → giữ default platform.
+// Env cho team-captain-spawn: CLI con resolve daemon qua ORCA_USER_DATA_PATH —
+// derive ở orca-cli-bin.mjs (orcaCliEnv, dùng chung mọi exec CLI); thêm ORCA_BIN
+// pin binary thật (fallback PATH có thể trúng wrapper dev hỏng module context).
 export function captainSpawnEnv(base = process.env) {
-  const env = { ...base, ORCA_BIN: orcaBin() }
-  if (!env.ORCA_USER_DATA_PATH && base.ORCA_APP_DATA) env.ORCA_USER_DATA_PATH = base.ORCA_APP_DATA
-  return env
+  return { ...orcaCliEnv(base), ORCA_BIN: orcaBin() }
 }
 
 // Factory: wakeCaptainFor + các seam cục bộ. deps inject từ wiring main

@@ -8,7 +8,7 @@
 // Layer: cli-bin + bus ← supervisor — cấm import lên.
 import { join } from 'node:path'
 import { execFile as execFileCb } from 'node:child_process'
-import { orcaBin } from './orca-cli-bin.mjs'
+import { orcaBin, orcaCliEnv } from './orca-cli-bin.mjs'
 import { withTeamDb, withTeamDbVal, loadRoomsDb, loadWorkersDb, upsertWorkerFull, deleteWorker } from './team-db.mjs'
 import { resolveClaudePath } from './claude-root.mjs'
 
@@ -44,7 +44,7 @@ export function createSupervisor(orca, deps = {}) {
       // FI-98: trước đây truyền bare `orcaBin` (function) vào execFileCb →
       // TypeError chết im trong best-effort catch — watchdog chưa bao giờ chạy.
       const cliBin = orcaBin()
-      const listOut = await new Promise((res) => execFileCb(cliBin, ['terminal', 'list', '--json'], { timeout: 15000 }, (e, o) => res(e ? '' : o)))
+      const listOut = await new Promise((res) => execFileCb(cliBin, ['terminal', 'list', '--json'], { timeout: 15000, env: orcaCliEnv() }, (e, o) => res(e ? '' : o)))
       if (!listOut) return
       const terms = JSON.parse(listOut).result.terminals
       const byHandle = new Map(terms.map((t) => [t.handle, t]))
@@ -114,7 +114,7 @@ export function createSupervisor(orca, deps = {}) {
       // Terminal list — KHÔNG đặt tên `orcaBin` ở đây: đè function orcaBin() của
       // module làm Layer-2 respawn (orcaBin() env resolve) nổ TypeError chết im.
       const orcaCli = orcaBin()
-      const listOut = await new Promise((res) => execFileCb(orcaCli, ['terminal', 'list', '--json'], { timeout: 15000 }, (e, o) => res(e ? '' : o)))
+      const listOut = await new Promise((res) => execFileCb(orcaCli, ['terminal', 'list', '--json'], { timeout: 15000, env: orcaCliEnv() }, (e, o) => res(e ? '' : o)))
       if (!listOut) return
       const terms = JSON.parse(listOut).result.terminals
       const byHandle = new Map(terms.map((t) => [t.handle, t]))
@@ -216,7 +216,7 @@ export function createSupervisor(orca, deps = {}) {
             // FI-98: trước đây truyền bare `orcaBin` (function) → ping chết im.
             execFileCb(orcaCli, ['terminal', 'send', '--terminal', capPane, '--text',
               '[heartbeat] Captain còn đó không? Trả lời ngắn 1 tin team-chat vào room này.', '--enter'],
-              { timeout: 15000 }, () => {})
+              { timeout: 15000, env: orcaCliEnv() }, () => {})
             actions.push('ping: captain #' + roomId + ' im >10 phút')
           }
         }

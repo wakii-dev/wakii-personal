@@ -112,7 +112,7 @@ if [ "$FORCE" -eq 0 ]; then
   ALIVE=$(python3 - "$ORCA" "$ROOM" <<'PY'
 import json, sqlite3, subprocess, sys, os
 def dbp():
-    env = os.environ.get("ORCA_APP_DATA")
+    env = os.environ.get("ORCA_APP_DATA") or os.environ.get("ORCA_USER_DATA_PATH")  # dev: daemon inject ORCA_USER_DATA_PATH vào pane shell, không có ORCA_APP_DATA
     home = os.path.expanduser("~")
     if env: return os.path.join(env, "team-chat", "team-chat.db")
     if sys.platform == "darwin":

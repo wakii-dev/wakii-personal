@@ -28,6 +28,19 @@ export function orcaBin() {
   return 'orca' // fallback to PATH (production app context)
 }
 
+// Env cho MỌI lệnh orca CLI chạy từ plugin: CLI con resolve daemon qua
+// ORCA_USER_DATA_PATH (runtime/metadata.ts) — plugin host dev chỉ có
+// ORCA_APP_DATA (map của ORCA_DEV_USER_DATA_PATH, plugin-worker-env.ts).
+// Thiếu nó → terminal list / worktree list / agent launch nối nhầm daemon
+// PROD (bug 14/11: supervisor ADOPT nhầm pane coordinator của app prod làm
+// captain, spawn churn, router route tin vào pane app sai → captain "không
+// dùng được"). Prod không set biến nào → giữ default platform.
+export function orcaCliEnv(base = process.env) {
+  const env = { ...base }
+  if (!env.ORCA_USER_DATA_PATH && base.ORCA_APP_DATA) env.ORCA_USER_DATA_PATH = base.ORCA_APP_DATA
+  return env
+}
+
 let winBashCache = null
 export function winBashBin() {
   if (winBashCache) return winBashCache

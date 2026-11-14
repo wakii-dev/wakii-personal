@@ -13,7 +13,7 @@ COLUMN_MAP = {"name": "name", "room": "room", "provider": "provider", "agent": "
               "at": "hired_at"}
 
 def db_path():
-    env = os.environ.get("ORCA_APP_DATA")
+    env = os.environ.get("ORCA_APP_DATA") or os.environ.get("ORCA_USER_DATA_PATH")  # dev: daemon inject ORCA_USER_DATA_PATH vào pane shell, không có ORCA_APP_DATA
     home = os.path.expanduser("~")
     if env: return os.path.join(env, "team-chat", "team-chat.db")
     if sys.platform == "darwin":
