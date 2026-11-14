@@ -8,6 +8,7 @@ flag là thấy usage).
 
 | Lệnh | Tin tạo ra | Khi nào |
 |---|---|---|
+| `team-chat send "ACK <tên> <task> — làm tại <worktree>, hoàn thành ≤<ETA>'"` | `ACK <task> — việc sẽ làm + ETA` | Nhận việc (bắt buộc, việc đầu tiên). ACK có nghĩa (HOI-29): nêu VIỆC SẼ LÀM + ETA — CẤM echo nguyên văn brief |
 | `team-chat plan "<các bước + DoD đo được>"` | `[PLAN] <text>` | Plan-gate đang OPEN — Bước 0 (G3.5). Đề xuất kế hoạch rồi CHỜ duyệt TRONG turn — KHÔNG end turn (end turn = orchestration escalate 'Worker stopped without reporting'): `timeout 2700 bash -c 'until team-chat read --last 5 2>/dev/null \| grep -q "RECEIPT gate CLOSED"; do sleep 60; done'` — poll 60s/lần, thoát ngay khi thấy gate CLOSED |
 
 **Spawn worker (Captain)**: `team-orch worker-start --name <role>-* --room <room> --background` — LUÔN `--background` (spawn đồng bộ chặn captain ~80s/worker, sự cố "Mustering 3-4 phút" 1/11). Worker tự ACK vào room khi nạp brief xong.
@@ -42,7 +43,7 @@ làm gì tiếp từ 1 dòng `next:`). Chi tiết ladder xử worker kẹt: skil
 
 | Tin | Ý nghĩa |
 |---|---|
-| `📡 Captain đã nhận: "<trích>" — đang xử lý.` | ACK tức thì mọi tin Wakii / nhắc `@captain` (+ notification máy) |
+| `📡 Captain ACK — đang forward tin của <người gửi> tới pane captain; captain phản hồi trong room trong ≤2'.` | ACK tức thì mọi tin Wakii / nhắc `@captain` (+ notification máy). ACK có nghĩa (HOI-29): nêu VIỆC SẼ LÀM + ETA — CẤM trích nguyên văn tin gốc |
 | `[Wakii→captain] <tên>: <lệnh>` | Chuyển lệnh vào terminal Captain thường trực |
 
 ## Captain → chat

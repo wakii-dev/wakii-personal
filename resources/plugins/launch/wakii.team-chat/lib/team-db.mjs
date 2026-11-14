@@ -142,12 +142,33 @@ ALTER TABLE tickets ADD COLUMN notified INTEGER NOT NULL DEFAULT 0;
 `,
   },
   {
-    // v7 (HOI-45 recycle bin): status 'canceled' + cột cancel_reason. CHECK là
-    // constraint tạo bảng → phải rebuild tickets (copy nguyên dữ liệu, KHÔNG xoá
-    // gì); index drop theo bảng → tạo lại đủ 3.
+    // v7 (HOI-41 slice 1): cột depends_on trên tickets — dependency graph dạng
+    // TEXT comma-separated identifier ("HOI-40,HOI-42"); ticket blocked tự mở
+    // thành planning khi TẤT CẢ tiền nhiệm done (autonomy-ticket-deps.mjs).
+    // Idempotent qua schema_migrations (chạy đúng 1 lần/DB).
     version: 7,
     sql: `
-CREATE TABLE tickets_v7 (
+ALTER TABLE tickets ADD COLUMN depends_on TEXT;
+`,
+  },
+  {
+    // v8 (HOI-43): cột issue_url trên tickets — link issue nguồn cho tin briefing
+    // room (nullable, ticket cũ để null → briefing bỏ dòng link).
+    version: 8,
+    sql: `
+ALTER TABLE tickets ADD COLUMN issue_url TEXT;
+`,
+  },
+  {
+    // v9 (HOI-45 recycle bin, renumber từ v7 nhánh cũ — KHÔNG trùng tip v7/v8):
+    // status 'canceled' + cột cancel_reason. CHECK là constraint tạo bảng →
+    // phải rebuild tickets (copy nguyên dữ liệu, KHÔNG xoá gì); rebuild mang
+    // đủ cột tip đã thêm (depends_on v7, issue_url v8) vì DROP TABLE mất cột;
+    // index drop theo bảng → tạo lại đủ 3. DB preview của nhánh cũ đã đánh
+    // dấu version 7 kiểu cũ sẽ bỏ sót depends_on — preview thải bỏ, chấp nhận.
+    version: 9,
+    sql: `
+CREATE TABLE tickets_v9 (
   id            TEXT PRIMARY KEY,
   room          TEXT NOT NULL REFERENCES rooms(id),
   provider      TEXT NOT NULL DEFAULT 'linear',
@@ -162,19 +183,21 @@ CREATE TABLE tickets_v7 (
   pr_state      TEXT,
   attempts      INTEGER NOT NULL DEFAULT 0,
   last_error    TEXT,
+  depends_on    TEXT,
+  issue_url     TEXT,
   cancel_reason TEXT,
   notified      INTEGER NOT NULL DEFAULT 0,
   created_at    INTEGER NOT NULL,
   updated_at    INTEGER NOT NULL
 );
-INSERT INTO tickets_v7
+INSERT INTO tickets_v9
   (id, room, provider, issue_id, identifier, title, status, dispatch_id, worktree,
-   pr_url, pr_state, attempts, last_error, notified, created_at, updated_at)
+   pr_url, pr_state, attempts, last_error, depends_on, issue_url, notified, created_at, updated_at)
 SELECT id, room, provider, issue_id, identifier, title, status, dispatch_id, worktree,
-   pr_url, pr_state, attempts, last_error, notified, created_at, updated_at
+   pr_url, pr_state, attempts, last_error, depends_on, issue_url, notified, created_at, updated_at
 FROM tickets;
 DROP TABLE tickets;
-ALTER TABLE tickets_v7 RENAME TO tickets;
+ALTER TABLE tickets_v9 RENAME TO tickets;
 CREATE UNIQUE INDEX idx_tickets_provider_issue ON tickets(provider, issue_id);
 CREATE INDEX idx_tickets_room_status ON tickets(room, status);
 CREATE INDEX idx_tickets_active ON tickets(room, status) WHERE status IN ('queued','planning','building','review');
@@ -211,6 +234,7 @@ function rowToTicket(r) {
     identifier: r.identifier, title: r.title, status: r.status,
     dispatchId: r.dispatch_id, worktree: r.worktree,
     prUrl: r.pr_url, prState: r.pr_state,
+    issueUrl: r.issue_url || '',
     attempts: r.attempts, lastError: r.last_error,
     cancelReason: r.cancel_reason ?? null,
     notified: r.notified,
@@ -223,10 +247,10 @@ export function insertTicket(db, t) {
   const id = t.id || crypto.randomUUID()
   const now = Date.now()
   const res = db.prepare(`INSERT OR IGNORE INTO tickets
-    (id, room, provider, issue_id, identifier, title, status, dispatch_id, worktree, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?)`)
+    (id, room, provider, issue_id, identifier, title, status, dispatch_id, worktree, issue_url, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?)`)
     .run(id, t.room, t.provider || 'linear', t.issueId, t.identifier, t.title || '',
-      t.dispatchId ?? null, t.worktree ?? null, t.createdAt ?? now, now)
+      t.dispatchId ?? null, t.worktree ?? null, t.issueUrl ?? null, t.createdAt ?? now, now)
   if (res.changes === 0) return null
   return rowToTicket(db.prepare('SELECT * FROM tickets WHERE id = ?').get(id))
 }
@@ -284,6 +308,16 @@ export function claimRewakeBatch(db, room, tickets) {
 export function claimTicketNotified(db, id) {
   const res = db.prepare('UPDATE tickets SET notified = 1, updated_at = ? WHERE id = ? AND notified = 0')
     .run(Date.now(), id)
+  return res.changes > 0
+}
+
+// Claim atomic ticket (task A, CEO 15/11): worker cướp ticket queued → planning
+// — nguyên tử cấp SQL theo identifier: 2 claim liên tiếp chỉ 1 thắng
+// (changes > 0), thua KHÔNG phải lỗi (ticket đã người nhận hoặc hết queued).
+export function claimTicketAtomic(db, identifier) {
+  const res = db.prepare(`UPDATE tickets SET status = 'planning',
+    updated_at = strftime('%s','now') * 1000 WHERE identifier = ? AND status = 'queued'`)
+    .run(identifier)
   return res.changes > 0
 }
 

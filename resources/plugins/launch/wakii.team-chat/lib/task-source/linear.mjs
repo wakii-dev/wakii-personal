@@ -31,6 +31,7 @@ export function filterLinearIssues(issues, { projectId, stateIds, updatedSince }
       issueId: i.id,
       identifier: i.identifier,
       title: typeof i.title === 'string' ? i.title : '',
+      url: typeof i.url === 'string' ? i.url : null,
       updatedAt: i.updatedAt || null,
       stateId,
       stateName,

@@ -65,7 +65,7 @@ describe('initTeamDb', () => {
     const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all()
       .map((r) => r.name)
     expect(tables).toEqual(['commands', 'events', 'kv', 'ledger', 'messages', 'rooms', 'schema_migrations', 'sqlite_sequence', 'tickets', 'workers']) // sqlite_sequence = internal của AUTOINCREMENT
-    expect(db.prepare('SELECT COUNT(*) c FROM schema_migrations').get().c).toBe(7) // v1..v4 (rooms require worktree) + v5 tickets + v6 notified + v7 canceled (HOI-45)
+    expect(db.prepare('SELECT COUNT(*) c FROM schema_migrations').get().c).toBe(9) // v1..v4 (rooms require worktree) + v5 tickets + v6 notified + v7 depends_on (HOI-41) + v8 issue_url (HOI-43) + v9 canceled rebuild (HOI-45)
     db.close()
   })
 
