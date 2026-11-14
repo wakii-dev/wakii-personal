@@ -97,7 +97,7 @@ bump_attempts() {
 # nên bản mới phải đi theo brief).
 claude_prompt() {
   local tid="$1" ident="$2" room="$ROOM"
-  printf '%s' "Xử lý 1 ticket chưa terminal cao nhất: sqlite3 đọc team-chat.db (bảng tickets, room #$room) ticket id=$tid identifier=$ident + POLICY trong room #$room qua team-chat read (tự động ĐÃ DUYỆT, không cần hỏi) → làm việc trong repo hiện tại → commit (KHÔNG đính Co-Authored-By AI) → tạo PR (KHÔNG bao giờ gh pr merge) → cập nhật tickets DB (status + pr_url) → post 1 tin mốc vào room #$room → thoát. AUTONOMY MODE — GATE NHỎ (plan kỹ thuật/gate code/test strategy) tự chốt kèm lý do; GATE LỚN (đổi scope ngoài issue/thiết kế lớn/tốn tiền/migration phá dữ liệu/secret/release workflow/permission) → ticket blocked + hỏi CEO, KHÔNG tự làm. FENCE: verify-fail 2 lần cùng nguyên nhân → dừng + hỏi CEO. HEARTBEAT: 20-30 phút post 1 tin trạng thái vào room #$room."
+  printf '%s' "Xử lý 1 ticket chưa terminal cao nhất: sqlite3 đọc team-chat.db (bảng tickets, room #$room) ticket id=$tid identifier=$ident + POLICY trong room #$room qua team-chat read (tự động ĐÃ DUYỆT, không cần hỏi) → làm việc trong repo hiện tại → commit (KHÔNG đính Co-Authored-By AI) → tạo PR (KHÔNG bao giờ gh pr merge) → cập nhật tickets DB (status + pr_url) → post 1 tin mốc vào room #$room → thoát. AUTONOMY MODE — GATE NHỎ (plan kỹ thuật/gate code/test strategy) tự chốt kèm lý do; GATE LỚN (đổi scope ngoài issue/thiết kế lớn/tốn tiền/migration phá dữ liệu/secret/release workflow/permission) → ticket blocked + hỏi CEO, KHÔNG tự làm. FENCE: verify-fail 2 lần cùng nguyên nhân → dừng + hỏi CEO."
 }
 
 run_claude() {
