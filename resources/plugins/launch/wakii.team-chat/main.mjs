@@ -26,7 +26,7 @@ import { linearState } from './kit/lib/linear-state.mjs'
 import { parseMindmap } from './kit/lib/mindmap-parse.mjs'
 import { createRegistry } from './lib/registry.mjs'
 import { withTeamDb, loadRoomsDb, saveRoomsDb, loadWorkersDb, saveWorkersDb, deleteRoomMessages, ensureRoom, insertMessage, setTeamDbLogger, defaultDbPath, insertTicket, listActiveTickets, listQueuedUnclaimedTickets, stopActiveTickets } from './lib/team-db.mjs'
-import { createWake } from './lib/wake.mjs'
+import { createWake, captainSpawnEnv } from './lib/wake.mjs'
 import { readAutonomySettings, writeAutonomySettings } from './lib/autonomy-settings.mjs'
 import { createAutonomyPoll } from './lib/autonomy-poll.mjs'
 import { createLinearSource, catalogStatesAsNames, normalizeCatalog } from './lib/task-source/linear.mjs'
@@ -182,7 +182,9 @@ export default function activate(orca) {
     appendLine({ from: 'captain', role: 'captain', channel: room,
       text: '🏁 Room #' + room + ' mở từ worktree ' + wt + ' — đang gọi captain…' }).catch(() => {})
     const spawnBin = resolveClaudePath(join('bin', 'team-captain-spawn'))
-    execFileCb(winBashBin(), [spawnBin, '--room', room, '--repo', 'path:' + wt], { timeout: 120000, env: { ...process.env, ORCA_BIN: orcaBin() } }, () => {})
+    execFileCb(winBashBin(), [spawnBin, '--room', room, '--repo', 'path:' + wt], { timeout: 120000, env: captainSpawnEnv() }, (e) => {
+      if (e) orca.log('[wake] spawn captain #' + room + ' lỗi: ' + ((e && e.message) || e))
+    })
     return { ok: true, room, worktree: wt }
   })
   // Pre-check cho menu app: room mở + worktree bind (nguồn DB).

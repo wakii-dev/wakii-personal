@@ -53,32 +53,53 @@ export async function wakeRoomCaptain(room, deps = {}) {
   } finally { inFlight.delete(room) }
 }
 
+// Env cho team-captain-spawn: CLI con resolve daemon qua ORCA_USER_DATA_PATH
+// (runtime/metadata.ts) — plugin host dev chỉ có ORCA_APP_DATA (map của
+// ORCA_DEV_USER_DATA_PATH, plugin-worker-env.ts) → thiếu nó thì alive-check +
+// agent launch nối nhầm daemon PROD, thấy captain cũ "còn sống" → exit 0
+// không spawn (bug 14/11). Prod không set biến nào → giữ default platform.
+export function captainSpawnEnv(base = process.env) {
+  const env = { ...base, ORCA_BIN: orcaBin() }
+  if (!env.ORCA_USER_DATA_PATH && base.ORCA_APP_DATA) env.ORCA_USER_DATA_PATH = base.ORCA_APP_DATA
+  return env
+}
+
 // Factory: wakeCaptainFor + các seam cục bộ. deps inject từ wiring main
 // (resolveRoomWorktree từ registry, invalidateAliveCache phá cache pane mới).
 export function createWake(orca, deps = {}) {
   const {
     resolveRoomWorktree = async () => '',
     invalidateAliveCache = () => {},
+    execFile = execFileCb,
   } = deps
   // Resolve {} khi bin rc=0, { error } khi fail — nuốt lỗi ở đây thì 🔔 báo
   // "đã đánh thức" cho một captain không tồn tại.
   const spawnWorktreeCaptain = (room, wt) => new Promise((res) => {
     const spawnBin = resolveClaudePath(join('bin', 'team-captain-spawn'))
-    execFileCb(winBashBin(), [spawnBin, '--room', room, '--repo', 'path:' + wt], { timeout: 120000, env: { ...process.env, ORCA_BIN: orcaBin() } },
+    execFile(winBashBin(), [spawnBin, '--room', room, '--repo', 'path:' + wt], { timeout: 120000, env: captainSpawnEnv() },
       (e, so, se) => res(e ? { error: (String(se || '').trim().split('\n').filter(Boolean).pop() || e.message || String(e)).slice(0, 200) } : {}))
   })
   const wakingRooms = new Set()
   const wakeCaptainFor = async (room) => {
-    const r = await wakeRoomCaptain(room, {
-      inFlight: wakingRooms,
-      resolveWorktree: resolveRoomWorktree,
-      launchFloating: (params) => orca.host.call('agent.launchFloating', params),
-      spawnWorktree: spawnWorktreeCaptain,
-      registerFloating: (pane, r) => withTeamDb((db) => upsertWorkerFull(db, pane, {
-        name: 'captain', worktree: '', task: '', run: '', repo: 'team', room: r, provider: 'claude', at: Date.now(),
-      })),
-      log: (...a) => orca.log('[wake] ' + a.join(' ')),
-    }).catch(() => null)
+    let r = null
+    try {
+      r = await wakeRoomCaptain(room, {
+        inFlight: wakingRooms,
+        resolveWorktree: resolveRoomWorktree,
+        launchFloating: (params) => orca.host.call('agent.launchFloating', params),
+        spawnWorktree: spawnWorktreeCaptain,
+        registerFloating: (pane, r) => withTeamDb((db) => upsertWorkerFull(db, pane, {
+          name: 'captain', worktree: '', task: '', run: '', repo: 'team', room: r, provider: 'claude', at: Date.now(),
+        })),
+        log: (...a) => orca.log('[wake] ' + a.join(' ')),
+      })
+    } catch (e) {
+      // Không nuốt: lỗi wake phải hiện trong log — trước đây .catch(() => null)
+      // giết cả trace, captain không spawn mà không ai thấy vì sao.
+      orca.log('[wake] wake #' + room + ' lỗi: ' + ((e && e.message) || e))
+      return null
+    }
+    if (r && r.error) orca.log('[wake] spawn #' + room + ' lỗi: ' + r.error)
     if (r) invalidateAliveCache()
     return r
   }
