@@ -44,6 +44,16 @@ export function buildPrCommentText(ticket, prUrl) {
     + ' — KHÔNG auto-merge, CEO merge bằng tay sau khi xem story-pr-checks.'
 }
 
+// HOI-45 phần 2 — audit trail merge: poll thấy PR merged → comment 1 dòng đủ
+// 4 trường {instance} {PR} tests {timestamp} vào issue nguồn. Pure — caller
+// (monitorPrs) inject instance + CI summary; pipeline vẫn KHÔNG tự merge.
+export function buildMergeAuditText(ticket, { instance, ci, prUrl, ts } = {}) {
+  const at = new Date(ts || Date.now()).toISOString()
+  return '✅ ' + (instance || 'unknown-instance') + ' merged ' + (prUrl || ticket.prUrl || '(pr_url trống)')
+    + ' — tests: ' + (ci || 'không thu được (merge tay CEO)')
+    + ' — ' + at + ' — ticket ' + ticket.identifier
+}
+
 // Giám sát PR (mục 4, cùng throttle poll): ticket pr_open → viewPr(ticket) →
 // 'merged' (CEO đã merge) → done + prState merged; giá trị khác (open/…)
 // giữ nguyên. Lỗi viewPr → skip ticket đó + log, KHÔNG crash tick.
