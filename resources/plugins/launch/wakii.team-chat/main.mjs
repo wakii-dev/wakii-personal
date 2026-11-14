@@ -33,7 +33,7 @@ import { loadAutonomySets, saveAutonomySets, freshWakeRooms } from './lib/autono
 import { createAutonomyPoll } from './lib/autonomy-poll.mjs'
 import { createTicketNotifier, createPendingAnnouncer } from './lib/autonomy-notify.mjs'
 import { createCaptainReprompt } from './lib/captain-reprompt.mjs'
-import { createAutonomyCronLoop, resolveClaudeBin, buildCronSpawnCommand } from './lib/autonomy-cron-loop.mjs'
+import { createAutonomyCronLoop, resolveClaudeBin, buildCronSpawnCommand, clearInFlightIfOwner } from './lib/autonomy-cron-loop.mjs'
 import { createWatchdog, mergeOrchestrationWorkers } from './lib/watchdog.mjs'
 import { createCaptainRespawn, encodeCwdProject } from './lib/captain-respawn.mjs'
 import { createLinearSource, catalogStatesAsNames, normalizeCatalog } from './lib/task-source/linear.mjs'
@@ -368,6 +368,9 @@ export default function activate(orca) {
       }
       await wakeCaptainFor(room)
     },
+    // Fix ngâm queue 15/11: ingest INSERT lần đầu → tick cron NGAY cho room
+    // (force bỏ throttle 7'; in-flight/claim guard vẫn chạy ở lib loop).
+    onIngest: (room) => autonomyCronLoop.cronTick(room, { force: true }),
     monitorPrs,
     // HOI-21 mục 1 (pilot observability): sau mỗi FETCH THẬT → 1 tin system gọn
     // vào room — CEO thấy autonomy sống mỗi 7 phút (hook lib chỉ gọi khi fetch).
@@ -544,6 +547,16 @@ export default function activate(orca) {
     db.prepare('INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (?, ?, ?)')
       .run(key, String(val), Date.now())
   })
+  const cronKvDel = (key) => withTeamDb((db) => {
+    db.prepare('DELETE FROM kv WHERE key = ?').run(key)
+  })
+  // Fix ngâm queue 15/11: nguồn đọc/xoá in-flight dùng chung cho seam loop +
+  // callback exit của child (owner check qua clearInFlightIfOwner).
+  const cronInFlightRead = (room) => {
+    const at = Number(cronKvGet('team.chat.autonomy.cron.inflight.' + room))
+    return Number.isFinite(at) && at > 0 ? { at } : null
+  }
+  const cronInFlightClear = (room) => cronKvDel('team.chat.autonomy.cron.inflight.' + room)
   const cronKvClaim = (key) => {
     let claimed = false
     withTeamDb((db) => {
@@ -560,7 +573,7 @@ export default function activate(orca) {
     })
     return wt
   }
-  const spawnHeadlessCaptain = async (room, ticket) => {
+  const spawnHeadlessCaptain = async (room, ticket, at) => {
     // cwd: rooms.worktree trước; null/rỗng → fallback checkout chính (duyệt
     // Captain ghi chú 3): main worktree của instance qua CLI (orcaCliEnv).
     let cwd = roomWorktreeOf(room)
@@ -585,7 +598,6 @@ export default function activate(orca) {
         + ' + POLICY trong room #' + room + ' qua team-chat read (tự động ĐÃ DUYỆT, không cần hỏi)',
       '→ làm việc trong repo hiện tại → commit (KHÔNG đính Co-Authored-By AI) → tạo PR (KHÔNG bao giờ gh pr merge)',
       '→ cập nhật tickets DB (status + pr_url) → post 1 tin mốc vào room #' + room,
-      '→ HEARTBEAT: mỗi 20-30 phút post 1 tin trạng thái vào room #' + room,
       '→ thoát.',
       'DB + settings derive từ env ORCA_USER_DATA_PATH/ORCA_APP_DATA (instance này, KHÔNG đụng instance khác).',
       // HOI-26 AUTONOMY MODE — gate lớn/nhỏ + fence + kill switch (brief là
@@ -594,8 +606,11 @@ export default function activate(orca) {
     ].join(' ')
     // Job nền dài LUÔN bọc caffeinate -is (darwin) — idle sleep đóng băng job.
     const { cmd, args } = buildCronSpawnCommand(resolveClaudeBin(), ['-p', prompt, '--dangerously-skip-permissions'])
+    // Fix ngâm queue 15/11: child exit → nhả kv in-flight NGAY (owner check —
+    // chỉ xoá nếu marker vẫn là của spawn này; marker mới hơn = spawn khác).
     const child = execFileCb(cmd, args,
-      { cwd, env: orcaCliEnv(), detached: true, stdio: 'ignore' }, () => {})
+      { cwd, env: orcaCliEnv(), detached: true, stdio: 'ignore' },
+      () => { void clearInFlightIfOwner(cronInFlightRead, cronInFlightClear, room, at).catch(() => {}) })
     child.unref()
     // attempts++ ngay khi dispatch (như bump_attempts cron-run.sh): session
     // chết im không respawn vô hạn — cap 2 decideTick chặn vòng sau.
@@ -616,12 +631,9 @@ export default function activate(orca) {
     getEmpty: (room) => Number(cronKvGet('team.chat.autonomy.cron.empty.' + room)) || 0,
     setEmpty: (room, n) => cronKvSet('team.chat.autonomy.cron.empty.' + room, n),
     claimSpawn: (room, ticket) => cronKvClaim('team.chat.autonomy.cron.spawn.' + room + '.' + ticket.id + ':' + ticket.updated_at),
-    readInFlight: (room) => {
-      const at = Number(cronKvGet('team.chat.autonomy.cron.inflight.' + room))
-      return Number.isFinite(at) && at > 0 ? { at } : null
-    },
+    readInFlight: (room) => cronInFlightRead(room),
     markInFlight: (room, _ticket, at) => cronKvSet('team.chat.autonomy.cron.inflight.' + room, at),
-    runCaptain: (room, ticket) => spawnHeadlessCaptain(room, ticket),
+    runCaptain: (room, ticket, at) => spawnHeadlessCaptain(room, ticket, at),
     markBlocked: (_room, ids) => withTeamDb((db) => {
       const t = Date.now()
       for (const id of ids) {
