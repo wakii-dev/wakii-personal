@@ -1995,10 +1995,16 @@
   function auNeedsEnableConfirm(prevEnabled) { return prevEnabled !== true }
   function auNeedsDisableConfirm(active) { return parseInt(active, 10) > 0 }
   function auEnableSettings(input) {
-    // payload lưu NGAY khi confirm modal Bật — luôn enabled=true bất chấp input,
-    // giữ lastSeenIssueAt từ prev (mốc dedupe chỉ tiến, không lùi)
-    var i = Object.assign({}, input || {}, { enabled: true })
-    return autonomySettingsFromInputs(i)
+    // payload lưu NGAY khi confirm modal Bật — enabled=true khi scope đủ.
+    // fix-toggle-empty-scope (14/11): projectId/stateIds rỗng → trả null — caller
+    // KHÔNG enabled, KHÔNG storage.set (form trống sau reload từng ghi đè scope
+    // thành rỗng → pollTick enabled=true mà không có phạm vi → im lặng).
+    // Giữ lastSeenIssueAt từ prev (mốc dedupe chỉ tiến, không lùi)
+    var i = Object.assign({}, input || {})
+    var pid = String(i.projectId || '').trim()
+    var hasStates = String(i.stateIdsRaw || '').split(',').some(function (s) { return s.trim() })
+    if (!pid || !hasStates) return null
+    return autonomySettingsFromInputs(Object.assign(i, { enabled: true }))
   }
   function auDisableChoice(choice, hasStopSeam) {
     if (choice === 'keep') return { enabled: false, stopAll: false }
@@ -2144,6 +2150,8 @@
     var warn = document.createElement('div'); warn.className = 'au-m-warn'
     warn.textContent = 'Issue mới rơi vào vùng này cũng được tự nhận. Mọi việc kết thúc bằng PR — chỉ bạn bấm merge.'
     card.appendChild(warn)
+    var scopeMsg = document.createElement('div'); scopeMsg.id = 'auModalScopeMsg'; scopeMsg.className = 'au-m-warn'; scopeMsg.style.display = 'none'
+    card.appendChild(scopeMsg)
     var acts = document.createElement('div'); acts.className = 'au-m-actions'
     acts.appendChild(auModalBtn('Huỷ', false, function () {
       auCloseOverlay()
@@ -2151,10 +2159,11 @@
       auSyncHeaderFromSettings()
     }))
     acts.appendChild(auModalBtn('Bật autonomy', true, function () {
-      auCloseOverlay()
       // fix-autonomy-toggle (14/11): lưu NGAY storage.set — toggle bấm là có
       // tác dụng, không đợi bấm 💾 thứ hai (tránh fillAutonomy đọc storage cũ
       // rồi gạt toggle về OFF "tự off")
+      // fix-toggle-empty-scope (14/11): scope rỗng → auEnableSettings trả null →
+      // KHÔNG storage.set, giữ modal + form mở cho CEO điền rồi bấm 💾 trước
       var key = autonomyKey()
       call('storage.get', { key: key }).then(function (rs) {
         var value = auEnableSettings({
@@ -2164,8 +2173,15 @@
           maxConcurrent: document.getElementById('autonomyMaxConcurrent').value,
           prev: (rs && rs.value) || {}
         })
+        if (value === null) {
+          var msg = document.getElementById('auModalScopeMsg')
+          if (msg) { msg.textContent = 'Chưa có phạm vi — điền Project + Trạng thái trong Cấu hình bên dưới rồi bấm 💾 trước'; msg.style.display = '' }
+          return null
+        }
         return call('storage.set', { key: key, value: value })
-      }).then(function () {
+      }).then(function (saved) {
+        if (saved === null) return
+        auCloseOverlay()
         auSavedEnabled = true
         auClearDirty()
         var t = document.getElementById('autonomyToggle'); if (t) t.checked = true
@@ -2173,6 +2189,7 @@
         var f = document.getElementById('autonomyFields'); if (f) f.style.display = 'block'
         var hh = document.getElementById('autonomyHint'); if (hh) hh.textContent = 'đã lưu ON — worker poll lần tới (≤7 phút)'
       }).catch(function () {
+        auCloseOverlay()
         var t = document.getElementById('autonomyToggle'); if (t) t.checked = false
         auSyncHeaderFromSettings()
         var hh = document.getElementById('autonomyHint'); if (hh) hh.textContent = 'lỗi lưu — thử lại'
