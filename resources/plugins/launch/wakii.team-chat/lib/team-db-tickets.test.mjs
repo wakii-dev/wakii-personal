@@ -244,6 +244,53 @@ describe('listQueuedUnclaimedTickets — seam re-wake', () => {
   it('room không ticket → rỗng, không throw', () => {
     expect(mod.listQueuedUnclaimedTickets(db, 'room-trống')).toEqual([])
   })
+
+  // Building stale (CEO 14/11): dispatch trỏ instance khác (production xong,
+  // không ai làm) → fallback không registry = updated_at quá 15' → vào list
+  // re-wake; building fresh (đang làm thật) → không.
+  it('building stale quá 15\' không registry → vào list; building fresh → không', () => {
+    mod.ensureRoom(db, 'rw-b', '/wt/rw-b')
+    const stale = mod.insertTicket(db, { room: 'rw-b', provider: 'linear', issueId: 'iss-rw-bs', identifier: 'RBS' })
+    mod.transitionTicket(db, stale.id, 'planning')
+    mod.transitionTicket(db, stale.id, 'building', { dispatchId: 'ctx-prod' })
+    db.prepare('UPDATE tickets SET updated_at = ? WHERE id = ?').run(Date.now() - 16 * 60_000, stale.id)
+    const fresh = mod.insertTicket(db, { room: 'rw-b', provider: 'linear', issueId: 'iss-rw-bf', identifier: 'RBF' })
+    mod.transitionTicket(db, fresh.id, 'planning')
+    mod.transitionTicket(db, fresh.id, 'building', { dispatchId: 'ctx-live' })
+    const out = mod.listQueuedUnclaimedTickets(db, 'rw-b')
+    expect(out.map((t) => t.id)).toEqual([stale.id])
+  })
+
+  // Primary (registry live của instance có): building + dispatch_id KHÔNG khớp
+  // registry → vào list (kể cả updated mới); building + dispatch active trong
+  // instance → KHÔNG nhặt (kể cả updated cũ — đang làm thật).
+  it('registry live: building dispatch lạ → vào list; dispatch active → không', () => {
+    mod.ensureRoom(db, 'rw-c', '/wt/rw-c')
+    const stranger = mod.insertTicket(db, { room: 'rw-c', provider: 'linear', issueId: 'iss-rw-cs', identifier: 'RCS' })
+    mod.transitionTicket(db, stranger.id, 'planning')
+    mod.transitionTicket(db, stranger.id, 'building', { dispatchId: 'ctx-prod' })
+    const live = mod.insertTicket(db, { room: 'rw-c', provider: 'linear', issueId: 'iss-rw-cl', identifier: 'RCL' })
+    mod.transitionTicket(db, live.id, 'planning')
+    mod.transitionTicket(db, live.id, 'building', { dispatchId: 'ctx-live' })
+    db.prepare('UPDATE tickets SET updated_at = ? WHERE id = ?').run(Date.now() - 30 * 60_000, live.id)
+    const out = mod.listQueuedUnclaimedTickets(db, 'rw-c', { activeDispatchIds: ['ctx-live'] })
+    expect(out.map((t) => t.id)).toEqual([stranger.id])
+    // registry rỗng (không dispatch nào active) → cả building lạ đều vào list
+    const none = mod.listQueuedUnclaimedTickets(db, 'rw-c', { activeDispatchIds: [] })
+    expect(none.map((t) => t.id).sort()).toEqual([live.id, stranger.id].sort())
+  })
+
+  // Guard chống lặp re-wake: kv claim nguyên tử 1 lần/batch — ticket đổi state
+  // (updated_at đổi) → signature batch đổi → được wake lại.
+  it('claimRewakeBatch: cùng batch true→false; ticket đổi state → true lại', () => {
+    mod.ensureRoom(db, 'rw-d', '/wt/rw-d')
+    const t = mod.insertTicket(db, { room: 'rw-d', provider: 'linear', issueId: 'iss-rw-d', identifier: 'RDW' })
+    const batch = () => [mod.getTicket(db, t.id)]
+    expect(mod.claimRewakeBatch(db, 'rw-d', batch())).toBe(true)
+    expect(mod.claimRewakeBatch(db, 'rw-d', batch())).toBe(false)
+    db.prepare('UPDATE tickets SET updated_at = updated_at + 1 WHERE id = ?').run(t.id)
+    expect(mod.claimRewakeBatch(db, 'rw-d', batch())).toBe(true)
+  })
 })
 
 // HOI-21 mục 8: claim notification hệ thống 1 lần/ticket/state + quét theo states.

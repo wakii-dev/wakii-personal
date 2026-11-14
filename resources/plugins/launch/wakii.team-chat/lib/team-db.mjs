@@ -201,9 +201,39 @@ export function listActiveTickets(db, room) {
 
 // Queued CHƯA có người nhận (dispatch_id rỗng) — nguồn re-wake captain
 // (ruling CEO 14/11): room đầy vẫn phải nhắc captain nhặt backlog.
-export function listQueuedUnclaimedTickets(db, room) {
-  return db.prepare(`SELECT * FROM tickets WHERE room = ? AND status = 'queued'
-    AND dispatch_id IS NULL ORDER BY created_at`).all(room).map(rowToTicket)
+// Mở rộng building stale (CEO 14/11): ticket building mà dispatch KHÔNG có
+// trong registry live của instance (opts.activeDispatchIds — dispatch Production
+// ôm chéo về instance này không ai làm) HOẶC, khi không có registry (null),
+// updated_at quá opts.staleMs (fallback 15') → cũng vào list re-wake.
+export function listQueuedUnclaimedTickets(db, room, opts = {}) {
+  const staleMs = opts.staleMs ?? 15 * 60_000
+  const reg = Array.isArray(opts.activeDispatchIds) ? opts.activeDispatchIds : null
+  let staleSql
+  const args = [room]
+  if (reg) {
+    if (reg.length === 0) {
+      staleSql = `status = 'building'` // registry rỗng → không dispatch nào đang làm
+    } else {
+      staleSql = `status = 'building' AND (dispatch_id IS NULL OR dispatch_id NOT IN (${reg.map(() => '?').join(',')}))`
+      args.push(...reg)
+    }
+  } else {
+    staleSql = `status = 'building' AND updated_at < ?`
+    args.push((opts.nowMs ?? Date.now()) - staleMs)
+  }
+  return db.prepare(`SELECT * FROM tickets WHERE room = ? AND (
+      (status = 'queued' AND dispatch_id IS NULL) OR (${staleSql})
+    ) ORDER BY created_at`).all(...args).map(rowToTicket)
+}
+
+// Guard chống lặp re-wake building stale: claim kv nguyên tử 1 lần/BATCH —
+// key gồm room + id:updated_at từng ticket; ticket đổi state (updated_at đổi)
+// → signature đổi → được wake lại. Multi-host an toàn như claimRoomPolicyPosted.
+export function claimRewakeBatch(db, room, tickets) {
+  const sig = tickets.map((t) => t.id + ':' + t.updatedAt).sort().join('|')
+  const res = db.prepare('INSERT OR IGNORE INTO kv (key, value, updated_at) VALUES (?, ?, ?)')
+    .run('team.chat.autonomy.rewake.' + room + '.' + sig, '1', Date.now())
+  return res.changes > 0
 }
 
 // Claim đăng tin 🎟 1 lần/ticket — nguyên tử ở cấp SQL: nhiều host cùng mở DB

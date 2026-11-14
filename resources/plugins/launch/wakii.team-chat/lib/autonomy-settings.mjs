@@ -44,12 +44,34 @@ export function normalizeAutonomySettings(raw) {
   }
 }
 
+// Room id variant (quick-win CEO 14/11): key lệch sau sync DB giữa prod/dev
+// (vd room 'orca' lưu key 'orca', dev đọc room 'orca-dev'). Quan hệ variant =
+// chia sẻ prefix qua dấu '-'; key KHÔNG liên hệ không bao giờ được mượn.
+function isVariantRoomId(candidateId, roomId) {
+  if (candidateId === roomId) return false // exact đã thử ở trên
+  return candidateId.startsWith(roomId + '-') || roomId.startsWith(candidateId + '-')
+}
+
 // Host fail / slot rỗng / JSON sai shape → default (autonomy inert, không crash).
 export async function readAutonomySettings(host, roomId) {
   let raw = null
   try {
     raw = await host.call('storage.get', { key: autonomyKey(roomId) })
   } catch { /* host chết → default */ }
+  if (raw === null || raw === undefined) {
+    // Exact miss → fallback prefix variant (1 lần, không đệ quy): quét keys,
+    // mượn settings của room variant ngắn nhất. storage.keys fail → giữ default.
+    try {
+      const keys = await host.call('storage.keys')
+      const list = Array.isArray(keys) ? keys : (keys && Array.isArray(keys.keys) ? keys.keys : [])
+      const variant = list
+        .filter((k) => typeof k === 'string' && k.startsWith(AUTONOMY_KEY_PREFIX))
+        .map((k) => k.slice(AUTONOMY_KEY_PREFIX.length))
+        .filter((id) => isVariantRoomId(id, roomId))
+        .sort((a, b) => a.length - b.length)[0]
+      if (variant) raw = await host.call('storage.get', { key: autonomyKey(variant) })
+    } catch { /* keys không khả dụng → default */ }
+  }
   // fix-settings-unwrap (CEO 14/11): host.call('storage.get') thật trả BỌC
   // {value: <giá trị>} — normalize wrapper trực tiếp đọc enabled=undefined
   // → false → poll skip room im lặng. Settings đã normalize luôn có field

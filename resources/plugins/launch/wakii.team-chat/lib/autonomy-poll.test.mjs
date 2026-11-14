@@ -33,7 +33,7 @@ const STATIC_LINEAR_JSON = {
   },
 }
 
-function makeHarness({ nowMs = 1_700_000_000_000, pollIntervalMs = 7 * 60_000, settingsByRoom, observe, listActive, listQueuedUnclaimed, countActive, fetchIssues } = {}) {
+function makeHarness({ nowMs = 1_700_000_000_000, pollIntervalMs = 7 * 60_000, settingsByRoom, observe, listActive, listQueuedUnclaimed, claimRewake, countActive, fetchIssues } = {}) {
   let t = nowMs
   const calls = { fetch: 0, wake: [], wakeTickets: [], writes: {}, enqueued: [], logs: [] }
   const ticketsByKey = new Map() // provider|issueId → ticket (dedupe như UNIQUE index)
@@ -67,6 +67,7 @@ function makeHarness({ nowMs = 1_700_000_000_000, pollIntervalMs = 7 * 60_000, s
     observe,
     listActive,
     listQueuedUnclaimed,
+    claimRewake,
     now: () => t,
     pollIntervalMs,
     log: (m) => calls.logs.push(m),
@@ -358,10 +359,11 @@ describe('autonomy poll — re-wake queued chưa nhận (CEO 14/11)', () => {
     },
   }
 
-  function fullHarness({ listQueuedUnclaimed } = {}) {
+  function fullHarness({ listQueuedUnclaimed, claimRewake } = {}) {
     return makeHarness({
       settingsByRoom: fullRoomSettings,
       listQueuedUnclaimed,
+      claimRewake,
       countActive: async () => 2, // room đầy: 2/2 = maxConcurrent
     })
   }
@@ -403,6 +405,26 @@ describe('autonomy poll — re-wake queued chưa nhận (CEO 14/11)', () => {
     h.advance(2_000)
     await h.poll.pollTick(['orca']) // throttled → không chạm room-full branch
     expect(h.calls.wake).toEqual(['orca'])
+  })
+
+  // Building stale (CEO 14/11) chạy qua cùng seam — guard claimRewake chống
+  // lặp: cùng batch (kv chưa đổi) → wake ĐÚNG 1 lần; batch mới (ticket đổi
+  // state) → được wake lại.
+  it('claimRewake false (batch đã wake) → không wake lại; true → wake', async () => {
+    let claimed = false
+    const h = fullHarness({
+      listQueuedUnclaimed: async () => [{ id: 'tk-a', identifier: 'HOI-20', status: 'building' }],
+      claimRewake: async () => { if (claimed) return false; claimed = true; return true },
+    })
+    await h.poll.pollTick(['orca'])
+    expect(h.calls.wake).toEqual(['orca'])
+    h.advance(7 * 60_000) // tick fetch thật kế — cùng batch chưa đổi
+    await h.poll.pollTick(['orca'])
+    expect(h.calls.wake).toEqual(['orca']) // không wake lần 2
+    claimed = false // kv reset: batch đổi (ticket building stale đổi state)
+    h.advance(7 * 60_000)
+    await h.poll.pollTick(['orca'])
+    expect(h.calls.wake).toEqual(['orca', 'orca']) // wake lại với batch mới
   })
 })
 

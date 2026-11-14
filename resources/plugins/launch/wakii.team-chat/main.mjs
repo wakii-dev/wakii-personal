@@ -25,10 +25,11 @@ import { claudeRoot, resolveClaudePath } from './lib/claude-root.mjs'
 import { linearState } from './kit/lib/linear-state.mjs'
 import { parseMindmap } from './kit/lib/mindmap-parse.mjs'
 import { createRegistry } from './lib/registry.mjs'
-import { withTeamDb, withTeamDbVal, loadRoomsDb, saveRoomsDb, loadWorkersDb, saveWorkersDb, deleteRoomMessages, ensureRoom, insertMessage, setTeamDbLogger, defaultDbPath, insertTicket, listActiveTickets, listQueuedUnclaimedTickets, stopActiveTickets, claimTicketNotified, claimRoomPolicyPosted, claimTicketStateNotified, listTicketsByStates, recentPollMessages,
+import { withTeamDb, withTeamDbVal, loadRoomsDb, saveRoomsDb, loadWorkersDb, saveWorkersDb, deleteRoomMessages, ensureRoom, insertMessage, setTeamDbLogger, defaultDbPath, insertTicket, listActiveTickets, listQueuedUnclaimedTickets, stopActiveTickets, claimTicketNotified, claimRoomPolicyPosted, claimTicketStateNotified, listTicketsByStates, recentPollMessages, claimRewakeBatch,
   savePendingAnnounce, listPendingAnnounces, clearPendingAnnounce } from './lib/team-db.mjs'
 import { createWake, captainSpawnEnv } from './lib/wake.mjs'
 import { readAutonomySettings, writeAutonomySettings } from './lib/autonomy-settings.mjs'
+import { loadAutonomySets, saveAutonomySets, freshWakeRooms } from './lib/autonomy-persist.mjs'
 import { createAutonomyPoll } from './lib/autonomy-poll.mjs'
 import { createTicketNotifier, createPendingAnnouncer } from './lib/autonomy-notify.mjs'
 import { createCaptainReprompt } from './lib/captain-reprompt.mjs'
@@ -231,7 +232,18 @@ export default function activate(orca) {
     resolveRoomWorktree,
     resetProjectsThrottle,
   } = createRegistry(orca)
-  const { wakeCaptainFor } = createWake(orca, { resolveRoomWorktree, invalidateAliveCache, readAutonomy: (room) => readAutonomySettings(orca.host, room) })
+  // Persist sets AUTONOMY qua restart (quick-win CEO 14/11): seed từ kv ngay
+  // khi start — set in-memory chỉ là fallback khi DB claim lỗi, trước đây mất
+  // khi restart → repost 🎟/POLICY ×2.
+  let autonomySetsSeed = { policyPosted: [], wakingRooms: [] }
+  try { withTeamDb((db) => { autonomySetsSeed = loadAutonomySets(db) }) } catch { /* DB chưa init → seed rỗng, tick sau persist bù */ }
+  const { wakeCaptainFor, wakingRooms } = createWake(orca, {
+    resolveRoomWorktree,
+    invalidateAliveCache,
+    readAutonomy: (room) => readAutonomySettings(orca.host, room),
+    seedWakingRooms: freshWakeRooms(autonomySetsSeed.wakingRooms),
+    onWakeChange: () => persistAutonomySets(),
+  })
   const { captainSupervisor, watchWorkers } = createSupervisor(orca, { appendLine })
   const { captainAck, captainRoute } = createRouter(orca, { appendLine, captainEntries, livePanes })
 
@@ -244,7 +256,13 @@ export default function activate(orca) {
   // Provider-agnostic: adapter chọn theo settings.taskSource.kind — slice 2 chỉ
   // wire 'linear'; kind lạ → room bị bỏ qua (log), Jira/GitHub cắm sau (mục 11).
   const autonomyAdapters = { linear: createLinearSource() }
-  const autonomyPolicyPosted = new Set() // fallback in-memory khi DB claim lỗi (nguồn chân lý = kv DB)
+  const autonomyPolicyPosted = new Set(autonomySetsSeed.policyPosted) // fallback in-memory khi DB claim lỗi (nguồn chân lý = kv DB, seed lại khi start)
+  // Save blob sets (policyPosted + wakingRooms) vào kv mỗi lần đổi — restart
+  // sau đó load lại ở seed phía trên.
+  const persistAutonomySets = () => {
+    try { withTeamDb((db) => saveAutonomySets(db, { policyPosted: [...autonomyPolicyPosted], wakingRooms: [...wakingRooms] })) }
+    catch { /* DB lỗi → in-memory vẫn giữ fallback cho phiên này */ }
+  }
   const autonomyPrCommented = new Set() // ticket id đã comment issue nguồn (1 lần/ticket)
   // Slice 4 — giám sát PR (gh pr view --json state; KHÔNG auto-merge, CEO merge
   // bằng tay): pr_open → merged → done. Ticket pr_open chưa comment → comment
@@ -292,7 +310,27 @@ export default function activate(orca) {
     countActive: (room) => { let n = 0; withTeamDb((db) => { n = listActiveTickets(db, room).length }); return n },
     // Re-wake (ruling CEO 14/11): room đầy nhưng còn queued chưa nhận → wake lại
     // captain nhặt backlog (chỉ tick fetch thật — throttle 7' chống lặp).
-    listQueuedUnclaimed: (room) => { let out = []; withTeamDb((db) => { out = listQueuedUnclaimedTickets(db, room) }); return out },
+    // Mở rộng building stale (CEO 14/11): dispatch registry live của instance =
+    // workers table (ended_at IS NULL) + orchestration worker-list — ticket
+    // building với dispatch lạ (instance Production ôm chéo, không ai làm) vào
+    // list; orchestration fail → chỉ nguồn workers table; cả hai rỗng → null =
+    // fallback stale 15' trong listQueuedUnclaimedTickets.
+    listQueuedUnclaimed: async (room) => {
+      const orchOut = await new Promise((res) => execFileCb(orcaBin(), ['orchestration', 'worker-list', '--json'], { timeout: 15000, env: orcaCliEnv() }, (e, o) => res(e ? '' : (o || ''))))
+      let orch = []
+      if (orchOut) { try { orch = JSON.parse(orchOut).result.workers || [] } catch { /* JSON hỏng → nguồn workers table thôi */ } }
+      let dbDispatches = []
+      withTeamDb((db) => { dbDispatches = db.prepare("SELECT DISTINCT dispatch FROM workers WHERE dispatch IS NOT NULL AND dispatch <> '' AND ended_at IS NULL").all().map((r) => r.dispatch) })
+      const known = new Set(dbDispatches)
+      for (const w of orch) { const d = (w && (w.dispatchId || w.dispatch)) || ''; if (d) known.add(d) }
+      let out = []
+      withTeamDb((db) => { out = listQueuedUnclaimedTickets(db, room, { activeDispatchIds: known.size > 0 ? [...known] : null }) })
+      return out
+    },
+    // Guard chống lặp re-wake building stale: kv claim 1 lần/batch — ticket đổi
+    // state (updated_at đổi) → signature batch đổi → được wake lại. DB lỗi →
+    // withTeamDbVal fallback true (fail-open — tin nhắc quan trọng hơn dedupe).
+    claimRewake: (room, tickets) => withTeamDbVal((db) => claimRewakeBatch(db, room, tickets), true),
     writeSettings: (room, s) => writeAutonomySettings(orca.host, room, s),
     // Slice 3: wake do ticket — tin 🎟 (ticket + chỉ dẫn) vào room TRƯỚC khi
     // wake (captain ACK sẽ đọc room thấy ngay).
@@ -307,6 +345,7 @@ export default function activate(orca) {
         !autonomyPolicyPosted.has(room))
       if (postPolicy) {
         autonomyPolicyPosted.add(room)
+        persistAutonomySets()
         await appendLine({ from: 'system', role: 'system', channel: room, text: autonomyPolicyText() }).catch(() => {})
       }
       const first = tickets && tickets[0]

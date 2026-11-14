@@ -18,6 +18,7 @@ export function createAutonomyPoll({
   wake,           // async (room, tickets) => void — wake captain; tickets = ticket mới insert (slice 3)
   monitorPrs,     // optional async (room) => void — giám sát PR (merged→done) cùng throttle (slice 4)
   listQueuedUnclaimed, // optional async (room) => [ticket] — queued chưa có dispatch_id (re-wake CEO 14/11)
+  claimRewake, // optional async (room, tickets) => boolean — guard chống lặp re-wake 1 lần/batch (kv, reset khi ticket đổi state); false → skip wake
   observe,        // optional async (room, {fetched, newTickets, tickets}) => void — HOI-21 mục 1: 1 tin 🔄/room mỗi FETCH THẬT (không gọi khi throttle/lỗi fetch)
   listActive,     // optional async (room) => [{identifier, status}] — nguồn states cho observe
   now = Date.now,
@@ -39,6 +40,9 @@ export function createAutonomyPoll({
     try {
       const unclaimed = await listQueuedUnclaimed(room)
       if (unclaimed.length > 0) {
+        // Guard chống lặp (CEO 14/11 building stale): cùng batch kv chưa đổi →
+        // skip. claim lỗi → văng ra catch (skip wake tick đó — logged).
+        if (claimRewake && (await claimRewake(room, unclaimed)) !== true) return
         log('[autonomy] room #' + room + ' còn ' + unclaimed.length + ' ticket queued chưa nhận — wake lại captain')
         await wake(room, unclaimed)
       }

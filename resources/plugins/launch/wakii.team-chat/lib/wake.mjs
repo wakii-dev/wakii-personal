@@ -78,7 +78,23 @@ export function createWake(orca, deps = {}) {
     resolveRoomWorktree = async () => '',
     invalidateAliveCache = () => {},
     execFile = execFileCb,
+    seedWakingRooms = [], // [[room, at]] nạp lại từ kv sau restart (persist quick-win CEO 14/11)
+    onWakeChange = null, // (entries) => void — main dùng để lưu kv mỗi lần set đổi
+    wakeInFlightMs = 180_000, // spawn timeout 120s + buffer — seed quá hạn bị bỏ
   } = deps
+  // Map room→at (thay Set): timestamp cho persist — crash giữa wake không chặn
+  // wake mãi vì seed quá hạn in-flight bị freshWakeRooms lọc bỏ.
+  const wakingRooms = new Map()
+  for (const [room, at] of seedWakingRooms) {
+    if (typeof at === 'number' && Date.now() - at <= wakeInFlightMs) wakingRooms.set(room, at)
+  }
+  const notifyWakeChange = () => { if (onWakeChange) { try { onWakeChange([...wakingRooms]) } catch { /* persist fail không chặn wake */ } } }
+  // wakeRoomCaptain chỉ cần has/add/delete — shim ghi timestamp + báo persist.
+  const inFlightShim = {
+    has: (room) => wakingRooms.has(room),
+    add: (room) => { wakingRooms.set(room, Date.now()); notifyWakeChange() },
+    delete: (room) => { if (wakingRooms.delete(room)) notifyWakeChange() },
+  }
   // Resolve {} khi bin rc=0, { error } khi fail — nuốt lỗi ở đây thì 🔔 báo
   // "đã đánh thức" cho một captain không tồn tại.
   const spawnWorktreeCaptain = (room, wt, autonomy = false) => new Promise((res) => {
@@ -88,12 +104,11 @@ export function createWake(orca, deps = {}) {
     execFile(winBashBin(), args, { timeout: 120000, env: captainSpawnEnv() },
       (e, so, se) => res(e ? { error: (String(se || '').trim().split('\n').filter(Boolean).pop() || e.message || String(e)).slice(0, 200) } : {}))
   })
-  const wakingRooms = new Set()
   const wakeCaptainFor = async (room) => {
     let r = null
     try {
       r = await wakeRoomCaptain(room, {
-        inFlight: wakingRooms,
+        inFlight: inFlightShim,
         resolveWorktree: resolveRoomWorktree,
         launchFloating: (params) => orca.host.call('agent.launchFloating', params),
         spawnWorktree: spawnWorktreeCaptain,

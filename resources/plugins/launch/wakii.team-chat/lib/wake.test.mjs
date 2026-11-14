@@ -91,3 +91,60 @@ describe('wakeCaptainFor — KHÔNG nuốt lỗi wake', () => {
     expect(logs.join('\n')).toMatch(/\[wake\].*lỗi.*launch thất bại/)
   })
 })
+
+// wakingRooms persist (quick-win CEO 14/11): Map room→at + hook onWakeChange —
+// main lưu kv mỗi lần set đổi, seed lại khi start (crash giữa wake không
+// chặn wake mãi: seed quá hạn bị bỏ).
+describe('wakingRooms — Map timestamp + onWakeChange + seed', () => {
+  it('wake còn treo → wakingRooms có room→at; xong → rỗng; onWakeChange báo mỗi lần đổi', async () => {
+    const seen = []
+    const orca = freshOrca()
+    const { wakeCaptainFor, wakingRooms } = createWake(orca, {
+      resolveRoomWorktree: async () => '/wt/orca',
+      execFile: (_bin, _args, _opts, cb) => setTimeout(() => cb(null, '', ''), 20),
+      onWakeChange: (entries) => seen.push([...entries]),
+    })
+    expect(wakingRooms instanceof Map).toBe(true)
+    const p = wakeCaptainFor('orca')
+    await new Promise((r) => setTimeout(r, 5)) // đang in-flight
+    expect(wakingRooms.size).toBe(1)
+    expect(typeof wakingRooms.get('orca')).toBe('number')
+    await p
+    expect(wakingRooms.size).toBe(0)
+    expect(seen[0]).toEqual([['orca', seen[0][0][1]]])
+    expect(seen.at(-1)).toEqual([])
+  })
+
+  it('2 wake trùng room đang in-flight → chỉ spawn 1 (guard Map như Set cũ)', async () => {
+    let spawns = 0
+    const orca = freshOrca()
+    const { wakeCaptainFor } = createWake(orca, {
+      resolveRoomWorktree: async () => '/wt/orca',
+      execFile: (_bin, _args, _opts, cb) => { spawns += 1; setTimeout(() => cb(null, '', ''), 20) },
+    })
+    const [a, b] = await Promise.all([wakeCaptainFor('orca'), wakeCaptainFor('orca')])
+    expect(spawns).toBe(1)
+    expect(a).toEqual({ wt: '/wt/orca' })
+    expect(b).toBeNull()
+  })
+
+  it('seed wakingRooms từ kv (restart simulation): entry còn tươi → tick đầu không spawn đè', async () => {
+    const orca = freshOrca()
+    const { wakeCaptainFor } = createWake(orca, {
+      resolveRoomWorktree: async () => '/wt/orca',
+      seedWakingRooms: [['orca', Date.now()]],
+      execFile: (_bin, _args, _opts, cb) => cb(null, '', ''),
+    })
+    expect(await wakeCaptainFor('orca')).toBeNull()
+  })
+
+  it('seed quá hạn in-flight (crash cũ) → bị bỏ, wake chạy bình thường', async () => {
+    const orca = freshOrca()
+    const { wakeCaptainFor } = createWake(orca, {
+      resolveRoomWorktree: async () => '/wt/orca',
+      seedWakingRooms: [['orca', Date.now() - 10 * 60_000]],
+      execFile: (_bin, _args, _opts, cb) => cb(null, '', ''),
+    })
+    expect((await wakeCaptainFor('orca')).wt).toBe('/wt/orca')
+  })
+})

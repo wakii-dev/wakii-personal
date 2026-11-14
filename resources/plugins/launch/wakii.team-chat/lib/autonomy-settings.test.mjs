@@ -10,6 +10,7 @@ function fakeHost(store) {
     call: async (action, { key, value } = {}) => {
       if (action === 'storage.get') return store.has(key) ? store.get(key) : null
       if (action === 'storage.set') { store.set(key, value); return undefined }
+      if (action === 'storage.keys') return { keys: [...store.keys()] }
       throw new Error('action lạ: ' + action)
     },
   }
@@ -93,5 +94,46 @@ describe('autonomy settings', () => {
     const host = fakeHost(new Map([[autonomyKey('y'), { enabled: true, value: 'giữ nguyên' }]]))
     const s = await readAutonomySettings(host, 'y')
     expect(s.enabled).toBe(true)
+  })
+
+  // Prefix-match room-key variant (quick-win CEO 14/11): key lệch sau sync DB
+  // giữa prod/dev (room 'orca' vs 'orca-dev') — exact miss MỚI fallback prefix,
+  // không match nhầm key không liên hệ.
+  it('room variant: exact miss, store chỉ có key room "orca" → đọc room "orca-dev" mượn settings orca', async () => {
+    const host = fakeHost(new Map([[autonomyKey('orca'),
+      { enabled: true, taskSource: { kind: 'linear', projectId: 'p-prod', stateIds: ['Todo'] }, maxConcurrent: 2 }]]))
+    const s = await readAutonomySettings(host, 'orca-dev')
+    expect(s.enabled).toBe(true)
+    expect(s.taskSource.projectId).toBe('p-prod')
+    expect(s.maxConcurrent).toBe(2)
+  })
+
+  it('room variant chiều ngược: đọc room "orca", store chỉ có "orca-dev" → vẫn resolve', async () => {
+    const host = fakeHost(new Map([[autonomyKey('orca-dev'),
+      { enabled: true, taskSource: { kind: 'linear', projectId: 'p-dev', stateIds: [] }, maxConcurrent: 1 }]]))
+    const s = await readAutonomySettings(host, 'orca')
+    expect(s.enabled).toBe(true)
+    expect(s.taskSource.projectId).toBe('p-dev')
+  })
+
+  it('exact hit thắng fallback: store có cả "orca" (tắt) + "orca-dev" (bật) → đọc "orca" trả orca', async () => {
+    const host = fakeHost(new Map([
+      [autonomyKey('orca'), { enabled: false, taskSource: { kind: 'linear', projectId: 'p-exact', stateIds: [] }, maxConcurrent: 1 }],
+      [autonomyKey('orca-dev'), { enabled: true, taskSource: { kind: 'linear', projectId: 'p-other', stateIds: [] }, maxConcurrent: 1 }],
+    ]))
+    const s = await readAutonomySettings(host, 'orca')
+    expect(s.enabled).toBe(false)
+    expect(s.taskSource.projectId).toBe('p-exact')
+  })
+
+  it('không match nhầm: store chỉ có key không liên hệ prefix ("dev-1") → default', async () => {
+    const host = fakeHost(new Map([[autonomyKey('dev-1'),
+      { enabled: true, taskSource: { kind: 'linear', projectId: 'p', stateIds: [] }, maxConcurrent: 1 }]]))
+    expect(await readAutonomySettings(host, 'orca')).toEqual(defaultAutonomySettings())
+  })
+
+  it('storage.keys fail (host chỉ có get) → default, không crash', async () => {
+    const host = { call: async (action) => { if (action === 'storage.get') return null; throw new Error('keys chết') } }
+    expect(await readAutonomySettings(host, 'orca')).toEqual(defaultAutonomySettings())
   })
 })
