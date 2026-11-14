@@ -5,7 +5,10 @@
 // CHẶN SPAWN MỚI, không giết session claude đang chạy (loop không có quyền
 // kill — test khẳng định không đường kill).
 import { describe, expect, it, vi } from 'vitest'
-import { createAutonomyCronLoop, buildCronSpawnCommand } from './autonomy-cron-loop.mjs'
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { createAutonomyCronLoop, buildCronSpawnCommand, clearInFlightIfOwner } from './autonomy-cron-loop.mjs'
 
 const S = (over = {}) => ({
   enabled: true,
@@ -118,7 +121,7 @@ describe('HOI-25 slice 1 — spawn headless + guard double-run', () => {
     const loop = createAutonomyCronLoop(seams)
     const r = await loop.cronTick('orca')
     expect(r.action).toBe('spawn')
-    expect(seams.runCaptain).toHaveBeenCalledWith('orca', expect.objectContaining({ id: 't1' }))
+    expect(seams.runCaptain).toHaveBeenCalledWith('orca', expect.objectContaining({ id: 't1' }), 1_000_000)
     expect(seams.markInFlight).toHaveBeenCalledWith('orca', expect.objectContaining({ id: 't1' }), 1_000_000)
     expect(seams.setEmpty).toHaveBeenCalledWith('orca', 0)
     expect(seams.postRoom).not.toHaveBeenCalled() // tin mốc do session headless tự post, loop không post
@@ -197,4 +200,56 @@ describe('HOI-25 slice 1 — decideTick inject (dev pilot seam)', () => {
       maxAttempts: 2,
     }))
   })
+})
+
+// Fix ticket ngâm queue (CEO directive 15/11, [PLAN] weaver duyệt Captain 15/11):
+// ingest ticket mới → tick ngay (force bỏ throttle 7') + child exit nhả in-flight
+// (owner check) + brief headless không còn HEARTBEAT (run xong THOÁT LIỀN).
+describe('fix ngâm queue 15/11 — cronTick force (ingest → tick ngay)', () => {
+  it('tick thứ 2 trong interval với {force:true} → chạy decide, KHÔNG throttled', async () => {
+    const seams = makeSeams()
+    const loop = createAutonomyCronLoop(seams)
+    await loop.cronTick('orca')
+    const r = await loop.cronTick('orca', { force: true })
+    expect(r.action).toBe('spawn')
+  })
+  it('force vẫn tôn trọng in-flight/claim guard cũ (session đang chạy không đụng)', async () => {
+    const seams = makeSeams({ readInFlight: vi.fn(async () => ({ at: 1_000_000 - 60_000 })) })
+    const loop = createAutonomyCronLoop(seams)
+    const r = await loop.cronTick('orca', { force: true })
+    expect(r.action).toBe('busy')
+    expect(seams.runCaptain).not.toHaveBeenCalled()
+  })
+})
+
+describe('fix ngâm queue 15/11 — clearInFlightIfOwner (child exit nhả in-flight)', () => {
+  it('marker khớp spawn-time → xoá kv (callback exit của spawn này)', async () => {
+    const readInFlight = vi.fn(async () => ({ at: 1_000_000 }))
+    const clearInFlight = vi.fn(async () => {})
+    await clearInFlightIfOwner(readInFlight, clearInFlight, 'orca', 1_000_000)
+    expect(clearInFlight).toHaveBeenCalledWith('orca')
+  })
+  it('marker MỚI HƠN spawn-time (spawn khác đang chạy) → KHÔNG xoá (owner check)', async () => {
+    const readInFlight = vi.fn(async () => ({ at: 1_000_000 + 5_000 }))
+    const clearInFlight = vi.fn(async () => {})
+    await clearInFlightIfOwner(readInFlight, clearInFlight, 'orca', 1_000_000)
+    expect(clearInFlight).not.toHaveBeenCalled()
+  })
+  it('callback miss → marker rỗng/không số → KHÔNG xoá, expiry 25\' giữ fail-safe', async () => {
+    const clearInFlight = vi.fn(async () => {})
+    await clearInFlightIfOwner(vi.fn(async () => null), clearInFlight, 'orca', 1_000_000)
+    expect(clearInFlight).not.toHaveBeenCalled()
+    await clearInFlightIfOwner(vi.fn(async () => ({ at: 0 })), clearInFlight, 'orca', 1_000_000)
+    expect(clearInFlight).not.toHaveBeenCalled()
+    // expiry 25' vẫn chặn rồi tự mở — giữ test cũ hai phía (còn tươi/quá hạn) ở trên
+  })
+})
+
+describe('fix ngâm queue 15/11 — brief headless không còn HEARTBEAT', () => {
+  const pluginDir = join(dirname(fileURLToPath(import.meta.url)), '..')
+  for (const f of ['main.mjs', 'kit/bin/autonomy-cron-run.sh']) {
+    it(f + ' không chứa chuỗi "HEARTBEAT:" (run headless post DONE xong thoát liền)', () => {
+      expect(readFileSync(join(pluginDir, f), 'utf8')).not.toContain('HEARTBEAT:')
+    })
+  }
 })

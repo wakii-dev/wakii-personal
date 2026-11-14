@@ -71,7 +71,7 @@ OUT="$CHAT/context/$ROOM.md"
 mkdir -p "$CHAT/context"
 
 python3 - "$DB" "$CHAT" "$ROOM" "$OUT" <<'PY'
-import datetime, json, os, sqlite3, sys
+import datetime, json, os, sqlite3, sys, time
 
 db_path, chat, room, out_path = sys.argv[1:5]
 now = datetime.datetime.now().strftime("%d/%m %H:%M")
@@ -148,8 +148,39 @@ if tail:
 else:
     lines.append("(trống)")
 lines.append("")
-lines.append(f"**Open items còn mở: {len(open_items)}**")
-lines.extend(open_items or ["(không có)"])
+# HOI-31: pack chỉ nạp item mở ≤14 ngày (state từ team-journal-clean; item lạ
+# = ghi sau sweep → coi như mới, nạp). Item quá hạn chỉ bị đếm, không nạp.
+jc = {}
+try:
+    with open(os.path.join(chat, "notes", f".journal-clean.{room}.json"), encoding="utf-8") as f:
+        jc = json.load(f)
+except Exception:
+    jc = {}
+now_ms = time.time() * 1000
+pack_open, old_hidden = [], 0
+for l in open_items:
+    ent = jc.get(l.strip())
+    ts0 = (ent.get("firstTs") or ent.get("firstSeen")) if isinstance(ent, dict) else None
+    if ts0 and now_ms - ts0 > 14 * 86400 * 1000:
+        old_hidden += 1
+    else:
+        pack_open.append(l)
+label = f"**Open items còn mở: {len(pack_open)}**"
+if old_hidden:
+    label += f" (ẩn {old_hidden} item mở >14 ngày)"
+lines.append(label)
+lines.extend(pack_open or ["(không có)"])
+lines.append("")
+closed_n = sum(1 for l in all_lines if l.lstrip().startswith("- [x]"))
+lines.append(f"**Item đã đóng (journal): {closed_n}**")
+meta = jc.get("__meta__") or {}
+sweep_closed = meta.get("lastSweepClosed") or []
+if sweep_closed:
+    swept = "?"
+    if meta.get("sweptAt"):
+        swept = datetime.datetime.fromtimestamp(meta["sweptAt"] / 1000).strftime("%d/%m %H:%M")
+    lines.append(f"**Item tự đóng sweep cuối ({swept}): {len(sweep_closed)}** — Captain quét danh sách 1 lần:")
+    lines.extend(sweep_closed)
 lines.append("")
 
 # 4. 15 tin cuối của room trên bus chat (DB messages).
