@@ -19,6 +19,10 @@ export function defaultAutonomySettings() {
     taskSource: { kind: 'linear', projectId: '', stateIds: [] },
     maxConcurrent: 1,
     lastSeenIssueAt: null,
+    // HOI-25 slice 3 — watchdog rule (d): ngưỡng đứng ticket building/review
+    // (ms). null = default 45' của watchdog. Số < 60000/rác → null (giả rác
+    // không được phóng đại thành ngưỡng 0 = warn mọi tick).
+    stallMs: null,
   }
 }
 
@@ -32,6 +36,7 @@ export function normalizeAutonomySettings(raw) {
   const stateIds = Array.isArray(ts.stateIds) ? ts.stateIds.filter((s) => typeof s === 'string' && s.trim()) : []
   const mc = Number(raw.maxConcurrent)
   const maxConcurrent = Number.isFinite(mc) ? Math.min(2, Math.max(1, Math.round(mc))) : d.maxConcurrent
+  const sm = Number(raw.stallMs)
   return {
     enabled: raw.enabled === true,
     taskSource: {
@@ -41,6 +46,7 @@ export function normalizeAutonomySettings(raw) {
     },
     maxConcurrent,
     lastSeenIssueAt: typeof raw.lastSeenIssueAt === 'string' && raw.lastSeenIssueAt ? raw.lastSeenIssueAt : null,
+    stallMs: Number.isFinite(sm) && sm >= 60_000 ? sm : null,
   }
 }
 

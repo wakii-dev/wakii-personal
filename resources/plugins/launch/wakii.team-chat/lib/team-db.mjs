@@ -292,11 +292,22 @@ export function listTicketsByStates(db, room, states) {
 // HÀM DUY NHẤT chuyển state — kiểm rule bảng mục 3, fail-loud khi chuyển cấm.
 // Vào building +1 attempt; attempts đã chạm cap mà vẫn yêu cầu building → throw
 // (attempt 2 fail phải qua 'blocked', không có lần 3).
+// HOI-25 slice 3 — DoD seam (mục 3): to='done' phải có extra.dod — {prMerged}
+// (pollPrStates nhánh merged truyền tự động) HOẶC {pilotEvidence} (captain dev
+// pilot flow, evidence note). Thiếu CẢ HAI → throw fail-loud — chặn headless/
+// claude -p tự done khi chưa có chứng cứ (incident: rogue session tự done
+// HOI-25 khi slice 2 chưa land). Message kèm identifier (ghi chú Captain duyệt).
 export function transitionTicket(db, id, to, extra = {}) {
   const row = db.prepare('SELECT * FROM tickets WHERE id = ?').get(id)
   if (!row) throw new Error('transitionTicket: không thấy ticket ' + id)
   if (!canTransition(row.status, to)) {
     throw new Error('transitionTicket: chuyển cấm ' + row.status + ' → ' + to + ' (ticket ' + id + ')')
+  }
+  if (to === 'done') {
+    const dod = extra.dod && typeof extra.dod === 'object' ? extra.dod : {}
+    if (!dod.prMerged && !dod.pilotEvidence) {
+      throw new Error('transitionTicket: DoD thiếu: cần PR merged hoặc pilot evidence (ticket ' + id + ', ' + (row.identifier || id) + ')')
+    }
   }
   if (to === 'building' && row.attempts >= ATTEMPTS_CAP) {
     throw new Error('transitionTicket: attempts cap ' + ATTEMPTS_CAP + ' chạm — ticket ' + id + ' phải blocked, không retry')

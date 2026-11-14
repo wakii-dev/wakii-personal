@@ -11,6 +11,11 @@
 //      captain checklist (defect A1); dedupe kv/ticket theo baseline room.
 //  (c) preflight Linear tick đầu PHIÊN (sessionId = lúc module tạo — app
 //      restart = phiên mới): fail/throw → ⚠️ đúng 1 lần (claim kv + latch).
+//  (d) HOI-25 slice 3 — ticket building/review updated_at đứng quá stallMs
+//      (default 45', configurable settings) → ⚠️ 1 lần/stall, kv claim theo
+//      ticketId:updatedAt — ticket tiến triển (updated_at đổi) = stall mới =
+//      được nhắc lại. Message kèm heuristic "đang chờ gì": dispatch rỗng →
+//      chờ captain nhận; prUrl rỗng → chờ PR; còn lại → chờ deploy/review.
 // Fail-safe (ghi chú Captain): livePanes query fail/trả rỗng → coi KHÔNG live
 // — im, không ⚠️ oan. Format tin: '⚠️ [STUCK|IDLE-WARN] <worker> <ticket> im <N> phút'.
 const MIN = 60_000
@@ -43,6 +48,7 @@ export function createWatchdog({
   livePanes,           // async () => Set|[] — pane query fail/rỗng → không ai live
   lastMessageAt,       // async (room, sender|null) => ms|0 — null = mọi sender
   listBuildingTickets, // async (room) => [{identifier}] — status='building'
+  listStallTickets = async () => [], // async (room) => [{id, identifier, status, dispatch, prUrl, updatedAt}] — building/review
   listDispatchTickets, // async (room) => [{dispatch, identifier}]
   warn,                // async (room, text) => void — post ⚠️ vào room
   kvClaim,             // async (key, value) => boolean — true = claim mới (INSERT OR IGNORE)
@@ -50,6 +56,8 @@ export function createWatchdog({
   now = Date.now,
   warnMs = 30 * MIN,
   stuckMs = 45 * MIN,
+  stallMs = 45 * MIN,  // rule (d) — ngưỡng đứng của ticket; stallMsFor (settings) đè per room
+  stallMsFor,          // async (room) => ms|0 — đọc settings per tick; 0/null → dùng stallMs
   log = () => {},
 }) {
   // Phiên = life của module instance (activate → app restart = phiên mới).
@@ -115,6 +123,26 @@ export function createWatchdog({
             }
           }
         }
+      }
+
+      // Rule (d) — HOI-25 slice 3: đo tiến độ theo TICKET (không chỉ theo im-
+      // lặng worker — ticket kẹt 144' hôm nay phát hiện muộn). stallMsFor
+      // trả 0/non-finite → dùng stallMs default. Observe-only như a/b/c.
+      const limit = stallMsFor ? await stallMsFor(room) : stallMs
+      const limitMs = Number.isFinite(limit) && limit > 0 ? limit : stallMs
+      for (const t of await listStallTickets(room)) {
+        if (!t || !t.updatedAt) continue
+        const idle = now() - t.updatedAt
+        if (idle <= limitMs) continue
+        const waiting = !t.dispatch
+          ? 'captain nhận (dispatch rỗng)'
+          : (!t.prUrl ? 'PR (pr_url rỗng)' : 'deploy/review')
+        // Key theo updated_at: ticket đổi state/được đụng → nhắc lại được.
+        const key = 'autonomy.watchdog.' + room + '.ticketstall.' + t.id + '.' + t.updatedAt
+        if (!(await kvClaim(key, idle))) continue
+        await warn(room, '⚠️ [TICKET-STALL] ' + t.identifier + ' (' + t.status + ') đứng ' + fmtIdle(idle) + ' phút — đang chờ: ' + waiting)
+        out.warned++
+        log('room #' + room + ' watchdog TICKET-STALL ' + t.identifier + ' đứng ' + fmtIdle(idle) + "'")
       }
     } catch (e) {
       log('room #' + room + ' watchdog lỗi tick: ' + ((e && e.message) || e))

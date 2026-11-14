@@ -20,6 +20,8 @@ function makeHarness({
   smithMsgAt = T0, // tin cuối của smith; 0 = chưa từng nhắn
   roomMsgAt = T0, // tin cuối của room (mọi sender)
   building = [], // rule (a) test cô lập — rule (b) set riêng
+  stalled = [], // rule (d) — tickets building/review có updatedAt
+  stallMs = 45 * MIN,
   dispatchTickets = [{ dispatch: 'ctx_1', identifier: 'HOI-23' }],
   preflightOk = true,
 } = {}) {
@@ -37,6 +39,8 @@ function makeHarness({
     livePanes: async () => { if (livePanesThrows) throw new Error('pane query fail'); return live },
     lastMessageAt: async (_room, sender) => (sender ? smithMsgAt : roomMsgAt),
     listBuildingTickets: async () => building,
+    listStallTickets: async () => stalled,
+    stallMs,
     listDispatchTickets: async () => dispatchTickets,
     warn: async (room, text) => calls.warns.push({ room, text }),
     kvClaim,
@@ -49,6 +53,7 @@ function makeHarness({
     setLive: (v) => { live = v },
     setSmithMsgAt: (v) => { smithMsgAt = v },
     setRoomMsgAt: (v) => { roomMsgAt = v },
+    setStalled: (v) => { stalled = v },
   }
 }
 
@@ -389,5 +394,106 @@ describe('HOI-24 cụm 3 — boundary exact 30/45 phút (pin strict >)', () => {
     out = await h.wd.checkTick('orca')
     expect(out.warned).toBe(2) // IDLE-WARN smith + CHECKLIST-A1 cùng vượt ngưỡng
     expect(h.calls.warns.some((w) => w.text.includes('[CHECKLIST-A1]'))).toBe(true)
+  })
+})
+
+// HOI-25 slice 3 — rule (d) TICKET-STALL: ticket building/review updated_at
+// đứng quá stallMs (default 45', configurable settings) → ⚠️ 1 lần/stall,
+// kv claim theo ticketId:updatedAt (updated_at đổi = được nhắc lại). Message
+// kèm số phút + heuristic "đang chờ gì": dispatch rỗng → chờ captain nhận;
+// prUrl rỗng → chờ PR; còn lại → chờ deploy/review. Observe-only như a/b/c.
+describe('watchdog rule (d) — ticket building/review đứng quá stallMs (HOI-25 slice 3)', () => {
+  const stallTicket = (over = {}) => ({
+    id: 'tk-1', identifier: 'HOI-25', status: 'building',
+    dispatch: '', prUrl: '', updatedAt: T0, ...over,
+  })
+  // Cô lập rule (d): không worker live, room không activity (tắt rule a/b),
+  // preflight ok (tắt rule c).
+  const h = (over = {}) => makeHarness({
+    workers: [], smithMsgAt: 0, roomMsgAt: 0, stalled: [stallTicket()], ...over,
+  })
+
+  it('building 46 phút + không dispatch → 1 tin TICKET-STALL "chờ captain nhận"', async () => {
+    const t = h()
+    t.advance(46 * MIN)
+    const out = await t.wd.checkTick('orca')
+    expect(out.warned).toBe(1)
+    expect(t.calls.warns[0].text).toBe('⚠️ [TICKET-STALL] HOI-25 (building) đứng 46 phút — đang chờ: captain nhận (dispatch rỗng)')
+  })
+
+  it('có dispatch + không prUrl → "đang chờ: PR"', async () => {
+    const t = h({ stalled: [stallTicket({ dispatch: 'ctx_9', prUrl: '' })] })
+    t.advance(46 * MIN)
+    await t.wd.checkTick('orca')
+    expect(t.calls.warns[0].text).toBe('⚠️ [TICKET-STALL] HOI-25 (building) đứng 46 phút — đang chờ: PR (pr_url rỗng)')
+  })
+
+  it('có dispatch + prUrl → "đang chờ: deploy/review"', async () => {
+    const t = h({ stalled: [stallTicket({ dispatch: 'ctx_9', prUrl: 'https://x/pr/1' })] })
+    t.advance(46 * MIN)
+    await t.wd.checkTick('orca')
+    expect(t.calls.warns[0].text).toBe('⚠️ [TICKET-STALL] HOI-25 (building) đứng 46 phút — đang chờ: deploy/review')
+  })
+
+  it('status review cũng bị duyệt', async () => {
+    const t = h({ stalled: [stallTicket({ status: 'review', dispatch: 'ctx_9', prUrl: 'https://x/pr/1' })] })
+    t.advance(46 * MIN)
+    await t.wd.checkTick('orca')
+    expect(t.calls.warns[0].text).toContain('HOI-25 (review)')
+  })
+
+  it('idle đúng stallMs → chưa warn; +1ms → warn (biên khớp rule a/b)', async () => {
+    const t = h()
+    t.advance(45 * MIN)
+    let out = await t.wd.checkTick('orca')
+    expect(out.warned).toBe(0)
+    t.advance(1)
+    out = await t.wd.checkTick('orca')
+    expect(out.warned).toBe(1)
+  })
+
+  it('tick lại cùng updated_at → dedupe, 1 tin/stall', async () => {
+    const t = h()
+    t.advance(46 * MIN)
+    await t.wd.checkTick('orca')
+    t.advance(2 * MIN)
+    const out = await t.wd.checkTick('orca')
+    expect(out.warned).toBe(0)
+    expect(t.calls.warns).toHaveLength(1)
+  })
+
+  it('ticket tiến triển (updated_at đổi) → stall mới, được nhắc lại', async () => {
+    const t = h()
+    t.advance(46 * MIN)
+    await t.wd.checkTick('orca')
+    // Ticket được đụng lúc T0+50' — stall mới phải đứng quá 45' MỚI nhắc lại.
+    t.setStalled([stallTicket({ updatedAt: T0 + 50 * MIN })])
+    t.advance(50 * MIN) // now = T0+96' → idle 46' so với updated_at mới
+    const out = await t.wd.checkTick('orca')
+    expect(out.warned).toBe(1)
+    expect(t.calls.warns).toHaveLength(2)
+  })
+
+  it('stallMsFor (settings) đè default — 10 phút → 12 phút đứng đã warn', async () => {
+    let t = T0
+    const warns = []
+    const wd = createWatchdog({
+      listWorkers: async () => [],
+      livePanes: async () => new Set(),
+      lastMessageAt: async () => 0,
+      listBuildingTickets: async () => [],
+      listStallTickets: async () => [stallTicket()],
+      stallMs: 45 * MIN,
+      stallMsFor: async () => 10 * MIN,
+      listDispatchTickets: async () => [],
+      warn: async (_room, text) => warns.push(text),
+      kvClaim: async () => true,
+      preflightLinear: async () => true,
+      now: () => t,
+    })
+    t += 12 * MIN
+    const out = await wd.checkTick('orca')
+    expect(out.warned).toBe(1)
+    expect(warns[0].text || warns[0]).toContain('đứng 12 phút')
   })
 })

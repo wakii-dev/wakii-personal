@@ -55,7 +55,8 @@ export async function pollPrStates(db, room, { viewPr, log = () => {} }) {
     try {
       const state = await viewPr(ticket)
       if (state === 'merged') {
-        transitionTicket(db, ticket.id, 'done', { prState: 'merged' })
+        // DoD seam (HOI-25 slice 3): nhánh merged tự có chứng cứ PR merged.
+        transitionTicket(db, ticket.id, 'done', { prState: 'merged', dod: { prMerged: true } })
         merged.push(getTicket(db, ticket.id))
         log('[autonomy-pr] ticket ' + ticket.identifier + ' pr_open → done (CEO merged)')
       }

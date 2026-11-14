@@ -21,14 +21,25 @@ describe('autonomy settings', () => {
     expect(autonomyKey('orca')).toBe('team.chat.autonomy.orca')
   })
 
-  it('default: enabled=false, taskSource generic, maxConcurrent=1, lastSeenIssueAt=null', () => {
+  it('default: enabled=false, taskSource generic, maxConcurrent=1, lastSeenIssueAt=null, stallMs=null', () => {
     const d = defaultAutonomySettings()
     expect(d).toEqual({
       enabled: false,
       taskSource: { kind: 'linear', projectId: '', stateIds: [] },
       maxConcurrent: 1,
       lastSeenIssueAt: null,
+      stallMs: null,
     })
+  })
+
+  // HOI-25 slice 3 — watchdog rule (d): stallMs configurable settings.
+  // null = default 45' của watchdog; số < 60000 / không phải number → null.
+  it('normalize stallMs: number ≥ 60000 giữ nguyên, nhỏ hơn/rác → null', () => {
+    expect(normalizeAutonomySettings({ stallMs: 10 * 60_000 }).stallMs).toBe(10 * 60_000)
+    expect(normalizeAutonomySettings({ stallMs: 59000 }).stallMs).toBeNull()
+    expect(normalizeAutonomySettings({ stallMs: 'x' }).stallMs).toBeNull()
+    expect(normalizeAutonomySettings({ stallMs: null }).stallMs).toBeNull()
+    expect(normalizeAutonomySettings({}).stallMs).toBeNull()
   })
 
   it('normalize: clamp maxConcurrent ngoài 1–2, kind lạ rơi về linear, stateIds phi mảng → []', () => {

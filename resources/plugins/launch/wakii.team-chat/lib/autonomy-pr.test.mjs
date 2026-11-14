@@ -121,6 +121,17 @@ describe('pollPrStates — giám sát pr_open → done khi CEO merge', () => {
     expect(getTicket(db, t.id).status).toBe('pr_open')
   })
 
+  // Ghi chú Captain duyệt slice 3: nhánh merged PHẢI tự truyền dod.prMerged —
+  // pollPrStates không throw DoD thiếu ở đúng nhánh merged (nhánh open giữ
+  // nguyên, không đụng seam done).
+  it('nhánh merged tự có DoD — transition done không throw "DoD thiếu" (prMerged truyền tự động)', async () => {
+    const db = mkDb()
+    const t = ticketInReview(db)
+    promoteTicketToPr(db, t.id, { prUrl: 'u1', prState: 'open' })
+    await expect(pollPrStates(db, 'orca', { viewPr: async () => 'merged', log: () => {} })).resolves.toMatchObject({ merged: [{ id: t.id }] })
+    expect(getTicket(db, t.id).status).toBe('done')
+  })
+
   it('viewPr lỗi với 1 ticket → skip đó, ticket pr_open khác vẫn xử lý, không throw', async () => {
     const db = mkDb()
     const logs = []

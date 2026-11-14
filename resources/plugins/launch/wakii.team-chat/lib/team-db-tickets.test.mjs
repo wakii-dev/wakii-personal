@@ -124,7 +124,9 @@ describe('state machine — transitionTicket là hàm duy nhất kiểm rule', (
   it('happy path đầy đủ queued→…→done', () => {
     const t = mod.insertTicket(db, { room: 'r1', provider: 'linear', issueId: 'iss-4', identifier: 'WAK-4' })
     for (const next of ['planning', 'building', 'review', 'pr_open', 'done']) {
-      const row = mod.transitionTicket(db, t.id, next, next === 'pr_open' ? { prUrl: 'https://x/pr/1', prState: 'open' } : {})
+      const extra = next === 'pr_open' ? { prUrl: 'https://x/pr/1', prState: 'open' }
+        : next === 'done' ? { dod: { prMerged: true } } : {}
+      const row = mod.transitionTicket(db, t.id, next, extra)
       expect(row.status).toBe(next)
     }
     const fin = mod.getTicket(db, t.id)
@@ -158,7 +160,7 @@ describe('state machine — transitionTicket là hàm duy nhất kiểm rule', (
     mod.transitionTicket(db, d.id, 'building')
     mod.transitionTicket(db, d.id, 'review')
     mod.transitionTicket(db, d.id, 'pr_open')
-    mod.transitionTicket(db, d.id, 'done')
+    mod.transitionTicket(db, d.id, 'done', { dod: { prMerged: true } })
     expect(() => mod.transitionTicket(db, d.id, 'blocked')).toThrow()
   })
 
@@ -320,5 +322,37 @@ describe('claimTicketStateNotified + listTicketsByStates — mục 8', () => {
     expect(out.map((t) => t.id).sort()).toEqual([blocked.id, pr.id].sort())
     expect(out.find((t) => t.id === pr.id).prUrl).toBe('https://github.com/x/y/pull/9')
     expect(mod.listTicketsByStates(db, 'room-khác', ['blocked', 'pr_open'])).toEqual([])
+  })
+})
+
+// HOI-25 slice 3 — DoD seam: to='done' phải đi qua Definition of Done —
+// thiếu CẢ prMerged và pilotEvidence → throw fail-loud (chặn headless/claude -p
+// tự done khi chưa có chứng cứ; incident: rogue session tự done HOI-25 khi
+// slice 2 chưa land). Message kèm identifier ticket (ghi chú Captain duyệt).
+describe('DoD seam — transitionTicket sang done cần PR merged hoặc pilot evidence', () => {
+  const ticketAtPrOpen = (issueId, identifier) => {
+    const t = mod.insertTicket(db, { room: 'r1', provider: 'linear', issueId, identifier })
+    mod.transitionTicket(db, t.id, 'planning')
+    mod.transitionTicket(db, t.id, 'building')
+    mod.transitionTicket(db, t.id, 'review')
+    mod.transitionTicket(db, t.id, 'pr_open', { prUrl: 'https://x/pr/dod', prState: 'open' })
+    return t
+  }
+
+  it('thiếu cả prMerged và pilotEvidence → throw "DoD thiếu" kèm identifier, ticket giữ pr_open', () => {
+    const t = ticketAtPrOpen('dod-1', 'DOD-1')
+    expect(() => mod.transitionTicket(db, t.id, 'done'))
+      .toThrow('DoD thiếu: cần PR merged hoặc pilot evidence (ticket ' + t.id + ', DOD-1)')
+    expect(mod.getTicket(db, t.id).status).toBe('pr_open') // throw trước khi ghi
+  })
+
+  it('dod.prMerged=true → done (nhánh pollPrStates merged)', () => {
+    const t = ticketAtPrOpen('dod-2', 'DOD-2')
+    expect(mod.transitionTicket(db, t.id, 'done', { prState: 'merged', dod: { prMerged: true } }).status).toBe('done')
+  })
+
+  it('dod.pilotEvidence → done (nhánh captain dev pilot, evidence note)', () => {
+    const t = ticketAtPrOpen('dod-3', 'DOD-3')
+    expect(mod.transitionTicket(db, t.id, 'done', { dod: { pilotEvidence: 'dev pilot: room #orca tick thật ⚠️ đúng message' } }).status).toBe('done')
   })
 })

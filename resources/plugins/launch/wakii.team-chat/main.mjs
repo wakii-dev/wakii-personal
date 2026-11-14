@@ -491,6 +491,18 @@ export default function activate(orca) {
       withTeamDb((db) => { out = db.prepare("SELECT identifier FROM tickets WHERE room = ? AND status = 'building'").all(room) })
       return out
     },
+    // HOI-25 slice 3 — rule (d) TICKET-STALL: building/review đo theo updated_at
+    // của TICKET (mục 4). Observe-only — chỉ ĐỌC + ⚠️.
+    listStallTickets: (room) => {
+      let out = []
+      withTeamDb((db) => { out = db.prepare("SELECT id, identifier, status, dispatch_id AS dispatch, pr_url AS prUrl, updated_at AS updatedAt FROM tickets WHERE room = ? AND status IN ('building','review')").all(room) })
+      return out
+    },
+    // stallMs configurable settings (autonomy per-room); null/rác → default 45'.
+    stallMsFor: async (room) => {
+      const s = await readAutonomySettings(orca.host, room)
+      return Number.isFinite(s.stallMs) && s.stallMs >= 60_000 ? s.stallMs : 45 * 60_000
+    },
     listDispatchTickets: (room) => {
       let out = []
       withTeamDb((db) => { out = db.prepare('SELECT dispatch_id AS dispatch, identifier FROM tickets WHERE room = ? AND dispatch_id IS NOT NULL').all(room) })
