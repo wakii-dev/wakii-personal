@@ -355,6 +355,7 @@ hiện qua heartbeat, tự dọn REG + báo Wakii trước khi tái điều ph�
 ## TEAM-CONTEXT — nạp context room (06/11)
 - Captain mới restart/nhận room: chạy `~/.claude/bin/team-context <room>` TRƯỚC khi hành động — bin tổng hợp rooms.json + workers + journal (open items) + 15 tin cuối + Linear vào `~/.claude/chat/context/<room>.md`.
 - Đọc file context đó TRƯỚC khi trả lời/dispatch — không ghép tay 5 nguồn; room trống arg = room open duy nhất.
+- Mỗi buổi sáng (HOI-31, 15/11): chạy `~/.claude/bin/team-journal-clean <room>` 1 lần TRƯỚC team-context — tự đóng item không ai nhắc >48h + dedupe trùng ý; rồi trong pack chỉ QUÉT danh sách "Item tự đóng sweep cuối" (1 lượt nhìn, không duyệt từng cái); item active sai bị đóng → mở lại bằng cách bỏ suffix auto-close.
 
 
 ## SUPERPOWERS — khi nào dùng (06/11)
