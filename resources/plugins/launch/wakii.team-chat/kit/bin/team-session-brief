@@ -144,6 +144,30 @@ def role_agent_brief(name):
     return None, None, None
 
 
+def project_tech_brief(cwd):
+    """HOI-40: khối PROJECT-TECH — docs/knowledge/*-tech.md của worktree/cwd
+    (file tracked, mọi worktree có). In nguyên văn; thiếu → không in gì."""
+    kdir = os.path.join(cwd, "docs", "knowledge")
+    try:
+        names = sorted(n for n in os.listdir(kdir) if n.endswith("-tech.md"))
+    except Exception:
+        return
+    bodies = []
+    for n in names:
+        try:
+            with open(os.path.join(kdir, n), encoding="utf-8") as f:
+                body = f.read().strip()
+        except Exception:
+            continue
+        if body:
+            bodies.append(body)
+    if not bodies:
+        return
+    print()
+    print("═ PROJECT-TECH — trạng thái kỹ thuật dài hạn theo project (nạp hết, KHÔNG tra lại) ═")
+    print("\n\n".join(bodies))
+
+
 def main():
     pane = os.environ.get("ORCA_AGENT_PANE", "")
     if not pane:
@@ -189,6 +213,7 @@ def main():
         print("     Khuôn mọi tin: skills/team-workflow/TEMPLATES.md")
     else:
         print("Gate plan: đã đóng. Hoàn tất: team-chat done \"<task>\" --did … --test … --evidence … ; kẹt: team-chat blocked. KHÔNG commit.")
+    project_tech_brief(cwd)
     tail = chat_tail(room)
     if tail:
         print(f"── {len(tail)} tin cuối #{room} ──")
