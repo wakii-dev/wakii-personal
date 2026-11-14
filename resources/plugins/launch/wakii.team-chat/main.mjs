@@ -33,7 +33,7 @@ import { loadAutonomySets, saveAutonomySets, freshWakeRooms } from './lib/autono
 import { createAutonomyPoll } from './lib/autonomy-poll.mjs'
 import { createTicketNotifier, createPendingAnnouncer } from './lib/autonomy-notify.mjs'
 import { createCaptainReprompt } from './lib/captain-reprompt.mjs'
-import { createAutonomyCronLoop, resolveClaudeBin } from './lib/autonomy-cron-loop.mjs'
+import { createAutonomyCronLoop, resolveClaudeBin, buildCronSpawnCommand } from './lib/autonomy-cron-loop.mjs'
 import { createWatchdog, mergeOrchestrationWorkers } from './lib/watchdog.mjs'
 import { createLinearSource, catalogStatesAsNames, normalizeCatalog } from './lib/task-source/linear.mjs'
 import { autonomyPolicyText, ticketRoomMessage } from './lib/autonomy-captain.mjs'
@@ -576,7 +576,9 @@ export default function activate(orca) {
       '→ thoát.',
       'DB + settings derive từ env ORCA_USER_DATA_PATH/ORCA_APP_DATA (instance này, KHÔNG đụng instance khác).',
     ].join(' ')
-    const child = execFileCb(resolveClaudeBin(), ['-p', prompt, '--dangerously-skip-permissions'],
+    // Job nền dài LUÔN bọc caffeinate -is (darwin) — idle sleep đóng băng job.
+    const { cmd, args } = buildCronSpawnCommand(resolveClaudeBin(), ['-p', prompt, '--dangerously-skip-permissions'])
+    const child = execFileCb(cmd, args,
       { cwd, env: orcaCliEnv(), detached: true, stdio: 'ignore' }, () => {})
     child.unref()
     // attempts++ ngay khi dispatch (như bump_attempts cron-run.sh): session

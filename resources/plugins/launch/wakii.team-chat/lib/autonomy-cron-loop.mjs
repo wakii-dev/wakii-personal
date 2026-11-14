@@ -92,6 +92,15 @@ export function createAutonomyCronLoop({
   return { cronTick }
 }
 
+// Job nền dài LUÔN bọc caffeinate -is (luật đứng: idle sleep đóng băng job
+// claude -p tới 20+ phút — chẩn đoán pmset -g log). darwin: command = caffeinate
+// -is <claudeBin> <args>; platform khác giữ nguyên.
+export function buildCronSpawnCommand(claudeBin, args, platform = process.platform) {
+  return platform === 'darwin'
+    ? { cmd: 'caffeinate', args: ['-is', claudeBin, ...args] }
+    : { cmd: claudeBin, args }
+}
+
 // Resolve claude binary cho spawn headless từ plugin host (PATH của app có
 // thể thiếu nvm — cùng lý orcaBin resolve tường minh). Env override trước;
 // hết candidate → 'claude' rơi về PATH (prod app context).

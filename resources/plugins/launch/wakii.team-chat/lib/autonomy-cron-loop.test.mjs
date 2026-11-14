@@ -5,7 +5,7 @@
 // CHẶN SPAWN MỚI, không giết session claude đang chạy (loop không có quyền
 // kill — test khẳng định không đường kill).
 import { describe, expect, it, vi } from 'vitest'
-import { createAutonomyCronLoop } from './autonomy-cron-loop.mjs'
+import { createAutonomyCronLoop, buildCronSpawnCommand } from './autonomy-cron-loop.mjs'
 
 const S = (over = {}) => ({
   enabled: true,
@@ -168,6 +168,18 @@ describe('HOI-25 slice 1 — idle đếm vòng trống', () => {
     expect(r.action).toBe('idle')
     expect(seams.setEmpty).toHaveBeenCalledWith('orca', 1)
     expect(seams.postRoom).not.toHaveBeenCalled()
+  })
+})
+
+describe('HOI-25 — caffeinate wrap job nền dài (luật đứng idle sleep)', () => {
+  it('darwin → caffeinate -is bọc claude -p', () => {
+    const r = buildCronSpawnCommand('/usr/local/bin/claude', ['-p', 'brief', '--dangerously-skip-permissions'], 'darwin')
+    expect(r.cmd).toBe('caffeinate')
+    expect(r.args).toEqual(['-is', '/usr/local/bin/claude', '-p', 'brief', '--dangerously-skip-permissions'])
+  })
+  it('platform khác → giữ nguyên command', () => {
+    const r = buildCronSpawnCommand('claude', ['-p', 'brief'], 'linux')
+    expect(r).toEqual({ cmd: 'claude', args: ['-p', 'brief'] })
   })
 })
 
