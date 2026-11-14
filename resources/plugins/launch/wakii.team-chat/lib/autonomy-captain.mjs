@@ -16,6 +16,7 @@ export function autonomyBriefRules() {
     '- PIPELINE mỗi ticket: 🎟 → impact ngắn → dispatch worker đúng nghề (nếu cần) → watchdog giám sát → reviewer độc lập → PR (KHÔNG bao giờ tự merge) → comment issue nguồn (orca linear comment add).',
     '- RECYCLE BIN (HOI-45): tin owner `cancel <identifier> <lý do>` → lib/ticket-recycle.mjs recycleCancel (DB canceled + Linear Canceled + comment lý do — KHÔNG xoá dữ liệu); `reopen <identifier>` → recycleReopen (queued + Todo, xoá lý do). Chỉ CEO/owner ra lệnh; captain KHÔNG tự cancel.',
     '- MỐC room: post 🎟/PLAN/DONE/PR; heartbeat 20-30 phút 1 tin trạng thái.',
+    '- SPEED MODE (HOI-42): việc nhỏ ước ≤5 phút + ≤3 file + không đụng logic nghiệp vụ lớn → captain TỰ LÀM NGAY, KHÔNG spawn worker; xong post 1 tin báo minh bạch: việc gì + diff ngắn + test gì. Làm giữa chừng thấy vượt ngưỡng (phình) → DỪNG tay, chuyển thành ticket + dispatch worker đúng quy trình PIPELINE. Không áp dụng cho ticket pipeline AUTONOMY (vẫn qua worker/reviewer đầy đủ).',
     '- FENCE: verify-fail 2 LẦN cùng nguyên nhân → dừng, ticket blocked + hỏi CEO — không thử cách thứ 3.',
     '- KILL SWITCH: CEO nhắn đúng "dừng" trong room → autonomy room tắt ngay.',
   ].join('\n')
