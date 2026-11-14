@@ -186,6 +186,13 @@ export function listActiveTickets(db, room) {
     ('queued','planning','building','review') ORDER BY created_at`).all(room).map(rowToTicket)
 }
 
+// Queued CHƯA có người nhận (dispatch_id rỗng) — nguồn re-wake captain
+// (ruling CEO 14/11): room đầy vẫn phải nhắc captain nhặt backlog.
+export function listQueuedUnclaimedTickets(db, room) {
+  return db.prepare(`SELECT * FROM tickets WHERE room = ? AND status = 'queued'
+    AND dispatch_id IS NULL ORDER BY created_at`).all(room).map(rowToTicket)
+}
+
 // HÀM DUY NHẤT chuyển state — kiểm rule bảng mục 3, fail-loud khi chuyển cấm.
 // Vào building +1 attempt; attempts đã chạm cap mà vẫn yêu cầu building → throw
 // (attempt 2 fail phải qua 'blocked', không có lần 3).

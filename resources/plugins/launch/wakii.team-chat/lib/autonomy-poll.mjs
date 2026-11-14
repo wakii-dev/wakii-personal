@@ -17,6 +17,7 @@ export function createAutonomyPoll({
   writeSettings,  // async (room, settings) => void — persist lastSeenIssueAt
   wake,           // async (room, tickets) => void — wake captain; tickets = ticket mới insert (slice 3)
   monitorPrs,     // optional async (room) => void — giám sát PR (merged→done) cùng throttle (slice 4)
+  listQueuedUnclaimed, // optional async (room) => [ticket] — queued chưa có dispatch_id (re-wake CEO 14/11)
   observe,        // optional async (room, {fetched, newTickets, tickets}) => void — HOI-21 mục 1: 1 tin 🔄/room mỗi FETCH THẬT (không gọi khi throttle/lỗi fetch)
   listActive,     // optional async (room) => [{identifier, status}] — nguồn states cho observe
   now = Date.now,
@@ -49,6 +50,18 @@ export function createAutonomyPoll({
         // maxConcurrent chạm → không enqueue thêm (queue; poll sau thử lại).
         const activeN = await countActive(room)
         if (activeN >= settings.maxConcurrent) {
+          // Re-wake (ruling CEO 14/11): queued chưa có người nhận phải được captain
+          // nhặt — không thì room kẹt vĩnh viễn (fetch bị chặn, wake cũ chỉ chạy
+          // với ticket MỚI). Chỉ chạy ở tick fetch thật (throttle 7') → không lặp.
+          if (listQueuedUnclaimed) {
+            try {
+              const unclaimed = await listQueuedUnclaimed(room)
+              if (unclaimed.length > 0) {
+                log('[autonomy] room #' + room + ' đầy nhưng còn ' + unclaimed.length + ' ticket queued chưa nhận — wake lại captain')
+                await wake(room, unclaimed)
+              }
+            } catch (e) { log('[autonomy] re-wake lỗi: ' + ((e && e.message) || e)) }
+          }
           log('[autonomy] room #' + room + ' đầy (' + activeN + '/' + settings.maxConcurrent + ' active) — bỏ qua tick này')
           continue
         }

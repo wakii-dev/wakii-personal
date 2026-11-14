@@ -196,3 +196,21 @@ describe('stopActiveTickets — seam stopAll', () => {
     expect(mod.stopActiveTickets(db, 'room-trống')).toBe(0)
   })
 })
+
+// Re-wake (ruling CEO 14/11): queued chưa có dispatch_id = backlog chờ captain nhặt.
+describe('listQueuedUnclaimedTickets — seam re-wake', () => {
+  it('queued chưa nhận có, queued đã nhận + planning/building/review không', () => {
+    mod.ensureRoom(db, 'rw-a', '/wt/rw-a') // room fresh
+    const unclaimed = mod.insertTicket(db, { room: 'rw-a', provider: 'linear', issueId: 'iss-rw-u', identifier: 'RWU' })
+    const claimed = mod.insertTicket(db, { room: 'rw-a', provider: 'linear', issueId: 'iss-rw-c', identifier: 'RWC', dispatchId: 'dp-c' })
+    const planning = mod.insertTicket(db, { room: 'rw-a', provider: 'linear', issueId: 'iss-rw-p', identifier: 'RWP' })
+    mod.transitionTicket(db, planning.id, 'planning')
+    const out = mod.listQueuedUnclaimedTickets(db, 'rw-a')
+    expect(out.map((t) => t.id)).toEqual([unclaimed.id])
+    expect(mod.getTicket(db, claimed.id).dispatchId).toBe('dp-c')
+  })
+
+  it('room không ticket → rỗng, không throw', () => {
+    expect(mod.listQueuedUnclaimedTickets(db, 'room-trống')).toEqual([])
+  })
+})

@@ -25,7 +25,7 @@ import { claudeRoot, resolveClaudePath } from './lib/claude-root.mjs'
 import { linearState } from './kit/lib/linear-state.mjs'
 import { parseMindmap } from './kit/lib/mindmap-parse.mjs'
 import { createRegistry } from './lib/registry.mjs'
-import { withTeamDb, loadRoomsDb, saveRoomsDb, loadWorkersDb, saveWorkersDb, deleteRoomMessages, ensureRoom, insertMessage, setTeamDbLogger, defaultDbPath, insertTicket, listActiveTickets, stopActiveTickets } from './lib/team-db.mjs'
+import { withTeamDb, loadRoomsDb, saveRoomsDb, loadWorkersDb, saveWorkersDb, deleteRoomMessages, ensureRoom, insertMessage, setTeamDbLogger, defaultDbPath, insertTicket, listActiveTickets, listQueuedUnclaimedTickets, stopActiveTickets } from './lib/team-db.mjs'
 import { createWake } from './lib/wake.mjs'
 import { readAutonomySettings, writeAutonomySettings } from './lib/autonomy-settings.mjs'
 import { createAutonomyPoll } from './lib/autonomy-poll.mjs'
@@ -273,6 +273,9 @@ export default function activate(orca) {
       })
     }),
     countActive: (room) => { let n = 0; withTeamDb((db) => { n = listActiveTickets(db, room).length }); return n },
+    // Re-wake (ruling CEO 14/11): room đầy nhưng còn queued chưa nhận → wake lại
+    // captain nhặt backlog (chỉ tick fetch thật — throttle 7' chống lặp).
+    listQueuedUnclaimed: (room) => { let out = []; withTeamDb((db) => { out = listQueuedUnclaimedTickets(db, room) }); return out },
     writeSettings: (room, s) => writeAutonomySettings(orca.host, room, s),
     // Slice 3: wake do ticket — tin 🎟 (ticket + chỉ dẫn) vào room TRƯỚC khi
     // wake (captain ACK sẽ đọc room thấy ngay). Policy text đăng 1 lần/room

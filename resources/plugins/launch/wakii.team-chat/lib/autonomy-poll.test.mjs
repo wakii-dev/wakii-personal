@@ -33,9 +33,9 @@ const STATIC_LINEAR_JSON = {
   },
 }
 
-function makeHarness({ nowMs = 1_700_000_000_000, pollIntervalMs = 7 * 60_000, settingsByRoom, observe, listActive } = {}) {
+function makeHarness({ nowMs = 1_700_000_000_000, pollIntervalMs = 7 * 60_000, settingsByRoom, observe, listActive, listQueuedUnclaimed, countActive } = {}) {
   let t = nowMs
-  const calls = { fetch: 0, wake: [], writes: {}, enqueued: [], logs: [] }
+  const calls = { fetch: 0, wake: [], wakeTickets: [], writes: {}, enqueued: [], logs: [] }
   const ticketsByKey = new Map() // provider|issueId → ticket (dedupe như UNIQUE index)
   const settings = settingsByRoom || {
     orca: {
@@ -61,11 +61,12 @@ function makeHarness({ nowMs = 1_700_000_000_000, pollIntervalMs = 7 * 60_000, s
       calls.enqueued.push(ticket)
       return ticket
     },
-    countActive: async () => 0,
+    countActive: countActive || (async () => 0),
     writeSettings: async (room, s) => { settings[room] = s; calls.writes[room] = s },
-    wake: async (room) => { calls.wake.push(room) },
+    wake: async (room, tickets) => { calls.wake.push(room); calls.wakeTickets.push(tickets) },
     observe,
     listActive,
+    listQueuedUnclaimed,
     now: () => t,
     pollIntervalMs,
     log: (m) => calls.logs.push(m),
@@ -325,6 +326,63 @@ describe('autonomy poll — seam pollNow + observability (HOI-20/21)', () => {
   it('observe/listActive không truyền → pollTick vẫn chạy (hook optional)', async () => {
     const h = makeHarness()
     await expect(h.poll.pollTick(['orca'])).resolves.toBeTruthy()
+  })
+})
+
+describe('autonomy poll — re-wake queued chưa nhận (CEO 14/11)', () => {
+  const fullRoomSettings = {
+    orca: {
+      enabled: true,
+      taskSource: { kind: 'linear', projectId: 'proj-a', stateIds: ['st-todo'] },
+      maxConcurrent: 2, lastSeenIssueAt: null,
+    },
+  }
+
+  function fullHarness({ listQueuedUnclaimed } = {}) {
+    return makeHarness({
+      settingsByRoom: fullRoomSettings,
+      listQueuedUnclaimed,
+      countActive: async () => 2, // room đầy: 2/2 = maxConcurrent
+    })
+  }
+
+  it('room đầy (2/2) + có queued chưa nhận → wake lại captain với đúng ticket queued', async () => {
+    const h = fullHarness({
+      listQueuedUnclaimed: async () => [{ id: 'tk-a', identifier: 'HOI-20', status: 'queued' }],
+    })
+    await h.poll.pollTick(['orca'])
+    expect(h.calls.wake).toEqual(['orca'])
+    expect(h.calls.wakeTickets[0]).toEqual([{ id: 'tk-a', identifier: 'HOI-20', status: 'queued' }])
+  })
+
+  it('room đầy nhưng mọi queued đã có người nhận → không wake', async () => {
+    const h = fullHarness({ listQueuedUnclaimed: async () => [] })
+    await h.poll.pollTick(['orca'])
+    expect(h.calls.wake).toHaveLength(0)
+  })
+
+  it('listQueuedUnclaimed lỗi → room-full branch không giết tick (wake có thểmissed)', async () => {
+    const h = fullHarness({ listQueuedUnclaimed: async () => { throw new Error('db busy') } })
+    await expect(h.poll.pollTick(['orca'])).resolves.toBeTruthy()
+    expect(h.calls.wake).toHaveLength(0)
+    expect(h.calls.logs.some((l) => l.includes('db busy'))).toBe(true)
+  })
+
+  it('room đầy + seam không truyền → hành vi cũ (skip, không wake, không crash)', async () => {
+    const h = fullHarness()
+    await expect(h.poll.pollTick(['orca'])).resolves.toBeTruthy()
+    expect(h.calls.wake).toHaveLength(0)
+  })
+
+  it('re-wake cũng chịu throttle — chỉ chạy ở tick fetch thật (chống lặp)', async () => {
+    const h = fullHarness({
+      listQueuedUnclaimed: async () => [{ id: 'tk-a', identifier: 'HOI-20', status: 'queued' }],
+    })
+    await h.poll.pollTick(['orca'])
+    expect(h.calls.wake).toEqual(['orca'])
+    h.advance(2_000)
+    await h.poll.pollTick(['orca']) // throttled → không chạm room-full branch
+    expect(h.calls.wake).toEqual(['orca'])
   })
 })
 
