@@ -49,6 +49,19 @@ export function createAutonomyPoll({
     if (signals && signals.force === true) lastPollAt = 0
     if (now() - lastPollAt < pollIntervalMs) return { fetched: 0, newTickets: 0, throttled: true }
     lastPollAt = now()
+    // HOI-21 mục 5: ngân sách TOÀN CỤC — tổng ticket chưa terminal qua MỌI room
+    // ≤ maxConcurrent toàn cục. Settings chưa có key mới → nguồn = max
+    // maxConcurrent của các room enabled. 1 room → đúng ngân sách per-room cũ.
+    let globalActive = 0
+    let globalMax = 0
+    try {
+      for (const a of active) {
+        globalActive += await countActive(a.room)
+        globalMax = Math.max(globalMax, a.settings.maxConcurrent || 0)
+      }
+    } catch (e) {
+      log('[autonomy] queue: lỗi đếm ngân sách toàn cục: ' + ((e && e.message) || e))
+    }
     let totalFetched = 0
     let totalNew = 0
     for (const { room, settings } of active) {
@@ -71,6 +84,11 @@ export function createAutonomyPoll({
           log('[autonomy] room #' + room + ' đầy (' + activeN + '/' + settings.maxConcurrent + ' active) — bỏ qua tick này')
           continue
         }
+        // Ngân sách toàn cục hết → room này skip lần đó (không ticket mới).
+        if (globalMax > 0 && globalActive >= globalMax) {
+          log('[autonomy] queue: hết ngân sách toàn cục (' + globalActive + '/' + globalMax + ' đang chạy)')
+          continue
+        }
         const issues = await fetchIssues({
           room,
           taskSource: settings.taskSource,
@@ -83,7 +101,7 @@ export function createAutonomyPoll({
         const insertedTickets = []
         for (const issue of issues) {
           const t = await enqueue({ room, provider: settings.taskSource.kind, issue })
-          if (t) insertedTickets.push(t)
+          if (t) { insertedTickets.push(t); globalActive++ } // đếm dần trong tick — room sau thấy ngân sách vừa hút
           // mốc chỉ tiến, không lùi (chống re-fetch issue cũ sau restart).
           if (issue.updatedAt && (!newest || Date.parse(issue.updatedAt) > Date.parse(newest))) {
             newest = issue.updatedAt

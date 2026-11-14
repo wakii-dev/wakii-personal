@@ -33,7 +33,7 @@ const STATIC_LINEAR_JSON = {
   },
 }
 
-function makeHarness({ nowMs = 1_700_000_000_000, pollIntervalMs = 7 * 60_000, settingsByRoom, observe, listActive, listQueuedUnclaimed, countActive } = {}) {
+function makeHarness({ nowMs = 1_700_000_000_000, pollIntervalMs = 7 * 60_000, settingsByRoom, observe, listActive, listQueuedUnclaimed, countActive, fetchIssues } = {}) {
   let t = nowMs
   const calls = { fetch: 0, wake: [], wakeTickets: [], writes: {}, enqueued: [], logs: [] }
   const ticketsByKey = new Map() // provider|issueId → ticket (dedupe như UNIQUE index)
@@ -47,12 +47,12 @@ function makeHarness({ nowMs = 1_700_000_000_000, pollIntervalMs = 7 * 60_000, s
   }
   const poll = createAutonomyPoll({
     readSettings: async (room) => settings[room] || { enabled: false },
-    fetchIssues: async ({ taskSource, updatedSince }) => {
+    fetchIssues: fetchIssues || (async ({ taskSource, updatedSince }) => {
       calls.fetch++
       return filterLinearIssues(STATIC_LINEAR_JSON.result.issues, {
         projectId: taskSource.projectId, stateIds: taskSource.stateIds, updatedSince,
       })
-    },
+    }),
     enqueue: async ({ room, provider, issue }) => {
       const key = provider + '|' + issue.issueId
       if (ticketsByKey.has(key)) return null
@@ -403,6 +403,68 @@ describe('autonomy poll — re-wake queued chưa nhận (CEO 14/11)', () => {
     h.advance(2_000)
     await h.poll.pollTick(['orca']) // throttled → không chạm room-full branch
     expect(h.calls.wake).toEqual(['orca'])
+  })
+})
+
+describe('autonomy poll — ngân sách toàn cục đa room (HOI-21 mục 5)', () => {
+  // 2 room: orca thấy proj-a (i-1 Todo), beta thấy proj-b (i-3 Todo).
+  const twoRoomSettings = {
+    orca: {
+      enabled: true,
+      taskSource: { kind: 'linear', projectId: 'proj-a', stateIds: ['st-todo'] },
+      maxConcurrent: 2, lastSeenIssueAt: null,
+    },
+    beta: {
+      enabled: true,
+      taskSource: { kind: 'linear', projectId: 'proj-b', stateIds: ['st-todo'] },
+      maxConcurrent: 2, lastSeenIssueAt: null,
+    },
+  }
+  const fetchByRoom = async ({ taskSource, updatedSince }) =>
+    filterLinearIssues(STATIC_LINEAR_JSON.result.issues, {
+      projectId: taskSource.projectId, stateIds: taskSource.stateIds, updatedSince,
+    })
+
+  function twoRoomHarness(activeByRoom) {
+    return makeHarness({
+      settingsByRoom: twoRoomSettings,
+      fetchIssues: fetchByRoom,
+      countActive: async (room) => activeByRoom[room] ?? 0,
+    })
+  }
+
+  it('2 room bật autonomy — room A giữ đủ ngân sách (2/2 building) → room B skip tick đó, không enqueue', async () => {
+    const active = { orca: 2, beta: 0 }
+    const h = twoRoomHarness(active)
+    await h.poll.pollTick(['orca', 'beta'])
+    // Room A đầy per-room (2/2) → skip theo room; tổng toàn cục 2/2 = maxConcurrent
+    // → room B cũng bị chặn bởi ngân sách toàn cục, không ticket mới nào được tạo.
+    expect(h.calls.enqueued).toHaveLength(0)
+    expect(h.calls.logs.some((l) => l.includes("room #orca' đầy") || l.includes('room #orca đầy'))).toBe(true)
+    expect(h.calls.logs.some((l) => l === '[autonomy] queue: hết ngân sách toàn cục (2/2 đang chạy)')).toBe(true)
+  })
+
+  it('ngân sách nhả ra (ticket room A done) → room B hút được ở lần poll kế', async () => {
+    const active = { orca: 2, beta: 0 }
+    const h = twoRoomHarness(active)
+    await h.poll.pollTick(['orca', 'beta'])
+    expect(h.calls.enqueued.some((t) => t.room === 'beta')).toBe(false)
+    h.advance(8 * 60_000)
+    active.orca = 0 // ticket room A done → ngân sách toàn cục nhả ra
+    await h.poll.pollTick(['orca', 'beta'])
+    expect(h.calls.enqueued.some((t) => t.room === 'beta')).toBe(true)
+  })
+
+  it('room đơn giữ hành vi per-room cũ — đầy log theo room, KHÔNG log ngân sách toàn cục', async () => {
+    const active = { orca: 2 }
+    const h = makeHarness({
+      settingsByRoom: { orca: twoRoomSettings.orca },
+      countActive: async (room) => active[room] ?? 0,
+    })
+    await h.poll.pollTick(['orca'])
+    expect(h.calls.enqueued).toHaveLength(0)
+    expect(h.calls.logs.some((l) => l.includes('đầy (2/2 active)'))).toBe(true)
+    expect(h.calls.logs.some((l) => l.includes('hết ngân sách toàn cục'))).toBe(false)
   })
 })
 
