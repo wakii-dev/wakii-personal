@@ -216,7 +216,7 @@ export default function activate(orca) {
     resolveRoomWorktree,
     resetProjectsThrottle,
   } = createRegistry(orca)
-  const { wakeCaptainFor } = createWake(orca, { resolveRoomWorktree, invalidateAliveCache })
+  const { wakeCaptainFor } = createWake(orca, { resolveRoomWorktree, invalidateAliveCache, readAutonomy: (room) => readAutonomySettings(orca.host, room) })
   const { captainSupervisor, watchWorkers } = createSupervisor(orca, { appendLine })
   const { captainAck, captainRoute } = createRouter(orca, { appendLine, captainEntries, livePanes })
 

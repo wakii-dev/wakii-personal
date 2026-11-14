@@ -14,9 +14,14 @@ import { withTeamDb, upsertWorkerFull } from './team-db.mjs'
 // Brief Captain floating — đi qua param `prompt` của agent.launchFloating
 // (binding có composer-wait chờ agent ready tới 1 phút; KHÔNG send trần —
 // bug CEO 1/11: prompt rơi vào shell trống khi claude boot chậm).
-export function floatingCaptainBrief(room) {
+export function floatingCaptainBrief(room, { autonomy = false } = {}) {
   const cl = claudeRoot()
-  return 'Bạn là CAPTAIN trực room #' + room + ' của Wakii team — terminal của bạn nằm trong Floating Workspace (không gắn worktree). HỢP ĐỒNG ĐẦY ĐỦ: ' + cl + '/agents/captain.md — đọc NGAY (CHAT STYLE · PHÂN CÔNG cứng · Verify-first · Cleanup-on-done · Commit hygiene cấm trailer AI · HEARTBEAT · DISPATCH=CÓ CHỨNG CỨ · JOURNAL · BẢN GHẾ 6 chỗ). Mọi trả lời PHẢI kèm --channel ' + room + '. Điều phối: ' + cl + '/bin/team-orch (feature-open/worker-start/gate-resolve/cleanup). Ngữ cảnh: ' + cl + '/bin/team-chat read --last 15 --channel ' + room + '. Journal: ' + cl + '/chat/notes/' + room + '.md. Xác nhận (ACK) bằng 1 tin team-chat vào room #' + room + ' rồi nằm chờ lệnh CEO.'
+  const contract = 'Bạn là CAPTAIN trực room #' + room + ' của Wakii team — terminal của bạn nằm trong Floating Workspace (không gắn worktree). HỢP ĐỒNG ĐẦY ĐỦ: ' + cl + '/agents/captain.md — đọc NGAY (CHAT STYLE · PHÂN CÔNG cứng · Verify-first · Cleanup-on-done · Commit hygiene cấm trailer AI · HEARTBEAT · DISPATCH=CÓ CHỨNG CỨ · JOURNAL · BẢN GHẾ 6 chỗ). Mọi trả lời PHẢI kèm --channel ' + room + '. Điều phối: ' + cl + '/bin/team-orch (feature-open/worker-start/gate-resolve/cleanup). Ngữ cảnh: ' + cl + '/bin/team-chat read --last 15 --channel ' + room + '. Journal: ' + cl + '/chat/notes/' + room + '.md. Xác nhận (ACK) bằng 1 tin team-chat vào room #' + room + '.'
+  if (!autonomy) return contract + ' Sau đó nằm chờ lệnh CEO.'
+  // Expect gap CEO 14/11: room autonomy-enabled mà contract vẫn bảo chờ CEO →
+  // captain không nhặt tickets queued. Policy đã duyệt tự duyệt → brief giao
+  // contract ngược lại.
+  return contract + '\n\nAUTONOMY MODE: room có tickets queued trong team-chat.db (đọc bảng tickets room ' + room + ') — xử lý NGAY theo pipeline: impact/plan → dispatch worker đúng nghề → giám sát DONE → PR. Đăng tiến độ vào room sau mỗi mốc. KHÔNG chờ lệnh CEO từng việc (policy đã duyệt).'
 }
 
 // In-flight set: check-AND-set trước launch, clear trong finally → 2 lệnh wake
@@ -32,6 +37,7 @@ export async function wakeRoomCaptain(room, deps = {}) {
     launchFloating = async () => ({}),
     spawnWorktree = async () => {},
     registerFloating = async () => {},
+    readAutonomy = async () => ({ enabled: false }),
     log = () => {},
   } = deps
   if (inFlight.has(room)) return null
@@ -44,7 +50,11 @@ export async function wakeRoomCaptain(room, deps = {}) {
       return s && s.error ? { wt, error: s.error } : { wt }
     }
     log('room #' + room + ' không worktree → captain floating')
-    const r = await launchFloating({ agent: 'claude', title: 'Captain #' + room, prompt: floatingCaptainBrief(room) })
+    // Chỉ đường floating đọc settings autonomy (room có wt → captain spawn bin
+    // có hợp đồng riêng). Host chết → contract cũ, không chết wake.
+    let autonomy = false
+    try { autonomy = (await readAutonomy(room)).enabled === true } catch { /* fall back contract cũ */ }
+    const r = await launchFloating({ agent: 'claude', title: 'Captain #' + room, prompt: floatingCaptainBrief(room, { autonomy }) })
     const terminalId = r && r.terminalId
     if (terminalId) {
       try { await registerFloating(terminalId, room) } catch (e) { log('register floating #' + room + ' lỗi: ' + ((e && e.message) || e)) }

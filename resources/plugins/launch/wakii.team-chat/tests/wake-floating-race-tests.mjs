@@ -142,5 +142,49 @@ function makeDeps({ wt = '', resolveDelay = 0, launchError = null, spawnError = 
   ok('register lỗi → in-flight vẫn clear', inFlight.size === 0, String(inFlight.size))
 }
 
+// 10 — brief AUTONOMY MODE (expect gap CEO 14/11): room autonomy-enabled →
+// brief giao contract tự xử tickets, KHÔNG còn "nằm chờ lệnh CEO"; room
+// thường giữ nguyên contract cũ.
+{
+  const briefAu = floatingCaptainBrief('orca', { autonomy: true })
+  ok('brief autonomy chứa AUTONOMY MODE', briefAu.includes('AUTONOMY MODE'))
+  ok('brief autonomy KHÔNG chứa "nằm chờ lệnh CEO"', !briefAu.includes('nằm chờ lệnh CEO'))
+  ok('brief autonomy nêu pipeline tickets → PR', briefAu.includes('tickets') && briefAu.includes('PR'))
+  ok('brief autonomy vẫn < TEXT_MAX', briefAu.length <= TEXT_MAX, String(briefAu.length))
+  const briefOld = floatingCaptainBrief('general')
+  ok('brief room thường giữ "nằm chờ lệnh CEO"', briefOld.includes('nằm chờ lệnh CEO'))
+  ok('brief room thường KHÔNG chứa AUTONOMY MODE', !briefOld.includes('AUTONOMY MODE'))
+}
+
+// 11 — wakeRoomCaptain đọc autonomy settings qua dep readAutonomy: enabled=true
+// → prompt floating chứa AUTONOMY MODE; enabled=false → contract cũ. Đọc CHỈ
+// trên đường floating (room có worktree không gọi dep).
+{
+  const auDeps = makeDeps()
+  auDeps.deps.readAutonomy = async () => ({ enabled: true })
+  const r = await wakeRoomCaptain('orca', auDeps.deps)
+  ok('autonomy enabled → vẫn floating', r && r.floating === true, JSON.stringify(r))
+  ok('autonomy enabled → prompt có AUTONOMY MODE', (auDeps.calls.floating[0]?.prompt || '').includes('AUTONOMY MODE'))
+  ok('autonomy enabled → prompt không có "nằm chờ lệnh CEO"', !(auDeps.calls.floating[0]?.prompt || '').includes('nằm chờ lệnh CEO'))
+
+  const offDeps = makeDeps()
+  offDeps.deps.readAutonomy = async () => ({ enabled: false })
+  await wakeRoomCaptain('general', offDeps.deps)
+  ok('autonomy off → prompt giữ contract cũ', (offDeps.calls.floating[0]?.prompt || '').includes('nằm chờ lệnh CEO'))
+
+  const errDeps = makeDeps()
+  errDeps.deps.readAutonomy = async () => { throw new Error('host chết') }
+  let threw = false
+  try { await wakeRoomCaptain('general', errDeps.deps) } catch { threw = true }
+  ok('readAutonomy lỗi → wake không chết (fall back contract cũ)', threw === false
+    && (errDeps.calls.floating[0]?.prompt || '').includes('nằm chờ lệnh CEO'))
+
+  const wtDeps = makeDeps({ wt: '/repo/wt/feat-z' })
+  let auCalled = 0
+  wtDeps.deps.readAutonomy = async () => { auCalled++; return { enabled: true } }
+  await wakeRoomCaptain('feat-z', wtDeps.deps)
+  ok('room có worktree → KHÔNG đọc autonomy settings', auCalled === 0, String(auCalled))
+}
+
 console.log(`\n${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)
