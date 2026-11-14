@@ -18,7 +18,7 @@ import { execFile as execFileCb } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { readFile, mkdir, stat, realpath } from 'node:fs/promises'
 import { extname, join } from 'node:path'
-import { orcaCliEnv, winBashBin } from './lib/orca-cli-bin.mjs'
+import { orcaBin, orcaCliEnv, winBashBin } from './lib/orca-cli-bin.mjs'
 import { homeDir, chatDir, appendLine, normalizeChannel } from './lib/bus.mjs'
 import { readTailFromDb, readOlderFromDb } from './lib/team-db-message-pages.mjs'
 import { claudeRoot, resolveClaudePath } from './lib/claude-root.mjs'
@@ -32,7 +32,7 @@ import { readAutonomySettings, writeAutonomySettings } from './lib/autonomy-sett
 import { createAutonomyPoll } from './lib/autonomy-poll.mjs'
 import { createTicketNotifier, createPendingAnnouncer } from './lib/autonomy-notify.mjs'
 import { createCaptainReprompt } from './lib/captain-reprompt.mjs'
-import { createWatchdog } from './lib/watchdog.mjs'
+import { createWatchdog, mergeOrchestrationWorkers } from './lib/watchdog.mjs'
 import { createLinearSource, catalogStatesAsNames, normalizeCatalog } from './lib/task-source/linear.mjs'
 import { autonomyPolicyText, ticketRoomMessage } from './lib/autonomy-captain.mjs'
 import { pollPrStates, buildPrCommentText } from './lib/autonomy-pr.mjs'
@@ -422,10 +422,17 @@ export default function activate(orca) {
   // (defect A1); (c) preflight Linear tick đầu phiên fail → ⚠️ 1 lần. Guard
   // room autonomy enabled ở chỗ gọi tick (cùng loop reprompt).
   const watchdog = createWatchdog({
-    listWorkers: (room) => {
+    // HOI-23 hoàn thiện (pilot finding #1 18:30): workers table chỉ có captain
+    // — worker team-orch không ghi bảng này → rule (a) mù. Merge nguồn (b)
+    // orchestration worker-list (orcaCliEnv — đúng instance daemon như
+    // captain-alive); 2 seam dùng cùng field pane (terminal handle) để Set khớp.
+    listWorkers: async (room) => {
       let out = []
       withTeamDb((db) => { out = db.prepare('SELECT pane, name, dispatch, hired_at FROM workers WHERE room = ? AND ended_at IS NULL').all(room).map((r) => ({ pane: r.pane, name: r.name, dispatch: r.dispatch, hiredAt: r.hired_at })) })
-      return out
+      const orchOut = await new Promise((res) => execFileCb(orcaBin(), ['orchestration', 'worker-list', '--json'], { timeout: 15000, env: orcaCliEnv() }, (e, o) => res(e ? '' : o)))
+      let orch = []
+      if (orchOut) { try { orch = JSON.parse(orchOut).result.workers || [] } catch { /* JSON hỏng → nguồn (a) thôi */ } }
+      return mergeOrchestrationWorkers(out, orch)
     },
     livePanes,
     lastMessageAt: (room, sender) => {

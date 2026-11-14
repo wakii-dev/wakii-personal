@@ -15,6 +15,29 @@
 // — im, không ⚠️ oan. Format tin: '⚠️ [STUCK|IDLE-WARN] <worker> <ticket> im <N> phút'.
 const MIN = 60_000
 
+// HOI-23 hoàn thiện (pilot finding #1 18:30): seam listWorkers merge 2 nguồn —
+// workers table (chỉ có captain; worker team-orch không ghi bảng này) +
+// orchestration worker-list. Shape JSON thật 14/11: {dispatchId, taskId, state,
+// liveness, agent, terminal, terminalState, workspace, host} — KHÔNG name,
+// KHÔNG hired_at → name fallback agent, hiredAt undefined. Row có
+// name/display-name (host mới) ưu tiên. Dedupe theo pane — DB row thắng (name
+// thật từ registry). Row không terminal bỏ (không pane thì không kiểm live).
+export function mergeOrchestrationWorkers(dbWorkers, orchWorkers) {
+  const byPane = new Map()
+  for (const w of dbWorkers || []) if (w && w.pane) byPane.set(w.pane, w)
+  for (const o of orchWorkers || []) {
+    if (!o || !o.terminal) continue
+    if (byPane.has(o.terminal)) continue
+    byPane.set(o.terminal, {
+      pane: o.terminal,
+      name: o.name || o['display-name'] || o.agent || '',
+      dispatch: o.dispatchId || o.dispatch || '',
+      hiredAt: o.hiredAt ?? o.hired_at,
+    })
+  }
+  return [...byPane.values()]
+}
+
 export function createWatchdog({
   listWorkers,         // async (room) => [{pane, name, dispatch, hiredAt}] — ended_at IS NULL
   livePanes,           // async () => Set|[] — pane query fail/rỗng → không ai live

@@ -5,7 +5,7 @@
 // checklist (defect A1); preflight Linear tick đầu phiên fail → ⚠️ đúng 1 lần.
 // KHÔNG mutation: module chỉ ĐỌC seams + post ⚠️. Test mock toàn bộ seams.
 import { describe, expect, it } from 'vitest'
-import { createWatchdog } from './watchdog.mjs'
+import { createWatchdog, mergeOrchestrationWorkers } from './watchdog.mjs'
 
 const MIN = 60_000
 const T0 = 1_700_000_000_000
@@ -239,6 +239,110 @@ describe('watchdog rule (c) — preflight Linear tick đầu phiên', () => {
     const out2 = await wd.checkTick('orca')
     expect(out2.warned).toBe(0)
     expect(warns).toHaveLength(1)
+  })
+})
+
+// HOI-23 hoàn thiện (pilot finding #1 18:30): workers table chỉ có captain —
+// worker team-orch không ghi bảng này → rule (a) mù (3 tick `{"warned": 0}` dù
+// weaver live im 65'). Fix: seam listWorkers merge 2 nguồn. Shape worker-list
+// thật 14/11: {dispatchId, taskId, state, liveness, agent, terminal, ...} —
+// KHÔNG name, KHÔNG hired_at → name fallback agent, hiredAt undefined.
+describe('mergeOrchestrationWorkers — nguồn (b) orchestration worker-list', () => {
+  const orchRow = { dispatchId: 'ctx_w1', taskId: 'task_1', state: 'ready',
+    liveness: 'live', agent: 'claude', terminal: 'term_w1', terminalState: 'retained',
+    workspace: 'w::/repo', host: 'local' }
+
+  it('row orchestration → {pane: terminal, name: agent, dispatch: dispatchId, hiredAt: undefined}', () => {
+    expect(mergeOrchestrationWorkers([], [orchRow])).toEqual([
+      { pane: 'term_w1', name: 'claude', dispatch: 'ctx_w1', hiredAt: undefined }
+    ])
+  })
+
+  it('row có name/display-name (host mới) → ưu tiên name thật', () => {
+    expect(mergeOrchestrationWorkers([], [{ ...orchRow, name: 'weaver' }])[0].name).toBe('weaver')
+    expect(mergeOrchestrationWorkers([], [{ ...orchRow, 'display-name': 'weaver' }])[0].name).toBe('weaver')
+  })
+
+  it('dedupe theo pane — DB row (name thật từ registry) thắng row orchestration', () => {
+    const db = [{ pane: 'term_w1', name: 'weaver', dispatch: 'ctx_db', hiredAt: T0 }]
+    expect(mergeOrchestrationWorkers(db, [orchRow])).toEqual(db)
+  })
+
+  it('row không terminal → bỏ (không pane thì không kiểm live được)', () => {
+    expect(mergeOrchestrationWorkers([], [{ dispatchId: 'x', agent: 'claude' }])).toEqual([])
+  })
+
+  it('worker-list fail/rỗng → chỉ còn nguồn (a), không ném', () => {
+    const db = [{ pane: 'term_cap', name: 'captain', dispatch: null, hiredAt: T0 }]
+    expect(mergeOrchestrationWorkers(db, [])).toEqual(db)
+  })
+})
+
+describe('watchdog rule (a) qua nguồn (b) — worker orchestration live im (bug pilot)', () => {
+  // listWorkers giả lập seam main.mjs MỚI: workers table (chỉ captain) + JSON
+  // worker-list orchestration qua mergeOrchestrationWorkers.
+  function orchHarness({ nowMs = T0, orchRows, claudeMsgAt = T0, captainMsgAt = T0 + 59 * MIN } = {}) {
+    let t = nowMs
+    const calls = { warns: [], claims: [] }
+    const claimed = new Set()
+    const wd = createWatchdog({
+      listWorkers: async () => mergeOrchestrationWorkers(
+        [{ pane: 'term_cap', name: 'captain', dispatch: null, hiredAt: T0 }],
+        orchRows
+      ),
+      livePanes: async () => new Set(['term_cap', 'term_wv']),
+      lastMessageAt: async (_room, sender) => (sender === 'claude' ? claudeMsgAt : captainMsgAt),
+      listBuildingTickets: async () => [],
+      listDispatchTickets: async () => [{ dispatch: 'ctx_wv', identifier: 'HOI-23' }],
+      warn: async (room, text) => calls.warns.push({ room, text }),
+      kvClaim: async (key) => {
+        calls.claims.push(key)
+        if (claimed.has(key)) return false
+        claimed.add(key)
+        return true
+      },
+      preflightLinear: async () => true,
+      now: () => t,
+    })
+    return {
+      wd, calls,
+      advance: (ms) => { t += ms },
+      setClaudeMsgAt: (v) => { claudeMsgAt = v },
+    }
+  }
+  // JSON worker-list thật: weaver (agent claude) live, terminal retained, 60' im.
+  const wvLive60 = [{ dispatchId: 'ctx_wv', taskId: 'task_w', state: 'ready',
+    liveness: 'live', agent: 'claude', terminal: 'term_wv', terminalState: 'retained',
+    workspace: 'w::/repo', host: 'local' }]
+
+  it('worker-list trả worker live im 60 phút → tick 1 ra đúng 1 ⚠️ STUCK', async () => {
+    const h = orchHarness({ orchRows: wvLive60 })
+    h.advance(60 * MIN)
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(1)
+    expect(h.calls.warns[0].text).toBe('⚠️ [STUCK] claude HOI-23 im 60 phút')
+    expect(h.calls.warns[0].room).toBe('orca')
+  })
+
+  it('tick 2 cùng baseline → dedupe, không lặp', async () => {
+    const h = orchHarness({ orchRows: wvLive60 })
+    h.advance(60 * MIN)
+    await h.wd.checkTick('orca')
+    h.advance(2 * MIN)
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(0)
+    expect(h.calls.warns).toHaveLength(1)
+  })
+
+  it('worker có tin room mới → baseline reset, không warn', async () => {
+    const h = orchHarness({ orchRows: wvLive60 })
+    h.advance(60 * MIN)
+    await h.wd.checkTick('orca')
+    h.advance(1 * MIN)
+    h.setClaudeMsgAt(T0 + 61 * MIN) // worker vừa nhắn — mốc đếm lại
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(0)
+    expect(h.calls.warns).toHaveLength(1)
   })
 })
 
