@@ -9,7 +9,7 @@ import {
   rmSync,
   chmodSync
 } from 'node:fs'
-import { spawnSync } from 'node:child_process'
+import { spawnSync, execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -18,6 +18,9 @@ import { DatabaseSync } from 'node:sqlite'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const BIN = join(HERE, '..', 'bin')
 const root = mkdtempSync(join(tmpdir(), 'pg-id-'))
+// bugfix 14/11 (test leak watcher): watcher nền phải chết theo test —
+// env cap auto-close-watch + sweep pkill mọi process còn tham chiếu tmpdir này khi exit.
+process.on('exit', () => { try { execFileSync('pkill', ['-f', root], { stdio: 'ignore' }) } catch {} })
 const gates = join(root, 'gates')
 const appData = join(root, 'appdata')
 const dbPath = join(appData, 'team-chat', 'team-chat.db')
@@ -41,9 +44,11 @@ const lastMsg = () => {
 }
 const env = {
   ...process.env,
+  HOME: root,  // worker-start ghi state watcher dưới HOME — phải nằm trong tmpdir để sweep bắt được
   TEAM_TASK_GATES_DIR: gates,
   ORCA_APP_DATA: appData,
-  ORCA_BIN: '/usr/bin/false'
+  ORCA_BIN: '/usr/bin/false',
+  TEAM_AUTO_CLOSE_WATCH_MAX_RUNTIME: '3'
 }
 const b64 = Buffer.from(wt).toString('base64url')
 const markerPath = join(gates, b64 + '.json')

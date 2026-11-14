@@ -17,6 +17,9 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const ORCH = join(HERE, '..', 'bin', 'team-orch')
 const SPLIT = join(HERE, '..', 'bin', 'team-worker-split')
 const root = mkdtempSync(join(tmpdir(), 't-seat-'))
+// bugfix 14/11 (test leak watcher): watcher nền phải chết theo test —
+// env cap auto-close-watch + sweep pkill mọi process còn tham chiếu tmpdir này khi exit.
+process.on('exit', () => { try { execFileSync('pkill', ['-f', root], { stdio: 'ignore' }) } catch {} })
 
 // Fake orca đọc kịch bản từ thư mục $SCEN (worker-list.txt, terminals.json)
 const fakeOrca = join(root, 'orca')
@@ -49,7 +52,8 @@ writeFileSync(fakeOrca, mkOrca(join(root, 'scen'))) // sẽ bị ghi đè theo s
 chmodSync(fakeOrca, 0o755)
 
 const appDataDir = join(root, 'appdata'); mkdirSync(join(appDataDir, 'team-chat'), { recursive: true })
-const env = { ...process.env, ORCA_BIN: fakeOrca, WAKII_CLAUDE_HOME: root, ORCA_APP_DATA: appDataDir }
+const env = { ...process.env, ORCA_BIN: fakeOrca, WAKII_CLAUDE_HOME: root, ORCA_APP_DATA: appDataDir,
+  TEAM_AUTO_CLOSE_WATCH_MAX_RUNTIME: '3' }
 const dbPath = join(appDataDir, 'team-chat', 'team-chat.db')
 initTeamDb(dbPath)
 const appDb = new DatabaseSync(dbPath)

@@ -10,6 +10,9 @@ import { initTeamDb } from '../../lib/team-db.mjs'
 
 const BIN = join(dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'team-orch')
 const root = mkdtempSync(join(tmpdir(), 't-orch-'))
+// bugfix 14/11 (test leak watcher): watcher nền spawn từ test phải chết theo test —
+// env cap cho auto-close-watch + sweep pkill mọi process còn tham chiếu tmpdir này khi exit.
+process.on('exit', () => { try { execFileSync('pkill', ['-f', root], { stdio: 'ignore' }) } catch {} })
 const fakeOrca = join(root, 'orca'); const repoDir = join(root, 'repo'); mkdirSync(repoDir, { recursive: true })
 const argsLog = join(root, 'orca-args.log')
 writeFileSync(fakeOrca, `#!/bin/bash
@@ -38,7 +41,8 @@ esac
 `)
 chmodSync(fakeOrca, 0o755)
 const env = { ...process.env, ORCA_BIN: fakeOrca, HOME: root,
-  TEAM_TASK_GATES_DIR: join(root, 'gates'), TEAM_REPO_ID: 'r1' }
+  TEAM_TASK_GATES_DIR: join(root, 'gates'), TEAM_REPO_ID: 'r1',
+  TEAM_AUTO_CLOSE_WATCH_MAX_RUNTIME: '3' }
 
 // REG/events giờ DB-only (cutover 10/11) — fixture appdata thật qua ORCA_APP_DATA.
 const appDataDir = join(root, 'appdata'); mkdirSync(join(appDataDir, 'team-chat'), { recursive: true })

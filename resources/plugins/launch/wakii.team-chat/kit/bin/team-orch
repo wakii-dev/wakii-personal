@@ -1463,8 +1463,18 @@ def cleanup_state():
     # state file chỉ sống bằng watcher — thoát là xoá, chống tích tụ .auto-close/
     try: os.remove(state_p)
     except OSError: pass
-log(f"watcher start — pane {pane}, đóng {secs}s sau worker_done (keep huỷ được)")
+# Max-runtime (bugfix 14/11 — test suite leak watcher): env TEAM_AUTO_CLOSE_WATCH_MAX_RUNTIME
+# (giây, 0/rỗng = off) — hết giờ chưa thấy worker_done → thoát + xoá state, không đóng gì.
+# Prod không set env → vòng vô hạn như cũ.
+try: max_rt = int(os.environ.get("TEAM_AUTO_CLOSE_WATCH_MAX_RUNTIME") or 0)
+except ValueError: max_rt = 0
+if max_rt <= 0: max_rt = 0
+deadline = (time.time() + max_rt) if max_rt else None
+log(f"watcher start — pane {pane}, đóng {secs}s sau worker_done (keep huỷ được){f', max-runtime {max_rt}s' if max_rt else ''}")
 while True:
+    if deadline is not None and time.time() >= deadline:
+        log(f"quá max-runtime {max_rt}s không thấy worker_done — watcher thoát, không đóng gì")
+        cleanup_state(); sys.exit(0)
     if kept():
         log("nhận keep — HỦY, watcher thoát"); cleanup_state(); sys.exit(0)
     if not registered() and really_gone():
@@ -1555,16 +1565,23 @@ PY
     # tin nào (ACK/PLAN/bất kỳ) cho mình trong window → tự post ⚠️ ĐÚNG 1 LẦN
     # rồi exit (không spam; captain quyết respawn). Mọi tin từ sender=worker
     # tính là ACK — không soi chữ.
-    AW_NAME=""; AW_RAW=""; AW_ROOM="general"; AW_SINCE=0; AW_LOG=""; AW_RESPAWN_SPEC=""
+    AW_NAME=""; AW_RAW=""; AW_ROOM="general"; AW_SINCE=0; AW_LOG=""; AW_RESPAWN_SPEC=""; AW_MAXRT=""
     while [ $# -gt 0 ]; do case "$1" in
       --name) AW_NAME="$2"; shift 2 ;; --raw) AW_RAW="$2"; shift 2 ;;
       --room) AW_ROOM="$2"; shift 2 ;; --since) AW_SINCE="$2"; shift 2 ;;
       --log) AW_LOG="$2"; shift 2 ;;
+      --max-runtime) AW_MAXRT="$2"; shift 2 ;;  # bugfix 14/11: tự thoát sau N giây — chống leak test, hết giờ im lặng exit 0
       --respawn-spec) AW_RESPAWN_SPEC="$2"; shift 2 ;;  # args gốc của worker-start — dùng tự respawn
       *) shift ;;
     esac; done
     [ -n "$AW_NAME" ] || { echo "ack-watch cần --name" >&2; exit 2; }
     AW_TIMEOUT="${TEAM_ACK_GUARD_TIMEOUT:-300}"; AW_POLL="${TEAM_ACK_POLL:-10}"
+    # Cap lifetime nhỏ hơn ACK timeout → thắng (flag > env); hết cap = thoát im lặng, không ⚠️/respawn
+    AW_CAP_SILENT=0
+    for AW_CAP in "${TEAM_ACK_WATCH_MAX_RUNTIME:-}" "${AW_MAXRT:-}"; do
+      case "$AW_CAP" in ''|*[!0-9]*) continue ;; esac
+      if [ "$AW_CAP" -gt 0 ] && [ "$AW_CAP" -lt "$AW_TIMEOUT" ]; then AW_TIMEOUT="$AW_CAP"; AW_CAP_SILENT=1; fi
+    done
     AW_ELAPSED=0; AW_ACKED=0
     while [ "$AW_ELAPSED" -lt "$AW_TIMEOUT" ]; do
       sleep "$AW_POLL"; AW_ELAPSED=$((AW_ELAPSED + AW_POLL))
@@ -1586,6 +1603,10 @@ PY
 )
       [ "$AW_ACKED" = "1" ] && exit 0
     done
+    if [ "$AW_CAP_SILENT" = 1 ]; then  # hết max-runtime cap (chống leak test) — thoát im lặng, không ⚠️/respawn
+      [ -n "$AW_LOG" ] && echo "[ack-watch $AW_NAME] hết max-runtime ${AW_TIMEOUT}s — thoát im lặng" >> "$AW_LOG" 2>/dev/null
+      exit 0
+    fi
     AW_MSG="⚠️ ${AW_NAME} spawn xong nhưng KHÔNG ACK sau $((AW_TIMEOUT / 60)) phút — captain cân nhắc respawn"
     AW_TC="$HOME/.claude/bin/team-chat"; [ -x "$AW_TC" ] || AW_TC="$(dirname "$0")/team-chat"
     TEAM_CHAT_MACHINE=1 "$AW_TC" send "$AW_MSG" --from system --role system --channel "$AW_ROOM" >/dev/null 2>&1 || true

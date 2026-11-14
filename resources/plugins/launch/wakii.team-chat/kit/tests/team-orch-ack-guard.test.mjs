@@ -16,6 +16,9 @@ const KIT = dirname(fileURLToPath(import.meta.url))
 const BIN = join(KIT, '..', 'bin', 'team-orch')
 const IDLE_LIB = join(KIT, '..', 'lib', 'idle-stale.mjs')
 const root = mkdtempSync(join(tmpdir(), 't-ackguard-'))
+// bugfix 14/11 (test leak watcher): watcher nền phải chết theo test —
+// env cap auto-close-watch/ack-watch + sweep pkill mọi process còn tham chiếu tmpdir này khi exit.
+process.on('exit', () => { try { execFileSync('pkill', ['-f', root], { stdio: 'ignore' }) } catch {} })
 const fakeOrca = join(root, 'orca'); const repoDir = join(root, 'repo'); mkdirSync(repoDir, { recursive: true })
 const argsLog = join(root, 'orca-args.log')
 const tailsDir = join(root, 'tails'); mkdirSync(tailsDir, { recursive: true })
@@ -51,7 +54,8 @@ chmodSync(fakeOrca, 0o755)
 const appDataDir = join(root, 'appdata'); mkdirSync(join(appDataDir, 'team-chat'), { recursive: true })
 const env = { ...process.env, ORCA_BIN: fakeOrca, HOME: root,
   TEAM_TASK_GATES_DIR: join(root, 'gates'), TEAM_REPO_ID: 'r1',
-  ORCA_APP_DATA: appDataDir, TEAM_ACK_GUARD_TIMEOUT: '2', TEAM_ACK_POLL: '1' }
+  ORCA_APP_DATA: appDataDir, TEAM_ACK_GUARD_TIMEOUT: '2', TEAM_ACK_POLL: '1',
+  TEAM_AUTO_CLOSE_WATCH_MAX_RUNTIME: '3', TEAM_ACK_WATCH_MAX_RUNTIME: '10' }
 const dbPath = join(appDataDir, 'team-chat', 'team-chat.db')
 initTeamDb(dbPath)
 const db = new DatabaseSync(dbPath)
