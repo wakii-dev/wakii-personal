@@ -141,6 +141,14 @@ CREATE INDEX idx_tickets_active ON tickets(room, status) WHERE status IN ('queue
 ALTER TABLE tickets ADD COLUMN notified INTEGER NOT NULL DEFAULT 0;
 `,
   },
+  {
+    // v7 (HOI-43): cột issue_url trên tickets — link issue nguồn cho tin briefing
+    // room (nullable, ticket cũ để null → briefing bỏ dòng link).
+    version: 7,
+    sql: `
+ALTER TABLE tickets ADD COLUMN issue_url TEXT;
+`,
+  },
 ]
 
 // ── State machine tickets (spec mục 3) — pure, không đụng DB ──
@@ -169,6 +177,7 @@ function rowToTicket(r) {
     identifier: r.identifier, title: r.title, status: r.status,
     dispatchId: r.dispatch_id, worktree: r.worktree,
     prUrl: r.pr_url, prState: r.pr_state,
+    issueUrl: r.issue_url || '',
     attempts: r.attempts, lastError: r.last_error,
     notified: r.notified,
     createdAt: r.created_at, updatedAt: r.updated_at,
@@ -180,10 +189,10 @@ export function insertTicket(db, t) {
   const id = t.id || crypto.randomUUID()
   const now = Date.now()
   const res = db.prepare(`INSERT OR IGNORE INTO tickets
-    (id, room, provider, issue_id, identifier, title, status, dispatch_id, worktree, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?)`)
+    (id, room, provider, issue_id, identifier, title, status, dispatch_id, worktree, issue_url, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?)`)
     .run(id, t.room, t.provider || 'linear', t.issueId, t.identifier, t.title || '',
-      t.dispatchId ?? null, t.worktree ?? null, t.createdAt ?? now, now)
+      t.dispatchId ?? null, t.worktree ?? null, t.issueUrl ?? null, t.createdAt ?? now, now)
   if (res.changes === 0) return null
   return rowToTicket(db.prepare('SELECT * FROM tickets WHERE id = ?').get(id))
 }
