@@ -867,6 +867,27 @@
     box.appendChild(sendB)
     msg.appendChild(box)
   }
+  // HOI-36 slice 1: tin có meta JSON nhúng {kind:'approve', ref} → chip "✅ Duyệt <ref>";
+  // bấm chip gửi tin room "<ref> ok" (bám pattern [HỎI]/[PLAN]: JSON trong text, parse lúc render).
+  function parseApproveMeta(text) {
+    if (!text) return null
+    var mm = /\{\s*"kind"\s*:\s*"approve"\s*,\s*"ref"\s*:\s*"([^"]+)"\s*\}/.exec(String(text))
+    if (!mm) return null
+    return { kind: 'approve', ref: mm[1] }
+  }
+  function approveReplyText(ref) { return String(ref) + ' ok' }
+  function appendApproveChip(msg, m) {
+    var ap = parseApproveMeta(m && m.text)
+    if (!ap) return
+    var acts = document.createElement('div'); acts.className = 'f-acts'
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'f-act ok'
+    b.textContent = '✅ Duyệt ' + ap.ref
+    b.addEventListener('click', function () {
+      b.disabled = true; b.textContent = '→ đã duyệt ✓'
+      postAs(ceoName || 'Wakii', 'owner', m.channel || 'general', approveReplyText(ap.ref))
+    })
+    acts.appendChild(b); msg.appendChild(acts)
+  }
   function appendPlanActions(msg, m, text, tag) {
     var acts = document.createElement('div'); acts.className = 'f-acts'
     var preview = text.replace(/^\[[A-Z]+\]\s*/, '').split('\n')[0].slice(0, 40)
@@ -1022,6 +1043,7 @@
       // Form tương tác: [HỎI] → chip trả lời nhanh; [PLAN]/[DESIGN]/[MINDMAP] → nút Duyệt cho Wakii
       if (m.role !== 'owner') {
         if (text.indexOf('[HỎI]') === 0) appendAskForm(msg, m)
+        else if (parseApproveMeta(text)) appendApproveChip(msg, m)
         else if (kindOf(text) === 'k-plan') appendPlanActions(msg, m, text, '[PLAN]')
         else if (kindOf(text) === 'k-design') appendPlanActions(msg, m, text, '[DESIGN]')
         else if (kindOf(text) === 'k-mindmap') appendPlanActions(msg, m, text, '[MINDMAP]')
