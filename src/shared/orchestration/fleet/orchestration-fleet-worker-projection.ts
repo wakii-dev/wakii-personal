@@ -265,6 +265,8 @@ export function projectOrchestrationFleetWorker(
       activity: fresh && activity ? activity.state : 'unknown'
     },
     outcome,
+    name: worker.workerName ?? null,
+    hiredAt: worker.createdAt ?? null,
     liveness,
     evidence: {
       durable: true,

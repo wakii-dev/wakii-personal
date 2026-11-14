@@ -98,6 +98,7 @@ export function listWorkerTerminalResources(
   agentTerminalHandle: string | null
   paneKey: string | null
   worktreeId: string | null
+  workerName: string | null
   terminalState: WorkerTerminalListState | null
   pendingInput: boolean
   pendingApproval: boolean
@@ -166,6 +167,7 @@ export function listWorkerTerminalResources(
               CASE WHEN ${WORKER_TERMINAL_HANDED_ON_SQL} THEN NULL
                 ELSE COALESCE(r.pane_key, d.assignee_pane_key) END AS pane_key,
               COALESCE(w.worktree_id, r.worktree_id) AS worktree_id,
+              json_extract(w.start_options, '$.name') AS worker_name,
               w.stage AS worker_stage,
               t.parent_id AS parent_task_id,
               d.task_id, d.run_id, d.status AS dispatch_status,
@@ -191,6 +193,7 @@ export function listWorkerTerminalResources(
     agent_terminal_handle: string | null
     pane_key: string | null
     worktree_id: string | null
+    worker_name: string | null
     worker_stage: string | null
     parent_task_id: string | null
     task_id: string
@@ -227,6 +230,7 @@ export function listWorkerTerminalResources(
       agentTerminalHandle: row.agent_terminal_handle,
       paneKey: row.pane_key,
       worktreeId: row.worktree_id,
+      workerName: row.worker_name,
       terminalState: deriveWorkerTerminalListState({
         workerState: row.worker_state,
         agentTerminalHandle: row.agent_terminal_handle,

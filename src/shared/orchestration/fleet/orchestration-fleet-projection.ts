@@ -28,6 +28,10 @@ export type FleetDurableWorker = {
   agentTerminalHandle: string | null
   paneKey: string | null
   worktreeId: string | null
+  /** The worker-start --name, from worker_dispatches.start_options; null when started without one. */
+  workerName?: string | null
+  /** When the dispatch (or its worker row) was created; surfaced as hiredAt for consumers. */
+  createdAt?: string
   terminalState: FleetTerminalState | null
   pendingInput?: boolean
   pendingApproval?: boolean
@@ -116,6 +120,10 @@ export type OrchestrationFleetWorker = {
     activity: 'working' | 'blocked' | 'waiting' | 'done' | 'unknown'
   }
   outcome: 'in_progress' | 'succeeded' | 'failed' | 'outcome_unknown' | 'finished_unverified'
+  /** The worker-start --name; null when started without one (consumers must not fall back to the agent id). */
+  name: string | null
+  /** When the worker was hired (dispatch creation time). */
+  hiredAt: string | null
   liveness: FleetLiveness
   evidence: {
     durable: true
