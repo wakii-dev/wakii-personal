@@ -16,6 +16,18 @@
 //      ticketId:updatedAt — ticket tiến triển (updated_at đổi) = stall mới =
 //      được nhắc lại. Message kèm heuristic "đang chờ gì": dispatch rỗng →
 //      chờ captain nhận; prUrl rỗng → chờ PR; còn lại → chờ deploy/review.
+// HOI-30 — phase 2 ACTION (evidence-only, mọi hành động post room minh bạch,
+// guard kv chống lặp; seams không wire (host cũ) → rules tự tắt, observe-only):
+//  (e) DONE-HỘ: ticket building có dispatch + orchestration row state=
+//      'succeeded' (process exit sạch = evidence xong việc — kịch bản 14/11:
+//      weaver xong nhưng DONE post fail) + worker im trong room ≥ doneQuietMs
+//      (vừa nhắn = captain còn đang xử, không đoán hộ) → post ✅ [DONE-HỘ] +
+//      actDone chuyển building→review. Kv claim theo ticketId:updatedAt.
+//  (f) WORKER-RESPAWN: orchestration row state='running' (việc chưa xong) +
+//      liveness='exited'/attention interruption (pane chết thật) → respawn
+//      worker bằng worker-start --retry-of (kịch bản duyệt sẵn — spec giữ
+//      nguyên). Kv claim bucket 15'/ticket như captain-respawn slice 2; fail →
+//      ⚠️ 1 lần/bucket nhờ captain, KHÔNG retry (fence không thử cách 2).
 // Fail-safe (ghi chú Captain): livePanes query fail/trả rỗng → coi KHÔNG live
 // — im, không ⚠️ oan. Format tin: '⚠️ [STUCK|IDLE-WARN] <worker> <ticket> im <N> phút'.
 const MIN = 60_000
@@ -58,6 +70,11 @@ export function createWatchdog({
   stuckMs = 45 * MIN,
   stallMs = 45 * MIN,  // rule (d) — ngưỡng đứng của ticket; stallMsFor (settings) đè per room
   stallMsFor,          // async (room) => ms|0 — đọc settings per tick; 0/null → dùng stallMs
+  orchWorkers = async () => [], // async (room) => [{dispatchId, state, liveness, attention, name, agent}] — orchestration worker-list
+  actDone = null,      // async (room, text, ticket) => void — post DONE-hộ + UPDATE building→review; null = rule (e) tắt
+  respawnWorker = null, // async (room, ticket, orchRow) => {ok, detail}; null = rule (f) tắt
+  doneQuietMs = 5 * MIN, // HOI-30 DoD: worker im ≥5' + state succeeded mới DONE hộ
+  respawnWindowMs = 15 * 60_000, // bucket chống respawn lặp (như captain-respawn)
   log = () => {},
 }) {
   // Phiên = life của module instance (activate → app restart = phiên mới).
@@ -66,7 +83,7 @@ export function createWatchdog({
   const fmtIdle = (idle) => Math.round(idle / MIN)
 
   const checkTick = async (room) => {
-    const out = { warned: 0 }
+    const out = { warned: 0, acted: 0 }
     try {
       // Rule (c) — tick đầu phiên: preflight Linear (claim kv chống 2 host).
       if (!preflightDone) {
@@ -130,7 +147,8 @@ export function createWatchdog({
       // trả 0/non-finite → dùng stallMs default. Observe-only như a/b/c.
       const limit = stallMsFor ? await stallMsFor(room) : stallMs
       const limitMs = Number.isFinite(limit) && limit > 0 ? limit : stallMs
-      for (const t of await listStallTickets(room)) {
+      const stalled = await listStallTickets(room)
+      for (const t of stalled) {
         if (!t || !t.updatedAt) continue
         const idle = now() - t.updatedAt
         if (idle <= limitMs) continue
@@ -143,6 +161,58 @@ export function createWatchdog({
         await warn(room, '⚠️ [TICKET-STALL] ' + t.identifier + ' (' + t.status + ') đứng ' + fmtIdle(idle) + ' phút — đang chờ: ' + waiting)
         out.warned++
         log('room #' + room + ' watchdog TICKET-STALL ' + t.identifier + ' đứng ' + fmtIdle(idle) + "'")
+      }
+
+      // Rules (e)/(f) — HOI-30 ACTION: chỉ đắt 1 lần worker-list/tick khi có
+      // ticket actionable (có dispatch + seam đã wire); host cũ không wire → skip.
+      const actionable = (actDone || respawnWorker)
+        ? stalled.filter((t) => t && t.dispatch)
+        : []
+      if (actionable.length) {
+        let orch = []
+        try { orch = await orchWorkers(room) } catch (e) { log('room #' + room + ' orchWorkers lỗi: ' + ((e && e.message) || e)) }
+        const byDispatch = new Map(orch.filter((w) => w && w.dispatchId).map((w) => [w.dispatchId, w]))
+        for (const t of actionable) {
+          const w = byDispatch.get(t.dispatch)
+          if (!w) continue
+          const label = w.name || w.agent || t.dispatch
+          // Rule (e) — DONE hộ: worker exit sạch + im ≥ doneQuietMs.
+          if (actDone && t.status === 'building' && w.state === 'succeeded') {
+            const lastMsg = (await lastMessageAt(room, label)) || 0
+            if (!lastMsg || now() - lastMsg >= doneQuietMs) {
+              // Key theo updated_at: captain revert review→building (đụng
+              // ticket) mới cho DONE hộ lại — không ping-pong trên cùng state.
+              const key = 'autonomy.watchdog.' + room + '.doneho.' + t.id + '.' + t.updatedAt
+              if (await kvClaim(key, now())) {
+                await actDone(room, '✅ [DONE-HỘ] ' + t.identifier + ' — worker ' + label + ' orchestration state=succeeded (exit sạch) nhưng chưa báo DONE ≥' + Math.round(doneQuietMs / MIN) + " phút — watchdog verify evidence, chuyển ticket building→review. Captain vào review sản phẩm.", t)
+                out.acted++
+                log('room #' + room + ' watchdog DONE-HỘ ' + t.identifier + ' (worker ' + label + ')')
+              }
+            }
+          }
+          // Rule (f) — respawn worker pane chết giữa việc (state running).
+          if (respawnWorker && w.state === 'running') {
+            const dead = w.liveness === 'exited' ||
+              (Array.isArray(w.attention) && w.attention.includes('interruption'))
+            if (dead) {
+              const bucket = Math.floor(now() / respawnWindowMs)
+              const key = 'autonomy.watchdog.' + room + '.wrespawn.' + t.id + '.' + bucket
+              if (await kvClaim(key, bucket)) {
+                let r = null
+                try { r = await respawnWorker(room, t, w) } catch (e) { r = { ok: false, detail: (e && e.message) || String(e) } }
+                if (r && r.ok) {
+                  await warn(room, '🔄 [RESPAWN] ' + t.identifier + ' — worker pane chết giữa việc (state=running, liveness=' + (w.liveness || 'n/a') + ') — auto respawn --retry-of ' + t.dispatch + (r.detail ? ' → ' + r.detail : ''))
+                  out.acted++
+                  log('room #' + room + ' watchdog RESPAWN ' + t.identifier)
+                } else {
+                  await warn(room, '⚠️ [RESPAWN-FAIL] ' + t.identifier + ' — auto respawn không xong (' + ((r && r.detail) || 'lý do không rõ') + ') — nhờ captain xử lý (không retry trong bucket 15\')')
+                  out.warned++
+                  log('room #' + room + ' watchdog RESPAWN-FAIL ' + t.identifier + ': ' + ((r && r.detail) || '?'))
+                }
+              }
+            }
+          }
+        }
       }
     } catch (e) {
       log('room #' + room + ' watchdog lỗi tick: ' + ((e && e.message) || e))
