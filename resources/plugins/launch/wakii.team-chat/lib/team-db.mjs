@@ -141,22 +141,64 @@ CREATE INDEX idx_tickets_active ON tickets(room, status) WHERE status IN ('queue
 ALTER TABLE tickets ADD COLUMN notified INTEGER NOT NULL DEFAULT 0;
 `,
   },
+  {
+    // v7 (HOI-45 recycle bin): status 'canceled' + cột cancel_reason. CHECK là
+    // constraint tạo bảng → phải rebuild tickets (copy nguyên dữ liệu, KHÔNG xoá
+    // gì); index drop theo bảng → tạo lại đủ 3.
+    version: 7,
+    sql: `
+CREATE TABLE tickets_v7 (
+  id            TEXT PRIMARY KEY,
+  room          TEXT NOT NULL REFERENCES rooms(id),
+  provider      TEXT NOT NULL DEFAULT 'linear',
+  issue_id      TEXT NOT NULL,
+  identifier    TEXT NOT NULL,
+  title         TEXT NOT NULL DEFAULT '',
+  status        TEXT NOT NULL DEFAULT 'queued'
+                CHECK (status IN ('queued','planning','building','review','pr_open','done','blocked','canceled')),
+  dispatch_id   TEXT,
+  worktree      TEXT,
+  pr_url        TEXT,
+  pr_state      TEXT,
+  attempts      INTEGER NOT NULL DEFAULT 0,
+  last_error    TEXT,
+  cancel_reason TEXT,
+  notified      INTEGER NOT NULL DEFAULT 0,
+  created_at    INTEGER NOT NULL,
+  updated_at    INTEGER NOT NULL
+);
+INSERT INTO tickets_v7
+  (id, room, provider, issue_id, identifier, title, status, dispatch_id, worktree,
+   pr_url, pr_state, attempts, last_error, notified, created_at, updated_at)
+SELECT id, room, provider, issue_id, identifier, title, status, dispatch_id, worktree,
+   pr_url, pr_state, attempts, last_error, notified, created_at, updated_at
+FROM tickets;
+DROP TABLE tickets;
+ALTER TABLE tickets_v7 RENAME TO tickets;
+CREATE UNIQUE INDEX idx_tickets_provider_issue ON tickets(provider, issue_id);
+CREATE INDEX idx_tickets_room_status ON tickets(room, status);
+CREATE INDEX idx_tickets_active ON tickets(room, status) WHERE status IN ('queued','planning','building','review');
+`,
+  },
 ]
 
 // ── State machine tickets (spec mục 3) — pure, không đụng DB ──
 // queued → planning → building → review → pr_open → done; bất kỳ non-terminal
 // → blocked. Self-loop building→building = retry (mỗi lần vào building +1
 // attempt, cap 2 — attempt 2 fail → blocked qua captain/poll, không retry nữa).
-export const TICKET_STATES = ['queued', 'planning', 'building', 'review', 'pr_open', 'done', 'blocked']
-export const TERMINAL_STATES = ['done', 'blocked']
+// HOI-45 recycle bin: bất kỳ non-terminal → canceled (lệnh `cancel` của CEO,
+// kèm lý do); canceled → queued là đường reopen DUY NHẤT từ terminal.
+export const TICKET_STATES = ['queued', 'planning', 'building', 'review', 'pr_open', 'done', 'blocked', 'canceled']
+export const TERMINAL_STATES = ['done', 'blocked', 'canceled']
 const FORWARD_EDGES = new Set([
   'queued>planning', 'planning>building', 'building>review', 'review>pr_open', 'pr_open>done',
 ])
 
 export function canTransition(from, to) {
   if (!TICKET_STATES.includes(from) || !TICKET_STATES.includes(to)) return false
+  if (from === 'canceled') return to === 'queued' // reopen — đường thoát terminal duy nhất
   if (TERMINAL_STATES.includes(from)) return false // done/blocked: poll + captain KHÔNG đụng lại
-  if (to === 'blocked') return true
+  if (to === 'blocked' || to === 'canceled') return true
   if (from === 'building' && to === 'building') return true // retry, đếm attempt
   return FORWARD_EDGES.has(from + '>' + to)
 }
@@ -170,6 +212,7 @@ function rowToTicket(r) {
     dispatchId: r.dispatch_id, worktree: r.worktree,
     prUrl: r.pr_url, prState: r.pr_state,
     attempts: r.attempts, lastError: r.last_error,
+    cancelReason: r.cancel_reason ?? null,
     notified: r.notified,
     createdAt: r.created_at, updatedAt: r.updated_at,
   }
@@ -321,6 +364,32 @@ export function transitionTicket(db, id, to, extra = {}) {
     .run(to, attempts, extra.lastError ?? null, extra.prUrl ?? null, extra.prState ?? null,
       extra.dispatchId ?? null, Date.now(), id)
   return rowToTicket(db.prepare('SELECT * FROM tickets WHERE id = ?').get(id))
+}
+
+// HOI-45 recycle bin: cancel qua lệnh `cancel <identifier> <lý do>` của CEO —
+// bất kỳ non-terminal → canceled + lý do (KHÔNG xoá dữ liệu). Fail-loud khi
+// terminal (done/blocked/canceled) — muốn hủy ticket done phải nói lại CEO.
+export function cancelTicket(db, identifier, reason) {
+  const row = db.prepare('SELECT * FROM tickets WHERE identifier = ?').get(identifier)
+  if (!row) throw new Error('cancelTicket: không thấy ticket ' + identifier)
+  if (!canTransition(row.status, 'canceled')) {
+    throw new Error('cancelTicket: hủy cấm từ ' + row.status + ' (ticket ' + identifier + ')')
+  }
+  db.prepare("UPDATE tickets SET status = 'canceled', cancel_reason = ?, updated_at = ? WHERE id = ?")
+    .run(String(reason || '').trim() || '(không có lý do)', Date.now(), row.id)
+  return rowToTicket(db.prepare('SELECT * FROM tickets WHERE id = ?').get(row.id))
+}
+
+// Reopen (HOI-45): canceled → queued, xoá lý do cancel (xét lại từ đầu).
+export function reopenTicket(db, identifier) {
+  const row = db.prepare('SELECT * FROM tickets WHERE identifier = ?').get(identifier)
+  if (!row) throw new Error('reopenTicket: không thấy ticket ' + identifier)
+  if (!canTransition(row.status, 'queued')) {
+    throw new Error('reopenTicket: chỉ reopen từ canceled (ticket ' + identifier + ' đang ' + row.status + ')')
+  }
+  db.prepare("UPDATE tickets SET status = 'queued', cancel_reason = NULL, updated_at = ? WHERE id = ?")
+    .run(Date.now(), row.id)
+  return rowToTicket(db.prepare('SELECT * FROM tickets WHERE id = ?').get(row.id))
 }
 
 // Seam stopAll (HOI-20 mục 9 — modal "Tắt + dừng việc đang dở"): ticket đang
