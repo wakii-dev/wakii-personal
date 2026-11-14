@@ -37,7 +37,12 @@ export function orcaBin() {
 // dùng được"). Prod không set biến nào → giữ default platform.
 export function orcaCliEnv(base = process.env) {
   const env = { ...base }
-  if (!env.ORCA_USER_DATA_PATH && base.ORCA_APP_DATA) env.ORCA_USER_DATA_PATH = base.ORCA_APP_DATA
+  // ORCA_APP_DATA = marker instance plugin được inject tường minh
+  // (plugin-worker-env.ts từ ORCA_DEV_USER_DATA_PATH) → THẮNG, đè cả
+  // ORCA_USER_DATA_PATH kế thừa rác: CLI resolve daemon theo USER_DATA_PATH
+  // (launch-user-data-path.ts) — lệch 2 var = alive-check/terminal list nối
+  // nhầm daemon khác instance rồi so khớp chéo với DB (task_5a37ab65eea8).
+  if (base.ORCA_APP_DATA) env.ORCA_USER_DATA_PATH = base.ORCA_APP_DATA
   return env
 }
 
