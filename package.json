@@ -13,6 +13,7 @@
     "kit:rehash-check": "node config/scripts/kit-rehash-check.mjs",
     "check:dependencies": "pnpm run build:packages && node config/scripts/dependency-security/audit-tools/check-dependency-security.mjs",
     "install:release": "pnpm install --frozen-lockfile --cpu=current,x64,arm64",
+    "onboard:team-chat": "node config/scripts/onboarding/team-chat-onboard.mjs",
     "audit:perf": "oxlint --config config/oxlint-performance-audit.json --format json src",
     "audit:perf:type-aware": "oxlint --type-aware --config config/oxlint-performance-audit-type-aware.json --format json src",
     "test:perf:contracts": "vitest run --config config/vitest.performance.config.ts",
