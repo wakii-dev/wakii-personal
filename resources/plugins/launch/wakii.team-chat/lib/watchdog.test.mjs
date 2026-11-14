@@ -1,0 +1,243 @@
+// HOI-23 P1 — watchdog observe-only trong plugin (CEO duyệt [PLAN] 14/11):
+// worker live + im >30' → IDLE-WARN, >45' → STUCK (1 tin/ticket/giai đoạn,
+// dedupe kv claim INSERT OR IGNORE — 2 host cùng DB chỉ 1 host post; reset mốc
+// khi worker có tin mới); ticket building + room im >30' → ⚠️ nhắc captain
+// checklist (defect A1); preflight Linear tick đầu phiên fail → ⚠️ đúng 1 lần.
+// KHÔNG mutation: module chỉ ĐỌC seams + post ⚠️. Test mock toàn bộ seams.
+import { describe, expect, it } from 'vitest'
+import { createWatchdog } from './watchdog.mjs'
+
+const MIN = 60_000
+const T0 = 1_700_000_000_000
+
+// kvClaim mô phỏng INSERT OR IGNORE thật: cùng key qua 2 host (claimHost lần 2)
+// trả false — bắt đúng hành vi multi-host của Captain ghi chú (2).
+function makeHarness({
+  nowMs = T0,
+  workers = [{ pane: 'term_s1', name: 'smith', dispatch: 'ctx_1', hiredAt: T0 }],
+  live = new Set(['term_s1']),
+  livePanesThrows = false,
+  smithMsgAt = T0, // tin cuối của smith; 0 = chưa từng nhắn
+  roomMsgAt = T0, // tin cuối của room (mọi sender)
+  building = [], // rule (a) test cô lập — rule (b) set riêng
+  dispatchTickets = [{ dispatch: 'ctx_1', identifier: 'HOI-23' }],
+  preflightOk = true,
+} = {}) {
+  let t = nowMs
+  const calls = { warns: [], claims: [] }
+  const claimed = new Set()
+  const kvClaim = async (key) => {
+    calls.claims.push(key)
+    if (claimed.has(key)) return false
+    claimed.add(key)
+    return true
+  }
+  const wd = createWatchdog({
+    listWorkers: async () => workers,
+    livePanes: async () => { if (livePanesThrows) throw new Error('pane query fail'); return live },
+    lastMessageAt: async (_room, sender) => (sender ? smithMsgAt : roomMsgAt),
+    listBuildingTickets: async () => building,
+    listDispatchTickets: async () => dispatchTickets,
+    warn: async (room, text) => calls.warns.push({ room, text }),
+    kvClaim,
+    preflightLinear: async () => preflightOk,
+    now: () => t,
+  })
+  return {
+    wd, calls, claimed,
+    advance: (ms) => { t += ms },
+    setLive: (v) => { live = v },
+    setSmithMsgAt: (v) => { smithMsgAt = v },
+    setRoomMsgAt: (v) => { roomMsgAt = v },
+  }
+}
+
+describe('watchdog rule (a) — worker live im >30/45 phút', () => {
+  it('worker live + không tin 31 phút → 1 tin IDLE-WARN đúng format', async () => {
+    const h = makeHarness()
+    h.advance(31 * MIN)
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(1)
+    expect(h.calls.warns[0].text).toBe('⚠️ [IDLE-WARN] smith HOI-23 im 31 phút')
+  })
+
+  it('worker live + không tin 46 phút (bỏ qua ngưỡng 30) → chỉ STUCK, không warn retro', async () => {
+    const h = makeHarness()
+    h.advance(46 * MIN)
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(1)
+    expect(h.calls.warns[0].text).toBe('⚠️ [STUCK] smith HOI-23 im 46 phút')
+  })
+
+  it('31 phút IDLE-WARN rồi 46 phút STUCK → 2 tin đúng giai đoạn', async () => {
+    const h = makeHarness()
+    h.advance(31 * MIN)
+    await h.wd.checkTick('orca')
+    h.advance(15 * MIN)
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(1)
+    expect(h.calls.warns[1].text).toBe('⚠️ [STUCK] smith HOI-23 im 46 phút')
+    expect(h.calls.warns).toHaveLength(2)
+  })
+
+  it('cùng baseline gọi tick lại → dedupe, không thêm tin', async () => {
+    const h = makeHarness()
+    h.advance(31 * MIN)
+    await h.wd.checkTick('orca')
+    h.advance(2 * MIN)
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(0)
+    expect(h.calls.warns).toHaveLength(1)
+  })
+
+  it('worker có tin mới → baseline đổi, im lại 31 phút → warn lại được (reset)', async () => {
+    const h = makeHarness()
+    h.advance(31 * MIN)
+    await h.wd.checkTick('orca') // IDLE-WARN baseline T0
+    h.advance(5 * MIN)
+    h.setSmithMsgAt(T0 + 36 * MIN) // worker vừa nhắn — mốc đếm lại
+    h.advance(31 * MIN)
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(1)
+    expect(h.calls.warns[1].text).toBe('⚠️ [IDLE-WARN] smith HOI-23 im 31 phút')
+    expect(h.calls.warns).toHaveLength(2)
+  })
+
+  it('worker 2 host cùng DB — kvClaim cùng key lần 2 false → không post trùng', async () => {
+    const h = makeHarness()
+    h.advance(31 * MIN)
+    await h.wd.checkTick('orca')
+    // Host 2: module mới nhưng kv DB chung — claimed của host 1 chính là DB.
+    const dbShared = new Set(h.claimed)
+    const wd2 = createWatchdog({
+      listWorkers: async () => [{ pane: 'term_s1', name: 'smith', dispatch: 'ctx_1', hiredAt: T0 }],
+      livePanes: async () => new Set(['term_s1']),
+      lastMessageAt: async (_room, sender) => (sender ? T0 : T0),
+      listBuildingTickets: async () => [], // khớp host 1 — chỉ cô lập rule (a)
+      listDispatchTickets: async () => [{ dispatch: 'ctx_1', identifier: 'HOI-23' }],
+      warn: async () => {},
+      kvClaim: async (key) => {
+        if (dbShared.has(key)) return false
+        dbShared.add(key)
+        return true
+      },
+      preflightLinear: async () => true,
+      now: () => T0 + 31 * MIN,
+    })
+    const out = await wd2.checkTick('orca')
+    expect(out.warned).toBe(0)
+  })
+
+  it('worker chưa từng nhắn → baseline = hiredAt, vẫn warn đúng', async () => {
+    const h = makeHarness({ smithMsgAt: 0 })
+    h.advance(31 * MIN)
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(1)
+    expect(h.calls.warns[0].text).toBe('⚠️ [IDLE-WARN] smith HOI-23 im 31 phút')
+  })
+
+  it('worker không dispatch ticket → placeholder "-" trong tin', async () => {
+    const h = makeHarness({ dispatchTickets: [] })
+    h.advance(31 * MIN)
+    await h.wd.checkTick('orca')
+    expect(h.calls.warns[0].text).toBe('⚠️ [IDLE-WARN] smith - im 31 phút')
+  })
+})
+
+describe('watchdog rule (a) — pane/liveness fail-safe (ghi chú Captain 1)', () => {
+  it('pane không trong live set → im', async () => {
+    const h = makeHarness({ live: new Set() })
+    h.advance(46 * MIN)
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(0)
+    expect(h.calls.warns).toHaveLength(0)
+  })
+
+  it('livePanes ném lỗi (query fail) → coi không live, im không oan', async () => {
+    const h = makeHarness({ livePanesThrows: true })
+    h.advance(46 * MIN)
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(0)
+    expect(h.calls.warns).toHaveLength(0)
+  })
+})
+
+describe('watchdog rule (b) — ticket building + room im >30 phút (defect A1)', () => {
+  it('room im 31 phút + ticket building → 1 tin CHECKLIST-A1', async () => {
+    const h = makeHarness({ workers: [], roomMsgAt: T0, building: [{ identifier: 'HOI-23' }] })
+    h.advance(31 * MIN)
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(1)
+    expect(h.calls.warns[0].text).toBe('⚠️ [CHECKLIST-A1] room im 31 phút — ticket HOI-23 building, captain chạy checklist')
+  })
+
+  it('dedupe cùng baseline — tick lại không thêm tin', async () => {
+    const h = makeHarness({ workers: [], roomMsgAt: T0, building: [{ identifier: 'HOI-23' }] })
+    h.advance(31 * MIN)
+    await h.wd.checkTick('orca')
+    h.advance(2 * MIN)
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(0)
+    expect(h.calls.warns).toHaveLength(1)
+  })
+
+  it('room có activity gần đây → im', async () => {
+    const h = makeHarness({ workers: [], smithMsgAt: 0, building: [{ identifier: 'HOI-23' }] })
+    h.setRoomMsgAt(T0 + 29 * MIN) // ai đó vừa nhắn 2' trước
+    h.advance(31 * MIN)
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(0)
+    expect(h.calls.warns).toHaveLength(0)
+  })
+
+  it('room im nhưng không ticket building → im', async () => {
+    const h = makeHarness({ workers: [], smithMsgAt: 0, roomMsgAt: 0, building: [] })
+    h.advance(31 * MIN)
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(0)
+    expect(h.calls.warns).toHaveLength(0)
+  })
+})
+
+describe('watchdog rule (c) — preflight Linear tick đầu phiên', () => {
+  it('preflight fail tick đầu → 1 tin PREFLIGHT, tick sau không lặp', async () => {
+    const h = makeHarness({ preflightOk: false, workers: [], smithMsgAt: 0 })
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(1)
+    expect(h.calls.warns[0].text).toContain('⚠️ [PREFLIGHT]')
+    h.advance(2 * MIN)
+    const out2 = await h.wd.checkTick('orca')
+    expect(out2.warned).toBe(0)
+    expect(h.calls.warns).toHaveLength(1)
+  })
+
+  it('preflight ok → không tin', async () => {
+    const h = makeHarness({ workers: [], smithMsgAt: 0 })
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(0)
+    expect(h.calls.warns).toHaveLength(0)
+  })
+
+  it('preflight ném lỗi → coi như fail, warn 1 lần', async () => {
+    let t = T0
+    const warns = []
+    const wd = createWatchdog({
+      listWorkers: async () => [],
+      livePanes: async () => new Set(),
+      lastMessageAt: async () => 0,
+      listBuildingTickets: async () => [],
+      listDispatchTickets: async () => [],
+      warn: async (_room, text) => warns.push(text),
+      kvClaim: async () => true,
+      preflightLinear: async () => { throw new Error('linear down') },
+      now: () => t,
+    })
+    const out = await wd.checkTick('orca')
+    expect(out.warned).toBe(1)
+    expect(warns[0]).toContain('⚠️ [PREFLIGHT]')
+    t += 2 * MIN
+    const out2 = await wd.checkTick('orca')
+    expect(out2.warned).toBe(0)
+    expect(warns).toHaveLength(1)
+  })
+})

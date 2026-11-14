@@ -1,0 +1,102 @@
+// HOI-23 P1 — watchdog observe-only trong plugin (CEO duyệt [PLAN] 14/11).
+// Runner ĐỌC DB/panes + post tin ⚠️ vào room — KHÔNG dispatch, KHÔNG move
+// ticket, KHÔNG respawn (phase 2 mới mutation). Pattern DI thuần như
+// captain-reprompt.mjs / autonomy-notify.mjs — main.mjs wire host.
+// Rules:
+//  (a) worker live + không tin trong room >30' → IDLE-WARN, >45' → STUCK;
+//      1 tin/ticket/giai đoạn dedupe kv claim (INSERT OR IGNORE — 2 host cùng
+//      DB chỉ 1 host post); baseline = tin cuối của worker (fallback hiredAt)
+//      → worker có tin mới = mốc reset tự nhiên (baseline mới → key claim mới).
+//  (b) ticket building + room không activity (mọi sender) >30' → ⚠️ nhắc
+//      captain checklist (defect A1); dedupe kv/ticket theo baseline room.
+//  (c) preflight Linear tick đầu PHIÊN (sessionId = lúc module tạo — app
+//      restart = phiên mới): fail/throw → ⚠️ đúng 1 lần (claim kv + latch).
+// Fail-safe (ghi chú Captain): livePanes query fail/trả rỗng → coi KHÔNG live
+// — im, không ⚠️ oan. Format tin: '⚠️ [STUCK|IDLE-WARN] <worker> <ticket> im <N> phút'.
+const MIN = 60_000
+
+export function createWatchdog({
+  listWorkers,         // async (room) => [{pane, name, dispatch, hiredAt}] — ended_at IS NULL
+  livePanes,           // async () => Set|[] — pane query fail/rỗng → không ai live
+  lastMessageAt,       // async (room, sender|null) => ms|0 — null = mọi sender
+  listBuildingTickets, // async (room) => [{identifier}] — status='building'
+  listDispatchTickets, // async (room) => [{dispatch, identifier}]
+  warn,                // async (room, text) => void — post ⚠️ vào room
+  kvClaim,             // async (key, value) => boolean — true = claim mới (INSERT OR IGNORE)
+  preflightLinear,     // async () => boolean — `orca linear list --limit 1` ok?
+  now = Date.now,
+  warnMs = 30 * MIN,
+  stuckMs = 45 * MIN,
+  log = () => {},
+}) {
+  // Phiên = life của module instance (activate → app restart = phiên mới).
+  const sessionId = 's' + now()
+  let preflightDone = false
+  const fmtIdle = (idle) => Math.round(idle / MIN)
+
+  const checkTick = async (room) => {
+    const out = { warned: 0 }
+    try {
+      // Rule (c) — tick đầu phiên: preflight Linear (claim kv chống 2 host).
+      if (!preflightDone) {
+        preflightDone = true
+        let ok = false
+        try { ok = await preflightLinear() } catch (e) { log('room #' + room + ' preflight lỗi: ' + ((e && e.message) || e)) }
+        if (!ok) {
+          const key = 'autonomy.watchdog.preflight.' + sessionId
+          if (await kvClaim(key, now())) {
+            await warn(room, '⚠️ [PREFLIGHT] Linear không phản hồi tick đầu phiên — kiểm token/rate limit (báo 1 lần)')
+            out.warned++
+          }
+        }
+      }
+
+      // Rule (a) — worker live im quá lâu. livePanes fail/rỗng → im (fail-safe).
+      let live = null
+      try { live = await livePanes() } catch (e) { log('room #' + room + ' livePanes lỗi: ' + ((e && e.message) || e)) }
+      const liveSet = live && typeof live.has === 'function' ? live : new Set(live || [])
+      if (liveSet.size > 0) {
+        const workers = await listWorkers(room)
+        const tickets = await listDispatchTickets(room)
+        const ticketOf = new Map(tickets.map((t) => [t.dispatch, t.identifier]))
+        for (const w of workers) {
+          if (!w || !liveSet.has(w.pane)) continue
+          const base = (await lastMessageAt(room, w.name)) || w.hiredAt || 0
+          if (!base) continue
+          const idle = now() - base
+          if (idle <= warnMs) continue
+          const phase = idle > stuckMs ? 'STUCK' : 'IDLE-WARN'
+          // Baseline trong key: worker có tin mới → base đổi → key mới claim được (reset).
+          const key = 'autonomy.watchdog.' + room + '.worker.' + w.name + '.' + phase + '.' + base
+          if (!(await kvClaim(key, idle))) continue
+          const ticket = ticketOf.get(w.dispatch) || '-'
+          await warn(room, '⚠️ [' + phase + '] ' + w.name + ' ' + ticket + ' im ' + fmtIdle(idle) + ' phút')
+          out.warned++
+          log('room #' + room + ' watchdog ' + phase + ' worker ' + w.name + ' im ' + fmtIdle(idle) + "'")
+        }
+      }
+
+      // Rule (b) — ticket building + room im hoàn toàn >30' (defect A1).
+      const roomLast = (await lastMessageAt(room, null)) || 0
+      if (roomLast) {
+        const idle = now() - roomLast
+        if (idle > warnMs) {
+          const building = await listBuildingTickets(room)
+          if (building.length) {
+            const ids = building.map((t) => t.identifier).join(', ')
+            const key = 'autonomy.watchdog.' + room + '.roomidle.' + roomLast
+            if (await kvClaim(key, idle)) {
+              await warn(room, '⚠️ [CHECKLIST-A1] room im ' + fmtIdle(idle) + ' phút — ticket ' + ids + ' building, captain chạy checklist')
+              out.warned++
+              log('room #' + room + ' watchdog CHECKLIST-A1 room im ' + fmtIdle(idle) + "'")
+            }
+          }
+        }
+      }
+    } catch (e) {
+      log('room #' + room + ' watchdog lỗi tick: ' + ((e && e.message) || e))
+    }
+    return out
+  }
+  return { checkTick }
+}

@@ -31,6 +31,7 @@ import { readAutonomySettings, writeAutonomySettings } from './lib/autonomy-sett
 import { createAutonomyPoll } from './lib/autonomy-poll.mjs'
 import { createTicketNotifier } from './lib/autonomy-notify.mjs'
 import { createCaptainReprompt } from './lib/captain-reprompt.mjs'
+import { createWatchdog } from './lib/watchdog.mjs'
 import { createLinearSource, catalogStatesAsNames, normalizeCatalog } from './lib/task-source/linear.mjs'
 import { autonomyPolicyText, ticketRoomMessage } from './lib/autonomy-captain.mjs'
 import { pollPrStates, buildPrCommentText } from './lib/autonomy-pr.mjs'
@@ -390,6 +391,57 @@ export default function activate(orca) {
         })
     }),
     log: (m) => orca.log('[reprompt] ' + m),
+  })
+
+  // HOI-23 P1 — watchdog observe-only (CEO duyệt [PLAN] 14/11): ĐỌC workers/
+  // panes/messages + post ⚠️ vào room, KHÔNG mutation (phase 2 mới dispatch/
+  // respawn). Rules: (a) worker live im >30' IDLE-WARN / >45' STUCK (dedupe kv
+  // claim INSERT OR IGNORE — 2 host cùng DB chỉ 1 host post; reset khi worker
+  // có tin mới); (b) ticket building + room im >30' → nhắc captain checklist
+  // (defect A1); (c) preflight Linear tick đầu phiên fail → ⚠️ 1 lần. Guard
+  // room autonomy enabled ở chỗ gọi tick (cùng loop reprompt).
+  const watchdog = createWatchdog({
+    listWorkers: (room) => {
+      let out = []
+      withTeamDb((db) => { out = db.prepare('SELECT pane, name, dispatch, hired_at FROM workers WHERE room = ? AND ended_at IS NULL').all(room).map((r) => ({ pane: r.pane, name: r.name, dispatch: r.dispatch, hiredAt: r.hired_at })) })
+      return out
+    },
+    livePanes,
+    lastMessageAt: (room, sender) => {
+      let at = 0
+      withTeamDb((db) => {
+        const row = sender
+          ? db.prepare('SELECT MAX(ts) AS t FROM messages WHERE room = ? AND sender = ?').get(room, sender)
+          : db.prepare('SELECT MAX(ts) AS t FROM messages WHERE room = ?').get(room)
+        at = (row && row.t) || 0
+      })
+      return at
+    },
+    listBuildingTickets: (room) => {
+      let out = []
+      withTeamDb((db) => { out = db.prepare("SELECT identifier FROM tickets WHERE room = ? AND status = 'building'").all(room) })
+      return out
+    },
+    listDispatchTickets: (room) => {
+      let out = []
+      withTeamDb((db) => { out = db.prepare('SELECT dispatch_id AS dispatch, identifier FROM tickets WHERE room = ? AND dispatch_id IS NOT NULL').all(room) })
+      return out
+    },
+    warn: (room, text) => appendLine({ from: 'system', role: 'system', channel: room, text }).catch(() => {}),
+    kvClaim: (key, value) => {
+      let claimed = false
+      withTeamDb((db) => {
+        const info = db.prepare('INSERT OR IGNORE INTO kv (key, value, updated_at) VALUES (?, ?, ?)')
+          .run(key, String(value), Date.now())
+        claimed = info.changes === 1
+      })
+      return claimed
+    },
+    preflightLinear: () => new Promise((resolve) => {
+      const orcaBinPath = process.env.ORCA_BIN || 'orca'
+      execFileCb(orcaBinPath, ['linear', 'list', '--limit', '1'], { timeout: 20_000, env: orcaCliEnv() }, (e) => resolve(!e))
+    }),
+    log: (m) => orca.log('[watchdog] ' + m),
   })
 
   const consumeOwnerSlot = createOwnerSendGate({ dupWindowMs: 3000 })
@@ -998,6 +1050,9 @@ export default function activate(orca) {
               if (!stAu || stAu.enabled !== true) continue
               const out = await captainReprompt.checkTick(r)
               if (out.injected) orca.log('[reprompt] room #' + r + ' đã inject captain idle → ' + out.pane)
+              // HOI-23 P1 watchdog observe-only — tự dedupe kv, tick 2s là rẻ.
+              const wd = await watchdog.checkTick(r)
+              if (wd.warned) orca.log('[watchdog] room #' + r + ' đã post ' + wd.warned + ' tin ⚠️')
             } catch (e) { orca.log('[reprompt] lỗi room #' + r + ': ' + ((e && e.message) || e)) }
           }
         })().catch(() => {})
