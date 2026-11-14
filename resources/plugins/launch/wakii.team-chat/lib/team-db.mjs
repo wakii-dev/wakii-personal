@@ -142,9 +142,19 @@ ALTER TABLE tickets ADD COLUMN notified INTEGER NOT NULL DEFAULT 0;
 `,
   },
   {
-    // v7 (HOI-43): cột issue_url trên tickets — link issue nguồn cho tin briefing
-    // room (nullable, ticket cũ để null → briefing bỏ dòng link).
+    // v7 (HOI-41 slice 1): cột depends_on trên tickets — dependency graph dạng
+    // TEXT comma-separated identifier ("HOI-40,HOI-42"); ticket blocked tự mở
+    // thành planning khi TẤT CẢ tiền nhiệm done (autonomy-ticket-deps.mjs).
+    // Idempotent qua schema_migrations (chạy đúng 1 lần/DB).
     version: 7,
+    sql: `
+ALTER TABLE tickets ADD COLUMN depends_on TEXT;
+`,
+  },
+  {
+    // v8 (HOI-43): cột issue_url trên tickets — link issue nguồn cho tin briefing
+    // room (nullable, ticket cũ để null → briefing bỏ dòng link).
+    version: 8,
     sql: `
 ALTER TABLE tickets ADD COLUMN issue_url TEXT;
 `,
