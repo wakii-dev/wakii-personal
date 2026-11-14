@@ -10,7 +10,7 @@
 //      <userData>/plugins-data/wakii.team-chat/storage.json CHỈ khi key chưa có
 //      (không đè settings người dùng); storage.json hỏng JSON → fail-loud không ghi đè.
 // Idempotent: chạy 2 lần → lần 2 không đổi gì. Zero-dep (node builtins).
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -84,24 +84,57 @@ export function mergeSampleOnlyIfAbsent(storage, key, sample) {
   return { merged: true, next: { ...storage, [key]: sample } }
 }
 
+// Ghi atomic (HOI-24): tmp cùng thư mục + rename — storage.json không bao giờ
+// ở trạng thái nửa chừng nếu process chết giữa ghi (rename cùng FS = atomic).
+export function writeFileAtomic(file, content) {
+  const tmp = `${file}.tmp-${process.pid}`
+  writeFileSync(tmp, content)
+  renameSync(tmp, file)
+}
+
+// Fallback userData đa platform (HOI-24: cũ chỉ macOS) — khớp convention
+// app.getPath('userData') của Electron theo platform.
+export function defaultUserDataDir({
+  platform = process.platform,
+  env = process.env,
+  home = homedir(),
+  prod = false
+} = {}) {
+  const app = prod ? 'orca' : 'orca-dev'
+  if (platform === 'darwin') {
+    return join(home, 'Library', 'Application Support', app)
+  }
+  if (platform === 'win32') {
+    return join(env.APPDATA || join(home, 'AppData', 'Roaming'), app)
+  }
+  return join(env.XDG_CONFIG_HOME || join(home, '.config'), app)
+}
+
 // ---- Orchestration ----
 
-function parseArgs(argv) {
+export function parseArgs(argv) {
   const args = { room: 'orca', enable: false, prod: false }
+  // HOI-24: flag nhận giá trị — thiếu token kế (undefined hoặc flag khác) →
+  // throw fail-loud thay vì nuốt flag kế làm giá trị.
+  const expectsValue = {
+    '--room': 'room',
+    '--project-id': 'projectId',
+    '--data-dir': 'dataDir',
+    '--cli': 'cli'
+  }
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i]
-    if (a === '--room') {
-      args.room = argv[(i += 1)]
-    } else if (a === '--project-id') {
-      args.projectId = argv[(i += 1)]
+    if (expectsValue[a]) {
+      const v = argv[i + 1]
+      if (v === undefined || v.startsWith('--')) {
+        throw new Error(`flag ${a} thiếu giá trị — dùng: ${a} <giá trị>`)
+      }
+      args[expectsValue[a]] = v
+      i += 1
     } else if (a === '--enable') {
       args.enable = true
-    } else if (a === '--data-dir') {
-      args.dataDir = argv[(i += 1)]
     } else if (a === '--prod') {
       args.prod = true
-    } else if (a === '--cli') {
-      args.cli = argv[(i += 1)]
     } else {
       throw new Error(`flag lạ: ${a}`)
     }
@@ -116,8 +149,7 @@ function resolveUserDataDir(args) {
   if (process.env.ORCA_USER_DATA_PATH) {
     return resolve(process.env.ORCA_USER_DATA_PATH)
   }
-  const appData = join(homedir(), 'Library', 'Application Support')
-  return join(appData, args.prod ? 'orca' : 'orca-dev')
+  return defaultUserDataDir({ prod: args.prod })
 }
 
 function resolveCli(args, env) {
@@ -162,7 +194,7 @@ function deploySettings(userDataDir, args) {
   mkdirSync(dir, { recursive: true })
   if (!existsSync(file)) {
     const sample = buildSampleSettings(args)
-    writeFileSync(file, `${JSON.stringify({ [key]: sample }, null, 2)}\n`)
+    writeFileAtomic(file, `${JSON.stringify({ [key]: sample }, null, 2)}\n`)
     return `tạo mới storage.json + key ${key}`
   }
   const storage = readStorageStrict(readFileSync(file, 'utf8'))
@@ -173,7 +205,7 @@ function deploySettings(userDataDir, args) {
   }
   // Lưu ý last-writer-wins: nếu plugin worker đang chạy và cùng lúc storage.set
   // thì bản ghi sau thắng; mẫu chỉ ghi key mới nên rủi ro thấp.
-  writeFileSync(file, `${JSON.stringify(next, null, 2)}\n`)
+  writeFileAtomic(file, `${JSON.stringify(next, null, 2)}\n`)
   return `merge key ${key} (enabled=${sample.enabled}, projectId ${sample.taskSource.projectId || '(rỗng — điền sau)'})`
 }
 

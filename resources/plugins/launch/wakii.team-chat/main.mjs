@@ -25,11 +25,12 @@ import { claudeRoot, resolveClaudePath } from './lib/claude-root.mjs'
 import { linearState } from './kit/lib/linear-state.mjs'
 import { parseMindmap } from './kit/lib/mindmap-parse.mjs'
 import { createRegistry } from './lib/registry.mjs'
-import { withTeamDb, withTeamDbVal, loadRoomsDb, saveRoomsDb, loadWorkersDb, saveWorkersDb, deleteRoomMessages, ensureRoom, insertMessage, setTeamDbLogger, defaultDbPath, insertTicket, listActiveTickets, listQueuedUnclaimedTickets, stopActiveTickets, claimTicketNotified, claimRoomPolicyPosted, claimTicketStateNotified, listTicketsByStates } from './lib/team-db.mjs'
+import { withTeamDb, withTeamDbVal, loadRoomsDb, saveRoomsDb, loadWorkersDb, saveWorkersDb, deleteRoomMessages, ensureRoom, insertMessage, setTeamDbLogger, defaultDbPath, insertTicket, listActiveTickets, listQueuedUnclaimedTickets, stopActiveTickets, claimTicketNotified, claimRoomPolicyPosted, claimTicketStateNotified, listTicketsByStates, recentPollMessages,
+  savePendingAnnounce, listPendingAnnounces, clearPendingAnnounce } from './lib/team-db.mjs'
 import { createWake, captainSpawnEnv } from './lib/wake.mjs'
 import { readAutonomySettings, writeAutonomySettings } from './lib/autonomy-settings.mjs'
 import { createAutonomyPoll } from './lib/autonomy-poll.mjs'
-import { createTicketNotifier } from './lib/autonomy-notify.mjs'
+import { createTicketNotifier, createPendingAnnouncer } from './lib/autonomy-notify.mjs'
 import { createCaptainReprompt } from './lib/captain-reprompt.mjs'
 import { createWatchdog } from './lib/watchdog.mjs'
 import { createLinearSource, catalogStatesAsNames, normalizeCatalog } from './lib/task-source/linear.mjs'
@@ -312,7 +313,16 @@ export default function activate(orca) {
       if (first) {
         const postTicket = withTeamDbVal((db) => claimTicketNotified(db, first.id), true)
         if (postTicket) {
-          await appendLine({ from: 'system', role: 'system', channel: room, text: ticketRoomMessage(first, { maxConcurrent: s.maxConcurrent }) }).catch(() => {})
+          // HOI-24 cụm 2a: claim-first giữ nguyên (chống race 2 host) — append
+          // fail → kv pending_announce, tick kế retry CHỈ phần append.
+          const text = ticketRoomMessage(first, { maxConcurrent: s.maxConcurrent })
+          const posted = await appendLine({ from: 'system', role: 'system', channel: room, text }).then(() => true, () => false)
+          if (posted) {
+            withTeamDb((db) => clearPendingAnnounce(db, first.id))
+          } else {
+            withTeamDb((db) => savePendingAnnounce(db, first.id, room, text))
+            orca.log('[autonomy] tin 🎟 append fail — pending retry ticket ' + first.id)
+          }
         }
       }
       await wakeCaptainFor(room)
@@ -342,6 +352,17 @@ export default function activate(orca) {
     claimNotified: (ticketId, state) => withTeamDbVal((db) => claimTicketStateNotified(db, ticketId, state), false),
     notify: (n) => orca.host.call('notifications.show', n),
     log: (m) => orca.log('[autonomy-notify] ' + m),
+  })
+
+  // HOI-24 cụm 2a: retry tin 🎟 pending (claim thắng nhưng appendLine fail).
+  // Throttle 60s in-memory — append sống lại thường trong 1', đủ nhanh cho tin
+  // thông báo, không đôn tick 2s làm DB.
+  let lastPendingRetryAt = 0
+  const retryPendingAnnounces = createPendingAnnouncer({
+    listPending: () => withTeamDbVal((db) => listPendingAnnounces(db), []),
+    clearPending: (ticketId) => withTeamDb((db) => clearPendingAnnounce(db, ticketId)),
+    appendLine: (m) => appendLine(m),
+    log: (m) => orca.log('[autonomy-announce] ' + m),
   })
 
   // Phương án A — re-prompt seam (CEO duyệt 14/11): captain claude REPL idle ở
@@ -672,8 +693,8 @@ export default function activate(orca) {
       let auPollMsgs = []
       withTeamDb((db) => {
         auTickets = db.prepare('SELECT id, identifier, title, status, dispatch_id, attempts, last_error FROM tickets WHERE room = ? ORDER BY created_at DESC LIMIT 20').all(r)
-        auPollMsgs = db.prepare("SELECT text, created_at FROM messages WHERE room = ? AND text LIKE '🔄 poll:%' ORDER BY id DESC LIMIT 5")
-          .all(r).map((m) => ({ text: m.text, at: m.created_at }))
+        // Cửa sổ 24h + idx_msg_room_ts — không quét toàn bộ messages mỗi tick 2s.
+        auPollMsgs = recentPollMessages(db, r, { sinceMs: Date.now() - 24 * 60 * 60_000, limit: 5 })
       })
       const auExtras = { tickets: auTickets, polls: auPollMsgs, rateLimit: autonomyPoll.rateLimitOf() }
       const auField = autonomyFieldWithLastPoll(pass && pass.autonomy, autonomyPoll.lastPollAtOf(), auHasSettings ? stAu : null, auExtras)
@@ -1041,6 +1062,11 @@ export default function activate(orca) {
         // HOI-21 mục 8: notify nhắc CEO cho ticket blocked/pr_open — tự throttle
         // bằng dedupe kv (notifyTick mỗi tick 2s là rẻ: 1 query/room enabled).
         void ticketNotifier.notifyTick(roomSet).catch((e) => orca.log('[autonomy-notify] lỗi tick: ' + ((e && e.message) || e)))
+        // HOI-24 cụm 2a: retry tin 🎟 pending — throttle 60s in-memory.
+        if (Date.now() - lastPendingRetryAt >= 60_000) {
+          lastPendingRetryAt = Date.now()
+          void retryPendingAnnounces().catch((e) => orca.log('[autonomy-announce] lỗi tick: ' + ((e && e.message) || e)))
+        }
         // Re-prompt seam (CEO duyệt 14/11): chỉ room autonomy enabled — lỗi 1
         // room không giết room khác. Tick 2s nhưng seam tự throttle kv 5'.
         void (async () => {

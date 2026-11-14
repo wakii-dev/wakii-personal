@@ -10,12 +10,18 @@
 //   4) mergeSampleOnlyIfAbsent: ghi CHỈ khi key chưa có; key đã có → không đổi
 //      bytes (idempotent 2 lần); storage.json hỏng JSON → throw KHÔNG ghi đè.
 import assert from 'node:assert/strict'
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import {
   parseApproveFingerprint,
   nextPluginAttempt,
   buildSampleSettings,
   mergeSampleOnlyIfAbsent,
-  readStorageStrict
+  readStorageStrict,
+  parseArgs,
+  defaultUserDataDir,
+  writeFileAtomic
 } from './team-chat-onboard.mjs'
 
 let passed = 0
@@ -93,6 +99,66 @@ test('mergeSampleOnlyIfAbsent: key đã có → KHÔNG đổi (idempotent)', () 
   const r2 = mergeSampleOnlyIfAbsent(r1.next, key, buildSampleSettings({}))
   assert.equal(r2.merged, false)
   assert.deepEqual(r2.next, existing)
+})
+
+// ---- HOI-24 cụm 5: parseArgs fail-loud, userData đa platform, write atomic ----
+
+test('parseArgs: flag giá trị thiếu → throw fail-loud (không nuốt flag kế làm giá trị)', () => {
+  assert.throws(() => parseArgs(['--room']), /thiếu giá trị/)
+  assert.throws(() => parseArgs(['--room', '--enable']), /thiếu giá trị/)
+  assert.throws(() => parseArgs(['--project-id']), /thiếu giá trị/)
+  assert.throws(() => parseArgs(['--data-dir', '--prod']), /thiếu giá trị/)
+  assert.throws(() => parseArgs(['--cli']), /thiếu giá trị/)
+  // bình thường vẫn parse đúng
+  const a = parseArgs(['--room', 'beta', '--project-id', 'p1', '--enable'])
+  assert.equal(a.room, 'beta')
+  assert.equal(a.projectId, 'p1')
+  assert.equal(a.enable, true)
+})
+
+test('parseArgs: flag lạ vẫn throw như cũ', () => {
+  assert.throws(() => parseArgs(['--biets']), /flag lạ/)
+})
+
+test('defaultUserDataDir: darwin/win32/linux + prod/dev + env override', () => {
+  const H = '/home/x'
+  assert.equal(
+    defaultUserDataDir({ platform: 'darwin', home: H, prod: false }),
+    '/home/x/Library/Application Support/orca-dev'
+  )
+  assert.equal(
+    defaultUserDataDir({ platform: 'darwin', home: H, prod: true }),
+    '/home/x/Library/Application Support/orca'
+  )
+  assert.equal(
+    // join() trên máy POSIX ghép '/' — chỉ quan sát giá trị, không path-separator.
+    defaultUserDataDir({ platform: 'win32', home: H, env: { APPDATA: 'C:\\App\\Roaming' } }),
+    'C:\\App\\Roaming/orca-dev'
+  )
+  assert.equal(
+    defaultUserDataDir({ platform: 'win32', home: H, env: {} }),
+    `${H}/AppData/Roaming/orca-dev`
+  )
+  assert.equal(
+    defaultUserDataDir({ platform: 'linux', home: H, env: { XDG_CONFIG_HOME: '/cfg' } }),
+    '/cfg/orca-dev'
+  )
+  assert.equal(defaultUserDataDir({ platform: 'linux', home: H, env: {} }), `${H}/.config/orca-dev`)
+})
+
+test('writeFileAtomic: ghi đúng bytes, đè file cũ, không để lại file tmp', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'onboard-atomic-'))
+  try {
+    const file = join(dir, 'storage.json')
+    writeFileAtomic(file, '{"a":1}\n')
+    assert.equal(readFileSync(file, 'utf8'), '{"a":1}\n')
+    writeFileAtomic(file, '{"a":2}\n')
+    assert.equal(readFileSync(file, 'utf8'), '{"a":2}\n')
+    const leftovers = readdirSync(dir).filter((f) => f.includes('.tmp-'))
+    assert.deepEqual(leftovers, [])
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 console.log(`\n${passed}/${passed} PASS`)

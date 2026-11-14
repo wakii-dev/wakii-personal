@@ -12,7 +12,9 @@ export function createSecretResolver({ host, env = process.env, log } = {}) {
         const r = await host.call('secrets.get', { key: name })
         if (r && typeof r.value === 'string' && r.value) return r.value
       } catch (e) {
-        if (log) log('[secrets] vault đọc lỗi key=' + name + ': ' + ((e && e.message) || e))
+        // HOI-24: log CHỈ tên key + loại lỗi (e.name) — e.message vault có thể
+        // chứa hint (path/keychain chi tiết). Giá trị token không bao giờ log.
+        if (log) log('[secrets] vault đọc lỗi key=' + name + ': ' + ((e && e.name) || 'Error'))
       }
     }
     const v = envVar ? env[envVar] : undefined

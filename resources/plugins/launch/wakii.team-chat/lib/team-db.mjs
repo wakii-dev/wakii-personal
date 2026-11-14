@@ -10,6 +10,8 @@ import { DatabaseSync } from 'node:sqlite'
 // local → initTeamDb rơi vào ReferenceError) + re-export giữ compat.
 import { resolveDbPath, defaultDbPath } from './claude-root.mjs'
 export { resolveDbPath, defaultDbPath }
+// HOI-24 cụm 2d: kv key dedupe dùng chung nguồn — chống drift key inline.
+import { ticketNotifKey } from './autonomy-notify.mjs'
 
 const MIGRATIONS = [
   {
@@ -224,8 +226,30 @@ export function claimRoomPolicyPosted(db, room) {
 // — kv key qua ticketNotifKey (lib/autonomy-notify.mjs), nguyên tử như policy claim.
 export function claimTicketStateNotified(db, ticketId, state) {
   const res = db.prepare('INSERT OR IGNORE INTO kv (key, value, updated_at) VALUES (?, ?, ?)')
-    .run('autonomy.notif.' + ticketId + '.' + state, '1', Date.now())
+    .run(ticketNotifKey(ticketId, state), '1', Date.now())
   return res.changes > 0
+}
+
+// HOI-24 cụm 2a: pending announce — tin 🎟 claim thắng nhưng appendLine fail →
+// lưu kv để tick kế retry CHỈ phần append (claim không chạy lại, không double-post).
+const PENDING_ANNOUNCE_PREFIX = 'autonomy.pending_announce.'
+
+export function savePendingAnnounce(db, ticketId, room, text) {
+  db.prepare('INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (?, ?, ?)')
+    .run(PENDING_ANNOUNCE_PREFIX + ticketId, JSON.stringify({ room, text }), Date.now())
+}
+
+export function listPendingAnnounces(db) {
+  return db.prepare("SELECT key, value FROM kv WHERE key LIKE ? ORDER BY updated_at")
+    .all(PENDING_ANNOUNCE_PREFIX + '%')
+    .map((r) => {
+      const { room, text } = JSON.parse(r.value)
+      return { ticketId: r.key.slice(PENDING_ANNOUNCE_PREFIX.length), room, text }
+    })
+}
+
+export function clearPendingAnnounce(db, ticketId) {
+  db.prepare('DELETE FROM kv WHERE key = ?').run(PENDING_ANNOUNCE_PREFIX + ticketId)
 }
 
 // HOI-21 mục 8: tickets đang ở các state cần nhắc CEO (blocked, pr_open) — 1 room.
@@ -388,6 +412,18 @@ export function insertMessage(db, m) {
 // Purge room (panel purgeMessages) — xoá đúng room, room khác giữ nguyên.
 export function deleteRoomMessages(db, room) {
   db.prepare('DELETE FROM messages WHERE room = ?').run(room)
+}
+
+// Tin 🔄 poll gần nhất của room (drill-down panel, HOI-24): lọc theo cửa sổ
+// ts thay vì quét toàn bộ messages — idx_msg_room_ts phủ (room, ts).
+export function recentPollMessages(db, room, { sinceMs = 0, limit = 5 } = {}) {
+  return db.prepare("SELECT payload, ts FROM messages WHERE room = ? AND payload LIKE '%🔄 poll:%' AND ts >= ? ORDER BY id DESC LIMIT ?")
+    .all(room, sinceMs, limit)
+    .map((m) => {
+      let text = ''
+      try { text = JSON.parse(m.payload).text ?? '' } catch { text = String(m.payload ?? '') }
+      return { text, at: m.ts }
+    })
 }
 
 // Xoá HOÀN TOÀN room (CEO 10/11): xoá messages + xoá row room — không soft-delete.

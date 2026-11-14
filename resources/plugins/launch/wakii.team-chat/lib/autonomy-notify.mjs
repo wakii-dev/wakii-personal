@@ -10,6 +10,27 @@ export function ticketNotifKey(ticketId, state) {
   return 'autonomy.notif.' + ticketId + '.' + state
 }
 
+// HOI-24 cụm 2a: tin 🎟 mất khi claim thắng rồi appendLine fail — claim-first
+// GIỮ NGUYÊN (chống race 2 host post trùng), append fail → kv pending_announce
+// (team-db.mjs), tick kế retry CHỈ phần append (claim không chạy lại → không
+// double-post). Pending chỉ xóa khi append thành công thật.
+export function createPendingAnnouncer({ listPending, clearPending, appendLine, log = () => {} }) {
+  return async function retryPendingAnnounces() {
+    let pending = []
+    try {
+      pending = await listPending()
+    } catch (e) { log('pending announce đọc lỗi: ' + ((e && e.message) || e)); return }
+    for (const p of pending) {
+      try {
+        await appendLine({ from: 'system', role: 'system', channel: p.room, text: p.text })
+        await clearPending(p.ticketId)
+      } catch (e) {
+        log('retry 🎟 ticket ' + p.ticketId + ' lỗi: ' + ((e && e.message) || e))
+      }
+    }
+  }
+}
+
 // Ruling Captain 14/11: title ticket raw quá dài → truncate 80 ký tự.
 export function truncateTicketTitle(title, max = TICKET_TITLE_MAX) {
   const s = String(title || '')

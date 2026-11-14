@@ -3,11 +3,13 @@
 // KHÔNG đụng DB/storage thật. Hành vi: vault ưu tiên trước env; env fallback;
 // null khi thiếu cả hai; token không bao giờ log hay đi qua storage/settings.
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createSecretResolver } from './secrets.mjs'
 import { createTokenSource } from './token-source.mjs'
+import { initTeamDb, appendMessageDb } from '../team-db.mjs'
 
 const PLUGIN_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
@@ -123,5 +125,47 @@ describe('manifest khai capability secrets:own', () => {
     const manifest = JSON.parse(readFileSync(join(PLUGIN_DIR, 'orca-plugin.json'), 'utf8'))
     const kinds = (manifest.capabilities || []).map((c) => c.kind)
     expect(kinds).toContain('secrets:own')
+  })
+})
+
+describe('HOI-24 cụm 4 — log không lộ hint + spy DB trực tiếp', () => {
+  it('log vault lỗi CHỈ tên key + loại lỗi (e.name), KHÔNG e.message', async () => {
+    const log = []
+    const host = fakeHost({ error: new Error('OS-backed encryption is unavailable: /Users/x/Library/secrets.json.enc') })
+    const r = createSecretResolver({ host, env: {}, log: (m) => log.push(m) })
+    await r.resolveSecret('github.token', { envVar: 'GITHUB_TOKEN' })
+    expect(log).toHaveLength(1)
+    expect(log[0].includes('github.token')).toBe(true)
+    expect(log[0].includes('OS-backed')).toBe(false)
+    expect(log[0].includes('/Users/x')).toBe(false)
+  })
+
+  it('spy team-chat.db trực tiếp — messages + kv sạch token qua đường vault/env/log', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'secrets-spy-'))
+    try {
+      const db = initTeamDb(join(dir, 'team-chat.db'))
+      const log = []
+      const rEnv = createSecretResolver({
+        host: fakeHost({ error: new Error('vault down') }),
+        env: { GITHUB_TOKEN: 'env-super-secret' },
+        log: (m) => log.push(m),
+      })
+      await rEnv.resolveSecret('github.token', { envVar: 'GITHUB_TOKEN' })
+      const rVault = createSecretResolver({
+        host: fakeHost({ value: 'vault-super-secret' }),
+        env: {},
+        log: (m) => log.push(m),
+      })
+      await rVault.resolveSecret('github.token', { envVar: 'GITHUB_TOKEN' })
+      // Mô phỏng pipeline thật: mọi dòng log → tin system trong room (DB).
+      for (const line of log) appendMessageDb(db, { channel: 'orca', worktree: '/wt/orca', from: 'system', role: 'system', text: line, at: 1 })
+      const dump = db.prepare('SELECT payload FROM messages').all().map((r) => r.payload).join('\n')
+        + '\n' + db.prepare('SELECT value FROM kv').all().map((r) => r.value).join('\n')
+      expect(dump.includes('env-super-secret')).toBe(false)
+      expect(dump.includes('vault-super-secret')).toBe(false)
+      db.close()
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 })

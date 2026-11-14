@@ -518,3 +518,134 @@ describe('filterLinearIssues — adapter linear (JSON tĩnh)', () => {
     expect(out.map((i) => i.issueId)).toEqual(['i-10'])
   })
 })
+
+describe('autonomy poll — rate-limit counter nhận diện 429/too many requests (HOI-24)', () => {
+  function rlHarness(err) {
+    const t = { v: 1_700_000_000_000 }
+    return createAutonomyPoll({
+      readSettings: async () => ({
+        enabled: true,
+        taskSource: { kind: 'linear', projectId: 'proj-a', stateIds: ['st-todo'] },
+        maxConcurrent: 1, lastSeenIssueAt: null,
+      }),
+      fetchIssues: async () => { throw err },
+      enqueue: async () => null,
+      countActive: async () => 0,
+      writeSettings: async () => {},
+      wake: async () => {},
+      now: () => t.v,
+      pollIntervalMs: 60_000,
+      log: () => {},
+    })
+  }
+
+  it.each([
+    ['rate[ _-]?limit', new Error('Rate limit exceeded')],
+    ['429 bare', new Error('HTTP 429')],
+    ['too many requests', new Error('Too Many Requests')],
+  ])('lỗi %s → rateLimitOf().count tăng, lastAt = now', async (_label, err) => {
+    const poll = rlHarness(err)
+    await poll.pollTick(['orca'])
+    expect(poll.rateLimitOf().count).toBe(1)
+    expect(poll.rateLimitOf().lastAt).toBe(1_700_000_000_000)
+  })
+
+  it('lỗi không rate-limit (401/db) → count giữ 0', async () => {
+    const poll = rlHarness(new Error('unauthorized 401'))
+    await poll.pollTick(['orca'])
+    expect(poll.rateLimitOf().count).toBe(0)
+  })
+
+  it('fetch thành công → counter reset về 0', async () => {
+    const t = { v: 1_700_000_000_000 }
+    let fail = true
+    const poll = createAutonomyPoll({
+      readSettings: async () => ({
+        enabled: true,
+        taskSource: { kind: 'linear', projectId: 'proj-a', stateIds: ['st-todo'] },
+        maxConcurrent: 1, lastSeenIssueAt: null,
+      }),
+      fetchIssues: async () => { if (fail) throw new Error('HTTP 429'); return [] },
+      enqueue: async () => null,
+      countActive: async () => 0,
+      writeSettings: async () => {},
+      wake: async () => {},
+      now: () => t.v,
+      pollIntervalMs: 60_000,
+      log: () => {},
+    })
+    await poll.pollTick(['orca'])
+    expect(poll.rateLimitOf().count).toBe(1)
+    fail = false
+    t.v += 8 * 60_000
+    await poll.pollTick(['orca'])
+    expect(poll.rateLimitOf().count).toBe(0)
+  })
+})
+
+describe('autonomy poll — nợ P2 HOI-24 (budget + re-wake)', () => {
+  const twoRoomSettings = {
+    orca: {
+      enabled: true,
+      taskSource: { kind: 'linear', projectId: 'proj-a', stateIds: ['st-todo'] },
+      maxConcurrent: 4, lastSeenIssueAt: null,
+    },
+    beta: {
+      enabled: true,
+      taskSource: { kind: 'linear', projectId: 'proj-b', stateIds: ['st-todo'] },
+      maxConcurrent: 2, lastSeenIssueAt: null,
+    },
+  }
+  const fetchByRoom = async ({ taskSource, updatedSince }) =>
+    filterLinearIssues(STATIC_LINEAR_JSON.result.issues, {
+      projectId: taskSource.projectId, stateIds: taskSource.stateIds, updatedSince,
+    })
+
+  it('lỗi đếm ngân sách ở 1 room → fail-open, room còn lại vẫn fetch (không skip nhầm do count partial)', async () => {
+    let countCalls = 0
+    const h = makeHarness({
+      settingsByRoom: twoRoomSettings,
+      fetchIssues: fetchByRoom,
+      countActive: async (room) => {
+        countCalls++
+        if (room === 'beta') throw new Error('db busy')
+        return 3 // orca 3/4 — beta không đếm được → ngân sách toàn cục UNKNOWN
+      },
+    })
+    await h.poll.pollTick(['orca', 'beta'])
+    expect(h.calls.logs.some((l) => l.includes('lỗi đếm ngân sách toàn cục'))).toBe(true)
+    // orca fetch bình thường; beta bị skip per-room (countActive throw trong room loop)
+    // NHƯNG orca phải thấy ngân sách UNKNOWN → không bị chặn bởi con số partial.
+    expect(h.calls.enqueued.some((t) => t.room === 'orca')).toBe(true)
+  })
+
+  it('skip do hết ngân sách toàn cục → re-wake queued trước khi bỏ qua (chống đói)', async () => {
+    const h = makeHarness({
+      settingsByRoom: twoRoomSettings,
+      fetchIssues: fetchByRoom,
+      countActive: async (room) => (room === 'orca' ? 2 : 0),
+      listQueuedUnclaimed: async (room) => (room === 'beta'
+        ? [{ id: 'tk-q', identifier: 'HOI-30', status: 'queued' }]
+        : []),
+    })
+    await h.poll.pollTick(['orca', 'beta'])
+    // orca 2/4, beta 0 → tổng 2 < globalMax... beta fetch bình thường.
+    // Kịch bản hết ngân sách: orca 2/2-max, beta 0/2 → globalMax = 2, tổng = 2.
+    const h2 = makeHarness({
+      settingsByRoom: {
+        orca: { ...twoRoomSettings.orca, maxConcurrent: 2 },
+        beta: twoRoomSettings.beta,
+      },
+      fetchIssues: fetchByRoom,
+      countActive: async (room) => (room === 'orca' ? 2 : 0),
+      listQueuedUnclaimed: async (room) => (room === 'beta'
+        ? [{ id: 'tk-q', identifier: 'HOI-30', status: 'queued' }]
+        : []),
+    })
+    await h2.poll.pollTick(['orca', 'beta'])
+    expect(h2.calls.logs.some((l) => l.includes('hết ngân sách toàn cục'))).toBe(true)
+    expect(h2.calls.enqueued.some((t) => t.room === 'beta')).toBe(false)
+    expect(h2.calls.wake).toContain('beta') // queued không bị bỏ đói
+    expect(h2.calls.wakeTickets.find((ts) => ts.some((t) => t.id === 'tk-q'))).toBeTruthy()
+  })
+})

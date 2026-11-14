@@ -3,7 +3,7 @@
 // Hành vi: dedupe kv 1 lần/ticket/state (không spam), room enabled lọc TRƯỚC
 // khi quét (tắt autonomy = im), show throw không giết tick + KHÔNG retry.
 import { describe, expect, it } from 'vitest'
-import { createTicketNotifier, ticketNotifKey, ticketNotifPayload } from './autonomy-notify.mjs'
+import { createTicketNotifier, createPendingAnnouncer, ticketNotifKey, ticketNotifPayload } from './autonomy-notify.mjs'
 
 function makeHarness({ settings = {}, tickets = [], claimState = new Set(), notifyThrows = false } = {}) {
   const calls = { settingsReads: [], scans: [], claims: [], shown: [], logs: [] }
@@ -126,5 +126,64 @@ describe('HOI-21 mục 8 — createTicketNotifier', () => {
 
   it('key kv đúng format autonomy.notif.<ticketId>.<state>', () => {
     expect(ticketNotifKey('t-9', 'blocked')).toBe('autonomy.notif.t-9.blocked')
+  })
+})
+
+describe('HOI-24 cụm 2a — createPendingAnnouncer (retry 🎟 không double-post)', () => {
+  function paHarness({ pendings = [], appendThrows = 0 } = {}) {
+    const calls = { appends: [], cleared: [], logs: [] }
+    let throws = appendThrows
+    let store = [...pendings]
+    const pa = createPendingAnnouncer({
+      listPending: async () => store,
+      clearPending: async (ticketId) => {
+        calls.cleared.push(ticketId)
+        store = store.filter((p) => p.ticketId !== ticketId)
+      },
+      appendLine: async (m) => {
+        if (throws > 0) { throws--; throw new Error('append dead') }
+        calls.appends.push(m)
+      },
+      log: (msg) => calls.logs.push(msg),
+    })
+    return { pa, calls }
+  }
+
+  it('append fail → pending giữ nguyên + log; retry lần kế append OK → clear đúng 1 lần', async () => {
+    const h = paHarness({
+      pendings: [{ ticketId: 'tk-1', room: 'orca', text: '🎟 WAK-1' }],
+      appendThrows: 1,
+    })
+    await h.pa()
+    expect(h.calls.appends).toHaveLength(0)
+    expect(h.calls.cleared).toHaveLength(0)
+    expect(h.calls.logs.some((l) => l.includes('tk-1'))).toBe(true)
+    await h.pa() // tick kế — append sống lại
+    expect(h.calls.appends).toEqual([{ from: 'system', role: 'system', channel: 'orca', text: '🎟 WAK-1' }])
+    expect(h.calls.cleared).toEqual(['tk-1'])
+  })
+
+  it('nhiều pending — 1 cái fail không chặn cái khác; thành công không append trùng', async () => {
+    const h = paHarness({
+      pendings: [
+        { ticketId: 'tk-1', room: 'orca', text: '🎟 1' },
+        { ticketId: 'tk-2', room: 'beta', text: '🎟 2' },
+      ],
+      appendThrows: 1,
+    })
+    await h.pa()
+    await h.pa()
+    expect(h.calls.appends.map((m) => m.text)).toEqual(['🎟 2', '🎟 1'])
+    expect(h.calls.cleared.sort()).toEqual(['tk-1', 'tk-2'])
+  })
+
+  it('listPending lỗi → không giết tick, không append', async () => {
+    const pa = createPendingAnnouncer({
+      listPending: async () => { throw new Error('db dead') },
+      clearPending: async () => {},
+      appendLine: async () => {},
+      log: () => {},
+    })
+    await expect(pa()).resolves.toBeUndefined()
   })
 })

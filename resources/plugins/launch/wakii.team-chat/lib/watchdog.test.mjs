@@ -241,3 +241,49 @@ describe('watchdog rule (c) — preflight Linear tick đầu phiên', () => {
     expect(warns).toHaveLength(1)
   })
 })
+
+describe('HOI-24 cụm 3 — boundary exact 30/45 phút (pin strict >)', () => {
+  it('idle == warnMs (30 phút đúng) → CHƯA warn (spec: im QUÁ 30)', async () => {
+    const h = makeHarness()
+    h.advance(30 * MIN)
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(0)
+    expect(h.calls.warns).toHaveLength(0)
+  })
+
+  it('idle == warnMs + 1ms → IDLE-WARN', async () => {
+    const h = makeHarness()
+    h.advance(30 * MIN + 1)
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(1)
+    expect(h.calls.warns[0].text).toContain('[IDLE-WARN]')
+  })
+
+  it('idle == stuckMs (45 phút đúng) → vẫn IDLE-WARN (spec: STUCK phải QUÁ 45)', async () => {
+    const h = makeHarness()
+    h.advance(45 * MIN)
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(1)
+    expect(h.calls.warns[0].text).toContain('[IDLE-WARN]')
+    expect(h.calls.warns[0].text).not.toContain('[STUCK]')
+  })
+
+  it('idle == stuckMs + 1ms → STUCK', async () => {
+    const h = makeHarness()
+    h.advance(45 * MIN + 1)
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(1)
+    expect(h.calls.warns[0].text).toContain('[STUCK]')
+  })
+
+  it('rule (b) room idle == warnMs đúng → chưa nhắc checklist; +1ms → nhắc (cùng tick rule (a) cũng fire)', async () => {
+    const h = makeHarness({ building: [{ identifier: 'HOI-23' }], smithMsgAt: T0, roomMsgAt: T0 })
+    h.advance(30 * MIN)
+    let out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(0)
+    h.advance(1)
+    out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(2) // IDLE-WARN smith + CHECKLIST-A1 cùng vượt ngưỡng
+    expect(h.calls.warns.some((w) => w.text.includes('[CHECKLIST-A1]'))).toBe(true)
+  })
+})

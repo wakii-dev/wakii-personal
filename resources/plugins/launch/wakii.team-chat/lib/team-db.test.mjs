@@ -7,10 +7,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { initTeamDb, resolveDbPath, tailMessages, takeCommands, upsertWorker,
-  insertMessage, upsertRoom, deleteRoomMessages, deleteWorker,
+  insertMessage, upsertRoom, deleteRoomMessages, deleteWorker, recentPollMessages,
   syncRoomsFromJson, syncWorkersFromJson, insertEvent, appendLedger, enqueueCommand,
   appendMessageDb, readTailDb, readOlderDb, upsertRoomFull, saveRoomsDb, loadRoomsDb,
-  saveWorkersDb, loadWorkersDb, withTeamDb, withTeamDbVal, ensureRoom, upsertWorkerFull } from './team-db.mjs'
+  saveWorkersDb, loadWorkersDb, withTeamDb, withTeamDbVal, ensureRoom, upsertWorkerFull,
+  savePendingAnnounce, listPendingAnnounces, clearPendingAnnounce, claimTicketStateNotified } from './team-db.mjs'
+import { ticketNotifKey } from './autonomy-notify.mjs'
 
 let dir
 
@@ -326,6 +328,75 @@ describe('DB-only seams', () => {
     const cols = db.prepare('PRAGMA table_info(workers)').all().map((c) => c.name)
     expect(cols).toContain('ended_at')
     expect(cols).toContain('meta')
+    db.close()
+  })
+})
+
+describe('recentPollMessages — tin 🔄 poll lọc theo ts (HOI-24)', () => {
+  function seedPoll(db, text, ts, room = 'orca') {
+    upsertRoom(db, { id: room, status: 'open' })
+    db.prepare('INSERT INTO messages (room, sender, role, kind, payload, ts) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(room, 'system', 'system', 'text', JSON.stringify({ text }), ts)
+  }
+
+  it('chỉ trả tin 🔄 poll trong cửa sổ ts, mới nhất trước, decode payload', () => {
+    const db = initTeamDb(join(dir, 'poll-msgs.db'))
+    seedPoll(db, '🔄 poll: linear 2 ticket mới', 1000) // trước cửa sổ → loại
+    seedPoll(db, '🔄 poll: linear 0 mới', 5000)
+    seedPoll(db, '🔄 poll: linear 1 mới', 6000)
+    seedPoll(db, 'chatter thường', 7000) // không phải poll → loại
+    const out = recentPollMessages(db, 'orca', { sinceMs: 3000, limit: 5 })
+    expect(out.map((m) => m.text)).toEqual(['🔄 poll: linear 1 mới', '🔄 poll: linear 0 mới'])
+    expect(out[0].at).toBe(6000)
+    db.close()
+  })
+
+  it('limit cap đúng số dòng + room khác không lọt', () => {
+    const db = initTeamDb(join(dir, 'poll-msgs-2.db'))
+    for (let i = 1; i <= 4; i++) seedPoll(db, '🔄 poll: lần ' + i, 1000 + i)
+    seedPoll(db, '🔄 poll: room khác', 9000, 'beta')
+    const out = recentPollMessages(db, 'orca', { sinceMs: 0, limit: 2 })
+    expect(out).toHaveLength(2)
+    expect(out.map((m) => m.text)).toEqual(['🔄 poll: lần 4', '🔄 poll: lần 3'])
+    db.close()
+  })
+
+  it('không có tin khớp → mảng rỗng (không throw)', () => {
+    const db = initTeamDb(join(dir, 'poll-msgs-3.db'))
+    expect(recentPollMessages(db, 'orca', { sinceMs: 0, limit: 5 })).toEqual([])
+    db.close()
+  })
+})
+
+describe('pending announce kv — tin 🎟 append fail retry (HOI-24)', () => {
+  it('save → list (decode JSON, ticketId từ key) → clear → list rỗng', () => {
+    const db = initTeamDb(join(dir, 'pending-announce.db'))
+    savePendingAnnounce(db, 'tk-1', 'orca', '🎟 ticket WAK-1 vào room')
+    savePendingAnnounce(db, 'tk-2', 'beta', '🎟 ticket WAK-2 vào room')
+    const out = listPendingAnnounces(db)
+    expect(out).toEqual([
+      { ticketId: 'tk-1', room: 'orca', text: '🎟 ticket WAK-1 vào room' },
+      { ticketId: 'tk-2', room: 'beta', text: '🎟 ticket WAK-2 vào room' },
+    ])
+    clearPendingAnnounce(db, 'tk-1')
+    expect(listPendingAnnounces(db).map((p) => p.ticketId)).toEqual(['tk-2'])
+    db.close()
+  })
+
+  it('save đè pending cũ cùng ticket (INSERT OR REPLACE) — không tích đống', () => {
+    const db = initTeamDb(join(dir, 'pending-announce-2.db'))
+    savePendingAnnounce(db, 'tk-1', 'orca', 'text cũ')
+    savePendingAnnounce(db, 'tk-1', 'orca', 'text mới')
+    expect(listPendingAnnounces(db)).toHaveLength(1)
+    expect(listPendingAnnounces(db)[0].text).toBe('text mới')
+    db.close()
+  })
+
+  it('claimTicketStateNotified ghi kv key ĐÚNG ticketNotifKey (chống drift HOI-24)', () => {
+    const db = initTeamDb(join(dir, 'notif-key.db'))
+    expect(claimTicketStateNotified(db, 'tk-9', 'blocked')).toBe(true)
+    expect(db.prepare('SELECT value FROM kv WHERE key = ?').get(ticketNotifKey('tk-9', 'blocked')).value).toBe('1')
+    expect(claimTicketStateNotified(db, 'tk-9', 'blocked')).toBe(false) // claim lần 2 → false
     db.close()
   })
 })

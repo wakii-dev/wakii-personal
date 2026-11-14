@@ -30,7 +30,20 @@ export function createAutonomyPoll({
   // 7' GIỮ NGUYÊN — không retry dồn dập (chỉ quan sát, không điều khiển).
   let rlCount = 0
   let rlLastAt = 0
-  const isRateLimitError = (e) => /rate[ _-]?limit/i.test((e && e.message) || String(e || ''))
+  const isRateLimitError = (e) => /rate[ _-]?limit|too many requests|\b429\b/i.test((e && e.message) || String(e || ''))
+  // Re-wake (ruling CEO 14/11, HOI-24 mở rộng): room không hút được ticket mới
+  // (đầy per-room hoặc hết ngân sách toàn cục) → queued chưa nhận vẫn phải được
+  // captain nhặt. Chỉ chạy ở tick fetch thật → không lặp.
+  const rewakeQueued = async (room) => {
+    if (!listQueuedUnclaimed) return
+    try {
+      const unclaimed = await listQueuedUnclaimed(room)
+      if (unclaimed.length > 0) {
+        log('[autonomy] room #' + room + ' còn ' + unclaimed.length + ' ticket queued chưa nhận — wake lại captain')
+        await wake(room, unclaimed)
+      }
+    } catch (e) { log('[autonomy] re-wake lỗi: ' + ((e && e.message) || e)) }
+  }
   const pollTick = async (rooms, signals = {}) => {
     const roomList = [...(rooms || [])]
     if (!roomList.length) return { fetched: 0, newTickets: 0 }
@@ -54,12 +67,16 @@ export function createAutonomyPoll({
     // maxConcurrent của các room enabled. 1 room → đúng ngân sách per-room cũ.
     let globalActive = 0
     let globalMax = 0
+    let globalBudgetKnown = true
     try {
       for (const a of active) {
         globalActive += await countActive(a.room)
         globalMax = Math.max(globalMax, a.settings.maxConcurrent || 0)
       }
     } catch (e) {
+      // HOI-24: count partial → ngân sách UNKNOWN, không dùng số dở để chặn
+      // (fail-open giữ semantic đã duyệt HOI-21 mục 5).
+      globalBudgetKnown = false
       log('[autonomy] queue: lỗi đếm ngân sách toàn cục: ' + ((e && e.message) || e))
     }
     let totalFetched = 0
@@ -72,20 +89,15 @@ export function createAutonomyPoll({
           // Re-wake (ruling CEO 14/11): queued chưa có người nhận phải được captain
           // nhặt — không thì room kẹt vĩnh viễn (fetch bị chặn, wake cũ chỉ chạy
           // với ticket MỚI). Chỉ chạy ở tick fetch thật (throttle 7') → không lặp.
-          if (listQueuedUnclaimed) {
-            try {
-              const unclaimed = await listQueuedUnclaimed(room)
-              if (unclaimed.length > 0) {
-                log('[autonomy] room #' + room + ' đầy nhưng còn ' + unclaimed.length + ' ticket queued chưa nhận — wake lại captain')
-                await wake(room, unclaimed)
-              }
-            } catch (e) { log('[autonomy] re-wake lỗi: ' + ((e && e.message) || e)) }
-          }
+          await rewakeQueued(room)
           log('[autonomy] room #' + room + ' đầy (' + activeN + '/' + settings.maxConcurrent + ' active) — bỏ qua tick này')
           continue
         }
         // Ngân sách toàn cục hết → room này skip lần đó (không ticket mới).
-        if (globalMax > 0 && globalActive >= globalMax) {
+        // HOI-24: trước khi skip, re-wake queued — ticket queued không bị bỏ đói
+        // chỉ vì ngân sách toàn cục đầy (cùng ruling CEO 14/11 với room-full).
+        if (globalBudgetKnown && globalMax > 0 && globalActive >= globalMax) {
+          await rewakeQueued(room)
           log('[autonomy] queue: hết ngân sách toàn cục (' + globalActive + '/' + globalMax + ' đang chạy)')
           continue
         }
