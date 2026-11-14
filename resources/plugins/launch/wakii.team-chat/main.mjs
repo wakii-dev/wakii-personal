@@ -38,6 +38,7 @@ import { createWatchdog, mergeOrchestrationWorkers } from './lib/watchdog.mjs'
 import { createCaptainRespawn, encodeCwdProject } from './lib/captain-respawn.mjs'
 import { createLinearSource, catalogStatesAsNames, normalizeCatalog } from './lib/task-source/linear.mjs'
 import { autonomyPolicyText, ticketRoomMessage, autonomyBriefRules, isKillSwitchMessage } from './lib/autonomy-captain.mjs'
+import { projectTechBlock } from './lib/project-tech.mjs'
 import { pollPrStates, buildPrCommentText } from './lib/autonomy-pr.mjs'
 import { createSupervisor } from './lib/supervisor.mjs'
 import { createRouter } from './lib/router.mjs'
@@ -640,7 +641,9 @@ export default function activate(orca) {
       // HOI-26 AUTONOMY MODE — gate lớn/nhỏ + fence + kill switch (brief là
       // kênh hiện hành; POLICY room post 1 lần nên không thấy bản mới).
       autonomyBriefRules(),
-    ].join(' ')
+      // HOI-40 — captain mới nạp trạng thái kỹ thuật theo project (docs/knowledge/*-tech.md của cwd).
+      projectTechBlock(cwd),
+    ].filter(Boolean).join(' ')
     // Job nền dài LUÔN bọc caffeinate -is (darwin) — idle sleep đóng băng job.
     const { cmd, args } = buildCronSpawnCommand(resolveClaudeBin(), ['-p', prompt, '--dangerously-skip-permissions'])
     // Fix ngâm queue 15/11: child exit → nhả kv in-flight NGAY (owner check —
