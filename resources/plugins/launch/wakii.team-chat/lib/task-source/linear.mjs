@@ -7,6 +7,7 @@
 // state.id nếu API trả). Lỗi spawn/JSON → throw — poll loop (autonomy-poll.mjs)
 // bắt và skip tick, KHÔNG crash.
 import { execFile } from 'node:child_process'
+import { orcaCliEnv } from '../orca-cli-bin.mjs'
 
 export const LINEAR_KIND = 'linear'
 
@@ -41,7 +42,7 @@ export function filterLinearIssues(issues, { projectId, stateIds, updatedSince }
 function defaultRunList() {
   return new Promise((resolve, reject) => {
     execFile(process.env.ORCA_BIN || 'orca', ['linear', 'list', '--filter', 'all', '--limit', '250', '--json'],
-      { encoding: 'utf8', timeout: 20_000 },
+      { encoding: 'utf8', timeout: 20_000, env: orcaCliEnv() },
       (e, stdout, stderr) => {
         if (e) return reject(new Error('orca linear list fail: ' + (String(stderr || '').trim().split('\n').filter(Boolean).pop() || e.message)))
         try {
@@ -58,7 +59,7 @@ function defaultRunList() {
 function defaultRunComment(id, text) {
   return new Promise((resolve, reject) => {
     execFile(process.env.ORCA_BIN || 'orca', ['linear', 'comment', 'add', id, text],
-      { encoding: 'utf8', timeout: 20_000 },
+      { encoding: 'utf8', timeout: 20_000, env: orcaCliEnv() },
       (e, stdout, stderr) => {
         if (e) return reject(new Error('orca linear comment add fail: ' + (String(stderr || '').trim().split('\n').filter(Boolean).pop() || e.message)))
         resolve(stdout)
@@ -69,7 +70,7 @@ function defaultRunComment(id, text) {
 function defaultRunProjectList() {
   return new Promise((resolve, reject) => {
     execFile(process.env.ORCA_BIN || 'orca', ['linear', 'project', 'list', '--json'],
-      { encoding: 'utf8', timeout: 20_000 },
+      { encoding: 'utf8', timeout: 20_000, env: orcaCliEnv() },
       (e, stdout, stderr) => {
         if (e) return reject(new Error('orca linear project list fail: ' + (String(stderr || '').trim().split('\n').filter(Boolean).pop() || e.message)))
         try {
@@ -84,7 +85,7 @@ function defaultRunProjectList() {
 function defaultRunTeamStates(teamKey) {
   return new Promise((resolve, reject) => {
     execFile(process.env.ORCA_BIN || 'orca', ['linear', 'team', 'states', '--json', '--team', String(teamKey)],
-      { encoding: 'utf8', timeout: 20_000 },
+      { encoding: 'utf8', timeout: 20_000, env: orcaCliEnv() },
       (e, stdout, stderr) => {
         if (e) return reject(new Error('orca linear team states fail: ' + (String(stderr || '').trim().split('\n').filter(Boolean).pop() || e.message)))
         try {
