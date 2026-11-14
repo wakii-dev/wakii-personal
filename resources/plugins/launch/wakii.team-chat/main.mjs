@@ -506,6 +506,39 @@ export default function activate(orca) {
       const s = await readAutonomySettings(orca.host, room)
       return Number.isFinite(s.stallMs) && s.stallMs >= 60_000 ? s.stallMs : 45 * 60_000
     },
+    // HOI-30 — ACTION seams (DONE hộ + respawn worker pane chết). Evidence-
+    // only: orchestration state là bằng chứng; mọi hành động post room (lib
+    // compose text, đây chỉ SQL/CLI). orchWorkers chỉ bị gọi khi có ticket
+    // actionable (lib gate) — không đắt thêm tick thường.
+    orchWorkers: (_room) => new Promise((res) => {
+      execFileCb(orcaBin(), ['orchestration', 'worker-list', '--json'], { timeout: 15000, env: orcaCliEnv() }, (e, o) => {
+        if (e) return res([])
+        try { res(JSON.parse(o).result.workers || []) } catch { res([]) }
+      })
+    }),
+    actDone: async (room, text, ticket) => {
+      await appendLine({ from: 'system', role: 'system', channel: room, text })
+      withTeamDb((db) => {
+        db.prepare("UPDATE tickets SET status = 'review', updated_at = ? WHERE id = ? AND status = 'building'")
+          .run(Date.now(), ticket.id)
+      })
+    },
+    respawnWorker: (_room, _ticket, w) => new Promise((res) => {
+      execFileCb(orcaBin(), ['orchestration', 'worker-show', '--dispatch', w.dispatchId, '--json'], { timeout: 15000, env: orcaCliEnv() }, (eShow, oShow) => {
+        let runId = ''
+        if (!eShow && oShow) { try { runId = JSON.parse(oShow).result.runId || '' } catch { /* JSON hỏng */ } }
+        if (!runId) return res({ ok: false, detail: 'worker-show không có runId (dispatch rác/hết hạn)' })
+        execFileCb(orcaBin(), ['orchestration', 'worker-start', '--retry-of', w.dispatchId, '--run', runId, '--json'], { timeout: 60000, env: orcaCliEnv() }, (eStart, oStart) => {
+          if (eStart && !oStart) return res({ ok: false, detail: 'worker-start exec fail: ' + (eStart.message || eStart) })
+          let started = null
+          try { started = JSON.parse(oStart) } catch { return res({ ok: false, detail: 'worker-start JSON hỏng' }) }
+          if (!started || started.ok !== true) {
+            return res({ ok: false, detail: (started && started.error && started.error.message) || 'worker-start từ chối' })
+          }
+          res({ ok: true, detail: (started.result && (started.result.dispatchId || started.result.terminal)) || '' })
+        })
+      })
+    }),
     listDispatchTickets: (room) => {
       let out = []
       withTeamDb((db) => { out = db.prepare('SELECT dispatch_id AS dispatch, identifier FROM tickets WHERE room = ? AND dispatch_id IS NOT NULL').all(room) })
@@ -1394,8 +1427,11 @@ export default function activate(orca) {
               const out = await captainReprompt.checkTick(r)
               if (out.injected) orca.log('[reprompt] room #' + r + ' đã inject captain idle → ' + out.pane)
               // HOI-23 P1 watchdog observe-only — tự dedupe kv, tick 2s là rẻ.
+              // HOI-30: rules (e)/(f) ACTION (DONE hộ + respawn) — acted đếm
+              // hành động đã làm (từng tin đều post room minh bạch).
               const wd = await watchdog.checkTick(r)
               if (wd.warned) orca.log('[watchdog] room #' + r + ' đã post ' + wd.warned + ' tin ⚠️')
+              if (wd.acted) orca.log('[watchdog] room #' + r + ' đã HÀNH ĐỘNG ' + wd.acted + ' lần (DONE hộ/respawn)')
               // HOI-25 slice 1 headless cron loop — throttle 7'/room trong lib,
               // tick 2s gọi mỗi vòng là rẻ; lỗi 1 room không giết room khác.
               const cr = await autonomyCronLoop.cronTick(r)
