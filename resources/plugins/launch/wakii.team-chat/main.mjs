@@ -25,10 +25,11 @@ import { claudeRoot, resolveClaudePath } from './lib/claude-root.mjs'
 import { linearState } from './kit/lib/linear-state.mjs'
 import { parseMindmap } from './kit/lib/mindmap-parse.mjs'
 import { createRegistry } from './lib/registry.mjs'
-import { withTeamDb, withTeamDbVal, loadRoomsDb, saveRoomsDb, loadWorkersDb, saveWorkersDb, deleteRoomMessages, ensureRoom, insertMessage, setTeamDbLogger, defaultDbPath, insertTicket, listActiveTickets, listQueuedUnclaimedTickets, stopActiveTickets, claimTicketNotified, claimRoomPolicyPosted } from './lib/team-db.mjs'
+import { withTeamDb, withTeamDbVal, loadRoomsDb, saveRoomsDb, loadWorkersDb, saveWorkersDb, deleteRoomMessages, ensureRoom, insertMessage, setTeamDbLogger, defaultDbPath, insertTicket, listActiveTickets, listQueuedUnclaimedTickets, stopActiveTickets, claimTicketNotified, claimRoomPolicyPosted, claimTicketStateNotified, listTicketsByStates } from './lib/team-db.mjs'
 import { createWake, captainSpawnEnv } from './lib/wake.mjs'
 import { readAutonomySettings, writeAutonomySettings } from './lib/autonomy-settings.mjs'
 import { createAutonomyPoll } from './lib/autonomy-poll.mjs'
+import { createTicketNotifier } from './lib/autonomy-notify.mjs'
 import { createCaptainReprompt } from './lib/captain-reprompt.mjs'
 import { createLinearSource, catalogStatesAsNames, normalizeCatalog } from './lib/task-source/linear.mjs'
 import { autonomyPolicyText, ticketRoomMessage } from './lib/autonomy-captain.mjs'
@@ -329,6 +330,17 @@ export default function activate(orca) {
       return out
     },
     log: (m) => orca.log('[autonomy] ' + m),
+  })
+
+  // HOI-21 mục 8: ticket blocked/pr_open → notification hệ thống nhắc CEO
+  // (seam notifications.show có sẵn; dedupe kv 1 lần/ticket/state — claim trước
+  // show, show lỗi vẫn giữ claim KHÔNG retry; chỉ room autonomy enabled).
+  const ticketNotifier = createTicketNotifier({
+    readSettings: (room) => readAutonomySettings(orca.host, room),
+    listTicketsByState: (room, states) => withTeamDbVal((db) => listTicketsByStates(db, room, states), []),
+    claimNotified: (ticketId, state) => withTeamDbVal((db) => claimTicketStateNotified(db, ticketId, state), false),
+    notify: (n) => orca.host.call('notifications.show', n),
+    log: (m) => orca.log('[autonomy-notify] ' + m),
   })
 
   // Phương án A — re-prompt seam (CEO duyệt 14/11): captain claude REPL idle ở
@@ -974,6 +986,9 @@ export default function activate(orca) {
         // gọi — force đưa thẳng vào tick này, key đọc 1 lần rồi clear.
         const force = await consumeAutonomySignals()
         void autonomyPoll.pollTick(roomSet, { force }).catch((e) => orca.log('[autonomy] lỗi tick: ' + ((e && e.message) || e)))
+        // HOI-21 mục 8: notify nhắc CEO cho ticket blocked/pr_open — tự throttle
+        // bằng dedupe kv (notifyTick mỗi tick 2s là rẻ: 1 query/room enabled).
+        void ticketNotifier.notifyTick(roomSet).catch((e) => orca.log('[autonomy-notify] lỗi tick: ' + ((e && e.message) || e)))
         // Re-prompt seam (CEO duyệt 14/11): chỉ room autonomy enabled — lỗi 1
         // room không giết room khác. Tick 2s nhưng seam tự throttle kv 5'.
         void (async () => {

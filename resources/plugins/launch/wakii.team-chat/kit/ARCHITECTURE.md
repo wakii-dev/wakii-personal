@@ -15,6 +15,8 @@ Logic domain sống trong `lib/*.mjs` — bảng layer dưới là NGUỒN SỰ 
 | L0 | `lib/story-prompts.mjs` | story launch prompt builders | directives.json |
 | L0 | `lib/autonomy-settings.mjs` | settings AUTONOMY per-room (storage key team.chat.autonomy.*) + normalize/clamp | (không deps nội bộ) |
 | L0 | `lib/autonomy-poll.mjs` | poll loop task source (throttle 7', dedupe enqueue, wake 1 lần) — seams inject | (không deps nội bộ) |
+| L0 | `lib/autonomy-notify.mjs` | HOI-21 mục 8: notification hệ thống nhắc CEO cho ticket blocked/pr_open (dedupe kv 1 lần/ticket/state) — seams inject | (không deps nội bộ) |
+| L0 | `lib/captain-reprompt.mjs` | re-prompt seam: captain idle >5' → inject prompt tiếp tục (kv chống spam) | (không deps nội bộ) |
 | L2 | `lib/autonomy-captain.mjs` | policy [PLAN] tự duyệt + tin room ticket/blocked + recordDispatchFail attempts→blocked | team-db |
 | L2 | `lib/autonomy-pr.mjs` | PR pipeline: review→pr_open + pr_url, fail-safe blocked, giám sát merged→done (KHÔNG auto-merge) | team-db |
 | L0 | `lib/setup-workspace-symlinks.mjs` | symlink workspace cho room | (không deps nội bộ) |

@@ -245,3 +245,33 @@ describe('listQueuedUnclaimedTickets — seam re-wake', () => {
     expect(mod.listQueuedUnclaimedTickets(db, 'room-trống')).toEqual([])
   })
 })
+
+// HOI-21 mục 8: claim notification hệ thống 1 lần/ticket/state + quét theo states.
+describe('claimTicketStateNotified + listTicketsByStates — mục 8', () => {
+  it('claim 2 lần → true rồi false (kv INSERT OR IGNORE nguyên tử)', () => {
+    mod.ensureRoom(db, 'r8', '/wt/r8')
+    const t = mod.insertTicket(db, { room: 'r8', provider: 'linear', issueId: 'iss-8', identifier: 'M8' })
+    expect(mod.claimTicketStateNotified(db, t.id, 'blocked')).toBe(true)
+    expect(mod.claimTicketStateNotified(db, t.id, 'blocked')).toBe(false)
+    // state khác vẫn claim được (1 lần/ticket/STATE, không phải/ticket)
+    expect(mod.claimTicketStateNotified(db, t.id, 'pr_open')).toBe(true)
+  })
+
+  it('listTicketsByStates: chỉ đúng room + đúng states, có prUrl', () => {
+    mod.ensureRoom(db, 'r8b', '/wt/r8b')
+    const blocked = mod.insertTicket(db, { room: 'r8b', provider: 'linear', issueId: 'iss-8b', identifier: 'M8B' })
+    mod.transitionTicket(db, blocked.id, 'planning')
+    mod.transitionTicket(db, blocked.id, 'building')
+    mod.transitionTicket(db, blocked.id, 'blocked')
+    const pr = mod.insertTicket(db, { room: 'r8b', provider: 'linear', issueId: 'iss-8c', identifier: 'M8C' })
+    mod.transitionTicket(db, pr.id, 'planning')
+    mod.transitionTicket(db, pr.id, 'building')
+    mod.transitionTicket(db, pr.id, 'review')
+    mod.transitionTicket(db, pr.id, 'pr_open', { prUrl: 'https://github.com/x/y/pull/9' })
+    const queued = mod.insertTicket(db, { room: 'r8b', provider: 'linear', issueId: 'iss-8d', identifier: 'M8D' })
+    const out = mod.listTicketsByStates(db, 'r8b', ['blocked', 'pr_open'])
+    expect(out.map((t) => t.id).sort()).toEqual([blocked.id, pr.id].sort())
+    expect(out.find((t) => t.id === pr.id).prUrl).toBe('https://github.com/x/y/pull/9')
+    expect(mod.listTicketsByStates(db, 'room-khác', ['blocked', 'pr_open'])).toEqual([])
+  })
+})

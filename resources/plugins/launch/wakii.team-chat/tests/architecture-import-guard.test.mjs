@@ -17,6 +17,8 @@ const LAYERS = {
   'story-prompts.mjs': 0,
   'autonomy-settings.mjs': 0,
   'autonomy-poll.mjs': 0,
+  'autonomy-notify.mjs': 0, // HOI-21 mục 8: notification hệ thống blocked/pr_open
+  'captain-reprompt.mjs': 0, // re-prompt seam (CEO duyệt 14/11) — không deps nội bộ
   'autonomy-captain.mjs': 2,
   'autonomy-pr.mjs': 2,
   'setup-workspace-symlinks.mjs': 0,

@@ -220,6 +220,21 @@ export function claimRoomPolicyPosted(db, room) {
   return res.changes > 0
 }
 
+// HOI-21 mục 8: claim notification hệ thống 1 lần/ticket/state (blocked, pr_open)
+// — kv key qua ticketNotifKey (lib/autonomy-notify.mjs), nguyên tử như policy claim.
+export function claimTicketStateNotified(db, ticketId, state) {
+  const res = db.prepare('INSERT OR IGNORE INTO kv (key, value, updated_at) VALUES (?, ?, ?)')
+    .run('autonomy.notif.' + ticketId + '.' + state, '1', Date.now())
+  return res.changes > 0
+}
+
+// HOI-21 mục 8: tickets đang ở các state cần nhắc CEO (blocked, pr_open) — 1 room.
+export function listTicketsByStates(db, room, states) {
+  const placeholders = states.map(() => '?').join(',')
+  return db.prepare(`SELECT * FROM tickets WHERE room = ? AND status IN (${placeholders}) ORDER BY updated_at`)
+    .all(room, ...states).map(rowToTicket)
+}
+
 // HÀM DUY NHẤT chuyển state — kiểm rule bảng mục 3, fail-loud khi chuyển cấm.
 // Vào building +1 attempt; attempts đã chạm cap mà vẫn yêu cầu building → throw
 // (attempt 2 fail phải qua 'blocked', không có lần 3).
