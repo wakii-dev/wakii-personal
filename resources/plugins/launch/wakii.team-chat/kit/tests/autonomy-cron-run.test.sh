@@ -69,7 +69,8 @@ fixture_db() { # fixture_db <attempt-value> — DB dev giả, 1 room orca + 1 ti
     INSERT OR REPLACE INTO rooms VALUES ('orca','$T/repo');
     CREATE TABLE IF NOT EXISTS tickets (
       id TEXT PRIMARY KEY, room TEXT, identifier TEXT, status TEXT,
-      attempts INTEGER DEFAULT 0, pr_url TEXT, last_error TEXT, created_at INTEGER, updated_at INTEGER);
+      attempts INTEGER DEFAULT 0, pr_url TEXT, last_error TEXT, depends_on TEXT,
+      created_at INTEGER, updated_at INTEGER);
     DELETE FROM tickets;
     INSERT INTO tickets (id,room,identifier,status,attempts,created_at,updated_at)
       VALUES ('tk-1','orca','HOI-20','$1','$2',1,1);
@@ -142,6 +143,38 @@ ELAPSED=$((t1 - t0))
 [ "$ELAPSED" -le 8 ] && ok "claude treo → timeout kill sau ~3s (elapsed ${ELAPSED}s, không treo)" || bad "timeout không kill — elapsed ${ELAPSED}s"
 grep -q "vượt timeout" "$LOG" && ok "timeout log rõ" || bad "thiếu log timeout"
 sqlite3 "$FIX/team-chat/team-chat.db" "SELECT attempts FROM tickets WHERE id='tk-1';" | grep -q 1 && ok "timeout tick vẫn đã bump attempts" || bad "timeout tick chưa bump attempts"
+
+# ── HOI-41 slice 1: dependency graph — blocked tự mở khi đủ tiền nhiệm done ──
+fixture true full
+sqlite3 "$FIX/team-chat/team-chat.db" "
+  DELETE FROM tickets;
+  INSERT INTO tickets (id,room,identifier,status,attempts,created_at,updated_at,depends_on)
+    VALUES ('tk-dep','orca','HOI-41','blocked',1,1,1,'HOI-40');
+  INSERT INTO tickets (id,room,identifier,status,attempts,created_at,updated_at)
+    VALUES ('tk-pre','orca','HOI-40','done',1,1,2);
+"
+run_tick
+check "blocked đủ tiền nhiệm done → planning" planning "$(sqlite3 "$FIX/team-chat/team-chat.db" "SELECT status FROM tickets WHERE id='tk-dep';")"
+check "blocked đủ tiền nhiệm → last_error rỗng" "" "$(sqlite3 "$FIX/team-chat/team-chat.db" "SELECT coalesce(last_error,'') FROM tickets WHERE id='tk-dep';")"
+grep -q "mốc deps: ticket HOI-41" "$LOG" && ok "log 1 dòng mốc deps" || bad "thiếu log mốc deps"
+
+fixture true full
+sqlite3 "$FIX/team-chat/team-chat.db" "
+  DELETE FROM tickets;
+  INSERT INTO tickets (id,room,identifier,status,attempts,created_at,updated_at,depends_on)
+    VALUES ('tk-dep2','orca','HOI-43','blocked',1,1,1,'HOI-40,HOI-42');
+  INSERT INTO tickets (id,room,identifier,status,attempts,created_at,updated_at)
+    VALUES ('tk-pre','orca','HOI-40','done',1,1,2);
+"
+run_tick
+check "còn 1 tiền nhiệm chưa done → giữ blocked" blocked "$(sqlite3 "$FIX/team-chat/team-chat.db" "SELECT status FROM tickets WHERE id='tk-dep2';")"
+
+# ── HOI-41: lệnh team-chat depends set depends_on ─────────────────────────────
+fixture true full; fixture_db queued 0
+env ORCA_APP_DATA="$FIX" bash "$SCRIPT_DIR/../bin/team-chat" depends tk-1 "HOI-40, HOI-42," > "$T/depends.out" 2>&1
+check "team-chat depends → depends_on set (parse sạch)" "HOI-40,HOI-42" "$(sqlite3 "$FIX/team-chat/team-chat.db" "SELECT depends_on FROM tickets WHERE id='tk-1';")"
+env ORCA_APP_DATA="$FIX" bash "$SCRIPT_DIR/../bin/team-chat" depends tk-sai HOI-40 > "$T/depends2.out" 2>&1
+check "depends ticket không tồn tại → exit 2" 2 "$?"
 
 echo "──"
 echo "PASS=$pass FAIL=$fail  (fixture $T)"

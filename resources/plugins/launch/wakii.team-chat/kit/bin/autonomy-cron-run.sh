@@ -70,9 +70,25 @@ read_settings() {
 
 # ── tickets chưa terminal từ DB dev (read-only, busy-timeout cho khóa app) ──
 read_tickets() {
+  # HOI-34 guard (b): loại ticket đã có dispatch_id (đã claim) — check DB
+  # trước khi spawn, ticket có người nhận không bao giờ tới decideTick.
   sqlite3 "file:$DB?mode=ro" \
     "SELECT coalesce(json_group_array(json_object('id',id,'identifier',identifier,'status',status,'attempts',attempts,'created_at',created_at)),'[]')
-     FROM tickets WHERE room='$ROOM' AND status IN ('queued','planning','building','review');" 2>/dev/null || echo "[]"
+     FROM tickets WHERE room='$ROOM' AND status IN ('queued','planning','building','review')
+       AND (dispatch_id IS NULL OR dispatch_id='');" 2>/dev/null || echo "[]"
+}
+
+# ── HOI-34 guard (a): captain pane còn sống → KHÔNG spawn headless ──────────
+# Row captain trong workers DB + pane handle còn trong `orca terminal list`.
+# Query fail → coi KHÔNG live (fail-open như watchdog) — guard (b) SQL vẫn chặn.
+captain_live() {
+  # shellcheck disable=SC1091
+  [ -f "$PLUGIN_ROOT/lib/resolve-orca-bin.sh" ] && . "$PLUGIN_ROOT/lib/resolve-orca-bin.sh" >/dev/null 2>&1
+  command -v "$ORCA_BIN" >/dev/null 2>&1 || [ -x "${ORCA_BIN:-/nonexistent}" ] || return 1
+  local pane
+  pane="$(sqlite3 "file:$DB?mode=ro" "SELECT pane FROM workers WHERE room='$ROOM' AND name='captain' LIMIT 1;" 2>/dev/null | head -1)"
+  [ -n "$pane" ] || return 1
+  "$ORCA_BIN" terminal list --json 2>/dev/null | grep -q "\"handle\":\"$pane\""
 }
 
 repo_cwd() {
@@ -89,6 +105,22 @@ mark_blocked() {
 bump_attempts() {
   local id="$1" now; now="$(date +%s)"
   sqlite3 "$DB" "UPDATE tickets SET attempts=attempts+1, updated_at=$now WHERE id='$id';" 2>/dev/null
+}
+
+# ── HOI-41 slice 1: dependency graph — blocked tự mở khi đủ tiền nhiệm done ──
+# Gọi 1 lần mỗi tick TRƯỚC decide (vị trí sau lane-timeout HOI-37 khi merge).
+unblock_ready() {
+  node --input-type=module -e '
+    import { readyToUnblock } from "file://'"$PLUGIN_ROOT"'/lib/autonomy-ticket-deps.mjs"
+    import { DatabaseSync } from "node:sqlite"
+    let db = null
+    try {
+      db = new DatabaseSync(process.argv[1])
+      db.exec("PRAGMA busy_timeout=5000")
+      process.stdout.write(JSON.stringify(readyToUnblock(db)))
+    } catch { process.stdout.write("[]") }
+    finally { try { if (db) db.close() } catch {} }
+  ' "$DB" 2>>"$LOG"
 }
 
 # ── claude -p headless, timeout tự quản (macOS không có GNU timeout) ────────
@@ -126,9 +158,20 @@ tick() {
   mkdir "$LOCK" 2>/dev/null || { log "tick bỏ qua — lock còn (tick trước đang chạy)"; return 0; }
   trap 'rmdir "$LOCK" 2>/dev/null' EXIT
 
-  local settings tickets decision
+  local settings tickets decision opened ident
   settings="$(read_settings)"
+  # HOI-41: mở ticket blocked đủ tiền nhiệm trước decide — pick thấy trạng thái mới
+  opened="$(unblock_ready)" || opened="[]"
+  if [ -n "$opened" ] && [ "$opened" != "[]" ]; then
+    for ident in $(node -e 'process.stdout.write(JSON.parse(process.argv[1]).join(" "))' "$opened"); do
+      log "mốc deps: ticket $ident đủ tiền nhiệm done → planning"
+    done
+  fi
   tickets="$(read_tickets)"
+  # HOI-34 guard (a): captain pane sống → decideTick không spawn (idle giữ vòng)
+  local CAPTAIN_LIVE=0
+  if captain_live; then CAPTAIN_LIVE=1; log "captain pane sống → bỏ qua spawn headless (guard HOI-34)"; fi
+  export AUTONOMY_CRON_CAPTAIN_LIVE="$CAPTAIN_LIVE"
   decision="$(node --input-type=module -e '
     import { decideTick } from "file://'"$PLUGIN_ROOT"'/lib/autonomy-cron-decide.mjs"
     let s = null, t = []
@@ -139,6 +182,7 @@ tick() {
       emptyCount: parseInt(process.env.AUTONOMY_CRON_EMPTY || "0", 10),
       maxEmpty: parseInt(process.env.AUTONOMY_CRON_MAX_EMPTY || "3", 10),
       maxAttempts: parseInt(process.env.AUTONOMY_CRON_MAX_ATTEMPTS || "2", 10),
+      captainLive: process.env.AUTONOMY_CRON_CAPTAIN_LIVE === "1",
     })
     process.stdout.write(JSON.stringify(r))
   ' "$settings" "$tickets" 2>>"$LOG")" || { log "decide fail — thoát an toàn"; return 1; }

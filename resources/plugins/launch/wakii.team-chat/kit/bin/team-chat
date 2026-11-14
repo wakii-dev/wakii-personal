@@ -652,10 +652,32 @@ for rid, status, feature, meta, created in sorted(rooms, key=lambda r: -(r[4] or
     print(f"#{rid:31} {counts.get(rid, 0):5} tin {mark} feature={feature or '?'} run={room_run((rid, status, feature, meta, created))[:18]}")
 PY
   ;;
+  depends) # team-chat depends <ticket-id> <HOI-40,HOI-42> — set depends_on (HOI-41)
+         [ $# -ne 2 ] && { echo "usage: team-chat depends <ticket-id> <identifier1,identifier2>" >&2; exit 2; }
+         python3 - "$DB" "$1" "$2" <<'PY'
+import sqlite3, sys
+db_path, tid, raw = sys.argv[1], sys.argv[2], sys.argv[3]
+ids = ",".join(d.strip() for d in raw.split(",") if d.strip())
+if not ids:
+    print("depends: danh sách tiền nhiệm rỗng"); raise SystemExit(2)
+try:
+    db = sqlite3.connect(db_path, timeout=5)
+    db.execute("PRAGMA busy_timeout=5000")
+    cur = db.execute(
+        "UPDATE tickets SET depends_on=?, updated_at=strftime('%s','now')*1000 WHERE id=?",
+        (ids, tid))
+    db.commit()
+except sqlite3.Error as e:
+    print(f"depends: DB fail — {e}"); raise SystemExit(2)
+if cur.rowcount == 0:
+    print(f"depends: ticket '{tid}' không tồn tại trong DB"); raise SystemExit(2)
+print(f"depends: {tid} → depends_on={ids}")
+PY
+         ;;
   read)  read_msgs "$@" ;;
   tail)  tail_msgs "$@" ;;
   wait)  wait_msgs "$@" ;;
   open-items) open_items "$@" ;;
   path)  echo "$DB" ;;
-  *)     echo "usage: team-chat send|plan|done|ask|blocked|rooms|read|tail|open-items|event|path — hand-back 6 mục xem skills/team-workflow/TEMPLATES.md" >&2; exit 2 ;;
+  *)     echo "usage: team-chat send|plan|done|ask|blocked|rooms|read|tail|open-items|event|depends|path — hand-back 6 mục xem skills/team-workflow/TEMPLATES.md" >&2; exit 2 ;;
 esac
