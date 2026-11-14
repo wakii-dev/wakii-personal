@@ -141,6 +141,16 @@ CREATE INDEX idx_tickets_active ON tickets(room, status) WHERE status IN ('queue
 ALTER TABLE tickets ADD COLUMN notified INTEGER NOT NULL DEFAULT 0;
 `,
   },
+  {
+    // v7 (HOI-41 slice 1): cột depends_on trên tickets — dependency graph dạng
+    // TEXT comma-separated identifier ("HOI-40,HOI-42"); ticket blocked tự mở
+    // thành planning khi TẤT CẢ tiền nhiệm done (autonomy-ticket-deps.mjs).
+    // Idempotent qua schema_migrations (chạy đúng 1 lần/DB).
+    version: 7,
+    sql: `
+ALTER TABLE tickets ADD COLUMN depends_on TEXT;
+`,
+  },
 ]
 
 // ── State machine tickets (spec mục 3) — pure, không đụng DB ──
@@ -241,6 +251,16 @@ export function claimRewakeBatch(db, room, tickets) {
 export function claimTicketNotified(db, id) {
   const res = db.prepare('UPDATE tickets SET notified = 1, updated_at = ? WHERE id = ? AND notified = 0')
     .run(Date.now(), id)
+  return res.changes > 0
+}
+
+// Claim atomic ticket (task A, CEO 15/11): worker cướp ticket queued → planning
+// — nguyên tử cấp SQL theo identifier: 2 claim liên tiếp chỉ 1 thắng
+// (changes > 0), thua KHÔNG phải lỗi (ticket đã người nhận hoặc hết queued).
+export function claimTicketAtomic(db, identifier) {
+  const res = db.prepare(`UPDATE tickets SET status = 'planning',
+    updated_at = strftime('%s','now') * 1000 WHERE identifier = ? AND status = 'queued'`)
+    .run(identifier)
   return res.changes > 0
 }
 
