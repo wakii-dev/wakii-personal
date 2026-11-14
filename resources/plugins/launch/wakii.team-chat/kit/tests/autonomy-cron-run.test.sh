@@ -176,6 +176,33 @@ check "team-chat depends → depends_on set (parse sạch)" "HOI-40,HOI-42" "$(s
 env ORCA_APP_DATA="$FIX" bash "$SCRIPT_DIR/../bin/team-chat" depends tk-sai HOI-40 > "$T/depends2.out" 2>&1
 check "depends ticket không tồn tại → exit 2" 2 "$?"
 
+# ── HOI-37 slice 1: lane timeout cứng — building > 60' → blocked + attempts+1 ──
+NOW_TS=$(date +%s)
+fixture true full
+sqlite3 "$FIX/team-chat/team-chat.db" "
+  DELETE FROM tickets;
+  INSERT INTO tickets (id,room,identifier,status,attempts,created_at,updated_at)
+    VALUES ('tk-stale','orca','HOI-37','building',1,1,$((NOW_TS - 3700)));
+"
+run_tick
+check "building 61' → blocked" blocked "$(sqlite3 "$FIX/team-chat/team-chat.db" "SELECT status FROM tickets WHERE id='tk-stale';")"
+check "building 61' → last_error lane timeout" "lane timeout 60m (building)" "$(sqlite3 "$FIX/team-chat/team-chat.db" "SELECT last_error FROM tickets WHERE id='tk-stale';")"
+check "building 61' → attempts bumped lên 2" 2 "$(sqlite3 "$FIX/team-chat/team-chat.db" "SELECT attempts FROM tickets WHERE id='tk-stale';")"
+grep -q "mốc lane-timeout" "$LOG" && ok "log 1 dòng mốc lane-timeout" || bad "thiếu log mốc lane-timeout"
+run_tick  # idempotent: chạy lại không đếm đôi
+check "chạy lại → attempts KHÔNG đếm đôi (vẫn 2)" 2 "$(sqlite3 "$FIX/team-chat/team-chat.db" "SELECT attempts FROM tickets WHERE id='tk-stale';")"
+check "chạy lại → vẫn blocked" blocked "$(sqlite3 "$FIX/team-chat/team-chat.db" "SELECT status FROM tickets WHERE id='tk-stale';")"
+
+fixture true full
+sqlite3 "$FIX/team-chat/team-chat.db" "
+  DELETE FROM tickets;
+  INSERT INTO tickets (id,room,identifier,status,attempts,created_at,updated_at)
+    VALUES ('tk-fresh','orca','HOI-37b','building',1,1,$((NOW_TS - 1800)));
+"
+run_tick
+check "building 30' → giữ nguyên building" building "$(sqlite3 "$FIX/team-chat/team-chat.db" "SELECT status FROM tickets WHERE id='tk-fresh';")"
+check "building 30' → last_error rỗng (lane-timeout không đụng)" "" "$(sqlite3 "$FIX/team-chat/team-chat.db" "SELECT coalesce(last_error,'') FROM tickets WHERE id='tk-fresh';")"
+
 echo "──"
 echo "PASS=$pass FAIL=$fail  (fixture $T)"
 rm -rf "$T"

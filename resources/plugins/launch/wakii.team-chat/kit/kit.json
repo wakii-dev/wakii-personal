@@ -1236,5 +1236,5 @@
       "description": "journal room tự dọn open item cũ (HOI-31) — auto-close item không ai nhắc >48h + dedupe trùng ý; state cho team-context pack (≤14 ngày + đếm closed + sweep cuối Captain quét sáng)"
     }
   ],
-  "kitHash": "8bbee9db8defbc7e"
+  "kitHash": "f92c3bcbe42fd89d"
 }
