@@ -43,17 +43,18 @@ export async function wakeRoomCaptain(room, deps = {}) {
   if (inFlight.has(room)) return null
   inFlight.add(room)
   try {
+    // Autonomy đọc 1 lần cho cả 2 đường: floating dùng brief có AUTONOMY MODE;
+    // worktree truyền --autonomy cho team-captain-spawn (replace-on-stale:
+    // alive contract cũ → kill + spawn lại brief mới — CEO duyệt 14/11).
+    let autonomy = false
+    try { autonomy = (await readAutonomy(room)).enabled === true } catch { /* fall back contract cũ */ }
     const wt = await resolveWorktree(room)
     if (wt) {
-      log('spawn worktree captain #' + room + ' → ' + wt)
-      const s = await spawnWorktree(room, wt)
+      log('spawn worktree captain #' + room + ' → ' + wt + (autonomy ? ' [autonomy]' : ''))
+      const s = await spawnWorktree(room, wt, autonomy)
       return s && s.error ? { wt, error: s.error } : { wt }
     }
     log('room #' + room + ' không worktree → captain floating')
-    // Chỉ đường floating đọc settings autonomy (room có wt → captain spawn bin
-    // có hợp đồng riêng). Host chết → contract cũ, không chết wake.
-    let autonomy = false
-    try { autonomy = (await readAutonomy(room)).enabled === true } catch { /* fall back contract cũ */ }
     const r = await launchFloating({ agent: 'claude', title: 'Captain #' + room, prompt: floatingCaptainBrief(room, { autonomy }) })
     const terminalId = r && r.terminalId
     if (terminalId) {
@@ -80,9 +81,11 @@ export function createWake(orca, deps = {}) {
   } = deps
   // Resolve {} khi bin rc=0, { error } khi fail — nuốt lỗi ở đây thì 🔔 báo
   // "đã đánh thức" cho một captain không tồn tại.
-  const spawnWorktreeCaptain = (room, wt) => new Promise((res) => {
+  const spawnWorktreeCaptain = (room, wt, autonomy = false) => new Promise((res) => {
     const spawnBin = resolveClaudePath(join('bin', 'team-captain-spawn'))
-    execFile(winBashBin(), [spawnBin, '--room', room, '--repo', 'path:' + wt], { timeout: 120000, env: captainSpawnEnv() },
+    const args = [spawnBin, '--room', room, '--repo', 'path:' + wt]
+    if (autonomy) args.push('--autonomy')
+    execFile(winBashBin(), args, { timeout: 120000, env: captainSpawnEnv() },
       (e, so, se) => res(e ? { error: (String(se || '').trim().split('\n').filter(Boolean).pop() || e.message || String(e)).slice(0, 200) } : {}))
   })
   const wakingRooms = new Set()

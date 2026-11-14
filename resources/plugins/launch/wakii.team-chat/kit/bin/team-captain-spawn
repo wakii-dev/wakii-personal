@@ -19,12 +19,13 @@ done
 ORCA="${ORCA_BIN}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 CL="${WAKII_CLAUDE_HOME:-$HOME/.claude}"
-REPO_SEL="" TITLE="Captain (always-online)" FORCE=0 ROOM="" DRYRUN=0 PROVIDER_IN=""
+REPO_SEL="" TITLE="Captain (always-online)" FORCE=0 ROOM="" DRYRUN=0 PROVIDER_IN="" CAP_AUTONOMY=0
 while [ $# -gt 0 ]; do case "$1" in
   --repo) REPO_SEL="$2"; shift 2 ;;
   --title) TITLE="$2"; shift 2 ;;
   --room) ROOM="$2"; shift 2 ;;
   --force) FORCE=1; shift ;;
+  --autonomy) CAP_AUTONOMY=1; shift ;;  # room autonomy-enabled: alive contract cũ → replace-on-stale
   --dry-run) DRYRUN=1; shift ;;
   --provider) PROVIDER_IN="$2"; shift 2 ;;
   *) shift ;;
@@ -113,8 +114,25 @@ fi
 if [ "$FORCE" -eq 0 ]; then
   ALIVE=$(python3 "$(dirname "$0")/../lib/captain-alive.py" "$ORCA" "$ROOM")
   if [ -n "$ALIVE" ]; then
-    echo "team-captain-spawn: Captain ĐÃ online ($ALIVE) — không làm gì. (--force để dựng lại)"
-    exit 0
+    if [ "$CAP_AUTONOMY" -eq 1 ]; then
+      # Replace-on-stale (CEO duyệt 14/11): room autonomy-enabled mà captain alive
+      # là contract cũ (buffer không còn chữ AUTONOMY MODE của brief mới) → kill
+      # + spawn lại với brief mới nhất. Heuristic scrollback: buffer ngắn đầu
+      # pane — brief tựa đầu nên thường còn; mất hẳn thì coi như cũ (không replace).
+      CAP_BUF=$("$ORCA" terminal read --terminal "$ALIVE" 2>/dev/null || true)
+      if printf '%s' "$CAP_BUF" | grep -q 'AUTONOMY MODE'; then
+        echo "team-captain-spawn: Captain ĐÃ online với AUTONOMY MODE ($ALIVE) — không làm gì."
+        exit 0
+      fi
+      echo "team-captain-spawn: Captain #$ROOM alive nhưng contract cũ (không AUTONOMY MODE) — replace-on-stale: kill $ALIVE + spawn lại brief mới..."
+      TC="$HERE/team-chat"; [ -x "$TC" ] || TC="$CL/bin/team-chat"
+      TEAM_CHAT_MACHINE=1 "$TC" send "🔁 replace-on-stale #$ROOM — captain alive contract cũ (thiếu AUTONOMY MODE) → kill + spawn lại với brief mới nhất" --from system --role system --channel "$ROOM" > /dev/null 2>&1 || true
+      "$ORCA" terminal close --terminal "$ALIVE" --json > /dev/null 2>&1 || true
+      FORCE=1  # rơi xuống path spawn đầy đủ (pop-match registration + agent launch + brief + register)
+    else
+      echo "team-captain-spawn: Captain ĐÃ online ($ALIVE) — không làm gì. (--force để dựng lại)"
+      exit 0
+    fi
   fi
 fi
 
@@ -168,7 +186,9 @@ wait_agent_ready() { # $1=pane $2=orca_bin $3=regex TUI provider → 0 khi sẵn
 if ! wait_agent_ready "$PANE" "$ORCA" "$P_TUI"; then echo "⚠ captain agent chưa lên 60s — brief có thể trượt" >&2; fi
 ROOM_BRIEF=""
 [ -n "$ROOM" ] && ROOM_BRIEF=" Bạn TRỰC room #${ROOM} — MỌI trả lời PHẢI kèm --channel ${ROOM} để Wakii thấy đúng khung. Worktree room này là nơi anh chạy lệnh/verify."
-"$ORCA" terminal send --terminal "$PANE" --text "Bạn là CAPTAIN của Wakii team — thường trực (always-online) trong terminal này. HỢP ĐỒNG ĐẦY ĐỦ của bạn nằm ở ${CONTRACT_MD} — ĐỌC NGAY trước khi làm bất kỳ việc gì (gồm: CHAT STYLE 6 luật · PHÂN CÔNG cứng · Verify-first · Cleanup-on-done · Commit hygiene cấm trailer AI · HEARTBEAT). Khuôn tin: ${CL}/skills/team-workflow/TEMPLATES.md. Cách trả lời Wakii: ${CL}/bin/team-chat send \"<tin theo CHAT STYLE>\" --from captain --role captain. Điều phối worker: ${CL}/bin/team-orch (worker-start/feature-open/gate-resolve/cleanup). Đọc ngữ cảnh: ${CL}/bin/team-chat read --last 15.${ROOM_BRIEF} Xác nhận bạn đã hiểu bằng 1 tin team-chat (CHAT STYLE${ROOM:+ vào room #${ROOM}}) — xong nằm chờ lệnh Wakii qua router." --enter --json > /dev/null 2>&1 \
+AUT_BRIEF=""
+[ "$CAP_AUTONOMY" -eq 1 ] && AUT_BRIEF=" AUTONOMY MODE: room #${ROOM} có tickets queued trong team-chat.db (đọc bảng tickets room ${ROOM}) — xử lý NGAY theo pipeline: impact/plan → dispatch worker đúng nghề → giám sát DONE → PR. Đăng tiến độ vào room sau mỗi mốc. KHÔNG chờ lệnh CEO từng việc (policy đã duyệt)."
+"$ORCA" terminal send --terminal "$PANE" --text "Bạn là CAPTAIN của Wakii team — thường trực (always-online) trong terminal này. HỢP ĐỒNG ĐẦY ĐỦ của bạn nằm ở ${CONTRACT_MD} — ĐỌC NGAY trước khi làm bất kỳ việc gì (gồm: CHAT STYLE 6 luật · PHÂN CÔNG cứng · Verify-first · Cleanup-on-done · Commit hygiene cấm trailer AI · HEARTBEAT). Khuôn tin: ${CL}/skills/team-workflow/TEMPLATES.md. Cách trả lời Wakii: ${CL}/bin/team-chat send \"<tin theo CHAT STYLE>\" --from captain --role captain. Điều phối worker: ${CL}/bin/team-orch (worker-start/feature-open/gate-resolve/cleanup). Đọc ngữ cảnh: ${CL}/bin/team-chat read --last 15.${ROOM_BRIEF}${AUT_BRIEF} Xác nhận bạn đã hiểu bằng 1 tin team-chat (CHAT STYLE${ROOM:+ vào room #${ROOM}}) — xong nằm chờ lệnh Wakii qua router." --enter --json > /dev/null 2>&1 \
   && echo "→ brief đã gửi vào terminal"
 
 # Nối router: registration name=captain (router ưu tiên nguồn này)

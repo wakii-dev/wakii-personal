@@ -621,6 +621,10 @@ PY
       [ "$KEEP_OPEN" -eq 1 ] && BG_PASS+=(--keep-open)
       BG_T0=$(python3 -c 'import time; print(int(time.time()*1000))')
       ACK_ROOM="${ROOM_:-${ROOM_FLAG:-general}}"  # ACK-guard kiểm room ĐÚNG của dispatch
+      # Dispatch MỚI = ngân sách respawn mới. Respawn trong chain (đánh dấu
+      # ACK_RESPAWN_CHAIN bởi ack-watch) KHÔNG reset — nếu không chain respawn
+      # tự xóa ngân sách của chính nó → loop vô hạn.
+      [ -z "${ACK_RESPAWN_CHAIN:-}" ] && rm -f "$HOME/.claude/chat/ack-respawn-${ACK_ROOM}-${NAME%%-*}.count" 2>/dev/null
       (
         "$0" worker-start ${BG_PASS[@]+"${BG_PASS[@]}"} --provider "$PROVIDER" > "$LOGF" 2>&1
         rc=$?
@@ -635,10 +639,12 @@ PY
           TEAM_CHAT_MACHINE=1 "$HOME/.claude/bin/team-chat" send "⚠️ spawn nền THẤT BẠI — worker ${NAME%%-*} rc=$rc: ${REASON:-log rỗng} | log: $LOGF" --from system --role system --channel "${ROOM_:-general}" >/dev/null 2>&1 || true
         fi
         # ACK-guard (CEO duyệt 14/11): spawn xong → hẹn 5 phút kiểm room — worker
-        # chưa post tin nào (ACK/PLAN) cho dispatch → tự post ⚠️ 1 lần (captain
-        # cân nhắc respawn). Chỉ bật khi spawn THÀNH CÔNG (log có worker.hired).
+        # chưa post tin nào (ACK/PLAN) cho dispatch → tự post ⚠️ 1 lần rồi TỰ
+        # respawn cùng spec (Tier 2: max TEAM_ACK_MAX_RESPAWN, default 2, sau đó
+        # 🚫 BLOCKED). Chỉ bật khi spawn THÀNH CÔNG (log có worker.hired).
         if grep -q 'worker.hired' "$LOGF" 2>/dev/null; then
-          ( "$0" ack-watch --name "${NAME%%-*}" --room "$ACK_ROOM" --since "$BG_T0" --log "$LOGF.ack" >/dev/null 2>&1 & )
+          printf '%s\n' ${BG_PASS[@]+"${BG_PASS[@]}"} > "$LOGF.spec"  # spec gốc — ack-guard dùng tự respawn
+          ( "$0" ack-watch --name "${NAME%%-*}" --room "$ACK_ROOM" --since "$BG_T0" --log "$LOGF.ack" --respawn-spec "$LOGF.spec" >/dev/null 2>&1 & )
         fi
       ) >/dev/null 2>&1 &
       echo "team-orch: spawn nền — worker ${NAME%%-*} đang dựng (split → agent-ready → dispatch), log: $LOGF, theo dõi room."
@@ -1549,11 +1555,13 @@ PY
     # tin nào (ACK/PLAN/bất kỳ) cho mình trong window → tự post ⚠️ ĐÚNG 1 LẦN
     # rồi exit (không spam; captain quyết respawn). Mọi tin từ sender=worker
     # tính là ACK — không soi chữ.
-    AW_NAME=""; AW_RAW=""; AW_ROOM="general"; AW_SINCE=0; AW_LOG=""
+    AW_NAME=""; AW_RAW=""; AW_ROOM="general"; AW_SINCE=0; AW_LOG=""; AW_RESPAWN_SPEC=""
     while [ $# -gt 0 ]; do case "$1" in
       --name) AW_NAME="$2"; shift 2 ;; --raw) AW_RAW="$2"; shift 2 ;;
       --room) AW_ROOM="$2"; shift 2 ;; --since) AW_SINCE="$2"; shift 2 ;;
-      --log) AW_LOG="$2"; shift 2 ;; *) shift ;;
+      --log) AW_LOG="$2"; shift 2 ;;
+      --respawn-spec) AW_RESPAWN_SPEC="$2"; shift 2 ;;  # args gốc của worker-start — dùng tự respawn
+      *) shift ;;
     esac; done
     [ -n "$AW_NAME" ] || { echo "ack-watch cần --name" >&2; exit 2; }
     AW_TIMEOUT="${TEAM_ACK_GUARD_TIMEOUT:-300}"; AW_POLL="${TEAM_ACK_POLL:-10}"
@@ -1583,6 +1591,46 @@ PY
     TEAM_CHAT_MACHINE=1 "$AW_TC" send "$AW_MSG" --from system --role system --channel "$AW_ROOM" >/dev/null 2>&1 || true
     emit ack.missing "$AW_NAME" "$(repo_of_cwd)" "" "" "{\"room\":\"$AW_ROOM\"}" >/dev/null 2>&1 || true
     [ -n "$AW_LOG" ] && echo "[ack-watch $AW_NAME] không ACK sau ${AW_TIMEOUT}s — đã post ⚠️ vào #$AW_ROOM" >> "$AW_LOG" 2>/dev/null
+    # Auto-respawn (Tier 2 — CEO duyệt 14/11): ⚠️ xong, nếu có --respawn-spec
+    # (worker-start nền lưu args gốc) và còn ngân sách (TEAM_ACK_MAX_RESPAWN,
+    # default 2) → TỰ: abandon dispatch cũ + close pane + spawn lại CÙNG spec
+    # (worker-start nền tự arm ack-watch mới → chuỗi tự capped bởi ngân sách).
+    # Hết ngân sách → tin 🚫 BLOCKED vào room — KHÔNG loop vô hạn.
+    if [ -n "$AW_RESPAWN_SPEC" ] && [ -f "$AW_RESPAWN_SPEC" ]; then
+      AW_TC="$HOME/.claude/bin/team-chat"; [ -x "$AW_TC" ] || AW_TC="$(dirname "$0")/team-chat"
+      AW_DIR="$HOME/.claude/chat"; mkdir -p "$AW_DIR" 2>/dev/null
+      AW_CNT_FILE="$AW_DIR/ack-respawn-${AW_ROOM}-${AW_NAME}.count"
+      AW_MAX="${TEAM_ACK_MAX_RESPAWN:-2}"
+      AW_CNT=$(cat "$AW_CNT_FILE" 2>/dev/null || echo 0)
+      case "$AW_CNT" in ''|*[!0-9]*) AW_CNT=0 ;; esac
+      if [ "$AW_CNT" -ge "$AW_MAX" ]; then
+        AW_MSG="🚫 ${AW_NAME} KHÔNG ACK sau ${AW_MAX} lần tự respawn — BLOCKED, cần người can thiệp (không respawn nữa)"
+        TEAM_CHAT_MACHINE=1 "$AW_TC" send "$AW_MSG" --from system --role system --channel "$AW_ROOM" >/dev/null 2>&1 || true
+        [ -n "$AW_LOG" ] && echo "[ack-watch $AW_NAME] BLOCKED sau ${AW_MAX} lần respawn — dừng" >> "$AW_LOG" 2>/dev/null
+        exit 0
+      fi
+      AW_NEXT=$((AW_CNT + 1))
+      AW_LOOKUP=$(python3 - "$DB" "$AW_NAME" <<'PY'
+import sqlite3, sys
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    row = db.execute("SELECT pane, COALESCE(dispatch,'') FROM workers WHERE name = ? AND ended_at IS NULL ORDER BY rowid DESC LIMIT 1", (sys.argv[2],)).fetchone()
+    print(((row[0] or "") + " " + (row[1] or "")) if row else " ")
+except Exception: print(" ")
+PY
+)
+      AW_PANE=$(printf '%s' "$AW_LOOKUP" | cut -d' ' -f1)
+      AW_DISPATCH=$(printf '%s' "$AW_LOOKUP" | cut -d' ' -f2)
+      AW_MSG="🔁 ack-guard tự respawn ${AW_NEXT}/${AW_MAX} cho ${AW_NAME} — abandon dispatch${AW_DISPATCH:+ $AW_DISPATCH} + kill pane${AW_PANE:+ $AW_PANE} + spawn lại cùng spec"
+      TEAM_CHAT_MACHINE=1 "$AW_TC" send "$AW_MSG" --from system --role system --channel "$AW_ROOM" >/dev/null 2>&1 || true
+      [ -n "$AW_LOG" ] && echo "[ack-watch $AW_NAME] respawn ${AW_NEXT}/${AW_MAX} — pane=${AW_PANE:-?} dispatch=${AW_DISPATCH:-?}" >> "$AW_LOG" 2>/dev/null
+      [ -n "$AW_DISPATCH" ] && { "$ORCA" orchestration worker-abandon --dispatch "$AW_DISPATCH" >/dev/null 2>&1 || true; }
+      [ -n "$AW_PANE" ] && { "$ORCA" terminal close --terminal "$AW_PANE" >/dev/null 2>&1 || true; }
+      printf '%s\n' "$AW_NEXT" > "$AW_CNT_FILE"
+      RS_ARGS=()
+      while IFS= read -r rs_line; do [ -n "$rs_line" ] && RS_ARGS+=("$rs_line"); done < "$AW_RESPAWN_SPEC"
+      ( ACK_RESPAWN_CHAIN=1 "$0" worker-start --background ${RS_ARGS[@]+"${RS_ARGS[@]}"} >/dev/null 2>&1 & )
+    fi
     exit 0
     ;;
   worker-stop|worker-abandon)

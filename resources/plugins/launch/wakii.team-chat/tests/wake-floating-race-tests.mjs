@@ -179,11 +179,30 @@ function makeDeps({ wt = '', resolveDelay = 0, launchError = null, spawnError = 
   ok('readAutonomy lỗi → wake không chết (fall back contract cũ)', threw === false
     && (errDeps.calls.floating[0]?.prompt || '').includes('nằm chờ lệnh CEO'))
 
+  // wt path cũng đọc autonomy (Tier 2 — CEO duyệt 14/11): enabled → spawnWorktree
+  // nhận autonomy=true (team-captain-spawn --autonomy → replace-on-stale);
+  // disabled/lỗi → false (contract cũ).
   const wtDeps = makeDeps({ wt: '/repo/wt/feat-z' })
   let auCalled = 0
   wtDeps.deps.readAutonomy = async () => { auCalled++; return { enabled: true } }
+  wtDeps.deps.spawnWorktree = async (room, path, autonomy) => {
+    wtDeps.calls.spawn.push({ room, wt: path, autonomy })
+    return {}
+  }
   await wakeRoomCaptain('feat-z', wtDeps.deps)
-  ok('room có worktree → KHÔNG đọc autonomy settings', auCalled === 0, String(auCalled))
+  ok('room có worktree → VẪN đọc autonomy settings (replace-on-stale)', auCalled === 1, String(auCalled))
+  ok('wt + autonomy enabled → spawnWorktree nhận autonomy=true',
+    wtDeps.calls.spawn[0]?.autonomy === true, JSON.stringify(wtDeps.calls.spawn))
+
+  const wtOff = makeDeps({ wt: '/repo/wt/feat-z2' })
+  wtOff.deps.readAutonomy = async () => ({ enabled: false })
+  wtOff.deps.spawnWorktree = async (room, path, autonomy) => {
+    wtOff.calls.spawn.push({ room, wt: path, autonomy })
+    return {}
+  }
+  await wakeRoomCaptain('feat-z2', wtOff.deps)
+  ok('wt + autonomy off → spawnWorktree nhận autonomy=false',
+    wtOff.calls.spawn[0]?.autonomy === false, JSON.stringify(wtOff.calls.spawn))
 }
 
 console.log(`\n${pass} passed, ${fail} failed`)

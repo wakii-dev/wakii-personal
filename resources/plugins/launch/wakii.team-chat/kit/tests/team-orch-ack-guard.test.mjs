@@ -159,4 +159,42 @@ if (/close\n--terminal\nterm_idle/.test(realOut)) {
   console.error('chế độ thật: KHÔNG được close pane idle-stale (chỉ REPORT — captain quyết)\n' + realOut); process.exit(1)
 }
 
+// ── 8) ack-guard auto-respawn: không ACK → abandon dispatch + close pane + spawn lại cùng spec ──
+// Ngân sách respawn tối đa TEAM_ACK_MAX_RESPAWN=1 → respawn đúng 1 lần rồi BLOCKED.
+const envR = { ...env, TEAM_ACK_MAX_RESPAWN: '1' }
+seedWorker('term_r2', 'smith2', 'orca', { dispatch: 'ctx_r2' })
+const specFile = join(root, 'respawn-spec.txt')
+writeFileSync(specFile, [
+  '--task', 'task_r9', '--name', 'smith2', '--worktree', 'explicit:' + repoDir,
+  '--repo', 'r1', '--room', 'orca',
+].join('\n') + '\n')
+const argsBeforeR = readFileSync(argsLog, 'utf8')
+execFileSync(BIN, ['ack-watch', '--name', 'smith2', '--room', 'orca',
+  '--since', String(now() - 60_000), '--respawn-spec', specFile], { env: envR, encoding: 'utf8' })
+const respawnActs = () => readFileSync(argsLog, 'utf8').slice(argsBeforeR.length)
+let sawRespawn = false
+for (let i = 0; i < 40; i++) {
+  const d = respawnActs()
+  if (/orchestration\nworker-abandon\n--dispatch\nctx_r2/.test(d)
+    && /terminal\nclose\n--terminal\nterm_r2/.test(d)
+    && /worker-start\n--task\ntask_r9/.test(d)) { sawRespawn = true; break }
+  await new Promise((r) => setTimeout(r, 500))
+}
+if (!sawRespawn) {
+  console.error('auto-respawn: phải abandon ctx_r2 + close term_r2 + spawn lại task_r9:\n' + respawnActs()); process.exit(1)
+}
+const respawnMsgs = msgs().filter((m) => m.room === 'orca' && m.sender === 'system' && /respawn \d\/\d/.test(m.text))
+if (respawnMsgs.length < 1 || !/smith2/.test(respawnMsgs[0].text)) {
+  console.error('auto-respawn: phải post tin 🔁 respawn nêu tên smith2'); process.exit(1)
+}
+// vòng lặp: worker respawn lại không ACK → hết ngân sách (MAX=1) → 🚫 BLOCKED, không spawn thêm
+let sawBlocked = false
+for (let i = 0; i < 40; i++) {
+  if (msgs().some((m) => m.room === 'orca' && m.sender === 'system' && /BLOCKED/.test(m.text) && /smith2/.test(m.text))) { sawBlocked = true; break }
+  await new Promise((r) => setTimeout(r, 500))
+}
+if (!sawBlocked) { console.error('auto-respawn: hết ngân sách phải post tin 🚫 BLOCKED nêu tên smith2'); process.exit(1) }
+const bgStarts = respawnActs().split('worker-start\n--task\ntask_r9').length - 1
+if (bgStarts !== 1) { console.error('auto-respawn: BLOCKED rồi phải DỪNG — spawn lại task_r9 đúng 1 lần, got ' + bgStarts); process.exit(1) }
+
 console.log('team-orch ack-guard + idle-stale tests: PASS')
