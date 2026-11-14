@@ -289,6 +289,15 @@
   .au-tix-title { font-size:12px; color:#e6e6e9; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .au-tix-sub { font-size:10px; color:#6d6d75; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:block; }
   a.au-tix-sub { color:#9db8e8; text-decoration:none; }
+  /* ── HOI-27 Tickets view: card ticket + lịch sử mốc ── */
+  .tk-card { padding:10px 8px; border:1px solid #232328; border-radius:10px; margin-bottom:6px; background:#131318; cursor:pointer; min-width:0; }
+  .tk-card.open { border-color:#2e3a4e; }
+  .tk-hist { margin-top:8px; border-top:1px solid #232328; padding-top:6px; display:none; }
+  .tk-card.open .tk-hist { display:block; }
+  .tk-hline { font-size:11px; color:#b9b9c0; padding:3px 0; border-bottom:1px dashed #1d1d22; white-space:pre-wrap; word-break:break-word; }
+  .tk-hline:last-child { border-bottom:none; }
+  .tk-hmeta { color:#6d6d75; font-size:10px; margin-right:6px; }
+  #tkBtn.on { color:#cfe8d4; border-color:#2e4a38; }
   .au-bdg { flex:none; font-size:10px; padding:1px 8px; border-radius:999px; border:1px solid #2b2b31; background:#17171b; }
   .au-bdg-queued { color:#8b8b93; }
   .au-bdg-planning { color:#d9b380; }
@@ -332,6 +341,7 @@
     <input type="checkbox" id="auHeaderToggle" aria-label="Bật/tắt autonomy room đang mở" />
     <span class="au-knob"></span>
   </label>
+  <button id="tkBtn" title="Tickets room đang mở — card theo ticket (HOI-27)">🎟</button>
   <button id="newRoomBtn" title="Tạo room mới (feature mới)">＋</button>
   <button id="kebab" title="Cài đặt">⋮</button>
 </header>
@@ -340,6 +350,7 @@
 <div id="roomStatus"></div>
 <div id="mmPanel"></div>
 <div id="messages"><div id="empty">Chưa có tin nhắn trong khung này.</div></div>
+<div id="tickets" style="display:none"><div class="hint" id="tkEmpty">Room này chưa có ticket nào.</div></div>
 <div id="evLightbox"><img alt="Evidence" /></div>
 <div id="auOverlay"></div>
 <div class="composer">
@@ -890,6 +901,7 @@
   }
 
   var activeRoom = 'general'
+  var viewMode = 'chat' // 'chat' | 'tickets' (HOI-27: nút 🎟 trên header)
   var captainPaneSyncedRoom = null
   var roomList = [{ id: 'general', status: 'open', msgs: 0 }]
   var readCount = {}
@@ -1032,6 +1044,7 @@
       messages.scrollTop = top0
     }
     countEl.textContent = lines.length + ' tin'
+    if (viewMode === 'tickets') renderTickets() // tin mốc mới → card cập nhật
   }
 
   // ── Infinite scroll: chạm đỉnh khung → xin trang tin cũ hơn (slot pageReq) ──
@@ -1418,7 +1431,35 @@
       })
       stStrip.appendChild(mc)
     }
+    renderTickets() // HOI-27: tick roomStatus đổi → tickets view re-render realtime
   }
+  // Data: roomStatus slot (st.autonomy.tickets — state) + tin room (lastMsgs —
+  // lịch sử mốc). Gọi từ renderRoomStatus (tick 2s / đổi room) + render (tin mới).
+  function renderTickets() {
+    var box = document.getElementById('tickets'); if (!box) return
+    var st = (window.roomStatus || {})[activeRoom]
+    var tickets = st && st.autonomy && Array.isArray(st.autonomy.tickets) ? st.autonomy.tickets : []
+    var empty = document.getElementById('tkEmpty')
+    if (viewMode !== 'tickets') { box.style.display = 'none'; return }
+    box.style.display = 'block'
+    messages.style.display = 'none'
+    if (!tickets.length) { if (empty) empty.style.display = 'block'; box.innerHTML = ''; box.appendChild(empty || document.createTextNode('')); return }
+    if (empty) empty.style.display = 'none'
+    box.innerHTML = ''
+    groupTicketCards(tickets, lastMsgs.concat(older[activeRoom] || [])).forEach(function (c) {
+      box.appendChild(ticketCardRow(document, c))
+    })
+  }
+  function setViewMode(mode) {
+    if (viewMode === mode) return
+    viewMode = mode
+    var b = document.getElementById('tkBtn')
+    if (b) b.classList.toggle('on', viewMode === 'tickets')
+    if (viewMode === 'tickets') { renderTickets() }
+    else { document.getElementById('tickets').style.display = 'none'; messages.style.display = 'block' }
+  }
+  var tkBtnEl = document.getElementById('tkBtn')
+  if (tkBtnEl) tkBtnEl.addEventListener('click', function () { setViewMode(viewMode === 'tickets' ? 'chat' : 'tickets') })
   function appendMindmap(mm) {
     var head = document.createElement('div'); head.className = 'mm-file'
     head.textContent = '📄 ' + (mm.path || 'mindmap')
@@ -2101,6 +2142,71 @@
       row.appendChild(bdg)
       return row
     })
+  }
+  // ── HOI-27 Tickets view: card ticket + lịch sử mốc ─────────────────────────
+  // Pure helpers, test bởi tests/panel-hoi27-tickets-tests.mjs (extractFn).
+  // identifier trong text: pattern team (HOI-27, SF-3, LOCAL-5…) — 1 chữ cái
+  // đầu + chữ/số, gạch, 1-4 số; KHÔNG khớp token thường (P0, v5).
+  function ticketIdIn(text) {
+    var m = /\b([A-Z][A-Z0-9]{1,7}-\d{1,4})\b/.exec(String(text || ''))
+    return m ? m[1] : null
+  }
+  // Tin mốc ticket: 🎟 nhận / [PLAN] / [DONE] / [REVIEW] — tin thường không đếm.
+  function isTicketMilestone(text) {
+    return /^\s*(🎟|\[PLAN\]|\[DONE\]|\[REVIEW\])/.test(String(text || ''))
+  }
+  // cards = tickets room ghép lịch sử mốc từ tin room (khớp identifier).
+  function groupTicketCards(tickets, msgs) {
+    var list = Array.isArray(tickets) ? tickets : []
+    var ms = Array.isArray(msgs) ? msgs : []
+    return list.map(function (tk) {
+      var d = tk && typeof tk === 'object' ? tk : {}
+      var id = String(d.identifier || '')
+      var hist = ms.filter(function (m) {
+        return m && isTicketMilestone(m.text) && ticketIdIn(m.text) === id
+      }).map(function (m) { return { at: m.at, from: m.from, text: String(m.text || '') } })
+      hist.sort(function (a, b) { return (a.at || 0) - (b.at || 0) })
+      return { identifier: id, title: String(d.title || ''), status: String(d.status || 'queued'), prUrl: d.pr_url ? String(d.pr_url) : null, history: hist }
+    })
+  }
+  // 1 card DOM-safe (textContent, click mở/đóng lịch sử — không innerHTML).
+  function ticketCardRow(doc, card) {
+    var d = card && typeof card === 'object' ? card : {}
+    var cardEl = doc.createElement('div'); cardEl.className = 'tk-card'
+    var head = doc.createElement('div'); head.style.cssText = 'display:flex;align-items:center;gap:8px;min-width:0'
+    var id = doc.createElement('span'); id.className = 'au-tix-id'; id.textContent = d.identifier || '—'; head.appendChild(id)
+    var bdg = doc.createElement('span'); var st = String(d.status || 'queued')
+    bdg.className = 'au-bdg au-bdg-' + (['queued','planning','building','review','pr_open','blocked','done'].indexOf(st) >= 0 ? st : 'queued')
+    bdg.textContent = st; head.appendChild(bdg)
+    var ti = doc.createElement('span'); ti.className = 'au-tix-title'; ti.style.flex = '1'; ti.textContent = d.title || ''; head.appendChild(ti)
+    if (d.prUrl) {
+      var lk = doc.createElement('a'); lk.href = d.prUrl; lk.target = '_blank'; lk.rel = 'noopener'
+      lk.className = 'au-tix-sub'; lk.style.flex = 'none'; lk.textContent = 'PR'
+      lk.addEventListener('click', function (ev) { ev.stopPropagation() })
+      head.appendChild(lk)
+    }
+    cardEl.appendChild(head)
+    var last = Array.isArray(d.history) && d.history.length ? d.history[d.history.length - 1] : null
+    if (last) {
+      var sub = doc.createElement('div'); sub.className = 'au-tix-sub'
+      sub.textContent = 'mốc cuối: ' + last.text.replace(/\s+/g, ' ').slice(0, 110)
+      cardEl.appendChild(sub)
+    }
+    var hist = doc.createElement('div'); hist.className = 'tk-hist'
+    var lines = Array.isArray(d.history) ? d.history : []
+    if (!lines.length) {
+      var none = doc.createElement('div'); none.className = 'tk-hline'; none.textContent = '(chưa có tin mốc nào)'; hist.appendChild(none)
+    } else lines.forEach(function (h) {
+      var ln = doc.createElement('div'); ln.className = 'tk-hline'
+      var meta = doc.createElement('span'); meta.className = 'tk-hmeta'
+      meta.textContent = (h.at ? fmt(h.at) : '') + ' · ' + (h.from || '')
+      ln.appendChild(meta)
+      ln.appendChild(doc.createTextNode(h.text.length > 240 ? h.text.slice(0, 240) + '…' : h.text))
+      hist.appendChild(ln)
+    })
+    cardEl.appendChild(hist)
+    cardEl.addEventListener('click', function () { cardEl.classList.toggle('open') })
+    return cardEl
   }
   function renderMissionControl(st) {
     var mc = document.getElementById('auMc'); if (!mc) return
