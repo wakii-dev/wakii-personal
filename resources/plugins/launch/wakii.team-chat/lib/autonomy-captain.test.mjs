@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest'
 import { initTeamDb, ensureRoom, insertTicket, getTicket } from './team-db.mjs'
 import {
   autonomyPolicyText,
+  autonomyBriefRules,
+  isKillSwitchMessage,
   ticketRoomMessage,
   blockedRoomMessage,
   recordDispatchFail,
@@ -147,5 +149,41 @@ describe('poll wake seam — wake nhận tickets (slice 3 mở rộng)', () => {
     })
     await poll.pollTick(['orca'])
     expect(wakes).toBe(0)
+  })
+})
+
+// HOI-26 — AUTONOMY MODE: gate lớn/nhỏ + fence + kill switch.
+describe('autonomyBriefRules — gate lớn/nhỏ + fence + kill switch (HOI-26)', () => {
+  it('phân loại rõ GATE NHỎ tự chốt và GATE LỚN phải hỏi CEO', () => {
+    const t = autonomyBriefRules()
+    expect(t).toMatch(/GATE NHỎ.*tự chốt/is)
+    expect(t).toMatch(/GATE LỚN[\s\S]*hỏi CEO/is)
+    expect(t).toMatch(/scope ngoài mô tả issue/)
+    expect(t).toMatch(/migration phá dữ liệu|secret/)
+  })
+
+  it('nêu đủ pipeline, fence 2-lần và kill switch "dừng"', () => {
+    const t = autonomyBriefRules()
+    expect(t).toMatch(/reviewer độc lập/)
+    expect(t).toMatch(/KHÔNG bao giờ tự merge/)
+    expect(t).toMatch(/comment issue nguồn/)
+    expect(t).toMatch(/verify-fail 2 LẦN cùng nguyên nhân/)
+    expect(t).toMatch(/KILL SWITCH.*"dừng"/s)
+  })
+})
+
+describe('isKillSwitchMessage — khớp đầy đủ, không nuốt tin thường', () => {
+  it('"dừng" đúng chuỗi sau trim/lowercase → true', () => {
+    expect(isKillSwitchMessage('dừng')).toBe(true)
+    expect(isKillSwitchMessage('  DỪNG  ')).toBe(true)
+    expect(isKillSwitchMessage('Dừng')).toBe(true)
+  })
+
+  it('tin có thêm chữ khác → false (không kích oan)', () => {
+    expect(isKillSwitchMessage('dừng lại đi')).toBe(false)
+    expect(isKillSwitchMessage('dừng cái đã rồi nói tiếp')).toBe(false)
+    expect(isKillSwitchMessage('')).toBe(false)
+    expect(isKillSwitchMessage(undefined)).toBe(false)
+    expect(isKillSwitchMessage(123)).toBe(false)
   })
 })

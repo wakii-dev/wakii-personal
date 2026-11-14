@@ -5,6 +5,27 @@
 // không deps nội bộ — text + DB helper nhận db object inject.
 import { transitionTicket } from './team-db.mjs'
 
+// HOI-26 — AUTONOMY MODE: phân loại gate + pipeline + fence, nhúng thẳng brief
+// captain (REPL lẫn headless) vì POLICY room post 1 lần/room (claim dedupe) —
+// text mới phải đi đường brief thì captain mới luôn thấy bản hiện hành.
+export function autonomyBriefRules() {
+  return [
+    'AUTONOMY MODE — phân loại gate:',
+    '- GATE NHỎ (tự chốt KÈM LÝ DO, không hỏi ai): plan kỹ thuật, gate code, chọn cách implement, test strategy, refactor nội bộ trong scope issue.',
+    '- GATE LỚN (DỪNG + hỏi CEO qua room, KHÔNG tự làm): đổi scope ngoài mô tả issue, đổi thiết kế/kiến trúc lớn, tốn tiền (API/storage/license), đụng migration phá dữ liệu / secret / workflow release / permission model.',
+    '- PIPELINE mỗi ticket: 🎟 → impact ngắn → dispatch worker đúng nghề (nếu cần) → watchdog giám sát → reviewer độc lập → PR (KHÔNG bao giờ tự merge) → comment issue nguồn (orca linear comment add).',
+    '- MỐC room: post 🎟/PLAN/DONE/PR; heartbeat 20-30 phút 1 tin trạng thái.',
+    '- FENCE: verify-fail 2 LẦN cùng nguyên nhân → dừng, ticket blocked + hỏi CEO — không thử cách thứ 3.',
+    '- KILL SWITCH: CEO nhắn đúng "dừng" trong room → autonomy room tắt ngay.',
+  ].join('\n')
+}
+
+// Kill switch CEO (HOI-26): khớp ĐẦY ĐỦ sau trim + lowercase — tránh nuốt tin
+// thường có chữ "dừng" (vd "dừng lại đi" phải KHÔNG kích).
+export function isKillSwitchMessage(text) {
+  return typeof text === 'string' && text.trim().toLowerCase() === 'dừng'
+}
+
 // 4 điều kiện TỰ DUYỆT [PLAN] (mục 5.1). Vi phạm bất kỳ → blocked + comment
 // task source (comment qua adapter là slice 4; ở đây chỉ state + tin room).
 export function autonomyPolicyText() {

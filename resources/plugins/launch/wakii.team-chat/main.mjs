@@ -37,7 +37,7 @@ import { createAutonomyCronLoop, resolveClaudeBin, buildCronSpawnCommand } from 
 import { createWatchdog, mergeOrchestrationWorkers } from './lib/watchdog.mjs'
 import { createCaptainRespawn, encodeCwdProject } from './lib/captain-respawn.mjs'
 import { createLinearSource, catalogStatesAsNames, normalizeCatalog } from './lib/task-source/linear.mjs'
-import { autonomyPolicyText, ticketRoomMessage } from './lib/autonomy-captain.mjs'
+import { autonomyPolicyText, ticketRoomMessage, autonomyBriefRules, isKillSwitchMessage } from './lib/autonomy-captain.mjs'
 import { pollPrStates, buildPrCommentText } from './lib/autonomy-pr.mjs'
 import { createSupervisor } from './lib/supervisor.mjs'
 import { createRouter } from './lib/router.mjs'
@@ -588,6 +588,9 @@ export default function activate(orca) {
       '→ HEARTBEAT: mỗi 20-30 phút post 1 tin trạng thái vào room #' + room,
       '→ thoát.',
       'DB + settings derive từ env ORCA_USER_DATA_PATH/ORCA_APP_DATA (instance này, KHÔNG đụng instance khác).',
+      // HOI-26 AUTONOMY MODE — gate lớn/nhỏ + fence + kill switch (brief là
+      // kênh hiện hành; POLICY room post 1 lần nên không thấy bản mới).
+      autonomyBriefRules(),
     ].join(' ')
     // Job nền dài LUÔN bọc caffeinate -is (darwin) — idle sleep đóng băng job.
     const { cmd, args } = buildCronSpawnCommand(resolveClaudeBin(), ['-p', prompt, '--dangerously-skip-permissions'])
@@ -1407,6 +1410,19 @@ export default function activate(orca) {
         }
         if (m.role === 'owner' || /@captain/i.test(String(m.text || ''))) {
           captainSeenAt = m.at
+          // HOI-26 kill switch — CEO nhắn đúng "dừng" → tắt autonomy room,
+          // KHÔNG route xuống captain pane (lệnh hệ thống, không phải việc).
+          if (isKillSwitchMessage(m.text) && m.channel) {
+            try {
+              const cur = await readAutonomySettings(orca.host, m.channel)
+              await writeAutonomySettings(orca.host, m.channel, { ...cur, enabled: false })
+              await appendLine({ from: 'system', role: 'system', channel: m.channel,
+                text: '🛑 Kill switch: CEO nhắn "dừng" — autonomy room #' + m.channel + ' TẮT (enabled=false). Vòng cron kế tự dừng. Bật lại qua panel Mission Control.' }).catch(() => {})
+              orca.log('[autonomy] kill switch room #' + m.channel)
+            } catch (e) { orca.log('[autonomy] kill switch lỗi room #' + m.channel + ': ' + ((e && e.message) || e)) }
+            lastOwnerCommandAt = m.at
+            continue
+          }
           await captainAck(m)
           await captainRoute(m)
           lastOwnerCommandAt = m.at
