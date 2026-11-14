@@ -16,6 +16,7 @@ export function createAutonomyPoll({
   countActive,    // async (room) => số ticket chưa terminal (maxConcurrent)
   writeSettings,  // async (room, settings) => void — persist lastSeenIssueAt
   wake,           // async (room, tickets) => void — wake captain; tickets = ticket mới insert (slice 3)
+  onIngest,       // optional async (room) => void — fix ngâm queue 15/11: ingest INSERT lần đầu → tick cron NGAY cho room (1 lần/batch — debounce tự nhiên; tick tôn trọng in-flight/claim guard)
   monitorPrs,     // optional async (room) => void — giám sát PR (merged→done) cùng throttle (slice 4)
   listQueuedUnclaimed, // optional async (room) => [ticket] — queued chưa có dispatch_id (re-wake CEO 14/11)
   claimRewake, // optional async (room, tickets) => boolean — guard chống lặp re-wake 1 lần/batch (kv, reset khi ticket đổi state); false → skip wake
@@ -135,6 +136,11 @@ export function createAutonomyPoll({
         if (insertedTickets.length > 0) {
           log('[autonomy] room #' + room + ': ' + insertedTickets.length + ' ticket mới — wake captain')
           await wake(room, insertedTickets) // đúng 1 lần/tick có ticket mới (không per-ticket)
+          // Fix ngâm queue 15/11: ingest xong → tick cron NGAY (1 lần/batch).
+          // Lỗi hook không được giết tick.
+          if (onIngest) {
+            try { await onIngest(room) } catch (e) { log('[autonomy] onIngest lỗi: ' + ((e && e.message) || e)) }
+          }
         } else {
           // HOI-25 (CEO 14/11 22:3x): room KHÔNG đầy + fetch thật "mới 0" —
           // queued chưa nhận vẫn phải được wake (không qua nhánh room-full/

@@ -17,7 +17,7 @@ export function defaultAutonomySettings() {
   return {
     enabled: false,
     taskSource: { kind: 'linear', projectId: '', stateIds: [] },
-    maxConcurrent: 1,
+    maxConcurrent: 6,
     lastSeenIssueAt: null,
     // HOI-25 slice 3 — watchdog rule (d): ngưỡng đứng ticket building/review
     // (ms). null = default 45' của watchdog. Số < 60000/rác → null (giả rác
@@ -26,7 +26,7 @@ export function defaultAutonomySettings() {
   }
 }
 
-// Clamp cứng maxConcurrent 1–2 (mục 9); kind lạ rơi về 'linear'; stateIds phải
+// Clamp cứng maxConcurrent 1–6 (mục 9 + HOI-27 default 6); kind lạ rơi về 'linear'; stateIds phải
 // mảng string; enabled coerce boolean. Giá trị rác → default, KHÔNG throw.
 export function normalizeAutonomySettings(raw) {
   const d = defaultAutonomySettings()
@@ -35,7 +35,7 @@ export function normalizeAutonomySettings(raw) {
   const kind = TASK_SOURCE_KINDS.includes(ts.kind) ? ts.kind : d.taskSource.kind
   const stateIds = Array.isArray(ts.stateIds) ? ts.stateIds.filter((s) => typeof s === 'string' && s.trim()) : []
   const mc = Number(raw.maxConcurrent)
-  const maxConcurrent = Number.isFinite(mc) ? Math.min(2, Math.max(1, Math.round(mc))) : d.maxConcurrent
+  const maxConcurrent = Number.isFinite(mc) ? Math.min(6, Math.max(1, Math.round(mc))) : d.maxConcurrent
   const sm = Number(raw.stallMs)
   return {
     enabled: raw.enabled === true,

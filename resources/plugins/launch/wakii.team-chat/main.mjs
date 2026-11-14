@@ -33,7 +33,7 @@ import { loadAutonomySets, saveAutonomySets, freshWakeRooms } from './lib/autono
 import { createAutonomyPoll } from './lib/autonomy-poll.mjs'
 import { createTicketNotifier, createPendingAnnouncer } from './lib/autonomy-notify.mjs'
 import { createCaptainReprompt } from './lib/captain-reprompt.mjs'
-import { createAutonomyCronLoop, resolveClaudeBin, buildCronSpawnCommand } from './lib/autonomy-cron-loop.mjs'
+import { createAutonomyCronLoop, resolveClaudeBin, buildCronSpawnCommand, clearInFlightIfOwner } from './lib/autonomy-cron-loop.mjs'
 import { createWatchdog, mergeOrchestrationWorkers } from './lib/watchdog.mjs'
 import { createCaptainRespawn, encodeCwdProject } from './lib/captain-respawn.mjs'
 import { createLinearSource, catalogStatesAsNames, normalizeCatalog } from './lib/task-source/linear.mjs'
@@ -368,6 +368,9 @@ export default function activate(orca) {
       }
       await wakeCaptainFor(room)
     },
+    // Fix ngâm queue 15/11: ingest INSERT lần đầu → tick cron NGAY cho room
+    // (force bỏ throttle 7'; in-flight/claim guard vẫn chạy ở lib loop).
+    onIngest: (room) => autonomyCronLoop.cronTick(room, { force: true }),
     monitorPrs,
     // HOI-21 mục 1 (pilot observability): sau mỗi FETCH THẬT → 1 tin system gọn
     // vào room — CEO thấy autonomy sống mỗi 7 phút (hook lib chỉ gọi khi fetch).
@@ -503,12 +506,49 @@ export default function activate(orca) {
       const s = await readAutonomySettings(orca.host, room)
       return Number.isFinite(s.stallMs) && s.stallMs >= 60_000 ? s.stallMs : 45 * 60_000
     },
+    // HOI-30 — ACTION seams (DONE hộ + respawn worker pane chết). Evidence-
+    // only: orchestration state là bằng chứng; mọi hành động post room (lib
+    // compose text, đây chỉ SQL/CLI). orchWorkers chỉ bị gọi khi có ticket
+    // actionable (lib gate) — không đắt thêm tick thường.
+    orchWorkers: (_room) => new Promise((res) => {
+      execFileCb(orcaBin(), ['orchestration', 'worker-list', '--json'], { timeout: 15000, env: orcaCliEnv() }, (e, o) => {
+        if (e) return res([])
+        try { res(JSON.parse(o).result.workers || []) } catch { res([]) }
+      })
+    }),
+    actDone: async (room, text, ticket) => {
+      await appendLine({ from: 'system', role: 'system', channel: room, text })
+      withTeamDb((db) => {
+        db.prepare("UPDATE tickets SET status = 'review', updated_at = ? WHERE id = ? AND status = 'building'")
+          .run(Date.now(), ticket.id)
+      })
+    },
+    respawnWorker: (_room, _ticket, w) => new Promise((res) => {
+      execFileCb(orcaBin(), ['orchestration', 'worker-show', '--dispatch', w.dispatchId, '--json'], { timeout: 15000, env: orcaCliEnv() }, (eShow, oShow) => {
+        let runId = ''
+        if (!eShow && oShow) { try { runId = JSON.parse(oShow).result.runId || '' } catch { /* JSON hỏng */ } }
+        if (!runId) return res({ ok: false, detail: 'worker-show không có runId (dispatch rác/hết hạn)' })
+        execFileCb(orcaBin(), ['orchestration', 'worker-start', '--retry-of', w.dispatchId, '--run', runId, '--json'], { timeout: 60000, env: orcaCliEnv() }, (eStart, oStart) => {
+          if (eStart && !oStart) return res({ ok: false, detail: 'worker-start exec fail: ' + (eStart.message || eStart) })
+          let started = null
+          try { started = JSON.parse(oStart) } catch { return res({ ok: false, detail: 'worker-start JSON hỏng' }) }
+          if (!started || started.ok !== true) {
+            return res({ ok: false, detail: (started && started.error && started.error.message) || 'worker-start từ chối' })
+          }
+          res({ ok: true, detail: (started.result && (started.result.dispatchId || started.result.terminal)) || '' })
+        })
+      })
+    }),
     listDispatchTickets: (room) => {
       let out = []
       withTeamDb((db) => { out = db.prepare('SELECT dispatch_id AS dispatch, identifier FROM tickets WHERE room = ? AND dispatch_id IS NOT NULL').all(room) })
       return out
     },
     warn: (room, text) => appendLine({ from: 'system', role: 'system', channel: room, text }).catch(() => {}),
+    // TASK C (CEO duyệt plan 15/11): warn class stall/blocker → wake captain qua
+    // wakeCaptainFor hiện có (spawn/re-prompt đã có delivery riêng — composer-wait
+    // + replace-on-stale); watchdog tự log 📨/🔁. In-flight set chống spawn trùng.
+    wake: (room) => wakeCaptainFor(room),
     kvClaim: (key, value) => {
       let claimed = false
       withTeamDb((db) => {
@@ -544,6 +584,16 @@ export default function activate(orca) {
     db.prepare('INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (?, ?, ?)')
       .run(key, String(val), Date.now())
   })
+  const cronKvDel = (key) => withTeamDb((db) => {
+    db.prepare('DELETE FROM kv WHERE key = ?').run(key)
+  })
+  // Fix ngâm queue 15/11: nguồn đọc/xoá in-flight dùng chung cho seam loop +
+  // callback exit của child (owner check qua clearInFlightIfOwner).
+  const cronInFlightRead = (room) => {
+    const at = Number(cronKvGet('team.chat.autonomy.cron.inflight.' + room))
+    return Number.isFinite(at) && at > 0 ? { at } : null
+  }
+  const cronInFlightClear = (room) => cronKvDel('team.chat.autonomy.cron.inflight.' + room)
   const cronKvClaim = (key) => {
     let claimed = false
     withTeamDb((db) => {
@@ -560,7 +610,7 @@ export default function activate(orca) {
     })
     return wt
   }
-  const spawnHeadlessCaptain = async (room, ticket) => {
+  const spawnHeadlessCaptain = async (room, ticket, at) => {
     // cwd: rooms.worktree trước; null/rỗng → fallback checkout chính (duyệt
     // Captain ghi chú 3): main worktree của instance qua CLI (orcaCliEnv).
     let cwd = roomWorktreeOf(room)
@@ -585,7 +635,6 @@ export default function activate(orca) {
         + ' + POLICY trong room #' + room + ' qua team-chat read (tự động ĐÃ DUYỆT, không cần hỏi)',
       '→ làm việc trong repo hiện tại → commit (KHÔNG đính Co-Authored-By AI) → tạo PR (KHÔNG bao giờ gh pr merge)',
       '→ cập nhật tickets DB (status + pr_url) → post 1 tin mốc vào room #' + room,
-      '→ HEARTBEAT: mỗi 20-30 phút post 1 tin trạng thái vào room #' + room,
       '→ thoát.',
       'DB + settings derive từ env ORCA_USER_DATA_PATH/ORCA_APP_DATA (instance này, KHÔNG đụng instance khác).',
       // HOI-26 AUTONOMY MODE — gate lớn/nhỏ + fence + kill switch (brief là
@@ -594,8 +643,11 @@ export default function activate(orca) {
     ].join(' ')
     // Job nền dài LUÔN bọc caffeinate -is (darwin) — idle sleep đóng băng job.
     const { cmd, args } = buildCronSpawnCommand(resolveClaudeBin(), ['-p', prompt, '--dangerously-skip-permissions'])
+    // Fix ngâm queue 15/11: child exit → nhả kv in-flight NGAY (owner check —
+    // chỉ xoá nếu marker vẫn là của spawn này; marker mới hơn = spawn khác).
     const child = execFileCb(cmd, args,
-      { cwd, env: orcaCliEnv(), detached: true, stdio: 'ignore' }, () => {})
+      { cwd, env: orcaCliEnv(), detached: true, stdio: 'ignore' },
+      () => { void clearInFlightIfOwner(cronInFlightRead, cronInFlightClear, room, at).catch(() => {}) })
     child.unref()
     // attempts++ ngay khi dispatch (như bump_attempts cron-run.sh): session
     // chết im không respawn vô hạn — cap 2 decideTick chặn vòng sau.
@@ -616,12 +668,9 @@ export default function activate(orca) {
     getEmpty: (room) => Number(cronKvGet('team.chat.autonomy.cron.empty.' + room)) || 0,
     setEmpty: (room, n) => cronKvSet('team.chat.autonomy.cron.empty.' + room, n),
     claimSpawn: (room, ticket) => cronKvClaim('team.chat.autonomy.cron.spawn.' + room + '.' + ticket.id + ':' + ticket.updated_at),
-    readInFlight: (room) => {
-      const at = Number(cronKvGet('team.chat.autonomy.cron.inflight.' + room))
-      return Number.isFinite(at) && at > 0 ? { at } : null
-    },
+    readInFlight: (room) => cronInFlightRead(room),
     markInFlight: (room, _ticket, at) => cronKvSet('team.chat.autonomy.cron.inflight.' + room, at),
-    runCaptain: (room, ticket) => spawnHeadlessCaptain(room, ticket),
+    runCaptain: (room, ticket, at) => spawnHeadlessCaptain(room, ticket, at),
     markBlocked: (_room, ids) => withTeamDb((db) => {
       const t = Date.now()
       for (const id of ids) {
@@ -1382,8 +1431,11 @@ export default function activate(orca) {
               const out = await captainReprompt.checkTick(r)
               if (out.injected) orca.log('[reprompt] room #' + r + ' đã inject captain idle → ' + out.pane)
               // HOI-23 P1 watchdog observe-only — tự dedupe kv, tick 2s là rẻ.
+              // HOI-30: rules (e)/(f) ACTION (DONE hộ + respawn) — acted đếm
+              // hành động đã làm (từng tin đều post room minh bạch).
               const wd = await watchdog.checkTick(r)
               if (wd.warned) orca.log('[watchdog] room #' + r + ' đã post ' + wd.warned + ' tin ⚠️')
+              if (wd.acted) orca.log('[watchdog] room #' + r + ' đã HÀNH ĐỘNG ' + wd.acted + ' lần (DONE hộ/respawn)')
               // HOI-25 slice 1 headless cron loop — throttle 7'/room trong lib,
               // tick 2s gọi mỗi vòng là rẻ; lỗi 1 room không giết room khác.
               const cr = await autonomyCronLoop.cronTick(r)

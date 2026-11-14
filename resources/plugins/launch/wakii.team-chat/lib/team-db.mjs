@@ -254,6 +254,16 @@ export function claimTicketNotified(db, id) {
   return res.changes > 0
 }
 
+// Claim atomic ticket (task A, CEO 15/11): worker cướp ticket queued → planning
+// — nguyên tử cấp SQL theo identifier: 2 claim liên tiếp chỉ 1 thắng
+// (changes > 0), thua KHÔNG phải lỗi (ticket đã người nhận hoặc hết queued).
+export function claimTicketAtomic(db, identifier) {
+  const res = db.prepare(`UPDATE tickets SET status = 'planning',
+    updated_at = strftime('%s','now') * 1000 WHERE identifier = ? AND status = 'queued'`)
+    .run(identifier)
+  return res.changes > 0
+}
+
 // Claim đăng POLICY autonomy 1 lần/room — kv key bền vững (restart + multi-host
 // an toàn như claimTicketNotified).
 export function claimRoomPolicyPosted(db, room) {

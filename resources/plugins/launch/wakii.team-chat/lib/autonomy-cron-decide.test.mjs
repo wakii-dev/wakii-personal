@@ -95,3 +95,23 @@ describe('Tier 3 — vòng trống + disband', () => {
     expect(r.action).toBe('disband')
   })
 })
+
+// HOI-34 seam-guard: chặn spawn headless khi captain pane sống (rule 3)
+describe('HOI-34 — guard captain sống / ticket có claim', () => {
+  it('captainLive=true + có eligible → idle, KHÔNG spawn, emptyCount giữ nguyên', () => {
+    const r = decideTick({ settings: S(), tickets: [T()], emptyCount: 2, captainLive: true })
+    expect(r.action).toBe('idle')
+    expect(r.emptyCount).toBe(2)
+    expect(r.captainLive).toBe(true)
+  })
+  it('captainLive=true + 1 cap + 1 eligible → vẫn idle, cap vào blockedIds', () => {
+    const r = decideTick({ settings: S(), tickets: [T({ id: 'a', attempts: 2 }), T({ id: 'b' })], emptyCount: 1, captainLive: true })
+    expect(r.action).toBe('idle')
+    expect(r.blockedIds).toEqual(['a'])
+    expect(r.emptyCount).toBe(1)
+  })
+  it('ticket có dispatch_id (đã claim) → không eligible (bin SQL lọc trước, đây là lớp thuần)', () => {
+    const e = eligibleTickets([T({ dispatch_id: 'captain-inline' }), T({ dispatch_id: null })])
+    expect(e.eligible.map((t) => t.id)).toEqual(['t1'])
+  })
+})
