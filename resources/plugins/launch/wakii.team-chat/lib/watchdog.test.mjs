@@ -24,9 +24,10 @@ function makeHarness({
   stallMs = 45 * MIN,
   dispatchTickets = [{ dispatch: 'ctx_1', identifier: 'HOI-23' }],
   preflightOk = true,
+  wake = null,
 } = {}) {
   let t = nowMs
-  const calls = { warns: [], claims: [] }
+  const calls = { warns: [], claims: [], wakes: [] }
   const claimed = new Set()
   const kvClaim = async (key) => {
     calls.claims.push(key)
@@ -43,6 +44,7 @@ function makeHarness({
     stallMs,
     listDispatchTickets: async () => dispatchTickets,
     warn: async (room, text) => calls.warns.push({ room, text }),
+    wake: wake === null ? null : async (room) => { calls.wakes.push(room); return wake },
     kvClaim,
     preflightLinear: async () => preflightOk,
     now: () => t,
@@ -674,5 +676,71 @@ describe('watchdog rule (f) — auto respawn worker pane chết', () => {
     const out = await h.wd.checkTick('orca')
     expect(out.acted).toBe(0)
     expect(h.calls.respawn).toHaveLength(0)
+  })
+})
+
+// TASK C (CEO duyệt plan A/B/C 15/11) — warn 2 mức: class stall/blocker
+// (STUCK/PREFLIGHT/CHECKLIST-A1/TICKET-STALL/RESPAWN-FAIL) post + wake(room);
+// class thường (IDLE-WARN, RESPAWN thành công) giữ chỉ post. Wake fail không
+// nuốt warn. Seam `wake` inject từ main (wakeCaptainFor — có delivery riêng).
+describe('TASK C — warn 2 mức + wake delivery', () => {
+  it('worker im quá 45\' (STUCK) → wake gọi đúng 1 lần', async () => {
+    const h = makeHarness({ wake: async () => ({ wt: '/repo' }) })
+    h.advance(46 * MIN)
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(1)
+    expect(h.calls.wakes).toEqual(['orca'])
+  })
+
+  it('worker im 31\' (IDLE-WARN — class thường) → không wake', async () => {
+    const h = makeHarness({ wake: async () => ({ wt: '/repo' }) })
+    h.advance(31 * MIN)
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(1)
+    expect(h.calls.wakes).toHaveLength(0)
+  })
+
+  it('TICKET-STALL → wake gọi 1 lần', async () => {
+    const h = makeHarness({
+      workers: [], smithMsgAt: 0, roomMsgAt: 0, wake: async () => ({ floating: true, terminalId: 'term_c' }),
+      stalled: [{ id: 'tk-1', identifier: 'HOI-25', status: 'building', dispatch: '', prUrl: '', updatedAt: T0 }],
+    })
+    h.advance(46 * MIN)
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(1)
+    expect(h.calls.wakes).toEqual(['orca'])
+  })
+
+  it('CHECKLIST-A1 → wake gọi 1 lần', async () => {
+    const h = makeHarness({ workers: [], roomMsgAt: T0, building: [{ identifier: 'HOI-23' }], wake: async () => ({}) })
+    h.advance(31 * MIN)
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(1)
+    expect(h.calls.wakes).toEqual(['orca'])
+  })
+
+  it('PREFLIGHT fail tick đầu → wake gọi 1 lần, tick sau dedupe không wake lại', async () => {
+    const h = makeHarness({ preflightOk: false, workers: [], smithMsgAt: 0, wake: async () => ({}) })
+    await h.wd.checkTick('orca')
+    expect(h.calls.wakes).toEqual(['orca'])
+    h.advance(2 * MIN)
+    await h.wd.checkTick('orca')
+    expect(h.calls.wakes).toHaveLength(1)
+  })
+
+  it('wake ném lỗi → warn vẫn post, tick không chết', async () => {
+    const h = makeHarness({ wake: async () => { throw new Error('wake boom') } })
+    h.advance(46 * MIN)
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(1)
+    expect(h.calls.warns[0].text).toContain('[STUCK]')
+  })
+
+  it('wake không wire (main cũ) → chỉ post, không lỗi', async () => {
+    const h = makeHarness({}) // wake = null
+    h.advance(46 * MIN)
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(1)
+    expect(h.calls.wakes).toHaveLength(0)
   })
 })

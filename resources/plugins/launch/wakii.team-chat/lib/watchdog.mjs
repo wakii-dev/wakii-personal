@@ -63,6 +63,7 @@ export function createWatchdog({
   listStallTickets = async () => [], // async (room) => [{id, identifier, status, dispatch, prUrl, updatedAt}] — building/review
   listDispatchTickets, // async (room) => [{dispatch, identifier}]
   warn,                // async (room, text) => void — post ⚠️ vào room
+  wake = null,         // async (room) => any — inject prompt captain; null = chỉ post (TASK C CEO 15/11)
   kvClaim,             // async (key, value) => boolean — true = claim mới (INSERT OR IGNORE)
   preflightLinear,     // async () => boolean — `orca linear list --limit 1` ok?
   now = Date.now,
@@ -81,6 +82,21 @@ export function createWatchdog({
   const sessionId = 's' + now()
   let preflightDone = false
   const fmtIdle = (idle) => Math.round(idle / MIN)
+  // TASK C — warn 2 mức (CEO duyệt plan A/B/C 15/11): class stall/blocker
+  // (STUCK ~ pane chết, PREFLIGHT, CHECKLIST-A1, TICKET-STALL, RESPAWN-FAIL)
+  // post room + wake(room) — captain pane idle không thấy ⚠️ (Sự cố: watchdog
+  // post TICKET-STALL nhưng captain không biết, CEO phải báo tay). Class thường
+  // (IDLE-WARN, RESPAWN thành công) giữ chỉ post. Wake fail KHÔNG nuốt warn.
+  const WAKE_PHASES = new Set(['STUCK', 'PREFLIGHT', 'CHECKLIST-A1', 'TICKET-STALL', 'RESPAWN-FAIL'])
+  const warnAndWake = async (room, text, phase) => {
+    await warn(room, text)
+    if (!wake || !WAKE_PHASES.has(phase)) return
+    let r = null
+    try { r = await wake(room) } catch (e) { log('room #' + room + ' wake ' + phase + ' lỗi: ' + ((e && e.message) || e)); return }
+    // Delivery confirm mức log: wake seam (wakeCaptainFor) có delivery riêng
+    // (spawn/re-prompt) — null/trống = không deliver → tick kế seam retry.
+    log('room #' + room + ' wake ' + phase + (r ? ' 📨 delivered' : ' 🔁 không deliver — tick kế'))
+  }
 
   const checkTick = async (room) => {
     const out = { warned: 0, acted: 0 }
@@ -93,7 +109,7 @@ export function createWatchdog({
         if (!ok) {
           const key = 'autonomy.watchdog.preflight.' + sessionId
           if (await kvClaim(key, now())) {
-            await warn(room, '⚠️ [PREFLIGHT] Linear không phản hồi tick đầu phiên — kiểm token/rate limit (báo 1 lần)')
+            await warnAndWake(room, '⚠️ [PREFLIGHT] Linear không phản hồi tick đầu phiên — kiểm token/rate limit (báo 1 lần)', 'PREFLIGHT')
             out.warned++
           }
         }
@@ -118,7 +134,7 @@ export function createWatchdog({
           const key = 'autonomy.watchdog.' + room + '.worker.' + w.name + '.' + phase + '.' + base
           if (!(await kvClaim(key, idle))) continue
           const ticket = ticketOf.get(w.dispatch) || '-'
-          await warn(room, '⚠️ [' + phase + '] ' + w.name + ' ' + ticket + ' im ' + fmtIdle(idle) + ' phút')
+          await warnAndWake(room, '⚠️ [' + phase + '] ' + w.name + ' ' + ticket + ' im ' + fmtIdle(idle) + ' phút', phase)
           out.warned++
           log('room #' + room + ' watchdog ' + phase + ' worker ' + w.name + ' im ' + fmtIdle(idle) + "'")
         }
@@ -134,7 +150,7 @@ export function createWatchdog({
             const ids = building.map((t) => t.identifier).join(', ')
             const key = 'autonomy.watchdog.' + room + '.roomidle.' + roomLast
             if (await kvClaim(key, idle)) {
-              await warn(room, '⚠️ [CHECKLIST-A1] room im ' + fmtIdle(idle) + ' phút — ticket ' + ids + ' building, captain chạy checklist')
+              await warnAndWake(room, '⚠️ [CHECKLIST-A1] room im ' + fmtIdle(idle) + ' phút — ticket ' + ids + ' building, captain chạy checklist', 'CHECKLIST-A1')
               out.warned++
               log('room #' + room + ' watchdog CHECKLIST-A1 room im ' + fmtIdle(idle) + "'")
             }
@@ -158,7 +174,7 @@ export function createWatchdog({
         // Key theo updated_at: ticket đổi state/được đụng → nhắc lại được.
         const key = 'autonomy.watchdog.' + room + '.ticketstall.' + t.id + '.' + t.updatedAt
         if (!(await kvClaim(key, idle))) continue
-        await warn(room, '⚠️ [TICKET-STALL] ' + t.identifier + ' (' + t.status + ') đứng ' + fmtIdle(idle) + ' phút — đang chờ: ' + waiting)
+        await warnAndWake(room, '⚠️ [TICKET-STALL] ' + t.identifier + ' (' + t.status + ') đứng ' + fmtIdle(idle) + ' phút — đang chờ: ' + waiting, 'TICKET-STALL')
         out.warned++
         log('room #' + room + ' watchdog TICKET-STALL ' + t.identifier + ' đứng ' + fmtIdle(idle) + "'")
       }
@@ -205,7 +221,7 @@ export function createWatchdog({
                   out.acted++
                   log('room #' + room + ' watchdog RESPAWN ' + t.identifier)
                 } else {
-                  await warn(room, '⚠️ [RESPAWN-FAIL] ' + t.identifier + ' — auto respawn không xong (' + ((r && r.detail) || 'lý do không rõ') + ') — nhờ captain xử lý (không retry trong bucket 15\')')
+                  await warnAndWake(room, '⚠️ [RESPAWN-FAIL] ' + t.identifier + ' — auto respawn không xong (' + ((r && r.detail) || 'lý do không rõ') + ') — nhờ captain xử lý (không retry trong bucket 15\')', 'RESPAWN-FAIL')
                   out.warned++
                   log('room #' + room + ' watchdog RESPAWN-FAIL ' + t.identifier + ': ' + ((r && r.detail) || '?'))
                 }
