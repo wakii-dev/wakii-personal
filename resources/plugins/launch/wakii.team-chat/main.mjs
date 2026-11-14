@@ -35,6 +35,7 @@ import { createTicketNotifier, createPendingAnnouncer } from './lib/autonomy-not
 import { createCaptainReprompt } from './lib/captain-reprompt.mjs'
 import { createAutonomyCronLoop, resolveClaudeBin, buildCronSpawnCommand } from './lib/autonomy-cron-loop.mjs'
 import { createWatchdog, mergeOrchestrationWorkers } from './lib/watchdog.mjs'
+import { createCaptainRespawn, encodeCwdProject } from './lib/captain-respawn.mjs'
 import { createLinearSource, catalogStatesAsNames, normalizeCatalog } from './lib/task-source/linear.mjs'
 import { autonomyPolicyText, ticketRoomMessage } from './lib/autonomy-captain.mjs'
 import { pollPrStates, buildPrCommentText } from './lib/autonomy-pr.mjs'
@@ -617,6 +618,141 @@ export default function activate(orca) {
       db.prepare("DELETE FROM kv WHERE key LIKE 'team.chat.autonomy.cron.' || ? || '.%'").run(room)
     }),
     log: (m) => orca.log('[autonomy-cron] ' + m),
+  })
+
+  // HOI-25 Slice 2 — pane persistence (CEO + Wakii duyệt [PLAN] 14/11):
+  // captain pane chết + room còn tickets non-terminal → respawn `claude
+  // --resume` (giữ context) nếu session-id còn hợp lệ, fallback wakeCaptainFor
+  // (spawn mới brief hợp đồng — path team-captain-spawn hiện có). Ghi chú
+  // duyệt: cron headless in-flight → SKIP (không 2 captain cùng room). Guard
+  // 1 respawn/15'/room kv claim — vượt → ⚠️ nhờ Wakii can thiệp. Session-id
+  // nguồn đáng tin: hook SessionStart (captain-session-reg.py) ghi kv
+  // captain.session.pane.<paneKey> (ORCA_PANE_KEY = tabId:leafId); tick sync
+  // sang captain.session.<room> khi captain sống. Mọi exec CLI qua
+  // orcaCliEnv() — KHÔNG đụng prod.
+  const claudeProjectsDir = join(process.env.CLAUDE_CONFIG_DIR || join(homeDir(), '.claude'), 'projects')
+  const digTerminalHandle = (out) => {
+    const dig = (o) => {
+      if (typeof o === 'string') return o.startsWith('term_') ? o : null
+      if (Array.isArray(o)) { for (const v of o) { const r = dig(v); if (r) return r } return null }
+      if (o && typeof o === 'object') { for (const v of Object.values(o)) { const r = dig(v); if (r) return r } }
+      return null
+    }
+    try { return dig(JSON.parse(out)) || '' } catch { return '' }
+  }
+  const respawnExec = (args, timeout = 30000) => new Promise((res) => {
+    execFileCb(orcaBin(), args, { timeout, env: orcaCliEnv() }, (e, o) => res(e ? '' : (o || '')))
+  })
+  const spawnResumeCaptain = async (room, cwd, sessionId) => {
+    const out = await respawnExec(['terminal', 'create', '--worktree', 'path:' + cwd,
+      '--command', 'claude --resume ' + sessionId, '--json'])
+    const pane = digTerminalHandle(out)
+    if (!pane) return ''
+    // Brief ACK fire-and-forget: chờ TUI lên (pattern wait_agent_ready của
+    // team-captain-spawn — bug 1/11: prompt rơi vào shell trống khi boot chậm)
+    // rồi gõ prompt ACK — resume đã có context, chỉ cần captain thức lại.
+    void (async () => {
+      const TUI_RE = /Claude Code|✻|╭|⏺|Esc to interrupt|no auto-accept/
+      let ready = false
+      for (let i = 0; i < 20 && !ready; i++) {
+        const buf = await respawnExec(['terminal', 'read', '--terminal', pane], 15000)
+        if (TUI_RE.test(buf.slice(-2000))) ready = true
+        else await new Promise((r) => setTimeout(r, 3000))
+      }
+      const ack = 'Bạn vừa được RESPAWN sau crash — session cũ đã resume (claude --resume). ' +
+        'ACK room #' + room + ' bằng 1 tin team-chat, rồi tiếp tục xử lý tickets room theo HEARTBEAT rule (20-30 phút 1 tin). KHÔNG chờ lệnh CEO.'
+      await respawnExec(['terminal', 'send', '--terminal', pane, '--text', ack, '--enter'], 15000)
+      orca.log('[respawn] room #' + room + ' resume ' + pane + (ready ? ' (TUI ready)' : ' (TUI chưa lên 60s — prompt có thể trượt)'))
+    })()
+    return pane
+  }
+  const captainRespawn = createCaptainRespawn({
+    listCaptains: (room) => {
+      let out = []
+      withTeamDb((db) => { out = db.prepare("SELECT pane, worktree FROM workers WHERE name = 'captain' AND room = ? AND ended_at IS NULL").all(room) })
+      return out
+    },
+    livePanes,
+    hasActiveTickets: (room) => {
+      let n = 0
+      withTeamDb((db) => { n = db.prepare("SELECT COUNT(*) AS n FROM tickets WHERE room = ? AND status IN ('queued','planning','building','review')").get(room).n })
+      return n > 0
+    },
+    // Ghi chú duyệt: cron headless còn hạn (in-flight <25' hoặc spawn claim
+    // <25') = đã có "captain" headless lo room → SKIP respawn.
+    cronBusy: (room) => {
+      let busy = false
+      withTeamDb((db) => {
+        const cutoff = Date.now() - 25 * 60_000
+        const fl = db.prepare('SELECT value FROM kv WHERE key = ?').get('team.chat.autonomy.cron.inflight.' + room)
+        if (fl && Number(fl.value) > cutoff) { busy = true; return }
+        const claim = db.prepare("SELECT 1 FROM kv WHERE key LIKE 'team.chat.autonomy.cron.spawn.' || ? || '.%' AND updated_at > ? LIMIT 1").get(room, cutoff)
+        busy = Boolean(claim)
+      })
+      return busy
+    },
+    readRoomSession: (room) => {
+      let s = null
+      withTeamDb((db) => {
+        const row = db.prepare('SELECT value FROM kv WHERE key = ?').get('captain.session.' + room)
+        if (row) { try { s = JSON.parse(row.value) } catch { s = null } }
+      })
+      return s
+    },
+    writeRoomSession: (room, sess) => withTeamDb((db) => {
+      db.prepare('INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (?, ?, ?)')
+        .run('captain.session.' + room, JSON.stringify(sess), Date.now())
+    }),
+    readPaneSession: (paneKey) => {
+      let s = null
+      withTeamDb((db) => {
+        const row = db.prepare('SELECT value FROM kv WHERE key = ?').get('captain.session.pane.' + paneKey)
+        if (row) { try { s = JSON.parse(row.value) } catch { s = null } }
+      })
+      return s
+    },
+    // paneIdentity: handle → ORCA_PANE_KEY (tabId:leafId) từ terminal list
+    // (parity agent-hook: pane env ORCA_PANE_KEY = makePaneKey(tabId, leafId)).
+    paneIdentity: async (handle) => {
+      const out = await respawnExec(['terminal', 'list', '--json'], 15000)
+      try {
+        const terms = JSON.parse(out).result.terminals || []
+        const hit = terms.find((t) => t.handle === handle || (handle && t.handle && (handle.startsWith(t.handle) || t.handle.startsWith(handle))))
+        return hit && hit.tabId && hit.leafId ? hit.tabId + ':' + hit.leafId : null
+      } catch { return null }
+    },
+    // Hợp lệ = transcript jsonl còn tồn tại (~/.claude/projects/<encode>/<sid>.jsonl).
+    sessionValid: (sessionId, cwd) => {
+      try { return existsSync(join(claudeProjectsDir, encodeCwdProject(cwd), sessionId + '.jsonl')) } catch { return false }
+    },
+    resolveWorktree: (room) => roomWorktreeOf(room),
+    claimRespawn: (room, bucket) => cronKvClaim('captain.respawn.claim.' + room + '.' + bucket),
+    claimEscalate: (room, bucket) => cronKvClaim('captain.respawn.escalate.' + room + '.' + bucket),
+    endCaptainRows: (room, keepPane) => {
+      let n = 0
+      withTeamDb((db) => {
+        n = db.prepare("UPDATE workers SET ended_at = ? WHERE name = 'captain' AND room = ? AND ended_at IS NULL AND pane <> ?")
+          .run(Date.now(), room, keepPane).changes
+      })
+      return n
+    },
+    putCaptainRow: (pane, room, worktree) => withTeamDb((db) => {
+      db.prepare("INSERT INTO workers (pane, name, room, provider, worktree, hired_at) VALUES (?, 'captain', ?, 'claude', ?, ?) " +
+        'ON CONFLICT(pane) DO UPDATE SET name = \'captain\', room = excluded.room, worktree = excluded.worktree, hired_at = excluded.hired_at, ended_at = NULL')
+        .run(pane, room, worktree || '', Date.now())
+    }),
+    spawnResume: (room, cwd, sessionId) => spawnResumeCaptain(room, cwd, sessionId),
+    // Fallback path cũ: wakeCaptainFor (worktree → team-captain-spawn bin tự
+    // brief + register; floating → agent.launchFloating + brief composer-wait).
+    spawnFresh: async (room) => {
+      try {
+        const r = await wakeCaptainFor(room)
+        return (r && r.terminalId) || (r && r.wt ? 'registered' : '')
+      } catch (e) { orca.log('[respawn] spawn fresh #' + room + ' lỗi: ' + ((e && e.message) || e)); return '' }
+    },
+    warn: (room, text) => appendLine({ from: 'system', role: 'system', channel: room, text }).catch(() => {}),
+    postRoom: (room, text) => appendLine({ from: 'system', role: 'system', channel: room, text }).catch(() => {}),
+    log: (m) => orca.log('[respawn] ' + m),
   })
 
   const consumeOwnerSlot = createOwnerSendGate({ dupWindowMs: 3000 })
@@ -1237,6 +1373,11 @@ export default function activate(orca) {
               // tick 2s gọi mỗi vòng là rẻ; lỗi 1 room không giết room khác.
               const cr = await autonomyCronLoop.cronTick(r)
               if (cr.action === 'spawn') orca.log('[autonomy-cron] room #' + r + ' spawn headless ticket ' + cr.ticket.identifier)
+              // HOI-25 slice 2 pane persistence — guard cron-busy + 15'/room
+              // trong lib; tick 2s gọi mỗi vòng là rẻ (alive-check trước hết).
+              const rs = await captainRespawn.checkTick(r)
+              if (rs.action === 'respawn') orca.log('[respawn] room #' + r + ' respawn captain (' + rs.mode + ') pane ' + rs.pane)
+              else if (rs.action === 'error') orca.log('[respawn] room #' + r + ' tick lỗi: ' + rs.error)
             } catch (e) { orca.log('[reprompt] lỗi room #' + r + ': ' + ((e && e.message) || e)) }
           }
         })().catch(() => {})

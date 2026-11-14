@@ -13,6 +13,18 @@ if [ -n "$BIN" ] && [ ! -f "$BIN" ]; then exit 0; fi  # env chỉ định mà th
 [ -f "$BIN" ] || exit 0
 
 INPUT=$(cat 2>/dev/null) || INPUT=""
+# HOI-25 slice 2 — pane persistence: ghi session-id pane vào kv team-chat.db
+# (captain-session-reg.py — fail-safe tổng thể, output nuốt). Resolve cạnh
+# wrapper (kit/lib) → ~/.claude/lib. Không bao giờ phá flow fact-pack dưới.
+SESSION_REG="$DIR/../lib/captain-session-reg.py"
+[ -f "$SESSION_REG" ] || SESSION_REG="${WAKII_CLAUDE_HOME:-$HOME/.claude}/lib/captain-session-reg.py"
+if [ -f "$SESSION_REG" ]; then
+  for c in python3 python py; do
+    command -v "$c" >/dev/null 2>&1 || continue
+    printf '%s' "$INPUT" | "$c" "$SESSION_REG" >/dev/null 2>&1
+    break
+  done
+fi
 for c in python3 python py; do
   command -v "$c" >/dev/null 2>&1 || continue
   OUT=$(printf '%s' "$INPUT" | "$c" "$BIN" 2>/dev/null)
