@@ -51,7 +51,7 @@ describe('migration v5 — bảng tickets', () => {
   it('idempotent — initTeamDb chạy lần 2 trên cùng DB không lỗi, không nhân đôi', () => {
     expect(() => mod.initTeamDb(join(home, 'team-chat', 'team-chat.db'))).not.toThrow()
     const v = db.prepare('SELECT MAX(version) v FROM schema_migrations').get().v
-    expect(v).toBe(6)
+    expect(v).toBe(7) // v7 issue_url (HOI-43 briefing)
     const n = db.prepare('SELECT COUNT(*) c FROM schema_migrations WHERE version = 5').get().c
     expect(n).toBe(1)
   })
