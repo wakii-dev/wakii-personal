@@ -12,13 +12,13 @@ export function createRouter(orca, deps = {}) {
 
   const ackedAt = new Set() // dedup: 1 tin chỉ ACK 1 lần (bug thấy thật 1/11 01:32)
   const cl = claudeRoot()
+  // HOI-29: ACK có nghĩa — nêu việc sẽ làm + ETA, CẤM echo nguyên văn tin gốc.
   const captainAck = async (msg) => {
     if (ackedAt.has(msg.at)) return
     ackedAt.add(msg.at)
-    const preview = String(msg.text || '').slice(0, 60)
     await appendLine({
       from: 'captain', role: 'captain', channel: msg.channel || 'general',
-      text: `📡 Captain đã nhận: "${preview}" — đang xử lý.`
+      text: `📡 Captain ACK — đang forward tin của ${msg.from || 'owner'} tới pane captain; captain phản hồi trong room trong ≤2'.`
     }).catch(() => {})
     await orca.host.call('notifications.show', {
       title: 'Wakii Team — lệnh mới từ CEO',

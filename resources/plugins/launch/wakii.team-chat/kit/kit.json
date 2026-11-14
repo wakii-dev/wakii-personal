@@ -1228,7 +1228,13 @@
       "outputs": "file .wakii JSON schema v1 validate qua kit/lib/validate-wakii.mjs",
       "owner": "wakii",
       "description": "tạo mindmap .wakii đúng schema v1 của viewer Wakii — validate trước khi ghi"
+    },
+    {
+      "name": "team-journal-clean",
+      "type": "bin",
+      "category": "infra",
+      "description": "journal room tự dọn open item cũ (HOI-31) — auto-close item không ai nhắc >48h + dedupe trùng ý; state cho team-context pack (≤14 ngày + đếm closed + sweep cuối Captain quét sáng)"
     }
   ],
-  "kitHash": "3f19094396ce1237"
+  "kitHash": "b996058fbdf07e1e"
 }

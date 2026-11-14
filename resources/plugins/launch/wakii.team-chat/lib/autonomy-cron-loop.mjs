@@ -42,9 +42,11 @@ export function createAutonomyCronLoop({
 }) {
   const lastRunAt = new Map() // room → ms lần decide cuối (throttle 7'/room)
 
-  const cronTick = async (room) => {
+  // Fix ngâm queue (CEO directive 15/11): force=true bỏ throttle 7' (ingest
+  // ticket mới → tick NGAY) nhưng vẫn qua in-flight/claim guard ở nhánh spawn.
+  const cronTick = async (room, { force = false } = {}) => {
     const last = lastRunAt.get(room) || 0
-    if (now() - last < cronIntervalMs) return { action: 'throttled' }
+    if (!force && now() - last < cronIntervalMs) return { action: 'throttled' }
     lastRunAt.set(room, now())
 
     const settings = await readSettings(room)
@@ -80,16 +82,30 @@ export function createAutonomyCronLoop({
       // (a) claim nguyên tử — thua = host khác vừa spawn cùng ticket.
       const won = await claimSpawn(room, decision.ticket)
       if (!won) return { action: 'busy', reason: 'claim-lost' }
-      await markInFlight(room, decision.ticket, now())
+      const at = now()
+      await markInFlight(room, decision.ticket, at)
       if (decision.blockedIds && decision.blockedIds.length) await markBlocked(room, decision.blockedIds)
       await setEmpty(room, 0) // có việc → reset vòng trống
-      await runCaptain(room, decision.ticket)
+      // Fix ngâm queue 15/11: truyền at cho runCaptain — callback exit của
+      // child dùng nó làm owner-check khi nhả kv in-flight (không đụng marker
+      // của spawn khác). Expiry 25' giữ fail-safe nếu callback miss.
+      await runCaptain(room, decision.ticket, at)
       return { action: 'spawn', ticket: decision.ticket }
     }
     return { action: 'unknown', reason: decision.action }
   }
 
   return { cronTick }
+}
+
+// Fix ngâm queue 15/11 — child process exit → nhả kv in-flight NGAY (không giữ
+// slot room tới hết hạn 25'). Owner check: chỉ xoá nếu marker hiện tại VẪN LÀ
+// marker của spawn này (at khớp spawn-time); marker mới hơn = spawn khác đang
+// chạy → không đụng. at không số → không xoá (an toàn khi callback miss).
+export async function clearInFlightIfOwner(readInFlight, clearInFlight, room, spawnAt) {
+  if (typeof spawnAt !== 'number') return
+  const fl = await readInFlight(room)
+  if (fl && fl.at === spawnAt) await clearInFlight(room)
 }
 
 // Job nền dài LUÔN bọc caffeinate -is (luật đứng: idle sleep đóng băng job
