@@ -129,6 +129,16 @@ CREATE INDEX idx_tickets_room_status ON tickets(room, status);
 CREATE INDEX idx_tickets_active ON tickets(room, status) WHERE status IN ('queued','planning','building','review');
 `,
   },
+  {
+    // v6 (CEO 14/11 fix spam room): cột notified trên tickets — tin 🎟 đăng đúng
+    // 1 lần/ticket qua claim nguyên tử ở DB (UPDATE ... WHERE notified = 0),
+    // sống qua restart + đúng khi nhiều host cùng mở DB (set in-memory mất khi
+    // restart và các host không thấy set của nhau → spam ×27-32).
+    version: 6,
+    sql: `
+ALTER TABLE tickets ADD COLUMN notified INTEGER NOT NULL DEFAULT 0;
+`,
+  },
 ]
 
 // ── State machine tickets (spec mục 3) — pure, không đụng DB ──
@@ -158,6 +168,7 @@ function rowToTicket(r) {
     dispatchId: r.dispatch_id, worktree: r.worktree,
     prUrl: r.pr_url, prState: r.pr_state,
     attempts: r.attempts, lastError: r.last_error,
+    notified: r.notified,
     createdAt: r.created_at, updatedAt: r.updated_at,
   }
 }
@@ -191,6 +202,22 @@ export function listActiveTickets(db, room) {
 export function listQueuedUnclaimedTickets(db, room) {
   return db.prepare(`SELECT * FROM tickets WHERE room = ? AND status = 'queued'
     AND dispatch_id IS NULL ORDER BY created_at`).all(room).map(rowToTicket)
+}
+
+// Claim đăng tin 🎟 1 lần/ticket — nguyên tử ở cấp SQL: nhiều host cùng mở DB
+// chỉ 1 host thắng (changes > 0), các host còn lại skip. Sống qua restart.
+export function claimTicketNotified(db, id) {
+  const res = db.prepare('UPDATE tickets SET notified = 1, updated_at = ? WHERE id = ? AND notified = 0')
+    .run(Date.now(), id)
+  return res.changes > 0
+}
+
+// Claim đăng POLICY autonomy 1 lần/room — kv key bền vững (restart + multi-host
+// an toàn như claimTicketNotified).
+export function claimRoomPolicyPosted(db, room) {
+  const res = db.prepare('INSERT OR IGNORE INTO kv (key, value, updated_at) VALUES (?, ?, ?)')
+    .run('team.chat.autonomy.policy_posted.' + room, '1', Date.now())
+  return res.changes > 0
 }
 
 // HÀM DUY NHẤT chuyển state — kiểm rule bảng mục 3, fail-loud khi chuyển cấm.

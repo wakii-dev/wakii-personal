@@ -326,7 +326,7 @@
 </head>
 <body>
 <header>
-  <span class="dot off" id="live"></span> Team Chat <span id="auCountdown" title="Đếm ngược tới lần poll autonomy kế (7 phút)">—</span>
+  <span class="dot off" id="live"></span> Team Chat <span id="auCountdown" title="Đếm ngược tới lần poll autonomy kế (7 phút)">—</span><span id="auRateLimit" title="Số lần poll bị rate-limit kể từ lần fetch thành công gần nhất" style="display:none;color:#d9b380;font-size:11px;font-family:ui-monospace,Menlo,monospace;flex:none;margin-left:4px"></span>
   <small id="count"></small>
   <label class="au-switch" title="Bật/tắt autonomy room đang mở — mirror Mission Control trong settings">
     <input type="checkbox" id="auHeaderToggle" aria-label="Bật/tắt autonomy room đang mở" />
@@ -408,7 +408,10 @@
       </div>
       <div class="au-pstats" id="auPstats"><span id="auPollInfo">chưa có lần poll nào</span><span id="auPrWait" style="display:none"></span></div>
       <div class="au-tix" id="auTix">
-        <div class="au-tix-label">VIỆC ĐANG CHẠY</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+          <div class="au-tix-label">VIỆC ĐANG CHẠY</div>
+          <button type="button" class="au-retry" id="auDetailBtn" title="Xem chi tiết tickets room + tin poll gần nhất">Chi tiết →</button>
+        </div>
         <div id="auTixBody"></div>
       </div>
       <div class="au-err" id="auErr"><span id="auErrMsg" style="min-width:0;flex:1"></span><button type="button" class="au-retry" id="auRetry">Thử lại ngay</button></div>
@@ -1866,6 +1869,14 @@
     var a = st && st.autonomy && typeof st.autonomy === 'object' ? st.autonomy : null
     var auEnabled = !!(a && a.enabled === true)
     el.textContent = auCountdownText(a && a.lastPollAt, Date.now(), { enabled: auEnabled, enabledAt: auEnabledAtLocal })
+    // HOI-21 mục 4: badge rate-limit cạnh countdown — ẩn khi count = 0
+    var rl = document.getElementById('auRateLimit')
+    if (rl) {
+      var n = a && a.rateLimit && typeof a.rateLimit === 'object' ? parseInt(a.rateLimit.count, 10) : 0
+      var txt = auRateLimitBadge(n)
+      rl.textContent = txt
+      rl.style.display = txt ? '' : 'none'
+    }
   }
   setInterval(auRenderCountdown, 1000)
   auRenderCountdown()
@@ -2024,6 +2035,43 @@
     if (choice === 'stop' && hasStopSeam === true) return { enabled: false, stopAll: true }
     return null
   }
+  // HOI-21 mục 4: badge rate-limit — 0/âm/thiếu → rỗng (ẩn); n>0 → "⚠n"
+  function auRateLimitBadge(count) {
+    var n = parseInt(count, 10)
+    return (!isFinite(n) || n <= 0) ? '' : '⚠' + n
+  }
+  // HOI-21 mục 3 (drill-down): hàng chi tiết đầy đủ — identifier/title/status/
+  // dispatch_id/attempts/last_error. DOM-safe: textContent, không innerHTML.
+  // Thiếu field → ẩn dòng đó (không chữ undefined/null).
+  function auDrillRows(doc, tickets) {
+    var list = Array.isArray(tickets) ? tickets : []
+    // whitelist inline (không tham chiếu ngoài) — helper PURE, extractFn test được
+    var okStatus = function (s) { return ['queued', 'planning', 'building', 'review', 'pr_open', 'blocked', 'done'].indexOf(s) >= 0 }
+    return list.map(function (tk) {
+      var d = tk && typeof tk === 'object' ? tk : {}
+      var status = okStatus(d.status) ? d.status : 'queued'
+      var row = doc.createElement('div'); row.className = 'au-tix-row'
+      var id = doc.createElement('span'); id.className = 'au-tix-id'; id.textContent = String(d.identifier || '—'); row.appendChild(id)
+      var mid = doc.createElement('div'); mid.style.minWidth = '0'; mid.style.flex = '1'
+      var ti = doc.createElement('div'); ti.className = 'au-tix-title'; ti.textContent = String(d.title || ''); mid.appendChild(ti)
+      var sub = doc.createElement('div'); sub.className = 'au-tix-sub'
+      var bits = []
+      if (d.dispatch_id) bits.push('dispatch ' + String(d.dispatch_id))
+      if (parseInt(d.attempts, 10) > 0) bits.push(d.attempts + ' lần thử')
+      sub.textContent = bits.join(' · ')
+      mid.appendChild(sub)
+      if (d.last_error) {
+        var er = doc.createElement('div'); er.className = 'au-tix-sub'
+        er.textContent = '⚠ ' + String(d.last_error)
+        mid.appendChild(er)
+      }
+      row.appendChild(mid)
+      var bdg = doc.createElement('span'); bdg.className = 'au-bdg au-bdg-' + status
+      bdg.textContent = status
+      row.appendChild(bdg)
+      return row
+    })
+  }
   function auTicketRows(doc, tickets) {
     var list = Array.isArray(tickets) ? tickets : []
     // whitelist inline (không tham chiếu ngoài) — helper PURE, extractFn test được
@@ -2070,6 +2118,10 @@
       pi.textContent = p.off
         ? 'Đang tắt — bật để captain tự nhận việc'
         : (a && typeof a.lastPollAt === 'number' ? 'Đợt poll trước ' + fmt(a.lastPollAt) + ' · kế tiếp +7\'' : 'chưa có lần poll nào')
+      // HOI-21 mục 4: counter rate-limit — ẩn khi 0
+      var rl = a && a.rateLimit && typeof a.rateLimit === 'object' ? a.rateLimit.count : 0
+      var rlTxt = auRateLimitBadge(rl)
+      if (rlTxt) pi.textContent += ' · ' + rlTxt + ' rate limit'
     }
     var pw = document.getElementById('auPrWait')
     if (pw) { pw.textContent = p.prCount ? 'Hôm nay ' + p.prCount + ' PR chờ merge' : ''; pw.style.display = p.prCount ? '' : 'none' }
@@ -2101,6 +2153,41 @@
     var em = document.getElementById('auErrMsg')
     if (em) em.textContent = 'đã yêu cầu poll lại — chờ worker nhặt key'
   })
+  // ── HOI-21 mục 3: drill-down — modal chi tiết tickets room + tin 🔄 poll gần
+  // nhất (dữ liệu từ slot team.chat.roomStatus field autonomy {tickets, polls}).
+  // DOM-safe: content qua auDrillRows/textContent, dùng chung #auOverlay. ──
+  function auShowDrilldownModal() {
+    var st = (window.roomStatus || {})[activeRoom]
+    var a = st && st.autonomy && typeof st.autonomy === 'object' ? st.autonomy : {}
+    var card = document.createElement('div'); card.className = 'au-modal'
+    var ov = document.getElementById('auOverlay'); ov.replaceChildren(card)
+    var h = document.createElement('h4'); h.textContent = 'Chi tiết autonomy #' + activeRoom; card.appendChild(h)
+    var lb = document.createElement('div'); lb.className = 'au-m-sub'; lb.textContent = 'Tickets room:'; card.appendChild(lb)
+    var rows = auDrillRows(document, a.tickets)
+    if (rows.length) {
+      rows.forEach(function (r) { card.appendChild(r) })
+    } else {
+      var empty = document.createElement('div'); empty.className = 'hint'; empty.textContent = 'Không có ticket nào trong room.'
+      card.appendChild(empty)
+    }
+    var plb = document.createElement('div'); plb.className = 'au-m-sub'; plb.textContent = 'Poll gần nhất:'; card.appendChild(plb)
+    var polls = Array.isArray(a.polls) ? a.polls : []
+    if (polls.length) {
+      polls.forEach(function (pm) {
+        var line = document.createElement('div'); line.className = 'au-tix-sub'
+        line.textContent = String((pm && pm.text) || '')
+        card.appendChild(line)
+      })
+    } else {
+      var pempty = document.createElement('div'); pempty.className = 'hint'; pempty.textContent = 'Chưa có tin poll nào.'
+      card.appendChild(pempty)
+    }
+    var acts = document.createElement('div'); acts.className = 'au-m-actions'
+    acts.appendChild(auModalBtn('Đóng', true, function () { auCloseOverlay() }))
+    card.appendChild(acts)
+    auOpenOverlay()
+  }
+  document.getElementById('auDetailBtn').addEventListener('click', function () { auShowDrilldownModal() })
   document.getElementById('auCfgBtn').addEventListener('click', function () {
     var f = document.getElementById('autonomyFields')
     var open = f.style.display !== 'block'

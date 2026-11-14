@@ -276,6 +276,26 @@ describe('autonomy poll — seam pollNow + observability (HOI-20/21)', () => {
     expect(h.calls.fetch).toBe(1)
   })
 
+  it('tick throttle/skip → KHÔNG wake captain (wake chỉ sau FETCH THẬT — CEO 14/11 fix spam)', async () => {
+    const h = makeHarness()
+    await h.poll.pollTick(['orca']) // fetch thật #1
+    expect(h.calls.wake).toHaveLength(1)
+    h.advance(2_000)
+    await h.poll.pollTick(['orca']) // throttled
+    h.advance(2_000)
+    await h.poll.pollTick(['orca']) // vẫn throttled — 5 tick liên tiếp
+    h.advance(2_000)
+    await h.poll.pollTick(['orca'])
+    h.advance(2_000)
+    await h.poll.pollTick(['orca'])
+    expect(h.calls.fetch).toBe(1)
+    expect(h.calls.wake).toHaveLength(1) // không thêm wake ở tick throttle
+    h.advance(8 * 60_000)
+    await h.poll.pollTick(['orca']) // fetch thật #2 (dedupe → 0 ticket mới)
+    expect(h.calls.fetch).toBe(2)
+    expect(h.calls.wake).toHaveLength(1) // không ticket mới → không wake
+  })
+
   it('fetch thật → observe(room, {fetched, newTickets, tickets}) đúng 1 lần/tick', async () => {
     const observed = []
     const h = makeHarness({

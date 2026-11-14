@@ -25,6 +25,12 @@ export function createAutonomyPoll({
   log = () => {},
 }) {
   let lastPollAt = 0
+  // HOI-21 mục 4 (rate-limit counter): lỗi rate-limit từ task source → đếm
+  // dồn (rateLimitOf), fetch THÀNH CÔNG bất kỳ room nào → reset về 0. Nhịp poll
+  // 7' GIỮ NGUYÊN — không retry dồn dập (chỉ quan sát, không điều khiển).
+  let rlCount = 0
+  let rlLastAt = 0
+  const isRateLimitError = (e) => /rate[ _-]?limit/i.test((e && e.message) || String(e || ''))
   const pollTick = async (rooms, signals = {}) => {
     const roomList = [...(rooms || [])]
     if (!roomList.length) return { fetched: 0, newTickets: 0 }
@@ -70,6 +76,8 @@ export function createAutonomyPoll({
           taskSource: settings.taskSource,
           updatedSince: settings.lastSeenIssueAt,
         })
+        // HOI-21 mục 4: fetch OK → reset counter rate-limit (poll sống lại).
+        if (rlCount !== 0) { rlCount = 0; rlLastAt = 0 }
         totalFetched += issues.length
         let newest = settings.lastSeenIssueAt
         const insertedTickets = []
@@ -103,6 +111,7 @@ export function createAutonomyPoll({
         }
       } catch (e) {
         // Lỗi task source (rate-limit, auth, JSON hỏng…) → skip tick đó.
+        if (isRateLimitError(e)) { rlCount++; rlLastAt = now() }
         log('[autonomy] room #' + room + ' fetch lỗi: ' + ((e && e.message) || e))
       }
     }
@@ -110,5 +119,5 @@ export function createAutonomyPoll({
   }
   // Header countdown (CEO 14/11): panel đếm ngược tới lần poll kế — main.mjs
   // publishRoomStatus đọc mốc qua getter này (throttle toàn cục → 1 mốc chung).
-  return { pollTick, lastPollAtOf: () => lastPollAt }
+  return { pollTick, lastPollAtOf: () => lastPollAt, rateLimitOf: () => ({ count: rlCount, lastAt: rlLastAt }) }
 }

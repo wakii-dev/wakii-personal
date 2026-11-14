@@ -51,9 +51,40 @@ describe('migration v5 — bảng tickets', () => {
   it('idempotent — initTeamDb chạy lần 2 trên cùng DB không lỗi, không nhân đôi', () => {
     expect(() => mod.initTeamDb(join(home, 'team-chat', 'team-chat.db'))).not.toThrow()
     const v = db.prepare('SELECT MAX(version) v FROM schema_migrations').get().v
-    expect(v).toBe(5)
+    expect(v).toBe(6)
     const n = db.prepare('SELECT COUNT(*) c FROM schema_migrations WHERE version = 5').get().c
     expect(n).toBe(1)
+  })
+})
+
+describe('migration v6 — dedupe notify bền vững (CEO 14/11 fix spam room)', () => {
+  it('cột notified INTEGER default 0 trên tickets', () => {
+    const col = db.prepare("PRAGMA table_info('tickets')").all().find((c) => c.name === 'notified')
+    expect(col, 'tickets thiếu cột notified').toBeTruthy()
+    expect(col.dflt_value).toBe('0')
+  })
+
+  it('claimTicketNotified — 5 lần claim liên tiếp cùng ticket chỉ lần đầu true', () => {
+    const t = mod.insertTicket(db, { room: 'r1', provider: 'linear', issueId: 'iss-ntf', identifier: 'NTF-1' })
+    const results = []
+    for (let i = 0; i < 5; i++) results.push(mod.claimTicketNotified(db, t.id))
+    expect(results).toEqual([true, false, false, false, false])
+    expect(mod.getTicket(db, t.id).notified).toBe(1)
+  })
+
+  it('claimTicketNotified — ticket đã notified sống qua restart (DB đóng/mở lại vẫn false)', () => {
+    const t = mod.insertTicket(db, { room: 'r1', provider: 'linear', issueId: 'iss-ntf2', identifier: 'NTF-2' })
+    expect(mod.claimTicketNotified(db, t.id)).toBe(true)
+    db.close()
+    db = mod.initTeamDb(join(home, 'team-chat', 'team-chat.db'))
+    expect(mod.claimTicketNotified(db, t.id)).toBe(false)
+  })
+
+  it('claimRoomPolicyPosted — 5 lần claim cùng room chỉ lần đầu true; room khác true riêng', () => {
+    const results = []
+    for (let i = 0; i < 5; i++) results.push(mod.claimRoomPolicyPosted(db, 'r1'))
+    expect(results).toEqual([true, false, false, false, false])
+    expect(mod.claimRoomPolicyPosted(db, 'r2')).toBe(true)
   })
 })
 

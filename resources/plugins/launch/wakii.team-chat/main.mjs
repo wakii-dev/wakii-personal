@@ -25,7 +25,7 @@ import { claudeRoot, resolveClaudePath } from './lib/claude-root.mjs'
 import { linearState } from './kit/lib/linear-state.mjs'
 import { parseMindmap } from './kit/lib/mindmap-parse.mjs'
 import { createRegistry } from './lib/registry.mjs'
-import { withTeamDb, loadRoomsDb, saveRoomsDb, loadWorkersDb, saveWorkersDb, deleteRoomMessages, ensureRoom, insertMessage, setTeamDbLogger, defaultDbPath, insertTicket, listActiveTickets, listQueuedUnclaimedTickets, stopActiveTickets } from './lib/team-db.mjs'
+import { withTeamDb, withTeamDbVal, loadRoomsDb, saveRoomsDb, loadWorkersDb, saveWorkersDb, deleteRoomMessages, ensureRoom, insertMessage, setTeamDbLogger, defaultDbPath, insertTicket, listActiveTickets, listQueuedUnclaimedTickets, stopActiveTickets, claimTicketNotified, claimRoomPolicyPosted } from './lib/team-db.mjs'
 import { createWake, captainSpawnEnv } from './lib/wake.mjs'
 import { readAutonomySettings, writeAutonomySettings } from './lib/autonomy-settings.mjs'
 import { createAutonomyPoll } from './lib/autonomy-poll.mjs'
@@ -74,16 +74,27 @@ export function roomStatusPassthrough(allowlist, room, readRaw, baseDir) {
 // Fix bug nền (CEO 14/11): settings truyền vào (đọc storage per room) → attach
 // field NGAY cả khi chưa poll (lastPollAt=0) — shape {enabled, scopeCount};
 // chip/countdown hiển thị đúng từ lúc bật, không đợi poll đầu.
-export function autonomyFieldWithLastPoll(passAutonomy, lastPollAt, settings) {
+// HOI-21 slice 3+4 (drill-down + rate-limit): tham số 4 (optional) `extras` —
+// {tickets, polls, rateLimit} đính kèm field khi có dữ liệu thật; thiếu/đối rỗng
+// → KHÔNG attach (shape 3-arg cũ giữ nguyên, không chữ undefined xuống panel).
+export function autonomyFieldWithLastPoll(passAutonomy, lastPollAt, settings, extras) {
   const base = passAutonomy && typeof passAutonomy === 'object' && !Array.isArray(passAutonomy) ? passAutonomy : {}
   const s = settings && typeof settings === 'object' && !Array.isArray(settings) ? settings : null
+  const x = extras && typeof extras === 'object' && !Array.isArray(extras) ? extras : null
+  const tickets = x && Array.isArray(x.tickets) && x.tickets.length ? x.tickets : null
+  const polls = x && Array.isArray(x.polls) && x.polls.length ? x.polls : null
+  const rl = x && x.rateLimit && typeof x.rateLimit === 'object' && Number(x.rateLimit.count) > 0
+    ? { count: Number(x.rateLimit.count), lastAt: Number(x.rateLimit.lastAt) || 0 } : null
   if (!s) {
-    return typeof lastPollAt === 'number' && lastPollAt > 0
-      ? { ...base, lastPollAt }
-      : (Object.keys(base).length ? base : null)
+    if (typeof lastPollAt === 'number' && lastPollAt > 0) return { ...base, lastPollAt, ...(tickets ? { tickets } : {}), ...(polls ? { polls } : {}), ...(rl ? { rateLimit: rl } : {}) }
+    const out2 = { ...base, ...(tickets ? { tickets } : {}), ...(polls ? { polls } : {}), ...(rl ? { rateLimit: rl } : {}) }
+    return Object.keys(out2).length ? out2 : null
   }
   const out = { ...base, enabled: s.enabled === true, scopeCount: Array.isArray(s.taskSource && s.taskSource.stateIds) ? s.taskSource.stateIds.length : 0 }
   if (typeof lastPollAt === 'number' && lastPollAt > 0) out.lastPollAt = lastPollAt
+  if (tickets) out.tickets = tickets
+  if (polls) out.polls = polls
+  if (rl) out.rateLimit = rl
   return out
 }
 
@@ -229,7 +240,7 @@ export default function activate(orca) {
   // Provider-agnostic: adapter chọn theo settings.taskSource.kind — slice 2 chỉ
   // wire 'linear'; kind lạ → room bị bỏ qua (log), Jira/GitHub cắm sau (mục 11).
   const autonomyAdapters = { linear: createLinearSource() }
-  const autonomyPolicyPosted = new Set() // room đã đăng policy autonomy (1 lần/room)
+  const autonomyPolicyPosted = new Set() // fallback in-memory khi DB claim lỗi (nguồn chân lý = kv DB)
   const autonomyPrCommented = new Set() // ticket id đã comment issue nguồn (1 lần/ticket)
   // Slice 4 — giám sát PR (gh pr view --json state; KHÔNG auto-merge, CEO merge
   // bằng tay): pr_open → merged → done. Ticket pr_open chưa comment → comment
@@ -280,17 +291,26 @@ export default function activate(orca) {
     listQueuedUnclaimed: (room) => { let out = []; withTeamDb((db) => { out = listQueuedUnclaimedTickets(db, room) }); return out },
     writeSettings: (room, s) => writeAutonomySettings(orca.host, room, s),
     // Slice 3: wake do ticket — tin 🎟 (ticket + chỉ dẫn) vào room TRƯỚC khi
-    // wake (captain ACK sẽ đọc room thấy ngay). Policy text đăng 1 lần/room
-    // (in-memory — restart thì đăng lại, vô hại vì nội dung idempotent).
+    // wake (captain ACK sẽ đọc room thấy ngay).
+    // CEO 14/11 fix spam ×27-32: dedupe BỀN VỮNG ở DB (claim nguyên tử) — hết
+    // set in-memory `autonomyPolicyPosted` làm nguồn chân lý (mất khi restart,
+    // các host cùng DB không thấy set của nhau → post lặp mỗi tick fetch).
+    // Claim DB lỗi → fail-open qua set in-memory (tin thông báo quan trọng hơn
+    // dedupe khi DB hỏng — appendLine cũng chết nếu DB hỏng nên thực tế vô hại).
     wake: async (room, tickets) => {
       const s = await readAutonomySettings(orca.host, room)
-      if (!autonomyPolicyPosted.has(room)) {
+      const postPolicy = withTeamDbVal((db) => claimRoomPolicyPosted(db, room),
+        !autonomyPolicyPosted.has(room))
+      if (postPolicy) {
         autonomyPolicyPosted.add(room)
         await appendLine({ from: 'system', role: 'system', channel: room, text: autonomyPolicyText() }).catch(() => {})
       }
       const first = tickets && tickets[0]
       if (first) {
-        await appendLine({ from: 'system', role: 'system', channel: room, text: ticketRoomMessage(first, { maxConcurrent: s.maxConcurrent }) }).catch(() => {})
+        const postTicket = withTeamDbVal((db) => claimTicketNotified(db, first.id), true)
+        if (postTicket) {
+          await appendLine({ from: 'system', role: 'system', channel: room, text: ticketRoomMessage(first, { maxConcurrent: s.maxConcurrent }) }).catch(() => {})
+        }
       }
       await wakeCaptainFor(room)
     },
@@ -531,7 +551,18 @@ export default function activate(orca) {
       const stAu = await readAutonomySettings(orca.host, r).catch(() => null)
       const auHasSettings = !!(stAu && (stAu.enabled === true || stAu.taskSource.projectId
         || (Array.isArray(stAu.taskSource.stateIds) && stAu.taskSource.stateIds.length > 0)))
-      const auField = autonomyFieldWithLastPoll(pass && pass.autonomy, autonomyPoll.lastPollAtOf(), auHasSettings ? stAu : null)
+      // HOI-21 slice 3+4: extras drill-down — tickets room (mọi state, mới nhất
+      // trước, cap 20) + 5 tin 🔄 poll gần nhất + counter rate-limit toàn cục
+      // (poll lib reset khi fetch OK). DB hỏng → mảng rỗng, không giết tick.
+      let auTickets = []
+      let auPollMsgs = []
+      withTeamDb((db) => {
+        auTickets = db.prepare('SELECT id, identifier, title, status, dispatch_id, attempts, last_error FROM tickets WHERE room = ? ORDER BY created_at DESC LIMIT 20').all(r)
+        auPollMsgs = db.prepare("SELECT text, created_at FROM messages WHERE room = ? AND text LIKE '🔄 poll:%' ORDER BY id DESC LIMIT 5")
+          .all(r).map((m) => ({ text: m.text, at: m.created_at }))
+      })
+      const auExtras = { tickets: auTickets, polls: auPollMsgs, rateLimit: autonomyPoll.rateLimitOf() }
+      const auField = autonomyFieldWithLastPoll(pass && pass.autonomy, autonomyPoll.lastPollAtOf(), auHasSettings ? stAu : null, auExtras)
       // (g) HOI-20 catalog: field catalog (workspace-wide) attach mọi room —
       // panel dropdown project/states đọc từ đây.
       const cat = catalogState.data && typeof catalogState.data === 'object' ? catalogState.data : null
