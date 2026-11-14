@@ -114,6 +114,20 @@ export function normalizeCatalog(rawProjects, rawStates, fetchedAt) {
   }
 }
 
+// Fix poll hút 0 issue: `orca linear team states` có UUID nhưng list output chỉ
+// có state.name → catalog publish states {id:<name>, name:<name>} — dropdown
+// value = name, settings stateIds lưu NAME khớp filterLinearIssues (match
+// state.name có sẵn). stateIds UUID cũ (settings trước fix) → không match,
+// không crash — user chọn lại trong dropdown.
+export function catalogStatesAsNames(states) {
+  const out = []
+  for (const s of Array.isArray(states) ? states : []) {
+    if (!s || typeof s.name !== 'string' || !s.name) continue
+    out.push({ id: s.name, name: s.name })
+  }
+  return out
+}
+
 export function createLinearSource({ runList = defaultRunList, runComment = defaultRunComment, runProjectList = defaultRunProjectList, runTeamStates = defaultRunTeamStates } = {}) {
   return {
     kind: LINEAR_KIND,

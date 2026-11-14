@@ -288,4 +288,15 @@ describe('filterLinearIssues — adapter linear (JSON tĩnh)', () => {
     expect(filterLinearIssues('x', {})).toEqual([])
     expect(filterLinearIssues([undefined, 42, {}], {})).toEqual([])
   })
+
+  it('stateIds lưu NAME (từ catalog id=name) + issue state không có id → match theo name', () => {
+    // Thực tế CLI list: state chỉ có {name,type,color} — settings stateIds = NAME.
+    const issues = [
+      { id: 'i-10', identifier: 'WAK-110', title: 'Todo không id', updatedAt: '2026-11-14T10:00:00.000Z', state: { name: 'Todo', type: 'unstarted' }, project: { id: 'proj-a' } },
+      { id: 'i-11', identifier: 'WAK-111', title: 'State khác', updatedAt: '2026-11-14T10:00:00.000Z', state: { name: 'Done', type: 'completed' }, project: { id: 'proj-a' } },
+      { id: 'i-12', identifier: 'WAK-112', title: 'Không state', updatedAt: '2026-11-14T10:00:00.000Z', project: { id: 'proj-a' } },
+    ]
+    const out = filterLinearIssues(issues, { projectId: 'proj-a', stateIds: ['Todo'], updatedSince: null })
+    expect(out.map((i) => i.issueId)).toEqual(['i-10'])
+  })
 })

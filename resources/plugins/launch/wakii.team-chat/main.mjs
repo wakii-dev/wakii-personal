@@ -29,7 +29,7 @@ import { withTeamDb, loadRoomsDb, saveRoomsDb, loadWorkersDb, saveWorkersDb, del
 import { createWake } from './lib/wake.mjs'
 import { readAutonomySettings, writeAutonomySettings } from './lib/autonomy-settings.mjs'
 import { createAutonomyPoll } from './lib/autonomy-poll.mjs'
-import { createLinearSource, normalizeCatalog } from './lib/task-source/linear.mjs'
+import { createLinearSource, catalogStatesAsNames, normalizeCatalog } from './lib/task-source/linear.mjs'
 import { autonomyPolicyText, ticketRoomMessage } from './lib/autonomy-captain.mjs'
 import { pollPrStates, buildPrCommentText } from './lib/autonomy-pr.mjs'
 import { createSupervisor } from './lib/supervisor.mjs'
@@ -406,7 +406,9 @@ export default function activate(orca) {
       const projects = await autonomyAdapters.linear.listProjects()
       const teamKey = projects[0] && projects[0].teamKeys && projects[0].teamKeys[0] ? projects[0].teamKeys[0] : ''
       const states = await autonomyAdapters.linear.listStates(teamKey)
-      catalogState.data = normalizeCatalog(projects, states, Date.now())
+      // publish states {id:<name>, name:<name>} — settings stateIds lưu NAME
+      // (list output không có state UUID dùng được); UUID cũ → không match, không crash
+      catalogState.data = normalizeCatalog(projects, catalogStatesAsNames(states), Date.now())
       catalogState.at = Date.now()
       await orca.host.call('storage.set', { key: 'team.chat.autonomy.catalogReq', value: null }).catch(() => {})
     } catch (e) {

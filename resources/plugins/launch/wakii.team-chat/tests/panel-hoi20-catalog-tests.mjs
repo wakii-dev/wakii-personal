@@ -14,7 +14,7 @@ import { spawnSync } from 'node:child_process'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
-import { normalizeCatalog } from '../lib/task-source/linear.mjs'
+import { normalizeCatalog, catalogStatesAsNames } from '../lib/task-source/linear.mjs'
 
 const testsDir = dirname(fileURLToPath(import.meta.url))
 const PANEL = resolve(testsDir, '../panel.html')
@@ -81,6 +81,24 @@ t('normalizeCatalog: CLI project list + team states → {projects,states,fetched
 
 t('normalizeCatalog: input rỗng/không phải array → rỗng, fetchedAt thiếu → 0', () => {
   eq(normalizeCatalog(null, undefined), { projects: [], states: [], fetchedAt: 0 })
+})
+
+// ── fix poll hút 0 issue: CLI list output chỉ có state.name (không id dùng
+// được) → catalog publish states {id:<name>, name:<name>} — dropdown value =
+// name, settings stateIds lưu NAME khớp filterLinearIssues (match name có sẵn).
+t('catalogStatesAsNames: mock UUID id → catalog state id = name (dropdown value = name)', () => {
+  eq(catalogStatesAsNames([
+    { id: 'b6a1c2d3-uuid-1', name: 'Todo' },
+    { id: 'b6a1c2d3-uuid-2', name: 'In Progress' },
+    { id: 'chỉ-uuid-không-name' },
+    null,
+  ]), [{ id: 'Todo', name: 'Todo' }, { id: 'In Progress', name: 'In Progress' }])
+  eq(catalogStatesAsNames(null), [])
+})
+
+t('main.mjs: publishAutonomyCatalog publish states qua catalogStatesAsNames (id=name)', () => {
+  assert(mainSrc.includes('catalogStatesAsNames'), 'main thiếu catalogStatesAsNames')
+  assert(/normalizeCatalog\([^)]*catalogStatesAsNames\(/.test(mainSrc.replace(/\n/g, ' ')), 'normalizeCatalog phải nhận states qua catalogStatesAsNames')
 })
 
 // ── panel auCatalogOf + auFillSelect ──
