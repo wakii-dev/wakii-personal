@@ -456,6 +456,10 @@
       <select id="autonomyMaxConcurrent" style="background:#17171b;border:1px solid #2b2b31;color:#e6e6e9;border-radius:8px;padding:7px 9px;font-size:13px">
         <option value="1">1</option>
         <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+        <option value="6" selected>6</option>
       </select>
       <div style="display:flex;gap:8px;align-items:center;margin-top:10px">
         <button type="button" id="saveAutonomy" class="ibtn ghosty" title="Lưu AUTONOMY settings room này">💾</button>
@@ -941,6 +945,7 @@
       b.addEventListener('click', function () {
         activeRoom = r.id
         readCount[r.id] = roomList.find(function (x) { return x.id === r.id }).msgs || 0
+        tkOpenIds = {} // HOI-27 ②: đổi room → reset card mở
         render(lastMsgs); renderRooms(); renderEvidence(); renderRoomStatus()
         call('storage.set', { key: 'team.chat.ui.activeRoom', value: activeRoom }).catch(function () {})
       })
@@ -1433,6 +1438,9 @@
     }
     renderTickets() // HOI-27: tick roomStatus đổi → tickets view re-render realtime
   }
+  // HOI-27 ①: card ticket đang mở — giữ qua rebuild (tick 2s / tin mới).
+  // Reset khi đổi room (renderRooms click). Key = identifier ticket.
+  var tkOpenIds = {}
   // Data: roomStatus slot (st.autonomy.tickets — state) + tin room (lastMsgs —
   // lịch sử mốc). Gọi từ renderRoomStatus (tick 2s / đổi room) + render (tin mới).
   function renderTickets() {
@@ -1447,7 +1455,7 @@
     if (empty) empty.style.display = 'none'
     box.innerHTML = ''
     groupTicketCards(tickets, lastMsgs.concat(older[activeRoom] || [])).forEach(function (c) {
-      box.appendChild(ticketCardRow(document, c))
+      box.appendChild(ticketCardRow(document, c, tkOpenIds))
     })
   }
   function setViewMode(mode) {
@@ -1792,8 +1800,8 @@
     var raw = String(i.stateIdsRaw || '')
     var stateIds = raw.split(',').map(function (s) { return s.trim() }).filter(function (s) { return s })
     var mc = parseInt(i.maxConcurrent, 10)
-    if (isNaN(mc)) mc = 1
-    mc = Math.min(2, Math.max(1, mc))
+    if (isNaN(mc)) mc = 6
+    mc = Math.min(6, Math.max(1, mc))
     return {
       enabled: i.enabled === true,
       taskSource: { kind: kind, projectId: String(i.projectId || '').trim(), stateIds: stateIds },
@@ -1956,7 +1964,7 @@
       if (ch) ch.textContent = cat.fetchedAt
         ? ('danh sách load từ task source lúc ' + fmt(cat.fetchedAt) + (cat.lastError ? ' — lỗi gần nhất: ' + cat.lastError : ''))
         : 'danh sách load từ task source — bấm ⟳ nếu vừa đổi nguồn'
-      document.getElementById('autonomyMaxConcurrent').value = String(s.maxConcurrent || 1)
+      document.getElementById('autonomyMaxConcurrent').value = String(s.maxConcurrent || 6)
       var h = document.getElementById('autonomyHint'); if (h) h.textContent = 'đổi gì đó rồi bấm 💾'
     }).catch(function () {})
   }
@@ -2170,9 +2178,13 @@
     })
   }
   // 1 card DOM-safe (textContent, click mở/đóng lịch sử — không innerHTML).
-  function ticketCardRow(doc, card) {
+  // openIds (HOI-27 ①): map identifier → đang mở; card khởi tạo open theo nó,
+  // click toggle ghi ngược lại — renderTickets truyền qua lại mỗi rebuild.
+  function ticketCardRow(doc, card, openIds) {
     var d = card && typeof card === 'object' ? card : {}
+    var opens = openIds && typeof openIds === 'object' ? openIds : null
     var cardEl = doc.createElement('div'); cardEl.className = 'tk-card'
+    if (opens && d.identifier && opens[d.identifier]) cardEl.classList.add('open')
     var head = doc.createElement('div'); head.style.cssText = 'display:flex;align-items:center;gap:8px;min-width:0'
     var id = doc.createElement('span'); id.className = 'au-tix-id'; id.textContent = d.identifier || '—'; head.appendChild(id)
     var bdg = doc.createElement('span'); var st = String(d.status || 'queued')
@@ -2205,7 +2217,11 @@
       hist.appendChild(ln)
     })
     cardEl.appendChild(hist)
-    cardEl.addEventListener('click', function () { cardEl.classList.toggle('open') })
+    cardEl.addEventListener('click', function () {
+      var now = !cardEl.classList.contains('open')
+      cardEl.classList.toggle('open')
+      if (opens && d.identifier) opens[d.identifier] = now
+    })
     return cardEl
   }
   function renderMissionControl(st) {

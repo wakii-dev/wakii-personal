@@ -21,12 +21,12 @@ describe('autonomy settings', () => {
     expect(autonomyKey('orca')).toBe('team.chat.autonomy.orca')
   })
 
-  it('default: enabled=false, taskSource generic, maxConcurrent=1, lastSeenIssueAt=null, stallMs=null', () => {
+  it('default: enabled=false, taskSource generic, maxConcurrent=6, lastSeenIssueAt=null, stallMs=null', () => {
     const d = defaultAutonomySettings()
     expect(d).toEqual({
       enabled: false,
       taskSource: { kind: 'linear', projectId: '', stateIds: [] },
-      maxConcurrent: 1,
+      maxConcurrent: 6,
       lastSeenIssueAt: null,
       stallMs: null,
     })
@@ -42,10 +42,11 @@ describe('autonomy settings', () => {
     expect(normalizeAutonomySettings({}).stallMs).toBeNull()
   })
 
-  it('normalize: clamp maxConcurrent ngoài 1–2, kind lạ rơi về linear, stateIds phi mảng → []', () => {
-    expect(normalizeAutonomySettings({ maxConcurrent: 5 }).maxConcurrent).toBe(2)
+  it('normalize: clamp maxConcurrent ngoài 1–6, kind lạ rơi về linear, stateIds phi mảng → []', () => {
+    expect(normalizeAutonomySettings({ maxConcurrent: 5 }).maxConcurrent).toBe(5)
+    expect(normalizeAutonomySettings({ maxConcurrent: 9 }).maxConcurrent).toBe(6)
     expect(normalizeAutonomySettings({ maxConcurrent: 0 }).maxConcurrent).toBe(1)
-    expect(normalizeAutonomySettings({ maxConcurrent: 'x' }).maxConcurrent).toBe(1)
+    expect(normalizeAutonomySettings({ maxConcurrent: 'x' }).maxConcurrent).toBe(6)
     expect(normalizeAutonomySettings({ taskSource: { kind: 'jira' } }).taskSource.kind).toBe('jira')
     expect(normalizeAutonomySettings({ taskSource: { kind: 'trello' } }).taskSource.kind).toBe('linear')
     expect(normalizeAutonomySettings({ taskSource: { stateIds: 'a,b' } }).taskSource.stateIds).toEqual([])
@@ -65,7 +66,7 @@ describe('autonomy settings', () => {
     const store = new Map()
     const host = fakeHost(store)
     await writeAutonomySettings(host, 'orca', { enabled: true, taskSource: { projectId: 'p1', stateIds: ['s1', 's2'] }, maxConcurrent: 9 })
-    expect(store.get(autonomyKey('orca')).maxConcurrent).toBe(2)
+    expect(store.get(autonomyKey('orca')).maxConcurrent).toBe(6)
     const back = await readAutonomySettings(host, 'orca')
     expect(back.enabled).toBe(true)
     expect(back.taskSource).toEqual({ kind: 'linear', projectId: 'p1', stateIds: ['s1', 's2'] })

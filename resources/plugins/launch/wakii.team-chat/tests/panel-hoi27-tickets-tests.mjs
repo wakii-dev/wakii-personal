@@ -132,6 +132,28 @@ t('ticketCardRow: click toggle class open (lịch sử mở/đóng)', () => {
   // lịch sử rỗng → dòng "(chưa có tin mốc nào)"
   eq(card.textContent.includes('(chưa có tin mốc nào)'), true)
 })
+t('HOI-27 ①: card khởi tạo open từ openIds (giữ qua rebuild)', () => {
+  const doc = fakeDoc()
+  const card = ticketCardRow(doc, { identifier: 'HOI-27', title: 't', status: 'building', history: [{ at: 1, from: 'captain', text: '[PLAN] HOI-27' }] }, { 'HOI-27': true })
+  assert(card.classList.contains('open'), 'openIds có HOI-27 → card open ngay sau rebuild')
+  const card2 = ticketCardRow(doc, { identifier: 'HOI-27', title: 't', status: 'building', history: [] }, {})
+  assert(!card2.classList.contains('open'), 'openIds rỗng → card đóng')
+  const card3 = ticketCardRow(doc, { identifier: 'HOI-31', title: 't', status: 'done', history: [] }, { 'HOI-27': true })
+  assert(!card3.classList.contains('open'), 'openIds chỉ HOI-27 → HOI-31 đóng')
+})
+t('HOI-27 ①: click toggle cập nhật openIds (renderTickets rebuild không mất state)', () => {
+  const doc = fakeDoc()
+  const openIds = {}
+  const card = ticketCardRow(doc, { identifier: 'HOI-31', title: 't', status: 'done', history: [] }, openIds)
+  const click = card._handlers.find(h => h.ev === 'click')
+  click.fn()
+  eq(openIds['HOI-31'], true, 'click mở → openIds true')
+  click.fn()
+  eq(openIds['HOI-31'], false, 'click đóng → openIds false')
+  // rebuild với openIds hiện tại → card vẫn open đúng state trước rebuild
+  const rebuilt = ticketCardRow(doc, { identifier: 'HOI-31', title: 't', status: 'done', history: [] }, openIds)
+  assert(!rebuilt.classList.contains('open'), 'rebuild sau click đóng → vẫn đóng')
+})
 
 console.log(results.join('\n'))
 console.log(fail ? `\n${fail} FAIL` : '\nALL PASS')
