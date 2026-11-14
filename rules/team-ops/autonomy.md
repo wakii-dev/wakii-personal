@@ -17,3 +17,5 @@ paths:
 7. **Backlog/Linear sync** — ticket claim/done trên DB room PHẢI sync state ngược Linear (Todo→In Progress→Done); gap hiện tại chưa có — captain ghi chú khi lệch.
 8. **Import mốc** — issue có updatedAt TRƯỚC mốc lastSeenIssueAt sẽ không bao giờ tự import — phát hiện → import tay hoặc chỉnh mốc, không để rơi vĩnh viễn (bài HOI-32).
 9. **maxConcurrent mặc định 6** — ngân sách ticket chạy đồng thời mặc định 6/room (CEO 15/11).
+10. **Ghế ngồi bắt buộc** — worker LUÔN ngồi đúng ghế grid (ghế1 captain · ghế2-6 worker theo thứ tự): spawn qua `team-worker-split` đúng ghế, đặt tên pane `ghếN · role · ticket`; CẤM spawn floating (agent launch) hoặc tạo pane/worktree floating ngoài grid — lane xong phải close pane floating.
+11. **Load latest khi vào/restart** — captain/workers mới spawn hoặc sau restart PHẢI nạp 2 nguồn mới nhất trước khi làm: `rules/team-ops/autonomy.md` (rule) + team-context room (tickets + quyết CEO). Brief seed phải trỏ đúng 2 nguồn này.
