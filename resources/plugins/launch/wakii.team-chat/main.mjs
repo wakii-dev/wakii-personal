@@ -32,6 +32,8 @@ import { readAutonomySettings, writeAutonomySettings } from './lib/autonomy-sett
 import { loadAutonomySets, saveAutonomySets, freshWakeRooms } from './lib/autonomy-persist.mjs'
 import { createAutonomyPoll } from './lib/autonomy-poll.mjs'
 import { createTicketNotifier, createPendingAnnouncer } from './lib/autonomy-notify.mjs'
+import { createHealthPing } from './lib/autonomy-health.mjs' // HOI-44 phần 1
+import { createCommitmentTracker } from './lib/autonomy-commit.mjs' // HOI-44 phần 2
 import { createCaptainReprompt } from './lib/captain-reprompt.mjs'
 import { createAutonomyCronLoop, resolveClaudeBin, buildCronSpawnCommand, clearInFlightIfOwner } from './lib/autonomy-cron-loop.mjs'
 import { createWatchdog, mergeOrchestrationWorkers } from './lib/watchdog.mjs'
@@ -723,6 +725,66 @@ export default function activate(orca) {
     log: (m) => orca.log('[autonomy-cron] ' + m),
   })
 
+  // HOI-44 phần 1 — health ping mỗi giờ: captain tự kiểm 5 lớp pipeline, post
+  // 1 dòng `💓 pipeline: …` vào room (im lành = vẫn ping); lỗi liên tiếp 2 ping
+  // cùng lớp → 1 tin khẩn CEO. Tick re dùng chung vòng tick 2s (throttle 1h/room
+  // kv trong lib) — KHÔNG process mới. seamFresh = dấu hiệu lớp sống host này
+  // tự quan sát (in-memory); credential probe lện orca linear (timeout 20s).
+  const seamFresh = { wake: 0, tail: 0 }
+  const healthPing = createHealthPing({
+    readSettings: (room) => readAutonomySettings(orca.host, room),
+    checks: (room) => [
+      { name: 'poll', check: async () => {
+        const at = autonomyPoll.lastPollAtOf()
+        const age = Date.now() - (at || 0)
+        return at && age < 15 * 60_000
+          ? { ok: true }
+          : { ok: false, reason: at ? 'poll ' + Math.round(age / 60_000) + ' phút không chạy' : 'poll chưa chạy lần nào' }
+      } },
+      { name: 'tail', check: async () => Date.now() - seamFresh.tail < 60_000
+        ? { ok: true }
+        : { ok: false, reason: 'readtail >60s không update' } },
+      { name: 'wake', check: async () => Date.now() - seamFresh.wake < 60_000
+        ? { ok: true }
+        : { ok: false, reason: 'reprompt/watchdog seam >60s không chạy' } },
+      { name: 'credential', check: () => new Promise((res) => {
+        execFileCb(orcaBin(), ['linear', 'list', '--limit', '1'], { timeout: 20_000, env: orcaCliEnv() }, (e) =>
+          res(e ? { ok: false, reason: 'orca linear lỗi: ' + (e.message || 'timeout 20s') } : { ok: true }))
+      }) },
+      { name: 'worker', check: async () => {
+        let active = []
+        withTeamDb((db) => {
+          active = db.prepare("SELECT pane, name FROM workers WHERE room = ? AND name <> 'captain' AND ended_at IS NULL").all(room)
+        })
+        if (!active.length) return { ok: true, reason: '' } // không có lane sống — không gì phải giám sát
+        const live = await livePanes()
+        const dead = active.filter((w) => !live.has(w.pane))
+        return dead.length
+          ? { ok: false, reason: dead.length + '/' + active.length + ' lane pane chết (' + dead.map((w) => w.name).join(', ') + ')' }
+          : { ok: true }
+      } },
+    ],
+    kvGet: cronKvGet,
+    kvSet: cronKvSet,
+    kvClaim: cronKvClaim,
+    postRoom: (room, text) => appendLine({ from: 'system', role: 'system', channel: room, text }).catch(() => {}),
+    notify: (n) => orca.host.call('notifications.show', n),
+    log: (m) => orca.log('[health-ping] ' + m),
+  })
+
+  // HOI-44 phần 2 — cam kết tự hoàn thành: router ghi cam kết captain hứa
+  // "sau N phút" (kv map/room); tick 5' soi — trễ → tin "⏰ trễ X phút" (claim
+  // 1 lần), quên >30' → notification nhắc CEO. Hoàn thành = tin captain sau
+  // khớp token nội dung (heuristic journal-clean) → tự đóng.
+  const commitmentTracker = createCommitmentTracker({
+    kvGet: cronKvGet,
+    kvSet: cronKvSet,
+    kvClaim: cronKvClaim,
+    postRoom: (room, text) => appendLine({ from: 'system', role: 'system', channel: room, text }).catch(() => {}),
+    notify: (n) => orca.host.call('notifications.show', n),
+    log: (m) => orca.log('[commit] ' + m),
+  })
+
   // HOI-25 Slice 2 — pane persistence (CEO + Wakii duyệt [PLAN] 14/11):
   // captain pane chết + room còn tickets non-terminal → respawn `claude
   // --resume` (giữ context) nếu session-id còn hợp lệ, fallback wakeCaptainFor
@@ -1350,7 +1412,7 @@ export default function activate(orca) {
       // readTail trong try riêng (3/11: error từ router/send nuốt block →
       // tail không update → Wakii không send/nhận được chat)
       let tail = []
-      try { tail = readTailFromDb() } catch { /* best-effort */ }
+      try { tail = readTailFromDb(); seamFresh.tail = Date.now() } catch { /* best-effort */ }
       // So LAST LINE thay vì length (bug 2/11: bus > 200 dòng → readTail cap 200
       // → length không bao giờ đổi → panel đứng hình từ khi bus đầy).
       const lastSig = tail.length ? String(JSON.parse(tail[tail.length - 1]).at || 0) + ':' + String(JSON.parse(tail[tail.length - 1]).from || '') : ''
@@ -1499,8 +1561,14 @@ export default function activate(orca) {
               // HOI-30: rules (e)/(f) ACTION (DONE hộ + respawn) — acted đếm
               // hành động đã làm (từng tin đều post room minh bạch).
               const wd = await watchdog.checkTick(r)
+              seamFresh.wake = Date.now() // HOI-44: lớp wake sống — seam vừa chạy không throw
               if (wd.warned) orca.log('[watchdog] room #' + r + ' đã post ' + wd.warned + ' tin ⚠️')
               if (wd.acted) orca.log('[watchdog] room #' + r + ' đã HÀNH ĐỘNG ' + wd.acted + ' lần (DONE hộ/respawn)')
+              // HOI-44 phần 1: health ping giờ — throttle 1h/room trong lib.
+              const hp = await healthPing.healthTick(r)
+              if (hp.action === 'pinged' && hp.failed.length) orca.log('[health-ping] room #' + r + ' lớp gãy: ' + hp.failed.join(', '))
+              // HOI-44 phần 2: soi cam kết 5'/room — throttle trong lib.
+              await commitmentTracker.commitTick(r).catch((e) => orca.log('[commit] lỗi room #' + r + ': ' + ((e && e.message) || e)))
               // HOI-25 slice 1 headless cron loop — throttle 7'/room trong lib,
               // tick 2s gọi mỗi vòng là rẻ; lỗi 1 room không giết room khác.
               const cr = await autonomyCronLoop.cronTick(r)
@@ -1523,6 +1591,11 @@ export default function activate(orca) {
         if (m.from === 'captain') {
           captainSeenAt = m.at
           if (!m.text.startsWith('📡')) { lastOwnerCommandAt = 0; stalledNotified = false }
+          // HOI-44 phần 2: cam kết "sau N phút" → kv + đóng cam kết khớp nội dung.
+          if (m.channel) {
+            void commitmentTracker.observeCaptainMessage(m.channel, m.text)
+              .catch((e) => orca.log('[commit] observe lỗi: ' + ((e && e.message) || e)))
+          }
           continue
         }
         if (m.role === 'owner' || /@captain/i.test(String(m.text || ''))) {
