@@ -50,6 +50,13 @@ export async function readAutonomySettings(host, roomId) {
   try {
     raw = await host.call('storage.get', { key: autonomyKey(roomId) })
   } catch { /* host chết → default */ }
+  // fix-settings-unwrap (CEO 14/11): host.call('storage.get') thật trả BỌC
+  // {value: <giá trị>} — normalize wrapper trực tiếp đọc enabled=undefined
+  // → false → poll skip room im lặng. Settings đã normalize luôn có field
+  // enabled nên wrapper nhận biết bằng thiếu enabled + có value.
+  if (raw && typeof raw === 'object' && raw.enabled === undefined && raw.value !== undefined) {
+    raw = raw.value
+  }
   return normalizeAutonomySettings(raw)
 }
 

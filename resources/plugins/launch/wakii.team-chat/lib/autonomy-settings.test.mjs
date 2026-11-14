@@ -65,4 +65,33 @@ describe('autonomy settings', () => {
     expect(s.enabled).toBe(false)
     expect(s.taskSource.kind).toBe('linear')
   })
+
+  // fix-settings-unwrap (CEO 14/11): host.call('storage.get') thật trả BỌC
+  // {value: <giá trị>} (chứng minh: consumeOwnerSlot unwrap stored?.value?.value).
+  // readAutonomySettings normalize raw wrapper → enabled undefined → false →
+  // poll skip room IM LẶNG dù enabled=true trong slot. Phải unwrap {value}
+  // trước normalize.
+  it('read unwrap wrapper {value}: host trả {value:{enabled:true}} → enabled=true (không poll skip)', async () => {
+    const wrappedHost = {
+      call: async (action, { key } = {}) => {
+        if (action === 'storage.get') {
+          const v = { enabled: true, taskSource: { kind: 'linear', projectId: 'p1', stateIds: ['Todo'] }, maxConcurrent: 2, lastSeenIssueAt: null }
+          return { value: v }
+        }
+        throw new Error('action lạ: ' + action)
+      },
+    }
+    const s = await readAutonomySettings(wrappedHost, 'orca')
+    expect(s.enabled).toBe(true)
+    expect(s.taskSource.projectId).toBe('p1')
+    expect(s.taskSource.stateIds).toEqual(['Todo'])
+    expect(s.maxConcurrent).toBe(2)
+  })
+
+  it('read unwrap không đùa với settings có field value (không unwrap 2 lớp nhầm)', async () => {
+    // settings lưu trùng key 'value' (normalize sẽ bỏ qua) — unwrap 1 lớp, không ăn mất field
+    const host = fakeHost(new Map([[autonomyKey('y'), { enabled: true, value: 'giữ nguyên' }]]))
+    const s = await readAutonomySettings(host, 'y')
+    expect(s.enabled).toBe(true)
+  })
 })
