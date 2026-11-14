@@ -165,6 +165,47 @@ t('auRenderCountdown đọc roomStatus[activeRoom].autonomy.lastPollAt, không c
   eq(cdFn(none.autonomy && none.autonomy.lastPollAt, Date.now()), '—', 'room chưa có autonomy → —')
 })
 
+// ── fix 2 bug nền (CEO 14/11): publish sớm field autonomy + countdown fallback ──
+t('main.mjs autonomyFieldWithLastPoll: room có settings nhưng chưa poll (lastPollAt=0) → vẫn attach {enabled, scopeCount}', () => {
+  const f = mainMod.autonomyFieldWithLastPoll
+  eq(f(null, 0, { enabled: true, taskSource: { kind: 'linear', projectId: 'p1', stateIds: ['Todo', 'Done'] }, maxConcurrent: 1 }),
+    { enabled: true, scopeCount: 2 }, 'settings ON chưa poll → field {enabled, scopeCount}, không lastPollAt')
+  eq(f({ kind: 'linear' }, 0, { enabled: false, taskSource: { projectId: 'p1', stateIds: [] } }),
+    { kind: 'linear', enabled: false, scopeCount: 0 }, 'settings OFF (đã cấu hình) + passthrough → merge')
+  eq(f(null, 1_234, { enabled: true, taskSource: { stateIds: ['Todo'] } }),
+    { enabled: true, scopeCount: 1, lastPollAt: 1_234 }, 'có poll rồi → kèm lastPollAt')
+  eq(f(null, 0, null), null, 'không settings → hành vi cũ (null)')
+  eq(f(null, 0, 'rác'), null, 'settings rác → coi như không có')
+})
+
+t('auPollRemainingMs: fallback đếm từ mốc bật (enabledAt) khi chưa poll; 2-arg cũ giữ nguyên', () => {
+  const fn = new Function('return ' + extractFn('auPollRemainingMs'))()
+  const now = 1_000_000_000
+  eq(fn(now - 120_000, now), 300_000, '2-arg cũ: từ lastPollAt')
+  eq(fn(0, now, now - 60_000), 360_000, 'chưa poll + mốc bật 1 phút trước → còn 6 phút')
+  eq(fn(0, now, now - 500_000), 0, 'mốc bật quá 7 phút → clamp 0')
+  eq(fn(0, now, null), null, 'chưa poll + không mốc → null')
+  eq(fn(0, now, undefined), null, 'chưa poll + không mốc (undefined) → null')
+  eq(fn(0, now, 0), null, 'mốc 0 → null')
+})
+
+t('auCountdownText: enabled + chưa poll → "07:00" (đếm từ mốc bật nếu có) thay vì "—"', () => {
+  const remFn = new Function('return ' + extractFn('auPollRemainingMs'))()
+  const fn = new Function('auPollRemainingMs', 'return ' + extractFn('auCountdownText'))(remFn)
+  const now = 2_000_000_000
+  eq(fn(undefined, now), '—', '2-arg cũ: chưa có gì → — (back-compat)')
+  eq(fn(0, now, { enabled: true, enabledAt: 0 }), '07:00', 'enabled + chưa poll + không mốc → full 07:00')
+  eq(fn(0, now, { enabled: true, enabledAt: now - 60_000 }), '06:00', 'enabled + mốc bật 1 phút trước → 06:00')
+  eq(fn(0, now, { enabled: false }), '—', 'không enabled → —')
+  eq(fn(now - 60_000, now, { enabled: true, enabledAt: 0 }), '06:00', 'có lastPollAt → ưu tiên mốc poll')
+})
+
+t('auRenderCountdown truyền opts {enabled, enabledAt} + mốc local auEnabledAtLocal tồn tại', () => {
+  assert(/auCountdownText\(a && a\.lastPollAt, Date\.now\(\),\s*\{\s*enabled:/.test(main),
+    'auRenderCountdown phải truyền opts {enabled, enabledAt} vào auCountdownText')
+  assert(/auEnabledAtLocal\s*=\s*Date\.now\(\)/.test(main), 'thiếu mốc local auEnabledAtLocal = Date.now() khi lưu ON')
+})
+
 for (const r of results) console.log(r)
 console.log(fail === 0 ? 'ALL PASS (' + results.length + ')' : 'FAILED ' + fail + '/' + results.length)
 process.exit(fail === 0 ? 0 : 1)

@@ -1328,6 +1328,15 @@
     var st = (window.roomStatus || {})[activeRoom]
     mmPanel.style.display = 'none'; mmPanel.innerHTML = ''
     stStrip.innerHTML = ''
+    // HOI-20 fix bug nền (CEO 14/11): catalog watcher CHẠY TRƯỚC early-return —
+    // room slot chỉ có catalog (chưa poll, không room-info) bị return sớm làm
+    // dropdown kẹt "Đang tải…". Loop poll 2s re-read roomStatus là watcher;
+    // dirty-guard trong fillAutonomy chặn đè input chưa lưu.
+    var catSig = JSON.stringify(st && st.catalog || null)
+    if (catSig !== auCatalogSig) {
+      auCatalogSig = catSig
+      if (settingsEl.classList.contains('open')) void fillAutonomy()
+    }
     if (!st || (!st.linear && !st.mindmap && !st.tcGate && !st.release && !st.autonomy)) { stStrip.style.display = 'none'; return }
     stStrip.style.display = 'flex'
     // (f) Release state (Batch B mục 10): room-info JSON field release:{state,tag,at}
@@ -1365,13 +1374,6 @@
       stStrip.appendChild(auc)
     }
     renderMissionControl(st)
-    // HOI-20: catalog mới về trong tick — fill lại dropdown khi settings mở
-    // (dirty-guard trong fillAutonomy chặn đè input chưa lưu)
-    var catSig = JSON.stringify(st && st.catalog || null)
-    if (catSig !== auCatalogSig) {
-      auCatalogSig = catSig
-      if (settingsEl.classList.contains('open')) void fillAutonomy()
-    }
     // (c) Linear issue của room + state
     var lin = st.linear
     if (lin && lin.identifier) {
@@ -1807,6 +1809,7 @@
     return n
   }
   var auSavedEnabled = false // enabled LƯU trong storage — mốc decide modal confirm
+  var auEnabledAtLocal = 0 // mốc ms bật lần gần nhất (panel session) — countdown fallback khi chưa poll
   // dirty-guard (fix-autonomy-toggle 14/11): user đụng toggle/seg/input chưa lưu →
   // fillAutonomy KHÔNG ghi đè; đổi room (key khác) hoặc lưu xong → fill lại bình thường
   var auDirty = false
@@ -1819,15 +1822,23 @@
   // (tests/panel-header-autonomy-tests.mjs). lastPollAt (ms epoch lần fetch cuối)
   // do main.mjs publishRoomStatus bổ sung vào passthrough field autonomy; chưa có
   // → countdown '—'. ──
-  function auPollRemainingMs(lastPollAt, nowMs) {
+  function auPollRemainingMs(lastPollAt, nowMs, enabledAt) {
     // poll interval 7 phút — hằng inline để helper PURE tự chứa (extractFn test)
-    if (typeof lastPollAt !== 'number' || !isFinite(lastPollAt) || lastPollAt <= 0) return null
-    var left = 7 * 60 * 1000 - (nowMs - lastPollAt)
-    return left > 0 ? left : 0
+    if (typeof lastPollAt === 'number' && isFinite(lastPollAt) && lastPollAt > 0) {
+      var left = 7 * 60 * 1000 - (nowMs - lastPollAt)
+      return left > 0 ? left : 0
+    }
+    // fix bug nền (CEO 14/11): chưa poll lần nào nhưng vừa bật — đếm từ mốc bật
+    if (typeof enabledAt === 'number' && isFinite(enabledAt) && enabledAt > 0) {
+      var leftEn = 7 * 60 * 1000 - (nowMs - enabledAt)
+      return leftEn > 0 ? leftEn : 0
+    }
+    return null
   }
-  function auCountdownText(lastPollAt, nowMs) {
-    var ms = auPollRemainingMs(lastPollAt, nowMs)
-    if (ms === null) return '—'
+  function auCountdownText(lastPollAt, nowMs, opts) {
+    var ms = auPollRemainingMs(lastPollAt, nowMs, opts && opts.enabledAt)
+    // enabled + chưa poll + không mốc local (panel reload) → full 07:00, không '—'
+    if (ms === null) return opts && opts.enabled === true ? '07:00' : '—'
     var s = Math.floor(ms / 1000)
     var m = Math.floor(s / 60)
     return (m < 10 ? '0' + m : String(m)) + ':' + (s % 60 < 10 ? '0' + (s % 60) : String(s % 60))
@@ -1853,7 +1864,8 @@
     if (!el) return
     var st = (window.roomStatus || {})[activeRoom]
     var a = st && st.autonomy && typeof st.autonomy === 'object' ? st.autonomy : null
-    el.textContent = auCountdownText(a && a.lastPollAt, Date.now())
+    var auEnabled = !!(a && a.enabled === true)
+    el.textContent = auCountdownText(a && a.lastPollAt, Date.now(), { enabled: auEnabled, enabledAt: auEnabledAtLocal })
   }
   setInterval(auRenderCountdown, 1000)
   auRenderCountdown()
@@ -1940,6 +1952,7 @@
       return call('storage.set', { key: autonomyKey(), value: s })
     }).then(function () {
       auSavedEnabled = on
+      auEnabledAtLocal = on ? Date.now() : 0
       auClearDirty()
       if (h) h.textContent = on ? 'đã lưu ON — worker poll lần tới (≤7 phút)' : 'đã lưu OFF — poll dừng'
       b.textContent = '✓'
@@ -2183,6 +2196,7 @@
         if (saved === null) return
         auCloseOverlay()
         auSavedEnabled = true
+        auEnabledAtLocal = Date.now()
         auClearDirty()
         var t = document.getElementById('autonomyToggle'); if (t) t.checked = true
         auSyncHeaderFromSettings()
@@ -2220,6 +2234,7 @@
         return call('storage.set', { key: key, value: Object.assign({}, prev, choice) })
       }).then(function () {
         auSavedEnabled = false
+        auEnabledAtLocal = 0
         auClearDirty()
         auCloseOverlay()
         var t = document.getElementById('autonomyToggle'); if (t) t.checked = false

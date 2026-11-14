@@ -160,6 +160,19 @@ t('panel: settings mở mà catalog mới về → fillAutonomy lại (catalog s
   assert(/catSig !== auCatalogSig/.test(main), 'fill lại chỉ khi catalog đổi')
 })
 
+// ── fix bug nền (CEO 14/11): dropdown tự fill khi catalog về sau — room slot
+// chỉ có catalog (không linear/mindmap/tcGate/release/autonomy, chưa poll) bị
+// early-return che mất watcher → dropdown kẹt "Đang tải…" mãi. Watcher phải
+// chạy TRƯỚC early-return; loop poll 2s có sẵn re-read roomStatus là watcher. ──
+t('renderRoomStatus: catalog sig watcher chạy TRƯỚC early-return (room chỉ có catalog vẫn fill lại dropdown)', () => {
+  const body = extractFn('renderRoomStatus')
+  const iWatch = body.indexOf('catSig !== auCatalogSig')
+  const iEarly = body.indexOf("stStrip.style.display = 'none'")
+  assert(iWatch >= 0, 'thiếu catalog sig watcher trong renderRoomStatus')
+  assert(iEarly >= 0, 'thiếu early-return trong renderRoomStatus')
+  assert(iWatch < iEarly, 'watcher phải chạy TRƯỚC early-return — slot chỉ có catalog bị return sớm → dropdown không tự fill')
+})
+
 console.log(results.join('\n'))
 console.log('\n== TOTAL: ' + (results.length - fail) + ' PASS / ' + fail + ' FAIL ==')
 if (fail) process.exit(1)

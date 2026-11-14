@@ -71,11 +71,20 @@ export function roomStatusPassthrough(allowlist, room, readRaw, baseDir) {
 // bổ sung lastPollAt (ms epoch lần fetch cuối — autonomy-poll throttle toàn cục).
 // Helper thuần để test (tests/panel-header-autonomy-tests.mjs). Không có gì để
 // publish (không passthrough, chưa từng poll) → null — panel countdown hiện '—'.
-export function autonomyFieldWithLastPoll(passAutonomy, lastPollAt) {
+// Fix bug nền (CEO 14/11): settings truyền vào (đọc storage per room) → attach
+// field NGAY cả khi chưa poll (lastPollAt=0) — shape {enabled, scopeCount};
+// chip/countdown hiển thị đúng từ lúc bật, không đợi poll đầu.
+export function autonomyFieldWithLastPoll(passAutonomy, lastPollAt, settings) {
   const base = passAutonomy && typeof passAutonomy === 'object' && !Array.isArray(passAutonomy) ? passAutonomy : {}
-  return typeof lastPollAt === 'number' && lastPollAt > 0
-    ? { ...base, lastPollAt }
-    : (Object.keys(base).length ? base : null)
+  const s = settings && typeof settings === 'object' && !Array.isArray(settings) ? settings : null
+  if (!s) {
+    return typeof lastPollAt === 'number' && lastPollAt > 0
+      ? { ...base, lastPollAt }
+      : (Object.keys(base).length ? base : null)
+  }
+  const out = { ...base, enabled: s.enabled === true, scopeCount: Array.isArray(s.taskSource && s.taskSource.stateIds) ? s.taskSource.stateIds.length : 0 }
+  if (typeof lastPollAt === 'number' && lastPollAt > 0) out.lastPollAt = lastPollAt
+  return out
 }
 
 export function createOwnerSendGate({ dupWindowMs = 3000 } = {}) {
@@ -472,7 +481,12 @@ export default function activate(orca) {
       // (h) Header countdown (CEO 14/11): field autonomy + lastPollAt (throttle
       // poll toàn cục — mọi room chung 1 mốc, đúng với bản chất đếm ngược tới
       // lần fetch kế). Đặt SAU ...pass để không bị passthrough đè mất lastPollAt.
-      const auField = autonomyFieldWithLastPoll(pass && pass.autonomy, autonomyPoll.lastPollAtOf())
+      // Fix bug nền (CEO 14/11): room có settings autonomy (storage) → attach
+      // field bất kể lastPollAt=0 — chip/countdown đúng ngay từ lúc bật.
+      const stAu = await readAutonomySettings(orca.host, r).catch(() => null)
+      const auHasSettings = !!(stAu && (stAu.enabled === true || stAu.taskSource.projectId
+        || (Array.isArray(stAu.taskSource.stateIds) && stAu.taskSource.stateIds.length > 0)))
+      const auField = autonomyFieldWithLastPoll(pass && pass.autonomy, autonomyPoll.lastPollAtOf(), auHasSettings ? stAu : null)
       // (g) HOI-20 catalog: field catalog (workspace-wide) attach mọi room —
       // panel dropdown project/states đọc từ đây.
       const cat = catalogState.data && typeof catalogState.data === 'object' ? catalogState.data : null
