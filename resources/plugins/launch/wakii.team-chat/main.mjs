@@ -545,6 +545,10 @@ export default function activate(orca) {
       return out
     },
     warn: (room, text) => appendLine({ from: 'system', role: 'system', channel: room, text }).catch(() => {}),
+    // TASK C (CEO duyệt plan 15/11): warn class stall/blocker → wake captain qua
+    // wakeCaptainFor hiện có (spawn/re-prompt đã có delivery riêng — composer-wait
+    // + replace-on-stale); watchdog tự log 📨/🔁. In-flight set chống spawn trùng.
+    wake: (room) => wakeCaptainFor(room),
     kvClaim: (key, value) => {
       let claimed = false
       withTeamDb((db) => {
