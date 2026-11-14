@@ -29,6 +29,7 @@ ROOM="${AUTONOMY_CRON_ROOM:-orca}"
 MAX_EMPTY="${AUTONOMY_CRON_MAX_EMPTY:-3}"
 MAX_ATTEMPTS="${AUTONOMY_CRON_MAX_ATTEMPTS:-2}"
 CLAUDE_TIMEOUT_S="${AUTONOMY_CRON_TIMEOUT:-1200}"   # 20 phút
+LANE_TIMEOUT_MIN="${AUTONOMY_CRON_LANE_TIMEOUT:-60}"  # HOI-37: building > 60' → blocked
 USER_DATA="${ORCA_USER_DATA_PATH:-$HOME/Library/Application Support/orca-dev}"
 STORAGE="$USER_DATA/plugins-data/wakii.team-chat/storage.json"
 DB="$USER_DATA/team-chat/team-chat.db"
@@ -91,6 +92,35 @@ bump_attempts() {
   sqlite3 "$DB" "UPDATE tickets SET attempts=attempts+1, updated_at=$now WHERE id='$id';" 2>/dev/null
 }
 
+# ── HOI-37 slice 1: lane timeout cứng — building quá 60' → blocked + bàn giao ─
+# Idempotent: chỉ block ticket ĐANG 'building' (tick kế không tìm thấy lại).
+read_building_tickets() {
+  sqlite3 "file:$DB?mode=ro" \
+    "SELECT coalesce(json_group_array(json_object('id',id,'identifier',identifier,'status',status,'attempts',attempts,'updated_at',updated_at)),'[]')
+     FROM tickets WHERE room='$ROOM' AND status='building';" 2>/dev/null || echo "[]"
+}
+
+lane_stale_ids() {
+  node --input-type=module -e '
+    import { staleLaneIds } from "file://'"$PLUGIN_ROOT"'/lib/autonomy-lane-timeout.mjs"
+    let s = null, t = []
+    try { s = JSON.parse(process.argv[1]) } catch {}
+    try { t = JSON.parse(process.argv[2]) } catch {}
+    process.stdout.write(JSON.stringify(staleLaneIds({
+      settings: s, tickets: t,
+      timeoutMin: parseInt(process.env.AUTONOMY_CRON_LANE_TIMEOUT || "60", 10),
+    })))
+  ' "$1" "$(read_building_tickets)" 2>>"$LOG"
+}
+
+mark_lane_timeout() {
+  local ids="$1" now; now="$(date +%s)"
+  for id in ${ids//,/ }; do
+    sqlite3 "$DB" "UPDATE tickets SET status='blocked', last_error='lane timeout ${LANE_TIMEOUT_MIN}m (building)', attempts=attempts+1, updated_at=$now WHERE id='$id' AND status='building';" 2>/dev/null \
+      && log "mốc lane-timeout: ticket $id blocked (building > ${LANE_TIMEOUT_MIN}m)"
+  done
+}
+
 # ── claude -p headless, timeout tự quản (macOS không có GNU timeout) ────────
 # Prompt ngắn, 1 ticket — context nhỏ theo design. KHÔNG gh pr merge.
 # HOI-26: nhúng AUTONOMY MODE gate lớn/nhỏ + fence (POLICY room post 1 lần
@@ -126,8 +156,11 @@ tick() {
   mkdir "$LOCK" 2>/dev/null || { log "tick bỏ qua — lock còn (tick trước đang chạy)"; return 0; }
   trap 'rmdir "$LOCK" 2>/dev/null' EXIT
 
-  local settings tickets decision
+  local settings tickets decision stale_ids
   settings="$(read_settings)"
+  # HOI-37: lane timeout chạy TRƯỚC decide — ticket building stale phải rơi khỏi pick
+  stale_ids="$(lane_stale_ids "$settings")" || stale_ids=""
+  [ -n "$stale_ids" ] && [ "$stale_ids" != "[]" ] && mark_lane_timeout "$(node -e 'process.stdout.write(JSON.parse(process.argv[1]).join(","))' "$stale_ids")"
   tickets="$(read_tickets)"
   decision="$(node --input-type=module -e '
     import { decideTick } from "file://'"$PLUGIN_ROOT"'/lib/autonomy-cron-decide.mjs"
