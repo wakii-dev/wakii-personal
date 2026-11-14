@@ -40,7 +40,7 @@ import { briefingDue, collectBriefing, renderBriefing } from './lib/briefing.mjs
 import { createLinearSource, catalogStatesAsNames, normalizeCatalog } from './lib/task-source/linear.mjs'
 import { autonomyPolicyText, ticketRoomMessage, autonomyBriefRules, isKillSwitchMessage } from './lib/autonomy-captain.mjs'
 import { projectTechBlock } from './lib/project-tech.mjs'
-import { pollPrStates, buildPrCommentText } from './lib/autonomy-pr.mjs'
+import { pollPrStates, buildPrCommentText, buildMergeAuditText } from './lib/autonomy-pr.mjs'
 import { createSupervisor } from './lib/supervisor.mjs'
 import { createRouter } from './lib/router.mjs'
 import { setKitGuardLogger } from './lib/kit-bins.mjs'
@@ -268,6 +268,29 @@ export default function activate(orca) {
     catch { /* DB lỗi → in-memory vẫn giữ fallback cho phiên này */ }
   }
   const autonomyPrCommented = new Set() // ticket id đã comment issue nguồn (1 lần/ticket)
+  const autonomyMergeAudited = new Set() // ticket id đã comment audit merge (HOI-45 — 1 lần/ticket)
+  // Audit trail merge (HOI-45 phần 2): tên instance = basename ORCA_USER_DATA_PATH
+  // (orca-dev → 'orca-dev', prod → 'orca'); đính vào comment audit.
+  const autonomyInstance = (process.env.ORCA_USER_DATA_PATH || process.env.ORCA_APP_DATA || '').split('/').filter(Boolean).pop() || 'orca'
+  // CI summary cho audit: statusCheckRollup gh — đếm pass/fail/pending; rỗng → 'none'.
+  const ghPrCiSummary = (ticket) => new Promise((resolve) => {
+    if (!ticket.pr_url) return resolve('không thu được (pr_url trống)')
+    execFileCb('gh', ['pr', 'view', ticket.pr_url, '--json', 'statusCheckRollup'], { encoding: 'utf8', timeout: 20_000 },
+      (e, stdout) => {
+        if (e) return resolve('không thu được (gh lỗi)')
+        try {
+          const roll = JSON.parse(stdout).statusCheckRollup || []
+          const c = { pass: 0, fail: 0, pending: 0 }
+          for (const s of roll) {
+            const concl = String((s && (s.conclusion || s.state)) || '').toUpperCase()
+            if (['SUCCESS', 'NEUTRAL', 'SKIPPED'].includes(concl)) c.pass++
+            else if (['FAILURE', 'TIMED_OUT', 'ACTION_REQUIRED', 'ERROR', 'CANCELLED'].includes(concl)) c.fail++
+            else c.pending++
+          }
+          resolve(roll.length ? `CI ${c.pass} pass / ${c.fail} fail / ${c.pending} pending` : 'none')
+        } catch { resolve('không thu được (JSON hỏng)') }
+      })
+  })
   // Slice 4 — giám sát PR (gh pr view --json state; KHÔNG auto-merge, CEO merge
   // bằng tay): pr_open → merged → done. Ticket pr_open chưa comment → comment
   // issue nguồn qua adapter seam (orca linear comment add; fire-and-forget + log).
@@ -292,6 +315,17 @@ export default function activate(orca) {
           const text = buildPrCommentText({ identifier: t.identifier, title: t.title }, t.pr_url)
           void autonomyAdapters.linear.comment(t.issue_id, text)
             .catch((e) => orca.log('[autonomy-pr] comment ' + t.identifier + ' lỗi: ' + ((e && e.message) || e)))
+        }
+        // Audit trail merge (HOI-45 phần 2): ticket VỪA chuyển done do merged —
+        // transition chạy đúng 1 lần nên out.merged không lặp giữa các tick;
+        // set in-memory chặn trường hợp reopen rồi merge lại.
+        for (const t of out.merged || []) {
+          if (autonomyMergeAudited.has(t.id)) continue
+          autonomyMergeAudited.add(t.id)
+          void ghPrCiSummary(t)
+            .then((ci) => autonomyAdapters.linear.comment(t.issueId,
+              buildMergeAuditText(t, { instance: autonomyInstance, ci, prUrl: t.prUrl })))
+            .catch((e) => orca.log('[autonomy-pr] audit ' + t.identifier + ' lỗi: ' + ((e && e.message) || e)))
         }
         resolve(out)
       })

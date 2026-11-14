@@ -14,6 +14,7 @@ export function autonomyBriefRules() {
     '- GATE NHỎ (tự chốt KÈM LÝ DO, không hỏi ai): plan kỹ thuật, gate code, chọn cách implement, test strategy, refactor nội bộ trong scope issue.',
     '- GATE LỚN (DỪNG + hỏi CEO qua room, KHÔNG tự làm): đổi scope ngoài mô tả issue, đổi thiết kế/kiến trúc lớn, tốn tiền (API/storage/license), đụng migration phá dữ liệu / secret / workflow release / permission model.',
     '- PIPELINE mỗi ticket: 🎟 → impact ngắn → dispatch worker đúng nghề (nếu cần) → watchdog giám sát → reviewer độc lập → PR (KHÔNG bao giờ tự merge) → comment issue nguồn (orca linear comment add).',
+    '- RECYCLE BIN (HOI-45): tin owner `cancel <identifier> <lý do>` → lib/ticket-recycle.mjs recycleCancel (DB canceled + Linear Canceled + comment lý do — KHÔNG xoá dữ liệu); `reopen <identifier>` → recycleReopen (queued + Todo, xoá lý do). Chỉ CEO/owner ra lệnh; captain KHÔNG tự cancel.',
     '- MỐC room: post 🎟/PLAN/DONE/PR; heartbeat 20-30 phút 1 tin trạng thái.',
     '- FENCE: verify-fail 2 LẦN cùng nguyên nhân → dừng, ticket blocked + hỏi CEO — không thử cách thứ 3.',
     '- KILL SWITCH: CEO nhắn đúng "dừng" trong room → autonomy room tắt ngay.',

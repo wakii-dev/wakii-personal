@@ -51,7 +51,7 @@ describe('migration v5 — bảng tickets', () => {
   it('idempotent — initTeamDb chạy lần 2 trên cùng DB không lỗi, không nhân đôi', () => {
     expect(() => mod.initTeamDb(join(home, 'team-chat', 'team-chat.db'))).not.toThrow()
     const v = db.prepare('SELECT MAX(version) v FROM schema_migrations').get().v
-    expect(v).toBe(7) // v7 issue_url (HOI-43 briefing)
+    expect(v).toBe(9) // v7 depends_on (HOI-41) + v8 issue_url (HOI-43) + v9 canceled rebuild (HOI-45)
     const n = db.prepare('SELECT COUNT(*) c FROM schema_migrations WHERE version = 5').get().c
     expect(n).toBe(1)
   })
@@ -181,6 +181,38 @@ describe('state machine — transitionTicket là hàm duy nhất kiểm rule', (
     expect(mod.canTransition('done', 'queued')).toBe(false)
     expect(mod.canTransition('review', 'blocked')).toBe(true)
     expect(mod.TERMINAL_STATES).toEqual(expect.arrayContaining(['done', 'blocked']))
+  })
+
+  // HOI-45 recycle bin — bảng rule mở rộng: cancel từ mọi non-terminal,
+  // reopen là đường thoát terminal DUY NHẤT (chỉ canceled→queued).
+  it('canTransition canceled/reopen (HOI-45)', () => {
+    expect(mod.canTransition('building', 'canceled')).toBe(true)
+    expect(mod.canTransition('pr_open', 'canceled')).toBe(true)
+    expect(mod.canTransition('done', 'canceled')).toBe(false)
+    expect(mod.canTransition('canceled', 'queued')).toBe(true) // reopen duy nhất
+    expect(mod.canTransition('canceled', 'planning')).toBe(false)
+    expect(mod.canTransition('canceled', 'done')).toBe(false)
+    expect(mod.TERMINAL_STATES).toContain('canceled')
+  })
+
+  it('cancelTicket/reopenTicket — dữ liệu giữ nguyên (DoD: KHÔNG xoá dữ liệu)', () => {
+    mod.ensureRoom(db, 'r1', '/wt/r1')
+    const t = mod.insertTicket(db, { room: 'r1', provider: 'linear', issueId: 'iss-cx', identifier: 'CX', title: 'Việc cx', dispatchId: 'dp-cx' })
+    mod.transitionTicket(db, t.id, 'planning')
+    mod.transitionTicket(db, t.id, 'building', { dispatchId: 'dp-cx' })
+    const c = mod.cancelTicket(db, 'CX', 'trùng nội dung')
+    expect(c.status).toBe('canceled')
+    expect(c.cancelReason).toBe('trùng nội dung')
+    const after = mod.getTicket(db, t.id)
+    expect(after.issueId).toBe('iss-cx')
+    expect(after.title).toBe('Việc cx')
+    expect(after.dispatchId).toBe('dp-cx')
+    expect(after.attempts).toBe(1)
+    // reopen: lý do xoá, về queued
+    const r = mod.reopenTicket(db, 'CX')
+    expect(r.status).toBe('queued')
+    expect(r.cancelReason).toBeNull()
+    expect(() => mod.reopenTicket(db, 'CX')).toThrow(/chỉ reopen từ canceled/)
   })
 
   it('chỉ báo fail-loud kèm last_error khi vào blocked', () => {
