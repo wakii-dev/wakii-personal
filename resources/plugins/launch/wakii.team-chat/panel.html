@@ -20,6 +20,7 @@
   header .dot { width: 8px; height: 8px; border-radius: 50%; background: #3fb96f; flex: none; }
   header .dot.off { background: #c24040; }
   header small { margin-left: auto; font-weight: 400; color: #8b8b93; }
+  #auCountdown { font-weight: 400; color: #8b8b93; font-size: 12px; font-family: ui-monospace, Menlo, monospace; flex: none; }
   #kebab {
     background: none; border: 0; color: #b9b9c0; cursor: pointer; font-size: 16px;
     line-height: 1; padding: 2px 6px; border-radius: 6px; flex: none; font-weight: 700;
@@ -325,7 +326,12 @@
 </head>
 <body>
 <header>
-  <span class="dot off" id="live"></span> Team Chat <small id="count"></small>
+  <span class="dot off" id="live"></span> Team Chat <span id="auCountdown" title="Đếm ngược tới lần poll autonomy kế (7 phút)">—</span>
+  <small id="count"></small>
+  <label class="au-switch" title="Bật/tắt autonomy room đang mở — mirror Mission Control trong settings">
+    <input type="checkbox" id="auHeaderToggle" aria-label="Bật/tắt autonomy room đang mở" />
+    <span class="au-knob"></span>
+  </label>
   <button id="newRoomBtn" title="Tạo room mới (feature mới)">＋</button>
   <button id="kebab" title="Cài đặt">⋮</button>
 </header>
@@ -1808,6 +1814,49 @@
   function auMarkDirty() { auDirty = true; auDirtyKey = autonomyKey() }
   function auClearDirty() { auDirty = false; auDirtyKey = null }
   function auFillShouldSkip(dirty, dirtyKey, key) { return dirty === true && dirtyKey === key }
+  // ── Header Team Chat (CEO 14/11): switch AUTONOMY trái nút ➕ + countdown poll
+  // phải text "Team Chat". Helpers PURE tách để test
+  // (tests/panel-header-autonomy-tests.mjs). lastPollAt (ms epoch lần fetch cuối)
+  // do main.mjs publishRoomStatus bổ sung vào passthrough field autonomy; chưa có
+  // → countdown '—'. ──
+  function auPollRemainingMs(lastPollAt, nowMs) {
+    // poll interval 7 phút — hằng inline để helper PURE tự chứa (extractFn test)
+    if (typeof lastPollAt !== 'number' || !isFinite(lastPollAt) || lastPollAt <= 0) return null
+    var left = 7 * 60 * 1000 - (nowMs - lastPollAt)
+    return left > 0 ? left : 0
+  }
+  function auCountdownText(lastPollAt, nowMs) {
+    var ms = auPollRemainingMs(lastPollAt, nowMs)
+    if (ms === null) return '—'
+    var s = Math.floor(ms / 1000)
+    var m = Math.floor(s / 60)
+    return (m < 10 ? '0' + m : String(m)) + ':' + (s % 60 < 10 ? '0' + (s % 60) : String(s % 60))
+  }
+  function auHeaderSwitchChange(on) {
+    // Mirror: switch header KHÔNG tự ghi storage — delegation qua toggle settings
+    // để đúng 1 luồng confirm (bật lần đầu modal scope / tắt giữa chừng modal)
+    var t = document.getElementById('autonomyToggle')
+    if (!t) return
+    t.checked = on
+    t.dispatchEvent(new Event('change'))
+  }
+  function auSyncHeaderFromSettings() {
+    var t = document.getElementById('autonomyToggle')
+    var h = document.getElementById('auHeaderToggle')
+    if (t && h) h.checked = t.checked
+  }
+  document.getElementById('auHeaderToggle').addEventListener('change', function () {
+    auHeaderSwitchChange(this.checked)
+  })
+  function auRenderCountdown() {
+    var el = document.getElementById('auCountdown')
+    if (!el) return
+    var st = (window.roomStatus || {})[activeRoom]
+    var a = st && st.autonomy && typeof st.autonomy === 'object' ? st.autonomy : null
+    el.textContent = auCountdownText(a && a.lastPollAt, Date.now())
+  }
+  setInterval(auRenderCountdown, 1000)
+  auRenderCountdown()
   function auSyncSeg() {
     var kind = document.getElementById('autonomyKind').value
     var seg = document.getElementById('auSeg'); if (!seg) return
@@ -1828,6 +1877,7 @@
       var t = document.getElementById('autonomyToggle')
       auSavedEnabled = s.enabled === true
       t.checked = s.enabled === true
+      auSyncHeaderFromSettings()
       document.getElementById('autonomyKind').value = ts.kind || 'linear'
       auSyncSeg()
       // dropdown project/states từ slot catalog (HOI-20): catalog rỗng → option
@@ -2098,6 +2148,7 @@
     acts.appendChild(auModalBtn('Huỷ', false, function () {
       auCloseOverlay()
       var t = document.getElementById('autonomyToggle'); if (t) t.checked = false
+      auSyncHeaderFromSettings()
     }))
     acts.appendChild(auModalBtn('Bật autonomy', true, function () {
       auCloseOverlay()
@@ -2118,10 +2169,12 @@
         auSavedEnabled = true
         auClearDirty()
         var t = document.getElementById('autonomyToggle'); if (t) t.checked = true
+        auSyncHeaderFromSettings()
         var f = document.getElementById('autonomyFields'); if (f) f.style.display = 'block'
         var hh = document.getElementById('autonomyHint'); if (hh) hh.textContent = 'đã lưu ON — worker poll lần tới (≤7 phút)'
       }).catch(function () {
         var t = document.getElementById('autonomyToggle'); if (t) t.checked = false
+        auSyncHeaderFromSettings()
         var hh = document.getElementById('autonomyHint'); if (hh) hh.textContent = 'lỗi lưu — thử lại'
       })
     }))
@@ -2153,6 +2206,7 @@
         auClearDirty()
         auCloseOverlay()
         var t = document.getElementById('autonomyToggle'); if (t) t.checked = false
+        auSyncHeaderFromSettings()
         var f = document.getElementById('autonomyFields'); if (f) f.style.display = 'none'
         var hh = document.getElementById('autonomyHint'); if (hh) hh.textContent = 'đã lưu OFF — việc dở chạy tiếp'
       }).catch(function () { auCloseOverlay() })

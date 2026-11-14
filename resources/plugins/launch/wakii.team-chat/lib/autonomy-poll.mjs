@@ -82,5 +82,7 @@ export function createAutonomyPoll({
     }
     return { fetched: totalFetched, newTickets: totalNew }
   }
-  return { pollTick }
+  // Header countdown (CEO 14/11): panel đếm ngược tới lần poll kế — main.mjs
+  // publishRoomStatus đọc mốc qua getter này (throttle toàn cục → 1 mốc chung).
+  return { pollTick, lastPollAtOf: () => lastPollAt }
 }

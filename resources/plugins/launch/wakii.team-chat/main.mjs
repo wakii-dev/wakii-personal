@@ -67,6 +67,17 @@ export function roomStatusPassthrough(allowlist, room, readRaw, baseDir) {
   return Object.keys(out).length ? out : null
 }
 
+// Header countdown poll (CEO 14/11): field autonomy trong slot team.chat.roomStatus
+// bổ sung lastPollAt (ms epoch lần fetch cuối — autonomy-poll throttle toàn cục).
+// Helper thuần để test (tests/panel-header-autonomy-tests.mjs). Không có gì để
+// publish (không passthrough, chưa từng poll) → null — panel countdown hiện '—'.
+export function autonomyFieldWithLastPoll(passAutonomy, lastPollAt) {
+  const base = passAutonomy && typeof passAutonomy === 'object' && !Array.isArray(passAutonomy) ? passAutonomy : {}
+  return typeof lastPollAt === 'number' && lastPollAt > 0
+    ? { ...base, lastPollAt }
+    : (Object.keys(base).length ? base : null)
+}
+
 export function createOwnerSendGate({ dupWindowMs = 3000 } = {}) {
   let lastSendAt = 0
   let lastInsert = null // { room, from, text, at }
@@ -458,10 +469,14 @@ export default function activate(orca) {
       // (f) passthrough allowlist (CEO duyệt mục 2): field object từ nguồn cấu
       // hình merge thẳng vào slot — mặc định room-info/<room>.json field release.
       const pass = roomStatusPassthrough(allow, r, readRaw, chatDir)
+      // (h) Header countdown (CEO 14/11): field autonomy + lastPollAt (throttle
+      // poll toàn cục — mọi room chung 1 mốc, đúng với bản chất đếm ngược tới
+      // lần fetch kế). Đặt SAU ...pass để không bị passthrough đè mất lastPollAt.
+      const auField = autonomyFieldWithLastPoll(pass && pass.autonomy, autonomyPoll.lastPollAtOf())
       // (g) HOI-20 catalog: field catalog (workspace-wide) attach mọi room —
       // panel dropdown project/states đọc từ đây.
       const cat = catalogState.data && typeof catalogState.data === 'object' ? catalogState.data : null
-      if (lin || mm || tcGate || pass || cat) byRoom[r] = { linear: lin, mindmap: mm, tcGate: tcGate, ...pass, ...(cat ? { catalog: cat } : {}) }
+      if (lin || mm || tcGate || pass || cat || auField) byRoom[r] = { linear: lin, mindmap: mm, tcGate: tcGate, ...pass, ...(auField ? { autonomy: auField } : {}), ...(cat ? { catalog: cat } : {}) }
     }
     const sig = JSON.stringify(byRoom)
     if (sig !== roomStatusState.lastSig) {

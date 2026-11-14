@@ -615,9 +615,12 @@ PY
       # Fail-loud (A1 — Wakii batch 2/11): log spawn-<name>-<ts>.log; pipeline
       # rc!=0 → tin ⚠️ CÓ LÝ DO (tail log) vào room. KHÔNG nuốt lỗi.
       LOGF="$HOME/.claude/chat/spawn-${NAME%%-*}-$(date +%s).log"
+      mkdir -p "${LOGF%/*}"  # HOME mới/HOME sạch chưa có chat dir — redirect fail-loud ở trên chết im cả pipeline
       BG_PASS=(${PASS[@]+"${PASS[@]}"})
       [ "$AUTO_CLOSE" -gt 0 ] && BG_PASS+=(--auto-close "$AUTO_CLOSE")  # watcher setup ở nhánh trong (cần pane đã đăng ký)
       [ "$KEEP_OPEN" -eq 1 ] && BG_PASS+=(--keep-open)
+      BG_T0=$(python3 -c 'import time; print(int(time.time()*1000))')
+      ACK_ROOM="${ROOM_:-${ROOM_FLAG:-general}}"  # ACK-guard kiểm room ĐÚNG của dispatch
       (
         "$0" worker-start ${BG_PASS[@]+"${BG_PASS[@]}"} --provider "$PROVIDER" > "$LOGF" 2>&1
         rc=$?
@@ -630,6 +633,12 @@ PY
           tail -5 "$LOGF" > "$LOGF.tail" 2>/dev/null
           REASON=$(tail -3 "$LOGF" 2>/dev/null | tr '\n' ' ' | cut -c1-200)
           TEAM_CHAT_MACHINE=1 "$HOME/.claude/bin/team-chat" send "⚠️ spawn nền THẤT BẠI — worker ${NAME%%-*} rc=$rc: ${REASON:-log rỗng} | log: $LOGF" --from system --role system --channel "${ROOM_:-general}" >/dev/null 2>&1 || true
+        fi
+        # ACK-guard (CEO duyệt 14/11): spawn xong → hẹn 5 phút kiểm room — worker
+        # chưa post tin nào (ACK/PLAN) cho dispatch → tự post ⚠️ 1 lần (captain
+        # cân nhắc respawn). Chỉ bật khi spawn THÀNH CÔNG (log có worker.hired).
+        if grep -q 'worker.hired' "$LOGF" 2>/dev/null; then
+          ( "$0" ack-watch --name "${NAME%%-*}" --room "$ACK_ROOM" --since "$BG_T0" --log "$LOGF.ack" >/dev/null 2>&1 & )
         fi
       ) >/dev/null 2>&1 &
       echo "team-orch: spawn nền — worker ${NAME%%-*} đang dựng (split → agent-ready → dispatch), log: $LOGF, theo dõi room."
@@ -1320,6 +1329,23 @@ $(echo "$LIST_RAW" | awk '
         print d "\t" t
       }')
 EOF2
+    # 1b) idle-stale (CEO duyệt 14/11): dispatch state=ready/outcome=in_progress
+    # với terminal buffer KẾT THÚC bằng prompt trống (❯/⏵⏵) = agent idle tại
+    # prompt, không ai biết. CHỈ REPORT — không tự đóng (captain quyết respawn),
+    # separate khỏi phần release phía trên. Guard: pane captain + dispatch
+    # liveness=live đang có tin room gần (<10 phút, theo tên worker) không bị
+    # liệt kê. Logic dùng chung lib/idle-stale.mjs.
+    IDLE_N=0
+    if command -v node >/dev/null 2>&1; then
+      IDLE_OUT=$(printf '%s\n' "$LIST_RAW" | node "$(dirname "$0")/../lib/idle-stale.mjs" \
+        --db "$DB" --orca "$ORCA" ${CW_DRY:+--dry-run} 2>/dev/null) || IDLE_OUT=""
+      if [ -n "$IDLE_OUT" ]; then
+        printf '%s\n' "$IDLE_OUT"
+        IDLE_N=$(printf '%s\n' "$IDLE_OUT" | grep -c 'idle-stale:' || true)
+      fi
+    else
+      echo "cleanup-workers: ⚠ node không có — bỏ quét idle-stale"
+    fi
     # 2) prune REG chết: release đóng pane → entry REG treo; same-fence reg-clean
     # (list rỗng/lỗi = HỦY, chống xoá nhầm entry sống).
     REG_RAW=$("$ORCA" terminal list --json 2>/dev/null)
@@ -1342,6 +1368,8 @@ PY
     fi
     [ "$CW_DRY" = "1" ] && echo "cleanup-workers: [dry-run] tổng: sẽ release $RELEASED dispatch" \
       || echo "cleanup-workers: xong — release $RELEASED dispatch, đóng $CLOSED pane, giữ $KEPT (release fail)"
+    [ "$IDLE_N" -gt 0 ] && echo "cleanup-workers: ⚠ $IDLE_N dispatch idle-stale (agent idle tại prompt — REPORT, captain quyết respawn)"
+    true  # [ ]&& false ở dòng trên không được smear thành rc!=0 (suite grid-seat đếm rc)
     ;;
   register)
     # register --pane <handle> --name <n> --worktree <path> [--task --run --repo --room --provider --dispatch]
@@ -1514,6 +1542,48 @@ for fn in sorted(os.listdir(ac_dir)):
         os.remove(p); removed += 1
 print(f"auto-close-prune: xoá {removed} state mồ côi, giữ {fresh} state mới + state pane sống")
 PY
+    ;;
+  ack-watch)
+    # ACK-guard (CEO duyệt 14/11): spawn nền xong → watcher hẹn 5 phút kiểm room
+    # (TEAM_ACK_GUARD_TIMEOUT giây, poll TEAM_ACK_POLL giây) — worker chưa post
+    # tin nào (ACK/PLAN/bất kỳ) cho mình trong window → tự post ⚠️ ĐÚNG 1 LẦN
+    # rồi exit (không spam; captain quyết respawn). Mọi tin từ sender=worker
+    # tính là ACK — không soi chữ.
+    AW_NAME=""; AW_RAW=""; AW_ROOM="general"; AW_SINCE=0; AW_LOG=""
+    while [ $# -gt 0 ]; do case "$1" in
+      --name) AW_NAME="$2"; shift 2 ;; --raw) AW_RAW="$2"; shift 2 ;;
+      --room) AW_ROOM="$2"; shift 2 ;; --since) AW_SINCE="$2"; shift 2 ;;
+      --log) AW_LOG="$2"; shift 2 ;; *) shift ;;
+    esac; done
+    [ -n "$AW_NAME" ] || { echo "ack-watch cần --name" >&2; exit 2; }
+    AW_TIMEOUT="${TEAM_ACK_GUARD_TIMEOUT:-300}"; AW_POLL="${TEAM_ACK_POLL:-10}"
+    AW_ELAPSED=0; AW_ACKED=0
+    while [ "$AW_ELAPSED" -lt "$AW_TIMEOUT" ]; do
+      sleep "$AW_POLL"; AW_ELAPSED=$((AW_ELAPSED + AW_POLL))
+      AW_ACKED=$(python3 - "$DB" "$AW_ROOM" "$AW_SINCE" "$AW_NAME" "${AW_RAW:-}" <<'PY'
+import sqlite3, sys
+db_p, room, since, name, raw = sys.argv[1:6]
+try:
+    db = sqlite3.connect(db_p, timeout=5)
+    conds, args = "room = ? AND ts >= ?", [room, int(since)]
+    if raw:
+        conds += " AND sender IN (?, ?)"; args += [name, raw]
+    else:
+        conds += " AND sender = ?"; args.append(name)
+    row = db.execute(f"SELECT 1 FROM messages WHERE {conds} LIMIT 1", args).fetchone()
+    print(1 if row else 0)
+except Exception:
+    print(1)  # DB lỗi → coi như đã ACK — đừng ⚠️ oan khi không có bằng chứng
+PY
+)
+      [ "$AW_ACKED" = "1" ] && exit 0
+    done
+    AW_MSG="⚠️ ${AW_NAME} spawn xong nhưng KHÔNG ACK sau $((AW_TIMEOUT / 60)) phút — captain cân nhắc respawn"
+    AW_TC="$HOME/.claude/bin/team-chat"; [ -x "$AW_TC" ] || AW_TC="$(dirname "$0")/team-chat"
+    TEAM_CHAT_MACHINE=1 "$AW_TC" send "$AW_MSG" --from system --role system --channel "$AW_ROOM" >/dev/null 2>&1 || true
+    emit ack.missing "$AW_NAME" "$(repo_of_cwd)" "" "" "{\"room\":\"$AW_ROOM\"}" >/dev/null 2>&1 || true
+    [ -n "$AW_LOG" ] && echo "[ack-watch $AW_NAME] không ACK sau ${AW_TIMEOUT}s — đã post ⚠️ vào #$AW_ROOM" >> "$AW_LOG" 2>/dev/null
+    exit 0
     ;;
   worker-stop|worker-abandon)
     ACTOR="system"; REPO="$(repo_of_cwd)"
