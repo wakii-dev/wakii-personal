@@ -96,7 +96,10 @@ describe('Tier 3 — vòng trống + disband', () => {
   })
 })
 
-// HOI-34 seam-guard: chặn spawn headless khi captain pane sống (rule 3)
+// HOI-34 seam-guard: chặn spawn headless khi captain pane sống (rule 3).
+// Case này MOCK captain_live ở lớp decideTick (param captainLive thuần, KHÔNG
+// đụng `orca terminal list` thật) — các case spawn cũ phía trên mặc định
+// captainLive=false nên vẫn chạy không phụ thuộc terminal thật.
 describe('HOI-34 — guard captain sống / ticket có claim', () => {
   it('captainLive=true + có eligible → idle, KHÔNG spawn, emptyCount giữ nguyên', () => {
     const r = decideTick({ settings: S(), tickets: [T()], emptyCount: 2, captainLive: true })
