@@ -156,3 +156,43 @@ describe('state machine — transitionTicket là hàm duy nhất kiểm rule', (
     expect(mod.getTicket(db, t.id).lastError).toBe('plan vi phạm policy')
   })
 })
+
+// Seam stopAll (HOI-20 mục 9 — "Tắt + dừng việc đang dở"): status giữ nguyên
+// (việc dở hoàn tất), chỉ clear dispatch refs → captain/không re-dispatch thêm.
+describe('stopActiveTickets — seam stopAll', () => {
+  it('building/review của room → dispatch_id clear, status giữ nguyên', () => {
+    mod.ensureRoom(db, 'stop-a', '/wt/stop-a') // room fresh — count không dính leftover describe khác
+    const b = mod.insertTicket(db, { room: 'stop-a', provider: 'linear', issueId: 'iss-stop-b', identifier: 'STB' })
+    mod.transitionTicket(db, b.id, 'planning')
+    mod.transitionTicket(db, b.id, 'building', { dispatchId: 'dp-1' })
+    const r = mod.insertTicket(db, { room: 'stop-a', provider: 'linear', issueId: 'iss-stop-r', identifier: 'STR' })
+    mod.transitionTicket(db, r.id, 'planning')
+    mod.transitionTicket(db, r.id, 'building', { dispatchId: 'dp-2' })
+    mod.transitionTicket(db, r.id, 'review')
+    const n = mod.stopActiveTickets(db, 'stop-a')
+    expect(n).toBe(2)
+    expect(mod.getTicket(db, b.id)).toMatchObject({ status: 'building', dispatchId: null })
+    expect(mod.getTicket(db, r.id)).toMatchObject({ status: 'review', dispatchId: null })
+  })
+
+  it('queued/planning + room khác + pr_open không đụng', () => {
+    mod.ensureRoom(db, 'stop-b', '/wt/stop-b') // room fresh
+    const q = mod.insertTicket(db, { room: 'stop-b', provider: 'linear', issueId: 'iss-stop-q', identifier: 'STQ', dispatchId: 'dp-q' })
+    mod.ensureRoom(db, 'r2', '/wt/r2')
+    const other = mod.insertTicket(db, { room: 'r2', provider: 'linear', issueId: 'iss-stop-o', identifier: 'STO', dispatchId: 'dp-o' })
+    const pr = mod.insertTicket(db, { room: 'stop-b', provider: 'linear', issueId: 'iss-stop-p', identifier: 'STP' })
+    mod.transitionTicket(db, pr.id, 'planning')
+    mod.transitionTicket(db, pr.id, 'building', { dispatchId: 'dp-p' })
+    mod.transitionTicket(db, pr.id, 'review')
+    mod.transitionTicket(db, pr.id, 'pr_open', { prUrl: 'https://x' })
+    const n = mod.stopActiveTickets(db, 'stop-b')
+    expect(n).toBe(0) // queued + pr_open của room — không match building/review
+    expect(mod.getTicket(db, q.id).dispatchId).toBe('dp-q')
+    expect(mod.getTicket(db, other.id).dispatchId).toBe('dp-o')
+    expect(mod.getTicket(db, pr.id).dispatchId).not.toBeNull()
+  })
+
+  it('room không ticket → 0, không throw', () => {
+    expect(mod.stopActiveTickets(db, 'room-trống')).toBe(0)
+  })
+})

@@ -209,6 +209,17 @@ export function transitionTicket(db, id, to, extra = {}) {
   return rowToTicket(db.prepare('SELECT * FROM tickets WHERE id = ?').get(id))
 }
 
+// Seam stopAll (HOI-20 mục 9 — modal "Tắt + dừng việc đang dở"): ticket đang
+// building/review của room → clear dispatch refs (không re-dispatch), status
+// GIỮ NGUYÊN (việc dở hoàn tất — tắt = không hút thêm, pollTick guard enabled
+// lo phần không hút). Trả số ticket bị đánh dấu.
+export function stopActiveTickets(db, room) {
+  const res = db.prepare(`UPDATE tickets SET dispatch_id = NULL, updated_at = ?
+    WHERE room = ? AND status IN ('building','review')`)
+    .run(Date.now(), room)
+  return res.changes
+}
+
 // Mỗi process 1 connection (WAL + busy_timeout 5000) — ghi serialize, không fail ngay.
 export function initTeamDb(dbPath = defaultDbPath()) {
   mkdirSync(dirname(dbPath), { recursive: true })

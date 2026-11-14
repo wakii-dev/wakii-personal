@@ -17,12 +17,14 @@ export function createAutonomyPoll({
   writeSettings,  // async (room, settings) => void — persist lastSeenIssueAt
   wake,           // async (room, tickets) => void — wake captain; tickets = ticket mới insert (slice 3)
   monitorPrs,     // optional async (room) => void — giám sát PR (merged→done) cùng throttle (slice 4)
+  observe,        // optional async (room, {fetched, newTickets, tickets}) => void — HOI-21 mục 1: 1 tin 🔄/room mỗi FETCH THẬT (không gọi khi throttle/lỗi fetch)
+  listActive,     // optional async (room) => [{identifier, status}] — nguồn states cho observe
   now = Date.now,
   pollIntervalMs = 7 * 60_000,
   log = () => {},
 }) {
   let lastPollAt = 0
-  const pollTick = async (rooms) => {
+  const pollTick = async (rooms, signals = {}) => {
     const roomList = [...(rooms || [])]
     if (!roomList.length) return { fetched: 0, newTickets: 0 }
     // enabled=false → zero work: không fetch, không enqueue, không đụng throttle.
@@ -35,6 +37,9 @@ export function createAutonomyPoll({
       }
     }
     if (!active.length) return { fetched: 0, newTickets: 0 }
+    // HOI-20 seam pollNow (nút "Thử lại ngay" panel): signals.force → reset mốc
+    // nội bộ cho tick NÀY (bỏ throttle đúng 1 lần — mốc set lại ngay dưới).
+    if (signals && signals.force === true) lastPollAt = 0
     if (now() - lastPollAt < pollIntervalMs) return { fetched: 0, newTickets: 0, throttled: true }
     lastPollAt = now()
     let totalFetched = 0
@@ -75,6 +80,14 @@ export function createAutonomyPoll({
         // Slice 4: giám sát PR cùng throttle (merged→done); lỗi do monitorPrs
         // tự bắt — nhưng vẫn không được giết tick nếu văng ra.
         if (monitorPrs) await monitorPrs(room).catch((e) => log('[autonomy-pr] lỗi tick: ' + ((e && e.message) || e)))
+        // HOI-21 mục 1 (pilot observability): sau mỗi FETCH THẬT → hook observe
+        // (main post tin 🔄 vào room). Lỗi hook không được giết tick.
+        if (observe) {
+          try {
+            const tickets = listActive ? await listActive(room) : []
+            await observe(room, { fetched: issues.length, newTickets: insertedTickets.length, tickets })
+          } catch (e) { log('[autonomy] observe lỗi: ' + ((e && e.message) || e)) }
+        }
       } catch (e) {
         // Lỗi task source (rate-limit, auth, JSON hỏng…) → skip tick đó.
         log('[autonomy] room #' + room + ' fetch lỗi: ' + ((e && e.message) || e))

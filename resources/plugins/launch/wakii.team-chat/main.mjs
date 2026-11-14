@@ -25,7 +25,7 @@ import { claudeRoot, resolveClaudePath } from './lib/claude-root.mjs'
 import { linearState } from './kit/lib/linear-state.mjs'
 import { parseMindmap } from './kit/lib/mindmap-parse.mjs'
 import { createRegistry } from './lib/registry.mjs'
-import { withTeamDb, loadRoomsDb, saveRoomsDb, loadWorkersDb, saveWorkersDb, deleteRoomMessages, ensureRoom, insertMessage, setTeamDbLogger, defaultDbPath, insertTicket, listActiveTickets } from './lib/team-db.mjs'
+import { withTeamDb, loadRoomsDb, saveRoomsDb, loadWorkersDb, saveWorkersDb, deleteRoomMessages, ensureRoom, insertMessage, setTeamDbLogger, defaultDbPath, insertTicket, listActiveTickets, stopActiveTickets } from './lib/team-db.mjs'
 import { createWake } from './lib/wake.mjs'
 import { readAutonomySettings, writeAutonomySettings } from './lib/autonomy-settings.mjs'
 import { createAutonomyPoll } from './lib/autonomy-poll.mjs'
@@ -290,10 +290,50 @@ export default function activate(orca) {
       await wakeCaptainFor(room)
     },
     monitorPrs,
+    // HOI-21 mục 1 (pilot observability): sau mỗi FETCH THẬT → 1 tin system gọn
+    // vào room — CEO thấy autonomy sống mỗi 7 phút (hook lib chỉ gọi khi fetch).
+    observe: async (room, { fetched, newTickets, tickets }) => {
+      const states = (tickets || []).map((t) => t.identifier + ':' + t.status).join(' ')
+      await appendLine({ from: 'system', role: 'system', channel: room,
+        text: '🔄 poll: fetched ' + fetched + ' · mới ' + newTickets + ' · tickets [' + states + ']' }).catch(() => {})
+    },
+    listActive: (room) => {
+      let out = []
+      withTeamDb((db) => { out = listActiveTickets(db, room).map((t) => ({ identifier: t.identifier, status: t.status })) })
+      return out
+    },
     log: (m) => orca.log('[autonomy] ' + m),
   })
 
   const consumeOwnerSlot = createOwnerSendGate({ dupWindowMs: 3000 })
+  // HOI-20 seam pollNow/stopAll (spec mission-control mục 9): panel sandbox chỉ
+  // ghi key storage — main tick nhặt, dùng 1 lần (dedupe theo at) rồi clear.
+  // stopAll: tắt = không hút thêm (guard enabled trong pollTick lo) + việc dở
+  // hoàn tất → tickets building/review chỉ clear dispatch refs, status giữ nguyên.
+  let lastPollNowAt = 0
+  let lastStopAllAt = 0
+  const consumeAutonomySignals = async () => {
+    let force = false
+    const pn = await orca.host.call('storage.get', { key: 'team.chat.autonomy.pollNow' }).catch(() => null)
+    const pnVal = pn && pn.value && typeof pn.value === 'object' ? pn.value : null
+    if (pnVal && pnVal.at && pnVal.at !== lastPollNowAt) {
+      lastPollNowAt = pnVal.at
+      force = true
+      orca.log('[autonomy] pollNow room=' + (pnVal.room || '?') + ' — bỏ throttle 1 tick')
+    }
+    if (pnVal) await orca.host.call('storage.set', { key: 'team.chat.autonomy.pollNow', value: null }).catch(() => {})
+    const sa = await orca.host.call('storage.get', { key: 'team.chat.autonomy.stopAll' }).catch(() => null)
+    const saVal = sa && sa.value && typeof sa.value === 'object' ? sa.value : null
+    if (saVal && saVal.at && saVal.at !== lastStopAllAt) {
+      lastStopAllAt = saVal.at
+      const room = saVal.room || ''
+      let marked = 0
+      if (room) withTeamDb((db) => { marked = stopActiveTickets(db, room) })
+      orca.log('[autonomy] stopAll room=' + room + ' — clear dispatch refs ' + marked + ' ticket')
+    }
+    if (saVal) await orca.host.call('storage.set', { key: 'team.chat.autonomy.stopAll', value: null }).catch(() => {})
+    return force
+  }
   let lastTailLen = -1
   let lastTailSig = ''
   let lastRoomsSig = ''
@@ -842,7 +882,10 @@ export default function activate(orca) {
         void publishRoomStatus(roomSet, roomsReg).catch((e) => orca.log('[room-status] lỗi: ' + ((e && e.message) || e)))
         // AUTONOMY poll (slice 2): roomSet có sẵn từ captain-status — poll tự
         // throttle 7' nên gọi mỗi tick là rẻ; lỗi đã bắt trong pollTick.
-        void autonomyPoll.pollTick(roomSet).catch((e) => orca.log('[autonomy] lỗi tick: ' + ((e && e.message) || e)))
+        // HOI-20 seam: đọc pollNow/stopAll (nút panel Mission Control) TRƯỚC khi
+        // gọi — force đưa thẳng vào tick này, key đọc 1 lần rồi clear.
+        const force = await consumeAutonomySignals()
+        void autonomyPoll.pollTick(roomSet, { force }).catch((e) => orca.log('[autonomy] lỗi tick: ' + ((e && e.message) || e)))
       } catch (e) { orca.log('[captain-status] lỗi: ' + (e && e.message || e)) }
       void mirrorRoster()
       // Router Captain: quét tin mới từ outside (owner/@captain) kể từ lần trước.

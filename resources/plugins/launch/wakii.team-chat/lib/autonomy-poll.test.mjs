@@ -33,7 +33,7 @@ const STATIC_LINEAR_JSON = {
   },
 }
 
-function makeHarness({ nowMs = 1_700_000_000_000, pollIntervalMs = 7 * 60_000, settingsByRoom } = {}) {
+function makeHarness({ nowMs = 1_700_000_000_000, pollIntervalMs = 7 * 60_000, settingsByRoom, observe, listActive } = {}) {
   let t = nowMs
   const calls = { fetch: 0, wake: [], writes: {}, enqueued: [], logs: [] }
   const ticketsByKey = new Map() // provider|issueId → ticket (dedupe như UNIQUE index)
@@ -64,6 +64,8 @@ function makeHarness({ nowMs = 1_700_000_000_000, pollIntervalMs = 7 * 60_000, s
     countActive: async () => 0,
     writeSettings: async (room, s) => { settings[room] = s; calls.writes[room] = s },
     wake: async (room) => { calls.wake.push(room) },
+    observe,
+    listActive,
     now: () => t,
     pollIntervalMs,
     log: (m) => calls.logs.push(m),
@@ -247,6 +249,82 @@ describe('autonomy poll — fail an toàn', () => {
       log: () => {},
     })
     await expect(poll3.pollTick(['orca'])).resolves.toBeTruthy()
+  })
+})
+
+describe('autonomy poll — seam pollNow + observability (HOI-20/21)', () => {
+  it('force=true (pollNow) → tick sát sau fetch trước vẫn fetch thật (bỏ throttle 1 lần)', async () => {
+    const h = makeHarness()
+    await h.poll.pollTick(['orca'])
+    h.advance(2_000)
+    await h.poll.pollTick(['orca']) // throttle → không fetch
+    expect(h.calls.fetch).toBe(1)
+    await h.poll.pollTick(['orca'], { force: true }) // nút "Thử lại ngay" → fetch thật
+    expect(h.calls.fetch).toBe(2)
+    // force chỉ 1 lần — tick kế sát sau vẫn throttle bình thường
+    h.advance(2_000)
+    await h.poll.pollTick(['orca'])
+    expect(h.calls.fetch).toBe(2)
+  })
+
+  it('không force → throttle giữ nguyên (tick sát sau = 1 fetch)', async () => {
+    const h = makeHarness()
+    await h.poll.pollTick(['orca'])
+    h.advance(2_000)
+    await h.poll.pollTick(['orca'])
+    expect(h.calls.fetch).toBe(1)
+  })
+
+  it('fetch thật → observe(room, {fetched, newTickets, tickets}) đúng 1 lần/tick', async () => {
+    const observed = []
+    const h = makeHarness({
+      observe: async (room, info) => observed.push({ room, ...info }),
+      listActive: async () => [{ identifier: 'HOI-20', status: 'queued' }],
+    })
+    await h.poll.pollTick(['orca'])
+    expect(observed).toHaveLength(1)
+    expect(observed[0].room).toBe('orca')
+    expect(observed[0].fetched).toBe(1)
+    expect(observed[0].newTickets).toBe(1)
+    expect(observed[0].tickets).toEqual([{ identifier: 'HOI-20', status: 'queued' }])
+    // tick throttled → KHÔNG observe (chỉ fetch thật mới báo room)
+    h.advance(2_000)
+    await h.poll.pollTick(['orca'])
+    expect(observed).toHaveLength(1)
+    // tick kế sau 7' fetch thật → observe lần 2
+    h.advance(8 * 60_000)
+    await h.poll.pollTick(['orca'])
+    expect(observed).toHaveLength(2)
+    expect(observed[1].newTickets).toBe(0) // dedupe — không ticket mới
+  })
+
+  it('fetch lỗi → không observe (room không nhận tin poll lỗi)', async () => {
+    const observed = []
+    const t = { v: 1_700_000_000_000 }
+    const poll2 = createAutonomyPoll({
+      readSettings: async () => ({
+        enabled: true,
+        taskSource: { kind: 'linear', projectId: 'proj-a', stateIds: ['st-todo'] },
+        maxConcurrent: 1, lastSeenIssueAt: null,
+      }),
+      fetchIssues: async () => { throw new Error('linear down') },
+      enqueue: async () => null,
+      countActive: async () => 0,
+      writeSettings: async () => {},
+      wake: async () => {},
+      observe: async (room, info) => observed.push({ room, ...info }),
+      listActive: async () => [],
+      now: () => t.v,
+      pollIntervalMs: 60_000,
+      log: () => {},
+    })
+    await poll2.pollTick(['orca'])
+    expect(observed).toHaveLength(0)
+  })
+
+  it('observe/listActive không truyền → pollTick vẫn chạy (hook optional)', async () => {
+    const h = makeHarness()
+    await expect(h.poll.pollTick(['orca'])).resolves.toBeTruthy()
   })
 })
 
