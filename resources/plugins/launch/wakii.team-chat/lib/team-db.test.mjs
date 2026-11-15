@@ -64,8 +64,8 @@ describe('initTeamDb', () => {
     const db = new DatabaseSync(path) // connection thứ 3 chỉ đọc kiểm chứng
     const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all()
       .map((r) => r.name)
-    expect(tables).toEqual(['commands', 'events', 'kv', 'ledger', 'messages', 'rooms', 'schema_migrations', 'sqlite_sequence', 'tickets', 'workers']) // sqlite_sequence = internal của AUTOINCREMENT
-    expect(db.prepare('SELECT COUNT(*) c FROM schema_migrations').get().c).toBe(11) // v1..v4 + v5 tickets + v6 notified + v7 depends_on + v8 issue_url + v9 canceled rebuild + v10 priority + v11 archived_at (HOI-55)
+    expect(tables).toEqual(['commands', 'events', 'gates', 'kv', 'ledger', 'messages', 'rooms', 'schema_migrations', 'sqlite_sequence', 'tickets', 'workers']) // sqlite_sequence = internal của AUTOINCREMENT
+    expect(db.prepare('SELECT COUNT(*) c FROM schema_migrations').get().c).toBe(12) // v1..v4 + v5 tickets + v6 notified + v7 depends_on + v8 issue_url + v9 canceled rebuild + v10 priority + v11 archived_at + v12 gates (HOI-56)
     db.close()
   })
 

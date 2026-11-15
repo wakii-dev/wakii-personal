@@ -1,0 +1,78 @@
+#!/usr/bin/env node
+// plan-gate-db-hook (HOI-56) — PreToolUse guard chặn ghi file code khi worktree
+// chưa có plan-gate approved trong team-chat.db. Phân loại + quyết định sống
+// trong ../lib/plan-gate.mjs (bảng extension 1 nơi duy nhất) — wrapper này chỉ
+// đọc stdin payload, query DB, gọi decidePlanGate.
+//
+// Exit 2 = BLOCK (stderr là lý do, Claude Code feed lại agent) · exit 0 = allow.
+// Fail-safe: DB lỗi khi đọc → BLOCK fail-loud (an toàn đè lên tiện).
+// WAKII_GUARD_OFF=1 hoặc TEAM_PLAN_GATE_OFF=1 → tắt (cùng escape 4 guard kit).
+// Schema gates do lib/team-db.mjs migration v12 sở hữu; bin team-chat tự
+// CREATE TABLE IF NOT EXISTS nên hook không bao giờ thấy bảng thiếu trừ DB hỏng.
+'use strict';
+
+const os = require('node:os');
+const path = require('node:path');
+const fs = require('node:fs');
+const { DatabaseSync } = require('node:sqlite');
+const url = require('node:url');
+
+const OFF = process.env.WAKII_GUARD_OFF === '1' || process.env.TEAM_PLAN_GATE_OFF === '1';
+
+async function main() {
+  if (OFF) process.exit(0);
+  let raw = '';
+  for await (const chunk of process.stdin) raw += chunk;
+  let hook;
+  try { hook = JSON.parse(raw); } catch { process.exit(0); } // payload hỏng → không đoán, để guard khác quyết
+
+  const tool = String(hook?.tool_name || '');
+  if (!['Write', 'Edit', 'MultiEdit', 'NotebookEdit'].includes(tool)) process.exit(0);
+  const filePath = String(hook?.tool_input?.file_path || hook?.tool_input?.notebook_path || '');
+  if (!filePath) process.exit(0);
+  const worktree = String(hook?.cwd || process.cwd() || '');
+
+  // Resolve DB path — cùng luật resolveDbPath (lib/team-db.mjs): env override
+  // trước (daemon/pane set), platform app-data sau. Không import team-db.mjs để
+  // wrapper tự đủ khi install (~/.claude/lib không được copy theo kit).
+  const env = process.env.ORCA_APP_DATA || process.env.ORCA_USER_DATA_PATH;
+  const home = os.homedir();
+  let dbPath;
+  if (env) dbPath = path.join(env, 'team-chat', 'team-chat.db');
+  else if (process.platform === 'darwin') dbPath = path.join(home, 'Library', 'Application Support', 'orca', 'team-chat', 'team-chat.db');
+  else if (process.platform === 'win32') dbPath = path.join(process.env.APPDATA || path.join(home, 'AppData', 'Roaming'), 'orca', 'team-chat', 'team-chat.db');
+  else dbPath = path.join(process.env.XDG_CONFIG_HOME || path.join(home, '.config'), 'orca', 'team-chat', 'team-chat.db');
+
+  // lib nằm cạnh bin/ ở CẢ kit source (kit/lib) và bản install (~/.claude/lib —
+  // copy tại kit-install.mjs cùng nhánh resolve-orca-bin.sh).
+  const libPath = path.join(path.dirname(__dirname), 'lib', 'plan-gate.mjs');
+  const { decidePlanGate } = await import(url.pathToFileURL(libPath).href);
+
+  let gateStatus = null;
+  let gateId = '';
+  let dbError = null;
+  try {
+    const db = new DatabaseSync(dbPath);
+    db.exec('PRAGMA busy_timeout=5000');
+    // khớp CẢ path logical (payload cwd) và physical (realpath — /tmp vs
+    // /private/tmp; team-chat plan lưu realpath) — lấy gate MỚI NHẤT.
+    let real = worktree;
+    try { real = fs.realpathSync(worktree); } catch { /* path chưa tồn tại → giữ nguyên */ }
+    const row = db.prepare('SELECT id, status FROM gates WHERE worktree IN (?, ?) ORDER BY created_at DESC, rowid DESC LIMIT 1').get(worktree, real);
+    if (row) { gateStatus = row.status; gateId = row.id; }
+    db.close();
+  } catch (e) {
+    dbError = String(e?.message || e).slice(0, 200);
+  }
+
+  const verdict = decidePlanGate({ filePath, gateStatus, gateId, dbError, tmpdir: os.tmpdir() });
+  if (verdict.decision === 'allow') process.exit(0);
+  process.stderr.write('[plan-gate-db-hook] ' + verdict.reason + '\n');
+  process.exit(2);
+}
+
+// Lỗi bất ngờ (lib thiếu, import hỏng) → BLOCK fail-loud, KHÔNG nuốt thành allow.
+main().catch((e) => {
+  process.stderr.write(`[plan-gate-db-hook] lỗi hook: ${String(e?.stack || e).slice(0, 400)} — chặn phòng khi (fail-loud, chạy WAKII_GUARD_OFF=1 để tắt chủ ý)\n`);
+  process.exit(2);
+});
