@@ -90,6 +90,30 @@ Chuỗi sự kiện đã verify bằng lệnh (không tin report):
 Kết: 0 ticket blocked, 0 work mất, 2 fence ghi vào memory ngay trong phiên.
 Chi tiết demo đêm đầu xem các mục trên; phiên này là bằng chứng loop tự cải thiện.
 
+## Demo lần 3 — seam reprompt tự nhặt ticket queued (~16:30)
+
+Vòng khép kín nhất của cả demo: CEO ra spec bổ sung cho seam reprompt lúc ~15:55,
+captain code + test xong ~16:05 (chưa commit), và ~16:30 chính seam đó inject
+prompt vào pane captain — prompt này — khiến captain dậy claim HOI-52, ticket
+demo chính nó.
+
+Bằng chứng từng bước (verify bằng lệnh, không tin report):
+
+1. **Inject mang text MỚI**: tin nhận trong pane khớp nguyên văn
+   `CAPTAIN_REPROMPT_TEXT` bản mới — "queued/building/review" (bản cũ chỉ
+   "building/review") → seam quét thêm `queued` của spec C/HOI-46 đã active
+   trên instance thật. Cơ chế bring-up (worker reload snapshot hay send tay)
+   chưa xác minh riêng — text là bằng chứng, không cần thêm.
+2. **HOI-52 vào đúng nhánh mới của seam**: ticket ở state `queued` — state mà
+   seam cũ BỎ QUA (SQL cũ chỉ `IN ('building','review')`). Không seam mới,
+   ticket này không được nhắc.
+3. **Captain claim ngay khi dậy**: `queued → planning` trong cùng phút inject,
+   0 worker hire, docs-only theo speed mode (1 file, không logic).
+
+Điều này chứng minh vòng **spec → code → deploy → tự vận hành → tự pick việc**
+chạy trọn trong ~35 phút mà không có bước "ai đó remember phải làm" — seam
+tự nhắc captain, captain tự claim, quy trình tiếp diễn không cần đầu vào ngoài.
+
 ## Tái tạo
 
 ```bash
