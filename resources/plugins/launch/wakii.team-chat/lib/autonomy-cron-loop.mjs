@@ -20,6 +20,13 @@ import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { decideTick as decideTickDefault } from './autonomy-cron-decide.mjs'
 
+// HOI-57 seam 2 (P1 review): chỉ tin CỦA NGƯỜI (owner/captain/worker) mới đánh
+// thức cron ngủ — tin system tự sinh từ cron/poll/watchdog; bump cho hệ tạo
+// cycle disband→fetch→🔄→bump→thức→disband vô hạn (~28'). Thuần để test.
+export function shouldBumpRespawn(msg) {
+  return Boolean(msg && msg.channel && msg.role !== 'system')
+}
+
 export function createAutonomyCronLoop({
   decideTick = decideTickDefault, // inject để test/dev-pilot tự PASS settings/tickets
   readSettings,   // async (room) => settings đã normalize (autonomy-settings.mjs)
@@ -33,6 +40,12 @@ export function createAutonomyCronLoop({
   markBlocked,    // async (room, ids[]) => void — attempts cap → blocked
   postRoom,       // async (room, text) => void — 1 tin tổng kết
   clearCronState, // async (room) => void — xóa kv prefix cron của room
+  // HOI-57 seam 2 — cron ngủ sau disband: chỉ thức khi bump respawn (ticket/tin
+  // mới) mới hơn mốc sleep. No-op mặc định = hành vi cũ (không ngủ).
+  readSleepAt = async () => 0,       // async (room) => number|0 — mốc sleep
+  markCronSleep = async () => {},    // async (room, at) => void
+  clearSleep = async () => {},       // async (room) => void
+  readRespawnBumpAt = async () => 0, // async (room) => number|0 — mốc bump
   log = () => {},
   now = Date.now,
   cronIntervalMs = 7 * 60_000,
@@ -45,6 +58,20 @@ export function createAutonomyCronLoop({
   // Fix ngâm queue (CEO directive 15/11): force=true bỏ throttle 7' (ingest
   // ticket mới → tick NGAY) nhưng vẫn qua in-flight/claim guard ở nhánh spawn.
   const cronTick = async (room, { force = false } = {}) => {
+    // HOI-57 seam 2 — đang ngủ: chỉ thức khi bump respawn mới hơn mốc sleep
+    // (ticket ingest / tin owner) — chặn spam 🏖 lặp sau disband (clearCronState
+    // xoá kv counter → emptyCount về 0 → disband lại). force param OR force-wake.
+    const sleepAt = await readSleepAt(room)
+    if (sleepAt) {
+      const bumpAt = await readRespawnBumpAt(room)
+      if (bumpAt > sleepAt) {
+        await clearSleep(room)
+        force = true
+        log('room #' + room + ' wake (respawn bump)')
+      } else {
+        return { action: 'sleep' }
+      }
+    }
     const last = lastRunAt.get(room) || 0
     if (!force && now() - last < cronIntervalMs) return { action: 'throttled' }
     lastRunAt.set(room, now())
@@ -69,6 +96,10 @@ export function createAutonomyCronLoop({
       if (decision.blockedIds && decision.blockedIds.length) await markBlocked(room, decision.blockedIds)
       await clearCronState(room)
       await postRoom(room, '🏖 Autonomy cron: đủ ' + maxEmpty + ' vòng trống — tự giải tán, dọn state cron xong.')
+      // HOI-57 seam 2: ghi mốc sleep SAU clearCronState — tick kế ngủ yên, chỉ
+      // thức qua bump respawn (key sống qua disband).
+      await markCronSleep(room, now())
+      log('room #' + room + ' sleep')
       return { action: 'disband' }
     }
     if (decision.action === 'spawn') {

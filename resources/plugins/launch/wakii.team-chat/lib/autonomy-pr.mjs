@@ -85,10 +85,13 @@ export function buildPrReadyText(ticket, prUrl) {
 // transition pr_open→done chạy 1 lần, canTransition chặn done→done. announce
 // seam (optional) đăng 1 tin room cho mỗi flip — nguồn tin = flip thật.
 export async function pollPrStates(db, room, { viewPr, announce = null, log = () => {} }) {
-  const rows = db.prepare("SELECT * FROM tickets WHERE room = ? AND status = 'pr_open'").all(room)
+  // HOI-57 seam 1: cả ticket blocked CÓ pr_url — PR merged sau khi blocked vẫn
+  // phải flip done (blocked là terminal nhưng đây là chứng cứ merge thật).
+  const rows = db.prepare("SELECT * FROM tickets WHERE room = ? AND (status = 'pr_open' OR (status = 'blocked' AND pr_url IS NOT NULL))").all(room)
   const merged = []
   for (const r of rows) {
     const ticket = getTicket(db, r.id)
+    const wasBlocked = ticket.status === 'blocked'
     try {
       // DB-first: merged đã soi ở tick trước thì gh không cần hỏi lại.
       const state = ticket.prState === 'merged' ? 'merged' : await viewPr(ticket)
@@ -96,9 +99,13 @@ export async function pollPrStates(db, room, { viewPr, announce = null, log = ()
         // DoD seam (HOI-25 slice 3): nhánh merged tự có chứng cứ PR merged.
         transitionTicket(db, ticket.id, 'done', { prState: 'merged', dod: { prMerged: true } })
         merged.push(getTicket(db, ticket.id))
-        log('[autonomy-pr] ticket ' + ticket.identifier + ' pr_open → done (CEO merged)')
+        log('[autonomy-pr] ticket ' + ticket.identifier + (wasBlocked
+          ? ' blocked → done (PR merged sau khi blocked)'
+          : ' pr_open → done (CEO merged)'))
         if (announce) {
-          try { await announce(room, ticket.identifier + ' pr_open → done — PR merged (' + (ticket.prUrl || 'pr_url trống') + ')') }
+          try { await announce(room, wasBlocked
+            ? ticket.identifier + ' blocked → done (PR merged sau khi blocked)'
+            : ticket.identifier + ' pr_open → done — PR merged (' + (ticket.prUrl || 'pr_url trống') + ')') }
           catch (e) { log('[autonomy-pr] announce merged ' + ticket.identifier + ' lỗi: ' + ((e && e.message) || e)) }
         }
       }

@@ -19,14 +19,15 @@ import { existsSync, readFileSync } from 'node:fs'
 import { readFile, mkdir, stat, realpath } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 import { orcaBin, orcaCliEnv, winBashBin } from './lib/orca-cli-bin.mjs'
-import { homeDir, chatDir, appendLine, normalizeChannel } from './lib/bus.mjs'
+import { homeDir, chatDir, appendLine as busAppendLine, normalizeChannel } from './lib/bus.mjs'
 import { readTailFromDb, readOlderFromDb } from './lib/team-db-message-pages.mjs'
 import { claudeRoot, resolveClaudePath } from './lib/claude-root.mjs'
 import { linearState } from './kit/lib/linear-state.mjs'
 import { parseMindmap } from './kit/lib/mindmap-parse.mjs'
 import { createRegistry } from './lib/registry.mjs'
 import { withTeamDb, withTeamDbVal, loadRoomsDb, saveRoomsDb, loadWorkersDb, saveWorkersDb, deleteRoomMessages, ensureRoom, insertMessage, setTeamDbLogger, defaultDbPath, insertTicket, listActiveTickets, listQueuedUnclaimedTickets, stopActiveTickets, claimTicketNotified, claimRoomPolicyPosted, claimTicketStateNotified, listTicketsByStates, recentPollMessages, searchMessages, claimRewakeBatch,
-  savePendingAnnounce, listPendingAnnounces, clearPendingAnnounce, archiveDoneTickets } from './lib/team-db.mjs'
+  savePendingAnnounce, listPendingAnnounces, clearPendingAnnounce, archiveDoneTickets,
+  bumpCronRespawn, readCronRespawnAt } from './lib/team-db.mjs'
 import { createWake, captainSpawnEnv } from './lib/wake.mjs'
 import { buildSessionReport, maybePostSessionReport } from './lib/session-report.mjs' // HOI-53 mục 3
 import { selectSweepRooms, sweepWorktrees } from './lib/worktree-sweep.mjs' // HOI-53 mục 1
@@ -37,7 +38,7 @@ import { createTicketNotifier, createPendingAnnouncer } from './lib/autonomy-not
 import { createHealthPing } from './lib/autonomy-health.mjs' // HOI-44 phần 1
 import { createCommitmentTracker } from './lib/autonomy-commit.mjs' // HOI-44 phần 2
 import { createCaptainReprompt } from './lib/captain-reprompt.mjs'
-import { createAutonomyCronLoop, resolveClaudeBin, buildCronSpawnCommand, clearInFlightIfOwner } from './lib/autonomy-cron-loop.mjs'
+import { createAutonomyCronLoop, resolveClaudeBin, buildCronSpawnCommand, clearInFlightIfOwner, shouldBumpRespawn } from './lib/autonomy-cron-loop.mjs'
 import { createWatchdog, mergeOrchestrationWorkers } from './lib/watchdog.mjs'
 import { createCaptainRespawn, encodeCwdProject } from './lib/captain-respawn.mjs'
 import { briefingDue, collectBriefing, renderBriefing } from './lib/briefing.mjs'
@@ -51,6 +52,21 @@ import { createSupervisor } from './lib/supervisor.mjs'
 import { createRouter } from './lib/router.mjs'
 import { setKitGuardLogger } from './lib/kit-bins.mjs'
 import { installKit } from './lib/kit-install.mjs'
+
+// HOI-57 seam 2 — appendLine seam chính: tin CỦA NGƯỜI (owner/captain/worker)
+// vào room bump kv respawn 'team.chat.autonomy.cron.respawn.<room>' → cron
+// đang ngủ sau disband được đánh thức ở tick kế qua readRespawnBumpAt. Tin
+// system KHÔNG bump (P1 review): system tự sinh từ cron/poll — bump cho hệ
+// tạo cycle disband→fetch→🔄→bump→thức→disband vô hạn. Bump fail-soft — kv
+// lỗi không chặn append tin.
+const appendLine = async (msg) => {
+  const r = await busAppendLine(msg)
+  if (shouldBumpRespawn(msg)) {
+    try { withTeamDb((db) => bumpCronRespawn(db, normalizeChannel(msg.channel))) }
+    catch (e) { orca.log('[autonomy-cron] bump respawn lỗi: ' + ((e && e.message) || e)) }
+  }
+  return r
+}
 
 // Slot consume 'team.chat.send' tách khỏi activate để test được (kit/tests/
 // owner-single-insert.test.mjs). Debounce (CEO 12/11 "dùng debounce"): tin
@@ -570,7 +586,11 @@ export default function activate(orca) {
     },
     // Fix ngâm queue 15/11: ingest INSERT lần đầu → tick cron NGAY cho room
     // (force bỏ throttle 7'; in-flight/claim guard vẫn chạy ở lib loop).
-    onIngest: (room) => autonomyCronLoop.cronTick(room, { force: true }),
+    // HOI-57 seam 2: bump respawn trước tick — ticket mới đánh thức cron ngủ.
+    onIngest: (room) => {
+      withTeamDb((db) => bumpCronRespawn(db, room))
+      return autonomyCronLoop.cronTick(room, { force: true })
+    },
     monitorPrs,
     // HOI-21 mục 1 (pilot observability): sau mỗi FETCH THẬT → 1 tin system gọn
     // vào room — CEO thấy autonomy sống mỗi 7 phút (hook lib chỉ gọi khi fetch).
@@ -930,6 +950,12 @@ export default function activate(orca) {
     clearCronState: (room) => withTeamDb((db) => {
       db.prepare("DELETE FROM kv WHERE key LIKE 'team.chat.autonomy.cron.' || ? || '.%'").run(room)
     }),
+    // HOI-57 seam 2 — cron ngủ sau disband, thức khi bump respawn (kv sống qua
+    // clearCronState vì key có thêm segment 'respawn.').
+    readSleepAt: (room) => Number(cronKvGet('team.chat.autonomy.cron.sleep.' + room)) || 0,
+    markCronSleep: (room, at) => cronKvSet('team.chat.autonomy.cron.sleep.' + room, at),
+    clearSleep: (room) => cronKvDel('team.chat.autonomy.cron.sleep.' + room),
+    readRespawnBumpAt: (room) => withTeamDbVal((db) => readCronRespawnAt(db, room), 0),
     log: (m) => orca.log('[autonomy-cron] ' + m),
   })
 
@@ -1073,6 +1099,9 @@ export default function activate(orca) {
       return s
     },
     writeRoomSession: (room, sess) => withTeamDb((db) => {
+      // HOI-57 seam 3: lane detection chạy ở watchdog rule (g) — checkTick quét
+      // workers REG mỗi tick (captain chốt: kv-claim 1 lần/24h/cặp theo hired_at),
+      // seam session chỉ ghi kv.
       db.prepare('INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (?, ?, ?)')
         .run('captain.session.' + room, JSON.stringify(sess), Date.now())
     }),
@@ -1843,6 +1872,12 @@ export default function activate(orca) {
         }
         if (m.role === 'owner' || /@captain/i.test(String(m.text || ''))) {
           captainSeenAt = m.at
+          // HOI-57 seam 2: tin owner/CEO = tin nguồn mới — đánh thức cron ngủ
+          // (bump respawn kv; fail-soft — bump lỗi không chặn route tin).
+          if (m.channel) {
+            try { withTeamDb((db) => bumpCronRespawn(db, m.channel)) }
+            catch (e) { orca.log('[autonomy-cron] bump respawn lỗi room #' + m.channel + ': ' + ((e && e.message) || e)) }
+          }
           // HOI-26 kill switch — CEO nhắn đúng "dừng" → tắt autonomy room,
           // KHÔNG route xuống captain pane (lệnh hệ thống, không phải việc).
           if (isKillSwitchMessage(m.text) && m.channel) {

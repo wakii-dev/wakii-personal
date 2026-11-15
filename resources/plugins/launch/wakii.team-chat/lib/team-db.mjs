@@ -292,10 +292,14 @@ const FORWARD_EDGES = new Set([
   'queued>planning', 'planning>building', 'building>review', 'review>pr_open', 'pr_open>done',
 ])
 
-export function canTransition(from, to) {
+export function canTransition(from, to, extra = {}) {
   if (!TICKET_STATES.includes(from) || !TICKET_STATES.includes(to)) return false
   if (from === 'canceled') return to === 'queued' // reopen — đường thoát terminal duy nhất
-  if (TERMINAL_STATES.includes(from)) return false // done/blocked: poll + captain KHÔNG đụng lại
+  if (TERMINAL_STATES.includes(from)) {
+    // HOI-57 seam 1: blocked → done duy nhất khi chứng cứ PR merged
+    // (extra.dod.prMerged — pollPrStates nhánh blocked+merged truyền tự động).
+    return from === 'blocked' && to === 'done' && !!(extra.dod && extra.dod.prMerged)
+  }
   if (to === 'blocked' || to === 'canceled') return true
   if (from === 'building' && to === 'building') return true // retry, đếm attempt
   return FORWARD_EDGES.has(from + '>' + to)
@@ -420,6 +424,22 @@ export function claimRoomPolicyPosted(db, room) {
   return res.changes > 0
 }
 
+// HOI-57 seam 2 — counter respawn của cron ngủ: key CỐ Ý có thêm segment
+// ('.cron.respawn.' + room) nên KHÔNG khớp pattern xoá
+// 'team.chat.autonomy.cron.<room>.%' của clearCronState — sống qua disband,
+// cron chỉ thức lại khi bump mới hơn mốc sleep.
+const CRON_RESPAWN_PREFIX = 'team.chat.autonomy.cron.respawn.'
+
+export function bumpCronRespawn(db, room) {
+  db.prepare('INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (?, ?, ?)')
+    .run(CRON_RESPAWN_PREFIX + room, String(Date.now()), Date.now())
+}
+
+export function readCronRespawnAt(db, room) {
+  const r = db.prepare('SELECT updated_at FROM kv WHERE key = ?').get(CRON_RESPAWN_PREFIX + room)
+  return r ? r.updated_at : 0
+}
+
 // HOI-21 mục 8: claim notification hệ thống 1 lần/ticket/state (blocked, pr_open)
 // — kv key qua ticketNotifKey (lib/autonomy-notify.mjs), nguyên tử như policy claim.
 export function claimTicketStateNotified(db, ticketId, state) {
@@ -482,22 +502,52 @@ export function listTicketsHistory(db, room, { archived = false } = {}) {
 // pilot flow, evidence note). Thiếu CẢ HAI → throw fail-loud — chặn headless/
 // claude -p tự done khi chưa có chứng cứ (incident: rogue session tự done
 // HOI-25 khi slice 2 chưa land). Message kèm identifier (ghi chú Captain duyệt).
+// HOI-57 (8) CEO 15/11 — worker live giữ dispatch trong REG? ended_at NULL +
+// hired <24h (row stale quá 24h bỏ qua, không chặn oan). Pure query — caller
+// transitionTicket gate; bin/host dùng trực tiếp cũng được.
+export function hasLiveWorkerForDispatch(db, dispatchId, { liveMs = 24 * 60 * 60_000, nowMs = Date.now() } = {}) {
+  if (!dispatchId) return false
+  const r = db.prepare('SELECT pane FROM workers WHERE dispatch = ? AND ended_at IS NULL AND hired_at > ? LIMIT 1')
+    .get(String(dispatchId), nowMs - liveMs)
+  return Boolean(r)
+}
+
 export function transitionTicket(db, id, to, extra = {}) {
   const row = db.prepare('SELECT * FROM tickets WHERE id = ?').get(id)
   if (!row) throw new Error('transitionTicket: không thấy ticket ' + id)
-  if (!canTransition(row.status, to)) {
+  if (!canTransition(row.status, to, extra)) {
     throw new Error('transitionTicket: chuyển cấm ' + row.status + ' → ' + to + ' (ticket ' + id + ')')
   }
   if (to === 'done') {
     const dod = extra.dod && typeof extra.dod === 'object' ? extra.dod : {}
-    if (!dod.prMerged && !dod.pilotEvidence) {
+    // HOI-57 seam 1: blocked→done đòi ĐÚNG chứng cứ PR merged — pilotEvidence
+    // không đủ (blocked = đã fail 1 lần, chỉ merge thật mới cứu được).
+    if (row.status === 'blocked' && !dod.prMerged) {
+      throw new Error('transitionTicket: blocked→done đòi DoD prMerged (ticket ' + id + ', ' + (row.identifier || id) + ')')
+    }
+    if (row.status !== 'blocked' && !dod.prMerged && !dod.pilotEvidence) {
       throw new Error('transitionTicket: DoD thiếu: cần PR merged hoặc pilot evidence (ticket ' + id + ', ' + (row.identifier || id) + ')')
     }
   }
-  if (to === 'building' && row.attempts >= ATTEMPTS_CAP) {
+  // HOI-57 (7)+(8) CEO 15/11 — fence attempts-blocked:
+  // (8) claim idempotent: ticket building ĐANG có worker live giữ dispatch →
+  //     chặn claim fail-loud — caller chỉ wake đơn thuần, không đụng attempts.
+  if (to === 'building' && row.status === 'building' && row.dispatch_id
+    && hasLiveWorkerForDispatch(db, row.dispatch_id)) {
+    throw new Error('transitionTicket: claim idempotent — ticket ' + (row.identifier || id)
+      + ' đang có worker live giữ dispatch ' + row.dispatch_id + ' — chỉ wake, không đụng attempts')
+  }
+  // (7) building→building chỉ +1 attempts khi lane trước THẤT BẠI THẬT
+  // (last_error có); double-claim trùng dispatch_id chỉ touch updated_at.
+  // Lần đầu vào building (queued/planning→building) vẫn +1 như cũ.
+  const sameDispatch = extra.dispatchId && row.dispatch_id
+    && String(extra.dispatchId) === String(row.dispatch_id)
+  const failedBefore = Boolean(String(row.last_error || '').trim())
+  const bumpAttempt = to === 'building' && (row.status !== 'building' || (!sameDispatch && failedBefore))
+  if (bumpAttempt && row.attempts >= ATTEMPTS_CAP) {
     throw new Error('transitionTicket: attempts cap ' + ATTEMPTS_CAP + ' chạm — ticket ' + id + ' phải blocked, không retry')
   }
-  const attempts = to === 'building' ? row.attempts + 1 : row.attempts
+  const attempts = bumpAttempt ? row.attempts + 1 : row.attempts
   db.prepare(`UPDATE tickets SET status = ?, attempts = ?,
     last_error = COALESCE(?, last_error),
     pr_url = COALESCE(?, pr_url), pr_state = COALESCE(?, pr_state),

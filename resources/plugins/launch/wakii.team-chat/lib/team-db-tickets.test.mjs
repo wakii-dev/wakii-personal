@@ -164,12 +164,16 @@ describe('state machine — transitionTicket là hàm duy nhất kiểm rule', (
     expect(() => mod.transitionTicket(db, d.id, 'blocked')).toThrow()
   })
 
-  it('attempts cap 2 — vào building lần 2 qua retry (building→building) tính attempt; lần 3 bị từ chối', () => {
+  it('attempts cap 2 — retry building→building sau THẤT BẠI (last_error) tính attempt; lần 3 bị từ chối (HOI-57 (7): double-claim không fail thật không +1)', () => {
     const t = mod.insertTicket(db, { room: 'r1', provider: 'linear', issueId: 'iss-cap', identifier: 'CAP' })
     mod.transitionTicket(db, t.id, 'planning')
     expect(mod.transitionTicket(db, t.id, 'building').attempts).toBe(1)
-    // retry: building→building (re-dispatch worker cùng attempt-cap máy đếm)
+    // building→building KHÔNG có dấu hiệu thất bại (last_error rỗng) → không +1
+    expect(mod.transitionTicket(db, t.id, 'building').attempts).toBe(1)
+    // retry thật: lane trước set last_error (fail thật) → +1
+    db.prepare("UPDATE tickets SET last_error = 'lane trước crash' WHERE id = ?").run(t.id)
     expect(mod.transitionTicket(db, t.id, 'building').attempts).toBe(2)
+    db.prepare("UPDATE tickets SET last_error = 'fail 2' WHERE id = ?").run(t.id)
     expect(() => mod.transitionTicket(db, t.id, 'building'), 'attempts cap 2 → cấm vào building lần 3').toThrow()
     // attempt 2 thành công vẫn đi tiếp được
     expect(mod.transitionTicket(db, t.id, 'review').status).toBe('review')
@@ -458,5 +462,141 @@ describe('migration v11 + archive — HOI-55 slice D', () => {
     const archived = mod.listTicketsHistory(db, 'r1', { archived: true }).map((t) => t.identifier)
     expect(archived).toContain('ARC-OLD')
     expect(archived).toContain('ARC-ACT')
+  })
+})
+
+// HOI-57 seam 1 — cạnh blocked→done: CHỈ khi extra.dod.prMerged (pollPrStates
+// nhánh blocked+merged truyền tự động). Terminal guard vẫn chặn mọi cặp khác.
+describe('HOI-57 seam 1 — canTransition blocked→done (dod.prMerged)', () => {
+  it('không extra / dod thiếu prMerged → false; dod.prMerged → true', () => {
+    expect(mod.canTransition('blocked', 'done')).toBe(false)
+    expect(mod.canTransition('blocked', 'done', {})).toBe(false)
+    expect(mod.canTransition('blocked', 'done', { dod: { pilotEvidence: 'x' } })).toBe(false)
+    expect(mod.canTransition('blocked', 'done', { dod: { prMerged: true } })).toBe(true)
+  })
+
+  it('done/blocked/canceled terminal khác vẫn chặn kể cả dod.prMerged', () => {
+    expect(mod.canTransition('done', 'done', { dod: { prMerged: true } })).toBe(false)
+    expect(mod.canTransition('blocked', 'building', { dod: { prMerged: true } })).toBe(false)
+    expect(mod.canTransition('canceled', 'done', { dod: { prMerged: true } })).toBe(false)
+  })
+
+  it('transitionTicket blocked→done thiếu dod.prMerged → throw fail-loud, DB giữ blocked', () => {
+    const t = mod.insertTicket(db, { room: 'r1', provider: 'linear', issueId: 'iss-s1-b', identifier: 'S1-B' })
+    mod.transitionTicket(db, t.id, 'planning')
+    mod.transitionTicket(db, t.id, 'building')
+    mod.transitionTicket(db, t.id, 'blocked', { lastError: 'pr conflict' })
+    expect(() => mod.transitionTicket(db, t.id, 'done')).toThrow(/chuyển cấm blocked → done/)
+    expect(mod.getTicket(db, t.id).status).toBe('blocked')
+    expect(() => mod.transitionTicket(db, t.id, 'done', { dod: { pilotEvidence: 'x' } })).toThrow(/chuyển cấm blocked → done/)
+  })
+
+  it('transitionTicket blocked→done với dod.prMerged → done', () => {
+    const t = mod.insertTicket(db, { room: 'r1', provider: 'linear', issueId: 'iss-s1-ok', identifier: 'S1-OK' })
+    mod.transitionTicket(db, t.id, 'planning')
+    mod.transitionTicket(db, t.id, 'building')
+    mod.transitionTicket(db, t.id, 'blocked', { lastError: 'x' })
+    const out = mod.transitionTicket(db, t.id, 'done', { prState: 'merged', dod: { prMerged: true } })
+    expect(out.status).toBe('done')
+    expect(mod.getTicket(db, t.id).prState).toBe('merged')
+  })
+})
+
+// HOI-57 (7)+(8) CEO 15/11 — fence attempts-blocked:
+// (7) building→building chỉ +1 attempts khi lane trước THẤT BẠI THẬT (last_error
+//     có); double-claim trùng dispatch_id chỉ touch updated_at, không +1.
+// (8) claim idempotent: ticket building đang có worker live trong REG
+//     (ended_at NULL + hired <24h) → claim bị chặn fail-loud, chỉ wake.
+describe('HOI-57 (7) — building→building attempts chỉ +1 khi thất bại thật', () => {
+  const toBuilding = (identifier, issueId, dispatchId) => {
+    const t = mod.insertTicket(db, { room: 'r1', provider: 'linear', issueId, identifier })
+    mod.transitionTicket(db, t.id, 'planning')
+    mod.transitionTicket(db, t.id, 'building', { dispatchId })
+    return t
+  }
+
+  it('queued→building lần đầu vẫn +1 (attempt 1 — giữ nguyên semantics)', () => {
+    const t = toBuilding('F7-A', 'iss-f7-a', 'disp-a')
+    expect(mod.getTicket(db, t.id).attempts).toBe(1)
+  })
+
+  it('building→building double-claim trùng dispatch_id → không +1, chỉ updated_at', () => {
+    const t = toBuilding('F7-B', 'iss-f7-b', 'disp-b')
+    db.prepare('UPDATE tickets SET updated_at = updated_at - 5000 WHERE id = ?').run(t.id) // lùi mốc để so sánh chắc (Date.now cùng ms)
+    const before = mod.getTicket(db, t.id)
+    const out = mod.transitionTicket(db, t.id, 'building', { dispatchId: 'disp-b' })
+    expect(out.attempts).toBe(1)
+    expect(out.updatedAt).toBeGreaterThan(before.updatedAt)
+  })
+
+  it('building→building có last_error (lane trước thất bại thật) → +1 attempts', () => {
+    const t = toBuilding('F7-C', 'iss-f7-c', 'disp-c')
+    db.prepare('UPDATE tickets SET last_error = ? WHERE id = ?').run('CI đỏ', t.id)
+    const out = mod.transitionTicket(db, t.id, 'building', { dispatchId: 'disp-c2' })
+    expect(out.attempts).toBe(2)
+    expect(out.lastError).toBe('CI đỏ') // COALESCE giữ last_error cũ
+  })
+
+  it('building→building KHÔNG last_error, dispatch khác → không +1 (không phải fail thật)', () => {
+    const t = toBuilding('F7-D', 'iss-f7-d', 'disp-d')
+    const out = mod.transitionTicket(db, t.id, 'building', { dispatchId: 'disp-d2' })
+    expect(out.attempts).toBe(1)
+  })
+
+  it('cap vẫn chặn khi +1 thật vượt cap: attempts 2 + last_error → throw', () => {
+    const t = toBuilding('F7-E', 'iss-f7-e', 'disp-e')
+    db.prepare("UPDATE tickets SET last_error = 'fail 1', attempts = 2 WHERE id = ?").run(t.id)
+    expect(() => mod.transitionTicket(db, t.id, 'building', { dispatchId: 'disp-e2', lastError: 'fail 2' }))
+      .toThrow(/attempts cap/)
+  })
+
+  it('cap không chặn double-claim trùng (chỉ touch updated_at) dù attempts đã ở cap', () => {
+    const t = toBuilding('F7-F', 'iss-f7-f', 'disp-f')
+    db.prepare('UPDATE tickets SET attempts = 2 WHERE id = ?').run(t.id)
+    const out = mod.transitionTicket(db, t.id, 'building', { dispatchId: 'disp-f' })
+    expect(out.attempts).toBe(2)
+    expect(out.status).toBe('building')
+  })
+})
+
+describe('HOI-57 (8) — claim idempotent: worker live giữ ticket building', () => {
+  const regWorker = (dispatch, { endedAt = 0, hiredAt = Date.now() - 60_000 } = {}) => {
+    mod.upsertWorker(db, { pane: 'pane-' + dispatch, name: 'weaver-x', room: 'r1', provider: 'claude', dispatch, hired_at: hiredAt })
+    if (endedAt) db.prepare('UPDATE workers SET ended_at = ? WHERE pane = ?').run(endedAt, 'pane-' + dispatch)
+  }
+  const toBuilding = (identifier, issueId, dispatchId) => {
+    const t = mod.insertTicket(db, { room: 'r1', provider: 'linear', issueId, identifier })
+    mod.transitionTicket(db, t.id, 'planning')
+    mod.transitionTicket(db, t.id, 'building', { dispatchId })
+    return t
+  }
+
+  it('ticket building có worker live (ended_at NULL, hired <24h) → claim throw fail-loud, state + attempts giữ', () => {
+    regWorker('disp-g1')
+    const t = toBuilding('F8-A', 'iss-f8-a', 'disp-g1')
+    expect(() => mod.transitionTicket(db, t.id, 'building', { dispatchId: 'disp-g1' }))
+      .toThrow(/claim idempotent/)
+    const after = mod.getTicket(db, t.id)
+    expect(after.status).toBe('building')
+    expect(after.attempts).toBe(1)
+  })
+
+  it('worker đã ended → claim lại cho phép (retry thật)', () => {
+    regWorker('disp-g2', { endedAt: Date.now() - 30_000 })
+    const t = toBuilding('F8-B', 'iss-f8-b', 'disp-g2')
+    expect(() => mod.transitionTicket(db, t.id, 'building', { dispatchId: 'disp-g2' })).not.toThrow()
+  })
+
+  it('worker hired quá 24h (row stale) → claim lại cho phép', () => {
+    regWorker('disp-g3', { hiredAt: Date.now() - 25 * 60 * 60_000 })
+    const t = toBuilding('F8-C', 'iss-f8-c', 'disp-g3')
+    expect(() => mod.transitionTicket(db, t.id, 'building', { dispatchId: 'disp-g3' })).not.toThrow()
+  })
+
+  it('ticket KHÔNG building (queued claim lần đầu) → không đụng gate (8)', () => {
+    regWorker('disp-g4')
+    const t = mod.insertTicket(db, { room: 'r1', provider: 'linear', issueId: 'iss-f8-d', identifier: 'F8-D' })
+    // queued → planning vẫn đi bình thường (gate 8 chỉ phủ ticket building)
+    expect(() => mod.transitionTicket(db, t.id, 'planning')).not.toThrow()
   })
 })
