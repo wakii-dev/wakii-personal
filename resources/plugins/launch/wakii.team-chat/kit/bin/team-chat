@@ -698,8 +698,12 @@ PY
              *) shift ;;
            esac; done
            python3 - "$DB" "$ARCHIVED_T" "$CH_T" <<'PYT'
-import sqlite3, sys
+import os, sqlite3, sys
 db_path, archived, channel = sys.argv[1], sys.argv[2] == "1", sys.argv[3]
+if not os.path.exists(db_path):
+    # chống 0-byte DB decoy (review P2-2) — không connect tạo file rỗng
+    print("(team-chat.db chua init — plugin chua start?)")
+    raise SystemExit
 try:
     db = sqlite3.connect(db_path, timeout=5)
     db.execute("PRAGMA busy_timeout=5000")

@@ -486,7 +486,8 @@ export default function activate(orca) {
         const r = db.prepare('SELECT value FROM kv WHERE key = ?').get('autonomy.linear.failStreak')
         credStreak = r ? (Number(r.value) || 0) : 0
       })
-      if (credStreak >= 3) {
+      if (credStreak >= 3 && taskSource.kind === 'linear') {
+        // Streak là của LINEAR — khi có adapter khác chỉ skip đúng kind (review P2-4).
         orca.log('[autonomy-poll] skip fetch — linear credential failStreak=' + credStreak + ' (đợi reconnect)')
         return Promise.resolve([])
       }

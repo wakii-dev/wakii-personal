@@ -86,6 +86,7 @@ export function createWatchdog({
   let preflightDone = false
   let lastPreflightAt = 0
   let memStreak = 0 // fallback khi kvGet/kvSet chưa wire (host cũ)
+  let credEpoch = 0 // đếm lần hồi phục sau fail — re-arm card cho lần chết KẾ (review P2-3)
   const readStreak = async () => {
     if (!kvGet) return memStreak
     try { const n = Number(await kvGet('autonomy.linear.failStreak')); return Number.isFinite(n) ? n : 0 } catch { return memStreak }
@@ -127,13 +128,17 @@ export function createWatchdog({
         try { ok = await preflightLinear() } catch (e) { log('room #' + room + ' preflight lỗi: ' + ((e && e.message) || e)) }
         const streak = await readStreak()
         if (ok) {
-          if (streak !== 0) await writeStreak(0)
+          if (streak !== 0) {
+            if (streak > 0) credEpoch++
+            await writeStreak(0)
+          }
         } else {
           const s2 = streak + 1
           await writeStreak(s2)
           if (s2 >= 3) {
-            // Card 1 lần/phiên khi streak vượt ngưỡng (kvClaim không lặp).
-            const cardKey = 'autonomy.linear.credcard.' + sessionId
+            // Card 1 lần/EPISODE (mỗi lần chết kể từ lần hồi phục kế) — kvClaim
+            // chống lặp trong episode; credEpoch tăng khi OK-sau-fail (re-arm).
+            const cardKey = 'autonomy.linear.credcard.' + sessionId + '.' + credEpoch
             if (await kvClaim(cardKey, now())) {
               await warnAndWake(room, '⚠️ [LINEAR-CRED] Linear credential hỏng ' + s2 + ' tick liên tiếp — poll TẠM DỪNG (không retry lỗi nữa). Wakii/CEO: Settings → Linear → Reconnect; preflight tự retry ≤5\' và tự bỏ dừng khi OK.', 'PREFLIGHT')
               out.warned++
