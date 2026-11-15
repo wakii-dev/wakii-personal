@@ -128,18 +128,26 @@ async function bundledInstallIsIntact(
   return hashed.ok && hashed.hash === contentHash
 }
 
+export type PluginBundledDrift = {
+  pluginKey: string
+  /** Snapshot the pointer currently names; null when no pointer exists yet. */
+  fromHash: string | null
+  /** Hash this release ships; re-extracting lands this snapshot. */
+  toHash: string
+}
+
 /** Bundled plugins whose installed snapshot no longer matches this release's bundle. */
 export async function bundledDriftedPlugins(options: {
   root: string
   userDataPath: string
-}): Promise<string[]> {
+}): Promise<PluginBundledDrift[]> {
   const index = await readBundledPluginIndex(options.root).catch(() => null)
   if (!index) {
     return []
   }
   const pluginsDir = getUserPluginsDir(options.userDataPath)
   const lock = await readPluginLockfile(pluginsDir)
-  const drifted: string[] = []
+  const drifted: PluginBundledDrift[] = []
   for (const entry of index.plugins) {
     // Why skip non-bundled locks: a catalog install/update is the user's choice, not drift.
     if (lock.plugins[entry.pluginKey]?.source.kind !== 'bundled') {
@@ -149,7 +157,11 @@ export async function bundledDriftedPlugins(options: {
       join(pluginsDir, entry.pluginKey)
     ).catch(() => null)
     if (pointer !== entry.contentHash) {
-      drifted.push(entry.pluginKey)
+      drifted.push({
+        pluginKey: entry.pluginKey,
+        fromHash: pointer,
+        toHash: entry.contentHash
+      })
     }
   }
   return drifted

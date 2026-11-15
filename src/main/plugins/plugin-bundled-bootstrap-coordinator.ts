@@ -49,6 +49,11 @@ export class PluginBundledBootstrapCoordinator {
       if (drifted.length === 0) {
         return null
       }
+      for (const drift of drifted) {
+        console.log(
+          `[plugin-host] fingerprint đổi ${drift.fromHash ?? 'none'} → ${drift.toHash}: re-extract + restart worker ${drift.pluginKey}`
+        )
+      }
       return await this.request()
     } finally {
       this.ticking = false

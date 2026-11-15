@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { PluginBundledBootstrapResult } from './plugin-bundled-bootstrap'
+import type { PluginBundledBootstrapResult, PluginBundledDrift } from './plugin-bundled-bootstrap'
 import { PluginBundledBootstrapCoordinator } from './plugin-bundled-bootstrap-coordinator'
 
 const unchanged: PluginBundledBootstrapResult = {
@@ -7,6 +7,12 @@ const unchanged: PluginBundledBootstrapResult = {
   unchanged: ['stablyai.orca-theme'],
   retired: [],
   errors: []
+}
+
+const driftedTheme: PluginBundledDrift = {
+  pluginKey: 'stablyai.orca-theme',
+  fromHash: 'a'.repeat(64),
+  toHash: 'b'.repeat(64)
 }
 
 describe('PluginBundledBootstrapCoordinator', () => {
@@ -72,8 +78,9 @@ describe('PluginBundledBootstrapCoordinator', () => {
         errors: []
       }
       const refreshPlugins = vi.fn().mockResolvedValue(undefined)
+      const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
       const { coordinator, bootstrap } = makeCoordinator(installed, {
-        driftCheck: vi.fn().mockResolvedValue(['stablyai.orca-theme']),
+        driftCheck: vi.fn().mockResolvedValue([driftedTheme]),
         refreshPlugins
       })
 
@@ -82,6 +89,13 @@ describe('PluginBundledBootstrapCoordinator', () => {
       expect(bootstrap).toHaveBeenCalledTimes(1)
       expect(result).toEqual(installed)
       expect(refreshPlugins).toHaveBeenCalledTimes(1)
+      expect(logSpy).toHaveBeenCalledWith(
+        expect.stringContaining('[plugin-host] fingerprint đổi')
+      )
+      expect(logSpy).toHaveBeenCalledWith(
+        expect.stringContaining(`fingerprint đổi ${'a'.repeat(64)} → ${'b'.repeat(64)}: re-extract + restart worker stablyai.orca-theme`)
+      )
+      logSpy.mockRestore()
     })
 
     it('does not reinstall when snapshots match the bundle', async () => {
@@ -95,8 +109,8 @@ describe('PluginBundledBootstrapCoordinator', () => {
 
     it('does not run twice while a tick is in flight', async () => {
       let releaseDrift: (() => void) | undefined
-      const driftGate = new Promise<string[]>((resolve) => {
-        releaseDrift = () => resolve(['stablyai.orca-theme'])
+      const driftGate = new Promise<PluginBundledDrift[]>((resolve) => {
+        releaseDrift = () => resolve([driftedTheme])
       })
       const bootstrap = vi.fn(async () => {
         await new Promise<void>((resolve) => setTimeout(resolve, 0))
@@ -125,7 +139,7 @@ describe('PluginBundledBootstrapCoordinator', () => {
     })
 
     it('is inert when the plugin system is disabled', async () => {
-      const driftCheck = vi.fn().mockResolvedValue(['stablyai.orca-theme'])
+      const driftCheck = vi.fn().mockResolvedValue([driftedTheme])
       const { coordinator, bootstrap } = makeCoordinator(unchanged, {
         isEnabled: () => false,
         driftCheck
