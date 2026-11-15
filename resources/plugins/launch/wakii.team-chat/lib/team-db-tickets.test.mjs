@@ -600,3 +600,144 @@ describe('HOI-57 (8) — claim idempotent: worker live giữ ticket building', (
     expect(() => mod.transitionTicket(db, t.id, 'planning')).not.toThrow()
   })
 })
+
+// HOI-58 — registration pane khoá theo room GỐC: select worktree/adopt không
+// được re-register pane sang room khác khi row live (<24h); upsert captain row
+// guard flip; row ma (2 row captain cùng pane lệch room) dọn giữ row cũ nhất.
+const H24 = 24 * 60 * 60_000
+
+describe('HOI-58 — guardPaneRoomFlip: registration pane khoá room gốc', () => {
+  const reg = (pane, room, { endedAt = 0, hiredAt = Date.now() - 60_000, name = 'captain' } = {}) => {
+    mod.upsertWorker(db, { pane, name, room, hired_at: hiredAt })
+    if (endedAt) db.prepare('UPDATE workers SET ended_at = ? WHERE pane = ?').run(endedAt, pane)
+  }
+
+  it('pane live trực #orca → adopt sang #wakii-site bị chặn, trả room gốc', () => {
+    reg('term_cap1', 'orca')
+    const g = mod.guardPaneRoomFlip(db, 'term_cap1', 'wakii-site')
+    expect(g.ok).toBe(false)
+    expect(g.currentRoom).toBe('orca')
+  })
+
+  it('cùng room → ok (re-register vô hại)', () => {
+    reg('term_cap2', 'orca')
+    expect(mod.guardPaneRoomFlip(db, 'term_cap2', 'orca').ok).toBe(true)
+  })
+
+  it('row đã ended / hired quá 24h → ok (row chết không khoá room)', () => {
+    reg('term_cap3', 'orca', { endedAt: Date.now() - 30_000 })
+    reg('term_cap4', 'orca', { hiredAt: Date.now() - 25 * H24 })
+    expect(mod.guardPaneRoomFlip(db, 'term_cap3', 'wakii-site').ok).toBe(true)
+    expect(mod.guardPaneRoomFlip(db, 'term_cap4', 'wakii-site').ok).toBe(true)
+  })
+
+  it('pane không có row → ok', () => {
+    expect(mod.guardPaneRoomFlip(db, 'term_không-có', 'orca').ok).toBe(true)
+  })
+})
+
+describe('HOI-58 — upsertCaptainRow: flip room bị chặn + dọn row ma cùng pane', () => {
+  const seedOld = (pane, room, hiredAgoMs = 60_000) => {
+    mod.upsertWorker(db, { pane, name: 'captain', room, hired_at: Date.now() - hiredAgoMs })
+    return mod.getWorkerRow(db, pane)
+  }
+
+  it('pane live #orca → upsert captain #wakii-site KHÔNG flip, row giữ room gốc', () => {
+    const row = seedOld('term_r1', 'orca')
+    const out = mod.upsertCaptainRow(db, 'term_r1', 'wakii-site', '/wt/site')
+    expect(out.ok).toBe(false)
+    expect(out.currentRoom).toBe('orca')
+    const after = mod.getWorkerRow(db, 'term_r1')
+    expect(after.room).toBe('orca')
+    expect(after.hired_at).toBe(row.hired_at) // không đụng hired_at gốc
+  })
+
+  it('pane chưa có row / row đã ended → upsert room mới thành công', () => {
+    expect(mod.upsertCaptainRow(db, 'term_r2', 'orca', '/wt/orca').ok).toBe(true)
+    expect(mod.getWorkerRow(db, 'term_r2').room).toBe('orca')
+    db.prepare('UPDATE workers SET ended_at = ? WHERE pane = ?').run(Date.now() - 60_000, 'term_r2')
+    expect(mod.upsertCaptainRow(db, 'term_r2', 'wakii-site', '/wt/site').ok).toBe(true)
+    expect(mod.getWorkerRow(db, 'term_r2').room).toBe('wakii-site')
+  })
+
+  it('upsert cùng room → cập nhật hired_at + worktree, xoá ended_at (respawn same pane)', () => {
+    seedOld('term_r3', 'orca', 60_000)
+    db.prepare('UPDATE workers SET ended_at = ? WHERE pane = ?').run(Date.now() - 30_000, 'term_r3')
+    const out = mod.upsertCaptainRow(db, 'term_r3', 'orca', '/wt/orca-mới')
+    expect(out.ok).toBe(true)
+    const after = mod.getWorkerRow(db, 'term_r3')
+    expect(after.room).toBe('orca')
+    expect(after.worktree).toBe('/wt/orca-mới')
+    expect(after.ended_at ?? 0).toBe(0)
+  })
+
+  it('upsert room mới khi row stale quá 24h → flip cho phép (row cũ là ma)', () => {
+    seedOld('term_r4', 'orca', 25 * H24)
+    expect(mod.upsertCaptainRow(db, 'term_r4', 'wakii-site', '/wt/site').ok).toBe(true)
+    expect(mod.getWorkerRow(db, 'term_r4').room).toBe('wakii-site')
+  })
+})
+
+describe('HOI-58 — cleanupGhostCaptainRows: 2 row captain cùng pane giữ row room gốc', () => {
+  it('pane có 2 row live lệch room → end row hired MỚI hơn, giữ row cũ (room gốc)', () => {
+    // row ma tái hiện bug: captain #orca (row cũ) + captain #wakii-site (row mới,
+    // pane-key lệch — short handle vs full UUID CÙNG pane, prefix-match nhau)
+    mod.upsertWorker(db, { pane: 'term_abc123', name: 'captain', room: 'orca', hired_at: Date.now() - 3 * 60 * 60_000 })
+    mod.upsertWorker(db, { pane: 'term_abc123-def456-uuid-full', name: 'captain', room: 'wakii-site', hired_at: Date.now() - 60_000 })
+    const n = mod.cleanupGhostCaptainRows(db)
+    expect(n).toBe(1)
+    const kept = db.prepare("SELECT room, ended_at FROM workers WHERE pane = 'term_abc123'").get()
+    const ghost = db.prepare("SELECT room, ended_at FROM workers WHERE pane = 'term_abc123-def456-uuid-full'").get()
+    expect(kept.room).toBe('orca')
+    expect(kept.ended_at ?? 0).toBe(0)
+    expect(ghost.room).toBe('wakii-site')
+    expect(ghost.ended_at).toBeGreaterThan(0)
+  })
+
+  it('mỗi pane 1 row / row worker (không captain) → không đụng', () => {
+    mod.upsertWorker(db, { pane: 'term_ok1', name: 'captain', room: 'orca', hired_at: Date.now() - 60_000 })
+    mod.upsertWorker(db, { pane: 'term_w1', name: 'weaver-2', room: 'orca', hired_at: Date.now() - 60_000 })
+    const n = mod.cleanupGhostCaptainRows(db)
+    expect(n).toBe(0)
+    expect(db.prepare("SELECT COUNT(*) c FROM workers WHERE name = 'captain' AND ended_at IS NULL").get().c).toBeGreaterThanOrEqual(1)
+  })
+
+  it('2 row captain cùng pane (key prefix lệch) cùng room → giữ row cũ nhất, end row mới', () => {
+    mod.upsertWorker(db, { pane: 'term_d1', name: 'captain', room: 'orca', hired_at: Date.now() - 2 * 60 * 60_000 })
+    mod.upsertWorker(db, { pane: 'term_d1-uuid-full', name: 'captain', room: 'orca', hired_at: Date.now() - 60_000 })
+    expect(mod.cleanupGhostCaptainRows(db)).toBe(1)
+    expect(db.prepare("SELECT ended_at FROM workers WHERE pane = 'term_d1'").get().ended_at ?? 0).toBe(0)
+    expect(db.prepare("SELECT ended_at FROM workers WHERE pane = 'term_d1-uuid-full'").get().ended_at).toBeGreaterThan(0)
+  })
+
+  it('2 captain PANE THẬT KHÁC nhau cùng room (không prefix-match) → không end (lane conflict là việc watchdog)', () => {
+    mod.upsertWorker(db, { pane: 'term_x1', name: 'captain', room: 'orca', hired_at: Date.now() - 2 * 60 * 60_000 })
+    mod.upsertWorker(db, { pane: 'term_y9', name: 'captain', room: 'orca', hired_at: Date.now() - 60_000 })
+    expect(mod.cleanupGhostCaptainRows(db)).toBe(0)
+    // chỉ 2 pane của test này vẫn live (DB dùng chung với describe trước — đếm theo pane-key)
+    for (const p of ['term_x1', 'term_y9']) {
+      expect(db.prepare('SELECT ended_at FROM workers WHERE pane = ?').get(p).ended_at ?? 0).toBe(0)
+    }
+  })
+})
+
+describe('HOI-58 — releaseCaptainRows: release 🔓 end row captain (lối thoát của guard flip)', () => {
+  it('release room → chỉ row captain LIVE của room đó bị end; adopt pane sang room khác giờ ok', () => {
+    mod.upsertWorker(db, { pane: 'term_r1', name: 'captain', room: 'orca', hired_at: Date.now() - 60_000 })
+    mod.upsertWorker(db, { pane: 'term_r1-w', name: 'weaver-2', room: 'orca', hired_at: Date.now() - 60_000 })
+    mod.upsertWorker(db, { pane: 'term_r2', name: 'captain', room: 'general', hired_at: Date.now() - 60_000 })
+    const n = mod.releaseCaptainRows(db, 'orca')
+    // DB dùng chung với describe trước — đã có captain #orca live sẵn, chỉ assert ≥1
+    expect(n).toBeGreaterThanOrEqual(1)
+    expect(db.prepare('SELECT ended_at FROM workers WHERE pane = ?').get('term_r1').ended_at).toBeGreaterThan(0)
+    // row worker cùng room KHÔNG đụng; row captain room khác KHÔNG đụng
+    expect(db.prepare('SELECT ended_at FROM workers WHERE pane = ?').get('term_r1-w').ended_at ?? 0).toBe(0)
+    expect(db.prepare('SELECT ended_at FROM workers WHERE pane = ?').get('term_r2').ended_at ?? 0).toBe(0)
+    // guard giờ cho phép adopt cùng pane sang room khác
+    expect(mod.guardPaneRoomFlip(db, 'term_r1', 'wakii-site').ok).toBe(true)
+  })
+
+  it('room không có captain live → trả 0, không nổ', () => {
+    expect(mod.releaseCaptainRows(db, 'room-trống')).toBe(0)
+  })
+})
