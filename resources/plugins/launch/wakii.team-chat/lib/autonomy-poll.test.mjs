@@ -756,3 +756,58 @@ describe('autonomy poll — re-wake chạy ở mọi fetch thật (HOI-25)', () 
     expect(h.calls.wake).toEqual(['orca'])
   })
 })
+
+describe('autonomy poll — backfill mốc kẹt (HOI-46 B4)', () => {
+  // lastSeenIssueAt sau mọi updatedAt tĩnh → fetch incremental luôn rỗng;
+  // chỉ backfill (updatedSince null) thấy lại issue cũ.
+  const mkBackfillHarness = (fetchIssues) => makeHarness({
+    pollIntervalMs: 0,
+    settingsByRoom: {
+      orca: {
+        enabled: true,
+        taskSource: { kind: 'linear', projectId: 'proj-a', stateIds: ['st-todo', 'Todo'] },
+        maxConcurrent: 5,
+        lastSeenIssueAt: '2026-11-14T00:00:00.000Z',
+      },
+    },
+    fetchIssues,
+  })
+
+  it('cứ 5 tick fetch thật → 1 lần fetch KHÔNG updatedSince; issue Todo cũ chưa có ticket được import 1 lần', async () => {
+    const argsSeen = []
+    const h = mkBackfillHarness(async (a) => {
+      argsSeen.push(a.updatedSince)
+      return filterLinearIssues(STATIC_LINEAR_JSON.result.issues, {
+        projectId: a.taskSource.projectId, stateIds: a.taskSource.stateIds, updatedSince: a.updatedSince,
+      })
+    })
+    for (let i = 0; i < 4; i++) await h.poll.pollTick(['orca'])
+    expect(argsSeen.filter((v) => v === null)).toHaveLength(0) // 4 tick đầu: chỉ incremental
+    await h.poll.pollTick(['orca']) // tick 5 → backfill
+    expect(argsSeen.filter((v) => v === null)).toHaveLength(1)
+    // i-2 Started bị lọc stateIds, i-3 khác project — chỉ i-1 Todo trong scope
+    expect([...h.ticketsByKey.keys()]).toEqual(['linear|i-1'])
+    expect(h.calls.logs.some((m) => m.includes('backfill'))).toBe(true)
+    expect(h.calls.writes.orca).toBeUndefined() // lastSeenIssueAt KHÔNG đụng
+  })
+
+  it('issue đã có ticket → backfill không duplicate', async () => {
+    const h = mkBackfillHarness(async (a) => filterLinearIssues(STATIC_LINEAR_JSON.result.issues, {
+      projectId: a.taskSource.projectId, stateIds: a.taskSource.stateIds, updatedSince: a.updatedSince,
+    }))
+    for (let i = 0; i < 10; i++) await h.poll.pollTick(['orca']) // 2 chu kỳ backfill
+    expect(h.calls.enqueued).toHaveLength(1) // i-1 import đúng 1 lần
+  })
+
+  it('backfill lỗi → tick chính vẫn sống, tick sau vẫn fetch incremental', async () => {
+    let incrementalCalls = 0
+    const h = mkBackfillHarness(async (a) => {
+      if (a.updatedSince === null) throw new Error('linear list timeout')
+      incrementalCalls++
+      return []
+    })
+    for (let i = 0; i < 6; i++) await h.poll.pollTick(['orca'])
+    expect(incrementalCalls).toBe(6) // 6 tick đều fetch incremental bình thường
+    expect(h.calls.logs.some((m) => m.includes('backfill lỗi'))).toBe(true)
+  })
+})

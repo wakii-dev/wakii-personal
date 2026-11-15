@@ -44,6 +44,7 @@ import { autonomyPolicyText, ticketRoomMessage, autonomyBriefRules, isKillSwitch
 import { projectTechBlock } from './lib/project-tech.mjs'
 import { ceoProfileBlock } from './lib/autonomy-ceo-profile.mjs'
 import { pollPrStates, buildPrCommentText, buildMergeAuditText, prGateDecision, buildPrReadyText, blockTicketForPr } from './lib/autonomy-pr.mjs'
+import { syncLinearTicketState, buildLinearDoneComment } from './lib/linear-state.mjs'
 import { createSupervisor } from './lib/supervisor.mjs'
 import { createRouter } from './lib/router.mjs'
 import { setKitGuardLogger } from './lib/kit-bins.mjs'
@@ -370,6 +371,12 @@ export default function activate(orca) {
             .then((ci) => autonomyAdapters.linear.comment(t.issueId,
               buildMergeAuditText(t, { instance: autonomyInstance, ci, prUrl: t.prUrl })))
             .catch((e) => orca.log('[autonomy-pr] audit ' + t.identifier + ' lỗi: ' + ((e && e.message) || e)))
+          // HOI-46 B3 — Linear sync ngược lúc done: merged → Done + comment mốc
+          // (PR link + merge) 1 lần/ticket — kv dedupe, fail-soft.
+          void syncLinearTicketState(t, {
+            room, commentText: buildLinearDoneComment(t, room),
+            kvClaim: cronKvClaim, kvSet: cronKvSet, log: (m) => orca.log(m),
+          })
         }
         resolve(out)
       })
@@ -384,11 +391,16 @@ export default function activate(orca) {
     },
     enqueue: ({ room, provider, issue }) => withTeamDb((db) => {
       ensureRoom(db, room) // tickets.room REFERENCES rooms(id) — room lạ vẫn chèn được
-      return insertTicket(db, {
+      const t = insertTicket(db, {
         room, provider, issueId: issue.issueId,
         identifier: issue.identifier, title: issue.title,
         issueUrl: issue.url || null, // HOI-43: link Linear cho tin briefing
       })
+      if (t) {
+        // HOI-46 B3 — Linear sync ngược lúc import: queued → Todo (idempotent, fail-soft).
+        void syncLinearTicketState(t, { room, kvClaim: cronKvClaim, kvSet: cronKvSet, log: (m) => orca.log(m) })
+      }
+      return t
     }),
     countActive: (room) => { let n = 0; withTeamDb((db) => { n = listActiveTickets(db, room).length }); return n },
     // Re-wake (ruling CEO 14/11): room đầy nhưng còn queued chưa nhận → wake lại
@@ -747,6 +759,9 @@ export default function activate(orca) {
       db.prepare('UPDATE tickets SET attempts = attempts + 1, updated_at = ? WHERE id = ?').run(Date.now(), ticket.id)
     })
     orca.log('[autonomy-cron] spawn claude -p ticket ' + ticket.identifier + ' cwd=' + cwd + ' pid=' + child.pid)
+    // HOI-46 B3 — Linear sync ngược lúc claim: captain nhận ticket → In Progress.
+    // Idempotent (kv dedupe 1 lần/ticket/state), fail-soft — sync lỗi không đụng pipeline.
+    void syncLinearTicketState(ticket, { linearState: 'In Progress', room, kvClaim: cronKvClaim, kvSet: cronKvSet, log: (m) => orca.log(m) })
   }
   const autonomyCronLoop = createAutonomyCronLoop({
     readSettings: (room) => readAutonomySettings(orca.host, room),
