@@ -1173,6 +1173,25 @@ print(m.group(0) if m else '')" 2>/dev/null)
         LP="$(marker "$LEG")"
         [ -f "$LP" ] && printf '{"taskId":null,"planGateOpen":false,"worktreePath":"%s"}\n' "$LEG" > "$LP"
       done
+      # HOI-56: DB gate = nguồn sự thật hook plan-gate-db-hook đọc — approved
+      # theo worktree (query lấy gate MỚI NHẤT → duyệt gate cũ không mở plan
+      # mới của lane). Bảng chưa có (DB cũ chưa qua plugin init v12) → bỏ qua,
+      # marker ở trên vẫn là đường dự phòng cho guard cũ.
+      python3 - "$DB" "$WT" <<'PY' >/dev/null || true
+import os, sqlite3, sys, time
+db_path, wt = sys.argv[1], sys.argv[2]
+try:
+    db = sqlite3.connect(db_path, timeout=5)
+    db.execute("PRAGMA busy_timeout=5000")
+    # khớp CẢ path logical (đăng ký) và physical (realpath — /tmp vs /private/tmp)
+    db.execute("UPDATE gates SET status = 'approved', resolved_at = ? WHERE worktree IN (?, ?) AND status = 'pending' AND kind = 'plan'",
+               (int(time.time() * 1000), wt, os.path.realpath(wt)))
+    db.commit()
+except Exception as e:
+    # Q3 review HOI-56: lỗi approve DB phải LNG — marker đã đóng (guard cũ vẫn
+    # chặn) nhưng hook DB giữ pending → captain thấy ngay để fix, không nuốt.
+    print("team-orch gate-resolve: ⚠ approve DB gates lỗi (%s) — marker đã đóng, hook DB có thể còn pending" % e, file=sys.stderr)
+PY
       emit plan.approved captain "$(repo_of_cwd)" "" "" "{\"worktree\":\"$WT\"}"
       echo "team-orch: plan-gate CLOSED @ $WT — worker được làm"
       TC_R="$HOME/.claude/bin/team-chat"; [ -x "$TC_R" ] || TC_R="$(dirname "$0")/team-chat"

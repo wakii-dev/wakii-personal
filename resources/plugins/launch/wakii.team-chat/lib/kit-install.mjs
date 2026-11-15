@@ -282,6 +282,15 @@ export function installKit(orca, { root, kitRoot: kitRootOverride } = {}) {
         mkdirSync(libDir, { recursive: true })
         cpSync(helperSrc, join(libDir, 'resolve-orca-bin.sh'))
       }
+      // HOI-56: plan-gate.mjs sống trong kit/lib (bảng extension + decision fn
+      // hook plan-gate-db-hook import qua ../lib khi đã install) — copy mỗi
+      // activate, non-fatal như helper trên.
+      const pgSrc = join(kitRoot, 'lib', 'plan-gate.mjs')
+      if (existsSync(pgSrc)) {
+        const libDir = join(claude, 'lib')
+        mkdirSync(libDir, { recursive: true })
+        cpSync(pgSrc, join(libDir, 'plan-gate.mjs'))
+      }
     } catch { /* helper thiếu → bins tự fallback ORCA_BIN=orca */ }
     // Windows .cmd shims: batch wrappers cho bash bin scripts — chạy MỌI activate
     // (trước early-return) để máy cũ cài thiếu wrapper cũng được vá không cần

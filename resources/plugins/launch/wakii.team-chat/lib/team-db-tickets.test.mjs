@@ -51,7 +51,7 @@ describe('migration v5 — bảng tickets', () => {
   it('idempotent — initTeamDb chạy lần 2 trên cùng DB không lỗi, không nhân đôi', () => {
     expect(() => mod.initTeamDb(join(home, 'team-chat', 'team-chat.db'))).not.toThrow()
     const v = db.prepare('SELECT MAX(version) v FROM schema_migrations').get().v
-    expect(v).toBe(11) // v7 depends_on + v8 issue_url + v9 canceled rebuild + v10 priority + v11 archived_at (HOI-55)
+    expect(v).toBe(12) // v7 depends_on + v8 issue_url + v9 canceled rebuild + v10 priority + v11 archived_at + v12 gates (HOI-56)
     const n = db.prepare('SELECT COUNT(*) c FROM schema_migrations WHERE version = 5').get().c
     expect(n).toBe(1)
   })
@@ -428,12 +428,12 @@ describe('migration v11 + archive — HOI-55 slice D', () => {
     return mod.getTicket(db, t.id)
   }
 
-  it('cột archived_at INTEGER default 0; MAX(version) = 11', () => {
+  it('cột archived_at INTEGER default 0; MAX(version) = 12', () => {
     const col = db.prepare("PRAGMA table_info('tickets')").all().find((c) => c.name === 'archived_at')
     expect(col, 'thiếu cột archived_at').toBeTruthy()
     expect(col.dflt_value).toBe('0')
     const v = db.prepare('SELECT MAX(version) v FROM schema_migrations').get().v
-    expect(v).toBe(11)
+    expect(v).toBe(12)
   })
 
   it('archiveDoneTickets: done cũ hơn 24h → archived; done mới + active không đụng', () => {

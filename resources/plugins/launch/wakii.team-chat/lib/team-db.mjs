@@ -222,7 +222,63 @@ ALTER TABLE tickets ADD COLUMN priority INTEGER;
 ALTER TABLE tickets ADD COLUMN archived_at INTEGER NOT NULL DEFAULT 0;
 `,
   },
+  {
+    // v12 (HOI-56): bảng gates — plan-gate DB cứng. Worker `team-chat plan` tạo
+    // row pending; captain `team-orch gate-resolve --plan` duyệt → approved.
+    // Hook PreToolUse (plan-gate-db-hook) đọc theo worktree trước khi cho ghi
+    // file code. IF NOT EXISTS: bin team-chat tạo table trước migration (bin
+    // chạy tay trước khi plugin init) — migration chỉ ghi dấu version.
+    version: 12,
+    sql: `
+CREATE TABLE IF NOT EXISTS gates (
+  id         TEXT PRIMARY KEY,
+  kind       TEXT NOT NULL DEFAULT 'plan',
+  worktree   TEXT NOT NULL,
+  pane       TEXT,
+  task       TEXT,
+  room       TEXT,
+  status     TEXT NOT NULL DEFAULT 'pending',
+  plan       TEXT,
+  created_by TEXT,
+  created_at INTEGER NOT NULL,
+  resolved_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_gates_worktree ON gates(worktree, created_at);
+`,
+  },
 ]
+
+// ── Plan-gate (HOI-56): gate row = nguồn sự thật duy nhất cho hook chặn ghi ──
+// createPlanGate → pending · approvePlanGate → approved · latestGateForWorktree
+// = câu query hook dùng (gate MỚI NHẤT theo worktree — approve gate cũ không
+// mở lane sau khi worker post plan mới).
+export function createPlanGate(db, { worktree, pane, task, room, plan, createdBy, nowMs = Date.now() }) {
+  if (!worktree) throw new Error('createPlanGate: worktree bắt buộc')
+  const id = `pg-${nowMs.toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+  db.prepare(
+    `INSERT INTO gates (id, kind, worktree, pane, task, room, status, plan, created_by, created_at)
+     VALUES (?, 'plan', ?, ?, ?, ?, 'pending', ?, ?, ?)`
+  ).run(id, worktree, pane ?? null, task ?? null, room ?? null, plan ?? null, createdBy ?? null, nowMs)
+  return latestGateById(db, id)
+}
+
+export function latestGateById(db, id) {
+  return db.prepare('SELECT * FROM gates WHERE id = ?').get(id) ?? null
+}
+
+export function latestGateForWorktree(db, worktree) {
+  return (
+    db.prepare('SELECT * FROM gates WHERE worktree = ? ORDER BY created_at DESC, rowid DESC LIMIT 1').get(worktree) ??
+    null
+  )
+}
+
+export function approvePlanGate(db, id, nowMs = Date.now()) {
+  return (
+    db.prepare(`UPDATE gates SET status = 'approved', resolved_at = ? WHERE id = ? AND kind = 'plan'`).run(nowMs, id)
+      .changes > 0
+  )
+}
 
 // ── State machine tickets (spec mục 3) — pure, không đụng DB ──
 // queued → planning → building → review → pr_open → done; bất kỳ non-terminal

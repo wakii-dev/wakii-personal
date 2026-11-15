@@ -723,6 +723,17 @@
       "description": "Guard G3.5 — chặn-sắt trước khi Captain duyệt [PLAN]; fence theo worktree path"
     },
     {
+      "name": "plan-gate-db-hook",
+      "type": "bin",
+      "category": "review",
+      "owner": "wakii",
+      "inputs": [
+        "stdin JSON Claude PreToolUse Write|Edit|MultiEdit|NotebookEdit + cwd"
+      ],
+      "outputs": "exit 2 chặn ghi file code khi worktree chưa có gate approved trong team-chat.db (HOI-56); test/docs/.wakii//tmp cho phép; DB lỗi → block fail-loud",
+      "description": "Guard HOI-56 — plan-gate DB cứng: decision fn kit/lib/plan-gate.mjs, query gates theo worktree; WAKII_GUARD_OFF/TEAM_PLAN_GATE_OFF tắt"
+    },
+    {
       "name": "team-usage",
       "type": "bin",
       "category": "ops",
@@ -1236,5 +1247,5 @@
       "description": "journal room tự dọn open item cũ (HOI-31) — auto-close item không ai nhắc >48h + dedupe trùng ý; state cho team-context pack (≤14 ngày + đếm closed + sweep cuối Captain quét sáng)"
     }
   ],
-  "kitHash": "f342c45097eb05cd"
+  "kitHash": "cec2c457c85b17ec"
 }
