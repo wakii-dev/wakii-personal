@@ -313,6 +313,17 @@ export class PluginService {
     this.notifyChanged(false)
   }
 
+  /** Kill the worker now and bring it back on the freshly discovered code with a new generation. */
+  async restartPlugin(pluginKey: string): Promise<void> {
+    await this.workerController.deactivate(pluginKey)
+    this.notifyChanged(false)
+    const plugin = this.findValidPlugin(pluginKey)
+    if (plugin?.manifest.main) {
+      // Why catch: an unapproved plugin stays stopped (the old stop-only behavior), not a crash.
+      await this.workerController.ensure(plugin).catch(() => undefined)
+    }
+  }
+
   /** Reconcile consent/enablement without rereading files or starting workers. */
   async reconcileActivationState(): Promise<void> {
     return this.enqueue(() => this.performActivationStateReconciliation())

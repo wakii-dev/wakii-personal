@@ -1,5 +1,6 @@
 import {
   bootstrapBundledPlugins,
+  bundledDriftedPlugins,
   type PluginBundledBootstrapResult
 } from './plugin-bundled-bootstrap'
 
@@ -12,8 +13,10 @@ export class PluginBundledBootstrapCoordinator {
     /** Turns on shipped plugins that are content only; anything else waits for review. */
     approveContentPlugins?: (pluginKeys: readonly string[]) => Promise<void>
     bootstrap?: typeof bootstrapBundledPlugins
+    driftCheck?: typeof bundledDriftedPlugins
   }
   private pending: Promise<void> = Promise.resolve()
+  private ticking = false
 
   constructor(options: PluginBundledBootstrapCoordinator['options']) {
     this.options = options
@@ -27,6 +30,29 @@ export class PluginBundledBootstrapCoordinator {
       () => undefined
     )
     return run
+  }
+
+  /** Periodic entry point: reinstalls only when an installed snapshot drifted from the bundle. */
+  async tick(): Promise<PluginBundledBootstrapResult | null> {
+    if (this.ticking) {
+      return null
+    }
+    this.ticking = true
+    try {
+      if (!this.options.isEnabled()) {
+        return null
+      }
+      const drifted = await (this.options.driftCheck ?? bundledDriftedPlugins)({
+        root: this.options.root,
+        userDataPath: this.options.userDataPath
+      })
+      if (drifted.length === 0) {
+        return null
+      }
+      return await this.request()
+    } finally {
+      this.ticking = false
+    }
   }
 
   private async runOnce(): Promise<PluginBundledBootstrapResult | null> {
