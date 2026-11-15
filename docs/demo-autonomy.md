@@ -58,6 +58,38 @@ Watchdog báo pane chết 22 lần trong cửa sổ — 14 là flapping của ch
 Không ticket nào rơi vào `blocked`/`canceled` trong cửa sổ — mọi pane chết đều được
 DONE hộ (work đã xong) hoặc respawn sạch mà không mất work.
 
+## Phiên 15/11 chiều — race 2 lane & absorb (15:38–16:00)
+
+Phiên thứ 2 của demo không thêm ticket code nào — nó chứng minh pipeline **tự sửa chính
+nó**: 2 fence mới sinh ra ngay trong phiên, từ chính sự cố của phiên.
+
+| Chỉ số phiên (15:38 → 16:00) | Giá trị |
+|---|---|
+| Tickets | HOI-50 (pr_open, PR #181), HOI-51 (ticket này) |
+| PR mới | #181 mở · 0 merge mới (merge là việc của Wakii) |
+| Tin room sau 15:40 | 30 |
+| Worker hired | 0 — phiên thuần docs + absorb |
+| Alert WATCHDOG sau 15:40 | 5 (flapping pane captain) |
+
+Chuỗi sự kiện đã verify bằng lệnh (không tin report):
+
+1. **15:38** — 2 lane captain cùng claim HOI-50 trong ~1 phút. Lane thắng viết
+   `docs/demo-autonomy.md` + PR #181; lane thua yield read-only (tin nhượng quyền
+   15:42, không đụng tree).
+2. **15:43** — watchdog báo pane lane thắng chết ×2. Lane còn lại absorb: verify
+   commit `5088f1f2bc4` (docs +77 dòng, only-file, parent = tip `wakii-dev`) bằng
+   lệnh thật, không tin report — work đã xong cả push + PR + flip `pr_open`.
+3. **15:5x** — absorb sai 1 lần: push trùng commit sang nhánh khác → PR #182 dup.
+   Sửa: close #182 + xoá nhánh dup. **Fence mới**: absorb phải check
+   `git ls-remote` + `gh pr list` + `tickets.pr_url` TRƯỚC khi push — lane chết
+   thường đã xong cả phần push/PR trước khi pane tắt.
+4. **Reviewer độc lập** (15:4x) bắt 1 P0 ngay trong phiên đầu: số trong doc phải
+   đếm từ query (provenance) — "5 lần watchdog" không truy ra nguồn → thay bằng
+   22 alert đếm trực tiếp. **Fence mới thứ 2**: số liệu = query trước, viết sau.
+
+Kết: 0 ticket blocked, 0 work mất, 2 fence ghi vào memory ngay trong phiên.
+Chi tiết demo đêm đầu xem các mục trên; phiên này là bằng chứng loop tự cải thiện.
+
 ## Tái tạo
 
 ```bash
