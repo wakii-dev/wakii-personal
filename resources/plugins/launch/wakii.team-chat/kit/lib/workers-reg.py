@@ -49,7 +49,10 @@ def main():
             else: meta_kv[k] = v
         if "room" not in cols:  # schema room NOT NULL — thiếu room = general (hợp đồng cũ)
             cols.append("room"); vals.append(ROOM_DEFAULT)
-        cols += ["meta"]; vals += [json.dumps(meta_kv, ensure_ascii=False)]
+        # HOI-44: merge meta (không đè) — re-register/respawn phải giữ fileScope
+        # + meta cũ, chỉ cập nhật key mới truyền vào.
+        meta.update(meta_kv)
+        cols += ["meta"]; vals += [json.dumps(meta, ensure_ascii=False)]
         updates = ",".join(f"{c}=excluded.{c}" for c in cols)
         db.execute(
             f"INSERT INTO workers (pane, {','.join(cols)}) VALUES ({','.join('?' * (len(cols) + 1))}) "

@@ -15,6 +15,7 @@ export function autonomyBriefRules() {
     '- GATE LỚN (DỪNG + hỏi CEO qua room, KHÔNG tự làm): đổi scope ngoài mô tả issue, đổi thiết kế/kiến trúc lớn, tốn tiền (API/storage/license), đụng migration phá dữ liệu / secret / workflow release / permission model.',
     '- PIPELINE mỗi ticket: 🎟 → impact ngắn → dispatch worker đúng nghề (nếu cần) → watchdog giám sát → reviewer độc lập → PR (KHÔNG bao giờ tự merge) → comment issue nguồn (orca linear comment add).',
     '- MỐC room: post 🎟/PLAN/DONE/PR; heartbeat 20-30 phút 1 tin trạng thái.',
+    '- CAM KẾT (HOI-44): hứa "sẽ báo sau N phút" → viết ĐÚNG MẪU "sau N phút" trong tin room (router tự ghi cam kết; tick 5\' soi — trễ thì tự khôi phục ngay + báo "trễ X phút, lý do"; quên >30\' captain bị nhắc CEO).',
     '- FENCE: verify-fail 2 LẦN cùng nguyên nhân → dừng, ticket blocked + hỏi CEO — không thử cách thứ 3.',
     '- KILL SWITCH: CEO nhắn đúng "dừng" trong room → autonomy room tắt ngay.',
   ].join('\n')

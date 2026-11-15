@@ -181,9 +181,10 @@ PY
 
 # ── Registration pane→worker (P0-2): nguồn sự thật cho danh tính + brief — DB workers ──
 REG_PY="$(dirname "$0")/../lib/workers-reg.py"  # mutation REG tập trung qua workers-reg (DB)
-reg_put() { # pane name worktree task run repo room provider [dispatch]
+reg_put() { # pane name worktree task run repo room provider [dispatch] [fileScope]
   python3 "$REG_PY" put "$1" "name=$2" "worktree=$3" "task=$4" "run=$5" \
-    "repo=$6" "room=$7" "provider=$8" "dispatch=${9:-}"
+    "repo=$6" "room=$7" "provider=$8" "dispatch=${9:-}" \
+    ${10:+"fileScope=$10"}
 }
 # reg_pop <pane> — chỉ caller đã verify pane chết; helper tự khoá + write atomic
 reg_pop() { python3 "$REG_PY" pop "$1"; }
@@ -501,6 +502,7 @@ PY
     SPEC_TEXT=""; SPEC_FILE_IN=""  # fallback cần khi orchestration từ chối (spec không qua orchestration)
     PROVIDER=""; AGENT_IN=""; DRY_RUN=0
     AUTO_CLOSE=120 KEEP_OPEN=0  # local: --auto-close <secs> (mặc định 120 — ruling Wakii 08/11) / --keep-open — không qua orchestration
+    ALLOW_OVERLAP=0  # local: HOI-44 — vượt file-scope guard (captain chắc chắn không giành file)
     while [ $# -gt 0 ]; do case "$1" in
       --require-plan-approval) PLAN=1; PASS+=("$1"); shift ;;  # PASS: sống sót qua re-invoke spawn nền
       --room) ROOM_FLAG="$2"; PASS+=("$1" "$2"); shift 2 ;;  # PASS: không thì shell nền mất room → register sai room captain
@@ -510,6 +512,7 @@ PY
       --dry-run) DRY_RUN=1; shift ;;  # local: in JSON plan mà không spawn
       --auto-close) AUTO_CLOSE="$2"; shift 2 ;;  # local: watcher tự đóng pane N giây sau DONE
       --keep-open) KEEP_OPEN=1; shift ;;  # local: tắt auto-close worker này (giữ transcript)
+      --allow-overlap) ALLOW_OVERLAP=1; shift ;;  # local: HOI-44 — vượt file-scope guard, không qua orchestration
       --name) NAME="$2"; PASS+=("$1" "$2"); shift 2 ;;
       --worktree) WT="$2"; PASS+=("$1" "$2"); shift 2 ;;
       --task) TASK="$2"; PASS+=("$1" "$2"); shift 2 ;;
@@ -605,6 +608,41 @@ PY
         fi
       fi
     fi
+    # HOI-44 — file lock chống giành file: soi scope file spec/task, trùng
+    # file lane đang sống (workers DB, ended_at IS NULL = lock tự nhả khi lane
+    # DONE/cancel) → TỪ CHỐI spawn + đề xuất captain chọn: xếp hàng / tách
+    # worktree tạm / --allow-overlap nếu chắc không giành file. Guard chạy
+    # TRƯỚC mọi đường spawn (orchestration lẫn fallback).
+    if [ "${ALLOW_OVERLAP:-0}" -ne 1 ] && [ "$DRY_RUN" -eq 0 ]; then
+      GUARD_SPEC="$SPEC_TEXT"
+      [ -z "$GUARD_SPEC" ] && GUARD_SPEC="$TASK"
+      if [ -n "$SPEC_FILE_IN" ] && [ -r "$SPEC_FILE_IN" ]; then
+        GUARD_SPEC="$GUARD_SPEC
+$(cat "$SPEC_FILE_IN")"
+      fi
+      if [ -n "$GUARD_SPEC" ]; then
+        GUARD_ROOM="${ROOM_:-${ROOM_FLAG:-general}}"
+        GUARD_OUT=$(printf '%s' "$GUARD_SPEC" | python3 "$(dirname "$0")/../lib/file-scope-guard.py" "$DB" "$GUARD_ROOM" "" - 2>/dev/null)
+        GUARD_OK=$(printf '%s' "$GUARD_OUT" | python3 -c "
+import json,sys
+try: print(json.load(sys.stdin).get('ok'))
+except Exception: print('True')" 2>/dev/null)
+        if [ "$GUARD_OK" = "False" ]; then
+          GUARD_FILES=$(printf '%s' "$GUARD_OUT" | python3 -c "
+import json,sys
+try:
+    d=json.load(sys.stdin)
+    print(', '.join(sorted({c['file'] + ' (lane ' + c['lane'] + ')' for c in d.get('conflicts',[])})))
+except Exception: pass" 2>/dev/null)
+          echo "TỪ CHỐI: spec đụng file lane đang sống — ${GUARD_FILES:-không rõ}. Chọn: (1) xếp hàng (chờ lane DONE rồi spawn lại), (2) tách worktree tạm (--worktree), hoặc (3) --allow-overlap nếu chắc không giành file." >&2
+          exit 4
+        fi
+        FILE_SCOPE=$(printf '%s' "$GUARD_OUT" | python3 -c "
+import json,sys
+try: print('|'.join(json.load(sys.stdin).get('files',[])))
+except Exception: pass" 2>/dev/null)
+      fi
+    fi
     HAS_JSON=0; for a in ${PASS[@]+"${PASS[@]}"}; do [ "$a" = "--json" ] && HAS_JSON=1; done
     case "$AUTO_CLOSE" in ''|*[!0-9]*) [ -n "$AUTO_CLOSE" ] && { echo "TỪ CHỐI: --auto-close cần số giây (got '$AUTO_CLOSE')" >&2; exit 2; } ;; esac
     AUTO_CLOSE="${AUTO_CLOSE:-0}"
@@ -617,6 +655,7 @@ PY
       LOGF="$HOME/.claude/chat/spawn-${NAME%%-*}-$(date +%s).log"
       mkdir -p "${LOGF%/*}"  # HOME mới/HOME sạch chưa có chat dir — redirect fail-loud ở trên chết im cả pipeline
       BG_PASS=(${PASS[@]+"${PASS[@]}"})
+      [ "${ALLOW_OVERLAP:-0}" -eq 1 ] && BG_PASS+=(--allow-overlap)  # guard đã chạy ở spawn cha — child không chặn lại
       [ "$AUTO_CLOSE" -gt 0 ] && BG_PASS+=(--auto-close "$AUTO_CLOSE")  # watcher setup ở nhánh trong (cần pane đã đăng ký)
       [ "$KEEP_OPEN" -eq 1 ] && BG_PASS+=(--keep-open)
       BG_T0=$(python3 -c 'import time; print(int(time.time()*1000))')
@@ -1056,7 +1095,7 @@ except Exception: pass
 import sys, re
 m = re.search(r'ctx_[0-9a-f]{8,}', sys.stdin.read())
 print(m.group(0) if m else '')" 2>/dev/null)
-      reg_put "$PANE" "${NAME%%-*}" "$WT_PATH" "$TASK" "$RUN" "$REPO" "${ROOM_:-${REPO}-${NAME%%-*}}" "$PROVIDER" "${DISPATCH_ID:-}"
+      reg_put "$PANE" "${NAME%%-*}" "$WT_PATH" "$TASK" "$RUN" "$REPO" "${ROOM_:-${REPO}-${NAME%%-*}}" "$PROVIDER" "${DISPATCH_ID:-}" "${FILE_SCOPE:-}"
       echo "team-orch: đăng ký $PANE → ${NAME%%-*} (danh tính khóa theo pane)"
       # RECEIPT (Wakii 2/11): bin tự post sự thật vào room — captain chỉ được
       # relay số liệu từ tin này, không tự khai "đã spawn" (gốc lỗi claim-trống).
