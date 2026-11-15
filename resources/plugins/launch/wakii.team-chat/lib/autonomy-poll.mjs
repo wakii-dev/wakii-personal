@@ -24,6 +24,7 @@ export function createAutonomyPoll({
   listActive,     // optional async (room) => [{identifier, status}] — nguồn states cho observe
   now = Date.now,
   pollIntervalMs = 7 * 60_000,
+  intervalFor, // HOI-54: async (room) => ms | null — tick adaptive; min các room thắng, null/throw → fallback pollIntervalMs
   backfillEveryN = 5, // HOI-46 B4: cứ N tick fetch thật chạy backfill 1 lần (0 = tắt)
   log = () => {},
 }) {
@@ -71,7 +72,19 @@ export function createAutonomyPoll({
     // HOI-20 seam pollNow (nút "Thử lại ngay" panel): signals.force → reset mốc
     // nội bộ cho tick NÀY (bỏ throttle đúng 1 lần — mốc set lại ngay dưới).
     if (signals && signals.force === true) lastPollAt = 0
-    if (now() - lastPollAt < pollIntervalMs) return { fetched: 0, newTickets: 0, throttled: true }
+    // HOI-54 tick adaptive: room có ticket active (building/review/pr_open) →
+    // poll nhanh hơn (2'). lastPollAt là mốc toàn cục giữ nguyên — min interval
+    // của room active thắng, mọi room hưởng nhịp nhanh (1 mốc chung như cũ).
+    let interval = pollIntervalMs
+    if (intervalFor) {
+      for (const a of active) {
+        try {
+          const ms = await intervalFor(a.room)
+          if (ms && ms > 0 && ms < interval) interval = ms
+        } catch (e) { log('[autonomy] intervalFor lỗi room #' + a.room + ': ' + ((e && e.message) || e)) }
+      }
+    }
+    if (now() - lastPollAt < interval) return { fetched: 0, newTickets: 0, throttled: true }
     lastPollAt = now()
     // HOI-21 mục 5: ngân sách TOÀN CỤC — tổng ticket chưa terminal qua MỌI room
     // ≤ maxConcurrent toàn cục. Settings chưa có key mới → nguồn = max
