@@ -313,6 +313,15 @@ export class PluginService {
     this.notifyChanged(false)
   }
 
+  async restartPlugin(pluginKey: string): Promise<void> {
+    // B1 host snapshot tự động (HOI-46 B1): kill worker hiện tại rồi refresh
+    // snapshot — whenReady settlement xong, tick/ensure respawn worker chạy
+    // generation mới với code snapshot mới nhất.
+    await this.workerController.deactivate(pluginKey)
+    await this.refresh()
+    await this.whenReady()
+  }
+
   /** Reconcile consent/enablement without rereading files or starting workers. */
   async reconcileActivationState(): Promise<void> {
     return this.enqueue(() => this.performActivationStateReconciliation())
