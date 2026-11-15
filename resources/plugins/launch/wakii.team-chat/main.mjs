@@ -38,9 +38,12 @@ import { createCaptainReprompt } from './lib/captain-reprompt.mjs'
 import { createAutonomyCronLoop, resolveClaudeBin, buildCronSpawnCommand, clearInFlightIfOwner } from './lib/autonomy-cron-loop.mjs'
 import { createWatchdog, mergeOrchestrationWorkers } from './lib/watchdog.mjs'
 import { createCaptainRespawn, encodeCwdProject } from './lib/captain-respawn.mjs'
+import { briefingDue, collectBriefing, renderBriefing } from './lib/briefing.mjs'
 import { createLinearSource, catalogStatesAsNames, normalizeCatalog } from './lib/task-source/linear.mjs'
 import { autonomyPolicyText, ticketRoomMessage, autonomyBriefRules, isKillSwitchMessage } from './lib/autonomy-captain.mjs'
-import { pollPrStates, buildPrCommentText } from './lib/autonomy-pr.mjs'
+import { projectTechBlock } from './lib/project-tech.mjs'
+import { ceoProfileBlock } from './lib/autonomy-ceo-profile.mjs'
+import { pollPrStates, buildPrCommentText, buildMergeAuditText } from './lib/autonomy-pr.mjs'
 import { createSupervisor } from './lib/supervisor.mjs'
 import { createRouter } from './lib/router.mjs'
 import { setKitGuardLogger } from './lib/kit-bins.mjs'
@@ -268,6 +271,29 @@ export default function activate(orca) {
     catch { /* DB lỗi → in-memory vẫn giữ fallback cho phiên này */ }
   }
   const autonomyPrCommented = new Set() // ticket id đã comment issue nguồn (1 lần/ticket)
+  const autonomyMergeAudited = new Set() // ticket id đã comment audit merge (HOI-45 — 1 lần/ticket)
+  // Audit trail merge (HOI-45 phần 2): tên instance = basename ORCA_USER_DATA_PATH
+  // (orca-dev → 'orca-dev', prod → 'orca'); đính vào comment audit.
+  const autonomyInstance = (process.env.ORCA_USER_DATA_PATH || process.env.ORCA_APP_DATA || '').split('/').filter(Boolean).pop() || 'orca'
+  // CI summary cho audit: statusCheckRollup gh — đếm pass/fail/pending; rỗng → 'none'.
+  const ghPrCiSummary = (ticket) => new Promise((resolve) => {
+    if (!ticket.pr_url) return resolve('không thu được (pr_url trống)')
+    execFileCb('gh', ['pr', 'view', ticket.pr_url, '--json', 'statusCheckRollup'], { encoding: 'utf8', timeout: 20_000 },
+      (e, stdout) => {
+        if (e) return resolve('không thu được (gh lỗi)')
+        try {
+          const roll = JSON.parse(stdout).statusCheckRollup || []
+          const c = { pass: 0, fail: 0, pending: 0 }
+          for (const s of roll) {
+            const concl = String((s && (s.conclusion || s.state)) || '').toUpperCase()
+            if (['SUCCESS', 'NEUTRAL', 'SKIPPED'].includes(concl)) c.pass++
+            else if (['FAILURE', 'TIMED_OUT', 'ACTION_REQUIRED', 'ERROR', 'CANCELLED'].includes(concl)) c.fail++
+            else c.pending++
+          }
+          resolve(roll.length ? `CI ${c.pass} pass / ${c.fail} fail / ${c.pending} pending` : 'none')
+        } catch { resolve('không thu được (JSON hỏng)') }
+      })
+  })
   // Slice 4 — giám sát PR (gh pr view --json state; KHÔNG auto-merge, CEO merge
   // bằng tay): pr_open → merged → done. Ticket pr_open chưa comment → comment
   // issue nguồn qua adapter seam (orca linear comment add; fire-and-forget + log).
@@ -293,6 +319,17 @@ export default function activate(orca) {
           void autonomyAdapters.linear.comment(t.issue_id, text)
             .catch((e) => orca.log('[autonomy-pr] comment ' + t.identifier + ' lỗi: ' + ((e && e.message) || e)))
         }
+        // Audit trail merge (HOI-45 phần 2): ticket VỪA chuyển done do merged —
+        // transition chạy đúng 1 lần nên out.merged không lặp giữa các tick;
+        // set in-memory chặn trường hợp reopen rồi merge lại.
+        for (const t of out.merged || []) {
+          if (autonomyMergeAudited.has(t.id)) continue
+          autonomyMergeAudited.add(t.id)
+          void ghPrCiSummary(t)
+            .then((ci) => autonomyAdapters.linear.comment(t.issueId,
+              buildMergeAuditText(t, { instance: autonomyInstance, ci, prUrl: t.prUrl })))
+            .catch((e) => orca.log('[autonomy-pr] audit ' + t.identifier + ' lỗi: ' + ((e && e.message) || e)))
+        }
         resolve(out)
       })
       .catch((e) => { orca.log('[autonomy-pr] lỗi tick: ' + ((e && e.message) || e)); resolve({ merged: [] }) })
@@ -309,6 +346,7 @@ export default function activate(orca) {
       return insertTicket(db, {
         room, provider, issueId: issue.issueId,
         identifier: issue.identifier, title: issue.title,
+        issueUrl: issue.url || null, // HOI-43: link Linear cho tin briefing
       })
     }),
     countActive: (room) => { let n = 0; withTeamDb((db) => { n = listActiveTickets(db, room).length }); return n },
@@ -642,7 +680,18 @@ export default function activate(orca) {
       // HOI-26 AUTONOMY MODE — gate lớn/nhỏ + fence + kill switch (brief là
       // kênh hiện hành; POLICY room post 1 lần nên không thấy bản mới).
       autonomyBriefRules(),
-    ].join(' ')
+      // HOI-40 — captain mới nạp trạng thái kỹ thuật theo project (docs/knowledge/*-tech.md của cwd).
+      projectTechBlock(cwd),
+      // HOI-38 — CEO profile: chỉ thị lặp của CEO từ lịch sử room → áp dụng
+      // trực tiếp, ít hỏi thừa. Rỗng/không có tin owner → block rỗng, bỏ qua.
+      (() => {
+        let rows = []
+        withTeamDb((db) => {
+          rows = db.prepare('SELECT sender, role, payload, ts FROM messages WHERE room = ? ORDER BY ts DESC, id DESC LIMIT 500').all(room).reverse()
+        })
+        return ceoProfileBlock(rows)
+      })(),
+    ].filter(Boolean).join(' ')
     // Job nền dài LUÔN bọc caffeinate -is (darwin) — idle sleep đóng băng job.
     const { cmd, args } = buildCronSpawnCommand(resolveClaudeBin(), ['-p', prompt, '--dangerously-skip-permissions'])
     // Fix ngâm queue 15/11: child exit → nhả kv in-flight NGAY (owner check —
@@ -1125,6 +1174,26 @@ export default function activate(orca) {
       await orca.host.call('storage.set', { key: 'team.chat.roomStatus', value: byRoom }).catch(() => {})
     }
   }
+  // HOI-43 — room briefing ≤1 phút sau trigger. Trigger soi trong lib (worker
+  // mới hired / tin "briefing"); kv `briefing:<room>:last` là mốc chống lặp —
+  // post xong mới cập nhật mốc → append fail thì tick kế tự post lại (tin
+  // onboarding quan trọng hơn dedupe khi DB/append hỏng).
+  const lastBriefingCheckAt = new Map()
+  const briefingTick = async (room) => {
+    let card = ''
+    withTeamDb((db) => {
+      const row = db.prepare('SELECT value FROM kv WHERE key = ?').get('briefing:' + room + ':last')
+      const last = row ? Number(row.value) || 0 : 0
+      if (!briefingDue(db, room, last)) return
+      card = renderBriefing(collectBriefing(db, room))
+    })
+    if (!card) return
+    await appendLine({ from: 'system', role: 'system', channel: room, text: card })
+    withTeamDb((db) => db.prepare('INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (?, ?, ?)')
+      .run('briefing:' + room + ':last', String(Date.now()), Date.now()))
+    orca.log('[briefing] room #' + room + ' đã post tin onboarding')
+  }
+
   const tick = async () => {
     try {
       await consumeOwnerSlot(orca)
@@ -1488,6 +1557,12 @@ export default function activate(orca) {
         void (async () => {
           for (const r of roomSet) {
             try {
+              // HOI-43: briefing onboarding — throttle 30s/room in-memory, trigger
+              // trong lib (worker mới hired hoặc tin "briefing"), kv DB chống post lặp.
+              if (Date.now() - (lastBriefingCheckAt.get(r) || 0) >= 30_000) {
+                lastBriefingCheckAt.set(r, Date.now())
+                void briefingTick(r).catch((e) => orca.log('[briefing] lỗi room #' + r + ': ' + ((e && e.message) || e)))
+              }
               const stAu = await readAutonomySettings(orca.host, r).catch(() => null)
               if (!stAu || stAu.enabled !== true) continue
               const out = await captainReprompt.checkTick(r)

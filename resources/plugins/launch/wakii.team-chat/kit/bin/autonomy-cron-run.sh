@@ -29,6 +29,7 @@ ROOM="${AUTONOMY_CRON_ROOM:-orca}"
 MAX_EMPTY="${AUTONOMY_CRON_MAX_EMPTY:-3}"
 MAX_ATTEMPTS="${AUTONOMY_CRON_MAX_ATTEMPTS:-2}"
 CLAUDE_TIMEOUT_S="${AUTONOMY_CRON_TIMEOUT:-1200}"   # 20 phút
+LANE_TIMEOUT_MIN="${AUTONOMY_CRON_LANE_TIMEOUT:-60}"  # HOI-37: building > 60' → blocked
 USER_DATA="${ORCA_USER_DATA_PATH:-$HOME/Library/Application Support/orca-dev}"
 STORAGE="$USER_DATA/plugins-data/wakii.team-chat/storage.json"
 DB="$USER_DATA/team-chat/team-chat.db"
@@ -70,9 +71,25 @@ read_settings() {
 
 # ── tickets chưa terminal từ DB dev (read-only, busy-timeout cho khóa app) ──
 read_tickets() {
+  # HOI-34 guard (b): loại ticket đã có dispatch_id (đã claim) — check DB
+  # trước khi spawn, ticket có người nhận không bao giờ tới decideTick.
   sqlite3 "file:$DB?mode=ro" \
     "SELECT coalesce(json_group_array(json_object('id',id,'identifier',identifier,'status',status,'attempts',attempts,'created_at',created_at)),'[]')
-     FROM tickets WHERE room='$ROOM' AND status IN ('queued','planning','building','review');" 2>/dev/null || echo "[]"
+     FROM tickets WHERE room='$ROOM' AND status IN ('queued','planning','building','review')
+       AND (dispatch_id IS NULL OR dispatch_id='');" 2>/dev/null || echo "[]"
+}
+
+# ── HOI-34 guard (a): captain pane còn sống → KHÔNG spawn headless ──────────
+# Row captain trong workers DB + pane handle còn trong `orca terminal list`.
+# Query fail → coi KHÔNG live (fail-open như watchdog) — guard (b) SQL vẫn chặn.
+captain_live() {
+  # shellcheck disable=SC1091
+  [ -f "$PLUGIN_ROOT/lib/resolve-orca-bin.sh" ] && . "$PLUGIN_ROOT/lib/resolve-orca-bin.sh" >/dev/null 2>&1
+  command -v "$ORCA_BIN" >/dev/null 2>&1 || [ -x "${ORCA_BIN:-/nonexistent}" ] || return 1
+  local pane
+  pane="$(sqlite3 "file:$DB?mode=ro" "SELECT pane FROM workers WHERE room='$ROOM' AND name='captain' LIMIT 1;" 2>/dev/null | head -1)"
+  [ -n "$pane" ] || return 1
+  "$ORCA_BIN" terminal list --json 2>/dev/null | grep -q "\"handle\":\"$pane\""
 }
 
 repo_cwd() {
@@ -89,6 +106,71 @@ mark_blocked() {
 bump_attempts() {
   local id="$1" now; now="$(date +%s)"
   sqlite3 "$DB" "UPDATE tickets SET attempts=attempts+1, updated_at=$now WHERE id='$id';" 2>/dev/null
+}
+
+# ── HOI-37 slice 1: lane timeout cứng — building quá 60' → blocked + bàn giao ─
+# Idempotent: chỉ block ticket ĐANG 'building' (tick kế không tìm thấy lại).
+read_building_tickets() {
+  sqlite3 "file:$DB?mode=ro" \
+    "SELECT coalesce(json_group_array(json_object('id',id,'identifier',identifier,'status',status,'attempts',attempts,'updated_at',updated_at)),'[]')
+     FROM tickets WHERE room='$ROOM' AND status='building';" 2>/dev/null || echo "[]"
+}
+
+lane_stale_ids() {
+  node --input-type=module -e '
+    import { staleLaneIds } from "file://'"$PLUGIN_ROOT"'/lib/autonomy-lane-timeout.mjs"
+    let s = null, t = []
+    try { s = JSON.parse(process.argv[1]) } catch {}
+    try { t = JSON.parse(process.argv[2]) } catch {}
+    process.stdout.write(JSON.stringify(staleLaneIds({
+      settings: s, tickets: t,
+      timeoutMin: parseInt(process.env.AUTONOMY_CRON_LANE_TIMEOUT || "60", 10),
+    })))
+  ' "$1" "$(read_building_tickets)" 2>>"$LOG"
+}
+
+# ── HOI-44 slice 1: ping sức khỏe — kv health:lastTickAt + 1 dòng snapshot/tick ─
+record_last_tick() {
+  local ms; ms="$(date +%s)000"
+  sqlite3 "$DB" "INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES ('health:lastTickAt', '$ms', $ms);" 2>/dev/null
+}
+
+health_line() {
+  node --input-type=module -e '
+    import { healthSnapshot, healthLogLine } from "file://'"$PLUGIN_ROOT"'/kit/lib/autonomy-health.mjs"
+    import { DatabaseSync } from "node:sqlite"
+    let db = null
+    try {
+      db = new DatabaseSync(process.argv[1])
+      db.exec("PRAGMA busy_timeout=5000")
+      process.stdout.write(healthLogLine(healthSnapshot(db)))
+    } catch { process.stdout.write("sức khỏe: đọc DB fail (không chặn)") }
+    finally { try { if (db) db.close() } catch {} }
+  ' "$DB" 2>>"$LOG"
+}
+
+mark_lane_timeout() {
+  local ids="$1" now; now="$(date +%s)"
+  for id in ${ids//,/ }; do
+    sqlite3 "$DB" "UPDATE tickets SET status='blocked', last_error='lane timeout ${LANE_TIMEOUT_MIN}m (building)', attempts=attempts+1, updated_at=$now WHERE id='$id' AND status='building';" 2>/dev/null \
+      && log "mốc lane-timeout: ticket $id blocked (building > ${LANE_TIMEOUT_MIN}m)"
+  done
+}
+
+# ── HOI-41 slice 1: dependency graph — blocked tự mở khi đủ tiền nhiệm done ──
+# Gọi 1 lần mỗi tick TRƯỚC decide (sau lane-timeout).
+unblock_ready() {
+  node --input-type=module -e '
+    import { readyToUnblock } from "file://'"$PLUGIN_ROOT"'/lib/autonomy-ticket-deps.mjs"
+    import { DatabaseSync } from "node:sqlite"
+    let db = null
+    try {
+      db = new DatabaseSync(process.argv[1])
+      db.exec("PRAGMA busy_timeout=5000")
+      process.stdout.write(JSON.stringify(readyToUnblock(db)))
+    } catch { process.stdout.write("[]") }
+    finally { try { if (db) db.close() } catch {} }
+  ' "$DB" 2>>"$LOG"
 }
 
 # ── claude -p headless, timeout tự quản (macOS không có GNU timeout) ────────
@@ -122,13 +204,40 @@ run_claude() {
 tick() {
   rotate_log
   # single-instance: tick trước còn chạy (claude tới 20') → tick này bỏ qua
-  # (queue nội bộ; maxConcurrent 2 = 2 entry cron song song cũng bị lock chặn 1)
-  mkdir "$LOCK" 2>/dev/null || { log "tick bỏ qua — lock còn (tick trước đang chạy)"; return 0; }
+  # (queue nội bộ; maxConcurrent 2 = 2 entry cron song song cũng bị lock chặn 1).
+  # HOI-44: tick crash SIGKILL không chạy trap EXIT → lock mồ côi chặn mọi tick
+  # sau; lock già hơn 25' (tick dài nhất 20' + chữ ký) → coi chết, dọn + thử lại 1 lần.
+  if ! mkdir "$LOCK" 2>/dev/null; then
+    if [ -d "$LOCK" ] && [ -z "$(find "$LOCK" -maxdepth 0 -mmin -25 2>/dev/null)" ]; then
+      log "lock mồ côi (>25') → dọn + chiếm lại"
+      rmdir "$LOCK" 2>/dev/null
+      mkdir "$LOCK" 2>/dev/null || { log "tick bỏ qua — lock còn (tick trước đang chạy)"; return 0; }
+    else
+      log "tick bỏ qua — lock còn (tick trước đang chạy)"; return 0
+    fi
+  fi
   trap 'rmdir "$LOCK" 2>/dev/null' EXIT
+  # HOI-44: ping sức khỏe mỗi tick — ghi kv lastTickAt rồi log 1 dòng snapshot
+  record_last_tick
+  log "$(health_line)"
 
-  local settings tickets decision
+  local settings tickets decision stale_ids opened ident
   settings="$(read_settings)"
+  # HOI-37: lane timeout chạy TRƯỚC decide — ticket building stale phải rơi khỏi pick
+  stale_ids="$(lane_stale_ids "$settings")" || stale_ids=""
+  [ -n "$stale_ids" ] && [ "$stale_ids" != "[]" ] && mark_lane_timeout "$(node -e 'process.stdout.write(JSON.parse(process.argv[1]).join(","))' "$stale_ids")"
+  # HOI-41: mở ticket blocked đủ tiền nhiệm trước decide — pick thấy trạng thái mới
+  opened="$(unblock_ready)" || opened="[]"
+  if [ -n "$opened" ] && [ "$opened" != "[]" ]; then
+    for ident in $(node -e 'process.stdout.write(JSON.parse(process.argv[1]).join(" "))' "$opened"); do
+      log "mốc deps: ticket $ident đủ tiền nhiệm done → planning"
+    done
+  fi
   tickets="$(read_tickets)"
+  # HOI-34 guard (a): captain pane sống → decideTick không spawn (idle giữ vòng)
+  local CAPTAIN_LIVE=0
+  if captain_live; then CAPTAIN_LIVE=1; log "captain pane sống → bỏ qua spawn headless (guard HOI-34)"; fi
+  export AUTONOMY_CRON_CAPTAIN_LIVE="$CAPTAIN_LIVE"
   decision="$(node --input-type=module -e '
     import { decideTick } from "file://'"$PLUGIN_ROOT"'/lib/autonomy-cron-decide.mjs"
     let s = null, t = []
@@ -139,6 +248,7 @@ tick() {
       emptyCount: parseInt(process.env.AUTONOMY_CRON_EMPTY || "0", 10),
       maxEmpty: parseInt(process.env.AUTONOMY_CRON_MAX_EMPTY || "3", 10),
       maxAttempts: parseInt(process.env.AUTONOMY_CRON_MAX_ATTEMPTS || "2", 10),
+      captainLive: process.env.AUTONOMY_CRON_CAPTAIN_LIVE === "1",
     })
     process.stdout.write(JSON.stringify(r))
   ' "$settings" "$tickets" 2>>"$LOG")" || { log "decide fail — thoát an toàn"; return 1; }

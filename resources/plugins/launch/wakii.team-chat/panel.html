@@ -131,6 +131,12 @@
     font-size: 12px; padding: 3px 10px; cursor: pointer;
   }
   .f-opt.picked { background: #1d2b22; border-color: #2b4231; color: #cfe8d4; font-weight: 600; }
+  /* HOI-36 slice 2: gallery thumbnails — click mở #evLightbox có sẵn */
+  .g-gallery { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+  .g-thumb {
+    max-width: 140px; max-height: 96px; border-radius: 6px; border: 1px solid #3a3a42;
+    cursor: zoom-in; object-fit: cover;
+  }
   .f-send {
     background: #2f6f3f; border: 0; color: #fff; border-radius: 8px; font-size: 12px;
     padding: 4px 12px; cursor: pointer; margin-top: 2px;
@@ -304,6 +310,7 @@
   .au-bdg-building, .au-bdg-review { color:#6fbfcf; }
   .au-bdg-pr_open { color:#b79ae0; }
   .au-bdg-blocked { color:#e07a7a; }
+  .au-bdg-canceled { color:#8b8b93; text-decoration:line-through; }
   .au-bdg-done { color:#cfe8d4; background:#1d2b22; }
   .au-bdg-building::before, .au-bdg-review::before { content:''; display:inline-block; width:5px; height:5px; border-radius:50%; background:#6fbfcf; margin-right:4px; animation:au-pulse 1.4s infinite; }
   @keyframes au-pulse { 50% { opacity:.3; } }
@@ -866,6 +873,92 @@
     box.appendChild(sendB)
     msg.appendChild(box)
   }
+  // HOI-36 slice 1: tin có meta JSON nhúng {kind:'approve', ref} → chip "✅ Duyệt <ref>";
+  // bấm chip gửi tin room "<ref> ok" (bám pattern [HỎI]/[PLAN]: JSON trong text, parse lúc render).
+  function parseApproveMeta(text) {
+    if (!text) return null
+    var mm = /\{\s*"kind"\s*:\s*"approve"\s*,\s*"ref"\s*:\s*"([^"]+)"\s*\}/.exec(String(text))
+    if (!mm) return null
+    return { kind: 'approve', ref: mm[1] }
+  }
+  function approveReplyText(ref) { return String(ref) + ' ok' }
+  function appendApproveChip(msg, m) {
+    var ap = parseApproveMeta(m && m.text)
+    if (!ap) return
+    var acts = document.createElement('div'); acts.className = 'f-acts'
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'f-act ok'
+    b.textContent = '✅ Duyệt ' + ap.ref
+    b.addEventListener('click', function () {
+      b.disabled = true; b.textContent = '→ đã duyệt ✓'
+      postAs(ceoName || 'Wakii', 'owner', m.channel || 'general', approveReplyText(ap.ref))
+    })
+    acts.appendChild(b); msg.appendChild(acts)
+  }
+  // HOI-36 slice 2: widget gallery + form — cùng họ meta JSON nhúng với approve.
+  // shortcut: regex bắt tới `}` đầu tiên nên string giá trị chứa `}` sẽ không parse —
+  // hạn chế chấp nhận được cho meta do worker tự sinh; cần đầy đủ thì bỏ JSON vào slot riêng.
+  function extractWidgetMeta(text, kind) {
+    if (!text) return null
+    var re = new RegExp('\\{\\s*"kind"\\s*:\\s*"' + kind + '"\\s*,([\\s\\S]*?)\\}')
+    var mm = re.exec(String(text))
+    if (!mm) return null
+    try { var rest = JSON.parse('{' + mm[1] + '}') } catch (e) { return null }
+    rest.kind = kind
+    return rest
+  }
+  function parseGalleryMeta(text) {
+    var g = extractWidgetMeta(text, 'gallery')
+    if (!g || !Array.isArray(g.urls)) return null
+    g.urls = g.urls.filter(function (u) { return typeof u === 'string' && /^https?:\/\//i.test(u) }).slice(0, 4)
+    return g.urls.length ? g : null
+  }
+  function parseFormMeta(text) {
+    var f = extractWidgetMeta(text, 'form')
+    if (!f || typeof f.ref !== 'string' || !f.ref || !Array.isArray(f.options)) return null
+    f.options = f.options.filter(function (o) { return typeof o === 'string' && o }).slice(0, 8)
+    if (!f.options.length) return null
+    f.question = typeof f.question === 'string' ? f.question : ''
+    return f
+  }
+  function appendGalleryMeta(msg, m) {
+    var g = parseGalleryMeta(m && m.text)
+    if (!g) return
+    var box = document.createElement('div'); box.className = 'f-box g-gallery'
+    g.urls.forEach(function (u) {
+      var im = document.createElement('img')
+      im.className = 'g-thumb'; im.src = u; im.alt = 'gallery'
+      im.addEventListener('click', function () {
+        var lb = document.getElementById('evLightbox')
+        if (!lb) return
+        lb.firstChild.src = u; lb.style.display = 'flex'
+      })
+      box.appendChild(im)
+    })
+    msg.appendChild(box)
+  }
+  function formReplyText(ref, option) { return String(ref) + ' ' + String(option) }
+  function appendFormMeta(msg, m) {
+    var f = parseFormMeta(m && m.text)
+    if (!f) return
+    var box = document.createElement('div'); box.className = 'f-box'
+    var q = document.createElement('div'); q.className = 'f-q'; q.textContent = f.question || f.ref
+    box.appendChild(q)
+    var opts = document.createElement('div'); opts.className = 'f-opts'
+    var done = false
+    f.options.forEach(function (o) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'f-opt'
+      b.textContent = o
+      b.addEventListener('click', function () {
+        if (done) return
+        done = true
+        b.disabled = true
+        postAs(ceoName || 'Wakii', 'owner', m.channel || 'general', formReplyText(f.ref, o))
+      })
+      opts.appendChild(b)
+    })
+    box.appendChild(opts)
+    msg.appendChild(box)
+  }
   function appendPlanActions(msg, m, text, tag) {
     var acts = document.createElement('div'); acts.className = 'f-acts'
     var preview = text.replace(/^\[[A-Z]+\]\s*/, '').split('\n')[0].slice(0, 40)
@@ -1021,6 +1114,9 @@
       // Form tương tác: [HỎI] → chip trả lời nhanh; [PLAN]/[DESIGN]/[MINDMAP] → nút Duyệt cho Wakii
       if (m.role !== 'owner') {
         if (text.indexOf('[HỎI]') === 0) appendAskForm(msg, m)
+        else if (parseApproveMeta(text)) appendApproveChip(msg, m)
+        else if (parseGalleryMeta(text)) appendGalleryMeta(msg, m)
+        else if (parseFormMeta(text)) appendFormMeta(msg, m)
         else if (kindOf(text) === 'k-plan') appendPlanActions(msg, m, text, '[PLAN]')
         else if (kindOf(text) === 'k-design') appendPlanActions(msg, m, text, '[DESIGN]')
         else if (kindOf(text) === 'k-mindmap') appendPlanActions(msg, m, text, '[MINDMAP]')
@@ -2027,7 +2123,7 @@
   // khi field chưa có (mặc định off, không crash). ──
   function auBadgeClass(status) {
     // whitelist inline (không tham chiếu ngoài) — helper PURE, extractFn test được
-    var ok = ['queued', 'planning', 'building', 'review', 'pr_open', 'blocked', 'done']
+    var ok = ['queued', 'planning', 'building', 'review', 'pr_open', 'blocked', 'canceled', 'done']
     return 'au-bdg au-bdg-' + (ok.indexOf(status) >= 0 ? status : 'queued')
   }
   function auWorstDot(tickets) {
@@ -2095,7 +2191,7 @@
   function auDrillRows(doc, tickets) {
     var list = Array.isArray(tickets) ? tickets : []
     // whitelist inline (không tham chiếu ngoài) — helper PURE, extractFn test được
-    var okStatus = function (s) { return ['queued', 'planning', 'building', 'review', 'pr_open', 'blocked', 'done'].indexOf(s) >= 0 }
+    var okStatus = function (s) { return ['queued', 'planning', 'building', 'review', 'pr_open', 'blocked', 'canceled', 'done'].indexOf(s) >= 0 }
     return list.map(function (tk) {
       var d = tk && typeof tk === 'object' ? tk : {}
       var status = okStatus(d.status) ? d.status : 'queued'
@@ -2124,7 +2220,7 @@
   function auTicketRows(doc, tickets) {
     var list = Array.isArray(tickets) ? tickets : []
     // whitelist inline (không tham chiếu ngoài) — helper PURE, extractFn test được
-    var okStatus = function (s) { return ['queued', 'planning', 'building', 'review', 'pr_open', 'blocked', 'done'].indexOf(s) >= 0 }
+    var okStatus = function (s) { return ['queued', 'planning', 'building', 'review', 'pr_open', 'blocked', 'canceled', 'done'].indexOf(s) >= 0 }
     return list.map(function (tk) {
       var d = tk && typeof tk === 'object' ? tk : {}
       var status = okStatus(d.status) ? d.status : 'queued'

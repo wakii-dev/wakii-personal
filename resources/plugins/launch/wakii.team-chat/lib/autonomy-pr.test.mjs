@@ -11,6 +11,7 @@ import {
   promoteTicketToPr,
   blockTicketForPr,
   buildPrCommentText,
+  buildMergeAuditText,
   pollPrStates,
 } from './autonomy-pr.mjs'
 
@@ -99,6 +100,26 @@ describe('buildPrCommentText — comment issue nguồn (adapter seam slice 6)', 
     expect(txt).toContain('WAK-101')
     expect(txt).toContain('https://github.com/x/pull/9')
     expect(txt).toMatch(/KHÔNG auto-merge/i)
+  })
+})
+
+describe('buildMergeAuditText — audit trail merge (HOI-45 phần 2)', () => {
+  it('1 dòng đủ 4 trường: instance, PR, tests, timestamp ISO', () => {
+    const txt = buildMergeAuditText(TICKET, {
+      instance: 'orca-dev', ci: 'CI 12 pass / 0 fail / 0 pending',
+      prUrl: 'https://github.com/x/pull/9', ts: 1794800000000,
+    })
+    expect(txt).toContain('orca-dev merged https://github.com/x/pull/9')
+    expect(txt).toContain('tests: CI 12 pass / 0 fail / 0 pending')
+    expect(txt).toContain(new Date(1794800000000).toISOString())
+    expect(txt).toContain('WAK-101')
+    expect(txt.split('\n').length).toBe(1)
+  })
+
+  it('thiếu instance/ci → fallback rõ ràng, KHÔNG crash', () => {
+    const txt = buildMergeAuditText({ ...TICKET, prUrl: 'https://github.com/x/pull/9' }, {})
+    expect(txt).toContain('unknown-instance merged')
+    expect(txt).toContain('tests: không thu được')
   })
 })
 
