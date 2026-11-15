@@ -1015,7 +1015,12 @@ $(printf '%s' "$CARD_LINES" | sed 's/^/- /')"
         BRIEF_OK=0; BRIEF_TRY=0
         for BRIEF_TRY in 1 2 3; do
           [ "$BRIEF_TRY" -gt 1 ] && sleep 3
-          if "$ORCA" terminal send --terminal "$SPLIT_PANE" --text "$BRIEF" --enter >/dev/null 2>&1; then BRIEF_OK=1; break; fi
+          if "$ORCA" terminal send --terminal "$SPLIT_PANE" --text "$BRIEF" --enter >/dev/null 2>&1; then
+            # CEO 15/11 (HOI-57 added-scope): Enter submit ngay sau text — --enter
+            # của lần send có thể rơi khi TUI vừa paint; no-op nếu đã submit.
+            "$ORCA" terminal send --terminal "$SPLIT_PANE" --enter >/dev/null 2>&1 || true
+            BRIEF_OK=1; break
+          fi
         done
         if [ "$BRIEF_OK" -eq 1 ]; then
           # send exit 0 chưa đủ — verify needle trong output pane (CEO 12/11)
@@ -1024,6 +1029,7 @@ $(printf '%s' "$CARD_LINES" | sed 's/^/- /')"
         if [ "$BRIEF_OK" -eq 1 ] && [ -n "$SPEC_NOTE" ]; then
           sleep 2  # tránh đè tin brief đang paint
           if "$ORCA" terminal send --terminal "$SPLIT_PANE" --text "$SPEC_NOTE" --enter >/dev/null 2>&1; then
+            "$ORCA" terminal send --terminal "$SPLIT_PANE" --enter >/dev/null 2>&1 || true # HOI-57: Enter follow-up
             verify_delivered "$SPLIT_PANE" "$(printf '%s' "$SPEC_NOTE" | cut -c1-10)" || true
           fi
         fi

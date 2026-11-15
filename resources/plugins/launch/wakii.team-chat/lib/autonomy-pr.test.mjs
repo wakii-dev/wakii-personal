@@ -288,3 +288,67 @@ describe('DoD S6 — KHÔNG auto-merge', () => {
     expect(src).not.toMatch(/pr\.merge|mergePr|autoMerge/i)
   })
 })
+
+// HOI-57 seam 1 — pollPrStates mở rộng: ticket blocked có pr_url + PR MERGED
+// → done (cạnh blocked>done qua dod.prMerged). Chưa merged → giữ blocked.
+const ticketBlockedWithPr = (db, issueId, identifier, { withPr = true } = {}) => {
+  const t = insertTicket(db, { ...TICKET, issueId, identifier, title: identifier })
+  transitionTicket(db, t.id, 'planning')
+  transitionTicket(db, t.id, 'building')
+  transitionTicket(db, t.id, 'review')
+  promoteTicketToPr(db, t.id, { prUrl: 'https://github.com/x/pull/' + identifier, prState: 'open' })
+  if (!withPr) db.prepare('UPDATE tickets SET pr_url = NULL WHERE id = ?').run(t.id)
+  transitionTicket(db, t.id, 'blocked', { lastError: 'CI đỏ' })
+  return getTicket(db, t.id)
+}
+
+describe('HOI-57 seam 1 — pollPrStates: blocked + PR merged → done', () => {
+  it('blocked + pr_url + viewPr merged → done, prState merged, out.merged chứa', async () => {
+    const db = mkDb()
+    const t = ticketBlockedWithPr(db, 'i-s1-1', 'S1-A')
+    const out = await pollPrStates(db, 'orca', { viewPr: async () => 'merged', log: () => {} })
+    expect(getTicket(db, t.id).status).toBe('done')
+    expect(getTicket(db, t.id).prState).toBe('merged')
+    expect(out.merged.map((x) => x.id)).toEqual([t.id])
+  })
+
+  it('blocked + pr_url + viewPr open → vẫn blocked', async () => {
+    const db = mkDb()
+    const t = ticketBlockedWithPr(db, 'i-s1-2', 'S1-B')
+    await pollPrStates(db, 'orca', { viewPr: async () => 'open', log: () => {} })
+    expect(getTicket(db, t.id).status).toBe('blocked')
+  })
+
+  it('blocked KHÔNG pr_url → không gọi viewPr, giữ blocked', async () => {
+    const db = mkDb()
+    const t = ticketBlockedWithPr(db, 'i-s1-3', 'S1-C', { withPr: false })
+    let calls = 0
+    await pollPrStates(db, 'orca', { viewPr: async () => { calls++; return 'merged' }, log: () => {} })
+    expect(calls).toBe(0)
+    expect(getTicket(db, t.id).status).toBe('blocked')
+  })
+
+  it('blockIdempotent: blocked đã merged → done chạy 1 lần, tick sau không đụng lại', async () => {
+    const db = mkDb()
+    const t = ticketBlockedWithPr(db, 'i-s1-4', 'S1-D')
+    await pollPrStates(db, 'orca', { viewPr: async () => 'merged', log: () => {} })
+    expect(getTicket(db, t.id).status).toBe('done')
+    // tick 2: done không còn trong query blocked/pr_open — idempotent
+    const out = await pollPrStates(db, 'orca', { viewPr: async () => 'merged', log: () => {} })
+    expect(out.merged).toHaveLength(0)
+  })
+
+  it('announce seam: flip blocked→done đăng 1 tin room', async () => {
+    const db = mkDb()
+    const t = ticketBlockedWithPr(db, 'i-s1-5', 'S1-E')
+    const announced = []
+    await pollPrStates(db, 'orca', {
+      viewPr: async () => 'merged',
+      announce: async (room, text) => announced.push({ room, text }),
+      log: () => {},
+    })
+    expect(announced).toHaveLength(1)
+    expect(announced[0].room).toBe('orca')
+    expect(announced[0].text).toContain('S1-E')
+  })
+})

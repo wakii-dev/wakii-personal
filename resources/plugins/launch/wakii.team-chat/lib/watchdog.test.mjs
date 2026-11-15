@@ -877,3 +877,123 @@ describe('TASK C — warn 2 mức + wake delivery', () => {
     expect(h.calls.wakes).toHaveLength(0)
   })
 })
+
+// HOI-57 seam 3 — lane detection: ≥2 captain live cùng room → ⚠️ 1 lần/cặp
+// (kv-claim), TTL 24h theo hired_at (captain hire >24h → bỏ qua, không oan).
+describe('HOI-57 seam 3 — lane captain khác đang trực', () => {
+  const captains = (a = {}, b = {}) => [
+    { pane: 'term_capA', name: 'captain', dispatch: '', hiredAt: T0, ...a },
+    { pane: 'term_capB', name: 'captain', dispatch: '', hiredAt: T0, ...b },
+  ]
+
+  it('2 captain live cùng room → 1 tin ⚠️ lane captain khác đang trực', async () => {
+    const h = makeHarness({
+      workers: captains(),
+      live: new Set(['term_capA', 'term_capB']),
+      smithMsgAt: 0, roomMsgAt: 0,
+    })
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBeGreaterThanOrEqual(1)
+    const lane = h.calls.warns.filter((w) => w.text.includes('lane captain khác đang trực'))
+    expect(lane).toHaveLength(1)
+    expect(lane[0].text).toContain('captain @ term_capA')
+    expect(lane[0].text).toContain('captain @ term_capB')
+    expect(lane[0].text).toContain('absorb hay nhượng quyền')
+  })
+
+  it('tick kế cùng cặp → không lặp tin (kv-claim 1 lần/cặp)', async () => {
+    const h = makeHarness({
+      workers: captains(),
+      live: new Set(['term_capA', 'term_capB']),
+      smithMsgAt: 0, roomMsgAt: 0,
+    })
+    await h.wd.checkTick('orca')
+    h.advance(2 * MIN)
+    const out2 = await h.wd.checkTick('orca')
+    const lane = h.calls.warns.filter((w) => w.text.includes('lane captain khác đang trực'))
+    expect(lane).toHaveLength(1)
+    expect(out2.warned).toBe(0)
+  })
+
+  it('1 captain duy nhất → không warn', async () => {
+    const h = makeHarness({
+      workers: [captains()[0]],
+      live: new Set(['term_capA']),
+      smithMsgAt: 0, roomMsgAt: 0,
+    })
+    const out = await h.wd.checkTick('orca')
+    expect(h.calls.warns.filter((w) => w.text.includes('lane captain'))).toHaveLength(0)
+    expect(out.warned).toBe(0)
+  })
+
+  it('TTL 24h: captain hire cũ hơn 24h → không warn oan', async () => {
+    const h = makeHarness({
+      workers: captains({ hiredAt: T0 - 25 * 60 * MIN }, { hiredAt: T0 - 30 * 60 * MIN }),
+      live: new Set(['term_capA', 'term_capB']),
+      smithMsgAt: 0, roomMsgAt: 0,
+    })
+    await h.wd.checkTick('orca')
+    expect(h.calls.warns.filter((w) => w.text.includes('lane captain'))).toHaveLength(0)
+    // out.warned có thể >0 từ rule (a) STUCK (captain hire cũ = baseline cũ) —
+    // seam 3 chỉ assert KHÔNG có tin lane-captain.
+  })
+
+  it('1 trong 2 pane chết → không warn', async () => {
+    const h = makeHarness({
+      workers: captains(),
+      live: new Set(['term_capA']),
+      smithMsgAt: 0, roomMsgAt: 0,
+    })
+    const out = await h.wd.checkTick('orca')
+    expect(h.calls.warns.filter((w) => w.text.includes('lane captain'))).toHaveLength(0)
+    expect(out.warned).toBe(0)
+  })
+
+  it('cặp pane đổi (captain mới hire) → claim key mới theo cặp, warn lại được', async () => {
+    const workers = captains({ hiredAt: T0 }, { hiredAt: T0 + 30 * MIN })
+    const live = new Set(['term_capA', 'term_capB'])
+    const h = makeHarness({ workers, live, smithMsgAt: 0, roomMsgAt: 0 })
+    await h.wd.checkTick('orca')
+    expect(h.calls.warns.filter((w) => w.text.includes('lane captain'))).toHaveLength(1)
+    // captain C mới hire — cặp A+C là key mới → warn lần 2 được
+    workers.push({ pane: 'term_capC', name: 'captain', dispatch: '', hiredAt: T0 + 60 * MIN })
+    workers.splice(1, 1) // B rời room
+    live.delete('term_capB')
+    live.add('term_capC')
+    await h.wd.checkTick('orca')
+    const lane = h.calls.warns.filter((w) => w.text.includes('lane captain'))
+    expect(lane).toHaveLength(2)
+    expect(lane[1].text).toContain('term_capC')
+  })
+})
+
+// P1 review — claim key kèm mốc hire: captain respawn CÙNG pane (hired_at mới)
+// → key mới, race tái diễn vẫn warn lại được.
+describe('HOI-57 seam 3 P1 — respawn cùng pane tạo key hire mới', () => {
+  const captains = (a = {}, b = {}) => [
+    { pane: 'term_capA', name: 'captain', dispatch: '', hiredAt: T0, ...a },
+    { pane: 'term_capB', name: 'captain', dispatch: '', hiredAt: T0, ...b },
+  ]
+  it('cặp pane giữ nguyên + hired_at mới hơn → warn lần 2', async () => {
+    const workers = captains() // A+B hire T0
+    const h = makeHarness({ workers, live: new Set(['term_capA', 'term_capB']), smithMsgAt: 0, roomMsgAt: 0 })
+    await h.wd.checkTick('orca')
+    expect(h.calls.warns.filter((w) => w.text.includes('lane captain'))).toHaveLength(1)
+    // captain respawn cùng pane — hired_at upsert mới hơn, pane không đổi
+    h.advance(10 * MIN)
+    workers[0] = { pane: 'term_capA', name: 'captain', dispatch: '', hiredAt: T0 + 10 * MIN }
+    workers[1] = { pane: 'term_capB', name: 'captain', dispatch: '', hiredAt: T0 + 10 * MIN }
+    await h.wd.checkTick('orca')
+    const lane = h.calls.warns.filter((w) => w.text.includes('lane captain'))
+    expect(lane).toHaveLength(2)
+  })
+
+  it('cùng pane + cùng hired_at (không respawn) → vẫn chỉ 1 lần', async () => {
+    const workers = captains()
+    const h = makeHarness({ workers, live: new Set(['term_capA', 'term_capB']), smithMsgAt: 0, roomMsgAt: 0 })
+    await h.wd.checkTick('orca')
+    h.advance(10 * MIN)
+    await h.wd.checkTick('orca')
+    expect(h.calls.warns.filter((w) => w.text.includes('lane captain'))).toHaveLength(1)
+  })
+})

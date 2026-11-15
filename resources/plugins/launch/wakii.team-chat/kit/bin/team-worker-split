@@ -179,6 +179,19 @@ wait_agent_ready() { # $1=pane $2=orca_bin $3=regex TUI → 0 khi sẵn sàng, 1
 }
 
 if ! wait_agent_ready "$PANE" "$ORCA" "$P_TUI"; then echo "⚠ agent chưa lên 60s — brief có thể trượt" >&2; fi
-"$ORCA" terminal send --terminal "$PANE" --text "Bạn là $NAME — worker trong room #${ROOM} (Wakii team). Worktree: $WT. HỢP ĐỒNG: ${CL}/agents/captain.md mục Team Contract + Templates: ${CL}/skills/team-workflow/TEMPLATES.md. Nói chuyện qua chat: ${CL}/bin/team-chat send \"...\" (KHÔNG --from — tên theo pane). Có plan-gate: post [PLAN] trước khi ghi file: team-chat plan \"...\". Sau [PLAN] KHÔNG end turn — chờ duyệt TRONG turn: timeout 2700 bash -c 'until ${CL}/bin/team-chat read --last 5 --channel ${ROOM} 2>/dev/null | grep -q \"RECEIPT gate CLOSED\"; do sleep 60; done' (poll 60s, thoát ngay khi thấy gate CLOSED). DONE: team-chat done --did --test --evidence. KHÔNG commit. Xác nhận 1 tin rồi nhận lệnh." --enter --json > /dev/null 2>&1 \
-  && echo "→ brief đã gửi"
+# CEO 15/11 (HOI-57 added-scope): paste prompt phải có Enter submit NGAY SAU +
+# delivery confirm đọc lại tail pane kiểm prompt đã tiêu thụ (không còn text
+# kẹt). --enter của lần send có thể rơi khi TUI vừa paint xong → Enter follow-up
+# (no-op nếu đã submit) + verify needle 3 vòng.
+BRIEF_TXT="Bạn là $NAME — worker trong room #${ROOM} (Wakii team). Worktree: $WT. HỢP ĐỒNG: ${CL}/agents/captain.md mục Team Contract + Templates: ${CL}/skills/team-workflow/TEMPLATES.md. Nói chuyện qua chat: ${CL}/bin/team-chat send \"...\" (KHÔNG --from — tên theo pane). Có plan-gate: post [PLAN] trước khi ghi file: team-chat plan \"...\". Sau [PLAN] KHÔNG end turn — chờ duyệt TRONG turn: timeout 2700 bash -c 'until ${CL}/bin/team-chat read --last 5 --channel ${ROOM} 2>/dev/null | grep -q \"RECEIPT gate CLOSED\"; do sleep 60; done' (poll 60s, thoát ngay khi thấy gate CLOSED). DONE: team-chat done --did --test --evidence. KHÔNG commit. Xác nhận 1 tin rồi nhận lệnh."
+"$ORCA" terminal send --terminal "$PANE" --text "$BRIEF_TXT" --enter --json > /dev/null 2>&1 \
+  || echo "⚠ gửi brief fail (exit != 0)" >&2
+"$ORCA" terminal send --terminal "$PANE" --enter --json >/dev/null 2>&1 || true
+BRIEF_OK=0
+for _i in 1 2 3; do
+  [ "$_i" -gt 1 ] && sleep 3
+  if "$ORCA" terminal read --terminal "$PANE" --limit 40 2>/dev/null | grep -qF -- "$(printf '%s' "$BRIEF_TXT" | cut -c1-10)"; then BRIEF_OK=1; break; fi
+done
+[ "$BRIEF_OK" -eq 1 ] && echo "→ brief đã gửi + xác nhận tiêu thụ trong pane" \
+  || echo "⚠ brief KHÔNG xác nhận trong pane sau 3 vòng — text có thể kẹt, kiểm tra pane gửi tay" >&2
 echo "team-worker-split XONG: $NAME = $PANE (pane split, room #$ROOM, ghế $SEATNO/6)"

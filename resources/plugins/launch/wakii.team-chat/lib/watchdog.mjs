@@ -157,8 +157,32 @@ export function createWatchdog({
       let live = null
       try { live = await livePanes() } catch (e) { log('room #' + room + ' livePanes lỗi: ' + ((e && e.message) || e)) }
       const liveSet = live && typeof live.has === 'function' ? live : new Set(live || [])
+      let workers = null
       if (liveSet.size > 0) {
-        const workers = await listWorkers(room)
+        workers = await listWorkers(room)
+        // Rule (g) — HOI-57 seam 3 lane detection: ≥2 captain live cùng room =
+        // 2 lane tranh đua → ⚠️ 1 lần/24h/cặp (kv-claim theo cặp pane). TTL 24h
+        // theo hired_at: captain hire cũ hơn 24h = row REG stale, bỏ qua (không
+        // oan). hired_at thiếu (nguồn orchestration fallback) → pane live thật,
+        // vẫn tính. Warn class thường — chỉ post, KHÔNG wake.
+        const captainsLive = (workers || []).filter((w) => w && w.name === 'captain' && liveSet.has(w.pane)
+          && !(Number.isFinite(Number(w.hiredAt)) && now() - Number(w.hiredAt) >= 24 * 60 * MIN))
+        for (let i = 0; i < captainsLive.length; i++) {
+          for (let j = i + 1; j < captainsLive.length; j++) {
+            const a = captainsLive[i]
+            const b = captainsLive[j]
+            const pair = [String(a.pane), String(b.pane)].sort().join('.')
+            // P1 review: mốc hire mới nhất của cặp vào key — captain respawn
+            // CÙNG pane (upsert hired_at mới) tạo key mới → race tái diễn vẫn
+            // warn lại được (claim per cặp-pane vĩnh viễn = mù với respawn).
+            const hireMark = Math.max(Number(a.hiredAt) || 0, Number(b.hiredAt) || 0)
+            const key = 'autonomy.watchdog.' + room + '.lanecaptain.' + pair + '.' + hireMark
+            if (!(await kvClaim(key, now()))) continue
+            await warn(room, '⚠️ lane captain khác đang trực (' + a.name + ' @ ' + a.pane + ' + ' + b.name + ' @ ' + b.pane + ') — xác nhận absorb hay nhượng quyền')
+            out.warned++
+            log('room #' + room + ' watchdog LANE-CAPTAIN ' + a.pane + ' + ' + b.pane)
+          }
+        }
         const tickets = await listDispatchTickets(room)
         const ticketOf = new Map(tickets.map((t) => [t.dispatch, t.identifier]))
         for (const w of workers) {
