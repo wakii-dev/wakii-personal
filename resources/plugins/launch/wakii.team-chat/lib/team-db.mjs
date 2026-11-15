@@ -638,6 +638,100 @@ export function upsertWorker(db, w) {
       w.task ?? null, w.run ?? null, w.dispatch ?? null, w.hired_at ?? Date.now())
 }
 
+// ── HOI-58 — registration pane khoá theo room GỐC (CEO 15/11: select worktree
+// trong panel làm registration captain flip room sau restart; DB workers có
+// 2 row captain lệch). Live row = ended_at IS NULL + hired_at <24h tuổi.
+
+function workerRowOf(db, pane) {
+  return db.prepare('SELECT * FROM workers WHERE pane = ?').get(pane) ?? null
+}
+
+// Row theo pane, match prefix 2 chiều (parity paneMatches — REG key có thể
+// dạng ngắn so handle full UUID) giữa các row LIVE.
+function liveRowsForPane(db, pane, { ttlMs = 24 * 60 * 60_000, nowMs = Date.now() } = {}) {
+  // Chỉ row CAPTAIN — đăng ký khoá room là của captain; row worker cùng tiền tố
+  // pane không được chặn adopt/guard.
+  const rows = db.prepare("SELECT * FROM workers WHERE ended_at IS NULL AND name = 'captain' AND hired_at > ?").all(nowMs - ttlMs)
+  return rows.filter((r) => {
+    const a = String(r.pane || '')
+    const b = String(pane || '')
+    return Boolean(a && b) && (a === b || a.startsWith(b) || b.startsWith(a))
+  })
+}
+
+// Row live hiện tại của pane (room gốc khi có nhiều row — row hired cũ nhất).
+export function liveRegistrationOf(db, pane, opts = {}) {
+  const rows = liveRowsForPane(db, pane, opts).sort((x, y) => (x.hired_at || 0) - (y.hired_at || 0))
+  return rows[0] ?? null
+}
+
+// Guard adopt/re-register: pane live trực room khác → chặn (khoá room gốc).
+export function guardPaneRoomFlip(db, pane, newRoom, opts = {}) {
+  const row = liveRegistrationOf(db, pane, opts)
+  if (row && (row.room || 'general') !== String(newRoom)) return { ok: false, currentRoom: row.room || 'general' }
+  return { ok: true, currentRoom: row ? (row.room || 'general') : null }
+}
+
+// Upsert row captain CÓ guard: pane live trực room khác → KHÔNG flip (trả
+// {ok:false, currentRoom}); cùng room / chưa có row / row ended / stale quá
+// 24h → upsert (respawn same pane xoá ended_at + refresh hired_at). Sau upsert
+// dọn row ma: row captain live KHÁC của cùng pane (pane-key lệch) → end.
+export function upsertCaptainRow(db, pane, room, worktree, { nowMs = Date.now() } = {}) {
+  const g = guardPaneRoomFlip(db, pane, room, { nowMs })
+  if (!g.ok) return { ok: false, currentRoom: g.currentRoom }
+  db.prepare(`INSERT INTO workers (pane, name, room, provider, worktree, hired_at)
+    VALUES (?, 'captain', ?, 'claude', ?, ?)
+    ON CONFLICT(pane) DO UPDATE SET name = 'captain', room = excluded.room,
+      worktree = excluded.worktree, hired_at = excluded.hired_at, ended_at = NULL`)
+    .run(pane, room, worktree || '', nowMs)
+  // Dọn row ma cùng pane (pane-key lệch không khớp ON CONFLICT): row live khác
+  // pane-key này → end (giữ row vừa upsert).
+  const b = String(pane || '')
+  for (const r of liveRowsForPane(db, pane, { nowMs })) {
+    if (String(r.pane) !== b && r.name === 'captain' && r.room !== String(room)) {
+      db.prepare('UPDATE workers SET ended_at = ? WHERE pane = ?').run(nowMs, r.pane)
+    }
+  }
+  return { ok: true }
+}
+
+// Release 🔓 room: end mọi row captain LIVE của room — lối thoát của guard
+// flip (CEO release room cũ rồi mới adopt pane sang room khác được). KHÔNG
+// xoá dữ liệu, chỉ end; trả số row end.
+export function releaseCaptainRows(db, room, { nowMs = Date.now() } = {}) {
+  const r = db.prepare("UPDATE workers SET ended_at = ? WHERE name = 'captain' AND room = ? AND ended_at IS NULL").run(nowMs, room)
+  return r.changes
+}
+
+// Dọn row ma captain: pane có ≥2 row captain live (pane-key có thể lệch —
+// short handle vs full UUID, match prefix 2 chiều như paneMatches) → giữ row
+// hired CŨ NHẤT (room gốc — registration đầu tiên), end còn lại. Trả số row end.
+export function cleanupGhostCaptainRows(db, { nowMs = Date.now(), ttlMs = 24 * 60 * 60_000 } = {}) {
+  const rows = db.prepare("SELECT pane, name, room, hired_at FROM workers WHERE name = 'captain' AND ended_at IS NULL AND hired_at > ?")
+    .all(nowMs - ttlMs)
+  const sorted = rows
+    .filter((r) => String(r.pane || ''))
+    .sort((x, y) => (x.hired_at || 0) - (y.hired_at || 0))
+  const keptPanes = [] // đại diện mỗi cụm pane đã giữ (row cũ nhất)
+  let ended = 0
+  for (const r of sorted) {
+    const p = String(r.pane)
+    const dup = keptPanes.some((k) => k === p || k.startsWith(p) || p.startsWith(k))
+    if (dup) {
+      db.prepare('UPDATE workers SET ended_at = ? WHERE pane = ?').run(nowMs, r.pane)
+      ended++
+      continue
+    }
+    keptPanes.push(p)
+  }
+  return ended
+}
+
+// Row worker theo pane (exact) — test + caller debug.
+export function getWorkerRow(db, pane) {
+  return workerRowOf(db, pane)
+}
+
 // Thứ tự thật theo id (ts có thể trùng ms) — trả cũ→mới.
 export function tailMessages(db, room, n = 20) {
   return db.prepare('SELECT * FROM messages WHERE room = ? ORDER BY id DESC LIMIT ?')

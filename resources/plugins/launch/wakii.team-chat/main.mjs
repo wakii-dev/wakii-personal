@@ -27,7 +27,8 @@ import { parseMindmap } from './kit/lib/mindmap-parse.mjs'
 import { createRegistry } from './lib/registry.mjs'
 import { withTeamDb, withTeamDbVal, loadRoomsDb, saveRoomsDb, loadWorkersDb, saveWorkersDb, deleteRoomMessages, ensureRoom, insertMessage, setTeamDbLogger, defaultDbPath, insertTicket, listActiveTickets, listQueuedUnclaimedTickets, stopActiveTickets, claimTicketNotified, claimRoomPolicyPosted, claimTicketStateNotified, listTicketsByStates, recentPollMessages, searchMessages, claimRewakeBatch,
   savePendingAnnounce, listPendingAnnounces, clearPendingAnnounce, archiveDoneTickets,
-  bumpCronRespawn, readCronRespawnAt } from './lib/team-db.mjs'
+  bumpCronRespawn, readCronRespawnAt,
+  guardPaneRoomFlip, upsertCaptainRow, cleanupGhostCaptainRows, releaseCaptainRows } from './lib/team-db.mjs'
 import { createWake, captainSpawnEnv } from './lib/wake.mjs'
 import { buildSessionReport, maybePostSessionReport } from './lib/session-report.mjs' // HOI-53 mục 3
 import { selectSweepRooms, sweepWorktrees } from './lib/worktree-sweep.mjs' // HOI-53 mục 1
@@ -1138,10 +1139,11 @@ export default function activate(orca) {
       })
       return n
     },
+    // HOI-58 — upsert captain row CÓ guard flip: pane live trực room khác →
+    // không flip (lib trả {ok:false}), chỉ respawn same room/stale mới đụng.
     putCaptainRow: (pane, room, worktree) => withTeamDb((db) => {
-      db.prepare("INSERT INTO workers (pane, name, room, provider, worktree, hired_at) VALUES (?, 'captain', ?, 'claude', ?, ?) " +
-        'ON CONFLICT(pane) DO UPDATE SET name = \'captain\', room = excluded.room, worktree = excluded.worktree, hired_at = excluded.hired_at, ended_at = NULL')
-        .run(pane, room, worktree || '', Date.now())
+      const r = upsertCaptainRow(db, pane, room, worktree)
+      if (!r.ok) orca.log('[respawn] chặn flip captain ' + pane + ': #' + r.currentRoom + ' → #' + room + ' (khoá room gốc)')
     }),
     spawnResume: (room, cwd, sessionId) => spawnResumeCaptain(room, cwd, sessionId),
     // Fallback path cũ: wakeCaptainFor (worktree → team-captain-spawn bin tự
@@ -1452,15 +1454,30 @@ export default function activate(orca) {
                   const rooms = await loadRooms()
                   wt = (rooms[room] && rooms[room].worktree) || ''
                 } catch { /* rooms DB chưa có */ }
-                reg[ccReq.pane] = { name: 'captain', worktree: wt, task: '', run: '', repo: 'team', room, at: Date.now() }
-                note = '🤝 Captain mới #' + room + ': ' + ccReq.pane + (wt ? ' — worktree ' + wt : '')
-                // GỬI BRIEF vào terminal (Wakii bug 3/11: adopt chỉ đăng ký mà
-                // không phân vai — terminal không biết mình là captain)
-                const orcaBin2 = process.env.ORCA_BIN || 'orca'
-                const cl = claudeRoot()
-                const brief = 'Bạn được Wakii chỉ định làm CAPTAIN trực room #' + room + ' của Wakii team. HỢP ĐỒNG ĐẦY ĐỦ: ' + cl + '/agents/captain.md — đọc NGAY (CHAT STYLE · PHÂN CÔNG cứng · Verify-first · Cleanup-on-done · Commit hygiene cấm trailer AI · HEARTBEAT · DISPATCH=CÓ CHỨNG CỨ · JOURNAL · BẢN GHẾ 6 chỗ). Mọi trả lời PHẢI kèm --channel ' + room + '. Điều phối: ' + cl + '/bin/team-orch (feature-open/worker-start/gate-resolve/cleanup). Ngữ cảnh: ' + cl + '/bin/team-chat read --last 15 --channel ' + room + '. Journal: ' + cl + '/chat/notes/' + room + '.md. Worktree: ' + wt + '. Xác nhận bằng 1 tin team-chat (CHAT STYLE, vào room #' + room + ') rồi nằm chờ lệnh Wakii.'
-                execFileCb(orcaBin2, ['terminal', 'send', '--terminal', ccReq.pane, '--text', brief, '--enter'], { timeout: 15000, env: orcaCliEnv() }, () => {})
+                // HOI-58 — registration pane khoá room gốc: pane live trực room
+                // khác → TỪ CHỐI adopt (không flip room, không đụng REG); CEO
+                // release 🔓 room cũ trước.
+                let flip = { ok: true }
+                try { flip = withTeamDbVal((db) => guardPaneRoomFlip(db, ccReq.pane, room), { ok: true }) }
+                catch (e) { orca.log('[adopt] guard lỗi: ' + ((e && e.message) || e)) }
+                if (!flip.ok) {
+                  note = '⛔ Adopt từ chối: ' + ccReq.pane + ' đang trực #' + flip.currentRoom + ' (registration live) — release 🔓 room #' + flip.currentRoom + ' trước khi adopt sang #' + room + '.'
+                  orca.log('[adopt] chặn flip room ' + ccReq.pane + ': #' + flip.currentRoom + ' → #' + room)
+                } else {
+                  reg[ccReq.pane] = { name: 'captain', worktree: wt, task: '', run: '', repo: 'team', room, at: Date.now() }
+                  note = '🤝 Captain mới #' + room + ': ' + ccReq.pane + (wt ? ' — worktree ' + wt : '')
+                  // GỬI BRIEF vào terminal (Wakii bug 3/11: adopt chỉ đăng ký mà
+                  // không phân vai — terminal không biết mình là captain)
+                  const orcaBin2 = process.env.ORCA_BIN || 'orca'
+                  const cl = claudeRoot()
+                  const brief = 'Bạn được Wakii chỉ định làm CAPTAIN trực room #' + room + ' của Wakii team. HỢP ĐỒNG ĐẦY ĐỦ: ' + cl + '/agents/captain.md — đọc NGAY (CHAT STYLE · PHÂN CÔNG cứng · Verify-first · Cleanup-on-done · Commit hygiene cấm trailer AI · HEARTBEAT · DISPATCH=CÓ CHỨNG CỨ · JOURNAL · BẢN GHẾ 6 chỗ). Mọi trả lời PHẢI kèm --channel ' + room + '. Điều phối: ' + cl + '/bin/team-orch (feature-open/worker-start/gate-resolve/cleanup). Ngữ cảnh: ' + cl + '/bin/team-chat read --last 15 --channel ' + room + '. Journal: ' + cl + '/chat/notes/' + room + '.md. Worktree: ' + wt + '. Xác nhận bằng 1 tin team-chat (CHAT STYLE, vào room #' + room + ') rồi nằm chờ lệnh Wakii.'
+                  execFileCb(orcaBin2, ['terminal', 'send', '--terminal', ccReq.pane, '--text', brief, '--enter'], { timeout: 15000, env: orcaCliEnv() }, () => {})
+                }
               } else {
+                // HOI-58 — release 🔓 phải end row DB captain của room (lối thoát
+                // của guard flip): không thì pane bị khoá room cũ đến 24h.
+                try { withTeamDb((db) => releaseCaptainRows(db, room)) }
+                catch (e) { orca.log('[release] end row captain lỗi: ' + ((e && e.message) || e)) }
                 note = '🔓 Released Captain #' + room + ' — bấm 🔔 hoặc gửi tin để tự đánh thức.'
               }
               await saveReg(reg)
@@ -1757,6 +1774,10 @@ export default function activate(orca) {
       void publishWorkers()
       void publishMindmaps().catch(() => {})
       void watchWorkers().catch((e) => orca.log('[watchdog] lỗi tick: ' + ((e && e.message) || e)))
+      // HOI-58 — dọn row ma captain (pane có ≥2 row live lệch key/room: giữ row
+      // hired cũ nhất = room gốc, end còn lại). SQL 1 query — mỗi tick là rẻ.
+      try { withTeamDb((db) => cleanupGhostCaptainRows(db)) }
+      catch (e) { orca.log('[reg] cleanup row ma lỗi: ' + ((e && e.message) || e)) }
       // Spawn fail KHÔNG được giết tick (publish slots cùng tick phải vẫn chạy) —
       // captainSupervisor có try/catch trong; catch ngoài chỉ log thay vì nuốt câm.
       void captainSupervisor().catch((e) => orca.log('[captain-supervisor] lỗi tick: ' + ((e && e.message) || e)))
