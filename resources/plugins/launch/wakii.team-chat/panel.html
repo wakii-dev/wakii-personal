@@ -131,6 +131,12 @@
     font-size: 12px; padding: 3px 10px; cursor: pointer;
   }
   .f-opt.picked { background: #1d2b22; border-color: #2b4231; color: #cfe8d4; font-weight: 600; }
+  /* HOI-36 slice 2: gallery thumbnails — click mở #evLightbox có sẵn */
+  .g-gallery { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+  .g-thumb {
+    max-width: 140px; max-height: 96px; border-radius: 6px; border: 1px solid #3a3a42;
+    cursor: zoom-in; object-fit: cover;
+  }
   .f-send {
     background: #2f6f3f; border: 0; color: #fff; border-radius: 8px; font-size: 12px;
     padding: 4px 12px; cursor: pointer; margin-top: 2px;
@@ -888,6 +894,71 @@
     })
     acts.appendChild(b); msg.appendChild(acts)
   }
+  // HOI-36 slice 2: widget gallery + form — cùng họ meta JSON nhúng với approve.
+  // shortcut: regex bắt tới `}` đầu tiên nên string giá trị chứa `}` sẽ không parse —
+  // hạn chế chấp nhận được cho meta do worker tự sinh; cần đầy đủ thì bỏ JSON vào slot riêng.
+  function extractWidgetMeta(text, kind) {
+    if (!text) return null
+    var re = new RegExp('\\{\\s*"kind"\\s*:\\s*"' + kind + '"\\s*,([\\s\\S]*?)\\}')
+    var mm = re.exec(String(text))
+    if (!mm) return null
+    try { var rest = JSON.parse('{' + mm[1] + '}') } catch (e) { return null }
+    rest.kind = kind
+    return rest
+  }
+  function parseGalleryMeta(text) {
+    var g = extractWidgetMeta(text, 'gallery')
+    if (!g || !Array.isArray(g.urls)) return null
+    g.urls = g.urls.filter(function (u) { return typeof u === 'string' && /^https?:\/\//i.test(u) }).slice(0, 4)
+    return g.urls.length ? g : null
+  }
+  function parseFormMeta(text) {
+    var f = extractWidgetMeta(text, 'form')
+    if (!f || typeof f.ref !== 'string' || !f.ref || !Array.isArray(f.options)) return null
+    f.options = f.options.filter(function (o) { return typeof o === 'string' && o }).slice(0, 8)
+    if (!f.options.length) return null
+    f.question = typeof f.question === 'string' ? f.question : ''
+    return f
+  }
+  function appendGalleryMeta(msg, m) {
+    var g = parseGalleryMeta(m && m.text)
+    if (!g) return
+    var box = document.createElement('div'); box.className = 'f-box g-gallery'
+    g.urls.forEach(function (u) {
+      var im = document.createElement('img')
+      im.className = 'g-thumb'; im.src = u; im.alt = 'gallery'
+      im.addEventListener('click', function () {
+        var lb = document.getElementById('evLightbox')
+        if (!lb) return
+        lb.firstChild.src = u; lb.style.display = 'flex'
+      })
+      box.appendChild(im)
+    })
+    msg.appendChild(box)
+  }
+  function formReplyText(ref, option) { return String(ref) + ' ' + String(option) }
+  function appendFormMeta(msg, m) {
+    var f = parseFormMeta(m && m.text)
+    if (!f) return
+    var box = document.createElement('div'); box.className = 'f-box'
+    var q = document.createElement('div'); q.className = 'f-q'; q.textContent = f.question || f.ref
+    box.appendChild(q)
+    var opts = document.createElement('div'); opts.className = 'f-opts'
+    var done = false
+    f.options.forEach(function (o) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'f-opt'
+      b.textContent = o
+      b.addEventListener('click', function () {
+        if (done) return
+        done = true
+        b.disabled = true
+        postAs(ceoName || 'Wakii', 'owner', m.channel || 'general', formReplyText(f.ref, o))
+      })
+      opts.appendChild(b)
+    })
+    box.appendChild(opts)
+    msg.appendChild(box)
+  }
   function appendPlanActions(msg, m, text, tag) {
     var acts = document.createElement('div'); acts.className = 'f-acts'
     var preview = text.replace(/^\[[A-Z]+\]\s*/, '').split('\n')[0].slice(0, 40)
@@ -1044,6 +1115,8 @@
       if (m.role !== 'owner') {
         if (text.indexOf('[HỎI]') === 0) appendAskForm(msg, m)
         else if (parseApproveMeta(text)) appendApproveChip(msg, m)
+        else if (parseGalleryMeta(text)) appendGalleryMeta(msg, m)
+        else if (parseFormMeta(text)) appendFormMeta(msg, m)
         else if (kindOf(text) === 'k-plan') appendPlanActions(msg, m, text, '[PLAN]')
         else if (kindOf(text) === 'k-design') appendPlanActions(msg, m, text, '[DESIGN]')
         else if (kindOf(text) === 'k-mindmap') appendPlanActions(msg, m, text, '[MINDMAP]')

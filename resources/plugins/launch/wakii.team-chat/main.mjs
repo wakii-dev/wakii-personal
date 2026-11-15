@@ -42,6 +42,7 @@ import { briefingDue, collectBriefing, renderBriefing } from './lib/briefing.mjs
 import { createLinearSource, catalogStatesAsNames, normalizeCatalog } from './lib/task-source/linear.mjs'
 import { autonomyPolicyText, ticketRoomMessage, autonomyBriefRules, isKillSwitchMessage } from './lib/autonomy-captain.mjs'
 import { projectTechBlock } from './lib/project-tech.mjs'
+import { ceoProfileBlock } from './lib/autonomy-ceo-profile.mjs'
 import { pollPrStates, buildPrCommentText, buildMergeAuditText } from './lib/autonomy-pr.mjs'
 import { createSupervisor } from './lib/supervisor.mjs'
 import { createRouter } from './lib/router.mjs'
@@ -681,6 +682,15 @@ export default function activate(orca) {
       autonomyBriefRules(),
       // HOI-40 — captain mới nạp trạng thái kỹ thuật theo project (docs/knowledge/*-tech.md của cwd).
       projectTechBlock(cwd),
+      // HOI-38 — CEO profile: chỉ thị lặp của CEO từ lịch sử room → áp dụng
+      // trực tiếp, ít hỏi thừa. Rỗng/không có tin owner → block rỗng, bỏ qua.
+      (() => {
+        let rows = []
+        withTeamDb((db) => {
+          rows = db.prepare('SELECT sender, role, payload, ts FROM messages WHERE room = ? ORDER BY ts DESC, id DESC LIMIT 500').all(room).reverse()
+        })
+        return ceoProfileBlock(rows)
+      })(),
     ].filter(Boolean).join(' ')
     // Job nền dài LUÔN bọc caffeinate -is (darwin) — idle sleep đóng băng job.
     const { cmd, args } = buildCronSpawnCommand(resolveClaudeBin(), ['-p', prompt, '--dangerously-skip-permissions'])
