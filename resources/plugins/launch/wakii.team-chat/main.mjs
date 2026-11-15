@@ -621,14 +621,20 @@ export default function activate(orca) {
     listBuildingOrReview: (room) => {
       let out = []
       // HOI-55 slice B: thêm title — reprompt "Đang chờ: <id> <status> — <title>".
-      withTeamDb((db) => { out = db.prepare("SELECT identifier, status, title FROM tickets WHERE room = ? AND status IN ('building','review','queued') AND archived_at = 0").all(room) })
+      // Thứ tự ổn định (priority bậc → cũ trước) — reviewer HOI-55 P2.
+      withTeamDb((db) => {
+        out = db.prepare(`SELECT identifier, status, title FROM tickets
+          WHERE room = ? AND status IN ('building','review','queued') AND archived_at = 0
+          ORDER BY CASE WHEN priority = 1 THEN 0 WHEN priority = 2 THEN 1 ELSE 2 END, created_at`).all(room)
+      })
       return out
     },
     // HOI-55 slice B: tin room mới nhất — ngữ cảnh 1 dòng trong reprompt.
+    // Lọc sender system (poll/announce reprompt lặp chính nó — reviewer HOI-55 P2).
     lastRoomMessage: (room) => {
       let text = ''
       withTeamDb((db) => {
-        const row = db.prepare('SELECT payload FROM messages WHERE room = ? ORDER BY id DESC LIMIT 1').get(room)
+        const row = db.prepare("SELECT payload FROM messages WHERE room = ? AND sender != 'system' ORDER BY id DESC LIMIT 1").get(room)
         if (row) { try { text = String(JSON.parse(row.payload).text || '') } catch { text = '' } }
       })
       return text

@@ -49,6 +49,16 @@ describe('healthSnapshot', () => {
     expect(s.oldestBuildingMin).toBeNull()
   })
 
+  it('HOI-55 slice D: ticket archived (done >24h) không đếm vào chỉ số', () => {
+    const now = Date.now()
+    db.prepare(`INSERT INTO tickets (id, room, provider, issue_id, identifier, title, status, created_at, updated_at, archived_at)
+      VALUES ('e', 'r1', 'linear', 'issue-e', 'HOI-T-e', '', 'done', ?, ?, ?)`)
+      .run(now - 3600_000, now, now - 60_000)
+    const s = healthSnapshot(db)
+    expect(s.ticketsByStatus).toEqual({ blocked: 2, queued: 2 })
+    expect(s.blockedCount).toBe(2)
+  })
+
   it('lastTickAt đọc từ kv health:lastTickAt', () => {
     const at = Date.now() - 60_000
     db.prepare('INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (?, ?, ?)')
