@@ -1040,6 +1040,7 @@
         readCount[r.id] = roomList.find(function (x) { return x.id === r.id }).msgs || 0
         tkOpenIds = {} // HOI-27 ②: đổi room → reset card mở
         render(lastMsgs); renderRooms(); renderEvidence(); renderRoomStatus()
+        auSyncHeaderFromStorage() // HOI-48: room đổi → header switch sync lại từ storage
         call('storage.set', { key: 'team.chat.ui.activeRoom', value: activeRoom }).catch(function () {})
       })
       roomsEl.appendChild(b)
@@ -1250,6 +1251,7 @@
           if (followId) {
             activeRoom = followId
             readCount[followId] = (roomList.find(function (x) { return x.id === followId }) || {}).msgs || 0
+            auSyncHeaderFromStorage() // HOI-48: room đổi (auto-follow) → header sync lại
             call('storage.set', { key: 'team.chat.ui.activeRoom', value: activeRoom }).catch(function () {})
           }
         }
@@ -1276,6 +1278,7 @@
         }
         if (!roomList.some(function (x) { return x.id === activeRoom })) {
           activeRoom = roomList[0] ? roomList[0].id : 'general'
+          auSyncHeaderFromStorage() // HOI-48: room đang mở biến mất → fallback room mới, header sync lại
         }
         if (!(activeRoom in readCount)) readCount[activeRoom] = roomList.find(function (x) { return x.id === activeRoom }).msgs || 0
         renderRooms()
@@ -2004,6 +2007,31 @@
     var h = document.getElementById('auHeaderToggle')
     if (t && h) h.checked = t.checked
   }
+  // HOI-48 (CEO 15/11): header switch hiện OFF dù settings enabled=true — nguyên
+  // nhân: auSyncHeaderFromSettings chỉ mirror checkbox settings modal (default
+  // off), fillAutonomy (đọc storage) chỉ chạy khi settings modal mở → panel load
+  // / room change sau rebuild không ai nạp enabled từ storage. Fix: sync TRỰC
+  // TIẾP từ storage ở mọi render path header vẽ lại (load + room change).
+  // Pure helper (extractFn test được — tests/panel-header-switch-tests.mjs):
+  // trả on/off từ storage; null = dirty-guard chặn (room này còn thay đổi chưa
+  // lưu, cùng semantics fillAutonomy — đừng đè state người dùng).
+  function auStoredSwitchOn(stored, dirty, dirtyKey, key) {
+    if (auFillShouldSkip(dirty, dirtyKey, key)) return null
+    return !!(stored && stored.enabled === true)
+  }
+  function auSyncHeaderFromStorage() {
+    var key = autonomyKey()
+    call('storage.get', { key: key }).then(function (rs) {
+      // room có thể đã đổi trong lúc chờ — chỉ áp nếu vẫn là room lúc gọi
+      if (autonomyKey() !== key) return
+      var on = auStoredSwitchOn(rs && rs.value, auDirty, auDirtyKey, key)
+      if (on === null) return
+      auSavedEnabled = on
+      var t = document.getElementById('autonomyToggle')
+      if (t) t.checked = on
+      auSyncHeaderFromSettings()
+    }).catch(function () {})
+  }
   document.getElementById('auHeaderToggle').addEventListener('change', function () {
     auHeaderSwitchChange(this.checked)
   })
@@ -2653,7 +2681,7 @@
     if (rs[2] && rs[2].value && rs[2].value.defaultProvider) defaultProvider = rs[2].value.defaultProvider
     if (rs[2] && rs[2].value && rs[2].value.autoFollowWorktree === false) autoFollowOn = false
     if (rs[3] && typeof rs[3].value === 'string' && rs[3].value) activeRoom = rs[3].value
-  }).catch(function () {}).then(function () { poll(); loadProviderData() })
+  }).catch(function () {}).then(function () { poll(); loadProviderData(); auSyncHeaderFromStorage() }) // HOI-48: panel load → header switch phản ánh enabled từ storage
 </script>
 </body>
 </html>
