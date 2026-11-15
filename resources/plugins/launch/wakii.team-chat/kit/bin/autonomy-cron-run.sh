@@ -129,6 +129,26 @@ lane_stale_ids() {
   ' "$1" "$(read_building_tickets)" 2>>"$LOG"
 }
 
+# ── HOI-44 slice 1: ping sức khỏe — kv health:lastTickAt + 1 dòng snapshot/tick ─
+record_last_tick() {
+  local ms; ms="$(date +%s)000"
+  sqlite3 "$DB" "INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES ('health:lastTickAt', '$ms', $ms);" 2>/dev/null
+}
+
+health_line() {
+  node --input-type=module -e '
+    import { healthSnapshot, healthLogLine } from "file://'"$PLUGIN_ROOT"'/kit/lib/autonomy-health.mjs"
+    import { DatabaseSync } from "node:sqlite"
+    let db = null
+    try {
+      db = new DatabaseSync(process.argv[1])
+      db.exec("PRAGMA busy_timeout=5000")
+      process.stdout.write(healthLogLine(healthSnapshot(db)))
+    } catch { process.stdout.write("sức khỏe: đọc DB fail (không chặn)") }
+    finally { try { if (db) db.close() } catch {} }
+  ' "$DB" 2>>"$LOG"
+}
+
 mark_lane_timeout() {
   local ids="$1" now; now="$(date +%s)"
   for id in ${ids//,/ }; do
@@ -184,9 +204,22 @@ run_claude() {
 tick() {
   rotate_log
   # single-instance: tick trước còn chạy (claude tới 20') → tick này bỏ qua
-  # (queue nội bộ; maxConcurrent 2 = 2 entry cron song song cũng bị lock chặn 1)
-  mkdir "$LOCK" 2>/dev/null || { log "tick bỏ qua — lock còn (tick trước đang chạy)"; return 0; }
+  # (queue nội bộ; maxConcurrent 2 = 2 entry cron song song cũng bị lock chặn 1).
+  # HOI-44: tick crash SIGKILL không chạy trap EXIT → lock mồ côi chặn mọi tick
+  # sau; lock già hơn 25' (tick dài nhất 20' + chữ ký) → coi chết, dọn + thử lại 1 lần.
+  if ! mkdir "$LOCK" 2>/dev/null; then
+    if [ -d "$LOCK" ] && [ -z "$(find "$LOCK" -maxdepth 0 -mmin -25 2>/dev/null)" ]; then
+      log "lock mồ côi (>25') → dọn + chiếm lại"
+      rmdir "$LOCK" 2>/dev/null
+      mkdir "$LOCK" 2>/dev/null || { log "tick bỏ qua — lock còn (tick trước đang chạy)"; return 0; }
+    else
+      log "tick bỏ qua — lock còn (tick trước đang chạy)"; return 0
+    fi
+  fi
   trap 'rmdir "$LOCK" 2>/dev/null' EXIT
+  # HOI-44: ping sức khỏe mỗi tick — ghi kv lastTickAt rồi log 1 dòng snapshot
+  record_last_tick
+  log "$(health_line)"
 
   local settings tickets decision stale_ids opened ident
   settings="$(read_settings)"
