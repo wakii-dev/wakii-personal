@@ -405,6 +405,7 @@ hiện qua heartbeat, tự dọn REG + báo Wakii trước khi tái điều ph�
 3. Brief dòng 1: đường dẫn worktree TUYỆT ĐỐI + worker ACK path là việc đầu tiên (Captain kiểm ACK)
 4. CẤM send prompt dài vào pane idle — dispatch bằng spec-file luôn
 5. Worker im >15' không DONE trong khi pane idle → ⚠️ + Captain kiểm file output THẬT trước khi kết luận
+6. MẶC ĐỊNH dispatch = spawn terminal worker thật (team-orch worker-start --background hoặc team-worker-split) — CẤM tự chuyển inline subagent (Agent tool) khi chưa trình CEO; muốn inline phải xin trước kèm lý do; spawn nền fail ×2 liên tiếp → báo CEO chọn đường, không tự fallback. Deviation đã khai SAU khi làm = vẫn là vi phạm (ruling 15/11, case HOI-55).
 Rule file: rules/team-ops/dispatch.md
 
 ## ECC AGENTS — thư viện on-demand (07/11, Wakii duyệt A)
