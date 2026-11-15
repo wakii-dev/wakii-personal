@@ -26,7 +26,7 @@ import { linearState } from './kit/lib/linear-state.mjs'
 import { parseMindmap } from './kit/lib/mindmap-parse.mjs'
 import { createRegistry } from './lib/registry.mjs'
 import { withTeamDb, withTeamDbVal, loadRoomsDb, saveRoomsDb, loadWorkersDb, saveWorkersDb, deleteRoomMessages, ensureRoom, insertMessage, setTeamDbLogger, defaultDbPath, insertTicket, listActiveTickets, listQueuedUnclaimedTickets, stopActiveTickets, claimTicketNotified, claimRoomPolicyPosted, claimTicketStateNotified, listTicketsByStates, recentPollMessages, searchMessages, claimRewakeBatch,
-  savePendingAnnounce, listPendingAnnounces, clearPendingAnnounce } from './lib/team-db.mjs'
+  savePendingAnnounce, listPendingAnnounces, clearPendingAnnounce, archiveDoneTickets } from './lib/team-db.mjs'
 import { createWake, captainSpawnEnv } from './lib/wake.mjs'
 import { buildSessionReport, maybePostSessionReport } from './lib/session-report.mjs' // HOI-53 mục 3
 import { selectSweepRooms, sweepWorktrees } from './lib/worktree-sweep.mjs' // HOI-53 mục 1
@@ -273,7 +273,7 @@ export default function activate(orca) {
         let lastDone = null
         withTeamDb((db) => {
           active = listActiveTickets(db, room)
-          const row = db.prepare("SELECT * FROM tickets WHERE room = ? AND status = 'done' ORDER BY updated_at DESC LIMIT 1").get(room)
+          const row = db.prepare("SELECT * FROM tickets WHERE room = ? AND archived_at = 0 AND status = 'done' ORDER BY updated_at DESC LIMIT 1").get(room)
           if (row) lastDone = { identifier: row.identifier, title: row.title }
         })
         return buildSessionReport({ active, lastDone, room })
@@ -382,7 +382,7 @@ export default function activate(orca) {
     })
       .then(async (out) => {
         // Comment issue nguồn lúc pr_open — 1 lần/ticket (in-memory set).
-        for (const t of db.prepare("SELECT * FROM tickets WHERE room = ? AND status = 'pr_open'").all(room)) {
+        for (const t of db.prepare("SELECT * FROM tickets WHERE room = ? AND archived_at = 0 AND status = 'pr_open'").all(room)) {
           if (autonomyPrCommented.has(t.id)) continue
           autonomyPrCommented.add(t.id)
           const text = buildPrCommentText({ identifier: t.identifier, title: t.title }, t.pr_url)
@@ -392,7 +392,7 @@ export default function activate(orca) {
         // HOI-46 B2 — quality gate (KHÔNG tự merge): CI xanh + APPROVED → comment
         // "PR ready" 1 lần/ticket; CI đỏ / change request → blocked + lastError;
         // chưa đủ (pending / chưa review / gh lỗi) → giữ nguyên, tick sau thử lại.
-        for (const t of db.prepare("SELECT * FROM tickets WHERE room = ? AND status = 'pr_open'").all(room)) {
+        for (const t of db.prepare("SELECT * FROM tickets WHERE room = ? AND archived_at = 0 AND status = 'pr_open'").all(room)) {
           let decision = null
           // Why pr_url: t là raw DB row (snake_case) — ghPrGateInfo đọc prUrl.
           try { decision = prGateDecision(await ghPrGateInfo({ prUrl: t.pr_url })) }
@@ -442,7 +442,7 @@ export default function activate(orca) {
             let sweepCandidatesSrc = []
             withTeamDb((db) => {
               sweepCandidatesSrc = db.prepare("SELECT id, worktree FROM rooms WHERE status = 'open'").all()
-              for (const r of db.prepare("SELECT DISTINCT room FROM tickets WHERE status IN ('queued','planning','building','review','pr_open')").all()) activeRooms.add(r.room)
+              for (const r of db.prepare("SELECT DISTINCT room FROM tickets WHERE archived_at = 0 AND status IN ('queued','planning','building','review','pr_open')").all()) activeRooms.add(r.room)
               for (const r of db.prepare('SELECT DISTINCT room FROM workers WHERE ended_at IS NULL').all()) activeRooms.add(r.room)
             })
             // rootAllow = workspaces root của Orca — chỉ child worktrees thật
@@ -461,6 +461,9 @@ export default function activate(orca) {
             }
           } catch (e) { orca.log('[worktree-sweep] lỗi tick: ' + ((e && e.message) || e)) }
         }
+        // HOI-55 slice D — done ticket quá 24h → archive (không xoá dữ liệu);
+        // fail-soft: archive lỗi không giết tick PR.
+        try { withTeamDb((db) => { archiveDoneTickets(db, room) }) } catch (e) { orca.log('[autonomy-pr] archive lỗi: ' + ((e && e.message) || e)) }
         resolve(out)
       })
       .catch((e) => { orca.log('[autonomy-pr] lỗi tick: ' + ((e && e.message) || e)); resolve({ merged: [] }) })
@@ -707,14 +710,14 @@ export default function activate(orca) {
     },
     listBuildingTickets: (room) => {
       let out = []
-      withTeamDb((db) => { out = db.prepare("SELECT identifier FROM tickets WHERE room = ? AND status = 'building'").all(room) })
+      withTeamDb((db) => { out = db.prepare("SELECT identifier FROM tickets WHERE room = ? AND archived_at = 0 AND status = 'building'").all(room) })
       return out
     },
     // HOI-25 slice 3 — rule (d) TICKET-STALL: building/review đo theo updated_at
     // của TICKET (mục 4). Observe-only — chỉ ĐỌC + ⚠️.
     listStallTickets: (room) => {
       let out = []
-      withTeamDb((db) => { out = db.prepare("SELECT id, identifier, status, dispatch_id AS dispatch, pr_url AS prUrl, updated_at AS updatedAt FROM tickets WHERE room = ? AND status IN ('building','review')").all(room) })
+      withTeamDb((db) => { out = db.prepare("SELECT id, identifier, status, dispatch_id AS dispatch, pr_url AS prUrl, updated_at AS updatedAt FROM tickets WHERE room = ? AND archived_at = 0 AND status IN ('building','review')").all(room) })
       return out
     },
     // stallMs configurable settings (autonomy per-room); null/rác → default 45'.
@@ -757,7 +760,7 @@ export default function activate(orca) {
     }),
     listDispatchTickets: (room) => {
       let out = []
-      withTeamDb((db) => { out = db.prepare('SELECT dispatch_id AS dispatch, identifier FROM tickets WHERE room = ? AND dispatch_id IS NOT NULL').all(room) })
+      withTeamDb((db) => { out = db.prepare('SELECT dispatch_id AS dispatch, identifier FROM tickets WHERE room = ? AND archived_at = 0 AND dispatch_id IS NOT NULL').all(room) })
       return out
     },
     warn: (room, text) => appendLine({ from: 'system', role: 'system', channel: room, text }).catch(() => {}),
@@ -900,7 +903,7 @@ export default function activate(orca) {
     readTickets: (room) => {
       let out = []
       withTeamDb((db) => {
-        out = db.prepare("SELECT id, identifier, status, attempts, updated_at, created_at FROM tickets WHERE room = ? AND status IN ('queued','planning','building','review')").all(room)
+        out = db.prepare("SELECT id, identifier, status, attempts, updated_at, created_at FROM tickets WHERE room = ? AND archived_at = 0 AND status IN ('queued','planning','building','review')").all(room)
       })
       return out
     },
@@ -1038,7 +1041,7 @@ export default function activate(orca) {
     livePanes,
     hasActiveTickets: (room) => {
       let n = 0
-      withTeamDb((db) => { n = db.prepare("SELECT COUNT(*) AS n FROM tickets WHERE room = ? AND status IN ('queued','planning','building','review')").get(room).n })
+      withTeamDb((db) => { n = db.prepare("SELECT COUNT(*) AS n FROM tickets WHERE room = ? AND archived_at = 0 AND status IN ('queued','planning','building','review')").get(room).n })
       return n > 0
     },
     // Ghi chú duyệt: cron headless còn hạn (in-flight <25' hoặc spawn claim
@@ -1347,7 +1350,7 @@ export default function activate(orca) {
       let auTickets = []
       let auPollMsgs = []
       withTeamDb((db) => {
-        auTickets = db.prepare('SELECT id, identifier, title, status, dispatch_id, attempts, last_error FROM tickets WHERE room = ? ORDER BY created_at DESC LIMIT 20').all(r)
+        auTickets = db.prepare('SELECT id, identifier, title, status, dispatch_id, attempts, last_error FROM tickets WHERE room = ? AND archived_at = 0 ORDER BY created_at DESC LIMIT 20').all(r)
         // Cửa sổ 24h + idx_msg_room_ts — không quét toàn bộ messages mỗi tick 2s.
         auPollMsgs = recentPollMessages(db, r, { sinceMs: Date.now() - 24 * 60 * 60_000, limit: 5 })
       })

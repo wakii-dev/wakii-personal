@@ -51,7 +51,7 @@ describe('migration v5 — bảng tickets', () => {
   it('idempotent — initTeamDb chạy lần 2 trên cùng DB không lỗi, không nhân đôi', () => {
     expect(() => mod.initTeamDb(join(home, 'team-chat', 'team-chat.db'))).not.toThrow()
     const v = db.prepare('SELECT MAX(version) v FROM schema_migrations').get().v
-    expect(v).toBe(10) // v7 depends_on (HOI-41) + v8 issue_url (HOI-43) + v9 canceled rebuild (HOI-45) + v10 priority (HOI-53 mục 2)
+    expect(v).toBe(11) // v7 depends_on + v8 issue_url + v9 canceled rebuild + v10 priority + v11 archived_at (HOI-55)
     const n = db.prepare('SELECT COUNT(*) c FROM schema_migrations WHERE version = 5').get().c
     expect(n).toBe(1)
   })
@@ -415,5 +415,48 @@ describe('HOI-53 mục 2 — queue priority', () => {
     expect(ids.indexOf(rest.id)).toBeLessThan(ids.indexOf(restNew.id))
     expect(mod.getTicket(db, rest.id).priority).toBeNull()
     expect(mod.getTicket(db, urgent.id).priority).toBe(1)
+  })
+})
+
+// HOI-55 slice D — done ticket mất lịch sử: migration v11 cột archived_at +
+// archiveDoneTickets (xoá → archive) + default views lọc archived.
+describe('migration v11 + archive — HOI-55 slice D', () => {
+  function makeDone(db, identifier, updatedAgoMs) {
+    const t = mod.insertTicket(db, { room: 'r1', provider: 'linear', issueId: 'iss-' + identifier, identifier })
+    db.prepare('UPDATE tickets SET status = ?, updated_at = ? WHERE id = ?')
+      .run('done', Date.now() - updatedAgoMs, t.id)
+    return mod.getTicket(db, t.id)
+  }
+
+  it('cột archived_at INTEGER default 0; MAX(version) = 11', () => {
+    const col = db.prepare("PRAGMA table_info('tickets')").all().find((c) => c.name === 'archived_at')
+    expect(col, 'thiếu cột archived_at').toBeTruthy()
+    expect(col.dflt_value).toBe('0')
+    const v = db.prepare('SELECT MAX(version) v FROM schema_migrations').get().v
+    expect(v).toBe(11)
+  })
+
+  it('archiveDoneTickets: done cũ hơn 24h → archived; done mới + active không đụng', () => {
+    const old = makeDone(db, 'ARC-OLD', 25 * 60 * 60_000)
+    const fresh = makeDone(db, 'ARC-NEW', 60_000)
+    const active = mod.insertTicket(db, { room: 'r1', provider: 'linear', issueId: 'iss-arc-act', identifier: 'ARC-ACT' })
+    const n = mod.archiveDoneTickets(db, 'r1', { nowMs: Date.now() })
+    expect(n).toBe(1)
+    expect(mod.getTicket(db, old.id).archivedAt).toBeGreaterThan(0)
+    expect(mod.getTicket(db, fresh.id).archivedAt).toBe(0)
+    expect(mod.getTicket(db, active.id).archivedAt).toBe(0)
+    // chạy lần 2 — idempotent, không archive thêm
+    expect(mod.archiveDoneTickets(db, 'r1', { nowMs: Date.now() })).toBe(0)
+  })
+
+  it('default views không thấy archived; listTicketsHistory({archived:true}) thấy đủ', () => {
+    const states = mod.listTicketsByStates(db, 'r1', ['queued']).map((t) => t.identifier)
+    expect(states).toContain('ARC-ACT')
+    const hist = mod.listTicketsHistory(db, 'r1').map((t) => t.identifier)
+    expect(hist).toContain('ARC-ACT')
+    expect(hist).not.toContain('ARC-OLD') // default lọc archived — như mọi view mặc định
+    const archived = mod.listTicketsHistory(db, 'r1', { archived: true }).map((t) => t.identifier)
+    expect(archived).toContain('ARC-OLD')
+    expect(archived).toContain('ARC-ACT')
   })
 })

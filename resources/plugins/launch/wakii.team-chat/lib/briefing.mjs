@@ -45,12 +45,12 @@ export function briefingDue(db, room, lastTs) {
 export function collectBriefing(db, room, nowMs = Date.now()) {
   const roomRow = db.prepare('SELECT feature FROM rooms WHERE id = ?').get(room)
   const active = db.prepare(`SELECT identifier, title, status, issue_url FROM tickets
-    WHERE room = ? AND status IN ('queued','planning','building','review') ORDER BY created_at`).all(room)
+    WHERE room = ? AND archived_at = 0 AND status IN ('queued','planning','building','review') ORDER BY created_at`).all(room)
   const workers = db.prepare(
     'SELECT name, task FROM workers WHERE room = ? AND ended_at IS NULL ORDER BY hired_at'
   ).all(room)
   const done = db.prepare(`SELECT identifier, pr_url FROM tickets
-    WHERE room = ? AND status = 'done' ORDER BY updated_at DESC LIMIT 2`).all(room)
+    WHERE room = ? AND archived_at = 0 AND status = 'done' ORDER BY updated_at DESC LIMIT 2`).all(room)
   const asks = db.prepare(
     "SELECT payload FROM messages WHERE room = ? AND ts >= ? AND payload LIKE '%[HỎI]%' ORDER BY ts DESC LIMIT 5"
   ).all(room, nowMs - 24 * 60 * 60_000)
