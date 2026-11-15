@@ -203,6 +203,15 @@ CREATE INDEX idx_tickets_room_status ON tickets(room, status);
 CREATE INDEX idx_tickets_active ON tickets(room, status) WHERE status IN ('queued','planning','building','review');
 `,
   },
+  {
+    // v10 (HOI-53 mục 2 — queue priority): cột priority trên tickets — số
+    // priority Linear (0 none, 1 urgent, 2 high, 3 medium, 4 low). Chỉ dùng
+    // cho THỨ TỰ nhặt (ORDER BY rank + created_at) — KHÔNG đổi claim logic.
+    version: 10,
+    sql: `
+ALTER TABLE tickets ADD COLUMN priority INTEGER;
+`,
+  },
 ]
 
 // ── State machine tickets (spec mục 3) — pure, không đụng DB ──
@@ -235,6 +244,7 @@ function rowToTicket(r) {
     dispatchId: r.dispatch_id, worktree: r.worktree,
     prUrl: r.pr_url, prState: r.pr_state,
     issueUrl: r.issue_url || '',
+    priority: r.priority ?? null,
     attempts: r.attempts, lastError: r.last_error,
     cancelReason: r.cancel_reason ?? null,
     notified: r.notified,
@@ -242,15 +252,28 @@ function rowToTicket(r) {
   }
 }
 
+// HOI-53 mục 2 — rank thuần cho thứ tự nhặt queue: urgent (1) trước, high (2)
+// sau, phần còn lại (0/3/4/null = none/medium/low/thiếu) chung một bậc. Tie
+// cùng bậc → caller ORDER BY created_at ASC (ticket cũ trước).
+export function ticketPriorityRank(priority) {
+  if (priority === 1) return 0
+  if (priority === 2) return 1
+  return 2
+}
+
+// SQL ORDER fragment dùng chung (mục 2 AC: cột priority vào query ORDER) —
+// CASE khớp ticketPriorityRank; caller nhét vào ORDER BY của query queue.
+const PRIORITY_ORDER_SQL = "CASE WHEN priority = 1 THEN 0 WHEN priority = 2 THEN 1 ELSE 2 END"
+
 // INSERT OR IGNORE — trùng (provider, issue_id) trả null (dedupe cấp DB, S2).
 export function insertTicket(db, t) {
   const id = t.id || crypto.randomUUID()
   const now = Date.now()
   const res = db.prepare(`INSERT OR IGNORE INTO tickets
-    (id, room, provider, issue_id, identifier, title, status, dispatch_id, worktree, issue_url, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?)`)
+    (id, room, provider, issue_id, identifier, title, status, dispatch_id, worktree, issue_url, priority, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?, ?)`)
     .run(id, t.room, t.provider || 'linear', t.issueId, t.identifier, t.title || '',
-      t.dispatchId ?? null, t.worktree ?? null, t.issueUrl ?? null, t.createdAt ?? now, now)
+      t.dispatchId ?? null, t.worktree ?? null, t.issueUrl ?? null, t.priority ?? null, t.createdAt ?? now, now)
   if (res.changes === 0) return null
   return rowToTicket(db.prepare('SELECT * FROM tickets WHERE id = ?').get(id))
 }
@@ -290,7 +313,7 @@ export function listQueuedUnclaimedTickets(db, room, opts = {}) {
   }
   return db.prepare(`SELECT * FROM tickets WHERE room = ? AND (
       (status = 'queued' AND dispatch_id IS NULL) OR (${staleSql})
-    ) ORDER BY created_at`).all(...args).map(rowToTicket)
+    ) ORDER BY ${PRIORITY_ORDER_SQL}, created_at`).all(...args).map(rowToTicket)
 }
 
 // Guard chống lặp re-wake building stale: claim kv nguyên tử 1 lần/BATCH —

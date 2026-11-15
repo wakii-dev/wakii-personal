@@ -28,6 +28,8 @@ import { createRegistry } from './lib/registry.mjs'
 import { withTeamDb, withTeamDbVal, loadRoomsDb, saveRoomsDb, loadWorkersDb, saveWorkersDb, deleteRoomMessages, ensureRoom, insertMessage, setTeamDbLogger, defaultDbPath, insertTicket, listActiveTickets, listQueuedUnclaimedTickets, stopActiveTickets, claimTicketNotified, claimRoomPolicyPosted, claimTicketStateNotified, listTicketsByStates, recentPollMessages, claimRewakeBatch,
   savePendingAnnounce, listPendingAnnounces, clearPendingAnnounce } from './lib/team-db.mjs'
 import { createWake, captainSpawnEnv } from './lib/wake.mjs'
+import { buildSessionReport, maybePostSessionReport } from './lib/session-report.mjs' // HOI-53 mục 3
+import { selectSweepRooms, sweepWorktrees } from './lib/worktree-sweep.mjs' // HOI-53 mục 1
 import { readAutonomySettings, writeAutonomySettings } from './lib/autonomy-settings.mjs'
 import { loadAutonomySets, saveAutonomySets, freshWakeRooms } from './lib/autonomy-persist.mjs'
 import { createAutonomyPoll } from './lib/autonomy-poll.mjs'
@@ -251,6 +253,34 @@ export default function activate(orca) {
     readAutonomy: (room) => readAutonomySettings(orca.host, room),
     seedWakingRooms: freshWakeRooms(autonomySetsSeed.wakingRooms),
     onWakeChange: () => persistAutonomySets(),
+    // HOI-53 mục 3 — captain spawn/vào room → 1 tin tóm tắt phiên (tickets
+    // active + PR chờ + quả chốt gần nhất, nguồn tickets DB). Kv mốc
+    // team.chat.session_report.<room> chống spam repeated spawn (30').
+    onCaptainWake: (room) => maybePostSessionReport({
+      room,
+      buildReport: () => {
+        let active = []
+        let lastDone = null
+        withTeamDb((db) => {
+          active = listActiveTickets(db, room)
+          const row = db.prepare("SELECT * FROM tickets WHERE room = ? AND status = 'done' ORDER BY updated_at DESC LIMIT 1").get(room)
+          if (row) lastDone = { identifier: row.identifier, title: row.title }
+        })
+        return buildSessionReport({ active, lastDone, room })
+      },
+      getReportAt: (r) => withTeamDbVal((db) => {
+        const row = db.prepare('SELECT value FROM kv WHERE key = ?').get('team.chat.session_report.' + r)
+        if (!row) return 0
+        const n = Number(JSON.parse(row.value))
+        return Number.isFinite(n) ? n : 0
+      }, 0),
+      setReportAt: (r, at) => withTeamDb((db) => {
+        db.prepare('INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (?, ?, ?)')
+          .run('team.chat.session_report.' + r, JSON.stringify(at), Date.now())
+      }),
+      announce: (r, text) => appendLine({ from: 'system', role: 'system', channel: r, text }),
+      log: (m) => orca.log('[session-report] ' + m),
+    }),
   })
   const { captainSupervisor, watchWorkers } = createSupervisor(orca, { appendLine })
   const { captainAck, captainRoute } = createRouter(orca, { appendLine, captainEntries, livePanes })
@@ -333,7 +363,13 @@ export default function activate(orca) {
     let db = null
     withTeamDb((d) => { db = d })
     if (!db) return resolve({ merged: [] }) // DB chưa init — tick kế thử lại
-    pollPrStates(db, room, { viewPr: ghViewPrState, log: (m) => orca.log(m) })
+    pollPrStates(db, room, {
+      viewPr: ghViewPrState,
+      log: (m) => orca.log(m),
+      // HOI-53 mục 4 — flip merged→done đăng 1 tin room (CEO thấy rule encoded
+      // chạy); announce fail-soft đã nuốt trong lib.
+      announce: (r, text) => appendLine({ from: 'system', role: 'system', channel: r, text: '✅ ' + text }),
+    })
       .then(async (out) => {
         // Comment issue nguồn lúc pr_open — 1 lần/ticket (in-memory set).
         for (const t of db.prepare("SELECT * FROM tickets WHERE room = ? AND status = 'pr_open'").all(room)) {
@@ -386,6 +422,35 @@ export default function activate(orca) {
             kvClaim: cronKvClaim, kvSet: cronKvSet, log: (m) => orca.log(m),
           })
         }
+        // HOI-53 mục 1 — sweep worktree rác tại ĐIỂM done-flip: room không
+        // ticket non-terminal, không worker sống, không captain pane sống →
+        // orca worktree rm (fail-soft: lỗi 1 path không giết tick).
+        if ((out.merged || []).length > 0) {
+          try {
+            const live = await livePanes()
+            const activeRooms = new Set((await captainEntries()).filter((c) => live.has(c.pane)).map((c) => c.room))
+            let sweepCandidatesSrc = []
+            withTeamDb((db) => {
+              sweepCandidatesSrc = db.prepare("SELECT id, worktree FROM rooms WHERE status = 'open'").all()
+              for (const r of db.prepare("SELECT DISTINCT room FROM tickets WHERE status IN ('queued','planning','building','review','pr_open')").all()) activeRooms.add(r.room)
+              for (const r of db.prepare('SELECT DISTINCT room FROM workers WHERE ended_at IS NULL').all()) activeRooms.add(r.room)
+            })
+            // rootAllow = workspaces root của Orca — chỉ child worktrees thật
+            // được sweep; primary checkouts (room #orca = repo chính) ngoài tầm với.
+            const candidates = selectSweepRooms({ rooms: sweepCandidatesSrc, activeRooms, keepPaths: [], rootAllow: join(homeDir(), 'orca', 'workspaces') })
+            if (candidates.length > 0) {
+              await sweepWorktrees({
+                candidates,
+                remove: (wt) => new Promise((resolve, reject) => {
+                  execFileCb(orcaBin(), ['worktree', 'rm', '--worktree', 'path:' + wt],
+                    { timeout: 60_000, env: orcaCliEnv() },
+                    (e, _so, se) => e ? reject(new Error(String(se || '').trim().split('\n').filter(Boolean).pop() || e.message)) : resolve())
+                }),
+                log: (m) => orca.log(m),
+              })
+            }
+          } catch (e) { orca.log('[worktree-sweep] lỗi tick: ' + ((e && e.message) || e)) }
+        }
         resolve(out)
       })
       .catch((e) => { orca.log('[autonomy-pr] lỗi tick: ' + ((e && e.message) || e)); resolve({ merged: [] }) })
@@ -403,6 +468,7 @@ export default function activate(orca) {
         room, provider, issueId: issue.issueId,
         identifier: issue.identifier, title: issue.title,
         issueUrl: issue.url || null, // HOI-43: link Linear cho tin briefing
+        priority: issue.priority ?? null, // HOI-53 mục 2: thứ tự nhặt queue
       })
       if (t) {
         // HOI-46 B3 — Linear sync ngược lúc import: queued → Todo (idempotent, fail-soft).

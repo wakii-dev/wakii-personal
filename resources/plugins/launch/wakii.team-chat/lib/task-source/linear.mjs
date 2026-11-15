@@ -35,6 +35,8 @@ export function filterLinearIssues(issues, { projectId, stateIds, updatedSince }
       updatedAt: i.updatedAt || null,
       stateId,
       stateName,
+      // HOI-53 mục 2 — priority số Linear (0 none..4 low); thiếu → null.
+      priority: typeof i.priority === 'number' ? i.priority : null,
     })
   }
   return out

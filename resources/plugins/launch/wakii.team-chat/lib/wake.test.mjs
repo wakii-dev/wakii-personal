@@ -148,3 +148,40 @@ describe('wakingRooms — Map timestamp + onWakeChange + seed', () => {
     expect((await wakeCaptainFor('orca')).wt).toBe('/wt/orca')
   })
 })
+
+// HOI-53 mục 3 — onCaptainWake: fire sau spawn thành công, lỗi hook không giết wake.
+describe('onCaptainWake — session report sau spawn (HOI-53 mục 3)', () => {
+  it('wake thành công → hook nhận đúng room', async () => {
+    const orca = freshOrca()
+    const hits = []
+    const { wakeCaptainFor } = createWake(orca, {
+      resolveRoomWorktree: async () => '',
+      onCaptainWake: async (room) => { hits.push(room) },
+    })
+    await wakeCaptainFor('orca')
+    expect(hits).toEqual(['orca'])
+  })
+
+  it('hook văng → log lỗi, wake vẫn trả kết quả không throw', async () => {
+    const orca = freshOrca()
+    const { wakeCaptainFor } = createWake(orca, {
+      resolveRoomWorktree: async () => '',
+      onCaptainWake: async () => { throw new Error('report chết') },
+    })
+    const r = await wakeCaptainFor('orca')
+    expect(r).not.toBeNull()
+    expect(logs.join('\n')).toMatch(/session report.*report chết/)
+  })
+
+  it('wake fail → hook KHÔNG fire (không report captain không tồn tại)', async () => {
+    const orca = freshOrca()
+    const hits = []
+    const { wakeCaptainFor } = createWake(orca, {
+      resolveRoomWorktree: async () => '',
+      onCaptainWake: async (room) => { hits.push(room) },
+    })
+    orca.host.call = async () => { throw new Error('launch thất bại') }
+    await wakeCaptainFor('orca')
+    expect(hits).toEqual([])
+  })
+})

@@ -80,18 +80,27 @@ export function buildPrReadyText(ticket, prUrl) {
 // Giám sát PR (mục 4, cùng throttle poll): ticket pr_open → viewPr(ticket) →
 // 'merged' (CEO đã merge) → done + prState merged; giá trị khác (open/…)
 // giữ nguyên. Lỗi viewPr → skip ticket đó + log, KHÔNG crash tick.
-export async function pollPrStates(db, room, { viewPr, log = () => {} }) {
+// HOI-53 mục 4 — rule encoded: pr_state='merged' đã có trong DB → flip done
+// KHÔNG cần gọi gh (seam ghViewPrState lỗi/c repo không chết luồng). Idempotent:
+// transition pr_open→done chạy 1 lần, canTransition chặn done→done. announce
+// seam (optional) đăng 1 tin room cho mỗi flip — nguồn tin = flip thật.
+export async function pollPrStates(db, room, { viewPr, announce = null, log = () => {} }) {
   const rows = db.prepare("SELECT * FROM tickets WHERE room = ? AND status = 'pr_open'").all(room)
   const merged = []
   for (const r of rows) {
     const ticket = getTicket(db, r.id)
     try {
-      const state = await viewPr(ticket)
+      // DB-first: merged đã soi ở tick trước thì gh không cần hỏi lại.
+      const state = ticket.prState === 'merged' ? 'merged' : await viewPr(ticket)
       if (state === 'merged') {
         // DoD seam (HOI-25 slice 3): nhánh merged tự có chứng cứ PR merged.
         transitionTicket(db, ticket.id, 'done', { prState: 'merged', dod: { prMerged: true } })
         merged.push(getTicket(db, ticket.id))
         log('[autonomy-pr] ticket ' + ticket.identifier + ' pr_open → done (CEO merged)')
+        if (announce) {
+          try { await announce(room, ticket.identifier + ' pr_open → done — PR merged (' + (ticket.prUrl || 'pr_url trống') + ')') }
+          catch (e) { log('[autonomy-pr] announce merged ' + ticket.identifier + ' lỗi: ' + ((e && e.message) || e)) }
+        }
       }
     } catch (e) {
       log('[autonomy-pr] viewPr lỗi cho ' + ticket.identifier + ': ' + ((e && e.message) || e))

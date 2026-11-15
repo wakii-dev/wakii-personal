@@ -51,7 +51,7 @@ describe('migration v5 — bảng tickets', () => {
   it('idempotent — initTeamDb chạy lần 2 trên cùng DB không lỗi, không nhân đôi', () => {
     expect(() => mod.initTeamDb(join(home, 'team-chat', 'team-chat.db'))).not.toThrow()
     const v = db.prepare('SELECT MAX(version) v FROM schema_migrations').get().v
-    expect(v).toBe(9) // v7 depends_on (HOI-41) + v8 issue_url (HOI-43) + v9 canceled rebuild (HOI-45)
+    expect(v).toBe(10) // v7 depends_on (HOI-41) + v8 issue_url (HOI-43) + v9 canceled rebuild (HOI-45) + v10 priority (HOI-53 mục 2)
     const n = db.prepare('SELECT COUNT(*) c FROM schema_migrations WHERE version = 5').get().c
     expect(n).toBe(1)
   })
@@ -386,5 +386,34 @@ describe('DoD seam — transitionTicket sang done cần PR merged hoặc pilot e
   it('dod.pilotEvidence → done (nhánh captain dev pilot, evidence note)', () => {
     const t = ticketAtPrOpen('dod-3', 'DOD-3')
     expect(mod.transitionTicket(db, t.id, 'done', { dod: { pilotEvidence: 'dev pilot: room #orca tick thật ⚠️ đúng message' } }).status).toBe('done')
+  })
+})
+
+// HOI-53 mục 2 — queue priority: rank thuần + ORDER BY rank rồi created_at
+// (ticket cũ trước khi cùng bậc). KHÔNG đụng claim logic.
+describe('HOI-53 mục 2 — queue priority', () => {
+  it('ticketPriorityRank thuần: urgent(1)=0 < high(2)=1 < phần còn lại=2', () => {
+    expect(mod.ticketPriorityRank(1)).toBe(0)
+    expect(mod.ticketPriorityRank(2)).toBe(1)
+    expect(mod.ticketPriorityRank(0)).toBe(2)
+    expect(mod.ticketPriorityRank(3)).toBe(2)
+    expect(mod.ticketPriorityRank(4)).toBe(2)
+    expect(mod.ticketPriorityRank(null)).toBe(2)
+    expect(mod.ticketPriorityRank(undefined)).toBe(2)
+  })
+
+  it('listQueuedUnclaimedTickets xếp urgent → high → rest, tie cùng bậc created_at cũ trước', () => {
+    const base = Date.now() - 60_000
+    // rest cũ (không priority) chèn đầu nhưng phải ra sau urgent/high
+    const rest = mod.insertTicket(db, { room: 'r1', provider: 'linear', issueId: 'pq-rest', identifier: 'PQ-REST', createdAt: base })
+    const urgent = mod.insertTicket(db, { room: 'r1', provider: 'linear', issueId: 'pq-urgent', identifier: 'PQ-URGENT', priority: 1, createdAt: base + 30_000 })
+    const high = mod.insertTicket(db, { room: 'r1', provider: 'linear', issueId: 'pq-high', identifier: 'PQ-HIGH', priority: 2, createdAt: base + 40_000 })
+    const restNew = mod.insertTicket(db, { room: 'r1', provider: 'linear', issueId: 'pq-rest2', identifier: 'PQ-REST2', createdAt: base + 50_000 })
+    const ids = mod.listQueuedUnclaimedTickets(db, 'r1', { nowMs: Date.now() }).map((t) => t.id)
+    expect(ids.indexOf(urgent.id)).toBeLessThan(ids.indexOf(high.id))
+    expect(ids.indexOf(high.id)).toBeLessThan(ids.indexOf(rest.id))
+    expect(ids.indexOf(rest.id)).toBeLessThan(ids.indexOf(restNew.id))
+    expect(mod.getTicket(db, rest.id).priority).toBeNull()
+    expect(mod.getTicket(db, urgent.id).priority).toBe(1)
   })
 })
