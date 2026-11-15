@@ -6,17 +6,21 @@
 // instance, không đụng prod). Chống spam: kv DB lastInjectAt, 1 lần/5 phút.
 // Reset mốc khi có tin captain mới hoặc tickets đổi state (captain có việc
 // mới → cửa sổ idle đếm lại). Pure seams — test mock hết (captain-reprompt.test.mjs).
-export const CAPTAIN_REPROMPT_TEXT = 'AUTONOMY tiếp tục — kiểm tickets building/review trong team-chat.db, xử lý tiếp, báo room'
+export const CAPTAIN_REPROMPT_TEXT = 'AUTONOMY tiếp tục — kiểm tickets queued/building/review trong team-chat.db, xử lý tiếp, báo room'
 
 export function createCaptainReprompt({
-  listBuildingOrReview,  // async (room) => [{identifier, status}] — tickets building/review
+  listBuildingOrReview,  // async (room) => [{identifier, status}] — tickets queued/building/review
   lastCaptainMessageAt,  // async (room) => ms|0 — tin captain mới nhất trong room
   captainPaneOf,         // async (room) => pane id | '' — pane captain CÒN SỐNG
   getRepromptState,      // async (room) => {lastInjectAt, ticketSig}|null — kv
   setRepromptState,      // async (room, state) => void — kv
-  inject,                // async (room, pane, text) => void — spawn CLI send
+  inject,                // async (room, pane, text) => {ok:boolean} — spawn CLI send, confirm bằng exit code
+  announce,              // async (room, text) => void — post tin tương ứng vào room (CEO: minh bạch, Wakii thấy captain được nhắc)
   now = Date.now,
   idleMs = 5 * 60_000,
+  injectAttempts = 3,    // retry khi inject không confirm (exit code lỗi / CLI chết)
+  injectDelayMs = 2000,
+  delay = (ms) => new Promise((r) => setTimeout(r, ms)),
   log = () => {},
 }) {
   const checkTick = async (room) => {
@@ -43,9 +47,26 @@ export function createCaptainReprompt({
     if (now() - st.lastInjectAt < idleMs) return { injected: false, reason: 'throttled' }
     st = { ...st, lastInjectAt: now() }
     await setRepromptState(room, st)
-    await inject(room, pane, CAPTAIN_REPROMPT_TEXT)
-    log('room #' + room + ' captain idle quá ' + Math.round(idleMs / 60000) + ' phút — inject prompt → pane ' + pane)
-    return { injected: true, pane }
+    // Delivery confirm + retry: inject trả {ok} (exit code CLI); fail → thử lại,
+    // hết lượt → trả mốc về 0 để tick kế thử lại ngay thay vì chờ 5'.
+    let attempts = 0
+    let ok = false
+    while (attempts < injectAttempts) {
+      attempts++
+      const res = await inject(room, pane, CAPTAIN_REPROMPT_TEXT)
+      ok = !!(res && res.ok)
+      if (ok) break
+      if (attempts < injectAttempts) await delay(injectDelayMs)
+    }
+    if (!ok) {
+      st = { ...st, lastInjectAt: 0 }
+      await setRepromptState(room, st)
+      log('room #' + room + ' inject reprompt fail sau ' + attempts + ' lần → mốc reset, tick kế thử lại')
+      return { injected: false, reason: 'inject-failed', attempts }
+    }
+    await announce(room, CAPTAIN_REPROMPT_TEXT)
+    log('room #' + room + ' captain idle quá ' + Math.round(idleMs / 60000) + ' phút — inject prompt → pane ' + pane + ' (attempt ' + attempts + ')')
+    return { injected: true, pane, attempts }
   }
   return { checkTick }
 }

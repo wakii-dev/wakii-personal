@@ -181,6 +181,54 @@ describe('pollPrStates — giám sát pr_open → done khi CEO merge', () => {
     await pollPrStates(db, 'orca', { viewPr: async () => { calls++; return 'open' }, log: () => {} })
     expect(calls).toBe(0)
   })
+
+  // HOI-53 mục 4 — rule encoded: pr_state 'merged' đã trong DB → flip done
+  // KHÔNG cần viewPr (gh chết/repo xa vẫn flip), announce đúng 1 tin.
+  it('pr_state merged trong DB → flip done không gọi viewPr + announce 1 tin', async () => {
+    const db = mkDb()
+    const t = ticketInReview(db)
+    promoteTicketToPr(db, t.id, { prUrl: 'u1', prState: 'merged' })
+    let calls = 0
+    const announced = []
+    const out = await pollPrStates(db, 'orca', {
+      viewPr: async () => { calls++; return 'open' },
+      announce: async (room, text) => announced.push({ room, text }),
+      log: () => {},
+    })
+    expect(calls).toBe(0)
+    expect(getTicket(db, t.id).status).toBe('done')
+    expect(out.merged.map((x) => x.id)).toEqual([t.id])
+    expect(announced).toHaveLength(1)
+    expect(announced[0].room).toBe('orca')
+    expect(announced[0].text).toContain('WAK-101')
+  })
+
+  it('idempotent — tick ×2 với pr_state merged: flip đúng 1 lần, announce không spam', async () => {
+    const db = mkDb()
+    const t = ticketInReview(db)
+    promoteTicketToPr(db, t.id, { prUrl: 'u1', prState: 'merged' })
+    const announced = []
+    const opts = { viewPr: async () => 'open', announce: async (_room, text) => announced.push(text), log: () => {} }
+    await pollPrStates(db, 'orca', opts)
+    await pollPrStates(db, 'orca', opts)
+    expect(getTicket(db, t.id).status).toBe('done')
+    expect(announced).toHaveLength(1)
+  })
+
+  it('viewPr merged (DB chưa có merged) → vẫn flip + announce; announce lỗi không giết flip', async () => {
+    const db = mkDb()
+    const t = ticketInReview(db)
+    promoteTicketToPr(db, t.id, { prUrl: 'u1', prState: 'open' })
+    const announced = []
+    const out = await pollPrStates(db, 'orca', {
+      viewPr: async () => 'merged',
+      announce: async () => { announced.push('x'); throw new Error('room down') },
+      log: () => {},
+    })
+    expect(getTicket(db, t.id).status).toBe('done')
+    expect(out.merged).toHaveLength(1)
+    expect(announced).toHaveLength(1)
+  })
 })
 
 // HOI-46 B2 — mock gh output theo format thật: statusCheckRollup (conclusion)

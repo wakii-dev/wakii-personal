@@ -1,8 +1,9 @@
 ---
 paths:
-  - "team-ops/**"
-  - "captain ops"
+  - 'team-ops/**'
+  - 'captain ops'
 ---
+
 # Dispatch Protocol — điều phối worker (team-ops)
 
 > Nguồn: 5 lỗi thật 07/11 (spawn TỪ CHỐI ×2 · báo nhầm ok:true · làm nhầm worktree ×3 · send pane idle · kết thúc im lặng). CEO duyệt encode.
@@ -12,5 +13,6 @@ paths:
 3. **Brief dòng 1**: đường dẫn worktree TUYỆT ĐỐI + worker ACK path là việc đầu tiên (Captain kiểm ACK trước khi tin worker đúng chỗ).
 4. **CẤM send prompt dài vào pane idle** — dispatch bằng spec-file; pane idle không submit input (đã gặp: mất 20 phút).
 5. **Worker im >15' không DONE trong khi pane idle** → ⚠️ room + Captain kiểm file output THẬT trước khi kết luận (pane idle ≠ đã làm).
+6. **Gate [PLAN] khi AUTONOMY ON (CEO 15/11)** — worker vẫn post [PLAN] nhưng CAPTAIN DUYỆT NGAY (vài phút, không qua Wakii); ghi rõ điều này trong mọi brief dispatch. Merge PR vẫn là quyền riêng của Wakii (luật 5 autonomy.md).
 
 Chi tiết vận hành: captain.md mục DISPATCH PROTOCOL 5 ĐIỀU.

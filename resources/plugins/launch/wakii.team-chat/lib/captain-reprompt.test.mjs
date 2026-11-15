@@ -7,22 +7,29 @@ import { createCaptainReprompt, CAPTAIN_REPROMPT_TEXT } from './captain-reprompt
 
 const IDLE_MS = 5 * 60_000
 
-function makeHarness({ nowMs = 1_700_000_000_000 } = {}) {
+function makeHarness({ nowMs = 1_700_000_000_000, injectFails = 0 } = {}) {
   let t = nowMs
-  const calls = { injects: [], kvWrites: 0 }
+  const calls = { injects: [], kvWrites: 0, announces: [], delays: [] }
   let tickets = [{ identifier: 'HOI-20', status: 'building' }]
   let lastCaptainAt = 0 // ms — 0 = không có tin nào
   let pane = 'term_captain1'
   let kv = { lastInjectAt: 0, ticketSig: '' }
+  let injectFailLeft = injectFails
   const reprompt = createCaptainReprompt({
     listBuildingOrReview: async () => tickets,
     lastCaptainMessageAt: async () => lastCaptainAt,
     captainPaneOf: async () => pane,
     getRepromptState: async () => ({ ...kv }),
     setRepromptState: async (_room, st) => { kv = { ...st }; calls.kvWrites++ },
-    inject: async (_room, targetPane, text) => { calls.injects.push({ pane: targetPane, text, at: t }) },
+    inject: async (_room, targetPane, text) => {
+      calls.injects.push({ pane: targetPane, text, at: t })
+      if (injectFailLeft > 0) { injectFailLeft--; return { ok: false } }
+      return { ok: true }
+    },
+    announce: async (_room, text) => { calls.announces.push(text) },
     now: () => t,
     idleMs: IDLE_MS,
+    delay: async (ms) => { calls.delays.push(ms) },
   })
   return {
     reprompt, calls,
@@ -98,5 +105,47 @@ describe('captain-reprompt', () => {
     expect(out.injected).toBe(false)
     expect(out.reason).toBe('no-pane')
     expect(h.calls.injects).toHaveLength(0)
+  })
+
+  it('ticket queued (chưa building) + captain idle → inject như building/review', async () => {
+    const h = makeHarness()
+    h.setTickets([{ identifier: 'HOI-51', status: 'queued' }])
+    h.advance(6 * 60_000)
+    const out = await h.reprompt.checkTick('orca')
+    expect(out.injected).toBe(true)
+    expect(h.calls.injects).toHaveLength(1)
+    expect(h.calls.injects[0].text).toBe(CAPTAIN_REPROMPT_TEXT)
+  })
+
+  it('inject thành công → announce post text tương ứng vào room (CEO: minh bạch)', async () => {
+    const h = makeHarness()
+    h.advance(6 * 60_000)
+    const out = await h.reprompt.checkTick('orca')
+    expect(out.injected).toBe(true)
+    expect(h.calls.announces).toHaveLength(1)
+    expect(h.calls.announces[0]).toBe(CAPTAIN_REPROMPT_TEXT)
+  })
+
+  it('inject fail rồi ok (retry) → đủ attempts, announce đúng 1 lần, mốc giữ', async () => {
+    const h = makeHarness({ injectFails: 2 })
+    h.advance(6 * 60_000)
+    const out = await h.reprompt.checkTick('orca')
+    expect(out.injected).toBe(true)
+    expect(out.attempts).toBe(3)
+    expect(h.calls.injects).toHaveLength(3)
+    expect(h.calls.delays).toHaveLength(2) // delay giữa các lần fail, không delay cuối
+    expect(h.calls.announces).toHaveLength(1)
+    expect(h.getKv().lastInjectAt).toBe(1_700_000_360_000)
+  })
+
+  it('inject fail hết attempts → injected:false, mốc reset về 0 (tick kế thử lại ngay)', async () => {
+    const h = makeHarness({ injectFails: 5 }) // luôn fail
+    h.advance(6 * 60_000)
+    const out = await h.reprompt.checkTick('orca')
+    expect(out.injected).toBe(false)
+    expect(out.reason).toBe('inject-failed')
+    expect(out.attempts).toBe(3)
+    expect(h.calls.announces).toHaveLength(0)
+    expect(h.getKv().lastInjectAt).toBe(0)
   })
 })

@@ -8,7 +8,7 @@ paths:
 
 > Nguồn: CEO duyệt nội dung đêm 14/11, encode 15/11.
 
-1. **Autonomy không cần CEO duyệt từng gate** — captain tự quyết plan/gate code/merge PR trong ticket. Điều kiện bắt buộc (CEO 15/11): trước khi chọn, SO SÁNH ≥2 phương án và chọn phương án tốt nhất, nêu lý do trong tin room ('đã so sánh X vs Y → chọn Y vì...'). Chỉ dừng hỏi khi: scope ngoài ticket, tiền, hoặc 2 lần verify-fail cùng nguyên nhân.
+1. **Autonomy không cần CEO duyệt từng gate** — captain tự quyết plan/gate code/merge PR trong ticket. Điều kiện bắt buộc (CEO 15/11): trước khi chọn, SO SÁNH ≥2 phương án và chọn phương án tốt nhất, nêu lý do trong tin room ('đã so sánh X vs Y → chọn Y vì...'). Chỉ dừng hỏi khi: scope ngoài ticket, tiền, hoặc 2 lần verify-fail cùng nguyên nhân. Worker vẫn post [PLAN] → CAPTAIN DUYỆT NGAY (vài phút, không hỏi Wakii — CEO 15/11: 'captain phải duyệt khi autonomy on'); merge PR vẫn là của Wakii.
 2. **Captain KHÔNG tự code trong autonomy** — luôn dispatch worker đúng nghề (spec-file + deadline + phạm vi KHÔNG). Speed mode ngưỡng: ≤5 phút + ≤3 file + không logic nghiệp vụ lớn thì captain tự làm và báo diff. NHIỀU worker cùng role có thể làm SONG SONG khi cần: mỗi ticket 1 worker riêng (tên weaver-1, weaver-2... theo ticket), không ghép nhiều ticket vào 1 worker.
 3. **Làm việc trong pane team chat, KHÔNG headless** — ticket nhận xử lý trong pane captain, đăng mốc room; headless cron Tier 3 TẮT (quyết CEO 01:3x 15/11).
 4. **Claim ngay khi nhận** — ticket queued → planning ngay khi wake; attempts cap 2 → blocked + hỏi CEO mở cap.

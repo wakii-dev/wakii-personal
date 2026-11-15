@@ -81,6 +81,7 @@ export function createWake(orca, deps = {}) {
     seedWakingRooms = [], // [[room, at]] nạp lại từ kv sau restart (persist quick-win CEO 14/11)
     onWakeChange = null, // (entries) => void — main dùng để lưu kv mỗi lần set đổi
     wakeInFlightMs = 180_000, // spawn timeout 120s + buffer — seed quá hạn bị bỏ
+    onCaptainWake = null, // async (room) => void — HOI-53 mục 3: session report sau spawn thành công (fail-soft phía main)
   } = deps
   // Map room→at (thay Set): timestamp cho persist — crash giữa wake không chặn
   // wake mãi vì seed quá hạn in-flight bị freshWakeRooms lọc bỏ.
@@ -125,6 +126,11 @@ export function createWake(orca, deps = {}) {
     }
     if (r && r.error) orca.log('[wake] spawn #' + room + ' lỗi: ' + r.error)
     if (r) invalidateAliveCache()
+    // HOI-53 mục 3 — spawn/vào room thành công → session report (kv mốc chống
+    // spam phía main). Lỗi hook không được giết wake (captain đã spawn rồi).
+    if (r && onCaptainWake) {
+      try { await onCaptainWake(room) } catch (e) { orca.log('[wake] session report #' + room + ' lỗi: ' + ((e && e.message) || e)) }
+    }
     return r
   }
   return { wakeCaptainFor, spawnWorktreeCaptain, wakingRooms }
