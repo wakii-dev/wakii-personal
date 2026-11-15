@@ -605,8 +605,18 @@ export default function activate(orca) {
   const captainReprompt = createCaptainReprompt({
     listBuildingOrReview: (room) => {
       let out = []
-      withTeamDb((db) => { out = db.prepare("SELECT identifier, status FROM tickets WHERE room = ? AND status IN ('building','review','queued')").all(room) })
+      // HOI-55 slice B: thêm title — reprompt "Đang chờ: <id> <status> — <title>".
+      withTeamDb((db) => { out = db.prepare("SELECT identifier, status, title FROM tickets WHERE room = ? AND status IN ('building','review','queued') AND archived_at = 0").all(room) })
       return out
+    },
+    // HOI-55 slice B: tin room mới nhất — ngữ cảnh 1 dòng trong reprompt.
+    lastRoomMessage: (room) => {
+      let text = ''
+      withTeamDb((db) => {
+        const row = db.prepare('SELECT payload FROM messages WHERE room = ? ORDER BY id DESC LIMIT 1').get(room)
+        if (row) { try { text = String(JSON.parse(row.payload).text || '') } catch { text = '' } }
+      })
+      return text
     },
     lastCaptainMessageAt: (room) => {
       let at = 0

@@ -3,7 +3,7 @@
 // vào pane captain (1 lần/5 phút, kv chống spam; reset mốc khi tin captain mới
 // hoặc tickets đổi state). Test mock toàn bộ seams — KHÔNG đụng DB/pane thật.
 import { describe, expect, it } from 'vitest'
-import { createCaptainReprompt, CAPTAIN_REPROMPT_TEXT } from './captain-reprompt.mjs'
+import { createCaptainReprompt, repromptText, CAPTAIN_REPROMPT_TEXT } from './captain-reprompt.mjs'
 
 const IDLE_MS = 5 * 60_000
 
@@ -49,7 +49,7 @@ describe('captain-reprompt', () => {
     expect(out.injected).toBe(true)
     expect(out.pane).toBe('term_captain1')
     expect(h.calls.injects).toHaveLength(1)
-    expect(h.calls.injects[0].text).toBe(CAPTAIN_REPROMPT_TEXT)
+    expect(h.calls.injects[0].text).toBe(repromptText([{ identifier: 'HOI-20', status: 'building' }], ''))
     expect(h.getKv().lastInjectAt).toBe(1_700_000_360_000)
   })
 
@@ -114,7 +114,7 @@ describe('captain-reprompt', () => {
     const out = await h.reprompt.checkTick('orca')
     expect(out.injected).toBe(true)
     expect(h.calls.injects).toHaveLength(1)
-    expect(h.calls.injects[0].text).toBe(CAPTAIN_REPROMPT_TEXT)
+    expect(h.calls.injects[0].text).toBe(repromptText([{ identifier: 'HOI-51', status: 'queued' }], ''))
   })
 
   it('inject thành công → announce post text tương ứng vào room (CEO: minh bạch)', async () => {
@@ -123,8 +123,59 @@ describe('captain-reprompt', () => {
     const out = await h.reprompt.checkTick('orca')
     expect(out.injected).toBe(true)
     expect(h.calls.announces).toHaveLength(1)
-    expect(h.calls.announces[0]).toBe(CAPTAIN_REPROMPT_TEXT)
+    expect(h.calls.announces[0]).toBe(repromptText([{ identifier: 'HOI-20', status: 'building' }], ''))
   })
+
+// HOI-55 slice B — wake mù ngữ cảnh (yếu 1): repprompt lặp y hệt text cố định,
+// không nói ticket nào đang chờ. Builder repromptText(tickets, lastRoomMsg):
+// có ticket → ghép dòng "Đang chờ: <id> <status> — <title> — <tin room 1 dòng>";
+// không ticket → giữ text cũ. Chỉ đổi chuỗi đầu ra, không đổi seam wake.
+describe('captain-reprompt — HOI-55 slice B: wake mang ngữ cảnh ticket', () => {
+  const T = 'AUTONOMY tiếp tục — kiểm tickets queued/building/review trong team-chat.db, xử lý tiếp, báo room'
+
+  it('snapshot: có ticket → base text + dòng Đang chờ (id, status, title, tin room mới nhất 1 dòng)', () => {
+    const txt = repromptText(
+      [{ identifier: 'HOI-55', status: 'queued', title: 'Trị 4 điểm yếu delivery' }],
+      '🔄 poll: fetched 0 · mới 0 · tickets [HOI-55:queued]',
+    )
+    expect(txt).toBe(T + '\nĐang chờ: HOI-55 queued — Trị 4 điểm yếu delivery'
+      + ' — tin room mới nhất: 🔄 poll: fetched 0 · mới 0 · tickets [HOI-55:queued]')
+  })
+
+  it('snapshot: không ticket → giữ nguyên text cũ', () => {
+    expect(repromptText([], 'tin room gì đó')).toBe(T)
+    expect(repromptText(null)).toBe(T)
+  })
+
+  it('inject + announce mang dòng Đang chờ qua seam lastRoomMessage', async () => {
+    let t = 1_700_000_000_000
+    const injects = []
+    const announces = []
+    const rp = createCaptainReprompt({
+      listBuildingOrReview: async () => [{ identifier: 'HOI-55', status: 'queued', title: 'Trị 4 điểm yếu' }],
+      lastCaptainMessageAt: async () => 0,
+      captainPaneOf: async () => 'term_cap',
+      getRepromptState: async () => ({ lastInjectAt: 0, ticketSig: 'HOI-55:queued' }),
+      setRepromptState: async () => {},
+      inject: async (_r, _p, text) => { injects.push(text); return { ok: true } },
+      announce: async (_r, text) => { announces.push(text) },
+      lastRoomMessage: async () => '🔄 poll: fetched 0 · mới 0',
+      now: () => t,
+      delay: async () => {},
+    })
+    t += 6 * 60_000
+    const out = await rp.checkTick('orca')
+    expect(out.injected).toBe(true)
+    const expected = T + '\nĐang chờ: HOI-55 queued — Trị 4 điểm yếu — tin room mới nhất: 🔄 poll: fetched 0 · mới 0'
+    expect(injects[0]).toBe(expected)
+    expect(announces[0]).toBe(expected)
+  })
+
+  it('seam lastRoomMessage chưa wire (host cũ) → vẫn ghép dòng Đang chờ, bỏ tin room', async () => {
+    expect(repromptText([{ identifier: 'HOI-20', status: 'building' }], '')).toBe(
+      T + '\nĐang chờ: HOI-20 building')
+  })
+})
 
   it('inject fail rồi ok (retry) → đủ attempts, announce đúng 1 lần, mốc giữ', async () => {
     const h = makeHarness({ injectFails: 2 })
