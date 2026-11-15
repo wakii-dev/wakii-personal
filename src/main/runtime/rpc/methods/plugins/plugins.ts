@@ -260,8 +260,8 @@ export const PLUGIN_METHODS = [
       if (!plugin.manifest.main) {
         throw new Error(`plugin ${params.pluginKey} has no worker to restart`)
       }
-      // Why stop only: workers start on their next command or event, so that run loads fresh code.
-      await service.deactivatePlugin(params.pluginKey)
+      // Why restart, not stop-only: kill the worker now; the new one runs fresh code with a new generation.
+      await service.restartPlugin(params.pluginKey)
       return { pluginKey: params.pluginKey, plugin: await listEntryForRpc(params.pluginKey) }
     }
   }),

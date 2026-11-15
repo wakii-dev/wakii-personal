@@ -47,9 +47,20 @@ import { PluginStatusBarState } from '../plugins/status-bar/plugin-status-bar-st
 import { createDesktopPluginAppearance } from '../plugins/appearance/desktop-plugin-appearance'
 import { ALL_RPC_METHODS } from '../runtime/rpc/methods/rpc-method-registry'
 
+import type { PluginBundledBootstrapResult } from '../plugins/plugin-bundled-bootstrap'
+
 const PLUGIN_AUTO_UPDATE_STARTUP_DELAY_MS = 60_000
 // Why: the official catalog fetch must not compete with first paint; opening the marketplace seeds sooner.
 const PLUGIN_MARKETPLACE_SEED_STARTUP_DELAY_MS = 15_000
+// Why periodic: an app update rewrites the bundle while this instance runs; swap snapshots without
+// waiting for the next launch or a manual editor rename.
+const BUNDLED_PLUGIN_DRIFT_CHECK_INTERVAL_MS = 60_000
+
+const logBundledBootstrapResult = (result: PluginBundledBootstrapResult | null): void => {
+  for (const failure of result?.errors ?? []) {
+    console.warn(`[plugins] failed to publish bundled ${failure.pluginKey}:`, failure.error)
+  }
+}
 
 export async function initializeMainProcessPlugins(runtime: OrcaRuntimeService): Promise<void> {
   const store = state.store
@@ -201,11 +212,7 @@ export async function initializeMainProcessPlugins(runtime: OrcaRuntimeService):
   const requestBundledPluginBootstrap = (): void => {
     void bundledPluginBootstrap
       .request()
-      .then((result) => {
-        for (const failure of result?.errors ?? []) {
-          console.warn(`[plugins] failed to publish bundled ${failure.pluginKey}:`, failure.error)
-        }
-      })
+      .then(logBundledBootstrapResult)
       .catch((error) => console.warn('[plugins] failed to bootstrap bundled plugins:', error))
   }
   state.pluginKillListService.onChanged(() => {
@@ -288,6 +295,13 @@ export async function initializeMainProcessPlugins(runtime: OrcaRuntimeService):
     }
   })
   requestBundledPluginBootstrap()
+  const bundledDriftTimer = setInterval(() => {
+    void bundledPluginBootstrap
+      .tick()
+      .then(logBundledBootstrapResult)
+      .catch((error) => console.warn('[plugins] bundled plugin drift check failed:', error))
+  }, BUNDLED_PLUGIN_DRIFT_CHECK_INTERVAL_MS)
+  bundledDriftTimer.unref?.()
   setTimeout(() => {
     if (net.isOnline()) {
       requestOfficialMarketplaceSeed()
