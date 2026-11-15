@@ -38,7 +38,12 @@ function makeHarness({
   const wd = createWatchdog({
     listWorkers: async () => workers,
     livePanes: async () => { if (livePanesThrows) throw new Error('pane query fail'); return live },
-    lastMessageAt: async (_room, sender) => (sender ? smithMsgAt : roomMsgAt),
+    // Tôn trọng opts.since như SQL thật (HOI-55 slice A): chỉ tin SAU since.
+    lastMessageAt: async (_room, sender, opts = {}) => {
+      const at = sender ? smithMsgAt : roomMsgAt
+      const since = Number.isFinite(opts.since) && opts.since > 0 ? opts.since : 0
+      return at > since ? at : 0
+    },
     listBuildingTickets: async () => building,
     listStallTickets: async () => stalled,
     stallMs,
@@ -151,6 +156,39 @@ describe('watchdog rule (a) — worker live im >30/45 phút', () => {
   })
 })
 
+// HOI-55 slice A — FP STUCK: base = lastMessageAt quét mọi tin của sender,
+// không phân biệt phiên (tin phiên cũ luôn mới hơn hired_at phiên mới). Fix:
+// lastMessageAt nhận {since} — chỉ đếm tin SAU hired_at; không có → hiredAt.
+describe('watchdog rule (a) — HOI-55 slice A: base idle theo phiên (since hired_at)', () => {
+  it('worker mới hired + chỉ có tin phiên cũ (trước hired_at) → không warn oan', async () => {
+    const hiredAt = T0 + 60 * MIN
+    const h = makeHarness({
+      workers: [{ pane: 'term_cap', name: 'captain', dispatch: 'ctx_cap', hiredAt }],
+      live: new Set(['term_cap']),
+      dispatchTickets: [{ dispatch: 'ctx_cap', identifier: 'HOI-55' }],
+      smithMsgAt: T0, // tin cuối 60' TRƯỚC hired_at — của phiên cũ
+    })
+    h.advance(10 * MIN) // 10' sau hired — im thật chỉ 10' < ngưỡng 30'
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(0)
+    expect(h.calls.warns).toHaveLength(0)
+  })
+
+  it('tin mới SAU hired_at → idle tính từ tin đó (không tính tin phiên cũ)', async () => {
+    const hiredAt = T0 + 60 * MIN
+    const h = makeHarness({
+      workers: [{ pane: 'term_cap', name: 'captain', dispatch: 'ctx_cap', hiredAt }],
+      live: new Set(['term_cap']),
+      dispatchTickets: [{ dispatch: 'ctx_cap', identifier: 'HOI-55' }],
+      smithMsgAt: T0 + 75 * MIN, // tin mới 15' sau hired_at
+    })
+    h.advance(106 * MIN) // giờ = T0+106' — tin mới (T0+75') cách đúng 31'
+    const out = await h.wd.checkTick('orca')
+    expect(out.warned).toBe(1)
+    expect(h.calls.warns[0].text).toBe('⚠️ [IDLE-WARN] captain HOI-55 im 31 phút')
+  })
+})
+
 describe('watchdog rule (a) — pane/liveness fail-safe (ghi chú Captain 1)', () => {
   it('pane không trong live set → im', async () => {
     const h = makeHarness({ live: new Set() })
@@ -203,6 +241,101 @@ describe('watchdog rule (b) — ticket building + room im >30 phút (defect A1)'
     const out = await h.wd.checkTick('orca')
     expect(out.warned).toBe(0)
     expect(h.calls.warns).toHaveLength(0)
+  })
+})
+
+// HOI-55 slice C — credential chết không tự hồi (yếu 4): preflight 1 lần/phiên
+// báo xong rồi im, poll cứ retry lỗi mãi. Fix: preflight throttle 5'/tick +
+// streak fail liên tiếp kv 'autonomy.linear.failStreak' (≥3 → 1 card chỉ dẫn
+// reconnect + poll skip ở fetchIssues main.mjs); OK bất kỳ lúc nào → reset 0.
+describe('watchdog rule (c) — HOI-55 slice C: credential chết → streak + card', () => {
+  function credHarness({ preflightOk }) {
+    let t = T0
+    const warns = []
+    const kv = new Map()
+    const claimed = new Set()
+    const wd = createWatchdog({
+      listWorkers: async () => [],
+      livePanes: async () => new Set(),
+      lastMessageAt: async () => 0,
+      listBuildingTickets: async () => [],
+      listDispatchTickets: async () => [],
+      warn: async (_r, text) => warns.push(text),
+      kvClaim: async (k) => { if (claimed.has(k)) return false; claimed.add(k); return true },
+      kvGet: async (k) => (kv.has(k) ? kv.get(k) : null),
+      kvSet: async (k, v) => { kv.set(k, String(v)) },
+      preflightLinear: async () => preflightOk,
+      now: () => t,
+    })
+    return { wd, warns, kv, advance: (ms) => { t += ms } }
+  }
+  const NEXT = 5 * MIN + 1000
+
+  it('preflight fail ×3 tick (cách ≥5\') → streak 1→3 kv, đúng 1 card LINEAR-CRED, tick sau không lặp', async () => {
+    const h = credHarness({ preflightOk: false })
+    await h.wd.checkTick('orca') // streak 1 — giữ tin PREFLIGHT cũ
+    h.advance(NEXT)
+    await h.wd.checkTick('orca') // streak 2 — im
+    h.advance(NEXT)
+    await h.wd.checkTick('orca') // streak 3 — card
+    expect(h.kv.get('autonomy.linear.failStreak')).toBe('3')
+    const cards = h.warns.filter((w) => w.includes('[LINEAR-CRED]'))
+    expect(cards).toHaveLength(1)
+    expect(cards[0]).toContain('Settings → Linear → Reconnect')
+    h.advance(NEXT)
+    await h.wd.checkTick('orca') // streak 4 — không card thêm
+    expect(h.warns.filter((w) => w.includes('[LINEAR-CRED]'))).toHaveLength(1)
+  })
+
+  it('preflight OK bất kỳ lúc nào → streak reset về 0 (poll chạy lại)', async () => {
+    let ok = false
+    let t = T0
+    const kv = new Map()
+    const claimed = new Set()
+    const wd = createWatchdog({
+      listWorkers: async () => [],
+      livePanes: async () => new Set(),
+      lastMessageAt: async () => 0,
+      listBuildingTickets: async () => [],
+      listDispatchTickets: async () => [],
+      warn: async () => {},
+      kvClaim: async (k) => { if (claimed.has(k)) return false; claimed.add(k); return true },
+      kvGet: async (k) => (kv.has(k) ? kv.get(k) : null),
+      kvSet: async (k, v) => { kv.set(k, String(v)) },
+      preflightLinear: async () => ok,
+      now: () => t,
+    })
+    await wd.checkTick('orca') // fail — streak 1
+    await wd.checkTick('orca') // (throttle window internal — fail lại khi tới hạn)
+    ok = true
+    t += 5 * MIN + 1000
+    await wd.checkTick('orca') // OK → reset
+    expect(kv.get('autonomy.linear.failStreak')).toBe('0')
+  })
+
+  it('không wire kvGet/kvSet (host cũ) → in-memory streak, không nổ', async () => {
+    let t = T0
+    const warns = []
+    const wd = createWatchdog({
+      listWorkers: async () => [],
+      livePanes: async () => new Set(),
+      lastMessageAt: async () => 0,
+      listBuildingTickets: async () => [],
+      listDispatchTickets: async () => [],
+      warn: async (_r, text) => warns.push(text),
+      kvClaim: async () => true,
+      preflightLinear: async () => false,
+      now: () => t,
+    })
+    let out
+    out = await wd.checkTick('orca')
+    expect(out.warned).toBe(1)
+    t += 5 * MIN + 1000
+    out = await wd.checkTick('orca')
+    t += 5 * MIN + 1000
+    out = await wd.checkTick('orca')
+    expect(out.warned).toBe(1) // card
+    expect(warns.some((w) => w.includes('[LINEAR-CRED]'))).toBe(true)
   })
 })
 

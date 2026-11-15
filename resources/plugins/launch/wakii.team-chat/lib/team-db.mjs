@@ -212,6 +212,16 @@ CREATE INDEX idx_tickets_active ON tickets(room, status) WHERE status IN ('queue
 ALTER TABLE tickets ADD COLUMN priority INTEGER;
 `,
   },
+  {
+    // v11 (HOI-55 slice D): cột archived_at — done ticket "xoá" thành archive
+    // (UPDATE archived_at = <ts>), KHÔNG xoá dữ liệu; mọi view mặc định lọc
+    // archived_at = 0, lệnh xem lịch sử --archived mới thấy. Idempotent qua
+    // schema_migrations; DB prod đang chạy → default 0 không đụng row cũ.
+    version: 11,
+    sql: `
+ALTER TABLE tickets ADD COLUMN archived_at INTEGER NOT NULL DEFAULT 0;
+`,
+  },
 ]
 
 // ── State machine tickets (spec mục 3) — pure, không đụng DB ──
@@ -247,6 +257,7 @@ function rowToTicket(r) {
     priority: r.priority ?? null,
     attempts: r.attempts, lastError: r.last_error,
     cancelReason: r.cancel_reason ?? null,
+    archivedAt: r.archived_at ?? 0,
     notified: r.notified,
     createdAt: r.created_at, updatedAt: r.updated_at,
   }
@@ -284,8 +295,9 @@ export function getTicket(db, id) {
 }
 
 // Ticket chưa terminal — nguồn đếm cho check maxConcurrent (spec mục 3).
+// HOI-55 slice D: default views lọc archived (archived_at = 0).
 export function listActiveTickets(db, room) {
-  return db.prepare(`SELECT * FROM tickets WHERE room = ? AND status IN
+  return db.prepare(`SELECT * FROM tickets WHERE room = ? AND archived_at = 0 AND status IN
     ('queued','planning','building','review') ORDER BY created_at`).all(room).map(rowToTicket)
 }
 
@@ -311,7 +323,7 @@ export function listQueuedUnclaimedTickets(db, room, opts = {}) {
     staleSql = `status = 'building' AND updated_at < ?`
     args.push((opts.nowMs ?? Date.now()) - staleMs)
   }
-  return db.prepare(`SELECT * FROM tickets WHERE room = ? AND (
+  return db.prepare(`SELECT * FROM tickets WHERE room = ? AND archived_at = 0 AND (
       (status = 'queued' AND dispatch_id IS NULL) OR (${staleSql})
     ) ORDER BY ${PRIORITY_ORDER_SQL}, created_at`).all(...args).map(rowToTicket)
 }
@@ -385,8 +397,25 @@ export function clearPendingAnnounce(db, ticketId) {
 // HOI-21 mục 8: tickets đang ở các state cần nhắc CEO (blocked, pr_open) — 1 room.
 export function listTicketsByStates(db, room, states) {
   const placeholders = states.map(() => '?').join(',')
-  return db.prepare(`SELECT * FROM tickets WHERE room = ? AND status IN (${placeholders}) ORDER BY updated_at`)
+  return db.prepare(`SELECT * FROM tickets WHERE room = ? AND archived_at = 0 AND status IN (${placeholders}) ORDER BY updated_at`)
     .all(room, ...states).map(rowToTicket)
+}
+
+// HOI-55 slice D — archive + lịch sử: done ticket cũ hơn olderThanMs (default
+// 24h) → archived_at = now (KHÔNG xoá dữ liệu). Trả số row archive.
+export function archiveDoneTickets(db, room, { olderThanMs = 24 * 60 * 60_000, nowMs = Date.now() } = {}) {
+  const res = db.prepare(`UPDATE tickets SET archived_at = ?
+    WHERE room = ? AND status = 'done' AND archived_at = 0 AND updated_at < ?`)
+    .run(nowMs, room, nowMs - olderThanMs)
+  return res.changes
+}
+
+// Lịch sử ticket: default chỉ row chưa archived; opts.archived = true → cả
+// archived (lệnh xem lịch sử --archived). Cũ nhất trước.
+export function listTicketsHistory(db, room, { archived = false } = {}) {
+  const filter = archived ? '' : ' AND archived_at = 0'
+  return db.prepare(`SELECT * FROM tickets WHERE room = ?${filter} ORDER BY created_at`)
+    .all(room).map(rowToTicket)
 }
 
 // HÀM DUY NHẤT chuyển state — kiểm rule bảng mục 3, fail-loud khi chuyển cấm.

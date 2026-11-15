@@ -688,6 +688,50 @@ if cur.rowcount == 0:
 print(f"depends: {tid} → depends_on={ids}")
 PY
          ;;
+  tickets) # team-chat tickets [--archived] [--channel c] — lich su ticket room
+           # (HOI-55 slice D): default loc archived; --archived = ca ticket da
+           # archive (done >24h). Thuan doc.
+           ARCHIVED_T=0; CH_T=""
+           while [ $# -gt 0 ]; do case "$1" in
+             --archived) ARCHIVED_T=1; shift ;;
+             --channel) CH_T="$2"; shift 2 ;;
+             *) shift ;;
+           esac; done
+           python3 - "$DB" "$ARCHIVED_T" "$CH_T" <<'PYT'
+import os, sqlite3, sys
+db_path, archived, channel = sys.argv[1], sys.argv[2] == "1", sys.argv[3]
+if not os.path.exists(db_path):
+    # chống 0-byte DB decoy (review P2-2) — không connect tạo file rỗng
+    print("(team-chat.db chua init — plugin chua start?)")
+    raise SystemExit
+try:
+    db = sqlite3.connect(db_path, timeout=5)
+    db.execute("PRAGMA busy_timeout=5000")
+    rooms = dict(db.execute("SELECT id, created_at FROM rooms").fetchall())
+    if not channel:
+        channel = max(rooms, key=lambda k: rooms.get(k, 0)) if rooms else "general"
+    sql = ("SELECT identifier, title, status, pr_url, archived_at, priority, "
+           "created_at, updated_at FROM tickets WHERE room = ?")
+    if not archived:
+        sql += " AND archived_at = 0"
+    sql += " ORDER BY created_at"
+    rows = db.execute(sql, (channel,)).fetchall()
+except sqlite3.Error:
+    print("(team-chat.db chua init — plugin chua start?)")
+    raise SystemExit
+if not rows:
+    print("(room #" + channel + " — khong co ticket)")
+    raise SystemExit
+ICON = {"queued": "[q]", "planning": "[p]", "building": "[b]", "review": "[r]",
+        "pr_open": "[PR]", "done": "DONE", "blocked": "BLOCK", "canceled": "CANC"}
+for ident, title, status, pr_url, arc, prio, created, updated in rows:
+    ic = ICON.get(status, status)
+    arc_mark = " (archived)" if arc else ""
+    pr = " · " + pr_url if pr_url else ""
+    pr_flag = " · P" + str(prio) if prio else ""
+    print(ic + " " + ident + " [" + status + "]" + pr_flag + arc_mark + " — " + (title or "?") + pr)
+PYT
+  ;;
   read)  read_msgs "$@" ;;
   tail)  tail_msgs "$@" ;;
   wait)  wait_msgs "$@" ;;
@@ -710,5 +754,5 @@ else:
     print("LOST " + sys.argv[2] + " (không phải queued hoặc đã người nhận)")
 PY
   ;;
-  *)     echo "usage: team-chat send|plan|done|ask|blocked|claim|rooms|read|tail|open-items|event|path — hand-back 6 mục xem skills/team-workflow/TEMPLATES.md" >&2; exit 2 ;;
+  *)     echo "usage: team-chat send|plan|done|ask|blocked|claim|rooms|read|tail|tickets [--archived]|open-items|event|path — hand-back 6 mục xem skills/team-workflow/TEMPLATES.md" >&2; exit 2 ;;
 esac

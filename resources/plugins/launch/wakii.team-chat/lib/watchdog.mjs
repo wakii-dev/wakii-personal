@@ -58,13 +58,15 @@ export function mergeOrchestrationWorkers(dbWorkers, orchWorkers) {
 export function createWatchdog({
   listWorkers,         // async (room) => [{pane, name, dispatch, hiredAt}] — ended_at IS NULL
   livePanes,           // async () => Set|[] — pane query fail/rỗng → không ai live
-  lastMessageAt,       // async (room, sender|null) => ms|0 — null = mọi sender
+  lastMessageAt,       // async (room, sender|null, opts) => ms|0 — null = mọi sender; opts.since = chỉ tin SAU mốc
   listBuildingTickets, // async (room) => [{identifier}] — status='building'
   listStallTickets = async () => [], // async (room) => [{id, identifier, status, dispatch, prUrl, updatedAt}] — building/review
   listDispatchTickets, // async (room) => [{dispatch, identifier}]
   warn,                // async (room, text) => void — post ⚠️ vào room
   wake = null,         // async (room) => any — inject prompt captain; null = chỉ post (TASK C CEO 15/11)
   kvClaim,             // async (key, value) => boolean — true = claim mới (INSERT OR IGNORE)
+  kvGet = null,        // async (key) => string|null — đọc kv (HOI-55 slice C streak); null = in-memory
+  kvSet = null,        // async (key, value) => void — ghi kv; null = in-memory
   preflightLinear,     // async () => boolean — `orca linear list --limit 1` ok?
   now = Date.now,
   warnMs = 30 * MIN,
@@ -76,11 +78,24 @@ export function createWatchdog({
   respawnWorker = null, // async (room, ticket, orchRow) => {ok, detail}; null = rule (f) tắt
   doneQuietMs = 5 * MIN, // HOI-30 DoD: worker im ≥5' + state succeeded mới DONE hộ
   respawnWindowMs = 15 * 60_000, // bucket chống respawn lặp (như captain-respawn)
+  preflightEveryMs = 5 * MIN, // HOI-55 slice C — nhịp preflight lại credential
   log = () => {},
 }) {
   // Phiên = life của module instance (activate → app restart = phiên mới).
   const sessionId = 's' + now()
   let preflightDone = false
+  let lastPreflightAt = 0
+  let memStreak = 0 // fallback khi kvGet/kvSet chưa wire (host cũ)
+  let credEpoch = 0 // đếm lần hồi phục sau fail — re-arm card cho lần chết KẾ (review P2-3)
+  const readStreak = async () => {
+    if (!kvGet) return memStreak
+    try { const n = Number(await kvGet('autonomy.linear.failStreak')); return Number.isFinite(n) ? n : 0 } catch { return memStreak }
+  }
+  const writeStreak = async (n) => {
+    memStreak = n
+    if (!kvSet) return
+    try { await kvSet('autonomy.linear.failStreak', String(n)) } catch { /* kv lỗi → in-memory vẫn chạy */ }
+  }
   const fmtIdle = (idle) => Math.round(idle / MIN)
   // TASK C — warn 2 mức (CEO duyệt plan A/B/C 15/11): class stall/blocker
   // (STUCK ~ pane chết, PREFLIGHT, CHECKLIST-A1, TICKET-STALL, RESPAWN-FAIL)
@@ -101,16 +116,39 @@ export function createWatchdog({
   const checkTick = async (room) => {
     const out = { warned: 0, acted: 0 }
     try {
-      // Rule (c) — tick đầu phiên: preflight Linear (claim kv chống 2 host).
-      if (!preflightDone) {
+      // Rule (c) — HOI-55 slice C: preflight throttle 5'/tick (trước: 1 lần/
+      // phiên — credential chết báo 1 lần rồi poll retry lỗi mãi). Streak fail
+      // liên tiếp kv 'autonomy.linear.failStreak': ≥3 → đúng 1 card chỉ dẫn
+      // reconnect (poll skip ở fetchIssues main.mjs đọc cùng key); OK bất kỳ
+      // lúc nào → reset 0. Claim kv chống 2 host như cũ.
+      if (!preflightDone || now() - lastPreflightAt >= preflightEveryMs) {
         preflightDone = true
+        lastPreflightAt = now()
         let ok = false
         try { ok = await preflightLinear() } catch (e) { log('room #' + room + ' preflight lỗi: ' + ((e && e.message) || e)) }
-        if (!ok) {
-          const key = 'autonomy.watchdog.preflight.' + sessionId
-          if (await kvClaim(key, now())) {
-            await warnAndWake(room, '⚠️ [PREFLIGHT] Linear không phản hồi tick đầu phiên — kiểm token/rate limit (báo 1 lần)', 'PREFLIGHT')
-            out.warned++
+        const streak = await readStreak()
+        if (ok) {
+          if (streak !== 0) {
+            if (streak > 0) credEpoch++
+            await writeStreak(0)
+          }
+        } else {
+          const s2 = streak + 1
+          await writeStreak(s2)
+          if (s2 >= 3) {
+            // Card 1 lần/EPISODE (mỗi lần chết kể từ lần hồi phục kế) — kvClaim
+            // chống lặp trong episode; credEpoch tăng khi OK-sau-fail (re-arm).
+            const cardKey = 'autonomy.linear.credcard.' + sessionId + '.' + credEpoch
+            if (await kvClaim(cardKey, now())) {
+              await warnAndWake(room, '⚠️ [LINEAR-CRED] Linear credential hỏng ' + s2 + ' tick liên tiếp — poll TẠM DỪNG (không retry lỗi nữa). Wakii/CEO: Settings → Linear → Reconnect; preflight tự retry ≤5\' và tự bỏ dừng khi OK.', 'PREFLIGHT')
+              out.warned++
+            }
+          } else if (s2 === 1) {
+            const key = 'autonomy.watchdog.preflight.' + sessionId
+            if (await kvClaim(key, now())) {
+              await warnAndWake(room, '⚠️ [PREFLIGHT] Linear không phản hồi tick đầu phiên — kiểm token/rate limit (báo 1 lần)', 'PREFLIGHT')
+              out.warned++
+            }
           }
         }
       }
@@ -125,7 +163,10 @@ export function createWatchdog({
         const ticketOf = new Map(tickets.map((t) => [t.dispatch, t.identifier]))
         for (const w of workers) {
           if (!w || !liveSet.has(w.pane)) continue
-          const base = (await lastMessageAt(room, w.name)) || w.hiredAt || 0
+          // HOI-55 slice A: base theo PHIÊN — only tin SAU hired_at (tin phiên
+          // cũ luôn mới hơn hired_at phiên mới → FP STUCK 19:27). Không có tin
+          // sau hired_at → base = hiredAt.
+          const base = (await lastMessageAt(room, w.name, { since: w.hiredAt })) || w.hiredAt || 0
           if (!base) continue
           const idle = now() - base
           if (idle <= warnMs) continue
