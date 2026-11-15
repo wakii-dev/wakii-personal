@@ -3,7 +3,7 @@
 // daemon PROD → alive-check thấy captain cũ "còn sống" → exit 0 không spawn).
 // Pure lib — KHÔNG mạng, KHÔNG DB thật.
 import { describe, expect, it } from 'vitest'
-import { createWake, captainSpawnEnv } from './wake.mjs'
+import { createWake, captainSpawnEnv, deliverWakeInject, WAKE_INJECT_TEXT } from './wake.mjs'
 import { orcaCliEnv } from './orca-cli-bin.mjs'
 
 const silentOrca = () => ({ log: (...a) => { logs.push(a.join(' ')) }, host: { call: async () => ({}) } })
@@ -183,5 +183,130 @@ describe('onCaptainWake — session report sau spawn (HOI-53 mục 3)', () => {
     orca.host.call = async () => { throw new Error('launch thất bại') }
     await wakeCaptainFor('orca')
     expect(hits).toEqual([])
+  })
+})
+
+// FIX HOI-2FIX — inject wake vào captain pane sống phải CONFIRM delivery
+// (turn start qua seam --wait-submit) + retry 1 lần sau 60s + ⚠️ room khi
+// fail 2 lần. HOI-50: fire-and-forget cũ hụt âm thầm.
+describe('deliverWakeInject — confirm delivery + retry 1 lần', () => {
+  const harness = (injectImpl) => {
+    const calls = { injects: [], sleeps: [], logs: [], announces: [] }
+    const deps = {
+      room: 'orca', pane: 'term_cap1',
+      inject: async (room, pane, text) => { calls.injects.push({ room, pane, text }); return injectImpl(calls.injects.length) },
+      sleep: async (ms) => { calls.sleeps.push(ms) },
+      retryDelayMs: 60_000,
+      log: (m) => { calls.logs.push(m) },
+      announce: (room, text) => { calls.announces.push({ room, text }) },
+    }
+    return { calls, deps }
+  }
+
+  it('inject OK lần đầu → đúng 1 lần, KHÔNG sleep, KHÔNG ⚠️ (success → không retry)', async () => {
+    const h = harness(() => true)
+    const ok = await deliverWakeInject(h.deps)
+    expect(ok).toBe(true)
+    expect(h.calls.injects).toHaveLength(1)
+    expect(h.calls.injects[0].text).toBe(WAKE_INJECT_TEXT)
+    expect(h.calls.sleeps).toHaveLength(0)
+    expect(h.calls.announces).toHaveLength(0)
+  })
+
+  it('inject fail → retry đúng 1 lần sau 60s → OK lần 2 → không ⚠️', async () => {
+    const h = harness((n) => n === 1 ? false : true)
+    const ok = await deliverWakeInject(h.deps)
+    expect(ok).toBe(true)
+    expect(h.calls.injects).toHaveLength(2)
+    expect(h.calls.sleeps).toEqual([60_000])
+    expect(h.calls.announces).toHaveLength(0)
+  })
+
+  it('inject fail cả 2 lần → log [wake] delivery FAIL + ĐÚNG 1 tin ⚠️ room', async () => {
+    const h = harness(() => { throw new Error('CLI chết') })
+    const ok = await deliverWakeInject(h.deps)
+    expect(ok).toBe(false)
+    expect(h.calls.injects).toHaveLength(2) // thử đúng 2 lần, không loop vô hạn
+    expect(h.calls.sleeps).toEqual([60_000])
+    expect(h.calls.logs.join('\n')).toMatch(/\[wake\] delivery FAIL room #orca pane term_cap1/)
+    expect(h.calls.announces).toHaveLength(1)
+    expect(h.calls.announces[0].room).toBe('orca')
+    expect(h.calls.announces[0].text).toMatch(/⚠️/)
+  })
+})
+
+// FIX HOI-2FIX — wakeCaptainFor: room autonomy-enabled + captain pane sống →
+// inject vào pane (không gọi bin spawn); seam default (không autonomy) → đường
+// spawn cũ nguyên vẹn.
+describe('wakeCaptainFor — captain pane sống + autonomy → inject có confirm', () => {
+  it('autonomy enabled + pane sống → inject OK, KHÔNG spawn bin, trả { injected, pane }', async () => {
+    let spawns = 0
+    const injects = []
+    const orca = freshOrca()
+    const { wakeCaptainFor } = createWake(orca, {
+      resolveRoomWorktree: async () => '/wt/orca',
+      readAutonomy: async () => ({ enabled: true }),
+      findCaptainPane: async () => 'term_cap1',
+      inject: async (_room, pane, text) => { injects.push({ pane, text }); return true },
+      sleep: async () => {},
+      execFile: (_bin, _args, _opts, cb) => { spawns += 1; cb(null, '', '') },
+    })
+    const r = await wakeCaptainFor('orca')
+    expect(r).toEqual({ injected: true, pane: 'term_cap1' })
+    expect(injects).toHaveLength(1)
+    expect(injects[0].text).toBe(WAKE_INJECT_TEXT)
+    expect(spawns).toBe(0) // captain sống → không đụng bin spawn (replace-on-stale cũ bỏ qua im lặng)
+  })
+
+  it('inject fail 2 lần → ⚠️ room, trả { injected: false, pane }, vẫn không spawn đè captain sống', async () => {
+    let spawns = 0
+    const announces = []
+    const orca = freshOrca()
+    const { wakeCaptainFor } = createWake(orca, {
+      resolveRoomWorktree: async () => '/wt/orca',
+      readAutonomy: async () => ({ enabled: true }),
+      findCaptainPane: async () => 'term_cap1',
+      inject: async () => false,
+      sleep: async () => {},
+      announce: async (_room, text) => { announces.push(text) },
+      execFile: (_bin, _args, _opts, cb) => { spawns += 1; cb(null, '', '') },
+    })
+    const r = await wakeCaptainFor('orca')
+    expect(r).toEqual({ injected: false, pane: 'term_cap1' })
+    expect(spawns).toBe(0)
+    expect(announces).toHaveLength(1)
+    expect(announces[0]).toMatch(/⚠️/)
+    expect(logs.join('\n')).toMatch(/delivery FAIL/)
+  })
+
+  it('autonomy enabled + captain pane CHẾT → rơi xuống đường spawn cũ', async () => {
+    let spawns = 0
+    const injects = []
+    const orca = freshOrca()
+    const { wakeCaptainFor } = createWake(orca, {
+      resolveRoomWorktree: async () => '/wt/orca',
+      readAutonomy: async () => ({ enabled: true }),
+      findCaptainPane: async () => '',
+      inject: async () => { injects.push(1); return true },
+      execFile: (_bin, _args, _opts, cb) => { spawns += 1; cb(null, '', '') },
+    })
+    const r = await wakeCaptainFor('orca')
+    expect(r).toEqual({ wt: '/wt/orca' })
+    expect(spawns).toBe(1)
+    expect(injects).toHaveLength(0)
+  })
+
+  it('readAutonomy fail → fallback đường spawn cũ (không inject)', async () => {
+    let spawns = 0
+    const orca = freshOrca()
+    const { wakeCaptainFor } = createWake(orca, {
+      resolveRoomWorktree: async () => '/wt/orca',
+      readAutonomy: async () => { throw new Error('settings chết') },
+      findCaptainPane: async () => 'term_cap1',
+      execFile: (_bin, _args, _opts, cb) => { spawns += 1; cb(null, '', '') },
+    })
+    const r = await wakeCaptainFor('orca')
+    expect(r).toEqual({ wt: '/wt/orca' })
+    expect(spawns).toBe(1)
   })
 })

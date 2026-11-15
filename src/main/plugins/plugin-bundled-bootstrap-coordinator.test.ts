@@ -116,6 +116,7 @@ describe('PluginBundledBootstrapCoordinator', () => {
         await new Promise<void>((resolve) => setTimeout(resolve, 0))
         return unchanged
       })
+      let clock = 1_000
       const coordinator = new PluginBundledBootstrapCoordinator({
         root: 'resources',
         userDataPath: 'user-data',
@@ -123,7 +124,8 @@ describe('PluginBundledBootstrapCoordinator', () => {
         isEnabled: () => true,
         refreshPlugins: vi.fn().mockResolvedValue(undefined),
         bootstrap,
-        driftCheck: vi.fn().mockReturnValue(driftGate)
+        driftCheck: vi.fn().mockReturnValue(driftGate),
+        now: () => clock
       })
 
       const first = coordinator.tick()
@@ -134,6 +136,50 @@ describe('PluginBundledBootstrapCoordinator', () => {
       expect(bootstrap).toHaveBeenCalledTimes(1)
 
       // Why: the in-flight guard must be temporary, not latch the tick shut forever.
+      clock += 11 * 60_000
+      await coordinator.tick()
+      expect(bootstrap).toHaveBeenCalledTimes(2)
+    })
+
+    it('skips a second extract within the 10-minute cooldown and logs the skip', async () => {
+      const installedResult: PluginBundledBootstrapResult = {
+        installed: ['stablyai.orca-theme'],
+        unchanged: [],
+        retired: [],
+        errors: []
+      }
+      const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
+      let clock = 1_000
+      const { coordinator, bootstrap } = makeCoordinator(installedResult, {
+        driftCheck: vi.fn().mockResolvedValue([driftedTheme]),
+        now: () => clock
+      })
+
+      expect(await coordinator.tick()).toEqual(installedResult)
+      clock += 5 * 60_000
+      expect(await coordinator.tick()).toBeNull()
+      expect(bootstrap).toHaveBeenCalledTimes(1)
+      expect(logSpy).toHaveBeenCalledWith(
+        expect.stringContaining("[plugin-host] extract skip — cooldown 10' (last: ")
+      )
+      logSpy.mockRestore()
+    })
+
+    it('extracts the pending change on the first tick after the cooldown expires', async () => {
+      const installedResult: PluginBundledBootstrapResult = {
+        installed: ['stablyai.orca-theme'],
+        unchanged: [],
+        retired: [],
+        errors: []
+      }
+      let clock = 1_000
+      const { coordinator, bootstrap } = makeCoordinator(installedResult, {
+        driftCheck: vi.fn().mockResolvedValue([driftedTheme]),
+        now: () => clock
+      })
+
+      await coordinator.tick()
+      clock += 11 * 60_000
       await coordinator.tick()
       expect(bootstrap).toHaveBeenCalledTimes(2)
     })

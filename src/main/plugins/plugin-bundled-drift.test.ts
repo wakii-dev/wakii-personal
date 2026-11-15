@@ -6,8 +6,10 @@ import { z } from 'zod'
 import {
   bootstrapBundledPlugins,
   bundledDriftedPlugins,
+  bundledStableDriftedPlugins,
   resolveBundledPluginRoot
 } from './plugin-bundled-bootstrap'
+import { hashPluginTree } from './plugin-content-hash'
 import { writePluginCurrentPointer } from './installation/plugin-current-pointer'
 import { serializePluginLockfile, type PluginLockfile } from '../../shared/plugins/installation/plugin-install-lockfile'
 import { PLUGIN_SCHEMA_NEWEST_SINCE } from '../../shared/plugins/installation/plugin-host-version'
@@ -110,6 +112,77 @@ describe('bundledDriftedPlugins', () => {
     await writeFile(join(pluginsDir, 'plugins.lock.json'), JSON.stringify(serializePluginLockfile(lock)))
 
     expect(await bundledDriftedPlugins({ root, userDataPath })).toEqual([])
+  })
+})
+
+// Simulate a rehash: rewrite the tree, then re-derive that plugin's contentHash in the
+// bundled index the way rehash-kit does, so pointer (old hash) != index hash.
+async function reindexPluginHash(
+  root: string,
+  pluginKey: string
+): Promise<string> {
+  const indexPath = join(root, 'bundled-plugins.json')
+  const index = z
+    .object({
+      version: z.literal(1),
+      plugins: z.array(
+        z.object({ pluginKey: z.string(), path: z.string(), contentHash: z.string() })
+      )
+    })
+    .parse(JSON.parse(await readFile(indexPath, 'utf8')))
+  const entry = index.plugins.find((plugin) => plugin.pluginKey === pluginKey)!
+  const hashed = await hashPluginTree(join(root, entry.path))
+  if (!hashed.ok) {
+    throw new Error(hashed.error)
+  }
+  entry.contentHash = hashed.hash
+  await writeFile(indexPath, JSON.stringify({ version: 1, plugins: index.plugins }))
+  return hashed.hash
+}
+
+describe('bundledStableDriftedPlugins (volatile files excluded)', () => {
+  it('ignores a rehash that only regenerated kit.json — no extract, no worker restart', async () => {
+    const { root, userDataPath, pluginKey } = await makeFixture()
+    const first = await bootstrapBundledPlugins({
+      root,
+      userDataPath,
+      hostVersion: PLUGIN_SCHEMA_NEWEST_SINCE
+    })
+    expect(first.installed).toContain(pluginKey)
+    const pointerPath = join(userDataPath, 'plugins', pluginKey, 'current')
+    const oldHash = (await readFile(pointerPath, 'utf8')).trim()
+
+    // Volatile-only change: kit.json (rehash-synthesized) appears; stable content untouched.
+    const bundleDir = join(root, pluginKey)
+    await mkdir(join(bundleDir, 'kit'), { recursive: true })
+    await writeFile(join(bundleDir, 'kit', 'kit.json'), '{"kitHash":"deadbeef"}')
+    const newHash = await reindexPluginHash(root, pluginKey)
+    expect(newHash).not.toBe(oldHash)
+
+    // Full-tree check flags it (this is the loop driver); the stable check must not.
+    expect(await bundledDriftedPlugins({ root, userDataPath })).not.toEqual([])
+    expect(await bundledStableDriftedPlugins({ root, userDataPath })).toEqual([])
+  })
+
+  it('reports drift when real content changes, not just volatile files', async () => {
+    const { root, userDataPath, pluginKey } = await makeFixture()
+    const first = await bootstrapBundledPlugins({
+      root,
+      userDataPath,
+      hostVersion: PLUGIN_SCHEMA_NEWEST_SINCE
+    })
+    expect(first.installed).toContain(pluginKey)
+    const pointer = (await readFile(join(userDataPath, 'plugins', pluginKey, 'current'), 'utf8')).trim()
+
+    // Real content change: a lib file gains bytes.
+    const bundleDir = join(root, pluginKey)
+    await mkdir(join(bundleDir, 'lib'), { recursive: true })
+    await writeFile(join(bundleDir, 'lib', 'drift-probe.mjs'), 'export const probe = 1\n')
+    await reindexPluginHash(root, pluginKey)
+
+    expect(await bundledStableDriftedPlugins({ root, userDataPath })).toEqual([
+      { pluginKey, fromHash: pointer, toHash: expect.any(String) }
+    ])
   })
 })
 

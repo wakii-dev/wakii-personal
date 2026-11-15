@@ -251,6 +251,16 @@ export default function activate(orca) {
     resolveRoomWorktree,
     invalidateAliveCache,
     readAutonomy: (room) => readAutonomySettings(orca.host, room),
+    // FIX HOI-2FIX — wake inject có confirm delivery: captain pane sống (autonomy
+    // enabled) → inject prompt vào pane (turn-start confirm + retry 60s) thay vì
+    // bin spawn exit 0 "không làm gì" (hụt âm thầm — HOI-50).
+    findCaptainPane: async (room) => {
+      const entries = await captainEntries()
+      const live = await livePanes()
+      const hit = entries.find((c) => c.room === room && live.has(c.pane))
+      return hit ? hit.pane : ''
+    },
+    announce: (room, text) => appendLine({ from: 'system', role: 'system', channel: room, text }).catch(() => {}),
     seedWakingRooms: freshWakeRooms(autonomySetsSeed.wakingRooms),
     onWakeChange: () => persistAutonomySets(),
     // HOI-53 mục 3 — captain spawn/vào room → 1 tin tóm tắt phiên (tickets

@@ -36,7 +36,8 @@ async function collectFiles(
   dir: string,
   files: PluginFile[],
   counters: { entries: number; bytes: number },
-  skipped: ReadonlySet<string>
+  skipped: ReadonlySet<string>,
+  excluded: ReadonlySet<string>
 ): Promise<string | null> {
   const entries = await readdir(dir, { withFileTypes: true })
   // localeCompare varies by locale/ICU; content identities must match across hosts.
@@ -65,11 +66,16 @@ async function collectFiles(
       return `symlink not allowed in plugin content: ${relative(root, full)}`
     }
     if (stat.isDirectory()) {
-      const error = await collectFiles(root, full, files, counters, skipped)
+      const error = await collectFiles(root, full, files, counters, skipped, excluded)
       if (error) {
         return error
       }
     } else if (stat.isFile()) {
+      // Exclude before counting so opt-out files never hit the size/entry budgets either.
+      const fileRel = relative(root, full).replaceAll('\\', '/')
+      if (excluded.has(fileRel)) {
+        continue
+      }
       counters.bytes += stat.size
       if (counters.bytes > MAX_PLUGIN_TOTAL_BYTES) {
         return `plugin exceeds the ${MAX_PLUGIN_TOTAL_BYTES}-byte limit`
@@ -107,13 +113,18 @@ async function hashFileBounded(
  *  the same read that hashes the tree, so a later serve can prove it sends exactly those bytes. */
 export async function hashPluginTree(
   root: string,
-  options: { fileDigests?: Map<string, string>; devFolder?: boolean } = {}
+  options: {
+    fileDigests?: Map<string, string>
+    devFolder?: boolean
+    /** `/`-separated tree-relative file paths to leave out of the hash. */
+    excludePaths?: ReadonlySet<string>
+  } = {}
 ): Promise<PluginTreeHashResult> {
   const files: PluginFile[] = []
   try {
     const counters = { entries: 0, bytes: 0 }
     const skipped = options.devFolder ? DEV_FOLDER_SKIPPED_DIRECTORIES : new Set<string>()
-    const error = await collectFiles(root, root, files, counters, skipped)
+    const error = await collectFiles(root, root, files, counters, skipped, options.excludePaths ?? new Set())
     if (error) {
       return { ok: false, error }
     }
