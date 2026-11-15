@@ -147,6 +147,8 @@ export function createAutonomyPoll({
             const all = await fetchIssues({ room, taskSource: settings.taskSource, updatedSince: null })
             let recovered = 0
             for (const issue of all) {
+              // Backfill vẫn tôn trọng ngân sách toàn cục — như nhánh fetch thường.
+              if (globalBudgetKnown && globalMax > 0 && globalActive >= globalMax) break
               const t = await enqueue({ room, provider: settings.taskSource.kind, issue })
               if (t) { recovered++; insertedTickets.push(t); globalActive++ }
             }

@@ -328,6 +328,7 @@ export default function activate(orca) {
       })
   })
   const autonomyPrReadyCommented = new Set() // ticket id đã comment "PR ready" (1 lần/ticket)
+  const autonomyPrGateLogged = new Set() // ticket|action|reason đã log — chống spam mỗi tick
   const monitorPrs = (room) => new Promise((resolve) => {
     let db = null
     withTeamDb((d) => { db = d })
@@ -347,8 +348,15 @@ export default function activate(orca) {
         // chưa đủ (pending / chưa review / gh lỗi) → giữ nguyên, tick sau thử lại.
         for (const t of db.prepare("SELECT * FROM tickets WHERE room = ? AND status = 'pr_open'").all(room)) {
           let decision = null
-          try { decision = prGateDecision(await ghPrGateInfo(t)) }
+          // Why pr_url: t là raw DB row (snake_case) — ghPrGateInfo đọc prUrl.
+          try { decision = prGateDecision(await ghPrGateInfo({ prUrl: t.pr_url })) }
           catch (e) { decision = { action: 'wait', reason: 'gate: ' + ((e && e.message) || e) } }
+          // Why log chỉ khi reason đổi: gate 'wait' im lặng đã giấu 1 bug wiring.
+          const gateKey = t.id + '|' + decision.action + '|' + decision.reason
+          if (!autonomyPrGateLogged.has(gateKey)) {
+            autonomyPrGateLogged.add(gateKey)
+            orca.log('[autonomy-pr] gate ' + t.identifier + ' → ' + decision.action + ' — ' + decision.reason)
+          }
           if (decision.action === 'ready') {
             if (!autonomyPrReadyCommented.has(t.id)) {
               autonomyPrReadyCommented.add(t.id)
