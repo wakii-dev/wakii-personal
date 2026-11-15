@@ -24,9 +24,11 @@ export function createAutonomyPoll({
   listActive,     // optional async (room) => [{identifier, status}] — nguồn states cho observe
   now = Date.now,
   pollIntervalMs = 7 * 60_000,
+  backfillEveryN = 5, // HOI-46 B4: cứ N tick fetch thật chạy backfill 1 lần (0 = tắt)
   log = () => {},
 }) {
   let lastPollAt = 0
+  let backfillTick = 0 // đếm tick fetch thật (throttle toàn cục như lastPollAt)
   // HOI-21 mục 4 (rate-limit counter): lỗi rate-limit từ task source → đếm
   // dồn (rateLimitOf), fetch THÀNH CÔNG bất kỳ room nào → reset về 0. Nhịp poll
   // 7' GIỮ NGUYÊN — không retry dồn dập (chỉ quan sát, không điều khiển).
@@ -110,14 +112,10 @@ export function createAutonomyPoll({
           log('[autonomy] queue: hết ngân sách toàn cục (' + globalActive + '/' + globalMax + ' đang chạy)')
           continue
         }
-        // B4 sweep import mốc (HOI-46): fetch thật quét TOÀN scope (không cửa
-        // sổ updatedAt) — issue Todo trong scope chưa có trong DB được import
-        // bất kể cũ/mới; re-import chặn bởi dedupe enqueue (UNIQUE provider+
-        // issue_id → null). mốc lastSeenIssueAt vẫn tiến (observe/khác dùng).
         const issues = await fetchIssues({
           room,
           taskSource: settings.taskSource,
-          updatedSince: null,
+          updatedSince: settings.lastSeenIssueAt,
         })
         // HOI-21 mục 4: fetch OK → reset counter rate-limit (poll sống lại).
         if (rlCount !== 0) { rlCount = 0; rlLastAt = 0 }
@@ -135,6 +133,31 @@ export function createAutonomyPoll({
         if (newest !== settings.lastSeenIssueAt) {
           await writeSettings(room, { ...settings, lastSeenIssueAt: newest })
           log('[autonomy] room #' + room + ' lastSeenIssueAt → ' + newest)
+        }
+        // HOI-46 B4 — backfill "mốc kẹt": issue updatedAt TRƯỚC lastSeenIssueAt
+        // không bao giờ qua fetch incremental. Cứ N tick fetch thật: fetch 1 lần
+        // KHÔNG updatedSince (stateIds/scope vẫn lọc như fetch thường) → enqueue
+        // tự dedupe theo issueId → issue cũ chưa có ticket được import đúng 1
+        // LẦN. lastSeenIssueAt KHÔNG đụng (nhánh này không ghi mốc). Fail-soft:
+        // lỗi backfill chỉ log — tick chính vẫn sống.
+        backfillTick++
+        if (backfillEveryN > 0 && backfillTick >= backfillEveryN) {
+          backfillTick = 0
+          try {
+            const all = await fetchIssues({ room, taskSource: settings.taskSource, updatedSince: null })
+            let recovered = 0
+            for (const issue of all) {
+              // Backfill vẫn tôn trọng ngân sách toàn cục — như nhánh fetch thường.
+              if (globalBudgetKnown && globalMax > 0 && globalActive >= globalMax) break
+              const t = await enqueue({ room, provider: settings.taskSource.kind, issue })
+              if (t) { recovered++; insertedTickets.push(t); globalActive++ }
+            }
+            if (recovered > 0) {
+              log('[autonomy] room #' + room + ' backfill: import ' + recovered + ' issue cũ kẹt trước mốc lastSeenIssueAt')
+            }
+          } catch (e) {
+            log('[autonomy] room #' + room + ' backfill lỗi (tick chính vẫn sống): ' + ((e && e.message) || e))
+          }
         }
         totalNew += insertedTickets.length
         if (insertedTickets.length > 0) {

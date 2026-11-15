@@ -54,6 +54,29 @@ export function buildMergeAuditText(ticket, { instance, ci, prUrl, ts } = {}) {
     + ' — ' + at + ' — ticket ' + ticket.identifier
 }
 
+// HOI-46 B2 — quality gate PR: pipeline KHÔNG bao giờ tự merge — gate chỉ
+// ĐÁNH DẤU ready khi CI xanh + ≥1 review APPROVED. Input = dữ liệu gh đã fetch
+// (caller fail-soft: gh lỗi → rollup/reviews null). Trả {action, reason}:
+// 'ready' | 'blocked' (CI đỏ / change request) | 'wait' (chưa đủ — giữ nguyên).
+export function prGateDecision(info = {}) {
+  const { rollup, reviews } = info || {}
+  if (!rollup) return { action: 'wait', reason: 'gate: CI/reviews không thu được (gh lỗi)' }
+  if (rollup.fail > 0) return { action: 'blocked', reason: 'gate: CI đỏ (' + rollup.fail + ' check fail)' }
+  if (rollup.pending > 0) return { action: 'wait', reason: 'gate: CI đang chạy (' + rollup.pending + ' pending)' }
+  if (!rollup.total) return { action: 'wait', reason: 'gate: chưa có check nào' }
+  if (!reviews) return { action: 'wait', reason: 'gate: reviews không thu được' }
+  if (reviews.includes('CHANGES_REQUESTED')) return { action: 'blocked', reason: 'gate: review CHANGES_REQUESTED' }
+  if (!reviews.includes('APPROVED')) return { action: 'wait', reason: 'gate: chưa có review APPROVED' }
+  return { action: 'ready', reason: 'CI xanh + review APPROVED' }
+}
+
+// HOI-46 B2 — comment "PR ready" lên issue nguồn khi gate đủ (seam comment
+// pr_open sẵn có của caller; 1 lần/ticket do caller dedupe).
+export function buildPrReadyText(ticket, prUrl) {
+  return '✅ PR ready cho ' + ticket.identifier + ' ("' + ticket.title + '"): ' + (prUrl || ticket.prUrl || '(pr_url trống)')
+    + ' — CI xanh + có review APPROVED. KHÔNG auto-merge, CEO merge bằng tay.'
+}
+
 // Giám sát PR (mục 4, cùng throttle poll): ticket pr_open → viewPr(ticket) →
 // 'merged' (CEO đã merge) → done + prState merged; giá trị khác (open/…)
 // giữ nguyên. Lỗi viewPr → skip ticket đó + log, KHÔNG crash tick.

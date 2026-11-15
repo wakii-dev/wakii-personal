@@ -128,6 +128,33 @@ async function bundledInstallIsIntact(
   return hashed.ok && hashed.hash === contentHash
 }
 
+/** Bundled plugins whose installed snapshot no longer matches this release's bundle. */
+export async function bundledDriftedPlugins(options: {
+  root: string
+  userDataPath: string
+}): Promise<string[]> {
+  const index = await readBundledPluginIndex(options.root).catch(() => null)
+  if (!index) {
+    return []
+  }
+  const pluginsDir = getUserPluginsDir(options.userDataPath)
+  const lock = await readPluginLockfile(pluginsDir)
+  const drifted: string[] = []
+  for (const entry of index.plugins) {
+    // Why skip non-bundled locks: a catalog install/update is the user's choice, not drift.
+    if (lock.plugins[entry.pluginKey]?.source.kind !== 'bundled') {
+      continue
+    }
+    const pointer = await readPluginCurrentPointer(
+      join(pluginsDir, entry.pluginKey)
+    ).catch(() => null)
+    if (pointer !== entry.contentHash) {
+      drifted.push(entry.pluginKey)
+    }
+  }
+  return drifted
+}
+
 export async function bootstrapBundledPlugins(options: {
   root: string
   userDataPath: string

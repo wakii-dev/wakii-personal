@@ -18,7 +18,6 @@ import { execFile as execFileCb } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { readFile, mkdir, stat, realpath } from 'node:fs/promises'
 import { extname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { orcaBin, orcaCliEnv, winBashBin } from './lib/orca-cli-bin.mjs'
 import { homeDir, chatDir, appendLine, normalizeChannel } from './lib/bus.mjs'
 import { readTailFromDb, readOlderFromDb } from './lib/team-db-message-pages.mjs'
@@ -36,15 +35,16 @@ import { createTicketNotifier, createPendingAnnouncer } from './lib/autonomy-not
 import { createHealthPing } from './lib/autonomy-health.mjs' // HOI-44 phần 1
 import { createCommitmentTracker } from './lib/autonomy-commit.mjs' // HOI-44 phần 2
 import { createCaptainReprompt } from './lib/captain-reprompt.mjs'
+import { createAutonomyCronLoop, resolveClaudeBin, buildCronSpawnCommand, clearInFlightIfOwner } from './lib/autonomy-cron-loop.mjs'
 import { createWatchdog, mergeOrchestrationWorkers } from './lib/watchdog.mjs'
 import { createCaptainRespawn, encodeCwdProject } from './lib/captain-respawn.mjs'
 import { briefingDue, collectBriefing, renderBriefing } from './lib/briefing.mjs'
 import { createLinearSource, catalogStatesAsNames, normalizeCatalog } from './lib/task-source/linear.mjs'
-import { autonomyPolicyText, ticketRoomMessage, isKillSwitchMessage } from './lib/autonomy-captain.mjs'
-import { pollPrStates, buildPrCommentText, buildMergeAuditText } from './lib/autonomy-pr.mjs'
-import { createLinearDoneSync } from './lib/autonomy-linear-sync.mjs' // HOI-46 B3
-import { runQualityGate, buildGateFailText } from './lib/autonomy-quality-gate.mjs'
-import { runSentinel, buildRegressionText } from './lib/autonomy-sentinel.mjs'
+import { autonomyPolicyText, ticketRoomMessage, autonomyBriefRules, isKillSwitchMessage } from './lib/autonomy-captain.mjs'
+import { projectTechBlock } from './lib/project-tech.mjs'
+import { ceoProfileBlock } from './lib/autonomy-ceo-profile.mjs'
+import { pollPrStates, buildPrCommentText, buildMergeAuditText, prGateDecision, buildPrReadyText, blockTicketForPr } from './lib/autonomy-pr.mjs'
+import { syncLinearTicketState, buildLinearDoneComment } from './lib/linear-state.mjs'
 import { createSupervisor } from './lib/supervisor.mjs'
 import { createRouter } from './lib/router.mjs'
 import { setKitGuardLogger } from './lib/kit-bins.mjs'
@@ -264,7 +264,6 @@ export default function activate(orca) {
   // Provider-agnostic: adapter chọn theo settings.taskSource.kind — slice 2 chỉ
   // wire 'linear'; kind lạ → room bị bỏ qua (log), Jira/GitHub cắm sau (mục 11).
   const autonomyAdapters = { linear: createLinearSource() }
-  const linearDoneSync = createLinearDoneSync() // HOI-46 B3 — sync ngược done→Linear
   const autonomyPolicyPosted = new Set(autonomySetsSeed.policyPosted) // fallback in-memory khi DB claim lỗi (nguồn chân lý = kv DB, seed lại khi start)
   // Save blob sets (policyPosted + wakingRooms) vào kv mỗi lần đổi — restart
   // sau đó load lại ở seed phía trên.
@@ -274,12 +273,6 @@ export default function activate(orca) {
   }
   const autonomyPrCommented = new Set() // ticket id đã comment issue nguồn (1 lần/ticket)
   const autonomyMergeAudited = new Set() // ticket id đã comment audit merge (HOI-45 — 1 lần/ticket)
-  const autonomyGateChecked = new Set() // ticket id đã chạy quality gate (HOI-46 B2 — 1 lần/ticket)
-  // HOI-46 B2 — sentinel seam: repo chính (snapshot/deployed plugin không có
-  // node_modules → thiếu vitest → skip, không báo 🔴 giả). Suite nhỏ lib plugin.
-  const SENTINEL_REPO_ROOT = fileURLToPath(new URL('../../../..', import.meta.url))
-  const SENTINEL_VITEST_BIN = join(SENTINEL_REPO_ROOT, 'node_modules', '.bin', 'vitest')
-  const SENTINEL_SUITE = 'resources/plugins/launch/wakii.team-chat/lib/autonomy-pr.test.mjs'
   // Audit trail merge (HOI-45 phần 2): tên instance = basename ORCA_USER_DATA_PATH
   // (orca-dev → 'orca-dev', prod → 'orca'); đính vào comment audit.
   const autonomyInstance = (process.env.ORCA_USER_DATA_PATH || process.env.ORCA_APP_DATA || '').split('/').filter(Boolean).pop() || 'orca'
@@ -313,48 +306,69 @@ export default function activate(orca) {
         try { resolve(JSON.parse(stdout).state || '') } catch (pe) { reject(new Error('gh pr view JSON hỏng — ' + pe.message)) }
       })
   })
-  // HOI-46 B2 — quality gate nguồn diff: `gh pr diff` full text (gate tự parse
-  // file/đếm dòng). Lỗi gh → reject, caller skip + log.
-  const ghPrDiff = (ticket) => new Promise((resolve, reject) => {
-    if (!ticket.pr_url) return reject(new Error('ticket ' + ticket.identifier + ' thiếu pr_url'))
-    execFileCb('gh', ['pr', 'diff', ticket.pr_url], { encoding: 'utf8', timeout: 30_000, maxBuffer: 16 * 1024 * 1024 },
-      (e, stdout, stderr) => {
-        if (e) return reject(new Error('gh pr diff fail: ' + (String(stderr || '').trim().split('\n').filter(Boolean).pop() || e.message)))
-        resolve(stdout || '')
+  // HOI-46 B2 — quality gate: 1 call gh lấy CI rollup + reviews cho 1 PR.
+  // Fail-soft: resolve null (prGateDecision → wait, giữ nguyên trạng thái).
+  const ghPrGateInfo = (ticket) => new Promise((resolve) => {
+    if (!ticket.prUrl) return resolve(null)
+    execFileCb('gh', ['pr', 'view', ticket.prUrl, '--json', 'statusCheckRollup,reviews'], { encoding: 'utf8', timeout: 20_000 },
+      (e, stdout) => {
+        if (e) return resolve(null)
+        try {
+          const j = JSON.parse(stdout)
+          const roll = j.statusCheckRollup || []
+          const c = { total: roll.length, fail: 0, pending: 0 }
+          for (const s of roll) {
+            const concl = String((s && (s.conclusion || s.state)) || '').toUpperCase()
+            if (['SUCCESS', 'NEUTRAL', 'SKIPPED'].includes(concl)) continue
+            if (['FAILURE', 'TIMED_OUT', 'ACTION_REQUIRED', 'ERROR', 'CANCELLED'].includes(concl)) c.fail++
+            else c.pending++
+          }
+          resolve({ rollup: c, reviews: (j.reviews || []).map((r) => String((r && r.state) || '').toUpperCase()) })
+        } catch { resolve(null) }
       })
   })
+  const autonomyPrReadyCommented = new Set() // ticket id đã comment "PR ready" (1 lần/ticket)
+  const autonomyPrGateLogged = new Set() // ticket|action|reason đã log — chống spam mỗi tick
   const monitorPrs = (room) => new Promise((resolve) => {
     let db = null
     withTeamDb((d) => { db = d })
     if (!db) return resolve({ merged: [] }) // DB chưa init — tick kế thử lại
     pollPrStates(db, room, { viewPr: ghViewPrState, log: (m) => orca.log(m) })
-      .then((out) => {
-        // HOI-46 B2 — quality gate lúc pr_open (1 lần/ticket): gate fail →
-        // KHÔNG comment issue nguồn (không merged-ready) + tin ⚠️ vào room nêu
-        // mục fail; ticket chưa add set → tick kế retry khi PR sửa xong.
-        const gateLoop = async () => {
-          for (const t of db.prepare("SELECT * FROM tickets WHERE room = ? AND status = 'pr_open'").all(room)) {
-            if (autonomyGateChecked.has(t.id)) continue
-            let diffText = ''
-            try { diffText = await ghPrDiff(t) } catch (e) { orca.log('[autonomy-gate] diff ' + t.identifier + ' lỗi: ' + ((e && e.message) || e)); continue }
-            const gate = runQualityGate({ diffText })
-            if (!gate.pass) {
-              await appendLine({ from: 'system', role: 'system', channel: room, text: buildGateFailText(t, gate.failures) }).catch(() => {})
-              continue // KHÔNG đánh dấu gateChecked — retry tick kế
-            }
-            autonomyGateChecked.add(t.id)
-          }
-        }
-        // Comment issue nguồn lúc pr_open — 1 lần/ticket (in-memory set);
-        // chỉ khi quality gate đã pass (gateChecked).
+      .then(async (out) => {
+        // Comment issue nguồn lúc pr_open — 1 lần/ticket (in-memory set).
         for (const t of db.prepare("SELECT * FROM tickets WHERE room = ? AND status = 'pr_open'").all(room)) {
-          if (autonomyPrCommented.has(t.id) || !autonomyGateChecked.has(t.id)) continue
+          if (autonomyPrCommented.has(t.id)) continue
           autonomyPrCommented.add(t.id)
           const text = buildPrCommentText({ identifier: t.identifier, title: t.title }, t.pr_url)
           void autonomyAdapters.linear.comment(t.issue_id, text)
             .catch((e) => orca.log('[autonomy-pr] comment ' + t.identifier + ' lỗi: ' + ((e && e.message) || e)))
         }
-        void gateLoop().catch((e) => orca.log('[autonomy-gate] lỗi tick: ' + ((e && e.message) || e)))
+        // HOI-46 B2 — quality gate (KHÔNG tự merge): CI xanh + APPROVED → comment
+        // "PR ready" 1 lần/ticket; CI đỏ / change request → blocked + lastError;
+        // chưa đủ (pending / chưa review / gh lỗi) → giữ nguyên, tick sau thử lại.
+        for (const t of db.prepare("SELECT * FROM tickets WHERE room = ? AND status = 'pr_open'").all(room)) {
+          let decision = null
+          // Why pr_url: t là raw DB row (snake_case) — ghPrGateInfo đọc prUrl.
+          try { decision = prGateDecision(await ghPrGateInfo({ prUrl: t.pr_url })) }
+          catch (e) { decision = { action: 'wait', reason: 'gate: ' + ((e && e.message) || e) } }
+          // Why log chỉ khi reason đổi: gate 'wait' im lặng đã giấu 1 bug wiring.
+          const gateKey = t.id + '|' + decision.action + '|' + decision.reason
+          if (!autonomyPrGateLogged.has(gateKey)) {
+            autonomyPrGateLogged.add(gateKey)
+            orca.log('[autonomy-pr] gate ' + t.identifier + ' → ' + decision.action + ' — ' + decision.reason)
+          }
+          if (decision.action === 'ready') {
+            if (!autonomyPrReadyCommented.has(t.id)) {
+              autonomyPrReadyCommented.add(t.id)
+              const text = buildPrReadyText({ identifier: t.identifier, title: t.title }, t.pr_url)
+              void autonomyAdapters.linear.comment(t.issue_id, text)
+                .catch((e) => orca.log('[autonomy-pr] ready comment ' + t.identifier + ' lỗi: ' + ((e && e.message) || e)))
+            }
+          } else if (decision.action === 'blocked') {
+            const r = blockTicketForPr(db, t.id, decision.reason)
+            orca.log('[autonomy-pr] gate chặn ' + t.identifier + ' → ' + r.status + (r.notifyRoom ? ' (notify room)' : ''))
+          }
+        }
         // Audit trail merge (HOI-45 phần 2): ticket VỪA chuyển done do merged —
         // transition chạy đúng 1 lần nên out.merged không lặp giữa các tick;
         // set in-memory chặn trường hợp reopen rồi merge lại.
@@ -365,32 +379,12 @@ export default function activate(orca) {
             .then((ci) => autonomyAdapters.linear.comment(t.issueId,
               buildMergeAuditText(t, { instance: autonomyInstance, ci, prUrl: t.prUrl })))
             .catch((e) => orca.log('[autonomy-pr] audit ' + t.identifier + ' lỗi: ' + ((e && e.message) || e)))
-          // HOI-46 B3 — sync ngược: ticket vừa done → issue nguồn sang Done +
-          // comment mốc. Lỗi log, không giết tick (fire-and-forget).
-          void linearDoneSync(t)
-            .catch((e) => orca.log('[autonomy-sync] ' + t.identifier + ' lỗi: ' + ((e && e.message) || e)))
-        }
-        // HOI-46 B2 — regression sentinel: SAU merge chạy smoke vitest (suite
-        // nhỏ lib plugin); đỏ → tin 🔴 regression + đề xuất revert vào room.
-        // Smoke run trong repo chính (worktree không có node_modules đầy đủ);
-        // thiếu vitest → skip tick này, KHÔNG báo 🔴 giả.
-        if (!existsSync(SENTINEL_VITEST_BIN)) {
-          orca.log('[autonomy-sentinel] skip — vitest không có ở ' + SENTINEL_VITEST_BIN)
-        } else {
-          void runSentinel(out.merged || [], {
-            runSmoke: (_t) => new Promise((res) => {
-              execFileCb(process.execPath, [SENTINEL_VITEST_BIN, 'run', SENTINEL_SUITE, '--reporter', 'dot'],
-                { encoding: 'utf8', timeout: 120_000, cwd: SENTINEL_REPO_ROOT, maxBuffer: 16 * 1024 * 1024 },
-                (e, stdout, stderr) => res(e ? { ok: false, output: String(stdout || '') + String(stderr || '') || e.message } : { ok: true, output: String(stdout || '') }))
-            }),
-            log: (m) => orca.log(m),
+          // HOI-46 B3 — Linear sync ngược lúc done: merged → Done + comment mốc
+          // (PR link + merge) 1 lần/ticket — kv dedupe, fail-soft.
+          void syncLinearTicketState(t, {
+            room, commentText: buildLinearDoneComment(t, room),
+            kvClaim: cronKvClaim, kvSet: cronKvSet, log: (m) => orca.log(m),
           })
-            .then((r) => {
-              for (const f of r.failed || []) {
-                void appendLine({ from: 'system', role: 'system', channel: room, text: buildRegressionText(f.ticket, f.output) }).catch(() => {})
-              }
-            })
-            .catch((e) => orca.log('[autonomy-sentinel] lỗi tick: ' + ((e && e.message) || e)))
         }
         resolve(out)
       })
@@ -405,11 +399,16 @@ export default function activate(orca) {
     },
     enqueue: ({ room, provider, issue }) => withTeamDb((db) => {
       ensureRoom(db, room) // tickets.room REFERENCES rooms(id) — room lạ vẫn chèn được
-      return insertTicket(db, {
+      const t = insertTicket(db, {
         room, provider, issueId: issue.issueId,
         identifier: issue.identifier, title: issue.title,
         issueUrl: issue.url || null, // HOI-43: link Linear cho tin briefing
       })
+      if (t) {
+        // HOI-46 B3 — Linear sync ngược lúc import: queued → Todo (idempotent, fail-soft).
+        void syncLinearTicketState(t, { room, kvClaim: cronKvClaim, kvSet: cronKvSet, log: (m) => orca.log(m) })
+      }
+      return t
     }),
     countActive: (room) => { let n = 0; withTeamDb((db) => { n = listActiveTickets(db, room).length }); return n },
     // Re-wake (ruling CEO 14/11): room đầy nhưng còn queued chưa nhận → wake lại
@@ -470,6 +469,9 @@ export default function activate(orca) {
       }
       await wakeCaptainFor(room)
     },
+    // Fix ngâm queue 15/11: ingest INSERT lần đầu → tick cron NGAY cho room
+    // (force bỏ throttle 7'; in-flight/claim guard vẫn chạy ở lib loop).
+    onIngest: (room) => autonomyCronLoop.cronTick(room, { force: true }),
     monitorPrs,
     // HOI-21 mục 1 (pilot observability): sau mỗi FETCH THẬT → 1 tin system gọn
     // vào room — CEO thấy autonomy sống mỗi 7 phút (hook lib chỉ gọi khi fetch).
@@ -664,7 +666,13 @@ export default function activate(orca) {
     log: (m) => orca.log('[watchdog] ' + m),
   })
 
-  // Headless cron Tier 3 ĐÃ XOÁ (quyết CEO 15/11 — làm việc trong pane team chat)
+  // HOI-25 Slice 1 — headless cron loop IN-PROCESS (CEO duyệt design 14/11,
+  // [PLAN] weaver duyệt Captain): decideTick mỗi 7 phút/room (throttle closure
+  // trong lib — tick 2s gọi mỗi vòng là rẻ). Spawn claude -p headless qua
+  // orcaCliEnv() — đúng instance dev (bài học env-injection 14/11). Guard
+  // double-run 2 lớp kv (claim nguyên tử theo ticketId:updatedAt + in-flight
+  // 25') — lib lo; seams dưới chỉ SQL + spawn. KHÔNG auto-merge; attempts cap
+  // 2 → blocked, không retry (decideTick + markBlocked).
   const cronKvGet = (key) => {
     let v = null
     withTeamDb((db) => {
@@ -677,6 +685,16 @@ export default function activate(orca) {
     db.prepare('INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (?, ?, ?)')
       .run(key, String(val), Date.now())
   })
+  const cronKvDel = (key) => withTeamDb((db) => {
+    db.prepare('DELETE FROM kv WHERE key = ?').run(key)
+  })
+  // Fix ngâm queue 15/11: nguồn đọc/xoá in-flight dùng chung cho seam loop +
+  // callback exit của child (owner check qua clearInFlightIfOwner).
+  const cronInFlightRead = (room) => {
+    const at = Number(cronKvGet('team.chat.autonomy.cron.inflight.' + room))
+    return Number.isFinite(at) && at > 0 ? { at } : null
+  }
+  const cronInFlightClear = (room) => cronKvDel('team.chat.autonomy.cron.inflight.' + room)
   const cronKvClaim = (key) => {
     let claimed = false
     withTeamDb((db) => {
@@ -693,6 +711,94 @@ export default function activate(orca) {
     })
     return wt
   }
+  const spawnHeadlessCaptain = async (room, ticket, at) => {
+    // cwd: rooms.worktree trước; null/rỗng → fallback checkout chính (duyệt
+    // Captain ghi chú 3): main worktree của instance qua CLI (orcaCliEnv).
+    let cwd = roomWorktreeOf(room)
+    if (!cwd || !existsSync(cwd)) {
+      const out = await new Promise((res) => execFileCb(orcaBin(), ['worktree', 'list', '--json'],
+        { timeout: 15000, env: orcaCliEnv() }, (e, o) => res(e ? '' : (o || ''))))
+      if (out) {
+        try {
+          const main = (JSON.parse(out).result.worktrees || []).find((w) => w.isMainWorktree)
+          cwd = (main && main.path) || ''
+        } catch { /* JSON hỏng → cwd rỗng → bỏ spawn */ }
+      }
+    }
+    if (!cwd || !existsSync(cwd)) {
+      orca.log('[autonomy-cron] room #' + room + ' không xác định được cwd — bỏ spawn ticket ' + ticket.identifier)
+      return
+    }
+    // Brief copy claude_prompt của cron-run.sh + POLICY room + rule tự báo
+    // room + heartbeat. KHÔNG bao giờ gh pr merge (điều design CEO).
+    const prompt = [
+      'Xử lý 1 ticket chưa terminal cao nhất: sqlite3 đọc team-chat.db (bảng tickets, room #' + room + ') ticket id=' + ticket.id + ' identifier=' + ticket.identifier
+        + ' + POLICY trong room #' + room + ' qua team-chat read (tự động ĐÃ DUYỆT, không cần hỏi)',
+      '→ làm việc trong repo hiện tại → commit (KHÔNG đính Co-Authored-By AI) → tạo PR (KHÔNG bao giờ gh pr merge)',
+      '→ cập nhật tickets DB (status + pr_url) → post 1 tin mốc vào room #' + room,
+      '→ thoát.',
+      'DB + settings derive từ env ORCA_USER_DATA_PATH/ORCA_APP_DATA (instance này, KHÔNG đụng instance khác).',
+      // HOI-26 AUTONOMY MODE — gate lớn/nhỏ + fence + kill switch (brief là
+      // kênh hiện hành; POLICY room post 1 lần nên không thấy bản mới).
+      autonomyBriefRules(),
+      // HOI-40 — captain mới nạp trạng thái kỹ thuật theo project (docs/knowledge/*-tech.md của cwd).
+      projectTechBlock(cwd),
+      // HOI-38 — CEO profile: chỉ thị lặp của CEO từ lịch sử room → áp dụng
+      // trực tiếp, ít hỏi thừa. Rỗng/không có tin owner → block rỗng, bỏ qua.
+      (() => {
+        let rows = []
+        withTeamDb((db) => {
+          rows = db.prepare('SELECT sender, role, payload, ts FROM messages WHERE room = ? ORDER BY ts DESC, id DESC LIMIT 500').all(room).reverse()
+        })
+        return ceoProfileBlock(rows)
+      })(),
+    ].filter(Boolean).join(' ')
+    // Job nền dài LUÔN bọc caffeinate -is (darwin) — idle sleep đóng băng job.
+    const { cmd, args } = buildCronSpawnCommand(resolveClaudeBin(), ['-p', prompt, '--dangerously-skip-permissions'])
+    // Fix ngâm queue 15/11: child exit → nhả kv in-flight NGAY (owner check —
+    // chỉ xoá nếu marker vẫn là của spawn này; marker mới hơn = spawn khác).
+    const child = execFileCb(cmd, args,
+      { cwd, env: orcaCliEnv(), detached: true, stdio: 'ignore' },
+      () => { void clearInFlightIfOwner(cronInFlightRead, cronInFlightClear, room, at).catch(() => {}) })
+    child.unref()
+    // attempts++ ngay khi dispatch (như bump_attempts cron-run.sh): session
+    // chết im không respawn vô hạn — cap 2 decideTick chặn vòng sau.
+    withTeamDb((db) => {
+      db.prepare('UPDATE tickets SET attempts = attempts + 1, updated_at = ? WHERE id = ?').run(Date.now(), ticket.id)
+    })
+    orca.log('[autonomy-cron] spawn claude -p ticket ' + ticket.identifier + ' cwd=' + cwd + ' pid=' + child.pid)
+    // HOI-46 B3 — Linear sync ngược lúc claim: captain nhận ticket → In Progress.
+    // Idempotent (kv dedupe 1 lần/ticket/state), fail-soft — sync lỗi không đụng pipeline.
+    void syncLinearTicketState(ticket, { linearState: 'In Progress', room, kvClaim: cronKvClaim, kvSet: cronKvSet, log: (m) => orca.log(m) })
+  }
+  const autonomyCronLoop = createAutonomyCronLoop({
+    readSettings: (room) => readAutonomySettings(orca.host, room),
+    readTickets: (room) => {
+      let out = []
+      withTeamDb((db) => {
+        out = db.prepare("SELECT id, identifier, status, attempts, updated_at, created_at FROM tickets WHERE room = ? AND status IN ('queued','planning','building','review')").all(room)
+      })
+      return out
+    },
+    getEmpty: (room) => Number(cronKvGet('team.chat.autonomy.cron.empty.' + room)) || 0,
+    setEmpty: (room, n) => cronKvSet('team.chat.autonomy.cron.empty.' + room, n),
+    claimSpawn: (room, ticket) => cronKvClaim('team.chat.autonomy.cron.spawn.' + room + '.' + ticket.id + ':' + ticket.updated_at),
+    readInFlight: (room) => cronInFlightRead(room),
+    markInFlight: (room, _ticket, at) => cronKvSet('team.chat.autonomy.cron.inflight.' + room, at),
+    runCaptain: (room, ticket, at) => spawnHeadlessCaptain(room, ticket, at),
+    markBlocked: (_room, ids) => withTeamDb((db) => {
+      const t = Date.now()
+      for (const id of ids) {
+        db.prepare("UPDATE tickets SET status='blocked', last_error='attempts cap 2 (autonomy-cron)', updated_at=? WHERE id=? AND status IN ('queued','planning','building','review')").run(t, id)
+      }
+    }),
+    postRoom: (room, text) => appendLine({ from: 'system', role: 'system', channel: room, text }).catch(() => {}),
+    clearCronState: (room) => withTeamDb((db) => {
+      db.prepare("DELETE FROM kv WHERE key LIKE 'team.chat.autonomy.cron.' || ? || '.%'").run(room)
+    }),
+    log: (m) => orca.log('[autonomy-cron] ' + m),
+  })
+
   // HOI-44 phần 1 — health ping mỗi giờ: captain tự kiểm 5 lớp pipeline, post
   // 1 dòng `💓 pipeline: …` vào room (im lành = vẫn ping); lỗi liên tiếp 2 ping
   // cùng lớp → 1 tin khẩn CEO. Tick re dùng chung vòng tick 2s (throttle 1h/room
@@ -1540,6 +1646,9 @@ export default function activate(orca) {
               // HOI-25 slice 1 headless cron loop — throttle 7'/room trong lib,
               // tick 2s gọi mỗi vòng là rẻ; lỗi 1 room không giết room khác.
               const cr = await autonomyCronLoop.cronTick(r)
+              if (cr.action === 'spawn') orca.log('[autonomy-cron] room #' + r + ' spawn headless ticket ' + cr.ticket.identifier)
+              // HOI-25 slice 2 pane persistence — guard cron-busy + 15'/room
+              // trong lib; tick 2s gọi mỗi vòng là rẻ (alive-check trước hết).
               const rs = await captainRespawn.checkTick(r)
               if (rs.action === 'respawn') orca.log('[respawn] room #' + r + ' respawn captain (' + rs.mode + ') pane ' + rs.pane)
               else if (rs.action === 'error') orca.log('[respawn] room #' + r + ' tick lỗi: ' + rs.error)
