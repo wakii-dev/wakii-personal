@@ -64,6 +64,29 @@ export async function wakeRoomCaptain(room, deps = {}) {
   } finally { inFlight.delete(room) }
 }
 
+// Inject wake vào captain pane sống — text ngắn nhắc nhặt tickets (autonomy).
+export const WAKE_INJECT_TEXT = 'AUTONOMY wake — có tickets đang chờ trong team-chat.db, kiểm tra và tiếp tục xử lý, báo room'
+
+// FIX HOI-2FIX (CEO 15/11): inject wake vào captain pane sống phải CONFIRM
+// delivery — fire-and-forget cũ hụt âm thầm (HOI-50: bin spawn gặp captain
+// online exit 0 "không làm gì" → poll tưởng đã đánh thức). Inject qua seam
+// có confirm turn start (`orca terminal send --wait-submit` — CLI tự chờ thấy
+// prompt bắt đầu turn, rc!=0 khi không thấy). Không observe turn start →
+// retry 1 lần sau 60s → vẫn fail → log [wake] delivery FAIL + 1 tin ⚠️ room.
+export async function deliverWakeInject({ room, pane, inject, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), retryDelayMs = 60_000, log = () => {}, announce = () => {}, text = WAKE_INJECT_TEXT }) {
+  let ok = false
+  try { ok = (await inject(room, pane, text)) === true } catch { ok = false }
+  if (!ok) {
+    await sleep(retryDelayMs)
+    try { ok = (await inject(room, pane, text)) === true } catch { ok = false }
+  }
+  if (!ok) {
+    log('[wake] delivery FAIL room #' + room + ' pane ' + pane + ' — 2 lần inject không thấy turn start')
+    announce(room, '⚠️ [wake] không deliver được prompt vào pane captain #' + room + ' (' + pane + ') sau 2 lần thử — cần kiểm tra pane captain.')
+  }
+  return ok
+}
+
 // Env cho team-captain-spawn: CLI con resolve daemon qua ORCA_USER_DATA_PATH —
 // derive ở orca-cli-bin.mjs (orcaCliEnv, dùng chung mọi exec CLI); thêm ORCA_BIN
 // pin binary thật (fallback PATH có thể trúng wrapper dev hỏng module context).
@@ -82,6 +105,12 @@ export function createWake(orca, deps = {}) {
     onWakeChange = null, // (entries) => void — main dùng để lưu kv mỗi lần set đổi
     wakeInFlightMs = 180_000, // spawn timeout 120s + buffer — seed quá hạn bị bỏ
     onCaptainWake = null, // async (room) => void — HOI-53 mục 3: session report sau spawn thành công (fail-soft phía main)
+    readAutonomy = async () => ({ enabled: false }), // FIX HOI-2FIX: inject wake chỉ chạy room autonomy-enabled
+    findCaptainPane = async () => '', // async (room) => pane|'' — pane captain SỐNG; default '' = đường spawn cũ nguyên vẹn (test cũ)
+    announce = () => {}, // async (room, text) => void — tin ⚠️ room khi delivery FAIL (main wire appendLine system)
+    sleep = (ms) => new Promise((r) => setTimeout(r, ms)), // injectable — test mock khỏi chờ 60s
+    retryDelayMs = 60_000, // FIX: retry 1 lần sau 60s khi không thấy turn start
+    inject = null, // async (room, pane, text) => boolean|{ok} — seam injectable (default CLI --wait-submit); spec: giữ default hành vi cũ
   } = deps
   // Map room→at (thay Set): timestamp cho persist — crash giữa wake không chặn
   // wake mãi vì seed quá hạn in-flight bị freshWakeRooms lọc bỏ.
@@ -105,7 +134,34 @@ export function createWake(orca, deps = {}) {
     execFile(winBashBin(), args, { timeout: 120000, env: captainSpawnEnv() },
       (e, so, se) => res(e ? { error: (String(se || '').trim().split('\n').filter(Boolean).pop() || e.message || String(e)).slice(0, 200) } : {}))
   })
+  // Default inject seam: `orca terminal send --enter --wait-submit 20` — rc=0
+  // khi CLI QUAN SÁT thấy prompt bắt đầu turn (confirm delivery ở đúng seam;
+  // env orcaCliEnv nối đúng instance daemon như mọi exec CLI khác).
+  const injectWake = (room, pane, text) => new Promise((res) => {
+    execFile(orcaBin(), ['terminal', 'send', '--terminal', pane, '--text', text, '--enter', '--wait-submit', '20'],
+      { timeout: 30000, env: orcaCliEnv() }, (e) => res(!e))
+  })
   const wakeCaptainFor = async (room) => {
+    // FIX HOI-2FIX: room autonomy-enabled + captain pane SỐNG → inject thẳng
+    // prompt vào pane (confirm turn start + retry 1 lần, deliverWakeInject) thay
+    // vì gọi bin spawn — bin gặp captain online exit 0 "không làm gì" → wake
+    // hụt âm thầm (HOI-50). Pane chết / không autonomy / seam default → đường
+    // spawn cũ nguyên vẹn (test cũ không đổi).
+    let autonomy = false
+    try { autonomy = (await readAutonomy(room)).enabled === true } catch { /* fallback đường spawn cũ */ }
+    if (autonomy) {
+      const pane = await findCaptainPane(room)
+      if (pane) {
+        const delivered = await deliverWakeInject({
+          room, pane,
+          inject: inject || injectWake,
+          sleep, retryDelayMs,
+          log: (m) => orca.log(m), // deliverWakeInject tự gắn prefix [wake]
+          announce,
+        })
+        return { injected: delivered, pane }
+      }
+    }
     let r = null
     try {
       r = await wakeRoomCaptain(room, {
