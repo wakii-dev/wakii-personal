@@ -510,15 +510,18 @@ export default function activate(orca) {
     log: (m) => orca.log('[autonomy-announce] ' + m),
   })
 
-  // Phương án A — re-prompt seam (CEO duyệt 14/11): captain claude REPL idle ở
-  // prompt trống dù tickets building/review còn → inject prompt tiếp tục vào
-  // pane (1 lần/5 phút, kv DB chống spam; reset khi tin captain mới/tickets
-  // đổi state). Inject qua `orca terminal send` + orcaCliEnv() — đúng instance
-  // daemon, KHÔNG đụng prod. Chỉ room autonomy enabled (guard ở chỗ gọi tick).
+  // Phương án A — re-prompt seam (CEO duyệt 14/11; bổ sung CEO 15/11): captain
+  // claude REPL idle ở prompt trống dù tickets queued/building/review còn →
+  // inject prompt tiếp tục vào pane (1 lần/5 phút, kv DB chống spam; reset khi
+  // tin captain mới/tickets đổi state). Inject qua `orca terminal send` +
+  // orcaCliEnv() — đúng instance daemon, KHÔNG đụng prod; delivery confirm bằng
+  // exit code + retry 3 lần, fail hết → mốc reset cho tick kế thử lại. Mỗi lần
+  // inject thành công PHẢI announce tương ứng vào room (Wakii thấy captain được
+  // nhắc — minh bạch). Chỉ room autonomy enabled (guard ở chỗ gọi tick).
   const captainReprompt = createCaptainReprompt({
     listBuildingOrReview: (room) => {
       let out = []
-      withTeamDb((db) => { out = db.prepare("SELECT identifier, status FROM tickets WHERE room = ? AND status IN ('building','review')").all(room) })
+      withTeamDb((db) => { out = db.prepare("SELECT identifier, status FROM tickets WHERE room = ? AND status IN ('building','review','queued')").all(room) })
       return out
     },
     lastCaptainMessageAt: (room) => {
@@ -553,9 +556,13 @@ export default function activate(orca) {
       execFileCb(orcaBinPath, ['terminal', 'send', '--terminal', pane, '--text', text, '--enter'],
         { timeout: 15000, env: orcaCliEnv() }, (e) => {
           if (e) orca.log('[reprompt] inject lỗi room #' + room + ': ' + (e.message || e))
-          resolve()
+          resolve({ ok: !e })
         })
     }),
+    // CEO 15/11 (bổ sung luật 6 heartbeat): inject reprompt → PHẢI post tin
+    // tương ứng vào room — Wakii thấy captain được nhắc (minh bạch).
+    announce: (room, text) => appendLine({ from: 'system', role: 'system', channel: room,
+      text: '🔁 Reprompt tự động → captain: ' + text }).catch(() => {}),
     log: (m) => orca.log('[reprompt] ' + m),
   })
 
