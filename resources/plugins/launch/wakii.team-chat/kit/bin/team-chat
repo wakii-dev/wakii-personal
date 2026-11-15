@@ -443,6 +443,20 @@ PY
 case "$CMD" in
   send)  [ $# -eq 0 ] && { echo "usage: team-chat send \"<text>\" [--from name] [--role r] [--channel c]" >&2; exit 2; }
          send_msg "$@" ;;
+  demo)  # team-chat demo "<text>" [--channel c] → tin 🧪 DEMO FLOW: <text> (role worker,
+         # kind text) — payload chuẩn build qua kit/lib/demo-flow.mjs (CEO demo flow 15/11).
+         case "$1" in -*) echo "usage: team-chat demo \"<text>\" [--channel c] (text positional, không phải flag)" >&2; exit 2 ;; esac
+         [ $# -eq 0 ] && { echo "usage: team-chat demo \"<text>\" [--channel c]" >&2; exit 2; }
+         TEXT_D="$1"; shift; TPL_PASS=()
+         while [ $# -gt 0 ]; do case "$1" in
+           *) TPL_PASS+=("$1"); shift ;;
+         esac; done
+         KIT_LIB_DEMO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" 2>/dev/null && pwd)"
+         PAYLOAD_D=$(node "$KIT_LIB_DEMO/demo-flow.mjs" "$TEXT_D" "${TEAM_CHAT_FROM:-${ORCA_AGENT_NAME:-worker}}") || {
+           echo "demo: từ chối — text rỗng hoặc lib lỗi (chi tiết trên stderr)" >&2; exit 1; }
+         TEXT_D_FINAL=$(printf '%s' "$PAYLOAD_D" | python3 -c 'import json,sys; print(json.load(sys.stdin)["text"])') || {
+           echo "demo: payload lib không parse được" >&2; exit 1; }
+         send_msg "$TEXT_D_FINAL" --role worker ${TPL_PASS[@]+"${TPL_PASS[@]}"} ;;
   # ── Template commands (§0.0 + G3.5): format bắt buộc — worker không thể viết sai ──
   plan)  # team-chat plan "<các bước + DoD>" [--channel c] → tin [PLAN] ...
          case "$1" in -*) echo "usage: team-chat plan \"<các bước + DoD đo được>\" [--channel c] (text positional, không phải flag)" >&2; exit 2 ;; esac
