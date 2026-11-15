@@ -1,7 +1,7 @@
 // HOI-25 Slice 2 — pane persistence (CEO + Wakii duyệt [PLAN] 14/11): captain
 // pane chết → respawn GIỮ context qua `claude --resume <sessionId>`, fallback
 // spawn mới brief hợp đồng (path team-captain-spawn). Module thuần DI (pattern
-// watchdog.mjs / autonomy-cron-loop.mjs) — main.mjs nối SQL kv + CLI seams;
+// watchdog.mjs) — main.mjs nối SQL kv + CLI seams;
 // test mock hết, KHÔNG DB thật, KHÔNG process.
 //
 // Ghi chú duyệt (Captain 14/11): SKIP khi cron headless in-flight (kv

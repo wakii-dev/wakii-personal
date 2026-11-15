@@ -158,3 +158,4 @@ ci-shards/
 /.build/windows-native-benchmark/
 
 .local/static-analysis-research/
+__pycache__/
