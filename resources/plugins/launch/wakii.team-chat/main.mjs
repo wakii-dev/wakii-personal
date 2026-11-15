@@ -476,6 +476,17 @@ export default function activate(orca) {
       } catch { return null }
     },
     fetchIssues: ({ taskSource, updatedSince }) => {
+      // HOI-55 slice C — credential chết (watchdog rule c ghi streak ≥3):
+      // skip fetch — hết retry lỗi mỗi tick; preflight OK → streak reset → chạy lại.
+      let credStreak = 0
+      withTeamDb((db) => {
+        const r = db.prepare('SELECT value FROM kv WHERE key = ?').get('autonomy.linear.failStreak')
+        credStreak = r ? (Number(r.value) || 0) : 0
+      })
+      if (credStreak >= 3) {
+        orca.log('[autonomy-poll] skip fetch — linear credential failStreak=' + credStreak + ' (đợi reconnect)')
+        return Promise.resolve([])
+      }
       const adapter = autonomyAdapters[taskSource.kind]
       if (!adapter) throw new Error('taskSource.kind chưa hỗ trợ: ' + taskSource.kind)
       return adapter.fetchIssues({ projectId: taskSource.projectId, stateIds: taskSource.stateIds, updatedSince })
@@ -681,11 +692,14 @@ export default function activate(orca) {
       return mergeOrchestrationWorkers(out, orch)
     },
     livePanes,
-    lastMessageAt: (room, sender) => {
+    lastMessageAt: (room, sender, opts = {}) => {
       let at = 0
       withTeamDb((db) => {
+        // HOI-55 slice A: opts.since — chỉ tin SAU mốc (watchdog đo idle theo
+        // phiên hired_at, không tính tin phiên cũ). since rỗng/rác = mọi tin.
+        const since = Number.isFinite(opts.since) && opts.since > 0 ? opts.since : 0
         const row = sender
-          ? db.prepare('SELECT MAX(ts) AS t FROM messages WHERE room = ? AND sender = ?').get(room, sender)
+          ? db.prepare('SELECT MAX(ts) AS t FROM messages WHERE room = ? AND sender = ? AND ts > ?').get(room, sender, since)
           : db.prepare('SELECT MAX(ts) AS t FROM messages WHERE room = ?').get(room)
         at = (row && row.t) || 0
       })
@@ -751,6 +765,15 @@ export default function activate(orca) {
     // wakeCaptainFor hiện có (spawn/re-prompt đã có delivery riêng — composer-wait
     // + replace-on-stale); watchdog tự log 📨/🔁. In-flight set chống spawn trùng.
     wake: (room) => wakeCaptainFor(room),
+    // HOI-55 slice C — kv đọc/ghi cho streak credential (poll skip khi ≥3).
+    kvGet: (key) => withTeamDbVal((db) => {
+      const r = db.prepare('SELECT value FROM kv WHERE key = ?').get(key)
+      return r ? r.value : null
+    }, null),
+    kvSet: (key, value) => withTeamDb((db) => {
+      db.prepare('INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (?, ?, ?)')
+        .run(key, String(value), Date.now())
+    }),
     kvClaim: (key, value) => {
       let claimed = false
       withTeamDb((db) => {
