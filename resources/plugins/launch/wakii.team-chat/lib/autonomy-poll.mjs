@@ -110,10 +110,14 @@ export function createAutonomyPoll({
           log('[autonomy] queue: hết ngân sách toàn cục (' + globalActive + '/' + globalMax + ' đang chạy)')
           continue
         }
+        // B4 sweep import mốc (HOI-46): fetch thật quét TOÀN scope (không cửa
+        // sổ updatedAt) — issue Todo trong scope chưa có trong DB được import
+        // bất kể cũ/mới; re-import chặn bởi dedupe enqueue (UNIQUE provider+
+        // issue_id → null). mốc lastSeenIssueAt vẫn tiến (observe/khác dùng).
         const issues = await fetchIssues({
           room,
           taskSource: settings.taskSource,
-          updatedSince: settings.lastSeenIssueAt,
+          updatedSince: null,
         })
         // HOI-21 mục 4: fetch OK → reset counter rate-limit (poll sống lại).
         if (rlCount !== 0) { rlCount = 0; rlLastAt = 0 }

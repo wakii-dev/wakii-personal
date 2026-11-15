@@ -165,16 +165,21 @@ describe('autonomy poll — dedupe + enqueue', () => {
   })
 
   it('tick fetch thật nhưng 0 ticket mới → onIngest KHÔNG gọi', async () => {
+    // HOI-46 B4 sweep: "0 mới" = mọi issue trong scope ĐÃ có trong DB (dedupe)
+    // — không còn cửa sổ updatedAt, issue cũ chưa import vẫn được hút.
     const h = makeHarness({ settingsByRoom: {
       orca: {
         enabled: true,
         taskSource: { kind: 'linear', projectId: 'proj-a', stateIds: ['st-todo', 'st-started'] },
         maxConcurrent: 2,
-        lastSeenIssueAt: '2026-11-13T23:59:59.000Z', // sau mọi issue fixture → 0 mới
+        lastSeenIssueAt: null,
       },
     } })
+    h.ticketsByKey.set('linear|i-1', { id: 'tk-1' })
+    h.ticketsByKey.set('linear|i-2', { id: 'tk-2' })
     await h.poll.pollTick(['orca'])
     expect(h.calls.fetch).toBe(1)
+    expect(h.calls.enqueued).toHaveLength(0)
     expect(h.calls.onIngest).toEqual([])
   })
 
@@ -754,5 +759,61 @@ describe('autonomy poll — re-wake chạy ở mọi fetch thật (HOI-25)', () 
     h.advance(2_000) // < 7' — tick chỉ observe, không fetch thật
     await h.poll.pollTick(['orca'])
     expect(h.calls.wake).toEqual(['orca'])
+  })
+})
+
+// HOI-46 B4 — sweep import mốc: fetch thật quét toàn scope (không cửa sổ
+// updatedAt) — issue cũ chưa có trong DB được import lần đầu; tick sau dedupe
+// chặn re-import.
+describe('autonomy poll — sweep import (HOI-46 B4)', () => {
+  it('issue cũ ngoài cửa sổ lastSeenIssueAt vẫn được import lần đầu', async () => {
+    // mốc 11:00 — i-1 updatedAt 10:00 (CŨ hơn mốc, filter cũ loại); i-2 Started bị lọc state
+    const h = makeHarness({
+      settingsByRoom: {
+        orca: {
+          enabled: true,
+          taskSource: { kind: 'linear', projectId: 'proj-a', stateIds: ['st-todo', 'Todo'] },
+          maxConcurrent: 5,
+          lastSeenIssueAt: '2026-11-13T11:00:00.000Z',
+        },
+      },
+    })
+    const r = await h.poll.pollTick(['orca'])
+    expect(h.calls.enqueued.map((t) => t.issueId)).toEqual(['i-1'])
+    expect(r.newTickets).toBe(1)
+  })
+
+  it('tick sau: issue đã trong DB → KHÔNG re-import (dedupe enqueue)', async () => {
+    const h = makeHarness({
+      settingsByRoom: {
+        orca: {
+          enabled: true,
+          taskSource: { kind: 'linear', projectId: 'proj-a', stateIds: ['st-todo', 'Todo'] },
+          maxConcurrent: 5,
+          lastSeenIssueAt: null,
+        },
+      },
+    })
+    await h.poll.pollTick(['orca'])
+    expect(h.calls.enqueued).toHaveLength(1) // i-1
+    h.advance(7 * 60_000) // qua throttle → fetch thật
+    await h.poll.pollTick(['orca'])
+    expect(h.calls.enqueued).toHaveLength(1) // không tăng — dedupe
+    expect(h.calls.wake).toHaveLength(1) // không wake lại vì 0 ticket mới… (re-wake queued chỉ chạy khi có queued)
+  })
+
+  it('mốc lastSeenIssueAt vẫn tiến khi sweep thấy issue mới hơn', async () => {
+    const h = makeHarness({
+      settingsByRoom: {
+        orca: {
+          enabled: true,
+          taskSource: { kind: 'linear', projectId: 'proj-a', stateIds: ['st-todo', 'Todo'] },
+          maxConcurrent: 5,
+          lastSeenIssueAt: null,
+        },
+      },
+    })
+    await h.poll.pollTick(['orca'])
+    expect(h.settings.orca.lastSeenIssueAt).toBe('2026-11-13T10:00:00.000Z') // i-1 là Todo mới nhất trong scope
   })
 })
