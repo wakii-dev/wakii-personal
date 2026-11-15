@@ -91,7 +91,9 @@ export function createHealthPing({
         log('room #' + room + ' notify khẩn lỗi (' + u.name + '): ' + ((e && e.message) || e))
       }
     }
-    return { action: 'pinged', line, urgent: urgent.length, failed: results.filter((r) => !r.ok).map((r) => r.name) }
+    // HOI-54: trả kèm results — main mirror vào storage 'team.chat.health'
+    // cho panel Mission Control render (dashboard health).
+    return { action: 'pinged', line, urgent: urgent.length, failed: results.filter((r) => !r.ok).map((r) => r.name), results }
   }
   return { healthTick }
 }

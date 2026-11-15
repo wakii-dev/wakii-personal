@@ -25,7 +25,7 @@ import { claudeRoot, resolveClaudePath } from './lib/claude-root.mjs'
 import { linearState } from './kit/lib/linear-state.mjs'
 import { parseMindmap } from './kit/lib/mindmap-parse.mjs'
 import { createRegistry } from './lib/registry.mjs'
-import { withTeamDb, withTeamDbVal, loadRoomsDb, saveRoomsDb, loadWorkersDb, saveWorkersDb, deleteRoomMessages, ensureRoom, insertMessage, setTeamDbLogger, defaultDbPath, insertTicket, listActiveTickets, listQueuedUnclaimedTickets, stopActiveTickets, claimTicketNotified, claimRoomPolicyPosted, claimTicketStateNotified, listTicketsByStates, recentPollMessages, claimRewakeBatch,
+import { withTeamDb, withTeamDbVal, loadRoomsDb, saveRoomsDb, loadWorkersDb, saveWorkersDb, deleteRoomMessages, ensureRoom, insertMessage, setTeamDbLogger, defaultDbPath, insertTicket, listActiveTickets, listQueuedUnclaimedTickets, stopActiveTickets, claimTicketNotified, claimRoomPolicyPosted, claimTicketStateNotified, listTicketsByStates, recentPollMessages, searchMessages, claimRewakeBatch,
   savePendingAnnounce, listPendingAnnounces, clearPendingAnnounce } from './lib/team-db.mjs'
 import { createWake, captainSpawnEnv } from './lib/wake.mjs'
 import { buildSessionReport, maybePostSessionReport } from './lib/session-report.mjs' // HOI-53 mục 3
@@ -457,6 +457,14 @@ export default function activate(orca) {
   })
   const autonomyPoll = createAutonomyPoll({
     readSettings: (room) => readAutonomySettings(orca.host, room),
+    // HOI-54 tick adaptive: có ticket active (building/review/pr_open) → poll
+    // 2' thay vì 7' — phản ứng nhanh khi đang chạy pipeline, giãn khi idle.
+    intervalFor: async (room) => {
+      try {
+        const n = withTeamDb((db) => listTicketsByStates(db, room, ['building', 'review', 'pr_open']).length)
+        return n > 0 ? 2 * 60_000 : null
+      } catch { return null }
+    },
     fetchIssues: ({ taskSource, updatedSince }) => {
       const adapter = autonomyAdapters[taskSource.kind]
       if (!adapter) throw new Error('taskSource.kind chưa hỗ trợ: ' + taskSource.kind)
@@ -1106,6 +1114,7 @@ export default function activate(orca) {
   let roomsTickLogged = 0
   let roomsSigLastLogged = ''
   let lastPageResSig = ''
+  let lastSearchResSig = ''
   // Captain luôn online (Wakii ruling 1/11): poller là router — mọi tin của
   // Owner/@captain được ACK ngay vào room + chuyển tiếp vào terminal Captain
   // (claude thật) nếu đã cấu hình storage 'team.captain.terminal' = handle.
@@ -1115,6 +1124,7 @@ export default function activate(orca) {
   let lastOwnerCommandAt = 0
   let stalledNotified = false
   let lastCaptainSig = ''
+  let lastHealthSig = ''
   // Room info evidence (Wakii 07/11 — F): Captain ghi ~/.claude/chat/room-info/<room>.json
   // (format kit/lib/room-info.mjs công bố — đọc tolerant: ảnh mới nhất lấy
   // screenshot.path hoặc latestMedia[0], đường ~ mở rộng về home). Panel không
@@ -1642,6 +1652,23 @@ export default function activate(orca) {
           await orca.host.call('storage.set', { key: 'team.chat.pageRes', value: { req: req.sig, lines } }).catch((e) => orca.log('[page] publish bị từ chối: ' + ((e && (e.message || e.error || e)) || e)))
         }
       } catch (e) { orca.log('[page] lỗi: ' + (e && e.message || e)) }
+      // HOI-54 room search: panel ghi searchReq {sig, channel, query} → main
+      // searchMessages (LIKE escape) → searchRes {sig, channel, rows} (1 res/req).
+      try {
+        const sReqR = await orca.host.call('storage.get', { key: 'team.chat.searchReq' })
+        const sReq = sReqR && sReqR.value
+        if (sReq && sReq.sig && sReq.sig !== lastSearchResSig) {
+          lastSearchResSig = sReq.sig
+          let res
+          try {
+            const rows = withTeamDb((db) => searchMessages(db, String(sReq.channel || 'general'), String(sReq.query || '')))
+            res = { sig: sReq.sig, channel: sReq.channel, rows }
+          } catch (e) {
+            res = { sig: sReq.sig, channel: sReq.channel, error: (e && e.message) || String(e) }
+          }
+          await orca.host.call('storage.set', { key: 'team.chat.searchRes', value: res }).catch((e2) => orca.log('[search] publish bị từ chối: ' + ((e2 && (e2.message || e2.error || e2)) || e2)))
+        }
+      } catch (e) { orca.log('[search] lỗi: ' + (e && e.message || e)) }
       void publishTerminals()
       void publishProjects()
       void publishProviders()
@@ -1714,6 +1741,22 @@ export default function activate(orca) {
               // HOI-44 phần 1: health ping giờ — throttle 1h/room trong lib.
               const hp = await healthPing.healthTick(r)
               if (hp.action === 'pinged' && hp.failed.length) orca.log('[health-ping] room #' + r + ' lớp gãy: ' + hp.failed.join(', '))
+              // HOI-54: mirror health vào storage cho panel Mission Control
+              // (sig-guard như team.chat.captain — không ghi nếu không đổi).
+              if (hp.action === 'pinged' && Array.isArray(hp.results)) {
+                try {
+                  const cur = await orca.host.call('storage.get', { key: 'team.chat.health' }).catch(() => null)
+                  // storage.get bọc {value: data} — merge trên cur.value, không spread wrapper
+                  const next = { ...((cur && cur.value) || {}), [r]: { at: Date.now(), results: hp.results } }
+                  // sig CHỈ tính results (at đổi mỗi ping → sig luôn khác, guard vô nghĩa);
+                  // set xong mới cập nhật sig — set fail thì tick sau retry.
+                  const sig = JSON.stringify([r, hp.results])
+                  if (sig !== lastHealthSig) {
+                    await orca.host.call('storage.set', { key: 'team.chat.health', value: next })
+                    lastHealthSig = sig
+                  }
+                } catch (e) { orca.log('[health-ping] mirror lỗi room #' + r + ': ' + ((e && e.message) || e)) }
+              }
               // HOI-44 phần 2: soi cam kết 5'/room — throttle trong lib.
               await commitmentTracker.commitTick(r).catch((e) => orca.log('[commit] lỗi room #' + r + ': ' + ((e && e.message) || e)))
               // HOI-25 slice 1 headless cron loop — throttle 7'/room trong lib,

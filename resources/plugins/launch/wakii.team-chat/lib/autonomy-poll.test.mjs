@@ -33,7 +33,7 @@ const STATIC_LINEAR_JSON = {
   },
 }
 
-function makeHarness({ nowMs = 1_700_000_000_000, pollIntervalMs = 7 * 60_000, settingsByRoom, observe, listActive, listQueuedUnclaimed, claimRewake, countActive, fetchIssues, onIngest } = {}) {
+function makeHarness({ nowMs = 1_700_000_000_000, pollIntervalMs = 7 * 60_000, intervalFor, settingsByRoom, observe, listActive, listQueuedUnclaimed, claimRewake, countActive, fetchIssues, onIngest } = {}) {
   let t = nowMs
   const calls = { fetch: 0, wake: [], wakeTickets: [], writes: {}, enqueued: [], logs: [], onIngest: [] }
   const ticketsByKey = new Map() // provider|issueId → ticket (dedupe như UNIQUE index)
@@ -66,6 +66,7 @@ function makeHarness({ nowMs = 1_700_000_000_000, pollIntervalMs = 7 * 60_000, s
     wake: async (room, tickets) => { calls.wake.push(room); calls.wakeTickets.push(tickets) },
     onIngest: onIngest || (async (room) => { calls.onIngest.push(room) }),
     observe,
+    intervalFor,
     listActive,
     listQueuedUnclaimed,
     claimRewake,
@@ -305,6 +306,34 @@ describe('autonomy poll — seam pollNow + observability (HOI-20/21)', () => {
     h.advance(2_000)
     await h.poll.pollTick(['orca'])
     expect(h.calls.fetch).toBe(1)
+  })
+
+  it('intervalFor (HOI-54) trả ms nhỏ hơn → tick adaptive, fetch sớm hơn 7m', async () => {
+    const h = makeHarness({ intervalFor: async () => 2 * 60_000 })
+    await h.poll.pollTick(['orca']) // fetch #1
+    h.advance(2 * 60_000 + 1_000) // vượt interval adaptive 2m nhưng dưới 7m
+    await h.poll.pollTick(['orca'])
+    expect(h.calls.fetch).toBe(2)
+  })
+
+  it('intervalFor trả null → fallback pollIntervalMs 7m (throttle giữ nguyên)', async () => {
+    const h = makeHarness({ intervalFor: async () => null })
+    await h.poll.pollTick(['orca'])
+    h.advance(2 * 60_000 + 1_000)
+    await h.poll.pollTick(['orca'])
+    expect(h.calls.fetch).toBe(1)
+    h.advance(5 * 60_000)
+    await h.poll.pollTick(['orca'])
+    expect(h.calls.fetch).toBe(2)
+  })
+
+  it('intervalFor throw → fail-soft giữ 7m (không giết tick)', async () => {
+    const h = makeHarness({ intervalFor: async () => { throw new Error('db down') } })
+    await h.poll.pollTick(['orca'])
+    h.advance(2 * 60_000)
+    await h.poll.pollTick(['orca'])
+    expect(h.calls.fetch).toBe(1)
+    expect(h.calls.logs.some((m) => m.includes('intervalFor lỗi'))).toBe(true)
   })
 
   it('tick throttle/skip → KHÔNG wake captain (wake chỉ sau FETCH THẬT — CEO 14/11 fix spam)', async () => {

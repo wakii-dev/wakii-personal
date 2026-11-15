@@ -593,6 +593,24 @@ export function recentPollMessages(db, room, { sinceMs = 0, limit = 5 } = {}) {
     })
 }
 
+// HOI-54 — room search full-text v1: LIKE escape trên json_extract(payload,
+// '$.text') (search ĐÚNG text tin, không dính key JSON). FTS5 là upgrade path
+// (cần migration + trigger đồng bộ) — DB ~1MB, idx_msg_room_ts + scan room là đủ.
+export function searchMessages(db, room, query, { limit = 50 } = {}) {
+  const q = String(query || '').trim()
+  if (!q) return []
+  const escaped = q.replace(/[\\%_]/g, (c) => '\\' + c)
+  return db.prepare(`SELECT id, sender, role, kind, payload, ts FROM messages
+    WHERE room = ? AND json_valid(payload) AND json_extract(payload, '$.text') LIKE '%' || ? || '%' ESCAPE '\\'
+    ORDER BY ts DESC LIMIT ?`)
+    .all(room, escaped, limit)
+    .map((m) => {
+      let text = ''
+      try { text = JSON.parse(m.payload).text ?? '' } catch { text = String(m.payload ?? '') }
+      return { id: m.id, sender: m.sender, role: m.role, kind: m.kind, text, ts: m.ts }
+    })
+}
+
 // Xoá HOÀN TOÀN room (CEO 10/11): xoá messages + xoá row room — không soft-delete.
 export function deleteRoomHard(db, room) {
   db.prepare('DELETE FROM messages WHERE room = ?').run(room)
