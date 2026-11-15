@@ -12,6 +12,8 @@ import {
   blockTicketForPr,
   buildPrCommentText,
   buildMergeAuditText,
+  buildPrReadyText,
+  prGateDecision,
   pollPrStates,
 } from './autonomy-pr.mjs'
 
@@ -178,6 +180,56 @@ describe('pollPrStates — giám sát pr_open → done khi CEO merge', () => {
     let calls = 0
     await pollPrStates(db, 'orca', { viewPr: async () => { calls++; return 'open' }, log: () => {} })
     expect(calls).toBe(0)
+  })
+})
+
+// HOI-46 B2 — mock gh output theo format thật: statusCheckRollup (conclusion)
+// + reviews (state). rollup caller tổng hợp {total, fail, pending}.
+const ciGreen = { total: 2, fail: 0, pending: 0 }
+const ciRed = { total: 2, fail: 1, pending: 0 }
+const ciPending = { total: 2, fail: 0, pending: 1 }
+
+describe('prGateDecision — quality gate PR (HOI-46 B2, KHÔNG tự merge)', () => {
+  it('CI xanh + review APPROVED → ready', () => {
+    expect(prGateDecision({ rollup: ciGreen, reviews: ['APPROVED'] }).action).toBe('ready')
+    expect(prGateDecision({ rollup: ciGreen, reviews: ['COMMENTED', 'APPROVED'] }).action).toBe('ready')
+  })
+
+  it('CI đỏ → blocked kèm lý do ngắn', () => {
+    const d = prGateDecision({ rollup: ciRed, reviews: ['APPROVED'] })
+    expect(d.action).toBe('blocked')
+    expect(d.reason).toContain('CI đỏ')
+  })
+
+  it('review CHANGES_REQUESTED (CI xanh) → blocked', () => {
+    expect(prGateDecision({ rollup: ciGreen, reviews: ['CHANGES_REQUESTED'] }).action).toBe('blocked')
+  })
+
+  it('chưa có review APPROVED → wait, giữ nguyên', () => {
+    expect(prGateDecision({ rollup: ciGreen, reviews: ['COMMENTED'] }).action).toBe('wait')
+    expect(prGateDecision({ rollup: ciGreen, reviews: [] }).action).toBe('wait')
+  })
+
+  it('CI pending → wait; PR không có check nào → chưa đủ (wait)', () => {
+    expect(prGateDecision({ rollup: ciPending, reviews: ['APPROVED'] }).action).toBe('wait')
+    expect(prGateDecision({ rollup: { total: 0, fail: 0, pending: 0 }, reviews: ['APPROVED'] }).action).toBe('wait')
+  })
+
+  it('gh fail (rollup null) → wait fail-soft, KHÔNG block, KHÔNG crash', () => {
+    expect(prGateDecision(null).action).toBe('wait')
+    expect(prGateDecision({ rollup: null, reviews: null }).action).toBe('wait')
+    expect(prGateDecision({ rollup: ciGreen, reviews: null }).action).toBe('wait')
+  })
+})
+
+describe('buildPrReadyText — comment "PR ready" khi gate đủ (HOI-46 B2)', () => {
+  it('chứa identifier + PR URL + tiêu chí gate + ghi rõ không auto-merge', () => {
+    const txt = buildPrReadyText(TICKET, 'https://github.com/x/pull/9')
+    expect(txt).toContain('WAK-101')
+    expect(txt).toContain('https://github.com/x/pull/9')
+    expect(txt).toMatch(/APPROVED/i)
+    expect(txt).toMatch(/KHÔNG auto-merge/i)
+    expect(txt.split('\n').length).toBe(1)
   })
 })
 
