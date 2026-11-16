@@ -1033,8 +1033,41 @@
     return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2)
   }
 
+  // HOI-59 hướng A (CEO 16/11): auto-follow ON + worktree focus không room khớp
+  // → room list EMPTY-STATE: KHÔNG rơi general, KHÔNG giữ room cũ — chỉ CTA card.
+  function wtRoomListEmptyState(roomList, wtPath, followOn) {
+    return !!(followOn && wtPath && roomList && roomList.length && !matchWorktreeRoom(roomList, wtPath))
+  }
+  // Leaf name từ path worktree (backslash chuẩn hoá) — prefill nrRepo (max 24).
+  function wtPathLeaf(p) {
+    var seg = String(p || '').replace(/\\/g, '/').split('/').filter(Boolean)
+    return seg.length ? seg[seg.length - 1] : ''
+  }
   function renderRooms() {
     roomsEl.innerHTML = ''
+    if (wtRoomListEmptyState(roomList, currentWtPath, autoFollowOn)) {
+      var card = document.createElement('div')
+      card.id = 'wtEmptyCta'
+      var msg = document.createElement('div')
+      msg.className = 'hint'
+      msg.textContent = 'Worktree này chưa có room'
+      var btn = document.createElement('button')
+      btn.id = 'wtCreateRoomBtn'
+      btn.className = 'room active'
+      btn.type = 'button'
+      btn.textContent = 'Tạo room'
+      btn.addEventListener('click', function () {
+        document.getElementById('newRoomBtn').click() // mở form (tự prefill current)
+        var ri = document.getElementById('nrRepo')
+        var cur = (window.projects && window.projects.current) || wtPathLeaf(currentWtPath)
+        if (ri && cur) ri.value = cur
+        updateWtHint()
+      })
+      card.appendChild(msg)
+      card.appendChild(btn)
+      roomsEl.appendChild(card)
+      return
+    }
     filterRoomsForWorktree(roomList, autoFollowOn ? currentWtPath : null, activeRoom).forEach(function (r) {
       var b = document.createElement('button')
       b.className = 'room' + (r.id === activeRoom ? ' active' : '') + (r.status === 'closed' ? ' closed' : '')
@@ -1180,7 +1213,8 @@
   // ── Auto-follow worktree (task_27cd0de456a1): room tự chuyển theo worktree
   // terminal Wakii đang focus (projects.currentPath do plugin tính từ
   // workspace.readContext). Match chuẩn hoá \→/ + lowercase; không khớp giữ
-  // nguyên room. Hàm thuần — test bởi tests/panel-autofollow-worktree-tests.mjs.
+  // nguyên room (CTA tạo-room-from-worktree: design chờ duyệt — CEO 16/11).
+  // Hàm thuần — test bởi tests/panel-autofollow-worktree-tests.mjs.
   function normWtPath(p) {
     return String(p || '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
   }
@@ -1196,6 +1230,8 @@
   function autoFollowWorktreePick(roomList, wtPath, activeRoomId) {
     var hit = matchWorktreeRoom(roomList, wtPath)
     return hit && hit.id !== activeRoomId ? hit.id : null
+    // HOI-59 scope CTA (CEO 16/11): no-match worktree sẽ hiển thị CTA tạo room
+    // từ worktree — design chờ captain duyệt, KHÔNG rơi general.
   }
   // Room list chỉ show room thuộc worktree focus (+ general + room đang mở);
   // wtPath rỗng/tắt auto-follow → nguyên list.

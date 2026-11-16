@@ -13,6 +13,7 @@ import { definePluginMethod } from './plugin-host-method-binding'
 
 export type PluginWorktreeContext = {
   worktreeId: string
+  path?: string
   branch: string
   displayName: string
 }
@@ -66,6 +67,11 @@ const HANDLERS = new Map<string, BoundPluginHostMethod>([
     return {
       branch: context.branch.slice(0, PLUGIN_WORKSPACE_LABEL_MAX_LENGTH),
       displayName: context.displayName.slice(0, PLUGIN_WORKSPACE_LABEL_MAX_LENGTH),
+      // HOI-59: focused worktree path — already public via terminal
+      // worktreePath; lets plugins follow the selected workspace directly.
+      ...(context.path
+        ? { path: context.path.slice(0, PLUGIN_WORKSPACE_LABEL_MAX_LENGTH) }
+        : {}),
       terminals: terminals
         .filter(
           (terminal) =>

@@ -82,9 +82,12 @@ export function bindPluginHostServices(input: {
       if (!context) {
         return null
       }
-      // Retain path-bearing worktree IDs for host membership checks; public projections exclude them.
+      // Retain path-bearing worktree IDs for host membership checks; public
+      // projections exclude them. HOI-59: `path` is public via terminal
+      // worktreePath already — pass it so readContext can project it.
       return {
         worktreeId: context.worktreeId,
+        path: context.path,
         branch: context.branch,
         displayName: context.displayName
       }

@@ -69,4 +69,29 @@ describe('workspace.readContext host reachability', () => {
       value: { branch: '', displayName: 'Remote main', terminals: [] }
     })
   })
+
+  it('projects the focused worktree path so plugins follow the CEO-selected workspace (HOI-59)', async () => {
+    const services = createServices(vi.fn())
+    vi.mocked(services.resolveActiveWorktreeContext).mockResolvedValue({
+      worktreeId: 'repo::/w/main',
+      path: '/home/user/orca/workspaces/main/repo',
+      branch: 'main',
+      displayName: 'Main'
+    })
+    vi.mocked(services.listWorktreeTerminals).mockResolvedValue([])
+
+    const outcome = await executePluginHostCall({
+      pluginId: 'wakii.team-chat',
+      method: 'workspace.readContext',
+      params: {},
+      surface: 'panel',
+      grantedCapabilities: ['workspace:read'],
+      services
+    })
+
+    expect(outcome).toMatchObject({
+      ok: true,
+      value: { path: '/home/user/orca/workspaces/main/repo' }
+    })
+  })
 })

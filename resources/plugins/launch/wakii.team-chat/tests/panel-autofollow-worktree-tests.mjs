@@ -2,7 +2,8 @@
 // Auto-follow worktree focus (task_27cd0de456a1):
 //  - normWtPath: \→/ + bỏ trailing slash + lowercase
 //  - matchWorktreeRoom: room có meta.worktree khớp path focus → room đó; rỗng/không khớp → null
-//  - autoFollowWorktreePick: khớp + khác room đang mở → id mới; trùng/không khớp → null (giữ nguyên)
+//  - autoFollowWorktreePick: khớp + khác room đang mở → id mới; trùng/không khớp → null (giữ nguyên);
+//    scope CTA create-room-from-worktree (CEO 16/11) — design chờ captain duyệt
 //  - panel.html khai báo đủ: checkbox #autoFollowWt, lưu/load team.chat.settings.autoFollowWorktree (default ON)
 // Chạy: node tests/panel-autofollow-worktree-tests.mjs
 import { readFileSync } from 'node:fs'
@@ -40,13 +41,17 @@ const HELPERS = [
   extractFn('normWtPath'),
   extractFn('matchWorktreeRoom'),
   extractFn('autoFollowWorktreePick'),
-  extractFn('filterRoomsForWorktree')
+  extractFn('filterRoomsForWorktree'),
+  extractFn('wtRoomListEmptyState'),
+  extractFn('wtPathLeaf')
 ].join('\n')
 // new Function(...)(args) parse thành new (Function(...)(args)) — tạo hàm trước, gọi sau.
 const make = (body) => new Function(HELPERS + '\nreturn ' + body)()
 const match = make('matchWorktreeRoom')
 const pick = make('autoFollowWorktreePick')
 const filterR = make('filterRoomsForWorktree')
+const emptyState = make('wtRoomListEmptyState')
+const leaf = make('wtPathLeaf')
 
 const rooms = [
   { id: 'general', meta: null },
@@ -138,6 +143,42 @@ t('F4: panel wiring — renderRooms dùng filter + autoFollowOn gate + toggle OF
     'poll phải cập nhật currentWtPath từ projects.currentPath')
   assert(main.includes('renderRooms() // tắt auto-follow → hiện lại đầy đủ room list ngay'),
     'saveSettings toggle OFF phải renderRooms lại')
+})
+
+// E1 — HOI-59 hướng A (CEO 16/11): wtRoomListEmptyState — follow ON + path có +
+// không room khớp → CTA empty-state; còn lại → false.
+t('E1: empty-state — follow ON + no-match → true; OFF/path rỗng/khớp → false', () => {
+  const wt = '/users/hoi/orca/workspaces/orca/story-x'
+  assert(emptyState(rooms, wt, true) === false, 'path khớp room → false (bình thường)')
+  assert(emptyState(rooms, '/nope', true) === true, 'follow ON + không khớp → true')
+  assert(emptyState(rooms, '/nope', false) === false, 'follow OFF → false')
+  assert(emptyState(rooms, '', true) === false, 'path rỗng → false')
+  assert(emptyState(rooms, null, true) === false, 'path null → false')
+  assert(emptyState([], wt, true) === false, 'list rỗng → false (chưa load, không CTA)')
+})
+
+// E2 — wtPathLeaf: leaf cuối chuẩn hoá backslash; rỗng → ''
+t('E2: wtPathLeaf — leaf cuối + backslash + rỗng', () => {
+  assert(leaf('/a/b/repo-x') === 'repo-x', 'leaf cuối')
+  assert(leaf('C:\\u\\w\\Main X') === 'Main X', 'backslash chuẩn hoá')
+  assert(leaf('') === '' && leaf(null) === '', 'rỗng/null → rỗng')
+})
+
+// E3 — wiring CTA: renderRooms render #wtEmptyCta trước filter (chỉ card CTA,
+// không general không room cũ) + nút #wtCreateRoomBtn prefill nrRepo.
+t('E3: wiring CTA — wtEmptyCta + wtCreateRoomBtn + prefill nrRepo + guard trước filter', () => {
+  assert(main.includes("card.id = 'wtEmptyCta'"), 'thiếu empty-state card #wtEmptyCta')
+  assert(main.includes('Worktree này chưa có room'), 'thiếu text CTA')
+  assert(main.includes("btn.id = 'wtCreateRoomBtn'"), 'thiếu nút #wtCreateRoomBtn')
+  assert(main.includes("btn.textContent = 'Tạo room'"), 'thiếu label Tạo room')
+  assert(main.includes('wtRoomListEmptyState(roomList, currentWtPath, autoFollowOn)'),
+    'renderRooms phải gate empty-state bằng helper')
+  assert(main.indexOf('wtRoomListEmptyState(roomList, currentWtPath, autoFollowOn)') <
+    main.indexOf('filterRoomsForWorktree(roomList, autoFollowOn ? currentWtPath : null, activeRoom)'),
+    'guard empty-state phải đứng TRƯỚC filter (chỉ card, không list)')
+  assert(main.includes("(window.projects && window.projects.current) || wtPathLeaf(currentWtPath)"),
+    'nút Tạo room phải prefill nrRepo từ projects.current hoặc leaf worktree path')
+  assert(main.includes("ri.value = cur"), 'prefill phải ghi vào nrRepo')
 })
 
 let pass = 0

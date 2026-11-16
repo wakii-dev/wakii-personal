@@ -17,6 +17,25 @@ Logic domain sống trong `lib/*.mjs` — bảng layer dưới là NGUỒN SỰ 
 | L0 | `lib/autonomy-poll.mjs` | poll loop task source (throttle 7', dedupe enqueue, wake 1 lần) — seams inject | (không deps nội bộ) |
 | L0 | `lib/autonomy-notify.mjs` | HOI-21 mục 8: notification hệ thống nhắc CEO cho ticket blocked/pr_open (dedupe kv 1 lần/ticket/state) — seams inject | (không deps nội bộ) |
 | L0 | `lib/captain-reprompt.mjs` | re-prompt seam: captain idle >5' → inject prompt tiếp tục (kv chống spam) | (không deps nội bộ) |
+| L0 | `lib/projects-focus.mjs` | HOI-59: resolve currentPath room list theo worktree focus (ctx.path → terminal focus → ồn-nhất) | (không deps nội bộ) |
+| L0 | `lib/autonomy-ceo-profile.mjs` | HOI-38: CEO profile block — học chỉ thị lặp của CEO từ lịch sử room, ghép prompt captain | (không deps nội bộ) |
+| L0 | `lib/autonomy-commit.mjs` | HOI-44 p2: commitment tracking — captain hứa "báo sau N phút" → kv, router nhắc đến hạn | (không deps nội bộ) |
+| L0 | `lib/autonomy-cron-decide.mjs` | Tier 3 cron: quyết định tick cron 7'/lần (module thuần, bin cron-run.sh đọc) | (không deps nội bộ) |
+| L0 | `lib/autonomy-health.mjs` | HOI-44 p1: health ping giờ — captain tự kiểm 5 lớp pipeline, post 1 dòng | (không deps nội bộ) |
+| L0 | `lib/autonomy-lane-timeout.mjs` | HOI-37: lane timeout cứng — building quá hạn → blocked + bàn giao (module thuần) | (không deps nội bộ) |
+| L0 | `lib/autonomy-persist.mjs` | persist sets AUTONOMY qua restart (autonomyPolicyPosted + wakingRooms kv) | (không deps nội bộ) |
+| L0 | `lib/autonomy-quality-gate.mjs` | HOI-46 B2: quality gate trước PR merged-ready — 3 check diff PR | (không deps nội bộ) |
+| L0 | `lib/autonomy-sentinel.mjs` | HOI-46 B2: regression sentinel sau merge — smoke vitest, đỏ → 🔴 room | (không deps nội bộ) |
+| L0 | `lib/briefing.mjs` | HOI-43: room briefing onboarding ≤10 dòng cho worker/captain mới | (không deps nội bộ) |
+| L0 | `lib/captain-respawn.mjs` | HOI-25 S2: captain pane chết → respawn giữ context `claude --resume` | (không deps nội bộ) |
+| L0 | `lib/project-tech.mjs` | HOI-40: khối PROJECT-TECH cho brief từ docs/knowledge/*-tech.md | (không deps nội bộ) |
+| L0 | `lib/session-report.mjs` | HOI-53 m3: session report — tin tóm tắt phiên (tickets active, PR mở, quả chốt) | (không deps nội bộ) |
+| L0 | `lib/watchdog.mjs` | HOI-23 P1: watchdog observe-only — đọc DB/panes, post ⚠️ worker chết | (không deps nội bộ) |
+| L0 | `lib/worktree-sweep.mjs` | HOI-53 m1: sweep worktree room hết việc sau ticket done-flip | (không deps nội bộ) |
+| L1 | `lib/autonomy-cron-loop.mjs` | HOI-25 S1: cron loop in-process — wire decideTick vào tick 2s | autonomy-cron-decide |
+| L1 | `lib/autonomy-linear-sync.mjs` | HOI-46 B3: Linear sync ngược — ticket done → set issue Done + comment | orca-cli-bin |
+| L1 | `lib/linear-state.mjs` | HOI-46 B3: Linear sync ngược — claim/done ticket DB → Linear status | orca-cli-bin |
+| L2 | `lib/ticket-recycle.mjs` | HOI-45 p3: recycle bin — cancel/reopen ticket 2 chiều DB + Linear | orca-cli-bin, team-db |
 | L2 | `lib/autonomy-captain.mjs` | policy [PLAN] tự duyệt + tin room ticket/blocked + recordDispatchFail attempts→blocked | team-db |
 | L2 | `lib/autonomy-pr.mjs` | PR pipeline: review→pr_open + pr_url, fail-safe blocked, giám sát merged→done (KHÔNG auto-merge) | team-db |
 | L0 | `lib/setup-workspace-symlinks.mjs` | symlink workspace cho room | (không deps nội bộ) |
