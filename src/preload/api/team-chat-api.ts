@@ -56,9 +56,79 @@ export type TeamChatProviders = {
 
 export type TeamChatProvidersResult = { ok: boolean; providers: TeamChatProviders }
 
+// SF-2 — chat core shapes (plugin parity: panel.html room/tail/projects slots).
+export type TeamChatMessage = {
+  at: number
+  from: string
+  role?: string
+  channel?: string
+  text: string
+  [key: string]: unknown
+}
+
+export type TeamChatRoom = {
+  id: string
+  status: string
+  feature: string | null
+  run: string | null
+  meta: Record<string, unknown> | null
+  msgs: number
+  lastAt: number
+  [key: string]: unknown
+}
+
+export type TeamChatProjects = {
+  current?: string
+  currentPath?: string
+  root?: string
+  items?: Array<{ name: string; path: string }>
+}
+
+export type TeamChatRoomCmdArgs = {
+  action: 'create' | 'close'
+  room: string
+  repo?: string
+}
+
+// SF-2b — older-page + search (plugin parity: pageReq/pageRes, searchReq/searchRes).
+export type TeamChatPageRow = {
+  at: number
+  from: string
+  role?: string
+  channel?: string
+  text: string
+}
+
+export type TeamChatSearchRow = {
+  id: number
+  sender: string
+  role?: string | null
+  kind?: string | null
+  text: string
+  ts: number
+}
+
+export type TeamChatSearchRes = {
+  sig: string
+  channel?: string
+  rows?: TeamChatSearchRow[]
+  error?: string
+}
+
 export type TeamChatApi = {
   status: () => Promise<TeamChatStatusResult>
   send: (args: TeamChatSendArgs) => Promise<TeamChatSendResult>
+  getTail: () => Promise<TeamChatMessage[]>
+  getRooms: () => Promise<TeamChatRoom[]>
+  /** Focused-worktree snapshot the worker publishes (currentPath drives room auto-follow). */
+  getProjects: () => Promise<TeamChatProjects | null>
+  roomCmd: (args: TeamChatRoomCmdArgs) => Promise<TeamChatSendResult>
+  /** Per-room status entry (captain adopt state, mission; plugin header parity). */
+  getRoomStatus: (args: { room: string }) => Promise<Record<string, unknown> | null>
+  pageReq: (args: { sig: string; channel: string; before: number }) => Promise<TeamChatSendResult>
+  getPageRes: (args: { sig: string }) => Promise<{ req: string; lines: TeamChatPageRow[] } | null>
+  searchReq: (args: { sig: string; channel: string; query: string }) => Promise<TeamChatSendResult>
+  getSearchRes: (args: { sig: string }) => Promise<TeamChatSearchRes | null>
   /** SF-4: room-aware — plugin consumer đọc pnVal.room; bỏ room = hành vi cũ. */
   pollNow: (args?: { room?: string; at?: number }) => Promise<TeamChatPollNowResult>
   getAutonomySettings: (args: { room: string }) => Promise<TeamChatAutonomySettingsResult>

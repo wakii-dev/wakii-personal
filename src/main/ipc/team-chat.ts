@@ -48,6 +48,13 @@ export function registerTeamChatHandlers(options: TeamChatHandlersOptions): void
   ipcMain.removeHandler('teamChat:pollNow')
   ipcMain.removeHandler('teamChat:getTail')
   ipcMain.removeHandler('teamChat:getRooms')
+  ipcMain.removeHandler('teamChat:getProjects')
+  ipcMain.removeHandler('teamChat:roomCmd')
+  ipcMain.removeHandler('teamChat:getRoomStatus')
+  ipcMain.removeHandler('teamChat:pageReq')
+  ipcMain.removeHandler('teamChat:getPageRes')
+  ipcMain.removeHandler('teamChat:searchReq')
+  ipcMain.removeHandler('teamChat:getSearchRes')
   ipcMain.handle('teamChat:getTail', (): Array<Record<string, unknown>> => {
     return parseTailLines(unwrapStoredValue(storage().get('team.chat.tail')))
   })
@@ -55,6 +62,34 @@ export function registerTeamChatHandlers(options: TeamChatHandlersOptions): void
     const rooms = unwrapStoredValue(storage().get('team.chat.rooms'))
     return Array.isArray(rooms) ? rooms : []
   })
+  // SF-2 — focused-worktree snapshot the worker publishes (projects-focus.mjs):
+  // renderer auto-follow reads currentPath from here (plugin parity: panel.html poll slot).
+  ipcMain.handle('teamChat:getProjects', (): unknown => {
+    return unwrapStoredValue(storage().get('team.chat.projects'))
+  })
+  // SF-2 — room create/close commands (plugin parity: panel.html:1814 writes this slot;
+  // the plugin host consumes it while the shim is two-way until SF-5).
+  ipcMain.handle(
+    'teamChat:roomCmd',
+    (_event, rawArgs?: unknown): { ok: boolean; reason?: string } => {
+      const args = rawArgs as { action?: unknown; room?: unknown; repo?: unknown } | undefined
+      if (
+        !args ||
+        (args.action !== 'create' && args.action !== 'close') ||
+        typeof args.room !== 'string' ||
+        !args.room.trim()
+      ) {
+        return { ok: false, reason: 'action create|close and room are required' }
+      }
+      const result = storage().set('team.chat.roomCmd', {
+        at: Date.now(),
+        action: args.action,
+        room: args.room,
+        ...(typeof args.repo === 'string' && args.repo ? { repo: args.repo } : {})
+      } as PluginJsonValue)
+      return result.ok ? { ok: true } : { ok: false, reason: result.error }
+    }
+  )
   ipcMain.handle('teamChat:status', (): { builtinEnabled: boolean } => {
     return { builtinEnabled: process.env.ORCA_TEAM_CHAT_BUILTIN === '1' }
   })
@@ -88,6 +123,62 @@ export function registerTeamChatHandlers(options: TeamChatHandlersOptions): void
       return result.ok ? { ok: true } : { ok: false, reason: result.error }
     }
   )
+  // SF-2 — room status (captain adopt/release, mission state; plugin header parity).
+  ipcMain.handle('teamChat:getRoomStatus', (_event, rawArgs?: unknown): unknown => {
+    const args = rawArgs as { room?: unknown } | undefined
+    const room = typeof args?.room === 'string' ? args.room : ''
+    if (!room) return null
+    const all = unwrapStoredValue(storage().get('team.chat.roomStatus'))
+    if (!all || typeof all !== 'object' || Array.isArray(all)) return null
+    return (all as Record<string, unknown>)[room] ?? null
+  })
+  // SF-2b — older-page + room search (plugin parity slots; worker consumes req, answers res).
+  ipcMain.handle(
+    'teamChat:pageReq',
+    (_event, rawArgs?: unknown): { ok: boolean; reason?: string } => {
+      const args = rawArgs as { sig?: unknown; channel?: unknown; before?: unknown } | undefined
+      if (!args || typeof args.sig !== 'string' || !args.sig) {
+        return { ok: false, reason: 'sig is required' }
+      }
+      const result = storage().set('team.chat.pageReq', {
+        sig: args.sig,
+        channel: typeof args.channel === 'string' ? args.channel : 'general',
+        before: typeof args.before === 'number' ? args.before : 0
+      } as PluginJsonValue)
+      return result.ok ? { ok: true } : { ok: false, reason: result.error }
+    }
+  )
+  ipcMain.handle('teamChat:getPageRes', (_event, rawArgs?: unknown): unknown => {
+    const args = rawArgs as { sig?: unknown } | undefined
+    const res = unwrapStoredValue(storage().get('team.chat.pageRes'))
+    if (!res || typeof res !== 'object') return null
+    const entry = res as { req?: unknown; lines?: unknown }
+    if (typeof entry.req !== 'string' || (args?.sig ? entry.req !== args.sig : false)) return null
+    return entry
+  })
+  ipcMain.handle(
+    'teamChat:searchReq',
+    (_event, rawArgs?: unknown): { ok: boolean; reason?: string } => {
+      const args = rawArgs as { sig?: unknown; channel?: unknown; query?: unknown } | undefined
+      if (!args || typeof args.sig !== 'string' || !args.sig) {
+        return { ok: false, reason: 'sig is required' }
+      }
+      const result = storage().set('team.chat.searchReq', {
+        sig: args.sig,
+        channel: typeof args.channel === 'string' ? args.channel : 'general',
+        query: typeof args.query === 'string' ? args.query : ''
+      } as PluginJsonValue)
+      return result.ok ? { ok: true } : { ok: false, reason: result.error }
+    }
+  )
+  ipcMain.handle('teamChat:getSearchRes', (_event, rawArgs?: unknown): unknown => {
+    const args = rawArgs as { sig?: unknown } | undefined
+    const res = unwrapStoredValue(storage().get('team.chat.searchRes'))
+    if (!res || typeof res !== 'object') return null
+    const entry = res as { sig?: unknown }
+    if (typeof entry.sig !== 'string' || (args?.sig ? entry.sig !== args.sig : false)) return null
+    return entry
+  })
 }
 
 export function broadcastTeamChatTailChanged(getWindows?: () => BrowserWindow[]): void {

@@ -7,14 +7,16 @@
 // Electron-free: reached by the worker entry.
 import { normalizeChannel } from './lib/bus.mjs'
 import { chatDir } from './lib/claude-root.mjs'
-import { readTailFromDb } from './lib/team-db-message-pages.mjs'
+import { readOlderFromDb, readTailFromDb } from './lib/team-db-message-pages.mjs'
 import {
   defaultDbPath,
   ensureRoom,
   insertMessage,
   loadRoomsDb,
+  searchMessages,
   setTeamDbLogger,
-  withTeamDb
+  withTeamDb,
+  withTeamDbVal
 } from './lib/team-db.mjs'
 import type { TeamChatStorageBridge } from './team-chat-protocol'
 import {
@@ -48,6 +50,8 @@ export type TeamChatTickState = {
   lastTailSig: string
   lastTailLen: number
   roomsSig: string
+  lastPageResSig: string
+  lastSearchResSig: string
   publishers: ReturnType<typeof createTeamChatPublisherState>
 }
 
@@ -58,6 +62,8 @@ export function createTeamChatTickState(): TeamChatTickState {
     lastTailSig: '',
     lastTailLen: 0,
     roomsSig: '',
+    lastPageResSig: '',
+    lastSearchResSig: '',
     publishers: createTeamChatPublisherState()
   }
 }
@@ -100,6 +106,47 @@ async function consumeOwnerSlot(
     state.lastInsert = { room: channel, from, text, at }
   }
   await bridge.set('team.chat.send', null).catch(() => {})
+}
+
+// HOI-59 SF-2b — older-page + room search (plugin main.mjs:1755-1782 parity):
+// panel writes team.chat.pageReq {sig, channel, before} / searchReq {sig, channel, query};
+// worker answers via DB into pageRes/searchRes. Shapes stay plugin-compatible.
+async function consumePageReq(bridge: TeamChatStorageBridge, state: TeamChatTickState): Promise<void> {
+  const req = unwrapStoredValue(await bridge.get('team.chat.pageReq'))
+  if (!req || typeof req !== 'object') return
+  const page = req as { sig?: unknown; channel?: unknown; before?: unknown }
+  if (typeof page.sig !== 'string' || page.sig === state.lastPageResSig) return
+  state.lastPageResSig = page.sig
+  let lines: string[] = []
+  try {
+    lines = readOlderFromDb(String(page.channel || 'general'), Number(page.before) || 0, 200)
+  } catch {
+    lines = []
+  }
+  await bridge
+    .set('team.chat.pageRes', { req: page.sig, lines })
+    .catch(() => {})
+}
+
+async function consumeSearchReq(bridge: TeamChatStorageBridge, state: TeamChatTickState): Promise<void> {
+  const req = unwrapStoredValue(await bridge.get('team.chat.searchReq'))
+  if (!req || typeof req !== 'object') return
+  const search = req as { sig?: unknown; channel?: unknown; query?: unknown }
+  if (typeof search.sig !== 'string' || search.sig === state.lastSearchResSig) return
+  state.lastSearchResSig = search.sig
+  let res: Record<string, unknown>
+  try {
+    const rows = withTeamDbVal(
+      (db) => searchMessages(db, String(search.channel || 'general'), String(search.query || '')),
+      [] as Array<{ id: number; sender: string; role: string | null; kind: string | null; text: string; ts: number }>
+    )
+    res = { sig: search.sig, channel: search.channel, rows }
+  } catch (error) {
+    res = { sig: search.sig, channel: search.channel, error: (error as Error)?.message || String(error) }
+  }
+  await bridge
+    .set('team.chat.searchRes', res)
+    .catch(() => {})
 }
 
 /** Publish the DB tail into the `team.chat.tail` slot, capped at the host's 256KB value limit. */
@@ -235,6 +282,16 @@ export async function runTeamChatTick(
     await consumeOwnerSlot(bridge, state)
   } catch {
     // swallow — tick must survive DB/storage hiccups
+  }
+  try {
+    await consumePageReq(bridge, state)
+  } catch {
+    // swallow
+  }
+  try {
+    await consumeSearchReq(bridge, state)
+  } catch {
+    // swallow
   }
   try {
     await publishTail(bridge, state)
