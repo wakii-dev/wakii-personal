@@ -87,6 +87,38 @@ describe('registerTeamChatHandlers — teamChat:* IPC', () => {
     expect(typeof (kvStore['team.chat.autonomy.pollNow'] as { at: number }).at).toBe('number')
   })
 
+  it('teamChat:getTail parse tail slot → messages, bỏ dòng hỏng, unwrap envelope', async () => {
+    const { registerTeamChatHandlers } = await import('./team-chat')
+    registerTeamChatHandlers({ userDataPath: '/tmp/u' })
+    const handler = handlers.get('teamChat:getTail')
+    expect(handler).toBeTruthy()
+    // slot rỗng → []
+    expect(handler?.(undefined)).toEqual([])
+    const good = { at: 100, from: 'captain', role: 'captain', channel: 'orca', text: 'hello' }
+    kvStore['team.chat.tail'] = [JSON.stringify(good), '{broken json']
+    expect(handler?.(undefined)).toEqual([good])
+    // envelope plugin-host shape {value: data} unwrap
+    kvStore['team.chat.tail'] = { value: [JSON.stringify(good)] }
+    expect(handler?.(undefined)).toEqual([good])
+  })
+
+  it('teamChat:getRooms trả rooms slot, mặc định []', async () => {
+    const { registerTeamChatHandlers } = await import('./team-chat')
+    registerTeamChatHandlers({ userDataPath: '/tmp/u' })
+    const handler = handlers.get('teamChat:getRooms')
+    expect(handler).toBeTruthy()
+    expect(handler?.(undefined)).toEqual([])
+    const rooms = [
+      { id: 'general', status: 'open', feature: null, run: null, meta: null, msgs: 3, lastAt: 10 },
+      { id: 'orca', status: 'open', feature: null, run: null, meta: null, msgs: 5, lastAt: 20 }
+    ]
+    kvStore['team.chat.rooms'] = rooms
+    expect(handler?.(undefined)).toEqual(rooms)
+    // envelope unwrap
+    kvStore['team.chat.rooms'] = { value: rooms }
+    expect(handler?.(undefined)).toEqual(rooms)
+  })
+
   it('broadcastTeamChatTailChanged gửi teamChat:tail tới mọi window', async () => {
     const { broadcastTeamChatTailChanged } = await import('./team-chat')
     broadcastTeamChatTailChanged()

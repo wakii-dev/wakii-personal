@@ -1,7 +1,8 @@
 // HOI-59 SF-1 — tick consumer tests on a tmp DB (pattern: plugin team-db.test.mjs).
 // The builtin worker tick must keep the plugin's slot contract identical:
 // send consume inserts to DB + clears the slot; tail/rooms publish plugin shapes.
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { cleanupTeamChatWorkerTestEnv } from './team-chat-worker-test-env'
+import { afterAll, describe, expect, it } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -9,25 +10,20 @@ import { join } from 'node:path'
 // Publishers must never hit the real orca CLI in tests: terminal list exposes
 // a live captain pane, worktree list one workspace entry.
 const { setOrcaRunner } = await import('./team-chat-worker-publishers')
+
+// Env must exist at MODULE LOAD time (before any dynamic import instantiates
+// bus.mjs/claude-root.mjs — bun-shared inlines them eagerly): DB path + a temp
+// agent home so the real-agent-home write guard never sees ~/.claude writes.
+const tmpBase = mkdtempSync(join(tmpdir(), 'team-chat-tick-'))
 setOrcaRunner(async (args) =>
   args[0] === 'worktree'
     ? JSON.stringify({ result: { worktrees: [{ path: '/workspaces/repo/wt/a' }] } })
     : JSON.stringify({ result: { terminals: [{ handle: 'cap1' }] } })
 )
 
-let dir: string
-let appDataDir: string
-
-beforeAll(() => {
-  dir = mkdtempSync(join(tmpdir(), 'team-chat-tick-'))
-  appDataDir = join(dir, 'appdata')
-  // DB path resolves from env at first getTeamDb() call — set before any tick.
-  process.env.ORCA_APP_DATA = appDataDir
-})
-
 afterAll(() => {
-  delete process.env.ORCA_APP_DATA
-  rmSync(dir, { recursive: true, force: true })
+  cleanupTeamChatWorkerTestEnv()
+  rmSync(tmpBase, { recursive: true, force: true })
 })
 
 type FakeBridge = {
