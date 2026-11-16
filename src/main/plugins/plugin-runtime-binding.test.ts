@@ -274,7 +274,7 @@ describe('workspace.changed', () => {
       written()
       await vi.advanceTimersByTimeAsync(20)
       expect(events.emitEvent).toHaveBeenCalledWith('workspace.changed', {
-        context: { branch: 'main', displayName: 'w', terminals: [{ id: 'term_a', title: 'zsh' }] }
+        context: { branch: 'main', displayName: 'w', path: '/w', terminals: [{ id: 'term_a', title: 'zsh' }] }
       })
       written()
       await vi.advanceTimersByTimeAsync(20)
@@ -283,7 +283,7 @@ describe('workspace.changed', () => {
       written()
       await vi.advanceTimersByTimeAsync(20)
       expect(events.emitEvent).toHaveBeenLastCalledWith('workspace.changed', {
-        context: { branch: 'main', displayName: 'w', terminals: [] }
+        context: { branch: 'main', displayName: 'w', path: '/w', terminals: [] }
       })
       stop()
     } finally {

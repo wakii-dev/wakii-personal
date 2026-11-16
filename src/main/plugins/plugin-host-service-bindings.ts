@@ -79,8 +79,10 @@ export function bindPluginHostServices(input: {
       }
       // Why: retain the internal id only for host-side terminal membership;
       // the public handler projects it out because it embeds provider paths.
+      // HOI-59: `path` is public via terminal worktreePath already — pass it.
       return {
         worktreeId: context.worktreeId,
+        path: context.path,
         branch: context.branch,
         displayName: context.displayName
       }
