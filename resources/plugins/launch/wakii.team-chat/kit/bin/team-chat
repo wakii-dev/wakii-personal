@@ -31,31 +31,48 @@ PY
 [ -n "$DB" ] || DB="$HOME/.local/share/orca/team-chat/team-chat.db"
 
 # Tên đã đăng ký của pane này (P0-2); rỗng = pane chưa đăng ký (terminal tự do).
-REGISTERED_NAME() {
-  python3 - "$DB" "${ORCA_AGENT_PANE:-}" "${ORCA_BIN:-orca}" <<'PY' 2>/dev/null
+# HOI-58 follow-up — resolve registration theo PANE (không theo "name mới nhất"):
+# 2 captain 2 room → fence phải dùng room của PANE env, không room pane khác.
+# Nguồn pane: ORCA_TERMINAL_HANDLE (term_ handle, khớp trực tiếp workers.pane)
+# hoặc ORCA_AGENT_PANE (tab:leaf → leaf/handle qua orca terminal list như cũ).
+# In 2 dòng: name · room (room có thể rỗng khi pane chưa đăng ký).
+REGISTERED_ENTRY() {
+  python3 - "$DB" "${ORCA_TERMINAL_HANDLE:-}" "${ORCA_AGENT_PANE:-}" "${ORCA_BIN:-orca}" <<'PY' 2>/dev/null
 import json, sqlite3, subprocess, sys
-db_path, pane, orca_bin = sys.argv[1:4]
+db_path, term_handle, agent_pane, orca_bin = sys.argv[1:5]
 try: db = sqlite3.connect(db_path, timeout=5)
 except Exception: raise SystemExit
 def entry(p):
-    row = db.execute("SELECT name FROM workers WHERE pane = ?", (p,)).fetchone()
-    return row[0] if row else None
-name = None
+    row = db.execute("SELECT name, room FROM workers WHERE pane = ?", (p,)).fetchone()
+    return (row[0], row[1] or "") if row else (None, "")
+def resolve(p):
+    # chuỗi candidate: giá trị env → leaf (nếu tab:leaf) → handle từ terminal
+    # list — handle env không khớp row nào KHÔNG chặn nguồn kế (2 env có thể
+    # lệch namespace: term_ handle vs tab:leaf).
+    cands = [p]
+    if ':' in p:
+        cands.append(p.split(':', 1)[1])
+    try:
+        out = subprocess.run([orca_bin, 'terminal', 'list', '--json'],
+                             capture_output=True, text=True, timeout=15).stdout
+        for t in json.loads(out).get('result', {}).get('terminals', []):
+            if t.get('tabId') == p.split(':', 1)[0] and t.get('leafId') == p.split(':', 1)[1]:
+                cands.append(t.get('handle', '')); break
+    except Exception: pass
+    for c in cands:
+        if not c: continue
+        n, r = entry(c)
+        if n is not None: return n, r
+    return None, ""
+pane = term_handle or agent_pane
+name, room = "", ""
 if pane:
-    name = entry(pane)
-    if name is None and ':' in pane:
-        tab, leaf = pane.split(':', 1)
-        try:
-            out = subprocess.run([orca_bin, 'terminal', 'list', '--json'],
-                                 capture_output=True, text=True, timeout=15).stdout
-            for t in json.loads(out).get('result', {}).get('terminals', []):
-                if t.get('tabId') == tab and t.get('leafId') == leaf:
-                    pane = t.get('handle', pane); break
-        except Exception: pass
-    name = entry(pane)
-if name: print(name)
+    name, room = resolve(pane)
+print(name or "")
+print(room or "")
 PY
 }
+REGISTERED_NAME() { REGISTERED_ENTRY | sed -n '1p'; }
 
 # Ghi metadata room (settings ⋮) cho bằng chứng design/mindmap — best-effort,
 # room không có trong DB thì bỏ qua, không block tin nhắn. Field sống trong
@@ -125,8 +142,15 @@ PY
   fi
   # Fence nhẹ (CEO 12/11 mục 8): pane đăng ký room khác room gửi → cảnh báo
   # stderr, KHÔNG chặn (smith 2 tin rơi #dev-cli-test không ai hay).
-  if [ -n "${ORCA_AGENT_PANE:-}" ] && [ "${TEAM_CHAT_MACHINE:-0}" != "1" ]; then
-    REG_ROOM=$(python3 - "$DB" "$from" <<'PY' 2>/dev/null
+  # HOI-58 follow-up — room resolve theo PANE TRƯỚC (2 captain 2 room: fence cũ
+  # theo name 'ORDER BY hired_at DESC' trả room pane KHÁC → ⚠ oan, case thật
+  # 15-16/11). Pane env resolve ra room → dùng luôn; fallback theo name chỉ khi
+  # env không có / pane chưa khớp row nào (caller ngoài pane giữ hành vi cũ).
+  REG_ROOM=""
+  if [ -n "${ORCA_TERMINAL_HANDLE:-}${ORCA_AGENT_PANE:-}" ] && [ "${TEAM_CHAT_MACHINE:-0}" != "1" ]; then
+    REG_ROOM=$(REGISTERED_ENTRY | sed -n '2p')
+    if [ -z "$REG_ROOM" ]; then
+      REG_ROOM=$(python3 - "$DB" "$from" <<'PY' 2>/dev/null
 import sqlite3, sys
 try:
     db = sqlite3.connect(sys.argv[1], timeout=5)
@@ -135,6 +159,7 @@ try:
 except Exception: print("")
 PY
 )
+    fi
     if [ -n "$REG_ROOM" ] && [ "$channel" != "$REG_ROOM" ]; then
       echo "⚠ CẢNH BÁO fence room: pane này đăng ký room #$REG_ROOM nhưng đang gửi vào #$channel — tin có thể rơi lạc (chỉ cảnh báo, không chặn)." >&2
     fi
