@@ -70,7 +70,13 @@ async function consumeOwnerSlot(
   if (!req || typeof req !== 'object') {
     return
   }
-  const send = req as { at?: unknown; text?: unknown; channel?: unknown; from?: unknown; role?: unknown }
+  const send = req as {
+    at?: unknown
+    text?: unknown
+    channel?: unknown
+    from?: unknown
+    role?: unknown
+  }
   if (typeof send.at !== 'number' || send.at === state.lastSendAt) {
     return
   }
@@ -188,12 +194,13 @@ export function buildRoomsList(
       msgs: seen.get(c) || 0,
       lastAt: lastAtOf(c)
     }))
-    .sort((a, b) =>
-      a.id === 'general' ? -1 : b.id === 'general' ? 1 : b.lastAt - a.lastAt
-    )
+    .sort((a, b) => (a.id === 'general' ? -1 : b.id === 'general' ? 1 : b.lastAt - a.lastAt))
 }
 
-async function publishRooms(bridge: TeamChatStorageBridge, state: TeamChatTickState): Promise<void> {
+async function publishRooms(
+  bridge: TeamChatStorageBridge,
+  state: TeamChatTickState
+): Promise<void> {
   let rooms: Record<string, Record<string, unknown>> = {}
   let roomsLoadOk = true
   try {
@@ -274,13 +281,24 @@ export { buildRoomSet } from './team-chat-worker-publishers'
 export function startTeamChatTickLoop(
   bridge: TeamChatStorageBridge,
   log: (message: string) => void,
-  state: TeamChatTickState = createTeamChatTickState()
+  state: TeamChatTickState = createTeamChatTickState(),
+  // HOI-59 SF-3 — autonomy consumers (wake/watchdog/cron/poll/respawn) ride the
+  // same 2s interval; errors never kill the tick. Undefined = publishers only.
+  autonomyTick?: () => Promise<void>
 ): NodeJS.Timeout {
   setTeamDbLogger(log)
   const timer = setInterval(() => {
     void runTeamChatTick(bridge, state).catch((err) => {
       log('[team-chat-builtin] tick lỗi: ' + ((err && (err as Error).message) || String(err)))
     })
+    if (autonomyTick) {
+      void autonomyTick().catch((err) => {
+        log(
+          '[team-chat-builtin] autonomy tick lỗi: ' +
+            ((err && (err as Error).message) || String(err))
+        )
+      })
+    }
   }, TICK_INTERVAL_MS)
   void runTeamChatTick(bridge, state).catch(() => {})
   return timer

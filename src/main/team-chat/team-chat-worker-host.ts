@@ -4,7 +4,10 @@
 // keeps reading the slot contract unchanged. Enabled only when
 // ORCA_TEAM_CHAT_BUILTIN=1: the plugin still runs its own tick until SF-3.
 import { spawnWorkerThread } from '../worker-threads/worker-thread-spawn'
-import { currentWorkerEntryLayout, resolveWorkerThreadEntryPath } from '../worker-threads/worker-thread-entry-path'
+import {
+  currentWorkerEntryLayout,
+  resolveWorkerThreadEntryPath
+} from '../worker-threads/worker-thread-entry-path'
 import { getPluginsDataDir } from '../plugins/plugin-discovery'
 import { PluginKvStore } from '../plugins/plugin-storage-store'
 import type { PluginJsonValue } from '../../shared/plugins/workers/plugin-host-api'
@@ -92,7 +95,12 @@ export class TeamChatWorkerHost {
     try {
       switch (request.op) {
         case 'get':
-          return { kind: 'storage-result', id: request.id, ok: true, value: storage.get(request.key as string) ?? null }
+          return {
+            kind: 'storage-result',
+            id: request.id,
+            ok: true,
+            value: storage.get(request.key as string) ?? null
+          }
         case 'set': {
           const result = storage.set(request.key as string, request.value as PluginJsonValue)
           return result.ok
@@ -121,4 +129,15 @@ export class TeamChatWorkerHost {
       }
     }
   }
+}
+
+// HOI-59 SF-3 — named boot helper for register-core-handlers: creates the
+// host and starts it. Returns the running host, or null when the builtin
+// gate (ORCA_TEAM_CHAT_BUILTIN=1) is off or a host is already running.
+export function startTeamChatBuiltinHost(
+  userDataPath: string,
+  onTailChanged?: () => void
+): TeamChatWorkerHost | null {
+  const host = new TeamChatWorkerHost({ userDataPath, onTailChanged })
+  return host.start() ? host : null
 }

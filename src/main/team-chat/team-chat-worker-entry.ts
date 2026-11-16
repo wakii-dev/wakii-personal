@@ -9,7 +9,8 @@ import type {
   TeamChatStorageResponse,
   TeamChatWorkerOutboundMessage
 } from './team-chat-protocol'
-import { startTeamChatTickLoop } from './team-chat-worker-tick'
+import { startTeamChatTickLoop, createTeamChatTickState } from './team-chat-worker-tick'
+import { createAutonomyWorker } from './team-chat-worker-autonomy'
 import type { TeamChatStorageBridge } from './team-chat-protocol'
 
 const pending = new Map<number, (response: TeamChatStorageResponse) => void>()
@@ -75,4 +76,9 @@ const bridge: TeamChatStorageBridge = {
   }
 }
 
-startTeamChatTickLoop(bridge, log)
+// HOI-59 SF-3 — autonomy consumers (wake/watchdog/cron/poll/respawn) run in
+// this worker on the same 2s interval; kv claim keys stay identical to the
+// plugin's so the two hosts can never double-spawn. Host-level gate
+// (ORCA_TEAM_CHAT_BUILTIN=1) decides which host actually runs this entry.
+const autonomy = createAutonomyWorker({ bridge, log })
+startTeamChatTickLoop(bridge, log, createTeamChatTickState(), () => autonomy.runTick())

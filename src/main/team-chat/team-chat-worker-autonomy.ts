@@ -155,6 +155,15 @@ export function createAutonomyWorker(deps: AutonomyWorkerDeps) {
     return Number.isFinite(at) && at > 0 ? { at } : null
   }
   const cronInFlightClear = (room: string) => cronKvDel('team.chat.autonomy.cron.inflight.' + room)
+  // syncLinearTicketState claims synchronously (plugin parity: kvClaim(key, ts)
+  // trả boolean) — withTeamDb là sync nên claim không cần wrapper async.
+  const cronKvClaimSync = (key: string): boolean =>
+    withTeamDbVal((db: any) => {
+      return (
+        db.prepare('INSERT OR IGNORE INTO kv (key, value, updated_at) VALUES (?, ?, ?)')
+          .run(key, String(Date.now()), Date.now()).changes > 0
+      )
+    }, false)
 
   const roomWorktreeOf = (room: string): Promise<string> =>
     new Promise((res) => {
@@ -219,7 +228,7 @@ export function createAutonomyWorker(deps: AutonomyWorkerDeps) {
       let repo = ''
       withTeamDb((db: any) => {
         const rooms = loadRoomsDb(db)
-        repo = rooms[room] && rooms[room].repo
+        repo = String(rooms[room]?.repo ?? '')
       })
       const out = await cliRun(['worktree', 'list', '--json'])
       if (!out) return ''
@@ -415,7 +424,7 @@ export function createAutonomyWorker(deps: AutonomyWorkerDeps) {
             void syncLinearTicketState(t, {
               room,
               commentText: buildLinearDoneComment(t, room),
-              kvClaim: cronKvClaim,
+              kvClaim: cronKvClaimSync,
               kvSet: cronKvSet,
               log
             })
@@ -509,7 +518,7 @@ export function createAutonomyWorker(deps: AutonomyWorkerDeps) {
       db.prepare('UPDATE tickets SET attempts = attempts + 1, updated_at = ? WHERE id = ?').run(Date.now(), ticket.id)
     })
     log('[autonomy-cron] spawn claude -p ticket ' + ticket.identifier + ' cwd=' + cwd + ' pid=' + child.pid)
-    void syncLinearTicketState(ticket, { linearState: 'In Progress', room, kvClaim: cronKvClaim, kvSet: cronKvSet, log })
+    void syncLinearTicketState(ticket, { linearState: 'In Progress', room, kvClaim: cronKvClaimSync, kvSet: cronKvSet, log })
   }
 
   const autonomyPoll = createAutonomyPoll({
@@ -552,7 +561,7 @@ export function createAutonomyWorker(deps: AutonomyWorkerDeps) {
             priority: issue.priority ?? null
           })
           if (t) {
-            void syncLinearTicketState(t, { room, kvClaim: cronKvClaim, kvSet: cronKvSet, log })
+            void syncLinearTicketState(t, { room, kvClaim: cronKvClaimSync, kvSet: cronKvSet, log })
           }
           res(t)
         })
@@ -600,7 +609,7 @@ export function createAutonomyWorker(deps: AutonomyWorkerDeps) {
       if (first) {
         const postTicket = withTeamDbVal((db: any) => claimTicketNotified(db, first.id), true)
         if (postTicket) {
-          const text = ticketRoomMessage(first, { maxConcurrent: s.maxConcurrent })
+          const text = ticketRoomMessage(first, { maxConcurrent: Number(s?.maxConcurrent) || 6 })
           const posted = await appendLine({ from: 'system', role: 'system', channel: room, text }).then(
             () => true,
             () => false
@@ -702,7 +711,8 @@ export function createAutonomyWorker(deps: AutonomyWorkerDeps) {
       ),
     stallMsFor: async (room: string) => {
       const s = await readAutonomySettings(hostShim, room)
-      return Number.isFinite(s.stallMs) && (s.stallMs as number) >= 60_000 ? (s.stallMs as number) : 45 * 60_000
+      const stall = Number(s?.stallMs)
+      return Number.isFinite(stall) && stall >= 60_000 ? stall : 45 * 60_000
     },
     orchWorkers: (_room: string) =>
       new Promise<any[]>((res) => {

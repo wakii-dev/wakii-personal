@@ -61,3 +61,41 @@ describe('TeamChatWorkerHost — spawn env', () => {
     expect(spawnWorkerThreadMock).not.toHaveBeenCalled()
   })
 })
+
+// HOI-59 SF-3 — boot helper register-core-handlers gọi: gate on → host chạy 1
+// worker; gate off → null, không spawn (không double-host với plugin tick).
+describe('startTeamChatBuiltinHost — boot helper', () => {
+  let builtinEnv: string | undefined
+
+  beforeEach(() => {
+    spawnWorkerThreadMock.mockReset()
+    spawnWorkerThreadMock.mockImplementation(() => fakeWorker())
+    builtinEnv = process.env.ORCA_TEAM_CHAT_BUILTIN
+    process.env.ORCA_TEAM_CHAT_BUILTIN = '1'
+  })
+
+  afterEach(() => {
+    if (builtinEnv === undefined) {
+      delete process.env.ORCA_TEAM_CHAT_BUILTIN
+    } else {
+      process.env.ORCA_TEAM_CHAT_BUILTIN = builtinEnv
+    }
+  })
+
+  it('gate on → trả host running, spawn đúng 1 worker', async () => {
+    const { startTeamChatBuiltinHost } = await import('./team-chat-worker-host')
+    const host = startTeamChatBuiltinHost('/tmp/instance-dev')
+    expect(host).not.toBeNull()
+    expect(host?.running).toBe(true)
+    expect(spawnWorkerThreadMock).toHaveBeenCalledTimes(1)
+    host?.stop()
+    expect(host?.running).toBe(false)
+  })
+
+  it('gate off → null, không spawn', async () => {
+    process.env.ORCA_TEAM_CHAT_BUILTIN = '0'
+    const { startTeamChatBuiltinHost } = await import('./team-chat-worker-host')
+    expect(startTeamChatBuiltinHost('/tmp/instance-dev')).toBeNull()
+    expect(spawnWorkerThreadMock).not.toHaveBeenCalled()
+  })
+})
