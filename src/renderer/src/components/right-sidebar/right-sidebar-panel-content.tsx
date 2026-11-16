@@ -15,6 +15,7 @@ const FolderWorkspacePrChecksPanel = lazy(
   () => import('./hosted-review/folder-checks/FolderWorkspacePrChecksPanel')
 )
 const PluginPanel = lazy(() => import('./plugin-panels/PluginPanel'))
+const TeamChatPanel = lazy(() => import('./team-chat/TeamChatPanel'))
 
 type RightSidebarPanelContentProps = {
   effectiveTab: ActiveRightSidebarTab
@@ -58,6 +59,9 @@ export function RightSidebarPanelContent({
           />
         )}
         {effectiveTab === 'workspaces' && <FolderWorkspaceWorktreesPanel />}
+        {effectiveTab === 'team-chat' && (
+          <TeamChatPanel isVisible={rightSidebarOpen && effectiveTab === 'team-chat'} />
+        )}
         {effectiveTab === 'pr-checks' && (
           <FolderWorkspacePrChecksPanel
             isVisible={rightSidebarOpen && effectiveTab === 'pr-checks'}

@@ -11,6 +11,34 @@ type TeamChatHandlersOptions = {
   userDataPath: string
 }
 
+/** Unwrap the plugin host's storage envelope: `{value: data}` or `{value: {value: data}}` (tick parity). */
+function unwrapStoredValue(stored: unknown): unknown {
+  const outer = stored as { value?: { value?: unknown } | unknown } | null
+  if (!outer || typeof outer !== 'object' || Array.isArray(outer)) {
+    return stored
+  }
+  const inner = outer.value
+  if (inner && typeof inner === 'object' && 'value' in (inner as Record<string, unknown>)) {
+    return (inner as { value?: unknown }).value
+  }
+  return inner
+}
+
+function parseTailLines(raw: unknown): Array<Record<string, unknown>> {
+  const lines = Array.isArray(raw) ? raw : []
+  const messages: Array<Record<string, unknown>> = []
+  for (const line of lines) {
+    if (typeof line !== 'string') continue
+    try {
+      const parsed = JSON.parse(line)
+      if (parsed && typeof parsed === 'object') messages.push(parsed as Record<string, unknown>)
+    } catch {
+      // skip broken line
+    }
+  }
+  return messages
+}
+
 export function registerTeamChatHandlers(options: TeamChatHandlersOptions): void {
   const storage = () =>
     new PluginKvStore(getPluginsDataDir(options.userDataPath), TEAM_CHAT_PLUGIN_ID, 'storage.json')
@@ -18,6 +46,15 @@ export function registerTeamChatHandlers(options: TeamChatHandlersOptions): void
   ipcMain.removeHandler('teamChat:status')
   ipcMain.removeHandler('teamChat:send')
   ipcMain.removeHandler('teamChat:pollNow')
+  ipcMain.removeHandler('teamChat:getTail')
+  ipcMain.removeHandler('teamChat:getRooms')
+  ipcMain.handle('teamChat:getTail', (): Array<Record<string, unknown>> => {
+    return parseTailLines(unwrapStoredValue(storage().get('team.chat.tail')))
+  })
+  ipcMain.handle('teamChat:getRooms', (): unknown => {
+    const rooms = unwrapStoredValue(storage().get('team.chat.rooms'))
+    return Array.isArray(rooms) ? rooms : []
+  })
   ipcMain.handle('teamChat:status', (): { builtinEnabled: boolean } => {
     return { builtinEnabled: process.env.ORCA_TEAM_CHAT_BUILTIN === '1' }
   })
