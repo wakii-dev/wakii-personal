@@ -1,0 +1,120 @@
+// HOI-59 SF-4 — SettingsDrawer: settings autonomy + providers + concurrency
+// (parity settings drawer mức core; members/room rows/captain adopt cần seam
+// SF-3 → gap liệt trong parity checklist).
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslate } from '@/i18n/use-translate'
+import type { TeamChatAutonomySettings, TeamChatProviders } from '../../../../../preload/api/team-chat-api'
+import { AutonomyForm, draftFromSettings, draftToPatch, type AutonomyDraft } from './autonomy-form'
+
+type SettingsDrawerProps = { room: string }
+
+export function SettingsDrawer({ room }: SettingsDrawerProps): React.JSX.Element {
+  const t = useTranslate()
+  const [settings, setSettings] = useState<TeamChatAutonomySettings | null>(null)
+  const [draft, setDraft] = useState<AutonomyDraft | null>(null)
+  const [providers, setProviders] = useState<TeamChatProviders | null>(null)
+  const [dirty, setDirty] = useState(false)
+  const [saved, setSaved] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const roomRef = useRef(room)
+  const dirtyRef = useRef(dirty)
+  dirtyRef.current = dirty
+
+  const load = useCallback(async (): Promise<void> => {
+    try {
+      const [settingsRes, providersRes] = await Promise.all([
+        window.api.teamChat.getAutonomySettings({ room: roomRef.current }),
+        window.api.teamChat.getProviders()
+      ])
+      if (settingsRes.ok && settingsRes.settings) {
+        setSettings(settingsRes.settings)
+        // Dirty-guard qua ref — load ổn định identity, không wipe draft user.
+        if (!dirtyRef.current) setDraft(draftFromSettings(settingsRes.settings))
+      }
+      if (providersRes.ok) setProviders(providersRes.providers)
+    } catch {
+      return
+    }
+  }, [])
+
+  useEffect(() => {
+    roomRef.current = room
+    setDirty(false)
+    setSaved(false)
+    void load()
+  }, [room, load])
+
+  const save = useCallback(async (): Promise<void> => {
+    if (!draft) return
+    try {
+      const res = await window.api.teamChat.setAutonomySettings({ room, patch: draftToPatch(draft) })
+      if (!res.ok || !res.settings) {
+        setError(res.reason ?? 'save failed')
+        return
+      }
+      setSettings(res.settings)
+      setDraft(draftFromSettings(res.settings))
+      setDirty(false)
+      setSaved(true)
+      setError(null)
+    } catch {
+      setError('save failed')
+    }
+  }, [draft, room])
+
+  if (!settings || !draft) {
+    return (
+      <div className="p-2 text-xs" data-testid="settings-drawer">
+        {t('auto.components.right.sidebar.teamChat.settings.loading', 'Đang tải settings…')}
+      </div>
+    )
+  }
+
+  const roomAgent = providers?.roomAgent?.[room]
+  return (
+    <div className="flex flex-col gap-2 p-2 text-xs" data-testid="settings-drawer">
+      <div className="font-medium">{t('auto.components.right.sidebar.teamChat.settings.title', 'Settings')}</div>
+      <label className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          checked={settings.enabled}
+          onChange={(e) => {
+            setDraft((d) => (d ? { ...d } : d))
+            void (async () => {
+              await window.api.teamChat.setAutonomySettings({ room, patch: { enabled: e.target.checked } })
+              await load()
+            })()
+          }}
+          data-testid="settings-autonomy-enabled"
+        />
+        <span>{t('auto.components.right.sidebar.teamChat.settings.autonomyEnabled', 'Autonomy bật')}</span>
+      </label>
+      <AutonomyForm
+        draft={draft}
+        onDraftChange={(next) => {
+          setDraft(next)
+          setDirty(true)
+          setSaved(false)
+        }}
+        providers={providers ?? undefined}
+      />
+      <div className="flex items-center justify-between">
+        <span className="opacity-70">
+          {roomAgent
+            ? `${t('auto.components.right.sidebar.teamChat.settings.roomDefaultAgent', 'Default agent')}: ${roomAgent}`
+            : t('auto.components.right.sidebar.teamChat.settings.noRoomAgent', 'Room này không khai default-agent')}
+        </span>
+        <button
+          type="button"
+          onClick={() => void save()}
+          className="rounded bg-accent px-2 py-1 text-accent-foreground"
+          data-testid="settings-save"
+        >
+          {t('auto.components.right.sidebar.teamChat.settings.save', 'Lưu')}
+        </button>
+      </div>
+      {saved ? <span className="opacity-70">{t('auto.components.right.sidebar.teamChat.settings.saved', 'Đã lưu.')}</span> : null}
+      {error ? <span style={{ color: 'var(--destructive)' }}>{error}</span> : null}
+    </div>
+  )
+}
