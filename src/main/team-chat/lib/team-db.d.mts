@@ -35,3 +35,9 @@ export declare function upsertRoom(
   db: unknown,
   room: { id: string; worktree?: string | null; status?: string; feature?: string | null; repo?: string | null; meta?: string; created_at?: number }
 ): void
+export declare function searchMessages(
+  db: unknown,
+  room: string,
+  query: string,
+  opts?: { limit?: number }
+): Array<{ id: number; sender: string; role: string | null; kind: string | null; text: string; ts: number }>

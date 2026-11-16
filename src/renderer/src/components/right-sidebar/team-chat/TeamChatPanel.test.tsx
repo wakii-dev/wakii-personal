@@ -9,6 +9,9 @@ import { TeamChatPanel } from './TeamChatPanel'
 
 const getTail = vi.fn()
 const getRooms = vi.fn()
+const getProjects = vi.fn()
+const getRoomStatus = vi.fn()
+const roomCmd = vi.fn()
 const send = vi.fn()
 let tailListener: (() => void) | null = null
 let container: HTMLDivElement | null = null
@@ -35,7 +38,10 @@ function typeInto(input: HTMLTextAreaElement, value: string): void {
   input.dispatchEvent(new Event('input', { bubbles: true }))
 }
 
-const room = (id: string, over: Partial<{ status: string; lastAt: number }> = {}) => ({
+const room = (
+  id: string,
+  over: Partial<{ status: string; lastAt: number; meta: Record<string, unknown> }> = {}
+) => ({
   id,
   status: 'open',
   feature: null,
@@ -64,17 +70,26 @@ beforeEach(() => {
   vi.setSystemTime(0)
   getTail.mockReset()
   getRooms.mockReset()
+  getProjects.mockReset()
+  getRoomStatus.mockReset()
+  roomCmd.mockReset()
   send.mockReset()
   send.mockResolvedValue({ ok: true })
+  roomCmd.mockResolvedValue({ ok: true })
+  getRoomStatus.mockResolvedValue(null)
   tailListener = null
   getTail.mockResolvedValue([msg()])
   getRooms.mockResolvedValue([room('general'), room('orca')])
+  getProjects.mockResolvedValue(null)
   vi.stubGlobal('window', {
     ...window,
     api: {
       teamChat: {
         getTail,
         getRooms,
+        getProjects,
+        getRoomStatus,
+        roomCmd,
         send,
         onTailChanged: (cb: () => void) => {
           tailListener = cb
@@ -177,5 +192,236 @@ describe('TeamChatPanel', () => {
     })
     expect(send).toHaveBeenCalledTimes(2)
     expect(send).toHaveBeenLastCalledWith({ text: 'tin retry', channel: 'general' })
+  })
+
+  // HOI-59 SF-2 — worktree auto-follow theo meta.worktree (CEO 16/11).
+  it('projects.currentPath khớp meta.worktree (chuẩn hoá \\ + trailing /) → mở room đó', async () => {
+    getRooms.mockResolvedValue([
+      room('general'),
+      room('orca', { meta: { worktree: '/Users/hoi/Desktop/projects/orca' } })
+    ])
+    getProjects.mockResolvedValue({
+      current: 'orca',
+      currentPath: '/Users/hoi/Desktop/projects/orca/'
+    })
+    await renderPanel()
+    expect(tailListener).toBeTruthy()
+    await act(async () => {
+      tailListener?.()
+    })
+    // Tin general không hiện — panel đang ở room orca.
+    expect(textOf()).not.toContain('hello room')
+  })
+
+  it('currentPath không khớp room nào → general + CTA card tạo room', async () => {
+    getRooms.mockResolvedValue([room('general'), room('orca')])
+    getProjects.mockResolvedValue({ current: 'wakii-site', currentPath: '/wt/wakii-site' })
+    await renderPanel()
+    expect(tailListener).toBeTruthy()
+    await act(async () => {
+      tailListener?.()
+    })
+    expect(textOf()).toContain('hello room') // general messages
+    expect(container?.querySelector('[data-testid="wt-cta-card"]')).toBeTruthy()
+    expect(textOf()).toContain('Worktree này chưa có room')
+    expect(textOf()).toContain('Tạo room')
+  })
+
+  it('room lane chỉ còn general + room khớp worktree focus (không fallback)', async () => {
+    getRooms.mockResolvedValue([
+      room('general'),
+      room('orca'),
+      room('wt-site', { meta: { worktree: '/wt/wakii-site' } })
+    ])
+    getProjects.mockResolvedValue({ current: 'wakii-site', currentPath: '/wt/wakii-site' })
+    await renderPanel()
+    await act(async () => {
+      tailListener?.()
+    })
+    const options = Array.from(container?.querySelectorAll('select option') ?? []).map(
+      (o) => o.textContent
+    )
+    expect(options).toContain('general')
+    expect(options).toContain('wt-site')
+    expect(options).not.toContain('orca')
+  })
+
+  it('CTA click → roomCmd create với room = leaf name + repo = projects.current', async () => {
+    getRooms.mockResolvedValue([room('general'), room('orca')])
+    getProjects.mockResolvedValue({ current: 'wakii-site', currentPath: '/wt/wakii-site' })
+    await renderPanel()
+    await act(async () => {
+      tailListener?.()
+    })
+    const btn = Array.from(container?.querySelectorAll('button') ?? []).find(
+      (b) => b.textContent === 'Tạo room'
+    ) as HTMLButtonElement
+    expect(btn).toBeTruthy()
+    await act(async () => {
+      btn.dispatchEvent(new Event('click', { bubbles: true }))
+    })
+    expect(roomCmd).toHaveBeenCalledWith({ action: 'create', room: 'wakii-site', repo: 'wakii-site' })
+  })
+
+  it('section tabs: chuyển sang tickets/autonomy/mission ẩn chat body', async () => {
+    await renderPanel()
+    expect(textOf()).toContain('hello room')
+    const tabs = container?.querySelector('[data-testid="team-chat-sections"]')
+    expect(tabs).toBeTruthy()
+    const ticketsTab = Array.from(tabs?.querySelectorAll('button') ?? []).find(
+      (b) => b.textContent === 'tickets'
+    ) as HTMLButtonElement
+    await act(async () => {
+      ticketsTab.dispatchEvent(new Event('click', { bubbles: true }))
+    })
+    expect(textOf()).not.toContain('hello room')
+    expect(container?.querySelector('textarea')).toBeNull()
+  })
+
+  it('tin [PLAN]/DONE/BLOCKED → label card + strip prefix (renderContent k-* parity)', async () => {
+    getTail.mockResolvedValue([
+      msg({ at: 100, text: '[PLAN] SF-2 làm auto-follow\n- bước 1' }),
+      msg({ at: 200, from: 'weaver-4', text: 'DONE wiring IPC, test xanh' }),
+      msg({ at: 300, from: 'weaver-2', text: 'tin thường không label' })
+    ])
+    await renderPanel()
+    expect(container?.querySelector('[data-testid="msg-kind-k-plan"]')?.textContent).toBe('📋 Plan')
+    expect(container?.querySelector('[data-testid="msg-kind-k-done"]')?.textContent).toBe('✅ Done')
+    expect(container?.querySelector('[data-testid="msg-kind-k-blocked"]')).toBeNull()
+    expect(textOf()).toContain('SF-2 làm auto-follow')
+    expect(textOf()).not.toContain('[PLAN] SF-2')
+    expect(textOf()).toContain('tin thường không label')
+  })
+
+  it('roomStatus captain → badge header (plugin roomStatus parity)', async () => {
+    getRoomStatus.mockResolvedValue({ captain: 'captain', state: 'adopt' })
+    await renderPanel()
+    await act(async () => {
+      tailListener?.()
+    })
+    expect(container?.querySelector('[data-testid="room-status"]')?.textContent).toContain('captain')
+  })
+
+  // SF-2b — renderContent widgets (panel.html:716-1000 parity).
+  it('tin [HỎI] → form options; chọn xong gửi đúng text (ngoặc lồng vẫn ok)', async () => {
+    getTail.mockResolvedValue([
+      msg({ text: '[HỎI] Chốt hướng?\n1. Gate nào? (a) plan-gate (b) có ví dụ "(vd HOI-18)" lồng\n2. Khi nào? (a) ngay' })
+    ])
+    await renderPanel()
+    const form = container?.querySelector('[data-testid="ask-form"]')
+    expect(form).toBeTruthy()
+    const optButtons = Array.from(form?.querySelectorAll('button') ?? []).filter(
+      (b) => /^\w\)/.test(b.textContent ?? '')
+    )
+    expect(optButtons.length).toBe(3)
+    await act(async () => {
+      optButtons[0].dispatchEvent(new Event('click', { bubbles: true }))
+    })
+    const sendBtn = Array.from(form?.querySelectorAll('button') ?? []).find((b) =>
+      (b.textContent ?? '').startsWith('Gửi trả lời')
+    ) as HTMLButtonElement
+    await act(async () => {
+      sendBtn.dispatchEvent(new Event('click', { bubbles: true }))
+    })
+    expect(send).toHaveBeenCalledWith({
+      text: '1a (trả lời form #general)',
+      channel: 'general'
+    })
+  })
+
+  it('approve meta chip → click gửi "<ref> ok"', async () => {
+    getTail.mockResolvedValue([
+      msg({ text: 'xong Phase-A { "kind": "approve", "ref": "SF-2" }' })
+    ])
+    await renderPanel()
+    const chip = container?.querySelector('[data-testid="approve-chip"]') as HTMLButtonElement
+    expect(chip?.textContent).toContain('✅ Duyệt SF-2')
+    await act(async () => {
+      chip.dispatchEvent(new Event('click', { bubbles: true }))
+    })
+    expect(send).toHaveBeenCalledWith({ text: 'SF-2 ok', channel: 'general' })
+  })
+
+  it('[PLAN] → nút Duyệt / Yêu cầu sửa gửi đúng text plugin', async () => {
+    getTail.mockResolvedValue([msg({ text: '[PLAN] SF-2b port widgets' })])
+    await renderPanel()
+    const ok = Array.from(
+      container?.querySelector('[data-testid="plan-actions"]')?.querySelectorAll('button') ?? []
+    )[0] as HTMLButtonElement
+    await act(async () => {
+      ok.dispatchEvent(new Event('click', { bubbles: true }))
+    })
+    expect(send).toHaveBeenCalledWith({
+      text: 'Duyệt [PLAN] captain: "SF-2b port widgets" — Captain mở gate cho worker làm.',
+      channel: 'general'
+    })
+  })
+
+  it('gallery + form meta widgets render (urls lọc http, option gửi "<ref> <opt>")', async () => {
+    getTail.mockResolvedValue([
+      msg({ text: 'mock { "kind": "gallery", "urls": ["https://a/1.png", "javascript:x"] }' }),
+      msg({ at: 150, text: 'chọn { "kind": "form", "ref": "VU-1", "question": "Chọn?", "options": ["x", "y"] }' })
+    ])
+    await renderPanel()
+    expect(container?.querySelector('[data-testid="msg-gallery"]')).toBeTruthy()
+    const imgs = container?.querySelectorAll('[data-testid="msg-gallery"] img')
+    expect(imgs?.length).toBe(1)
+    const widget = container?.querySelector('[data-testid="form-widget"]')
+    expect(widget?.textContent).toContain('Chọn?')
+    const yOpt = Array.from(widget?.querySelectorAll('button') ?? []).find(
+      (b) => b.textContent === 'y'
+    ) as HTMLButtonElement
+    await act(async () => {
+      yOpt.dispatchEvent(new Event('click', { bubbles: true }))
+    })
+    expect(send).toHaveBeenCalledWith({ text: 'VU-1 y', channel: 'general' })
+  })
+
+  it('Tin cũ hơn → pageReq + pageRes prepend dedupe; trang rỗng ẩn nút', async () => {
+    const pageReq = vi.fn().mockResolvedValue({ ok: true })
+    // fake timers → Date.now()=0 → sig 'p0'; echo đúng sig để component nhận res.
+    const getPageRes = vi.fn().mockImplementation(async (args: { sig: string }) =>
+      args.sig === 'p0'
+        ? {
+            req: 'p0',
+            lines: [
+              JSON.stringify(msg({ at: 500, text: 'tin cũ 1' })),
+              JSON.stringify(msg({ at: 500, text: 'tin cũ 1' }))
+            ]
+          }
+        : null
+    )
+    vi.stubGlobal('window', {
+      ...window,
+      api: {
+        teamChat: {
+          getTail,
+          getRooms,
+          getProjects,
+          getRoomStatus,
+          roomCmd,
+          send,
+          pageReq,
+          getPageRes,
+          onTailChanged: (cb: () => void) => {
+            tailListener = cb
+            return () => {
+              tailListener = null
+            }
+          }
+        }
+      }
+    })
+    await renderPanel()
+    const btn = container?.querySelector('[data-testid="load-older"]') as HTMLButtonElement
+    expect(btn).toBeTruthy()
+    await act(async () => {
+      btn.dispatchEvent(new Event('click', { bubbles: true }))
+    })
+    expect(pageReq).toHaveBeenCalledWith(expect.objectContaining({ channel: 'general' }))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1100)
+    })
+    expect(textOf().split('tin cũ 1').length - 1).toBe(1)
   })
 })

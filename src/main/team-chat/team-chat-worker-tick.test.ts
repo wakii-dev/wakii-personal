@@ -61,6 +61,48 @@ async function seedRoom(channel: string): Promise<void> {
   })
 }
 
+// SF-2b — pageReq/searchReq consumers (plugin main.mjs:1755-1782 parity).
+describe('HOI-59 SF-2b tick — older-page + search consumers', () => {
+  it('pageReq {sig,channel,before} → pageRes {req, lines} từ DB, sig cũ không re-answer', async () => {
+    const { runTeamChatTick, createTeamChatTickState } = await importTick()
+    const teamDb = await import('./lib/team-db.mjs')
+    await seedRoom('orca')
+    teamDb.withTeamDb((db) => {
+      teamDb.insertMessage(db, { room: 'orca', from: 'captain', role: 'captain', text: 'tin cũ hơn', at: 900 })
+      teamDb.insertMessage(db, { room: 'orca', from: 'captain', role: 'captain', text: 'tin mới', at: 2000 })
+    })
+    const state = createTeamChatTickState()
+    const bridge = fakeBridge({ 'team.chat.pageReq': { sig: 'pg1', channel: 'orca', before: 2000 } })
+    await runTeamChatTick(bridge, state)
+    const res = bridge.store.get('team.chat.pageRes') as { req: string; lines: string[] }
+    expect(res.req).toBe('pg1')
+    const lines = res.lines.map((l) => JSON.parse(l) as { text: string })
+    expect(lines.some((m) => m.text === 'tin cũ hơn')).toBe(true)
+    expect(lines.some((m) => m.text === 'tin mới')).toBe(false)
+    // sig đã trả → tick kế không ghi lại
+    bridge.store.delete('team.chat.pageRes')
+    await runTeamChatTick(bridge, state)
+    expect(bridge.store.get('team.chat.pageRes')).toBeUndefined()
+  })
+
+  it('searchReq {sig,channel,query} → searchRes {sig,rows} chỉ tin khớp text', async () => {
+    const { runTeamChatTick, createTeamChatTickState } = await importTick()
+    const teamDb = await import('./lib/team-db.mjs')
+    await seedRoom('orca')
+    teamDb.withTeamDb((db) => {
+      teamDb.insertMessage(db, { room: 'orca', from: 'captain', role: 'captain', text: 'SF-2b port widgets', at: 100 })
+      teamDb.insertMessage(db, { room: 'orca', from: 'weaver', role: 'worker', text: 'việc khác', at: 200 })
+    })
+    const state = createTeamChatTickState()
+    const bridge = fakeBridge({ 'team.chat.searchReq': { sig: 'sr1', channel: 'orca', query: 'widgets' } })
+    await runTeamChatTick(bridge, state)
+    const res = bridge.store.get('team.chat.searchRes') as { sig: string; rows: Array<{ text: string }> }
+    expect(res.sig).toBe('sr1')
+    expect(res.rows.length).toBe(1)
+    expect(res.rows[0].text).toBe('SF-2b port widgets')
+  })
+})
+
 describe('HOI-59 SF-1 builtin tick — slot shim contract', () => {
   it('consumeOwnerSlot: send slot → DB message + slot cleared (plugin send-gate semantics)', async () => {
     const { runTeamChatTick } = await importTick()
