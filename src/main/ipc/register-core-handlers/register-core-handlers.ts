@@ -53,6 +53,8 @@ import { registerSkillsHandlers } from '../skills'
 import { registerSkillDeleteIpcHandlers } from '../skill-delete/handlers'
 import { registerWorkspaceSpaceHandlers } from '../workspace-space/workspace-space'
 import { registerWorkspacePortHandlers } from '../workspace-ports'
+import { registerTeamChatHandlers, broadcastTeamChatTailChanged } from '../team-chat'
+import { TeamChatWorkerHost } from '../../team-chat/team-chat-worker-host'
 import { registerLinkPreviewHandlers } from '../link-preview'
 import { registerLocalhostWorktreeLabelHandlers } from '../localhost-worktree-labels'
 import { registerAutomationHandlers } from '../automations'
@@ -256,6 +258,13 @@ export function registerCoreHandlers(
   registerEmulatorScrcpyKeyboardHandler()
   registerWorkspaceSpaceHandlers(store)
   registerWorkspacePortHandlers(store)
+  registerTeamChatHandlers({ userDataPath: app.getPath('userData') })
+  // HOI-59 SF-1: worker chỉ chạy khi ORCA_TEAM_CHAT_BUILTIN=1 (plugin song song đến SF-3).
+  const teamChatWorkerHost = new TeamChatWorkerHost({
+    userDataPath: app.getPath('userData'),
+    onTailChanged: () => broadcastTeamChatTailChanged()
+  })
+  teamChatWorkerHost.start()
   registerLinkPreviewHandlers()
   registerLocalhostWorktreeLabelHandlers(store)
   registerFilesystemHandlers(store, commitMessageAgentEnv)

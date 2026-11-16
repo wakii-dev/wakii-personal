@@ -1,0 +1,12 @@
+/** Ambient declarations for the verbatim copy of the plugin's autonomy-settings.mjs (HOI-59 SF-1). */
+export declare const AUTONOMY_KEY_PREFIX: string
+export declare function autonomyKey(roomId: string): string
+export declare function readAutonomySettings(
+  host: { call: (method: string, args?: unknown) => Promise<unknown> },
+  roomId: string
+): Promise<Record<string, unknown> | null>
+export declare function writeAutonomySettings(
+  host: { call: (method: string, args?: unknown) => Promise<unknown> },
+  roomId: string,
+  settings: unknown
+): Promise<Record<string, unknown>>
