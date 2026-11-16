@@ -4,7 +4,7 @@ import type { PreloadApi } from '../api-types'
 export const teamChatApi = {
   status: () => ipcRenderer.invoke('teamChat:status'),
   send: (args) => ipcRenderer.invoke('teamChat:send', args),
-  pollNow: () => ipcRenderer.invoke('teamChat:pollNow'),
+  pollNow: (args) => ipcRenderer.invoke('teamChat:pollNow', args),
   onTailChanged: (callback) => {
     const listener = (): void => callback()
     ipcRenderer.on('teamChat:tail', listener)

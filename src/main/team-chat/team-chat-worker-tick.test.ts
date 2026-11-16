@@ -1,8 +1,10 @@
 // HOI-59 SF-1 — tick consumer tests on a tmp DB (pattern: plugin team-db.test.mjs).
 // The builtin worker tick must keep the plugin's slot contract identical:
 // send consume inserts to DB + clears the slot; tail/rooms publish plugin shapes.
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { cleanupTeamChatWorkerTestEnv } from './team-chat-worker-test-env'
+import { afterAll, describe, expect, it } from 'vitest'
+import { rmSync } from 'node:fs'
+import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -15,19 +17,11 @@ setOrcaRunner(async (args) =>
     : JSON.stringify({ result: { terminals: [{ handle: 'cap1' }] } })
 )
 
-let dir: string
-let appDataDir: string
-
-beforeAll(() => {
-  dir = mkdtempSync(join(tmpdir(), 'team-chat-tick-'))
-  appDataDir = join(dir, 'appdata')
-  // DB path resolves from env at first getTeamDb() call — set before any tick.
-  process.env.ORCA_APP_DATA = appDataDir
-})
+const tmpBase = mkdtempSync(join(tmpdir(), 'team-chat-tick-'))
 
 afterAll(() => {
-  delete process.env.ORCA_APP_DATA
-  rmSync(dir, { recursive: true, force: true })
+  cleanupTeamChatWorkerTestEnv()
+  rmSync(tmpBase, { recursive: true, force: true })
 })
 
 type FakeBridge = {

@@ -38,10 +38,19 @@ export function registerTeamChatHandlers(options: TeamChatHandlersOptions): void
       return result.ok ? { ok: true } : { ok: false, reason: result.error }
     }
   )
-  ipcMain.handle('teamChat:pollNow', (): { ok: boolean; reason?: string } => {
-    const result = storage().set('team.chat.autonomy.pollNow', { at: Date.now() } as PluginJsonValue)
-    return result.ok ? { ok: true } : { ok: false, reason: result.error }
-  })
+  ipcMain.handle(
+    'teamChat:pollNow',
+    (_event, rawArgs?: unknown): { ok: boolean; reason?: string } => {
+      // Room-scoped poll (autonomy tick cần biết room); shape thiếu room vẫn hợp lệ.
+      const args = rawArgs as { room?: unknown } | undefined
+      const room = typeof args?.room === 'string' && args.room ? args.room : undefined
+      const result = storage().set('team.chat.autonomy.pollNow', {
+        at: Date.now(),
+        ...(room ? { room } : {})
+      } as PluginJsonValue)
+      return result.ok ? { ok: true } : { ok: false, reason: result.error }
+    }
+  )
 }
 
 export function broadcastTeamChatTailChanged(getWindows?: () => BrowserWindow[]): void {

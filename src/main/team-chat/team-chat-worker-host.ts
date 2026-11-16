@@ -39,7 +39,13 @@ export class TeamChatWorkerHost {
       currentWorkerEntryLayout(__dirname),
       'team-chat-worker-entry.js'
     )
-    const worker = spawnWorkerThread(workerPath)
+    // Why: worker threads inherit GUI env; dev instances resolve userData under
+    // orca-dev (ORCA_DEV_USER_DATA_PATH, configure-process.ts) — without this
+    // override the tick opens the packaged default team-chat.db instead of the
+    // dev instance's (pattern plugin-worker-env.ts dev mapping).
+    const worker = spawnWorkerThread(workerPath, {
+      env: { ...process.env, ORCA_APP_DATA: this.options.userDataPath }
+    })
     const storage = new PluginKvStore(
       getPluginsDataDir(this.options.userDataPath),
       TEAM_CHAT_PLUGIN_ID,

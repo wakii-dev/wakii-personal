@@ -87,6 +87,24 @@ describe('registerTeamChatHandlers — teamChat:* IPC', () => {
     expect(typeof (kvStore['team.chat.autonomy.pollNow'] as { at: number }).at).toBe('number')
   })
 
+  it('teamChat:pollNow({room}) ghi slot kèm room (autonomy poll biết room)', async () => {
+    const { registerTeamChatHandlers } = await import('./team-chat')
+    registerTeamChatHandlers({ userDataPath: '/tmp/u' })
+    const result = handlers.get('teamChat:pollNow')?.(undefined, { room: 'orca' }) as { ok: boolean }
+    expect(result.ok).toBe(true)
+    const slot = kvStore['team.chat.autonomy.pollNow'] as { at: number; room?: string }
+    expect(slot.room).toBe('orca')
+    expect(typeof slot.at).toBe('number')
+  })
+
+  it('teamChat:pollNow room non-string → bỏ qua room, slot chỉ {at}', async () => {
+    const { registerTeamChatHandlers } = await import('./team-chat')
+    registerTeamChatHandlers({ userDataPath: '/tmp/u' })
+    const result = handlers.get('teamChat:pollNow')?.(undefined, { room: 42 }) as { ok: boolean }
+    expect(result.ok).toBe(true)
+    expect(kvStore['team.chat.autonomy.pollNow']).toEqual({ at: expect.any(Number) })
+  })
+
   it('broadcastTeamChatTailChanged gửi teamChat:tail tới mọi window', async () => {
     const { broadcastTeamChatTailChanged } = await import('./team-chat')
     broadcastTeamChatTailChanged()

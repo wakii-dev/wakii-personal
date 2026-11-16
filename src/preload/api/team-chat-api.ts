@@ -7,7 +7,7 @@ export type TeamChatPollNowResult = { ok: boolean; reason?: string }
 export type TeamChatApi = {
   status: () => Promise<TeamChatStatusResult>
   send: (args: TeamChatSendArgs) => Promise<TeamChatSendResult>
-  pollNow: () => Promise<TeamChatPollNowResult>
+  pollNow: (args?: { room?: string }) => Promise<TeamChatPollNowResult>
   /** Fires when the builtin worker publishes a new tail value. Returns an unsubscribe. */
   onTailChanged: (callback: () => void) => () => void
 }
