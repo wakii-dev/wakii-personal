@@ -528,8 +528,20 @@ if pane:
     row = db.execute("SELECT task FROM workers WHERE pane = ? AND ended_at IS NULL ORDER BY hired_at DESC LIMIT 1", (pane,)).fetchone()
     task = row[0] if row else None
 gid = "pg-%x-%s" % (at, os.urandom(3).hex())
+# P2-2 (HOI-58): plan chạy từ subdirectory → realpath(cwd) lệch worktree root,
+# hook query theo cwd root không thấy gate (worker tự mở cửa ghi code). Chuẩn
+# hoá lên root qua git rev-parse; lane non-git giữ nguyên hành vi cũ.
+wt_root = None
+try:
+    import subprocess as _sp
+    _r = _sp.run(['git', 'rev-parse', '--show-toplevel'], capture_output=True, text=True, timeout=5)
+    if _r.returncode == 0 and _r.stdout.strip():
+        wt_root = _r.stdout.strip()
+except Exception:
+    wt_root = None
+insert_wt = wt_root or os.path.realpath(os.getcwd())
 db.execute("INSERT INTO gates (id, kind, worktree, pane, task, room, status, plan, created_by, created_at) VALUES (?, 'plan', ?, ?, ?, ?, 'pending', ?, ?, ?)",
-           (gid, os.path.realpath(os.getcwd()), pane, task, channel[:32], plan[:2000], os.environ.get("ORCA_AGENT_NAME") or None, at))
+           (gid, insert_wt, pane, task, channel[:32], plan[:2000], os.environ.get("ORCA_AGENT_NAME") or None, at))
 db.commit()
 print(gid)
 # P1 review HOI-56: marker planGateOpen cạnh DB — guard Bash cũ
@@ -539,7 +551,9 @@ print(gid)
 # thật hook Write/Edit) nhưng phải LNG lên stderr — không nuốt.
 import base64
 try:
-    wt = os.environ.get("PWD") or os.getcwd()
+    # P2-2: cùng wt đã chuẩn hoá (git root khi có) — marker key khớp guard đọc
+    # b64(cwd root); lane non-git giữ PWD logical như cũ (quy ước guard).
+    wt = wt_root or (os.environ.get("PWD") or os.getcwd())
     gates_dir = os.environ.get("TEAM_TASK_GATES_DIR") or os.path.join(os.path.expanduser("~"), ".claude", "chat", ".task-gates")
     os.makedirs(gates_dir, exist_ok=True)
     key = base64.urlsafe_b64encode(wt.encode()).decode().rstrip("=") + ".json"
