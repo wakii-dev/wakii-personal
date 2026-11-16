@@ -57,6 +57,12 @@ describe('classifyPath — exempt: test/spec/docs/.wakii//tmp', () => {
     // *.test.* = tên file chứa ".test." TRƯỚC extension cuối; 'test-util' không match.
     expect(classifyPath('/repo/src/prod.test-util.ts', { tmpdir: TMP })).toBe('code')
   })
+
+  it('P2-1: file non-code (ảnh/binary, ext ngoài bảng) → exempt — bảng extension phải sống trong decision path', () => {
+    expect(classifyPath('/repo/assets/logo.png', { tmpdir: TMP })).toBe('exempt')
+    expect(classifyPath('/repo/data/blob.bin', { tmpdir: TMP })).toBe('exempt')
+    expect(classifyPath('/repo/media/clip.mp4', { tmpdir: TMP })).toBe('exempt')
+  })
 })
 
 describe('decidePlanGate — quyết block/allow', () => {
@@ -73,6 +79,23 @@ describe('decidePlanGate — quyết block/allow', () => {
 
   it('code file + gate approved → ALLOW', () => {
     const r = decidePlanGate({ filePath: '/repo/src/app.ts', gateStatus: 'approved', tmpdir: TMP })
+    expect(r.decision).toBe('allow')
+  })
+
+  it('P2-4: gate approved + file NGOÀI worktree → BLOCK kèm lý do (chống ghi chéo worktree)', () => {
+    const r = decidePlanGate({ filePath: '/elsewhere/other/src/app.ts', gateStatus: 'approved', worktree: '/repo', resolvedFilePath: '/elsewhere/other/src/app.ts', tmpdir: TMP })
+    expect(r.decision).toBe('block')
+    expect(r.reason).toContain('ngoài worktree')
+    expect(r.reason).toContain('/repo')
+  })
+
+  it('P2-4: gate approved + file TRONG worktree → vẫn ALLOW', () => {
+    const r = decidePlanGate({ filePath: '/repo/src/app.ts', gateStatus: 'approved', worktree: '/repo', resolvedFilePath: '/repo/src/app.ts', tmpdir: TMP })
+    expect(r.decision).toBe('allow')
+  })
+
+  it('P2-4: không truyền worktree (caller cũ) → hành vi cũ giữ nguyên ALLOW', () => {
+    const r = decidePlanGate({ filePath: '/anywhere/src/app.ts', gateStatus: 'approved', tmpdir: TMP })
     expect(r.decision).toBe('allow')
   })
 

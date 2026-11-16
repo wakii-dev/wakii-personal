@@ -51,21 +51,29 @@ async function main() {
   let gateStatus = null;
   let gateId = '';
   let dbError = null;
+  let real = worktree;
+  try { real = fs.realpathSync(worktree); } catch { /* path chưa tồn tại → giữ nguyên */ }
+  // P2-4: resolve cả filePath để containment không lỡ symlink escape; file chưa
+  // tồn tại (Write mới) → resolve qua dirname (dir tồn tại trước file).
+  let realFile = filePath;
+  try { realFile = fs.realpathSync(filePath); } catch {
+    try { realFile = path.join(fs.realpathSync(path.dirname(filePath)), path.basename(filePath)); } catch { /* dir cũng chưa có → path gốc */ }
+  }
   try {
     const db = new DatabaseSync(dbPath);
     db.exec('PRAGMA busy_timeout=5000');
     // khớp CẢ path logical (payload cwd) và physical (realpath — /tmp vs
     // /private/tmp; team-chat plan lưu realpath) — lấy gate MỚI NHẤT.
-    let real = worktree;
-    try { real = fs.realpathSync(worktree); } catch { /* path chưa tồn tại → giữ nguyên */ }
-    const row = db.prepare('SELECT id, status FROM gates WHERE worktree IN (?, ?) ORDER BY created_at DESC, rowid DESC LIMIT 1').get(worktree, real);
+    // P2-3: filter kind='plan' khớp approve-side (team-orch gate-resolve) —
+    // gate kind khác (vd design) approved không được mở nhầm plan-gate.
+    const row = db.prepare("SELECT id, status FROM gates WHERE worktree IN (?, ?) AND kind = 'plan' ORDER BY created_at DESC, rowid DESC LIMIT 1").get(worktree, real);
     if (row) { gateStatus = row.status; gateId = row.id; }
     db.close();
   } catch (e) {
     dbError = String(e?.message || e).slice(0, 200);
   }
 
-  const verdict = decidePlanGate({ filePath, gateStatus, gateId, dbError, tmpdir: os.tmpdir() });
+  const verdict = decidePlanGate({ filePath, gateStatus, gateId, dbError, tmpdir: os.tmpdir(), worktree: real, resolvedFilePath: realFile });
   if (verdict.decision === 'allow') process.exit(0);
   process.stderr.write('[plan-gate-db-hook] ' + verdict.reason + '\n');
   process.exit(2);
