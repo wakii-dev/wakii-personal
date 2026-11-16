@@ -220,7 +220,9 @@ export function registerCoreHandlers(
   // HOI-59 SF-3 — builtin team-chat autonomy loop (ORCA_TEAM_CHAT_BUILTIN=1
   // gate; worker unref'd, never keeps the app alive; kv claim keys shared with
   // the plugin host prevent double-spawn during the transition window).
-  startTeamChatBuiltinHost(app.getPath('userData'))
+  // TODO(SF-3): startTeamChatBuiltinHost chưa tồn tại (SF-3 đang thi công) —
+  // tạm tắt để dev boot; SF-3 merge sẽ khôi phục call này.
+  // startTeamChatBuiltinHost(app.getPath('userData'))
   registerNotebookHandlers(store)
   registerOnboardingHandlers(store)
   registerDashboardPopoutHandlers(store, keybindings)
