@@ -361,6 +361,26 @@ export function listActiveTickets(db, room) {
     ('queued','planning','building','review') ORDER BY created_at`).all(room).map(rowToTicket)
 }
 
+// HOI-59 SF-4 — kv tổng dụng cho builtin (settings autonomy builtin v.v.).
+// Giá trị JSON-encode; giá trị không parse được JSON trả nguyên chuỗi.
+export function getTeamKv(db, key) {
+  const row = db.prepare('SELECT value FROM kv WHERE key = ?').get(key)
+  if (!row || typeof row.value !== 'string') return null
+  try {
+    return JSON.parse(row.value)
+  } catch {
+    return row.value
+  }
+}
+
+export function setTeamKv(db, key, value) {
+  db.prepare('INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (?, ?, ?)').run(
+    key,
+    JSON.stringify(value ?? null),
+    Date.now()
+  )
+}
+
 // Queued CHƯA có người nhận (dispatch_id rỗng) — nguồn re-wake captain
 // (ruling CEO 14/11): room đầy vẫn phải nhắc captain nhặt backlog.
 // Mở rộng building stale (CEO 14/11): ticket building mà dispatch KHÔNG có

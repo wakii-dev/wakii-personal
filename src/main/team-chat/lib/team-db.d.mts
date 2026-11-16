@@ -35,3 +35,7 @@ export declare function upsertRoom(
   db: unknown,
   room: { id: string; worktree?: string | null; status?: string; feature?: string | null; repo?: string | null; meta?: string; created_at?: number }
 ): void
+export declare function listActiveTickets(db: unknown, room: string): Array<Record<string, unknown>>
+export declare function listTicketsByStates(db: unknown, room: string, states: string[]): Array<Record<string, unknown>>
+export declare function getTeamKv(db: unknown, key: string): unknown
+export declare function setTeamKv(db: unknown, key: string, value: unknown): void

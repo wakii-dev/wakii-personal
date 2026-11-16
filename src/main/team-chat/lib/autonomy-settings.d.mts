@@ -10,3 +10,17 @@ export declare function writeAutonomySettings(
   roomId: string,
   settings: unknown
 ): Promise<Record<string, unknown>>
+export declare function defaultAutonomySettings(): {
+  enabled: boolean
+  taskSource: { kind: string; projectId: string; stateIds: string[] }
+  maxConcurrent: number
+  lastSeenIssueAt: string | null
+  stallMs: number | null
+}
+export declare function normalizeAutonomySettings(raw: unknown): {
+  enabled: boolean
+  taskSource: { kind: string; projectId: string; stateIds: string[] }
+  maxConcurrent: number
+  lastSeenIssueAt: string | null
+  stallMs: number | null
+}
