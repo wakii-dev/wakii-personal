@@ -11,3 +11,19 @@ export declare function linearState(
   reason?: string
 }
 export declare function clearLinearStateCache(): void
+// HOI-59 SF-3 — consumed by team-chat-worker-autonomy.
+export declare function buildLinearDoneComment(ticket: any, room: string): string
+export declare function syncLinearTicketState(
+  ticket: any,
+  opts?: {
+    linearState?: string | null
+    room?: string
+    commentText?: string | null
+    kvGet?: (key: string) => string | null
+    kvSet?: (key: string, value: string) => void
+    kvClaim?: (key: string, value: string) => boolean
+    runStatusSet?: (identifier: string, state: string) => Promise<unknown>
+    runComment?: (identifier: string, body: string) => Promise<unknown>
+    log?: (m: string) => void
+  }
+): Promise<{ ok: boolean; skipped?: boolean; state: string | null; error?: string }>

@@ -1040,3 +1040,17 @@ export function withTeamDbVal(fn, fallback) {
   } catch (e) { dbLogFail('withTeamDbVal:fn', e) }
   return fallback
 }
+
+// HOI-59 SF-4 — kv của team-chat.db cho settings builtin (teamChat.builtin.*).
+// Value JSON-encode; get trả object đã parse, fail/rác → null cho caller fall
+// về defaultAutonomySettings.
+export function getTeamKv(db, key) {
+  const r = db.prepare('SELECT value FROM kv WHERE key = ?').get(key)
+  if (!r) return null
+  try { return JSON.parse(r.value) } catch { return null }
+}
+
+export function setTeamKv(db, key, value) {
+  db.prepare('INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (?, ?, ?)')
+    .run(key, JSON.stringify(value), Date.now())
+}
