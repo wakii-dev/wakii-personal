@@ -34,6 +34,7 @@ export type { PluginHostCallScope } from './plugin-host-call-scope'
 
 export type PluginWorktreeContext = {
   worktreeId: string
+  path?: string
   branch: string
   displayName: string
 }

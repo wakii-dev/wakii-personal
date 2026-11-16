@@ -31,7 +31,7 @@ export type PluginAgentStatusRow = {
 
 export type PluginWorkspaceContext = z.output<typeof pluginWorkspaceContextSchema>
 
-type Context = { worktreeId: string; branch: string; displayName: string }
+type Context = { worktreeId: string; path?: string; branch: string; displayName: string }
 
 /** A pane's own name wins over the title its program sets. */
 export function pluginTerminalTitle(terminal: {
@@ -53,6 +53,9 @@ export function projectPluginWorkspaceContext(
   return {
     branch: shortPluginBranchName(context.branch).slice(0, PLUGIN_WORKSPACE_LABEL_MAX_LENGTH),
     displayName: context.displayName.slice(0, PLUGIN_WORKSPACE_LABEL_MAX_LENGTH),
+    // HOI-59: the focused worktree path, so plugins key rooms off the selected
+    // workspace instead of terminal heuristics; omitted when unresolvable.
+    ...(context.path ? { path: context.path.slice(0, PLUGIN_WORKSPACE_LABEL_MAX_LENGTH) } : {}),
     terminals: terminals
       .filter(({ id }) => id.length > 0 && id.length <= PLUGIN_TERMINAL_ID_MAX_LENGTH)
       .slice(0, PLUGIN_WORKSPACE_TERMINAL_LIMIT)

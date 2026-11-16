@@ -4,8 +4,10 @@
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import { test } from 'node:test'
 import assert from 'node:assert/strict'
+// Dual runner: vitest không thấy suite node:test ("No test suite found") —
+// chọn runner theo môi trường để cả `node --test` lẫn gate vitest chạy được.
+const { test } = process.env.VITEST ? await import('vitest') : await import('node:test')
 
 const PLUGIN_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
@@ -19,6 +21,26 @@ const LAYERS = {
   'autonomy-poll.mjs': 0,
   'autonomy-notify.mjs': 0, // HOI-21 mục 8: notification hệ thống blocked/pr_open
   'captain-reprompt.mjs': 0, // re-prompt seam (CEO duyệt 14/11) — không deps nội bộ
+  'projects-focus.mjs': 0, // HOI-59: pure resolve currentPath room theo focus worktree
+  // 18 module autonomy/domain cũ chưa map — chuẩn hoá 16/11 (HOI-59 follow-up)
+  'autonomy-ceo-profile.mjs': 0,
+  'autonomy-commit.mjs': 0,
+  'autonomy-cron-decide.mjs': 0,
+  'autonomy-health.mjs': 0,
+  'autonomy-lane-timeout.mjs': 0,
+  'autonomy-persist.mjs': 0,
+  'autonomy-quality-gate.mjs': 0,
+  'autonomy-sentinel.mjs': 0,
+  'briefing.mjs': 0,
+  'captain-respawn.mjs': 0,
+  'project-tech.mjs': 0,
+  'session-report.mjs': 0,
+  'watchdog.mjs': 0,
+  'worktree-sweep.mjs': 0,
+  'autonomy-cron-loop.mjs': 1,
+  'autonomy-linear-sync.mjs': 1,
+  'linear-state.mjs': 1,
+  'ticket-recycle.mjs': 2,
   'autonomy-captain.mjs': 2,
   'autonomy-pr.mjs': 2,
   'setup-workspace-symlinks.mjs': 0,

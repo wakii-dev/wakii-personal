@@ -11,6 +11,7 @@ import { collectTeamChatFromRooms } from './wakii-team-chat-config.mjs'
 import { checkProviderAvailability } from './provider-availability.mjs'
 import { setupWorkspaceSymlinks } from './setup-workspace-symlinks.mjs'
 import { withTeamDb, withTeamDbVal, loadRoomsDb, loadWorkersDb } from './team-db.mjs'
+import { resolveProjectsFocus } from './projects-focus.mjs'
 
 // Factory nhận `orca` (capability-gated host API) — closures từng là biến
 // trong activate(); tách module phải nhận host qua tham số tường minh.
@@ -159,46 +160,19 @@ export function createRegistry(orca) {
       }
       let current = ''
       let currentPath = ''
-      // Ưu tiên FOCUS (CEO ruling 2/11): workspace.readContext trả workspace
-      // đang focus + terminal ids — project default = project của terminal
-      // CEO đang focus, không phải terminal "ồn nhất".
+      // HOI-59: workspace.readContext giờ trả path worktree focus — currentPath
+      // follow CEO select TRỰC TIẾP; heuristic terminal (focus handle → ồn-nhất)
+      // chỉ còn là fallback khi path rỗng (focus resolve chưa xong / host cũ).
       try {
-        const ctx = await orca.host.call('workspace.readContext').catch(() => null)
-        // ft: terminal ĐANG focus do app chọn — chỉ có {id, title?}. Match theo
-        // id/handle (so handle === object luôn false → rơi fallback output-mới-nhất
-        // → currentPath sai worktree, bug 10/11 room load nhầm).
-        const ft = ctx && ctx.value && Array.isArray(ctx.value.terminals) && ctx.value.terminals[0]
-        const ftId = ft && (ft.id || ft)
-        if (ftId) {
-          const tOut2 = await new Promise((res) => execFileCb(orcaBin(), ['terminal', 'list', '--json'], { timeout: 15000, env: orcaCliEnv() }, (e, o) => res(e ? '' : o)))
-          if (tOut2) {
-            const terms = JSON.parse(tOut2).result.terminals
-            const t2 = terms.find((x) => x.handle === ftId || x.id === ftId) ||
-              terms.find((x) => ft.title && x.title === ft.title)
-            const w2 = t2 && String(t2.worktreePath || '').replace(/\\/g, '/')
-            if (w2) {
-              const m2 = w2.match(/\/workspaces\/([^/]+)\//)
-              current = m2 ? m2[1] : (w2.split('/').filter(Boolean).slice(-1)[0] || '')
-              currentPath = w2
-            }
-          }
-        }
+        const [ctxRes, tOut] = await Promise.all([
+          orca.host.call('workspace.readContext').catch(() => null),
+          new Promise((res) => execFileCb(orcaBin(), ['terminal', 'list', '--json'], { timeout: 15000, env: orcaCliEnv() }, (e, o) => res(e ? '' : o)))
+        ])
+        const terms = tOut ? JSON.parse(tOut).result.terminals : []
+        const focus = resolveProjectsFocus(ctxRes && ctxRes.value, terms)
+        current = focus.current
+        currentPath = focus.currentPath
       } catch { /* focus best-effort */ }
-      if (!current) {
-        try {
-          const tOut = await new Promise((res) => execFileCb(orcaBin(), ['terminal', 'list', '--json'], { timeout: 15000, env: orcaCliEnv() }, (e, o) => res(e ? '' : o)))
-          if (tOut) {
-            const terms = JSON.parse(tOut).result.terminals
-            const withWt = terms.filter((t) => t.worktreePath).sort((a, b) => (b.lastOutputAt || 0) - (a.lastOutputAt || 0))
-            const wt = withWt[0] && String(withWt[0].worktreePath).replace(/\\/g, '/')
-            if (wt) {
-              const mm = wt.match(/\/workspaces\/([^/]+)\//)
-              current = mm ? mm[1] : (wt.split('/').filter(Boolean).slice(-1)[0] || '')
-              currentPath = wt
-            }
-          }
-        } catch { /* current best-effort — fallback heuristic */ }
-      }
       await orca.host.call('storage.set', { key: 'team.chat.projects', value: {
         current,
         currentPath,
