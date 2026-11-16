@@ -9,7 +9,7 @@
 import { join } from 'node:path'
 import { execFile as execFileCb } from 'node:child_process'
 import { orcaBin, orcaCliEnv } from './orca-cli-bin.mjs'
-import { withTeamDb, withTeamDbVal, loadRoomsDb, loadWorkersDb, upsertWorkerFull, deleteWorker } from './team-db.mjs'
+import { withTeamDb, withTeamDbVal, loadRoomsDb, loadWorkersDb, upsertWorkerFull, deleteWorker, upsertCaptainRow } from './team-db.mjs'
 import { resolveClaudePath } from './claude-root.mjs'
 
 // Mutation REG qua helper python (flock + atomic tmp+rename) — fix wipe-race:
@@ -25,6 +25,16 @@ const regPut = (pane, e) => {
 const regPop = (pane) => {
   withTeamDb((db) => deleteWorker(db, pane))
   return new Promise((res) => execFileCb('python3', [regPy(), 'pop', pane], { timeout: 15000 }, () => res()))
+}
+
+// HOI-59 HOST-SEAM: captain reg (heal + adopt) PHẢI qua upsertCaptainRow —
+// guardPaneRoomFlip chặn pane live trực room khác bị flip (ghost row tái sinh
+// ended_at=NULL khi CEO select worktree); {ok:false} → KHÔNG ghi, skip.
+// DB hỏng → fail-open {ok:true} giữ hành vi cũ (regPut python cũng sẽ fail).
+const regCaptainGuarded = (handle, roomId, wt) => {
+  const g = withTeamDbVal((db) => upsertCaptainRow(db, handle, roomId, wt), { ok: true })
+  if (!g || !g.ok) return false
+  return true
 }
 
 export function createSupervisor(orca, deps = {}) {
@@ -179,6 +189,7 @@ export function createSupervisor(orca, deps = {}) {
             // captain của room khác cùng repo (bug 8/11).
             const titleMatch = title.includes('captain') && title.includes(roomId.toLowerCase())
             if (!wtMatch && !titleMatch) continue
+            if (!regCaptainGuarded(handle, roomId, wt)) { actions.push('skip: heal chặn flip ' + handle.slice(0, 14) + ' (live room khác)'); continue }
             reg[handle] = { name: 'captain', worktree: wt, task: '', run: '', repo: roomEntry.repo || '', room: roomId, at: Date.now() }
             regPut(handle, reg[handle])
             supervisorMisses.delete(handle)
@@ -196,6 +207,7 @@ export function createSupervisor(orca, deps = {}) {
             const tPath = String(t.worktreePath || '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
             if (tPath !== normWt) continue
             if (!String(t.title || '').toLowerCase().includes('claude')) continue
+            if (!regCaptainGuarded(handle, roomId, wt)) { actions.push('skip: adopt chặn flip ' + handle.slice(0, 14) + ' (live room khác)'); continue }
             reg[handle] = { name: 'captain', worktree: wt, task: '', run: '', repo: roomEntry.repo || '', room: roomId, at: Date.now() }
             regPut(handle, reg[handle])
             supervisorMisses.delete(handle)
