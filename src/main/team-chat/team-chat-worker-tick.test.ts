@@ -1,0 +1,199 @@
+// HOI-59 SF-1 — tick consumer tests on a tmp DB (pattern: plugin team-db.test.mjs).
+// The builtin worker tick must keep the plugin's slot contract identical:
+// send consume inserts to DB + clears the slot; tail/rooms publish plugin shapes.
+import { cleanupTeamChatWorkerTestEnv } from './team-chat-worker-test-env'
+import { afterAll, describe, expect, it } from 'vitest'
+import { rmSync } from 'node:fs'
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+// Publishers must never hit the real orca CLI in tests: terminal list exposes
+// a live captain pane, worktree list one workspace entry.
+const { setOrcaRunner } = await import('./team-chat-worker-publishers')
+setOrcaRunner(async (args) =>
+  args[0] === 'worktree'
+    ? JSON.stringify({ result: { worktrees: [{ path: '/workspaces/repo/wt/a' }] } })
+    : JSON.stringify({ result: { terminals: [{ handle: 'cap1' }] } })
+)
+
+const tmpBase = mkdtempSync(join(tmpdir(), 'team-chat-tick-'))
+
+afterAll(() => {
+  cleanupTeamChatWorkerTestEnv()
+  rmSync(tmpBase, { recursive: true, force: true })
+})
+
+type FakeBridge = {
+  store: Map<string, unknown>
+  tailChangedCount: number
+}
+
+function fakeBridge(seed: Record<string, unknown> = {}): FakeBridge & import('./team-chat-protocol').TeamChatStorageBridge {
+  const store = new Map<string, unknown>(Object.entries(seed))
+  const bridge = {
+    store,
+    tailChangedCount: 0,
+    get: async (key: string) => (store.has(key) ? { value: store.get(key) } : { value: null }),
+    set: async (key: string, value: unknown) => {
+      store.set(key, value)
+    },
+    deleteKey: async (key: string) => {
+      store.delete(key)
+    },
+    keys: async () => [...store.keys()],
+    onTailChanged: () => {
+      bridge.tailChangedCount++
+    }
+  }
+  return bridge
+}
+
+async function importTick() {
+  return await import('./team-chat-worker-tick')
+}
+
+/** Seed an open room so FK-ON message inserts succeed (plugin contract: unknown rooms drop sends). */
+async function seedRoom(channel: string): Promise<void> {
+  const teamDb = await import('./lib/team-db.mjs')
+  teamDb.withTeamDb((db) => {
+    teamDb.upsertRoom(db, { id: channel, worktree: '/tmp/wt', status: 'open' })
+  })
+}
+
+describe('HOI-59 SF-1 builtin tick — slot shim contract', () => {
+  it('consumeOwnerSlot: send slot → DB message + slot cleared (plugin send-gate semantics)', async () => {
+    const { runTeamChatTick } = await importTick()
+    await seedRoom('orca')
+    const bridge = fakeBridge({
+      'team.chat.send': { at: 1700, from: 'owner', text: 'xin lỗi team', channel: 'orca' }
+    })
+    await runTeamChatTick(bridge)
+    expect(bridge.store.get('team.chat.send')).toBeNull()
+    const tail = bridge.store.get('team.chat.tail') as string[]
+    const parsed = tail.map((line) => JSON.parse(line) as { channel: string; text: string; from: string })
+    const inserted = parsed.find((m) => m.text === 'xin lỗi team')
+    expect(inserted).toBeTruthy()
+    expect(inserted?.channel).toBe('orca')
+    expect(inserted?.from).toBe('owner')
+  })
+
+  it('dedupe window: cùng text/at trong 3s không INSERT lần 2', async () => {
+    const { runTeamChatTick, createTeamChatTickState } = await importTick()
+    const state = createTeamChatTickState()
+    await seedRoom('orca')
+    const bridge = fakeBridge({
+      'team.chat.send': { at: 1700, from: 'owner', text: 'dup', channel: 'orca' }
+    })
+    await runTeamChatTick(bridge, state)
+    const first = (bridge.store.get('team.chat.tail') as string[]).length
+    bridge.store.set('team.chat.send', { at: 1701, from: 'owner', text: 'dup', channel: 'orca' })
+    await runTeamChatTick(bridge, state)
+    const second = bridge.store.get('team.chat.tail') as string[]
+    expect(second.length).toBe(first)
+  })
+
+  it('tail publish theo last-line sig + fires tail-changed', async () => {
+    const { runTeamChatTick, createTeamChatTickState } = await importTick()
+    await seedRoom('orca')
+    const state = createTeamChatTickState()
+    const bridge = fakeBridge()
+    await runTeamChatTick(bridge, state)
+    const afterFirst = bridge.tailChangedCount
+    // New message → tail published once more.
+    bridge.store.set('team.chat.send', { at: 1800, from: 'owner', text: 'msg 1', channel: 'orca' })
+    await runTeamChatTick(bridge, state)
+    expect(bridge.tailChangedCount).toBe(afterFirst + 1)
+    // Nothing changed → no re-publish.
+    await runTeamChatTick(bridge, state)
+    expect(bridge.tailChangedCount).toBe(afterFirst + 1)
+  })
+
+  it('rooms list shape khớp plugin contract (id/status/feature/run/meta/msgs/lastAt, general ưu tiên)', async () => {
+    const { runTeamChatTick, createTeamChatTickState, buildRoomsList } = await importTick()
+    const bridge = fakeBridge()
+    await runTeamChatTick(bridge, createTeamChatTickState())
+    const rooms = bridge.store.get('team.chat.rooms') as Array<Record<string, unknown>>
+    expect(Array.isArray(rooms)).toBe(true)
+    for (const room of rooms) {
+      expect(Object.keys(room).sort()).toEqual(
+        ['feature', 'id', 'lastAt', 'meta', 'msgs', 'run', 'status'].sort()
+      )
+    }
+    // general đứng đầu khi có mặt.
+    const list = buildRoomsList(
+      { general: { status: 'open' }, zzz: { status: 'open' } },
+      []
+    )
+    expect(list[0].id).toBe('general')
+  })
+
+  it('deleted room không tạo tab; room đóng không vào list', async () => {
+    const { buildRoomsList } = await importTick().then((m) => m)
+    const list = buildRoomsList(
+      {
+        general: { status: 'deleted' },
+        closed1: { status: 'closed' },
+        open1: { status: 'open' }
+      },
+      []
+    )
+    expect(list.map((r) => r.id)).toEqual(['open1'])
+  })
+})
+
+describe('HOI-59 SF-1 Phase-B publishers', () => {
+  it('publishWorkers: DB workers → slot list shape, captain bị lọc; live theo terminal list', async () => {
+    const teamDb = await import('./lib/team-db.mjs')
+    teamDb.withTeamDb((db) => {
+      teamDb.upsertWorker(db, { pane: 'p1', name: 'weaver-1', room: 'orca', worktree: '/wt/a' })
+      teamDb.upsertWorker(db, { pane: 'cap1', name: 'captain', room: 'orca', worktree: '/wt/c' })
+    })
+    const { runTeamChatTick, createTeamChatTickState } = await importTick()
+    const bridge = fakeBridge()
+    await runTeamChatTick(bridge, createTeamChatTickState())
+    const workers = bridge.store.get('team.chat.workers') as Array<Record<string, unknown>>
+    expect(workers.some((w) => w.pane === 'p1' && w.live === false)).toBe(true)
+    expect(workers.some((w) => w.name === 'captain')).toBe(false)
+    const captain = bridge.store.get('team.chat.captain') as Record<string, Record<string, unknown>>
+    // cap1 sống theo fake terminal list → room orca online qua captain entry.
+    expect(captain.orca).toEqual({ online: true, pane: 'cap1', worktree: '/wt/c' })
+  })
+
+  it('publishProjects: worktree list → slot shape {current,currentPath,root,items}', async () => {
+    const { runTeamChatTick, createTeamChatTickState } = await importTick()
+    const bridge = fakeBridge()
+    await runTeamChatTick(bridge, createTeamChatTickState())
+    const projects = bridge.store.get('team.chat.projects') as Record<string, unknown>
+    expect(Object.keys(projects).sort()).toEqual(['current', 'currentPath', 'items', 'root'].sort())
+    expect((projects.items as Array<{ name: string }>).some((i) => i.name === 'repo')).toBe(true)
+  })
+
+  it('buildRoomSet: DB rooms + tail channels, deleted room bị loại', async () => {
+    const { buildRoomSet } = await importTick()
+    const tail = [
+      JSON.stringify({ at: 1, channel: 'orca' }),
+      JSON.stringify({ at: 2, channel: 'dead' })
+    ]
+    const roomSet = buildRoomSet({ orca: { status: 'open' }, dead: { status: 'deleted' } }, tail)
+    expect([...roomSet].sort()).toEqual(['orca'])
+  })
+})
+
+describe('HOI-59 SF-1 — 2 instance env resolve đúng DB (U3/env)', () => {
+  it('resolveDbPath theo ORCA_APP_DATA khác nhau → 2 DB khác nhau', async () => {
+    const teamDb = await import('./lib/team-db.mjs')
+    const a = teamDb.resolveDbPath('/tmp/instance-a', 'darwin', '/h')
+    const b = teamDb.resolveDbPath('/tmp/instance-b', 'darwin', '/h')
+    expect(a).toBe(join('/tmp/instance-a', 'team-chat', 'team-chat.db'))
+    expect(b).toBe(join('/tmp/instance-b', 'team-chat', 'team-chat.db'))
+    expect(a).not.toBe(b)
+  })
+
+  it('env gate: worker host chỉ start khi ORCA_TEAM_CHAT_BUILTIN=1', async () => {
+    const { isTeamChatBuiltinEnabled } = await import('./team-chat-worker-host')
+    expect(isTeamChatBuiltinEnabled({ ORCA_TEAM_CHAT_BUILTIN: '1' })).toBe(true)
+    expect(isTeamChatBuiltinEnabled({})).toBe(false)
+    expect(isTeamChatBuiltinEnabled({ ORCA_TEAM_CHAT_BUILTIN: '0' })).toBe(false)
+  })
+})
