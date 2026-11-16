@@ -1428,12 +1428,22 @@ export default function activate(orca) {
   const tick = async () => {
     try {
       await consumeOwnerSlot(orca)
+      // HOI-59 SF-3 — builtin host flip: ORCA_TEAM_CHAT_BUILTIN=1 → wake/watchdog/
+      // captain-respawn/autonomy poll+cron chạy ở worker thread builtin
+      // (src/main/team-chat/team-chat-worker-autonomy.ts). Plugin CHỈ bỏ đúng
+      // các consumer đó; kv claim keys 2 bên giống hệt → không double-spawn.
+      const builtinAutonomy = process.env.ORCA_TEAM_CHAT_BUILTIN === '1'
       // Wake Captain từ panel settings: spawn terminal claude gắn worktree của room.
       // Worker không có API tạo terminal nhưng CÓ child_process + ORCA_BIN (app
       // inject) → chạy bin team-captain-spawn của kit.
       const cc = await orca.host.call('storage.get', { key: 'team.chat.captainCmd' }).catch(() => null)
       const ccReq = cc && cc.value
       if (ccReq && typeof ccReq === 'object' && ccReq.at && ccReq.at !== lastCaptainCmdAt
+          && builtinAutonomy && ccReq.action === 'wake') {
+        // Builtin chạy → nhả lệnh wake cho builtin consume + clear slot; plugin
+        // CHỈ đánh dấu `at` (không reprocess) rồi chạy tiếp phần tick còn lại.
+        lastCaptainCmdAt = ccReq.at
+      } else if (ccReq && typeof ccReq === 'object' && ccReq.at && ccReq.at !== lastCaptainCmdAt
           && (ccReq.action === 'wake' || ccReq.action === 'adopt' || ccReq.action === 'release')) {
         lastCaptainCmdAt = ccReq.at
         const room = ccReq.room || 'general'
@@ -1810,7 +1820,8 @@ export default function activate(orca) {
         // HOI-20 seam: đọc pollNow/stopAll (nút panel Mission Control) TRƯỚC khi
         // gọi — force đưa thẳng vào tick này, key đọc 1 lần rồi clear.
         const force = await consumeAutonomySignals()
-        void autonomyPoll.pollTick(roomSet, { force }).catch((e) => orca.log('[autonomy] lỗi tick: ' + ((e && e.message) || e)))
+        // SF-3 flip: poll chuyển builtin khi ORCA_TEAM_CHAT_BUILTIN=1.
+        if (!builtinAutonomy) void autonomyPoll.pollTick(roomSet, { force }).catch((e) => orca.log('[autonomy] lỗi tick: ' + ((e && e.message) || e)))
         // HOI-21 mục 8: notify nhắc CEO cho ticket blocked/pr_open — tự throttle
         // bằng dedupe kv (notifyTick mỗi tick 2s là rẻ: 1 query/room enabled).
         void ticketNotifier.notifyTick(roomSet).catch((e) => orca.log('[autonomy-notify] lỗi tick: ' + ((e && e.message) || e)))
@@ -1837,10 +1848,15 @@ export default function activate(orca) {
               // HOI-23 P1 watchdog observe-only — tự dedupe kv, tick 2s là rẻ.
               // HOI-30: rules (e)/(f) ACTION (DONE hộ + respawn) — acted đếm
               // hành động đã làm (từng tin đều post room minh bạch).
-              const wd = await watchdog.checkTick(r)
+              // SF-3 flip: watchdog chuyển builtin — seamFresh.wake vẫn update
+              // mỗi tick (health-ping kiểm loop plugin sống; health watchdog
+              // builtin khai trade-off trong DONE).
+              if (!builtinAutonomy) {
+                const wd = await watchdog.checkTick(r)
+                if (wd.warned) orca.log('[watchdog] room #' + r + ' đã post ' + wd.warned + ' tin ⚠️')
+                if (wd.acted) orca.log('[watchdog] room #' + r + ' đã HÀNH ĐỘNG ' + wd.acted + ' lần (DONE hộ/respawn)')
+              }
               seamFresh.wake = Date.now() // HOI-44: lớp wake sống — seam vừa chạy không throw
-              if (wd.warned) orca.log('[watchdog] room #' + r + ' đã post ' + wd.warned + ' tin ⚠️')
-              if (wd.acted) orca.log('[watchdog] room #' + r + ' đã HÀNH ĐỘNG ' + wd.acted + ' lần (DONE hộ/respawn)')
               // HOI-44 phần 1: health ping giờ — throttle 1h/room trong lib.
               const hp = await healthPing.healthTick(r)
               if (hp.action === 'pinged' && hp.failed.length) orca.log('[health-ping] room #' + r + ' lớp gãy: ' + hp.failed.join(', '))
@@ -1864,13 +1880,16 @@ export default function activate(orca) {
               await commitmentTracker.commitTick(r).catch((e) => orca.log('[commit] lỗi room #' + r + ': ' + ((e && e.message) || e)))
               // HOI-25 slice 1 headless cron loop — throttle 7'/room trong lib,
               // tick 2s gọi mỗi vòng là rẻ; lỗi 1 room không giết room khác.
-              const cr = await autonomyCronLoop.cronTick(r)
-              if (cr.action === 'spawn') orca.log('[autonomy-cron] room #' + r + ' spawn headless ticket ' + cr.ticket.identifier)
-              // HOI-25 slice 2 pane persistence — guard cron-busy + 15'/room
-              // trong lib; tick 2s gọi mỗi vòng là rẻ (alive-check trước hết).
-              const rs = await captainRespawn.checkTick(r)
-              if (rs.action === 'respawn') orca.log('[respawn] room #' + r + ' respawn captain (' + rs.mode + ') pane ' + rs.pane)
-              else if (rs.action === 'error') orca.log('[respawn] room #' + r + ' tick lỗi: ' + rs.error)
+              // SF-3 flip: cron + respawn chuyển builtin.
+              if (!builtinAutonomy) {
+                const cr = await autonomyCronLoop.cronTick(r)
+                if (cr.action === 'spawn') orca.log('[autonomy-cron] room #' + r + ' spawn headless ticket ' + cr.ticket.identifier)
+                // HOI-25 slice 2 pane persistence — guard cron-busy + 15'/room
+                // trong lib; tick 2s gọi mỗi vòng là rẻ (alive-check trước hết).
+                const rs = await captainRespawn.checkTick(r)
+                if (rs.action === 'respawn') orca.log('[respawn] room #' + r + ' respawn captain (' + rs.mode + ') pane ' + rs.pane)
+                else if (rs.action === 'error') orca.log('[respawn] room #' + r + ' tick lỗi: ' + rs.error)
+              }
             } catch (e) { orca.log('[reprompt] lỗi room #' + r + ': ' + ((e && e.message) || e)) }
           }
         })().catch(() => {})
