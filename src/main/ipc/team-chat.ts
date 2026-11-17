@@ -5,6 +5,10 @@ import { BrowserWindow, ipcMain } from 'electron'
 import { getPluginsDataDir } from '../plugins/plugin-discovery'
 import { PluginKvStore } from '../plugins/plugin-storage-store'
 import { TEAM_CHAT_PLUGIN_ID } from '../team-chat/team-chat-protocol'
+import {
+  getBuiltinAutonomySettings,
+  setBuiltinAutonomySettings
+} from '../team-chat/builtin-autonomy-settings'
 import type { PluginJsonValue } from '../../shared/plugins/workers/plugin-host-api'
 
 type TeamChatHandlersOptions = {
@@ -55,6 +59,10 @@ export function registerTeamChatHandlers(options: TeamChatHandlersOptions): void
   ipcMain.removeHandler('teamChat:getPageRes')
   ipcMain.removeHandler('teamChat:searchReq')
   ipcMain.removeHandler('teamChat:getSearchRes')
+  ipcMain.removeHandler('teamChat:getAutonomySettings')
+  ipcMain.removeHandler('teamChat:setAutonomySettings')
+  ipcMain.removeHandler('teamChat:getProviders')
+  ipcMain.removeHandler('teamChat:getTickets')
   ipcMain.handle('teamChat:getTail', (): Array<Record<string, unknown>> => {
     return parseTailLines(unwrapStoredValue(storage().get('team.chat.tail')))
   })
@@ -178,6 +186,71 @@ export function registerTeamChatHandlers(options: TeamChatHandlersOptions): void
     const entry = res as { sig?: unknown }
     if (typeof entry.sig !== 'string' || (args?.sig ? entry.sig !== args.sig : false)) return null
     return entry
+  })
+  // SF-2 REDO — settings drawer + autonomy panel IPC (spec: "nếu thiếu — pattern SF-1").
+  // Settings sống trong team-chat.db kv (teamChat.builtin.autonomy.<room>), KHÔNG
+  // đụng key plugin team.chat.autonomy.<room> (spec SF-4).
+  ipcMain.handle(
+    'teamChat:getAutonomySettings',
+    (_event, rawArgs?: unknown): unknown => {
+      const args = rawArgs as { room?: unknown } | undefined
+      if (!args || typeof args.room !== 'string' || !args.room) {
+        return { ok: false, reason: 'room is required' }
+      }
+      return { ok: true, settings: getBuiltinAutonomySettings(args.room) }
+    }
+  )
+  ipcMain.handle(
+    'teamChat:setAutonomySettings',
+    (_event, rawArgs?: unknown): unknown => {
+      const args = rawArgs as { room?: unknown; patch?: unknown } | undefined
+      if (!args || typeof args.room !== 'string' || !args.room) {
+        return { ok: false, reason: 'room is required' }
+      }
+      if (!args.patch || typeof args.patch !== 'object' || Array.isArray(args.patch)) {
+        return { ok: false, reason: 'patch object is required' }
+      }
+      try {
+        return {
+          ok: true,
+          settings: setBuiltinAutonomySettings(args.room, args.patch as Record<string, unknown>)
+        }
+      } catch (error) {
+        return { ok: false, reason: error instanceof Error ? error.message : 'save failed' }
+      }
+    }
+  )
+  // Providers panel đọc slot team.chat.providers worker publish (plugin parity:
+  // panel.html:615 storage.get team.chat.providers).
+  ipcMain.handle('teamChat:getProviders', (): unknown => {
+    const providers = unwrapStoredValue(storage().get('team.chat.providers'))
+    return {
+      ok: true,
+      providers:
+        providers && typeof providers === 'object' && !Array.isArray(providers) ? providers : {}
+    }
+  })
+  // Tickets read-only: state autonomy (tickets) nằm với plugin đến SF-3 — builtin
+  // derive từ roomStatus[room].autonomy.tickets khi có, mặc định rỗng (không bịa).
+  ipcMain.handle('teamChat:getTickets', (_event, rawArgs?: unknown): unknown => {
+    const args = rawArgs as { room?: unknown } | undefined
+    if (!args || typeof args.room !== 'string' || !args.room) {
+      return { ok: false, reason: 'room is required' }
+    }
+    const all = unwrapStoredValue(storage().get('team.chat.roomStatus'))
+    const roomEntry =
+      all && typeof all === 'object' && !Array.isArray(all)
+        ? (all as Record<string, unknown>)[args.room]
+        : null
+    const autonomy =
+      roomEntry && typeof roomEntry === 'object'
+        ? (roomEntry as { autonomy?: unknown }).autonomy
+        : null
+    const tickets =
+      autonomy && typeof autonomy === 'object'
+        ? (autonomy as { tickets?: unknown }).tickets
+        : null
+    return { ok: true, tickets: Array.isArray(tickets) ? tickets : [] }
   })
 }
 

@@ -48,6 +48,24 @@ vi.mock('../plugins/plugin-storage-store', () => ({
   }
 }))
 
+// SF-2 REDO — builtin settings store đụng team-chat.db thật; handler tests mock seam.
+vi.mock('../team-chat/builtin-autonomy-settings', () => {
+  const base = {
+    enabled: false,
+    taskSource: { kind: 'linear', projectId: 'proj-1', stateIds: ['Todo'] },
+    maxConcurrent: 6,
+    lastSeenIssueAt: null,
+    stallMs: null
+  }
+  return {
+    getBuiltinAutonomySettings: vi.fn(() => ({ ...base })),
+    setBuiltinAutonomySettings: vi.fn((_room: string, patch: Record<string, unknown>) => ({
+      ...base,
+      ...patch
+    }))
+  }
+})
+
 describe('registerTeamChatHandlers — teamChat:* IPC', () => {
   beforeEach(() => {
     handlers.clear()
@@ -162,5 +180,86 @@ describe('registerTeamChatHandlers — teamChat:* IPC', () => {
     const { broadcastTeamChatTailChanged } = await import('./team-chat')
     broadcastTeamChatTailChanged()
     expect(sent).toEqual([{ channel: 'teamChat:tail', payload: undefined }])
+  })
+
+  // SF-2 REDO — settings drawer + providers + tickets IPC.
+  it('teamChat:getAutonomySettings validate room + trả settings builtin', async () => {
+    const { registerTeamChatHandlers } = await import('./team-chat')
+    const store = await import('../team-chat/builtin-autonomy-settings')
+    registerTeamChatHandlers({ userDataPath: '/tmp/u' })
+    expect(handlers.get('teamChat:getAutonomySettings')?.(undefined, undefined)).toEqual({
+      ok: false,
+      reason: 'room is required'
+    })
+    const result = handlers.get('teamChat:getAutonomySettings')?.(undefined, {
+      room: 'orca'
+    }) as { ok: boolean; settings: { enabled: boolean } }
+    expect(result.ok).toBe(true)
+    expect(result.settings.enabled).toBe(false)
+    expect(vi.mocked(store.getBuiltinAutonomySettings)).toHaveBeenCalledWith('orca')
+  })
+
+  it('teamChat:setAutonomySettings validate patch + gọi setBuiltinAutonomySettings', async () => {
+    const { registerTeamChatHandlers } = await import('./team-chat')
+    const store = await import('../team-chat/builtin-autonomy-settings')
+    registerTeamChatHandlers({ userDataPath: '/tmp/u' })
+    expect(
+      handlers.get('teamChat:setAutonomySettings')?.(undefined, { room: 'orca' })
+    ).toEqual({ ok: false, reason: 'patch object is required' })
+    expect(
+      handlers.get('teamChat:setAutonomySettings')?.(undefined, {
+        room: 'orca',
+        patch: [1, 2]
+      })
+    ).toEqual({ ok: false, reason: 'patch object is required' })
+    const result = handlers.get('teamChat:setAutonomySettings')?.(undefined, {
+      room: 'orca',
+      patch: { enabled: true }
+    }) as { ok: boolean; settings: { enabled: boolean } }
+    expect(result.ok).toBe(true)
+    expect(result.settings.enabled).toBe(true)
+    expect(vi.mocked(store.setBuiltinAutonomySettings)).toHaveBeenCalledWith('orca', {
+      enabled: true
+    })
+  })
+
+  it('teamChat:getProviders unwrap slot team.chat.providers (rỗng → {})', async () => {
+    const { registerTeamChatHandlers } = await import('./team-chat')
+    registerTeamChatHandlers({ userDataPath: '/tmp/u' })
+    expect(handlers.get('teamChat:getProviders')?.(undefined)).toEqual({
+      ok: true,
+      providers: {}
+    })
+    kvStore['team.chat.providers'] = {
+      value: { config: { claude: {} }, availability: { claude: true }, roomAgent: { orca: 'claude' } }
+    }
+    expect(handlers.get('teamChat:getProviders')?.(undefined)).toEqual({
+      ok: true,
+      providers: {
+        config: { claude: {} },
+        availability: { claude: true },
+        roomAgent: { orca: 'claude' }
+      }
+    })
+  })
+
+  it('teamChat:getTickets derive roomStatus[room].autonomy.tickets (thiếu → [])', async () => {
+    const { registerTeamChatHandlers } = await import('./team-chat')
+    registerTeamChatHandlers({ userDataPath: '/tmp/u' })
+    expect(handlers.get('teamChat:getTickets')?.(undefined, undefined)).toEqual({
+      ok: false,
+      reason: 'room is required'
+    })
+    expect(handlers.get('teamChat:getTickets')?.(undefined, { room: 'orca' })).toEqual({
+      ok: true,
+      tickets: []
+    })
+    kvStore['team.chat.roomStatus'] = {
+      value: { orca: { autonomy: { tickets: [{ identifier: 'HOI-59', status: 'In Progress' }] } } }
+    }
+    expect(handlers.get('teamChat:getTickets')?.(undefined, { room: 'orca' })).toEqual({
+      ok: true,
+      tickets: [{ identifier: 'HOI-59', status: 'In Progress' }]
+    })
   })
 })

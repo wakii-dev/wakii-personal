@@ -13,6 +13,9 @@ const getProjects = vi.fn()
 const getRoomStatus = vi.fn()
 const roomCmd = vi.fn()
 const send = vi.fn()
+const getAutonomySettings = vi.fn()
+const setAutonomySettings = vi.fn()
+const getProviders = vi.fn()
 let tailListener: (() => void) | null = null
 let container: HTMLDivElement | null = null
 let root: Root | null = null
@@ -74,9 +77,37 @@ beforeEach(() => {
   getRoomStatus.mockReset()
   roomCmd.mockReset()
   send.mockReset()
+  getAutonomySettings.mockReset()
+  setAutonomySettings.mockReset()
+  getProviders.mockReset()
   send.mockResolvedValue({ ok: true })
   roomCmd.mockResolvedValue({ ok: true })
   getRoomStatus.mockResolvedValue(null)
+  getAutonomySettings.mockResolvedValue({
+    ok: true,
+    settings: {
+      enabled: false,
+      taskSource: { kind: 'linear', projectId: 'proj-1', stateIds: ['Todo'] },
+      maxConcurrent: 6,
+      lastSeenIssueAt: null,
+      stallMs: null
+    }
+  })
+  setAutonomySettings.mockImplementation(async ({ patch }) => ({
+    ok: true,
+    settings: {
+      enabled: false,
+      taskSource: { kind: 'linear', projectId: 'proj-1', stateIds: ['Todo'] },
+      maxConcurrent: 6,
+      lastSeenIssueAt: null,
+      stallMs: null,
+      ...patch
+    }
+  }))
+  getProviders.mockResolvedValue({
+    ok: true,
+    providers: { config: { claude: {} }, availability: { claude: true }, roomAgent: { orca: 'claude' } }
+  })
   tailListener = null
   getTail.mockResolvedValue([msg()])
   getRooms.mockResolvedValue([room('general'), room('orca')])
@@ -91,6 +122,9 @@ beforeEach(() => {
         getRoomStatus,
         roomCmd,
         send,
+        getAutonomySettings,
+        setAutonomySettings,
+        getProviders,
         onTailChanged: (cb: () => void) => {
           tailListener = cb
           return () => {
@@ -300,6 +334,37 @@ describe('TeamChatPanel', () => {
       tailListener?.()
     })
     expect(container?.querySelector('[data-testid="room-status"]')?.textContent).toContain('captain')
+  })
+
+  // SF-2 REDO — nút ⚙ cạnh Room dropdown mở SettingsDrawer + load/save autonomy qua IPC.
+  it('⚙ mở settings drawer; load qua getAutonomySettings; save qua setAutonomySettings', async () => {
+    await renderPanel()
+    expect(container?.querySelector('[data-testid="settings-drawer"]')).toBeNull()
+    const gear = container?.querySelector(
+      '[data-testid="team-chat-settings-btn"]'
+    ) as HTMLButtonElement
+    expect(gear).toBeTruthy()
+    await act(async () => {
+      gear.dispatchEvent(new Event('click', { bubbles: true }))
+    })
+    expect(container?.querySelector('[data-testid="settings-drawer"]')).toBeTruthy()
+    expect(getAutonomySettings).toHaveBeenCalledWith({ room: 'general' })
+    expect(getProviders).toHaveBeenCalled()
+    const save = container?.querySelector(
+      '[data-testid="settings-save"]'
+    ) as HTMLButtonElement
+    expect(save).toBeTruthy()
+    await act(async () => {
+      save.dispatchEvent(new Event('click', { bubbles: true }))
+    })
+    expect(setAutonomySettings).toHaveBeenCalledWith(
+      expect.objectContaining({ room: 'general' })
+    )
+    // ⚙ lần nữa → đóng drawer.
+    await act(async () => {
+      gear.dispatchEvent(new Event('click', { bubbles: true }))
+    })
+    expect(container?.querySelector('[data-testid="settings-drawer"]')).toBeNull()
   })
 
   // SF-2b — renderContent widgets (panel.html:716-1000 parity).
