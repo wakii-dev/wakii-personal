@@ -34,6 +34,7 @@ import {
   tintOf,
   ownerStatusOf
 } from './message-widgets'
+import { ProvenanceSection, provenanceOf } from './message-provenance'
 import { WorkerAvatar, avatarRoleOf } from './worker-avatar'
 
 // ── Sender palette parity plugin panel.html:553-560, 627-663 ──
@@ -142,61 +143,7 @@ const PLAN_TAGS: Partial<Record<string, string>> = {
   'k-impact': '[IMPACT]'
 }
 
-// ── HOI-61 — thread theo ticket HOI-xx (data-only transform, render layer) ──
-// Tin cùng mã HOI-\d+ + cùng kind-group (marker kind), liên tiếp với ≤5 tin không
-// mã chen giữa → gộp card: tin cũ thu về đếm, tin mới nhất hiện text. Tin khác mã
-// chen giữa phá nhóm; tin không mã/1 tin cô đơn render như cũ (chỉ thêm chip);
-// tin system giữ nhánh riêng. Không đổi thứ tự flats trong feed.
-export type TicketThreadItem =
-  | { type: 'flat'; msg: TeamChatMessage }
-  | { type: 'thread'; code: string; msgs: TeamChatMessage[] }
-
-const TICKET_THREAD_GAP = 5
-
-function kindGroupOf(m: TeamChatMessage): string {
-  return kindOf(m.text)?.kind ?? ''
-}
-
-export function groupTicketThreads(messages: TeamChatMessage[]): TicketThreadItem[] {
-  type Ctx = { code: string; kind: string; msgs: TeamChatMessage[]; gap: number }
-  const out: TicketThreadItem[] = []
-  let cur: Ctx | null = null
-  const flush = (): void => {
-    if (!cur) {
-      return
-    }
-    if (cur.msgs.length >= 2) {
-      out.push({ type: 'thread', code: cur.code, msgs: cur.msgs })
-    } else {
-      out.push({ type: 'flat', msg: cur.msgs[0] as TeamChatMessage })
-    }
-    cur = null
-  }
-  for (const m of messages) {
-    const code = m.role === 'system' ? null : ticketOf(m.text)
-    if (code && cur && code === cur.code && kindGroupOf(m) === cur.kind) {
-      cur.msgs.push(m)
-      cur.gap = 0
-      continue
-    }
-    if (code && cur) {
-      flush()
-    }
-    if (code) {
-      cur = { code, kind: kindGroupOf(m), msgs: [m], gap: 0 }
-      continue
-    }
-    if (cur) {
-      cur.gap += 1
-      if (cur.gap > TICKET_THREAD_GAP) {
-        flush()
-      }
-    }
-    out.push({ type: 'flat', msg: m })
-  }
-  flush()
-  return out
-}
+export { groupTicketThreads, type TicketThreadItem } from './message-ticket-threads'
 
 /** One message = 1 hàng rail feed/timeline (mockup B .row/.node/.body). */
 export function MessageItem({
@@ -243,6 +190,9 @@ export function MessageItem({
   // HOI-62 — chip trạng thái tin owner (⏳ pending / ✅ landed / ⚠ lỗi route)
   // cạnh timestamp; data-only từ pending outbox, tin khác role không chip.
   const ownerStatus = ownerStatusOf(message, isPending)
+  // HOI-70 — chip provenance tin có số liệu (🔗 mở dòng nguồn / ⚠ thiếu nguồn)
+  const prov = provenanceOf(message)
+  const [provOpen, setProvOpen] = useState(false)
   // Tin system (poll/wake/RECEIPT/watchdog/autonomy cron) — dòng meta nhỏ khác
   // bậc tin captain/worker/owner (CEO 18/11): 1 dòng muted, icon nhỏ đầu dòng,
   // không avatar node/chip nền to; chỉ nổi nhẹ border-l muted.
@@ -366,6 +316,9 @@ export function MessageItem({
         )}
         {marked?.kind === 'k-mindmap' && bodyText}
         {!marked && bodyText}
+        {prov && (
+          <ProvenanceSection prov={prov} open={provOpen} onToggle={() => setProvOpen((v) => !v)} />
+        )}
         {ask && (
           <FeedCard>
             <AskFormWidget
