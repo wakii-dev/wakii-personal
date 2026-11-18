@@ -123,6 +123,54 @@ describe('builtin consume slot team.chat.roomCmd (SF-5 sớm, plugin parity)', (
     expect(await dbAll('SELECT id FROM rooms WHERE id = ?', ['die-room'])).toHaveLength(0)
   })
 
+  // HOI-66 — template khi tạo room TỪ worktree: tên mặc định = displayName
+  // worktree khi user không chỉ định room; seed settings autonomy mặc định
+  // (OFF + maxConcurrent 6) vào kv builtin. Không worktree nguồn → hành vi cũ.
+  it('create từ worktree KHÔNG room → tên = displayName worktree + seed autonomy default', async () => {
+    const bridge = fakeBridge({
+      'team.chat.roomCmd': { at: 2001, action: 'create', repo: '/x/workspaces/hoi66-wt/repo' }
+    })
+    await consumeRoomCmd(bridge, { lastRoomCmdAt: 0 })
+    const rows = await dbAll('SELECT id, worktree FROM rooms WHERE id = ?', ['hoi66-wt'])
+    expect(rows).toHaveLength(1)
+    expect(rows[0].worktree).toBe('/x/workspaces/hoi66-wt/repo')
+    const kv = await dbAll('SELECT value FROM kv WHERE key = ?', [
+      'teamChat.builtin.autonomy.hoi66-wt'
+    ])
+    expect(kv).toHaveLength(1)
+    const settings = JSON.parse(String(kv[0].value))
+    expect(settings.enabled).toBe(false)
+    expect(settings.maxConcurrent).toBe(6)
+  })
+
+  it('create từ worktree CÓ room → worktree + seed autonomy, tên user giữ nguyên', async () => {
+    const bridge = fakeBridge({
+      'team.chat.roomCmd': { at: 2002, action: 'create', room: 'my-room-66', repo: '/tmp/wt-src' }
+    })
+    await consumeRoomCmd(bridge, { lastRoomCmdAt: 0 })
+    const rows = await dbAll('SELECT id, worktree FROM rooms WHERE id = ?', ['my-room-66'])
+    expect(rows).toHaveLength(1)
+    expect(rows[0].worktree).toBe('/tmp/wt-src')
+    const kv = await dbAll('SELECT value FROM kv WHERE key = ?', [
+      'teamChat.builtin.autonomy.my-room-66'
+    ])
+    expect(kv).toHaveLength(1)
+    expect(JSON.parse(String(kv[0].value)).enabled).toBe(false)
+  })
+
+  it('create KHÔNG worktree nguồn → hành vi cũ: worktree null, không seed kv autonomy', async () => {
+    const bridge = fakeBridge({
+      'team.chat.roomCmd': { at: 2003, action: 'create', room: 'plain-66' }
+    })
+    await consumeRoomCmd(bridge, { lastRoomCmdAt: 0 })
+    const rows = await dbAll('SELECT id, worktree FROM rooms WHERE id = ?', ['plain-66'])
+    expect(rows).toHaveLength(1)
+    expect(rows[0].worktree).toBeNull()
+    expect(
+      await dbAll('SELECT value FROM kv WHERE key = ?', ['teamChat.builtin.autonomy.plain-66'])
+    ).toHaveLength(0)
+  })
+
   it('slot rỗng → no-op; at trùng lastRoomCmdAt → không re-run cùng lệnh', async () => {
     const bridge = fakeBridge({})
     await consumeRoomCmd(bridge, { lastRoomCmdAt: 0 })
