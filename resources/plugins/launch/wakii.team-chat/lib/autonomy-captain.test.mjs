@@ -200,6 +200,24 @@ describe('autonomyBriefRules — speed mode việc nhỏ (HOI-42)', () => {
   })
 })
 
+// HOI-67 — prompt-master bắt buộc ở bước spawn captain headless: brief spawn
+// nhúng autonomyBriefRules → rule phải nằm trong brief để captain headless luôn thấy.
+describe('autonomyBriefRules — prompt-master bắt buộc viết brief/copy (HOI-67)', () => {
+  it('nêu rõ BẮT BUỘC đọc skill prompt-master trước khi viết brief dispatch/copy', () => {
+    const t = autonomyBriefRules()
+    expect(t).toMatch(/PROMPT-MASTER \(HOI-67\)/)
+    expect(t).toMatch(/prompt-master/)
+    expect(t).toMatch(/BẮT BUỘC/)
+    expect(t).toMatch(/skills\/prompt-master\/SKILL\.md/)
+  })
+
+  it('phạm vi đúng: brief dispatch worker + nội dung copy — không lan việc khác', () => {
+    const t = autonomyBriefRules()
+    expect(t).toMatch(/brief dispatch worker/)
+    expect(t).toMatch(/copy/)
+  })
+})
+
 describe('isKillSwitchMessage — khớp đầy đủ, không nuốt tin thường', () => {
   it('"dừng" đúng chuỗi sau trim/lowercase → true', () => {
     expect(isKillSwitchMessage('dừng')).toBe(true)

@@ -20,6 +20,7 @@ export function autonomyBriefRules() {
     '- CAM KẾT (HOI-44): hứa "sẽ báo sau N phút" → viết ĐÚNG MẪU "sau N phút" trong tin room (router tự ghi cam kết; tick 5\' soi — trễ thì tự khôi phục ngay + báo "trễ X phút, lý do"; quên >30\' captain bị nhắc CEO).',
     '- FENCE: verify-fail 2 LẦN cùng nguyên nhân → dừng, ticket blocked + hỏi CEO — không thử cách thứ 3.',
     '- KILL SWITCH: CEO nhắn đúng "dừng" trong room → autonomy room tắt ngay.',
+    '- PROMPT-MASTER (HOI-67): trước khi viết brief dispatch worker hoặc nội dung copy (tin mốc/PR/marketing) → BẮT BUỘC đọc skill prompt-master (kit/skills/prompt-master/SKILL.md, đã bundled-install) và làm theo; không bỏ qua kể cả việc nhỏ.',
   ].join('\n')
 }
 
