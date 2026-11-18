@@ -10,6 +10,11 @@ import {
 } from '../team-chat/builtin-autonomy-settings'
 import { TEAM_CHAT_PLUGIN_ID } from '../team-chat/team-chat-protocol'
 import { withTeamDbVal, listTicketsHistory } from '../team-chat/lib/team-db.mjs'
+import {
+  catalogStatesAsNames,
+  createLinearSource,
+  normalizeCatalog
+} from '../team-chat/lib/task-source/linear.mjs'
 import type { PluginJsonValue } from '../../shared/plugins/workers/plugin-host-api'
 
 type TeamChatHandlersOptions = {
@@ -259,7 +264,34 @@ export function registerTeamChatHandlers(options: TeamChatHandlersOptions): void
       providers: stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {}
     }
   })
+  // Autonomy dropdown catalog (plugin parity: roomStatus.catalog) — fetch on
+  // demand qua task-source linear CLI, cache 30' tránh đập Linear rate-limit.
+  ipcMain.removeHandler('teamChat:getLinearCatalog')
+  ipcMain.handle(
+    'teamChat:getLinearCatalog',
+    async (): Promise<{ ok: boolean; catalog?: unknown; reason?: string }> => {
+      const now = Date.now()
+      if (linearCatalogCache && now - linearCatalogCache.at < LINEAR_CATALOG_TTL_MS) {
+        return { ok: true, catalog: linearCatalogCache.data }
+      }
+      try {
+        const source = createLinearSource()
+        const projects = await source.listProjects()
+        const teamKey = projects.find((p) => p.teamKeys.length > 0)?.teamKeys[0] ?? ''
+        const rawStates = teamKey ? await source.listStates(teamKey) : []
+        // catalogStatesAsNames: stateIds lưu NAME khớp filterLinearIssues (match state.name).
+        const catalog = normalizeCatalog(projects, catalogStatesAsNames(rawStates), now)
+        linearCatalogCache = { at: now, data: catalog }
+        return { ok: true, catalog }
+      } catch (e) {
+        return { ok: false, reason: (e as Error)?.message ?? 'getLinearCatalog failed' }
+      }
+    }
+  )
 }
+
+const LINEAR_CATALOG_TTL_MS = 30 * 60 * 1000
+let linearCatalogCache: { at: number; data: unknown } | null = null
 
 export function broadcastTeamChatTailChanged(getWindows?: () => BrowserWindow[]): void {
   const windows = getWindows?.() ?? BrowserWindow.getAllWindows()

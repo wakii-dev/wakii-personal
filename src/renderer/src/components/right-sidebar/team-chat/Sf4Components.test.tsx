@@ -18,7 +18,17 @@ const getAutonomySettings = vi.fn()
 const setAutonomySettings = vi.fn()
 const getTickets = vi.fn()
 const getProviders = vi.fn()
+const getLinearCatalog = vi.fn()
 const pollNow = vi.fn()
+
+const catalog = () => ({
+  projects: [{ id: 'proj-uuid', name: 'Wakii' }],
+  states: [
+    { id: 'Todo', name: 'Todo' },
+    { id: 'In Progress', name: 'In Progress' }
+  ],
+  fetchedAt: 0
+})
 let tailListener: (() => void) | null = null
 let container: HTMLDivElement | null = null
 let root: Root | null = null
@@ -92,16 +102,15 @@ beforeEach(() => {
     }
   }))
   getTickets.mockReset().mockResolvedValue({ ok: true, tickets: [] })
-  getProviders
-    .mockReset()
-    .mockResolvedValue({
-      ok: true,
-      providers: {
-        config: { claude: {} },
-        availability: { claude: true },
-        roomAgent: { orca: 'claude' }
-      }
-    })
+  getLinearCatalog.mockReset().mockResolvedValue({ ok: false, reason: 'no catalog' })
+  getProviders.mockReset().mockResolvedValue({
+    ok: true,
+    providers: {
+      config: { claude: {} },
+      availability: { claude: true },
+      roomAgent: { orca: 'claude' }
+    }
+  })
   pollNow.mockReset().mockResolvedValue({ ok: true })
   tailListener = null
   vi.stubGlobal('window', {
@@ -112,6 +121,7 @@ beforeEach(() => {
         setAutonomySettings,
         getTickets,
         getProviders,
+        getLinearCatalog,
         pollNow,
         onTailChanged: (cb: () => void) => {
           tailListener = cb
@@ -190,6 +200,58 @@ describe('AutonomyPanel', () => {
       patch: { taskSource: { stateIds: string[] } }
     }
     expect(call.patch.taskSource.stateIds).toEqual(['Todo', 'In Progress'])
+  })
+
+  it('catalog sống → project là select với options từ catalog + states là checkbox', async () => {
+    getLinearCatalog.mockResolvedValue({ ok: true, catalog: catalog() })
+    await render(<AutonomyPanel room="orca" />)
+    const select = container?.querySelector(
+      '[data-testid="autonomy-project-select"]'
+    ) as HTMLSelectElement
+    expect(select).toBeTruthy()
+    // placeholder + 1 project
+    expect(select.querySelectorAll('option').length).toBe(2)
+    expect(select.querySelectorAll('option')[1]?.textContent).toBe('Wakii')
+    expect(container?.querySelector('[data-testid="autonomy-state-Todo"]')).toBeTruthy()
+    expect(container?.querySelector('[data-testid="autonomy-state-In Progress"]')).toBeTruthy()
+  })
+
+  it('chọn project + tick states → save ra settings.taskSource đúng giá trị chọn', async () => {
+    getAutonomySettings.mockResolvedValue({
+      ok: true,
+      settings: settings({ projectId: '', stateIds: [] })
+    })
+    getLinearCatalog.mockResolvedValue({ ok: true, catalog: catalog() })
+    await render(<AutonomyPanel room="orca" />)
+    const select = container?.querySelector(
+      '[data-testid="autonomy-project-select"]'
+    ) as HTMLSelectElement
+    await act(async () => {
+      fireEvent.change(select, { target: { value: 'proj-uuid' } })
+    })
+    click('autonomy-state-Todo')
+    click('autonomy-state-In Progress')
+    click('autonomy-save')
+    await act(async () => {})
+    const call = setAutonomySettings.mock.calls[0][0] as {
+      patch: { taskSource: { projectId: string; stateIds: string[] } }
+    }
+    expect(call.patch.taskSource.projectId).toBe('proj-uuid')
+    expect(call.patch.taskSource.stateIds).toEqual(['Todo', 'In Progress'])
+  })
+
+  it('catalog rỗng → select disable + hint kiểm Linear credential', async () => {
+    getLinearCatalog.mockResolvedValue({
+      ok: true,
+      catalog: { projects: [], states: [], fetchedAt: 1 }
+    })
+    await render(<AutonomyPanel room="orca" />)
+    const select = container?.querySelector(
+      '[data-testid="autonomy-project-select"]'
+    ) as HTMLSelectElement
+    expect(select).toBeTruthy()
+    expect(select.disabled).toBe(true)
+    expect(textOf()).toContain('Linear credential')
   })
 })
 

@@ -13,6 +13,9 @@ const getProjects = vi.fn()
 const getRoomStatus = vi.fn()
 const roomCmd = vi.fn()
 const send = vi.fn()
+const getAutonomySettings = vi.fn()
+const setAutonomySettings = vi.fn()
+const getProviders = vi.fn()
 let tailListener: (() => void) | null = null
 let container: HTMLDivElement | null = null
 let root: Root | null = null
@@ -72,8 +75,23 @@ beforeEach(() => {
   getRoomStatus.mockReset()
   roomCmd.mockReset()
   send.mockReset()
+  getAutonomySettings.mockReset()
+  setAutonomySettings.mockReset()
+  getProviders.mockReset()
   send.mockResolvedValue({ ok: true })
   roomCmd.mockResolvedValue({ ok: true })
+  setAutonomySettings.mockResolvedValue({ ok: true })
+  getAutonomySettings.mockResolvedValue({
+    ok: true,
+    settings: {
+      enabled: false,
+      taskSource: { kind: 'linear', projectId: '', stateIds: [] },
+      maxConcurrent: 6,
+      lastSeenIssueAt: null,
+      stallMs: null
+    }
+  })
+  getProviders.mockResolvedValue({ ok: true, providers: {} })
   getRoomStatus.mockResolvedValue(null)
   tailListener = null
   getTail.mockResolvedValue([msg()])
@@ -89,6 +107,9 @@ beforeEach(() => {
         getRoomStatus,
         roomCmd,
         send,
+        getAutonomySettings,
+        setAutonomySettings,
+        getProviders,
         onTailChanged: (cb: () => void) => {
           tailListener = cb
           return () => {
@@ -430,6 +451,68 @@ describe('TeamChatPanel', () => {
       expect((svgs[1] as SVGElement).getAttribute('width')).toBe('24')
       expect((svgs[0] as SVGElement).getAttribute('stroke-width')).toBe('1.75')
     }
+  })
+
+  it('tab settings đọc builtin store dù getProviders chết — checkbox checked + fields đầy đủ (bug 18/11 Promise.all nuốt settings)', async () => {
+    getAutonomySettings.mockResolvedValue({
+      ok: true,
+      settings: {
+        enabled: true,
+        taskSource: { kind: 'linear', projectId: 'bef05e5a', stateIds: ['Todo', 'In Progress'] },
+        maxConcurrent: 4,
+        lastSeenIssueAt: null,
+        stallMs: null
+      }
+    })
+    getProviders.mockRejectedValue(new Error('providers seam chết'))
+    await renderPanel()
+    const tabs = container?.querySelector('[data-testid="team-chat-sections"]')
+    const settingsTab = Array.from(tabs?.querySelectorAll('button') ?? []).find(
+      (b) => b.textContent === 'settings'
+    ) as HTMLButtonElement
+    await act(async () => {
+      settingsTab.dispatchEvent(new Event('click', { bubbles: true }))
+    })
+    const drawer = container?.querySelector('[data-testid="settings-drawer"]')
+    expect(drawer).toBeTruthy()
+    const checkbox = drawer?.querySelector(
+      '[data-testid="settings-autonomy-enabled"]'
+    ) as HTMLInputElement
+    expect(checkbox?.checked).toBe(true)
+    const inputs = Array.from(drawer?.querySelectorAll('input') ?? [])
+    expect(inputs.some((i) => (i as HTMLInputElement).value === 'bef05e5a')).toBe(true)
+    expect(inputs.some((i) => (i as HTMLInputElement).value === 'Todo, In Progress')).toBe(true)
+    const num = inputs.find((i) => (i as HTMLInputElement).type === 'number') as HTMLInputElement
+    expect(num?.value).toBe('4')
+  })
+
+  it('tab settings happy path: providers ok → settings đầy đủ + roomAgent line', async () => {
+    getAutonomySettings.mockResolvedValue({
+      ok: true,
+      settings: {
+        enabled: true,
+        taskSource: { kind: 'linear', projectId: 'p1', stateIds: ['Todo'] },
+        maxConcurrent: 3,
+        lastSeenIssueAt: null,
+        stallMs: null
+      }
+    })
+    getProviders.mockResolvedValue({ ok: true, providers: { roomAgent: { orca: 'claude' } } })
+    getRooms.mockResolvedValue([room('orca')])
+    await renderPanel()
+    const tabs = container?.querySelector('[data-testid="team-chat-sections"]')
+    const settingsTab = Array.from(tabs?.querySelectorAll('button') ?? []).find(
+      (b) => b.textContent === 'settings'
+    ) as HTMLButtonElement
+    await act(async () => {
+      settingsTab.dispatchEvent(new Event('click', { bubbles: true }))
+    })
+    const drawer = container?.querySelector('[data-testid="settings-drawer"]')
+    const checkbox = drawer?.querySelector(
+      '[data-testid="settings-autonomy-enabled"]'
+    ) as HTMLInputElement
+    expect(checkbox?.checked).toBe(true)
+    expect(drawer?.textContent).toContain('claude')
   })
 
   it('gallery + form meta widgets render (urls lọc http, option gửi "<ref> <opt>")', async () => {

@@ -1,6 +1,7 @@
 // HOI-59 SF-2 — TeamChatPanel fixtures: worktree auto-follow + no-match CTA (parity evidence).
 import { defineFixture } from '../../../component-fixtures/component-fixture'
 import { TeamChatPanel } from './TeamChatPanel'
+import { AutonomyPanel } from './AutonomyPanel'
 
 const tailMessage = (
   over: Partial<{ at: number; from: string; role: string; channel: string; text: string }> = {}
@@ -14,7 +15,15 @@ const tailMessage = (
 })
 
 const rooms = [
-  { id: 'general', status: 'open', feature: null, run: null, meta: null, msgs: 3, lastAt: 1700000000000 },
+  {
+    id: 'general',
+    status: 'open',
+    feature: null,
+    run: null,
+    meta: null,
+    msgs: 3,
+    lastAt: 1700000000000
+  },
   {
     id: 'orca',
     status: 'open',
@@ -37,7 +46,7 @@ const rooms = [
 
 function stubTeamChatApi(opts: {
   currentPath: string | null
-  tail?: Array<{ at: number; from: string; role?: string; channel?: string; text: string }>
+  tail?: { at: number; from: string; role?: string; channel?: string; text: string }[]
 }): void {
   window.api = {
     ...window.api,
@@ -56,9 +65,7 @@ function stubTeamChatApi(opts: {
       getRooms: async () => rooms,
       getRoomStatus: async () => ({ captain: 'captain', state: 'adopt' }),
       getProjects: async () =>
-        opts.currentPath
-          ? { current: 'orca', currentPath: opts.currentPath, items: [] }
-          : null,
+        opts.currentPath ? { current: 'orca', currentPath: opts.currentPath, items: [] } : null,
       send: async () => ({ ok: true }),
       roomCmd: async () => ({ ok: true }),
       pollNow: async () => ({ ok: true }),
@@ -127,6 +134,53 @@ export const widgets = defineFixture({
   render: () => (
     <div className="flex h-[560px] flex-col">
       <TeamChatPanel />
+    </div>
+  )
+})
+
+// Autonomy dropdown catalog: Project select + States checkbox (CEO yêu cầu 18/11).
+export const autonomyCatalog = defineFixture({
+  width: 305,
+  setup() {
+    stubTeamChatApi({ currentPath: '/Users/hoi/Desktop/projects/orca' })
+    window.api = {
+      ...window.api,
+      teamChat: {
+        ...window.api.teamChat,
+        getAutonomySettings: async () => ({
+          ok: true,
+          settings: {
+            enabled: false,
+            taskSource: { kind: 'linear', projectId: '', stateIds: [] },
+            maxConcurrent: 3,
+            lastSeenIssueAt: null,
+            stallMs: null
+          }
+        }),
+        setAutonomySettings: async () => ({ ok: false, reason: 'fixture' }),
+        getTickets: async () => ({ ok: true, tickets: [] }),
+        getProviders: async () => ({ ok: true, providers: {} }),
+        getLinearCatalog: async () => ({
+          ok: true,
+          catalog: {
+            projects: [
+              { id: 'proj-uuid-1', name: 'Wakii' },
+              { id: 'proj-uuid-2', name: 'Orca Core' }
+            ],
+            states: [
+              { id: 'Todo', name: 'Todo' },
+              { id: 'In Progress', name: 'In Progress' },
+              { id: 'In Review', name: 'In Review' }
+            ],
+            fetchedAt: 1700000000000
+          }
+        })
+      }
+    }
+  },
+  render: () => (
+    <div className="flex flex-col">
+      <AutonomyPanel room="orca" />
     </div>
   )
 })

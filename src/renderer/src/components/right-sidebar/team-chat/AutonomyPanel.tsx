@@ -5,14 +5,21 @@
 // (server-side) — catalog/drilldown/search để lane sau (cần seam SF-3).
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
-import type { TeamChatAutonomySettings } from '../../../../../preload/api/team-chat-api'
+import type {
+  TeamChatAutonomySettings,
+  TeamChatLinearCatalog
+} from '../../../../../preload/api/team-chat-api'
 import { AutonomyForm, draftFromSettings, draftToPatch, type AutonomyDraft } from './autonomy-form'
 
 const POLL_INTERVAL_MS = 7 * 60 * 1000
 
 function countdownText(enabled: boolean, fromMs: number | null, now: number): string {
-  if (!enabled) return '—'
-  if (fromMs === null) return '07:00'
+  if (!enabled) {
+    return '—'
+  }
+  if (fromMs === null) {
+    return '07:00'
+  }
   const remaining = Math.max(0, fromMs + POLL_INTERVAL_MS - now)
   const minutes = Math.floor(remaining / 60000)
   const seconds = Math.floor((remaining % 60000) / 1000)
@@ -25,6 +32,7 @@ export function AutonomyPanel({ room }: AutonomyPanelProps): React.JSX.Element {
   const t = useTranslate()
   const [settings, setSettings] = useState<TeamChatAutonomySettings | null>(null)
   const [draft, setDraft] = useState<AutonomyDraft | null>(null)
+  const [catalog, setCatalog] = useState<TeamChatLinearCatalog | null>(null)
   const [dirty, setDirty] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [savedHint, setSavedHint] = useState<string | null>(null)
@@ -39,7 +47,9 @@ export function AutonomyPanel({ room }: AutonomyPanelProps): React.JSX.Element {
   const load = useCallback(async (): Promise<void> => {
     try {
       const res = await window.api.teamChat.getAutonomySettings({ room: roomRef.current })
-      if (!res.ok || !res.settings) return
+      if (!res.ok || !res.settings) {
+        return
+      }
       // Dirty-guard: không đè draft user đang sửa (parity auDirty) — đọc qua
       // ref để load ổn định identity, effect room-change không re-subscribe.
       if (!dirtyRef.current) {
@@ -49,7 +59,7 @@ export function AutonomyPanel({ room }: AutonomyPanelProps): React.JSX.Element {
         setSettings(res.settings)
       }
     } catch {
-      return
+      /* settings load fail — giữ state hiện tại */
     }
   }, [])
 
@@ -60,6 +70,24 @@ export function AutonomyPanel({ room }: AutonomyPanelProps): React.JSX.Element {
     void load()
     // Chỉ re-run theo room — load qua closure ổn định (dirty qua ref).
   }, [room, load])
+
+  // Catalog dropdown: fetch 1 lần mount (main-side cache 30'); lỗi → null giữ text input.
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      try {
+        const res = await window.api.teamChat.getLinearCatalog?.()
+        if (!cancelled && res?.ok && res.catalog) {
+          setCatalog(res.catalog)
+        }
+      } catch {
+        /* catalog load fail — giữ text input fallback */
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
@@ -80,7 +108,12 @@ export function AutonomyPanel({ room }: AutonomyPanelProps): React.JSX.Element {
         setError(null)
         if (res.settings.enabled) {
           enabledAtRef.current = Date.now()
-          setSavedHint(t('auto.components.right.sidebar.teamChat.autonomy.savedOn', 'Đã lưu ON — worker poll ≤7 phút'))
+          setSavedHint(
+            t(
+              'auto.components.right.sidebar.teamChat.autonomy.savedOn',
+              'Đã lưu ON — worker poll ≤7 phút'
+            )
+          )
         } else {
           enabledAtRef.current = null
           setSavedHint(null)
@@ -98,8 +131,16 @@ export function AutonomyPanel({ room }: AutonomyPanelProps): React.JSX.Element {
     (checked: boolean) => {
       setSavedHint(null)
       if (checked) {
-        if (!settings?.enabled && (!settings?.taskSource.projectId || !settings?.taskSource.stateIds.length)) {
-          setError(t('auto.components.right.sidebar.teamChat.autonomy.needScope', 'Chưa có phạm vi — chọn project + states trước khi bật'))
+        if (
+          !settings?.enabled &&
+          (!settings?.taskSource.projectId || !settings?.taskSource.stateIds.length)
+        ) {
+          setError(
+            t(
+              'auto.components.right.sidebar.teamChat.autonomy.needScope',
+              'Chưa có phạm vi — chọn project + states trước khi bật'
+            )
+          )
           return
         }
         void save({ enabled: true })
@@ -116,7 +157,7 @@ export function AutonomyPanel({ room }: AutonomyPanelProps): React.JSX.Element {
       lastPollAtRef.current = Date.now()
       setNow(Date.now())
     } catch {
-      return
+      /* pollNow fail — giữ mốc cũ */
     }
   }, [room])
 
@@ -128,8 +169,11 @@ export function AutonomyPanel({ room }: AutonomyPanelProps): React.JSX.Element {
     )
   }
 
-  const countFrom = lastPollAtRef.current ?? (settings.enabled ? (enabledAtRef.current ?? Date.now()) : null)
-  const rateLimit = (settings as TeamChatAutonomySettings & { rateLimit?: { count?: number } }).rateLimit
+  // `now` là state (tick 1s) — tránh Date.now() thô trong render (react purity).
+  const countFrom =
+    lastPollAtRef.current ?? (settings.enabled ? (enabledAtRef.current ?? now) : null)
+  const rateLimit = (settings as TeamChatAutonomySettings & { rateLimit?: { count?: number } })
+    .rateLimit
   const rateLimitCount = rateLimit?.count ?? 0
 
   return (
@@ -157,7 +201,12 @@ export function AutonomyPanel({ room }: AutonomyPanelProps): React.JSX.Element {
           </span>
         </span>
       </div>
-      <button type="button" onClick={() => void pollNow()} className="rounded bg-muted px-2 py-1" data-testid="autonomy-poll-now">
+      <button
+        type="button"
+        onClick={() => void pollNow()}
+        className="rounded bg-muted px-2 py-1"
+        data-testid="autonomy-poll-now"
+      >
         {t('auto.components.right.sidebar.teamChat.autonomy.pollNow', 'Poll now')}
       </button>
       <AutonomyForm
@@ -167,6 +216,7 @@ export function AutonomyPanel({ room }: AutonomyPanelProps): React.JSX.Element {
           setDirty(true)
         }}
         disabled={false}
+        catalog={catalog}
       />
       <button
         type="button"

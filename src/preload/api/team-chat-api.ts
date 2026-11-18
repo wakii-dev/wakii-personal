@@ -81,7 +81,20 @@ export type TeamChatProjects = {
   current?: string
   currentPath?: string
   root?: string
-  items?: Array<{ name: string; path: string }>
+  items?: { name: string; path: string }[]
+}
+
+/** Autonomy dropdown catalog — Linear projects + team states (stateIds lưu NAME). */
+export type TeamChatLinearCatalog = {
+  projects: { id: string; name: string }[]
+  states: { id: string; name: string }[]
+  fetchedAt: number
+}
+
+export type TeamChatLinearCatalogResult = {
+  ok: boolean
+  catalog?: TeamChatLinearCatalog | null
+  reason?: string
 }
 
 export type TeamChatRoomCmdArgs = {
@@ -137,6 +150,8 @@ export type TeamChatApi = {
   ) => Promise<TeamChatAutonomySettingsResult>
   getTickets: (args: { room: string }) => Promise<TeamChatTicketsResult>
   getProviders: () => Promise<TeamChatProvidersResult>
+  /** Autonomy dropdown catalog (Linear projects + states) — cache 30' main-side. */
+  getLinearCatalog: () => Promise<TeamChatLinearCatalogResult>
   /** Fires when the builtin worker publishes a new tail value. Returns an unsubscribe. */
   onTailChanged: (callback: () => void) => () => void
 }
