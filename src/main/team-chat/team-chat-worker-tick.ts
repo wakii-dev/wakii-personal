@@ -20,6 +20,7 @@ import {
 } from './lib/team-db.mjs'
 import type { TeamChatStorageBridge } from './team-chat-protocol'
 import { unwrapStoredValue } from './team-chat-worker-autonomy-shared'
+import { consumeRoomCmd } from './team-chat-worker-room-cmd'
 import { restoreCaptainSeenAt, routeOwnerMessages } from './team-chat-worker-router'
 import { buildRoomsList } from './team-chat-worker-rooms'
 import {
@@ -40,6 +41,7 @@ let tickLog: (message: string) => void = () => {}
 
 export type TeamChatTickState = {
   lastSendAt: number
+  lastRoomCmdAt: number
   lastInsert: { room: string; from: string; text: string; at: number } | null
   lastTailSig: string
   lastTailLen: number
@@ -56,6 +58,7 @@ export type TeamChatTickState = {
 export function createTeamChatTickState(): TeamChatTickState {
   return {
     lastSendAt: 0,
+    lastRoomCmdAt: 0,
     lastInsert: null,
     lastTailSig: '',
     lastTailLen: 0,
@@ -262,6 +265,8 @@ export async function runTeamChatTick(
   } catch {
     // swallow — tick must survive DB/storage hiccups
   }
+  // SF-5 — roomCmd slot (nút Tạo room vô hiệu, CEO 19/11): consume trước publishRooms.
+  await consumeRoomCmd(bridge, state).catch(() => {})
   try {
     await consumePageReq(bridge, state)
   } catch {

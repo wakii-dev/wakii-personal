@@ -479,3 +479,122 @@ describe('captainSeenAt persist — restart giữa chừng vẫn route tin mới
     router.setRouterCliRunner(null)
   })
 })
+
+// roomCmd consume (SF-5 parity plugin main.mjs ~1552-1655) — nút Tạo room
+// vô hiệu khi builtin tick không consume slot (CEO 19/11).
+describe('roomCmd consume — builtin tick tạo/đóng room thật', () => {
+  it('create → rooms DB có room (worktree từ repo path) + slot clear + rooms publish', async () => {
+    const { runTeamChatTick, createTeamChatTickState } = await importTick()
+    const teamDb = await import('./lib/team-db.mjs')
+    const state = createTeamChatTickState()
+    const bridge = fakeBridge({
+      'team.chat.roomCmd': {
+        at: Date.now(),
+        action: 'create',
+        room: 'New Feature',
+        repo: '/workspaces/repo/wt/new-feature'
+      }
+    })
+    await runTeamChatTick(bridge, state)
+    let rooms: Record<string, Record<string, unknown>> = {}
+    teamDb.withTeamDb((db) => {
+      rooms = teamDb.loadRoomsDb(db)
+    })
+    const room = rooms['new-feature']
+    expect(room).toBeTruthy()
+    expect(room.status).toBe('open')
+    expect(room.worktree).toBe('/workspaces/repo/wt/new-feature')
+    expect(room.feature).toBe('feature')
+    // slot consume xong clear (chống re-consume)
+    expect(bridge.store.get('team.chat.roomCmd')).toBeNull()
+    // rooms DB đổi → publish team.chat.rooms cho panel
+    const published = bridge.store.get('team.chat.rooms') as { id: string }[]
+    expect(published.some((r) => r.id === 'new-feature')).toBe(true)
+  })
+
+  it('create trùng tên room đang mở → open lại, không duplicate không crash', async () => {
+    const { runTeamChatTick, createTeamChatTickState } = await importTick()
+    const teamDb = await import('./lib/team-db.mjs')
+    await seedRoom('orca')
+    const state = createTeamChatTickState()
+    const bridge = fakeBridge({
+      'team.chat.roomCmd': { at: Date.now() + 1, action: 'create', room: 'orca', repo: 'team' }
+    })
+    await expect(runTeamChatTick(bridge, state)).resolves.toBeUndefined()
+    let rooms: Record<string, Record<string, unknown>> = {}
+    teamDb.withTeamDb((db) => {
+      rooms = teamDb.loadRoomsDb(db)
+    })
+    expect(Object.keys(rooms).filter((k) => k === 'orca')).toHaveLength(1)
+    expect(rooms['orca'].status).toBe('open')
+    // repo không phải path → giữ worktree gốc, không xoá metadata
+    expect(rooms['orca'].worktree).toBe('/tmp/wt')
+    expect(bridge.store.get('team.chat.roomCmd')).toBeNull()
+  })
+
+  it('close → status closed; update → merge meta; delete → xoá messages + row (CEO 10/11)', async () => {
+    const { runTeamChatTick, createTeamChatTickState } = await importTick()
+    const teamDb = await import('./lib/team-db.mjs')
+    await seedRoom('orca')
+    teamDb.withTeamDb((db) => {
+      teamDb.insertMessage(db, { room: 'orca', from: 'x', role: 'owner', text: 'bye', at: 1 })
+    })
+    const state = createTeamChatTickState()
+    const roomStatus = (): string => {
+      let status = ''
+      teamDb.withTeamDb((db) => {
+        status = String(
+          (
+            db.prepare('SELECT status FROM rooms WHERE id = ?').get('orca') as
+              | { status?: string }
+              | undefined
+          )?.status ?? ''
+        )
+      })
+      return status
+    }
+    await runTeamChatTick(
+      fakeBridge({ 'team.chat.roomCmd': { at: Date.now() + 2, action: 'close', room: 'orca' } }),
+      state
+    )
+    expect(roomStatus()).toBe('closed')
+    await runTeamChatTick(
+      fakeBridge({
+        'team.chat.roomCmd': {
+          at: Date.now() + 3,
+          action: 'update',
+          room: 'orca',
+          meta: { ticket: 'HOI-60' }
+        }
+      }),
+      state
+    )
+    let meta = ''
+    teamDb.withTeamDb((db) => {
+      meta = String(
+        (db.prepare('SELECT meta FROM rooms WHERE id = ?').get('orca') as { meta?: string })
+          ?.meta ?? ''
+      )
+    })
+    expect(JSON.parse(meta || '{}').ticket).toBe('HOI-60')
+    await runTeamChatTick(
+      fakeBridge({ 'team.chat.roomCmd': { at: Date.now() + 4, action: 'delete', room: 'orca' } }),
+      state
+    )
+    let row: unknown
+    let msgCount = -1
+    teamDb.withTeamDb((db) => {
+      row = db.prepare('SELECT id FROM rooms WHERE id = ?').get('orca')
+      msgCount = Number(
+        (
+          db.prepare('SELECT COUNT(*) AS c FROM messages WHERE room = ?').get('orca') as {
+            c: number
+          }
+        ).c
+      )
+    })
+    expect(row).toBeUndefined()
+    expect(msgCount).toBe(0)
+    expect(roomStatus()).toBe('')
+  })
+})
