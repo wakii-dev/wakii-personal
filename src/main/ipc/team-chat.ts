@@ -4,6 +4,10 @@
 import { BrowserWindow, ipcMain } from 'electron'
 import { getPluginsDataDir } from '../plugins/plugin-discovery'
 import { PluginKvStore } from '../plugins/plugin-storage-store'
+import {
+  getBuiltinAutonomySettings,
+  setBuiltinAutonomySettings
+} from '../team-chat/builtin-autonomy-settings'
 import { TEAM_CHAT_PLUGIN_ID } from '../team-chat/team-chat-protocol'
 import type { PluginJsonValue } from '../../shared/plugins/workers/plugin-host-api'
 
@@ -24,14 +28,18 @@ function unwrapStoredValue(stored: unknown): unknown {
   return inner
 }
 
-function parseTailLines(raw: unknown): Array<Record<string, unknown>> {
+function parseTailLines(raw: unknown): Record<string, unknown>[] {
   const lines = Array.isArray(raw) ? raw : []
-  const messages: Array<Record<string, unknown>> = []
+  const messages: Record<string, unknown>[] = []
   for (const line of lines) {
-    if (typeof line !== 'string') continue
+    if (typeof line !== 'string') {
+      continue
+    }
     try {
       const parsed = JSON.parse(line)
-      if (parsed && typeof parsed === 'object') messages.push(parsed as Record<string, unknown>)
+      if (parsed && typeof parsed === 'object') {
+        messages.push(parsed as Record<string, unknown>)
+      }
     } catch {
       // skip broken line
     }
@@ -55,7 +63,9 @@ export function registerTeamChatHandlers(options: TeamChatHandlersOptions): void
   ipcMain.removeHandler('teamChat:getPageRes')
   ipcMain.removeHandler('teamChat:searchReq')
   ipcMain.removeHandler('teamChat:getSearchRes')
-  ipcMain.handle('teamChat:getTail', (): Array<Record<string, unknown>> => {
+  ipcMain.removeHandler('teamChat:getAutonomySettings')
+  ipcMain.removeHandler('teamChat:setAutonomySettings')
+  ipcMain.handle('teamChat:getTail', (): Record<string, unknown>[] => {
     return parseTailLines(unwrapStoredValue(storage().get('team.chat.tail')))
   })
   ipcMain.handle('teamChat:getRooms', (): unknown => {
@@ -93,23 +103,20 @@ export function registerTeamChatHandlers(options: TeamChatHandlersOptions): void
   ipcMain.handle('teamChat:status', (): { builtinEnabled: boolean } => {
     return { builtinEnabled: process.env.ORCA_TEAM_CHAT_BUILTIN === '1' }
   })
-  ipcMain.handle(
-    'teamChat:send',
-    (_event, rawArgs?: unknown): { ok: boolean; reason?: string } => {
-      const args = rawArgs as { text?: unknown; channel?: unknown } | undefined
-      if (!args || typeof args.text !== 'string' || !args.text.trim()) {
-        return { ok: false, reason: 'text is required' }
-      }
-      const result = storage().set('team.chat.send', {
-        at: Date.now(),
-        from: 'owner',
-        role: 'owner',
-        text: args.text,
-        ...(typeof args.channel === 'string' ? { channel: args.channel } : {})
-      } as PluginJsonValue)
-      return result.ok ? { ok: true } : { ok: false, reason: result.error }
+  ipcMain.handle('teamChat:send', (_event, rawArgs?: unknown): { ok: boolean; reason?: string } => {
+    const args = rawArgs as { text?: unknown; channel?: unknown } | undefined
+    if (!args || typeof args.text !== 'string' || !args.text.trim()) {
+      return { ok: false, reason: 'text is required' }
     }
-  )
+    const result = storage().set('team.chat.send', {
+      at: Date.now(),
+      from: 'owner',
+      role: 'owner',
+      text: args.text,
+      ...(typeof args.channel === 'string' ? { channel: args.channel } : {})
+    } as PluginJsonValue)
+    return result.ok ? { ok: true } : { ok: false, reason: result.error }
+  })
   ipcMain.handle(
     'teamChat:pollNow',
     (_event, rawArgs?: unknown): { ok: boolean; reason?: string } => {
@@ -127,9 +134,13 @@ export function registerTeamChatHandlers(options: TeamChatHandlersOptions): void
   ipcMain.handle('teamChat:getRoomStatus', (_event, rawArgs?: unknown): unknown => {
     const args = rawArgs as { room?: unknown } | undefined
     const room = typeof args?.room === 'string' ? args.room : ''
-    if (!room) return null
+    if (!room) {
+      return null
+    }
     const all = unwrapStoredValue(storage().get('team.chat.roomStatus'))
-    if (!all || typeof all !== 'object' || Array.isArray(all)) return null
+    if (!all || typeof all !== 'object' || Array.isArray(all)) {
+      return null
+    }
     return (all as Record<string, unknown>)[room] ?? null
   })
   // SF-2b — older-page + room search (plugin parity slots; worker consumes req, answers res).
@@ -151,9 +162,13 @@ export function registerTeamChatHandlers(options: TeamChatHandlersOptions): void
   ipcMain.handle('teamChat:getPageRes', (_event, rawArgs?: unknown): unknown => {
     const args = rawArgs as { sig?: unknown } | undefined
     const res = unwrapStoredValue(storage().get('team.chat.pageRes'))
-    if (!res || typeof res !== 'object') return null
+    if (!res || typeof res !== 'object') {
+      return null
+    }
     const entry = res as { req?: unknown; lines?: unknown }
-    if (typeof entry.req !== 'string' || (args?.sig ? entry.req !== args.sig : false)) return null
+    if (typeof entry.req !== 'string' || (args?.sig ? entry.req !== args.sig : false)) {
+      return null
+    }
     return entry
   })
   ipcMain.handle(
@@ -174,11 +189,47 @@ export function registerTeamChatHandlers(options: TeamChatHandlersOptions): void
   ipcMain.handle('teamChat:getSearchRes', (_event, rawArgs?: unknown): unknown => {
     const args = rawArgs as { sig?: unknown } | undefined
     const res = unwrapStoredValue(storage().get('team.chat.searchRes'))
-    if (!res || typeof res !== 'object') return null
+    if (!res || typeof res !== 'object') {
+      return null
+    }
     const entry = res as { sig?: unknown }
-    if (typeof entry.sig !== 'string' || (args?.sig ? entry.sig !== args.sig : false)) return null
+    if (typeof entry.sig !== 'string' || (args?.sig ? entry.sig !== args.sig : false)) {
+      return null
+    }
     return entry
   })
+  // SF-4 — autonomy settings store (kv team-chat.db, key teamChat.builtin.autonomy.<room>);
+  // renderer tab autonomy đọc qua đây thay vì kẹt loading khi invoke thiếu handler.
+  ipcMain.handle(
+    'teamChat:getAutonomySettings',
+    (_event, rawArgs?: unknown): { ok: boolean; settings?: unknown; reason?: string } => {
+      const args = rawArgs as { room?: unknown } | undefined
+      if (!args || typeof args.room !== 'string' || !args.room) {
+        return { ok: false, reason: 'room is required' }
+      }
+      return { ok: true, settings: getBuiltinAutonomySettings(args.room) }
+    }
+  )
+  ipcMain.handle(
+    'teamChat:setAutonomySettings',
+    (_event, rawArgs?: unknown): { ok: boolean; settings?: unknown; reason?: string } => {
+      const args = rawArgs as { room?: unknown; patch?: unknown } | undefined
+      if (!args || typeof args.room !== 'string' || !args.room) {
+        return { ok: false, reason: 'room is required' }
+      }
+      if (!args.patch || typeof args.patch !== 'object' || Array.isArray(args.patch)) {
+        return { ok: false, reason: 'patch is required' }
+      }
+      try {
+        return {
+          ok: true,
+          settings: setBuiltinAutonomySettings(args.room, args.patch as Record<string, unknown>)
+        }
+      } catch (e) {
+        return { ok: false, reason: (e as Error)?.message ?? 'setAutonomySettings failed' }
+      }
+    }
+  )
 }
 
 export function broadcastTeamChatTailChanged(getWindows?: () => BrowserWindow[]): void {

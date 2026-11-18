@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const handlers = new Map<string, (event: unknown, args?: unknown) => unknown>()
-const sent: Array<{ channel: string; payload: unknown }> = []
+const sent: { channel: string; payload: unknown }[] = []
 
 vi.mock('electron', () => ({
   ipcMain: {
@@ -34,6 +34,11 @@ let lastKvDir: string | null = null
 
 vi.mock('../plugins/plugin-discovery', () => ({
   getPluginsDataDir: (userDataPath: string) => `${userDataPath}/plugins-data`
+}))
+
+vi.mock('../team-chat/builtin-autonomy-settings', () => ({
+  getBuiltinAutonomySettings: vi.fn(() => ({ enabled: false })),
+  setBuiltinAutonomySettings: vi.fn(() => ({ enabled: true }))
 }))
 
 vi.mock('../plugins/plugin-storage-store', () => ({
@@ -71,7 +76,12 @@ describe('registerTeamChatHandlers — teamChat:* IPC', () => {
     expect(handler?.(undefined, undefined)).toEqual({ ok: false, reason: 'text is required' })
     const result = handler?.(undefined, { text: 'hello', channel: 'orca' }) as { ok: boolean }
     expect(result.ok).toBe(true)
-    const slot = kvStore['team.chat.send'] as { text: string; channel: string; from: string; at: number }
+    const slot = kvStore['team.chat.send'] as {
+      text: string
+      channel: string
+      from: string
+      at: number
+    }
     expect(slot.text).toBe('hello')
     expect(slot.channel).toBe('orca')
     expect(slot.from).toBe('owner')
@@ -90,7 +100,9 @@ describe('registerTeamChatHandlers — teamChat:* IPC', () => {
   it('teamChat:pollNow({room}) ghi slot kèm room (autonomy poll biết room)', async () => {
     const { registerTeamChatHandlers } = await import('./team-chat')
     registerTeamChatHandlers({ userDataPath: '/tmp/u' })
-    const result = handlers.get('teamChat:pollNow')?.(undefined, { room: 'orca' }) as { ok: boolean }
+    const result = handlers.get('teamChat:pollNow')?.(undefined, { room: 'orca' }) as {
+      ok: boolean
+    }
     expect(result.ok).toBe(true)
     const slot = kvStore['team.chat.autonomy.pollNow'] as { at: number; room?: string }
     expect(slot.room).toBe('orca')
@@ -124,7 +136,10 @@ describe('registerTeamChatHandlers — teamChat:* IPC', () => {
       ok: false,
       reason: 'action create|close and room are required'
     })
-    expect((handlerRoomCmd()?.(undefined, { action: 'reap', room: 'x' }) as { ok: boolean }).ok).toBe(false)
+    const reap = handlerRoomCmd()?.(undefined, { action: 'reap', room: 'x' }) as
+      | { ok: boolean }
+      | undefined
+    expect(reap?.ok).toBe(false)
     const result = handlerRoomCmd()?.(undefined, {
       action: 'create',
       room: 'wakii-site',
@@ -156,6 +171,62 @@ describe('registerTeamChatHandlers — teamChat:* IPC', () => {
     })
     expect(handlers.get('teamChat:getRoomStatus')?.(undefined, { room: 'ghost' })).toBe(null)
     expect(handlers.get('teamChat:getRoomStatus')?.(undefined, undefined)).toBe(null)
+  })
+
+  // HOI-59 SF-4 — wire get/setAutonomySettings tới builtin-autonomy-settings (tab autonomy).
+  it('teamChat:getAutonomySettings trả {ok, settings} từ builtin store', async () => {
+    const { registerTeamChatHandlers } = await import('./team-chat')
+    const settingsMod = await import('../team-chat/builtin-autonomy-settings')
+    registerTeamChatHandlers({ userDataPath: '/tmp/u' })
+    const handler = handlers.get('teamChat:getAutonomySettings')
+    expect(handler).toBeTruthy()
+    const result = handler?.(undefined, { room: 'orca' }) as {
+      ok: boolean
+      settings: unknown
+    }
+    expect(result.ok).toBe(true)
+    expect(result.settings).toEqual({ enabled: false })
+    expect(settingsMod.getBuiltinAutonomySettings).toHaveBeenCalledWith('orca')
+  })
+
+  it('teamChat:getAutonomySettings thiếu room → {ok:false, reason}', async () => {
+    const { registerTeamChatHandlers } = await import('./team-chat')
+    registerTeamChatHandlers({ userDataPath: '/tmp/u' })
+    expect(handlers.get('teamChat:getAutonomySettings')?.(undefined, undefined)).toEqual({
+      ok: false,
+      reason: expect.any(String)
+    })
+  })
+
+  it('teamChat:setAutonomySettings merge patch + trả {ok, settings}', async () => {
+    const { registerTeamChatHandlers } = await import('./team-chat')
+    const settingsMod = await import('../team-chat/builtin-autonomy-settings')
+    registerTeamChatHandlers({ userDataPath: '/tmp/u' })
+    const handler = handlers.get('teamChat:setAutonomySettings')
+    expect(handler).toBeTruthy()
+    const result = handler?.(undefined, {
+      room: 'orca',
+      patch: { enabled: true, maxConcurrent: 3 }
+    }) as { ok: boolean; settings: unknown }
+    expect(result.ok).toBe(true)
+    expect(result.settings).toEqual({ enabled: true })
+    expect(settingsMod.setBuiltinAutonomySettings).toHaveBeenCalledWith('orca', {
+      enabled: true,
+      maxConcurrent: 3
+    })
+  })
+
+  it('teamChat:setAutonomySettings thiếu room/patch → {ok:false, reason}', async () => {
+    const { registerTeamChatHandlers } = await import('./team-chat')
+    registerTeamChatHandlers({ userDataPath: '/tmp/u' })
+    expect(handlers.get('teamChat:setAutonomySettings')?.(undefined, { room: 'orca' })).toEqual({
+      ok: false,
+      reason: expect.any(String)
+    })
+    expect(handlers.get('teamChat:setAutonomySettings')?.(undefined, undefined)).toEqual({
+      ok: false,
+      reason: expect.any(String)
+    })
   })
 
   it('broadcastTeamChatTailChanged gửi teamChat:tail tới mọi window', async () => {
