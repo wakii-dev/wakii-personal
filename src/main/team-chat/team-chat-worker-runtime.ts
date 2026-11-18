@@ -13,7 +13,7 @@ import {
 } from './lib/team-db.mjs'
 import { appendLine } from './lib/bus.mjs'
 import { orcaBin, orcaCliEnv } from './lib/orca-cli-bin.mjs'
-import { readAutonomySettings } from './lib/autonomy-settings.mjs'
+import { readBuiltinAutonomySettings } from './builtin-autonomy-settings'
 import { loadAutonomySets, saveAutonomySets, freshWakeRooms } from './lib/autonomy-persist.mjs'
 import { createWake } from './lib/wake.mjs'
 import { maybePostSessionReport, buildSessionReport } from './lib/session-report.mjs'
@@ -245,7 +245,7 @@ export function createWorkerRuntime(deps: AutonomyWorkerDeps) {
   const { wakeCaptainFor, wakingRooms } = createWake(orcaShim, {
     resolveRoomWorktree,
     invalidateAliveCache,
-    readAutonomy: (room: string) => readAutonomySettings(hostShim, room),
+    readAutonomy: (room: string) => readBuiltinAutonomySettings(room),
     findCaptainPane: async (room: string) => {
       const entries = await captainEntries()
       const live = await livePanes()

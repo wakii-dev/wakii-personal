@@ -19,7 +19,10 @@ import {
   listTicketsByStates
 } from './lib/team-db.mjs'
 import { appendLine } from './lib/bus.mjs'
-import { readAutonomySettings, writeAutonomySettings } from './lib/autonomy-settings.mjs'
+import {
+  readBuiltinAutonomySettings,
+  setBuiltinAutonomySettings
+} from './builtin-autonomy-settings'
 import { autonomyPolicyText, ticketRoomMessage } from './lib/autonomy-captain.mjs'
 import { syncLinearTicketState } from './lib/linear-state.mjs'
 import { createAutonomyPoll } from './lib/autonomy-poll.mjs'
@@ -58,7 +61,6 @@ export function createPollSection(ctx: PollSectionCtx) {
   const {
     log,
     execCli,
-    hostShim,
     cronKvClaimSync,
     cronKvSet,
     wakeCaptainFor,
@@ -73,7 +75,7 @@ export function createPollSection(ctx: PollSectionCtx) {
   const { spawnHeadlessCaptain, autonomyCronLoop } = createCronSection(ctx)
 
   const autonomyPoll = createAutonomyPoll({
-    readSettings: (room: string) => readAutonomySettings(hostShim, room),
+    readSettings: (room: string) => readBuiltinAutonomySettings(room),
     intervalFor: async (room: string) => {
       try {
         const n = withTeamDbVal(
@@ -184,9 +186,10 @@ export function createPollSection(ctx: PollSectionCtx) {
     },
     claimRewake: (room: string, tickets: TeamDbRow[]) =>
       withTeamDbVal((db: TeamDb) => claimRewakeBatch(db, room, tickets), true),
-    writeSettings: (room: string, s: TeamDbRow) => writeAutonomySettings(hostShim, room, s),
+    writeSettings: async (room: string, s: TeamDbRow) =>
+      setBuiltinAutonomySettings(room, s as Record<string, unknown>),
     wake: async (room: string, tickets: TeamDbRow[]) => {
-      const s = await readAutonomySettings(hostShim, room)
+      const s = await readBuiltinAutonomySettings(room)
       const postPolicy = withTeamDbVal(
         (db: TeamDb) => claimRoomPolicyPosted(db, room),
         !autonomyPolicyPosted.has(room)

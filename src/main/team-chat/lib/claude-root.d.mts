@@ -8,3 +8,4 @@ export declare function resolveDbPath(
   home?: string
 ): string
 export declare function defaultDbPath(): string
+export declare function claudeRoot(): string

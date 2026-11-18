@@ -5,7 +5,12 @@
 //      → exactly one winner per claimSpawn / in-flight / respawn bucket
 //   3. cron-loop + watchdog + wake slot run from the builtin worker (mock bridge)
 import { cleanupTeamChatWorkerTestEnv } from './team-chat-worker-test-env'
-import { afterAll, describe, expect, it } from 'vitest'
+import {
+  builtinAutonomyKey,
+  migratePluginAutonomyToBuiltin,
+  setBuiltinAutonomySettings
+} from './builtin-autonomy-settings'
+import { afterAll, describe, expect, it, vi } from 'vitest'
 
 // Spam 🛑 18/11: suite này post qua appendLine (bus.mjs mkdir chatDir lúc
 // load) — phải đặt ORCA_APP_DATA + WAKII_CLAUDE_HOME TRƯỚC module eval,
@@ -237,12 +242,11 @@ describe('HOI-59 SF-3 builtin autonomy — cron + watchdog + wake slot', () => {
   it('cron spawn happy path từ builtin: claim + in-flight + runCaptain đúng 1 lần; tick kế không spawn lại', async () => {
     await seedRoom('cron1')
     await insertTicketRow('cron1', 11, 'HOI-11')
-    const bridge = fakeBridge({
-      'team.chat.autonomy.cron1': {
-        enabled: true,
-        taskSource: { kind: 'linear', projectId: 'p', stateIds: ['s1'] }
-      }
-    })
+    setBuiltinAutonomySettings('cron1', {
+      enabled: true,
+      taskSource: { kind: 'linear', projectId: 'p', stateIds: ['s1'] }
+    } as never)
+    const bridge = fakeBridge({})
     const spawnCalls: { room: string; id: number }[] = []
     const mod = await import('./team-chat-worker-autonomy')
     const worker = mod.createAutonomyWorker({
@@ -318,12 +322,11 @@ describe('HOI-59 SF-3 builtin autonomy — cron + watchdog + wake slot', () => {
     await seedRoom('orca')
     await seedRoom('beta')
     await insertTicketRow('beta', 13, 'HOI-13')
-    const bridge = fakeBridge({
-      'team.chat.autonomy.beta': {
-        enabled: true,
-        taskSource: { kind: 'linear', projectId: 'p', stateIds: ['s1'] }
-      }
-    })
+    setBuiltinAutonomySettings('beta', {
+      enabled: true,
+      taskSource: { kind: 'linear', projectId: 'p', stateIds: ['s1'] }
+    } as never)
+    const bridge = fakeBridge({})
     const called: string[] = []
     const mod = await import('./team-chat-worker-autonomy')
     const worker = mod.createAutonomyWorker({
@@ -439,5 +442,131 @@ describe('spam 🛑 off — dedupe bền qua kv builtin host', () => {
     ])
     expect(raw).toHaveLength(1)
     expect(JSON.parse(String(raw[0].value))).toMatchObject({ kind: 'off' })
+  })
+})
+
+// Bug 18/11 — 2 store settings lệch: panel đọc builtin store
+// `teamChat.builtin.autonomy.<room>` (SF-4) nhưng engine worker đọc plugin
+// storage `team.chat.autonomy.<room>` qua hostShim → panel unchecked mà
+// autonomy vẫn chạy. Về 1 store duy nhất: engine đọc builtin store + migrate
+// plugin→builtin 1 lần lúc worker start.
+describe('1 store settings — engine builtin đọc builtin store + migrate 1 lần', () => {
+  async function builtinKv(key: string): Promise<unknown> {
+    const teamDb = await import('./lib/team-db.mjs')
+    let v: unknown = null
+    teamDb.withTeamDb((db: TestDb) => {
+      const row = db.prepare('SELECT value FROM kv WHERE key = ?').get(key)
+      if (row) {
+        try {
+          v = JSON.parse(String(row.value))
+        } catch {
+          v = null
+        }
+      }
+    })
+    return v
+  }
+
+  async function clearMigrateFlag(): Promise<void> {
+    const teamDb = await import('./lib/team-db.mjs')
+    teamDb.withTeamDb((db: TestDb) => {
+      db.prepare('DELETE FROM kv WHERE key = ?').run('team.chat.autonomy.migrated')
+    })
+  }
+
+  it('(a) engine đọc builtin store: seed builtin enabled → pollTick fetch thật (plugin storage rỗng)', async () => {
+    await seedRoom('bstore')
+    setBuiltinAutonomySettings('bstore', {
+      enabled: true,
+      taskSource: { kind: 'linear', projectId: 'proj-b', stateIds: ['s1'] }
+    } as never)
+    let fetched = 0
+    const { worker } = await makeWorker(
+      {},
+      {
+        fetchIssues: async () => {
+          fetched++
+          return []
+        }
+      }
+    )
+    await worker.autonomyPoll.pollTick(new Set(['bstore']), { force: true })
+    expect(fetched).toBe(1)
+  })
+
+  it('(c) enabled=false trong builtin store → poll skip room (dù plugin storage vẫn enabled=true)', async () => {
+    await seedRoom('boff')
+    setBuiltinAutonomySettings('boff', {
+      enabled: false,
+      taskSource: { kind: 'linear', projectId: 'proj-b', stateIds: ['s1'] }
+    } as never)
+    let fetched = 0
+    const { worker } = await makeWorker(
+      {
+        'team.chat.autonomy.boff': {
+          enabled: true,
+          taskSource: { kind: 'linear', projectId: 'p', stateIds: ['s1'] }
+        }
+      },
+      {
+        fetchIssues: async () => {
+          fetched++
+          return []
+        }
+      }
+    )
+    await worker.autonomyPoll.pollTick(new Set(['boff']), { force: true })
+    expect(fetched).toBe(0)
+  })
+
+  it('(b) migrate plugin→builtin 1 lần: copy đúng settings CEO; flag kv chặn re-run', async () => {
+    await clearMigrateFlag()
+    await seedRoom('orcamig')
+    const pluginSettings = {
+      enabled: true,
+      taskSource: { kind: 'linear', projectId: 'proj-orca', stateIds: ['s1', 's2'] },
+      maxConcurrent: 3
+    }
+    const store = new Map([['team.chat.autonomy.orcamig', pluginSettings]])
+    const host = {
+      call: async (method: string, params: unknown) => {
+        expect(method).toBe('storage.get')
+        const { key } = params as { key: string }
+        return store.has(key) ? { value: store.get(key) } : { value: null }
+      }
+    }
+    const copied = await migratePluginAutonomyToBuiltin(host)
+    expect(copied).toBe(1)
+    expect(await builtinKv(builtinAutonomyKey('orcamig'))).toMatchObject({
+      enabled: true,
+      maxConcurrent: 3,
+      taskSource: { projectId: 'proj-orca', stateIds: ['s1', 's2'] }
+    })
+    // re-run: flag đã đặt → không copy lại dù plugin đổi
+    store.set('team.chat.autonomy.orcamig', { enabled: false })
+    expect(await migratePluginAutonomyToBuiltin(host)).toBe(0)
+    expect(await builtinKv(builtinAutonomyKey('orcamig'))).toMatchObject({ enabled: true })
+    expect(await builtinKv('team.chat.autonomy.migrated')).not.toBeNull()
+  })
+
+  it('worker start tự migrate: createAutonomyWorker copy plugin storage sang builtin store', async () => {
+    await clearMigrateFlag()
+    await seedRoom('migauto')
+    const bridge = fakeBridge({
+      'team.chat.autonomy.migauto': {
+        enabled: true,
+        taskSource: { kind: 'linear', projectId: 'p', stateIds: ['x'] }
+      }
+    })
+    const mod = await import('./team-chat-worker-autonomy')
+    mod.createAutonomyWorker({
+      bridge,
+      log: noopLog,
+      notify: noopNotify,
+      cliRun: noopCliRun
+    })
+    await vi.waitFor(async () => {
+      expect(await builtinKv(builtinAutonomyKey('migauto'))).not.toBeNull()
+    })
   })
 })

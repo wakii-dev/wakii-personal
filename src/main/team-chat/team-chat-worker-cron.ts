@@ -17,7 +17,7 @@ import {
   clearInFlightIfOwner
 } from './lib/autonomy-cron-loop.mjs'
 import { orcaCliEnv } from './lib/orca-cli-bin.mjs'
-import { readAutonomySettings } from './lib/autonomy-settings.mjs'
+import { readBuiltinAutonomySettings } from './builtin-autonomy-settings'
 import type { AutonomyWorkerDeps, TeamDbRow, TeamDb } from './team-chat-worker-autonomy-shared'
 
 type CronSectionCtx = {
@@ -132,7 +132,7 @@ export function createCronSection(ctx: CronSectionCtx) {
   // Cron loop must exist before poll's onIngest references it at runtime.
   const autonomyCronLoop = createAutonomyCronLoop({
     decideTick: ctx.decideTick || undefined,
-    readSettings: (room: string) => readAutonomySettings(ctx.hostShim, room),
+    readSettings: (room: string) => readBuiltinAutonomySettings(room),
     readTickets: (room: string) =>
       withTeamDbVal(
         (db: TeamDb) =>

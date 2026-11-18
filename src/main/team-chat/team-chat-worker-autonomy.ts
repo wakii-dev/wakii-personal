@@ -23,11 +23,16 @@ import { createWorkerRuntime } from './team-chat-worker-runtime'
 import { createPrSection } from './team-chat-worker-pr'
 import { createWatchdogSection } from './team-chat-worker-watchdog'
 import { createPollSection } from './team-chat-worker-poll'
+import { migratePluginAutonomyToBuiltin } from './builtin-autonomy-settings'
 
 export type { AutonomyCliRun, AutonomyWorkerDeps } from './team-chat-worker-autonomy-shared'
 
 export function createAutonomyWorker(deps: AutonomyWorkerDeps) {
   const rt = createWorkerRuntime(deps)
+  // Bug 18/11 — migrate 1 lần plugin storage → builtin store lúc worker start
+  // (flag kv team.chat.autonomy.migrated chống re-run); host chết thì lần
+  // start kế thử lại. Fire-and-forget, không chặn tick đầu.
+  void migratePluginAutonomyToBuiltin(rt.hostShim).catch(() => {})
   const {
     log,
     notify,
