@@ -51,15 +51,18 @@ export function RoomSelectHeader({
   )
 }
 
-/** Hàng tab section + room-status captain (🧑 giữ ml-auto bên phải). */
+/** Hàng tab section + room-status captain (🧑 giữ ml-auto bên phải) + countdown
+ *  autonomy ON (CEO 19/11 — cạnh phải, kề 🧑 room-status; OFF/null → ẩn). */
 export function SectionTabs({
   section,
   onSection,
-  roomStatus
+  roomStatus,
+  autonomyCountdown
 }: {
   section: 'chat' | 'autonomy' | 'tickets' | 'mission' | 'settings'
   onSection: (section: 'chat' | 'autonomy' | 'tickets' | 'mission' | 'settings') => void
   roomStatus: Record<string, unknown> | null
+  autonomyCountdown?: string | null
 }): React.JSX.Element {
   const t = useTranslate()
   return (
@@ -90,6 +93,15 @@ export function SectionTabs({
           {displayNameOf(String(roomStatus.captain))}
         </span>
       )}
+      {autonomyCountdown ? (
+        <span
+          className="ml-auto inline-flex items-center gap-1 text-[11px] tabular-nums text-muted-foreground"
+          data-testid="team-chat-autonomy-countdown"
+          title="Autonomy poll tick kế (≤7')"
+        >
+          ⏱ {autonomyCountdown}
+        </span>
+      ) : null}
     </div>
   )
 }

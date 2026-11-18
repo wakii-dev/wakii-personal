@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import type {
   TeamChatAutonomySettings,
+  TeamChatLinearCatalog,
   TeamChatProviders
 } from '../../../../../preload/api/team-chat-api'
 import { AutonomyForm, draftFromSettings, draftToPatch, type AutonomyDraft } from './autonomy-form'
@@ -18,6 +19,7 @@ export function SettingsDrawer({ room }: SettingsDrawerProps): React.JSX.Element
   const [settings, setSettings] = useState<TeamChatAutonomySettings | null>(null)
   const [draft, setDraft] = useState<AutonomyDraft | null>(null)
   const [providers, setProviders] = useState<TeamChatProviders | null>(null)
+  const [catalog, setCatalog] = useState<TeamChatLinearCatalog | null>(null)
   const [dirty, setDirty] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -58,6 +60,26 @@ export function SettingsDrawer({ room }: SettingsDrawerProps): React.JSX.Element
     setSaved(false)
     void load()
   }, [room, load])
+
+  // Catalog select UUID (fix CEO 19/11): không catalog → projectId rơi về text
+  // input thô, CEO gõ NAME 'wakii-ade' → engine không match UUID. Fetch 1 lần
+  // mount (cache 30' main-side), lỗi → null giữ text input fallback.
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      try {
+        const res = await window.api.teamChat.getLinearCatalog?.()
+        if (!cancelled && res?.ok && res.catalog) {
+          setCatalog(res.catalog)
+        }
+      } catch {
+        /* catalog fail — giữ text input fallback */
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const save = useCallback(async (): Promise<void> => {
     if (!draft) {
@@ -101,7 +123,8 @@ export function SettingsDrawer({ room }: SettingsDrawerProps): React.JSX.Element
           type="checkbox"
           checked={settings.enabled}
           onChange={(e) => {
-            setDraft((d) => (d ? { ...d } : d))
+            // Sync draft.enabled ngay — Lưu kế tiếp không revert checkbox.
+            setDraft((d) => (d ? { ...d, enabled: e.target.checked } : d))
             void (async () => {
               await window.api.teamChat.setAutonomySettings({
                 room,
@@ -124,6 +147,7 @@ export function SettingsDrawer({ room }: SettingsDrawerProps): React.JSX.Element
           setSaved(false)
         }}
         providers={providers ?? undefined}
+        catalog={catalog}
       />
       <div className="flex items-center justify-between">
         <span className="opacity-70">

@@ -106,6 +106,8 @@ export function AutonomyPanel({ room }: AutonomyPanelProps): React.JSX.Element {
         setDraft(draftFromSettings(res.settings))
         setDirty(false)
         setError(null)
+        // Fix CEO 19/11 — hint MỌI trường hợp: Lưu thành công phải báo, không
+        // phân biệt enabled (im lặng = CEO nghĩ hỏng).
         if (res.settings.enabled) {
           enabledAtRef.current = Date.now()
           setSavedHint(
@@ -116,7 +118,12 @@ export function AutonomyPanel({ room }: AutonomyPanelProps): React.JSX.Element {
           )
         } else {
           enabledAtRef.current = null
-          setSavedHint(null)
+          setSavedHint(
+            t(
+              'auto.components.right.sidebar.teamChat.autonomy.savedOff',
+              'Đã lưu — autonomy đang TẮT'
+            )
+          )
         }
         return true
       } catch {
@@ -130,23 +137,24 @@ export function AutonomyPanel({ room }: AutonomyPanelProps): React.JSX.Element {
   const onToggle = useCallback(
     (checked: boolean) => {
       setSavedHint(null)
-      if (checked) {
-        if (
-          !settings?.enabled &&
-          (!settings?.taskSource.projectId || !settings?.taskSource.stateIds.length)
-        ) {
-          setError(
-            t(
-              'auto.components.right.sidebar.teamChat.autonomy.needScope',
-              'Chưa có phạm vi — chọn project + states trước khi bật'
-            )
+      if (
+        checked &&
+        !settings?.enabled &&
+        (!settings?.taskSource.projectId || !settings?.taskSource.stateIds.length)
+      ) {
+        setError(
+          t(
+            'auto.components.right.sidebar.teamChat.autonomy.needScope',
+            'Chưa có phạm vi — chọn project + states trước khi bật'
           )
-          return
-        }
-        void save({ enabled: true })
-      } else {
-        void save({ enabled: false })
+        )
+        return // draft không sync — checkbox không nằm lệch server
       }
+      // Sync draft TRƯỚC save shortcut: Lưu kế tiếp cũng mang enabled (1 nút
+      // lưu tất cả), không revert checkbox người dùng vừa tick.
+      setDraft((d) => (d ? { ...d, enabled: checked } : d))
+      setDirty(true)
+      void save({ enabled: checked })
     },
     [save, settings, t]
   )
@@ -182,7 +190,7 @@ export function AutonomyPanel({ room }: AutonomyPanelProps): React.JSX.Element {
         <label className="flex items-center gap-2">
           <input
             type="checkbox"
-            checked={settings.enabled}
+            checked={draft.enabled}
             onChange={(e) => onToggle(e.target.checked)}
             data-testid="autonomy-toggle"
           />

@@ -279,6 +279,49 @@ describe('AutonomyPanel', () => {
     expect(select.disabled).toBe(true)
     expect(textOf()).toContain('Linear credential')
   })
+
+  it('option project value = UUID (id), label = name — engine cần UUID không phải name', async () => {
+    getLinearCatalog.mockResolvedValue({ ok: true, catalog: catalog() })
+    await render(<AutonomyPanel room="orca" />)
+    const opt = container?.querySelector(
+      '[data-testid="autonomy-project-select"] option[value="proj-uuid"]'
+    ) as HTMLOptionElement
+    expect(opt).toBeTruthy()
+    expect(opt.textContent).toBe('Wakii')
+  })
+
+  it('Lưu khi enabled=false vẫn hiện hint Đã lưu — không im lặng kiểu hỏng', async () => {
+    getAutonomySettings.mockResolvedValue({
+      ok: true,
+      settings: settings({ projectId: '', stateIds: [] })
+    }) // enabled: false
+    getLinearCatalog.mockResolvedValue({ ok: true, catalog: catalog() })
+    await render(<AutonomyPanel room="orca" />)
+    click('autonomy-save')
+    await act(async () => {})
+    expect(setAutonomySettings).toHaveBeenCalled()
+    expect(textOf()).toContain('Đã lưu')
+  })
+
+  it('tick Autonomy + Lưu → patch mang enabled (1 nút lưu tất cả)', async () => {
+    getAutonomySettings.mockResolvedValue({
+      ok: true,
+      settings: { ...settings({ projectId: 'proj-uuid', stateIds: ['Todo'] }), enabled: true }
+    })
+    getLinearCatalog.mockResolvedValue({ ok: true, catalog: catalog() })
+    await render(<AutonomyPanel room="orca" />)
+    // untick rồi Lưu — patch phải mang enabled:false (không chỉ toggle shortcut)
+    click('autonomy-toggle')
+    await act(async () => {})
+    setAutonomySettings.mockClear()
+    click('autonomy-save')
+    await act(async () => {})
+    const call = setAutonomySettings.mock.calls[0][0] as {
+      patch: { enabled?: boolean; taskSource?: unknown }
+    }
+    expect(call.patch.enabled).toBe(false)
+    expect(call.patch.taskSource).toBeTruthy()
+  })
 })
 
 describe('TicketsView', () => {
@@ -342,6 +385,18 @@ describe('SettingsDrawer', () => {
     expect(textOf()).toContain('linear')
     expect(textOf()).toContain('claude')
     expect(textOf()).toContain('claude') // roomAgent orca=claude hiển thị
+  })
+
+  it('SettingsDrawer có catalog → projectId là select UUID, không phải text input thô', async () => {
+    getLinearCatalog.mockResolvedValue({ ok: true, catalog: catalog() })
+    await render(<SettingsDrawer room="orca" />)
+    const select = container?.querySelector(
+      '[data-testid="autonomy-project-select"]'
+    ) as HTMLSelectElement
+    expect(select).toBeTruthy()
+    expect(
+      container?.querySelector('[data-testid="autonomy-project-select"] option[value="proj-uuid"]')
+    ).toBeTruthy()
   })
 
   it('provider không availability → nhãn [not installed]', async () => {
@@ -426,5 +481,46 @@ describe('TeamChatPanel settings tab', () => {
     })
     expect(container?.querySelector('[data-testid="settings-drawer"]')).toBeNull()
     expect(container?.querySelector('textarea')).toBeTruthy()
+  })
+
+  it('tin system (poll/wake/RECEIPT/watchdog) render dòng meta nhỏ — không avatar node/chip to', async () => {
+    getTail.mockResolvedValue([
+      {
+        at: 1000,
+        from: 'system',
+        role: 'system',
+        channel: 'orca',
+        text: '🔄 poll: fetched 0 ticket (orca)'
+      }
+    ])
+    await renderPanel()
+    const sysLine = container?.querySelector('[data-testid="chat-msg-system-line"]')
+    expect(sysLine).toBeTruthy()
+    const sysText = container?.querySelector('[data-testid="chat-msg-system-text"]')
+    expect(sysText?.textContent).toContain('🔄 poll: fetched 0')
+    expect((sysText as HTMLElement | null)?.className).toContain('text-muted-foreground')
+    // không avatar node riêng cho tin system
+    expect(container?.querySelectorAll('[data-testid="msg-avatar"]').length).toBe(0)
+  })
+
+  it('autonomy ON → countdown MM:SS ở header tab row; OFF → ẩn', async () => {
+    const onSettings = {
+      enabled: true,
+      taskSource: { kind: 'linear', projectId: 'proj-1', stateIds: ['Todo'] },
+      maxConcurrent: 6,
+      lastSeenIssueAt: null,
+      stallMs: null
+    }
+    getAutonomySettings.mockResolvedValue({ ok: true, settings: onSettings })
+    getTail.mockResolvedValue([])
+    await renderPanel()
+    const cd = container?.querySelector('[data-testid="team-chat-autonomy-countdown"]')
+    expect(cd).toBeTruthy()
+    expect(cd?.textContent).toMatch(/\d{2}:\d{2}/)
+
+    // OFF → ẩn
+    getAutonomySettings.mockResolvedValue({ ok: true, settings: { ...onSettings, enabled: false } })
+    await renderPanel()
+    expect(container?.querySelector('[data-testid="team-chat-autonomy-countdown"]')).toBeNull()
   })
 })

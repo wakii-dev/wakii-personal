@@ -8,6 +8,7 @@ import type { TeamChatAutonomySettings } from '../../../../../preload/api/team-c
 export const TASK_SOURCE_KINDS = ['linear', 'jira', 'github-issues', 'github-projects'] as const
 
 export type AutonomyDraft = {
+  enabled: boolean
   kind: string
   projectId: string
   stateIdsRaw: string
@@ -16,6 +17,7 @@ export type AutonomyDraft = {
 
 export function draftFromSettings(settings: TeamChatAutonomySettings): AutonomyDraft {
   return {
+    enabled: settings.enabled,
     kind: settings.taskSource.kind,
     projectId: settings.taskSource.projectId,
     stateIdsRaw: settings.taskSource.stateIds.join(', '),
@@ -23,7 +25,8 @@ export function draftFromSettings(settings: TeamChatAutonomySettings): AutonomyD
   }
 }
 
-/** Whitelist kind + split stateIdsRaw + clamp maxConcurrent — parity autonomySettingsFromInputs. */
+/** Whitelist kind + split stateIdsRaw + clamp maxConcurrent — parity autonomySettingsFromInputs.
+ *  Fix CEO 19/11: draft mang enabled — Lưu 1 nút lưu TẤT CẢ (checkbox không lọt). */
 export function draftToPatch(
   draft: AutonomyDraft,
   extra: Partial<TeamChatAutonomySettings> = {}
@@ -35,6 +38,7 @@ export function draftToPatch(
     .filter(Boolean)
   const maxConcurrent = Math.min(6, Math.max(1, Math.round(draft.maxConcurrent) || 1))
   return {
+    enabled: draft.enabled,
     taskSource: { kind, projectId: draft.projectId.trim(), stateIds },
     maxConcurrent,
     ...extra
