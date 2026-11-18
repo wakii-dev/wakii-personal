@@ -1,18 +1,24 @@
 // HOI-59 SF-2 — builtin team-chat panel: rooms lane + messages + composer over teamChat:* IPC.
 // Reads the same plugin storage slots the panel.html plugin polls (shim two-way until SF-5).
-// Helpers/types sống ở room-utils.ts, MessageItem ở message-item.tsx (tách max-lines).
+// Helpers/types ở room-utils.ts, MessageItem ở message-item.tsx, pane widgets ở
+// chat-pane-widgets.tsx, older-page hook ở panel-hooks.ts (tách ≤300 dòng/mockup B).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAppStore } from '@/store'
-import { useTranslate } from '@/i18n/use-translate'
-import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import { AutonomyPanel } from './AutonomyPanel'
 import { MissionControl } from './MissionControl'
 import { SettingsDrawer } from './SettingsDrawer'
 import { TicketsView } from './TicketsView'
-import { MessageItem } from './message-item'
+import {
+  ChatComposer,
+  ChatMessageList,
+  RoomSelectHeader,
+  SearchBar,
+  SectionTabs,
+  WtCtaCard
+} from './chat-pane-widgets'
+import { useOlderPage, useRoomSearch } from './panel-hooks'
 import {
   channelOf,
-  filterRoomsForWorktree,
   matchWorktreeRoom,
   sameMessage,
   worktreeName,
@@ -28,7 +34,6 @@ type TeamChatPanelProps = {
 }
 
 export function TeamChatPanel({ isVisible = true }: TeamChatPanelProps): React.JSX.Element {
-  const t = useTranslate()
   const activeWorktreeId = useAppStore((s) => s.activeWorktreeId)
   const [rooms, setRooms] = useState<TeamChatRoom[]>([])
   const [messages, setMessages] = useState<TeamChatMessage[]>([])
@@ -136,54 +141,16 @@ export function TeamChatPanel({ isVisible = true }: TeamChatPanelProps): React.J
     stickRef.current = true
   }, [room])
 
-  /** Ask the worker for one older page; poll pageRes up to ~6 ticks (tick = 2s). */
-  const loadOlder = useCallback((): Promise<void> => {
-    const roomNow = roomRef.current
-    const landed = messagesRef.current.filter((m) => channelOf(m) === roomNow)
-    const all = [...olderRef.current, ...landed]
-    const oldest = all.length ? Math.min(...all.map((m) => m.at)) : Date.now()
-    const sig = `p${Date.now()}`
-    pageSigRef.current = sig
-    return window.api.teamChat
-      .pageReq({ sig, channel: roomNow, before: oldest })
-      .then(async () => {
-        for (let i = 0; i < 6; i++) {
-          await new Promise((resolve) => setTimeout(resolve, 1000))
-          const res = await window.api.teamChat.getPageRes({ sig }).catch((): null => null)
-          if (!res || res.req !== sig || pageSigRef.current !== sig) {
-            return
-          }
-          const parsed: TeamChatMessage[] = []
-          for (const line of res.lines ?? []) {
-            try {
-              if (typeof line === 'string') {
-                parsed.push(JSON.parse(line) as TeamChatMessage)
-              }
-            } catch {
-              // skip broken line
-            }
-          }
-          if (!parsed.length) {
-            setHasOlder(false)
-            return
-          }
-          setOlder((prev) => {
-            const seen = new Set(prev.map((m) => m.at))
-            const fresh: TeamChatMessage[] = []
-            for (const m of parsed) {
-              if (seen.has(m.at)) {
-                continue
-              }
-              seen.add(m.at)
-              fresh.push(m)
-            }
-            return [...fresh, ...prev].sort((a, b) => a.at - b.at)
-          })
-          return
-        }
-      })
-      .catch(() => {})
-  }, [])
+  const loadOlder = useOlderPage({
+    roomRef,
+    messagesRef,
+    olderRef,
+    pageSigRef,
+    setOlder,
+    setHasOlder
+  })
+  // SF-2b — room search: debounce 300ms → searchReq, poll searchRes (plugin HOI-54 parity).
+  useRoomSearch({ searchQ, roomRef, searchPendingRef, setSearchRows })
 
   const onChatScroll = useCallback((): void => {
     const el = scrollRef.current
@@ -199,39 +166,6 @@ export function TeamChatPanel({ isVisible = true }: TeamChatPanelProps): React.J
       })
     }
   }, [hasOlder, loadOlder])
-
-  // SF-2b — room search: debounce 300ms → searchReq, poll searchRes (plugin HOI-54 parity).
-  useEffect(() => {
-    const query = searchQ.trim()
-    if (!query) {
-      setSearchRows(null)
-      return
-    }
-    const timer = setTimeout(() => {
-      const sig = `s${Date.now()}`
-      searchPendingRef.current = true
-      void window.api.teamChat
-        .searchReq({ sig, channel: roomRef.current, query })
-        .then(async () => {
-          for (let i = 0; i < 6; i++) {
-            await new Promise((resolve) => setTimeout(resolve, 500))
-            const res = await window.api.teamChat.getSearchRes({ sig }).catch((): null => null)
-            if (!res || res.sig !== sig) {
-              continue
-            }
-            // room đổi giữa chừng — kết quả room cũ KHÔNG được lên màn (leak UI)
-            if (res.channel && res.channel !== roomRef.current) {
-              return
-            }
-            setSearchRows(res.rows ?? [])
-            searchPendingRef.current = false
-            return
-          }
-        })
-        .catch(() => {})
-    }, 300)
-    return () => clearTimeout(timer)
-  }, [searchQ])
 
   const onReply = useCallback((text: string): void => {
     void window.api.teamChat.send({ text, channel: roomRef.current }).catch(() => {})
@@ -328,157 +262,26 @@ export function TeamChatPanel({ isVisible = true }: TeamChatPanelProps): React.J
   // no room: show the create-room card next to general. Plugin host consumes the
   // roomCmd slot while the shim is two-way (builtin consumes it itself at SF-5).
   const showWtCta = Boolean(wtPath && rooms.length && !wtHit)
+  const mmLivePath = typeof roomStatus?.mindmap === 'string' ? roomStatus.mindmap : null
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden" data-testid="team-chat-panel">
-      <div className="flex items-center gap-2 border-b border-border px-3 py-2">
-        <span className="text-xs font-medium text-muted-foreground">
-          {t('auto.components.right.sidebar.teamChat.room', 'Room')}
-        </span>
-        <select
-          className="min-w-0 flex-1 rounded bg-background px-2 py-1 text-xs text-foreground"
-          value={room}
-          onChange={(event) => setRoom(event.target.value)}
-          aria-label={t('auto.components.right.sidebar.teamChat.room', 'Room')}
-        >
-          {filterRoomsForWorktree(rooms, wtPath).map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.id}
-            </option>
-          ))}
-          {!filterRoomsForWorktree(rooms, wtPath).some((r) => r.id === room) && (
-            <option value={room}>{room}</option>
-          )}
-        </select>
-      </div>
-      <div
-        className="flex items-center gap-1 border-b border-border px-3 py-1"
-        data-testid="team-chat-sections"
-      >
-        {(['chat', 'autonomy', 'tickets', 'mission', 'settings'] as const).map((key) => (
-          <button
-            key={key}
-            type="button"
-            className={`rounded px-2 py-0.5 text-[11px] ${
-              section === key
-                ? 'bg-accent text-accent-foreground'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-            onClick={() => setSection(key)}
-          >
-            {t(`auto.components.right.sidebar.teamChat.section.${key}`, key)}
-          </button>
-        ))}
-        {roomStatus && typeof roomStatus.captain === 'string' && (
-          <span className="ml-auto text-[11px] text-muted-foreground" data-testid="room-status">
-            👤 {roomStatus.captain}
-          </span>
-        )}
-      </div>
-      {showWtCta && section === 'chat' && (
-        <div
-          className="flex flex-col gap-2 border-b border-border px-3 py-3"
-          data-testid="wt-cta-card"
-        >
-          <p className="text-xs text-muted-foreground">
-            {t('auto.components.right.sidebar.teamChat.wtNoRoom', 'Worktree này chưa có room')}
-          </p>
-          <button
-            type="button"
-            className="rounded bg-accent px-3 py-1 text-xs text-accent-foreground"
-            onClick={onCreateRoom}
-          >
-            {t('auto.components.right.sidebar.teamChat.createRoom', 'Tạo room')}
-          </button>
-        </div>
-      )}
+      <RoomSelectHeader rooms={rooms} room={room} wtPath={wtPath} onRoomChange={setRoom} />
+      <SectionTabs section={section} onSection={setSection} roomStatus={roomStatus} />
+      {showWtCta && section === 'chat' && <WtCtaCard onCreateRoom={onCreateRoom} />}
       {section === 'chat' && (
         <>
-          <div className="flex items-center gap-2 border-b border-border px-3 py-1">
-            <input
-              type="text"
-              className="min-w-0 flex-1 rounded bg-background px-2 py-0.5 text-[11px] text-foreground"
-              value={searchQ}
-              placeholder={t('auto.components.right.sidebar.teamChat.search', 'Tìm trong room…')}
-              aria-label={t('auto.components.right.sidebar.teamChat.search', 'Tìm trong room…')}
-              data-testid="team-chat-search"
-              onChange={(event) => setSearchQ(event.target.value)}
-            />
-          </div>
-          {searchRows && (
-            <div
-              className="flex max-h-32 flex-col overflow-y-auto scrollbar-sleek border-b border-border px-3 py-1"
-              data-testid="search-results"
-            >
-              {searchRows.length ? (
-                searchRows.map((row) => (
-                  <div key={row.id} className="py-0.5 text-[11px] text-muted-foreground">
-                    <span className="mr-1">{row.sender}</span>
-                    <span className="text-foreground">{row.text}</span>
-                  </div>
-                ))
-              ) : (
-                <p className="text-[11px] text-muted-foreground">
-                  Không có tin khớp trong #{room}.
-                </p>
-              )}
-            </div>
-          )}
-          <div
-            ref={scrollRef}
-            className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto scrollbar-sleek px-3 py-2"
-            data-testid="chat-scroll"
+          <SearchBar searchQ={searchQ} onSearch={setSearchQ} searchRows={searchRows} room={room} />
+          <ChatMessageList
+            scrollRef={scrollRef}
             onScroll={onChatScroll}
-          >
-            {older.map((m, index) => (
-              <MessageItem
-                key={`o-${m.at}-${m.from}-${index}`}
-                message={m}
-                isPending={false}
-                mmLivePath={typeof roomStatus?.mindmap === 'string' ? roomStatus.mindmap : null}
-                onReply={onReply}
-              />
-            ))}
-            {visible.map((m, index) => (
-              <MessageItem
-                key={`${m.at}-${m.from}-${index}`}
-                message={m}
-                isPending={pending.includes(m)}
-                mmLivePath={typeof roomStatus?.mindmap === 'string' ? roomStatus.mindmap : null}
-                onReply={onReply}
-              />
-            ))}
-            {!visible.length && !older.length && (
-              <p className="text-xs text-muted-foreground">
-                {t('auto.components.right.sidebar.teamChat.empty', 'No messages yet')}
-              </p>
-            )}
-          </div>
-          <form onSubmit={onSubmit} className="flex items-end gap-2 border-t border-border p-2">
-            <textarea
-              className="max-h-32 min-h-8 flex-1 resize-none rounded bg-background px-2 py-1 text-xs text-foreground"
-              value={draft}
-              rows={1}
-              placeholder={t(
-                'auto.components.right.sidebar.teamChat.composerPlaceholder',
-                'Message'
-              )}
-              onChange={(event) => setDraft(event.target.value)}
-              onKeyDown={(event) => {
-                if (!isImeOwnedKeyboardEvent(event) && event.key === 'Enter' && !event.shiftKey) {
-                  event.preventDefault()
-                  ;(event.currentTarget.form as HTMLFormElement).requestSubmit()
-                }
-              }}
-            />
-            <button
-              type="submit"
-              className="rounded bg-accent px-3 py-1 text-xs text-accent-foreground disabled:opacity-50"
-              disabled={!draft.trim()}
-            >
-              {t('auto.components.right.sidebar.teamChat.send', 'Send')}
-            </button>
-          </form>
+            older={older}
+            visible={visible}
+            pending={pending}
+            mmLivePath={mmLivePath}
+            onReply={onReply}
+          />
+          <ChatComposer draft={draft} onDraft={setDraft} onSubmit={onSubmit} />
         </>
       )}
       {section === 'autonomy' && <AutonomyPanel room={room} />}

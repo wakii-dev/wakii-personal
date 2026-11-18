@@ -1,0 +1,239 @@
+// Presentational widgets của TeamChatPanel (move verbatim khi tách ≤300 dòng —
+// mockup B chỉ đổi skin MessageItem, các pane này giữ nguyên layout cũ).
+import { useTranslate } from '@/i18n/use-translate'
+import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
+import { MessageItem } from './message-item'
+import { filterRoomsForWorktree, type TeamChatMessage, type TeamChatRoom } from './room-utils'
+import type { TeamChatSearchRow } from '../../../../../preload/api/team-chat-api'
+
+const T_ROOT = 'auto.components.right.sidebar.teamChat'
+
+/** Header select room (parity lane lọc theo worktree). */
+export function RoomSelectHeader({
+  rooms,
+  room,
+  wtPath,
+  onRoomChange
+}: {
+  rooms: TeamChatRoom[]
+  room: string
+  wtPath: string | null
+  onRoomChange: (room: string) => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <div className="flex items-center gap-2 border-b border-border px-3 py-2">
+      <span className="text-xs font-medium text-muted-foreground">
+        {t(`${T_ROOT}.room`, 'Room')}
+      </span>
+      <select
+        className="min-w-0 flex-1 rounded bg-background px-2 py-1 text-xs text-foreground"
+        value={room}
+        onChange={(event) => onRoomChange(event.target.value)}
+        aria-label={t(`${T_ROOT}.room`, 'Room')}
+      >
+        {filterRoomsForWorktree(rooms, wtPath).map((r) => (
+          <option key={r.id} value={r.id}>
+            {r.id}
+          </option>
+        ))}
+        {!filterRoomsForWorktree(rooms, wtPath).some((r) => r.id === room) && (
+          <option value={room}>{room}</option>
+        )}
+      </select>
+    </div>
+  )
+}
+
+/** Hàng tab section + room-status captain (🧑 giữ ml-auto bên phải). */
+export function SectionTabs({
+  section,
+  onSection,
+  roomStatus
+}: {
+  section: 'chat' | 'autonomy' | 'tickets' | 'mission' | 'settings'
+  onSection: (section: 'chat' | 'autonomy' | 'tickets' | 'mission' | 'settings') => void
+  roomStatus: Record<string, unknown> | null
+}): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <div
+      className="flex items-center gap-1 border-b border-border px-3 py-1"
+      data-testid="team-chat-sections"
+    >
+      {(['chat', 'autonomy', 'tickets', 'mission', 'settings'] as const).map((key) => (
+        <button
+          key={key}
+          type="button"
+          className={`rounded px-2 py-0.5 text-[11px] ${
+            section === key
+              ? 'bg-accent text-accent-foreground'
+              : 'text-muted-foreground hover:text-foreground'
+          }`}
+          onClick={() => onSection(key)}
+        >
+          {t(`${T_ROOT}.section.${key}`, key)}
+        </button>
+      ))}
+      {roomStatus && typeof roomStatus.captain === 'string' && (
+        <span className="ml-auto text-[11px] text-muted-foreground" data-testid="room-status">
+          👤 {roomStatus.captain}
+        </span>
+      )}
+    </div>
+  )
+}
+
+/** Empty-state CTA — worktree focus chưa có room (plugin parity: panel.html:1037-1070). */
+export function WtCtaCard({ onCreateRoom }: { onCreateRoom: () => void }): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <div className="flex flex-col gap-2 border-b border-border px-3 py-3" data-testid="wt-cta-card">
+      <p className="text-xs text-muted-foreground">
+        {t(`${T_ROOT}.wtNoRoom`, 'Worktree này chưa có room')}
+      </p>
+      <button
+        type="button"
+        className="rounded bg-accent px-3 py-1 text-xs text-accent-foreground"
+        onClick={onCreateRoom}
+      >
+        {t(`${T_ROOT}.createRoom`, 'Tạo room')}
+      </button>
+    </div>
+  )
+}
+
+/** Search bar + dropdown kết quả (HOI-54 parity). */
+export function SearchBar({
+  searchQ,
+  onSearch,
+  searchRows,
+  room
+}: {
+  searchQ: string
+  onSearch: (q: string) => void
+  searchRows: TeamChatSearchRow[] | null
+  room: string
+}): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <>
+      <div className="flex items-center gap-2 border-b border-border px-3 py-1">
+        <input
+          type="text"
+          className="min-w-0 flex-1 rounded bg-background px-2 py-0.5 text-[11px] text-foreground"
+          value={searchQ}
+          placeholder={t(`${T_ROOT}.search`, 'Tìm trong room…')}
+          aria-label={t(`${T_ROOT}.search`, 'Tìm trong room…')}
+          data-testid="team-chat-search"
+          onChange={(event) => onSearch(event.target.value)}
+        />
+      </div>
+      {searchRows && (
+        <div
+          className="flex max-h-32 flex-col overflow-y-auto scrollbar-sleek border-b border-border px-3 py-1"
+          data-testid="search-results"
+        >
+          {searchRows.length ? (
+            searchRows.map((row) => (
+              <div key={row.id} className="py-0.5 text-[11px] text-muted-foreground">
+                <span className="mr-1">{row.sender}</span>
+                <span className="text-foreground">{row.text}</span>
+              </div>
+            ))
+          ) : (
+            <p className="text-[11px] text-muted-foreground">Không có tin khớp trong #{room}.</p>
+          )}
+        </div>
+      )}
+    </>
+  )
+}
+
+/** Danh sách tin feed/timeline (older prepend + live tail). */
+export function ChatMessageList({
+  scrollRef,
+  onScroll,
+  older,
+  visible,
+  pending,
+  mmLivePath,
+  onReply
+}: {
+  scrollRef: React.RefObject<HTMLDivElement | null>
+  onScroll: () => void
+  older: TeamChatMessage[]
+  visible: TeamChatMessage[]
+  pending: TeamChatMessage[]
+  mmLivePath: string | null
+  onReply: (text: string) => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <div
+      ref={scrollRef}
+      className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto scrollbar-sleek px-3 py-2"
+      data-testid="chat-scroll"
+      onScroll={onScroll}
+    >
+      {older.map((m, index) => (
+        <MessageItem
+          key={`o-${m.at}-${m.from}-${index}`}
+          message={m}
+          isPending={false}
+          mmLivePath={mmLivePath}
+          onReply={onReply}
+        />
+      ))}
+      {visible.map((m, index) => (
+        <MessageItem
+          key={`${m.at}-${m.from}-${index}`}
+          message={m}
+          isPending={pending.includes(m)}
+          mmLivePath={mmLivePath}
+          onReply={onReply}
+        />
+      ))}
+      {!visible.length && !older.length && (
+        <p className="text-xs text-muted-foreground">{t(`${T_ROOT}.empty`, 'No messages yet')}</p>
+      )}
+    </div>
+  )
+}
+
+/** Composer: textarea IME-guarded + nút send. */
+export function ChatComposer({
+  draft,
+  onDraft,
+  onSubmit
+}: {
+  draft: string
+  onDraft: (draft: string) => void
+  onSubmit: (event: React.FormEvent<HTMLFormElement>) => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <form onSubmit={onSubmit} className="flex items-end gap-2 border-t border-border p-2">
+      <textarea
+        className="max-h-32 min-h-8 flex-1 resize-none rounded bg-background px-2 py-1 text-xs text-foreground"
+        value={draft}
+        rows={1}
+        placeholder={t(`${T_ROOT}.composerPlaceholder`, 'Message')}
+        onChange={(event) => onDraft(event.target.value)}
+        onKeyDown={(event) => {
+          if (!isImeOwnedKeyboardEvent(event) && event.key === 'Enter' && !event.shiftKey) {
+            event.preventDefault()
+            ;(event.currentTarget.form as HTMLFormElement).requestSubmit()
+          }
+        }}
+      />
+      <button
+        type="submit"
+        className="rounded bg-accent px-3 py-1 text-xs text-accent-foreground disabled:opacity-50"
+        disabled={!draft.trim()}
+      >
+        {t(`${T_ROOT}.send`, 'Send')}
+      </button>
+    </form>
+  )
+}
