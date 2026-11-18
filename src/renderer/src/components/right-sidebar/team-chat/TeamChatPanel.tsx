@@ -2,9 +2,10 @@
 // Reads the same plugin storage slots the panel.html plugin polls (shim two-way until SF-5).
 // Helpers/types ở room-utils.ts, MessageItem ở message-item.tsx, pane widgets ở
 // chat-pane-widgets.tsx, older-page hook ở panel-hooks.ts (tách ≤300 dòng/mockup B).
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useAppStore } from '@/store'
 import { AutonomyPanel } from './AutonomyPanel'
+import { countdownText } from './autonomy-countdown'
 import { MissionControl } from './MissionControl'
 import { SettingsDrawer } from './SettingsDrawer'
 import { TicketsView } from './TicketsView'
@@ -141,6 +142,44 @@ export function TeamChatPanel({ isVisible = true }: TeamChatPanelProps): React.J
     stickRef.current = true
   }, [room])
 
+  // Countdown autonomy ở header tab row (CEO 19/11): enabled từ settings; mốc
+  // đếm = lúc thấy enabled (poll anchor thực nằm trong worker main, renderer
+  // không có — 07:00 rồi đếm xuống, cùng fallback AutonomyPanel dùng).
+  const [autonomyEnabled, setAutonomyEnabled] = useState(false)
+  const [enabledAt, setEnabledAt] = useState<number | null>(null)
+  const [nowTick, setNowTick] = useState(() => Date.now())
+  useEffect(() => {
+    let cancelled = false
+    void (window.api.teamChat.getAutonomySettings?.({ room }) ?? Promise.resolve(null))
+      .then((res) => {
+        if (!cancelled && res?.ok && res.settings) {
+          setAutonomyEnabled(res.settings.enabled === true)
+        }
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [room, messages])
+  useEffect(() => {
+    if (autonomyEnabled && enabledAt === null) {
+      setEnabledAt(Date.now())
+    }
+    if (!autonomyEnabled && enabledAt !== null) {
+      setEnabledAt(null)
+    }
+  }, [autonomyEnabled, enabledAt])
+  // Interval chỉ khi enabled — hằng 1s làm vitest fake-timers runAllTimers
+  // thấy infinite loop (tick không có điều kiện dừng).
+  useEffect(() => {
+    if (!autonomyEnabled) {
+      return
+    }
+    const timer = window.setInterval(() => setNowTick(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [autonomyEnabled])
+  const headerCountdown = autonomyEnabled ? countdownText(true, enabledAt, nowTick) : null
+
   const loadOlder = useOlderPage({
     roomRef,
     messagesRef,
@@ -152,11 +191,17 @@ export function TeamChatPanel({ isVisible = true }: TeamChatPanelProps): React.J
   // SF-2b — room search: debounce 300ms → searchReq, poll searchRes (plugin HOI-54 parity).
   useRoomSearch({ searchQ, roomRef, searchPendingRef, setSearchRows })
 
+  const olderLenRef = useRef(0)
+  const scrollMetricsRef = useRef({ sh: 0, st: 0 })
+
   const onChatScroll = useCallback((): void => {
     const el = scrollRef.current
     if (!el) {
       return
     }
+    // Capture metrics mỗi scroll của user — bù prepend cần st MỚI NHẤT, không
+    // phải st của render cuối (scroll không gây render).
+    scrollMetricsRef.current = { sh: el.scrollHeight, st: el.scrollTop }
     // Parity plugin (:1183): stick khi ở sát đáy; prepend Older giữ viewport.
     stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80
     if (el.scrollTop < 60 && hasOlder && !loadingOlderRef.current) {
@@ -166,6 +211,39 @@ export function TeamChatPanel({ isVisible = true }: TeamChatPanelProps): React.J
       })
     }
   }, [hasOlder, loadOlder])
+
+  // Remount tab chat (chat→tab khác→chat): stickRef stale=false + deps effect
+  // [visible.length, older.length, room] không re-run → list kẹt đỉnh (CEO 18/11:
+  // "nhấn qua lại giữa các tab thì scroll latest không hoạt động"). Vào lại chat =
+  // stick reset + neo đáy ngay.
+  useEffect(() => {
+    if (section !== 'chat') {
+      return
+    }
+    stickRef.current = true
+    const el = scrollRef.current
+    if (el) {
+      el.scrollTop = el.scrollHeight
+    }
+  }, [section])
+
+  // Prepend older giữ viewport: đo scrollHeight trước/sau commit, bù scrollTop
+  // đúng delta khi user đang cuộn lên (stick=false) — tin đang xem không trôi.
+  useLayoutEffect(() => {
+    const el = scrollRef.current
+    if (!el) {
+      return
+    }
+    const { sh, st } = scrollMetricsRef.current
+    if (older.length > olderLenRef.current && !stickRef.current) {
+      const delta = el.scrollHeight - sh
+      if (delta > 0) {
+        el.scrollTop = st + delta
+      }
+    }
+    olderLenRef.current = older.length
+    scrollMetricsRef.current = { sh: el.scrollHeight, st: el.scrollTop }
+  })
 
   const onReply = useCallback((text: string): void => {
     void window.api.teamChat.send({ text, channel: roomRef.current }).catch(() => {})
@@ -267,7 +345,12 @@ export function TeamChatPanel({ isVisible = true }: TeamChatPanelProps): React.J
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden" data-testid="team-chat-panel">
       <RoomSelectHeader rooms={rooms} room={room} wtPath={wtPath} onRoomChange={setRoom} />
-      <SectionTabs section={section} onSection={setSection} roomStatus={roomStatus} />
+      <SectionTabs
+        section={section}
+        onSection={setSection}
+        roomStatus={roomStatus}
+        autonomyCountdown={headerCountdown}
+      />
       {showWtCta && section === 'chat' && <WtCtaCard onCreateRoom={onCreateRoom} />}
       {section === 'chat' && (
         <>
