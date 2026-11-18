@@ -200,3 +200,91 @@ describe('seams chưa wire (host cũ) → không crash, hành vi cũ', () => {
     expect(posts.filter((p) => p.includes('🛑'))).toHaveLength(2)
   })
 })
+
+// CEO bật lại autonomy room orca (18/11: enabled:true, project/stateIds đủ)
+// nhưng cron loop không decideTick room — room đang NGỦ từ disband cũ (kv
+// cron.sleep.orca). Con đường wake duy nhất là bump respawn; settings bật lại
+// không ai clear sleep → decideTick không bao giờ chạy. Fix: settings
+// enabled:true cũng là con đường thức (throttle force 1 tick như bump).
+describe('settings bật lại khi room đang ngủ → cron phải thức', () => {
+  function sleepHarness({
+    enabled,
+    bumpAt = 0,
+    decide
+  }: {
+    enabled: boolean
+    bumpAt?: number
+    decide: () => { action: string; ticket?: unknown }
+  }) {
+    let t = T0
+    const sleepAt = T0 + 60_000 // disband cũ ghi mốc sleep
+    let sleepCleared = false
+    const posts: string[] = []
+    let spawns = 0
+    const loop = createAutonomyCronLoop({
+      decideTick: decide,
+      readSettings: async () => ({
+        enabled,
+        taskSource: enabled ? { projectId: 'p', stateIds: ['s'] } : {}
+      }),
+      readTickets: async () => [],
+      getEmpty: async () => 0,
+      setEmpty: async () => {},
+      claimSpawn: async () => true,
+      readInFlight: async () => null,
+      markInFlight: async () => {},
+      runCaptain: async () => {
+        spawns++
+      },
+      markBlocked: async () => {},
+      postRoom: async (_r, text) => {
+        posts.push(text)
+      },
+      clearCronState: async () => {},
+      readSleepAt: async () => (sleepCleared ? 0 : sleepAt),
+      markCronSleep: async () => {},
+      clearSleep: async () => {
+        sleepCleared = true
+      },
+      readRespawnBumpAt: async () => bumpAt,
+      log: () => {},
+      now: () => t,
+      cronIntervalMs: 7 * 60_000
+    })
+    return {
+      loop,
+      posts,
+      spawns: () => spawns,
+      sleepCleared: () => sleepCleared,
+      advance: (ms: number) => {
+        t += ms
+      }
+    }
+  }
+
+  it('room ngủ + settings enabled:true (bump cũ hơn sleep) → thức, decide lại, clearSleep', async () => {
+    const h = sleepHarness({
+      enabled: true,
+      bumpAt: T0, // bump cũ hơn mốc sleep — con đường bump không thức
+      decide: () => ({ action: 'spawn', ticket: { id: 1, identifier: 'X-1', updated_at: 1 } })
+    })
+    const out = await h.loop.cronTick('orca')
+    expect(out.action).toBe('spawn')
+    expect(h.spawns()).toBe(1)
+    expect(h.sleepCleared()).toBe(true)
+    // tick kế: sleep đã clear → đi throttle 7' như room thường
+    const out2 = await h.loop.cronTick('orca')
+    expect(out2.action).toBe('throttled')
+  })
+
+  it('room ngủ + settings vẫn disabled → ngủ tiếp (không thức oan)', async () => {
+    const h = sleepHarness({
+      enabled: false,
+      decide: () => ({ action: 'spawn', ticket: { id: 1, identifier: 'X-1', updated_at: 1 } })
+    })
+    const out = await h.loop.cronTick('orca')
+    expect(out.action).toBe('sleep')
+    expect(h.spawns()).toBe(0)
+    expect(h.sleepCleared()).toBe(false)
+  })
+})

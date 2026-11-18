@@ -66,13 +66,18 @@ export function createAutonomyCronLoop({
   // Fix ngâm queue (CEO directive 15/11): force=true bỏ throttle 7' (ingest
   // ticket mới → tick NGAY) nhưng vẫn qua in-flight/claim guard ở nhánh spawn.
   const cronTick = async (room, { force = false } = {}) => {
-    // HOI-57 seam 2 — đang ngủ: chỉ thức khi bump respawn mới hơn mốc sleep
-    // (ticket ingest / tin owner) — chặn spam 🏖 lặp sau disband (clearCronState
-    // xoá kv counter → emptyCount về 0 → disband lại). force param OR force-wake.
+    // HOI-57 seam 2 — đang ngủ: thức khi bump respawn mới hơn mốc sleep (ticket
+    // ingest / tin owner) — chặn spam 🏖 lặp sau disband (clearCronState xoá kv
+    // counter → emptyCount về 0 → disband lại). force param OR force-wake.
+    // CEO 18/11: bật lại settings (enabled:true) cũng phải thức — disband cũ
+    // ghi sleep kv không ai clear, bump không xảy ra (poll chưa ingest) →
+    // decideTick không bao giờ chạy room dù enabled (đo kv orca-dev).
+    let settings = null
     const sleepAt = await readSleepAt(room)
     if (sleepAt) {
       const bumpAt = await readRespawnBumpAt(room)
-      if (bumpAt > sleepAt) {
+      settings = await readSettings(room)
+      if (bumpAt > sleepAt || Boolean(settings && settings.enabled)) {
         await clearSleep(room)
         force = true
         log(`room #${room} wake (respawn bump)`)
@@ -86,7 +91,9 @@ export function createAutonomyCronLoop({
     }
     lastRunAt.set(room, now())
 
-    const settings = await readSettings(room)
+    if (!settings) {
+      settings = await readSettings(room)
+    }
     const tickets = await readTickets(room)
     const emptyCount = await getEmpty(room)
     const decision = decideTick({ settings, tickets, emptyCount, maxEmpty, maxAttempts })
