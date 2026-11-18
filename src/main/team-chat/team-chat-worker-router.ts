@@ -28,6 +28,67 @@ export function setRouterCliRunner(runner: RouterCliRunner | null): void {
 
 type TailMsg = { at?: unknown; from?: unknown; role?: unknown; channel?: unknown; text?: unknown }
 
+// CEO 'hello' 19:48:37 18/11 — tin rơi giữa app cũ tắt & worker builtin start:
+// init captainSeenAt=Date.now() lúc worker load nuốt tin vĩnh viễn. Persist
+// mốc vào kv team-chat.db sau mỗi advance; worker mới restore mốc cũ (tick.ts)
+// → tin giữa 2 restart có at > mốc → route; tin đã route (≤ mốc) không lặp.
+// Key 'team.chat.captain.seenAt' né prefix xoá của clearCronState
+// ('team.chat.autonomy.cron.<room>.%') — sống qua mọi episode.
+export const CAPTAIN_SEEN_KEY = 'team.chat.captain.seenAt'
+
+/** Restore seam — 0 = chưa có kv (lần đầu → init Date.now() như cũ). */
+export function readCaptainSeenAt(): number {
+  try {
+    return withTeamDbVal(
+      (db) =>
+        Number(
+          (
+            db.prepare('SELECT value FROM kv WHERE key = ?').get(CAPTAIN_SEEN_KEY) as
+              | { value: unknown }
+              | undefined
+          )?.value
+        ) || 0,
+      0
+    )
+  } catch {
+    return 0
+  }
+}
+
+// Worker mới restore mốc cũ TRƯỚC route đầu tiên — thiếu bước này thì init
+// Date.now() (tick.ts) nuốt tin CEO rơi giữa app cũ tắt & worker start. Kv đã
+// persist sau mỗi advance → tin giữa 2 restart (kể cả window chết) có at lớn
+// hơn mốc cũ → route; tin đã route trước restart (≤ mốc) không lặp.
+export function restoreCaptainSeenAt(state: {
+  captainSeenAt: number
+  captainSeenRestored: boolean
+}): void {
+  if (state.captainSeenRestored) {
+    return
+  }
+  state.captainSeenRestored = true
+  const stored = readCaptainSeenAt()
+  if (stored > 0) {
+    state.captainSeenAt = stored // kv chưa có (lần đầu) → giữ Date.now() như cũ
+  }
+}
+
+/** Persist seam — best-effort, lỗi kv không được giết routing. */
+function persistCaptainSeenAt(at: number): void {
+  try {
+    withTeamDbVal((db) => {
+      db.prepare('INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (?, ?, ?)').run(
+        CAPTAIN_SEEN_KEY,
+        String(at),
+        Date.now()
+      )
+      return true
+    }, false)
+  } catch {
+    // swallow
+  }
+}
+
 /** Live captain pane: workers REG rows named 'captain' intersected with live terminals (plugin router.mjs:37-46 parity). */
 async function liveCaptainPane(room: string): Promise<string> {
   try {
@@ -80,6 +141,7 @@ export async function routeOwnerMessages(
     }
     if (m.from === 'captain') {
       state.captainSeenAt = m.at
+      persistCaptainSeenAt(m.at)
       continue
     }
     const text = String(m.text || '')
@@ -87,6 +149,7 @@ export async function routeOwnerMessages(
       continue
     }
     state.captainSeenAt = m.at
+    persistCaptainSeenAt(m.at)
     const room = String(m.channel || 'general')
     if (isKillSwitchMessage(text)) {
       await appendLine({

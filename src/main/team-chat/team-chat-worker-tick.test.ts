@@ -397,3 +397,85 @@ describe('builtin router — tin owner luôn ACK + forward khi captain sống', 
     router.setRouterCliRunner(null)
   })
 })
+
+// CEO 'hello' 19:48:37 18/11 rơi giữa app cũ tắt & worker builtin mới start —
+// routeOwnerMessages init captainSeenAt=Date.now() lúc worker load nuốt tin
+// vĩnh viễn. Fix: persist captainSeenAt vào kv team-chat.db sau mỗi lần
+// advance; worker mới restore mốc cũ → tin giữa 2 restart có at > mốc → route;
+// tin đã route trước restart (≤ mốc) không lặp.
+describe('captainSeenAt persist — restart giữa chừng vẫn route tin mới', () => {
+  it('route tin → kv seenAt persist; worker mới restore mốc cũ; tin giữa restart route 1 lần, tin đã route không lặp', async () => {
+    const { runTeamChatTick, createTeamChatTickState } = await importTick()
+    const teamDb = await import('./lib/team-db.mjs')
+    const router = await import('./team-chat-worker-router')
+    await seedRoom('seen1')
+    // liveCaptainPane đọc workers DB reg — seed captain pane sống (test khác
+    // phụ thuộc seed rò rỉ từ describe publishWorkers; tự chủ để không lệch -t)
+    teamDb.withTeamDb((db) => {
+      teamDb.upsertWorker(db, { pane: 'cap1', name: 'captain', room: 'seen1', worktree: '/wt/c' })
+    })
+    // C toàn DB message + mốc kv — tail là toàn cục, test trước để tin at > a1
+    // sẽ khiến state1 route hộ → kv cuối ≠ a1 → test lệch thứ tự chạy.
+    teamDb.withTeamDb((db) => {
+      db.prepare('DELETE FROM messages').run()
+      db.prepare('DELETE FROM kv WHERE key = ?').run('team.chat.captain.seenAt')
+    })
+    const sent: string[][] = []
+    router.setRouterCliRunner(async (args) => {
+      sent.push(args)
+      if (args[0] === 'terminal' && args[1] === 'list') {
+        return JSON.stringify({ result: { terminals: [{ handle: 'cap1' }] } })
+      }
+      return ''
+    })
+    const a1 = Date.now() - 10_000 // tin 1: worker cũ sống TRƯỚC tin này
+    teamDb.withTeamDb((db) => {
+      teamDb.insertMessage(db, {
+        room: 'seen1',
+        from: 'owner',
+        role: 'owner',
+        text: 'hello-1',
+        at: a1
+      })
+    })
+    // Worker cũ (start trước a1 → mốc a1-1000): route hello-1
+    const state1 = createTeamChatTickState()
+    state1.captainSeenAt = a1 - 1000
+    await runTeamChatTick(fakeBridge(), state1)
+    expect(sent.filter((a) => a.join(' ').includes('hello-1')).length).toBe(1)
+    // mốc persist kv === a1 (advance cuối của tick này)
+    const kvRow = teamDb.withTeamDbVal(
+      (db) =>
+        db.prepare('SELECT value FROM kv WHERE key = ?').get('team.chat.captain.seenAt') as
+          | { value: unknown }
+          | undefined,
+      undefined
+    )
+    expect(kvRow && Number(kvRow.value)).toBe(a1)
+    // CEO gửi tin 2 trong window chết — at SAU ACK của tick cũ (ACK cũng là tin
+    // captain trong DB và advance seenAt) nhưng TRƯỚC thời điểm worker mới
+    // load: init Date.now() của worker mới nuốt nó nếu KHÔNG restore kv.
+    await new Promise((r) => setTimeout(r, 5))
+    const a2 = Date.now()
+    teamDb.withTeamDb((db) => {
+      teamDb.insertMessage(db, {
+        room: 'seen1',
+        from: 'owner',
+        role: 'owner',
+        text: 'hello-2',
+        at: a2
+      })
+    })
+    sent.length = 0
+    // Worker mới: init Date.now() nuốt a2 nếu KHÔNG restore kv
+    const state2 = createTeamChatTickState()
+    await runTeamChatTick(fakeBridge(), state2)
+    expect(state2.captainSeenAt).toBe(a2)
+    expect(sent.filter((a) => a.join(' ').includes('hello-2')).length).toBe(1)
+    expect(sent.filter((a) => a.join(' ').includes('hello-1')).length).toBe(0)
+    // tick kế: seenAt đã qua a2 → không forward kép
+    await runTeamChatTick(fakeBridge(), state2)
+    expect(sent.filter((a) => a.join(' ').includes('hello-2')).length).toBe(1)
+    router.setRouterCliRunner(null)
+  })
+})

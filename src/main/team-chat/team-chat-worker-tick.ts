@@ -19,7 +19,8 @@ import {
   withTeamDbVal
 } from './lib/team-db.mjs'
 import type { TeamChatStorageBridge } from './team-chat-protocol'
-import { routeOwnerMessages } from './team-chat-worker-router'
+import { unwrapStoredValue } from './team-chat-worker-autonomy-shared'
+import { restoreCaptainSeenAt, routeOwnerMessages } from './team-chat-worker-router'
 import { buildRoomsList } from './team-chat-worker-rooms'
 import {
   buildRoomSet,
@@ -37,19 +38,6 @@ const OWNER_SEND_DUP_WINDOW_MS = 3000
 // không nhận log qua tham số) — dùng cho cảnh báo skip send room floating.
 let tickLog: (message: string) => void = () => {}
 
-/** Unwrap the plugin host's storage.get envelope: `{value: {value: data}}` or `{value: data}`. */
-function unwrapStoredValue(stored: unknown): unknown {
-  const outer = stored as { value?: { value?: unknown } | unknown } | null
-  if (!outer || typeof outer !== 'object') {
-    return undefined
-  }
-  const inner = outer.value
-  if (inner && typeof inner === 'object' && 'value' in (inner as Record<string, unknown>)) {
-    return (inner as { value?: unknown }).value
-  }
-  return inner
-}
-
 export type TeamChatTickState = {
   lastSendAt: number
   lastInsert: { room: string; from: string; text: string; at: number } | null
@@ -59,6 +47,9 @@ export type TeamChatTickState = {
   lastPageResSig: string
   lastSearchResSig: string
   captainSeenAt: number
+  // CEO 'hello' 19:48:37 18/11 — restore mốc captainSeenAt từ kv đúng 1 lần
+  // trước tick route đầu tiên (tin giữa 2 restart không bị init Date.now() nuốt).
+  captainSeenRestored: boolean
   publishers: ReturnType<typeof createTeamChatPublisherState>
 }
 
@@ -72,6 +63,7 @@ export function createTeamChatTickState(): TeamChatTickState {
     lastPageResSig: '',
     lastSearchResSig: '',
     captainSeenAt: Date.now(),
+    captainSeenRestored: false,
     publishers: createTeamChatPublisherState()
   }
 }
@@ -315,6 +307,7 @@ export async function runTeamChatTick(
   // captain sống — logic chỉ còn trong plugin main.mjs mà plugin tick không
   // chạy khi builtin flip SF-3 (port main.mjs:1899-1941).
   try {
+    restoreCaptainSeenAt(state)
     await routeOwnerMessages(readTailFromDb(), state)
   } catch {
     // swallow — chat là best-effort
