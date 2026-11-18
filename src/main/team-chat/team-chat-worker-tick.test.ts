@@ -2,6 +2,10 @@
 // The builtin worker tick must keep the plugin's slot contract identical:
 // send consume inserts to DB + clears the slot; tail/rooms publish plugin shapes.
 import { cleanupTeamChatWorkerTestEnv } from './team-chat-worker-test-env'
+// buildRoomSet/buildRoomsList: tick.ts xoá re-export compat (max-lines 300,
+// HOI-71) — test import thẳng module nguồn.
+import { buildRoomSet } from './team-chat-worker-publishers'
+import { buildRoomsList } from './team-chat-worker-rooms'
 import type { TeamChatStorageBridge } from './team-chat-protocol'
 import { afterAll, describe, expect, it } from 'vitest'
 import { rmSync } from 'node:fs'
@@ -204,7 +208,7 @@ describe('HOI-59 SF-1 builtin tick — slot shim contract', () => {
   })
 
   it('rooms list shape khớp plugin contract (id/status/feature/run/meta/msgs/lastAt, general ưu tiên)', async () => {
-    const { runTeamChatTick, createTeamChatTickState, buildRoomsList } = await importTick()
+    const { runTeamChatTick, createTeamChatTickState } = await importTick()
     const bridge = fakeBridge()
     await runTeamChatTick(bridge, createTeamChatTickState())
     const rooms = bridge.store.get('team.chat.rooms') as Record<string, unknown>[]
@@ -220,7 +224,6 @@ describe('HOI-59 SF-1 builtin tick — slot shim contract', () => {
   })
 
   it('deleted room không tạo tab; room đóng không vào list', async () => {
-    const { buildRoomsList } = await importTick().then((m) => m)
     const list = buildRoomsList(
       {
         general: { status: 'deleted' },
@@ -261,7 +264,6 @@ describe('HOI-59 SF-1 Phase-B publishers', () => {
   })
 
   it('buildRoomSet: DB rooms + tail channels, deleted room bị loại', async () => {
-    const { buildRoomSet } = await importTick()
     const tail = [
       JSON.stringify({ at: 1, channel: 'orca' }),
       JSON.stringify({ at: 2, channel: 'dead' })

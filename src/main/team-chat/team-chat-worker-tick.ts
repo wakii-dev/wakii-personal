@@ -9,7 +9,6 @@ import { normalizeChannel } from './lib/bus.mjs'
 import { chatDir } from './lib/claude-root.mjs'
 import { readOlderFromDb, readTailFromDb } from './lib/team-db-message-pages.mjs'
 import {
-  defaultDbPath,
   getRoomWorktree,
   insertMessage,
   loadRoomsDb,
@@ -21,6 +20,7 @@ import {
 import type { TeamChatStorageBridge } from './team-chat-protocol'
 import { unwrapStoredValue } from './team-chat-worker-autonomy-shared'
 import { consumeRoomCmd } from './team-chat-worker-room-cmd'
+import { maybeSnoozePush } from './team-chat-worker-snooze-section' // HOI-71 snooze push
 import { restoreCaptainSeenAt, routeOwnerMessages } from './team-chat-worker-router'
 import { buildRoomsList } from './team-chat-worker-rooms'
 import {
@@ -42,6 +42,8 @@ let tickLog: (message: string) => void = () => {}
 export type TeamChatTickState = {
   lastSendAt: number
   lastRoomCmdAt: number
+  // HOI-71 round 2 — mốc throttle snooze push (60s, như pending retry plugin).
+  lastSnoozePushAt: number
   lastInsert: { room: string; from: string; text: string; at: number } | null
   lastTailSig: string
   lastTailLen: number
@@ -59,6 +61,7 @@ export function createTeamChatTickState(): TeamChatTickState {
   return {
     lastSendAt: 0,
     lastRoomCmdAt: 0,
+    lastSnoozePushAt: 0,
     lastInsert: null,
     lastTailSig: '',
     lastTailLen: 0,
@@ -267,6 +270,8 @@ export async function runTeamChatTick(
   }
   // SF-5 — roomCmd slot (nút Tạo room vô hiệu, CEO 19/11): consume trước publishRooms.
   await consumeRoomCmd(bridge, state).catch(() => {})
+  // HOI-71 snooze push (plugin tick chết từ SF-3) — throttle 60s trong section.
+  await maybeSnoozePush(state, tickLog).catch(() => {})
   try {
     await consumePageReq(bridge, state)
   } catch {
@@ -299,12 +304,11 @@ export async function runTeamChatTick(
     } catch {
       tail = []
     }
-    const publisherState = state.publishers
     const roomSet = buildRoomSet(roomsReg, tail)
-    await publishCaptain(bridge, publisherState, roomSet)
-    await publishWorkers(bridge, publisherState)
-    await publishProjects(bridge, publisherState)
-    await publishRoomStatus(bridge, publisherState, roomSet, roomsReg, chatDir)
+    await publishCaptain(bridge, state.publishers, roomSet)
+    await publishWorkers(bridge, state.publishers)
+    await publishProjects(bridge, state.publishers)
+    await publishRoomStatus(bridge, state.publishers, roomSet, roomsReg, chatDir)
   } catch {
     // swallow — publishers are best-effort, never kill the tick
   }
@@ -318,9 +322,6 @@ export async function runTeamChatTick(
     // swallow — chat là best-effort
   }
 }
-
-export { buildRoomSet } from './team-chat-worker-publishers'
-export { buildRoomsList, type PanelRoomEntry } from './team-chat-worker-rooms'
 
 export function startTeamChatTickLoop(
   bridge: TeamChatStorageBridge,
@@ -347,5 +348,3 @@ export function startTeamChatTickLoop(
   void runTeamChatTick(bridge, state).catch(() => {})
   return timer
 }
-
-export { defaultDbPath }
