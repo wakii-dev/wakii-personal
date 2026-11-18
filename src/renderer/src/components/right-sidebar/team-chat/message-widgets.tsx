@@ -293,4 +293,45 @@ export function BugCloseButton({
   )
 }
 
+// ── HOI-60 — tin system widget theo prefix (base dòng meta nhỏ 9f4b77c58e0 giữ nguyên) ──
+/** Phân loại tin system: 🔄 poll → poll, ⚠/⚠️ → warning, 🤝/✅/🏖/🎟 → status, lạ → null. */
+export function systemWidgetKindOf(text: string): 'poll' | 'warning' | 'status' | null {
+  const t = String(text || '')
+  if (t.startsWith('🔄 poll')) {
+    return 'poll'
+  }
+  if (t.startsWith('⚠')) {
+    return 'warning'
+  }
+  if (t.startsWith('🤝') || t.startsWith('✅') || t.startsWith('🏖') || t.startsWith('🎟')) {
+    return 'status'
+  }
+  return null
+}
+
+/** Handle terminal term_… trong text (tin watchdog/stuck) — phục vụ nút Peek. */
+export function termHandleOf(text: string): string | null {
+  const m = String(text || '').match(/term_[A-Za-z0-9-]+/)
+  return m ? (m[0] ?? null) : null
+}
+
+/** Badge màu kind — palette data tái dùng MARKER_COLORS (không hex mới). */
+export function SystemBadge({ kind }: { kind: 'poll' | 'warning' | 'status' }): React.JSX.Element {
+  const mk =
+    kind === 'poll'
+      ? (MARKER_COLORS['k-plan'] ?? '#6fbfcf')
+      : kind === 'warning'
+        ? (MARKER_COLORS['k-blocked'] ?? '#e07a7a')
+        : (MARKER_COLORS['k-done'] ?? '#8fcf7a')
+  return (
+    <span
+      className="flex-none rounded-full border px-1.5 py-0 text-[9px] font-semibold uppercase tracking-[0.3px]"
+      style={{ color: mk, background: tintOf(mk, 0.13), borderColor: tintOf(mk, 0.3) }}
+      data-testid="chat-system-status-badge"
+    >
+      {kind}
+    </span>
+  )
+}
+
 export type { ReplyFn }

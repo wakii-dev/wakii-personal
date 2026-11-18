@@ -25,6 +25,9 @@ import {
   GalleryWidget,
   MarkerChip,
   PlanActions,
+  SystemBadge,
+  systemWidgetKindOf,
+  termHandleOf,
   tintOf
 } from './message-widgets'
 import { WorkerAvatar, avatarRoleOf } from './worker-avatar'
@@ -175,6 +178,11 @@ export function MessageItem({
   // bậc tin captain/worker/owner (CEO 18/11): 1 dòng muted, icon nhỏ đầu dòng,
   // không avatar node/chip nền to; chỉ nổi nhẹ border-l muted.
   if (isSystem) {
+    // HOI-60 — widget action theo prefix: poll → nút Poll now (ghi slot pollNow qua
+    // IPC, parity AutonomyPanel), warning + term_ → Peek copy handle (KHÔNG gọi CLI
+    // renderer), status → chỉ badge màu. Prefix lạ giữ nguyên dòng meta.
+    const sysKind = systemWidgetKindOf(message.text)
+    const sysTerm = sysKind === 'warning' ? termHandleOf(message.text) : null
     return (
       <div
         className="ml-[27px] flex items-center gap-1.5 border-l-2 border-border py-[3px] pl-2.5"
@@ -183,12 +191,41 @@ export function MessageItem({
         <span className="flex-none text-[10px] opacity-70" aria-hidden>
           ⚙️
         </span>
+        {sysKind && <SystemBadge kind={sysKind} />}
         <span
           className="min-w-0 flex-1 whitespace-pre-wrap break-words text-[11px] text-muted-foreground"
           data-testid="chat-msg-system-text"
         >
           {message.text}
         </span>
+        {sysKind === 'poll' && (
+          <button
+            type="button"
+            className="flex-none rounded-md border border-border px-2 py-0.5 text-[10.5px] text-foreground hover:bg-accent disabled:opacity-50"
+            disabled={acted === 'sys-poll'}
+            data-testid="chat-system-poll-now"
+            onClick={() => {
+              setActed('sys-poll')
+              void window.api?.teamChat?.pollNow?.({ at: Date.now() })?.catch(() => undefined)
+            }}
+          >
+            {acted === 'sys-poll' ? '→ đã poll ✓' : 'Poll now'}
+          </button>
+        )}
+        {sysTerm && (
+          <button
+            type="button"
+            className="flex-none rounded-md border border-border px-2 py-0.5 text-[10.5px] text-foreground hover:bg-accent disabled:opacity-50"
+            disabled={acted === 'sys-peek'}
+            data-testid="chat-system-peek"
+            onClick={() => {
+              setActed('sys-peek')
+              void navigator.clipboard?.writeText(sysTerm)?.catch(() => undefined)
+            }}
+          >
+            {acted === 'sys-peek' ? '→ đã copy term ✓' : '🔍 Peek'}
+          </button>
+        )}
         <span className="flex-none text-[9.5px] text-muted-foreground opacity-60">
           {fmt(message.at)}
         </span>
