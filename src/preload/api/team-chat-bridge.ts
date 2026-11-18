@@ -9,6 +9,7 @@ export const teamChatApi = {
   getProjects: () => ipcRenderer.invoke('teamChat:getProjects'),
   roomCmd: (args) => ipcRenderer.invoke('teamChat:roomCmd', args),
   getRoomStatus: (args) => ipcRenderer.invoke('teamChat:getRoomStatus', args),
+  getWorkerProfile: (args) => ipcRenderer.invoke('teamChat:getWorkerProfile', args),
   pageReq: (args) => ipcRenderer.invoke('teamChat:pageReq', args),
   getPageRes: (args) => ipcRenderer.invoke('teamChat:getPageRes', args),
   searchReq: (args) => ipcRenderer.invoke('teamChat:searchReq', args),

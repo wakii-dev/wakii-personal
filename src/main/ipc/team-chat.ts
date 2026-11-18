@@ -8,6 +8,7 @@ import {
   getBuiltinAutonomySettings,
   setBuiltinAutonomySettings
 } from '../team-chat/builtin-autonomy-settings'
+import { aggregateWorkerProfile } from '../team-chat/lib/worker-profile.mjs'
 import { TEAM_CHAT_PLUGIN_ID } from '../team-chat/team-chat-protocol'
 import { withTeamDbVal, listTicketsHistory } from '../team-chat/lib/team-db.mjs'
 import {
@@ -59,6 +60,7 @@ export function registerTeamChatHandlers(options: TeamChatHandlersOptions): void
   ipcMain.removeHandler('teamChat:getProjects')
   ipcMain.removeHandler('teamChat:roomCmd')
   ipcMain.removeHandler('teamChat:getRoomStatus')
+  ipcMain.removeHandler('teamChat:getWorkerProfile')
   ipcMain.removeHandler('teamChat:pageReq')
   ipcMain.removeHandler('teamChat:getPageRes')
   ipcMain.removeHandler('teamChat:searchReq')
@@ -153,6 +155,16 @@ export function registerTeamChatHandlers(options: TeamChatHandlersOptions): void
       return null
     }
     return (all as Record<string, unknown>)[room] ?? null
+  })
+  // HOI-69 — worker profile: aggregate 4 số liệu hiệu suất từ team-chat.db.
+  ipcMain.handle('teamChat:getWorkerProfile', (_event, rawArgs?: unknown): unknown => {
+    const args = rawArgs as { room?: unknown; name?: unknown } | undefined
+    const room = typeof args?.room === 'string' ? args.room : ''
+    const name = typeof args?.name === 'string' ? args.name : ''
+    if (!room || !name) {
+      return null
+    }
+    return withTeamDbVal((db) => aggregateWorkerProfile(db, room, name), null)
   })
   // SF-2b — older-page + room search (plugin parity slots; worker consumes req, answers res).
   ipcMain.handle(

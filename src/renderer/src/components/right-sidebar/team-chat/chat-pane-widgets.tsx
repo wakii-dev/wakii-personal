@@ -59,12 +59,14 @@ export function SectionTabs({
   section,
   onSection,
   roomStatus,
-  autonomyCountdown
+  autonomyCountdown,
+  onNameClick
 }: {
   section: 'chat' | 'autonomy' | 'tickets' | 'mission' | 'settings'
   onSection: (section: 'chat' | 'autonomy' | 'tickets' | 'mission' | 'settings') => void
   roomStatus: Record<string, unknown> | null
   autonomyCountdown?: string | null
+  onNameClick?: (name: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
   return (
@@ -92,7 +94,15 @@ export function SectionTabs({
           data-testid="room-status"
         >
           <WorkerAvatar role={avatarRoleOf(String(roomStatus.captain), 'captain')} size={12} />
-          {displayNameOf(String(roomStatus.captain))}
+          {/* HOI-69 — click tên → popup profile hiệu suất worker */}
+          <button
+            type="button"
+            className="hover:text-foreground"
+            data-testid="room-status-name"
+            onClick={() => onNameClick?.(String(roomStatus.captain))}
+          >
+            {displayNameOf(String(roomStatus.captain))}
+          </button>
         </span>
       )}
       {autonomyCountdown ? (
