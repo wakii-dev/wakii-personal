@@ -53,7 +53,7 @@ import { registerSkillsHandlers } from '../skills'
 import { registerSkillDeleteIpcHandlers } from '../skill-delete/handlers'
 import { registerWorkspaceSpaceHandlers } from '../workspace-space/workspace-space'
 import { registerWorkspacePortHandlers } from '../workspace-ports'
-import { registerTeamChatHandlers, broadcastTeamChatTailChanged } from '../team-chat'
+import { registerTeamChatBuiltin } from './register-team-chat-builtin'
 import { registerLinkPreviewHandlers } from '../link-preview'
 import { registerLocalhostWorktreeLabelHandlers } from '../localhost-worktree-labels'
 import { registerAutomationHandlers } from '../automations'
@@ -257,14 +257,7 @@ export function registerCoreHandlers(
   registerEmulatorScrcpyKeyboardHandler()
   registerWorkspaceSpaceHandlers(store)
   registerWorkspacePortHandlers(store)
-  registerTeamChatHandlers({ userDataPath: app.getPath('userData') })
-  // HOI-59 SF-3 — builtin team-chat backend (tick + autonomy loop), gate
-  // ORCA_TEAM_CHAT_BUILTIN=1; worker unref'd, never keeps the app alive; kv
-  // claim keys shared with the plugin host prevent double-spawn during the
-  // transition window (plugin tick tự gate các consumer khi builtin=1).
-  // TODO(SF-3): startTeamChatBuiltinHost chưa tồn tại (SF-3 đang thi công) —
-  // tạm tắt để dev boot; SF-3 merge sẽ khôi phục call này.
-  // startTeamChatBuiltinHost(app.getPath('userData'), () => broadcastTeamChatTailChanged())
+  registerTeamChatBuiltin(() => app.getPath('userData'))
   registerLinkPreviewHandlers()
   registerLocalhostWorktreeLabelHandlers(store)
   registerFilesystemHandlers(store, commitMessageAgentEnv)

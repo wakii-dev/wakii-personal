@@ -43,9 +43,17 @@ function fakeBridge(seed: Record<string, unknown> = {}): {
   }
 }
 
+type TestDbRow = Record<string, unknown>
+type TestDbStatement = {
+  run: (...params: unknown[]) => { changes: number }
+  get: (...params: unknown[]) => TestDbRow | undefined
+  all: (...params: unknown[]) => TestDbRow[]
+}
+type TestDb = { prepare: (sql: string) => TestDbStatement }
+
 type TeamDbModule = {
-  withTeamDb: (fn: (db: any) => void) => void
-  upsertRoom: (db: any, r: { id: string; worktree?: string; status?: string }) => void
+  withTeamDb: (fn: (db: TestDb) => void) => void
+  upsertRoom: (db: TestDb, r: { id: string; worktree?: string; status?: string }) => void
 }
 
 async function seedRoom(id: string, worktree = '/tmp/wt'): Promise<void> {
@@ -55,9 +63,9 @@ async function seedRoom(id: string, worktree = '/tmp/wt'): Promise<void> {
   })
 }
 
-async function dbAll(sql: string, params: unknown[] = []): Promise<any[]> {
+async function dbAll(sql: string, params: unknown[] = []): Promise<TestDbRow[]> {
   const teamDb = await import('./lib/team-db.mjs')
-  let rows: any[] = []
+  let rows: TestDbRow[] = []
   teamDb.withTeamDb((db) => {
     rows = db.prepare(sql).all(...params)
   })
@@ -75,7 +83,18 @@ async function insertTicketRow(
   teamDb.withTeamDb((db) => {
     db.prepare(
       'INSERT INTO tickets (id, room, provider, issue_id, identifier, title, status, attempts, archived_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)'
-    ).run(id, room, 'linear', 'ISS-' + id, identifier, 'ticket ' + identifier, status, 0, Date.now(), updatedAt)
+    ).run(
+      id,
+      room,
+      'linear',
+      `ISS-${id}`,
+      identifier,
+      `ticket ${identifier}`,
+      status,
+      0,
+      Date.now(),
+      updatedAt
+    )
   })
 }
 
@@ -89,24 +108,28 @@ async function makePluginHostKv(): Promise<{
   return {
     kvGet: (key) =>
       new Promise((res) => {
-        teamDb.withTeamDb((db: any) => {
+        teamDb.withTeamDb((db: TestDb) => {
           const row = db.prepare('SELECT value FROM kv WHERE key = ?').get(key)
           res(row ? (row.value as string) : null)
         })
       }),
     kvSet: (key, val) =>
       new Promise((res) => {
-        teamDb.withTeamDb((db: any) => {
-          db.prepare('INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (?, ?, ?)')
-            .run(key, String(val), Date.now())
+        teamDb.withTeamDb((db: TestDb) => {
+          db.prepare('INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (?, ?, ?)').run(
+            key,
+            String(val),
+            Date.now()
+          )
           res()
         })
       }),
     kvClaim: (key) =>
       new Promise((res) => {
-        teamDb.withTeamDb((db: any) => {
+        teamDb.withTeamDb((db: TestDb) => {
           const claimed =
-            db.prepare('INSERT OR IGNORE INTO kv (key, value, updated_at) VALUES (?, ?, ?)')
+            db
+              .prepare('INSERT OR IGNORE INTO kv (key, value, updated_at) VALUES (?, ?, ?)')
               .run(key, '1', Date.now()).changes > 0
           res(claimed)
         })
@@ -143,54 +166,70 @@ describe('HOI-59 SF-3 builtin autonomy — kv claim 2-host guard', () => {
     const a = await plugin.kvClaim('team.chat.autonomy.cron.spawn.orca.7:12345')
     const b = await worker.kv.claimSpawn('orca', ticket)
     expect(a !== b).toBe(true)
-    const rows = await dbAll('SELECT key FROM kv WHERE key LIKE ?', ['team.chat.autonomy.cron.spawn.%'])
+    const rows = await dbAll('SELECT key FROM kv WHERE key LIKE ?', [
+      'team.chat.autonomy.cron.spawn.%'
+    ])
     expect(rows).toHaveLength(1)
     expect(rows[0].key).toBe('team.chat.autonomy.cron.spawn.orca.7:12345')
   })
 
-  it('in-flight 25\': host A markInFlight tươi → host B cronTick spawn bị chặn (busy in-flight)', async () => {
+  it("in-flight 25': host A markInFlight tươi → host B cronTick spawn bị chặn (busy in-flight)", async () => {
     await seedRoom('orca')
     await insertTicketRow('orca', 8, 'HOI-8')
     const plugin = await makePluginHostKv()
     await plugin.kvSet('team.chat.autonomy.cron.inflight.orca', Date.now())
-    const decideSpawn = () => ({ action: 'spawn', ticket: { id: 8, identifier: 'HOI-8', updated_at: 999 } })
-    let spawnCalls = 0
-    const { worker } = await makeWorker({}, {
-      decideTick: decideSpawn,
-      runCaptain: async () => {
-        spawnCalls++
-      }
+    const decideSpawn = () => ({
+      action: 'spawn',
+      ticket: { id: 8, identifier: 'HOI-8', updated_at: 999 }
     })
+    let spawnCalls = 0
+    const { worker } = await makeWorker(
+      {},
+      {
+        decideTick: decideSpawn,
+        runCaptain: async () => {
+          spawnCalls++
+        }
+      }
+    )
     const out = await worker.autonomyCronLoop.cronTick('orca', { force: true })
     expect(out.action).toBe('busy')
     expect((out as { reason?: string }).reason).toBe('in-flight')
     expect(spawnCalls).toBe(0)
   })
 
-  it('in-flight quá hạn 25\' → builtin được phép spawn (guard hết hạn)', async () => {
+  it("in-flight quá hạn 25' → builtin được phép spawn (guard hết hạn)", async () => {
     await seedRoom('orca')
     await insertTicketRow('orca', 9, 'HOI-9')
     const plugin = await makePluginHostKv()
     await plugin.kvSet('team.chat.autonomy.cron.inflight.orca', Date.now() - 26 * 60_000)
     let spawnCalls = 0
-    const { worker } = await makeWorker({}, {
-      decideTick: () => ({ action: 'spawn', ticket: { id: 9, identifier: 'HOI-9', updated_at: 999 } }),
-      runCaptain: async () => {
-        spawnCalls++
+    const { worker } = await makeWorker(
+      {},
+      {
+        decideTick: () => ({
+          action: 'spawn',
+          ticket: { id: 9, identifier: 'HOI-9', updated_at: 999 }
+        }),
+        runCaptain: async () => {
+          spawnCalls++
+        }
       }
-    })
+    )
     const out = await worker.autonomyCronLoop.cronTick('orca', { force: true })
     expect(out.action).toBe('spawn')
     expect(spawnCalls).toBe(1)
-    const rows = await dbAll('SELECT key FROM kv WHERE key = ?', ['team.chat.autonomy.cron.inflight.orca'])
+    const rows = await dbAll('SELECT key FROM kv WHERE key = ?', [
+      'team.chat.autonomy.cron.inflight.orca'
+    ])
     expect(rows).toHaveLength(1)
   })
 
-  it('respawn bucket 15\': host A claim captain.respawn.claim.<room>.<bucket> trước → builtin thua', async () => {
+  it("respawn bucket 15': host A claim captain.respawn.claim.<room>.<bucket> trước → builtin thua", async () => {
     await seedRoom('orca')
     const plugin = await makePluginHostKv()
-    const bucket = 'b' + Math.floor(Date.now() / 15 * 60_000)
-    const won = await plugin.kvClaim('captain.respawn.claim.orca.' + bucket)
+    const bucket = `b${Math.floor((Date.now() / 15) * 60_000)}`
+    const won = await plugin.kvClaim(`captain.respawn.claim.orca.${bucket}`)
     expect(won).toBe(true)
     const builtinWon = await workerKvClaimBucket('orca', bucket)
     expect(builtinWon).toBe(false)
@@ -198,7 +237,7 @@ describe('HOI-59 SF-3 builtin autonomy — kv claim 2-host guard', () => {
 
   async function workerKvClaimBucket(room: string, bucket: string): Promise<boolean> {
     const { worker } = await makeWorker()
-    return worker.kv.claim('captain.respawn.claim.' + room + '.' + bucket)
+    return worker.kv.claim(`captain.respawn.claim.${room}.${bucket}`)
   }
 })
 
@@ -207,18 +246,24 @@ describe('HOI-59 SF-3 builtin autonomy — cron + watchdog + wake slot', () => {
     await seedRoom('cron1')
     await insertTicketRow('cron1', 11, 'HOI-11')
     const bridge = fakeBridge({
-      'team.chat.autonomy.cron1': { enabled: true, taskSource: { kind: 'linear', projectId: 'p', stateIds: ['s1'] } }
+      'team.chat.autonomy.cron1': {
+        enabled: true,
+        taskSource: { kind: 'linear', projectId: 'p', stateIds: ['s1'] }
+      }
     })
-    const spawnCalls: Array<{ room: string; id: number }> = []
+    const spawnCalls: { room: string; id: number }[] = []
     const mod = await import('./team-chat-worker-autonomy')
     const worker = mod.createAutonomyWorker({
       bridge,
       log: noopLog,
       notify: noopNotify,
       cliRun: noopCliRun,
-      decideTick: () => ({ action: 'spawn', ticket: { id: 11, identifier: 'HOI-11', updated_at: 555 } }),
+      decideTick: () => ({
+        action: 'spawn',
+        ticket: { id: 11, identifier: 'HOI-11', updated_at: 555 }
+      }),
       runCaptain: async (room, ticket) => {
-        spawnCalls.push({ room, id: ticket.id })
+        spawnCalls.push({ room, id: ticket.id as number })
       }
     })
     const out1 = await worker.autonomyCronLoop.cronTick('cron1', { force: true })
@@ -227,7 +272,9 @@ describe('HOI-59 SF-3 builtin autonomy — cron + watchdog + wake slot', () => {
     const out2 = await worker.autonomyCronLoop.cronTick('cron1', { force: true })
     expect(out2.action).toBe('busy')
     expect(spawnCalls).toHaveLength(1)
-    const rows = await dbAll('SELECT key FROM kv WHERE key LIKE ? ORDER BY key', ['team.chat.autonomy.cron.%'])
+    const rows = await dbAll('SELECT key FROM kv WHERE key LIKE ? ORDER BY key', [
+      'team.chat.autonomy.cron.%'
+    ])
     const keys = rows.map((r) => r.key as string)
     expect(keys).toContain('team.chat.autonomy.cron.spawn.cron1.11:555')
     expect(keys).toContain('team.chat.autonomy.cron.inflight.cron1')
@@ -242,12 +289,16 @@ describe('HOI-59 SF-3 builtin autonomy — cron + watchdog + wake slot', () => {
       db.prepare(
         "INSERT INTO workers (pane, name, room, worktree, dispatch, hired_at, ended_at) VALUES ('term_cap1', 'captain', 'orca', '/tmp/wt', '', ?, NULL)"
       ).run(Date.now() - 60 * 60_000)
-      db.prepare("INSERT INTO messages (room, sender, role, payload, ts) VALUES ('orca', 'captain', 'captain', '{}', ?)").run(Date.now() - 60 * 60_000)
+      db.prepare(
+        "INSERT INTO messages (room, sender, role, payload, ts) VALUES ('orca', 'captain', 'captain', '{}', ?)"
+      ).run(Date.now() - 60 * 60_000)
     })
     const { worker } = await makeWorker()
     const out = await worker.watchdog.checkTick('orca')
     expect(out.warned).toBeGreaterThan(0)
-    const msgs = await dbAll("SELECT sender, role, payload FROM messages WHERE room = 'orca' AND payload LIKE '%⚠️%'")
+    const msgs = await dbAll(
+      "SELECT sender, role, payload FROM messages WHERE room = 'orca' AND payload LIKE '%⚠️%'"
+    )
     expect(msgs.length).toBeGreaterThan(0)
     // tick kế cùng bucket → không warn lần 2 (claim kv 15')
     const out2 = await worker.watchdog.checkTick('orca')
@@ -276,7 +327,10 @@ describe('HOI-59 SF-3 builtin autonomy — cron + watchdog + wake slot', () => {
     await seedRoom('beta')
     await insertTicketRow('beta', 13, 'HOI-13')
     const bridge = fakeBridge({
-      'team.chat.autonomy.beta': { enabled: true, taskSource: { kind: 'linear', projectId: 'p', stateIds: ['s1'] } }
+      'team.chat.autonomy.beta': {
+        enabled: true,
+        taskSource: { kind: 'linear', projectId: 'p', stateIds: ['s1'] }
+      }
     })
     const called: string[] = []
     const mod = await import('./team-chat-worker-autonomy')
@@ -293,5 +347,74 @@ describe('HOI-59 SF-3 builtin autonomy — cron + watchdog + wake slot', () => {
     })
     await worker.runTick()
     expect(called.length).toBeGreaterThan(0)
+  })
+})
+
+describe('HOI-20 seam pollNow — slot IPC ép poll thật (force)', () => {
+  it('slot pollNow at mới → consumePollNowSlot true + clear slot; at cũ/lặp → false', async () => {
+    const { worker: w1, bridge: b1 } = await makeWorker({
+      'team.chat.autonomy.pollNow': { at: 5555, room: 'orca' }
+    })
+    const w1Cast = w1 as { consumePollNowSlot: () => Promise<boolean> }
+    await expect(w1Cast.consumePollNowSlot()).resolves.toBe(true)
+    const cleared = b1.store.get('team.chat.autonomy.pollNow')
+    expect(cleared === null || cleared === undefined).toBe(true)
+    // cùng at lần 2 → đã tiêu, không force lại
+    b1.store.set('team.chat.autonomy.pollNow', { value: { at: 5555, room: 'orca' } })
+    await expect(w1Cast.consumePollNowSlot()).resolves.toBe(false)
+  })
+
+  it('runTick có slot pollNow mới → pollTick nhận signals.force=true', async () => {
+    await seedRoom('orca')
+    const bridge = fakeBridge({
+      'team.chat.autonomy.orca': {
+        enabled: true,
+        taskSource: { kind: 'linear', projectId: 'p', stateIds: ['s1'] }
+      },
+      'team.chat.autonomy.pollNow': { at: 7777, room: 'orca' }
+    })
+    const mod = await import('./team-chat-worker-autonomy')
+    const worker = mod.createAutonomyWorker({
+      bridge,
+      log: noopLog,
+      notify: noopNotify,
+      cliRun: noopCliRun
+    })
+    const seen: unknown[] = []
+    const poll = worker.autonomyPoll as { pollTick: (...args: unknown[]) => Promise<unknown> }
+    const origPoll = poll.pollTick.bind(poll)
+    poll.pollTick = async (...args: unknown[]) => {
+      seen.push(args[1])
+      return origPoll(...args)
+    }
+    await worker.runTick()
+    expect(seen.length).toBeGreaterThan(0)
+    expect((seen[0] as { force?: boolean }).force).toBe(true)
+  })
+
+  it('runTick không có slot pollNow → signals.force không true', async () => {
+    await seedRoom('beta')
+    const bridge = fakeBridge({
+      'team.chat.autonomy.beta': {
+        enabled: true,
+        taskSource: { kind: 'linear', projectId: 'p', stateIds: ['s1'] }
+      }
+    })
+    const mod = await import('./team-chat-worker-autonomy')
+    const worker = mod.createAutonomyWorker({
+      bridge,
+      log: noopLog,
+      notify: noopNotify,
+      cliRun: noopCliRun
+    })
+    const seen: unknown[] = []
+    const poll = worker.autonomyPoll as { pollTick: (...args: unknown[]) => Promise<unknown> }
+    const origPoll = poll.pollTick.bind(poll)
+    poll.pollTick = async (...args: unknown[]) => {
+      seen.push(args[1])
+      return origPoll(...args)
+    }
+    await worker.runTick()
+    expect((seen[0] as { force?: boolean } | undefined)?.force).not.toBe(true)
   })
 })
