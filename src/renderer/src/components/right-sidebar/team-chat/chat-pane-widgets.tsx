@@ -3,7 +3,13 @@
 import { useTranslate } from '@/i18n/use-translate'
 import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import { MessageItem } from './message-item'
-import { filterRoomsForWorktree, type TeamChatMessage, type TeamChatRoom } from './room-utils'
+import {
+  displayNameOf,
+  filterRoomsForWorktree,
+  type TeamChatMessage,
+  type TeamChatRoom
+} from './room-utils'
+import { WorkerAvatar, avatarRoleOf } from './worker-avatar'
 import type { TeamChatSearchRow } from '../../../../../preload/api/team-chat-api'
 
 const T_ROOT = 'auto.components.right.sidebar.teamChat'
@@ -76,8 +82,12 @@ export function SectionTabs({
         </button>
       ))}
       {roomStatus && typeof roomStatus.captain === 'string' && (
-        <span className="ml-auto text-[11px] text-muted-foreground" data-testid="room-status">
-          👤 {roomStatus.captain}
+        <span
+          className="ml-auto inline-flex items-center gap-1 text-[11px] text-muted-foreground"
+          data-testid="room-status"
+        >
+          <WorkerAvatar role={avatarRoleOf(String(roomStatus.captain), 'captain')} size={12} />
+          {displayNameOf(String(roomStatus.captain))}
         </span>
       )}
     </div>

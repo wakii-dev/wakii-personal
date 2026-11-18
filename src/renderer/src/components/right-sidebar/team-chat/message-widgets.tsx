@@ -235,6 +235,43 @@ export function PlanActions({
   )
 }
 
+/** Nút Chọn A/B/C cho [DESIGN] multi-hướng; chọn xong disable tất cả (local state). */
+export function DesignDirections({
+  directions,
+  picked,
+  onPick
+}: {
+  directions: { letter: string; label: string }[]
+  picked: string
+  onPick: (letter: string) => void
+}): React.JSX.Element {
+  return (
+    <div className="flex flex-wrap gap-1" data-testid="design-directions">
+      {directions.map((d) => (
+        <button
+          key={d.letter}
+          type="button"
+          className="rounded-md border border-border px-2 py-0.5 text-[10.5px] text-foreground hover:bg-accent disabled:opacity-50"
+          style={
+            picked === d.letter
+              ? {
+                  background: tintOf(DONE_COLOR, 0.18),
+                  borderColor: tintOf(DONE_COLOR, 0.5),
+                  color: DONE_COLOR
+                }
+              : undefined
+          }
+          disabled={Boolean(picked)}
+          data-testid={`design-pick-${d.letter}`}
+          onClick={() => onPick(d.letter)}
+        >
+          {picked === d.letter ? `→ đã chọn ${d.letter} ✓` : `Chọn ${d.letter}`}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 /** Nút đóng bug cho [BUG]. */
 export function BugCloseButton({
   acted,

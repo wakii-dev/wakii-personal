@@ -26,6 +26,11 @@ export type TeamChatProjects = {
   items?: { name: string; path: string }[]
 }
 
+/** Tên hiển thị VIẾT HOA CHỮ CÁI ĐẦU mỗi từ (weaver → Weaver) — display-only, không đổi data. */
+export function displayNameOf(name: string): string {
+  return String(name || '').replace(/\b\w/g, (c) => c.toUpperCase())
+}
+
 /** Last path segment of a `repo::/path/to/name` worktree key, else the key itself. */
 export function worktreeName(activeWorktreeId: string | null): string | null {
   if (!activeWorktreeId) {

@@ -3,12 +3,13 @@
 // Parsers ở message-parsers.tsx, skin marker/widget ở message-widgets.tsx. Palette màu
 // sender parity plugin panel.html (ruling 1/11 + 13/11); surface dùng tokens shadcn.
 import { useState } from 'react'
-import type { TeamChatMessage } from './room-utils'
+import { displayNameOf, type TeamChatMessage } from './room-utils'
 import {
   kindOf,
   mindmapPathOf,
   parseApproveMeta,
   parseAskForm,
+  parseDesignDirections,
   parseFormMeta,
   parseGalleryMeta,
   renderInline,
@@ -18,6 +19,7 @@ import {
   ApproveButton,
   AskFormWidget,
   BugCloseButton,
+  DesignDirections,
   FeedCard,
   FormWidget,
   GalleryWidget,
@@ -25,6 +27,7 @@ import {
   PlanActions,
   tintOf
 } from './message-widgets'
+import { WorkerAvatar, avatarRoleOf } from './worker-avatar'
 
 // ── Sender palette parity plugin panel.html:553-560, 627-663 ──
 // 3 lớp màu: roster → palette mặc định theo tên → hash. Builtin panel CHƯA có seam
@@ -91,23 +94,32 @@ function memberOf(m: TeamChatMessage): PanelMember {
   const f = String(m.from || '').toLowerCase()
   const d = DEFAULT_MEMBERS.find((x) => x.nm.toLowerCase() === f)
   if (d) {
-    return { av: d.av, nm: m.from, ti: d.ti, color: d.color }
+    return { av: d.av, nm: displayNameOf(m.from), ti: d.ti, color: d.color }
   }
   if (m.role === 'owner') {
-    return { av: '👑', nm: m.from, ti: ROLE_TITLE.owner ?? 'Wakii', color: OWNER_COLOR }
+    return {
+      av: '👑',
+      nm: displayNameOf(m.from),
+      ti: ROLE_TITLE.owner ?? 'Wakii',
+      color: OWNER_COLOR
+    }
   }
   if (m.role === 'captain') {
     return {
       av: '🧭',
-      nm: m.from,
+      nm: displayNameOf(m.from),
       ti: ROLE_TITLE.captain ?? 'Điều phối (PM)',
       color: DEFAULT_COLOR_BY_NAME.captain
     }
   }
   if (m.role === 'system') {
-    return { av: '⚙️', nm: m.from, ti: ROLE_TITLE.system ?? 'Hệ thống' }
+    return { av: '⚙️', nm: displayNameOf(m.from), ti: ROLE_TITLE.system ?? 'Hệ thống' }
   }
-  return { av: (f[0] || '?').toUpperCase(), nm: m.from, ti: ROLE_TITLE[m.role ?? ''] || 'Worker' }
+  return {
+    av: (f[0] || '?').toUpperCase(),
+    nm: displayNameOf(m.from),
+    ti: ROLE_TITLE[m.role ?? ''] || 'Worker'
+  }
 }
 
 /** Timestamp giờ:phút cạnh tên (parity panel.html fmt, :1031). */
@@ -143,6 +155,9 @@ export function MessageItem({
   const mmPath = marked?.kind === 'k-mindmap' ? (mmLivePath ?? mindmapPathOf(message.text)) : null
   const [picks, setPicks] = useState<Record<string, string>>({})
   const [acted, setActed] = useState('')
+  const designDirs = marked?.kind === 'k-design' ? parseDesignDirections(marked.rest) : null
+  const [designPicked, setDesignPicked] = useState('')
+  const avatarRole = avatarRoleOf(message.from, message.role)
   const planTag = marked ? PLAN_TAGS[marked.kind] : undefined
   const planPreview = (marked ? marked.rest : message.text)
     .replace(/^\[[A-Z]+\]\s*/, '')
@@ -158,7 +173,7 @@ export function MessageItem({
   const isSystem = message.role === 'system'
   const bodyText = (
     <span
-      className={`whitespace-pre-wrap break-words ${isSystem ? 'text-[11px] text-muted-foreground' : 'text-xs leading-normal text-foreground'}`}
+      className={`whitespace-pre-wrap break-words ${isSystem ? 'text-[11px] text-muted-foreground' : 'text-sm leading-normal text-foreground'}`}
     >
       {renderInline(body)}
     </span>
@@ -179,12 +194,12 @@ export function MessageItem({
         title={mem.nm + (mem.ti ? ` · ${mem.ti}` : '')}
         data-testid="msg-avatar"
       >
-        {mem.av}
+        {avatarRole ? <WorkerAvatar role={avatarRole} size={14} /> : mem.av}
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-[3px] pt-px">
         <div className="flex items-baseline gap-[5px]">
           <span className="text-[11px] font-semibold" style={{ color: wc }}>
-            {message.from}
+            {displayNameOf(message.from)}
             {isPending ? ' ·' : ''}
           </span>
           {mem.ti && mem.ti !== message.from && (
@@ -254,7 +269,7 @@ export function MessageItem({
             />
           </FeedCard>
         )}
-        {planTag && (
+        {planTag && !designDirs && (
           <PlanActions
             acted={acted}
             onAct={(act) => {
@@ -264,6 +279,16 @@ export function MessageItem({
                   ? `Duyệt ${planTag} ${message.from}: "${planPreview}" — Captain mở gate cho worker làm.`
                   : `Yêu cầu sửa ${planTag} ${message.from}: "${planPreview}" — nêu điều cần đổi.`
               )
+            }}
+          />
+        )}
+        {designDirs && (
+          <DesignDirections
+            directions={designDirs}
+            picked={designPicked}
+            onPick={(letter) => {
+              setDesignPicked(letter)
+              onReply(`Chọn hướng ${letter}`)
             }}
           />
         )}

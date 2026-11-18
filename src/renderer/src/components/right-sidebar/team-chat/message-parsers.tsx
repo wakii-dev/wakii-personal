@@ -109,6 +109,18 @@ export function parseAskForm(text: string): AskQuestion[] | null {
   return questions.some((x) => x.opts.length) ? questions : null
 }
 
+/** Hướng [DESIGN] đánh đầu dòng `A — mô tả` (2-6 hướng, CEO 18/11) → nút Chọn từng hướng. */
+export function parseDesignDirections(text: string): { letter: string; label: string }[] | null {
+  const dirs: { letter: string; label: string }[] = []
+  for (const line of String(text).split('\n')) {
+    const m = line.match(/^\s*([A-F])\s*—\s*(.+)$/)
+    if (m && !dirs.some((d) => d.letter === m[1])) {
+      dirs.push({ letter: m[1], label: m[2].trim() })
+    }
+  }
+  return dirs.length >= 2 && dirs.length <= 6 ? dirs : null
+}
+
 /** Chip 📄 path .wakii trong tin mindmap (panel.html:733-739). */
 export function mindmapPathOf(text: string): string | null {
   const fm = String(text).match(/^\s*📄\s*(\S+\.wakii)\s*$/m)

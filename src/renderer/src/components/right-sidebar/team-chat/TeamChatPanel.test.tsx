@@ -299,9 +299,9 @@ describe('TeamChatPanel', () => {
     await act(async () => {
       tailListener?.()
     })
-    expect(container?.querySelector('[data-testid="room-status"]')?.textContent).toContain(
-      'captain'
-    )
+    const status = container?.querySelector('[data-testid="room-status"]')
+    expect(status?.textContent).toContain('Captain')
+    expect(status?.querySelector('svg')).toBeTruthy()
   })
 
   // SF-2b — renderContent widgets (panel.html:716-1000 parity).
@@ -357,6 +357,79 @@ describe('TeamChatPanel', () => {
       text: 'Duyệt [PLAN] captain: "SF-2b port widgets" — Captain mở gate cho worker làm.',
       channel: 'general'
     })
+  })
+
+  it('[DESIGN] multi-hướng (A—/B—/C—) → nút Chọn từng hướng; click gửi "Chọn hướng X"; không Duyệt', async () => {
+    getTail.mockResolvedValue([
+      msg({
+        text: '[DESIGN] MessageItem redesign\nA — bubble hiện tại\nB — feed/timeline\nC — split pane'
+      })
+    ])
+    await renderPanel()
+    const dirs = container?.querySelector('[data-testid="design-directions"]')
+    expect(dirs).toBeTruthy()
+    const picks = Array.from(dirs?.querySelectorAll('button') ?? [])
+    expect(picks.length).toBe(3)
+    expect(container?.querySelector('[data-testid="plan-actions"]')).toBeNull()
+    const pickB = picks.find((b) => b.textContent === 'Chọn B') as HTMLButtonElement
+    await act(async () => {
+      pickB.dispatchEvent(new Event('click', { bubbles: true }))
+    })
+    expect(send).toHaveBeenCalledWith({ text: 'Chọn hướng B', channel: 'general' })
+    expect((pickB as HTMLButtonElement).disabled).toBe(true)
+    expect(pickB.textContent).toContain('đã chọn B')
+  })
+
+  it('[DESIGN] 1 hướng duy nhất (không dòng A—) → giữ nút Duyệt / Yêu cầu sửa', async () => {
+    getTail.mockResolvedValue([msg({ text: '[DESIGN] một hướng duy nhất' })])
+    await renderPanel()
+    expect(container?.querySelector('[data-testid="plan-actions"]')).toBeTruthy()
+    expect(container?.querySelector('[data-testid="design-directions"]')).toBeNull()
+  })
+
+  it('avatar SVG theo role + tên hiển thị capitalize (weaver → Weaver)', async () => {
+    getTail.mockResolvedValue([msg({ from: 'weaver', text: 'xin chào' })])
+    await renderPanel()
+    const svg = container?.querySelector('[data-testid="msg-avatar"] svg')
+    expect(svg).toBeTruthy()
+    expect(textOf()).toContain('Weaver')
+    expect(textOf()).not.toContain('weaver xin')
+  })
+
+  it('WorkerAvatar SVG từng role render ở size 16 + 24 (chuẩn icon CEO)', async () => {
+    const { WorkerAvatar } = await import('./worker-avatar')
+    const holder = document.createElement('div')
+    document.body.appendChild(holder)
+    const roles = [
+      'captain',
+      'weaver',
+      'smith',
+      'forge',
+      'mason',
+      'scout',
+      'warden',
+      'designer',
+      'stranger'
+    ]
+    await act(async () => {
+      createRoot(holder).render(
+        <>
+          {roles.map((r) => (
+            <span key={r} data-role={r}>
+              <WorkerAvatar role={r} size={16} />
+              <WorkerAvatar role={r} size={24} />
+            </span>
+          ))}
+        </>
+      )
+    })
+    for (const r of roles) {
+      const svgs = holder.querySelectorAll(`span[data-role="${r}"] svg`)
+      expect(svgs.length).toBe(2)
+      expect((svgs[0] as SVGElement).getAttribute('width')).toBe('16')
+      expect((svgs[1] as SVGElement).getAttribute('width')).toBe('24')
+      expect((svgs[0] as SVGElement).getAttribute('stroke-width')).toBe('1.75')
+    }
   })
 
   it('gallery + form meta widgets render (urls lọc http, option gửi "<ref> <opt>")', async () => {
@@ -586,17 +659,15 @@ describe('TeamChatPanel', () => {
     )
     expect(times).toContain(hm(1000))
     expect(times).toContain(hm(3_600_000 + 61_000))
-    // captain → màu lớp (b) palette mặc định #e07a7a → rgb(224,122,122)
+    // captain → màu lớp (b) palette mặc định #e07a7a → rgb(224,122,122); tên capitalize
     const names = Array.from(container?.querySelectorAll('[data-testid="chat-msg-row"] span') ?? [])
-    const captainName = names.find((el) => el.textContent?.startsWith('captain'))
+    const captainName = names.find((el) => el.textContent?.startsWith('Captain'))
     expect((captainName as HTMLElement | undefined)?.getAttribute('style')).toContain('#e07a7a')
-    // captain → role badge 'Điều phối (PM)'; worker lạ → badge 'Worker' + avatar chữ cái đầu
+    // captain → role badge 'Điều phối (PM)'; worker lạ → badge 'Worker'
     expect(textOf()).toContain('Điều phối (PM)')
     expect(textOf()).toContain('Worker')
-    const avatars = Array.from(container?.querySelectorAll('[data-testid="msg-avatar"]') ?? []).map(
-      (el) => el.textContent
-    )
-    expect(avatars).toContain('🧭')
-    expect(avatars).toContain('T') // hash/first-letter fallback của 'tên-la-cơ'
+    // avatar SVG theo role: captain → neo; worker lạ → person fallback
+    const svgs = Array.from(container?.querySelectorAll('[data-testid="msg-avatar"] svg') ?? [])
+    expect(svgs.length).toBe(2)
   })
 })
