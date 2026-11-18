@@ -1,10 +1,9 @@
-// HOI-59 SF-1 — builtin team-chat backend tick, Phase-A core.
-// Ported from resources/plugins/launch/wakii.team-chat/main.mjs tick()
-// (consumeOwnerSlot ~133-158, tail publish ~1668-1681, rooms publish ~1685-1742)
-// with the plugin host API replaced by an injectable storage bridge. The
-// plugin stays running in parallel until SF-3 re-wires; this worker is
-// enabled only via ORCA_TEAM_CHAT_BUILTIN=1 to avoid double cron spawns.
-// Electron-free: reached by the worker entry.
+// HOI-59 SF-1 — builtin team-chat backend tick, Phase-A core. Ported from
+// resources/plugins/launch/wakii.team-chat/main.mjs tick() (consumeOwnerSlot
+// ~133-158, tail publish ~1668-1681, rooms publish ~1685-1742) with the
+// plugin host API replaced by an injectable storage bridge. The plugin stays
+// running in parallel until SF-3 re-wires; this worker is enabled only via
+// ORCA_TEAM_CHAT_BUILTIN=1 (avoid double cron spawns). Electron-free.
 import { normalizeChannel } from './lib/bus.mjs'
 import { chatDir } from './lib/claude-root.mjs'
 import { readOlderFromDb, readTailFromDb } from './lib/team-db-message-pages.mjs'
@@ -21,6 +20,7 @@ import type { TeamChatStorageBridge } from './team-chat-protocol'
 import { unwrapStoredValue } from './team-chat-worker-autonomy-shared'
 import { consumeRoomCmd } from './team-chat-worker-room-cmd'
 import { maybeSnoozePush } from './team-chat-worker-snooze-section' // HOI-71 snooze push
+import { maybeDigest } from './team-chat-worker-digest-section' // HOI-63 daily digest
 import { restoreCaptainSeenAt, routeOwnerMessages } from './team-chat-worker-router'
 import { buildRoomsList } from './team-chat-worker-rooms'
 import {
@@ -35,15 +35,16 @@ import {
 const TICK_INTERVAL_MS = 2000
 const OWNER_SEND_DUP_WINDOW_MS = 3000
 
-// Logger do startTeamChatTickLoop cài (consumeOwnerSlot chạy sâu trong tick,
-// không nhận log qua tham số) — dùng cho cảnh báo skip send room floating.
+// Logger do startTeamChatTickLoop cài (consumeOwnerSlot không nhận log) — cảnh báo skip room floating.
 let tickLog: (message: string) => void = () => {}
 
 export type TeamChatTickState = {
   lastSendAt: number
   lastRoomCmdAt: number
-  // HOI-71 round 2 — mốc throttle snooze push (60s, như pending retry plugin).
+  // HOI-71 — mốc throttle snooze push (60s, như pending retry plugin).
   lastSnoozePushAt: number
+  // HOI-63 — mốc throttle scan digest (15').
+  lastDigestAt: number
   lastInsert: { room: string; from: string; text: string; at: number } | null
   lastTailSig: string
   lastTailLen: number
@@ -51,8 +52,8 @@ export type TeamChatTickState = {
   lastPageResSig: string
   lastSearchResSig: string
   captainSeenAt: number
-  // CEO 'hello' 19:48:37 18/11 — restore mốc captainSeenAt từ kv đúng 1 lần
-  // trước tick route đầu tiên (tin giữa 2 restart không bị init Date.now() nuốt).
+  // CEO 'hello' 18/11 — restore mốc captainSeenAt từ kv đúng 1 lần trước tick
+  // route đầu (tin giữa 2 restart không bị init Date.now() nuốt).
   captainSeenRestored: boolean
   publishers: ReturnType<typeof createTeamChatPublisherState>
 }
@@ -62,6 +63,7 @@ export function createTeamChatTickState(): TeamChatTickState {
     lastSendAt: 0,
     lastRoomCmdAt: 0,
     lastSnoozePushAt: 0,
+    lastDigestAt: 0,
     lastInsert: null,
     lastTailSig: '',
     lastTailLen: 0,
@@ -130,8 +132,7 @@ async function consumeOwnerSlot(
 }
 
 // HOI-59 SF-2b — older-page + room search (plugin main.mjs:1755-1782 parity):
-// panel writes team.chat.pageReq {sig, channel, before} / searchReq {sig, channel, query};
-// worker answers via DB into pageRes/searchRes. Shapes stay plugin-compatible.
+// panel writes pageReq/searchReq; worker answers via DB. Shapes stay plugin-compatible.
 async function consumePageReq(
   bridge: TeamChatStorageBridge,
   state: TeamChatTickState
@@ -272,6 +273,7 @@ export async function runTeamChatTick(
   await consumeRoomCmd(bridge, state).catch(() => {})
   // HOI-71 snooze push (plugin tick chết từ SF-3) — throttle 60s trong section.
   await maybeSnoozePush(state, tickLog).catch(() => {})
+  await maybeDigest(state, tickLog).catch(() => {}) // HOI-63 digest, throttle 15'
   try {
     await consumePageReq(bridge, state)
   } catch {
@@ -294,10 +296,7 @@ export async function runTeamChatTick(
   }
   // Phase-B publishers — fire-and-forget like the plugin's (main.mjs:1771-1807).
   try {
-    let roomsReg: Record<string, Record<string, unknown>> = {}
-    withTeamDb((db) => {
-      roomsReg = loadRoomsDb(db)
-    })
+    const roomsReg = withTeamDbVal((db) => loadRoomsDb(db), {})
     let tail: string[] = []
     try {
       tail = readTailFromDb()
