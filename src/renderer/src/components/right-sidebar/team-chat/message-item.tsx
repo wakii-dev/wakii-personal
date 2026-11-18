@@ -25,12 +25,14 @@ import {
   GalleryWidget,
   MarkerChip,
   PlanActions,
+  StatusChip,
   SystemBadge,
   TicketChip,
   systemWidgetKindOf,
   termHandleOf,
   ticketOf,
-  tintOf
+  tintOf,
+  ownerStatusOf
 } from './message-widgets'
 import { WorkerAvatar, avatarRoleOf } from './worker-avatar'
 
@@ -238,6 +240,9 @@ export function MessageItem({
   // HOI-61 — chip identifier [HOI-xx] cạnh timestamp (chỉ tin worker/captain/owner;
   // tin system giữ nhánh meta riêng nên không chip).
   const ticket = isSystem || hideTicketChip ? null : ticketOf(message.text)
+  // HOI-62 — chip trạng thái tin owner (⏳ pending / ✅ landed / ⚠ lỗi route)
+  // cạnh timestamp; data-only từ pending outbox, tin khác role không chip.
+  const ownerStatus = ownerStatusOf(message, isPending)
   // Tin system (poll/wake/RECEIPT/watchdog/autonomy cron) — dòng meta nhỏ khác
   // bậc tin captain/worker/owner (CEO 18/11): 1 dòng muted, icon nhỏ đầu dòng,
   // không avatar node/chip nền to; chỉ nổi nhẹ border-l muted.
@@ -342,6 +347,7 @@ export function MessageItem({
             {fmt(message.at)}
           </span>
           {ticket && <TicketChip code={ticket} />}
+          {ownerStatus && <StatusChip status={ownerStatus} />}
         </div>
         {marked && (
           <FeedCard kind={marked.kind}>

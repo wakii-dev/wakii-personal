@@ -2,6 +2,7 @@
 // — marker chip + card viền màu theo kind + skin widget. Palette --mk-* của mockup là
 // dữ liệu màu động (như palette sender), surface dùng tokens shadcn (bg-card/bg-muted/border).
 import type { AskQuestion } from './message-parsers'
+import type { TeamChatMessage } from './room-utils'
 
 type ReplyFn = (text: string) => void
 
@@ -351,6 +352,50 @@ export function TicketChip({ code }: { code: string }): React.JSX.Element {
       data-testid="msg-ticket-chip"
     >
       [{code}]
+    </span>
+  )
+}
+
+// ── HOI-62 — chip trạng thái tin owner (pending/landed/lỗi route) ──
+// Data-only: trạng thái suy ra từ state sẵn (pending outbox trong TeamChatPanel),
+// không thêm IPC/DB. Tin owner không trong pending = landed (tail thấy sameMessage);
+// pending quá 60s = retry give-up (TeamChatPanel.tsx bỏ retry nhưng giữ entry) → ⚠.
+export type OwnerMsgStatus = 'pending' | 'landed' | 'failed'
+
+/** Ngưỡng give-up retry tin owner — parity TeamChatPanel.tsx (60000). */
+export const OWNER_PENDING_GIVE_UP_MS = 60000
+
+export function ownerStatusOf(message: TeamChatMessage, isPending: boolean): OwnerMsgStatus | null {
+  if (message.role !== 'owner') {
+    return null
+  }
+  if (!isPending) {
+    return 'landed'
+  }
+  return Date.now() - message.at > OWNER_PENDING_GIVE_UP_MS ? 'failed' : 'pending'
+}
+
+// Màu reuse MARKER_COLORS (0 hex mới): pending = k-review, landed = k-done, lỗi = k-blocked.
+const STATUS_META: Record<OwnerMsgStatus, { icon: string; color: string }> = {
+  pending: { icon: '⏳', color: MARKER_COLORS['k-review'] ?? '#7fa8dc' },
+  landed: { icon: '✅', color: MARKER_COLORS['k-done'] ?? '#8fcf7a' },
+  failed: { icon: '⚠', color: MARKER_COLORS['k-blocked'] ?? '#e07a7a' }
+}
+
+/** Chip trạng thái 10px cạnh timestamp tin owner (parity TicketChip). */
+export function StatusChip({ status }: { status: OwnerMsgStatus }): React.JSX.Element {
+  const meta = STATUS_META[status]
+  return (
+    <span
+      className="inline-flex flex-none items-center rounded-full border px-[6px] py-0 text-[10px] font-semibold"
+      style={{
+        color: meta.color,
+        background: tintOf(meta.color, 0.13),
+        borderColor: tintOf(meta.color, 0.3)
+      }}
+      data-testid="msg-status-chip"
+    >
+      {meta.icon}
     </span>
   )
 }
