@@ -29,6 +29,8 @@ import { withTeamDb, withTeamDbVal, loadRoomsDb, saveRoomsDb, loadWorkersDb, sav
   savePendingAnnounce, listPendingAnnounces, clearPendingAnnounce, archiveDoneTickets,
   bumpCronRespawn, readCronRespawnAt,
   guardPaneRoomFlip, upsertCaptainRow, cleanupGhostCaptainRows, releaseCaptainRows } from './lib/team-db.mjs'
+// HOI-71 snooze + nhắc việc — push do tick chạy (đặt/cancel là của lane captain).
+import { dueSnoozes, shouldPushSnooze, claimSnoozeFired, releaseSnoozeFired, snoozeCancel } from './lib/snooze.mjs'
 import { createWake, captainSpawnEnv } from './lib/wake.mjs'
 import { buildSessionReport, maybePostSessionReport } from './lib/session-report.mjs' // HOI-53 mục 3
 import { selectSweepRooms, sweepWorktrees } from './lib/worktree-sweep.mjs' // HOI-53 mục 1
@@ -629,6 +631,40 @@ export default function activate(orca) {
     appendLine: (m) => appendLine(m),
     log: (m) => orca.log('[autonomy-announce] ' + m),
   })
+
+  // HOI-71 snooze + nhắc việc: entry đến hạn + lane rảnh + room không bận →
+  // claim fired nguyên tử (chống double-push 2 host) → appendLine ⏰ từ captain
+  // rồi xoá entry + nhả claim; thiếu điều kiện giữ entry, tick kế thử lại.
+  // Throttle 60s in-memory như pending retry — tick 2s không đôn DB.
+  let lastSnoozePushAt = 0
+  const pushDueSnoozes = async () => {
+    const rooms = await loadRooms()
+    const due = withTeamDbVal((db) => dueSnoozes(db, Date.now()), [])
+    for (const s of due) {
+      if (!rooms[s.room] || rooms[s.room].status !== 'open') continue
+      const ok = withTeamDbVal((db) => {
+        if (!shouldPushSnooze(db, s.room, s, Date.now())) return false
+        return claimSnoozeFired(db, s.room, s.id)
+      }, false)
+      if (!ok) continue
+      try {
+        await appendLine({ from: 'captain', role: 'captain', channel: s.room,
+          text: '⏰ Snooze ' + s.id + ': ' + s.text + (s.reason ? ' — ' + s.reason : '') })
+      } catch {
+        // append fail → nhả claim, tick kế retry (không xoá entry).
+        withTeamDb((db) => releaseSnoozeFired(db, s.room, s.id))
+        continue
+      }
+      try {
+        withTeamDb((db) => { snoozeCancel(db, s.room, s.id); releaseSnoozeFired(db, s.room, s.id) })
+        orca.log('[snooze] room #' + s.room + ' đã nhắc lại ' + s.id)
+      } catch (e) {
+        // Đã push xong — lỗi xoá entry chỉ log, giữ claim chặn push lặp sớm
+        // (claim quá TTL 5p tự thải nên không kẹt vĩnh viễn).
+        orca.log('[snooze] xoá entry #' + s.room + '/' + s.id + ' lỗi: ' + ((e && e.message) || e))
+      }
+    }
+  }
 
   // Phương án A — re-prompt seam (CEO duyệt 14/11; bổ sung CEO 15/11): captain
   // claude REPL idle ở prompt trống dù tickets queued/building/review còn →
@@ -1829,6 +1865,11 @@ export default function activate(orca) {
         if (Date.now() - lastPendingRetryAt >= 60_000) {
           lastPendingRetryAt = Date.now()
           void retryPendingAnnounces().catch((e) => orca.log('[autonomy-announce] lỗi tick: ' + ((e && e.message) || e)))
+        }
+        // HOI-71 snooze — throttle 60s như pending retry; lỗi 1 vòng không giết tick.
+        if (Date.now() - lastSnoozePushAt >= 60_000) {
+          lastSnoozePushAt = Date.now()
+          void pushDueSnoozes().catch((e) => orca.log('[snooze] lỗi tick: ' + ((e && e.message) || e)))
         }
         // Re-prompt seam (CEO duyệt 14/11): chỉ room autonomy enabled — lỗi 1
         // room không giết room khác. Tick 2s nhưng seam tự throttle kv 5'.

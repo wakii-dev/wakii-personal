@@ -38,6 +38,7 @@ export function autonomyPolicyText() {
     '2. KHÔNG đụng migration phá dữ liệu, secret/env, workflow release, permission model.',
     '3. Mỗi slice có DoD đo được + test.',
     '4. Ước tổng ≤ 1 ngày công; vượt → tách ticket con trên Linear (parent) và chỉ chạy slice đầu.',
+    'Việc chưa xong Captain đặt snooze bằng lệnh room `snooze <id> <15m|30m|1h|2h|24h|HH:mm> [lý do]` — tick tự đẩy lại ⏰ khi đến hạn + lane rảnh (HOI-71).',
     'Vi phạm bất kỳ → ticket blocked + nêu lý do (comment task source do pipeline đảm nhiệm) + báo room.',
   ].join('\n')
 }
