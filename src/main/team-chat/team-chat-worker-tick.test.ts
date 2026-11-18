@@ -2,6 +2,7 @@
 // The builtin worker tick must keep the plugin's slot contract identical:
 // send consume inserts to DB + clears the slot; tail/rooms publish plugin shapes.
 import { cleanupTeamChatWorkerTestEnv } from './team-chat-worker-test-env'
+import type { TeamChatStorageBridge } from './team-chat-protocol'
 import { afterAll, describe, expect, it } from 'vitest'
 import { rmSync } from 'node:fs'
 import { mkdtempSync } from 'node:fs'
@@ -29,7 +30,7 @@ type FakeBridge = {
   tailChangedCount: number
 }
 
-function fakeBridge(seed: Record<string, unknown> = {}): FakeBridge & import('./team-chat-protocol').TeamChatStorageBridge {
+function fakeBridge(seed: Record<string, unknown> = {}): FakeBridge & TeamChatStorageBridge {
   const store = new Map<string, unknown>(Object.entries(seed))
   const bridge = {
     store,
@@ -68,11 +69,25 @@ describe('HOI-59 SF-2b tick — older-page + search consumers', () => {
     const teamDb = await import('./lib/team-db.mjs')
     await seedRoom('orca')
     teamDb.withTeamDb((db) => {
-      teamDb.insertMessage(db, { room: 'orca', from: 'captain', role: 'captain', text: 'tin cũ hơn', at: 900 })
-      teamDb.insertMessage(db, { room: 'orca', from: 'captain', role: 'captain', text: 'tin mới', at: 2000 })
+      teamDb.insertMessage(db, {
+        room: 'orca',
+        from: 'captain',
+        role: 'captain',
+        text: 'tin cũ hơn',
+        at: 900
+      })
+      teamDb.insertMessage(db, {
+        room: 'orca',
+        from: 'captain',
+        role: 'captain',
+        text: 'tin mới',
+        at: 2000
+      })
     })
     const state = createTeamChatTickState()
-    const bridge = fakeBridge({ 'team.chat.pageReq': { sig: 'pg1', channel: 'orca', before: 2000 } })
+    const bridge = fakeBridge({
+      'team.chat.pageReq': { sig: 'pg1', channel: 'orca', before: 2000 }
+    })
     await runTeamChatTick(bridge, state)
     const res = bridge.store.get('team.chat.pageRes') as { req: string; lines: string[] }
     expect(res.req).toBe('pg1')
@@ -90,13 +105,27 @@ describe('HOI-59 SF-2b tick — older-page + search consumers', () => {
     const teamDb = await import('./lib/team-db.mjs')
     await seedRoom('orca')
     teamDb.withTeamDb((db) => {
-      teamDb.insertMessage(db, { room: 'orca', from: 'captain', role: 'captain', text: 'SF-2b port widgets', at: 100 })
-      teamDb.insertMessage(db, { room: 'orca', from: 'weaver', role: 'worker', text: 'việc khác', at: 200 })
+      teamDb.insertMessage(db, {
+        room: 'orca',
+        from: 'captain',
+        role: 'captain',
+        text: 'SF-2b port widgets',
+        at: 100
+      })
+      teamDb.insertMessage(db, {
+        room: 'orca',
+        from: 'weaver',
+        role: 'worker',
+        text: 'việc khác',
+        at: 200
+      })
     })
     const state = createTeamChatTickState()
-    const bridge = fakeBridge({ 'team.chat.searchReq': { sig: 'sr1', channel: 'orca', query: 'widgets' } })
+    const bridge = fakeBridge({
+      'team.chat.searchReq': { sig: 'sr1', channel: 'orca', query: 'widgets' }
+    })
     await runTeamChatTick(bridge, state)
-    const res = bridge.store.get('team.chat.searchRes') as { sig: string; rows: Array<{ text: string }> }
+    const res = bridge.store.get('team.chat.searchRes') as { sig: string; rows: { text: string }[] }
     expect(res.sig).toBe('sr1')
     expect(res.rows.length).toBe(1)
     expect(res.rows[0].text).toBe('SF-2b port widgets')
@@ -113,11 +142,34 @@ describe('HOI-59 SF-1 builtin tick — slot shim contract', () => {
     await runTeamChatTick(bridge)
     expect(bridge.store.get('team.chat.send')).toBeNull()
     const tail = bridge.store.get('team.chat.tail') as string[]
-    const parsed = tail.map((line) => JSON.parse(line) as { channel: string; text: string; from: string })
+    const parsed = tail.map(
+      (line) => JSON.parse(line) as { channel: string; text: string; from: string }
+    )
     const inserted = parsed.find((m) => m.text === 'xin lỗi team')
     expect(inserted).toBeTruthy()
     expect(inserted?.channel).toBe('orca')
     expect(inserted?.from).toBe('owner')
+  })
+
+  it('HOI-59 fix: send vào room chưa có row → skip + slot cleared, không FK fail', async () => {
+    const { runTeamChatTick } = await importTick()
+    const teamDb = await import('./lib/team-db.mjs')
+    const bridge = fakeBridge({
+      'team.chat.send': { at: 1800, from: 'owner', text: 'room ma', channel: 'ghost-room' }
+    })
+    await expect(runTeamChatTick(bridge)).resolves.toBeUndefined()
+    expect(bridge.store.get('team.chat.send')).toBeNull()
+    const tail = (bridge.store.get('team.chat.tail') as string[]) || []
+    expect(
+      tail.map((l) => JSON.parse(l) as { text: string }).some((m) => m.text === 'room ma')
+    ).toBe(false)
+    teamDb.withTeamDb((db) => {
+      const rows = db
+        .prepare('SELECT COUNT(*) AS n FROM messages WHERE room = ?')
+        .get('ghost-room') as { n: number }
+      expect(rows.n).toBe(0)
+    })
+    expect(teamDb.getRoomWorktree(teamDb.getTeamDb(), 'ghost-room')).toBeNull()
   })
 
   it('dedupe window: cùng text/at trong 3s không INSERT lần 2', async () => {
@@ -155,7 +207,7 @@ describe('HOI-59 SF-1 builtin tick — slot shim contract', () => {
     const { runTeamChatTick, createTeamChatTickState, buildRoomsList } = await importTick()
     const bridge = fakeBridge()
     await runTeamChatTick(bridge, createTeamChatTickState())
-    const rooms = bridge.store.get('team.chat.rooms') as Array<Record<string, unknown>>
+    const rooms = bridge.store.get('team.chat.rooms') as Record<string, unknown>[]
     expect(Array.isArray(rooms)).toBe(true)
     for (const room of rooms) {
       expect(Object.keys(room).sort()).toEqual(
@@ -163,10 +215,7 @@ describe('HOI-59 SF-1 builtin tick — slot shim contract', () => {
       )
     }
     // general đứng đầu khi có mặt.
-    const list = buildRoomsList(
-      { general: { status: 'open' }, zzz: { status: 'open' } },
-      []
-    )
+    const list = buildRoomsList({ general: { status: 'open' }, zzz: { status: 'open' } }, [])
     expect(list[0].id).toBe('general')
   })
 
@@ -194,7 +243,7 @@ describe('HOI-59 SF-1 Phase-B publishers', () => {
     const { runTeamChatTick, createTeamChatTickState } = await importTick()
     const bridge = fakeBridge()
     await runTeamChatTick(bridge, createTeamChatTickState())
-    const workers = bridge.store.get('team.chat.workers') as Array<Record<string, unknown>>
+    const workers = bridge.store.get('team.chat.workers') as Record<string, unknown>[]
     expect(workers.some((w) => w.pane === 'p1' && w.live === false)).toBe(true)
     expect(workers.some((w) => w.name === 'captain')).toBe(false)
     const captain = bridge.store.get('team.chat.captain') as Record<string, Record<string, unknown>>
@@ -208,7 +257,7 @@ describe('HOI-59 SF-1 Phase-B publishers', () => {
     await runTeamChatTick(bridge, createTeamChatTickState())
     const projects = bridge.store.get('team.chat.projects') as Record<string, unknown>
     expect(Object.keys(projects).sort()).toEqual(['current', 'currentPath', 'items', 'root'].sort())
-    expect((projects.items as Array<{ name: string }>).some((i) => i.name === 'repo')).toBe(true)
+    expect((projects.items as { name: string }[]).some((i) => i.name === 'repo')).toBe(true)
   })
 
   it('buildRoomSet: DB rooms + tail channels, deleted room bị loại', async () => {
@@ -237,5 +286,114 @@ describe('HOI-59 SF-1 — 2 instance env resolve đúng DB (U3/env)', () => {
     expect(isTeamChatBuiltinEnabled({ ORCA_TEAM_CHAT_BUILTIN: '1' })).toBe(true)
     expect(isTeamChatBuiltinEnabled({})).toBe(false)
     expect(isTeamChatBuiltinEnabled({ ORCA_TEAM_CHAT_BUILTIN: '0' })).toBe(false)
+  })
+})
+
+// Bug 18/11 — tin owner trong room KHÔNG được ACK/route: router Captain chỉ
+// tồn tại trong plugin main.mjs (plugin tick chết khi builtin flip SF-3) —
+// builtin tick phải tự route: owner luôn ACK + forward khi captain sống.
+describe('builtin router — tin owner luôn ACK + forward khi captain sống', () => {
+  it("owner 'hello' trong tail → ACK 📡 vào room + forward vào pane captain sống, tick kế không kép", async () => {
+    const { runTeamChatTick, createTeamChatTickState } = await importTick()
+    const teamDb = await import('./lib/team-db.mjs')
+    const router = await import('./team-chat-worker-router')
+    await seedRoom('orca')
+    const sent: string[][] = []
+    router.setRouterCliRunner(async (args) => {
+      sent.push(args)
+      if (args[0] === 'terminal' && args[1] === 'list') {
+        return JSON.stringify({ result: { terminals: [{ handle: 'cap1' }] } })
+      }
+      return ''
+    })
+    const now = Date.now()
+    teamDb.withTeamDb((db) => {
+      teamDb.insertMessage(db, {
+        room: 'orca',
+        from: 'captain',
+        role: 'captain',
+        text: 'on-duty',
+        at: now + 1000
+      })
+      teamDb.insertMessage(db, {
+        room: 'orca',
+        from: 'owner',
+        role: 'owner',
+        text: 'hello',
+        at: now + 2000
+      })
+    })
+    const state = createTeamChatTickState()
+    state.captainSeenAt = now
+    const bridge = fakeBridge()
+    await runTeamChatTick(bridge, state)
+    const send = sent.find((a) => a[0] === 'terminal' && a[1] === 'send')
+    expect(send).toBeTruthy()
+    expect(send?.join(' ')).toContain('hello')
+    // tick kế: tail slot publish trước router trong cùng tick → ACK thấy ở tick kế;
+    // seenAt đã qua tin owner → không ACK/forward kép
+    sent.length = 0
+    await runTeamChatTick(bridge, state)
+    const tail = (bridge.store.get('team.chat.tail') as string[]).map(
+      (l) => JSON.parse(l) as { from: string; text: string; channel?: string }
+    )
+    expect(
+      tail.some(
+        (m) =>
+          m.channel === 'orca' &&
+          m.from === 'captain' &&
+          String(m.text).startsWith('📡 Captain ACK')
+      )
+    ).toBe(true)
+    expect(sent.filter((a) => a[0] === 'terminal' && a[1] === 'send').length).toBe(0)
+    router.setRouterCliRunner(null)
+  })
+
+  it('kill switch: owner nhắn "dừng" → KHÔNG forward xuống captain, chỉ báo 🛑', async () => {
+    const { runTeamChatTick, createTeamChatTickState } = await importTick()
+    const teamDb = await import('./lib/team-db.mjs')
+    const router = await import('./team-chat-worker-router')
+    await seedRoom('route2')
+    const sent: string[][] = []
+    router.setRouterCliRunner(async (args) => {
+      sent.push(args)
+      if (args[0] === 'terminal' && args[1] === 'list') {
+        return JSON.stringify({ result: { terminals: [{ handle: 'cap1' }] } })
+      }
+      return ''
+    })
+    const now = Date.now() + 10_000 // sau tin 'hello' của test trước → chỉ route tin mới
+    teamDb.withTeamDb((db) => {
+      teamDb.insertMessage(db, {
+        room: 'route2',
+        from: 'owner',
+        role: 'owner',
+        text: 'dừng',
+        at: now + 1000
+      })
+    })
+    const state = createTeamChatTickState()
+    state.captainSeenAt = now
+    const bridge = fakeBridge()
+    await runTeamChatTick(bridge, state)
+    await runTeamChatTick(bridge, state) // tail slot publish trước router → 🛑 thấy ở tick kế
+    const tail = (bridge.store.get('team.chat.tail') as string[]).map(
+      (l) => JSON.parse(l) as { from: string; text: string; channel?: string }
+    )
+    expect(
+      tail.some(
+        (m) =>
+          m.channel === 'route2' &&
+          m.from === 'captain' &&
+          String(m.text).startsWith('📡 Captain ACK')
+      )
+    ).toBe(false)
+    expect(
+      tail.some(
+        (m) => m.channel === 'route2' && m.from === 'system' && String(m.text).startsWith('🛑')
+      )
+    ).toBe(true)
+    expect(sent.filter((a) => a[0] === 'terminal' && a[1] === 'send').length).toBe(0)
+    router.setRouterCliRunner(null)
   })
 })

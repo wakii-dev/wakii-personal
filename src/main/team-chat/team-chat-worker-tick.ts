@@ -10,7 +10,7 @@ import { chatDir } from './lib/claude-root.mjs'
 import { readOlderFromDb, readTailFromDb } from './lib/team-db-message-pages.mjs'
 import {
   defaultDbPath,
-  ensureRoom,
+  getRoomWorktree,
   insertMessage,
   loadRoomsDb,
   searchMessages,
@@ -19,6 +19,8 @@ import {
   withTeamDbVal
 } from './lib/team-db.mjs'
 import type { TeamChatStorageBridge } from './team-chat-protocol'
+import { routeOwnerMessages } from './team-chat-worker-router'
+import { buildRoomsList } from './team-chat-worker-rooms'
 import {
   buildRoomSet,
   createTeamChatPublisherState,
@@ -30,6 +32,10 @@ import {
 
 const TICK_INTERVAL_MS = 2000
 const OWNER_SEND_DUP_WINDOW_MS = 3000
+
+// Logger do startTeamChatTickLoop cài (consumeOwnerSlot chạy sâu trong tick,
+// không nhận log qua tham số) — dùng cho cảnh báo skip send room floating.
+let tickLog: (message: string) => void = () => {}
 
 /** Unwrap the plugin host's storage.get envelope: `{value: {value: data}}` or `{value: data}`. */
 function unwrapStoredValue(stored: unknown): unknown {
@@ -52,6 +58,7 @@ export type TeamChatTickState = {
   roomsSig: string
   lastPageResSig: string
   lastSearchResSig: string
+  captainSeenAt: number
   publishers: ReturnType<typeof createTeamChatPublisherState>
 }
 
@@ -64,6 +71,7 @@ export function createTeamChatTickState(): TeamChatTickState {
     roomsSig: '',
     lastPageResSig: '',
     lastSearchResSig: '',
+    captainSeenAt: Date.now(),
     publishers: createTeamChatPublisherState()
   }
 }
@@ -105,11 +113,20 @@ async function consumeOwnerSlot(
     state.lastInsert.text === text &&
     Math.abs(at - state.lastInsert.at) <= OWNER_SEND_DUP_WINDOW_MS
   if (!dup) {
-    withTeamDb((db) => {
-      ensureRoom(db, channel)
-      insertMessage(db, { room: channel, from, role, text, at })
-    })
-    state.lastInsert = { room: channel, from, text, at }
+    // HOI-59 debug fix: ensureRoom(db, channel) không worktree là no-op (ruling
+    // CEO 10/11 cấm room floating) → insert vào room thiếu row từng nổ FOREIGN
+    // KEY + slot bị xoá = tin rơi câm. Room phải có row trong DB mới insert.
+    const known = withTeamDbVal((db) => getRoomWorktree(db, channel), null as string | null)
+    if (known === null) {
+      tickLog(
+        `[team-chat-builtin] send skip — room chưa có trong DB (không tạo room floating): ${channel}`
+      )
+    } else {
+      withTeamDb((db) => {
+        insertMessage(db, { room: channel, from, role, text, at })
+      })
+      state.lastInsert = { room: channel, from, text, at }
+    }
   }
   await bridge.set('team.chat.send', null).catch(() => {})
 }
@@ -117,11 +134,18 @@ async function consumeOwnerSlot(
 // HOI-59 SF-2b — older-page + room search (plugin main.mjs:1755-1782 parity):
 // panel writes team.chat.pageReq {sig, channel, before} / searchReq {sig, channel, query};
 // worker answers via DB into pageRes/searchRes. Shapes stay plugin-compatible.
-async function consumePageReq(bridge: TeamChatStorageBridge, state: TeamChatTickState): Promise<void> {
+async function consumePageReq(
+  bridge: TeamChatStorageBridge,
+  state: TeamChatTickState
+): Promise<void> {
   const req = unwrapStoredValue(await bridge.get('team.chat.pageReq'))
-  if (!req || typeof req !== 'object') return
+  if (!req || typeof req !== 'object') {
+    return
+  }
   const page = req as { sig?: unknown; channel?: unknown; before?: unknown }
-  if (typeof page.sig !== 'string' || page.sig === state.lastPageResSig) return
+  if (typeof page.sig !== 'string' || page.sig === state.lastPageResSig) {
+    return
+  }
   state.lastPageResSig = page.sig
   let lines: string[] = []
   try {
@@ -129,30 +153,44 @@ async function consumePageReq(bridge: TeamChatStorageBridge, state: TeamChatTick
   } catch {
     lines = []
   }
-  await bridge
-    .set('team.chat.pageRes', { req: page.sig, lines })
-    .catch(() => {})
+  await bridge.set('team.chat.pageRes', { req: page.sig, lines }).catch(() => {})
 }
 
-async function consumeSearchReq(bridge: TeamChatStorageBridge, state: TeamChatTickState): Promise<void> {
+async function consumeSearchReq(
+  bridge: TeamChatStorageBridge,
+  state: TeamChatTickState
+): Promise<void> {
   const req = unwrapStoredValue(await bridge.get('team.chat.searchReq'))
-  if (!req || typeof req !== 'object') return
+  if (!req || typeof req !== 'object') {
+    return
+  }
   const search = req as { sig?: unknown; channel?: unknown; query?: unknown }
-  if (typeof search.sig !== 'string' || search.sig === state.lastSearchResSig) return
+  if (typeof search.sig !== 'string' || search.sig === state.lastSearchResSig) {
+    return
+  }
   state.lastSearchResSig = search.sig
   let res: Record<string, unknown>
   try {
     const rows = withTeamDbVal(
       (db) => searchMessages(db, String(search.channel || 'general'), String(search.query || '')),
-      [] as Array<{ id: number; sender: string; role: string | null; kind: string | null; text: string; ts: number }>
+      [] as {
+        id: number
+        sender: string
+        role: string | null
+        kind: string | null
+        text: string
+        ts: number
+      }[]
     )
     res = { sig: search.sig, channel: search.channel, rows }
   } catch (error) {
-    res = { sig: search.sig, channel: search.channel, error: (error as Error)?.message || String(error) }
+    res = {
+      sig: search.sig,
+      channel: search.channel,
+      error: (error as Error)?.message || String(error)
+    }
   }
-  await bridge
-    .set('team.chat.searchRes', res)
-    .catch(() => {})
+  await bridge.set('team.chat.searchRes', res).catch(() => {})
 }
 
 /** Publish the DB tail into the `team.chat.tail` slot, capped at the host's 256KB value limit. */
@@ -167,8 +205,8 @@ async function publishTail(bridge: TeamChatStorageBridge, state: TeamChatTickSta
   let lastSig = ''
   if (tail.length) {
     try {
-      const last = JSON.parse(tail[tail.length - 1]) as { at?: unknown; from?: unknown }
-      lastSig = String(last.at ?? 0) + ':' + String(last.from ?? '')
+      const last = JSON.parse(tail.at(-1) ?? '') as { at?: unknown; from?: unknown }
+      lastSig = `${String(last.at ?? 0)}:${String(last.from ?? '')}`
     } catch {
       lastSig = ''
     }
@@ -184,64 +222,6 @@ async function publishTail(bridge: TeamChatStorageBridge, state: TeamChatTickSta
   } catch {
     // The host rejects over-cap values; keep the last good slot (log in entry).
   }
-}
-
-export type PanelRoomEntry = {
-  id: string
-  status: string
-  feature: string | null
-  run: string | null
-  meta: Record<string, unknown> | null
-  msgs: number
-  lastAt: number
-}
-
-/** Build the `team.chat.rooms` panel tab list from DB rooms + channels seen in tail. */
-export function buildRoomsList(
-  rooms: Record<string, Record<string, unknown>>,
-  tail: string[]
-): PanelRoomEntry[] {
-  const seen = new Map<string, number>()
-  for (const line of tail) {
-    try {
-      const m = JSON.parse(line) as { channel?: string }
-      if (m.channel) {
-        seen.set(m.channel, (seen.get(m.channel) || 0) + 1)
-      }
-    } catch {
-      // skip broken line
-    }
-  }
-  const lastAtOf = (channel: string): number => {
-    let max = 0
-    for (const line of tail) {
-      try {
-        const m = JSON.parse(line) as { channel?: string; at?: number }
-        if (m.channel === channel && typeof m.at === 'number' && m.at > max) {
-          max = m.at
-        }
-      } catch {
-        // skip broken line
-      }
-    }
-    return max
-  }
-  return [...new Set([...Object.keys(rooms), ...seen.keys()])]
-    .filter((c) =>
-      c === 'general'
-        ? !(rooms[c] && rooms[c].status === 'deleted')
-        : Boolean(rooms[c] && rooms[c].status === 'open')
-    )
-    .map((c) => ({
-      id: c,
-      status: rooms[c] ? String(rooms[c].status) : 'open',
-      feature: rooms[c] && rooms[c].feature ? String(rooms[c].feature) : null,
-      run: rooms[c] && rooms[c].run ? String(rooms[c].run) : null,
-      meta: rooms[c] || null,
-      msgs: seen.get(c) || 0,
-      lastAt: lastAtOf(c)
-    }))
-    .sort((a, b) => (a.id === 'general' ? -1 : b.id === 'general' ? 1 : b.lastAt - a.lastAt))
 }
 
 async function publishRooms(
@@ -331,9 +311,18 @@ export async function runTeamChatTick(
   } catch {
     // swallow — publishers are best-effort, never kill the tick
   }
+  // Router Captain (bug 18/11): tin owner/@captain phải luôn ACK + forward khi
+  // captain sống — logic chỉ còn trong plugin main.mjs mà plugin tick không
+  // chạy khi builtin flip SF-3 (port main.mjs:1899-1941).
+  try {
+    await routeOwnerMessages(readTailFromDb(), state)
+  } catch {
+    // swallow — chat là best-effort
+  }
 }
 
 export { buildRoomSet } from './team-chat-worker-publishers'
+export { buildRoomsList, type PanelRoomEntry } from './team-chat-worker-rooms'
 
 export function startTeamChatTickLoop(
   bridge: TeamChatStorageBridge,
@@ -344,15 +333,15 @@ export function startTeamChatTickLoop(
   autonomyTick?: () => Promise<void>
 ): NodeJS.Timeout {
   setTeamDbLogger(log)
+  tickLog = log
   const timer = setInterval(() => {
     void runTeamChatTick(bridge, state).catch((err) => {
-      log('[team-chat-builtin] tick lỗi: ' + ((err && (err as Error).message) || String(err)))
+      log(`[team-chat-builtin] tick lỗi: ${(err && (err as Error).message) || String(err)}`)
     })
     if (autonomyTick) {
       void autonomyTick().catch((err) => {
         log(
-          '[team-chat-builtin] autonomy tick lỗi: ' +
-            ((err && (err as Error).message) || String(err))
+          `[team-chat-builtin] autonomy tick lỗi: ${(err && (err as Error).message) || String(err)}`
         )
       })
     }
