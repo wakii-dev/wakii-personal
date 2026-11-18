@@ -2,7 +2,14 @@
 // key riêng `teamChat.builtin.autonomy.<room>` — KHÔNG đụng key plugin
 // `team.chat.autonomy.<room>` trong plugins-data (spec SF-4). Shape settings
 // dùng normalizeAutonomySettings của plugin (verbatim copy) để parity.
-import { getTeamKv, setTeamKv, withTeamDb, withTeamDbVal, loadRoomsDb } from './lib/team-db.mjs'
+import {
+  getTeamKv,
+  setTeamKv,
+  withTeamDb,
+  withTeamDbVal,
+  loadRoomsDb,
+  bumpCronRespawn
+} from './lib/team-db.mjs'
 import {
   autonomyKey,
   defaultAutonomySettings,
@@ -50,10 +57,26 @@ export function setBuiltinAutonomySettings(
   if (patch.lastSeenIssueAt === undefined) {
     merged.lastSeenIssueAt = (prev.lastSeenIssueAt ?? null) as string | null
   }
-  withTeamDbVal((db) => {
+  const written = withTeamDbVal((db) => {
     setTeamKv(db, builtinAutonomyKey(roomId), merged)
     return true
   }, false)
+  if (written !== true) {
+    // Bug 18/11 — write fail phải surface: withTeamDbVal nuốt lỗi (fallback
+    // false); trả merged im lặng = handler ok:true trong khi kv vẫn cũ →
+    // panel hiện OFF, poll vẫn chạy theo enabled:true.
+    throw new Error(`setBuiltinAutonomySettings: kv write failed ${builtinAutonomyKey(roomId)}`)
+  }
+  // Bug 18/11 — flip enabled false→true phải bump respawn: room từng disband
+  // có marker sleep cron (HOI-57 seam 2) — bumpAt < sleepAt → cronTick trả
+  // 'sleep' im lặng vĩnh viễn dù kv enabled:true. Owner bật lại = hành động
+  // thức (bumpAt mới hơn sleepAt → cronTick tự clearSleep + force tick).
+  if (merged.enabled && !prev.enabled) {
+    withTeamDbVal((db) => {
+      bumpCronRespawn(db, roomId)
+      return true
+    }, false)
+  }
   return merged
 }
 
