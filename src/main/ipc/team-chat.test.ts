@@ -36,6 +36,17 @@ vi.mock('../plugins/plugin-discovery', () => ({
   getPluginsDataDir: (userDataPath: string) => `${userDataPath}/plugins-data`
 }))
 
+vi.mock('../team-chat/lib/team-db.mjs', () => ({
+  withTeamDbVal: vi.fn((fn: (db: unknown) => unknown, fallback: unknown) => {
+    try {
+      return fn({})
+    } catch {
+      return fallback
+    }
+  }),
+  listTicketsHistory: vi.fn(() => [])
+}))
+
 vi.mock('../team-chat/builtin-autonomy-settings', () => ({
   getBuiltinAutonomySettings: vi.fn(() => ({ enabled: false })),
   setBuiltinAutonomySettings: vi.fn(() => ({ enabled: true }))
@@ -233,5 +244,55 @@ describe('registerTeamChatHandlers — teamChat:* IPC', () => {
     const { broadcastTeamChatTailChanged } = await import('./team-chat')
     broadcastTeamChatTailChanged()
     expect(sent).toEqual([{ channel: 'teamChat:tail', payload: undefined }])
+  })
+})
+
+// #8 — wire getTickets (team-chat.db bảng tickets) + getProviders (slot plugin)
+describe('teamChat:getTickets + getProviders', () => {
+  beforeEach(() => {
+    handlers.clear()
+    for (const key of Object.keys(kvStore)) {
+      delete kvStore[key]
+    }
+  })
+
+  it('getTickets thiếu room → {ok:false, reason}', async () => {
+    const { registerTeamChatHandlers } = await import('./team-chat')
+    registerTeamChatHandlers({ userDataPath: '/tmp/u' })
+    const handler = handlers.get('teamChat:getTickets')
+    expect(handler).toBeTruthy()
+    expect(handler?.(undefined, undefined)).toEqual({ ok: false, reason: expect.any(String) })
+    expect(handler?.(undefined, {})).toEqual({ ok: false, reason: expect.any(String) })
+  })
+
+  it('getTickets(room) đọc bảng tickets qua listTicketsHistory → {ok, tickets}', async () => {
+    const dbMod = await import('../team-chat/lib/team-db.mjs')
+    const rows = [{ identifier: 'HOI-11', status: 'queued' }]
+    vi.mocked(dbMod.listTicketsHistory).mockReturnValue(rows as never)
+    const { registerTeamChatHandlers } = await import('./team-chat')
+    registerTeamChatHandlers({ userDataPath: '/tmp/u' })
+    const result = handlers.get('teamChat:getTickets')?.(undefined, { room: 'orca' }) as {
+      ok: boolean
+      tickets: unknown[]
+    }
+    expect(result.ok).toBe(true)
+    expect(result.tickets).toEqual(rows)
+    expect(dbMod.listTicketsHistory).toHaveBeenCalled()
+  })
+
+  it('getProviders trả slot team.chat.providers (unwrap envelope; rỗng → {})', async () => {
+    const { registerTeamChatHandlers } = await import('./team-chat')
+    registerTeamChatHandlers({ userDataPath: '/tmp/u' })
+    expect(handlers.get('teamChat:getProviders')?.(undefined)).toEqual({
+      ok: true,
+      providers: {}
+    })
+    kvStore['team.chat.providers'] = {
+      value: { config: { claude: { cli: 'claude' } }, availability: { claude: true } }
+    }
+    expect(handlers.get('teamChat:getProviders')?.(undefined)).toEqual({
+      ok: true,
+      providers: { config: { claude: { cli: 'claude' } }, availability: { claude: true } }
+    })
   })
 })

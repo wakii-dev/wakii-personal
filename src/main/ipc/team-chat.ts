@@ -9,6 +9,7 @@ import {
   setBuiltinAutonomySettings
 } from '../team-chat/builtin-autonomy-settings'
 import { TEAM_CHAT_PLUGIN_ID } from '../team-chat/team-chat-protocol'
+import { withTeamDbVal, listTicketsHistory } from '../team-chat/lib/team-db.mjs'
 import type { PluginJsonValue } from '../../shared/plugins/workers/plugin-host-api'
 
 type TeamChatHandlersOptions = {
@@ -230,6 +231,34 @@ export function registerTeamChatHandlers(options: TeamChatHandlersOptions): void
       }
     }
   )
+  // #8 — TicketsView + provider dropdown (plugin parity: panel.html đọc slot
+  // team.chat.providers + bảng tickets trong team-chat.db).
+  ipcMain.removeHandler('teamChat:getTickets')
+  ipcMain.removeHandler('teamChat:getProviders')
+  ipcMain.handle(
+    'teamChat:getTickets',
+    (_event, rawArgs?: unknown): { ok: boolean; tickets?: unknown; reason?: string } => {
+      const args = rawArgs as { room?: unknown } | undefined
+      if (!args || typeof args.room !== 'string' || !args.room) {
+        return { ok: false, reason: 'room is required' }
+      }
+      try {
+        return {
+          ok: true,
+          tickets: withTeamDbVal((db) => listTicketsHistory(db, args.room as string), [])
+        }
+      } catch (e) {
+        return { ok: false, reason: (e as Error)?.message ?? 'getTickets failed' }
+      }
+    }
+  )
+  ipcMain.handle('teamChat:getProviders', (): { ok: boolean; providers: unknown } => {
+    const stored = unwrapStoredValue(storage().get('team.chat.providers'))
+    return {
+      ok: true,
+      providers: stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {}
+    }
+  })
 }
 
 export function broadcastTeamChatTailChanged(getWindows?: () => BrowserWindow[]): void {
