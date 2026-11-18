@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { linearState } from './lib/linear-state.mjs'
 import { parseMindmap } from './lib/mindmap-parse.mjs'
+import { withTeamDbVal } from './lib/team-db.mjs'
 import { readBuiltinAutonomySettings } from './builtin-autonomy-settings'
 import type { TeamChatStorageBridge } from './team-chat-protocol'
 
@@ -205,19 +206,32 @@ export async function publishRoomStatus(
         }
       : null
     const pass = roomStatusPassthrough(ROOM_STATUS_ALLOWLIST_DEFAULT, r, readRaw, chatDir)
+    // Captain online (bug 18/11 — card "chưa có online" cần captain/state từ
+    // DB workers; adopt/release builtin cập nhật row, publisher soi row).
+    const capRow = withTeamDbVal(
+      (db: { prepare: (sql: string) => { get: (...p: unknown[]) => unknown } }) =>
+        db
+          .prepare(
+            "SELECT pane FROM workers WHERE name = 'captain' AND room = ? AND ended_at IS NULL AND hired_at > ? ORDER BY hired_at DESC LIMIT 1"
+          )
+          .get(r, Date.now() - 24 * 60 * 60_000),
+      null as { pane?: unknown } | null
+    )
+    const captainPane = capRow && typeof capRow.pane === 'string' ? capRow.pane : ''
     const stAu = await readBuiltinAutonomySettings(r).catch(() => null)
     const auField = autonomyFieldWithLastPoll(
       stAu && typeof stAu === 'object' ? (stAu as Record<string, unknown>).autonomy : null,
       0,
       stAu && typeof stAu === 'object' ? (stAu as Record<string, unknown>) : null
     )
-    if (lin || mm || tcGate || pass || auField) {
+    if (lin || mm || tcGate || pass || auField || captainPane) {
       byRoom[r] = {
         ...(lin ? { linear: lin } : {}),
         ...(mm ? { mindmap: mm } : {}),
         ...(tcGate ? { tcGate } : {}),
         ...pass,
-        ...(auField ? { autonomy: auField } : {})
+        ...(auField ? { autonomy: auField } : {}),
+        ...(captainPane ? { captain: captainPane, state: 'adopt' } : {})
       }
     }
   }

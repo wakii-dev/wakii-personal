@@ -301,20 +301,102 @@ describe('HOI-59 SF-3 builtin autonomy — cron + watchdog + wake slot', () => {
     expect(out2.warned ?? 0).toBe(0)
   })
 
-  it('wake slot: action=wake builtin consume + clear; action=adopt builtin KHÔNG đụng slot (plugin xử lý)', async () => {
+  it('wake slot: action=wake builtin consume + clear slot', async () => {
     await seedRoom('orca')
-    // (1) adopt → builtin bỏ qua, slot còn nguyên
-    const { worker: w1, bridge: b1 } = await makeWorker({
-      'team.chat.captainCmd': { at: 1001, action: 'adopt', room: 'orca', pane: 'term_x' }
-    })
-    await w1.consumeWakeSlot()
-    expect(b1.store.has('team.chat.captainCmd')).toBe(true)
-    // (2) wake → builtin consume + clear slot
     const { worker: w2, bridge: b2 } = await makeWorker({
       'team.chat.captainCmd': { at: 1002, action: 'wake', room: 'orca' }
     })
     await w2.consumeWakeSlot()
     const cleared = b2.store.get('team.chat.captainCmd')
+    expect(cleared === null || cleared === undefined).toBe(true)
+  })
+})
+
+// Bug 18/11 — CEO bấm 🤝 Adopt trên card captain "chưa có online" không có gì
+// xảy ra: consumeWakeSlot bỏ qua adopt/release ("plugin xử lý") nhưng plugin
+// tick đã chết từ SF-3 → slot kẹt. Builtin xử lý HẾT các action (plugin
+// main.mjs:1447-1497 parity).
+describe('captainCmd adopt/release — builtin consume (plugin parity)', () => {
+  const termList = (panes: string[]) =>
+    JSON.stringify({ result: { terminals: panes.map((h) => ({ handle: h })) } })
+
+  it('captainCmd action=adopt → workers row captain + slot cleared + tin ACK trong room', async () => {
+    await seedRoom('orca', '/tmp/wt-ad')
+    const cliCalls: string[][] = []
+    const { worker: w, bridge: b } = await makeWorker(
+      {
+        'team.chat.captainCmd': { at: 2001, action: 'adopt', room: 'orca', pane: 'term_adopt1' }
+      },
+      {
+        cliRun: async (args: string[]) => {
+          cliCalls.push(args)
+          return termList(['term_adopt1'])
+        }
+      }
+    )
+    await w.consumeWakeSlot()
+    const cleared = b.store.get('team.chat.captainCmd')
+    expect(cleared === null || cleared === undefined).toBe(true)
+    const rows = await dbAll(
+      "SELECT pane, room, worktree FROM workers WHERE name = 'captain' AND room = 'orca' AND ended_at IS NULL"
+    )
+    expect(rows).toHaveLength(1)
+    expect(rows[0].pane).toBe('term_adopt1')
+    expect(rows[0].worktree).toBe('/tmp/wt-ad')
+    const ack = await dbAll(
+      "SELECT payload FROM messages WHERE room = 'orca' AND payload LIKE '%Captain mới%'"
+    )
+    expect(ack.length).toBeGreaterThan(0)
+    // plugin bug 3/11 parity — brief vai captain phải được gửi vào terminal
+    const brief = cliCalls.find((a) => a[0] === 'terminal' && a[1] === 'send')
+    expect(brief).toBeTruthy()
+  })
+
+  it('pane chết → tin ⚠ không adopt được (không row, slot vẫn clear)', async () => {
+    await seedRoom('orcad')
+    const { worker: w, bridge: b } = await makeWorker(
+      {
+        'team.chat.captainCmd': { at: 2002, action: 'adopt', room: 'orcad', pane: 'term_dead9' }
+      },
+      { cliRun: async () => termList(['term_other']) }
+    )
+    await w.consumeWakeSlot()
+    const rows = await dbAll(
+      "SELECT pane FROM workers WHERE name = 'captain' AND room = 'orcad' AND ended_at IS NULL"
+    )
+    expect(rows).toHaveLength(0)
+    const warn = await dbAll(
+      "SELECT payload FROM messages WHERE room = 'orcad' AND payload LIKE '%⚠%'"
+    )
+    expect(warn.length).toBeGreaterThan(0)
+    const cleared = b.store.get('team.chat.captainCmd')
+    expect(cleared === null || cleared === undefined).toBe(true)
+  })
+
+  it('release → row captain của room end hết + tin 🔓 + slot clear', async () => {
+    await seedRoom('orca')
+    const teamDb = await import('./lib/team-db.mjs')
+    teamDb.withTeamDb((db) => {
+      db.prepare(
+        "INSERT INTO workers (pane, name, room, worktree, hired_at, ended_at) VALUES ('term_cap9', 'captain', 'orca', '/tmp/wt', ?, NULL)"
+      ).run(Date.now())
+    })
+    const { worker: w, bridge: b } = await makeWorker({
+      'team.chat.captainCmd': { at: 2003, action: 'release', room: 'orca' }
+    })
+    await w.consumeWakeSlot()
+    const rows = await dbAll(
+      "SELECT ended_at FROM workers WHERE name = 'captain' AND room = 'orca'"
+    )
+    expect(rows.length).toBeGreaterThan(0)
+    for (const r of rows) {
+      expect(r.ended_at).not.toBeNull()
+    }
+    const ack = await dbAll(
+      "SELECT payload FROM messages WHERE room = 'orca' AND payload LIKE '%Released Captain%'"
+    )
+    expect(ack.length).toBeGreaterThan(0)
+    const cleared = b.store.get('team.chat.captainCmd')
     expect(cleared === null || cleared === undefined).toBe(true)
   })
 

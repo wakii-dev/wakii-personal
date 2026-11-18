@@ -23,6 +23,7 @@ import { createWorkerRuntime } from './team-chat-worker-runtime'
 import { createPrSection } from './team-chat-worker-pr'
 import { createWatchdogSection } from './team-chat-worker-watchdog'
 import { createPollSection } from './team-chat-worker-poll'
+import { createCaptainCmdSection } from './team-chat-worker-captain-cmd-section'
 import { migratePluginAutonomyToBuiltin } from './builtin-autonomy-settings'
 
 export type { AutonomyCliRun, AutonomyWorkerDeps } from './team-chat-worker-autonomy-shared'
@@ -119,7 +120,9 @@ export function createAutonomyWorker(deps: AutonomyWorkerDeps) {
     return true
   }
 
-  // ── wake slot consume (plugin main.mjs:1434-1542, wake action only) ──
+  // ── captainCmd slot consume (plugin main.mjs:1434-1542 parity) — Bug 18/11:
+  // plugin tick chết từ SF-3 nên adopt/release phải do builtin xử lý hết. ──
+  const captainCmd = createCaptainCmdSection({ log, cliRun: rt.cliRun, livePanes })
   let lastCaptainCmdAt = 0
   const consumeWakeSlot = async (): Promise<void> => {
     let cc: unknown = null
@@ -138,10 +141,15 @@ export function createAutonomyWorker(deps: AutonomyWorkerDeps) {
     ) {
       return
     }
-    if (req.action !== 'wake') {
-      return
-    } // adopt/release → plugin xử lý + tự clear
     lastCaptainCmdAt = req.at
+    if (req.action !== 'wake') {
+      // adopt/release — registration thuần qua DB workers (section plugin parity)
+      await captainCmd
+        .consumeCaptainCmd(req as { action: string; room?: string; pane?: string })
+        .catch(() => {})
+      await deps.bridge.set('team.chat.captainCmd', null).catch(() => undefined)
+      return
+    }
     const room = normalizeChannel(String(req.room || 'general'))
     log(`[wake] nhận lệnh wake room=${room}`)
     const say = (text: string) =>
