@@ -98,9 +98,11 @@ export type TeamChatLinearCatalogResult = {
 }
 
 export type TeamChatRoomCmdArgs = {
-  action: 'create' | 'close'
+  action: 'create' | 'close' | 'open' | 'delete' | 'update'
   room: string
   repo?: string
+  /** action 'update' — room meta fields (plugin parity saveRoomMeta). */
+  meta?: Record<string, unknown>
 }
 
 // SF-2b — older-page + search (plugin parity: pageReq/pageRes, searchReq/searchRes).
@@ -152,6 +154,28 @@ export type TeamChatApi = {
   getProviders: () => Promise<TeamChatProvidersResult>
   /** Autonomy dropdown catalog (Linear projects + states) — cache 30' main-side. */
   getLinearCatalog: () => Promise<TeamChatLinearCatalogResult>
+  /** Parity settings drawer: slots name/roster/settings/workers (plugin panel.html saveSettings). */
+  getAppSettings: () => Promise<{
+    ok: boolean
+    name?: string
+    roster?: unknown[]
+    settings?: Record<string, unknown>
+    workers?: unknown[]
+  }>
+  setAppSettings: (patch: {
+    name?: string
+    roster?: { av?: string; nm?: string; ti?: string; color?: string }[]
+    settings?: { concurrency?: number; defaultProvider?: string; autoFollowWorktree?: boolean }
+  }) => Promise<{ ok: boolean; reason?: string }>
+  /** Captain wake/adopt/release — slot team.chat.captainCmd (plugin parity). */
+  captainCmd: (args: {
+    action: 'wake' | 'adopt' | 'release'
+    room: string
+    pane?: string
+  }) => Promise<{
+    ok: boolean
+    reason?: string
+  }>
   /** Fires when the builtin worker publishes a new tail value. Returns an unsubscribe. */
   onTailChanged: (callback: () => void) => () => void
 }

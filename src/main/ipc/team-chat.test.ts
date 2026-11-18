@@ -145,7 +145,7 @@ describe('registerTeamChatHandlers — teamChat:* IPC', () => {
     registerTeamChatHandlers({ userDataPath: '/tmp/u' })
     expect(handlerRoomCmd()?.(undefined, { action: 'create', room: '' })).toEqual({
       ok: false,
-      reason: 'action create|close and room are required'
+      reason: 'action create|close|open|delete|update and room are required'
     })
     const reap = handlerRoomCmd()?.(undefined, { action: 'reap', room: 'x' }) as
       | { ok: boolean }
@@ -293,6 +293,119 @@ describe('teamChat:getTickets + getProviders', () => {
     expect(handlers.get('teamChat:getProviders')?.(undefined)).toEqual({
       ok: true,
       providers: { config: { claude: { cli: 'claude' } }, availability: { claude: true } }
+    })
+  })
+
+  // Parity settings drawer (CEO 18/11) — slots name/roster/settings/workers.
+  it('teamChat:getAppSettings đọc slots name/roster/settings/workers (rỗng → defaults)', async () => {
+    const { registerTeamChatHandlers } = await import('./team-chat')
+    registerTeamChatHandlers({ userDataPath: '/tmp/u' })
+    const empty = handlers.get('teamChat:getAppSettings')?.(undefined) as {
+      ok: boolean
+      name?: string
+      roster?: unknown[]
+      settings?: Record<string, unknown>
+      workers?: unknown[]
+    }
+    expect(empty.ok).toBe(true)
+    expect(empty.name).toBe('')
+    expect(empty.roster).toEqual([])
+    expect(empty.settings).toEqual({})
+    expect(empty.workers).toEqual([])
+    kvStore['team.chat.name'] = { value: 'Hoi' }
+    kvStore['team.chat.roster'] = { value: [{ av: '🔨', nm: 'smith', ti: 'BE' }] }
+    kvStore['team.chat.settings'] = { value: { concurrency: 4, defaultProvider: 'claude' } }
+    kvStore['team.chat.workers'] = { value: [{ pane: 'term_x', provider: 'claude' }] }
+    const full = handlers.get('teamChat:getAppSettings')?.(undefined) as {
+      name?: string
+      roster?: unknown[]
+      settings?: Record<string, unknown>
+      workers?: unknown[]
+    }
+    expect(full.name).toBe('Hoi')
+    expect(full.roster).toEqual([{ av: '🔨', nm: 'smith', ti: 'BE' }])
+    expect(full.settings).toEqual({ concurrency: 4, defaultProvider: 'claude' })
+    expect(full.workers).toEqual([{ pane: 'term_x', provider: 'claude' }])
+  })
+
+  it('teamChat:setAppSettings ghi name/roster/settings; concurrency clamp 1-8; rác bỏ qua', async () => {
+    const { registerTeamChatHandlers } = await import('./team-chat')
+    registerTeamChatHandlers({ userDataPath: '/tmp/u' })
+    const res = handlers.get('teamChat:setAppSettings')?.(undefined, {
+      name: 'Hoi',
+      roster: [{ av: '🔨', nm: 'smith', ti: 'BE' }],
+      settings: { concurrency: 99, defaultProvider: 'codex', autoFollowWorktree: false, junk: 1 }
+    }) as { ok: boolean }
+    expect(res.ok).toBe(true)
+    expect(kvStore['team.chat.name']).toEqual('Hoi')
+    expect(kvStore['team.chat.roster']).toEqual([{ av: '🔨', nm: 'smith', ti: 'BE' }])
+    const st = kvStore['team.chat.settings'] as Record<string, unknown>
+    expect(st.concurrency).toBe(8)
+    expect(st.defaultProvider).toBe('codex')
+    expect(st.autoFollowWorktree).toBe(false)
+    expect(st.junk).toBeUndefined()
+    const bad = handlers.get('teamChat:setAppSettings')?.(undefined, {
+      name: 42,
+      roster: 'nope',
+      settings: 'nope'
+    }) as { ok: boolean }
+    expect(bad.ok).toBe(true) // trường rác bỏ qua, không nổ
+  })
+
+  it('teamChat:captainCmd validate + ghi slot team.chat.captainCmd (wake/adopt/release)', async () => {
+    const { registerTeamChatHandlers } = await import('./team-chat')
+    registerTeamChatHandlers({ userDataPath: '/tmp/u' })
+    expect(
+      handlers.get('teamChat:captainCmd')?.(undefined, { action: 'fly', room: 'orca' })
+    ).toEqual({ ok: false, reason: 'action wake|adopt|release and room are required' })
+    expect(handlers.get('teamChat:captainCmd')?.(undefined, { action: 'wake' })).toEqual({
+      ok: false,
+      reason: 'action wake|adopt|release and room are required'
+    })
+    const ok = handlers.get('teamChat:captainCmd')?.(undefined, {
+      action: 'adopt',
+      room: 'orca',
+      pane: 'term_abc'
+    }) as { ok: boolean }
+    expect(ok.ok).toBe(true)
+    const slot = kvStore['team.chat.captainCmd'] as {
+      at: number
+      action: string
+      room: string
+      pane?: string
+    }
+    expect(slot.action).toBe('adopt')
+    expect(slot.room).toBe('orca')
+    expect(slot.pane).toBe('term_abc')
+    expect(typeof slot.at).toBe('number')
+  })
+
+  it('teamChat:roomCmd chấp nhận update (meta) + open + delete — parity plugin', async () => {
+    const { registerTeamChatHandlers } = await import('./team-chat')
+    registerTeamChatHandlers({ userDataPath: '/tmp/u' })
+    const upd = handlers.get('teamChat:roomCmd')?.(undefined, {
+      action: 'update',
+      room: 'orca',
+      meta: { name: 'Orca', linearIssue: 'HOI-99' }
+    }) as { ok: boolean }
+    expect(upd.ok).toBe(true)
+    const slot = kvStore['team.chat.roomCmd'] as {
+      action: string
+      room: string
+      meta?: Record<string, unknown>
+    }
+    expect(slot.action).toBe('update')
+    expect(slot.meta).toEqual({ name: 'Orca', linearIssue: 'HOI-99' })
+    for (const action of ['open', 'delete']) {
+      const res = handlers.get('teamChat:roomCmd')?.(undefined, {
+        action,
+        room: 'orca'
+      }) as { ok: boolean } | undefined
+      expect(res?.ok).toBe(true)
+    }
+    expect(handlers.get('teamChat:roomCmd')?.(undefined, { action: 'purge', room: 'x' })).toEqual({
+      ok: false,
+      reason: 'action create|close|open|delete|update and room are required'
     })
   })
 })
