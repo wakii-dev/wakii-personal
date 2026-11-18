@@ -4,22 +4,14 @@
 //   2. 2-host race: plugin-side SQL helpers vs builtin helpers on the SAME DB
 //      → exactly one winner per claimSpawn / in-flight / respawn bucket
 //   3. cron-loop + watchdog + wake slot run from the builtin worker (mock bridge)
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { cleanupTeamChatWorkerTestEnv } from './team-chat-worker-test-env'
+import { afterAll, describe, expect, it } from 'vitest'
 
-let dir: string
-
-beforeAll(() => {
-  dir = mkdtempSync(join(tmpdir(), 'team-chat-autonomy-'))
-  // DB path resolves from env at first withTeamDb() call — set before imports use it.
-  process.env.ORCA_APP_DATA = join(dir, 'appdata')
-})
-
+// Spam 🛑 18/11: suite này post qua appendLine (bus.mjs mkdir chatDir lúc
+// load) — phải đặt ORCA_APP_DATA + WAKII_CLAUDE_HOME TRƯỚC module eval,
+// không thì real-agent-home guard nuốt post → assert 0 tin (6 đỏ baseline).
 afterAll(() => {
-  delete process.env.ORCA_APP_DATA
-  rmSync(dir, { recursive: true, force: true })
+  cleanupTeamChatWorkerTestEnv()
 })
 
 function fakeBridge(seed: Record<string, unknown> = {}): {
@@ -416,5 +408,36 @@ describe('HOI-20 seam pollNow — slot IPC ép poll thật (force)', () => {
     }
     await worker.runTick()
     expect((seen[0] as { force?: boolean } | undefined)?.force).not.toBe(true)
+  })
+})
+
+// Spam '🛑 settings tắt' 18/11 — dedupe bền phải sống qua kv SQL thật:
+// cronKvSet String() hoá object → wiring phải JSON round-trip, không thì
+// readAnnounce luôn null → post 🛑 mỗi tick (đo DB 18/11: 268 tin/13 room,
+// gap 420s = cronIntervalMs).
+describe('spam 🛑 off — dedupe bền qua kv builtin host', () => {
+  it('cronTick off 2 lần (force) → đúng 1 tin 🛑 + kv announced JSON đọc ngược được', async () => {
+    await seedRoom('offroom')
+    const mod = await import('./team-chat-worker-autonomy')
+    const worker = mod.createAutonomyWorker({
+      bridge: fakeBridge(),
+      log: noopLog,
+      notify: noopNotify,
+      cliRun: noopCliRun,
+      decideTick: () => ({ action: 'off' })
+    })
+    const out1 = await worker.autonomyCronLoop.cronTick('offroom', { force: true })
+    const out2 = await worker.autonomyCronLoop.cronTick('offroom', { force: true })
+    expect(out1.action).toBe('off')
+    expect(out2.action).toBe('off')
+    const posted = await dbAll(
+      "SELECT payload FROM messages WHERE room = 'offroom' AND payload LIKE '%settings tắt%'"
+    )
+    expect(posted).toHaveLength(1)
+    const raw = await dbAll('SELECT value FROM kv WHERE key = ?', [
+      'team.chat.autonomy.cron.announced.offroom'
+    ])
+    expect(raw).toHaveLength(1)
+    expect(JSON.parse(String(raw[0].value))).toMatchObject({ kind: 'off' })
   })
 })
