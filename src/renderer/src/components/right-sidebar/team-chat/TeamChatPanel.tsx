@@ -28,6 +28,7 @@ import {
   type TeamChatProjects,
   type TeamChatRoom
 } from './room-utils'
+import { WorkerProfilePopup } from './worker-profile'
 import type { TeamChatSearchRow } from '../../../../../preload/api/team-chat-api'
 
 type TeamChatPanelProps = {
@@ -47,6 +48,8 @@ export function TeamChatPanel({ isVisible = true }: TeamChatPanelProps): React.J
     'chat'
   )
   const [roomStatus, setRoomStatus] = useState<Record<string, unknown> | null>(null)
+  // HOI-69 — tên worker đang mở popup profile (click room-status chip).
+  const [profileName, setProfileName] = useState<string | null>(null)
   // SF-2b — older-page + search state.
   const [older, setOlder] = useState<TeamChatMessage[]>([])
   const [hasOlder, setHasOlder] = useState(false)
@@ -120,6 +123,10 @@ export function TeamChatPanel({ isVisible = true }: TeamChatPanelProps): React.J
 
   // Room status (captain adopt/mission) — refetch on room change + tail push.
   // Optional seam: older preload builds may not expose getRoomStatus yet.
+  // HOI-69 — popup profile gắn room: đổi room → đóng để khỏi query nhầm room.
+  useEffect(() => {
+    setProfileName(null)
+  }, [room])
   useEffect(() => {
     let cancelled = false
     void (window.api.teamChat.getRoomStatus?.({ room }) ?? Promise.resolve(null))
@@ -345,14 +352,21 @@ export function TeamChatPanel({ isVisible = true }: TeamChatPanelProps): React.J
   const mmLivePath = typeof roomStatus?.mindmap === 'string' ? roomStatus.mindmap : null
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden" data-testid="team-chat-panel">
+    <div
+      className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
+      data-testid="team-chat-panel"
+    >
       <RoomSelectHeader rooms={rooms} room={room} wtPath={wtPath} onRoomChange={setRoom} />
       <SectionTabs
         section={section}
         onSection={setSection}
         roomStatus={roomStatus}
         autonomyCountdown={headerCountdown}
+        onNameClick={setProfileName}
       />
+      {profileName && (
+        <WorkerProfilePopup room={room} name={profileName} onClose={() => setProfileName(null)} />
+      )}
       {showWtCta && section === 'chat' && <WtCtaCard onCreateRoom={onCreateRoom} />}
       {section === 'chat' && (
         <>

@@ -130,6 +130,14 @@ export type TeamChatSearchRes = {
   error?: string
 }
 
+/** HOI-69 — worker profile aggregate (lib worker-profile.mjs). */
+export type TeamChatWorkerProfile = {
+  done: number
+  passRate: number | null
+  avgTicketMinutes: number | null
+  violations: { stuck: number; selfCommit: number; missedAck: number }
+}
+
 export type TeamChatApi = {
   status: () => Promise<TeamChatStatusResult>
   send: (args: TeamChatSendArgs) => Promise<TeamChatSendResult>
@@ -140,6 +148,8 @@ export type TeamChatApi = {
   roomCmd: (args: TeamChatRoomCmdArgs) => Promise<TeamChatSendResult>
   /** Per-room status entry (captain adopt state, mission; plugin header parity). */
   getRoomStatus: (args: { room: string }) => Promise<Record<string, unknown> | null>
+  /** HOI-69 — worker profile (4 số liệu hiệu suất aggregate từ team-chat.db). */
+  getWorkerProfile: (args: { room: string; name: string }) => Promise<TeamChatWorkerProfile | null>
   pageReq: (args: { sig: string; channel: string; before: number }) => Promise<TeamChatSendResult>
   getPageRes: (args: { sig: string }) => Promise<{ req: string; lines: TeamChatPageRow[] } | null>
   // HOI-64 — sender/kind/since/until filter tùy chọn (bỏ qua = mọi giá trị).
