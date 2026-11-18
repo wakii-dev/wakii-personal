@@ -7,7 +7,13 @@ import { execFile as execFileCb } from 'node:child_process'
 import { appendLine } from './lib/bus.mjs'
 import { claudeRoot } from './lib/claude-root.mjs'
 import { isKillSwitchMessage } from './lib/autonomy-captain.mjs'
-import { loadWorkersDb, withTeamDbVal } from './lib/team-db.mjs'
+import {
+  insertMessage,
+  loadRoomsDb,
+  loadWorkersDb,
+  withTeamDb,
+  withTeamDbVal
+} from './lib/team-db.mjs'
 import { orcaBin, orcaCliEnv } from './lib/orca-cli-bin.mjs'
 
 export type RouterCliRunner = (args: string[]) => Promise<string>
@@ -117,6 +123,65 @@ async function liveCaptainPane(room: string): Promise<string> {
 const forwardText = (room: string, from: string, text: string): string =>
   `[CEO→captain|#${room}] ${from}: ${text}\n(trả lời vào ĐÚNG room: ${claudeRoot()}/bin/team-chat send "..." --from captain --role captain --channel ${room})\n`
 
+// HOI-68 — @all broadcast: tin owner `@all <text>` lan mọi room open (copy 📣
+// from captain + forward pane captain sống) rồi origin nhận 1 tin bảng 📋 ACK
+// tổng hợp per-room (✅ forwarded / ⚠ feed-only). DB-only, không slot mới.
+async function broadcastAll(text: string, origin: string, from: string): Promise<void> {
+  const rooms = withTeamDbVal((db) => loadRoomsDb(db), {}) as Record<
+    string,
+    { id?: unknown; status?: unknown }
+  >
+  // loadRoomsDb trả map key=id — value KHÔNG có field id (chỉ meta + cột cố định).
+  const targets = Object.entries(rooms).filter(([, r]) => r && r.status === 'open') as [
+    string,
+    Record<string, unknown>
+  ][]
+  const rows: string[] = []
+  for (const [room] of targets) {
+    try {
+      if (room !== origin) {
+        withTeamDb((db) =>
+          insertMessage(db, {
+            room,
+            from: 'captain',
+            role: 'captain',
+            text: `📣 [CEO @all từ #${origin}] ${from}: ${text}`,
+            at: Date.now()
+          })
+        )
+      }
+    } catch {
+      rows.push(`• #${room} ⚠ lỗi ghi DB`)
+      continue
+    }
+    const pane = await liveCaptainPane(room)
+    if (pane) {
+      try {
+        await cliRunner([
+          'terminal',
+          'send',
+          '--terminal',
+          pane,
+          '--text',
+          forwardText(room, from, text),
+          '--enter'
+        ])
+        rows.push(`• #${room} ✅ forwarded → ${pane}`)
+      } catch {
+        rows.push(`• #${room} ⚠ feed-only (forward fail)`)
+      }
+    } else {
+      rows.push(`• #${room} ⚠ feed-only (captain offline)`)
+    }
+  }
+  await appendLine({
+    from: 'captain',
+    role: 'captain',
+    channel: origin,
+    text: `📋 @all ACK — ${rows.length} room:\n${rows.join('\n')}`
+  }).catch(() => {})
+}
+
 /**
  * Route owner/@captain messages from the tail: captain messages only advance
  * the seen marker; owner/@captain get an ACK into the room and, when a captain
@@ -158,6 +223,15 @@ export async function routeOwnerMessages(
         channel: room,
         text: '🛑 Kill switch: CEO nhắn "dừng" — tin này KHÔNG forward xuống captain.'
       }).catch(() => {})
+      continue
+    }
+    // HOI-68 — @all chiếm đường routing thường: broadcast + bảng ACK rồi thôi.
+    // Chỉ owner (CEO) được broadcast — worker nhắn '@captain @all …' không lan.
+    if (m.role === 'owner' && (text === '@all' || text.startsWith('@all '))) {
+      const body = text.slice(5).trim()
+      if (body) {
+        await broadcastAll(body, room, String(m.from || 'owner')).catch(() => {})
+      }
       continue
     }
     await appendLine({
