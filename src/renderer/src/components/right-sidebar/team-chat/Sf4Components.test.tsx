@@ -11,6 +11,8 @@ import { AutonomyPanel } from './AutonomyPanel'
 import { TicketsView } from './TicketsView'
 import { MissionControl } from './MissionControl'
 import { SettingsDrawer } from './SettingsDrawer'
+import { TeamChatPanel } from './TeamChatPanel'
+import { useAppStore } from '@/store'
 
 const getAutonomySettings = vi.fn()
 const setAutonomySettings = vi.fn()
@@ -21,15 +23,35 @@ let tailListener: (() => void) | null = null
 let container: HTMLDivElement | null = null
 let root: Root | null = null
 
-const settings = (over: Partial<{ enabled: boolean; projectId: string; stateIds: string[]; maxConcurrent: number }> = {}) => ({
+const settings = (
+  over: Partial<{
+    enabled: boolean
+    projectId: string
+    stateIds: string[]
+    maxConcurrent: number
+  }> = {}
+) => ({
   enabled: false,
-  taskSource: { kind: 'linear', projectId: over.projectId ?? 'proj-1', stateIds: over.stateIds ?? ['Todo'] },
+  taskSource: {
+    kind: 'linear',
+    projectId: over.projectId ?? 'proj-1',
+    stateIds: over.stateIds ?? ['Todo']
+  },
   maxConcurrent: over.maxConcurrent ?? 6,
   lastSeenIssueAt: null,
   stallMs: null
 })
 
-const ticket = (identifier: string, status: string, over: Partial<{ title: string; attempts: number; last_error: string | null; pr_url: string | null }> = {}) => ({
+const ticket = (
+  identifier: string,
+  status: string,
+  over: Partial<{
+    title: string
+    attempts: number
+    last_error: string | null
+    pr_url: string | null
+  }> = {}
+) => ({
   identifier,
   title: over.title ?? `${identifier} tiêu đề`,
   status,
@@ -63,12 +85,23 @@ beforeEach(() => {
   getAutonomySettings.mockReset().mockResolvedValue({ ok: true, settings: settings() })
   setAutonomySettings.mockReset().mockImplementation(async ({ patch }) => ({
     ok: true,
-    settings: { ...settings(), ...patch, taskSource: { ...settings().taskSource, ...(patch.taskSource ?? {}) } }
+    settings: {
+      ...settings(),
+      ...patch,
+      taskSource: { ...settings().taskSource, ...patch.taskSource }
+    }
   }))
   getTickets.mockReset().mockResolvedValue({ ok: true, tickets: [] })
   getProviders
     .mockReset()
-    .mockResolvedValue({ ok: true, providers: { config: { claude: {} }, availability: { claude: true }, roomAgent: { orca: 'claude' } } })
+    .mockResolvedValue({
+      ok: true,
+      providers: {
+        config: { claude: {} },
+        availability: { claude: true },
+        roomAgent: { orca: 'claude' }
+      }
+    })
   pollNow.mockReset().mockResolvedValue({ ok: true })
   tailListener = null
   vi.stubGlobal('window', {
@@ -106,10 +139,12 @@ describe('AutonomyPanel', () => {
   it('render form fields; countdown — khi disabled, 07:00 khi enabled', async () => {
     await render(<AutonomyPanel room="orca" />)
     expect(textOf()).toContain('linear')
-    expect((container?.querySelector('[data-testid="autonomy-countdown"]') as HTMLElement).textContent).toBe('—')
+    const countdown = (): string | null | undefined =>
+      container?.querySelector('[data-testid="autonomy-countdown"]')?.textContent
+    expect(countdown()).toBe('—')
     getAutonomySettings.mockResolvedValue({ ok: true, settings: { ...settings(), enabled: true } })
     await render(<AutonomyPanel room="orca" />)
-    expect((container?.querySelector('[data-testid="autonomy-countdown"]') as HTMLElement).textContent).toBe('07:00')
+    expect(countdown()).toBe('07:00')
     expect(container?.querySelector('[data-testid="autonomy-form"]')).toBeTruthy()
   })
 
@@ -151,14 +186,19 @@ describe('AutonomyPanel', () => {
     })
     click('autonomy-save')
     await act(async () => {})
-    const call = setAutonomySettings.mock.calls[0][0] as { patch: { taskSource: { stateIds: string[] } } }
+    const call = setAutonomySettings.mock.calls[0][0] as {
+      patch: { taskSource: { stateIds: string[] } }
+    }
     expect(call.patch.taskSource.stateIds).toEqual(['Todo', 'In Progress'])
   })
 })
 
 describe('TicketsView', () => {
   it('render tickets theo room qua getTickets', async () => {
-    getTickets.mockResolvedValue({ ok: true, tickets: [ticket('HOI-59', 'building', { attempts: 2, last_error: 'boom' })] })
+    getTickets.mockResolvedValue({
+      ok: true,
+      tickets: [ticket('HOI-59', 'building', { attempts: 2, last_error: 'boom' })]
+    })
     await render(<TicketsView room="orca" />)
     expect(getTickets).toHaveBeenCalledWith({ room: 'orca' })
     expect(textOf()).toContain('HOI-59')
@@ -188,10 +228,17 @@ describe('MissionControl', () => {
   })
 
   it('enabled + tickets → sumline stateIds + node team live + blocked warn', async () => {
-    getAutonomySettings.mockResolvedValue({ ok: true, settings: { ...settings({ stateIds: ['Todo', 'Doing'] }), enabled: true } })
+    getAutonomySettings.mockResolvedValue({
+      ok: true,
+      settings: { ...settings({ stateIds: ['Todo', 'Doing'] }), enabled: true }
+    })
     getTickets.mockResolvedValue({
       ok: true,
-      tickets: [ticket('HOI-59', 'building'), ticket('HOI-58', 'blocked', { attempts: 3 }), ticket('HOI-57', 'pr_open', { pr_url: 'https://pr/x' })]
+      tickets: [
+        ticket('HOI-59', 'building'),
+        ticket('HOI-58', 'blocked', { attempts: 3 }),
+        ticket('HOI-57', 'pr_open', { pr_url: 'https://pr/x' })
+      ]
     })
     await render(<MissionControl room="orca" />)
     expect(textOf()).toContain('Todo, Doing')
@@ -210,8 +257,83 @@ describe('SettingsDrawer', () => {
   })
 
   it('provider không availability → nhãn [not installed]', async () => {
-    getProviders.mockResolvedValue({ ok: true, providers: { config: { codex: {} }, availability: { codex: false }, roomAgent: {} } })
+    getProviders.mockResolvedValue({
+      ok: true,
+      providers: { config: { codex: {} }, availability: { codex: false }, roomAgent: {} }
+    })
     await render(<SettingsDrawer room="orca" />)
     expect(textOf()).toContain('not installed')
+  })
+})
+
+describe('TeamChatPanel settings tab', () => {
+  const getTail = vi.fn().mockResolvedValue([])
+  const getRooms = vi
+    .fn()
+    .mockResolvedValue([
+      { id: 'orca', status: 'open', feature: null, run: null, meta: null, msgs: 0, lastAt: 1000 }
+    ])
+  const getProjects = vi.fn().mockResolvedValue(null)
+  const getRoomStatus = vi.fn().mockResolvedValue(null)
+  const roomCmd = vi.fn().mockResolvedValue({ ok: true })
+  const send = vi.fn().mockResolvedValue({ ok: true })
+
+  async function renderPanel(): Promise<void> {
+    vi.stubGlobal('window', {
+      ...window,
+      api: {
+        teamChat: {
+          getTail,
+          getRooms,
+          getProjects,
+          getRoomStatus,
+          roomCmd,
+          send,
+          getAutonomySettings,
+          setAutonomySettings,
+          getTickets,
+          getProviders,
+          pollNow,
+          onTailChanged: () => () => {}
+        }
+      }
+    })
+    useAppStore.setState({ activeWorktreeId: null })
+    await render(<TeamChatPanel />)
+  }
+
+  it('tab settings render — click section settings → SettingsDrawer nằm trong tab body', async () => {
+    await renderPanel()
+    expect(container?.querySelector('[data-testid="team-chat-settings-btn"]')).toBeNull()
+    expect(container?.querySelector('[data-testid="settings-drawer"]')).toBeNull()
+    const tabs = container?.querySelectorAll<HTMLButtonElement>(
+      '[data-testid="team-chat-sections"] button'
+    )
+    expect(tabs?.length).toBe(5)
+    const settingsTab = Array.from(tabs ?? []).find((b) => b.textContent === 'settings')
+    expect(settingsTab).toBeTruthy()
+    await act(async () => {
+      settingsTab?.click()
+    })
+    expect(container?.querySelector('[data-testid="settings-drawer"]')).toBeTruthy()
+  })
+
+  it('click settings rồi click chat → drawer đóng, chat render lại', async () => {
+    await renderPanel()
+    const tabs = Array.from(
+      container?.querySelectorAll<HTMLButtonElement>('[data-testid="team-chat-sections"] button') ??
+        []
+    )
+    const byText = (label: string): HTMLButtonElement | undefined =>
+      tabs.find((b) => b.textContent === label)
+    await act(async () => {
+      byText('settings')?.click()
+    })
+    expect(container?.querySelector('[data-testid="settings-drawer"]')).toBeTruthy()
+    await act(async () => {
+      byText('chat')?.click()
+    })
+    expect(container?.querySelector('[data-testid="settings-drawer"]')).toBeNull()
+    expect(container?.querySelector('textarea')).toBeTruthy()
   })
 })

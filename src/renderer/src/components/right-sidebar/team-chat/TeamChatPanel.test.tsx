@@ -30,10 +30,8 @@ const msg = (
 
 /** Controlled React textarea needs the native value setter for input events to register. */
 function typeInto(input: HTMLTextAreaElement, value: string): void {
-  const setter = Object.getOwnPropertyDescriptor(
-    globalThis.HTMLTextAreaElement.prototype,
-    'value'
-  )?.set as (this: HTMLTextAreaElement, v: string) => void
+  const setter = Object.getOwnPropertyDescriptor(globalThis.HTMLTextAreaElement.prototype, 'value')
+    ?.set as (this: HTMLTextAreaElement, v: string) => void
   setter.call(input, value)
   input.dispatchEvent(new Event('input', { bubbles: true }))
 }
@@ -155,14 +153,13 @@ describe('TeamChatPanel', () => {
       typeInto(input, 'tin owner')
     })
     await act(async () => {
-      ;(container?.querySelector('form') as HTMLFormElement).dispatchEvent(
-        new Event('submit', { bubbles: true, cancelable: true })
-      )
+      const form = container?.querySelector('form') as HTMLFormElement
+      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
     })
     // Worker ghi tin owner vào tail → push về.
     getTail.mockResolvedValue([
       msg(),
-      msg({ at: 2000, from: "owner", role: "owner", text: "tin owner" })
+      msg({ at: 2000, from: 'owner', role: 'owner', text: 'tin owner' })
     ])
     await act(async () => {
       tailListener?.()
@@ -178,9 +175,8 @@ describe('TeamChatPanel', () => {
       typeInto(input, 'tin retry')
     })
     await act(async () => {
-      ;(container?.querySelector('form') as HTMLFormElement).dispatchEvent(
-        new Event('submit', { bubbles: true, cancelable: true })
-      )
+      const form = container?.querySelector('form') as HTMLFormElement
+      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
     })
     expect(send).toHaveBeenCalledTimes(1)
     getTail.mockResolvedValue([msg()])
@@ -260,7 +256,11 @@ describe('TeamChatPanel', () => {
     await act(async () => {
       btn.dispatchEvent(new Event('click', { bubbles: true }))
     })
-    expect(roomCmd).toHaveBeenCalledWith({ action: 'create', room: 'wakii-site', repo: 'wakii-site' })
+    expect(roomCmd).toHaveBeenCalledWith({
+      action: 'create',
+      room: 'wakii-site',
+      repo: 'wakii-site'
+    })
   })
 
   it('section tabs: chuyển sang tickets/autonomy/mission ẩn chat body', async () => {
@@ -299,19 +299,23 @@ describe('TeamChatPanel', () => {
     await act(async () => {
       tailListener?.()
     })
-    expect(container?.querySelector('[data-testid="room-status"]')?.textContent).toContain('captain')
+    expect(container?.querySelector('[data-testid="room-status"]')?.textContent).toContain(
+      'captain'
+    )
   })
 
   // SF-2b — renderContent widgets (panel.html:716-1000 parity).
   it('tin [HỎI] → form options; chọn xong gửi đúng text (ngoặc lồng vẫn ok)', async () => {
     getTail.mockResolvedValue([
-      msg({ text: '[HỎI] Chốt hướng?\n1. Gate nào? (a) plan-gate (b) có ví dụ "(vd HOI-18)" lồng\n2. Khi nào? (a) ngay' })
+      msg({
+        text: '[HỎI] Chốt hướng?\n1. Gate nào? (a) plan-gate (b) có ví dụ "(vd HOI-18)" lồng\n2. Khi nào? (a) ngay'
+      })
     ])
     await renderPanel()
     const form = container?.querySelector('[data-testid="ask-form"]')
     expect(form).toBeTruthy()
-    const optButtons = Array.from(form?.querySelectorAll('button') ?? []).filter(
-      (b) => /^\w\)/.test(b.textContent ?? '')
+    const optButtons = Array.from(form?.querySelectorAll('button') ?? []).filter((b) =>
+      /^\w\)/.test(b.textContent ?? '')
     )
     expect(optButtons.length).toBe(3)
     await act(async () => {
@@ -330,9 +334,7 @@ describe('TeamChatPanel', () => {
   })
 
   it('approve meta chip → click gửi "<ref> ok"', async () => {
-    getTail.mockResolvedValue([
-      msg({ text: 'xong Phase-A { "kind": "approve", "ref": "SF-2" }' })
-    ])
+    getTail.mockResolvedValue([msg({ text: 'xong Phase-A { "kind": "approve", "ref": "SF-2" }' })])
     await renderPanel()
     const chip = container?.querySelector('[data-testid="approve-chip"]') as HTMLButtonElement
     expect(chip?.textContent).toContain('✅ Duyệt SF-2')
@@ -360,7 +362,10 @@ describe('TeamChatPanel', () => {
   it('gallery + form meta widgets render (urls lọc http, option gửi "<ref> <opt>")', async () => {
     getTail.mockResolvedValue([
       msg({ text: 'mock { "kind": "gallery", "urls": ["https://a/1.png", "javascript:x"] }' }),
-      msg({ at: 150, text: 'chọn { "kind": "form", "ref": "VU-1", "question": "Chọn?", "options": ["x", "y"] }' })
+      msg({
+        at: 150,
+        text: 'chọn { "kind": "form", "ref": "VU-1", "question": "Chọn?", "options": ["x", "y"] }'
+      })
     ])
     await renderPanel()
     expect(container?.querySelector('[data-testid="msg-gallery"]')).toBeTruthy()
@@ -377,7 +382,7 @@ describe('TeamChatPanel', () => {
     expect(send).toHaveBeenCalledWith({ text: 'VU-1 y', channel: 'general' })
   })
 
-  it('Tin cũ hơn → pageReq + pageRes prepend dedupe; trang rỗng ẩn nút', async () => {
+  it('infinite scroll: cuộn sát đầu → pageReq + pageRes prepend dedupe; nút Tin cũ hơn đã bỏ', async () => {
     const pageReq = vi.fn().mockResolvedValue({ ok: true })
     // fake timers → Date.now()=0 → sig 'p0'; echo đúng sig để component nhận res.
     const getPageRes = vi.fn().mockImplementation(async (args: { sig: string }) =>
@@ -413,15 +418,185 @@ describe('TeamChatPanel', () => {
       }
     })
     await renderPanel()
-    const btn = container?.querySelector('[data-testid="load-older"]') as HTMLButtonElement
-    expect(btn).toBeTruthy()
+    const el = container?.querySelector('[data-testid="chat-scroll"]') as HTMLDivElement
+    expect(el).toBeTruthy()
+    // Nút 'Tin cũ hơn' bị infinite scroll thay thế — không còn trong DOM.
+    expect(container?.querySelector('[data-testid="load-older"]')).toBeNull()
+    // happy-dom không layout: stub kích thước + scrollTop để mô phỏng cuộn sát đầu.
+    let scrollTopVal = 0
+    Object.defineProperty(el, 'scrollTop', {
+      configurable: true,
+      get: () => scrollTopVal,
+      set: (v: number) => {
+        scrollTopVal = v
+      }
+    })
+    Object.defineProperty(el, 'scrollHeight', { configurable: true, get: () => 500 })
+    Object.defineProperty(el, 'clientHeight', { configurable: true, get: () => 100 })
+    scrollTopVal = 10
     await act(async () => {
-      btn.dispatchEvent(new Event('click', { bubbles: true }))
+      el.dispatchEvent(new Event('scroll', { bubbles: false }))
     })
     expect(pageReq).toHaveBeenCalledWith(expect.objectContaining({ channel: 'general' }))
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1100)
     })
     expect(textOf().split('tin cũ 1').length - 1).toBe(1)
+  })
+
+  it('infinite scroll: đang ở đáy không trigger; đã hết trang (hasOlder=false) không gọi pageReq', async () => {
+    const pageReq = vi.fn().mockResolvedValue({ ok: true })
+    const getPageRes = vi.fn().mockResolvedValue({ req: 'p0', lines: [] })
+    vi.stubGlobal('window', {
+      ...window,
+      api: {
+        teamChat: {
+          getTail,
+          getRooms,
+          getProjects,
+          getRoomStatus,
+          roomCmd,
+          send,
+          pageReq,
+          getPageRes,
+          onTailChanged: (cb: () => void) => {
+            tailListener = cb
+            return () => {
+              tailListener = null
+            }
+          }
+        }
+      }
+    })
+    await renderPanel()
+    const el = container?.querySelector('[data-testid="chat-scroll"]') as HTMLDivElement
+    let scrollTopVal = 0
+    Object.defineProperty(el, 'scrollTop', {
+      configurable: true,
+      get: () => scrollTopVal,
+      set: (v: number) => {
+        scrollTopVal = v
+      }
+    })
+    Object.defineProperty(el, 'scrollHeight', { configurable: true, get: () => 500 })
+    Object.defineProperty(el, 'clientHeight', { configurable: true, get: () => 100 })
+    // Ở đáy (scrollTop=450) → không trigger load older.
+    scrollTopVal = 450
+    await act(async () => {
+      el.dispatchEvent(new Event('scroll', { bubbles: false }))
+    })
+    expect(pageReq).not.toHaveBeenCalled()
+    // Cuộn lên đầu → trigger lần 1; trang rỗng → hasOlder=false → lần sau không gọi nữa.
+    scrollTopVal = 5
+    await act(async () => {
+      el.dispatchEvent(new Event('scroll', { bubbles: false }))
+    })
+    expect(pageReq).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(6100)
+    })
+    await act(async () => {
+      el.dispatchEvent(new Event('scroll', { bubbles: false }))
+    })
+    expect(pageReq).toHaveBeenCalledTimes(1)
+  })
+
+  it('auto-scroll: mở room + tin mới → scrollTop xuống đáy; user đọc lưng thì giữ viewport', async () => {
+    vi.stubGlobal('window', {
+      ...window,
+      api: {
+        teamChat: {
+          getTail,
+          getRooms,
+          getProjects,
+          getRoomStatus,
+          roomCmd,
+          send,
+          onTailChanged: (cb: () => void) => {
+            tailListener = cb
+            return () => {
+              tailListener = null
+            }
+          }
+        }
+      }
+    })
+    await renderPanel()
+    const el = container?.querySelector('[data-testid="chat-scroll"]') as HTMLDivElement
+    let scrollTopVal = 0
+    Object.defineProperty(el, 'scrollTop', {
+      configurable: true,
+      get: () => scrollTopVal,
+      set: (v: number) => {
+        scrollTopVal = v
+      }
+    })
+    Object.defineProperty(el, 'scrollHeight', { configurable: true, get: () => 500 })
+    Object.defineProperty(el, 'clientHeight', { configurable: true, get: () => 100 })
+    // Mount effect đã chạy trước khi stub — stick vẫn true → tin mới đầu tiên kéo xuống đáy.
+    getTail.mockResolvedValue([msg(), msg({ at: 1500, from: 'weaver', text: 'tin mở room' })])
+    await act(async () => {
+      tailListener?.()
+    })
+    expect(scrollTopVal).toBe(500)
+    // User đọc lưng (xa đáy → stick=false) → tin mới không kéo xuống.
+    scrollTopVal = 120 // 500-120-100=280 ≥ 80 → stick off
+    await act(async () => {
+      el.dispatchEvent(new Event('scroll', { bubbles: false }))
+    })
+    getTail.mockResolvedValue([
+      msg(),
+      msg({ at: 1500, from: 'weaver', text: 'tin mở room' }),
+      msg({ at: 2000, from: 'scout', text: 'tin mới trong lúc đọc lưng' })
+    ])
+    await act(async () => {
+      tailListener?.()
+    })
+    expect(scrollTopVal).toBe(120)
+    // Ở đáy → tin mới tiếp tục stick xuống đáy.
+    scrollTopVal = 500
+    await act(async () => {
+      el.dispatchEvent(new Event('scroll', { bubbles: false }))
+    })
+    getTail.mockResolvedValue([
+      msg(),
+      msg({ at: 1500, from: 'weaver', text: 'tin mở room' }),
+      msg({ at: 2000, from: 'scout', text: 'tin mới trong lúc đọc lưng' }),
+      msg({ at: 3000, from: 'mason', text: 'tin mới số 2' })
+    ])
+    await act(async () => {
+      tailListener?.()
+    })
+    expect(scrollTopVal).toBe(500)
+  })
+
+  it('MessageItem template chuẩn chat: timestamp HH:MM + màu sender + role badge (parity panel.html)', async () => {
+    getRooms.mockResolvedValue([room('general'), room('orca')])
+    getTail.mockResolvedValue([
+      msg({ at: 1000, from: 'captain', role: 'captain', text: 'tin từ captain' }),
+      msg({ at: 3_600_000 + 61_000, from: 'tên-la-cơ', role: 'worker', text: 'tin từ worker lạ' })
+    ])
+    await renderPanel()
+    const hm = (ts: number): string => {
+      const d = new Date(ts)
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+    }
+    const times = Array.from(container?.querySelectorAll('[data-testid="msg-time"]') ?? []).map(
+      (el) => el.textContent
+    )
+    expect(times).toContain(hm(1000))
+    expect(times).toContain(hm(3_600_000 + 61_000))
+    // captain → màu lớp (b) palette mặc định #e07a7a → rgb(224,122,122)
+    const names = Array.from(container?.querySelectorAll('[data-testid="chat-msg-row"] span') ?? [])
+    const captainName = names.find((el) => el.textContent?.startsWith('captain'))
+    expect((captainName as HTMLElement | undefined)?.getAttribute('style')).toContain('#e07a7a')
+    // captain → role badge 'Điều phối (PM)'; worker lạ → badge 'Worker' + avatar chữ cái đầu
+    expect(textOf()).toContain('Điều phối (PM)')
+    expect(textOf()).toContain('Worker')
+    const avatars = Array.from(container?.querySelectorAll('[data-testid="msg-avatar"]') ?? []).map(
+      (el) => el.textContent
+    )
+    expect(avatars).toContain('🧭')
+    expect(avatars).toContain('T') // hash/first-letter fallback của 'tên-la-cơ'
   })
 })
