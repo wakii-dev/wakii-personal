@@ -16,6 +16,9 @@ const send = vi.fn()
 const getAutonomySettings = vi.fn()
 const setAutonomySettings = vi.fn()
 const getProviders = vi.fn()
+const getAppSettings = vi.fn()
+const setAppSettings = vi.fn()
+const captainCmd = vi.fn()
 let tailListener: (() => void) | null = null
 let container: HTMLDivElement | null = null
 let root: Root | null = null
@@ -78,6 +81,12 @@ beforeEach(() => {
   getAutonomySettings.mockReset()
   setAutonomySettings.mockReset()
   getProviders.mockReset()
+  getAppSettings.mockReset()
+  setAppSettings.mockReset()
+  captainCmd.mockReset()
+  getAppSettings.mockResolvedValue({ ok: true, name: '', roster: [], settings: {}, workers: [] })
+  setAppSettings.mockResolvedValue({ ok: true })
+  captainCmd.mockResolvedValue({ ok: true })
   send.mockResolvedValue({ ok: true })
   roomCmd.mockResolvedValue({ ok: true })
   setAutonomySettings.mockResolvedValue({ ok: true })
@@ -110,6 +119,9 @@ beforeEach(() => {
         getAutonomySettings,
         setAutonomySettings,
         getProviders,
+        getAppSettings,
+        setAppSettings,
+        captainCmd,
         onTailChanged: (cb: () => void) => {
           tailListener = cb
           return () => {
@@ -515,6 +527,72 @@ describe('TeamChatPanel', () => {
     expect(drawer?.textContent).toContain('claude')
   })
 
+  it('tab settings parity plugin: user/roster/captain/ops/provider + room meta save qua roomCmd update', async () => {
+    getAppSettings.mockResolvedValue({
+      ok: true,
+      name: 'Hoi',
+      roster: [{ av: '🔨', nm: 'smith', ti: 'BE Developer' }],
+      settings: { concurrency: 4, defaultProvider: 'codex', autoFollowWorktree: true },
+      workers: [{ live: true, room: 'orca', name: 'weaver', provider: 'claude' }]
+    })
+    getRoomStatus.mockResolvedValue({ captain: 'captain', state: 'adopt' })
+    getRooms.mockResolvedValue([
+      room('orca', { meta: { name: 'Orca room', linearIssue: 'HOI-99' } })
+    ])
+    useAppStore.setState({ activeWorktreeId: 'orca::/Users/hoivu/Desktop/projects/orca' })
+    await renderPanel()
+    const tabs = container?.querySelector('[data-testid="team-chat-sections"]')
+    const settingsTab = Array.from(tabs?.querySelectorAll('button') ?? []).find(
+      (b) => b.textContent === 'settings'
+    ) as HTMLButtonElement
+    await act(async () => {
+      settingsTab.dispatchEvent(new Event('click', { bubbles: true }))
+    })
+    // Người dùng + roster
+    expect(
+      (container?.querySelector('[data-testid="settings-ceo-name"]') as HTMLInputElement)?.value
+    ).toBe('Hoi')
+    const nmInput = container?.querySelector(
+      '[data-testid="settings-roster"] input[aria-label="tên worker"]'
+    ) as HTMLInputElement
+    expect(nmInput?.value).toBe('smith')
+    // Captain online + release enable
+    expect(
+      container?.querySelector('[data-testid="settings-captain-status"]')?.textContent
+    ).toContain('🟢')
+    // Ops + provider
+    expect(
+      (container?.querySelector('[data-testid="settings-concurrency"]') as HTMLInputElement)?.value
+    ).toBe('4')
+    expect(container?.querySelector('[data-testid="settings-workers"]')?.textContent).toContain(
+      'Weaver'
+    )
+    // Room meta nạp từ rooms slot + save → roomCmd update
+    const metaInput = container?.querySelector('[data-testid="room-meta-name"]') as HTMLInputElement
+    expect(metaInput?.value).toBe('Orca room')
+    // set value qua native setter rồi save
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set as (
+      this: HTMLInputElement,
+      v: string
+    ) => void
+    await act(async () => {
+      setter.call(metaInput, 'Orca v2')
+      metaInput.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    const saveBtn = container?.querySelector(
+      '[data-testid="settings-room-meta-save"]'
+    ) as HTMLButtonElement
+    expect(saveBtn?.disabled).toBe(false)
+    await act(async () => {
+      saveBtn.dispatchEvent(new Event('click', { bubbles: true }))
+    })
+    expect(roomCmd).toHaveBeenCalledWith({
+      action: 'update',
+      room: 'orca',
+      meta: expect.objectContaining({ name: 'Orca v2', linearIssue: 'HOI-99' })
+    })
+  })
+
   it('gallery + form meta widgets render (urls lọc http, option gửi "<ref> <opt>")', async () => {
     getTail.mockResolvedValue([
       msg({ text: 'mock { "kind": "gallery", "urls": ["https://a/1.png", "javascript:x"] }' }),
@@ -752,5 +830,30 @@ describe('TeamChatPanel', () => {
     // avatar SVG theo role: captain → neo; worker lạ → person fallback
     const svgs = Array.from(container?.querySelectorAll('[data-testid="msg-avatar"] svg') ?? [])
     expect(svgs.length).toBe(2)
+  })
+
+  it('tin system (poll/wake/RECEIPT/watchdog) render dòng meta nhỏ — khác bậc tin captain/worker', async () => {
+    getRooms.mockResolvedValue([room('orca')])
+    getTail.mockResolvedValue([
+      msg({
+        at: 1000,
+        from: 'system',
+        role: 'system',
+        channel: 'orca',
+        text: '🔄 poll: fetched 0 ticket (orca)'
+      }),
+      msg({ at: 2000, from: 'captain', role: 'captain', channel: 'orca', text: 'tin thường' })
+    ])
+    await renderPanel()
+    // 1 dòng meta nhỏ: text muted-foreground, icon nhỏ đầu dòng, time inline
+    const sysLine = container?.querySelector('[data-testid="chat-msg-system-line"]')
+    expect(sysLine).toBeTruthy()
+    const sysText = container?.querySelector('[data-testid="chat-msg-system-text"]')
+    expect(sysText?.textContent).toContain('🔄 poll: fetched 0')
+    expect((sysText as HTMLElement | null)?.className).toContain('text-muted-foreground')
+    // tin system KHÔNG có avatar node + KHÔNG header tên riêng (không nền chip to)
+    const avatars = Array.from(container?.querySelectorAll('[data-testid="msg-avatar"]') ?? [])
+    expect(avatars.length).toBe(1) // chỉ tin captain
+    expect(sysLine?.querySelectorAll('[data-testid="msg-avatar"]').length).toBe(0)
   })
 })

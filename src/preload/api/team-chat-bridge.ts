@@ -19,6 +19,9 @@ export const teamChatApi = {
   getTickets: (args) => ipcRenderer.invoke('teamChat:getTickets', args),
   getProviders: () => ipcRenderer.invoke('teamChat:getProviders'),
   getLinearCatalog: () => ipcRenderer.invoke('teamChat:getLinearCatalog'),
+  getAppSettings: () => ipcRenderer.invoke('teamChat:getAppSettings'),
+  setAppSettings: (patch) => ipcRenderer.invoke('teamChat:setAppSettings', patch),
+  captainCmd: (args) => ipcRenderer.invoke('teamChat:captainCmd', args),
   onTailChanged: (callback) => {
     const listener = (): void => callback()
     ipcRenderer.on('teamChat:tail', listener)

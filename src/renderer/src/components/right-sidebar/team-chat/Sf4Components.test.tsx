@@ -20,6 +20,12 @@ const getTickets = vi.fn()
 const getProviders = vi.fn()
 const getLinearCatalog = vi.fn()
 const pollNow = vi.fn()
+const getAppSettings = vi.fn()
+const setAppSettings = vi.fn()
+const captainCmd = vi.fn()
+const getRooms = vi.fn()
+const getRoomStatus = vi.fn()
+const roomCmd = vi.fn()
 
 const catalog = () => ({
   projects: [{ id: 'proj-uuid', name: 'Wakii' }],
@@ -112,6 +118,20 @@ beforeEach(() => {
     }
   })
   pollNow.mockReset().mockResolvedValue({ ok: true })
+  // Parity settings sections (SettingsParitySections + RoomMetaSection) mount
+  // cùng SettingsDrawer — stub đủ API mới để mount không nổ.
+  getAppSettings
+    .mockReset()
+    .mockResolvedValue({ ok: true, name: '', roster: [], settings: {}, workers: [] })
+  setAppSettings.mockReset().mockResolvedValue({ ok: true })
+  captainCmd.mockReset().mockResolvedValue({ ok: true })
+  getRooms
+    .mockReset()
+    .mockResolvedValue([
+      { id: 'orca', status: 'open', feature: null, run: null, meta: null, msgs: 0, lastAt: 1000 }
+    ])
+  getRoomStatus.mockReset().mockResolvedValue(null)
+  roomCmd.mockReset().mockResolvedValue({ ok: true })
   tailListener = null
   vi.stubGlobal('window', {
     ...window,
@@ -123,6 +143,12 @@ beforeEach(() => {
         getProviders,
         getLinearCatalog,
         pollNow,
+        getAppSettings,
+        setAppSettings,
+        captainCmd,
+        getRooms,
+        getRoomStatus,
+        roomCmd,
         onTailChanged: (cb: () => void) => {
           tailListener = cb
           return () => {
@@ -356,6 +382,9 @@ describe('TeamChatPanel settings tab', () => {
           getTickets,
           getProviders,
           pollNow,
+          getAppSettings,
+          setAppSettings,
+          captainCmd,
           onTailChanged: () => () => {}
         }
       }

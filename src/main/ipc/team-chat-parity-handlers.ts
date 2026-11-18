@@ -1,0 +1,95 @@
+// Parity settings drawer handlers (CEO 18/11) — tách khỏi team-chat.ts (max-lines
+// 300): slots name/roster/settings/workers plugin panel.html saveSettings đọc/ghi,
+// captainCmd wake/adopt/release (plugin parity panel.html:1915-1929).
+import { ipcMain } from 'electron'
+import type { PluginKvStore } from '../plugins/plugin-storage-store'
+import type { PluginJsonValue } from '../../shared/plugins/workers/plugin-host-api'
+import { unwrapStoredValue } from './team-chat-utils'
+
+export function registerTeamChatParityHandlers(storage: () => PluginKvStore): void {
+  // Parity settings drawer (CEO 18/11) — slots name/roster/settings/workers plugin
+  // panel.html saveSettings đọc/ghi. Settings whitelist 3 field, concurrency clamp 1-8.
+  ipcMain.removeHandler('teamChat:getAppSettings')
+  ipcMain.handle('teamChat:getAppSettings', (): { ok: boolean; [k: string]: unknown } => {
+    const readSlot = (key: string): unknown => unwrapStoredValue(storage().get(key))
+    const name = readSlot('team.chat.name')
+    const roster = readSlot('team.chat.roster')
+    const settings = readSlot('team.chat.settings')
+    const workers = readSlot('team.chat.workers')
+    return {
+      ok: true,
+      name: typeof name === 'string' ? name : '',
+      roster: Array.isArray(roster) ? roster : [],
+      settings:
+        settings && typeof settings === 'object' && !Array.isArray(settings) ? settings : {},
+      workers: Array.isArray(workers) ? workers : []
+    }
+  })
+  ipcMain.removeHandler('teamChat:setAppSettings')
+  ipcMain.handle(
+    'teamChat:setAppSettings',
+    (_event, rawArgs?: unknown): { ok: boolean; reason?: string } => {
+      const args = rawArgs as { name?: unknown; roster?: unknown; settings?: unknown } | undefined
+      if (!args || typeof args !== 'object') {
+        return { ok: false, reason: 'patch is required' }
+      }
+      const writes: { key: string; value: PluginJsonValue }[] = []
+      if (typeof args.name === 'string') {
+        writes.push({ key: 'team.chat.name', value: args.name })
+      }
+      if (Array.isArray(args.roster)) {
+        writes.push({ key: 'team.chat.roster', value: args.roster as PluginJsonValue })
+      }
+      if (args.settings && typeof args.settings === 'object' && !Array.isArray(args.settings)) {
+        const raw = args.settings as Record<string, unknown>
+        const merged: Record<string, unknown> = {}
+        const prev = unwrapStoredValue(storage().get('team.chat.settings'))
+        if (prev && typeof prev === 'object' && !Array.isArray(prev)) {
+          Object.assign(merged, prev)
+        }
+        if (raw.concurrency !== undefined) {
+          const n = Number(raw.concurrency)
+          merged.concurrency = Number.isFinite(n) ? Math.min(8, Math.max(1, Math.round(n))) : 3
+        }
+        if (typeof raw.defaultProvider === 'string') {
+          merged.defaultProvider = raw.defaultProvider
+        }
+        if (typeof raw.autoFollowWorktree === 'boolean') {
+          merged.autoFollowWorktree = raw.autoFollowWorktree
+        }
+        writes.push({ key: 'team.chat.settings', value: merged as PluginJsonValue })
+      }
+      for (const w of writes) {
+        const result = storage().set(w.key, w.value)
+        if (!result.ok) {
+          return { ok: false, reason: result.error }
+        }
+      }
+      return { ok: true }
+    }
+  )
+  // Captain wake/adopt/release — slot team.chat.captainCmd (plugin parity panel.html:1915-1929).
+  ipcMain.removeHandler('teamChat:captainCmd')
+  ipcMain.handle(
+    'teamChat:captainCmd',
+    (_event, rawArgs?: unknown): { ok: boolean; reason?: string } => {
+      const args = rawArgs as { action?: unknown; room?: unknown; pane?: unknown } | undefined
+      const CAPTAIN_ACTIONS = ['wake', 'adopt', 'release'] as const
+      if (
+        !args ||
+        !(CAPTAIN_ACTIONS as readonly string[]).includes(String(args.action)) ||
+        typeof args.room !== 'string' ||
+        !args.room.trim()
+      ) {
+        return { ok: false, reason: 'action wake|adopt|release and room are required' }
+      }
+      const result = storage().set('team.chat.captainCmd', {
+        at: Date.now(),
+        action: args.action,
+        room: args.room,
+        ...(typeof args.pane === 'string' && args.pane ? { pane: args.pane } : {})
+      } as PluginJsonValue)
+      return result.ok ? { ok: true } : { ok: false, reason: result.error }
+    }
+  )
+}

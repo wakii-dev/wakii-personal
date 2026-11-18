@@ -21,18 +21,9 @@ type TeamChatHandlersOptions = {
   userDataPath: string
 }
 
-/** Unwrap the plugin host's storage envelope: `{value: data}` or `{value: {value: data}}` (tick parity). */
-function unwrapStoredValue(stored: unknown): unknown {
-  const outer = stored as { value?: { value?: unknown } | unknown } | null
-  if (!outer || typeof outer !== 'object' || Array.isArray(outer)) {
-    return stored
-  }
-  const inner = outer.value
-  if (inner && typeof inner === 'object' && 'value' in (inner as Record<string, unknown>)) {
-    return (inner as { value?: unknown }).value
-  }
-  return inner
-}
+/** Unwrap the plugin host's storage envelope — impl ở team-chat-utils.ts (max-lines 300). */
+import { unwrapStoredValue } from './team-chat-utils'
+import { registerTeamChatParityHandlers } from './team-chat-parity-handlers'
 
 function parseTailLines(raw: unknown): Record<string, unknown>[] {
   const lines = Array.isArray(raw) ? raw : []
@@ -56,6 +47,9 @@ function parseTailLines(raw: unknown): Record<string, unknown>[] {
 export function registerTeamChatHandlers(options: TeamChatHandlersOptions): void {
   const storage = () =>
     new PluginKvStore(getPluginsDataDir(options.userDataPath), TEAM_CHAT_PLUGIN_ID, 'storage.json')
+  // Parity settings handlers (getAppSettings/setAppSettings/captainCmd) — tách file
+  // team-chat-parity-handlers.ts (max-lines 300), cùng storage seam.
+  registerTeamChatParityHandlers(storage)
 
   ipcMain.removeHandler('teamChat:status')
   ipcMain.removeHandler('teamChat:send')
@@ -85,23 +79,34 @@ export function registerTeamChatHandlers(options: TeamChatHandlersOptions): void
   })
   // SF-2 — room create/close commands (plugin parity: panel.html:1814 writes this slot;
   // the plugin host consumes it while the shim is two-way until SF-5).
+  // Parity settings (CEO 18/11): thêm update (meta) + open + delete — đúng bộ action
+  // plugin panel.html sendRoomCmd/saveRoomMeta dùng.
   ipcMain.handle(
     'teamChat:roomCmd',
     (_event, rawArgs?: unknown): { ok: boolean; reason?: string } => {
-      const args = rawArgs as { action?: unknown; room?: unknown; repo?: unknown } | undefined
+      const args = rawArgs as
+        | { action?: unknown; room?: unknown; repo?: unknown; meta?: unknown }
+        | undefined
+      const ROOM_ACTIONS = ['create', 'close', 'open', 'delete', 'update'] as const
       if (
         !args ||
-        (args.action !== 'create' && args.action !== 'close') ||
+        !(ROOM_ACTIONS as readonly string[]).includes(String(args.action)) ||
         typeof args.room !== 'string' ||
         !args.room.trim()
       ) {
-        return { ok: false, reason: 'action create|close and room are required' }
+        return {
+          ok: false,
+          reason: 'action create|close|open|delete|update and room are required'
+        }
       }
       const result = storage().set('team.chat.roomCmd', {
         at: Date.now(),
         action: args.action,
         room: args.room,
-        ...(typeof args.repo === 'string' && args.repo ? { repo: args.repo } : {})
+        ...(typeof args.repo === 'string' && args.repo ? { repo: args.repo } : {}),
+        ...(args.action === 'update' && args.meta && typeof args.meta === 'object'
+          ? { meta: args.meta }
+          : {})
       } as PluginJsonValue)
       return result.ok ? { ok: true } : { ok: false, reason: result.error }
     }

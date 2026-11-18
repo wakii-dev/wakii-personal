@@ -3,8 +3,13 @@
 // SF-3 → gap liệt trong parity checklist).
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
-import type { TeamChatAutonomySettings, TeamChatProviders } from '../../../../../preload/api/team-chat-api'
+import type {
+  TeamChatAutonomySettings,
+  TeamChatProviders
+} from '../../../../../preload/api/team-chat-api'
 import { AutonomyForm, draftFromSettings, draftToPatch, type AutonomyDraft } from './autonomy-form'
+import { RoomMetaSection } from './room-meta-section'
+import { SettingsParitySections } from './settings-sections'
 
 type SettingsDrawerProps = { room: string }
 
@@ -21,19 +26,29 @@ export function SettingsDrawer({ room }: SettingsDrawerProps): React.JSX.Element
   dirtyRef.current = dirty
 
   const load = useCallback(async (): Promise<void> => {
+    // Bug 18/11 — settings và providers phải load ĐỘC LẬP: Promise.all gộp làm
+    // getProviders reject (seam chết) nuốt luôn settings → tab hiển thị default
+    // (unchecked/empty) trong khi kv builtin đã enabled:true; tab autonomy đọc
+    // settings riêng nên đúng. Providers chết chỉ mất dòng room-agent.
     try {
-      const [settingsRes, providersRes] = await Promise.all([
-        window.api.teamChat.getAutonomySettings({ room: roomRef.current }),
-        window.api.teamChat.getProviders()
-      ])
+      const settingsRes = await window.api.teamChat.getAutonomySettings({ room: roomRef.current })
       if (settingsRes.ok && settingsRes.settings) {
         setSettings(settingsRes.settings)
         // Dirty-guard qua ref — load ổn định identity, không wipe draft user.
-        if (!dirtyRef.current) setDraft(draftFromSettings(settingsRes.settings))
+        if (!dirtyRef.current) {
+          setDraft(draftFromSettings(settingsRes.settings))
+        }
       }
-      if (providersRes.ok) setProviders(providersRes.providers)
     } catch {
       return
+    }
+    try {
+      const providersRes = await window.api.teamChat.getProviders()
+      if (providersRes.ok) {
+        setProviders(providersRes.providers)
+      }
+    } catch {
+      // providers chết → bỏ qua, chỉ mất dòng room-agent
     }
   }, [])
 
@@ -45,9 +60,14 @@ export function SettingsDrawer({ room }: SettingsDrawerProps): React.JSX.Element
   }, [room, load])
 
   const save = useCallback(async (): Promise<void> => {
-    if (!draft) return
+    if (!draft) {
+      return
+    }
     try {
-      const res = await window.api.teamChat.setAutonomySettings({ room, patch: draftToPatch(draft) })
+      const res = await window.api.teamChat.setAutonomySettings({
+        room,
+        patch: draftToPatch(draft)
+      })
       if (!res.ok || !res.settings) {
         setError(res.reason ?? 'save failed')
         return
@@ -73,7 +93,9 @@ export function SettingsDrawer({ room }: SettingsDrawerProps): React.JSX.Element
   const roomAgent = providers?.roomAgent?.[room]
   return (
     <div className="flex flex-col gap-2 p-2 text-xs" data-testid="settings-drawer">
-      <div className="font-medium">{t('auto.components.right.sidebar.teamChat.settings.title', 'Settings')}</div>
+      <div className="font-medium">
+        {t('auto.components.right.sidebar.teamChat.settings.title', 'Settings')}
+      </div>
       <label className="flex items-center gap-2">
         <input
           type="checkbox"
@@ -81,13 +103,18 @@ export function SettingsDrawer({ room }: SettingsDrawerProps): React.JSX.Element
           onChange={(e) => {
             setDraft((d) => (d ? { ...d } : d))
             void (async () => {
-              await window.api.teamChat.setAutonomySettings({ room, patch: { enabled: e.target.checked } })
+              await window.api.teamChat.setAutonomySettings({
+                room,
+                patch: { enabled: e.target.checked }
+              })
               await load()
             })()
           }}
           data-testid="settings-autonomy-enabled"
         />
-        <span>{t('auto.components.right.sidebar.teamChat.settings.autonomyEnabled', 'Autonomy bật')}</span>
+        <span>
+          {t('auto.components.right.sidebar.teamChat.settings.autonomyEnabled', 'Autonomy bật')}
+        </span>
       </label>
       <AutonomyForm
         draft={draft}
@@ -102,7 +129,10 @@ export function SettingsDrawer({ room }: SettingsDrawerProps): React.JSX.Element
         <span className="opacity-70">
           {roomAgent
             ? `${t('auto.components.right.sidebar.teamChat.settings.roomDefaultAgent', 'Default agent')}: ${roomAgent}`
-            : t('auto.components.right.sidebar.teamChat.settings.noRoomAgent', 'Room này không khai default-agent')}
+            : t(
+                'auto.components.right.sidebar.teamChat.settings.noRoomAgent',
+                'Room này không khai default-agent'
+              )}
         </span>
         <button
           type="button"
@@ -113,8 +143,14 @@ export function SettingsDrawer({ room }: SettingsDrawerProps): React.JSX.Element
           {t('auto.components.right.sidebar.teamChat.settings.save', 'Lưu')}
         </button>
       </div>
-      {saved ? <span className="opacity-70">{t('auto.components.right.sidebar.teamChat.settings.saved', 'Đã lưu.')}</span> : null}
+      {saved ? (
+        <span className="opacity-70">
+          {t('auto.components.right.sidebar.teamChat.settings.saved', 'Đã lưu.')}
+        </span>
+      ) : null}
       {error ? <span style={{ color: 'var(--destructive)' }}>{error}</span> : null}
+      <SettingsParitySections room={room} />
+      <RoomMetaSection room={room} />
     </div>
   )
 }
