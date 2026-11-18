@@ -14,6 +14,7 @@ import {
 } from './lib/team-db.mjs'
 import type { TeamChatStorageBridge } from './team-chat-protocol'
 import { unwrapStoredValue } from './team-chat-worker-autonomy-shared'
+import { setBuiltinAutonomySettings } from './builtin-autonomy-settings'
 
 type RoomCmdReq = {
   at?: unknown
@@ -58,6 +59,14 @@ function isPathLike(s: string): boolean {
   return /^([a-zA-Z]:)?\//.test(s)
 }
 
+// HOI-66 — displayName worktree theo heuristic publishProjects (plugin
+// registry.mjs): segment /workspaces/<name>/, fallback basename cuối.
+function worktreeDisplayName(p: string): string {
+  const s = p.replace(/\\/g, '/')
+  const m = s.match(/\/workspaces\/([^/]+)\//)
+  return (m ? m[1] : s.split('/').findLast(Boolean)) || ''
+}
+
 // Rebuild the meta JSON column from a loaded room (loadRoomsDb spreads meta
 // into top-level keys; everything outside the fixed columns goes back).
 function metaJson(row: RoomRow): string {
@@ -95,20 +104,25 @@ async function consumeRoomCmd(
   if (typeof rc.at !== 'number' || rc.at === state.lastRoomCmdAt) {
     return
   }
-  const room = typeof rc.room === 'string' ? rc.room : ''
-  if (!room.trim()) {
+  const action = String(rc.action || '')
+  const repoRaw = typeof rc.repo === 'string' && rc.repo ? rc.repo : 'team'
+  const wtPath = isPathLike(repoRaw) ? repoRaw : null
+  let room = typeof rc.room === 'string' ? rc.room.trim() : ''
+  // HOI-66 template (a) — create từ worktree mà user không chỉ định room:
+  // tên mặc định = displayName của worktree nguồn.
+  if (!room && action === 'create' && wtPath) {
+    room = worktreeDisplayName(wtPath)
+  }
+  if (!room) {
     return
   }
   state.lastRoomCmdAt = rc.at
-  const action = String(rc.action || '')
   try {
     if (action === 'create') {
       const id = normalizeRoomName(room)
       if (!/^[a-z0-9][a-z0-9-]{0,40}$/.test(id)) {
         throw new Error('tên room không hợp lệ (sau chuẩn hoá vẫn rỗng — dùng ký tự a-z 0-9)')
       }
-      const repoRaw = typeof rc.repo === 'string' && rc.repo ? rc.repo : 'team'
-      const wtPath = isPathLike(repoRaw) ? repoRaw : null
       const feature = id.includes('-') ? id.split('-').slice(1).join('-') : id
       withTeamDb((db: unknown) => {
         const rooms = loadRoomsDb(db)
@@ -131,6 +145,11 @@ async function consumeRoomCmd(
             repo: repoRaw.toLowerCase(),
             worktree: wtPath
           })
+          if (wtPath) {
+            // HOI-66 template (c) — room từ worktree seed settings autonomy
+            // mặc định (enabled OFF + maxConcurrent 6) ngay lúc tạo.
+            setBuiltinAutonomySettings(id, {})
+          }
           insertMessage(db, {
             room: id,
             from: 'captain',
