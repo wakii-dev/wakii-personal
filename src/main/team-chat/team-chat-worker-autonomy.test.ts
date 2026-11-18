@@ -625,7 +625,11 @@ describe('1 store settings — engine builtin đọc builtin store + migrate 1 l
       taskSource: { projectId: 'proj-orca', stateIds: ['s1', 's2'] }
     })
     // re-run: flag đã đặt → không copy lại dù plugin đổi
-    store.set('team.chat.autonomy.orcamig', { enabled: false })
+    store.set('team.chat.autonomy.orcamig', {
+      enabled: false,
+      taskSource: { kind: 'linear', projectId: '', stateIds: [] },
+      maxConcurrent: 6
+    })
     expect(await migratePluginAutonomyToBuiltin(host)).toBe(0)
     expect(await builtinKv(builtinAutonomyKey('orcamig'))).toMatchObject({ enabled: true })
     expect(await builtinKv('team.chat.autonomy.migrated')).not.toBeNull()

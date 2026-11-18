@@ -11,7 +11,7 @@ import type { TeamDbRow, TeamDb } from './team-chat-worker-autonomy-shared'
 import type { WatchdogSectionCtx } from './team-chat-worker-watchdog'
 
 export function createCaptainRespawnSection(ctx: WatchdogSectionCtx) {
-  const { log, cliRun, livePanes, roomWorktreeOf, cronKvClaim } = ctx
+  const { log, cliRun, livePanes, roomWorktreeOf, cronKvClaim, wakeCaptainFor } = ctx
   // ── captain respawn (plugin main.mjs:1033-1158) ──
   const claudeProjectsDir = join(
     process.env.CLAUDE_CONFIG_DIR || join(homeDir(), '.claude'),

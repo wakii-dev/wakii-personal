@@ -36,10 +36,10 @@ export async function consumeSearchSection(
     const rows = withTeamDbVal(
       (db) =>
         searchMessages(db, String(search.channel || 'general'), String(search.query || ''), {
-          sender: search.sender,
-          kind: search.kind,
-          since: search.since,
-          until: search.until
+          sender: search.sender as string | undefined,
+          kind: search.kind as string | undefined,
+          since: search.since as number | undefined,
+          until: search.until as number | undefined
         }),
       [] as SearchRow[]
     )
