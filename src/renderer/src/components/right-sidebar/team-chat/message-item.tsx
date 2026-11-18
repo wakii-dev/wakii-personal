@@ -171,6 +171,30 @@ export function MessageItem({
   const mem = memberOf(message)
   const wc = hexColorOf(mem.color) ?? colorOf(message.from || '')
   const isSystem = message.role === 'system'
+  // Tin system (poll/wake/RECEIPT/watchdog/autonomy cron) — dòng meta nhỏ khác
+  // bậc tin captain/worker/owner (CEO 18/11): 1 dòng muted, icon nhỏ đầu dòng,
+  // không avatar node/chip nền to; chỉ nổi nhẹ border-l muted.
+  if (isSystem) {
+    return (
+      <div
+        className="ml-[27px] flex items-center gap-1.5 border-l-2 border-border py-[3px] pl-2.5"
+        data-testid="chat-msg-system-line"
+      >
+        <span className="flex-none text-[10px] opacity-70" aria-hidden>
+          ⚙️
+        </span>
+        <span
+          className="min-w-0 flex-1 whitespace-pre-wrap break-words text-[11px] text-muted-foreground"
+          data-testid="chat-msg-system-text"
+        >
+          {message.text}
+        </span>
+        <span className="flex-none text-[9.5px] text-muted-foreground opacity-60">
+          {fmt(message.at)}
+        </span>
+      </div>
+    )
+  }
   const bodyText = (
     <span
       className={`whitespace-pre-wrap break-words ${isSystem ? 'text-[11px] text-muted-foreground' : 'text-sm leading-normal text-foreground'}`}
