@@ -334,4 +334,25 @@ export function SystemBadge({ kind }: { kind: 'poll' | 'warning' | 'status' }): 
   )
 }
 
+// ── HOI-61 — thread theo ticket HOI-xx ──
+/** Mã ticket HOI-xx đầu tiên trong text (null nếu không có). */
+export function ticketOf(text: string): string | null {
+  const m = String(text || '').match(/HOI-\d+/)
+  return m ? (m[0] ?? null) : null
+}
+
+/** Chip identifier nhỏ [HOI-xx] cạnh timestamp — reuse MARKER_COLORS (k-review). */
+export function TicketChip({ code }: { code: string }): React.JSX.Element {
+  const mk = MARKER_COLORS['k-review'] ?? '#7fa8dc'
+  return (
+    <span
+      className="inline-flex flex-none items-center rounded-full border px-[6px] py-0 font-mono text-[9px] font-semibold"
+      style={{ color: mk, background: tintOf(mk, 0.13), borderColor: tintOf(mk, 0.3) }}
+      data-testid="msg-ticket-chip"
+    >
+      [{code}]
+    </span>
+  )
+}
+
 export type { ReplyFn }

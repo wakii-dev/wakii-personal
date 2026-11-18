@@ -1,8 +1,10 @@
 // Presentational widgets của TeamChatPanel (move verbatim khi tách ≤300 dòng —
 // mockup B chỉ đổi skin MessageItem, các pane này giữ nguyên layout cũ).
+import { useMemo } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
-import { MessageItem } from './message-item'
+import { groupTicketThreads, MessageItem, type TicketThreadItem } from './message-item'
+import { FeedCard, TicketChip } from './message-widgets'
 import {
   displayNameOf,
   filterRoomsForWorktree,
@@ -191,6 +193,11 @@ export function ChatMessageList({
   onReply: (text: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
+  // HOI-61 — thread theo ticket: data-only transform render layer, không đụng DB/worker/IPC.
+  const grouped: TicketThreadItem[] = useMemo(
+    () => groupTicketThreads([...older, ...visible]),
+    [older, visible]
+  )
   return (
     <div
       ref={scrollRef}
@@ -198,24 +205,42 @@ export function ChatMessageList({
       data-testid="chat-scroll"
       onScroll={onScroll}
     >
-      {older.map((m, index) => (
-        <MessageItem
-          key={`o-${m.at}-${m.from}-${index}`}
-          message={m}
-          isPending={false}
-          mmLivePath={mmLivePath}
-          onReply={onReply}
-        />
-      ))}
-      {visible.map((m, index) => (
-        <MessageItem
-          key={`${m.at}-${m.from}-${index}`}
-          message={m}
-          isPending={pending.includes(m)}
-          mmLivePath={mmLivePath}
-          onReply={onReply}
-        />
-      ))}
+      {grouped.map((item, index) =>
+        item.type === 'flat' ? (
+          <MessageItem
+            key={`g-${index}-${item.msg.at}-${item.msg.from}`}
+            message={item.msg}
+            isPending={pending.includes(item.msg)}
+            mmLivePath={mmLivePath}
+            onReply={onReply}
+          />
+        ) : (
+          <div
+            className="relative"
+            data-testid="ticket-thread-card"
+            key={`t-${index}-${item.code}`}
+          >
+            <FeedCard>
+              <div className="flex items-center gap-1.5">
+                <TicketChip code={item.code} />
+                <span
+                  className="text-[10px] text-muted-foreground"
+                  data-testid="ticket-thread-count"
+                >
+                  {item.msgs.length} tin
+                </span>
+              </div>
+              <MessageItem
+                message={item.msgs.at(-1) as TeamChatMessage}
+                isPending={pending.includes(item.msgs.at(-1) as TeamChatMessage)}
+                mmLivePath={mmLivePath}
+                onReply={onReply}
+                hideTicketChip
+              />
+            </FeedCard>
+          </div>
+        )
+      )}
       {!visible.length && !older.length && (
         <p className="text-xs text-muted-foreground">{t(`${T_ROOT}.empty`, 'No messages yet')}</p>
       )}
