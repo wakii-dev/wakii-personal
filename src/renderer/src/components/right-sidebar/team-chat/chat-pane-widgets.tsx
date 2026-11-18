@@ -127,22 +127,36 @@ export function WtCtaCard({ onCreateRoom }: { onCreateRoom: () => void }): React
   )
 }
 
-/** Search bar + dropdown kết quả (HOI-54 parity). */
+/** Search bar + dropdown kết quả (HOI-54 parity). HOI-64 — 3 filter nhỏ
+ * (sender/kind/thời gian) cạnh search bar; chọn lại là re-search. */
+const SEARCH_KINDS = ['text', 'system'] as const
+const SEARCH_SENDERS = ['owner', 'captain', 'worker', 'system'] as const
+const SEARCH_WINDOWS = [
+  { key: 'today', ms: 86_400_000 },
+  { key: '7d', ms: 7 * 86_400_000 }
+] as const
+
 export function SearchBar({
   searchQ,
   onSearch,
   searchRows,
-  room
+  room,
+  filters,
+  onFilters
 }: {
   searchQ: string
   onSearch: (q: string) => void
   searchRows: TeamChatSearchRow[] | null
   room: string
+  filters: { sender?: string; kind?: string; since?: number }
+  onFilters: (next: { sender?: string; kind?: string; since?: number }) => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const selectCls =
+    'rounded border border-border bg-background px-1 py-0.5 text-[11px] text-muted-foreground'
   return (
     <>
-      <div className="flex items-center gap-2 border-b border-border px-3 py-1">
+      <div className="flex items-center gap-1.5 border-b border-border px-3 py-1">
         <input
           type="text"
           className="min-w-0 flex-1 rounded bg-background px-2 py-0.5 text-[11px] text-foreground"
@@ -152,6 +166,53 @@ export function SearchBar({
           data-testid="team-chat-search"
           onChange={(event) => onSearch(event.target.value)}
         />
+        <select
+          className={selectCls}
+          data-testid="search-filter-sender"
+          aria-label="Filter sender"
+          value={filters.sender ?? ''}
+          onChange={(e) => onFilters({ ...filters, sender: e.target.value || undefined })}
+        >
+          <option value="">👤</option>
+          {SEARCH_SENDERS.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+        <select
+          className={selectCls}
+          data-testid="search-filter-kind"
+          aria-label="Filter kind"
+          value={filters.kind ?? ''}
+          onChange={(e) => onFilters({ ...filters, kind: e.target.value || undefined })}
+        >
+          <option value="">#</option>
+          {SEARCH_KINDS.map((k) => (
+            <option key={k} value={k}>
+              {k}
+            </option>
+          ))}
+        </select>
+        <select
+          className={selectCls}
+          data-testid="search-filter-time"
+          aria-label="Filter time"
+          value={filters.since ? String(filters.since) : ''}
+          onChange={(e) =>
+            onFilters({
+              ...filters,
+              since: e.target.value ? Date.now() - Number(e.target.value) : undefined
+            })
+          }
+        >
+          <option value="">🗓</option>
+          {SEARCH_WINDOWS.map((w) => (
+            <option key={w.key} value={String(w.ms)}>
+              {w.key}
+            </option>
+          ))}
+        </select>
       </div>
       {searchRows && (
         <div

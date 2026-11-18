@@ -185,14 +185,33 @@ export function registerTeamChatHandlers(options: TeamChatHandlersOptions): void
   ipcMain.handle(
     'teamChat:searchReq',
     (_event, rawArgs?: unknown): { ok: boolean; reason?: string } => {
-      const args = rawArgs as { sig?: unknown; channel?: unknown; query?: unknown } | undefined
+      const args = rawArgs as
+        | {
+            sig?: unknown
+            channel?: unknown
+            query?: unknown
+            sender?: unknown
+            kind?: unknown
+            since?: unknown
+            until?: unknown
+          }
+        | undefined
       if (!args || typeof args.sig !== 'string' || !args.sig) {
         return { ok: false, reason: 'sig is required' }
       }
       const result = storage().set('team.chat.searchReq', {
         sig: args.sig,
         channel: typeof args.channel === 'string' ? args.channel : 'general',
-        query: typeof args.query === 'string' ? args.query : ''
+        query: typeof args.query === 'string' ? args.query : '',
+        // HOI-64 — filter tùy chọn (field không có = mọi giá trị, backward).
+        ...(typeof args.sender === 'string' && args.sender ? { sender: args.sender } : {}),
+        ...(typeof args.kind === 'string' && args.kind ? { kind: args.kind } : {}),
+        ...(Number.isFinite(Number(args.since)) && Number(args.since) > 0
+          ? { since: Number(args.since) }
+          : {}),
+        ...(Number.isFinite(Number(args.until)) && Number(args.until) > 0
+          ? { until: Number(args.until) }
+          : {})
       } as PluginJsonValue)
       return result.ok ? { ok: true } : { ok: false, reason: result.error }
     }

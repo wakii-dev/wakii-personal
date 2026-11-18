@@ -11,7 +11,6 @@ import {
   getRoomWorktree,
   insertMessage,
   loadRoomsDb,
-  searchMessages,
   setTeamDbLogger,
   withTeamDb,
   withTeamDbVal
@@ -21,6 +20,7 @@ import { unwrapStoredValue } from './team-chat-worker-autonomy-shared'
 import { consumeRoomCmd } from './team-chat-worker-room-cmd'
 import { maybeSnoozePush } from './team-chat-worker-snooze-section' // HOI-71 snooze push
 import { maybeDigest } from './team-chat-worker-digest-section' // HOI-63 daily digest
+import { consumeSearchSection } from './team-chat-worker-search-section' // HOI-64 search + filter
 import { restoreCaptainSeenAt, routeOwnerMessages } from './team-chat-worker-router'
 import { buildRoomsList } from './team-chat-worker-rooms'
 import {
@@ -155,43 +155,6 @@ async function consumePageReq(
   await bridge.set('team.chat.pageRes', { req: page.sig, lines }).catch(() => {})
 }
 
-async function consumeSearchReq(
-  bridge: TeamChatStorageBridge,
-  state: TeamChatTickState
-): Promise<void> {
-  const req = unwrapStoredValue(await bridge.get('team.chat.searchReq'))
-  if (!req || typeof req !== 'object') {
-    return
-  }
-  const search = req as { sig?: unknown; channel?: unknown; query?: unknown }
-  if (typeof search.sig !== 'string' || search.sig === state.lastSearchResSig) {
-    return
-  }
-  state.lastSearchResSig = search.sig
-  let res: Record<string, unknown>
-  try {
-    const rows = withTeamDbVal(
-      (db) => searchMessages(db, String(search.channel || 'general'), String(search.query || '')),
-      [] as {
-        id: number
-        sender: string
-        role: string | null
-        kind: string | null
-        text: string
-        ts: number
-      }[]
-    )
-    res = { sig: search.sig, channel: search.channel, rows }
-  } catch (error) {
-    res = {
-      sig: search.sig,
-      channel: search.channel,
-      error: (error as Error)?.message || String(error)
-    }
-  }
-  await bridge.set('team.chat.searchRes', res).catch(() => {})
-}
-
 /** Publish the DB tail into the `team.chat.tail` slot, capped at the host's 256KB value limit. */
 async function publishTail(bridge: TeamChatStorageBridge, state: TeamChatTickState): Promise<void> {
   let tail: string[] = []
@@ -280,7 +243,7 @@ export async function runTeamChatTick(
     // swallow
   }
   try {
-    await consumeSearchReq(bridge, state)
+    await consumeSearchSection(bridge, state)
   } catch {
     // swallow
   }

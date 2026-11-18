@@ -17,7 +17,7 @@ import {
   SectionTabs,
   WtCtaCard
 } from './chat-pane-widgets'
-import { useOlderPage, useRoomSearch } from './panel-hooks'
+import { useOlderPage, useRoomSearch, type TeamChatSearchFilters } from './panel-hooks'
 import {
   channelOf,
   matchWorktreeRoom,
@@ -51,6 +51,8 @@ export function TeamChatPanel({ isVisible = true }: TeamChatPanelProps): React.J
   const [older, setOlder] = useState<TeamChatMessage[]>([])
   const [hasOlder, setHasOlder] = useState(false)
   const [searchQ, setSearchQ] = useState('')
+  // HOI-64 — filter sender/kind/thời gian cho room search.
+  const [searchFilters, setSearchFilters] = useState<TeamChatSearchFilters>({})
   const [searchRows, setSearchRows] = useState<TeamChatSearchRow[] | null>(null)
   const pendingRef = useRef<TeamChatMessage[]>([])
   pendingRef.current = pending
@@ -189,7 +191,7 @@ export function TeamChatPanel({ isVisible = true }: TeamChatPanelProps): React.J
     setHasOlder
   })
   // SF-2b — room search: debounce 300ms → searchReq, poll searchRes (plugin HOI-54 parity).
-  useRoomSearch({ searchQ, roomRef, searchPendingRef, setSearchRows })
+  useRoomSearch({ searchQ, roomRef, searchPendingRef, searchFilters, setSearchRows })
 
   const olderLenRef = useRef(0)
   const scrollMetricsRef = useRef({ sh: 0, st: 0 })
@@ -354,7 +356,14 @@ export function TeamChatPanel({ isVisible = true }: TeamChatPanelProps): React.J
       {showWtCta && section === 'chat' && <WtCtaCard onCreateRoom={onCreateRoom} />}
       {section === 'chat' && (
         <>
-          <SearchBar searchQ={searchQ} onSearch={setSearchQ} searchRows={searchRows} room={room} />
+          <SearchBar
+            searchQ={searchQ}
+            onSearch={setSearchQ}
+            searchRows={searchRows}
+            room={room}
+            filters={searchFilters}
+            onFilters={setSearchFilters}
+          />
           <ChatMessageList
             scrollRef={scrollRef}
             onScroll={onChatScroll}

@@ -142,7 +142,16 @@ export type TeamChatApi = {
   getRoomStatus: (args: { room: string }) => Promise<Record<string, unknown> | null>
   pageReq: (args: { sig: string; channel: string; before: number }) => Promise<TeamChatSendResult>
   getPageRes: (args: { sig: string }) => Promise<{ req: string; lines: TeamChatPageRow[] } | null>
-  searchReq: (args: { sig: string; channel: string; query: string }) => Promise<TeamChatSendResult>
+  // HOI-64 — sender/kind/since/until filter tùy chọn (bỏ qua = mọi giá trị).
+  searchReq: (args: {
+    sig: string
+    channel: string
+    query: string
+    sender?: string
+    kind?: string
+    since?: number
+    until?: number
+  }) => Promise<TeamChatSendResult>
   getSearchRes: (args: { sig: string }) => Promise<TeamChatSearchRes | null>
   /** SF-4: room-aware — plugin consumer đọc pnVal.room; bỏ room = hành vi cũ. */
   pollNow: (args?: { room?: string; at?: number }) => Promise<TeamChatPollNowResult>
