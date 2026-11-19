@@ -114,7 +114,12 @@ export function SettingsDrawer({ room }: SettingsDrawerProps): React.JSX.Element
 
   const roomAgent = providers?.roomAgent?.[room]
   return (
-    <div className="flex flex-col gap-2 p-2 text-xs" data-testid="settings-drawer">
+    // min-h-0 + flex-1 + overflow-y-auto — flex child co dưới content thì mới
+    // cuộn được (chuỗi flex cha panel đã có min-h-0/overflow-hidden sẵn).
+    <div
+      className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto scrollbar-sleek p-2 text-xs"
+      data-testid="settings-drawer"
+    >
       <div className="font-medium">
         {t('auto.components.right.sidebar.teamChat.settings.title', 'Settings')}
       </div>

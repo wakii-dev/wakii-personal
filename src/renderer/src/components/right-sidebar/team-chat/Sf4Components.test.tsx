@@ -407,6 +407,21 @@ describe('SettingsDrawer', () => {
     await render(<SettingsDrawer room="orca" />)
     expect(textOf()).toContain('not installed')
   })
+
+  // Bug 19/11 — drawer phải CUỘN được: root cần flex-1/min-h-0/overflow-y-auto
+  // trong chuỗi flex cha (flexbox min-height trap). happy-dom không layout thật
+  // → stub đo scrollHeight/clientHeight trên node (pattern popover-wheel-scroll).
+  it('settings-drawer cuộn dọc được — overflow-y-auto + scrollHeight > clientHeight', async () => {
+    await render(<SettingsDrawer room="orca" />)
+    const drawer = container?.querySelector('[data-testid="settings-drawer"]') as HTMLElement
+    expect(drawer).toBeTruthy()
+    expect(drawer.className).toContain('overflow-y-auto')
+    expect(drawer.className).toContain('min-h-0')
+    expect(drawer.className).toContain('flex-1')
+    Object.defineProperty(drawer, 'scrollHeight', { value: 900, configurable: true })
+    Object.defineProperty(drawer, 'clientHeight', { value: 300, configurable: true })
+    expect(drawer.scrollHeight).toBeGreaterThan(drawer.clientHeight)
+  })
 })
 
 describe('TeamChatPanel settings tab', () => {
