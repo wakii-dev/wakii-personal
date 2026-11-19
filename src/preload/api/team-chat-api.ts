@@ -173,18 +173,21 @@ export type TeamChatApi = {
   getProviders: () => Promise<TeamChatProvidersResult>
   /** Autonomy dropdown catalog (Linear projects + states) — cache 30' main-side. */
   getLinearCatalog: () => Promise<TeamChatLinearCatalogResult>
-  /** Parity settings drawer: slots name/roster/settings/workers (plugin panel.html saveSettings). */
+  /** Parity settings drawer: slots name/roster/settings/workers/agents (plugin panel.html saveSettings). */
   getAppSettings: () => Promise<{
     ok: boolean
     name?: string
     roster?: unknown[]
     settings?: Record<string, unknown>
     workers?: unknown[]
+    /** Feature Member Card (19/11) — agents map key nm (slot team.chat.agents). */
+    agents?: Record<string, unknown>
   }>
   setAppSettings: (patch: {
     name?: string
     roster?: { av?: string; nm?: string; ti?: string; color?: string }[]
     settings?: { concurrency?: number; defaultProvider?: string; autoFollowWorktree?: boolean }
+    agents?: Record<string, { provider?: string; brief?: string; role?: string }>
   }) => Promise<{ ok: boolean; reason?: string }>
   /** Captain wake/adopt/release — slot team.chat.captainCmd (plugin parity). */
   captainCmd: (args: {

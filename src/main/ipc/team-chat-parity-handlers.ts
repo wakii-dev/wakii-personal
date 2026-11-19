@@ -16,20 +16,24 @@ export function registerTeamChatParityHandlers(storage: () => PluginKvStore): vo
     const roster = readSlot('team.chat.roster')
     const settings = readSlot('team.chat.settings')
     const workers = readSlot('team.chat.workers')
+    const agents = readSlot('team.chat.agents')
     return {
       ok: true,
       name: typeof name === 'string' ? name : '',
       roster: Array.isArray(roster) ? roster : [],
       settings:
         settings && typeof settings === 'object' && !Array.isArray(settings) ? settings : {},
-      workers: Array.isArray(workers) ? workers : []
+      workers: Array.isArray(workers) ? workers : [],
+      agents: agents && typeof agents === 'object' && !Array.isArray(agents) ? agents : {}
     }
   })
   ipcMain.removeHandler('teamChat:setAppSettings')
   ipcMain.handle(
     'teamChat:setAppSettings',
     (_event, rawArgs?: unknown): { ok: boolean; reason?: string } => {
-      const args = rawArgs as { name?: unknown; roster?: unknown; settings?: unknown } | undefined
+      const args = rawArgs as
+        | { name?: unknown; roster?: unknown; settings?: unknown; agents?: unknown }
+        | undefined
       if (!args || typeof args !== 'object') {
         return { ok: false, reason: 'patch is required' }
       }
@@ -58,6 +62,33 @@ export function registerTeamChatParityHandlers(storage: () => PluginKvStore): vo
           merged.autoFollowWorktree = raw.autoFollowWorktree
         }
         writes.push({ key: 'team.chat.settings', value: merged as PluginJsonValue })
+      }
+      // Feature Member Card (CEO 19/11) — agents map key nm {provider?, brief?,
+      // role?}: merge-upsert vào slot team.chat.agents (KHÔNG xoá key không
+      // thuộc roster hiện tại — member có thể tạm ẩn).
+      if (args.agents && typeof args.agents === 'object' && !Array.isArray(args.agents)) {
+        const merged: Record<string, unknown> = {}
+        // prev: envelope chuẩn {value: map} hoặc raw map (store không bọc envelope).
+        const prevRaw = storage().get('team.chat.agents')
+        const prev = unwrapStoredValue(prevRaw)
+        const prevMap =
+          prev && typeof prev === 'object' && !Array.isArray(prev)
+            ? prev
+            : prevRaw &&
+                typeof prevRaw === 'object' &&
+                !Array.isArray(prevRaw) &&
+                !('value' in prevRaw)
+              ? prevRaw
+              : null
+        if (prevMap && typeof prevMap === 'object' && !Array.isArray(prevMap)) {
+          Object.assign(merged, prevMap)
+        }
+        for (const [nm, entry] of Object.entries(args.agents as Record<string, unknown>)) {
+          if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
+            merged[nm] = entry
+          }
+        }
+        writes.push({ key: 'team.chat.agents', value: merged as PluginJsonValue })
       }
       for (const w of writes) {
         const result = storage().set(w.key, w.value)

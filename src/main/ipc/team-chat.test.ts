@@ -352,6 +352,70 @@ describe('teamChat:getTickets + getProviders', () => {
     expect(bad.ok).toBe(true) // trường rác bỏ qua, không nổ
   })
 
+  // Feature Member Card (CEO 19/11) — slot team.chat.agents map key nm
+  // {provider?, brief?, role?}: getAppSettings trả agents; setAppSettings
+  // merge-upsert (KHÔNG xoá key cũ); rác (không phải object) bỏ qua.
+  it('teamChat:getAppSettings trả agents từ slot team.chat.agents (rỗng → {})', async () => {
+    const { registerTeamChatHandlers } = await import('./team-chat')
+    registerTeamChatHandlers({ userDataPath: '/tmp/u' })
+    const empty = handlers.get('teamChat:getAppSettings')?.(undefined) as {
+      ok?: boolean
+      agents?: unknown
+    }
+    expect(empty.ok).toBe(true)
+    expect(empty.agents).toEqual({})
+    kvStore['team.chat.agents'] = {
+      value: { smith: { provider: 'codex', brief: '.claude/agents/be-dev.md' } }
+    }
+    const full = handlers.get('teamChat:getAppSettings')?.(undefined) as { agents?: unknown }
+    expect(full.agents).toEqual({
+      smith: { provider: 'codex', brief: '.claude/agents/be-dev.md' }
+    })
+  })
+
+  it('teamChat:setAppSettings merge-upsert agents vào slot; giữ key cũ; rác bỏ qua', async () => {
+    const { registerTeamChatHandlers } = await import('./team-chat')
+    registerTeamChatHandlers({ userDataPath: '/tmp/u' })
+    const res = handlers.get('teamChat:setAppSettings')?.(undefined, {
+      agents: { smith: { provider: 'codex', role: 'BE' } }
+    }) as { ok: boolean }
+    expect(res.ok).toBe(true)
+    expect(kvStore['team.chat.agents']).toEqual({
+      smith: { provider: 'codex', role: 'BE' }
+    })
+    // lần 2: thêm weaver — smith phải còn nguyên (merge, không ghi đè cả map)
+    const res2 = handlers.get('teamChat:setAppSettings')?.(undefined, {
+      agents: { weaver: { brief: '.claude/agents/fe-dev.md' } }
+    }) as { ok: boolean }
+    expect(res2.ok).toBe(true)
+    expect(kvStore['team.chat.agents']).toEqual({
+      smith: { provider: 'codex', role: 'BE' },
+      weaver: { brief: '.claude/agents/fe-dev.md' }
+    })
+    // rác: agents không phải object → bỏ qua, slot giữ nguyên; entry rác bỏ
+    const res3 = handlers.get('teamChat:setAppSettings')?.(undefined, {
+      agents: 'nope'
+    }) as { ok: boolean }
+    expect(res3.ok).toBe(true)
+    expect(kvStore['team.chat.agents']).toEqual({
+      smith: { provider: 'codex', role: 'BE' },
+      weaver: { brief: '.claude/agents/fe-dev.md' }
+    })
+  })
+
+  // FIX-2 P1 (warden 19/11): reset = entry rỗng {} THAY THẾ entry cũ qua
+  // merge-upsert (không còn provider cũ) — không phải skip.
+  it('teamChat:setAppSettings entry rỗng {} đè entry cũ (reset về inherit)', async () => {
+    const { registerTeamChatHandlers } = await import('./team-chat')
+    registerTeamChatHandlers({ userDataPath: '/tmp/u' })
+    kvStore['team.chat.agents'] = { value: { smith: { provider: 'codex', role: 'BE' } } }
+    const res = handlers.get('teamChat:setAppSettings')?.(undefined, {
+      agents: { smith: {} }
+    }) as { ok: boolean }
+    expect(res.ok).toBe(true)
+    expect(kvStore['team.chat.agents']).toEqual({ smith: {} })
+  })
+
   it('teamChat:captainCmd validate + ghi slot team.chat.captainCmd (wake/adopt/release)', async () => {
     const { registerTeamChatHandlers } = await import('./team-chat')
     registerTeamChatHandlers({ userDataPath: '/tmp/u' })

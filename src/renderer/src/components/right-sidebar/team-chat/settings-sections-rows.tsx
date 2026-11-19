@@ -46,71 +46,8 @@ export function UserSection({
   )
 }
 
-/** Section Đội hình — avatar · tên thật · chức vụ (plugin parity roster rows). */
-export function RosterSection({
-  roster,
-  onRoster,
-  onSave
-}: {
-  roster: RosterMember[]
-  onRoster: (roster: RosterMember[]) => void
-  onSave: () => void
-}): React.JSX.Element {
-  const setRow = (index: number, patch: Partial<RosterMember>): void =>
-    onRoster(roster.map((m, i) => (i === index ? { ...m, ...patch } : m)))
-  return (
-    <div className="flex flex-col gap-1" data-testid="settings-roster">
-      <span className="font-medium">Đội hình — avatar · tên thật · chức vụ</span>
-      {roster.map((m, i) => (
-        <div key={i} className="flex items-center gap-1">
-          <input
-            value={m.av ?? ''}
-            maxLength={2}
-            onChange={(e) => setRow(i, { av: e.target.value })}
-            className="w-8 rounded bg-muted px-1 py-1 text-center"
-            aria-label="avatar"
-          />
-          <input
-            value={m.nm ?? ''}
-            onChange={(e) => setRow(i, { nm: e.target.value })}
-            className="w-24 min-w-0 rounded bg-muted px-1 py-1"
-            aria-label="tên worker"
-          />
-          <input
-            value={m.ti ?? ''}
-            onChange={(e) => setRow(i, { ti: e.target.value })}
-            className="min-w-0 flex-1 rounded bg-muted px-1 py-1"
-            aria-label="chức vụ"
-          />
-          <button
-            type="button"
-            onClick={() => onRoster(roster.filter((_, j) => j !== i))}
-            className="rounded px-1 text-muted-foreground hover:text-foreground"
-            aria-label="xoá member"
-          >
-            ✕
-          </button>
-        </div>
-      ))}
-      <div className="flex gap-1">
-        <button
-          type="button"
-          onClick={() => onRoster([...roster, { av: '👤', nm: '', ti: 'Worker' }])}
-          className="w-fit rounded bg-muted px-2 py-1"
-        >
-          + Thêm worker
-        </button>
-        <button
-          type="button"
-          onClick={onSave}
-          className="rounded bg-accent px-2 py-1 text-accent-foreground"
-        >
-          Lưu
-        </button>
-      </div>
-    </div>
-  )
-}
+// Section Đội hình — dời sang member-card-section.tsx (feature Member Card
+// 19/11: card 2 dòng/6 trường, tách file né max-lines 300).
 
 /** Section Captain — status + wake/adopt/release (plugin parity panel.html:1915-1929). */
 export function CaptainSection({
