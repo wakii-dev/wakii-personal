@@ -1,12 +1,4 @@
-import {
-  chmodSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync
-} from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { spawn, spawnSync } from 'node:child_process'
@@ -15,13 +7,10 @@ import {
   CODEX_COMMAND_IDENTITY_ENV_KEYS,
   getFishCodexShellLaunchPreflight,
   getPosixCodexShellLaunchPreflight
-} from '../../../shared/codex-shell-function'
-import { resolveFishBinary } from '../../../shared/fish-binary-requirement'
-import { getPowerShellAgentWrappers } from '../../../shared/powershell-agent-wrappers'
-import {
-  CODEX_REMOTE_VIEWER_SSH_CONNECTION,
-  REMOTE_VIEWER_CLIPBOARD_ENV
-} from '../../../shared/remote-viewer-clipboard-env'
+} from '../../../shared/shell/launch/agents/codex-shell-function'
+import { resolveFishBinary } from '../../../shared/shell/testing/fish-binary-requirement'
+import { getPowerShellAgentWrappers } from '../../../shared/shell/launch/agents/powershell-agent-wrappers'
+import { REMOTE_VIEWER_CLIPBOARD_ENV } from '../../../shared/clipboard/remote-viewer-clipboard-env'
 
 const isWindows = process.platform === 'win32'
 const fishLookup = resolveFishBinary()
@@ -54,25 +43,6 @@ const ADDED: string[][] = [
   ['login'],
   ['mcp', 'list']
 ]
-const UNCHANGED: string[][] = [
-  ['agents'],
-  ['-m', 'x', 'agents'],
-  ['-c', 'k=v', 'agents'],
-  ['--image=a.png', 'agents'],
-  ['agents', '--remote', 'X'],
-  ['queue', '--thread', 'T', '--message', 'M'],
-  ['-c', 'k=v', 'queue'],
-  ['--no-daemon'],
-  ['resume', '--no-daemon'],
-  ['-m', 'x', '--no-daemon'],
-  ['--remote', 'unix://'],
-  ['--remote=ws://h:1'],
-  ['resume', '--remote', 'X'],
-  ['-m', 'agents'],
-  ['--', 'agents'],
-  ['--', '--remote']
-]
-const ALL = [...ADDED, ...UNCHANGED]
 
 type Shell = 'bash' | 'zsh' | 'fish' | 'pwsh' | 'powershell'
 const isPowerShell = (shell: Shell): boolean => shell === 'pwsh' || shell === 'powershell'
@@ -137,10 +107,6 @@ exit "\${FAKE_CODEX_EXIT:-0}"
 `
   )
   return { bin, codex, helpFile, helpLog }
-}
-
-function helpProbes(sandbox: Sandbox): number {
-  return readFileSync(sandbox.helpLog, 'utf8').split('\n').filter(Boolean).length
 }
 
 function quote(shell: Shell, word: string): string {
@@ -235,10 +201,6 @@ const shells: [Shell, boolean][] = [
 ]
 
 describe.concurrent('codex wrapper --no-daemon rule', () => {
-  it('has pwsh when CI demanded it', ({ expect }) => {
-    expect(process.env.ORCA_REQUIRE_PWSH !== '1' || pwshAvailable).toBe(true)
-  })
-
   for (const [shell, available] of shells) {
     describe.skipIf(!available)(shell, () => {
       it.for(

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { create } from 'zustand'
 import { toast } from 'sonner'
-import type { RuntimeStatus } from '../../../../../shared/runtime-session-contracts'
+import type { RuntimeStatus } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type { PublicKnownRuntimeEnvironment } from '../../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import { createCompatibleRuntimeStatusResponse } from '../../../runtime/rpc/testing/runtime-compatibility-test-fixture'
 import { callRuntimeRpc } from '../../../runtime/rpc/calls/runtime-rpc-call'
@@ -12,7 +12,7 @@ import { getPairedDeviceIdsByEnvironment } from '../../../../../shared/workspace
 import { createRuntimeStatusSlice } from './create-runtime-status-slice'
 import type { RuntimeStatusSlice } from './runtime-status-types'
 import '@/runtime/hosts/observations/provider-runtime-context'
-import '../../../../../shared/workspace-creator-visibility'
+import '../../../../../shared/workspace-view/workspace-creator-visibility'
 import { stubRuntimeEnvironmentBridge } from '../../../runtime/rpc/testing/runtime-environment-bridge-fixture'
 
 vi.mock('sonner', () => ({

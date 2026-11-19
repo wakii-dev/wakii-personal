@@ -22,17 +22,6 @@ function buildAtomFeed(tags: string[]): string {
     .join('')}</feed>`
 }
 
-function buildManifest(tag: string): string {
-  const version = tag.replace(/^v/i, '')
-  return [
-    `version: ${version}`,
-    'files:',
-    `  - url: Orca-${version}-arm64-mac.zip`,
-    '    sha512: test',
-    `path: Orca-${version}-arm64-mac.zip`
-  ].join('\n')
-}
-
 function isPlatformManifestRequest(url: string): boolean {
   return /\/latest(?:-[a-z0-9-]+)?\.yml$/.test(url)
 }

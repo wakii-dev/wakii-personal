@@ -7,10 +7,8 @@ import type { OrchestrationDb } from '../orchestration-db'
 import { insertStartingDispatchContextRow } from '../dispatch-row-writer'
 import { recordedCreatorIdentity, type DispatchCreator } from '../dispatch-depth'
 import { transitionLifecycleWithDb } from '../lifecycle-transition'
-import {
-  taskNotFoundError,
-  taskNotStartableError
-} from '../../coordinator/dispatch/task-dispatch-refusal'
+import { taskNotFoundError } from '../../coordinator/dispatch/task-dispatch-refusal'
+import { claimTaskForStart } from '../tasks/task-start-claim'
 import { getFollowUpDispatch, takeFollowUpMail } from '../dispatch-context/worker-follow-up-lineage'
 
 export function createStartingWorkerDispatch(
@@ -18,6 +16,8 @@ export function createStartingWorkerDispatch(
   params: {
     taskId?: string
     taskSpec?: string
+    /** The paired coordinator's ID for this Task: an existing one is reopened, else the new one takes it. */
+    adoptTaskId?: string
     taskRunId?: string
     taskCreatedByTerminalHandle?: string
     taskCreatedByPaneKey?: string
@@ -53,6 +53,8 @@ export function createStartingWorkerDispatch(
     acceptedBy?: { callerFingerprint: string; requestId: string }
     /** The Dispatch whose unread mail this follow-up's Task tells it to check, moved to it in the claim. */
     takesMailOf?: string
+    /** What the creator started it for; a retry or follow-up without one keeps its earlier start's. */
+    originRef?: string
   }
 ): { dispatch: DispatchContextRow; worker: WorkerDispatchRow; task: TaskRow } {
   this.db.exec('BEGIN IMMEDIATE')
@@ -89,25 +91,41 @@ export function createStartingWorkerDispatch(
         { followUpDispatchId: claimedFollowUp.id }
       )
     }
+    const adopted = params.adoptTaskId ? this.getTask(params.adoptTaskId) : undefined
+    if (adopted && !params.retryOf) {
+      reopenSettledAdoptedTask(this, adopted, params.taskRunId)
+    }
     const task = params.taskId
       ? this.getTask(params.taskId)
-      : params.taskSpec
-        ? this.createTask({
-            spec: params.taskSpec,
-            taskTitle: params.taskTitle,
-            deps: params.taskDeps,
-            parentId: params.taskParentId,
-            createdByTerminalHandle: params.taskCreatedByTerminalHandle,
-            createdByPaneKey: params.taskCreatedByPaneKey,
-            createdByProcessIncarnation: params.taskCreatedByProcessIncarnation,
-            createdByRunGeneration: params.taskCreatedByRunGeneration,
-            runId: params.taskRunId
-          })
-        : undefined
+      : adopted
+        ? this.getTask(adopted.id)
+        : params.taskSpec
+          ? this.createTask({
+              id: params.adoptTaskId,
+              spec: params.taskSpec,
+              taskTitle: params.taskTitle,
+              deps: params.taskDeps,
+              parentId: params.taskParentId,
+              createdByTerminalHandle: params.taskCreatedByTerminalHandle,
+              createdByPaneKey: params.taskCreatedByPaneKey,
+              createdByProcessIncarnation: params.taskCreatedByProcessIncarnation,
+              createdByRunGeneration: params.taskCreatedByRunGeneration,
+              runId: params.taskRunId
+            })
+          : undefined
     if (!task) {
       // An inline spec already creates its Task; missing rows here imply an explicit id.
       const taskId = params.taskId ?? ''
       throw taskNotFoundError(`Task ${taskId} was not found.`, { taskId })
+    }
+    const peerRun = this.getPeerRun(task.run_id)
+    if (peerRun?.state === 'closed') {
+      // Starts, follow-ups and helpers alike: its coordinator cancelled it.
+      throw new OrchestrationError(
+        'run_not_found',
+        `Run ${task.run_id} was cancelled by ${peerRun.home_label}. No effects were applied.`,
+        { effectsApplied: false }
+      )
     }
     let priorFailures = 0
     if (params.retryOf) {
@@ -150,6 +168,7 @@ export function createStartingWorkerDispatch(
         task
       )
     }
+    const { priorFailures } = claimTaskForStart(this, task, { retryOf: params.retryOf })
 
     const id = generateId('ctx')
     const creatorDispatchId = this.resolveCreatorDispatchId(params.creator)
@@ -195,6 +214,12 @@ export function createStartingWorkerDispatch(
       priorFailures,
       creatorDispatchId,
       followUpOfDispatchId: params.followUpOf ?? null,
+      originRef:
+        params.originRef ??
+        [params.retryOf, params.followUpOf]
+          .map((earlier) => (earlier ? this.getDispatchContextById(earlier)?.origin_ref : null))
+          .find((ref) => ref) ??
+        null,
       ...recordedCreatorIdentity(params.creator)
     })
     if (params.takesMailOf) {
@@ -250,4 +275,31 @@ export function attachWorkerDispatchStart(ctor: { prototype: object }): void {
   Object.assign(ctor.prototype, {
     createStartingWorkerDispatch
   })
+}
+
+/** A Task its paired coordinator reopened gets a new attempt here once its latest attempt settled. */
+function reopenSettledAdoptedTask(
+  db: OrchestrationDb,
+  task: TaskRow,
+  runId: string | undefined
+): void {
+  if (task.run_id !== runId) {
+    throw taskNotFoundError(`Task ${task.id} was not found in Run ${runId ?? ''}.`, {
+      taskId: task.id
+    })
+  }
+  const latest = db.getDispatchContext(task.id)
+  const worker = latest ? db.getWorkerDispatch(latest.id) : undefined
+  const settled = worker
+    ? ['succeeded', 'failed', 'stopped', 'abandoned'].includes(worker.state)
+    : !latest || ['completed', 'failed', 'circuit_broken'].includes(latest.status)
+  // A pending Task still waits on its dependencies; the ordinary promotion readies it.
+  if (settled && task.status !== 'ready' && task.status !== 'pending') {
+    transitionLifecycleWithDb(db.db, {
+      entity: 'task',
+      id: task.id,
+      from: task.status,
+      to: 'ready'
+    })
+  }
 }

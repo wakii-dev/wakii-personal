@@ -1,7 +1,7 @@
 {
   "agentLaunch": {
     "connectSsh": "Bu çalışma alanının SSH ana bilgisayarına bağlanıp tekrar deneyin.",
-    "sshUnavailable": "Bu SSH ana bilgisayarında terminalden başlatma kullanılamıyor. Çalışma alanında bir terminal açıp aracıyı orada başlatın.",
+    "sshUnavailable": "Bu SSH ana bilgisayarında aracıyı terminalde başlatma seçeneği kullanılamıyor. Çalışma alanında bir terminal açıp aracıyı orada başlatın.",
     "reconnectServer": "Bu çalışma alanının Wakii sunucusuna yeniden bağlanıp tekrar deneyin.",
     "updateServer": "Bu çalışma alanının sunucusunda Wakii’yı güncelleyip tekrar deneyin.",
     "checkSettings": "Aracının başlatma ayarlarını kontrol edip tekrar deneyin.",
@@ -108,7 +108,11 @@
       "automationRunsOnHost": "{{distro}} ana makinesinde çalışır",
       "quitDuringMoveTitle": "Bir proje taşınırken çıkılsın mı?",
       "quitDuringMoveDescription": "Bir proje WSL ana makinesine taşınıyor. Yine de çıkılsın mı? Taşıma bir sonraki açılışta geri alınır.",
-      "quitDuringMoveConfirm": "Yine de çık"
+      "quitDuringMoveConfirm": "Yine de çık",
+      "sectionTitle": "WSL ana makinelerine taşınanlar ({{count}})",
+      "hide": "Bu listeden gizle",
+      "hiddenToast": "{{name}} bu listeden gizlendi",
+      "hiddenToastDescription": "“Bu bilgisayarda yeniden kullan”, {{distro}} ana makinesi altındaki menüsünde kalır."
     },
     "createProject": {
       "errors": {
@@ -144,7 +148,12 @@
         "restartGaveUp_other": "{{count}} denemeden sonra {{distro}} içindeki Wakii sunucusu yeniden başlatılamadı",
         "serviceUnconfirmed": "WSL hizmeti dağıtımın çalışıp çalışmadığını doğrulamadı.",
         "peerCheckFailed": "Wakii tarafından WSL ana makinesine bu bilgisayardaki başka bir Wakii'nın onu hâlâ kullanıp kullanmadığı sorulamadı: {{detail}}",
-        "removalUnrecorded": "Bu kaldırma işleminden sonra nelerin çalışmaya devam ettiği Wakii tarafından kaydedilemedi: {{detail}}"
+        "removalUnrecorded": "Bu kaldırma işleminden sonra nelerin çalışmaya devam ettiği Wakii tarafından kaydedilemedi: {{detail}}",
+        "installLockWait_one": "Bu dağıtımdaki başka bir Wakii kurulumunun bitmesi bekleniyor. Bitmezse Wakii yaklaşık {{count}} dakika içinde devralır.",
+        "installLockWait_other": "Bu dağıtımdaki başka bir Wakii kurulumunun bitmesi bekleniyor. Bitmezse Wakii yaklaşık {{count}} dakika içinde devralır.",
+        "installLockWaitGivesUp_one": "Bu dağıtımdaki başka bir Wakii kurulumunun bitmesi bekleniyor. Bitmezse Wakii yaklaşık {{count}} dakika içinde beklemeyi bırakır.",
+        "installLockWaitGivesUp_other": "Bu dağıtımdaki başka bir Wakii kurulumunun bitmesi bekleniyor. Bitmezse Wakii yaklaşık {{count}} dakika içinde beklemeyi bırakır.",
+        "installLockWaitHolderGone": "Bu dağıtımdaki diğer Wakii kurulumu durdu. Wakii birkaç saniye içinde devralır."
       }
     },
     "agentSummary": {
@@ -224,7 +233,33 @@
       "projectNotFound": "Taşınacak eklenen proje bulunamadı. Kenar çubuğundaki projede \"{{distro}} ana makinesine taşı…\" seçeneğini kullanın.",
       "existingTitle": "{{distro}} ana makinesine ekle (önerilir)",
       "existingWhy": "{{distro}} zaten ana makine olarak çalışıyor; Git, dosyalar ve terminaller Windows dosya paylaşımı yerine doğrudan Linux'ta çalışır.",
-      "existingAccept": "Ana makineye ekle"
+      "existingAccept": "Ana makineye ekle",
+      "savedUnderAnotherPath": "Bu klasör burada zaten {{path}} olarak bir proje ve henüz {{distro}} ana bilgisayarına taşınamıyor. Taşımak için o projeyi kaldırın, ardından klasörü yeniden ekleyin."
+    },
+    "worktreeCardsIntroNotice": {
+      "title": "Yeni kartları deneyin",
+      "dismiss": "Şimdi değil",
+      "body": "Her kartta ajan durumu, okunmamış noktaları ve alt öğe özetleri.",
+      "switchBack": "İstediğiniz zaman geri dönün: <path>Çalışma alanı seçenekleri › Kart stili</path>",
+      "switchLabel": "Kart stili",
+      "classic": "Klasik",
+      "new": "Yeni",
+      "keep": "Yeniyi koru",
+      "useClassic": "Klasiği kullan",
+      "laterToast": "Yeni kartları istediğiniz zaman deneyin: Çalışma alanı seçenekleri › Kart stili",
+      "saveFailedToast": "Kart stili kaydedilemedi. Tekrar deneyin.",
+      "keptTitle": "Yeni kartlar açık",
+      "keptBody": "Buradan, Kart stili altında değiştirin."
+    },
+    "revealCurrent": {
+      "label": "Geçerli olanı göster",
+      "noWorkspace": "Açık bir şey yok",
+      "fullPageView": "Bu sayfanın kenar çubuğunda satırı yok",
+      "archived": "Arşivlenmiş çalışma alanları kenar çubuğunda listelenmez",
+      "botsOff": "Botlar kapalı, bu yüzden bu bot listelenmiyor",
+      "botHidden": "Bu bot duraklatıldı ve Bot seçenekleriyle gizlendi",
+      "renameBotPage": "Bir botun veya grubun sayfası bir worktree değildir. Yeniden adlandırmak için satırının menüsündeki Yeniden Adlandır’ı kullanın.",
+      "renameUnlisted": "Bu çalışma alanı şu anda kenar çubuğunda listelenmiyor, bu yüzden orada yeniden adlandırılamaz."
     }
   },
   "app": {
@@ -387,7 +422,8 @@
       "remove": "Kaldır…",
       "empty": "Bu profilde etkin eklenti yok",
       "visitWebStore": "Chrome Web Store'u ziyaret et",
-      "manage": "Eklentileri yönet"
+      "manage": "Eklentileri yönet",
+      "openWebStoreFailed": "Chrome Web Store açılamadı."
     },
     "history": {
       "clear": "Tarama geçmişini temizle",
@@ -473,6 +509,20 @@
         "title": "Kaydedilmiş girişler",
         "otherLogins": "Bu sitedeki diğer girişler"
       }
+    },
+    "googleCookieClear": {
+      "signInKeyword": "oturum açma",
+      "unavailable": "Seçili ana bilgisayarda bu profil kullanılamıyor.",
+      "explanation": "Google oturum açma bilgilerini, girişin yapıldığı tarayıcıya bağlar; bu nedenle Wakii diğer tarayıcılardan Google çerezlerini içe aktarmaz. Google yanlış hesapta takılı kalıyorsa veya sizi sürekli oturumdan çıkarıyorsa, etkin profilden Google çerezlerini temizleyin ve ardından Wakii’da Google’a yeniden giriş yapın. Diğer siteler oturum açmış durumda kalır.",
+      "action": "Google çerezlerini temizle…",
+      "confirmTitle": "{{profile}} profilinden Google çerezleri temizlensin mi?",
+      "confirmDescription": "Bu profilde Wakii tarayıcısında Google oturumunuz kapatılacak. Diğer siteler oturum açmış durumda kalır.",
+      "clear": "Temizle",
+      "cancel": "İptal",
+      "cleared": "{{profile}} profilinden Google çerezleri temizlendi.",
+      "empty": "{{profile}} profilinde temizlenecek Google çerezi yok.",
+      "remaining": "{{profile}} profilinden bazı Google çerezleri kaldırılamadı. Yeniden deneyin.",
+      "unverified": "{{profile}} profilinin Google çerezleri denetlenemedi. Yeniden deneyin."
     }
   },
   "editor": {
@@ -577,7 +627,7 @@
         "administratorRestartConsequences": "Önce çalışmanızı kaydedin. Onaydan sonra mevcut yerel terminal ana makinesindeki terminaller ve ajanlar kapanır. Geri yüklenen sekmelerde yeni yönetici kabukları açılır.",
         "administratorDialogScope": "Bu işlem tüm uygulamanın izinlerini değiştirir. SSH ve WSL kendi izinlerini korur.",
         "administratorPromptCancellation": "Windows istemini iptal etmek, Wakii'yı korunan terminalleriyle yeniden açar. SSH ve WSL izinleri kendi ana makinelerinde denetlenmeye devam eder.",
-        "closeLocalSessions": "Çalışmanızı kaydedin, tüm yerel terminal oturumlarını kapatın ve ardında Wakii'dan çıkın.",
+        "closeLocalSessions": "Çalışmanızı kaydedin, tüm yerel terminal oturumlarını kapatın ve ardından Wakii'dan çıkın.",
         "launchStandard": "Wakii'yı Windows Başlat menüsünden normal şekilde açın.",
         "launchAdministrator": "Windows Başlat menüsünde Wakii'ya sağ tıklayın ve Yönetici olarak çalıştır'ı seçin. Windows istemini her zamanki hesabınızla onaylayın.",
         "retainedTerminalPermissions": "Yeni terminaller hâlâ önceki izinleri kullanıyorsa Oturumları Yönet'i açıp Arka plan hizmetini yeniden başlat'ı seçin. Bu işlem yerel terminalleri ve içlerinde çalışan komutları kapatır.",
@@ -590,7 +640,12 @@
         "openManageSessions": "Oturumları Yönet'i aç",
         "administratorSearchDescription": "Wakii'nın Windows izinlerini görüntüleyin veya yönetici onayıyla yeniden başlatın.",
         "administratorApproval": "Windows onay isteyecek. Her zamanki hesabınızı kullanın.",
-        "10aafff216": "Oturumları Yönet'i aç"
+        "10aafff216": "Oturumları Yönet'i aç",
+        "confirmOrcaAdministratorRestart": "Wakii yönetici olarak yeniden başlatılsın mı?",
+        "administratorRestartSummary": "Yerel terminaller ve ajanlar kapanır. Windows onayınızı ister.",
+        "orcaCouldNotRestart": "Wakii yeniden başlatılamadı.",
+        "manualAdministratorSteps": "Elle yapılacak adımlar",
+        "restartOrca": "Yeniden başlat"
       }
     },
     "appearance": {
@@ -643,7 +698,7 @@
         "inheritFont": "IDE yazı tipiyle aynı",
         "fontPreviewLabel": "Sohbet yazı tipi önizlemesi",
         "fontPreview": "Pijamalı hasta yağız şoföre çabucak güvendi.",
-        "title": "Sohbet",
+        "title": "Sohbet arayüzü",
         "textSize": "Metin boyutu",
         "textSizeDescription": "Mesajlar, araç etkinlikleri ve mesaj kutusu. Sohbet içindeki {{increase}} / {{decrease}} kısayolları da bu ayarı değiştirir.",
         "codeTextSize": "Kod metni boyutu",
@@ -664,7 +719,23 @@
         "softer": "Daha yumuşak",
         "sharper": "Daha keskin",
         "terminalControlledHint": "Terminal arayüzü tarafından belirlenir.",
-        "terminalControlledTooltip": "Terminal arayüzünüzle eşleşiyor. Değiştirmek için Terminal arayüzüyle eşleştir seçeneğini kapatın."
+        "terminalControlledTooltip": "Terminal arayüzünüzle eşleşiyor. Değiştirmek için Terminal arayüzüyle eşleştir seçeneğini kapatın.",
+        "systemFont": "Sistem yazı tipi"
+      },
+      "editorTheme": {
+        "light": "Açık düzenleyici teması",
+        "lightDescription": "Uygulama açık temadayken kod düzenleyicinin, fark görünümünün ve not defterlerinin renkleri.",
+        "dark": "Koyu düzenleyici teması",
+        "darkDescription": "Uygulama koyu temadayken kod düzenleyicinin, fark görünümünün ve not defterlerinin renkleri.",
+        "followApp": "Uygulama temasıyla aynı",
+        "title": "Düzenleyici teması",
+        "description": "Uygulama temasından bağımsız olarak kod düzenleyicinin, fark görünümünün ve not defterlerinin renkleri.",
+        "keyword": {
+          "editor": "düzenleyici",
+          "code": "kod",
+          "monaco": "monaco",
+          "syntax": "sözdizimi"
+        }
       }
     },
     "browser": {
@@ -797,12 +868,12 @@
       "defaultOpensAsCli": "CLI",
       "save": "Kaydet",
       "clearDefault": "Varsayılan ajanı temizle",
-      "autoUnsupported": "Otomatik modu için bu ana makinede daha yeni bir Wakii sürümü gerekir.",
+      "autoUnsupported": "“Benim yerime onayla” için bu ana makinede daha yeni bir Wakii sürümü gerekir.",
       "permissionsDescription": "Ajanların size sormadan ne kadar işlem yapabileceği. Özel başlatma argümanları olan ajanlar bunları korur.",
       "permissionsAutoDescription": "<agents>Desteklenen ajanlar</agents> güvenli işlemleri kendileri onaylar.",
       "permissionsMixed": "Ajanların çoğu {{mode}} modunu kullanıyor. Bir mod seçmek, özel argümanlar dışındaki işaretli istisnaları sıfırlar.",
       "permissionsMixedNoMajority": "Ajanlar farklı ayarlar kullanıyor. Seçilen mod tümüne uygulanır.",
-      "permissionsSearchDescription": "Ajanları Manuel, Otomatik veya Yolo izinleriyle başlatın.",
+      "permissionsSearchDescription": "“Benim yerime onayla”, “Tam erişim” veya her ajanın kendi izin ayarlarını seçin.",
       "otherAgentsPermissions": "Diğer ajanlar",
       "otherAgentsPermissionsLabel": "Diğer ajanların izinleri",
       "customArgsBadge": "Özel",
@@ -865,7 +936,11 @@
       "defaultSurfaceSetAllTerminal": "Tümünü Terminal yap",
       "sameAsChoice": "{{agent}} ile aynı · {{choice}}",
       "chatUnavailableOnWindows": "{{value0}} Chat henüz Windows'ta kullanılamıyor, bu nedenle {{value0}} bu ana makinede bir terminalde açılır. macOS veya Linux ana makinesindeki sohbetler çalışmaya devam eder.",
-      "undetectedCommandHint": "{{agent}} CLI, PATH dışında kuruluysa bu ana makinedeki yürütülebilir dosyanın tam yolunu girin."
+      "undetectedCommandHint": "{{agent}} CLI, PATH dışında kuruluysa bu ana makinedeki yürütülebilir dosyanın tam yolunu girin.",
+      "installedRegion": "Yüklü ajanlar",
+      "availableRegion": "Yüklenebilecek ajanlar",
+      "permissionMixed": "Karma",
+      "modelListFallback": "Yerleşik liste. Wakii bu ana makineden model listesi alamadı."
     },
     "followSymlinkedDirectoriesKeywords": {
       "symlink": "sembolik bağlantı",
@@ -1018,6 +1093,141 @@
       "include": "Dahil edilecek glob'lar (her satıra bir tane)",
       "includeHelp": "Çalışma alanı köküne göre göreli yollarla eşleşir. Eşleşen glob yoksa biçimlendirme yapılmaz. * ve ** noktayla başlayan adları atlar; bunları açıkça belirtin, ör. .github/**/*.yml. Bu komutu kullanmak için Genel > Düzenleyici bölümünde Kaydederken biçimlendir seçeneğini etkinleştirin.",
       "710343e374": "Biçimlendirici komutu"
+    },
+    "general": {
+      "openInMenu": {
+        "keyword": {
+          "windsurf": "Windsurf",
+          "devin": "Devin",
+          "devinDesktop": "Devin Desktop",
+          "antigravity": "Antigravity"
+        }
+      },
+      "search": {
+        "keywords": {
+          "source": "kaynak",
+          "root": "kök",
+          "custom": "özel",
+          "location": "konum",
+          "claude": "Claude",
+          "gsd": "GSD",
+          "tabs": "sekmeler",
+          "command_line": "komut satırı",
+          "about": "hakkında",
+          "update": "güncelleme",
+          "version": "sürüm",
+          "star": "yıldız",
+          "confirmations": "onaylar",
+          "ask_before": "önce sor",
+          "artifact": "artifact",
+          "share": "paylaş",
+          "link": "bağlantı",
+          "diff": "diff",
+          "whitespace": "boşluk",
+          "spaces": "boşluklar",
+          "trim": "kırp",
+          "indentation": "girinti",
+          "word_wrap": "sözcük kaydırma",
+          "wrap": "kaydırma",
+          "markdown": "Markdown",
+          "long_lines": "uzun satırlar",
+          "auto_save": "otomatik kaydetme"
+        }
+      },
+      "folder": {
+        "perProject": "Proje başına klasör",
+        "oneFolder": "Tek klasör"
+      },
+      "worktrees": {
+        "addFolder": "Klasör ekle…",
+        "cancelAdd": "İptal",
+        "customRules": "Özel kurallar",
+        "shown": "Varsayılan olarak gösterilir",
+        "hidden": "Tümü gizli",
+        "description": "Claude Code, GSD ve diğer konumlar"
+      },
+      "tabs": {
+        "title": "Sekmeler"
+      },
+      "previewTabs": {
+        "title": "Önizleme sekmeleri",
+        "description": "Bir dosyaya tek tıkladığınızda, dosyayı düzenleyene veya sabitleyene kadar aynı önizleme sekmesi kullanılır."
+      },
+      "workspaces": {
+        "title": "Çalışma alanları"
+      },
+      "openIn": {
+        "description": "Çalışma alanının Şununla aç menüsündeki uygulamalar",
+        "none": "Uygulama eklenmedi"
+      },
+      "editor": {
+        "description": "Kaydetme, düzenleyici, diff ve Markdown seçenekleri",
+        "sideBySide": "Yan yana diff görünümü",
+        "inline": "Satır içi diff görünümü"
+      },
+      "confirmations": {
+        "title": "Onaylar",
+        "pinned": "Sabitlenmiş bir sekmeyi kapatma",
+        "running": "Çalışan bir sohbeti veya terminali kapatma",
+        "runningHelp": "Hâlâ çalışan bir ajanı veya komutu durdurmadan önce onay istenir.",
+        "workspace": "Bir çalışma alanını silme",
+        "automation": "Bir otomasyonu silme",
+        "automationHelp": "Çalıştırma geçmişi de silinir.",
+        "artifact": "Bir artifact'i silme",
+        "artifactHelp": "Herkese açık bağlantıya sahip olan herkes erişimini kaybeder."
+      },
+      "pages": {
+        "folder": "Çalışma alanı klasörü",
+        "worktrees": "Diğer araçların worktree'leri",
+        "openIn": "Şununla aç",
+        "editor": "Düzenleyici ve diff'ler"
+      },
+      "editorGroups": {
+        "saving": "Kaydetme",
+        "editor": "Düzenleyici",
+        "diffs": "Diff'ler",
+        "markdown": "Markdown"
+      },
+      "autoSave": {
+        "title": "Otomatik kaydetme",
+        "description": "Düzenlemeler kısa bir duraklamadan sonra kaydedilir."
+      },
+      "cli": {
+        "otherTerminals": "Diğer terminallerde {{command}}",
+        "title": "Komut satırı",
+        "description": "Wakii'nın kendi terminallerinde zaten kullanılabilir.",
+        "skillTitle": "Ajanlar için Wakii becerisi"
+      },
+      "about": {
+        "title": "Hakkında",
+        "version": "Wakii {{version}}"
+      }
+    },
+    "updateDelay": {
+      "keywordDelay": "gecikme",
+      "keywordCooldown": "bekleme süresi",
+      "keywordSecurity": "güvenlik",
+      "upToDateWithHeld": "Güncelsiniz. Daha yeni bir sürüm {{date}} tarihine kadar bekletiliyor.",
+      "heldReleaseReady": "Daha yeni bir sürüm hazır. Almak için güncellemeleri kontrol edin.",
+      "none": "Yok",
+      "ab7e864374": "Güncelleme gecikmesi hakkında",
+      "availableSoon": "{{relative}} kullanımınıza sunulacak",
+      "availableOn": "{{date}} tarihinde ({{relative}}) kullanımınıza sunulacak",
+      "clearedTitle": "Wakii {{version}} hazır",
+      "heldTitle": "Wakii {{version}} bekletiliyor",
+      "released": "Yayınlanma: {{released}}",
+      "progress": "Wakii {{version}} sürümünün kullanımınıza sunulmasına kalan süre",
+      "skipDelayOnceHint": "Bu sürümü şimdi kontrol edin. Gecikme ayarınız değişmez.",
+      "ee1d96f74a": "Gecikmeyi bir kez atla",
+      "1b4d825e0e": "Güncelleme gecikmesi",
+      "description": "Wakii bir sürümü sunmadan önce yayınlanmasının üzerinden bu kadar gün geçmesini bekler."
+    },
+    "bots": {
+      "tidyUp": {
+        "everyNightLine": "Her gece 03.00'ten sonra veya bu bilgisayar uyandığında",
+        "everyWeekLine": "Haftada bir, 03.00'ten sonra veya bu bilgisayar uyandığında",
+        "everyDescriptionAwake": "Bilgisayar o saatte uykudaysa, uyandığında çalışır. Yalnızca yeni sohbet olan gecelerin ardından. Her düzenleme, kısa bir sohbet gibi {{agent}} planını kullanır."
+      }
     }
   },
   "menu": {
@@ -1369,7 +1579,7 @@
             "33290e88ed": "Profil bağlanamadı",
             "9fcb07a796": "Profil bağlandı",
             "2f6c78a039": "Profil kimlik doğrulaması yenilenemedi",
-            "a37b5e6d37": "Profilden çıkış yapıldı",
+            "a37b5e6d37": "Wakii oturumu kapatıldı",
             "83600521e7": "Çıkış yapılamadı",
             "76deec8f58": "Organizasyon değiştirilemedi",
             "7d4bc516ee": "Profil değiştirilemedi",
@@ -1556,8 +1766,8 @@
             "direct": {
               "3de6371df3": "Ajan başlatma komutu oluşturulamadı.",
               "67e103dd60": "Çalışma alanı oluşturuldu ancak etkinleştirilemedi.",
-              "19c7683acf": "Seçilen ajan, oluşturulan çalışma alanında kullanılamıyor.",
-              "8bc45efdbc": "PR head'i belirlenemedi.",
+              "19c7683acf": "Seçilen aracı kullanılamıyor. Çalışma alanının aracı ayarlarını kontrol edin ve tekrar deneyin.",
+              "8bc45efdbc": "Çekme isteği okunamadı. Açabildiğinizden emin olun ve tekrar deneyin.",
               "agent": {
                 "ceeeb509b5": "Ajanın başlaması çok uzun sürdü. Çalışma alanı hazır; ajan boşta olduğunda {{value0}} öğesini yapıştırın."
               }
@@ -1796,7 +2006,7 @@
               "undecryptableKeyringMixed": "Sistem anahtarlığı kullanılamadığı için {{value0}} çerez çözülemedi; {{value1}} çerez daha başka bir nedenle çözülemedi. Oturum açma anahtarlığınızın kilidini açın (veya gnome-keyring gibi bir Secret Service sağlayıcısı yükleyin) ve tekrar içe aktarın.",
               "secretToolMissing": "secret-tool yüklü olmadığı için {{browser}} tarayıcısındaki {{count}} şifreli çerez Wakii tarafından okunamadı. libsecret-tools paketini (veya dağıtımınızdaki eşdeğerini) yükleyip tekrar içe aktarın.",
               "cookieKeyLocked": "Sistem anahtarlığına erişim kilitli olduğu veya reddedildiği için {{browser}} tarayıcısındaki {{count}} şifreli çerez Wakii tarafından okunamadı. Oturum açma anahtarlığınızın kilidini açın, istenirse erişime izin verin ve tekrar içe aktarın.",
-              "cookieKeyUnavailable": "Çerez şifreleme anahtarı okunamadığı için {{browser}} tarayıcısındaki {{count}} şifreli çerez Wakii tarafından okunamadı. Tekrar içe aktarmayı deneyin, “Dosyadan…” seçeneğiyle çerezleri içe aktarın veya doğruda Wakii'da oturum açın.",
+              "cookieKeyUnavailable": "Çerez şifreleme anahtarı okunamadığı için {{browser}} tarayıcısındaki {{count}} şifreli çerez Wakii tarafından okunamadı. Tekrar içe aktarmayı deneyin, “Dosyadan…” seçeneğiyle çerezleri içe aktarın veya doğrudan Wakii'da oturum açın.",
               "otherUndecryptableCookies": "{{count}} çerez daha başka bir nedenle çözülemedi.",
               "undecryptableUnknown": "{{value0}} çerez çözülemedi ve atlandı. Kaynak tarayıcıyı tamamen kapatıp içe aktarmayı tekrar deneyin.",
               "unrecognizedWarning": "Çerez içe aktarma, bu Wakii sürümünün tanımadığı bir uyarıyla tamamlandı. Ayrıntıları görmek için Wakii'yı güncelleyin, ardından çerezlerine güvenmeden önce bu profili kontrol edin.",
@@ -1926,7 +2136,7 @@
         }
       },
       "claudeAgentRowView": {
-        "subagentNavigationSetup": "Ayarlar → Ajanlar bölümünde Claude alt ajanları arasında gezinmeyi etkinleştirin, ardında Wakii'da Claude 2.1.300+ sürümünü başlatın. keybindings.json dosyasında Ctrl+Alt+G, H veya V tuşlarının hâlâ command:orca-agent-view komutuna atandığını kontrol edin.",
+        "subagentNavigationSetup": "Ayarlar → Ajanlar bölümünde Claude alt ajanları arasında gezinmeyi etkinleştirin, ardından Wakii'da Claude 2.1.300+ sürümünü başlatın. keybindings.json dosyasında Ctrl+Alt+G, H veya V tuşlarının hâlâ command:orca-agent-view komutuna atandığını kontrol edin.",
         "permissionPrompt": "Ajanlar arasında geçiş yapmadan önce Claude'un izin istemini yanıtlayın."
       },
       "wslHostWindowsDriveRefusal": {
@@ -1934,6 +2144,52 @@
         "title": "Windows sürücüsündeki klasörleri bu bilgisayarda ekleyin",
         "descriptionWithPath": "{{value0}} bir Windows sürücüsünde bulunuyor. WSL'deki Git burada gerçekte olmayan satır sonu değişiklikleri bildirir, Windows üzerinden yapılan düzenlemeleri algılamaz ve yavaş arama yapar.",
         "description": "Bu klasör bir Windows sürücüsünde bulunuyor. WSL'deki Git burada gerçekte olmayan satır sonu değişiklikleri bildirir, Windows üzerinden yapılan düzenlemeleri algılamaz ve yavaş arama yapar."
+      },
+      "cli": {
+        "detail": {
+          "registerForWsl": "Wakii’yı WSL’den kullanmak için {{path}} kaydedin.",
+          "registerForTerminal": "Wakii’yı terminalden kullanmak için {{path}} kaydedin.",
+          "registerForWindowsShell": "Wakii’yı Komut İstemi veya PowerShell’den kullanmak için {{path}} kaydedin.",
+          "devLauncherOnly": "Geliştirme modu yalnızca doğrulama için oluşturulmuş bir başlatıcı kullanır.",
+          "differentLauncher": "{{path}} farklı bir başlatıcıyı gösteriyor.",
+          "launcherMissing": "Bu Wakii derlemesinde paketlenmiş CLI başlatıcısı eksik.",
+          "noWslDistro": "Kullanılabilir WSL dağıtımı yok.",
+          "notOrcaLauncherScript": "{{path}} mevcut ancak bir Wakii başlatıcı betiği değil.",
+          "notOrcaSymlink": "{{path}} mevcut ancak bir Wakii sembolik bağlantısı değil.",
+          "olderLauncher": "{{path}} eski bir Wakii başlatıcısı içeriyor.",
+          "platformUnsupported": "CLI kaydı bu platformda uygulanmamış.",
+          "readlinkPermissionDenied": "Wakii’nın {{path}} öğesini denetleme izni yok. Yolun ve üst dizininin izinlerini kontrol edip yeniden deneyin.",
+          "registeredAt": "{{path}} konumuna kaydedildi.",
+          "registeredInDistroAt": "{{distro}} içinde {{path}} konumuna kaydedildi.",
+          "registrationUnavailable": "CLI kaydı bu derlemede kullanılamıyor.",
+          "unreadableSymlink": "{{path}} okunamıyor. Onarmak için yeniden kaydedin.",
+          "windowsLauncherMissing": "Windows Wakii CLI başlatıcısı eksik.",
+          "windowsPathCheckFailed": "Wakii başlatıcısı mevcut ancak Wakii Windows kullanıcı PATH’inizi denetleyemedi.",
+          "windowsPathTimedOut": "Windows PATH komutu {{ms}} ms sonra zaman aşımına uğradı.",
+          "wslCommandTimedOut": "WSL komutu {{ms}} ms sonra zaman aşımına uğradı.",
+          "wslDistroUnreachable": "WSL dağıtımına ulaşılamadı. Yeniden deneyin.",
+          "wslHomeUnresolved": "WSL ana dizini çözümlenemedi.",
+          "wslInteropUnavailable": "WSL Windows birlikte çalışabilirliği kullanılamıyor; Wakii, Windows CLI’yi WSL’den başlatamıyor.",
+          "wslRegistrationUnavailable": "WSL CLI kaydı kullanılamıyor.",
+          "wslWindowsOnly": "WSL CLI kaydı yalnızca Windows’ta kullanılabilir."
+        }
+      },
+      "workspacePortBrowserOpen": {
+        "systemBrowserHint": "Sistem tarayıcısında açmak için {{shortcut}}+tıklayın",
+        "tooltip": "{{label}}. {{hint}}"
+      },
+      "worktreePaletteEvidence": {
+        "workspaceComment": "Çalışma alanı yorumu",
+        "createdByAutomation": "Otomasyon tarafından oluşturuldu",
+        "linkedTask": "Bağlı görev",
+        "pullRequest": "Pull request",
+        "mergeRequest": "Merge request",
+        "linkedIssue": "Bağlı sorun",
+        "listeningPort": "Dinlenen port"
+      },
+      "projectHostSetupOptions": {
+        "hostLocalGitProject": "Bu projenin eşleşen bir Git uzak deposu yok",
+        "hostLocalFolderProject": "Klasör projeleri diğer sunuculara bağlanamaz"
       }
     },
     "hooks": {
@@ -2076,7 +2332,7 @@
       },
       "useMacTccAttributionSeveredNotice": {
         "title": "macOS izinleri Wakii terminallerine ulaşmayabilir",
-        "description": "Çalışa Wakii terminalleri, önceki bir Wakii kurulumu tarafından başlatılan bir arka plan hizmeti (daemon) tarafından barındırılıyor. macOS, Wakii'nın Erişilebilirlik, Otomasyon veya korumalı dosya izinlerini bunlara uygulamayabilir. Erişimi geri yüklemek için Oturumları Yönet'ten arka plan hizmetini yeniden başlatın. Bu, çalışan tüm Wakii terminallerini kapatacaktır.",
+        "description": "Çalışan Wakii terminalleri, önceki bir Wakii kurulumu tarafından başlatılan bir arka plan hizmeti (daemon) tarafından barındırılıyor. macOS, Wakii'nın Erişilebilirlik, Otomasyon veya korumalı dosya izinlerini bunlara uygulamayabilir. Erişimi geri yüklemek için Oturumları Yönet'ten arka plan hizmetini yeniden başlatın. Bu, çalışan tüm Wakii terminallerini kapatacaktır.",
         "openManageSessions": "Oturumları Yönet'i Aç",
         "dismiss": "Kapat",
         "folderAccessTitle": "Terminaller {{folder}} klasörünüzü okuyamıyor",
@@ -2105,7 +2361,7 @@
       },
       "BrowserCookieImportDisclosure": {
         "title": "Google oturum açma bilgileri içe aktarılmaz",
-        "description": "Google'da doğruda Wakii içinde oturum açın."
+        "description": "Google'da doğrudan Wakii içinde oturum açın."
       },
       "CodexRestartChip": {
         "a4c8e1b2f7": "Codex hâlâ {{value0}} olarak oturum açmış durumda",
@@ -2416,7 +2672,7 @@
       },
       "Landing": {
         "f9eaa9e12d": "Proje ekle",
-        "6ca6ff404e": "WAKII",
+        "6ca6ff404e": "ORCA",
         "520304a067": "Wakii logosu",
         "c1cf168479": "Gizle",
         "00cee697c1": "GitHub hesabınızı bağlamak için bir terminalde \"gh auth login\" komutunu çalıştırın.",
@@ -2827,7 +3083,7 @@
         "untitled": "Başlıksız sohbet",
         "listLabel": "Devam edilecek sohbetler",
         "dontAskAgain": "Bir daha sorma (otomatik devam et)",
-        "dontAskAgainHint": "Bu seçeneği Ayarlar → Deneysel → Sohbet Arayüzü bölümünden kapatabilirsiniz.",
+        "dontAskAgainHint": "Bu seçeneği Ayarlar → Sohbet → Davranış bölümünden kapatabilirsiniz.",
         "selectAgent": "{{value2}} içindeki \"{{value1}}\" adlı {{value0}} sohbetine devam et",
         "dismissAll": "Tümünü kapat",
         "viewChats": "Sohbetleri görüntüle",
@@ -3602,7 +3858,9 @@
           "filterPullRequests": "Pull request'leri filtrele",
           "filterIssues": "Sorunları filtrele",
           "filterOrTypeLogin": "Filtreleyin veya bir kullanıcı adı yazın...",
-          "filterLabels": "Etiketleri filtreleyin..."
+          "filterLabels": "Etiketleri filtreleyin...",
+          "authorCount_other": "{{count}} yazar",
+          "authorCount_one": "{{count}} yazar"
         },
         "github": {
           "rate": {
@@ -3751,7 +4009,8 @@
             "1e4b81d892": "Thump",
             "86af8d938c": "Bong",
             "80f7cc95b3": "Çift Ton",
-            "017abebfa6": "Sistem Varsayılanı"
+            "017abebfa6": "Sistem Varsayılanı",
+            "silent": "Sessiz"
           }
         }
       },
@@ -4019,12 +4278,15 @@
             "42b283ecfc": "Wakii, ana bilgisayar kayıtlı oturumu doğrulayamadığı için bu terminale güvenli şekilde yeniden bağlanamadı. Wakii kayıtlı oturumu değiştirmeden bıraktı. Şimdi yeniden bağlanmayı denemek için Yeniden Dene'ye tıklayın. Hâlâ bağlanamıyorsa yeni bir terminal açın.",
             "e16012e31e": "Bu oturuma sahip terminal arka plan süreci sonlandığı için oturum ve kaydırma geçmişi kurtarılamadı. Devam etmek için yeni bir terminal açın.",
             "sessionUnavailable": "Wakii, bu bölmenin terminal oturumuna ana bilgisayarda yeniden bağlanamadı. Devam etmek için yeni bir terminal açın.",
-            "ownerHostMismatch": "Bu terminalin kayıtlı oturumu başka bir ana makine bağlantısına ait olduğunda Wakii burada yeniden bağlanamıyor. Devam etmek için yeni bir terminal açın.",
+            "ownerHostMismatch": "Bu terminalin kayıtlı oturumu başka bir ana makine bağlantısına ait olduğundan Wakii burada yeniden bağlanamıyor. Devam etmek için yeni bir terminal açın.",
             "sourceRestoring": "Bu terminale yeniden bağlanılıyor, çıktısı yeniden oluşturuluyor. Oturum hâlâ çalışıyor.",
             "remoteTerminalClosed": "Uzak terminal kapatıldı.",
             "ptyAllocationLimit": "Sisteminiz daha fazla pty aygıtı ayıramıyor. Wakii'da veya başka bir programda kullanmadığınız terminalleri kapatıp tekrar deneyin.",
             "terminalProcessLimit": "Sisteminiz başka bir terminal süreci başlatamıyor. Kullanmadığınız terminalleri kapatın veya kullanılmayan süreçlerden çıkıp tekrar deneyin.",
-            "hostTerminalCap": "Bu ana makine zaten Wakii'nın izin verdiği en yüksek sayıda terminali çalıştırıyor. Artık ihtiyacınız olmayan bir terminali kapatıp tekrar deneyin."
+            "hostTerminalCap": "Bu ana makine zaten Wakii'nın izin verdiği en yüksek sayıda terminali çalıştırıyor. Artık ihtiyacınız olmayan bir terminali kapatıp tekrar deneyin.",
+            "title": "Terminal sorunu",
+            "errorTitle": "Terminal hatası",
+            "copyErrorDetails": "Hata ayrıntılarını kopyala"
           },
           "TerminalProcessExitOverlay": {
             "capacityTitle": "Git Bash konsol sınırına ulaşıldı",
@@ -4921,7 +5183,11 @@
             "compact": "Kompakt",
             "detailedTooltip": "Çubuklar, etiketler ve yüzdelerle tam kullanım",
             "compactTooltip": "Özet kullanım: sağlayıcı başına tek özet",
-            "footerDetailAria": "Kullanım altbilgi ayrıntısı"
+            "footerDetailAria": "Kullanım altbilgi ayrıntısı",
+            "notChecked": "Kontrol edilmedi",
+            "modelWeeklyLimit": "{{model}} haftalık sınırı: {{usage}}",
+            "resetsIn": "{{duration}} içinde sıfırlanır",
+            "resetsNow": "Şimdi sıfırlanır"
           },
           "RemoteServerUpdateStatusSegment": {
             "updating": "{{value0}}/{{value1}} güncelleniyor",
@@ -5109,7 +5375,20 @@
             "notRead": "Kullanım bilinmiyor: henüz okunmadı"
           },
           "InlineUsageBars": {
-            "resetsAt": "Sıfırlanma zamanı: {{when}}"
+            "resetsAt": "Sıfırlanma zamanı: {{when}}",
+            "now": "şimdi",
+            "resetsNow": "şimdi sıfırlanır",
+            "resetsIn": "{{duration}} içinde sıfırlanır"
+          },
+          "AccountSwitchList": {
+            "used": "Kullanılan",
+            "left": "Kalan",
+            "reset": "Sıfırlanma",
+            "accounts": "Hesaplar"
+          },
+          "UsageDisplayToggle": {
+            "showRemaining": "Kalan kullanımı göster",
+            "showUsed": "Kullanılan miktarı göster"
           }
         }
       },
@@ -5955,7 +6234,7 @@
           "addRemoteServer": "Uzak sunucu ekle",
           "addRemoteHost": "Uzak sunucu ekle",
           "addSshHostDetail": "SSH üzerinden mevcut bir makineyi kullanın.",
-          "addRemoteServerDetail": "Başka bir bilgisayarda çalışa Wakii ile eşleştirin.",
+          "addRemoteServerDetail": "Başka bir bilgisayarda çalışan Wakii ile eşleştirin.",
           "addRemoteHostDetail": "SSH sunucusu veya Wakii sunucusu",
           "addWslHost": "WSL dağıtımı ekle",
           "addWslHostDetail": "WSL 2 dağıtımı içinde Wakii sunucusu çalıştırın. Deneysel.",
@@ -6074,8 +6353,8 @@
           "removeBatchFolder_other": "Wakii'dan <target>{{count}} çalışma alanı</target> kaldır. Diskteki proje klasörleri silinmeyecek.",
           "removeBatchMixed_one": "Wakii'dan <target>{{count}} çalışma alanı</target> kaldır. Git worktree'leri git'ten ve diskten de kaldırılacak; klasör çalışma alanlarında yalnızca Wakii kaydı kaldırılacak.",
           "removeBatchMixed_other": "Wakii'dan <target>{{count}} çalışma alanı</target> kaldır. Git worktree'leri git'ten ve diskten de kaldırılacak; klasör çalışma alanlarında yalnızca Wakii kaydı kaldırılacak.",
-          "removeBatchGit_one": "git'ten <target>{{count}} çalışma alanı</target> kaldır ve çalışma alanı klasörünü sil.",
-          "removeBatchGit_other": "git'ten <target>{{count}} çalışma alanı</target> kaldır ve ilgili çalışma alanı klasörlerini sil.",
+          "removeBatchGit_one": "{{count}} worktree ve branch’ini siler (merge edilmemiş branch korunur).",
+          "removeBatchGit_other": "{{count}} worktree ve branch’lerini siler (merge edilmemiş branch’ler korunur).",
           "removeSingleFolder": "Wakii'dan <target/> öğesini kaldır. Diskteki proje klasörü silinmeyecek.",
           "removeSingleGit": "git'ten <target/> öğesini kaldır ve çalışma alanı klasörünü sil.",
           "removeWithChildrenFolder_one": "Wakii'dan <target/> ve <descendants>{{count}} alt çalışma alanı</descendants> kaldır. Diskteki proje klasörleri silinmeyecek.",
@@ -6230,7 +6509,9 @@
           "removeDescriptionLocal": "Bu işlem yalnızca {{name}} öğesini Wakii'dan kaldırır. Hâlâ diskinizde bulunur.",
           "removeDescriptionVmRecipe": "Bu işlem {{name}} öğesini Wakii'dan kaldırır. Ortamın ve dosyalarının kalıcı olarak silinip silinmeyeceğini VM tarifi belirler.",
           "openTerminalWarning_one": "Bu projedeki {{count}} açık terminal kapatılacak.",
-          "openTerminalWarning_other": "Bu projedeki {{count}} açık terminal kapatılacak."
+          "openTerminalWarning_other": "Bu projedeki {{count}} açık terminal kapatılacak.",
+          "linkedWorkspaceWarning_one": "Bu projedeki {{count}} çalışma alanı da Wakii'dan kaldırılacak.",
+          "linkedWorkspaceWarning_other": "Bu projedeki {{count}} çalışma alanı da Wakii'dan kaldırılacak."
         },
         "ScrollToCurrentWorkspaceToolbarButton": {
           "23989bb663": "Etkin çalışma alanını göster"
@@ -6262,7 +6543,7 @@
           "7275f674cc": "Algılanan kurulum",
           "822ff300ad": "Kapat",
           "5bfd5c8779": "Kurulum betiklerini kapat",
-          "detectedFromSource": "<source>{{source}}</source> kaynağından algılandı",
+          "detectedFromSource": "<file>{{source}}</file> kaynağından algılandı",
           "ignoresSharedSetup": "Bu repo, paylaşılan <yaml>orca.yaml</yaml> kurulum betiklerini yok sayıyor. Yerel bir komut ekleyin veya Ayarlar bölümünde kaynağı değiştirin.",
           "foundSetupCommandIn": "<source>{{source}}</source> içinde bir kurulum komutu bulundu. Yeni worktree'lerde çalıştırmak için kaydedin.",
           "reviewSetupScript": "Kurulum betiğini incele",
@@ -7068,7 +7349,7 @@
           "serverSaveFailed": "Uzak sunucu eklenemedi.",
           "serverTitle": "Uzak sunucu ekle",
           "sshTitle": "SSH sunucusu ekle",
-          "serverDescription": "Başka bir bilgisayarda çalışa Wakii ile eşleştirin.",
+          "serverDescription": "Başka bir bilgisayarda çalışan Wakii ile eşleştirin.",
           "serverRunsAsYou": "Bu cihaz, bu sunucuda sizin adınıza komut çalıştırabilecek.",
           "sshDescription": "SSH üzerinden oturum açabileceğiniz kalıcı bir makine ekleyin.",
           "serverSshTitle": "{{server}} sunucusuna SSH sunucusu ekle",
@@ -7415,6 +7696,19 @@
           "vmRecipe": "VM tarifi",
           "thisRepository": "bu repository",
           "alwaysTrustRepo": "<repo/> içindeki <code>orca.yaml</code> dosyasına her zaman güven"
+        },
+        "hostSection": {
+          "localWindows": "Yerel Windows",
+          "localMac": "Yerel Mac",
+          "localLinux": "Yerel Linux",
+          "thisComputer": "Bu bilgisayar",
+          "host": "Sunucu"
+        },
+        "workspaceBoardStatus": {
+          "todo": "Yapılacak",
+          "inProgress": "Devam ediyor",
+          "inReview": "İncelemede",
+          "done": "Tamamlandı"
         }
       },
       "shared": {
@@ -7880,11 +8174,14 @@
           "b4e9d3f2a1c5": "{{value1}} kaynağından {{value0}} çerez, {{value2}} içine aktarıldı.",
           "c5a273a809": "{{value0}} kaynağından",
           "80bffd32bf": "Çerezleri İçe Aktar",
-          "bd7d68f138": "Dosyadan…"
+          "bd7d68f138": "Dosyadan…",
+          "4054c458e1": "Varsayılan çerezleri temizle",
+          "3b662becd5": "Varsayılan profildeki çerezler temizlensin mi?",
+          "f159cf5a3e": "Bu profildeki sitelerden çıkış yapmanıza neden olabilir."
         },
         "BrowserUseComputerUseNotice": {
           "15b5e680ba": "Computer Use'u Aç",
-          "79209b37b9": "Çerez içe aktarma uygun değilse Computer Use, yerel uygulamaları kontrol edebilir ve uygun olduğunda mevcut oturum açılmış tarayıcı oturumlarını kullanabilir. Computer Use becerisini yükleyin; macOS ayrıca gizlilik izinleri gerektirir.",
+          "79209b37b9": "Çerez içe aktarma uygun değilse Computer Use, yerel uygulamaları kontrol edebilir ve uygun olduğunda mevcut oturum açılmış tarayıcı oturumlarını kullanabilir. Wakii Computer Use becerisini yükleyin; macOS ayrıca gizlilik izinleri gerektirir.",
           "333984cf90": "Mevcut bir tarayıcı oturumunu kullan",
           "9895ed44de": "Computer Use'u Aç"
         },
@@ -8011,7 +8308,7 @@
         },
         "ComputerUsePane": {
           "1735461723": "Ajanların yerel masaüstü uygulamalarını incelemesini ve çalıştırmasını sağlar.",
-          "93255aaf18": "Computer Use becerisi",
+          "93255aaf18": "Wakii Computer Use becerisi",
           "45f8e22c2e": "Aç",
           "d95d1cfab8": "Yenile",
           "0c29da5805": "Hazır",
@@ -8050,7 +8347,7 @@
           "e7bb06007c": "Yerel Ağ",
           "4a73f5217a": "Diğer yerel uygulamaları kontrol eden betikler için Apple Events.",
           "e119f0d66b": "Otomasyon",
-          "7ca17b62c8": "Wakii'nın çalıştırdığı ajanlar diğer uygulamaların verilerini okuduğunda macOS, Wakii'nın adını gösterir; çünkü terminal komutlarından sorumlu süreç Wakii'dır. Bu istemleri azaltmak için bu izni Wakii'ya verin. Ardında Wakii'dan çıkıp yeniden açın.",
+          "7ca17b62c8": "Wakii'nın çalıştırdığı ajanlar diğer uygulamaların verilerini okuduğunda macOS, Wakii'nın adını gösterir; çünkü terminal komutlarından sorumlu süreç Wakii'dır. Bu istemleri azaltmak için bu izni Wakii'ya verin. Ardından Wakii'dan çıkıp yeniden açın.",
           "c566bca278": "Tam Disk Erişimi",
           "9f35980756": "Tuş vuruşu enjeksiyonu, pencere kontrolü ve UI otomasyon araçları.",
           "5b2f22ca2d": "Erişilebilirlik",
@@ -8154,6 +8451,9 @@
           "browserExtensions": {
             "copy": "Yerel tarayıcı profilleri için Ayarlar › Tarayıcı › Uzantılar bölümünü ekler.",
             "toggleLabel": "Tarayıcı uzantılarını aç/kapat"
+          },
+          "worktreeCardStyle": {
+            "title": "Kart stili"
           }
         },
         "FloatingWorkspacePane": {
@@ -8234,7 +8534,9 @@
           "b11d620d45": "Varsayılan diff görünümü",
           "0971ef5c63": "Diff'te boşlukları göster",
           "916c5582f2": "Değişmeyen Bölgeleri Daralt",
-          "6f33c2a32f": "Diff satır kaydırma"
+          "6f33c2a32f": "Diff satır kaydırma",
+          "1dd79964bf": "Varsayılan Markdown görünümü",
+          "markdownDefaultViewDesc": "Markdown dosyalarının açılacağı görünüm. Bir Markdown sekmesinden değiştirmek için görünüm değiştiriciye sağ tıklayın."
         },
         "AdvancedNetworkSettingsSection": {
           "3e431564b5": "localhost, 127.0.0.1, *.internal",
@@ -9032,7 +9334,7 @@
           "112f3b934f": "Kaynak Kontrolü AI"
         },
         "RuntimeAccessGrantList": {
-          "sshAccessCaveat": "Buradan erişimi iptal etmek, bu bilgisayara SSH erişimi olan birinin yeniden eşleştirme yapmasını engellemez. Bağlantısını kesmek için SSH erişimini kaldırın.",
+          "sshAccessCaveat": "Bir bağlantıyı iptal etmek, açtığı terminallerde oluşturulan bağlantıları da iptal eder. Bu bilgisayarda SSH ya da bir bağlantı üzerinden terminali olan herkes yine yeniden eşleştirme yapabilir.",
           "6f6d5188ed": "{{value0}} öğesini iptal et",
           "434e4a6af6": "Geçerli bağlantı",
           "df142657a5": "Henüz kullanılmadı",
@@ -9449,8 +9751,8 @@
           "proxyConnectionReuseHelp": "Yavaş ProxyCommand veya ProxyJump sunucuları üzerinden daha hızlı bağlantı sağlar. Yalnızca ssh_config yapılandırmanız sunucuya özgü Match veya %h kurallarına dayanmıyorsa etkinleştirin.",
           "reconnectOnLaunch": "Açılışta yeniden bağlan",
           "reconnectOnLaunchHelp": "Kapalıyken Wakii, siz bağlanana kadar bu sunucuya ve onun üzerinden erişilen Wakii sunucularına açılışta bağlanmaz.",
-          "allowRemoteCliControl": "Bu sunucudaki orca CLI aracının Wakii'yı kontrol etmesine izin ver",
-          "allowRemoteCliControlHelp": "Yeni sunucular için varsayılan olarak açıktır. Bu sunucuda çalıştırıla orca komutlarının, yalnızca bu sunucunun çalışma alanlarında ve yalnızca sunucu bağlıyken bu masaüstündeki Wakii tarayıcı sekmelerini açmasına ve yönetmesine izin verir. Ayrıca bu sunucuda eski bir Wakii sürümü tarafından başlatılan terminallerin kendi gözetimli işleri için orkestrasyon komutlarını (check, inbox, send, ask, reply) çalıştırmasına izin verir. Dosyalarınızı, panonuzu veya çerezlerinizi okuyamazlar. Kapalı olduğunda yalnızca bu sunucunun kendi Wakii sunucusuna erişirler.",
+          "allowRemoteCliControl": "Bu sunucunun kendi çalışma alanlarındaki Wakii tarayıcı sekmelerini kontrol etmesine izin ver",
+          "allowRemoteCliControlHelp": "Yeni sunucular için varsayılan olarak açıktır. Bu sunucudaki ajanlar ve orca komutları, yalnızca bu sunucunun çalışma alanlarında ve yalnızca sunucu bağlıyken bu masaüstündeki Wakii tarayıcı sekmelerini açabilir, okuyabilir ve kullanabilir. Kontrol ettiği sekmeler adını gösterir. Bu sunucuda eski bir Wakii sürümü tarafından başlatılan terminallerin orca orkestrasyon komutlarını çalıştırması için de bu ayarın açık olması gerekir. Dosyalarınızı, panonuzu veya çerezlerinizi okuyamaz.",
           "editTitle": "SSH sunucusunu düzenle",
           "addTitle": "SSH sunucusu ekle",
           "editDescription": "Bu makine için bağlantı bilgilerini güncelleyin. Değişiklikler bir sonraki bağlantıda uygulanır.",
@@ -9584,7 +9886,7 @@
           "902f5dee1f": "Seçince Kopyala",
           "9129b7e805": "Bir terminal bölmesinin üzerine gelmek, tıklamaya gerek kalmadan onu etkinleştirir.",
           "8eefeaa3da": "Odak Fareyi Takip Eder",
-          "96fe15def8": "Terminal bölmeleri için fare ve pano davranışı.",
+          "96fe15def8": "Terminal bölmeleri için kaydırma, fare ve pano davranışı.",
           "45721f3e67": "Terminal Etkileşimi",
           "9c0b1c1792": "Açık",
           "c1fc9e9444": "GPU Hızlandırma",
@@ -10788,7 +11090,11 @@
             "66395fb7ff": "Düzenleyici Yazı Tipi Ailesi",
             "aa1c06eb2c": "Varsayılan Diff Görünümü",
             "8ad175042b": "Zengin Markdown Yazım Denetimi",
-            "da5c42780e": "Birlikte Aç Uygulamaları"
+            "da5c42780e": "Birlikte Aç Uygulamaları",
+            "0f9304f821": "Varsayılan Markdown görünümü",
+            "markdownDefaultViewDesc": "Markdown dosyalarının açılacağı görünüm. Bir Markdown sekmesinden değiştirmek için görünüm değiştiriciye sağ tıklayın.",
+            "markdownSourceKw": "kaynak",
+            "markdownRichKw": "zengin"
           }
         },
         "git": {
@@ -11814,7 +12120,16 @@
               "a5fb30e4da": "Sesli Yazmayı Etkinleştir",
               "ffaa3efe7c": "OpenAI Yazıya Dökme",
               "c7a7eaa0da": "Dolgu seslerini kaldır",
-              "d0c230c061": "Dikte Modu"
+              "d0c230c061": "Dikte Modu",
+              "silenceStopTitle": "Sessizlikten sonra durdur",
+              "silenceStopDescription": "Konuşmayı bıraktığınızda diktenin ne kadar dinlemeye devam edeceğini seçin.",
+              "silenceStopKeyword": "sessizlik",
+              "dictationTitle": "Dikte",
+              "shortcutTitle": "Kısayol",
+              "shortcutDescription": "Dikteyi başlatan tuş.",
+              "shortcutKeyword": "klavye",
+              "keepLoadedTitle": "Modeli yüklü tut",
+              "gpuKeyword": "ekran kartı"
             }
           }
         },
@@ -11863,7 +12178,7 @@
         },
         "agent-workspace-trust-copy": {
           "title": "Wakii bir ajan başlattığında klasöre güven",
-          "description": "Wakii'nın başlattığı ajanlar \"Bu klasöre güveniyor musunuz?\" sorusunu atlar; böylece projenin ajan kancaları ve ayarları hemen çalışır. Bu seçenek kapalıyken her ajan bir klasörde ilk çalıştığında sorar. Orkestrasyon çalışanları, otomasyonlar ve telefonunuzdan başlatılan ajanlar gibi gözetiminiz dışında çalışan ajanlar, terminallerinde yanıt verene kadar bu soruda bekler. Zaten güvenilen klasörlere güvenilmeye devam edilir."
+          "description": "Wakii'nın başlattığı ajanlar \"Bu klasöre güveniyor musunuz?\" sorusunu atlayabilir; böylece projenin ajan kancaları ve ayarları hemen çalışır. Bunu bir repository için o repository'nin ayarlarından kapatabilirsiniz. Ajanların her zaman sorması için bunu kapatın. Orkestrasyon çalışanı, otomasyon veya telefonunuzdan başlatılan bir ajan gibi gözetiminiz dışında çalışırken soru soran bir ajan, terminalinde yanıt verene kadar bekler. Zaten güvenilen klasörlere güvenilmeye devam edilir."
         },
         "agent-generated-tab-title-copy": {
           "19ad21615a": "Sekme başlıklarını otomatik oluştur",
@@ -12100,7 +12415,8 @@
           "245c83af24": "Başka bir kısayol ekle",
           "482a60225d": "{{value0}} kısayolunu etkinleştir",
           "6287677c37": "Etkinleştir",
-          "01481b964c": "{{value0}} için kısayol ekle"
+          "01481b964c": "{{value0}} için kısayol ekle",
+          "retryAfterError": "Başka bir kısayola basın veya iptal etmek için Esc tuşuna basın."
         },
         "ShortcutRecorderButton": {
           "1a13bb054d": "{{value0}} için kısayol tuşlarına basın. Escape iptal eder.",
@@ -12342,7 +12658,7 @@
         },
         "MobilePairingSetupSection": {
           "title": "Bir telefonu eşleştir",
-          "overview": "Bir QR kodu oluşturun, ardında Wakii Mobile'da Masaüstünü Eşleştir bölümünden tarayın.",
+          "overview": "Bir QR kodu oluşturun, ardından Wakii Mobile'da Masaüstünü Eşleştir bölümünden tarayın.",
           "step1Title": "Bağlantı",
           "step2Title": "Bu bilgisayarın adresi",
           "step2LocalDescription": "Telefonun bu adrese Tailscale veya Wi-Fi üzerinden erişebilmesi gerekir.",
@@ -12474,11 +12790,11 @@
             "secrets": "Eklentinin kendi şifreli kasasında gizli bilgileri saklar ve okur",
             "settingsOwn": "Eklentinin kendi ayarlarını okur ve değiştirir",
             "agentsRead": "Ajan durumu değiştiğinde bildirim al",
-            "terminalRun": "Terminallerinizde komut çalıştırma (SSH dahil)"
+            "terminalRun": "SSH dahil terminalinizde komut çalıştır"
           },
           "decisionFailed": "İzin kararı kaydedilemedi. Tekrar deneyin.",
-          "fullAccessWarning": "Tam erişim: normal bir program gibi çalışır; dosyalarınızı okuyabilir, ağı kullanabilir ve başka programlar çalıştırabilir.",
-          "uiWarning": "Görünümünü çizmek için yayımcının kodunu Wakii içinde çalıştırır. Wakii neye erişebildiğini gösterir ve etkinleştirmeden önce sorar."
+          "fullAccessWarning": "Tam erişim: normal bir program gibi çalışır; dosyalarınızı okuyabilir, kayıtlı oturum bilgilerinizi ve SSH anahtarlarınızı kullanabilir, ağı kullanabilir, başka programlar çalıştırabilir ve terminalleriniz ile ajanlarınız dahil Wakii'yı kontrol edebilir.",
+          "uiWarning": "Görünümünü çizmek için yayıncının kodunu Wakii içinde çalıştırır. Wakii nelerin erişebileceğini gösterir ve etkinleştirmeden önce sorar."
         },
         "PluginConsentProvenance": {
           "official": "Resmi",
@@ -12516,7 +12832,7 @@
           "localHelp": "Bu bilgisayarda orca-plugin.json içeren bir klasörün tam yolu. Yol girildiği gibi kullanılır.",
           "gitLabel": "#ref içeren repository URL'si",
           "gitPlaceholder": "https://github.com/acme/orca-notes",
-          "gitHelp": "Bir depo, sürüm veya etiket bağlantısı yapıştırın. #tag veya #commit olmada Wakii en son sürüm etiketini kullanır.",
+          "gitHelp": "Bir depo, sürüm veya etiket bağlantısı yapıştırın. #tag veya #commit olmadan Wakii en son sürüm etiketini kullanır.",
           "cancel": "İptal",
           "installing": "Yükleniyor…",
           "install": "Yükle",
@@ -12732,7 +13048,7 @@
           "destination": "Bağlantı hedefi",
           "loopbackTitle": "Bu bağlantı bu cihaza geri işaret ediyor",
           "loopbackDescription": "{{endpoint}} kullanıyor; bu, bağlantıyı oluşturan diğer bilgisayara değil, bağlantıyı açan cihaza işaret eder.",
-          "identityMismatch": "Ulaşıla Wakii sunucusu bu erişim bağlantısıyla eşleşmiyor",
+          "identityMismatch": "Ulaşılan Wakii sunucusu bu erişim bağlantısıyla eşleşmiyor",
           "identityMismatchHelp": "Wakii {{endpoint}} adresine ulaştı ancak bu sunucu bu bağlantıyla eşleşmiyor. Diğer sunucuda yeni bir bağlantı oluşturun.",
           "invalidLink": "Bu erişim bağlantısı artık geçerli değil",
           "invalidLinkHelp": "Diğer sunucuda yeni bir erişim bağlantısı oluşturup tekrar deneyin.",
@@ -12878,7 +13194,7 @@
           "showButton": "Otomasyonlar düğmesini göster",
           "showButtonDescription": "Otomasyonlar kısayolunu kenar çubuğunda gösterin.",
           "howItWorksTitle": "Otomasyonlar nasıl çalışır",
-          "howItWorksDescription": "Ajan çalışmasını bir kez zamanlayın, ardında Wakii'nın her çalıştırmayı oluşturup sonuçlarını bir arada tutmasına izin verin.",
+          "howItWorksDescription": "Ajan çalışmasını bir kez zamanlayın, ardından Wakii'nın her çalıştırmayı oluşturup sonuçlarını bir arada tutmasına izin verin.",
           "defineStepTitle": "İşi tanımlayın",
           "defineStepDescription": "Bir proje, ajan, istem ve zamanlama seçin.",
           "runStepTitle": "Wakii her çalıştırmayı başlatır",
@@ -12997,7 +13313,7 @@
               "verifying": "Doğrulanıyor...",
               "connect": "Bağlan",
               "scopesTitle": "Şu Bitbucket API belirteci kapsamlarını seçin:",
-              "scopeUser": "Hesabınızı doğrulama",
+              "scopeUser": "Hesap adınızı gösterme",
               "scopeRepository": "Derleme durumlarını okuma",
               "scopeReadPullRequest": "Pull request'leri okuma",
               "scopeWritePullRequest": "Pull request oluşturma",
@@ -13377,7 +13693,7 @@
           "cancel": "İptal",
           "confirm": "Yeniden başlat",
           "terminalsUnknown": "Wakii bu ana makinede çalışan terminal olup olmadığını doğrulayamadığı için sunucusunu yeniden başlatmadı.",
-          "terminalsRunning": "Bu ana makinede {{count}} terminal hâlâ çalışıyor. Onları kapatın, ardında Wakii sunucusunu yeniden başlatın."
+          "terminalsRunning": "Bu ana makinede {{count}} terminal hâlâ çalışıyor. Onları kapatın, ardından Wakii sunucusunu yeniden başlatın."
         },
         "RuntimeRepairDialog": {
           "title": "{{name}} ile yeniden eşleştir",
@@ -13506,7 +13822,7 @@
           "loopbackTip": "127.0.0.1 adresi yalnızca bir SSH tüneli üzerinden çalışır.",
           "lastSeen": "Son görülme: {{when}}",
           "retry": "Yeniden dene",
-          "pasteAccessLinkHelp": "Başka bir makinede zaten çalışa Wakii ile eşleştirin.",
+          "pasteAccessLinkHelp": "Başka bir makinede zaten çalışan Wakii ile eşleştirin.",
           "cloudVm": "Bulut sanal makinesi",
           "cloudVmHelp": "Bir ortam tarifinden her çalışma alanı için oluşturulur.",
           "addDescriptionShort": "Diğer makinedeki Bu bilgisayarı paylaş bölümünden erişim bağlantısını alıp yapıştırın.",
@@ -13636,13 +13952,22 @@
           "sourceMoved": "Yeni kaynak: {{value0}} (önceki: {{value1}})",
           "newShortcuts": "Klavye kısayolları",
           "newCommands": "Komutlar",
-          "newPanels": "Paneller",
-          "newEvents": "Daha fazla olay",
+          "newPanels": "Paneller ekler",
+          "newEvents": "Daha fazla Wakii olayına tepki verir",
           "newRecipes": "Makine tarifleri",
           "newContributions": "Sizin adınıza işlem yapan özellikler",
           "allAccess": "Tüm erişimi gör",
           "update": "Güncelle",
-          "needsOrca": "Wakii {{value0}} veya üzeri gerekir"
+          "needsOrca": "Wakii {{value0}} veya üzeri gerekir",
+          "newFileTypes": "Hangi dosyaları açtığını değiştirir",
+          "newHooks": "Wakii'nın ve ajanlarınızın yaptıklarını değiştirebilir veya durdurabilir",
+          "newSettings": "Bir ayarlar sayfası",
+          "newStatusBarItems": "Durum çubuğu öğeleri",
+          "opensFileTypes": "Yeni dosya türlerini açar: {{value0}}",
+          "becomesDefaultEditor": "{{value0}} için varsayılan düzenleyici olur",
+          "needApproval": "Onayınızı bekliyor",
+          "readyToUpdate": "Güncellemeye hazır",
+          "movedRepository": "Farklı bir depodan geliyor"
         },
         "PluginUpdateReview": {
           "title": "{{value0}} güncellemesini incele",
@@ -13650,7 +13975,11 @@
           "approve": "Onayla ve güncelle",
           "explain": "Bu güncelleme, onayladığınız sürümden daha fazlasını istiyor. Yalnızca burada onaylarsanız yüklenir.",
           "before": "Önce",
-          "after": "Sonra"
+          "after": "Sonra",
+          "uncompared": "Wakii bu sürümü onayladığınız sürümle karşılaştıramadı. Güncellemeden önce nelere erişebildiğini kontrol edin.",
+          "newInVersion": "Bu sürümde yeni:",
+          "titleMany": "{{value0}} güncellemeyi incele",
+          "history": "Değişiklikleri GitHub’da gör"
         },
         "PluginNotOfficialWarning": {
           "unknownPublisher": "yayıncı",
@@ -13658,14 +13987,15 @@
           "update": "Güncellemeden önce {{value0}} tarafına güvendiğinizden emin olun. Bu eklenti, yayıncının kodunu Wakii içinde çalıştırır.",
           "installed": "{{value0}} tarafına güvendiğinizden emin olun. Bu eklenti, yayıncının kodunu Wakii içinde çalıştırır.",
           "label": "Resmi bir eklenti değil:",
-          "translations": "Çeviriler Wakii içindeki her metni değiştirebilir. {{value0}} tarafına güvendiğinizden emin olun."
+          "translations": "Çeviriler Wakii içindeki her metni değiştirebilir. {{value0}} tarafına güvendiğinizden emin olun.",
+          "community": "Topluluk eklentisi"
         },
         "PluginCardAction": {
           "installed": "Yüklendi",
           "installing": "Yükleniyor…",
-          "reviewLabel": "{{value0}} eklentisini incele ve yükle",
+          "reviewLabel": "{{value0}} öğesini incele ve yükle",
           "review": "İncele ve yükle",
-          "retry": "Tekrar dene"
+          "retry": "Yeniden dene"
         },
         "PluginContributionActionLanguage": {
           "switch": "Dili değiştir",
@@ -13754,10 +14084,12 @@
           "commands": "Komutlar ve paneller",
           "catalogLabel": "Kataloğa göre filtrele",
           "editors": "Düzenleyiciler",
-          "remoteVms": "Uzak/VM",
+          "remoteVms": "Uzak/VM'ler",
           "games": "Oyunlar",
           "agents": "Ajanlar",
-          "integrations": "Entegrasyonlar"
+          "integrations": "Entegrasyonlar",
+          "codeLanguages": "Diller",
+          "translations": "Çeviriler"
         },
         "PluginInUseAction": {
           "inUseDark": "Kullanımda · Koyu",
@@ -13769,9 +14101,9 @@
         "PluginInstallConsent": {
           "noOtherAccess": "Başka erişim yok",
           "replacesShortcut": "{{value0}} ({{value1}}), {{value2}} için kısayolunuzun yerini alır.",
-          "updatesKeepApproval": "Güncellemeler yalnızca yeni erişim için tekrar sorar",
-          "fullAccessUpdates": "Güncellemeler kodunu sormadan değiştirebilir",
-          "editsFileTypes": "Wakii'da {{value0}} dosyalarını açar ve düzenler. Açtığı dosyaları okuyabilir.",
+          "updatesKeepApproval": "Güncellemeler yalnızca yeni erişim için yeniden sorar",
+          "fullAccessUpdates": "Güncellemeler kodu sormadan değiştirebilir",
+          "editsFileTypes": "Wakii’da {{value0}} dosyalarını açar ve düzenler. Açtığı dosyaları okuyabilir.",
           "install": "Yükle ve etkinleştir",
           "keepOff": "Kapalı tut"
         },
@@ -13856,7 +14188,7 @@
           "fullAccess": "Tam erişim",
           "addsVmRecipes": "VM tarifleri ekler",
           "opensAndEditsFiles": "Dosyaları açar ve düzenler",
-          "runsPluginCode": "Eklenti kodu çalıştırır"
+          "runsPluginCode": "Eklenti kodunu çalıştırır"
         },
         "pluginTryAction": {
           "incompleteLanguage": "Bu dil paketi geçiş yapılamayacak kadar eksik."
@@ -13869,7 +14201,14 @@
           "manyDescription": "Siz inceleyene kadar güncellenmeyecekler.",
           "review": "İncele",
           "dismiss": "Kapat",
-          "movedInstalled": "Siz inceleyene kadar kapalı kalır."
+          "movedInstalled": "Siz inceleyene kadar kapalı kalır.",
+          "approveAll": "Tümünü onayla ve güncelle",
+          "approveOne": "Onayla ve güncelle",
+          "details": "Ayrıntılar",
+          "failed": "{{value0}} güncellenemedi",
+          "morePlugins": "ve {{value0}} eklenti daha",
+          "uncompared": "Wakii bunu onayladığınız sürümle karşılaştıramadı.",
+          "held": "{{value0}} incelemenizden sonra değişti, bu yüzden Ayarlar → Eklentiler bölümünde incelemenizi bekliyor."
         },
         "PluginThemeUseNow": {
           "assignedLight": "{{value0}} açık temanız olarak ayarlandı",
@@ -14028,6 +14367,42 @@
           "keywordSignOut": "oturumu kapat",
           "keywordRelay": "relay",
           "keywordCloud": "bulut"
+        },
+        "FontAutocomplete": {
+          "installedFontsUnavailable": "Yüklü yazı tipleri listelenemedi. Kullanmak için yüklü bir yazı tipinin adını yazın."
+        },
+        "editorTypography": {
+          "typographyKw": "tipografi",
+          "253fc29ebb": "Düzenleyici yazı tipi boyutu",
+          "fontSizeDesc": "Dosya düzenleyicileri ve diff görünümleri için temel boyut. Terminal yazı tipi boyutunu kullanmak için boş bırakın.",
+          "sizeKw": "boyut",
+          "09d72edc6f": "Düzenleyici yazı tipi kalınlığı",
+          "fontWeightDesc": "Dosya düzenleyicileri ve diff görünümleri için kalınlık. Normal kalınlık (400) için boş bırakın.",
+          "weightKw": "kalınlık",
+          "boldKw": "kalın",
+          "8e8a87f9ed": "Düzenleyici satır yüksekliği",
+          "lineHeightDesc": "Düzenleyici yazı tipi boyutunun katı olarak satır aralığı; 8 ve üzeri değerler piksel olarak yorumlanır. Otomatik aralık için boş bırakın veya 0 girin.",
+          "lineHeightKw": "satır yüksekliği",
+          "spacingKw": "aralık",
+          "83db4f82b0": "Düzenleyici yazı tipi ligatürleri",
+          "ligaturesDesc": "Dosya düzenleyicilerinde ve diff görünümlerinde => ve !== gibi ligatürleri gösterin.",
+          "ligaturesKw": "ligatürler",
+          "ligatureKw": "ligatür",
+          "fontFeaturesKw": "yazı tipi özellikleri",
+          "d4b7264499": "Yazı tipi yumuşatma",
+          "fontSmoothingDesc": "Terminal ve kod düzenleyicilerinde metnin nasıl yumuşatılacağını belirler. Yerel seçenek, diğer macOS terminallerine benzer şekilde daha kalın karakterler çizer.",
+          "smoothingKw": "yumuşatma",
+          "antialiasingKw": "kenar yumuşatma",
+          "thinKw": "ince metin",
+          "fontSizeUnit": "px",
+          "lineHeightAuto": "Otomatik",
+          "ligaturesAutoEnabled": "Otomatik - \"{{value0}}\" için açık.",
+          "ligaturesAutoDisabled": "Otomatik - \"{{value0}}\" için kapalı.",
+          "ligaturesOff": "Kapalı",
+          "ligaturesAuto": "Otomatik",
+          "ligaturesOn": "Açık",
+          "fontSmoothingGrayscale": "Gri tonlama",
+          "fontSmoothingNative": "Yerel"
         }
       },
       "right": {
@@ -14541,7 +14916,7 @@
           },
           "SourceControlAgentActionDialogForm": {
             "013c9ac04a": "Şunun için kaydet",
-            "23280cbab1": "Bu şablon {basePrompt} içermiyor, bu yüzden aja Wakii'nın varsayılan istemini almayacak.",
+            "23280cbab1": "Bu şablon {basePrompt} içermiyor, bu yüzden ajan Wakii'nın varsayılan istemini almayacak.",
             "5421a96acb": "Kaydet ve ajanı başlat",
             "6cefcdfba1": "Bunu daha sonra Kaynak Kontrolü AI ayarlarından değiştirebilirsiniz.",
             "c29f9cf266": "Bu istemi kaydet ve bir dahaki sefere bu incelemeyi gösterme",
@@ -14780,6 +15155,10 @@
                   "remote": {
                     "title": "Yalnızca remote bağlam",
                     "body": "Wakii, bu remote bağlam için {{reviewLabel}} durumunu yenileyemedi. Host kullanılabilir olduktan sonra yeniden deneyin."
+                  },
+                  "host_off": {
+                    "title": "WSL ana makinesi kapalı",
+                    "body": "Wakii, {{reviewLabel}} durumunu bu projenin kapalı olan WSL ana makinesi üzerinden yeniler. Yenilemek için yeniden bağlayın."
                   }
                 },
                 "no_upstream": {
@@ -15538,7 +15917,8 @@
             "checking": "{{value0}} kontrol ediliyor",
             "scanned": "{{value0}} tarandı",
             "agentCheckedCount_other": "{{agent}}: {{total}} olası geçmiş kaydından {{settled}} tanesi kontrol edildi",
-            "agentCheckedCount_one": "{{agent}}: {{total}} olası geçmiş kaydından {{settled}} tanesi kontrol edildi"
+            "agentCheckedCount_one": "{{agent}}: {{total}} olası geçmiş kaydından {{settled}} tanesi kontrol edildi",
+            "historyRefreshed": "Geçmiş yenilendi"
           },
           "run": {
             "source": {
@@ -15716,7 +16096,7 @@
         },
         "OnboardingFooter": {
           "ba58547306": "Geri",
-          "111d3f8d92": "Proje kurulumuna geç"
+          "111d3f8d92": "Daha sonra ayarla"
         },
         "OnboardingInlineCommandTerminal": {
           "4123609efd": "Terminal başlatılıyor..."
@@ -17147,7 +17527,8 @@
           "folderEmpty": "Klasör yolu boş olamaz",
           "folderOutsideWorkspace": "Klasör mevcut çalışma alanının içinde olmalı",
           "nameTaken": "Bu adda bir dosya zaten var",
-          "saveFailed": "Dosya kaydedilemedi"
+          "saveFailed": "Dosya kaydedilemedi",
+          "description": "Dosyanıza bir ad verin ve bir klasör seçin."
         },
         "export": {
           "active": {
@@ -17523,7 +17904,7 @@
         "PluginBytesCustomEditorSurface": {
           "retry": "Tekrar dene",
           "tooLarge": "{{value0}}, {{value1}} içinde açılamayacak kadar büyük ({{value2}}; sınır {{value3}}).",
-          "unsupported": "{{value0}} bu dosyayı depolandığı yerden okuyamıyor. Dosyayı barındıra Wakii sunucusunu güncelleyin veya Kaynak’a geçin.",
+          "unsupported": "{{value0}} bu dosyayı depolandığı yerden okuyamıyor. Dosyayı barındıran Wakii sunucusunu güncelleyin veya Kaynak’a geçin.",
           "readFailed": "{{value0}}, {{value1}} için okunamadı. {{value2}}"
         }
       },
@@ -17562,7 +17943,7 @@
           "de136f1199": "Konuşma hatası: {{value0}}",
           "55127a3706": "Dikte tamamlanamadı: {{value0}}",
           "bb7f599ee7": "Ayarları Aç",
-          "2d5b9fabf9": "Mikrofon erişimi reddedildi. Sistem ayarlarından erişim verin, ardında Wakii'yı yeniden başlatın.",
+          "2d5b9fabf9": "Mikrofon erişimi reddedildi. Sistem ayarlarından erişim verin, ardından Wakii'yı yeniden başlatın.",
           "noModel": "Konuşma modeli seçilmedi. Ayarlar > Ses bölümünden bir model indirin.",
           "disabled": "Sesli dikte devre dışı. Ayarlar > Ses bölümünden etkinleştirin.",
           "notReady": "Konuşma modeli hazır değil. Ayarlar > Ses bölümünden indirin.",
@@ -17772,6 +18153,15 @@
                     "logins": {
                       "title": "Oturumunuz açık kalsın",
                       "body": "Mevcut oturumlarınızı Wakii'ya aktararak oturum açmış halde hemen devam edin."
+                    },
+                    "extensions": {
+                      "intro": {
+                        "title": "Chrome uzantılarınızı getirin",
+                        "everydayTitle": "Her gün kullandığınız tarayıcı araçları, Wakii'da",
+                        "body": "Eklentileri Chrome Web Store’dan yükleyin ve adres çubuğunun yanına sabitleyin.",
+                        "action": "Chrome Web Store’u aç",
+                        "secondaryAction": "Anladım"
+                      }
                     }
                   },
                   "tasks": {
@@ -18138,7 +18528,10 @@
         },
         "AutomationPromptDisclosure": {
           "showLess": "Daha az göster",
-          "showMore": "Daha fazla göster"
+          "showMore": "Daha fazla göster",
+          "copied": "Kopyalandı",
+          "copyFailed": "Kopyalanamadı",
+          "copyPrompt": "İstemi kopyala"
         },
         "AutomationDetail": {
           "host": "Sunucu",
@@ -18181,7 +18574,13 @@
           "precheckNone": "Yok",
           "migrate": "Taşı",
           "migrateNotice": "{{host}} yeni bir uzak ana bilgisayara yükseltildi. Çalışmaya devam etmesi için bu otomasyonu taşıyın.",
-          "needsMigration": "Taşınması gerekiyor"
+          "needsMigration": "Taşınması gerekiyor",
+          "repeats": "Tekrar",
+          "missedRunGrace": "Kaçırılan çalıştırma toleransı",
+          "execution": "Çalıştırma",
+          "notRunYet": "Henüz çalıştırılmadı",
+          "usageDetail_one": "{{tokens}} token · {{known}}/{{count}} çalıştırma raporlandı",
+          "usageDetail_other": "{{tokens}} token · {{known}}/{{count}} çalıştırma raporlandı"
         },
         "AutomationEditorDialog": {
           "fb1896a5e7": "İptal",
@@ -18243,7 +18642,7 @@
           "149c0b49c7": "Çalışma alanı",
           "8faaa00726": "Çalıştırma",
           "53fc5f07ab": "Çalıştırma geçmişi",
-          "a00e38d1a3": "yok",
+          "a00e38d1a3": "—",
           "historyUnavailable": "Çalıştırma geçmişi bu sunucudan alınamıyor. Bu, otomasyonun başarısız olduğu veya hiç çalıştırılmadığı anlamına gelmez."
         },
         "AutomationRunPageFrame": {
@@ -18671,7 +19070,7 @@
         "usage": {
           "tokensAndCost_other": "{{tokens}} token · {{cost}}",
           "tokensAndCost_one": "{{tokens}} token · {{cost}}",
-          "costUnavailable": "bilinmiyor"
+          "costUnavailable": "—"
         },
         "externalDisplay": {
           "sshHost": "SSH sunucusu",
@@ -19181,7 +19580,7 @@
       },
       "WorktreeBaseFallbackDialog": {
         "title": "Çalışma alanı yerel bir taban üzerinden oluşturuldu",
-        "description": "\"{{value0}}\" remote izleme referansı kullanılamadığında Wakii bunun yerine yerel \"{{value1}}\" referansını kullandı. Bu çalışma alanı remote'daki en son değişiklikleri içermeyebilir.",
+        "description": "\"{{value0}}\" remote izleme referansı kullanılamadığından Wakii bunun yerine yerel \"{{value1}}\" referansını kullandı. Bu çalışma alanı remote'daki en son değişiklikleri içermeyebilir.",
         "dismiss": "Anladım"
       },
       "LinuxPackageInstallRecoveryCard": {
@@ -19192,7 +19591,7 @@
         "82c6dbea00": "Komutu kopyalayın, Wakii'dan çıkın ve Wakii'nın kurulu olduğu bilgisayarda bir sistem terminalinde çalıştırın. İşlem bittikten sonra Wakii'yı yeniden açın.",
         "53c4b8e148": "Ayrıcalıklı kurulum isteğine yanıt veren kullanılabilir bir kimlik doğrulama ajanı yok.",
         "c732bcbf8f": "Paket kontrol ediliyor...",
-        "aa57fa4f80": "Komut kopyalandı. Wakii'dan çıkın, {{value0}} paketini kurmak için bir sistem terminalinde çalıştırın, ardında Wakii'yı yeniden açın.",
+        "aa57fa4f80": "Komut kopyalandı. Wakii'dan çıkın, {{value0}} paketini kurmak için bir sistem terminalinde çalıştırın, ardından Wakii'yı yeniden açın.",
         "b7e7c5bc95": "Wakii, bu komutu oluşturduğu anda indirilen dosyayı sürüm meta verileriyle karşılaştırarak kontrol eder. Sistem paketinin kendisi imza kontrolünden geçirilmez ve Wakii bu noktadan sonra dosya için garanti veremez."
       },
       "pr-check-counts": {
@@ -19200,7 +19599,9 @@
         "failingChip": "{{value0}} başarısız",
         "pendingChip": "{{value0}} bekleyen",
         "needsActionChip": "{{value0}} işlem gerekiyor",
-        "unresolvedChip": "{{value0}} çözülmemiş"
+        "unresolvedChip": "{{value0}} çözülmemiş",
+        "noChecks": "Kontrol bulunamadı",
+        "passingSummary": "{{value0}}/{{value1}} kontrol başarılı"
       },
       "BrowserPane": {
         "streamConnectionLost": "Uzak sunucuyla bağlantı kesildi.",
@@ -19610,7 +20011,7 @@
       "plugins": {
         "list": {
           "PluginsSectionDescription": {
-            "openWith": "Birlikte aç (odak düzenlenebilir bir alanda değilken)"
+            "openWith": "Birlikte aç (bir Wakii metin alanına yazarken hariç)"
           }
         },
         "pluginInstallCount": {
@@ -19981,7 +20382,8 @@
         "providerSafetyStopped": "{{agent}}, bir güvenlik kontrolünden sonra bu yanıtı durdurdu. İsteğinizi gözden geçirip yeniden gönderin.",
         "providerResponseFailed": "{{agent}} bu yanıtı tamamlayamadı. Daha fazla bilgi için ayrıntıları açın.",
         "modelUnavailable": "{{agent}}, {{detail}} modelini kullanamadı. Başka bir model seçip yeniden gönderin.",
-        "selectedModel": "seçilen modeli"
+        "selectedModel": "seçilen modeli",
+        "providerResponseFailedQuoted": "{{agent}} bu yanıtı tamamlayamadı: {{detail}}."
       },
       "writeNotice": {
         "notDoneReadHistory": "Bu sohbetin geçmişi yüklenemedi.",
@@ -20063,7 +20465,8 @@
         "savedByNewerOrca": "Sohbetler daha yeni bir Wakii sürümüyle kaydedildi.",
         "updateOrcaToKeepUsing": "Kullanmaya devam etmek için Wakii'yı güncelleyin.",
         "chatSavedByNewerOrca": "Bu sohbet daha yeni bir Wakii sürümüyle kaydedilmiş.",
-        "updateOrcaToOpenChat": "Açmak için Wakii'yı güncelleyin."
+        "updateOrcaToOpenChat": "Açmak için Wakii'yı güncelleyin.",
+        "savedInOtherFolder": "Bu konuşma başka bir klasöre kaydedildi."
       },
       "taskList": {
         "title": "Görevler",
@@ -20130,7 +20533,8 @@
         "wakiiStopRemote": "Bu yanıt hazırlanırken {{machine}} üzerindeki Wakii durdu.",
         "wakiiStopCanContinue": "Bu konuşmada devam edebilirsiniz.",
         "wakiiStopUnnamedServer": "uzak sunucu",
-        "safetyReviewApproved": "{{agent}} bu işleme onay verdi. Ayrıntıları görüntüleyin."
+        "safetyReviewApproved": "{{agent}} bu işleme onay verdi. Ayrıntıları görüntüleyin.",
+        "forkedFromUnknown": "Başka bir sohbetten çatallandı"
       },
       "composer": {
         "planMode": "Planla",
@@ -20215,7 +20619,8 @@
           "xhigh": "Ekstra yüksek",
           "max": "Maks",
           "ultra": "Ultra",
-          "standard": "Standart"
+          "standard": "Standart",
+          "none": "Yok"
         },
         "pendingAttachmentLimit": "Bekleyen ek sayısı çok fazla. Daha fazla eklemeden önce yazmayı bitirin.",
         "viewAttachment": "Görseli görüntüle",
@@ -20538,7 +20943,7 @@
       "rewind": {
         "unsupported": "Bu sohbette önceki bir mesaja dönülemiyor.",
         "historyNotPaginated": "Bu eski Codex sohbetinde önceki bir mesaja dönülemiyor. Buraya geri dön özelliğini kullanmak için yeni bir sohbet başlatın.",
-        "busy": "Ajan boşta olduğunda ve sohbette sizden yanıt bekleyen bir işlem kalmadığında kullanılabilir.",
+        "busy": "Sohbet boştayken kullanılabilir",
         "staleEpoch": "Sohbet değişti. Son mesajları inceleyip yeniden deneyin.",
         "invalidTarget": "Sohbette bu mesaja dönülemiyor. Hiçbir şey değiştirilmedi.",
         "historyLimit": "Bu sohbet geri dönülemeyecek kadar uzun. Hiçbir şey değiştirilmedi.",
@@ -20636,7 +21041,7 @@
       "queuedMessages": {
         "steer": "Yönlendir",
         "send": "Gönder",
-        "steerHint": "Modeli kesintiye uğratmadan gönder",
+        "steerHint": "Ajan çalışmaya devam ederken şimdi gönder",
         "sendHint": "Bu mesajı şimdi gönder",
         "delete": "Sil",
         "moreActions": "Diğer işlemler",
@@ -20886,7 +21291,13 @@
         "unconfirmed": "{{agent}} çatallamayı doğrulayamadı",
         "unconfirmedDetail": "Yine de açılmış olabilir. Yeniden çatallamadan önce Oturum Geçmişini kontrol edin.",
         "failed": "{{agent}} bu sohbeti çatallayamadı",
-        "failedDetail": "Sohbetiniz değişmedi. Tekrar deneyin."
+        "failedDetail": "Sohbetiniz değişmedi. Tekrar deneyin.",
+        "commandWorking": "{{agent}} yanıt verirken çatallanamaz. Yanıt bittiğinde /fork komutunu yeniden çalıştırın.",
+        "mark": "Çatal ·",
+        "markedName": "{{mark}} {{name}}",
+        "accessibleName": "Çatal: {{name}}",
+        "sourceTooltip": "{{name}} sohbetinin çatalı",
+        "unknownSourceTooltip": "Başka bir sohbetin çatalı"
       },
       "cardKindHidden": {
         "description": "Bunu istediğiniz zaman şuradan değiştirebilirsiniz:",
@@ -21123,7 +21534,8 @@
               "comment": "Yorum",
               "prunable": "Budanabilir",
               "locked": "Kilitli",
-              "retainedAgents": "Tamamlanmış ajanlar"
+              "retainedAgents": "Tamamlanmış ajanlar",
+              "finishedAgents": "Tamamlanmış ajanlar"
             }
           },
           "forceDeleteRisk_other": "Şu anda {{count}} çalışma alanında risk var ve bunların zorla silinmesi gerekebilir",
@@ -21136,7 +21548,8 @@
           "selectAllSafetyChecked_one": "Güvenlik kontrolünden geçen {{count}} çalışma alanının tümünü seç",
           "lastActive": "Son etkinlik: {{value0}}",
           "measureSizes": "Tara",
-          "measureSizesDescription": "Çalışma alanlarını boyuta göre karşılaştırmak, sıralamak ve filtrelemek için disk kullanımını tarayın."
+          "measureSizesDescription": "Çalışma alanlarını boyuta göre karşılaştırmak, sıralamak ve filtrelemek için disk kullanımını tarayın.",
+          "finishedAgents": "Tamamlanmış ajanlar"
         },
         "scan": {
           "progress": "Çalışma alanları taranıyor ({{value0}}/{{value1}})",
@@ -21204,8 +21617,12 @@
           "closedToast_one": "{{workspace}} çalışma alanında kaydedilmemiş değişiklikler içeren {{count}} dosya kapatıldı",
           "closedToast_other": "{{workspace}} çalışma alanında kaydedilmemiş değişiklikler içeren {{count}} dosya kapatıldı",
           "reopen": "Yeniden aç",
-          "reopenFailed": "Bazı dosyalar yeniden açılamadı. Bir çalışma alanı açıp Yeniden aç seçeneğini tekrar deneyin."
-        }
+          "reopenFailed": "Bazı dosyalar yeniden açılamadı. Bir çalışma alanı açıp Yeniden aç seçeneğini tekrar deneyin.",
+          "line_one": "{{count}} dosyadaki kaydedilmemiş düzenlemeler silinecek: {{files}}",
+          "line_other": "{{count}} dosyadaki kaydedilmemiş düzenlemeler silinecek: {{files}}"
+        },
+        "ignoredFilesLost": "Yok sayılan dosyalar kaybolacak: {{names}}",
+        "ignoredFilesUnchecked": "Yok sayılan dosyalar tam olarak kontrol edilemedi"
       }
     },
     "agentSessionContinuation": {
@@ -21219,7 +21636,7 @@
       "selectAgent": "Bir Ajan seçin",
       "detectingAgents": "Bu çalışma alanı ana makinesindeki Ajanlar tespit ediliyor…",
       "detectionFailed": "Bu çalışma alanı ana makinesinde Ajanlar tespit edilemedi.",
-      "noAgents": "Bu çalışma alanı ana makinesinde etkin Ajan tespit edilmedi.",
+      "noAgents": "No enabled agents were detected on this workspace host.",
       "onlySourceFamilyDetected": "Bu çalışma alanı ana makinesinde yalnızca {{agent}} ile kullanım sınırını paylaşan Ajanlar kullanılabilir. Farklı bir Ajanı etkinleştirin veya yükleyin.",
       "context": "Bağlam",
       "modeFocused": "Odaklı devir (Önerilen)",
@@ -21238,7 +21655,14 @@
       "deliveryFailed": "Yeni {{agent}} oturumu başladı ancak bağlamı gönderilemedi.",
       "deliveryUnconfirmed": "Wakii, {{agent}} ajanının oturum bağlamını aldığını doğrulayamadı. Yeni oturumu kontrol edin ve girdi alanı boşsa bağlamı kendiniz yapıştırın.",
       "copyPrompt": "İstemi kopyala",
-      "launchFailed": "Yeni bir {{agent}} oturumu başlatılamadı."
+      "launchFailed": "Yeni bir {{agent}} oturumu başlatılamadı.",
+      "dialogTitleSentence": "Başka bir ajana devret",
+      "metaWithAgent": "{{agent}} kaynağından · {{session}} · orijinal değişmez",
+      "meta": "{{session}} · orijinal değişmez",
+      "modeLatestStatus": "Son durum (önerilen)",
+      "modeFullTranscript": "Tam döküm",
+      "modeFullCost": "Daha yavaştır ve planınızdan ya da API kredilerinizden daha fazla kullanır.",
+      "startSessionSentence": "Oturumu başlat"
     },
     "status": {
       "bar": {
@@ -21259,7 +21683,8 @@
       "TerminalContextMenu": {
         "copySessionId": "Oturum Kimliğini Kopyala",
         "copySessionIdSuccess": "Oturum Kimliği kopyalandı",
-        "copySessionIdError": "Oturum kimliği kopyalanamadı"
+        "copySessionIdError": "Oturum kimliği kopyalanamadı",
+        "copySessionIdUnavailable": "Kopyalanacak oturum kimliği yok"
       },
       "hostFile": {
         "updateHostForOutsideFiles": "Çalışma alanları dışındaki dosyaları açmak için {{value0}} üzerindeki Wakii'yı güncelleyin"
@@ -21307,7 +21732,7 @@
         "inlineVisualsTitle": "Yanıtlarda görseller",
         "inlineVisualsCopy": "Ajanın yanıtlarında grafikler, diyagramlar ve taslaklar göstermesine izin verin. Yeni başlatılan sohbetlere uygulanır.",
         "inlineVisualsToggleLabel": "Yanıtlardaki görselleri aç/kapat",
-        "followUpBehaviorCopy": "Ajan çalışırken gönderilen mesajlar, çalışan tura girmek yerine tur bitene kadar kart olarak bekler. Cmd/Ctrl+Enter tek bir mesaj için bunun tersini yapar.",
+        "followUpBehaviorCopy": "Ajan çalışırken gönderilen mesajlar, çalışan tura girmek yerine tur bitene kadar kart olarak bekler. Cmd/Ctrl+Enter tek bir mesaj için bunun tersini yapar; hiçbir şey yazılmadığında ise bekleyen ilk kartı çalışan tura yönlendirir. Görsel içeren mesajlar da kart olarak bekler.",
         "behaviorTitle": "Davranış",
         "resumeSearchUpdate": "güncelle",
         "resumeSearchRelaunch": "yeniden başlat",
@@ -21332,7 +21757,11 @@
         "turnDiffsSearchEdits": "düzenlemeler",
         "markNewMessagesTitle": "Bir sohbete dönünce yeni mesajları işaretle",
         "markNewMessagesCopy": "Bir sohbete döndüğünüzde, siz yokken gelenlerin üstünde bir Yeni çizgisi gösterilir. En son mesajları okuyorduysanız sohbet oraya kaydırılır.",
-        "markNewMessagesSearchUnread": "okunmamış"
+        "markNewMessagesSearchUnread": "okunmamış",
+        "promptSuggestionsTitle": "Önerilen istemler",
+        "promptSuggestionsCopy": "Claude yanıt verdikten sonra, bir sonraki mesajınız için tahmini boş mesaj kutusunda görünür. Kullanmak için Tab tuşuna basın. Her tahmin, Claude kullanımınıza sayılan ek bir istektir.",
+        "promptSuggestionsSearchNext": "sonraki istem",
+        "promptSuggestionsSearchGhost": "hayalet metin"
       },
       "voice": {
         "dictationLanguage": {
@@ -21341,7 +21770,10 @@
           "description": "Konuştuğunuz dil. Otomatik algılama seçiliyse model dili her seferinde kendisi belirler.",
           "title": "Dikte dili",
           "auto": "Otomatik algıla",
-          "a9df191aba": "Dikte dili"
+          "a9df191aba": "Dikte dili",
+          "rated": "Konuştuğunuz dil. Kalite buna göre puanlanır.",
+          "alwaysUses": "Konuştuğunuz dil. {{model}} her zaman {{language}} kullanır.",
+          "detectsItself": "Konuştuğunuz dil. {{model}} dili kendisi algılar."
         },
         "modelUnload": {
           "title": "Konuşma modelini bellekten kaldır",
@@ -21353,14 +21785,17 @@
         },
         "fillerWords": {
           "description": "Dikte edilen metinden “hmm” gibi duraksama seslerini dikte diline göre çıkarır.",
-          "0134406785": "Dolgu seslerini kaldır"
+          "0134406785": "Dolgu seslerini kaldır",
+          "short": "“ıı” ve “hmm” seslerini çıkarır."
         },
         "sectionDescription": "Her bölmede yazmak yerine konuşun. Bulut modeli seçmediğiniz sürece konuşma bu bilgisayarda tanınır.",
         "input": {
           "title": "Giriş",
           "shortcut": "Kısayol",
           "shortcutDescription": "Odaktaki bölmede dikteyi başlatır.",
-          "changeShortcut": "Değiştir"
+          "changeShortcut": "Değiştir",
+          "description": "Siz seçmedikçe sistem ayarını izler.",
+          "missing": "{{microphone}} bağlı değil. Geri gelene kadar sistem varsayılanı kullanılıyor."
         },
         "language": {
           "title": "Dil"
@@ -21417,7 +21852,22 @@
           "where": "Modellerin çalıştığı yer",
           "local": "Bu bilgisayarda",
           "cloudDescription": "Bulut modelleri sesinizi sağlayıcıya gönderir. Bu bilgisayardaki modeller sesi burada tutar.",
-          "sendsToCompatible": "Sesinizi kurduğunuz hizmete gönderir."
+          "sendsToCompatible": "Sesinizi kurduğunuz hizmete gönderir.",
+          "downloadingProgress": "İndiriliyor, {{done}} / {{total}} MB (%{{percent}})",
+          "needsUpdate": "Daha hızlı motor için bir kerelik indirme gerekiyor.",
+          "recommended": "Önerilen",
+          "columnModel": "Model",
+          "columnQuality": "Kalite",
+          "columnSize": "Boyut",
+          "about": {
+            "parakeetV3": "Hızlı. {{languages}} Avrupa dili.",
+            "parakeetV2": "Hızlı. Yalnızca İngilizce, bunda en doğrusu.",
+            "parakeetUnifiedEn": "Yalnızca İngilizce. Kelimeler siz konuşurken görünür.",
+            "whisperTiny": "En küçük indirme. Dikteyi denemek için iyi.",
+            "whisperTurbo": "En çok dil, yaklaşık 100. GPU olmadan yavaş.",
+            "senseVoice": "Hızlı. Çince, Japonca ve Korece için.",
+            "nemotron": "Arapça, Hintçe ve Japonca dahil {{languages}} dil."
+          }
         },
         "vocabulary": {
           "title": "Sözcük dağarcığı",
@@ -21436,10 +21886,81 @@
           "repoNameHint": "Depo adını ipucu olarak kullan",
           "repoNameHintDescription": "Depo adının tanınmasına yardımcı olur.",
           "repoSaveFailed": "Deponun terimleri kaydedilemedi. Bu deponun ana makinesinde Wakii güncellemesi gerekebilir."
+        },
+        "micTest": {
+          "test": "Test et",
+          "recording": "Kaydediliyor {{elapsed}} / {{limit}}",
+          "stop": "Durdur",
+          "hint": "Normalde dikte ettiğiniz gibi bir cümle söyleyin.",
+          "playing": "Oynatılıyor {{elapsed}}",
+          "skip": "Atla",
+          "levelGood": "Ses düzeyi iyi görünüyor",
+          "levelQuiet": "Çok sessiz. Mikrofonu kontrol edin ya da yaklaşın.",
+          "playAgain": "Tekrar oynat",
+          "testAgain": "Tekrar test et",
+          "listening": "{{model}} da dinliyor…",
+          "heardLabel": "{{model}} şunu duydu",
+          "heardNothing": "Hiç kelime yok. Daha yüksek sesle konuşmayı deneyin.",
+          "heardFailed": "{{model}} kaydı yazıya dökemedi."
+        },
+        "silenceStop": {
+          "off": "Kapalı",
+          "label": "Sessizlikten sonra durdur",
+          "short": "Konuşmayı bıraktığınızda dikteyi bitirir."
+        },
+        "pageDescription": "Her bölmede yazmak yerine konuşun.",
+        "dictation": {
+          "label": "Dikte",
+          "ready": "Herhangi bir bölmede {{shortcut}} tuşuna basın.",
+          "off": "Her bölmede {{shortcut}} ile dikte etmek için açın.",
+          "noModel": "Başlamak için aşağıdan bir konuşma modeli indirin. Bu bilgisayarda çalışır, sesiniz burada kalır.",
+          "downloading": "{{model}} indirildiğinde çalışır.",
+          "needsUpdate": "Dikteye devam etmek için aşağıdan {{model}} modelini güncelleyin."
+        },
+        "mode": {
+          "label": "Mod",
+          "auto": "Başlatıp durdurmak için {{shortcut}} tuşuna dokunun veya konuşurken basılı tutun.",
+          "hold": "{{shortcut}} basılıyken konuşun.",
+          "toggle": "Başlatmak için {{shortcut}} tuşuna, durdurmak için yine basın."
+        },
+        "words": {
+          "title": "Kelimeler"
+        },
+        "gpu": {
+          "description": "Dikte bilgisayarınızı donduruyorsa kapatın."
+        },
+        "keepLoaded": {
+          "label": "Modeli yüklü tut",
+          "description": "Yüklü olduğu sürece dikte hemen başlar.",
+          "always": "Her zaman",
+          "never": "Asla"
         }
       },
       "repositoryHooks": {
         "availableEnvVars": "Kullanılabilir ortam değişkenleri"
+      },
+      "bitbucket": {
+        "credentials": {
+          "dialog": {
+            "createToken": "Oluştur",
+            "environmentManagedLine": "ORCA_BITBUCKET_* ortam değişkenleriyle ayarlandı. Burada kaydetmek için bunları kaldırın.",
+            "savedLocallyOnly": "Yalnızca bu bilgisayara kaydedilir.",
+            "accessTokenNeeds": "Pull request'lere okuma erişimi gerekir.",
+            "atlassianEmail": "Atlassian e-postası",
+            "requiredScopes": "Gerekli kapsamlar",
+            "apiBaseUrl": "API temel URL'si",
+            "close": "Kapat",
+            "verifyingEllipsis": "Doğrulanıyor…"
+          }
+        }
+      },
+      "recoverServer": {
+        "titleOnHost": "{{host}} üzerindeki eski kilit kaldırılsın mı?",
+        "titleGeneric": "Eski kilit kaldırılsın mı?",
+        "summary": "Önceki bir çalıştırma kilit bıraktığı için Wakii'nın sunucusu başlatılamıyor.",
+        "confirmCheckHomeFolder": "Bu ana klasörü paylaşan başka hiçbir makine Wakii çalıştırmıyor",
+        "details": "Ayrıntılar",
+        "clearing": "Kaldırılıyor…"
       }
     },
     "agentChildRow": {
@@ -21609,6 +22130,63 @@
           "action": "Bölmeyi böl"
         }
       }
+    },
+    "dictation": {
+      "stoppedAfterSilenceSeconds": "{{seconds}} saniyelik sessizlikten sonra durduruldu"
+    },
+    "crash": {
+      "report": {
+        "CrashReportDialogSurface": {
+          "closedSummary": "Bunu düzeltebilmemiz için gizliliği koruyan bir rapor gönderin.",
+          "closedNotesQuestion": "Ne yapıyordunuz? (isteğe bağlı)"
+        }
+      }
+    },
+    "link": {
+      "routing": {
+        "preference": {
+          "dialog": {
+            "keepInOrcaTitle": "Terminal bağlantıları Wakii'da açılmaya devam etsin mi?",
+            "openInOrcaTitle": "Terminal bağlantıları Wakii'da açılsın mı?",
+            "shortcutSummary": "{{shortcut}}-tıklama sistem tarayıcınızı bir kez açar. Bunu Ayarlar'dan değiştirebilirsiniz."
+          }
+        }
+      }
+    },
+    "shared": {
+      "useDaemonActions": {
+        "restartFailed": "Terminal hizmeti yeniden başlatılamadı.",
+        "killAllSessionsDescription": "Açık sekmesi olmayanlar dahil her terminal oturumunu ve ajanlarını sonlandırır. Kaydedilmemiş çalışmalar kaybolur.",
+        "someSessionsUnchecked": "Some sessions couldn’t be checked."
+      }
+    },
+    "sidebar": {
+      "ForgetSshWorkspaceDialog": {
+        "removeFromOrcaTitle": "{{name}} Wakii'dan kaldırılsın mı?",
+        "ghostHostLine": "{{host}} artık kayıtlı bir ana makine değil. Dosyalar orada kalır.",
+        "disconnectedHostLine": "{{host}} bağlı değil. Dosyalar ana makinede kalır.",
+        "filesStayLine": "Dosyalar {{host}} üzerinde kalır.",
+        "removing": "Kaldırılıyor…"
+      }
+    },
+    "terminal": {
+      "pane": {
+        "CloseTerminalDialog": {
+          "stopChatAgentTitle": "Bu sohbetteki ajan durdurulsun mu?",
+          "stopAgentInWorkspaceTitle": "“{{name}}” içindeki ajan durdurulsun mu?",
+          "stopRunningCommandTitle": "Çalışan komut durdurulsun mu?",
+          "agentWorkStops": "Mevcut çalışması durur ve devam etmez.",
+          "sleepWorkspaceInstead": "Bunun yerine çalışma alanını uyut",
+          "stopAgentSentence": "Ajanı durdur",
+          "stopAndClose": "Durdur ve kapat"
+        }
+      }
+    },
+    "ui": {
+      "dialog": {
+        "cancel": "İptal",
+        "tryAgain": "Tekrar dene"
+      }
     }
   },
   "dashboardPopout": {
@@ -21703,8 +22281,8 @@
       "detail": "Wakii çalışmaya devam edecek, ancak orca status, orca terminal ve orchestration gibi komutlar bu oturum için kullanılamıyor.\n\n{{guidance}}\n\nNeden: {{cause}}",
       "guidance": {
         "permissionDenied": "Wakii, çalışma zamanı dosyasına yazamadı. Wakii'nın veri klasöründeki izinleri kontrol edin, ardından yeniden başlatın.",
-        "storageUnavailable": "Diskiniz dolu veya salt okunur olabilir. Yer açın, ardında Wakii'yı yeniden başlatın.",
-        "invalidPath": "Wakii'nın veri klasörü eksik, taşınmış veya çok uzun bir yolda olabilir. Klasörü geri yükleyin veya daha kısa bir yol kullanın, ardında Wakii'yı yeniden başlatın.",
+        "storageUnavailable": "Diskiniz dolu veya salt okunur olabilir. Yer açın, ardından Wakii'yı yeniden başlatın.",
+        "invalidPath": "Wakii'nın veri klasörü eksik, taşınmış veya çok uzun bir yolda olabilir. Klasörü geri yükleyin veya daha kısa bir yol kullanın, ardından Wakii'yı yeniden başlatın.",
         "addressInUse": "Başka bir işlem portu tutuyor olabilir. Tekrar denemek için Wakii'yı yeniden başlatın.",
         "unknown": "Tekrar denemek için Wakii'yı yeniden başlatın."
       }
@@ -22109,7 +22687,7 @@
       "dirty_other": "Dal değiştirmeden önce {{count}} değişmiş dosyayı commit edin veya atın.",
       "agentWorking": "Bu çalışma alanında bir ajan çalışıyor. Bitirdiğinde dal değiştirin veya durduysa sekmesini kapatın.",
       "listFailed": "Wakii yerel dalları listeleyemedi. Seçiciyi yeniden açmayı deneyin.",
-      "discoveryFailed": "Wakii uzak dal bulamadı. Yine de yerel dallara geçebilir veya bir dal oluşturabilirsiniz.",
+      "discoveryFailed": "Wakii uzak dalları bulamadı. Yine de yerel dallara geçebilir veya bir dal oluşturabilirsiniz.",
       "switchFailed": "Wakii dal değiştiremedi. Tekrar deneyin.",
       "switchFailedTitle": "Dal değiştirilemedi",
       "switchFailedIn": "{{workspace}} içinde dal değiştirilemedi",
@@ -22219,7 +22797,9 @@
         "unreachable": "erişilemiyor",
         "scopeNotFound": "arama kapsamı orada bulunamadı",
         "agentNotSupported": "ajan desteklenmiyor"
-      }
+      },
+      "consentTranscriptIndex": "Arama, oturum ayrıntılarında ve mesaj önizlemelerinde eşleşme arar. Konuşmaların tamamında aramak için tam metin aramasını açın (yerel dökümleri sansürlemeden dizinler). Eşleştirilmiş cihazlar da bunlarda arama yapabilir.",
+      "noMatchesToShow": "Gösterilecek eşleşen oturum yok."
     }
   },
   "sessionHistory": {
@@ -22316,7 +22896,8 @@
   },
   "common": {
     "retry": "Yeniden dene",
-    "cancel": "İptal"
+    "cancel": "İptal",
+    "delete": "Sil"
   },
   "terminal": {
     "sessionSaveFailure": {
@@ -22363,7 +22944,18 @@
       "confirmStopTitle": "Paylaşılan sunucu durdurulsun mu?",
       "confirmStopDescription": "Bu işlem, Wakii dışındakiler de dahil sunucuyu paylaşan tüm açık Codex oturumlarını kapatır.",
       "cancel": "İptal",
-      "runs": "Çalıştırılan komut:"
+      "runs": "Çalıştırılan komut:",
+      "copyCommand": "Komutu kopyala",
+      "howToUndo": "Nasıl geri alınır",
+      "undoRun": "Paylaşımı yeniden açmak için şunu çalıştırın:",
+      "turnOffSharing": "Paylaşımı kapat",
+      "dialogQuestion": "Her Codex sekmesine kendi sunucusu verilsin mi?",
+      "stopSummary": "Çalışan sunucuyu durdurur ve onu kullanan tüm Codex oturumlarını kapatır.",
+      "dialogSummary": "Codex sunucu paylaşımını Wakii dışında da kapatır.",
+      "alsoStop": "Çalışan sunucuyu da durdur (Wakii dışındakiler dahil onu kullanan tüm Codex oturumlarını kapatır)",
+      "couldNotTurnOff": "Paylaşım kapatılamadı.",
+      "stopFailedAfterOff": "Paylaşım kapalı ancak sunucu durmadı.",
+      "turnOffAndStop": "Turn off and stop server"
     },
     "paneMove": {
       "failed": "Bölme yeni bir sekmeye taşınamadı."
@@ -22574,7 +23166,7 @@
         "busy": "Çalışıyor",
         "idle": "Boşta",
         "settingTitle": "Claude çalışırken hesap değiştirdiğinizde",
-        "settingDescription": "Yeniden başlatma, devam eden her sohbeti yeni hesapta sürdürür.",
+        "settingDescription": "Yeniden başlatma, devam eden her sohbeti yeni hesapta sürdürür. Meşgul oturumlar yaptıkları işi keser.",
         "keyword": {
           "restart": "yeniden başlat",
           "running": "çalışıyor"
@@ -22599,13 +23191,20 @@
         "review": "İncele",
         "restartCount_other": "{{count}} oturumu yeniden başlat",
         "restartCount_one": "{{count}} oturumu yeniden başlat",
-        "reviewBody_other": "Diğer {{count}} Claude oturumu {{next}} hesabına taşınmadı.",
-        "reviewBody_one": "Diğer {{count}} Claude oturumu {{next}} hesabına taşınmadı.",
-        "body_other": "{{count}} Claude oturumu hâlâ {{previous}} hesabında çalışıyor. Yeniden başlatma her konuşmayı {{next}} hesabında sürdürür. Meşgul oturumlar yeniden başlatılmadan önce boşta kalmayı bekler.",
-        "body_one": "{{count}} Claude oturumu hâlâ {{previous}} hesabında çalışıyor. Yeniden başlatma her konuşmayı {{next}} hesabında sürdürür. Meşgul oturumlar yeniden başlatılmadan önce boşta kalmayı bekler.",
+        "reviewBody_other": "{{count}} Claude oturumu {{next}} hesabına taşınmadı.",
+        "reviewBody_one": "{{count}} Claude oturumu {{next}} hesabına taşınmadı.",
+        "body_other": "{{count}} Claude oturumu hâlâ {{previous}} hesabında çalışıyor. Yeniden başlatma her konuşmayı {{next}} hesabında sürdürür. Meşgul oturumlar yaptıkları işi keser ve hemen yeniden başlar.",
+        "body_one": "{{count}} Claude oturumu hâlâ {{previous}} hesabında çalışıyor. Yeniden başlatma her konuşmayı {{next}} hesabında sürdürür. Meşgul oturumlar yaptıkları işi keser ve hemen yeniden başlar.",
         "reasonSharedSession": "Başka bir bölmede de açık",
         "sharedOne": "Aynı konuşma başka bir bölmede açık olduğu için 1 Claude oturumu {{previous}} üzerinde kalır. Yeniden başlatmak diğer bölmedeki konuşmayı yeniden açabilir.",
-        "sharedOther": "Aynı konuşma başka bir bölmede açık olduğu için {{count}} Claude oturumu {{previous}} üzerinde kalır. Yeniden başlatmak diğer bölmedeki konuşmayı yeniden açabilir."
+        "sharedOther": "Aynı konuşma başka bir bölmede açık olduğu için {{count}} Claude oturumu {{previous}} üzerinde kalır. Yeniden başlatmak diğer bölmedeki konuşmayı yeniden açabilir.",
+        "strandedOne": "1 Claude oturumu hâlâ {{previous}} hesabında olabilir. Geçirmek için kendiniz yeniden başlatın.",
+        "strandedOther": "{{count}} Claude oturumu hâlâ {{previous}} hesabında olabilir. Geçirmek için kendiniz yeniden başlatın."
+      },
+      "oauthUsage": {
+        "title": "Claude kullanımını sorgula",
+        "description": "Kullanımı, kredileri ve etkin olmayan hesapları kontrol etmek için Claude Code oturumunuzu kullanır. Yalnızca çalışan terminal oturumlarından gelen canlı verileri kullanmak için kapatın.",
+        "about": "Claude kullanım sorgulaması hakkında"
       }
     },
     "managedData": {
@@ -22684,10 +23283,41 @@
     "setupTerminalTitle": "Kurulum",
     "setupTrust": {
       "createdBranchSkipped": "Kurulum çalışmadı: bu çalışma alanının dalındaki orca.yaml kurulum komutları onayladıklarınızdan farklı."
+    },
+    "delete": {
+      "loss": {
+        "changes_one": "{{count}} commit edilmemiş değişiklik",
+        "changes_other": "{{count}} commit edilmemiş değişiklik",
+        "uncountedChanges": "Commit edilmemiş değişiklikler",
+        "unsavedFiles_one": "{{count}} kaydedilmemiş dosya",
+        "unsavedFiles_other": "{{count}} kaydedilmemiş dosya",
+        "both": "{{changes}} ve {{files}} kaybolacak",
+        "one": "{{what}} kaybolacak",
+        "all": "{{changes}}, {{files}} ve yok sayılan dosyalar kaybolacak",
+        "withIgnored": "{{what}} ve yok sayılan dosyalar kaybolacak",
+        "ignoredOnly": "Yok sayılan dosyalar kaybolacak"
+      },
+      "showChanges": "Değişiklikleri göster",
+      "unsavedSuffix": "(kaydedilmedi)",
+      "onHost": "{{host}} üzerinde",
+      "forceDeletingEllipsis": "Zorla siliniyor…",
+      "deletingEllipsis": "Siliniyor…",
+      "forceDelete": "Zorla sil",
+      "alwaysForceDelete": "Her zaman zorla sil",
+      "batchTitle": "{{count}} çalışma alanı silinsin mi?",
+      "batchVerb": "{{count}} çalışma alanını sil",
+      "withChildrenTitle_one": "{{name}} ve {{count}} alt çalışma alanı silinsin mi?",
+      "withChildrenTitle_other": "{{name}} ve {{count}} alt çalışma alanı silinsin mi?",
+      "allVerb": "Tümünü sil",
+      "singleTitle": "{{name}} silinsin mi?",
+      "singleVerb": "Çalışma alanını sil",
+      "forceExplanation": "Git, değişiklikler olduğu için silemedi. Zorla silme işlemi bu değişiklikleri de siler.",
+      "errorDetails": "Ayrıntılar",
+      "changesIncomplete": "Bazı değişiklikler tam olarak kontrol edilemedi."
     }
   },
   "projectBoard": {
-    "noColumnField": "Bu pano görünümünde gruplandırılabilecek tek seçimli veya yineleme alanı bulunmadığında Wakii öğeleri liste olarak gösteriyor.",
+    "noColumnField": "Bu pano görünümünde gruplandırılabilecek tek seçimli veya yineleme alanı bulunmadığından Wakii öğeleri liste olarak gösteriyor.",
     "noField": "{{field}} yok"
   },
   "projectBoardCard": {
@@ -22716,8 +23346,8 @@
       "envTokenRemovePosix": "`{{varName}}` değişkeninin nerede dışa aktarıldığını bulun (genellikle `~/.zshrc`, `~/.zshenv`, `~/.bashrc`, `~/.profile` veya kabuğunuzun gizli bilgi yöneticisinde), kaldırın ve yeni ortamın devreye girmesi için Wakii'yı yeniden başlatın.",
       "envTokenActive": "`{{varName}}` ortamınızda tanımlı olduğundan `gh`, anahtarlık oturumunuz yerine bu belirteci kullanıyor. `gh auth refresh`, ortam değişkenleriyle sağlanan belirteçleri değiştiremez — bu yüzden komutu çalıştırmak işe yaramadı.",
       "envTokenInherited": "Wakii, `{{varName}}` değişkenini kabuğunuzdan devraldı ve `gh` bu belirteci kullanıyor. `gh auth refresh`, ortam değişkenleriyle sağlanan belirteçler için geçerli değildir.",
-      "envTokenInheritedDetailWindows": "Wakii'yı başlatan kabukta (veya kullanıcı ortam değişkenlerinizde) `{{varName}}` değişkenini kaldırın, ardında Wakii'yı yeniden başlatın.",
-      "envTokenInheritedDetailPosix": "Wakii'yı başlatan kabukta (veya kabuğunuzun rc dosyasında) `{{varName}}` değişkenini kaldırın, ardında Wakii'yı yeniden başlatın.",
+      "envTokenInheritedDetailWindows": "Wakii'yı başlatan kabukta (veya kullanıcı ortam değişkenlerinizde) `{{varName}}` değişkenini kaldırın, ardından Wakii'yı yeniden başlatın.",
+      "envTokenInheritedDetailPosix": "Wakii'yı başlatan kabukta (veya kabuğunuzun rc dosyasında) `{{varName}}` değişkenini kaldırın, ardından Wakii'yı yeniden başlatın.",
       "signedOut": "`gh` ile GitHub'da oturum açmamışsınız.",
       "missingScopes": "GitHub Projects için `gh` belirtecinizde gerekli izin kapsamları eksik: {{scopes}}.",
       "missingScopesDetail": "Yenileme komutunu bir terminalde çalıştırın. Yeni izin kapsamlarına onay vermeniz için bir tarayıcı açılır; ardından buraya dönüp yeniden yükleyin.",
@@ -22902,7 +23532,7 @@
       "dialogDescriptionEnd": "sohbetinin ilk mesajından bir ad oluşturulamadı.",
       "errors": {
         "noName": "Sohbeti adlandıran ajan bir ad döndürmedi.",
-        "agentNotRun": "Sohbeti adlandıran aja Wakii tarafından çalıştırılamadı.",
+        "agentNotRun": "Sohbeti adlandıran ajan Wakii tarafından çalıştırılamadı.",
         "noAgentAvailable": "Bu çalışma alanında sohbeti adlandıran hiçbir ajan çalıştırılamaz.",
         "grokFailed": "Grok bu sohbete ad veremedi. Adı yeniden oluşturmayı deneyin.",
         "antigravityFailed": "Antigravity bu sohbete ad veremedi. Adı yeniden oluşturmayı deneyin."
@@ -22918,7 +23548,7 @@
       "instanceLabel": "Diğer Wakii örneği",
       "processId": "PID {{pid}}",
       "preparingTitle": "Güncellemeniz hazırlanıyor",
-      "preparingSummary": "Yeniden başlatmadan önce çalışa Wakii örnekleri kontrol ediliyor.",
+      "preparingSummary": "Yeniden başlatmadan önce çalışan Wakii örnekleri kontrol ediliyor.",
       "later": "Daha sonra",
       "retainedDownload": "Wakii açık kalır. Yeniden indirmeniz gerekmez.",
       "retryInstallation": "Kurulumu yeniden dene",
@@ -22952,9 +23582,9 @@
       "linuxPackageNotRegular": "İndirilen paket artık güncelleme önbelleğinde geçerli bir dosya değil. Güncellemeyi yeniden indirin veya resmi sürüm sayfasından edinin.",
       "linuxPackageHashMismatch": "İndirilen paket artık doğrulanmış sürümle eşleşmediğinden Wakii paketi bir paket yöneticisine aktarmayacak. Güncellemeyi yeniden indirin veya resmi sürüm sayfasından edinin.",
       "linuxPackageReadFailed": "Wakii indirilen paketi okuyamadı. Güncellemeyi yeniden indirin veya resmi sürüm sayfasından edinin.",
-      "linuxPackageNoSudo": "Sistem dizinlerinde sudo komutu bulunamadığında Wakii güvenli bir kurulum komutu oluşturamıyor. Paketi gösterin ve paket yöneticinizle yükleyin.",
-      "linuxPackageNoPackageManager": "Sistem dizinlerinde desteklenen bir paket yöneticisi bulunamadığında Wakii güvenli bir kurulum komutu oluşturamıyor. Paketi gösterin ve paket yöneticinizle yükleyin.",
-      "linuxPackageInvalidPath": "İndirilen paket kullanılabilir bir yolda olmadığında Wakii güvenli bir kurulum komutu oluşturamıyor. Paketi gösterin ve paket yöneticinizle yükleyin.",
+      "linuxPackageNoSudo": "Sistem dizinlerinde sudo komutu bulunamadığından Wakii güvenli bir kurulum komutu oluşturamıyor. Paketi gösterin ve paket yöneticinizle yükleyin.",
+      "linuxPackageNoPackageManager": "Sistem dizinlerinde desteklenen bir paket yöneticisi bulunamadığından Wakii güvenli bir kurulum komutu oluşturamıyor. Paketi gösterin ve paket yöneticinizle yükleyin.",
+      "linuxPackageInvalidPath": "İndirilen paket kullanılabilir bir yolda olmadığından Wakii güvenli bir kurulum komutu oluşturamıyor. Paketi gösterin ve paket yöneticinizle yükleyin.",
       "linuxPackageMarkerUnusable": "Wakii kurulu Linux paketinin biçimini doğrulayamadığından bu güncellemeyi otomatik yüklemeyecek. Güncellemeyi resmi sürüm sayfasından indirin ve elle yükleyin.",
       "linuxPackageExternallyManaged": "Bu Wakii kopyası sistem paket yöneticiniz tarafından yönetildiğinden Wakii güncellemeleri kendisi yükleyemez. Wakii'yı dağıtımınız üzerinden güncelleyin.",
       "linuxPackageManualInstall": "Sistemin paket yükleme komutunu çalıştırmadan önce Wakii'dan çıkın.",
@@ -23260,7 +23890,8 @@
   "nativeChat": {
     "math": {
       "scrollDisplayEquation": "Denklemi kaydır"
-    }
+    },
+    "linkedMessageMissing": "Bu mesaj bulunamadı."
   },
   "quitAndStopAllSessions": {
     "confirm": "Oturumları durdur ve çık",
@@ -23416,7 +24047,11 @@
       "128cce6e6d": "Başlık belirle…",
       "e9da9f872a": "İnceleme notlarını ajana gönder",
       "1524825c2c": "Çalışma alanı panosunu göster/gizle",
-      "d286d1ab85": "Bölme başlığını temizle"
+      "d286d1ab85": "Bölme başlığını temizle",
+      "tabMoveLeft": "Etkin sekmeyi sola taşı",
+      "tabMoveRight": "Etkin sekmeyi sağa taşı",
+      "editorToggleChangesView": "Değişiklikler görünümünü aç/kapat",
+      "terminalCopySessionId": "Oturum Kimliğini Kopyala"
     },
     "group": {
       "global": "Genel",
@@ -23469,7 +24104,7 @@
     "startupRecovery": {
       "quitButton": "Çık",
       "copyCommandButton": "Kurtarma komutunu kopyala",
-      "copyCommandDetail": "Kurtarma komutunu kopyalayın, ardında Wakii kapandıktan sonra çalıştırın.",
+      "copyCommandDetail": "Kurtarma komutunu kopyalayın, ardından Wakii kapandıktan sonra çalıştırın.",
       "quitDetail": "Wakii'dan çıkın ve yeniden denemeden önce profil durumunun esas alınacak kaynağını belirleyin.",
       "title": "Wakii profil durumu açılamadı",
       "message": "Bu profil Wakii'da güvenli bir şekilde açılamadı."
@@ -23531,7 +24166,7 @@
       "noneFound": "(bulunamadı)",
       "sqlitePath": "SQLite yolu: {{path}}",
       "sectionsDamaged": "Bu profilin kayıtlı durumunun bir bölümü hasarlı: {{sections}}. Diğer her şey sağlam.",
-      "repairCommand": "Wakii'yı kapatın, ardından yalnızca hasarlı bölümleri yedeklerden değiştirip diğer her şeyi korumak için `{{command}}` komutunu çalıştırın. Wakii hasarlı dosyanın bir kopyasını saklar.",
+      "repairCommand": "Wakii’yı durdurun, ardından yalnızca hasarlı kısımları onarmak ve diğer her şeyi korumak için `{{command}}` komutunu çalıştırın. Wakii hasarlı dosyanın bir kopyasını saklar.",
       "restoreWholeBackup": "Bunun yerine bir yedeği bütünüyle geri yüklemek için önce `{{exportsCommand}}`, ardından `{{rollbackCommand}}` komutunu çalıştırın.",
       "sqliteUnreadable": "SQLite durumu okunamadığı için etkin profil Wakii'da güvenli bir şekilde açılamadı.",
       "legacyJsonPath": "Eski JSON yolu: {{path}}",
@@ -23546,7 +24181,7 @@
       "authorityInspect": "Saklanan kurtarma noktalarını incelemek için `{{command}}` komutunu çalıştırın.",
       "authorityRestore": "`{{backupCommand}}` veya `{{revisionCommand}}` komutunu yalnızca geri yüklemek istediğiniz durumu seçtikten sonra kullanın.",
       "newerSchema": "Bu profil Wakii'nın daha yeni bir sürümünde kaydedilmiş. O sürümle veya daha yeni bir sürümle açın. Profiliniz değiştirilmedi.",
-      "revisionConflict": "Wakii başlatılırken etkin profil değişti. Bu profili kullanan diğer Wakii işlemlerini kapatın, ardında Wakii'yı yeniden başlatın.",
+      "revisionConflict": "Wakii başlatılırken etkin profil değişti. Bu profili kullanan diğer Wakii işlemlerini kapatın, ardından Wakii'yı yeniden başlatın.",
       "writerUnavailable": "Wakii'da profil kaydı başlatılamadı. Wakii'yı yeniden başlatın; sorun devam ederse bu derlemeyi onarın veya yeniden yükleyin.",
       "publicationUnavailable": "Profil durumu Wakii tarafından {{directory}} konumuna güvenli bir şekilde kaydedilemedi.",
       "publicationNeedsHardLinks": "Bu konum sabit bağlantıları desteklemeli ve Wakii'nın bunları oluşturma izni olmalıdır.",
@@ -24247,7 +24882,7 @@
     "repaired": "Wakii izinleri onardı. Uygulamak için yenileyin.",
     "repairing": "Wakii şu anda izinleri onarıyor.",
     "repairFailed": "İzinler Wakii tarafından onarılamadı. Bu genellikle klasör için yönetici yetkisi gerektiği anlamına gelir.",
-    "runCommands": "Yönetici olarak açılan Komut İstemi penceresinde bu komutları çalıştırın, ardında Wakii'yı yeniden başlatın:"
+    "runCommands": "Yönetici olarak açılan Komut İstemi penceresinde bu komutları çalıştırın, ardından Wakii'yı yeniden başlatın:"
   },
   "pet": {
     "importErrors": {
@@ -24290,7 +24925,9 @@
   "agentSendTargets": {
     "disabledReason": {
       "needsPermission": "Ajan için izin gerekiyor",
-      "statusStale": "Ajan durumu güncel değil"
+      "statusStale": "Ajan durumu güncel değil",
+      "approvalUnseen": "Ajan onay bekliyor olabilir",
+      "hostUpdateRequired": "Bu ajana göndermek için bu ana makinedeki Wakii’yı güncelleyin"
     }
   },
   "wslDistroHold": {
@@ -24312,7 +24949,7 @@
     "argumentsTerminalHint": "Yalnızca terminal (CLI) başlatmaları için geçerlidir",
     "searchAgentModels": "{{agent}} modellerini ara…",
     "legacyModelCount": "{{total}} model",
-    "search": "Aracıları ve kurulumları ara…",
+    "search": "Ara, ör. Opus 5.5…",
     "configure": "{{agent}} yapılandır",
     "arguments": "Argümanlar",
     "argumentsHint": "Yalnızca CLI başlatmaları için geçerlidir.",
@@ -24326,7 +24963,9 @@
     "sameAsTextDefault": "Varsayılanla aynı · {{value0}}",
     "chatChoicesNote": "CLI bayrağı olmayan {{agent}} modeli veya çaba seçimleri sohbetlere uygulanır.",
     "composedChoicesNote": "{{agent}} için çaba ve hız seçimleri model argümanına dahil edilir.",
-    "catalogUnsupportedLaunch": "{{agent}} modelleri bu sunucuda kullanılamıyor. Geçerli seçimleriniz uygulanmaya devam eder."
+    "catalogUnsupportedLaunch": "{{agent}} modelleri bu sunucuda kullanılamıyor. Geçerli seçimleriniz uygulanmaya devam eder.",
+    "moreModelsWithCount": "Daha fazla model ({{total}})",
+    "effortDefault": "Varsayılan"
   },
   "remoteHostBrowserControl": {
     "title": "{{host}} bir tarayıcı sekmesini kontrol ediyor",
@@ -24345,7 +24984,7 @@
     "unsupportedDescription": "Apple bu Mac’te macOS {{macos}} sürümünü desteklemiyor.",
     "unknownDescription": "Bu Mac’in yükseltilebileceği doğrulanamadı. Apple’ın uyumluluk kılavuzu yardımcı olabilir.",
     "whyTitle": "Bu neden değişiyor?",
-    "whyIntro": "Wakii’nın üzerinde çalıştığı Electron’u şu iyileştirmeler için güncelledik:",
+    "whyIntro": "Electron ve cihazdaki konuşma motoru gibi Wakii’nın temel bileşenlerini şu iyileştirmeler için güncelledik:",
     "whySecurity": "Electron ve Chromium’dan sürekli güvenlik düzeltmeleri.",
     "whyPerformance": "Daha hızlı başlatma ve daha verimli yerel API çağrıları.",
     "whySystemApis": "Güncel macOS bildirim API’leri ve güvenli Anahtar Zinciri depolaması desteği.",
@@ -24443,6 +25082,73 @@
     "downloadFailedTitle": "{{model}} indirilemedi",
     "failedAtDescription": "İndirme {{mb}} MB'de durdu. Bağlantınızı kontrol edip yeniden deneyin.",
     "failedDescription": "İndirme durdu. Bağlantınızı kontrol edip yeniden deneyin.",
-    "tryAgain": "Yeniden dene"
+    "tryAgain": "Yeniden dene",
+    "pill": {
+      "updateNotice": "Daha hızlı dikte kurulmaya hazır",
+      "retiredNotice": "Dikte daha hızlı bir konuşma modeline geçti",
+      "install": "Yükle",
+      "installTooltip": "Tek seferlik indirme · {{size}} MB",
+      "downloading": "Dikte ayarlanıyor",
+      "downloadingTooltip": "{{done}} / {{size}} MB",
+      "ready": "Dikte hazır. <kbd></kbd> tuşuna basın",
+      "readyNoShortcut": "Dikte hazır.",
+      "failed": "İndirme durdu. Bağlantınızı kontrol edin.",
+      "tryAgain": "Tekrar dene",
+      "deleteOld": "Eski modeli sil",
+      "deleteFailed": "{{model}} silinemedi.",
+      "dismiss": "Kapat",
+      "cancelDownload": "İndirmeyi iptal et"
+    }
+  },
+  "bots": {
+    "activity": {
+      "title": "Etkinlik"
+    },
+    "connectors": {
+      "tab": "Bağlayıcılar"
+    },
+    "files": {
+      "tab": "Dosyalar"
+    },
+    "upcoming": {
+      "tidyNightAfter": "Her gece {{from}} sonrasında veya bu bilgisayar uyandığında",
+      "tidyWeekAfter": "Haftada bir, {{from}} sonrasında veya bu bilgisayar uyandığında"
+    },
+    "palette": {
+      "placeholder": "Botlarda, sohbetlerde, terminallerde, çalışma alanlarında, görevlerde, ayarlarda ve işlemlerde ara...",
+      "description": "Botlarda, sohbetlerde, terminallerde, çalışma alanlarında, görevlerde, ayarlarda ve işlemlerde ara",
+      "scopedPlaceholder": "Botlarda ara...",
+      "scopedLabel": "Botlarda ara",
+      "scopeHint": "Yalnızca botları göstermek için @ yazın",
+      "chip": "Botlar",
+      "chipLabel": "Botlar, her şeyi göster",
+      "searchEverything": "Her yerde \"{{text}}\" ara",
+      "searchBotsFor": "Botlarda \"{{text}}\" ara",
+      "noMatch": "\"{{text}}\" ile eşleşen bot yok",
+      "noBotsYet": "Henüz bot yok",
+      "filtersPaused": "Filtreler botlara değil çalışma alanlarına uygulanır",
+      "showEverything": "Her şeyi göster",
+      "footerBots": "Botlar",
+      "matchesPurpose": "Amacıyla eşleşiyor.",
+      "scopedStatus_one": "Yalnızca botlar gösteriliyor. {{count}} sonuç bulundu.",
+      "scopedStatus_other": "Yalnızca botlar gösteriliyor. {{count}} sonuç bulundu.",
+      "sidebarSearchLabel": "Botlarda, çalışma alanlarında ve tarayıcı sekmelerinde ara",
+      "section": "Botlar"
+    },
+    "templates": {
+      "browse": "Şablonlara göz at"
+    }
+  },
+  "crashReport": {
+    "freeze": {
+      "includeRedacted": "Kaydedilmiş donma raporunu ve son günlükleri ekle (maskelenmiş)",
+      "uncheckAttachments": "Uncheck \"Include the saved freeze report and recent logs (redacted)\" and try again, or copy the details."
+    },
+    "includeRecentLogsRedacted": "Son günlükleri ekle (maskelenmiş)",
+    "details": "Ayrıntılar",
+    "copyDetails": "Ayrıntıları kopyala",
+    "dontSend": "Gönderme",
+    "sending": "Gönderiliyor…",
+    "sendReport": "Raporu gönder"
   }
 }

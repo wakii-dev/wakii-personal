@@ -14,6 +14,15 @@ import {
   DialogTitle
 } from '../../ui/dialog'
 import type { AccountsPaneSectionModel, RemoveAccountTarget } from './accounts-pane-types'
+import { getManagedAccountInlineLabel } from '../../../../../shared/agent-accounts/managed-account-display-names'
+
+function removalAccountLabel(
+  accounts: readonly { id: string; email: string; displayName?: string }[],
+  target: RemoveAccountTarget | null
+): string {
+  const account = target ? accounts.find((entry) => entry.id === target.id) : undefined
+  return account ? getManagedAccountInlineLabel(account) : ''
+}
 
 export function renderAccountsRemovalDialogs(
   model: AccountsPaneSectionModel,
@@ -26,7 +35,10 @@ export function renderAccountsRemovalDialogs(
     runCodexAccountAction,
     setRemoveClaudeTarget,
     setRemoveCodexTarget,
-    accountOwner
+    accountOwner,
+    accountRuntimeSentenceLabel,
+    claudeAccounts,
+    codexAccounts
   } = model
   return (
     <>
@@ -40,6 +52,9 @@ export function renderAccountsRemovalDialogs(
               {t('auto.components.settings.AccountsPane.0d47394635', 'Remove Codex Account?')}
             </DialogTitle>
             <DialogDescription>
+              <span className="block font-medium text-foreground">
+                {removalAccountLabel(codexAccounts.accounts, removeCodexTarget)}
+              </span>
               {t(
                 'auto.components.settings.AccountsPane.380a7736cc',
                 'Removing this account permanently deletes its managed Codex home, including all Codex session history and MCP logins stored inside. This cannot be undone. If the account is currently active, Wakii falls back to the system default Codex login.'
@@ -80,6 +95,9 @@ export function renderAccountsRemovalDialogs(
               {t('auto.components.settings.AccountsPane.63843e37e2', 'Remove Claude Account?')}
             </DialogTitle>
             <DialogDescription>
+              <span className="block font-medium text-foreground">
+                {removalAccountLabel(claudeAccounts.accounts, removeClaudeTarget)}
+              </span>
               {t(
                 'settings.accounts.claudeRemoveFolder',
                 "Wakii deletes this account's Claude folder and its sign-in from this computer. Chat history shared with System default stays. If it is selected, the next Claude you start uses System default."

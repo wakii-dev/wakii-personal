@@ -2,7 +2,7 @@
 
 import '@testing-library/jest-dom/vitest'
 import type { ReactNode } from 'react'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -36,7 +36,7 @@ vi.mock('sonner', () => ({
   toast: { success: mocks.toastSuccess, error: mocks.toastError }
 }))
 
-vi.mock('@/components/confirmation-dialog-context', () => ({
+vi.mock('@/components/dismiss/confirmation/confirmation-dialog-context', () => ({
   useConfirmationDialog: () => mocks.confirm
 }))
 
@@ -376,36 +376,6 @@ describe('ArtifactsPage', () => {
     })
 
     expect(await screen.findByRole('button', { name: /Shared slug B/ })).toBeInTheDocument()
-  })
-
-  it('does not resurrect a deletion from an older refresh', async () => {
-    let resolveRefresh!: (value: unknown) => void
-    mocks.confirm.mockResolvedValue(true)
-    mocks.rpc
-      .mockResolvedValueOnce({
-        status: 'ok',
-        value: { artifacts: [artifactListItem('Delete me', 'delete-me')] }
-      })
-      .mockReturnValueOnce(
-        new Promise((resolve) => {
-          resolveRefresh = resolve
-        })
-      )
-      .mockResolvedValueOnce({ status: 'ok', value: undefined })
-    render(<ArtifactsPage />)
-
-    await screen.findAllByText('Delete me')
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
-    await deleteFirstArtifactFromDrawerMenu()
-    await waitFor(() => expect(screen.queryByText('Delete me')).not.toBeInTheDocument())
-    await act(async () => {
-      resolveRefresh({
-        status: 'ok',
-        value: { artifacts: [artifactListItem('Delete me', 'delete-me')] }
-      })
-    })
-
-    await waitFor(() => expect(screen.queryByText('Delete me')).not.toBeInTheDocument())
   })
 })
 

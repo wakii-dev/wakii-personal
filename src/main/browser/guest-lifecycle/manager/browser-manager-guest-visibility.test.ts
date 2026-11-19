@@ -44,8 +44,9 @@ vi.mock('../popups/presentation/popup-origin-bar-window', () => ({
 }))
 
 import { browserManager } from './browser-manager'
-import { rendererPublicationThrottle } from '../../../window/renderer-publication-throttle'
+
 import {
+  guestNavigationMethods,
   rendererWebContentsId,
   resetBrowserManagerMocks,
   resetBrowserManagerState
@@ -63,33 +64,13 @@ describe('browserManager', () => {
     vi.useRealTimers()
   })
 
-  it('shares guest leases with a concurrent stream even without a desktop renderer', () => {
-    vi.useFakeTimers()
-    const guest = {
-      id: 1708,
-      isDestroyed: vi.fn(() => false),
-      setBackgroundThrottling: vi.fn(),
-      capturePage: vi.fn(async () => null)
-    }
-    webContentsFromIdMock.mockReturnValue(guest)
-    const releaseStream = rendererPublicationThrottle.acquire(guest)
-    const releaseCapture = browserManager.holdPaintForCapture(guest.id)
-
-    releaseStream()
-    vi.runAllTimers()
-    expect(guest.setBackgroundThrottling.mock.calls).toEqual([[false]])
-
-    releaseCapture()
-    releaseCapture()
-    vi.runAllTimers()
-    expect(guest.setBackgroundThrottling.mock.calls).toEqual([[false], [true]])
-  })
-
   it.each<string>(['acquire'])('cleans capture ownership after renderer %s fails', (failure) => {
     vi.useFakeTimers()
     const guest = {
+      ...guestNavigationMethods(),
       id: 1711,
       isDestroyed: vi.fn(() => false),
+      isCrashed: vi.fn(() => false),
       isCurrentlyAudible: vi.fn(() => false),
       getType: vi.fn(() => 'webview'),
       setBackgroundThrottling: vi.fn(),

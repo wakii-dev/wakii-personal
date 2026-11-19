@@ -1,9 +1,10 @@
-import type { Repo } from '../../../../../shared/repo-types'
-import { isFolderRepo } from '../../../../../shared/repo-kind'
+import type { Repo } from '../../../../../shared/repository/repo-types'
+import { getRepositoryPresenceSearchEntries } from './repository-project-presence-search'
+import { isFolderRepo } from '../../../../../shared/repository/repo-kind'
 import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID
-} from '../../../../../shared/execution-host'
+} from '../../../../../shared/execution-host/execution-host'
 import type { SettingsSearchEntry } from '../search/settings-search'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
@@ -17,6 +18,8 @@ import {
 } from './worktrees/repository-git-worktree-search-entries'
 import { getRepositoryFormatterSearchEntry } from './RepositoryFormatterSection'
 import { getRepositoryAgentTrustSearchEntry } from './RepositoryAgentTrustSection'
+import { getRepositoryBrowserProfileSearchEntry } from './RepositoryBrowserProfileSection'
+import { getRepositoryWorkspaceCleanupSearchEntry } from './workspace-cleanup/repository-workspace-cleanup-search'
 
 type RepositoryPaneSearchOptions = {
   isLocalWindowsProject?: boolean
@@ -235,6 +238,7 @@ function getRepositorySearchParts(
   }
   return {
     agentTrust: getRepositoryAgentTrustSearchEntry(),
+    browserProfile: getRepositoryBrowserProfileSearchEntry(t),
     jira,
     rules,
     displayName,
@@ -242,10 +246,11 @@ function getRepositorySearchParts(
     github,
     fork,
     projectRuntime,
+    sidebarVisibility,
     removeProject,
     sourceControlAi: isFolder ? undefined : getRepositoryGitAuthorSearchEntries(repo, t),
     mcp: isFolder ? undefined : getRepositoryMcpConfigSearchEntries(repo, t),
-    hooks: isFolder ? undefined : getRepositoryGitHooksSearchEntries(repo, t)
+    hooks: getRepositoryGitHooksSearchEntries(repo, t)
   }
 }
 
@@ -258,6 +263,7 @@ export function getRepositoryPaneSearchEntries(
   const entries = [
     getRepositoryFormatterSearchEntry(t),
     parts.agentTrust,
+    parts.browserProfile,
     parts.jira,
     parts.rules,
     parts.displayName,
@@ -274,8 +280,9 @@ export function getRepositoryPaneSearchEntries(
   }
   if (!isFolderRepo(repo)) {
     entries.push(...getRepositoryGitWorktreeSearchEntries(repo, t))
+    entries.push(getRepositoryWorkspaceCleanupSearchEntry(repo, t))
   }
-  entries.push(parts.removeProject)
+  entries.push(parts.sidebarVisibility, parts.removeProject)
   if (parts.sourceControlAi) {
     entries.push(...parts.sourceControlAi)
   }
@@ -308,9 +315,10 @@ export function getRepositoryPaneSearchMetadata(
   if (worktrees) {
     identity.push(...worktrees.identity)
   }
-  identity.push(parts.removeProject)
   return {
     identity,
+    removeProject: parts.removeProject,
+    sidebarVisibility: parts.sidebarVisibility,
     projectRuntime: parts.projectRuntime ? [parts.projectRuntime] : [],
     sparsePresets: worktrees?.sparsePresets ?? [],
     sharedPaths: worktrees?.sharedPaths ?? [],
