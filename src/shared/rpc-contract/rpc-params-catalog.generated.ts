@@ -38,8 +38,6 @@ import {
   DesktopBrowserBridgeResultChunkParams,
   DesktopBrowserBridgeResultParams
 } from '../browser/client-hosting/desktop-browser-bridge-protocol'
-import { MobileWebBundleChunkParamsSchema } from '../mobile-web-bundle/bundle-rpc-contract'
-import { MobileWebBundleLocaleCatalogParamsSchema } from '../mobile-web-bundle/locale-catalog-contract'
 import { OrcadMigrationBlobChunkRequestSchema } from '../orcad-migration/orcad-migration-blob-transfer'
 import { OrcadMigrationSnapshotChunkRequestSchema } from '../orcad-migration/orcad-migration-scrollback'
 import {
@@ -604,7 +602,8 @@ import {
   NotificationRegisterPushParams,
   NotificationReportDesktopPresenceParams,
   NotificationUnsubscribeParams,
-  NotificationsSubscribeParams
+  NotificationsSubscribeParams,
+  NotificationsShowParams,
 } from './notifications/notifications-params'
 import {
   OrcaAccountSelectOrgParams,
@@ -896,6 +895,7 @@ import { SubscribeParams } from './structured-agent-session/structured-agent-ses
 import { CancelUsageLimitContinueParams } from './structured-agent-session/usage-limit-continue-params'
 import { CreateAgentSessionParams, EnsureAgentSessionParams } from './terminal/agent-session-params'
 import { TerminalInferCodexQuestionSkip } from './terminal/terminal-codex-question-params'
+import { SuperpowersGateResolveParams, SuperpowersStoryDetailParams } from './superpowers-params'
 import { TerminalDaemonRestartSeveredParams } from './terminal/terminal-daemon-params'
 import { TerminalLimitUpdateParams } from './terminal/terminal-limit-params'
 import { TerminalAdoptOrphans } from './terminal/terminal-orphan-params'
@@ -1773,16 +1773,12 @@ export const RPC_PARAMS_BY_METHOD = {
   'mobileRelay.hosts.list': null,
   'mobileRelay.hosts.worktrees': MobileRelayHostWorktreesParamsSchema,
   'mobileRelay.projectSections': null,
-  'mobileWeb.bundle.brotliRange': MobileWebBundleChunkParamsSchema,
-  'mobileWeb.bundle.chunk': MobileWebBundleChunkParamsSchema,
-  'mobileWeb.bundle.localeCatalog': MobileWebBundleLocaleCatalogParamsSchema,
-  'mobileWeb.bundle.manifest': null,
-  'mobileWeb.bundle.range': MobileWebBundleChunkParamsSchema,
   'nativeChat.readSession': NativeChatSession,
   'nativeChat.subscribe': NativeChatSession,
   'nativeChat.unsubscribe': NativeChatUnsubscribe,
   'network.browserTunnel': BrowserNetworkTunnelAttachParams,
   'notifications.getMissedSince': NotificationGetMissedSinceParams,
+  'notifications.show': NotificationsShowParams,
   'notifications.registerPush': NotificationRegisterPushParams,
   'notifications.reportDesktopPresence': NotificationReportDesktopPresenceParams,
   'notifications.subscribe': NotificationsSubscribeParams,
@@ -2026,6 +2022,9 @@ export const RPC_PARAMS_BY_METHOD = {
   'ssh.updateTarget': SshTargetUpdate,
   'stats.summary': null,
   'status.get': StatusGetParams,
+  'superpowers.gateResolve': SuperpowersGateResolveParams,
+  'superpowers.storyDetail': SuperpowersStoryDetailParams,
+  'superpowers.storyList': null,
   'terminal.ackOutput': TerminalAckOutput,
   'terminal.adoptOrphans': TerminalAdoptOrphans,
   'terminal.agentId': TerminalAgentId,

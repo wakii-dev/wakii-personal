@@ -20,7 +20,7 @@ vi.mock('@/components/editor/autosave/editor-autosave', async (importOriginal) =
 import {
   buildEditorExternalWatchEventHandler as createExternalWatchEventHandler,
   EXTERNAL_MUTATION_DEBOUNCE_MS
-} from './editor-external-watch-event-reconciliation'
+} from '../components/editor/external-changes/watching/editor-external-watch-event-reconciliation'
 import { useAppStore } from '@/store'
 import { createTestStore } from '@/store/testing/app-store-test-fixture'
 import {

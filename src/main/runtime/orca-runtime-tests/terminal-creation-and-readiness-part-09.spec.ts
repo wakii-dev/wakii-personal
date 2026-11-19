@@ -8,7 +8,7 @@ import {
   TEST_WORKTREE_ID,
   store,
   syncSinglePty
-} from './orca-runtime-test-fixtures.spec'
+} from '../construction/test-context/orca-runtime-test-fixtures.spec'
 
 describe('WakiiRuntimeService', () => {
   it('reports a queued PTY focus as not navigated when its notifier disappears', async () => {

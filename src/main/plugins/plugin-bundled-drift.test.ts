@@ -8,8 +8,8 @@ import {
   bundledDriftedPlugins,
   bundledStableDriftedPlugins,
   resolveBundledPluginRoot
-} from './plugin-bundled-bootstrap'
-import { hashPluginTree } from './plugin-content-hash'
+} from './bootstrap/plugin-bundled-bootstrap'
+import { hashPluginTree } from './artifacts/plugin-content-hash'
 import { writePluginCurrentPointer } from './installation/plugin-current-pointer'
 import { serializePluginLockfile, type PluginLockfile } from '../../shared/plugins/installation/plugin-install-lockfile'
 import { PLUGIN_SCHEMA_NEWEST_SINCE } from '../../shared/plugins/installation/plugin-host-version'

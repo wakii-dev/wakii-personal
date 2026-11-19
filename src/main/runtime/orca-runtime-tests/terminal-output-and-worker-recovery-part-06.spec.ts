@@ -1,9 +1,9 @@
-import { makeRuntimeOrchestrationDb } from './runtime-orchestration-db.test-fixture'
-import { withDurableRuntimeStore } from './runtime-durable-store-fixture'
+import { makeRuntimeOrchestrationDb } from '../orchestration/db/runtime-orchestration-db.test-fixture'
+import { withDurableRuntimeStore } from '../construction/test-context/runtime-durable-store-fixture'
 import { describe, expect, it, vi } from 'vitest'
 import './runtime-test-module-registration.spec'
 import { OrcaRuntimeService } from '../orca-runtime'
-import { getDefaultWorkspaceSession } from '../../../shared/constants'
+import { getDefaultWorkspaceSession } from '../../../shared/orca-profiles/constants'
 import { setPlatform } from '../orca-runtime-test-mocks/setup.spec'
 import type { WorkspaceSessionState } from '../../../shared/workspace-session/workspace-session-state-types'
 import {
@@ -18,8 +18,8 @@ import {
   makeRuntimeStoreWithWorkspaceSession,
   makeWorkspaceSessionWithHeadlessTerminal,
   store
-} from './orca-runtime-test-fixtures.spec'
-import { publishLegacyWorkerReveal } from './orca-runtime-test-scenario-builders.spec'
+} from '../construction/test-context/orca-runtime-test-fixtures.spec'
+import { publishLegacyWorkerReveal } from '../construction/test-context/orca-runtime-test-scenario-builders.spec'
 
 describe('WakiiRuntimeService', () => {
   it('adopts an SSH legacy worker only after its matching relay is ready', async () => {

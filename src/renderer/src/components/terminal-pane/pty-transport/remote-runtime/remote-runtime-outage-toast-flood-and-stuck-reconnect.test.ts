@@ -20,7 +20,7 @@ import {
   encodeTerminalStreamJson,
   encodeTerminalStreamText
 } from '../../../../../../shared/terminal/stream/terminal-stream-protocol'
-import { RuntimeRpcCallQueueOverloadError } from '../../../../../../shared/runtime-rpc-call-queue'
+import { RuntimeRpcCallQueueOverloadError } from '../../../../../../shared/remote-runtime/rpc/runtime-rpc-call-queue'
 import { withRemoteRuntimeTailscaleHint } from '../../../../../../shared/remote-runtime/remote-runtime-tailscale-hint'
 import type { PtyTransportRecoveryState } from '../pty-transport-types'
 import './recovery/remote-runtime-pty-recovery-state'

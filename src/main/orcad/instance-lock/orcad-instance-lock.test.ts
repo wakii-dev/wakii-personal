@@ -86,7 +86,7 @@ afterEach(() => {
   }
 })
 
-describe('acquireWakiidInstanceLock', () => {
+describe('acquireOrcadInstanceLock', () => {
   it('keeps a live holder whose ticks match though its btime-derived start time drifted', () => {
     const root = makeRoot()
     const incarnation = { linuxStartTicks: '1234', bootId: 'boot-a' }

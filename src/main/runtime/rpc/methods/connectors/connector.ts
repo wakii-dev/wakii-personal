@@ -26,68 +26,7 @@ export function requireSeam(
 }
 
 export const CONNECTOR_METHODS = [
-  defineMethod({
-    name: 'connector.start',
-    permission: 'workspace',
-    params: ConnectorStart,
-    handler: async ({ source, externalId, deliveryId, ...input }, context) => {
-      const seam = requireSeam(context.runtime)
-      assertAgentLaunchTargetAuthorized(input.target, context)
-      return seam.start(
-        runtimeConversationHost(context.runtime),
-        { source, externalId },
-        deliveryId,
-        input
-      )
-    }
-  }),
-  defineMethod({
-    name: 'connector.send',
-    permission: 'workspace',
-    params: ConnectorSend,
-    handler: async ({ source, externalId, deliveryId, text }, context) =>
-      requireSeam(context.runtime).send(
-        runtimeConversationHost(context.runtime),
-        { source, externalId },
-        deliveryId,
-        text
-      )
-  }),
-  defineMethod({
-    name: 'connector.pendingPrompt',
-    permission: 'workspace',
-    params: ConnectorPendingPrompt,
-    handler: async ({ source, externalId }, context) => ({
-      prompt: requireSeam(context.runtime).pendingPrompt(runtimeConversationHost(context.runtime), {
-        source,
-        externalId
-      })
-    })
-  }),
-  defineMethod({
-    name: 'connector.answer',
-    permission: 'workspace',
-    params: ConnectorAnswer,
-    handler: async ({ source, externalId, promptId, optionId }, context) =>
-      requireSeam(context.runtime).answer(
-        runtimeConversationHost(context.runtime),
-        { source, externalId },
-        promptId,
-        optionId
-      )
-  }),
-  defineMethod({
-    name: 'connector.cancel',
-    permission: 'workspace',
-    params: ConnectorCancel,
-    handler: async ({ source, externalId, deliveryId }, context) =>
-      requireSeam(context.runtime).cancel(
-        runtimeConversationHost(context.runtime),
-        { source, externalId },
-        deliveryId
-      )
-  }),
-  // `wakii connector reply`: the calling pane names its cloud conversation and turn; Orca Cloud posts it.
+  // `orca bot reply`: the calling pane names its cloud conversation and turn; Orca Cloud posts it.
   defineMethod({
     name: 'connector.reply',
     permission: 'workspace',

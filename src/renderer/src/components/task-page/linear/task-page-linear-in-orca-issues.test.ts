@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   collectLinkedLinearIssueRefsFromWorktrees,
   filterLinearIssuesForInOrcaWorkspace
-} from './task-page-linear-in-orca-issues'
+} from './issues/task-page-linear-in-orca-issues'
 import type { LinearIssue } from '../../../../../shared/linear/issue-types'
 
 function issue(

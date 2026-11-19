@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { PluginBundledBootstrapResult, PluginBundledDrift } from './plugin-bundled-bootstrap'
-import { PluginBundledBootstrapCoordinator } from './plugin-bundled-bootstrap-coordinator'
+import type { PluginBundledBootstrapResult, PluginBundledDrift } from './bootstrap/plugin-bundled-bootstrap'
+import { PluginBundledBootstrapCoordinator } from './bootstrap/plugin-bundled-bootstrap-coordinator'
 
 const unchanged: PluginBundledBootstrapResult = {
   installed: [],

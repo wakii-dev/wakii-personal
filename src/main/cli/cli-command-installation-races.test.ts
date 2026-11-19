@@ -64,7 +64,7 @@ vi.mock('electron', () => ({
 }))
 
 import { CliInstaller } from './cli-installer'
-import type { CommandQuarantine } from './cli-command-filesystem-transaction'
+import type { CommandQuarantine } from './installation/cli-command-filesystem-transaction'
 
 const createdRoots: string[] = []
 

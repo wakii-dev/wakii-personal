@@ -6,9 +6,9 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GitBlameResult } from '../../../../shared/git-blame-types'
-import { buildDefaultSettings } from '../../../../shared/default-global-settings'
-import type { NotificationSettings } from '../../../../shared/notification-settings-types'
-import type { VoiceSettings } from '../../../../shared/speech-types'
+import { buildDefaultSettings } from '../../../../shared/settings/default-global-settings'
+import type { NotificationSettings } from '../../../../shared/notifications/notification-settings-types'
+import type { VoiceSettings } from '../../../../shared/speech/speech-types'
 import { clearFileBlameCacheForWorktree, useMonacoFileBlame } from './use-monaco-file-blame'
 
 const blameClient = vi.hoisted(() => ({

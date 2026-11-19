@@ -1,11 +1,11 @@
 import {
   makeRuntimeOrchestrationDb,
   dispatchContextRow
-} from './runtime-orchestration-db.test-fixture'
+} from '../orchestration/db/runtime-orchestration-db.test-fixture'
 import { describe, expect, it, vi } from 'vitest'
 import './runtime-test-module-registration.spec'
 import { OrcaRuntimeService } from '../orca-runtime'
-import { getDefaultWorkspaceSession } from '../../../shared/constants'
+import { getDefaultWorkspaceSession } from '../../../shared/orca-profiles/constants'
 import 'node:path'
 import { makePaneKey } from '../../../shared/workspace-layout/stable-pane-id'
 import 'node:fs/promises'
@@ -23,7 +23,7 @@ import {
   makeHeadlessTerminalLayout,
   makeWorkspaceSessionWithHeadlessTerminal,
   store
-} from './orca-runtime-test-fixtures.spec'
+} from '../construction/test-context/orca-runtime-test-fixtures.spec'
 import '../terminal/launch/spawned-pty-env-fixtures'
 
 describe('WakiiRuntimeService', () => {

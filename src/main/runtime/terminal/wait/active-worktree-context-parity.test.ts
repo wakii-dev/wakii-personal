@@ -21,8 +21,8 @@ vi.mock('electron', () => {
 
 import { OrcaRuntimeService } from '../../orca-runtime'
 import { setRuntimeDesktopSurface } from '../../construction/runtime-desktop-surface'
-import type { RuntimeSyncedTab } from '../../../../shared/runtime-session-contracts'
-import type { ExecutionHostId } from '../../../../shared/execution-host'
+import type { RuntimeSyncedTab } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
+import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
 import type { ProjectGroup } from '../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../shared/repository/repo-types'

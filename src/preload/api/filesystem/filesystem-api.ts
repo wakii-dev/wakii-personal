@@ -1,11 +1,11 @@
-import type { PathExistenceResult } from '../../shared/file-access/path-existence-batch'
-import type { RuntimeFileReadChunkResult } from '../../shared/file-content/runtime-file-read'
-import type { SearchOptions, SearchResult } from '../../shared/file-search/code-search-types'
-import type { PdfExportResult } from '../../shared/pdf-export-failure-copy'
-import type { DirEntry } from '../../shared/file-listing/directory-entry'
-import type { FsChangedPayload } from '../../shared/file-watch/filesystem-change-event'
-import type { MarkdownDocument } from '../../shared/file-listing/file-document'
-import type { WakiiFileOpenPayload } from '../../shared/wakii-file-open-payload'
+import type { PathExistenceResult } from '../../../shared/file-access/path-existence-batch'
+import type { RuntimeFileReadChunkResult } from '../../../shared/file-content/runtime-file-read'
+import type { SearchOptions, SearchResult } from '../../../shared/file-search/code-search-types'
+import type { PdfExportResult } from '../../../shared/document-preview/pdf-export-failure-copy'
+import type { DirEntry } from '../../../shared/file-listing/directory-entry'
+import type { FsChangedPayload } from '../../../shared/file-watch/filesystem-change-event'
+import type { MarkdownDocument } from '../../../shared/file-listing/file-document'
+import type { WakiiFileOpenPayload } from '../../../shared/wakii-file-open-payload'
 import type {
   ImportItemResult,
   ResolveDroppedPathsResult

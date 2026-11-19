@@ -3,7 +3,7 @@ import {
   getEffectiveKeybindingsForAction,
   keybindingMatchesAction
 } from '../../../shared/keybindings'
-import { installApi, installBrowserGlobals } from './web-preload-api-test-harness'
+import { installApi, installBrowserGlobals } from './testing/web-preload-api-test-harness'
 
 describe('web keybindings preload API', () => {
   beforeEach(() => {

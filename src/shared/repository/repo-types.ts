@@ -103,7 +103,9 @@ export type Repo = {
   projectGroupOrder?: number
   /** Repo-specific source-control AI overrides. Missing fields inherit global settings. */
   sourceControlAi?: RepoSourceControlAiOverrides
-  /** Path (relative to the repo root) of the per-project rules declaration sheet, e.g. `rules/projects/<project>.json`. Absent = agents fall back to the sample sheets in `rules/projects/`. */
+  /** Project override of the host's cleanup rules; absent inherits them. */
+  workspaceCleanupPolicy?: RepoWorkspaceCleanupPolicy
+  /** Path (relative to the repo root) of the per-project rules declaration sheet, e.g. `rules/projects/<project>.json`. */
   rulesDeclaration?: string
   /** Transitional source for ProjectHostSetup.setupMethod while Repo remains compatibility storage. */
   projectHostSetupMethod?: RepoProjectHostSetupMethod

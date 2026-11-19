@@ -4,7 +4,7 @@ import { OrcaRuntimeService } from '../orca-runtime'
 import { setPlatform } from '../orca-runtime-test-mocks/setup.spec'
 import * as worktreePathComparison from '../../workspaces/catalog/worktree-path-comparison-key'
 import type { WorktreeMeta } from '../../../shared/worktree/meta-types'
-import { makeWorktreeMeta, store, syncSinglePty } from './orca-runtime-test-fixtures.spec'
+import { makeWorktreeMeta, store, syncSinglePty } from '../construction/test-context/orca-runtime-test-fixtures.spec'
 
 describe('WakiiRuntimeService', () => {
   it('keeps pinned and unread worktrees when active rows fill the mobile summary limit', async () => {

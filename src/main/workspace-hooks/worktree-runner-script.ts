@@ -114,15 +114,13 @@ async function createWorktreeRunnerScript(args: {
       ? { family: 'posix', executable: 'wsl.exe' }
       : undefined
   const runnerExtension = runnerShell.family === 'cmd' ? 'cmd' : 'sh'
-  const gitRelPath = `wakii/${runnerBaseName}.${runnerExtension}`
-  // Read the link with the D1c Git router (if WSL Git made the worktree, host Git can't). A worktree
-  // inside a distro never runs synchronous Git: that would be a synchronous wsl.exe on the main thread.
-  const fromLink = isWslPath(worktreePath)
-    ? await resolveWslWorktreeGitPath(worktreePath, gitRelPath)
-    : isLocalGitRuntimeRouterInstalled()
-      ? readWorktreeGitPath(worktreePath, gitRelPath, knownWslAutomountRoots())
-      : null
-  let runnerScriptPath = fromLink ?? getGitPath(worktreePath, gitRelPath)
+  const runnerScriptPath = isFolderRepo(repo)
+    ? newFolderSetupRunnerPath(
+        worktreePath,
+        requireFolderIdentity(identity).worktreeId,
+        runnerExtension
+      )
+    : await resolveGitRunnerScriptPath(worktreePath, runnerBaseName, runnerExtension, runtimeTarget)
 
   // Write through the drive path when WSL refuses its drive mounts over UNC; launch keeps the UNC spelling.
   const runnerFsPath = windowsFsPath(runnerScriptPath)
@@ -179,7 +177,7 @@ async function resolveGitRunnerScriptPath(
 ): Promise<string> {
   const wslWorktree = isWslPath(worktreePath) || Boolean(runtimeTarget?.wslDistro)
   // Linked worktrees have .git files; resolve the per-worktree gitdir through Git.
-  const gitRelPath = `orca/${runnerBaseName}.${runnerExtension}`
+  const gitRelPath = `wakii/${runnerBaseName}.${runnerExtension}`
   // Read the link with the D1c Git router (if WSL Git made the worktree, host Git can't). A worktree
   // inside a distro never runs synchronous Git: that would be a synchronous wsl.exe on the main thread.
   const fromLink = isWslPath(worktreePath)

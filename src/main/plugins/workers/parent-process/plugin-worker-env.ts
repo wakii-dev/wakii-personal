@@ -1,10 +1,9 @@
-import { removeChromiumDisabledSessionBus } from '../../../pty/shell-startup/chromium-session-bus-env'
 
 // Allowlist worker environment to exclude shell/CI credentials from third-party code.
 
 import { existsSync } from 'node:fs'
 
-import { getBundledLauncherPath } from '../../cli/bundled-cli-launcher-path'
+import { getBundledLauncherPath } from '../../../cli/packaged-assets/bundled-cli-launcher-path'
 
 const WORKER_ENV_ALLOWLIST = [
   'PATH',

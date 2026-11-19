@@ -20,7 +20,7 @@ vi.mock('../../startup/os-opened-wakii-files', () => ({
 }))
 
 import { ipcMain } from 'electron'
-import { registerFilesystemReadHandlers } from './filesystem-read-handlers'
+import { registerFilesystemReadHandlers } from './reads/filesystem-read-handlers'
 
 type Handler = (event: unknown, args: unknown) => unknown
 

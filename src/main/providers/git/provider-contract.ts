@@ -24,16 +24,14 @@ import type {
   GitHistoryItemRef,
   GitHistoryOptions,
   GitHistoryResult
-} from '../../shared/git/history/git-history-types'
-import type { GitBlameOptions, GitBlameResult } from '../../shared/git-blame-types'
-import type { CommitMessageDraftContext } from '../../shared/source-control/ai/generation/commit-message-generation'
-import type { ConflictResolution } from '../../shared/source-control/listing/source-control-entry-actions'
-import type { GitProviderStatusOptions } from './git-provider-status-options'
-import type { BranchSwitchCreation } from '../../shared/git/branch-switch-target'
-import type { RuntimeGitLocalBranches } from '../../shared/runtime-worktree-contracts'
-import type { GitAdmissionTier } from '../git/command-runner/git-exec-options'
-
-export type { GitProviderStatusOptions } from './git-provider-status-options'
+} from '../../../shared/git/history/git-history-types'
+import type { CommitMessageDraftContext } from '../../../shared/source-control/ai/generation/commit-message-generation'
+import type { ConflictResolution } from '../../../shared/source-control/listing/source-control-entry-actions'
+import type { GitProviderStatusOptions } from './status-options'
+import type { BranchSwitchCreation } from '../../../shared/git/branch-switch-target'
+import type { RuntimeGitLocalBranches } from '../../../shared/worktree/catalog/runtime-worktree-contracts'
+import type { GitAdmissionTier } from '../../../shared/rpc-contract/source-control/git-admission-tier-params'
+import type { GitBlameResult } from '../../../shared/git/blame/git-blame-types'
 
 export type IGitProvider = {
   getStatus(worktreePath: string, options?: GitProviderStatusOptions): Promise<GitStatusResult>
@@ -45,7 +43,6 @@ export type IGitProvider = {
   checkIgnoredPaths(worktreePath: string, relativePaths: string[]): Promise<string[]>
   getHistoryRefs(worktreePath: string, query?: string): Promise<GitHistoryItemRef[]>
   getHistory(worktreePath: string, options?: GitHistoryOptions): Promise<GitHistoryResult>
-  getBlame(worktreePath: string, options: GitBlameOptions): Promise<GitBlameResult>
   commit(worktreePath: string, message: string): Promise<{ success: boolean; error?: string }>
   createBranch(
     worktreePath: string,

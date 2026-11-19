@@ -48,7 +48,7 @@ import { createDesktopPluginAppearance } from '../../plugins/appearance/desktop-
 import { bindPluginEditorTypography } from '../../plugins/appearance/plugin-editor-typography'
 import { ALL_RPC_METHODS } from '../../runtime/rpc/methods/rpc-method-registry'
 
-import type { PluginBundledBootstrapResult } from '../plugins/plugin-bundled-bootstrap'
+import type { PluginBundledBootstrapResult } from '../../plugins/bootstrap/plugin-bundled-bootstrap'
 
 const PLUGIN_AUTO_UPDATE_STARTUP_DELAY_MS = 60_000
 // Why: the official catalog fetch must not compete with first paint; opening the marketplace seeds sooner.

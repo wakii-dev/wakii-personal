@@ -5,8 +5,8 @@ import {
   insertLeafBeside,
   layoutContainsLeafId,
   removeLayoutLeaf
-} from '../../../shared/workspace-layout/terminal-pane-tree'
-import { cloneLayoutNode } from '../restoring-sessions/terminal-layout-normalization'
+} from '../../../../shared/workspace-layout/terminal-topology/terminal-pane-tree'
+import { cloneLayoutNode } from '../../restoring-sessions/terminal-layout-normalization'
 
 /** Accept a proposed tree only if it adds this leaf alone; otherwise split beside the parent or return null. */
 export function placedSplitRoot(

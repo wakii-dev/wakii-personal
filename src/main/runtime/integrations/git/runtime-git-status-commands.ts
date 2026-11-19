@@ -2,8 +2,6 @@ import type {
   GitHistoryOptions,
   GitHistoryResult
 } from '../../../../shared/git/history/git-history-types'
-import type { GitBlameOptions, GitBlameResult } from '../../../../shared/git-blame-types'
-import { getBlame as getGitBlame } from '../../../git/blame'
 import type { GitMutationInFlight } from '../../../../shared/git/commands/git-mutation-in-flight'
 import { isGitWorktreeMutationInFlight } from '../../../git/command-runner/git-worktree-mutation-state'
 import type { BranchSwitchTarget } from '../../../../shared/git/branch-switch-target'
@@ -45,24 +43,6 @@ async function resolveGatedGitTarget(
 
 export class RuntimeGitStatusCommands {
   constructor(private readonly host: RuntimeGitCommandHost) {}
-
-  // Why 'interactive': blame is user-waiting (cursor/hover-triggered), tier 0 — it must
-  // preempt background status work instead of queueing behind it.
-  async getRuntimeGitBlame(
-    worktreeSelector: string,
-    options: GitBlameOptions
-  ): Promise<GitBlameResult> {
-    const target = await this.host.resolveRuntimeGitTarget(worktreeSelector)
-    const provider = requireRuntimeGitProvider(target)
-    if (provider) {
-      return provider.getBlame(target.worktree.path, options)
-    }
-    return getGitBlame(target.worktree.path, {
-      ...options,
-      ...localGitOptionsForTarget(target),
-      admissionTier: 'interactive'
-    })
-  }
 
   async getRuntimeGitStatus(
     worktreeSelector: string,

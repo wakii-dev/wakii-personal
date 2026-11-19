@@ -2,13 +2,13 @@ import { spawn, spawnSync } from 'node:child_process'
 import { mkdtemp, readFile, stat } from 'node:fs/promises'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeSpawnDispatch } from '../../shared/__fixtures__/fake-spawned-child'
-import { resetComputerUsePermissions } from './macos-computer-use-permissions'
-import { getComputerUsePermissionStatus } from './macos-computer-use-permission-status'
-import type * as permissionStatusGateModule from './macos-computer-use-permission-status-gate'
+import { resetComputerUsePermissions } from './macos-permissions/macos-computer-use-permissions'
+import { getComputerUsePermissionStatus } from './macos-permissions/macos-computer-use-permission-status'
+import type * as permissionStatusGateModule from './macos-permissions/macos-computer-use-permission-status-gate'
 import {
   createPermissionStatusGate,
   type PermissionStatusGate
-} from './macos-computer-use-permission-status-gate'
+} from './macos-permissions/macos-computer-use-permission-status-gate'
 
 const resolveHelperAppPathMock = vi.hoisted(() => vi.fn())
 const resolveHelperExecutablePathMock = vi.hoisted(() => vi.fn())

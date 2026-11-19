@@ -314,10 +314,6 @@ function chooseAmongHosts(
   return chosen
 }
 
-function unresponsiveHostMessage(deviceName: string | null | undefined): string {
-  const desktop = deviceName ? `The Wakii desktop "${deviceName}"` : 'The paired Wakii desktop'
-  return `${desktop} didn't respond when this server asked it to host browser pages; it may be asleep or disconnected. Wake it and retry, or open a browser tab in one of this server's workspaces on the desktop you want to use.`
-}
 
 function selectPairedPageHost(
   leases: BrowserHostLeaseRegistry,

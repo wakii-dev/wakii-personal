@@ -144,6 +144,7 @@ export function createTestStore() {
           ...createPaneForegroundAgentSlice(...a),
           trustedWakiiHooks: {},
           acknowledgedAgentsByPaneKey: {},
+          trustedWakiiHooks: {},
           sshConnectionStates: new Map([
             [
               TEST_SSH_AUTHORITY.targetId,
@@ -215,60 +216,8 @@ export function createTestStore() {
             renderableTabCount: 0
           })),
           refreshGitHubForWorktreeIfStale: vi.fn()
-        trustedWakiiHooks: {},
-        sshConnectionStates: new Map([
-        repos: [],
-        projectHostSetups: [],
-        deleteProjectHostSetup: vi.fn().mockResolvedValue(null),
-        updateFolderWorkspace: vi.fn().mockResolvedValue(true),
-        updateSettings: vi.fn().mockResolvedValue(undefined),
-        openModal: vi.fn(),
-        shutdownWorktreeTerminals: vi.fn().mockResolvedValue(undefined),
-        shutdownWorktreeBrowsers: vi.fn().mockResolvedValue(undefined),
-        deleteManagedBrowserSessionProfile: vi.fn().mockResolvedValue(undefined),
-        ptyIdsByTabId: {},
-        tabsByWorktree: {},
-        tabBarOrderByWorktree: {},
-        pendingReconnectTabByWorktree: {},
-        activeTabIdByWorktree: {},
-        unifiedTabsByWorktree: {},
-        groupsByWorktree: {},
-        activeGroupIdByWorktree: {},
-        layoutByWorktree: {},
-        openFiles: [],
-        editorDrafts: {},
-        markdownViewMode: {},
-        markdownRichModeSizeOverride: {},
-        editorViewMode: {},
-        explorerDisplayRootByWorktree: {},
-        showDotfilesByWorktree: {},
-        expandedDirs: {},
-        gitStatusByWorktree: {},
-        gitStatusHeadByWorktree: {},
-        gitIgnoredPathsByWorktree: {},
-        gitConflictOperationByWorktree: {},
-        trackedConflictPathsByWorktree: {},
-        gitBranchChangesByWorktree: {},
-        gitBranchCompareSummaryByWorktree: {},
-        gitBranchCompareRequestKeyByWorktree: {},
-        gitBranchCompareRequestStatusHeadByWorktree: {},
-        activeFileIdByWorktree: {},
-        activeBrowserTabIdByWorktree: {},
-        browserTabsByWorktree: {},
-        recentlyClosedBrowserTabsByWorktree: {},
-        activeTabTypeByWorktree: {},
-        rightSidebarTab: 'explorer' as const,
-        rightSidebarTabByWorktree: {},
-        activeWorktreeId: null,
-        activeTabId: null,
-        activeFileId: null,
-        activeBrowserTabId: null,
-        activeTabType: 'terminal' as const,
-        reconcileWorktreeTabModel: vi.fn(() => ({
-        refreshGitHubForWorktreeIfStale: vi.fn()
-        }) as unknown as AppState
+                }) as unknown as AppState
     )
-
   )
 }
 

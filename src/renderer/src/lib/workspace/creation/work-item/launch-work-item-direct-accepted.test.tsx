@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { mocks, hostMocks } from './launch-work-item-direct-test-fixture'
-import { getDefaultSettings } from '../../../../../../shared/constants'
+import { getDefaultSettings } from '../../../../../../shared/orca-profiles/constants'
 import { i18n } from '@/i18n/i18n'
 import fr from '@/i18n/locales/fr.json'
 import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react'
@@ -12,12 +12,12 @@ import * as preparation from './launch-work-item-direct-route-preparation'
 import * as preflight from './launch-work-item-direct-preflight'
 import { adoptAgentSessionLaunchVerdict } from '../../../agent-session/launch/routing/agent-session-launch-plan'
 import { newAgentLaunchRequestId } from '../../../agent-session/launch/routing/agent-launch-request-id'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
 import { createUIStore } from '@/store/slices/ui/ui-slice-test-harness'
 import { readDirectSetupRequest } from './direct-work-item-setup-test-fixture'
 import { DirectWorkItemSetupDialog } from '@/components/new-workspace/DirectWorkItemSetupDialog'
 
-import { projectRelationsTableFixture } from '../../../../../../shared/github/project-relations.test-fixture'
+import { projectRelationsTableFixture } from '../../../../../../shared/github/projects/project-relations.test-fixture'
 import {
   publicRuntimeEnvironment,
   connectedRuntimeStatus
@@ -46,7 +46,7 @@ const { startFixChecksFromDialog } =
   await import('@/components/pull-request-page/checks/fix-launch')
 const { launchWorkItemDirect } = await import('./launch-work-item-direct')
 const { useProjectRowActions } = await import('@/components/github-project/useProjectRowActions')
-const { __resetTrustPromptChainForTests } = await import('../../../ensure-hooks-confirmed')
+const { __resetTrustPromptChainForTests } = await import('../../../../runtime/repo-hooks/ensure-hooks-confirmed.ts')
 
 const structured = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/agent-session/structured-agent-session-provisional-tab', () => ({

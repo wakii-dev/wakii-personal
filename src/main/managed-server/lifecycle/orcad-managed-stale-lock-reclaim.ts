@@ -63,10 +63,47 @@ export async function runManagedOrcadStaleLockReclaim(
   selector: string,
   request: OrcadManagedStaleLockReclaimRequest
 ): Promise<OrcadManagedStaleLockReclaimResult> {
-  return withManagedOrcadLifecycle(userDataPath, selector, async ({ environment, deployment }) => {
-    const context = await resolveLinkedOrcadContext(environment, deployment)
-    if (context.host.os !== 'linux') {
-      return unsupported('This host’s Wakii server has no stale-lock recovery.')
+  return await withManagedOrcadLifecycle(
+    userDataPath,
+    selector,
+    async ({ environment, deployment }) => {
+      const context = await resolveLinkedOrcadContext(environment, deployment)
+      if (context.host.os !== 'linux') {
+        return unsupported('This host’s Wakii server has no stale-lock recovery.')
+      }
+      const slot = managedOrcadSlot(context, deployment.remotePort)
+      // Serialize reclamation with launch so wake cannot race lock removal.
+      const ran = await withOrcadActivationLock(
+        slot,
+        () => runOnActiveSlot(slot, request),
+        (): SlotReclaim => ({
+          status: 'busy',
+          message: 'An update, rollback or recovery holds this host; try again when it finishes.'
+        })
+      )
+      if (ran.status === 'unsupported') {
+        const lockPath = joinRemotePath(slot.host, slot.userDataDir, ORCAD_LOCK_FILE_NAME)
+        return { status: 'unsupported', message: ran.message, lockPath }
+      }
+      if (ran.status === 'unpinned') {
+        return { status: 'unsupported', message: ran.message, reclaimWithoutPin: true }
+      }
+      if (ran.status !== 'answered') {
+        return { status: ran.status, message: ran.message }
+      }
+      const { answer } = ran
+      if (answer.status !== 'reclaimed') {
+        return { ...answer, status: answer.status }
+      }
+      const reclaimed = {
+        status: 'reclaimed',
+        environmentId: environment.id,
+        message: answer.message,
+        lockPath: answer.lockPath,
+        ...(answer.evidence ? { evidence: answer.evidence } : {})
+      } as const
+      const notRestarted = await restartAfterReclaim(userDataPath, environment.id, slot)
+      return notRestarted ? { ...reclaimed, notRestarted } : reclaimed
     }
   )
 }
@@ -82,13 +119,13 @@ async function restartAfterReclaim(
     if (wake.outcome !== 'started' && wake.outcome !== 'serving') {
       return wake.outcome === 'recovery-refused'
         ? wake.reason
-        : `The lock was cleared, but this host’s Wakii server did not start (${wake.outcome}); reconnect to start it.`
+        : `The lock was cleared, but this host’s Orca server did not start (${wake.outcome}); reconnect to start it.`
     }
     await followLaunchedServerPort(userDataPath, environmentId)
     return null
   } catch (error) {
     // Still return a result so callers can reconnect and clear stale notes.
-    return `The lock was cleared, but this host’s Wakii server did not start: ${errorMessage(error)}`
+    return `The lock was cleared, but this host’s Orca server did not start: ${errorMessage(error)}`
   }
 }
 
@@ -99,7 +136,7 @@ async function runOnActiveSlot(
   // Another client may change the active slot while this one waits for the lock.
   const active = (await readOrcadActivationRecord(slot)).active
   if (!active) {
-    return { status: 'unsupported', message: 'This host has no activated Wakii server.' }
+    return { status: 'unsupported', message: 'This host has no activated Orca server.' }
   }
   const slotDir = orcadSlotDir(slot, active)
   const entry = joinRemotePath(slot.host, slotDir, ORCAD_LAUNCHER_FILENAME)
@@ -127,12 +164,12 @@ async function runOnActiveSlot(
   }
   const lines = output.split('\n').map((line) => line.trim())
   if (lines.includes(RECLAIM_UNSUPPORTED_SENTINEL)) {
-    return unsupported('This host’s Wakii server predates the stale-lock recovery.')
+    return unsupported('This host’s Orca server predates the stale-lock recovery.')
   }
   if (lines.includes(RECLAIM_UNPINNED_SENTINEL)) {
     return {
       status: 'unpinned',
-      message: 'This host’s Wakii server is too old for Wakii to clear the lock from here.'
+      message: 'This host’s Orca server is too old for Orca to clear the lock from here.'
     }
   }
   const answer = parseReclaimAnswer(output)
@@ -140,8 +177,7 @@ async function runOnActiveSlot(
     ? { status: 'answered', answer }
     : {
         status: 'no-answer',
-        message:
-          'This host’s Wakii server gave no answer Wakii understands to the stale-lock check.'
+        message: 'This host’s Orca server gave no answer Orca understands to the stale-lock check.'
       }
 }
 

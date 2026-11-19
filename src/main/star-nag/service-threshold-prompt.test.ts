@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { STAR_NAG_INITIAL_THRESHOLD } from '../../shared/constants'
+import { STAR_NAG_INITIAL_THRESHOLD } from '../../shared/orca-profiles/constants'
 import {
   createHarness,
   createIpcHandlerLookup,

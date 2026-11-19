@@ -3,7 +3,7 @@ import {
   persistEmittedSetupGuideStepId,
   readEmittedSetupGuideStepIds,
   trackTerminalPaneSplit
-} from './feature-education-telemetry'
+} from '../diagnostics/telemetry/feature-education-telemetry'
 
 const trackMock = vi.hoisted(() => vi.fn())
 

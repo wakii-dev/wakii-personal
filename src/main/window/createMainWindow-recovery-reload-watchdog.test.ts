@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type * as DurableCrashBreadcrumbModule from '../crash-reporting/durable-crash-breadcrumb'
+import type * as DurableCrashBreadcrumbModule from '../crash-reporting/breadcrumbs/durable-crash-breadcrumb'
 
 const { recordDurableCrashBreadcrumbMock } = vi.hoisted(() => ({
   recordDurableCrashBreadcrumbMock: vi.fn()
@@ -39,7 +39,7 @@ import {
 import {
   RENDERER_RECOVERY_DEV_LOAD_TIMEOUT_MS,
   RENDERER_RECOVERY_LOAD_TIMEOUT_MS
-} from './renderer-recovery-reload-watchdog'
+} from './renderer-recovery/renderer-recovery-reload-watchdog'
 
 const DOCUMENT_URL = 'file:///opt/orca/renderer/index.html'
 // Use an install file URL the current crash-report path redactor cannot remove.

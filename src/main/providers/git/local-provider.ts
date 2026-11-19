@@ -1,14 +1,16 @@
-import { createBranch } from '../git/create-branch'
-import { applyCommit, recoverSequencer } from '../git/commit-actions'
-import { gitSyncForkDefaultBranch } from '../git/fork-sync'
-import type { GitRuntimeOptions } from '../git/git-runtime-options'
-import { checkIgnoredPaths } from '../git/source-control/check-ignored-paths'
-import { checkoutBranch, listLocalBranches } from '../git/checkout'
-import { getHistory, getHistoryRefs } from '../git/history'
-import { getBlame } from '../git/blame'
-import { gitFastForward, gitFetch, gitPull, gitPullRebaseFromBase, gitPush } from '../git/remote'
-import { getRemoteCommitUrl, getRemoteFileUrl, isGitRepo } from '../git/repo'
-import { awaitWindowsHostGitEnvironmentReady, gitExecFileAsync } from '../git/runner'
+import { createBranch } from '../../git/worktrees/checkout/create-branch'
+import { applyCommit, recoverSequencer } from '../../git/worktrees/checkout/commit-actions'
+import { gitSyncForkDefaultBranch } from '../../git/remotes/fork-sync'
+import type { GitRuntimeOptions } from '../../git/command-runner/git-runtime-options'
+import { checkIgnoredPaths } from '../../git/source-control/ignores/check-ignored-paths'
+import { checkoutBranch, listLocalBranches } from '../../git/worktrees/checkout/checkout'
+import { getHistory, getHistoryRefs } from '../../git/source-control/history'
+import { gitFastForward, gitFetch, gitPull, gitPush } from '../../git/remotes/remote'
+import { gitPullRebaseFromBase } from '../../git/remotes/remote-rebase'
+import { getRemoteCommitUrl, getRemoteFileUrl } from '../../git/remotes/repo-remote-queries'
+import { isGitRepo } from '../../git/repositories/discovery/repo-detection'
+import { awaitWindowsHostGitEnvironmentReady } from '../../git/command-runner/host-routing/windows-host-git-environment'
+import { gitExecFileAsync } from '../../git/command-runner/git-exec-file'
 import {
   abortMerge,
   abortRebase,
@@ -81,8 +83,6 @@ export function createLocalGitProvider(options: LocalGitProviderOptions = {}): L
     getHistoryRefs: (worktreePath, query) => getHistoryRefs(worktreePath, query, interactive),
     getHistory: (worktreePath, historyOptions = {}) =>
       getHistory(worktreePath, { ...historyOptions, ...interactive }),
-    getBlame: (worktreePath, blameOptions) =>
-      getBlame(worktreePath, { ...blameOptions, ...interactive }),
     commit: (worktreePath, message) => commitChanges(worktreePath, message, interactive),
     createBranch: (worktreePath, name, startPoint) =>
       createBranch(worktreePath, name, startPoint, interactive),

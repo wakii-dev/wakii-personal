@@ -64,55 +64,19 @@ export function TerminalCursorAppearanceSection({
         />
       </SearchableSetting>
 
-      <div className="ml-4 divide-y divide-border/40">
-        <SearchableSetting
-          title={t('auto.components.settings.TerminalAppearanceSection.4adb9364f4', 'Cursor shape')}
-          description={t(
-            'auto.components.settings.TerminalAppearanceSection.d455f2ef4f',
-            'Default cursor appearance for Wakii terminal panes.'
-          )}
-          keywords={['terminal', 'cursor', 'bar', 'block', 'underline']}
-        >
-          <SettingsRow
-            label={t(
-              'auto.components.settings.TerminalAppearanceSection.4adb9364f4',
-              'Cursor shape'
-            )}
-            control={
-              <SettingsSegmentedControl
-                ariaLabel={t(
-                  'auto.components.settings.TerminalAppearanceSection.4adb9364f4',
-                  'Cursor shape'
-                )}
-                value={settings.terminalCursorStyle}
-                onChange={(option) => updateSettings({ terminalCursorStyle: option })}
-                options={[
-                  {
-                    value: 'bar',
-                    label: t('auto.components.settings.TerminalAppearanceSection.e070e8aeba', 'Bar')
-                  },
-                  {
-                    value: 'block',
-                    label: t(
-                      'auto.components.settings.TerminalAppearanceSection.52854a5608',
-                      'Block'
-                    )
-                  },
-                  {
-                    value: 'underline',
-                    label: t(
-                      'auto.components.settings.TerminalAppearanceSection.2e5aec3cf6',
-                      'Underline'
-                    )
-                  }
-                ]}
-              />
-            }
-          />
-        </SearchableSetting>
-
-        <SearchableSetting
-          title={t(
+      <SearchableSetting
+        title={t(
+          'auto.components.settings.TerminalAppearanceSection.74736cc9b1',
+          'Blinking Cursor'
+        )}
+        description={t(
+          'auto.components.settings.TerminalAppearanceSection.2de6b5a699',
+          'Uses the blinking variant of the selected cursor shape.'
+        )}
+        keywords={['terminal', 'cursor', 'blink']}
+      >
+        <SettingsSwitchRow
+          label={t(
             'auto.components.settings.TerminalAppearanceSection.74736cc9b1',
             'Blinking Cursor'
           )}

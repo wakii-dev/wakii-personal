@@ -31,61 +31,19 @@ import {
 import {
   agentSessionStoreRowChanges,
   type AgentSessionStoreRowWrites
-} from './agent-session-store-draft'
-import { changesAgentSenderIdentity } from './agent-session-sender-identity-revision'
-
-// Commit validated draft rows atomically before publication; failures discard the draft.
-// The promise queue preserves FIFO and defers BEGIN beyond the caller's open journal transaction.
-
-// Identity-based diffs miss in-place edits; freeze rows in dev/tests to catch them.
-const FREEZE_ROWS = process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test'
-
-function deepFreeze(value: unknown): void {
-  if (typeof value !== 'object' || value === null || Object.isFrozen(value)) {
-    return
-  }
-  Object.freeze(value)
-  for (const child of Object.values(value)) {
-    deepFreeze(child)
-  }
-}
-
-function freezeRows(
-  state: AgentSessionStoreState,
-  writes: AgentSessionStoreRowWrites | null
-): void {
-  if (!FREEZE_ROWS) {
-    return
-  }
-  const records = writes ? writes.records.upsert.map(([key]) => key) : state.records.keys()
-  for (const sessionId of records) {
-    deepFreeze(state.records.get(sessionId))
-  }
-  const operations = writes ? writes.operations.upsert.map(([key]) => key) : state.operations.keys()
-  for (const key of operations) {
-    deepFreeze(state.operations.get(key))
-  }
-  if (!writes || writes.retiredClaimKeys) {
-    state.retiredClaimKeys.forEach(deepFreeze)
-  }
-}
-
-function readOnlyStoreRefusal(): Error {
-  return journalOpenRefusalError(
-    new AgentSessionJournalError(
-      'journal_read_only',
-      'the chat records were saved by a newer Wakii; this host reads them and never writes'
-    )
-  )
-}
-
-type StagedStoreTransaction<T> = {
-  result: T
-  draft: AgentSessionStoreState
-  writes: AgentSessionStoreRowWrites | null
-  /** Publish only after row commit. */
-  adopt: () => void
-}
+} from '../../../native-chat/agent-session-journal/journal-writer-store-row-changes'
+import type { AgentSessionStoreMutation } from './agent-session-store-mutation'
+import type {
+  AgentSessionRecordCommand,
+  AgentSessionRecordCommandResult
+} from './agent-session-record-command'
+import {
+  adoptAgentSessionStoreCachePatch,
+  copyAgentSessionStoreCache,
+  prepareAgentSessionStoreCachePatch,
+  agentSessionStoreCacheChanges,
+  notifyAgentSessionStoreCacheChanges
+} from './agent-session-store-cache'
 
 export class AgentSessionStoreTransactions {
   private queue: Promise<unknown> = Promise.resolve()

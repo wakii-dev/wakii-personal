@@ -11,7 +11,6 @@ export class RuntimeGitCommands {
   readonly checkRuntimeGitIgnoredPaths: RuntimeGitStatusCommands['checkRuntimeGitIgnoredPaths']
   readonly getRuntimeGitRefs: RuntimeGitStatusCommands['getRuntimeGitRefs']
   readonly getRuntimeGitHistory: RuntimeGitStatusCommands['getRuntimeGitHistory']
-  readonly getRuntimeGitBlame: RuntimeGitStatusCommands['getRuntimeGitBlame']
   readonly getRuntimeGitConflictOperation: RuntimeGitStatusCommands['getRuntimeGitConflictOperation']
   readonly getRuntimeGitMutationInFlight: RuntimeGitStatusCommands['getRuntimeGitMutationInFlight']
   readonly readRuntimeWorktreeAtRiskLocalFiles: RuntimeGitStatusCommands['readRuntimeWorktreeAtRiskLocalFiles']
@@ -67,7 +66,6 @@ export class RuntimeGitCommands {
     this.checkRuntimeGitIgnoredPaths = status.checkRuntimeGitIgnoredPaths.bind(status)
     this.getRuntimeGitRefs = status.getRuntimeGitRefs.bind(status)
     this.getRuntimeGitHistory = status.getRuntimeGitHistory.bind(status)
-    this.getRuntimeGitBlame = status.getRuntimeGitBlame.bind(status)
     this.getRuntimeGitConflictOperation = status.getRuntimeGitConflictOperation.bind(status)
     this.getRuntimeGitMutationInFlight = status.getRuntimeGitMutationInFlight.bind(status)
     this.readRuntimeWorktreeAtRiskLocalFiles =

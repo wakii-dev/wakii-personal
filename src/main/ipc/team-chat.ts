@@ -2,8 +2,8 @@
 // Handlers write the same plugin storage slots panel.html polls, so the
 // renderer can move to IPC without waiting for the plugin retirement (SF-5).
 import { BrowserWindow, ipcMain } from 'electron'
-import { getPluginsDataDir } from '../plugins/plugin-discovery'
-import { PluginKvStore } from '../plugins/plugin-storage-store'
+import { getPluginsDataDir } from '../plugins/discovery/plugin-discovery'
+import { PluginKvStore } from '../plugins/storage/plugin-storage-store'
 import {
   getBuiltinAutonomySettings,
   setBuiltinAutonomySettings

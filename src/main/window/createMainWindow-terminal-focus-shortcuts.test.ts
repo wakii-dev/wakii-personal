@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { VoiceSettings } from '../../shared/speech-types'
-import { dictationShortcutModeSettings } from '../../shared/dictation-shortcut-mode'
+import type { VoiceSettings } from '../../shared/speech/speech-types'
+import { dictationShortcutModeSettings } from '../../shared/speech/dictation/dictation-shortcut-mode'
 
 vi.mock('electron', async () =>
   (await import('./createMainWindow-test-harness')).electronModuleMock()
@@ -18,7 +18,7 @@ vi.mock('../browser/guest-lifecycle/manager/browser-manager', async () =>
 import { createMainWindow } from './createMainWindow'
 import { browserManager } from '../browser/guest-lifecycle/manager/browser-manager'
 import { ipcMain } from 'electron'
-import { resetExpectedTeardownStateForTest } from '../crash-reporting/expected-teardown-state'
+import { resetExpectedTeardownStateForTest } from '../crash-reporting/process-exits/expected-teardown-state'
 import { browserWindowMock, resetMainWindowMocks } from './createMainWindow-test-harness'
 
 describe('createMainWindow', () => {

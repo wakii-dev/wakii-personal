@@ -6,8 +6,8 @@ import {
   PLUGIN_WORKSPACE_TERMINAL_LIMIT
 } from '../../shared/plugins/plugin-host-api'
 import type { PluginHostServices } from './plugin-host-methods'
-import { PluginSecretsStore } from './plugin-secrets-store'
-import { PluginKvStore } from './plugin-storage-store'
+import { PluginSecretsStore } from './storage/plugin-secrets-store'
+import { PluginKvStore } from './storage/plugin-storage-store'
 import type { PluginJsonValue } from '../../shared/plugins/workers/plugin-host-api'
 import type { TerminalInputKind } from '../../shared/terminal/input/terminal-input-kind'
 import type { RuntimeAgentPromptWriteOptions } from '../runtime/terminal/input/agent-prompt-write-options'

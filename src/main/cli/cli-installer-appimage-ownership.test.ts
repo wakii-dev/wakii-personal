@@ -13,8 +13,8 @@ import {
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { CliInstallStatus } from '../../shared/cli-install-types'
-import { resolveAppImageExtractedRoot, type AppImageExtractedRoot } from './appimage-extracted-root'
+import type { CliInstallStatus } from '../../shared/cli/cli-install-types'
+import { resolveAppImageExtractedRoot, type AppImageExtractedRoot } from './appimage/appimage-extracted-root'
 
 vi.mock('electron', () => ({
   app: {

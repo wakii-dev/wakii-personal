@@ -3,17 +3,17 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { MacServeStartupAbortError, serveSignalExitError } from './serve-signal-exit-diagnostic'
+import { MacServeStartupAbortError, serveSignalExitError } from './serve/startup/serve-signal-exit-diagnostic'
 import {
   SERVE_CHILD_FORCE_KILL_GRACE_MS,
   SERVE_CHILD_FORCE_KILL_SCHEDULING_MARGIN_MS,
   superviseForegroundServe
-} from './serve-update-supervisor'
-import { RuntimeClientError } from './types'
+} from './serve/updates/serve-update-supervisor'
+import { RuntimeClientError } from './connection/types'
 import {
   QUIT_RENDERER_ACK_TIMEOUT_MS,
   WILL_QUIT_TEARDOWN_DEADLINE_MS
-} from '../../shared/quit-teardown-deadline'
+} from '../../shared/app-lifecycle/shutdown/quit-teardown-deadline'
 
 class FakeChildProcess extends EventEmitter {
   kill = vi.fn()

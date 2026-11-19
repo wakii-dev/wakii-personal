@@ -89,7 +89,7 @@ describe('orca-plugin-frame source modules', () => {
     expect(response.headers.get('Content-Type')).toBe('text/javascript; charset=utf-8')
     const code = await response.text()
     expect(code).toContain('from "orca/jsx-runtime"')
-    expect(code).toContain("from './label.ts'")
+    expect(code).toContain("from './label'")
     expect(code).toContain('sourceMappingURL=data:application/json')
   })
 

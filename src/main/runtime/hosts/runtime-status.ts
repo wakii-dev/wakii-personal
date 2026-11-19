@@ -46,7 +46,7 @@ import {
   TERMINAL_PERSISTENCE_DEGRADATION_CAPABILITY,
   TERMINAL_PERSISTENCE_UNAVAILABLE_CODE,
   TERMINAL_PERSISTENCE_UNAVAILABLE_MESSAGE
-} from '../../../shared/runtime-capability-degradation'
+} from '../../../shared/remote-runtime/protocol/runtime-capability-degradation'
 import { runtimeTerminalDegradation } from '../terminal/launch/native-terminal-availability'
 import { isWindowsProcessStartTimeAvailable } from '../../windows/windows-process-table'
 import { WORKTREE_CREATE_RESULT_TTL_MS } from '../workspaces/creation/worktree-create-idempotency'

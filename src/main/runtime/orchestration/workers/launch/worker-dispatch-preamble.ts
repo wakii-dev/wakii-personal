@@ -104,18 +104,7 @@ Do only this task, yourself: no subagents or helper workers unless the task asks
 === CLI COMMANDS ===
 
 \`\`\`sh
-${
-  params.unreadMail
-    ? chat
-      ? `  # Messages for this task arrive next, one at a time.
-
-`
-      : `  # Messages for this task are waiting; read them:
-  ${cli} orchestration check --terminal ${params.workerHandle}
-
-`
-    : ''
-}  # Ask the coordinator, then end your turn; Wakii wakes you with the answer.
+${checkLines({ chat, unreadMail: params.unreadMail, cli, workerHandle: params.workerHandle })}  # Ask the coordinator, then end your turn; Wakii wakes you with the answer.
   # Never use a local question prompt such as AskUserQuestion; the
   # coordinator cannot see or answer it.
   ${cli} orchestration ask --from ${params.workerHandle} --question "<your question>"

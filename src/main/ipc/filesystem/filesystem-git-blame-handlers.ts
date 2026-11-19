@@ -2,10 +2,10 @@ import { ipcMain } from 'electron'
 import type { GitBlameOptions, GitBlameResult } from '../../../shared/git-blame-types'
 import { getBlame } from '../../git/blame'
 import { requireReachableGitRoute } from '../../providers/execution-host-provider-dispatch'
-import { getConnectionExecutionHostId } from '../../../shared/execution-host'
+import { getConnectionExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { resolveRegisteredWorktreePath } from '../worktrees/removal/registered-worktree-roots-cache'
-import { validateGitRelativeFilePath } from './access/filesystem-path-containment'
-import { getLocalGitOptionsForRegisteredWorktree } from '../local-worktree-runtime-options'
+import { validateGitRelativeFilePath } from '../../filesystem/local-file-io/filesystem-path-containment'
+import { getLocalGitOptionsForRegisteredWorktree } from '../worktrees/local-worktree-runtime-options'
 import type { FilesystemHandlerContext } from './filesystem-handler-context'
 
 export function registerFilesystemGitBlameHandlers(context: FilesystemHandlerContext): void {

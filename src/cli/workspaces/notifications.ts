@@ -1,4 +1,4 @@
-import type { CommandHandler } from '../dispatch'
+import type { CommandHandler } from '../dispatch/dispatch'
 import { RuntimeClientError } from '../runtime-client'
 
 function stringFlag(flags: Map<string, string | boolean>, name: string): string | undefined {

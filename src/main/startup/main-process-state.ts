@@ -38,8 +38,9 @@ import type { createWindowsShellPathHydration } from './shell-environment/window
 import type { ServeOptions } from './serve-launch/serve-options'
 import type { HangDetectionMarker } from '../hang-watchdog/hang-detection-marker'
 import { ServeReadinessPublisher } from '../server/serve-readiness'
-import { PluginInstallLinkState, SkillShareDeepLinkState } from './skill-share-deep-link-state'
-import { OsOpenedDocumentState } from './os-opened-documents'
+import { DeepLinkState } from './deep-link-state'
+import { PluginInstallLinkState } from './open-routing/skill-share-deep-link-state'
+import { OsOpenedDocumentState } from './open-routing/os-opened-documents'
 import { OsOpenedWakiiFileState } from './os-opened-wakii-files'
 import {
   DEFAULT_GPU_CRASH_FALLBACK_THRESHOLD,
@@ -144,14 +145,14 @@ export const mainProcessState = {
   pluginInstallLinks: new PluginInstallLinkState(),
   // Buffer OS Open With before any renderer listener exists.
   osOpenedDocuments: new OsOpenedDocumentState(),
-  // Window existence does not prove listener readiness; only the renderer pull does, otherwise pushes silently vanish.
-  osDocumentOpenListenerReady: false,
   // Why: same as the document buffer, for double-clicked .wakii story files.
   osOpenedWakiiFiles: new OsOpenedWakiiFileState(),
   // Why: same latch contract as documents, for the ui:openWakiiFile listener.
   wakiiFileOpenListenerReady: false,
   // .wakii must not re-deliver; a changed one must. Keyed by path, valued by content hash.
   wakiiDeliveredFileHashes: new Map<string, string>(),
+  // Window existence does not prove listener readiness; only the renderer pull does, otherwise pushes silently vanish.
+  osDocumentOpenListenerReady: false,
   firstWindowStartupServicesReady: Promise.resolve(),
   // Publish proxy readiness for fetchers; window creation can proceed behind the request guard.
   initialProxyApplicationReady: Promise.resolve(),

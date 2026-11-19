@@ -3,10 +3,10 @@ import {
   createPluginAgentStatusForwarder,
   pluginRuntimeDelegate,
   watchPluginWorkspaceContext
-} from './plugin-runtime-binding'
+} from './runtime/plugin-runtime-binding'
 import { projectPluginWorkspaceAgents } from './workers/plugin-workspace-projection'
 import { PluginPanelBridge } from './panels/plugin-panel-bridge'
-import type { ValidDiscoveredPlugin } from './plugin-discovery'
+import type { ValidDiscoveredPlugin } from './discovery/plugin-discovery'
 
 const LEAF = '11111111-1111-4111-8111-111111111111'
 

@@ -4,7 +4,7 @@ import { OrcaRuntimeService } from '../orca-runtime'
 import '../orca-runtime-test-mocks/setup.spec'
 import '../rpc/dispatcher'
 import '../rpc/methods/terminal/terminal'
-import { store, syncSinglePty } from './orca-runtime-test-fixtures.spec'
+import { store, syncSinglePty } from '../construction/test-context/orca-runtime-test-fixtures.spec'
 
 describe('WakiiRuntimeService', () => {
   it('rejects a provider visible frame after live non-mode-switch output advances', async () => {

@@ -1,10 +1,10 @@
 import type { AppState } from '@/store/types'
-import type { ExecutionHostId } from '../../../shared/execution-host'
+import type { ExecutionHostId } from '../../../shared/execution-host/execution-host'
 import type { SetupDecision } from '../../../shared/worktree/create-types'
-import type { ApprovedSetupHashes } from '../../../shared/worktree/approved-setup-hashes'
-import { approvedOrcaHookContentHashes } from '../../../shared/orca-hook-trust-entries'
-import { ensureHooksApproved } from './ensure-hooks-confirmed'
-import { settleComposerSubmit } from './composer-submit-cancellation'
+import type { ApprovedSetupHashes } from '../../../shared/worktree/creation/approved-setup-hashes'
+import { approvedOrcaHookContentHashes } from '../../../shared/workspace-setup/hooks/orca-hook-trust-entries'
+import { ensureHooksApproved } from '../runtime/repo-hooks/ensure-hooks-confirmed'
+import { settleComposerSubmit } from './workspace/creation/composer-submit-cancellation'
 
 export async function confirmWorkspaceSetupDecision<T extends SetupDecision | undefined>(
   stateOrGetter: AppState | (() => AppState),

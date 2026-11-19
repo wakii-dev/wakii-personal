@@ -2,15 +2,15 @@
 
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ManagedSkillInstall } from '../../../../shared/skill-install-contract'
+import type { ManagedSkillInstall } from '../../../../shared/skills/installation/skill-install-contract'
 import type {
   SkillCloudPackageDetails,
   SkillCloudVersion
-} from '../../../../shared/skill-cloud-contract'
+} from '../../../../shared/skills/sharing/skill-cloud-contract'
 import { useAppStore } from '@/store'
 import { INSTALLED_AGENT_SKILLS_CHANGED_EVENT } from '@/hooks/installed-agent-skills-change-event'
 
-import { SkillInstallManagementDialog } from './SkillInstallManagementDialog'
+import { SkillInstallManagementDialog } from './installation/SkillInstallManagementDialog.tsx'
 
 const DIGEST = 'a'.repeat(64)
 const ARCHIVE_SHA = 'b'.repeat(64)

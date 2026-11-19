@@ -2,8 +2,8 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setAppEnvironment } from '../../shared/app-environment'
-import type { NotificationSettings } from '../../shared/notification-settings-types'
+import { setAppEnvironment } from '../../shared/app-lifecycle/app-environment'
+import type { NotificationSettings } from '../../shared/notifications/notification-settings-types'
 import { BrowserWindow } from 'electron'
 import {
   setNotificationSettingsSupplier,

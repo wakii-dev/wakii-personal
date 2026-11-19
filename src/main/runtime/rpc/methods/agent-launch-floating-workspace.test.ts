@@ -1,6 +1,6 @@
 import { homedir } from 'node:os'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../shared/constants'
+import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../shared/orca-profiles/constants'
 import { OrcaRuntimeService } from '../../orca-runtime'
 import type { ResolvedWorktree } from '../../workspaces/catalog/runtime-worktree-path-identity'
 import { AGENT_LAUNCH_METHODS } from './agent-launch/agent-launch'

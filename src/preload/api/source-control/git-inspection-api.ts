@@ -17,8 +17,7 @@ import type {
   GitHistoryItemRef,
   GitHistoryOptions,
   GitHistoryResult
-} from '../../shared/git/history/git-history-types'
-import type { GitBlameOptions, GitBlameResult } from '../../shared/git-blame-types'
+} from '../../../shared/git/history/git-history-types'
 import type {
   CommitMessageAgentCapability,
   CommitMessageModelCapability
@@ -79,16 +78,6 @@ export type GitInspectionApi = {
       wakeWslDistro?: boolean
     } & GitHistoryOptions
   ) => Promise<GitHistoryResult>
-  /** Why optional: browser/web runtimes without the blame surface omit it; clients degrade silently. */
-  blame?: (
-    args: { worktreePath: string; connectionId?: string } & GitBlameOptions
-  ) => Promise<GitBlameResult>
-  /** Why optional: browser/web runtimes without the git-read IPC surface omit it; clients degrade to headline-only. */
-  commitMessageBody?: (args: {
-    worktreePath: string
-    connectionId?: string
-    sha: string
-  }) => Promise<string>
   conflictOperation: (args: {
     worktreePath: string
     connectionId?: string

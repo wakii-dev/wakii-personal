@@ -6,7 +6,6 @@ type RuntimeGitCommandName =
   | 'checkRuntimeGitIgnoredPaths'
   | 'getRuntimeGitRefs'
   | 'getRuntimeGitHistory'
-  | 'getRuntimeGitBlame'
   | 'getRuntimeGitConflictOperation'
   | 'getRuntimeGitMutationInFlight'
   | 'readRuntimeWorktreeAtRiskLocalFiles'
@@ -62,7 +61,6 @@ export function installRuntimeGitCommandSurface(
     checkRuntimeGitIgnoredPaths: commands.checkRuntimeGitIgnoredPaths.bind(commands),
     getRuntimeGitRefs: commands.getRuntimeGitRefs.bind(commands),
     getRuntimeGitHistory: commands.getRuntimeGitHistory.bind(commands),
-    getRuntimeGitBlame: commands.getRuntimeGitBlame.bind(commands),
     getRuntimeGitConflictOperation: commands.getRuntimeGitConflictOperation.bind(commands),
     getRuntimeGitMutationInFlight: commands.getRuntimeGitMutationInFlight.bind(commands),
     readRuntimeWorktreeAtRiskLocalFiles:

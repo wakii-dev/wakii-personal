@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../../shared/constants'
+import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../../shared/orca-profiles/constants'
 import type { WakiiFileOpenPayload } from '../../../../../../shared/wakii-file-open-payload'
 import type { EditorFilesSlice } from '../types/editor-files-slice'
 import type { EditorGet, EditorSet } from '../types/editor-set-get'

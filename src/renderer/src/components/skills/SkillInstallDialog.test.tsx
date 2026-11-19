@@ -3,10 +3,10 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { SkillCloudVersion } from '../../../../shared/skill-cloud-contract'
-import type { SkillInstallProgress } from '../../../../shared/skill-sharing-contract'
+import type { SkillCloudVersion } from '../../../../shared/skills/sharing/skill-cloud-contract'
+import type { SkillInstallProgress } from '../../../../shared/skills/sharing/skill-sharing-contract'
 import { useAppStore } from '@/store'
-import { SkillInstallDialog } from './SkillInstallDialog'
+import { SkillInstallDialog } from './installation/SkillInstallDialog.tsx'
 
 const DIGEST = 'a'.repeat(64)
 const ARCHIVE_SHA = 'b'.repeat(64)

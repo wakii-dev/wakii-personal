@@ -11,7 +11,7 @@ import { createUIStore } from '@/store/slices/ui/ui-slice-test-harness'
 
 vi.doUnmock('@/lib/ensure-hooks-confirmed')
 const { launchWorkItemDirect } = await import('./launch-work-item-direct')
-const { __resetTrustPromptChainForTests } = await import('../../../ensure-hooks-confirmed')
+const { __resetTrustPromptChainForTests } = await import('../../../../runtime/repo-hooks/ensure-hooks-confirmed.ts')
 const { DirectWorkItemSetupDialog } =
   await import('@/components/new-workspace/DirectWorkItemSetupDialog')
 

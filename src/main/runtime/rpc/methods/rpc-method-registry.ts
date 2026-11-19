@@ -256,6 +256,11 @@ const SERVICE_RPC_METHODS = [
   ...SUPERPOWERS_GATE_RESOLVE_METHODS
 ] as const
 
+type ConcatMethods<A extends readonly unknown[], B extends readonly unknown[]> = readonly [
+  ...A,
+  ...B
+]
+
 // Named segments keep declaration serialization bounded without erasing method params.
 export const ALL_RPC_METHODS: ConcatMethods<
   ConcatMethods<typeof CORE_RPC_METHODS, typeof BOT_RPC_METHODS>,

@@ -48,7 +48,7 @@ export type PluginAgentStatusRow = {
 
 export type PluginWorkspaceContext = z.output<typeof pluginWorkspaceContextSchema>
 
-type Context = { worktreeId: string; identityKey?: string; branch: string; displayName: string }
+type Context = { worktreeId: string; identityKey?: string; branch: string; displayName: string; path?: string }
 
 /** The session id a plugin may see: what `agent.resume` accepts, else none. */
 export function pluginAgentSessionId(
@@ -115,6 +115,8 @@ export function projectPluginWorkspaceContext(
     ...(workspaceId ? { workspaceId } : {}),
     branch: shortPluginBranchName(context.branch).slice(0, PLUGIN_WORKSPACE_LABEL_MAX_LENGTH),
     displayName: context.displayName.slice(0, PLUGIN_WORKSPACE_LABEL_MAX_LENGTH),
+    /** HOI-59: absolute focused-worktree path so plugins follow the selected workspace. */
+    path: context.path?.slice(0, PLUGIN_WORKSPACE_LABEL_MAX_LENGTH),
     terminals: terminals
       .filter(({ id }) => id.length > 0 && id.length <= PLUGIN_TERMINAL_ID_MAX_LENGTH)
       .slice(0, PLUGIN_WORKSPACE_TERMINAL_LIMIT)

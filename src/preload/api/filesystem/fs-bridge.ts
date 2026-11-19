@@ -1,4 +1,5 @@
 import type { PathExistenceResult } from '../../../shared/file-access/path-existence-batch'
+import type { WakiiFileOpenPayload } from '../../../shared/wakii-file-open-payload'
 import { ipcRenderer, webUtils } from 'electron'
 import type {
   PrepareDroppedPathsRequest,

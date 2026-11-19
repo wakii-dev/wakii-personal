@@ -1,3 +1,4 @@
+import type { TeamChatApi } from './api/team-chat-api'
 import type {
   ClaudeAccountsApi,
   CodexAccountsApi,

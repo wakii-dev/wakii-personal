@@ -8,7 +8,7 @@ import {
   UI_LANGUAGE_RUSSIAN,
   UI_LANGUAGE_SPANISH,
   UI_LANGUAGE_VIETNAMESE
-} from '../../../shared/ui-language'
+} from '../../../shared/i18n/ui-language'
 import { i18n, loadRendererUiLanguage, setRendererPluginLanguagePacks, translate } from './i18n'
 import { pluginLanguageResourceId } from '../../../shared/plugins/artifacts/plugin-language-pack-artifact'
 

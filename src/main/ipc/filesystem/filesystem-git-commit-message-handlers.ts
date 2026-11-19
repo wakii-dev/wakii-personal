@@ -1,10 +1,10 @@
 import { ipcMain } from 'electron'
 import { getCommitMessageBody } from '../../git/commit-message-read'
 import { requireReachableGitRoute } from '../../providers/execution-host-provider-dispatch'
-import { getConnectionExecutionHostId } from '../../../shared/execution-host'
+import { getConnectionExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { resolveRegisteredWorktreePath } from '../worktrees/removal/registered-worktree-roots-cache'
-import { validateFullGitObjectId } from './access/filesystem-path-containment'
-import { getLocalGitOptionsForRegisteredWorktree } from '../local-worktree-runtime-options'
+import { validateFullGitObjectId } from '../../filesystem/local-file-io/filesystem-path-containment'
+import { getLocalGitOptionsForRegisteredWorktree } from '../worktrees/local-worktree-runtime-options'
 import type { FilesystemHandlerContext } from './filesystem-handler-context'
 
 export function registerFilesystemGitCommitMessageHandlers(

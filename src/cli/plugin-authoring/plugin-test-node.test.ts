@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ProcessResult, ProcessSpec } from '@orca/process-host/process-spec'
-import { selectPluginTestNode } from './plugin-test-node'
+import { selectPluginTestNode } from '../plugins/authoring/plugin-test-node'
 
 const ORCA = { execPath: '/Applications/Wakii.app/Contents/MacOS/Orca', version: 'v22.9.0' }
 

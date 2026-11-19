@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { PROVIDER_SIGKILL_GRACE_MS } from './macos-native-provider-process-reaping'
+import { PROVIDER_SIGKILL_GRACE_MS } from './macos-native/macos-native-provider-process-reaping'
 
 const {
   chmodSyncMock,
@@ -87,7 +87,7 @@ function pendingConnectThatRejectsOnAbort(signal?: AbortSignal): Promise<never> 
 
 async function loadClientModule() {
   vi.resetModules()
-  return await import('./macos-native-provider-client')
+  return await import('./macos-native/macos-native-provider-client.ts')
 }
 
 describe('MacOSNativeProviderClient', () => {

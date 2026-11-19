@@ -2,15 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import nacl from 'tweetnacl'
 import { createPairedE2EEClientHandshake } from '../../../shared/remote-runtime/e2ee/paired-e2ee-client-handshake'
 import { NODE_PAIRED_E2EE_PRIMITIVES } from '../../../shared/remote-runtime/e2ee/node/paired-e2ee-node-primitives'
-import { WebRuntimeRequestRegistry } from './web-runtime-request-registry'
-import { routeWebRuntimeConnectionFrame } from './web-runtime-connection-frame-router'
-import type { RuntimeRpcResponse } from '../../../shared/runtime-rpc-envelope'
-import { buildNativeChatProviderUpdate } from '../../../shared/native-chat/native-chat-providers'
-import { nativeChatPreferenceFor } from '../../../shared/structured-native-chat-launch-route'
+import { WebRuntimeRequestRegistry } from './runtime/client/web-runtime-request-registry'
+import { routeWebRuntimeConnectionFrame } from './runtime/client/web-runtime-connection-frame-router'
+import type { RuntimeRpcResponse } from '../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
+import { buildNativeChatProviderUpdate } from '../../../shared/native-chat/settings/native-chat-providers'
+import { nativeChatPreferenceFor } from '../../../shared/agent-launch/choices/structured-native-chat-launch-route'
 import {
   installBrowserGlobals,
   writeStoredRuntimeEnvironment
-} from './web-preload-api-test-harness'
+} from './testing/web-preload-api-test-harness'
 
 const SETTINGS_KEY = 'wakii.web.settings.v1'
 

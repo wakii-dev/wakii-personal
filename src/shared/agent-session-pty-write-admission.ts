@@ -13,7 +13,7 @@
 import {
   agentSessionLeaseAdmitsWriter,
   isAgentSessionFenceCurrent
-} from './agent-session/lifecycle/agent-session-lease-adjudication'
+} from './agent-session/lifecycle/leases/agent-session-lease-adjudication'
 import type {
   AgentSessionHandoffStage,
   AgentSessionLease,

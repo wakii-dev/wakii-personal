@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ComputerUsePermissionStatusResult } from '../../shared/computer-use-permissions-types'
-import type * as PermissionsModule from './macos-computer-use-permissions'
+import type { ComputerUsePermissionStatusResult } from '../../shared/computer/computer-use-permissions-types'
+import type * as PermissionsModule from './macos-permissions/macos-computer-use-permissions'
 
 const mocks = vi.hoisted(() => ({
   spawn: vi.fn(),
@@ -57,7 +57,7 @@ async function loadModules(): Promise<{
   permissions: typeof PermissionsModule
   markHostShuttingDown: () => void
 }> {
-  const permissions = await import('./macos-computer-use-permissions')
+  const permissions = await import('./macos-permissions/macos-computer-use-permissions.ts')
   const { markHostShuttingDown } = await import('../startup/quit/host-shutdown-state')
   return { permissions, markHostShuttingDown }
 }

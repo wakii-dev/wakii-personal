@@ -5,14 +5,14 @@ import { join } from 'node:path'
 import { listWorktrees } from '../../../git/worktrees/catalog/worktree-scan-cache'
 import { lstat, mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import type { WorktreeLineage } from '../../../shared/worktree/lineage-types'
-import type { WorktreeMeta } from '../../../shared/worktree/meta-types'
-import { makeWorktreeMeta, store } from './orca-runtime-test-fixtures.spec'
-import { REPO_SEARCH_REFS_MAX_LIMIT } from '../../../shared/repo-search-limits'
+import type { WorktreeLineage } from '../../../../shared/worktree/lineage-types'
+import type { WorktreeMeta } from '../../../../shared/worktree/meta-types'
+import { makeWorktreeMeta, store } from '../../construction/test-context/orca-runtime-test-fixtures.spec'
+import { REPO_SEARCH_REFS_MAX_LIMIT } from '../../../../shared/git/refs/repo-search-limits'
 import {
   hostWorktreeTarget,
   type HostWorktreeTarget
-} from '../../../shared/worktree/host-qualified-identity'
+} from '../../../../shared/worktree/host-qualified-identity'
 
 describe('OrcaRuntimeService', () => {
   it('rejects invalid positive limits for bounded list commands', async () => {

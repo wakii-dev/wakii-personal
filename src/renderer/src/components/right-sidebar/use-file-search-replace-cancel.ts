@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useAppStore } from '@/store'
-import type { RightSidebarExplorerView } from '../../../../shared/ui-chrome-types'
+import type { RightSidebarExplorerView } from '../../../../shared/ui-chrome/ui-chrome-types'
 
 // Why: a replace-all run must not outlive the panel the user drove it from.
 // Leaving the search view, switching worktrees, or unmounting the explorer all

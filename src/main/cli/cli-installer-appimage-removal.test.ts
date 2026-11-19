@@ -8,14 +8,14 @@ vi.mock('electron', () => ({
   app: { isPackaged: false, getPath: () => tmpdir(), getAppPath: () => tmpdir() }
 }))
 
-import { resolveAppImageExtractedRoot } from './appimage-extracted-root'
+import { resolveAppImageExtractedRoot } from './appimage/appimage-extracted-root'
 import {
   publishAppImageLauncherEndpoint,
   resolveAppImageLauncherEndpointPath,
   resolveAppImageStableLauncherPath
-} from './appimage-stable-launcher'
+} from './appimage/appimage-stable-launcher'
 import { CliInstaller } from './cli-installer'
-import type { CliInstallerOptions } from './cli-installer-contracts'
+import type { CliInstallerOptions } from './installation/cli-installer-contracts'
 
 const created: string[] = []
 

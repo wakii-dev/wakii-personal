@@ -8,9 +8,9 @@ import type { GitStatusEntry } from '../../../../shared/git/status/git-status-ty
 import { CheckRunDetailsPanel } from './check-details/panel/CheckRunDetailsPanel'
 import { CombinedDiffViewer, MarkdownPreview, WakiiViewer } from './editor-lazy-views'
 import { EditorConflictReviewSurface } from './conflict-review/EditorConflictReviewSurface'
-import { EditorDiffFileSurface } from './EditorDiffFileSurface'
-import { EditorEditFileSurface } from './EditorEditFileSurface'
-import { EditorFileLoadErrorView } from './EditorFileLoadErrorView'
+import { EditorDiffFileSurface } from './panel/EditorDiffFileSurface.tsx'
+import { EditorEditFileSurface } from './panel/EditorEditFileSurface.tsx'
+import { EditorFileLoadErrorView } from './loading/EditorFileLoadErrorView.tsx'
 import { MarkdownPreviewSizeGate } from './markdown-preview/render-tree/MarkdownPreviewSizeGate'
 import {
   HOST_STARTED,

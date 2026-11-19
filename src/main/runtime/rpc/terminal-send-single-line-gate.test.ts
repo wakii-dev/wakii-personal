@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { RpcDispatcher } from './dispatcher'
 import type { RpcRequest } from './core'
 import { OrcaRuntimeService } from '../orca-runtime'
-import { settledWriteStub } from '../../providers/settled-pty-write-stub'
+import { settledWriteStub } from '../../providers/testing/settled-pty-write-stub'
 import { TERMINAL_METHODS } from './methods/terminal/terminal'
-import { getDefaultWorkspaceSession } from '../../../shared/constants'
+import { getDefaultWorkspaceSession } from '../../../shared/orca-profiles/constants'
 import type { WorkspaceSessionState } from '../../../shared/workspace-session/workspace-session-state-types'
 
 // Why (#59): the registry still knows the launchAgent while the pane is booting or

@@ -1,6 +1,6 @@
-import { settledWriteStub } from '../../providers/settled-pty-write-stub'
+import { settledWriteStub } from '../../providers/testing/settled-pty-write-stub'
 import { describe, expect, it, vi } from 'vitest'
-import { registerLivePty } from './bind-first-pane.test-fixture'
+import { registerLivePty } from '../terminal/layout/bind-first-pane.test-fixture'
 import './runtime-test-module-registration.spec'
 import { OrcaRuntimeService } from '../orca-runtime'
 import {
@@ -9,7 +9,7 @@ import {
   setInMemoryOrchestrationMessages,
   store,
   syncSinglePty
-} from './orca-runtime-test-fixtures.spec'
+} from '../construction/test-context/orca-runtime-test-fixtures.spec'
 import { InMemoryOrchestrationMessages } from '../orchestration/mailbox/terminal-pointer/in-memory-orchestration-messages.spec'
 import { MessageWake } from '../orchestration/mailbox/runtime-message-waiters'
 

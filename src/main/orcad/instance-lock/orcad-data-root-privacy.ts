@@ -18,7 +18,7 @@ export class OrcadInstanceLockError extends Error {
     message: string
   ) {
     super(message)
-    this.name = 'WakiidInstanceLockError'
+    this.name = 'OrcadInstanceLockError'
   }
 }
 

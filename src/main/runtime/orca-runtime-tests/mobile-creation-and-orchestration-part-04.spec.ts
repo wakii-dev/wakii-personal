@@ -6,7 +6,7 @@ import 'node:path'
 import { listWorktrees } from '../../git/worktrees/catalog/worktree-scan-cache'
 import 'node:os'
 
-import { TEST_REPO_ID, deferred, store, withPlatform } from './orca-runtime-test-fixtures.spec'
+import { TEST_REPO_ID, deferred, store, withPlatform } from '../construction/test-context/orca-runtime-test-fixtures.spec'
 
 describe('WakiiRuntimeService', () => {
   it('tui-idle times out when PTY data has no agent OSC title transitions', async () => {

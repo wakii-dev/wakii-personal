@@ -237,7 +237,7 @@ describe('the login a Linear trip hands this computer', () => {
 
   it('opens and keeps the login, and hands the renderer only the link', async () => {
     const { sealConnectLogin } =
-      await import('../../../cloud/packages/connector-contract/src/connect-login-seal')
+      await import('../../../cloud/packages/connector-contract/src/connect-login-seal.ts')
     const { client, openExternal, started } = sealingClient((key) => sealConnectLogin(key, login))
     const keepLogin = vi.fn()
     const trip = connectConnector('linear', client, {
@@ -255,7 +255,7 @@ describe('the login a Linear trip hands this computer', () => {
 
   it('keeps nothing it can’t open, and never asks without a keeper', async () => {
     const { sealConnectLogin, createConnectLoginKey } =
-      await import('../../../cloud/packages/connector-contract/src/connect-login-seal')
+      await import('../../../cloud/packages/connector-contract/src/connect-login-seal.ts')
     const other = createConnectLoginKey().publicKey
     const { client, openExternal, started } = sealingClient(() => sealConnectLogin(other, login))
     const keepLogin = vi.fn()

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { ReleaseBuild } from '../../../shared/release-channel'
+import type { ReleaseBuild } from '../../../shared/updater/release-channel'
 import { ReleaseBuildListCache } from './updater-release-build-cache'
 
 const build = (tag: string): ReleaseBuild => ({

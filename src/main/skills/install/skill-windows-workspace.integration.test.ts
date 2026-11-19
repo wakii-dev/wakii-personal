@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import type { SkillInstallDestination } from '../../../shared/skill-install-contract'
+import type { SkillInstallDestination } from '../../../shared/skills/installation/skill-install-contract'
 import { executeSkillInstallRequest } from './skill-install-request'
 import { createSkillPackageArchive } from '../package-archive/skill-package-creation'
 

@@ -45,32 +45,6 @@ export {
 
 export const PANEL_ACTION_TEXT_MAX_LENGTH = 4096
 const workspaceReadContextParams = z.strictObject({}).optional()
-/** What `workspace.readContext` answers and `workspace.changed` carries. */
-export const pluginWorkspaceContextSchema = z
-  .object({
-    branch: z.string().max(PLUGIN_WORKSPACE_LABEL_MAX_LENGTH),
-    displayName: z.string().max(PLUGIN_WORKSPACE_LABEL_MAX_LENGTH),
-    /** Absolute path of the focused worktree; absent when the host cannot
-     *  resolve it. HOI-59: lets plugins follow the selected workspace without
-     *  guessing from terminal output heuristics. */
-    path: z.string().max(PLUGIN_WORKSPACE_LABEL_MAX_LENGTH).optional(),
-    /** Terminals of the focused workspace, so callers can address a specific
-     *  terminal id — the API has no "active terminal" write target. */
-    terminals: z
-      .array(
-        z
-          .object({
-            id: z.string().min(1).max(PLUGIN_TERMINAL_ID_MAX_LENGTH),
-            /** The pane's name, or its terminal title; absent when it has neither. */
-            title: z.string().max(PLUGIN_WORKSPACE_LABEL_MAX_LENGTH).optional()
-          })
-          .strict()
-      )
-      .max(PLUGIN_WORKSPACE_TERMINAL_LIMIT)
-  })
-  .strict()
-  .nullable()
-const workspaceReadContextResult = pluginWorkspaceContextSchema
 
 const terminalSendTextParams = z.strictObject({
   /** Explicit target prevents delayed writes following focus changes into another pane. */

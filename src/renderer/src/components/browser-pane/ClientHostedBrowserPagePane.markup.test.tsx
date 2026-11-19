@@ -4,9 +4,9 @@ import type { ComponentProps } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store'
-import { installClientHostedPaneApi } from './client-hosted-browser-pane-test-rig'
+import { installClientHostedPaneApi } from './assemble-chrome/client-hosted/client-hosted-browser-pane-test-rig'
 import { ClientHostedBrowserPagePane } from './ClientHostedBrowserPagePane'
-import type { MarkupBaseImage } from './annotate/markup-base-image'
+import type { MarkupBaseImage } from './annotate/capture/markup-base-image'
 
 const mocks = vi.hoisted(() => ({
   attach: vi.fn(),

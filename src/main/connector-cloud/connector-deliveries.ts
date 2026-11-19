@@ -13,11 +13,8 @@ import {
 import type { ExternalConversationHost } from '../external-conversations/external-conversation-host'
 import type { ExternalConversationSeam } from '../external-conversations/external-conversation-seam'
 import { placeLaunchTarget } from './connector-places'
-
-/** One fixed line per source, so a resent start hashes to the same receipt. */
-export function connectorReplyInstructions(source: ConnectorSource): string {
-  return `(Sent from ${CONNECTOR_SOURCE_NAMES[source]}. To answer in the thread, run: wakii connector reply --text "<your message>")`
-}
+import type { ConnectorMachine } from './connector-machine'
+import type { TurnAutomations } from './connector-turn-automations'
 
 export type DispatchedDelivery = {
   deliveryId: string

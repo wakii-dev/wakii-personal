@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
-import './bind-first-pane.test-fixture'
+import '../terminal/layout/bind-first-pane.test-fixture'
 import '../terminal/layout/profile-session-store.test-fixture'
 import '../__fixtures__/main-layout-close-fixture'
 import './runtime-test-module-registration.spec'
 import { OrcaRuntimeService } from '../orca-runtime'
 import '../orca-runtime-test-mocks/setup.spec'
-import '../../../shared/constants'
+import '../../../shared/orca-profiles/constants'
 
-import { TEST_WORKTREE_ID, store } from './orca-runtime-test-fixtures.spec'
+import { TEST_WORKTREE_ID, store } from '../construction/test-context/orca-runtime-test-fixtures.spec'
 import '../../../shared/worktree/host-qualified-identity'
 
 describe('WakiiRuntimeService', () => {

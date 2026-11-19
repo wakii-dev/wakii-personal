@@ -11,7 +11,6 @@
     "./scripts/test-runtime/environment/vitest-real-agent-cli-guard.ts",
     "./scripts/test-runtime/environment/vitest-bun-node-builtins.ts",
     "./scripts/test-runtime/dom/vitest-dom-setup.ts",
-    "./scripts/test-runtime/dom/vitest-testing-library-setup.ts",
     "./scripts/test-runtime/dom/happy-dom-offscreen-canvas.ts",
     "./scripts/test-runtime/dom/happy-dom-mutation-observer-retention.ts",
     "./scripts/test-runtime/dom/happy-dom-animation-cancel.ts",
@@ -22,7 +21,6 @@
     "../src/cli/runtime/connection/types.ts",
     "../src/cli/runtime/connection/runtime-access-denied.ts",
     "../src/cli/runtime/connection/runtime-pid-liveness.ts",
-    // The eval stand-in bot-eval-stand-in-contract.test.ts holds to the real runtime, and its imports.
     "../src/cli/bot-automation-eval/bot-automation-eval-host.ts",
     "../src/cli/bot-automation-eval/bot-automation-eval-owner-tools.ts",
     "../src/cli/bot-automation-eval/bot-automation-eval-gh.ts",
@@ -62,17 +60,45 @@
     "../cloud/packages/connector-contract/src/webhook-routes.ts",
     "../src/packages/process-host/src/__fixtures__/**/*",
     "../src/wsl-guest/**/*",
-    "../src/types/**/*"
+    "../src/types/**/*",
+    "./scripts/test-runtime/dom/vitest-testing-library-setup.ts",
+    "../src/cli/runtime/transport.ts",
+    "../src/cli/runtime/envelope-schema.ts",
+    "../src/cli/runtime/types.ts",
+    "../src/cli/runtime/runtime-access-denied.ts",
+    "../src/cli/runtime/runtime-pid-liveness.ts",
+    "../src/renderer/src/lib/orca-hook-trust.ts",
+    "../src/renderer/src/lib/sha256.ts",
+    "../src/renderer/src/components/native-chat/subagents/native-chat-subagent-delegation.ts",
+    "../src/packages/process-host/src/**/*"
   ],
   "exclude": [
     "../src/main/runtime/browser/client-pages/browser-page-inventory.test.ts",
     "../src/main/runtime/orchestration/terminal-authority/structured-sessions/structured-chat-coordinator-mail.test.ts",
-    "../src/shared/git-history-file-path.test.ts",
     "../src/main/github/pull-requests/refresh/pr-refresh-coordinator-local-delivery.test.ts"
   ],
   "compilerOptions": {
     "composite": true,
     "rewriteRelativeImportExtensions": true,
-    "types": ["electron-vite/node"]
+    "types": [
+      "electron-vite/node"
+    ],
+    "paths": {
+      "@orca/process-host/*": [
+        "../src/packages/process-host/src/*.ts"
+      ],
+      "@orca/windows-registry/*": [
+        "../src/packages/windows-registry/src/*.ts"
+      ],
+      "@orca/windows-security/*": [
+        "../src/packages/windows-security/src/*.ts"
+      ],
+      "@orca/windows-notifications": [
+        "../native/windows-notifications/index.d.ts"
+      ],
+      "@orca/windows-notifications/*": [
+        "../native/windows-notifications/*"
+      ]
+    }
   }
 }

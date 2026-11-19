@@ -12,7 +12,7 @@ import {
   buildRuntimeAiVaultHostScopeOptions,
   useAiVaultExecutionHostScope
 } from './ai-vault-host-scope'
-import type { ExecutionHostId, ExecutionHostScope } from '../../../../../../shared/execution-host'
+import type { ExecutionHostId, ExecutionHostScope } from '../../../../../../shared/execution-host/execution-host'
 
 const WORKTREE_ID = 'repo-1::/remote/repo'
 const resumeTargetState = {

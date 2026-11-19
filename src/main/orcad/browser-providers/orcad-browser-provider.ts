@@ -98,6 +98,7 @@ export function installedElectronCandidates(
     joinPath(homePath, '.local', 'bin', 'orca-ide'),
     '/usr/local/bin/orca-ide',
     '/usr/bin/orca-ide',
+    ...(servedAppImage && posix.isAbsolute(servedAppImage) ? [servedAppImage] : []),
     '/opt/Wakii/orca-ide'
   ]
 }

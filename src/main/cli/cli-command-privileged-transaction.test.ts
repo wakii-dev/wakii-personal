@@ -26,7 +26,7 @@ vi.mock('electron', () => ({
 }))
 
 import { CliInstaller } from './cli-installer'
-import { buildUnixCliLauncher } from './cli-dev-launcher'
+import { buildUnixCliLauncher } from './launchers/cli-dev-launcher'
 
 const createdRoots: string[] = []
 const protectedDirectories: string[] = []

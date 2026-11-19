@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AppState } from '@/store/types'
-import type { PersistedTrustedOrcaHooks } from '../../../shared/orca-yaml-hook-types'
+import type { PersistedTrustedOrcaHooks } from '../../../shared/workspace-setup/orca-yaml-hook-types'
 import {
   __resetTrustPromptChainForTests,
   confirmCreatedWorktreeSetupContent,
   ensureHooksApproved,
   ensureHooksConfirmed,
   readAndConfirmRuntimeIssueCommand
-} from './ensure-hooks-confirmed'
-import { hashOrcaHookScript } from './orca-hook-trust'
+} from '../runtime/repo-hooks/ensure-hooks-confirmed'
+import { hashOrcaHookScript } from '../runtime/repo-hooks/orca-hook-trust'
 import { createHash } from 'node:crypto'
 import {
   createCompatibleRuntimeStatusResponseIfNeeded,

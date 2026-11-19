@@ -117,7 +117,6 @@ export class RepoUpdatePersistenceOperations {
         | 'worktreeVisibilitySourcePreferences'
         | 'projectGroupId'
         | 'projectHostSetupMethod'
-        | 'rulesDeclaration'
       >
     > & {
       projectGroupOrder?: number | null
@@ -125,6 +124,7 @@ export class RepoUpdatePersistenceOperations {
       agentWorktreeVisibility?: Repo['agentWorktreeVisibility'] | null
       sourceControlAi?: Repo['sourceControlAi'] | null
       workspaceCleanupPolicy?: Repo['workspaceCleanupPolicy'] | null
+      rulesDeclaration?: Repo['rulesDeclaration'] | null
       externalWorktreeDiscoverySuppressedAt?: Repo['externalWorktreeDiscoverySuppressedAt'] | null
       hiddenAt?: Repo['hiddenAt'] | null
       ghAccount?: GhAccountBinding | null
@@ -211,10 +211,6 @@ export class RepoUpdatePersistenceOperations {
     if ('worktreeBasePath' in sanitizedUpdates && sanitizedUpdates.worktreeBasePath === undefined) {
       delete repo.worktreeBasePath
       delete sanitizedUpdates.worktreeBasePath
-    }
-    if ('rulesDeclaration' in sanitizedUpdates && sanitizedUpdates.rulesDeclaration === undefined) {
-      delete repo.rulesDeclaration
-      delete sanitizedUpdates.rulesDeclaration
     }
     if (
       'externalWorktreeVisibility' in sanitizedUpdates &&

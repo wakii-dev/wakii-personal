@@ -3,11 +3,11 @@ import { chmod, mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type * as ReplacedAppRestart from './serve-replaced-app-restart'
-import type * as ServeInstallHold from './serve-install-hold'
-import { getServeUpdateHandoffPath } from '../../shared/serve-update-handoff'
-import { resetSupervisedServeStop } from './serve-supervised-stop'
-import { readServeUpdateHandoff } from './serve-update-supervisor'
+import type * as ReplacedAppRestart from './serve/updates/serve-replaced-app-restart'
+import type * as ServeInstallHold from './serve/supervision/serve-install-hold'
+import { getServeUpdateHandoffPath } from '../../shared/remote-runtime/serve-supervisor/serve-update-handoff'
+import { resetSupervisedServeStop } from './serve/supervision/serve-supervised-stop'
+import { readServeUpdateHandoff } from './serve/updates/serve-update-supervisor'
 
 const { spawnMock, restartMock } = vi.hoisted(() => ({
   spawnMock: vi.fn(),

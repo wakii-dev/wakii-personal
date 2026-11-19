@@ -10,8 +10,8 @@ import {
   currentWorkerEntryLayout,
   resolveWorkerThreadEntryPath
 } from '../worker-threads/worker-thread-entry-path'
-import { getPluginsDataDir } from '../plugins/plugin-discovery'
-import { PluginKvStore } from '../plugins/plugin-storage-store'
+import { getPluginsDataDir } from '../plugins/discovery/plugin-discovery'
+import { PluginKvStore } from '../plugins/storage/plugin-storage-store'
 import type { PluginJsonValue } from '../../shared/plugins/workers/plugin-host-api'
 import { TEAM_CHAT_PLUGIN_ID } from './team-chat-protocol'
 import type {
@@ -49,6 +49,7 @@ export class TeamChatWorkerHost {
     // override the tick opens the packaged default team-chat.db instead of the
     // dev instance's (pattern plugin-worker-env.ts dev mapping).
     const worker = spawnWorkerThread(workerPath, {
+      name: 'orca-team-chat-worker',
       env: { ...process.env, ORCA_APP_DATA: this.options.userDataPath }
     })
     const storage = new PluginKvStore(

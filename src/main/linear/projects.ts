@@ -4,13 +4,13 @@ export {
   getProject,
   listProjects,
   listProjectsByExactName
-} from './linear-project-queries'
-export { listProjectIssues } from './linear-project-issue-queries'
-export { listProjectTeams } from './linear-project-team-queries'
+} from './projects/linear-project-queries'
+export { listProjectIssues } from './projects/linear-project-issue-queries'
+export { listProjectTeams } from './projects/linear-project-team-queries'
 export {
   createCustomView,
   getCustomView,
   listCustomViewIssues,
   listCustomViewProjects,
   listCustomViews
-} from './linear-custom-view-queries'
+} from './custom-views/linear-custom-view-queries'

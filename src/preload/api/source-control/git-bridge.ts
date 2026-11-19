@@ -17,9 +17,8 @@ import type {
   GitHistoryItemRef,
   GitHistoryOptions,
   GitHistoryResult
-} from '../../shared/git/history/git-history-types'
-import type { GitBlameOptions, GitBlameResult } from '../../shared/git-blame-types'
-import type { PreloadApi } from '../api-types'
+} from '../../../shared/git/history/git-history-types'
+import type { PreloadApi } from '../../api-types'
 
 export const gitApi = {
   status: (args: {
@@ -76,14 +75,6 @@ export const gitApi = {
       wakeWslDistro?: boolean
     } & GitHistoryOptions
   ): Promise<GitHistoryResult> => ipcRenderer.invoke('git:history', args),
-  blame: (
-    args: { worktreePath: string; connectionId?: string } & GitBlameOptions
-  ): Promise<GitBlameResult> => ipcRenderer.invoke('git:blame', args),
-  commitMessageBody: (args: {
-    worktreePath: string
-    connectionId?: string
-    sha: string
-  }): Promise<string> => ipcRenderer.invoke('git:commitMessageBody', args),
   conflictOperation: (args: { worktreePath: string; connectionId?: string }) =>
     ipcRenderer.invoke('git:conflictOperation', args),
   mutationInFlight: (args: { worktreePath: string; connectionId?: string }) =>

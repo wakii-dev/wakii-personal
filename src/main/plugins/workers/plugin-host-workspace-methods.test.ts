@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { PluginCapabilityKind } from '../../../shared/plugins/capabilities/plugin-capabilities'
-import { executePluginHostCall, type PluginHostServices } from './plugin-host-methods'
-import { pluginHostCallRevoked, type PluginHostCallScope } from './plugin-host-call-scope'
-import type { PluginRuntimeRpc } from './plugin-host-workspace-method-bindings'
+import { executePluginHostCall, type PluginHostServices } from './host-api/plugin-host-methods'
+import { pluginHostCallRevoked, type PluginHostCallScope } from './host-api/plugin-host-call-scope'
+import type { PluginRuntimeRpc } from './host-api/plugin-host-workspace-method-bindings'
 import type { PluginHostRendererActions } from '../view/plugin-host-renderer-actions'
 
 function services(

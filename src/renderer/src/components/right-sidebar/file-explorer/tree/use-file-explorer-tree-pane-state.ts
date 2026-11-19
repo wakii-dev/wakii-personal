@@ -7,7 +7,7 @@ import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-clie
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import { openWakiiFileRevealingFloatingWorkspace } from '@/hooks/ipc-events/os-wakii-file-open-bridge'
 import type { WakiiFileOpenPayload } from '../../../../../../shared/wakii-file-open-payload'
-import type { Repo } from '../../../../../../shared/repo-types'
+import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { GitStatusEntry } from '../../../../../../shared/git/status/git-status-types'
 import type { FileExplorerRowProjection } from './file-explorer-row-projection'
 import type { TreeNode } from './file-explorer-types'

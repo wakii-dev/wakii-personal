@@ -15,6 +15,10 @@ export const pluginWorkspaceContextSchema = z
     workspaceId: pluginWorkspaceIdSchema.optional(),
     branch: z.string().max(PLUGIN_WORKSPACE_LABEL_MAX_LENGTH),
     displayName: z.string().max(PLUGIN_WORKSPACE_LABEL_MAX_LENGTH),
+    /** Absolute path of the focused worktree; absent when the host cannot
+     *  resolve it. HOI-59: lets plugins follow the selected workspace without
+     *  guessing from terminal output heuristics. */
+    path: z.string().max(PLUGIN_WORKSPACE_LABEL_MAX_LENGTH).optional(),
     /** Terminals of the focused workspace, so callers can address a specific
      *  terminal id — the API has no "active terminal" write target. */
     terminals: z

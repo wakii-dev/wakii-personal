@@ -70,49 +70,13 @@ export async function restartManagedOrcadEnvironment(
   userDataPath: string,
   selector: string
 ): Promise<OrcadManagedRestartResult> {
-  return withManagedOrcadLifecycle(userDataPath, selector, async ({ environment, deployment }) => {
-    const context = await resolveLinkedOrcadContext(environment, deployment)
-    if (!context.activationRecord.active) {
-      return { outcome: 'not-restarted', reason: 'This host has no activated Wakii server.' }
-    }
-    const counts = updateTerminalCounts((options) =>
-      collectManagedTerminalCensus(
-        userDataPath,
-        environment,
-        context.activationRecord,
-        undefined,
-        options
-      )
-    )
-    // Reject live terminals before waiting for the host lock.
-    const census = await counts.countFirst()
-    if (census.liveSessions !== 0) {
-      return { outcome: 'terminals-running', liveSessions: census.liveSessions }
-    }
-    const slot = managedOrcadSlot(context, deployment.remotePort)
-    const stopped = await withOrcadActivationLock(
-      slot,
-      (lock) => recountThenStop(slot, lock, counts),
-      (): StopOutcome => ({
-        state: 'kept',
-        reason: 'An update, rollback or recovery holds this host; try again when it finishes.'
-      })
-    )
-    if (stopped.state === 'terminals-running') {
-      return { outcome: 'terminals-running', liveSessions: stopped.liveSessions }
-    }
-    if (stopped.state === 'kept') {
-      return { outcome: 'not-restarted', reason: stopped.reason }
-    }
-    // Wake even when daemon retirement failed: the stopped server cannot serve clients.
-    const wake = await wakeStoppedManagedOrcad(slot)
-    if (wake.outcome !== 'started' && wake.outcome !== 'serving') {
-      return {
-        outcome: 'not-restarted',
-        reason:
-          wake.outcome === 'recovery-refused'
-            ? wake.reason
-            : `This host’s Wakii server stopped but did not start again (${wake.outcome}); reconnect to start it.`
+  return await withManagedOrcadLifecycle(
+    userDataPath,
+    selector,
+    async ({ environment, deployment }) => {
+      const context = await resolveLinkedOrcadContext(environment, deployment)
+      if (!context.activationRecord.active) {
+        return { outcome: 'not-restarted', reason: 'This host has no activated Wakii server.' }
       }
       const counts = updateTerminalCounts((options) =>
         collectManagedTerminalCensus(
@@ -137,15 +101,8 @@ export async function restartManagedOrcadEnvironment(
           reason: 'An update, rollback or recovery holds this host; try again when it finishes.'
         })
       )
-    )
-    if (session === 'exited') {
-      return {
-        outcome: 'not-restarted',
-        reason:
-          'This host’s Wakii server restarted, but its terminals still belong to an SSH session ' +
-          'that has ended: its terminal daemon was still running, or this connection opens a ' +
-          'new SSH session for each command. Turn on SSH connection reuse for this host if ' +
-          'it is off, then restart again.'
+      if (stopped.state === 'terminals-running') {
+        return { outcome: 'terminals-running', liveSessions: stopped.liveSessions }
       }
       if (stopped.state === 'kept') {
         return { outcome: 'not-restarted', reason: stopped.reason }
@@ -158,7 +115,7 @@ export async function restartManagedOrcadEnvironment(
           reason:
             wake.outcome === 'recovery-refused'
               ? wake.reason
-              : `This host’s Orca server stopped but did not start again (${wake.outcome}); reconnect to start it.`
+              : `This host’s Wakii server stopped but did not start again (${wake.outcome}); reconnect to start it.`
         }
       }
       // Restart may bind a different port than the existing forward.
@@ -178,7 +135,7 @@ export async function restartManagedOrcadEnvironment(
         return {
           outcome: 'not-restarted',
           reason:
-            'This host’s Orca server restarted, but its terminals still belong to an SSH session ' +
+            'This host’s Wakii server restarted, but its terminals still belong to an SSH session ' +
             'that has ended: its terminal daemon was still running, or this connection opens a ' +
             'new SSH session for each command. Turn on SSH connection reuse for this host if ' +
             'it is off, then restart again.'

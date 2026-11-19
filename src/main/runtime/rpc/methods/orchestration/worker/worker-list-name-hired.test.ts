@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { OrchestrationDb } from '../../../../orchestration/db/orchestration-db'
-import { projectWorkerFleet } from './worker-list-projection'
+import { projectWorkerFleet } from './fleet/worker-list-projection'
 
 const NOW = Date.parse('2026-11-14T12:00:00.000Z')
 

@@ -7,7 +7,7 @@ import {
   computeWorktreePathMock,
   ensurePathWithinWorkspaceMock
 } from '../orca-runtime-test-mocks/setup.spec'
-import { getBranchConflictKind } from '../../git/repo-branch-conflict'
+import { getBranchConflictKind } from '../../git/refs/resolution/repo-branch-conflict'
 import { listWorktrees } from '../../git/worktrees/catalog/worktree-scan-cache'
 import { SshHostNotServedError } from '../../providers/ssh-host-not-served-error'
 import type { WorkspaceLineage } from '../../../shared/worktree/lineage-types'
@@ -20,7 +20,7 @@ import {
   createFolderWorkspaceRuntimeStore,
   makeWorktreeMeta,
   store
-} from './orca-runtime-test-fixtures.spec'
+} from '../construction/test-context/orca-runtime-test-fixtures.spec'
 import type { HostWorktreeTarget } from '../../../shared/worktree/host-qualified-identity'
 
 describe('WakiiRuntimeService', () => {

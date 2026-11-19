@@ -6,8 +6,8 @@ import {
   normalizeUiLocaleTag,
   resolveUiLocale,
   shouldShowLanguageSwitcher
-} from './ui-locale'
-import { UI_LANGUAGE_SYSTEM, UI_LANGUAGE_VIETNAMESE } from './ui-language'
+} from './i18n/ui-locale'
+import { UI_LANGUAGE_SYSTEM, UI_LANGUAGE_VIETNAMESE } from './i18n/ui-language'
 
 describe('ui-locale', () => {
   it('maps Traditional Chinese system locales to zh-Hant and keeps Simplified on zh', () => {

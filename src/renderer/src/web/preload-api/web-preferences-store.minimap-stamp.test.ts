@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { SETTINGS_STORAGE_KEY } from './web-storage'
 
-import { getStoredSettings } from './web-preferences-store'
+import { getStoredSettings } from './preferences/web-preferences-store'
 
 beforeEach(() => {
   window.localStorage.clear()

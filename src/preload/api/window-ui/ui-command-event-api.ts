@@ -1,3 +1,4 @@
+import type { WakiiFileOpenPayload } from '../../../shared/wakii-file-open-payload'
 import type {
   RuntimeEditorTabReveal,
   RuntimeFileOpenPosition

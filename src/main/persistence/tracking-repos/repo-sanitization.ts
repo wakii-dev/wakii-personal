@@ -69,8 +69,13 @@ export function sanitizeForkSyncMode(value: unknown): Repo['forkSyncMode'] | und
   return value === 'ask' || value === 'safe-auto' || value === 'off' ? value : undefined
 }
 
+
 export function sanitizeRulesDeclaration(value: unknown): Repo['rulesDeclaration'] | undefined {
-  return typeof value === 'string' && value.trim() ? value.trim() : undefined
+  if (typeof value !== 'string') {
+    return undefined
+  }
+  const trimmed = value.trim()
+  return trimmed === '' ? undefined : trimmed
 }
 
 export function sanitizeRepoUpdatesForPersistence<
@@ -89,11 +94,32 @@ export function sanitizeRepoUpdatesForPersistence<
       | 'defaultJiraProject'
       | 'customWorktreeVisibilitySources'
       | 'worktreeVisibilitySourcePreferences'
-      | 'rulesDeclaration'
+      | 'displayName'
+      | 'hookSettings'
+      | 'worktreeBaseRef'
+      | 'kind'
+      | 'folderUpgradeGitRootPath'
+      | 'executionHostId'
+      | 'symlinkPaths'
+      | 'dictationTerms'
+      | 'issueSourcePreference'
+      | 'externalWorktreeVisibilityPromptDismissedAt'
+      | 'externalWorktreeInboxBaselinePaths'
+      | 'importedExternalWorktreePaths'
+      | 'projectGroupId'
+      | 'projectHostSetupMethod'
     >
   > & {
     ghAccount?: GhAccountBinding | null
+    rulesDeclaration?: Repo['rulesDeclaration'] | null
     browserProfileId?: string | null
+    projectGroupOrder?: number | null
+    externalWorktreeVisibility?: Repo['externalWorktreeVisibility'] | null
+    agentWorktreeVisibility?: Repo['agentWorktreeVisibility'] | null
+    sourceControlAi?: Repo['sourceControlAi'] | null
+    workspaceCleanupPolicy?: Repo['workspaceCleanupPolicy'] | null
+    externalWorktreeDiscoverySuppressedAt?: Repo['externalWorktreeDiscoverySuppressedAt'] | null
+    hiddenAt?: Repo['hiddenAt'] | null
   }
 >(updates: T): T {
   const sanitized = { ...updates }
@@ -164,13 +190,6 @@ export function sanitizeRepoUpdatesForPersistence<
       sanitized.forkSyncMode = forkSyncMode
     }
   }
-  if ('rulesDeclaration' in sanitized && sanitized.rulesDeclaration !== undefined) {
-    if (typeof sanitized.rulesDeclaration === 'string') {
-      sanitized.rulesDeclaration = sanitized.rulesDeclaration.trim() || undefined
-    } else {
-      delete sanitized.rulesDeclaration
-    }
-  }
   if ('agentWorkspaceTrust' in sanitized) {
     const agentWorkspaceTrust = sanitizeAgentWorkspaceTrustDecision(sanitized.agentWorkspaceTrust)
     if (agentWorkspaceTrust === undefined) {
@@ -186,6 +205,14 @@ export function sanitizeRepoUpdatesForPersistence<
   ) {
     delete sanitized.browserProfileId
   }
+  if ('rulesDeclaration' in sanitized && sanitized.rulesDeclaration !== undefined) {
+    if (typeof sanitized.rulesDeclaration === 'string') {
+      sanitized.rulesDeclaration = sanitized.rulesDeclaration.trim() || undefined
+    } else {
+      delete sanitized.rulesDeclaration
+    }
+  }
+
   // Null explicitly clears ghAccount; only malformed shapes are discarded.
   if ('ghAccount' in sanitized && sanitized.ghAccount != null) {
     const ghAccount = normalizeGhAccountBinding(sanitized.ghAccount)

@@ -2,7 +2,7 @@
 import { join } from 'node:path'
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getDefaultSettings } from '../../../../shared/constants'
+import { getDefaultSettings } from '../../../../shared/orca-profiles/constants'
 
 const settingsRef = vi.hoisted(() => ({
   current: {} as Record<string, unknown>
@@ -39,7 +39,7 @@ vi.mock('./useContextualCopySetup', () => ({
   useContextualCopySetup: () => ({ setupCopy: vi.fn(), toastNode: null })
 }))
 
-import MonacoEditor from './MonacoEditor'
+import MonacoEditor from './monaco/MonacoEditor.tsx'
 
 afterEach(() => {
   cleanup()

@@ -1,20 +1,19 @@
+import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../shared/workspace/identity/floating-workspace-id'
 import { z } from 'zod'
 import { PLUGIN_HOST_API } from '../../../../shared/plugins/workers/plugin-host-api'
 import { PLUGIN_TERMINAL_READ_MAX_LINES } from '../../../../shared/plugins/workers/plugin-host-api-workspace-methods'
 import { bind, type BoundPluginHostMethod } from './plugin-host-method-bind'
 import { PluginHostCallError } from './plugin-host-call-scope'
-import { claimPluginReplacedActionRun } from '../plugin-command-replacement-deadline'
-import type { PluginHostRendererActions } from '../view/plugin-host-renderer-actions'
-import { folderWorkspaceKey, parseWorkspaceKey } from '../../../shared/workspace-scope'
-import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../shared/constants'
-
-/** The runtime RPC the `orca` CLI calls, run in process; rejects with the runtime's error.
- *  `beforeEffect` runs right before the runtime acts, after its own waits; a throw refuses it. */
-export type PluginRuntimeRpc = (
-  method: string,
-  params: unknown,
-  options?: { signal?: AbortSignal; beforeEffect?: () => void }
-) => Promise<unknown>
+import { claimPluginReplacedActionRun } from '../../commands/plugin-command-replacement-deadline'
+import { parseWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
+import {
+  pluginHostEffect as effect,
+  pluginHostRenderer as renderer,
+  pluginHostRpc as rpc,
+  pluginWorkspaceSelector as workspaceSelector
+} from './plugin-host-runtime-call'
+import { listPluginProjects, listPluginWorkspaces } from './plugin-host-workspace-list'
+import { recordPluginOpenedTerminal } from './plugin-opened-terminals'
 
 const api = PLUGIN_HOST_API
 const DEFAULT_READ_LINES = 200
@@ -36,42 +35,11 @@ const agentLaunchAnswer = z.object({
   outcome: z.object({ kind: z.enum(['structured', 'terminal']), handle: z.string() })
 })
 
-function renderer(services: PluginHostServices): PluginHostRendererActions {
-  if (!services.renderer) {
-    throw new PluginHostCallError('unavailable', 'only the Wakii desktop app can do this')
+function failureDetail(error: unknown): string {
+  if (error instanceof PluginHostCallError) {
+    return error.detail ?? error.message
   }
-  return services.renderer
-}
-
-function rpc(services: PluginHostServices): PluginRuntimeRpc {
-  if (!services.runtimeRpc) {
-    throw new PluginHostCallError('unavailable', 'this Wakii host cannot run workspace actions')
-  }
-  return services.runtimeRpc
-}
-
-/** A runtime call that changes something: refused if the plugin lost approval, or its worker
- *  cancelled the call, at any point before the runtime acts. */
-function effect(ctx: PluginHostMethodContext, method: string, params: unknown): Promise<unknown> {
-  ctx.scope.assertActive()
-  return rpc(ctx.services)(method, params, {
-    ...(ctx.scope.signal ? { signal: ctx.scope.signal } : {}),
-    beforeEffect: () => ctx.scope.assertActive()
-  })
-}
-
-/**
- * The selector a listed workspace id names. Ids carry their host (`identity:`, unique across
- * twins on two hosts) or are folder keys; a bare id from elsewhere is taken as an exact id.
- */
-function workspaceSelector(workspaceId: string): string {
-  return workspaceId.startsWith('identity:') ? workspaceId : `id:${workspaceId}`
-}
-
-/** `refs/heads/main` reads as `main`; a detached or folder workspace has none. */
-function branchName(branch: string | undefined): string | null {
-  const name = branch?.replace(/^refs\/heads\//, '') ?? ''
-  return name || null
+  return error instanceof Error ? error.message : String(error)
 }
 
 export const PLUGIN_WORKSPACE_ACTION_HANDLERS = {
@@ -124,7 +92,7 @@ export const PLUGIN_WORKSPACE_ACTION_HANDLERS = {
     if (renamed === undefined) {
       throw new PluginHostCallError('action_failed', 'no workspace has this id')
     }
-    // Orca keeps the old name while the workspace is moving to or from WSL.
+    // Wakii keeps the old name while the workspace is moving to or from WSL.
     if (renamed !== trimmed) {
       throw new PluginHostCallError('conflict', 'the workspace cannot be renamed right now')
     }

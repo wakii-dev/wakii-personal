@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   ExternalAutomationProbeCancelledError,
   ExternalAutomationProbeScheduler
-} from './external-automation-probe-scheduler'
+} from './external-managers/external-automation-probe-scheduler'
 
 function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
   let resolve!: (value: T) => void

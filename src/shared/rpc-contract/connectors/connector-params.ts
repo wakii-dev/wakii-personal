@@ -1,6 +1,8 @@
 import * as z from 'zod'
 import { ConnectorReview } from '../../connector-review-contract'
 import { CONNECTOR_ACTION_VERBS, ConnectorActionArgs } from '../../connector-action-contract'
+import { CONNECTOR_SOURCES } from '../../connectors/external-conversation-link'
+import { AgentLaunchFields } from '../agent-launch-params'
 
 /** Why `connector.reply` refused; connector_unavailable comes after the host's own retries. */
 export const CONNECTOR_REPLY_ERROR_CODES = [
@@ -60,3 +62,36 @@ export const ConnectorSlackMirrorPost = z.object({
 
 /** What the cloud says of the chat's thread for its menu. */
 export const ConnectorSlackMirrorStatus = z.object(MirrorChat)
+
+const ConnectorDelivery = {
+  source: z.enum(CONNECTOR_SOURCES),
+  externalId: z.string().min(1, 'Missing external conversation id'),
+  /** The caller's id for this delivery; a retry with the same id and payload shares its answer. */
+  deliveryId: z.string().min(1, 'Missing delivery id')
+}
+
+export const ConnectorStart = z.object({
+  ...ConnectorDelivery,
+  /** Admitted by the host's connector agent list, so an unsupported one is a refusal, not invalid. */
+  agent: z.string().min(1, 'Missing agent'),
+  target: AgentLaunchFields.shape.target,
+  prompt: z.string().min(1, 'Missing prompt')
+})
+
+export const ConnectorSend = z.object({
+  ...ConnectorDelivery,
+  text: z.string().min(1, 'Missing text')
+})
+
+/** Settles the conversation's queued work and stops what its agent is doing. */
+export const ConnectorCancel = z.object(ConnectorDelivery)
+
+const ConnectorConversation = {
+  source: ConnectorDelivery.source,
+  externalId: ConnectorDelivery.externalId
+}
+
+export const ConnectorPendingPrompt = z.object(ConnectorConversation)
+
+/** Why `connector.reply` refused; connector_unavailable comes after the host's own retries. */
+
