@@ -2,8 +2,9 @@
 // resources/plugins/launch/wakii.team-chat/main.mjs tick() (consumeOwnerSlot
 // ~133-158, tail publish ~1668-1681, rooms publish ~1685-1742) with the
 // plugin host API replaced by an injectable storage bridge. The plugin stays
-// running in parallel until SF-3 re-wires; this worker is enabled only via
-// ORCA_TEAM_CHAT_BUILTIN=1 (avoid double cron spawns). Electron-free.
+// running in parallel until SF-3 re-wires; this worker is enabled unless
+// ORCA_TEAM_CHAT_BUILTIN='0' (default ON, bug 2.3.22 — avoid double cron
+// spawns). Electron-free.
 import { normalizeChannel } from './lib/bus.mjs'
 import { chatDir } from './lib/claude-root.mjs'
 import { readOlderFromDb, readTailFromDb } from './lib/team-db-message-pages.mjs'

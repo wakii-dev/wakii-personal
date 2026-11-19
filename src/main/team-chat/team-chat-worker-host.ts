@@ -1,8 +1,10 @@
 // HOI-59 SF-1 — main-process host for the builtin team-chat worker thread.
 // Serves the worker's storage bridge requests from the SAME plugin storage
 // store the plugin host serves (PluginKvStore on storage.json), so panel.html
-// keeps reading the slot contract unchanged. Enabled only when
-// ORCA_TEAM_CHAT_BUILTIN=1: the plugin still runs its own tick until SF-3.
+// keeps reading the slot contract unchanged. Default ON (bug 2.3.22, 19/11):
+// ORCA_TEAM_CHAT_BUILTIN !== '0' enables — opt out with ='0'. The plugin
+// still runs its own tick until SF-3.
+import type { Worker } from 'node:worker_threads'
 import { spawnWorkerThread } from '../worker-threads/worker-thread-spawn'
 import {
   currentWorkerEntryLayout,
@@ -26,11 +28,11 @@ export type TeamChatWorkerHostOptions = {
 }
 
 export function isTeamChatBuiltinEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
-  return env[TEAM_CHAT_BUILTIN_ENV] === '1'
+  return env[TEAM_CHAT_BUILTIN_ENV] !== '0'
 }
 
 export class TeamChatWorkerHost {
-  private worker: import('node:worker_threads').Worker | null = null
+  private worker: Worker | null = null
 
   constructor(private readonly options: TeamChatWorkerHostOptions) {}
 
@@ -67,7 +69,7 @@ export class TeamChatWorkerHost {
       }
     })
     worker.on('error', (error) => {
-      console.log('[team-chat-builtin] worker error: ' + (error?.message || String(error)))
+      console.log(`[team-chat-builtin] worker error: ${error?.message || String(error)}`)
     })
     // Never keep the app alive for background work.
     worker.unref()
@@ -133,7 +135,7 @@ export class TeamChatWorkerHost {
 
 // HOI-59 SF-3 — named boot helper for register-core-handlers: creates the
 // host and starts it. Returns the running host, or null when the builtin
-// gate (ORCA_TEAM_CHAT_BUILTIN=1) is off or a host is already running.
+// gate (ORCA_TEAM_CHAT_BUILTIN='0' opt-out) is off or a host is already running.
 export function startTeamChatBuiltinHost(
   userDataPath: string,
   onTailChanged?: () => void

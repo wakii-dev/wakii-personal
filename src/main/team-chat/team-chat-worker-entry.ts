@@ -22,7 +22,7 @@ if (!parentPort) {
 const port = parentPort
 
 function log(message: string): void {
-  console.log('[team-chat-builtin] ' + message)
+  console.log(`[team-chat-builtin] ${message}`)
 }
 
 port.on('message', (response: TeamChatStorageResponse) => {
@@ -79,6 +79,6 @@ const bridge: TeamChatStorageBridge = {
 // HOI-59 SF-3 — autonomy consumers (wake/watchdog/cron/poll/respawn) run in
 // this worker on the same 2s interval; kv claim keys stay identical to the
 // plugin's so the two hosts can never double-spawn. Host-level gate
-// (ORCA_TEAM_CHAT_BUILTIN=1) decides which host actually runs this entry.
+// (ORCA_TEAM_CHAT_BUILTIN !== '0', default ON) decides which host runs this.
 const autonomy = createAutonomyWorker({ bridge, log })
 startTeamChatTickLoop(bridge, log, createTeamChatTickState(), () => autonomy.runTick())

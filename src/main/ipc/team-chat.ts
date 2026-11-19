@@ -10,12 +10,9 @@ import {
 } from '../team-chat/builtin-autonomy-settings'
 import { aggregateWorkerProfile } from '../team-chat/lib/worker-profile.mjs'
 import { TEAM_CHAT_PLUGIN_ID } from '../team-chat/team-chat-protocol'
+import { isTeamChatBuiltinEnabled } from '../team-chat/team-chat-worker-host'
 import { withTeamDbVal, listTicketsHistory } from '../team-chat/lib/team-db.mjs'
-import {
-  catalogStatesAsNames,
-  createLinearSource,
-  normalizeCatalog
-} from '../team-chat/lib/task-source/linear.mjs'
+import { registerTeamChatLinearCatalog } from './register-team-chat-linear-catalog'
 import type { PluginJsonValue } from '../../shared/plugins/workers/plugin-host-api'
 
 type TeamChatHandlersOptions = {
@@ -114,7 +111,7 @@ export function registerTeamChatHandlers(options: TeamChatHandlersOptions): void
     }
   )
   ipcMain.handle('teamChat:status', (): { builtinEnabled: boolean } => {
-    return { builtinEnabled: process.env.ORCA_TEAM_CHAT_BUILTIN === '1' }
+    return { builtinEnabled: isTeamChatBuiltinEnabled() }
   })
   ipcMain.handle('teamChat:send', (_event, rawArgs?: unknown): { ok: boolean; reason?: string } => {
     const args = rawArgs as { text?: unknown; channel?: unknown } | undefined
@@ -300,34 +297,10 @@ export function registerTeamChatHandlers(options: TeamChatHandlersOptions): void
       providers: stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {}
     }
   })
-  // Autonomy dropdown catalog (plugin parity: roomStatus.catalog) — fetch on
-  // demand qua task-source linear CLI, cache 30' tránh đập Linear rate-limit.
-  ipcMain.removeHandler('teamChat:getLinearCatalog')
-  ipcMain.handle(
-    'teamChat:getLinearCatalog',
-    async (): Promise<{ ok: boolean; catalog?: unknown; reason?: string }> => {
-      const now = Date.now()
-      if (linearCatalogCache && now - linearCatalogCache.at < LINEAR_CATALOG_TTL_MS) {
-        return { ok: true, catalog: linearCatalogCache.data }
-      }
-      try {
-        const source = createLinearSource()
-        const projects = await source.listProjects()
-        const teamKey = projects.find((p) => p.teamKeys.length > 0)?.teamKeys[0] ?? ''
-        const rawStates = teamKey ? await source.listStates(teamKey) : []
-        // catalogStatesAsNames: stateIds lưu NAME khớp filterLinearIssues (match state.name).
-        const catalog = normalizeCatalog(projects, catalogStatesAsNames(rawStates), now)
-        linearCatalogCache = { at: now, data: catalog }
-        return { ok: true, catalog }
-      } catch (e) {
-        return { ok: false, reason: (e as Error)?.message ?? 'getLinearCatalog failed' }
-      }
-    }
-  )
+  // Autonomy dropdown catalog (plugin parity: roomStatus.catalog) — tách module
+  // riêng (lint max-lines 300): register-team-chat-linear-catalog.ts.
+  registerTeamChatLinearCatalog()
 }
-
-const LINEAR_CATALOG_TTL_MS = 30 * 60 * 1000
-let linearCatalogCache: { at: number; data: unknown } | null = null
 
 export function broadcastTeamChatTailChanged(getWindows?: () => BrowserWindow[]): void {
   const windows = getWindows?.() ?? BrowserWindow.getAllWindows()

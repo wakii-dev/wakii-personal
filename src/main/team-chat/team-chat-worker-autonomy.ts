@@ -1,7 +1,8 @@
 // HOI-59 SF-3 — builtin autonomy consumers for the team-chat worker thread.
 // Re-wires wake / watchdog / captain-respawn / autonomy poll + cron loop out of
 // the plugin worker tick (resources/plugins/launch/wakii.team-chat/main.mjs)
-// into this builtin host, gated by ORCA_TEAM_CHAT_BUILTIN=1 at the host level.
+// into this builtin host, gated by ORCA_TEAM_CHAT_BUILTIN !== '0' (default ON,
+// opt-out ='0') at the host level.
 // KV CLAIM KEYS ARE BYTE-IDENTICAL to the plugin (main.mjs:940/1132/1133):
 //   team.chat.autonomy.cron.spawn.<room>.<ticketId>:<updatedAt>  (INSERT OR IGNORE)
 //   team.chat.autonomy.cron.inflight.<room>                      (25' TTL)
@@ -121,7 +122,8 @@ export function createAutonomyWorker(deps: AutonomyWorkerDeps) {
   }
 
   // ── captainCmd slot consume (plugin main.mjs:1434-1542 parity) — Bug 18/11:
-  // plugin tick chết từ SF-3 nên adopt/release phải do builtin xử lý hết. ──
+  // plugin tick vẫn chạy riêng nhưng khi builtin ON đã nhả consumer captainCmd
+  // (main.mjs:1436-1444) — wake/adopt/release phải do builtin xử lý hết. ──
   const captainCmd = createCaptainCmdSection({ log, cliRun: rt.cliRun, livePanes })
   let lastCaptainCmdAt = 0
   const consumeWakeSlot = async (): Promise<void> => {

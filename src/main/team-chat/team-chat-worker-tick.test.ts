@@ -283,10 +283,11 @@ describe('HOI-59 SF-1 — 2 instance env resolve đúng DB (U3/env)', () => {
     expect(a).not.toBe(b)
   })
 
-  it('env gate: worker host chỉ start khi ORCA_TEAM_CHAT_BUILTIN=1', async () => {
+  it('env gate: builtin default ON — opt-out bằng ORCA_TEAM_CHAT_BUILTIN=0', async () => {
     const { isTeamChatBuiltinEnabled } = await import('./team-chat-worker-host')
     expect(isTeamChatBuiltinEnabled({ ORCA_TEAM_CHAT_BUILTIN: '1' })).toBe(true)
-    expect(isTeamChatBuiltinEnabled({})).toBe(false)
+    expect(isTeamChatBuiltinEnabled({})).toBe(true)
+    expect(isTeamChatBuiltinEnabled({ ORCA_TEAM_CHAT_BUILTIN: '' })).toBe(true)
     expect(isTeamChatBuiltinEnabled({ ORCA_TEAM_CHAT_BUILTIN: '0' })).toBe(false)
   })
 })

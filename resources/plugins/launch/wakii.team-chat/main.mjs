@@ -35,6 +35,7 @@ import { selectSweepRooms, sweepWorktrees } from './lib/worktree-sweep.mjs' // H
 import { readAutonomySettings, writeAutonomySettings } from './lib/autonomy-settings.mjs'
 import { loadAutonomySets, saveAutonomySets, freshWakeRooms } from './lib/autonomy-persist.mjs'
 import { createAutonomyPoll } from './lib/autonomy-poll.mjs'
+import { createAutonomySignalsConsumer } from './lib/autonomy-signals.mjs' // FIX-2 fix-223
 import { createTicketNotifier, createPendingAnnouncer } from './lib/autonomy-notify.mjs'
 import { createHealthPing } from './lib/autonomy-health.mjs' // HOI-44 phần 1
 import { createCommitmentTracker } from './lib/autonomy-commit.mjs' // HOI-44 phần 2
@@ -1164,30 +1165,14 @@ export default function activate(orca) {
   // ghi key storage — main tick nhặt, dùng 1 lần (dedupe theo at) rồi clear.
   // stopAll: tắt = không hút thêm (guard enabled trong pollTick lo) + việc dở
   // hoàn tất → tickets building/review chỉ clear dispatch refs, status giữ nguyên.
-  let lastPollNowAt = 0
-  let lastStopAllAt = 0
-  const consumeAutonomySignals = async () => {
-    let force = false
-    const pn = await orca.host.call('storage.get', { key: 'team.chat.autonomy.pollNow' }).catch(() => null)
-    const pnVal = pn && pn.value && typeof pn.value === 'object' ? pn.value : null
-    if (pnVal && pnVal.at && pnVal.at !== lastPollNowAt) {
-      lastPollNowAt = pnVal.at
-      force = true
-      orca.log('[autonomy] pollNow room=' + (pnVal.room || '?') + ' — bỏ throttle 1 tick')
-    }
-    if (pnVal) await orca.host.call('storage.set', { key: 'team.chat.autonomy.pollNow', value: null }).catch(() => {})
-    const sa = await orca.host.call('storage.get', { key: 'team.chat.autonomy.stopAll' }).catch(() => null)
-    const saVal = sa && sa.value && typeof sa.value === 'object' ? sa.value : null
-    if (saVal && saVal.at && saVal.at !== lastStopAllAt) {
-      lastStopAllAt = saVal.at
-      const room = saVal.room || ''
-      let marked = 0
-      if (room) withTeamDb((db) => { marked = stopActiveTickets(db, room) })
-      orca.log('[autonomy] stopAll room=' + room + ' — clear dispatch refs ' + marked + ' ticket')
-    }
-    if (saVal) await orca.host.call('storage.set', { key: 'team.chat.autonomy.stopAll', value: null }).catch(() => {})
-    return force
-  }
+  // FIX-2 fix-223 — consumer tách sang lib/autonomy-signals.mjs: pollNow chỉ
+  // consume khi !builtinAutonomy (builtin ON → builtin consumer giữ slot,
+  // plugin không nuốt force rồi vứt); stopAll vẫn plugin cả 2 chế độ.
+  const consumeAutonomySignals = createAutonomySignalsConsumer({
+    host: { call: (m, a) => orca.host.call(m, a) },
+    log: (m) => orca.log(m),
+    stopActiveTickets: (room) => { let marked = 0; withTeamDb((db) => { marked = stopActiveTickets(db, room) }); return marked }
+  })
   let lastTailLen = -1
   let lastTailSig = ''
   let lastRoomsSig = ''
@@ -1428,11 +1413,12 @@ export default function activate(orca) {
   const tick = async () => {
     try {
       await consumeOwnerSlot(orca)
-      // HOI-59 SF-3 — builtin host flip: ORCA_TEAM_CHAT_BUILTIN=1 → wake/watchdog/
+      // HOI-59 SF-3 — builtin host flip: ORCA_TEAM_CHAT_BUILTIN !== '0'
+      // (default ON, opt-out ='0' — bug 2.3.22 19/11) → wake/watchdog/
       // captain-respawn/autonomy poll+cron chạy ở worker thread builtin
       // (src/main/team-chat/team-chat-worker-autonomy.ts). Plugin CHỈ bỏ đúng
       // các consumer đó; kv claim keys 2 bên giống hệt → không double-spawn.
-      const builtinAutonomy = process.env.ORCA_TEAM_CHAT_BUILTIN === '1'
+      const builtinAutonomy = process.env.ORCA_TEAM_CHAT_BUILTIN !== '0'
       // Wake Captain từ panel settings: spawn terminal claude gắn worktree của room.
       // Worker không có API tạo terminal nhưng CÓ child_process + ORCA_BIN (app
       // inject) → chạy bin team-captain-spawn của kit.
@@ -1819,8 +1805,8 @@ export default function activate(orca) {
         // throttle 7' nên gọi mỗi tick là rẻ; lỗi đã bắt trong pollTick.
         // HOI-20 seam: đọc pollNow/stopAll (nút panel Mission Control) TRƯỚC khi
         // gọi — force đưa thẳng vào tick này, key đọc 1 lần rồi clear.
-        const force = await consumeAutonomySignals()
-        // SF-3 flip: poll chuyển builtin khi ORCA_TEAM_CHAT_BUILTIN=1.
+        const force = await consumeAutonomySignals(builtinAutonomy)
+        // SF-3 flip: poll chuyển builtin khi ORCA_TEAM_CHAT_BUILTIN !== '0' (default ON, opt-out ='0').
         if (!builtinAutonomy) void autonomyPoll.pollTick(roomSet, { force }).catch((e) => orca.log('[autonomy] lỗi tick: ' + ((e && e.message) || e)))
         // HOI-21 mục 8: notify nhắc CEO cho ticket blocked/pr_open — tự throttle
         // bằng dedupe kv (notifyTick mỗi tick 2s là rẻ: 1 query/room enabled).
