@@ -32,7 +32,7 @@ type KvStoreLike = {
 const kvStore: Record<string, unknown> = {}
 let lastKvDir: string | null = null
 
-vi.mock('../plugins/plugin-discovery', () => ({
+vi.mock('../plugins/discovery/plugin-discovery', () => ({
   getPluginsDataDir: (userDataPath: string) => `${userDataPath}/plugins-data`
 }))
 
@@ -52,7 +52,7 @@ vi.mock('../team-chat/builtin-autonomy-settings', () => ({
   setBuiltinAutonomySettings: vi.fn(() => ({ enabled: true }))
 }))
 
-vi.mock('../plugins/plugin-storage-store', () => ({
+vi.mock('../plugins/storage/plugin-storage-store', () => ({
   PluginKvStore: class implements KvStoreLike {
     set(key: string, value: unknown): { ok: true } | { ok: false; error: string } {
       kvStore[key] = value
