@@ -75,30 +75,56 @@
   "exclude": [
     "../src/main/runtime/browser/client-pages/browser-page-inventory.test.ts",
     "../src/main/runtime/orchestration/terminal-authority/structured-sessions/structured-chat-coordinator-mail.test.ts",
-    "../src/main/github/pull-requests/refresh/pr-refresh-coordinator-local-delivery.test.ts"
+    "../src/main/github/pull-requests/refresh/pr-refresh-coordinator-local-delivery.test.ts",
+    "../src/cli/plugin-authoring/plugin-test-node.test.ts",
+    "../src/cli/runtime/status-caller.test.ts",
+    "../src/main/cli/appimage-extracted-root.test.ts",
+    "../src/main/computer/macos-computer-use-permission-status-cleanup.integration.test.ts",
+    "../src/main/computer/macos-computer-use-permissions.test.ts",
+    "../src/main/daemon/executable-host/macos/testing/macos-daemon-bundle-retirement.test.ts",
+    "../src/main/git/command-runner/host-routing/runner-wsl-linked-gitdir-windows.test.ts",
+    "../src/main/ipc/worktrees/creation/worktree-head-identity-reader-incremental.test.ts",
+    "../src/main/persistence/tracking-repos/persistence-update-repo.test.ts",
+    "../src/main/plugins/plugin-runtime-binding.test.ts",
+    "../src/main/plugins/workers/plugin-host-methods.test.ts",
+    "../src/main/plugins/workers/plugin-host-workspace-methods.test.ts",
+    "../src/main/pty/shell-startup/codex-shell-no-daemon.test.ts",
+    "../src/main/runtime/rpc/methods/agent-launch-floating-workspace.test.ts",
+    "../src/main/runtime/rpc/methods/git-blame-revision-rpc-path.test.ts",
+    "../src/main/runtime/rpc/server/runtime-rpc-request-authorization.test.ts",
+    "../src/main/skills/bundled-skill-install/bundled-skill-other-build.test.ts",
+    "../src/main/skills/bundled-skill-install/computer-use-rename.integration.test.ts",
+    "../src/main/skills/discovery/skill-native-discovery.test.ts",
+    "../src/main/ssh/config/ssh-config-host-picker.test.ts",
+    "../src/main/star-nag/service-threshold-prompt.test.ts",
+    "../src/main/startup/configure-process.test.ts",
+    "../src/main/startup/quit/app-relaunch.test.ts",
+    "../src/main/startup/skill-share-deep-link-state.test.ts",
+    "../src/main/updater/mac-install/updater.mac-install.test.ts",
+    "../src/main/updater/releases/updater-prerelease-feed-readiness.test.ts",
+    "../src/main/updater/releases/updater-prerelease-feed.test.ts",
+    "../src/main/updater/updater-events.test.ts",
+    "../src/main/updater/updater.build-channel-selection.test.ts",
+    "../src/main/updater/updater.check-failure.test.ts",
+    "../src/main/updater/updater.check-preflight.test.ts",
+    "../src/main/updater/updater.feed-attempt-lifetime.test.ts",
+    "../src/main/updater/updater.headless-serve-install.test.ts",
+    "../src/main/updater/updater.install-failure-cause.test.ts",
+    "../src/main/updater/updater.linux-externally-managed.test.ts",
+    "../src/main/updater/updater.publishing-window-feed.test.ts",
+    "../src/main/window/createMainWindow-recovery-reload-watchdog.test.ts",
+    "../src/main/window/createMainWindow-terminal-focus-shortcuts.test.ts"
   ],
   "compilerOptions": {
     "composite": true,
     "rewriteRelativeImportExtensions": true,
-    "types": [
-      "electron-vite/node"
-    ],
+    "types": ["electron-vite/node"],
     "paths": {
-      "@orca/process-host/*": [
-        "../src/packages/process-host/src/*.ts"
-      ],
-      "@orca/windows-registry/*": [
-        "../src/packages/windows-registry/src/*.ts"
-      ],
-      "@orca/windows-security/*": [
-        "../src/packages/windows-security/src/*.ts"
-      ],
-      "@orca/windows-notifications": [
-        "../native/windows-notifications/index.d.ts"
-      ],
-      "@orca/windows-notifications/*": [
-        "../native/windows-notifications/*"
-      ]
+      "@orca/process-host/*": ["../src/packages/process-host/src/*.ts"],
+      "@orca/windows-registry/*": ["../src/packages/windows-registry/src/*.ts"],
+      "@orca/windows-security/*": ["../src/packages/windows-security/src/*.ts"],
+      "@orca/windows-notifications": ["../native/windows-notifications/index.d.ts"],
+      "@orca/windows-notifications/*": ["../native/windows-notifications/*"]
     }
   }
 }

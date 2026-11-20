@@ -1,6 +1,9 @@
 import type { GitBlameResult } from '../../../shared/git-blame-types'
 import { GIT_BLAME_UNSUPPORTED_HOST_MARKER } from '../../../shared/git-blame-types'
-import { resolveLocalWorktreePath, type RuntimeGitContext } from './source-control/git/runtime-git-client-context'
+import {
+  resolveLocalWorktreePath,
+  type RuntimeGitContext
+} from './source-control/git/runtime-git-client-context'
 import { callRuntimeRpc } from './rpc/calls/runtime-rpc-call'
 import type { RuntimeClientTarget } from '../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { RuntimeRpcCallError } from './rpc/calls/runtime-rpc-result'
@@ -58,7 +61,7 @@ export async function getRuntimeGitBlame(
   }
   try {
     if (target.kind === 'local' || !context.worktreeId) {
-      const blame = window.api.git.blame
+      const blame = window.api.git.blameLines
       if (typeof blame !== 'function') {
         throw new GitBlameHostUnsupportedError()
       }

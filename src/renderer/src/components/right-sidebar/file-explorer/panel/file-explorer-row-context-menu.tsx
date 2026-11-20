@@ -118,7 +118,8 @@ export function FileExplorerRowContextMenu({
   const showRemoteDownloadAction = shouldShowRemoteDownloadAction(
     node,
     connectionId,
-    runtimeDownloadContext
+    runtimeDownloadContext,
+    supportsFolderDownload
   )
   const showCopyFileAction = shouldShowCopyFileAction(node, connectionId, selectionSize)
   const revealOwner = useAppStore((s) =>
@@ -215,10 +216,7 @@ export function FileExplorerRowContextMenu({
       {!node.isDirectory && activeWorktreeId && canOpenInWakiiBrowser && (
         <ContextMenuItem onSelect={handleOpenInOrcaBrowser}>
           <Globe />
-          {t(
-            'auto.components.right.sidebar.FileExplorerRow.dd112c81d2',
-            'Open in Wakii Browser'
-          )}
+          {t('auto.components.right.sidebar.FileExplorerRow.dd112c81d2', 'Open in Wakii Browser')}
         </ContextMenuItem>
       )}
       {!node.isDirectory && activeWorktreeId && detectLanguage(node.path) === 'markdown' && (

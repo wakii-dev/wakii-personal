@@ -1,5 +1,9 @@
 import type { GitBlameResult } from '../../../shared/git/blame/git-blame-types'
 import type {
+  GitBlameOptions,
+  GitBlameResult as GitBlameLinesResult
+} from '../../../shared/git-blame-types'
+import type {
   GitCommitAction,
   GitCommitActionResult
 } from '../../../shared/git/commands/git-commit-action'
@@ -278,5 +282,13 @@ export const gitApi = {
     filePath: string
     knownHeadOid?: string
     connectionId?: string
-  }): Promise<GitBlameResult> => ipcRenderer.invoke('git:blame', args)
+  }): Promise<GitBlameResult> => ipcRenderer.invoke('git:blame', args),
+  commitMessageBody: (args: {
+    worktreePath: string
+    connectionId?: string
+    sha: string
+  }): Promise<string> => ipcRenderer.invoke('git:commitMessageBody', args),
+  blameLines: (
+    args: { worktreePath: string; connectionId?: string } & GitBlameOptions
+  ): Promise<GitBlameLinesResult> => ipcRenderer.invoke('git:blameLines', args)
 } satisfies PreloadApi['git']

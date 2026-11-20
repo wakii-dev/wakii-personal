@@ -13,7 +13,6 @@ import {
   AutomationRunErrorNotice,
   formatAutomationDateTimeWithRelative
 } from './automation-page-parts'
-import { indexLatestAutomationRuns } from './listing/automation-list-last-run'
 import { formatAutomationCost, formatAutomationTokens } from './runs/automation-usage-model'
 import { summarizeAutomationRunUsage } from '../../../../shared/automations/history/automation-usage-summary'
 import type { AutomationTargetAvailability } from './hosts/automation-target-availability-types'
@@ -43,6 +42,20 @@ type AutomationDetailProps = {
   isMigrating?: boolean
   onToggle: (automation: Automation) => void
   onDelete: (automation: Automation) => void
+}
+
+/** Newest run per automation id, by createdAt — for naming the run the detail header links to. */
+function indexLatestAutomationRuns(
+  runs: readonly AutomationRun[]
+): ReadonlyMap<string, AutomationRun> {
+  const latest = new Map<string, AutomationRun>()
+  for (const run of runs) {
+    const existing = latest.get(run.automationId)
+    if (!existing || run.createdAt > existing.createdAt) {
+      latest.set(run.automationId, run)
+    }
+  }
+  return latest
 }
 
 function DetailMetric({

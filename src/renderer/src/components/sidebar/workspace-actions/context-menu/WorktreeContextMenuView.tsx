@@ -227,6 +227,10 @@ export default function WorktreeContextMenuView({ model }: { model: WorktreeCont
               <WorktreeCopySubMenu model={model} />
               <WorktreeLineageSubMenu model={model} />
               <WorktreeProjectGroupSubMenu model={model} />
+              {folderWorkspaceId ? (
+                <WslMoveFolderWorkspaceMenuItem folderWorkspaceId={folderWorkspaceId} />
+              ) : null}
+              <WslMovedWorkspaceUseHereMenuItem worktree={worktree} />
               <DropdownMenuItem
                 onSelect={handleCreateTeamRoom}
                 disabled={isDeleting || existingTeamRoom !== null}

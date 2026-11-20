@@ -1,5 +1,5 @@
 import { useEffectEvent, useId, useLayoutEffect, useRef, useState } from 'react'
-import { ExternalLink } from 'lucide-react'
+import { ExternalLink, Lock } from 'lucide-react'
 import type { BitbucketAuthMode } from '../../../../../shared/bitbucket/bitbucket-credentials'
 import { useAppStore } from '@/store/index'
 import { useMountedRef } from '@/hooks/useMountedRef'
@@ -358,6 +358,18 @@ export function BitbucketCredentialsDialog({
                 disabled={connecting}
               />
             </DialogDisclosure>
+            <p className="flex items-start gap-1.5 text-[11px] text-muted-foreground/70">
+              <Lock className="size-3 mt-0.5 shrink-0" />
+              {remoteRuntime
+                ? t(
+                    'auto.components.settings.bitbucket.credentials.dialog.remoteRuntime',
+                    'Stored on this machine, not on the active remote runtime — set ORCA_BITBUCKET_* there instead. Environment variables always take precedence over what you save here.'
+                  )
+                : t(
+                    'auto.components.settings.bitbucket.credentials.dialog.storageNote',
+                    'Stored on this machine with encrypted storage when the OS keychain is available. ORCA_BITBUCKET_* environment variables always take precedence over what you save here.'
+                  )}
+            </p>
           </div>
         )}
         {connectState === 'error' && connectError ? (

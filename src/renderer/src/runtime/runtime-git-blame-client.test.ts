@@ -67,9 +67,11 @@ afterEach(() => {
 describe('getRuntimeGitBlame', () => {
   it('routes the local path through the IPC bridge', async () => {
     const blame = vi.fn().mockResolvedValue(blameResult)
-    withWindow({ blame })
+    withWindow({ blameLines: blame })
 
-    await expect(getRuntimeGitBlame({ ...localContext }, 'src/app.ts')).resolves.toEqual(blameResult)
+    await expect(getRuntimeGitBlame({ ...localContext }, 'src/app.ts')).resolves.toEqual(
+      blameResult
+    )
     expect(blame).toHaveBeenCalledWith({
       worktreePath: 'C:/repo',
       connectionId: undefined,
@@ -137,7 +139,7 @@ describe('getRuntimeGitBlame', () => {
   it('disables only the SSH connection whose relay answers -32601 (main-side marker)', async () => {
     const marker = 'git-blame-unsupported-host'
     const blame = vi.fn().mockRejectedValue(new Error(`${marker}: host too old`))
-    withWindow({ blame })
+    withWindow({ blameLines: blame })
 
     const sshContext = { ...localContext, connectionId: 'conn-7' }
     await expect(getRuntimeGitBlame(sshContext, 'src/app.ts')).rejects.toBeInstanceOf(
@@ -156,7 +158,7 @@ describe('getRuntimeGitBlame', () => {
       .fn()
       .mockRejectedValueOnce(new Error('fatal: not a git repository'))
       .mockResolvedValue(blameResult)
-    withWindow({ blame })
+    withWindow({ blameLines: blame })
 
     await expect(getRuntimeGitBlame({ ...localContext }, 'src/app.ts')).rejects.toThrow(
       'fatal: not a git repository'
@@ -164,7 +166,9 @@ describe('getRuntimeGitBlame', () => {
     expect(isGitBlameSupportedForHost({ ...localContext })).toBe(true)
 
     // A following call still reaches git (per-file silent, no host-level lockout).
-    await expect(getRuntimeGitBlame({ ...localContext }, 'src/app.ts')).resolves.toEqual(blameResult)
+    await expect(getRuntimeGitBlame({ ...localContext }, 'src/app.ts')).resolves.toEqual(
+      blameResult
+    )
   })
 
   it('treats a preload without blame as unsupported, silently', async () => {

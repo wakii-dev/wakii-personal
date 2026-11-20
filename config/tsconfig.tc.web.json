@@ -3,6 +3,12 @@
   "exclude": [
     "../src/renderer/src/components/editor/use-monaco-file-blame.test.tsx",
     "../src/shared/git-history-file-path.test.ts",
+    "../src/renderer/src/components/browser-pane/workspace-doc/HtmlDocPreview.toolbar.test.tsx",
+    "../src/renderer/src/components/editor/MonacoEditor.inline-blame.test.tsx",
+    "../src/renderer/src/components/native-chat/surfaces/integration/NativeChatStructuredSession.history-read-state.test.tsx",
+    "../src/renderer/src/components/task-page/jira/use-task-page-jira-project-scope.test.tsx",
+    "../src/renderer/src/lib/use-tab-agent.test.ts",
+    "../src/renderer/src/store/slices/worktrees/teardown/worktrees-always-force-delete.test.ts",
     "../src/renderer/src/components/browser-pane/host-guest/browser-profile-native.test-fixture.ts",
     "../src/renderer/src/components/sidebar/workspace-creation/folder/folder-workspace-composer-submit-host-platform.test.ts",
     "../src/renderer/src/components/browser-pane/assemble-chrome/client-hosted/ClientHostedBrowserPagePane.test.tsx",

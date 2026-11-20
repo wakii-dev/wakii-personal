@@ -35,10 +35,11 @@ function readShownStarts(): string[] {
 /** Notes `start` as shown, keeping only starts main still publishes; false if it was already. */
 function noteShown(start: string, accepted: TerminalNoticeStart, outcomes: Outcomes): boolean {
   const shown = readShownStarts()
-  if (accepted.shown || shown.includes(start)) {
+  if (shownHere.has(start) || accepted.shown || shown.includes(start)) {
     accepted.shown = true
     return false
   }
+  shownHere.add(start)
   accepted.shown = true
   const live = new Set(Object.values(outcomes).map(startOf))
   try {

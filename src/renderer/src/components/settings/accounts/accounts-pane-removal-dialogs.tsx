@@ -36,7 +36,6 @@ export function renderAccountsRemovalDialogs(
     setRemoveClaudeTarget,
     setRemoveCodexTarget,
     accountOwner,
-    accountRuntimeSentenceLabel,
     claudeAccounts,
     codexAccounts
   } = model
