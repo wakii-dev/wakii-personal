@@ -1,7 +1,7 @@
 import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../shared/workspace-layout/layout-owner-switch'
 import { describe, expect, it, vi } from 'vitest'
 import { bindPaneFirst, registerBoundPty } from '../terminal/layout/bind-first-pane.test-fixture'
-import './runtime-test-module-registration.spec'
+import '../construction/test-context/runtime-test-module-registration.spec'
 import { OrcaRuntimeService } from '../orca-runtime'
 import { electronMocks } from '../orca-runtime-test-mocks/setup.spec'
 import { ipcMain } from 'electron'

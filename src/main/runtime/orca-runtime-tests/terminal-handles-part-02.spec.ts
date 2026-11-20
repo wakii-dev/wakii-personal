@@ -7,7 +7,7 @@ import {
   createRuntime,
   createRuntimeWithSshLease
 } from '../construction/test-context/orca-runtime-test-fixtures.spec'
-import './runtime-test-module-registration.spec'
+import '../construction/test-context/runtime-test-module-registration.spec'
 import { makePaneKey } from '../../../shared/workspace-layout/stable-pane-id'
 import '../orca-runtime'
 

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SkillCloudVersion } from '../../../../shared/skills/sharing/skill-cloud-contract'
 import type { SkillInstallProgress } from '../../../../shared/skills/sharing/skill-sharing-contract'
 import { useAppStore } from '@/store'
-import { SkillInstallDialog } from './installation/SkillInstallDialog.tsx'
+import { SkillInstallDialog } from './installation/SkillInstallDialog'
 
 const DIGEST = 'a'.repeat(64)
 const ARCHIVE_SHA = 'b'.repeat(64)

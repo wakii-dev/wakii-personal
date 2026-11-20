@@ -31,7 +31,7 @@ import {
   __clearSelfWriteRegistryForTests,
   recordSelfWrite
 } from '@/components/editor/external-changes/editor-self-write-registry'
-import { __clearEditorPathMovesForTests } from '@/components/editor/editor-path-move-inflight'
+import { __clearEditorPathMovesForTests } from '@/components/editor/file-ownership/editor-path-move-inflight'
 
 describe('createExternalWatchEventHandler tombstone coalescing', () => {
   const setExternalMutation = vi.fn()

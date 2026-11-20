@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
 import { basename, dirname, resolve } from 'node:path'
 import { linuxNativeToolchainImage } from './linux/build-wayland-clipboard.mjs'
 import { pathToFileURL } from 'node:url'
@@ -23,6 +23,9 @@ export function buildJournalFileLock(
 ) {
   const root = resolve(import.meta.dirname, '../../..')
   mkdirSync(dirname(output), { recursive: true })
+  if (existsSync(output)) {
+    return output
+  }
   const source = resolve(root, 'native/journal-file-lock/main.c')
   const windows = process.platform === 'win32'
   const linux = process.platform === 'linux'

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import '../terminal/layout/bind-first-pane.test-fixture'
 import '../../../shared/orca-profiles/constants'
-import './runtime-test-module-registration.spec'
+import '../construction/test-context/runtime-test-module-registration.spec'
 import {
   AGENT_PROMPT_BRACKETED_PASTE_END,
   AGENT_PROMPT_BRACKETED_PASTE_START,

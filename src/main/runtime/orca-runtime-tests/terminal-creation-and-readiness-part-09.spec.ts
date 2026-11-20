@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import './runtime-test-module-registration.spec'
+import '../construction/test-context/runtime-test-module-registration.spec'
 import { OrcaRuntimeService } from '../orca-runtime'
 
 import '../../../shared/terminal/protocol/input-modes/terminal-kitty-keyboard-mode-tracker'

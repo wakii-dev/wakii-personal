@@ -1,7 +1,7 @@
 import { withDurableRuntimeStore } from '../construction/test-context/runtime-durable-store-fixture'
 import { describe, expect, it, vi } from 'vitest'
 import { registerLivePty } from '../terminal/layout/bind-first-pane.test-fixture'
-import './runtime-test-module-registration.spec'
+import '../construction/test-context/runtime-test-module-registration.spec'
 import { OrcaRuntimeService } from '../orca-runtime'
 import { advertisedUrlWatcher } from '../../ports/advertised-url-watcher'
 import { getDefaultWorkspaceSession } from '../../../shared/orca-profiles/constants'

@@ -193,7 +193,7 @@ describe('createRemoteRuntimePtyTransport', () => {
     'drops its side-effect gauge from the census on %s',
     async (teardown) => {
       await import('../output/pty-side-effect-pending-census')
-      const { collectRendererMemoryProfileCounts } = await import('@/lib/renderer-memory-profile')
+      const { collectRendererMemoryProfileCounts } = await import('@/diagnostics/memory/renderer-memory-profile')
       const { createRemoteRuntimePtyTransport } = await import('./remote-runtime-pty-transport')
       expect(collectRendererMemoryProfileCounts()['ptySideEffects.processors']).toBe(0)
 

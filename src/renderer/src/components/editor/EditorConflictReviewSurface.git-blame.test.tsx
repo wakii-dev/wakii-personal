@@ -38,7 +38,7 @@ vi.mock('./ConflictComponents', () => ({
   }) => <div data-testid="conflict-review-content">{selectedContent}</div>
 }))
 
-import { EditorConflictReviewSurface } from './conflict-review/EditorConflictReviewSurface.tsx'
+import { EditorConflictReviewSurface } from './conflict-review/EditorConflictReviewSurface'
 
 afterEach(() => {
   cleanup()

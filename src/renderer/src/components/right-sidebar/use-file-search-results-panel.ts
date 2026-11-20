@@ -2,7 +2,7 @@ import { useCallback, useDeferredValue, useMemo, type RefObject } from 'react'
 import type { SearchFileResult, SearchMatch, SearchResult } from '../../../../shared/file-search/code-search-types'
 import { buildSearchRows, setAllSearchFilesCollapsed } from './file-explorer/content-search/search-rows'
 import { openMatchResult } from './file-explorer/content-search/search-match-open'
-import type { FileSearchResultOwner } from '@/lib/file-search-result-owner'
+import type { FileSearchResultOwner } from '@/lib/files/search/file-search-result-owner'
 
 type ResultsPanelArgs = {
   results: SearchResult | null

@@ -2,17 +2,15 @@
 
 import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { useAppStore } from '@/store/index'
 import { TEST_REPO } from '@/store/repos/repo.test-fixture'
 import { makeWorktree } from '@/store/slices/worktrees/worktree.test-fixture'
-import type { AiVaultSessionResumeTargetState } from '../session-actions/ai-vault-session-resume'
 import {
   buildAiVaultHostScopeOptions,
   buildRuntimeAiVaultHostScopeOptions,
-  useAiVaultExecutionHostScope
+  useAiVaultPanelHostScope
 } from './ai-vault-host-scope'
-import type { ExecutionHostId, ExecutionHostScope } from '../../../../../../shared/execution-host/execution-host'
 
 const WORKTREE_ID = 'repo-1::/remote/repo'
 const resumeTargetState = {

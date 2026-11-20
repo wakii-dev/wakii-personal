@@ -178,107 +178,13 @@ export function RemoteBrowserPageContextMenu({
         style={{ left: contextMenu.x, top: contextMenu.y }}
         className="fixed z-50 min-w-[13rem] overflow-hidden rounded-[11px] border border-black/14 bg-floating-surface p-1 text-popover-foreground shadow-[0_16px_36px_rgba(0,0,0,0.24),inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-2xl dark:border-white/14 dark:shadow-[0_20px_44px_rgba(0,0,0,0.42),inset_0_1px_0_rgba(255,255,255,0.04)]"
       >
-        {contextMenu.linkUrl ? (
-          <>
-            <button
-              role="menuitem"
-              className="relative flex w-full cursor-default items-center gap-2 rounded-[7px] px-2 py-0.5 text-[12px] leading-5 font-medium outline-none select-none hover:bg-black/8 dark:hover:bg-white/14"
-              onClick={onOpenLinkInOrcaBrowser}
-            >
-              {t(
-                'auto.components.browser.pane.BrowserPane.b5b87d6cbb',
-                'Open Link In Wakii Browser'
-              )}
-            </button>
-            <button
-              role="menuitem"
-              className="relative flex w-full cursor-default items-center gap-2 rounded-[7px] px-2 py-0.5 text-[12px] leading-5 font-medium outline-none select-none hover:bg-black/8 dark:hover:bg-white/14"
-              onClick={() => {
-                const targetUrl = normalizeExternalBrowserUrl(contextMenu.linkUrl!)
-                if (targetUrl) {
-                  void window.api.shell.openUrl(targetUrl)
-                }
-                onDismiss()
-              }}
-            >
-              {t(
-                'auto.components.browser.pane.BrowserPane.8ce4f6b12e',
-                'Open Link In Default Browser'
-              )}
-            </button>
-            <button
-              role="menuitem"
-              className="relative flex w-full cursor-default items-center gap-2 rounded-[7px] px-2 py-0.5 text-[12px] leading-5 font-medium outline-none select-none hover:bg-black/8 dark:hover:bg-white/14"
-              onClick={() => {
-                void window.api.ui.writeClipboardText(contextMenu.linkUrl ?? '')
-                onDismiss()
-              }}
-            >
-              {t('auto.components.browser.pane.BrowserPane.efb0e8f7f3', 'Copy Link Address')}
-            </button>
-            <div className="my-1 h-px bg-border/70" />
-          </>
-        ) : null}
-        {contextMenu.selectionText.trim() ? (
-          <>
-            <button
-              role="menuitem"
-              className="relative flex w-full cursor-default items-center gap-2 rounded-[7px] px-2 py-0.5 text-[12px] leading-5 font-medium outline-none select-none hover:bg-black/8 dark:hover:bg-white/14"
-              onClick={() => {
-                void window.api.ui.writeClipboardText(contextMenu.selectionText)
-                onDismiss()
-              }}
-            >
-              {t('auto.components.browser.pane.BrowserPane.2a4c4b8e1f', 'Copy')}
-            </button>
-            <div className="my-1 h-px bg-border/70" />
-          </>
-        ) : null}
-        <button
-          role="menuitem"
-          className="relative flex w-full cursor-default items-center gap-2 rounded-[7px] px-2 py-0.5 text-[12px] leading-5 font-medium outline-none select-none hover:bg-black/8 dark:hover:bg-white/14"
-          onClick={() => onNavigate('browser.back')}
-        >
-          {t('auto.components.browser.pane.BrowserPane.40edfa75cb', 'Back')}
-        </button>
-        <button
-          role="menuitem"
-          className="relative flex w-full cursor-default items-center gap-2 rounded-[7px] px-2 py-0.5 text-[12px] leading-5 font-medium outline-none select-none hover:bg-black/8 dark:hover:bg-white/14"
-          onClick={() => onNavigate('browser.forward')}
-        >
-          {t('auto.components.browser.pane.BrowserPane.250a9b3e42', 'Forward')}
-        </button>
-        <button
-          role="menuitem"
-          className="relative flex w-full cursor-default items-center gap-2 rounded-[7px] px-2 py-0.5 text-[12px] leading-5 font-medium outline-none select-none hover:bg-black/8 dark:hover:bg-white/14"
-          onClick={() => onNavigate('browser.reload')}
-        >
-          {t('auto.components.browser.pane.BrowserPane.0e080d820e', 'Reload')}
-        </button>
-        <div className="my-1 h-px bg-border/70" />
-        <button
-          role="menuitem"
-          className="relative flex w-full cursor-default items-center gap-2 rounded-[7px] px-2 py-0.5 text-[12px] leading-5 font-medium outline-none select-none hover:bg-black/8 dark:hover:bg-white/14"
-          onClick={() => {
-            const targetUrl = normalizeExternalBrowserUrl(contextMenu.pageUrl)
-            if (targetUrl) {
-              void window.api.shell.openUrl(targetUrl)
-            }
-            onDismiss()
-          }}
-        >
-          {t('auto.components.browser.pane.BrowserPane.f7ab83f7ed', 'Open Page In Default Browser')}
-        </button>
-        <button
-          role="menuitem"
-          className="relative flex w-full cursor-default items-center gap-2 rounded-[7px] px-2 py-0.5 text-[12px] leading-5 font-medium outline-none select-none hover:bg-black/8 dark:hover:bg-white/14"
-          onClick={() => {
-            void window.api.ui.writeClipboardText(contextMenu.pageUrl)
-            onDismiss()
-          }}
-        >
-          {t('auto.components.browser.pane.BrowserPane.1b179ab561', 'Copy Page URL')}
-        </button>
+        <BrowserPageContextMenuItems
+          menu={contextMenu}
+          canGoBack={history.canGoBack}
+          canGoForward={history.canGoForward}
+          actions={actions}
+          onClose={onDismiss}
+        />
       </div>
     </>,
     document.body

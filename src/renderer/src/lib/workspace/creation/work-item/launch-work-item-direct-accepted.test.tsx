@@ -11,11 +11,11 @@ import { makeWorktree } from '@/store/slices/worktrees/worktree.test-fixture'
 import * as preparation from './launch-work-item-direct-route-preparation'
 import * as preflight from './launch-work-item-direct-preflight'
 import { adoptAgentSessionLaunchVerdict } from '../../../agent-session/launch/routing/agent-session-launch-plan'
-import { newAgentLaunchRequestId } from '../../../agent-session/launch/routing/agent-launch-request-id'
+import { createNonSecureContextUuid } from '../../../../../../shared/identifiers/non-secure-context-uuid'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
 import { createUIStore } from '@/store/slices/ui/ui-slice-test-harness'
 import { readDirectSetupRequest } from './direct-work-item-setup-test-fixture'
-import { DirectWorkItemSetupDialog } from '@/components/new-workspace/DirectWorkItemSetupDialog'
+import { DirectWorkItemSetupDialog } from '@/components/new-workspace/setup/DirectWorkItemSetupDialog'
 
 import { projectRelationsTableFixture } from '../../../../../../shared/github/projects/project-relations.test-fixture'
 import {
@@ -39,14 +39,14 @@ vi.mock('@/lib/repo-slug-index', () => ({
   })
 }))
 
-vi.doUnmock('@/lib/ensure-hooks-confirmed')
+vi.doUnmock('@/runtime/repo-hooks/ensure-hooks-confirmed')
 const { useSourceControlAgentActionStart } =
   await import('@/components/right-sidebar/source-control/ai/useSourceControlAgentActionStart')
 const { startFixChecksFromDialog } =
   await import('@/components/pull-request-page/checks/fix-launch')
 const { launchWorkItemDirect } = await import('./launch-work-item-direct')
-const { useProjectRowActions } = await import('@/components/github-project/useProjectRowActions')
-const { __resetTrustPromptChainForTests } = await import('../../../../runtime/repo-hooks/ensure-hooks-confirmed.ts')
+const { useProjectRowActions } = await import('@/components/github-project/row-actions/useProjectRowActions')
+const { __resetTrustPromptChainForTests } = await import('../../../../runtime/repo-hooks/ensure-hooks-confirmed')
 
 const structured = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/agent-session/structured-agent-session-provisional-tab', () => ({
@@ -199,7 +199,7 @@ it.each(['terminal', 'structured'] as const)(
     hostMocks.checkRuntimeHooks.mockResolvedValue({ hasHooks: false, hooks: null })
     if (route === 'structured') {
       const plan = adoptAgentSessionLaunchVerdict({
-        requestId: newAgentLaunchRequestId(),
+        requestId: createNonSecureContextUuid(),
         route: 'structured-native-chat',
         agent: 'codex',
         executionHostId: LOCAL_EXECUTION_HOST_ID,

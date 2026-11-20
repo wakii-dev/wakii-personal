@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import './runtime-test-module-registration.spec'
+import '../construction/test-context/runtime-test-module-registration.spec'
 import '../../../shared/orca-profiles/constants'
 import { OrcaRuntimeService } from '../orca-runtime'
 import { scanLocalRepoWorktreesForResolutionMock } from '../orca-runtime-test-mocks/setup.spec'

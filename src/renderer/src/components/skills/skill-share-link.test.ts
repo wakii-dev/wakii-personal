@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseSkillShareId } from './skill-share-link'
+import { parseSkillShareId } from '../../../../shared/skills/sharing/skill-share-link'
 
 describe('parseSkillShareId', () => {
   it('rejects attacker origins and lookalike paths', () => {

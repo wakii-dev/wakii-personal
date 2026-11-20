@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import './runtime-test-module-registration.spec'
+import '../construction/test-context/runtime-test-module-registration.spec'
 import { OrcaRuntimeService } from '../orca-runtime'
 import { electronMocks } from '../orca-runtime-test-mocks/setup.spec'
 import { getDefaultWorkspaceSession } from '../../../shared/orca-profiles/constants'
@@ -554,7 +554,7 @@ describe('WakiiRuntimeService', () => {
   })
 
   it('launches the pending agent when mobile activation materializes an agent tab', async () => {
-    const { runtime, spawn } = makePendingAgentTabActivationRuntime()
+    const { runtime, spawn } = await makePendingAgentTabActivationRuntime()
 
     const listed = await runtime.listMobileSessionTabs(`id:${TEST_WORKTREE_ID}`)
     expect(listed.tabs[0]).toMatchObject({
@@ -588,7 +588,7 @@ describe('WakiiRuntimeService', () => {
   })
   // Early launch tabs precede agent spawn; phone activation must not race the owning launch.
   it('leaves a pending agent tab to the launch still starting in it', async () => {
-    const { runtime, spawn } = makePendingAgentTabActivationRuntime()
+    const { runtime, spawn } = await makePendingAgentTabActivationRuntime()
     const running = trackRunningAgentLaunchPane({
       worktreeId: TEST_WORKTREE_ID,
       paneKey: makePaneKey('host-tab', HEADLESS_LEAF_ID)

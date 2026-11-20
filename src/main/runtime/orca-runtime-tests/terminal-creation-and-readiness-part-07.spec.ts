@@ -5,7 +5,7 @@ import {
 } from '../../../shared/agent-launch/startup/agent-prompt-injection'
 import '../../../shared/orchestration/workers/orca-dispatch-status-prompt'
 import { OrcaRuntimeService } from '../orca-runtime'
-import './runtime-test-module-registration.spec'
+import '../construction/test-context/runtime-test-module-registration.spec'
 import { acknowledgeAgentPromptSubmit } from '../orca-runtime-test-mocks/setup.spec'
 import {
   TEST_WORKTREE_PATH,

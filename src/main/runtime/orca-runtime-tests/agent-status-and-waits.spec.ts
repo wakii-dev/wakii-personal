@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { committingSpawn } from '../terminal/layout/bind-first-pane.test-fixture'
-import './runtime-test-module-registration.spec'
+import '../construction/test-context/runtime-test-module-registration.spec'
 import { OrcaRuntimeService } from '../orca-runtime'
 import '../../../shared/workspace-layout/stable-pane-id'
 import type { RuntimeTerminalAgentStatusEvent } from '../terminal/output/terminal-agent-status-events'

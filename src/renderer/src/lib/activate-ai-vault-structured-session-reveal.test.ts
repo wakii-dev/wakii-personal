@@ -20,10 +20,8 @@ vi.mock('./workspace/ownership/worktree-runtime-owner', () => ({
   runtimeEnvironmentIdOrLocalUnlessTwin: mocks.environmentIdFor
 }))
 
-import {
-  activateAiVaultStructuredSession,
-  revealStructuredSession
-} from './agent-session/open/activate-ai-vault-structured-session'
+import { activateAiVaultStructuredSession } from './agent-session/open/activate-ai-vault-structured-session'
+import { revealStructuredSession } from './agent-session/open/open-existing-structured-session'
 import { STRUCTURED_AGENT_SESSION_REVEAL_RUNTIME_CAPABILITY } from '../../../shared/agent-session/capabilities/structured-agent-session-surface-capabilities'
 import { RUNTIME_COMPAT_BLOCK_CODE } from '../runtime/rpc/compatibility/runtime-protocol-compat'
 

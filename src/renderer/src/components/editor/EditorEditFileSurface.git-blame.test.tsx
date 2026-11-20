@@ -31,7 +31,7 @@ vi.mock('./useMarkdownDocuments', () => ({
   })
 }))
 
-import { EditorEditFileSurface } from './panel/EditorEditFileSurface.tsx'
+import { EditorEditFileSurface } from './panel/EditorEditFileSurface'
 
 afterEach(() => {
   cleanup()

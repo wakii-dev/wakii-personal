@@ -8,9 +8,9 @@ import type {
   SkillCloudVersion
 } from '../../../../shared/skills/sharing/skill-cloud-contract'
 import { useAppStore } from '@/store'
-import { INSTALLED_AGENT_SKILLS_CHANGED_EVENT } from '@/hooks/installed-agent-skills-change-event'
+import { INSTALLED_AGENT_SKILLS_CHANGED_EVENT } from '@/hooks/skills/discovery/installed-agent-skills-change-event'
 
-import { SkillInstallManagementDialog } from './installation/SkillInstallManagementDialog.tsx'
+import { SkillInstallManagementDialog } from './installation/SkillInstallManagementDialog'
 
 const DIGEST = 'a'.repeat(64)
 const ARCHIVE_SHA = 'b'.repeat(64)

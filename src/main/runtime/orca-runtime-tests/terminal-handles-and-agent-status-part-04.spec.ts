@@ -1,7 +1,7 @@
 import type { AdoptStablePaneArgs, AdoptStablePaneResult } from '../../ipc/pty/ipc/spawn-types'
 import { describe, expect, it, vi } from 'vitest'
 import { committingSpawn } from '../terminal/layout/bind-first-pane.test-fixture'
-import './runtime-test-module-registration.spec'
+import '../construction/test-context/runtime-test-module-registration.spec'
 import { OrcaRuntimeService } from '../orca-runtime'
 import { HEADLESS_LEAF_ID, TEST_WORKTREE_ID, store } from '../construction/test-context/orca-runtime-test-fixtures.spec'
 

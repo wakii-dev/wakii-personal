@@ -22,6 +22,9 @@ const FolderWorkspacePrChecksPanel = lazy(
 )
 const PluginPanel = lazy(() => import('./plugin-panels/PluginPanel'))
 const TeamChatPanel = lazy(() => import('./team-chat/TeamChatPanel'))
+const BotActivityPanel = lazy(() => import('../bots/BotActivityPanel'))
+const BotConnectorsPanel = lazy(() => import('../bots/BotConnectorsPanel'))
+const BotChatsPanel = lazy(() => import('../bots/BotChatsPanel'))
 
 type RightSidebarPanelContentProps = {
   effectiveTab: ActiveRightSidebarTab

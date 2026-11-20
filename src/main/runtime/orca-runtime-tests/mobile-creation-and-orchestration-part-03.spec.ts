@@ -1,7 +1,7 @@
 import { settledWriteStub } from '../../providers/testing/settled-pty-write-stub'
 import { describe, expect, it, vi } from 'vitest'
 import { registerLivePty } from '../terminal/layout/bind-first-pane.test-fixture'
-import './runtime-test-module-registration.spec'
+import '../construction/test-context/runtime-test-module-registration.spec'
 import { OrcaRuntimeService } from '../orca-runtime'
 import {
   TEST_WORKTREE_ID,

@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import ProjectRoadmap from './roadmap/ProjectRoadmap.tsx'
+import ProjectRoadmap from './roadmap/ProjectRoadmap'
 import { i18n, loadRendererUiLanguage, setRendererPluginLanguagePacks } from '@/i18n/i18n'
 import { DEFAULT_LOCALE } from '@/i18n/supported-languages'
 

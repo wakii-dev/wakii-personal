@@ -33,7 +33,7 @@ vi.mock('./useContextualCopySetup', () => ({
   useContextualCopySetup: () => ({ setupCopy: vi.fn(), toastNode: null })
 }))
 
-import MonacoEditor from './monaco/MonacoEditor.tsx'
+import MonacoEditor from './monaco/MonacoEditor'
 import { QUICK_OUTLINE_EDITOR_ATTRIBUTE } from '@/lib/quick-outline-editor-target'
 
 afterEach(() => {

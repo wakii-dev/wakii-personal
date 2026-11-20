@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store'
 import { installClientHostedPaneApi } from './assemble-chrome/client-hosted/client-hosted-browser-pane-test-rig'
-import { ClientHostedBrowserPagePane } from './ClientHostedBrowserPagePane'
+import { ClientHostedBrowserPagePane } from './assemble-chrome/client-hosted/ClientHostedBrowserPagePane'
 import type { MarkupBaseImage } from './annotate/capture/markup-base-image'
 
 const mocks = vi.hoisted(() => ({
@@ -15,13 +15,13 @@ const mocks = vi.hoisted(() => ({
   clipboard: vi.fn(),
   error: vi.fn()
 }))
-vi.mock('./browser-client-page-renderer-installation', () => ({
+vi.mock('./host-guest/client-pages/browser-client-page-renderer-installation', () => ({
   attachBrowserClientPageToViewport: mocks.attach
 }))
 // Only image/native boundaries are mocked; the button, controller and overlay are real.
-vi.mock('./annotate/markup-base-image', () => ({ captureMarkupBaseImage: mocks.capture }))
-vi.mock('./annotate/markup-screenshot-compose', () => ({ composeMarkupDataUrl: mocks.compose }))
-vi.mock('./annotate/markup-canvas-render', () => ({
+vi.mock('./annotate/capture/markup-base-image', () => ({ captureMarkupBaseImage: mocks.capture }))
+vi.mock('./annotate/capture/markup-screenshot-compose', () => ({ composeMarkupDataUrl: mocks.compose }))
+vi.mock('./annotate/drawing/markup-canvas-render', () => ({
   renderCommittedLayer: vi.fn(),
   blitMarkupScene: vi.fn()
 }))

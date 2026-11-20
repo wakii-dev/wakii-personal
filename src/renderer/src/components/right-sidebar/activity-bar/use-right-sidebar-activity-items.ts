@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Plug, Files, GitBranch, ListChecks, Workflow, MessageSquare } from 'lucide-react'
+import { Activity, Files, GitBranch, House, ListChecks, Plug, Workflow, MessageSquare, MessagesSquare } from 'lucide-react'
 import { useAppStore } from '@/store'
 import { useRepoById } from '@/store/repos/use-repository-catalog'
 import { isFolderRepo } from '../../../../../shared/repository/repo-kind'

@@ -40,7 +40,7 @@ beforeEach(() => {
   uiSet.mockReset().mockResolvedValue(undefined)
   Object.assign(window, { api: { hooks: { check: hooksCheck }, ui: { set: uiSet } } })
   __resetTrustPromptChainForTests()
-  useAppStore.setState({ trustedOrcaHooks: {}, activeModal: 'none', modalData: {} })
+  useAppStore.setState({ trustedWakiiHooks: {}, activeModal: 'none', modalData: {} })
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -106,7 +106,7 @@ describe('OrcaYamlTrustDialog repo on two hosts', () => {
     clickButton('Run hooks')
     await expect(first).resolves.toBe('run')
 
-    expect(useAppStore.getState().trustedOrcaHooks['repo-1']).toEqual({
+    expect(useAppStore.getState().trustedWakiiHooks['repo-1']).toEqual({
       setup: {
         contentHash: '005d0b7e5c261dcc5e2f8568e69a0b30e889a3275b55b18ec20a7deef0081e90',
         approvedAt: expect.any(Number)
@@ -135,7 +135,7 @@ describe('OrcaYamlTrustDialog repo approval', () => {
       decision: 'run',
       approvedContentHash: '005d0b7e5c261dcc5e2f8568e69a0b30e889a3275b55b18ec20a7deef0081e90'
     })
-    expect(useAppStore.getState().trustedOrcaHooks).toEqual({})
+    expect(useAppStore.getState().trustedWakiiHooks).toEqual({})
 
     const review = confirmCreatedWorktreeSetupContent(
       useAppStore.getState,
@@ -149,7 +149,7 @@ describe('OrcaYamlTrustDialog repo approval', () => {
       decision: 'run',
       approvedContentHash: 'e7e22ff042aa9e982d7cc5d39b5f8980822c0aef1f3f9edb76d8da4691e4f2cb'
     })
-    expect(useAppStore.getState().trustedOrcaHooks).toEqual({})
+    expect(useAppStore.getState().trustedWakiiHooks).toEqual({})
     const again = confirmSetup()
     await waitForPrompt()
     clickButton("Don't run")
@@ -162,7 +162,7 @@ describe('OrcaYamlTrustDialog repo approval', () => {
     const first = ensureHooksApproved(useAppStore.getState, 'repo-1', 'setup', 'local')
     await approveWithAlwaysTrust()
     await expect(first).resolves.toEqual({ decision: 'run' })
-    expect(useAppStore.getState().trustedOrcaHooks['repo-1']).toEqual({
+    expect(useAppStore.getState().trustedWakiiHooks['repo-1']).toEqual({
       all: { approvedAt: expect.any(Number) }
     })
     serveSetupScript('pnpm build')
@@ -178,7 +178,7 @@ describe('OrcaYamlTrustDialog repo approval', () => {
   it('counts an existing approval for another hook as repo trust, but not for VM creates', async () => {
     useAppStore.setState({
       repos: [makeRepo('local')],
-      trustedOrcaHooks: { 'repo-1': { archive: { contentHash: 'old-archive', approvedAt: 1 } } }
+      trustedWakiiHooks: { 'repo-1': { archive: { contentHash: 'old-archive', approvedAt: 1 } } }
     })
     serveSetupScript('pnpm install')
     await expect(
@@ -201,7 +201,7 @@ describe('OrcaYamlTrustDialog repo approval', () => {
       decision: 'run',
       approvedContentHash: '005d0b7e5c261dcc5e2f8568e69a0b30e889a3275b55b18ec20a7deef0081e90'
     })
-    expect(useAppStore.getState().trustedOrcaHooks['repo-1']?.setup?.contentHash).toBe(
+    expect(useAppStore.getState().trustedWakiiHooks['repo-1']?.setup?.contentHash).toBe(
       '005d0b7e5c261dcc5e2f8568e69a0b30e889a3275b55b18ec20a7deef0081e90'
     )
     const changedVm = confirmCreatedWorktreeSetupContent(
@@ -229,7 +229,7 @@ describe('automation setup approval', () => {
     await waitForPrompt()
     clickButton('Always trust')
     await expect(approval).resolves.toEqual({ decision: 'run' })
-    expect(useAppStore.getState().trustedOrcaHooks['repo-1']).toEqual({
+    expect(useAppStore.getState().trustedWakiiHooks['repo-1']).toEqual({
       all: { approvedAt: expect.any(Number) }
     })
   })
@@ -248,7 +248,7 @@ describe('automation setup approval', () => {
     await approveWithAlwaysTrust()
     await review
     expect(save).toHaveBeenCalledWith(undefined)
-    expect(useAppStore.getState().trustedOrcaHooks['repo-1']).toEqual({
+    expect(useAppStore.getState().trustedWakiiHooks['repo-1']).toEqual({
       all: { approvedAt: expect.any(Number) }
     })
   })
@@ -263,7 +263,7 @@ describe('automation setup approval', () => {
       decision: 'run',
       approvedContentHash: '005d0b7e5c261dcc5e2f8568e69a0b30e889a3275b55b18ec20a7deef0081e90'
     })
-    expect(useAppStore.getState().trustedOrcaHooks['repo-1']?.setup?.contentHash).toBe(
+    expect(useAppStore.getState().trustedWakiiHooks['repo-1']?.setup?.contentHash).toBe(
       '005d0b7e5c261dcc5e2f8568e69a0b30e889a3275b55b18ec20a7deef0081e90'
     )
   })

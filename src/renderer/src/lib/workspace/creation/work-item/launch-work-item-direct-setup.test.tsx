@@ -9,11 +9,11 @@ import * as inventory from '../../../agent-session/launch/inventory/agent-detect
 import { useAppStore } from '@/store/index'
 import { createUIStore } from '@/store/slices/ui/ui-slice-test-harness'
 
-vi.doUnmock('@/lib/ensure-hooks-confirmed')
+vi.doUnmock('@/runtime/repo-hooks/ensure-hooks-confirmed')
 const { launchWorkItemDirect } = await import('./launch-work-item-direct')
-const { __resetTrustPromptChainForTests } = await import('../../../../runtime/repo-hooks/ensure-hooks-confirmed.ts')
+const { __resetTrustPromptChainForTests } = await import('../../../../runtime/repo-hooks/ensure-hooks-confirmed')
 const { DirectWorkItemSetupDialog } =
-  await import('@/components/new-workspace/DirectWorkItemSetupDialog')
+  await import('@/components/new-workspace/setup/DirectWorkItemSetupDialog')
 
 const hooks = { scripts: { setup: 'echo prepared' } }
 const args = {

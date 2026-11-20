@@ -144,7 +144,6 @@ export function createTestStore() {
           ...createPaneForegroundAgentSlice(...a),
           trustedWakiiHooks: {},
           acknowledgedAgentsByPaneKey: {},
-          trustedWakiiHooks: {},
           sshConnectionStates: new Map([
             [
               TEST_SSH_AUTHORITY.targetId,

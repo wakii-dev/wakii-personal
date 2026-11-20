@@ -3,7 +3,7 @@ import {
   dispatchContextRow
 } from '../orchestration/db/runtime-orchestration-db.test-fixture'
 import { describe, expect, it, vi } from 'vitest'
-import './runtime-test-module-registration.spec'
+import '../construction/test-context/runtime-test-module-registration.spec'
 import { OrcaRuntimeService } from '../orca-runtime'
 import { getDefaultWorkspaceSession } from '../../../shared/orca-profiles/constants'
 import 'node:path'

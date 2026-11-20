@@ -38,8 +38,33 @@ import type { NativeChatSettledTurns } from '../../../../../../../shared/native-
 import { DISPATCH_REJECTED_HOST_RESTARTED } from '../../../../../../../shared/agent-session/requests/structured-agent-session-dispatch-rejection'
 import { NativeChatMessageList } from '../../../NativeChatMessageList'
 import { structuredAgentSessionDeliveryNotices } from './structured-agent-session-delivery-notices'
-import { installNativeChatMessageListTestViewport } from '../../../viewport/virtualization/native-chat-message-list-test-viewport'
 import { projectStructuredAgentSessionMessages } from '../../../conversation/projection/structured-agent-session-message-projection'
+
+const TEST_VIEWPORT_HEIGHT_PX = 1_000_000
+const TEST_ROW_HEIGHT_PX = 48
+
+function installNativeChatMessageListTestViewport(): () => void {
+  const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight')
+  Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+    configurable: true,
+    get(this: HTMLElement): number {
+      if (this.hasAttribute('data-native-chat-scroll')) {
+        return TEST_VIEWPORT_HEIGHT_PX
+      }
+      if (this.dataset.index !== undefined) {
+        return TEST_ROW_HEIGHT_PX
+      }
+      return original?.get?.call(this) ?? 0
+    }
+  })
+  return () => {
+    if (original) {
+      Object.defineProperty(HTMLElement.prototype, 'offsetHeight', original)
+    } else {
+      Reflect.deleteProperty(HTMLElement.prototype, 'offsetHeight')
+    }
+  }
+}
 
 let restoreViewport = (): void => {}
 beforeAll(() => {

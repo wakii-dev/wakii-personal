@@ -21,7 +21,7 @@ describe('web settings preload API', () => {
       'wakii.web.settings.v1',
       JSON.stringify({ autoRenameBranchFromWork: false })
     )
-    const { installWebPreloadApi } = await import('./web-preload-api')
+    const { installWebPreloadApi } = await import('../../web-preload-api')
     installWebPreloadApi()
 
     const settings = await globals.window.api.settings.get()
@@ -39,7 +39,7 @@ describe('web settings preload API', () => {
   it('migrates inherited terminal bar cursor defaults for stored web settings once', async () => {
     const globals = installBrowserGlobals('Linux')
     globals.storage.setItem('wakii.web.settings.v1', JSON.stringify({ terminalCursorStyle: 'bar' }))
-    const { installWebPreloadApi } = await import('./web-preload-api')
+    const { installWebPreloadApi } = await import('../../web-preload-api')
     installWebPreloadApi()
 
     const settings = await globals.window.api.settings.get()
@@ -63,7 +63,7 @@ describe('web settings preload API', () => {
         terminalCursorStyleDefaultedToBlock: true
       })
     )
-    const { installWebPreloadApi } = await import('./web-preload-api')
+    const { installWebPreloadApi } = await import('../../web-preload-api')
     installWebPreloadApi()
 
     const settings = await globals.window.api.settings.get()
@@ -77,7 +77,7 @@ describe('web settings preload API', () => {
     ['omits it', {}]
   ])('mirrors host skill sharing without granting it when the host %s', async (_label, host) => {
     const runtimeCalls: { method: string; params: unknown }[] = []
-    vi.doMock('./web-runtime-client', () => ({
+    vi.doMock('../../runtime/client/web-runtime-client', () => ({
       WebRuntimeClient: class {
         call(method: string, params?: unknown): Promise<RuntimeRpcResponse<unknown>> {
           runtimeCalls.push({ method, params })
@@ -95,7 +95,7 @@ describe('web settings preload API', () => {
 
     const globals = installBrowserGlobals('Linux')
     writeStoredRuntimeEnvironment(globals.storage)
-    const { installWebPreloadApi } = await import('./web-preload-api')
+    const { installWebPreloadApi } = await import('../../web-preload-api')
     installWebPreloadApi()
 
     const settings = await globals.window.api.settings.get()
@@ -138,7 +138,7 @@ describe('web settings preload API', () => {
       'wakii.web.settings.v1',
       JSON.stringify({ terminalAllowOsc52Clipboard: false })
     )
-    const { installWebPreloadApi } = await import('./web-preload-api')
+    const { installWebPreloadApi } = await import('../../web-preload-api')
     installWebPreloadApi()
 
     const settings = await globals.window.api.settings.get()
@@ -159,7 +159,7 @@ describe('web settings preload API', () => {
       'wakii.web.settings.v1',
       JSON.stringify({ terminalAllowOsc52Clipboard: false })
     )
-    const { installWebPreloadApi } = await import('./web-preload-api')
+    const { installWebPreloadApi } = await import('../../web-preload-api')
     installWebPreloadApi()
 
     await globals.window.api.settings.get()
@@ -173,7 +173,7 @@ describe('web settings preload API', () => {
   it('does not arm the OSC 52 notice for a web profile with no persisted value', async () => {
     const globals = installBrowserGlobals('Linux')
     globals.storage.setItem('wakii.web.settings.v1', JSON.stringify({ terminalFontSize: 15 }))
-    const { installWebPreloadApi } = await import('./web-preload-api')
+    const { installWebPreloadApi } = await import('../../web-preload-api')
     installWebPreloadApi()
 
     await globals.window.api.settings.get()
@@ -187,7 +187,7 @@ describe('web settings preload API', () => {
   it('arms the OSC 52 notice when ui.get is the read that runs the migration', async () => {
     // Seed after module load to model another tab’s storage update; first ui.get must migrate settings before snapshotting UI or it erases the one-shot notice arm.
     const globals = installBrowserGlobals('Linux')
-    const { installWebPreloadApi } = await import('./web-preload-api')
+    const { installWebPreloadApi } = await import('../../web-preload-api')
     installWebPreloadApi()
     globals.storage.setItem(
       'wakii.web.settings.v1',
@@ -208,7 +208,7 @@ describe('web settings preload API', () => {
         terminalAllowOsc52ClipboardDefaultedOnForAllUsers: true
       })
     )
-    const { installWebPreloadApi } = await import('./web-preload-api')
+    const { installWebPreloadApi } = await import('../../web-preload-api')
     installWebPreloadApi()
 
     const settings = await globals.window.api.settings.get()
@@ -225,7 +225,7 @@ describe('web settings preload API', () => {
         autoRenameBranchFromWorkDefaultedOn: true
       })
     )
-    const { installWebPreloadApi } = await import('./web-preload-api')
+    const { installWebPreloadApi } = await import('../../web-preload-api')
     installWebPreloadApi()
 
     const settings = await globals.window.api.settings.get()
@@ -257,7 +257,7 @@ describe('web settings preload API', () => {
 
   it('hydrates compact worktree cards from paired runtime settings', async () => {
     const runtimeCalls: { method: string; params: unknown }[] = []
-    vi.doMock('./web-runtime-client', () => ({
+    vi.doMock('../../runtime/client/web-runtime-client', () => ({
       WebRuntimeClient: class {
         call(method: string, params?: unknown): Promise<RuntimeRpcResponse<unknown>> {
           runtimeCalls.push({ method, params })
@@ -280,7 +280,7 @@ describe('web settings preload API', () => {
 
     const globals = installBrowserGlobals('Linux')
     writeStoredRuntimeEnvironment(globals.storage)
-    const { installWebPreloadApi } = await import('./web-preload-api')
+    const { installWebPreloadApi } = await import('../../web-preload-api')
     installWebPreloadApi()
 
     const settings = await globals.window.api.settings.get()
@@ -437,7 +437,7 @@ describe('web settings preload API', () => {
   })
 
   it('does not persist a paired runtime visibility update as the local default', async () => {
-    vi.doMock('./web-runtime-client', () => ({
+    vi.doMock('../../runtime/client/web-runtime-client', () => ({
       WebRuntimeClient: class {
         call(method: string): Promise<RuntimeRpcResponse<unknown>> {
           return Promise.resolve({
@@ -464,7 +464,7 @@ describe('web settings preload API', () => {
       'wakii.web.settings.v1',
       JSON.stringify({ worktreeVisibilityDefaults: { external: 'hide' } })
     )
-    const { installWebPreloadApi } = await import('./web-preload-api')
+    const { installWebPreloadApi } = await import('../../web-preload-api')
     installWebPreloadApi()
     await globals.window.api.settings.get()
 
@@ -524,7 +524,7 @@ describe('web settings preload API', () => {
 
   it('does not send the additive visibility field to an older paired runtime', async () => {
     const runtimeCalls: { method: string; params: unknown }[] = []
-    vi.doMock('./web-runtime-client', () => ({
+    vi.doMock('../../runtime/client/web-runtime-client', () => ({
       WebRuntimeClient: class {
         call(method: string, params?: unknown): Promise<RuntimeRpcResponse<unknown>> {
           runtimeCalls.push({ method, params })
@@ -542,7 +542,7 @@ describe('web settings preload API', () => {
 
     const globals = installBrowserGlobals('Linux')
     writeStoredRuntimeEnvironment(globals.storage)
-    const { installWebPreloadApi } = await import('./web-preload-api')
+    const { installWebPreloadApi } = await import('../../web-preload-api')
     installWebPreloadApi()
 
     expect((await globals.window.api.settings.get()).worktreeVisibilityDefaults).toBeUndefined()
@@ -556,7 +556,7 @@ describe('web settings preload API', () => {
 
   it('hydrates new worktree card style from a paired runtime', async () => {
     const runtimeCalls: { method: string; params: unknown }[] = []
-    vi.doMock('./web-runtime-client', () => ({
+    vi.doMock('../../runtime/client/web-runtime-client', () => ({
       WebRuntimeClient: class {
         call(method: string, params?: unknown): Promise<RuntimeRpcResponse<unknown>> {
           runtimeCalls.push({ method, params })
@@ -574,7 +574,7 @@ describe('web settings preload API', () => {
 
     const globals = installBrowserGlobals('Linux')
     writeStoredRuntimeEnvironment(globals.storage)
-    const { installWebPreloadApi } = await import('./web-preload-api')
+    const { installWebPreloadApi } = await import('../../web-preload-api')
     installWebPreloadApi()
 
     const settings = await globals.window.api.settings.get()
@@ -589,7 +589,7 @@ describe('web settings preload API', () => {
 
   it('hydrates MiniMax usage settings from a paired runtime', async () => {
     const runtimeCalls: { method: string; params: unknown }[] = []
-    vi.doMock('./web-runtime-client', () => ({
+    vi.doMock('../../runtime/client/web-runtime-client', () => ({
       WebRuntimeClient: class {
         call(method: string, params?: unknown): Promise<RuntimeRpcResponse<unknown>> {
           runtimeCalls.push({ method, params })
@@ -613,7 +613,7 @@ describe('web settings preload API', () => {
 
     const globals = installBrowserGlobals('Linux')
     writeStoredRuntimeEnvironment(globals.storage)
-    const { installWebPreloadApi } = await import('./web-preload-api')
+    const { installWebPreloadApi } = await import('../../web-preload-api')
     installWebPreloadApi()
 
     const settings = await globals.window.api.settings.get()
@@ -634,7 +634,7 @@ describe('web settings preload API', () => {
 
   it('hydrates bot-author overrides from paired runtime settings', async () => {
     const runtimeCalls: { method: string; params: unknown }[] = []
-    vi.doMock('./web-runtime-client', () => ({
+    vi.doMock('../../runtime/client/web-runtime-client', () => ({
       WebRuntimeClient: class {
         call(method: string, params?: unknown): Promise<RuntimeRpcResponse<unknown>> {
           runtimeCalls.push({ method, params })
@@ -652,7 +652,7 @@ describe('web settings preload API', () => {
 
     const globals = installBrowserGlobals('Linux')
     writeStoredRuntimeEnvironment(globals.storage)
-    const { installWebPreloadApi } = await import('./web-preload-api')
+    const { installWebPreloadApi } = await import('../../web-preload-api')
     installWebPreloadApi()
 
     const settings = await globals.window.api.settings.get()
@@ -663,7 +663,7 @@ describe('web settings preload API', () => {
 
   it('forwards compact worktree card updates to a paired runtime', async () => {
     const runtimeCalls: { method: string; params: unknown }[] = []
-    vi.doMock('./web-runtime-client', () => ({
+    vi.doMock('../../runtime/client/web-runtime-client', () => ({
       WebRuntimeClient: class {
         call(method: string, params?: unknown): Promise<RuntimeRpcResponse<unknown>> {
           runtimeCalls.push({ method, params })
@@ -686,7 +686,7 @@ describe('web settings preload API', () => {
 
     const globals = installBrowserGlobals('Linux')
     writeStoredRuntimeEnvironment(globals.storage)
-    const { installWebPreloadApi } = await import('./web-preload-api')
+    const { installWebPreloadApi } = await import('../../web-preload-api')
     installWebPreloadApi()
 
     const settings = await globals.window.api.settings.set({ compactWorktreeCards: true })
@@ -706,7 +706,7 @@ describe('web settings preload API', () => {
 
   it('forwards new worktree card style updates to a paired runtime', async () => {
     const runtimeCalls: { method: string; params: unknown }[] = []
-    vi.doMock('./web-runtime-client', () => ({
+    vi.doMock('../../runtime/client/web-runtime-client', () => ({
       WebRuntimeClient: class {
         call(method: string, params?: unknown): Promise<RuntimeRpcResponse<unknown>> {
           runtimeCalls.push({ method, params })
@@ -724,7 +724,7 @@ describe('web settings preload API', () => {
 
     const globals = installBrowserGlobals('Linux')
     writeStoredRuntimeEnvironment(globals.storage)
-    const { installWebPreloadApi } = await import('./web-preload-api')
+    const { installWebPreloadApi } = await import('../../web-preload-api')
     installWebPreloadApi()
 
     const settings = await globals.window.api.settings.set({
@@ -739,7 +739,7 @@ describe('web settings preload API', () => {
 
   it('forwards MiniMax usage setting updates to a paired runtime', async () => {
     const runtimeCalls: { method: string; params: unknown }[] = []
-    vi.doMock('./web-runtime-client', () => ({
+    vi.doMock('../../runtime/client/web-runtime-client', () => ({
       WebRuntimeClient: class {
         call(method: string, params?: unknown): Promise<RuntimeRpcResponse<unknown>> {
           runtimeCalls.push({ method, params })
@@ -763,7 +763,7 @@ describe('web settings preload API', () => {
 
     const globals = installBrowserGlobals('Linux')
     writeStoredRuntimeEnvironment(globals.storage)
-    const { installWebPreloadApi } = await import('./web-preload-api')
+    const { installWebPreloadApi } = await import('../../web-preload-api')
     installWebPreloadApi()
 
     const settings = await globals.window.api.settings.set({
@@ -798,7 +798,7 @@ describe('web settings preload API', () => {
 
   it('forwards normalized bot-author overrides to a paired runtime', async () => {
     const runtimeCalls: { method: string; params: unknown }[] = []
-    vi.doMock('./web-runtime-client', () => ({
+    vi.doMock('../../runtime/client/web-runtime-client', () => ({
       WebRuntimeClient: class {
         call(method: string, params?: unknown): Promise<RuntimeRpcResponse<unknown>> {
           runtimeCalls.push({ method, params })
@@ -816,7 +816,7 @@ describe('web settings preload API', () => {
 
     const globals = installBrowserGlobals('Linux')
     writeStoredRuntimeEnvironment(globals.storage)
-    const { installWebPreloadApi } = await import('./web-preload-api')
+    const { installWebPreloadApi } = await import('../../web-preload-api')
     installWebPreloadApi()
 
     const settings = await globals.window.api.settings.set({
@@ -831,7 +831,7 @@ describe('web settings preload API', () => {
 
   it('atomically updates a bot-author override through a paired runtime', async () => {
     const runtimeCalls: { method: string; params: unknown }[] = []
-    vi.doMock('./web-runtime-client', () => ({
+    vi.doMock('../../runtime/client/web-runtime-client', () => ({
       WebRuntimeClient: class {
         call(method: string, params?: unknown): Promise<RuntimeRpcResponse<unknown>> {
           runtimeCalls.push({ method, params })
@@ -849,7 +849,7 @@ describe('web settings preload API', () => {
 
     const globals = installBrowserGlobals('Linux')
     writeStoredRuntimeEnvironment(globals.storage)
-    const { installWebPreloadApi } = await import('./web-preload-api')
+    const { installWebPreloadApi } = await import('../../web-preload-api')
     installWebPreloadApi()
 
     const settings = await globals.window.api.settings.updatePRBotAuthorOverride({
@@ -867,7 +867,7 @@ describe('web settings preload API', () => {
   })
 
   it('does not claim a paired bot-author update succeeded when the runtime rejects it', async () => {
-    vi.doMock('./web-runtime-client', () => ({
+    vi.doMock('../../runtime/client/web-runtime-client', () => ({
       WebRuntimeClient: class {
         call(): Promise<RuntimeRpcResponse<unknown>> {
           return Promise.reject(new Error('runtime unavailable'))
@@ -879,7 +879,7 @@ describe('web settings preload API', () => {
 
     const globals = installBrowserGlobals('Linux')
     writeStoredRuntimeEnvironment(globals.storage)
-    const { installWebPreloadApi } = await import('./web-preload-api')
+    const { installWebPreloadApi } = await import('../../web-preload-api')
     installWebPreloadApi()
 
     await expect(

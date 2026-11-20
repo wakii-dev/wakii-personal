@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
-import { describe, expect, it } from 'vitest'
-import { mountShell } from './plugin-frame-shell-mount.test-fixture'
+import { describe, expect, it, vi } from 'vitest'
+import { flush, mountShell } from './plugin-frame-shell-mount.test-fixture'
 
 const doc = (version: number, text: string) => ({
   orca: 1,

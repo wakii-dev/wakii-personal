@@ -28,8 +28,8 @@ export function isDesktopHookRepoTrusted(
   context: HookTrustContext
 ): boolean {
   return context === 'vm'
-    ? canUseRepoWideTrust(state.trustedOrcaHooks, state.repos, repoId)
-    : isOrcaHookRepoTrusted(state.trustedOrcaHooks, state.repos, repoId)
+    ? canUseRepoWideTrust(state.trustedWakiiHooks, state.repos, repoId)
+    : isOrcaHookRepoTrusted(state.trustedWakiiHooks, state.repos, repoId)
 }
 
 const NEVER_CANCEL_TRUST_CHECK = (): boolean => false
@@ -64,11 +64,11 @@ export async function confirmScriptContent(
     return SKIP
   }
   const approved: HookTrustApproval = { decision: 'run', approvedContentHash: contentHash }
-  const existingHash = state.trustedOrcaHooks[repoId]?.[scriptKind]?.contentHash
+  const existingHash = state.trustedWakiiHooks[repoId]?.[scriptKind]?.contentHash
   if (
     !scriptContent ||
     (versionOnly &&
-      isOrcaHookContentApproved(state.trustedOrcaHooks, repoId, scriptKind, contentHash))
+      isOrcaHookContentApproved(state.trustedWakiiHooks, repoId, scriptKind, contentHash))
   ) {
     return approved
   }

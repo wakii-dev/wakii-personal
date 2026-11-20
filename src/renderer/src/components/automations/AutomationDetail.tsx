@@ -16,13 +16,13 @@ import {
 import { indexLatestAutomationRuns } from './listing/automation-list-last-run'
 import { formatAutomationCost, formatAutomationTokens } from './runs/automation-usage-model'
 import { summarizeAutomationRunUsage } from '../../../../shared/automations/history/automation-usage-summary'
-import type { AutomationTargetAvailability } from './hosts/automation-target-availability'
+import type { AutomationTargetAvailability } from './hosts/automation-target-availability-types'
 import type { AutomationHostCatalogEntry } from './hosts/automation-host-catalog-types'
 import { getAutomationHostDetailDisplay } from './hosts/automation-host-detail-display'
 import { getAutomationSourceDisplay } from './details/automation-source-display'
 import { translate } from '@/i18n/i18n'
 import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
-import { AutomationPromptDisclosure } from './details/AutomationPromptDisclosure.tsx'
+import { AutomationPromptDisclosure } from './details/AutomationPromptDisclosure'
 import { automationRunErrorText } from './runs/automation-run-error-copy'
 
 type AutomationDetailProps = {

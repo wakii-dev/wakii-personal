@@ -19,7 +19,6 @@ import { registerFilesystemGitRemoteHandlers } from './git-remote/filesystem-git
 import { registerFilesystemGitDiffHandlers } from './source-control/filesystem-git-diff-handlers'
 import { registerFilesystemGitIndexHandlers } from './source-control/filesystem-git-index-handlers'
 import { registerFilesystemGitUrlHandlers } from './source-control/filesystem-git-url-handlers'
-import { registerFilesystemGitBlameHandlers } from './filesystem-git-blame-handlers'
 import { registerFilesystemGitCommitMessageHandlers } from './filesystem-git-commit-message-handlers'
 
 export function registerFilesystemHandlers(
@@ -46,7 +45,6 @@ export function registerFilesystemHandlers(
   registerFilesystemGitDiffHandlers(context)
   registerFilesystemGitIndexHandlers(context)
   registerFilesystemGitUrlHandlers(context)
-  registerFilesystemGitBlameHandlers(context)
   registerFilesystemGitCommitMessageHandlers(context)
   registerLocalLogTailHandlers(store)
 }

@@ -14,7 +14,7 @@ const runtimeClient = vi.hoisted(() => ({
   call: vi.fn<(method: string, params?: unknown) => Promise<RuntimeRpcResponse<unknown>>>()
 }))
 
-vi.mock('./web-runtime-client', () => ({
+vi.mock('../../runtime/client/web-runtime-client', () => ({
   WebRuntimeClient: class {
     call = runtimeClient.call
 
@@ -25,7 +25,7 @@ vi.mock('./web-runtime-client', () => ({
 describe('web UI preload API pairing-local fields', () => {
   afterEach(async () => {
     try {
-      const { removeActiveRuntimeEnvironment } = await import('./runtime/client/web-runtime-session.ts')
+      const { removeActiveRuntimeEnvironment } = await import('./runtime/client/web-runtime-session')
       removeActiveRuntimeEnvironment()
     } finally {
       runtimeClient.call.mockReset()
@@ -41,19 +41,25 @@ describe('web UI preload API pairing-local fields', () => {
     manualRepoOrder: [{ hostId: 'runtime:web-env-1', repoId: 'repo-b' }],
     workspaceHostOrder: ['runtime:web-env-1', 'local'],
     sidebarOpen: false,
+    activityBarPosition: 'side',
     showAgentModels: false,
     agentsVisibleHostIds: ['runtime:web-env-1'],
     agentsFilterRepoIds: ['repo-b'],
     agentsHideWorkspacesFromOtherDevices: true,
     agentsHideAutomationGeneratedWorkspaces: true,
     agentsHideCliCreatedWorkspaces: true,
+    hideBotCreatedWorkspaces: true,
+    botSidebarView: { sortBy: 'manual', hidePausedBots: true, hideSleepingWorkers: true },
+    botChatFolds: { 'bot-1': 'folded' },
     agentsShowChildAgents: true,
     agentsCompactMode: false,
     agentsShowSearch: false,
     agentsReadFilter: 'unread',
     agentsGroupBy: 'project',
     activityClearedAtByPaneKey: { 'tab-1:leaf-1': 123 },
-    manuallyUnreadTurnsByPaneKey: { 'tab-1:leaf-1': 321 }
+    manuallyUnreadTurnsByPaneKey: { 'tab-1:leaf-1': 321 },
+    wslMovedSectionCollapsed: true,
+    hiddenWslMovedProjectKeys: ['repo-b']
   }
   const hostUiSamples: Record<PairingLocalUiField, unknown> = {
     automationHostFilter: { kind: 'all' },
@@ -61,19 +67,25 @@ describe('web UI preload API pairing-local fields', () => {
     manualRepoOrder: [{ hostId: 'local', repoId: 'repo-a' }],
     workspaceHostOrder: ['local', 'ssh:box'],
     sidebarOpen: true,
+    activityBarPosition: 'top',
     showAgentModels: true,
     agentsVisibleHostIds: ['local'],
     agentsFilterRepoIds: ['repo-a'],
     agentsHideWorkspacesFromOtherDevices: false,
     agentsHideAutomationGeneratedWorkspaces: false,
     agentsHideCliCreatedWorkspaces: false,
+    hideBotCreatedWorkspaces: false,
+    botSidebarView: { sortBy: 'manual', hidePausedBots: false, hideSleepingWorkers: false },
+    botChatFolds: { 'bot-1': 'open' },
     agentsShowChildAgents: false,
     agentsCompactMode: true,
     agentsShowSearch: true,
     agentsReadFilter: 'all',
     agentsGroupBy: 'status',
     activityClearedAtByPaneKey: { 'tab-2:leaf-2': 456 },
-    manuallyUnreadTurnsByPaneKey: { 'tab-2:leaf-2': 654 }
+    manuallyUnreadTurnsByPaneKey: { 'tab-2:leaf-2': 654 },
+    wslMovedSectionCollapsed: false,
+    hiddenWslMovedProjectKeys: ['repo-a']
   }
 
   it.each(

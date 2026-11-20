@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { projectStructuredItemsToNativeChat } from '../../../../../shared/agent-session/view/structured-agent-session-projection'
 import type { AgentJournalStatusItem } from '../../../../../shared/agent-session/journal/agent-session-journal-types'
 import { isAdmissibleAgentJournalItemBody } from '../../../../../shared/agent-session/journal/agent-session-journal-schemas'
+import { agentSessionFailureWords } from '../../../../../shared/agent-session/failures/agent-session-failure-words'
 
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { MessageRow } from '@/components/native-chat/messages/rows/NativeChatMessageRow'

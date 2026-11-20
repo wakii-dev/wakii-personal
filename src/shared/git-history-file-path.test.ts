@@ -4,8 +4,18 @@
 // echo-verify field so a client can tell an old SSH/relay host (which ignores
 // the param and silently returns repo-wide history) from a file-scoped one.
 import { describe, expect, it, vi } from 'vitest'
-import type { GitHistoryExecutor, GitHistoryResult } from './git-history'
-import { fileHistoryEchoMatches, loadGitHistoryFromExecutor } from './git-history'
+import type {
+  GitHistoryExecutor,
+  GitHistoryOptions,
+  GitHistoryResult
+} from './git/history/git-history-types'
+import { loadGitHistoryFromExecutor } from './git/history/git-history-execution'
+
+type FileHistoryOptions = GitHistoryOptions & { filePath?: string; follow?: boolean }
+type FileHistoryResult = GitHistoryResult & { filePath?: string }
+
+const fileHistoryEchoMatches = (result: FileHistoryResult, requested: string): boolean =>
+  result.filePath === requested
 
 const HEAD_OID = 'a'.repeat(40)
 
@@ -45,7 +55,9 @@ const FILE_COMMITS = logRecord(HEAD_OID, 'fix: only this file\n\nbody line').con
 describe('git history scoped to a file (SF-3)', () => {
   it('scopes the log to the requested file and follows renames', async () => {
     const { executor, logCalls } = createHistoryExecutor(FILE_COMMITS)
-    await loadGitHistoryFromExecutor(executor, '/repo', { filePath: 'src/app.ts' })
+    await loadGitHistoryFromExecutor(executor, '/repo', {
+      filePath: 'src/app.ts'
+    } as FileHistoryOptions)
 
     expect(logCalls).toHaveLength(1)
     const args = logCalls[0]
@@ -60,7 +72,7 @@ describe('git history scoped to a file (SF-3)', () => {
     await loadGitHistoryFromExecutor(executor, '/repo', {
       filePath: 'src/app.ts',
       follow: false
-    })
+    } as FileHistoryOptions)
 
     const args = logCalls[0]
     expect(args).not.toContain('--follow')
@@ -70,9 +82,9 @@ describe('git history scoped to a file (SF-3)', () => {
 
   it('returns only the file history and echoes the requested filePath', async () => {
     const { executor } = createHistoryExecutor(FILE_COMMITS)
-    const result = await loadGitHistoryFromExecutor(executor, '/repo', {
+    const result = (await loadGitHistoryFromExecutor(executor, '/repo', {
       filePath: 'src/app.ts'
-    })
+    } as FileHistoryOptions)) as FileHistoryResult
 
     expect(result.items.map((item) => item.subject)).toEqual([
       'fix: only this file',
@@ -86,12 +98,12 @@ describe('git history scoped to a file (SF-3)', () => {
 
   it('omits the filePath echo when no file was requested (repo-wide history)', async () => {
     const { executor } = createHistoryExecutor(FILE_COMMITS)
-    const result = await loadGitHistoryFromExecutor(executor, '/repo')
+    const result = (await loadGitHistoryFromExecutor(executor, '/repo')) as FileHistoryResult
     expect(result.filePath).toBeUndefined()
   })
 
   it('fileHistoryEchoMatches flags an old host that silently returned repo-wide history', () => {
-    const scoped: GitHistoryResult = {
+    const scoped: FileHistoryResult = {
       items: [],
       hasIncomingChanges: false,
       hasOutgoingChanges: false,

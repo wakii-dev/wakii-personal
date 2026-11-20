@@ -5,7 +5,7 @@ import type {
 } from '../../../../shared/computer/computer-use-permissions-types'
 import { ORCHESTRATION_SKILL_NAME } from '@/lib/skills/installation/agent-feature-skill-names'
 import { BROWSER_USE_ENABLED_STORAGE_KEY } from '@/lib/browser/browser-use-setup-state'
-import { ORCHESTRATION_ENABLED_STORAGE_KEY } from '@/lib/orchestration-setup-state'
+import { ORCHESTRATION_ENABLED_STORAGE_KEY } from '@/components/orchestration/setup/orchestration-setup-state'
 import {
   runOnboardingFeatureSetup,
   type OnboardingFeatureSetupDeps,

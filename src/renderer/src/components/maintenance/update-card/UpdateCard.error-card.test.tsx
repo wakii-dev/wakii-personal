@@ -1,7 +1,10 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen, type RenderResult } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { UpdateStatus } from '../../../../../shared/updater/update-status-types'
+import type {
+  LinuxPackageInstallRecovery,
+  UpdateStatus
+} from '../../../../../shared/updater/update-status-types'
 import { useAppStore } from '../../../store/index'
 import { UpdateCard } from './UpdateCard'
 import { NotificationCardStack } from '../../notifications/NotificationCardStack'
@@ -15,6 +18,13 @@ const showLinuxPackage = vi.fn()
 const writeClipboardText = vi.fn()
 const relaunch = vi.fn()
 const setSettings = vi.fn()
+
+const PACKAGE_RECOVERY: LinuxPackageInstallRecovery = {
+  kind: 'linux-package-install',
+  packageType: 'deb',
+  reason: 'manual-install-required',
+  version: '1.4.200'
+}
 
 function renderWithInitialStatus(updateStatus: UpdateStatus): RenderResult {
   useAppStore.setState({

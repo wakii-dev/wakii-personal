@@ -1,7 +1,7 @@
 import { makeRuntimeOrchestrationDb } from '../orchestration/db/runtime-orchestration-db.test-fixture'
 import { withDurableRuntimeStore } from '../construction/test-context/runtime-durable-store-fixture'
 import { describe, expect, it, vi } from 'vitest'
-import './runtime-test-module-registration.spec'
+import '../construction/test-context/runtime-test-module-registration.spec'
 import { OrcaRuntimeService } from '../orca-runtime'
 import { getDefaultWorkspaceSession } from '../../../shared/orca-profiles/constants'
 import { setPlatform } from '../orca-runtime-test-mocks/setup.spec'
