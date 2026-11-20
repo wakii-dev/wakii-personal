@@ -8,7 +8,7 @@ import {
   getPluginsSectionPresentation
 } from '@/components/settings/plugins/plugins-search'
 import { getPrivacyPaneSearchEntries } from '@/components/settings/privacy/privacy-search'
-import { getRepositoryPaneSearchEntries } from '@/components/settings/repository/repository-search'
+import { getRepositoryPaneSearchEntries } from '@/components/settings/repository/repository-pane-search'
 import { buildSettingsProjectList } from '@/components/settings/navigation/settings-project-list'
 import { getSshPaneSearchEntries } from '@/components/settings/ssh/ssh-search'
 import { translate } from '@/i18n/i18n'
