@@ -24,8 +24,6 @@ import {
   planWorkspaceStatusAssignment,
   preserveDeleteSiblingPosition
 } from './worktree-context-menu-policy'
-import type { useAppStore } from '@/store/index'
-import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { WorkspaceStatusDefinition, Worktree } from '../../../../../../shared/worktree/types'
 
 type TeamRoomEntry = { id: string; worktree: string }
