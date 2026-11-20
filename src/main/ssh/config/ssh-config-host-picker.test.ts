@@ -1,20 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type * as SshConfigParser from './ssh-config-parser'
-import type { SshConfigHost } from './ssh-config-parser'
-
-const loadUserSshConfigMock = vi.hoisted(() => vi.fn<() => SshConfigHost[]>(() => []))
-vi.mock('./ssh-config-parser', async (importOriginal) => ({
-  ...(await importOriginal<typeof SshConfigParser>()),
-  loadUserSshConfig: loadUserSshConfigMock
-}))
-
-import { SSH_CONFIG_HOST_RESULT_LIMIT } from '../../../shared/ssh-types'
-import {
-  invalidateUserSshConfigHostCache,
-  listUserSshConfigHostSummaries,
-  resolveUserSshConfigHost,
-  searchSshConfigHosts
-} from './ssh-config-host-picker'
+import { describe, expect, it, vi } from 'vitest'
+import { SSH_CONFIG_HOST_RESULT_LIMIT } from '../../../shared/remote-runtime/ssh/ssh-types'
+import { resolveUserSshConfigHost, searchSshConfigHosts } from './ssh-config-host-picker'
 import type { SshResolvedConfig } from './ssh-g-config-resolution'
 
 function resolved(overrides: Partial<SshResolvedConfig> = {}): SshResolvedConfig {

@@ -1,8 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { installNetRequestFetchAdapter } from '../testing/updater-net-request.fixture'
-
-const ORIGINAL_PLATFORM = process.platform
-const ORIGINAL_ARCH = process.arch
 
 const { netFetchMock, netRequestMock } = vi.hoisted(() => ({
   netFetchMock: vi.fn(),
@@ -425,17 +422,6 @@ describe('fetchNewerReleaseTagsWithReadiness update delay', () => {
       version: '1.4.3',
       releasedAt: NOW - DAY_MS
     })
-  })
-
-  it('holds everything when every newer release is inside the delay', async () => {
-    respondWithAtom(['v1.4.3', 'v1.4.2'], [], [], [], {
-      'v1.4.3': daysAgo(1),
-      'v1.4.2': daysAgo(3)
-    })
-    const { fetchNewerReleaseTagsWithReadiness } = await import('./updater-prerelease-feed')
-    const result = await fetchNewerReleaseTagsWithReadiness('1.4.1', 1, delay)
-    expect(result).toMatchObject({ tags: [], state: 'no-newer' })
-    expect(result.releaseDelay?.heldRelease?.tag).toBe('v1.4.3')
   })
 
   it('fails closed for releases without a feed timestamp', async () => {

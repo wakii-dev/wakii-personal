@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { createServer, type Server, type ServerResponse } from 'node:http'
 import { shell } from 'electron'
-import type { OrcaCloudAuthConfig } from './profile-cloud-auth-config'
+import type { OrcaCloudAuthConfig } from './cloud-auth/profile-cloud-auth-config'
 import {
   ORCA_CLOUD_CALLBACK_RESPONSE_HEADERS,
   ORCA_CLOUD_CALLBACK_SUCCESS_PAGE

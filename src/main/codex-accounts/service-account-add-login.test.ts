@@ -12,7 +12,7 @@ import {
   createStore,
   registerCodexAccountsTestHomes,
   testState
-} from './service-test-harness'
+} from './account-management/service-test-harness'
 
 // Keep asserted config bytes independent of platform socket-path limits.
 vi.mock(

@@ -3,7 +3,7 @@ import './runtime-test-module-registration.spec'
 import { OrcaRuntimeService } from '../orca-runtime'
 import '../orca-runtime-test-mocks/setup.spec'
 
-import { TEST_WORKTREE_ID, store } from './orca-runtime-test-fixtures.spec'
+import { TEST_WORKTREE_ID, store } from '../construction/test-context/orca-runtime-test-fixtures.spec'
 
 describe('WakiiRuntimeService', () => {
   it('projects frame-independent live state through main buffer snapshots', async () => {

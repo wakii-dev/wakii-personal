@@ -5,7 +5,7 @@ vi.mock('electron', () => ({
   shell: { openExternal: (url: string) => openExternal(url) }
 }))
 
-import { installPrivilegedWindowNavigationPolicy } from './privileged-window-navigation'
+import { installPrivilegedWindowNavigationPolicy } from './security/privileged-window-navigation'
 
 describe('privileged window navigation policy', () => {
   function createFixture(currentUrl: string) {

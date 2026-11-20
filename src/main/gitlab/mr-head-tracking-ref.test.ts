@@ -10,8 +10,8 @@ import {
   gitlabMergeRequestHeadLocalRef,
   reviewHeadRemoteRefComponent,
   REVIEW_HEAD_FETCH_TIMEOUT_MS
-} from '../../shared/review-head-tracking-ref'
-import { fetchGitLabMergeRequestHeadRef } from './mr-head-tracking-ref'
+} from '../../shared/worktree/hosted-review/review-head-tracking-ref'
+import { fetchGitLabMergeRequestHeadRef } from './merge-requests/mr-head-tracking-ref'
 
 const ORIGIN_URL = 'https://gitlab.com/acme/widgets.git'
 const ORIGIN_COMPONENT = reviewHeadRemoteRefComponent('origin', ORIGIN_URL)

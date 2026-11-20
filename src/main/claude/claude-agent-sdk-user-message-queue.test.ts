@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   claudeUserMessageWasProvablyUnwritten,
   createClaudeUserMessageQueue
-} from './claude-agent-sdk-user-message-queue'
+} from './sdk-transport/claude-agent-sdk-user-message-queue'
 
 // Model the SDK pump: it resumes only after transport.write and abandons the iterator on failure.
 const frame = (text: string): SDKUserMessage =>

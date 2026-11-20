@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vitest'
 import { defaultLinearIssueViewResumeState } from '../../../shared/linear/issue-view-resume-state'
-import { loadLinearIssueView } from './linear-issue-view-storage'
+import { loadLinearIssueView } from './task-page/linear/filters/linear-issue-view-storage'
 
 const STORAGE_KEY = 'wakii.linear.issue-view.v1'
 

@@ -26,27 +26,27 @@ vi.mock('electron', () => ({
   dialog: { showMessageBox }
 }))
 
-import { grantsFrom } from './windows-install-dir-acl.test-fixture'
+import { grantsFrom } from './windows-install-permissions/windows-install-dir-acl.test-fixture'
 import {
   DEFAULT_GPU_CRASH_FALLBACK_THRESHOLD,
   DEFAULT_GPU_CRASH_FALLBACK_WINDOW_MS,
   GpuCrashFallbackTracker
-} from '../crash-reporting/gpu-crash-fallback-decision'
+} from '../crash-reporting/recovery/gpu-crash-fallback-decision'
 import {
   readGpuFallbackMarker,
   writeGpuFallbackMarker,
   type GpuFallbackMarker
-} from './gpu-fallback-marker'
-import { handleGpuChildCrash, presentGpuFallbackRecoveredLaunchPrompt } from './gpu-lifecycle'
+} from './gpu-recovery/gpu-fallback-marker'
+import { handleGpuChildCrash, presentGpuFallbackRecoveredLaunchPrompt } from './gpu-recovery/gpu-lifecycle'
 import { gpuFallbackEnvironment, mainProcessState as state } from './main-process-state'
-import './windows-install-dir-acl-poison-marker'
+import './windows-install-permissions/windows-install-dir-acl-poison-marker'
 import {
   isInstallDirAclRepairPending,
   noteWindowsInstallDirAclProbePending,
   resetWindowsInstallDirAclRecoveryForTest,
   startWindowsInstallDirAclRepairIfPoisoned
-} from './windows-install-dir-acl-recovery'
-import { resetWindowsInstallDirAclRepairForTest } from './windows-install-dir-package-acl-repair'
+} from './windows-install-permissions/windows-install-dir-acl-recovery'
+import { resetWindowsInstallDirAclRepairForTest } from './windows-install-permissions/windows-install-dir-package-acl-repair'
 
 const INSTALL_DIR = 'C:\\Users\\neil\\AppData\\Local\\Programs\\orca'
 

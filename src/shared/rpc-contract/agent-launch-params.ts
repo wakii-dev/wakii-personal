@@ -4,20 +4,25 @@
 import { AGENT_LAUNCH_SURFACES } from '../agent-launch/contracts/agent-launch-surface'
 import { z } from 'zod'
 import { isAgentSessionOptions } from '../agent-session/lifecycle/agent-session-record'
-import { parseAgentSessionOperationTimestamp } from '../agent-session/agent-session-host-authority'
+import { parseAgentSessionOperationTimestamp } from '../agent-session/lifecycle/operations/agent-session-host-authority'
 import { parsePaneKey } from '../workspace-layout/stable-pane-id'
-import { isValidHostTerminalTabId } from '../workspace-layout/terminal-tab-id'
+import { isValidHostTerminalTabId } from '../workspace-layout/terminal-surfaces/terminal-tab-id'
 import { isTuiAgent } from '../agent-launch/catalog/tui-agent-config'
 import type { TuiAgent } from '../agent-launch/catalog/tui-agent'
-import { WorktreeCreate } from './worktree-create-params'
-import { FolderWorkspaceCreate } from './folder-workspace-params'
-import { LaunchSourceParam } from './launch-source-param'
-import { TerminalTabIdParam } from './agent-session-params'
-import { SessionId } from './structured-agent-session-params'
-import { isStructuredAgentSessionIdFor } from '../agent-session/structured-agent-session-create'
+import { WorktreeCreate } from './workspaces/worktree-create-params'
+import { FolderWorkspaceCreate } from './workspaces/folder-workspace-params'
+import { LaunchSourceParam } from './agent-launch/launch-source-param'
+import { TerminalTabIdParam } from './terminal/agent-session-params'
+import { SessionId } from './structured-agent-session/structured-agent-session-identifiers'
 import { AgentLaunchAccountEnv } from '../agent-launch/startup/agent-launch-account-env'
 
 const LaunchAgent = z.custom<TuiAgent>(isTuiAgent, { message: 'Unknown TUI agent' })
+
+/** Fork: validate `agent_`-prefixed structured session ids at launch; upstream removed the helper module. */
+function isStructuredAgentSessionIdFor(agent: string, sessionId: string): boolean {
+  const prefix = `${agent}_`
+  return sessionId.startsWith(prefix) && /^[A-Za-z0-9_]+$/.test(sessionId.slice(prefix.length))
+}
 
 /** A layout id the caller may get wrong without failing the launch: anything but a string is dropped. */
 const tolerantTabLayoutId = z

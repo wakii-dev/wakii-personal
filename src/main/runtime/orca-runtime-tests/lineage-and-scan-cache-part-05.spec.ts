@@ -7,7 +7,7 @@ import { createRootDispatch } from '../orchestration/db/root-dispatch-test-fixtu
 import { join } from 'node:path'
 import { makePaneKey } from '../../../shared/workspace-layout/stable-pane-id'
 import { tmpdir } from 'node:os'
-import { TEST_REPO_ID, TEST_WORKTREE_ID, store } from './orca-runtime-test-fixtures.spec'
+import { TEST_REPO_ID, TEST_WORKTREE_ID, store } from '../construction/test-context/orca-runtime-test-fixtures.spec'
 
 describe('WakiiRuntimeService', () => {
   it('uses durable Run ownership before worktree-scoped legacy attribution', () => {

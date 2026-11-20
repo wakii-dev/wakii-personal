@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import './runtime-test-module-registration.spec'
 import { OrcaRuntimeService } from '../orca-runtime'
 import { electronMocks } from '../orca-runtime-test-mocks/setup.spec'
-import { getDefaultWorkspaceSession } from '../../../shared/constants'
+import { getDefaultWorkspaceSession } from '../../../shared/orca-profiles/constants'
 import type { WorktreeMeta } from '../../../shared/worktree/meta-types'
 import {
   HEADLESS_LEAF_ID,
@@ -14,7 +14,7 @@ import {
   makeWorkspaceSessionWithHeadlessTerminal,
   makeWorktreeMeta,
   store
-} from './orca-runtime-test-fixtures.spec'
+} from '../construction/test-context/orca-runtime-test-fixtures.spec'
 import '../../../shared/worktree/host-qualified-identity'
 
 describe('WakiiRuntimeService', () => {

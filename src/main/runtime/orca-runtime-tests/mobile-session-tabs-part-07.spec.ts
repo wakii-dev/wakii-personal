@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import './runtime-test-module-registration.spec'
 import { OrcaRuntimeService } from '../orca-runtime'
 import { electronMocks } from '../orca-runtime-test-mocks/setup.spec'
-import { getDefaultWorkspaceSession } from '../../../shared/constants'
-import type { RuntimeMobileSessionTabsResult } from '../../../shared/runtime-session-contracts'
+import { getDefaultWorkspaceSession } from '../../../shared/orca-profiles/constants'
+import type { RuntimeMobileSessionTabsResult } from '../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 
 import {
   HEADLESS_LEAF_ID,
@@ -14,11 +14,11 @@ import {
   makeRuntimeStoreWithWorkspaceSession,
   makeWorkspaceSessionWithHeadlessTerminal,
   store
-} from './orca-runtime-test-fixtures.spec'
-import { makePendingAgentTabActivationRuntime } from './orca-runtime-test-scenario-builders.spec'
+} from '../construction/test-context/orca-runtime-test-fixtures.spec'
+import { makePendingAgentTabActivationRuntime } from '../construction/test-context/orca-runtime-test-scenario-builders.spec'
 import { trackRunningAgentLaunchPane } from '../../agent-launch/agent-launch-pane-attachment'
 import { makePaneKey } from '../../../shared/workspace-layout/stable-pane-id'
-import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../shared/layout-owner-switch'
+import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../shared/workspace-layout/layout-owner-switch'
 
 describe('WakiiRuntimeService', () => {
   it('briefly preserves abnormal SSH exits for paired pane recovery', async () => {

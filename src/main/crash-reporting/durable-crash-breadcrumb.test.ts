@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { clearCrashBreadcrumbsForTest, getCrashBreadcrumbSnapshot } from './crash-breadcrumb-store'
-import { recordDurableCrashBreadcrumb } from './durable-crash-breadcrumb'
+import { clearCrashBreadcrumbsForTest, getCrashBreadcrumbSnapshot } from './breadcrumbs/crash-breadcrumb-store'
+import { recordDurableCrashBreadcrumb } from './breadcrumbs/durable-crash-breadcrumb'
 import { _resetTracerForTests, setActiveSink, type TracerSink } from '../observability/tracer'
 
 type CapturingSink = TracerSink & { records: unknown[]; flushMock: ReturnType<typeof vi.fn> }

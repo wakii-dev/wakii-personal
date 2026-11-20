@@ -3,11 +3,11 @@ import { getExplorerDisplayDepth } from '../navigation/file-explorer-display-roo
 import { Button } from '@/components/ui/button'
 import { dirname } from '@/lib/path'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import type { RuntimeFileListState } from '@/components/quick-open-file-list'
-import type { Repo } from '../../../../../../shared/repo-types'
-import type { RightSidebarExplorerView } from '../../../../../../shared/ui-chrome-types'
+import type { Repo } from '../../../../../../shared/repository/repo-types'
+import type { RightSidebarExplorerView } from '../../../../../../shared/ui-chrome/ui-chrome-types'
 import { FileExplorerOpenEditors } from '../../FileExplorerOpenEditors'
 import { FileExplorerTreeStatus } from './FileExplorerTreeStatus'
 import { FileExplorerVirtualRows } from '../panel/FileExplorerVirtualRows'
@@ -19,7 +19,7 @@ import type { useFileExplorerSelection } from '../selection/useFileExplorerSelec
 import type { useFileExplorerTree } from './useFileExplorerTree'
 import type { useFileExplorerTreePaneState } from './use-file-explorer-tree-pane-state'
 import type { WslHostUnavailableReason } from '../../../../runtime/hosts/wsl/wsl-host-availability'
-import type { StoppedWslHost } from '../../../wsl-host-stopped/use-stopped-wsl-host'
+import type { WslHostReadOutage } from '../../../wsl-host-stopped/use-stopped-wsl-host'
 
 export type FileExplorerOpenEditorsSlot = {
   entries: OpenEditorsEntry[]
@@ -53,7 +53,7 @@ type FileExplorerFilesTreePaneProps = {
   handleExplorerBackgroundDoubleClick: (event: React.MouseEvent<HTMLDivElement>) => void
   // Upstream prop: retry cannot succeed while WSL hosts are off; the error banner stays hidden then.
   wslHostUnavailable?: WslHostUnavailableReason | null
-  stoppedWslHost?: StoppedWslHost | null
+  stoppedWslHost?: WslHostReadOutage | null
 }
 
 /** Presentational tree pane: every effect it renders from lives in useFileExplorerTreePaneState. */
@@ -89,7 +89,6 @@ export function FileExplorerFilesTreePane({
   const {
     scrollRef,
     runtimeDownloadContext,
-    supportsFolderDownload,
     canOpenWorkspaceFileBrowserForPath,
     statusByRelativePath,
     folderStatusByRelativePath,

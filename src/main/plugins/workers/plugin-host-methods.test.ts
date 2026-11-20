@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { executePluginHostCall, type PluginHostServices } from './plugin-host-methods'
+import { executePluginHostCall, type PluginHostServices } from './host-api/plugin-host-methods'
 
 function createServices(storageSet: PluginHostServices['storage']['set']): PluginHostServices {
   return {

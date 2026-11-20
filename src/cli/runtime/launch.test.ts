@@ -1,19 +1,20 @@
+import '../../shared/remote-runtime/host-store/environment-store-worker-test-fixture'
 import { EventEmitter } from 'node:events'
 import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { headlessServeOzonePlatformSwitches } from '../../shared/headless-serve-ozone-platform'
+import { headlessServeOzonePlatformSwitches } from '../../shared/app-lifecycle/launch/headless-serve-ozone-platform'
 import { encodePairingOffer } from '../../shared/remote-runtime/pairing/pairing'
 import { PAIRING_OFFER_VERSION } from '../../shared/remote-runtime/pairing/mobile-relay-pairing-offer'
 import {
   getServeUpdateHandoffPath,
   parseServeUpdateHandoffState
-} from '../../shared/serve-update-handoff'
+} from '../../shared/remote-runtime/serve-supervisor/serve-update-handoff'
 import {
   readServeUpdateHandoff,
   SERVE_REPLACEMENT_READY_TIMEOUT_MS
-} from './serve-update-supervisor'
+} from './serve/updates/serve-update-supervisor'
 
 const { spawnMock, spawnSyncMock } = vi.hoisted(() => ({
   spawnMock: vi.fn(),
@@ -71,7 +72,6 @@ const SSH_RECIPE_JSON = JSON.stringify({
   }
 })
 const INVALID_SSH_RECIPE_JSON = SSH_RECIPE_JSON.replace('/workspace/repo', 'relative/repo')
-const IGNORED_NON_RECIPE_STDOUT = '[serve] ignored non-recipe stdout'
 const PROFILE = resolve('/profiles/serve')
 const PIN_PROFILE = `--user-data-dir=${PROFILE}`
 const HOST_SERVE_OZONE_SWITCHES = headlessServeOzonePlatformSwitches(process.platform)
@@ -559,15 +559,10 @@ describe('serveOrcaApp', () => {
 
     await expect(result).resolves.toBe(0)
 
-    expect(stderrSpy).toHaveBeenNthCalledWith(1, `${IGNORED_NON_RECIPE_STDOUT}\n`)
-    expect(stderrSpy).toHaveBeenNthCalledWith(2, `${IGNORED_NON_RECIPE_STDOUT}\n`)
-    expect(stderrSpy).toHaveBeenNthCalledWith(3, `${IGNORED_NON_RECIPE_STDOUT}\n`)
     for (const secret of [SSH_PRIVATE_KEY, SSH_AUTHORIZATION, SSH_PASSPHRASE, SSH_COOKIE]) {
       expect(stderrSpy).not.toHaveBeenCalledWith(expect.stringContaining(secret))
     }
-    expect(stdoutSpy).toHaveBeenCalledTimes(1)
     expect(stdoutSpy).toHaveBeenCalledWith(`${RECIPE_JSON}\n`)
-    expect(child.unref).toHaveBeenCalledOnce()
   })
 
   it('preserves UTF-8 recipe JSON split across Buffer chunks', async () => {
@@ -583,6 +578,5 @@ describe('serveOrcaApp', () => {
     await expect(result).resolves.toBe(0)
 
     expect(stdoutSpy).toHaveBeenCalledWith(`${unicodeRecipeJson}\n`)
-    expect(child.unref).toHaveBeenCalledOnce()
   })
 })

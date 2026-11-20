@@ -10,8 +10,8 @@ import {
   ensurePathWithinWorkspaceMock,
   getPRForBranchMock
 } from '../orca-runtime-test-mocks/setup.spec'
-import { resolveDefaultBaseRefWithLocalGit } from '../../git/repo-default-base-ref'
-import { getBranchConflictKind } from '../../git/repo-branch-conflict'
+import { resolveDefaultBaseRefWithLocalGit } from '../../git/refs/resolution/repo-default-base-ref'
+import { getBranchConflictKind } from '../../git/refs/resolution/repo-branch-conflict'
 import { listWorktrees } from '../../git/worktrees/catalog/worktree-scan-cache'
 import type { WorktreeMeta } from '../../../shared/worktree/meta-types'
 import {
@@ -19,7 +19,7 @@ import {
   deferred,
   makeWorktreeMeta,
   store
-} from './orca-runtime-test-fixtures.spec'
+} from '../construction/test-context/orca-runtime-test-fixtures.spec'
 import type { HostWorktreeTarget } from '../../../shared/worktree/host-qualified-identity'
 
 describe('WakiiRuntimeService', () => {

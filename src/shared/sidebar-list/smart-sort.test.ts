@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import type { Repo } from '../repo-types'
+import type { Repo } from '../repository/repo-types'
 import type { TerminalTab } from '../workspace-layout/terminal-tab-types'
 import type { Worktree } from '../worktree/types'
-import { CREATE_GRACE_MS, buildWorktreeComparator, sortWorktreesSmart } from './smart-sort'
-import { buildAttentionByWorktree } from './smart-attention'
+import { CREATE_GRACE_MS, buildWorktreeComparator, sortWorktreesSmart } from './sorting/smart-sort'
+import { buildAttentionByWorktree } from './sorting/smart-attention'
 import type { AgentStatusEntry } from '../agent-status/contracts/agent-status-types'
 import { makePaneKey } from '../workspace-layout/stable-pane-id'
 

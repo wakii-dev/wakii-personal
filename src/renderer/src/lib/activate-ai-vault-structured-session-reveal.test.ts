@@ -23,8 +23,8 @@ vi.mock('./workspace/ownership/worktree-runtime-owner', () => ({
 import {
   activateAiVaultStructuredSession,
   revealStructuredSession
-} from './activate-ai-vault-structured-session'
-import { STRUCTURED_AGENT_SESSION_REVEAL_RUNTIME_CAPABILITY } from '../../../shared/agent-session/structured-agent-session-surface-capabilities'
+} from './agent-session/open/activate-ai-vault-structured-session'
+import { STRUCTURED_AGENT_SESSION_REVEAL_RUNTIME_CAPABILITY } from '../../../shared/agent-session/capabilities/structured-agent-session-surface-capabilities'
 import { RUNTIME_COMPAT_BLOCK_CODE } from '../runtime/rpc/compatibility/runtime-protocol-compat'
 
 const target = { worktreeId: 'workspace-1', sessionId: 'session-1' }

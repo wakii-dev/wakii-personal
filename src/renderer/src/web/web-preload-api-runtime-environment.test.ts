@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { RuntimeRpcResponse } from '../../../shared/runtime-rpc-envelope'
-import { MIN_COMPATIBLE_RUNTIME_SERVER_VERSION } from '../../../shared/protocol-version'
+import type { RuntimeRpcResponse } from '../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
+import { MIN_COMPATIBLE_RUNTIME_SERVER_VERSION } from '../../../shared/remote-runtime/protocol/protocol-version'
 import {
   encodePairingCode,
   installBrowserGlobals,
   writeStoredRuntimeEnvironment
-} from './web-preload-api-test-harness'
+} from './testing/web-preload-api-test-harness'
 
 describe('web runtime environment identity', () => {
   beforeEach(() => {

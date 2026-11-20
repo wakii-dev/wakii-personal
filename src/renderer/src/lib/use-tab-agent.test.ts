@@ -11,8 +11,8 @@ import type {
   TerminalTab
 } from '../../../shared/workspace-layout/terminal-tab-types'
 import type { TerminalAgent } from '../../../shared/agent-status/identity/terminal-agent'
-import { resolveTabAgentFromSignals } from '../../../shared/tab-agent-from-signals'
-import { useTabAgent } from './use-tab-agent'
+import { resolveTabAgentFromSignals } from '../../../shared/agent-status/identity/tab-agent-from-signals'
+import { useTabAgent } from './agent-session/tab-identity/use-tab-agent'
 
 const initialAppState = useAppStore.getInitialState()
 const LEAF_ID = '11111111-1111-4111-8111-111111111111'

@@ -1,5 +1,5 @@
-import type { CommandSpec } from '../args'
-import { GLOBAL_FLAGS } from '../args'
+import type { CommandSpec } from '../arguments/args'
+import { GLOBAL_FLAGS } from '../arguments/args'
 
 export const NOTIFICATION_COMMAND_SPECS: CommandSpec[] = [
   {

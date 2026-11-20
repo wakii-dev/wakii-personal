@@ -1,5 +1,5 @@
 import type React from 'react'
-import type { Repo } from '../../../../../shared/repo-types'
+import type { Repo } from '../../../../../shared/repository/repo-types'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
 import { RepoSettingsDraftInput } from './RepositorySettingsDraftInput'

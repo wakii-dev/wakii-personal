@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { GitBlameAtRevision } from '../../../../shared/rpc-contract/git-params'
+import { GitBlameAtRevision } from '../../../../shared/rpc-contract/source-control/git-params'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import { eraseRpcMethods } from '../core'
 import { GIT_METHODS } from './source-control/git/git'

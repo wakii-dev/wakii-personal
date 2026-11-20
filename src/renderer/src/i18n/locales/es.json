@@ -40,7 +40,7 @@
     "chat": {
       "permissionsAgentsLink": "Configuración → Agentes",
       "permissionsTitle": "Permisos para chats nuevos",
-      "permissionsDescription": "Solo para chats nuevos. Los valores predeterminados de cada agente están en Configuración → Agentes.",
+      "permissionsDescription": "Se aplica solo a chats nuevos. Los agentes que abres en una terminal usan Configuración → Agentes → Permisos de agentes.",
       "description": "Elige cómo se ven y se comportan los chats.",
       "names": {
         "title": "Nombres de chats",
@@ -119,7 +119,12 @@
         "runAdministratorHelp": "Guía de administrador",
         "standardStatus": "Usuario estándar",
         "unknownAdministrator": "No se puede determinar",
-        "10aafff216": "Abrir Gestionar sesiones"
+        "10aafff216": "Abrir Gestionar sesiones",
+        "confirmOrcaAdministratorRestart": "¿Reiniciar Wakii como administrador?",
+        "administratorRestartSummary": "Se cerrarán los terminales y agentes locales. Windows te pedirá que lo apruebes.",
+        "orcaCouldNotRestart": "Wakii no pudo reiniciarse.",
+        "manualAdministratorSteps": "Pasos manuales",
+        "restartOrca": "Reiniciar"
       },
       "limit": {
         "label": "Máximo de terminales en ejecución",
@@ -190,7 +195,7 @@
         "inheritFont": "Misma fuente que el IDE",
         "fontPreviewLabel": "Vista previa de la fuente del chat",
         "fontPreview": "El veloz zorro marrón salta sobre el perro perezoso.",
-        "title": "Chat",
+        "title": "Interfaz de chat",
         "textSize": "Tamaño del texto",
         "textSizeDescription": "Mensajes, actividad de herramientas y cuadro de mensaje. {{increase}} / {{decrease}} en un chat también cambian este valor.",
         "codeTextSize": "Tamaño del texto del código",
@@ -213,7 +218,23 @@
         "terminalControlledHint": "Lo controla la interfaz del terminal.",
         "terminalControlledTooltip": "Coincide con la interfaz del terminal. Desactiva Usar la interfaz del terminal para cambiarlo.",
         "fontKeywordTypeface": "tipo de letra",
-        "fontKeywordTypography": "tipografía"
+        "fontKeywordTypography": "tipografía",
+        "systemFont": "Fuente del sistema"
+      },
+      "editorTheme": {
+        "light": "Tema claro del editor",
+        "lightDescription": "Colores del editor de código, las diferencias y los cuadernos con el tema claro de la aplicación.",
+        "dark": "Tema oscuro del editor",
+        "darkDescription": "Colores del editor de código, las diferencias y los cuadernos con el tema oscuro de la aplicación.",
+        "followApp": "Igual que el tema de la aplicación",
+        "title": "Tema del editor",
+        "description": "Colores del editor de código, las diferencias y los cuadernos, independientemente del tema de la aplicación.",
+        "keyword": {
+          "editor": "editor",
+          "code": "código",
+          "monaco": "monaco",
+          "syntax": "sintaxis"
+        }
       }
     },
     "browser": {
@@ -354,9 +375,9 @@
       "rowPermissions": "Permisos",
       "otherAgentsPermissions": "Otros agentes",
       "permissionsAutoDescription": "Los <agents>agentes compatibles</agents> aprueban las acciones seguras por su cuenta.",
-      "permissionsSearchDescription": "Inicia agentes con permisos Manual, Automático o Yolo.",
+      "permissionsSearchDescription": "Elige «Aprobar por mí», «Acceso total» o la configuración de permisos propia de cada agente.",
       "permissionsMixed": "La mayoría de los agentes utilizan {{mode}}. Al elegir un modo, se restablecen las excepciones marcadas, excepto los argumentos personalizados.",
-      "autoUnsupported": "El modo automático necesita una versión más reciente de Wakii en este host.",
+      "autoUnsupported": "«Aprobar por mí» necesita una versión más reciente de Wakii en este host.",
       "permissionsMixedNoMajority": "Los agentes utilizan diferentes configuraciones. La elección de un modo se aplica a todos.",
       "permissionsDescription": "Cuánto pueden hacer los agentes sin preguntarte. Los agentes con argumentos de lanzamiento personalizados los conservan.",
       "otherAgentsPermissionsLabel": "Permisos para otros agentes",
@@ -426,7 +447,11 @@
       "defaultSurfaceSetAllTerminal": "Poner todos en Terminal",
       "sameAsChoice": "Igual que {{agent}} · {{choice}}",
       "chatUnavailableOnWindows": "{{value0}} Chat aún no está disponible en Windows, así que {{value0}} se abre en una terminal en este host. Los chats en un host macOS o Linux siguen funcionando.",
-      "undetectedCommandHint": "Si la CLI de {{agent}} está instalada fuera de PATH, introduce la ruta completa a su ejecutable en este host."
+      "undetectedCommandHint": "Si la CLI de {{agent}} está instalada fuera de PATH, introduce la ruta completa a su ejecutable en este host.",
+      "installedRegion": "Agentes instalados",
+      "availableRegion": "Agentes disponibles para instalar",
+      "permissionMixed": "Mixto",
+      "modelListFallback": "Lista integrada. Wakii no pudo obtener una lista de modelos de este host."
     },
     "followSymlinkedDirectoriesKeywords": {
       "symlink": "enlace simbólico",
@@ -580,6 +605,17 @@
       "saving": "Guardando…",
       "save": "Guardar formateador",
       "710343e374": "Comando de formateo"
+    },
+    "groupHooks": {
+      "invalidSetup": "El archivo existe, pero Wakii no encontró un script de configuración válido.",
+      "supportedKeys": "Define solo las claves admitidas: `scripts` y `setup`."
+    },
+    "bots": {
+      "tidyUp": {
+        "everyNightLine": "Cada noche después de las 3 a. m., o en cuanto este ordenador esté activo",
+        "everyWeekLine": "Una vez por semana después de las 3 a. m., o en cuanto este ordenador esté activo",
+        "everyDescriptionAwake": "Si este ordenador está en reposo a esa hora, se ejecuta en cuanto esté activo. Solo después de noches con chats nuevos. Cada limpieza usa tu plan de {{agent}}, como un chat corto."
+      }
     }
   },
   "menu": {
@@ -968,7 +1004,7 @@
             "33290e88ed": "Error al conectar perfil",
             "9fcb07a796": "Perfil conectado",
             "2f6c78a039": "Error al actualizar autenticación del perfil",
-            "a37b5e6d37": "Sesión cerrada del perfil",
+            "a37b5e6d37": "Sesión cerrada en Wakii",
             "83600521e7": "Error al cerrar sesión",
             "76deec8f58": "Error al cambiar organización",
             "7d4bc516ee": "Error al cambiar perfil",
@@ -1156,8 +1192,8 @@
             "direct": {
               "3de6371df3": "No se pudo generar el comando de inicio del agente.",
               "67e103dd60": "Se creó el espacio de trabajo, pero no se pudo activar.",
-              "19c7683acf": "El agente seleccionado no está disponible en el espacio de trabajo creado.",
-              "8bc45efdbc": "No se pudo resolver el head del PR.",
+              "19c7683acf": "El agente seleccionado no está disponible. Revisa los ajustes del agente del espacio de trabajo y vuelve a intentarlo.",
+              "8bc45efdbc": "No se pudo leer la solicitud de incorporación. Comprueba que puedes abrirla y vuelve a intentarlo.",
               "agent": {
                 "ceeeb509b5": "El agente tardó demasiado en iniciar. El espacio de trabajo está listo: pega {{value0}} cuando el agente esté inactivo."
               }
@@ -1555,6 +1591,52 @@
         "title": "Agrega las carpetas de unidades de Windows en este equipo",
         "descriptionWithPath": "{{value0}} está en una unidad de Windows. Git en WSL informa allí de cambios de final de línea falsos, no detecta las ediciones hechas desde Windows y busca en ella lentamente.",
         "description": "Esta carpeta está en una unidad de Windows. Git en WSL informa allí de cambios de final de línea falsos, no detecta las ediciones hechas desde Windows y busca en ella lentamente."
+      },
+      "cli": {
+        "detail": {
+          "registerForWsl": "Registra {{path}} para usar Wakii desde WSL.",
+          "registerForTerminal": "Registra {{path}} para usar Wakii desde la terminal.",
+          "registerForWindowsShell": "Registra {{path}} para usar Wakii desde el Símbolo del sistema o PowerShell.",
+          "devLauncherOnly": "El modo de desarrollo usa un lanzador generado solo para validación.",
+          "differentLauncher": "{{path}} apunta a un lanzador diferente.",
+          "launcherMissing": "Falta el lanzador de la CLI incluido en esta compilación de Wakii.",
+          "noWslDistro": "No hay ninguna distribución de WSL disponible.",
+          "notOrcaLauncherScript": "{{path}} existe, pero no es un script de lanzamiento de Wakii.",
+          "notOrcaSymlink": "{{path}} existe, pero no es un enlace simbólico de Wakii.",
+          "olderLauncher": "{{path}} contiene un lanzador de Wakii más antiguo.",
+          "platformUnsupported": "El registro de la CLI no está implementado en esta plataforma.",
+          "readlinkPermissionDenied": "Wakii no tiene permiso para inspeccionar {{path}}. Comprueba los permisos de la ruta y de su directorio principal e inténtalo de nuevo.",
+          "registeredAt": "Registrado en {{path}}.",
+          "registeredInDistroAt": "Registrado en {{distro}} en {{path}}.",
+          "registrationUnavailable": "El registro de la CLI no está disponible en esta compilación.",
+          "unreadableSymlink": "No se puede leer {{path}}. Vuelve a registrarlo para repararlo.",
+          "windowsLauncherMissing": "Falta el lanzador de la CLI de Wakii para Windows.",
+          "windowsPathCheckFailed": "El lanzador de Wakii existe, pero Wakii no pudo comprobar el PATH de tu usuario de Windows.",
+          "windowsPathTimedOut": "El comando del PATH de Windows agotó el tiempo de espera tras {{ms}} ms.",
+          "wslCommandTimedOut": "El comando de WSL agotó el tiempo de espera tras {{ms}} ms.",
+          "wslDistroUnreachable": "No se pudo contactar con la distribución de WSL. Inténtalo de nuevo.",
+          "wslHomeUnresolved": "No se pudo resolver el directorio principal de WSL.",
+          "wslInteropUnavailable": "La interoperabilidad de WSL con Windows no está disponible; Wakii no puede iniciar la CLI de Windows desde WSL.",
+          "wslRegistrationUnavailable": "El registro de la CLI de WSL no está disponible.",
+          "wslWindowsOnly": "El registro de la CLI de WSL solo está disponible en Windows."
+        }
+      },
+      "workspacePortBrowserOpen": {
+        "systemBrowserHint": "{{shortcut}}+clic para abrir en el navegador del sistema",
+        "tooltip": "{{label}}. {{hint}}"
+      },
+      "worktreePaletteEvidence": {
+        "workspaceComment": "Comentario del espacio de trabajo",
+        "createdByAutomation": "Creado por automatización",
+        "linkedTask": "Tarea vinculada",
+        "pullRequest": "Pull request",
+        "mergeRequest": "Merge request",
+        "linkedIssue": "Issue vinculado",
+        "listeningPort": "Puerto en escucha"
+      },
+      "projectHostSetupOptions": {
+        "hostLocalGitProject": "Este proyecto no tiene remoto de Git coincidente",
+        "hostLocalFolderProject": "Los proyectos de carpeta no pueden vincularse a otros hosts"
       }
     },
     "hooks": {
@@ -2139,7 +2221,7 @@
       },
       "Landing": {
         "f9eaa9e12d": "Agregar proyecto",
-        "6ca6ff404e": "WAKII",
+        "6ca6ff404e": "ORCA",
         "520304a067": "logotipo de Wakii",
         "c1cf168479": "Ocultar",
         "00cee697c1": "Ejecuta \"gh auth login\" en una terminal para conectar tu cuenta de GitHub.",
@@ -3458,7 +3540,10 @@
           "4e50c7bc03": "assignee",
           "7bf3a6e5ac": "autor",
           "66256a73b3": "estado",
-          "3ce4d5e96e": "PRs"
+          "3ce4d5e96e": "PRs",
+          "authorCount_one": "{{count}} autor",
+          "authorCount_other": "{{count}} autores",
+          "authorCount_many": "{{count}} autores"
         },
         "github": {
           "rate": {
@@ -3660,7 +3745,8 @@
             "1e4b81d892": "Thump",
             "86af8d938c": "Bong",
             "80f7cc95b3": "Dos tonos",
-            "017abebfa6": "Valor predeterminado del sistema"
+            "017abebfa6": "Valor predeterminado del sistema",
+            "silent": "Silencioso"
           }
         }
       },
@@ -4007,7 +4093,10 @@
             "sessionUnavailable": "Wakii no pudo volver a conectarse a la sesión de terminal de este panel en el host. Abra una nueva terminal para continuar.",
             "sourceRestoring": "Reconectando este terminal: se está restableciendo su salida. La sesión aún está en marcha.",
             "ownerHostMismatch": "La sesión guardada de este terminal pertenece a otra conexión de host, así que Wakii no puede reconectarlo aquí. Abre un terminal nuevo para continuar.",
-            "heldByPreviousRelay": "Este terminal sigue ejecutándose en el host con la versión anterior de Wakii, a la que esta versión no puede conectarse. Sigue ejecutándose hasta que salga. Abre un terminal nuevo para seguir trabajando aquí."
+            "heldByPreviousRelay": "Este terminal sigue ejecutándose en el host con la versión anterior de Wakii, a la que esta versión no puede conectarse. Sigue ejecutándose hasta que salga. Abre un terminal nuevo para seguir trabajando aquí.",
+            "title": "Problema del terminal",
+            "errorTitle": "Error del terminal",
+            "copyErrorDetails": "Copiar detalles del error"
           },
           "TerminalProcessExitOverlay": {
             "capacityTitle": "Se alcanzó el límite de consolas de Git Bash",
@@ -5020,7 +5109,11 @@
             "compact": "Compact",
             "footerDetailAria": "Usage footer detail",
             "detailedTooltip": "Uso completo con barras, etiquetas y porcentajes",
-            "compactTooltip": "Uso condensado: un resumen por proveedor"
+            "compactTooltip": "Uso condensado: un resumen por proveedor",
+            "notChecked": "Sin comprobar",
+            "modelWeeklyLimit": "Límite semanal de {{model}}: {{usage}}",
+            "resetsIn": "Se restablece en {{duration}}",
+            "resetsNow": "Se restablece ahora"
           },
           "RemoteServerUpdateStatusSegment": {
             "updating": "Updating {{value0}}/{{value1}}",
@@ -5268,7 +5361,20 @@
             "notRead": "Uso desconocido: aún no consultado"
           },
           "InlineUsageBars": {
-            "resetsAt": "Se restablece a las {{when}}"
+            "resetsAt": "Se restablece a las {{when}}",
+            "now": "ahora",
+            "resetsNow": "se restablece ahora",
+            "resetsIn": "se restablece en {{duration}}"
+          },
+          "AccountSwitchList": {
+            "used": "Usado",
+            "left": "Restante",
+            "reset": "Restablecimiento",
+            "accounts": "Cuentas"
+          },
+          "UsageDisplayToggle": {
+            "showRemaining": "Mostrar uso restante",
+            "showUsed": "Mostrar uso consumido"
           }
         }
       },
@@ -6570,9 +6676,9 @@
           "removeBatchMixed_one": "Eliminar <target>{{count}} espacio de trabajo</target> de Wakii. Los worktrees de Git también se eliminarán de git y del disco; para los espacios de trabajo de carpeta solo se eliminará la entrada en Wakii.",
           "removeBatchMixed_other": "Eliminar <target>{{count}} espacios de trabajo</target> de Wakii. Los worktrees de Git también se eliminarán de git y del disco; para los espacios de trabajo de carpeta solo se eliminará la entrada en Wakii.",
           "removeBatchMixed_many": "Eliminar <target>{{count}} espacios de trabajo</target> de Wakii. Los worktrees de Git también se eliminarán de git y del disco; para los espacios de trabajo de carpeta solo se eliminará la entrada en Wakii.",
-          "removeBatchGit_one": "Eliminar <target>{{count}} espacio de trabajo</target> de git y borrar su carpeta de espacio de trabajo.",
-          "removeBatchGit_other": "Eliminar <target>{{count}} espacios de trabajo</target> de git y borrar sus carpetas de espacio de trabajo.",
-          "removeBatchGit_many": "Eliminar <target>{{count}} espacios de trabajo</target> de git y borrar sus carpetas de espacio de trabajo.",
+          "removeBatchGit_one": "Elimina {{count}} worktree y su rama (la rama se conserva si no está fusionada).",
+          "removeBatchGit_other": "Elimina {{count}} worktrees y sus ramas (las ramas no fusionadas se conservan).",
+          "removeBatchGit_many": "Elimina {{count}} worktrees y sus ramas (las ramas no fusionadas se conservan).",
           "removeSingleFolder": "Eliminar <target/> de Wakii. La carpeta del proyecto en disco no se borrará.",
           "removeSingleGit": "Eliminar <target/> de git y borrar su carpeta de espacio de trabajo.",
           "removeWithChildrenFolder_one": "Eliminar <target/> y <descendants>{{count}} espacio de trabajo secundario</descendants> de Wakii. Las carpetas de los proyectos en disco no se borrarán.",
@@ -6774,7 +6880,10 @@
           "openTerminalWarning_other": "Se cerrarán {{count}} terminales abiertos en este proyecto.",
           "openTerminalWarning_many": "Se cerrarán {{count}} terminales abiertos en este proyecto.",
           "openTerminalWarningOne": "Se cerrará 1 terminal abierto en este proyecto.",
-          "openTerminalWarningMany": "Se cerrarán {{count}} terminales abiertos en este proyecto."
+          "openTerminalWarningMany": "Se cerrarán {{count}} terminales abiertos en este proyecto.",
+          "linkedWorkspaceWarning_one": "También se eliminará de Wakii {{count}} espacio de trabajo de este proyecto.",
+          "linkedWorkspaceWarning_other": "También se eliminarán de Wakii {{count}} espacios de trabajo de este proyecto.",
+          "linkedWorkspaceWarning_many": "También se eliminarán de Wakii {{count}} espacios de trabajo de este proyecto."
         },
         "ScrollToCurrentWorkspaceToolbarButton": {
           "23989bb663": "Mostrar espacio de trabajo activo"
@@ -6810,7 +6919,7 @@
           "7275f674cc": "Setup detectado",
           "822ff300ad": "Descartar",
           "5bfd5c8779": "Descartar scripts de configuración",
-          "detectedFromSource": "Detectado en <source>{{source}}</source>",
+          "detectedFromSource": "Detectado en <file>{{source}}</file>",
           "ignoresSharedSetup": "Este repositorio ignora los scripts de configuración compartidos de <yaml>orca.yaml</yaml>. Añade un comando local o cambia la fuente en Ajustes.",
           "foundSetupCommandIn": "Se encontró un comando de configuración en <source>{{source}}</source>. Guárdalo para ejecutarlo en los nuevos worktrees.",
           "reviewSetupScript": "Revisar script de configuración",
@@ -7092,7 +7201,8 @@
           "021538e1d1": "SSH desconectado",
           "automationCreated": "Creado por automatización",
           "branchIdentity": "Rama",
-          "branchFolderPathIdentity": "Rama o ruta de carpeta"
+          "branchFolderPathIdentity": "Rama o ruta de carpeta",
+          "notificationsMuted": "Notificaciones silenciadas"
         },
         "WorktreeCardAgents": {
           "1b0a156717": "Agents",
@@ -7207,7 +7317,9 @@
           "copyPathOption": "Ruta",
           "copyNameOption": "Nombre del worktree",
           "lineageSubmenu": "Padre e hijos",
-          "projectGroupSubmenu": "Grupo de proyecto"
+          "projectGroupSubmenu": "Grupo de proyecto",
+          "muteNotifications": "Silenciar notificaciones",
+          "unmuteNotifications": "Reactivar notificaciones"
         },
         "WorktreeList": {
           "d880ea0744": "Crea un grupo y mueve este proyecto a él.",
@@ -7927,26 +8039,26 @@
                 "a3cdd9d9e6_one": "Git mantuvo la rama local {{count}} porque puede contener confirmaciones no fusionadas. Las ramas mantenidas no conservan las carpetas del espacio de trabajo; sus confirmaciones permanecen en el repositorio. Wakii puede continuar liberando espacio en el disco del espacio de trabajo en segundo plano.",
                 "a3cdd9d9e6_other": "Git mantuvo {{count}} ramas locales porque pueden contener confirmaciones no fusionadas. Las ramas mantenidas no conservan las carpetas del espacio de trabajo; sus confirmaciones permanecen en el repositorio. Wakii puede continuar liberando espacio en el disco del espacio de trabajo en segundo plano.",
                 "a3cdd9d9e6_many": "Git mantuvo {{count}} ramas locales porque pueden contener confirmaciones no fusionadas. Las ramas mantenidas no conservan las carpetas del espacio de trabajo; sus confirmaciones permanecen en el repositorio. Wakii puede continuar liberando espacio en el disco del espacio de trabajo en segundo plano.",
-                "6310412304_one": "Revisar sucursal {{count}}",
-                "6310412304_other": "Revisar sucursales {{count}}",
-                "6310412304_many": "Revisar sucursales {{count}}",
+                "6310412304_one": "Revisar {{count}} rama",
+                "6310412304_other": "Revisar {{count}} ramas",
+                "6310412304_many": "Revisar {{count}} ramas",
                 "cea24c2b7d_one": "{{count}} espacio de trabajo eliminado",
                 "cea24c2b7d_other": "{{count}} espacios de trabajo eliminados",
                 "cea24c2b7d_many": "{{count}} espacios de trabajo eliminados",
-                "0e0379f24a_one": "{{count}} sucursal mantenida",
-                "0e0379f24a_other": "{{count}} sucursales mantenidas",
-                "0e0379f24a_many": "{{count}} sucursales mantenidas",
+                "0e0379f24a_one": "{{count}} rama conservada",
+                "0e0379f24a_other": "{{count}} ramas conservadas",
+                "0e0379f24a_many": "{{count}} ramas conservadas",
                 "4cf75caab7": "{{value0}}, {{value1}}",
-                "e61d78054f": "Eliminando sucursales locales: {{value0}}",
-                "1e1a5f6763": "Sucursales locales eliminadas: {{value0}}",
+                "e61d78054f": "Eliminando ramas locales: {{value0}}",
+                "1e1a5f6763": "Ramas locales eliminadas: {{value0}}",
                 "43d9395605": "{{value0}} eliminado, {{value1}} no eliminado",
-                "d42f1f14e0_one": "Reintentar rama {{count}}",
+                "d42f1f14e0_one": "Reintentar {{count}} rama",
                 "d42f1f14e0_other": "Reintentar {{count}} ramas",
                 "d42f1f14e0_many": "Reintentar {{count}} ramas",
                 "a3cdd9d9e6": "Git mantuvo {{count}} ramas locales porque pueden contener confirmaciones no fusionadas. Las ramas mantenidas no conservan las carpetas del espacio de trabajo; sus confirmaciones permanecen en el repositorio. Wakii puede continuar liberando espacio en el disco del espacio de trabajo en segundo plano.",
-                "6310412304": "Revisar sucursales {{count}}",
+                "6310412304": "Revisar {{count}} ramas",
                 "cea24c2b7d": "{{count}} espacios de trabajo eliminados",
-                "0e0379f24a": "{{count}} sucursales mantenidas",
+                "0e0379f24a": "{{count}} ramas conservadas",
                 "d42f1f14e0": "Reintentar {{count}} ramas"
               }
             }
@@ -8040,14 +8152,14 @@
         "sidebar": {
           "project": {
             "drop": {
-              "740e8d0d46": "Utilice Agregar proyecto para rutas de host",
+              "740e8d0d46": "Usa Agregar proyecto para rutas de host",
               "669e12dd97": "Carpetas locales y repositorios Git",
               "18d3cf40e9": "Comprobando carpeta",
-              "e344666fb8": "Tiempo de ejecución del servidor activo",
-              "ffc769ca29": "Suelta una carpeta para añadir un proyecto",
-              "d0f8943f8b": "Preparando la incorporación del proyecto",
-              "wslFolder": "Suelte una carpeta WSL para agregar un proyecto",
-              "wslFolderDescription": "Carpetas bajo \\\\wsl.localhost"
+              "e344666fb8": "Servidor activo",
+              "ffc769ca29": "Suelta una carpeta para agregar el proyecto",
+              "d0f8943f8b": "Preparando el flujo para agregar proyecto",
+              "wslFolder": "Suelta una carpeta de WSL para agregar un proyecto",
+              "wslFolderDescription": "Carpetas en \\\\wsl.localhost"
             }
           }
         },
@@ -8193,6 +8305,19 @@
           "vmRecipe": "Receta de VM",
           "thisRepository": "este repositorio",
           "alwaysTrustRepo": "Confiar siempre en <code>orca.yaml</code> de <repo/>"
+        },
+        "hostSection": {
+          "localWindows": "Windows local",
+          "localMac": "Mac local",
+          "localLinux": "Linux local",
+          "thisComputer": "Este equipo",
+          "host": "Host"
+        },
+        "workspaceBoardStatus": {
+          "todo": "Por hacer",
+          "inProgress": "En curso",
+          "inReview": "En revisión",
+          "done": "Hecho"
         }
       },
       "shared": {
@@ -8733,11 +8858,14 @@
           "d420c43729": "Se importaron {{value0}} cookies de {{value1}}{{value2}} a {{value3}}.",
           "b5c0479e21": "Agente de usuario no modificado",
           "80bffd32bf": "Importar cookies",
-          "bd7d68f138": "Desde archivo…"
+          "bd7d68f138": "Desde archivo…",
+          "4054c458e1": "Borrar las cookies predeterminadas",
+          "3b662becd5": "¿Borrar las cookies del perfil predeterminado?",
+          "f159cf5a3e": "Es posible que se cierre tu sesión en sitios de este perfil."
         },
         "BrowserUseComputerUseNotice": {
           "15b5e680ba": "Abrir Computer Use",
-          "79209b37b9": "Si importar cookies no encaja, Computer Use puede controlar apps locales y usar sesiones de navegador existentes donde aplique. Instala el skill Computer Use; macOS también requiere permisos de privacidad.",
+          "79209b37b9": "Si importar cookies no encaja, Computer Use puede controlar apps locales y usar sesiones de navegador existentes donde aplique. Instala el skill Wakii Computer Use; macOS también requiere permisos de privacidad.",
           "333984cf90": "Usar una sesión de navegador existente",
           "9895ed44de": "Abrir Computer Use"
         },
@@ -8884,7 +9012,7 @@
         },
         "ComputerUsePane": {
           "1735461723": "Permite a los agents inspeccionar y operar apps de escritorio locales.",
-          "93255aaf18": "Skill Computer Use",
+          "93255aaf18": "Skill Wakii Computer Use",
           "45f8e22c2e": "Abrir",
           "d95d1cfab8": "Actualizar",
           "0c29da5805": "Listo",
@@ -9044,7 +9172,10 @@
           "fb82ea1d7a": "Materializa automáticamente archivos o carpetas configurados en worktrees recién creados.",
           "0277901cf7": "Agrega una entrada Agents a la barra lateral izquierda con un feed en hilos de worktrees para agentes completados, preguntas bloqueantes, estado sin leer y eventos de creación de worktrees. Experimental: el modelo de eventos y la UI pueden cambiar.",
           "a05bcdaf57": "Vista Agents",
-          "f63ea281e3": "Feed en hilos en la barra lateral izquierda para finalizaciones de agentes y estados bloqueantes."
+          "f63ea281e3": "Feed en hilos en la barra lateral izquierda para finalizaciones de agentes y estados bloqueantes.",
+          "worktreeCardStyle": {
+            "title": "Estilo de tarjeta"
+          }
         },
         "FloatingWorkspacePane": {
           "aeaf76fda9": "Barra de estado",
@@ -10039,7 +10170,7 @@
           "112f3b934f": "Source Control AI"
         },
         "RuntimeAccessGrantList": {
-          "sshAccessCaveat": "Revocar el acceso aquí no impide que alguien con acceso SSH a este equipo vuelva a emparejarse. Para bloquearlo, retira su acceso SSH.",
+          "sshAccessCaveat": "Revocar un enlace también revoca los enlaces creados en los terminales que abrió. Cualquiera con un terminal en este equipo, por SSH o a través de un enlace, puede volver a emparejarse.",
           "6f6d5188ed": "Revocar {{value0}}",
           "434e4a6af6": "Enlace actual",
           "df142657a5": "Aún no se ha usado",
@@ -10576,8 +10707,8 @@
           "editingPrefix": "Editando",
           "reconnectOnLaunch": "Reconectar al iniciar",
           "reconnectOnLaunchHelp": "Si está desactivado, Wakii deja este host, y cualquier servidor de Wakii al que se llegue a través de él, desconectado al iniciarse hasta que lo conectes.",
-          "allowRemoteCliControl": "Permitir que la orca CLI de este host controle Wakii",
-          "allowRemoteCliControlHelp": "Activado de forma predeterminada en los hosts nuevos. Permite que los comandos orca ejecutados en este host abran y controlen pestañas del navegador de Wakii en este escritorio, solo en los espacios de trabajo de este host y solo mientras esté conectado, y que las terminales iniciadas por una versión anterior de Wakii en este host ejecuten comandos de orquestación (check, inbox, send, ask, reply) para su propio trabajo supervisado. No pueden leer tus archivos, tu portapapeles ni tus cookies. Cuando está desactivado, solo llegan al propio servidor de Wakii de este host.",
+          "allowRemoteCliControl": "Permitir que este host controle pestañas del navegador de Wakii en sus espacios de trabajo",
+          "allowRemoteCliControlHelp": "Activado de forma predeterminada en los hosts nuevos. Los agentes y comandos orca de este host pueden abrir, leer y usar pestañas del navegador de Wakii en este escritorio, solo en los espacios de trabajo de este host y solo mientras esté conectado. Las pestañas que controla muestran su nombre. Las terminales iniciadas en este host por una versión anterior de Wakii también necesitan esto activado para ejecutar comandos de orquestación de orca. No puede leer tus archivos, tu portapapeles ni tus cookies.",
           "addHost": "Añadir host",
           "proxyConnectionReuse": "Reutilizar una sola conexión proxy",
           "proxyConnectionReuseHelp": "Conexiones más rápidas a través de hosts ProxyCommand o ProxyJump lentos. Actívalo solo si tu ssh_config no depende de reglas Match o %h específicas de cada host.",
@@ -10730,7 +10861,7 @@
           "902f5dee1f": "Copiar al seleccionar",
           "9129b7e805": "Al pasar el cursor sobre un panel de terminal, se activa sin necesidad de hacer clic.",
           "8eefeaa3da": "El foco sigue al ratón",
-          "96fe15def8": "Comportamiento del mouse y del portapapeles en los paneles de terminal.",
+          "96fe15def8": "Comportamiento del desplazamiento, el mouse y el portapapeles en los paneles de terminal.",
           "45721f3e67": "Interacción del terminal",
           "9c0b1c1792": "Activado",
           "c1fc9e9444": "Aceleración de GPU",
@@ -13107,8 +13238,8 @@
               "dictationLanguageDescription": "Indica al modelo de voz qué idioma hablas.",
               "dictationLanguageKeyword": "idioma",
               "modelUnloadTitle": "Descargar modelo de voz",
-              "modelUnloadDescription": "Elige cuándo se descarga de la memoria el modelo de voz local.",
-              "modelUnloadKeyword": "descargar",
+              "modelUnloadDescription": "Elige cuándo se libera de la memoria el modelo de voz local.",
+              "modelUnloadKeyword": "liberar memoria",
               "modelMemoryKeyword": "memoria",
               "fillerWordsDescription": "Quita «ehm», «em» y sonidos parecidos del texto dictado.",
               "fillerWordsKeyword": "muletillas",
@@ -13121,7 +13252,16 @@
               "a5fb30e4da": "Habilitar dictado de voz",
               "ffaa3efe7c": "Transcripción OpenAI",
               "c7a7eaa0da": "Quitar muletillas",
-              "d0c230c061": "Modo de dictado"
+              "d0c230c061": "Modo de dictado",
+              "silenceStopTitle": "Detener tras silencio",
+              "silenceStopDescription": "Elige cuánto sigue escuchando el dictado cuando dejas de hablar.",
+              "silenceStopKeyword": "silencio",
+              "dictationTitle": "Dictado",
+              "shortcutTitle": "Atajo",
+              "shortcutDescription": "La tecla que inicia el dictado.",
+              "shortcutKeyword": "teclado",
+              "keepLoadedTitle": "Mantener el modelo cargado",
+              "gpuKeyword": "tarjeta gráfica"
             }
           }
         },
@@ -13190,7 +13330,7 @@
         },
         "agent-workspace-trust-copy": {
           "title": "Confiar en la carpeta cuando Wakii inicia un agente",
-          "description": "Los agentes que inicia Wakii omiten su pregunta \"Do you trust this folder?\", así que los hooks y ajustes de agente del proyecto se ejecutan de inmediato. Sin esto, cada agente pregunta la primera vez que se ejecuta en una carpeta. Los agentes que se ejecutan sin que estés mirando, como los workers de orquestación, las automatizaciones y los agentes iniciados desde tu teléfono, esperarán en esa pregunta hasta que la respondas en su terminal. Las carpetas que ya son de confianza lo siguen siendo."
+          "description": "Los agentes que inicia Wakii pueden omitir su pregunta \"Do you trust this folder?\", así que los hooks y ajustes de agente del proyecto se ejecutan de inmediato. Puedes desactivarlo para un repositorio en los ajustes de ese repositorio. Desactívalo para que los agentes pregunten siempre. Un agente que pregunta mientras se ejecuta sin que estés mirando, como un worker de orquestación, una automatización o un agente iniciado desde tu teléfono, espera hasta que respondas en su terminal. Las carpetas que ya son de confianza lo siguen siendo."
         },
         "agent-generated-tab-title-copy": {
           "19ad21615a": "Generar títulos de pestañas automáticamente",
@@ -13490,7 +13630,8 @@
           "245c83af24": "Agregar otro atajo",
           "482a60225d": "Activar {{value0}}",
           "6287677c37": "Activar",
-          "01481b964c": "Agregar atajo para {{value0}}"
+          "01481b964c": "Agregar atajo para {{value0}}",
+          "retryAfterError": "Pulsa otro atajo o Esc para cancelar."
         },
         "ShortcutRecorderButton": {
           "1a13bb054d": "Pulsa las teclas del atajo para {{value0}}. Escape cancela.",
@@ -13882,8 +14023,8 @@
             "eventsSubscribe": "Recibir avisos cuando se creen o eliminen worktrees y cuando cambie el estado de un agente"
           },
           "decisionFailed": "No se pudo guardar la decisión sobre los permisos. Inténtalo de nuevo.",
-          "fullAccessWarning": "Acceso total: se ejecuta como un programa normal y puede leer tus archivos, usar la red y ejecutar otros programas.",
-          "uiWarning": "Ejecuta el código del autor dentro de Wakii para dibujar su vista. Wakii muestra a qué puede acceder y pregunta antes de activarlo.",
+          "fullAccessWarning": "Acceso total: se ejecuta como un programa normal y puede leer tus archivos, usar tus inicios de sesión guardados y claves SSH, usar la red, ejecutar otros programas y controlar Wakii, incluidas tus terminales y agentes.",
+          "uiWarning": "Ejecuta el código del editor dentro de Wakii para dibujar su vista. Wakii muestra a qué puede acceder y pregunta antes de activarlo.",
           "workerTrust": "Proceso en segundo plano — se ejecuta en su propio proceso",
           "instructionalTrust": "Contenido instructivo — se ejecuta más tarde con la autoridad del usuario o del agente",
           "declarativeTrust": "Declarative content — no plugin code",
@@ -14522,7 +14663,7 @@
               "verifying": "Verificando...",
               "connect": "Conectar",
               "scopesTitle": "Seleccione estos alcances del token API de Bitbucket:",
-              "scopeUser": "Verificar su cuenta",
+              "scopeUser": "Mostrar el nombre de su cuenta",
               "scopeRepository": "Leer estados de compilación",
               "scopeReadPullRequest": "Leer pull requests",
               "scopeWritePullRequest": "Crear pull requests",
@@ -14862,7 +15003,9 @@
           "terminalsElsewhere": "Ejecuta el relé mientras siguen en ejecución {{count}} terminales que otro escritorio o sesión de Wakii abrió en este host.",
           "terminalsElsewhere_one": "Ejecuta el relé mientras sigue en ejecución {{count}} terminal que otro escritorio o sesión de Wakii abrió en este host.",
           "terminalsElsewhere_other": "Ejecuta el relé mientras siguen en ejecución {{count}} terminales que otro escritorio o sesión de Wakii abrió en este host.",
-          "terminalsElsewhereUncounted": "Ejecuta el relé mientras siguen en ejecución terminales que otro escritorio o sesión de Wakii abrió en este host."
+          "terminalsElsewhereUncounted": "Ejecuta el relé mientras siguen en ejecución terminales que otro escritorio o sesión de Wakii abrió en este host.",
+          "linkedProjects": "El servidor Wakii de este host ya tenía {{paths}}, así que este escritorio ahora usa la copia del servidor. Las pestañas de este escritorio y {{count}} automatizaciones allí no se movieron, y los worktrees que creó allí aparecen como worktrees externos.",
+          "olderTerminals": "{{count}} terminales iniciados por una versión anterior de Wakii siguen ejecutándose en este host y no se detienen solos. Ciérralos en esa versión de Wakii o termínalos en el host y vuelve a conectarte."
         },
         "deltaMove": {
           "action": "Mover los proyectos nuevos…",
@@ -15002,7 +15145,7 @@
         "SshRestoreRemovedHosts": {
           "title": "¿Restaurar los hosts eliminados?",
           "description": "Los hosts de ~/.ssh/config que eliminaste en Wakii vuelven a Ajustes y a todos los selectores de hosts.",
-          "none": "No hay hosts de ~/.ssh/config eliminados en Wakii que se puedan restaurar.",
+          "none": "No hay hosts eliminados de ~/.ssh/config.",
           "confirm": "Restaurar"
         },
         "SshTargetList": {
@@ -15291,10 +15434,12 @@
           "commands": "Comandos y paneles",
           "catalogLabel": "Filtrar por catálogo",
           "editors": "Editores",
-          "remoteVms": "Remoto/VM",
+          "remoteVms": "Remotos/VM",
           "games": "Juegos",
           "agents": "Agentes",
-          "integrations": "Integraciones"
+          "integrations": "Integraciones",
+          "codeLanguages": "Lenguajes",
+          "translations": "Traducciones"
         },
         "PluginUpdateAllDialog": {
           "previewError": "No se pudo leer esta actualización",
@@ -15312,14 +15457,23 @@
           "allAccess": "Ver todo el acceso",
           "newCommands": "Comandos",
           "newContributions": "Funciones que actúan por ti",
-          "newEvents": "Más eventos",
-          "newPanels": "Paneles",
+          "newEvents": "Reacciona a más eventos de Wakii",
+          "newPanels": "Añade paneles",
           "newRecipes": "Recetas de máquina",
           "newShortcuts": "Atajos de teclado",
           "sourceMoved": "Nueva fuente: {{value0}} (antes {{value1}})",
           "update": "Actualizar",
           "review": "Revisar",
-          "needsOrca": "Requiere Wakii {{value0}} o posterior"
+          "needsOrca": "Requiere Wakii {{value0}} o posterior",
+          "newFileTypes": "Cambia qué archivos abre",
+          "newHooks": "Puede cambiar o detener lo que hacen Wakii y tus agentes",
+          "newSettings": "Una página de ajustes",
+          "newStatusBarItems": "Elementos de la barra de estado",
+          "opensFileTypes": "Abre nuevos tipos de archivo: {{value0}}",
+          "becomesDefaultEditor": "Pasa a ser el editor predeterminado de {{value0}}",
+          "needApproval": "Necesitan tu aprobación",
+          "readyToUpdate": "Listas para actualizar",
+          "movedRepository": "Proviene de otro repositorio"
         },
         "PluginDetailInfo": {
           "previous": "Anterior",
@@ -15435,7 +15589,11 @@
           "approve": "Aprobar y actualizar",
           "explain": "Esta actualización pide más que la versión que aprobaste. Solo se instala si la apruebas aquí.",
           "before": "Antes",
-          "after": "Después"
+          "after": "Después",
+          "uncompared": "Wakii no pudo comparar esta versión con la que aprobaste. Revisa a qué puede acceder antes de actualizar.",
+          "newInVersion": "Novedades de esta versión:",
+          "titleMany": "Revisar {{value0}} actualizaciones",
+          "history": "Ver sus cambios en GitHub"
         },
         "PluginNotOfficialWarning": {
           "unknownPublisher": "su editor",
@@ -15443,16 +15601,17 @@
           "update": "Asegúrate de que confías en {{value0}} antes de actualizarlo. Este plugin ejecuta el código del editor dentro de Wakii.",
           "installed": "Asegúrate de que confías en {{value0}}. Este plugin ejecuta el código del editor dentro de Wakii.",
           "label": "No es un plugin oficial:",
-          "translations": "Las traducciones pueden cambiar cualquier texto de Wakii. Asegúrate de que confías en {{value0}}."
+          "translations": "Las traducciones pueden cambiar cualquier texto de Wakii. Asegúrate de que confías en {{value0}}.",
+          "community": "Plugin de la comunidad"
         },
         "pluginConsentCopy": {
-          "addsCommands": "Añade comandos",
-          "addsPanel": "Añade un panel",
+          "addsCommands": "Agrega comandos",
+          "addsPanel": "Agrega un panel",
           "contentOnly": "Solo contenido",
-          "fullAccess": "Acceso total",
-          "addsVmRecipes": "Añade recetas de VM",
+          "fullAccess": "Acceso completo",
+          "addsVmRecipes": "Agrega recetas de VM",
           "opensAndEditsFiles": "Abre y edita archivos",
-          "runsPluginCode": "Ejecuta código del plugin"
+          "runsPluginCode": "Ejecuta código del complemento"
         },
         "pluginTryAction": {
           "incompleteLanguage": "Este paquete de idioma está demasiado incompleto para cambiar a él."
@@ -15465,7 +15624,14 @@
           "manyDescription": "No se actualizarán hasta que las revises.",
           "review": "Revisar",
           "dismiss": "Descartar",
-          "movedInstalled": "Seguirá desactivado hasta que lo revises."
+          "movedInstalled": "Seguirá desactivado hasta que lo revises.",
+          "approveAll": "Aprobar y actualizar todo",
+          "approveOne": "Aprobar y actualizar",
+          "details": "Detalles",
+          "failed": "No se pudo actualizar {{value0}}",
+          "morePlugins": "y {{value0}} plugins más",
+          "uncompared": "Wakii no pudo compararla con la versión que aprobaste.",
+          "held": "{{value0}} cambió después de que lo revisaras, así que espera tu revisión en Ajustes → Plugins."
         },
         "PluginInstallTrustDialog": {
           "titleFolder": "Asegúrate de que confías en esta carpeta",
@@ -15487,7 +15653,7 @@
         },
         "PluginPageHero": {
           "screenshots": "Capturas de pantalla",
-          "openScreenshot": "Abrir captura de pantalla: {{value0}}",
+          "openScreenshot": "Abrir captura: {{value0}}",
           "position": "{{value0}} de {{value1}}",
           "previous": "Captura anterior",
           "next": "Captura siguiente"
@@ -15817,8 +15983,8 @@
             "9845a71e17": "Más acciones",
             "2bfaf4379c": "Más acciones de {{value0}}",
             "377269db6f": "{{value0}} reabierto",
-            "78f5ff294c": "Esto reabrirá el {{value0}}.",
-            "a3d572a4de": "Esto cerrará el {{value0}}.",
+            "78f5ff294c": "Esto reabrirá la solicitud de revisión ({{value0}}).",
+            "a3d572a4de": "Esto cerrará la solicitud de revisión ({{value0}}).",
             "e4aca40024": "Eliminar espacio de trabajo",
             "eefd50457e": "Eliminando…",
             "3ce211ece6": "Reabrir {{value0}}",
@@ -16003,7 +16169,7 @@
             "dd43c47089": "Elija un agente para este error de commit",
             "30b8d4f181": "Solucionar error de commit con IA",
             "4b37ae99b0": "Iniciar el agente de IA predeterminado para solucionar este error de commit",
-            "ae743199cd": "Elige una rama base diferente antes de crear un {{value0}}.",
+            "ae743199cd": "Elige una rama base diferente antes de crear una solicitud de revisión ({{value0}}).",
             "318e2a7f88": "Espere a que termine la generación con IA.",
             "f76307c1f7": "Elige una rama base.",
             "4f76c0a9de": "La rama base debe ser distinta de la rama HEAD.",
@@ -16472,21 +16638,21 @@
               "review": {
                 "detail": {
                   "positive": "Wakii también tiene información de {{reviewLabel}} guardada que no pudo verificar.",
-                  "rate_limited": "Wakii también no pudo verificar el estado de {{reviewLabel}} porque {{provider}} está limitando temporalmente las solicitudes.",
-                  "network": "Wakii también no pudo verificar el estado de {{reviewLabel}} porque este entorno no pudo conectar con {{provider}}.",
-                  "untyped": "Wakii también no pudo confirmar si esta rama ya tiene un {{reviewLabel}}."
+                  "rate_limited": "Wakii tampoco pudo verificar el estado de {{reviewLabel}} porque {{provider}} está limitando temporalmente las solicitudes.",
+                  "network": "Wakii tampoco pudo verificar el estado de {{reviewLabel}} porque este entorno no pudo conectar con {{provider}}.",
+                  "untyped": "Wakii tampoco pudo confirmar si esta rama ya tiene una solicitud de revisión ({{reviewLabel}})."
                 },
                 "positive": {
                   "title": "Detalles de {{reviewLabelCap}} no disponibles",
                   "body": "Wakii ha guardado información de {{reviewLabel}} para esta rama pero no pudo confirmar su estado actual."
                 },
                 "no_review": {
-                  "title": "No se encontró ningún {{reviewLabel}}",
-                  "body": "Crea un {{reviewLabel}} para iniciar las verificaciones y la revisión."
+                  "title": "No se encontró ninguna solicitud de revisión ({{reviewLabel}})",
+                  "body": "Crea una solicitud de revisión ({{reviewLabel}}) para iniciar las verificaciones y la revisión."
                 },
                 "active": {
                   "title": "Verificando estado de {{reviewLabel}}",
-                  "body": "Wakii está verificando {{provider}} para un {{reviewLabel}} en esta rama."
+                  "body": "Wakii está comprobando en {{provider}} si esta rama tiene una solicitud de revisión ({{reviewLabel}})."
                 },
                 "git_loading": {
                   "title": "Verificando estado de la rama",
@@ -16494,7 +16660,7 @@
                 },
                 "git_error": {
                   "title": "No se pudo verificar el estado de la rama",
-                  "body": "Wakii no pudo confirmar el upstream de esta rama desde este entorno. Reintenta antes de publicar o crear un {{reviewLabel}}."
+                  "body": "Wakii no pudo confirmar el upstream de esta rama desde este entorno. Reintenta antes de publicar o crear una solicitud de revisión ({{reviewLabel}})."
                 },
                 "unknown": {
                   "title": "Estado de {{reviewLabelCap}} no disponible",
@@ -16510,11 +16676,11 @@
                 },
                 "unknown_error": {
                   "title": "No se pudo verificar el estado de {{reviewLabel}}",
-                  "body": "La búsqueda falló, por lo que Wakii no pudo confirmar si esta rama ya tiene un {{reviewLabel}}."
+                  "body": "La búsqueda falló, por lo que Wakii no pudo confirmar si esta rama ya tiene una solicitud de revisión ({{reviewLabel}})."
                 },
                 "untyped": {
                   "title": "Estado de {{reviewLabelCap}} no disponible",
-                  "body": "Wakii no pudo confirmar si esta rama ya tiene un {{reviewLabel}}. Reintenta para verificar de nuevo."
+                  "body": "Wakii no pudo confirmar si esta rama ya tiene una solicitud de revisión ({{reviewLabel}}). Reintenta para verificar de nuevo."
                 },
                 "auth": {
                   "title": "Autenticación de {{provider}} fallida",
@@ -16522,7 +16688,7 @@
                 },
                 "permission": {
                   "title": "Acceso denegado por {{provider}}",
-                  "body": "Las credenciales actuales de {{provider}} no pueden leer los {{reviewLabel}} de este repositorio. Verifica la cuenta, los alcances del token y el acceso al repositorio, luego reintenta."
+                  "body": "Las credenciales actuales de {{provider}} no pueden leer las solicitudes de revisión ({{reviewLabel}}) de este repositorio. Verifica la cuenta, los alcances del token y el acceso al repositorio, luego reintenta."
                 },
                 "repo": {
                   "title": "Repositorio de {{provider}} no disponible",
@@ -16552,51 +16718,55 @@
                   "remote": {
                     "title": "Contexto solo remoto",
                     "body": "Wakii no pudo actualizar el estado de {{reviewLabel}} para este contexto remoto. Reintenta cuando el host esté disponible."
+                  },
+                  "host_off": {
+                    "title": "El host WSL está apagado",
+                    "body": "Wakii actualiza el estado de {{reviewLabel}} a través del host WSL de este proyecto, que está apagado. Vuelve a conectarlo para actualizar."
                   }
                 },
                 "no_upstream": {
                   "title": "Sin upstream configurado",
-                  "body": "Publica esta rama para configurar su upstream antes de crear un {{reviewLabel}}."
+                  "body": "Publica esta rama para configurar su upstream antes de crear una solicitud de revisión ({{reviewLabel}})."
                 },
                 "needs_sync": {
                   "title": "La rama necesita sincronizarse",
-                  "body": "Sincroniza esta rama con su upstream antes de crear un {{reviewLabel}}."
+                  "body": "Sincroniza esta rama con su upstream antes de crear una solicitud de revisión ({{reviewLabel}})."
                 },
                 "auth_required": {
                   "title": "Conecta {{provider}}",
-                  "body": "{{provider}} debe estar conectado en este entorno antes de que Wakii pueda crear un {{reviewLabel}}."
+                  "body": "{{provider}} debe estar conectado en este entorno antes de que Wakii pueda crear una solicitud de revisión ({{reviewLabel}})."
                 },
                 "needs_push": {
                   "title": "La rama tiene commits sin enviar",
-                  "body": "Envía los últimos commits antes de crear un {{reviewLabel}}."
+                  "body": "Envía los últimos commits antes de crear una solicitud de revisión ({{reviewLabel}})."
                 },
                 "existing": {
                   "title": "{{reviewLabelCap}} ya existe",
-                  "body": "Wakii encontró un {{reviewLabel}} existente para esta rama."
+                  "body": "Wakii encontró una solicitud de revisión existente ({{reviewLabel}}) para esta rama."
                 },
                 "detached": {
                   "title": "Sin rama actual",
-                  "body": "Selecciona una rama antes de crear un {{reviewLabel}}."
+                  "body": "Selecciona una rama antes de crear una solicitud de revisión ({{reviewLabel}})."
                 },
                 "dirty": {
                   "title": "Primero confirma los cambios",
-                  "body": "Confirma o guarda tus cambios antes de crear un {{reviewLabel}}."
+                  "body": "Confirma o guarda tus cambios antes de crear una solicitud de revisión ({{reviewLabel}})."
                 },
                 "default_branch": {
                   "title": "En la rama por defecto",
-                  "body": "Cambia a una rama de características antes de crear un {{reviewLabel}}."
+                  "body": "Cambia a una rama de características antes de crear una solicitud de revisión ({{reviewLabel}})."
                 },
                 "fork": {
                   "title": "Fork head no soportado",
-                  "body": "Wakii no puede crear un {{reviewLabel}} desde este fork head aquí."
+                  "body": "Wakii no puede crear una solicitud de revisión ({{reviewLabel}}) desde este fork head aquí."
                 },
                 "base_missing": {
                   "title": "La rama base no está en el remote",
-                  "body": "La base de esta rama aún no está en el remote, por lo que un {{reviewLabel}} no puede apuntar a ella."
+                  "body": "La base de esta rama aún no está en el remote, por lo que una solicitud de revisión ({{reviewLabel}}) no puede apuntar a ella."
                 },
                 "unsupported": {
-                  "title": "{{reviewLabelCap}} no soportado aquí",
-                  "body": "Este proveedor de repositorio no soporta la creación de un {{reviewLabel}} desde Wakii."
+                  "title": "No se admiten solicitudes de revisión ({{reviewLabelCap}}) aquí",
+                  "body": "Este proveedor de repositorio no soporta la creación de una solicitud de revisión ({{reviewLabel}}) desde Wakii."
                 }
               },
               "loadFailedOnMachine": "No se pudo cargar desde {{machine}}: {{detail}}",
@@ -16802,11 +16972,11 @@
                   "titleLinkedReviewBranchExists": "La rama de review vinculada ya existe",
                   "titleCheckOutBranchToPublish": "Haz checkout de una rama antes de publicar commits",
                   "titleBranchAlreadyPublished": "La rama ya está publicada",
-                  "titleCreateReviewForBranch": "Crear un {{reviewLabel}} para esta rama",
+                  "titleCreateReviewForBranch": "Crear una solicitud de revisión ({{reviewLabel}}) para esta rama",
                   "forcePushBeforeReview": "Force Push antes de {{shortLabel}}",
                   "pushBeforeReview": "Push antes de {{shortLabel}}",
-                  "titleForcePushBeforeCreatingReview": "Haz force push con lease antes de crear un {{reviewLabel}}",
-                  "titlePushBeforeCreatingReview": "Haz push de los commits locales antes de crear un {{reviewLabel}}",
+                  "titleForcePushBeforeCreatingReview": "Haz force push con lease antes de crear una solicitud de revisión ({{reviewLabel}})",
+                  "titlePushBeforeCreatingReview": "Haz push de los commits locales antes de crear una solicitud de revisión ({{reviewLabel}})",
                   "pushCount_one": "Hacer push de {{count}} commit",
                   "pushCount_other": "Hacer push de {{count}} commits",
                   "pushCount_many": "Hacer push de {{count}} commits",
@@ -16852,7 +17022,7 @@
                   "blockedForcePushFirst": "Haz force push primero",
                   "blockedSyncFirst": "Sincroniza primero",
                   "blockedUnsupportedProvider": "Proveedor no compatible",
-                  "blockedExistingReview": "Ya existe un {{reviewLabel}}",
+                  "blockedExistingReview": "Ya existe una solicitud de revisión ({{reviewLabel}})",
                   "blockedForkHeadUnsupported": "Head de fork no compatible",
                   "blockedBaseNotOnRemote": "La rama base no está en el remoto",
                   "blockedBranchNotReady": "La rama no está lista"
@@ -16861,7 +17031,7 @@
               "primary": {
                 "action": {
                   "ed93b4f14f": "Commit",
-                  "946a8a05ea": "Crear un {{value0}} para esta rama",
+                  "946a8a05ea": "Crear una solicitud de revisión ({{value0}}) para esta rama",
                   "e7ffa46946": "Crear {{value0}}",
                   "95550cff15": "Push",
                   "d64292a938": "Pull",
@@ -16886,19 +17056,19 @@
                   "1d47e850cf": "Haz push de actualizaciones a la rama de review vinculada",
                   "c39d0c75c3": "El destino de la rama de review vinculada no está disponible.",
                   "d37e68f61d": "Preparando la rama para revisión…",
-                  "c72e5e65d1": "Prepara esta rama y crea un {{value0}}",
+                  "c72e5e65d1": "Prepara esta rama y crea una solicitud de revisión ({{value0}})",
                   "b8e4f2a901": "Espera a que termine la operación remota.",
-                  "c9f3a1b802": "Resuelve los conflictos antes de crear un {{value0}}.",
-                  "e3b9d5f814": "No se puede crear un {{value0}} desde la rama predeterminada.",
-                  "f4c0e6a925": "Haz commit de los cambios antes de crear un {{value0}}.",
-                  "a5d1f7b036": "Publica los commits antes de crear un {{value0}}.",
-                  "b6e2a8c147": "Haz push de los commits antes de crear un {{value0}}.",
-                  "c7f3b9d258": "Sincroniza esta rama antes de crear un {{value0}}.",
-                  "d8a4c0e369": "Autentícate antes de crear un {{value0}}.",
-                  "e9b5d1f470": "Haz checkout de una rama antes de crear un {{value0}}.",
-                  "f0c6e2a581": "Esta rama aún no está lista para un {{value0}}.",
+                  "c9f3a1b802": "Resuelve los conflictos antes de crear una solicitud de revisión ({{value0}}).",
+                  "e3b9d5f814": "No se puede crear una solicitud de revisión ({{value0}}) desde la rama predeterminada.",
+                  "f4c0e6a925": "Haz commit de los cambios antes de crear una solicitud de revisión ({{value0}}).",
+                  "a5d1f7b036": "Publica los commits antes de crear una solicitud de revisión ({{value0}}).",
+                  "b6e2a8c147": "Haz push de los commits antes de crear una solicitud de revisión ({{value0}}).",
+                  "c7f3b9d258": "Sincroniza esta rama antes de crear una solicitud de revisión ({{value0}}).",
+                  "d8a4c0e369": "Autentícate antes de crear una solicitud de revisión ({{value0}}).",
+                  "e9b5d1f470": "Haz checkout de una rama antes de crear una solicitud de revisión ({{value0}}).",
+                  "f0c6e2a581": "Esta rama aún no está lista para una solicitud de revisión ({{value0}}).",
                   "8f9a0b1c2d": "No hay nada para hacer commit. La rama está actualizada.",
-                  "h3i4j5k607": "Comprobando si esta rama puede crear un {{value0}}…",
+                  "h3i4j5k607": "Comprobando si esta rama puede crear una solicitud de revisión ({{value0}})…",
                   "acce237921": "No hay nada para hacer commit. La rama no tiene cambios para publicar.",
                   "2d8f185fbc": "Haz stage de todos los cambios antes de commitear archivos parcialmente staged",
                   "8c6d15a07d": "Crear PR",
@@ -17452,7 +17622,8 @@
             "scanned": "Analizados {{value0}}",
             "agentCheckedCount_one": "{{agent}}: {{settled}} de {{total}} candidato del historial comprobado",
             "agentCheckedCount_other": "{{agent}}: {{settled}} de {{total}} candidatos del historial comprobados",
-            "agentCheckedCount_many": "{{agent}}: {{settled}} de {{total}} candidatos del historial comprobados"
+            "agentCheckedCount_many": "{{agent}}: {{settled}} de {{total}} candidatos del historial comprobados",
+            "historyRefreshed": "Historial actualizado"
           },
           "ssh": {
             "unrestored": {
@@ -17670,7 +17841,7 @@
         },
         "OnboardingFooter": {
           "ba58547306": "Atrás",
-          "111d3f8d92": "Saltar a la configuración del proyecto"
+          "111d3f8d92": "Configurar más tarde"
         },
         "OnboardingInlineCommandTerminal": {
           "4123609efd": "Iniciando terminal..."
@@ -19291,7 +19462,8 @@
           "folderEmpty": "La ruta de la carpeta no puede estar vacía",
           "folderOutsideWorkspace": "La carpeta debe estar dentro del espacio de trabajo actual",
           "nameTaken": "Ya existe un archivo con ese nombre",
-          "saveFailed": "No se pudo guardar el archivo"
+          "saveFailed": "No se pudo guardar el archivo",
+          "description": "Asigne un nombre a su archivo y elija una carpeta."
         },
         "export": {
           "active": {
@@ -19789,8 +19961,8 @@
         },
         "DictationPillFailure": {
           "discard": "Descartar grabación",
-          "modelFailed": "El modelo no cargó.",
-          "transcribeFailed": "No se transcribió. Grabación guardada.",
+          "modelFailed": "No se pudo cargar el modelo de voz.",
+          "transcribeFailed": "No se pudo transcribir. Grabación conservada.",
           "openSettings": "Configuración",
           "retry": "Reintentar"
         }
@@ -19974,6 +20146,15 @@
                     "logins": {
                       "title": "Mantén la sesión iniciada",
                       "body": "Lleva tus inicios de sesión existentes a Wakii para seguir conectado de inmediato."
+                    },
+                    "extensions": {
+                      "intro": {
+                        "title": "Trae tus extensiones de Chrome",
+                        "everydayTitle": "Tus herramientas de navegador de cada día, en Wakii",
+                        "body": "Instala extensiones desde Chrome Web Store y fíjalas junto a la barra de direcciones.",
+                        "action": "Abrir Web Store",
+                        "secondaryAction": "Entendido"
+                      }
                     }
                   },
                   "tasks": {
@@ -20406,7 +20587,10 @@
         },
         "AutomationPromptDisclosure": {
           "showLess": "Mostrar menos",
-          "showMore": "Mostrar más"
+          "showMore": "Mostrar más",
+          "copied": "Copiado",
+          "copyFailed": "No se pudo copiar",
+          "copyPrompt": "Copiar prompt"
         },
         "AutomationDetail": {
           "host": "Host",
@@ -20418,7 +20602,7 @@
           "e353ab9516": "verificación previa",
           "620b22145e": "Gracia",
           "15ea446b93": "Sesión",
-          "5405a09b1f": "Ejecutar ubicación",
+          "5405a09b1f": "Ubicación de ejecución",
           "2f8baf5360": "Crear desde",
           "578ff46987": "Próxima ejecución",
           "18763ded26": "Cronograma",
@@ -20431,7 +20615,7 @@
           "221916d93c": "Cree una automatización para comenzar a programar el trabajo de los agentes.",
           "b09b2384fd": "En pausa",
           "eaa02014f8": "Activado",
-          "29baf8f4c2": "Source",
+          "29baf8f4c2": "Origen",
           "lastRunFailed": "La última ejecución falló.",
           "noGrace": "Sin período de gracia",
           "graceMinutes_one": "{{count}} minuto",
@@ -20455,7 +20639,14 @@
           "needsMigration": "Requiere migración",
           "007c8ad874": "Inmediato",
           "de0fedac06": "nuevo_por_ejecución",
-          "51a470b966": "ssh"
+          "51a470b966": "ssh",
+          "repeats": "Se repite",
+          "missedRunGrace": "Período de gracia",
+          "execution": "Ejecución",
+          "notRunYet": "Aún no se ha ejecutado",
+          "usageDetail_one": "{{tokens}} tokens · {{known}}/{{count}} ejecución informada",
+          "usageDetail_many": "{{tokens}} tokens · {{known}}/{{count}} ejecuciones informadas",
+          "usageDetail_other": "{{tokens}} tokens · {{known}}/{{count}} ejecuciones informadas"
         },
         "AutomationEditorDialog": {
           "fb1896a5e7": "Cancelar",
@@ -20520,7 +20711,7 @@
           "149c0b49c7": "Espacio de trabajo",
           "8faaa00726": "Correr",
           "53fc5f07ab": "Historial de ejecución",
-          "a00e38d1a3": "n / A",
+          "a00e38d1a3": "—",
           "historyUnavailable": "El historial de ejecuciones no está disponible desde este host. Esto no significa que la automatización haya fallado ni que no tenga ejecuciones.",
           "fdb3caa8fb": "conocido"
         },
@@ -20981,7 +21172,7 @@
           "tokensAndCost_one": "{{tokens}} token · {{cost}}",
           "tokensAndCost_other": "{{tokens}} tokens · {{cost}}",
           "tokensAndCost_many": "{{tokens}} tokens · {{cost}}",
-          "costUnavailable": "n/d"
+          "costUnavailable": "—"
         },
         "externalDisplay": {
           "sshHost": "Host SSH",
@@ -21624,7 +21815,7 @@
           "searchPlaceholder": "Buscar plugins",
           "updates": "Actualizaciones",
           "clearSearch": "Borrar búsqueda",
-          "notInstalled": "No instalados"
+          "notInstalled": "No instalado"
         },
         "PluginListGroup": {
           "showAll": "Mostrar {{value0}} más",
@@ -21644,7 +21835,9 @@
         "failingChip": "{{value0}} fallando",
         "pendingChip": "{{value0}} pendiente",
         "needsActionChip": "{{value0}} requiere acción",
-        "unresolvedChip": "{{value0}} sin resolver"
+        "unresolvedChip": "{{value0}} sin resolver",
+        "noChecks": "No se encontraron verificaciones",
+        "passingSummary": "{{value0}} de {{value1}} verificaciones superadas"
       },
       "artifacts": {
         "ArtifactsPage": {
@@ -22155,7 +22348,7 @@
       "plugins": {
         "list": {
           "PluginsSectionDescription": {
-            "openWith": "Abrir con (cuando el foco no está en un campo editable)"
+            "openWith": "Abrir con (excepto al escribir en un campo de texto de Wakii)"
           }
         },
         "pluginInstallCount": {
@@ -22492,7 +22685,8 @@
         "providerSafetyStopped": "{{agent}} detuvo esta respuesta tras una comprobación de seguridad. Revisa tu solicitud y vuelve a enviarla.",
         "providerResponseFailed": "{{agent}} no pudo terminar esta respuesta. Abre los detalles para obtener más información.",
         "modelUnavailable": "{{agent}} no pudo usar {{detail}}. Elige otro modelo y vuelve a enviar el mensaje.",
-        "selectedModel": "el modelo seleccionado"
+        "selectedModel": "el modelo seleccionado",
+        "providerResponseFailedQuoted": "{{agent}} no pudo terminar esta respuesta: {{detail}}."
       },
       "writeNotice": {
         "notDoneReadHistory": "No se pudo cargar el historial de este chat.",
@@ -22575,7 +22769,8 @@
         "savedByNewerOrca": "Los chats se guardaron con una versión más reciente de Wakii.",
         "updateOrcaToKeepUsing": "Actualice Wakii para seguir usándolos.",
         "chatSavedByNewerOrca": "Este chat se guardó con una versión más reciente de Wakii.",
-        "updateOrcaToOpenChat": "Actualice Wakii para abrirlo."
+        "updateOrcaToOpenChat": "Actualice Wakii para abrirlo.",
+        "savedInOtherFolder": "Esta conversación se guardó en otra carpeta."
       },
       "composer": {
         "planMode": "Planificar",
@@ -22646,7 +22841,8 @@
           "xhigh": "Muy alto",
           "max": "Máximo",
           "ultra": "Supremo",
-          "standard": "Estándar"
+          "standard": "Estándar",
+          "none": "Ninguno"
         },
         "noCommandsOrSkills": "No hay comandos o habilidades coincidentes",
         "commands": "Comandos",
@@ -22905,7 +23101,7 @@
       "resumeInNewChat": {
         "hostUpdateRequired": "Actualiza Wakii en este host para continuar en la interfaz de chat.",
         "notSavedYet": "{{agent}} aún no ha guardado esta conversación. Inténtalo de nuevo cuando responda.",
-        "exitUnconfirmed": "{{agent}} ya está ejecutando esta conversación en otra terminal. Sal de {{agent}} allí o cierra esa terminal; luego abre esta conversación desde el Historial de sesiones.",
+        "exitUnconfirmed": "{{agent}} está ejecutando esta conversación en otra terminal. Ciérralo allí o cierra esa terminal y vuelve a intentarlo.",
         "exitUnconfirmedFromTerminal": "{{agent}} ya está ejecutando esta conversación en otra terminal. Sal de {{agent}} allí o cierra esa terminal; luego abre esta conversación desde el Historial de sesiones.",
         "cannotResume": "Esta conversación de {{agent}} no se puede reanudar en un chat nativo."
       },
@@ -23037,7 +23233,7 @@
         "listLabel": "Mensajes en cola",
         "steer": "Enviar ahora",
         "send": "Enviar",
-        "steerHint": "Enviar sin interrumpir al modelo",
+        "steerHint": "Enviar ahora, mientras el agente sigue trabajando",
         "sendHint": "Enviar este mensaje ahora",
         "delete": "Eliminar",
         "moreActions": "Más acciones",
@@ -23082,7 +23278,8 @@
         "editAlreadySent": "Ya se envió — tu texto sigue en el cuadro de mensaje.",
         "awaitingAnswerHold": "Esperando tu respuesta",
         "queuePausedRestarted": "Cola en pausa porque Wakii se reinició",
-        "queuePausedCleared": "Cola en pausa después de que borraste la conversación"
+        "queuePausedCleared": "Cola en pausa después de que borraste la conversación",
+        "imageCount": "{{count}} imágenes"
       },
       "thought": "Pensó",
       "thoughtForDuration": "Pensó durante {{duration}}",
@@ -23243,7 +23440,8 @@
         "wakiiStopRemote": "Wakii en {{machine}} se detuvo mientras esta respuesta estaba en curso.",
         "wakiiStopCanContinue": "Puedes continuar en esta conversación.",
         "wakiiStopUnnamedServer": "el servidor remoto",
-        "safetyReviewApproved": "{{agent}} aprobó esta acción. Ver detalles."
+        "safetyReviewApproved": "{{agent}} aprobó esta acción. Ver detalles.",
+        "forkedFromUnknown": "Rama creada desde otro chat"
       },
       "providerFrame": {
         "byteCount_one": "{{count}} byte",
@@ -23309,7 +23507,7 @@
         "set": "Objetivo establecido"
       },
       "structuredSessionHostDeclined": "Se abrió {{value0}} en una terminal",
-      "structuredSessionHostDeclinedDescription": "Este espacio de trabajo no puede ejecutar un chat de {{value0}}.",
+      "structuredSessionHostDeclinedDescription": "Este servidor no puede ejecutar un chat de {{value0}} en este espacio de trabajo.",
       "structuredSessionHostUnreachable": "No se pudo contactar con {{value0}}",
       "structuredSessionHostUnreachableDescription": "Wakii no abrió un chat de {{value0}}. Comprueba la conexión con el servidor y vuelve a intentarlo.",
       "hostOutage": {
@@ -23332,7 +23530,7 @@
       "rewind": {
         "unsupported": "Este chat no puede volver a un mensaje anterior.",
         "historyNotPaginated": "Este chat de Codex más antiguo no puede volver a un mensaje anterior. Inicia un chat nuevo para usar Rebobinar hasta aquí.",
-        "busy": "Disponible cuando el agente esté inactivo y nada en este chat esté esperándote.",
+        "busy": "Disponible cuando el chat esté inactivo",
         "staleEpoch": "La conversación cambió. Revisa los últimos mensajes e inténtalo de nuevo.",
         "invalidTarget": "La conversación no puede volver a este mensaje. No se cambió nada.",
         "historyLimit": "Esta conversación es demasiado larga para retroceder en ella. No se cambió nada.",
@@ -23557,7 +23755,13 @@
         "unconfirmedDetail": "Es posible que se haya abierto. Revisa el historial de sesiones antes de volver a intentarlo.",
         "failed": "{{agent}} no pudo crear una rama de este chat",
         "hostUnsupported": "Este host ejecuta una versión anterior de Wakii. Actualiza Wakii en el host y vuelve a intentarlo.",
-        "failedDetail": "Tu chat no ha cambiado. Inténtalo de nuevo."
+        "failedDetail": "Tu chat no ha cambiado. Inténtalo de nuevo.",
+        "commandWorking": "No se puede crear una rama mientras {{agent}} responde. Vuelve a ejecutar /fork cuando termine.",
+        "mark": "Rama ·",
+        "markedName": "{{mark}} {{name}}",
+        "accessibleName": "Rama: {{name}}",
+        "sourceTooltip": "Rama de {{name}}",
+        "unknownSourceTooltip": "Rama de otro chat"
       },
       "cardKindHidden": {
         "description": "Puedes cambiar esto en cualquier momento en",
@@ -23702,7 +23906,8 @@
               "blocker": "Bloqueo",
               "comment": "Comentario",
               "retainedAgents": "Agentes finalizados",
-              "tier": "Seguridad"
+              "tier": "Seguridad",
+              "finishedAgents": "Agentes finalizados"
             },
             "idleDays": "Inactivo {{value0}}d+",
             "neverVisited": "Nunca visitado",
@@ -23839,7 +24044,8 @@
           "selectionWithheldOne": "1 espacio de trabajo seleccionado está oculto por los filtros actuales y se ha deseleccionado.",
           "selectionWithheld": "{{value0}} espacios de trabajo seleccionados están ocultos por los filtros actuales y se han deseleccionado.",
           "selectAllCountOne": "Seleccionar 1 espacio de trabajo con comprobación de seguridad",
-          "selectAllCount": "Seleccionar los {{value0}} espacios de trabajo con comprobación de seguridad"
+          "selectAllCount": "Seleccionar los {{value0}} espacios de trabajo con comprobación de seguridad",
+          "finishedAgents": "Agentes finalizados"
         },
         "scan": {
           "noWorkspaces": "No se encontraron espacios de trabajo.",
@@ -23921,8 +24127,13 @@
           "closedToast_other": "Se cerraron {{count}} archivos con ediciones sin guardar de {{workspace}}",
           "closedToast_many": "Se cerraron {{count}} archivos con ediciones sin guardar de {{workspace}}",
           "reopen": "Reabrir",
-          "reopenFailed": "No se pudieron reabrir algunos archivos. Abre un espacio de trabajo e intenta Reabrir de nuevo."
-        }
+          "reopenFailed": "No se pudieron reabrir algunos archivos. Abre un espacio de trabajo e intenta Reabrir de nuevo.",
+          "line_one": "Se descartarán las ediciones sin guardar de {{count}} archivo: {{files}}",
+          "line_other": "Se descartarán las ediciones sin guardar de {{count}} archivos: {{files}}",
+          "line_many": "Se descartarán las ediciones sin guardar de {{count}} archivos: {{files}}"
+        },
+        "ignoredFilesLost": "Se perderán los archivos ignorados: {{names}}",
+        "ignoredFilesUnchecked": "No se pudieron comprobar todos los archivos ignorados"
       }
     },
     "agentSessionContinuation": {
@@ -23936,7 +24147,7 @@
       "selectAgent": "Selecciona un agente",
       "detectingAgents": "Detectando agentes en el host de este espacio de trabajo…",
       "detectionFailed": "No se pudieron detectar agentes en el host de este espacio de trabajo.",
-      "noAgents": "No se detectaron agentes habilitados en el host de este espacio de trabajo.",
+      "noAgents": "No enabled agents were detected on this workspace host.",
       "onlySourceFamilyDetected": "En el host de este espacio de trabajo solo hay disponibles agentes que comparten el límite de uso con {{agent}}. Activa o instala un agente diferente.",
       "context": "Contexto",
       "modeFocused": "Traspaso enfocado (recomendado)",
@@ -23956,13 +24167,21 @@
       "launchFailed": "No se pudo iniciar una sesión nueva de {{agent}}.",
       "deliveryUnconfirmed": "Wakii no pudo confirmar que {{agent}} recibió el contexto de la sesión. Revisa la nueva sesión y pégalo tú mismo si su entrada está vacía.",
       "copyPrompt": "Copiar prompt",
-      "continueInNewSession": "Continuar en una sesión nueva…"
+      "continueInNewSession": "Continuar en una sesión nueva…",
+      "dialogTitleSentence": "Pasar a otro agente",
+      "metaWithAgent": "De {{agent}} · {{session}} · el original no cambia",
+      "meta": "{{session}} · el original no cambia",
+      "modeLatestStatus": "Último estado (recomendado)",
+      "modeFullTranscript": "Transcripción completa",
+      "modeFullCost": "Más lento y consume más de tu plan o créditos de API.",
+      "startSessionSentence": "Iniciar sesión"
     },
     "terminalPane": {
       "TerminalContextMenu": {
         "copySessionId": "Copiar ID de sesión",
         "copySessionIdSuccess": "ID de sesión copiado",
-        "copySessionIdError": "No se pudo copiar el ID de sesión"
+        "copySessionIdError": "No se pudo copiar el ID de sesión",
+        "copySessionIdUnavailable": "No hay ningún ID de sesión para copiar"
       },
       "hostFile": {
         "updateHostForOutsideFiles": "Actualiza Wakii en {{value0}} para abrir archivos fuera de sus espacios de trabajo"
@@ -23977,7 +24196,7 @@
         "scrollToLatestOnSendTitle": "Desplazar a lo último al enviar",
         "scrollToLatestOnSendCopy": "Enviar con el chat desplazado hacia arriba salta al último mensaje y sigue la respuesta. Desactívalo para mantener tu posición.",
         "scrollToLatestOnSendSearchPosition": "posición",
-        "followUpBehaviorCopy": "Los mensajes enviados mientras el agente trabaja esperan como tarjetas hasta que termina el turno, en lugar de entrar en el turno en curso. Cmd/Ctrl+Intro hace lo contrario para un mensaje.",
+        "followUpBehaviorCopy": "Los mensajes enviados mientras el agente trabaja esperan como tarjetas hasta que termina el turno, en lugar de entrar en el turno en curso. Cmd/Ctrl+Intro hace lo contrario para un mensaje y, si no hay texto escrito, dirige la primera tarjeta en espera al turno en curso. Los mensajes con imágenes también esperan como tarjetas.",
         "inlineVisualsTitle": "Elementos visuales inline",
         "inlineVisualsCopy": "Permite que el agente muestre gráficos, diagramas y maquetas dentro de sus respuestas. Se aplica a los chats nuevos.",
         "inlineVisualsToggleLabel": "Alternar elementos visuales inline",
@@ -24010,7 +24229,11 @@
         "turnDiffsSearchEdits": "ediciones",
         "markNewMessagesTitle": "Marcar los mensajes nuevos al volver a un chat",
         "markNewMessagesCopy": "Al volver a un chat aparece una línea Nuevo encima de lo que llegó mientras no estabas, y el chat se desplaza hasta ella si estabas leyendo lo más reciente.",
-        "markNewMessagesSearchUnread": "no leído"
+        "markNewMessagesSearchUnread": "no leído",
+        "promptSuggestionsTitle": "Prompts sugeridos",
+        "promptSuggestionsCopy": "Cuando Claude responde, su sugerencia para tu próximo mensaje aparece en el cuadro de mensaje vacío. Pulsa Tab para usarla. Cada sugerencia es una solicitud adicional que cuenta para tu uso de Claude.",
+        "promptSuggestionsSearchNext": "siguiente prompt",
+        "promptSuggestionsSearchGhost": "texto fantasma"
       },
       "TerminalInteraction": {
         "copyTrimsGutter": "Recortar margen al copiar",
@@ -24052,7 +24275,10 @@
           "description": "El idioma que hablas. Con Detectar automáticamente, el modelo lo deduce cada vez.",
           "title": "Idioma de dictado",
           "auto": "Detectar automáticamente",
-          "a9df191aba": "Idioma de dictado"
+          "a9df191aba": "Idioma de dictado",
+          "rated": "El idioma que hablas. La calidad se valora para él.",
+          "alwaysUses": "El idioma que hablas. {{model}} siempre usa {{language}}.",
+          "detectsItself": "El idioma que hablas. {{model}} lo detecta solo."
         },
         "modelUnload": {
           "title": "Descargar modelo de voz",
@@ -24064,14 +24290,17 @@
         },
         "fillerWords": {
           "description": "Quita sonidos como «ehm» y «em» del texto dictado, según el idioma de dictado.",
-          "0134406785": "Quitar muletillas"
+          "0134406785": "Quitar muletillas",
+          "short": "Quita «ehm» y «em»."
         },
         "sectionDescription": "Habla en lugar de escribir en cualquier panel. La voz se reconoce en este equipo, salvo que elijas un modelo en la nube.",
         "input": {
           "title": "Entrada",
           "shortcut": "Atajo",
           "shortcutDescription": "Inicia el dictado en el panel activo.",
-          "changeShortcut": "Cambiar"
+          "changeShortcut": "Cambiar",
+          "description": "Sigue la configuración del sistema salvo que elijas uno.",
+          "missing": "{{microphone}} no está conectado. Se usa el predeterminado del sistema hasta que vuelva."
         },
         "language": {
           "title": "Idioma"
@@ -24128,7 +24357,22 @@
           "where": "Dónde se ejecutan los modelos",
           "local": "En este equipo",
           "cloudDescription": "Los modelos en la nube envían tu audio al proveedor. Los de este equipo lo mantienen aquí.",
-          "sendsToCompatible": "Envía tu audio al servicio que configuraste."
+          "sendsToCompatible": "Envía tu audio al servicio que configuraste.",
+          "downloadingProgress": "Descargando, {{done}} de {{total}} MB ({{percent}} %)",
+          "needsUpdate": "Necesita una descarga única para el motor más rápido.",
+          "recommended": "Recomendado",
+          "columnModel": "Modelo",
+          "columnQuality": "Calidad",
+          "columnSize": "Tamaño",
+          "about": {
+            "parakeetV3": "Rápido. {{languages}} idiomas europeos.",
+            "parakeetV2": "Rápido. Solo inglés, y el más preciso en él.",
+            "parakeetUnifiedEn": "Solo inglés. Las palabras aparecen mientras hablas.",
+            "whisperTiny": "La descarga más pequeña. Bueno para probar el dictado.",
+            "whisperTurbo": "La mayoría de idiomas, unos 100. Lento sin GPU.",
+            "senseVoice": "Rápido. Para chino, japonés y coreano.",
+            "nemotron": "{{languages}} idiomas, entre ellos árabe, hindi y japonés."
+          }
         },
         "vocabulary": {
           "title": "Vocabulario",
@@ -24147,10 +24391,81 @@
           "repoNameHint": "Usar el nombre del repo como pista",
           "repoNameHintDescription": "Ayuda a reconocer el nombre del repo.",
           "repoSaveFailed": "No se pudieron guardar los términos del repo. Puede que el host de este repo necesite actualizar Wakii."
+        },
+        "micTest": {
+          "test": "Probar",
+          "recording": "Grabando {{elapsed}} de {{limit}}",
+          "stop": "Detener",
+          "hint": "Di una frase como cuando dictas normalmente.",
+          "playing": "Reproduciendo {{elapsed}}",
+          "skip": "Omitir",
+          "levelGood": "El nivel es bueno",
+          "levelQuiet": "Muy bajo. Revisa el micrófono o acércate.",
+          "playAgain": "Reproducir de nuevo",
+          "testAgain": "Probar de nuevo",
+          "listening": "{{model}} también está escuchando…",
+          "heardLabel": "{{model}} entendió",
+          "heardNothing": "Ninguna palabra. Prueba a hablar más alto.",
+          "heardFailed": "{{model}} no pudo transcribir la grabación."
+        },
+        "silenceStop": {
+          "off": "Desactivado",
+          "label": "Parar tras silencio",
+          "short": "Termina el dictado cuando dejas de hablar."
+        },
+        "pageDescription": "Habla en lugar de escribir en cualquier panel.",
+        "dictation": {
+          "label": "Dictado",
+          "ready": "Pulsa {{shortcut}} en cualquier panel.",
+          "off": "Actívalo para dictar con {{shortcut}} en cualquier panel.",
+          "noModel": "Descarga abajo un modelo de voz para empezar. Funciona en este equipo, así que tu audio se queda aquí.",
+          "downloading": "Funcionará cuando termine de descargarse {{model}}.",
+          "needsUpdate": "Actualiza {{model}} abajo para seguir dictando."
+        },
+        "mode": {
+          "label": "Modo",
+          "auto": "Toca {{shortcut}} para empezar y parar, o mantenlo pulsado mientras hablas.",
+          "hold": "Habla mientras mantienes pulsado {{shortcut}}.",
+          "toggle": "Pulsa {{shortcut}} para empezar y otra vez para parar."
+        },
+        "words": {
+          "title": "Palabras"
+        },
+        "gpu": {
+          "description": "Desactívalo si el dictado congela tu equipo."
+        },
+        "keepLoaded": {
+          "label": "Mantener el modelo cargado",
+          "description": "El dictado empieza al instante mientras está cargado.",
+          "always": "Siempre",
+          "never": "Nunca"
         }
       },
       "repositoryHooks": {
         "availableEnvVars": "Variables de entorno disponibles"
+      },
+      "bitbucket": {
+        "credentials": {
+          "dialog": {
+            "createToken": "Crear uno",
+            "environmentManagedLine": "Definido por variables de entorno ORCA_BITBUCKET_*. Quítalas para guardar uno aquí.",
+            "savedLocallyOnly": "Se guarda solo en este equipo.",
+            "accessTokenNeeds": "Necesita acceso de lectura a las pull requests.",
+            "atlassianEmail": "Correo de Atlassian",
+            "requiredScopes": "Ámbitos necesarios",
+            "apiBaseUrl": "URL base de la API",
+            "close": "Cerrar",
+            "verifyingEllipsis": "Verificando…"
+          }
+        }
+      },
+      "recoverServer": {
+        "titleOnHost": "¿Quitar el bloqueo antiguo en {{host}}?",
+        "titleGeneric": "¿Quitar el bloqueo antiguo?",
+        "summary": "Una ejecución anterior dejó un bloqueo, por lo que el servidor de Wakii no puede iniciarse.",
+        "confirmCheckHomeFolder": "Ninguna otra máquina que comparta esta carpeta personal está ejecutando Wakii",
+        "details": "Detalles",
+        "clearing": "Quitando…"
       }
     },
     "onboarding": {
@@ -24402,6 +24717,63 @@
           "title": "Abre un panel junto al chat",
           "action": "Dividir panel"
         }
+      }
+    },
+    "dictation": {
+      "stoppedAfterSilenceSeconds": "Detenido tras {{seconds}} segundos de silencio"
+    },
+    "crash": {
+      "report": {
+        "CrashReportDialogSurface": {
+          "closedSummary": "Envía un informe que respeta tu privacidad para que podamos solucionarlo.",
+          "closedNotesQuestion": "¿Qué estabas haciendo? (opcional)"
+        }
+      }
+    },
+    "link": {
+      "routing": {
+        "preference": {
+          "dialog": {
+            "keepInOrcaTitle": "¿Seguir abriendo los enlaces del terminal en Wakii?",
+            "openInOrcaTitle": "¿Abrir los enlaces del terminal en Wakii?",
+            "shortcutSummary": "{{shortcut}}-clic abre tu navegador del sistema una vez. Cámbialo en Ajustes."
+          }
+        }
+      }
+    },
+    "shared": {
+      "useDaemonActions": {
+        "restartFailed": "No se pudo reiniciar el servicio de terminal.",
+        "killAllSessionsDescription": "Termina todas las sesiones de terminal y sus agentes, incluidas las que no tienen una pestaña abierta. Se pierde el trabajo sin guardar.",
+        "someSessionsUnchecked": "Some sessions couldn’t be checked."
+      }
+    },
+    "sidebar": {
+      "ForgetSshWorkspaceDialog": {
+        "removeFromOrcaTitle": "¿Quitar {{name}} de Wakii?",
+        "ghostHostLine": "{{host}} ya no es un host guardado. Sus archivos se quedan en él.",
+        "disconnectedHostLine": "{{host}} no está conectado. Sus archivos se quedan en el host.",
+        "filesStayLine": "Sus archivos se quedan en {{host}}.",
+        "removing": "Quitando…"
+      }
+    },
+    "terminal": {
+      "pane": {
+        "CloseTerminalDialog": {
+          "stopChatAgentTitle": "¿Detener el agente de este chat?",
+          "stopAgentInWorkspaceTitle": "¿Detener el agente de «{{name}}»?",
+          "stopRunningCommandTitle": "¿Detener el comando en ejecución?",
+          "agentWorkStops": "Su trabajo actual se detiene y no se reanudará.",
+          "sleepWorkspaceInstead": "Poner en reposo el espacio de trabajo",
+          "stopAgentSentence": "Detener agente",
+          "stopAndClose": "Detener y cerrar"
+        }
+      }
+    },
+    "ui": {
+      "dialog": {
+        "cancel": "Cancelar",
+        "tryAgain": "Reintentar"
       }
     }
   },
@@ -24671,7 +25043,8 @@
       "remove": "Eliminar…",
       "empty": "No hay extensiones activadas para este perfil",
       "visitWebStore": "Visitar Chrome Web Store",
-      "manage": "Administrar extensiones"
+      "manage": "Administrar extensiones",
+      "openWebStoreFailed": "No se pudo abrir Chrome Web Store."
     },
     "viewport": {
       "mobile-s": "Móvil S — 320 × 568",
@@ -24738,6 +25111,20 @@
         "title": "Inicios de sesión guardados",
         "otherLogins": "Otros inicios de sesión en este sitio"
       }
+    },
+    "googleCookieClear": {
+      "signInKeyword": "inicio de sesión",
+      "unavailable": "No disponible para este perfil en el host seleccionado.",
+      "explanation": "Google vincula los inicios de sesión al navegador en el que se hicieron, así que Wakii no importa cookies de Google de otros navegadores. Si Google se queda en la cuenta equivocada o te cierra la sesión una y otra vez, borra las cookies de Google del perfil activo y vuelve a iniciar sesión en Google desde Wakii. Los demás sitios mantienen la sesión iniciada.",
+      "action": "Borrar cookies de Google…",
+      "confirmTitle": "¿Borrar las cookies de Google de {{profile}}?",
+      "confirmDescription": "Se cerrará tu sesión de Google en el navegador de Wakii para este perfil. Los demás sitios mantienen la sesión iniciada.",
+      "clear": "Borrar",
+      "cancel": "Cancelar",
+      "cleared": "Se borraron las cookies de Google de {{profile}}.",
+      "empty": "No hay cookies de Google que borrar en {{profile}}.",
+      "remaining": "No se pudieron quitar algunas cookies de Google de {{profile}}. Inténtalo de nuevo.",
+      "unverified": "No se pudieron comprobar las cookies de Google de {{profile}}. Inténtalo de nuevo."
     }
   },
   "runtimeRpc": {
@@ -25134,7 +25521,7 @@
         "settingKeep": "Nunca reiniciar",
         "settingRestart": "Reiniciar siempre",
         "settingTitle": "Cuando cambias de cuenta mientras Claude se está ejecutando en terminales",
-        "settingDescription": "Al reiniciar, cada conversación en un terminal continúa en la nueva cuenta.",
+        "settingDescription": "Al reiniciar, cada conversación en un terminal continúa en la nueva cuenta. Las sesiones ocupadas interrumpen lo que están haciendo.",
         "restartingOther": "Reiniciando {{count}} sesiones de Claude con {{account}}",
         "restartingOne": "Reiniciando 1 sesión de Claude con {{account}}",
         "groupOnAccount": "En ejecución con {{account}}",
@@ -25153,15 +25540,22 @@
         "restartCount_one": "Reiniciar {{count}} sesión",
         "restartCount_other": "Reiniciar {{count}} sesiones",
         "restartCount_many": "Reiniciar {{count}} sesiones",
-        "reviewBody_one": "No se trasladó {{count}} sesión más de Claude a {{next}}.",
-        "reviewBody_other": "No se trasladaron {{count}} sesiones más de Claude a {{next}}.",
-        "reviewBody_many": "No se trasladaron {{count}} sesiones más de Claude a {{next}}.",
-        "body_one": "{{count}} sesión de Claude sigue ejecutándose en {{previous}}. Al reiniciarla, la conversación continúa en {{next}}. Las sesiones ocupadas esperan a estar inactivas antes de reiniciarse.",
-        "body_other": "{{count}} sesiones de Claude siguen ejecutándose en {{previous}}. Al reiniciarlas, cada conversación continúa en {{next}}. Las sesiones ocupadas esperan a estar inactivas antes de reiniciarse.",
-        "body_many": "{{count}} sesiones de Claude siguen ejecutándose en {{previous}}. Al reiniciarlas, cada conversación continúa en {{next}}. Las sesiones ocupadas esperan a estar inactivas antes de reiniciarse.",
+        "reviewBody_one": "No se trasladó {{count}} sesión de Claude a {{next}}.",
+        "reviewBody_other": "No se trasladaron {{count}} sesiones de Claude a {{next}}.",
+        "reviewBody_many": "No se trasladaron {{count}} sesiones de Claude a {{next}}.",
+        "body_one": "{{count}} sesión de Claude sigue ejecutándose en {{previous}}. Al reiniciarla, la conversación continúa en {{next}}. Las sesiones ocupadas interrumpen lo que están haciendo y se reinician ahora.",
+        "body_other": "{{count}} sesiones de Claude siguen ejecutándose en {{previous}}. Al reiniciarlas, cada conversación continúa en {{next}}. Las sesiones ocupadas interrumpen lo que están haciendo y se reinician ahora.",
+        "body_many": "{{count}} sesiones de Claude siguen ejecutándose en {{previous}}. Al reiniciarlas, cada conversación continúa en {{next}}. Las sesiones ocupadas interrumpen lo que están haciendo y se reinician ahora.",
         "reasonSharedSession": "También abierta en otro panel",
         "sharedOne": "1 sesión de Claude permanece en {{previous}} porque otro panel tiene abierta la misma conversación. Reiniciarla podría volver a abrir la conversación del otro panel.",
-        "sharedOther": "{{count}} sesiones de Claude permanecen en {{previous}} porque otro panel tiene abierta la misma conversación. Reiniciarlas podría volver a abrir la conversación del otro panel."
+        "sharedOther": "{{count}} sesiones de Claude permanecen en {{previous}} porque otro panel tiene abierta la misma conversación. Reiniciarlas podría volver a abrir la conversación del otro panel.",
+        "strandedOne": "Es posible que 1 sesión de Claude siga en {{previous}}. Reiníciala manualmente para cambiarla.",
+        "strandedOther": "Es posible que {{count}} sesiones de Claude sigan en {{previous}}. Reinícialas manualmente para cambiarlas."
+      },
+      "oauthUsage": {
+        "title": "Consulta de uso de Claude",
+        "description": "Usa tu inicio de sesión de Claude Code para consultar el uso, los créditos y las cuentas inactivas. Desactívala para usar solo las lecturas en directo de las sesiones de terminal.",
+        "about": "Acerca de la consulta de uso de Claude"
       }
     },
     "hostSignIn": {
@@ -25219,7 +25613,11 @@
       "automationRunsOnHost": "Se ejecuta en el host {{distro}}",
       "quitDuringMoveTitle": "¿Salir mientras se mueve un proyecto?",
       "quitDuringMoveDescription": "Un proyecto se está moviendo a su host WSL. ¿Salir de todos modos? El traslado se deshará en el próximo inicio.",
-      "quitDuringMoveConfirm": "Salir de todos modos"
+      "quitDuringMoveConfirm": "Salir de todos modos",
+      "sectionTitle": "Movidos a hosts de WSL ({{count}})",
+      "hide": "Ocultar de esta lista",
+      "hiddenToast": "{{name}} se ocultó de esta lista",
+      "hiddenToastDescription": "“Usar de nuevo en este equipo” sigue en su menú, bajo el host de {{distro}}."
     },
     "startupWorktreeRefresh": {
       "loading": "Buscando espacios de trabajo…"
@@ -25259,7 +25657,14 @@
         "restartGaveUp_many": "No se pudo reiniciar el servidor Wakii en {{distro}} después de {{count}} intentos",
         "serviceUnconfirmed": "El servicio WSL no confirmó si la distro está en ejecución.",
         "peerCheckFailed": "Wakii no pudo consultar al host WSL si otro Wakii en este equipo aún lo usa: {{detail}}",
-        "removalUnrecorded": "Wakii no pudo registrar qué quedó en ejecución tras esta eliminación: {{detail}}"
+        "removalUnrecorded": "Wakii no pudo registrar qué quedó en ejecución tras esta eliminación: {{detail}}",
+        "installLockWait_one": "Esperando a que termine otra instalación de Wakii en esta distribución. Si no termina, Wakii la retomará en aproximadamente {{count}} minuto.",
+        "installLockWait_many": "Esperando a que termine otra instalación de Wakii en esta distribución. Si no termina, Wakii la retomará en aproximadamente {{count}} minutos.",
+        "installLockWait_other": "Esperando a que termine otra instalación de Wakii en esta distribución. Si no termina, Wakii la retomará en aproximadamente {{count}} minutos.",
+        "installLockWaitGivesUp_one": "Esperando a que termine otra instalación de Wakii en esta distribución. Si no termina, Wakii dejará de esperar en aproximadamente {{count}} minuto.",
+        "installLockWaitGivesUp_many": "Esperando a que termine otra instalación de Wakii en esta distribución. Si no termina, Wakii dejará de esperar en aproximadamente {{count}} minutos.",
+        "installLockWaitGivesUp_other": "Esperando a que termine otra instalación de Wakii en esta distribución. Si no termina, Wakii dejará de esperar en aproximadamente {{count}} minutos.",
+        "installLockWaitHolderGone": "La otra instalación de Wakii en esta distribución se detuvo. Wakii la retomará en unos segundos."
       }
     },
     "agentSummary": {
@@ -25362,7 +25767,33 @@
       "projectNotFound": "No se encontró el proyecto añadido para moverlo. Usa «Mover al host {{distro}}…» en el proyecto de la barra lateral.",
       "existingTitle": "Añadir en el host {{distro}} (recomendado)",
       "existingWhy": "{{distro}} ya se ejecuta como host, así que Git, los archivos y las terminales se ejecutan de forma nativa en Linux en lugar de a través del recurso compartido de Windows.",
-      "existingAccept": "Añadir en el host"
+      "existingAccept": "Añadir en el host",
+      "savedUnderAnotherPath": "Esta carpeta ya es un proyecto aquí como {{path}}, que todavía no se puede mover al host {{distro}}. Quita ese proyecto y vuelve a añadir la carpeta para moverla."
+    },
+    "worktreeCardsIntroNotice": {
+      "title": "Prueba las nuevas tarjetas",
+      "dismiss": "Ahora no",
+      "body": "Estado del agente, puntos de no leído y resúmenes de elementos secundarios en cada tarjeta.",
+      "switchBack": "Puedes volver cuando quieras en <path>Opciones de espacio de trabajo › Estilo de tarjeta</path>",
+      "switchLabel": "Estilo de tarjeta",
+      "classic": "Clásico",
+      "new": "Nuevo",
+      "keep": "Mantener nuevo",
+      "useClassic": "Usar clásico",
+      "laterToast": "Prueba las nuevas tarjetas cuando quieras en Opciones de espacio de trabajo › Estilo de tarjeta",
+      "saveFailedToast": "No se pudo guardar el estilo de tarjeta. Inténtalo de nuevo.",
+      "keptTitle": "Las nuevas tarjetas están activas",
+      "keptBody": "Cámbialo aquí, en Estilo de tarjeta."
+    },
+    "revealCurrent": {
+      "label": "Mostrar actual",
+      "noWorkspace": "No hay nada abierto",
+      "fullPageView": "Esta página no tiene fila en la barra lateral",
+      "archived": "Los espacios de trabajo archivados no aparecen en la barra lateral",
+      "botsOff": "Los bots están desactivados, así que este bot no aparece",
+      "botHidden": "Este bot está en pausa y oculto por las opciones de bots",
+      "renameBotPage": "La página de un bot o grupo no es un worktree. Para renombrarlo, usa Renombrar en el menú de su fila.",
+      "renameUnlisted": "Este espacio de trabajo no aparece ahora en la barra lateral, así que no se puede renombrar allí."
     }
   },
   "rendererRecovery": {
@@ -25432,7 +25863,9 @@
       "resultsOther": "{{count}} resultados",
       "sessionsOne": "{{count}} sesión",
       "sessionsOther": "{{count}} sesiones",
-      "sessionsOfLoaded": "{{value0}} de {{value1}} sesiones"
+      "sessionsOfLoaded": "{{value0}} de {{value1}} sesiones",
+      "consentTranscriptIndex": "La búsqueda coincide con los detalles de las sesiones y las vistas previas de los mensajes. Para buscar en conversaciones completas, activa la búsqueda de texto completo (indexa las transcripciones locales, sin ocultar contenido). Los dispositivos emparejados también pueden buscar en ellas.",
+      "noMatchesToShow": "No hay sesiones coincidentes para mostrar."
     }
   },
   "sessionHistory": {
@@ -25486,7 +25919,8 @@
   },
   "common": {
     "retry": "Reintentar",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "delete": "Borrar"
   },
   "terminal": {
     "codexTerminalServerIsolationNotice": {
@@ -25527,7 +25961,18 @@
       "dismiss": "Descartar",
       "openNewTerminal": "Abrir terminal nuevo",
       "dontShowAgain": "No volver a mostrar",
-      "learnMore": "Más información"
+      "learnMore": "Más información",
+      "copyCommand": "Copiar comando",
+      "howToUndo": "Cómo deshacerlo",
+      "undoRun": "Para volver a activar el uso compartido, ejecuta:",
+      "turnOffSharing": "Desactivar el uso compartido",
+      "dialogQuestion": "¿Dar a cada pestaña de Codex su propio servidor?",
+      "stopSummary": "Detiene el servidor en ejecución y cierra todas las sesiones de Codex que lo usan.",
+      "dialogSummary": "Desactiva el uso compartido del servidor de Codex, también fuera de Wakii.",
+      "alsoStop": "Detener también el servidor en ejecución (cierra todas las sesiones de Codex que lo usan, también fuera de Wakii)",
+      "couldNotTurnOff": "No se pudo desactivar el uso compartido.",
+      "stopFailedAfterOff": "El uso compartido está desactivado, pero el servidor no se detuvo.",
+      "turnOffAndStop": "Turn off and stop server"
     },
     "sessionSaveFailure": {
       "title": "No se pudo guardar la sesión del terminal",
@@ -25568,7 +26013,10 @@
       "reopened_many": "Se volvieron a abrir {{count}} terminales",
       "resumed_one": "Se reanudó {{count}} sesión de agente.",
       "resumed_other": "Se reanudaron {{count}} sesiones de agente.",
-      "resumed_many": "Se reanudaron {{count}} sesiones de agente."
+      "resumed_many": "Se reanudaron {{count}} sesiones de agente.",
+      "reopenTerminal": "Volver a abrir {{count}} terminales",
+      "reopened": "Se volvieron a abrir {{count}} terminales",
+      "resumed": "Se reanudaron {{count}} sesiones de agente."
     },
     "severedDaemonBanner": {
       "unknownCount": "sus terminales en ejecución",
@@ -25586,7 +26034,8 @@
       "confirm": "Reiniciar y terminar procesos",
       "count_other": "{{count}} terminales en ejecución",
       "count_many": "{{count}} terminales en ejecución",
-      "count_one": "{{count}} terminal en ejecución"
+      "count_one": "{{count}} terminal en ejecución",
+      "count": "{{count}} terminales en ejecución"
     },
     "restartedInputNotSent": "El terminal se reinició mientras escribías, así que parte de la entrada puede no haberle llegado. Revisa el nuevo shell antes de volver a escribirla.",
     "typingBeforeStartNotSent": "Algunas teclas pulsadas mientras se iniciaba el terminal no se enviaron.",
@@ -26098,6 +26547,40 @@
     "setupTerminalTitle": "Configuración",
     "setupTrust": {
       "createdBranchSkipped": "No se ejecutó la configuración: la rama de este espacio de trabajo contiene comandos de configuración de orca.yaml diferentes de los que aprobaste."
+    },
+    "delete": {
+      "loss": {
+        "changes_one": "{{count}} cambio sin confirmar",
+        "changes_other": "{{count}} cambios sin confirmar",
+        "changes_many": "{{count}} cambios sin confirmar",
+        "uncountedChanges": "Cambios sin confirmar",
+        "unsavedFiles_one": "{{count}} archivo sin guardar",
+        "unsavedFiles_other": "{{count}} archivos sin guardar",
+        "unsavedFiles_many": "{{count}} archivos sin guardar",
+        "both": "Se perderán {{changes}} y {{files}}",
+        "one": "Se perderá lo siguiente: {{what}}",
+        "all": "Se perderán {{changes}}, {{files}} y los archivos ignorados",
+        "withIgnored": "Se perderán {{what}} y los archivos ignorados",
+        "ignoredOnly": "Se perderán los archivos ignorados"
+      },
+      "showChanges": "Mostrar cambios",
+      "unsavedSuffix": "(sin guardar)",
+      "onHost": "En {{host}}",
+      "forceDeletingEllipsis": "Forzando la eliminación…",
+      "deletingEllipsis": "Eliminando…",
+      "forceDelete": "Forzar eliminación",
+      "alwaysForceDelete": "Forzar siempre la eliminación",
+      "batchTitle": "¿Eliminar {{count}} espacios de trabajo?",
+      "batchVerb": "Eliminar {{count}} espacios de trabajo",
+      "withChildrenTitle_one": "¿Eliminar {{name}} y {{count}} espacio de trabajo secundario?",
+      "withChildrenTitle_other": "¿Eliminar {{name}} y {{count}} espacios de trabajo secundarios?",
+      "withChildrenTitle_many": "¿Eliminar {{name}} y {{count}} espacios de trabajo secundarios?",
+      "allVerb": "Eliminar todo",
+      "singleTitle": "¿Eliminar {{name}}?",
+      "singleVerb": "Eliminar espacio de trabajo",
+      "forceExplanation": "Git no pudo eliminarlo porque tiene cambios. La eliminación forzada los elimina de todos modos.",
+      "errorDetails": "Detalles",
+      "changesIncomplete": "Algunos cambios no se pudieron comprobar por completo."
     }
   },
   "mediaPreview": {
@@ -26342,7 +26825,7 @@
   },
   "updates": {
     "installBlock": {
-      "instancesLabel": "Instancias que usa Wakii",
+      "instancesLabel": "Instancias que usan Wakii",
       "browserLabel": "Navegador en segundo plano",
       "serverLabel": "Servidor en segundo plano",
       "windowLabel": "Otra ventana de Wakii",
@@ -26482,7 +26965,9 @@
       "chooseTransition": "Elige un cambio de estado:",
       "cancel": "Cancelar",
       "noTransition": "No hay ningún cambio de estado a {{column}} disponible para {{key}}.",
-      "queryTooLong": "La consulta de Jira es demasiado larga. Acorta la consulta o borra los filtros."
+      "queryTooLong": "La consulta de Jira es demasiado larga. Acorta la consulta o borra los filtros.",
+      "reorderColumn": "Reordenar {{column}}",
+      "reorderColumnHint": "Incidencias en esta columna: {{count}}. Usa las flechas izquierda y derecha para moverla."
     },
     "favourites": {
       "activeLabel": "Favoritos de Jira: {{name}}",
@@ -26741,7 +27226,11 @@
       "128cce6e6d": "Establecer título…",
       "e9da9f872a": "Enviar notas de revisión al agente",
       "1524825c2c": "Alternar tablero de espacios de trabajo",
-      "d286d1ab85": "Borrar título del panel"
+      "d286d1ab85": "Borrar título del panel",
+      "tabMoveLeft": "Mover pestaña activa a la izquierda",
+      "tabMoveRight": "Mover pestaña activa a la derecha",
+      "editorToggleChangesView": "Alternar vista de cambios",
+      "terminalCopySessionId": "Copiar ID de sesión"
     },
     "group": {
       "global": "Global",
@@ -26842,7 +27331,7 @@
       "noneFound": "(no se encontró ninguna)",
       "sqlitePath": "Ruta de SQLite: {{path}}",
       "sectionsDamaged": "Parte del estado guardado de este perfil está dañada: {{sections}}. Todo lo demás está intacto.",
-      "repairCommand": "Cierra Wakii y ejecuta `{{command}}` para reemplazar solo las partes dañadas desde copias de seguridad y conservar todo lo demás. Wakii guarda una copia del archivo dañado.",
+      "repairCommand": "Detén Wakii y ejecuta `{{command}}` para reparar solo las partes dañadas y conservar todo lo demás. Wakii guarda una copia del archivo dañado.",
       "restoreWholeBackup": "Para restaurar una copia de seguridad completa en su lugar, ejecuta `{{exportsCommand}}` y luego `{{rollbackCommand}}`.",
       "sqliteUnreadable": "Wakii no puede abrir el perfil activo de forma segura porque su estado SQLite no se puede leer.",
       "legacyJsonPath": "Ruta del JSON heredado: {{path}}",
@@ -26937,7 +27426,8 @@
   "nativeChat": {
     "math": {
       "scrollDisplayEquation": "Desplazar ecuación en bloque"
-    }
+    },
+    "linkedMessageMissing": "No se pudo encontrar ese mensaje."
   },
   "runtime": {
     "health": {
@@ -27152,7 +27642,7 @@
     "catalogInstall": "Instala {{agent}} en este equipo para cargar sus modelos y vuelve a abrir el selector de agentes.",
     "catalogUnresolved": "Los modelos de {{agent}} no se han cargado. Cierra y vuelve a abrir el selector de agentes para intentarlo de nuevo.",
     "catalogEmpty": "{{agent}} no tiene modelos disponibles.",
-    "search": "Buscar agentes y configuraciones…",
+    "search": "Buscar, p. ej., Opus 5.5…",
     "configure": "Configurar {{agent}}",
     "arguments": "Argumentos",
     "argumentsHint": "Solo se aplica a los inicios de CLI.",
@@ -27174,7 +27664,9 @@
     "sameAsTextDefault": "Igual que el predeterminado · {{value0}}",
     "chatChoicesNote": "Las opciones de modelo o esfuerzo de {{agent}} sin una marca de CLI se aplican a los chats.",
     "composedChoicesNote": "Las opciones de esfuerzo y velocidad de {{agent}} se incluyen en el argumento del modelo.",
-    "catalogUnsupportedLaunch": "Los modelos de {{agent}} no están disponibles en este equipo. Tus opciones actuales se siguen aplicando."
+    "catalogUnsupportedLaunch": "Los modelos de {{agent}} no están disponibles en este equipo. Tus opciones actuales se siguen aplicando.",
+    "moreModelsWithCount": "Más modelos ({{total}})",
+    "effortDefault": "Predeterminado"
   },
   "wslMove": {
     "entry": {
@@ -27715,7 +28207,9 @@
   "agentSendTargets": {
     "disabledReason": {
       "needsPermission": "El agente necesita permiso",
-      "statusStale": "El estado del agente está desactualizado"
+      "statusStale": "El estado del agente está desactualizado",
+      "approvalUnseen": "Puede que el agente esté esperando aprobación",
+      "hostUpdateRequired": "Actualiza Wakii en este host para enviar a este agente"
     }
   },
   "wslDistroHold": {
@@ -27739,7 +28233,7 @@
     "unsupportedDescription": "Apple no admite macOS {{macos}} en este Mac.",
     "unknownDescription": "No pudimos confirmar si este Mac puede actualizarse. La guía de compatibilidad de Apple puede ayudarte.",
     "whyTitle": "¿Por qué cambia esto?",
-    "whyIntro": "Hemos actualizado Electron, la base de Wakii, para ofrecer:",
+    "whyIntro": "Hemos actualizado partes de la base de Wakii, como Electron y el motor de voz local, para ofrecer:",
     "whySecurity": "Correcciones de seguridad continuas de Electron y Chromium.",
     "whyPerformance": "Un inicio más rápido y llamadas más eficientes a las API nativas.",
     "whySystemApis": "Compatibilidad con las API actuales de notificaciones de macOS y el almacenamiento seguro en el llavero.",
@@ -27848,6 +28342,86 @@
     "downloadFailedTitle": "No se pudo descargar {{model}}",
     "failedAtDescription": "La descarga se detuvo en {{mb}} MB. Comprueba tu conexión e inténtalo de nuevo.",
     "failedDescription": "La descarga se detuvo. Comprueba tu conexión e inténtalo de nuevo.",
-    "tryAgain": "Reintentar"
+    "tryAgain": "Reintentar",
+    "pill": {
+      "updateNotice": "El dictado más rápido está listo para instalarse",
+      "retiredNotice": "El dictado ahora usa un modelo de voz más rápido",
+      "install": "Instalar",
+      "installTooltip": "Descarga única · {{size}} MB",
+      "downloading": "Configurando el dictado",
+      "downloadingTooltip": "{{done}} de {{size}} MB",
+      "ready": "El dictado está listo. Pulsa <kbd></kbd>",
+      "readyNoShortcut": "El dictado está listo.",
+      "failed": "La descarga se detuvo. Revisa tu conexión.",
+      "tryAgain": "Reintentar",
+      "deleteOld": "Eliminar modelo anterior",
+      "deleteFailed": "No se pudo eliminar {{model}}.",
+      "dismiss": "Descartar",
+      "cancelDownload": "Cancelar descarga"
+    }
+  },
+  "bots": {
+    "deepLink": {
+      "missing": "Esa conversación no está abierta en este equipo."
+    },
+    "activity": {
+      "title": "Actividad"
+    },
+    "connectors": {
+      "tab": "Conectores"
+    },
+    "files": {
+      "tab": "Archivos"
+    },
+    "upcoming": {
+      "tidyNightAfter": "Cada noche a partir de las {{from}}, o en cuanto este ordenador esté activo",
+      "tidyWeekAfter": "Una vez por semana a partir de las {{from}}, o en cuanto este ordenador esté activo"
+    },
+    "palette": {
+      "placeholder": "Busca bots, chats, terminales, espacios de trabajo, tareas, ajustes y acciones...",
+      "description": "Busca bots, chats, terminales, espacios de trabajo, tareas, ajustes y acciones",
+      "scopedPlaceholder": "Buscar bots...",
+      "scopedLabel": "Buscar bots",
+      "scopeHint": "Escribe @ para ver solo bots",
+      "chip": "Bots",
+      "chipLabel": "Bots, mostrar todo",
+      "searchEverything": "Buscar en todo «{{text}}»",
+      "searchBotsFor": "Buscar bots con «{{text}}»",
+      "noMatch": "Ningún bot coincide con «{{text}}»",
+      "noBotsYet": "Aún no hay bots",
+      "filtersPaused": "Los filtros se aplican a espacios de trabajo, no a bots",
+      "showEverything": "Mostrar todo",
+      "footerBots": "Bots",
+      "matchesPurpose": "Coincide con su propósito.",
+      "scopedStatus_one": "Mostrando solo bots. {{count}} resultado encontrado.",
+      "scopedStatus_other": "Mostrando solo bots. {{count}} resultados encontrados.",
+      "scopedStatus_many": "Mostrando solo bots. {{count}} resultados encontrados.",
+      "sidebarSearchLabel": "Buscar bots, espacios de trabajo y pestañas del navegador",
+      "section": "Bots"
+    },
+    "templates": {
+      "browse": "Explorar plantillas"
+    }
+  },
+  "usage": {
+    "failure": {
+      "unavailable": "El uso no está disponible. Pulsa Actualizar para reconectar.",
+      "setting": "No se pudo confirmar el cambio de seguimiento. Intenta cambiarlo de nuevo.",
+      "refresh": "No se pudo completar la actualización anterior. Pulsa Actualizar de nuevo.",
+      "read": "No se pudo cargar el uso. Pulsa Actualizar de nuevo.",
+      "retry": "Actualizar"
+    }
+  },
+  "crashReport": {
+    "freeze": {
+      "includeRedacted": "Incluir el informe de bloqueo guardado y los registros recientes (anonimizados)",
+      "uncheckAttachments": "Uncheck \"Include the saved freeze report and recent logs (redacted)\" and try again, or copy the details."
+    },
+    "includeRecentLogsRedacted": "Incluir registros recientes (anonimizados)",
+    "details": "Detalles",
+    "copyDetails": "Copiar detalles",
+    "dontSend": "No enviar",
+    "sending": "Enviando…",
+    "sendReport": "Enviar informe"
   }
 }

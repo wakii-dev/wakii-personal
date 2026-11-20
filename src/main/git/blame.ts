@@ -1,7 +1,7 @@
 import type { GitBlameOptions, GitBlameResult } from '../../shared/git-blame-types'
 import { loadGitBlameFromExecutor } from '../../shared/git-blame-porcelain-parser'
-import type { GitRuntimeOptions } from './git-runtime-options'
-import { gitOptionsForWorktree } from './git-runtime-options'
+import type { GitRuntimeOptions } from './command-runner/git-runtime-options'
+import { gitOptionsForWorktree } from './command-runner/git-runtime-options'
 import { gitExecFileAsync } from './runner'
 
 export async function getBlame(

@@ -9,7 +9,7 @@ import {
   antigravityPromptBeforeModelReadyScreen,
   antigravityReadyScreen,
   store
-} from './orca-runtime-test-fixtures.spec'
+} from '../construction/test-context/orca-runtime-test-fixtures.spec'
 
 describe('WakiiRuntimeService', () => {
   it('allows non-Claude foreground agents after preserved Claude agents management evidence', async () => {

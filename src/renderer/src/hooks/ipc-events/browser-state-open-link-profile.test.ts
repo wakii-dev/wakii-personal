@@ -21,7 +21,7 @@ vi.mock('./browser-automation-bootstrap-lease', () => ({
   acquireBrowserAutomationBootstrapLease: vi.fn()
 }))
 
-import { registerBrowserStateIpcBridge } from './browser-state-ipc-bridge'
+import { registerBrowserStateIpcBridge } from './browser/browser-state-ipc-bridge'
 
 const noopUnsubscribe = (): void => {}
 

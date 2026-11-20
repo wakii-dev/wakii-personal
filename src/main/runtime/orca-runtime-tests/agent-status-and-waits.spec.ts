@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { committingSpawn } from './bind-first-pane.test-fixture'
+import { committingSpawn } from '../terminal/layout/bind-first-pane.test-fixture'
 import './runtime-test-module-registration.spec'
 import { OrcaRuntimeService } from '../orca-runtime'
 import '../../../shared/workspace-layout/stable-pane-id'
@@ -9,7 +9,7 @@ import {
   TEST_WORKTREE_PATH,
   expectStablePaneKeyEnv,
   store
-} from './orca-runtime-test-fixtures.spec'
+} from '../construction/test-context/orca-runtime-test-fixtures.spec'
 import { spawnedPtyEnv } from '../terminal/launch/spawned-pty-env-fixtures'
 
 describe('WakiiRuntimeService', () => {

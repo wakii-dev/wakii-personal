@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { UpdateStatus } from '../../shared/update-status-types'
 import type { registerAutoUpdaterHandlers } from './updater-events'
 
 const {
@@ -36,7 +35,7 @@ vi.mock('./linux-package/linux-update-package-type', () => ({
   isExternallyManagedLinuxInstall: isExternallyManagedLinuxInstallMock
 }))
 
-vi.mock('../cli/appimage-copy-pre-extraction', () => ({
+vi.mock('../cli/appimage/appimage-copy-pre-extraction', () => ({
   preExtractDownloadedAppImageUpdate: preExtractUpdateMock
 }))
 vi.mock('./releases/updater-changelog', () => ({ fetchChangelog: vi.fn().mockResolvedValue(null) }))
@@ -105,6 +104,8 @@ function createContext(overrides?: Partial<HandlerContext>): HandlerContext {
     sendCheckFailureStatus: vi.fn().mockResolvedValue(undefined),
     sendErrorStatus: vi.fn(),
     sendStatus: vi.fn(),
+    publishUpdateOffer: vi.fn(),
+    watchMacStaging: vi.fn(),
     scheduleAutomaticUpdateCheck: vi.fn(),
     shouldSuppressMissingManifestPrereleaseFallbackEvent: vi.fn(() => false),
     suppressMissingManifestPrereleaseFallbackPromiseFailure: vi.fn(),

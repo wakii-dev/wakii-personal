@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { RuntimeRpcResponse } from '../../../shared/runtime-rpc-envelope'
+import type { RuntimeRpcResponse } from '../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import {
   encodePairingCode,
   installBrowserGlobals,
   writeStoredRuntimeEnvironment
-} from './web-preload-api-test-harness'
+} from './testing/web-preload-api-test-harness'
 
 const ENVIRONMENT_KEY = 'wakii.web.runtimeEnvironment.v1'
 const INSTALL_A = '11111111-1111-4111-8111-111111111111'

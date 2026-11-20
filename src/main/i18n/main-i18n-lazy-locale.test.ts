@@ -12,7 +12,7 @@ import {
   UI_LANGUAGE_ENGLISH,
   UI_LANGUAGE_SPANISH,
   UI_LANGUAGE_VIETNAMESE
-} from '../../shared/ui-language'
+} from '../../shared/i18n/ui-language'
 import { mainI18n, setMainPluginLanguagePacks, setMainUiLanguage, translateMain } from './main-i18n'
 import { pluginLanguageResourceId } from '../../shared/plugins/artifacts/plugin-language-pack-artifact'
 

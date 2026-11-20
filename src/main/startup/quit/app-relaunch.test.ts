@@ -15,13 +15,13 @@ vi.mock('../../windows/windows-administrator-status', () => ({
 vi.mock('../../daemon/providers/lifecycle/daemon-provider-restart', () => ({
   restartDaemon: vi.fn(async () => {})
 }))
-vi.mock('../../crash-reporting/durable-crash-breadcrumb', () => ({
+vi.mock('../../crash-reporting/breadcrumbs/durable-crash-breadcrumb', () => ({
   recordDurableCrashBreadcrumb: recordDurableCrashBreadcrumbMock
 }))
 
 import { relaunchApp } from './app-relaunch'
 import { restartLocalTerminalsAfterElevation } from '../../windows/windows-administrator-restart'
-import { _resetHydrateShellPathCache, _setLaunchPathForTests } from '../hydrate-shell-path'
+import { _resetHydrateShellPathCache } from '../shell-environment/hydrate-shell-path'
 
 beforeEach(() => {
   appRelaunchMock.mockReset()

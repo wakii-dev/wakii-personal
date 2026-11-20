@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MAX_TIMER_DELAY_MS } from '../shared/timer-delay'
-import { RelayDispatcher } from './dispatcher'
+import { MAX_TIMER_DELAY_MS } from '../shared/concurrency/timer-delay'
+import { RelayDispatcher } from './transport/publication/dispatcher'
 
 describe('RelayDispatcher request timeout validation', () => {
   let dispatcher: RelayDispatcher

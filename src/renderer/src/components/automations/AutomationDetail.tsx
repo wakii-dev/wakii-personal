@@ -7,23 +7,23 @@ import { getAgentCatalog } from '@/lib/agent-catalog/agent-catalog'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import type { Automation } from '../../../../shared/automations/automation-definition'
 import type { AutomationRun } from '../../../../shared/automations/history/automation-run'
-import { formatUiAutomationSchedule } from './automation-schedule-label'
+import { formatUiAutomationSchedule } from './details/automation-schedule-label'
 import { formatUiNarrowDuration } from '@/i18n/relative-time-format'
 import {
   AutomationRunErrorNotice,
   formatAutomationDateTimeWithRelative
 } from './automation-page-parts'
-import { indexLatestAutomationRuns } from './automation-list-last-run'
-import { formatAutomationCost, formatAutomationTokens } from './automation-usage-model'
+import { indexLatestAutomationRuns } from './listing/automation-list-last-run'
+import { formatAutomationCost, formatAutomationTokens } from './runs/automation-usage-model'
 import { summarizeAutomationRunUsage } from '../../../../shared/automations/history/automation-usage-summary'
-import type { AutomationTargetAvailability } from './automation-target-availability'
-import type { AutomationHostCatalogEntry } from './automation-host-catalog-types'
-import { getAutomationHostDetailDisplay } from './automation-host-detail-display'
-import { getAutomationSourceDisplay } from './automation-source-display'
+import type { AutomationTargetAvailability } from './hosts/automation-target-availability'
+import type { AutomationHostCatalogEntry } from './hosts/automation-host-catalog-types'
+import { getAutomationHostDetailDisplay } from './hosts/automation-host-detail-display'
+import { getAutomationSourceDisplay } from './details/automation-source-display'
 import { translate } from '@/i18n/i18n'
 import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
-import { AutomationPromptDisclosure } from './AutomationPromptDisclosure'
-import { automationRunErrorText } from './automation-run-error-copy'
+import { AutomationPromptDisclosure } from './details/AutomationPromptDisclosure.tsx'
+import { automationRunErrorText } from './runs/automation-run-error-copy'
 
 type AutomationDetailProps = {
   automation: Automation | null

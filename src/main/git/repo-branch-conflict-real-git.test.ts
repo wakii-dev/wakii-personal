@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { getBranchConflictKind } from './repo-branch-conflict'
+import { getBranchConflictKind } from './refs/resolution/repo-branch-conflict'
 
 describe('branch conflict real Git contract', () => {
   const tempPaths: string[] = []

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { eventSchemas } from './telemetry-event-registry'
+import { eventSchemas } from './telemetry/telemetry-event-registry'
 
 // The reset remedy is offered for exactly these classes, so main and the fix dialog must agree.
 

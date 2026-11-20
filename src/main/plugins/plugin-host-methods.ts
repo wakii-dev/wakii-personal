@@ -10,7 +10,7 @@ import type {
   PluginPanelActionErrorCode,
   PluginPanelActionOutcome
 } from '../../shared/plugins/plugin-panel-bridge'
-import type { PluginAuditLog } from './plugin-audit-log'
+import type { PluginAuditLog } from './logging/plugin-audit-log'
 
 /**
  * Host API v0 handler bindings — the one place plugin-originated calls

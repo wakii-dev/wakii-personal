@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import './runtime-test-module-registration.spec'
-import '../../../shared/constants'
+import '../../../shared/orca-profiles/constants'
 import { OrcaRuntimeService } from '../orca-runtime'
 import { scanLocalRepoWorktreesForResolutionMock } from '../orca-runtime-test-mocks/setup.spec'
 import {
@@ -9,7 +9,7 @@ import {
   makeRuntimeStoreWithWorkspaceSession,
   makeWorkspaceSessionWithHeadlessTerminal,
   store
-} from './orca-runtime-test-fixtures.spec'
+} from '../construction/test-context/orca-runtime-test-fixtures.spec'
 import type { RuntimeWorktreeScanResult } from '../workspaces/catalog/repo-worktree-resolution-scan'
 
 describe('WakiiRuntimeService', () => {

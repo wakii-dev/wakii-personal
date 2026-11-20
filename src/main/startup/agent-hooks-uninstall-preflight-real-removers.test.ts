@@ -52,8 +52,8 @@ afterEach(() => {
 it("runs every agent's real remover, including Claude's agent view and status-line marker", async () => {
   const { installClaudeAgentView } = await import('../claude/agent-view/agent-view-install')
   const { markerName } = await import('../claude/agent-view/agent-view-binding-plan')
-  const { CLAUDE_AGENT_VIEW_COMMAND } = await import('../../shared/claude-agent-view')
-  const { getStatusLineInstallMarkerPath } = await import('../claude/hook-settings')
+  const { CLAUDE_AGENT_VIEW_COMMAND } = await import('../../shared/agent-hook-listener/providers/claude/view/claude-agent-view.ts')
+  const { getStatusLineInstallMarkerPath } = await import('../claude/hooks/hook-settings.ts')
   const claudeDir = join(fixture.home, '.claude')
   mkdirSync(claudeDir, { recursive: true })
   expect(installClaudeAgentView(join(claudeDir, 'settings.json'))).toBe(true)
@@ -66,7 +66,7 @@ it("runs every agent's real remover, including Claude's agent view and status-li
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
   const { AGENT_HOOKS_UNINSTALL_FLAG, runAgentHooksUninstallPreflight } =
-    await import('./agent-hooks-uninstall-preflight')
+    await import('./uninstall/agent-hooks-uninstall-preflight.ts')
   expect(runAgentHooksUninstallPreflight(['Orca.exe', AGENT_HOOKS_UNINSTALL_FLAG])).toBe(true)
 
   await vi.waitFor(() => expect(fixture.exit).toHaveBeenCalled(), { timeout: 20_000 })

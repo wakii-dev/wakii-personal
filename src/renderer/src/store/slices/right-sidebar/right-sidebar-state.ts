@@ -1,11 +1,11 @@
 import type { EditorGet, EditorSet } from '../editor/types/editor-set-get'
-import type { ActivityBarPosition } from '../editor/types/open-file'
 import type {
   ActiveRightSidebarTab,
+  ActivityBarPosition,
   RightSidebarExplorerView
-} from '../../../../../shared/ui-chrome-types'
+} from '../../../../../shared/ui-chrome/ui-chrome-types'
 import { defaultFileSearchState } from '../editor/search/file-search-state'
-import type { RuntimeClientTarget } from '../../../../../shared/runtime-client-target'
+import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 
 /** A chat visual shown in place of the active tab. Identity only, never the HTML. */
 export type RightSidebarVisualRoute = {

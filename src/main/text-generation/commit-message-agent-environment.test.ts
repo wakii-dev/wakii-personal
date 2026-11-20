@@ -2,8 +2,8 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { prepareLocalCommitMessageAgentEnv } from './commit-message-agent-environment'
-import { ManagedCodexHomeTemporarilyUnavailableError } from '../codex-accounts/host-codex-managed-home-ownership'
+import { prepareLocalCommitMessageAgentEnv } from './execution/commit-message-agent-environment'
+import { ManagedCodexHomeTemporarilyUnavailableError } from '../codex-accounts/managed-homes/host-codex-managed-home-ownership'
 
 const originalEnv = { ...process.env }
 const originalPlatform = Object.getOwnPropertyDescriptor(process, 'platform')

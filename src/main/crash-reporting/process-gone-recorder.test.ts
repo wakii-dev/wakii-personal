@@ -10,10 +10,10 @@ vi.mock('electron', () => ({
     getAppMetrics: appMetricsMock
   }
 }))
-import { clearCrashBreadcrumbsForTest, getCrashBreadcrumbSnapshot } from './crash-breadcrumb-store'
-import { ProcessGoneDedupe } from './process-gone-dedupe'
-import { recordProcessGoneCrash, type ProcessGoneCrashEvent } from './process-gone-recorder'
-import { resetProcessGoneSiblingCorrelationForTest } from './process-gone-sibling-correlation'
+import { clearCrashBreadcrumbsForTest, getCrashBreadcrumbSnapshot } from './breadcrumbs/crash-breadcrumb-store'
+import { ProcessGoneDedupe } from './process-exits/process-gone-dedupe'
+import { recordProcessGoneCrash, type ProcessGoneCrashEvent } from './process-exits/process-gone-recorder'
+import { resetProcessGoneSiblingCorrelationForTest } from './process-exits/process-gone-sibling-correlation'
 import { _resetTracerForTests, setActiveSink, type TracerSink } from '../observability/tracer'
 
 type CapturingSink = TracerSink & { records: unknown[]; flushMock: ReturnType<typeof vi.fn> }

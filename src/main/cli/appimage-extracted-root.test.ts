@@ -7,9 +7,9 @@ import {
   ensureAppImageExtractedRoot,
   readAppImageSourceOfNamespace,
   resolveAppImageExtractedRoot
-} from './appimage-extracted-root'
-import { getAppImageActiveExtractionPath } from './appimage-extraction-pruning'
-import { resolveAppImageStableLauncherPath } from './appimage-stable-launcher'
+} from './appimage/appimage-extracted-root'
+import { getAppImageActiveExtractionPath } from './appimage/appimage-extraction-pruning'
+import { resolveAppImageStableLauncherPath } from './appimage/appimage-stable-launcher'
 
 const created: string[] = []
 

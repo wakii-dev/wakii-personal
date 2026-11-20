@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { buildPluginWorkerEnv } from './plugin-worker-env'
+import { buildPluginWorkerEnv } from './parent-process/plugin-worker-env'
 
 describe('buildPluginWorkerEnv', () => {
   it('matches allowlisted keys case-sensitively on POSIX', () => {

@@ -3,7 +3,7 @@ import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest'
 
 import '../../../shared/remote-runtime/e2ee/paired-e2ee-fixed-key-test-fixture'
 import WebSocket, { WebSocketServer } from 'ws'
-import { WebRuntimeClient } from './web-runtime-client'
+import { WebRuntimeClient } from './runtime/client/web-runtime-client'
 import {
   decrypt,
   deriveSharedKey,
@@ -12,10 +12,10 @@ import {
   publicKeyToBase64,
   encryptBytes as encryptSharedBytes
 } from '../../../shared/remote-runtime/e2ee/node/e2ee-crypto'
-import type { RuntimeRpcResponse } from '../../../shared/runtime-rpc-envelope'
+import type { RuntimeRpcResponse } from '../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import type { PairedE2EEClientHandshake } from '../../../shared/remote-runtime/e2ee/paired-e2ee-client-handshake'
-import { SESSION_TAB_CLOSE_INTENT_RUNTIME_CAPABILITY } from '../../../shared/session-tabs-runtime-capabilities'
-import '../../../shared/protocol-version'
+import { SESSION_TAB_CLOSE_INTENT_RUNTIME_CAPABILITY } from '../../../shared/remote-runtime/protocol/session-tabs-runtime-capabilities'
+import '../../../shared/remote-runtime/protocol/protocol-version'
 
 const fakeSockets: FakeWebSocket[] = []
 

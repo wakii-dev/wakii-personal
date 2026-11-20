@@ -2,7 +2,7 @@
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
-import type { FileContent } from './editor-panel-content-types'
+import type { FileContent } from './loading/editor-panel-content-types'
 
 const monacoProps = vi.hoisted((): { current: Record<string, unknown> | null } => ({
   current: null
@@ -31,7 +31,7 @@ vi.mock('./useMarkdownDocuments', () => ({
   })
 }))
 
-import { EditorEditFileSurface } from './EditorEditFileSurface'
+import { EditorEditFileSurface } from './panel/EditorEditFileSurface.tsx'
 
 afterEach(() => {
   cleanup()

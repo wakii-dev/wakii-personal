@@ -1,5 +1,5 @@
 import type { BrowserWindow, IpcMainEvent, WebContents } from 'electron'
-import type { NotificationSettings } from '../../../shared/notification-settings-types'
+import type { NotificationSettings } from '../../../shared/notifications/notification-settings-types'
 
 /** Optional Electron facilities for runtime hosts: notifications, renderer lookup and renderer-backed tab creation IPC.
  * Node hosts legitimately lack these; terminal creation uses background spawn without a window (#10333), and notifications route to paired clients. */

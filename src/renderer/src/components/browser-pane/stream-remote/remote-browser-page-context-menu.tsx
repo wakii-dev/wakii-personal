@@ -1,18 +1,18 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
-import { useTranslate } from '@/i18n/use-translate'
+import { redactKagiSessionToken } from '../../../../../shared/browser/navigation/browser-url'
+import type { BrowserPageContextMenuState } from '../describe-page/browser-page-types'
 import {
-  normalizeExternalBrowserUrl,
-  redactKagiSessionToken
-} from '../../../../../shared/browser-url'
+  BrowserPageContextMenuItems,
+  type BrowserPageContextMenuActions
+} from '../assemble-chrome/context-menu/browser-page-context-menu-items'
 import { isRemoteBrowserPageMissingError } from './remote-browser-stream-errors'
 import type { RemoteBrowserStreamLifecycle } from './remote-browser-stream-lifecycle'
 import type { RemoteBrowserOperationToken } from './remote-browser-stream-tokens'
 import {
   buildRemoteContextMenuExpression,
   readRemoteContextMenuResult,
-  type RemoteBrowserContextMenu,
   type RemoteBrowserPaneNotice,
   type RemoteBrowserRuntimeTarget
 } from './remote-browser-page-input-model'
@@ -50,11 +50,11 @@ export function useRemoteBrowserPageContextMenu({
   mountedRef: React.RefObject<boolean>
   setPaneNotice: (notice: RemoteBrowserPaneNotice | null) => void
 }): {
-  contextMenu: RemoteBrowserContextMenu | null
-  setContextMenu: React.Dispatch<React.SetStateAction<RemoteBrowserContextMenu | null>>
+  contextMenu: BrowserPageContextMenuState | null
+  setContextMenu: React.Dispatch<React.SetStateAction<BrowserPageContextMenuState | null>>
   handleRemoteContextMenu: (event: React.MouseEvent<HTMLImageElement>) => void
 } {
-  const [contextMenu, setContextMenu] = useState<RemoteBrowserContextMenu | null>(null)
+  const [contextMenu, setContextMenu] = useState<BrowserPageContextMenuState | null>(null)
 
   useEffect(() => {
     if (!contextMenu) {
@@ -86,10 +86,13 @@ export function useRemoteBrowserPageContextMenu({
     setContextMenu({
       x: event.clientX,
       y: event.clientY,
+      pagePoint: point,
       linkUrl: null,
       pageUrl: browserTabUrl || 'about:blank',
-      // Why: filled in below once the async eval reads the guest selection.
-      selectionText: ''
+      // Why: filled in below once the async eval reads what is under the pointer.
+      selectionText: '',
+      editable: null,
+      image: null
     })
     enqueueRemoteInput(async () => {
       const operationToken = createRemoteOperationToken(pageId)
@@ -111,12 +114,7 @@ export function useRemoteBrowserPageContextMenu({
         if (parsed && mountedRef.current && isCurrentRemoteOperationToken(operationToken)) {
           setContextMenu((current) =>
             current
-              ? {
-                  ...current,
-                  linkUrl: parsed.linkUrl,
-                  pageUrl: redactKagiSessionToken(parsed.pageUrl),
-                  selectionText: parsed.selectionText
-                }
+              ? { ...current, ...parsed, pageUrl: redactKagiSessionToken(parsed.pageUrl) }
               : current
           )
         }
@@ -138,15 +136,14 @@ export function useRemoteBrowserPageContextMenu({
 export function RemoteBrowserPageContextMenu({
   contextMenu,
   onDismiss,
-  onOpenLinkInOrcaBrowser,
-  onNavigate
+  history,
+  actions
 }: {
-  contextMenu: RemoteBrowserContextMenu
+  contextMenu: BrowserPageContextMenuState
   onDismiss: () => void
-  onOpenLinkInOrcaBrowser: () => void
-  onNavigate: (method: 'browser.back' | 'browser.forward' | 'browser.reload') => void
+  history: { canGoBack: boolean; canGoForward: boolean }
+  actions: BrowserPageContextMenuActions
 }): React.JSX.Element {
-  const t = useTranslate()
   const contextMenuRef = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {

@@ -7,11 +7,11 @@ import {
   TEST_WORKTREE_PATH,
   store,
   syncSinglePty
-} from './orca-runtime-test-fixtures.spec'
+} from '../construction/test-context/orca-runtime-test-fixtures.spec'
 import { agentLaunchSurfaceFactory } from '../rpc/methods/agent-launch/agent-launch-surfaces'
 import { publishAgentLaunchTabEarly } from '../rpc/methods/agent-launch/agent-launch-tab-publication'
-import { AgentLaunch } from '../../../shared/rpc-contract/agent-launch-params'
-import { DESKTOP_RPC_CALLER } from '../rpc/rpc-caller-identity'
+import { AgentLaunch } from '../../../shared/rpc-contract/agent-launch/agent-launch-params'
+import { DESKTOP_RPC_CALLER } from '../rpc/callers/rpc-caller-identity'
 import type { RpcContext } from '../rpc/core'
 import type { AgentLaunchTabPublished } from '../../../shared/agent-launch/contracts/agent-launch-tab-publication'
 

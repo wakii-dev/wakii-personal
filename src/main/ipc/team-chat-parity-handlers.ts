@@ -2,7 +2,7 @@
 // 300): slots name/roster/settings/workers plugin panel.html saveSettings đọc/ghi,
 // captainCmd wake/adopt/release (plugin parity panel.html:1915-1929).
 import { ipcMain } from 'electron'
-import type { PluginKvStore } from '../plugins/plugin-storage-store'
+import type { PluginKvStore } from '../plugins/storage/plugin-storage-store'
 import type { PluginJsonValue } from '../../shared/plugins/workers/plugin-host-api'
 import { unwrapStoredValue } from './team-chat-utils'
 

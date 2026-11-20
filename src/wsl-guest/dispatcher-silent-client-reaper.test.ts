@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { RelayDispatcher } from './dispatcher'
-import { encodeJsonRpcFrame, encodeKeepAliveFrame, KEEPALIVE_SEND_MS, TIMEOUT_MS } from './protocol'
+import { RelayDispatcher } from './transport/publication/dispatcher'
+import { encodeJsonRpcFrame, encodeKeepAliveFrame, KEEPALIVE_SEND_MS, TIMEOUT_MS } from './transport/wire/protocol'
 
 // Half-open clients must release transport/ownership so abandoned viewers cannot leave PTYs paused indefinitely.
 describe('RelayDispatcher silent-client reaper', () => {

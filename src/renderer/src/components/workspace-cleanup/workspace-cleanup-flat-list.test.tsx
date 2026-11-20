@@ -3,11 +3,11 @@ import type { ReactNode } from 'react'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { CandidateRow } from './workspace-cleanup-candidate-row'
-import { WorkspaceCleanupCandidateList } from './workspace-cleanup-candidate-list'
-import { makeNamedFacets } from './workspace-cleanup-facet.test.fixture'
+import { CandidateRow } from './candidate-list/workspace-cleanup-candidate-row.tsx'
+import { WorkspaceCleanupCandidateList } from './candidate-list/workspace-cleanup-candidate-list.tsx'
+import { makeNamedFacets } from './query/workspace-cleanup-facet.test.fixture'
 
-import type { WorkspaceCleanupFacets } from './workspace-cleanup-facets'
+import type { WorkspaceCleanupFacets } from './query/workspace-cleanup-facets'
 
 vi.mock('@/components/ui/tooltip', () => ({
   Tooltip: ({ children }: { children: ReactNode }) => <>{children}</>,

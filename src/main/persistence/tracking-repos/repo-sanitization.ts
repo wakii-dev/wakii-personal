@@ -1,17 +1,20 @@
-import type { RepoProjectHostSetupMethod } from '../../../shared/project-types'
-import type { Repo } from '../../../shared/repo-types'
-import { editorFormatterSchema } from '../../../shared/editor-formatter'
+import type { RepoProjectHostSetupMethod } from '../../../shared/project/project-types'
+import type { Repo } from '../../../shared/repository/repo-types'
+import { editorFormatterSchema } from '../../../shared/editor/formatting/editor-formatter'
 import type { GitRemoteIdentity } from '../../../shared/git/remotes/git-remote-identity'
-import { normalizeRepoBadgeColor } from '../../../shared/repo-badge-color'
-import { sanitizeRepoIcon } from '../../../shared/repo-icon'
-import { normalizeGhAccountBinding } from '../../../shared/github/account-binding'
+import { normalizeRepoBadgeColor } from '../../../shared/repository/appearance/repo-badge-color'
+import { sanitizeRepoIcon } from '../../../shared/repository/appearance/repo-icon'
+import {
+  normalizeGhAccountBinding,
+  type GhAccountBinding
+} from '../../../shared/github/accounts/account-binding'
 import { normalizeJiraProjectReference } from '../../../shared/jira/jira-project-reference'
-import type { GhAccountBinding } from '../../../shared/github/account-binding'
+
 import { sanitizeAgentWorkspaceTrustDecision } from '../../../shared/agent-launch/permissions/agent-workspace-trust-decision'
 import {
   normalizeCustomWorktreeVisibilitySources,
   normalizeWorktreeVisibilitySourcePreferences
-} from '../../../shared/worktree/visibility-sources'
+} from '../../../shared/worktree/visibility/visibility-sources'
 
 export function sanitizeRepoUpstream(value: unknown): Repo['upstream'] | undefined {
   if (value === undefined) {
@@ -66,8 +69,13 @@ export function sanitizeForkSyncMode(value: unknown): Repo['forkSyncMode'] | und
   return value === 'ask' || value === 'safe-auto' || value === 'off' ? value : undefined
 }
 
+
 export function sanitizeRulesDeclaration(value: unknown): Repo['rulesDeclaration'] | undefined {
-  return typeof value === 'string' && value.trim() ? value.trim() : undefined
+  if (typeof value !== 'string') {
+    return undefined
+  }
+  const trimmed = value.trim()
+  return trimmed === '' ? undefined : trimmed
 }
 
 export function sanitizeRepoUpdatesForPersistence<
@@ -86,10 +94,32 @@ export function sanitizeRepoUpdatesForPersistence<
       | 'defaultJiraProject'
       | 'customWorktreeVisibilitySources'
       | 'worktreeVisibilitySourcePreferences'
-      | 'rulesDeclaration'
+      | 'displayName'
+      | 'hookSettings'
+      | 'worktreeBaseRef'
+      | 'kind'
+      | 'folderUpgradeGitRootPath'
+      | 'executionHostId'
+      | 'symlinkPaths'
+      | 'dictationTerms'
+      | 'issueSourcePreference'
+      | 'externalWorktreeVisibilityPromptDismissedAt'
+      | 'externalWorktreeInboxBaselinePaths'
+      | 'importedExternalWorktreePaths'
+      | 'projectGroupId'
+      | 'projectHostSetupMethod'
     >
   > & {
     ghAccount?: GhAccountBinding | null
+    rulesDeclaration?: Repo['rulesDeclaration'] | null
+    browserProfileId?: string | null
+    projectGroupOrder?: number | null
+    externalWorktreeVisibility?: Repo['externalWorktreeVisibility'] | null
+    agentWorktreeVisibility?: Repo['agentWorktreeVisibility'] | null
+    sourceControlAi?: Repo['sourceControlAi'] | null
+    workspaceCleanupPolicy?: Repo['workspaceCleanupPolicy'] | null
+    externalWorktreeDiscoverySuppressedAt?: Repo['externalWorktreeDiscoverySuppressedAt'] | null
+    hiddenAt?: Repo['hiddenAt'] | null
   }
 >(updates: T): T {
   const sanitized = { ...updates }
@@ -160,13 +190,6 @@ export function sanitizeRepoUpdatesForPersistence<
       sanitized.forkSyncMode = forkSyncMode
     }
   }
-  if ('rulesDeclaration' in sanitized && sanitized.rulesDeclaration !== undefined) {
-    if (typeof sanitized.rulesDeclaration === 'string') {
-      sanitized.rulesDeclaration = sanitized.rulesDeclaration.trim() || undefined
-    } else {
-      delete sanitized.rulesDeclaration
-    }
-  }
   if ('agentWorkspaceTrust' in sanitized) {
     const agentWorkspaceTrust = sanitizeAgentWorkspaceTrustDecision(sanitized.agentWorkspaceTrust)
     if (agentWorkspaceTrust === undefined) {
@@ -175,6 +198,21 @@ export function sanitizeRepoUpdatesForPersistence<
       sanitized.agentWorkspaceTrust = agentWorkspaceTrust
     }
   }
+  if (
+    'browserProfileId' in sanitized &&
+    sanitized.browserProfileId != null &&
+    (typeof sanitized.browserProfileId !== 'string' || !sanitized.browserProfileId.trim())
+  ) {
+    delete sanitized.browserProfileId
+  }
+  if ('rulesDeclaration' in sanitized && sanitized.rulesDeclaration !== undefined) {
+    if (typeof sanitized.rulesDeclaration === 'string') {
+      sanitized.rulesDeclaration = sanitized.rulesDeclaration.trim() || undefined
+    } else {
+      delete sanitized.rulesDeclaration
+    }
+  }
+
   // Null explicitly clears ghAccount; only malformed shapes are discarded.
   if ('ghAccount' in sanitized && sanitized.ghAccount != null) {
     const ghAccount = normalizeGhAccountBinding(sanitized.ghAccount)

@@ -3,7 +3,7 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { hashPluginTree } from '../../src/main/plugins/plugin-content-hash'
+import { hashPluginTree } from '../../src/main/plugins/artifacts/plugin-content-hash.ts'
 
 const require = createRequire(import.meta.url)
 const { hashPackagedPluginTree } = require('./desktop-distribution/runtime-verification/verify-packaged-plugin-resources.cjs')

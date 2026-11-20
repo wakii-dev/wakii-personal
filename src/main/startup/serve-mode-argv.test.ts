@@ -3,10 +3,10 @@ import {
   argvRequestsServeMode,
   findServeSubcommandIndex,
   normalizeServeModeArgv
-} from './serve-mode-argv'
-import { getServeOptions } from './serve-options'
-import { parseArgs as parseOrcadArgs } from '../orcad/orcad-command-arguments'
-import { orcadServeArgs, serveOptionArgs } from '../../shared/orcad-serve-argv'
+} from './serve-launch/serve-mode-argv'
+import { getServeOptions } from './serve-launch/serve-options'
+import { parseArgs as parseOrcadArgs } from '../orcad/serve-startup/orcad-command-arguments'
+import { orcadServeArgs, serveOptionArgs } from '../../shared/remote-runtime/serve-supervisor/orcad-serve-argv'
 
 describe('serve-mode-argv', () => {
   it('does not treat serve as a subcommand when it is an option value', () => {

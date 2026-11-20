@@ -3,7 +3,7 @@ import {
   AGENT_PROMPT_BRACKETED_PASTE_END,
   AGENT_PROMPT_BRACKETED_PASTE_START
 } from '../../../shared/agent-launch/startup/agent-prompt-injection'
-import '../../../shared/orca-dispatch-status-prompt'
+import '../../../shared/orchestration/workers/orca-dispatch-status-prompt'
 import { OrcaRuntimeService } from '../orca-runtime'
 import './runtime-test-module-registration.spec'
 import { acknowledgeAgentPromptSubmit } from '../orca-runtime-test-mocks/setup.spec'
@@ -12,7 +12,7 @@ import {
   cursorBusyScreen,
   cursorReadyScreen,
   store
-} from './orca-runtime-test-fixtures.spec'
+} from '../construction/test-context/orca-runtime-test-fixtures.spec'
 
 describe('WakiiRuntimeService', () => {
   it('resolves tui-idle from a Codex ready prompt even when stale startup lines remain', async () => {

@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
-import './bind-first-pane.test-fixture'
-import '../../../shared/constants'
+import '../terminal/layout/bind-first-pane.test-fixture'
+import '../../../shared/orca-profiles/constants'
 import './runtime-test-module-registration.spec'
 import {
   AGENT_PROMPT_BRACKETED_PASTE_END,
   AGENT_PROMPT_BRACKETED_PASTE_START,
   buildAgentPromptPasteBytes
 } from '../../../shared/agent-launch/startup/agent-prompt-injection'
-import '../../../shared/clipboard-text'
+import '../../../shared/clipboard/clipboard-text'
 import { OrcaRuntimeService } from '../orca-runtime'
 import { acknowledgeAgentPromptSubmit } from '../orca-runtime-test-mocks/setup.spec'
 import {
@@ -15,7 +15,7 @@ import {
   TERMINAL_INPUT_MAX_BYTES,
   TERMINAL_INPUT_TOO_LARGE_ERROR
 } from '../../../shared/terminal/input/terminal-input'
-import { TEST_WORKTREE_PATH, store } from './orca-runtime-test-fixtures.spec'
+import { TEST_WORKTREE_PATH, store } from '../construction/test-context/orca-runtime-test-fixtures.spec'
 
 describe('WakiiRuntimeService', () => {
   it('settles a foreground Codex prompt when launch metadata has not arrived', async () => {

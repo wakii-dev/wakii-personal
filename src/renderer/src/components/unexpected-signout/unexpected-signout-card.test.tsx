@@ -2,9 +2,9 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAppStore } from '../../store'
-import { getDefaultUIState } from '../../../../shared/constants'
-import { UnexpectedSignoutCard } from '../UnexpectedSignoutCard'
-import type { OrcaProfileAuthStatus } from '../../../../shared/orca-profiles'
+import { getDefaultUIState } from '../../../../shared/orca-profiles/constants'
+import { UnexpectedSignoutCard } from './UnexpectedSignoutCard.tsx'
+import type { OrcaProfileAuthStatus } from '../../../../shared/orca-profiles/orca-profiles'
 
 const status: OrcaProfileAuthStatus = {
   activeProfileId: 'profile-1',

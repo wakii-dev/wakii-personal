@@ -2,13 +2,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   PAIRING_LOCAL_UI_FIELDS,
   type PairingLocalUiField
-} from '../../../shared/pairing-local-ui-fields'
-import type { PersistedUIState } from '../../../shared/persisted-ui-state-types'
-import type { RuntimeRpcResponse } from '../../../shared/runtime-rpc-envelope'
+} from '../../../shared/remote-runtime/pairing/pairing-local-ui-fields'
+import type { PersistedUIState } from '../../../shared/orca-profiles/persisted-ui-state-types'
+import type { RuntimeRpcResponse } from '../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import {
   installBrowserGlobals,
   writeStoredRuntimeEnvironment
-} from './web-preload-api-test-harness'
+} from './testing/web-preload-api-test-harness'
 
 const runtimeClient = vi.hoisted(() => ({
   call: vi.fn<(method: string, params?: unknown) => Promise<RuntimeRpcResponse<unknown>>>()
@@ -25,7 +25,7 @@ vi.mock('./web-runtime-client', () => ({
 describe('web UI preload API pairing-local fields', () => {
   afterEach(async () => {
     try {
-      const { removeActiveRuntimeEnvironment } = await import('./preload-api/web-runtime-session')
+      const { removeActiveRuntimeEnvironment } = await import('./runtime/client/web-runtime-session.ts')
       removeActiveRuntimeEnvironment()
     } finally {
       runtimeClient.call.mockReset()

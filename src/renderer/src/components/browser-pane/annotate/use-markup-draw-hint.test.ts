@@ -9,7 +9,7 @@ vi.mock('@/store', () => ({
     selector({ persistedUIReady: true })
 }))
 
-import { useMarkupDrawHint } from './use-markup-draw-hint'
+import { useMarkupDrawHint } from './markup-tools/use-markup-draw-hint'
 
 describe('useMarkupDrawHint', () => {
   beforeEach(() => {

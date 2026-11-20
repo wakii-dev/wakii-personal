@@ -3,7 +3,7 @@
 // lives apart from the node-env shortcut-policy tests.
 import { describe, expect, it } from 'vitest'
 
-import { matchFloatingWorkspacePanelOwnedAction } from './floating-workspace-shortcut-policy'
+import { matchFloatingWorkspacePanelOwnedAction } from '../components/floating-terminal/shortcuts/floating-workspace-shortcut-policy'
 import { QUICK_OUTLINE_EDITOR_ATTRIBUTE } from './quick-outline-editor-target'
 
 type ShortcutInput = Partial<

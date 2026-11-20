@@ -1,6 +1,6 @@
 import type { SuperpowersSfStatus } from '../../shared/superpowers/story-rpc-contract'
-import { getStatus } from '../linear/client'
-import { getIssue } from '../linear/linear-issue-lookups'
+import { getStatus } from '../linear/accounts/linear-account-client'
+import { getIssue } from '../linear/issues/linear-issue-lookups'
 
 // Shared TTL cache for BOTH story methods — repeated polls inside the window
 // cost zero Linear reads (Alt 4-ii). Key = bracket `linear:` identifier.

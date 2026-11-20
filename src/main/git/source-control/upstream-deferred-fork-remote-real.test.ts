@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { GitPushTarget } from '../../../shared/worktree/types'
-import { getUpstreamStatus } from './upstream'
+import { getUpstreamStatus } from './upstream/upstream'
 
 // Real Git verifies missing-ref exit/stderr handling before a fork remote is materialized.
 describe('getUpstreamStatus with a deferred (not-yet-materialized) fork remote', () => {

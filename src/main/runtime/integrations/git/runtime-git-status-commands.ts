@@ -2,12 +2,13 @@ import type {
   GitHistoryOptions,
   GitHistoryResult
 } from '../../../../shared/git/history/git-history-types'
-import type { GitBlameOptions, GitBlameResult } from '../../../../shared/git-blame-types'
-import { getBlame as getGitBlame } from '../../../git/blame'
 import type { GitMutationInFlight } from '../../../../shared/git/commands/git-mutation-in-flight'
 import { isGitWorktreeMutationInFlight } from '../../../git/command-runner/git-worktree-mutation-state'
 import type { BranchSwitchTarget } from '../../../../shared/git/branch-switch-target'
-import { BranchSwitchLandedWithWarningError, switchBranchGuarded } from '../../../git/branch-switch'
+import {
+  BranchSwitchLandedWithWarningError,
+  switchBranchGuarded
+} from '../../../git/worktrees/checkout/branch-switch'
 import type {
   GitConflictOperation,
   GitStagingArea,
@@ -17,8 +18,8 @@ import type {
   RuntimeGitSwitchResult,
   RuntimeGitCheckoutResult,
   RuntimeGitLocalBranches
-} from '../../../../shared/runtime-worktree-contracts'
-import type { GitProviderStatusOptions } from '../../../providers/git-provider-status-options'
+} from '../../../../shared/worktree/catalog/runtime-worktree-contracts'
+import type { GitProviderStatusOptions } from '../../../providers/git/status-options'
 import {
   localGitOptionsForTarget,
   requireLocalRuntimeGitRoute,
@@ -27,6 +28,8 @@ import {
   type RuntimeGitTarget
 } from './runtime-git-command-target'
 import { assertRuntimeReadWslDistroRunning } from './runtime-wsl-background-read-gate'
+import type { WorktreeAtRiskLocalFiles } from '../../../../shared/worktree/removal/at-risk-local-files'
+import { readWorktreeAtRiskLocalFiles } from '../../../git/worktrees/removal/worktree-at-risk-local-files'
 
 // Followers nobody is looking at: a stopped distro must stay stopped for them (E9).
 async function resolveGatedGitTarget(
@@ -40,24 +43,6 @@ async function resolveGatedGitTarget(
 
 export class RuntimeGitStatusCommands {
   constructor(private readonly host: RuntimeGitCommandHost) {}
-
-  // Why 'interactive': blame is user-waiting (cursor/hover-triggered), tier 0 — it must
-  // preempt background status work instead of queueing behind it.
-  async getRuntimeGitBlame(
-    worktreeSelector: string,
-    options: GitBlameOptions
-  ): Promise<GitBlameResult> {
-    const target = await this.host.resolveRuntimeGitTarget(worktreeSelector)
-    const provider = requireRuntimeGitProvider(target)
-    if (provider) {
-      return provider.getBlame(target.worktree.path, options)
-    }
-    return getGitBlame(target.worktree.path, {
-      ...options,
-      ...localGitOptionsForTarget(target),
-      admissionTier: 'interactive'
-    })
-  }
 
   async getRuntimeGitStatus(
     worktreeSelector: string,
@@ -119,6 +104,19 @@ export class RuntimeGitStatusCommands {
         localGitOptionsForTarget(target)
       )
     }
+  }
+
+  async readRuntimeWorktreeAtRiskLocalFiles(
+    worktreeSelector: string,
+    signal?: AbortSignal
+  ): Promise<WorktreeAtRiskLocalFiles> {
+    const target = await resolveGatedGitTarget(this.host, worktreeSelector)
+    requireLocalRuntimeGitRoute(target)
+    return readWorktreeAtRiskLocalFiles({
+      worktreePath: target.worktree.path,
+      mainCheckoutPath: target.repo?.path ?? null,
+      gitOptions: { ...localGitOptionsForTarget(target), ...(signal ? { signal } : {}) }
+    })
   }
 
   async checkoutRuntimeGitBranch(

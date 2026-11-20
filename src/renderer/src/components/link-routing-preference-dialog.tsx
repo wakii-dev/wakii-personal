@@ -18,7 +18,7 @@ import {
   LinkRoutingPreferenceDialogContext,
   type LinkRoutingPreferenceDialogContextValue,
   type LinkRoutingPreferenceDialogOptions
-} from './link-routing-preference-dialog-context'
+} from './link-actions/link-routing-preference-dialog-context'
 
 type LinkRoutingPreferenceDialogRequest = {
   id: number

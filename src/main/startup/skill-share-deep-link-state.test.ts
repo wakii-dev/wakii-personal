@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { SkillShareDeepLinkState } from './skill-share-deep-link-state'
+import { SkillShareDeepLinkState } from './open-routing/skill-share-deep-link-state'
 
 describe('SkillShareDeepLinkState', () => {
   it('queues a startup share until the renderer consumes it once', () => {

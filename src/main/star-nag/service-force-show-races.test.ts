@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import '../../shared/constants'
+import '../../shared/orca-profiles/constants'
 import {
   createDeferred,
   createHarness,

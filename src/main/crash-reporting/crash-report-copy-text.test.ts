@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatCrashReportCopyText } from './crash-report-copy-text'
+import { formatCrashReportCopyText } from './reports/crash-report-copy-text'
 
 describe('formatCrashReportCopyText', () => {
   it('appends only sanitized report and diagnostic omission failure fields', () => {

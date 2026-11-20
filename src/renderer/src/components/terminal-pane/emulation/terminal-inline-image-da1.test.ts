@@ -10,9 +10,9 @@ describe('inline image DA1 ownership', () => {
       const { installTerminalCapabilityReplyHandlers } =
         await import('./terminal-capability-replies')
       const { attachInlineImages, detachInlineImages, terminalRendersInlineImages } =
-        await import('../../../lib/pane-manager/pane-inline-images')
+        await import('../../../lib/pane-manager/terminal-rendering/pane-inline-images.ts')
       const { primeTerminalImageAddon } =
-        await import('../../../lib/pane-manager/terminal-image-addon-loader')
+        await import('../../../lib/pane-manager/terminal-rendering/terminal-image-addon-loader.ts')
       const terminal = new Terminal({ allowProposedApi: true })
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: this fixture supplies the pane members exercised by DA1 ownership.
       const pane = {

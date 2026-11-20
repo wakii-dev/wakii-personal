@@ -5,9 +5,9 @@
 // under auto.<dotted path segments> — same pattern as
 // git-blame-locale-catalog.test.ts.
 import { describe, expect, it } from 'vitest'
-import { buildDefaultSettings } from '../../../shared/default-global-settings'
-import type { NotificationSettings } from '../../../shared/notification-settings-types'
-import type { VoiceSettings } from '../../../shared/speech-types'
+import { buildDefaultSettings } from '../../../shared/settings/default-global-settings'
+import type { NotificationSettings } from '../../../shared/notifications/notification-settings-types'
+import type { VoiceSettings } from '../../../shared/speech/speech-types'
 import { GIT_BLAME_HOVER_CARD_STRINGS_EN } from '../components/editor/git-blame-hover-card-strings'
 import { GIT_CONTEXT_MENU_STRINGS_EN } from '../components/editor/git-context-menu-strings'
 import en from './locales/en.json'

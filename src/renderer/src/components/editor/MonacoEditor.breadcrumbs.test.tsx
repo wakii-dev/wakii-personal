@@ -48,7 +48,7 @@ vi.mock('./useContextualCopySetup', () => ({
   useContextualCopySetup: () => ({ setupCopy: vi.fn(), toastNode: null })
 }))
 
-import MonacoEditor from './MonacoEditor'
+import MonacoEditor from './monaco/MonacoEditor.tsx'
 
 afterEach(() => {
   cleanup()

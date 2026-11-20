@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { act } from 'react'
-import type { BrowserPage, BrowserWorkspace } from '../../../../../shared/browser-workspace-types'
+import type { BrowserPage, BrowserWorkspace } from '../../../../../shared/browser/workspaces/browser-workspace-types'
 import type * as WebviewRegistryModule from '../host-guest/webview-registry'
 import type * as DocPreviewArtifactShareModule from './doc-preview-artifact-share'
 import { createRoot, type Root } from 'react-dom/client'

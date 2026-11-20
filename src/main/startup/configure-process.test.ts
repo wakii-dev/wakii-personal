@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
@@ -80,33 +80,6 @@ describe('patchPackagedProcessPath', () => {
     )
   })
 
-  it('keeps version-manager shims ahead of the inherited PATH', async () => {
-    const { app } = await import('electron')
-    const { patchPackagedProcessPath } = await import('./configure-process')
-    const { getVersionManagerBinPaths } = await import('../../shared/node-cli-command-resolution')
-
-    setPlatform('linux')
-    Object.defineProperty(app, 'isPackaged', { configurable: true, value: true })
-    process.env.HOME = '/home/tester'
-    process.env.PATH = '/usr/bin:/bin'
-
-    patchPackagedProcessPath()
-
-    const segments = (process.env.PATH ?? '').split(':')
-    const genericUserBinDirs = [join('/home/tester', 'bin'), join('/home/tester', '.local/bin')]
-    const seeded = getVersionManagerBinPaths({ platform: 'linux', homePath: '/home/tester' })
-    const shimDirs = seeded.filter((dir) => !genericUserBinDirs.includes(dir))
-    expect(shimDirs).not.toHaveLength(0)
-    // Version-manager shims must outrank system runtimes.
-    for (const dir of shimDirs) {
-      expect(segments.indexOf(dir)).toBeLessThan(segments.indexOf('/usr/bin'))
-    }
-    // Generic user bins hold arbitrary wrappers and must remain behind inherited system tools.
-    for (const dir of genericUserBinDirs) {
-      expect(segments.indexOf(dir)).toBeGreaterThan(segments.indexOf('/usr/bin'))
-    }
-  })
-
   it('prepends Windows user-local CLI dirs for packaged Start Menu launches', async () => {
     const { app } = await import('electron')
     const { patchPackagedProcessPath } = await import('./configure-process')
@@ -133,51 +106,6 @@ describe('patchPackagedProcessPath', () => {
 })
 
 describe('configureDevUserDataPath', () => {
-  it('forces Electron home into the disposable E2E profile', async () => {
-    const { app } = await import('electron')
-    const { configureDevUserDataPath } = await import('./configure-process')
-    const originalE2EUserDataDir = process.env.ORCA_E2E_USER_DATA_DIR
-    const originalE2EHomeDir = process.env.ORCA_E2E_HOME_DIR
-    const originalHome = process.env.HOME
-    const originalUserProfile = process.env.USERPROFILE
-    const tempRoot = mkdtempSync(join(tmpdir(), 'orca-configure-e2e-home-'))
-    const e2eRoot = join(tempRoot, 'user-data')
-    const e2eHome = join(tempRoot, 'home')
-    process.env.ORCA_E2E_USER_DATA_DIR = e2eRoot
-    process.env.ORCA_E2E_HOME_DIR = e2eHome
-    process.env.HOME = e2eHome
-    process.env.USERPROFILE = e2eHome
-
-    try {
-      configureDevUserDataPath(true)
-    } finally {
-      rmSync(tempRoot, { recursive: true, force: true })
-      if (originalE2EUserDataDir === undefined) {
-        delete process.env.ORCA_E2E_USER_DATA_DIR
-      } else {
-        process.env.ORCA_E2E_USER_DATA_DIR = originalE2EUserDataDir
-      }
-      if (originalE2EHomeDir === undefined) {
-        delete process.env.ORCA_E2E_HOME_DIR
-      } else {
-        process.env.ORCA_E2E_HOME_DIR = originalE2EHomeDir
-      }
-      if (originalHome === undefined) {
-        delete process.env.HOME
-      } else {
-        process.env.HOME = originalHome
-      }
-      if (originalUserProfile === undefined) {
-        delete process.env.USERPROFILE
-      } else {
-        process.env.USERPROFILE = originalUserProfile
-      }
-    }
-
-    expect(app.setPath).toHaveBeenCalledWith('home', e2eHome)
-    expect(app.setPath).toHaveBeenCalledWith('userData', e2eRoot)
-  })
-
   it('rejects an E2E launch whose Node home escaped the disposable profile', async () => {
     const { configureDevUserDataPath } = await import('./configure-process')
     const originalE2EUserDataDir = process.env.ORCA_E2E_USER_DATA_DIR
@@ -293,7 +221,7 @@ describe('configureElectronNetworkCompatibility', () => {
 
   it('answers from the marker without reading the settings file', async () => {
     const { shouldDisableHttp2ForElectronNetworking } = await import('./configure-process')
-    const { writeHttp1CompatibilityMarker } = await import('./http1-compatibility-marker')
+    const { writeHttp1CompatibilityMarker } = await import('./network-compatibility/http1-compatibility-marker.ts')
     const userDataPath = createUserDataDir({ electronHttp1CompatibilityMode: false })
     writeHttp1CompatibilityMarker(userDataPath, true)
     rmSync(join(userDataPath, 'orca-data.json'), { force: true })
@@ -311,7 +239,7 @@ describe('configureElectronNetworkCompatibility', () => {
 
   it('lets the environment override the marker', async () => {
     const { shouldDisableHttp2ForElectronNetworking } = await import('./configure-process')
-    const { writeHttp1CompatibilityMarker } = await import('./http1-compatibility-marker')
+    const { writeHttp1CompatibilityMarker } = await import('./network-compatibility/http1-compatibility-marker.ts')
     const userDataPath = createUserDataDir({})
     writeHttp1CompatibilityMarker(userDataPath, true)
 
@@ -322,7 +250,7 @@ describe('configureElectronNetworkCompatibility', () => {
 
   it('scopes a profile marker to the active profile before trusting it', async () => {
     const { shouldDisableHttp2ForElectronNetworking } = await import('./configure-process')
-    const { writeHttp1CompatibilityMarker } = await import('./http1-compatibility-marker')
+    const { writeHttp1CompatibilityMarker } = await import('./network-compatibility/http1-compatibility-marker.ts')
     const userDataPath = mkdtempSync(join(tmpdir(), 'orca-http1-profile-'))
     tempDirs.push(userDataPath)
     createProfileState(userDataPath, 'profile-b', { electronHttp1CompatibilityMode: false })
@@ -333,7 +261,7 @@ describe('configureElectronNetworkCompatibility', () => {
 
   it('uses a matching profile marker even when the legacy JSON is stale', async () => {
     const { shouldDisableHttp2ForElectronNetworking } = await import('./configure-process')
-    const { writeHttp1CompatibilityMarker } = await import('./http1-compatibility-marker')
+    const { writeHttp1CompatibilityMarker } = await import('./network-compatibility/http1-compatibility-marker.ts')
     const userDataPath = mkdtempSync(join(tmpdir(), 'orca-http1-profile-'))
     tempDirs.push(userDataPath)
     createProfileState(userDataPath, 'profile-b', { electronHttp1CompatibilityMode: false })

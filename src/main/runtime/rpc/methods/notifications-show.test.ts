@@ -1,7 +1,7 @@
 import { tmpdir } from 'node:os'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { NotificationSettings } from '../../../../shared/notification-settings-types'
-import { NotificationsShowParams } from '../../../../shared/rpc-contract/notifications-params'
+import type { NotificationSettings } from '../../../../shared/notifications/notification-settings-types'
+import { NotificationsShowParams } from '../../../../shared/rpc-contract/notifications/notifications-params'
 import {
   setNotificationSettingsSupplier,
   setRuntimeDesktopSurface
