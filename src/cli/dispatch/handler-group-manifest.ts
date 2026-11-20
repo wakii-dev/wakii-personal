@@ -164,7 +164,7 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
   {
     name: 'notifications',
     keys: ['notifications show'],
-    load: async () => (await import('./handlers/notifications.js')).NOTIFICATION_HANDLERS
+    load: async () => (await import('../workspaces/notifications.js')).NOTIFICATION_HANDLERS
   },
   {
     name: 'emulator',

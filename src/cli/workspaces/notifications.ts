@@ -1,5 +1,5 @@
 import type { CommandHandler } from '../dispatch/dispatch'
-import { RuntimeClientError } from '../runtime-client'
+import { RuntimeClientError } from '../runtime/connection/types'
 
 function stringFlag(flags: Map<string, string | boolean>, name: string): string | undefined {
   const value = flags.get(name)

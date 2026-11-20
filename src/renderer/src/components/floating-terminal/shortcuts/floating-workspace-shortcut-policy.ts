@@ -1,12 +1,13 @@
 import {
   keybindingMatchesAction,
-  matchKeybindingDigitIndex,
-  type KeybindingActionId,
-  type KeybindingMatchOptions,
-  type KeybindingOverrides,
-  type PhysicalModifierToken
-} from '../../../shared/keybindings'
-import { isQuickOutlineEditorTarget } from './quick-outline-editor-target'
+  matchKeybindingDigitIndex
+} from '../../../../../shared/keybindings/matching'
+import type {
+  KeybindingActionId,
+  KeybindingMatchOptions,
+  KeybindingOverrides,
+  PhysicalModifierToken
+} from '../../../../../shared/keybindings/types'
 
 // Allow synthetic double-tap inputs without key/modifier fields, but still require their event target.
 type FloatingWorkspaceShortcutEvent = Partial<
@@ -53,14 +54,9 @@ export function matchFloatingWorkspacePanelOwnedAction(
   keybindings: KeybindingOverrides | undefined,
   options: KeybindingMatchOptions
 ): FloatingWorkspacePanelOwnedAction | null {
-  const matchesAction = (actionId: FloatingWorkspacePanelOwnedAction): boolean =>
-    keybindingMatchesAction(actionId, event, platform, keybindings, options)
   return (
     FLOATING_WORKSPACE_PANEL_SHORTCUT_ACTIONS.find((actionId) =>
-      actionId === 'tab.openMarkdown' && isQuickOutlineEditorTarget(event.target)
-        ? // Why: the same chord is Monaco's built-in quick outline in a symbol-provider editor — yield it.
-          false
-        : matchesAction(actionId)
+      keybindingMatchesAction(actionId, event, platform, keybindings, options)
     ) ?? null
   )
 }
