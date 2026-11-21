@@ -174,6 +174,52 @@ describe('ensureWorkerBots', () => {
     expect(bots.list().map((bot) => bot.name)).toEqual(['weaver', 'mason'])
   })
 
+  it('opens a Chat session for each bot the seed makes', async () => {
+    const chats: string[] = []
+    const result = await ensureWorkerBots({
+      bots,
+      rosterPath,
+      home,
+      log,
+      ensureChat: async (botId) => {
+        chats.push(botId)
+      }
+    })
+
+    const byName = new Map(bots.list().map((bot) => [bot.name, bot.id]))
+    expect(chats).toEqual([byName.get('smith'), byName.get('weaver'), byName.get('mason')])
+    expect(result.created).toEqual(['smith', 'weaver', 'mason'])
+  })
+
+  it('does not reopen the Chat of a bot that already holds one', async () => {
+    const existing: Bot = await bots.create({ name: 'Smith', avatar: 'B1', seed: { purpose: 'x' } })
+    await bots.setChatSession(existing.id, 'sess-existing')
+    const chats: string[] = []
+    const ensureChat = vi.fn(async (botId: string) => {
+      chats.push(botId)
+    })
+
+    await ensureWorkerBots({ bots, rosterPath, home, log, ensureChat })
+
+    expect(chats).not.toContain(existing.id)
+    const byName = new Map(bots.list().map((bot) => [bot.name, bot.id]))
+    expect(chats).toEqual([byName.get('weaver'), byName.get('mason')])
+  })
+
+  it('keeps seeding and warns when opening a Chat fails', async () => {
+    const ensureChat = vi.fn(async (botId: string) => {
+      if (botId === bots.list().find((bot) => bot.name === 'smith')?.id) {
+        throw new Error('chat_refused')
+      }
+    })
+
+    const result = await ensureWorkerBots({ bots, rosterPath, home, log, ensureChat })
+
+    expect(result.created).toEqual(['smith', 'weaver', 'mason'])
+    expect(log).toHaveBeenCalledWith('[worker-bots] smith: could not open chat — chat_refused')
+    expect(bots.list().map((bot) => bot.name)).toEqual(['smith', 'weaver', 'mason'])
+  })
+
   it('seeds nothing, without throwing, while the roster mirror is missing or unreadable', async () => {
     for (const content of [null, '{ not json']) {
       if (content === null) {

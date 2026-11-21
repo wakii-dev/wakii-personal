@@ -56,6 +56,7 @@ import { WslUsageReporter } from '../telemetry/wsl-usage-reporter'
 import { ALL_RPC_METHODS } from '../runtime/rpc/methods/rpc-method-registry'
 import { startClaudeCodeThemeSync } from '../claude/theme-sync/claude-code-theme-sync-schedule'
 import { startWorkspaceCleanupRunner } from '../workspaces/cleanup/workspace-cleanup-runner-startup'
+import { runtimeBotChats } from '../bots/bot-chat-session'
 import { ensureWorkerBots } from '../bots/seed-worker-bots'
 
 // Headless serve has no first window; timer fallback must still sweep trash.
@@ -131,7 +132,12 @@ export async function initializeReadyRuntimeServices(): Promise<void> {
     void ensureWorkerBots({
       bots: runtime.bots,
       rosterPath: join(claudeHome, 'chat', 'roster.json'),
-      home: dirname(claudeHome)
+      home: dirname(claudeHome),
+      // The worker bot's Chat exists the moment the bot does; a failure here never kills the app.
+      ensureChat: async (botId) => {
+        const sessionId = await runtimeBotChats(runtime).ensure(botId)
+        console.log(`[worker-bots] chat session ready: ${sessionId}`)
+      }
     }).catch((error) => {
       console.warn('[worker-bots] Failed to seed the roster’s workers:', error)
     })

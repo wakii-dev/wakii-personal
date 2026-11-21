@@ -64,7 +64,8 @@ function advanceSeenAt(room: string, at: number): void {
 
 // Claim nấu (instance giữ claim chết mà không thả) → xoá + skip tick này,
 // tick kế instance sống nhận. Heartbeat: tick 2s, claim refresh mỗi route.
-const CLAIM_STALE_MS = 10 * 60 * 1000
+// 2 phút = 60 tick 2s — dự an toàn, room tự phục vụ nhanh khi instance chết giữ claim.
+const CLAIM_STALE_MS = 2 * 60 * 1000
 
 /** Claim per room: INSERT OR IGNORE — absent thì nhận; value có hint của mình →
  *  đã là claim mình. Claim nấu (ts cũ quá CLAIM_STALE_MS) hoặc claimed mất →

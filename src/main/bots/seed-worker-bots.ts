@@ -21,6 +21,8 @@ export type WorkerBotSeedDeps = {
   home: string
   /** One line per worker. */
   log?: (line: string) => void
+  /** Opens the bot's Chat session (create-or-get); a failure warns and never fails the seed. */
+  ensureChat?: (botId: string) => Promise<void>
 }
 
 export type WorkerBotSeedResult = {
@@ -103,6 +105,19 @@ export async function ensureWorkerBots(deps: WorkerBotSeedDeps): Promise<WorkerB
   }
   // By lower-cased name, as the bot-create rule refuses a name in any case.
   const held = new Set(deps.bots.list().map((bot) => bot.name.trim().toLowerCase()))
+  // A Chat the @mention hand-off can reach: a worker bot without one is opened here, create-or-get.
+  const openChat = async (botId: string, name: string): Promise<void> => {
+    if (!deps.ensureChat) {
+      return
+    }
+    try {
+      await deps.ensureChat(botId)
+    } catch (error) {
+      log(
+        `[worker-bots] ${name}: could not open chat — ${error instanceof Error ? error.message : String(error)}`
+      )
+    }
+  }
   const workers = rosterWorkers(roster)
   for (const [index, worker] of workers.entries()) {
     const agent = roster.teamChat?.agents?.[worker.name]
@@ -111,6 +126,12 @@ export async function ensureWorkerBots(deps: WorkerBotSeedDeps): Promise<WorkerB
     if (held.has(worker.name.toLowerCase())) {
       result.skipped.push(worker.name)
       log(`[worker-bots] ${worker.name}: already exists, skipped`)
+      const bot = deps.bots
+        .list()
+        .find((entry) => entry.name.trim().toLowerCase() === worker.name.toLowerCase())
+      if (bot && !bot.chatSessionId) {
+        await openChat(bot.id, worker.name)
+      }
       continue
     }
     try {
@@ -131,6 +152,7 @@ export async function ensureWorkerBots(deps: WorkerBotSeedDeps): Promise<WorkerB
       held.add(worker.name.toLowerCase())
       result.created.push(worker.name)
       log(`[worker-bots] ${worker.name}: seeded bot ${bot.id}`)
+      await openChat(bot.id, worker.name)
     } catch (error) {
       // One worker's failure (a name another instance took meanwhile) keeps the others seeding.
       log(

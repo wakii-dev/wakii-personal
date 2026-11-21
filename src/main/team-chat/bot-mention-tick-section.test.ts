@@ -205,6 +205,26 @@ describe('C SF-5 — claim per room: instance thứ 2 không route, không ghi',
     expect(readKv(seenKey(ROOM))).toBeNull()
   })
 
+  it('claim nấu quá hạn (ts cũ 3 phút) → kv bị xoá nhả room, không handoff', async () => {
+    await seedRooms([{ id: ROOM }])
+    seedSeat(ROOM, 'Scout')
+    const tsBaPhutTruoc = Date.now() - 3 * 60 * 1000
+    withTeamDbVal((db: TeamDb) => {
+      setTeamKv(db, claimKey(ROOM), `${tsBaPhutTruoc} instance-chet`)
+      return true
+    }, null)
+    let calls = 0
+    const section = createBotMentionTickSection(
+      depsWith([{ seatId: SEAT_ID, botId: BOT_ID, name: 'Scout' }], async () => {
+        calls += 1
+      })
+    )
+    await section.maybeTick([ownerLine(Date.now(), ROOM, '@Scout dò repo')], log)
+    // Self-heal: instance chết giữ claim chỉ chốt room tối đa 2 phút.
+    expect(readKv(claimKey(ROOM))).toBeNull()
+    expect(calls).toBe(0)
+  })
+
   it('instance giữ claim: claim kv trống lần đầu được nhận, route bình thường', async () => {
     await seedRooms([{ id: ROOM }])
     seedSeat(ROOM, 'Scout')
