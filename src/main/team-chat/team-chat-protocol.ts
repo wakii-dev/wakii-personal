@@ -25,9 +25,20 @@ export type TeamChatStorageResponse = {
 /** Worker → main (unsolicited): the tail slot changed this tick. */
 export type TeamChatTailChangedEvent = { kind: 'tail-changed' }
 
+// Feature C SF-2 — worker tick phát hiện @bot → hand-off sang main process
+// (runtime bots chỉ sống main; worker KHÔNG import runtime — design §2.4).
+// Type-only import từ impl module (Electron-free chuẩn worker graph).
+import type { BotMentionHandoffInput } from './bot-mention-tick-section'
+
+export type TeamChatBotMentionHandoffEvent = {
+  kind: 'bot-mention-handoff'
+  input: BotMentionHandoffInput
+}
+
 export type TeamChatWorkerOutboundMessage =
   | TeamChatStorageRequest
   | TeamChatTailChangedEvent
+  | TeamChatBotMentionHandoffEvent
 
 /** Injectable storage bridge so the tick is testable without a real thread. */
 export type TeamChatStorageBridge = {

@@ -4,10 +4,20 @@
 // claim keys shared with the plugin host prevent double-spawn during the
 // transition window (plugin tick tự gate các consumer khi builtin ON).
 // Extracted from register-core-handlers.ts to stay under the max-lines lint.
+import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { registerTeamChatHandlers, broadcastTeamChatTailChanged } from '../team-chat'
 import { startTeamChatBuiltinHost } from '../../team-chat/team-chat-worker-host'
+import { createTeamChatBotMentionHost } from '../team-chat-bot-mention-host'
 
-export function registerTeamChatBuiltin(getUserDataPath: () => string): void {
+export function registerTeamChatBuiltin(
+  getUserDataPath: () => string,
+  // Feature C SF-2 — runtime cho hand-off @bot (undefined = handoff no-op).
+  runtime?: OrcaRuntimeService
+): void {
   registerTeamChatHandlers({ userDataPath: getUserDataPath() })
-  startTeamChatBuiltinHost(getUserDataPath(), () => broadcastTeamChatTailChanged())
+  startTeamChatBuiltinHost(
+    getUserDataPath(),
+    () => broadcastTeamChatTailChanged(),
+    runtime ? createTeamChatBotMentionHost(runtime) : undefined
+  )
 }

@@ -215,7 +215,7 @@ export async function registerCoreHandlers(
     registerEmulatorScrcpyKeyboardHandler()
     registerWorkspaceSpaceHandlers(store)
     registerWorkspacePortHandlers(store)
-    registerTeamChatBuiltin(() => app.getPath('userData'))
+    registerTeamChatBuiltin(() => app.getPath('userData'), runtime)
     registerLinkPreviewHandlers()
     registerLocalhostWorktreeLabelHandlers(store)
     registerFilesystemHandlers(store, commitMessageAgentEnv)

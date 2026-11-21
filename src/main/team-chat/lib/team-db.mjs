@@ -215,6 +215,18 @@ let dbLastError = { msg: '', at: 0 }
 export function setTeamDbLogger(fn) {
   dbLogger = typeof fn === 'function' ? fn : null
 }
+
+// Feature C test-only (khai ④ DONE 21/11): suite C giả định DB fresh per test
+// (assert absence trên key dùng chung — dedupe req-1, seat map miss). Reset
+// singleton để test kế mở tmp ORCA_APP_DATA mới; prod KHÔNG gọi.
+export function resetTeamDbForTest() {
+  try {
+    dbSingleton?.close()
+  } catch {
+    // connection đã chết — bỏ qua, goal là bỏ tham chiếu
+  }
+  dbSingleton = null
+}
 function dbLogFail(where, e) {
   const msg = (e && (e.message || e)) || 'unknown'
   // HOI-59 debug: chỉ message không đủ định vị fn nào nổ — kèm 3 frame stack đầu.

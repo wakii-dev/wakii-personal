@@ -21,6 +21,8 @@ import { unwrapStoredValue } from './team-chat-worker-autonomy-shared'
 import { consumeRoomCmd } from './team-chat-worker-room-cmd'
 import { maybeSnoozePush } from './team-chat-worker-snooze-section' // HOI-71 snooze push
 import { maybeDigest } from './team-chat-worker-digest-section' // HOI-63 daily digest
+import { seatMemoryTick } from './seat-memory-tick-section' // Feature B SF-4
+import { botMentionTick } from './bot-mention-prod' // Feature C SF-2 mention router
 import { consumeSearchSection } from './team-chat-worker-search-section' // HOI-64 search + filter
 import { restoreCaptainSeenAt, routeOwnerMessages } from './team-chat-worker-router'
 import { buildRoomsList } from './team-chat-worker-rooms'
@@ -46,6 +48,8 @@ export type TeamChatTickState = {
   lastSnoozePushAt: number
   // HOI-63 — mốc throttle scan digest (15').
   lastDigestAt: number
+  // Feature B SF-4 — mốc throttle seat memory (queue + tidy, 7').
+  lastSeatMemoryAt: number
   lastInsert: { room: string; from: string; text: string; at: number } | null
   lastTailSig: string
   lastTailLen: number
@@ -65,6 +69,7 @@ export function createTeamChatTickState(): TeamChatTickState {
     lastRoomCmdAt: 0,
     lastSnoozePushAt: 0,
     lastDigestAt: 0,
+    lastSeatMemoryAt: 0,
     lastInsert: null,
     lastTailSig: '',
     lastTailLen: 0,
@@ -238,6 +243,8 @@ export async function runTeamChatTick(
   // HOI-71 snooze push (plugin tick chết từ SF-3) — throttle 60s trong section.
   await maybeSnoozePush(state, tickLog).catch(() => {})
   await maybeDigest(state, tickLog).catch(() => {}) // HOI-63 digest, throttle 15'
+  // Feature B SF-4 — seat memory: kv queue (done --lesson) + tidy mark, throttle 7'.
+  await seatMemoryTick.maybeTick(state, tickLog).catch(() => {})
   try {
     await consumePageReq(bridge, state)
   } catch {
@@ -280,7 +287,11 @@ export async function runTeamChatTick(
   // chạy khi builtin flip SF-3 (port main.mjs:1899-1941).
   try {
     restoreCaptainSeenAt(state)
-    await routeOwnerMessages(readTailFromDb(), state)
+    const tail = readTailFromDb()
+    await routeOwnerMessages(tail, state)
+    // Feature C SF-2 — mention router: @bot trong tail → hand-off qua seam
+    // host-side (bot-mention-prod), claim per room chặn instance thứ 2.
+    await botMentionTick.maybeTick(tail, tickLog)
   } catch {
     // swallow — chat là best-effort
   }
