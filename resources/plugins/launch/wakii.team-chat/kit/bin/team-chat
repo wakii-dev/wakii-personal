@@ -643,8 +643,10 @@ $SHOT_}" --role worker ${TPL_PASS[@]+"${TPL_PASS[@]}"} ;;
          send_msg "[REVIEW] $SCOPE_R — ① Đã kiểm: $CHK_ ② Phát hiện: $FND_ ③ Phán quyết: $VERDICT_" --role worker ${TPL_PASS[@]+"${TPL_PASS[@]}"} ;;
   done)  # team-chat done "<task>" --did .. --test .. --evidence ..
          #   [--deviations "lệch spec"] [--open "chưa xong"] [--next "cho worker kế"]
+         #   [--lesson "<1 dòng bài học>"]  # Feature B SF-2: đẩy kv queue trí nhớ ghế
+         #   [--ticket "<id>"]  # provenance ticket cho --lesson
          # → DONE hand-back 6 mục: ①②③ bắt buộc, ④⑤⑥ optional (hand-back mate).
-         TID=""; DID=""; TST=""; EVD=""; DEV=""; OPN=""; NXT=""; TPL_PASS=(); IMG_PASS=()
+         TID=""; DID=""; TST=""; EVD=""; DEV=""; OPN=""; NXT=""; LESSON=""; TKT=""; TPL_PASS=(); IMG_PASS=()
          TID="$1"; shift
          while [ $# -gt 0 ]; do case "$1" in
            --did) DID="$2"; shift 2 ;;
@@ -653,6 +655,8 @@ $SHOT_}" --role worker ${TPL_PASS[@]+"${TPL_PASS[@]}"} ;;
            --deviations) DEV="$2"; shift 2 ;;
            --open) OPN="$2"; shift 2 ;;
            --next) NXT="$2"; shift 2 ;;
+           --lesson) LESSON="$2"; shift 2 ;;
+           --ticket) TKT="$2"; shift 2 ;;
            --image) IMG_PASS+=("$2"); shift 2 ;;
            *) TPL_PASS+=("$1"); shift ;;
          esac; done
@@ -690,6 +694,36 @@ if room and db.execute("SELECT COUNT(*) FROM ledger WHERE room = ?", (room,)).fe
     db.execute("INSERT INTO ledger (room, pane, session, kind, payload, ts) VALUES (?, ?, '', 'end', ?, ?)",
                (room, pane, json.dumps({"endedAt": int(time.time() * 1000)}), int(time.time() * 1000)))
     db.commit()
+PY
+         fi
+         # Feature B SF-2 — --lesson: bài học vào kv queue team.chat.memory.queue.<seat>
+         # (seat = name ghế của pane); host main process claim room consume ghi MEMORY.md.
+         # FIX-2 P2-2 (warden): không nuốt lỗi im lặng — python in stderr; LESSON
+         # thiếu ORCA_AGENT_PANE → cảnh báo rõ thay vì rơi im lặng.
+         if [ -n "$LESSON" ] && [ -z "${ORCA_AGENT_PANE:-}" ]; then
+           echo "team-chat done: --lesson bị bỏ qua — thiếu ORCA_AGENT_PANE (không biết seat)" >&2
+         fi
+         if [ -n "$LESSON" ] && [ -n "${ORCA_AGENT_PANE:-}" ]; then
+           python3 - "$DB" "${ORCA_AGENT_PANE}" "$LESSON" "$TKT" <<'PY'
+import json, sqlite3, sys, time
+db_path, pane, lesson, ticket_id = sys.argv[1:5]
+try: db = sqlite3.connect(db_path, timeout=5)
+except Exception as exc:
+    print(f"team-chat done: --lesson fail: {exc}", file=sys.stderr); raise SystemExit(1)
+row = db.execute("SELECT room, name FROM workers WHERE pane = ?", (pane,)).fetchone()
+if not row: raise SystemExit
+room, seat = row[0] or "", row[1] or ""
+if not room or not seat: raise SystemExit
+entry = {"lesson": lesson, "room": room, "at": int(time.time() * 1000)}
+if ticket_id: entry["ticketId"] = ticket_id
+key = "team.chat.memory.queue." + seat
+r = db.execute("SELECT value FROM kv WHERE key = ?", (key,)).fetchone()
+try: queue = json.loads(r[0]) if r else []
+except Exception: queue = []
+if not isinstance(queue, list): queue = []
+queue.append(entry)
+db.execute("INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (?, ?, ?)", (key, json.dumps(queue), int(time.time() * 1000)))
+db.commit()
 PY
          fi
          ;;
