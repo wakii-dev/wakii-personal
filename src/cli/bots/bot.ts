@@ -67,6 +67,21 @@ export async function findBot(
 }
 
 export const BOT_HANDLERS: Record<string, CommandHandler> = {
+  'bot delete': async ({ flags, client, json }) => {
+    const selector = getOptionalStringFlag(flags, 'bot')
+    if (!selector) {
+      throw new RuntimeClientError('invalid_argument', 'Missing --bot')
+    }
+    const bot = await findBot(client, selector)
+    const keepHome = flags.has('keep-home')
+    const result = await callBots<{ deleted: boolean }>(client, 'bots.delete', {
+      botId: bot.id,
+      ...(keepHome ? {} : { deleteFolder: true })
+    })
+    printResult(result, json, () =>
+      keepHome ? `Deleted ${bot.name} (home folder kept)` : `Deleted ${bot.name} (+ home folder)`
+    )
+  },
   'bot new-chat': async ({ flags, client, json }) => {
     const selector = getOptionalStringFlag(flags, 'bot')
     const botId = selector ? (await findBot(client, selector)).id : undefined

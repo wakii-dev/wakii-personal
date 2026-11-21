@@ -121,13 +121,23 @@ describe('bot folder names', () => {
     expect(folder).toBe('a'.repeat(39))
   })
 
-  it.each(['Orca', 'orca-dev'])('keeps the %s profile on ~/.orca/bots', (profile) => {
+  it('keeps the Orca profile on ~/.orca/bots', () => {
     const appData = join('home', 'me', 'Library', 'Application Support')
     const home = join('home', 'me')
-    expect(botsRootFolder({ userData: join(appData, profile), appData, home })).toBe(
+    expect(botsRootFolder({ userData: join(appData, 'Orca'), appData, home })).toBe(
       join('home', 'me', '.orca', 'bots')
     )
   })
+
+  it.each(['orca-dev', 'Orca-isolated'])(
+    'keeps the %s dev profile out of ~/.orca/bots',
+    (profile) => {
+      const appData = join('home', 'me', 'Library', 'Application Support')
+      const home = join('home', 'me')
+      const userData = join(appData, profile)
+      expect(botsRootFolder({ userData, appData, home })).toBe(join(userData, 'bots'))
+    }
+  )
 
   it.each([
     ['orcad under XDG_DATA_HOME', join('home', 'me', '.local', 'share', 'Orca')],

@@ -89,15 +89,14 @@ export type BotsRootPaths = {
 const MACHINE_DATA_ROOT = /^\.orca-[a-f0-9]{8}$/u
 
 /** The hidden Bots project group's folder: `~/.orca/bots` for every profile a real setup runs on
- *  (desktop, shared dev, orcad's defaults, shared-home servers), `<userData>/bots` for any other
- *  data folder, so isolated runs never write into the real setup. */
+ *  (desktop, orcad's defaults, shared-home servers), `<userData>/bots` for any other data folder,
+ *  so dev and isolated runs never write into the real setup. */
 export function botsRootFolder(paths: BotsRootPaths = currentBotsRootPaths()): string {
   // Case-folded: app.setName can recase a default profile's path on case-insensitive disks.
   const comparable = (path: string) => normalizeRuntimePathForComparison(path).toLowerCase()
   const userData = comparable(paths.userData)
   const standardProfiles = [
     join(paths.appData, 'orca'),
-    join(paths.appData, 'orca-dev'),
     join(paths.home, '.orca'),
     ...(paths.xdgDataHome ? [join(paths.xdgDataHome, 'Orca')] : [])
   ].map(comparable)

@@ -31,3 +31,64 @@ describe('orca bot new-chat', () => {
     expect(call.mock.calls).toEqual([['bots.chat.reset', { callerSessionId: 'home-1' }]])
   })
 })
+
+describe('orca bot delete', () => {
+  function clientCapturingBotsDelete() {
+    const call = vi.fn(async (method: string) => ({
+      id: 'r',
+      ok: true as const,
+      result:
+        method === 'bots.list'
+          ? { bots: [{ id: 'bot-1', name: 'Forge', agent: 'claude', paused: false }] }
+          : { deleted: true },
+      _meta: { runtimeId: 'rt' }
+    }))
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handler reads only client.call.
+    return { call, client: { call } as unknown as RuntimeClient }
+  }
+
+  it('deletes the bot named by --bot, home folder included by default', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    const { call, client } = clientCapturingBotsDelete()
+
+    await BOT_HANDLERS['bot delete']!({
+      flags: new Map([['bot', 'Forge']]),
+      client,
+      cwd: '/',
+      json: false
+    })
+
+    expect(call.mock.calls.filter(([method]) => method === 'bots.delete')).toEqual([
+      ['bots.delete', { botId: 'bot-1', deleteFolder: true }]
+    ])
+  })
+
+  it('keeps the home folder with --keep-home', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    const { call, client } = clientCapturingBotsDelete()
+
+    await BOT_HANDLERS['bot delete']!({
+      flags: new Map([
+        ['bot', 'forge'],
+        ['keep-home', true]
+      ]),
+      client,
+      cwd: '/',
+      json: false
+    })
+
+    expect(call.mock.calls.filter(([method]) => method === 'bots.delete')).toEqual([
+      ['bots.delete', { botId: 'bot-1' }]
+    ])
+  })
+
+  it('refuses without --bot', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    const { call, client } = clientCapturingBotsDelete()
+
+    await expect(
+      BOT_HANDLERS['bot delete']!({ flags: new Map(), client, cwd: '/', json: false })
+    ).rejects.toThrow('Missing --bot')
+    expect(call.mock.calls).toEqual([])
+  })
+})

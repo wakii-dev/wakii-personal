@@ -32,6 +32,16 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
     ]
   },
   {
+    path: ['bot', 'delete'],
+    summary: 'Delete a bot on this computer, its chats and (unless --keep-home) its home folder',
+    usage: 'orca bot delete --bot <name|id> [--keep-home] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'bot', 'keep-home'],
+    notes: [
+      ...BOT_NOTES,
+      '--bot takes a name (any case) or id, as `orca bot list` shows them. The home folder holds SOUL.md and memory; keep it only to re-create the bot with its soul intact.'
+    ]
+  },
+  {
     path: ['bot', 'list'],
     summary: 'List the bots on this computer, what each is for, and the address that reaches it',
     usage: 'orca bot list [--json]',
