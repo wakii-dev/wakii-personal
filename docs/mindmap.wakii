@@ -15,13 +15,13 @@
       "id": "b1",
       "kind": "sf",
       "title": "B SF-1 — Worker home per ghế: SOUL.md seed + nạp vào brief khi spawn",
-      "state": "pending"
+      "state": "in-progress"
     },
     {
       "id": "b2",
       "kind": "sf",
       "title": "B SF-2 — DONE hook ghi MEMORY qua IPC host-side + history",
-      "state": "pending"
+      "state": "in-progress"
     },
     {
       "id": "b3",
