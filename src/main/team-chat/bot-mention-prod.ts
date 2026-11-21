@@ -16,6 +16,10 @@ import {
 type Emit = ((input: BotMentionHandoffInput) => void) | null
 let emit: Emit = null
 
+// Debug log seats (chỉ log, không đổi logic): size names index lần build gần nhất —
+// maybeTick đọc qua dep namesIndexSize (botSeats luôn chạy trước log trong tick).
+let lastNamesIndexSize = 0
+
 /** worker-entry cài lúc boot; host main nhận qua parentPort. */
 export function setBotMentionHandoffEmit(fn: Emit): void {
   emit = fn
@@ -58,11 +62,17 @@ export const botMentionTick = createBotMentionTickSection({
   claimed: isSeatMemoryClaimed,
   botSeats: (room): BotMentionSeat[] => {
     const names = botNamesIndex()
+    lastNamesIndexSize = names.size
+    const rows = listBotSeats(room)
+    console.log(
+      `[bot-mention-debug] listBotSeats=${rows.length} namesIndex=${names.size} roots=ORCA_APP_DATA/bots + ~/.orca/bots`
+    )
     // Bot không còn trong Bots (đã xoá) → ghế bỏ cũng không route (tên thiếu).
-    return listBotSeats(room)
+    return rows
       .filter((seat) => names.has(seat.botId))
       .map((seat) => ({ ...seat, name: names.get(seat.botId) as string }))
   },
+  namesIndexSize: () => lastNamesIndexSize,
   handoff: (input) => {
     if (emit) {
       emit(input)

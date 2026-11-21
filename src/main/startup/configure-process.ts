@@ -254,6 +254,12 @@ export function configureOrcaUserDataPathEnv(): void {
   }
   // Canonicalize stale inherited profile overrides before CLI modules derive runtime-home paths.
   process.env.ORCA_USER_DATA_PATH = userDataPath
+  // Team-db resolve qua ORCA_APP_DATA — thiếu env ở dev thì rớt default prod DB
+  // (claude-root.mjs resolveDbPath), split-brain với worker host (truyền tường
+  // minh qua team-chat-worker-host.ts). Prod no-op: userData trùng default.
+  if (!process.env.ORCA_APP_DATA) {
+    process.env.ORCA_APP_DATA = userDataPath
+  }
   // An Orca launched from another Orca terminal must own its CLI children.
   stampRuntimeSourceEnv(process.env, null)
 }

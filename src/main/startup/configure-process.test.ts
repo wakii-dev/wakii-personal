@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
@@ -179,6 +179,41 @@ describe('configureWakiiUserDataPathEnv', () => {
 
     expect(inherited).toEqual([undefined, undefined])
   })
+
+  it('seeds ORCA_APP_DATA from Electron userData when unset and keeps an explicit override', async () => {
+    const { app } = await import('electron')
+    const { configureOrcaUserDataPathEnv } = await import('./configure-process')
+    app.setPath('userData', '/tmp/current-orca-user-data')
+
+    const savedAppData = process.env.ORCA_APP_DATA
+    delete process.env.ORCA_APP_DATA
+    let seeded: string | undefined
+    try {
+      configureOrcaUserDataPathEnv()
+      seeded = process.env.ORCA_APP_DATA
+    } finally {
+      if (savedAppData === undefined) {
+        delete process.env.ORCA_APP_DATA
+      } else {
+        process.env.ORCA_APP_DATA = savedAppData
+      }
+    }
+    expect(seeded).toBe('/tmp/current-orca-user-data')
+
+    process.env.ORCA_APP_DATA = '/tmp/explicit-team-data'
+    let kept: string | undefined
+    try {
+      configureOrcaUserDataPathEnv()
+      kept = process.env.ORCA_APP_DATA
+    } finally {
+      if (savedAppData === undefined) {
+        delete process.env.ORCA_APP_DATA
+      } else {
+        process.env.ORCA_APP_DATA = savedAppData
+      }
+    }
+    expect(kept).toBe('/tmp/explicit-team-data')
+  })
 })
 
 describe('configureElectronNetworkCompatibility', () => {
@@ -221,7 +256,8 @@ describe('configureElectronNetworkCompatibility', () => {
 
   it('answers from the marker without reading the settings file', async () => {
     const { shouldDisableHttp2ForElectronNetworking } = await import('./configure-process')
-    const { writeHttp1CompatibilityMarker } = await import('./network-compatibility/http1-compatibility-marker.ts')
+    const { writeHttp1CompatibilityMarker } =
+      await import('./network-compatibility/http1-compatibility-marker.ts')
     const userDataPath = createUserDataDir({ electronHttp1CompatibilityMode: false })
     writeHttp1CompatibilityMarker(userDataPath, true)
     rmSync(join(userDataPath, 'orca-data.json'), { force: true })
@@ -239,7 +275,8 @@ describe('configureElectronNetworkCompatibility', () => {
 
   it('lets the environment override the marker', async () => {
     const { shouldDisableHttp2ForElectronNetworking } = await import('./configure-process')
-    const { writeHttp1CompatibilityMarker } = await import('./network-compatibility/http1-compatibility-marker.ts')
+    const { writeHttp1CompatibilityMarker } =
+      await import('./network-compatibility/http1-compatibility-marker.ts')
     const userDataPath = createUserDataDir({})
     writeHttp1CompatibilityMarker(userDataPath, true)
 
@@ -250,7 +287,8 @@ describe('configureElectronNetworkCompatibility', () => {
 
   it('scopes a profile marker to the active profile before trusting it', async () => {
     const { shouldDisableHttp2ForElectronNetworking } = await import('./configure-process')
-    const { writeHttp1CompatibilityMarker } = await import('./network-compatibility/http1-compatibility-marker.ts')
+    const { writeHttp1CompatibilityMarker } =
+      await import('./network-compatibility/http1-compatibility-marker.ts')
     const userDataPath = mkdtempSync(join(tmpdir(), 'orca-http1-profile-'))
     tempDirs.push(userDataPath)
     createProfileState(userDataPath, 'profile-b', { electronHttp1CompatibilityMode: false })
@@ -261,7 +299,8 @@ describe('configureElectronNetworkCompatibility', () => {
 
   it('uses a matching profile marker even when the legacy JSON is stale', async () => {
     const { shouldDisableHttp2ForElectronNetworking } = await import('./configure-process')
-    const { writeHttp1CompatibilityMarker } = await import('./network-compatibility/http1-compatibility-marker.ts')
+    const { writeHttp1CompatibilityMarker } =
+      await import('./network-compatibility/http1-compatibility-marker.ts')
     const userDataPath = mkdtempSync(join(tmpdir(), 'orca-http1-profile-'))
     tempDirs.push(userDataPath)
     createProfileState(userDataPath, 'profile-b', { electronHttp1CompatibilityMode: false })

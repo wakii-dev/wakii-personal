@@ -28,6 +28,7 @@ export type BotMentionSeat = { seatId: string; botId: string; name: string }
 export type BotMentionTickDeps = {
   claimed: () => boolean
   botSeats: (room: string) => BotMentionSeat[]
+  namesIndexSize?: () => number
   handoff: (input: BotMentionHandoffInput) => Promise<void>
 }
 
@@ -143,6 +144,20 @@ export function createBotMentionTickSection(deps: BotMentionTickDeps): {
         continue // 0 handoff, 0 advance marker
       }
       const seats = deps.botSeats(room)
+      // Debug log seats (chỉ log, không đổi logic): thấy seats rỗng hay có khi tick có mention candidate.
+      if (
+        parsed.some(
+          (line) =>
+            line.channel === room &&
+            line.role !== 'bot' &&
+            line.role !== 'system' &&
+            line.text.includes('@')
+        )
+      ) {
+        log(
+          `[bot-mention-debug] room=${room} seats=${JSON.stringify(seats)} namesIndex=${deps.namesIndexSize?.() ?? 0} tailLines=${parsed.length}`
+        )
+      }
       if (seats.length === 0) {
         // Không ghế bot vẫn advance marker — tin cũ không route lặp khi ghế vào sau.
         advanceSeenAt(room, Math.max(...parsed.filter((l) => l.channel === room).map((l) => l.at)))
@@ -175,6 +190,9 @@ export function createBotMentionTickSection(deps: BotMentionTickDeps): {
           for (const seat of seats) {
             if (mention.ids.includes(seat.botId) && !routed.has(seat.botId)) {
               routed.add(seat.botId)
+              log(
+                `[bot-mention-debug] emit handoff seat=${seat.name} room=${room} from=${line.from}`
+              )
               await deps
                 .handoff({
                   room,

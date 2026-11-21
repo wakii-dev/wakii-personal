@@ -77,12 +77,16 @@ export class TeamChatWorkerHost {
         return
       }
       if (message.kind === 'bot-mention-handoff') {
+        console.log(
+          `[bot-mention-debug] main host nhận handoff seat=${(message.input as { botName?: string })?.botName ?? '?'}`
+        )
         const handler = this.options.onBotMentionHandoff
         if (!handler) {
           // Không nuốt im lặng — thiếu wire phải thấy trong log.
           console.log(
             '[team-chat-builtin] bot-mention-handoff nhận nhưng onBotMentionHandoff chưa wire — bỏ qua'
           )
+          console.log('[bot-mention-debug] HANDLER UNDEFINED')
           return
         }
         void handler(message.input).catch((error: unknown) => {

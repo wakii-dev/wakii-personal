@@ -36,15 +36,23 @@ export function createBotMentionHandoffHost(deps: BotMentionHandoffHostDeps): {
     handleBotMentionHandoff: async (input: HandoffInput): Promise<void> => {
       // Ghế đã gỡ (kv map miss) → no-op im: 0 sendTurn, 0 ACK.
       const mappedBotId = getBotSeatBotId(input.room, input.seatId)
+      console.log(
+        `[bot-mention-debug] main handler bắt đầu mapHit=${mappedBotId === input.botId} bot=${deps.getBot(input.botId)?.name ?? 'null'} chatSessionId=${deps.getBot(input.botId)?.chatSessionId || 'rỗng'}`
+      )
       if (mappedBotId !== input.botId) {
+        console.log(
+          `[bot-mention-debug] return sớm: map miss mapped=${mappedBotId} expect=${input.botId}`
+        )
         return
       }
       const bot = deps.getBot(input.botId)
       if (!bot) {
+        console.log(`[bot-mention-debug] return sớm: bot null botId=${input.botId}`)
         return
       }
       if (!bot.chatSessionId) {
         // Tick KHÔNG tự tạo Chat session (trade-off §7.3) — báo và dừng.
+        console.log(`[bot-mention-debug] return sớm: chưa có chatSessionId bot=${input.botName}`)
         appendSystem(input.room, `🤖 ${input.botName} chưa có Chat — mở Bots để khởi tạo`)
         return
       }
