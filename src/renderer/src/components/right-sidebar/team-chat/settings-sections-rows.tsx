@@ -4,7 +4,16 @@
 import { useState } from 'react'
 import { displayNameOf } from './room-utils'
 
-export type RosterMember = { av?: string; nm?: string; ti?: string; color?: string }
+export type RosterMember = {
+  av?: string
+  nm?: string
+  ti?: string
+  color?: string
+  /** Feature B SF-3 — seatId ổn định, sinh 1 lần khi thêm member (rename không đổi). */
+  id?: string
+  /** Feature B SF-3 — mặc định 'worker' khi thiếu (backward-compat, design mục 1.2). */
+  kind?: 'worker' | 'captain' | 'bot'
+}
 export type AppSettings = {
   concurrency?: number
   defaultProvider?: string

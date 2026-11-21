@@ -138,6 +138,26 @@ export type TeamChatWorkerProfile = {
   violations: { stuck: number; selfCommit: number; missedAck: number }
 }
 
+// Feature B SF-3 — seat SOUL/MEMORY cho Member Card (6 IPC, design feature-b mục 3).
+export type TeamChatSeatHomeView = {
+  soul: string | null
+  facts: string[]
+  count: number
+  cap: number
+  needsTidy: boolean
+}
+
+export type TeamChatSeatHistoryRow = {
+  id: string
+  at: number
+  by?: { kind?: string }
+  added?: unknown
+  removed?: unknown
+  undoable?: boolean
+}
+
+export type TeamChatSeatWriteResult = { ok: boolean; reason?: string }
+
 export type TeamChatApi = {
   status: () => Promise<TeamChatStatusResult>
   send: (args: TeamChatSendArgs) => Promise<TeamChatSendResult>
@@ -198,6 +218,21 @@ export type TeamChatApi = {
     ok: boolean
     reason?: string
   }>
+  /** SF-3 — seat home view cho Member Card tab SOUL/MEMORY (ghế chưa có home → null). */
+  seatHome: {
+    get: (args: { seatId: string }) => Promise<TeamChatSeatHomeView | null>
+  }
+  seatSoul: {
+    set: (args: { seatId: string; text: string }) => Promise<TeamChatSeatWriteResult>
+  }
+  seatMemory: {
+    forget: (args: { seatId: string; fact: string }) => Promise<TeamChatSeatWriteResult>
+    undo: (args: { seatId: string; rowId: string }) => Promise<TeamChatSeatWriteResult>
+    tidy: (args: { seatId: string }) => Promise<TeamChatSeatWriteResult>
+  }
+  seatHistory: {
+    list: (args: { seatId: string }) => Promise<TeamChatSeatHistoryRow[]>
+  }
   /** Fires when the builtin worker publishes a new tail value. Returns an unsubscribe. */
   onTailChanged: (callback: () => void) => () => void
 }

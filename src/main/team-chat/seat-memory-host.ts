@@ -4,26 +4,41 @@
 // 2026-11-21-design-feature-b.md mục 2.2/2.3). Port thuần record pattern
 // bot-memory-record (~replaceText precondition + retry 3) — không import bots
 // runtime; history JSONL đủ undo (pattern bot-memory-history).
+// SF-3/SF-4 — mở rộng: view ghế cho Member Card (seatHome.get), set SOUL,
+// forget/undo fact, listHistory, tidyNow (prune-oldest 20 dòng — LLM seam không
+// rẻ, fallback đúng design mục 2.3: history đầy đủ nên prune luôn undo được).
+// File ops (history/rewrite/tidy batch) sống ở seat-memory-card-ops.ts.
 import { randomUUID } from 'node:crypto'
-import { appendFile, mkdir } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { getTeamKv, setTeamKv, withTeamDbVal } from './lib/team-db.mjs'
 import type { TeamDb } from './team-chat-worker-autonomy-shared'
-import { normalizeSeatId, seatHomesRoot } from './seat-home'
+import { assertSeatOwnsHome, normalizeSeatId, seatHomesRoot } from './seat-home'
 import { BOT_MEMORY_SEED, localBotHomeFilesystem } from '../bots/bot-home'
 import {
   addBotMemoryFact,
+  applyBotMemoryChange,
+  BOT_MEMORY_INDEX_LINE_CAP,
   botMemoryChange,
   botMemoryDate,
-  countBotMemoryLines
+  countBotMemoryLines,
+  parseBotMemoryFacts
 } from '../../shared/bot-memory-lines'
 import type { BotMemoryChange } from '../../shared/bot-memory-lines'
+import {
+  factsOf,
+  forgetOldestBatch,
+  noteHistory,
+  readHistoryRows,
+  rewriteMemory
+} from './seat-memory-card-ops'
+import type { SeatHistoryRow } from './seat-memory-card-ops'
 
 export const seatMemoryQueueKey = (seatId: string): string => `team.chat.memory.queue.${seatId}`
 export const seatMemoryTidyKey = (seatId: string): string => `team.chat.memory.tidy.${seatId}`
 
 // Threshold tidy = 120% cap 200 (design mục 1.3).
-const MEMORY_TIDY_THRESHOLD = 240
+export const MEMORY_TIDY_THRESHOLD = 240
 const REWRITE_ATTEMPTS = 3
 
 export type SeatMemoryLesson = {
@@ -31,6 +46,14 @@ export type SeatMemoryLesson = {
   room: string
   ticketId?: string
   at?: number
+}
+
+export type SeatHomeView = {
+  soul: string | null
+  facts: string[]
+  count: number
+  cap: number
+  needsTidy: boolean
 }
 
 type QueueEntry = SeatMemoryLesson
@@ -59,6 +82,18 @@ export function enqueueSeatMemoryLesson(seatId: string, entry: SeatMemoryLesson)
 
 export type SeatMemoryHost = {
   processQueue: (seatId: string) => Promise<void>
+  /** SF-3 — view ghế cho Member Card: {soul, facts, count, cap, needsTidy}. Ghế chưa có home → null. */
+  getSeatHome: (seatId: string) => Promise<SeatHomeView | null>
+  /** SF-3 — owner sửa SOUL.md qua Member Card (ghi duy nhất app claim). */
+  setSeatSoul: (seatId: string, text: string) => Promise<void>
+  /** SF-3 — xoá 1 fact theo raw line text (idempotent: fact không còn → no-op). */
+  forgetFact: (seatId: string, factText: string) => Promise<void>
+  /** SF-3 — undo 1 history row theo id (apply inverse added/removed). */
+  undoRow: (seatId: string, rowId: string) => Promise<void>
+  /** SF-3 — history rows, mới nhất đầu. */
+  listHistory: (seatId: string) => Promise<SeatHistoryRow[]>
+  /** SF-4 — tidy 1 lần: gom 20 dòng cũ nhất (prune-oldest), history đủ undo, xoá mark. Chưa claim → no-op. */
+  tidyNow: (seatId: string) => Promise<void>
 }
 
 export function createSeatMemoryHost(options: { claimed: () => boolean }): SeatMemoryHost {
@@ -75,8 +110,9 @@ export function createSeatMemoryHost(options: { claimed: () => boolean }): SeatM
     return run
   }
 
-  const memoryPathOf = (seatId: string): string =>
-    join(seatHomesRoot(), normalizeSeatId(seatId), 'MEMORY.md')
+  const seatFolderOf = (seatId: string): string => join(seatHomesRoot(), normalizeSeatId(seatId))
+  const memoryPathOf = (seatId: string): string => join(seatFolderOf(seatId), 'MEMORY.md')
+  const soulPathOf = (seatId: string): string => join(seatFolderOf(seatId), 'SOUL.md')
   const historyPathOf = (seatId: string): string =>
     join(
       dirname(seatHomesRoot()),
@@ -84,20 +120,28 @@ export function createSeatMemoryHost(options: { claimed: () => boolean }): SeatM
       `${encodeURIComponent(normalizeSeatId(seatId))}.jsonl`
     )
 
-  // Row history đủ added/removed để undo (bot-memory-history pattern); lỗi ghi
-  // history không bao giờ fail thay đổi MEMORY.
-  const noteHistory = async (seatId: string, made: BotMemoryChange): Promise<void> => {
-    const row = {
-      id: randomUUID(),
-      at: Date.now(),
-      by: { kind: 'host' },
-      added: made.added,
-      removed: made.removed,
-      undoable: true
+  const mustClaim = (): void => {
+    if (!options.claimed()) {
+      throw new Error('not_claimed')
     }
-    await mkdir(dirname(historyPathOf(seatId)), { recursive: true })
-    await appendFile(historyPathOf(seatId), `${JSON.stringify(row)}\n`, 'utf8').catch(() => {})
   }
+
+  const clearTidyMark = (seatId: string): void => {
+    writeTeamKvOrThrow((db: TeamDb) => {
+      db.prepare('DELETE FROM kv WHERE key = ?').run(seatMemoryTidyKey(seatId))
+      return true
+    })
+  }
+
+  const tidyMarked = (seatId: string): boolean =>
+    withTeamDbVal((db: TeamDb) => getTeamKv(db, seatMemoryTidyKey(seatId)) === '1', false)
+
+  const rewrite = (
+    seatId: string,
+    kind: 'host' | 'undo' | 'tidy',
+    transform: (current: string) => { next: string; change: BotMemoryChange } | null
+  ): Promise<void> =>
+    rewriteMemory(fs, memoryPathOf(seatId), historyPathOf(seatId), kind, randomUUID(), transform)
 
   /** 1 fact = 1 lần change: readText → addBotMemoryFact (date + provenance
    *  room do HOST tag) → replaceText precondition retry 3 → history → tidy
@@ -117,7 +161,7 @@ export function createSeatMemoryHost(options: { claimed: () => boolean }): SeatM
           ? await fs.writeText(path, next, { exclusive: true })
           : next === current || (await fs.replaceText(path, current, next))
       if (wrote) {
-        await noteHistory(seatId, botMemoryChange(base, next))
+        await noteHistory(historyPathOf(seatId), botMemoryChange(base, next), 'host', randomUUID())
         if (countBotMemoryLines(next) >= MEMORY_TIDY_THRESHOLD) {
           writeTeamKvOrThrow((db: TeamDb) => {
             setTeamKv(db, seatMemoryTidyKey(seatId), '1')
@@ -157,6 +201,105 @@ export function createSeatMemoryHost(options: { claimed: () => boolean }): SeatM
             return true
           })
         }
+      })
+    },
+
+    getSeatHome: async (seatId: string): Promise<SeatHomeView | null> => {
+      const id = normalizeSeatId(seatId)
+      if (!id) {
+        return null
+      }
+      let soul: string | null = null
+      let memory: string | null = null
+      try {
+        soul = await readFile(soulPathOf(id), 'utf8')
+      } catch {
+        soul = null
+      }
+      try {
+        memory = await readFile(memoryPathOf(id), 'utf8')
+      } catch {
+        memory = null
+      }
+      if (soul === null && memory === null) {
+        return null // ghế chưa có home — Member Card member thường
+      }
+      const count = memory === null ? 0 : countBotMemoryLines(memory)
+      return {
+        soul,
+        facts: memory === null ? [] : factsOf(memory),
+        count,
+        cap: BOT_MEMORY_INDEX_LINE_CAP,
+        needsTidy: tidyMarked(id) || count >= MEMORY_TIDY_THRESHOLD
+      }
+    },
+
+    setSeatSoul: async (seatId: string, text: string): Promise<void> => {
+      mustClaim()
+      const id = normalizeSeatId(seatId)
+      if (!id) {
+        throw new Error('seat_id_required')
+      }
+      const folder = seatFolderOf(id)
+      await assertSeatOwnsHome(folder, id)
+      await mkdir(folder, { recursive: true })
+      await writeFile(soulPathOf(id), text, 'utf8')
+    },
+
+    forgetFact: async (seatId: string, factText: string): Promise<void> => {
+      mustClaim()
+      return after(seatId, () =>
+        rewrite(seatId, 'host', (current) => {
+          const rawLines = current.split(/\r?\n/)
+          const facts = parseBotMemoryFacts(current)
+          const target = facts.find((f) => rawLines[f.line] === factText)
+          if (!target) {
+            return null // idempotent: fact không còn → no-op
+          }
+          const next = applyBotMemoryChange(current, {
+            added: [],
+            removed: [{ line: rawLines[target.line], after: null }]
+          })
+          return { next, change: botMemoryChange(current, next) }
+        })
+      )
+    },
+
+    undoRow: async (seatId: string, rowId: string): Promise<void> => {
+      mustClaim()
+      return after(seatId, async () => {
+        const rows = await readHistoryRows(historyPathOf(seatId))
+        const row = rows.find((r) => r.id === rowId && r.undoable)
+        if (!row) {
+          throw new Error('history_row_not_found')
+        }
+        await rewrite(seatId, 'undo', (current) => {
+          const next = applyBotMemoryChange(current, { added: row.removed, removed: row.added })
+          if (next === current) {
+            return null
+          }
+          return { next, change: botMemoryChange(current, next) }
+        })
+      })
+    },
+
+    listHistory: (seatId: string): Promise<SeatHistoryRow[]> =>
+      readHistoryRows(historyPathOf(seatId)),
+
+    tidyNow: (seatId: string): Promise<void> => {
+      // Chưa claim → no-op (app 2 read-only, design mục 4); manual button cũng
+      // chỉ chạy bên app claim.
+      if (!options.claimed()) {
+        return Promise.resolve()
+      }
+      return after(seatId, async () => {
+        const memory = await fs.readText(memoryPathOf(seatId))
+        if (memory === null) {
+          clearTidyMark(seatId)
+          return
+        }
+        await rewrite(seatId, 'tidy', forgetOldestBatch)
+        clearTidyMark(seatId)
       })
     }
   }

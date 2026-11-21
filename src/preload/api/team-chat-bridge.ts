@@ -23,6 +23,21 @@ export const teamChatApi = {
   getAppSettings: () => ipcRenderer.invoke('teamChat:getAppSettings'),
   setAppSettings: (patch) => ipcRenderer.invoke('teamChat:setAppSettings', patch),
   captainCmd: (args) => ipcRenderer.invoke('teamChat:captainCmd', args),
+  // Feature B SF-3 — seat SOUL/MEMORY cho Member Card (6 IPC).
+  seatHome: {
+    get: (args) => ipcRenderer.invoke('teamChat:seatHome.get', args)
+  },
+  seatSoul: {
+    set: (args) => ipcRenderer.invoke('teamChat:seatSoul.set', args)
+  },
+  seatMemory: {
+    forget: (args) => ipcRenderer.invoke('teamChat:seatMemory.forget', args),
+    undo: (args) => ipcRenderer.invoke('teamChat:seatMemory.undo', args),
+    tidy: (args) => ipcRenderer.invoke('teamChat:seatMemory.tidy', args)
+  },
+  seatHistory: {
+    list: (args) => ipcRenderer.invoke('teamChat:seatHistory.list', args)
+  },
   onTailChanged: (callback) => {
     const listener = (): void => callback()
     ipcRenderer.on('teamChat:tail', listener)

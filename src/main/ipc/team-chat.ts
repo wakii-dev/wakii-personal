@@ -22,6 +22,9 @@ type TeamChatHandlersOptions = {
 /** Unwrap the plugin host's storage envelope — impl ở team-chat-utils.ts (max-lines 300). */
 import { unwrapStoredValue } from './team-chat-utils'
 import { registerTeamChatParityHandlers } from './team-chat-parity-handlers'
+// Feature B SF-3 — 6 IPC seat (Member Card SOUL/MEMORY) qua seat-memory-host.
+import { registerTeamChatSeatHandlers } from './team-chat-seat-handlers'
+import { isSeatMemoryClaimed } from '../team-chat/seat-memory-tick-section'
 
 function parseTailLines(raw: unknown): Record<string, unknown>[] {
   const lines = Array.isArray(raw) ? raw : []
@@ -48,6 +51,8 @@ export function registerTeamChatHandlers(options: TeamChatHandlersOptions): void
   // Parity settings handlers (getAppSettings/setAppSettings/captainCmd) — tách file
   // team-chat-parity-handlers.ts (max-lines 300), cùng storage seam.
   registerTeamChatParityHandlers(storage)
+  // Feature B SF-3 — seat IPC: app claim room ghi (captain row live), app thứ 2 read-only.
+  registerTeamChatSeatHandlers({ claimed: isSeatMemoryClaimed })
 
   ipcMain.removeHandler('teamChat:status')
   ipcMain.removeHandler('teamChat:send')
