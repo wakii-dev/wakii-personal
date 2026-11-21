@@ -1,0 +1,188 @@
+// Feature: auto-seed worker bots lúc app startup (spec ~/.claude/chat/specs/seed-worker-bots.md).
+// Roster mirror → bots store, seed exclusive: bot đã tồn tại KHÔNG bị đụng.
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { closeTestStores, createStore, testState } from '../persistence/persistence-test-harness'
+import type { Store } from '../persistence/loading-store/store'
+import { RuntimeProjectGroupController } from '../runtime/repositories/runtime-project-group-controller'
+import type { Bot } from '../../shared/bot-types'
+import { parseBotAvatar } from '../../shared/bot-avatar'
+import { BotController, type BotControllerDependencies } from './bot-controller'
+import { botsRootFolder, localBotHomeFilesystem } from './bot-home'
+import { ensureWorkerBots } from './seed-worker-bots'
+
+const osHome = vi.hoisted(() => ({ dir: '' }))
+vi.mock('node:os', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  homedir: () => osHome.dir
+}))
+vi.mock('electron', () => ({ app: { getPath: () => testState.dir } }))
+vi.mock('../ssh/config/ssh-config-parser', () => ({
+  loadUserSshConfig: vi.fn(() => []),
+  sshConfigHostsToTargets: vi.fn(() => [])
+}))
+vi.mock('../telemetry/client', () => ({ track: vi.fn() }))
+
+const BRIEF_TEXT = `---
+display: Smith
+name: be-dev
+description: Backend dev agent cho boilerplate — mọi việc trong services/.
+tools: Read, Grep
+---
+
+# BE-DEV — Backend dev
+
+## Bạn làm gì
+`
+
+const ROSTER = {
+  members: [
+    { av: '🧭', nm: 'captain', ti: 'Điều phối (PM)' },
+    { av: '🔨', nm: 'smith', ti: 'BE Developer' },
+    { av: '🧵', nm: 'weaver', ti: 'FE Developer' },
+    { av: '🧱', nm: 'mason', ti: 'QA / Tests' }
+  ],
+  teamChat: {
+    agents: {
+      smith: { brief: '.claude/agents/be-dev.md', role: 'BE Developer — API, DB' },
+      // brief trỏ file không có → bot vẫn tạo, không có dòng Does
+      weaver: { brief: '.claude/agents/missing.md', role: 'FE Developer — UI' }
+      // mason: không có trong teamChat.agents → purpose lấy ti của member
+    }
+  }
+}
+
+describe('ensureWorkerBots', () => {
+  let store: Store
+  let bots: BotController
+  let rosterPath: string
+  let home: string
+  let log: ReturnType<typeof vi.fn<(line: string) => void>>
+  const seed = () => ensureWorkerBots({ bots, rosterPath, home, log })
+  const soulOf = (name: string) => readFileSync(join(botsRootFolder(), name, 'SOUL.md'), 'utf8')
+
+  beforeEach(() => {
+    testState.dir = mkdtempSync(join(tmpdir(), 'orca-seed-bots-profile-'))
+    osHome.dir = mkdtempSync(join(tmpdir(), 'orca-seed-bots-home-'))
+    store = createStore()
+    home = osHome.dir
+    mkdirSync(join(home, '.claude', 'chat'), { recursive: true })
+    mkdirSync(join(home, '.claude', 'agents'), { recursive: true })
+    writeFileSync(join(home, '.claude', 'agents', 'be-dev.md'), BRIEF_TEXT)
+    rosterPath = join(home, '.claude', 'chat', 'roster.json')
+    writeFileSync(rosterPath, `${JSON.stringify(ROSTER)}\n`)
+    log = vi.fn<(line: string) => void>()
+    const projectGroups = new RuntimeProjectGroupController({
+      getStore: () => store,
+      resolveRepo: vi.fn(),
+      notifyReposChanged: vi.fn(),
+      resolveFolderConnectionId: () => null,
+      teardownFolderWorkspacePtys: vi.fn(async () => undefined),
+      acquireFileWatcherRemoval: vi.fn(async () => ({ finish: async () => undefined })),
+      cleanupRemovedFolderWorkspaceState: vi.fn(),
+      emitWorktreeLifecycle: vi.fn()
+    })
+    bots = new BotController({
+      getStore: () => store,
+      notifyBotsWritten: vi.fn(),
+      createFolderWorkspace: async (input) =>
+        (await projectGroups.createFolderWorkspace(input)).folderWorkspace,
+      deleteFolderWorkspace: async (id) => ({ deleted: store.removeFolderWorkspace(id) }),
+      deleteBotAutomations: async () => {},
+      botsRoot: () => botsRootFolder(),
+      filesystem: localBotHomeFilesystem
+    } satisfies BotControllerDependencies)
+  })
+
+  afterEach(async () => {
+    await closeTestStores()
+    rmSync(testState.dir, { recursive: true, force: true })
+    rmSync(osHome.dir, { recursive: true, force: true })
+  })
+
+  it('makes a bot per roster worker, with its role and agent brief in SOUL.md', async () => {
+    const result = await seed()
+
+    expect(bots.list().map((bot) => bot.name)).toEqual(['smith', 'weaver', 'mason'])
+    expect(result).toEqual({ created: ['smith', 'weaver', 'mason'], skipped: [] })
+    for (const bot of bots.list()) {
+      expect(existsSync(join(botsRootFolder(), bot.folder, 'MEMORY.md'))).toBe(true)
+      expect(parseBotAvatar(bot.avatar)?.kind).toBe('mascot')
+    }
+    expect(soulOf('smith')).toContain('BE Developer — API, DB')
+    expect(soulOf('smith')).toContain(
+      'Agent brief .claude/agents/be-dev.md: Backend dev agent cho boilerplate — mọi việc trong services/.'
+    )
+    expect(soulOf('weaver')).toContain('FE Developer — UI')
+    expect(soulOf('weaver')).not.toContain('Does:')
+    expect(soulOf('mason')).toContain('QA / Tests')
+    expect(log).toHaveBeenCalledTimes(3)
+  })
+
+  it('leaves the bot that already holds a worker’s name, in any case, untouched', async () => {
+    const existing: Bot = await bots.create({
+      name: 'Smith',
+      avatar: 'B1',
+      seed: { purpose: 'Doanh nghiệp cũ của owner.' }
+    })
+    const before = bots.list().find((bot) => bot.id === existing.id)
+    const soulBefore = soulOf('smith')
+
+    const result = await seed()
+
+    expect(result).toEqual({ created: ['weaver', 'mason'], skipped: ['smith'] })
+    const after = bots.list().find((bot) => bot.id === existing.id)
+    expect(after).toEqual(before)
+    expect(soulOf('smith')).toBe(soulBefore)
+    expect(
+      bots
+        .list()
+        .map((bot) => bot.name)
+        .sort()
+    ).toEqual(['Smith', 'mason', 'weaver'])
+  })
+
+  it('seeds nothing while bots are turned off', async () => {
+    store.updateSettings({ botsEnabled: false })
+    const create = vi.spyOn(bots, 'create')
+
+    expect(await seed()).toEqual({ created: [], skipped: [] })
+
+    expect(create).not.toHaveBeenCalled()
+    expect(bots.list()).toEqual([])
+    expect(existsSync(join(osHome.dir, '.orca', 'bots'))).toBe(false)
+  })
+
+  it('seeds once: a second run adds no bot', async () => {
+    await seed()
+    const first = bots.list()
+
+    expect(await seed()).toEqual({ created: [], skipped: ['smith', 'weaver', 'mason'] })
+    expect(bots.list()).toEqual(first)
+  })
+
+  it('keeps seeding the other workers when one bot cannot be made', async () => {
+    // A bot of another instance took the name after the roster was read.
+    const create = vi.spyOn(bots, 'create')
+    create.mockImplementationOnce(async () => {
+      throw new Error('bot_name_taken')
+    })
+
+    expect(await seed()).toEqual({ created: ['weaver', 'mason'], skipped: [] })
+    expect(bots.list().map((bot) => bot.name)).toEqual(['weaver', 'mason'])
+  })
+
+  it('seeds nothing, without throwing, while the roster mirror is missing or unreadable', async () => {
+    for (const content of [null, '{ not json']) {
+      if (content === null) {
+        rmSync(rosterPath)
+      } else {
+        writeFileSync(rosterPath, content)
+      }
+      expect(await seed()).toEqual({ created: [], skipped: [] })
+    }
+    expect(bots.list()).toEqual([])
+  })
+})

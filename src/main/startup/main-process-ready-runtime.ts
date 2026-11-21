@@ -1,5 +1,6 @@
 import { app, nativeTheme } from 'electron'
 import { randomUUID } from 'node:crypto'
+import { dirname, join } from 'node:path'
 import { performance } from 'node:perf_hooks'
 import { StarNagService } from '../star-nag/service'
 import { AgentBrowserBridge } from '../browser/agent-browser/agent-browser-bridge'
@@ -55,6 +56,7 @@ import { WslUsageReporter } from '../telemetry/wsl-usage-reporter'
 import { ALL_RPC_METHODS } from '../runtime/rpc/methods/rpc-method-registry'
 import { startClaudeCodeThemeSync } from '../claude/theme-sync/claude-code-theme-sync-schedule'
 import { startWorkspaceCleanupRunner } from '../workspaces/cleanup/workspace-cleanup-runner-startup'
+import { ensureWorkerBots } from '../bots/seed-worker-bots'
 
 // Headless serve has no first window; timer fallback must still sweep trash.
 const WORKTREE_TRASH_SWEEP_FALLBACK_MS = 15_000
@@ -121,6 +123,18 @@ export async function initializeReadyRuntimeServices(): Promise<void> {
       console.warn('[worktrees] Failed to sweep leftover worktree directories:', error)
     })
     worktreeRemovalLifetime.resume(() => runtime.finishInterruptedWorktreeRemovals())
+  }, WORKTREE_TRASH_SWEEP_FALLBACK_MS)
+  // The team-chat workers (all but the captain) get a bot each on a fresh install; one that exists
+  // already is left alone. The roster mirror is where the team-chat plugin writes it.
+  runAfterFirstWindowShown(() => {
+    const claudeHome = process.env.WAKII_CLAUDE_HOME || join(app.getPath('home'), '.claude')
+    void ensureWorkerBots({
+      bots: runtime.bots,
+      rosterPath: join(claudeHome, 'chat', 'roster.json'),
+      home: dirname(claudeHome)
+    }).catch((error) => {
+      console.warn('[worker-bots] Failed to seed the roster’s workers:', error)
+    })
   }, WORKTREE_TRASH_SWEEP_FALLBACK_MS)
   // Defer noncritical plugin-file refresh past first paint.
   runAfterFirstWindowShown(() => {
