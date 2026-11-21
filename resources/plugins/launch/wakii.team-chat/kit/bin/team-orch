@@ -326,11 +326,13 @@ install_worker_hooks() { # worktreePath
   WT_DIR="$1/.claude"; mkdir -p "$WT_DIR"
   BINDIR="$(cd "$(dirname "$0")" && pwd)"
   GUARD_BIN="$BINDIR/story-guard-plan-gate"; BRIEF_BIN="$BINDIR/team-session-brief"
+  MEM_BIN="$BINDIR/team-memory"
   [ -x "$GUARD_BIN" ] || GUARD_BIN="$HOME/.claude/bin/story-guard-plan-gate"
   [ -x "$BRIEF_BIN" ] || BRIEF_BIN="$HOME/.claude/bin/team-session-brief"
-  python3 - "$WT_DIR/settings.json" "$GUARD_BIN" "$BRIEF_BIN" <<'PY'
+  [ -x "$MEM_BIN" ] || MEM_BIN="$HOME/.claude/bin/team-memory"
+  python3 - "$WT_DIR/settings.json" "$GUARD_BIN" "$BRIEF_BIN" "$MEM_BIN --remind" <<'PY'
 import json, sys, os
-spath, guard, brief = sys.argv[1:4]
+spath, guard, brief, mem = sys.argv[1:5]
 try: s = json.load(open(spath, encoding="utf-8"))
 except Exception: s = {}
 hooks = s.setdefault("hooks", {})
@@ -342,6 +344,7 @@ def up(name, matcher, cmd):
         arr.append(entry)
 up("PreToolUse", "Edit|Write|NotebookEdit|Bash", guard)
 up("SessionStart", "", brief)
+up("SessionEnd", "", mem)
 json.dump(s, open(spath, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 PY
 }
@@ -1011,6 +1014,11 @@ $(printf '%s' "$CARD_LINES" | sed 's/^/- /')"
         # RETRY + FAIL-LOUD (bug CEO 12/11: terminal_handle_stale bị nuốt silent —
         # pane im lặng mà bin vẫn báo gửi ok). 3 lần thử, lần nào exit 0 = xong.
         BRIEF="Bạn là ${NAME%%-*} — worker room #${ROOM_:-general} (Wakii team). Worktree: $WT_PATH. Task: ${TASK:-chưa gán}. HỢP ĐỒNG: ~/.claude/agents/captain.md mục Team Contract. Chat: ~/.claude/bin/team-chat send \"...\" (KHÔNG --from — tên theo pane). Plan-gate: post [PLAN] trước khi ghi file: team-chat plan \"...\". Sau [PLAN] KHÔNG end turn — chờ duyệt TRONG turn: timeout 2700 bash -c 'until ~/.claude/bin/team-chat read --last 5 --channel ${ROOM_:-general} 2>/dev/null | grep -q \"RECEIPT gate CLOSED\"; do sleep 60; done' (poll 60s, thoát ngay khi thấy gate CLOSED). DONE: team-chat done --did --test --evidence. KHÔNG commit. Xác nhận 1 tin rồi nhận lệnh."
+        # Worker memory 2 chiều (S1 fallback): SOUL + MEMORY bot cùng tên vào cuối
+        # brief — 1 helper dùng chung qua team-session-brief --bot-memory (skip sạch nếu bot thiếu).
+        BOT_MEM_OUT="$(python3 "$BINDIR/team-session-brief" --bot-memory "${NAME%%-*}" 2>/dev/null || true)"
+        if [ -n "$BOT_MEM_OUT" ]; then BRIEF="$BRIEF
+$BOT_MEM_OUT"; fi
         wait_agent_ready "$SPLIT_PANE" "$ORCA" "$PROVIDER_TUI" || true
         BRIEF_OK=0; BRIEF_TRY=0
         for BRIEF_TRY in 1 2 3; do

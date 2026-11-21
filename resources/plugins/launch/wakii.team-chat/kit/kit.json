@@ -1245,7 +1245,13 @@
       "type": "bin",
       "category": "infra",
       "description": "journal room tự dọn open item cũ (HOI-31) — auto-close item không ai nhắc >48h + dedupe trùng ý; state cho team-context pack (≤14 ngày + đếm closed + sweep cuối Captain quét sáng)"
+    },
+    {
+      "name": "team-memory",
+      "type": "bin",
+      "category": "infra",
+      "description": "worker ghi 1 bài học vào bot memory cùng tên (worker memory 2 chiều S2) — append memory/<topic>.md atomic O_APPEND ≤PIPE_BUF kèm provenance '· from: worker <name> <date>', dedupe trùng, redact pattern story-guard-secrets, cap 5 dòng/worker/topic/ngày; --remind = lời nhắc SessionEnd (hook không tự ghi); bot thiếu → exit lỗi không tạo folder ma"
     }
   ],
-  "kitHash": "449f258aab88696d"
+  "kitHash": "1d2ef5a14f9f201d"
 }
