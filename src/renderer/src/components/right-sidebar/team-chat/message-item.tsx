@@ -282,6 +282,15 @@ export function MessageItem({
             {displayNameOf(message.from)}
             {isPending ? ' ·' : ''}
           </span>
+          {message.role === 'bot' && (
+            <span
+              className="text-[10px] text-muted-foreground"
+              title="Tin từ bot"
+              data-testid="msg-bot-badge"
+            >
+              🤖
+            </span>
+          )}
           {mem.ti && mem.ti !== message.from && (
             <span className="text-[9.5px] text-muted-foreground" data-testid="msg-role-badge">
               {mem.ti}
