@@ -1,0 +1,342 @@
+{
+  "wakiiMindmap": 1,
+  "meta": {
+    "story": "B+C — Worker trí nhớ + Bot vào room team-chat",
+    "generatedAt": "2026-11-21T03:35:35.276587+00:00",
+    "generator": "captain wakii-mindmap 1.0"
+  },
+  "nodes": [
+    {
+      "id": "epic",
+      "kind": "epic",
+      "title": "B+C — Worker có trí nhớ + Bot vào room"
+    },
+    {
+      "id": "b1",
+      "kind": "sf",
+      "title": "B SF-1 — Worker home per ghế: SOUL.md seed + nạp vào brief khi spawn",
+      "state": "pending"
+    },
+    {
+      "id": "b2",
+      "kind": "sf",
+      "title": "B SF-2 — DONE hook ghi MEMORY qua IPC host-side + history",
+      "state": "pending"
+    },
+    {
+      "id": "b3",
+      "kind": "sf",
+      "title": "B SF-3 — Member Card mở rộng: SOUL/MEMORY editor + seat schema kind bot",
+      "state": "pending"
+    },
+    {
+      "id": "b4",
+      "kind": "sf",
+      "title": "B SF-4 — Tidy-up chu kỳ + test multi-instance",
+      "state": "pending"
+    },
+    {
+      "id": "c1",
+      "kind": "sf",
+      "title": "C SF-1 — Seat model bot trong grid (dùng khung B SF-3)",
+      "state": "pending"
+    },
+    {
+      "id": "c2",
+      "kind": "sf",
+      "title": "C SF-2 — Mention router: @bot trong room → bot session",
+      "state": "pending"
+    },
+    {
+      "id": "c3",
+      "kind": "sf",
+      "title": "C SF-3 — Connector usable trong room + action provenance",
+      "state": "pending"
+    },
+    {
+      "id": "c4",
+      "kind": "sf",
+      "title": "C SF-4 — Phone approval flow trong room context",
+      "state": "pending"
+    },
+    {
+      "id": "c5",
+      "kind": "sf",
+      "title": "C SF-5 — e2e multi-instance + claim room",
+      "state": "pending"
+    },
+    {
+      "id": "t-spawn",
+      "kind": "task",
+      "title": "Spawn: nạp SOUL ghế vào brief cạnh agent md",
+      "state": "pending"
+    },
+    {
+      "id": "t-done",
+      "kind": "task",
+      "title": "DONE hook: ghi MEMORY qua record host-side (replaceText + retry 3)",
+      "state": "pending"
+    },
+    {
+      "id": "t-tidy",
+      "kind": "task",
+      "title": "Tidy-up chu kỳ per ghế (chống MEMORY phình)",
+      "state": "pending"
+    },
+    {
+      "id": "t-mention",
+      "kind": "task",
+      "title": "Router seam mới: tin @tên-bot hand-off bot chat session",
+      "state": "pending"
+    },
+    {
+      "id": "t-seat",
+      "kind": "task",
+      "title": "Seat schema kind 'bot' chốt ở B SF-3 (điểm ghép B↔C)",
+      "state": "pending"
+    },
+    {
+      "id": "t-claim",
+      "kind": "task",
+      "title": "Claim room main-process cho mọi state mới (rủi ro HOI-58)",
+      "state": "pending"
+    },
+    {
+      "id": "f-soul",
+      "kind": "file",
+      "title": "bot-soul.ts (pure upstream)",
+      "path": "src/shared/bot-soul.ts"
+    },
+    {
+      "id": "f-memlines",
+      "kind": "file",
+      "title": "bot-memory-lines.ts (pure upstream)",
+      "path": "src/shared/bots/bot-memory-lines.ts"
+    },
+    {
+      "id": "f-memrec",
+      "kind": "file",
+      "title": "bot-memory-record.ts (pattern host-side)",
+      "path": "src/main/bots/bot-memory-record.ts"
+    },
+    {
+      "id": "f-host",
+      "kind": "file",
+      "title": "team-chat-worker-host.ts",
+      "path": "src/main/team-chat/team-chat-worker-host.ts"
+    },
+    {
+      "id": "f-runtime",
+      "kind": "file",
+      "title": "team-chat-worker-runtime.ts",
+      "path": "src/main/team-chat/team-chat-worker-runtime.ts"
+    },
+    {
+      "id": "f-router",
+      "kind": "file",
+      "title": "team-chat-worker-router.ts",
+      "path": "src/main/team-chat/team-chat-worker-router.ts"
+    },
+    {
+      "id": "f-mcard",
+      "kind": "file",
+      "title": "member-card-section.tsx",
+      "path": "src/renderer/src/components/right-sidebar/team-chat/member-card-section.tsx"
+    },
+    {
+      "id": "f-jlock",
+      "kind": "file",
+      "title": "native/journal-file-lock (đã restore sync #206)",
+      "path": "native/journal-file-lock/main.c"
+    }
+  ],
+  "edges": [
+    {
+      "from": "epic",
+      "to": "b1",
+      "rel": "contains"
+    },
+    {
+      "from": "epic",
+      "to": "b2",
+      "rel": "contains"
+    },
+    {
+      "from": "epic",
+      "to": "b3",
+      "rel": "contains"
+    },
+    {
+      "from": "epic",
+      "to": "b4",
+      "rel": "contains"
+    },
+    {
+      "from": "epic",
+      "to": "c1",
+      "rel": "contains"
+    },
+    {
+      "from": "epic",
+      "to": "c2",
+      "rel": "contains"
+    },
+    {
+      "from": "epic",
+      "to": "c3",
+      "rel": "contains"
+    },
+    {
+      "from": "epic",
+      "to": "c4",
+      "rel": "contains"
+    },
+    {
+      "from": "epic",
+      "to": "c5",
+      "rel": "contains"
+    },
+    {
+      "from": "b1",
+      "to": "b2",
+      "rel": "flows-to"
+    },
+    {
+      "from": "b2",
+      "to": "b3",
+      "rel": "flows-to"
+    },
+    {
+      "from": "b3",
+      "to": "b4",
+      "rel": "flows-to"
+    },
+    {
+      "from": "b3",
+      "to": "c1",
+      "rel": "depends-on"
+    },
+    {
+      "from": "c1",
+      "to": "c2",
+      "rel": "flows-to"
+    },
+    {
+      "from": "c2",
+      "to": "c3",
+      "rel": "flows-to"
+    },
+    {
+      "from": "c3",
+      "to": "c4",
+      "rel": "flows-to"
+    },
+    {
+      "from": "c2",
+      "to": "c5",
+      "rel": "depends-on"
+    },
+    {
+      "from": "b1",
+      "to": "t-spawn",
+      "rel": "contains"
+    },
+    {
+      "from": "b2",
+      "to": "t-done",
+      "rel": "contains"
+    },
+    {
+      "from": "b4",
+      "to": "t-tidy",
+      "rel": "contains"
+    },
+    {
+      "from": "c2",
+      "to": "t-mention",
+      "rel": "contains"
+    },
+    {
+      "from": "b3",
+      "to": "t-seat",
+      "rel": "contains"
+    },
+    {
+      "from": "c5",
+      "to": "t-claim",
+      "rel": "contains"
+    },
+    {
+      "from": "b1",
+      "to": "f-soul",
+      "rel": "writes"
+    },
+    {
+      "from": "b2",
+      "to": "f-memlines",
+      "rel": "impacts"
+    },
+    {
+      "from": "b2",
+      "to": "f-memrec",
+      "rel": "depends-on"
+    },
+    {
+      "from": "b1",
+      "to": "f-host",
+      "rel": "impacts"
+    },
+    {
+      "from": "b1",
+      "to": "f-runtime",
+      "rel": "impacts"
+    },
+    {
+      "from": "c2",
+      "to": "f-router",
+      "rel": "impacts"
+    },
+    {
+      "from": "b3",
+      "to": "f-mcard",
+      "rel": "impacts"
+    },
+    {
+      "from": "c5",
+      "to": "f-jlock",
+      "rel": "impacts"
+    }
+  ],
+  "evidence": [
+    {
+      "node": "b1",
+      "summary": "Mượn pattern writeBotHome + SOUL pure module — không bridge runtime",
+      "ref": "card [IMPACT] B ①②"
+    },
+    {
+      "node": "b2",
+      "summary": "Ghi MEMORY qua record host-side replaceText + retry 3 (upstream bot-memory-record)",
+      "ref": "card [IMPACT] B ②③"
+    },
+    {
+      "node": "b4",
+      "summary": "Tidy-up có sẵn bot-memory-tidy-up* — chu kỳ per ghế",
+      "ref": "card [IMPACT] B ③"
+    },
+    {
+      "node": "c2",
+      "summary": "team-chat router hiện 0 seam mention — thêm seam mới hand-off bot session",
+      "ref": "card [IMPACT] C ①"
+    },
+    {
+      "node": "c3",
+      "summary": "Connector action trong room qua acts-for owner + provenance 2 nơi",
+      "ref": "card [IMPACT] C ②"
+    },
+    {
+      "node": "c5",
+      "summary": "Multi-instance HOI-58 — state mới trên main process claim room",
+      "ref": "card [IMPACT] chung"
+    }
+  ]
+}
