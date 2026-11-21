@@ -22,6 +22,7 @@ const FRESH_DB_PER_TEST_FILES = [
   'bot-seat-map.test.ts',
   'bot-mention-tick-section.test.ts',
   'bot-mention-handoff-host.test.ts',
+  'bot-mention-turn-end-reply.test.ts',
   'room-access-request-adapter.test.ts'
 ]
 beforeEach(() => {

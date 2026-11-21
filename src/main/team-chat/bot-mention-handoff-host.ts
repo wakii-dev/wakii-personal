@@ -4,13 +4,18 @@
 // ghế, gửi turn với provenance BotRunFields upstream có sẵn, ACK system, và
 // appendBotRoomReply cho tin tổng hợp turn-end (role 'bot', cap 2000).
 import { botMessageBody } from '../bots/bot-chat-session'
+import type { BotRunFields } from '../bots/bot-chat-session'
+import type { BotRunSend, BotTurnEnd, BotTurnWatch } from '../bots/bot-run-turn-watch'
 import type { Bot } from '../../shared/bot-types'
 import { getBotSeatBotId } from './bot-seat-map'
 import { insertMessage, withTeamDb } from './lib/team-db.mjs'
 
 export type BotMentionHandoffHostDeps = {
   getBot: (botId: string) => Bot | null
-  sendTurn: (bot: Bot, body: unknown) => Promise<void>
+  /** Trả send (session + clientMessageId + fingerprint) để watch đúng turn của send này; void = không watch. */
+  sendTurn: (bot: Bot, body: unknown) => Promise<BotRunSend | void>
+  /** Seam turn-end (watchBotTurnEnds upstream); thiếu = không reply room (host cũ). */
+  watchTurnEnds?: () => BotTurnWatch | Promise<BotTurnWatch>
 }
 
 type HandoffInput = {
@@ -65,13 +70,68 @@ export function createBotMentionHandoffHost(deps: BotMentionHandoffHostDeps): {
           place: `#${input.room}`
         }
       })
-      await deps.sendTurn(bot, body)
+      // Watch tạo TRƯỚC send (contract upstream); host gọi handler fire-and-forget
+      // nên await turn-end ở đây không chặn tick.
+      const watch = (await deps.watchTurnEnds?.()) ?? null
+      let send: BotRunSend | void = undefined
+      try {
+        send = await deps.sendTurn(bot, body)
+      } finally {
+        if (!send) {
+          watch?.dispose()
+        }
+      }
       appendSystem(input.room, `🤖 đã gọi ${input.botName} — trả lời trong room sau khi xử lý`)
+      if (!watch || !send) {
+        return
+      }
+      let ended: BotTurnEnd | null
+      try {
+        ended = await watch.next(send)
+      } catch (error) {
+        console.log(
+          `[bot-mention] turn-end ${input.room} lỗi: ${(error as Error)?.message || String(error)}`
+        )
+        ended = null
+      }
+      const run = body as Pick<BotRunFields, 'memorySource' | 'triggeredBy'>
+      const excerpt = ended ? turnEndRoomReply(input.room, run, ended) : null
+      if (excerpt) {
+        appendBotRoomReply({ room: input.room, botName: input.botName, excerpt })
+      } else {
+        const why = !ended
+          ? 'lỗi watch'
+          : 'unavailable' in ended
+            ? ended.unavailable
+            : 'không provenance room / reply rỗng'
+        console.log(`[bot-mention] turn-end ${input.room} không post (${why})`)
+      }
     }
   }
 }
 
 const REPLY_EXCERPT_CAP = 2000
+
+/** Excerpt tin room cho turn-end của bot; null = không post. Chỉ turn mang provenance
+ *  room (hand-off ghi memorySource 'team-chat-room' + place #room) mới về room —
+ *  turn ngoài room (Slack, automation) đi đường riêng. Unavailable = không lấy reply
+ *  turn khác thay (bot-run-results). */
+export function turnEndRoomReply(
+  room: string,
+  run: Pick<BotRunFields, 'memorySource' | 'triggeredBy'> | undefined,
+  ended: BotTurnEnd
+): string | null {
+  if (run?.memorySource !== 'team-chat-room' || run.triggeredBy?.place !== `#${room}`) {
+    return null
+  }
+  if ('unavailable' in ended) {
+    return null
+  }
+  if (ended.outcome !== 'success') {
+    return `⚠ turn kết thúc ${ended.outcome}${ended.error ? ` — ${ended.error}` : ''}`
+  }
+  return ended.message.trim() || null
+}
 
 /** Tin tổng hợp turn-end của bot vào room (§2.5 — 1 tin/turn, không stream):
  *  excerpt cap 2000 + provenance chip dòng cuối. Cap cắt theo code point

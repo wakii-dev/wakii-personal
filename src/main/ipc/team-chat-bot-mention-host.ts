@@ -2,7 +2,8 @@
 // hiện mention → TeamChatWorkerHost route về đây → gửi turn vào Chat của bot
 // qua runtimeBotChats (runtime bots chỉ sống main; design §2.4 trade-off 6).
 // ACK system + kv seat map check nằm ở bot-mention-handoff-host (dùng chung).
-import { runtimeBotChats, type BotRunFields } from '../bots/bot-chat-session'
+import { requireStructuredHost, runtimeBotChats, type BotRunFields } from '../bots/bot-chat-session'
+import { watchBotTurnEnds } from '../bots/bot-run-turn-watch'
 import { createBotMentionHandoffHost } from '../team-chat/bot-mention-handoff-host'
 import type { BotMentionHandoffInput } from '../team-chat/bot-mention-tick-section'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
@@ -21,11 +22,21 @@ export function createTeamChatBotMentionHost(
       }
       const text = parsed.blocks.find((block) => block.type === 'text')?.text ?? ''
       // Bot đã có Chat (host đã gate chatSessionId) — gửi đúng session đó.
-      await chats.sendToSession(bot.id, bot.chatSessionId as string, text, {
+      const sent = await chats.sendToSession(bot.id, bot.chatSessionId as string, text, {
         memorySource: parsed.memorySource,
         triggeredBy: parsed.triggeredBy
       })
-    }
+      // Chỉ turn đã gửi mới có turn-end để watch; refused bỏ qua (ACK như cũ).
+      return sent.outcome.kind === 'sent'
+        ? {
+            sessionId: sent.sessionId,
+            clientMessageId: sent.outcome.clientMessageId,
+            fingerprint: sent.fingerprint
+          }
+        : undefined
+    },
+    // Bridge turn-end → reply room (§2.5): watchBotTurnEnds upstream.
+    watchTurnEnds: async () => watchBotTurnEnds(await requireStructuredHost(runtime))
   })
   return host.handleBotMentionHandoff
 }
