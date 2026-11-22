@@ -4,6 +4,7 @@ import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
+import { acceptedAgentStatuses } from '@/store/slices/agent-status/status-ownership/accepted-agent-statuses'
 import type { AgentStatusEntry } from '../../../shared/agent-status/contracts/agent-status-types'
 import { makePaneKey } from '../../../shared/workspace-layout/stable-pane-id'
 import type {
@@ -552,7 +553,7 @@ describe('useTabAgent', () => {
     useAppStore.setState(initialAppState, true)
     useAppStore.setState({
       ptyIdsByTabId: { 'tab-1': ['pty-1'] },
-      agentStatusByPaneKey: {},
+      agentStatusByPaneKey: acceptedAgentStatuses(),
       terminalLayoutsByTabId: {},
       clearTabLaunchAgent
     })
@@ -585,9 +586,7 @@ describe('useTabAgent', () => {
           ptyIdsByLeafId: { [LEAF_ID]: 'pty-1' }
         }
       },
-      agentStatusByPaneKey: {
-        [paneKey]: workingAgentStatus(paneKey)
-      }
+      agentStatusByPaneKey: acceptedAgentStatuses([[paneKey, workingAgentStatus(paneKey)]])
     })
 
     const root = await renderHookProbe(baseTab)
@@ -597,7 +596,7 @@ describe('useTabAgent', () => {
 
     // Why: crash/kill exits drop the live row without a completed hook.
     await act(async () => {
-      useAppStore.setState({ agentStatusByPaneKey: {} })
+      useAppStore.setState({ agentStatusByPaneKey: acceptedAgentStatuses() })
     })
     await rerenderHookProbe(root, { ...baseTab, title: 'zsh' })
 
@@ -617,9 +616,7 @@ describe('useTabAgent', () => {
           ptyIdsByLeafId: { [LEAF_ID]: remotePtyId }
         }
       },
-      agentStatusByPaneKey: {
-        [paneKey]: workingAgentStatus(paneKey)
-      }
+      agentStatusByPaneKey: acceptedAgentStatuses([[paneKey, workingAgentStatus(paneKey)]])
     })
     const remoteTab = { ...baseTab, ptyId: remotePtyId, launchAgent: 'claude' as const }
 
@@ -627,7 +624,7 @@ describe('useTabAgent', () => {
 
     // Remote transport gaps do not prove exit; require completion evidence to clear identity.
     await act(async () => {
-      useAppStore.setState({ agentStatusByPaneKey: {} })
+      useAppStore.setState({ agentStatusByPaneKey: acceptedAgentStatuses() })
     })
     await rerenderHookProbe(root, { ...remoteTab, title: 'zsh' })
 
@@ -641,10 +638,10 @@ describe('useTabAgent', () => {
     useAppStore.setState({
       ptyIdsByTabId: { 'tab-1': ['pty-focus', 'pty-sibling'] },
       terminalLayoutsByTabId: { 'tab-1': twoPaneLayout() },
-      agentStatusByPaneKey: {
-        [focusedPaneKey]: workingAgentStatus(focusedPaneKey),
-        [siblingPaneKey]: workingAgentStatus(siblingPaneKey)
-      }
+      agentStatusByPaneKey: acceptedAgentStatuses([
+        [focusedPaneKey, workingAgentStatus(focusedPaneKey)],
+        [siblingPaneKey, workingAgentStatus(siblingPaneKey)]
+      ])
     })
     const splitTab = { ...baseTab, ptyId: 'pty-focus', launchAgent: 'claude' as const }
 
@@ -652,14 +649,16 @@ describe('useTabAgent', () => {
 
     await act(async () => {
       useAppStore.setState({
-        agentStatusByPaneKey: { [siblingPaneKey]: workingAgentStatus(siblingPaneKey) }
+        agentStatusByPaneKey: acceptedAgentStatuses([
+          [siblingPaneKey, workingAgentStatus(siblingPaneKey)]
+        ])
       })
     })
     await rerenderHookProbe(root, { ...splitTab, title: 'zsh' })
     expect(clearTabLaunchAgent).not.toHaveBeenCalled()
 
     await act(async () => {
-      useAppStore.setState({ agentStatusByPaneKey: {} })
+      useAppStore.setState({ agentStatusByPaneKey: acceptedAgentStatuses() })
     })
     await rerenderHookProbe(root, { ...splitTab, title: 'zsh' })
     expect(clearTabLaunchAgent).toHaveBeenCalledWith('tab-1')
@@ -675,7 +674,7 @@ describe('useTabAgent', () => {
     }
     useAppStore.setState({
       terminalLayoutsByTabId: { 'tab-1': boundLayout },
-      agentStatusByPaneKey: { [paneKey]: workingAgentStatus(paneKey) }
+      agentStatusByPaneKey: acceptedAgentStatuses([[paneKey, workingAgentStatus(paneKey)]])
     })
 
     const root = await renderHookProbe(baseTab)
@@ -687,7 +686,7 @@ describe('useTabAgent', () => {
         terminalLayoutsByTabId: {
           'tab-1': { ...boundLayout, ptyIdsByLeafId: { [LEAF_ID]: 'pty-2' } }
         },
-        agentStatusByPaneKey: {}
+        agentStatusByPaneKey: acceptedAgentStatuses()
       })
     })
     await rerenderHookProbe(root, { ...baseTab, title: 'zsh' })

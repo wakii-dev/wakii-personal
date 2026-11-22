@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import '../../../../../../shared/orca-profiles/constants'
 import { makeWorktree } from '../worktree.test-fixture'
+import { acceptedAgentStatuses } from '@/store/slices/agent-status/status-ownership/accepted-agent-statuses'
 import {
   makeCandidate,
   deferred
@@ -54,7 +55,7 @@ it('refuses newly appeared unapproved live agent on local after preparation', as
     connectionId: null,
     terminalHandle: undefined
   })
-  store.setState({ agentStatusByPaneKey: { [entry.paneKey]: entry } })
+  store.setState({ agentStatusByPaneKey: acceptedAgentStatuses([[entry.paneKey, entry]]) })
   gate.resolve({ hasHooks: false })
   expect((await removal).ok).toBe(false)
   expect(mockApi.worktrees.remove).not.toHaveBeenCalled()
@@ -79,7 +80,7 @@ it('allows already-approved live agent on local after preparation', async () => 
     connectionId: null,
     terminalHandle: undefined
   })
-  store.setState({ agentStatusByPaneKey: { [entry.paneKey]: entry } })
+  store.setState({ agentStatusByPaneKey: acceptedAgentStatuses([[entry.paneKey, entry]]) })
   gate.resolve({ hasHooks: false })
   expect((await removal).ok).toBe(true)
   expect(mockApi.worktrees.remove).toHaveBeenCalled()
@@ -111,7 +112,7 @@ it('refuses newly appeared unapproved live agent on runtime:env-1 after preparat
     connectionId: null,
     terminalHandle: 'remote:env-1@@pty'
   })
-  store.setState({ agentStatusByPaneKey: { [entry.paneKey]: entry } })
+  store.setState({ agentStatusByPaneKey: acceptedAgentStatuses([[entry.paneKey, entry]]) })
   gate.resolve(createCompatibleRuntimeStatusResponse())
   expect((await removal).ok).toBe(false)
   expect(runtimeEnvironmentCall).not.toHaveBeenCalled()
@@ -143,7 +144,7 @@ it('allows already-approved live agent on runtime:env-1 after preparation', asyn
     connectionId: null,
     terminalHandle: 'remote:env-1@@pty'
   })
-  store.setState({ agentStatusByPaneKey: { [entry.paneKey]: entry } })
+  store.setState({ agentStatusByPaneKey: acceptedAgentStatuses([[entry.paneKey, entry]]) })
   gate.resolve(createCompatibleRuntimeStatusResponse())
   expect((await removal).ok).toBe(true)
   expect(runtimeEnvironmentCall).toHaveBeenCalled()
