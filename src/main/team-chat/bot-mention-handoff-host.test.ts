@@ -257,3 +257,93 @@ describe('Seat-heal SLICE B — hand-off tự hồi phục ghế trỏ uid chế
     ).toBe(true)
   })
 })
+
+// Autonomy v2 SLICE 2 — bot turn fail trên hand-off autonomy → ticket
+// attempts+1 về queued (chạm cap 2 → blocked, qua failAutonomyTicket) +
+// bump respawn để cron tick sớm. Turn success → ticket không đụng.
+describe('Autonomy v2 SLICE 2 — bot turn fail path (host-side)', () => {
+  const TICKET_ID = `fail-tick-${NONCE}`
+
+  async function seedAutonomyTicket(): Promise<void> {
+    const teamDb = await import('./lib/team-db.mjs')
+    const tickets = await import('./lib/team-db-tickets.mjs')
+    seedSeat(ROOM, BOT_ID)
+    teamDb.withTeamDb((db) => {
+      teamDb.upsertRoom(db, { id: ROOM, worktree: `/tmp/wt/${ROOM}`, status: 'open' })
+      tickets.insertTicket(db, {
+        id: TICKET_ID,
+        room: ROOM,
+        issueId: `lin-${TICKET_ID}`,
+        identifier: 'HOI-FAIL',
+        title: 'ticket fail path'
+      })
+      tickets.transitionTicket(db, TICKET_ID, 'planning')
+    })
+  }
+
+  async function readTicketRow(): Promise<Record<string, unknown> | null> {
+    const teamDb = await import('./lib/team-db.mjs')
+    return teamDb.withTeamDbVal(
+      (db) =>
+        (db.prepare('SELECT * FROM tickets WHERE id = ?').get(TICKET_ID) as Record<
+          string,
+          unknown
+        >) ?? null,
+      null
+    )
+  }
+
+  function hostWithWatch(end: {
+    outcome: 'failure' | 'success'
+    message: string
+    error?: string
+  }): ReturnType<typeof createBotMentionHandoffHost> {
+    return createBotMentionHandoffHost({
+      getBot: (botId: string) => (botId === BOT_ID ? chatBot : null),
+      sendTurn: async () => ({ sessionId: 's1', clientMessageId: 'c1', fingerprint: 'f1' }),
+      watchTurnEnds: async () => ({
+        next: async () => end,
+        dispose: () => {}
+      })
+    })
+  }
+
+  it('turn outcome failure + tin từ autonomy có marker id → ticket về queued attempts+1', async () => {
+    await seedAutonomyTicket()
+    const host = hostWithWatch({
+      outcome: 'failure',
+      message: '',
+      error: 'bot turn chết giữa turn'
+    })
+    await host.handleBotMentionHandoff(
+      handoffInput({
+        from: 'autonomy',
+        text: `@Scout nhiệm vụ HOI-FAIL id=${TICKET_ID} room #orca`
+      })
+    )
+    const row = await readTicketRow()
+    expect(row).toMatchObject({ status: 'queued', attempts: 1, dispatch_id: null })
+    expect(String(row?.last_error)).toContain('bot turn chết giữa turn')
+  })
+
+  it('turn success → ticket giữ nguyên (bot tự update lifecycle qua CLI)', async () => {
+    await seedAutonomyTicket()
+    const host = hostWithWatch({ outcome: 'success', message: 'đã xong bước đầu' })
+    await host.handleBotMentionHandoff(
+      handoffInput({
+        from: 'autonomy',
+        text: `@Scout nhiệm vụ HOI-FAIL id=${TICKET_ID} room #orca`
+      })
+    )
+    const row = await readTicketRow()
+    expect(row).toMatchObject({ status: 'planning', attempts: 0 })
+  })
+
+  it('tin không marker id (người thường @bot) → turn fail vẫn không đụng ticket', async () => {
+    await seedAutonomyTicket()
+    const host = hostWithWatch({ outcome: 'failure', message: '', error: 'x' })
+    await host.handleBotMentionHandoff(handoffInput({ from: 'ceo', text: '@Scout nhìn cái này' }))
+    const row = await readTicketRow()
+    expect(row).toMatchObject({ status: 'planning', attempts: 0 })
+  })
+})

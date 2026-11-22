@@ -122,9 +122,7 @@ export function createBotOpenItemsPollSection(deps: BotOpenItemsPollDeps): {
   const interval = deps.pollIntervalMs ?? BOT_POLL_INTERVAL_MS
   const now = deps.now ?? Date.now
   const maybeTick = async (lines: string[], log: (message: string) => void): Promise<void> => {
-    const parsed = lines
-      .map(parseTailLine)
-      .filter((p): p is ParsedLine => p !== null)
+    const parsed = lines.map(parseTailLine).filter((p): p is ParsedLine => p !== null)
     const rooms = [...new Set(parsed.map((p) => p.line.channel))]
     for (const room of rooms) {
       if (!deps.claimed()) {

@@ -428,6 +428,29 @@ export function reopenTicket(db, identifier) {
   return rowToTicket(db.prepare('SELECT * FROM tickets WHERE id = ?').get(row.id))
 }
 
+// Autonomy v2 SLICE 2 — bot turn FAIL trên hand-off autonomy (host ghi qua
+// bot-mention-handoff-host): attempts+1; chưa chạm cap → về queued (xoá
+// dispatch để claim lại); chạm ATTEMPTS_CAP → blocked (last_error lý do —
+// cùng semantics markBlocked của cron). Terminal (done/blocked/canceled) +
+// pr_open (chờ PR merge) → no-op — không hồi sinh việc đã xong/đang chờ.
+// id lạ → null.
+const FAIL_REQUEUE_FROM = new Set(['queued', 'planning', 'building', 'review'])
+export function failAutonomyTicket(db, id, reason) {
+  const row = db.prepare('SELECT * FROM tickets WHERE id = ?').get(id)
+  if (!row) {
+    return null
+  }
+  if (!FAIL_REQUEUE_FROM.has(row.status)) {
+    return rowToTicket(row)
+  }
+  const attempts = (Number(row.attempts) || 0) + 1
+  const status = attempts >= ATTEMPTS_CAP ? 'blocked' : 'queued'
+  db.prepare(
+    'UPDATE tickets SET status = ?, attempts = ?, dispatch_id = NULL, last_error = ?, updated_at = ? WHERE id = ?'
+  ).run(status, attempts, String(reason || 'bot turn fail'), Date.now(), id)
+  return rowToTicket(db.prepare('SELECT * FROM tickets WHERE id = ?').get(id))
+}
+
 // Seam stopAll (HOI-20 mục 9 — modal "Tắt + dừng việc đang dở"): ticket đang
 // building/review của room → clear dispatch refs (không re-dispatch), status
 // GIỮ NGUYÊN (việc dở hoàn tất — tắt = không hút thêm, pollTick guard enabled

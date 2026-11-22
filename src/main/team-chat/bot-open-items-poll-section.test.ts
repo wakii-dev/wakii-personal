@@ -89,7 +89,11 @@ afterAll(() => {
 describe('HOI-73 — oldestOpenItem (pure detect)', () => {
   it('tin owner chưa có reply captain/worker/bot sau đó → open item', () => {
     const at = Date.now()
-    const item = oldestOpenItem([parseTailLine(line(at, 'owner', 'bạn đã fix chưa', 'ceo'))!], ROOM, new Set())
+    const item = oldestOpenItem(
+      [parseTailLine(line(at, 'owner', 'bạn đã fix chưa', 'ceo'))!],
+      ROOM,
+      new Set()
+    )
     expect(item?.role).toBe('owner')
   })
   it('tin owner có captain ACK sau → không phải open item', () => {
@@ -146,7 +150,11 @@ describe('HOI-73 — oldestOpenItem (pure detect)', () => {
   it('chỉ tính tin trong room chỉ định', () => {
     const at = Date.now()
     expect(
-      oldestOpenItem([parseTailLine(line(at, 'owner', 'tin room khác', 'ceo', 'forge'))!], ROOM, new Set())
+      oldestOpenItem(
+        [parseTailLine(line(at, 'owner', 'tin room khác', 'ceo', 'forge'))!],
+        ROOM,
+        new Set()
+      )
     ).toBeNull()
   })
   it('minAt: tin ≤ marker đã poll bị bỏ qua, tin mới hơn vẫn nhặt', () => {
@@ -188,7 +196,13 @@ describe('HOI-73 — poll tick section: room có open item → hand-off chủ đ
     const at = Date.now()
     await section.maybeTick([line(at, 'owner', 'bạn đã fix autonomy chưa', 'ceo')], log)
     expect(handoffs).toHaveLength(1)
-    expect(handoffs[0]).toMatchObject({ room: ROOM, seatId: SEAT_ID, botId: BOT_ID, botName: 'Scout', from: 'ceo' })
+    expect(handoffs[0]).toMatchObject({
+      room: ROOM,
+      seatId: SEAT_ID,
+      botId: BOT_ID,
+      botName: 'Scout',
+      from: 'ceo'
+    })
     expect(handoffs[0].text).toContain('[poll open-items]')
     expect(handoffs[0].text).toContain('bạn đã fix autonomy chưa')
     expect(Number(readKv(`${BOT_POLL_DONE_PREFIX}${ROOM}`))).toBeGreaterThanOrEqual(at)
@@ -202,7 +216,10 @@ describe('HOI-73 — poll tick section: room có open item → hand-off chủ đ
     const handoffs: BotMentionHandoffInput[] = []
     const section = createBotOpenItemsPollSection(depsWith([SEAT], handoffs))
     await section.maybeTick(
-      [line(Date.now(), 'owner', 'xin chào', 'ceo'), line(Date.now() + 1, 'captain', 'ACK', 'captain')],
+      [
+        line(Date.now(), 'owner', 'xin chào', 'ceo'),
+        line(Date.now() + 1, 'captain', 'ACK', 'captain')
+      ],
       log
     )
     expect(handoffs).toHaveLength(0)
@@ -235,10 +252,16 @@ describe('HOI-73 — poll tick section: room có open item → hand-off chủ đ
     const t1 = nowMs
     await section.maybeTick([line(t1, 'owner', 'tin A', 'ceo')], log)
     expect(handoffs).toHaveLength(1)
-    await section.maybeTick([line(t1, 'owner', 'tin A', 'ceo'), line(t1 + 1, 'owner', 'tin B', 'ceo')], log)
+    await section.maybeTick(
+      [line(t1, 'owner', 'tin A', 'ceo'), line(t1 + 1, 'owner', 'tin B', 'ceo')],
+      log
+    )
     expect(handoffs).toHaveLength(1) // trong interval 10'
     nowMs += 10 * 60 * 1000 + 1
-    await section.maybeTick([line(t1, 'owner', 'tin A', 'ceo'), line(t1 + 1, 'owner', 'tin B', 'ceo')], log)
+    await section.maybeTick(
+      [line(t1, 'owner', 'tin A', 'ceo'), line(t1 + 1, 'owner', 'tin B', 'ceo')],
+      log
+    )
     expect(handoffs).toHaveLength(2) // tin A đã done-marker, tin B mới được poll
     expect(handoffs[1].text).toContain('tin B')
   })

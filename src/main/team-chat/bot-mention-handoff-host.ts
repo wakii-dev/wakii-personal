@@ -9,7 +9,8 @@ import type { BotRunSend, BotTurnEnd, BotTurnWatch } from '../bots/bot-run-turn-
 import type { Bot } from '../../shared/bot-types'
 import { getBotSeatBotId, rePointBotSeat } from './bot-seat-map'
 import { botNamesIndex } from './bot-names-index'
-import { insertMessage, withTeamDb } from './lib/team-db.mjs'
+import { insertMessage, withTeamDb, bumpCronRespawn, failAutonomyTicket } from './lib/team-db.mjs'
+import { AUTONOMY_SENDER, autonomyTicketIdFromText } from './lib/autonomy-handoff.mjs'
 
 export type BotMentionHandoffHostDeps = {
   getBot: (botId: string) => Bot | null
@@ -143,6 +144,20 @@ export function createBotMentionHandoffHost(deps: BotMentionHandoffHostDeps): {
             ? ended.unavailable
             : 'không provenance room / reply rỗng'
         console.log(`[bot-mention] turn-end ${input.room} không post (${why})`)
+      }
+      // Autonomy v2 SLICE 2 — turn FAIL trên hand-off autonomy (tin có marker
+      // id=<ticketId>) → ticket attempts+1 về queued (cap 2 → blocked) +
+      // bump respawn để cron tick claim lại sớm. Turn success → bot tự update
+      // tickets DB lifecycle qua CLI, host không đụng.
+      const autonomyTicketId =
+        run.triggeredBy?.actor === AUTONOMY_SENDER ? autonomyTicketIdFromText(input.text) : null
+      if (autonomyTicketId && ended && !('unavailable' in ended) && ended.outcome !== 'success') {
+        const reason = `bot turn fail (${ended.outcome})${ended.error ? `: ${ended.error}` : ''}`
+        withTeamDb((db) => {
+          failAutonomyTicket(db, autonomyTicketId, reason)
+          bumpCronRespawn(db, input.room)
+        })
+        console.log(`[bot-mention] autonomy ticket ${autonomyTicketId} fail → requeue (${reason})`)
       }
     }
   }

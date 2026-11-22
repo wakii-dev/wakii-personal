@@ -258,3 +258,64 @@ describe('C SF-5 — claim per room: instance thứ 2 không route, không ghi',
     expect(calls).toBe(0)
   })
 })
+
+describe('Autonomy v2 SLICE 2 — router whitelist sender autonomy (hand-off ticket)', () => {
+  function autonomyLine(at: number, channel: string, text: string): string {
+    return JSON.stringify({ at, from: 'autonomy', role: 'autonomy', channel, text })
+  }
+
+  it('tin hand-off from=autonomy @bot → handoff chạy (whitelist thoát skip role system)', async () => {
+    await seedRooms([{ id: ROOM }])
+    seedSeat(ROOM, 'Scout')
+    const handoffs: BotMentionHandoffInput[] = []
+    const section = createBotMentionTickSection(
+      depsWith([{ seatId: SEAT_ID, botId: BOT_ID, name: 'Scout' }], async (i) => {
+        handoffs.push(i)
+      })
+    )
+    const at = Date.now()
+    await section.maybeTick(
+      [autonomyLine(at, ROOM, `@Scout nhiệm vụ HOI-73 id=tick-123 room #orca`)],
+      log
+    )
+    expect(handoffs).toHaveLength(1)
+    expect(handoffs[0]).toMatchObject({ from: 'autonomy', botName: 'Scout', room: ROOM })
+  })
+
+  it('tin role system từ sender khác (poll tự sinh) → vẫn skip như cũ', async () => {
+    await seedRooms([{ id: ROOM }])
+    seedSeat(ROOM, 'Scout')
+    let calls = 0
+    const section = createBotMentionTickSection(
+      depsWith([{ seatId: SEAT_ID, botId: BOT_ID, name: 'Scout' }], async () => {
+        calls += 1
+      })
+    )
+    await section.maybeTick(
+      [
+        JSON.stringify({
+          at: Date.now(),
+          from: 'system',
+          role: 'system',
+          channel: ROOM,
+          text: '@Scout nhiệm vụ HOI-73'
+        })
+      ],
+      log
+    )
+    expect(calls).toBe(0)
+  })
+
+  it('reply bot từ tên bot vẫn skip (anti-loop giữ nguyên — autonomy không đổi lớp này)', async () => {
+    await seedRooms([{ id: ROOM }])
+    seedSeat(ROOM, 'Scout')
+    let calls = 0
+    const section = createBotMentionTickSection(
+      depsWith([{ seatId: SEAT_ID, botId: BOT_ID, name: 'Scout' }], async () => {
+        calls += 1
+      })
+    )
+    await section.maybeTick([botLine(Date.now(), ROOM, 'xong @Scout @Warden rồi', 'Scout')], log)
+    expect(calls).toBe(0)
+  })
+})

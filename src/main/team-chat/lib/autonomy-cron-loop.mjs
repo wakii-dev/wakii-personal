@@ -53,6 +53,10 @@ export function createAutonomyCronLoop({
   readAnnounce = async () => null, // async (room) => {kind, at}|null
   writeAnnounce = async () => {}, // async (room, {kind, at}) => void
   clearAnnounce = async () => {}, // async (room) => void
+  // Autonomy v2 SLICE 3 — DAG nạp TẠI CALLER: chỉ gọi khi room còn ticket
+  // queued (không đụng GraphQL/CLI khi không có việc mới); decideTick thuần
+  // chỉ nhận map ticketId → [blockerIdentifier] đã tính sẵn.
+  readBlockedBy = async () => ({}), // async (tickets) => Record<ticketId, string[]>
   announceTtlMs = 60 * 60_000, // post lại cùng kind sau TTL (nhắc lại 1h/lần)
   log = () => {},
   now = Date.now,
@@ -96,7 +100,12 @@ export function createAutonomyCronLoop({
     }
     const tickets = await readTickets(room)
     const emptyCount = await getEmpty(room)
-    const decision = decideTick({ settings, tickets, emptyCount, maxEmpty, maxAttempts })
+    // SLICE 3 — DAG chỉ nạp khi còn ticket queued (ticket mới chờ claim);
+    // decideTick thuần nhận kết quả, không network.
+    const blockedBy = tickets.some((t) => t && t.status === 'queued')
+      ? await readBlockedBy(tickets)
+      : {}
+    const decision = decideTick({ settings, tickets, emptyCount, maxEmpty, maxAttempts, blockedBy })
     log(`room #${room} decideTick → ${decision.action}`)
 
     // settings bật lại (mọi action khác off/disband) → xoá mốc announce để
