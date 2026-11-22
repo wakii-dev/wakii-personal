@@ -30,9 +30,5 @@ paths = [
   # Local secrets STORE (gitignored) — chính sách secrets.md: secret sống Ở ĐÂY,
   # được inject lúc deploy. Gate canh CODE; quét kho-secret là dương tính.
   '''platform\/\.env''',
-  # Mock fixtures doltech 1:1 (WAVE P2) — schedule/courseKey/subClassKey là dữ
-  # liệu mock inert, rule generic-api-key dương tính giả. Không có secret thật.
-  '''app\/shell\/src\/api\/lms-fixtures\.ts''',
-  '''app\/admin\/src\/data\/center-calendar\.ts''',
 ]
 regexes = ['''demo-password''']
