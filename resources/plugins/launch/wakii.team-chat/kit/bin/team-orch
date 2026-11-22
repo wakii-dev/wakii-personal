@@ -592,9 +592,14 @@ PY
     }
     # Wakii ruling: 1 room tối đa 3 worker (terminal grid 3). Đếm worker cùng
     # room (theo pane đăng ký + terminal còn sống) — vượt thì từ chối thẳng.
-    if [ -n "${ORCA_AGENT_PANE:-}" ]; then
+    # Nợ test đỏ (team-orch.test.mjs #9): ROOM_ phải có từ --room DÙ không chạy
+    # trong pane captain — trước đây chỉ gán trong nhánh ORCA_AGENT_PANE →
+    # spawn ngoài pane (cron/test) mất ROOM_ → skip split grid + RECEIPT không
+    # post → worker rời supervision room.
+    ROOM_=$(norm_room "${ROOM_FLAG:-}")
+    if [ -z "$ROOM_" ] && [ -n "${ORCA_AGENT_PANE:-}" ]; then
       MY_ROOM=$(room_of_pane "$ORCA_AGENT_PANE")
-      ROOM_=$(norm_room "${ROOM_FLAG:-${MY_ROOM:-}}")
+      ROOM_=$(norm_room "$MY_ROOM")
       if [ -n "$ROOM_" ] && [ "$ROOM_" != "general" ]; then
         CNT=$(python3 - "$DB" "$MY_ROOM" "$ORCA" <<'PY' 2>/dev/null
 import json, sqlite3, subprocess, sys
