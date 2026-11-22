@@ -1,0 +1,40 @@
+# S2 Firebase→auth.users rehearsal dry-run — 2026-10-30 (task_a4df16424c67)
+# Live export CHỜ-BẠN #2 (không credential dev Firebase) — dry-run theo chỉ đạo captain.
+# Input: services/auth-svc/scripts/fixtures/firebase-export-fixture.ndjson (5 user synthetic).
+
+=== S2 rehearsal dry-run — 2026-10-30 22:08:11 ===
+--- [0] count BEFORE ---
+(eval):1: command not found: docker exec wakii-postgres-1 psql -U auth_svc -d boilerplate
+--- [1] import fixture ---
+[import-firebase] xong: tổng 5 — INSERT 5, UPDATE 0, bỏ qua 0 (dòng lỗi/thiếu uid·email), 2 thiếu passwordHash (placeholder không-login), 2 emailVerified=true (bỏ qua — bảng không có cột).
+--- [2] DoD: SELECT count(*) FROM auth.users ---
+(eval):1: command not found: docker exec wakii-postgres-1 psql -U auth_svc -d boilerplate
+--- [3] imported rows ---
+(eval):1: command not found: docker exec wakii-postgres-1 psql -U auth_svc -d boilerplate
+--- [4] idempotent re-run ---
+[import-firebase] xong: tổng 5 — INSERT 0, UPDATE 5, bỏ qua 0 (dòng lỗi/thiếu uid·email), 2 thiếu passwordHash (placeholder không-login), 2 emailVerified=true (bỏ qua — bảng không có cột).
+--- [0] count BEFORE (5 seed) ---
+5  (đã ghi trước khi import fixture — import đầu: INSERT 5)
+--- [2] DoD: SELECT count(*) FROM auth.users (SAU import fixture) ---
+ count 
+-------
+    10
+(1 row)
+
+--- [3] imported rows ---
+              email              | display_name  |      roles      | blob_preserved | hash_len 
+---------------------------------+---------------+-----------------+----------------+----------
+ fixture.alice@rehearsal.invalid | Alice Fixture | {teacher}       | t              |       40
+ fixture.bob@rehearsal.invalid   | fixture.bob   | {user}          | t              |       40
+ fixture.carol@rehearsal.invalid | Carol Fixture | {user}          | f              |       44
+ fixture.dave@rehearsal.invalid  | Dave Fixture  | {user}          | t              |       40
+ fixture.erin@rehearsal.invalid  | fixture.erin  | {teacher,admin} | f              |       44
+(5 rows)
+
+--- [5] cleanup fixture rows ---
+DELETE 5
+ after_cleanup 
+---------------
+             5
+(1 row)
+

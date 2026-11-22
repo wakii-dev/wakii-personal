@@ -1,0 +1,578 @@
+# ============================================================================
+# Boilerplate Microservice + Micro-frontend — compose
+#
+# ⚠️ Shared file — sửa QUA cơ chế gap-answer soạn trước + coordinator APPROVED
+#    (pattern story auth-real VU-59), KHÔNG tự sửa giữa story.
+#
+# Lịch sử sở hữu (người sửa cuối = auth-real SF-5 VU-64):
+#   FI-64 SF-1: khung 9 services health-gated + postgres init + auth-mock
+#     + 2 entry remotes (FE điền impl vào khung).
+#   FI-75 SF-7: health-gated depends_on (healthcheck /readyz node-svc +
+#     spring-svc; gateway gate auth/node/spring service_healthy + go-svc
+#     service_started — distroless không có shell/wget, conventions/02 rule 3;
+#     gateway KHÔNG có healthcheck).
+#   FI-77 SF-1: + entry kafka (apache/kafka KRaft single-node, KHÔNG zookeeper;
+#     heap 512m cho CI 7GB; healthcheck full-path /opt/kafka/bin/... — image
+#     không có script trên PATH; KHÔNG expose 9092 ra host; KHÔNG service nào
+#     depends_on kafka — lazy-connect, conventions/09).
+#   VU-59 SF-5: decommission auth-mock → entry auth-svc (services/auth-svc,
+#     auth thật — register/refresh/RBAC; healthcheck /readyz kiểm DB thật;
+#     mount users.json; role auth_svc + schema auth; go-svc AUTH_MOCK_URL
+#     đổi VALUE giữ KEY — gap-answer epic VU-59 mục ①②④⑤⑥⑦, coordinator
+#     APPROVED).
+#   2026-10-23: go-svc env roles đã đúng ở entry (đã fix từ trước) — xoá services/go-svc/ci.compose.override.yml (redundant) — coordinator duyệt.
+#   2026-10-27: + entry dotnet-svc (ASP.NET Core 8 notifications — 4th language,
+#     ADR-0011; mission brief wakii-dev/feat-dotnet-svc) — postgres env gains
+#     DOTNET_SVC_DB_PASSWORD (init script creates schema notifications + role
+#     dotnet_svc); gateway depends_on dotnet-svc service_healthy. NO kafka
+#     (service consumes nothing — requires is postgres only).
+#   2026-10-31: Slice 2 T3 (task_e6b1cb59e5e3, master plan §15 T3) — + entries
+#     jwt-check (gateway sidecar dual-issuer presence check — platform component,
+#     stock node:22-alpine mount script như pattern gateway nginx mount conf;
+#     KHÔNG expose ra host) + auth-bridge (exchange fb→wakii, transitional
+#     REMOVED at S6); postgres env gains AUTH_BRIDGE_DB_PASSWORD (init
+#     02-auth-bridge.sh tạo role auth_bridge — DML schema auth); gateway
+#     depends_on jwt-check + auth-bridge service_healthy. ⚠️ Volume cũ chưa có
+#     role auth_bridge → down -v 1 lần (gotcha CLAUDE.md, precedent auth_svc).
+# ============================================================================
+
+#   S3a-T5 2026-10-31 (master plan §16 T5, task_c9cf498a737a) — + entries redis
+#     (presence exam-session-svc — SETEX TTL 30s mọi key, §12.6; compose-internal,
+#     no persistence — ephemeral by design) + exam-session-svc (Go distroless,
+#     port 8082; KHÔNG DB; KHÔNG depends_on kafka/redis — lazy-connect
+#     conventions/09 r1); kafka-init + topic `session-events` (4 partitions —
+#     autosave batch per attempt, key=attemptId); gateway depends_on
+#     exam-session-svc service_healthy — healthcheck chạy CHÍNH BINARY `-probe`
+#     (distroless không wget — conventions/02 note T5); gateway thêm location
+#     /api/exam-session (REST, presence-check) + /api/exam-session/v1/ws (WS
+#     upgrade, token qua query — service tự verify, zone wsconnect).
+name: wakii
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set in .env}
+      # password cho per-service roles — init script (01-init.sh) dùng
+      NODE_SVC_DB_PASSWORD: ${NODE_SVC_DB_PASSWORD:?set in .env}
+      SPRING_SVC_DB_PASSWORD: ${SPRING_SVC_DB_PASSWORD:?set in .env}
+      GO_SVC_DB_PASSWORD: ${GO_SVC_DB_PASSWORD:?set in .env}
+      GO_READONLY_DB_PASSWORD: ${GO_READONLY_DB_PASSWORD:?set in .env}
+      AUTH_SVC_DB_PASSWORD: ${AUTH_SVC_DB_PASSWORD:?set in .env}
+      DOTNET_SVC_DB_PASSWORD: ${DOTNET_SVC_DB_PASSWORD:?set in .env}
+      AI_GRADING_SVC_DB_PASSWORD: ${AI_GRADING_SVC_DB_PASSWORD:?set in .env}
+      REPORT_SVC_DB_PASSWORD: ${REPORT_SVC_DB_PASSWORD:?set in .env}
+      PDF_SVC_DB_PASSWORD: ${PDF_SVC_DB_PASSWORD:?set in .env}
+      CONTENT_SVC_DB_PASSWORD: ${CONTENT_SVC_DB_PASSWORD:?set in .env} # init 02-content-svc.sh — role content_svc (schema content)
+      AUTH_BRIDGE_DB_PASSWORD: ${AUTH_BRIDGE_DB_PASSWORD:?set in .env} # init 02-auth-bridge.sh — role auth_bridge (S2 T3)
+    volumes:
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}" ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  kafka:
+    # Apache Kafka KRaft single-node (KHÔNG zookeeper) — ADR-0008.
+    # Compose-internal ONLY: không có `ports` = KHÔNG expose 9092 ra host.
+    # KHÔNG service nào depends_on kafka — connect lazy + retry lúc boot
+    # (conventions/09); healthcheck chỉ để `docker compose ps` quan sát.
+    image: apache/kafka:3.9.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092 # hostname service trong mạng compose
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1 # single-node
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0 # demo — consumer nhận event ngay
+      KAFKA_HEAP_OPTS: -Xmx512m -Xms256m # CI runner 7GB — heap nhỏ có chủ đích
+    healthcheck:
+      # full path BẮT BUỘC — image apache/kafka không đặt script kafka-* trên PATH
+      test: [ "CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092" ]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+
+  kafka-init:
+    # Create topics BEFORE consumers boot (prevents empty-assignment race —
+    # go-svc joins group before auto-created topic exists => assignment empty forever).
+    # Idempotent --if-not-exists; go-svc EnsureTopics is the second belt.
+    image: apache/kafka:3.9.0
+    restart: "no"
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: [ "/bin/bash", "-c" ]
+    command:
+      - |
+        set -e
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic task-events --partitions 1 --replication-factor 1
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic task-events.dlq --partitions 1 --replication-factor 1
+        # S3a-T5: autosave buffer (exam-session-svc) — 4 partitions cho parallel
+        # consumer + per-attempt ordering giữ nguyên (key = attemptId, Hash balancer)
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic session-events --partitions 4 --replication-factor 1
+
+  auth-svc:
+    build: ../services/auth-svc # auth thật (VU-59) thay auth-mock — cùng surface :8090 /api/auth/*
+    environment:
+      PORT: 8090 # container port CỐ ĐỊNH (conventions/05) — ${AUTH_PORT} chỉ đổi side host
+      DATABASE_URL: postgres://auth_svc:${AUTH_SVC_DB_PASSWORD:?set in .env}@postgres:5432/${POSTGRES_DB:?set in .env}
+      JWT_SECRET: ${JWT_SECRET:?set in .env}
+      ACCESS_TOKEN_TTL: ${ACCESS_TOKEN_TTL:-30m} # token-contract.md §1 (30m — cũ 8h của mock)
+      # decision #10: default demo-password KHÔNG đổi — e2e + svc-activity + seed cùng một nguồn
+      AUTH_DEV_PASSWORD: ${AUTH_DEV_PASSWORD:-demo-password}
+      # fixture mount trực tiếp từ contracts/ — sửa fixture không cần rebuild image
+      # (seed idempotent ON CONFLICT (id) DO NOTHING — token-contract.md §5)
+      USERS_FIXTURE_PATH: /app/users.json
+      CORS_DEV_ORIGIN: ${CORS_DEV_ORIGIN:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    volumes:
+      - ../contracts/auth/users.json:/app/users.json:ro
+    ports:
+      - "${AUTH_PORT:-8090}:8090" # host-side port — truy cập từ máy dev
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # probe TRONG container — hardcode 8090 (conventions/05); ${AUTH_PORT} chỉ host-side.
+      # /readyz (KHÔNG /healthz như auth-mock cũ) — kiểm DB thật: healthy = đã
+      # migrate schema auth + seed fixture xong → gateway chỉ nhận traffic khi service thật sự sẵn sàng.
+      test: [ "CMD", "wget", "-qO-", "http://127.0.0.1:8090/readyz" ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 20s # chờ migration + seed fixture lúc boot
+
+  # S2 T3 2026-10-31 — gateway sidecar dual-issuer presence check (platform
+  # component KHÔNG phải service: 0-dep script mount vào stock node image, cùng
+  # pattern gateway nginx mount conf; chỉ trong mạng compose, KHÔNG port host).
+  # Gateway VẪN không verify signature (token-contract §6) — jwt-check decode
+  # issuer+exp; verify thật ở từng service / auth-bridge. Fail-closed ADR-0005:
+  # jwt-check chết → auth_request 503 → không request nào lọt.
+  jwt-check:
+    image: node:22-alpine
+    user: node
+    command: ["node", "/app/jwt-check.js"]
+    volumes:
+      - ./gateway/jwt-check.js:/app/jwt-check.js:ro
+    environment:
+      PORT: 8092 # container port CỐ ĐỊNH (conventions/05) — compose-internal only
+      # ENRICH S2-T3: UNSET = DEV mode (mọi issuer securetoken.google.com/* pass);
+      # set ở cutover Task 5 (CHỜ-BẠN #2) → strict iss match
+      FB_PROJECT_ID: ${FB_PROJECT_ID:-}
+      # ROLLBACK SWITCH S2-T5 (§15 T5 Step 1 — drill ×2 2026-10-31): unset = đủ 3 issuer
+      # (dual-issuer T3 nguyên vẹn). Rollback = .env đặt JWT_CHECK_ISSUERS=auth-mock,firebase
+      # + `docker compose up -d jwt-check` + `docker compose stop auth-bridge` — 1 dòng env.
+      ISSUERS: ${JWT_CHECK_ISSUERS:-auth-mock,wakii-auth,firebase}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8092/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  # S2 T3 2026-10-31 — auth-bridge: exchange Firebase→wakii (§15 T3 Step 2;
+  # transitional — REMOVED at S6). Contract contracts/openapi/auth-bridge.yaml.
+  auth-bridge:
+    build: ../services/auth-bridge
+    environment:
+      PORT: 3005 # container port CỐ ĐỊNH (conventions/05)
+      DATABASE_URL: postgres://auth_bridge:${AUTH_BRIDGE_DB_PASSWORD:?set in .env}@postgres:5432/${POSTGRES_DB:?set in .env}
+      JWT_SECRET: ${JWT_SECRET:?set in .env} # chung auth-svc — sign wakii JWT (token-contract §5)
+      FIREBASE_PROJECT_ID: ${FB_PROJECT_ID:-} # UNSET = DEV mode signature-only (ENRICH S2-T3); set ở cutover
+      FIREBASE_JWKS_URL: ${FIREBASE_JWKS_URL:-} # rỗng = JWKS Google thật; fixture cục bộ chỉ cho test
+      CORS_DEV_ORIGIN: ${CORS_DEV_ORIGIN:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "${AUTH_BRIDGE_PORT:-3005}:3005" # host-side — debug + schemathesis thẳng bridge
+    depends_on:
+      postgres:
+        condition: service_healthy
+      # bảng auth phải đã migrate (schema thuộc auth-svc — bridge không DDL)
+      auth-svc:
+        condition: service_healthy
+    healthcheck: # health-gated /readyz (conventions/02) — alpine base has busybox wget
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3005/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+  gateway:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./gateway/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./gateway/nginx/legacy-mirror.conf:/etc/nginx/nginx/legacy-mirror.conf:ro
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    depends_on:
+      auth-svc:
+        condition: service_healthy
+      # T3: presence-check route qua jwt-check; exchange route qua auth-bridge —
+      # gateway chỉ nhận traffic khi cả 2 sẵn sàng (fail-closed, không 503 loét)
+      jwt-check:
+        condition: service_healthy
+      auth-bridge:
+        condition: service_healthy
+      node-svc:
+        condition: service_healthy
+      # gen: gated on the new service readiness
+      ai-grading-svc:
+        condition: service_healthy
+      report-svc:
+        condition: service_healthy
+      # gen: gated on the new service readiness
+      pdf-svc:
+        condition: service_healthy
+      # S3a-T5: /api/exam-session (REST) + /api/exam-session/v1/ws (WS) —
+      # health-gated qua self-probe healthcheck của chính binary (distroless)
+      exam-session-svc:
+        condition: service_healthy
+      # T3 cutover: exams route chỉ nhận traffic khi exams-svc thật sự sẵn sàng
+      exams-svc:
+        condition: service_healthy
+      # content port (SMITH BE): /api/content/* — doltech Page Management model
+      content-svc:
+        condition: service_healthy
+      # HOI-103 collab port: /api/collab/* — doltech edit-locking (lock phải có
+      # redis sống trước khi gateway nhận traffic)
+      collab-svc:
+        condition: service_healthy
+    # KHÔNG healthcheck cho gateway — nginx proxy thuần, không route /readyz
+    # (probe sẽ 404); wait do scripts/smoke/e2e.sh poll /api/auth/readyz đảm nhiệm.
+
+    # --- KHUNG services (SF-2/3/4 điền impl — KHÔNG sửa entry) ---
+
+  node-svc:
+    build: ../services/node-svc
+    environment:
+      PORT: 3001 # container port CỐ ĐỊNH (conventions/05)
+      DATABASE_URL: postgres://node_svc:${NODE_SVC_DB_PASSWORD:?set in .env}@postgres:5432/${POSTGRES_DB:?set in .env}
+      JWT_SECRET: ${JWT_SECRET:?set in .env}
+      SPRING_SVC_URL: http://spring-svc:8081
+      GO_SVC_URL: http://go-svc:8082
+      CORS_DEV_ORIGIN: ${CORS_DEV_ORIGIN:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # PRE-ADD (SF-1 FI-77) — outbox relay + compensation consumer (SF-2) đọc.
+      # Node KHÔNG phụ thuộc kafka lúc boot — lazy-connect (conventions/09).
+      KAFKA_BROKERS: ${KAFKA_BROKERS:-kafka:9092}
+    ports:
+      - "${NODE_SVC_PORT:-3001}:3001" # host-side
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # SF-7: health-gated /readyz (conventions/02) — node:22-alpine có busybox wget
+      test: [ "CMD", "wget", "-qO-", "http://127.0.0.1:3001/readyz" ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 20s # chờ migration + spring reachability check lúc boot
+
+  # --- FE entries: shell (SF-5 thêm — GAP-ANSWER coordinator trên epic FI-62 2026-10-12:
+  #     "BẠN tự thêm theo port table, coordinator duyệt ở review"). remote-tasks /
+  #     remote-activity do SF-6 thêm. ---
+  shell:
+    build:
+      context: .. # repo root — Dockerfile cần app/shared + workspace lockfile
+      dockerfile: app/shell/Dockerfile
+    ports:
+      - "${SHELL_PORT:-3000}:3000" # container port cố định 3000 (conventions/05)
+    healthcheck:
+      test: [ "CMD", "wget", "-qO-", "http://127.0.0.1:3000/" ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  # --- remote-tasks / remote-activity: SF-6 (FI-74) điền impl vào khung pre-seed ---
+  # (gap-answer được BRIEF SF-6 ủy quyền 2026-10-12: "BẠN tự thêm 2 entry remotes — build
+  # ../app/remotes/*, port theo port table, healthcheck static; coordinator duyệt ở review".
+  # SF-6 KHÔNG sửa phần khác của file này.)
+  remote-tasks:
+    build:
+      context: .. # repo root — Dockerfile cần app/shared + workspace lockfile
+      dockerfile: app/remotes/tasks/Dockerfile
+    ports:
+      - "${REMOTE_TASKS_PORT:-4001}:4001" # container port cố định 4001 (conventions/05)
+    healthcheck:
+      test: [ "CMD", "wget", "-qO-", "http://127.0.0.1:4001/remoteEntry.js" ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  remote-activity:
+    build:
+      context: .. # repo root — Dockerfile cần app/shared + workspace lockfile
+      dockerfile: app/remotes/activity/Dockerfile
+    ports:
+      - "${REMOTE_ACTIVITY_PORT:-4002}:4002" # container port cố định 4002 (conventions/05)
+    healthcheck:
+      test: [ "CMD", "wget", "-qO-", "http://127.0.0.1:4002/remoteEntry.js" ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  # ─── Wakii observability (Slice 0 T6, spec §16.2) ───
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    volumes: ["./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    ports: ["9090:9090"]
+
+  loki:
+    image: grafana/loki:3.1.1
+    command: -config.file=/etc/loki/local-config.yaml
+
+  promtail:
+    image: grafana/promtail:3.1.1
+    volumes:
+      - "./observability/promtail.yml:/etc/promtail/config.yml:ro"
+      - "/var/run/docker.sock:/var/run/docker.sock:ro"
+    depends_on: [loki]
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    ports: ["3300:3000"]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+    depends_on: [loki, prometheus]
+
+  # gen:service 2026-10-30 — conventions/01/02/05/06 (details: services/ai-grading-svc/README.md)
+  ai-grading-svc:
+    build: ../services/ai-grading-svc
+    environment:
+      PORT: 3002
+      JWT_SECRET: ${JWT_SECRET:?set in .env}
+      GRADING_PROVIDER: ${GRADING_PROVIDER:-fake}
+      KAFKA_BROKERS: kafka:9092 # container port FIXED (conventions/05)
+      DATABASE_URL: postgres://ai_grading_svc:${AI_GRADING_SVC_DB_PASSWORD:?set in .env}@postgres:5432/${POSTGRES_DB:?set in .env}
+    healthcheck: # health-gated /readyz (conventions/02) — thiếu từ gen, alpine base có busybox wget
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3002/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 20s
+  # gen:service 2026-10-30 — conventions/01/02/05/06 (details: services/report-svc/README.md)
+  report-svc:
+    build: ../services/report-svc
+    environment:
+      PORT: 3002 # container port FIXED (conventions/05) — restore 3002, đã drift thành 3003 ở 1547cc6 (VU-66 P5) làm healthcheck chết
+      DATABASE_URL: postgres://report_svc:${REPORT_SVC_DB_PASSWORD:?set in .env}@postgres:5432/${POSTGRES_DB:?set in .env}
+      JWT_SECRET: ${JWT_SECRET:?set in .env}
+      CORS_DEV_ORIGIN: ${CORS_DEV_ORIGIN:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # PRE-ADD (VU-66/T4) — grading consumer đọc (lazy-connect, conventions/09).
+      KAFKA_BROKERS: ${KAFKA_BROKERS:-kafka:9092}
+    ports:
+      - "${REPORT_SVC_PORT:-3002}:3002" # host-side
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck: # health-gated /readyz (conventions/02) — alpine base has busybox wget
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3002/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 20s
+
+  # gen:app --remote 2026-10-30 — MF remote static (conventions/05+08; remote-tasks pattern)
+  remote-ai-mock-test:
+    build:
+      context: .. # repo root — Dockerfile needs app/shared + workspace lockfile
+      dockerfile: app/remotes/ai-mock-test/Dockerfile
+    ports:
+      - "${REMOTE_AI_MOCK_TEST_PORT:-4003}:4003" # container port fixed at 4003 (conventions/05)
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4003/remoteEntry.js"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  # gen:service 2026-10-30 — conventions/01/02/05/06 (details: services/pdf-svc/README.md)
+  pdf-svc:
+    build: ../services/pdf-svc
+    environment:
+      PORT: 3003 # container port FIXED (conventions/05)
+      DATABASE_URL: postgres://pdf_svc:${PDF_SVC_DB_PASSWORD:?set in .env}@postgres:5432/${POSTGRES_DB:?set in .env}
+      JWT_SECRET: ${JWT_SECRET:?set in .env}
+      CORS_DEV_ORIGIN: ${CORS_DEV_ORIGIN:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "${PDF_SVC_PORT:-3003}:3003" # host-side
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck: # health-gated /readyz (conventions/02) — alpine base has busybox wget
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3003/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 20s
+
+  # T4 2026-10-31 — exams durable-accept thật: DB mode (schema exams partitioned
+  # §12.3 L0, migrate-at-boot như pdf-svc) + outbox relay + scoring worker trên
+  # Kafka `exam-events`. KHÔNG depends_on kafka (conventions/09 rule 1 — lazy
+  # connect). Nếu pgdata volume CŨ chưa có role exams_svc/schema exams →
+  # psql trong container postgres tạo (auth-bridge lesson S2-T3) hoặc down -v.
+  exams-svc:
+    build: ../services/exams-svc
+    environment:
+      PORT: 3004 # container port FIXED (conventions/05)
+      JWT_SECRET: ${JWT_SECRET:?set in .env}
+      DATABASE_URL: postgres://exams_svc:${EXAMS_SVC_DB_PASSWORD:?set in .env}@postgres:5432/${POSTGRES_DB:?set in .env}
+      KAFKA_BROKERS: ${KAFKA_BROKERS:-kafka:9092}
+      CORS_DEV_ORIGIN: ${CORS_DEV_ORIGIN:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # mock scoring timing (chỉ dùng khi DATABASE_URL rỗng — fallback mode)
+      EXAMS_SCORING_DELAY_MS: ${EXAMS_SCORING_DELAY_MS:-1000}
+      EXAMS_AI_DELAY_MS: ${EXAMS_AI_DELAY_MS:-2000}
+      # S3a T6/T7 cutover flags — DEFAULT-OFF (an toàn; docs/runbooks/s3a-cutover.md §0).
+      # Flip = biến lúc bấm lệnh (không sửa .env): vd drill `scripts/smoke/s3a-rollback-drill.sh` —
+      # `EXAMS_DUAL_WRITE=true EXAMS_LEGACY_BRIDGE_URL=… docker compose --env-file platform/.env up -d exams-svc`.
+      # dualWrite=true thiếu bridge URL → exams-svc boot fail-fast (sync/flags.ts).
+      EXAMS_DUAL_WRITE: ${EXAMS_DUAL_WRITE:-false}
+      EXAMS_PILOT_STAGE: ${EXAMS_PILOT_STAGE:-off}
+      EXAMS_PILOT_STAFF: ${EXAMS_PILOT_STAFF:-}
+      EXAMS_PILOT_COHORT: ${EXAMS_PILOT_COHORT:-}
+      EXAMS_READ_SOURCE: ${EXAMS_READ_SOURCE:-legacy}
+      EXAMS_LEGACY_BRIDGE_URL: ${EXAMS_LEGACY_BRIDGE_URL:-}
+      EXAMS_LEGACY_BRIDGE_TOKEN: ${EXAMS_LEGACY_BRIDGE_TOKEN:-}
+    ports:
+      - "${EXAMS_SVC_PORT:-3004}:3004" # host-side
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck: # health-gated /readyz (conventions/02) — alpine base has busybox wget
+      test: [ "CMD", "wget", "-qO-", "http://127.0.0.1:3004/readyz" ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 20s # migrate-at-boot cần thêm đầu (pattern pdf-svc)
+
+  # content port 2026-10-29 (SMITH BE — Wakii port của doltech Page Management
+  # CMS content model; prerequisite cho 6 landing sites; details
+  # services/content-svc/README.md). Read-only serving: KHÔNG kafka (conventions
+  # /09 là nghĩa vụ producer — chưa có write side). Nếu pgdata volume CŨ chưa có
+  # role content_svc/schema content → chạy tay init script trong container
+  # postgres (pattern 02-exams-svc.sh) hoặc down -v.
+  content-svc:
+    build: ../services/content-svc
+    environment:
+      PORT: 8084 # container port FIXED (conventions/05)
+      JWT_SECRET: ${JWT_SECRET:?set in .env}
+      DATABASE_URL: postgres://content_svc:${CONTENT_SVC_DB_PASSWORD:?set in .env}@postgres:5432/${POSTGRES_DB:?set in .env}
+      CORS_DEV_ORIGIN: ${CORS_DEV_ORIGIN:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # variant fallback defaults (doltech landings: vi / global)
+      CONTENT_DEFAULT_LOCALE: ${CONTENT_DEFAULT_LOCALE:-vi}
+      CONTENT_DEFAULT_REGION: ${CONTENT_DEFAULT_REGION:-global}
+    ports:
+      - "${CONTENT_SVC_PORT:-8084}:8084" # host-side
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck: # health-gated /readyz (conventions/02) — alpine base has busybox wget
+      test: [ "CMD", "wget", "-qO-", "http://127.0.0.1:8084/readyz" ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 20s # migrate-at-boot + boot-seed corpus (pattern exams-svc)
+
+  # HOI-103 2026-11-22 — collab-svc (SMITH BE): collaboration edit-locking
+  # (chống sửa đè) — doltech useUserResourceCollaborationTracking port 1:1.
+  # KHÔNG DB (lock ephemeral — Redis TTL thay Firebase RTDB; mất Redis = resource
+  # tự do, không mất dữ liệu). KHÔNG depends_on kafka (không producer — lazy).
+  collab-svc:
+    build: ../services/collab-svc
+    environment:
+      PORT: 3007 # container port FIXED (conventions/05)
+      JWT_SECRET: ${JWT_SECRET:?set in .env}
+      REDIS_URL: redis://redis:6379 # compose-internal (presence pattern exam-session-svc)
+      LOCK_TTL_SECONDS: ${LOCK_TTL_SECONDS:-30} # doltech TIMEOUT_SECONDS=30
+      CORS_DEV_ORIGIN: ${CORS_DEV_ORIGIN:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "${COLLAB_SVC_PORT:-3007}:3007" # host-side
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck: # health-gated /readyz (conventions/02) — alpine base has busybox wget
+      test: [ "CMD", "wget", "-qO-", "http://127.0.0.1:3007/readyz" ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s # redis PING only — boot nhanh
+
+  # gen:app --remote 2026-10-30 — MF remote static (conventions/05+08; remote-tasks pattern)
+  remote-authoring:
+    build:
+      context: .. # repo root — Dockerfile needs app/shared + workspace lockfile
+      dockerfile: app/remotes/authoring/Dockerfile
+    ports:
+      - "${REMOTE_AUTHORING_PORT:-4004}:4004" # container port fixed at 4004 (conventions/05)
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4004/remoteEntry.js"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  # S3a-T5 2026-10-31 — redis: presence exam-session-svc (SETEX
+  # presence:{attemptId} 30 — TTL trên MỌI key, §12.6). Compose-internal
+  # (không host port — chỉ service nội bộ chạm, pattern kafka). KHÔNG
+  # persistence (save "" + appendonly no) — presence là ephemeral: chết =
+  # reconnect set lại, dữ liệu thật nằm ở Kafka/Postgres.
+  redis:
+    image: redis:7.2-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  # S3a-T5 2026-10-31 — exam-session-svc (Go — service Go DUY NHẤT, rationale
+  # §3.3): WS gateway 10k concurrent — speech stream-through (audio KHÔNG BAO
+  # GIỜ persist, §12.6) + Redis presence + autosave buffer → Kafka
+  # `session-events` (master plan §16 T5; details services/exam-session-svc/README.md).
+  # KHÔNG DB (presence = Redis TTL; drafts = Kafka). KHÔNG depends_on kafka/
+  # redis (lazy-connect — conventions/09 rule 1). Distroless không shell/wget →
+  # healthcheck chạy CHÍNH BINARY `-probe` (GET /readyz, exit 0|1 — conventions/02
+  # note T5; thay precedent `service_started` của go-svc cũ bằng health-gated).
+  exam-session-svc:
+    build: ../services/exam-session-svc
+    environment:
+      PORT: 8082 # container port CỐ ĐỊNH (conventions/05)
+      JWT_SECRET: ${JWT_SECRET:?set in .env}
+      REDIS_ADDR: redis:6379 # compose-internal — presence
+      KAFKA_BROKERS: ${KAFKA_BROKERS:-kafka:9092}
+      AI_GRADING_URL: http://ai-grading-svc:3002/api/ai-grading-svc # S1 pattern — short-lived speech token (client gọi {url}/ai/v1/speech-token — mount prefix conventions/08)
+      AZURE_SPEECH_REGION: ${AZURE_SPEECH_REGION:-}
+      # handshake guard per-IP — load-gen staging nới (10k từ ít IP); exam-day giữ default
+      HANDSHAKE_RATE: ${HANDSHAKE_RATE:-10}
+      HANDSHAKE_BURST: ${HANDSHAKE_BURST:-40}
+      CORS_DEV_ORIGIN: ${CORS_DEV_ORIGIN:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "${EXAM_SESSION_SVC_PORT:-8082}:8082" # host-side
+    healthcheck: # self-probe — binary tự GET /readyz (distroless, conventions/02)
+      test: ["CMD", "/exam-session-svc", "-probe"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+volumes:
+  pgdata:

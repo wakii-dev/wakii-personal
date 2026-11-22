@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "4f7d1a2e-9c3b-4a55-8e21-000000000201",
+  "type": "grading.requested",
+  "occurredAt": "2026-10-30T07:00:00Z",
+  "payload": {
+    "attemptId": "0f9e8d7c-6b5a-4321-9cde-000000000001",
+    "kind": "speaking",
+    "prompt": "Describe the picture in 60 seconds",
+    "audioRef": "ai-mock/full01/sp3.webm"
+  }
+}

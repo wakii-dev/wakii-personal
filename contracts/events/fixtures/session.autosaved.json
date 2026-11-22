@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "5c6d7e8f-90a1-4b2c-8d3e-4f5a6b7c8d9e",
+  "type": "session.autosaved",
+  "occurredAt": "2026-11-14T09:12:05Z",
+  "payload": {
+    "attemptId": "b1a2c3d4-e5f6-4a70-8b90-c1d2e3f4a5b6",
+    "userId": "11111111-1111-4111-8111-111111111111",
+    "batchId": "6d7e8f90-a1b2-4c3d-8e4f-5a6b7c8d9e0f",
+    "events": [
+      {
+        "questionUuid": "q-001-listening-part1",
+        "payload": "B",
+        "seq": 41,
+        "clientTs": "2026-11-14T09:12:04.900Z"
+      },
+      {
+        "questionUuid": "q-014-reading-blank-2",
+        "payload": { "blanks": { "3": "have been completed" } },
+        "seq": 42,
+        "clientTs": "2026-11-14T09:12:05.100Z"
+      }
+    ]
+  }
+}

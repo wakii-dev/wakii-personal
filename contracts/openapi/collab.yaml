@@ -1,0 +1,217 @@
+openapi: 3.0.3
+info:
+  title: Collab API (collab-svc)
+  version: 0.1.0
+  description: |
+    Collaboration edit-locking contract — Wakii port of doltech's
+    user-resource edit-locking (nguồn 1:1 đã đọc:
+    doltech libs/ui/src/lib/collaboration/useUserResourceCollaborationTracking.tsx
+    + consumer TableCellContentUserEditingCollaboration + ~20 usage points trong
+    libs/modules — eccs XepHocBu tables, TicketManagement, course-checklist).
+
+    Luật doltech port nguyên vẹn (generic theo cặp resourceType/resourceId):
+    - Lock record: {user, startAt, endAt=now+TTL} — TTL mặc định 30s
+      (doltech TIMEOUT_SECONDS=30), heartbeat client 15s (doltech
+      INTERVAL_SECONDS=15) gia hạn TTL.
+    - Acquire: một bên giữ lock; bên thứ hai nhận 423 + info holder
+      (doltech ableToEditResource=false + getWhoEditResource).
+    - Owner re-acquire = refresh (doltech startTrack gọi lại được).
+    - Stale recovery: hết hạn lock tự giải phóng (doltech: on-read
+      now>=endAt → xoá record; wakii: Redis PX expiry — cùng ngữ nghĩa).
+    - Release chỉ owner xoá được.
+    OUT of scope (đúng issue HOI-103): real-time co-edit, OT/CRDT.
+
+    Backend: Redis thay Firebase Realtime DB (lock là ephemeral — mất Redis
+    restart = resource tự do, chấp nhận như doltech). REDIS_URL thiếu → mock
+    in-memory (log warn LỚN, dev/test nhanh — pattern content-svc).
+
+    Gateway routes `/api/collab/*` pass-through — service mount đúng prefix
+    (servers.url khớp, conventions/08). Mọi business route Bearer JWT; user
+    identity lấy từ token (sub/email), không tin client khai báo.
+  contact:
+    name: wakii rebuild — collab port (ticket HOI-103, worker smith)
+servers:
+  - url: /api/collab
+tags:
+  - name: health
+  - name: locks
+security:
+  - bearerAuth: []
+paths:
+  /healthz:
+    get:
+      tags: [health]
+      summary: Liveness probe
+      operationId: getHealthz
+      security: [] # probes are auth-free (conventions/02)
+      responses:
+        "200":
+          description: Service alive
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /readyz:
+    get:
+      tags: [health]
+      summary: Readiness probe (Redis ping — conventions/02 rule 2)
+      operationId: getReadyz
+      security: []
+      responses:
+        "200":
+          description: Ready to serve traffic
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+        "503":
+          description: Not ready
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/locks/{resourceType}/{resourceId}:
+    parameters:
+      - name: resourceType
+        in: path
+        required: true
+        description: Loại resource bị khoá (doltech resourceType — vd assignment, ticket, checklist)
+        schema: { type: string, minLength: 1, maxLength: 64 }
+      - name: resourceId
+        in: path
+        required: true
+        description: Id resource bị khoá
+        schema: { type: string, minLength: 1, maxLength: 128 }
+    get:
+      tags: [locks]
+      summary: Who-is-editing (doltech getWhoEditResource / UI "Đang xử lý task")
+      operationId: getLock
+      responses:
+        "200":
+          description: Lock hiện tại (nếu có) hoặc lock-free
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LockView"
+    put:
+      tags: [locks]
+      summary: Acquire hoặc refresh lock (heartbeat — doltech startTrack)
+      operationId: acquireLock
+      description: |
+        Lock-free → acquire (200). Đang giữ lock (email trùng JWT) → refresh
+        TTL (200 — heartbeat 15s của client). Holder khác → 423 LOCKED với
+        thông tin holder (doltech ableToEditResource=false).
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                displayName:
+                  type: string
+                  description: Tên hiển thị cho UI (doltech user.name) — optional, fallback từ JWT email
+      responses:
+        "200":
+          description: Lock acquired hoặc refreshed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LockView"
+        "423":
+          description: Locked bởi user khác (doltech ableToEditResource=false)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      tags: [locks]
+      summary: Release lock (doltech endTrack — chỉ owner)
+      operationId: releaseLock
+      responses:
+        "200":
+          description: Đã release (hoặc lock không tồn tại — idempotent)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReleaseResult"
+        "423":
+          description: Lock đang giữ bởi user khác — không xoá
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+    LockUser:
+      type: object
+      description: doltech user {name, email, picture} — wakii lấy từ JWT + displayName optional
+      required: [sub, email]
+      properties:
+        sub:
+          type: string
+        email:
+          type: string
+        name:
+          type: string
+    LockView:
+      type: object
+      required: [resourceType, resourceId, locked]
+      properties:
+        resourceType:
+          type: string
+        resourceId:
+          type: string
+        locked:
+          type: boolean
+          description: false = không ai đang giữ
+        user:
+          $ref: "#/components/schemas/LockUser"
+        startAt:
+          type: string
+          format: date-time
+          description: doltech startAt
+        endAt:
+          type: string
+          format: date-time
+          description: doltech endAt = startAt + TTL (30s) — hết hạn stale recovery tự nhả
+        ttlSeconds:
+          type: integer
+          description: TTL còn lại (giây) — heartbeat đặt lại 30
+    ReleaseResult:
+      type: object
+      required: [released]
+      properties:
+        released:
+          type: boolean
+    Error:
+      type: object
+      description: Error envelope chung (conventions/04)
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              description: vd LOCKED, UNAUTHORIZED, VALIDATION_ERROR, DEPENDENCY_DOWN
+            message:
+              type: string
+            requestId:
+              type: string
+              nullable: true
+            details:
+              nullable: true

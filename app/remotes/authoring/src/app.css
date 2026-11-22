@@ -1,0 +1,13 @@
+/* Tailwind v4 entry of remote authoring — DÙNG NGUYÊN BẢN entry npm
+ * '@wakii/ui-kit/styles/ui-kit.css' (precompiled utilities của kit — comment
+ * trong file: "Entry build CSS cho npm consumers"). Template gen gợi ý
+ * tailwind.css + @source '../node_modules/@wakii/ui-kit/src' nhưng src/ của
+ * package npm CHỈ còn styles/ → utilities của component (flex-col…) không
+ * được scan → standalone :4004 mất layout dọc. ui-kit.css đã bake sẵn.
+ * (In-shell không bị vì shell scan được dist qua app.css của shell.) */
+@import '@wakii/ui-kit/styles/tailwind.css';
+
+@source './';
+/* npm package 2.0.2 ship src/ CHỈ chứa styles/ (không còn src/ui) — scan dist/
+ * (class strings compile sẵn trong JS) mới sinh đủ utilities cho standalone. */
+@source '../node_modules/@wakii/ui-kit/dist';
