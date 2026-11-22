@@ -79,6 +79,40 @@ PY
 }
 REGISTERED_NAME() { REGISTERED_ENTRY | sed -n '1p'; }
 
+# HOI-78 — room mặc định theo seat/registration, KHÔNG đoán theo thời gian:
+#   1) pane này đăng ký room nào (seat map — nguồn đúng nhất)
+#   2) room của tin cuối cùng caller `from` đã gửi (caller hay nói room đó)
+#   3) room open mới nhất không room ma '#' — hành vi cũ, chỉ khi cả 2 miss
+# (Sự cố 22/11: DONE rơi 'wakii-site' vì default-picker chọn room open mới nhất;
+# với room ma '#orca' là room mới nhất thì DONE rơi nhầm room ×3.)
+default_room() { # [from]
+  local from="${1:-}" pr="" lr=""
+  if [ -n "${ORCA_TERMINAL_HANDLE:-}${ORCA_AGENT_PANE:-}" ]; then
+    pr=$(REGISTERED_ENTRY | sed -n '2p')
+    [ -n "$pr" ] && { printf '%s' "$pr"; return; }
+  fi
+  if [ -n "$from" ]; then
+    lr=$(python3 - "$DB" "$from" <<'PY'
+import sqlite3, sys
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    row = db.execute("SELECT room FROM messages WHERE sender = ? AND room <> '' ORDER BY ts DESC, id DESC LIMIT 1", (sys.argv[2],)).fetchone()
+    print(row[0] if row else "")
+except Exception: print("")
+PY
+)
+    [ -n "$lr" ] && { printf '%s' "$lr"; return; }
+  fi
+  python3 - "$DB" <<'PY'
+import sqlite3, sys
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    opens = db.execute("SELECT id FROM rooms WHERE status = 'open' AND id NOT LIKE '#%' ORDER BY created_at DESC LIMIT 1").fetchall()
+    print(opens[0][0] if opens else "general")
+except Exception: print("general")
+PY
+}
+
 # Ghi metadata room (settings ⋮) cho bằng chứng design/mindmap — best-effort,
 # room không có trong DB thì bỏ qua, không block tin nhắn. Field sống trong
 # rooms.meta JSON (loadRoomsDb merge lại thành entry đầy đủ).
@@ -111,18 +145,10 @@ send_msg() {
     --channel) channel=$(norm_room "$2"); shift 2 ;;
     *) shift ;;
   esac; done
-  # Mặc định linh hoạt (không block): thiếu --channel → room open mới nhất;
-  # 'general' chỉ khi không còn room open (general đã xoá không hồi sinh).
+  # Mặc định (HOI-78): thiếu --channel → seat đăng ký → room cuối caller nói →
+  # room open mới nhất không ma. Hết đoán theo thời gian.
   if [ "$channel" = "__DEFAULT__" ]; then
-    channel=$(python3 - "$DB" <<'PY' 2>/dev/null
-import sqlite3, sys
-try:
-    db = sqlite3.connect(sys.argv[1], timeout=5)
-    opens = db.execute("SELECT id FROM rooms WHERE status = 'open' AND id NOT LIKE '#%' ORDER BY created_at DESC LIMIT 1").fetchall()
-    print(opens[0][0] if opens else "general")
-except Exception: print("general")
-PY
-)
+    channel=$(default_room "$from")
     [ -n "$channel" ] || channel="general"
   fi
   # P0-2 danh tính: pane đã đăng ký (team-orch worker-start) → tên bị khóa theo
@@ -503,6 +529,7 @@ case "$CMD" in
          PG_CHANNEL=""
          _i=0; while [ $_i -lt ${#TPL_PASS[@]} ]; do
            [ "${TPL_PASS[$_i]}" = "--channel" ] && PG_CHANNEL=$(norm_room "${TPL_PASS[(( _i + 1 ))]}")
+         [ -z "$PG_CHANNEL" ] && PG_CHANNEL=$(default_room "")  # HOI-78: seat trước, newest-open sau cùng
            _i=$(( _i + 1 )); done
          GID=$(python3 - "$DB" "$TEXT" "$PG_CHANNEL" <<'PY'
 import json, os, sqlite3, sys, time
