@@ -1250,8 +1250,8 @@
       "name": "team-memory",
       "type": "bin",
       "category": "infra",
-      "description": "worker ghi 1 bài học vào bot memory cùng tên (worker memory 2 chiều S2) — append memory/<topic>.md atomic O_APPEND ≤PIPE_BUF kèm provenance '· from: worker <name> <date>', dedupe trùng, redact pattern story-guard-secrets, cap 5 dòng/worker/topic/ngày; --remind = lời nhắc SessionEnd (hook không tự ghi); bot thiếu → exit lỗi không tạo folder ma"
+      "description": "worker ghi 1 bài học vào bot memory cùng tên (worker memory 2 chiều S2) — append memory/<topic>.md atomic O_APPEND ≤PIPE_BUF kèm provenance '· from: worker <name> <date>', dedupe trùng, redact pattern story-guard-secrets, cap 5 dòng/worker/topic/ngày; --remind = lời nhắc SessionEnd (hook không tự ghi); bot thiếu → exit lỗi không tạo folder ma; report [--json] = đo hiệu quả write-back worker memory (HOI-75)"
     }
   ],
-  "kitHash": "1d2ef5a14f9f201d"
+  "kitHash": "5f2151047af2f23f"
 }

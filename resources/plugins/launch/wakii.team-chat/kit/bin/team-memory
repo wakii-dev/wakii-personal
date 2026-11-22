@@ -75,10 +75,81 @@ def die(msg, code):
     sys.exit(code)
 
 
+WORKER_LINE = re.compile(r"· from: worker (\S+) (\d{4}-\d{2}-\d{2})\s*$")
+
+
+def report(argv):
+    """HOI-75 — đo hiệu quả worker memory (write-back side). Quét bots root,
+    đếm dòng worker (`· from: worker <bot> <date>`) vs tổng dòng theo bot/topic,
+    cộng cửa sổ 7 ngày. shortcut: chỉ đo write-back — S1 inject vào brief chưa
+    có log nên hit-rate chưa tính được, nâng cấp khi có dispatch trace."""
+    import json
+    week_ago = (datetime.date.today() - datetime.timedelta(days=6)).isoformat()
+    bots = []
+    root = bots_root()
+    if os.path.isdir(root):
+        for name in sorted(os.listdir(root)):
+            memdir = os.path.join(root, name, "memory")
+            if not os.path.isdir(memdir):
+                continue
+            topics, total, worker, week, last = [], 0, 0, 0, None
+            for f in sorted(os.listdir(memdir)):
+                if not f.endswith(".md"):
+                    continue
+                try:
+                    with open(os.path.join(memdir, f), encoding="utf-8") as fh:
+                        lines = fh.read().splitlines()
+                except OSError:
+                    continue  # file xoá giữa chừng bởi worker khác — skip sạch
+                t_total = [l for l in lines if l.strip()]
+                t_worker = 0
+                for l in t_total:
+                    m = WORKER_LINE.search(l)
+                    if m:
+                        t_worker += 1
+                        d = m.group(2)
+                        if d >= week_ago:
+                            week += 1
+                        if last is None or d > last:
+                            last = d
+                topics.append({"topic": f[:-3], "lines": len(t_total), "worker_lines": t_worker})
+                total += len(t_total)
+                worker += t_worker
+            bots.append({"bot": name, "topics": topics, "lines": total,
+                         "worker_lines": worker, "worker_lines_7d": week,
+                         "last_worker_write": last})
+    n = len(bots)
+    with_w = sum(1 for b in bots if b["worker_lines"])
+    out = {
+        "bots": n,
+        "bots_with_worker_memory": with_w,
+        "writeback_rate": round(with_w / n, 2) if n else None,
+        "worker_lines": sum(b["worker_lines"] for b in bots),
+        "total_lines": sum(b["lines"] for b in bots),
+        "worker_lines_7d": sum(b["worker_lines_7d"] for b in bots),
+        "bot_list": bots,
+    }
+    if "--json" in argv:
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+    else:
+        print(f"worker-memory report — {n} bot có memory/, "
+              f"{with_w} bot có dòng worker ({out['writeback_rate']}), "
+              f"{out['worker_lines']}/{out['total_lines']} dòng từ worker, "
+              f"{out['worker_lines_7d']} ghi trong 7 ngày qua")
+        for b in bots:
+            mark = "✓" if b["worker_lines"] else "·"
+            print(f"  {mark} {b['bot']}: {b['worker_lines']}/{b['lines']} worker dòng, "
+                  f"7d={b['worker_lines_7d']}, last={b['last_worker_write'] or '-'} "
+                  f"({', '.join(t['topic'] for t in b['topics'])})")
+    return 0
+
+
 def main(argv):
     if "--remind" in argv:
         print(REMIND)
         return 0
+    if argv and argv[0] == "report":
+        return report(argv[1:])
 
     def opt(flag):
         return argv[argv.index(flag) + 1] if flag in argv and argv.index(flag) + 1 < len(argv) else None

@@ -101,4 +101,33 @@ ok(hookBlock.includes('MEM_BIN') && /up\("SessionEnd",\s*"",\s*mem\)/.test(hookB
 const provides = JSON.parse(rf(KIT_JSON, 'utf8')).provides.map(p => p.name)
 ok(provides.includes('team-memory'), 'kit.json provides[] có team-memory')
 
-console.log('PASS team-memory 16/16')
+// 10) report — HOI-75: đếm dòng worker / tổng / cửa sổ 7 ngày + --json
+// root envStd: weaver có 1 worker dòng (test 7, layout) + mason 1 (test 7b) → 2/2 bot,
+// MEMORY.md (ngoài memory/) không đếm, bot không có memory/ → bị bỏ qua.
+writeFileSync(join(homeStd, '.orca', 'bots', 'weaver', 'MEMORY.md'), '- bot tự ghi\n')
+mkdirSync(join(homeStd, '.orca', 'bots', 'no-memory-dir'), { recursive: true })
+r = run(['report', '--json'], envStd)
+ok(r.status === 0, 'report --json exit 0, stderr: ' + r.stderr)
+const rep = JSON.parse(r.stdout)
+ok(rep.bots === 2, 'report: 2 bot có memory/ (bỏ qua bot không có memory/), thấy: ' + rep.bots)
+ok(rep.bots_with_worker_memory === 2, 'report: 2 bot có dòng worker')
+ok(rep.writeback_rate === 1, 'report: writeback_rate 1')
+ok(rep.worker_lines === 2 && rep.worker_lines_7d === 2, 'report: 2 worker dòng, hết trong 7 ngày')
+const weaverRow = rep.bot_list.find(b => b.bot === 'weaver')
+ok(weaverRow && weaverRow.worker_lines === 1 && weaverRow.lines === 1,
+  'report: weaver 1 worker dòng (MEMORY.md ngoài memory/ không đếm)')
+// provenance được trích trong NỘI DUNG fact (giữa dòng) → không đếm đôi
+writeFileSync(join(homeStd, '.orca', 'bots', 'weaver', 'memory', 'tricky.md'),
+  `- nhắc format provenance ' · from: worker fake 2020-01-01' giữa dòng · from: worker weaver ${today}\n`)
+r = run(['report', '--json'], envStd)
+ok(JSON.parse(r.stdout).bot_list.find(b => b.bot === 'weaver').worker_lines === 2,
+  'report: chỉ provenance CUỐI dòng được đếm (regex anchor $)')
+r = run(['report'], envStd)
+ok(r.status === 0 && (r.stdout || '').includes('worker-memory report'), 'report human in summary')
+// report trên root rỗng → bots 0, rate null, không crash
+const emptyApp = mkdtempSync(join(tmpdir(), 'tm-empty-'))
+r = run(['report', '--json'], { PATH: process.env.PATH, HOME: mkdtempSync(join(tmpdir(), 'tm-eh-')), ORCA_APP_DATA: emptyApp })
+ok(r.status === 0 && JSON.parse(r.stdout).bots === 0 && JSON.parse(r.stdout).writeback_rate === null,
+  'report root rỗng: bots 0, rate null, exit 0')
+
+console.log('PASS team-memory')
