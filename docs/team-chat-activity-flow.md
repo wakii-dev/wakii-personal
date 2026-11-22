@@ -6,13 +6,13 @@
 
 ```mermaid
 flowchart TD
-    A[Linear project wakii-ade] -->|poll mỗi 2'| B[(tickets DB - queued)]
+    A[Linear project wakii-ade] -->|"poll mỗi 2 phút"| B[(tickets DB - queued)]
     B --> C{decideTick<br/>mỗi ~7'}
     C -->|đọc priority + DAG<br/>chỉ claim unblocked| D{Captain online?}
     D -->|có| E[idle - không spawn]
     D -->|không| F{status = queued<br/>+ chưa có marker<br/>hand-off stage này?}
     F -->|có| G[Tin hand-off từ sender autonomy<br/>@bot nhiệm vụ HOI-xx room #orca]
-    F -->|không<br/>(kv marker ticket:status)| C
+    F -->|"không<br/>(kv marker ticket:status)"| C
     G --> H[Router whitelist 'autonomy'<br/>hand-off ghế bot theo seat map]
     H --> I[BOT TURN<br/>load SOUL + MEMORY của bot]
     I -->|giữa turn| I1[🔧 milestone ngắn<br/>mỗi khi đổi giai đoạn]
@@ -84,10 +84,10 @@ flowchart LR
 flowchart TD
     A[team-orch dispatch / worker-start] --> B{Pre-flight<br/>REG stale · grid đầy · lock 1-dispatch}
     B --> C[Split pane từ captain<br/>worker ngồi chung tab room]
-    C --> D[orchestration worker-start<br/>ARGS đã bóc cờ LOCAL<br/>--room · --require-plan-approval<br/>--task chỉ id trần]
+    C --> D["orchestration worker-start<br/>ARGS đã bóc cờ LOCAL<br/>--room · --require-plan-approval<br/>--task chỉ id trần"]
     D -->|nhận| E[REG đăng ký · RECEIPT spawned<br/>dispatchId + plan-gate nếu PLAN]
     D -->|từ chối| F[fallback ghế grid<br/>RECEIPT fallback + brief trực tiếp<br/>3 lần thử + verify delivered]
-    E --> G[Worker turn<br/>plan-gate: [PLAN] chờ RECEIPT gate CLOSED]
+    E --> G["Worker turn<br/>plan-gate: [PLAN] chờ RECEIPT gate CLOSED"]
     F --> G
     G --> H[Watchdog<br/>IDLE-WARN 30' · STUCK 45' · ACK-guard]
     H -->|worker im lặng| I[crew-recovery ladder<br/>state → peek → respawn → stop]
@@ -99,13 +99,13 @@ flowchart TD
 ```mermaid
 flowchart LR
     subgraph Lỗi thật hôm nay
-        A1[Unknown flag --require-plan-approval<br/>7/7 spawn rơi fallback]
-        A2[--task nhiều dòng PROJECT CARD<br/>task_not_found]
+        A1["Unknown flag --require-plan-approval<br/>7/7 spawn rơi fallback"]
+        A2["--task nhiều dòng PROJECT CARD<br/>task_not_found"]
         A3[Room ma '#orca' - DONE rơi nhầm room ×3]
         A4[Hand-off trùng - bot giữ ticket vẫn bị dispatch]
         A5[Default room đoán theo thời gian<br/>DONE rơi wakii-site]
     end
-    subgraph Fix (đã merge)
+    subgraph FIXED["Fix đã merge"]
         B1[#211 bóc cờ LOCAL khỏi orchestration]
         B2[#212 --task → id trần]
         B3[#211 norm_room + default-picker bỏ ma]
