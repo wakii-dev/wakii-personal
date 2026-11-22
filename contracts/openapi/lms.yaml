@@ -1,0 +1,815 @@
+openapi: 3.0.3
+info:
+  title: LMS API (lms-svc)
+  version: 0.1.0
+  description: |
+    Source of truth cho API LMS core của lms-svc (ticket HOI-99, Fastify + TS + Drizzle).
+    Port 1:1 domain doltech — course/class/assignment/memories (nguồn đã đọc:
+    apps/lms-course-management, libs/domains/{assignment,memories,material,lms-student}).
+    lms-svc OWNS schema `lms` (role lms_svc, tự migrate lúc boot — platform/postgres/init/02-lms-svc.sh).
+    KHÔNG Kafka/outbox ở khung khởi điểm (SF-3 async là story sau — conventions/09 áp khi thêm producer).
+    Mọi path được gateway route qua `/api/lms` (pass-through — service mount prefix này).
+    Auth: JWT Bearer bắt buộc; lms-svc TỰ verify signature + expiry (conventions/08 rule 4).
+    `/healthz` + `/readyz` mirror cả naked lẫn dưới prefix (conventions/02 rule 6).
+servers:
+  - url: /api/lms
+tags:
+  - name: health
+  - name: courses
+  - name: classes
+  - name: assignments
+  - name: memories
+paths:
+  /healthz:
+    get:
+      tags: [health]
+      summary: Liveness probe
+      operationId: getHealthz
+      responses:
+        "200":
+          description: Service sống
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /readyz:
+    get:
+      tags: [health]
+      summary: Readiness probe (DB ping + store seeded)
+      operationId: getReadyz
+      responses:
+        "200":
+          description: Sẵn sàng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+        "503":
+          description: Chưa sẵn sàng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/courses:
+    get:
+      tags: [courses]
+      summary: List courses (paged) — filter status
+      operationId: listCourses
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/LmsStatus"
+      responses:
+        "200":
+          description: Danh sách courses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoursePage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [courses]
+      summary: Tạo course
+      operationId: createCourse
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CourseInput"
+      responses:
+        "201":
+          description: Course đã tạo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Course"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /v1/courses/{courseId}:
+    parameters:
+      - $ref: "#/components/parameters/CourseId"
+    get:
+      tags: [courses]
+      summary: Course theo id
+      operationId: getCourse
+      responses:
+        "200":
+          description: Course
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Course"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      tags: [courses]
+      summary: Sửa một phần course
+      operationId: updateCourse
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CourseInput"
+      responses:
+        "200":
+          description: Course sau cập nhật
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Course"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [courses]
+      summary: Xoá course (các class con bị chặn nếu còn — CONFLICT)
+      operationId: deleteCourse
+      responses:
+        "204":
+          description: Đã xoá
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /v1/classes:
+    get:
+      tags: [classes]
+      summary: List classes (paged) — filter courseId + status
+      operationId: listClasses
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - name: courseId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/LmsStatus"
+      responses:
+        "200":
+          description: Danh sách classes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClassPage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [classes]
+      summary: Tạo class (subclass) — courseId phải tồn tại, subClassKey unique
+      operationId: createClass
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClassInput"
+      responses:
+        "201":
+          description: Class đã tạo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClassInfo"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /v1/classes/{classId}:
+    parameters:
+      - $ref: "#/components/parameters/ClassId"
+    get:
+      tags: [classes]
+      summary: Class theo id
+      operationId: getClass
+      responses:
+        "200":
+          description: Class
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClassInfo"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      tags: [classes]
+      summary: Sửa một phần class
+      operationId: updateClass
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClassInput"
+      responses:
+        "200":
+          description: Class sau cập nhật
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClassInfo"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [classes]
+      summary: Xoá class (còn assignment/memory con → CONFLICT)
+      operationId: deleteClass
+      responses:
+        "204":
+          description: Đã xoá
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /v1/assignments:
+    get:
+      tags: [assignments]
+      summary: List assignments (paged) — filter subClassKey + type + status
+      operationId: listAssignments
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - name: subClassKey
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: type
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/AssignmentType"
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/AssignmentStatus"
+      responses:
+        "200":
+          description: Danh sách assignments
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssignmentPage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [assignments]
+      summary: Tạo assignment — subClassKey phải thuộc class tồn tại
+      operationId: createAssignment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignmentInput"
+      responses:
+        "201":
+          description: Assignment đã tạo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Assignment"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /v1/assignments/{assignmentId}:
+    parameters:
+      - $ref: "#/components/parameters/AssignmentId"
+    get:
+      tags: [assignments]
+      summary: Assignment theo id
+      operationId: getAssignment
+      responses:
+        "200":
+          description: Assignment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Assignment"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      tags: [assignments]
+      summary: Sửa một phần assignment (status transition — mirror AssignmentStatusEnum doltech)
+      operationId: updateAssignment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignmentInput"
+      responses:
+        "200":
+          description: Assignment sau cập nhật
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Assignment"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [assignments]
+      summary: Xoá assignment
+      operationId: deleteAssignment
+      responses:
+        "204":
+          description: Đã xoá
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/memories:
+    get:
+      tags: [memories]
+      summary: List memories (paged) — filter courseId + subClassKey + status
+      operationId: listMemories
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - name: courseId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: subClassKey
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/MemoryStatus"
+      responses:
+        "200":
+          description: Danh sách memories
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemoryPage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [memories]
+      summary: Lưu memories (POST /save doltech — courseId bắt buộc, uploadedByUserType mặc định STUDENT)
+      operationId: createMemory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MemoryInput"
+      responses:
+        "201":
+          description: Memory đã tạo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Memory"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /v1/memories/{memoryId}:
+    parameters:
+      - $ref: "#/components/parameters/MemoryId"
+    get:
+      tags: [memories]
+      summary: Memory theo id
+      operationId: getMemory
+      responses:
+        "200":
+          description: Memory
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Memory"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      tags: [memories]
+      summary: Cập nhật memory — status transition approve/reject/unapprove qua PATCH (mirror PUT /ec/approved|rejected|unapproved doltech)
+      operationId: updateMemory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MemoryInput"
+      responses:
+        "200":
+          description: Memory sau cập nhật
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Memory"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [memories]
+      summary: Xoá memory (mirror DELETE /ec/deleted doltech)
+      operationId: deleteMemory
+      responses:
+        "204":
+          description: Đã xoá
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+components:
+  parameters:
+    Page:
+      name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    Size:
+      name: size
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    CourseId:
+      name: courseId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ClassId:
+      name: classId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    AssignmentId:
+      name: assignmentId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    MemoryId:
+      name: memoryId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    Unauthorized:
+      description: Thiếu hoặc sai JWT
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    BadRequest:
+      description: Payload sai schema
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: Resource không tồn tại
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Conflict:
+      description: Xung đột (unique key / còn con)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unprocessable:
+      description: Tham chiếu không tồn tại (courseId/subClassKey)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    LmsStatus:
+      type: string
+      enum: [UPCOMING, IN_PROGRESS, COMPLETED]
+      description: Trạng thái course/class — mirror Course.status doltech (lms-student dashboard/request/types.ts)
+    AssignmentType:
+      type: string
+      enum:
+        - WRITING_TASK_1
+        - WRITING_TASK_1_GENERAL
+        - WRITING_TASK_2
+        - SENTENCE_AND_PARAGRAPH_BUILDING
+        - JUNIOR_SENTENCE_BUILDING
+        - JUNIOR_PARAGRAPH_BUILDING
+        - SPEAKING_PART_1
+        - SPEAKING_PART_2
+        - SPEAKING_PART_3
+        - JUNIOR_SPEAKING_PART_1
+        - JUNIOR_SPEAKING_PART_2
+        - EXTRA_DOCS
+      description: Mirror AssignmentTypeEnum doltech (libs/domains/assignment/.../constants.ts)
+    AssignmentStatus:
+      type: string
+      enum:
+        - OPENING
+        - STUDENT_IN_PROGRESS
+        - UNOPENED
+        - CLOSED
+        - MARKING
+        - MARKED
+        - APPROVED
+        - STUDENT_SUBMITTED
+        - STUDENT_SEEN
+        - STUDENT_RATED
+        - OVERDUE
+        - STUDENT_NEED_RESUBMITTED
+      description: Mirror AssignmentStatusEnum doltech (libs/domains/assignment/.../constants.ts)
+    MemoryStatus:
+      type: string
+      enum: [APPROVED, PENDING_APPROVAL, REJECTED, DELETED]
+      description: Mirror workflow memories doltech (approved/rejected/unapproved/deleted — ec-course-memories-api)
+    PublishStatus:
+      type: string
+      enum: [DRAFT, EDITING, PUBLISHED]
+      description: Mirror ResourceStatusEnum doltech (publishStatus filter trong course listing)
+    UploadedByUserType:
+      type: string
+      enum: [EC, TEACHER, STUDENT]
+      description: Mirror uploadedByUserType doltech (saveMemories + saveECMemories)
+    CourseInput:
+      type: object
+      required: [name, syllabusCode]
+      properties:
+        name:
+          type: string
+        syllabusCode:
+          type: string
+        level:
+          type: string
+        status:
+          $ref: "#/components/schemas/LmsStatus"
+    Course:
+      allOf:
+        - $ref: "#/components/schemas/CourseInput"
+        - type: object
+          required: [id, name, syllabusCode, status, createdAt, updatedAt]
+          properties:
+            id:
+              type: string
+              format: uuid
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+    ClassInput:
+      type: object
+      required: [courseId, subClassKey]
+      properties:
+        courseId:
+          type: string
+          format: uuid
+        subClassKey:
+          type: string
+          description: Khóa subclass doltech — unique, dùng chung cho assignment/memory filter
+        classCode:
+          type: string
+        classType:
+          type: string
+        center:
+          type: string
+        room:
+          type: string
+        teacherEmail:
+          type: string
+        startDate:
+          type: string
+          format: date-time
+        endDate:
+          type: string
+          format: date-time
+        status:
+          $ref: "#/components/schemas/LmsStatus"
+    ClassInfo:
+      allOf:
+        - $ref: "#/components/schemas/ClassInput"
+        - type: object
+          required: [id, courseId, subClassKey, status, createdAt, updatedAt]
+          properties:
+            id:
+              type: string
+              format: uuid
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+    AssignmentInput:
+      type: object
+      required: [subClassKey, type, title]
+      properties:
+        subClassKey:
+          type: string
+        type:
+          $ref: "#/components/schemas/AssignmentType"
+        title:
+          type: string
+        status:
+          $ref: "#/components/schemas/AssignmentStatus"
+        publishStatus:
+          $ref: "#/components/schemas/PublishStatus"
+        availableFor:
+          type: string
+          description: Mirror AvailableForEnum doltech (ALL / NO_PUBLISH / PROGRAM_DIRECTION)
+        dueDate:
+          type: string
+          format: date-time
+          nullable: true
+    Assignment:
+      allOf:
+        - $ref: "#/components/schemas/AssignmentInput"
+        - type: object
+          required: [id, subClassKey, type, title, status, createdAt, updatedAt]
+          properties:
+            id:
+              type: string
+              format: uuid
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+    MemoryFile:
+      type: object
+      description: Mirror MemoriesFile doltech (libs/domains/memories/.../utils/types.ts)
+      properties:
+        type:
+          type: string
+        fileInfo:
+          type: object
+          description: MediaInfo doltech (url/dimension/size…) — pass-through JSON
+        description:
+          type: string
+    MemoryInput:
+      type: object
+      required: [courseId]
+      properties:
+        courseId:
+          type: string
+          format: uuid
+        subClassKey:
+          type: string
+          nullable: true
+        studentRegistrationKey:
+          type: string
+          nullable: true
+          description: null khi EC/TEACHER upload (doltech SavePayload comment)
+        uploadedByUserType:
+          $ref: "#/components/schemas/UploadedByUserType"
+        status:
+          $ref: "#/components/schemas/MemoryStatus"
+        files:
+          type: array
+          items:
+            $ref: "#/components/schemas/MemoryFile"
+    Memory:
+      allOf:
+        - $ref: "#/components/schemas/MemoryInput"
+        - type: object
+          required: [id, courseId, uploadedByUserType, status, createdAt, updatedAt]
+          properties:
+            id:
+              type: string
+              format: uuid
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+    CoursePage:
+      type: object
+      required: [items, totalElements]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Course"
+        totalElements:
+          type: integer
+    ClassPage:
+      type: object
+      required: [items, totalElements]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ClassInfo"
+        totalElements:
+          type: integer
+    AssignmentPage:
+      type: object
+      required: [items, totalElements]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Assignment"
+        totalElements:
+          type: integer
+    MemoryPage:
+      type: object
+      required: [items, totalElements]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Memory"
+        totalElements:
+          type: integer
+    HealthStatus:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+    Error:
+      type: object
+      description: Error envelope chung — shape chuẩn hoá trong platform/conventions/04-error-envelope.md
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            requestId:
+              type: string
+              nullable: true
+            details:
+              nullable: true

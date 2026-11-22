@@ -141,7 +141,7 @@ Port into `app/shared/packages/dol-theme`: colorsV2 (#D42525 primary, neutrals, 
 | Video DRM licensing (Shaka raw-key qua BFF) | video-license-key.ts, video-cert.ts | media svc + gateway |
 | Search index (dictionary-only hiện tại) | search-transform svc | content-svc + ES/OpenSearch quyết định |
 | Worker platform (course-app-sheet Google-Sheets sync-job) | env L306-308 | cron/worker trong platform |
-| Course domain services (course-mgmt, syllabus, course-app-sheet) | ~70 API clients | lms-svc MỚI (khởi điểm cho P0-B course detail) |
+| Course domain services (course-mgmt, syllabus, course-app-sheet) | ~70 API clients | lms-svc MỚI (khởi điểm cho P0-B course detail) — **F2 note (HOI-99, 2026-11-22): khung đã sống — services/lms-svc :3006 (Fastify+TS+Drizzle), schema `lms` 4 bảng courses/classes/assignments/memories mirror 1:1 domain doltech (apps/lms-course-management + libs/domains/{assignment,memories,lms-student}); CRUD qua /api/lms/v1/* (contracts/openapi/lms.yaml), dual-mode DB/mock, KHÔNG Kafka/outbox (SF-3 async là story sau)** |
 | Speech-analyzer WS + LLM proxy | wss speech-analyzer, english-utils-worker | ai-grading-svc extension |
 | AppSync M2M token store | m2mTokenUtil | wakii service-token nội bộ |
 | Keep external: Hubspot, CustomerIO (→notify-svc relay), GTM/Meta pixel, Sentry, VNG/FPT CDN, Gotenberg (→pdf-svc), Zoom (data only), AWS SUBMIT_LEAD | — | gateway proxy/content-svc |
