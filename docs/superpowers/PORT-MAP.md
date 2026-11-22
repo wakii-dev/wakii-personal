@@ -43,6 +43,7 @@ NOT a student app — it is the content/marketer authoring back-office for ALL o
 |---|---|---|---|
 | Question renderers (30 types) | `libs/modules/src/lib/student-do-test-questions/` + `TestQuestionV2/` | app/shared/question | ✅ **30/30 runtime types (12/2026-10-29 + 5 new + 13 dedupe-verified)** |
 | Renderer registry | `student-do-test/components/TestContent.tsx` | app/shared/question registry | ✅ |
+| RBAC roles/auth-v2 (guard engine, thuần TS) | `libs/core/src/lib/roles/RoleEnum.ts` + `roles/index.ts` + `auth/withAuth.tsx` (HOI-98) | app/shared/auth-client/src/rbac | ✅ 26 role / 21 priority / 13 app matrix + resolveRouteAccess — 505 test xanh (2026-11-22, roles[0] switch-role đúng nhánh withAuth). LƯU Ý: plan-B/C cross-app resolve + redirect different-app (roles/index.ts:129-156) CHƯA port — consumer tự navigate |
 | Exam runner UI | `libs/modules/src/lib/student-do-test/` (timer/palette/2-pane/nav/modals/autosave) | app/shell ExamPage | ❌ **P0** |
 | Result screens | `libs/modules/src/lib/student-test-result/` | app/shell result view | ❌ **P0** |
 | Scoring ielts-band | exams-svc ONE scorer | services/exams-svc | ✅ verbatim |

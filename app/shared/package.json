@@ -20,6 +20,7 @@
     "./question-exercise": "./question-exercise/index.ts",
     "./question-editor": "./question-editor/index.ts",
     "./auth-client": "./auth-client/src/index.ts",
+    "./rbac": "./auth-client/src/rbac/index.ts",
     "./dol-theme": "./dol-theme/index.ts"
   },
   "engines": {

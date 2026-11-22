@@ -7,3 +7,5 @@ export {
   type AuthClientOptions,
   type AuthUser,
 } from './auth-client.js';
+
+export * from './rbac/index.js';
