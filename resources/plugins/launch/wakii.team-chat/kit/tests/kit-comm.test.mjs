@@ -111,6 +111,24 @@ async function initDb(dbPath) {
   }
 }
 
+// ── 2b) marker GIỮA tin / có đuôi provenance "(từ …)" vẫn no_reply ──────────
+// fix 22/11: ends-with cũ trượt tin bot có đuôi "…KHÔNG_TRẢ_LỜI\n(từ #orca ·
+// chờ @mason để gọi lại)" — marker lọt feed, spam room.
+{
+  const s = scenario('noreply-suffix')
+  await initDb(s.dbPath)
+  const r1 = s.send('DONE mason task_1 KHÔNG_TRẢ_LỜI\n(từ #orca · chờ @mason để gọi lại)')
+  if (r1.status !== 0) fail('2b) send đuôi provenance exit ≠ 0: ' + r1.stderr)
+  const r2 = s.send('giữa tin NO_REPLY vẫn phải nuốt')
+  if (r2.status !== 0) fail('2b) send marker giữa tin exit ≠ 0: ' + r2.stderr)
+  const db = new DatabaseSync(s.dbPath)
+  const nm = db.prepare("SELECT COUNT(*) c FROM messages WHERE room='alpha'").get().c
+  const ev = db.prepare("SELECT COUNT(*) c FROM events WHERE kind='no_reply' AND room='alpha'").get().c
+  db.close()
+  if (nm !== 0) fail(`2b) marker + đuôi provenance vẫn vào messages (${nm} rows, mong 0)`)
+  if (ev !== 2) fail(`2b) events no_reply sai (${ev}, mong 2)`)
+}
+
 // ── 3) team-reg-watchdog: grace 1 nhịp → ended_at, không xoá worktree ───────
 {
   const s = scenario('watchdog')
