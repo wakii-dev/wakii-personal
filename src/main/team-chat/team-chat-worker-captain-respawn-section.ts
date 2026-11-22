@@ -59,7 +59,7 @@ export function createCaptainRespawnSection(ctx: WatchdogSectionCtx) {
       '--worktree',
       `path:${cwd}`,
       '--command',
-      `claude --resume ${sessionId}`,
+      `claude --resume ${sessionId} --dangerously-skip-permissions`,
       '--json'
     ])
     const pane = digTerminalHandle(out)
