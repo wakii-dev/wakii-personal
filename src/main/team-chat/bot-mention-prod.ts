@@ -11,6 +11,9 @@ import {
   type BotMentionSeat
 } from './bot-mention-tick-section'
 import { createBotOpenItemsPollSection } from './bot-open-items-poll-section'
+import { liveCaptainPane } from './team-chat-worker-router'
+import { withTeamDbVal } from './lib/team-db.mjs'
+import type { TeamDb } from './team-chat-worker-autonomy-shared'
 
 type Emit = ((input: BotMentionHandoffInput) => void) | null
 let emit: Emit = null
@@ -45,11 +48,31 @@ export function botSeats(room: string): BotMentionSeat[] {
     .map((seat) => ({ ...seat, name: names.get(seat.botId) as string }))
 }
 
+// CAPTAIN-OFFLINE HOLD + ACK 3 nhịp — captain pane sống dùng chung nguồn với
+// routeOwnerMessages (router); lastMessageAt mirror query watchdog
+// (MAX(ts) messages WHERE room + sender + ts > mốc invoke).
+const captainLive = async (room: string): Promise<boolean> => Boolean(await liveCaptainPane(room))
+
+const lastMessageAt = (room: string, sender: string, since: number): number =>
+  Number(
+    (
+      withTeamDbVal(
+        (db: TeamDb) =>
+          db
+            .prepare('SELECT MAX(ts) AS t FROM messages WHERE room = ? AND sender = ? AND ts > ?')
+            .get(room, sender, since),
+        null
+      ) as { t?: unknown } | null
+    )?.t
+  ) || 0
+
 export const botMentionTick = createBotMentionTickSection({
   claimed: isSeatMemoryClaimed,
   botSeats,
   namesIndexSize: () => lastNamesIndexSize,
-  handoff: emitHandoff
+  handoff: emitHandoff,
+  captainLive,
+  lastMessageAt
 })
 
 // HOI-73 — poll open items chủ động: cùng seam/botSeats/handoff của mention

@@ -95,8 +95,9 @@ function persistCaptainSeenAt(at: number): void {
   }
 }
 
-/** Live captain pane: workers REG rows named 'captain' intersected with live terminals (plugin router.mjs:37-46 parity). */
-async function liveCaptainPane(room: string): Promise<string> {
+/** Live captain pane: workers REG rows named 'captain' intersected with live terminals (plugin router.mjs:37-46 parity).
+ *  Export cho bot-mention-prod (captain-offline hold + ACK enforce dùng chung nguồn). */
+export async function liveCaptainPane(room: string): Promise<string> {
   try {
     const out = await cliRunner(['terminal', 'list', '--json'])
     if (!out) {
