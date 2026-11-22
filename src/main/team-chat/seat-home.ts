@@ -37,6 +37,16 @@ export function normalizeSeatId(raw: string): string {
 
 const seatFolderOf = (seatId: string): string => join(seatHomesRoot(), normalizeSeatId(seatId))
 
+// HOI-84 memory scoping: MEMORY mang chiều room — homes/<seatId>/<room>/MEMORY.md
+// (room chuẩn hoá cùng rule seatId: chỉ [a-z0-9-]). Room rỗng/không cho → path
+// legacy cấp ghế (nguyên trạng, dữ liệu cũ không mất).
+export function seatMemoryPathOf(seatId: string, room?: string): string {
+  const dir = normalizeSeatId(room ?? '')
+  return dir
+    ? join(seatFolderOf(seatId), dir, 'MEMORY.md')
+    : join(seatFolderOf(seatId), 'MEMORY.md')
+}
+
 const readText = (path: string): Promise<string | null> => readFile(path, 'utf8').catch(() => null)
 
 /** seat.json.id khác seatId → từ chối ghi home (`seat_folder_not_owned`). */
@@ -96,14 +106,21 @@ const SOUL_HEADER = '--- SOUL của ghế (đè agent md khi xung đột) ---'
 const MEMORY_HEADER = '--- MEMORY (trí nhớ tích luỹ, 40 dòng mới nhất) ---'
 
 /** Brief spawn: agent md (nghề) → SOUL (bản sắc ghế — thắng khi đè nghề) →
- *  MEMORY (40 dòng mới nhất, token budget). Ghế chưa có home → agent-md nguyên văn. */
-export async function composeSeatBrief(seat: SeatSpec, agentMd: string): Promise<string> {
+ *  MEMORY (40 dòng mới nhất, token budget). Ghế chưa có home → agent-md nguyên văn.
+ *  HOI-84: memory nạp theo room hiện hành (seatMemoryPathOf); room chưa có file
+ *  → fallback MEMORY legacy cấp ghế — dữ liệu cũ vẫn vào brief lần đầu. */
+export async function composeSeatBrief(
+  seat: SeatSpec,
+  agentMd: string,
+  room?: string
+): Promise<string> {
   if (!normalizeSeatId(seat.id)) {
     return agentMd
   }
   const folder = seatFolderOf(seat.id)
   const soul = await readText(join(folder, 'SOUL.md'))
-  const memory = await readText(join(folder, 'MEMORY.md'))
+  const memory =
+    (await readText(seatMemoryPathOf(seat.id, room))) ?? (await readText(join(folder, 'MEMORY.md')))
   if (soul === null && memory === null) {
     return agentMd
   }

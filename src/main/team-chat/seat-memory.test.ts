@@ -3,7 +3,7 @@
 // RED đúng nghĩa: module ./seat-memory-host CHƯA tồn tại (Cannot find module) — không mock che impl.
 // Env: tmp ORCA_APP_DATA qua team-chat-worker-test-env (FIRST static import) — tmp team-chat.db, kv thật.
 import { cleanupTeamChatWorkerTestEnv } from './team-chat-worker-test-env'
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { BOT_MEMORY_SEED } from '../bots/bot-home'
@@ -16,6 +16,7 @@ import {
 } from './seat-memory-host'
 
 const SEAT = 'seat-warden'
+const ROOM = 'orca' // HOI-84: memory mang chiều room — facts ghi vào file room
 
 function homesRoot(): string {
   return join(process.env.ORCA_APP_DATA ?? '', 'team-chat', 'homes')
@@ -26,7 +27,7 @@ function seatFolder(): string {
 }
 
 function memoryPath(): string {
-  return join(seatFolder(), 'MEMORY.md')
+  return join(seatFolder(), ROOM, 'MEMORY.md')
 }
 
 function memoryText(): string {
@@ -54,8 +55,11 @@ function queueEmpty(value: unknown): boolean {
   return value === null || value === undefined || (Array.isArray(value) && value.length === 0)
 }
 
-/** Seed home đủ dùng cho host ghi: SOUL + MEMORY seed + seat.json id khớp. */
+/** Seed home đủ dùng cho host ghi: SOUL + MEMORY seed + seat.json id khớp.
+ *  HOI-84: xoá room dirs — SEAT cố định dùng chung các test, room file của test
+ *  trước không được rò vào test sau. */
 function seedHome(): void {
+  rmSync(join(seatFolder(), ROOM), { recursive: true, force: true })
   mkdirSync(join(seatFolder(), 'memory'), { recursive: true })
   writeFileSync(join(seatFolder(), 'SOUL.md'), 'soul ghế warden', 'utf8')
   writeFileSync(join(seatFolder(), 'MEMORY.md'), BOT_MEMORY_SEED, 'utf8')
@@ -119,7 +123,9 @@ describe('SF-2 DONE hook — lesson vào kv queue rồi host ghi MEMORY', () => 
       room: 'orca'
     })
     const host = createSeatMemoryHost({ claimed: () => true })
-    // Mô phỏng chết giữa chừng: MEMORY.md read-only → replaceText/writeText fail.
+    // Mô phỏng chết giữa chừng: MEMORY.md room read-only → replaceText fail.
+    mkdirSync(join(seatFolder(), ROOM), { recursive: true })
+    writeFileSync(memoryPath(), BOT_MEMORY_SEED, 'utf8')
     chmodSync(memoryPath(), 0o444)
     try {
       await host.processQueue(SEAT).catch(() => {})
@@ -142,8 +148,8 @@ describe('SF-2 DONE hook — lesson vào kv queue rồi host ghi MEMORY', () => 
     await hostSecondApp.processQueue(SEAT)
 
     expect(queueEmpty(await readKv(seatMemoryQueueKey(SEAT)))).toBe(false)
-    expect(memoryText()).not.toContain('claim gate chặn app không claim')
-    expect(memoryText()).toBe(BOT_MEMORY_SEED)
+    expect(existsSync(memoryPath())).toBe(false) // không tạo file room
+    expect(readFileSync(join(seatFolder(), 'MEMORY.md'), 'utf8')).toBe(BOT_MEMORY_SEED)
   })
 
   it('2 lesson cùng tick → host ghi tuần tự đủ 2 dòng, không mất dòng nào', async () => {
@@ -164,16 +170,17 @@ describe('SF-2 DONE hook — lesson vào kv queue rồi host ghi MEMORY', () => 
   it('MEMORY vượt ngưỡng 240 dòng sau lần ghi → mark kv tidy cho seat', async () => {
     seedHome()
     // 239 fact có sẵn; lesson này đẩy qua 240 → host đánh dấu needsTidy.
-    let text = memoryText()
+    let text = BOT_MEMORY_SEED
     for (let i = 0; i < 239; i += 1) {
       text = addBotMemoryFact(text, `fact-${i}`, '2026-11-20')
     }
+    mkdirSync(join(seatFolder(), ROOM), { recursive: true })
     writeFileSync(memoryPath(), text, 'utf8')
     enqueueSeatMemoryLesson(SEAT, { lesson: 'dòng thứ 240 chạm ngưỡng tidy', room: 'orca' })
     const host = createSeatMemoryHost({ claimed: () => true })
     await host.processQueue(SEAT)
 
-    expect(await readKv(seatMemoryTidyKey(SEAT))).toBe('1')
+    expect(await readKv(seatMemoryTidyKey(SEAT, ROOM))).toBe('1')
     expect(memoryText()).toContain('dòng thứ 240 chạm ngưỡng tidy')
   })
 })

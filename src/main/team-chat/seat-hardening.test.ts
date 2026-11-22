@@ -65,11 +65,15 @@ describe('FIX-2 P1-1 seatId path traversal', () => {
     const host = createSeatMemoryHost({ claimed: () => true })
     enqueueSeatMemoryLesson('../escape', { lesson: 'bài học traversal', room: 'orca' })
     await host.processQueue('../escape')
-    expect(existsSync(join(homesRoot(), 'escape', 'MEMORY.md'))).toBe(true)
+    // HOI-84: room 'orca' → ghi trong homes/escape/orca/, không file thoát homes/
+    expect(existsSync(join(homesRoot(), 'escape', 'orca', 'MEMORY.md'))).toBe(true)
     expect(
       existsSync(join(process.env.ORCA_APP_DATA ?? '', 'team-chat', 'escape', 'MEMORY.md'))
     ).toBe(false)
-    expect(readFileSync(join(homesRoot(), 'escape', 'MEMORY.md'), 'utf8')).toContain(
+    expect(existsSync(join(process.env.ORCA_APP_DATA ?? '', 'team-chat', 'escape', 'orca'))).toBe(
+      false
+    )
+    expect(readFileSync(join(homesRoot(), 'escape', 'orca', 'MEMORY.md'), 'utf8')).toContain(
       'bài học traversal'
     )
   })
