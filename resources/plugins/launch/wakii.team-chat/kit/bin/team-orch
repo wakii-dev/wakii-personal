@@ -989,6 +989,21 @@ $(printf '%s' "$CARD_LINES" | sed 's/^/- /')"
       ARGS_TASK+=("$a")
     done
     ARGS=(${ARGS_TASK[@]+"${ARGS_TASK[@]}"})
+    # HOI-79: --task trỏ orchestration task đã mang spec — --spec/--spec-file
+    # là "mutually exclusive" → loại khỏi orchestration args; bản local
+    # (SPEC_TEXT/SPEC_FILE_IN) vẫn giữ nguyên cho fallback brief trực tiếp.
+    HAS_ORCH_TASK=0
+    for a in ${ARGS[@]+"${ARGS[@]}"}; do [ "$a" = "--task" ] && HAS_ORCH_TASK=1; done
+    if [ "$HAS_ORCH_TASK" -eq 1 ]; then
+      ARGS_NOTASK=(); skipsp=0
+      for a in ${ARGS[@]+"${ARGS[@]}"}; do
+        if [ "$skipsp" -eq 1 ]; then skipsp=0; continue; fi
+        if [ "$a" = "--spec" ] || [ "$a" = "--spec-file" ]; then skipsp=1; continue; fi
+        ARGS_NOTASK+=("$a")
+      done
+      ARGS=(${ARGS_NOTASK[@]+"${ARGS_NOTASK[@]}"})
+      echo "team-orch: --task orchestration đính spec sẵn — đã bóc --spec/--spec-file khỏi orchestration args (giữ cho fallback)" >&2
+    fi
     [ "$HAS_JSON" -eq 1 ] || ARGS+=(--json)
     [ -n "$SPLIT_PANE" ] && ARGS+=(--terminal "$SPLIT_PANE")
     # A2-nốt (agent_unconfigured 2/11): KHÔNG có --terminal nào đính →
@@ -1880,7 +1895,8 @@ def jc(args):
         sys.stderr.write(f'fanout jc parse fail: {e!r} · args={args!r} · raw={out[:300]!r}\n')
         raise
 if not run_id:
-    run_id = jc(['orchestration', 'run-create', '--objective', spec.get('feature') or 'fanout', '--json']).get('run', {}).get('id', '')
+    rr = jc(['orchestration', 'run-create', '--objective', spec.get('feature') or 'fanout', '--json'])
+    run_id = rr.get('runId') or (rr.get('run') or {}).get('id', '')
     if not run_id:
         print(json.dumps({'ok': False, 'error': 'run-create fail'})); raise SystemExit
 ids = {}
@@ -1890,7 +1906,7 @@ for n in order:
     deps_json = json.dumps([ids[d] for d in (t.get('deps') or [])])
     args = ['orchestration', 'task-create', '--spec-file', t['spec-file'], '--task-title', t.get('task') or n, '--deps', deps_json, '--run', run_id, '--json']
     r = jc(args)
-    tid = (r.get('task') or {}).get('id', '')
+    tid = r.get('taskId') or (r.get('task') or {}).get('id', '')
     if not tid:
         print(json.dumps({'ok': False, 'error': f'task-create fail cho {n}'})); raise SystemExit
     ids[n] = tid

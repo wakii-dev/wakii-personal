@@ -22,10 +22,10 @@ const created = []
 writeFileSync(fakeOrca, `#!/bin/bash
 if [ "$1" = "orchestration" ]; then
   case "$2" in
-    run-create) echo '{"result":{"run":{"id":"run_fan"}}}' ;;
+    run-create) echo '{"result":{"runId":"run_fan"}}' ;;
     task-create)
       tid="task_$(date +%s%N | tail -c 9)"
-      echo '{"result":{"task":{"id":"'"$tid"'"}}}'
+      echo '{"result":{"taskId":"'"$tid"'"}}'
       echo "$*" >> '${root}/tasks.log'
       echo "$tid" >> '${root}/ids.log' ;;
     worker-start) echo '{"result":{"worker":{"id":"w","terminalHandle":"term_x"}}}' ;;
