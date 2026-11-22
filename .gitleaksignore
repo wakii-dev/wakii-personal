@@ -1,0 +1,10 @@
+# False-positive: fixture data-keys (subClassKey/scheduleDataKey/courseKey) — demo data, khong phai secret; dist bundles da gitignore. HOI-99 2026-11-22.
+app/admin/dist/assets/index-Di3OaByW.js:generic-api-key:446
+app/admin/src/data/center-calendar.ts:generic-api-key:102
+app/admin/src/data/center-calendar.ts:generic-api-key:103
+app/admin/src/data/center-calendar.ts:generic-api-key:122
+app/shell/dist/744.3d25ff09075c6a1e.js:generic-api-key:243
+app/shell/src/api/lms-fixtures.ts:generic-api-key:119
+app/shell/src/api/lms-fixtures.ts:generic-api-key:132
+app/shell/src/api/lms-fixtures.ts:generic-api-key:143
+app/shell/src/api/lms-fixtures.ts:generic-api-key:48
