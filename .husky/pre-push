@@ -1,0 +1,17 @@
+# pre-push — branch rule + verify:quick theo phạm vi đổi (husky hoá git-guard + CI; CI Actions DISABLE billing → hook này là lớp chính)
+# Checks FE/remotes/services/contracts + secrets gate (pnpm run lint:secrets — ALWAYS
+# trong verify-quick) đều DELEGATE qua scripts/verify-quick.sh — 1 nguồn duy nhất,
+# không duplicate logic mapping path → package.
+BRANCH="$(git rev-parse --abbrev-ref HEAD)"
+
+# 1) Branch rule — mirror git-guard (docs/git-flow.md)
+if ! echo "$BRANCH" | grep -qE '^wakii-dev/(story|sf|fix|docs|chore|feat)-[a-z0-9][a-z0-9-]*$'; then
+  echo "✗ pre-push: branch '$BRANCH' vi phạm rule wakii-dev/<story|sf|fix|docs|chore|feat>-<slug>" >&2
+  exit 1
+fi
+
+# 2) Checks theo phạm vi đổi — delegate verify-quick.sh (mặc định so origin/main;
+#    lấy cả working tree + untracked). Fetch trước để BASE origin/main còn tươi.
+git fetch origin main --quiet 2>/dev/null || true
+pnpm run verify:quick || { echo "✗ pre-push: verify:quick FAIL ($BRANCH)" >&2; exit 1; }
+echo "✓ pre-push OK ($BRANCH)"

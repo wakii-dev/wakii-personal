@@ -1,194 +1,294 @@
-# Design System
+# AGENTS.md — rules for AI agents (Claude / Codex / Cursor / …)
 
-All UI work — layout, color, typography, spacing, component selection, UX behavior — must follow [`docs/STYLEGUIDE.md`](./docs/STYLEGUIDE.md). Most of it is linted: `pnpm run check:code-quality:changed` fails on new restyles of a `components/ui/` primitive, raw palette colors, and computed `className` strings; `pnpm lint` fails on any class Tailwind cannot generate. See the Enforcement section of the style guide before suppressing either. Use the tokens defined in `src/renderer/src/assets/main.css` (the canonical source) and the shadcn primitives in `src/renderer/src/components/ui/`. Don't invent new color values, font sizes, or shadow tiers when a documented one already covers the role. When STYLEGUIDE.md is silent, follow the resolution order in its final section. In `components/native-chat/`, the "Chat type scale" and "Chat text colour, hover and focus" sections are binding, and `pnpm lint` fails on arbitrary font sizes, softened `text-foreground`, and weakened focus rings there.
+Repo: mixed-stack services (Node/Spring/Go) + Module Federation FE (Rspack); browsers touch only the gateway :8080. This file = **if-then directives** — apply verbatim; IF a case has no rule THEN follow §0; IF a rule conflicts with your brief THEN ask the lead, NEVER edit rules yourself.
 
-## Electron UI Validation
+## 0. Reading order
 
-Always run tests and agent-launched apps in the background with `ORCA_BACKGROUND_LAUNCH=1`.
-Never steal monitor focus or reveal test windows: no `show()`, `showInactive()`, `bringToFront()`,
-`app.focus()`, or OS activation. Use CDP screenshots of hidden renderers. Keep native-focus and
-visible-window tests paused on the user's desktop; run them on an isolated display or CI.
-Rebuild modified launch-policy code before running an app; stale build wrappers are not safe.
+IF new to the repo THEN read in this order; IF the task is docs-only THEN skip 4–5:
 
-Use the `$electron` skill and Playwright CDP for rendered Orca UI checks. Do not use computer-use for Orca UI validation.
-
-# Style
-
-## Reuse Before Reimplementing
-
-Before writing new logic at any scale — a function, component, IPC channel, state store, or whole subsystem/flow — check whether an existing implementation already does the job (or nearly does). Extend or generalize it instead of building a parallel version; only write from scratch when nothing fits. Keep the check proportionate: a quick search for trivial code, a real one before building anything substantial.
-
-## Concise/Brief Non-obvious Comments ONLY
-
-- DO NOT: be verbose, explain the obvious, walk through the code ("WHY not HOW")
-- BE CONCISE. 1 LINE if possible
-
-## Lint Rules: Do Not Disable Max Lines
-
-NEVER add a `max-lines` disable (`eslint-disable max-lines`, `oxlint-disable max-lines`, or line-specific variants), and never add a per-file `max-lines` bump in an oxlintrc override.
-
-## File and Module Naming
-
-Never use vague names like `helpers`, `utils`, `common`, `misc`, or `shared-stuff` for files, folders, or modules. They carry zero info and tend to become dumping grounds. Name files after what they _actually_ contain — prefer the concrete domain concept (e.g. `tab-group-state.ts`, `terminal-orphan-cleanup.ts`) over the generic role (`tabs-helpers.ts`, `terminal-utils.ts`). If you find yourself reaching for `helpers`, the file probably has more than one responsibility and should be split, or there's a better name hiding in the code that describes what the functions operate on.
-
-## Type Declarations: Prefer `.ts` Over `.d.ts`
-
-## Type Assertions: Prefer Checked Types
-
-Avoid type assertions except `as const`. Unavoidable casts need a line-specific `SAFETY:` explanation:
-
-```ts
-// oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: Explain the verified invariant here.
-```
-
-# Verifying Changes
-
-- **Typecheck**: `pnpm tc` (or `tc:node` / `tc:cli` / `tc:web`)
-- **Test**: `pnpm test [path/to/file.test.ts]` — runs a native rebuild in pretest, so it fails on machines without VS Build Tools. There, run vitest directly WITH the repo config: `pnpm vitest run --config config/vitest.config.ts <paths>`; bare `pnpm vitest run` drops the `@/` renderer alias and fails renderer tests falsely (reproduces on a clean baseline — verify against baseline before believing a regression)
-- **Lint**: `oxlint`, or `pnpm run check:code-quality:changed` for changed files (full `pnpm lint` is slow); format with `pnpm format`
-- **Design system**: `pnpm run lint:design-system` for the full renderer report (not a gate); the changed-lines gate above is what CI enforces
-- **Real Claude CLI**: when you change Claude structured-session code (`src/main/claude/claude-structured-*`), run `ORCA_REAL_CLAUDE_CLI_TEST=1 pnpm test src/main/claude/claude-structured-real-cli.test.ts src/main/claude/claude-structured-real-cli-fold.test.ts`; it uses your real Claude login
-
-# Writing Pull Requests
-
-Fill in [`.github/pull_request_template.md`](./.github/pull_request_template.md), written for a reviewer who has never seen this code:
-
-- No jargon — plain language, no internal shorthand.
-- The before and after as the user experiences it.
-- The mechanism you changed, not just the symptom.
-- Why this approach over the alternatives you considered.
-
-Cover all four concisely. Don't pad or walk the diff.
-
-# Git Commit Message & Format (default wakii)
-
-Format: Conventional Commits — `<type>(<scope>): <subject>`
-
-- **type**: `feat|fix|docs|refactor|test|chore|story|evidence|merge`
-- **scope**: miền thật của thay đổi — `kit`, `ui`, `<epic-id>` (`vu32`, `vi-1`, `local4`…)
-- **subject**: tiếng Việt, ngắn, mệnh lệnh, không kết thúc bằng dấu chấm
-- **body** (khi đáng nhớ): bullet `what/why` — fence, bài học, phân xử; không kể trình tự thao tác
-- **merge commit**: `merge: <nguồn> vào <đích> — <tóm tắt phân xử nếu có conflict>`
-- **story lifecycle**: `story(<epic>): …` meta commits · `evidence(<ticket>): …` evidence
-- **Branch naming**: story dest = `story/{feature}` · feature lẻ = `features/{slug}` · SF = `story/{feature}-sf-N` (dash, không nest) · cấm prefix `wakii-dev/` trên remote wakii-dev/wakii
-- **CẤM**: message generic (`update`, `fix bug`, `wip` trên branch dùng chung); commit file local-only (navigator state, checkpoints, `__pycache__`); commit kit file mà chưa rehash (kitHash + fingerprint cùng commit với content); `--no-verify` trừ khi có lý do ghi rõ (lint-staged OOM trên resources là lý do hợp lệ); **trailer `Co-Authored-By:` AI — không bao giờ đính** (user ruling 04/10)
-- Template CLI: `.gitmessage` (repo đã set `commit.template`)
-
-# Considerations
-
-## Worktree Safety
-
-Always use the primary working directory (the worktree) for all file reads and edits. Never follow absolute paths from subagent results that point to the main repo.
-
-## Cross-Platform Support
-
-Orca targets macOS, Linux, and Windows. Keep all platform-dependent behavior behind runtime checks:
-
-- **Keyboard shortcuts**: Never hardcode `e.metaKey`. Use a platform check (`navigator.userAgent.includes('Mac')`) to pick `metaKey` on Mac and `ctrlKey` on Linux/Windows. Electron menu accelerators should use `CmdOrCtrl`.
-- **Shortcut labels in UI**: Display `⌘` / `⇧` on Mac and `Ctrl+` / `Shift+` on other platforms.
-- **File paths**: Use `path.join` or Electron/Node path utilities — never assume `/` or `\`.
-- **Windows terminal shells**: `--shell` picks the shell a terminal _is_; `--command` is typed into whatever shell the host spawned, so a shell choice routed through `command` silently becomes a child process.
-- **Windows setup scripts**: the setup/issue-command runner is a `.cmd` batch file unless the script starts with a `#!` line — never derive that from the user's terminal-shell preference, and never launch a `.cmd` runner with a bare `cmd.exe /c` from a Git Bash pane (MSYS rewrites the `/c`).
-- **Windows child processes**: start them through `runProcess`/`spawnProcess` from `@orca/process-host` — never `child_process` directly. It pins `windowsHide`, refuses `shell: true`, and encodes `.cmd`/`.bat` arguments so neither `CommandLineToArgvW` nor `cmd.exe` mangles them. Recognised npm/pnpm `.cmd` shims are resolved to their real target so the spawn skips `cmd.exe` entirely.
-- **Ripgrep**: Orca bundles `rg` for every platform, WSL, and SSH remotes. Spawn it through `spawnBundledRipgrep` (main) or `resolveRelayRipgrepCommand` (relay), never a bare `'rg'` — Windows resolves a bare name in the spawn cwd before PATH. Don't add git/readdir fallbacks locally; the relay's chain exists only for hosts an upload never reached.
-- **Windows process enumeration**: read the table through `src/main/windows/windows-process-table.ts`, never by forking `powershell.exe`.
-- **Windows MSYS/Git Bash panes**: their children break away from the per-PTY job unless it is created without `JOB_OBJECT_LIMIT_BREAKAWAY_OK`, and a `conpty.node` built before that fix passes every existing gate.
-- **Windows daemon-host relocation**: the terminal daemon runs from a copy of the app runtime under `%LOCALAPPDATA%`, which is what survives an auto-update.
-- **macOS daemon launch**: packaged macOS runs the terminal daemon from a copy of the signed terminal host helper through launchd, so an update cannot sever its privacy grants. Before touching that copy, its cleanup, or the fork fallback, read [`docs/reference/macos-daemon-tcc-attribution.md`](./docs/reference/macos-daemon-tcc-attribution.md).
-- **Windows EDR signal**: don't add `-ExecutionPolicy Bypass`, `-EncodedCommand`, `cmd.exe /c` with escaped free text, per-operation interpreter spawning, or runtime `Add-Type` compilation without reviewing the EDR impact first — behavioural EDR scores each of those, and being signed does not clear them.
-- **WSL commands**: build argv with `buildWslExecArgs` (always `--exec` — under `--`, `wsl.exe` expands `$name` in every argument and silently rewrites the script), and fence anything whose stdout you parse with `buildWslCapturedLoginShellCommand`, because the interactive login shell prints the distro banner to stdout.
-- **Linux native modules**: keep the glibc floor at Ubuntu 20.04 / glibc 2.31. A module compiled from source on a newer runner can reference symbol versions absent on the floor and crash the app on startup. Packaging fails if a bundled native binary needs newer glibc.
-
-## Native Dependency Installs
-
-Ordinary `pnpm install` covers the host OS and CPU only. Before packaging for another architecture — including `pnpm build:mac`, which builds x64 and arm64 by default — run `pnpm install:release`. electron-builder only warns on a missing `extraResources` source, so the `beforePack` guard is what turns a thin install into a build failure instead of a silently broken artifact.
-
-## SSH Use Case
-
-All changes must consider the SSH use case. Don't assume local-only execution. Before changing anything that reports on, stops, or lists remote work, the execution host owns everything that touches execution, and loss of contact is never evidence of process death — the verdict vocabulary is `live` / `unverifiable` / `exited`, with no synonyms.
-
-## Folder Workspace Use Case
-
-All changes must consider folder workspaces as well as git worktrees. Don't assume every workspace is a git worktree.
-
-## Agent Status
-
-The execution host owns agent status in one store, the hook server's, and every reader (sidebar, `worktree ps`, mobile, dashboard) subscribes to it. New producers write into that store, and readers keep only presentation policy.
-
-## Agent Terminal Screens
-
-A rule that reads what an agent CLI paints on a terminal — readiness, blocked prompts, idle — must be written against a captured transcript, not a remembered screen. Use `config/scripts/capture-agent-pty-transcript.mjs` to keep escapes and wrapping intact and scrub account identifiers before they reach git.
-
-## Remote Wire Compatibility
-
-Clients and remote Orca servers update independently, so mixed versions are the normal state. Before changing anything a paired client and host exchange — RPC params, stream frames, or the content either side publishes over them — preserve compatibility with older peers. A new optional field is safe; a new stream opcode must be capability-negotiated because decoders drop unknown opcodes silently; and changing what the host publishes reaches old clients even with no wire change.
-
-## Git Binary Compatibility
-
-Orca runs the user's Git binary on native, WSL, and SSH hosts, which may all have different versions. Treat Git 2.25 as the core-workflow baseline.
-
-When adding or changing a Git command:
-
-- Check when every subcommand and option was introduced. For newer behavior, keep a baseline-compatible fallback or degrade safely.
-- Use `GitCapabilityCache` with a narrow unsupported-error predicate so recurring operations do not retry a known-invalid command. Do not rely only on `git --version`; wrappers such as `simple-git` do not remove host-version differences.
-- Scope capability state to the host that executes Git: native, WSL distro, SSH provider, or relay connection. Cover the first fallback, later cached calls, concurrent probes, and relevant host isolation in tests.
-- Keep the real-binary compatibility contract in PR CI current. When adopting a newer Git feature, add its version boundary so the preferred command and fallback both run against representative Git releases.
-- Preserve commands that begin with global Git options such as `-c` before the subcommand, including auto-maintenance suppression used by worktree-create fetches.
-
-## Git Scan Safety
-
-- Never enumerate every ref and then run `git ls-tree -r` or `git show` once per ref. That ref × tree fan-out can retain gigabytes of output before a downstream `sort -u` or search can make progress.
-- Prefer `rg` over the checked-out files for source searches. For history or refs, use a named ref, an explicit namespace/path, `--max-count`, and a bounded output; do not use an unqualified `--all` scan as a first diagnostic.
-- Keep repository-wide commands targeted to the current repository and worktree. If an unbounded scan is genuinely required, measure the ref count first, explain the cost, and get confirmation before running it.
-
-## Git Provider Compatibility
-
-Source-control and review changes must consider GitLab and other supported git providers, not only GitHub. Keep provider-specific behavior behind explicit checks, and avoid GitHub-only naming for generic review concepts.
-
-## GitHub CLI Usage
-
-Be mindful of the user's `gh` CLI API rate limit — batch requests where possible and avoid unnecessary calls. All code, commands, and scripts must be compatible with macOS, Linux, and Windows.
-
-### Story PR base
-
-Story PRs target `wakii-dev`, never `main`: `gh pr create --base wakii-dev --head story/<epic>-<slug> --repo wakii-dev/wakii`. `main` mirrors upstream `stablyai/orca` (fork-sync ff-only) — story code reaches it only after owner review of the `wakii-dev` integration.
-
-## Upstream Sync Procedure
-
-Merging `origin/main` into `wakii-dev` has broken releases three times running (1.4.203, 1.4.206, 1.4.209). Before pushing a sync merge, run this battery on the merged tree — a red item means fix first, not merge anyway:
-
-1. **Sentinels + keep-deleted policy**: fork-only files still exist (launcher kit). The fork is **desktop app for Windows, macOS and Linux**: it keeps exactly two workflows — `macos-build`, `windows-build` — every other upstream workflow stays deleted; merges keep resurrecting them (`pr.yml`, `mobile.yml`, `unit-tests`, `e2e`, `cloud-*`, `fork-release-cut`, `release-mac-build`, `sync-fork`, `mobile-android-release`, `mobile-ios-release`, ...). Delete again on sight. `mobile/` (the mobile apps' own code — the fork does not develop them) and `cloud/` (the relay service infra) are also deleted on sight. **But the desktop's role as a server for upstream's official Orca mobile apps (installed from the stores) is a kept feature** (owner ruling 31/10): pairing, push registration/dispatch, mobile session projections, delegated mobile devices, device registry — all of that stays and must keep compiling; do not strip it as "mobile leftovers". Exception: mobile-web-bundle serving is cut (owner ruling "desktop code only" — the native apps do not need it; its build chain came from the deleted `mobile/` source).
-2. **`pnpm tc` + `pnpm run build:desktop` + `node -e "require('./config/electron-builder.config.cjs')"`**: typecheck alone missed two real breakages in the 31/10 sync (builder config requiring a deleted script; null locale values crashing the locale-subset plugin). The full build catches both.
-3. **Plugin fingerprints — two implementations must stay in lockstep**: `config/scripts/verify-packaged-plugin-resources.cjs` (`hashPackagedPluginTree`, packaging gate) and `src/main/plugins/plugin-content-hash.ts` (`hashPluginTree`, runtime bootstrap gate) share seed `orca-plugin-tree-v2` and the same junk skip (`__pycache__/`, `*.pyc`, `.DS_Store`) on top of upstream's current framing. Lockstep is mechanically enforced by `config/scripts/plugin-tree-hash-lockstep.test.mjs` (both impls over identical fixtures + the shipped fingerprints) — run it after touching either file. If upstream touches either, re-align both (keep the fork's junk-skip + CJS segment check + v2 seed on top of upstream's new framing), then rehash the launcher entry in `resources/plugins/launch/bundled-plugins.json` and confirm `verifyPackagedPluginResources('resources')` + `plugin-launch-content.test.ts` + `plugin-bundled-bootstrap.test.ts` pass. Fingerprints are junk-immune — rehashing does not require a clean machine, but a dirty-tree hash differing from CI means the two implementations diverged, not that you need to clean files.
-4. **Kit drift guard**: `resources/plugins/launch/wakii.team-chat/tests/kit-verify-manifest.mjs` (31 asserts) must pass — it also asserts the fingerprint above.
-5. **Built-in skill manifest**: after touching `skills/` (the 6 Wakii stateless skills live there since 2.16.0 alongside upstream's), run `node config/scripts/generate-skill-bundle-manifest.mjs` (verify mode, no `--write`) — must pass. The full `verify-skill-update-roundtrip.mjs` e2e requires the `skills` npm package that only upstream publishes; locally the generator-verify is the equivalent gate.
-6. **vi translatedness ratchet** (`src/renderer/src/i18n/vi-translatedness-ratchet.test.ts`): upstream adds untranslated en keys every sync; re-baseline the constant to the actual count in the same commit (current 14,993 after the 31/10 sync) and let the vi-1 sweep translate + ratchet back up. Fork naming (`starWakii`, `trustedWakiiHooks`, `fetchWakiiProfiles`, `openWakiiViewerFile`) must survive merges — upstream renames to `starOrca`/`Orca` variants in shared files; re-apply with alias exports where both sides must compile.
-7. **Fork surface gate (team-chat, 31/10)**: `src/shared/plugins/workers/plugin-host-api.ts` lets panels call `storage.get`/`storage.set` (`WORKER_AND_PANEL`) — upstream's table is WORKER_ONLY and the separate v0 facade table (`src/shared/plugins/plugin-host-api.ts`, not yet wired) already says `panel: true`. If upstream touches either table, keep the panel surface for storage on the workers table (or migrate to the facade once it is wired) and re-run `plugin-host-methods.test.ts` + `plugin-host-runtime.test.ts` + a live panel poll check.
-
-CI runs nowhere except the two build workflows above (owner request): there are no PR checks, no unit-test or e2e workflows. This battery is the only gate before pushing a sync or feature merge to `wakii-dev`, and packaging gates in the release build are the only automated nets after it.
-
-# Rebrand Wakii — never-touch list
-
-Khi rebrand Orca → Wakii, các định danh kỹ thuật sau GIỮ NGUYÊN qua mọi đợt sync upstream — không đổi tên, không "rebrand cho đủ":
-
-- `ORCA_*` environment variables (ví dụ `ORCA_BACKGROUND_LAUNCH`, `ORCA_E2E_*`)
-- `@orca/*` package imports (`@orca/process-host`, …)
-- appId `com.stablyai.orca`
-- protocol `orca://` (passthrough — i18n giữ nguyên list hiện có)
-- feed/update domain `stablyai` (appId chain + update feed)
-- first-party product domain `onorca.dev` + `app.orca.dev` (updater feed, cloud auth, artifacts API)
-- orcad family: daemon identifiers/paths/env (`orcad`, `OrcadHost*`, `ORCAD_*`, `.orcad`)
-- data/config paths & filenames: `~/.orca`, `.orca/`, `.cache/orca`, `orca.yaml`, `orca-plugin.json`, `orca-marketplace.json`, `orca.d.ts`
-- CLI binary/command refs (binary chua rename — tier sau): `orca`, `orca-ide`, `orca-cli`, `orca.cmd/exe/sh`, backticked `orca` trong prose, `orca <subcommand>` (serve/account/worktree/terminal/orchestration/plugin/profile/environment/browser/status/computer/vm), `ORCA skills get …`, `orca.panels.*`, `orca:<channel>` event names
-- wire/protocol values: bare `'orca'` (provider, clientInfo, approvalEnforcement, journal keys), `X-Orca-Agent-Hook-Token` header, `'opened-in-orca'` enum, `com.orca.*` native messaging, `orca.localhost`/`@orca.local` dev identity, `app_starred_orca` telemetry
-- external brand `GNOME Orca`; PowerShell `Get-Orca*` helpers; legacy profile markers `# BEGIN/END ORCA AGENT STATUS HOOKS`
-- CLI prose do commit Tier 1 (`566d5c2f0a8`) da Wakii-hoa co chu dich (`use Wakii from`, `Wakii launcher`, `non-Wakii command`...) — giu theo HEAD, khong "revert ho"
-- lowercase `orca` don le trong locale values = CLI refs (brand luon viet hoa Orca/Wakii)
-
-Chạy gate trước khi commit rebrand:
-
-```sh
-node scripts/rebrand-verify.mjs
-```
-
-Exit 0 = GREEN (0 vi phạm brand + productName = `Wakii` + README đủ 5 marker team-workflow); exit 1 kèm chi tiết file:line = RED. Allowlist trong script đồng bộ với list trên — sửa list thì sửa cả hai nơi.
+| # | Read | Condition |
+|---|---|---|
+| 1 | AGENTS.md (this file) | always |
+| 2 | [CLAUDE.md](CLAUDE.md) | always — repo map + daily commands |
+| 3 | [docs/walkthrough.md](docs/walkthrough.md) | IF running the demo for the first time |
+| 4 | [platform/conventions/01–09](platform/conventions/README.md) | IF coding a service — mandatory |
+| 5 | [docs/adr/0001–0010](docs/adr/README.md) | IF you need architecture rationale |
+| 6 | [docs/ai/knowledge.md](docs/ai/knowledge.md) | IF hitting a trap / need a task→file map |
+| 7 | [docs/ai/recipes.md](docs/ai/recipes.md) | IF writing UI |
+
+## 1. Git directives
+
+- IF creating a branch THEN the name must match `^wakii-dev/(story|sf|fix|docs|chore|feat)-[a-z0-9][a-z0-9-]*$` — slug: lowercase + `-` only; no `.`, `_`, uppercase. pre-push rejects otherwise.
+- IF `main` needs a change THEN open a PR; the lead merges **squash** (one commit per PR on main). NEVER push straight to main. Details: [docs/git-flow.md](docs/git-flow.md).
+- IF committing THEN the message is `<type>(<scope>): <description>`, type ∈ `feat|fix|refactor|docs|test|chore|style|perf|build|ci|revert`.
+- IF type = `fix` THEN the body records root cause + evidence.
+- IF pushing THEN wait for the pre-push FE checks (minutes, per changed path vs `origin/main`) — do NOT kill mid-run.
+
+## 2. Multi-session directives
+
+- IF starting a mission THEN `git fetch origin && git worktree add /tmp/wt-<name> -b wakii-dev/<type>-<slug> origin/main`. NEVER use a shared worktree.
+- IF a shared worktree has another session running on it THEN do NOT checkout/switch branches there.
+- IF starting work THEN `git fetch origin && git log --oneline -5 origin/main` — a branch cut from stale main = conflicts / overwrites someone's PR.
+- IF staging THEN `git add <explicit-path>`; `git add -A` is forbidden (the tree may hold another session's WIP).
+- IF the mission is done THEN verify → report → stop → close the session (a lingering session risks rogue pushes).
+
+## 3. Verify directives
+
+- IF code changed THEN run `pnpm verify:quick` — the script picks steps per changed path; exit code 0 = PASS. (Landing via the verify lane — if missing at your commit, use the table below.)
+- IF working in a scaffolded project (create-wakii-stack) THEN `git init && git add -A && git commit -m "init"` FIRST — verify:quick needs git; a `.gitignore` ships with the scaffold (node_modules/.env excluded), so `git add -A` is safe there.
+- IF a program/agent needs to read results THEN `pnpm verify:quick --json` → `[{step, status, duration}]` + exit code. **JSON is the primary contract**; the default text output is for humans — do not parse it. For a parseable stream run the script DIRECTLY (`bash scripts/verify-quick.sh --json`) — through the `pnpm` wrapper the banner lines land on stdout too.
+- IF verifying through a pipe (`cmd | tail`) THEN `$?` belongs to the LAST command — conclude PASS only from the real exit code or `--json`.
+- IF installing node-svc / auth-svc THEN `cd services/<svc> && pnpm install --frozen-lockfile --ignore-workspace` (standalone lockfile).
+
+IF verify:quick is unavailable THEN run per package:
+
+| Package | Command |
+|---|---|
+| shell | `pnpm --filter shell test && pnpm --filter shell typecheck` |
+| ui-kit | `pnpm --filter ui-kit test` |
+| remote-tasks / remote-activity | `pnpm --filter remote-tasks test` · `pnpm --filter remote-activity test` |
+| node-svc / auth-svc | `pnpm --filter node-svc test` · `pnpm --filter auth-svc test` |
+| go-svc / spring-svc | `cd services/go-svc && go test ./...` · `cd services/spring-svc && ./mvnw test` |
+| contracts | `pnpm lint:contracts` |
+| e2e full | `bash scripts/smoke/e2e.sh` |
+
+## 4. Generator directives
+
+- IF a new service / app / feature is needed THEN `pnpm gen:service <name> [--db shared|dedicated]` · `pnpm gen:app <name> [--remote]` · `pnpm gen:feature <name> --app <app>` — run from repo root (`pnpm install` first: scripts import `yaml`); `--root <dir>` to target a copy; `--json` → `{created, modified, next_steps}` — execute next_steps verbatim. Remove: `pnpm remove:service <name>` (core services refused).
+- IF a program needs the result THEN add `--json` → `{"created": [<files>], "modified": [<files>], "next_steps": [<directives>]}`. `next_steps` = AI-executable follow-up directives (path + action) — NOT instructions for human readers.
+
+## 5. Demo + ports
+
+| Component | Port |
+|---|---|
+| **nginx gateway** | **8080** — the only port browsers/FE ever touch |
+| shell (MF host) | 3000 · remote tasks 4001 · remote activity 4002 |
+| node-svc 3001 · spring-svc 8081 · go-svc 8082 · auth-svc 8090 | postgres 5432 |
+
+- IF changing a port THEN change all 4 places in one commit: conventions/05 + `.env.example` + compose + README (source of truth: [platform/conventions/05-ports.md](platform/conventions/05-ports.md)).
+- IF running the demo THEN use `run.compose` in [orca.yaml](orca.yaml) — create topics `task-events` + `task-events.dlq` BEFORE booting services; verify with `bash scripts/smoke/e2e.sh`; open http://localhost:8080. IF not using compose THEN [docs/walkthrough.md](docs/walkthrough.md).
+- IF logging into the demo THEN `alice@demo.local` / `demo-password` (fixture: [contracts/auth/users.json](contracts/auth/users.json)).
+- IF demoing the saga THEN assign a task to `fail@demo.local` → "Assignment failed" badge + event lands in `task-events.dlq`.
+- IF visual truth is needed THEN `pnpm --filter ui-kit storybook` → http://localhost:6006.
+
+## 6. Traps — IF … THEN … (details: [docs/ai/knowledge.md](docs/ai/knowledge.md))
+
+- IF npx/pnpm shows a stale version right after publish THEN the registry needs 2–5 minutes to propagate — verify with `npm view <pkg>`, do NOT re-publish.
+- IF a Kafka consumer boots before its topic exists THEN assignment stays empty forever (no crash) — create topics first (`kafka-init` + `EnsureTopics`).
+- IF verifying through `| tail`/`| head` THEN the exit code is swallowed — phantom PASS.
+- IF publishing a tarball with hand-rolled copies THEN files go missing — `npm pack` + inspect the tarball before publishing.
+- IF `EADDRINUSE` / oddly stale UI THEN an old dev server is still hanging around — `lsof -iTCP:<port> -sTCP:LISTEN` + kill the PID.
+- IF 2 docker builds run in parallel THEN the engine overloads/crashes mid-build — build sequentially.
+- IF a branch slug contains `.`/uppercase THEN it only fails at push — fix immediately with `git branch -m`.
+- IF `app/ui-kit/.storybook/manager-head.html` turns dirty THEN the badge was auto-generated (`scripts/stamp-build.cjs`) — do NOT commit it.
+- IF date/month tests flip red/green oddly THEN the TZ pin in `vitest.config.ts` (`test.env`) was dropped/missing — keep the pin.
+
+## 7. UI
+
+IF writing UI THEN read Part II (end of this file) + [docs/ai/recipes.md](docs/ai/recipes.md); compare against Storybook :6006. ui-kit is consumed from source — edits show instantly.
+
+---
+
+# Part II — Design system `@wakii/ui-kit` (quick reference for AI)
+
+Read this part BEFORE writing UI with ui-kit. Full copy-paste recipes:
+[docs/ai/recipes.md](docs/ai/recipes.md). Living API: Storybook :6006. Behavior changes:
+[app/ui-kit/CHANGELOG.md](app/ui-kit/CHANGELOG.md).
+
+> The tables below are translated from the ui-kit lane's original quick reference — same content, English wording.
+
+## Feature → components map
+
+| Feature to build | Use components |
+|---|---|
+| Login / Register / validated form | `useForm` + `zod` (schema) + `Field` + `Input` + `Button` — recipe 1 |
+| CRUD page (table + search + edit) | `Table` + `Select` (filter) + `Pagination` + `Modal` (form) + `message` — recipe 2 |
+| Filter bar | `Select` + `Input` (allowClear) + reset `Button` — recipe 3 |
+| Multi-step wizard | `Steps` + `current` state + `Button` — recipe 4 |
+| Upload with preview | `Upload` / `UploadDropzone` + `Progress` + `Image` — recipe 5 |
+| Dashboard | `Card` + `Icon` + delta pill + `Chart` + `Timeline` + `EmptyState` — recipe 6 |
+| Master-detail | `List`/`Avatar` + `Drawer` — recipe 7 |
+| Notifications | `message.*` (compact toast) / `notification` (with title) / `Badge` on bell — recipe 8 |
+| Settings page | `Tabs` + `Switch` + `Field`/`Input` — recipe 9 |
+| Landing hero | `Button` + `Tag` + `Typography` + `Divider` + `Space` — recipe 10 |
+| Vivid landing (drifting hero + blocks fading in + counting KPIs + collapsible panels) | `Parallax` + `Reveal` + `CountUp` inside `Statistic`/`Row`/`Col` — recipe 16 · combined with `Fade`/`Zoom`/`CollapseTransition` — recipe 17 |
+| App navigation | `Sidebar` (collapsible) + multi-level `Menu` + `MenuCompactContext` auto icon-only |
+| Horizontal menu | `Menubar` (hover dropdown) · `MegaMenu` (multi-column mega panel) · `TabMenu` (tabs nav) · `SplitButton` · `Dropdown` · `ContextMenu` |
+| Sliding levels menu (panel/hamburger) | `SlideMenu` (translateX between levels, back + ESC) — recipe 18 |
+| Date/time | `DatePicker` (range/showTime, locale vi/en) · `TimePicker` · `Calendar` |
+
+> **Customize (from 0.7)**: EVERY component accepts `classNames` slots (antd v5-style, `root` + per-component sub-parts — e.g. `Input` has `input`/`prefix`/`suffix`, `Card` has `header`/`body`...) and `style` passthrough. The default path keeps the DOM untouched. See the `<Comp>ClassNames` types imported from the barrel.
+
+## Layout & Nav — when to use
+
+| Component | Use when | Most valuable prop | Common combos |
+|---|---|---|---|
+| `Row`/`Col` | 24-col responsive grid — KPI rows, dashboard card mosaics, form column splits | `gutter` on `Row` (number or `[h, v]` px — antd mechanic: negative margin + col padding) | `Col span={24} md={12} xl={6}` mobile-first (xs→xl resolved via matchMedia) · wrap `Card`/`Statistic` dashboards · nest rows for sub-layouts |
+| `Flex` | One-axis layout fast — toolbars, button rows, stacked forms (skip 24-col math) | `gap` (`'small' \| 'middle' \| 'large'` \| px, default 8) | `vertical` for stacked form fields · justify/align raw CSS values · lighter than `Row`/`Col` when columns don't matter |
+| `Anchor` | In-page TOC with scroll-spy — docs, long settings, detail pages | `items` (`href: '#section-id'` + nested `children` for sub-levels) | `affix` sticky rail beside long content · `offsetTop` to clear sticky headers · `onClick` for analytics · `getContainer` for inner scroll areas |
+| `Layout` | App frame — Header/Content/Footer/Sider zones (antd Layout parity) | `Layout.Sider` (`width`/`collapsed`/`collapsedWidth` — default 200↔80 matches Sidebar) | `Layout hasSider` + `Sidebar` inside Sider · `Header sticky` top bar · `useSiderCollapsed()` lets UI read collapsed state · `classNames` slots |
+
+## Menu family — when to use
+
+| Component | Use when | Most valuable prop | Common combos |
+|---|---|---|---|
+| `MegaMenu` | Top bar + MULTI-COLUMN dropdown panel (2 levels: group = column → leaf) — landing/app headers with many feature groups | `items[].children` (each group renders 1 column, grid follows the group count) | opens on hover OR click · closes on ESC/outside-click/leave (focus returns to trigger) · `role=menu` + `aria-expanded` · leaf `danger` red · `icon` from the Icon set |
+| `SlideMenu` | Menu sliding BETWEEN LEVELS (narrow panel, mobile/hamburger, unlimited depth) | `items[].children` (recursive — translateX(-100%×depth), 0 deps) | back bar with chevron-left + parent level label · ESC pops a level · hidden page `inert` + `aria-hidden` · `ariaLabel` for the nav landmark |
+
+Quick compare: `Menubar` = compact 1-level dropdown · `MegaMenu` = multi-column panel browsed by group · `SlideMenu` = deep levels in narrow space — recipe 18.
+
+## Data Display — when to use
+
+| Component | Use when | Most valuable prop | Common combos |
+|---|---|---|---|
+| `Avatar` | Identity chip for a user/entity — letter initials by default, photo when `src` loads (fade-in; broken src falls back to initials) | `src` (falls back to initials children — on load fail too) | `AvatarGroup` (stacks) · `List` rows · `Card` extra · `classNames` slots |
+| `AvatarGroup` | Stacked team/assignee faces with overflow | `max` — folds the rest into a "+N" pill whose tooltip lists hidden names | `Card` head extra · `Table` assignee cell · `Tooltip` built-in per avatar |
+| `Badge` | Status pill (task/activity variants) OR antd-style count badge — corner count on children, standalone status dot | `variant` pill · `count`+`overflowCount` (99+) · `dot` · `status`+`text` · `offset` | `Table` status cells · bell `count` corner · filter status legend · `classNames` slots |
+| `Card` | Grouped content panel with head/body/actions | `title` (pair with `hoverable` for clickable cards) · `loading` skeleton body · `size="small"` dense | `Card`+`Statistic` dashboard · `Card`+`Chart` · `Card`+`List` · `classNames` slots |
+| `Carousel` | Sliding content — hero banner, media strip, onboarding steps | `itemsPerView` (1 = hero, 3-4 = card rail) | `Carousel`+`Image` gallery · built-in indicators/navigators/keyboard |
+| `Chart` | Data viz: bar/line/pie/doughnut/radar | `config` (chart.js shape, per-dataset colors; per-dataset `type` for mixed) | `Card`+`Chart` dashboard · `fallback` node for missing peer-dep `chart.js` · heavy: subpath `@wakii/ui-kit/chart` (out of the barrel since 0.6.0) |
+| `Collapse` | Progressive disclosure — FAQ, settings sections, logs | `items` (key/label/children, per-item `disabled`) · `accordion` (one open at a time) | inside `Card` body · default-open key via `defaultActiveKeys` |
+| `Descriptions` | Label:value readout of an entity (task detail, meta panel) | `items` · `size="small"` + `colon` | `Drawer`/`Modal` detail pane · `Card` body · `bordered` for dense data · `classNames` slots |
+| `Divider` | Separate/space content sections | `children` — text label embedded in the rule · `orientation="left|right"` | `Typography` sections · landing hero · settings groups |
+| `Draggable` / `DropZone` | Native HTML5 drag & drop primitives — reorder lists, drop targets (0 deps) | `Draggable data` (JSON payload via dataTransfer, dedicated MIME) · `DropZone onDrop(data)` parses it back | `DragDropProvider` + keyboard: Space picks up (`aria-pressed`) → Arrows to zone → Enter drops / Esc cancels · `Draggable handle` limits the drag region · `disabled` locks a card · `DropZone activeClass` replaces the highlight · `accept` filters by `dataTransfer.types` · ⚠️ native DnD has no touch support — peer-dep dnd-kit if needed |
+| `Editor` | Rich text (Tiptap v3) — notes, descriptions, inline HTML content | `content`+`onChange` (HTML string) · `placeholder` · `editorRef` imperative access | `fallback` node when peer-dep `@tiptap/*` missing · heavy: subpath `@wakii/ui-kit/editor` (out of the barrel since 0.6.0) |
+| `Galleria` | Swipeable image gallery with dot indicators | `images` (per-image `caption` optional) | `Image` (click-to-zoom) for detail view · `Carousel` for non-image slides |
+| `Image` (`UiImage`) | Image with click-to-zoom preview overlay | `alt` (also the preview dialog's aria-label) | `Galleria` grids · `Upload` preview · `Table` attachment cells |
+| `KanbanBoard` | Kanban board — `columns` controlled (consumer owns state), cards dragged across/within columns | `onCardMove(cardKey, fromColKey, toColKey, toIndex)` — toIndex is the FINAL position after the card left its source | `wipLimit` rejects drops on full columns + `border-st-fail` + aria-live · `tag`→Tag · `left` slot→Avatar · `renderCard` custom body · full keyboard (Tab → Space → ↑↓ position / ←→ column → Enter/Esc) · ⚠️ native DnD has no touch support |
+| `List` | Repeating rows from data — feeds, task digests | `renderItem` (full row control) | `List`+`Avatar`+`Tag` rows · client-side `pagination` · built-in `loading` skeleton + `EmptyState` |
+| `OrgChart` | Vertical org tree — company/team hierarchy, approval chains, reporting lines | `data` single root (`type` `'dept'\|'person'` switches background+icon) · `defaultCollapsedKeys` pre-collapses branches | `selectedKey`+`onSelect` highlights a node (accent border + aria-selected) · corner chevron collapses the subtree · pure-CSS connector line (0 measuring) · `role=tree/treeitem/group` |
+| `Schedule` | Month calendar (FullCalendar dayGrid) for date-driven events — sprints, deadlines, bookings | `events` (+ `onEventClick`) | `fallback` node when peer-dep `@fullcalendar/*` missing · `Card` wrapper · heavy: subpath `@wakii/ui-kit/schedule` |
+| `Segmented` | Compact single-choice switcher with no panels — view period, density, sort mode | `options` (`disabled` per-option) + controlled `value`/`onChange` | swap for `Tabs` when you don't need content panels · toolbar/filter-bar headers |
+| `Skeleton` | Loading placeholder mirroring the real layout before data lands | `variant` (text/row/card/circle/button) + `count` | stack `circle`+`text`+`row` to compose a card · `Table loading` renders its own — prefer that for grids · `classNames` slots (`wrapper`/`bone`) |
+| `Statistic` | Big-number KPI readout (title + value + prefix/suffix) | `value` (+ `prefix`/`suffix`) | `Card` dashboards · `valueStyle` to color by status · tabular-nums built in |
+| `Steps` | Horizontal wizard progress header (done/current/waiting) | `current` (prop-driven, no internal state) | `Button` next/back beneath it (recipe 4) · `aria-current="step"` built in · `classNames` slots |
+| `Table` | Data grid — sort/filter/paginate/select for CRUD backbones | `columns` (`sortable`/`filterable`/`render`/`align`) | recipe 2 CRUD · `virtual` for 5k+ rows · `selectionMode` for bulk actions · `globalFilter` · `expandable` master-detail rows (recipe 13) · `classNames` slots (`wrapper`/`header`/`row`/`cell`) |
+| `Timesheet` | Weekly hours grid — rows = tasks/projects × 7 day columns (always Mon-start), cell = hours; row/column/grand totals built in for timesheet approval | `rows` (+ `editable` → `onCellChange(rowKey, dayIndex, value)`, clamp 0–24 step 0.5) | `Statistic` weekly total (recipe 15) · `week` + `onWeekChange` prev/next nav · `locale` vi/en · weekend columns shaded · `loading` skeleton |
+| `Tabs` | Switch between content panels in place — settings, detail views | `items` (+ controlled `activeKey`/`onChange`) | settings pages (recipe 9) · `Segmented` when panels aren't needed · `classNames` slots (`wrapper`/`tablist`/`tab`/`panel`) |
+| `Tag` | Tiny label chip — statuses, metadata; `Tag.Checkable` for filter chips | `closable`+`onClose` (consumer removes) · Checkable `checked`+`onChange` | `Table` status cells · `Checkable` chip groups in filter bars · `List` row meta |
+| `Timeline` | Vertical activity feed — dot + text + time per entry | `items` (per-item `color` dot, `label` time) · `mode="alternate|left|right"` (label column) · `pending` hollow dot | `Card` body feeds · audit/history panels (recipe 6) · deploy logs with a "rolling out…" tail · `classNames` slots |
+| `Tree` | Expand/collapse hierarchy — file trees, category nav | `data` (+ `defaultExpandedKeys`; uncontrolled expand state) · `showLine` connector borders | side navigation panels · use `TreeSelect` when a value must be picked |
+| `TreeTable` | Hierarchical data as a grid — file trees with columns, WBS/org with metadata | `data` (recursive `{key, children?, values}`) + `columns` (`header`/`align`/`render`) | `defaultExpandedKeys`/`expandedKeys` + `onRowToggle` · `selectionMode` single/checkbox (+ select-all counts collapsed nodes) · indent `--sp-4` × depth · expand animates grid-rows 3-tier clip |
+| `VirtualScroll` | Windowed list for 10k+ rows — mounts only the visible window + buffer, GPU translate | `itemSize` (FIXED row height px — dynamic height is a known backlog) | `height` px or `'100%'` (measured after mount) · `onScrollEnd` fires once per bottom-hit for load-more · pair with `List`-style rows · NOT for `Table` (use `Table virtual`) |
+
+
+## Forms — when to use
+
+| Component | Use when | Most valuable prop | Common combos |
+|---|---|---|---|
+| `AutoComplete` | Free-text input with type-to-filter suggestions (search-as-type) | `suggestions` — `onChange` gives raw text, `onSelect` gives the picked value | `Field` wrap · `Button` submit · empty `suggestions` → dropdown never opens |
+| `Calendar` | Month grid for inline date browsing/picking (no trigger field) | `value` + `onChange` (controlled selected day) | `locale="vi"\|"en"` · `range` + `onDayHover` (drives DatePicker) · `bare` inside panels |
+| `CascadeSelect` | Hierarchical pick (region → city → ward) through expanding panel columns | `options` (nested `children` define the levels) | `value` is a path array `["hn","bd"]` · keyboard ↑↓/Enter/Esc on the trigger |
+| `Checkbox` | Single on/off decision with a visible label · tri-state parent (partially selected) | `checked` boolean\|`null` (null = indeterminate — dash + `aria-checked="mixed"`) · antd-style `indeterminate` override + `onChange(bool)` | `disabled` · inside `Field` · select-all header controls child lists (cycle true→null→false) · prefer `Switch` for instant-apply settings |
+| `Chips` | Multi-value tag input — Enter adds, × removes, Backspace pops the last | `value: string[]` + `onChange` | `placeholder` hint · `disabled` hides input + remove buttons · duplicates ignored |
+| `ColorPicker` | Color choice: swatch + preset grid + native picker + hex field | `presets` (curated palette; `[]` = native + hex only) | `value` hex · `onChange` fires from preset/native/hex alike |
+| `DatePicker` | Date pick through a trigger + calendar panel | `range` + `showTime` (with `locale` vi/en) | `value: Date \| [Date, Date]` · `now` injectable for tests · `prefix` icon · footer "Today"/OK |
+| `Inplace` | Click-to-edit inline value (read mode → edit form → close) | `display` + `children` (the edit form) | `Input`/`Textarea` inside · `onClose` after closing the form |
+| `Input.Search` | Search box with an attached search button — filter bars, toolbars | `onSearch` (fires on Enter AND button click) | `enterButton` true→primary icon button, ReactNode→default button with content · `loading` swaps in Spinner + blocks extra submits · shares `size`/`invalid`/`disabled` with `Input` |
+| `InputMask` | Constrained format typing — `9`=digit, `a`=letter, `*`=alnum, others literal | `mask` | `placeholder` showing the format · `ariaLabel` for the accessible name · typing past an invalid char just stops |
+| `InputNumber` | Numeric input with vertical stepper + ↑↓ + min/max clamp | `min`/`max`/`step` | `invalid` red border · blur snaps the display to the clamp · `value` is read at mount (uncontrolled internal) |
+| `InputOTP` | N single-char cells with auto-advance + multi-cell paste | `length` | `value`/`onChange` as one joined string · `ariaLabel` per cell ("code 1…") · digits only · Backspace walks back |
+| `Mention` | Textarea with @-triggered mention list | `suggestions` (filtered by the text after @) | ↑↓ + Enter/Esc keyboard pick · `value`/`onChange` is the full text · picks insert `"@Name "` |
+| `Password` | Password field with show/hide toggle (+ optional strength meter) | `showStrength` | `ariaLabel` · `value`/`onChange` · wraps `Input` |
+| `PickList` | Two-column transfer (source ⇄ target) | `source`/`target` + `onChange(source, target)` | multi-pick then chevron move · each listbox keyboard-navigable (↑↓ + Enter/Space) · `aria-multiselectable` |
+| `Radio`/`RadioGroup` | Single choice among a few always-visible options | `RadioGroup options` + `value` | per-option `disabled` · standalone `Radio` for one-offs · prefer `Select` when options are many |
+| `Slider` | Numeric pick on a track — single value or a range | `range: [lo, hi]` + `onRangeChange` | `step` snapping · keyboard ←↓/→↑ (clamped) · `ariaLabel` required (`role="slider"`) |
+| `Switch` | Instant on/off setting toggle | `checked` + `onChange` | `size="small"` for dense rows · inside `Field`/settings `Tabs` · `role="switch"` + `aria-checked` built-in |
+| `TimePicker` | HH:mm pick via stepper panel (+ "Now" shortcut) | `value` — Date keeps its date-part on change, string `"HH:mm"` emits epoch-day | `locale` vi/en · `now` injectable for tests · pairs with `DatePicker` `showTime` |
+| `ToggleButton` | Button with a pressed state (on/off action) | `checked` (exposed as `aria-pressed`) | `disabled` · clusters of toggles (filters/view switches) · unchecked = default variant look |
+| `TreeSelect` | Pick a LEAF from a hierarchy, with search + clear | `treeData` (nested `children`; parents are headers, not pickable) | `searchable` filters by label/path · `clearable` × resets · trigger shows the `"A / B"` path |
+
+## General — P0/P1 parity additions (2026-10-18, worker W6)
+
+| Component | Use when | Most valuable prop | Common combos |
+|---|---|---|---|
+| `Link` | Inline anchor inside copy / standalone nav link — accent color on hover | `underline` (`'none'|'hover'|'always'`, default `'hover'`) | `disabled` drops href + `aria-disabled` + swallows click · `target`/`rel` passthrough for external links · standard focus ring |
+| `Affix` | Sticky wrapper pinned to an edge while scrolling — floating toolbar/filter bar | `offsetTop` (default 0; `offsetBottom` → bottom mode) | `onChange(affixed)` fires only on CHANGE (not on mount) · pure CSS sticky, 0 deps · `target()` names the exact scroll container |
+| `QRCode` | SVG QR for payment links / sharing / check-in | `value` (`size` default 160) | `errorLevel` L/M/Q/H (default M) · token colors `--ink` on `--c-s1` (dark cascades automatically) · `role="img"` + aria-label from value · vendored qrcode-generator MIT — no runtime deps |
+
+## Theming & Hooks — when to use
+
+| Component / Hook | Use when | Most valuable prop / arg | Common combos |
+|---|---|---|---|
+| `UiKitProvider` | Scope a theme subtree — dark mode or runtime token overrides without re-render | `theme` — `'dark'`, an object `{ accent, accentHi, canvas, s1/s2/s3, ink/ink2/ink3, line, done/doing/fail, radiusLg/radiusXl/radiusPill, font }` (17 keys → CSS vars cascade) OR per-mode `{ light: {...}, dark: {...} }` — the provider follows the ancestor's `data-bp-theme` attribute | wrap app root or a panel · `accent`/`accentHover` shorthand · radius tokens: `rounded-lg/xl` across the kit reads `--r-lg/xl` (0.7+) |
+| `useChartPalette` | Chart palette resolved from tokens + LIVE with theme (MutationObserver) — custom dataset colors still respect dark mode | no args — returns `{ accent, accentHi, ink, ink2, ink3, line, canvas, s1/s2/s3, stDone, stDoing, stFail }` | use for `Chart` config custom `backgroundColor`/`borderColor` (0.7.1+) |
+| `useFieldArray` | Dynamic rows in `useForm` (antd Form.List parity) — invite lists, line items | `nameAt(i, key)` → name `list.<i>.<key>` keeps form auto-focus-first-invalid working | `fields`/`count` render · `append(row)`/`remove(i)`/`move(from,to)`/`swap(a,b)`/`update(i,patch)` · errors follow ROWS (rebuilt from a fresh snapshot per op) · recipe 17 |
+| `useForm` | Form state + zod validation (RHF-style minimal API) | `schema` (zod = source of truth; `mode` = onSubmit/onBlur/onChange) | `Field`+`Input`+`Button` · errors land on `errors.field` + auto-focus first invalid |
+| `useClickAway` | Close on outside interaction — dropdown, popover, menu | returned `ref` (attach to the inside element) | `Dropdown`/`Menu` builds · `useRef`-based popovers |
+| `useFocusTrap` | Lock Tab focus inside a dialog, restore focus on close | `(ref, active)` — focus first focusable (or container), cycle Tab, restore to trigger | `Modal`/`Drawer` (built-in) · any custom `role="dialog"` |
+| `useCopyToClipboard` | Copy-to-clipboard with feedback | returned `[copiedText, copy]` — `copy(text)` → boolean | `Button`+"Copied!" flash · `Input` copy-affordance |
+| `useCountdown` | Ticking countdown — OTP resend, cooldown | `initialSeconds` (+ `intervalMs`) → `{ remaining, restart, … }` | `Button` disabled while counting · OTP/2FA UIs |
+| `useDebounce` | Delayed value — search-as-you-type, expensive derivations | `delayMs` (default 500) | `Input` search → `Table`/`List` filter · API calls |
+| `useThrottle` | Rate-limited value — scroll/resize handlers | `intervalMs` (default 500) | `useWindowSize` consumers · infinite-scroll triggers |
+| `useTimeout` | Timeout as a component-safe effect | `delayMs` + `callback` (returns `{ start, clear, … }`) | toasts auto-dismiss · tooltip delays |
+| `useToggle` | Boolean on/off state | `initialValue` (returns `[value, toggle]`) | `Collapse` custom triggers · sidebar collapsed · any show/hide |
+| `useDefault` | State that falls back to a default when value is undefined | `defaultValue` | controlled/uncontrolled bridge · form field fallbacks |
+| `usePrevious` | Value from the previous render | — (single arg) | transition/diff animations · change detection in effects |
+| `useHover` | Hover state without CSS (JS-driven visuals) | returned `ref` | drag handles · canvas-like interactions CSS can't express |
+| `useKeyPress` | Reactive "is key pressed" + optional callback | `targetKey` (`'Escape'`, `'Enter'`…) + `onPress` | dialog ESC handlers (prefer built-in) · shortcut hints |
+| `useLockBodyScroll` | Prevent background scroll while open | `locked` (default true) | `Modal`/`Drawer` (built-in) · fullscreen previews |
+| `useMediaQuery` | Reactive matchMedia boolean | `query` (e.g. `'(min-width: 768px)'`) | responsive JS behavior · `prefers-reduced-motion` branches |
+| `useWindowSize` | Live viewport width/height | — (no args) | virtualized lists · breakpoint-adjacent JS logic |
+| `useLocalStorage` / `useSessionStorage` | Persistent (tab) / session state without effect boilerplate | `key` + `initialValue` | theme preference · drafts · wizard step memory |
+
+## Theming & Motion — when to use
+
+| Component | Use when | Most valuable prop | Common combos |
+|---|---|---|---|
+| `Parallax` | Scroll-linked drift — landing hero images/banners drift slower than the page, adding depth | `speed` (0–1; 0.3 common; `scale` zooms slightly with drift) | wrap landing hero/section images (recipe 16) · **a11y safe: disables itself under `prefers-reduced-motion`** (via `useMediaQuery`) or `disabled` · 0 deps — styles write straight to the node, 0 re-renders/frame |
+| `Reveal` | Block fades in as it enters the viewport — landing sections, card lists, KPI rows | `direction` (`up` default — uses the built-in `bp-slide-up-in` keyframe; `down/left/right` = fade + transform transition) | `delay` (stagger 0/150/300ms — fill backwards keeps it hidden while waiting) · `once` defaults true (IO disconnects after the first entry), `once={false}` replays on every entry · shows immediately when the environment lacks IntersectionObserver · reduced-motion auto-disable via the global block |
+| `CountUp` | Ease-out number counting for KPIs/metrics — dashboards, landing stats | `value` (+ `duration` seconds, default 1.2; `0` = land instantly) | `decimals`/`format` (locale vi-VN, unit) · `onDone` fires exactly once · `Statistic value={<CountUp …/>}` dashboards (recipe 16) · changing `value` animates from the displayed number (no jump to 0) · `tabular-nums` built in |
+| `Fade` / `Zoom` | MUI-style enter/exit wrappers for small cards/popovers — animated show/hide instead of hard unmount | `in` (exit runs to COMPLETION before unmount — Modal-style state machine) | `unmountOnExit={false}` keeps the DOM, holds `opacity-0` · `duration` ms override via inline style (classes keep literals for Tailwind) · keyframes `bp-fade/zoom-in/out` built in · reduced-motion auto-disable via the global block |
+| `CollapseTransition` | Height collapse/expand for FAQ/details panels under a trigger — dynamic height without DOM measuring | `in` | grid-rows `0fr↔1fr` (0 keyframe height) · **padding belongs INSIDE children — the `overflow-hidden` layer must clip cleanly** · barrel renamed to avoid clashing with `Collapse` (precedent `UiImage`) · reduced-motion auto-disable via the global block |
+| `Backdrop` | Full-screen scrim behind modal/composer/loading — click outside to close | `open` + `onClick` (controlled — consumer owns state) | token background `--scrim-4` + `z-[var(--z-modal)]` (no `bg-black/85`) · children slot for a centered Spinner · no self-portal — place inside the consumer's portal (Modal/Drawer pattern) |
+
+## Feedback & Overlay — when to use
+
+| Component | Use when | Most valuable prop | Common combos |
+|---|---|---|---|
+| `Alert` | Inline status banner that stays in the page flow (not transient) | `type` (`success`/`info`/`warning`/`error`) + `variant` (`filled` default; `outlined` for tinted look) | `description` detail line · `closable`+`onClose` dismissible · `classNames` slots (antd v5) |
+| `BlockUI` | Lock a region in place while it is busy | `blocked` + `message` (label centered on the scrim) | wrap `Table`/`Card` during fetch · pair with `Spinner` outside the lock |
+| `ContextMenu` | Right-click menu on a region — positioned at the pointer | `items` (key `'---'` = divider; `danger`/`disabled` per item) | `onItemClick` switch by key · arrow-key nav + ESC + outside-click built-in |
+| `Drawer` | Side panel for detail/form without leaving context (portal, focus trap, scroll lock) | `open` + `onClose` (ESC, mask click, × wired) | `width` (default 378 antd) · `footer` action row · `Descriptions` as body · `classNames` slots |
+| `Dropdown` | Button-triggered action menu | `items` + `onItemClick` | `trigger` = `Button` · `'---'` divider · `danger`/`disabled` per item · ArrowUp/Down/Home/End + `role=menu/menuitem` built-in · `classNames` slots |
+| `Message` | Transient global toast — static API, 3s auto-dismiss | `message.success\|info\|warning\|error(content)` | call anywhere (no React state) · `classNames` slots |
+| `Modal` | Blocking confirm/dialog on top of the page (portal, focus trap, scroll lock) | `open` + `onOk`/`onCancel` (ESC + mask + × all cancel) | `danger` red OK · `confirmLoading` locks both buttons · `okText`/`cancelText` · `classNames` slots |
+| `Notification` | Rich toast with title + description — static API, 4.5s | `notification.success(title, description?)` | manual × close built-in · `classNames` slots |
+| `Popconfirm` | Confirm bubble anchored to a trigger (delete guard) | `open` (controlled) + `onConfirm`/`onCancel` | `danger` red icon/OK · `title` + `description` · ESC = cancel · `okText`/`cancelText` |
+| `Popover` | Rich anchored panel — free `content` ReactNode (lists, links, mini actions), unlike Tooltip's text-only hint | `content` (any ReactNode; pair with `title` for the divider head) | `trigger` `hover\|click\|focus` (default hover) · controlled `open`/`onOpenChange` · `placement` top/bottom · ESC + click-outside close built in · `classNames` slots |
+| `Progress` | Line progress bar with % readout | `percent` (clamped 0–100) | `status="exception\|success"` recolors bar · `showInfo={false}` hides % |
+| `Result` | Full-area status page (success/error/404/500/warning/info) | `status` (drives icon, color, default title) | `title`/`subTitle` override · `extra` action buttons |
+| `Spinner` | Inline busy indicator (ring/dots/bars) | `label` (REQUIRED aria-label) | `size` (`sm`/`md`/`lg`) + `color` (`inverse` on dark surfaces) · pair with `BlockUI` scrim |
+| `Tooltip` | Hover/focus hint bubble (top/bottom) — portal-free, wraps the trigger in place | `title` (bubble content) · `placement` `top`/`bottom` | wrap any focusable trigger · `aria-describedby` auto-wired · ESC dismisses · `classNames` slots |
+| `Watermark` | Content guard overlay — repeated diagonal text tile over previews/documents/drafts | `content` (string or `string[]` for multi-line) | wraps any block (children stay interactive — overlay `pointer-events-none`) · `rotate`/`opacity`/`font`/`fontColor` custom tile · corner-anchored via `left`/`top`/`width`/`height` · dark theme re-bakes the tile automatically |
+
+## MANDATORY rules (violation = review fail)
+
+1. **Tokens-only** — no hex/arbitrary colors in className: use `bg-s1/s2/s3`, `text-ink/ink2/ink3/ink4`, `border-line/line2`, `text-accent`, `text-st-fail/done/doing`, `bg-canvas`. Need a variant → token opacity (`bg-accent/10`), never invent.
+2. **Dark theme** — `data-bp-theme="dark"` on `<html>` or a wrapping node; the host imports `styles/themes/dark.css` once. Components NEVER code dark separately (CSS vars cascade).
+3. **Z-index** — only `z-[var(--z-dropdown|popover|modal|toast|tooltip)]` (1000<1030<1050<1070<1090). `z-30`/hardcoded numbers forbidden.
+4. **Focus** — `focus-visible:ring-2 focus-visible:ring-accent/40` (NO ring-offset — the approved standard, no more "double border"). Off-standard `focus-visible:outline-2 outline-accent` forbidden.
+5. **Sizes** — control heights `h-8` (small) / `h-9` (middle default) / `h-10` (large).
+6. **Motion** — 150–200ms + easing tokens (`--ease-enter/exit`); reuse keyframes `bp-fade-in`, `bp-zoom-in`, `bp-slide-up-in`, `bp-switch-pop` (e.g. `animate-[bp-zoom-in_var(--motion-fast)_var(--ease-enter)]`). `prefers-reduced-motion` auto-disables via the global block.
+7. **Radius** — controls `rounded-lg` · cards/modal/panels `rounded-xl` · switch/tag/handle `rounded-pill`.
+8. **Shadow** — only `var(--shadow-pop|lift)`; custom micro-shadows need a documented reason.
+9. **Icon** — always `<Icon name="…" size={n} />` from the primeicons set (48 names — see `src/ui/icons`). Hand-drawn SVG chevrons/glyphs forbidden.
+10. **Minimum a11y** — icon-only buttons need `aria-label`; menus: `role=menu/menuitem` + `aria-expanded`; selected: `aria-current`; switches: `role="switch"` + `aria-checked`; decorative icon badges: `aria-hidden`.
+
+## Anti-patterns (have happened — do not repeat)
+
+- ❌ Hand-drawing `<svg>` chevrons/glyphs instead of `<Icon>` (off-set, duplicate paths)
+- ❌ `rounded-2`/`rounded-3` (legacy — the standard is `rounded-lg` control / `rounded-xl` card)
+- ❌ Hardcoded `rgba(0,0,0,…)` outside shadows (breaks dark) — use `bg-black/85` or `ink/*` tokens
+- ❌ Conditional className string surgery (utilities easily contradict) — write each variant explicitly
+- ❌ `!important`/`!bg-…` except to override third-party CSS
+- ❌ State-driven re-render churn for reference-compared libraries (e.g. swiper/react) — use imperative ref + classList
+- ❌ Story file with 0 `export const` (indexer drops it — every file needs ≥1 story)
+- ❌ Story meta with `component:` when stories only have `render: () => …` and the component has required props — StoryObj infers `args` MANDATORILY → TS2322 blocks push. Fix: no `component` on meta (`satisfies Meta` without generic — the `image.stories` pattern); only attach `component:` when every story passes full `args` (the `galleria.stories` pattern)
+
+## Operations notes
+
+- ui-kit is **consumed from source** (`main/types → src/`): edits show instantly, NO build step.
+- Consumers install peer-deps themselves: `zod` (useForm) · `swiper` (carousel subpath) · `chart.js` · `@tiptap/*` · `@fullcalendar/*` (optional).
+- Heavy components import via **subpath**: `@wakii/ui-kit/carousel|chart|schedule|editor` — NOT in the main barrel (`Carousel` since 0.5.0; `Chart`/`Schedule`/`Editor` since 0.6.0 — corresponding types remain type-only exports from the barrel).
+- Zod schema = validation source of truth; `mode: 'onSubmit' | 'onBlur' | 'onChange'`; on failure → `errors.field` + auto-focus the first `[name=…]`.

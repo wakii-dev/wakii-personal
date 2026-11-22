@@ -1,64 +1,35 @@
-## ELI5
+<!-- Template cho AI mở PR — điền đủ, tick = ĐÃ CHẠY THẬT (không tick hộ).
+     PR thiếu evidence = review chậm. Flow: docs/WORKFLOW.md · nhánh/merge: docs/git-flow.md -->
 
-<!-- Simple high-level explanation, in plain language. No jargon. -->
+## What & Why
 
-## What Changed
+<!-- 1-3 dòng: làm gì + vì sao. Đụng story/epic → link Linear (FI-xx / VU-xx / SF-xx). -->
 
-<!-- Describe the change clearly and keep scope tight. Cover the before and after as the user experiences it, and the mechanism you changed — not just the symptom. -->
+## Scope (path-group)
 
-## Why
+<!-- Nhóm file đổi. 1 PR = 1 path-group, không trộn drive-by edit. -->
+- `app/…`: 
+- `services/…`: 
+- `docs/…`: 
 
-<!-- What problem does this solve, and why is this approach better than the alternatives you considered? -->
+## Verify evidence (bắt buộc — paste output THẬT, không tự bịa PASS)
 
-## Linked Issue
+- `pnpm verify:quick` → paste SUMMARY hoặc JSON:
+- Tests: `<lệnh>` → `<số pass/fail>`
+- Build (nếu đụng FE): `<lệnh>` → PASS
 
-_If you do not have one and are an outside contributors, your PR **wiil** be ignored. Refs is not sufficient. Link an actual issue_
-<!-- Link the issue this PR addresses, there should ALWAYS be one (for outside contributors) -->
-<!-- SPECIAL CASE: If you are a maintainer (member of stablyai org) AVOID opening needless issues. Only attach pre-existing ones -->
+## Checklist AI
 
-Fixes #
+- [ ] `pnpm verify:quick` PASS (output paste ở trên)
+- [ ] Tests vùng đụng PASS (ghi số test)
+- [ ] Scope đúng path-group khai ở trên — không file thừa
+- [ ] Conventional commit (`<type>(<scope>): <mô tả>`) + branch slug đúng `wakii-dev/<loại>-<slug>` (slug `[a-z0-9-]*`, không chấm/không hoa)
+- [ ] Bugfix → regression test chặn tái phát (fail trước fix, pass sau fix)
+- [ ] Đổi UI → ảnh browser thật (light + dark) đính kèm
+- [ ] Đụng contract → sync đủ bề mặt (node codegen / go snapshot bit-identical / fixtures 2 đầu)
+- [ ] Không đụng READ-LOCKED (`app/shared/src/*.ts` + `mfToolkit`) ngoài epic đã duyệt
+- [ ] CI xanh trên PR khi Actions bật (`convergence` chạy mọi push)
 
-## Visual Proof
+## Next steps cho reviewer
 
-<!-- REQUIRED for UI / behavior changes. Please attach a BEFORE and AFTER that can easily tabbed/switched. Use videos for when appropriate over screenshots -->
-<!-- If there is truly no visual or interaction change, write exactly: `N/A` and briefly say why. -->
-<!-- For attachments NEVER add directly to the PR files (do not commit to files), use `gh image` extension or drag + drop (works for any attachment) -->
-
-## Testing
-
-<!-- How did you verify this? Steps a reviewer can follow. Which platforms did you actually test (macOS / Linux / Windows / SSH)? -->
-
-- [ ] I manually tested these changes locally
-- [ ] Automated tests added/updated, or explained why not below
-- [ ] Every added test fails without this change and avoids the [test anti-patterns](https://github.com/stablyai/orca/blob/main/docs/agents-md-refs/test-antipatterns.md)
-
-## Risk
-
-<!-- What could this break, and for whom? Name the riskiest part of the change and what users would see if it went wrong. Call out anything that crosses a boundary: saved data or settings, older paired phones or SSH servers, other platforms, agents, or performance. Say how to back it out: a plain revert, or what a revert would not undo. -->
-
-**Level:** <!-- Low, Medium, or High -->
-
-## AI Disclosure
-
-<!-- DO NOT FILL IN IF YOU ARE STABLYAI TEAM MEMBER (INTERNAL CONTRIBUTOR), IGNORE SECTION: -->
-<!-- Which AI model if anyone was used, please state the details -->
-
-## Review
-
-## Agent skill upstream boundary
-
-- [ ] Not applicable, or this change copies or mechanically translates no upstream skill-installer source, tests, fixtures, registry entries, path tables, comments, or documentation.
-
-## Notes
-
-Ensure no issues in: Security, Cross-platoform support (Linux, Windows, Mac), Remote SSH, Mobile, general backwards compatibility, performance
-
-## Checklist
-
-- [ ] This PR is small and focused
-- [ ] I explained what changed and why (ELI5, the user-facing before/after, the mechanism, and why over the alternatives)
-- [ ] I stated the risk: what could break, for whom, and how to back it out
-- [ ] Before/after screenshots or videos attached for UI changes, or `N/A` with reason
-- [ ] Self-reviewed for correctness, security, and performance
-- [ ] Cross-platform, SSH/remote, and path/shortcut impact considered (or N/A)
-- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm build` pass (or CI will cover; local preferred)
+<!-- Việc reviewer cần chạy/thêm, nếu có. Không có thì ghi "không". -->

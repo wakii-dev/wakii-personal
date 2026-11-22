@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "4b5c6d7e-8f90-4da0-ad12-2f3a4b5c6d7e",
+  "type": "exam.scored",
+  "occurredAt": "2026-11-14T09:00:04Z",
+  "payload": {
+    "attemptId": "b1a2c3d4-e5f6-4a70-8b90-c1d2e3f4a5b6",
+    "submissionId": "c2d3e4f5-a6b7-4b80-9c01-d2e3f4a5b6c7",
+    "status": "scored",
+    "rawScore": 182,
+    "aiPending": false,
+    "scaled": {
+      "transform": "toeic-990",
+      "listening": { "correct": 92, "total": 100, "scaled": 456 },
+      "reading": { "correct": 90, "total": 100, "scaled": 446 },
+      "total": 902,
+      "cefr": "C2"
+    },
+    "scoredAt": "2026-11-14T09:00:04Z"
+  }
+}

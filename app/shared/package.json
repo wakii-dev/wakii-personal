@@ -1,0 +1,76 @@
+{
+  "name": "@wakii/fe-shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "fe-shared — logic FE dùng chung: ApiClient + token-storage + error-envelope + mf-bootstrap (4 file READ-LOCKED — cấm sửa ngoài epic duyệt). Design system đã tách sang @wakii/ui-kit 2026-10-17 (ADR-0009). Consumed QUA SOURCE. Standalone-copy: remote/shell copy KÈM package này.",
+  "type": "module",
+  "license": "MIT",
+  "author": "wakii-dev",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./api-client": "./src/api-client.ts",
+    "./token-storage": "./src/token-storage.ts",
+    "./error-envelope": "./src/error-envelope.ts",
+    "./mf-bootstrap": "./src/mf-bootstrap.ts",
+    "./flags": "./src/flags.ts",
+    "./question": "./question/index.ts",
+    "./question/renderers": "./question/src/renderers/index.ts",
+    "./question-exercise": "./question-exercise/index.ts",
+    "./question-editor": "./question-editor/index.ts",
+    "./auth-client": "./auth-client/src/index.ts",
+    "./rbac": "./auth-client/src/rbac/index.ts",
+    "./dol-theme": "./dol-theme/index.ts"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
+    "@module-federation/enhanced": "catalog:",
+    "zod": "^4.0.0"
+  },
+  "peerDependencies": {
+    "@wakii/ui-kit": ">=2.0.0",
+    "react": ">=19",
+    "react-dom": ">=19"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.1",
+    "@testing-library/jest-dom": "6.9.0",
+    "@testing-library/react": "16.3.0",
+    "@testing-library/user-event": "14.6.1",
+    "@types/react": "19.2.2",
+    "@types/react-dom": "19.2.3",
+    "@wakii/ui-kit": "latest",
+    "esbuild": "^0.28.2",
+    "jsdom": "27.0.0",
+    "pixelmatch": "^8.0.0",
+    "pngjs": "^7.0.0",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "typescript": "^5.7.0",
+    "vitest": "3.2.4"
+  },
+  "mfToolkit": {
+    "$comment": "Kết quả spike SF-1 (app/spike) — versions ĐÃ TEST THẬT host :3000 load được remote :4001 trên Rspack + React 19 (evidence: docs/superpowers/evidence/sf-1-mf-spike-host.png). SF-5/6 dùng ĐÚNG matrix này; nâng cấp phải re-spike. Learned trong spike: (1) host entry cần async boundary (import('./bootstrap') — không import shared tĩnh, tránh RUNTIME-006 loadShareSync); (2) JSX dùng automatic runtime (jsc.transform.react.runtime='automatic').",
+    "pinned": {
+      "react": "19.3.0",
+      "react-dom": "19.3.0",
+      "@rspack/core": "1.7.12",
+      "@rspack/cli": "1.7.12",
+      "@module-federation/enhanced": "0.21.6"
+    },
+    "spikePath": "app/spike",
+    "validatedDate": "2026-10-12"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "parity": "node question/parity/run-parity.mjs",
+    "parity:update": "node question/parity/run-parity.mjs --update"
+  }
+}

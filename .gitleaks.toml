@@ -1,0 +1,34 @@
+title = "wakii gitleaks policy"
+
+[extend]
+useDefault = true
+
+# ─── Wakii program rules (Slice 0 Task 4) ───
+# The anti-curlirize rule made structural (spec §16.2): token-ish assignments
+# in code are forbidden — secrets live in env injection at deploy time only.
+[[rules]]
+id = "wakii-no-tokens-in-code"
+description = "Authorization/Bearer/token/clientSecret literals forbidden in code"
+regex = '''(?i)(authorization|bearer|access_token|refreshtoken|clientsecret|apikey|api_key)['"]?\s*[:=]\s*['"][A-Za-z0-9_\-\.]{12,}['"]]'''
+tags = ["wakii", "secret"]
+
+# Demo seed creds from the stack fixture (alice@demo.local) are intentionally
+# inert in dev compose — allowlist the exact demo string, nothing else.
+[allowlist]
+description = "dev fixtures + history-only orphans (purge before first push)"
+# HISTORY-ONLY allowance: orphan demo workflows (dotnet/go) deleted in Slice 0
+# T4 but still present in the first scaffold commits. Purge history
+# (filter-repo) BEFORE the first push — tracked in docs/runbooks/secrets.md.
+paths = [
+  '''platform\/postgres\/.*seed.*''',
+  '''services\/auth-svc\/.*seed.*''',
+  '''\.github\/workflows\/services-dotnet-svc\.yml''',
+  '''\.github\/workflows\/services-go-svc\.yml''',
+  # Fixture rehearsal S2 (T5): passwordHash/passwordSalt là blob scrypt SYNTHETIC
+  # (không phải secret thật — user @rehearsal.invalid, dùng cho dry-run import).
+  '''services\/auth-svc\/scripts\/fixtures\/.*\.ndjson''',
+  # Local secrets STORE (gitignored) — chính sách secrets.md: secret sống Ở ĐÂY,
+  # được inject lúc deploy. Gate canh CODE; quét kho-secret là dương tính.
+  '''platform\/\.env''',
+]
+regexes = ['''demo-password''']

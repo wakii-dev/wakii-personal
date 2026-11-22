@@ -1,39 +1,26 @@
-# Context pack — LOCAL-4 sf-4 — Convergence: driver --loop supervise portable + chứng minh 3 fence
+# SF-4 Context Pack — spring-svc @Transactional demo
+> Đọc file này THAY VÌ tự tổng hợp. Epic spec: `docs/superpowers/specs/2026-10-13-kafka-outbox-saga.md` (rev 3). Mindmap: `docs/superpowers/mindmaps/kafka-outbox-saga.wakii`.
+> KHÔNG depends-on SF-1 — chạy song song từ tier 0 (false dep đã cắt: rollback trigger dùng alice@demo.local có sẵn; không đụng kafka/compose/file SF-1 sửa).
 
-> ⚠️ Bản 11:44 bị đè bởi copy chéo — bản này là bản CHÍNH THỨC LOCAL-4.
-> Cập nhật 04/10 trưa: ILEC ĐANG có driver thật chạy (vocabulary-learn) — sf-4 có thể dùng
-> làm quan sát THẬT thay vì chỉ fixture, nhưng vẫn KHÔNG can thiệp session/session chủ.
+## Spec slice (chỉ phần SF-4 chịu trách nhiệm)
+1. `service/TeamService.java` (MỚI — service layer, hiện TeamController gọi thẳng TeamRepository): method tạo team + members qua **N step** (≥2 lệnh ghi: teams.save + members từng dòng qua repository), có step GIỮA chừng có thể fail — annotate `@Transactional`.
+2. Endpoint (delegate từ TeamController sang TeamService): tạo team kèm members; **trigger rollback deterministic: member email trùng `alice@demo.local`** (fixture CÓ SẮN trong users.json — không cần SF-1) → bước insert member đó throw → **rollback toàn bộ** (team + members trước đó cùng biến mất) → error envelope 409/422 theo conventions.
+3. `TeamController.java` sửa: delegate sang TeamService (giữ contract yaml — không đổi API path/shape).
+4. Tests: (a) happy path — team + members tạo đủ; (b) **rollback assert** — fail giữa chừng → team KHÔNG tồn tại trong DB sau request (verify qua repository, không chỉ response); (c) chạy trên postgres service container trong CI (`mvnw verify` — CI-verifiable, dev machine không JDK/Docker không sao).
+5. README spring-svc: section @Transactional demo + giải thích Situation A (nhiều step 1 DB = 1 tx là đủ, so sánh Situation B cross-service → trỏ sang saga node/go).
 
-Nguồn: G4 (portable story không có supervisor sống) + cần chứng minh sf-1/2/3 chặn đúng
-3 kịch bản đêm 03/10 trước khi tin fence mới.
-
-## Spec slice
-1. Bật/QUAN-SÁT `workfront-driver --loop` (portable mode) cho story portable đang mở —
-   case sống: ILEC vocabulary-learn (driver instance của session khác đang chạy — CHỈ quan sát
-   log/state, KHÔNG kill, KHÔNG reset state, KHÔNG dispatch). Đánh giá hiện trường đã thấy:
-   worker được đẻ terminal MỚI mỗi pass (pane "story-worker-vocabulary-learn" ×5 handle khác
-   nhau) + breaker BLOCKED ở attempts=3 hoạt động, nhưng state bị reset sau block rồi dispatch
-   tiếp — 2 defect ứng viên ghi vào report.
-2. Chứng minh 3 fence bằng kịch bản kiểm soát (fixture/dry — KHÔNG trên session sống):
-   - sf-1: launch trùng khi có worker cùng story → bị chặn kèm bằng chứng
-   - sf-2: driver sf_states đọc thấy state đích đúng (không stale)
-   - sf-3: preflight cảnh báo primary-agent + skip-permissions
-3. `kit/NAVIGATOR.md` thêm runbook "Portable supervision" — khi/khó khi bật driver --loop,
-   cách đọc outcomes.jsonl, qui tắc 1 driver/slug + KHÔNG reset state sau BLOCKED.
-
-## Touch map
-- `kit/NAVIGATOR.md` (docs — CHỈ rehash fingerprint, không vào kitHash)
-- evidence: `docs/superpowers/evidence/local4-kit-launch-safety/` (log + 3 kịch bản)
-- `workfront-driver` KHÔNG đổi code trừ khi thiếu hóc nhỏ bắt buộc (ghi rõ trong report);
-  2 defect ứng viên (terminal-per-pass, state-reset-sau-block) — report chỉ ra, fix là
-  quyết định của coordinator/USER (driver đang thuộc sở hữu session khác)
+## Touch map (files SF-4 tạo/sở hữu)
+```
+services/spring-svc/**                [SỞ HỮU — service/ mới, web/TeamController sửa, tests]
+```
 
 ## ACCEPTANCE (user-visible)
-- Driver (thật hoặc fixture) 1 pass quan sát được log sạch trong evidence dir, verdict đúng.
-- 3 kịch bản fence có bằng chứng đầu-ra trong evidence dir (pass/fail từng cái).
-- NAVIGATOR.md có section supervision mới.
+- POST team với members hợp lệ → 201, team + members trong DB.
+- POST team với member trùng alice@demo.local ở vị trí giữa → error envelope, **DB không có team lẫn members** (rollback assert qua repository).
+- CI spring workflow xanh (mvnw verify + tests + boot-smoke hiện có không vỡ).
 
-## Boundary
-- KHÔNG tick VU-32/vocabulary-learn hộ, KHÔNG kill/answer session ILEC, KHÔNG push ILEC master
-  (incident cleanup = quyết định USER, ngoài story).
-- Driver chỉ verify/tick theo đúng protocol v1 hiện có (BLOCKED + leo khi fail).
+## Boundary (KHÔNG làm)
+- KHÔNG dính Kafka/outbox/topic — SF-4 độc lập hoàn toàn.
+- KHÔNG sửa users.json, compose, contracts, CI của service khác.
+- KHÔNG đổi API contract teams (path/shape giữ nguyên).
+- KHÔNG thử docker local — CI verify (mvnw wrapper có sẵn; JDK qua CI toolchain).

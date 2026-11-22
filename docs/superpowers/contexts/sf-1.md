@@ -1,42 +1,39 @@
-# Context pack — SF-1: Op `agent.launchFloating` phía app
+# SF-1 Context Pack — Kafka foundation + async contracts
+> Đọc file này THAY VÌ tự tổng hợp. Epic spec: `docs/superpowers/specs/2026-10-13-kafka-outbox-saga.md` (rev 3). Mindmap: `docs/superpowers/mindmaps/kafka-outbox-saga.wakii`.
+> Story trước FI-62 đã merge (main @0785930) — repo CÓ code thật.
 
-## Spec slice (from epic spec 2026-11-04-captain-floating-design.md)
+## Spec slice (chỉ phần SF-1 chịu trách nhiệm)
+1. `platform/docker-compose.yml` thêm entry `kafka`: image `apache/kafka` (KRaft native, KHÔNG zookeeper), `KAFKA_HEAP_OPTS` ~512MB, healthcheck dùng **full path** `/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092` (image không có script trên PATH), KHÔNG service nào `depends_on` kafka, KHÔNG expose 9092 ra host. Cập nhật **header ownership** compose (SF-1 story này sở hữu).
+2. **PRE-ADD env cho downstream (P0 plan-critic — 1 lần sửa compose duy nhất)**: entry `node-svc` thêm `KAFKA_BROKERS: ${KAFKA_BROKERS:-kafka:9092}`; entry `go-svc` thêm `KAFKA_BROKERS` + `AUTH_MOCK_URL: http://auth-mock:8090` + `SVC_ACTIVITY_PASSWORD: ${SVC_ACTIVITY_PASSWORD:?set in .env}`. Đồng bộ `.env.example` (KAFKA_BROKERS, SVC_ACTIVITY_PASSWORD + các kafka env nếu cần). SF-2/3 KHÔNG đụng compose.
+3. `contracts/events/task-events.md`: envelope `{schemaVersion:1, id: UUID, type, occurredAt: RFC3339, payload}`; payload shape THEO EVENT TYPE (task.created/updated/assigned/deleted/assignment_failed — liệt kê fields chính xác: taskId, userId, assigneeId?, title?, status?); **filter-by-type convention**: group `go-svc-activity` xử lý mọi type TRỪ `task.assignment_failed`, group `node-svc-compensation` CHỈ nhận `task.assignment_failed`; topics `task-events` (1 partition) + `task-events.dlq`; retry ×3 in-memory rồi DLQ; manual commit sau DB tx; auto.offset.reset earliest.
+4. **Golden fixtures `contracts/events/fixtures/*.json`** — mỗi event type 1 file mẫu đúng envelope (P0 plan-critic: SF-2 relay test + SF-3 consumer test + CI console-producer ĐỀU load đây — contract machine-checkable 2 đầu).
+5. `platform/conventions/09-async-messaging.md`: quy tắc producer/consumer/retry/DLQ/idempotency (envelope id do producer sinh, consumer ON CONFLICT), lazy-connect rule (Kafka không vào readyz/depends_on).
+6. Fixture users: thêm `svc-fail` (email `fail@demo.local`) + `svc-activity` (service user) vào `contracts/auth/users.json` — roles `["user"]` khớp enum users.yaml (spring `SeedMatchIntegrationTest` so seed↔fixture runtime); auth-mock + spring V2 seed đọc tự nhiên (mount runtime, không cần migration mới vì CI volume fresh).
+7. `docs/adr/0008-*.md` supersede ADR-0006: vì sao Kafka KRaft, outbox tự viết (không Debezium), simplifications có chủ đích (presence-based trigger, in-memory retry count, PLAINTEXT, segmentio/kafka-go — franz-go là path production), saga choreography.
+8. README section compose: 10 services, kafka lazy-connect note.
 
-Thêm op plugin `agent.launchFloating { agent, prompt? }` → main spawn terminal vào pseudo-worktree `global-floating-terminal`, trả handle ngay. Desktop-only. KHÔNG đụng renderer bridge, KHÔNG đụng layout ownership protocol.
+## Touch map (files SF-1 tạo/sở hữu)
+```
+platform/docker-compose.yml            [SỬA — SỞ HỮU story này; pre-add env đúng 1 lần]
+platform/.env.example                  [SỬA — SỞ HỮU]
+contracts/events/task-events.md        [TẠO — SỞ HỮU]
+contracts/events/fixtures/*.json       [TẠO — SỞ HỮU, golden cho SF-2/3]
+contracts/auth/users.json              [SỬA — thêm 2 fixture users]
+platform/conventions/09-async-messaging.md [TẠO — SỞ HỮU]
+docs/adr/0008-*.md                     [TẠO — SỞ HỮU]
+README.md                              [SỬA section compose]
+services/node-svc|go-svc/**, contracts/openapi/*, contracts/db/*   [KHÔNG ĐỤNG — SF-2/3 sở hữu]
+```
 
-## Touch map (files + điểm cắt)
-
-| File | Thay đổi |
-|---|---|
-| `src/shared/plugins/workers/plugin-host-api-workspace-methods.ts` | Spec mới `agent.launchFloating` — params strictObject `{agent (isTuiAgent refine), title?, prompt? (TEXT_MAX)}`, result `{terminalId}`; capability `agent:launch`, `mutation: true`, `since: 4` (convention: workspace op hiện tại 3, `PLUGIN_HOST_API_MINOR` tự derive max — plugin-host-api.ts:324-326) |
-| `src/main/plugins/workers/plugin-host-workspace-method-bindings.ts` | Binding: `target: { kind: 'existing', worktree: 'global-floating-terminal' }` (bare constant — `isFloatingWorkspaceSelector` chấp nhận bare; floating-workspace-worktree.ts:11-14), `surface: 'terminal'`, `presentation: 'background'`, `launchSource: 'plugin'`; prompt delivery fire-and-forget với built-in composer-wait (pattern binding agent.launch dòng ~198-212 — delivery chờ composer tới 1 phút, KHÔNG nằm trong reply); `title` truyền qua intent nếu executor hỗ trợ (verify, không block) |
-| typings generate | `config/scripts/generate-plugin-author-typings` + API reference doc (`plugin-host-api-reference-doc.ts`) — commit output |
-| tests | **BẮT BUỘC:** (1) executor case **floating + surface 'terminal'** — CHƯA có test nào cho combo này (test 602 chỉ structured; đường production: preflight terminal → createTerminalAgent → `runtime.createTerminal('id:global-floating-terminal')`, agent-launch-surfaces.ts:142 + terminal-workspace-scope.ts:153-165); (2) binding test (`plugin-host-workspace-methods.test.ts`): target floating đúng constant, surface terminal, result parse; (3) title pass-through nếu intent hỗ trợ |
-
-## ACCEPTANCE (user-visible — verifier Phase 5 kiểm theo đây)
-
-**Harness chốt (plan-critic):** unit test gọi `pluginRuntimeRpc`/`RpcDispatcher` TRỰC TIẾP (headless mặc định, không cần plugin thật) + 1 lần smoke `orca serve` thủ công ghi kết quả trong gate report. KHÔNG đòi plugin thật (manifest capability là việc SF-2).
-
-1. Gọi `agent.launchFloating {agent:'claude'}` qua harness → trả `{terminalId}` không throw, terminal được tạo với worktree `global-floating-terminal` (surface **terminal**, KHÔNG phải structured — combo này phải có test mới).
-2. Headless mặc định của harness = chính là case headless: op **thành công** (main-owned qua `pluginRuntimeRpc` → `launchAgentOnHost`, KHÔNG qua renderer bridge); terminal floating hiện khi mở window. KHÔNG có requirement 'unavailable' — spec P0-1 đã chốt.
-3. Prompt truyền kèm → được deliver sau composer ready (composer-wait tới 1 phút, fire-and-forget sau reply).
-4. Suite related + `pnpm run tc:node` xanh; typings + API reference doc generated diff committed.
-
-## Escalation khi test lộ bug executor thật (plan-critic)
-
-Test combo floating+terminal có thể fail trên code thật → SF-1 PHẢI fix executor trong worktree của mình (re-open), KHÔNG escalate sang SF-2. Chuỗi domino ghi trước cho coordinator: fix executor → contentHash plugin đổi (SF-2 rebase) → **re-consent lần nữa** sau release → re-verify live. KHÔNG né bằng cách skip test.
+## ACCEPTANCE (user-visible)
+- `docker compose config -q` validate với entry kafka + env mới (CI-verified — dev machine không Docker).
+- CI: convergence không đỏ vì kafka entry (không service depend kafka — chain 9 service nguyên vẹn).
+- Golden fixtures parse được JSON, envelope đủ field theo task-events.md, mỗi event type 1 file.
+- users.json có 2 user mới, roles hợp lệ, spring SeedMatch test (chạy ở SF-4 branch) vẫn pass khi merge.
+- ADR-0008 + conventions/09 tồn tại, narrative khớp ADR-0006 (supersede rõ ràng).
 
 ## Boundary (KHÔNG làm)
-
-- KHÔNG sửa renderer (`plugin-view-*`, `launch-agent-in-new-tab`) — không cần ở B'.
-- KHÔNG đụng plugin wakii.team-chat (SF-2).
-- KHÔNG đổi executor/hydration — dùng đúng đường đã có (thêm TEST cho combo floating+terminal, không đổi code executor trừ khi test lộ bug thật).
-- KHÔNG thêm capability vào manifest team-chat (SF-2).
-
-## Facts đã verify (đừng re-derive)
-
-- Bare constant hoạt động: `isFloatingWorkspaceSelector` chấp nhận cả bare lẫn `id:` prefix (floating-workspace-worktree.ts:11-14) — bare là lựa chọn nhất quán với executor test, không phải điều kiện sống còn.
-- `resolveWorkspace` nhánh `existing` pass-through, không validate catalog (executor.ts:204-207).
-- Hydration: floating id nằm trong `validWorktreeIds` (workspace-terminal-hydration.ts:60) — tab main-spawned floating tự vào floating bucket.
-- Đường op đi qua `pluginRuntimeRpc` → `RpcDispatcher` → `launchAgentOnHost` (plugin-runtime-rpc.ts:25-53, runtime/rpc/methods/agent-launch.ts:296-328) — KHÔNG qua renderer `ask()`; spec scope 'desktop' không có runtime enforcement (chỉ doc generator đọc) → ghi trong spec summary, không dựa enforcement.
-- Test 602 chỉ chứng minh structured; floating + surface terminal CHƯA có test — SF-1 phải thêm (P1-3).
+- KHÔNG đụng `contracts/db/tasks-schema.sql`, `contracts/openapi/tasks.yaml`, `activity.yaml`, `services/node-svc/**`, `services/go-svc/**`, FE — SF-2/3 sở hữu.
+- KHÔNG đưa kafka vào readyz/depends_on bất kỳ service nào.
+- KHÔNG expose 9092 ra host. KHÔNG SASL/SSL.
+- Compose chỉ sửa ĐÚNG 1 lần (pre-add env trọn vẹn) — SF-2+ đụng compose = flag.
