@@ -17,6 +17,7 @@ packages:
   - services/exams-svc
   # content-svc (content port SMITH BE — doltech Page Management CMS model)
   - services/content-svc
+  - services/collab-svc
   # lms-svc (LMS core port HOI-99 — course/class/assignment/memories, doltech 1:1)
   - services/lms-svc
 
