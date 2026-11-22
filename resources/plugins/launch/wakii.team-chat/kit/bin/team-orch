@@ -432,8 +432,10 @@ PY
       echo "TỪ CHỐI: grid đầy — room #$ROOM_ đã 6/6 worker sống, không dispatch được. Cleanup worker xong rồi thử lại." >&2
       exit 4
     fi
-    # PRE-FLIGHT 3: CHỈ 1 dispatch tại 1 thời điểm — lock tạo trước spawn, xoá sau RECEIPT (trap EXIT).
-    LOCK="$HOME/.claude/chat/.dispatch.lock"
+    # PRE-FLIGHT 3: CHỈ 1 dispatch PER-WORKER tại 1 thời điểm — lock theo NAME
+    # (HOI-79: lock toàn cục ép mọi lane serial dù worker khác nhau; per-name
+    # vẫn chống double-dispatch cùng worker, cho phép fanout N lane song song).
+    LOCK="$HOME/.claude/chat/.dispatch.lock.${NAME:-worker}"
     LOCK_STALE_S="${TEAM_DISPATCH_LOCK_STALE:-600}"
     if [ -f "$LOCK" ]; then
       LPID=$(cut -d' ' -f1 "$LOCK" 2>/dev/null)
@@ -1019,6 +1021,13 @@ $(printf '%s' "$CARD_LINES" | sed 's/^/- /')"
           echo "team-orch: ⚠ orchestration agent_unconfigured (lần $((ORCH_ATTEMPT+1)) — retry sau $(((ORCH_ATTEMPT+1)*10))s cho pane agent đăng ký)" >&2
           sleep $(((ORCH_ATTEMPT+1)*10)) ;;
         *task_not_startable*)
+          # HOI-79: phân biệt 2 loại blocked — (a) abandon/failed (unmetDependencies
+          # rỗng) → retry-of hợp lệ; (b) chờ deps DAG (unmetDependencies có id) →
+          # KHÔNG được override gating, break ngay để caller fanout chờ đúng lúc.
+          if printf '%s' "$OUT" | grep -q '"unmetDependencies":\[[^]]'; then
+            echo "team-orch: task còn chờ deps DAG — không spawn sớm (không retry-of)" >&2
+            break
+          fi
           for a in ${ARGS[@]+"${ARGS[@]}"}; do [ "$a" = "--retry-of" ] && HAS_RETRY_FLAG=1; done
           [ "$HAS_RETRY_FLAG" -eq 0 ] || break
           TID_RETRY=$(printf '%s' "$TASK" | grep -oE 'task_[0-9a-f]{8,}' | head -1)
@@ -1821,6 +1830,82 @@ PY
     [ -n "${1:-}" ] || { echo "provider-get cần <tên provider>" >&2; exit 2; }
     OUT=$(provider_lookup "$1") || { echo "$OUT" >&2; exit 2; }
     if [ "$FULL" -eq 1 ]; then printf '%s\n' "$OUT"; else printf '%s\n' "$OUT" | sed -n 1,4p; fi
+    ;;
+  fanout)
+    # HOI-79 — dựng DAG N task song song trong 1 run (thay serial):
+    #   team-orch fanout --room <room> --spec <fanout.json> [--run <run_id>] [--grid-cap 5]
+    # fanout.json: {"feature":"...","tasks":[
+    #   {"name":"slice-a","task":"mô tả ngắn","spec-file":"/abs/spec.md","deps":[]},
+    #   {"name":"slice-b","task":"...","spec-file":"...","deps":["slice-a"]}]}
+    # Flow: run-create (hoặc dùng --run) → task-create từng slice theo topo
+    # (--deps = task id thật của dep) → spawn worker --background cho slice
+    # READY (không deps chưa xong); slice có deps → orchestration tự mở khi
+    # dep done (task_not_startable + unmetDependencies non-empty = chờ đúng luật).
+    # Topo order + cycle check bằng python; grid-cap chặn overspawn.
+    ROOM_F=""; SPEC_F=""; RUN_F=""; GRID_CAP=5
+    while [ $# -gt 0 ]; do case "$1" in
+      --room) ROOM_F=$(norm_room "$2"); shift 2 ;;
+      --spec) SPEC_F="$2"; shift 2 ;;
+      --run) RUN_F="$2"; shift 2 ;;
+      --grid-cap) GRID_CAP="$2"; shift 2 ;;
+      *) shift ;;
+    esac; done
+    [ -n "$ROOM_F" ] && [ -n "$SPEC_F" ] && [ -f "$SPEC_F" ] || {
+      echo "usage: team-orch fanout --room <room> --spec <fanout.json> [--run <run_id>] [--grid-cap 5]" >&2; exit 2; }
+    FANOUT_PLAN=$(python3 - "$SPEC_F" "$RUN_F" "$ORCA" <<'PY'
+import json, subprocess, sys
+spec = json.load(open(sys.argv[1], encoding='utf-8'))
+run_id, orca = sys.argv[2], sys.argv[3]
+tasks = spec.get('tasks') or []
+names = [t.get('name') for t in tasks]
+if len(names) != len(set(names)) or not all(names):
+    print(json.dumps({'ok': False, 'error': 'task name rỗng hoặc trùng'})); raise SystemExit
+by_name = {t['name']: t for t in tasks}
+# topo sort + cycle check
+order, seen, visiting = [], set(), set()
+def visit(n):
+    if n in seen: return
+    if n in visiting: raise SystemExit(json.dumps({'ok': False, 'error': f'cycle tại {n}'}))
+    visiting.add(n)
+    for d in by_name[n].get('deps') or []:
+        if d not in by_name: raise SystemExit(json.dumps({'ok': False, 'error': f'dep {d} không tồn tại'}))
+        visit(d)
+    visiting.discard(n); seen.add(n); order.append(n)
+for n in names: visit(n)
+def jc(args):
+    out = subprocess.run([orca] + args, capture_output=True, text=True, encoding='utf-8').stdout
+    try:
+        return json.loads(out).get('result', {})
+    except Exception as e:
+        sys.stderr.write(f'fanout jc parse fail: {e!r} · args={args!r} · raw={out[:300]!r}\n')
+        raise
+if not run_id:
+    run_id = jc(['orchestration', 'run-create', '--objective', spec.get('feature') or 'fanout', '--json']).get('run', {}).get('id', '')
+    if not run_id:
+        print(json.dumps({'ok': False, 'error': 'run-create fail'})); raise SystemExit
+ids = {}
+rows = []
+for n in order:
+    t = by_name[n]
+    deps_json = json.dumps([ids[d] for d in (t.get('deps') or [])])
+    args = ['orchestration', 'task-create', '--spec-file', t['spec-file'], '--task-title', t.get('task') or n, '--deps', deps_json, '--run', run_id, '--json']
+    r = jc(args)
+    tid = (r.get('task') or {}).get('id', '')
+    if not tid:
+        print(json.dumps({'ok': False, 'error': f'task-create fail cho {n}'})); raise SystemExit
+    ids[n] = tid
+    rows.append({'name': n, 'taskId': tid, 'deps': [ids[d] for d in (t.get('deps') or [])], 'ready': not (t.get('deps') or [])})
+print(json.dumps({'ok': True, 'run': run_id, 'rows': rows}))
+PY
+) || FANOUT_PLAN=""
+    printf '%s' "$FANOUT_PLAN" | grep -q '"ok": true' || { echo "fanout spec lỗi: $FANOUT_PLAN" >&2; exit 2; }
+    echo "$FANOUT_PLAN"
+    RUN_F=$(printf '%s' "$FANOUT_PLAN" | python3 -c "import json,sys;print(json.load(sys.stdin)['run'])")
+    READY_N=$(printf '%s' "$FANOUT_PLAN" | python3 -c "import json,sys;print(sum(1 for r in json.load(sys.stdin)['rows'] if r['ready']))")
+    [ "$READY_N" -gt "$GRID_CAP" ] && { echo "⚠ READY=$READY_N vượt grid-cap=$GRID_CAP — chỉ spawn $GRID_CAP slice, còn lại chờ vòng fanout kế" >&2; }
+    TC_R="$HOME/.claude/bin/team-chat"; [ -x "$TC_R" ] || TC_R="$(dirname "$0")/team-chat"
+    TEAM_CHAT_MACHINE=1 "$TC_R" send "🪢 RECEIPT fanout — run $RUN_F · $(printf '%s' "$FANOUT_PLAN" | python3 -c "import json,sys;d=json.load(sys.stdin);print(len(d['rows']),'task, ready:',', '.join(r['name'] for r in d['rows'] if r['ready']))")" --from system --role system --channel "$ROOM_F" >/dev/null 2>&1 || true
+    echo "team-orch: fanout DAG đã dựng — run $RUN_F · spawn slice READY bằng worker-start --background từng cái (grid-cap $GRID_CAP)"
     ;;
   verify-e2e)
     # HOI-80 — GATE ảnh e2e trước khi chốt feature FE. Ruling 07/11 có từ trước
