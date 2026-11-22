@@ -10,6 +10,7 @@ import {
   type BotMentionHandoffInput,
   type BotMentionSeat
 } from './bot-mention-tick-section'
+import { createBotOpenItemsPollSection } from './bot-open-items-poll-section'
 
 type Emit = ((input: BotMentionHandoffInput) => void) | null
 let emit: Emit = null
@@ -23,25 +24,38 @@ export function setBotMentionHandoffEmit(fn: Emit): void {
   emit = fn
 }
 
+function emitHandoff(input: BotMentionHandoffInput): Promise<void> {
+  if (emit) {
+    emit(input)
+  }
+  return Promise.resolve()
+}
+
+// Ghế bot có tên trong Bots root mới route (bot đã xoá → ghế bỏ cũng không route).
+// Export cho autonomy cron hand-off (SLICE 2) đọc seat map cùng 1 nguồn.
+export function botSeats(room: string): BotMentionSeat[] {
+  const names = botNamesIndex()
+  lastNamesIndexSize = names.size
+  const rows = listBotSeats(room)
+  console.log(
+    `[bot-mention-debug] listBotSeats=${rows.length} namesIndex=${names.size} roots=ORCA_APP_DATA/bots + ~/.orca/bots`
+  )
+  return rows
+    .filter((seat) => names.has(seat.botId))
+    .map((seat) => ({ ...seat, name: names.get(seat.botId) as string }))
+}
+
 export const botMentionTick = createBotMentionTickSection({
   claimed: isSeatMemoryClaimed,
-  botSeats: (room): BotMentionSeat[] => {
-    const names = botNamesIndex()
-    lastNamesIndexSize = names.size
-    const rows = listBotSeats(room)
-    console.log(
-      `[bot-mention-debug] listBotSeats=${rows.length} namesIndex=${names.size} roots=ORCA_APP_DATA/bots + ~/.orca/bots`
-    )
-    // Bot không còn trong Bots (đã xoá) → ghế bỏ cũng không route (tên thiếu).
-    return rows
-      .filter((seat) => names.has(seat.botId))
-      .map((seat) => ({ ...seat, name: names.get(seat.botId) as string }))
-  },
+  botSeats,
   namesIndexSize: () => lastNamesIndexSize,
-  handoff: (input) => {
-    if (emit) {
-      emit(input)
-    }
-    return Promise.resolve()
-  }
+  handoff: emitHandoff
+})
+
+// HOI-73 — poll open items chủ động: cùng seam/botSeats/handoff của mention
+// router, chạy sau nó trong tick (claim per room reuse INSTANCE_HINT).
+export const botOpenItemsPollTick = createBotOpenItemsPollSection({
+  claimed: isSeatMemoryClaimed,
+  botSeats,
+  handoff: emitHandoff
 })
