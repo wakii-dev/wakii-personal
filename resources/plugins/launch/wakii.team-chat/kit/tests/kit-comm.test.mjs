@@ -91,8 +91,22 @@ async function initDb(dbPath) {
   // tin thường vẫn vào feed như cũ
   const r3 = s.send('tin bình thường')
   if (r3.status !== 0) fail('2) tin thường lỗi: ' + r3.stderr)
+  // marker GIỮA nội dung (bàn bạc/phân tích) — KHÔNG được ẩn tin (bug forge+smith)
+  const r4 = s.send('sửa sink: dedupe + NO_REPLY→events là 2 gate riêng')
+  if (r4.status !== 0) fail('2) marker giữa nội dung bị chặn: ' + r4.stderr)
+  const db2 = new DatabaseSync(s.dbPath)
+  const mid = db2.prepare("SELECT COUNT(*) c FROM messages WHERE room='alpha' AND payload LIKE '%NO_REPLY%'").get().c
+  db2.close()
+  if (mid !== 1) fail(`2) marker giữa nội dung vẫn bị ẩn (${mid} rows, mong 1)`)
+  // marker + suffix provenance '(từ …)' gắn sau — vẫn ẩn (hotfix 18:28)
+  const r5 = s.send('DONE slice B NO_REPLY (từ #orca · chờ @captain)')
+  if (r5.status !== 0) fail('2) marker + provenance lỗi: ' + r5.stderr)
+  const db3 = new DatabaseSync(s.dbPath)
+  const ev2 = db3.prepare("SELECT COUNT(*) c FROM events WHERE kind='no_reply' AND room='alpha'").get().c
+  db3.close()
+  if (ev2 !== 3) fail(`2) marker + provenance không vào events (${ev2}, mong 3)`)
   const rd = s.run(['read', '--last', '5', '--channel', 'alpha'])
-  if (!rd.stdout.includes('tin bình thường') || rd.stdout.includes('NO_REPLY')) {
+  if (!rd.stdout.includes('tin bình thường') || rd.stdout.includes('DONE slice B')) {
     fail('2) feed sai — thiếu tin thường hoặc lộ NO_REPLY: ' + rd.stdout)
   }
 }
