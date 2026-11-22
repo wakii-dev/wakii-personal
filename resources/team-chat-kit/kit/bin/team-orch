@@ -1096,7 +1096,8 @@ except Exception: pass")
         BRIEF="Bạn là ${NAME%%-*} — worker room #${ROOM_:-general} (Wakii team). Worktree: $WT_PATH. Task: ${TASK:-chưa gán}. HỢP ĐỒNG: ~/.claude/agents/captain.md mục Team Contract. Chat: ~/.claude/bin/team-chat send \"...\" (KHÔNG --from — tên theo pane). Plan-gate: post [PLAN] trước khi ghi file: team-chat plan \"...\". Sau [PLAN] KHÔNG end turn — chờ duyệt TRONG turn: timeout 2700 bash -c 'until ~/.claude/bin/team-chat read --last 5 --channel ${ROOM_:-general} 2>/dev/null | grep -q \"RECEIPT gate CLOSED\"; do sleep 60; done' (poll 60s, thoát ngay khi thấy gate CLOSED). DONE: team-chat done --did --test --evidence. KHÔNG commit. Xác nhận 1 tin rồi nhận lệnh."
         # Worker memory 2 chiều (S1 fallback): SOUL + MEMORY bot cùng tên vào cuối
         # brief — 1 helper dùng chung qua team-session-brief --bot-memory (skip sạch nếu bot thiếu).
-        BOT_MEM_OUT="$(python3 "$BINDIR/team-session-brief" --bot-memory "${NAME%%-*}" 2>/dev/null || true)"
+        # GH#236: --room để helper nạp luôn seat memory ghế (homes/<seat>/<room>/).
+        BOT_MEM_OUT="$(python3 "$BINDIR/team-session-brief" --bot-memory "${NAME%%-*}" --room "${ROOM_:-general}" 2>/dev/null || true)"
         if [ -n "$BOT_MEM_OUT" ]; then BRIEF="$BRIEF
 $BOT_MEM_OUT"; fi
         wait_agent_ready "$SPLIT_PANE" "$ORCA" "$PROVIDER_TUI" || true
