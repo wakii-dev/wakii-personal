@@ -9,6 +9,7 @@ import type {
   TeamChatProviders
 } from '../../../../../preload/api/team-chat-api'
 import { AutonomyForm, draftFromSettings, draftToPatch, type AutonomyDraft } from './autonomy-form'
+import { BotSeatSection } from './bot-seat-section'
 import { RoomMetaSection } from './room-meta-section'
 import { SettingsParitySections } from './settings-sections'
 
@@ -180,6 +181,8 @@ export function SettingsDrawer({ room }: SettingsDrawerProps): React.JSX.Element
       {error ? <span style={{ color: 'var(--destructive)' }}>{error}</span> : null}
       <SettingsParitySections room={room} />
       <RoomMetaSection room={room} />
+      {/* key=room — room đổi remount, triệt stale reload/assign closure (review P1-1) */}
+      <BotSeatSection key={room} room={room} />
     </div>
   )
 }
