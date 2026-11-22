@@ -1548,6 +1548,36 @@
       })
       stStrip.appendChild(auc)
     }
+    // (i) HOI-76 TIMELINE: chip 1 ticket đang chạy (cap 3, bỏ done/canceled) —
+    // '🎟 HOI-76 · review · 8 mốc'. Click → tickets view + mở card của ticket đó.
+    // Số mốc từ events kind='ticket.timeline' (st.autonomy.timeline).
+    var tlTk = Array.isArray(st.autonomy && st.autonomy.tickets) ? st.autonomy.tickets : []
+    if (tlTk.length) {
+      var tlEv = Array.isArray(st.autonomy && st.autonomy.timeline) ? st.autonomy.timeline : []
+      var tlCount = {}
+      tlEv.forEach(function (e) {
+        try {
+          var p = JSON.parse(e && e.payload || '{}')
+          if (p && p.ticket) tlCount[p.ticket] = (tlCount[p.ticket] || 0) + 1
+        } catch (er) { /* payload rác — bỏ qua khi đếm */ }
+      })
+      var tlShown = tlTk.filter(function (tk) {
+        return tk && tk.identifier && tk.status !== 'done' && tk.status !== 'canceled'
+      }).slice(0, 3)
+      tlShown.forEach(function (tk) {
+        var tc = mkChip(null, { title: 'Vòng đời ' + tk.identifier + ' — bấm mở timeline' })
+        var tb = document.createElement('b'); tb.textContent = '🎟 ' + String(tk.identifier || ''); tc.appendChild(tb)
+        var tt = document.createElement('span'); tt.className = 'rs-t'
+        tt.textContent = String(tk.status || '') + (tlCount[tk.identifier] ? ' · ' + tlCount[tk.identifier] + ' mốc' : '')
+        tc.appendChild(tt)
+        tc.style.cursor = 'pointer'
+        tc.addEventListener('click', function () {
+          tkOpenIds[tk.identifier] = true
+          setViewMode('tickets')
+        })
+        stStrip.appendChild(tc)
+      })
+    }
     renderMissionControl(st)
     // (c) Linear issue của room + state
     var lin = st.linear
@@ -1608,7 +1638,7 @@
     if (!tickets.length) { if (empty) empty.style.display = 'block'; box.innerHTML = ''; box.appendChild(empty || document.createTextNode('')); return }
     if (empty) empty.style.display = 'none'
     box.innerHTML = ''
-    groupTicketCards(tickets, lastMsgs.concat(older[activeRoom] || [])).forEach(function (c) {
+    groupTicketCards(tickets, lastMsgs.concat(older[activeRoom] || []), st.autonomy && st.autonomy.timeline).forEach(function (c) {
       box.appendChild(ticketCardRow(document, c, tkOpenIds))
     })
   }
@@ -2425,15 +2455,31 @@
     return /^\s*(🎟|\[PLAN\]|\[DONE\]|\[REVIEW\])/.test(String(text || ''))
   }
   // cards = tickets room ghép lịch sử mốc từ tin room (khớp identifier).
-  function groupTicketCards(tickets, msgs) {
+  function groupTicketCards(tickets, msgs, tlEvents) {
     var list = Array.isArray(tickets) ? tickets : []
     var ms = Array.isArray(msgs) ? msgs : []
+    var evs = Array.isArray(tlEvents) ? tlEvents : []
     return list.map(function (tk) {
       var d = tk && typeof tk === 'object' ? tk : {}
       var id = String(d.identifier || '')
       var hist = ms.filter(function (m) {
         return m && isTicketMilestone(m.text) && ticketIdIn(m.text) === id
       }).map(function (m) { return { at: m.at, from: m.from, text: String(m.text || '') } })
+      // HOI-76: events kind='ticket.timeline' (trigger v13 + sink bin) gộp vào
+      // lịch sử card — dòng '⏱ <stage> · <actor> · <note>' theo thời gian thật,
+      // không thể trôi như tin rời (nguồn DB, không phụ thuộc last-5).
+      evs.forEach(function (e) {
+        try {
+          var p = JSON.parse(e && e.payload || '{}')
+          if (p && p.ticket === id) {
+            hist.push({
+              at: Number(e.ts || 0),
+              from: String(p.actor || 'system'),
+              text: '⏱ ' + String(p.stage || '?') + (p.from ? ' (' + String(p.from) + '→)' : '') + (p.note ? ' · ' + String(p.note) : '')
+            })
+          }
+        } catch (er) { /* payload rác — bỏ qua khi ghép */ }
+      })
       hist.sort(function (a, b) { return (a.at || 0) - (b.at || 0) })
       return { identifier: id, title: String(d.title || ''), status: String(d.status || 'queued'), prUrl: d.pr_url ? String(d.pr_url) : null, history: hist }
     })

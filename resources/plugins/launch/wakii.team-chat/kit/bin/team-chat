@@ -673,6 +673,22 @@ $SHOT_}" --role worker ${TPL_PASS[@]+"${TPL_PASS[@]}"} ;;
          [ -n "$OPN" ] && HB="$HB ⑤ Still open: $OPN"
          [ -n "$NXT" ] && HB="$HB ⑥ For-next-crew: $NXT"
          send_msg "DONE $TID — ① Đã làm: $DID ② Cách test: $TST ③ Bằng chứng: $EVD$HB" --role worker ${TPL_PASS[@]+"${TPL_PASS[@]}"}
+         # HOI-76: DONE card → timeline event (mirrors tin DONE; trigger DB chỉ bắt đổi status)
+         if [ -n "$TKT" ]; then
+           DK_ACTOR="${ORCA_AGENT_NAME:-cli}"
+           python3 - "$DB" "$TKT" "$DK_ACTOR" "$DID" <<'PY'
+import json, sqlite3, sys, time
+db_p, tid, actor, did = sys.argv[1:5]
+try: db = sqlite3.connect(db_p, timeout=5)
+except sqlite3.Error: raise SystemExit(0)
+row = db.execute("SELECT room FROM tickets WHERE identifier = ?", (tid,)).fetchone()
+if row:
+    db.execute("INSERT INTO events (kind, room, pane, payload, ts) VALUES ('ticket.timeline', ?, NULL, ?, ?)",
+               (row[0], json.dumps({'ticket': tid, 'stage': 'done-card', 'actor': actor, 'note': (did or '')[:160]}, ensure_ascii=False),
+                int(time.time() * 1000)))
+    db.commit()
+PY
+         fi
          # Ảnh evidence (--image <path>, lặp được): cp vào media dir với id hex khớp regex
          # 📷([0-9a-f]{6,24}) của panel → panel lazy-fetch slot team.chat.img.<id> hiển thị m-img.
          for img in ${IMG_PASS[@]+"${IMG_PASS[@]}"}; do
@@ -887,10 +903,59 @@ try:
 except sqlite3.Error:
     print("team-chat.db chưa init (plugin chưa start?)"); raise SystemExit(2)
 if cur.rowcount == 1:
+    import os, time, json
+    actor = os.environ.get("ORCA_AGENT_NAME") or "cli"
+    trow = db.execute("SELECT room FROM tickets WHERE identifier = ?", (sys.argv[2],)).fetchone()
+    db.execute("INSERT INTO events (kind, room, pane, payload, ts) VALUES ('ticket.timeline', ?, NULL, ?, ?)",
+               (trow[0], json.dumps({'ticket': sys.argv[2], 'stage': 'claim', 'actor': actor}, ensure_ascii=False),
+                int(time.time() * 1000)))
+    db.commit()
     print("CLAIMED " + sys.argv[2])
 else:
     print("LOST " + sys.argv[2] + " (không phải queued hoặc đã người nhận)")
 PY
   ;;
-  *)     echo "usage: team-chat send|plan|done|ask|blocked|claim|rooms|read|tail|tickets [--archived]|open-items|event|path — hand-back 6 mục xem skills/team-workflow/TEMPLATES.md" >&2; exit 2 ;;
+  timeline) # HOI-76 — event sink vòng đời ticket, 1 API duy nhất (không post tin rời):
+            #   team-chat timeline <identifier> <stage> [--actor a] [--note "..."]  → ghi 1 mốc
+            #   team-chat timeline <identifier>                                    → đọc toàn bộ vòng đời
+            # stage chuẩn: claim · handoff · building · redo · verdict · pr_open · merge · done · blocked
+            # (status transitions KHÔNG cần gọi — trigger DB v13 tự ghi mọi đổi status).
+            [ $# -eq 0 ] && { echo "usage: team-chat timeline <identifier> [stage] [--actor a] [--note \"...\"]" >&2; exit 2; }
+            TID_="$1"; shift
+            STAGE_=""; ACTOR_="${ORCA_AGENT_NAME:-}"; NOTE_=""
+            while [ $# -gt 0 ]; do case "$1" in
+              --actor) ACTOR_="$2"; shift 2 ;;
+              --note) NOTE_="$2"; shift 2 ;;
+              *) STAGE_="$1"; shift ;;
+            esac; done
+            if [ -z "${ORCA_AGENT_PANE:-}" ] && [ -z "$ACTOR_" ]; then ACTOR_="cli"; fi
+            python3 - "$DB" "$TID_" "$STAGE_" "$ACTOR_" "$NOTE_" <<'PY'
+import json, sqlite3, sys, time
+db_p, tid, stage, actor, note = sys.argv[1:6]
+try: db = sqlite3.connect(db_p, timeout=5)
+except sqlite3.Error:
+    print("team-chat.db chưa init (plugin chưa start?)"); raise SystemExit(2)
+row = db.execute("SELECT id, room FROM tickets WHERE identifier = ?", (tid,)).fetchone()
+if not row:
+    print(f"KHÔNG CÓ ticket {tid} — timeline gắn ticket thật trong DB"); raise SystemExit(3)
+if stage:
+    db.execute("INSERT INTO events (kind, room, pane, payload, ts) VALUES ('ticket.timeline', ?, NULL, ?, ?)",
+               (row[1], json.dumps({'ticket': tid, 'stage': stage, 'actor': actor, 'note': note}, ensure_ascii=False),
+                int(time.time() * 1000)))
+    db.commit()
+    print(f"TIMELINE {tid} +{stage}")
+else:
+    rows = db.execute(
+        "SELECT ts, payload FROM events WHERE kind = 'ticket.timeline' "
+        "AND json_extract(payload, '$.ticket') = ? ORDER BY ts ASC", (tid,)).fetchall()
+    if not rows:
+        print(f"(timeline {tid} trống)")
+    for ts, payload in rows:
+        try: p = json.loads(payload or '{}')
+        except Exception: p = {}
+        parts = [p.get('stage') or '?', p.get('actor') or '', p.get('note') or '', f"(từ {p.get('from')})" if p.get('from') else '']
+        print(f"{ts} · " + ' · '.join(x for x in parts if x))
+PY
+  ;;
+  *)     echo "usage: team-chat send|plan|done|ask|blocked|claim|rooms|read|tail|tickets [--archived]|open-items|event|path|timeline — hand-back 6 mục xem skills/team-workflow/TEMPLATES.md" >&2; exit 2 ;;
 esac

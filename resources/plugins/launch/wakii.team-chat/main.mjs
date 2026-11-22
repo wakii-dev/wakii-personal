@@ -1372,12 +1372,16 @@ export default function activate(orca) {
       // (poll lib reset khi fetch OK). DB hỏng → mảng rỗng, không giết tick.
       let auTickets = []
       let auPollMsgs = []
+      let auTimeline = []
       withTeamDb((db) => {
         auTickets = db.prepare('SELECT id, identifier, title, status, dispatch_id, attempts, last_error FROM tickets WHERE room = ? AND archived_at = 0 ORDER BY created_at DESC LIMIT 20').all(r)
         // Cửa sổ 24h + idx_msg_room_ts — không quét toàn bộ messages mỗi tick 2s.
         auPollMsgs = recentPollMessages(db, r, { sinceMs: Date.now() - 24 * 60 * 60_000, limit: 5 })
+        // HOI-76: timeline ticket — events kind='ticket.timeline' (trigger v13 +
+        // event sink bin). Cap 300/room: 20 ticket × ~8-15 mốc là dư, slot không phồng.
+        auTimeline = db.prepare("SELECT ts, payload FROM events WHERE kind = 'ticket.timeline' AND room = ? ORDER BY ts DESC LIMIT 300").all(r)
       })
-      const auExtras = { tickets: auTickets, polls: auPollMsgs, rateLimit: autonomyPoll.rateLimitOf() }
+      const auExtras = { tickets: auTickets, polls: auPollMsgs, timeline: auTimeline, rateLimit: autonomyPoll.rateLimitOf() }
       const auField = autonomyFieldWithLastPoll(pass && pass.autonomy, autonomyPoll.lastPollAtOf(), auHasSettings ? stAu : null, auExtras)
       // (g) HOI-20 catalog: field catalog (workspace-wide) attach mọi room —
       // panel dropdown project/states đọc từ đây.

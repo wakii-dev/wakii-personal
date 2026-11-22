@@ -160,6 +160,17 @@ export function createCronSection(ctx: CronSectionCtx) {
       channel: room,
       text: autonomyHandoffText(ticket, botName, room)
     })
+    // HOI-76: hand-off → timeline event (tin @bot vẫn post — router cần; event
+    // chỉ để vòng đời ticket gom 1 chỗ, không ai phải grep tin rời)
+    withTeamDb((db: TeamDb) => {
+      db.prepare(
+        "INSERT INTO events (kind, room, pane, payload, ts) VALUES ('ticket.timeline', ?, NULL, ?, ?)"
+      ).run(
+        room,
+        JSON.stringify({ ticket: ticket.identifier, stage: 'handoff', actor: botName }),
+        Date.now()
+      )
+    })
     log(`[autonomy-cron] hand-off ticket ${ticket.identifier} → @${botName} room #${room}`)
     void syncLinearTicketState(ticket, {
       linearState: 'In Progress',
