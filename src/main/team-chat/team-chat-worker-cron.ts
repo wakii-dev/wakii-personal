@@ -154,6 +154,19 @@ export function createCronSection(ctx: CronSectionCtx) {
       )
       return spawnHeadlessCaptain(room, ticket, _at)
     }
+    // HOI-78 follow-up — dedupe hand-off: marker kv theo ticket+status. Ticket
+    // bot-driven không có dispatch_id (claim qua bin) → decideTick coi review/
+    // pr_open là eligible → re-hand-off cùng stage mỗi tick khi captain offline
+    // (3 lần ngày 22/11: HOI-72/77/78 đều nhận hand-off trùng). Marker theo
+    // stage: chain sau này chuyển stage (review→warden) vẫn phát đúng 1 lần.
+    const handoffKey = `team.chat.autonomy.handoff.${room}.${ticket.id}:${ticket.status}`
+    const already = await cronKvGet(handoffKey)
+    if (already) {
+      log(
+        `[autonomy-cron] bỏ qua hand-off trùng ticket ${ticket.identifier} stage ${ticket.status} (đã gửi)`
+      )
+      return
+    }
     await appendLine({
       from: AUTONOMY_SENDER,
       role: 'autonomy',
@@ -172,6 +185,7 @@ export function createCronSection(ctx: CronSectionCtx) {
       )
     })
     log(`[autonomy-cron] hand-off ticket ${ticket.identifier} → @${botName} room #${room}`)
+    await cronKvSet(handoffKey, Date.now())
     void syncLinearTicketState(ticket, {
       linearState: 'In Progress',
       room,
