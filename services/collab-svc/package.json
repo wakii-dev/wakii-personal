@@ -1,0 +1,33 @@
+{
+  "name": "collab-svc",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CollabSvc API — Fastify + TS. Wakii port of doltech's collaboration edit-locking (ticket HOI-103): generic resource locks keyed by (resourceType, resourceId) — acquire/refresh (heartbeat 15s, TTL 30s), release owner-only, stale recovery qua TTL expiry. Redis backend (Firebase RTDB replacement); REDIS_URL thiếu → in-memory mock. KHÔNG real-time co-edit, KHÔNG Kafka (conventions/09 áp cho producer). Contract: contracts/openapi/collab.yaml.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@9.15.9",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsx watch src/server.ts",
+    "start": "node dist/server.js",
+    "test": "vitest run",
+    "generate:types": "openapi-typescript ../../contracts/openapi/collab.yaml -o src/types/api.d.ts"
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.0.0",
+    "fastify": "^5.2.0",
+    "ioredis": "^5.4.0",
+    "jsonwebtoken": "^9.0.2",
+    "pino": "^9.6.0"
+  },
+  "devDependencies": {
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^22.0.0",
+    "openapi-typescript": "^7.8.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.2.0"
+  }
+}

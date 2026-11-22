@@ -246,6 +246,10 @@ services:
       # content port (SMITH BE): /api/content/* — doltech Page Management model
       content-svc:
         condition: service_healthy
+      # HOI-103 collab port: /api/collab/* — doltech edit-locking (lock phải có
+      # redis sống trước khi gateway nhận traffic)
+      collab-svc:
+        condition: service_healthy
     # KHÔNG healthcheck cho gateway — nginx proxy thuần, không route /readyz
     # (probe sẽ 404); wait do scripts/smoke/e2e.sh poll /api/auth/readyz đảm nhiệm.
 
@@ -512,6 +516,30 @@ services:
       timeout: 3s
       retries: 12
       start_period: 20s # migrate-at-boot (pattern content-svc)
+  # HOI-103 2026-11-22 — collab-svc (SMITH BE): collaboration edit-locking
+  # (chống sửa đè) — doltech useUserResourceCollaborationTracking port 1:1.
+  # KHÔNG DB (lock ephemeral — Redis TTL thay Firebase RTDB; mất Redis = resource
+  # tự do, không mất dữ liệu). KHÔNG depends_on kafka (không producer — lazy).
+  collab-svc:
+    build: ../services/collab-svc
+    environment:
+      PORT: 3007 # container port FIXED (conventions/05)
+      JWT_SECRET: ${JWT_SECRET:?set in .env}
+      REDIS_URL: redis://redis:6379 # compose-internal (presence pattern exam-session-svc)
+      LOCK_TTL_SECONDS: ${LOCK_TTL_SECONDS:-30} # doltech TIMEOUT_SECONDS=30
+      CORS_DEV_ORIGIN: ${CORS_DEV_ORIGIN:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "${COLLAB_SVC_PORT:-3007}:3007" # host-side
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck: # health-gated /readyz (conventions/02) — alpine base has busybox wget
+      test: [ "CMD", "wget", "-qO-", "http://127.0.0.1:3007/readyz" ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s # redis PING only — boot nhanh
 
   # gen:app --remote 2026-10-30 — MF remote static (conventions/05+08; remote-tasks pattern)
   remote-authoring:

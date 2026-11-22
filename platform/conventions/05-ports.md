@@ -27,6 +27,7 @@ Port cố định, giá trị dev = giá trị compose (override được qua `.
 | exam-session-svc | 8082 | **Go** WS gateway (S3a-T5 — speech + presence + autosave; port kế thừa go-svc cũ đã decommission) |
 | content-svc | 8084 | Fastify + TS (content port — doltech Page Management CMS model cho landing sites) |
 | lms-svc | 3006 | Fastify + TS (LMS core — course/class/assignment/memories, port 1:1 domain doltech; ticket HOI-99) |
+| collab-svc | 3007 | Fastify + TS (HOI-103 — doltech edit-locking port; Redis TTL lock, không DB) |
 
 ## Env var tương ứng (khai trong `platform/.env.example`)
 
@@ -46,6 +47,7 @@ EXAMS_SVC_PORT=3004
 EXAM_SESSION_SVC_PORT=8082
 CONTENT_SVC_PORT=8084
 LMS_SVC_PORT=3006
+COLLAB_SVC_PORT=3007
 ```
 
 ## Quy tắc
