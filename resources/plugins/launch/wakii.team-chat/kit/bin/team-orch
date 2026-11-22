@@ -967,6 +967,21 @@ $(printf '%s' "$CARD_LINES" | sed 's/^/- /')"
       ARGS_ROOM+=("$a")
     done
     ARGS=(${ARGS_ROOM[@]+"${ARGS_ROOM[@]}"})
+    # HOI-72 nguyên nhân 2 (spawn thật weaver 13:55): --task bê nguyên PROJECT
+    # CARD nhiều dòng → orchestration trả task_not_found → fallback grid.
+    # Orchestration chỉ nhận id trần (task_<hex>); TASK đầy đủ vẫn dùng cho
+    # REG/brief/fallback — chỉ sanitize giá trị đi sang orchestration.
+    ARGS_TASK=(); skiptask=0
+    for a in ${ARGS[@]+"${ARGS[@]}"}; do
+      if [ "$skiptask" -eq 1 ]; then skiptask=0
+        TID=$(printf '%s' "$a" | grep -oE 'task_[0-9a-f]{8,}' | head -1)
+        ARGS_TASK+=("${TID:-$a}")
+        continue
+      fi
+      if [ "$a" = "--task" ]; then skiptask=1; ARGS_TASK+=("$a"); continue; fi
+      ARGS_TASK+=("$a")
+    done
+    ARGS=(${ARGS_TASK[@]+"${ARGS_TASK[@]}"})
     [ "$HAS_JSON" -eq 1 ] || ARGS+=(--json)
     [ -n "$SPLIT_PANE" ] && ARGS+=(--terminal "$SPLIT_PANE")
     # A2-nốt (agent_unconfigured 2/11): KHÔNG có --terminal nào đính →

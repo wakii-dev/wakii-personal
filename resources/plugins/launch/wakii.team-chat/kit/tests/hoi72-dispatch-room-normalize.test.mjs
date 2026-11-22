@@ -65,6 +65,25 @@ if (fallback) { console.error('FAIL: vẫn rơi fallback grid'); process.exit(1)
 if (!/plan-gate OPEN/.test(out)) { console.error('FAIL: PLAN=1 marker mất sau khi bóc cờ: ' + out); process.exit(1) }
 console.log('PASS fix 1: orchestration nhận args sạch, REG/RECEIPT room orca, plan-gate vẫn OPEN')
 
+// ── Fix 1b: --task nhiều dòng (PROJECT CARD đính kèm) → orchestration nhận id trần ──
+const multilineTask = 'task_99de02606b98\n[PROJECT CARD · wakii.yaml]\n- name=wakii-desktop\n- stack=Electron · TypeScript · pnpm · vitest'
+execFileSync(ORCH, ['worker-start', '--task', multilineTask, '--require-plan-approval',
+  '--name', 'mason-x', '--worktree', 'explicit:' + root, '--repo', 'r1', '--run', 'run_1',
+  '--room', '#orca'], { env, encoding: 'utf8' })
+const orchArgs2 = readFileSync(argsLog, 'utf8').split('\n').filter((l) => l.includes('worker-start'))
+const lastInv = orchArgs2[orchArgs2.length - 1] || ''
+const tidIdx = lastInv.indexOf('--task')
+const tidVal = tidIdx >= 0 ? lastInv.slice(tidIdx).split(' ')[1] : ''
+if (tidVal !== 'task_99de02606b98') {
+  console.error('FAIL: orchestration phải nhận id trần task_99de02606b98, got: ' + JSON.stringify(tidVal)); process.exit(1)
+}
+if (lastInv.includes('PROJECT CARD')) { console.error('FAIL: card text vẫn lọt sang orchestration'); process.exit(1) }
+const regMason = db.prepare("SELECT task FROM workers WHERE name = 'mason'").get()
+if (!regMason || !regMason.task.includes('PROJECT CARD')) {
+  console.error('FAIL: REG phải giữ nguyên task đầy đủ (brief/fallback cần), got ' + JSON.stringify(regMason)); process.exit(1)
+}
+console.log('PASS fix 1b: --task nhiều dòng → orchestration nhận id trần, REG giữ task đầy đủ')
+
 // ── Fix 2: team-chat normalize '#room' + default-picker bỏ room ma ──
 const root2 = mkdtempSync(join(tmpdir(), 'hoi72-chat-'))
 const appData2 = join(root2, 'appdata'); mkdirSync(join(appData2, 'team-chat'), { recursive: true })
