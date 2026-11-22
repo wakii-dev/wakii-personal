@@ -197,20 +197,55 @@ PY
   fi
   # DB-only (CEO 10/11): tin ghi thẳng SQLite — hết JSONL. DB hỏng = send fail-loud
   # (không còn JSON để rơi về); schema do plugin init lúc start.
-  if ! python3 - "$DB" "$from" "$role" "$channel" "$text" <<'PY'
-import json, sys, time, sqlite3
+  # kit-comm (22/11): sink duy nhất của tin room — 2 gate trước khi ghi messages:
+  #   (a) NO_REPLY / kết 'KHÔNG_TRẢ_LỜI' → events kind=no_reply, không vào feed;
+  #   (b) dedupe tin kép bot: kv marker sender+sha1(text), cửa sổ ~2' — tin trùng
+  #       thứ 2 bị chặn (skip captain/owner — người thật có quyền nhắc lại).
+  SEND_RC=0
+  SEND_OUT=$(python3 - "$DB" "$from" "$role" "$channel" "$text" <<'PY'
+import hashlib, json, os, re, sys, time, sqlite3
 db_path, frm, role, channel, text = sys.argv[1:6]
 at = int(time.time() * 1000)
 db = sqlite3.connect(db_path, timeout=5)
 db.execute("PRAGMA busy_timeout=5000")
 db.execute("PRAGMA foreign_keys=ON")
 db.execute("INSERT OR IGNORE INTO rooms (id, status, created_at) VALUES (?, 'open', ?)", (channel[:32], at))
+if re.search(r'(?:^|\s)(NO_REPLY|KHÔNG_TRẢ_LỜI)\s*$', text):
+    eid = hashlib.sha1(f"no_reply|{channel}|{frm}|{text}".encode()).hexdigest()[:12]
+    payload = json.dumps({"v": 1, "id": eid, "at": at, "kind": "no_reply", "room": channel,
+                          "actor": frm, "data": {"text": text[:400]}}, ensure_ascii=False)
+    try:
+        db.execute("INSERT INTO events (kind, room, pane, payload, event_id, ts) VALUES (?, ?, NULL, ?, ?, ?)",
+                   ("no_reply", channel[:32], payload, eid, at))
+        db.commit()
+        print(f"→ #{channel} {frm}: (kết NO_REPLY — ghi events, không vào room feed)")
+    except sqlite3.IntegrityError:
+        db.rollback()
+        print(f"→ #{channel} {frm}: (kết NO_REPLY — event đã có [dedup])")
+    raise SystemExit(3)
+if role not in ("captain", "owner"):
+    window = int(os.environ.get("TEAM_CHAT_DEDUPE_WINDOW_MS") or 120000)  # ~2'
+    key = "dedupe.%s.%s" % (frm[:40], hashlib.sha1(text.encode()).hexdigest()[:16])
+    row = db.execute("SELECT updated_at FROM kv WHERE key = ?", (key,)).fetchone()
+    if row and at - row[0] < window:
+        db.rollback()
+        print(f"→ #{channel} {frm}: [dedupe] tin trùng trong {window // 1000}s — đã chặn/gộp")
+        raise SystemExit(3)
+    db.execute("INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (?, ?, ?)",
+               (key, json.dumps({"room": channel[:32]}), at))
 db.execute("INSERT INTO messages (room, sender, role, kind, payload, ts) VALUES (?, ?, ?, 'text', ?, ?)",
            (channel[:32], frm[:40], role[:12], json.dumps({"text": text[:4000]}), at))
 db.commit()
 PY
-  then
+) || SEND_RC=$?
+  if [ "$SEND_RC" -eq 3 ]; then
+    # gate (a)/(b): python đã in ghi chú — in lại cho caller, coi như gửi xong.
+    printf '%s\n' "$SEND_OUT"
+    return 0
+  fi
+  if [ "$SEND_RC" -ne 0 ]; then
     echo "team-chat: GHI DB THẤT BẠI (schema chưa init? plugin chưa start?) — tin KHÔNG được ghi." >&2
+    [ -n "$SEND_OUT" ] && printf '%s\n' "$SEND_OUT" >&2
     return 1
   fi
   # Receipt đầy đủ (CEO 12/11 mục 3): cắt 60 ký tự làm receipt méo — DB vẫn nguyên 4000.
