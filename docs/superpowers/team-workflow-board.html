@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Wakii Team Workflow — Bảng quy trình</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<style>
+  :root{--bg:#0d1117;--card:#161b22;--line:#30363d;--fg:#e6edf3;--dim:#8b949e;--acc:#58a6ff;--ok:#3fb950;--warn:#d29922;--err:#f85149}
+  *{box-sizing:border-box;margin:0}
+  body{background:var(--bg);color:var(--fg);font:15px/1.6 -apple-system,'Segoe UI',Roboto,sans-serif;padding:32px;max-width:1200px;margin:auto}
+  h1{font-size:26px;margin-bottom:4px} h2{font-size:19px;margin:34px 0 12px;color:var(--acc);border-bottom:1px solid var(--line);padding-bottom:8px}
+  .sub{color:var(--dim);margin-bottom:24px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin:14px 0}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
+  .mermaid{display:flex;justify-content:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:9px 12px;border:1px solid var(--line);text-align:left}
+  th{background:#1c2129;color:var(--acc)}
+  .tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600}
+  .t-ok{background:#12261e;color:var(--ok)} .t-warn{background:#2a2113;color:var(--warn)} .t-err{background:#2d1517;color:var(--err)} .t-acc{background:#12233d;color:var(--acc)}
+  .step{display:flex;gap:14px;align-items:flex-start;padding:12px 0;border-bottom:1px dashed var(--line)}
+  .step:last-child{border:none}
+  .num{flex:0 0 30px;height:30px;border-radius:50%;background:var(--acc);color:#0d1117;font-weight:700;display:flex;align-items:center;justify-content:center}
+  code{background:#1c2129;padding:1px 6px;border-radius:5px;font-size:13px;color:#79c0ff}
+</style>
+</head>
+<body>
+<h1>🚀 Wakii Team Workflow — Bảng quy trình trực quan</h1>
+<p class="sub">ZCode = coordinator · Claude workers trong Orca worktree · Linear VU = sổ cái · Cập nhật 2026-10-30 (sau rehearsal VU-66)</p>
+
+<h2>1️⃣ Phễu 5 tầng — yêu cầu lớn xuống máy thế nào</h2>
+<div class="mermaid">
+flowchart TD
+  A["🎯 YÊU CẦU LỚN<br/>chủ: BẠN<br/>'làm lại Doltech thành Wakii'"] ==>|"1 tin nhắn"| B["📋 CHƯƠNG TRÌNH<br/>1 spec + 1 master plan<br/>bạn + coordinator bàn cùng"]
+  B ==>|gate bạn duyệt| C["Slice S0→S6 (7 chiếc)<br/>1 Linear EPIC mỗi slice<br/>chỉ slice ĐANG MỞ có task"]
+  C ==>|coordinator cắt| D["SF / TASK (~50)<br/>1 task = 1 worktree = 1 worker<br/>1 brief tự chứa + DoD + budget"]
+  D ==>|worker DONE| E["✅ VERIFY & MERGE<br/>coordinator tự chạy lại DoD<br/>+ code-reviewer + browser Rule 0"]
+  E -->|chưa đủ| D
+  E ==>|đủ 4/4| F["🏁 SLICE GATE → mở slice kế<br/>Bridge 5: Linear Done"]
+  style A fill:#1f2a3d,color:#fff
+  style F fill:#12261e,color:#3fb950
+</div>
+
+<h2>2️⃣ Vòng tự hoàn thành — máy tự chảy, không cần bạn nhắc</h2>
+<div class="mermaid">
+flowchart LR
+  W["⏰ HEARTBEAT (nền)<br/>poll 30s · thoát khi<br/>DONE/BLOCKED hoặc 8'"] ==>|đánh thức| C["🧠 COORDINATOR dậy<br/>đọc goal-state.md"]
+  C ==> P["📡 poll terminal + git-probe<br/>mỗi worktree"]
+  P ==>|"có DONE"| V["🔬 VERIFY bằng evidence<br/>tự chạy lại DoD — không tin report"]
+  P ==>|"8' im lặng"| P2["🔍 soi terminal<br/>stuck? kill + relaunch ≤3"]
+  V ==>|DoD xanh| M["🔀 MERGE → main<br/>commit atomic + audit Linear"]
+  V ==>|DoD đỏ| R["↩️ coi như BLOCKED<br/>re-dispatch theo ledger"]
+  M ==> N["📤 dispatch task kế theo DAG"]
+  N ==>|"MỌI turn"| W
+  style W fill:#2a2113,color:#d29922
+  style M fill:#12261e,color:#3fb950
+  style R fill:#2d1517,color:#f85149
+</div>
+
+<h2>3️⃣ Phân vai — ai làm gì, ai KHÔNG làm gì</h2>
+<div class="grid">
+  <div class="card"><h3 style="color:var(--acc)">👤 BẠN — Owner</h3>
+    <p>✅ Đặt goal · duyệt ADR · gỡ CHỜ-BẠN (30'/tuần) · duyệt slice-gate</p>
+    <p style="color:var(--err)">❌ Không nhắc việc, không đốc worker, không hỏi tiến độ từng task</p>
+    <p><span class="tag t-acc">3 loại tin nhắn duy nhất</span> mở slice · quyết ADR · đổi hướng</p></div>
+  <div class="card"><h3 style="color:var(--ok)">🧠 ZCode — Coordinator</h3>
+    <p>✅ Cắt task · brief tự chứa · verify evidence · merge · commit · audit Linear · re-arm heartbeat</p>
+    <p style="color:var(--err)">❌ KHÔNG cầm cuốc · KHÔNG flood task (chỉ slice đang mở)</p>
+    <p><span class="tag t-ok">mỗi turn = đọc goal → thu → verify → merge → dispatch → re-arm</span></p></div>
+  <div class="card"><h3 style="color:var(--warn)">🤖 Claude Workers</h3>
+    <p>✅ 1 task trọn vẹn trong worktree riêng · tự test · in <code>DONE files verify</code> / <code>BLOCKED lý-do</code></p>
+    <p style="color:var(--err)">❌ Không commit thẳng main · không đụng file ngoài boundary · không grind quá budget 15'</p>
+    <p><span class="tag t-warn">--dangerously-skip-permissions trong worktree cô lập</span></p></div>
+  <div class="card"><h3 style="color:#bc8cff">🔍 Critics & Verifier</h3>
+    <p>✅ spec-critic (Phase 2) · plan-critic (Phase 3) · code-reviewer (mỗi task) · independent-verifier (cuối)</p>
+    <p>✅ Browser Rule 0: TÔI mở browser, TÔI nhìn, TÔI chụp — không DOM-query thay nhìn</p></div>
+</div>
+
+<h2>4️⃣ Cống xả an toàn — hỏng đâu chảy đó</h2>
+<table>
+<tr><th>Sự cố</th><th>Máy tự phản ứng</th><th>Bậc thang</th></tr>
+<tr><td>🟡 Worker treo (0 file + spinner mãi)</td><td>heartbeat 8' → git-probe → soi terminal → kill + relaunch</td><td>cùng nguyên nhân 2 lần → đổi hướng; 3 lần → dừng hỏi bạn</td></tr>
+<tr><td>🟠 BLOCKED thiếu dữ liệu</td><td>xếp CHỜ-BẠN ledger · dispatch task kế không phụ thuộc</td><td>ledger hiện đầu mọi báo cáo — bạn gỡ bất cứ lúc nào</td></tr>
+<tr><td>🔴 Worker báo DONE nhưng DoD đỏ</td><td>coi như BLOCKED — DONE thiếu evidence không phải DONE</td><td>re-dispatch theo ledger ≤3</td></tr>
+<tr><td>⚫ Slice gate đỏ</td><td>slice sau KHÔNG mở</td><td>strangler discipline — không vượt, không cắt scope ngầm</td></tr>
+<tr><td>⚪ Same-file conflict (compose/nginx/lockfile)</td><td>DAG xếp hàng tuần tự</td><td>khác repo/domain → fan-out 4-6 worktree</td></tr>
+</table>
+
+<h2>5️⃣ Bảng VU-66 — rehearsal đang chạy</h2>
+<table>
+<tr><th>Worker</th><th>Việc</th><th>Trạng thái lúc xuất bản</th></tr>
+<tr><td>T1</td><td>report-svc skeleton</td><td>🔄 9 files — đang viết test</td></tr>
+<tr><td>T2</td><td>shell mounts /ai-mock-test</td><td>✅ MERGED <code>51637f2</code> — verify 55/55, browser-chờ-screenshot</td></tr>
+<tr><td>T3</td><td>gen-app patch 3 bug</td><td>🔄 3 files — đang verify</td></tr>
+<tr><td>T4</td><td>Kafka consumer</td><td>🔄 5 files — đang ghi store</td></tr>
+</table>
+<p class="sub">Xem trực tiếp: Orca app → repo wakii → worktree s1-* · Linear VU-66 → audit chain · <code>git log</code> wakii → commits VU-66</p>
+
+<h2>6️⃣ 6 bài học đã thành luật (từ rehearsal này)</h2>
+<div class="card"><div class="step"><div class="num">1</div><div><b>Preflight agent CLI</b> — <code>which codex/claude</code> trước dispatch; fail-silent = shell rỗng</div></div>
+<div class="step"><div class="num">2</div><div><b>Unattended = --dangerously-skip-permissions</b> — acceptEdits không đủ (bash prompt vẫn chặn)</div></div>
+<div class="step"><div class="num">3</div><div><b>Re-arm MỌI turn</b> — quên 1 lần = máy đóng băng tới khi bạn nhắn</div></div>
+<div class="step"><div class="num">4</div><div><b>Marker protocol</b> — DONE/BLOCKED literal + anti-false-positive</div></div>
+<div class="step"><div class="num">5</div><div><b>Git-probe stuck-detector</b> — files=0 qua 2 heartbeat = soi terminal ngay</div></div>
+<div class="step"><div class="num">6</div><div><b>Goal-state file</b> — sống qua context compaction; đọc đầu MỌI turn</div></div></div>
+
+<script>mermaid.initialize({theme:'dark',startOnLoad:true,flowchart:{curve:'basis'}})</script>
+</body>
+</html>

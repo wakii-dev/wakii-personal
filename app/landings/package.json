@@ -1,0 +1,33 @@
+{
+  "name": "@wakii/landings",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Landing sites (Next.js Pages Router) — HOI-13 first landing: blog trên content-svc. Port 1:1 doltech apps/landing-blog (catch-all slug router → template switch theo page type, Listing layout variant, LandingHeader + PremadeHeader + SharedFooter, getServerSideProps + sitemap.xml). Content từ content-svc /v1 (live) + fixture fallback cùng shape.",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@wakii/fe-shared": "workspace:*",
+    "next": "^16.1.1",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "6.9.0",
+    "@testing-library/react": "16.3.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "19.2.2",
+    "@types/react-dom": "19.2.3",
+    "jsdom": "27.0.0",
+    "typescript": "^5.7.0",
+    "vitest": "3.2.4"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

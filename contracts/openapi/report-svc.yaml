@@ -1,0 +1,235 @@
+openapi: 3.0.3
+info:
+  title: ReportSvc API (report-svc)
+  version: 0.1.0
+  description: |
+    Reporting domain (epic VU-66): attempt facts (fact_attempts) + daily
+    aggregates (rollup_daily). First consumer of topic `learner-behavior`
+    (contracts/events/learner-behavior-events.md) — POST /report/v1/ingest is the
+    HTTP mirror of that envelope ingest: idempotency key = eventId (UUIDv4).
+    Canonical DDL: contracts/db/report-svc-schema.sql (schema report_svc,
+    schema-per-service).
+    Gateway routes `/api/report-svc/*` pass-through — the service mounts exactly this
+    prefix (servers.url matches, conventions/08).
+  contact:
+    name: boilerplate epic FI-62
+servers:
+  - url: /api/report-svc
+tags:
+  - name: report
+security:
+  - bearerAuth: []
+paths:
+  /healthz:
+    get:
+      tags: [report]
+      summary: Liveness probe
+      operationId: getHealthz
+      security: [] # probes are auth-free (conventions/02)
+      responses:
+        "200":
+          description: Service alive
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /readyz:
+    get:
+      tags: [report]
+      summary: Readiness probe (real dependency check — conventions/02 rule 2)
+      operationId: getReadyz
+      security: []
+      responses:
+        "200":
+          description: Ready to serve traffic
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+        "503":
+          description: Not ready
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /report/v1/ingest:
+    post:
+      tags: [report]
+      summary: Idempotent ingest of one attempt outcome fact
+      operationId: ingestAttemptFact
+      description: |
+        Grain: 1 fact per attempt outcome. Dedupe key = eventId (the
+        learner-behavior envelope id) — replaying the same eventId returns
+        200 {status:"duplicate"} and never double counts (first write wins).
+        New eventId → 201 {status:"accepted"}.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IngestAttemptRequest"
+      responses:
+        "201":
+          description: Fact accepted — rollup for the UTC day refreshed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IngestResult"
+        "200":
+          description: Duplicate eventId — idempotent no-op (no double count)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IngestResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /report/v1/kpis:
+    get:
+      tags: [report]
+      summary: Daily KPIs for one UTC day
+      operationId: getDailyKpis
+      description: Reads rollup_daily (maintained transactionally by ingest). An empty day returns the zero-shaped KPI row (200) — never a 404.
+      parameters:
+        - name: day
+          in: query
+          required: true
+          description: UTC day (YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+            pattern: '^\d{4}-\d{2}-\d{2}$'
+      responses:
+        "200":
+          description: Daily KPIs (zero-shaped when the day has no facts)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DailyKpis"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    Unauthorized:
+      description: Missing/invalid JWT (gateway presence-check + service verifies signature)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    BadRequest:
+      description: Payload violates the schema
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+    Error:
+      type: object
+      description: Shared error envelope — shape standardised in platform/conventions/04-error-envelope.md
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              description: Machine-readable code, e.g. VALIDATION_ERROR / UNAUTHORIZED / NOT_FOUND
+            message:
+              type: string
+            requestId:
+              type: string
+              nullable: true
+            details:
+              description: Service-specific — extra structured data
+              nullable: true
+    IngestAttemptRequest:
+      type: object
+      required: [eventId, attemptId, userId, occurredAt]
+      properties:
+        eventId:
+          type: string
+          format: uuid
+          description: Idempotency key — the learner-behavior envelope id (UUIDv4)
+        attemptId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+          description: Only user-level identifier stored (PDPD §12.6 — no PII beyond userId)
+        testId:
+          type: string
+          maxLength: 200
+        vertical:
+          type: string
+          maxLength: 50
+        status:
+          type: string
+          enum: [completed, abandoned]
+          default: completed
+        score:
+          type: number
+          minimum: 0
+          maximum: 100
+        passed:
+          type: boolean
+        durationMs:
+          type: integer
+          minimum: 0
+        occurredAt:
+          type: string
+          format: date-time
+          description: UTC-anchored instant — day bucket derives from it
+    IngestResult:
+      type: object
+      required: [status, day]
+      properties:
+        status:
+          type: string
+          enum: [accepted, duplicate]
+        day:
+          type: string
+          format: date
+          description: UTC day the fact landed in
+    DailyKpis:
+      type: object
+      required: [day, attempts, uniqueUsers, completedAttempts, avgScore, passRate, avgDurationMs]
+      properties:
+        day:
+          type: string
+          format: date
+        attempts:
+          type: integer
+          description: Facts ingested for the day
+        uniqueUsers:
+          type: integer
+        completedAttempts:
+          type: integer
+        avgScore:
+          type: number
+          nullable: true
+          description: Mean score over facts with a score — null when none
+        passRate:
+          type: number
+          nullable: true
+          description: passed / completedAttempts — null when no completed attempts
+        avgDurationMs:
+          type: number
+          nullable: true
+          description: Mean durationMs over facts with a duration — null when none

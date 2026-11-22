@@ -1,0 +1,28 @@
+{
+  "name": "@wakii/remote-exams",
+  "version": "0.1.0",
+  "private": true,
+  "description": "FE remote `exams` (Slice 3b) — THPT vertical k10·k12·g12·hsa: grade definitions là config DUY NHẤT trên shared core (master plan §17 — 5 grade-banks legacy ~216k LOC là một shape đóng dấu 5 lần). MF wiring (rspack/expose) landed cùng UI do-test; hiện tại: definitions + pipeline seam + golden tests.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./verticals/thpt": "./src/verticals/thpt/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@wakii/fe-shared": "workspace:*",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.2",
+    "react": "catalog:",
+    "typescript": "^5.7.0",
+    "vitest": "3.2.4"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

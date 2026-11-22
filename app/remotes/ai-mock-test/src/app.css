@@ -1,0 +1,8 @@
+/* Tailwind v4 entry of remote ai-mock-test — the app/remotes/tasks pattern (proven):
+ * theme + utilities imported from ui-kit; @source via the node_modules symlink (a
+ * repo-relative path is ignored by tailwind through the symlink — only the explicit
+ * node_modules path gets scanned). */
+@import '@wakii/ui-kit/styles/tailwind.css';
+
+@source './';
+@source '../node_modules/@wakii/ui-kit/src';

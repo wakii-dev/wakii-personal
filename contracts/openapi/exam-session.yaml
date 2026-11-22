@@ -1,0 +1,139 @@
+openapi: 3.0.3
+info:
+  title: Exam Session API (exam-session-svc — Go)
+  version: 0.1.0
+  description: |
+    WS gateway cho kỳ thi (master plan §16 T5 — service Go DUY NHẤT của chương
+    trình, rationale §3.3): speech streaming (stream-through — audio KHÔNG BAO GIỜ
+    persist, §12.6), presence Redis (`SETEX presence:{attemptId} 30`), autosave
+    buffer → Kafka `session-events` (hợp đồng contracts/events/session-events.md).
+    No stickiness — instance nào cũng phục vụ được attempt nào; cross-instance
+    state chỉ nằm ở Redis.
+
+    WebSocket (KHÔNG spec được bằng OpenAPI — mô tả tại đây):
+      - Path: `/api/exam-session/v1/ws?attemptId=<uuid>&token=<JWT>` (WS upgrade
+        đi qua gateway location `/api/exam-session/v1/ws` — token qua query vì
+        browser WebSocket không set được Authorization header; enforcement THẬT
+        HS256 + exp nằm ở service, token-contract.md §6 layer 2).
+      - Client→Server text: `{"type":"hello"}` · `{"type":"draft.diff","events":[…]}`
+        · `{"type":"speech.start","questionUuid":…}` · `{"type":"ping"}`.
+      - Client→Server BINARY: audio chunk (sau speech.start) → forward thẳng
+        Azure Speech qua short-lived token của ai-grading-svc (S1 pattern) —
+        không persist, không log nội dung.
+      - Server→Client text: `{"type":"ready"}` · `{"type":"ack","seq":…}`
+        · `{"type":"speech.ready","token":…,"mode":"fake|azure"}` · `{"type":"pong"}`
+        · `{"type":"error","code":…}`.
+    Mọi path được gateway route qua `/api/exam-session` (pass-through — service
+    mount prefix này). Auth: JWT Bearer bắt buộc trên REST; service tự verify
+    signature + expiry (presence-check ở gateway chỉ là noise-guard).
+servers:
+  - url: /api/exam-session
+tags:
+  - name: health
+  - name: presence
+paths:
+  /healthz:
+    get:
+      tags: [health]
+      summary: Liveness probe
+      operationId: getHealthz
+      responses:
+        "200":
+          description: Service sống
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /readyz:
+    get:
+      tags: [health]
+      summary: Readiness probe (config + hub + listener — không có DB để probe; Redis/Kafka lazy-connect conventions/09 r1, không gate)
+      operationId: getReadyz
+      responses:
+        "200":
+          description: Sẵn sàng nhận WS + REST
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+        "503":
+          description: Chưa sẵn sàng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/attempts/{attemptId}/presence:
+    get:
+      tags: [presence]
+      summary: Presence của 1 attempt (Redis SETEX 30s — proctoring/monitoring đọc)
+      operationId: getAttemptPresence
+      parameters:
+        - name: attemptId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Trạng thái online + TTL còn lại của key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Presence"
+        "503":
+          description: Redis chưa reachable (lazy-connect — conventions/09 r1)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+components:
+  responses:
+    Unauthorized:
+      description: Thiếu hoặc sai JWT
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    Presence:
+      type: object
+      required: [attemptId, online]
+      properties:
+        attemptId:
+          type: string
+          format: uuid
+        online:
+          type: boolean
+          description: key `presence:{attemptId}` tồn tại (SETEX 30s, refresh 10s khi WS còn nối)
+        ttlSeconds:
+          type: integer
+          description: TTL còn lại của key (0 khi offline)
+        instances:
+          type: integer
+          description: Số instance đang giữ session cho attempt (≥1 khi online — no-stickiness cho phép nhiều instance trong window chuyển tiếp)
+    HealthStatus:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+    Error:
+      type: object
+      description: Error envelope chung — shape chuẩn hoá trong platform/conventions/04-error-envelope.md
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            requestId:
+              type: string
+              nullable: true
+            details:
+              nullable: true
