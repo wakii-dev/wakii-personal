@@ -155,6 +155,10 @@ provider_tui() { # provider → regex TUI (dòng 3 của lookup); miss → rỗn
   provider_lookup "$1" 2>/dev/null | sed -n 3p
 }
 
+norm_room() { # HOI-72: room id chuẩn không '#' — '#orca' != 'orca' khiến DONE/tin rơi room ma
+  printf '%s' "${1:-}" | sed -E 's/^#+//'
+}
+
 room_of_pane() { # pane handle (cả dạng tab:leaf) → room trong REG/DB (rỗng nếu chưa đăng ký)
   python3 - "$DB" "$1" "$ORCA" <<'PY' 2>/dev/null
 import json, sqlite3, subprocess, sys
@@ -383,7 +387,7 @@ case "$CMD" in
     NAME="worker" RAW_NAME="" ROOM_IN="" PROVIDER_IN=""; PASS=()
     while [ $# -gt 0 ]; do case "$1" in
       --name) RAW_NAME="$2"; NAME="${2%%-*}"; PASS+=("$1" "$2"); shift 2 ;;
-      --room) ROOM_IN="$2"; PASS+=("$1" "$2"); shift 2 ;;
+      --room) ROOM_IN=$(norm_room "$2"); PASS+=("$1" "$2"); shift 2 ;;
       --provider) PROVIDER_IN="$2"; PASS+=("$1" "$2"); shift 2 ;;
       --background|--dry-run)
         echo "TỪ CHỐI: $1 mâu thuẫn protocol dispatch (đồng bộ, phải có bằng chứng) — bỏ flag" >&2; exit 2 ;;
@@ -508,7 +512,7 @@ PY
     ALLOW_OVERLAP=0  # local: HOI-44 — vượt file-scope guard (captain chắc chắn không giành file)
     while [ $# -gt 0 ]; do case "$1" in
       --require-plan-approval) PLAN=1; PASS+=("$1"); shift ;;  # PASS: sống sót qua re-invoke spawn nền
-      --room) ROOM_FLAG="$2"; PASS+=("$1" "$2"); shift 2 ;;  # PASS: không thì shell nền mất room → register sai room captain
+      --room) ROOM_FLAG=$(norm_room "$2"); PASS+=("$1" "$2"); shift 2 ;;  # PASS: không thì shell nền mất room → register sai room captain
       --background) BG_SPAWN=1; shift ;;  # local: spawn nền — không chặn turn captain
       --provider) PROVIDER="$2"; shift 2 ;;  # local: builtin hoặc tên trong team-chat.providers — không qua orchestration
       --agent) AGENT_IN="$2"; PASS+=("$1" "$2"); shift 2 ;;  # bóc cục bộ để suy agent (CEO 9/11) — vẫn qua orchestration
@@ -590,7 +594,7 @@ PY
     # room (theo pane đăng ký + terminal còn sống) — vượt thì từ chối thẳng.
     if [ -n "${ORCA_AGENT_PANE:-}" ]; then
       MY_ROOM=$(room_of_pane "$ORCA_AGENT_PANE")
-      ROOM_="${ROOM_FLAG:-${MY_ROOM:-}}"
+      ROOM_=$(norm_room "${ROOM_FLAG:-${MY_ROOM:-}}")
       if [ -n "$ROOM_" ] && [ "$ROOM_" != "general" ]; then
         CNT=$(python3 - "$DB" "$MY_ROOM" "$ORCA" <<'PY' 2>/dev/null
 import json, sqlite3, subprocess, sys
@@ -952,10 +956,14 @@ $(printf '%s' "$CARD_LINES" | sed 's/^/- /')"
     # --room là cờ LOCAL (REG + tin room) — orchestration không nhận (12/11:
     # "Unknown flag --room" → TỪ CHỐI oan → fallback mất supervision). Bóc
     # khỏi ARGS mọi nhánh; PASS giữ nguyên để spawn nền vẫn nhận room.
+    # HOI-72: --require-plan-approval cũng là cờ LOCAL (marker plan-gate +
+    # hooks xử lý sau spawn) — nhét vào orchestration thì "Unknown flag
+    # --require-plan-approval" → 7/7 spawn 22-23/11 rơi fallback grid.
     ARGS_ROOM=(); skiprm=0
     for a in ${ARGS[@]+"${ARGS[@]}"}; do
       if [ "$skiprm" -eq 1 ]; then skiprm=0; continue; fi
       if [ "$a" = "--room" ]; then skiprm=1; continue; fi
+      if [ "$a" = "--require-plan-approval" ]; then continue; fi
       ARGS_ROOM+=("$a")
     done
     ARGS=(${ARGS_ROOM[@]+"${ARGS_ROOM[@]}"})
