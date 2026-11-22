@@ -234,9 +234,11 @@ tick() {
     done
   fi
   tickets="$(read_tickets)"
-  # HOI-34 guard (a): captain pane sống → decideTick không spawn (idle giữ vòng)
+  # HOI-34 guard (a): captain pane sống → decideTick không spawn — CHỈ áp cho
+  # v1 headless fallback (Autonomy v2: spawn = bot hand-off trong room, captain
+  # online là đúng vai điều phối, bot mới là người làm — CEO directive 22/11).
   local CAPTAIN_LIVE=0
-  if captain_live; then CAPTAIN_LIVE=1; log "captain pane sống → bỏ qua spawn headless (guard HOI-34)"; fi
+  if [ "${ORCA_AUTONOMY_V1_SPAWN:-0}" = "1" ] && captain_live; then CAPTAIN_LIVE=1; log "captain pane sống → bỏ qua spawn headless v1 (guard HOI-34)"; fi
   export AUTONOMY_CRON_CAPTAIN_LIVE="$CAPTAIN_LIVE"
   decision="$(node --input-type=module -e '
     import { decideTick } from "file://'"$PLUGIN_ROOT"'/lib/autonomy-cron-decide.mjs"
