@@ -1373,6 +1373,7 @@ export default function activate(orca) {
       let auTickets = []
       let auPollMsgs = []
       let auTimeline = []
+      let auLive = []
       withTeamDb((db) => {
         auTickets = db.prepare('SELECT id, identifier, title, status, dispatch_id, attempts, last_error FROM tickets WHERE room = ? AND archived_at = 0 ORDER BY created_at DESC LIMIT 20').all(r)
         // Cửa sổ 24h + idx_msg_room_ts — không quét toàn bộ messages mỗi tick 2s.
@@ -1380,8 +1381,18 @@ export default function activate(orca) {
         // HOI-76: timeline ticket — events kind='ticket.timeline' (trigger v13 +
         // event sink bin). Cap 300/room: 20 ticket × ~8-15 mốc là dư, slot không phồng.
         auTimeline = db.prepare("SELECT ts, payload FROM events WHERE kind = 'ticket.timeline' AND room = ? ORDER BY ts DESC LIMIT 300").all(r)
+        // HOI-77: live status worker room — hired_at + tin cuối cùng của từng
+        // bot (workers DB, không gọi CLI). Panel tick 2s tự tính elapsed → chip
+        // 'forge · 12ph' sống cả khi bot im lặng (đang đợi model).
+        auLive = db.prepare(`
+          SELECT w.pane, w.name, w.hired_at,
+            (SELECT MAX(m.ts) FROM messages m WHERE m.room = w.room AND m.sender = w.name) AS last_msg_at
+          FROM workers w
+          WHERE w.room = ? AND w.name <> 'captain' AND w.ended_at IS NULL
+          ORDER BY w.hired_at DESC LIMIT 6
+        `).all(r)
       })
-      const auExtras = { tickets: auTickets, polls: auPollMsgs, timeline: auTimeline, rateLimit: autonomyPoll.rateLimitOf() }
+      const auExtras = { tickets: auTickets, polls: auPollMsgs, timeline: auTimeline, live: auLive, rateLimit: autonomyPoll.rateLimitOf() }
       const auField = autonomyFieldWithLastPoll(pass && pass.autonomy, autonomyPoll.lastPollAtOf(), auHasSettings ? stAu : null, auExtras)
       // (g) HOI-20 catalog: field catalog (workspace-wide) attach mọi room —
       // panel dropdown project/states đọc từ đây.
