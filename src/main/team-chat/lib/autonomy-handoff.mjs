@@ -14,8 +14,10 @@ export function autonomyRunMode(env = process.env) {
 
 // Tin hand-off vào room: @bot (router route đúng ghế theo seat map) + identifier
 // người đọc + marker id= máy đọc + room cho provenance bot turn.
+// HOI-77 tầng 1: bắt bot post MILESTONE ngắn khi đổi giai đoạn giữa turn
+// ('🔧 <tên>: đang <việc>') — hết hộp đen giữa tin nhận việc và tin DONE.
 export function autonomyHandoffText(ticket, botName, room) {
-  return `@${botName} nhiệm vụ ${ticket.identifier} id=${ticket.id} room #${room} — tự động ĐÃ DUYỆT (autonomy), làm trong worktree room, update tickets DB qua team-chat CLI khi đổi mốc, post 1 tin mốc khi xong.`
+  return `@${botName} nhiệm vụ ${ticket.identifier} id=${ticket.id} room #${room} — tự động ĐÃ DUYỆT (autonomy), làm trong worktree room, update tickets DB qua team-chat CLI khi đổi mốc, post 1 tin mốc khi xong. Giữa turn: khi đổi giai đoạn (bắt đầu đọc code / tìm ra root cause / bắt đầu sửa / mở PR...) post 1 tin ngắn '🔧 ${botName}: đang <việc>' vào room — không đợi DONE, không spam (mỗi mốc 1 dòng).`
 }
 
 // Marker id= từ tin hand-off; null khi tin không phải hand-off autonomy.
