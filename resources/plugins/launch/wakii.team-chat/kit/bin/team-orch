@@ -1005,7 +1005,11 @@ $(printf '%s' "$CARD_LINES" | sed 's/^/- /')"
     # RETRY agent_unconfigured (12/11): pane agent kịp đăng ký plugin — lỗi này
     # là tạm thời, retry 3 lần backoff 10/20/30s trước khi chịu fallback
     # (fallback = mất supervision + dispatch id). Lỗi khác → fallback ngay.
-    ORCH_OK=0; ORCH_TRY=0
+    # HOI-72 nguyên nhân 3 (spawn thật smith 17:19): ack-guard respawn tái dùng
+    # cùng --task id sau khi abandon dispatch cũ → orchestration đánh dấu task
+    # 'blocked' → task_not_startable. Nhánh retry: bọc --retry-of <id> (flag
+    # chính thống orchestration gợi ý trong nextSteps) rồi thử lại 1 lần.
+    ORCH_OK=0; ORCH_TRY=0; HAS_RETRY_FLAG=0
     for ORCH_ATTEMPT in 0 1 2 3; do
       ORCH_TRY=$ORCH_ATTEMPT
       if OUT=$("$ORCA" orchestration "$CMD" "${ARGS[@]}" 2>&1); then ORCH_OK=1; break; fi
@@ -1014,6 +1018,13 @@ $(printf '%s' "$CARD_LINES" | sed 's/^/- /')"
           [ "$ORCH_ATTEMPT" -lt 3 ] || break
           echo "team-orch: ⚠ orchestration agent_unconfigured (lần $((ORCH_ATTEMPT+1)) — retry sau $(((ORCH_ATTEMPT+1)*10))s cho pane agent đăng ký)" >&2
           sleep $(((ORCH_ATTEMPT+1)*10)) ;;
+        *task_not_startable*)
+          for a in ${ARGS[@]+"${ARGS[@]}"}; do [ "$a" = "--retry-of" ] && HAS_RETRY_FLAG=1; done
+          [ "$HAS_RETRY_FLAG" -eq 0 ] || break
+          TID_RETRY=$(printf '%s' "$TASK" | grep -oE 'task_[0-9a-f]{8,}' | head -1)
+          [ -n "$TID_RETRY" ] || break
+          echo "team-orch: ⚠ task $TID_RETRY bị blocked (respawn sau abandon) — retry với --retry-of $TID_RETRY" >&2
+          ARGS+=(--retry-of "$TID_RETRY") ;;
         *) break ;;
       esac
     done
