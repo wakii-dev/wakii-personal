@@ -8,7 +8,8 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { getTeamKv, setTeamKv, withTeamDbVal, type TeamDb } from './lib/team-db.mjs'
 import {
   createBotMentionTickSection,
-  type BotMentionHandoffInput
+  type BotMentionHandoffInput,
+  type BotMentionTickDeps
 } from './bot-mention-tick-section'
 
 type Seat = { seatId: string; botId: string; name: string }
@@ -60,9 +61,10 @@ function botLine(at: number, channel: string, text: string, from: string): strin
 function depsWith(
   seats: Seat[],
   handoff: (input: BotMentionHandoffInput) => Promise<void>,
-  claimed = true
-): { claimed: () => boolean; botSeats: (room: string) => Seat[]; handoff: typeof handoff } {
-  return { claimed: () => claimed, botSeats: () => seats, handoff }
+  claimed = true,
+  extra: Partial<BotMentionTickDeps> = {}
+): BotMentionTickDeps {
+  return { claimed: () => claimed, botSeats: () => seats, handoff, ...extra }
 }
 
 const log = (): void => {}
@@ -317,5 +319,176 @@ describe('Autonomy v2 SLICE 2 — router whitelist sender autonomy (hand-off tic
     )
     await section.maybeTick([botLine(Date.now(), ROOM, 'xong @Scout @Warden rồi', 'Scout')], log)
     expect(calls).toBe(0)
+  })
+})
+
+// ── CAPTAIN-OFFLINE HOLD + ACK 3 nhịp (task_02c095ac1112) ──
+
+function workerLine(at: number, channel: string, text: string, from = 'mason'): string {
+  return JSON.stringify({ at, from, role: 'worker', channel, text })
+}
+
+function systemTexts(room: string): string[] {
+  return withTeamDbVal(
+    (db: TeamDb) =>
+      db
+        .prepare("SELECT payload FROM messages WHERE room = ? AND role = 'system' ORDER BY ts")
+        .all(room)
+        .map((r) => String(JSON.parse(String(r.payload)).text)),
+    [] as string[]
+  )
+}
+
+describe('CAPTAIN-OFFLINE HOLD — tin owner khi captain offline vào hàng chờ, không gọi bot', () => {
+  it('captain offline: owner @bot → 0 handoff + queue kv + tin system chờ', async () => {
+    await seedRooms([{ id: ROOM }])
+    seedSeat(ROOM, 'Scout')
+    const handoffs: BotMentionHandoffInput[] = []
+    let captainOnline = false
+    const section = createBotMentionTickSection(
+      depsWith(
+        [{ seatId: SEAT_ID, botId: BOT_ID, name: 'Scout' }],
+        async (i) => {
+          handoffs.push(i)
+        },
+        true,
+        { captainLive: async () => captainOnline }
+      )
+    )
+    const at = Date.now()
+    await section.maybeTick([ownerLine(at, ROOM, '@Scout dò repo')], log)
+    expect(handoffs).toHaveLength(0)
+    expect(readKv(`team.chat.owner.queue.${ROOM}`)).toEqual([
+      { at, from: 'ceo', text: '@Scout dò repo' }
+    ])
+    expect(systemTexts(ROOM).join('\n')).toContain('chờ captain online')
+    // marker vẫn advance — tin đã hold không route lặp
+    expect(Number(readKv(seenKey(ROOM)))).toBeGreaterThanOrEqual(at)
+  })
+
+  it('captain online lại: tick sau flush tin chờ vào room cho captain + xoá queue', async () => {
+    await seedRooms([{ id: ROOM }])
+    seedSeat(ROOM, 'Scout')
+    withTeamDbVal((db: TeamDb) => {
+      setTeamKv(db, `team.chat.owner.queue.${ROOM}`, [
+        { at: 1, from: 'ceo', text: 'tin chờ A' },
+        { at: 2, from: 'ceo', text: 'tin chờ B' }
+      ])
+      return true
+    }, null)
+    const section = createBotMentionTickSection(
+      depsWith([{ seatId: SEAT_ID, botId: BOT_ID, name: 'Scout' }], async () => {}, true, {
+        captainLive: async () => true
+      })
+    )
+    await section.maybeTick([ownerLine(Date.now(), ROOM, 'không mention')], log)
+    expect(readKv(`team.chat.owner.queue.${ROOM}`)).toEqual([])
+    const texts = systemTexts(ROOM).join('\n')
+    expect(texts).toContain('tin chờ A')
+    expect(texts).toContain('tin chờ B')
+    expect(texts).toContain('cho captain')
+  })
+
+  it('captain online: owner @bot → handoff như cũ (không hold)', async () => {
+    await seedRooms([{ id: ROOM }])
+    seedSeat(ROOM, 'Scout')
+    const handoffs: BotMentionHandoffInput[] = []
+    const section = createBotMentionTickSection(
+      depsWith(
+        [{ seatId: SEAT_ID, botId: BOT_ID, name: 'Scout' }],
+        async (i) => {
+          handoffs.push(i)
+        },
+        true,
+        { captainLive: async () => true }
+      )
+    )
+    await section.maybeTick([ownerLine(Date.now(), ROOM, '@Scout dò repo')], log)
+    expect(handoffs).toHaveLength(1)
+    expect(readKv(`team.chat.owner.queue.${ROOM}`)).toBeNull()
+  })
+
+  it('tin worker @bot khi captain offline → vẫn handoff (route như cũ)', async () => {
+    await seedRooms([{ id: ROOM }])
+    seedSeat(ROOM, 'Scout')
+    const handoffs: BotMentionHandoffInput[] = []
+    const section = createBotMentionTickSection(
+      depsWith(
+        [{ seatId: SEAT_ID, botId: BOT_ID, name: 'Scout' }],
+        async (i) => {
+          handoffs.push(i)
+        },
+        true,
+        { captainLive: async () => false }
+      )
+    )
+    await section.maybeTick([workerLine(Date.now(), ROOM, '@Scout kiểm ticket')], log)
+    expect(handoffs).toHaveLength(1)
+    expect(readKv(`team.chat.owner.queue.${ROOM}`)).toBeNull()
+  })
+})
+
+describe('ACK 3 nhịp — router enforce bot ACK trong 2’', () => {
+  it('bot không nhắn gì quá 2’ sau invoke → system ⚠ chưa ACK + pending xoá', async () => {
+    await seedRooms([{ id: ROOM }])
+    seedSeat(ROOM, 'Scout')
+    const handoffs: BotMentionHandoffInput[] = []
+    let t = Date.now()
+    const section = createBotMentionTickSection(
+      depsWith(
+        [{ seatId: SEAT_ID, botId: BOT_ID, name: 'Scout' }],
+        async (i) => {
+          handoffs.push(i)
+        },
+        true,
+        { now: () => t, lastMessageAt: async () => 0 }
+      )
+    )
+    await section.maybeTick([workerLine(t, ROOM, '@Scout nhiệm vụ kiểm bot')], log)
+    expect(handoffs).toHaveLength(1)
+    expect(readKv(`team.chat.bot.ackPending.${ROOM}`)).toEqual({ Scout: t })
+    t += 3 * 60 * 1000
+    await section.maybeTick([workerLine(t, ROOM, 'tick thường, không mention')], log)
+    expect(systemTexts(ROOM).join('\n')).toContain('⚠ @Scout chưa ACK — kiểm bot')
+    expect(readKv(`team.chat.bot.ackPending.${ROOM}`)).toEqual({})
+  })
+
+  it('bot ACK (tin sender=tên bot sau invoke) → không warn, pending xoá', async () => {
+    await seedRooms([{ id: ROOM }])
+    seedSeat(ROOM, 'Scout')
+    let t = Date.now()
+    const ackTimes: { room: string; sender: string; since: number }[] = []
+    const section = createBotMentionTickSection(
+      depsWith([{ seatId: SEAT_ID, botId: BOT_ID, name: 'Scout' }], async () => {}, true, {
+        now: () => t,
+        lastMessageAt: (room, sender, since) => {
+          ackTimes.push({ room, sender, since })
+          return since + 1 // bot nhắn ngay sau invoke
+        }
+      })
+    )
+    await section.maybeTick([workerLine(t, ROOM, '@Scout nhiệm vụ')], log)
+    t += 3 * 60 * 1000
+    await section.maybeTick([workerLine(t, ROOM, 'tick thường')], log)
+    expect(systemTexts(ROOM).join('\n')).not.toContain('chưa ACK')
+    expect(readKv(`team.chat.bot.ackPending.${ROOM}`)).toEqual({})
+    expect(ackTimes[0]).toMatchObject({ room: ROOM, sender: 'Scout' })
+  })
+
+  it('chưa đủ 2’ sau invoke → chưa warn, pending giữ nguyên', async () => {
+    await seedRooms([{ id: ROOM }])
+    seedSeat(ROOM, 'Scout')
+    let t = Date.now()
+    const section = createBotMentionTickSection(
+      depsWith([{ seatId: SEAT_ID, botId: BOT_ID, name: 'Scout' }], async () => {}, true, {
+        now: () => t,
+        lastMessageAt: async () => 0
+      })
+    )
+    await section.maybeTick([workerLine(t, ROOM, '@Scout nhiệm vụ')], log)
+    t += 60 * 1000
+    await section.maybeTick([workerLine(t, ROOM, 'tick thường')], log)
+    expect(systemTexts(ROOM).join('\n')).not.toContain('chưa ACK')
+    expect(readKv(`team.chat.bot.ackPending.${ROOM}`)).toEqual({ Scout: t - 60 * 1000 })
   })
 })

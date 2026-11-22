@@ -7,9 +7,17 @@
 // instance thứ 2 route trùng; mất captain row → xoá claim (HOI-58 parity).
 import { createNonSecureContextUuid } from '../../shared/identifiers/non-secure-context-uuid'
 import { botGroupMentions } from '../../shared/bots/bot-group-mentions'
-import { getTeamKv, withTeamDbVal } from './lib/team-db.mjs'
+import { getTeamKv, setTeamKv, withTeamDbVal } from './lib/team-db.mjs'
 import { AUTONOMY_SENDER } from './lib/autonomy-handoff.mjs'
 import type { TeamDb } from './team-chat-worker-autonomy-shared'
+import {
+  BOT_ACK_PENDING_PREFIX,
+  BOT_ACK_WINDOW_MS,
+  postSystem,
+  readOwnerQueue,
+  recordAckPending,
+  writeOwnerQueue
+} from './bot-mention-hold-ack'
 
 export const BOT_SEEN_KEY_PREFIX = 'team.chat.bot.seenAt.'
 export const BOT_CLAIM_KEY_PREFIX = 'team.chat.bot.claim.'
@@ -61,6 +69,12 @@ export type BotMentionTickDeps = {
   botSeats: (room: string) => BotMentionSeat[]
   namesIndexSize?: () => number
   handoff: (input: BotMentionHandoffInput) => Promise<void>
+  /** Captain pane sống của room — thiếu dep = coi captain luôn online (test cũ giữ nguyên). */
+  captainLive?: (room: string) => Promise<boolean>
+  /** Tin mới nhất của sender trong room sau mốc; thiếu dep = coi đã ACK. */
+  lastMessageAt?: (room: string, sender: string, since: number) => number | Promise<number>
+  /** Đồng hồ bơm test — mặc định Date.now. */
+  now?: () => number
 }
 
 type TailLine = { at: number; from: string; role: string; channel: string; text: string }
@@ -160,6 +174,9 @@ function parseLine(line: string): TailLine | null {
 export function createBotMentionTickSection(deps: BotMentionTickDeps): {
   maybeTick: (lines: string[], log: (message: string) => void) => Promise<void>
 } {
+  const captainLive = deps.captainLive ?? (async () => true)
+  const lastMessageAt = deps.lastMessageAt ?? (() => Number.POSITIVE_INFINITY)
+  const now = deps.now ?? (() => Date.now())
   const maybeTick = async (lines: string[], log: (message: string) => void): Promise<void> => {
     const parsed = lines
       .map(parseLine)
@@ -175,6 +192,17 @@ export function createBotMentionTickSection(deps: BotMentionTickDeps): {
       if (!claimRoom(room)) {
         log(`[bot-mention] claim ${room} giữ bởi instance khác — bỏ qua`)
         continue // 0 handoff, 0 advance marker
+      }
+      // CAPTAIN-OFFLINE HOLD — captain quay lại online → chuyển tin chờ vào
+      // room cho captain rồi xoá hàng chờ. Captain vẫn offline → giữ nguyên.
+      const queued = readOwnerQueue(room)
+      if (queued.length > 0 && (await captainLive(room))) {
+        for (const q of queued) {
+          postSystem(room, `📥 [tin chờ khi captain offline] ${q.from}: ${q.text}`)
+        }
+        postSystem(room, `📥 Đã chuyển ${queued.length} tin chờ vào room cho captain.`)
+        writeOwnerQueue(room, [])
+        log(`[bot-mention] flush ${queued.length} tin chờ owner của #${room} cho captain`)
       }
       const seats = deps.botSeats(room)
       // Debug log seats (chỉ log, không đổi logic): thấy seats rỗng hay có khi tick có mention candidate.
@@ -230,6 +258,20 @@ export function createBotMentionTickSection(deps: BotMentionTickDeps): {
               log(
                 `[bot-mention-debug] emit handoff seat=${seat.name} room=${room} from=${line.from}`
               )
+              // CAPTAIN-OFFLINE HOLD — tin OWNER khi captain offline KHÔNG gọi
+              // bot thay (sự cố 16:41 22/11): vào hàng chờ + tin system; captain
+              // online sẽ flush. Tin worker/bot (role khác) route như cũ.
+              if (line.role === 'owner' && !(await captainLive(room))) {
+                const queue = readOwnerQueue(room)
+                queue.push({ at: line.at, from: line.from, text: line.text })
+                writeOwnerQueue(room, queue)
+                postSystem(
+                  room,
+                  `📨 tin Wakii đang chờ captain online — chưa gọi @${seat.name} thay captain.`
+                )
+                log(`[bot-mention] hold tin owner #${room} — captain offline, không gọi bot`)
+                continue
+              }
               await deps
                 .handoff({
                   room,
@@ -239,6 +281,10 @@ export function createBotMentionTickSection(deps: BotMentionTickDeps): {
                   from: line.from,
                   text: line.text,
                   messageId: `${room}:${line.at}:${line.from}`
+                })
+                .then(() => {
+                  // ACK 3 nhịp — ghi mốc invoke để tick sau enforce bot ACK.
+                  recordAckPending(room, seat.name, now())
                 })
                 .catch((error: unknown) => {
                   log(
@@ -251,6 +297,34 @@ export function createBotMentionTickSection(deps: BotMentionTickDeps): {
       }
       if (maxAt > seenAt) {
         advanceSeenAt(room, maxAt)
+      }
+      // ACK 3 nhịp — enforce router: pending quá BOT_ACK_WINDOW_MS mà không có
+      // tin sender=tên bot sau mốc invoke → post system ⚠; có ACK hoặc chưa
+      // đủ hạn → giữ/xoá pending tương ứng.
+      const ackKey = `${BOT_ACK_PENDING_PREFIX}${room}`
+      const pending = withTeamDbVal(
+        (db: TeamDb) => getTeamKv(db, ackKey),
+        null as unknown
+      ) as Record<string, number> | null
+      if (pending && typeof pending === 'object') {
+        const tickNow = now()
+        const remain: Record<string, number> = {}
+        for (const [botName, invokedAt] of Object.entries(pending)) {
+          if (tickNow - invokedAt < BOT_ACK_WINDOW_MS) {
+            remain[botName] = invokedAt
+            continue
+          }
+          const last = await lastMessageAt(room, botName, invokedAt)
+          if (last > invokedAt) {
+            continue // bot đã ACK trong cửa sổ
+          }
+          postSystem(room, `⚠ @${botName} chưa ACK — kiểm bot`)
+          log(`[bot-mention] ${botName} #${room} không ACK trong 2'`)
+        }
+        withTeamDbVal((db: TeamDb) => {
+          setTeamKv(db, ackKey, remain)
+          return true
+        }, false)
       }
     }
   }
