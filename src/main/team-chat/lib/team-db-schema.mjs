@@ -233,5 +233,29 @@ CREATE TABLE IF NOT EXISTS gates (
 );
 CREATE INDEX IF NOT EXISTS idx_gates_worktree ON gates(worktree, created_at);
 `
+  },
+  {
+    // v13 (HOI-76): TIMELINE ticket — trigger chốt mọi đổi status của tickets
+    // vào events (kind='ticket.timeline') bất kể writer nào (cron/watchdog/bin/
+    // bot) — hết query SQL tay khi hỏi "ticket X đến đâu". WHEN chặn no-op
+    // (status mới = cũ). json_object: JSON1 có sẵn trong sqlite bundle.
+    // Giữ đồng bộ 1:1 với migration v13 của plugin (lib/team-db.mjs).
+    version: 13,
+    sql: `
+CREATE TRIGGER IF NOT EXISTS trg_tickets_status_timeline
+AFTER UPDATE OF status ON tickets
+WHEN COALESCE(OLD.status, '') <> COALESCE(NEW.status, '')
+BEGIN
+  INSERT INTO events (kind, room, pane, payload, ts)
+  VALUES (
+    'ticket.timeline',
+    NEW.room,
+    NEW.dispatch_id,
+    json_object('ticket', NEW.identifier, 'stage', COALESCE(NEW.status, ''), 'from', COALESCE(OLD.status, '')),
+    CAST(strftime('%s', 'now') AS INTEGER) * 1000
+  );
+END;
+CREATE INDEX IF NOT EXISTS idx_events_kind_ts ON events(kind, ts);
+`
   }
 ]
