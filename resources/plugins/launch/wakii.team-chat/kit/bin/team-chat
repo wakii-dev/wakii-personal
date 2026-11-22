@@ -210,7 +210,9 @@ db = sqlite3.connect(db_path, timeout=5)
 db.execute("PRAGMA busy_timeout=5000")
 db.execute("PRAGMA foreign_keys=ON")
 db.execute("INSERT OR IGNORE INTO rooms (id, status, created_at) VALUES (?, 'open', ?)", (channel[:32], at))
-if re.search(r'(?:^|\s)(NO_REPLY|KHÔNG_TRẢ_LỜI)\s*$', text):
+# kit-comm (22/11 fix): chứa marker ở ĐÂU cũng no_reply — ends-with cũ trượt
+# tin có đuôi provenance "(từ #orca · chờ @…)" gắn sau marker.
+if re.search(r'(NO_REPLY|KHÔNG_TRẢ_LỜI)', text):
     eid = hashlib.sha1(f"no_reply|{channel}|{frm}|{text}".encode()).hexdigest()[:12]
     payload = json.dumps({"v": 1, "id": eid, "at": at, "kind": "no_reply", "room": channel,
                           "actor": frm, "data": {"text": text[:400]}}, ensure_ascii=False)
