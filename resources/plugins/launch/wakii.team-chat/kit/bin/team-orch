@@ -1039,6 +1039,9 @@ $(printf '%s' "$CARD_LINES" | sed 's/^/- /')"
           # HOI-79: phân biệt 2 loại blocked — (a) abandon/failed (unmetDependencies
           # rỗng) → retry-of hợp lệ; (b) chờ deps DAG (unmetDependencies có id) →
           # KHÔNG được override gating, break ngay để caller fanout chờ đúng lúc.
+          # Ngữ pháp retry học từ run thật 22/11: --retry-of phải là LATEST
+          # settled DISPATCH id (ctx_...) — lấy qua `dispatch-show --task`; và
+          # khi orchestration tự tạo terminal phải kèm --agent.
           if printf '%s' "$OUT" | grep -q '"unmetDependencies":\[[^]]'; then
             echo "team-orch: task còn chờ deps DAG — không spawn sớm (không retry-of)" >&2
             break
@@ -1047,8 +1050,22 @@ $(printf '%s' "$CARD_LINES" | sed 's/^/- /')"
           [ "$HAS_RETRY_FLAG" -eq 0 ] || break
           TID_RETRY=$(printf '%s' "$TASK" | grep -oE 'task_[0-9a-f]{8,}' | head -1)
           [ -n "$TID_RETRY" ] || break
-          echo "team-orch: ⚠ task $TID_RETRY bị blocked (respawn sau abandon) — retry với --retry-of $TID_RETRY" >&2
-          ARGS+=(--retry-of "$TID_RETRY") ;;
+          CTX_RETRY=$(printf '%s' "$OUT" | grep -oE 'ctx_[0-9a-f]{8,}' | head -1)
+          if [ -z "$CTX_RETRY" ]; then
+            DS_OUT=$("$ORCA" orchestration dispatch-show --task "$TID_RETRY" --json 2>/dev/null)
+            CTX_RETRY=$(printf '%s' "$DS_OUT" | python3 -c "
+import json,sys
+try:
+    d=json.load(sys.stdin); r=d.get('result',{}); disp=r.get('dispatch') or r
+    print(disp.get('id',''))
+except Exception: pass")
+          fi
+          [ -n "$CTX_RETRY" ] || { echo "team-orch: không tìm thấy dispatch id để retry task $TID_RETRY" >&2; break; }
+          echo "team-orch: ⚠ task $TID_RETRY blocked sau abandon — retry với --retry-of $CTX_RETRY" >&2
+          ARGS+=(--retry-of "$CTX_RETRY")
+          HAS_T2=0; for a in ${ARGS[@]+"${ARGS[@]}"}; do [ "$a" = "--terminal" ] && HAS_T2=1; done
+          [ "$HAS_T2" -eq 0 ] && ARGS+=(--agent "$AGENT_FINAL") ;;
+
         *) break ;;
       esac
     done

@@ -1253,5 +1253,5 @@
       "description": "worker ghi 1 bài học vào bot memory cùng tên (worker memory 2 chiều S2) — append memory/<topic>.md atomic O_APPEND ≤PIPE_BUF kèm provenance '· from: worker <name> <date>', dedupe trùng, redact pattern story-guard-secrets, cap 5 dòng/worker/topic/ngày; --remind = lời nhắc SessionEnd (hook không tự ghi); bot thiếu → exit lỗi không tạo folder ma; report [--json] = đo hiệu quả write-back worker memory (HOI-75)"
     }
   ],
-  "kitHash": "7405b0b232102351"
+  "kitHash": "c1c96a1ce0efd92b"
 }
