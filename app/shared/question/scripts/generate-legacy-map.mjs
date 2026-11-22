@@ -38,7 +38,14 @@ const QUESTION_TYPE_ENUMS = new Set([
   'MathQuestionTypeEnum',
 ]);
 
-const ANSWER_TYPE_ENUMS = new Set(['K10QuestionTypeToK10AnswerType']);
+const ANSWER_TYPE_ENUMS = new Set([
+  'K10QuestionTypeToK10AnswerType',
+  'K10AnswerTypeEnum', // supplemental HOI-87 — enum answer-model gốc k10
+  'MathAnswerTypeEnum', // supplemental HOI-87 — enum answer-model hsa math
+]);
+
+// HOI-87 — enum state đáp án (kind answer-state, không mang answer semantics)
+const AUX_SUPPLEMENTAL = { K10AnswerStateEnum: 'answer-state' };
 
 // member (đã strip hậu tố _V2) → [semantic, variant?, note?]
 const MEMBER_SEMANTIC = {
@@ -181,19 +188,30 @@ const FAMILY_MEMBER_SEMANTIC = {
 // K10 answer model (K10QuestionTypeToK10AnswerType) — value → semantic.
 const ANSWER_VALUE_SEMANTIC = {
   PICK_OPTION: ['single-choice'],
+  MULTIPLE_OPTION: ['multi-choice'],
   CORRECT_INCORRECT: ['three-way'],
   TRUE_FALSE_NOT_GIVEN: ['three-way'],
   FILL_ANSWER: ['text-blank'],
+  FILL_BLANK: ['text-blank'],
+  MATCHING_OPTION: ['select-per-statement'],
+  MATCHING_BLANK: ['select-into-blank'],
+  FIND_ERROR: ['text-blank', 'find-error'],
   FIND_ERROR_FIXED: ['text-blank', 'find-error-fix'],
   FREE_TEXT: ['text-blank', 'essay'],
+  SINGLE: ['single-choice', undefined, 'hsa math — 1 đáp án (HOI-87)'],
+  MULTIPLE: ['multi-choice', undefined, 'hsa math — nhiều đáp án (HOI-87)'],
 };
+
+// HOI-87 — supplemental scan: 3 enum K10/hsa thiếu trong inventory (S0.5 chụp
+// trước khi chốt answer-model). Đọc thẳng constants doltech, deterministic.
+const SUPPLEMENTAL_DOLTECH_ENUMS = ['K10AnswerTypeEnum', 'MathAnswerTypeEnum', 'K10AnswerStateEnum'];
 
 function classify(key, value) {
   const dot = key.indexOf('.');
   const enumName = key.slice(0, dot);
   const member = key.slice(dot + 1);
 
-  const aux = AUX_KIND_BY_ENUM[enumName];
+  const aux = AUX_KIND_BY_ENUM[enumName] ?? AUX_SUPPLEMENTAL[enumName];
   if (aux) return { kind: aux, semantic: null };
 
   if (ANSWER_TYPE_ENUMS.has(enumName)) {
@@ -243,6 +261,45 @@ if (rows.length !== INVENTORY.totalTypes) {
   throw new Error(`coverage ${rows.length} ≠ inventory.totalTypes ${INVENTORY.totalTypes}`);
 }
 
+// HOI-87 — supplemental: quét constants doltech cho 3 enum thiếu trong
+// inventory (K10AnswerTypeEnum · MathAnswerTypeEnum · K10AnswerStateEnum).
+// argv[2] = path doltech (vd ../doltech). Đầu ra deterministic theo tên member.
+const dolRoot = process.argv[2];
+if (dolRoot) {
+  const { readdirSync, statSync: st } = await import('node:fs');
+  const seen = new Set(rows.map((r) => r.value));
+  const libDirs = ['k10', 'g12', 'hsa'].map((d) => join(dolRoot, 'libs/modules/src/lib', d));
+  const files = [];
+  const walk = (d) => {
+    for (const f of readdirSync(d)) {
+      const p = join(d, f);
+      st(p).isDirectory() ? walk(p) : p.endsWith('.ts') && files.push(p);
+    }
+  };
+  libDirs.forEach((l) => { try { walk(l) } catch {} });
+  const scanEnum = (name) => {
+    for (const f of files) {
+      const s = readFileSync(f, 'utf8');
+      const m = new RegExp(`export const ${name} = \\{([^}]*)\\}`).exec(s);
+      if (m) return [...m[1].matchAll(/'([A-Z][A-Z0-9_]+)'/g)].map((x) => x[1]);
+    }
+    return [];
+  };
+  const FAMILY_OF = { K10AnswerTypeEnum: 'k10', MathAnswerTypeEnum: 'hsa', K10AnswerStateEnum: 'k10' };
+  for (const enumName of SUPPLEMENTAL_DOLTECH_ENUMS) {
+    for (const member of scanEnum(enumName)) {
+      if (seen.has(member)) continue;
+      seen.add(member);
+      const key = `${enumName}.${member}`;
+      const c = classify(key, member);
+      rows.push({
+        key, family: FAMILY_OF[enumName], kind: c.kind, semantic: c.semantic,
+        value: member, variant: c.variant ?? null, note: c.note ?? `supplemental HOI-87 — ${enumName}`,
+      });
+    }
+  }
+}
+
 const lit = (s) => JSON.stringify(s);
 const entry = (r) => {
   const parts = [
@@ -290,7 +347,8 @@ export type LegacyEntryKind =
   | 'skill-display' // READING/LISTENING/… (exercise-v2)
   | 'skill-default' // default skill by type
   | 'style-var' // CSS variable
-  | 'section-map'; // section → question-type mapping
+  | 'section-map' // section → question-type mapping
+  | 'answer-state'; // state machine đáp án (K10AnswerStateEnum — HOI-87)
 
 export interface LegacyMapEntry {
   /** Full key "EnumName.MEMBER" — khớp 1:1 với inventory (có thể共享 giữa families). */
