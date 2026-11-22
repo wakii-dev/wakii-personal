@@ -30,6 +30,11 @@ PY
 )
 [ -n "$DB" ] || DB="$HOME/.local/share/orca/team-chat/team-chat.db"
 
+# HOI-72: room id chuẩn không '#' — caller truyền --channel '#orca' tạo room ma
+# '#orca' tách room thật 'orca' (DONE rơi nhầm room ×3 ngày 22-23/11). Bóc '#'
+# ĐẦU id ở mọi chỗ bắt --channel dưới đây; id giữa chừng ('a#b') giữ nguyên.
+norm_room() { printf '%s' "${1:-}" | sed -E 's/^#+//'; }
+
 # Tên đã đăng ký của pane này (P0-2); rỗng = pane chưa đăng ký (terminal tự do).
 # HOI-58 follow-up — resolve registration theo PANE (không theo "name mới nhất"):
 # 2 captain 2 room → fence phải dùng room của PANE env, không room pane khác.
@@ -80,7 +85,7 @@ REGISTERED_NAME() { REGISTERED_ENTRY | sed -n '1p'; }
 meta_note() { # field value [--channel c ...passthrough]
   FIELD_="$1" VALUE_="$2"; shift 2; CHANNEL_=""
   while [ $# -gt 0 ]; do case "$1" in
-    --channel) CHANNEL_="$2"; break ;; *) shift ;;
+    --channel) CHANNEL_=$(norm_room "$2"); break ;; *) shift ;;
   esac; done
   python3 - "$DB" "$FIELD_" "$VALUE_" "$CHANNEL_" <<'PY' 2>/dev/null || true
 import json, sqlite3, sys
@@ -88,7 +93,7 @@ db_path, field, value, channel = sys.argv[1:5]
 try: db = sqlite3.connect(db_path, timeout=5)
 except Exception: sys.exit(0)
 if not channel:
-    opens = db.execute("SELECT id FROM rooms WHERE status = 'open' ORDER BY created_at DESC LIMIT 1").fetchall()
+    opens = db.execute("SELECT id FROM rooms WHERE status = 'open' AND id NOT LIKE '#%' ORDER BY created_at DESC LIMIT 1").fetchall()
     channel = opens[0][0] if opens else ""
 try: meta = json.loads(db.execute("SELECT meta FROM rooms WHERE id = ?", (channel,)).fetchone()[0] or '{}')
 except Exception: sys.exit(0)
@@ -103,7 +108,7 @@ send_msg() {
   while [ $# -gt 1 ]; do case "$1" in
     --from) from="$2"; from_set=1; shift 2 ;;
     --role) role="$2"; role_set=1; shift 2 ;;
-    --channel) channel="$2"; shift 2 ;;
+    --channel) channel=$(norm_room "$2"); shift 2 ;;
     *) shift ;;
   esac; done
   # Mặc định linh hoạt (không block): thiếu --channel → room open mới nhất;
@@ -113,7 +118,7 @@ send_msg() {
 import sqlite3, sys
 try:
     db = sqlite3.connect(sys.argv[1], timeout=5)
-    opens = db.execute("SELECT id FROM rooms WHERE status = 'open' ORDER BY created_at DESC LIMIT 1").fetchall()
+    opens = db.execute("SELECT id FROM rooms WHERE status = 'open' AND id NOT LIKE '#%' ORDER BY created_at DESC LIMIT 1").fetchall()
     print(opens[0][0] if opens else "general")
 except Exception: print("general")
 PY
@@ -230,7 +235,7 @@ read_msgs() {
   local n=20 channel=""
   while [ $# -gt 0 ]; do case "$1" in
     --last|-n) n="$2"; shift 2 ;;
-    --channel) channel="$2"; shift 2 ;;
+    --channel) channel=$(norm_room "$2"); shift 2 ;;
     *) shift ;;
   esac; done
   python3 - "$DB" "$n" "$channel" <<'PY'
@@ -297,7 +302,7 @@ wait_msgs() {
     --pattern) pattern="$2"; shift 2 ;;
     --from)    from="$2"; shift 2 ;;
     --timeout) timeout="$2"; shift 2 ;;
-    --channel) channel="$2"; shift 2 ;;
+    --channel) channel=$(norm_room "$2"); shift 2 ;;
     *) echo "usage: team-chat wait --from <tên> --pattern <regex> --timeout <giây> [--channel <room>]" >&2; exit 2 ;;
   esac; done
   [ -n "$pattern" ] || { echo "usage: team-chat wait --from <tên> --pattern <regex> --timeout <giây> [--channel <room>]" >&2; exit 2; }
@@ -342,7 +347,7 @@ PY
 open_items() {
   local channel=""
   while [ $# -gt 0 ]; do case "$1" in
-    --channel) channel="$2"; shift 2 ;;
+    --channel) channel=$(norm_room "$2"); shift 2 ;;
     *) shift ;;
   esac; done
   python3 - "$DB" "${ORCA_BIN:-orca}" "$channel" <<'PY'
@@ -497,7 +502,7 @@ case "$CMD" in
          # CREATE IF NOT EXISTS cho máy DB chưa qua plugin init.
          PG_CHANNEL=""
          _i=0; while [ $_i -lt ${#TPL_PASS[@]} ]; do
-           [ "${TPL_PASS[$_i]}" = "--channel" ] && PG_CHANNEL="${TPL_PASS[(( _i + 1 ))]}"
+           [ "${TPL_PASS[$_i]}" = "--channel" ] && PG_CHANNEL=$(norm_room "${TPL_PASS[(( _i + 1 ))]}")
            _i=$(( _i + 1 )); done
          GID=$(python3 - "$DB" "$TEXT" "$PG_CHANNEL" <<'PY'
 import json, os, sqlite3, sys, time
@@ -506,7 +511,7 @@ at = int(time.time() * 1000)
 db = sqlite3.connect(db_path, timeout=5)
 db.execute("PRAGMA busy_timeout=5000")
 if not channel:
-    opens = db.execute("SELECT id FROM rooms WHERE status = 'open' ORDER BY created_at DESC LIMIT 1").fetchall()
+    opens = db.execute("SELECT id FROM rooms WHERE status = 'open' AND id NOT LIKE '#%' ORDER BY created_at DESC LIMIT 1").fetchall()
     channel = opens[0][0] if opens else "general"
 db.execute("""CREATE TABLE IF NOT EXISTS gates (
   id         TEXT PRIMARY KEY,
@@ -827,7 +832,7 @@ PY
            ARCHIVED_T=0; CH_T=""
            while [ $# -gt 0 ]; do case "$1" in
              --archived) ARCHIVED_T=1; shift ;;
-             --channel) CH_T="$2"; shift 2 ;;
+             --channel) CH_T=$(norm_room "$2"); shift 2 ;;
              *) shift ;;
            esac; done
            python3 - "$DB" "$ARCHIVED_T" "$CH_T" <<'PYT'
