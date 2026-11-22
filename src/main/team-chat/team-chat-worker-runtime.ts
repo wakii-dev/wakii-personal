@@ -4,19 +4,14 @@
 // resolveRoomWorktree), autonomy-sets persist + wake. Split from
 // team-chat-worker-autonomy.ts (max-lines) — move only, no behavior change.
 import { execFile as execFileCb } from 'node:child_process'
-import {
-  withTeamDb,
-  withTeamDbVal,
-  loadRoomsDb,
-  loadWorkersDb,
-  listActiveTickets
-} from './lib/team-db.mjs'
+import { withTeamDb, withTeamDbVal, loadRoomsDb, loadWorkersDb } from './lib/team-db.mjs'
 import { appendLine } from './lib/bus.mjs'
 import { orcaBin, orcaCliEnv } from './lib/orca-cli-bin.mjs'
 import { readBuiltinAutonomySettings } from './builtin-autonomy-settings'
 import { loadAutonomySets, saveAutonomySets, freshWakeRooms } from './lib/autonomy-persist.mjs'
 import { createWake } from './lib/wake.mjs'
-import { maybePostSessionReport, buildSessionReport } from './lib/session-report.mjs'
+import { createLivePanes } from './team-chat-worker-live-panes'
+import { createCaptainWakeReport } from './team-chat-worker-session-report'
 import type {
   AutonomyCliRun,
   AutonomyWorkerDeps,
@@ -130,28 +125,8 @@ export function createWorkerRuntime(deps: AutonomyWorkerDeps) {
     })
 
   // ── registry seams (registry.mjs livePanes/captainEntries/resolveRoomWorktree, publishing stripped) ──
-  let aliveCache: { at: number; panes: Set<string> } = { at: 0, panes: new Set() }
-  const livePanes = async (): Promise<Set<string>> => {
-    if (Date.now() - aliveCache.at < 20000) {
-      return aliveCache.panes
-    }
-    let panes = new Set<string>()
-    try {
-      const out = await cliRun(['terminal', 'list', '--json'])
-      if (out) {
-        for (const t of JSON.parse(out).result.terminals) {
-          panes.add(t.handle)
-        }
-      }
-    } catch {
-      /* list fail → rỗng để wake */
-    }
-    aliveCache = { at: Date.now(), panes }
-    return panes
-  }
-  const invalidateAliveCache = () => {
-    aliveCache = { at: 0, panes: new Set() }
-  }
+  // livePanes tách module riêng (max-lines + HOI-79 fix list-fail cache rỗng)
+  const { livePanes, invalidateAliveCache } = createLivePanes({ cliRun, log })
   const captainEntries = async () => {
     try {
       let reg: Record<string, TeamDbRow> = {}
@@ -242,6 +217,7 @@ export function createWorkerRuntime(deps: AutonomyWorkerDeps) {
   }
 
   // ── wake (plugin main.mjs:267-311) ──
+  const captainWakeReport = createCaptainWakeReport({ log })
   const { wakeCaptainFor, wakingRooms } = createWake(orcaShim, {
     resolveRoomWorktree,
     invalidateAliveCache,
@@ -256,48 +232,7 @@ export function createWorkerRuntime(deps: AutonomyWorkerDeps) {
       appendLine({ from: 'system', role: 'system', channel: room, text }).catch(() => {}),
     seedWakingRooms: freshWakeRooms(autonomySetsSeed.wakingRooms),
     onWakeChange: () => persistAutonomySets(),
-    onCaptainWake: (room: string) =>
-      maybePostSessionReport({
-        room,
-        buildReport: () => {
-          let active: TeamDbRow[] = []
-          let lastDone: { identifier: string; title: string } | null = null
-          withTeamDb((db: TeamDb) => {
-            active = listActiveTickets(db, room)
-            const row = db
-              .prepare(
-                "SELECT * FROM tickets WHERE room = ? AND archived_at = 0 AND status = 'done' ORDER BY updated_at DESC LIMIT 1"
-              )
-              .get(room)
-            if (row) {
-              lastDone = { identifier: row.identifier as string, title: row.title as string }
-            }
-          })
-          return buildSessionReport({ active, lastDone, room })
-        },
-        getReportAt: (r: string) =>
-          withTeamDbVal((db: TeamDb) => {
-            const row = db
-              .prepare('SELECT value FROM kv WHERE key = ?')
-              .get(`team.chat.session_report.${r}`)
-            if (!row) {
-              return 0
-            }
-            const n = Number(JSON.parse(String(row.value)))
-            return Number.isFinite(n) ? n : 0
-          }, 0),
-        setReportAt: (r: string, at: number) =>
-          withTeamDb((db: TeamDb) => {
-            db.prepare('INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (?, ?, ?)').run(
-              `team.chat.session_report.${r}`,
-              JSON.stringify(at),
-              Date.now()
-            )
-          }),
-        announce: (r: string, text: string) =>
-          appendLine({ from: 'system', role: 'system', channel: r, text }),
-        log: (m: string) => log(`[session-report] ${m}`)
-      })
+    onCaptainWake: captainWakeReport
   })
   return {
     log,

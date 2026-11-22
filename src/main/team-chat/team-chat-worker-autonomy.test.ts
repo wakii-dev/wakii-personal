@@ -400,6 +400,51 @@ describe('captainCmd adopt/release — builtin consume (plugin parity)', () => {
     expect(cleared === null || cleared === undefined).toBe(true)
   })
 
+  it('list fail 1 lần không cache set rỗng — adopt lại trong 20s vẫn thành công', async () => {
+    await seedRoom('orca', '/tmp/wt-live')
+    let calls = 0
+    const { worker: w, bridge: b } = await makeWorker(
+      {},
+      {
+        cliRun: async (args: string[]) => {
+          if (args[0] !== 'terminal') {
+            return ''
+          }
+          calls++
+          // lần 1 CLI fail (out rỗng như cliRun default nuốt lỗi), lần 2 list thật
+          return calls === 1 ? '' : termList(['term_live7'])
+        }
+      }
+    )
+    // lượt 1: list fail → tin ⚠, không row
+    await b.set('team.chat.captainCmd', {
+      at: 2004,
+      action: 'adopt',
+      room: 'orca',
+      pane: 'term_live7'
+    })
+    await w.consumeWakeSlot()
+    // lượt 2 trong 20s: bản cũ cache set rỗng → vẫn từ chối sai lý do
+    // bản mới: fail không cache → call list lại → row + ACK đầy đủ
+    await b.set('team.chat.captainCmd', {
+      at: 2005,
+      action: 'adopt',
+      room: 'orca',
+      pane: 'term_live7'
+    })
+    await w.consumeWakeSlot()
+    expect(calls).toBeGreaterThanOrEqual(2)
+    const rows = await dbAll(
+      "SELECT pane FROM workers WHERE name = 'captain' AND room = 'orca' AND ended_at IS NULL"
+    )
+    expect(rows).toHaveLength(1)
+    expect(rows[0].pane).toBe('term_live7')
+    const ack = await dbAll(
+      "SELECT payload FROM messages WHERE room = 'orca' AND payload LIKE '%Captain mới%'"
+    )
+    expect(ack.length).toBeGreaterThan(0)
+  })
+
   it('runTick tổng: room có settings enabled → poll/cron/watchdog/respawn đều được gọi 1 vòng, lỗi 1 room không giết room khác', async () => {
     await seedRoom('orca')
     await seedRoom('beta')
