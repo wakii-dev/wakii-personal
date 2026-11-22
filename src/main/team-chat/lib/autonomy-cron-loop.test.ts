@@ -346,4 +346,42 @@ describe('Autonomy v2 SLICE 3 — readBlockedBy nạp tại cronTick', () => {
     await h.loop.cronTick('wakii')
     expect(h.reads).toHaveLength(0)
   })
+
+  it('readBlockedBy ném lỗi → cronTick KHÔNG chết, DAG rỗng lần này (22/11 stall)', async () => {
+    const decided: string[] = []
+    let t = T0
+    const loop = createAutonomyCronLoop({
+      decideTick: (args: unknown) => {
+        decided.push(JSON.stringify((args as { blockedBy?: unknown }).blockedBy))
+        return {
+          action: 'spawn',
+          ticket: { id: 'tick-1', status: 'queued', attempts: 0, created_at: 1 },
+          emptyCount: 0
+        }
+      },
+      readSettings: async () => ({ enabled: true, taskSource: { projectId: 'proj' } }),
+      readTickets: async () => [
+        { id: 'tick-1', identifier: 'HOI-76', status: 'queued', attempts: 0, created_at: 1 }
+      ],
+      readBlockedBy: async () => {
+        throw new Error('linear graphql nổ')
+      },
+      getEmpty: async () => 0,
+      setEmpty: async () => {},
+      claimSpawn: async () => true,
+      readInFlight: async () => null,
+      markInFlight: async () => {},
+      runCaptain: async () => {},
+      markBlocked: async () => {},
+      postRoom: async () => {},
+      now: () => (t += 5000)
+    })
+    // 2 tick liên tiếp (cách nhau > 7' hết throttle): reader nổ cả 2 lần —
+    // loop phải sống, decideTick vẫn chạy DAG rỗng
+    await loop.cronTick('wakii')
+    t += 8 * 60_000
+    await loop.cronTick('wakii')
+    expect(decided).toHaveLength(2)
+    expect(decided.every((d) => d === '{}')).toBe(true)
+  })
 })

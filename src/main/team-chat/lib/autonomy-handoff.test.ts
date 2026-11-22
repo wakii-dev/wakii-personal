@@ -27,6 +27,11 @@ describe('autonomyHandoffText', () => {
     expect(text).toContain('id=tick-123')
     expect(text).toContain('#orca')
   })
+  it('HOI-77: mang chỉ dẫn milestone giữa turn với tên bot (hết hộp đen 20 phút)', () => {
+    const text = autonomyHandoffText(TICKET, 'Scout', 'orca')
+    expect(text).toContain('🔧 Scout:')
+    expect(text).toContain('đang <việc>')
+  })
 })
 
 describe('autonomyRunMode', () => {
