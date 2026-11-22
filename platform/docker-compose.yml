@@ -487,6 +487,32 @@ services:
       retries: 12
       start_period: 20s # migrate-at-boot + boot-seed corpus (pattern exams-svc)
 
+  # ticket HOI-99 (2026-11-22) — LMS core: course/class/assignment/memories,
+  # port 1:1 domain doltech (apps/lms-course-management + libs/domains).
+  # Dual-mode như content-svc: DATABASE_URL có → postgres schema `lms` (migrate
+  # lúc boot); KHÔNG Kafka/outbox ở khung khởi điểm (SF-3 là story sau).
+  # Nếu pgdata volume CŨ chưa có role lms_svc/schema lms → chạy tay init script
+  # trong container postgres (pattern 02-content-svc.sh) hoặc down -v.
+  lms-svc:
+    build: ../services/lms-svc
+    environment:
+      PORT: 3006 # container port FIXED (conventions/05)
+      JWT_SECRET: ${JWT_SECRET:?set in .env}
+      DATABASE_URL: postgres://lms_svc:${LMS_SVC_DB_PASSWORD:?set in .env}@postgres:5432/${POSTGRES_DB:?set in .env}
+      CORS_DEV_ORIGIN: ${CORS_DEV_ORIGIN:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "${LMS_SVC_PORT:-3006}:3006" # host-side
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck: # health-gated /readyz (conventions/02) — alpine base has busybox wget
+      test: [ "CMD", "wget", "-qO-", "http://127.0.0.1:3006/readyz" ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 20s # migrate-at-boot (pattern content-svc)
+
   # gen:app --remote 2026-10-30 — MF remote static (conventions/05+08; remote-tasks pattern)
   remote-authoring:
     build:
