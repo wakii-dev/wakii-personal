@@ -15,8 +15,12 @@ export const BOT_CLAIM_KEY_PREFIX = 'team.chat.bot.claim.'
 
 // Key '<room>:<at>' tin ĐÃ route mention (in-process) — HOI-73 poll open items
 // skip tin này (tránh double handoff: mention gọi bot, 2s sau poll gọi lại
-// cùng tin chưa có reply). Cap 500 keys chống phình session dài.
+// cùng tin chưa có reply). Cap 500 keys chống phình session dài; kèm marker
+// bền vững kv pollDoneAt (forward-only) — evict/đổi instance vẫn không re-poll
+// tin mention đã route.
 export const routedMentionKeys = new Set<string>()
+
+export const BOT_POLL_DONE_PREFIX = 'team.chat.bot.pollDoneAt.'
 
 function rememberRouted(room: string, at: number): void {
   routedMentionKeys.add(`${room}:${at}`)
@@ -24,6 +28,18 @@ function rememberRouted(room: string, at: number): void {
     for (const key of [...routedMentionKeys].slice(0, 250)) {
       routedMentionKeys.delete(key)
     }
+  }
+  const key = `${BOT_POLL_DONE_PREFIX}${room}`
+  const cur = Number(withTeamDbVal((db: TeamDb) => getTeamKv(db, key), 0)) || 0
+  if (at > cur) {
+    withTeamDbVal((db: TeamDb) => {
+      db.prepare('INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (?, ?, ?)').run(
+        key,
+        JSON.stringify(at),
+        Date.now()
+      )
+      return true
+    }, false)
   }
 }
 

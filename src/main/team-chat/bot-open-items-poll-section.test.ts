@@ -14,6 +14,7 @@ import {
   parseTailLine
 } from './bot-open-items-poll-section'
 import {
+  createBotMentionTickSection,
   routedMentionKeys,
   type BotMentionHandoffInput
 } from './bot-mention-tick-section'
@@ -161,6 +162,20 @@ describe('HOI-73 — oldestOpenItem (pure detect)', () => {
     )
     expect(item?.text).toBe('tin B')
   })
+  it('routedKeys: tin cũ nhất đã route → skip trong loop, nhặt item mới hơn (chống starvation)', () => {
+    const t1 = 1_000_000
+    const item = oldestOpenItem(
+      [
+        parseTailLine(line(t1, 'owner', 'tin A routed', 'ceo'))!,
+        parseTailLine(line(t1 + 1, 'owner', 'tin B', 'ceo'))!
+      ],
+      ROOM,
+      new Set(),
+      0,
+      new Set([`${ROOM}:${t1}`])
+    )
+    expect(item?.text).toBe('tin B')
+  })
 })
 
 describe('HOI-73 — poll tick section: room có open item → hand-off chủ động', () => {
@@ -269,10 +284,45 @@ describe('HOI-73 — poll tick section: room có open item → hand-off chủ đ
     expect(readKv(`${BOT_POLL_DONE_PREFIX}${ROOM}`)).toBeNull()
   })
 
+  it('mention router route tin → kv marker pollDoneAt ghi vĩnh viễn (chết instance vẫn không re-poll)', async () => {
+    await seedRooms([{ id: ROOM }])
+    seedSeat(ROOM)
+    clearPollKv(ROOM)
+    const at = Date.now()
+    const mentionSection = createBotMentionTickSection({
+      claimed: () => true,
+      botSeats: () => [{ seatId: SEAT_ID, botId: BOT_ID, name: 'Scout' }],
+      handoff: async () => {}
+    })
+    await mentionSection.maybeTick([line(at, 'owner', '@Scout dò repo', 'ceo')], log)
+    // marker kv đã ghi bởi rememberRouted — poll dù routingMentionKeys rỗng
+    // (mô phỏng restart/evict) cũng không nhặt lại tin đã route
+    routedMentionKeys.clear()
+    // dọn kv dùng chung (claim/seen của mention router) — test sau assert null
+    withTeamDbVal((db: TeamDb) => {
+      db.prepare('DELETE FROM kv WHERE key LIKE ? OR key LIKE ?').run(
+        `team.chat.bot.claim.${ROOM}`,
+        `team.chat.bot.seenAt.${ROOM}`
+      )
+      return true
+    }, null)
+    const handoffs: BotMentionHandoffInput[] = []
+    const pollSection = createBotOpenItemsPollSection(depsWith([SEAT], handoffs))
+    await pollSection.maybeTick([line(at, 'owner', '@Scout dò repo', 'ceo')], log)
+    expect(handoffs).toHaveLength(0)
+    expect(Number(readKv(`${BOT_POLL_DONE_PREFIX}${ROOM}`))).toBeGreaterThanOrEqual(at)
+  })
+
   it('claimed:false (mất captain row) → 0 handoff, không đụng claim của mention router', async () => {
     await seedRooms([{ id: ROOM }])
     seedSeat(ROOM)
     clearPollKv(ROOM)
+    // test trước có thể đã ghi claim (mention router / poll claimRoom) — clear
+    // để assert "không đụng claim" độc lập thứ tự test
+    withTeamDbVal((db: TeamDb) => {
+      db.prepare('DELETE FROM kv WHERE key = ?').run(`team.chat.bot.claim.${ROOM}`)
+      return true
+    }, null)
     const handoffs: BotMentionHandoffInput[] = []
     const section = createBotOpenItemsPollSection(depsWith([SEAT], handoffs, { claimed: false }))
     await section.maybeTick([line(Date.now(), 'owner', 'cần giúp', 'ceo')], log)

@@ -12,14 +12,16 @@
 import { getTeamKv, withTeamDbVal } from './lib/team-db.mjs'
 import type { TeamDb } from './team-chat-worker-autonomy-shared'
 import {
+  BOT_POLL_DONE_PREFIX,
   claimRoom,
   routedMentionKeys,
   type BotMentionHandoffInput,
   type BotMentionSeat
 } from './bot-mention-tick-section'
 
+export { BOT_POLL_DONE_PREFIX }
+
 export const BOT_POLL_AT_PREFIX = 'team.chat.bot.pollAt.'
-export const BOT_POLL_DONE_PREFIX = 'team.chat.bot.pollDoneAt.'
 
 export const BOT_POLL_INTERVAL_MS = 10 * 60 * 1000
 
@@ -80,20 +82,25 @@ const EXCERPT_CAP = 200
  *  là item (anti-loop). minAt = marker pollDoneAt — chỉ item MỚI HƠN tin đã
  *  hand-off (poll kế tiếp nhặt tin kế, không kẹt tin cũ; 2 tin cùng ms thì
  *  tin sau bị nuốt cùng marker — tin ghi Date.now(), tie chấp nhận được).
- *  Null = room sạch. */
+ *  routedKeys: tin mention router ĐÃ route — skip TRONG loop (item cũ routed
+ *  không chặn item mới hơn, chống starvation). Null = room sạch. */
 export function oldestOpenItem(
   parsed: ParsedLine[],
   room: string,
   botNames: Set<string>,
-  minAt = 0
+  minAt = 0,
+  routedKeys = new Set<string>()
 ): TailLine | null {
   const inRoom = parsed
     .filter((p) => p.line.channel === room && p.line.at > minAt)
     .sort((a, b) => a.line.at - b.line.at)
   for (let i = 0; i < inRoom.length; i++) {
     const { line, text } = inRoom[i]
-    if (line.role === 'bot' || line.role === 'system' || botNames.has(line.from.toLocaleLowerCase())) {
+    if (line.role === 'bot' || line.role === 'system' || botNames.has(line.from.toLowerCase())) {
       continue
+    }
+    if (routedKeys.has(`${room}:${line.at}`)) {
+      continue // mention router đã gọi bot tin này — nhặt item kế
     }
     const isOwnerUnack =
       line.role === 'owner' &&
@@ -130,10 +137,16 @@ export function createBotOpenItemsPollSection(deps: BotOpenItemsPollDeps): {
       if (seats.length === 0) {
         continue
       }
-      const botNames = new Set(seats.map((seat) => seat.name.toLocaleLowerCase()))
-      const item = oldestOpenItem(parsed, room, botNames, readKvNumber(`${BOT_POLL_DONE_PREFIX}${room}`))
-      if (!item || routedMentionKeys.has(`${room}:${item.at}`)) {
-        continue // room sạch / đã poll / mention router đã gọi bot tin này
+      const botNames = new Set(seats.map((seat) => seat.name.toLowerCase()))
+      const item = oldestOpenItem(
+        parsed,
+        room,
+        botNames,
+        readKvNumber(`${BOT_POLL_DONE_PREFIX}${room}`),
+        routedMentionKeys
+      )
+      if (!item) {
+        continue // room sạch — mọi tin đủ điều kiện đã được xử lý/routed
       }
       const at = now()
       if (at - readKvNumber(`${BOT_POLL_AT_PREFIX}${room}`) < interval) {
