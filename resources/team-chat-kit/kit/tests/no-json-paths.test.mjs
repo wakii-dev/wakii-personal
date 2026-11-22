@@ -27,7 +27,7 @@ const files = [
   join(PLUGIN, 'lib', 'claude-root.mjs'),
   join(PLUGIN, 'lib', 'bus.mjs'),
   join(PLUGIN, 'lib', 'team-db.mjs'),
-  join(PLUGIN, 'main.mjs'),
+  // main.mjs đã retire (migration builtin 22/11) — khỏi danh sách scan
 ]
 
 let bad = 0

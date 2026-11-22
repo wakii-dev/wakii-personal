@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const testsDir = dirname(fileURLToPath(import.meta.url))
 const pluginRoot = resolve(testsDir, '..')
 const { wakeRoomCaptain, floatingCaptainBrief } = await import(
-  pathToFileURL(join(pluginRoot, 'main.mjs'))
+  pathToFileURL(join(pluginRoot, 'lib', 'wake.mjs'))
 )
 
 let pass = 0, fail = 0

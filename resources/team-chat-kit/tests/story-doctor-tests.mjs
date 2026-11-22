@@ -577,7 +577,7 @@ console.log('== [DR25] installKit ghi sidecar + refresh qua early-return ==')
 {
   const fx = mkdtempSync(join(tmpdir(), 'doctor-tests-install-'))
   const code = [
-    `import { installKit } from ${JSON.stringify(pathToFileURL(resolve(pluginRoot, 'main.mjs')).href)};`,
+    `import { installKit } from ${JSON.stringify(pathToFileURL(resolve(pluginRoot, 'lib', 'kit-install.mjs')).href)};`,
     'const orca = { host: { call: async () => ({ ok: true }) }, log: () => {} };',
     `console.log('r1:' + installKit(orca, { root: ${JSON.stringify(fx)} }));`,
     `console.log('r2:' + installKit(orca, { root: ${JSON.stringify(fx)} }));`,

@@ -1,5 +1,5 @@
 // HOI-59 SF-1 — builtin team-chat backend tick, Phase-A core. Ported from
-// resources/plugins/launch/wakii.team-chat/main.mjs tick() (consumeOwnerSlot
+// resources/team-chat-kit (plugin retired — tick builtin) tick() (consumeOwnerSlot
 // ~133-158, tail publish ~1668-1681, rooms publish ~1685-1742) with the
 // plugin host API replaced by an injectable storage bridge. The plugin stays
 // running in parallel until SF-3 re-wires; this worker is enabled unless

@@ -4,14 +4,14 @@
 // thật: mọi case truyền `root` + `kitRoot` trong tmpdir(); cuối run so marker
 // ~/.claude trước/sau — lệch = FAIL cứng.
 // Chạy: node tests/kit-manifest-negative-tests.mjs
-// KIT_MAIN=<path main.mjs> — override target (demo đỏ trên code cũ).
+// KIT_MAIN=<path kit-bins.mjs> — override target (demo đỏ trên code cũ).
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync, cpSync, rmSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const testsDir = dirname(fileURLToPath(import.meta.url))
-const mainPath = resolve(testsDir, process.env.KIT_MAIN || '../main.mjs')
+const mainPath = resolve(testsDir, process.env.KIT_MAIN || '../lib/kit-bins.mjs')
 const realKitDir = resolve(testsDir, '../kit')
 // Windows: ESM dynamic import cần file:// URL — path dạng C:\ bị ERR_UNSUPPORTED_ESM_URL_SCHEME
 const { installKit, runKit, assertCapability, kitBinCatalog, setKitGuardLogger, resetKitRepeatGuard } = await import(pathToFileURL(mainPath).href)

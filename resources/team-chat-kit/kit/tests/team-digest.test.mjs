@@ -97,7 +97,7 @@ for (const [text, want] of [
   ['⚠️ spawn fail pane ghế3', 'fail'],
   ['chào cả nhà', null],
 ]) {
-  if (categorize(text) !== want) fail('4) categorize sai', `${text} → ${categorize(text)}, muốn ${want}`)
+  if (categorize(text) !== want) { fail('4) categorize sai', `${text} → ${categorize(text)}, muốn ${want}`) }
 }
 
 console.log('PASS team-digest — 4/4 nhóm case xanh')

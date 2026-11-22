@@ -10,7 +10,8 @@
 import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { saveWakiiStory, parseWakiiMeta } from '../main.mjs'
+import { saveWakiiStory } from '../lib/wakii-save.mjs'
+import { parseWakiiMeta } from '../lib/story-snapshot.mjs'
 
 let fail = 0
 const results = []

@@ -10,11 +10,6 @@
       "pluginKey": "stablyai.orca-vscode-default-themes",
       "path": "stablyai.orca-vscode-default-themes",
       "contentHash": "bff212b87d43dcc265155a45e55b7ed58aa25432fc8d081a3e4a5220a27345a1"
-    },
-    {
-      "pluginKey": "wakii.team-chat",
-      "path": "wakii.team-chat",
-      "contentHash": "af2ef89af7dada526159d7f9f40924ac7ebf2db7cda1b852c935d3dec3f67988"
     }
   ]
 }

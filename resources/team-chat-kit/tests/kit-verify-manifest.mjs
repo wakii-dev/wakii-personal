@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const testsDir = dirname(fileURLToPath(import.meta.url))
 const pluginRoot = resolve(testsDir, '..')
 const kitRoot = join(pluginRoot, 'kit')
-const { installKit } = await import(pathToFileURL(join(pluginRoot, 'main.mjs')))
+const { installKit } = await import(pathToFileURL(join(pluginRoot, 'lib', 'kit-install.mjs')))
 
 const calls = { notifications: [], logs: [] }
 const orca = {
@@ -31,7 +31,7 @@ const ok = (name, cond, detail = '') => {
 }
 
 const kitJson = JSON.parse(readFileSync(join(kitRoot, 'kit.json'), 'utf8'))
-const { computeKitHash } = await import(pathToFileURL(join(pluginRoot, 'main.mjs')))
+const { computeKitHash } = await import(pathToFileURL(join(pluginRoot, 'lib', 'kit-install.mjs')))
 ok('installKit trả true (manifest hợp lệ)', r === true)
 ok(`marker = ${kitJson.version} (khớp kit.json)`, ver === kitJson.version || ver === `${kitJson.version}:${kitJson.kitHash}`, `got ${JSON.stringify(ver)}`)
 // kitHash (2.14.2): kit.json tự khai hash cây kit/ — khớp computeKitHash.
@@ -48,7 +48,7 @@ ok(`marker = ${kitJson.version} (khớp kit.json)`, ver === kitJson.version || v
 // lệch install copy scope thì self-heal chết + recopy đè edit user mỗi activation.
 // Bug 2.16.2: intact luôn false → test này sẽ ĐỎ nếu ai đó lệch scope lần nữa.
 {
-  const { installedKitIntact } = await import(pathToFileURL(join(pluginRoot, 'main.mjs')))
+  const { installedKitIntact } = await import(pathToFileURL(join(pluginRoot, 'lib', 'kit-install.mjs')))
   ok('install contract: installKit output thỏa installedKitIntact', installedKitIntact(root, kitRoot) === true,
     'self-heal dead-code — install scope lệch intact scope (xem kitTreeFiles KIT_INSTALLED_DIRS)')
 }

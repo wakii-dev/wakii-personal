@@ -44,6 +44,7 @@ const lastMsg = () => {
 }
 const env = {
   ...process.env,
+  ORCA_TERMINAL_HANDLE: '',  // strip ambient handle — bin resolve pane handle-first, handle shell chạy test không có trong DB test
   HOME: root,  // worker-start ghi state watcher dưới HOME — phải nằm trong tmpdir để sweep bắt được
   TEAM_TASK_GATES_DIR: gates,
   ORCA_APP_DATA: appData,
