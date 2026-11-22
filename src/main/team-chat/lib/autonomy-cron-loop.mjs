@@ -101,10 +101,17 @@ export function createAutonomyCronLoop({
     const tickets = await readTickets(room)
     const emptyCount = await getEmpty(room)
     // SLICE 3 — DAG chỉ nạp khi còn ticket queued (ticket mới chờ claim);
-    // decideTick thuần nhận kết quả, không network.
-    const blockedBy = tickets.some((t) => t && t.status === 'queued')
-      ? await readBlockedBy(tickets)
-      : {}
+    // decideTick thuần nhận kết quả, không network. Reader fail (Linear
+    // CLI/GraphQL lỗi, parse rỗng) → DAG rỗng lần này, KHÔNG được chết loop
+    // (22/11: readBlockedBy nổ → cronTick chết đứng, autonomy ngừng claim).
+    let blockedBy = {}
+    if (tickets.some((t) => t && t.status === 'queued')) {
+      try {
+        blockedBy = await readBlockedBy(tickets)
+      } catch (err) {
+        log(`readBlockedBy fail — DAG rỗng lần này: ${err && err.message}`)
+      }
+    }
     const decision = decideTick({ settings, tickets, emptyCount, maxEmpty, maxAttempts, blockedBy })
     log(`room #${room} decideTick → ${decision.action}`)
 
