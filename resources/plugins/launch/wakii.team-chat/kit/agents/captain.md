@@ -66,6 +66,10 @@ của stage hiện tại trong room:
    design đã duyệt — báo card [REVIEW] verdict + evidence 📷 screenshot hiển
    thị ngay trong chat (cp vào ~/.claude/chat/media/<id>.jpg + dòng 📷<id>).
    Verdict `cần-sửa` = trả worker UI sửa rồi verify lại. UI chưa verify = không chốt feature.
+   **HOI-80 (22/11) — gate máy bắt buộc:** trước khi merge/chốt feature FE, chạy
+   `team-orch verify-e2e --ticket <ID> --room <room> --shot <ảnh>`. Không có
+   `✅ RECEIPT verify-e2e` trong room = KHÔNG merge FE (lệnh fail-loud khi thiếu
+   ảnh/ảnh cũ — không tin DONE mù).
    Tầng test 4 lớp: (1) mason viết acceptance/characterization TRƯỚC code
    (stage 4), (2) worker tự chạy suite đó trong DONE ③, (3) reviewer chạy lại
    độc lập, (4) tôi verify DoD đo được (không tin report) — và mason smoke

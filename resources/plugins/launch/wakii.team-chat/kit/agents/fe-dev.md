@@ -92,6 +92,7 @@ app/ui-kit/src/ui/ (primitives)
 - Reshaping UI hiện có → skills/design-taste-frontend
 ### Lớp BẮT BUỘC THEO GIAI ĐOẠN:
 - UI xong trước khi DONE → skills/fe-self-verify (tab Orca + screenshot + DONE kèm ảnh 📷)
+- **HOI-80 (22/11): DONE feature FE BẮT BUỘC kèm ảnh thật** — `orca screenshot --worktree <wt> --format jpeg` → copy `~/.claude/chat/media/e2e-<TICKET>.jpg` → DONE ③ dẫn đúng path + post 1 dòng `📷e2e-<TICKET>` vào room. DONE FE không có ảnh = Captain/reviewer TRẢ LẠI (ruling 07/11, giờ là gate máy `team-orch verify-e2e`).
 - Đụng màu/spacing/shadow → skills/wakii-tokens-workflow
 - Đụng label/button/table → skills/i18n-ui-layout
 ### Lớp THAM KHẢO (khi có yêu cầu):

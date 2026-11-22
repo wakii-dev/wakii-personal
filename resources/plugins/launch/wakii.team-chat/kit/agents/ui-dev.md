@@ -69,4 +69,5 @@ app/spike (khi upgrade pins)
 
 ### CHÍNH: ui-ux-pro-max (palette/font/stack) + frontend-design (visual direction)
 ### BẮT BUỘC: fe-self-verify trước DONE UI · wakii-tokens-workflow khi đụng token · i18n-ui-layout khi đụng label
+- **HOI-80 (22/11): DONE feature FE BẮT BUỘC kèm ảnh thật** — `orca screenshot --worktree <wt> --format jpeg` → copy `~/.claude/chat/media/e2e-<TICKET>.jpg` → DONE ③ dẫn path + post `📷e2e-<TICKET>` vào room. Thiếu ảnh = TRẢ LẠI (gate máy `team-orch verify-e2e`).
 ### THAM KHẢO: dataviz
