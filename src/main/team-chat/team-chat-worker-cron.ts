@@ -18,6 +18,14 @@ import {
 } from './lib/autonomy-cron-loop.mjs'
 import { orcaCliEnv } from './lib/orca-cli-bin.mjs'
 import { readBuiltinAutonomySettings } from './builtin-autonomy-settings'
+import {
+  AUTONOMY_SENDER,
+  autonomyHandoffText,
+  autonomyRunMode,
+  pickBotName
+} from './lib/autonomy-handoff.mjs'
+import { createRelationsReader } from './lib/autonomy-relations.mjs'
+import { botSeats } from './bot-mention-prod'
 import type { AutonomyWorkerDeps, TeamDbRow, TeamDb } from './team-chat-worker-autonomy-shared'
 
 type CronSectionCtx = {
@@ -34,6 +42,7 @@ type CronSectionCtx = {
   cronKvClaim: (key: string) => Promise<boolean>
   decideTick?: AutonomyWorkerDeps['decideTick']
   runCaptain?: AutonomyWorkerDeps['runCaptain']
+  readBlockedBy?: (tickets: TeamDbRow[]) => Promise<Record<string, string[]>>
 }
 
 export function createCronSection(ctx: CronSectionCtx) {
@@ -129,6 +138,38 @@ export function createCronSection(ctx: CronSectionCtx) {
     })
   }
 
+  // Autonomy v2 SLICE 2 — hand-off bot-driven: claim xong post tin
+  // from=autonomy '@<bot> nhiệm vụ <identifier> id=<ticketId>' vào room —
+  // router whitelist sender autonomy kích bot theo seat map. Không ghế bot →
+  // fallback spawnHeadlessCaptain (v1). env ORCA_AUTONOMY_V1_SPAWN=1 → luôn v1.
+  const runCaptainBotHandoff = async (
+    room: string,
+    ticket: TeamDbRow,
+    _at: number
+  ): Promise<void> => {
+    const botName = pickBotName(botSeats(room))
+    if (!botName) {
+      log(
+        `[autonomy-cron] room #${room} không có ghế bot — fallback spawn headless ticket ${ticket.identifier}`
+      )
+      return spawnHeadlessCaptain(room, ticket, _at)
+    }
+    await appendLine({
+      from: AUTONOMY_SENDER,
+      role: 'autonomy',
+      channel: room,
+      text: autonomyHandoffText(ticket, botName, room)
+    })
+    log(`[autonomy-cron] hand-off ticket ${ticket.identifier} → @${botName} room #${room}`)
+    void syncLinearTicketState(ticket, {
+      linearState: 'In Progress',
+      room,
+      kvClaim: cronKvClaimSync,
+      kvSet: cronKvSet,
+      log
+    })
+  }
+
   // Cron loop must exist before poll's onIngest references it at runtime.
   const autonomyCronLoop = createAutonomyCronLoop({
     decideTick: ctx.decideTick || undefined,
@@ -138,11 +179,15 @@ export function createCronSection(ctx: CronSectionCtx) {
         (db: TeamDb) =>
           db
             .prepare(
-              "SELECT id, identifier, status, attempts, updated_at, created_at FROM tickets WHERE room = ? AND archived_at = 0 AND status IN ('queued','planning','building','review')"
+              "SELECT id, identifier, status, priority, attempts, updated_at, created_at FROM tickets WHERE room = ? AND archived_at = 0 AND status IN ('queued','planning','building','review')"
             )
             .all(room),
         [] as TeamDbRow[]
       ),
+    // SLICE 3 — DAG nạp tại caller qua orca CLI (TTL cache 5' trong reader);
+    // test/dev-pilot inject đè.
+    readBlockedBy:
+      ctx.readBlockedBy || (async (tickets: TeamDbRow[]) => createRelationsReader()(tickets)),
     getEmpty: async (room: string) =>
       Number(await cronKvGet(`team.chat.autonomy.cron.empty.${room}`)) || 0,
     setEmpty: (room: string, n: number) => cronKvSet(`team.chat.autonomy.cron.empty.${room}`, n),
@@ -151,7 +196,12 @@ export function createCronSection(ctx: CronSectionCtx) {
     readInFlight: (room: string) => cronInFlightRead(room),
     markInFlight: (room: string, _ticket: TeamDbRow, at: number) =>
       cronKvSet(`team.chat.autonomy.cron.inflight.${room}`, at),
-    runCaptain: ctx.runCaptain || ((room, ticket, at) => spawnHeadlessCaptain(room, ticket, at)),
+    runCaptain:
+      ctx.runCaptain ||
+      ((room, ticket, at) =>
+        autonomyRunMode(process.env) === 'legacy'
+          ? spawnHeadlessCaptain(room, ticket, at)
+          : runCaptainBotHandoff(room, ticket, at)),
     markBlocked: (_room: string, ids: number[]) =>
       new Promise<void>((res) => {
         withTeamDb((db: TeamDb) => {

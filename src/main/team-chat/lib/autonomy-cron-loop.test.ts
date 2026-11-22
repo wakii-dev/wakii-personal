@@ -288,3 +288,62 @@ describe('settings bật lại khi room đang ngủ → cron phải thức', () 
     expect(h.sleepCleared()).toBe(false)
   })
 })
+
+// Autonomy v2 SLICE 3 — DAG nạp tại caller: cronTick gọi readBlockedBy CHỈ khi
+// có ticket queued, kết quả truyền thẳng decideTick (module decide thuần cấm
+// network). Caller không có queued → không đụng GraphQL/CLI.
+describe('Autonomy v2 SLICE 3 — readBlockedBy nạp tại cronTick', () => {
+  function harnessWithBlockedBy(tickets: unknown[], decideSpy?: (args: unknown) => unknown) {
+    let t = T0
+    const reads: unknown[][] = []
+    const loop = createAutonomyCronLoop({
+      decideTick: decideSpy || (() => ({ action: 'idle', emptyCount: 0 })),
+      readSettings: async () => ({ enabled: true, taskSource: { projectId: 'proj' } }),
+      readTickets: async () => tickets,
+      readBlockedBy: async (list: unknown[]) => {
+        reads.push(list)
+        return { 'tick-1': ['HOI-70'] }
+      },
+      getEmpty: async () => 0,
+      setEmpty: async () => {},
+      claimSpawn: async () => true,
+      readInFlight: async () => null,
+      markInFlight: async () => {},
+      runCaptain: async () => {},
+      markBlocked: async () => {},
+      postRoom: async () => {},
+      clearCronState: async () => {},
+      log: () => {},
+      now: () => t,
+      cronIntervalMs: 7 * 60_000
+    })
+    return {
+      loop,
+      reads,
+      advance: (ms: number) => {
+        t += ms
+      }
+    }
+  }
+
+  const QUEUED = [{ id: 'tick-1', status: 'queued', attempts: 0, created_at: 1 }]
+
+  it('có ticket queued → readBlockedBy gọi với tickets, decideTick nhận blockedBy', async () => {
+    let received: unknown = null
+    const h = harnessWithBlockedBy(QUEUED, (args) => {
+      received = args
+      return { action: 'idle', emptyCount: 0 }
+    })
+    await h.loop.cronTick('wakii')
+    expect(h.reads).toHaveLength(1)
+    expect((received as { blockedBy?: unknown }).blockedBy).toEqual({ 'tick-1': ['HOI-70'] })
+  })
+
+  it('không ticket queued (chỉ building) → KHÔNG gọi readBlockedBy', async () => {
+    const h = harnessWithBlockedBy([
+      { id: 'tick-2', status: 'building', attempts: 0, created_at: 1 }
+    ])
+    await h.loop.cronTick('wakii')
+    expect(h.reads).toHaveLength(0)
+  })
+})

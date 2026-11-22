@@ -8,6 +8,7 @@
 import { createNonSecureContextUuid } from '../../shared/identifiers/non-secure-context-uuid'
 import { botGroupMentions } from '../../shared/bots/bot-group-mentions'
 import { getTeamKv, withTeamDbVal } from './lib/team-db.mjs'
+import { AUTONOMY_SENDER } from './lib/autonomy-handoff.mjs'
 import type { TeamDb } from './team-chat-worker-autonomy-shared'
 
 export const BOT_SEEN_KEY_PREFIX = 'team.chat.bot.seenAt.'
@@ -204,10 +205,13 @@ export function createBotMentionTickSection(deps: BotMentionTickDeps): {
           continue
         }
         maxAt = Math.max(maxAt, line.at)
-        // Anti-loop 2 lớp: tin role bot/system + tin from = tên bot đều skip.
+        // Anti-loop 2 lớp: tin role bot/system + tin from = tên bot đều skip —
+        // RIỆNG sender whitelist AUTONOMY_SENDER thoát skip role: autonomy cron
+        // post tin hand-off @bot kích ticket (Autonomy v2 SLICE 2); botNames
+        // anti-loop giữ nguyên (autonomy không phải tên bot).
         if (
           line.role === 'bot' ||
-          line.role === 'system' ||
+          (line.role === 'system' && line.from !== AUTONOMY_SENDER) ||
           botNames.has(line.from.toLocaleLowerCase())
         ) {
           continue
