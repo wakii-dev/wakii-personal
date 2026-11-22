@@ -203,6 +203,8 @@ import {
   BotMemoryUndo,
   BotRoster,
   BotRunSendAgainParams,
+  BotSeatAssign,
+  BotSeatList,
   BotSessionStart,
   BotSkillProjectsScan,
   BotTakeOverParams,
@@ -602,8 +604,8 @@ import {
   NotificationRegisterPushParams,
   NotificationReportDesktopPresenceParams,
   NotificationUnsubscribeParams,
-  NotificationsSubscribeParams,
   NotificationsShowParams,
+  NotificationsSubscribeParams
 } from './notifications/notifications-params'
 import {
   OrcaAccountSelectOrgParams,
@@ -893,9 +895,9 @@ import { RenameParams } from './structured-agent-session/structured-agent-sessio
 import { SendRecordedParams } from './structured-agent-session/structured-agent-session-send-recorded-params'
 import { SubscribeParams } from './structured-agent-session/structured-agent-session-subscribe-params'
 import { CancelUsageLimitContinueParams } from './structured-agent-session/usage-limit-continue-params'
+import { SuperpowersGateResolveParams, SuperpowersStoryDetailParams } from './superpowers-params'
 import { CreateAgentSessionParams, EnsureAgentSessionParams } from './terminal/agent-session-params'
 import { TerminalInferCodexQuestionSkip } from './terminal/terminal-codex-question-params'
-import { SuperpowersGateResolveParams, SuperpowersStoryDetailParams } from './superpowers-params'
 import { TerminalDaemonRestartSeveredParams } from './terminal/terminal-daemon-params'
 import { TerminalLimitUpdateParams } from './terminal/terminal-limit-params'
 import { TerminalAdoptOrphans } from './terminal/terminal-orphan-params'
@@ -1256,6 +1258,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.memory.undo': BotMemoryUndo,
   'bots.request.outcome': BotRequestOutcomeParams,
   'bots.roster': BotRoster,
+  'bots.seat.assign': BotSeatAssign,
+  'bots.seat.list': BotSeatList,
   'bots.sendRunAgain': BotRunSendAgainParams,
   'bots.session.start': BotSessionStart,
   'bots.share.prepare': BotSharePrepare,
@@ -1778,9 +1782,9 @@ export const RPC_PARAMS_BY_METHOD = {
   'nativeChat.unsubscribe': NativeChatUnsubscribe,
   'network.browserTunnel': BrowserNetworkTunnelAttachParams,
   'notifications.getMissedSince': NotificationGetMissedSinceParams,
-  'notifications.show': NotificationsShowParams,
   'notifications.registerPush': NotificationRegisterPushParams,
   'notifications.reportDesktopPresence': NotificationReportDesktopPresenceParams,
+  'notifications.show': NotificationsShowParams,
   'notifications.subscribe': NotificationsSubscribeParams,
   'notifications.testPush': null,
   'notifications.unregisterPush': null,

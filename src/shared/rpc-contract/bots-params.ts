@@ -190,6 +190,20 @@ export const BotDelete = z.object({
   deleteFolder: OptionalBoolean
 })
 
+// Bot seats in team-chat rooms (SLICE D): room/seatId become a string-concatenated
+// kv key — a dot or space in either would overwrite a neighbouring key.
+export const BOT_SEAT_KEY_PART_PATTERN = /^[a-z0-9-]+$/
+
+export const BotSeatList = z.object({
+  room: z.string().regex(BOT_SEAT_KEY_PART_PATTERN).optional()
+})
+
+export const BotSeatAssign = z.object({
+  room: z.string().regex(BOT_SEAT_KEY_PART_PATTERN),
+  seatId: z.string().regex(BOT_SEAT_KEY_PART_PATTERN),
+  botId: requiredString('Missing bot id')
+})
+
 /** A square PNG, base64, that becomes the bot's picture. */
 export const BotAvatarUpload = z.object({
   botId: requiredString('Missing bot id'),

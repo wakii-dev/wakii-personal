@@ -82,6 +82,40 @@ export const BOT_HANDLERS: Record<string, CommandHandler> = {
       keepHome ? `Deleted ${bot.name} (home folder kept)` : `Deleted ${bot.name} (+ home folder)`
     )
   },
+  'bot seat list': async ({ flags, client, json }) => {
+    const room = getOptionalStringFlag(flags, 'room')
+    const result = await callBots<{
+      seats: { room: string; seatId: string; botId: string; botName?: string }[]
+    }>(client, 'bots.seat.list', room ? { room } : {})
+    printResult(result, json, ({ seats }) =>
+      seats.length === 0
+        ? 'No bot seats'
+        : seats
+            .map((seat) => `${seat.room}/${seat.seatId} → ${seat.botName ?? seat.botId}`)
+            .join('\n')
+    )
+  },
+  'bot seat assign': async ({ flags, client, json }) => {
+    const room = getOptionalStringFlag(flags, 'room')
+    const seatId = getOptionalStringFlag(flags, 'seat')
+    const selector = getOptionalStringFlag(flags, 'bot')
+    if (!room) {
+      throw new RuntimeClientError('invalid_argument', 'Missing --room')
+    }
+    if (!seatId) {
+      throw new RuntimeClientError('invalid_argument', 'Missing --seat')
+    }
+    if (!selector) {
+      throw new RuntimeClientError('invalid_argument', 'Missing --bot')
+    }
+    const bot = await findBot(client, selector)
+    const result = await callBots<{ room: string; seatId: string; botId: string }>(
+      client,
+      'bots.seat.assign',
+      { room, seatId, botId: bot.id }
+    )
+    printResult(result, json, () => `Assigned ${room}/${seatId} → ${bot.name}`)
+  },
   'bot new-chat': async ({ flags, client, json }) => {
     const selector = getOptionalStringFlag(flags, 'bot')
     const botId = selector ? (await findBot(client, selector)).id : undefined

@@ -42,6 +42,28 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
     ]
   },
   {
+    path: ['bot', 'seat', 'list'],
+    summary: 'List the bot seats in team-chat rooms (which room seat is pointed at which bot)',
+    usage: 'orca bot seat list [--room <room>] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'room'],
+    notes: [
+      ...BOT_NOTES,
+      'A bot seat is a room seat pointed at a bot; the bot keeps its single SOUL.md and memory.',
+      '--room narrows to one room (lowercase letters, digits and dashes).'
+    ]
+  },
+  {
+    path: ['bot', 'seat', 'assign'],
+    summary: 'Point a team-chat room seat at a bot',
+    usage: 'orca bot seat assign --room <room> --seat <id> --bot <name|id> [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'room', 'seat', 'bot'],
+    notes: [
+      ...BOT_NOTES,
+      '--room and --seat take lowercase letters, digits and dashes (they become a kv key).',
+      '--bot takes a name (any case) or id, as `orca bot list` shows them.'
+    ]
+  },
+  {
     path: ['bot', 'list'],
     summary: 'List the bots on this computer, what each is for, and the address that reaches it',
     usage: 'orca bot list [--json]',

@@ -68,7 +68,7 @@ describe('orca bot delete', () => {
     const { call, client } = clientCapturingBotsDelete()
 
     await BOT_HANDLERS['bot delete']!({
-      flags: new Map([
+      flags: new Map<string, string | boolean>([
         ['bot', 'forge'],
         ['keep-home', true]
       ]),
