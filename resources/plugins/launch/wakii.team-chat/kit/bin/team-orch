@@ -1822,5 +1822,38 @@ PY
     OUT=$(provider_lookup "$1") || { echo "$OUT" >&2; exit 2; }
     if [ "$FULL" -eq 1 ]; then printf '%s\n' "$OUT"; else printf '%s\n' "$OUT" | sed -n 1,4p; fi
     ;;
+  verify-e2e)
+    # HOI-80 — GATE ảnh e2e trước khi chốt feature FE. Ruling 07/11 có từ trước
+    # nhưng 0 lần chạy (22/11: 0 DONE kèm 📷, 0 dispatch e2e-*) vì chỉ là luật mềm.
+    # Giờ là lệnh máy: captain chạy TRƯỚC khi merge FE; không có RECEIPT
+    # verify-e2e trong room = feature FE chưa được chốt.
+    #   team-orch verify-e2e --ticket HOI-xx --room <room> --shot <file.jpg> [--min-bytes 20000]
+    # Kiểm: file tồn tại · đủ lớn · chụp trong 2h qua (ảnh cũ/mồ côi không tính).
+    # Pass: copy vào ~/.claude/chat/media/e2e-<ticket>-<ts>.jpg + post
+    # "✅ RECEIPT verify-e2e <ticket> — 📷<id>" vào room (bằng chứng đo được).
+    T=""; ROOM_V=""; SHOT=""; MIN_BYTES=20000
+    while [ $# -gt 0 ]; do case "$1" in
+      --ticket) T="$2"; shift 2 ;;
+      --room) ROOM_V=$(norm_room "$2"); shift 2 ;;
+      --shot) SHOT="$2"; shift 2 ;;
+      --min-bytes) MIN_BYTES="$2"; shift 2 ;;
+      *) shift ;;
+    esac; done
+    [ -n "$T" ] && [ -n "$SHOT" ] || { echo "usage: team-orch verify-e2e --ticket HOI-xx --shot <file.jpg> [--room <room>] [--min-bytes 20000]" >&2; exit 2; }
+    [ -f "$SHOT" ] || { echo "❌ verify-e2e TỪ CHỐI: không có ảnh '$SHOT' — worker FE phải orca screenshot rồi mới DONE (ruling 07/11)." >&2; exit 4; }
+    BYTES=$(stat -f %z "$SHOT" 2>/dev/null || stat -c %s "$SHOT" 2>/dev/null || echo 0)
+    [ "$BYTES" -ge "$MIN_BYTES" ] || { echo "❌ verify-e2e TỪ CHỐI: ảnh '$SHOT' quá nhỏ (${BYTES}B < ${MIN_BYTES}B) — screenshot rỗng/lỗi." >&2; exit 4; }
+    MTIME_S=$(stat -f %m "$SHOT" 2>/dev/null || stat -c %Y "$SHOT" 2>/dev/null || echo 0)
+    AGE=$(( $(date +%s) - MTIME_S ))
+    [ "$AGE" -le 7200 ] || { echo "❌ verify-e2e TỪ CHỐI: ảnh cũ $((AGE/60)) phút (>2h) — phải chụp MỚI trong turn verify." >&2; exit 4; }
+    MEDIA="$HOME/.claude/chat/media"; mkdir -p "$MEDIA"
+    EID="e2e-${T}-$(date +%s)"
+    cp "$SHOT" "$MEDIA/${EID}.jpg" || { echo "❌ verify-e2e: copy media fail" >&2; exit 1; }
+    TC_R="$HOME/.claude/bin/team-chat"; [ -x "$TC_R" ] || TC_R="$(dirname "$0")/team-chat"
+    if [ -n "$ROOM_V" ]; then
+      TEAM_CHAT_MACHINE=1 "$TC_R" send "✅ RECEIPT verify-e2e ${T} — 📷${EID} (${BYTES}B, mới ${AGE}s)" --from system --role system --channel "$ROOM_V" >/dev/null 2>&1 || true
+    fi
+    echo "✅ RECEIPT verify-e2e ${T} — 📷${EID} (${BYTES}B) — được phép chốt feature FE"
+    ;;
   *) exec "$ORCA" orchestration "$CMD" "$@" ;;
 esac
