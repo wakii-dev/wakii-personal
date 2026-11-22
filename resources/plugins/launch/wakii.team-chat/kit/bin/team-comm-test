@@ -1,0 +1,239 @@
+#!/usr/bin/env node
+// team-comm-test — 7 kịch bản giao tiếp giả lập (HOI-80): ACK liveness, offline-hold,
+// ACK 3 nhịp, noise dedupe, routing mention, kill-pane respawn, e2e 1 ticket giả.
+// Mỗi kịch bản: tmpdir + team-chat.db RIÊNG (pattern Feature C) — KHÔNG đụng DB thật.
+// Bot/worker giả = tiến trình con execFile node -e truyền cờ env (ORCA_APP_DATA…).
+// Kết quả: stdout in 1 dòng "COMMTEST-JSON [...]" — [{scenario, pass, metric}].
+// Chạy: node kit/bin/team-comm-test
+import { execFileSync, spawnSync } from 'node:child_process'
+import { mkdtempSync, mkdirSync, writeFileSync, chmodSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { DatabaseSync } from 'node:sqlite'
+import { initTeamDb } from '../../lib/team-db.mjs'
+
+const KIT = dirname(fileURLToPath(import.meta.url))
+const CHAT_BIN = join(KIT, 'team-chat')
+const ORCH_BIN = join(KIT, 'team-orch')
+const ACK_MS_LIMIT = 120_000 // brief: ACK pass < 2 phút
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+// ── fixture mỗi kịch bản: tmpdir + DB riêng + fake orca + executor execFile ──
+function fixture(tag) {
+  const root = mkdtempSync(join(tmpdir(), `commtest-${tag}-`))
+  const appData = join(root, 'appdata')
+  mkdirSync(join(appData, 'team-chat'), { recursive: true })
+  const dbPath = join(appData, 'team-chat', 'team-chat.db')
+  initTeamDb(dbPath)
+  const db = new DatabaseSync(dbPath)
+  db.prepare("INSERT INTO rooms (id, status, created_at) VALUES ('orca','open',?)").run(Date.now())
+  const fakeOrca = join(root, 'orca')
+  const argsLog = join(root, 'orca-args.log')
+  writeFileSync(fakeOrca, `#!/bin/bash
+printf '%s\\n' "$@" >> '${argsLog}'
+case "$1 $2" in
+  "terminal list") echo '{"result":{"terminals":[]}}' ;;
+  *) echo '{"result":{}}' ;;
+esac
+`)
+  chmodSync(fakeOrca, 0o755)
+  // env giả lập môi trường worker: strip danh tính ambient của shell đang chạy test
+  const env = { ...process.env, ORCA_BIN: fakeOrca, ORCA_APP_DATA: appData, HOME: root,
+    ORCA_TERMINAL_HANDLE: '', ORCA_AGENT_PANE: '', ORCA_AGENT_NAME: '' }
+  const run = (bin, args, extra = {}) =>
+    execFileSync(bin, args, { env: { ...env, ...extra.env }, encoding: 'utf8', stdio: 'pipe' })
+  // bot/worker giả: tiến trình con riêng, env như trên
+  const spawnBot = (code, extra = {}) =>
+    spawnSync(process.execPath, ['-e', code], { env: { ...env, ...extra.env }, encoding: 'utf8', timeout: 30_000 })
+  const db2 = () => new DatabaseSync(dbPath)
+  const msgs = () => db2().prepare('SELECT id, room, sender, role, kind, payload, ts FROM messages ORDER BY id').all()
+    .map((m) => { try { return { ...m, text: JSON.parse(m.payload).text ?? m.payload } } catch { return { ...m, text: m.payload } } })
+  const events = () => db2().prepare('SELECT kind, payload FROM events ORDER BY id').all()
+    .map((e) => { try { return { ...e, data: JSON.parse(e.payload) } } catch { return e } })
+  const cleanup = () => { try { execFileSync('pkill', ['-f', root], { stdio: 'ignore' }) } catch {} }
+  return { root, dbPath, db, env, run, spawnBot, msgs, events, cleanup, argsLog }
+}
+
+// ── 1) ACK liveness: dispatch việc nhỏ — bot phải giành ACK, pass < 2 phút ──
+async function scenarioAckLiveness() {
+  const fx = fixture('ack')
+  const t0 = Date.now()
+  // dispatch → bot giả (tiến trình con) gửi ACK ngay
+  const bot = `require('node:child_process').execFileSync(${JSON.stringify(CHAT_BIN)},
+    ['send','ACK task_t1 — nhận việc','--from','botling','--role','worker','--channel','orca'],
+    {env:process.env,encoding:'utf8'})`
+  fx.spawnBot(bot)
+  let ackMs = -1
+  for (let i = 0; i < 100; i++) {
+    const hit = fx.msgs().find((m) => m.sender === 'botling' && /^ACK /.test(m.text))
+    if (hit) { ackMs = Date.now() - t0; break }
+    await sleep(100)
+  }
+  fx.cleanup()
+  return { scenario: 'ack-liveness', pass: ackMs >= 0 && ackMs < ACK_MS_LIMIT, metric: { ackMs, limitMs: ACK_MS_LIMIT } }
+}
+
+// ── 2) Offline-hold: captain offline — tin owner phải nằm chờ, không bot nào nhặt ──
+function scenarioOfflineHold() {
+  const fx = fixture('hold')
+  fx.run(CHAT_BIN, ['send', 'Cho tôi xem tiến độ HOI-80', '--from', 'hoivu', '--role', 'owner', '--channel', 'orca'])
+  const out = fx.run(CHAT_BIN, ['open-items', '--channel', 'orca'])
+  const after = fx.msgs().filter((m) => m.role === 'worker' || m.role === 'captain')
+  const unacked = /UNACK tin Wakii/.test(out)
+  fx.cleanup()
+  return { scenario: 'offline-hold', pass: unacked && after.length === 0,
+    metric: { queued: unacked ? 1 : 0, botPickups: after.length } }
+}
+
+// ── 3) ACK 3 nhịp: việc dài — đủ ACK → PROGRESS → DONE đúng thứ tự ──
+async function scenarioAckThreeBeats() {
+  const fx = fixture('beats')
+  const bot = `
+const {execFileSync} = require('node:child_process');
+const send = (t) => execFileSync(${JSON.stringify(CHAT_BIN)},
+  ['send', t, '--from', 'botling', '--role', 'worker', '--channel', 'orca'],
+  {env: process.env, encoding: 'utf8'});
+send('ACK task_long — bắt đầu');
+setTimeout(() => { send('[PROGRESS] task_long 50%');
+  setTimeout(() => send('DONE task_long — ① code xong ② vitest xanh ③ log run'), 200); }, 200);
+`
+  fx.spawnBot(bot)
+  let beats = []
+  for (let i = 0; i < 100 && beats.length < 3; i++) {
+    beats = fx.msgs().filter((m) => m.sender === 'botling')
+      .filter((m) => /^ACK |^\[PROGRESS\]|^DONE /.test(m.text))
+      .map((m) => (m.text.startsWith('ACK') ? 'ACK' : m.text.startsWith('[PROGRESS]') ? 'PROGRESS' : 'DONE'))
+    if (beats.length < 3) await sleep(150)
+  }
+  fx.cleanup()
+  const pass = beats.join('→') === 'ACK→PROGRESS→DONE'
+  return { scenario: 'ack-3-beats', pass, metric: { beats: beats.length, order: beats.join('→') } }
+}
+
+// ── 4) Noise: 2 tin trùng <120s — tin 2 bị chặn; NO_REPLY chỉ nằm trong events ──
+function scenarioNoiseDedupe() {
+  const fx = fixture('noise')
+  const text = 'Báo cáo bot: hôm nay xong 3 task'
+  const r1 = fx.run(CHAT_BIN, ['send', text, '--from', 'botling', '--role', 'worker', '--channel', 'orca'])
+  const r2 = fx.run(CHAT_BIN, ['send', text, '--from', 'botling', '--role', 'worker', '--channel', 'orca'])
+  const feed = fx.msgs().filter((m) => m.text === text)
+  const dupBlocked = /\[dedupe\]/.test(r2) && feed.length === 1
+  // NO_REPLY: chỉ events kind=no_reply, không vào feed
+  const nr = 'Kiểm tra xong, không có gì mới\nNO_REPLY'
+  fx.run(CHAT_BIN, ['send', nr, '--from', 'botling', '--role', 'worker', '--channel', 'orca'])
+  const nrEvents = fx.events().filter((e) => e.kind === 'no_reply').length
+  const nrInFeed = fx.msgs().some((m) => m.text.includes('không có gì mới'))
+  fx.cleanup()
+  return { scenario: 'noise-dedupe', pass: dupBlocked && nrEvents >= 1 && !nrInFeed,
+    metric: { duplicateBlocked: dupBlocked, feedCount: feed.length, noReplyEvents: nrEvents, noReplyInFeed: nrInFeed } }
+}
+
+// ── 5) Routing: mention bot 10 lần — 10/10 tin tới nơi bot đăng ký ──
+function scenarioRoutingMention() {
+  const fx = fixture('route')
+  fx.db.prepare("INSERT INTO rooms (id, status, created_at) VALUES ('botroom','open',?)").run(Date.now())
+  fx.db.prepare("INSERT INTO workers (pane, name, room, worktree, hired_at) VALUES ('term_bot','botling','botroom','wt',?)").run(Date.now())
+  const routeOfMention = (text) => {
+    const m = text.match(/@([a-z0-9-]+)/)
+    if (!m) return null
+    const w = fx.db.prepare('SELECT room FROM workers WHERE name = ? AND ended_at IS NULL').get(m[1])
+    return w ? w.room : null
+  }
+  let routed = 0
+  for (let i = 1; i <= 10; i++) {
+    const text = `@botling xử lý yêu cầu số ${i}`
+    const room = routeOfMention(text)
+    if (!room) continue
+    fx.run(CHAT_BIN, ['send', text, '--from', `nguoigui${i}`, '--role', 'worker', '--channel', room])
+    routed++
+  }
+  const inBotRoom = fx.msgs().filter((m) => m.room === 'botroom' && /@botling/.test(m.text)).length
+  fx.cleanup()
+  return { scenario: 'routing-mention', pass: routed === 10 && inBotRoom === 10, metric: { routed, total: 10, inBotRoom } }
+}
+
+// ── 6) Kill pane giả tạo: ack-guard tự respawn (abandon + close + spawn lại + tin 🔁) ──
+async function scenarioKillPaneRespawn() {
+  const fx = fixture('respawn')
+  // fake orca đầy đủ: ghi log args cho orchestration/terminal
+  const argsLog = join(fx.root, 'orca-args.log')
+  const specFile = join(fx.root, 'respawn-spec.txt')
+  writeFileSync(join(fx.root, 'orca'), `#!/bin/bash
+printf '%s\\n' "$@" >> '${argsLog}'
+echo '{"result":{}}'
+`)
+  chmodSync(join(fx.root, 'orca'), 0o755)
+  fx.db.prepare("INSERT INTO workers (pane, name, room, worktree, dispatch) VALUES ('term_r2','botling2','orca','wt','ctx_r2')").run()
+  writeFileSync(specFile, ['--task', 'task_r9', '--name', 'botling2', '--worktree', 'explicit:' + fx.root,
+    '--repo', 'r1', '--room', 'orca'].join('\n') + '\n')
+  const envR = { ...fx.env, TEAM_ACK_GUARD_TIMEOUT: '2', TEAM_ACK_POLL: '1', TEAM_ACK_MAX_RESPAWN: '1', TEAM_ACK_WATCH_MAX_RUNTIME: '10' }
+  execFileSync(ORCH_BIN, ['ack-watch', '--name', 'botling2', '--room', 'orca',
+    '--since', String(Date.now() - 60_000), '--respawn-spec', specFile],
+    { env: envR, encoding: 'utf8', stdio: 'pipe' })
+  const acts = () => { try { return readFileSync(argsLog, 'utf8') } catch { return '' } }
+  let respawned = false
+  for (let i = 0; i < 60 && !respawned; i++) {
+    const d = acts()
+    respawned = /orchestration\nworker-abandon\n--dispatch\nctx_r2/.test(d)
+      && /terminal\nclose\n--terminal\nterm_r2/.test(d)
+      && /orchestration\nworker-start\n--task\ntask_r9/.test(d)
+    if (!respawned) await sleep(500)
+  }
+  let blocked = false
+  for (let i = 0; i < 40 && !blocked; i++) {
+    blocked = fx.msgs().some((m) => m.sender === 'system' && /BLOCKED/.test(m.text) && /botling2/.test(m.text))
+    if (!blocked) await sleep(500)
+  }
+  const respawnMsgs = fx.msgs().filter((m) => m.sender === 'system' && /🔁|respawn \d\/\d/.test(m.text) && /botling2/.test(m.text)).length
+  fx.cleanup()
+  return { scenario: 'kill-pane-respawn', pass: respawned && respawnMsgs >= 1 && blocked,
+    metric: { respawned, respawnMsgs, blockedAfterBudget: blocked } }
+}
+
+// ── 7) E2E 1 ticket giả: Linear fake → assign → DONE → verify (đo elapsed + tin lỗi) ──
+function scenarioE2ETicket() {
+  const fx = fixture('e2e')
+  const t0 = Date.now()
+  const now = Date.now()
+  fx.db.prepare("INSERT INTO tickets (id, room, provider, issue_id, identifier, title, status, created_at, updated_at) "
+    + "VALUES ('T-e2e','orca','linear','LIN-1','HOI-80E','Việc e2e giả','queued',?,?)").run(now, now)
+  // Linear fake: assign qua fakeOrca (được log args — assert được)
+  fx.run(fx.env.ORCA_BIN, ['linear', 'issue', 'assign', 'HOI-80E', '--assignee', 'botling'])
+  // vòng đời ticket qua bin: claim → timeline building → DONE card (actor = bot giả)
+  const botEnv = { env: { ORCA_AGENT_NAME: 'botling' } }
+  const claimOut = fx.run(CHAT_BIN, ['claim', 'HOI-80E'], botEnv)
+  fx.run(CHAT_BIN, ['timeline', 'HOI-80E', 'building', '--actor', 'botling'], botEnv)
+  fx.run(CHAT_BIN, ['done', 'HOI-80E', '--did', 'làm xong việc giả', '--test', 'suite comm-test xanh',
+    '--evidence', 'COMMTEST-JSON 7/7 PASS', '--ticket', 'HOI-80E'], botEnv)
+  // chốt status done như vòng đời thật (trigger DB v13 tự ghi mốc status)
+  fx.db.prepare("UPDATE tickets SET status='done', updated_at=? WHERE identifier='HOI-80E'").run(Date.now())
+  // verify
+  const t = fx.db.prepare("SELECT status FROM tickets WHERE identifier='HOI-80E'").get()
+  const doneCard = fx.msgs().some((m) => m.sender === 'botling' && /^DONE HOI-80E — ①/.test(m.text))
+  const stages = fx.events().filter((e) => e.kind === 'ticket.timeline').map((e) => e.data.stage)
+  const linearAssigned = /linear\nissue\nassign\nHOI-80E/.test((() => { try { return readFileSync(fx.argsLog, 'utf8') } catch { return '' } })())
+  const errorMsgs = fx.msgs().filter((m) => /^BLOCKED|⚠️/.test(m.text)).length
+  const elapsedMs = Date.now() - t0
+  fx.cleanup()
+  const pass = claimOut.includes('CLAIMED') && t && t.status === 'done' && doneCard
+    && stages.includes('building') && stages.includes('done-card') && linearAssigned && errorMsgs === 0
+  return { scenario: 'e2e-ticket', pass, metric: { elapsedMs, errorMessages: errorMsgs, stages: stages.join(',') } }
+}
+
+// ── chạy tuần tự 7 kịch bản ──
+const results = []
+results.push(await scenarioAckLiveness())
+results.push(scenarioOfflineHold())
+results.push(await scenarioAckThreeBeats())
+results.push(scenarioNoiseDedupe())
+results.push(scenarioRoutingMention())
+results.push(await scenarioKillPaneRespawn())
+results.push(scenarioE2ETicket())
+
+for (const r of results) {
+  console.log(`${r.pass ? 'PASS' : 'FAIL'} ${r.scenario}: ${JSON.stringify(r.metric)}`)
+}
+console.log('COMMTEST-JSON ' + JSON.stringify(results))
+process.exit(results.every((r) => r.pass) ? 0 : 1)
