@@ -13,6 +13,36 @@ import type { TeamDb } from './team-chat-worker-autonomy-shared'
 export const BOT_SEEN_KEY_PREFIX = 'team.chat.bot.seenAt.'
 export const BOT_CLAIM_KEY_PREFIX = 'team.chat.bot.claim.'
 
+// Key '<room>:<at>' tin ĐÃ route mention (in-process) — HOI-73 poll open items
+// skip tin này (tránh double handoff: mention gọi bot, 2s sau poll gọi lại
+// cùng tin chưa có reply). Cap 500 keys chống phình session dài; kèm marker
+// bền vững kv pollDoneAt (forward-only) — evict/đổi instance vẫn không re-poll
+// tin mention đã route.
+export const routedMentionKeys = new Set<string>()
+
+export const BOT_POLL_DONE_PREFIX = 'team.chat.bot.pollDoneAt.'
+
+function rememberRouted(room: string, at: number): void {
+  routedMentionKeys.add(`${room}:${at}`)
+  if (routedMentionKeys.size > 500) {
+    for (const key of [...routedMentionKeys].slice(0, 250)) {
+      routedMentionKeys.delete(key)
+    }
+  }
+  const key = `${BOT_POLL_DONE_PREFIX}${room}`
+  const cur = Number(withTeamDbVal((db: TeamDb) => getTeamKv(db, key), 0)) || 0
+  if (at > cur) {
+    withTeamDbVal((db: TeamDb) => {
+      db.prepare('INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (?, ?, ?)').run(
+        key,
+        JSON.stringify(at),
+        Date.now()
+      )
+      return true
+    }, false)
+  }
+}
+
 export type BotMentionHandoffInput = {
   room: string
   seatId: string
@@ -69,8 +99,9 @@ const CLAIM_STALE_MS = 2 * 60 * 1000
 
 /** Claim per room: INSERT OR IGNORE — absent thì nhận; value có hint của mình →
  *  đã là claim mình. Claim nấu (ts cũ quá CLAIM_STALE_MS) hoặc claimed mất →
- *  xoá cho instance sống nhận, tick này vẫn skip (0 handoff, 0 marker). */
-function claimRoom(room: string): boolean {
+ *  xoá cho instance sống nhận, tick này vẫn skip (0 handoff, 0 marker).
+ *  Export cho tick section khác cùng instance reuse (bot open-items poll HOI-73). */
+export function claimRoom(room: string): boolean {
   return (
     withTeamDbVal((db: TeamDb) => {
       const inserted = db
@@ -191,6 +222,7 @@ export function createBotMentionTickSection(deps: BotMentionTickDeps): {
           for (const seat of seats) {
             if (mention.ids.includes(seat.botId) && !routed.has(seat.botId)) {
               routed.add(seat.botId)
+              rememberRouted(room, line.at)
               log(
                 `[bot-mention-debug] emit handoff seat=${seat.name} room=${room} from=${line.from}`
               )

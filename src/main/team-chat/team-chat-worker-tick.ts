@@ -22,7 +22,7 @@ import { consumeRoomCmd } from './team-chat-worker-room-cmd'
 import { maybeSnoozePush } from './team-chat-worker-snooze-section' // HOI-71 snooze push
 import { maybeDigest } from './team-chat-worker-digest-section' // HOI-63 daily digest
 import { seatMemoryTick } from './seat-memory-tick-section' // Feature B SF-4
-import { botMentionTick } from './bot-mention-prod' // Feature C SF-2 mention router
+import { botMentionTick, botOpenItemsPollTick } from './bot-mention-prod' // Feature C SF-2 mention router + HOI-73 poll open items
 import { consumeSearchSection } from './team-chat-worker-search-section' // HOI-64 search + filter
 import { restoreCaptainSeenAt, routeOwnerMessages } from './team-chat-worker-router'
 import { buildRoomsList } from './team-chat-worker-rooms'
@@ -292,6 +292,9 @@ export async function runTeamChatTick(
     // Feature C SF-2 — mention router: @bot trong tail → hand-off qua seam
     // host-side (bot-mention-prod), claim per room chặn instance thứ 2.
     await botMentionTick.maybeTick(tail, tickLog)
+    // HOI-73 — poll open items chủ động: room có tin chưa ai phản hồi →
+    // hand-off ghế bot đầu tiên (rate-limit 10', claim reuse mention router).
+    await botOpenItemsPollTick.maybeTick(tail, tickLog)
   } catch {
     // swallow — chat là best-effort
   }
