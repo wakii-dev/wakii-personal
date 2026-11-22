@@ -9,7 +9,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { createNonSecureContextUuid } from '../../shared/identifiers/non-secure-context-uuid'
-import { getTeamKv, withTeamDbVal } from './lib/team-db.mjs'
+import { getTeamKv, withTeamDbVal, type TeamDb } from './lib/team-db.mjs'
 
 const ROOM = 'orca'
 const OTHER_ROOM = 'forge'
@@ -88,5 +88,65 @@ describe('C SF-1 — ghế bot là con trỏ kv vào bot Bots, không home team-
     // Khác ghế worker (B sinh homes/<seat>/SOUL.md): ghế bot chỉ là con trỏ —
     // SOUL/MEMORY 1 nguồn sự thật ở Bots (design §7 trade-off 8).
     expect(existsSync(join(homesRoot(), seatId))).toBe(false)
+  })
+})
+
+// Seat-heal SLICE A — primitive seat-map toàn cục cho reconcile/heal ghế bot khi
+// catalog bots đổi (xoá / seed tái tạo trùng tên uid mới) — task_eb6029dc1736.
+describe('Seat-heal SLICE A — primitive seat-map toàn cục', () => {
+  it('listAllBotSeats: mọi ghế mọi room {room,seatId,botId} — key rác bỏ qua, không chết list', async () => {
+    const seats = await import('./bot-seat-map')
+    const seatA = createNonSecureContextUuid()
+    const seatB = createNonSecureContextUuid()
+    seats.setBotSeat(ROOM, seatA, BOT_ID)
+    seats.setBotSeat(OTHER_ROOM, seatB, 'bot-forge-2')
+    // kv rác cùng prefix: value không phải JSON — list bỏ qua, không nổ
+    withTeamDbVal((db: TeamDb) => {
+      db.prepare('INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (?, ?, ?)').run(
+        `${seatMapKv(ROOM, 'garbage-seat')}`,
+        'not-json',
+        Date.now()
+      )
+      return true
+    }, false)
+
+    const all = seats.listAllBotSeats()
+    expect(all).toContainEqual({ room: ROOM, seatId: seatA, botId: BOT_ID })
+    expect(all).toContainEqual({ room: OTHER_ROOM, seatId: seatB, botId: 'bot-forge-2' })
+    expect(all.filter((s: { seatId: string }) => s.seatId === 'garbage-seat')).toEqual([])
+  })
+
+  it('rePointBotSeat: ghi đè uid cũ bằng uid mới, idempotent — gọi 2 lần vẫn đúng 1 row kv', async () => {
+    const seats = await import('./bot-seat-map')
+    const seatId = createNonSecureContextUuid()
+    seats.setBotSeat(ROOM, seatId, 'bot-old-uid')
+    seats.rePointBotSeat(ROOM, seatId, 'bot-new-uid')
+    seats.rePointBotSeat(ROOM, seatId, 'bot-new-uid')
+
+    expect(seats.getBotSeatBotId(ROOM, seatId)).toBe('bot-new-uid')
+    const row = withTeamDbVal(
+      (db: TeamDb) =>
+        db.prepare('SELECT COUNT(*) AS n FROM kv WHERE key = ?').get(seatMapKv(ROOM, seatId)) as {
+          n: number
+        },
+      { n: 0 }
+    )
+    expect(row.n).toBe(1)
+  })
+
+  it('removeBotSeatsByBot: xoá ghế bot ở MỌI room, trả số ghế đã xoá; bot khác nguyên vẹn; lần 2 trả 0', async () => {
+    const seats = await import('./bot-seat-map')
+    const seatR1 = createNonSecureContextUuid()
+    const seatR2 = createNonSecureContextUuid()
+    const seatY = createNonSecureContextUuid()
+    seats.setBotSeat(ROOM, seatR1, 'bot-gone-x')
+    seats.setBotSeat(OTHER_ROOM, seatR2, 'bot-gone-x')
+    seats.setBotSeat(ROOM, seatY, 'bot-stay-y')
+
+    expect(seats.removeBotSeatsByBot('bot-gone-x')).toBe(2)
+    expect(seats.getBotSeatBotId(ROOM, seatR1)).toBeNull()
+    expect(seats.getBotSeatBotId(OTHER_ROOM, seatR2)).toBeNull()
+    expect(seats.getBotSeatBotId(ROOM, seatY)).toBe('bot-stay-y')
+    expect(seats.removeBotSeatsByBot('bot-gone-x')).toBe(0)
   })
 })

@@ -82,3 +82,57 @@ export function removeBotSeat(room: string, seatId: string): boolean {
     }, false) === true
   )
 }
+
+// Seat-heal SLICE A (task_600c33e3815e) — primitive toàn cục cho reconcile/heal:
+// list mọi ghế mọi room, re-point con trỏ, gỡ theo bot.
+
+const GLOBAL_SEAT_PREFIX = `team.chat.botseat.`
+
+/** Mọi ghế bot ở mọi room {room, seatId, botId} — key rác (value không phải
+ *  JSON) bỏ qua, không chết list. room parse từ phần sau prefix tới '.' đầu
+ *  (room id là slug không chứa '.'); seatId = phần còn lại. */
+export function listAllBotSeats(): { room: string; seatId: string; botId: string }[] {
+  const rows = withTeamDbVal(
+    (db: TeamDb) =>
+      db
+        .prepare('SELECT key, value FROM kv WHERE key LIKE ? ORDER BY key')
+        .all(`${GLOBAL_SEAT_PREFIX}%`) as { key: string; value: unknown }[],
+    []
+  )
+  const seats: { room: string; seatId: string; botId: string }[] = []
+  for (const row of rows) {
+    const rest = row.key.slice(GLOBAL_SEAT_PREFIX.length)
+    const dot = rest.indexOf('.')
+    if (dot <= 0 || dot === rest.length - 1) {
+      continue // key hỏng — bỏ qua
+    }
+    try {
+      seats.push({
+        room: rest.slice(0, dot),
+        seatId: rest.slice(dot + 1),
+        botId: String(JSON.parse(String(row.value)))
+      })
+    } catch {
+      // kv rác — bỏ qua
+    }
+  }
+  return seats
+}
+
+/** Re-point ghế sang bot khác: ghi đè con trỏ kv (INSERT OR REPLACE nên
+ *  idempotent — gọi 2 lần vẫn đúng 1 row). */
+export function rePointBotSeat(room: string, seatId: string, newBotId: string): void {
+  setBotSeat(room, seatId, newBotId)
+}
+
+/** Xoá MỌI ghế trỏ bot này ở mọi room, trả số ghế đã xoá. */
+export function removeBotSeatsByBot(botId: string): number {
+  const seats = listAllBotSeats().filter((seat) => seat.botId === botId)
+  let removed = 0
+  for (const seat of seats) {
+    if (removeBotSeat(seat.room, seat.seatId)) {
+      removed++
+    }
+  }
+  return removed
+}

@@ -7,7 +7,8 @@ import { botMessageBody } from '../bots/bot-chat-session'
 import type { BotRunFields } from '../bots/bot-chat-session'
 import type { BotRunSend, BotTurnEnd, BotTurnWatch } from '../bots/bot-run-turn-watch'
 import type { Bot } from '../../shared/bot-types'
-import { getBotSeatBotId } from './bot-seat-map'
+import { getBotSeatBotId, rePointBotSeat } from './bot-seat-map'
+import { botNamesIndex } from './bot-names-index'
 import { insertMessage, withTeamDb } from './lib/team-db.mjs'
 
 export type BotMentionHandoffHostDeps = {
@@ -34,6 +35,24 @@ function appendSystem(room: string, text: string): void {
   })
 }
 
+/** Bot sống cùng tên (uid khác uid chết) từ Bots root; null = không có ứng
+ *  viên. getBot phải xác nhận sống — dir bot.json có thể là rác cũ. */
+function findSameNameBot(
+  deps: Pick<BotMentionHandoffHostDeps, 'getBot'>,
+  input: Pick<HandoffInput, 'botId' | 'botName'>
+): Bot | null {
+  for (const [uid, name] of botNamesIndex()) {
+    if (uid === input.botId || name !== input.botName) {
+      continue
+    }
+    const candidate = deps.getBot(uid)
+    if (candidate) {
+      return candidate
+    }
+  }
+  return null
+}
+
 export function createBotMentionHandoffHost(deps: BotMentionHandoffHostDeps): {
   handleBotMentionHandoff: (input: HandoffInput) => Promise<void>
 } {
@@ -50,10 +69,29 @@ export function createBotMentionHandoffHost(deps: BotMentionHandoffHostDeps): {
         )
         return
       }
-      const bot = deps.getBot(input.botId)
+      let bot = deps.getBot(input.botId)
       if (!bot) {
-        console.log(`[bot-mention-debug] return sớm: bot null botId=${input.botId}`)
-        return
+        // Seat-heal SLICE B — ghế trỏ uid bot đã chết: còn bot CÙNG TÊN sống
+        // (tra botNamesIndex) → re-point + chạy tiếp hand-off với bot mới;
+        // không → tin ⚠️ và giữ hành vi no-op im.
+        const healed = findSameNameBot(deps, input)
+        if (!healed) {
+          console.log(
+            `[bot-mention-debug] heal không có bot cùng tên: botId=${input.botId} tên=${input.botName}`
+          )
+          appendSystem(
+            input.room,
+            `⚠️ ghế @${input.botName} trỏ bot không còn tồn tại — không có bot cùng tên để hồi phục`
+          )
+          return
+        }
+        rePointBotSeat(input.room, input.seatId, healed.id)
+        appendSystem(
+          input.room,
+          `🔁 ghế @${input.botName} re-point sang bot mới (${healed.id}) — hand-off chạy tiếp`
+        )
+        console.log(`[bot-mention-debug] heal ${input.botId} → ${healed.id}`)
+        bot = healed
       }
       if (!bot.chatSessionId) {
         // Tick KHÔNG tự tạo Chat session (trade-off §7.3) — báo và dừng.

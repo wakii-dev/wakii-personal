@@ -4,6 +4,8 @@
 // sendTurn là callback-prop seam (không mock module runtime bots); botMessageBody
 // upstream có sẵn → pin composition qua toEqual(botMessageBody(...)).
 import { cleanupTeamChatWorkerTestEnv } from './team-chat-worker-test-env'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { setTeamKv, withTeamDbVal, type TeamDb } from './lib/team-db.mjs'
 import { botMessageBody, type BotRunFields } from '../bots/bot-chat-session'
@@ -185,5 +187,73 @@ describe('C SF-2/§2.5 — bot trả lời room: 1 tin tổng hợp role bot m�
 
     expect((await roomMessages(ROOM)).some((m) => m.role === 'bot')).toBe(true)
     expect(await roomMessages('forge')).toEqual([])
+  })
+})
+
+// Seat-heal SLICE B — hand-off tự hồi phục ghế trỏ uid bot đã chết (bot bị xoá
+// rồi seed tái tạo trùng tên, uid mới) — task_eb6029dc1736. Tên bot tra từ bot.json
+// ở Bots root (pattern đọc bot-mention-prod.ts botNamesIndex).
+function seedSeatRaw(room: string, seatId: string, botId: string): void {
+  withTeamDbVal((db: TeamDb) => {
+    setTeamKv(db, `team.chat.botseat.${room}.${seatId}`, botId)
+    return true
+  }, null)
+}
+
+function writeBotDir(botId: string, name: string): void {
+  const dir = join(process.env.ORCA_APP_DATA ?? '', 'bots', botId)
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, 'bot.json'), JSON.stringify({ id: botId, name }))
+}
+
+describe('Seat-heal SLICE B — hand-off tự hồi phục ghế trỏ uid chết', () => {
+  it('ghế trỏ uid không tồn tại + bot cùng tên sống → sendTurn chạy với bot mới, ghế re-point, tin 🔁 kèm tên', async () => {
+    await seedRooms([{ id: ROOM }])
+    const deadUid = `bot-${NONCE}-dead`
+    const newUid = `bot-${NONCE}-alive`
+    seedSeatRaw(ROOM, SEAT_ID, deadUid)
+    writeBotDir(newUid, 'Scout')
+    const sent: { bot: Bot; body: unknown }[] = []
+    const liveBot: Bot = { ...chatBot, id: newUid }
+    const host = createBotMentionHandoffHost({
+      getBot: (botId: string) => (botId === newUid ? liveBot : null),
+      sendTurn: async (b: Bot, body: unknown) => {
+        sent.push({ bot: b, body })
+      }
+    })
+
+    await host.handleBotMentionHandoff(handoffInput({ botId: deadUid }))
+
+    expect(sent).toHaveLength(1)
+    expect(sent[0].bot).toEqual(liveBot)
+    const { getBotSeatBotId } = await import('./bot-seat-map')
+    expect(getBotSeatBotId(ROOM, SEAT_ID)).toBe(newUid)
+    const msgs = await roomMessages(ROOM)
+    expect(
+      msgs.some((m) => m.role === 'system' && m.text.includes('🔁') && m.text.includes('Scout'))
+    ).toBe(true)
+  })
+
+  it('ghế trỏ uid chết + KHÔNG bot nào cùng tên → tin ⚠️, 0 sendTurn, ghế giữ nguyên', async () => {
+    await seedRooms([{ id: ROOM }])
+    const deadUid = `bot-${NONCE}-vanished`
+    seedSeatRaw(ROOM, SEAT_ID, deadUid)
+    const sent: { bot: Bot; body: unknown }[] = []
+    const host = createBotMentionHandoffHost({
+      getBot: () => null,
+      sendTurn: async (b: Bot, body: unknown) => {
+        sent.push({ bot: b, body })
+      }
+    })
+
+    await host.handleBotMentionHandoff(handoffInput({ botId: deadUid }))
+
+    expect(sent).toHaveLength(0)
+    const { getBotSeatBotId } = await import('./bot-seat-map')
+    expect(getBotSeatBotId(ROOM, SEAT_ID)).toBe(deadUid)
+    const msgs = await roomMessages(ROOM)
+    expect(
+      msgs.some((m) => m.role === 'system' && m.text.includes('⚠️') && m.text.includes('Scout'))
+    ).toBe(true)
   })
 })
