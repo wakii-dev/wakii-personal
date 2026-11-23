@@ -4,7 +4,7 @@ pnpm exec lint-staged || exit 1
 # trước, add lại 2 file hash nếu rehash đổi; kit-rehash-check vẫn fail-loud
 # (1 dòng) nếu rehash xong vẫn lệch.
 node config/scripts/rehash-kit.mjs
-if ! git diff --quiet -- resources/plugins/launch/wakii.team-chat/kit/kit.json resources/plugins/launch/bundled-plugins.json; then
-  git add resources/plugins/launch/wakii.team-chat/kit/kit.json resources/plugins/launch/bundled-plugins.json
+if ! git diff --quiet -- config/team-chat-kit/kit/kit.json; then
+  git add config/team-chat-kit/kit/kit.json
 fi
 pnpm run kit:rehash-check || { echo 'pre-commit: rehash xong vẫn lệch hash/fingerprint — escape: KIT_REHASH_SKIP=1 git commit ...'; exit 1; }
