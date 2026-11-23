@@ -9,7 +9,7 @@ import { normalizeChannel } from './lib/bus.mjs'
 import { chatDir } from './lib/claude-root.mjs'
 import { readOlderFromDb, readTailFromDb } from './lib/team-db-message-pages.mjs'
 import {
-  getRoomWorktree,
+  hasRoomRow,
   insertMessage,
   loadRoomsDb,
   setTeamDbLogger,
@@ -122,8 +122,8 @@ async function consumeOwnerSlot(
     // HOI-59 debug fix: ensureRoom(db, channel) không worktree là no-op (ruling
     // CEO 10/11 cấm room floating) → insert vào room thiếu row từng nổ FOREIGN
     // KEY + slot bị xoá = tin rơi câm. Room phải có row trong DB mới insert.
-    const known = withTeamDbVal((db) => getRoomWorktree(db, channel), null as string | null)
-    if (known === null) {
+    const known = withTeamDbVal((db) => hasRoomRow(db, channel), false)
+    if (!known) {
       tickLog(
         `[team-chat-builtin] send skip — room chưa có trong DB (không tạo room floating): ${channel}`
       )

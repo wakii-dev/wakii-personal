@@ -176,6 +176,30 @@ describe('HOI-59 SF-1 builtin tick — slot shim contract', () => {
     expect(teamDb.getRoomWorktree(teamDb.getTeamDb(), 'ghost-room')).toBeNull()
   })
 
+  it('send vào room có row nhưng worktree null → vẫn insert (room tạo từ panel repo không path-like)', async () => {
+    const { runTeamChatTick } = await importTick()
+    const teamDb = await import('./lib/team-db.mjs')
+    teamDb.withTeamDb((db) => {
+      teamDb.upsertRoom(db, { id: 'wt-null-room', worktree: null, status: 'open' })
+    })
+    const bridge = fakeBridge({
+      'team.chat.send': {
+        at: 1900,
+        from: 'owner',
+        text: 'tin room không worktree',
+        channel: 'wt-null-room'
+      }
+    })
+    await expect(runTeamChatTick(bridge)).resolves.toBeUndefined()
+    expect(bridge.store.get('team.chat.send')).toBeNull()
+    teamDb.withTeamDb((db) => {
+      const rows = db
+        .prepare('SELECT COUNT(*) AS n FROM messages WHERE room = ?')
+        .get('wt-null-room') as { n: number }
+      expect(rows.n).toBe(1)
+    })
+  })
+
   it('dedupe window: cùng text/at trong 3s không INSERT lần 2', async () => {
     const { runTeamChatTick, createTeamChatTickState } = await importTick()
     const state = createTeamChatTickState()

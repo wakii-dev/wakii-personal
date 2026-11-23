@@ -354,6 +354,10 @@ export function getRoomWorktree(db, roomId) {
   return row.worktree
 }
 
+export function hasRoomRow(db, roomId) {
+  return Boolean(db.prepare('SELECT 1 FROM rooms WHERE id = ?').get(roomId))
+}
+
 export function upsertRoom(db, r) {
   db.prepare(`INSERT INTO rooms (id, worktree, status, feature, repo, meta, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?)
