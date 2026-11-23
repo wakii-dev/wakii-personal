@@ -61,7 +61,12 @@ export function listBotSeats(room: string): { seatId: string; botId: string }[] 
         botId: String(JSON.parse(String(row.value)))
       })
     } catch {
-      // kv rác — bỏ qua, không chết list
+      // GH#233 — data cũ ghi raw (không JSON-quote): raw không rỗng dùng làm
+      // botId, không chết ghế. Rỗng/khoảng trắng vẫn bỏ qua.
+      const raw = String(row.value).trim()
+      if (raw) {
+        seats.push({ seatId: row.key.slice(seatPrefix(room).length), botId: raw })
+      }
     }
   }
   return seats

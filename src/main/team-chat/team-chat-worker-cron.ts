@@ -27,6 +27,14 @@ import {
 import { createRelationsReader } from './lib/autonomy-relations.mjs'
 import { botSeats } from './bot-mention-prod'
 import type { AutonomyWorkerDeps, TeamDbRow, TeamDb } from './team-chat-worker-autonomy-shared'
+import {
+  CLAIM_SILENT_TICKS,
+  announceAlertOnce,
+  bumpClaimSilentTicks,
+  buildHeadlessDispatchId,
+  resetClaimSilentTicks
+} from './team-chat-worker-cron-alerts'
+import type { CronKvPair } from './team-chat-worker-cron-alerts'
 
 type CronSectionCtx = {
   log: (m: string) => void
@@ -43,6 +51,9 @@ type CronSectionCtx = {
   decideTick?: AutonomyWorkerDeps['decideTick']
   runCaptain?: AutonomyWorkerDeps['runCaptain']
   readBlockedBy?: (tickets: TeamDbRow[]) => Promise<Record<string, string[]>>
+  // GH#233 — seam post tin room cho fail-loud alerts (test inject fake;
+  // prod mặc định appendLine system).
+  postRoom?: (room: string, text: string) => Promise<unknown>
 }
 
 export function createCronSection(ctx: CronSectionCtx) {
@@ -111,6 +122,9 @@ export function createCronSection(ctx: CronSectionCtx) {
       prompt,
       '--dangerously-skip-permissions'
     ])
+    // GH#233 — dispatch marker: monitoring + decideTick thấy được headless
+    // spawn đang giữ ticket (không re-claim), chết thì marker được nhả ở callback.
+    const dispatchId = buildHeadlessDispatchId(room, Number(ticket.id), at)
     const child = execFileCb(
       cmd,
       args,
@@ -119,14 +133,21 @@ export function createCronSection(ctx: CronSectionCtx) {
       },
       () => {
         void clearInFlightIfOwner(cronInFlightRead, cronInFlightClear, room, at).catch(() => {})
+        // GH#233 — nhả dispatch marker đúng của mình: session xong/chết →
+        // ticket trả eligibility như cũ (chỉ xoá khi marker vẫn là của spawn này).
+        withTeamDb((db: TeamDb) => {
+          db.prepare('UPDATE tickets SET dispatch_id = NULL WHERE id = ? AND dispatch_id = ?').run(
+            ticket.id,
+            dispatchId
+          )
+        })
       }
     )
     child.unref()
     withTeamDb((db: TeamDb) => {
-      db.prepare('UPDATE tickets SET attempts = attempts + 1, updated_at = ? WHERE id = ?').run(
-        Date.now(),
-        ticket.id
-      )
+      db.prepare(
+        'UPDATE tickets SET attempts = attempts + 1, dispatch_id = ?, updated_at = ? WHERE id = ?'
+      ).run(dispatchId, Date.now(), ticket.id)
     })
     log(`[autonomy-cron] spawn claude -p ticket ${ticket.identifier} cwd=${cwd} pid=${child.pid}`)
     void syncLinearTicketState(ticket, {
@@ -142,6 +163,11 @@ export function createCronSection(ctx: CronSectionCtx) {
   // from=autonomy '@<bot> nhiệm vụ <identifier> id=<ticketId>' vào room —
   // router whitelist sender autonomy kích bot theo seat map. Không ghế bot →
   // fallback spawnHeadlessCaptain (v1). env ORCA_AUTONOMY_V1_SPAWN=1 → luôn v1.
+  const kv: CronKvPair = { cronKvGet, cronKvSet }
+  const postRoom =
+    ctx.postRoom ||
+    ((room: string, text: string) =>
+      appendLine({ from: 'system', role: 'system', channel: room, text }))
   const runCaptainBotHandoff = async (
     room: string,
     ticket: TeamDbRow,
@@ -149,6 +175,13 @@ export function createCronSection(ctx: CronSectionCtx) {
   ): Promise<void> => {
     const botName = pickBotName(botSeats(room))
     if (!botName) {
+      // GH#233 — fail-loud: fallback headless không còn im lặng, room biết ngay.
+      if (await announceAlertOnce(kv, room, 'headless-fallback')) {
+        void postRoom(
+          room,
+          `⚠️ Autonomy: room #${room} không có ghế bot hợp lệ — fallback spawn headless cho ticket ${ticket.identifier}.`
+        ).catch(() => {})
+      }
       log(
         `[autonomy-cron] room #${room} không có ghế bot — fallback spawn headless ticket ${ticket.identifier}`
       )
@@ -162,8 +195,17 @@ export function createCronSection(ctx: CronSectionCtx) {
     const handoffKey = `team.chat.autonomy.handoff.${room}.${ticket.id}:${ticket.status}`
     const already = await cronKvGet(handoffKey)
     if (already) {
+      // GH#233 — claim-rate 0: hand-off đã gửi mà ticket vẫn eligible chưa claim
+      // → đếm tick nuốt, đủ 3 tick liên tiếp → ⚠️ room (dedupe TTL).
+      const ticks = await bumpClaimSilentTicks(kv, room)
+      if (ticks >= CLAIM_SILENT_TICKS && (await announceAlertOnce(kv, room, 'claim-silent'))) {
+        void postRoom(
+          room,
+          `⚠️ Autonomy: room #${room} hand-off đã gửi nhưng 0 claim qua ${ticks} tick — ticket ${ticket.identifier} vẫn eligible, kiểm tra seat map/router.`
+        ).catch(() => {})
+      }
       log(
-        `[autonomy-cron] bỏ qua hand-off trùng ticket ${ticket.identifier} stage ${ticket.status} (đã gửi)`
+        `[autonomy-cron] bỏ qua hand-off trùng ticket ${ticket.identifier} stage ${ticket.status} (đã gửi, tick nuốt ${ticks}/${CLAIM_SILENT_TICKS})`
       )
       return
     }
@@ -185,6 +227,8 @@ export function createCronSection(ctx: CronSectionCtx) {
       )
     })
     log(`[autonomy-cron] hand-off ticket ${ticket.identifier} → @${botName} room #${room}`)
+    // Hand-off mới gửi thành công → streak nuốt trước đó không còn liên tiếp.
+    await resetClaimSilentTicks({ cronKvSet }, room)
     await cronKvSet(handoffKey, Date.now())
     void syncLinearTicketState(ticket, {
       linearState: 'In Progress',
@@ -281,5 +325,5 @@ export function createCronSection(ctx: CronSectionCtx) {
     clearAnnounce: (room: string) => cronKvDel(`team.chat.autonomy.cron.announced.${room}`),
     log: (m: string) => log(`[autonomy-cron] ${m}`)
   })
-  return { spawnHeadlessCaptain, autonomyCronLoop }
+  return { spawnHeadlessCaptain, runCaptainBotHandoff, autonomyCronLoop }
 }

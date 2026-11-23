@@ -89,6 +89,47 @@ describe('C SF-1 — ghế bot là con trỏ kv vào bot Bots, không home team-
     // SOUL/MEMORY 1 nguồn sự thật ở Bots (design §7 trade-off 8).
     expect(existsSync(join(homesRoot(), seatId))).toBe(false)
   })
+
+  it('GH#233 — listBotSeats với kv raw (không JSON-quote) trả đủ ghế: raw string dùng làm botId, không chết ghế', async () => {
+    const seats = await import('./bot-seat-map')
+    const rawSeats = ['seat-1', 'seat-2', 'seat-3', 'seat-4', 'seat-5', 'seat-6']
+    const rawBotIds = [
+      'f47ac10b-58cc-4372-a567-0e02b2c3d479',
+      '9f86d081-884c-4d1e-b3d8-8f96e3d6c9a1',
+      'c2324a2b-11de-4f3a-9f3c-2b6a8d1e7f02',
+      '5b3f8d2e-77aa-4c11-901e-4c8d2f0a6b33',
+      'e1a9c4d5-22bb-4e02-8f76-6d9c3b1a5f44',
+      '7d2e6f8a-33cc-4b13-a987-8e0f4c2d7a55'
+    ]
+    withTeamDbVal((db: TeamDb) => {
+      const ins = db.prepare('INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (?, ?, ?)')
+      rawSeats.forEach((seatId, i) => ins.run(seatMapKv(ROOM, seatId), rawBotIds[i], Date.now()))
+      return true
+    }, false)
+    // 1 ghế ghi chuẩn JSON cùng room — không bị raw giật
+    seats.setBotSeat(ROOM, 'seat-json', BOT_ID)
+
+    const listed = seats.listBotSeats(ROOM)
+    expect(listed).toHaveLength(7)
+    rawSeats.forEach((seatId, i) => {
+      expect(listed).toContainEqual({ seatId, botId: rawBotIds[i] })
+    })
+    expect(listed).toContainEqual({ seatId: 'seat-json', botId: BOT_ID })
+  })
+
+  it('GH#233 — value raw rỗng/khoảng trắng vẫn bỏ qua (không nổ ghế rác)', async () => {
+    const seats = await import('./bot-seat-map')
+    seats.setBotSeat(ROOM, 'seat-good', BOT_ID)
+    withTeamDbVal((db: TeamDb) => {
+      const ins = db.prepare('INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (?, ?, ?)')
+      ins.run(seatMapKv(ROOM, 'seat-empty'), '', Date.now())
+      ins.run(seatMapKv(ROOM, 'seat-blank'), '   ', Date.now())
+      return true
+    }, false)
+
+    const listed = seats.listBotSeats(ROOM)
+    expect(listed).toEqual([{ seatId: 'seat-good', botId: BOT_ID }])
+  })
 })
 
 // Seat-heal SLICE A — primitive seat-map toàn cục cho reconcile/heal ghế bot khi
