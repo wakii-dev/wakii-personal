@@ -557,9 +557,10 @@ def check_hooks_manifests(kit_root, root):
 # ── repair + uninstall (ECC-6 install lifecycle) ─────────────────────────────
 
 def plugin_main_mjs():
-    """kit/bin/story-doctor → pluginRoot/main.mjs (kit/ nằm cạnh main.mjs)."""
+    """kit/bin/story-doctor → pluginRoot/lib/kit-install.mjs (installKit —
+    main.mjs plugin đã retire theo migration builtin 22/11)."""
     return os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
-        os.path.abspath(__file__)))), "main.mjs")
+        os.path.abspath(__file__)))), "lib", "kit-install.mjs")
 
 
 def run_install_kit(root, kit_root):

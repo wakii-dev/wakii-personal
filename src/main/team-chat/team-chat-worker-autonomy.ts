@@ -1,6 +1,6 @@
 // HOI-59 SF-3 — builtin autonomy consumers for the team-chat worker thread.
 // Re-wires wake / watchdog / captain-respawn / autonomy poll + cron loop out of
-// the plugin worker tick (resources/plugins/launch/wakii.team-chat/main.mjs)
+// the plugin worker tick (resources/team-chat-kit/main.mjs — đã retire, tick builtin là nguồn duy nhất)
 // into this builtin host, gated by ORCA_TEAM_CHAT_BUILTIN !== '0' (default ON,
 // opt-out ='0') at the host level.
 // KV CLAIM KEYS ARE BYTE-IDENTICAL to the plugin (main.mjs:940/1132/1133):

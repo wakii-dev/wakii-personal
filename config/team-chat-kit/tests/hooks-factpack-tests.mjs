@@ -12,7 +12,7 @@ import { deepStrictEqual, ok } from 'node:assert'
 
 const testsDir = dirname(fileURLToPath(import.meta.url))
 const pluginRoot = resolve(testsDir, '..')
-const mainPath = join(pluginRoot, 'main.mjs')
+const mainPath = join(pluginRoot, 'lib', 'story-hooks.mjs')
 const BIN = join(pluginRoot, 'kit', 'bin')
 const { mergeStoryHooks, mergeStoryHookSettings, buildStoryHookGroups } = await import(pathToFileURL(mainPath))
 

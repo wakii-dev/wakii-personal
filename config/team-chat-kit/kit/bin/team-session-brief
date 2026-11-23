@@ -14,6 +14,7 @@ import os
 import re
 import sqlite3
 import sys
+import unicodedata
 
 sys.dont_write_bytecode = True
 
@@ -202,6 +203,80 @@ def bots_root():
 BOT_MEMORY_LINE_CAP = 40  # khớp semantics index bot memory (loadedBotMemoryLines lấy đầu)
 
 
+def seat_homes_root():
+    """Mirror seatHomesRoot src/main/team-chat/seat-home.ts:22 — <appData or
+    ORCA_APP_DATA>/team-chat/homes (khác bots_root: seat home sống trong
+    team-chat/, cùng layout db_path() ở trên)."""
+    home = os.path.expanduser("~")
+    env = os.environ.get("ORCA_APP_DATA")
+    if env:
+        return os.path.join(env, "team-chat", "homes")
+    if sys.platform == "darwin":
+        return os.path.join(home, "Library", "Application Support", "orca", "team-chat", "homes")
+    if sys.platform == "win32":
+        base = os.environ.get("APPDATA") or os.path.join(home, "AppData", "Roaming")
+        return os.path.join(base, "orca", "team-chat", "homes")
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
+    return os.path.join(base, "orca", "team-chat", "homes")
+
+
+def normalize_seat(raw):
+    """Mirror normalizeSeatId seat-home.ts:30 — NFD bỏ dấu, đ→d, chỉ [a-z0-9-]."""
+    s = unicodedata.normalize("NFD", str(raw or ""))
+    s = "".join(c for c in s if not unicodedata.combining(c))
+    s = s.replace("đ", "d").replace("Đ", "D")
+    s = re.sub(r"[^a-z0-9-]+", "-", s.lower())
+    return s.strip("-")
+
+
+def seat_memory_brief(name, room=""):
+    """Worker memory 2 chiều (GH#236) — inject seat MEMORY.md ghế (room hiện
+    hành, fallback legacy cấp ghế) + memory/*.md cùng scope vào brief. Ghế
+    chưa có home → skip im, KHÔNG tạo folder. Memory host (Feature B) ghi
+    lesson done --lesson vào đây — worker mới/bot spawn phải thấy."""
+    if not name:
+        return
+    folder = os.path.join(seat_homes_root(), normalize_seat(name))
+    if not os.path.isdir(folder):
+        return
+    rdir = normalize_seat(room)
+    mem_path = os.path.join(folder, rdir, "MEMORY.md") if rdir else os.path.join(folder, "MEMORY.md")
+    if rdir and not os.path.isfile(mem_path):
+        mem_path = os.path.join(folder, "MEMORY.md")  # room chưa có file → legacy cấp ghế
+    files = []
+    if os.path.isfile(mem_path):
+        files.append(mem_path)
+    scope = os.path.dirname(mem_path)
+    memdir = os.path.join(scope, "memory")
+    try:
+        for topic in sorted(os.listdir(memdir)):
+            if topic.endswith(".md"):
+                files.append(os.path.join(memdir, topic))
+    except Exception:
+        pass
+    bodies = []
+    for path in files:
+        try:
+            with open(path, encoding="utf-8") as f:
+                body = "\n".join(f.read().splitlines()[:BOT_MEMORY_LINE_CAP]).strip()
+        except Exception:
+            continue
+        if body:
+            bodies.append(body)
+    if not bodies:
+        return
+    print()
+    print(f"## Seat memory ({name}" + (f" · {rdir}" if rdir else "") + ")")
+    print("\n\n".join(bodies))
+
+
+def lesson_remind():
+    """Worker memory 2 chiều (GH#235) — lời nhắc done kèm --lesson. Hook
+    SessionEnd (--remind) chỉ print khi session đã kết → model không bao giờ
+    thấy; remind phải nằm trong brief lúc SessionStart."""
+    print('Memory: DONE luôn kèm --lesson "<1 dòng bài học>" --ticket <id> — team-chat done đẩy bài học vào trí nhớ ghế (kv queue → MEMORY.md seat).')
+
+
 def bot_memory_brief(name):
     """Worker memory 2 chiều S1 — inject SOUL.md nguyên văn + MEMORY.md (40 dòng
     đầu) của bot cùng tên vào cuối brief. Bot không tồn tại → skip im, KHÔNG
@@ -237,6 +312,10 @@ def main():
     if "--bot-memory" in argv:
         i = argv.index("--bot-memory")
         bot_memory_brief(argv[i + 1] if i + 1 < len(argv) else None)
+        # GH#236: cùng lúc nạp seat memory ghế (room hiện hành) — team-orch
+        # spawn brief dùng chung 1 helper, worker thấy cả bot + seat.
+        room = argv[argv.index("--room") + 1] if "--room" in argv and argv.index("--room") + 1 < len(argv) else ""
+        seat_memory_brief(argv[i + 1] if i + 1 < len(argv) else None, room)
         return 0
     pane = os.environ.get("ORCA_AGENT_PANE", "")
     if not pane:
@@ -282,8 +361,10 @@ def main():
         print("     Khuôn mọi tin: skills/team-workflow/TEMPLATES.md")
     else:
         print("Gate plan: đã đóng. Hoàn tất: team-chat done \"<task>\" --did … --test … --evidence … ; kẹt: team-chat blocked. KHÔNG commit.")
+    lesson_remind()
     project_tech_brief(cwd)
     bot_memory_brief(name)
+    seat_memory_brief(name, room)
     tail = chat_tail(room)
     if tail:
         print(f"── {len(tail)} tin cuối #{room} ──")

@@ -89,7 +89,7 @@ function isNamedNode(
  * Kit room-mindmap outline — team-workflow `.wakii` files (header `# wakii-mindmap v1`)
  * are indented text, not schema-v1 JSON: plain 2 spaces per level, or the box-drawing
  * variant captains hand-write (`├──`, `│   `, `└──`). Mirrored in the kit parser
- * resources/plugins/launch/wakii.team-chat/kit/lib/mindmap-parse.mjs — keep in lockstep.
+ * config/team-chat-kit/kit/lib/mindmap-parse.mjs — keep in lockstep.
  */
 const OUTLINE_HEADER_RE = /^#\s*wakii-mindmap\b/
 

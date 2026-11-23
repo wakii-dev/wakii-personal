@@ -1,6 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
-import { toast } from 'sonner'
-import { translate } from '@/i18n/i18n'
+import { useCallback } from 'react'
 import type { useAppStore } from '@/store'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import {
@@ -13,6 +11,7 @@ import {
   createWorktreeContextMenuDeleteIntent,
   deferWorktreeContextMenuDeleteIntent
 } from './worktree-context-menu-delete-intent'
+import { useWorktreeTeamRoom } from './use-worktree-team-room'
 import { runSleepWorktrees } from '../sleep/sleep-worktree-flow'
 import { collectTwinHostsAlsoSlept } from '../sleep/sleep-twin-confirmation'
 import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
@@ -25,22 +24,6 @@ import {
   preserveDeleteSiblingPosition
 } from './worktree-context-menu-policy'
 import type { WorkspaceStatusDefinition, Worktree } from '../../../../../../shared/worktree/types'
-
-type TeamRoomEntry = { id: string; worktree: string }
-
-function teamRoomEntry(value: unknown): TeamRoomEntry | null {
-  if (typeof value !== 'object' || value === null) {
-    return null
-  }
-  if (!('id' in value) || !('worktree' in value)) {
-    return null
-  }
-  const { id, worktree } = value
-  if (typeof id !== 'string' || typeof worktree !== 'string') {
-    return null
-  }
-  return { id, worktree: worktree.replace(/\\/g, '/') }
-}
 
 function resolveChildWorktreeRepository(repos: readonly Repo[], worktree: Worktree): Repo | null {
   return resolveReviewRepository(repos, {
@@ -80,52 +63,13 @@ export function useWorktreeContextMenuCommands(args: {
   worktree: Worktree
   statusesForWorktree: (worktree: Worktree) => readonly WorkspaceStatusDefinition[]
 }) {
-  // Pre-check room team-chat đã bind worktree này — refresh mỗi lần menu mở.
-  const [existingTeamRoom, setExistingTeamRoom] = useState<string | null>(null)
-  useEffect(() => {
-    if (!args.menuOpen) {
-      return
-    }
-    let cancelled = false
-    void window.api.plugins
-      .invokeCommand({ pluginKey: 'wakii.team-chat', commandId: 'team.rooms' })
-      .then((rooms) => {
-        if (cancelled || !Array.isArray(rooms)) {
-          return
-        }
-        const path = args.worktree.path.replace(/\\/g, '/')
-        const hit = rooms
-          .map((room) => teamRoomEntry(room))
-          .find((room) => room !== null && room.worktree === path)
-        setExistingTeamRoom(hit ? hit.id : null)
-      })
-      .catch(() => {
-        // Plugin chưa cài/bật — coi như chưa có room, item vẫn hiện.
-        if (!cancelled) {
-          setExistingTeamRoom(null)
-        }
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [args.menuOpen, args.worktree.path])
-  const handleCreateTeamRoom = useCallback(() => {
-    args.setMenuOpenState(false)
-    void window.api.plugins
-      .invokeCommand({
-        pluginKey: 'wakii.team-chat',
-        commandId: 'team.createRoom',
-        args: { worktree: args.worktree.path }
-      })
-      .catch((error: unknown) => {
-        toast.error(
-          translate('auto.components.sidebar.WorktreeContextMenu.createRoom', 'Create Team Room'),
-          {
-            description: error instanceof Error ? error.message : String(error)
-          }
-        )
-      })
-  }, [args])
+  // Pre-check + tạo room team-chat — IPC teamChat:listRoomsByWorktree/createRoom
+  // (rooms app DB, không qua plugin). Tách file use-worktree-team-room.ts (max-lines).
+  const { existingTeamRoom, handleCreateTeamRoom } = useWorktreeTeamRoom({
+    worktree: args.worktree,
+    menuOpen: args.menuOpen,
+    setMenuOpenState: args.setMenuOpenState
+  })
   const handleCopyPath = useCallback(() => {
     const owner = getWorktreeRowLocalPathOpenOwner(
       args.getState(),

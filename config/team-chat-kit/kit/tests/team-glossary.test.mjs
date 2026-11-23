@@ -29,8 +29,8 @@ ok(extra.length === 0, `"Trong code" thừa (không có trong bảng): ${extra.j
 
 // 3) Mọi identifier trỏ tới phải tồn tại thật
 const treeBlob = (() => {
-  let blob = readFileSync(join(PLUGIN, 'main.mjs'), 'utf8')
-  // lib/ thêm vào blob (FI-98: main.mjs tách module — identifier domain sống ở lib/)
+  // main.mjs đã retire (migration builtin 22/11) — identifier domain sống ở lib/
+  let blob = ''
   blob += '\n' + readFileSync(join(PLUGIN, 'lib', 'supervisor.mjs'), 'utf8')
   blob += '\n' + readFileSync(join(PLUGIN, 'lib', 'router.mjs'), 'utf8')
   for (const sub of ['bin', 'agents', 'skills', 'tests']) {

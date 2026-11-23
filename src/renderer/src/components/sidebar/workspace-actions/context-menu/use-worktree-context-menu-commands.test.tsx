@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 import { act, cleanup, renderHook } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { ProjectHostSetup } from '../../../../../../shared/project/project-types'
 import type { Worktree } from '../../../../../../shared/worktree/types'
@@ -9,6 +9,7 @@ import { useAppStore } from '@/store'
 import { makeWorktree } from '@/store/slices/worktrees/worktree.test-fixture'
 import { TEST_REPO } from '@/store/repos/repo.test-fixture'
 import { useWorktreeContextMenuCommands } from './use-worktree-context-menu-commands'
+import type { PreloadApi } from '../../../../../../preload/api-types'
 
 afterEach(() => {
   cleanup()
@@ -150,4 +151,90 @@ describe('New Child Worktree ownership', () => {
       })
     }
   )
+})
+
+describe('handleCreateTeamRoom — IPC teamChat:createRoom (không qua plugin)', () => {
+  const originalApi = window.api
+  const baseApi = (originalApi ?? {}) as Record<string, unknown>
+
+  afterEach(() => {
+    window.api = originalApi
+  })
+
+  function renderCommands(worktree: Partial<Worktree> = {}) {
+    const state = useAppStore.getState()
+    return renderHook(() =>
+      useWorktreeContextMenuCommands({
+        worktree: makeWorktree({
+          id: 'project::/repo/feature-x',
+          repoId: 'project',
+          path: '/repo/feature-x',
+          ...worktree
+        }),
+        repo: localRepo,
+        getState: useAppStore.getState,
+        openModal: state.openModal,
+        setMenuOpenState: vi.fn(),
+        folderWorkspaceId: null,
+        menuOpen: false,
+        activeContextWorktrees: [],
+        batchDeleteWorktrees: [],
+        createGroupDialogActiveRef: { current: false },
+        createProjectGroup: state.createProjectGroup,
+        isMultiContext: false,
+        moveProjectToGroup: state.moveProjectToGroup,
+        scopeRef: { current: null },
+        setCreateGroupDialogOpen: () => {},
+        setWorkspaceUnreadByUser: state.setWorkspaceUnreadByUser,
+        setWorktreesPinnedAndReveal: state.setWorktreesPinnedAndReveal,
+        showsUnread: false,
+        sleepableWorktrees: [],
+        subtreeSleepableWorktrees: [],
+        updateWorktreeMeta: state.updateWorktreeMeta,
+        validParent: null,
+        statusesForWorktree: () => []
+      })
+    )
+  }
+
+  it('click gọi window.api.teamChat.createRoom đúng worktree + linearIssue', async () => {
+    const invokeCommand = vi.fn()
+    window.api = {
+      ...baseApi,
+      teamChat: {
+        ...((baseApi.teamChat ?? {}) as object),
+        createRoom: vi.fn(async () => ({ ok: true as const, room: 'feature-x', existed: false })),
+        listRoomsByWorktree: vi.fn(async () => ({ ok: true as const, rooms: [] }))
+      },
+      plugins: { ...((baseApi.plugins ?? {}) as object), invokeCommand }
+    } as unknown as PreloadApi
+    const { result } = renderCommands({ linkedLinearIssue: 'HOI-79' })
+
+    await act(async () => result.current.handleCreateTeamRoom())
+
+    expect(window.api.teamChat.createRoom).toHaveBeenCalledWith({
+      worktree: '/repo/feature-x',
+      linearIssue: 'HOI-79'
+    })
+    expect(invokeCommand).not.toHaveBeenCalled()
+  })
+
+  it('không gắn ticket → linearIssue undefined, vẫn gọi IPC', async () => {
+    window.api = {
+      ...baseApi,
+      teamChat: {
+        ...((baseApi.teamChat ?? {}) as object),
+        createRoom: vi.fn(async () => ({ ok: true as const, room: 'feature-x', existed: true })),
+        listRoomsByWorktree: vi.fn(async () => ({ ok: true as const, rooms: [] }))
+      }
+    } as unknown as PreloadApi
+    const { result } = renderCommands()
+
+    await act(async () => result.current.handleCreateTeamRoom())
+
+    expect(window.api.teamChat.createRoom).toHaveBeenCalledWith({
+      worktree: '/repo/feature-x',
+      linearIssue: undefined
+    })
+  })
 })
