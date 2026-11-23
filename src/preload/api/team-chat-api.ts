@@ -105,6 +105,14 @@ export type TeamChatRoomCmdArgs = {
   meta?: Record<string, unknown>
 }
 
+/** 'Tạo room team-chat' từ context menu worktree — INSERT rooms app DB (không qua plugin). */
+export type TeamChatCreateRoomArgs = { worktree: string; linearIssue?: string }
+export type TeamChatCreateRoomResult = { ok: true; room: string; existed: boolean } | { ok: false }
+export type TeamChatListRoomsByWorktreeResult = {
+  ok: boolean
+  rooms?: { id: string; worktree: string | null }[]
+}
+
 // SF-2b — older-page + search (plugin parity: pageReq/pageRes, searchReq/searchRes).
 export type TeamChatPageRow = {
   at: number
@@ -166,6 +174,8 @@ export type TeamChatApi = {
   /** Focused-worktree snapshot the worker publishes (currentPath drives room auto-follow). */
   getProjects: () => Promise<TeamChatProjects | null>
   roomCmd: (args: TeamChatRoomCmdArgs) => Promise<TeamChatSendResult>
+  createRoom: (args: TeamChatCreateRoomArgs) => Promise<TeamChatCreateRoomResult>
+  listRoomsByWorktree: (args: TeamChatCreateRoomArgs) => Promise<TeamChatListRoomsByWorktreeResult>
   /** Per-room status entry (captain adopt state, mission; plugin header parity). */
   getRoomStatus: (args: { room: string }) => Promise<Record<string, unknown> | null>
   /** HOI-69 — worker profile (4 số liệu hiệu suất aggregate từ team-chat.db). */
