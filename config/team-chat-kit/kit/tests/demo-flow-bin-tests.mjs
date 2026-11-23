@@ -1,5 +1,5 @@
 // HOI-49 — bin team-chat demo end-to-end (TDD — viết TRƯỚC khi wire subcommand).
-// Chạy: node resources/plugins/launch/wakii.team-chat/kit/tests/demo-flow-bin-tests.mjs
+// Chạy: node config/team-chat-kit/kit/tests/demo-flow-bin-tests.mjs
 // Case: (1) demo thường → exit 0 + row messages nhãn 🧪 DEMO FLOW:;
 //       (2) text rỗng → exit ≠ 0 + không ghi row; (3) text >200 → cắt còn 200.
 import { test } from 'node:test'

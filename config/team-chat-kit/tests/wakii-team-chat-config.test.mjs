@@ -206,3 +206,23 @@ test('normalizeTeamChat: provider/default-provider không phải string bỏ qua
   assert.deepEqual(out.agents, { a: { brief: 'x.md', role: 'cap' } })
   assert.deepEqual(out.rooms, { r: { captain: 'a' } })
 })
+
+test('parseTeamChatYaml: skills (danh sách phẩy, quote đơn) đọc đúng + agent thiếu skills vẫn hợp lệ', () => {
+  assert.deepEqual(
+    parseTeamChatYaml(
+      `team-chat:\n  agents:\n    smith:\n      brief: .claude/agents/be-dev.md\n      role: 'BE'\n      skills: 'senior-backend, constitution-check, orca-linear'\n    scout:\n      brief: .claude/agents/phase0-impact-analyst.md\n      role: 'Research'\n  rooms:\n    orca:\n      captain: captain\n`
+    ),
+    {
+      agents: {
+        smith: {
+          brief: '.claude/agents/be-dev.md',
+          role: 'BE',
+          skills: 'senior-backend, constitution-check, orca-linear',
+        },
+        scout: { brief: '.claude/agents/phase0-impact-analyst.md', role: 'Research' },
+      },
+      rooms: { orca: { captain: 'captain' } },
+      providers: {},
+    },
+  )
+})

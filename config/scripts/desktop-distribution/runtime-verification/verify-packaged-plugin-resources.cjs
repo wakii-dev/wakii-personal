@@ -127,15 +127,6 @@ function verifyPackagedPluginResources(resourcesDir) {
   if (index?.version !== 1 || !Array.isArray(index.plugins)) {
     throw new Error('[verify-packaged-plugin-resources] bundled plugin index is invalid')
   }
-  // Fence migration (22/11): plugin wakii.team-chat đã retire — kit team-chat
-  // sống ở resources/team-chat-kit (không phải plugin). Entry quay lại index
-  // (rehash cũ / merge sót) = build tái nhập plugin chết 'not enabled' → chặn.
-  const retired = index.plugins.find((x) => x.pluginKey === 'wakii.team-chat')
-  if (retired) {
-    throw new Error(
-      '[verify-packaged-plugin-resources] wakii.team-chat đã retire (builtin + resources/team-chat-kit) — gỡ entry khỏi bundled-plugins.json'
-    )
-  }
   const resolvedRoot = resolve(launchRoot)
   for (const entry of index.plugins) {
     if (

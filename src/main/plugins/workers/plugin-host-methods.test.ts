@@ -81,7 +81,7 @@ describe('workspace.readContext host reachability', () => {
     vi.mocked(services.listWorktreeTerminals).mockResolvedValue([])
 
     const outcome = await executePluginHostCall({
-      pluginId: 'wakii.team-chat',
+      pluginId: 'test.fixture',
       method: 'workspace.readContext',
       params: {},
       surface: 'panel',

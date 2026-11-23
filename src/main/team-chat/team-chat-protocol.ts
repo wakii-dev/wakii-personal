@@ -2,7 +2,10 @@
 // the main process. Electron-free: this module is reached by the worker entry
 // (plain-node-entry-guard scans worker-thread graphs for Electron imports).
 
-export const TEAM_CHAT_PLUGIN_ID = 'wakii.team-chat'
+// DEPRECATION (22/11): plugin wakii.team-chat đã retire — team-chat chạy builtin
+// (src/main/team-chat). Giữ string vìbuiltin vẫn ghi/đọc cùng storage slot
+// plugins-data/wakii.team-chat/storage.json (data user cũ, panel đọc slot contract).
+export const TEAM_CHAT_LEGACY_STORAGE_ID = 'wakii.team-chat'
 
 /** Worker → main: storage bridge request (same store the plugin host serves). `key` unused for `keys`. */
 export type TeamChatStorageRequest = {

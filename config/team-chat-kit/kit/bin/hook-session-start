@@ -6,6 +6,13 @@
 # PHẢI đi qua nguyên vẹn. NUỐT missing-bin + mọi lỗi: exit 0 im lặng.
 set -u
 DIR="$(cd "$(dirname "$0")" && pwd)"
+# kit-drift guard (task kit-drift-redeploy): kitHash nguồn lệch marker → tự
+# re-deploy (installKit idempotent). stdout nuốt (không spam context); stderr
+# đi qua = 1 dòng cảnh báo khi deploy lỗi. Không bao giờ chặn fact-pack dưới.
+DRIFT_BIN="$DIR/kit-drift-deploy"
+if [ -f "$DRIFT_BIN" ] && command -v node >/dev/null 2>&1; then
+  node "$DRIFT_BIN" >/dev/null || true
+fi
 BIN="${STORY_FACT_PACK_BIN:-}"
 if [ -n "$BIN" ] && [ ! -f "$BIN" ]; then exit 0; fi  # env chỉ định mà thiếu → tắt chủ ý (F3a), không fallback
 [ -n "$BIN" ] || BIN="$DIR/story-fact-pack"

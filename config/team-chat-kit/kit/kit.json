@@ -351,6 +351,12 @@
       "description": "wrapper SessionStart cho settings.json — resolve story-fact-pack, stdout inject vào context, nuốt missing-bin"
     },
     {
+      "name": "kit-drift-deploy",
+      "type": "bin",
+      "category": "infra",
+      "description": "SessionStart drift guard — so kitHash nguồn (sidecar .kit-provides.json) vs marker .story-team-kit-version, lệch → gọi lại installKit (idempotent), lỗi in 1 dòng stderr"
+    },
+    {
       "name": "hook-stop",
       "type": "bin",
       "category": "infra",
@@ -1251,7 +1257,224 @@
       "type": "bin",
       "category": "infra",
       "description": "worker ghi 1 bài học vào bot memory cùng tên (worker memory 2 chiều S2) — append memory/<topic>.md atomic O_APPEND ≤PIPE_BUF kèm provenance '· from: worker <name> <date>', dedupe trùng, redact pattern story-guard-secrets, cap 5 dòng/worker/topic/ngày; --remind = lời nhắc SessionEnd (hook không tự ghi); bot thiếu → exit lỗi không tạo folder ma; report [--json] = đo hiệu quả write-back worker memory (HOI-75)"
+    },
+    {
+      "name": "orchestration",
+      "type": "skill",
+      "category": "ops",
+      "inputs": [
+        "task cần chạy trong worker riêng",
+        "worktree hoặc agent đích"
+      ],
+      "outputs": "kết quả worker/trả lời hỏi — hỏi, escalation, worker_done qua orca orchestration",
+      "owner": "wakii"
+    },
+    {
+      "name": "orca-cli",
+      "type": "skill",
+      "category": "infra",
+      "inputs": [
+        "thao tác worktree/terminal/folder context/automation của Wakii"
+      ],
+      "outputs": "kết quả lệnh orca CLI (worktree, terminal, browser nhúng, handoff)",
+      "owner": "wakii"
+    },
+    {
+      "name": "orca-linear",
+      "type": "skill",
+      "category": "ops",
+      "inputs": [
+        "Linear issue linked",
+        "PR/MR link + comment hoàn thành"
+      ],
+      "outputs": "ticket chuyển state, comment hoàn thành, follow-up ticket parented",
+      "owner": "wakii"
+    },
+    {
+      "name": "orca-computer-use",
+      "type": "skill",
+      "category": "infra",
+      "inputs": [
+        "app window hiện diện cần điều khiển GUI"
+      ],
+      "outputs": "click/typing/menu/screenshot qua wakii computer (accessibility tree)",
+      "owner": "wakii"
+    },
+    {
+      "name": "issue-fix-loop",
+      "type": "skill",
+      "category": "execution",
+      "inputs": [
+        "open GitHub issues wakii-dev/wakii + wakii-dev/wakii-site"
+      ],
+      "outputs": "1 iteration: fix trên nhánh mới + PR, không bao giờ push thẳng main",
+      "owner": "wakii"
+    },
+    {
+      "name": "huashu-design",
+      "type": "skill",
+      "category": "execution",
+      "inputs": [
+        "yêu cầu prototype/slide/animation/visual"
+      ],
+      "outputs": "3 hướng HTML high-fidelity để user chọn trước khi execute",
+      "owner": "wakii"
+    },
+    {
+      "name": "mobile-design",
+      "type": "skill",
+      "category": "knowledge",
+      "inputs": [
+        "ý định thiết kế mobile iOS/Android"
+      ],
+      "outputs": "quyết định design mobile-first (touch, perf, platform conventions)",
+      "owner": "wakii"
+    },
+    {
+      "name": "senior-backend",
+      "type": "skill",
+      "category": "execution",
+      "inputs": [
+        "task backend: API, DB, auth, perf"
+      ],
+      "outputs": "thiết kế + implement backend theo best practice (Node/Go/Python/Postgres)",
+      "owner": "wakii"
+    },
+    {
+      "name": "senior-fullstack",
+      "type": "skill",
+      "category": "execution",
+      "inputs": [
+        "task fullstack web end-to-end"
+      ],
+      "outputs": "scaffold + implement app React/Next/Node/GraphQL/Postgres",
+      "owner": "wakii"
+    },
+    {
+      "name": "seo-optimizer",
+      "type": "skill",
+      "category": "knowledge",
+      "inputs": [
+        "nội dung web cần tối ưu search"
+      ],
+      "outputs": "khuyến nghị on-page/technical SEO + keyword + Core Web Vitals",
+      "owner": "wakii"
+    },
+    {
+      "name": "researching-github-landscape",
+      "type": "skill",
+      "category": "knowledge",
+      "inputs": [
+        "câu hỏi research repo GitHub trending/đối thủ"
+      ],
+      "outputs": "digest landscape + đánh giá applicability cho sản phẩm Wakii",
+      "owner": "wakii"
+    },
+    {
+      "name": "writing-for-agents",
+      "type": "skill",
+      "category": "knowledge",
+      "inputs": [
+        "document viết cho agent (skill, AGENTS.md, CLAUDE.md)"
+      ],
+      "outputs": "tài liệu agent đọc hiệu quả — cấu trúc, ngữ cảnh, quy ước",
+      "owner": "wakii"
+    },
+    {
+      "name": "ba-rai",
+      "type": "agent",
+      "category": "knowledge",
+      "inputs": [
+        "card từ captain-rai: nghiệp vụ, domain, compliance, ticket context"
+      ],
+      "outputs": "yêu cầu rõ ràng tổng hợp cho captain — không viết code, không deploy",
+      "owner": "wakii"
+    },
+    {
+      "name": "be-rai",
+      "type": "agent",
+      "category": "execution",
+      "inputs": [
+        "spec slice BE từ captain-rai trong worktree room"
+      ],
+      "outputs": "BE code theo spec slice + caller/test nó phá — không scope creep",
+      "owner": "wakii"
+    },
+    {
+      "name": "captain-rai",
+      "type": "agent",
+      "category": "execution",
+      "inputs": [
+        "lệnh điều phối RAI engine khi có ticket"
+      ],
+      "outputs": "phân bổ card cho workers, mỗi turn một việc nhỏ rồi kết thúc turn",
+      "owner": "wakii"
+    },
+    {
+      "name": "fe-rai",
+      "type": "agent",
+      "category": "execution",
+      "inputs": [
+        "spec slice FE từ captain-rai trong worktree room"
+      ],
+      "outputs": "FE code (UI, components, tests) theo spec slice — không scope creep",
+      "owner": "wakii"
+    },
+    {
+      "name": "team-briefing.mjs",
+      "type": "bin",
+      "category": "infra",
+      "description": "sinh briefing phiên/team từ kit — runtime helper node trong bin",
+      "inputs": [
+        "--room <id>"
+      ],
+      "outputs": "briefing text stdout",
+      "owner": "team-core"
+    },
+    {
+      "name": "autonomy-cron-run.sh",
+      "type": "bin",
+      "category": "infra",
+      "description": "Tier 3 headless captain loop — cron runner autonomy (design 14/11)",
+      "inputs": [
+        "--room <id>"
+      ],
+      "outputs": "cron tick actions",
+      "owner": "team-core"
+    },
+    {
+      "name": "team-digest.mjs",
+      "type": "bin",
+      "category": "infra",
+      "description": "gom tổng hợp room/digest — runtime helper node trong bin",
+      "inputs": [
+        "--room <id>"
+      ],
+      "outputs": "digest text stdout",
+      "owner": "team-core"
+    },
+    {
+      "name": "team-reg-watchdog",
+      "type": "bin",
+      "category": "infra",
+      "description": "prune REG (bảng workers, team-chat.db) khi pane chết — chạy định kỳ",
+      "inputs": [
+        "--room <id>"
+      ],
+      "outputs": "REG cleaned + event log",
+      "owner": "team-core"
+    },
+    {
+      "name": "team-comm-test",
+      "type": "bin",
+      "category": "infra",
+      "description": "comm-test suite runner — kiểm giao tiếp team-chat end-to-end",
+      "inputs": [
+        "--suite <name>"
+      ],
+      "outputs": "test results stdout",
+      "owner": "team-core"
     }
   ],
-  "kitHash": "cdf80a6f30dfa9e8"
+  "kitHash": "c041d54b7f83481e"
 }

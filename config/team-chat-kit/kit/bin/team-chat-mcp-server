@@ -15,7 +15,7 @@
 //
 // Đăng ký với MCP client (Claude Code .mcp.json / claude_desktop_config.json):
 //   "mcpServers": { "team-chat": { "command": "<kit>/bin/team-chat-mcp-server" } }
-//   với <kit> = resources/plugins/launch/wakii.team-chat/kit (source) hoặc ~/.claude (đã cài).
+//   với <kit> = config/team-chat-kit/kit (source) hoặc ~/.claude (đã cài).
 'use strict';
 
 const { spawn } = require('node:child_process');

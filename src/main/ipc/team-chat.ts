@@ -9,7 +9,7 @@ import {
   setBuiltinAutonomySettings
 } from '../team-chat/builtin-autonomy-settings'
 import { aggregateWorkerProfile } from '../team-chat/lib/worker-profile.mjs'
-import { TEAM_CHAT_PLUGIN_ID } from '../team-chat/team-chat-protocol'
+import { TEAM_CHAT_LEGACY_STORAGE_ID } from '../team-chat/team-chat-protocol'
 import { isTeamChatBuiltinEnabled } from '../team-chat/team-chat-worker-host'
 import { withTeamDbVal, listTicketsHistory } from '../team-chat/lib/team-db.mjs'
 import { registerTeamChatLinearCatalog } from './register-team-chat-linear-catalog'
@@ -48,7 +48,11 @@ function parseTailLines(raw: unknown): Record<string, unknown>[] {
 
 export function registerTeamChatHandlers(options: TeamChatHandlersOptions): void {
   const storage = () =>
-    new PluginKvStore(getPluginsDataDir(options.userDataPath), TEAM_CHAT_PLUGIN_ID, 'storage.json')
+    new PluginKvStore(
+      getPluginsDataDir(options.userDataPath),
+      TEAM_CHAT_LEGACY_STORAGE_ID,
+      'storage.json'
+    )
   // Parity settings handlers (getAppSettings/setAppSettings/captainCmd) — tách file
   // team-chat-parity-handlers.ts (max-lines 300), cùng storage seam.
   registerTeamChatParityHandlers(storage)

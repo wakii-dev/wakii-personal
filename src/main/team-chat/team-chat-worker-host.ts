@@ -13,7 +13,7 @@ import {
 import { getPluginsDataDir } from '../plugins/discovery/plugin-discovery'
 import { PluginKvStore } from '../plugins/storage/plugin-storage-store'
 import type { PluginJsonValue } from '../../shared/plugins/workers/plugin-host-api'
-import { TEAM_CHAT_PLUGIN_ID } from './team-chat-protocol'
+import { TEAM_CHAT_LEGACY_STORAGE_ID } from './team-chat-protocol'
 import type {
   TeamChatStorageRequest,
   TeamChatStorageResponse,
@@ -65,7 +65,7 @@ export class TeamChatWorkerHost {
     })
     const storage = new PluginKvStore(
       getPluginsDataDir(this.options.userDataPath),
-      TEAM_CHAT_PLUGIN_ID,
+      TEAM_CHAT_LEGACY_STORAGE_ID,
       'storage.json'
     )
     worker.on('message', (message: TeamChatWorkerOutboundMessage) => {

@@ -1,5 +1,5 @@
 // DEMO FLOW tests (TDD — viết TRƯỚC khi có implementation, CEO demo 15/11).
-// Chạy: node resources/plugins/launch/wakii.team-chat/kit/tests/demo-flow-tests.mjs
+// Chạy: node config/team-chat-kit/kit/tests/demo-flow-tests.mjs
 // Case: (1) text rỗng → từ chối, (2) text thường → payload {from, role, text}
 // nhãn 🧪 DEMO FLOW:, (3) text >200 ký tự → cắt còn 200.
 import assert from 'node:assert/strict';

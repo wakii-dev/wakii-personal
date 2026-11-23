@@ -31,6 +31,8 @@ MAX_ATTEMPTS="${AUTONOMY_CRON_MAX_ATTEMPTS:-2}"
 CLAUDE_TIMEOUT_S="${AUTONOMY_CRON_TIMEOUT:-1200}"   # 20 phút
 LANE_TIMEOUT_MIN="${AUTONOMY_CRON_LANE_TIMEOUT:-60}"  # HOI-37: building > 60' → blocked
 USER_DATA="${ORCA_USER_DATA_PATH:-$HOME/Library/Application Support/orca-dev}"
+# Legacy storage dir giữ nguyên: builtin (src/main/team-chat) đọc/ghi cùng slot
+# plugins-data/wakii.team-chat/storage.json (data user cũ — xem TEAM_CHAT_LEGACY_STORAGE_ID).
 STORAGE="$USER_DATA/plugins-data/wakii.team-chat/storage.json"
 DB="$USER_DATA/team-chat/team-chat.db"
 

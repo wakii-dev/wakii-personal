@@ -57,7 +57,7 @@ function runGuard(dbPath, room, specText) {
   try { return JSON.parse(r.stdout) } catch { return { error: 'JSON hỏng: ' + r.stdout.slice(0, 200) } }
 }
 
-const SPEC_TRUNG = 'Sửa resources/plugins/launch/wakii.team-chat/lib/team-db.mjs + tests mới.'
+const SPEC_TRUNG = 'Sửa config/team-chat-kit/lib/team-db.mjs + tests mới.'
 const SPEC_KHAC = 'Viết docs/superpowers/specs/moi.md và panel.html chip duyệt.'
 
 // S1 — spawn trùng file lane đang sống → chặn, nêu lane + file

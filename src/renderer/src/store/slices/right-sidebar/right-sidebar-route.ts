@@ -42,7 +42,10 @@ export function normalizeRightSidebarRoute(
     tab === 'source-control' ||
     tab === 'checks' ||
     tab === 'ports' ||
-    tab === 'team-chat'
+    tab === 'team-chat' ||
+    tab === 'bot-activity' ||
+    tab === 'bot-connectors' ||
+    tab === 'bot-chats'
   ) {
     return {
       rightSidebarTab: tab,

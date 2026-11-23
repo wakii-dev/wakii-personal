@@ -11,7 +11,10 @@ import {
 } from './bootstrap/plugin-bundled-bootstrap'
 import { hashPluginTree } from './artifacts/plugin-content-hash'
 import { writePluginCurrentPointer } from './installation/plugin-current-pointer'
-import { serializePluginLockfile, type PluginLockfile } from '../../shared/plugins/installation/plugin-install-lockfile'
+import {
+  serializePluginLockfile,
+  type PluginLockfile
+} from '../../shared/plugins/installation/plugin-install-lockfile'
 import { PLUGIN_SCHEMA_NEWEST_SINCE } from '../../shared/plugins/installation/plugin-host-version'
 
 const launchRoot = join(process.cwd(), 'resources', 'plugins', 'launch')
@@ -31,16 +34,20 @@ async function makeFixture(): Promise<{ root: string; userDataPath: string; plug
   await cp(launchRoot, packagedRoot, { recursive: true })
   const index = z
     .object({
-      plugins: z.array(z.object({ pluginKey: z.string(), path: z.string(), contentHash: z.string() }))
+      plugins: z.array(
+        z.object({ pluginKey: z.string(), path: z.string(), contentHash: z.string() })
+      )
     })
     .parse(JSON.parse(await readFile(join(packagedRoot, 'bundled-plugins.json'), 'utf8')))
-  // Why skip wakii.team-chat: a dirty worktree kit (uncommitted edits) hashes differently from
-  // the committed bundled-plugins.json, so only a clean tree bootstraps it without errors.
-  const first = index.plugins.find((plugin) => plugin.pluginKey !== 'wakii.team-chat')!
+  const first = index.plugins[0]!
   return { root: packagedRoot, userDataPath, pluginKey: first.pluginKey }
 }
 
-async function writeLock(pluginsDir: string, pluginKey: string, contentHash: string): Promise<void> {
+async function writeLock(
+  pluginsDir: string,
+  pluginKey: string,
+  contentHash: string
+): Promise<void> {
   const lock: PluginLockfile = {
     version: 1,
     plugins: {
@@ -56,7 +63,10 @@ async function writeLock(pluginsDir: string, pluginKey: string, contentHash: str
     }
   }
   await mkdir(pluginsDir, { recursive: true })
-  await writeFile(join(pluginsDir, 'plugins.lock.json'), JSON.stringify(serializePluginLockfile(lock)))
+  await writeFile(
+    join(pluginsDir, 'plugins.lock.json'),
+    JSON.stringify(serializePluginLockfile(lock))
+  )
 }
 
 describe('bundledDriftedPlugins', () => {
@@ -73,9 +83,7 @@ describe('bundledDriftedPlugins', () => {
 
     const drifted = await bundledDriftedPlugins({ root, userDataPath })
 
-    expect(drifted).toEqual([
-      { pluginKey, fromHash: 'c'.repeat(64), toHash: shipped.contentHash }
-    ])
+    expect(drifted).toEqual([{ pluginKey, fromHash: 'c'.repeat(64), toHash: shipped.contentHash }])
   })
 
   it('reports no drift when the pointer matches the bundle', async () => {
@@ -109,7 +117,10 @@ describe('bundledDriftedPlugins', () => {
       }
     }
     await mkdir(pluginsDir, { recursive: true })
-    await writeFile(join(pluginsDir, 'plugins.lock.json'), JSON.stringify(serializePluginLockfile(lock)))
+    await writeFile(
+      join(pluginsDir, 'plugins.lock.json'),
+      JSON.stringify(serializePluginLockfile(lock))
+    )
 
     expect(await bundledDriftedPlugins({ root, userDataPath })).toEqual([])
   })
@@ -117,10 +128,7 @@ describe('bundledDriftedPlugins', () => {
 
 // Simulate a rehash: rewrite the tree, then re-derive that plugin's contentHash in the
 // bundled index the way rehash-kit does, so pointer (old hash) != index hash.
-async function reindexPluginHash(
-  root: string,
-  pluginKey: string
-): Promise<string> {
+async function reindexPluginHash(root: string, pluginKey: string): Promise<string> {
   const indexPath = join(root, 'bundled-plugins.json')
   const index = z
     .object({
@@ -172,7 +180,9 @@ describe('bundledStableDriftedPlugins (volatile files excluded)', () => {
       hostVersion: PLUGIN_SCHEMA_NEWEST_SINCE
     })
     expect(first.installed).toContain(pluginKey)
-    const pointer = (await readFile(join(userDataPath, 'plugins', pluginKey, 'current'), 'utf8')).trim()
+    const pointer = (
+      await readFile(join(userDataPath, 'plugins', pluginKey, 'current'), 'utf8')
+    ).trim()
 
     // Real content change: a lib file gains bytes.
     const bundleDir = join(root, pluginKey)
@@ -215,10 +225,7 @@ describe('bootstrapBundledPlugins hash mismatch guard', () => {
     const corrupted = index.plugins.map((plugin) =>
       plugin.pluginKey === pluginKey ? { ...plugin, contentHash: '0'.repeat(64) } : plugin
     )
-    await writeFile(
-      indexPath,
-      JSON.stringify({ version: 1, plugins: corrupted })
-    )
+    await writeFile(indexPath, JSON.stringify({ version: 1, plugins: corrupted }))
 
     const second = await bootstrapBundledPlugins({
       root,

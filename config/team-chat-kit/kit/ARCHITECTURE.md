@@ -68,7 +68,8 @@ Logic domain sống trong `lib/*.mjs` — bảng layer dưới là NGUỒN SỰ 
 - `tests/*.test.mjs` — chạy qua `orca plugin test` (runner chỉ nhặt `*.test.*`).
 - `tests/*-tests.mjs` — standalone script, chạy tay hoặc bằng run-all loop (exit code từng file).
 - Guard 2 lớp: `tests/plugin-shadow-audit.test.mjs` (bug shadow `const X` đè function module-level, scope-aware) + `tests/architecture-import-guard.test.mjs` (layer map trên).
-- Rehash: mọi thay đổi dưới `resources/plugins/launch/` phải update fingerprint `bundled-plugins.json`; thay đổi `kit/` thêm kitHash `kit/kit.json` — cùng commit (husky `kit-rehash-check`).
+- Rehash: thay đổi `kit/` phải update kitHash `kit/kit.json` — cùng commit (husky `kit-rehash-check`).
+- BUILTIN-ONLY (22/11): plugin `wakii.team-chat` đã retire — runtime team-chat sống ở `src/main/team-chat`; kit này chỉ là lib/bin/skills phía kit. Không còn entry `bundled-plugins.json`.
 
 ## Bug-class đã chấm dứt (bối cảnh)
 
