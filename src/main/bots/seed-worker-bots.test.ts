@@ -37,7 +37,10 @@ tools: Read, Grep
 ## Bạn làm gì
 `
 
-const ROSTER = {
+const ROSTER: {
+  members: { av: string; nm: string; ti: string }[]
+  teamChat: { agents: Record<string, { brief: string; role: string; skills?: string }> }
+} = {
   members: [
     { av: '🧭', nm: 'captain', ti: 'Điều phối (PM)' },
     { av: '🔨', nm: 'smith', ti: 'BE Developer' },
@@ -230,5 +233,56 @@ describe('ensureWorkerBots', () => {
       expect(await seed()).toEqual({ created: [], skipped: [] })
     }
     expect(bots.list()).toEqual([])
+  })
+
+  it('links the role’s skills into the bot home and reports the ones it cannot find', async () => {
+    mkdirSync(join(home, '.claude', 'skills', 'senior-backend'), { recursive: true })
+    writeFileSync(join(home, '.claude', 'skills', 'senior-backend', 'SKILL.md'), '# s')
+    const roster = structuredClone(ROSTER)
+    roster.teamChat.agents.smith.skills = 'senior-backend, orca-linear, ../escape'
+    writeFileSync(rosterPath, `${JSON.stringify(roster)}\n`)
+
+    const result = await seed()
+
+    expect(result.created).toEqual(['smith', 'weaver', 'mason'])
+    const smith = bots.list().find((bot) => bot.name === 'smith')!
+    expect(
+      existsSync(join(botsRootFolder(), smith.folder, '.claude', 'skills', 'senior-backend'))
+    ).toBe(true)
+    // Skill chưa deploy ở ~/.claude/skills → bỏ qua có log; tên không an toàn (../) bị lọc.
+    expect(
+      existsSync(join(botsRootFolder(), smith.folder, '.claude', 'skills', 'orca-linear'))
+    ).toBe(false)
+    expect(log).toHaveBeenCalledWith(
+      expect.stringContaining("[worker-bots] smith: skill 'orca-linear' has no SKILL.md")
+    )
+  })
+
+  it('refreshes an existing bot’s skill links and SOUL Does line from the mirror on a later run', async () => {
+    mkdirSync(join(home, '.claude', 'skills', 'senior-backend'), { recursive: true })
+    writeFileSync(join(home, '.claude', 'skills', 'senior-backend', 'SKILL.md'), '# s')
+    const roster = structuredClone(ROSTER)
+    roster.teamChat.agents.smith.skills = 'senior-backend'
+    writeFileSync(rosterPath, `${JSON.stringify(roster)}\n`)
+    await seed()
+    const smith = bots.list().find((bot) => bot.name === 'smith')!
+    const skillsDir = join(botsRootFolder(), smith.folder, '.claude', 'skills')
+
+    // Brief đổi mô tả, role thêm 1 skill → bot đã tồn tại vẫn cập nhật theo.
+    const BRIEF_V2 = BRIEF_TEXT.replace(
+      'Backend dev agent cho boilerplate — mọi việc trong services/.',
+      'Backend dev agent v2 — services/ và auth-svc.'
+    )
+    writeFileSync(join(home, '.claude', 'agents', 'be-dev.md'), BRIEF_V2)
+    mkdirSync(join(home, '.claude', 'skills', 'constitution-check'), { recursive: true })
+    writeFileSync(join(home, '.claude', 'skills', 'constitution-check', 'SKILL.md'), '# c')
+    roster.teamChat.agents.smith.skills = 'senior-backend, constitution-check'
+    writeFileSync(rosterPath, `${JSON.stringify(roster)}\n`)
+    const result = await seed()
+
+    expect(result).toEqual({ created: [], skipped: ['smith', 'weaver', 'mason'] })
+    expect(soulOf('smith')).toContain('Backend dev agent v2 — services/ và auth-svc.')
+    expect(existsSync(join(skillsDir, 'constitution-check'))).toBe(true)
+    expect(existsSync(join(skillsDir, 'senior-backend'))).toBe(true)
   })
 })

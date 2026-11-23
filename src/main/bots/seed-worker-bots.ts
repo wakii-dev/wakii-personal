@@ -1,16 +1,21 @@
 // A bot per team-chat worker, made once the app has installed: the roster's workers (all but the
 // captain) are read from the roster mirror the team-chat plugin writes. Seed exclusive: a bot that
-// already holds a worker's name is left alone, and bots turned off seeds nothing.
-import { readFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
+// already holds a worker's name is never re-created — its skill links and SOUL's `Does:` line are
+// kept fresh from the mirror instead (owner-written SOUL sections are never touched), and bots
+// turned off seeds nothing.
+import { existsSync } from 'node:fs'
+import { lstat, mkdir, readFile, readlink, rm, symlink, writeFile } from 'node:fs/promises'
+import { dirname, join, resolve } from 'node:path'
+import { botHomeFolder } from './bot-home'
 import { mascotAvatar } from '../../shared/bot-avatar'
 import { BOT_TEMPLATES_CODING } from '../../shared/bots/bot-template-catalog/coding'
 import type { BotController } from './bot-controller'
+import type { Bot } from '../../shared/bot-types'
 
 /** What the plugin's `roster.json` holds that a bot is seeded from; anything else in it is ignored. */
 type RosterMirror = {
   members?: unknown
-  teamChat?: { agents?: Record<string, { brief?: unknown; role?: unknown }> }
+  teamChat?: { agents?: Record<string, { brief?: unknown; role?: unknown; skills?: unknown }> }
 }
 
 export type WorkerBotSeedDeps = {
@@ -91,6 +96,97 @@ async function briefDescription(path: string): Promise<string | null> {
   return paragraph ?? null
 }
 
+/** A link-name-safe skill name (a mirror value is config, but a link lands in the filesystem). */
+const SKILL_NAME = /^[a-zA-Z0-9][a-zA-Z0-9-]*$/
+
+/** The role's skills: the mirror's comma-separated `skills` value, name-safe entries only. */
+function roleSkills(agent: { skills?: unknown } | undefined): string[] {
+  const raw = typeof agent?.skills === 'string' ? agent.skills : ''
+  const out: string[] = []
+  for (const piece of raw.split(',')) {
+    const name = piece.trim()
+    if (name && SKILL_NAME.test(name) && !out.includes(name)) {
+      out.push(name)
+    }
+  }
+  return out
+}
+
+/**
+ * Skill links in the bot's home `.claude/skills` — a bot's Chat runs with its home as the
+ * workspace, so Claude loads them as its own skills. A link is created or re-pointed when its
+ * target moved; anything else already there (owner-added skills, no longer listed ones) is left
+ * alone — this folder stays the owner's beyond the role's own links.
+ */
+async function syncBotSkills(
+  bot: Pick<Bot, 'folder'>,
+  skills: readonly string[],
+  claudeSkillsRoot: string,
+  name: string,
+  log: (line: string) => void
+): Promise<void> {
+  if (!skills.length) {
+    return
+  }
+  const dir = join(botHomeFolder(bot), '.claude', 'skills')
+  await mkdir(dir, { recursive: true })
+  for (const skill of skills) {
+    const target = join(claudeSkillsRoot, skill)
+    if (!existsSync(join(target, 'SKILL.md'))) {
+      log(`[worker-bots] ${name}: skill '${skill}' has no SKILL.md at ${target}, skipped`)
+      continue
+    }
+    const link = join(dir, skill)
+    const existing = await lstat(link).catch(() => null)
+    if (existing) {
+      const current = existing.isSymbolicLink() ? await readlink(link).catch(() => '') : ''
+      if (current === target) {
+        continue
+      }
+      await rm(link, { recursive: true, force: true })
+    }
+    await symlink(target, link, 'dir')
+  }
+}
+
+/**
+ * Keeps the seeded `Does:` line under `## How I work` current with the brief. Only that one line
+ * is ever written; a SOUL the owner restructured (no such line, no section) is left alone.
+ */
+async function syncSoulDoes(
+  bot: Pick<Bot, 'folder'>,
+  expectedDoes: string,
+  brief: string,
+  log: (line: string) => void
+): Promise<void> {
+  const path = join(botHomeFolder(bot), 'SOUL.md')
+  const text = await readFile(path, 'utf8').catch(() => null)
+  if (text === null) {
+    return
+  }
+  const expected = `- Does: ${expectedDoes}`
+  const briefDoes = new RegExp(
+    `^- Does: Agent brief ${brief.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`,
+    'm'
+  )
+  const line = briefDoes.exec(text)
+  if (line && line[0] === expected) {
+    return
+  }
+  let next: string
+  if (line) {
+    next = text.slice(0, line.index) + expected + text.slice(line.index + line[0].length)
+  } else if (/^## How I work$/m.test(text)) {
+    // The section exists but the line was removed (owner edit): add it back as its first bullet.
+    next = text.replace(/^## How I work$/m, `## How I work\n\n${expected}`)
+  } else {
+    log(`[worker-bots] SOUL.md has no How-I-work Does line to refresh — left alone`)
+    return
+  }
+  await writeFile(path, next)
+  log(`[worker-bots] SOUL.md Does line refreshed from brief ${brief}`)
+}
+
 /** Makes the bots the roster's workers lack; a bot that exists already is never touched. */
 export async function ensureWorkerBots(deps: WorkerBotSeedDeps): Promise<WorkerBotSeedResult> {
   const result: WorkerBotSeedResult = { created: [], skipped: [] }
@@ -119,16 +215,37 @@ export async function ensureWorkerBots(deps: WorkerBotSeedDeps): Promise<WorkerB
     }
   }
   const workers = rosterWorkers(roster)
+  // Role skills deploy to `<claude home>/skills` (kit install); the mirror sits in its chat/ folder.
+  const claudeSkillsRoot = join(dirname(dirname(deps.rosterPath)), 'skills')
   for (const [index, worker] of workers.entries()) {
     const agent = roster.teamChat?.agents?.[worker.name]
     const brief = typeof agent?.brief === 'string' ? agent.brief.trim() : ''
     const description = brief ? await briefDescription(resolve(deps.home, brief)) : null
+    const skills = roleSkills(agent)
     if (held.has(worker.name.toLowerCase())) {
       result.skipped.push(worker.name)
-      log(`[worker-bots] ${worker.name}: already exists, skipped`)
+      // Not re-created, but the role link stays live: skills + the SOUL Does line re-sync from
+      // the mirror. A failure here never keeps the other workers from seeding.
       const bot = deps.bots
         .list()
         .find((entry) => entry.name.trim().toLowerCase() === worker.name.toLowerCase())
+      if (bot) {
+        try {
+          await syncBotSkills(bot, skills, claudeSkillsRoot, worker.name, log)
+          if (brief && description) {
+            await syncSoulDoes(
+              bot,
+              clipped(`Agent brief ${brief}: ${description}`, DOES_MAX),
+              brief,
+              log
+            )
+          }
+        } catch (error) {
+          log(
+            `[worker-bots] ${worker.name}: could not re-sync — ${error instanceof Error ? error.message : String(error)}`
+          )
+        }
+      }
       if (bot && !bot.chatSessionId) {
         await openChat(bot.id, worker.name)
       }
@@ -152,6 +269,13 @@ export async function ensureWorkerBots(deps: WorkerBotSeedDeps): Promise<WorkerB
       held.add(worker.name.toLowerCase())
       result.created.push(worker.name)
       log(`[worker-bots] ${worker.name}: seeded bot ${bot.id}`)
+      try {
+        await syncBotSkills(bot, skills, claudeSkillsRoot, worker.name, log)
+      } catch (error) {
+        log(
+          `[worker-bots] ${worker.name}: could not link skills — ${error instanceof Error ? error.message : String(error)}`
+        )
+      }
       await openChat(bot.id, worker.name)
     } catch (error) {
       // One worker's failure (a name another instance took meanwhile) keeps the others seeding.

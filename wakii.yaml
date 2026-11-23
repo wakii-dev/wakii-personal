@@ -13,6 +13,7 @@ team-chat:
     captain:
       brief: .claude/agents/captain.md
       role: 'Điều phối (PM) — nhận lệnh Wakii, hire workers, verify DoD'
+      skills: 'orchestration, team-workflow, orca-linear, crew-recovery, orca-cli'
     zcaptain:
       brief: .claude/agents/captain.md
       role: 'Điều phối (PM) — captain chạy CLI zcode (bật bằng cách trỏ rooms.captain sang entry này)'
@@ -20,21 +21,27 @@ team-chat:
     smith:
       brief: .claude/agents/be-dev.md
       role: 'BE Developer — API, DB schema/migration, Kafka, service code'
+      skills: 'senior-backend, constitution-check, orca-linear, investigate-first'
     weaver:
       brief: .claude/agents/fe-dev.md
       role: 'FE Developer — UI, components, tests front-end'
+      skills: 'frontend-design, fe-self-verify, wakii-tokens-workflow, ui-ux-pro-max'
     forge:
       brief: .claude/agents/forge.md
       role: 'Infra / DevOps — compose, CI/CD, nginx, monitoring'
+      skills: 'orca-cli, orchestration, lean-build'
     mason:
       brief: .claude/agents/mason.md
       role: 'QA / Tests — characterization tests, e2e smoke, fixtures'
+      skills: 'test-authoring, verify-and-stop, senior-fullstack'
     scout:
       brief: .claude/agents/phase0-impact-analyst.md
       role: 'Research — phân tích READ-ONLY, impact đa chiều (dùng agent-def impact analyst)'
+      skills: 'investigate-first, researching-github-landscape'
     warden:
       brief: .claude/agents/code-reviewer.md
       role: 'Reviewer — review diff/PR, P0/P1/P2, không tự sửa code'
+      skills: 'rules-index, verify-and-stop, token-review'
   providers:
     zcode:
       cli: zcode
