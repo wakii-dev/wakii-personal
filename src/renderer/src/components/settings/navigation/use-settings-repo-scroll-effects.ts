@@ -5,11 +5,13 @@ import {
 } from '../agents/agent-settings-navigation'
 import { cancelSettingsListReveal } from '../section-layout/settings-list-scroll'
 import { resolveGeneralSubPage } from '../general/general-sub-pages'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { OrcaHooks } from '../../../../../shared/workspace-setup/orca-yaml-hook-types'
 import { getRepoExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { checkRuntimeHooks } from '@/runtime/repo-hooks/runtime-hooks-client'
 import { getRepoHostIdentity } from '../../../../../shared/repository/repo-host-identity'
+import { useAppStore } from '@/store'
+import { groupHooksResolutionSignal } from './group-hooks-resolution-signal'
 import type { SettingsStoreModel } from '../page/use-settings-store-model'
 import type { SettingsInteractionController } from '../page/use-settings-interaction-controller'
 import type { SettingsNavigationModel } from './use-settings-navigation-model'
@@ -79,6 +81,9 @@ export function useSettingsRepoScrollEffects(
   const [unreadHooksRetryTick, setUnreadHooksRetryTick] = useState(0)
   // On a retry, only repos whose distro refused the last check are asked again.
   const unreadHooksRef = useRef<ReadonlySet<string> | null>(null)
+  // A group settings edit re-resolves every member repo's effective hooks.
+  const projectGroups = useAppStore((state) => state.projectGroups)
+  const groupHooksSignal = useMemo(() => groupHooksResolutionSignal(projectGroups), [projectGroups])
 
   useEffect(() => {
     const repoHostIdentitySet = new Set<string>(repos.map(getRepoHostIdentity))
@@ -158,7 +163,14 @@ export function useSettingsRepoScrollEffects(
       stale = true
       disposeRetry?.()
     }
-  }, [neededRepos, repoHooksRequestSeqRef, repos, setRepoHooksMap, unreadHooksRetryTick])
+  }, [
+    groupHooksSignal,
+    neededRepos,
+    repoHooksRequestSeqRef,
+    repos,
+    setRepoHooksMap,
+    unreadHooksRetryTick
+  ])
 
   const agentTargetDeadlineRef = useRef<{ id: string; expires: number } | null>(null)
   useEffect(() => {

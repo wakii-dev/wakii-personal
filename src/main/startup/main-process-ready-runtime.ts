@@ -58,6 +58,8 @@ import { startClaudeCodeThemeSync } from '../claude/theme-sync/claude-code-theme
 import { startWorkspaceCleanupRunner } from '../workspaces/cleanup/workspace-cleanup-runner-startup'
 import { runtimeBotChats } from '../bots/bot-chat-session'
 import { ensureWorkerBots } from '../bots/seed-worker-bots'
+import { ensureRosterBots, importExistingBotsIntoRoster } from '../bots/company-roster-bots'
+import { skillCatalogAllows } from '../team-chat/company-skill-catalog'
 
 // Headless serve has no first window; timer fallback must still sweep trash.
 const WORKTREE_TRASH_SWEEP_FALLBACK_MS = 15_000
@@ -133,14 +135,30 @@ export async function initializeReadyRuntimeServices(): Promise<void> {
       bots: runtime.bots,
       rosterPath: join(claudeHome, 'chat', 'roster.json'),
       home: dirname(claudeHome),
+      // Manage Skill duyệt bật/tắt: skill bị tắt trong catalog không link vào bot.
+      skillCatalogAllows: (skill) => skillCatalogAllows(skill),
       // The worker bot's Chat exists the moment the bot does; a failure here never kills the app.
       ensureChat: async (botId) => {
         const sessionId = await runtimeBotChats(runtime).ensure(botId)
         console.log(`[worker-bots] chat session ready: ${sessionId}`)
       }
-    }).catch((error) => {
-      console.warn('[worker-bots] Failed to seed the roster’s workers:', error)
     })
+      .catch((error) => {
+        console.warn('[worker-bots] Failed to seed the roster’s workers:', error)
+      })
+      // Bots created before the roster existed (seed-worker-bots) must still show up in the company pool.
+      .then(() => {
+        try {
+          importExistingBotsIntoRoster(runtime.bots)
+        } catch (error) {
+          console.warn('[company-roster] Failed to import existing bots into the roster:', error)
+        }
+        // Roster kv is the company's source of truth: a member without a bot gets one (a name
+        // a bot already holds is adopted), so the Bots sidebar matches the company roster.
+        void ensureRosterBots({ bots: runtime.bots }).catch((error) => {
+          console.warn('[company-roster] Failed to hire roster members as bots:', error)
+        })
+      })
   }, WORKTREE_TRASH_SWEEP_FALLBACK_MS)
   // Defer noncritical plugin-file refresh past first paint.
   runAfterFirstWindowShown(() => {

@@ -24,7 +24,6 @@ import {
   renderMobileSettingsSection,
   renderOrcaAccountSettingsSection,
   renderSetupGuideSettingsSection,
-  renderShareSkillsSettingsSection,
   renderSharedLinksSettingsSection,
   renderWorkspaceCleanupSettingsSection
 } from './settings-setup-workflow-section-renderers'
@@ -60,6 +59,10 @@ import {
   renderPluginsSettingsSection
 } from './settings-advanced-section-renderers'
 import { renderProjectSettingsSections } from './settings-project-section-renderer'
+import {
+  renderManageAgentsSettingsSection,
+  renderManageSkillSettingsSection
+} from './settings-company-section-renderers'
 import { renderBotsSettingsSections } from '../bots/settings-bots-section-renderer'
 import { botIdFromSettingsSectionId, isBotsSettingsSection } from '../bots/bot-settings-section-ids'
 import {
@@ -182,7 +185,8 @@ export function renderSettingsPage(
                   {renderMobileSettingsSection(context, t)}
                   {renderAutomationsSettingsSection(context, t)}
                   {renderArtifactsSettingsSection(context, t)}
-                  {renderShareSkillsSettingsSection(context, t)}
+                  {renderManageSkillSettingsSection(context, t)}
+                  {renderManageAgentsSettingsSection(context, t)}
                   {renderSharedLinksSettingsSection(context, t)}
                   {renderSessionHistorySettingsSection(context, t)}
                   {renderGitSettingsSection(context, t)}

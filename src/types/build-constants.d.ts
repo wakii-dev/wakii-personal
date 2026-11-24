@@ -11,3 +11,6 @@ declare const ORCA_DIAGNOSTICS_TOKEN_URL: string | null
 declare const ORCA_BUILD_COMMIT: string
 
 // ORCA_LAYOUT_OWNER is declared and read in one place: src/shared/workspace-layout/layout-owner-switch.ts.
+
+// Company display name set at build time via ORCA_COMPANY_NAME; null falls back to defaults.
+declare const ORCA_COMPANY_NAME: string | null

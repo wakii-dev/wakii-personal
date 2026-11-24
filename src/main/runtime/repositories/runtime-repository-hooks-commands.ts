@@ -164,5 +164,11 @@ function archiveTrust(
     hasLocalScript: Boolean(localArchive)
   })
   const sharedArchive = sharedHooks?.scripts.archive?.trim()
-  return policy === 'local-only' || !sharedArchive ? null : hookTrust(sharedArchive)
+  // An inherited group archive script prompts for trust the same way shared yaml does.
+  const effectiveArchive =
+    sharedArchive ||
+    (repo.hookSettings?.commandSourcePolicy === 'shared-only'
+      ? undefined
+      : repo.groupHookSettings?.scripts.archive?.trim())
+  return policy === 'local-only' || !effectiveArchive ? null : hookTrust(effectiveArchive)
 }

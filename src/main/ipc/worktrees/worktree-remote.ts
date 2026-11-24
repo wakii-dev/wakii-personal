@@ -59,6 +59,7 @@ import type {
 } from '../../runtime/repositories/runtime-remote-fetch-controller'
 import { getProjectHostSetupWorktreeMeta } from '../../../shared/project/host-setup/project-host-setup-lookup'
 import { getEffectiveHooks, loadHooks } from '../../workspace-hooks/hooks'
+import { withGroupHookSettings } from '../../../shared/workspace-setup/hooks/workspace-hook-owner'
 import {
   createSetupRunnerScript,
   resolveSetupRunnerShell
@@ -1002,6 +1003,8 @@ export function createLocalWorktree(
   timing: WorktreeCreateTimingRecorder = createWorktreeCreateTimingRecorder(),
   onWorkspaceCreated?: (worktreeId: string) => void
 ): Promise<CreateWorktreeResult> {
+  // Group settings ride along so setup resolution and trust see the group→project base.
+  repo = withGroupHookSettings(repo, store.getProjectGroups?.())
   // Always rearm consumed preparation, even if later copy, metadata or startup work fails.
   const rearm: PreparationRearmHolder = { fire: () => {} }
   const pathClaim = openWorktreeCreatePathClaim()

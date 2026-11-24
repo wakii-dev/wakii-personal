@@ -1,5 +1,8 @@
 import { projectGroupIdFromRepoId } from '../../../../shared/folder-workspaces/folder-workspace-worktree'
-import { projectGroupHookOwner } from '../../../../shared/workspace-setup/hooks/workspace-hook-owner'
+import {
+  projectGroupHookOwner,
+  withGroupHookSettings
+} from '../../../../shared/workspace-setup/hooks/workspace-hook-owner'
 import { isFolderRepo } from '../../../../shared/repository/repo-kind'
 import { isRepoOnCatalogHost } from '../../../../shared/execution-host/execution-host'
 import { scopeHooksToRepoKind } from '../../../../shared/folder-workspaces/folder-workspace-hooks'
@@ -53,7 +56,10 @@ export async function runApprovedCreatedWorktreeSetup(
   const group = groupId
     ? store.getProjectGroups?.().find((entry) => entry.id === groupId)
     : undefined
-  const storedRepo = groupId ? undefined : store.getRepo(worktree.repoId)
+  const rawStoredRepo = groupId ? undefined : store.getRepo(worktree.repoId)
+  const storedRepo = rawStoredRepo
+    ? withGroupHookSettings(rawStoredRepo, store.getProjectGroups?.())
+    : undefined
   const repo = group ? projectGroupHookOwner(group) : storedRepo
   const hooksRoot = group ? group.parentPath : worktree.path
   if (!repo || !hooksRoot || (isFolderRepo(repo) && !isRepoOnCatalogHost(repo))) {

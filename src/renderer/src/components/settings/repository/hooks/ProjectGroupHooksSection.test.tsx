@@ -227,3 +227,37 @@ it('settles an accepted blur before a same-turn policy edit without rolling back
   expect(screen.getByDisplayValue('echo newest')).toBeTruthy()
   expect(policy.getAttribute('aria-checked')).toBe('true')
 })
+
+it('edits a plain (non folder-back) group without runtime hooks inspection', async () => {
+  const group = {
+    ...saveTestGroup(),
+    id: 'plain',
+    parentPath: null,
+    createdFrom: 'manual' as const,
+    hookSettings: confirmed
+  }
+  const update = vi.fn(async ({ updates }: { updates: { hookSettings: unknown } }) => ({
+    ...group,
+    ...updates
+  }))
+  Object.defineProperty(window.api, 'projectGroups', { configurable: true, value: { update } })
+  const checkHooks = vi.mocked(checkRuntimeGroupHooks)
+  checkHooks.mockReset()
+  useAppStore.setState({ settingsSearchQuery: '', projectGroups: [group], repos: [] })
+  render(
+    <TooltipProvider>
+      <ProjectGroupHooksSection key="plain" group={group} />
+    </TooltipProvider>
+  )
+  const editor = await screen.findByDisplayValue('echo confirmed')
+  // No folder → no runtime group-hooks inspection round-trip.
+  expect(checkHooks).not.toHaveBeenCalled()
+  expect(editor.closest('fieldset')?.disabled).toBe(false)
+  fireEvent.change(editor, { target: { value: 'echo plain' } })
+  fireEvent.blur(editor)
+  await waitFor(() => expect(update).toHaveBeenCalled())
+  await waitFor(() =>
+    expect(useAppStore.getState().projectGroups[0].hookSettings?.scripts?.setup).toBe('echo plain')
+  )
+  expect(editor.closest('fieldset')?.disabled).toBe(false)
+})

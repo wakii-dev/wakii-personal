@@ -48,6 +48,8 @@ const SETTINGS_NAV_TARGETS = [
   'artifacts',
   'session-history',
   'share-skills',
+  'manage-skill',
+  'manage-agents',
   'shared-links',
   'automations',
   'bots',

@@ -15,6 +15,7 @@ import { isFolderRepo } from '../../../../../../shared/repository/repo-kind'
 import { resolveHookCommandSourcePolicy } from '../../../../../../shared/workspace-setup/hooks/hook-command-source-policy'
 import { useAppStore } from '@/store/index'
 import { useTranslate } from '@/i18n/use-translate'
+import { GroupInheritanceNotice } from './group-inheritance-notice'
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
 import { getRepositoryLocalCommandsSectionId } from '../repository-settings-targets'
@@ -120,6 +121,7 @@ export function RepositoryHooksSection({
 
   return (
     <div ref={flushScriptDraftOnUnmount}>
+      <GroupInheritanceNotice owner={repo} yamlHooks={yamlHooks} />
       <SettingsGroup
         title={
           isFolder

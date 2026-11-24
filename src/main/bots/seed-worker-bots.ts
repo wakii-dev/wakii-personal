@@ -28,6 +28,8 @@ export type WorkerBotSeedDeps = {
   log?: (line: string) => void
   /** Opens the bot's Chat session (create-or-get); a failure warns and never fails the seed. */
   ensureChat?: (botId: string) => Promise<void>
+  /** Company skill catalog (Manage Skill) allow-check; absent = every role skill links. */
+  skillCatalogAllows?: (skill: string) => boolean
 }
 
 export type WorkerBotSeedResult = {
@@ -222,6 +224,18 @@ export async function ensureWorkerBots(deps: WorkerBotSeedDeps): Promise<WorkerB
     const brief = typeof agent?.brief === 'string' ? agent.brief.trim() : ''
     const description = brief ? await briefDescription(resolve(deps.home, brief)) : null
     const skills = roleSkills(agent)
+    // Company skill catalog (Manage Skill) duyệt bật/tắt — inject qua deps để
+    // seed không đụng team-db (test env guard). Skill bị tắt không link vào
+    // bot; blocked chỉ log, không chết seed. Chưa duyệt = cho phép.
+    const allowedSkills = skills.filter((skill) =>
+      deps.skillCatalogAllows ? deps.skillCatalogAllows(skill) : true
+    )
+    const blockedSkills = skills.filter((skill) => !allowedSkills.includes(skill))
+    if (blockedSkills.length) {
+      log(
+        `[worker-bots] ${worker.name}: skills blocked by company skill catalog — ${blockedSkills.join(', ')}`
+      )
+    }
     if (held.has(worker.name.toLowerCase())) {
       result.skipped.push(worker.name)
       // Not re-created, but the role link stays live: skills + the SOUL Does line re-sync from
@@ -231,7 +245,7 @@ export async function ensureWorkerBots(deps: WorkerBotSeedDeps): Promise<WorkerB
         .find((entry) => entry.name.trim().toLowerCase() === worker.name.toLowerCase())
       if (bot) {
         try {
-          await syncBotSkills(bot, skills, claudeSkillsRoot, worker.name, log)
+          await syncBotSkills(bot, allowedSkills, claudeSkillsRoot, worker.name, log)
           if (brief && description) {
             await syncSoulDoes(
               bot,
@@ -270,7 +284,7 @@ export async function ensureWorkerBots(deps: WorkerBotSeedDeps): Promise<WorkerB
       result.created.push(worker.name)
       log(`[worker-bots] ${worker.name}: seeded bot ${bot.id}`)
       try {
-        await syncBotSkills(bot, skills, claudeSkillsRoot, worker.name, log)
+        await syncBotSkills(bot, allowedSkills, claudeSkillsRoot, worker.name, log)
       } catch (error) {
         log(
           `[worker-bots] ${worker.name}: could not link skills — ${error instanceof Error ? error.message : String(error)}`

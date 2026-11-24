@@ -1,5 +1,5 @@
 import { ProjectGroupHooksSection } from '../repository/hooks/ProjectGroupHooksSection'
-import { projectGroupHookOwner } from '../../../../../shared/workspace-setup/hooks/workspace-hook-owner'
+import { projectGroupSettingsOwner } from '../../../../../shared/workspace-setup/hooks/workspace-hook-owner'
 import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID
@@ -24,10 +24,8 @@ export function renderProjectSettingsSections(
   return (
     <>
       {model.hookSettingsGroups.map((group) => {
-        const owner = projectGroupHookOwner(group)
-        if (!owner) {
-          return null
-        }
+        // Every group gets a settings section; folder-backed groups add hook inspection on top.
+        const owner = projectGroupSettingsOwner(group)
         const id = `group-${encodeURIComponent(owner.id)}`
         return (
           <SettingsSection

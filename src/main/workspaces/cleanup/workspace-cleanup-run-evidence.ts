@@ -3,6 +3,7 @@ import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { worktreeIdentityKey } from '../../../shared/worktree/id'
 import { listClientUnsavedEditorWorktreeIds } from './workspace-cleanup-client-unsaved-editors'
 import { runtimeVisibleRepos } from '../../runtime/workspaces/catalog/runtime-visible-catalog'
+import { withGroupHookSettings } from '../../../shared/workspace-setup/hooks/workspace-hook-owner'
 import { scanWorkspaceCleanup } from '../../ipc/workspace-cleanup/workspace-cleanup-scan'
 import { isFolderRepo } from '../../../shared/repository/repo-kind'
 import type { Repo } from '../../../shared/repository/repo-types'
@@ -209,7 +210,8 @@ export async function collectWorkspaceCleanupWorkspaces(args: {
   const dirtyEditors = dirtyEditorWorktreeIds(store, runtime)
   const scanned = new Set(gitTargets)
   return summaries.map((summary) => {
-    const repo = repos.get(summary.repoId)!
+    // Group settings ride along so cleanup/archive gates see the group→project base script.
+    const repo = withGroupHookSettings(repos.get(summary.repoId)!, store.getProjectGroups?.())
     const candidate = candidates.get(summary.worktreeId)
     const agentLive = summary.agents.some((agent) => LIVE_AGENT_STATES.has(agent.state))
     const paneAgentStates = new Map(summary.agents.map((agent) => [agent.paneKey, agent.state]))

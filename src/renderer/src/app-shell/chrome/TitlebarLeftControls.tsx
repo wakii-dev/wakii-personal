@@ -16,6 +16,7 @@ import {
 import { useShortcutLabel } from '../../lib/keyboard/useShortcutLabel'
 import { useAppStore } from '../../store/index'
 import { hasCustomTitleBar, hasMacTrafficLights } from './app-window-chrome'
+import { companyName } from '../../../../shared/company/company-name'
 import type { AppChromeLayout } from './use-app-chrome-layout'
 
 /** Reuse left chrome across full-width and sidebar-width headers so controls/popovers stay consistent. */
@@ -65,8 +66,13 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
         {layout.showSidebar && !hasCustomTitleBar && layout.showTitlebarAppName && (
           <ContextMenu>
             <ContextMenuTrigger asChild>
-              <div className="titlebar-app-name" aria-label={t('auto.App.5096cbbc86', 'Orca')}>
-                <span className="titlebar-app-name-main">{t('auto.App.5096cbbc86', 'Orca')}</span>
+              <div
+                className="titlebar-app-name"
+                aria-label={companyName ?? t('auto.App.5096cbbc86', 'Orca')}
+              >
+                <span className="titlebar-app-name-main">
+                  {companyName ?? t('auto.App.5096cbbc86', 'Orca')}
+                </span>
               </div>
             </ContextMenuTrigger>
             <ContextMenuContent>

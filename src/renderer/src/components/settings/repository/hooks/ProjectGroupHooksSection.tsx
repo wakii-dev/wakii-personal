@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
 import type { GroupHookCheckResult } from '../../../../../../shared/project/groups/project-group-hooks'
-import { projectGroupHookOwner } from '../../../../../../shared/workspace-setup/hooks/workspace-hook-owner'
+import {
+  projectGroupHookOwner,
+  projectGroupSettingsOwner
+} from '../../../../../../shared/workspace-setup/hooks/workspace-hook-owner'
 import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import {
   PROJECT_GROUP_FOLDER_SETUP_RUNTIME_CAPABILITY,
@@ -17,6 +20,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useShallow } from 'zustand/react/shallow'
 import { getFolderWorkspaceAgentLaunchFact } from '@/components/sidebar/workspace-creation/folder/folder-workspace-agent-startup'
 import { RepositoryHooksSection } from './RepositoryHooksSection'
+import { ProjectGroupBotsSection } from './ProjectGroupBotsSection'
 import { groupHookYamlPresentation } from './repository-hook-settings-draft'
 import type {
   ProjectGroupHookSupport,
@@ -42,11 +46,16 @@ function ObservedGroupHooksSection({ group }: { group: ProjectGroup }): React.JS
   return (
     <GroupHooksEditor
       group={group}
-      support={{
-        setup: setup === 'supported',
-        archive: archive === 'supported',
-        pending: setup === 'pending' || archive === 'pending'
-      }}
+      // A plain group has no folder to probe: its settings editor is always available.
+      support={
+        owner
+          ? {
+              setup: setup === 'supported',
+              archive: archive === 'supported',
+              pending: setup === 'pending' || archive === 'pending'
+            }
+          : { setup: true, archive: true, pending: false }
+      }
     />
   )
 }
@@ -64,7 +73,8 @@ function GroupHooksEditor({
   const pendingSave = useRef<Promise<void> | null>(null)
   const [saving, setSaving] = useState(false)
   const fieldset = useRef<HTMLFieldSetElement>(null)
-  const owner = projectGroupHookOwner(
+  const isFolderGroup = Boolean(group.parentPath)
+  const owner = projectGroupSettingsOwner(
     inspection ? { ...group, hookSettings: inspection.hookSettings } : group
   )
   const [repos, groups, platform] = useAppStore(
@@ -78,7 +88,7 @@ function GroupHooksEditor({
     })
   )
   const hostId = getRepoExecutionHostId(group)
-  const canInspect = support.setup && (!support.pending || inspection !== null)
+  const canInspect = isFolderGroup && support.setup && (!support.pending || inspection !== null)
   useEffect(() => {
     if (!canInspect) {
       return
@@ -103,16 +113,27 @@ function GroupHooksEditor({
     ? projectGroupSetupExample(getFolderSourceRepos(repos, groups, group), platform)
     : undefined
   const updateHookSettings = (hookSettings: NonNullable<ProjectGroup['hookSettings']>): void => {
-    if (!inspection || inspection.unavailable || inspection.status === 'error') {
+    if (isFolderGroup && (!inspection || inspection.unavailable || inspection.status === 'error')) {
       return
     }
     if (fieldset.current) {
-      setInspection({ ...inspection, hookSettings })
+      setInspection((current) => (current ? { ...current, hookSettings } : current))
       setSaving(true)
     }
     // A blur/autosave may already be accepted before the pending fieldset renders.
     const save: Promise<void> = (pendingSave.current ?? Promise.resolve()).then(async () => {
-      const previous = confirmedInspection.current
+      const previous = confirmedInspection.current ?? {
+        status: 'ok' as const,
+        hasHooks: false,
+        hooks: null,
+        mayNeedUpdate: false,
+        setupRunPolicy: group.hookSettings?.setupRunPolicy ?? 'run-by-default',
+        setupConfig: null,
+        hookSettings: group.hookSettings ?? {
+          mode: 'auto' as const,
+          scripts: { setup: '', archive: '' }
+        }
+      }
       if (!previous) {
         return
       }
@@ -133,7 +154,7 @@ function GroupHooksEditor({
         if (ownsInspection()) {
           setInspection({ ...previous })
         }
-        if (fieldset.current) {
+        if (fieldset.current && isFolderGroup) {
           try {
             const current = await checkRuntimeGroupHooks(hostId, group.id, { background: true })
             confirmedInspection.current =
@@ -161,27 +182,33 @@ function GroupHooksEditor({
     })
   }
   const yamlPresentation = groupHookYamlPresentation(support.archive)
-  const inspectionReady =
-    inspection !== null && !inspection.unavailable && inspection.status !== 'error'
+  // A plain group has no inspection round-trip: its editor is ready as soon as the group is.
+  const inspectionReady = !isFolderGroup
+    ? true
+    : inspection !== null && !inspection.unavailable && inspection.status !== 'error'
   return (
-    <fieldset
-      ref={fieldset}
-      disabled={support.pending || !inspectionReady || saving}
-      className="min-w-0"
-    >
-      <RepositoryHooksSection
-        repo={owner}
-        showArchive={yamlPresentation.archive}
-        yamlPresentation={yamlPresentation}
-        yamlHooks={inspection?.hooks ?? null}
-        hasHooksFile={inspection?.hasHooks ?? false}
-        hooksInspectionReady={inspectionReady}
-        mayNeedUpdate={inspection?.mayNeedUpdate ?? false}
-        copiedTemplate={false}
-        onCopyTemplate={() => void window.api.ui.writeClipboardText(yamlPresentation.template)}
-        setupExample={example}
-        onUpdateHookSettings={updateHookSettings}
-      />
-    </fieldset>
+    <>
+      <fieldset
+        ref={fieldset}
+        disabled={support.pending || !inspectionReady || saving}
+        className="min-w-0"
+      >
+        <RepositoryHooksSection
+          repo={owner}
+          showArchive={yamlPresentation.archive}
+          yamlPresentation={yamlPresentation}
+          yamlHooks={inspection?.hooks ?? null}
+          hasHooksFile={inspection?.hasHooks ?? false}
+          hooksInspectionReady={inspectionReady}
+          mayNeedUpdate={inspection?.mayNeedUpdate ?? false}
+          copiedTemplate={false}
+          onCopyTemplate={() => void window.api.ui.writeClipboardText(yamlPresentation.template)}
+          setupExample={example}
+          onUpdateHookSettings={updateHookSettings}
+        />
+      </fieldset>
+      {/* Bot management stays outside the hooks fieldset: saving/disabled gating for hook scripts must not freeze the roster. */}
+      <ProjectGroupBotsSection group={group} />
+    </>
   )
 }

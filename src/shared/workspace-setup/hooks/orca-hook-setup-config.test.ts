@@ -1,6 +1,38 @@
 import { describe, expect, it } from 'vitest'
 import { getSetupConfig } from './orca-hook-setup-config'
 
+describe('getSetupConfig với script kế thừa group', () => {
+  it('yaml không có setup → prompt hiện script group (source yaml, cần trust)', () => {
+    expect(
+      getSetupConfig(
+        { groupHookSettings: { scripts: { setup: 'group-bootstrap', archive: '' } } },
+        { scripts: {} }
+      )
+    ).toEqual({ source: 'yaml', kind: 'setup', command: 'group-bootstrap' })
+  })
+
+  it('yaml có setup → yaml đè group trong prompt', () => {
+    expect(
+      getSetupConfig(
+        { groupHookSettings: { scripts: { setup: 'group-bootstrap', archive: '' } } },
+        { scripts: { setup: 'yaml-setup' } }
+      )
+    ).toEqual({ source: 'yaml', kind: 'setup', command: 'yaml-setup' })
+  })
+
+  it('repo pin shared-only rõ ràng → không fallback group', () => {
+    expect(
+      getSetupConfig(
+        {
+          hookSettings: { commandSourcePolicy: 'shared-only', scripts: {} },
+          groupHookSettings: { scripts: { setup: 'group-bootstrap', archive: '' } }
+        },
+        { scripts: {} }
+      )
+    ).toBeNull()
+  })
+})
+
 describe('getSetupConfig', () => {
   it('treats default tab commands as setup-decision commands', () => {
     expect(

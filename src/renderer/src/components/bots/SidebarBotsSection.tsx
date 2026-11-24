@@ -52,6 +52,7 @@ import { BotCollapsedPreview, useBotPreviewFacts } from './BotCollapsedPreview'
 import { collapsedBotPreview } from '../../../../shared/bots/bot-collapsed-preview'
 import { openBotTemplates } from './templates/bot-templates-open'
 import { BotSidebarSearchButton, BotSidebarSearchHost } from './BotSidebarSearch'
+import { botsInRoster, useRosterMembers } from './use-roster-members'
 import { useBotCollapseAll } from './use-bot-collapse-all'
 import { useBotSidebarSearch } from './use-bot-sidebar-search'
 import { BotsCollapseAllButton } from './BotsCollapseAllButton'
@@ -66,7 +67,11 @@ const BOT_MENU_ROW = 'flex min-h-5 items-center gap-2'
 
 export function SidebarBotsSection({ onOpenBot }: { onOpenBot: () => void }): React.JSX.Element {
   const t = useTranslate()
-  const bots = useBots()
+  const allBots = useBots()
+  // The company roster kv is the list's source of truth: only bots the roster holds list here,
+  // so the sidebar matches Settings' company roster (bug 23:3x — two sources, two counts).
+  const rosterMembers = useRosterMembers()
+  const bots = useMemo(() => botsInRoster(allBots, rosterMembers), [allBots, rosterMembers])
   const savedCollapsed = useAppStore((s) => s.collapsedGroups.has(BOTS_GROUP_KEY))
   const toggleCollapsedGroup = useAppStore((s) => s.toggleCollapsedGroup)
   const activeWorkspaceId = useAppStore((s) =>

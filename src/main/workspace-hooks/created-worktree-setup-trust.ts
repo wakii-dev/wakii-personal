@@ -13,6 +13,16 @@ export function hashOrcaHookTrustContent(content: string): string {
   return createHash('sha256').update(content.trim()).digest('hex')
 }
 
+/** Trust content of what would actually run: the yaml script, else a script inherited from the group. */
+function effectiveSetupTrustContent(
+  repo: WorkspaceHookOwner,
+  createdYamlHooks: OrcaHooks | null
+): string {
+  return (
+    getSetupTrustContent(createdYamlHooks) || repo.groupHookSettings?.scripts.setup?.trim() || ''
+  )
+}
+
 /**
  * Compare the created worktree's shared setup commands with what the client approved.
  * Undefined means run as decided: no approval was sent (older client), nothing shared would run, or it matches.
@@ -30,7 +40,7 @@ export function checkCreatedWorktreeSetupTrust(
   const policy = resolveHookCommandSourcePolicy(repo.hookSettings?.commandSourcePolicy, {
     hasLocalScript: Boolean(repo.hookSettings?.scripts.setup?.trim())
   })
-  const scriptContent = getSetupTrustContent(createdYamlHooks)
+  const scriptContent = effectiveSetupTrustContent(repo, createdYamlHooks)
   if (policy === 'local-only' || !scriptContent || !wouldRunSetup(repo, decision)) {
     return undefined
   }
@@ -58,7 +68,7 @@ export function folderSharedSetupLacksApproval(
   const policy = resolveHookCommandSourcePolicy(repo.hookSettings?.commandSourcePolicy, {
     hasLocalScript: Boolean(repo.hookSettings?.scripts.setup?.trim())
   })
-  return policy !== 'local-only' && Boolean(getSetupTrustContent(createdYamlHooks))
+  return policy !== 'local-only' && Boolean(effectiveSetupTrustContent(repo, createdYamlHooks))
 }
 
 function wouldRunSetup(repo: WorkspaceHookOwner, decision: SetupDecision | undefined): boolean {

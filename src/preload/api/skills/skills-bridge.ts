@@ -43,10 +43,34 @@ import type {
   LocalBundledSkillPlanRequest
 } from '../../../shared/skills/bundled/bundled-skill-plan'
 import type { PreloadApi } from '../../api-types'
+import type {
+  SkillCreateInput,
+  SkillCreateResult,
+  SkillDeleteHomeResult,
+  SkillPlacementsUpdateResult,
+  SkillProviderStatusResult,
+  SkillReadResult,
+  SkillSyncResult,
+  SkillUpdateResult
+} from '../../../shared/skills/create/skill-create-contract'
 
 export const skillsApi = {
   discover: (target?: SkillDiscoveryTarget): Promise<SkillDiscoveryResult> =>
     ipcRenderer.invoke('skills:discover', target),
+  createHomeSkill: (input: SkillCreateInput): Promise<SkillCreateResult> =>
+    ipcRenderer.invoke('skills:createHomeSkill', input),
+  homeProviderStatus: (): Promise<SkillProviderStatusResult> =>
+    ipcRenderer.invoke('skills:homeProviderStatus'),
+  readHomeSkill: (input: { name: string }): Promise<SkillReadResult> =>
+    ipcRenderer.invoke('skills:readHomeSkill', input),
+  syncHomeSkill: (input: { name: string }): Promise<SkillSyncResult> =>
+    ipcRenderer.invoke('skills:syncHomeSkill', input),
+  updateHomeSkill: (input: SkillCreateInput): Promise<SkillUpdateResult> =>
+    ipcRenderer.invoke('skills:updateHomeSkill', input),
+  deleteHomeSkill: (input: { name: string }): Promise<SkillDeleteHomeResult> =>
+    ipcRenderer.invoke('skills:deleteHomeSkill', input),
+  updateHomeSkillPlacements: (): Promise<SkillPlacementsUpdateResult> =>
+    ipcRenderer.invoke('skills:updateHomeSkillPlacements'),
   bundledPlan: (request?: LocalBundledSkillPlanRequest): Promise<BundledSkillPlan> =>
     ipcRenderer.invoke('skills:bundledPlan', request ?? {}),
   bundledExecute: (request: LocalBundledSkillExecuteRequest): Promise<BundledSkillInstallResult> =>

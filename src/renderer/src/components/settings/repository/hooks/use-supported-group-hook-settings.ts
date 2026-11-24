@@ -2,7 +2,6 @@ import { useShallow } from 'zustand/react/shallow'
 import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/execution-host-display-label'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
-import { projectGroupHookOwner } from '../../../../../../shared/workspace-setup/hooks/workspace-hook-owner'
 import {
   getRepoExecutionHostId,
   parseExecutionHostId
@@ -51,9 +50,8 @@ export function useSupportedGroupHookSettings(): readonly ProjectGroupSettingsEn
   const hosts = useShallow((entries: readonly ProjectGroup[]) => {
     const owners = new Set<string>()
     for (const group of entries) {
-      if (projectGroupHookOwner(group)) {
-        owners.add(getRepoExecutionHostId(group))
-      }
+      // Every group owns a settings section; folder capability probing only applies to folder-backed ones.
+      owners.add(getRepoExecutionHostId(group))
     }
     return [...owners].sort()
   })(groups)
@@ -143,12 +141,14 @@ export function useSupportedGroupHookSettings(): readonly ProjectGroupSettingsEn
           parseExecutionHostId(host)?.kind === 'local'
             ? { setup: true, archive: true, pending: false }
             : supportedHosts.get(host)
-        return Boolean(group.parentPath) && support?.setup
+        // Plain groups need no folder capability probe; their settings editor is always available.
+        const setupSupported = group.parentPath ? Boolean(support?.setup) : true
+        return setupSupported
           ? [
               {
                 ...group,
                 settingsLabel: labels[index],
-                supportsArchiveHooks: support.archive,
+                supportsArchiveHooks: group.parentPath ? Boolean(support?.archive) : true,
                 hookSupport: support
               }
             ]

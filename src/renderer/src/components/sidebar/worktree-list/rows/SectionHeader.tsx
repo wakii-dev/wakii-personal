@@ -35,6 +35,7 @@ import {
 } from './FolderPathStatusIndicator'
 import { RepoScanUnavailableIndicator } from './RepoScanUnavailableIndicator'
 import {
+  openProjectGroupSettingsHandler,
   ProjectGroupCreateWorkspaceButton,
   ProjectGroupHeaderMenu
 } from './project-group-header-actions'
@@ -160,6 +161,8 @@ export function renderWorktreeSectionHeaderRow(
         projectGroupId: folderBackedProjectGroup.id
       })
     : null
+  // Matches the Settings section id built from projectGroupSettingsOwner so the deep link lands on the group's hooks editor.
+  const openProjectGroupSettings = openProjectGroupSettingsHandler(row)
   const collapseKey = row.collapseKey ?? row.key
   const isHeaderCollapsed = ctx.collapsedGroups.has(collapseKey)
   const toggleHeader = (event: React.MouseEvent | React.KeyboardEvent): void =>
@@ -364,6 +367,7 @@ export function renderWorktreeSectionHeaderRow(
                 label={label}
                 projectGroup={folderBackedProjectGroup}
                 onRefreshProjectGroup={ctx.onRefreshProjectGroup}
+                onOpenSettings={openProjectGroupSettings}
                 onRename={ctx.onRenameProjectGroup}
                 onDelete={ctx.onDeleteProjectGroup}
               />

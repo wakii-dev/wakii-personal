@@ -10,6 +10,7 @@ import type { RemoveWorktreeResult } from '../../../../shared/worktree/create-ty
 import type { ArchiveHookOverride } from '../../../../shared/worktree/removal/archive-hook-removal-gate'
 import { gateWorktreeRemovalOnArchiveHook } from '../../../workspaces/removal/worktree-archive-hook-gate'
 import type { Repo } from '../../../../shared/repository/repo-types'
+import { withGroupHookSettings } from '../../../../shared/workspace-setup/hooks/workspace-hook-owner'
 import { assertWorktreeUnlockedForRemoval } from '../../../../shared/worktree/removal/removal'
 import type { LocalProjectWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
 import { assertWorktreeCleanForRemoval } from '../../../git/worktrees/removal/worktree-removal-preflight'
@@ -91,7 +92,9 @@ async function acceptRuntimeRegisteredLocalWorktreeRemoval(args: {
   onRemoved: () => void
   publish: () => void
 }): Promise<RemoveWorktreeResult & { warning?: string }> {
-  const { repo, registeredWorktree, localOptions } = args
+  const { registeredWorktree, localOptions } = args
+  // Group settings ride along so the archive gate sees the group→project base script.
+  const repo = withGroupHookSettings(args.repo, args.store.getProjectGroups?.())
   const canonicalPath = registeredWorktree.path
   const hooks = getEffectiveHooks(repo)
   let warning: string | undefined

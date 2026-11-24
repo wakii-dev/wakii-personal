@@ -4,11 +4,9 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuShortcut,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { Bell, BellOff, MessagesSquare, Pencil, Pin, PinOff, Trash2, Unlink } from 'lucide-react'
+import { Bell, BellOff, MessagesSquare, Pencil, Pin, PinOff, Unlink } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { WorktreeRowOpenInSubMenu } from '../open/WorktreeRowOpenInSubMenu'
 import { WorktreeDeveloperMenu } from '../open/WorktreeDeveloperMenu'
@@ -16,7 +14,6 @@ import { WorkspaceSleepMenuItems } from '../sleep/WorkspaceSleepMenuItems'
 import { WorkspaceVmLifecycleMenuItems } from '../sleep/WorkspaceVmLifecycleMenuItems'
 import { isEventTargetInsideCurrentTarget } from '../../workspace-card/controller/worktree-card-dom-events'
 import { useTranslate } from '@/i18n/use-translate'
-import { useOptionalShortcutLabel } from '@/hooks/useShortcutLabel'
 import type { WorktreeContextMenuModel } from './use-worktree-context-menu-model'
 import { WorktreeStatusMenuItems } from '../../workspace-status/presentation/WorktreeStatusMenuItems'
 import { WorktreeWslHostStartMenuItem } from '../../workspace-card/host/WorktreeWslHostStartMenuItem'
@@ -45,11 +42,8 @@ export default function WorktreeContextMenuView({ model }: { model: WorktreeCont
     contentClassName,
     contextMenuOpenedAtRef,
     contextWorkspaceStatus,
-    batchDeleteWorktrees,
-    contextDeletePending,
     deletingContext,
     deletingSubtree,
-    deleteLabel,
     developerMenuRevealed,
     effectiveSelectedWorktrees,
     existingTeamRoom,
@@ -58,7 +52,6 @@ export default function WorktreeContextMenuView({ model }: { model: WorktreeCont
     handleCloseAutoFocus,
     handleCloseTerminals,
     handleCreateTeamRoom,
-    handleDelete,
     handleRemoveParentLink,
     handleRename,
     handleSleepSubtree,
@@ -72,7 +65,6 @@ export default function WorktreeContextMenuView({ model }: { model: WorktreeCont
     lineageDescendantCount,
     menuOpen,
     menuPoint,
-    removesProject,
     onContextMenuSelect,
     repo,
     scopeRef,
@@ -88,7 +80,6 @@ export default function WorktreeContextMenuView({ model }: { model: WorktreeCont
     workspaceStatuses
   } = model
   const t = useTranslate()
-  const deleteShortcut = useOptionalShortcutLabel('workspace.delete')
   const sleepItems = (
     <WorkspaceSleepMenuItems
       isMultiContext={isMultiContext}
@@ -255,77 +246,6 @@ export default function WorktreeContextMenuView({ model }: { model: WorktreeCont
               <WorktreeDeveloperMenu worktreeId={worktree.id} disabled={isDeleting} />
             </>
           ) : null}
-          <WorkspaceSleepMenuItems
-            isMultiContext={isMultiContext}
-            sleepLabel={sleepLabel}
-            sleepDisabled={deletingContext || sleepableWorktrees.length === 0}
-            descendantCount={lineageDescendantCount}
-            subtreeSleepDisabled={deletingSubtree || subtreeSleepableWorktrees.length === 0}
-            onSleep={handleCloseTerminals}
-            onSleepSubtree={handleSleepSubtree}
-          />
-          {/* Git cannot remove primary checkouts; keep disabled Delete beside the enabled Remove Project action. */}
-          {!isMultiContext && removesProject ? (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <div>
-                  <DropdownMenuItem variant="destructive" disabled>
-                    <Trash2 className="size-3.5" />
-                    {t(
-                      'auto.components.sidebar.WorktreeContextMenu.deleteWorktree',
-                      'Delete Worktree'
-                    )}
-                  </DropdownMenuItem>
-                </div>
-              </TooltipTrigger>
-              <TooltipContent side="right" sideOffset={8} className="max-w-[200px] text-pretty">
-                {t(
-                  'auto.components.sidebar.WorktreeContextMenu.primaryDeleteDisabled',
-                  "Primary worktree — can't be deleted. Remove the project instead."
-                )}
-              </TooltipContent>
-            </Tooltip>
-          ) : null}
-          {/* Use Radix’s direct title prop for project-removal copy; wrapper elements break flat roving-keyboard navigation. */}
-          <DropdownMenuItem
-            variant="destructive"
-            onSelect={handleDelete}
-            disabled={
-              contextDeletePending ||
-              (!isMultiContext && worktree.isMainWorktree && !removesProject) ||
-              (isMultiContext && batchDeleteWorktrees.length === 0)
-            }
-            title={
-              !isMultiContext && worktree.isMainWorktree && !removesProject
-                ? t(
-                    'auto.components.sidebar.WorktreeContextMenu.e091caab15',
-                    'The project could not be found'
-                  )
-                : undefined
-            }
-          >
-            <Trash2 className="size-3.5" />
-            {contextDeletePending
-              ? t('auto.components.sidebar.WorktreeContextMenu.b42391d8bf', 'Deleting…')
-              : isMultiContext
-                ? deleteLabel
-                : folderWorkspaceId
-                  ? t('auto.components.sidebar.WorktreeContextMenu.250de158fd', 'Remove Workspace')
-                  : removesProject
-                    ? t(
-                        'auto.components.sidebar.WorktreeContextMenu.f5ac91531d',
-                        'Remove Project from Wakii'
-                      )
-                    : lineageDescendantCount > 0
-                      ? t(
-                          'auto.components.sidebar.WorktreeContextMenu.deleteWithDescendants',
-                          'Delete with Descendants…'
-                        )
-                      : t('auto.components.sidebar.WorktreeContextMenu.f4475537d8', 'Delete')}
-            {!isMultiContext && !removesProject && deleteShortcut ? (
-              <DropdownMenuShortcut>{deleteShortcut}</DropdownMenuShortcut>
-            ) : null}
-          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       <WorktreeContextMenuOverlays model={model} />

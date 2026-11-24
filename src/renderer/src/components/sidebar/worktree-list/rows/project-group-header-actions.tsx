@@ -1,5 +1,5 @@
 import React from 'react'
-import { Ellipsis, Plus, RefreshCw } from 'lucide-react'
+import { Ellipsis, Pencil, Plus, RefreshCw, Settings2, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
@@ -10,7 +10,9 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
+import { useAppStore } from '@/store'
 import { getFolderWorkspacePathStatusDescription } from '@/lib/workspace/paths/folder-workspace-path-status'
+import { projectGroupHookTrustKey } from '../../../../../../shared/workspace-setup/hooks/workspace-hook-owner'
 import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
 import type { FolderWorkspacePathStatus } from '../../../../../../shared/folder-workspaces/folder-workspace-path-status'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
@@ -22,12 +24,29 @@ import {
   stopRepoHeaderMenuEvent
 } from './header-event-guards'
 
+/** Handler mở Settings đúng section hooks của group — tách từ SectionHeader (max-lines). */
+export function openProjectGroupSettingsHandler(row: {
+  projectGroup?: unknown
+}): (() => void) | undefined {
+  const group = row.projectGroup
+  if (!group || typeof group !== 'object' || !('createdFrom' in group)) {
+    return undefined
+  }
+  const sectionId = `group-${encodeURIComponent(projectGroupHookTrustKey(group as ProjectGroup))}`
+  return () => {
+    const ui = useAppStore.getState()
+    ui.openSettingsTarget({ pane: 'repo', repoId: null, sectionId })
+    ui.openSettingsPage()
+  }
+}
+
 export function ProjectGroupHeaderMenu({
   groupId,
   hostId,
   label,
   projectGroup,
   onRefreshProjectGroup,
+  onOpenSettings,
   onRename,
   onDelete
 }: {
@@ -37,6 +56,7 @@ export function ProjectGroupHeaderMenu({
   label: string
   projectGroup: ProjectGroup | null
   onRefreshProjectGroup?: (projectGroup: ProjectGroup) => void
+  onOpenSettings?: () => void
   onRename: (groupId: string, currentName: string, hostId?: ExecutionHostId) => void
   onDelete: (groupId: string, groupName: string, hostId?: ExecutionHostId) => void
 }): React.JSX.Element {
@@ -81,10 +101,18 @@ export function ProjectGroupHeaderMenu({
             {t('auto.components.sidebar.WorktreeList.refreshProjectGroup', 'Refresh projects')}
           </DropdownMenuItem>
         ) : null}
+        {onOpenSettings ? (
+          <DropdownMenuItem onSelect={onOpenSettings} data-project-group-settings-item="">
+            <Settings2 className="size-3.5" />
+            {t('auto.components.sidebar.WorktreeList.groupSettings', 'Group Settings…')}
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem onSelect={() => onRename(groupId, label, hostId)}>
+          <Pencil className="size-3.5" />
           {t('auto.components.sidebar.WorktreeList.4d7b73658c', 'Rename group')}
         </DropdownMenuItem>
         <DropdownMenuItem variant="destructive" onSelect={() => onDelete(groupId, label, hostId)}>
+          <Trash2 className="size-3.5" />
           {t('auto.components.sidebar.WorktreeList.902115cdbe', 'Delete group')}
         </DropdownMenuItem>
       </DropdownMenuContent>

@@ -1,4 +1,4 @@
-import { projectGroupHookOwner } from '../../../../../shared/workspace-setup/hooks/workspace-hook-owner'
+import { projectGroupSettingsOwner } from '../../../../../shared/workspace-setup/hooks/workspace-hook-owner'
 import { getRepositoryGitHooksSearchEntries } from '@/components/settings/repository/hooks/repository-git-hooks-search-entries'
 import { getAdvancedPaneSearchEntries } from '@/components/settings/advanced/advanced-search'
 import { getDeveloperPermissionsPaneSearchEntries } from '@/components/settings/developer-permissions/developer-permissions-search'
@@ -164,7 +164,8 @@ export function buildProjectSettingsSections(
   // Collapse host-specific repo rows to one project entry using the same inputs as settings panes.
   return [
     ...projectGroups.flatMap((group) => {
-      const owner = projectGroupHookOwner(group)
+      // Every group owns a hooks settings section (projectGroupSettingsOwner); nav must list plain groups too or their deep links miss.
+      const owner = projectGroupSettingsOwner(group)
       return owner
         ? [
             {

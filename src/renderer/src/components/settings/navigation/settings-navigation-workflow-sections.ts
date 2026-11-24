@@ -13,18 +13,19 @@ import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import type { SettingsNavSection } from '@/components/settings/navigation/settings-navigation-types'
 import {
-  BookOpen,
   CalendarClock,
   Files,
   History,
   GitBranch,
   Globe,
+  BadgeCheck,
   Link,
   ListChecks,
   PanelsTopLeft,
   Play,
   SquareTerminal,
-  TabletSmartphone
+  TabletSmartphone,
+  Users
 } from 'lucide-react'
 import type { SettingsNavigationBuildOptions } from './settings-navigation-build-options'
 
@@ -59,17 +60,51 @@ export function buildWorkflowSettingsSections(
       badge: t('auto.hooks.useSettingsNavigationMetadata.40d80bad8a', 'Beta')
     },
     {
-      id: 'share-skills',
-      title: t('auto.hooks.useSettingsNavigationMetadata.shareSkillsTitle', 'Share Skills'),
+      // Merged Skills pane (task_d0904f814472): catalog + create + share in one entry.
+      id: 'manage-skill',
+      title: t('auto.hooks.useSettingsNavigationMetadata.skillsTitle', 'Skills'),
       description: t(
-        'auto.hooks.useSettingsNavigationMetadata.shareSkillsDescription',
-        'Share your skills with an unlisted link. Anyone who has it can install them.'
+        'auto.hooks.useSettingsNavigationMetadata.skillsDescription',
+        'Create, manage, and share skills; approve the company catalog bots pick from.'
       ),
-      // Match the skills sidebar/page icon in its settings entry.
-      icon: BookOpen,
-      searchEntries: getShareSkillsSettingsSearchEntries(),
+      icon: BadgeCheck,
+      searchEntries: [
+        ...getShareSkillsSettingsSearchEntries(),
+        {
+          title: t('auto.hooks.useSettingsNavigationMetadata.skillsTitle', 'Skills'),
+          keywords: [
+            t('settings.manageSkill.keywordSkill', 'skill'),
+            t('settings.manageSkill.keywordCatalog', 'catalog'),
+            t('settings.manageSkill.keywordBots', 'bots'),
+            t('settings.manageSkill.keywordShare', 'share'),
+            t('settings.manageSkill.keywordCreate', 'create')
+          ]
+        }
+      ],
       group: 'workflows',
       badge: t('auto.hooks.useSettingsNavigationMetadata.40d80bad8a', 'Beta')
+    },
+    {
+      // Agent definitions catalog (lane exec-agents-mgmt): ~/.claude/agents CRUD,
+      // bundled read-only — mô hình tương tự merged Skills pane.
+      id: 'manage-agents',
+      title: t('auto.hooks.useSettingsNavigationMetadata.agentsTitle', 'Agents'),
+      description: t(
+        'auto.hooks.useSettingsNavigationMetadata.agentsDescription',
+        'Create and manage agent definitions on this machine; bundled agents stay read-only.'
+      ),
+      icon: Users,
+      searchEntries: [
+        {
+          title: t('auto.hooks.useSettingsNavigationMetadata.agentsTitle', 'Agents'),
+          keywords: [
+            t('settings.manageAgents.keywordAgent', 'agent'),
+            t('settings.manageAgents.keywordDefinition', 'definition'),
+            t('settings.manageAgents.keywordCreate', 'create')
+          ]
+        }
+      ],
+      group: 'workflows'
     },
     // Bots run on this computer, so their links are managed here, beside skill links.
     ...(botsEnabled && !isWebClient

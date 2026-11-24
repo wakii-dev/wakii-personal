@@ -16,6 +16,7 @@ import {
 } from './catalog/runtime-repo-selector'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { isFolderRepo } from '../../../shared/repository/repo-kind'
+import { withGroupHookSettings } from '../../../shared/workspace-setup/hooks/workspace-hook-owner'
 import type { RuntimeStore } from '../construction/runtime-store-contract'
 import type { RuntimeWorkspaceCatalog } from './catalog/workspace-catalog'
 import { resolveWorktreeMetaOwner } from '../../persistence/host-qualified-worktree-meta'
@@ -258,7 +259,8 @@ export abstract class RuntimeWorkspaceSelectors extends RuntimeProjectLaunchCont
       : matches
 
     if (candidates.length === 1) {
-      return candidates[0]
+      // Group settings ride along so every hook resolver sees the group→project base.
+      return withGroupHookSettings(candidates[0], this.store?.getProjectGroups?.())
     }
     if (candidates.length > 1) {
       throw new Error('selector_ambiguous')

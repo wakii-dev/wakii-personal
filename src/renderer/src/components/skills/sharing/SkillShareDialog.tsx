@@ -300,7 +300,7 @@ export function SkillShareDialog({
               packageDigest={preview.packageDigest}
               onCopy={() => void copyLink()}
               onManageLinks={() => {
-                openSettingsTarget({ pane: 'share-skills', repoId: null })
+                openSettingsTarget({ pane: 'manage-skill', repoId: null })
                 openSettingsPage()
                 void close()
               }}

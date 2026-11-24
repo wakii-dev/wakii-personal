@@ -258,6 +258,37 @@ describe('ensureWorkerBots', () => {
     )
   })
 
+  it('company skill catalog: skill bị tắt (skillCatalogAllows false) không link vào bot, có log; skill khác vẫn link', async () => {
+    mkdirSync(join(home, '.claude', 'skills', 'senior-backend'), { recursive: true })
+    writeFileSync(join(home, '.claude', 'skills', 'senior-backend', 'SKILL.md'), '# s')
+    mkdirSync(join(home, '.claude', 'skills', 'orca-linear'), { recursive: true })
+    writeFileSync(join(home, '.claude', 'skills', 'orca-linear', 'SKILL.md'), '# o')
+    const roster = structuredClone(ROSTER)
+    roster.teamChat.agents.smith.skills = 'senior-backend, orca-linear'
+    writeFileSync(rosterPath, `${JSON.stringify(roster)}\n`)
+
+    const result = await ensureWorkerBots({
+      bots,
+      rosterPath,
+      home,
+      log,
+      skillCatalogAllows: (skill) => skill !== 'orca-linear'
+    })
+
+    expect(result.created).toEqual(['smith', 'weaver', 'mason'])
+    const smith = bots.list().find((bot) => bot.name === 'smith')!
+    // Skill duyệt cho phép vẫn link; skill catalog tắt không link + log blocked.
+    expect(
+      existsSync(join(botsRootFolder(), smith.folder, '.claude', 'skills', 'senior-backend'))
+    ).toBe(true)
+    expect(
+      existsSync(join(botsRootFolder(), smith.folder, '.claude', 'skills', 'orca-linear'))
+    ).toBe(false)
+    expect(log).toHaveBeenCalledWith(
+      expect.stringContaining('skills blocked by company skill catalog — orca-linear')
+    )
+  })
+
   it('refreshes an existing bot’s skill links and SOUL Does line from the mirror on a later run', async () => {
     mkdirSync(join(home, '.claude', 'skills', 'senior-backend'), { recursive: true })
     writeFileSync(join(home, '.claude', 'skills', 'senior-backend', 'SKILL.md'), '# s')

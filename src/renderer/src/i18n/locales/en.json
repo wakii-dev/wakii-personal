@@ -1888,6 +1888,14 @@
       "supportedArchiveKeys": "Define only the supported keys: `scripts`, `setup`, and `archive`.",
       "invalidArchive": "The file is present, but Wakii could not find a valid setup or archive script."
     },
+    "groupBots": {
+      "title": "Bots",
+      "empty": "No bots in this group yet — invite from the pool below.",
+      "searchPlaceholder": "Search company pool…",
+      "invite": "Invite to group",
+      "remove": "Remove from group",
+      "poolEmpty": "No bots in the company pool match."
+    },
     "uninstall": {
       "groupTitle": "Uninstall",
       "title": "Uninstall Wakii",
@@ -9003,6 +9011,7 @@
           "projectGroupRefreshSuccess_other": "Added {{count}} projects to {{group}}",
           "projectGroupRefreshing": "Refreshing {{group}}…",
           "refreshProjectGroup": "Refresh projects",
+          "groupSettings": "Group Settings…",
           "hostServerReplaced": "Different server: forget it, then connect",
           "0c6ee14f23": "child",
           "5fc9d1891b": "Deleting…",
