@@ -118,4 +118,22 @@ describe('Sidebar Bots đọc company roster làm nguồn sự thật', () => {
     await renderProbe([bot('test')])
     expect(read).toEqual([])
   })
+
+  it('roster rỗng lúc mount (import startup chưa xong) → đọc lại đến khi có member', async () => {
+    vi.useFakeTimers()
+    try {
+      rosterList
+        .mockImplementationOnce(() => Promise.resolve({ ok: true, members: [] }))
+        .mockImplementationOnce(() => Promise.resolve({ ok: true, members: ROSTER_MEMBERS }))
+      await renderProbe([bot('smith')])
+      expect(read).toEqual([])
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2000)
+      })
+      expect(read.map((entry) => entry.name)).toEqual(['smith'])
+      expect(rosterList).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })
