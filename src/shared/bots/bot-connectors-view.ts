@@ -40,15 +40,19 @@ export const LINEAR_NO_KEY =
   'Connect Linear to your bot, or add a Linear API key in Settings › Integrations.'
 export const GITLAB_NO_KEY =
   'Connect GitLab from Add connector on a bot’s page, with the server’s URL and a personal access token.'
+export const JIRA_NO_KEY =
+  'Connect Jira to your bot, or add a Jira site in Settings › Integrations.'
 
 // linear: a Linear API key or a Connect Linear login on this computer.
 // gitlab: the GitLab servers a personal access token signs in to on this computer; absent from hosts that report none.
+// jira: a Jira site signed in on this computer.
 // google: the Google accounts connected on this computer; absent from hosts that report none.
 // googleApp: whether this computer has a Google app (client) to sign in with.
 export type LocalSignIns = {
   gh: 'signed-in' | 'signed-out' | 'missing'
   linear: boolean
   gitlab?: readonly GitLabAccountView[]
+  jira: boolean
   google?: readonly GoogleAccountView[]
   googleApp?: boolean
 }
@@ -134,7 +138,7 @@ function gitLabService(accounts: readonly GitLabAccountView[]): BotConnectorServ
 export function botConnectorServices(
   bot: Pick<
     Bot,
-    'slack' | 'slackApps' | 'linear' | 'linearWorkspaces' | 'github' | 'gitlab' | 'google'
+    'slack' | 'slackApps' | 'linear' | 'linearWorkspaces' | 'github' | 'jira' | 'gitlab' | 'google'
   >,
   local: LocalSignIns,
   slackApproveUrl?: string
@@ -161,6 +165,15 @@ export function botConnectorServices(
     },
     ...(local.gitlab ? [gitLabService(local.gitlab)] : []),
     {
+      source: 'jira',
+      tool: 'orca jira',
+      actsAs: 'owner',
+      signedIn: local.jira,
+      ...(local.jira ? {} : { gap: JIRA_NO_KEY }),
+      // Jira event ingestion is not wired yet: the bot reads Jira, the cloud can't wake it there.
+      wakes: false
+    },
+    {
       source: 'slack',
       tool: 'orca slack',
       actsAs: 'bot',
@@ -184,7 +197,10 @@ function serviceLines(service: BotConnectorService, botName: string): string[] {
       : 'Signed in.'
     : `${service.actsAs === 'bot' ? 'Not connected.' : 'Not signed in.'} ${service.gap ?? ''}`.trim()
   const wakes =
-    service.source === 'slack' || service.source === 'google' || service.source === 'gitlab'
+    service.source === 'slack' ||
+    service.source === 'google' ||
+    service.source === 'jira' ||
+    service.source === 'gitlab'
       ? null
       : service.wakes
         ? `  Connected: Orca wakes ${botName} on @mentions and watched events here.`

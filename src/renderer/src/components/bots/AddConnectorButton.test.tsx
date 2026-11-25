@@ -84,7 +84,7 @@ const gitHubState = {
 }
 const botGitHub = { state: vi.fn() }
 
-const NAMES = ['Slack', 'Discord', 'Google', 'Linear', 'GitHub', 'GitLab', 'Webhooks']
+const NAMES = ['Slack', 'Discord', 'Google', 'Linear', 'Jira', 'GitHub', 'GitLab', 'Webhooks']
 
 /** Connector names listed under one group heading, in order. */
 function groupItems(heading: RegExp): string[] {
@@ -139,7 +139,7 @@ describe('AddConnectorButton', () => {
     await waitFor(() => expect(botLinear.state).toHaveBeenCalled())
     await waitFor(() => expect(botGitHub.state).toHaveBeenCalled())
     expect(screen.queryByRole('button', { name: /^On Reviewer/ })).toBeNull()
-    expect(addable()).toEqual(['GitLab', 'Slack', 'Google'])
+    expect(addable()).toEqual(['GitLab', 'Slack', 'Jira', 'Google'])
     expect(screen.queryByText('Discord')).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Add Slack' }))
@@ -187,7 +187,11 @@ describe('AddConnectorButton', () => {
       })
     ).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Add Outlook' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Add Jira' }))
+    fireEvent.click(
+      within(screen.getByRole('region', { name: 'With Composio' })).getByRole('button', {
+        name: 'Add Jira'
+      })
+    )
     expect(screen.getByText('Connect your Composio account')).toBeTruthy()
     expect(screen.getByText(/Then you sign in to Jira on Composio’s page/)).toBeTruthy()
   })
@@ -235,7 +239,7 @@ describe('AddConnectorButton', () => {
     render(<AddConnectorButton bot={bot} />)
     fireEvent.click(screen.getByRole('button', { name: /Add connector/ }))
 
-    await waitFor(() => expect(addable()).toEqual(['GitLab', 'Slack', 'Linear', 'Google']))
+    await waitFor(() => expect(addable()).toEqual(['GitLab', 'Slack', 'Linear', 'Jira', 'Google']))
     fireEvent.click(screen.getByRole('button', { name: 'Add Linear' }))
 
     expect(await screen.findByText('for Reviewer')).toBeTruthy()
@@ -247,7 +251,7 @@ describe('AddConnectorButton', () => {
     render(<AddConnectorButton bot={bot} />)
     fireEvent.click(screen.getByRole('button', { name: /Add connector/ }))
 
-    await waitFor(() => expect(addable()).toEqual(['GitHub', 'GitLab', 'Slack', 'Google']))
+    await waitFor(() => expect(addable()).toEqual(['GitHub', 'GitLab', 'Slack', 'Jira', 'Google']))
     fireEvent.click(screen.getByRole('button', { name: 'Add GitHub' }))
 
     // The app-wide setup mount shows it, so it outlives this bot's page.

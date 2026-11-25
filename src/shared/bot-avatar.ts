@@ -1,4 +1,5 @@
 // A bot's picture: one of Orca's mascots, an uploaded image kept in its home, or (from before mascots) an emoji.
+import * as z from 'zod'
 import { readPngDimensions } from './file-preview/raster-image-dimensions'
 
 /** The mascots Orca ships, as `mascot:<id>` avatars; ids are never renamed, since bots store them. */
@@ -26,6 +27,12 @@ export const BOT_MASCOT_IDS = [
 ] as const
 
 export type BotMascotId = (typeof BOT_MASCOT_IDS)[number]
+
+/** A mascot, an emoji or null; an upload is set with bots.avatar.upload. */
+export const SettableBotAvatar = z
+  .string()
+  .nullable()
+  .refine(isSettableBotAvatar, 'Set an uploaded picture with bots.avatar.upload')
 
 // Retired from the picker; a bot that already has one keeps it.
 const RETIRED_BOT_MASCOT_IDS: readonly BotMascotId[] = ['S2']

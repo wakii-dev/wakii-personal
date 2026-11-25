@@ -19,6 +19,7 @@ import {
 import { capAnswer } from '../connector-cloud/connector-snapshot'
 import type { ConnectorResult } from '../connector-cloud/connector-cloud-request'
 import type { ConnectorBotPostBody } from '../connector-cloud/connector-replies'
+import { cloudConversation } from '../../shared/connectors/connector-cloud-contract'
 import type { ConversationKey } from '../external-conversations/external-conversation-types'
 import type { AutomationLaunch } from '../automations/launch/automation-launch'
 import type { BotRunResults } from '../automations/bot-automation-launch'
@@ -280,10 +281,22 @@ export function runtimeBotRunResults(runtime: OrcaRuntimeService): BotRunResults
               noteId,
               { kind: 'status', text }
             ),
-          replyInThread: (conversation, replyId, text, turnFor) =>
-            runtime
-              .getConnectorCloud()
-              ?.reply({ replyId, conversation, turnId: Date.now(), text, turnFor }) ?? null,
+          replyInThread: (conversation, replyId, text, turnFor) => {
+            // A source the cloud's contract can't name (Jira delivers no events yet) posts nowhere.
+            const cloudKey = cloudConversation(conversation)
+            if (!cloudKey) {
+              return null
+            }
+            return (
+              runtime.getConnectorCloud()?.reply({
+                replyId,
+                conversation: cloudKey,
+                turnId: Date.now(),
+                text,
+                turnFor
+              }) ?? null
+            )
+          },
           turnForOf: (sessionId) => botTurnFor(runtime, sessionId, undefined),
           ...runtimeBotOwnerNotice(runtime)
         },

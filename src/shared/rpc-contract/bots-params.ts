@@ -14,6 +14,7 @@ import {
   BotNotificationsSchema,
   BotGitHubSchema,
   BotGitLabSchema,
+  BotJiraLinkSchema,
   BotLinearSchema,
   BotSlackAppSchema,
   botMemberSource,
@@ -23,7 +24,7 @@ import {
   type Bot,
   type BotMember
 } from '../bot-types'
-import { isSettableBotAvatar, MAX_BOT_AVATAR_BYTES } from '../bot-avatar'
+import { MAX_BOT_AVATAR_BYTES, SettableBotAvatar } from '../bot-avatar'
 import { BotAvatarColorSchema } from '../bots/bot-avatar-color'
 import { botMembersFullError, planBotMemberAdds } from '../bots/bot-member-capacity'
 import { HANDED_WORKSPACES_MAX, HandedWorkspaceSchema } from '../bots/bot-made-for-workspaces'
@@ -48,12 +49,6 @@ export const BOT_ERROR_CODES = [
   'bot_avatar_invalid',
   BOT_OFFER_ALREADY_ANSWERED
 ] as const
-
-/** A mascot, an emoji or null; an upload is set with bots.avatar.upload. */
-const SettableBotAvatar = z
-  .string()
-  .nullable()
-  .refine(isSettableBotAvatar, 'Set an uploaded picture with bots.avatar.upload')
 
 const HandedWorkspaces = z.array(HandedWorkspaceSchema).min(1).max(HANDED_WORKSPACES_MAX)
 
@@ -149,6 +144,7 @@ export const BotUpdate = z.object({
       /** The bot's only Linear workspace; linearWorkspaces sets several. */
       linear: BotLinearSchema.nullable().optional(),
       linearWorkspaces: z.array(BotLinearSchema).max(BOT_MAX_CONNECTOR_WORKSPACES).optional(),
+      jira: BotJiraLinkSchema.nullable().optional(),
       github: BotGitHubSchema.nullable().optional(),
       gitlab: BotGitLabSchema.nullable().optional(),
       skillProjects: z.array(z.string().min(1)).max(BOT_MAX_SKILL_PROJECTS).optional(),

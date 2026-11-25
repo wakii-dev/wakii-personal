@@ -7,6 +7,7 @@ const bot = {
   slackApps: [],
   linear: null,
   linearWorkspaces: [],
+  jira: null,
   github: null,
   gitlab: null
 }
@@ -17,17 +18,19 @@ describe('orca bot connectors', () => {
       ...bot,
       slackApps: [{ teamId: 'T1', appId: 'A1' }],
       github: {},
-      linearWorkspaces: [{ organizationId: 'o1', workspaceName: 'Acme' }]
+      linearWorkspaces: [{ organizationId: 'o1', workspaceName: 'Acme' }],
+      jira: { siteId: 's1', siteUrl: 'https://acme.atlassian.net' }
     }
     const services = botConnectorServices(
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: botConnectorServices reads only whether each link is there.
       connected as never,
-      { gh: 'missing', linear: true },
+      { gh: 'missing', linear: true, jira: true },
       'https://orca.example/approve'
     )
     expect(services.map((service) => [service.source, service.signedIn, service.wakes])).toEqual([
       ['github', false, true],
       ['linear', true, true],
+      ['jira', true, false],
       ['slack', true, true]
     ])
     const printed = formatBotConnectors({
@@ -65,7 +68,7 @@ describe('orca bot connectors', () => {
     const row = (google: boolean | undefined, accounts: GoogleAccountView[]) =>
       botConnectorServices(
         { ...bot, google },
-        { gh: 'signed-in', linear: true, google: accounts }
+        { gh: 'signed-in', linear: true, jira: false, google: accounts }
       ).find((service) => service.source === 'google')
     const on = row(true, [ada])
     expect(on).toMatchObject({ signedIn: true, wakes: false })
@@ -76,15 +79,45 @@ describe('orca bot connectors', () => {
     expect(printed).not.toContain('--offer google')
     // A host that reports no Google sign-ins shows no row.
     expect(
-      botConnectorServices(bot, { gh: 'signed-in', linear: true }).map((s) => s.source)
-    ).toEqual(['github', 'linear', 'slack'])
+      botConnectorServices(bot, { gh: 'signed-in', linear: true, jira: false }).map((s) => s.source)
+    ).toEqual(['github', 'linear', 'jira', 'slack'])
+  })
+
+  it('adds a Jira row: the site signed in here, and no wake line until the cloud delivers Jira events', () => {
+    const services = (jira: boolean) =>
+      botConnectorServices(
+        { ...bot, jira: jira ? { siteId: 's1', siteUrl: 'https://acme.atlassian.net' } : null },
+        { gh: 'signed-in', linear: true, jira }
+      )
+    expect(services(true).find((service) => service.source === 'jira')).toMatchObject({
+      tool: 'orca jira',
+      signedIn: true
+    })
+    const printed = formatBotConnectors({
+      bot: 'Scout',
+      services: services(true),
+      workspaces: []
+    })
+    expect(printed).toContain('Jira: `orca jira`, as your owner. Signed in.')
+    expect(printed).not.toContain('--offer jira')
+    const signedOut = formatBotConnectors({
+      bot: 'Scout',
+      services: services(false),
+      workspaces: []
+    })
+    expect(signedOut).toContain(
+      'Jira: `orca jira`, as your owner. Not signed in. Connect Jira to your bot, or add a Jira site in Settings › Integrations.'
+    )
   })
 
   it('adds a GitLab row with each server’s identity, or the one step that is missing', () => {
     const row = (accounts: LocalSignIns['gitlab']) =>
-      botConnectorServices(bot, { gh: 'signed-in', linear: true, gitlab: accounts }).find(
-        (service) => service.source === 'gitlab'
-      )
+      botConnectorServices(bot, {
+        gh: 'signed-in',
+        linear: true,
+        jira: false,
+        gitlab: accounts
+      }).find((service) => service.source === 'gitlab')
     const signedIn = row([
       { baseUrl: 'https://gitlab.example.com', userId: 1, username: 'sam', name: 'Sam' }
     ])
@@ -109,7 +142,7 @@ describe('orca bot connectors', () => {
     expect(printedOut).not.toContain('Connected: Orca wakes Scout')
     // A host that reports no GitLab sign-ins shows no row.
     expect(
-      botConnectorServices(bot, { gh: 'signed-in', linear: true }).map((s) => s.source)
-    ).toEqual(['github', 'linear', 'slack'])
+      botConnectorServices(bot, { gh: 'signed-in', linear: true, jira: false }).map((s) => s.source)
+    ).toEqual(['github', 'linear', 'jira', 'slack'])
   })
 })

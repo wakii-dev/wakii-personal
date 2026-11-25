@@ -19,6 +19,7 @@ const bot: Bot = {
   slack: { appId: 'A1', teamId: 'T1' },
   linear: null,
   linearWorkspaces: [{ workspaceId: 'org-1', workspaceName: 'Acme' }],
+  jira: null,
   github: null,
   google: true,
   chatSessionId: null,
@@ -88,6 +89,31 @@ const needingOwner = (entries: ReturnType<typeof botConnectorEntries>) =>
   entries.filter((entry) => entry.needsOwner).map((entry) => entry.key)
 
 describe('botConnectorEntries', () => {
+  it("lists the bot's Jira site, named by its site name else its host", () => {
+    const entries = botConnectorEntries(
+      {
+        ...bot,
+        jira: {
+          siteId: 's1',
+          siteUrl: 'https://acme.atlassian.net',
+          siteName: 'Acme Jira',
+          accountId: 'acc1'
+        }
+      },
+      sources()
+    )
+    const jira = entries.find((entry) => entry.kind === 'jira')
+    expect(jira).toMatchObject({ key: 'jira:s1', needsOwner: false, title: { name: 'Acme Jira' } })
+    const unnamed = botConnectorEntries(
+      { ...bot, jira: { siteId: 's2', siteUrl: 'https://jira.acme.dev' } },
+      sources()
+    )
+    expect(unnamed.find((entry) => entry.kind === 'jira')).toMatchObject({
+      key: 'jira:s2',
+      title: { name: 'jira.acme.dev' }
+    })
+  })
+
   it('lists both connections to Slack and omits a sign-in still under way', () => {
     const entries = botConnectorEntries(
       bot,

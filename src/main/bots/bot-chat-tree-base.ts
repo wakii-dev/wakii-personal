@@ -203,8 +203,9 @@ export function buildBotChatBase(
     }
   }
   for (const link of inputs.links) {
-    // Discord has no mark of its own; its threads show as side chats.
-    const origin: BotChatOrigin = link.source === 'discord' ? 'side' : link.source
+    // Discord has no mark of its own; its threads show as side chats. Jira delivers no events yet.
+    const origin: BotChatOrigin =
+      link.source === 'discord' || link.source === 'jira' ? 'side' : link.source
     originBySessionId.set(rootOf(link.sessionId), {
       origin,
       ...(link.place ? { label: link.place } : {}),

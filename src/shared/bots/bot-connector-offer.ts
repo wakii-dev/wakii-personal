@@ -9,7 +9,14 @@ import { CONNECTOR_SOURCE_NAMES } from '../connectors/external-conversation-link
 import { botLinearWorkspaces, botSlackApps, type Bot } from '../bot-types'
 import { googleBotAsk, type GoogleBotConnectState } from '../google/google-bot-connect-state'
 
-export const CONNECTOR_OFFER_SOURCES = ['slack', 'linear', 'github', 'google', 'gitlab'] as const
+export const CONNECTOR_OFFER_SOURCES = [
+  'slack',
+  'linear',
+  'github',
+  'jira',
+  'google',
+  'gitlab'
+] as const
 export type ConnectorOfferSource = (typeof CONNECTOR_OFFER_SOURCES)[number]
 /** The sources whose card a bot's own links decide; Google's depends on this computer too. */
 export type LinkedOfferSource = Exclude<ConnectorOfferSource, 'google'>
@@ -43,9 +50,11 @@ export type ConnectorOffer = z.infer<typeof ConnectorOfferSchema>
 function addAccessWhat(source: LinkedOfferSource): string {
   return source === 'github'
     ? 'more GitHub repositories or organizations'
-    : source === 'gitlab'
-      ? 'another GitLab server'
-      : `another ${CONNECTOR_OFFER_NAMES[source]} workspace`
+    : source === 'jira'
+      ? 'another Jira site'
+      : source === 'gitlab'
+        ? 'another GitLab server'
+        : `another ${CONNECTOR_OFFER_NAMES[source]} workspace`
 }
 
 // "Slack events", "Webhooks": what a sign-in card is for.
@@ -89,7 +98,7 @@ export function connectorOfferOf(body: AgentJournalItemBody): ConnectorOffer | n
 
 type OfferingBot = Pick<
   Bot,
-  'slack' | 'slackApps' | 'linear' | 'linearWorkspaces' | 'github' | 'gitlab'
+  'slack' | 'slackApps' | 'linear' | 'linearWorkspaces' | 'github' | 'jira' | 'gitlab'
 >
 
 function connected(bot: OfferingBot, source: LinkedOfferSource): boolean {
@@ -97,9 +106,11 @@ function connected(bot: OfferingBot, source: LinkedOfferSource): boolean {
     ? botSlackApps(bot).length > 0
     : source === 'linear'
       ? botLinearWorkspaces(bot).length > 0
-      : source === 'gitlab'
-        ? bot.gitlab != null
-        : bot.github !== null
+      : source === 'jira'
+        ? bot.jira != null
+        : source === 'gitlab'
+          ? bot.gitlab != null
+          : bot.github !== null
 }
 
 /** Whether a Linear workspace the owner named is one the bot is in; the others' names live in the cloud. */
