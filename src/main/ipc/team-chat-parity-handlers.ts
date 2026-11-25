@@ -1,10 +1,14 @@
 // Parity settings drawer handlers (CEO 18/11) — tách khỏi team-chat.ts (max-lines
 // 300): slots name/roster/settings/workers plugin panel.html saveSettings đọc/ghi,
 // captainCmd wake/adopt/release (plugin parity panel.html:1915-1929).
-import { ipcMain } from 'electron'
+import { app, ipcMain } from 'electron'
 import type { PluginKvStore } from '../plugins/storage/plugin-storage-store'
 import type { PluginJsonValue } from '../../shared/plugins/workers/plugin-host-api'
 import { unwrapStoredValue } from './team-chat-utils'
+import {
+  resolveTeamChatRosterMirrorPath,
+  writeTeamChatRosterMirror
+} from '../team-chat/team-chat-roster-seed'
 
 export function registerTeamChatParityHandlers(storage: () => PluginKvStore): void {
   // Parity settings drawer (CEO 18/11) — slots name/roster/settings/workers plugin
@@ -94,6 +98,24 @@ export function registerTeamChatParityHandlers(storage: () => PluginKvStore): vo
         const result = storage().set(w.key, w.value)
         if (!result.ok) {
           return { ok: false, reason: result.error }
+        }
+      }
+      // Mirror contract plugin cũ bỏ lại khi retire: mọi save đụng slot feeding
+      // mirror (name/roster/settings) phải ghi lại roster.json ngay — kit bins
+      // (team-captain-spawn/team-orch/team-worker-split) và ensureWorkerBots
+      // lần chạy sau đọc file này. Best-effort: fail chỉ warn, không fail save.
+      const mirrorRelevant =
+        typeof args.name === 'string' ||
+        Array.isArray(args.roster) ||
+        writes.some((w) => w.key === 'team.chat.settings')
+      if (mirrorRelevant) {
+        try {
+          writeTeamChatRosterMirror({
+            storage: storage(),
+            rosterPath: resolveTeamChatRosterMirrorPath(app.getPath('home'))
+          })
+        } catch (error) {
+          console.warn('[team-chat] roster mirror write failed:', error)
         }
       }
       return { ok: true }

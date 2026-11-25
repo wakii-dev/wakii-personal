@@ -7,6 +7,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { emitBotsChangedWindowEvent } from '../../lib/bots-changed-window-event'
 import type { Bot } from '../../../../shared/bot-types'
 
 const ROSTER_MEMBERS = [
@@ -129,6 +130,29 @@ describe('Sidebar Bots đọc company roster làm nguồn sự thật', () => {
       expect(read).toEqual([])
       await act(async () => {
         await vi.advanceTimersByTimeAsync(2000)
+      })
+      expect(read.map((entry) => entry.name)).toEqual(['smith'])
+      expect(rosterList).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  // Seed chain lần cài mới: roster kv fill SAU mount cùng đợt bots-changed mà
+  // bot tạo phát ra — hook phải đọc lại theo event, không chờ remount/timer.
+  it('bots-changed event → đọc lại roster ngay (roster fill sau mount, không remount)', async () => {
+    vi.useFakeTimers()
+    try {
+      rosterList
+        .mockImplementationOnce(() => Promise.resolve({ ok: true, members: [] }))
+        .mockImplementationOnce(() => Promise.resolve({ ok: true, members: ROSTER_MEMBERS }))
+      await renderProbe([bot('smith')])
+      expect(read).toEqual([])
+      // Event đến TRƯỚC khi timer 2s kịp chạy — cập nhật phải đến từ event.
+      await act(async () => {
+        emitBotsChangedWindowEvent('local')
+        await Promise.resolve()
+        await Promise.resolve()
       })
       expect(read.map((entry) => entry.name)).toEqual(['smith'])
       expect(rosterList).toHaveBeenCalledTimes(2)

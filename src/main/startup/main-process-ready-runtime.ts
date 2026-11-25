@@ -60,6 +60,13 @@ import { runtimeBotChats } from '../bots/bot-chat-session'
 import { ensureWorkerBots } from '../bots/seed-worker-bots'
 import { ensureRosterBots, importExistingBotsIntoRoster } from '../bots/company-roster-bots'
 import { skillCatalogAllows } from '../team-chat/company-skill-catalog'
+import { TEAM_CHAT_LEGACY_STORAGE_ID } from '../team-chat/team-chat-protocol'
+import {
+  ensureDefaultTeamChatRoster,
+  writeTeamChatRosterMirror
+} from '../team-chat/team-chat-roster-seed'
+import { getPluginsDataDir } from '../plugins/discovery/plugin-discovery'
+import { PluginKvStore } from '../plugins/storage/plugin-storage-store'
 
 // Headless serve has no first window; timer fallback must still sweep trash.
 const WORKTREE_TRASH_SWEEP_FALLBACK_MS = 15_000
@@ -128,12 +135,39 @@ export async function initializeReadyRuntimeServices(): Promise<void> {
     worktreeRemovalLifetime.resume(() => runtime.finishInterruptedWorktreeRemovals())
   }, WORKTREE_TRASH_SWEEP_FALLBACK_MS)
   // The team-chat workers (all but the captain) get a bot each on a fresh install; one that exists
-  // already is left alone. The roster mirror is where the team-chat plugin writes it.
+  // already is left alone. The roster mirror is seeded + written just above, before this runs.
   runAfterFirstWindowShown(() => {
     const claudeHome = process.env.WAKII_CLAUDE_HOME || join(app.getPath('home'), '.claude')
+    const rosterPath = join(claudeHome, 'chat', 'roster.json')
+    // Plugin wakii.team-chat retire (2.3.26) để lại lỗ hổng: không còn ai ghi
+    // mirror roster.json → ensureWorkerBots đọc gì trên máy mới. Main sở hữu
+    // việc đó: seed roster mặc định 7 agent (chỉ khi slot chưa từng có) rồi
+    // ghi mirror từ slot — trước khi ensureWorkerBots chạy trong cùng task.
+    const teamChatStorage = new PluginKvStore(
+      getPluginsDataDir(app.getPath('userData')),
+      TEAM_CHAT_LEGACY_STORAGE_ID,
+      'storage.json'
+    )
+    try {
+      const seeded = ensureDefaultTeamChatRoster(teamChatStorage)
+      if (seeded.seeded) {
+        console.log('[team-chat] default roster seeded (7 standard agents)')
+      } else if (seeded.reason) {
+        console.warn('[team-chat] default roster seed rejected:', seeded.reason)
+      }
+    } catch (error) {
+      console.warn('[team-chat] default roster seed failed:', error)
+    }
+    try {
+      if (writeTeamChatRosterMirror({ storage: teamChatStorage, rosterPath })) {
+        console.log(`[team-chat] roster mirror written: ${rosterPath}`)
+      }
+    } catch (error) {
+      console.warn('[team-chat] roster mirror write failed:', error)
+    }
     void ensureWorkerBots({
       bots: runtime.bots,
-      rosterPath: join(claudeHome, 'chat', 'roster.json'),
+      rosterPath,
       home: dirname(claudeHome),
       // Manage Skill duyệt bật/tắt: skill bị tắt trong catalog không link vào bot.
       skillCatalogAllows: (skill) => skillCatalogAllows(skill),

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { onBotsChanged } from '@/lib/bots-changed-window-event'
 import type { Bot } from '../../../../shared/bot-types'
 import type { CompanyHrMember } from '../../../../preload/api/company-hr-api'
 
@@ -6,7 +7,9 @@ const ROSTER_EMPTY_RETRIES = 10
 const ROSTER_RETRY_MS = 2000
 
 /** The company roster kv (company.roster.member.*) — the Bots sidebar list's source of truth.
- *  One read on mount, like CompanyRosterPanel; a member hired mid-run appears after a remount.
+ *  One read on mount, like CompanyRosterPanel; plus a re-read on every bots-changed notice, so
+ *  a roster that fills after mount (fresh-install seed chain, later hires) shows up without a
+ *  remount — roster hires and bot writes always land together.
  *  null = the roster source is unreachable (no bridge, IPC failed): the caller falls back to the
  *  plain bot registry instead of blanking the sidebar. */
 export function useRosterMembers(): CompanyHrMember[] | null {
@@ -19,8 +22,11 @@ export function useRosterMembers(): CompanyHrMember[] | null {
     if (!read) {
       return
     }
-    const pull = () => {
-      attempts += 1
+    const pull = (counted: boolean) => {
+      // Chỉ pull định kỳ mới đốt budget retry; pull theo bots-changed event thì không.
+      if (counted) {
+        attempts += 1
+      }
       read()
         .then((result) => {
           if (cancelled) {
@@ -32,7 +38,10 @@ export function useRosterMembers(): CompanyHrMember[] | null {
           }
           setMembers(result.members)
           if (result.members.length === 0 && attempts < ROSTER_EMPTY_RETRIES) {
-            timer = setTimeout(pull, ROSTER_RETRY_MS)
+            if (timer) {
+              clearTimeout(timer)
+            }
+            timer = setTimeout(() => pull(true), ROSTER_RETRY_MS)
           }
         })
         .catch(() => {
@@ -41,12 +50,16 @@ export function useRosterMembers(): CompanyHrMember[] | null {
           }
         })
     }
-    pull()
+    pull(true)
+    const unsubscribeBots = onBotsChanged(() => {
+      pull(false)
+    })
     return () => {
       cancelled = true
       if (timer) {
         clearTimeout(timer)
       }
+      unsubscribeBots()
     }
   }, [])
   return members

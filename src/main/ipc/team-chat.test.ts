@@ -1,10 +1,18 @@
 // HOI-59 SF-1 — teamChat:* IPC handler tests (invoke + broadcast, pattern workspace-ports).
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const handlers = new Map<string, (event: unknown, args?: unknown) => unknown>()
 const sent: { channel: string; payload: unknown }[] = []
+// Home dir cho app.getPath('home') — mirror roster.json ghi vào <home>/.claude/chat/.
+const electronHome = vi.hoisted(() => ({ dir: '/tmp/wakii-tc-ipc-home' }))
 
 vi.mock('electron', () => ({
+  app: {
+    getPath: () => electronHome.dir
+  },
   ipcMain: {
     removeHandler: vi.fn((channel: string) => handlers.delete(channel)),
     handle: vi.fn((channel: string, handler: (event: unknown, args?: unknown) => unknown) =>
@@ -471,5 +479,103 @@ describe('teamChat:getTickets + getProviders', () => {
       ok: false,
       reason: 'action create|close|open|delete|update and room are required'
     })
+  })
+})
+
+// Mirror contract (plugin retire 2.3.26): setAppSettings đụng name/roster/settings
+// phải ghi lại ~/.claude/chat/roster.json ngay — kit bins + ensureWorkerBots đọc file này.
+describe('teamChat:setAppSettings — roster mirror propagation', () => {
+  let mirrorPath: string
+  let prevClaudeHome: string | undefined
+
+  beforeEach(() => {
+    handlers.clear()
+    for (const key of Object.keys(kvStore)) {
+      delete kvStore[key]
+    }
+    electronHome.dir = mkdtempSync(join(tmpdir(), 'orca-tc-ipc-home-'))
+    mirrorPath = join(electronHome.dir, '.claude', 'chat', 'roster.json')
+    prevClaudeHome = process.env.WAKII_CLAUDE_HOME
+    delete process.env.WAKII_CLAUDE_HOME
+  })
+
+  afterEach(() => {
+    vi.clearAllMocks()
+    rmSync(electronHome.dir, { recursive: true, force: true })
+    if (prevClaudeHome === undefined) {
+      delete process.env.WAKII_CLAUDE_HOME
+    } else {
+      process.env.WAKII_CLAUDE_HOME = prevClaudeHome
+    }
+  })
+
+  it('save roster → mirror roster.json xuất hiện ngay với members + defaults', async () => {
+    const { registerTeamChatHandlers } = await import('./team-chat')
+    registerTeamChatHandlers({ userDataPath: '/tmp/u' })
+    const res = handlers.get('teamChat:setAppSettings')?.(undefined, {
+      roster: [{ av: '🔨', nm: 'smith', ti: 'BE' }]
+    }) as { ok: boolean }
+    expect(res.ok).toBe(true)
+    expect(existsSync(mirrorPath)).toBe(true)
+    expect(JSON.parse(readFileSync(mirrorPath, 'utf8'))).toEqual({
+      ceo: 'CEO',
+      concurrency: 3,
+      defaultProvider: 'claude',
+      members: [{ av: '🔨', nm: 'smith', ti: 'BE' }]
+    })
+  })
+
+  it('patch chỉ agents → KHÔNG ghi mirror (agents không feed mirror)', async () => {
+    const { registerTeamChatHandlers } = await import('./team-chat')
+    registerTeamChatHandlers({ userDataPath: '/tmp/u' })
+    const res = handlers.get('teamChat:setAppSettings')?.(undefined, {
+      agents: { smith: { provider: 'codex' } }
+    }) as { ok: boolean }
+    expect(res.ok).toBe(true)
+    expect(existsSync(mirrorPath)).toBe(false)
+  })
+
+  it('patch name → mirror ceo đổi; settings → concurrency/defaultProvider đổi', async () => {
+    const { registerTeamChatHandlers } = await import('./team-chat')
+    registerTeamChatHandlers({ userDataPath: '/tmp/u' })
+    handlers.get('teamChat:setAppSettings')?.(undefined, { name: 'Alice' })
+    expect((JSON.parse(readFileSync(mirrorPath, 'utf8')) as { ceo: string }).ceo).toBe('Alice')
+    handlers.get('teamChat:setAppSettings')?.(undefined, {
+      settings: { concurrency: 5, defaultProvider: 'codex' }
+    })
+    expect(JSON.parse(readFileSync(mirrorPath, 'utf8'))).toEqual({
+      ceo: 'Alice',
+      concurrency: 5,
+      defaultProvider: 'codex',
+      members: []
+    })
+  })
+
+  it('write fail → {ok:false} và KHÔNG ghi mirror', async () => {
+    const storeMod = await import('../plugins/storage/plugin-storage-store')
+    const origSet = storeMod.PluginKvStore.prototype.set
+    const spy = vi.spyOn(storeMod.PluginKvStore.prototype, 'set').mockImplementation(function (
+      this: unknown,
+      key: string,
+      value: unknown
+    ) {
+      if (key === 'team.chat.roster') {
+        return { ok: false, error: 'disk full' }
+      }
+      return origSet.call(this, key, value as Parameters<typeof origSet>[1])
+    })
+    try {
+      const { registerTeamChatHandlers } = await import('./team-chat')
+      registerTeamChatHandlers({ userDataPath: '/tmp/u' })
+      const res = handlers.get('teamChat:setAppSettings')?.(undefined, {
+        name: 'Alice',
+        roster: [{ nm: 'smith' }]
+      }) as { ok: boolean; reason?: string }
+      expect(res.ok).toBe(false)
+      expect(res.reason).toBe('disk full')
+      expect(existsSync(mirrorPath)).toBe(false)
+    } finally {
+      spy.mockRestore()
+    }
   })
 })
