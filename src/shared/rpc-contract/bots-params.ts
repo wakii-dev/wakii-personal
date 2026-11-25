@@ -13,6 +13,7 @@ import {
   NewBotNameSchema,
   BotNotificationsSchema,
   BotGitHubSchema,
+  BotJiraLinkSchema,
   BotLinearSchema,
   BotSlackAppSchema,
   botMemberSource,
@@ -148,6 +149,7 @@ export const BotUpdate = z.object({
       /** The bot's only Linear workspace; linearWorkspaces sets several. */
       linear: BotLinearSchema.nullable().optional(),
       linearWorkspaces: z.array(BotLinearSchema).max(BOT_MAX_CONNECTOR_WORKSPACES).optional(),
+      jira: BotJiraLinkSchema.nullable().optional(),
       github: BotGitHubSchema.nullable().optional(),
       skillProjects: z.array(z.string().min(1)).max(BOT_MAX_SKILL_PROJECTS).optional(),
       // Only the changed fields; the host merges them into the saved setting.

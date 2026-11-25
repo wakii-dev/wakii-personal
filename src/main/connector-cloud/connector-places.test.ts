@@ -52,6 +52,7 @@ describe('connector places', () => {
       slack: null,
       chatSessionId: null,
       linear: null,
+      jira: null,
       github: null,
       createdAt: 1,
       updatedAt: 1
@@ -98,6 +99,7 @@ describe('connector places', () => {
       ],
       slack: null,
       linear: { workspaceId: 'org-1', workspaceName: 'Acme' },
+      jira: null,
       github: null,
       chatSessionId: null,
       createdAt: 1,
@@ -145,6 +147,7 @@ describe('connector places', () => {
       ],
       slack: null,
       linear: { workspaceId: 'org-1', workspaceName: 'Acme' },
+      jira: null,
       github: {},
       chatSessionId: null,
       createdAt: 1,
@@ -189,6 +192,7 @@ describe('connector places', () => {
       slack: t1,
       slackApps: [t1, { appId: 'A2', teamId: 'T2' }],
       linear: { workspaceId: 'org-1', workspaceName: 'Acme' },
+      jira: null,
       linearWorkspaces: [
         { workspaceId: 'org-1', workspaceName: 'Acme' },
         { workspaceId: 'org-2', workspaceName: 'Beta' }
@@ -240,6 +244,7 @@ describe('connector places', () => {
       slack: teams[0] ?? null,
       slackApps: teams,
       linear: null,
+      jira: null,
       github: {},
       chatSessionId: null,
       createdAt: 1,

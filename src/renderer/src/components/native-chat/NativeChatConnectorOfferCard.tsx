@@ -83,6 +83,11 @@ function offerFootnote(source: ConnectorOfferSource): string | null {
         'components.native-chat.connectorOffer.linearAsYou',
         'It can also work in Linear as you, through your own Linear sign-in in Orca.'
       )
+    case 'jira':
+      return translate(
+        'components.native-chat.connectorOffer.jiraAsYou',
+        'It can also work in Jira as you, through your own Jira sign-in in Orca.'
+      )
     case 'slack':
     case 'google':
       return null
@@ -260,5 +265,16 @@ export function NativeChatConnectorOfferCard({
           names={botLinearWorkspaces(bot).map((entry) => entry.workspaceName)}
         />
       )
+    case 'jira':
+      return <OfferCard {...props} names={bot.jira ? [jiraOfferPlace(bot.jira)] : []} />
+  }
+}
+
+/** The bot's Jira site, as the card names it: its site name else its URL's host. */
+function jiraOfferPlace(link: NonNullable<Bot['jira']>): string {
+  try {
+    return link.siteName ?? new URL(link.siteUrl).host
+  } catch {
+    return link.siteUrl
   }
 }

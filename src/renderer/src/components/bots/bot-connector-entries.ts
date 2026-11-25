@@ -12,6 +12,7 @@ import {
   botMembersFrom,
   botSlackApps,
   type Bot,
+  type BotJiraLink,
   type BotLinear
 } from '../../../../shared/bot-types'
 import type { ComposioConnection } from '../../../../shared/composio/composio-apps'
@@ -45,6 +46,7 @@ type UntitledEntry = { key: string; needsOwner: boolean } & (
       /** Its app is installed but needs Slack's update, not a sign-in. */ updateNeeded?: true
     }
   | { kind: 'linear'; linear: BotLinear }
+  | { kind: 'jira'; jira: BotJiraLink }
   | {
       kind: 'github'
       /** None: GitHub as a whole, until it is linked and installed. */ installation?: ConnectorGitHubInstallation
@@ -145,6 +147,18 @@ export function botConnectorEntries(
         needsOwner: linearCardFace(workspace, linear, null).status?.tone === 'attention'
       },
       { service: 'Linear', place: workspace.workspaceName }
+    )
+  }
+  if (bot.jira) {
+    let place = bot.jira.siteName ?? bot.jira.siteUrl
+    try {
+      place = bot.jira.siteName ?? new URL(bot.jira.siteUrl).host
+    } catch {
+      // Keep the raw URL when it isn't one.
+    }
+    add(
+      { kind: 'jira', key: `jira:${bot.jira.siteId}`, jira: bot.jira, needsOwner: false },
+      { service: 'Jira', place }
     )
   }
   if (bot.github) {

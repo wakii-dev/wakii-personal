@@ -33,7 +33,7 @@ describe('a Connect card in a bot chat', () => {
 })
 
 describe('a Sign in card for a host signed out of Orca', () => {
-  const inSlack = { slack: { appId: 'A1', teamId: 'T1' }, linear: null, github: null }
+  const inSlack = { slack: { appId: 'A1', teamId: 'T1' }, linear: null, github: null, jira: null }
 
   it('is offered for a connector the bot has, and for webhooks', () => {
     expect(signInOfferReply(inSlack, 'slack', true)?.offered).toBe(true)
@@ -54,11 +54,12 @@ describe('an offer for a connector the bot already has', () => {
   const linked = {
     slack: { appId: 'A1', teamId: 'T1' },
     linear: { workspaceId: 'w1', workspaceName: 'Acme' },
-    github: {}
+    github: {},
+    jira: { siteId: 's1', siteUrl: 'https://acme.atlassian.net' }
   }
 
   it('shows the card that adds access, for each account connector, without asking which first', () => {
-    for (const source of ['github', 'slack', 'linear'] as const) {
+    for (const source of ['github', 'slack', 'linear', 'jira'] as const) {
       expect(connectorOfferReply(linked, source, undefined)).toMatchObject({
         offered: true,
         addAccess: true
@@ -66,6 +67,7 @@ describe('an offer for a connector the bot already has', () => {
     }
     // GitHub's install page picks the org itself, so a named one still gets that card.
     expect(connectorOfferReply(linked, 'github', 'stablyai')).toMatchObject({ addAccess: true })
+    expect(connectorOfferReply(linked, 'jira', undefined).message).toContain('another Jira site')
   })
 
   it('adds a named workspace through its own card, and none for a Linear one it is in', () => {
@@ -73,5 +75,33 @@ describe('an offer for a connector the bot already has', () => {
       expect.not.objectContaining({ addAccess: true })
     )
     expect(connectorOfferReply(linked, 'linear', 'Acme').offered).toBe(false)
+  })
+})
+
+describe('a Connect card for Jira', () => {
+  const unlinked = {
+    slack: null,
+    slackApps: [],
+    linear: null,
+    linearWorkspaces: [],
+    github: null,
+    jira: null
+  }
+
+  it('names Jira and its site, and survives the wire', () => {
+    expect(connectorOfferBody({ botId: 'b1', source: 'jira' }, 'Scout').text).toBe(
+      "Scout asks to connect Jira. Connect it from Add connector on Scout's page in Orca on your computer."
+    )
+    const body = connectorOfferBody(
+      { botId: 'b1', source: 'jira', workspace: 'https://acme.atlassian.net' },
+      'Scout'
+    )
+    expect(body.text).toContain('Jira (https://acme.atlassian.net)')
+    const parsed: typeof body = JSON.parse(JSON.stringify(body))
+    expect(connectorOfferOf(parsed)?.source).toBe('jira')
+  })
+
+  it('offers the Connect card while the bot has no Jira site', () => {
+    expect(connectorOfferReply(unlinked, 'jira', undefined).offered).toBe(true)
   })
 })

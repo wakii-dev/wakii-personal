@@ -90,6 +90,16 @@ export const BotLinearSchema = z.object({
   urlKey: z.string().optional()
 })
 
+/** The Jira site the bot takes requests in, through the owner's sign-in on this computer. */
+export const BotJiraSchema = z.object({
+  /** The signed-in site's id, as the Jira site store keys it. */
+  siteId: z.string().min(1),
+  /** The site's URL as it was signed in: company.atlassian.net, or a self-hosted base URL. */
+  siteUrl: z.string().min(1),
+  siteName: z.string().optional(),
+  accountId: z.string().optional()
+})
+
 /** The bot answers on GitHub, in every installation of Orca's one shared GitHub app the owner's link can see but the removed ones. */
 export const BotGitHubSchema = z.object({
   removedInstallationIds: z.array(z.string().min(1)).max(100).optional()
@@ -103,6 +113,7 @@ export const BOT_MAX_CONNECTOR_WORKSPACES = 8
 export const BOT_MAX_SKILL_PROJECTS = 20
 const BotSlackLinkSchema = BotSlackAppSchema.extend(BotLinkOwner)
 const BotLinearLinkSchema = BotLinearSchema.extend(BotLinkOwner)
+export const BotJiraLinkSchema = BotJiraSchema.extend(BotLinkOwner)
 
 export const BotItemsStaleSchema = z.union([
   z.literal(3),
@@ -141,6 +152,8 @@ export const BotSchema = z.object({
   /** The first of linearWorkspaces, as `slack` is of slackApps. */
   linear: BotLinearLinkSchema.nullable().default(null),
   linearWorkspaces: z.array(BotLinearLinkSchema).max(BOT_MAX_CONNECTOR_WORKSPACES).optional(),
+  /** Absent on bots saved before Jira, and dropped by older hosts. */
+  jira: BotJiraLinkSchema.nullable().optional(),
   github: BotGitHubSchema.extend(BotLinkOwner).nullable().default(null),
   /** Whether a new Slack thread the owner starts posts the owner's Orca messages back to it; absent is on.
    *  Threads others start, and the owner's teammates' DMs, start off whatever this says. */
@@ -209,6 +222,7 @@ export type BotGitHub = z.infer<typeof BotGitHubSchema>
 export type Bot = z.infer<typeof BotSchema>
 export type BotSlackLink = z.infer<typeof BotSlackLinkSchema>
 export type BotLinearLink = z.infer<typeof BotLinearLinkSchema>
+export type BotJiraLink = z.infer<typeof BotJiraLinkSchema>
 
 /** Every Slack workspace the bot is in, first one first. */
 export function botSlackApps(bot: Pick<Bot, 'slack' | 'slackApps'>): BotSlackLink[] {
@@ -222,11 +236,16 @@ export function botLinearWorkspaces(
   return bot.linearWorkspaces ?? (bot.linear ? [bot.linear] : [])
 }
 
-/** Whether the cloud can bring the bot work: a Slack app, a Linear workspace or a GitHub link. */
+/** Whether the cloud can bring the bot work: a Slack app, a Linear workspace, a GitHub or Jira link. */
 export function botHasConnector(
-  bot: Pick<Bot, 'slack' | 'slackApps' | 'linear' | 'linearWorkspaces' | 'github'>
+  bot: Pick<Bot, 'slack' | 'slackApps' | 'linear' | 'linearWorkspaces' | 'github' | 'jira'>
 ): boolean {
-  return botSlackApps(bot).length > 0 || botLinearWorkspaces(bot).length > 0 || bot.github !== null
+  return (
+    botSlackApps(bot).length > 0 ||
+    botLinearWorkspaces(bot).length > 0 ||
+    bot.github !== null ||
+    bot.jira != null
+  )
 }
 
 /**

@@ -25,6 +25,7 @@ function makeBot(id: string, name = id): Bot {
     slack: null,
     chatSessionId: null,
     linear: null,
+    jira: null,
     github: null,
     createdAt: 1,
     updatedAt: 1

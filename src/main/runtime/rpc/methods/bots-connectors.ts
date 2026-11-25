@@ -6,6 +6,7 @@ import {
 } from '../../../../shared/bots/bot-connectors-view'
 import { BotConnectors } from '../../../../shared/rpc-contract/bots-look-around-params'
 import { readGhSignIn } from '../../../bots/bot-local-sign-ins'
+import { getStatus as getJiraStatus } from '../../../jira/client'
 import { getGoogleConnect } from '../../../google/google-connect'
 import { botOfSession } from '../../../bots/bot-session-tabs'
 import { defineMethod, InvalidArgumentError } from '../core'
@@ -71,6 +72,7 @@ export const BOT_CONNECTORS_METHOD = defineMethod({
         {
           gh,
           linear: runtime.linearStatus().connected,
+          jira: getJiraStatus().connected,
           google: getGoogleConnect()?.accounts() ?? [],
           googleApp: Boolean(getGoogleConnect()?.client())
         },

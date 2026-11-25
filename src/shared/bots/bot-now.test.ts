@@ -24,6 +24,7 @@ const bot: Bot = {
   slack: null,
   chatSessionId: 'chat',
   linear: null,
+  jira: null,
   github: null,
   createdAt: 1,
   updatedAt: 1
