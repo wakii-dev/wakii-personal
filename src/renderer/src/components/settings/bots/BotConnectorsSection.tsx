@@ -16,6 +16,7 @@ import { useWebhooksConnector } from '@/components/bots/webhooks/use-webhooks-co
 import { Button } from '@/components/ui/button'
 import { BotGitHubCard } from '@/components/bots/github/BotGitHubCard'
 import { BotGoogleCard } from '@/components/bots/google/BotGoogleCard'
+import { BotGitLabCard } from '@/components/bots/gitlab/BotGitLabCard'
 import { BotLinearCard } from '@/components/bots/linear/BotLinearCard'
 import { BotSlackCard } from '@/components/bots/slack/BotSlackCard'
 import { BotWebhooksCard } from '@/components/bots/webhooks/BotWebhooksCard'
@@ -71,6 +72,8 @@ function BotConnectorEntryCard({
       )
     case 'google':
       return <BotGoogleCard bot={bot} title={title} defaultOpen={defaultOpen} />
+    case 'gitlab':
+      return <BotGitLabCard bot={bot} title={title} defaultOpen={defaultOpen} />
     case 'webhooks':
       return <BotWebhooksCard bot={bot} title={title} />
     case 'composio':

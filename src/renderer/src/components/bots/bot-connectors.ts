@@ -12,13 +12,14 @@ import { useBotLinear } from '@/lib/bot-linear-state'
 import { botLinearWorkspaces, botSlackApps, type Bot } from '../../../../shared/bot-types'
 import { DiscordIcon } from '../icons/DiscordIcon'
 import { GitHubIcon } from '../icons/GitHubIcon'
+import { GitLabIcon } from '../icons/GitLabIcon'
 import { GoogleIcon } from '../icons/GoogleIcon'
 import { LinearIcon } from '../icons/LinearIcon'
 import { SlackIcon } from '../icons/SlackIcon'
 import { useWebhooksConnector } from './webhooks/use-webhooks-connector'
 
 export type BotConnector = {
-  id: 'slack' | 'discord' | 'google' | 'linear' | 'github' | 'webhooks'
+  id: 'slack' | 'discord' | 'google' | 'linear' | 'github' | 'gitlab' | 'webhooks'
   label: string
   Icon: ComponentType<{ className?: string }>
   /** False shows the connector as "Coming soon"; see useBotConnectorAvailable for Linear and GitHub. */
@@ -34,6 +35,7 @@ export const BOT_CONNECTORS: readonly BotConnector[] = [
   { id: 'google', label: 'Google', Icon: GoogleIcon, available: true, add: 'link' },
   { id: 'linear', label: 'Linear', Icon: LinearIcon, available: true, add: 'link' },
   { id: 'github', label: 'GitHub', Icon: GitHubIcon, available: true, add: 'link' },
+  { id: 'gitlab', label: 'GitLab', Icon: GitLabIcon, available: true, add: 'link' },
   {
     id: 'webhooks',
     get label() {
@@ -67,6 +69,7 @@ export function connectorAdded(bot: Bot, id: BotConnector['id']): boolean {
     (id === 'slack' && botSlackApps(bot).length > 0) ||
     (id === 'linear' && botLinearWorkspaces(bot).length > 0) ||
     (id === 'github' && bot.github !== null) ||
+    (id === 'gitlab' && bot.gitlab != null) ||
     (id === 'google' && bot.google === true)
   )
 }
@@ -101,9 +104,11 @@ function cloudHasIt(status: 'loading' | 'off' | 'ready' | 'failed'): boolean {
 }
 
 /** The action that adds access to a connected account connector, on its chat card and its row: GitHub's
- *  install page adds repositories or organizations, Slack and Linear another workspace. */
-export function connectorAddAccessLabel(id: 'slack' | 'linear' | 'github'): string {
+ *  install page adds repositories or organizations, Slack and Linear another workspace, GitLab another server. */
+export function connectorAddAccessLabel(id: 'slack' | 'linear' | 'github' | 'gitlab'): string {
   return id === 'github'
     ? translate('bots.connectors.addGitHubAccess', 'Add repositories or organizations')
-    : translate('bots.connectors.addAnotherWorkspace', 'Add another workspace')
+    : id === 'gitlab'
+      ? translate('bots.connectors.addAnotherServer', 'Add another server')
+      : translate('bots.connectors.addAnotherWorkspace', 'Add another workspace')
 }

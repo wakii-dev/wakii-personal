@@ -84,7 +84,7 @@ const gitHubState = {
 }
 const botGitHub = { state: vi.fn() }
 
-const NAMES = ['Slack', 'Discord', 'Google', 'Linear', 'GitHub', 'Webhooks']
+const NAMES = ['Slack', 'Discord', 'Google', 'Linear', 'GitHub', 'GitLab', 'Webhooks']
 
 /** Connector names listed under one group heading, in order. */
 function groupItems(heading: RegExp): string[] {
@@ -139,7 +139,7 @@ describe('AddConnectorButton', () => {
     await waitFor(() => expect(botLinear.state).toHaveBeenCalled())
     await waitFor(() => expect(botGitHub.state).toHaveBeenCalled())
     expect(screen.queryByRole('button', { name: /^On Reviewer/ })).toBeNull()
-    expect(addable()).toEqual(['Slack', 'Google'])
+    expect(addable()).toEqual(['GitLab', 'Slack', 'Google'])
     expect(screen.queryByText('Discord')).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Add Slack' }))
@@ -235,7 +235,7 @@ describe('AddConnectorButton', () => {
     render(<AddConnectorButton bot={bot} />)
     fireEvent.click(screen.getByRole('button', { name: /Add connector/ }))
 
-    await waitFor(() => expect(addable()).toEqual(['Slack', 'Linear', 'Google']))
+    await waitFor(() => expect(addable()).toEqual(['GitLab', 'Slack', 'Linear', 'Google']))
     fireEvent.click(screen.getByRole('button', { name: 'Add Linear' }))
 
     expect(await screen.findByText('for Reviewer')).toBeTruthy()
@@ -247,7 +247,7 @@ describe('AddConnectorButton', () => {
     render(<AddConnectorButton bot={bot} />)
     fireEvent.click(screen.getByRole('button', { name: /Add connector/ }))
 
-    await waitFor(() => expect(addable()).toEqual(['GitHub', 'Slack', 'Google']))
+    await waitFor(() => expect(addable()).toEqual(['GitHub', 'GitLab', 'Slack', 'Google']))
     fireEvent.click(screen.getByRole('button', { name: 'Add GitHub' }))
 
     // The app-wide setup mount shows it, so it outlives this bot's page.

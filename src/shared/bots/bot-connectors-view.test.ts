@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { GoogleAccountView } from '../google/google-connect-types'
-import { botConnectorServices, formatBotConnectors } from './bot-connectors-view'
+import { botConnectorServices, formatBotConnectors, type LocalSignIns } from './bot-connectors-view'
 
-const bot = { slack: null, slackApps: [], linear: null, linearWorkspaces: [], github: null }
+const bot = {
+  slack: null,
+  slackApps: [],
+  linear: null,
+  linearWorkspaces: [],
+  github: null,
+  gitlab: null
+}
 
 describe('orca bot connectors', () => {
   it('lists a connected bot, what to approve, and its workspaces by ref', () => {
@@ -68,6 +75,39 @@ describe('orca bot connectors', () => {
     )
     expect(printed).not.toContain('--offer google')
     // A host that reports no Google sign-ins shows no row.
+    expect(
+      botConnectorServices(bot, { gh: 'signed-in', linear: true }).map((s) => s.source)
+    ).toEqual(['github', 'linear', 'slack'])
+  })
+
+  it('adds a GitLab row with each server’s identity, or the one step that is missing', () => {
+    const row = (accounts: LocalSignIns['gitlab']) =>
+      botConnectorServices(bot, { gh: 'signed-in', linear: true, gitlab: accounts }).find(
+        (service) => service.source === 'gitlab'
+      )
+    const signedIn = row([
+      { baseUrl: 'https://gitlab.example.com', userId: 1, username: 'sam', name: 'Sam' }
+    ])
+    expect(signedIn).toMatchObject({ signedIn: true, wakes: false })
+    const printed = formatBotConnectors({
+      bot: 'Scout',
+      services: signedIn ? [signedIn] : [],
+      workspaces: []
+    })
+    expect(printed).toContain(
+      'GitLab: `git`, as your owner. Signed in.\n  Sam (@sam) on gitlab.example.com'
+    )
+    // Without a token on this computer, the row says what to do and no wakes line promises events yet.
+    const signedOut = row([])
+    expect(signedOut?.gap).toContain('personal access token')
+    const printedOut = formatBotConnectors({
+      bot: 'Scout',
+      services: signedOut ? [signedOut] : [],
+      workspaces: []
+    })
+    expect(printedOut).toContain('GitLab: `git`, as your owner. Not signed in.')
+    expect(printedOut).not.toContain('Connected: Orca wakes Scout')
+    // A host that reports no GitLab sign-ins shows no row.
     expect(
       botConnectorServices(bot, { gh: 'signed-in', linear: true }).map((s) => s.source)
     ).toEqual(['github', 'linear', 'slack'])

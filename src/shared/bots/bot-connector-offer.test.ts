@@ -33,7 +33,7 @@ describe('a Connect card in a bot chat', () => {
 })
 
 describe('a Sign in card for a host signed out of Orca', () => {
-  const inSlack = { slack: { appId: 'A1', teamId: 'T1' }, linear: null, github: null }
+  const inSlack = { slack: { appId: 'A1', teamId: 'T1' }, linear: null, github: null, gitlab: null }
 
   it('is offered for a connector the bot has, and for webhooks', () => {
     expect(signInOfferReply(inSlack, 'slack', true)?.offered).toBe(true)
@@ -50,15 +50,46 @@ describe('a Sign in card for a host signed out of Orca', () => {
   })
 })
 
+describe('a GitLab Connect card', () => {
+  const unlinked = {
+    slack: null,
+    slackApps: [],
+    linear: null,
+    linearWorkspaces: [],
+    github: null,
+    gitlab: null
+  }
+
+  it('names the server and its card without a sign-in line', () => {
+    const body = connectorOfferBody({ botId: 'b1', source: 'gitlab' }, 'Scout')
+    expect(body.text).toBe(
+      "Scout asks to connect GitLab. Connect it from Add connector on Scout's page in Orca on your computer."
+    )
+    expect(connectorOfferReply(unlinked, 'gitlab', undefined).offered).toBe(true)
+  })
+
+  it('answers already connected only once the bot is on a server', () => {
+    const on = {
+      ...unlinked,
+      gitlab: { baseUrl: 'https://gitlab.example.com', userId: 1, username: 'sam' }
+    }
+    expect(connectorOfferReply(on, 'gitlab', undefined)).toMatchObject({
+      offered: true,
+      addAccess: true
+    })
+  })
+})
+
 describe('an offer for a connector the bot already has', () => {
   const linked = {
     slack: { appId: 'A1', teamId: 'T1' },
     linear: { workspaceId: 'w1', workspaceName: 'Acme' },
-    github: {}
+    github: {},
+    gitlab: { baseUrl: 'https://gitlab.example.com', userId: 1, username: 'sam' }
   }
 
   it('shows the card that adds access, for each account connector, without asking which first', () => {
-    for (const source of ['github', 'slack', 'linear'] as const) {
+    for (const source of ['github', 'slack', 'linear', 'gitlab'] as const) {
       expect(connectorOfferReply(linked, source, undefined)).toMatchObject({
         offered: true,
         addAccess: true
@@ -66,6 +97,10 @@ describe('an offer for a connector the bot already has', () => {
     }
     // GitHub's install page picks the org itself, so a named one still gets that card.
     expect(connectorOfferReply(linked, 'github', 'stablyai')).toMatchObject({ addAccess: true })
+    // GitLab's add-access card adds another server.
+    expect(connectorOfferReply(linked, 'gitlab', undefined).message).toContain(
+      'another GitLab server'
+    )
   })
 
   it('adds a named workspace through its own card, and none for a Linear one it is in', () => {

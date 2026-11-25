@@ -20,6 +20,7 @@ import type {
   ConnectorGitHubState,
   ConnectorGitHubUsersResponse
 } from '../../../shared/connector-bot-github-contract'
+import type { GitLabConnectionStatus } from '../../../shared/gitlab/gitlab-connection-types'
 import type { ConnectorConnectSource } from '../../../shared/connectors/connector-cloud-contract'
 import type { ConnectorConnectRedeem } from '../../../../cloud/packages/connector-contract/src/connect-messages'
 import { botHostTarget } from './bot-hosts'
@@ -95,6 +96,15 @@ export function botGitHubCalls(hostId: ExecutionHostId) {
     unlink: () => call<undefined>(hostId, 'bots.github.unlink'),
     setDefaultBot: (args: { botId: string | null }) =>
       call<undefined>(hostId, 'bots.github.setDefaultBot', args)
+  }
+}
+
+export function botGitLabCalls(hostId: ExecutionHostId) {
+  return {
+    state: () => call<GitLabConnectionStatus>(hostId, 'bots.gitlab.state'),
+    connect: (args: { baseUrl: string; token: string }) =>
+      call<GitLabConnectionStatus>(hostId, 'bots.gitlab.connect', args),
+    unlink: (args: { baseUrl: string }) => call<undefined>(hostId, 'bots.gitlab.unlink', args)
   }
 }
 

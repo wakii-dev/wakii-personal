@@ -85,6 +85,7 @@ function offerFootnote(source: ConnectorOfferSource): string | null {
       )
     case 'slack':
     case 'google':
+    case 'gitlab':
       return null
   }
 }
@@ -260,5 +261,15 @@ export function NativeChatConnectorOfferCard({
           names={botLinearWorkspaces(bot).map((entry) => entry.workspaceName)}
         />
       )
+    case 'gitlab':
+      return <OfferCard {...props} names={bot.gitlab ? [serverHostOf(bot.gitlab.baseUrl)] : []} />
+  }
+}
+
+function serverHostOf(baseUrl: string): string {
+  try {
+    return new URL(baseUrl).host
+  } catch {
+    return baseUrl
   }
 }

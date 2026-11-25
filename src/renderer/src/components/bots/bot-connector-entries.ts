@@ -6,6 +6,7 @@ import { botTarget, ownBotHost } from '@/lib/bot-hosts'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { useBotGitHub } from '@/lib/bot-github-state'
 import { useBotLinear } from '@/lib/bot-linear-state'
+import { useBotGitLab, type BotGitLabView } from '@/lib/bot-gitlab-state'
 import { useBotSlack } from '@/lib/bot-slack-state'
 import {
   botLinearWorkspaces,
@@ -28,6 +29,7 @@ import { useBotTools, type BotToolsCheck, type BotToolsView } from './bot-tool-c
 import { gitHubCardFace } from './github/BotGitHubCard'
 import { useGoogleHost } from './google/google-connect-client'
 import { linearCardFace } from './linear/BotLinearCard'
+import { gitLabCardFace, serverHost } from './gitlab/BotGitLabCard'
 import { slackCardFace } from './slack/BotSlackCard'
 import {
   botConnectorTitles,
@@ -50,6 +52,7 @@ type UntitledEntry = { key: string; needsOwner: boolean } & (
       /** None: GitHub as a whole, until it is linked and installed. */ installation?: ConnectorGitHubInstallation
     }
   | { kind: 'google' }
+  | { kind: 'gitlab' }
   | { kind: 'webhooks' }
   | { kind: 'composio'; connection: ComposioConnection; problem: ComposioProblem }
   /** An app the bot has as a tool: one Add to <bot> lists, or one added by URL. */
@@ -66,6 +69,7 @@ export type BotConnectorSources = {
   slack: BotSlackView
   linear: BotLinearView
   github: BotGitHubView
+  gitlab?: BotGitLabView
   google: GoogleHostView
   composio: ComposioBotView
   tools: BotToolsView
@@ -89,6 +93,7 @@ export function useBotConnectorEntries(
   const hostId = bot?.hostId ?? ownBotHost().hostId
   const linear = useBotLinear(hostId, shown)
   const github = useBotGitHub(hostId, shown)
+  const gitlab = useBotGitLab(hostId, shown)
   // No bot shown reads nothing, so the host it would read is only a placeholder.
   const google = useGoogleHost(bot ? botTarget(bot) : ownBotHost().target, shown)
   const composio = useComposioBot(bot)
@@ -99,16 +104,16 @@ export function useBotConnectorEntries(
   return useMemo(
     () =>
       bot
-        ? botConnectorEntries(bot, { slack, linear, github, google, composio, tools }, t)
+        ? botConnectorEntries(bot, { slack, linear, github, gitlab, google, composio, tools }, t)
         : NO_ENTRIES,
-    [bot, slack, linear, github, google, composio, tools, t]
+    [bot, slack, linear, github, gitlab, google, composio, tools, t]
   )
 }
 
 /** The list itself, from the bot and its sources. */
 export function botConnectorEntries(
   bot: Bot,
-  { slack, linear, github, google, composio, tools }: BotConnectorSources,
+  { slack, linear, github, gitlab, google, composio, tools }: BotConnectorSources,
   t: Translate = translate
 ): BotConnectorEntry[] {
   const entries: UntitledEntry[] = []
@@ -175,6 +180,16 @@ export function botConnectorEntries(
         { service: 'GitHub' }
       )
     }
+  }
+  if (bot.gitlab) {
+    add(
+      {
+        kind: 'gitlab',
+        key: 'gitlab',
+        needsOwner: gitlab ? gitLabCardFace(bot, gitlab).needsOwner : false
+      },
+      { service: 'GitLab', place: serverHost(bot.gitlab.baseUrl) }
+    )
   }
   if (bot.google === true) {
     const accounts = google.status === 'ready' ? google.google.accounts : []

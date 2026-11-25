@@ -95,6 +95,15 @@ export const BotGitHubSchema = z.object({
   removedInstallationIds: z.array(z.string().min(1)).max(100).optional()
 })
 
+/** The GitLab server the bot takes requests on, through the owner's personal access token on its host. */
+export const BotGitLabSchema = z.object({
+  /** The server's root URL, no trailing slash. */
+  baseUrl: z.string().url(),
+  userId: z.number().int().nonnegative(),
+  username: z.string().min(1),
+  name: z.string().optional()
+})
+
 /** The account a link was made under; absent on links made before owners were recorded. */
 const BotLinkOwner = { ownerUserId: z.string().min(1).optional() }
 
@@ -103,6 +112,7 @@ export const BOT_MAX_CONNECTOR_WORKSPACES = 8
 export const BOT_MAX_SKILL_PROJECTS = 20
 const BotSlackLinkSchema = BotSlackAppSchema.extend(BotLinkOwner)
 const BotLinearLinkSchema = BotLinearSchema.extend(BotLinkOwner)
+const BotGitLabLinkSchema = BotGitLabSchema.extend(BotLinkOwner)
 
 export const BotItemsStaleSchema = z.union([
   z.literal(3),
@@ -142,6 +152,8 @@ export const BotSchema = z.object({
   linear: BotLinearLinkSchema.nullable().default(null),
   linearWorkspaces: z.array(BotLinearLinkSchema).max(BOT_MAX_CONNECTOR_WORKSPACES).optional(),
   github: BotGitHubSchema.extend(BotLinkOwner).nullable().default(null),
+  /** The GitLab server the bot works on, as its owner's PAT on its host holds. Older hosts drop it. */
+  gitlab: BotGitLabLinkSchema.nullable().optional(),
   /** Whether a new Slack thread the owner starts posts the owner's Orca messages back to it; absent is on.
    *  Threads others start, and the owner's teammates' DMs, start off whatever this says. */
   slackMirror: z.boolean().optional().catch(undefined),
@@ -209,6 +221,7 @@ export type BotGitHub = z.infer<typeof BotGitHubSchema>
 export type Bot = z.infer<typeof BotSchema>
 export type BotSlackLink = z.infer<typeof BotSlackLinkSchema>
 export type BotLinearLink = z.infer<typeof BotLinearLinkSchema>
+export type BotGitLabLink = z.infer<typeof BotGitLabLinkSchema>
 
 /** Every Slack workspace the bot is in, first one first. */
 export function botSlackApps(bot: Pick<Bot, 'slack' | 'slackApps'>): BotSlackLink[] {

@@ -4,12 +4,13 @@ import type { NativeChatAgent } from '../agent-launch/permissions/agent-chat-per
 export const CONNECTOR_SOURCES = ['slack', 'github', 'linear', 'discord'] as const
 export type ConnectorSource = (typeof CONNECTOR_SOURCES)[number]
 
-/** How agent-facing text names where a conversation comes from. */
-export const CONNECTOR_SOURCE_NAMES: Record<ConnectorSource, string> = {
+/** How agent-facing text names where a conversation comes from. GitLab names a connector offer, not a conversation yet. */
+export const CONNECTOR_SOURCE_NAMES: Record<ConnectorSource | 'gitlab', string> = {
   slack: 'Slack',
   github: 'GitHub',
   linear: 'Linear',
-  discord: 'Discord'
+  discord: 'Discord',
+  gitlab: 'GitLab'
 }
 
 /** Where a conversation's replies land, as a bot reads it: "the Slack thread in #orca", "ENG-42 on Linear". */

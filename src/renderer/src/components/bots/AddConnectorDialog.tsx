@@ -48,6 +48,11 @@ export function connectorDescription(id: BotConnectorId): string {
         'bots.connectors.github',
         'Hand the bot work by @mentioning it, and start automations on GitHub events.'
       )
+    case 'gitlab':
+      return translate(
+        'bots.connectors.gitlab',
+        'Sign in to a self-hosted or gitlab.com server with a personal access token; events arrive in a later update.'
+      )
   }
 }
 

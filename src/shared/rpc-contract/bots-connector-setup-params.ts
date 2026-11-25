@@ -40,6 +40,13 @@ export const BotLinearDefaultBot = z.object({ workspaceId: Id, botId: Id.nullabl
 export const BotGitHubUsers = z.object({ query: Query })
 export const BotGitHubDefaultBot = z.object({ botId: Id.nullable() })
 
+export const BotGitLabConnect = z.object({
+  /** The server's root URL, e.g. https://git2.fptshop.com.vn */
+  baseUrl: z.string().trim().url().max(2000),
+  token: z.string().trim().min(1).max(512)
+})
+export const BotGitLabServer = z.object({ baseUrl: z.string().trim().url().max(2000) })
+
 const Source = z.enum(CONNECTOR_CONNECT_SOURCES)
 /** `switchAccount` is "Not you?", which lets the person pick another account. */
 export const ConnectorConnectStart = z.object({ source: Source, switchAccount: z.boolean() })

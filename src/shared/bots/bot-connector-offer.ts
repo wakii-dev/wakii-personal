@@ -9,7 +9,7 @@ import { CONNECTOR_SOURCE_NAMES } from '../connectors/external-conversation-link
 import { botLinearWorkspaces, botSlackApps, type Bot } from '../bot-types'
 import { googleBotAsk, type GoogleBotConnectState } from '../google/google-bot-connect-state'
 
-export const CONNECTOR_OFFER_SOURCES = ['slack', 'linear', 'github', 'google'] as const
+export const CONNECTOR_OFFER_SOURCES = ['slack', 'linear', 'github', 'google', 'gitlab'] as const
 export type ConnectorOfferSource = (typeof CONNECTOR_OFFER_SOURCES)[number]
 /** The sources whose card a bot's own links decide; Google's depends on this computer too. */
 export type LinkedOfferSource = Exclude<ConnectorOfferSource, 'google'>
@@ -43,7 +43,9 @@ export type ConnectorOffer = z.infer<typeof ConnectorOfferSchema>
 function addAccessWhat(source: LinkedOfferSource): string {
   return source === 'github'
     ? 'more GitHub repositories or organizations'
-    : `another ${CONNECTOR_OFFER_NAMES[source]} workspace`
+    : source === 'gitlab'
+      ? 'another GitLab server'
+      : `another ${CONNECTOR_OFFER_NAMES[source]} workspace`
 }
 
 // "Slack events", "Webhooks": what a sign-in card is for.
@@ -85,14 +87,19 @@ export function connectorOfferOf(body: AgentJournalItemBody): ConnectorOffer | n
   return parsed.success ? parsed.data : null
 }
 
-type OfferingBot = Pick<Bot, 'slack' | 'slackApps' | 'linear' | 'linearWorkspaces' | 'github'>
+type OfferingBot = Pick<
+  Bot,
+  'slack' | 'slackApps' | 'linear' | 'linearWorkspaces' | 'github' | 'gitlab'
+>
 
 function connected(bot: OfferingBot, source: LinkedOfferSource): boolean {
   return source === 'slack'
     ? botSlackApps(bot).length > 0
     : source === 'linear'
       ? botLinearWorkspaces(bot).length > 0
-      : bot.github !== null
+      : source === 'gitlab'
+        ? bot.gitlab != null
+        : bot.github !== null
 }
 
 /** Whether a Linear workspace the owner named is one the bot is in; the others' names live in the cloud. */

@@ -68,6 +68,7 @@ export const DIRECT_APPS: readonly BotDirectApp[] = [
   { route: 'connector', connector: 'slack', category: 'chat', composio: ['slack'] },
   { route: 'connector', connector: 'linear', category: 'docs', composio: ['linear'] },
   { route: 'connector', connector: 'google', category: 'mail', composio: ['gmail'] },
+  { route: 'connector', connector: 'gitlab', category: 'coding' },
   ...BOT_MCP_APPS.map(({ id, name, line, url, signIn, category, composio }): BotDirectApp => ({
     route: 'mcp',
     id,
@@ -94,6 +95,8 @@ export function directAppLine(app: BotDirectApp): string {
       return translate('bots.apps.line.linear', 'Assigned issues and mentions')
     case 'google':
       return translate('bots.apps.line.google', 'Gmail, Calendar and Drive, as you')
+    case 'gitlab':
+      return translate('bots.apps.line.gitlab', 'Your GitLab servers, with a personal access token')
   }
 }
 

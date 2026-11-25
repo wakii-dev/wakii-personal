@@ -139,6 +139,8 @@ import {
 import {
   BotGitHubDefaultBot,
   BotGitHubUsers,
+  BotGitLabConnect,
+  BotGitLabServer,
   BotLinearDefaultBot,
   BotLinearMembers,
   BotLinearWorkspace,
@@ -1214,6 +1216,9 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.github.state': null,
   'bots.github.unlink': null,
   'bots.github.users': BotGitHubUsers,
+  'bots.gitlab.connect': BotGitLabConnect,
+  'bots.gitlab.state': null,
+  'bots.gitlab.unlink': BotGitLabServer,
   'bots.googleSetup.answer': GoogleSetupAnswer,
   'bots.googleSetup.read': GoogleSetupRead,
   'bots.googleSetup.start': GoogleSetupStart,
