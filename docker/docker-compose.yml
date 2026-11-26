@@ -1,0 +1,63 @@
+# Wakii Organization — máy con docker cho tổ chức
+#
+# Cách dùng:
+#   docker compose -f docker/docker-compose.yml up -d
+#
+# Hub (app Wakii desktop) pair vào từng server qua link orca://pair:
+#   docker exec wakii-server /opt/orca-server/bin/orca-ide pair --address <IP>:6768
+#
+# Pairing identity sống trong volume /home/orca/.orca — giữ volumes là giữ
+# kết nối cũ, không cần pair lại khi recreate container.
+#
+# Image mặc định build từ wakii-personal (wakii-server:latest). Khi org edition
+# có image riêng: WAKII_SERVER_IMAGE=wakii-organization-server:dev
+#
+# Đổi mạng LAN khác: WAKII_LAN_IP=<ip> docker compose ...
+
+name: wakii-org-servers
+
+x-server: &server
+  restart: unless-stopped
+  image: ${WAKII_SERVER_IMAGE:-wakii-server:latest}
+
+services:
+  # Máy con #1 — dev workspace cho codebase wakii-organization
+  # (bind mount repo từ host: sửa code trên host, container thấy ngay)
+  wakii-server:
+    <<: *server
+    container_name: wakii-server
+    ports:
+      - "${PORT_1:-6768}:6768"
+      - "3001:3000"
+    environment:
+      ORCA_INSTANCE_ID: ${INSTANCE_1:-wakii-docker-test}
+    volumes:
+      - ${HOME_1:-wakii-home}:/home/orca
+      - ${DATA_1:-wakii-orca-data}:/home/orca/.orca
+      # Codebase org edition từ host. Trên máy khác đổi ORG_REPO_HOST,
+      # hoặc xóa dòng này nếu muốn container giữ clone độc lập.
+      - ${ORG_REPO_HOST:-/Users/mac/Documents/wakii-organization}:/home/orca/wakii-organization
+    command: ["/opt/orca-server/bin/orca-ide", "serve", "--bind", "0.0.0.0", "--port", "6768", "--pairing-address", "ws://${WAKII_LAN_IP:-192.168.1.205}:6768"]
+
+  # Máy con #2 — worker trống, sẵn sàng nhận project
+  wakii-server-2:
+    <<: *server
+    container_name: wakii-server-2
+    ports:
+      - "${PORT_2:-6769}:6768"
+    environment:
+      ORCA_INSTANCE_ID: ${INSTANCE_2:-wakii-docker-test-2}
+    volumes:
+      - ${HOME_2:-wakii-home-2}:/home/orca
+      - ${DATA_2:-wakii-orca-data-2}:/home/orca/.orca
+    command: ["/opt/orca-server/bin/orca-ide", "serve", "--bind", "0.0.0.0", "--port", "6768", "--pairing-address", "ws://${WAKII_LAN_IP:-192.168.1.205}:6769"]
+
+volumes:
+  wakii-home:
+    external: true
+  wakii-orca-data:
+    external: true
+  wakii-home-2:
+    external: true
+  wakii-orca-data-2:
+    external: true
