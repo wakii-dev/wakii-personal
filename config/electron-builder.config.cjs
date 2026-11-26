@@ -193,7 +193,14 @@ const commonExtraResources = [
   skillFreshnessResources,
   ...agentBrowserSkillResources,
   nativeChatVisualsResource,
-  emojiShortcodeDatasetResource
+  emojiShortcodeDatasetResource,
+  // Org-chat kit (bots.yaml + agent SOULs + multi-file skills + vendor bughunter +
+  // ROUTING/validator): app đọc từ process.resourcesPath/org-chat-kit — Phase 1
+  // OrgChatStore seed roster + souls từ đây lần chạy đầu.
+  {
+    from: 'config/org-chat-kit',
+    to: 'org-chat-kit'
+  }
 ]
 // electron-builder replaces these defaults when `depends` is configured; retain
 // Electron's loader requirements alongside Orca's headless-host dependencies.

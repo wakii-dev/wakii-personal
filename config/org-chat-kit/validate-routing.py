@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Kiểm tra tính khớp agent↔skill của org-chat-kit.
+
+Luật:
+  1. Mọi skill (skills/*/SKILL.md) phải có frontmatter `agents:` không rỗng
+     — skill không ai dùng là skill dư thừa → FAIL.
+  2. Mọi agent (agents/*.md, trừ vendored a11y-architect) phải có `skills:`
+     không rỗng — agent không có đồ nghề → FAIL.
+  3. Mọi skill agent khai báo phải TỒN TẠI (skills/*/ hoặc vendor/claude-bughunter/)
+     — reference treo → FAIL.
+  4. Khai báo hai chiều phải khớp: A khai skill S thì S phải liệt kê A
+     (hoặc chủ sử dụng hợp lệ) — lệch hướng → FAIL.
+  5. Mọi agent phải nạp constitution-check.
+
+Chạy: python3 config/org-chat-kit/validate-routing.py   (exit 0 = PASS)
+"""
+import re
+import sys
+from pathlib import Path
+
+KIT = Path(__file__).resolve().parent
+AGENTS_DIR = KIT / 'agents'
+SKILLS_DIR = KIT / 'skills'
+VENDOR = KIT / 'vendor' / 'claude-bughunter' / 'skills'
+VENDORED_AGENTS = {'a11y-architect.md'}  # vendor nguyên bản — không khai báo
+SPECIAL_AGENT_ENTRIES = {'tất cả', 'tat ca'}  # constitution-check gắn cho mọi bot
+
+
+def clean_item(raw: str) -> str:
+    """'"!skill (khi nào)"' → 'skill'; '"vendor/x (chú thích)"' → 'vendor/x'."""
+    s = raw.strip().strip('"\'').strip()
+    s = s.lstrip('!').strip()
+    s = re.sub(r'\s*\(.*$', '', s).strip()
+    return s
+
+
+def frontmatter(path: Path) -> dict:
+    text = path.read_text(encoding='utf-8')
+    m = re.match(r'^---\n(.*?)\n---', text, re.S)
+    if not m:
+        return {}
+    out: dict[str, list[str]] = {}
+    current = None
+    for line in m.group(1).splitlines():
+        fm = re.match(r'^(\w+):\s*$', line)
+        if fm:
+            current = fm.group(1)
+            out[current] = []
+            continue
+        im = re.match(r'^\s+-\s+(.+)$', line)
+        if im and current:
+            name = clean_item(im.group(1))
+            if name:
+                out[current].append(name)
+    return out
+
+
+def main() -> int:
+    errors: list[str] = []
+
+    skills = {}
+    for p in sorted(SKILLS_DIR.glob('*/SKILL.md')):
+        fm = frontmatter(p)
+        agents = fm.get('agents', [])
+        skills[p.parent.name] = agents
+        if not agents:
+            errors.append(f'[1] Skill không ai dùng (dư thừa): {p.parent.name}')
+
+    agents = {}
+    for p in sorted(AGENTS_DIR.glob('*.md')):
+        if p.name in VENDORED_AGENTS:
+            continue
+        fm = frontmatter(p)
+        declared = fm.get('skills', [])
+        agents[p.stem] = declared
+        if not declared:
+            errors.append(f'[2] Agent không khai báo skills: {p.stem}')
+        if 'constitution-check' not in declared:
+            errors.append(f'[5] Agent thiếu constitution-check: {p.stem}')
+
+    vendor_skills = {d.name for d in VENDOR.iterdir() if d.is_dir()}
+
+    for agent, declared in agents.items():
+        for ref in declared:
+            if ref.startswith('vendor/'):
+                base = ref[len('vendor/'):]
+                exists = base == 'claude-bughunter' or base in vendor_skills
+            else:
+                base = ref
+                exists = base in skills
+            if not exists:
+                errors.append(f'[3] Reference treo: {agent} → "{ref}" (không tồn tại)')
+            elif not ref.startswith('vendor/'):
+                owners = skills.get(base, [])
+                normalized = {o.lower() for o in owners}
+                if (
+                    normalized & SPECIAL_AGENT_ENTRIES
+                    or agent.lower() in normalized
+                ):
+                    continue
+                errors.append(
+                    f'[4] Lệch hai chiều: {agent} khai "{base}" nhưng {base}.agents = {owners}'
+                )
+
+    print(f'Agents: {len(agents)} · Skills: {len(skills)} · Vendor skills: {len(vendor_skills)}')
+    if errors:
+        print(f'FAIL — {len(errors)} lỗi:')
+        for e in errors:
+            print(f'  {e}')
+        return 1
+    print('PASS — không skill dư thừa, không reference treo, hai chiều khớp.')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

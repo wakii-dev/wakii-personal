@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# handoff — GIAO VIỆC CHO BOT KHÁC bằng một lệnh (mail có cấu trúc).
+#
+#   bin/handoff --to <bot> --subject "<việc>" [--body "<text>" | --body-file <f>]
+#               [--type handoff|question|status] [--env <docker-1|docker-2>] [--chat new]
+# handoff = bot nhận làm luôn · question = bot trả lời bằng mail · status = chỉ thông báo.
+set -euo pipefail
+KIT="$(cd "$(dirname "$0")/.." && pwd)"
+REPO_ROOT="$(cd "$KIT/../.." && pwd)"
+ORCA="${ORCA:-$REPO_ROOT/out/bin/orca-dev}"
+
+TO="" SUBJECT="" BODY="" BODY_FILE="" TYPE="handoff" ENV="" CHAT=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --to) TO="$2"; shift 2 ;;
+    --subject) SUBJECT="$2"; shift 2 ;;
+    --body) BODY="$2"; shift 2 ;;
+    --body-file) BODY_FILE="$2"; shift 2 ;;
+    --type) TYPE="$2"; shift 2 ;;
+    --env) ENV="$2"; shift 2 ;;
+    --chat) CHAT="$2"; shift 2 ;;
+    *) echo "Không hiểu: $1" >&2; exit 2 ;;
+  esac
+done
+[ -z "$TO" ] || [ -z "$SUBJECT" ] && { echo "Thiếu --to hoặc --subject" >&2; exit 2; }
+case "$TO" in bot:*) ;; *) TO="bot:$TO" ;; esac
+
+ARGS=(--to "$TO" --subject "$SUBJECT" --type "$TYPE")
+[ -n "$BODY" ] && ARGS+=(--body "$BODY")
+[ -n "$BODY_FILE" ] && ARGS+=(--body-file "$BODY_FILE")
+[ -n "$CHAT" ] && ARGS+=(--chat "$CHAT")
+case "$ENV" in
+  docker-1) ARGS+=(--on wakii-docker-1) ;;
+  docker-2) ARGS+=(--on wakii-docker-2) ;;
+esac
+
+"$ORCA" orchestration send "${ARGS[@]}" --json | python3 -c "
+import json,sys
+try:
+  d=json.load(sys.stdin); r=d.get('result',{})
+  print(f\"SENT → {r.get('to') or '$TO'} · type=$TYPE · chat={r.get('chat','home')}\")
+except Exception:
+  sys.stdin.seek(0) if hasattr(sys.stdin,'seek') else None
+  print('SENT (raw)')" 2>/dev/null || echo "SENT → $TO ($TYPE)"

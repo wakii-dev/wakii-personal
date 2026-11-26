@@ -2,6 +2,182 @@
   "schemaVersion": 3,
   "skills": [
     {
+      "name": "bot-setup",
+      "sourcePath": "skills/bot-setup",
+      "packageDigest": "ddeeafd18e9677d21d4e7e28f48d5ae444c3f420694296d0989831006585f471",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 3909,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "a7b2eebcfc77b84a59ac2740efad6fa27048bf82d96fb5b118bb4de7ab486898",
+          "textNormalizedSha256": "a7b2eebcfc77b84a59ac2740efad6fa27048bf82d96fb5b118bb4de7ab486898",
+          "identitySha256": "a7b2eebcfc77b84a59ac2740efad6fa27048bf82d96fb5b118bb4de7ab486898"
+        }
+      ]
+    },
+    {
+      "name": "brainstorming",
+      "sourcePath": "skills/brainstorming",
+      "packageDigest": "079a4ce6b7430b0f5225b8d12a6ca2efd1f49fd7d4ae75b9ec70bc8cd800dd2c",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 1726,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "9b4a9937f9817d8f448f6c23279cf20d3d217fd4b4e1521cb099ff165705a4a2",
+          "textNormalizedSha256": "9b4a9937f9817d8f448f6c23279cf20d3d217fd4b4e1521cb099ff165705a4a2",
+          "identitySha256": "9b4a9937f9817d8f448f6c23279cf20d3d217fd4b4e1521cb099ff165705a4a2"
+        }
+      ]
+    },
+    {
+      "name": "caveman",
+      "sourcePath": "skills/caveman",
+      "packageDigest": "afe92638636a7d02caae6d769ae4206640b864a9cbba82a8b9c92c4bc7d27195",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 2257,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "0c88147d9e697c7879a94b7a7c752d1b3d6d8ac9716e04e73c0c8c82f5105372",
+          "textNormalizedSha256": "0c88147d9e697c7879a94b7a7c752d1b3d6d8ac9716e04e73c0c8c82f5105372",
+          "identitySha256": "0c88147d9e697c7879a94b7a7c752d1b3d6d8ac9716e04e73c0c8c82f5105372"
+        }
+      ]
+    },
+    {
+      "name": "constitution-check",
+      "sourcePath": "skills/constitution-check",
+      "packageDigest": "7eaab0d4a9224c4b6a7002e1444613f9ee969292405a39a066b8dd25c3e6fb52",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 1443,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "42aa3de903fadcac13fbec21a544183591b0d077a3b77528d30a198c82987fe2",
+          "textNormalizedSha256": "42aa3de903fadcac13fbec21a544183591b0d077a3b77528d30a198c82987fe2",
+          "identitySha256": "42aa3de903fadcac13fbec21a544183591b0d077a3b77528d30a198c82987fe2"
+        }
+      ]
+    },
+    {
+      "name": "crew-recovery",
+      "sourcePath": "skills/crew-recovery",
+      "packageDigest": "7babe082780b905feb97d0879df1c8fa3ec752b9424f66e236075895fcf33846",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 1356,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "53c6b1396151adb8da55388e31cffc728666be4008a4f0501a41196a3597e837",
+          "textNormalizedSha256": "53c6b1396151adb8da55388e31cffc728666be4008a4f0501a41196a3597e837",
+          "identitySha256": "53c6b1396151adb8da55388e31cffc728666be4008a4f0501a41196a3597e837"
+        }
+      ]
+    },
+    {
+      "name": "delegate",
+      "sourcePath": "skills/delegate",
+      "packageDigest": "1cf4f51e286da0412193e0e16da96837882fed07ad389ea02957a34bc7002fa8",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 3210,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "25e38ce416a1409b145f32e03a39f8fc7c79d3c7c599d0cba0e4b845785c75c3",
+          "textNormalizedSha256": "25e38ce416a1409b145f32e03a39f8fc7c79d3c7c599d0cba0e4b845785c75c3",
+          "identitySha256": "25e38ce416a1409b145f32e03a39f8fc7c79d3c7c599d0cba0e4b845785c75c3"
+        }
+      ]
+    },
+    {
+      "name": "dispatch-brief",
+      "sourcePath": "skills/dispatch-brief",
+      "packageDigest": "b23aee5e12e221194b0bdf3dd9d49e63d030252b83a125583eb4d06a296a4f0b",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 1467,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "18ada1a73994dcdb4076915bea2adbf2025b6e732f4edd475e05a813a5718fb0",
+          "textNormalizedSha256": "18ada1a73994dcdb4076915bea2adbf2025b6e732f4edd475e05a813a5718fb0",
+          "identitySha256": "18ada1a73994dcdb4076915bea2adbf2025b6e732f4edd475e05a813a5718fb0"
+        }
+      ]
+    },
+    {
+      "name": "executing-plans",
+      "sourcePath": "skills/executing-plans",
+      "packageDigest": "fabc33f4b96a0086ba5c5083f37190aabda73c1da0552ee95f6f285ba3b30897",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 2087,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "0a1f5751f3814dbb8d3a5fb85a544a6fd7362b332e5ed7fd4b16b32de84df19b",
+          "textNormalizedSha256": "0a1f5751f3814dbb8d3a5fb85a544a6fd7362b332e5ed7fd4b16b32de84df19b",
+          "identitySha256": "0a1f5751f3814dbb8d3a5fb85a544a6fd7362b332e5ed7fd4b16b32de84df19b"
+        }
+      ]
+    },
+    {
+      "name": "figma-implement-design",
+      "sourcePath": "skills/figma-implement-design",
+      "packageDigest": "f9ae62450e08f9d5da66225932e2c35624feb1384648933b9dc68db71fca4b3f",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 7392,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "737bf1e246d84819b33056b236175a76738b9450a2946a72983336d58f336426",
+          "textNormalizedSha256": "737bf1e246d84819b33056b236175a76738b9450a2946a72983336d58f336426",
+          "identitySha256": "737bf1e246d84819b33056b236175a76738b9450a2946a72983336d58f336426"
+        }
+      ]
+    },
+    {
+      "name": "hand-back-6",
+      "sourcePath": "skills/hand-back-6",
+      "packageDigest": "b02a35e4464270f0d0e6bc5b49393627c8f6a7941c5ef1e31dcdcbf2a8d97950",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 1242,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "ccd66a93f92de80f32ace491bc1a684818d5327db0e7cd9c1750fde4e69af21c",
+          "textNormalizedSha256": "ccd66a93f92de80f32ace491bc1a684818d5327db0e7cd9c1750fde4e69af21c",
+          "identitySha256": "ccd66a93f92de80f32ace491bc1a684818d5327db0e7cd9c1750fde4e69af21c"
+        }
+      ]
+    },
+    {
+      "name": "investigate-first",
+      "sourcePath": "skills/investigate-first",
+      "packageDigest": "97972900d321d3eb8507ab5ed406b243ba13acff8187cd459618df144394e9e8",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 1340,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "30b7b6a04a71f7d277d301475678a2f08101071398cf68c9a02c14cdc76d1b83",
+          "textNormalizedSha256": "30b7b6a04a71f7d277d301475678a2f08101071398cf68c9a02c14cdc76d1b83",
+          "identitySha256": "30b7b6a04a71f7d277d301475678a2f08101071398cf68c9a02c14cdc76d1b83"
+        }
+      ]
+    },
+    {
       "name": "jira-tickets",
       "sourcePath": "skills/jira-tickets",
       "packageDigest": "d31d3873b17c3839c3083e26e9d89392cea2581d004ac0727fbb92210038f2c2",
@@ -18,6 +194,22 @@
       ]
     },
     {
+      "name": "lean-build",
+      "sourcePath": "skills/lean-build",
+      "packageDigest": "482dfd712aac762b6bed7a41f91a0d6a442076ef1f18658253343d6bc868ce15",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 1247,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "4d343981583f4bad980b7768086418fbdbeeeae06d37b1568f73013e1e8dd82a",
+          "textNormalizedSha256": "4d343981583f4bad980b7768086418fbdbeeeae06d37b1568f73013e1e8dd82a",
+          "identitySha256": "4d343981583f4bad980b7768086418fbdbeeeae06d37b1568f73013e1e8dd82a"
+        }
+      ]
+    },
+    {
       "name": "linear-tickets",
       "sourcePath": "skills/linear-tickets",
       "packageDigest": "4fc3f7b3344a1d7d81d77d319621304e789e72f9bc1376f56e5ba257561e7315",
@@ -30,6 +222,22 @@
           "exactSha256": "fe4aa563f0355404bbdb5bee59cc92a8faac945cca299c0c94ff8c971b471f4a",
           "textNormalizedSha256": "fe4aa563f0355404bbdb5bee59cc92a8faac945cca299c0c94ff8c971b471f4a",
           "identitySha256": "fe4aa563f0355404bbdb5bee59cc92a8faac945cca299c0c94ff8c971b471f4a"
+        }
+      ]
+    },
+    {
+      "name": "mock-prototype",
+      "sourcePath": "skills/mock-prototype",
+      "packageDigest": "e7e5785ee53443da991e7c7632dc93f69277f73dd49e72fb988072d05d3c98e3",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 2768,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "7c84e27fc83e83b75cf01b8ff3cf75d8b8044086c7602216266f2daa7cd4e9e8",
+          "textNormalizedSha256": "7c84e27fc83e83b75cf01b8ff3cf75d8b8044086c7602216266f2daa7cd4e9e8",
+          "identitySha256": "7c84e27fc83e83b75cf01b8ff3cf75d8b8044086c7602216266f2daa7cd4e9e8"
         }
       ]
     },
@@ -174,6 +382,246 @@
           "exactSha256": "63383c25365c24ae73409b6c0827cf65202e47fc6ec0c524dc49279993c0c243",
           "textNormalizedSha256": "63383c25365c24ae73409b6c0827cf65202e47fc6ec0c524dc49279993c0c243",
           "identitySha256": "63383c25365c24ae73409b6c0827cf65202e47fc6ec0c524dc49279993c0c243"
+        }
+      ]
+    },
+    {
+      "name": "org-superpowers-workflow",
+      "sourcePath": "skills/org-superpowers-workflow",
+      "packageDigest": "77636afea7f07a6a9eb4c7bdf57f5103e156258e8133112073bdaf3decfdfcf9",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 3607,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "5ed267f5aff1ce3ea4565c161d820c4bab2d5d70f97b63b9e9825b7862fef6ce",
+          "textNormalizedSha256": "5ed267f5aff1ce3ea4565c161d820c4bab2d5d70f97b63b9e9825b7862fef6ce",
+          "identitySha256": "5ed267f5aff1ce3ea4565c161d820c4bab2d5d70f97b63b9e9825b7862fef6ce"
+        }
+      ]
+    },
+    {
+      "name": "playbooks",
+      "sourcePath": "skills/playbooks",
+      "packageDigest": "1a0f16ea3938933483197233500b03f97a5e6fb2f85d48e0b9e31b9ef770f53a",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 4724,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "917081868b8396d3c92821cbe319e54d477662a676f42171342f8e641ac72039",
+          "textNormalizedSha256": "917081868b8396d3c92821cbe319e54d477662a676f42171342f8e641ac72039",
+          "identitySha256": "917081868b8396d3c92821cbe319e54d477662a676f42171342f8e641ac72039"
+        }
+      ]
+    },
+    {
+      "name": "post-task-ritual",
+      "sourcePath": "skills/post-task-ritual",
+      "packageDigest": "594d2344fdbb3885232911e0bafe56e7282b7ab1c38de5a556e1ed89ebe453eb",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 1677,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "efe19684bb9052ea4510af28cc23c4a8f08199e7390c36b2c1ed37d1f8d53187",
+          "textNormalizedSha256": "efe19684bb9052ea4510af28cc23c4a8f08199e7390c36b2c1ed37d1f8d53187",
+          "identitySha256": "efe19684bb9052ea4510af28cc23c4a8f08199e7390c36b2c1ed37d1f8d53187"
+        }
+      ]
+    },
+    {
+      "name": "security-review",
+      "sourcePath": "skills/security-review",
+      "packageDigest": "2c9edce13b67b955dfff99d0cbc48f0dfbee2ba9302c20f3ef8fde5836dc21c6",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 6777,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "1900121ad36e1ce076a8bb42de03be65f699b0c5b110f4075b0986f126df864e",
+          "textNormalizedSha256": "1900121ad36e1ce076a8bb42de03be65f699b0c5b110f4075b0986f126df864e",
+          "identitySha256": "1900121ad36e1ce076a8bb42de03be65f699b0c5b110f4075b0986f126df864e"
+        }
+      ]
+    },
+    {
+      "name": "session-handoff",
+      "sourcePath": "skills/session-handoff",
+      "packageDigest": "836fc1ea58a3abc1dbf8446919a00bf23826797d53634d7890eaca3b332afca4",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 1956,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "1eb201bf3c8a1325a6082606de9573cae6ee4cd53df0bc2c2ea969d3748a1e3c",
+          "textNormalizedSha256": "1eb201bf3c8a1325a6082606de9573cae6ee4cd53df0bc2c2ea969d3748a1e3c",
+          "identitySha256": "1eb201bf3c8a1325a6082606de9573cae6ee4cd53df0bc2c2ea969d3748a1e3c"
+        }
+      ]
+    },
+    {
+      "name": "story-workflow",
+      "sourcePath": "skills/story-workflow",
+      "packageDigest": "fdcb5b3722d38f5abdaf901f71286a291d863d01d7a8ef8006fdb1c99de6f46a",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 2063,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "edd3df06f82e7ceab4ac3a5274c7c0a0f3273045c65c542afcbcfe45000c4c93",
+          "textNormalizedSha256": "edd3df06f82e7ceab4ac3a5274c7c0a0f3273045c65c542afcbcfe45000c4c93",
+          "identitySha256": "edd3df06f82e7ceab4ac3a5274c7c0a0f3273045c65c542afcbcfe45000c4c93"
+        }
+      ]
+    },
+    {
+      "name": "surgical-patch",
+      "sourcePath": "skills/surgical-patch",
+      "packageDigest": "afd6c8f78a54909fb63f204353b310d6772adb4002c297250f9b633baa4c4825",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 878,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "3821b4559361907740d943663bf066960c69a617ce266e9e1834236faed1a623",
+          "textNormalizedSha256": "3821b4559361907740d943663bf066960c69a617ce266e9e1834236faed1a623",
+          "identitySha256": "3821b4559361907740d943663bf066960c69a617ce266e9e1834236faed1a623"
+        }
+      ]
+    },
+    {
+      "name": "test-authoring",
+      "sourcePath": "skills/test-authoring",
+      "packageDigest": "34de3438ba8ca6e2eaf98cb84036cf9fd3a59bf22ca806b60ecef7831eeb9417",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 2130,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "a4a3fc019fcb5e21f2b62b5f95d2ff8ef4ebfff742f9a8d492afab27129db71f",
+          "textNormalizedSha256": "a4a3fc019fcb5e21f2b62b5f95d2ff8ef4ebfff742f9a8d492afab27129db71f",
+          "identitySha256": "a4a3fc019fcb5e21f2b62b5f95d2ff8ef4ebfff742f9a8d492afab27129db71f"
+        }
+      ]
+    },
+    {
+      "name": "test-driven-development",
+      "sourcePath": "skills/test-driven-development",
+      "packageDigest": "b6d9dfc58abeec195dd85dff1b8520fe8f7c4b9a78d97bf5abbb831735c49c53",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 1447,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "92e121fdccbfc81c66e149c6eada6740ef6bd513423cb39c3f00f564607b299f",
+          "textNormalizedSha256": "92e121fdccbfc81c66e149c6eada6740ef6bd513423cb39c3f00f564607b299f",
+          "identitySha256": "92e121fdccbfc81c66e149c6eada6740ef6bd513423cb39c3f00f564607b299f"
+        }
+      ]
+    },
+    {
+      "name": "token-review",
+      "sourcePath": "skills/token-review",
+      "packageDigest": "0bd10338a17b52d05122c738ba76e6b3e109cb3288a3ac1c3ae1332558ff44f8",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 2569,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "d813233d6f6b3252f0cb9d7f7e91f3df681f7dac4e20c4b42f82665b47a497a3",
+          "textNormalizedSha256": "d813233d6f6b3252f0cb9d7f7e91f3df681f7dac4e20c4b42f82665b47a497a3",
+          "identitySha256": "d813233d6f6b3252f0cb9d7f7e91f3df681f7dac4e20c4b42f82665b47a497a3"
+        }
+      ]
+    },
+    {
+      "name": "verify-and-stop",
+      "sourcePath": "skills/verify-and-stop",
+      "packageDigest": "28b6344cfbd7174134db4ba21ce8bb241445cb16f90bff517f9542798286237c",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 840,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "ec84d5eb88e19936c4abf87b9c3d5b5768b90f3ca0046944ace4b81cd6a58514",
+          "textNormalizedSha256": "ec84d5eb88e19936c4abf87b9c3d5b5768b90f3ca0046944ace4b81cd6a58514",
+          "identitySha256": "ec84d5eb88e19936c4abf87b9c3d5b5768b90f3ca0046944ace4b81cd6a58514"
+        }
+      ]
+    },
+    {
+      "name": "verify-first",
+      "sourcePath": "skills/verify-first",
+      "packageDigest": "4319f04b9c5598187dce9e7ed7efc812ff124b5da9a581be85a080ae7bee97d2",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 936,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "2aeff98c25712078d423a96be19758be2016b4514a6f21eb3b011d26b5e5d9cf",
+          "textNormalizedSha256": "2aeff98c25712078d423a96be19758be2016b4514a6f21eb3b011d26b5e5d9cf",
+          "identitySha256": "2aeff98c25712078d423a96be19758be2016b4514a6f21eb3b011d26b5e5d9cf"
+        }
+      ]
+    },
+    {
+      "name": "wait-what",
+      "sourcePath": "skills/wait-what",
+      "packageDigest": "36c156f6e126b76e68670aed093a1e675719560ad1ae325614c0e5c83b3c241b",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 1011,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "30912143f3ac02502f2e60ac42aa47b5f43a4d89ba79c22a6a10d1f1de3c35b3",
+          "textNormalizedSha256": "30912143f3ac02502f2e60ac42aa47b5f43a4d89ba79c22a6a10d1f1de3c35b3",
+          "identitySha256": "30912143f3ac02502f2e60ac42aa47b5f43a4d89ba79c22a6a10d1f1de3c35b3"
+        }
+      ]
+    },
+    {
+      "name": "wakii-tokens-workflow",
+      "sourcePath": "skills/wakii-tokens-workflow",
+      "packageDigest": "87395b25e04df09360fa2aa75881d7f4926689d97fe296a36742b823e2079a36",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 10676,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "4b5fbeb71695273f7e7e79be2a36c42d17e197b395b6f50997b28ac97dc05fdb",
+          "textNormalizedSha256": "4b5fbeb71695273f7e7e79be2a36c42d17e197b395b6f50997b28ac97dc05fdb",
+          "identitySha256": "4b5fbeb71695273f7e7e79be2a36c42d17e197b395b6f50997b28ac97dc05fdb"
+        }
+      ]
+    },
+    {
+      "name": "writing-plans",
+      "sourcePath": "skills/writing-plans",
+      "packageDigest": "6a70cee3fdec311b1aa16e9bdf0cb521090dd25d7a0e8f875628fc4396752777",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 1867,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "88bd2b28b37fd48fab25b4ad623d630f453868cc99d1bb5b3e6b73b77165f81b",
+          "textNormalizedSha256": "88bd2b28b37fd48fab25b4ad623d630f453868cc99d1bb5b3e6b73b77165f81b",
+          "identitySha256": "88bd2b28b37fd48fab25b4ad623d630f453868cc99d1bb5b3e6b73b77165f81b"
         }
       ]
     }

@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# board — TRẠNG THÁI TEAM MỘT NHÌN: workers đang chạy gì, runs, bots mỗi máy.
+# Captain chạy trước khi quyết re-dispatch / nhận việc mới (situational awareness).
+#
+#   bin/board            # hub + mọi máy con
+#   bin/board --hub      # chỉ hub
+set -euo pipefail
+KIT="$(cd "$(dirname "$0")/.." && pwd)"
+REPO_ROOT="$(cd "$KIT/../.." && pwd)"
+ORCA="${ORCA:-$REPO_ROOT/out/bin/orca-dev}"
+ONLY_HUB=0
+[ "${1:-}" = "--hub" ] && ONLY_HUB=1
+
+py() { python3 "$@"; }
+
+echo "══ WORKERS (hub) ══"
+"$ORCA" orchestration run-list --json 2>/dev/null | py -c "
+import json,sys
+try: d=json.load(sys.stdin)
+except Exception: print('  (không đọc được)'); raise SystemExit
+runs=(d.get('result',{}).get('runs') or [])
+if not runs: print('  (không có run nào)')
+for r in runs[:12]:
+    print(f\"  run {r.get('id','?')[:12]} · {str(r.get('objective',''))[:48]}\")" || true
+
+echo
+echo "══ BOTS ══"
+"$ORCA" bot list 2>/dev/null | grep '^bot:' | sed 's/ (claude).*//' | sed 's/bot:/  hub  /' | head -12
+if [ "$ONLY_HUB" = 0 ]; then
+  for pair in "docker-1 wakii-server" "docker-2 wakii-server-2"; do
+    set -- $pair
+    docker exec "$2" /opt/orca-server/bin/orca-ide bot list 2>/dev/null | grep '^bot:' | sed 's/ (claude).*//' | sed "s/bot:/  $1 /" | head -8
+  done
+fi
+
+echo
+echo "══ MÁY CON (WS + provider) ══"
+if [ "$ONLY_HUB" = 0 ]; then
+  for p in 6768 6769; do
+    code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 \
+      -H "Connection: Upgrade" -H "Upgrade: websocket" \
+      -H "Sec-WebSocket-Version: 13" -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" \
+      "http://127.0.0.1:$p/" || true)
+    code="${code:0:3}"
+    [ "$code" = "101" ] && echo "  :$p SỐNG ✓" || echo "  :$p → $code ⚠"
+  done
+fi

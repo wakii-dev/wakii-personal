@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# dispatch — ĐẨY VIỆC XUỐNG WORKER bằng MỘT LỆNH (bọc 4 lệnh orchestration).
+# In ra 3 bằng chứng khi thành công (run link · task ready · dispatch).
+#
+#   bin/dispatch --objective "<mục tiêu>" --spec-file <brief.md> [tùy chọn]
+#     --env <docker-1|docker-2|hub>   máy chạy worker (mặc định hub)
+#     --repo <selector>               repo (id:<id>::<path> hoặc name) — bắt buộc khi khác hub
+#     --agent <claude|codex|...>      mặc định claude
+#     --name <worker-slug>            tên dispatch (vd dev-1)
+#     --plan-gate                     bật --require-plan-approval
+# Env vars: ORCA=đường dẫn CLI (mặc định out/bin/orca-dev của repo)
+set -euo pipefail
+KIT="$(cd "$(dirname "$0")/.." && pwd)"
+REPO_ROOT="$(cd "$KIT/../.." && pwd)"
+ORCA="${ORCA:-$REPO_ROOT/out/bin/orca-dev}"
+
+OBJECTIVE="" SPEC="" ENV="hub" REPO="" AGENT="claude" NAME="" PLAN=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --objective) OBJECTIVE="$2"; shift 2 ;;
+    --spec-file) SPEC="$2"; shift 2 ;;
+    --env) ENV="$2"; shift 2 ;;
+    --repo) REPO="$2"; shift 2 ;;
+    --agent) AGENT="$2"; shift 2 ;;
+    --name) NAME="$2"; shift 2 ;;
+    --plan-gate) PLAN=1; shift ;;
+    *) echo "Không hiểu: $1" >&2; exit 2 ;;
+  esac
+done
+[ -z "$OBJECTIVE" ] && { echo "Thiếu --objective" >&2; exit 2; }
+[ -z "$SPEC" ] && { echo "Thiếu --spec-file (brief tự chứa — KHÔNG prompt dài)" >&2; exit 2; }
+[ -f "$SPEC" ] || { echo "Không thấy spec file: $SPEC" >&2; exit 2; }
+
+ON_ARGS=()
+case "$ENV" in
+  hub) [ -z "$REPO" ] && REPO="id:$(python3 -c "
+import json,subprocess
+out = subprocess.run(['$ORCA','repo','list','--json'],capture_output=True,text=True).stdout
+d = json.loads(out); rs = d.get('result',{}).get('repos') or d.get('repos') or []
+r = next((x for x in rs if 'wakii-organization' in str(x.get('path',''))), rs[0] if rs else {})
+print(r.get('id',''))" 2>/dev/null || echo '')::" ;; # repo local wakii-organization
+  docker-1) ON_ARGS=(--on wakii-docker-1) ;;
+  docker-2) ON_ARGS=(--on wakii-docker-2) ;;
+  *) echo "Env lạ: $ENV (thêm vào bots.yaml environments trước)" >&2; exit 2 ;;
+esac
+
+j() { python3 -c "import json,sys;d=json.load(sys.stdin);print(d$1)" 2>/dev/null; }
+
+RUN_JSON=$("$ORCA" orchestration run-create --objective "$OBJECTIVE" --json)
+RUN=$(echo "$RUN_JSON" | j "['result']['run']['id']")
+[ -z "$RUN" ] && { echo "run-create thất bại:"; echo "$RUN_JSON" | head -5; exit 1; }
+
+TASK_JSON=$("$ORCA" orchestration task-create --task-title "$OBJECTIVE" \
+  --spec "$(cat "$SPEC")" --run "$RUN" --json)
+TASK=$(echo "$TASK_JSON" | j "['result']['task']['id']")
+[ -z "$TASK" ] && { echo "task-create thất bại:"; echo "$TASK_JSON" | head -5; exit 1; }
+"$ORCA" orchestration task-update --id "$TASK" --status ready --json >/dev/null
+
+NAME_ARGS=(); [ -n "$NAME" ] && NAME_ARGS=(--name "$NAME")
+PLAN_ARGS=(); [ "$PLAN" = 1 ] && PLAN_ARGS=(--require-plan-approval)
+WS="new-child"; [ "$ENV" != "hub" ] && WS="new-top-level"
+
+"$ORCA" orchestration worker-start --task "$TASK" --worktree "$WS" \
+  ${REPO:+--repo "$REPO"} --agent "$AGENT" --run "$RUN" \
+  "${NAME_ARGS[@]}" "${PLAN_ARGS[@]}" "${ON_ARGS[@]}" --json > /tmp/dispatch-last.json
+
+echo "── 3 bằng chứng ──"
+echo "1. run:      $RUN"
+echo "2. task:     $TASK (ready)"
+DISPATCH=$(j "['result']['dispatch']['id']]" < /tmp/dispatch-last.json || echo "?")
+echo "3. dispatch: $DISPATCH"
+echo "→ theo dõi: $ORCA orchestration worker-show --id $DISPATCH 2>/dev/null || $ORCA orchestration check --wait"

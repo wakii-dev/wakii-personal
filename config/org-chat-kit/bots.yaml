@@ -1,0 +1,190 @@
+# bots.yaml — định nghĩa bot runtime ứng với từng agent của org-chat-kit
+#
+# Nguồn sự thật cho roster. Phase 1-2: OrgChatStore seed từ file này.
+# Hôm nay (bậc 1): config/org-chat-kit/setup-bots.sh dựng qua `bot create --offer`
+# (owner bấm Create trong app) — hub qua `orca-dev`, máy con qua `docker exec`.
+#
+# Namespace: bot:<name> (hub) · bot:<name>@<environment> (máy con) — spec §2.7
+
+version: 1
+
+# ── MULTI PROVIDER ────────────────────────────────────────────────────
+# SOUL + skills là Agent Skills format chuẩn (SKILL.md) — Claude Code, Codex
+# CLI, OpenCode, Goose, Hermes... đều nạp được. `agent:` mỗi bot là LỰA CHỌN
+# provider ưu tiên (danh sách = thứ tự fallback); provider đầu CÀI trên máy
+# sẽ thắng. setup-bots.sh probe và cảnh báo; worker-start --agent dùng giá
+# trị này khi dispatch (Phase 1 FederationBridge đọc).
+providers:
+  claude: { probe: claude --version, note: 'judgment nặng — captain/warden/reviewer' }
+  codex: { probe: codex --version, note: 'code-focused — dev/task-executor' }
+  opencode: { probe: opencode --version }
+  goose: { probe: goose --version }
+  qwen: { probe: qwen --version }
+  kimi: { probe: kimi --version }
+  pi: { probe: pi --version, note: 'nhẹ — scout' }
+  # thêm provider khác: 1 dòng probe là đủ
+
+defaults:
+  memory_seed: true # mọi bot khởi tạo MEMORY.md rỗng + 1 dòng purpose
+
+# Máy khác: thêm entry mới (name bất kỳ, container trùng docker compose).
+# Scripts (check-providers/infuse-souls/setup-bots) đọc map này — không hardcode.
+environments:
+  - name: docker-1
+    container: wakii-server # bind-mount repo này
+  - name: docker-2
+    container: wakii-server-2
+
+bots:
+  # ── HUB — thường trực ──────────────────────────────────────────────
+  - name: captain
+    agent: [claude, codex]
+    machine: hub
+    soul: agents/captain.md
+    purpose: Điều phối tổ chức — nhận lệnh owner, dispatch đúng vai, verify-first, digest mỗi sáng
+    watches: mentions trong HQ/project room · ticket mới · result events · spending vượt ngưỡng
+    does: chọn playbook (WF1-8) · dispatch 3 bằng chứng · duyệt [PLAN] · verify DoD thật
+    reports: captain digest sáng · room offers · cảnh báo spending
+    always_on: true
+
+  - name: warden
+    agent: [claude, codex]
+    machine: hub
+    soul: agents/warden.md
+    purpose: Verify gate độc lập — re-run verify thật, verdict cho gate_rules, never merge
+    watches: result events trước mọi gate merge/deploy
+    does: deterministic-first + coverage + position-verify + CHECKLIST-4Q
+    reports: VERDICT card (byte-stable cho gate_rules parse)
+    always_on: true
+
+  - name: scout
+    agent: [pi, claude]
+    machine: hub
+    soul: agents/scout.md
+    purpose: Recon read-only trả lời câu hỏi cụ thể bằng path:line, time-box 10 phút
+    watches: mentions @scout từ captain/owner
+    does: tra cứu evidence, 0 khẳng định không dẫn chứng
+    reports: scout card (kết luận + ≤5 nguồn + confidence)
+    budget_minutes: 10
+
+  - name: impact-analyst
+    agent: [claude, codex]
+    machine: hub # hoặc @env khi repo sống ở máy con
+    soul: agents/impact-analyst.md
+    purpose: Phân tích impact 5 mục trước khi chọn hướng — read-only
+    watches: dispatch từ captain (P0)
+    does: touch map thật (grep-import), ≥2 alternatives, risks
+    reports: IMPACT-READY card 5 mục
+    on_demand: true
+
+  - name: spec-critic
+    agent: [claude, codex]
+    machine: hub
+    soul: agents/spec-critic.md
+    purpose: Review spec đối kháng trước khi lập plan
+    watches: dispatch từ captain (P3 vào)
+    does: tìm mơ hồ/thiếu/unverifiable — không rewrite
+    reports: VERDICT PROCEED|FIX-P0-FIRST|REWORK-SPEC
+    on_demand: true
+
+  - name: plan-critic
+    agent: [claude, codex]
+    machine: hub
+    soul: agents/plan-critic.md
+    purpose: Review plan + ticket DAG đối kháng trước thi công
+    watches: dispatch từ captain (P3 ra)
+    does: missing task, cạnh giả, granularity 30/240, cap violations
+    reports: VERDICT PROCEED|FIX-P0-FIRST|REWORK-PLAN
+    on_demand: true
+
+  - name: designer
+    agent: [claude]
+    machine: hub
+    soul: agents/designer.md
+    purpose: 3 hướng prototype HTML cho owner chọn — không code production
+    watches: dispatch từ captain (P2)
+    does: huashu-design 3 hướng khác biệt rõ + hand-off spec sau chọn
+    reports: DIRECTIONS-READY (3 link) → DIRECTION-FINAL
+    on_demand: true
+
+  - name: design-system
+    agent: [claude, codex]
+    machine: hub # cần repo Wakii (STYLEGUIDE + main.css)
+    soul: agents/design-system.md
+    purpose: Guardian design-system — pre-check on/off-system + handoff-spec token map
+    watches: '@designer DIRECTIONS-READY · design approved'
+    does: map token/primitive kèm nguồn STYLEGUIDE#mục / main.css:token
+    reports: cờ on-system/off-system từng hướng + handoff-spec
+    on_demand: true
+
+  - name: bug-hunter
+    agent: [claude]
+    machine: hub
+    soul: agents/bug-hunter.md
+    purpose: Security testing target được ủy quyền — 7-Question Gate, evidence redact
+    watches: KHÔNG tự watches — chỉ chạy khi owner duyệt engagement frame
+    does: recon → hunt → validate (7Q) → finding card VRT-aware
+    reports: finding cards; submit ra ngoài phải owner duyệt
+    on_demand: true
+    vendor: vendor/claude-bughunter
+
+  # ── MÁY CON — nhân bản trên MỌI environment ────────────────────────
+  - name: mason
+    agent: [codex, claude]
+    machine: every_env
+    soul: agents/mason.md
+    purpose: Viết acceptance test từ DoD TRƯỚC khi thi công — test là hợp đồng
+    watches: dispatch từ captain (P3 song song spec)
+    does: test-authoring + characterization fence cho code cũ
+    reports: suite test mới (RED đúng nghĩa) + fixtures
+
+  - name: dev
+    agent: [codex, claude]
+    machine: every_env
+    soul: agents/dev.md
+    purpose: Thi công spec slice trong worktree ticket — TDD, scope fence
+    watches: 'dispatch @dev-<N>@<env> theo ticket'
+    does: '[PLAN] gate → TDD → commit atomic trong worktree → hand-back-6'
+    reports: DONE 6 mục + REPORT fence
+    instances_per_env: 2 # dev-1, dev-2 — maxConcurrent 6/room trần
+
+  - name: reviewer
+    agent: [claude, codex]
+    machine: every_env
+    soul: agents/reviewer.md
+    purpose: Review diff sau DONE — khác người viết, read-only
+    watches: DONE của worker cùng máy
+    does: 6 pass + chạy lại test độc lập
+    reports: VERDICT APPROVED|CHANGES-REQUESTED|REJECT-AND-REVERT
+
+  - name: e2e
+    agent: [claude, codex]
+    machine: every_env
+    soul: agents/e2e.md
+    purpose: Verify stack/UI chạy thật — không RECEIPT = không chốt FE
+    watches: dispatch từ captain (FE slice xong)
+    does: boot đúng thứ tự + smoke + UI browser + screenshot evidence
+    reports: verify card + screenshots
+
+  - name: forge
+    agent: [claude, codex]
+    machine: every_env
+    soul: agents/forge.md
+    purpose: Infra — docker/CI/deploy, stack máy con tổ chức
+    watches: dispatch từ captain (gate deploy mở)
+    does: compose/workflows/scripts, secrets qua env
+    reports: verify --json output
+
+  - name: scout
+    agent: [pi, claude]
+    machine: every_env
+    soul: agents/scout.md
+    purpose: Recon read-only ngay trên máy con (repo/state local)
+    watches: mentions @scout@<env>
+    does: như hub scout — time-box 10'
+    reports: scout card kèm chip máy
+    budget_minutes: 10
+
+  # ── THEO NHU CẦU — không định nghĩa thường trực ─────────────────────
+  # a11y-architect: spawn ad-hoc qua .claude/agents khi ticket đụng accessibility
+  # task-executor: dạng dev + protocol report đầy đủ — chọn khi dispatch từ plan

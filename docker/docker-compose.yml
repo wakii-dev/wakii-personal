@@ -1,10 +1,12 @@
 # Wakii Organization — máy con docker cho tổ chức
 #
-# Cách dùng:
-#   docker compose -f docker/docker-compose.yml up -d
+# Cách dùng (khuyên dùng — up + đợi ready + sinh link pair, copy sẵn vào clipboard):
+#   docker/setup.sh              # thêm --reset để dựng lại từ đầu, --links-only để chỉ lấy link
 #
-# Hub (app Wakii desktop) pair vào từng server qua link orca://pair:
+# Tay không:
+#   docker compose -f docker/docker-compose.yml up -d
 #   docker exec wakii-server /opt/orca-server/bin/orca-ide pair --address <IP>:6768
+#   → paste link vào hub: Settings → Remote Orca Servers → Add Server
 #
 # Pairing identity sống trong volume /home/orca/.orca — giữ volumes là giữ
 # kết nối cũ, không cần pair lại khi recreate container.
@@ -19,6 +21,10 @@ name: wakii-org-servers
 x-server: &server
   restart: unless-stopped
   image: ${WAKII_SERVER_IMAGE:-wakii-server:latest}
+  # Agent CLI (claude...) cài native vào ~/.local/bin (trong volume wakii-home —
+  # sống qua recreate). orcad spawn CLI theo PATH nên phải thêm vào đây.
+  environment: &server-env
+    PATH: /home/orca/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 services:
   # Máy con #1 — dev workspace cho codebase wakii-organization
@@ -27,9 +33,10 @@ services:
     <<: *server
     container_name: wakii-server
     ports:
-      - "${PORT_1:-6768}:6768"
-      - "3001:3000"
+      - '${PORT_1:-6768}:6768'
+      - '3001:3000'
     environment:
+      <<: *server-env
       ORCA_INSTANCE_ID: ${INSTANCE_1:-wakii-docker-test}
     volumes:
       - ${HOME_1:-wakii-home}:/home/orca
@@ -37,20 +44,41 @@ services:
       # Codebase org edition từ host. Trên máy khác đổi ORG_REPO_HOST,
       # hoặc xóa dòng này nếu muốn container giữ clone độc lập.
       - ${ORG_REPO_HOST:-/Users/mac/Documents/wakii-organization}:/home/orca/wakii-organization
-    command: ["/opt/orca-server/bin/orca-ide", "serve", "--bind", "0.0.0.0", "--port", "6768", "--pairing-address", "ws://${WAKII_LAN_IP:-192.168.1.205}:6768"]
+    command:
+      [
+        '/opt/orca-server/bin/orca-ide',
+        'serve',
+        '--bind',
+        '0.0.0.0',
+        '--port',
+        '6768',
+        '--pairing-address',
+        'ws://${WAKII_LAN_IP:-192.168.1.205}:6768'
+      ]
 
   # Máy con #2 — worker trống, sẵn sàng nhận project
   wakii-server-2:
     <<: *server
     container_name: wakii-server-2
     ports:
-      - "${PORT_2:-6769}:6768"
+      - '${PORT_2:-6769}:6768'
     environment:
+      <<: *server-env
       ORCA_INSTANCE_ID: ${INSTANCE_2:-wakii-docker-test-2}
     volumes:
       - ${HOME_2:-wakii-home-2}:/home/orca
       - ${DATA_2:-wakii-orca-data-2}:/home/orca/.orca
-    command: ["/opt/orca-server/bin/orca-ide", "serve", "--bind", "0.0.0.0", "--port", "6768", "--pairing-address", "ws://${WAKII_LAN_IP:-192.168.1.205}:6769"]
+    command:
+      [
+        '/opt/orca-server/bin/orca-ide',
+        'serve',
+        '--bind',
+        '0.0.0.0',
+        '--port',
+        '6768',
+        '--pairing-address',
+        'ws://${WAKII_LAN_IP:-192.168.1.205}:6769'
+      ]
 
 volumes:
   wakii-home:

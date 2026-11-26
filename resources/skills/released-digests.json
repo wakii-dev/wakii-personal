@@ -1,6 +1,19 @@
 {
   "schemaVersion": 1,
   "skills": {
+    "bot-setup": [
+      "30561f3f4bf3e0cf4beb5ddaa36533a3cc89e0f22d0365a7e0942951aff68f66",
+      "856e12b866aa367fc11ae9d62480fb4c673dee89f2be944a8a12bbeab72b743c",
+      "a7b2eebcfc77b84a59ac2740efad6fa27048bf82d96fb5b118bb4de7ab486898"
+    ],
+    "brainstorming": [
+      "5f2099957b2a09c01ea8880e10627271a7231e71cebaf23890066a350e7e990d",
+      "9b4a9937f9817d8f448f6c23279cf20d3d217fd4b4e1521cb099ff165705a4a2"
+    ],
+    "caveman": [
+      "0c88147d9e697c7879a94b7a7c752d1b3d6d8ac9716e04e73c0c8c82f5105372",
+      "322653dc86bf0bacb5dd4abf32c5e5b35f4268ba47b3c506501dd9c64b1b5e8a"
+    ],
     "computer-use": [
       "1b6e39080305dea665ce2c05c4c53ad5b49697db874920dab758d7a5cdc8292c",
       "244b06656c849aaaa79c29a6053fd4c2be98933ca10bd1edaeb727ce73ede793",
@@ -13,11 +26,48 @@
       "da1df6e6dab96373add40b36a5dee7d6b29e5a92e0cf827466ea1ad364546961",
       "f49b29fb6b209956907688692387adcdc509fad344555f09badaf383106f5f39"
     ],
+    "constitution-check": [
+      "42aa3de903fadcac13fbec21a544183591b0d077a3b77528d30a198c82987fe2",
+      "7f3aaa6ec84455f5dfaeb72d1591e80e662f297b84d747b6dc6c01bfddba09e7"
+    ],
+    "crew-recovery": [
+      "53c6b1396151adb8da55388e31cffc728666be4008a4f0501a41196a3597e837",
+      "cd5088a3141544e9a63534b43b5cd351755aceaace53aab53e7cece32060d902"
+    ],
+    "delegate": [
+      "25e38ce416a1409b145f32e03a39f8fc7c79d3c7c599d0cba0e4b845785c75c3",
+      "b228f712f3dbbb07da7e3f5eff6d510206f153103dc41ef1714c1d6920ab3fdf"
+    ],
+    "dispatch-brief": [
+      "18ada1a73994dcdb4076915bea2adbf2025b6e732f4edd475e05a813a5718fb0",
+      "30f5390d1d4a3733bf689c1ff68a417669fa071c183441bc78c1d245959a0fc5"
+    ],
+    "executing-plans": [
+      "0a1f5751f3814dbb8d3a5fb85a544a6fd7362b332e5ed7fd4b16b32de84df19b",
+      "3952b820b7704812122c7b2ce221d69d75ba7a359e83479b19948d01580b9e94",
+      "5f9a34324ac4f358606b191ec5dace7738d358e31e9e35ead483908976ae1d6e"
+    ],
+    "figma-implement-design": [
+      "42d33e1b6af1b608642940d7972605e8482e67798527c403128271a89b655137",
+      "737bf1e246d84819b33056b236175a76738b9450a2946a72983336d58f336426"
+    ],
+    "hand-back-6": [
+      "23bc70df0501b35fa99cf39a41130ceac918dceb476b757f6f39644fccabb127",
+      "ccd66a93f92de80f32ace491bc1a684818d5327db0e7cd9c1750fde4e69af21c"
+    ],
+    "investigate-first": [
+      "21e2be3d77d61aefccdbfbde3c5a214742027771589c8f08c4bc173506b57ef1",
+      "30b7b6a04a71f7d277d301475678a2f08101071398cf68c9a02c14cdc76d1b83"
+    ],
     "jira-tickets": [
       "3ddf898a48028b452fe53ce0604a352e9d93174966bc3c531c65064f55b238c4",
       "5534da4000f4f4c87f7dbb263345a213068c0099a1440186adea865e17d90dfe",
       "8ceec0a108bd0ad5cd7d3ea863fdada2241dbd01c4f7d5ff80a4aad5ecd7668d",
       "fa1c0556a7cccac21b2113714d66470589bb2be33a0c77098c0f645e37f2eada"
+    ],
+    "lean-build": [
+      "4d343981583f4bad980b7768086418fbdbeeeae06d37b1568f73013e1e8dd82a",
+      "66747e3a972be8005b54179c22d0fea5cdd349fb70cfb37c78e8a9d8bd552f06"
     ],
     "linear-tickets": [
       "050220f735ce9b0f65520d3ed7fba6f5c1f856a6e8e84093ef564901cfc97ee1",
@@ -38,6 +88,10 @@
     ],
     "mobile-fit-debug": [
       "84aa7cc18ed03df90f40c3c70650a0ad3df941a5e1f80870bd00cf6b9b7f7eab"
+    ],
+    "mock-prototype": [
+      "7c84e27fc83e83b75cf01b8ff3cf75d8b8044086c7602216266f2daa7cd4e9e8",
+      "fd67a0a27f99d9aa871efbe434d2724b8161e56dfe887d4a7f039c288e9ebd53"
     ],
     "orca-cli": [
       "06b7c1cc62bcae49e9d3ac18384f94cb58040e2fdc9eabb882fb516a119c4494",
@@ -204,6 +258,66 @@
       "ee559224b6047d01db02d9aabdfbcc94475394e6f11f4076ce785c42faee63c6",
       "f3bae76495657f27458969fe2d6510098f39b429580870f5e79fac3493f891ee",
       "f7da0dd40d8681e2b0303fa0fa2f7ee4e36f2eca6495a4af57b92b9857dff732"
+    ],
+    "org-superpowers-workflow": [
+      "5ed267f5aff1ce3ea4565c161d820c4bab2d5d70f97b63b9e9825b7862fef6ce",
+      "d0da772b87f387c812de78546b0cfbdd29dfc8c28d3338cabb73f821360a57b6"
+    ],
+    "playbooks": [
+      "309a7575ace18d3c3c91e4b32954b4c317eba38ce21f3f20c06bbfae27344ed0",
+      "917081868b8396d3c92821cbe319e54d477662a676f42171342f8e641ac72039"
+    ],
+    "post-task-ritual": [
+      "ea1a23ef52eacaf51f9b413681305bd4c97b7ad86aff3211087e0933823ef396",
+      "efe19684bb9052ea4510af28cc23c4a8f08199e7390c36b2c1ed37d1f8d53187"
+    ],
+    "security-review": [
+      "1900121ad36e1ce076a8bb42de03be65f699b0c5b110f4075b0986f126df864e",
+      "6142ce4de0118d925877b0687e3334b8dd7680b55a5999b9f8ec9379794d5bfc"
+    ],
+    "session-handoff": [
+      "1eb201bf3c8a1325a6082606de9573cae6ee4cd53df0bc2c2ea969d3748a1e3c",
+      "8aad414b14b2d55f3cee3d1099d32a2d3e6ab5cdd5703a37f705b277debfc0da"
+    ],
+    "story-workflow": [
+      "e35661c8e586f3dc60790267d5603ca051a261b854e551a1e1562b2c7d45c642",
+      "edd3df06f82e7ceab4ac3a5274c7c0a0f3273045c65c542afcbcfe45000c4c93"
+    ],
+    "surgical-patch": [
+      "3821b4559361907740d943663bf066960c69a617ce266e9e1834236faed1a623",
+      "70083b5d582d31658af0da471143229b98812e706a5e3cd0a0f7aa7c9d99ffe7"
+    ],
+    "test-authoring": [
+      "54c8b4313f7aa4709acf508dfa6353c7eca03fdbf0e1a74911fd50665989cdb7",
+      "a4a3fc019fcb5e21f2b62b5f95d2ff8ef4ebfff742f9a8d492afab27129db71f"
+    ],
+    "test-driven-development": [
+      "88340ccf5f8517f44f622dc206cc9c3d26114e2071131443beda9a64b4de1ea2",
+      "92e121fdccbfc81c66e149c6eada6740ef6bd513423cb39c3f00f564607b299f"
+    ],
+    "token-review": [
+      "4f11e0d2c93b37b4c2ab2f2db4882ec19d650b937479cefc7e6f315e0e65597b",
+      "d813233d6f6b3252f0cb9d7f7e91f3df681f7dac4e20c4b42f82665b47a497a3"
+    ],
+    "verify-and-stop": [
+      "782f3895b2601679ce3f99c60bc643c4391dda0d34232b2e40d795b1c8fd271c",
+      "ec84d5eb88e19936c4abf87b9c3d5b5768b90f3ca0046944ace4b81cd6a58514"
+    ],
+    "verify-first": [
+      "2aeff98c25712078d423a96be19758be2016b4514a6f21eb3b011d26b5e5d9cf",
+      "cdb5c46ac8a946d9f72924cfe7a8c3f644f98a3ae68e970667db36b9776ecf00"
+    ],
+    "wait-what": [
+      "30912143f3ac02502f2e60ac42aa47b5f43a4d89ba79c22a6a10d1f1de3c35b3",
+      "5a89c309b9f491d4b5f5fa107faf9d08982ff09556124a4ca8a71edd47cebfa5"
+    ],
+    "wakii-tokens-workflow": [
+      "4b5fbeb71695273f7e7e79be2a36c42d17e197b395b6f50997b28ac97dc05fdb",
+      "936232073203e11803be249808fc50c5d2f09243ebcddcb8095e1f9a632df7fe"
+    ],
+    "writing-plans": [
+      "689a1f7d19fc7d573537ea75c48e3a33abf787e5b485d94d8a5ce4f80529137f",
+      "88bd2b28b37fd48fab25b4ad623d630f453868cc99d1bb5b3e6b73b77165f81b"
     ]
   }
 }
