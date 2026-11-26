@@ -7,6 +7,7 @@ import type { BotConnectorId } from './AddConnectorDialog'
 import { openGitHubInstallPage } from './github/github-install-page'
 import { BotLinearSetupDialog } from './linear/BotLinearSetupDialog'
 import { BotGitLabSetupDialog } from './gitlab/BotGitLabSetupDialog'
+import { BotJiraSetupDialog } from './jira/BotJiraSetupDialog'
 import { BotSlackSetupDialog } from './slack/BotSlackSetupDialog'
 import { useTurnOnBotGoogle } from './google/use-turn-on-bot-google'
 import { refreshGoogle } from './google/google-connect-client'
@@ -83,6 +84,11 @@ export function useConnectorSetup(bot: Bot): {
         bot={bot}
         open={setupOpen === 'gitlab'}
         onOpenChange={(next) => setSetupOpen(next ? 'gitlab' : null)}
+      />
+      <BotJiraSetupDialog
+        bot={bot}
+        open={setupOpen === 'jira'}
+        onOpenChange={(next) => setSetupOpen(next ? 'jira' : null)}
       />
       <GoogleHostChoiceDialog
         bot={bot}

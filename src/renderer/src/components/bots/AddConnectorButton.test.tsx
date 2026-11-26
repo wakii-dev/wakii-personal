@@ -196,6 +196,24 @@ describe('AddConnectorButton', () => {
     expect(screen.getByText(/Then you sign in to Jira on Composio’s page/)).toBeTruthy()
   })
 
+  it('adds the Orca Jira connector to the bot, whose setup opens Jira’s site sign-in', async () => {
+    render(<AddConnectorButton bot={bot} />)
+    fireEvent.click(screen.getByRole('button', { name: /Add connector/ }))
+
+    expect(screen.getByText('Add to Reviewer')).toBeTruthy()
+    // Composio lists its own Jira row; only the connector list's Add Jira starts Jira setup.
+    const addJira = screen
+      .getAllByRole('region')
+      .filter((region) => !/Composio/.test(region.getAttribute('aria-label') ?? ''))
+      .flatMap((region) => within(region).queryAllByRole('button', { name: 'Add Jira' }))
+    expect(addJira).toHaveLength(1)
+    fireEvent.click(addJira[0])
+
+    expect(screen.queryByText('Add to Reviewer')).toBeNull()
+    expect(screen.getByText('Connect Jira site')).toBeTruthy()
+    expect(screen.getByRole('textbox', { name: 'Jira Cloud site URL' })).toBeTruthy()
+  })
+
   it('shows Slack as added, where Add another workspace sets the bot up in another one', async () => {
     const state = vi.fn().mockResolvedValue({ ok: true, value: { state: 'not_created' } })
     Object.assign(window, {
