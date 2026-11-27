@@ -13,6 +13,23 @@
 nguyên thư. Skills đơn-file **không** nằm trong kit đóng gói — app phân phối qua
 kênh manifest (`process.resourcesPath` chỉ cần 4 skill đa file + vendor).
 
+## Mô hình quản lý — mỗi loại dữ liệu đúng 1 nơi
+
+| Dữ liệu                           | Nguồn khai báo duy nhất                           | Generated (cấm sửa tay)                  |
+| --------------------------------- | ------------------------------------------------- | ---------------------------------------- |
+| Routing agent↔skill               | frontmatter `skills:` (agent) + `agents:` (skill) | `ROUTING.md` (block GENERATED)           |
+| Roster · providers · environments | `bots.yaml`                                       | —                                        |
+| Agent SOUL                        | `.claude/agents/<name>.md`                        | SOUL.md bot (infuse-souls stamp version) |
+| Skill đơn-file                    | `skills/<name>/SKILL.md`                          | manifest (`resources/skills/`)           |
+| Skill đa file + vendor            | `config/org-chat-kit/skills/` · `vendor/`         | —                                        |
+
+Mọi script đọc `bots.yaml`/agents **chỉ qua `lib/orgkit.py`** (CLI cho bash:
+`providers` · `bots --machine` · `env` · `agents-dir` · `kit-version` ·
+`routing`; import cho python). Không script nào tự regex bots.yaml.
+Gate nhất quán: `python3 config/org-chat-kit/validate-routing.py` — check 8
+luật (routing hai chiều · reference treo · bots.yaml hợp lệ · ROUTING.md =
+generated · SOUL không drift); `--fix` regen ROUTING.md.
+
 Lần chạy đầu (Phase 1 wiring): OrgChatStore đọc `resources/org-chat-kit/bots.yaml`
 seed roster + infuse SOULs cho bot → **mở app là tổ chức sẵn sàng** — captain,
 warden, scout... tồn tại, skills đã cài, không bước setup tay nào cho owner.

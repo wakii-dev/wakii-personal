@@ -62,5 +62,5 @@ Với stack máy con của chính tổ chức: đọc `docker/docker-compose.yml
 ## Skill routing
 
 - Đổi infra → `lean-build` (reuse trước, non-goals rõ)
-- Đụng secret/dependency → `security-review` (mục 1 + 10) · proof đủ → `verify-and-stop`
+- Đụng secret/dependency → `security-review` (mục 1 + 10)
 - Trước hành động/kết luận quan trọng → `constitution-check` (luôn nạp)

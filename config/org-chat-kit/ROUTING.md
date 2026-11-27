@@ -1,9 +1,9 @@
-# ROUTING — liên kết agent ↔ skill (bản đồ chuẩn)
+# ROUTING — liên kết agent ↔ skill (GENERATED từ frontmatter)
 
-Nguồn sự thật về ai nạp skill nào, khi nào. Frontmatter `skills:` trong mỗi
-agent SOUL khai báo cùng nội dung này (máy đọc được — `!` = luôn nạp khi spawn;
-chú thích `(khi nào)` = nạp theo trigger). Skill khai báo ngược qua frontmatter
-`agents:`. **Hai nơi phải khớp nhau** — lệch nhau là bug của kit.
+**Nguồn sự thật duy nhất: frontmatter.** Agent khai `skills:` trong SOUL
+(`!` = luôn nạp khi spawn; chú thích `(khi nào)` = nạp theo trigger), skill khai
+ngược `agents:`. Ma trận dưới đây do `lib/orgkit.py` SINH RA từ frontmatter —
+không sửa tay; lệch → `python3 config/org-chat-kit/validate-routing.py --fix`.
 
 ## Luật nạp
 
@@ -16,46 +16,63 @@ chú thích `(khi nào)` = nạp theo trigger). Skill khai báo ngược qua fro
    topic (mô tả điều đang test), không gọi theo tên.
 5. Bot mới/unknown → tối thiểu `constitution-check` + `hand-back-6`.
 
-## Ma trận agent → skills
+<!-- BEGIN GENERATED: orgkit routing — không sửa tay; regen: validate-routing.py --fix -->
 
-| Agent              | Luôn nạp (`!`)                                                                                                      | Theo trigger                                                                                                                                                                                                                                                                                                          |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **captain**        | org-superpowers-workflow · playbooks · bot-setup · constitution-check · dispatch-brief · verify-first · hand-back-6 | brainstorming (P1) · writing-plans (P3) · executing-plans (P4) · story-workflow (story) · wait-what (tin mơ hồ) · token-review (chi tiêu bất thường) · crew-recovery (máy unreachable) · session-handoff (đổi turn) · post-task-ritual (đóng feature) · mock-prototype (đăng hướng duyệt)                             |
-| **warden**         | constitution-check · security-review                                                                                | verify-and-stop                                                                                                                                                                                                                                                                                                       |
-| **scout**          | constitution-check                                                                                                  | investigate-first                                                                                                                                                                                                                                                                                                     |
-| **impact-analyst** | constitution-check                                                                                                  | investigate-first                                                                                                                                                                                                                                                                                                     |
-| **spec-critic**    | constitution-check                                                                                                  | —                                                                                                                                                                                                                                                                                                                     |
-| **plan-critic**    | constitution-check                                                                                                  | —                                                                                                                                                                                                                                                                                                                     |
-| **mason**          | constitution-check · test-authoring                                                                                 | test-driven-development · security-review (vùng auth/input)                                                                                                                                                                                                                                                           |
-| **dev**            | constitution-check · test-driven-development                                                                        | surgical-patch (bugfix) · lean-build (feature) · investigate-first (debug) · verify-and-stop · security-review (vùng kích hoạt) · caveman (output) · session-handoff (bàn giao) · wakii-tokens-workflow (UI repo Wakii) · figma-implement-design (design-to-code) · frontend-design (visual) · mobile-design (mobile) |
-| **task-executor**  | constitution-check · test-driven-development                                                                        | investigate-first (debug 8 bước) · surgical-patch · verify-and-stop · security-review (vùng kích hoạt) · caveman (output)                                                                                                                                                                                             |
-| **reviewer**       | constitution-check · security-review                                                                                | investigate-first (truy finding) · caveman (output)                                                                                                                                                                                                                                                                   |
-| **e2e**            | constitution-check                                                                                                  | verify-and-stop                                                                                                                                                                                                                                                                                                       |
-| **forge**          | constitution-check                                                                                                  | security-review (secrets/dependency) · lean-build                                                                                                                                                                                                                                                                     |
-| **designer**       | constitution-check · huashu-design · mock-prototype                                                                 | frontend-design · mobile-design · ui-ux-pro-max · figma-implement-design (đọc Figma)                                                                                                                                                                                                                                  |
-| **design-system**  | constitution-check · wakii-tokens-workflow                                                                          | —                                                                                                                                                                                                                                                                                                                     |
-| **a11y-architect** | _(vendored nguyên bản — không khai báo frontmatter; dùng WCAG 2.2 nội bộ)_                                          | —                                                                                                                                                                                                                                                                                                                     |
-| **bug-hunter**     | constitution-check                                                                                                  | vendor/claude-bughunter (85 skills, tự nạp theo topic — đặc biệt triage-validation · evidence-hygiene · web2-recon · bb-methodology · redteam-mindset)                                                                                                                                                                |
+| Agent              | Luôn nạp (`!`)                                                                                                                 | Theo trigger                                                                                                                                                                                                                                                                                                          |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **a11y-architect** | —                                                                                                                              | —                                                                                                                                                                                                                                                                                                                     |
+| **bug-hunter**     | constitution-check                                                                                                             | vendor/claude-bughunter (85 skills tự nạp theo topic: triage-validation, evidence-hygiene, web2-recon, bb-methodology, redteam-mindset)                                                                                                                                                                               |
+| **captain**        | org-superpowers-workflow · delegate · playbooks · bot-setup · constitution-check · dispatch-brief · verify-first · hand-back-6 | brainstorming (P1) · writing-plans (P3) · executing-plans (P4) · story-workflow (story) · wait-what (tin mơ hồ) · token-review (chi tiêu bất thường) · crew-recovery (máy unreachable) · session-handoff (đổi turn) · post-task-ritual (đóng feature/story)                                                           |
+| **design-system**  | constitution-check · wakii-tokens-workflow                                                                                     | —                                                                                                                                                                                                                                                                                                                     |
+| **designer**       | constitution-check · huashu-design · mock-prototype                                                                            | frontend-design · mobile-design · ui-ux-pro-max · figma-implement-design (đọc Figma)                                                                                                                                                                                                                                  |
+| **dev**            | constitution-check · test-driven-development                                                                                   | surgical-patch (bugfix) · lean-build (feature) · investigate-first (debug) · verify-and-stop · security-review (vùng kích hoạt) · caveman (output) · session-handoff (bàn giao) · wakii-tokens-workflow (UI repo Wakii) · figma-implement-design (design-to-code) · frontend-design (visual) · mobile-design (mobile) |
+| **e2e**            | constitution-check                                                                                                             | verify-and-stop                                                                                                                                                                                                                                                                                                       |
+| **forge**          | constitution-check                                                                                                             | security-review (secrets/dependency) · lean-build                                                                                                                                                                                                                                                                     |
+| **impact-analyst** | constitution-check                                                                                                             | investigate-first                                                                                                                                                                                                                                                                                                     |
+| **mason**          | constitution-check · test-authoring                                                                                            | test-driven-development · security-review (vùng auth/input)                                                                                                                                                                                                                                                           |
+| **plan-critic**    | constitution-check                                                                                                             | —                                                                                                                                                                                                                                                                                                                     |
+| **reviewer**       | constitution-check · security-review                                                                                           | investigate-first (truy finding) · caveman (output)                                                                                                                                                                                                                                                                   |
+| **scout**          | constitution-check                                                                                                             | investigate-first                                                                                                                                                                                                                                                                                                     |
+| **spec-critic**    | constitution-check                                                                                                             | —                                                                                                                                                                                                                                                                                                                     |
+| **task-executor**  | constitution-check · test-driven-development                                                                                   | investigate-first (debug 8 bước) · surgical-patch · verify-and-stop · security-review (vùng kích hoạt) · caveman (output)                                                                                                                                                                                             |
+| **warden**         | constitution-check · security-review                                                                                           | verify-and-stop                                                                                                                                                                                                                                                                                                       |
 
-## Ma trận skill → agents (chiếm dụng chính)
+| Skill                    | Agents                                                         |
+| ------------------------ | -------------------------------------------------------------- |
+| bot-setup                | captain                                                        |
+| brainstorming            | captain                                                        |
+| caveman                  | dev · task-executor · reviewer                                 |
+| constitution-check       | TẤT CẢ                                                         |
+| crew-recovery            | captain                                                        |
+| delegate                 | captain                                                        |
+| dispatch-brief           | captain                                                        |
+| executing-plans          | captain                                                        |
+| figma-implement-design   | designer · dev                                                 |
+| frontend-design          | designer · dev                                                 |
+| hand-back-6              | captain · task-executor · dev · mason · reviewer · e2e · forge |
+| huashu-design            | designer                                                       |
+| investigate-first        | scout · impact-analyst · dev · task-executor · reviewer        |
+| lean-build               | dev · task-executor · forge                                    |
+| mobile-design            | designer · dev                                                 |
+| mock-prototype           | designer · captain                                             |
+| org-superpowers-workflow | captain                                                        |
+| playbooks                | captain                                                        |
+| post-task-ritual         | captain                                                        |
+| security-review          | dev · mason · task-executor · reviewer · warden · forge        |
+| session-handoff          | captain · dev · task-executor                                  |
+| story-workflow           | captain                                                        |
+| surgical-patch           | dev · task-executor                                            |
+| test-authoring           | mason                                                          |
+| test-driven-development  | mason · dev · task-executor                                    |
+| token-review             | captain                                                        |
+| ui-ux-pro-max            | designer                                                       |
+| verify-and-stop          | warden · dev · task-executor · reviewer · e2e · forge          |
+| verify-first             | captain                                                        |
+| wait-what                | captain                                                        |
+| wakii-tokens-workflow    | design-system · dev                                            |
+| writing-plans            | captain                                                        |
 
-| Skill                                                                                                                                                                                                                        | Agents                                                  |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| constitution-check                                                                                                                                                                                                           | **mọi bot**                                             |
-| security-review                                                                                                                                                                                                              | dev · mason · task-executor · reviewer · warden · forge |
-| hand-back-6                                                                                                                                                                                                                  | captain (review) + mọi worker (viết DONE)               |
-| org-superpowers-workflow · playbooks · bot-setup · delegate · brainstorming · writing-plans · executing-plans · story-workflow · dispatch-brief · verify-first · wait-what · token-review · crew-recovery · post-task-ritual | captain                                                 |
-| session-handoff                                                                                                                                                                                                              | captain · dev · task-executor                           |
-| investigate-first                                                                                                                                                                                                            | scout · impact-analyst · dev · task-executor · reviewer |
-| verify-and-stop                                                                                                                                                                                                              | warden · dev · task-executor · reviewer · e2e · forge   |
-| test-driven-development                                                                                                                                                                                                      | mason · dev · task-executor                             |
-| test-authoring                                                                                                                                                                                                               | mason                                                   |
-| surgical-patch                                                                                                                                                                                                               | dev · task-executor                                     |
-| lean-build                                                                                                                                                                                                                   | dev · task-executor · forge                             |
-| caveman                                                                                                                                                                                                                      | dev · task-executor · reviewer                          |
-| huashu-design · mock-prototype · ui-ux-pro-max                                                                                                                                                                               | designer (+captain cho mock-prototype)                  |
-| wakii-tokens-workflow                                                                                                                                                                                                        | design-system · dev                                     |
-| frontend-design · mobile-design · figma-implement-design                                                                                                                                                                     | designer · dev                                          |
+<!-- END GENERATED -->
 
 ## Luồng điển hình (skill bám phase)
 
@@ -72,14 +89,17 @@ P4  captain (dispatch-brief · executing-plans · verify-first)
 P5  captain (verify-first · session-handoff · post-task-ritual) → owner merge
 ```
 
-## Bảo trì
+## Bảo trì (mô hình 1 nguồn)
 
-- Thêm/bớt skill của một vai → sửa CẢ frontmatter SOUL lẫn bảng này trong
-  cùng commit (post-task-ritual bước 4-5 nhắc)
-- Skill không có chủ sử dụng nào → xóa (kit không giữ hàng không tải)
-- **Kiểm tra khớp (bắt buộc trước commit đụng kit):**
-  `python3 config/org-chat-kit/validate-routing.py` — exit 0 = PASS
-  (không skill dư thừa, không reference treo, hai chiều khớp, mọi agent có
-  constitution-check)
-- Mỗi agent SOUL có mục **`## Skill routing`** cuối file — lệnh định tuyến
-  tình huống → skill, đồng bộ với frontmatter `skills:`
+- **Khai báo routing chỉ ở 1 nơi: frontmatter** — agent `.claude/agents/<name>.md`
+  (`skills:`) và skill `skills/<name>/SKILL.md` (`agents:`). ROUTING.md là
+  GENERATED — cấm sửa tay ma trận.
+- Sửa xong chạy: `python3 config/org-chat-kit/validate-routing.py` — exit 0 =
+  PASS (routing khớp hai chiều, bots.yaml hợp lệ, ROUTING.md = generated,
+  section `## Skill routing` trong SOUL không drift). Lệch ma trận → `--fix`.
+- Mục `## Skill routing` trong body agent là guidance runtime THAM CHIẾU
+  frontmatter (không phải nguồn khai báo) — skill nhắc trong đó phải có trong
+  frontmatter `skills:` của agent, validator kiểm tra drift.
+- Skill không có chủ sử dụng nào → xóa (kit không giữ hàng không tải).
+- bots.yaml là nguồn duy nhất của roster/providers/environments — scripts KHÔNG
+  tự parse, gọi `lib/orgkit.py` (CLI) hoặc import module.

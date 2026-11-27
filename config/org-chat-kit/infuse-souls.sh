@@ -13,10 +13,9 @@ set -euo pipefail
 
 KIT="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$KIT/../.." && pwd)"
-agent_file() { # $1 = "<name>.md" → đường dẫn SOUL nguồn (kit đóng gói → .claude/agents)
-  if [ -f "$KIT/agents/$1" ]; then echo "$KIT/agents/$1"
-  else echo "$REPO_ROOT/.claude/agents/$1"; fi
-}
+orgkit() { python3 "$KIT/lib/orgkit.py" "$@"; }
+AG_DIR=$(orgkit agents-dir)
+agent_file() { echo "$AG_DIR/$1"; }
 ENV_FLAG=""
 CHECK_ONLY=0
 FORCE=0
@@ -29,24 +28,14 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-KIT_VERSION="$(python3 - "$REPO_ROOT" <<'PYEOF'
-import json, subprocess, sys, pathlib
-root = pathlib.Path(sys.argv[1])
-v = json.load(open(root / 'package.json')).get('version', '0.0.0')
-try:
-    sha = subprocess.run(['git', '-C', str(root), 'rev-parse', '--short', 'HEAD'],
-                         capture_output=True, text=True, timeout=10).stdout.strip()
-except Exception:
-    sha = 'nogit'
-print(f"{v}+{sha}")
-PYEOF
-)"
+KIT_VERSION="$(orgkit kit-version)"
 export KIT_VERSION
 
 transform() { # $1 = agent file path → stdout: SOUL.md (stamp version ở header)
   python3 - "$KIT" "$1" <<'PYEOF'
 import sys, re, pathlib, os
-kit = pathlib.Path(sys.argv[1])
+sys.path.insert(0, str(pathlib.Path(sys.argv[1]) / 'lib'))
+import orgkit
 raw = open(sys.argv[2], encoding='utf-8').read()
 m = re.match(r'^---\n(.*?)\n---\n(.*)$', raw, re.S)
 fm_text, body = (m.group(1), m.group(2)) if m else ('', raw)
@@ -59,12 +48,7 @@ for l in fm_text.splitlines():
     im = re.match(r'^\s+-\s+"?([^"#]+?)"?\s*$', l)
     if cur and im: skills.append(im.group(1).strip())
 
-yaml_text = (kit / 'bots.yaml').read_text()
-mb = re.search(rf'^  - name: {re.escape(name)}\n((?:    \w+:.*\n)+)', yaml_text, re.M)
-purpose = ''
-if mb:
-    mp = re.search(r'^    purpose: (.+)$', mb.group(1), re.M)
-    if mp: purpose = mp.group(1).split('#')[0].strip()
+purpose = next((b.get('purpose', '') for b in orgkit.bots() if b['name'] == name), '')
 
 ver = os.environ.get('KIT_VERSION', '?')
 print(f'# {name} — {purpose or "bot của tổ chức (org-chat-kit)"}')
@@ -122,32 +106,10 @@ infuse_env() { # $1=name $2=slug $3=container
   else echo "INFUSED  bot:$1@$ENV_FLAG ($KIT_VERSION)"; fi
 }
 
-rows=$(SETUP_BOTS_MACHINE=$([ -n "$ENV_FLAG" ] && echo env || echo hub) python3 - "$KIT/bots.yaml" <<'PYEOF'
-import sys, re, os
-text = open(sys.argv[1], encoding='utf-8').read()
-bots, cur = [], None
-for line in text.splitlines():
-    m = re.match(r'^  - name: (\S+)', line)
-    if m: cur = {'name': m.group(1)}; bots.append(cur); continue
-    if cur is None: continue
-    m = re.match(r'^    machine: (.+)$', line)
-    if m: cur['machine'] = m.group(1).split('#')[0].strip()
-flt = os.environ['SETUP_BOTS_MACHINE']
-for b in bots:
-    if (flt=='env' and b.get('machine')=='every_env') or (flt=='hub' and b.get('machine')=='hub'):
-        print(b['name'])
-PYEOF
-)
+rows=$(orgkit bots --machine "$([ -n "$ENV_FLAG" ] && echo env || echo hub)" | cut -f1)
 
 if [ -n "$ENV_FLAG" ]; then
-container=$(python3 - "$KIT/bots.yaml" "$ENV_FLAG" <<'PYX'
-import re, sys
-text = open(sys.argv[1], encoding='utf-8').read()
-for m in re.finditer(r'^  - name: (\S+)\n    container: (\S+)', text, re.M):
-    if m.group(1) == sys.argv[2]:
-        print(m.group(2).split('#')[0].strip()); break
-PYX
-)
+container=$(orgkit env "$ENV_FLAG" | cut -f1)
 [ -z "$container" ] && { echo "Không tìm env '$ENV_FLAG' trong bots.yaml"; exit 2; }
 fi
 stale=0

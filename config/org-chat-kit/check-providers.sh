@@ -33,30 +33,15 @@ env_check() { # container provider → "ok" | "no"
 
 main() {
   python3 - "$KIT" "$ONLY_HUB" <<'PYEOF'
-import re, shutil, subprocess, sys, pathlib
-if hasattr(sys.stdout, 'reconfigure'):
-    sys.stdout.reconfigure(encoding='utf-8')
-kit = pathlib.Path(sys.argv[1])
+import shutil, subprocess, sys, pathlib
+sys.path.insert(0, str(pathlib.Path(sys.argv[1]) / 'lib'))
+import orgkit
+
 only_hub = sys.argv[2] == '1'
-text = (kit / 'bots.yaml').read_text(encoding='utf-8')
-
-providers = []
-mb = re.search(r'^providers:\n((?:  \w+:.*\n)+)', text, re.M)
-if mb:
-    providers = re.findall(r'^  (\w+):', mb.group(1), re.M)
-
-pairs = re.findall(r'^  - name: (\S+)\n\s*container: (\S+)', text, re.M)
-CONTAINER = {n: c.split('#')[0].strip() for n, c in pairs}
-envs = [n for n, _ in pairs]
-
-bot_text = text.split('\nbots:', 1)[1] if '\nbots:' in text else ''
-bots, cur = [], None
-for line in bot_text.splitlines():
-    m = re.match(r'^  - name: (\S+)', line)
-    if m: cur = {'name': m.group(1)}; bots.append(cur); continue
-    if cur is None: continue
-    m = re.match(r'^    (machine|agent): (.+)$', line)
-    if m: cur[m.group(1)] = m.group(2).split('#')[0].strip()
+providers = [p for p, _ in orgkit.providers()]
+envs = orgkit.environments()
+CONTAINER = {e['name']: e['container'] for e in envs}
+bots = orgkit.bots()
 
 def which_hub(name): return shutil.which(name) is not None
 def which_env(container, name):
@@ -72,24 +57,22 @@ avail = {'hub': {p for p in providers if which_hub(p)}}
 print(f"  hub: {', '.join(sorted(avail['hub'])) or 'KHÔNG CÓ'}")
 if not only_hub:
     for e in envs:
-        c = CONTAINER.get(e)
-        if c is None:
-            print(f'  {e}: (không biết container — thêm vào CONTAINER map)'); avail[e] = set(); continue
+        c = CONTAINER.get(e['name'])
         have = {p for p in providers if which_env(c, p)}
-        avail[e] = have
-        print(f"  {e} ({c}): {', '.join(sorted(have)) or 'KHÔNG CÓ agent CLI — Phase 2: orcad session hoặc cài CLI vào image'}")
+        avail[e['name']] = have
+        print(f"  {e['name']} ({c}): {', '.join(sorted(have)) or 'KHÔNG CÓ agent CLI — Phase 2: orcad session hoặc cài CLI vào image'}")
 
 print()
 print('== Resolve per-bot (fallback list × máy) ==')
 blocked = 0
 for b in bots:
     name = b['name']; machine = b.get('machine', 'hub')
-    agents = [a.strip() for a in re.findall(r'[\w-]+', b.get('agent', 'claude'))]
+    agents = b['agent'] if isinstance(b.get('agent'), list) else [b.get('agent', 'claude')]
     if machine == 'every_env':
         if only_hub:
             print(f'  {name:16s} (bot máy con — dùng check đầy đủ, không --hub)')
             continue
-        targets = envs
+        targets = [e['name'] for e in envs]
     else:
         targets = ['hub']
     for t in targets:
@@ -100,7 +83,7 @@ for b in bots:
             print(f'  {name:16s} {t:9s} → {resolved} [{tag}]')
         else:
             blocked += 1
-            print(f'  {name:16s} {t:9s} → ⚠ BLOCKED (không có {[a for a in agents]} trên máy)')
+            print(f'  {name:16s} {t:9s} → ⚠ BLOCKED (không có {agents} trên máy)')
 
 print()
 if blocked:

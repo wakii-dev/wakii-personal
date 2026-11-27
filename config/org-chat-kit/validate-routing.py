@@ -1,148 +1,176 @@
 #!/usr/bin/env python3
-"""Kiểm tra tính khớp agent↔skill của org-chat-kit.
+"""Kiểm tra tính nhất quán org-chat-kit — agents · skills · bots · ROUTING.
 
 Luật:
-  1. Mọi skill (skills/*/SKILL.md) phải có frontmatter `agents:` không rỗng
-     — skill không ai dùng là skill dư thừa → FAIL.
-  2. Mọi agent (agents/*.md, trừ vendored a11y-architect) phải có `skills:`
-     không rỗng — agent không có đồ nghề → FAIL.
-  3. Mọi skill agent khai báo phải TỒN TẠI (skills/*/ hoặc vendor/claude-bughunter/)
+  1. Mọi skill có frontmatter `agents:` phải khai ít nhất 1 agent — rỗng → FAIL.
+  2. Mọi agent (trừ vendored a11y-architect) phải có `skills:` không rỗng → FAIL.
+  3. Skill agent khai báo phải TỒN TẠI (skills/*/ · bundle manifest · vendor/)
      — reference treo → FAIL.
-  4. Khai báo hai chiều phải khớp: A khai skill S thì S phải liệt kê A
-     (hoặc chủ sử dụng hợp lệ) — lệch hướng → FAIL.
+  4. Khai báo hai chiều phải khớp khi đọc được cả 2 phía — lệch → FAIL.
   5. Mọi agent phải nạp constitution-check.
+  6. bots.yaml: soul trỏ tới agent có thật · provider khai trong providers: ·
+     machine ∈ {hub, every_env} · không trùng (name, machine).
+  7. Ma trận ROUTING.md khớp generated từ frontmatter — lệch → FAIL
+     (regen: validate-routing.py --fix).
 
-Chạy: python3 config/org-chat-kit/validate-routing.py   (exit 0 = PASS)
+Chạy: python3 config/org-chat-kit/validate-routing.py [--fix]  (exit 0 = PASS)
 """
 import re
 import sys
 from pathlib import Path
 
-if hasattr(sys.stdout, 'reconfigure'):
-    sys.stdout.reconfigure(encoding='utf-8')
+sys.path.insert(0, str(Path(__file__).resolve().parent / 'lib'))
+import orgkit
 
-KIT = Path(__file__).resolve().parent
-REPO_ROOT = KIT.parent.parent
-AGENTS_DIR = KIT / 'agents' if (KIT / 'agents').is_dir() else REPO_ROOT / '.claude' / 'agents'
-SKILL_SOURCE_DIRS = [KIT / 'skills', REPO_ROOT / 'skills']
-VENDOR = KIT / 'vendor' / 'claude-bughunter' / 'skills'
-VENDORED_AGENTS = {'a11y-architect.md'}  # vendor nguyên bản — không khai báo
-SPECIAL_AGENT_ENTRIES = {'tất cả', 'tat ca'}  # constitution-check gắn cho mọi bot
+KIT = orgkit.KIT
+VENDORED_AGENTS = {'a11y-architect'}
+SPECIAL_AGENT_ENTRIES = {'tất cả', 'tat ca'}
+ROUTING_FILE = KIT / 'ROUTING.md'
 
 
 def clean_item(raw: str) -> str:
-    """'"!skill (khi nào)"' → 'skill'; '"vendor/x (chú thích)"' → 'vendor/x'."""
-    s = raw.strip().strip('"\'').strip()
-    s = s.lstrip('!').strip()
-    s = re.sub(r'\s*\(.*$', '', s).strip()
-    return s
+    s = raw.strip().strip('"\'').strip().lstrip('!').strip()
+    return re.sub(r'\s*\(.*$', '', s).strip()
 
 
-def frontmatter(path: Path) -> dict:
-    text = path.read_text(encoding='utf-8')
-    m = re.match(r'^---\n(.*?)\n---', text, re.S)
-    if not m:
-        return {}
-    out: dict[str, list[str]] = {}
-    current = None
-    for line in m.group(1).splitlines():
-        fm = re.match(r'^(\w+):\s*$', line)
-        if fm:
-            current = fm.group(1)
-            out[current] = []
-            continue
-        im = re.match(r'^\s+-\s+(.+)$', line)
-        if im and current:
-            name = clean_item(im.group(1))
-            if name:
-                out[current].append(name)
-    return out
+def check_skills_agents():
+    errors = []
+    skills = orgkit.managed_skills()
+    for name, owners in sorted(skills.items()):
+        if not owners:
+            errors.append(f'[1] Skill không ai dùng (dư thừa): {name}')
+    return errors, skills
 
 
-def manifest_skill_names() -> set[str]:
-    """Tên skill trong bundle manifest — tồn tại khi kit chạy packaged."""
-    import json
-    for candidate in (
-        KIT.parent / 'skills' / 'current-manifest.json',
-        REPO_ROOT / 'resources' / 'skills' / 'current-manifest.json',
-    ):
-        if candidate.is_file():
-            try:
-                data = json.loads(candidate.read_text(encoding='utf-8'))
-                return {s['name'] for s in data.get('skills', [])}
-            except (OSError, ValueError, KeyError, TypeError):
-                return set()
-    return set()
-
-
-def main() -> int:
-    errors: list[str] = []
-
-    skills = {}
-    seen_dirs: set[str] = set()
-    for source in SKILL_SOURCE_DIRS:
-        if not source.is_dir():
-            continue
-        for p in sorted(source.glob('*/SKILL.md')):
-            if p.parent.name in seen_dirs:
-                continue
-            seen_dirs.add(p.parent.name)
-            fm = frontmatter(p)
-            if 'agents' not in fm:
-                continue
-            agents = fm.get('agents', [])
-            skills[p.parent.name] = agents
-            if not agents:
-                errors.append(f'[1] Skill không ai dùng (dư thừa): {p.parent.name}')
-
-    bundle_skills = manifest_skill_names() - set(skills)
-
+def check_agents(skills):
+    errors = []
     agents = {}
-    for p in sorted(AGENTS_DIR.glob('*.md')):
-        if p.name in VENDORED_AGENTS:
+    vendor_skills = {
+        d.name for d in (KIT / 'vendor' / 'claude-bughunter' / 'skills').iterdir()
+        if d.is_dir()
+    }
+    bundle = orgkit.manifest_skill_names()
+    for p in sorted(orgkit.agents_dir().glob('*.md')):
+        name = p.stem
+        fm = orgkit.frontmatter(p)
+        if name in VENDORED_AGENTS:
             continue
-        fm = frontmatter(p)
-        declared = fm.get('skills', [])
-        agents[p.stem] = declared
+        declared_raw = fm.get('skills', [])
+        declared = [clean_item(s) for s in declared_raw]
+        declared = [d for d in declared if d]
+        agents[name] = declared
+        body = p.read_text(encoding='utf-8')
+        m = re.search(r'## Skill routing\n(.*?)(?=\n## |\Z)', body, re.S)
+        if m:
+            referenced = set(re.findall(r'`([\w/-]+)`', m.group(1)))
+            for token in sorted(referenced):
+                if token.startswith('vendor/') or token in declared or token in vendor_skills:
+                    continue
+                errors.append(
+                    f'[8] SOUL "{name}" mục Skill routing nhắc "{token}" nhưng frontmatter skills: không khai'
+                )
         if not declared:
-            errors.append(f'[2] Agent không khai báo skills: {p.stem}')
+            errors.append(f'[2] Agent không khai báo skills: {name}')
         if 'constitution-check' not in declared:
-            errors.append(f'[5] Agent thiếu constitution-check: {p.stem}')
-
-    vendor_skills = {d.name for d in VENDOR.iterdir() if d.is_dir()}
-
-    for agent, declared in agents.items():
+            errors.append(f'[5] Agent thiếu constitution-check: {name}')
         for ref in declared:
             if ref.startswith('vendor/'):
                 base = ref[len('vendor/'):]
                 exists = base == 'claude-bughunter' or base in vendor_skills
             else:
                 base = ref
-                exists = base in skills or base in bundle_skills
+                exists = base in skills or base in bundle
             if not exists:
-                errors.append(f'[3] Reference treo: {agent} → "{ref}" (không tồn tại)')
+                errors.append(f'[3] Reference treo: {name} → "{ref}" (không tồn tại)')
             elif not ref.startswith('vendor/') and base in skills:
                 owners = skills.get(base, [])
                 normalized = {o.lower() for o in owners}
-                if (
-                    normalized & SPECIAL_AGENT_ENTRIES
-                    or agent.lower() in normalized
-                ):
+                if normalized & SPECIAL_AGENT_ENTRIES or name.lower() in normalized:
                     continue
                 errors.append(
-                    f'[4] Lệch hai chiều: {agent} khai "{base}" nhưng {base}.agents = {owners}'
+                    f'[4] Lệch hai chiều: {name} khai "{base}" nhưng {base}.agents = {owners}'
                 )
+    return errors, agents
 
+
+def check_bots(agents):
+    errors = []
+    provider_names = {p for p, _ in orgkit.providers()}
+    env_names = {e['name'] for e in orgkit.environments()}
+    seen = set()
+    for b in orgkit.bots():
+        pair = (b['name'], b.get('machine', 'hub'))
+        if pair in seen:
+            errors.append(f'[6] Bots.yaml trùng (name, machine): {b["name"]} · {pair[1]}')
+        seen.add(pair)
+        soul = b.get('soul', '')
+        soul_agent = Path(soul).stem if soul else ''
+        if soul_agent not in agents:
+            errors.append(f'[6] bots.yaml soul treo: {b["name"]} → {soul} (agent "{soul_agent}" không có)')
+        bot_providers = b.get('agent', [])
+        if isinstance(bot_providers, list):
+            for p in bot_providers:
+                if p not in provider_names:
+                    errors.append(f'[6] bots.yaml {b["name"]}: provider "{p}" không có trong providers:')
+        machine = b.get('machine', 'hub')
+        if machine not in ('hub', 'every_env'):
+            errors.append(f'[6] bots.yaml {b["name"]}: machine "{machine}" không hợp lệ (hub|every_env)')
+        if machine == 'every_env' and not env_names:
+            errors.append(f'[6] bots.yaml {b["name"]}: every_env nhưng environments: rỗng')
+    return errors
+
+
+def check_routing_markdown():
+    text = ROUTING_FILE.read_text(encoding='utf-8')
+    m = re.search(
+        re.escape(orgkit.ROUTING_BEGIN) + r'\n(.*?)\n' + re.escape(orgkit.ROUTING_END),
+        text, re.S,
+    )
+    if not m:
+        return [f'[7] ROUTING.md thiếu block GENERATED ({orgkit.ROUTING_BEGIN[:40]}…)']
+    expected = orgkit.routing_markdown()
+    if m.group(1).strip() != expected.strip():
+        return ['[7] ROUTING.md lệch frontmatter — regen: validate-routing.py --fix']
+    return []
+
+
+def fix_routing_markdown():
+    text = ROUTING_FILE.read_text(encoding='utf-8')
+    block = f"{orgkit.ROUTING_BEGIN}\n{orgkit.routing_markdown()}\n{orgkit.ROUTING_END}"
+    m = re.search(
+        re.escape(orgkit.ROUTING_BEGIN) + r'\n.*?\n' + re.escape(orgkit.ROUTING_END),
+        text, re.S,
+    )
+    if m:
+        text = text[:m.start()] + block + text[m.end():]
+    else:
+        text = text.rstrip('\n') + f'\n\n{block}\n'
+    ROUTING_FILE.write_text(text, encoding='utf-8')
+    print('ROUTING.md đã regen từ frontmatter.')
+
+
+def main() -> int:
+    if '--fix' in sys.argv[1:]:
+        fix_routing_markdown()
+        return 0
+
+    errors, skills = check_skills_agents()
+    agent_errors, agents = check_agents(skills)
+    errors += agent_errors
+    errors += check_bots(agents)
+    errors += check_routing_markdown()
+
+    bundle = len(orgkit.manifest_skill_names())
     print(
         f'Agents: {len(agents)} · Skills: {len(skills)} · '
-        f'Bundle manifest: {len(bundle_skills)} · Vendor skills: {len(vendor_skills)}'
+        f'Bundle manifest: {bundle} · Bots: {len(orgkit.bots())}'
     )
     if errors:
         print(f'FAIL — {len(errors)} lỗi:')
         for e in errors:
             print(f'  {e}')
         return 1
-    print('PASS — không skill dư thừa, không reference treo, hai chiều khớp.')
+    print('PASS — routing khớp hai chiều, bots.yaml hợp lệ, ROUTING.md = generated.')
     return 0
 
 
