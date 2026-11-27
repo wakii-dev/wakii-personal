@@ -1,0 +1,211 @@
+import type { GlobalSettings } from './global-settings-types'
+import { defaultGlobalSettingsExtras } from './default-global-settings-extras'
+import type { NotificationSettings } from './notification-settings-types'
+import type { VoiceSettings } from './speech-types'
+import { DEFAULT_TERMINAL_FONT_WEIGHT_BOLD } from './terminal/appearance/terminal-fonts'
+import { getDefaultTerminalQuickCommands } from './terminal/quick-commands/terminal-quick-commands'
+import { getDefaultSourceControlAiSettings } from './source-control/ai/settings/source-control-ai-settings'
+import { DEFAULT_APP_ICON_ID } from './app-icon'
+import { DEFAULT_OPEN_IN_APPLICATIONS } from './open-in-applications'
+import { DEFAULT_NATIVE_CHAT_IDLE_STOP_MINUTES } from './native-chat/native-chat-idle-stop'
+import { UI_LANGUAGE_SYSTEM } from './ui-language'
+import {
+  DEFAULT_LEFT_SIDEBAR_TINT_COLOR,
+  DEFAULT_LEFT_SIDEBAR_TINT_OPACITY
+} from './left-sidebar-appearance'
+import { DEFAULT_SOURCE_CONTROL_GROUP_ORDER } from './source-control/listing/source-control-group-order'
+import { DESKTOP_TERMINAL_SCROLLBACK_ROWS_DEFAULT } from './terminal/replay/terminal-scrollback-policy'
+import { NESTED_WORKER_MAX_DEPTH_DEFAULT } from './orchestration/workers/nested-worker-depth'
+
+export function buildDefaultSettings(args: {
+  workspaceDir: string
+  appFontFamily: string
+  editorAutoSaveDelayMs: number
+  primarySelectionMiddleClickPaste: boolean
+  primarySelectionDefaultedForLinux: boolean
+  terminalFontFamily: string
+  terminalFontWeight: number
+  terminalFontWeightWindowsRegular?: GlobalSettings['terminalFontWeightWindowsRegular']
+  terminalInactivePaneOpacity: number
+  terminalRightClickToPaste: boolean
+  notifications: NotificationSettings
+  voice: VoiceSettings
+}): GlobalSettings {
+  return {
+    ...defaultGlobalSettingsExtras(),
+    workspaceDir: args.workspaceDir,
+    worktreeVisibilityDefaults: { external: 'hide' },
+    nestWorkspaces: true,
+    workspaceDirHistory: [],
+    refreshLocalBaseRefOnWorktreeCreate: false,
+    localBaseRefSuggestionDismissed: false,
+    autoRenameBranchFromWork: true,
+    autoRenameBranchFromWorkDefaultedOn: true,
+    branchPrefix: 'git-username',
+    branchPrefixCustom: '',
+    jiraIssueKeyCasing: 'lowercase',
+    theme: 'system',
+    pluginAppTheme: null,
+    pluginAppThemeLight: null,
+    pluginAppThemeDark: null,
+    editorThemeLight: null,
+    editorThemeDark: null,
+    pluginIconTheme: null,
+    leftSidebarAppearanceMode: 'default',
+    leftSidebarTintColor: DEFAULT_LEFT_SIDEBAR_TINT_COLOR,
+    leftSidebarTintOpacity: DEFAULT_LEFT_SIDEBAR_TINT_OPACITY,
+    uiLanguage: UI_LANGUAGE_SYSTEM,
+    uiLanguagePortugueseMigrationApplied: true,
+    appIcon: DEFAULT_APP_ICON_ID,
+    appFontFamily: args.appFontFamily,
+    editorAutoSave: false,
+    editorFormatOnSave: false,
+    editorInsertFinalNewline: false,
+    editorAutoSaveDelayMs: args.editorAutoSaveDelayMs,
+    editorMinimapEnabled: false,
+    editorStickyScroll: false,
+    // Why on: GitLens-lite inline blame is the core value of the feature; existing
+    // profiles without the field also render it on (the renderer defaults to true).
+    editorInlineBlameEnabled: true,
+    // Why off: the blame gutter is opt-in (GitLens-parity SF-2); inline blame stays the default surface.
+    editorFileBlameEnabled: false,
+    // VS Code-parity file editor options; explicit so upgrades can't silently change them.
+    editorCursorSmoothCaretAnimation: 'on',
+    editorRenderWhitespace: 'selection',
+    editorBreadcrumbsEnabled: true,
+    // Why empty: the editor keeps following the terminal font unless the user opts in.
+    editorFontFamily: '',
+    editorWordWrap: true,
+    richMarkdownSpellcheckEnabled: true,
+    markdownDefaultViewMode: 'rich',
+    markdownReviewToolsEnabled: true,
+    primarySelectionMiddleClickPaste: args.primarySelectionMiddleClickPaste,
+    primarySelectionMiddleClickPasteDefaultedForLinux: args.primarySelectionDefaultedForLinux,
+    primarySelectionMiddleClickPasteDefaultedForTerminalDefaults:
+      args.primarySelectionMiddleClickPaste,
+    terminalFontSize: 14,
+    terminalFontFamily: args.terminalFontFamily,
+    terminalFontWeight: args.terminalFontWeight,
+    terminalFontWeightWindowsRegular: args.terminalFontWeightWindowsRegular,
+    terminalFontWeightBold: DEFAULT_TERMINAL_FONT_WEIGHT_BOLD,
+    terminalLineHeight: 1,
+    terminalScrollSensitivity: 1.15,
+    terminalFastScrollSensitivity: 5,
+    terminalTuiScrollSensitivity: 1,
+    terminalTuiScrollSensitivityDefaultedToOne: true,
+    // Why: "auto" uses WebGL when supported, falling back to DOM on renderer failure or software/unknown GPU.
+    terminalGpuAcceleration: 'auto',
+    // Why 'auto': enable ligatures only for known ligature fonts, never forced. Resolver in shared/terminal-ligatures.ts.
+    terminalLigatures: 'auto',
+    // Lazy image addon stays off the critical path and creates canvas layers only on first image; decoder setup still has overhead.
+    terminalInlineImages: true,
+    terminalCursorStyle: 'block',
+    terminalCursorStyleDefaultedToBlock: true,
+    terminalCursorBlink: true,
+    terminalThemeDark: 'Ghostty Default Style Dark',
+    terminalDividerColorDark: '#3f3f46',
+    terminalUseSeparateLightTheme: true,
+    terminalColorOverridesSplit: true,
+    terminalThemeLight: 'Builtin Tango Light',
+    claudeCodeThemeSync: false,
+    terminalCustomThemes: [],
+    terminalDividerColorLight: '#d4d4d8',
+    terminalInactivePaneOpacity: args.terminalInactivePaneOpacity,
+    terminalActivePaneOpacity: 1,
+    terminalPaneOpacityTransitionMs: 140,
+    terminalDividerThicknessPx: 3,
+    // Why: Windows paste-on-right-click matches native convention; macOS/Linux keep right-click for the context menu.
+    terminalRightClickToPaste: args.terminalRightClickToPaste,
+    terminalRightClickToPasteDefaultedForPlatform: true,
+    terminalWindowsShell: 'powershell.exe',
+    terminalDefaultShell: '',
+    terminalWindowsWslDistro: null,
+    localAccountRuntime: 'auto',
+    localAccountRuntimeDefaultedToAutoForAllUsers: true,
+    localAccountWslDistro: null,
+    localWindowsRuntimeDefault: { kind: 'windows-host' },
+    // Why: prefer modern PowerShell when installed, falling back to inbox Windows PowerShell.
+    terminalWindowsPowerShellImplementation: 'auto',
+    terminalMouseHideWhileTyping: false,
+    terminalQuickCommands: getDefaultTerminalQuickCommands(),
+    // Why: opt-in only, matching Ghostty's default (upgrades never enable it unexpectedly).
+    terminalFocusFollowsMouse: false,
+    // Why: xterm's default; turning it off keeps a scrolled-up reading position while typing.
+    terminalScrollOnUserInput: true,
+    windowBackgroundBlur: false,
+    reduceVisualEffects: false,
+    minimizeToTrayOnClose: false,
+    // Why: default-on everywhere so it round-trips across platforms; only darwin acts on it.
+    showMenuBarIcon: true,
+    terminalClipboardOnSelect: false,
+    // Trim only the shared leading-space gutter, preserving relative indentation.
+    terminalCopyTrimsGutter: true,
+    // Default OSC52 supports Zellij/tmux/nvim with queries disabled and capped writes; the stamp migrates persisted false once in both Electron and web localStorage stores.
+    terminalAllowOsc52Clipboard: true,
+    terminalAllowOsc52ClipboardDefaultedOnForAllUsers: true,
+    claudeAgentTeamsMode: 'off',
+    terminalScrollbackRows: DESKTOP_TERMINAL_SCROLLBACK_ROWS_DEFAULT,
+    httpProxyUrl: '',
+    httpProxyBypassRules: '',
+    nodeDistMirrorUrl: '',
+    electronHttp1CompatibilityMode: false,
+    openLinksInApp: false,
+    localhostWorktreeLabelsEnabled: false,
+    openLinksInAppPreferencePrompted: false,
+    openLinksInAppModifierInverts: false,
+    openLinksInAppInBackground: false,
+    terminalLinkActionPopoverEnabled: true,
+    terminalLinkClickBehavior: 'actions',
+    terminalUrlMiddleClickBehavior: 'open',
+    experimentalBrowserExtensions: false,
+    agentDefaultSurface: 'terminal',
+    nativeChatResumeWorkOnRestart: true,
+    nativeChatQueueFollowUps: true,
+    nativeChatAutoContinueAfterUsageLimit: false,
+    nativeChatIdleStopMinutes: DEFAULT_NATIVE_CHAT_IDLE_STOP_MINUTES,
+    nativeChatInlineVisuals: true,
+    nativeChatLinkPreviews: true,
+    nativeChatOpenedPullRequests: true,
+    nativeChatScrollToLatestOnSend: true,
+    nativeChatTurnDiffSummary: true,
+    nativeChatInheritShellEnvironment: true,
+    nativeChatShellEnvironmentVariables: [],
+    nativeChatSessionOptions: {},
+    // New chats of agents on their own settings; others start in their agent permission.
+    nativeChatPermissionMode: 'full-access',
+    openInApplications: [...DEFAULT_OPEN_IN_APPLICATIONS],
+    rightSidebarOpenByDefault: true,
+    showGitIgnoredFiles: true,
+    followSymlinkedDirectories: false,
+    sourceControlViewMode: 'list',
+    sourceControlGroupOrder: DEFAULT_SOURCE_CONTROL_GROUP_ORDER,
+    sourceControlCompareAgainstUpstream: false,
+    showTitlebarAppName: true,
+    showTasksButton: true,
+    showAutomationsButton: true,
+    artifactsEnabled: true,
+    artifactSharingEnabled: false,
+    agentSkillSharingEnabled: false,
+    nestedWorkerMaxDepth: NESTED_WORKER_MAX_DEPTH_DEFAULT,
+    nestedWorkerMaxDepthDefaultedToFour: true,
+    orchestrationWorkerAutoReleaseEnabled: true,
+    showArtifactsButton: false,
+    showSkillsButton: false,
+    showMobileButton: true,
+    showPinnedWorktreesInGroups: false,
+    ctrlTabOrderMode: 'mru',
+    // Why: Orca-first keeps core shortcuts working from a focused terminal; TUI-ownership users opt in.
+    terminalShortcutPolicy: 'orca-first',
+    floatingTerminalEnabled: true,
+    browserClientHostedRemoteEnabled: true,
+    floatingTerminalDefaultedForAllUsers: true,
+    floatingTerminalCwd: '~',
+    floatingTerminalTrustedCwds: [],
+    floatingTerminalCwdMigratedToAppWorkspace: true,
+    floatingTerminalTriggerLocation: 'floating-button',
+    notifications: args.notifications,
+    sourceControlAi: getDefaultSourceControlAiSettings(),
+    voice: args.voice,
+    voiceDictationModeDefaultedToAuto: true
+  }
+}
