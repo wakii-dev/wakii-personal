@@ -9,6 +9,7 @@ export const TUI_AGENT_FAVICON_DOMAINS: Partial<Record<TuiAgent, string>> = {
   muse: 'dev.meta.ai',
   qoder: 'qoder.com',
   'qoder-cn': 'qoder.cn',
+  gemini: 'gemini.google.com',
   zcode: 'zcode.z.ai',
   'prime-agent': 'primeintellect.ai',
   antigravity: 'antigravity.google',
