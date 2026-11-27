@@ -24,6 +24,8 @@ export type FleetDurableWorker = {
   taskId: string
   runId: string
   parentTaskId: string | null
+  workerName?: string | null
+  createdAt?: string
   workerState: string
   dispatchStatus: string
   workerStage: string | null
@@ -128,6 +130,8 @@ export type OrchestrationFleetWorker = {
     backgroundWait?: AgentBackgroundWait
   }
   outcome: FleetWorkerOutcome
+  name: string | null
+  hiredAt: string | null
   liveness: FleetLiveness
   evidence: {
     durable: true

@@ -1,6 +1,7 @@
 import { classifyClaudeBackgroundTaskKind } from './claude-background-task-kind'
 import { isAgentChildWorkKind } from '../../../../agent-status/child-work/agent-status-child-work-liveness'
 import { runsOrcaOrchestrationWait } from '../../../../cli/orca-cli-invocations'
+import { redactString } from '../../../../observability/redactor'
 
 const CLAUDE_TERMINAL_BACKGROUND_TASK_STATUSES = new Set([
   'idle',
@@ -42,6 +43,8 @@ export function readClaudeBackgroundAgentTasks(hookPayload: Record<string, unkno
   hasRunningNonAgentTask: boolean
   /** Ids of the running shell-like entries; one without an id is counted but not listed. */
   runningNonAgentTaskIds: string[]
+  /** Redacted command/description labels of the running shell-like entries, for worker status rows. */
+  runningNonAgentTaskCommands: string[]
   /** Running shells blocked on `orca orchestration check --wait`, which recovers them after a listener restart. */
   runningAgentWaitIds: string[]
 } {
@@ -53,6 +56,7 @@ export function readClaudeBackgroundAgentTasks(hookPayload: Record<string, unkno
       truncated: false,
       hasRunningNonAgentTask: false,
       runningNonAgentTaskIds: [],
+      runningNonAgentTaskCommands: [],
       runningAgentWaitIds: []
     }
   }
@@ -60,6 +64,7 @@ export function readClaudeBackgroundAgentTasks(hookPayload: Record<string, unkno
   let truncated = false
   let hasRunningNonAgentTask = false
   const runningNonAgentTaskIds: string[] = []
+  const runningNonAgentTaskCommands: string[] = []
   const runningAgentWaitIds: string[] = []
   for (const item of raw) {
     if (typeof item !== 'object' || item === null) {
@@ -88,6 +93,12 @@ export function readClaudeBackgroundAgentTasks(hookPayload: Record<string, unkno
           runningAgentWaitIds.push(id)
         }
       }
+      const command = [obj.command, obj.description].find(
+        (text): text is string => typeof text === 'string' && text.trim().length > 0
+      )
+      if (!runsOrcaOrchestrationWait(obj.command)) {
+        runningNonAgentTaskCommands.push(command ? redactString(command.trim()) : 'background task')
+      }
     }
     if (!isAgentTask) {
       continue
@@ -110,6 +121,7 @@ export function readClaudeBackgroundAgentTasks(hookPayload: Record<string, unkno
     truncated,
     hasRunningNonAgentTask,
     runningNonAgentTaskIds,
+    runningNonAgentTaskCommands,
     runningAgentWaitIds
   }
 }
