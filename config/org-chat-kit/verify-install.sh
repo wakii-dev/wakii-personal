@@ -5,6 +5,8 @@ set -uo pipefail
 
 KIT="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$KIT/../.." && pwd)"
+REPO_PY="$REPO_ROOT"
+command -v cygpath >/dev/null 2>&1 && REPO_PY=$(cygpath -w "$REPO_ROOT")
 FAIL=0
 ok()   { echo "  ✅ $1"; }
 bad()  { echo "  ❌ $1"; FAIL=1; }
@@ -13,10 +15,15 @@ warn() { echo "  ⚠️  $1"; }
 echo "== 1. Kit nguyên vẹn =="
 [ -f "$KIT/bots.yaml" ]    && ok "bots.yaml (roster)"            || bad "thiếu bots.yaml"
 [ -f "$KIT/ROUTING.md" ]   && ok "ROUTING.md"                    || bad "thiếu ROUTING.md"
-n_ag=$(ls "$KIT/agents" 2>/dev/null | wc -l | tr -d ' ')
-n_sk=$(ls "$KIT/skills" 2>/dev/null | wc -l | tr -d ' ')
-[ "$n_ag" -ge 15 ] && ok "agents ($n_ag)" || bad "agents thiếu ($n_ag)"
-[ "$n_sk" -ge 30 ]  && ok "skills ($n_sk)" || bad "skills thiếu ($n_sk)"
+AG_SRC="$KIT/agents"
+SK_SRC="$KIT/skills"
+[ -d "$AG_SRC" ] || AG_SRC="$REPO_ROOT/.claude/agents"
+[ -d "$REPO_ROOT/skills" ] && SK_SRC="$REPO_ROOT/skills"
+n_ag=$(ls "$AG_SRC" 2>/dev/null | wc -l | tr -d ' ')
+n_sk=$(ls "$SK_SRC" 2>/dev/null | wc -l | tr -d ' ')
+[ "$n_ag" -ge 15 ] && ok "agents ($n_ag @ ${AG_SRC#$REPO_ROOT/})" || bad "agents thiếu ($n_ag)"
+[ "$n_sk" -ge 30 ]  && ok "skills ($n_sk @ ${SK_SRC#$REPO_ROOT/})" || bad "skills thiếu ($n_sk)"
+[ -d "$KIT/skills" ] && { m=$(ls "$KIT/skills" | wc -l | tr -d ' '); [ "$m" -ge 4 ] && ok "kit multi-file skills ($m)" || bad "kit multi-file skills thiếu ($m)"; }
 [ -d "$KIT/vendor/claude-bughunter/skills" ] && ok "vendor bughunter" || warn "vendor bughunter thiếu (chỉ cần cho @bug-hunter)"
 
 echo "== 2. Routing khớp =="
@@ -25,7 +32,7 @@ else bad "validator FAIL — chạy: python3 $KIT/validate-routing.py"; fi
 
 echo "== 3. Skills phân phối =="
 if [ -f "$REPO_ROOT/resources/skills/current-manifest.json" ]; then
-  m=$(python3 -c "import json;print(len(json.load(open('$REPO_ROOT/resources/skills/current-manifest.json'))['skills']))" 2>/dev/null || echo 0)
+  m=$(PYTHONUTF8=1 python3 -c "import json,sys;print(len(json.load(open(sys.argv[1], encoding='utf-8'))['skills']))" "$REPO_PY/resources/skills/current-manifest.json" 2>/dev/null || echo 0)
   [ "$m" -ge 37 ] && ok "manifest $m skills" || warn "manifest $m skills (regen: pnpm generate:skill-bundle-manifest)"
 else warn "resources/skills/current-manifest.json thiếu (chỉ dev repo)"; fi
 if [ -d "$REPO_ROOT/.claude/skills" ]; then

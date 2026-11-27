@@ -194,12 +194,21 @@ const commonExtraResources = [
   ...agentBrowserSkillResources,
   nativeChatVisualsResource,
   emojiShortcodeDatasetResource,
-  // Org-chat kit (bots.yaml + agent SOULs + multi-file skills + vendor bughunter +
+  // Org-chat kit (bots.yaml + multi-file skills + vendor bughunter +
   // ROUTING/validator): app đọc từ process.resourcesPath/org-chat-kit — Phase 1
-  // OrgChatStore seed roster + souls từ đây lần chạy đầu.
+  // OrgChatStore seed roster + souls từ đây lần chạy đầu. Agents/skills đơn-file
+  // đóng gói trực tiếp từ nguồn duy nhất: .claude/agents + skills/.
   {
     from: 'config/org-chat-kit',
     to: 'org-chat-kit'
+  },
+  {
+    from: 'skills',
+    to: 'org-chat-kit/skills'
+  },
+  {
+    from: '.claude/agents',
+    to: 'org-chat-kit/agents'
   }
 ]
 // electron-builder replaces these defaults when `depends` is configured; retain

@@ -13,6 +13,10 @@ set -euo pipefail
 
 KIT="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$KIT/../.." && pwd)"
+agent_file() { # $1 = "<name>.md" → đường dẫn SOUL nguồn (kit đóng gói → .claude/agents)
+  if [ -f "$KIT/agents/$1" ]; then echo "$KIT/agents/$1"
+  else echo "$REPO_ROOT/.claude/agents/$1"; fi
+}
 ENV_FLAG=""
 CHECK_ONLY=0
 FORCE=0
@@ -43,7 +47,7 @@ transform() { # $1 = agent file path → stdout: SOUL.md (stamp version ở head
   python3 - "$KIT" "$1" <<'PYEOF'
 import sys, re, pathlib, os
 kit = pathlib.Path(sys.argv[1])
-raw = open(sys.argv[2]).read()
+raw = open(sys.argv[2], encoding='utf-8').read()
 m = re.match(r'^---\n(.*?)\n---\n(.*)$', raw, re.S)
 fm_text, body = (m.group(1), m.group(2)) if m else ('', raw)
 name = next((l.split(':',1)[1].strip() for l in fm_text.splitlines()
@@ -65,7 +69,7 @@ if mb:
 ver = os.environ.get('KIT_VERSION', '?')
 print(f'# {name} — {purpose or "bot của tổ chức (org-chat-kit)"}')
 print()
-print(f'> Soul source: `config/org-chat-kit/agents/{name}.md` · kit-version: `{ver}`')
+print(f'> Soul source: `{sys.argv[2]}` · kit-version: `{ver}`')
 print('> (version app + git sha). `infuse-souls.sh` upgrade khi version đổi —')
 print('> backup .kit-bak.<cũ>; chỉnh trực tiếp được nhưng upgrade sẽ đè.')
 print()
@@ -96,7 +100,7 @@ infuse_hub() { # $1=name $2=slug
     if [ "$CHECK_ONLY" = 1 ]; then echo "STALE    bot:$1 (đang $cur → $KIT_VERSION)"; return; fi
     cp "$dest" "$dest.kit-bak.${cur:-unknown}"
   elif [ "$CHECK_ONLY" = 1 ]; then echo "MISSING  bot:$1 (chưa có SOUL)"; return; fi
-  transform "$KIT/agents/$1.md" > "$dest"
+  transform "$(agent_file "$1.md")" > "$dest"
   if [ ! -f "$dir/MEMORY.md" ]; then printf 'Soul nạp từ org-chat-kit %s.\nKit: config/org-chat-kit/ trong repo wakii-organization (bots.yaml = roster, ROUTING.md, skills).\nSpec tổ chức: docs/superpowers/specs/2026-11-26-org-chat-design.md.\n' "$KIT_VERSION" > "$dir/MEMORY.md"; fi
   if [ -n "$cur" ]; then echo "UPGRADED bot:$1 ($cur → $KIT_VERSION)"
   else echo "INFUSED  bot:$1 → $dest ($KIT_VERSION)"; fi
@@ -112,7 +116,7 @@ infuse_env() { # $1=name $2=slug $3=container
     echo "CURRENT  bot:$1@$ENV_FLAG ($cur)"; return; fi
   if [ "$CHECK_ONLY" = 1 ]; then echo "STALE    bot:$1@$ENV_FLAG (đang ${cur:-không stamp} → $KIT_VERSION)"; return; fi
   docker exec "$3" sh -c "cp $dir/SOUL.md $dir/SOUL.md.kit-bak.${cur:-unknown} 2>/dev/null || true"
-  transform "$KIT/agents/$1.md" | docker exec -i "$3" sh -c "cat > $dir/SOUL.md"
+  transform "$(agent_file "$1.md")" | docker exec -i "$3" sh -c "cat > $dir/SOUL.md"
   docker exec "$3" sh -c "[ -f $dir/MEMORY.md ] || printf 'Soul nạp từ org-chat-kit %s.\\nKit: config/org-chat-kit/ trong repo wakii-organization.\\n' '$KIT_VERSION' > $dir/MEMORY.md"
   if [ -n "$cur" ]; then echo "UPGRADED bot:$1@$ENV_FLAG ($cur → $KIT_VERSION)"
   else echo "INFUSED  bot:$1@$ENV_FLAG ($KIT_VERSION)"; fi
@@ -120,7 +124,7 @@ infuse_env() { # $1=name $2=slug $3=container
 
 rows=$(SETUP_BOTS_MACHINE=$([ -n "$ENV_FLAG" ] && echo env || echo hub) python3 - "$KIT/bots.yaml" <<'PYEOF'
 import sys, re, os
-text = open(sys.argv[1]).read()
+text = open(sys.argv[1], encoding='utf-8').read()
 bots, cur = [], None
 for line in text.splitlines():
     m = re.match(r'^  - name: (\S+)', line)
@@ -138,7 +142,7 @@ PYEOF
 if [ -n "$ENV_FLAG" ]; then
 container=$(python3 - "$KIT/bots.yaml" "$ENV_FLAG" <<'PYX'
 import re, sys
-text = open(sys.argv[1]).read()
+text = open(sys.argv[1], encoding='utf-8').read()
 for m in re.finditer(r'^  - name: (\S+)\n    container: (\S+)', text, re.M):
     if m.group(1) == sys.argv[2]:
         print(m.group(2).split('#')[0].strip()); break

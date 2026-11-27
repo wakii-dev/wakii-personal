@@ -2,10 +2,15 @@
 
 **Ship cùng app — cài là có đủ.** Kiến trúc 2 kênh:
 
-| Kênh                                                                                                                                                                                               | Gì                                   | Cơ chế                                                                                                                                               |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Skills đơn file** (26: workflow, kỷ luật, process)                                                                                                                                               | `skills/<name>/SKILL.md` ở repo root | Kênh chính thức: `pnpm generate:skill-bundle-manifest` → `resources/skills/current-manifest.json` → app **tự cài** cho mọi install (pin theo commit) |
-| **Kit nguyên thư** (bots.yaml + 16 agent SOULs + 4 skill đa file: huashu-design, ui-ux-pro-max, mobile-design, frontend-design + vendor bughunter 85 + ROUTING + validator + setup/infuse scripts) | `config/org-chat-kit/`               | `extraResources` trong `config/electron-builder.config.cjs` → app có tại `process.resourcesPath/org-chat-kit`                                        |
+| Kênh                                                                                                                                                                 | Gì                                     | Cơ chế                                                                                                                                               |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Skills đơn file** (39: workflow, kỷ luật, process, orca-\*)                                                                                                        | `skills/<name>/SKILL.md` ở repo root   | Kênh chính thức: `pnpm generate:skill-bundle-manifest` → `resources/skills/current-manifest.json` → app **tự cài** cho mọi install (pin theo commit) |
+| **Agents** (16 SOUL: captain, warden, scout…)                                                                                                                        | `.claude/agents/<name>.md` ở repo root | Claude Code session trong repo dùng trực tiếp; đóng gói vào kit lúc build (không bản copy tĩnh trong kit)                                            |
+| **Kit nguyên thư** (bots.yaml + 4 skill đa file: huashu-design, ui-ux-pro-max, mobile-design, frontend-design + vendor bughunter 85 + ROUTING + validator + scripts) | `config/org-chat-kit/`                 | `extraResources` trong `config/electron-builder.config.cjs` → app có tại `process.resourcesPath/org-chat-kit`                                        |
+
+`config/org-chat-kit` **không giữ bản copy** agents/skills đơn-file — lúc build,
+`extraResources` gộp `.claude/agents` → `org-chat-kit/agents` và `skills/` →
+`org-chat-kit/skills` cùng lúc copy kit nguyên thư, nên layout runtime không đổi.
 
 Lần chạy đầu (Phase 1 wiring): OrgChatStore đọc `resources/org-chat-kit/bots.yaml`
 seed roster + infuse SOULs cho bot → **mở app là tổ chức sẵn sàng** — captain,

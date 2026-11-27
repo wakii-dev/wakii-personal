@@ -34,9 +34,11 @@ env_check() { # container provider → "ok" | "no"
 main() {
   python3 - "$KIT" "$ONLY_HUB" <<'PYEOF'
 import re, shutil, subprocess, sys, pathlib
+if hasattr(sys.stdout, 'reconfigure'):
+    sys.stdout.reconfigure(encoding='utf-8')
 kit = pathlib.Path(sys.argv[1])
 only_hub = sys.argv[2] == '1'
-text = (kit / 'bots.yaml').read_text()
+text = (kit / 'bots.yaml').read_text(encoding='utf-8')
 
 providers = []
 mb = re.search(r'^providers:\n((?:  \w+:.*\n)+)', text, re.M)

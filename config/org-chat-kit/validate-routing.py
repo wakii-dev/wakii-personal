@@ -18,9 +18,13 @@ import re
 import sys
 from pathlib import Path
 
+if hasattr(sys.stdout, 'reconfigure'):
+    sys.stdout.reconfigure(encoding='utf-8')
+
 KIT = Path(__file__).resolve().parent
-AGENTS_DIR = KIT / 'agents'
-SKILLS_DIR = KIT / 'skills'
+REPO_ROOT = KIT.parent.parent
+AGENTS_DIR = KIT / 'agents' if (KIT / 'agents').is_dir() else REPO_ROOT / '.claude' / 'agents'
+SKILL_SOURCE_DIRS = [KIT / 'skills', REPO_ROOT / 'skills']
 VENDOR = KIT / 'vendor' / 'claude-bughunter' / 'skills'
 VENDORED_AGENTS = {'a11y-architect.md'}  # vendor nguyên bản — không khai báo
 SPECIAL_AGENT_ENTRIES = {'tất cả', 'tat ca'}  # constitution-check gắn cho mọi bot
@@ -59,12 +63,21 @@ def main() -> int:
     errors: list[str] = []
 
     skills = {}
-    for p in sorted(SKILLS_DIR.glob('*/SKILL.md')):
-        fm = frontmatter(p)
-        agents = fm.get('agents', [])
-        skills[p.parent.name] = agents
-        if not agents:
-            errors.append(f'[1] Skill không ai dùng (dư thừa): {p.parent.name}')
+    seen_dirs: set[str] = set()
+    for source in SKILL_SOURCE_DIRS:
+        if not source.is_dir():
+            continue
+        for p in sorted(source.glob('*/SKILL.md')):
+            if p.parent.name in seen_dirs:
+                continue
+            seen_dirs.add(p.parent.name)
+            fm = frontmatter(p)
+            if 'agents' not in fm:
+                continue
+            agents = fm.get('agents', [])
+            skills[p.parent.name] = agents
+            if not agents:
+                errors.append(f'[1] Skill không ai dùng (dư thừa): {p.parent.name}')
 
     agents = {}
     for p in sorted(AGENTS_DIR.glob('*.md')):
