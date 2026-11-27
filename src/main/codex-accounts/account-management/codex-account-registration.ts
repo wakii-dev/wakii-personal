@@ -30,7 +30,6 @@ import {
   setSelectedCodexAccountIdForTarget
 } from './runtime-selection'
 import type { CodexAccountSelectionTarget } from '../../../shared/agent-accounts/codex/codex-selection-lane'
-import { hostSystemDefaultUsageId } from '../../../shared/agent-accounts/host-system-default-usage'
 
 type CodexAccountRegistrationDependencies = {
   store: Store
@@ -124,7 +123,7 @@ export class CodexAccountRegistration {
     await this.loginThroughStagingHome(managedHomePath, account.id, login)
     const identity = await this.dependencies.readIdentityFromHome(managedHomePath, account.id)
     if (!identity.email) {
-      throw new Error('Codex login completed, but Orca could not resolve the account email.')
+      throw new Error('Codex login completed, but Wakii could not resolve the account email.')
     }
 
     const settings = this.dependencies.store.getSettings()
@@ -199,7 +198,7 @@ export class CodexAccountRegistration {
     managedHomePath: string,
     accountId: string
   ): Promise<void> {
-    const canonicalConfig = await this.dependencies.configMirror.readForManagedHome(managedHomePath)
+    const canonicalConfig = this.dependencies.configMirror.readForManagedHome(managedHomePath)
     this.dependencies.configMirror.assertOAuthAccountAddAllowed(canonicalConfig)
     await this.dependencies.configMirror.safeSyncIntoManagedHome(
       managedHomePath,
@@ -217,7 +216,7 @@ export class CodexAccountRegistration {
       accountId
     )
     if (!identity.email) {
-      throw new Error('Codex login completed, but Orca could not resolve the account email.')
+      throw new Error('Codex login completed, but Wakii could not resolve the account email.')
     }
     const now = Date.now()
     const account: CodexManagedAccount = {
@@ -272,10 +271,7 @@ export class CodexAccountRegistration {
 
     const outgoingAccountId = getSelectedCodexAccountIdForTarget(settings, targetSelection)
     // Cache outgoing usage without delaying the already-persisted account addition.
-    this.startQuotaRefresh(
-      outgoingAccountId ?? hostSystemDefaultUsageId('codex', targetSelection),
-      targetSelection
-    )
+    this.startQuotaRefresh(outgoingAccountId, targetSelection)
     return this.dependencies.selection.snapshot()
   }
 

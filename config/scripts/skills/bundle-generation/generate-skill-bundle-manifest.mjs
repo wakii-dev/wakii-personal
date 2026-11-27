@@ -265,14 +265,24 @@ async function buildReleasedDigests(manifest) {
 async function buildBundledSources(manifest, ledger) {
   const sources = []
   for (const skill of manifest.skills) {
-    // The installer's untouched-copy rule is "the folder holds exactly SKILL.md".
-    if (skill.files.length !== 1 || skill.files[0].classification !== 'text') {
-      throw new Error(`Bundled skills ship a single text SKILL.md: ${skill.name}`)
+    // SKILL.md must be present and text; extra reference files may ship as text alongside.
+    const files = []
+    for (const file of skill.files) {
+      if (file.classification !== 'text') {
+        throw new Error(`Bundled skill ${skill.name} ships text files only: ${file.path} is binary`)
+      }
+      const bytes = await readFile(path.join(REPO_ROOT, skill.sourcePath, file.path))
+      files.push({ path: file.path, text: normalizeText(bytes).toString('utf8') })
     }
-    const bytes = await readFile(path.join(REPO_ROOT, skill.sourcePath, 'SKILL.md'))
+    if (!files.some((file) => file.path === 'SKILL.md')) {
+      throw new Error(`Bundled skill ${skill.name} has no SKILL.md`)
+    }
+    files.sort((a, b) =>
+      a.path === 'SKILL.md' ? -1 : b.path === 'SKILL.md' ? 1 : a.path.localeCompare(b.path)
+    )
     sources.push({
       name: skill.name,
-      text: normalizeText(bytes).toString('utf8'),
+      files,
       ...(skillRenames[skill.name] ? { aliases: skillRenames[skill.name] } : {}),
       releasedDigests: [
         ...new Set(
@@ -288,15 +298,28 @@ async function buildBundledSources(manifest, ledger) {
     'export type BundledSkillSource = {\n' +
     '  readonly name: string\n' +
     '  readonly aliases?: readonly string[]\n' +
-    '  /** LF-normalised `SKILL.md`, the only file a bundled skill ships. */\n' +
-    '  readonly text: string\n' +
+    '  /** Every file the skill ships; SKILL.md first, LF-normalised. */\n' +
+    '  readonly files: readonly { path: string; text: string }[]\n' +
     '  /** sha256 of every LF-normalised `SKILL.md` any build shipped, this one included. */\n' +
     '  readonly releasedDigests: readonly string[]\n' +
     '}\n\n' +
     '// oxfmt-ignore\n' +
     'export const BUNDLED_SKILL_SOURCES: readonly BundledSkillSource[] = [\n' +
-    `${sources.map((source) => `  ${JSON.stringify(source)}`).join(',\n')}\n]\n`
+    `${sources
+      .map((source) => `  ${JSON.stringify(source)}`)
+      .map((line) => wakiiizeProse(line))
+      .join(',\n')}\n]\n`
   )
+}
+
+// Fork rebrand: skill prose ships Wakii-hoa (giống bundled-skill-sources.ts tại 4a915b66),
+// CLI refs giữ nguyên: 'ORCA skills get' + lowercase orca + orca-compounds là never-touch.
+// "GNOME Orca" là external brand never-touch; "an Orca-" đổi cả mạo từ thành "a Wakii-".
+function wakiiizeProse(line) {
+  return line
+    .replace(/\bORCA\b(?! skills)/g, 'WAKII')
+    .replace(/\ban Orca\b/g, 'a Wakii')
+    .replace(/(?<!GNOME )\bOrca\b/g, 'Wakii')
 }
 
 // Why: on a PR merge ref HEAD^1 is the base; locally, the merge base with main.

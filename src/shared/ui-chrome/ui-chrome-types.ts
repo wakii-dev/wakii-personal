@@ -59,6 +59,7 @@ export type AgentActivityDisplayMode = 'compact' | 'full'
 export type StatusBarItem =
   | 'claude'
   | 'codex'
+  | 'gemini'
   | 'antigravity'
   | 'opencode-go'
   | 'kimi'
@@ -78,7 +79,7 @@ export type TaskResumeState = {
   githubItemsPreset?: TaskViewPresetId | null
   githubItemsQuery?: string
   githubProjectHiddenFieldIdsByView?: Record<string, string[]>
-  linearMode?: 'issues' | 'projects' | 'views' | 'in-orca'
+  linearMode?: 'issues' | 'projects' | 'views' | 'stories' | 'in-orca'
   linearPreset?: 'assigned' | 'created' | 'all' | 'completed'
   linearQuery?: string
   linearContext?: {
@@ -100,6 +101,7 @@ export const STATIC_RIGHT_SIDEBAR_TABS = [
   'source-control',
   'checks',
   'ports',
+  'team-chat',
   'bot-activity',
   'bot-automations',
   'bot-connectors',

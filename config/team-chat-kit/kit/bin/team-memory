@@ -1,0 +1,206 @@
+#!/usr/bin/env python3
+"""team-memory — worker ghi 1 bài học vào bot memory cùng tên (S2 worker memory 2 chiều).
+
+Input: --bot <name> --topic <slug> --fact "<1 dòng>" (hoặc --remind in lời nhắc).
+Append memory/<topic>.md 1 lần os.write O_APPEND ≤ PIPE_BUF (atomic POSIX —
+2 session ghi song song không mất dòng), dòng khớp BOT_MEMORY_SOURCE_SEPARATOR
+src/shared/bot-memory-lines.ts: ' · from: '. Dedupe đọc file trước; redact
+pattern story-guard-secrets; cap 5 dòng/worker/topic/ngày (chống spam loop).
+Bot dir thiếu → exit lỗi, KHÔNG tạo folder bot ma. KHÔNG đụng MEMORY.md —
+bot tự update index qua notice topic-changed (bot-turn-memory-update.ts).
+"""
+import os
+import re
+import sys
+import datetime
+
+sys.dont_write_bytecode = True
+
+GUARD_NAME = "team-memory"
+DAILY_CAP = 5
+MAX_LINE_BYTES = 4000  # ≤ PIPE_BUF: 1 write() là atomic
+
+PATTERNS = (
+    ("aws-key", re.compile(r"AKIA[0-9A-Z]{16}")),
+    ("github-token", re.compile(r"gh[pousr]_[A-Za-z0-9]{36}")),
+    ("slack-token", re.compile(r"xox[baprs]-[A-Za-z0-9-]{10,}")),
+    ("secret-assign", re.compile(
+        r"(TOKEN|SECRET|PASSWORD|API_KEY|PRIVATE_KEY)\s*=\s*[\"'][^\"']{20,}")),
+)
+
+REMIND = (
+    "Trước khi end turn: chốt bài học vào bot memory cùng tên — "
+    "~/.claude/bin/team-memory --bot <tên bạn> --topic <slug> --fact \"<1 dòng>\" "
+    "(hook không tự ghi — worker tự chốt, tránh spam loop)."
+)
+
+
+def bots_root():
+    """Replicate botsRootFolder src/main/bots/bot-home.ts:94 — profile chuẩn
+    (appData/orca, ~/.orca, xdg Orca; machine root .orca-<8hex>) → ~/.orca/bots,
+    lệch (dev/isolated) → <userData>/bots. Không env → mặc định profile chuẩn."""
+    home = os.path.expanduser("~")
+    env = os.environ.get("ORCA_APP_DATA")
+    if not env:
+        return os.path.join(home, ".orca", "bots")
+
+    def comparable(p):
+        return os.path.normpath(p).lower()
+
+    if sys.platform == "darwin":
+        appdata = os.path.join(home, "Library", "Application Support")
+    elif sys.platform == "win32":
+        appdata = os.environ.get("APPDATA") or os.path.join(home, "AppData", "Roaming")
+    else:
+        appdata = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
+    xdg = os.environ.get("XDG_DATA_HOME")
+    standard = [
+        os.path.join(appdata, "orca"),
+        os.path.join(home, ".orca"),
+    ]
+    if xdg:
+        standard.append(os.path.join(xdg, "Orca"))
+    base = os.path.normpath(env)
+    base_name = os.path.basename(base)
+    parent = os.path.dirname(base)
+    machine = (os.path.normpath(parent).lower() == os.path.normpath(home).lower()
+               and re.fullmatch(r".orca-[a-f0-9]{8}", base_name))
+    if any(comparable(p) == comparable(base) for p in standard) or machine:
+        return os.path.join(home, ".orca", "bots")
+    return os.path.join(base, "bots")
+
+
+def die(msg, code):
+    sys.stderr.write(f"{GUARD_NAME}: {msg}\n")
+    sys.exit(code)
+
+
+WORKER_LINE = re.compile(r"· from: worker (\S+) (\d{4}-\d{2}-\d{2})\s*$")
+
+
+def report(argv):
+    """HOI-75 — đo hiệu quả worker memory (write-back side). Quét bots root,
+    đếm dòng worker (`· from: worker <bot> <date>`) vs tổng dòng theo bot/topic,
+    cộng cửa sổ 7 ngày. shortcut: chỉ đo write-back — S1 inject vào brief chưa
+    có log nên hit-rate chưa tính được, nâng cấp khi có dispatch trace."""
+    import json
+    week_ago = (datetime.date.today() - datetime.timedelta(days=6)).isoformat()
+    bots = []
+    root = bots_root()
+    if os.path.isdir(root):
+        for name in sorted(os.listdir(root)):
+            memdir = os.path.join(root, name, "memory")
+            if not os.path.isdir(memdir):
+                continue
+            topics, total, worker, week, last = [], 0, 0, 0, None
+            for f in sorted(os.listdir(memdir)):
+                if not f.endswith(".md"):
+                    continue
+                try:
+                    with open(os.path.join(memdir, f), encoding="utf-8") as fh:
+                        lines = fh.read().splitlines()
+                except OSError:
+                    continue  # file xoá giữa chừng bởi worker khác — skip sạch
+                t_total = [l for l in lines if l.strip()]
+                t_worker = 0
+                for l in t_total:
+                    m = WORKER_LINE.search(l)
+                    if m:
+                        t_worker += 1
+                        d = m.group(2)
+                        if d >= week_ago:
+                            week += 1
+                        if last is None or d > last:
+                            last = d
+                topics.append({"topic": f[:-3], "lines": len(t_total), "worker_lines": t_worker})
+                total += len(t_total)
+                worker += t_worker
+            bots.append({"bot": name, "topics": topics, "lines": total,
+                         "worker_lines": worker, "worker_lines_7d": week,
+                         "last_worker_write": last})
+    n = len(bots)
+    with_w = sum(1 for b in bots if b["worker_lines"])
+    out = {
+        "bots": n,
+        "bots_with_worker_memory": with_w,
+        "writeback_rate": round(with_w / n, 2) if n else None,
+        "worker_lines": sum(b["worker_lines"] for b in bots),
+        "total_lines": sum(b["lines"] for b in bots),
+        "worker_lines_7d": sum(b["worker_lines_7d"] for b in bots),
+        "bot_list": bots,
+    }
+    if "--json" in argv:
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+    else:
+        print(f"worker-memory report — {n} bot có memory/, "
+              f"{with_w} bot có dòng worker ({out['writeback_rate']}), "
+              f"{out['worker_lines']}/{out['total_lines']} dòng từ worker, "
+              f"{out['worker_lines_7d']} ghi trong 7 ngày qua")
+        for b in bots:
+            mark = "✓" if b["worker_lines"] else "·"
+            print(f"  {mark} {b['bot']}: {b['worker_lines']}/{b['lines']} worker dòng, "
+                  f"7d={b['worker_lines_7d']}, last={b['last_worker_write'] or '-'} "
+                  f"({', '.join(t['topic'] for t in b['topics'])})")
+    return 0
+
+
+def main(argv):
+    if "--remind" in argv:
+        print(REMIND)
+        return 0
+    if argv and argv[0] == "report":
+        return report(argv[1:])
+
+    def opt(flag):
+        return argv[argv.index(flag) + 1] if flag in argv and argv.index(flag) + 1 < len(argv) else None
+
+    bot, topic, fact = opt("--bot"), opt("--topic"), opt("--fact")
+    if not bot or not topic or not fact:
+        die("cần --bot <name> --topic <slug> --fact \"<1 dòng>\"", 2)
+    fact = fact.strip()
+    if not fact or "\n" in fact:
+        die("fact phải là 1 dòng không rỗng", 2)
+
+    for name, pat in PATTERNS:
+        if pat.search(fact):
+            die(f"BLOCKED {GUARD_NAME}: {name} — không ghi secret vào bot memory", 3)
+
+    bdir = os.path.join(bots_root(), bot)
+    if not os.path.isdir(bdir):
+        die(f"bot '{bot}' không tồn tại trong {bots_root()} — không tạo folder bot ma", 4)
+    memdir = os.path.join(bdir, "memory")
+    os.makedirs(memdir, exist_ok=True)  # bot thật, memory/ có thể chưa có
+    path = os.path.join(memdir, f"{topic}.md")
+
+    existing = ""
+    if os.path.isfile(path):
+        with open(path, encoding="utf-8") as f:
+            existing = f.read()
+    if any(l.split(" · from: ")[0].lstrip("- *").strip() == fact
+           for l in existing.splitlines()):
+        return 0  # dedupe: fact đã có — skip sạch
+
+    today = datetime.date.today().isoformat()
+    provenance = f"from: worker {bot} {today}"
+    if provenance in existing and existing.count(provenance) >= DAILY_CAP:
+        die(f"cap {DAILY_CAP} dòng/ngày cho worker {bot} trên topic '{topic}' — hôm nay đã đủ", 5)
+
+    line = f"- {fact} · {provenance}\n"
+    encoded = line.encode("utf-8")
+    if len(encoded) > MAX_LINE_BYTES:
+        die(f"dòng quá dài ({len(encoded)} bytes > {MAX_LINE_BYTES}) — tóm lại", 2)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o644)
+    try:
+        os.write(fd, encoded)  # 1 lần write ≤ PIPE_BUF — atomic
+    finally:
+        os.close(fd)
+    return 0
+
+
+if __name__ == "__main__":
+    for _s in (sys.stdin, sys.stdout, sys.stderr):
+        try:
+            _s.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+    sys.exit(main(sys.argv[1:]))

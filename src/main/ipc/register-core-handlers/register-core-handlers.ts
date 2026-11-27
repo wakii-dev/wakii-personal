@@ -1,4 +1,5 @@
 import { app } from 'electron'
+import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../shared/workspace-layout/layout-owner-switch'
 import { registerAppHandlers } from '../app'
 import { registerWslMoveWiring } from '../wsl/wsl-move-driver-wiring'
 import { registerWslDriveProjectHandlers } from '../wsl/wsl-drive-project-handlers'
@@ -7,7 +8,6 @@ import { registerCliHandlers } from '../cli'
 import { registerOrcaUninstallHandlers } from '../orca-uninstall'
 import { registerPreflightHandlers } from '../preflight/preflight'
 import type { Store } from '../../persistence/loading-store/store'
-import { resolveDesktopAuthorizedPath } from '../filesystem/access/local-file-access-resolution'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import type { StatsCollector } from '../../stats/collector'
 import { registerFilesystemHandlers } from '../filesystem/filesystem'
@@ -41,15 +41,17 @@ import { registerTerminalPreviewHandlers } from '../terminal-views/terminal-prev
 import { registerDeveloperPermissionHandlers } from '../developer-permissions/developer-permissions'
 import { registerComputerUsePermissionHandlers } from '../computer-use-permissions'
 import { setAgentBrowserBridgeRef, registerBrowserHandlers } from '../browser/browser'
-import { registerBrowserServerDownloadCopyHandlers } from '../browser/browser-server-download-copy-ipc'
 import { setTrustedBrowserRendererWebContentsId } from '../browser/browser-renderer-trust'
 import { registerSessionHandlers } from '../session'
 import { registerSettingsHandlers } from '../settings/settings'
 import { registerDiagnosticsHandlers } from '../diagnostics'
 import { registerSkillsHandlers } from '../skills/skills'
+import { registerAgentsHandlers } from '../agents/agents'
 import { registerSkillDeleteIpcHandlers } from '../skill-delete/handlers'
 import { registerWorkspaceSpaceHandlers } from '../workspace-space/workspace-space'
 import { registerWorkspacePortHandlers } from '../ports/workspace-ports'
+import { registerTeamChatBuiltin } from './register-team-chat-builtin'
+import { registerCompanyHrHandlers } from '../company-hr'
 import { registerLinkPreviewHandlers } from '../link-preview'
 import { registerLocalhostWorktreeLabelHandlers } from '../ports/localhost-worktree-labels'
 import { registerAutomationHandlers } from '../automations'
@@ -96,10 +98,7 @@ import {
 } from '../../ai-vault/runtime-hosts/runtime-session-scanner'
 import { callRuntimeSessionSearch } from '../../ai-vault/runtime-hosts/runtime-session-search-call'
 import { configureRuntimeAiVaultSessionDelete } from '../ai-vault/ai-vault-delete'
-import {
-  ensurePersistedStructuredAgentSessionHostUnlessRefused,
-  ensureStructuredAgentSessionHostUnlessRefused
-} from '../../runtime/agent-session/installation/structured-agent-session-host-refusal'
+import { ensureStructuredAgentSessionHostUnlessRefused } from '../../runtime/agent-session/installation/structured-agent-session-host-refusal'
 import { getAgentSessionAttachmentStore } from '../../native-chat/agent-session-attachments/agent-session-attachment-store-registry'
 import type { PluginService } from '../../plugins/plugin-service'
 import type { PluginMarketplaceHandlerServices } from '../plugins/plugin-marketplaces'
@@ -133,15 +132,16 @@ export async function registerCoreHandlers(
   setTrustedClipboardRendererWebContentsId(mainWindowWebContentsId)
   setTrustedUIRendererWebContentsId(mainWindowWebContentsId)
   setAgentBrowserBridgeRef(runtime.getAgentBrowserBridge())
-  const { rendererCheckpoint } = lifecycleOptions
-  if (!rendererCheckpoint) {
-    throw new Error('Renderer shutdown checkpoint must be composed before core handlers')
-  }
   return (registration ??= (async () => {
     registerAppHandlers(store, {
-      rendererCheckpoint,
+      quitResumeRecordsFor: (session) => runtime.quitResumeRecordsFor(session),
+      ...(ORCA_LAYOUT_OWNER_IS_MAIN
+        ? {
+            reconnectFactsFor: (session, partition) =>
+              runtime.shutdownReconnectFactsFor(session, partition)
+          }
+        : {}),
       onBeforeRelaunch: lifecycleOptions.onBeforeRelaunch,
-      onQuit: lifecycleOptions.onQuit,
       // Restart/profile switching closes this through will-quit; this callback covers relaunch exit.
       onBeforeRelaunchExit: () => closeNotificationDismissalsBeforeRelaunch(runtime)
     })
@@ -151,15 +151,13 @@ export async function registerCoreHandlers(
     registerCodexAccountHandlers(codexAccounts, () => store.getSettings())
     registerAgentHookHandlers(runtime, { getPtyIdForPaneKey })
     registerCodexConfigSyncHandlers(codexAccounts.runtimeHomeService)
-    registerClaudeAccountHandlers(claudeAccounts, (change, held) =>
-      runtime.moveRunningClaudePanes(change, held)
-    )
+    registerClaudeAccountHandlers(claudeAccounts)
     registerOpenCodeGoCredentialsHandlers(rateLimits)
     registerMiniMaxCredentialsHandlers(rateLimits)
     registerZcodePlanCredentialsHandlers(rateLimits)
     registerGrokAccountHandlers()
     registerCursorAccountHandlers()
-    registerRateLimitHandlers(rateLimits, codexAccounts, () => store.getSettings())
+    registerRateLimitHandlers(rateLimits, codexAccounts)
     registerGitHubHandlers(store, stats, runtime)
     registerGitLabHandlers(store)
     registerHostedReviewHandlers(store, stats)
@@ -187,6 +185,7 @@ export async function registerCoreHandlers(
     registerComputerUsePermissionHandlers()
     registerSettingsHandlers(store, agentAwakeService)
     registerSkillsHandlers(store, runtime)
+    registerAgentsHandlers()
     registerSkillDeleteIpcHandlers(store, runtime)
     if (automations) {
       registerAutomationHandlers(store, automations)
@@ -207,7 +206,6 @@ export async function registerCoreHandlers(
       onBeforeRelaunch: lifecycleOptions.onBeforeRelaunch
     })
     registerBrowserHandlers(store)
-    registerBrowserServerDownloadCopyHandlers()
     registerShellHandlers(store)
     registerPetHandlers()
     registerSessionHandlers(store, runtime)
@@ -220,6 +218,9 @@ export async function registerCoreHandlers(
     registerEmulatorScrcpyKeyboardHandler()
     registerWorkspaceSpaceHandlers(store)
     registerWorkspacePortHandlers(store)
+    registerTeamChatBuiltin(() => app.getPath('userData'), runtime)
+    // Company HR (roster nhân sự + Manage Skill) — bots controller qua runtime.
+    registerCompanyHrHandlers(() => runtime.bots)
     registerLinkPreviewHandlers()
     registerLocalhostWorktreeLabelHandlers(store)
     registerFilesystemHandlers(store, commitMessageAgentEnv)
@@ -230,9 +231,9 @@ export async function registerCoreHandlers(
     registerWslDriveProjectHandlers(store, runtime)
     installProjectRuntimeGitRouter(store)
     registerEphemeralVmHandlers(store, pluginService)
-    // Session history and terminal resume are not chats; skip booting an empty chat journal host.
+    // Session history and terminal resume are not chats; a refused host leaves nothing to check.
     const ensureStructuredSessionOwnership = () =>
-      ensurePersistedStructuredAgentSessionHostUnlessRefused(() =>
+      ensureStructuredAgentSessionHostUnlessRefused(() =>
         runtime.ensureStructuredAgentSessionHost()
       )
     registerAiVaultSearchHandlers({
@@ -272,7 +273,7 @@ export async function registerCoreHandlers(
       deleteRuntimeAiVaultSession(getRuntimeEnvironmentRegistryRoot(), environmentId, args)
     )
     registerNativeChatHandlers()
-    registerClipboardHandlers((path) => resolveDesktopAuthorizedPath(path, store), {
+    registerClipboardHandlers(store, {
       localChatAttachmentStore: async () => {
         await ensureStructuredAgentSessionHostUnlessRefused(() =>
           runtime.ensureStructuredAgentSessionHost()
@@ -280,7 +281,7 @@ export async function registerCoreHandlers(
         return getAgentSessionAttachmentStore()
       }
     })
-    registerUpdaterHandlers()
+    registerUpdaterHandlers(store)
     registerSpeechHandlers(store, commitMessageAgentEnv)
     void hostsReady.catch((error: unknown) =>
       console.warn('[startup] Host initialization failed:', error)

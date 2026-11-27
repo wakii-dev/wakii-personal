@@ -4,7 +4,6 @@
 import { translate } from '@/i18n/i18n'
 import type { BotConnector } from '../bot-connectors'
 import {
-  BOT_APP_CATEGORIES,
   BOT_MCP_APPS,
   type BotAppCategory,
   type BotMcpApp
@@ -13,10 +12,19 @@ import {
   COMPOSIO_CURATED_APPS,
   type ComposioCuratedApp
 } from '../../../../../shared/composio/composio-curated-apps'
-import { botMcpAppLine } from '../../../../../shared/bots/bot-app-lines'
 
 export type { BotAppCategory }
-export { BOT_APP_CATEGORIES }
+
+/** Rail order; a category shows only while it lists an app. */
+export const BOT_APP_CATEGORIES: readonly BotAppCategory[] = [
+  'coding',
+  'chat',
+  'monitoring',
+  'docs',
+  'mail',
+  'sales',
+  'design'
+]
 
 export function botAppCategoryName(category: BotAppCategory): string {
   switch (category) {
@@ -51,7 +59,6 @@ export type BotDirectApp = { category: BotAppCategory; composio?: readonly strin
       name: string
       line: string
       url: string
-      variable?: BotMcpApp['variable']
       signIn: BotMcpApp['signIn']
     }
 )
@@ -60,26 +67,25 @@ export const DIRECT_APPS: readonly BotDirectApp[] = [
   { route: 'connector', connector: 'github', category: 'coding', composio: ['github'] },
   { route: 'connector', connector: 'slack', category: 'chat', composio: ['slack'] },
   { route: 'connector', connector: 'linear', category: 'docs', composio: ['linear'] },
+  { route: 'connector', connector: 'jira', category: 'docs' },
   { route: 'connector', connector: 'google', category: 'mail', composio: ['gmail'] },
-  ...BOT_MCP_APPS.map(
-    ({ id, name, line, url, variable, signIn, category, composio }): BotDirectApp => ({
-      route: 'mcp',
-      id,
-      name,
-      line,
-      url,
-      variable,
-      signIn,
-      category,
-      composio
-    })
-  )
+  { route: 'connector', connector: 'gitlab', category: 'coding' },
+  ...BOT_MCP_APPS.map(({ id, name, line, url, signIn, category, composio }): BotDirectApp => ({
+    route: 'mcp',
+    id,
+    name,
+    line,
+    url,
+    signIn,
+    category,
+    composio
+  }))
 ]
 
 /** A row's one line: what the app does for the bot, before it is added. */
 export function directAppLine(app: BotDirectApp): string {
   if (app.route === 'mcp') {
-    return botMcpAppLine(app, translate)
+    return app.line
   }
   switch (app.connector) {
     case 'github':
@@ -88,8 +94,12 @@ export function directAppLine(app: BotDirectApp): string {
       return translate('bots.apps.line.slack', 'Messages and mentions')
     case 'linear':
       return translate('bots.apps.line.linear', 'Assigned issues and mentions')
+    case 'jira':
+      return translate('bots.apps.line.jira', 'Issues on a company Jira site, as you')
     case 'google':
       return translate('bots.apps.line.google', 'Gmail, Calendar and Drive, as you')
+    case 'gitlab':
+      return translate('bots.apps.line.gitlab', 'Your GitLab servers, with a personal access token')
   }
 }
 

@@ -2,13 +2,13 @@ import { createHash } from 'node:crypto'
 import { z } from 'zod'
 
 export const SKILL_PACKAGE_SCHEMA_VERSION = 1 as const
-export const SKILL_PACKAGE_CONTENT_TYPE = 'application/vnd.orca.skill+tar+gzip'
+export const SKILL_PACKAGE_CONTENT_TYPE = 'application/vnd.wakii.skill+tar+gzip'
 export const SKILL_PACKAGE_MAX_COMPRESSED_BYTES = 40 * 1024 * 1024
 export const SKILL_PACKAGE_MAX_MANIFEST_BYTES = 1024 * 1024
 
 const SHA256_PATTERN = /^[a-f0-9]{64}$/
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/
-const SKILL_NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/
+export const SKILL_NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/
 const WINDOWS_RESERVED_SEGMENT = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?$/i
 
 export const SkillPackageFileSchema = z

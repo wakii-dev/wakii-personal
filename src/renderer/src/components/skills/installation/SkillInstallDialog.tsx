@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { useRuntimeStatusByEnvironmentId } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { useAppStore } from '@/store/index'
 import type {
   SkillInstallDestination,
@@ -48,7 +47,7 @@ export function SkillInstallDialog({
 }): React.JSX.Element {
   const t = useTranslate()
   const runtimeEnvironments = useAppStore((state) => state.runtimeEnvironments)
-  const runtimeStatus = useRuntimeStatusByEnvironmentId()
+  const runtimeStatus = useAppStore((state) => state.runtimeStatusByEnvironmentId)
   const worktreesByRepo = useAppStore((state) => selectWorktreesByRepo(state))
   const repos = useAppStore((state) => state.repos)
   const folderWorkspaces = useAppStore((state) => selectFolderWorkspaces(state))
@@ -87,7 +86,7 @@ export function SkillInstallDialog({
       setError(
         translate(
           'auto.components.skills.install.enterShareLink',
-          'Enter an Orca skill share link.'
+          'Enter a Wakii skill share link.'
         )
       )
       return
@@ -200,7 +199,7 @@ export function SkillInstallDialog({
           operation.status === 'reconnect-required'
             ? t(
                 'auto.components.skills.install.reconnectBeforeInstalling',
-                'Reconnect your Orca account before installing.'
+                'Reconnect your Wakii account before installing.'
               )
             : operation.message
         )
@@ -215,7 +214,7 @@ export function SkillInstallDialog({
       setError(
         t(
           'auto.components.skills.install.requestedVersionVerificationFailed',
-          'Installation failed before Orca could verify the requested version.'
+          'Installation failed before Wakii could verify the requested version.'
         )
       )
     } finally {

@@ -28,6 +28,8 @@ const VALID_LINEAR_MODES = new Set<NonNullable<TaskResumeState['linearMode']>>([
   'issues',
   'projects',
   'views',
+  // Wakii fork: Stories tab (bracket sub-issues) — port TaskPage.tsx cũ
+  'stories',
   'in-orca'
 ])
 const VALID_JIRA_PRESETS = new Set<NonNullable<TaskResumeState['jiraPreset']>>([

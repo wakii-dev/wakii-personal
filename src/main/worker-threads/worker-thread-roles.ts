@@ -1,5 +1,6 @@
 /** Thread names: crash reports and native samples show these instead of "WorkerThread". */
 export type WorkerThreadRole =
+  | 'orca-team-chat-worker'
   | 'orca-agent-identity'
   | 'orca-bots-db'
   | 'orca-child-process-spawner'
@@ -7,7 +8,6 @@ export type WorkerThreadRole =
   | 'orca-claude-rewind-transcript'
   | 'orca-codex-history-disk-usage'
   | 'orca-codex-project-trust'
-  | 'orca-codex-rollout-references'
   | 'orca-command-path-directory'
   | 'orca-environment-store'
   | 'orca-foreign-sqlite-reader'

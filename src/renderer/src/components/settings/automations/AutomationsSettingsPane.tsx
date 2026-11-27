@@ -37,7 +37,7 @@ export function AutomationsSettingsPane({
         title={t('auto.components.settings.automations.howItWorksTitle', 'How Automations work')}
         description={t(
           'auto.components.settings.automations.howItWorksDescription',
-          'Schedule agent work once, then let Orca create each run and keep its results together.'
+          'Schedule agent work once, then let Wakii create each run and keep its results together.'
         )}
         bodyClassName="py-4"
       >

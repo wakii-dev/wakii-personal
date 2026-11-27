@@ -31,6 +31,7 @@ import { createEditorRevealFocusState } from './focus/editor-reveal-focus-state'
 import { createMarkdownLinkAction } from './markdown/markdown-link-action'
 import { createHydrateEditorSession } from './hydration/hydrate-editor-session'
 import { createEditorBufferIdentityActions } from './buffers/editor-buffer-identity-actions'
+import { createWakiiViewerActions } from './git/wakii-viewer-actions'
 
 export const createEditorSlice: StateCreator<AppState, [], [], EditorSlice> = (set, get) => ({
   ...createEditorDraftState(set),
@@ -43,6 +44,7 @@ export const createEditorSlice: StateCreator<AppState, [], [], EditorSlice> = (s
   ...createPluginNewFileActions(set, get),
   ...createCloseFileAction(set, get),
   ...createRecentlyClosedEditorTabs(set, get),
+  ...createWakiiViewerActions(set, get),
   ...createOpenFileMutations(set, get),
   ...createRestoredEditorOwner(set, get),
   ...createRekeyOpenFilesAction(set, get),

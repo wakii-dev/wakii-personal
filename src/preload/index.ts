@@ -6,6 +6,8 @@ import { installBrowserFindListener } from './renderer/renderer-runtime'
 import { appApi } from './api/app-bridge'
 import { orcaProfilesApi } from './api/profiles/orca-profiles-bridge'
 import { platformApi } from './api/platform-bridge'
+import { teamChatApi } from './api/team-chat-bridge'
+import { companyHrApi } from './api/company-hr-api'
 import { wslApi } from './api/wsl/wsl-bridge'
 import { wslMoveApi } from './api/wsl/wsl-move-bridge'
 import { wslDriveProjectApi } from './api/wsl/wsl-drive-project-bridge'
@@ -57,8 +59,8 @@ import { shellApi } from './api/terminal/shell-bridge'
 import { botChangesApi } from './api/bot-changes-bridge'
 import { googleSetupApi } from './api/google-setup-bridge'
 import { slackHandOffApi } from './api/slack-hand-off-bridge'
-import { avatarGenerationApi } from './api/avatar-generation-bridge'
 import { skillsApi } from './api/skills/skills-bridge'
+import { agentsApi } from './api/agents/agents-bridge'
 import { petApi } from './api/pets/pet-bridge'
 import { appIconApi } from './api/window-ui/app-icon-bridge'
 import { browserPasswordsApi } from './api/browser/browser-passwords-bridge'
@@ -117,6 +119,8 @@ const api = {
   orcaProfiles: orcaProfilesApi,
   platform: platformApi,
   wsl: wslApi,
+  teamChat: teamChatApi,
+  companyHr: companyHrApi,
   wslMove: wslMoveApi,
   wslDriveProject: wslDriveProjectApi,
   wslDriveUnc: wslDriveUncConversionApi,
@@ -172,8 +176,8 @@ const api = {
   botChanges: botChangesApi,
   googleSetup: googleSetupApi,
   slackHandOff: slackHandOffApi,
-  avatarGeneration: avatarGenerationApi,
   skills: skillsApi,
+  agents: agentsApi,
   pet: petApi,
   appIcon: appIconApi,
   browser: browserApi,

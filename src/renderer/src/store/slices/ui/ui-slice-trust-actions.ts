@@ -7,34 +7,34 @@ import {
 
 export function createUiTrustActions(set: UISliceSet, _get: UISliceGet): Partial<UISlice> {
   return {
-    trustedOrcaHooks: {},
+    trustedWakiiHooks: {},
     markOrcaHookScriptConfirmed: (repoId, kind, contentHash) =>
       set((s) => {
-        const next = withOrcaHookScriptConfirmed(s.trustedOrcaHooks, repoId, kind, contentHash)
-        if (next === s.trustedOrcaHooks) {
+        const next = withOrcaHookScriptConfirmed(s.trustedWakiiHooks, repoId, kind, contentHash)
+        if (next === s.trustedWakiiHooks) {
           return s
         }
-        window.api.ui.set({ trustedOrcaHooks: next }).catch(console.error)
-        return { trustedOrcaHooks: next }
+        window.api.ui.set({ trustedWakiiHooks: next }).catch(console.error)
+        return { trustedWakiiHooks: next }
       }),
     markOrcaHookRepoAlwaysTrusted: (repoId) =>
       set((s) => {
-        const next = withOrcaHookRepoAlwaysTrusted(s.trustedOrcaHooks, repoId)
-        if (next === s.trustedOrcaHooks) {
+        const next = withOrcaHookRepoAlwaysTrusted(s.trustedWakiiHooks, repoId)
+        if (next === s.trustedWakiiHooks) {
           return s
         }
-        window.api.ui.set({ trustedOrcaHooks: next }).catch(console.error)
-        return { trustedOrcaHooks: next }
+        window.api.ui.set({ trustedWakiiHooks: next }).catch(console.error)
+        return { trustedWakiiHooks: next }
       }),
     clearOrcaHookTrustForRepo: (repoId) =>
       set((s) => {
-        if (!(repoId in s.trustedOrcaHooks)) {
+        if (!(repoId in s.trustedWakiiHooks)) {
           return s
         }
-        const next = { ...s.trustedOrcaHooks }
+        const next = { ...s.trustedWakiiHooks }
         delete next[repoId]
-        window.api.ui.set({ trustedOrcaHooks: next }).catch(console.error)
-        return { trustedOrcaHooks: next }
+        window.api.ui.set({ trustedWakiiHooks: next }).catch(console.error)
+        return { trustedWakiiHooks: next }
       }),
     setupScriptPromptDismissedRepoIds: [],
     dismissSetupScriptPrompt: (repoHostIdentity) =>

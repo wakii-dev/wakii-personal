@@ -23,7 +23,7 @@ export type OrcaProfilesSlice = OrcaProfilesAuthActions & {
   orcaProfilesMultiProfileUi: boolean
   orcaProfilesLoading: boolean
   orcaProfileSwitching: boolean
-  fetchOrcaProfiles: () => Promise<void>
+  fetchWakiiProfiles: () => Promise<void>
   fetchOrcaProfileAuthStatus: () => Promise<OrcaProfileAuthStatus | null>
   createLocalOrcaProfile: (name?: string) => Promise<OrcaProfileSummary | null>
   switchOrcaProfile: (profileId: string) => Promise<SwitchOrcaProfileResult | null>
@@ -45,7 +45,7 @@ export const createOrcaProfilesSlice: StateCreator<AppState, [], [], OrcaProfile
   orcaProfilesLoading: false,
   orcaProfileSwitching: false,
 
-  fetchOrcaProfiles: async () => {
+  fetchWakiiProfiles: async () => {
     set({ orcaProfilesLoading: true })
     try {
       const [state, authStatus] = await Promise.all([
@@ -60,7 +60,7 @@ export const createOrcaProfilesSlice: StateCreator<AppState, [], [], OrcaProfile
         orcaProfilesLoading: false
       })
     } catch (err) {
-      console.error('Failed to fetch Orca profiles:', err)
+      console.error('Failed to fetch Wakii profiles:', err)
       set({ orcaProfilesLoading: false })
     }
   },
@@ -71,7 +71,7 @@ export const createOrcaProfilesSlice: StateCreator<AppState, [], [], OrcaProfile
       set({ orcaProfileAuthStatus: authStatus })
       return authStatus
     } catch (err) {
-      console.error('Failed to fetch Orca profile auth status:', err)
+      console.error('Failed to fetch Wakii profile auth status:', err)
       return null
     }
   },
@@ -86,9 +86,9 @@ export const createOrcaProfilesSlice: StateCreator<AppState, [], [], OrcaProfile
       void get().fetchOrcaProfileAuthStatus()
       return state.profile
     } catch (err) {
-      console.error('Failed to create Orca profile:', err)
+      console.error('Failed to create Wakii profile:', err)
       toast.error(
-        translate('auto.store.slices.orca.profiles.612f7f6861', 'Failed to create profile'),
+        translate('auto.store.slices.wakii.profiles.612f7f6861', 'Failed to create profile'),
         {
           description: err instanceof Error ? err.message : String(err)
         }
@@ -112,10 +112,10 @@ export const createOrcaProfilesSlice: StateCreator<AppState, [], [], OrcaProfile
       }
       return result
     } catch (err) {
-      console.error('Failed to switch Orca profile:', err)
+      console.error('Failed to switch Wakii profile:', err)
       set({ orcaProfileSwitching: false })
       toast.error(
-        translate('auto.store.slices.orca.profiles.7d4bc516ee', 'Failed to switch profile'),
+        translate('auto.store.slices.wakii.profiles.7d4bc516ee', 'Failed to switch profile'),
         {
           description: err instanceof Error ? err.message : String(err)
         }
@@ -130,7 +130,7 @@ export const createOrcaProfilesSlice: StateCreator<AppState, [], [], OrcaProfile
       if (result.status === 'duplicate-target') {
         toast.error(
           translate(
-            'auto.store.slices.orca.profiles.f518e89aa5',
+            'auto.store.slices.wakii.profiles.f518e89aa5',
             'Project already exists in that profile'
           )
         )
@@ -140,9 +140,9 @@ export const createOrcaProfilesSlice: StateCreator<AppState, [], [], OrcaProfile
       }
       return result
     } catch (err) {
-      console.error('Failed to transfer Orca profile project:', err)
+      console.error('Failed to transfer Wakii profile project:', err)
       toast.error(
-        translate('auto.store.slices.orca.profiles.f03ae7f27b', 'Failed to transfer project'),
+        translate('auto.store.slices.wakii.profiles.f03ae7f27b', 'Failed to transfer project'),
         {
           description: err instanceof Error ? err.message : String(err)
         }

@@ -1,0 +1,17 @@
+{
+  "description": "PreToolUse guard HOI-56 — chặn ghi file code khi worktree chưa có plan-gate approved trong team-chat.db (query gates theo cwd). Cho phép *.test.* *.spec.* .md .wakii /tmp. DB lỗi → block fail-loud. Exit 2 block, WAKII_GUARD_OFF/TEAM_PLAN_GATE_OFF tắt. Command dùng placeholder {KIT_BIN}: story-hooks-install thay bằng <install-dir>/bin khi merge.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node {KIT_BIN}/plan-gate-db-hook",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

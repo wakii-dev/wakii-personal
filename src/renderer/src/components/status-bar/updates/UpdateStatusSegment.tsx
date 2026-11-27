@@ -28,7 +28,7 @@ export function UpdateStatusSegment(): React.JSX.Element | null {
         label: `${pct}%`,
         tooltip: t(
           'auto.components.status.bar.UpdateStatusSegment.248ee5d8ef',
-          'Orca v{{value0}} downloading… {{value1}}%',
+          'Wakii v{{value0}} downloading… {{value1}}%',
           { value0: status.version, value1: pct }
         ),
         ariaLabel: t(
@@ -73,7 +73,7 @@ export function UpdateStatusSegment(): React.JSX.Element | null {
         label: t('auto.components.status.bar.UpdateStatusSegment.57a29c3b0e', 'Update ready'),
         tooltip: t(
           'auto.components.status.bar.UpdateStatusSegment.9d13213a56',
-          'Orca v{{value0}} ready to install',
+          'Wakii v{{value0}} ready to install',
           { value0: readyVersion }
         ),
         ariaLabel: t(

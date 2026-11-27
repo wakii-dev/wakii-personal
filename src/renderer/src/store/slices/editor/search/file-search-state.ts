@@ -11,7 +11,12 @@ const DEFAULT_FILE_SEARCH_STATE = {
   resultOwner: null,
   loading: false,
   error: null,
-  collapsedFiles: new Set<string>()
+  collapsedFiles: new Set<string>(),
+  replaceQuery: '',
+  replaceVisible: false,
+  replaceAllInProgress: false,
+  cancelRequested: false,
+  lastReplaceOp: null
 } satisfies Omit<FileSearchWorktreeState, 'seedRequestId' | 'focusRequestId'>
 
 export function defaultFileSearchState(): FileSearchWorktreeState {

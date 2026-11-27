@@ -41,18 +41,18 @@ export class StructuredAgentSessionSinkQueue {
     source: Parameters<StructuredAgentSessionSinkSnapshots['bindLiveText']>[0]
   ): (() => void) => this.snapshots.bindLiveText(source)
 
-  liveText = (readers?: events.LiveTextReaders): readonly AgentJournalRenderItem[] => {
+  liveText = (): readonly AgentJournalRenderItem[] => {
     const target = this.target
     return !target || this.closed || this.failure !== null || this.snapshots.held
       ? []
-      : this.snapshots.readLiveText(target.journal.cursor().epoch, readers)
+      : this.snapshots.readLiveText(target.journal.cursor().epoch)
   }
 
   flushLiveText = (): void => this.snapshots.flushLiveText()
 
   publishLiveText = createLiveTextPublication(
     (operation) => this.submit(operation),
-    () => this.target,
+    (bound) => this.target === bound,
     this.liveText
   )
 

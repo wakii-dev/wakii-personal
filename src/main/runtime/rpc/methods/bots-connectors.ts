@@ -6,8 +6,9 @@ import {
 } from '../../../../shared/bots/bot-connectors-view'
 import { BotConnectors } from '../../../../shared/rpc-contract/bots-look-around-params'
 import { readGhSignIn } from '../../../bots/bot-local-sign-ins'
+import { getStatus } from '../../../gitlab/accounts/gitlab-account-client'
+import { getStatus as getJiraStatus } from '../../../jira/client'
 import { getGoogleConnect } from '../../../google/google-connect'
-import { readGoogleDefaultAccount } from '../../../google/google-credential-store'
 import { botOfSession } from '../../../bots/bot-session-tabs'
 import { defineMethod, InvalidArgumentError } from '../core'
 import { CONNECTOR_ACT_METHOD } from './connector-act'
@@ -41,14 +42,16 @@ export const BOT_CONNECTORS_METHOD = defineMethod({
     // The cloud's own words when it can't answer: signed out, not connected yet, or an older cloud.
     const act = (verb: 'capabilities' | 'places') =>
       CONNECTOR_ACT_METHOD.handler({ sessionId: callerSessionId, verb, args: {} }, context)
-    const [gh, capabilities, places] = await Promise.all([
+    const [gh, gitlab, capabilities, places] = await Promise.all([
       readGhSignIn(),
+      Promise.resolve(getStatus().accounts),
       act('capabilities').catch(() => null),
       act('places').catch((error: unknown) => (error instanceof Error ? error : null))
     ])
     const sources = capabilities?.ok
       ? CapabilitiesResult.safeParse(capabilities.result).data?.sources
       : undefined
+    const approveUrl = sources?.find((source) => source.source === 'slack')?.approveUrl
     const listed =
       places && !(places instanceof Error) && places.ok
         ? PlacesResult.safeParse(places.result).data
@@ -70,12 +73,13 @@ export const BOT_CONNECTORS_METHOD = defineMethod({
         bot,
         {
           gh,
-          linear: (await runtime.linearStatus()).connected,
-          google: (await getGoogleConnect()?.accounts()) ?? [],
-          googleApp: Boolean(await getGoogleConnect()?.client()),
-          googleDefault: getGoogleConnect() ? await readGoogleDefaultAccount() : { email: null }
+          linear: runtime.linearStatus().connected,
+          gitlab,
+          jira: getJiraStatus().connected,
+          google: getGoogleConnect()?.accounts() ?? [],
+          googleApp: Boolean(getGoogleConnect()?.client())
         },
-        sources
+        approveUrl
       ),
       ...workspaces
     }

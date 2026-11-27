@@ -1,4 +1,4 @@
-import type { SleepingMailUiApi } from './ui-sleeping-mail-api'
+import type { WakiiFileOpenPayload } from '../../../shared/wakii-file-open-payload'
 import type {
   RuntimeEditorTabReveal,
   RuntimeFileOpenPosition
@@ -56,7 +56,6 @@ import type {
   SleepingAgentLaunchConfig
 } from '../../../shared/agent-session/lifecycle/agent-session-resume'
 import type { TerminalPaneSplitSource } from '../../../shared/feature-education/feature-education-telemetry'
-import type { RendererTerminalSplitRequest } from '../../../shared/workspace-layout/terminal-topology/renderer-terminal-split-request'
 import type { RuntimeMobileSessionTabMove } from '../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type {
   RuntimeTerminalCreateRequestPayload,
@@ -106,13 +105,16 @@ export type UiCommandEventApi = {
   /** OS "Open With" Markdown/CSV/TSV documents; the local IPC name is retained. */
   onOpenMarkdownFiles: (callback: (documents: MarkdownDocument[]) => void) => () => void
   consumePendingMarkdownFileOpens: () => Promise<MarkdownDocument[]>
+  /** OS-opened .wakii files pushed while a renderer is already listening; decoded by main. */
+  onOpenWakiiFile: (callback: (payload: WakiiFileOpenPayload) => void) => () => void
+  /** Drains the .wakii opens queued before this renderer's listener attached. */
+  consumePendingWakiiFileOpens: () => Promise<WakiiFileOpenPayload[]>
   onOpenSetupGuide: (callback: () => void) => () => void
   onOpenFeatureTour: (callback: () => void) => () => void
   onOpenCrashReport: (callback: () => void) => () => void
   onToggleLeftSidebar: (callback: () => void) => () => void
   onToggleRightSidebar: (callback: () => void) => () => void
-  /** `openOnly` comes from the View menu item, which opens but never closes the palette. */
-  onToggleWorktreePalette: (callback: (options?: { openOnly?: boolean }) => void) => () => void
+  onToggleWorktreePalette: (callback: () => void) => () => void
   onToggleFloatingTerminal: (callback: () => void) => () => void
   onTerminalShortcutCaptured: (
     callback: (data: { actionId: KeybindingActionId }) => void
@@ -233,7 +235,19 @@ export type UiCommandEventApi = {
   replyTerminalPaneReveal: (reply: TerminalPaneRevealReply) => void
   onApplyAgentPaneActivity: (callback: (data: AgentPaneActivityRequest) => void) => () => void
   replyAgentPaneActivity: (reply: AgentPaneActivityReply) => void
-  onSplitTerminal: (callback: (data: RendererTerminalSplitRequest) => void) => () => void
+  onSplitTerminal: (
+    callback: (data: {
+      tabId: string
+      paneRuntimeId: number
+      direction: 'horizontal' | 'vertical'
+      command?: string
+      worktreeId?: string
+      sourceLeafId?: string
+      telemetrySource?: TerminalPaneSplitSource
+      newLeafId?: string
+      activate?: false
+    }) => void
+  ) => () => void
   onRenameTerminal: (
     callback: (data: { tabId: string; title: string | null; recordInteraction?: false }) => void
   ) => () => void
@@ -297,6 +311,7 @@ export type UiCommandEventApi = {
   onWorkspaceSleep: (callback: (notice: WorkspaceSleepNotice) => void) => () => void
   onProjectMovePause?: (callback: (request: ProjectMovePauseRequest) => void) => () => void
   respondProjectMovePause?: (response: ProjectMovePauseResponse) => void
+  onResumeSleepingAgents: (callback: (data: { worktreeId: string }) => void) => () => void
   onTerminalZoom: (callback: (direction: 'in' | 'out' | 'reset') => void) => () => void
   onSystemResumed: (callback: () => void) => () => void
-} & SleepingMailUiApi
+}

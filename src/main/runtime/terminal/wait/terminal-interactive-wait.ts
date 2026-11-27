@@ -2,6 +2,7 @@ import { heldLaunchConfig } from '../launch/launch-evidence'
 import type { TerminalIdentityReadContext } from '../query/terminal-identity-read-context'
 import { getRepoRoutingConnectionId } from '../../../../shared/execution-host/execution-host'
 import { OrcaRuntimeWithAdoptTerminalOrphansFromInventory } from '../adoption/adopt-terminal-orphans-from-inventory'
+import { getRuntimeDesktopSurface } from '../../construction/runtime-desktop-surface'
 import type {
   RuntimeTerminalAgentStatus,
   RuntimeTerminalInteractiveWait,
@@ -20,6 +21,7 @@ import { parsePaneKey } from '../../../../shared/workspace-layout/stable-pane-id
 import {
   activeSessionWorkspaceId,
   activeWorkspaceSelectorScopes,
+  firstActiveGraphTabWorktreeId,
   resolveRemoteWorkspaceContext,
   type ActiveWorkspaceContext,
   type PairedWorkspaceContextSource
@@ -154,7 +156,14 @@ export abstract class OrcaRuntimeWithGetTerminalInteractiveWait extends OrcaRunt
   async resolveActiveWorktreeContext(): Promise<ActiveWorkspaceContext | null> {
     const session = this.store?.getWorkspaceSession?.()
     const hostId = session?.activeWorkspaceExecutionHostId ?? undefined
-    const worktreeId = activeSessionWorkspaceId(session)
+    let worktreeId = activeSessionWorkspaceId(session)
+    if (!worktreeId && this.graphStatus === 'ready') {
+      // Only the focused desktop window's tabs may answer; guessing while unfocused misattributes plugins.
+      worktreeId =
+        getRuntimeDesktopSurface().isMainWindowFocused?.() === true
+          ? firstActiveGraphTabWorktreeId(this.tabs.values())
+          : null
+    }
     if (!worktreeId) {
       return null
     }

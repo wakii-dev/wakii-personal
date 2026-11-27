@@ -1,3 +1,5 @@
+import type { TeamChatApi } from './api/team-chat-api'
+import type { CompanyHrApi } from './api/company-hr-api'
 import type {
   ClaudeAccountsApi,
   CodexAccountsApi,
@@ -9,6 +11,7 @@ import type {
 } from './api/agent-accounts/agent-account-api'
 import type { HooksApi } from './api/agent-hooks/agent-hook-api'
 import type { SkillsApi } from './api/skills/agent-skill-api'
+import type { AgentsApi } from './api/agents/agents-api'
 import type { AgentAwakeApi, AgentStatusApi } from './api/agent-status/agent-status-api'
 import type {
   ClaudeUsageApi,
@@ -65,7 +68,6 @@ import type { ShellApi } from './api/terminal/shell-api'
 import type { BotChangesApi } from './api/bot-changes-api'
 import type { GoogleSetupApi } from './api/google-setup-api'
 import type { SlackHandOffApi } from './api/slack-hand-off-api'
-import type { AvatarGenerationApi } from '../shared/avatar-generation/avatar-generation-contract'
 import type { SpeechApi } from './api/speech/speech-api'
 import type { SshApi } from './api/ssh/ssh-api'
 import type { PlainSshTerminalApi } from './api/terminal/plain-ssh-terminal-bridge'
@@ -149,8 +151,8 @@ export type PreloadApi = {
   botChanges: BotChangesApi
   googleSetup: GoogleSetupApi
   slackHandOff: SlackHandOffApi
-  avatarGeneration: AvatarGenerationApi
   skills: SkillsApi
+  agents: AgentsApi
   pet: PetApi
   appIcon: AppIconApi
   browser: BrowserApi
@@ -203,6 +205,9 @@ export type PreloadApi = {
   plugins: PluginsApi
   agentStatus: AgentStatusApi
   mobile: MobileApi
+  teamChat: TeamChatApi
+  /** Company HR — roster nhân sự công ty + skill catalog (Manage Skill). */
+  companyHr: CompanyHrApi
   speech: SpeechApi
 }
 

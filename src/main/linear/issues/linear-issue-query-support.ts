@@ -88,6 +88,9 @@ export function mapRawIssueForWorkspace(
     priority: issue.priority,
     dueDate: issue.dueDate ?? null,
     updatedAt: issue.updatedAt,
+    subIssueCount: issue.children?.nodes?.length ?? 0,
+    completedSubIssueCount:
+      (issue.children?.nodes ?? []).filter((n) => n.state?.type === 'completed').length,
     workspaceId: entry.workspace.id,
     workspaceName: entry.workspace.organizationName
   }

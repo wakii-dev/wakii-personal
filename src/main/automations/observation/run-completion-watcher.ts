@@ -5,7 +5,6 @@ import {
   type AutomationRunOutputSnapshot
 } from '../../../shared/automations/history/automation-run'
 import type { AutomationRunFailureCodeFields } from '../../../shared/automations/history/automation-run-failure-copy'
-import { yieldToEventLoop } from '../../../shared/concurrency/event-loop-yield'
 import { RetainedRunReconciler } from './retained-run-reconciliation'
 
 export type AutomationRunCompletionObservation = {
@@ -25,18 +24,18 @@ export type AutomationRunTerminalObserver = {
 
 export function describeStrandedAutomationRun(run: AutomationRun): string {
   if (run.status === 'pending') {
-    return 'Orca stopped before this run could launch.'
+    return 'Wakii stopped before this run could launch.'
   }
   if (run.status === 'dispatching') {
-    return 'Orca stopped before this run reported that its agent started.'
+    return 'Wakii stopped before this run reported that its agent started.'
   }
-  return 'Orca lost the terminal for this run before it reported completion.'
+  return 'Wakii lost the terminal for this run before it reported completion.'
 }
 
 // Log transport tokens while keeping run history readable.
 function describeObservationError(error: unknown): string {
   console.error('[automations] run completion observation failed:', error)
-  return 'Orca stopped watching this run before it reported completion.'
+  return 'Wakii stopped watching this run before it reported completion.'
 }
 
 export class AutomationRunCompletionWatcher {
@@ -44,7 +43,6 @@ export class AutomationRunCompletionWatcher {
   private readonly readRun: (automationId: string, runId: string) => AutomationRun | null
   private readonly markDispatchResult: (result: AutomationDispatchResult) => Promise<unknown>
   private readonly watching = new Map<string, AbortController>()
-  private readonly isHostQuitting: () => boolean
   private readonly reconciler: RetainedRunReconciler
   private disposed = false
 
@@ -52,13 +50,10 @@ export class AutomationRunCompletionWatcher {
     observer: AutomationRunTerminalObserver
     readRun: (automationId: string, runId: string) => AutomationRun | null
     markDispatchResult: (result: AutomationDispatchResult) => Promise<unknown>
-    /** True once a quit or update restart is under way, before will-quit disposes us. */
-    isHostQuitting?: () => boolean
   }) {
     this.observer = opts.observer
     this.readRun = opts.readRun
     this.markDispatchResult = opts.markDispatchResult
-    this.isHostQuitting = opts.isHostQuitting ?? (() => false)
     this.reconciler = new RetainedRunReconciler({
       attach: (run) => this.attachRetainedRun(run),
       stillRetained: (run) => {
@@ -126,9 +121,7 @@ export class AutomationRunCompletionWatcher {
         run
       })
     } catch (error) {
-      // Electron emits the last window's 'closed', then window-all-closed -> before-quit in the same task; yield so that quit lands, then leave the run to startup.
-      await yieldToEventLoop()
-      if (controller.signal.aborted || this.isHostQuitting()) {
+      if (controller.signal.aborted) {
         return
       }
       observation = { status: 'dispatch_failed', error: describeObservationError(error) }
@@ -153,7 +146,12 @@ export class AutomationRunCompletionWatcher {
       }
     }
     this.reconciler.reconcile(
-      runs.filter((run) => run.status === 'dispatched' || run.status === 'dispatching')
+      runs.filter(
+        (run) =>
+          // A bot run's session, not a terminal, says when it ends.
+          (run.status === 'dispatched' && run.sessionKind !== 'chat') ||
+          run.status === 'dispatching'
+      )
     )
   }
 

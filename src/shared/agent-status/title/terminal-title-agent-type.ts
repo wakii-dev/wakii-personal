@@ -12,6 +12,7 @@ import { isCursorAgentTitle } from './agent-title-core'
 import { isDshTerminalTitle } from './providers/dsh-terminal-title'
 import { isDeepSeekBuildTerminalTitle } from './providers/dsb-terminal-title'
 
+export { isGeminiTerminalTitle } from './agent-title-core'
 import { isOpenCodeNativeTitle } from './providers/opencode-terminal-title'
 import {
   getPiCompatibleSyntheticAgentLabel,

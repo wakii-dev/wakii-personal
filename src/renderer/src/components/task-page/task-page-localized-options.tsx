@@ -43,7 +43,7 @@ export type JiraPreset = { id: JiraPresetId; label: string }
 
 export type GitHubModeButton = { id: GitHubTaskKind | 'project'; label: string }
 
-export type LinearMode = 'issues' | 'projects' | 'views' | 'in-orca'
+export type LinearMode = 'issues' | 'projects' | 'views' | 'stories' | 'in-orca'
 
 export function LinearIcon({ className }: { className?: string }): React.JSX.Element {
   return (

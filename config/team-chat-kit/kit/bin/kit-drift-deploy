@@ -1,0 +1,25 @@
+#!/usr/bin/env node
+// kit-drift-deploy — SessionStart drift guard (hook-session-start wrapper gọi,
+// stdout nuốt bởi wrapper; stderr lộ 1 dòng cảnh báo khi deploy lỗi — fail-loud).
+// Bản CÀI nằm ở ~/.claude/bin — lib/ không được deploy → nạp logic qua sidecar
+// srcKitRoot (bin/.kit-provides.json, installKit ghi mỗi activate). Thiếu dữ
+// kiện → exit 0 im lặng; KHÔNG BAO GIỜ exit != 0 (không phá session start).
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { homedir } from 'node:os'
+import { pathToFileURL } from 'node:url'
+
+const claude = process.env.WAKII_CLAUDE_HOME || join(homedir(), '.claude')
+let srcKitRoot = ''
+try {
+  const sc = JSON.parse(readFileSync(join(claude, 'bin', '.kit-provides.json'), 'utf8'))
+  srcKitRoot = typeof sc?.srcKitRoot === 'string' ? sc.srcKitRoot : ''
+} catch { /* skip im — máy chưa cài kit */ }
+if (!srcKitRoot) process.exit(0)
+try {
+  const { runKitDriftDeploy } = await import(pathToFileURL(join(srcKitRoot, '..', 'lib', 'kit-drift.mjs')).href)
+  await runKitDriftDeploy({ warn: (m) => console.error(m) })
+} catch (e) {
+  console.error(`kit-drift: guard skip — không nạp được kit-drift từ ${srcKitRoot}: ${e && e.message}`)
+}
+process.exit(0)

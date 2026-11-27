@@ -35,6 +35,9 @@ function editorTabViewOf(file: OpenFile): EditorTabView | null {
       return { mode: 'git-graph' }
     case 'check-details':
       return { mode: 'check-details', ...pickStoredFields(file, ['checkRunDetails']) }
+    // Wakii viewer tabs carry no editor view; the payload map rebuilds them.
+    case 'wakii-viewer':
+      return null
   }
 }
 

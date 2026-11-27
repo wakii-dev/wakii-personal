@@ -20,6 +20,7 @@ export function createOpenFileState(
   | 'activeTabTypeByWorktree'
   | 'activeTabType'
   | 'recentlyClosedEditorTabsByWorktree'
+  | 'wakiiViewerFiles'
   | 'setActiveTabType'
 > {
   return {
@@ -34,6 +35,7 @@ export function createOpenFileState(
     activeTabTypeByWorktree: {},
     activeTabType: 'terminal',
     recentlyClosedEditorTabsByWorktree: {},
+    wakiiViewerFiles: {},
     // Require explicit worktree so background/floating actions cannot retype main-window selection.
     setActiveTabType: (type, worktreeId) =>
       set((s) => {

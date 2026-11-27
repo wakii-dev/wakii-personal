@@ -12,13 +12,15 @@ import { useBotLinear } from '@/lib/bot-linear-state'
 import { botLinearWorkspaces, botSlackApps, type Bot } from '../../../../shared/bot-types'
 import { DiscordIcon } from '../icons/DiscordIcon'
 import { GitHubIcon } from '../icons/GitHubIcon'
+import { GitLabIcon } from '../icons/GitLabIcon'
 import { GoogleIcon } from '../icons/GoogleIcon'
 import { LinearIcon } from '../icons/LinearIcon'
 import { SlackIcon } from '../icons/SlackIcon'
 import { useWebhooksConnector } from './webhooks/use-webhooks-connector'
+import { JiraIcon } from '../icons/JiraIcon'
 
 export type BotConnector = {
-  id: 'slack' | 'discord' | 'google' | 'linear' | 'github' | 'webhooks'
+  id: 'slack' | 'discord' | 'google' | 'linear' | 'jira' | 'github' | 'gitlab' | 'webhooks'
   label: string
   Icon: ComponentType<{ className?: string }>
   /** False shows the connector as "Coming soon"; see useBotConnectorAvailable for Linear and GitHub. */
@@ -33,7 +35,9 @@ export const BOT_CONNECTORS: readonly BotConnector[] = [
   { id: 'discord', label: 'Discord', Icon: DiscordIcon, available: false, add: 'link' },
   { id: 'google', label: 'Google', Icon: GoogleIcon, available: true, add: 'link' },
   { id: 'linear', label: 'Linear', Icon: LinearIcon, available: true, add: 'link' },
+  { id: 'jira', label: 'Jira', Icon: JiraIcon, available: true, add: 'link' },
   { id: 'github', label: 'GitHub', Icon: GitHubIcon, available: true, add: 'link' },
+  { id: 'gitlab', label: 'GitLab', Icon: GitLabIcon, available: true, add: 'link' },
   {
     id: 'webhooks',
     get label() {
@@ -66,7 +70,9 @@ export function connectorAdded(bot: Bot, id: BotConnector['id']): boolean {
   return (
     (id === 'slack' && botSlackApps(bot).length > 0) ||
     (id === 'linear' && botLinearWorkspaces(bot).length > 0) ||
+    (id === 'jira' && bot.jira != null) ||
     (id === 'github' && bot.github !== null) ||
+    (id === 'gitlab' && bot.gitlab != null) ||
     (id === 'google' && bot.google === true)
   )
 }
@@ -101,9 +107,15 @@ function cloudHasIt(status: 'loading' | 'off' | 'ready' | 'failed'): boolean {
 }
 
 /** The action that adds access to a connected account connector, on its chat card and its row: GitHub's
- *  install page adds repositories or organizations, Slack and Linear another workspace. */
-export function connectorAddAccessLabel(id: 'slack' | 'linear' | 'github'): string {
+ *  install page adds repositories or organizations, Slack and Linear another workspace, Jira another site, GitLab another server. */
+export function connectorAddAccessLabel(
+  id: 'slack' | 'linear' | 'github' | 'jira' | 'gitlab'
+): string {
   return id === 'github'
     ? translate('bots.connectors.addGitHubAccess', 'Add repositories or organizations')
-    : translate('bots.connectors.addAnotherWorkspace', 'Add another workspace')
+    : id === 'jira'
+      ? translate('bots.connectors.addAnotherJiraSite', 'Add another site')
+      : id === 'gitlab'
+        ? translate('bots.connectors.addAnotherServer', 'Add another server')
+        : translate('bots.connectors.addAnotherWorkspace', 'Add another workspace')
 }

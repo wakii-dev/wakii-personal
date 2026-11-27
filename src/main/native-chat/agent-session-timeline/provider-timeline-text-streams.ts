@@ -56,7 +56,7 @@ export class ProviderTimelineTextStreams {
       emit: (id, text) => this.flushOnWindow(id, text)
     })
     this.releaseLiveText = deps.sink.bindLiveText?.({
-      read: (epoch, readers) => this.liveText(epoch, readers?.takes),
+      read: (epoch) => this.liveText(epoch),
       flush: () => this.flush()
     })
   }
@@ -260,9 +260,9 @@ export class ProviderTimelineTextStreams {
     return admission?.accepted !== false || admission.reason !== 'backpressure'
   }
 
-  private liveText(epoch: string, takes?: (itemId: string) => boolean): AgentJournalRenderItem[] {
+  private liveText(epoch: string): AgentJournalRenderItem[] {
     return [...this.byId.values()].flatMap((stream) =>
-      providerTimelineLiveText(stream, epoch, () => this.coalescer.snapshot(stream.id), takes)
+      providerTimelineLiveText(stream, epoch, this.coalescer.snapshot(stream.id))
     )
   }
 

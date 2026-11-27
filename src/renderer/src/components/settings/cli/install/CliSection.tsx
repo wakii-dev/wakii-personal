@@ -22,7 +22,6 @@ import {
 } from '../../../../lib/skills/runtime/skill-runtime-command'
 import { WslCliRegistration } from './WslCliRegistration'
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
-import { GENERAL_SETTING_ANCHORS } from '../../general/general-setting-anchors'
 import { useCliRegistrationActions } from './use-cli-registration-actions'
 import { useLocalCliSkillFreshnessName } from '../../../../hooks/skills/freshness/use-local-cli-skill-freshness-name'
 import { translate } from '@/i18n/i18n'
@@ -145,6 +144,7 @@ export function CliSection({
   const canRevealCommandPath =
     status?.commandPath != null && ['installed', 'stale', 'conflict'].includes(status.state)
 
+  const agentSkillsLabel = t('auto.components.settings.CliSection.04873eea3e', 'Agent skills')
   const shellCommandLabel = t(
     'settings.general.cli.otherTerminals',
     '{{command}} in other terminals',
@@ -161,7 +161,13 @@ export function CliSection({
 
   return (
     <div data-settings-section="cli">
-      <SettingsGroup title={t('settings.general.cli.title', 'Command line')}>
+      <SettingsGroup
+        title={t('auto.components.settings.CliSection.c5c0f2641d', 'Wakii CLI')}
+        description={t(
+          'auto.components.settings.CliSection.outsideWakiiDescription',
+          'Wakii terminals already have `wakii`. Turn this on to use `wakii` from other terminals outside Wakii.'
+        )}
+      >
         <div data-settings-row="" className="space-y-3 py-3">
           <div className="flex items-center justify-between gap-4">
             <div className="space-y-0.5">
@@ -295,13 +301,24 @@ export function CliSection({
         </div>
 
         {!isBrowserManaged ? (
-          <div id={GENERAL_SETTING_ANCHORS.cliSkill}>
+          <div data-settings-row="" className="py-3">
+            <div className="space-y-0.5">
+              <Label>{agentSkillsLabel}</Label>
+              <p className="text-xs text-muted-foreground">
+                {t(
+                  'auto.components.settings.CliSection.36a6f919ba',
+                  'Give agents Wakii-aware workspace, terminal, and progress workflows.'
+                )}
+              </p>
+            </div>
+
             <AgentSkillSetupPanel
-              variant="row"
-              title={t('settings.general.cli.skillTitle', 'Orca skill for agents')}
+              className="mt-3"
+              variant="inline"
+              title={t('auto.components.settings.CliSection.6053cf736c', 'CLI skill')}
               description={t(
                 'auto.components.settings.CliSection.e8012c03a1',
-                'Enables agents to use Orca workspace, terminal, and progress commands.'
+                'Enables agents to use Wakii workspace, terminal, and progress commands.'
               )}
               skillNames={[ORCA_CLI_SKILL_NAME]}
               target={skillRuntime.bundledSkillTarget}

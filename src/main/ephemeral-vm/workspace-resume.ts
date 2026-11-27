@@ -114,7 +114,7 @@ export async function resumeEphemeralVmWorkspace(
     // A pairing failure leaves the VM running: retrying the recipe's resume on it would fail.
     const pairingCode = getEphemeralVmRecipeResultPairingCode(result.runtime.recipeResult)
     if (!pairingCode) {
-      throw new Error('Resume result did not include an Orca Server pairing code.')
+      throw new Error('Resume result did not include an Wakii Server pairing code.')
     }
     const { environment } = await applyResumedRuntimePairing({
       userDataPath,

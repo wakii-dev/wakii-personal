@@ -197,7 +197,7 @@ export function getWorktreeStatusLabel(status: WorktreeStatus): string {
  * Map args are narrowed to this worktree. `hasPermission`/`hasLiveWorking`/
  * `hasLiveDone` are fresh hook entries ({blocked,waiting} / {working} / {done});
  */
-type ResolveWorktreeStatusArgs = {
+export function resolveWorktreeStatus(args: {
   tabs: readonly Pick<TerminalTab, 'id' | 'title' | 'launchAgent'>[]
   browserTabs: readonly { id: string }[]
   hasStructuredChat?: boolean
@@ -214,13 +214,7 @@ type ResolveWorktreeStatusArgs = {
   hasInterrupted?: boolean
   hasUnconfirmed?: boolean
   hasLiveDone: boolean
-}
-
-export function resolveWorktreeStatusParts(args: ResolveWorktreeStatusArgs): {
-  /** What the terminal titles alone say, before explicit agent rows rank over it. */
-  heuristic: WorktreeStatus
-  status: WorktreeStatus
-} {
+}): WorktreeStatus {
   const heuristic = getWorktreeStatus(
     args.tabs,
     args.browserTabs,
@@ -234,9 +228,5 @@ export function resolveWorktreeStatusParts(args: ResolveWorktreeStatusArgs): {
       terminalLayoutRootsByTabId: args.terminalLayoutRootsByTabId
     }
   )
-  return { heuristic, status: rankWorktreeStatus(heuristic, args) }
-}
-
-export function resolveWorktreeStatus(args: ResolveWorktreeStatusArgs): WorktreeStatus {
-  return resolveWorktreeStatusParts(args).status
+  return rankWorktreeStatus(heuristic, args)
 }

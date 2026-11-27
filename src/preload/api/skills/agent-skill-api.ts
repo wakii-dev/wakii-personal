@@ -3,6 +3,16 @@ import type {
   SkillDiscoveryTarget
 } from '../../../shared/skills/discovery/skills'
 import type {
+  SkillCreateInput,
+  SkillCreateResult,
+  SkillDeleteHomeResult,
+  SkillPlacementsUpdateResult,
+  SkillProviderStatusResult,
+  SkillReadResult,
+  SkillSyncResult,
+  SkillUpdateResult
+} from '../../../shared/skills/create/skill-create-contract'
+import type {
   SkillCloudOperation,
   SkillCloudOwnedShare,
   SkillCloudPackageDetails
@@ -45,6 +55,14 @@ import type {
 
 export type SkillsApi = {
   discover: (target?: SkillDiscoveryTarget) => Promise<SkillDiscoveryResult>
+  /** Create Skill trong UI Skills: canonical root + placement mọi provider detected. */
+  createHomeSkill: (input: SkillCreateInput) => Promise<SkillCreateResult>
+  homeProviderStatus: () => Promise<SkillProviderStatusResult>
+  readHomeSkill: (input: { name: string }) => Promise<SkillReadResult>
+  syncHomeSkill: (input: { name: string }) => Promise<SkillSyncResult>
+  updateHomeSkill: (input: SkillCreateInput) => Promise<SkillUpdateResult>
+  deleteHomeSkill: (input: { name: string }) => Promise<SkillDeleteHomeResult>
+  updateHomeSkillPlacements: () => Promise<SkillPlacementsUpdateResult>
   /** This machine's plan for Orca's installed skills; paired hosts plan over RPC. */
   bundledPlan: (request?: LocalBundledSkillPlanRequest) => Promise<BundledSkillPlan>
   bundledExecute: (request: LocalBundledSkillExecuteRequest) => Promise<BundledSkillInstallResult>

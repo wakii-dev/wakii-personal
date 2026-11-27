@@ -1,0 +1,1026 @@
+#!/bin/bash
+# team-chat — CLI vào bus chat team (team-chat.db, SQLite) cho Captain/workers.
+# DB-only (CEO 10/11): MỌI đọc/ghi qua SQLite — hết JSONL/JSON. DB path chuẩn
+# dưới, override qua ORCA_APP_DATA (app/daemon set khi spawn bins).
+#
+# Usage:
+#   team-chat send "<text>" [--from <tên>] [--role captain|worker|owner|system] [--channel <kênh>]
+#   team-chat read  [--last N] [--channel <kênh>]     # in N tin mới nhất (default 20)
+#   team-chat tail  [-f] [--channel <kênh>]           # tin mới nhất; -f = theo dõi live
+#   team-chat open-items [--channel <kênh>]             # open items theo thứ tự xử lý, mỗi item có "next:"
+#   team-chat path                                      # in đường dẫn DB
+set -u
+CMD="${1:-read}"; [ $# -gt 0 ] && shift
+
+# Đường dẫn team-chat.db — resolve 1 lần qua python (đúng path cả Windows MSYS).
+DB=$(python3 - <<'PY'
+import os, sys
+env = os.environ.get("ORCA_APP_DATA") or os.environ.get("ORCA_USER_DATA_PATH")  # dev: daemon inject ORCA_USER_DATA_PATH vào pane shell, không có ORCA_APP_DATA
+home = os.path.expanduser("~")
+if env: p = os.path.join(env, "team-chat", "team-chat.db")
+elif sys.platform == "darwin": p = os.path.join(home, "Library", "Application Support", "orca", "team-chat", "team-chat.db")
+elif sys.platform == "win32":
+    base = os.environ.get("APPDATA") or os.path.join(home, "AppData", "Roaming")
+    p = os.path.join(base, "orca", "team-chat", "team-chat.db")
+else:
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
+    p = os.path.join(base, "orca", "team-chat", "team-chat.db")
+print(p)
+PY
+)
+[ -n "$DB" ] || DB="$HOME/.local/share/orca/team-chat/team-chat.db"
+
+# HOI-72: room id chuẩn không '#' — caller truyền --channel '#orca' tạo room ma
+# '#orca' tách room thật 'orca' (DONE rơi nhầm room ×3 ngày 22-23/11). Bóc '#'
+# ĐẦU id ở mọi chỗ bắt --channel dưới đây; id giữa chừng ('a#b') giữ nguyên.
+norm_room() { printf '%s' "${1:-}" | sed -E 's/^#+//'; }
+
+# Tên đã đăng ký của pane này (P0-2); rỗng = pane chưa đăng ký (terminal tự do).
+# HOI-58 follow-up — resolve registration theo PANE (không theo "name mới nhất"):
+# 2 captain 2 room → fence phải dùng room của PANE env, không room pane khác.
+# Nguồn pane: ORCA_TERMINAL_HANDLE (term_ handle, khớp trực tiếp workers.pane)
+# hoặc ORCA_AGENT_PANE (tab:leaf → leaf/handle qua orca terminal list như cũ).
+# In 2 dòng: name · room (room có thể rỗng khi pane chưa đăng ký).
+REGISTERED_ENTRY() {
+  python3 - "$DB" "${ORCA_TERMINAL_HANDLE:-}" "${ORCA_AGENT_PANE:-}" "${ORCA_BIN:-orca}" <<'PY' 2>/dev/null
+import json, sqlite3, subprocess, sys
+db_path, term_handle, agent_pane, orca_bin = sys.argv[1:5]
+try: db = sqlite3.connect(db_path, timeout=5)
+except Exception: raise SystemExit
+def entry(p):
+    row = db.execute("SELECT name, room FROM workers WHERE pane = ?", (p,)).fetchone()
+    return (row[0], row[1] or "") if row else (None, "")
+def resolve(p):
+    # chuỗi candidate: giá trị env → leaf (nếu tab:leaf) → handle từ terminal
+    # list — handle env không khớp row nào KHÔNG chặn nguồn kế (2 env có thể
+    # lệch namespace: term_ handle vs tab:leaf).
+    cands = [p]
+    if ':' in p:
+        cands.append(p.split(':', 1)[1])
+    try:
+        out = subprocess.run([orca_bin, 'terminal', 'list', '--json'],
+                             capture_output=True, text=True, timeout=15).stdout
+        for t in json.loads(out).get('result', {}).get('terminals', []):
+            if t.get('tabId') == p.split(':', 1)[0] and t.get('leafId') == p.split(':', 1)[1]:
+                cands.append(t.get('handle', '')); break
+    except Exception: pass
+    for c in cands:
+        if not c: continue
+        n, r = entry(c)
+        if n is not None: return n, r
+    return None, ""
+pane = term_handle or agent_pane
+name, room = "", ""
+if pane:
+    name, room = resolve(pane)
+print(name or "")
+print(room or "")
+PY
+}
+REGISTERED_NAME() { REGISTERED_ENTRY | sed -n '1p'; }
+
+# HOI-78 — room mặc định theo seat/registration, KHÔNG đoán theo thời gian:
+#   1) pane này đăng ký room nào (seat map — nguồn đúng nhất)
+#   2) room của tin cuối cùng caller `from` đã gửi (caller hay nói room đó)
+#   3) room open mới nhất không room ma '#' — hành vi cũ, chỉ khi cả 2 miss
+# (Sự cố 22/11: DONE rơi 'wakii-site' vì default-picker chọn room open mới nhất;
+# với room ma '#orca' là room mới nhất thì DONE rơi nhầm room ×3.)
+default_room() { # [from]
+  local from="${1:-}" pr="" lr=""
+  if [ -n "${ORCA_TERMINAL_HANDLE:-}${ORCA_AGENT_PANE:-}" ]; then
+    pr=$(REGISTERED_ENTRY | sed -n '2p')
+    [ -n "$pr" ] && { printf '%s' "$pr"; return; }
+  fi
+  if [ -n "$from" ]; then
+    lr=$(python3 - "$DB" "$from" <<'PY'
+import sqlite3, sys
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    row = db.execute("SELECT room FROM messages WHERE sender = ? AND room <> '' ORDER BY ts DESC, id DESC LIMIT 1", (sys.argv[2],)).fetchone()
+    print(row[0] if row else "")
+except Exception: print("")
+PY
+)
+    [ -n "$lr" ] && { printf '%s' "$lr"; return; }
+  fi
+  python3 - "$DB" <<'PY'
+import sqlite3, sys
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    opens = db.execute("SELECT id FROM rooms WHERE status = 'open' AND id NOT LIKE '#%' ORDER BY created_at DESC LIMIT 1").fetchall()
+    print(opens[0][0] if opens else "general")
+except Exception: print("general")
+PY
+}
+
+# Ghi metadata room (settings ⋮) cho bằng chứng design/mindmap — best-effort,
+# room không có trong DB thì bỏ qua, không block tin nhắn. Field sống trong
+# rooms.meta JSON (loadRoomsDb merge lại thành entry đầy đủ).
+meta_note() { # field value [--channel c ...passthrough]
+  FIELD_="$1" VALUE_="$2"; shift 2; CHANNEL_=""
+  while [ $# -gt 0 ]; do case "$1" in
+    --channel) CHANNEL_=$(norm_room "$2"); break ;; *) shift ;;
+  esac; done
+  python3 - "$DB" "$FIELD_" "$VALUE_" "$CHANNEL_" <<'PY' 2>/dev/null || true
+import json, sqlite3, sys
+db_path, field, value, channel = sys.argv[1:5]
+try: db = sqlite3.connect(db_path, timeout=5)
+except Exception: sys.exit(0)
+if not channel:
+    opens = db.execute("SELECT id FROM rooms WHERE status = 'open' AND id NOT LIKE '#%' ORDER BY created_at DESC LIMIT 1").fetchall()
+    channel = opens[0][0] if opens else ""
+try: meta = json.loads(db.execute("SELECT meta FROM rooms WHERE id = ?", (channel,)).fetchone()[0] or '{}')
+except Exception: sys.exit(0)
+meta[field] = value[:2000]
+db.execute("UPDATE rooms SET meta = ? WHERE id = ?", (json.dumps(meta, ensure_ascii=False), channel))
+db.commit()
+PY
+}
+
+send_msg() {
+  local text="$1" from="${TEAM_CHAT_FROM:-${ORCA_AGENT_NAME:-worker}}" from_set=0 role="" role_set=0 channel="__DEFAULT__"
+  while [ $# -gt 1 ]; do case "$1" in
+    --from) from="$2"; from_set=1; shift 2 ;;
+    --role) role="$2"; role_set=1; shift 2 ;;
+    --channel) channel=$(norm_room "$2"); shift 2 ;;
+    *) shift ;;
+  esac; done
+  # Mặc định (HOI-78): thiếu --channel → seat đăng ký → room cuối caller nói →
+  # room open mới nhất không ma. Hết đoán theo thời gian.
+  if [ "$channel" = "__DEFAULT__" ]; then
+    channel=$(default_room "$from")
+    [ -n "$channel" ] || channel="general"
+  fi
+  # P0-2 danh tính: pane đã đăng ký (team-orch worker-start) → tên bị khóa theo
+  # registration. Không --from → ép về tên thật; --from khác tên = từ chối.
+  if [ -n "${ORCA_AGENT_PANE:-}" ] && [ "${TEAM_CHAT_MACHINE:-0}" != "1" ]; then
+    REG_NAME=$(REGISTERED_NAME)
+    if [ -n "$REG_NAME" ]; then
+      if [ "$from_set" -eq 1 ] && [ "$from" != "$REG_NAME" ]; then
+        echo "TỪ CHỐI: pane này đăng ký là '$REG_NAME' — không gửi được với tên '$from'." >&2
+        exit 1
+      fi
+      from="$REG_NAME"
+    fi
+  fi
+  # Role mặc định suy từ tên Captain quen thuộc; --role tường minh luôn thắng.
+  if [ "$role_set" -eq 0 ]; then
+    case "$from" in
+      captain*|zcode*) role="captain" ;;
+      owner*|hoivu*) role="owner" ;;
+      *) role="worker" ;;
+    esac
+  fi
+  # Fence nhẹ (CEO 12/11 mục 8): pane đăng ký room khác room gửi → cảnh báo
+  # stderr, KHÔNG chặn (smith 2 tin rơi #dev-cli-test không ai hay).
+  # HOI-58 follow-up — room resolve theo PANE TRƯỚC (2 captain 2 room: fence cũ
+  # theo name 'ORDER BY hired_at DESC' trả room pane KHÁC → ⚠ oan, case thật
+  # 15-16/11). Pane env resolve ra room → dùng luôn; fallback theo name chỉ khi
+  # env không có / pane chưa khớp row nào (caller ngoài pane giữ hành vi cũ).
+  REG_ROOM=""
+  if [ -n "${ORCA_TERMINAL_HANDLE:-}${ORCA_AGENT_PANE:-}" ] && [ "${TEAM_CHAT_MACHINE:-0}" != "1" ]; then
+    REG_ROOM=$(REGISTERED_ENTRY | sed -n '2p')
+    if [ -z "$REG_ROOM" ]; then
+      REG_ROOM=$(python3 - "$DB" "$from" <<'PY' 2>/dev/null
+import sqlite3, sys
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    row = db.execute("SELECT room FROM workers WHERE name = ? AND ended_at IS NULL ORDER BY hired_at DESC LIMIT 1", (sys.argv[2],)).fetchone()
+    print(row[0] if row else "")
+except Exception: print("")
+PY
+)
+    fi
+    if [ -n "$REG_ROOM" ] && [ "$channel" != "$REG_ROOM" ]; then
+      echo "⚠ CẢNH BÁO fence room: pane này đăng ký room #$REG_ROOM nhưng đang gửi vào #$channel — tin có thể rơi lạc (chỉ cảnh báo, không chặn)." >&2
+    fi
+  fi
+  # DB-only (CEO 10/11): tin ghi thẳng SQLite — hết JSONL. DB hỏng = send fail-loud
+  # (không còn JSON để rơi về); schema do plugin init lúc start.
+  # kit-comm (22/11): sink duy nhất của tin room — 2 gate trước khi ghi messages:
+  #   (a) NO_REPLY / kết 'KHÔNG_TRẢ_LỜI' → events kind=no_reply, không vào feed;
+  #       marker phải ở CUỐI tin (suffix provenance '(từ …)' gắn sau vẫn khớp —
+  #       hotfix 18:28 vì tin relay thêm đuôi) — marker GIỮA nội dung (bàn bạc,
+  #       phân tích) KHÔNG ẩn tin (substring ăn oan tin forge + smith);
+  #   (b) dedupe tin kép bot: kv marker sender+sha1(text), cửa sổ ~2' — tin trùng
+  #       thứ 2 bị chặn (skip captain/owner — người thật có quyền nhắc lại).
+  SEND_RC=0
+  SEND_OUT=$(python3 - "$DB" "$from" "$role" "$channel" "$text" <<'PY'
+import hashlib, json, os, re, sys, time, sqlite3
+db_path, frm, role, channel, text = sys.argv[1:6]
+at = int(time.time() * 1000)
+db = sqlite3.connect(db_path, timeout=5)
+db.execute("PRAGMA busy_timeout=5000")
+db.execute("PRAGMA foreign_keys=ON")
+db.execute("INSERT OR IGNORE INTO rooms (id, status, created_at) VALUES (?, 'open', ?)", (channel[:32], at))
+if re.search(r'(?:^|\s)(NO_REPLY|KHÔNG_TRẢ_LỜI)(?:\s*\(từ [^)]*\))?\s*$', text):
+    eid = hashlib.sha1(f"no_reply|{channel}|{frm}|{text}".encode()).hexdigest()[:12]
+    payload = json.dumps({"v": 1, "id": eid, "at": at, "kind": "no_reply", "room": channel,
+                          "actor": frm, "data": {"text": text[:400]}}, ensure_ascii=False)
+    try:
+        db.execute("INSERT INTO events (kind, room, pane, payload, event_id, ts) VALUES (?, ?, NULL, ?, ?, ?)",
+                   ("no_reply", channel[:32], payload, eid, at))
+        db.commit()
+        print(f"→ #{channel} {frm}: (kết NO_REPLY — ghi events, không vào room feed)")
+    except sqlite3.IntegrityError:
+        db.rollback()
+        print(f"→ #{channel} {frm}: (kết NO_REPLY — event đã có [dedup])")
+    raise SystemExit(3)
+if role not in ("captain", "owner"):
+    window = int(os.environ.get("TEAM_CHAT_DEDUPE_WINDOW_MS") or 120000)  # ~2'
+    key = "dedupe.%s.%s" % (frm[:40], hashlib.sha1(text.encode()).hexdigest()[:16])
+    row = db.execute("SELECT updated_at FROM kv WHERE key = ?", (key,)).fetchone()
+    if row and at - row[0] < window:
+        db.rollback()
+        print(f"→ #{channel} {frm}: [dedupe] tin trùng trong {window // 1000}s — đã chặn/gộp")
+        raise SystemExit(3)
+    db.execute("INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (?, ?, ?)",
+               (key, json.dumps({"room": channel[:32]}), at))
+db.execute("INSERT INTO messages (room, sender, role, kind, payload, ts) VALUES (?, ?, ?, 'text', ?, ?)",
+           (channel[:32], frm[:40], role[:12], json.dumps({"text": text[:4000]}), at))
+db.commit()
+PY
+) || SEND_RC=$?
+  if [ "$SEND_RC" -eq 3 ]; then
+    # gate (a)/(b): python đã in ghi chú — in lại cho caller, coi như gửi xong.
+    printf '%s\n' "$SEND_OUT"
+    return 0
+  fi
+  if [ "$SEND_RC" -ne 0 ]; then
+    echo "team-chat: GHI DB THẤT BẠI (schema chưa init? plugin chưa start?) — tin KHÔNG được ghi." >&2
+    [ -n "$SEND_OUT" ] && printf '%s\n' "$SEND_OUT" >&2
+    return 1
+  fi
+  # Receipt đầy đủ (CEO 12/11 mục 3): cắt 60 ký tự làm receipt méo — DB vẫn nguyên 4000.
+  echo "→ #$channel $from: $text"
+}
+
+emit_event() {
+  # team-chat event <kind> --repo <id> [--repo-path p] [--run-id r] [--task-id t]
+  #   [--actor a] [--data '<json>'] — id = sha1(kind|sourceEntityId) (vòng 5: dedup
+  # qua unique index events.event_id thay rà file jsonl).
+  local kind="$1" repo="" repo_path="" run="" task="" actor="system" data="{}"
+  [ $# -gt 0 ] && shift
+  while [ $# -gt 0 ]; do case "$1" in
+    --repo) repo="$2"; shift 2 ;;
+    --repo-path) repo_path="$2"; shift 2 ;;
+    --run-id) run="$2"; shift 2 ;;
+    --task-id) task="$2"; shift 2 ;;
+    --actor) actor="$2"; shift 2 ;;
+    --data) data="$2"; shift 2 ;;
+    *) shift ;;
+  esac; done
+  [ -n "$repo" ] || { echo "team-chat event: --repo <repoId> bắt buộc (§1 spec)" >&2; exit 2; }
+  python3 - "$DB" "$kind" "$repo" "$repo_path" "$run" "$task" "$actor" "$data" <<'PY'
+import hashlib, json, sqlite3, sys, time
+db_path, kind, repo, repo_path, run, task, actor, data = sys.argv[1:9]
+try: d = json.loads(data)
+except Exception: d = {}
+at = int(time.time() * 1000)
+src = task or run or f"{kind}|{at}|{actor}"
+eid = hashlib.sha1(f"{kind}|{src}".encode()).hexdigest()[:12]
+payload = json.dumps({"v": 1, "id": eid, "at": at, "kind": kind, "repoId": repo,
+                      "repoPath": repo_path or None, "runId": run or None, "taskId": task or None,
+                      "actor": actor, "data": d},
+                     ensure_ascii=False)
+db = sqlite3.connect(db_path, timeout=5)
+db.execute("PRAGMA busy_timeout=5000")
+try:
+    db.execute("INSERT INTO events (kind, room, pane, payload, event_id, ts) VALUES (?, ?, NULL, ?, ?, ?)",
+               (kind, repo, payload, eid, at))
+    db.commit()
+    print(f"→ event {kind} {actor} ({eid})")
+except sqlite3.IntegrityError:
+    print(f"→ event {kind} {actor} ({eid}) [dedup — đã có]")
+PY
+}
+
+read_msgs() {
+  local n=20 channel=""
+  while [ $# -gt 0 ]; do case "$1" in
+    --last|-n) n="$2"; shift 2 ;;
+    --channel) channel=$(norm_room "$2"); shift 2 ;;
+    *) shift ;;
+  esac; done
+  python3 - "$DB" "$n" "$channel" <<'PY'
+import json, sqlite3, sys, datetime
+db_path, n, channel = sys.argv[1], int(sys.argv[2]), sys.argv[3]
+try:
+    db = sqlite3.connect(db_path, timeout=5)
+    db.execute("PRAGMA busy_timeout=5000")
+    if channel:
+        rows = db.execute("SELECT ts, sender, role, payload FROM messages WHERE room = ? ORDER BY ts DESC, id DESC LIMIT ?",
+                          (channel, n)).fetchall()
+    else:
+        rows = db.execute("SELECT ts, sender, role, payload FROM messages ORDER BY ts DESC, id DESC LIMIT ?",
+                          (n,)).fetchall()
+except sqlite3.Error:
+    rows = []  # DB chưa init — in rỗng (schema do plugin start tạo)
+for ts, sender, role, payload in reversed(rows):
+    t = datetime.datetime.fromtimestamp(ts / 1000).strftime("%H:%M")
+    text = ""
+    try: text = json.loads(payload).get("text", "")
+    except Exception: pass
+    print(f'{t} {sender:12.12} [{role:7.7}] {text}')
+PY
+}
+
+tail_msgs() {
+  if [ "${1:-}" = "-f" ]; then
+    python3 -u - "$DB" <<'PY'
+import json, sqlite3, sys, datetime, time
+db_path = sys.argv[1]
+db = None
+while db is None:  # DB chưa init — đợi plugin start (không còn JSONL để fallback)
+    try:
+        db = sqlite3.connect(db_path, timeout=5)
+        db.execute("PRAGMA busy_timeout=5000")
+        db.execute("SELECT COUNT(*) FROM messages").fetchone()
+    except Exception:
+        db = None
+        time.sleep(1)
+row = db.execute("SELECT id FROM messages ORDER BY id DESC LIMIT 1").fetchone()
+last_id = row[0] if row else 0
+while True:
+    for mid, ts, sender, role, payload in db.execute(
+            "SELECT id, ts, sender, role, payload FROM messages WHERE id > ? ORDER BY id", (last_id,)):
+        last_id = mid
+        t = datetime.datetime.fromtimestamp(ts / 1000).strftime("%H:%M")
+        text = ""
+        try: text = json.loads(payload).get("text", "")
+        except Exception: pass
+        print(f'{t} {sender:12.12} [{role:7.7}] {text}', flush=True)
+    time.sleep(1)
+PY
+    exit 0
+  fi
+  read_msgs --last 5
+}
+
+# wait — poll DB chờ tin khớp (CEO 12/11 mục 3: thay watcher grep tay của
+# captain). Chỉ soi tin đến SAU lúc gọi (id > last_id lúc start) — không match
+# tin cũ. Khớp → in tin, exit 0; hết timeout → exit 1.
+wait_msgs() {
+  local pattern="" from="" timeout=60 channel=""
+  while [ $# -gt 0 ]; do case "$1" in
+    --pattern) pattern="$2"; shift 2 ;;
+    --from)    from="$2"; shift 2 ;;
+    --timeout) timeout="$2"; shift 2 ;;
+    --channel) channel=$(norm_room "$2"); shift 2 ;;
+    *) echo "usage: team-chat wait --from <tên> --pattern <regex> --timeout <giây> [--channel <room>]" >&2; exit 2 ;;
+  esac; done
+  [ -n "$pattern" ] || { echo "usage: team-chat wait --from <tên> --pattern <regex> --timeout <giây> [--channel <room>]" >&2; exit 2; }
+  python3 -u - "$DB" "$pattern" "$from" "$timeout" "$channel" <<'PY'
+import json, re, sqlite3, sys, time, datetime
+db_path, pattern, sender, timeout, channel = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4]), sys.argv[5]
+db = sqlite3.connect(db_path, timeout=5)
+db.execute("PRAGMA busy_timeout=5000")
+try:
+    row = db.execute("SELECT id FROM messages ORDER BY id DESC LIMIT 1").fetchone()
+except sqlite3.Error:
+    row = None  # DB chưa init — plugin chưa start, coi như chờ tin đầu tiên
+last_id = row[0] if row else 0
+rx = re.compile(pattern)
+deadline = time.monotonic() + timeout
+while True:
+    sql = "SELECT id, ts, sender, role, payload FROM messages WHERE id > ?" + (" AND room = ?" if channel else "")
+    params = (last_id, channel) if channel else (last_id,)
+    for mid, ts, snd, role, payload in db.execute(sql, params):
+        last_id = mid
+        if sender and snd != sender:
+            continue
+        try: text = json.loads(payload).get("text", "")
+        except Exception: text = ""
+        if rx.search(text):
+            t = datetime.datetime.fromtimestamp(ts / 1000).strftime("%H:%M")
+            print(f'{t} {snd:12.12} [{role:7.7}] {text}')
+            raise SystemExit(0)
+    if time.monotonic() >= deadline:
+        print(f'wait: hết timeout {timeout:g}s — không có tin khớp pattern={pattern!r}'
+              + (f' from={sender}' if sender else '') + (f' #{channel}' if channel else ''))
+        raise SystemExit(1)
+    time.sleep(1)
+PY
+}
+
+# open-items — wake pattern (FI-96, port từ mate): quét DB (messages + rooms +
+# workers + events), in open items theo THỨ TỰ XỬ LÝ, mỗi item 1 dòng "next:"
+# là lệnh cụ thể captain chạy. Thuần đọc, không ghi gì.
+# Thứ tự = mức chặn tiến độ: ①lost ②hỏi/blocked ③unack ④undone; cũ nhất trước.
+# ACK/DONE theo timestamp là xấp xỉ (bus chưa có ACK tường minh — spec FI-96).
+open_items() {
+  local channel=""
+  while [ $# -gt 0 ]; do case "$1" in
+    --channel) channel=$(norm_room "$2"); shift 2 ;;
+    *) shift ;;
+  esac; done
+  python3 - "$DB" "${ORCA_BIN:-orca}" "$channel" <<'PY'
+import json, sqlite3, subprocess, sys, datetime, time
+db_path, orca_bin, channel = sys.argv[1:4]
+
+def worker_entries(db):
+    out = {}
+    for w in db.execute("SELECT pane, name, room, worktree, task, run, dispatch, hired_at, meta FROM workers").fetchall():
+        pane, name, room, wt, task, run, disp, hired, meta = w
+        try: m = json.loads(meta or '{}')
+        except Exception: m = {}
+        out[pane] = {**m, "name": name, "room": room, "worktree": wt, "task": task,
+                     "run": run, "dispatch": disp, "at": hired}
+    return out
+
+try:
+    db = sqlite3.connect(db_path, timeout=5)
+    db.execute("PRAGMA busy_timeout=5000")
+    rooms = {r[0]: r[1] for r in db.execute("SELECT id, created_at FROM rooms WHERE status = 'open'")}
+    if not channel:
+        channel = max(rooms, key=lambda k: rooms.get(k, 0)) if rooms else "general"
+    msgs = []
+    rows = db.execute("SELECT ts, sender, role, payload FROM messages WHERE room = ? ORDER BY ts, id", (channel,)).fetchall()
+    for ts, sender, role, payload in rows:
+        try: text = json.loads(payload).get("text", "")
+        except Exception: text = ""
+        msgs.append({"at": ts, "from": sender, "role": role, "text": text})
+    events = []
+    for (payload,) in db.execute("SELECT payload FROM events").fetchall():
+        try: events.append(json.loads(payload))
+        except Exception: continue
+    reg = worker_entries(db)
+except sqlite3.Error:
+    print("(team-chat.db chưa init — plugin chưa start?)")
+    raise SystemExit
+msgs = sorted(msgs, key=lambda m: m.get("at", 0))
+done_task_ids = {ev.get("taskId") for ev in events
+                 if ev.get("kind") == "worker.done" and ev.get("taskId")}
+
+workers = sorted(((p, e) for p, e in reg.items() if isinstance(e, dict)),
+                 key=lambda kv: kv[1].get("at", 0))
+
+def hm(ms): return datetime.datetime.fromtimestamp((ms or 0) / 1000).strftime("%H:%M")
+
+items = []  # (cat, at, dòng in)
+lost_panes = set()
+def add(cat, at, line): items.append((cat, at, line))
+
+# ① LOST — registration có, pane chết (so terminal list như Supervisor Layer-1).
+# Fail-soft: không lấy được terminal list → bỏ qua loại lost (tránh false-positive respawn).
+panes = None
+for argv in ([orca_bin], ["bash", orca_bin]):  # Windows không exec shebang trực tiếp → fallback bash
+    try:
+        out = subprocess.run(argv + ["terminal", "list", "--json"], capture_output=True,
+                             text=True, encoding="utf-8", errors="replace", timeout=15).stdout
+        panes = {t.get("handle") for t in json.loads(out).get("result", {}).get("terminals", [])}
+        break
+    except Exception:
+        continue
+if panes is not None:
+    for pane, e in workers:
+        if not pane.startswith("term_") or not (e.get("room") in ("", None, channel)):
+            continue
+        if pane not in panes:
+            lost_panes.add(pane)
+            add(1, e.get("at", 0),
+                f"LOST worker '{e.get('name') or pane[:14]}' (pane chết, spawn {hm(e.get('at'))}, "
+                f"task {e.get('task') or '?'}) — next: verify worktree + respawn/adopt "
+                f"'{e.get('name') or pane[:14]}' theo skill crew-recovery")
+
+# ② HỎI/BLOCKED chip chưa trả lời (captain/owner chưa nhắn lại sau chip)
+for m in msgs:
+    txt = m.get("text", "")
+    kind = "HỎI" if txt.startswith("[HỎI]") else ("BLOCKED" if txt.startswith("BLOCKED") else "")
+    if not kind or m.get("role") == "owner":
+        continue  # chip của Wakii đi qua loại UNACK
+    if not any(x.get("at", 0) > m.get("at", 0) and x.get("role") in ("captain", "owner")
+               for x in msgs):
+        add(2, m.get("at", 0),
+            f"{kind} từ {m.get('from', '?')} lúc {hm(m.get('at'))}: {txt[:60]} "
+            f"— next: trả lời chip (quyết của Wakii hoặc ép hướng anti-grind)")
+
+# ③ UNACK — tin Wakii/owner chưa có tin captain/worker nào sau đó
+for m in msgs:
+    if m.get("role") != "owner":
+        continue
+    if not any(x.get("at", 0) > m.get("at", 0) and x.get("role") in ("captain", "worker")
+               for x in msgs):
+        add(3, m.get("at", 0),
+            f"UNACK tin Wakii {m.get('from', '?')} lúc {hm(m.get('at'))}: {m.get('text', '')[:60]} "
+            f"— next: ACK + nhận việc tin này")
+
+# ④ UNDONE — worker đăng ký chưa DONE (bus DONE từ tên worker sau spawn, hoặc event
+# worker.done). LOST đã subsume: pane chết đã flag ① thì không lặp lại ④.
+for pane, e in workers:
+    name = e.get("name") or ""
+    if (not name or name == "captain" or pane in lost_panes
+            or not pane.startswith("term_") or not (e.get("room") in ("", None, channel))):
+        continue
+    if any(m.get("from") == name and m.get("text", "").startswith("DONE")
+           and m.get("at", 0) >= e.get("at", 0) for m in msgs):
+        continue
+    if e.get("task") in done_task_ids:
+        continue
+    add(4, e.get("at", 0),
+        f"UNDONE worker '{name}' (spawn {hm(e.get('at'))}, task {e.get('task') or '?'}) "
+        f"— next: đang chạy thì heartbeat/đợi DONE; stall thì skill crew-recovery (state → peek)")
+
+items.sort(key=lambda t: (t[0], t[1]))
+if not items:
+    print(f"(room #{channel} sạch — không có open items)")
+else:
+    # Flag stale (CEO 12/11 mục 9): item treo >24h → [STALE >24h] đầu dòng —
+    # context pack không còn nhồi item chết mà không biết.
+    now_ms = int(time.time() * 1000)
+    for i, (_, at, line) in enumerate(items, 1):
+        stale = "[STALE >24h] " if now_ms - at > 24 * 3600 * 1000 else ""
+        print(f"{i} {stale}{line}")
+PY
+}
+
+case "$CMD" in
+  send)  [ $# -eq 0 ] && { echo "usage: team-chat send \"<text>\" [--from name] [--role r] [--channel c]" >&2; exit 2; }
+         send_msg "$@" ;;
+  demo)  # team-chat demo "<text>" [--channel c] → tin 🧪 DEMO FLOW: <text> (role worker,
+         # kind text) — payload chuẩn build qua kit/lib/demo-flow.mjs (CEO demo flow 15/11).
+         case "$1" in -*) echo "usage: team-chat demo \"<text>\" [--channel c] (text positional, không phải flag)" >&2; exit 2 ;; esac
+         [ $# -eq 0 ] && { echo "usage: team-chat demo \"<text>\" [--channel c]" >&2; exit 2; }
+         TEXT_D="$1"; shift; TPL_PASS=()
+         while [ $# -gt 0 ]; do case "$1" in
+           *) TPL_PASS+=("$1"); shift ;;
+         esac; done
+         KIT_LIB_DEMO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" 2>/dev/null && pwd)"
+         PAYLOAD_D=$(node "$KIT_LIB_DEMO/demo-flow.mjs" "$TEXT_D" "${TEAM_CHAT_FROM:-${ORCA_AGENT_NAME:-worker}}") || {
+           echo "demo: từ chối — text rỗng hoặc lib lỗi (chi tiết trên stderr)" >&2; exit 1; }
+         TEXT_D_FINAL=$(printf '%s' "$PAYLOAD_D" | python3 -c 'import json,sys; print(json.load(sys.stdin)["text"])') || {
+           echo "demo: payload lib không parse được" >&2; exit 1; }
+         send_msg "$TEXT_D_FINAL" --role worker ${TPL_PASS[@]+"${TPL_PASS[@]}"} ;;
+  # ── Template commands (§0.0 + G3.5): format bắt buộc — worker không thể viết sai ──
+  plan)  # team-chat plan "<các bước + DoD>" [--channel c] → tin [PLAN] ...
+         case "$1" in -*) echo "usage: team-chat plan \"<các bước + DoD đo được>\" [--channel c] (text positional, không phải flag)" >&2; exit 2 ;; esac
+         [ $# -eq 0 ] && { echo "usage: team-chat plan \"<các bước + DoD đo được>\" [--channel c]" >&2; exit 2; }
+         TEXT="$1"; shift; TPL_PASS=()
+         while [ $# -gt 0 ]; do case "$1" in
+           *) TPL_PASS+=("$1"); shift ;;
+         esac; done
+         # HOI-56: gate row pending TRƯỚC khi gửi tin — hook plan-gate-db-hook
+         # chặn ghi file code theo gate này; captain `team-orch gate-resolve
+         # --plan` → approved. DB hỏng = fail-loud (không post [PLAN] rơi ngoài
+         # ledger như lane trốn gate cũ). Schema khớp migration v12 team-db.mjs;
+         # CREATE IF NOT EXISTS cho máy DB chưa qua plugin init.
+         PG_CHANNEL=""
+         _i=0; while [ $_i -lt ${#TPL_PASS[@]} ]; do
+           [ "${TPL_PASS[$_i]}" = "--channel" ] && PG_CHANNEL=$(norm_room "${TPL_PASS[(( _i + 1 ))]}")
+         [ -z "$PG_CHANNEL" ] && PG_CHANNEL=$(default_room "")  # HOI-78: seat trước, newest-open sau cùng
+           _i=$(( _i + 1 )); done
+         GID=$(python3 - "$DB" "$TEXT" "$PG_CHANNEL" <<'PY'
+import json, os, sqlite3, sys, time
+db_path, plan, channel = sys.argv[1:4]
+at = int(time.time() * 1000)
+db = sqlite3.connect(db_path, timeout=5)
+db.execute("PRAGMA busy_timeout=5000")
+if not channel:
+    opens = db.execute("SELECT id FROM rooms WHERE status = 'open' AND id NOT LIKE '#%' ORDER BY created_at DESC LIMIT 1").fetchall()
+    channel = opens[0][0] if opens else "general"
+db.execute("""CREATE TABLE IF NOT EXISTS gates (
+  id         TEXT PRIMARY KEY,
+  kind       TEXT NOT NULL DEFAULT 'plan',
+  worktree   TEXT NOT NULL,
+  pane       TEXT,
+  task       TEXT,
+  room       TEXT,
+  status     TEXT NOT NULL DEFAULT 'pending',
+  plan       TEXT,
+  created_by TEXT,
+  created_at INTEGER NOT NULL,
+  resolved_at INTEGER
+)""")
+db.execute("CREATE INDEX IF NOT EXISTS idx_gates_worktree ON gates(worktree, created_at)")
+pane = os.environ.get("ORCA_AGENT_PANE") or None
+task = None
+if pane:
+    row = db.execute("SELECT task FROM workers WHERE pane = ? AND ended_at IS NULL ORDER BY hired_at DESC LIMIT 1", (pane,)).fetchone()
+    task = row[0] if row else None
+gid = "pg-%x-%s" % (at, os.urandom(3).hex())
+# P2-2 (HOI-58): plan chạy từ subdirectory → realpath(cwd) lệch worktree root,
+# hook query theo cwd root không thấy gate (worker tự mở cửa ghi code). Chuẩn
+# hoá lên root qua git rev-parse; lane non-git giữ nguyên hành vi cũ.
+wt_root = None
+try:
+    import subprocess as _sp
+    _r = _sp.run(['git', 'rev-parse', '--show-toplevel'], capture_output=True, text=True, timeout=5)
+    if _r.returncode == 0 and _r.stdout.strip():
+        wt_root = _r.stdout.strip()
+except Exception:
+    wt_root = None
+insert_wt = wt_root or os.path.realpath(os.getcwd())
+db.execute("INSERT INTO gates (id, kind, worktree, pane, task, room, status, plan, created_by, created_at) VALUES (?, 'plan', ?, ?, ?, ?, 'pending', ?, ?, ?)",
+           (gid, insert_wt, pane, task, channel[:32], plan[:2000], os.environ.get("ORCA_AGENT_NAME") or None, at))
+db.commit()
+print(gid)
+# P1 review HOI-56: marker planGateOpen cạnh DB — guard Bash cũ
+# (story-guard-plan-gate) chỉ đọc marker, DB một mình không chặn Bash-write.
+# Key = b64url(cwd LOGICAL — PWD, cùng quy ước guard đọc b64(hook cwd)) giống
+# team-orch start --plan. Marker lỗi không chặn [PLAN] (DB vẫn là nguồn sự
+# thật hook Write/Edit) nhưng phải LNG lên stderr — không nuốt.
+import base64
+try:
+    # P2-2: cùng wt đã chuẩn hoá (git root khi có) — marker key khớp guard đọc
+    # b64(cwd root); lane non-git giữ PWD logical như cũ (quy ước guard).
+    wt = wt_root or (os.environ.get("PWD") or os.getcwd())
+    gates_dir = os.environ.get("TEAM_TASK_GATES_DIR") or os.path.join(os.path.expanduser("~"), ".claude", "chat", ".task-gates")
+    os.makedirs(gates_dir, exist_ok=True)
+    key = base64.urlsafe_b64encode(wt.encode()).decode().rstrip("=") + ".json"
+    with open(os.path.join(gates_dir, key), "w", encoding="utf-8") as f:
+        json.dump({"taskId": task, "planGateOpen": True, "worktreePath": wt}, f)
+except Exception as _me:
+    print("team-chat plan: ⚠ ghi marker plan-gate lỗi (%s) — hook DB vẫn chặn Write/Edit, guard Bash có thể hụt" % _me, file=sys.stderr)
+PY
+) || { echo "team-chat plan: GHI GATE DB THẤT BẠI — [PLAN] không được post (HOI-56 fail-loud)." >&2; exit 1; }
+         [ -n "$GID" ] || { echo "team-chat plan: gate id rỗng — không post [PLAN]." >&2; exit 1; }
+         send_msg "[PLAN] (gate $GID) $TEXT" --role worker ${TPL_PASS[@]+"${TPL_PASS[@]}"} ;;
+  design) # team-chat design "<thiết kế>" [--channel c] → [DESIGN] bằng chứng trình Wakii duyệt (stage-gate 3)
+         case "$1" in -*) echo "usage: team-chat design \"<flow, màn hình, data model, trade-off>\" [--channel c] (text positional, không phải flag)" >&2; exit 2 ;; esac
+         [ $# -eq 0 ] && { echo "usage: team-chat design \"<nội dung thiết kế>\" [--channel c]" >&2; exit 2; }
+         TEXT="$1"; shift; TPL_PASS=()
+         while [ $# -gt 0 ]; do case "$1" in
+           *) TPL_PASS+=("$1"); shift ;;
+         esac; done
+         meta_note "plan" "[DESIGN] chờ Wakii duyệt" ${TPL_PASS[@]+"${TPL_PASS[@]}"}
+         send_msg "[DESIGN] $TEXT" --role worker ${TPL_PASS[@]+"${TPL_PASS[@]}"} ;;
+  mindmap) # team-chat mindmap "<cây thụt lề>" [--file docs/mindmap.wakii] [--channel c]
+         # Sơ đồ tư duy FEATURE (scope/luồng — KHÔNG phải design UI). Ghi file .wakii
+         # (chuẩn Wakii) trong worktree + card 🧠 trình Wakii duyệt scope.
+         case "$1" in -*) echo "usage: team-chat mindmap \"<cây thụt lề, 2 space/cấp>\" [--file docs/mindmap.wakii] [--channel c] (text positional, không phải flag)" >&2; exit 2 ;; esac
+         [ $# -eq 0 ] && { echo "usage: team-chat mindmap \"<cây>\" [--file f] [--channel c]" >&2; exit 2; }
+         TEXT="$1"; shift; MM_FILE=""; TPL_PASS=()
+         while [ $# -gt 0 ]; do case "$1" in
+           --file) MM_FILE="$2"; shift 2 ;;
+           *) TPL_PASS+=("$1"); shift ;;
+         esac; done
+         [ -n "$MM_FILE" ] || MM_FILE="docs/mindmap.wakii"
+         MM_DIR=$(dirname "$MM_FILE"); mkdir -p "$MM_DIR" 2>/dev/null || true
+         python3 - "$MM_FILE" "$TEXT" <<'PY' 2>/dev/null || true
+import sys
+path, tree = sys.argv[1], sys.argv[2]
+with open(path, "w", encoding="utf-8") as f:
+    f.write("# wakii-mindmap v1\n")
+    f.write(tree.rstrip() + "\n")
+PY
+         echo "mindmap: đã lưu $MM_FILE"
+         meta_note "mindmap" "$MM_FILE" ${TPL_PASS[@]+"${TPL_PASS[@]}"}
+         send_msg "[MINDMAP] 📄 $MM_FILE
+$TEXT" --role worker ${TPL_PASS[@]+"${TPL_PASS[@]}"} ;;
+  impact) # team-chat impact "<yêu cầu>" --scope --arch --risk --effort --deps --rec → [IMPACT] đa chiều (Scout, stage 1)
+         REQ_="$1"; shift
+         SCOPE_="" ARCH_="" RISK_="" EFF_="" DEPS_="" REC_=""; TPL_PASS=()
+         while [ $# -gt 0 ]; do case "$1" in
+           --scope) SCOPE_="$2"; shift 2 ;;
+           --arch) ARCH_="$2"; shift 2 ;;
+           --risk) RISK_="$2"; shift 2 ;;
+           --effort) EFF_="$2"; shift 2 ;;
+           --deps) DEPS_="$2"; shift 2 ;;
+           --rec) REC_="$2"; shift 2 ;;
+           *) TPL_PASS+=("$1"); shift ;;
+         esac; done
+         [ -n "$REQ_" ] && [ -n "$SCOPE_" ] && [ -n "$ARCH_" ] && [ -n "$RISK_" ] && [ -n "$EFF_" ] && [ -n "$DEPS_" ] && [ -n "$REC_" ] || {
+           echo "usage: team-chat impact \"<yêu cầu>\" --scope \"..\" --arch \"..\" --risk \"..\" --effort \"..\" --deps \"..\" --rec \"..\"" >&2
+           echo "IMPACT phải ĐỦ 6 chiều — thiếu chiều nào là phân tích 1 chiều, bị trả lại." >&2; exit 2; }
+         send_msg "[IMPACT] $REQ_ — ① Phạm vi: $SCOPE_ ② Kiến trúc: $ARCH_ ③ Rủi ro: $RISK_ ④ Effort: $EFF_ ⑤ Phụ thuộc: $DEPS_ ⑥ Đề xuất: $REC_" --role worker ${TPL_PASS[@]+"${TPL_PASS[@]}"} ;;
+  bug)   # team-chat bug "<mô tả>" --steps .. --expected .. --actual .. [--shot "📷id"] → card 🔥 [BUG]
+         DESC_B="$1"; shift
+         STEPS_="" EXP_="" ACT_="" SHOT_=""; TPL_PASS=()
+         while [ $# -gt 0 ]; do case "$1" in
+           --steps) STEPS_="$2"; shift 2 ;;
+           --expected) EXP_="$2"; shift 2 ;;
+           --actual) ACT_="$2"; shift 2 ;;
+           --shot) SHOT_="$2"; shift 2 ;;
+           *) TPL_PASS+=("$1"); shift ;;
+         esac; done
+         [ -n "$DESC_B" ] && [ -n "$EXP_" ] && [ -n "$ACT_" ] || {
+           echo "usage: team-chat bug \"<mô tả>\" --steps \"<tái hiện>\" --expected \"<đúng>\" --actual \"<sai>\" [--shot 📷id]" >&2
+           echo "BUG phải đủ: mô tả + kỳ vọng + thực tế (thiếu là trả lại — không đoán mò)." >&2; exit 2; }
+         send_msg "[BUG] $DESC_B — ① Tái hiện: ${STEPS_:-xem ảnh đính kèm} ② Kỳ vọng: $EXP_ ③ Thực tế: $ACT_${SHOT_:+
+$SHOT_}" --role worker ${TPL_PASS[@]+"${TPL_PASS[@]}"} ;;
+  review) # team-chat review "<scope>" --checked .. --findings .. --verdict ok|cần-sửa → [REVIEW] của Reviewer (độc lập với người viết)
+         SCOPE_R="$1"; shift
+         CHK_="" FND_="" VERDICT_=""; TPL_PASS=()
+         while [ $# -gt 0 ]; do case "$1" in
+           --checked) CHK_="$2"; shift 2 ;;
+           --findings) FND_="$2"; shift 2 ;;
+           --verdict) VERDICT_="$2"; shift 2 ;;
+           *) TPL_PASS+=("$1"); shift ;;
+         esac; done
+         [ -n "$SCOPE_R" ] && [ -n "$CHK_" ] && [ -n "$FND_" ] && { [ "$VERDICT_" = "ok" ] || [ "$VERDICT_" = "cần-sửa" ]; } || {
+           echo "usage: team-chat review \"<scope>\" --checked \"<đã xem+chạy test gì>\" --findings \"<phát hiện>\" --verdict ok|cần-sửa" >&2
+           echo "REVIEW phải đủ 3 phần + verdict hợp lệ (ok|cần-sửa) — review suông không bằng chứng bị trả lại." >&2; exit 2; }
+         send_msg "[REVIEW] $SCOPE_R — ① Đã kiểm: $CHK_ ② Phát hiện: $FND_ ③ Phán quyết: $VERDICT_" --role worker ${TPL_PASS[@]+"${TPL_PASS[@]}"} ;;
+  done)  # team-chat done "<task>" --did .. --test .. --evidence ..
+         #   [--deviations "lệch spec"] [--open "chưa xong"] [--next "cho worker kế"]
+         #   [--lesson "<1 dòng bài học>"]  # Feature B SF-2: đẩy kv queue trí nhớ ghế
+         #   [--ticket "<id>"]  # provenance ticket cho --lesson
+         # → DONE hand-back 6 mục: ①②③ bắt buộc, ④⑤⑥ optional (hand-back mate).
+         TID=""; DID=""; TST=""; EVD=""; DEV=""; OPN=""; NXT=""; LESSON=""; TKT=""; TPL_PASS=(); IMG_PASS=()
+         TID="$1"; shift
+         while [ $# -gt 0 ]; do case "$1" in
+           --did) DID="$2"; shift 2 ;;
+           --test) TST="$2"; shift 2 ;;
+           --evidence) EVD="$2"; shift 2 ;;
+           --deviations) DEV="$2"; shift 2 ;;
+           --open) OPN="$2"; shift 2 ;;
+           --next) NXT="$2"; shift 2 ;;
+           --lesson) LESSON="$2"; shift 2 ;;
+           --ticket) TKT="$2"; shift 2 ;;
+           --image) IMG_PASS+=("$2"); shift 2 ;;
+           *) TPL_PASS+=("$1"); shift ;;
+         esac; done
+         [ -n "$TID" ] && [ -n "$DID" ] && [ -n "$TST" ] && [ -n "$EVD" ] || {
+           echo "usage: team-chat done \"<task>\" --did \"<đã làm>\" --test \"<cách test>\" --evidence \"<bằng chứng>\" [--deviations d] [--open o] [--next n]" >&2
+           echo "DONE phải ĐỦ 3 phần (hiến pháp §0.0) — thiếu là bị trả lại." >&2; exit 2; }
+         HB=""
+         [ -n "$DEV" ] && HB="$HB ④ Deviations: $DEV"
+         [ -n "$OPN" ] && HB="$HB ⑤ Still open: $OPN"
+         [ -n "$NXT" ] && HB="$HB ⑥ For-next-crew: $NXT"
+         send_msg "DONE $TID — ① Đã làm: $DID ② Cách test: $TST ③ Bằng chứng: $EVD$HB" --role worker ${TPL_PASS[@]+"${TPL_PASS[@]}"}
+         # HOI-76: DONE card → timeline event (mirrors tin DONE; trigger DB chỉ bắt đổi status)
+         if [ -n "$TKT" ]; then
+           DK_ACTOR="${ORCA_AGENT_NAME:-cli}"
+           python3 - "$DB" "$TKT" "$DK_ACTOR" "$DID" <<'PY'
+import json, sqlite3, sys, time
+db_p, tid, actor, did = sys.argv[1:5]
+try: db = sqlite3.connect(db_p, timeout=5)
+except sqlite3.Error: raise SystemExit(0)
+row = db.execute("SELECT room FROM tickets WHERE identifier = ?", (tid,)).fetchone()
+if row:
+    db.execute("INSERT INTO events (kind, room, pane, payload, ts) VALUES ('ticket.timeline', ?, NULL, ?, ?)",
+               (row[0], json.dumps({'ticket': tid, 'stage': 'done-card', 'actor': actor, 'note': (did or '')[:160]}, ensure_ascii=False),
+                int(time.time() * 1000)))
+    db.commit()
+PY
+         fi
+         # Ảnh evidence (--image <path>, lặp được): cp vào media dir với id hex khớp regex
+         # 📷([0-9a-f]{6,24}) của panel → panel lazy-fetch slot team.chat.img.<id> hiển thị m-img.
+         for img in ${IMG_PASS[@]+"${IMG_PASS[@]}"}; do
+           [ -f "$img" ] || { echo "team-chat done: --image không tồn tại, bỏ qua: $img" >&2; continue; }
+           ext="${img##*.}"; ext=$(printf "%s" "$ext" | tr "[:upper:]" "[:lower:]")
+           case "$ext" in jpg|jpeg|png|webp|gif) ;; *) ext="png" ;; esac
+           id=$(printf '%08x%04x' "$RANDOM" "$SECONDS")
+           MEDIA_DIR="${TEAM_MEDIA_DIR:-$HOME/.claude/chat/media}"
+           mkdir -p "$MEDIA_DIR"
+           cp "$img" "$MEDIA_DIR/$id.$ext"
+           send_msg "📷$id" --role worker ${TPL_PASS[@]+"${TPL_PASS[@]}"}
+         done
+         # Ledger (FI-97): done của worker ghi kind='end' vào bảng ledger — chỉ khi
+         # room đã có dispatch trong ledger (room chưa có ledger thì bỏ qua như cũ).
+         if [ -n "${ORCA_AGENT_PANE:-}" ]; then
+           python3 - "$DB" "${ORCA_AGENT_PANE}" <<'PY' 2>/dev/null
+import json, sqlite3, sys, time
+db_path, pane = sys.argv[1:3]
+try: db = sqlite3.connect(db_path, timeout=5)
+except Exception: raise SystemExit
+row = db.execute("SELECT room FROM workers WHERE pane = ?", (pane,)).fetchone()
+room = row[0] if row else ""
+if room and db.execute("SELECT COUNT(*) FROM ledger WHERE room = ?", (room,)).fetchone()[0]:
+    db.execute("INSERT INTO ledger (room, pane, session, kind, payload, ts) VALUES (?, ?, '', 'end', ?, ?)",
+               (room, pane, json.dumps({"endedAt": int(time.time() * 1000)}), int(time.time() * 1000)))
+    db.commit()
+PY
+         fi
+         # Feature B SF-2 — --lesson: bài học vào kv queue team.chat.memory.queue.<seat>
+         # (seat = name ghế của pane); host main process claim room consume ghi MEMORY.md.
+         # FIX-2 P2-2 (warden): không nuốt lỗi im lặng — python in stderr; LESSON
+         # thiếu ORCA_AGENT_PANE → cảnh báo rõ thay vì rơi im lặng.
+         if [ -n "$LESSON" ] && [ -z "${ORCA_AGENT_PANE:-}" ]; then
+           echo "team-chat done: --lesson bị bỏ qua — thiếu ORCA_AGENT_PANE (không biết seat)" >&2
+         fi
+         if [ -n "$LESSON" ] && [ -n "${ORCA_AGENT_PANE:-}" ]; then
+           python3 - "$DB" "${ORCA_AGENT_PANE}" "$LESSON" "$TKT" <<'PY'
+import json, sqlite3, sys, time
+db_path, pane, lesson, ticket_id = sys.argv[1:5]
+try: db = sqlite3.connect(db_path, timeout=5)
+except Exception as exc:
+    print(f"team-chat done: --lesson fail: {exc}", file=sys.stderr); raise SystemExit(1)
+row = db.execute("SELECT room, name FROM workers WHERE pane = ?", (pane,)).fetchone()
+if not row: raise SystemExit
+room, seat = row[0] or "", row[1] or ""
+if not room or not seat: raise SystemExit
+entry = {"lesson": lesson, "room": room, "at": int(time.time() * 1000)}
+if ticket_id: entry["ticketId"] = ticket_id
+key = "team.chat.memory.queue." + seat
+r = db.execute("SELECT value FROM kv WHERE key = ?", (key,)).fetchone()
+try: queue = json.loads(r[0]) if r else []
+except Exception: queue = []
+if not isinstance(queue, list): queue = []
+queue.append(entry)
+db.execute("INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (?, ?, ?)", (key, json.dumps(queue), int(time.time() * 1000)))
+db.commit()
+PY
+         fi
+         ;;
+  report)  # team-chat report "<scope>" --period <daily|weekly|release> --done .. --pending .. --blocked .. [--metrics ..] [--image <path>...]
+         # → [REPORT] định kỳ: tổng hợp hoàn thành/đang làm/kẹt + số liệu — Chief trình Wakii (batch).
+         RSC="$1"; shift
+         PERIOD=""; DN=""; PEND=""; BLK=""; MET=""; TPL_PASS=(); IMG_PASS=()
+         while [ $# -gt 0 ]; do case "$1" in
+           --period) PERIOD="$2"; shift 2 ;;
+           --done) DN="$2"; shift 2 ;;
+           --pending) PEND="$2"; shift 2 ;;
+           --blocked) BLK="$2"; shift 2 ;;
+           --metrics) MET="$2"; shift 2 ;;
+           --image) IMG_PASS+=("$2"); shift 2 ;;
+           *) shift ;;
+         esac; done
+         [ -n "$RSC" ] && [ -n "$PERIOD" ] && [ -n "$DN" ] || {
+           echo "usage: team-chat report "<scope>" --period <daily|weekly|release> --done "<hoàn thành>" [--pending p] [--blocked b] [--metrics m] [--image path]" >&2
+           echo "REPORT phải đủ scope + period + done — thiếu là bị trả lại." >&2; exit 2; }
+         case "$PERIOD" in daily|weekly|release) ;; *)
+           echo "team-chat report: --period chỉ nhận daily|weekly|release" >&2; exit 2 ;; esac
+         HB=""
+         [ -n "$PEND" ] && HB="$HB
+🔄 Đang làm: $PEND"
+         [ -n "$BLK" ] && HB="$HB
+⛔ Kẹt/chờ: $BLK"
+         [ -n "$MET" ] && HB="$HB
+📊 Số liệu: $MET"
+         send_msg "[REPORT] $RSC ($PERIOD) — ✅ Hoàn thành: $DN$HB" --role captain ${TPL_PASS[@]+"${TPL_PASS[@]}"}
+         for img in ${IMG_PASS[@]+"${IMG_PASS[@]}"}; do
+           [ -f "$img" ] || { echo "team-chat report: --image không tồn tại, bỏ qua: $img" >&2; continue; }
+           ext="${img##*.}"; ext=$(printf "%s" "$ext" | tr "[:upper:]" "[:lower:]")
+           case "$ext" in jpg|jpeg|png|webp|gif) ;; *) ext="png" ;; esac
+           id=$(printf '%08x%04x' "$RANDOM" "$SECONDS")
+           MEDIA_DIR="${TEAM_MEDIA_DIR:-$HOME/.claude/chat/media}"
+           mkdir -p "$MEDIA_DIR"
+           cp "$img" "$MEDIA_DIR/$id.$ext"
+           send_msg "📷$id" --role captain ${TPL_PASS[@]+"${TPL_PASS[@]}"}
+         done ;;
+  ask)   # team-chat ask "<dòng 'N. câu? (a) .. (b) ..'>" → form hỏi Wakii — panel hiện chip bấm
+         case "$1" in -*) echo "usage: team-chat ask \"1. Câu hỏi? (a) lựa chọn (b) lựa chọn\" (mỗi câu 1 dòng)" >&2; exit 2 ;; esac
+         [ $# -eq 0 ] && { echo "usage: team-chat ask \"<câu hỏi + options>\"" >&2; exit 2; }
+         TEXT="$1"; shift; TPL_PASS=()
+         while [ $# -gt 0 ]; do case "$1" in
+           *) TPL_PASS+=("$1"); shift ;;
+         esac; done
+         send_msg "[HỎI] $TEXT" ${TPL_PASS[@]+"${TPL_PASS[@]}"} ;;
+  blocked) # team-chat blocked "<lý do>" → BLOCKED (anti-grind: block×3 → Captain ép hướng)
+         case "$1" in -*) echo "usage: team-chat blocked \"<lý do + đã thử gì>\"" >&2; exit 2 ;; esac
+         [ $# -eq 0 ] && { echo "usage: team-chat blocked \"<lý do + đã thử gì>\"" >&2; exit 2; }
+         TEXT="$1"; shift; TPL_PASS=()
+         while [ $# -gt 0 ]; do case "$1" in
+           *) TPL_PASS+=("$1"); shift ;;
+         esac; done
+         send_msg "BLOCKED $TEXT" --role worker ${TPL_PASS[@]+"${TPL_PASS[@]}"} ;;
+  event) [ $# -lt 2 ] && { echo "usage: team-chat event <kind> --repo <id> [--run-id r] [--task-id t] [--actor a] [--data json]" >&2; exit 2; }
+         emit_event "$@" ;;
+  rooms) python3 - "$DB" <<'PY'
+import json, sqlite3, sys
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    rooms = db.execute("SELECT id, status, feature, meta, created_at FROM rooms").fetchall()
+    counts = dict(db.execute("SELECT room, COUNT(*) FROM messages GROUP BY room").fetchall())
+except sqlite3.Error:
+    print("team-chat.db chưa init (plugin chưa start?)"); raise SystemExit
+def room_run(e):
+    try: return json.loads(e[3] or '{}').get('run') or '?'
+    except Exception: return '?'
+print(f"{'#general':32} {counts.get('general', 0):5} tin (mặc định)")
+for rid, status, feature, meta, created in sorted(rooms, key=lambda r: -(r[4] or 0)):
+    if rid == 'general': continue
+    mark = "🟢" if status == "open" else "🔒"
+    print(f"#{rid:31} {counts.get(rid, 0):5} tin {mark} feature={feature or '?'} run={room_run((rid, status, feature, meta, created))[:18]}")
+PY
+  ;;
+  depends) # team-chat depends <ticket-id> <HOI-40,HOI-42> — set depends_on (HOI-41)
+         [ $# -ne 2 ] && { echo "usage: team-chat depends <ticket-id> <identifier1,identifier2>" >&2; exit 2; }
+         python3 - "$DB" "$1" "$2" <<'PY'
+import sqlite3, sys
+db_path, tid, raw = sys.argv[1], sys.argv[2], sys.argv[3]
+ids = ",".join(d.strip() for d in raw.split(",") if d.strip())
+if not ids:
+    print("depends: danh sách tiền nhiệm rỗng"); raise SystemExit(2)
+try:
+    db = sqlite3.connect(db_path, timeout=5)
+    db.execute("PRAGMA busy_timeout=5000")
+    cur = db.execute(
+        "UPDATE tickets SET depends_on=?, updated_at=strftime('%s','now')*1000 WHERE id=?",
+        (ids, tid))
+    db.commit()
+except sqlite3.Error as e:
+    print(f"depends: DB fail — {e}"); raise SystemExit(2)
+if cur.rowcount == 0:
+    print(f"depends: ticket '{tid}' không tồn tại trong DB"); raise SystemExit(2)
+print(f"depends: {tid} → depends_on={ids}")
+PY
+         ;;
+  tickets) # team-chat tickets [--archived] [--channel c] — lich su ticket room
+           # (HOI-55 slice D): default loc archived; --archived = ca ticket da
+           # archive (done >24h). Thuan doc.
+           ARCHIVED_T=0; CH_T=""
+           while [ $# -gt 0 ]; do case "$1" in
+             --archived) ARCHIVED_T=1; shift ;;
+             --channel) CH_T=$(norm_room "$2"); shift 2 ;;
+             *) shift ;;
+           esac; done
+           python3 - "$DB" "$ARCHIVED_T" "$CH_T" <<'PYT'
+import os, sqlite3, sys
+db_path, archived, channel = sys.argv[1], sys.argv[2] == "1", sys.argv[3]
+if not os.path.exists(db_path):
+    # chống 0-byte DB decoy (review P2-2) — không connect tạo file rỗng
+    print("(team-chat.db chua init — plugin chua start?)")
+    raise SystemExit
+try:
+    db = sqlite3.connect(db_path, timeout=5)
+    db.execute("PRAGMA busy_timeout=5000")
+    rooms = dict(db.execute("SELECT id, created_at FROM rooms").fetchall())
+    if not channel:
+        channel = max(rooms, key=lambda k: rooms.get(k, 0)) if rooms else "general"
+    sql = ("SELECT identifier, title, status, pr_url, archived_at, priority, "
+           "created_at, updated_at FROM tickets WHERE room = ?")
+    if not archived:
+        sql += " AND archived_at = 0"
+    sql += " ORDER BY created_at"
+    rows = db.execute(sql, (channel,)).fetchall()
+except sqlite3.Error:
+    print("(team-chat.db chua init — plugin chua start?)")
+    raise SystemExit
+if not rows:
+    print("(room #" + channel + " — khong co ticket)")
+    raise SystemExit
+ICON = {"queued": "[q]", "planning": "[p]", "building": "[b]", "review": "[r]",
+        "pr_open": "[PR]", "done": "DONE", "blocked": "BLOCK", "canceled": "CANC"}
+for ident, title, status, pr_url, arc, prio, created, updated in rows:
+    ic = ICON.get(status, status)
+    arc_mark = " (archived)" if arc else ""
+    pr = " · " + pr_url if pr_url else ""
+    pr_flag = " · P" + str(prio) if prio else ""
+    print(ic + " " + ident + " [" + status + "]" + pr_flag + arc_mark + " — " + (title or "?") + pr)
+PYT
+  ;;
+  read)  read_msgs "$@" ;;
+  tail)  tail_msgs "$@" ;;
+  wait)  wait_msgs "$@" ;;
+  open-items) open_items "$@" ;;
+  path)  echo "$DB" ;;
+  claim) [ $# -ne 1 ] && { echo "usage: team-chat claim <identifier>" >&2; exit 2; }
+         python3 - "$DB" "$1" <<'PY'
+import sqlite3, sys
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    cur = db.execute(
+        "UPDATE tickets SET status = 'planning', updated_at = strftime('%s','now') * 1000 "
+        "WHERE identifier = ? AND status = 'queued'", (sys.argv[2],))
+    db.commit()
+except sqlite3.Error:
+    print("team-chat.db chưa init (plugin chưa start?)"); raise SystemExit(2)
+if cur.rowcount == 1:
+    import os, time, json
+    actor = os.environ.get("ORCA_AGENT_NAME") or "cli"
+    trow = db.execute("SELECT room FROM tickets WHERE identifier = ?", (sys.argv[2],)).fetchone()
+    db.execute("INSERT INTO events (kind, room, pane, payload, ts) VALUES ('ticket.timeline', ?, NULL, ?, ?)",
+               (trow[0], json.dumps({'ticket': sys.argv[2], 'stage': 'claim', 'actor': actor}, ensure_ascii=False),
+                int(time.time() * 1000)))
+    db.commit()
+    print("CLAIMED " + sys.argv[2])
+else:
+    print("LOST " + sys.argv[2] + " (không phải queued hoặc đã người nhận)")
+PY
+  ;;
+  timeline) # HOI-76 — event sink vòng đời ticket, 1 API duy nhất (không post tin rời):
+            #   team-chat timeline <identifier> <stage> [--actor a] [--note "..."]  → ghi 1 mốc
+            #   team-chat timeline <identifier>                                    → đọc toàn bộ vòng đời
+            # stage chuẩn: claim · handoff · building · redo · verdict · pr_open · merge · done · blocked
+            # (status transitions KHÔNG cần gọi — trigger DB v13 tự ghi mọi đổi status).
+            [ $# -eq 0 ] && { echo "usage: team-chat timeline <identifier> [stage] [--actor a] [--note \"...\"]" >&2; exit 2; }
+            TID_="$1"; shift
+            STAGE_=""; ACTOR_="${ORCA_AGENT_NAME:-}"; NOTE_=""
+            while [ $# -gt 0 ]; do case "$1" in
+              --actor) ACTOR_="$2"; shift 2 ;;
+              --note) NOTE_="$2"; shift 2 ;;
+              *) STAGE_="$1"; shift ;;
+            esac; done
+            if [ -z "${ORCA_AGENT_PANE:-}" ] && [ -z "$ACTOR_" ]; then ACTOR_="cli"; fi
+            python3 - "$DB" "$TID_" "$STAGE_" "$ACTOR_" "$NOTE_" <<'PY'
+import json, sqlite3, sys, time
+db_p, tid, stage, actor, note = sys.argv[1:6]
+try: db = sqlite3.connect(db_p, timeout=5)
+except sqlite3.Error:
+    print("team-chat.db chưa init (plugin chưa start?)"); raise SystemExit(2)
+row = db.execute("SELECT id, room FROM tickets WHERE identifier = ?", (tid,)).fetchone()
+if not row:
+    print(f"KHÔNG CÓ ticket {tid} — timeline gắn ticket thật trong DB"); raise SystemExit(3)
+if stage:
+    db.execute("INSERT INTO events (kind, room, pane, payload, ts) VALUES ('ticket.timeline', ?, NULL, ?, ?)",
+               (row[1], json.dumps({'ticket': tid, 'stage': stage, 'actor': actor, 'note': note}, ensure_ascii=False),
+                int(time.time() * 1000)))
+    db.commit()
+    print(f"TIMELINE {tid} +{stage}")
+else:
+    rows = db.execute(
+        "SELECT ts, payload FROM events WHERE kind = 'ticket.timeline' "
+        "AND json_extract(payload, '$.ticket') = ? ORDER BY ts ASC", (tid,)).fetchall()
+    if not rows:
+        print(f"(timeline {tid} trống)")
+    for ts, payload in rows:
+        try: p = json.loads(payload or '{}')
+        except Exception: p = {}
+        parts = [p.get('stage') or '?', p.get('actor') or '', p.get('note') or '', f"(từ {p.get('from')})" if p.get('from') else '']
+        print(f"{ts} · " + ' · '.join(x for x in parts if x))
+PY
+  ;;
+  *)     echo "usage: team-chat send|plan|done|ask|blocked|claim|rooms|read|tail|tickets [--archived]|open-items|event|path|timeline — hand-back 6 mục xem skills/team-workflow/TEMPLATES.md" >&2; exit 2 ;;
+esac

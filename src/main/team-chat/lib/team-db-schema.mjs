@@ -1,0 +1,261 @@
+// team-chat.db schema migrations — tách khỏi team-db.mjs (max-lines 600 cho .mjs).
+// Move-only, không đổi nội dung SQL (cutover DB-only CEO 10/11).
+
+export const MIGRATIONS = [
+  {
+    version: 1,
+    sql: `
+CREATE TABLE rooms (
+  id         TEXT PRIMARY KEY,
+  worktree   TEXT,
+  status     TEXT NOT NULL DEFAULT 'open',
+  feature    TEXT, repo TEXT,
+  meta       TEXT DEFAULT '{}',
+  created_at INTEGER
+);
+CREATE INDEX idx_rooms_wt ON rooms(worktree) WHERE status='open';
+
+CREATE TABLE messages (
+  id      INTEGER PRIMARY KEY AUTOINCREMENT,
+  room    TEXT NOT NULL REFERENCES rooms(id),
+  sender  TEXT NOT NULL,
+  role    TEXT NOT NULL,
+  kind    TEXT DEFAULT 'text',
+  payload TEXT NOT NULL,
+  ts      INTEGER NOT NULL
+);
+CREATE INDEX idx_msg_room_ts ON messages(room, ts);
+
+CREATE TABLE workers (
+  pane     TEXT PRIMARY KEY,
+  name     TEXT NOT NULL,
+  room     TEXT NOT NULL,
+  provider TEXT DEFAULT 'claude',
+  agent    TEXT,
+  worktree TEXT, task TEXT, run TEXT, dispatch TEXT,
+  hired_at INTEGER
+);
+CREATE INDEX idx_workers_room ON workers(room);
+
+CREATE TABLE events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind TEXT NOT NULL, room TEXT, pane TEXT,
+  payload TEXT, ts INTEGER
+);
+CREATE INDEX idx_events_room_ts ON events(room, ts);
+
+CREATE TABLE ledger (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  room TEXT NOT NULL, pane TEXT, session TEXT,
+  kind TEXT, payload TEXT, ts INTEGER
+);
+CREATE UNIQUE INDEX idx_ledger_session ON ledger(room, session) WHERE session <> '';
+
+CREATE TABLE commands (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  action TEXT NOT NULL,
+  payload TEXT NOT NULL,
+  taken_at INTEGER
+);
+
+CREATE TABLE kv (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER);
+`
+  },
+  {
+    // v2 (cutover DB-only 10/11): REG đầy đủ sống trong workers — endedAt của
+    // pre-flight stale + meta cho field không cột hoá (repo, extra REG entry).
+    version: 2,
+    sql: `
+ALTER TABLE workers ADD COLUMN ended_at INTEGER;
+ALTER TABLE workers ADD COLUMN meta TEXT DEFAULT '{}';
+`
+  },
+  {
+    // v3 (DB-only 10/11): dedup event của emit_event qua DB — eid sha1 trong
+    // event_id (dedup trong DB); import cũ fill từ payload id.
+    version: 3,
+    sql: `
+ALTER TABLE events ADD COLUMN event_id TEXT;
+CREATE UNIQUE INDEX idx_events_eid ON events(event_id) WHERE event_id <> '';
+`
+  },
+  {
+    // v4 (CEO 10/11): room PHẢI có worktree — xoá room floating (general giữ lại
+    // bằng cách bind worktree active nếu có, không thì xoá luôn).
+    version: 4,
+    sql: `
+DELETE FROM messages WHERE room IN (SELECT id FROM rooms WHERE worktree IS NULL OR worktree = '');
+DELETE FROM rooms WHERE worktree IS NULL OR worktree = '';
+`
+  },
+  {
+    // v5 (slice 1 AUTONOMY, spec docs/superpowers/specs/2026-11-13-autonomy-linear-pr.md
+    // mục 3): bảng tickets — 1 issue task source = 1 ticket. provider = task
+    // source kind (linear/jira/github-issues/github-projects — generic từ đầu);
+    // UNIQUE(provider, issue_id) = dedupe cấp DB (poll chèn trùng → OR IGNORE
+    // no-op); idx_tickets_active phục vụ check maxConcurrent (chưa terminal).
+    version: 5,
+    sql: `
+CREATE TABLE tickets (
+  id            TEXT PRIMARY KEY,
+  room          TEXT NOT NULL REFERENCES rooms(id),
+  provider      TEXT NOT NULL DEFAULT 'linear',
+  issue_id      TEXT NOT NULL,
+  identifier    TEXT NOT NULL,
+  title         TEXT NOT NULL DEFAULT '',
+  status        TEXT NOT NULL DEFAULT 'queued'
+                CHECK (status IN ('queued','planning','building','review','pr_open','done','blocked')),
+  dispatch_id   TEXT,
+  worktree      TEXT,
+  pr_url        TEXT,
+  pr_state      TEXT,
+  attempts      INTEGER NOT NULL DEFAULT 0,
+  last_error    TEXT,
+  created_at    INTEGER NOT NULL,
+  updated_at    INTEGER NOT NULL
+);
+CREATE UNIQUE INDEX idx_tickets_provider_issue ON tickets(provider, issue_id);
+CREATE INDEX idx_tickets_room_status ON tickets(room, status);
+CREATE INDEX idx_tickets_active ON tickets(room, status) WHERE status IN ('queued','planning','building','review');
+`
+  },
+  {
+    // v6 (CEO 14/11 fix spam room): cột notified trên tickets — tin 🎟 đăng đúng
+    // 1 lần/ticket qua claim nguyên tử ở DB (UPDATE ... WHERE notified = 0),
+    // sống qua restart + đúng khi nhiều host cùng mở DB (set in-memory mất khi
+    // restart và các host không thấy set của nhau → spam ×27-32).
+    version: 6,
+    sql: `
+ALTER TABLE tickets ADD COLUMN notified INTEGER NOT NULL DEFAULT 0;
+`
+  },
+  {
+    // v7 (HOI-41 slice 1): cột depends_on trên tickets — dependency graph dạng
+    // TEXT comma-separated identifier ("HOI-40,HOI-42"); ticket blocked tự mở
+    // thành planning khi TẤT CẢ tiền nhiệm done (logic hoá sẵn trong router).
+    // Idempotent qua schema_migrations (chạy đúng 1 lần/DB).
+    version: 7,
+    sql: `
+ALTER TABLE tickets ADD COLUMN depends_on TEXT;
+`
+  },
+  {
+    // v8 (HOI-43): cột issue_url trên tickets — link issue nguồn cho tin briefing
+    // room (nullable, ticket cũ để null → briefing bỏ dòng link).
+    version: 8,
+    sql: `
+ALTER TABLE tickets ADD COLUMN issue_url TEXT;
+`
+  },
+  {
+    // v9 (HOI-45 recycle bin, renumber từ v7 nhánh cũ — KHÔNG trùng tip v7/v8):
+    // status 'canceled' + cột cancel_reason. CHECK là constraint tạo bảng →
+    // phải rebuild tickets (copy nguyên dữ liệu, KHÔNG xoá gì); rebuild mang
+    // đủ cột tip đã thêm (depends_on v7, issue_url v8) vì DROP TABLE mất cột;
+    // index drop theo bảng → tạo lại đủ 3. DB preview của nhánh cũ đã đánh
+    // dấu version 7 kiểu cũ sẽ bỏ sót depends_on — preview thải bỏ, chấp nhận.
+    version: 9,
+    sql: `
+CREATE TABLE tickets_v9 (
+  id            TEXT PRIMARY KEY,
+  room          TEXT NOT NULL REFERENCES rooms(id),
+  provider      TEXT NOT NULL DEFAULT 'linear',
+  issue_id      TEXT NOT NULL,
+  identifier    TEXT NOT NULL,
+  title         TEXT NOT NULL DEFAULT '',
+  status        TEXT NOT NULL DEFAULT 'queued'
+                CHECK (status IN ('queued','planning','building','review','pr_open','done','blocked','canceled')),
+  dispatch_id   TEXT,
+  worktree      TEXT,
+  pr_url        TEXT,
+  pr_state      TEXT,
+  attempts      INTEGER NOT NULL DEFAULT 0,
+  last_error    TEXT,
+  depends_on    TEXT,
+  issue_url     TEXT,
+  cancel_reason TEXT,
+  notified      INTEGER NOT NULL DEFAULT 0,
+  created_at    INTEGER NOT NULL,
+  updated_at    INTEGER NOT NULL
+);
+INSERT INTO tickets_v9
+  (id, room, provider, issue_id, identifier, title, status, dispatch_id, worktree,
+   pr_url, pr_state, attempts, last_error, depends_on, issue_url, notified, created_at, updated_at)
+SELECT id, room, provider, issue_id, identifier, title, status, dispatch_id, worktree,
+   pr_url, pr_state, attempts, last_error, depends_on, issue_url, notified, created_at, updated_at
+FROM tickets;
+DROP TABLE tickets;
+ALTER TABLE tickets_v9 RENAME TO tickets;
+CREATE UNIQUE INDEX idx_tickets_provider_issue ON tickets(provider, issue_id);
+CREATE INDEX idx_tickets_room_status ON tickets(room, status);
+CREATE INDEX idx_tickets_active ON tickets(room, status) WHERE status IN ('queued','planning','building','review');
+`
+  },
+  {
+    // v10 (HOI-53 mục 2 — queue priority): cột priority trên tickets — số
+    // priority Linear (0 none, 1 urgent, 2 high, 3 medium, 4 low). Chỉ dùng
+    // cho THỨ TỰ nhặt (ORDER BY rank + created_at) — KHÔNG đổi claim logic.
+    version: 10,
+    sql: `
+ALTER TABLE tickets ADD COLUMN priority INTEGER;
+`
+  },
+  {
+    // v11 (HOI-55 slice D): cột archived_at — done ticket "xoá" thành archive
+    // (UPDATE archived_at = <ts>), KHÔNG xoá dữ liệu; mọi view mặc định lọc
+    // archived_at = 0, lệnh xem lịch sử --archived mới thấy. Idempotent qua
+    // schema_migrations; DB prod đang chạy → default 0 không đụng row cũ.
+    version: 11,
+    sql: `
+ALTER TABLE tickets ADD COLUMN archived_at INTEGER NOT NULL DEFAULT 0;
+`
+  },
+  {
+    // v12 (HOI-56): bảng gates — plan-gate DB cứng. Worker `team-chat plan` tạo
+    // row pending; captain `team-orch gate-resolve --plan` duyệt → approved.
+    // Hook PreToolUse (plan-gate-db-hook) đọc theo worktree trước khi cho ghi
+    // file code. IF NOT EXISTS: bin team-chat tạo table trước migration (bin
+    // chạy tay trước khi plugin init) — migration chỉ ghi dấu version.
+    version: 12,
+    sql: `
+CREATE TABLE IF NOT EXISTS gates (
+  id         TEXT PRIMARY KEY,
+  kind       TEXT NOT NULL DEFAULT 'plan',
+  worktree   TEXT NOT NULL,
+  pane       TEXT,
+  task       TEXT,
+  room       TEXT,
+  status     TEXT NOT NULL DEFAULT 'pending',
+  plan       TEXT,
+  created_by TEXT,
+  created_at INTEGER NOT NULL,
+  resolved_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_gates_worktree ON gates(worktree, created_at);
+`
+  },
+  {
+    // v13 (HOI-76): TIMELINE ticket — trigger chốt mọi đổi status của tickets
+    // vào events (kind='ticket.timeline') bất kể writer nào (cron/watchdog/bin/
+    // bot) — hết query SQL tay khi hỏi "ticket X đến đâu". WHEN chặn no-op
+    // (status mới = cũ). json_object: JSON1 có sẵn trong sqlite bundle.
+    // Giữ đồng bộ 1:1 với migration v13 của plugin (lib/team-db.mjs).
+    version: 13,
+    sql: `
+CREATE TRIGGER IF NOT EXISTS trg_tickets_status_timeline
+AFTER UPDATE OF status ON tickets
+WHEN COALESCE(OLD.status, '') <> COALESCE(NEW.status, '')
+BEGIN
+  INSERT INTO events (kind, room, pane, payload, ts)
+  VALUES (
+    'ticket.timeline',
+    NEW.room,
+    NEW.dispatch_id,
+    json_object('ticket', NEW.identifier, 'stage', COALESCE(NEW.status, ''), 'from', COALESCE(OLD.status, '')),
+    CAST(strftime('%s', 'now') AS INTEGER) * 1000
+  );
+END;
+CREATE INDEX IF NOT EXISTS idx_events_kind_ts ON events(kind, ts);
+`
+  }
+]

@@ -52,6 +52,8 @@ export function getSetupConfig(
           commandSourcePolicy?: unknown
           scripts?: { setup?: string }
         }
+        /** Script inherited from the project group; prompts as shared content needing trust. */
+        groupHookSettings?: { scripts?: { setup?: string; archive?: string } }
       }
     | undefined,
   yamlHooks: OrcaHooks | null
@@ -66,9 +68,16 @@ export function getSetupConfig(
   }
 
   const yamlSetup = yamlHooks?.scripts?.setup?.trim()
+  // An inherited group script fills the shared slot the create prompt trust-approves,
+  // unless the repo explicitly pinned shared-only (an opt-out).
+  const inheritedSetup =
+    repo?.hookSettings?.commandSourcePolicy === 'shared-only'
+      ? undefined
+      : repo?.groupHookSettings?.scripts?.setup?.trim()
+  const sharedSetup = yamlSetup || inheritedSetup
   const defaultTabEntries = getDefaultTabCommandEntries(yamlHooks)
   const hasDefaultTabCommands = defaultTabEntries.length > 0
-  const yamlCommand = joinSetupTrustContent(yamlSetup, defaultTabEntries)
+  const yamlCommand = joinSetupTrustContent(sharedSetup, defaultTabEntries)
   if (sourcePolicy === 'run-both' && localSetup) {
     // Why: the host still runs the local script here, so the create must still ask about it.
     return yamlCommand
@@ -84,7 +93,7 @@ export function getSetupConfig(
     return {
       source: 'yaml',
       command: yamlCommand,
-      kind: getSetupConfigKind(Boolean(yamlSetup), hasDefaultTabCommands)
+      kind: getSetupConfigKind(Boolean(sharedSetup), hasDefaultTabCommands)
     }
   }
   return null

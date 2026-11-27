@@ -246,6 +246,11 @@ export class RelayControlClient {
         this.closeNow()
         return
       }
+      // Connect race: only the first path to deliver a valid challenge answers; the rest close unanswered.
+      if (this.options.claimChallenge?.() === false) {
+        this.closeNow()
+        return
+      }
       this.socket?.send(
         JSON.stringify({
           type: 'host-challenge-ack',

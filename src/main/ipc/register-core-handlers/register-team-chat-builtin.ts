@@ -1,0 +1,23 @@
+// HOI-59 SF-3 — team-chat IPC + builtin backend (tick + autonomy loop), gate
+// ORCA_TEAM_CHAT_BUILTIN !== '0' (default ON, opt-out ='0' — bug 2.3.22);
+// worker unref'd, never keeps the app alive; kv
+// claim keys shared with the plugin host prevent double-spawn during the
+// transition window (plugin tick tự gate các consumer khi builtin ON).
+// Extracted from register-core-handlers.ts to stay under the max-lines lint.
+import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
+import { registerTeamChatHandlers, broadcastTeamChatTailChanged } from '../team-chat'
+import { startTeamChatBuiltinHost } from '../../team-chat/team-chat-worker-host'
+import { createTeamChatBotMentionHost } from '../team-chat-bot-mention-host'
+
+export function registerTeamChatBuiltin(
+  getUserDataPath: () => string,
+  // Feature C SF-2 — runtime cho hand-off @bot (undefined = handoff no-op).
+  runtime?: OrcaRuntimeService
+): void {
+  registerTeamChatHandlers({ userDataPath: getUserDataPath() })
+  startTeamChatBuiltinHost(
+    getUserDataPath(),
+    () => broadcastTeamChatTailChanged(),
+    runtime ? createTeamChatBotMentionHost(runtime) : undefined
+  )
+}

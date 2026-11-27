@@ -109,6 +109,9 @@ function projection(worker: StandInWorker): OrchestrationFleetWorker {
     runId: EVAL_RUN_ID,
     role: 'worker',
     parent: null,
+    // Fork fleet projection (worker-start --name lane provenance): the eval harness starts nameless.
+    name: null,
+    hiredAt: null,
     provider: typeof worker.agent === 'string' ? { id: worker.agent, model: null } : null,
     host: worker.server ? { kind: 'remote', id: worker.server } : { kind: 'local', id: 'local' },
     workspace: { id: worker.worktreeId, kind: 'folder_or_worktree' },

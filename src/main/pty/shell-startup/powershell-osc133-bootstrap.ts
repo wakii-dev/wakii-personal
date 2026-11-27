@@ -4,7 +4,7 @@ import { getPowerShellAgentWrappers } from '../../../shared/shell/launch/agents/
 
 // Inline scripts work under Restricted/AllSigned policies that block dot-sourced files.
 // EncodedCommand preserves quoting for appended cwd/startup commands; AMSI and script logging still decode it.
-const POWERSHELL_OSC133_BOOTSTRAP = `# Orca OSC 133 shell integration for PowerShell.
+const POWERSHELL_OSC133_BOOTSTRAP = `# Wakii OSC 133 shell integration for PowerShell.
 # Profiles have already loaded normally by the time -EncodedCommand runs.
 # Restore managed ownership before the shell-integration compatibility guard.
 if ($env:ORCA_OPENCODE_CONFIG_DIR) { $env:OPENCODE_CONFIG_DIR = $env:ORCA_OPENCODE_CONFIG_DIR }
@@ -57,15 +57,15 @@ ${getPowerShellAgentWrappers()}
         # Emit D from prompt, not readline state. Some profile setups bypass
         # PSConsoleHostReadLine; the consumer only needs completion.
         if ($Global:__OrcaOsc133State.HasSeenPrompt) {
-            $result += "$($Global:__OrcaOsc133State.Esc)]133;D;$fakeExitCode$($Global:__OrcaOsc133State.Bel)"
+            $result += "$($Global:__WakiiOsc133State.Esc)]133;D;$fakeExitCode$($Global:__WakiiOsc133State.Bel)"
         }
         $Global:__OrcaOsc133State.HasSeenPrompt = $true
 
-        $result += "$($Global:__OrcaOsc133State.Esc)]133;A$($Global:__OrcaOsc133State.Bel)"
+        $result += "$($Global:__WakiiOsc133State.Esc)]133;A$($Global:__WakiiOsc133State.Bel)"
         # Preserve the previous success/failure value for prompts that inspect it.
         if ($fakeExitCode -ne 0) { Write-Error "failure" -ea ignore }
         $result += $Global:__OrcaOsc133State.OriginalPrompt.Invoke()
-        $result += "$($Global:__OrcaOsc133State.Esc)]133;B$($Global:__OrcaOsc133State.Bel)"
+        $result += "$($Global:__WakiiOsc133State.Esc)]133;B$($Global:__WakiiOsc133State.Bel)"
         $result
     }
 
@@ -86,7 +86,7 @@ ${getPowerShellAgentWrappers()}
         $null -ne $Global:__OrcaOsc133State.OriginalReadLine) {
         function Global:PSConsoleHostReadLine {
             $commandLine = $Global:__OrcaOsc133State.OriginalReadLine.Invoke()
-            [Console]::Write("$($Global:__OrcaOsc133State.Esc)]133;C$($Global:__OrcaOsc133State.Bel)")
+            [Console]::Write("$($Global:__WakiiOsc133State.Esc)]133;C$($Global:__WakiiOsc133State.Bel)")
             return $commandLine
         }
     }

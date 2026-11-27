@@ -34,11 +34,11 @@ function operationError(status: string): string {
   return status === 'reconnect-required'
     ? translate(
         'auto.components.skills.SkillShareDialog.reconnect',
-        'Reconnect your Orca account before sharing.'
+        'Reconnect your Wakii account before sharing.'
       )
     : translate(
         'auto.components.skills.SkillShareDialog.unconfigured',
-        'Connect an Orca Cloud account before sharing.'
+        'Connect a Wakii Cloud account before sharing.'
       )
 }
 
@@ -250,7 +250,7 @@ export function SkillShareDialog({
       setError(
         t(
           'auto.components.skills.SkillShareDialog.cancelRequestFailed',
-          'Orca could not send the cancellation request. The upload may still finish.'
+          'Wakii could not send the cancellation request. The upload may still finish.'
         )
       )
     }
@@ -300,7 +300,7 @@ export function SkillShareDialog({
               packageDigest={preview.packageDigest}
               onCopy={() => void copyLink()}
               onManageLinks={() => {
-                openSettingsTarget({ pane: 'share-skills', repoId: null })
+                openSettingsTarget({ pane: 'manage-skill', repoId: null })
                 openSettingsPage()
                 void close()
               }}

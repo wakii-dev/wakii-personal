@@ -1,5 +1,5 @@
 import { classifyFilesystemDirectoryEntries } from '../../../filesystem/local-file-io/filesystem-symlink-directory-entries'
-import { findSymlinkBelowRoot } from '../../../filesystem/local-file-io/filesystem-symlink-ancestor'
+import { hasSymlinkBelowRoot } from '../../../filesystem/local-file-io/filesystem-symlink-ancestor'
 import { markdownDocumentsFromRelativePaths } from '../../../../shared/file-listing/markdown-document-paths'
 import {
   capturePathExistence,
@@ -14,12 +14,15 @@ import { sortDirEntries } from '../../../../shared/file-listing/file-name-sort'
 import { SshHostNotServedError } from '../../../providers/ssh-host-not-served-error'
 import { resolveRegisteredWorktreePath } from '../../worktrees/removal/registered-worktree-roots-cache'
 import type { LocalFileAccess } from '../../../../shared/file-access/local-file-access'
+import type { WakiiFileOpenPayload } from '../../../../shared/wakii-file-open-payload'
 import {
   resolveDesktopAuthorizedPath,
   resolveLocalFileRequestPath,
   resolveLocalListRequestPath
 } from '../access/local-file-access-resolution'
 import { isPathAbsentError } from '../../../filesystem/local-file-io/filesystem-path-containment'
+import { resolveAuthorizedPath } from '../access/filesystem-auth'
+import { resolveOpenedWakiiFiles } from '../../../startup/os-opened-wakii-files'
 import { listMarkdownDocuments } from '../search/markdown-documents'
 import { getLocalGitOptionsForRegisteredWorktree } from '../../worktrees/local-worktree-runtime-options'
 import { recordCrashBreadcrumb } from '../../../crash-reporting/breadcrumbs/crash-breadcrumb-store'
@@ -34,7 +37,6 @@ import {
   guardWslUncPathAccess
 } from '../../../wsl/filesystem/wsl-unc-access-gate'
 import { parseRemoteFilePreviewAddress } from '../../../../shared/file-preview/remote-file-preview-address'
-import { getAgentSessionAttachmentStore } from '../../../native-chat/agent-session-attachments/agent-session-attachment-store-registry'
 import {
   readLocalFileContent,
   readLocalLogSnapshot,
@@ -117,10 +119,6 @@ export function registerFilesystemReadHandlers(context: FilesystemHandlerContext
       return guardWslUncPathAccess(
         args.filePath,
         async () => {
-          if (args.access?.kind === 'chat-image') {
-            // A tool image's bytes may still be landing in the store; resolving would miss them.
-            await getAgentSessionAttachmentStore()?.whenWritten(args.filePath)
-          }
           const filePath = await resolveLocalFileRequestPath(args.filePath, args.access, store)
           const media = await readLocalFilePreview(event, args, store, {
             documents: args.rangePreview === true
@@ -136,6 +134,17 @@ export function registerFilesystemReadHandlers(context: FilesystemHandlerContext
         },
         { wake: args.wakeWslDistro === true }
       )
+    }
+  )
+
+  // Why: the explorer routes .wakii rows through main so the size cap + schema table run
+  // before anything reaches the renderer, and decode grants the path like the OS-open flow.
+  ipcMain.handle(
+    'fs:readWakiiDocument',
+    async (_event, args: { filePath: string }): Promise<WakiiFileOpenPayload> => {
+      const filePath = await resolveAuthorizedPath(args.filePath, store)
+      const [resolved] = await resolveOpenedWakiiFiles([filePath])
+      return resolved.payload
     }
   )
 
@@ -209,19 +218,12 @@ export function registerFilesystemReadHandlers(context: FilesystemHandlerContext
   )
 
   ipcMain.handle(
-    'fs:findSymlinkBelowRoot',
-    (
-      _event,
-      args: { rootPath: string; path: string; which: 'first' | 'deepest' }
-    ): Promise<string | null> =>
+    'fs:hasSymlinkBelowRoot',
+    (_event, args: { rootPath: string; path: string }): Promise<boolean> =>
       guardWslUncPathAccess(args.rootPath, async () => {
-        // Why the root: the walk only lstats the segments of a path lexically below it, never lists or reads.
+        // Why the root: the walk stops at the first link, so it never touches anything outside it.
         await resolveDesktopAuthorizedPath(args.rootPath, store)
-        return findSymlinkBelowRoot(
-          args.rootPath,
-          args.path,
-          args.which === 'first' ? 'first' : 'deepest'
-        )
+        return hasSymlinkBelowRoot(args.rootPath, args.path)
       })
   )
 

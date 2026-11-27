@@ -286,6 +286,8 @@ export function projectOrchestrationFleetWorker(
         : {})
     },
     outcome,
+    name: worker.workerName ?? null,
+    hiredAt: worker.createdAt ?? null,
     liveness,
     evidence: {
       durable: true,

@@ -1,0 +1,42 @@
+#!/bin/bash
+# hook-session-start — wrapper cho settings.json hooks.SessionStart (SF-2 GH-26)
+# Command trong settings là ĐƯỜNG DẪN wrapper này (ngắn, không free-text — EDR
+# posture). Resolve story-fact-pack (env → cạnh wrapper → ~/.claude/bin), pass
+# stdin qua. stdout plain-text của fact-pack = nội dung inject vào context —
+# PHẢI đi qua nguyên vẹn. NUỐT missing-bin + mọi lỗi: exit 0 im lặng.
+set -u
+DIR="$(cd "$(dirname "$0")" && pwd)"
+# kit-drift guard (task kit-drift-redeploy): kitHash nguồn lệch marker → tự
+# re-deploy (installKit idempotent). stdout nuốt (không spam context); stderr
+# đi qua = 1 dòng cảnh báo khi deploy lỗi. Không bao giờ chặn fact-pack dưới.
+DRIFT_BIN="$DIR/kit-drift-deploy"
+if [ -f "$DRIFT_BIN" ] && command -v node >/dev/null 2>&1; then
+  node "$DRIFT_BIN" >/dev/null || true
+fi
+BIN="${STORY_FACT_PACK_BIN:-}"
+if [ -n "$BIN" ] && [ ! -f "$BIN" ]; then exit 0; fi  # env chỉ định mà thiếu → tắt chủ ý (F3a), không fallback
+[ -n "$BIN" ] || BIN="$DIR/story-fact-pack"
+[ -f "$BIN" ] || BIN="${WAKII_CLAUDE_HOME:-$HOME/.claude}/bin/story-fact-pack"
+[ -f "$BIN" ] || exit 0
+
+INPUT=$(cat 2>/dev/null) || INPUT=""
+# HOI-25 slice 2 — pane persistence: ghi session-id pane vào kv team-chat.db
+# (captain-session-reg.py — fail-safe tổng thể, output nuốt). Resolve cạnh
+# wrapper (kit/lib) → ~/.claude/lib. Không bao giờ phá flow fact-pack dưới.
+SESSION_REG="$DIR/../lib/captain-session-reg.py"
+[ -f "$SESSION_REG" ] || SESSION_REG="${WAKII_CLAUDE_HOME:-$HOME/.claude}/lib/captain-session-reg.py"
+if [ -f "$SESSION_REG" ]; then
+  for c in python3 python py; do
+    command -v "$c" >/dev/null 2>&1 || continue
+    printf '%s' "$INPUT" | "$c" "$SESSION_REG" >/dev/null 2>&1
+    break
+  done
+fi
+for c in python3 python py; do
+  command -v "$c" >/dev/null 2>&1 || continue
+  OUT=$(printf '%s' "$INPUT" | "$c" "$BIN" 2>/dev/null)
+  [ $? -eq 0 ] || continue
+  [ -n "$OUT" ] && printf '%s\n' "$OUT"
+  exit 0
+done
+exit 0

@@ -26,20 +26,13 @@ import {
   gitFailure,
   installFailed,
   type PluginCliCandidateHost,
-  type PluginCliInstallCandidate,
-  type PluginCliSettledCandidate
+  type PluginCliInstallCandidate
 } from './plugin-cli-install-candidates'
 
 export type PluginCliCatalogs = {
   marketplace: Pick<
     PluginMarketplaceService,
-    | 'listSources'
-    | 'listPlugins'
-    | 'findPlugin'
-    | 'refreshSource'
-    | 'refreshAll'
-    | 'addSource'
-    | 'removeSource'
+    'listSources' | 'listPlugins' | 'refreshSource' | 'refreshAll' | 'addSource' | 'removeSource'
   >
   installer: Pick<
     PluginMarketplaceInstaller,
@@ -68,7 +61,7 @@ export function matchesCatalogSelector(
 
 function catalogNextSteps(): string[] {
   return [
-    '`orca plugin catalog list` shows the catalogs on this Orca host.',
+    '`orca plugin catalog list` shows the catalogs on this Wakii host.',
     'Install straight from the repository instead: `orca plugin install <owner>/<repo>`.'
   ]
 }
@@ -85,7 +78,7 @@ async function findListing(
   if (selector && allowed.length === 0) {
     throw new PluginCliError(
       PLUGIN_NOT_FOUND_CODE,
-      `No catalog on this Orca host matches ${selector}.`,
+      `No catalog on this Wakii host matches ${selector}.`,
       {
         catalog: selector,
         nextSteps: [
@@ -127,7 +120,7 @@ async function findListing(
   if (!listing || !state) {
     throw new PluginCliError(
       PLUGIN_NOT_FOUND_CODE,
-      `No catalog on this Orca host lists ${pluginKey}.`,
+      `No catalog on this Wakii host lists ${pluginKey}.`,
       { pluginKey, nextSteps: catalogNextSteps() }
     )
   }
@@ -144,9 +137,7 @@ function candidateFromPreview(
   if (preview.blockedByKillList) {
     throw new PluginCliError(
       PLUGIN_BLOCKED_CODE,
-      preview.blockedByKillList.team
-        ? preview.blockedByKillList.reason
-        : `${preview.pluginKey} is blocked by Orca's safety list: ${preview.blockedByKillList.reason}`,
+      `${preview.pluginKey} is blocked by Wakii's safety list: ${preview.blockedByKillList.reason}`,
       {
         pluginKey: preview.pluginKey,
         nextSteps: ['Do not try to install this plugin another way.']
@@ -207,40 +198,25 @@ export async function catalogInstallCandidate(
   return candidateFromPreview(host, catalogs, preview, state, {})
 }
 
-/** The release the plugin's own catalog offers now, after refreshing that catalog. Once that
- *  catalog is removed or stops listing the plugin, it stays installed but no longer updates:
- *  `settleDropped` reports that as pinned so `--all` does not fail on it every run. */
+/** The release the plugin's own catalog offers now, after refreshing that catalog. */
 export async function catalogUpdateCandidate(
   host: PluginCliCandidateHost,
   catalogs: PluginCliCatalogs,
-  entry: PluginLockEntry,
-  settleDropped: boolean
-): Promise<PluginCliInstallCandidate | PluginCliSettledCandidate> {
+  entry: PluginLockEntry
+): Promise<PluginCliInstallCandidate> {
   const installed = marketplaceInstallOf(entry)
   const state = installed
     ? (await catalogs.marketplace.listSources()).find((source) => source.id === installed.sourceId)
     : undefined
   if (!installed || !state) {
-    if (settleDropped) {
-      return {
-        status: 'pinned',
-        reason: 'Its catalog was removed from this Orca host, so it no longer updates.'
-      }
-    }
     throw installFailed(
-      `${entry.pluginKey} was installed from a catalog that is no longer on this Orca host.`,
+      `${entry.pluginKey} was installed from a catalog that is no longer on this Wakii host.`,
       { pluginKey: entry.pluginKey }
     )
   }
   await catalogs.marketplace.refreshSource(state.id).catch((error: unknown) => {
     throw gitFailure(host, state.source.url, error)
   })
-  if (settleDropped && !(await catalogs.marketplace.findPlugin(state.id, entry.pluginKey))) {
-    return {
-      status: 'pinned',
-      reason: `Its catalog ${state.marketplace?.name ?? state.source.url} no longer lists it, so it no longer updates.`
-    }
-  }
   const preview = await catalogs.installer
     .previewInstalledUpdate(entry.pluginKey)
     .catch((error: unknown) => {

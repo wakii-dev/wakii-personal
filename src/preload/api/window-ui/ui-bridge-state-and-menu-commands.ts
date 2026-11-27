@@ -1,6 +1,7 @@
 import type { MarkdownDocument } from '../../../shared/file-listing/file-document'
 import type { BotDeepLinkOutcome } from '../../../shared/bot-deep-link'
 import type { BrowserTabCreateRequest } from '../../../shared/browser/workspaces/browser-tab-create-request'
+import type { WakiiFileOpenPayload } from '../../../shared/wakii-file-open-payload'
 import { ipcRenderer } from 'electron'
 import type { PersistedUIState } from '../../../shared/orca-profiles/persisted-ui-state-types'
 import type { KeybindingActionId } from '../../../shared/keybindings/types'
@@ -94,9 +95,8 @@ export const uiStateAndMenuCommandsApi = {
     ipcRenderer.on('ui:toggleRightSidebar', listener)
     return () => ipcRenderer.removeListener('ui:toggleRightSidebar', listener)
   },
-  onToggleWorktreePalette: (callback: (options?: { openOnly?: boolean }) => void): (() => void) => {
-    const listener = (_event: Electron.IpcRendererEvent, options?: { openOnly?: boolean }) =>
-      callback(options)
+  onToggleWorktreePalette: (callback: () => void): (() => void) => {
+    const listener = (_event: Electron.IpcRendererEvent) => callback()
     ipcRenderer.on('ui:toggleWorktreePalette', listener)
     return () => ipcRenderer.removeListener('ui:toggleWorktreePalette', listener)
   },
@@ -165,6 +165,15 @@ export const uiStateAndMenuCommandsApi = {
     ipcRenderer.on('browser:requestTabCreate', listener)
     return () => ipcRenderer.removeListener('browser:requestTabCreate', listener)
   },
+  onOpenWakiiFile: (callback: (payload: WakiiFileOpenPayload) => void): (() => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, payload: WakiiFileOpenPayload): void =>
+      callback(payload)
+    ipcRenderer.on('ui:openWakiiFile', listener)
+    return () => ipcRenderer.removeListener('ui:openWakiiFile', listener)
+  },
+  consumePendingWakiiFileOpens: (): Promise<WakiiFileOpenPayload[]> =>
+    ipcRenderer.invoke('ui:consumePendingWakiiFileOpens'),
+
   replyTabCreate: (reply: { requestId: string; browserPageId?: string; error?: string }): void => {
     ipcRenderer.send('browser:tabCreateReply', reply)
   },

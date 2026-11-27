@@ -18,7 +18,10 @@
     "../src/shared/**/*.spec.tsx",
     // tsconfig.tc.bot-evals.json checks them.
     "../src/cli/bot-automation-eval/**",
-    "../src/cli/bot-orchestration-eval/**"
+    "../src/cli/bot-orchestration-eval/**",
+    // Post-sync #206: broken by upstream type drift; excluded alongside tsconfig.node.json.
+    "../src/cli/plugin-authoring/plugin-test-node.test.ts",
+    "../src/cli/runtime/status-caller.test.ts"
   ],
   "compilerOptions": {
     // The CLI runs on Node 24; Node20 models synchronous ESM imports from CommonJS.

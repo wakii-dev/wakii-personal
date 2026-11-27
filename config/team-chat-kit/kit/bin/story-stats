@@ -1,0 +1,161 @@
+#!/bin/bash
+# story-stats — số liệu vận hành per SF (ROI cho sales: cycle-time, khối lượng,
+# events sống sót). Nguồn: Linear GraphQL (timestamps) + worktree git/plan.
+# Không đo token (chưa có nguồn) — wall-clock + khối lượng là số bán được.
+#
+# Usage: story-stats [epic-id]     # không đối số = mọi bracket tìm thấy
+set -u
+exec python3 - "$@" <<'PYEOF'
+import json, shutil, os, re, subprocess, sys, urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+
+HOME = Path.home()
+KEY = os.environ.get("LINEAR_API_KEY", "")
+if not KEY and (HOME / ".claude/.linear-key").exists():
+    KEY = (HOME / ".claude/.linear-key").read_text().splitlines()[0].strip()
+
+def _lrl_limited():
+    """Linear rate-limit gate (policy 2026-09-20)."""
+    try:
+        import datetime
+        p = os.environ.get("LINEAR_RATE_LIMIT_STATE") or str(HOME / ".claude/.linear-rate-limit.state")
+        st = json.load(open(p, encoding="utf-8"))
+        since = datetime.datetime.fromisoformat(st["since"])
+        cd = int(st.get("cooldownMinutes", 15))
+        return (datetime.datetime.now(datetime.timezone.utc) - since) <= datetime.timedelta(minutes=cd)
+    except Exception:
+        return False
+
+def gql(q):
+    req = urllib.request.Request("https://api.linear.app/graphql",
+        data=json.dumps({"query": q}).encode(),
+        headers={"Authorization": KEY, "Content-Type": "application/json"})
+    try:
+        return json.load(urllib.request.urlopen(req, timeout=15))
+    except urllib.error.HTTPError as e:
+        if e.code == 429:
+            print("⇩ Linear rate-limited — story-stats bỏ qua phần Linear", file=sys.stderr)
+            sys.exit(3)
+        raise
+
+def hrs(a, b):
+    if not a or not b: return None
+    dt = (datetime.fromisoformat(b.replace("Z", "+00:00"))
+          - datetime.fromisoformat(a.replace("Z", "+00:00"))).total_seconds() / 3600
+    return dt
+
+def fmt_h(h):
+    if h is None: return "—"
+    return f"{h:.1f}h" if h < 48 else f"{h/24:.1f}d"
+
+def _resolve_orca():
+    # Cross-platform orca resolver (macOS + Windows) / Tìm orca đa nền tảng
+    import os, shutil as _shutil
+    e = os.environ.get("ORCA_BIN")
+    if e and os.path.isfile(e):
+        return e
+    p = _shutil.which("orca")
+    if p:
+        return p
+    for c in ("/opt/homebrew/bin/orca", "/usr/local/bin/orca",
+              "/Applications/Wakii.app/Contents/Resources/bin/orca",
+              "/Applications/Orca.app/Contents/Resources/bin/orca"):
+        if os.path.isfile(c):
+            return c
+    lad = os.environ.get("LOCALAPPDATA", "").replace("\\", "/")
+    up = os.environ.get("USERPROFILE", "").replace("\\", "/")
+    bases = [b for b in (lad, up + "/AppData/Local" if up else "") if b]
+    for base in bases:
+        for name in ("Programs/orca/resources/bin/orca.exe", "Programs/orca/resources/bin/orca"):
+            c = base + "/" + name
+            if os.path.isfile(c):
+                return c
+    return "orca"
+
+# bracket roots: orca repo list + ~/orca/projects (dedup)
+roots = set()
+try:
+    _orca = _resolve_orca()
+    out = subprocess.run([_orca, "repo", "list", "--json"],
+                         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15,
+                         env={**os.environ, "ORCA_USER_DATA_PATH": str(HOME/"Library/Application Support/orca-dev")})
+    for r in json.loads(out.stdout).get("result", {}).get("repos", []):
+        if r.get("path"): roots.add(r["path"])
+except Exception: pass
+for p in (HOME / "orca/projects").glob("*"):
+    if p.is_dir(): roots.add(str(p))
+
+args = sys.argv[1:]
+QUALITY = "--quality" in args
+if "--quality" in args: args.remove("--quality")
+epic_filter = args[0] if args else None
+rows = []
+for root in sorted(roots):
+    bdir = Path(root) / "docs/superpowers/brackets"
+    if not bdir.is_dir(): continue
+    repo = Path(root).name
+    for bf in sorted(bdir.glob("*.md")):
+        text = bf.read_text(errors="ignore")
+        # epic label: ID nếu có ("STOS-1"), không thì tên ("ICT-SUPPORT") — chỉ là nhãn
+        epic = ((re.search(r"^# Story:\s*([A-Za-z][\w-]*-\d+)", text, re.M) or [None, None])[1]
+                or (re.search(r"^# Story:\s*([^\n—–]+)", text, re.M) or [None, None])[1].strip()
+                or bf.stem)
+        if epic_filter and epic_filter not in (epic, bf.stem): continue
+        # SF sections → sfnum | linear | title
+        sfs = re.findall(r"^## (SF-\d+)[^\n]*\n(?:.*\n)*?linear:\s*([A-Za-z]+-\d+)", text, re.M)
+        if not sfs:  # chưa approve (linear trống)
+            continue
+        for sfnum, lid in sfs:
+            row = {"repo": repo, "epic": epic, "sf": sfnum, "linear": lid}
+            try:
+                d = gql(f'{{issue(id:"{lid}"){{createdAt startedAt completedAt state{{name}} estimate comments(first:50){{nodes{{body}}}}}}}}')["data"]["issue"]
+                row.update(state=d["state"]["name"], est=d.get("estimate"),
+                           wall=hrs(d["startedAt"], d["completedAt"]),
+                           events=len(d["comments"]["nodes"]))
+                row["age"] = hrs(d["startedAt"], datetime.now(timezone.utc).isoformat()) if d["startedAt"] and not d["completedAt"] else None
+            except Exception as e:
+                row.update(state=f"err:{str(e)[:20]}", wall=None, events=0)
+            # worktree counts (nếu còn sống; SF Done đã dọn → chỉ Linear)
+            wts = list((HOME / "orca/workspaces" / repo).glob(f"{sfnum.replace('SF-','sf-')}-*"))
+            if wts:
+                wt = wts[0]
+                try:
+                    log = subprocess.run(["git", "-C", str(wt), "log", "--format=%s"],
+                                         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10).stdout
+                    row["commits"] = sum(1 for l in log.splitlines()
+                                         if l and not re.match(r"^(story (CREATE|APPROVE)|Initial|plan)", l))
+                    plans = sorted((wt / "docs/superpowers/plans").glob("*.md"))
+                    pats = [sfnum.replace("SF-", "sf-"), sfnum.replace("-", "")]
+                    plan = next((p for p in plans if any(x in p.name for x in pats)), None)
+                    if plan:
+                        t = plan.read_text(errors="ignore")
+                        row["tasks"] = f"{t.count('- [x]')}/{t.count('- [x]')+t.count('- [ ]')}"
+                except Exception: pass
+            rows.append(row)
+
+if not rows:
+    print("Không tìm thấy SF nào (cần bracket đã approve + linear IDs)."); sys.exit(0)
+
+# ── QUALITY (team discipline v1): đếm Done vs chưa-merge (B4 fail = Done sớm) ──
+if QUALITY:
+    done_rows = [r for r in rows if r.get("state") == "Done"]
+    print(f"QUALITY: {len(done_rows)} SF Done / {len(rows)} SF tracked")
+    for r in done_rows:
+        print(f"  ✅ {r['sf']} ({r['epic']}) — {r['linear']}")
+    print("Merge-check chi tiết: chạy story-verify từng SF (B4 PASS = merge xong).")
+    sys.exit(0)
+
+
+print(f"{'SF':<6} {'linear':<8} {'state':<12} {'wall':>7} {'tasks':>7} {'commits':>8} {'events':>7}  story")
+print("─" * 78)
+done = 0
+for r in rows:
+    wall = fmt_h(r.get("wall")) if r.get("wall") else (fmt_h(r.get("age")) + "*" if r.get("age") else "—")
+    print(f"{r['sf']:<6} {r['linear']:<8} {str(r.get('state','?'))[:12]:<12} {wall:>7} "
+          f"{str(r.get('tasks', r.get('est') or '—')):>7} {str(r.get('commits','—')):>8} {r.get('events',0):>7}  {r['epic']}")
+    if r.get("state") == "Done": done += 1
+print("─" * 78)
+print(f"{done}/{len(rows)} SF Done · wall = started→completed (incl stalls) · * = đang chạy · "
+      f"events = Linear comments (audit + review + gaps)")
+PYEOF

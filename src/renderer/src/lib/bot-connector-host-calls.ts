@@ -20,6 +20,7 @@ import type {
   ConnectorGitHubState,
   ConnectorGitHubUsersResponse
 } from '../../../shared/connector-bot-github-contract'
+import type { GitLabConnectionStatus } from '../../../shared/gitlab/gitlab-connection-types'
 import type { ConnectorConnectSource } from '../../../shared/connectors/connector-cloud-contract'
 import type { ConnectorConnectRedeem } from '../../../../cloud/packages/connector-contract/src/connect-messages'
 import { botHostTarget } from './bot-hosts'
@@ -92,23 +93,29 @@ export function botGitHubCalls(hostId: ExecutionHostId) {
     state: () => call<ConnectorGitHubState>(hostId, 'bots.github.state'),
     users: (args: { query: string }) =>
       call<ConnectorGitHubUsersResponse>(hostId, 'bots.github.users', args),
-    /** `userId`: one linked GitHub user; none unlinks them all, as an older host does. */
-    unlink: (args: { userId?: string } = {}) => call<undefined>(hostId, 'bots.github.unlink', args),
-    setDefaultBot: (args: { botId: string | null; userId?: string }) =>
+    unlink: () => call<undefined>(hostId, 'bots.github.unlink'),
+    setDefaultBot: (args: { botId: string | null }) =>
       call<undefined>(hostId, 'bots.github.setDefaultBot', args)
+  }
+}
+
+export function botGitLabCalls(hostId: ExecutionHostId) {
+  return {
+    state: () => call<GitLabConnectionStatus>(hostId, 'bots.gitlab.state'),
+    connect: (args: { baseUrl: string; token: string }) =>
+      call<GitLabConnectionStatus>(hostId, 'bots.gitlab.connect', args),
+    unlink: (args: { baseUrl: string }) => call<undefined>(hostId, 'bots.gitlab.unlink', args)
   }
 }
 
 export function connectorTripCalls(hostId: ExecutionHostId, source: ConnectorConnectSource) {
   return {
-    /** The page to open once the host listens for its return; `addAccess` comes back from a host
-     *  that has it. */
-    start: (switchAccount: boolean, addAccess?: { workspace?: string }) =>
-      call<{ tripId: string; authorizeUrl: string; addAccess?: true }>(
-        hostId,
-        'bots.connect.start',
-        { source, switchAccount, ...(addAccess ? { addAccess } : {}) }
-      ),
+    /** The page to open once the host listens for its return. */
+    start: (switchAccount: boolean) =>
+      call<{ tripId: string; authorizeUrl: string }>(hostId, 'bots.connect.start', {
+        source,
+        switchAccount
+      }),
     /** One slice of waiting for the trip's end. */
     wait: (tripId: string): Promise<ConnectorTripWait> =>
       callRuntimeRpc<ConnectorTripWait>(

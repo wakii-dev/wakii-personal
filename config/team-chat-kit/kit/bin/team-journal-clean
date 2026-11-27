@@ -1,0 +1,10 @@
+#!/bin/bash
+# team-journal-clean <room> — HOI-31: journal tự dọn open item cũ (context pack gọn).
+# Auto-close item không ai nhắc >48h (tín hiệu = tin nhắn room trong team-chat.db)
+# kèm suffix 1 dòng tổng kết; dedupe item trùng ý (giữ mới); item câm không khớp
+# tin nào → state firstSeen, quá 48h vẫn câm mới đóng. Ghi state
+# .journal-clean.<room>.json cho team-context pack (≤14 ngày + đếm closed + sweep cuối).
+# Journal được backup .bak trước khi ghi; gọi nhiều lần/ngày an toàn (idempotent).
+set -u
+DIR="$(cd "$(dirname "$0")" && pwd)"
+exec node "$DIR/../lib/journal-clean.cli.mjs" "$@"

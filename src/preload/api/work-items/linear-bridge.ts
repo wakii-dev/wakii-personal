@@ -134,5 +134,19 @@ export const linearApi = {
     ipcRenderer.invoke('linear:teamLabels', args),
 
   teamMembers: (args: { teamId: string; workspaceId?: string }) =>
-    ipcRenderer.invoke('linear:teamMembers', args)
+    ipcRenderer.invoke('linear:teamMembers', args),
+
+  createCustomView: (args: {
+    name: string
+    modelName?: string
+    description?: string
+    color?: string
+    icon?: string
+    shared?: boolean
+    filters?: unknown
+    filterData?: unknown
+    teamId?: string
+    workspaceId?: string
+  }): Promise<{ ok: true; customView: Record<string, unknown> } | { ok: false; error: string }> =>
+    ipcRenderer.invoke('linear:createCustomView', args)
 } satisfies PreloadApi['linear']

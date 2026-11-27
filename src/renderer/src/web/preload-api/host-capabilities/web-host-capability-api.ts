@@ -156,6 +156,16 @@ export function createSkillsApi(): NonNullable<Partial<PreloadApi>['skills']> {
   return {
     discover: (target) =>
       callRuntimeResult<SkillDiscoveryResult>('skills.discover', target, 15_000),
+    // Skills CRUD is a desktop surface: browser clients cannot write local skill homes.
+    createHomeSkill: () => Promise.reject(new Error('Creating skills requires the desktop app.')),
+    homeProviderStatus: () =>
+      Promise.reject(new Error('Skill provider status requires the desktop app.')),
+    readHomeSkill: () => Promise.reject(new Error('Editing skills requires the desktop app.')),
+    syncHomeSkill: () => Promise.reject(new Error('Syncing skills requires the desktop app.')),
+    updateHomeSkill: () => Promise.reject(new Error('Editing skills requires the desktop app.')),
+    deleteHomeSkill: () => Promise.reject(new Error('Deleting skills requires the desktop app.')),
+    updateHomeSkillPlacements: () =>
+      Promise.reject(new Error('Updating skills requires the desktop app.')),
     // Why: browser clients have no local skill homes; remote hosts plan their own (not here).
     bundledPlan: () => Promise.reject(new Error('Updating Orca skills requires the desktop app.')),
     bundledExecute: () =>

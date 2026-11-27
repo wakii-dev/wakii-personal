@@ -8,18 +8,21 @@ import {
   spawnSurfaceClaimSequence
 } from '../surface/pty-recorded-surface-topology'
 import { randomUUID } from 'node:crypto'
-import { runtimeSplitPlacement } from '../layout/runtime-terminal-spawn-placement'
+import {
+  canonicalGridPlacement,
+  runtimeSplitPlacement,
+  wrapRowSplitPlacement
+} from '../layout/runtime-terminal-spawn-placement'
 import { ownerSurfacing } from './terminal-presentation'
 import type { Worktree } from '../../../../shared/worktree/types'
 import { spawnInAdmittedPane, withdrawRuntimePane } from './runtime-pane-admission'
 import { UNMEASURED_PTY_SIZE } from '../../../ipc/pty/delivery/pty-first-size'
 import { resolveLaunchCommandPaneAgent } from './runtime-agent-launch-resolution'
 import { recordFreshLaunch } from './launch-evidence'
-import type { TerminalCreateOptions } from './terminal-create-options'
 // Rejected splits need only a quick teardown verdict before fallback kill; unreachable hosts must not stall rejection.
 const REJECTED_SPLIT_PTY_STOP_TIMEOUT_MS = 2_000
 
-export type TerminalSplitOptions = Pick<TerminalCreateOptions, 'terminalImageViewerSupported'> & {
+export type TerminalSplitOptions = {
   direction?: 'horizontal' | 'vertical'
   command?: string
   env?: Record<string, string>
@@ -31,6 +34,10 @@ export type TerminalSplitOptions = Pick<TerminalCreateOptions, 'terminalImageVie
   telemetrySource?: TerminalPaneSplitSource
   /** The user's own act (a CLI or window split); without it a stopped WSL distro holds the start. */
   wslUserAct?: true
+  /** Team grid: wrap the tab's whole tree as row 1 and open this pane as a full-width row below. */
+  wrapRow?: true
+  /** Canonical 6-seat grid: comma list of live leaf ids in seat order (captain first) — new pane takes the next seat. */
+  grid?: string
   /** The new terminal's handle, drawn by a caller that must know it before the process starts. */
   preAllocatedHandle?: string
 }
@@ -96,7 +103,22 @@ export abstract class OrcaRuntimeWithSplitPtyBackedTerminal extends OrcaRuntimeW
       tabId: parentTabId,
       leafId,
       persistHostSessionBinding: true,
-      placement: runtimeSplitPlacement(parsedPaneKey.leafId, direction),
+      placement:
+        (opts.wrapRow === true
+          ? wrapRowSplitPlacement(
+              this.getWorkspaceSessionForWorktree(workspace.id)?.terminalLayoutsByTabId?.[parentTabId]
+                ?.root,
+              parsedPaneKey.leafId,
+              leafId
+            )
+          : null) ??
+        (opts.grid
+          ? canonicalGridPlacement(
+              opts.grid.split(',').map((x) => x.trim()).filter(Boolean),
+              parsedPaneKey.leafId,
+              leafId
+            )
+          : null) ?? runtimeSplitPlacement(parsedPaneKey.leafId, direction),
       // Layout-owner build: views mounting the pane from main's frame attach, never spawn.
       ...this.paneStartStatusArgs({}),
       ...(sourceAuthority.persisted

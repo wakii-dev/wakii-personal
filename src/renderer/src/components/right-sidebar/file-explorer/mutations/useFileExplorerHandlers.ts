@@ -11,6 +11,11 @@ import {
   requireMatchingFileExplorerOperationRoute
 } from '../navigation/file-explorer-operation-owner'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
+import {
+  activateWakiiExplorerFile,
+  isWakiiDocumentFileName,
+  type WakiiExplorerViewerRoute
+} from '../../file-explorer-wakii-open'
 import { fileExplorerNodeTabRelativePath } from '../tree/file-explorer-directory-listing'
 
 type UseFileExplorerHandlersParams = {
@@ -42,6 +47,8 @@ type UseFileExplorerHandlersParams = {
   statPath: (path: string) => Promise<{ isDirectory: boolean; escapesWorktree?: boolean }>
   markPathAsDirectory: (path: string) => void
   setSelectedPath: (path: string) => void
+  /** Null where the reader IPC is unavailable (web) — .wakii rows then open as text. */
+  wakiiViewer?: WakiiExplorerViewerRoute | null
   scrollRef: RefObject<HTMLDivElement | null>
 }
 
@@ -65,6 +72,7 @@ export async function activateFileExplorerNode(args: {
   statPath: UseFileExplorerHandlersParams['statPath']
   markPathAsDirectory: (path: string) => void
   setSelectedPath: (path: string) => void
+  wakiiViewer?: WakiiExplorerViewerRoute | null
 }): Promise<void> {
   const {
     node,
@@ -75,7 +83,8 @@ export async function activateFileExplorerNode(args: {
     loadDir,
     statPath,
     markPathAsDirectory,
-    setSelectedPath
+    setSelectedPath,
+    wakiiViewer
   } = args
   if (!activeWorktreeId) {
     return
@@ -129,6 +138,12 @@ export async function activateFileExplorerNode(args: {
     toast.error(getFileExplorerOwnerUnresolvedMessage())
     return
   }
+  if (wakiiViewer && isWakiiDocumentFileName(node.name)) {
+    const routed = await activateWakiiExplorerFile({ filePath: node.path, viewer: wakiiViewer })
+    if (routed) {
+      return
+    }
+  }
   openFile(
     {
       filePath: node.path,
@@ -160,6 +175,7 @@ export function useFileExplorerHandlers({
   statPath,
   markPathAsDirectory,
   setSelectedPath,
+  wakiiViewer,
   scrollRef
 }: UseFileExplorerHandlersParams): UseFileExplorerHandlersReturn {
   const handleClick = useCallback(
@@ -174,7 +190,8 @@ export function useFileExplorerHandlers({
         loadDir,
         statPath,
         markPathAsDirectory,
-        setSelectedPath
+        setSelectedPath,
+        wakiiViewer
       })
     },
     [
@@ -186,7 +203,8 @@ export function useFileExplorerHandlers({
       openFile,
       statPath,
       toggleDir,
-      setSelectedPath
+      setSelectedPath,
+      wakiiViewer
     ]
   )
 

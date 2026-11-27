@@ -123,16 +123,6 @@ export const WorktreeSleepParams = WorktreeSelector.extend({
   markChatsAsleep: z.boolean().optional()
 })
 
-/** The host's own workspace id (its local key), as its sidebar row carries it. */
-export const WorktreeAutoNameParams = z.object({
-  worktreeId: z.string().min(1, 'Missing worktree id')
-})
-
-/** Waits on one running attempt, so a client without the host's attempt events still sees it finish. */
-export const WorktreeAutoNameWaitParams = WorktreeAutoNameParams.extend({
-  attemptId: z.number().int().nonnegative()
-})
-
 export const WorktreeActivate = WorktreeSelector.extend({
   notifyClients: OptionalBoolean,
   navigation: z.enum(RUNTIME_NAVIGATION_TARGETS).optional()
@@ -222,8 +212,6 @@ export const WorktreeSet = WorktreeSelector.extend({
   matchFolderWorkspaces: MatchFolderWorkspaces,
   /** Sent only to hosts advertising worktree.lineage.crossMachine; older hosts strip it. */
   crossStoreParent: CrossStoreParentRefSchema.optional(),
-  /** The cross-store parent is a bot's home, so cleanup on the child's host never groups it; older hosts strip it. */
-  crossStoreParentIsBotHome: z.literal(true).optional(),
   noParent: OptionalBoolean,
   /** With a parent change: apply it only while the current parent is this workspace key (`folder:<id>`,
    *  `worktree:<id>`); refuses with lineage_parent_changed otherwise, so a newer move stands. */

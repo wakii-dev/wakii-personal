@@ -28,7 +28,7 @@ const PRODUCTION_RELAY_DIRECTOR_URL = 'https://relay.onorca.dev'
 
 // Packaged main omits NODE_ENV; use packaged status to gate development auth overrides.
 // No installed environment (a bare Node import) reads as unpackaged, as Electron's absent `app` did.
-export function isPackagedOrcaBuild(): boolean {
+function isPackagedOrcaBuild(): boolean {
   return hasAppEnvironment() && getAppEnvironment().isPackaged()
 }
 
@@ -55,7 +55,7 @@ export function getOrcaCloudAuthConfig(
   if (!apiBaseUrl || !clientId) {
     return {
       configured: false,
-      setupMessage: 'Orca Cloud sign-in is not configured for this build.'
+      setupMessage: 'Wakii Cloud sign-in is not configured for this build.'
     }
   }
 

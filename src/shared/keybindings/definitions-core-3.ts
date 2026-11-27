@@ -167,6 +167,16 @@ export const KEYBINDING_DEFINITION_CORE_3: readonly KeybindingDefinition[] = [
     defaultBindings: platformBindings(['Mod+Z'])
   },
   {
+    // Why: the F2 label belongs in the title — many Mac keyboards need fn+F2 to send F2.
+    id: 'fileExplorer.rename',
+    title: 'Rename file (F2)',
+    group: 'File Explorer',
+    scope: 'fileExplorer',
+    searchKeywords: ['shortcut', 'file explorer', 'rename', 'f2'],
+    defaultBindings: platformBindings(['F2']),
+    allowBareKeybindings: true
+  },
+  {
     id: 'fileExplorer.redo',
     title: 'Redo file operation',
     group: 'File Explorer',
@@ -209,6 +219,16 @@ export const KEYBINDING_DEFINITION_CORE_3: readonly KeybindingDefinition[] = [
       linux: ['Delete'],
       win32: ['Delete']
     },
+    allowBareKeybindings: true
+  },
+  {
+    // Why: the F2 label belongs in the title — many Mac keyboards need fn+F2 to send F2.
+    id: 'fileExplorer.rename',
+    title: 'Rename file (F2)',
+    group: 'File Explorer',
+    scope: 'fileExplorer',
+    searchKeywords: ['shortcut', 'file explorer', 'rename', 'f2'],
+    defaultBindings: platformBindings(['F2']),
     allowBareKeybindings: true
   },
   {
@@ -269,30 +289,6 @@ export const KEYBINDING_DEFINITION_CORE_3: readonly KeybindingDefinition[] = [
     group: 'Terminal Panes',
     scope: 'terminal',
     searchKeywords: ['shortcut', 'pane', 'clear'],
-    defaultBindings: platformBindings([])
-  },
-  {
-    id: 'terminal.focusNextPane',
-    title: 'Focus next pane',
-    group: 'Terminal Panes',
-    scope: 'terminal',
-    searchKeywords: ['shortcut', 'pane', 'focus', 'next'],
-    defaultBindings: platformBindings(['Mod+BracketRight'])
-  },
-  {
-    id: 'terminal.focusPreviousPane',
-    title: 'Focus previous pane',
-    group: 'Terminal Panes',
-    scope: 'terminal',
-    searchKeywords: ['shortcut', 'pane', 'focus', 'previous'],
-    defaultBindings: platformBindings(['Mod+BracketLeft'])
-  },
-  {
-    id: 'terminal.equalizePaneSizes',
-    title: 'Equalize pane sizes',
-    group: 'Terminal Panes',
-    scope: 'terminal',
-    searchKeywords: ['shortcut', 'pane', 'split', 'equalize', 'resize', 'balance', 'size'],
     defaultBindings: platformBindings([])
   }
 ]

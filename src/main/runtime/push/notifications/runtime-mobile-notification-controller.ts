@@ -20,10 +20,8 @@ import type {
   MobilePushRegisterResult
 } from '../../../../shared/notifications/mobile-push-contract'
 import { MobileNotificationReplayBuffer } from './mobile-notification-replay'
-// Shared contract, not the dispatcher: phones typecheck this file and must not pull in Node timers.
-import type { NotificationPushCoverageRequest as PushCoverageRequest } from '../../../../shared/rpc-contract/notifications/notifications-params'
 import { notifyRuntimeListeners } from '../../events/runtime-listener-delivery'
-import { getRuntimeDesktopSurface } from '../../construction/runtime-desktop-surface'
+import { getNotificationSettings, getRuntimeDesktopSurface } from '../../construction/runtime-desktop-surface'
 import { MobileNotificationDismissalStore } from './mobile-notification-dismissal-store'
 import { DesktopClientPresenceTracker } from './desktop-client-presence-tracker'
 import type { DeliveredNotificationIdentity } from '../../../../shared/notifications/mobile-notification-identity'
@@ -34,7 +32,10 @@ export type MobileNotificationDispatchEvent = {
   desktopAllowed?: boolean
   desktopAway?: boolean
   emittedAt?: number
-  source: 'agent-task-complete' | 'terminal-bell' | 'test' | 'plugin'
+  source: 'agent-task-complete' | 'terminal-bell' | 'test' | 'plugin' | 'gate-open' | 'gate-closed'
+  // Gate routing fields (gate-open/gate-closed); optional so old clients ignore them.
+  gateId?: string
+  storyId?: string
   title: string
   body: string
   worktreeId?: string
@@ -70,7 +71,6 @@ export type MobilePushRegistrar = {
   test(deviceId: string): Promise<MobilePushTestResult>
   register(input: MobilePushRegisterInput): Promise<MobilePushRegisterResult>
   unregister(deviceId: string): Promise<{ unregistered: boolean }>
-  coveredTokenDigests(request: PushCoverageRequest): Promise<string[]>
 }
 
 /** Host news for its owner with no agent turn behind it; `id` keys its cooldown and its phone notice. */
@@ -135,11 +135,6 @@ export class RuntimeMobileNotificationController {
 
   async unregisterPushDevice(deviceId: string): Promise<{ unregistered: boolean }> {
     return (await this.pushRegistrar?.unregister(deviceId)) ?? { unregistered: false }
-  }
-
-  /** The subset of these phones this host pushes itself; empty when it pushes none. */
-  async coveredPushTokenDigests(request: PushCoverageRequest): Promise<string[]> {
-    return (await this.pushRegistrar?.coveredTokenDigests(request)) ?? []
   }
 
   /** `bindForget` runs for a connection without a live report, before it is recorded. */
@@ -296,6 +291,10 @@ export class RuntimeMobileNotificationController {
     return { delivered }
   }
 
+  async dispatchCli(input: { title: string; body?: string }): Promise<{ delivered: boolean }> {
+    return this.showAndDispatch({ title: input.title, body: input.body ?? '' })
+  }
+
   /**
    * A banner here and a push to phones, under the notifications switch, once per cooldown for each id.
    * Phones get the 'plugin' source, which every gateway takes and which carries no agent state.
@@ -333,5 +332,35 @@ export class RuntimeMobileNotificationController {
       notificationId: id,
       attentionKey: id
     })
+  }
+
+  private async showAndDispatch(input: {
+    title: string
+    body: string
+  }): Promise<{ delivered: boolean }> {
+    let delivered = false
+    try {
+      // Focus gate touches only the desktop toast; null/undefined anywhere = fail-open.
+      // Mobile dispatch below stays unconditional so the replay buffer never misses an event.
+      const focused = getRuntimeDesktopSurface().isMainWindowFocused?.() ?? null
+      const suppress = (getNotificationSettings()?.suppressWhenFocused ?? false) && focused === true
+      if (suppress) {
+        this.dispatch({
+          type: 'notification',
+          source: 'plugin',
+          title: input.title,
+          body: input.body
+        })
+        return { delivered: false }
+      }
+      delivered = getRuntimeDesktopSurface().showNotification({
+        title: input.title,
+        body: input.body
+      })
+    } catch {
+      // Headless runtimes still relay the notification to mobile clients.
+    }
+    this.dispatch({ type: 'notification', source: 'plugin', title: input.title, body: input.body })
+    return { delivered }
   }
 }

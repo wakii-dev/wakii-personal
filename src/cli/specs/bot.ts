@@ -1,8 +1,4 @@
-import {
-  CONNECTOR_REPLY_CHOICE_MAX_CHARS,
-  CONNECTOR_REPLY_MAX_CHOICES,
-  CONNECTOR_REPLY_MAX_FILES
-} from '../../shared/connector-action-contract'
+import { CONNECTOR_REPLY_MAX_FILES } from '../../shared/connector-action-contract'
 import type { CommandSpec } from '../discovery/command-spec'
 import { CLI_GLOBAL_FLAGS as GLOBAL_FLAGS } from '../../shared/cli/cli-argument-boundary'
 import { SLACK_MARKDOWN, SLACK_MENTION, TEXT_FILE } from './slack'
@@ -33,6 +29,38 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
       "Run it from a bot's chat when your owner asks for a new bot, or work fits no bot `orca bot list` shows. Nothing is created until they press Create bot (or Edit it first); a Not now comes back as a message.",
       '--purpose becomes the first line of its SOUL.md, written before its first turn; it starts by reading and reporting only. --template takes a built-in template id (pr-review, release, support…; a wrong id lists them all) and fills --name, --purpose, --watches, --does and --reports when you leave them out.',
       "--worktree takes id:<id> or name:<workspace name>, as `orca worktree ps` shows them; the new bot's first turn takes each over. Repeat it for several."
+    ]
+  },
+  {
+    path: ['bot', 'delete'],
+    summary: 'Delete a bot on this computer, its chats and (unless --keep-home) its home folder',
+    usage: 'orca bot delete --bot <name|id> [--keep-home] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'bot', 'keep-home'],
+    notes: [
+      ...BOT_NOTES,
+      '--bot takes a name (any case) or id, as `orca bot list` shows them. The home folder holds SOUL.md and memory; keep it only to re-create the bot with its soul intact.'
+    ]
+  },
+  {
+    path: ['bot', 'seat', 'list'],
+    summary: 'List the bot seats in team-chat rooms (which room seat is pointed at which bot)',
+    usage: 'orca bot seat list [--room <room>] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'room'],
+    notes: [
+      ...BOT_NOTES,
+      'A bot seat is a room seat pointed at a bot; the bot keeps its single SOUL.md and memory.',
+      '--room narrows to one room (lowercase letters, digits and dashes).'
+    ]
+  },
+  {
+    path: ['bot', 'seat', 'assign'],
+    summary: 'Point a team-chat room seat at a bot',
+    usage: 'orca bot seat assign --room <room> --seat <id> --bot <name|id> [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'room', 'seat', 'bot'],
+    notes: [
+      ...BOT_NOTES,
+      '--room and --seat take lowercase letters, digits and dashes (they become a kv key).',
+      '--bot takes a name (any case) or id, as `orca bot list` shows them.'
     ]
   },
   {
@@ -94,26 +122,14 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
     path: ['bot', 'reply'],
     summary: 'Answer, as this bot, in the issue, pull request or thread that woke this run',
     usage:
-      'orca bot reply [--text <text> | --text-file <path|->] [--note <path:line:text>]... [--file <path>]... [--choice <label>]... [--react <emoji>] [--json]\n       orca bot reply --leave-thread [--json]',
-    allowedFlags: [
-      ...GLOBAL_FLAGS,
-      'text',
-      'text-file',
-      'note',
-      'file',
-      'choice',
-      'react',
-      'leave-thread'
-    ],
-    booleanFlags: ['leave-thread'],
-    repeatableFlags: ['note', 'file', 'choice'],
+      'orca bot reply [--text <text> | --text-file <path|->] [--note <path:line:text>]... [--file <path>]... [--react <emoji>] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'text', 'text-file', 'note', 'file', 'react'],
+    repeatableFlags: ['note', 'file'],
     notes: [
       'For a progress note, a question, line notes or an emoji before your final message, which Orca posts there for you. Anywhere else, use `gh`, `orca linear` or `orca slack`.',
       'On a pull request, each --note posts as an inline review note (up to 30) with --text as the review, and your final message is then not posted; elsewhere notes follow the text as path:line lines.',
       `--file attaches a file (up to ${CONNECTOR_REPLY_MAX_FILES} files, each up to what Slack takes) in the Slack thread that woke you. Repeat it to send several, and put their words in the same call's --text: they post together as one message. GitHub and Linear take no files: link to it instead.`,
-      `--choice puts a button under your --text in the Slack thread that woke you (up to ${CONNECTOR_REPLY_MAX_CHOICES}, each up to ${CONNECTOR_REPLY_CHOICE_MAX_CHARS} characters). Repeat it for each option. When someone who can ask you presses one, it comes back to you as their next message in the thread, with the label as its text; the first press is the answer and the buttons close. GitHub and Linear take no buttons.`,
       '--react puts an emoji (👀 ✅, or :shortcode:) on the message that woke you.',
-      '--leave-thread stops Orca waking you in the Slack thread that woke you, until someone @mentions you there. Only you and only that thread; Orca posts the confirmation. Use it alone, when the person asking wants you to leave.',
       TEXT_FILE,
       `In Slack: ${SLACK_MENTION} ${SLACK_MARKDOWN}`
     ]
@@ -213,7 +229,7 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['bot', 'work', 'list'],
     hidden: true,
-    summary: 'List the work a bot started: each worker, its state, PR link, age and source',
+    summary: 'List the work a bot started: each worker, its state, PR and CI, age and source',
     usage: 'orca bot work list [--bot <name>] [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'bot'],
     notes: ['Run from a bot’s chat it lists that bot’s work.']
@@ -244,8 +260,6 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
       'every-day',
       'focus'
     ],
-    // Global --focus is a boolean; here it takes text, so `--focus "a b"` and `--focus ""` work.
-    valueFlags: ['focus'],
     notes: [
       'Run from a bot’s chat it changes that bot; the chat shows what changed.',
       '--focus "" clears it, so the bot looks for anything waiting on its owner.'

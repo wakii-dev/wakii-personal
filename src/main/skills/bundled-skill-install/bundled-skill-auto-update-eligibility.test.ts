@@ -28,7 +28,7 @@ const digest = (value: string) => createHash('sha256').update(value).digest('hex
 const NAMES = ['alpha', 'bravo', 'charlie']
 const SOURCES: BundledSkillSource[] = NAMES.map((name) => ({
   name,
-  text: text(name, 'new'),
+  files: [{ path: 'SKILL.md', text: text(name, 'new') }],
   releasedDigests: [digest(text(name, 'old')), digest(text(name, 'new'))]
 }))
 

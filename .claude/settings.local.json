@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ls \"C:/Users/hoivk/.claude/bin/\" 2>/dev/null | head -30; echo ===; ls \"C:/Users/hoivk/.claude/agents/\" 2>/dev/null | head; echo ===; ls -R \"C:/Users/hoivk/.claude/skills/team-workflow/\" 2>/dev/null)",
+      "Bash(grep -n 'worker-start\\)\\\\|case \"$CMD\"\\\\|^  [a-z-]*\\)' C:/Users/hoivk/Documents/wakii/resources/plugins/launch/wakii.team-chat/kit/bin/team-orch)",
+      "Bash(ls \"C:/Users/hoivk/.claude/skills/\"; echo ===; head -25 \"C:/Users/hoivk/Documents/wakii/resources/plugins/launch/wakii.team-chat/kit/OPERATING-MODEL.md\")"
+    ]
+  },
+  "enableAllProjectMcpServers": true,
+  "enabledMcpjsonServers": [
+    "orca-component-fixtures"
+  ]
+}

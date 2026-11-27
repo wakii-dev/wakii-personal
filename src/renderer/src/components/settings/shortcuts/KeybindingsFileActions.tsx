@@ -119,7 +119,7 @@ export function KeybindingsFileActions(): React.JSX.Element {
           ? error.message
           : t(
               'auto.components.settings.KeybindingsFileActions.dd532a01ce',
-              'Failed to open keybindings in Orca.'
+              'Failed to open keybindings in Wakii.'
             )
       )
     }

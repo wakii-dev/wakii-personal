@@ -1,4 +1,3 @@
-import type { WatchWorktreeResult } from '../../../shared/file-watch/watch-worktree-result'
 import type { PathExistenceResult } from '../../../shared/file-access/path-existence-batch'
 import type { RuntimeFileReadChunkResult } from '../../../shared/file-content/runtime-file-read'
 import type { SearchOptions, SearchResult } from '../../../shared/file-search/code-search-types'
@@ -6,6 +5,7 @@ import type { PdfExportResult } from '../../../shared/document-preview/pdf-expor
 import type { DirEntry } from '../../../shared/file-listing/directory-entry'
 import type { FsChangedPayload } from '../../../shared/file-watch/filesystem-change-event'
 import type { MarkdownDocument } from '../../../shared/file-listing/file-document'
+import type { WakiiFileOpenPayload } from '../../../shared/wakii-file-open-payload'
 import type {
   ImportItemResult,
   ResolveDroppedPathsResult
@@ -130,6 +130,11 @@ export type FilesystemApi = {
       rootPath: string
       connectionId?: string
     }) => Promise<MarkdownDocument[]>
+    /**
+     * Reads + validates one .wakii document (size-capped, schema-checked in main).
+     * Why optional: paired web clients have no local wakii reader and degrade to text.
+     */
+    readWakiiDocument?: (args: { filePath: string }) => Promise<WakiiFileOpenPayload>
     writeFile: (
       args: {
         filePath: string
@@ -191,12 +196,8 @@ export type FilesystemApi = {
       access?: LocalFileAccess
       wakeWslDistro?: boolean
     }) => Promise<{ size: number; isDirectory: boolean; mtime: number }>
-    /** Local only: the first or deepest symlink below `rootPath` on the way to `path`, or null (the root watch can't see past one). */
-    findSymlinkBelowRoot: (args: {
-      rootPath: string
-      path: string
-      which: 'first' | 'deepest'
-    }) => Promise<string | null>
+    /** Local only: whether a symlink below `rootPath` leads to `path` (the root watch can't see past it). */
+    hasSymlinkBelowRoot: (args: { rootPath: string; path: string }) => Promise<boolean>
     pathsExist?: (args: {
       filePaths: string[]
       connectionId?: string
@@ -251,11 +252,7 @@ export type FilesystemApi = {
     uploadPathsToAgentSessionAttachments: (
       args: AgentSessionAttachmentUploadTarget & { paths: string[] }
     ) => Promise<AgentSessionAttachmentPathUploadResult>
-    /** Local roots resolve with the outcome; remote roots resolve undefined. */
-    watchWorktree: (args: {
-      worktreePath: string
-      connectionId?: string
-    }) => Promise<WatchWorktreeResult | undefined>
+    watchWorktree: (args: { worktreePath: string; connectionId?: string }) => Promise<void>
     unwatchWorktree: (args: { worktreePath: string; connectionId?: string }) => Promise<void>
     onFsChanged: (callback: (payload: FsChangedPayload) => void) => () => void
   }

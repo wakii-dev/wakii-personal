@@ -20,6 +20,21 @@ import { unavailableWhileWslDistroStopped } from '../../skills/discovery/skill-d
 import { runAsWslUserAct, wslDistroForPath } from '../../wsl/filesystem/wsl-unc-access-gate'
 import { registerSkillCloudIpcHandlers } from './skill-cloud-ipc-handlers'
 import { handleMainWindowSkillIpc } from './skill-ipc-main-window'
+import {
+  createSkillForAllProviders,
+  deleteHomeSkill,
+  homeSkillProviderStatus,
+  readHomeSkill,
+  syncHomeSkill,
+  updateHomeSkill,
+  updateHomeSkillPlacements,
+  type CreateHomeSkillInput,
+  type CreateHomeSkillResult,
+  type DeleteHomeSkillResult,
+  type SyncHomeSkillResult,
+  type UpdateHomeSkillResult
+} from './skill-create-home'
+import type { SkillProviderStatusResult } from '../../../shared/skills/create/skill-create-contract'
 
 export function registerSkillsHandlers(store: Store, runtime?: OrcaRuntimeService): void {
   const discoverResolved = async (
@@ -66,6 +81,44 @@ export function registerSkillsHandlers(store: Store, runtime?: OrcaRuntimeServic
   handleMainWindowSkillIpc(
     'skills:discover',
     async (_event, target?: SkillDiscoveryTarget): Promise<SkillDiscoveryResult> => discover(target)
+  )
+  // Create Skill in the merged Skills pane; host-only, no runtime dependency.
+  handleMainWindowSkillIpc(
+    'skills:createHomeSkill',
+    async (_event, input: CreateHomeSkillInput): Promise<CreateHomeSkillResult> =>
+      createSkillForAllProviders(input)
+  )
+  handleMainWindowSkillIpc(
+    'skills:homeProviderStatus',
+    async (): Promise<SkillProviderStatusResult> => homeSkillProviderStatus()
+  )
+  handleMainWindowSkillIpc(
+    'skills:updateHomeSkill',
+    async (
+      _event,
+      input: {
+        name?: unknown
+        description?: unknown
+        content?: unknown
+      }
+    ): Promise<UpdateHomeSkillResult> => updateHomeSkill(input)
+  )
+  handleMainWindowSkillIpc('skills:readHomeSkill', async (_event, input: { name?: unknown }) =>
+    readHomeSkill(input)
+  )
+  handleMainWindowSkillIpc(
+    'skills:deleteHomeSkill',
+    async (_event, input: { name?: unknown }): Promise<DeleteHomeSkillResult> =>
+      deleteHomeSkill(input)
+  )
+  handleMainWindowSkillIpc(
+    'skills:syncHomeSkill',
+    async (_event, input: { name?: unknown }): Promise<SyncHomeSkillResult> => syncHomeSkill(input)
+  )
+  handleMainWindowSkillIpc(
+    'skills:updateHomeSkillPlacements',
+    async (): Promise<{ ok: true; placed: { name: string; provider: string; status: string }[] }> =>
+      updateHomeSkillPlacements()
   )
 
   if (!runtime) {

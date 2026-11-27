@@ -5,33 +5,55 @@ import type {
   RightSidebarExplorerView
 } from '../../../../../shared/ui-chrome/ui-chrome-types'
 import { defaultFileSearchState } from '../editor/search/file-search-state'
+import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+
+/** A chat visual shown in place of the active tab. Identity only, never the HTML. */
+export type RightSidebarVisualRoute = {
+  target: RuntimeClientTarget
+  sessionId: string
+  messageId: string
+  file: string
+  title: string | null
+  /** The chat tab and workspace that own it; the panel closes once either is gone or left. */
+  tabId: string
+  worktreeId: string
+}
+
+/**
+ * In memory only: never persisted or mirrored to other clients. Shown while no later tab route was
+ * requested, so picking any tab returns the sidebar to it without clearing this explicitly.
+ */
+export type RightSidebarVisualState = RightSidebarVisualRoute & {
+  routeRequestId: number
+  /** The sidebar was closed before the visual opened it; closing the visual closes it again. */
+  reopenedSidebar: boolean
+  /** The sidebar's width while it shows the visual; the stored width is left untouched. */
+  width: number | null
+}
 
 export type RightSidebarState = {
   rightSidebarOpen: boolean
+  /** In memory: the tab the mounted sidebar renders, which differs from rightSidebarTab when that tab is hidden here. */
+  rightSidebarEffectiveTab: ActiveRightSidebarTab | null
   rightSidebarWidth: number
   rightSidebarTab: ActiveRightSidebarTab
   rightSidebarExplorerView: RightSidebarExplorerView
   rightSidebarRouteRequestId: number
-  /** Whether the latest route asked Agents to focus its search box (keyboard activation of its tab). */
-  rightSidebarRouteFocusesVaultSearch: boolean
   /** Set to ask the Agent Session Search panel to widen to all computers and focus its box. */
   aiVaultSearchFocusRequested: boolean
   rightSidebarTabByWorktree: Record<string, ActiveRightSidebarTab>
   rightSidebarExplorerViewByWorktree: Record<string, RightSidebarExplorerView>
-  /** In memory: the tab the mounted sidebar renders, which differs from rightSidebarTab when that tab is hidden here. */
-  rightSidebarEffectiveTab: ActiveRightSidebarTab | null
-  activityBarOrder: string[]
-  /** Bot pages keep their own order, so their tabs never move workspace tabs. */
-  activityBarBotOrder: string[]
-  activityBarHidden: string[]
-  setActivityBarOrder: (order: string[]) => void
-  setActivityBarBotOrder: (order: string[]) => void
-  setActivityBarHidden: (hidden: string[]) => void
+  rightSidebarVisual: RightSidebarVisualState | null
   activityBarPosition: ActivityBarPosition
+  /** Session-scoped collapsed flag for the explorer's Open Editors section (not persisted). */
+  openEditorsCollapsed: boolean
+  setOpenEditorsCollapsed: (collapsed: boolean) => void
+  setRightSidebarEffectiveTab: (tab: ActiveRightSidebarTab | null) => void
   toggleRightSidebar: () => void
   setRightSidebarOpen: (open: boolean) => void
   setRightSidebarWidth: (width: number) => void
-  setRightSidebarTab: (tab: ActiveRightSidebarTab, options?: { focusVaultSearch?: boolean }) => void
+  setRightSidebarTab: (tab: ActiveRightSidebarTab) => void
+  setRightSidebarExplorerView: (view: RightSidebarExplorerView) => void
   showRightSidebarFiles: () => void
   showRightSidebarSearch: (payload?: {
     query?: string | null
@@ -39,7 +61,9 @@ export type RightSidebarState = {
   }) => void
   showAiVaultSearch: () => void
   clearAiVaultSearchFocusRequest: () => void
-  setRightSidebarEffectiveTab: (tab: ActiveRightSidebarTab | null) => void
+  openRightSidebarVisual: (route: RightSidebarVisualRoute) => void
+  closeRightSidebarVisual: () => void
+  setRightSidebarVisualWidth: (width: number) => void
   setActivityBarPosition: (position: ActivityBarPosition) => void
 }
 
@@ -50,27 +74,42 @@ export function createRightSidebarState(set: EditorSet, _get: EditorGet): RightS
     rightSidebarTab: 'explorer',
     rightSidebarExplorerView: 'files',
     rightSidebarRouteRequestId: 0,
-    rightSidebarRouteFocusesVaultSearch: false,
     aiVaultSearchFocusRequested: false,
     rightSidebarTabByWorktree: {},
     rightSidebarExplorerViewByWorktree: {},
-    rightSidebarEffectiveTab: null,
+    rightSidebarVisual: null,
     activityBarPosition: 'top',
-    activityBarOrder: [],
-    activityBarBotOrder: [],
-    activityBarHidden: [],
-    setActivityBarOrder: (activityBarOrder) => set({ activityBarOrder }),
-    setActivityBarBotOrder: (activityBarBotOrder) => set({ activityBarBotOrder }),
-    setActivityBarHidden: (activityBarHidden) => set({ activityBarHidden }),
-    toggleRightSidebar: () => set((s) => ({ rightSidebarOpen: !s.rightSidebarOpen })),
-    setRightSidebarOpen: (open) => set({ rightSidebarOpen: open }),
+    openEditorsCollapsed: false,
+    rightSidebarEffectiveTab: null,
+    setOpenEditorsCollapsed: (collapsed) => set({ openEditorsCollapsed: collapsed }),
+    setRightSidebarEffectiveTab: (tab) =>
+      set((s) => (s.rightSidebarEffectiveTab === tab ? {} : { rightSidebarEffectiveTab: tab })),
+    toggleRightSidebar: () =>
+      set((s) => ({
+        rightSidebarOpen: !s.rightSidebarOpen,
+        ...(s.rightSidebarOpen ? { rightSidebarVisual: null } : {})
+      })),
+    setRightSidebarOpen: (open) =>
+      set({ rightSidebarOpen: open, ...(open ? {} : { rightSidebarVisual: null }) }),
     setRightSidebarWidth: (width) => set({ rightSidebarWidth: width }),
-    setRightSidebarTab: (tab, options) =>
+    setRightSidebarTab: (tab) =>
       set((s) => ({
         rightSidebarTab: tab,
         rightSidebarRouteRequestId: s.rightSidebarRouteRequestId + 1,
-        rightSidebarRouteFocusesVaultSearch: tab === 'vault' && options?.focusVaultSearch === true,
         ...(tab === 'explorer' ? { rightSidebarExplorerView: 'files' as const } : {})
+      })),
+    setRightSidebarExplorerView: (view) =>
+      set((s) => ({
+        rightSidebarExplorerView: view,
+        rightSidebarRouteRequestId: s.rightSidebarRouteRequestId + 1,
+        ...(s.activeWorktreeId
+          ? {
+              rightSidebarExplorerViewByWorktree: {
+                ...s.rightSidebarExplorerViewByWorktree,
+                [s.activeWorktreeId]: view
+              }
+            }
+          : {})
       })),
     showRightSidebarFiles: () =>
       set((s) => ({
@@ -92,13 +131,13 @@ export function createRightSidebarState(set: EditorSet, _get: EditorGet): RightS
         const next = {
           rightSidebarOpen: true,
           rightSidebarTab: 'explorer' as const,
-          rightSidebarExplorerView: 'files' as const,
+          rightSidebarExplorerView: 'search' as const,
           rightSidebarRouteRequestId: s.rightSidebarRouteRequestId + 1,
           ...(s.activeWorktreeId
             ? {
                 rightSidebarExplorerViewByWorktree: {
                   ...s.rightSidebarExplorerViewByWorktree,
-                  [s.activeWorktreeId]: 'files' as const
+                  [s.activeWorktreeId]: 'search' as const
                 }
               }
             : {})
@@ -122,14 +161,7 @@ export function createRightSidebarState(set: EditorSet, _get: EditorGet): RightS
                 resultOwner: null,
                 loading: false,
                 collapsedFiles: new Set<string>(),
-                seedRequestId: (current.seedRequestId ?? 0) + 1,
-                // A filters-only seed must not demote a still-pending query seed.
-                seedKind:
-                  query || (current.seedRequestId !== undefined && current.seedKind === 'query')
-                    ? ('query' as const)
-                    : ('filters' as const),
-                // Why: results cover the tree from this commit, so the hidden tree never loads first.
-                active: true
+                seedRequestId: (current.seedRequestId ?? 0) + 1
               }
             : {}),
           ...(shouldFocus ? { focusRequestId: (current.focusRequestId ?? 0) + 1 } : {})
@@ -152,8 +184,44 @@ export function createRightSidebarState(set: EditorSet, _get: EditorGet): RightS
         aiVaultSearchFocusRequested: true
       })),
     clearAiVaultSearchFocusRequest: () => set({ aiVaultSearchFocusRequested: false }),
-    setRightSidebarEffectiveTab: (tab) =>
-      set((s) => (s.rightSidebarEffectiveTab === tab ? {} : { rightSidebarEffectiveTab: tab })),
+    openRightSidebarVisual: (route) =>
+      set((s) => {
+        const current = selectVisibleRightSidebarVisual(s)
+        return {
+          rightSidebarOpen: true,
+          rightSidebarVisual: {
+            ...route,
+            routeRequestId: s.rightSidebarRouteRequestId,
+            reopenedSidebar: current ? current.reopenedSidebar : !s.rightSidebarOpen,
+            width: current?.width ?? null
+          }
+        }
+      }),
+    closeRightSidebarVisual: () =>
+      set((s) => ({
+        rightSidebarVisual: null,
+        ...(selectVisibleRightSidebarVisual(s)?.reopenedSidebar ? { rightSidebarOpen: false } : {})
+      })),
+    setRightSidebarVisualWidth: (width) =>
+      set((s) => {
+        const visual = selectVisibleRightSidebarVisual(s)
+        return visual ? { rightSidebarVisual: { ...visual, width } } : {}
+      }),
     setActivityBarPosition: (position) => set({ activityBarPosition: position })
   }
+}
+
+/** The visual the sidebar shows now, or null once a tab route superseded it or it was closed. */
+export function selectVisibleRightSidebarVisual(
+  state: Pick<
+    RightSidebarState,
+    'rightSidebarVisual' | 'rightSidebarRouteRequestId' | 'rightSidebarOpen'
+  >
+): RightSidebarVisualState | null {
+  const visual = state.rightSidebarVisual
+  return visual &&
+    state.rightSidebarOpen &&
+    visual.routeRequestId === state.rightSidebarRouteRequestId
+    ? visual
+    : null
 }

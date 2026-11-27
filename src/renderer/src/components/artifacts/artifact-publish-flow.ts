@@ -82,7 +82,7 @@ export async function publishArtifactFromSurface(
       toast.error(
         translate(
           'auto.components.artifacts.artifact-publish-flow.bba20daa6d',
-          'Sign in to Orca and try again.'
+          'Sign in to Wakii and try again.'
         )
       )
       return null
@@ -96,7 +96,7 @@ export async function publishArtifactFromSurface(
       ),
       error instanceof ArtifactPublishPreparationError
         ? { description: artifactPreparationErrorDescription(error.code) }
-        : // The desktop already wrote the limit and its reset time into the message.
+        : // The desktop already wrote the limit and its local reset time into the message.
           error instanceof RuntimeRpcCallError && error.code === ARTIFACT_RATE_LIMITED_CODE
           ? { description: error.message }
           : undefined
@@ -140,7 +140,7 @@ function artifactPreparationErrorDescription(code: ArtifactPublishPreparationErr
     case 'unreadable':
       return translate(
         'auto.components.artifacts.artifact-publish-flow.e2ed5acd8c',
-        "Orca couldn't read this file. Open it from a workspace and try again."
+        "Wakii couldn't read this file. Open it from a workspace and try again."
       )
     case 'visual-unreadable':
       return translate(

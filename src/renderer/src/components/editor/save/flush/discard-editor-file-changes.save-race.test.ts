@@ -179,6 +179,35 @@ describe("Don't Save against running and queued saves", () => {
     expect(disk.files.get(PATH)).toBe('new draft')
   })
 
+  it('never sends a stale Overwrite after discard and reopening the same file', async () => {
+    const waiting = gate()
+    const arrived = gate()
+    hostCheck.wait = waiting.wait
+    hostCheck.arrived = arrived.open
+    edit('discarded draft')
+    const saving = requestEditorFileSave({ fileId: PATH, overwrite: true })
+    await vi.advanceTimersByTimeAsync(0)
+    await arrived.wait
+    const discarding = discardEditorBuffer(PATH)
+    store.getState().closeFile(PATH)
+    store.getState().openFile({
+      filePath: PATH,
+      relativePath: 'a.ts',
+      worktreeId: 'wt-1',
+      language: 'typescript',
+      mode: 'edit'
+    })
+    withLoadedBaselines(store, createFakeEditorDisk({ [PATH]: '' }))
+    edit('new draft')
+    hostCheck.wait = null
+    waiting.open()
+    const [, release] = await Promise.all([saving, discarding])
+    release()
+    expect(disk.files.get(PATH)).toBe('')
+    await requestEditorFileSave({ fileId: PATH })
+    expect(disk.files.get(PATH)).toBe('new draft')
+  })
+
   it('a save asked for after the discard still writes', async () => {
     edit('a')
     const release = await discardEditorBuffer(PATH)

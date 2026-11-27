@@ -17,6 +17,9 @@ import type { TerminalAgent } from '../../../../shared/agent-status/identity/ter
 /** How often a held prompt is re-read when the agent sets no blind-retry delay. */
 const HELD_PROMPT_RECHECK_MS = 1000
 
+/** How often a held prompt is re-read when the agent sets no blind-retry delay. */
+const HELD_PROMPT_RECHECK_MS = 1000
+
 type HeldAgentPrompt = {
   baseline: AgentPromptActivity
   readActivity: () => AgentPromptActivity

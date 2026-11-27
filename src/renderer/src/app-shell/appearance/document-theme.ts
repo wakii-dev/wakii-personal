@@ -12,8 +12,6 @@ import {
 } from './plugin-theme-tokens'
 import { CHAT_SELECTION_MIX_TOKEN, chatSelectionMix } from './chat-selection-mix'
 import { noticeSurfaceTokens } from './notice-surface-tokens'
-import { tabContrastTokens } from './tab-contrast-mix'
-import { themeAccentButtonTokens } from './theme-accent-button-tokens'
 
 export type DocumentThemePreference = GlobalSettings['theme']
 
@@ -139,7 +137,7 @@ const PUBLIC_TOKENS = new Set<string>(PLUGIN_APP_THEME_TOKENS)
 const appliedPluginTokens = new WeakMap<object, readonly string[]>()
 // Why: plugin themes load after discovery and Match Terminal after settings; repainting from
 // this cache before first paint avoids flashing the built-in theme on every launch.
-const PLUGIN_THEME_CACHE_KEY = 'orca.pluginAppTheme.lastApplied'
+const PLUGIN_THEME_CACHE_KEY = 'wakii.pluginAppTheme.lastApplied'
 
 function setPluginTokens(root: PluginThemeRoot, tokens: Record<string, string>): void {
   for (const token of appliedPluginTokens.get(root) ?? []) {
@@ -189,9 +187,7 @@ function paintPluginTokens(
     ...withFloatingSurfaces(safe),
     [HOST_PILL_OUTLINE_MIX_TOKEN]: `${hostPillOutlineMix(safe, base, builtIns, probe)}%`,
     [CHAT_SELECTION_MIX_TOKEN]: `${chatSelectionMix(safe, base, builtIns, probe)}%`,
-    ...tabContrastTokens(safe, base, builtIns, probe),
-    ...noticeSurfaceTokens(safe, base, builtIns, probe),
-    ...themeAccentButtonTokens(safe, builtIns, probe)
+    ...noticeSurfaceTokens(safe, base, builtIns, probe)
   })
   return safe
 }

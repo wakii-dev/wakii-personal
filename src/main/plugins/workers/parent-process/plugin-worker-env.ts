@@ -1,19 +1,14 @@
-import {
-  getAppEnvironment,
-  hasAppEnvironment
-} from '../../../../shared/app-lifecycle/app-environment'
-import { removeChromiumDisabledSessionBus } from '../../../pty/shell-startup/chromium-session-bus-env'
 
 // Allowlist worker environment to exclude shell/CI credentials from third-party code.
+
+import { existsSync } from 'node:fs'
+
+import { getBundledLauncherPath } from '../../../cli/packaged-assets/bundled-cli-launcher-path'
 
 const WORKER_ENV_ALLOWLIST = [
   'PATH',
   'HOME',
   'USERPROFILE',
-  // Login names (not credentials): Bun-built CLIs like Claude Code key Keychain logins by them.
-  'USER',
-  'LOGNAME',
-  'USERNAME',
   'LANG',
   'LC_ALL',
   'LC_CTYPE',
@@ -29,21 +24,20 @@ const WORKER_ENV_ALLOWLIST = [
   'SYSTEMROOT',
   'SYSTEMDRIVE',
   'WINDIR',
+  // Why: orca CLI resolves its runtime metadata under APPDATA; plugins spawn it
+  // (launcher story scan) and both are standard Windows shell-folder roots.
+  'APPDATA',
+  'LOCALAPPDATA',
   'COMSPEC',
   'PATHEXT',
   'PROCESSOR_ARCHITECTURE',
-  'NUMBER_OF_PROCESSORS',
-  // Windows profile folders (paths, not credentials): the `orca` CLI finds the running app under %APPDATA%.
-  'APPDATA',
-  'LOCALAPPDATA',
-  // The profile Orca runs from (a path, not a credential), so a worker's `orca` CLI reaches this app.
-  'ORCA_USER_DATA_PATH'
+  'NUMBER_OF_PROCESSORS'
 ] as const
 
 export function buildPluginWorkerEnv(
   baseEnv: NodeJS.ProcessEnv = process.env,
   platform: NodeJS.Platform = process.platform,
-  userDataPath?: string
+  resourcesPath?: string
 ): Record<string, string> {
   const env: Record<string, string> = {}
   const windowsLookup = new Map<string, string>()
@@ -61,18 +55,34 @@ export function buildPluginWorkerEnv(
       env[key === 'SYSTEMROOT' ? 'SystemRoot' : key] = value
     }
   }
-  if (userDataPath) {
-    env.ORCA_USER_DATA_PATH = userDataPath
-  }
-  removeChromiumDisabledSessionBus(env)
-  // Workers have no terminal; a git credential prompt would hang or grab the launching terminal.
-  env.GIT_TERMINAL_PROMPT = '0'
+  // FORK-LOCAL (Wakii): kit CLIs (story-verify/watchdog…) resolve the app CLI
+  // through ORCA_BIN with a hardcoded /opt/homebrew fallback — pin the real
+  // binary so those calls never exit 127 on machines without that path.
+  const baseOrcaBin = platform === 'win32' ? windowsLookup.get('ORCA_BIN') : baseEnv.ORCA_BIN
+  // Windows never carries ORCA_BIN from the GUI env and the POSIX candidates
+  // below never exist there — without this pin every kit CLI call (worktree
+  // list/create, captain spawn) resolves a dead /usr/local/bin/orca path.
+  const windowsBundledOrca =
+    platform === 'win32' && resourcesPath ? getBundledLauncherPath('win32', resourcesPath) : null
+  env.ORCA_BIN =
+    baseOrcaBin ??
+    (windowsBundledOrca && existsSync(windowsBundledOrca) ? windowsBundledOrca : undefined) ??
+    [
+      '/usr/local/bin/orca',
+      '/opt/homebrew/bin/orca',
+      '/Applications/Wakii.app/Contents/Resources/bin/orca',
+      '/Applications/Orca.app/Contents/Resources/bin/orca'
+    ].find((candidate) => existsSync(candidate)) ??
+    '/usr/local/bin/orca'
   env.ELECTRON_RUN_AS_NODE = '1'
+  // Why: dev instances run with a separate userData dir (orca-dev via
+  // ORCA_DEV_USER_DATA_PATH, configure-process.ts); without this the worker
+  // resolves team-chat.db under the packaged app's default data dir and the
+  // dev DB never migrates. Packaged runs never set the var and keep the
+  // platform default, which already equals their userData dir.
+  const devUserDataPath = baseEnv.ORCA_DEV_USER_DATA_PATH
+  if (platform !== 'win32' && devUserDataPath) {
+    env.ORCA_APP_DATA = devUserDataPath
+  }
   return env
-}
-
-/** The environment a worker starts with, naming the profile this Orca runs from. */
-export function pluginWorkerEnv(): Record<string, string> {
-  const userDataPath = hasAppEnvironment() ? getAppEnvironment().getPath('userData') : undefined
-  return buildPluginWorkerEnv(process.env, process.platform, userDataPath)
 }

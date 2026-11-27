@@ -73,9 +73,15 @@ export function getSettingsSectionId(
   if (pane === 'bots' && sectionId) {
     return botSettingsSectionId(sectionId)
   }
-  if (pane === 'repo' && repoId) {
-    // Each project has one pane; map every host’s repo ID to its representative.
-    return `repo-${repoIdToRepresentative.get(repoId) ?? repoId}`
+  if (pane === 'repo') {
+    // A project group's hooks section carries its own id; pass it through unchanged.
+    if (sectionId?.startsWith('group-')) {
+      return sectionId
+    }
+    if (repoId) {
+      // Each project has one pane; map every host’s repo ID to its representative.
+      return `repo-${repoIdToRepresentative.get(repoId) ?? repoId}`
+    }
   }
   return pane
 }

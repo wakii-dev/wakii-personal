@@ -69,7 +69,7 @@ export async function runManagedOrcadStaleLockReclaim(
     async ({ environment, deployment }) => {
       const context = await resolveLinkedOrcadContext(environment, deployment)
       if (context.host.os !== 'linux') {
-        return unsupported('This host’s Orca server has no stale-lock recovery.')
+        return unsupported('This host’s Wakii server has no stale-lock recovery.')
       }
       const slot = managedOrcadSlot(context, deployment.remotePort)
       // Serialize reclamation with launch so wake cannot race lock removal.

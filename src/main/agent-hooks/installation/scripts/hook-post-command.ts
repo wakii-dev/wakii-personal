@@ -55,7 +55,7 @@ export function buildPosixAgentHookPostCommand(
   const tmux = source === 'claude' || source === 'codex'
   // Names the decision format the script prints; absent, Orca never waits on plugins.
   const decision = options.decisionHeaderVar
-    ? [`  ${indent}-H "X-Orca-Hook-Decision: \${${options.decisionHeaderVar}:-}" \\`]
+    ? [`  ${indent}-H "X-Wakii-Hook-Decision: \${${options.decisionHeaderVar}:-}" \\`]
     : []
   const url = `"http://127.0.0.1:\${ORCA_AGENT_HOOK_PORT}/hook/${source}"`
   const packMetadata = options.cachedMetadata
@@ -74,8 +74,8 @@ export function buildPosixAgentHookPostCommand(
     `  ${indent}-H "X-Orca-Agent-Hook-Token: \${ORCA_AGENT_HOOK_TOKEN}" \\`,
     `  ${indent}-H "X-Orca-Agent-Hook-Meta-Encoding: base64" \\`,
     `  ${indent}-H "X-Orca-Agent-Hook-Meta: \${orca_hook_metadata}" \\`,
-    `  ${indent}-H "X-Orca-Agent-Process: \${orca_agent_process:-}" \\`,
-    ...(tmux ? [`  ${indent}-H "X-Orca-Tmux-Pane: \${orca_tmux_pane:-}" \\`] : []),
+    `  ${indent}-H "X-Wakii-Agent-Process: \${orca_agent_process:-}" \\`,
+    ...(tmux ? [`  ${indent}-H "X-Wakii-Tmux-Pane: \${orca_tmux_pane:-}" \\`] : []),
     ...decision,
     `  ${indent}--data-binary @-`,
     'else',

@@ -1,0 +1,219 @@
+#!/bin/bash
+# team-context — context pack 1 file/room cho Captain (hướng A, Wakii duyệt 06/11).
+# Tổng hợp 5 nguồn room vào ~/.claude/chat/context/<room>.md — Captain mới
+# restart/nhận room nạp 1 file thay ghép tay 5 nguồn. Thuần đọc, không ghi state.
+# DB-only (CEO 10/11): rooms/workers/messages đọc từ team-chat.db.
+#
+# Usage:
+#   team-context <room>    # room trống = room duy nhất đang open
+set -u
+CHAT="${TEAM_CHAT_DIR:-$HOME/.claude/chat}"
+DB=$(python3 - <<'PY'
+import os, sys
+env = os.environ.get("ORCA_APP_DATA")
+home = os.path.expanduser("~")
+if env: p = os.path.join(env, "team-chat", "team-chat.db")
+elif sys.platform == "darwin": p = os.path.join(home, "Library", "Application Support", "orca", "team-chat", "team-chat.db")
+elif sys.platform == "win32":
+    base = os.environ.get("APPDATA") or os.path.join(home, "AppData", "Roaming")
+    p = os.path.join(base, "orca", "team-chat", "team-chat.db")
+else:
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
+    p = os.path.join(base, "orca", "team-chat", "team-chat.db")
+print(p)
+PY
+)
+[ -n "$DB" ] || DB="$HOME/.local/share/orca/team-chat/team-chat.db"
+
+usage() { echo "usage: team-context <room>   # room trống = room duy nhất đang open"; exit 2; }
+
+[ $# -gt 1 ] && usage
+ROOM="${1:-}"
+
+# Room trống → room open duy nhất; không duy nhất thì liệt kê để người chạy chọn.
+if [ -z "$ROOM" ]; then
+  ROOM=$(python3 - "$DB" <<'PY' 2>/dev/null
+import sqlite3, sys
+try: db = sqlite3.connect(sys.argv[1], timeout=5)
+except Exception: raise SystemExit(1)
+opens = db.execute("SELECT id FROM rooms WHERE status = 'open' ORDER BY created_at").fetchall()
+if len(opens) == 1: print(opens[0][0])
+PY
+) || ROOM=""
+  if [ -z "$ROOM" ]; then
+    echo "LỖI: không xác định room tự động (cần đúng 1 room open) — chỉ định rõ: team-context <room>." >&2
+    echo "Room đang open:" >&2
+    python3 - "$DB" <<'PY' >&2 2>/dev/null
+import sqlite3, sys
+try: db = sqlite3.connect(sys.argv[1], timeout=5)
+except Exception: raise SystemExit(0)
+for (rid,) in db.execute("SELECT id FROM rooms WHERE status = 'open'").fetchall():
+    print(f"  {rid}")
+PY
+    exit 1
+  fi
+fi
+
+# Room phải có trong registry — thiếu là báo lỗi rõ, không sinh file nửa vời.
+if ! python3 - "$DB" "$ROOM" <<'PY' 2>/dev/null
+import sqlite3, sys
+try: db = sqlite3.connect(sys.argv[1], timeout=5)
+except Exception: raise SystemExit(1)
+row = db.execute("SELECT id FROM rooms WHERE id = ?", (sys.argv[2],)).fetchone()
+raise SystemExit(0 if row else 1)
+PY
+then
+  echo "LỖI: room '$ROOM' không có trong team-chat.db — xem tên room đúng: team-chat read --last 5." >&2
+  exit 1
+fi
+
+OUT="$CHAT/context/$ROOM.md"
+mkdir -p "$CHAT/context"
+
+python3 - "$DB" "$CHAT" "$ROOM" "$OUT" <<'PY'
+import datetime, json, os, sqlite3, sys, time
+
+db_path, chat, room, out_path = sys.argv[1:5]
+now = datetime.datetime.now().strftime("%d/%m %H:%M")
+lines = [f"# Context pack — #{room}", f"_(team-context sinh {now} — đọc thứ tự từ trên xuống)_", ""]
+
+db = sqlite3.connect(db_path, timeout=5)
+db.execute("PRAGMA busy_timeout=5000")
+
+# 1. Room state (DB rooms) — linearIssue/mindmap sống trong meta JSON, đọc optional.
+info = {}
+row = db.execute("SELECT worktree, status, feature, repo, meta, created_at FROM rooms WHERE id = ?", (room,)).fetchone()
+if row:
+    wt, status, feature, repo, meta_raw, created_at = row
+    try: meta = json.loads(meta_raw or "{}")
+    except Exception: meta = {}
+    info = {**meta, "worktree": wt or meta.get("worktree"), "status": status,
+            "feature": feature or meta.get("feature"), "repo": repo or meta.get("repo")}
+lines.append("## 1. Room state (team-chat.db rooms)")
+if info:
+    for f in ("feature", "repo", "status", "worktree", "mindmap"):
+        lines.append(f"- {f}: {info.get(f) or '(trống)'}")
+    issue = info.get("linearIssue")
+    lines.append(f"- Linear: {issue} — activity log của room post vào đây" if issue
+                 else "- Linear: (chưa set)")
+else:
+    lines.append("(trống)")
+lines.append("")
+
+# 2. Worker đang sống của room (DB workers).
+lines.append("## 2. Worker đang sống (team-chat.db workers)")
+mine = []
+others = {}
+for pane, name, wroom, task in db.execute("SELECT pane, name, room, task FROM workers").fetchall():
+    if wroom == room:
+        mine.append((pane, {"name": name, "task": task}))
+    elif wroom and wroom not in (room, "general"):
+        others.setdefault(wroom, []).append(pane)
+if mine:
+    for handle, w in mine:
+        task = f" · task {w['task']}" if w.get("task") else ""
+        lines.append(f"- {w.get('name', '?')} — {handle}{task}")
+else:
+    lines.append("(trống)")
+# B (Wakii 08/11): REG dùng chung các captain session — cảnh báo room khác còn
+# giữ pane sống thay vì im lặng (tránh Captain nhìn nhầm pane room khác).
+import subprocess
+try:
+    _out = subprocess.run([os.environ.get("ORCA_BIN", "orca"), "terminal", "list", "--json"],
+                          capture_output=True, text=True, timeout=15).stdout
+    _live = {t.get("handle") for t in json.loads(_out).get("result", {}).get("terminals", [])}
+except Exception:
+    _live = None
+if others:
+    lines.append("")
+    for r, panes in sorted(others.items()):
+        alive = [p for p in panes if _live is None or p in _live]
+        if alive:
+            lines.append(f"⚠ room #{r} đang giữ {len(alive)} pane — KHÔNG phải của room này (REG dùng chung)")
+lines.append("")
+
+# 3. Journal — 25 dòng cuối + open items còn mở (liệt kê).
+lines.append("## 3. Journal — notes room")
+note_path = os.path.join(chat, "notes", f"{room}.md")
+tail, open_items = [], []
+try:
+    with open(note_path, encoding="utf-8") as f:
+        all_lines = [l.rstrip() for l in f if l.strip()]
+    tail = all_lines[-25:]
+    open_items = [l for l in all_lines if l.lstrip().startswith("- [ ]")]
+except FileNotFoundError:
+    pass
+if tail:
+    lines.extend(tail)
+else:
+    lines.append("(trống)")
+lines.append("")
+# HOI-31: pack chỉ nạp item mở ≤14 ngày (state từ team-journal-clean; item lạ
+# = ghi sau sweep → coi như mới, nạp). Item quá hạn chỉ bị đếm, không nạp.
+jc = {}
+try:
+    with open(os.path.join(chat, "notes", f".journal-clean.{room}.json"), encoding="utf-8") as f:
+        jc = json.load(f)
+except Exception:
+    jc = {}
+now_ms = time.time() * 1000
+pack_open, old_hidden = [], 0
+for l in open_items:
+    ent = jc.get(l.strip())
+    ts0 = (ent.get("firstTs") or ent.get("firstSeen")) if isinstance(ent, dict) else None
+    if ts0 and now_ms - ts0 > 14 * 86400 * 1000:
+        old_hidden += 1
+    else:
+        pack_open.append(l)
+label = f"**Open items còn mở: {len(pack_open)}**"
+if old_hidden:
+    label += f" (ẩn {old_hidden} item mở >14 ngày)"
+lines.append(label)
+lines.extend(pack_open or ["(không có)"])
+lines.append("")
+closed_n = sum(1 for l in all_lines if l.lstrip().startswith("- [x]"))
+lines.append(f"**Item đã đóng (journal): {closed_n}**")
+meta = jc.get("__meta__") or {}
+sweep_closed = meta.get("lastSweepClosed") or []
+if sweep_closed:
+    swept = "?"
+    if meta.get("sweptAt"):
+        swept = datetime.datetime.fromtimestamp(meta["sweptAt"] / 1000).strftime("%d/%m %H:%M")
+    lines.append(f"**Item tự đóng sweep cuối ({swept}): {len(sweep_closed)}** — Captain quét danh sách 1 lần:")
+    lines.extend(sweep_closed)
+lines.append("")
+
+# 4. 15 tin cuối của room trên bus chat (DB messages).
+lines.append(f"## 4. Chat — 15 tin cuối #{room} (team-chat.db)")
+msgs = []
+for ts, sender, role, payload in db.execute(
+        "SELECT ts, sender, role, payload FROM messages WHERE room = ? ORDER BY ts DESC, id DESC LIMIT 15",
+        (room,)).fetchall():
+    try: text = json.loads(payload).get("text", "")
+    except Exception: text = ""
+    msgs.append({"at": ts, "from": sender, "role": role, "text": text})
+msgs.reverse()
+if msgs:
+    ts = datetime.datetime.fromtimestamp
+    for m in msgs:
+        t = ts(m.get("at", 0) / 1000).strftime("%H:%M")
+        text = " ".join(str(m.get("text", "")).split())[:120]
+        lines.append(f"{t} {m.get('from', '?')}({m.get('role', '?')}): {text}")
+else:
+    lines.append("(trống)")
+lines.append("")
+
+# 5. Linear — activity log room post vào issue.
+issue = info.get("linearIssue")
+lines.append("## 5. Linear")
+lines.append(f"Linear: {issue} — activity log của room post vào đây" if issue
+             else "(chưa set) — room chưa gắn Linear issue")
+lines.append("")
+lines.append("→ Captain: nạp file này vào context trước khi hành động.")
+
+with open(out_path, "w", encoding="utf-8") as f:
+    f.write("\n".join(lines) + "\n")
+PY
+status=$?
+[ $status -ne 0 ] && { echo "LỖI: tổng hợp nguồn thất bại (exit $status)." >&2; exit $status; }
+echo "Đã ghi $OUT — nạp file này vào context trước khi hành động."

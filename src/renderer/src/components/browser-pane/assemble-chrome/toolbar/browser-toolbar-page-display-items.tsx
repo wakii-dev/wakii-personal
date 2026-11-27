@@ -132,7 +132,7 @@ export function BrowserToolbarAppearanceSub({
           >
             <DropdownMenuRadioItem value={MATCH_ORCA_VALUE}>
               {t(
-                'auto.components.browser.pane.BrowserToolbarMenu.appearanceMatchOrca',
+                'auto.components.browser.pane.BrowserToolbarMenu.appearanceMatchWakii',
                 'Match Orca'
               )}
             </DropdownMenuRadioItem>

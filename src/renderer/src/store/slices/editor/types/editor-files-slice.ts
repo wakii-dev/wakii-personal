@@ -31,6 +31,7 @@ import type { EditorBufferDetachments, EditorBufferViewIndex } from '../buffers/
 import type { StrandedEditorDrafts } from '@/lib/workspace/persistence/stranded-editor-drafts'
 import type { PersistedOpenFile } from '../../../../../../shared/workspace-session/workspace-session-state-types'
 import type { EditorOpenLinkIntent, EditorOpenResult } from './editor-open-link-intent'
+import type { WakiiFileOpenPayload } from '../../../../../../shared/wakii-file-open-payload'
 import type { OpenFilePathRekey, RekeyOpenFilesResult } from './open-file-path-rekey'
 import type {
   RestoredEditorOwnerMigration,
@@ -54,6 +55,12 @@ export type OpenFileOptions = {
 
 export type EditorFilesSlice = {
   openFiles: OpenFile[]
+  /** Decoded `.wakii` payloads keyed by absolute path (= `payload.path`). In-memory only:
+   *  the payload arrives via IPC push, so a session-restored tab without one renders
+   *  the viewer's placeholder instead of a half graph. */
+  wakiiViewerFiles: Record<string, WakiiFileOpenPayload>
+  /** Opens (or refocuses, when main re-pushes the same path) a `.wakii` viewer tab. */
+  openWakiiViewerFile: (payload: WakiiFileOpenPayload) => void
   /** Buffer state per record (file identity, or tab id for views that never share); views mirror it. */
   editorBuffers: EditorBufferRecords
   /** View id → record id; maintained with `openFiles` by the record middleware. */

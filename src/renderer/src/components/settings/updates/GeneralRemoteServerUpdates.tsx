@@ -86,7 +86,7 @@ export function GeneralRemoteServerUpdates(): React.JSX.Element | null {
       )}
       description={t(
         'auto.components.settings.GeneralRemoteServerUpdates.description',
-        'Check and update paired Orca servers from this client.'
+        'Check and update paired Wakii servers from this client.'
       )}
       keywords={['remote server', 'update all', 'paired', 'version']}
       className="space-y-3 py-3"
@@ -101,7 +101,7 @@ export function GeneralRemoteServerUpdates(): React.JSX.Element | null {
         <p className="text-xs text-muted-foreground">
           {t(
             'auto.components.settings.GeneralRemoteServerUpdates.description',
-            'Check and update paired Orca servers from this client.'
+            'Check and update paired Wakii servers from this client.'
           )}
         </p>
       </div>

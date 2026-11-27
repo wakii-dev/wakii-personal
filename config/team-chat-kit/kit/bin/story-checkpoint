@@ -1,0 +1,749 @@
+#!/usr/bin/env python3
+"""story-checkpoint — session memory store + checkpoint CLI (SF-1, GH-26 #26 gộp #14+#17)
+
+Mỗi `git commit` trong story session (project có docs/superpowers/brackets/) để
+lại 1 dòng JSONL v-stamped trong <main-checkout>/.wakii/checkpoints.jsonl:
+session ↔ commit ↔ prompt-summary. Store per-project, resolve về MAIN checkout
+(`git worktree list --porcelain` — entry đầu) nên mọi worktree cùng project
+chia sẻ một store.
+
+Fail-open xuyên suốt với `record` (hook path — lỗi không được kéo chết agent
+run): mọi lỗi → exit 0 + 1 dòng vào .wakii/errors.log (không resolve được
+store → bỏ qua log, vẫn exit 0). Riêng query/restore/prune-refs/stats giữ exit
+code thật (lệnh tay).
+
+Subcommands:
+  record              stdin JSON của PostToolUse hook (session_id, cwd,
+                      tool_name, tool_input.command). Chỉ tool_name=Bash khớp
+                      \\bgit commit\\b (compound `cd x && git commit` OK), trừ
+                      --dry-run. Không khớp / meta session → exit 0 im lặng.
+  query "<kw>" [--last N] [--session <id>]
+                      case-insensitive AND-match (mỗi token) trên
+                      prompt_summary+branch+commit, recency desc, đọc JSONL
+                      trực tiếp (KHÔNG index). Malformed → skip + đếm;
+                      v>1 → skip im lặng.
+  restore <sha>       giao dịch: stash push --include-untracked → reset --hard
+                      + clean -fd → stash pop. Pop-conflict → GIỮ stash, báo
+                      FAIL-Restore-incomplete + hướng dẫn, exit 1 (KHÔNG tự
+                      resolve, KHÔNG retry). Khi working tree sạch trước
+                      restore (stash không tạo entry mới) → bỏ pop, tránh pop
+                      nhầm stash cũ của user.
+  prune-refs [--older-than <n><s|m|h|d|w>]  default 30d
+                      xoá refs/wakii/checkpoints/* cũ hơn duration (retention).
+  stats               records theo session + kích thước store + malformed.
+
+Record schema (1 dòng JSONL): {"v":1,"ts":ISO,"session_id","repo":basename
+main,"branch","commit":sha,"task_id","step","prompt_summary":≤500,
+"error_lines":[...]} — task_id/step đọc từ env ORCA_TASK_ID / ORCA_STEP (không
+suy đoán nguồn khác); khi có cả hai → tạo git ref refs/wakii/checkpoints/<t>/<s>
+trỏ commit (#14; fail-ref không chết record).
+
+Env (tests / fixture): STORY_CHECKPOINT_REPO (override main checkout),
+STORY_CHECKPOINT_STORE (override store dir), STORY_CHECKPOINT_NOW (ts override).
+
+Shared helpers import được (SF-2/SF-3 dùng — SourceFileLoader như story-memory):
+  extract_error_lines(text)            12 từ khoá lỗi, case-insensitive
+                                       substring — over-preserve nguyên văn
+  write_atomic_with_stamp(p, c, src)   ghi temp + rename, header stamp
+                                       "(generated-from: <src>, at: <ISO>)"
+  check_stamp(path, expected_source)   True = stale (file vắng/lệch stamp)
+  resolve_main_checkout(cwd)           main worktree path | None
+  with_file_lock(dir, lock, fn, s)     mutual-exclusion RMW (GH-37) — deadline,
+                                       stale-takeover, fn raise PROPAGATE
+  append_line_locked(store, line)      wrapper with_file_lock swallow-error
+                                       (wire-compat) — concurrent append pass
+"""
+import datetime
+import json
+import os
+import pathlib
+import re
+import subprocess
+import sys
+import time
+
+COMMIT_RE = re.compile(r"\bgit\s+commit\b")
+DRY_RUN_RE = re.compile(r"--dry-run\b")
+DUR_RE = re.compile(r"^(\d+)([smhdw])$")
+DUR_UNITS = {"s": 1, "m": 60, "h": 3600, "d": 86400, "w": 604800}
+STAMP_PREFIX = "(generated-from: "
+JSONL_NAME = "checkpoints.jsonl"
+LOCK_NAME = ".checkpoints.lock"
+
+# 12 từ khoá lỗi (#17-b) — substring match để over-preserve (timeout khớp
+# "timeouts", error khớp "errors")
+ERROR_KEYWORDS = ("error", "exception", "failed", "failure", "critical",
+                  "fatal", "crash", "panic", "abort", "timeout", "denied",
+                  "rejected")
+_ERROR_KW_RE = re.compile("|".join(ERROR_KEYWORDS), re.IGNORECASE)
+
+
+def now_iso():
+    env = os.environ.get("STORY_CHECKPOINT_NOW")
+    if env:
+        return env
+    return datetime.datetime.now(datetime.timezone.utc).isoformat(
+        timespec="microseconds").replace("+00:00", "Z")
+
+
+def git(cwd, *args, timeout=15):
+    # git stdout luôn UTF-8 bytes — decode tường minh, không tin locale cp1252
+    return subprocess.run(["git", "-C", str(cwd), *args],
+                          capture_output=True, text=True, encoding="utf-8", errors="replace",
+                          timeout=timeout)
+
+
+def resolve_main_checkout(cwd):
+    """Main checkout của project (entry đầu của worktree list) — None nếu không
+    resolve được (không git / không phải repo): caller skip mọi thao tác."""
+    try:
+        out = git(cwd, "worktree", "list", "--porcelain", timeout=10)
+        if out.returncode != 0:
+            return None
+        for line in out.stdout.splitlines():
+            if line.startswith("worktree "):
+                p = pathlib.Path(line[len("worktree "):].strip())
+                return p if p.is_dir() else None
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return None
+
+
+def store_for(repo):
+    env = os.environ.get("STORY_CHECKPOINT_STORE")
+    return pathlib.Path(env) if env else pathlib.Path(repo) / ".wakii"
+
+
+def write_atomic(path, content):
+    tmp = pathlib.Path(path).with_name(f".{pathlib.Path(path).name}.tmp-{os.getpid()}")
+    with open(tmp, "w", encoding="utf-8", newline="") as f:  # newline="" — ghi đúng \n trên Windows
+        f.write(content)
+    os.replace(tmp, path)
+
+
+def ensure_store(store):
+    """Tạo store + tự bảo đảm gitignore: mọi thứ trong .wakii/ bị bỏ qua trừ
+    chính .gitignore (đi theo mọi project, không đòi sửa root .gitignore)."""
+    store.mkdir(parents=True, exist_ok=True)
+    gi = store / ".gitignore"
+    if not gi.exists():
+        write_atomic(gi, "*\n!.gitignore\n")
+
+
+def log_error(store, origin, message):
+    """1 dòng best-effort vào errors.log — lỗi khi log cũng bỏ qua (fail-open)."""
+    try:
+        store = pathlib.Path(store)
+        store.mkdir(parents=True, exist_ok=True)
+        with open(store / "errors.log", "a", encoding="utf-8", newline="") as f:
+            f.write(f"{now_iso()} {origin}: {str(message)[:300]}\n")
+    except OSError:
+        pass
+
+
+# ---- file lock (GH-37) — donor helper cho mọi RMW state dùng chung ----------
+
+LOCK_STALE_SECS = 5  # mtime tối đa trước khi xem xét takeover (kèm content check)
+# lock cổ hơn ngưỡng này mà không verify được creation-time (macOS/BSD
+# không có /proc) → stale — pid 1 launchd sống mãi không được chặn takeover
+LOCK_CT_UNKNOWN_STALE_MS = 24 * 3600 * 1000
+
+
+def _pid_alive(pid):
+    """pid còn sống? — POSIX os.kill(pid,0); Windows ctypes OpenProcess
+    QUERY_LIMITED (os.kill trên Windows là TerminateProcess — KHÔNG dùng)."""
+    if pid <= 0:
+        return False
+    if os.name == "nt":
+        try:
+            import ctypes
+            PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+            STILL_ACTIVE = 259
+            k32 = ctypes.windll.kernel32
+            h = k32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid)
+            if not h:
+                return False  # dead-no-handle
+            try:
+                code = ctypes.c_ulong()
+                if k32.GetExitCodeProcess(h, ctypes.byref(code)):
+                    return code.value == STILL_ACTIVE
+                return True  # query fail → coi sống (fail-closed an toàn hơn)
+            finally:
+                k32.CloseHandle(h)
+        except Exception:  # noqa: BLE001 — ctypes hỏng → coi sống
+            return True
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True  # tồn tại nhưng không signal được
+    except OSError:
+        return True  # không chắc — coi sống (không takeover oan)
+
+
+def _creation_time_ms(pid):
+    """Creation time (epoch ms) của pid — None nếu không lấy được."""
+    if os.name == "nt":
+        try:
+            import ctypes
+            from ctypes import wintypes
+            PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+            k32 = ctypes.windll.kernel32
+            h = k32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid)
+            if not h:
+                return None
+            try:
+                ct = ctypes.c_ulonglong()
+                et = ctypes.c_ulonglong()
+                if not k32.GetProcessTimes(h, ctypes.byref(ct), ctypes.byref(et),
+                                           None, None):
+                    return None
+                # FILETIME 1601-01-01 → epoch seconds: trừ 11644473600 rồi /1e7
+                return (ct.value - 116444736000000000) / 10000.0
+            finally:
+                k32.CloseHandle(h)
+        except Exception:  # noqa: BLE001
+            return None
+    # POSIX: /proc/<pid>/stat field 22 (starttime sau clap) — Linux only, ok nếu None
+    try:
+        with open(f"/proc/{pid}/stat", "rb") as f:
+            parts = f.read().rsplit(b")", 1)[-1].split()
+        return int(parts[19]) * 1000 / os.sysconf("SC_CLK_TCK")
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _lock_content_stale(pid, lock_ts_ms, now_ms):
+    """Predicate stale phần content: pid chết, HOẶC pid bị tái sử dụng
+    (process sống nhưng creation-time SAU lock-ts → không phải holder gốc)."""
+    if not _pid_alive(pid):
+        return True
+    ct = _creation_time_ms(pid)
+    if ct is not None and ct > lock_ts_ms + 5:  # +5ms grace clock jitter
+        return True
+    if ct is None and now_ms - lock_ts_ms > LOCK_CT_UNKNOWN_STALE_MS:
+        # creation-time không lấy được (POSIX non-Linux) + lock cổ > 24h →
+        # stale: holder "sống mãi" kiểu pid 1 không được chặn takeover vĩnh viễn
+        return True
+    return False
+
+
+def _parse_lock_content(text, now_ms):
+    """(stale, reason) — content '<pid> <iso-ts>'. Empty/unparsable (bin cũ
+    viết lock rỗng) → mtime-only (caller xử lý) qua (None, reason)."""
+    parts = str(text).strip().split()
+    if len(parts) != 2:
+        return None, "empty-content"
+    try:
+        pid = int(parts[0])
+        dt = datetime.datetime.fromisoformat(parts[1].replace("Z", "+00:00"))
+        lock_ms = dt.timestamp() * 1000.0
+    except (ValueError, OSError):
+        return None, "unparsable-content"
+    if _lock_content_stale(pid, lock_ms, now_ms):
+        return True, "pid-dead-or-reused"
+    return False, "holder-alive"
+
+
+def _lock_stamp():
+    """'<pid> <ISO-ts>' content ghi vào lock khi acquire — đồng hồ THẬT (không
+    now_iso(): STORY_CHECKPOINT_NOW env chỉ override record ts cho test, dính
+    vào lock-ts sẽ méo stale predicate)."""
+    ts = datetime.datetime.now(datetime.timezone.utc).isoformat(
+        timespec="microseconds").replace("+00:00", "Z")
+    return f"{os.getpid()} {ts}"
+
+
+def with_file_lock(store_dir, lock_name, fn, deadline_s=10.0, *,
+                   mkdir=True, log_path=None):
+    """Mutual-exclusion cho RMW state dùng chung (GH-19). Lockfile
+    O_CREAT|O_EXCL content '<pid> <iso-ts>'; chờ tới deadline_s rồi FAIL —
+    KHÔNG retry phía helper, KHÔNG block agent vô hạn. Stale predicate:
+    mtime > 5s AND (pid chết OR pid tái sử dụng); content rỗng/lỗi (bin cũ
+    trong mixed-window) → mtime-only như semantic cũ. Recheck content TRƯỚC
+    unlink (chặn double-takeover B-stat-stale → A-unlink → C-create →
+    B-unlink-C). fn raise → release lock rồi PROPAGATE — caller quyết định
+    exit (helper không swallow). wait >100ms hoặc timeout → 1 dòng log
+    (log_path; thiếu → .wakii/errors.log best-effort)."""
+    store = pathlib.Path(store_dir)
+    lock = store / lock_name
+    t0 = time.time()
+    logged_wait = False
+
+    def _log(kind, waited_ms):
+        dest = pathlib.Path(log_path) if log_path else store / "errors.log"
+        try:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            with open(dest, "a", encoding="utf-8", newline="") as f:
+                f.write(f"{now_iso()} {kind} waited={waited_ms}ms lock={lock_name}\n")
+        except OSError:
+            pass
+
+    if mkdir:
+        try:
+            store.mkdir(parents=True, exist_ok=True)
+        except OSError as e:
+            raise RuntimeError(f"store không tạo được: {e}") from e
+
+    while True:
+        waited_ms = int((time.time() - t0) * 1000)
+        try:
+            fd = os.open(str(lock), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            try:  # content pid+ts — stale predicate của SF này dựa trên nó
+                os.write(fd, _lock_stamp().encode("utf-8"))
+            finally:
+                os.close(fd)
+            got = True
+            break
+        except FileExistsError:
+            try:
+                mtime_stale = time.time() - lock.stat().st_mtime \
+                    > LOCK_STALE_SECS
+                if mtime_stale:
+                    raw = lock.read_text(encoding="utf-8", errors="replace")
+                    verdict, _why = _parse_lock_content(raw, t0 * 1000)
+                    # None (empty/unparsable — bin cũ) → mtime-only fallback
+                    if verdict is None or verdict is True:
+                        # recheck-content trước unlink: lock đã đổi tay giữa
+                        # stat và read (A takeover, C tạo mới) → KHÔNG unlink
+                        raw2 = lock.read_text(encoding="utf-8",
+                                              errors="replace")
+                        if raw2 == raw:
+                            try:
+                                lock.unlink()
+                            except OSError:
+                                pass  # kẻ khác unlink trước — vòng kế retry
+            except OSError:
+                pass
+            if time.time() - t0 > deadline_s:
+                _log("lock-timeout", waited_ms)
+                return False
+            if not logged_wait and waited_ms > 100:
+                logged_wait = True
+                _log("lock-wait", waited_ms)
+            time.sleep(0.005)
+        except OSError as e:
+            raise RuntimeError(f"lock không mở được: {e}") from e
+
+    waited_ms = int((time.time() - t0) * 1000)
+    if not logged_wait and waited_ms > 100:  # log đúng 1 dòng mỗi acquire
+        logged_wait = True
+        _log("lock-wait", waited_ms)
+    try:
+        return fn()
+    finally:
+        try:
+            lock.unlink()
+        except OSError:
+            pass
+
+
+def append_line_locked(store, line, deadline_s=2.0):
+    """Wire-compat wrapper — concurrent-safe append MỘT lần write mỗi dòng.
+    Swallow mọi lỗi (False) — record path fail-open giữ nguyên behavior.
+    Budget ≤2s (GH-37: record hook path không được kéo chết agent)."""
+    def _append():
+        with open(pathlib.Path(store) / JSONL_NAME, "a", encoding="utf-8",
+                  newline="") as f:
+            f.write(line)
+            f.flush()
+            os.fsync(f.fileno())
+        return True
+
+    try:
+        return with_file_lock(store, LOCK_NAME, _append, deadline_s,
+                              mkdir=True, log_path=None)
+    except Exception:  # noqa: BLE001 — swallow wrapper (record fail-open)
+        return False
+
+
+def extract_error_lines(text):
+    """Nguyên văn mọi dòng chứa ≥1 trong 12 từ khoá lỗi (case-insensitive)."""
+    if not text:
+        return []
+    return [ln for ln in str(text).splitlines() if _ERROR_KW_RE.search(ln)]
+
+
+def stamp_header(source_ref):
+    return f"{STAMP_PREFIX}{source_ref}, at: {now_iso()})\n"
+
+
+def write_atomic_with_stamp(path, content, source_ref):
+    """Ghi temp + rename (atomic, cùng dir) — CHỈ khi nội dung ghi thành công
+    trọn vẹn; header stamp nguồn để consumer đối chiếu freshness (#17-a)."""
+    body = content if content.endswith("\n") or not content else content + "\n"
+    write_atomic(pathlib.Path(path), stamp_header(source_ref) + body)
+
+
+def check_stamp(path, expected_source):
+    """True = stale — file vắng, không đọc được, thiếu stamp, hoặc sai nguồn."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            first = f.readline().strip()
+    except OSError:
+        return True
+    if not first.startswith(STAMP_PREFIX) or not first.endswith(")"):
+        return True
+    src = first[len(STAMP_PREFIX):-1].rsplit(", at:", 1)[0].strip()
+    return src != str(expected_source)
+
+
+def sanitize_ref(part):
+    """Ref component an toàn: chỉ [A-Za-z0-9._-]; rỗng/chứa .. → bỏ (skip)."""
+    cleaned = re.sub(r"[^A-Za-z0-9._-]+", "-", str(part)).strip("-.")
+    return cleaned if cleaned and ".." not in cleaned else ""
+
+
+def load_records(store):
+    """Đọc JSONL trực tiếp → (records, malformed, future). Malformed (JSON hỏng
+    / không phải dict / v thiếu hoặc sai kiểu) skip + đếm; v>1 skip im lặng."""
+    records, malformed, future = [], 0, 0
+    p = store / JSONL_NAME
+    if not p.is_file():
+        return records, malformed, future
+    try:
+        text = p.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return records, -1, future
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        try:
+            rec = json.loads(line)
+        except ValueError:
+            malformed += 1
+            continue
+        if not isinstance(rec, dict):
+            malformed += 1
+            continue
+        v = rec.get("v")
+        if not isinstance(v, int) or isinstance(v, bool):
+            malformed += 1
+            continue
+        if v > 1:
+            future += 1
+            continue
+        records.append(rec)
+    return records, malformed, future
+
+
+def current_store(cwd=None):
+    env = os.environ.get("STORY_CHECKPOINT_STORE")
+    if env:
+        return pathlib.Path(env)
+    repo = os.environ.get("STORY_CHECKPOINT_REPO") \
+        or resolve_main_checkout(cwd or os.getcwd())
+    if repo:
+        return pathlib.Path(repo) / ".wakii"
+    return pathlib.Path(cwd or os.getcwd()) / ".wakii"
+
+
+def short(sha, n=7):
+    return str(sha or "")[:n]
+
+
+# ---- record (hook path — fail-open) ----------------------------------------
+
+def cmd_record():
+    repo = None
+    store = None
+
+    def fail_open(msg):
+        # store đã gán → dùng; chưa → thử env, rồi derive từ repo nếu có
+        s = store
+        if s is None:
+            if os.environ.get("STORY_CHECKPOINT_STORE"):
+                s = pathlib.Path(os.environ["STORY_CHECKPOINT_STORE"])
+            elif repo is not None:
+                s = store_for(repo)
+        if s is not None:
+            log_error(s, "record", msg)
+        sys.exit(0)
+
+    try:
+        # stdin có thể chứa non-ASCII (command tiếng Việt) — đọc UTF-8 tường minh,
+        # không tin encoding locale (Windows cp1252 làm hỏng bytes)
+        raw = sys.stdin.buffer.read().decode("utf-8", errors="replace")
+        payload = json.loads(raw or "{}")
+    except ValueError as e:
+        fail_open(f"stdin không phải JSON: {e}")
+        return
+    if not isinstance(payload, dict):
+        fail_open("stdin JSON không phải object")
+        return
+    if payload.get("tool_name") != "Bash":
+        return  # không phải shell command — im lặng
+    command = (payload.get("tool_input") or {}).get("command")
+    if not isinstance(command, str) or not COMMIT_RE.search(command) \
+            or DRY_RUN_RE.search(command):
+        return  # không phải git commit thật — im lặng
+
+    cwd = payload.get("cwd") or os.getcwd()
+    env_repo = os.environ.get("STORY_CHECKPOINT_REPO")
+    repo = pathlib.Path(env_repo) if env_repo else resolve_main_checkout(cwd)
+    if repo is None:
+        return  # không resolve được main checkout — bỏ qua cả log, vẫn exit 0
+    store = store_for(repo)
+    try:
+        brackets = repo / "docs" / "superpowers" / "brackets"
+        if not brackets.is_dir() or not any(brackets.iterdir()):
+            return  # meta session — không ghi, không log
+    except OSError as e:
+        fail_open(f"đọc brackets fail: {e}")
+        return
+
+    try:
+        ensure_store(store)
+        b = git(cwd, "rev-parse", "--abbrev-ref", "HEAD")
+        s = git(cwd, "rev-parse", "HEAD")
+        if b.returncode or s.returncode:
+            raise RuntimeError(f"git rev-parse fail trong {cwd}: "
+                               f"{(b.stderr or s.stderr).strip()}")
+        rec = {
+            "v": 1,
+            "ts": now_iso(),
+            "session_id": str(payload.get("session_id") or ""),
+            "repo": repo.name,
+            "branch": b.stdout.strip(),
+            "commit": s.stdout.strip(),
+            "task_id": os.environ.get("ORCA_TASK_ID") or None,
+            "step": os.environ.get("ORCA_STEP") or None,
+            "prompt_summary": command[:500],
+            "error_lines": extract_error_lines(command),
+        }
+        if not append_line_locked(store, json.dumps(rec, ensure_ascii=False) + "\n"):
+            raise RuntimeError("không lấy được append lock / ghi store fail")
+        # checkpoint git ref (#14) — cần cả task_id + step; fail-ref chỉ log
+        t, st = sanitize_ref(rec["task_id"] or ""), sanitize_ref(rec["step"] or "")
+        if t and st:
+            r = git(repo, "update-ref",
+                    f"refs/wakii/checkpoints/{t}/{st}", rec["commit"])
+            if r.returncode:
+                log_error(store, "record:ref",
+                          r.stderr.strip() or f"update-ref {t}/{st} fail")
+    except Exception as e:  # noqa: BLE001 — fail-open: mọi lỗi đều exit 0
+        log_error(store, "record", e)
+    sys.exit(0)
+
+
+# ---- query / stats (đọc) ----------------------------------------------------
+
+def print_record(rec):
+    ts = str(rec.get("ts") or "")[:19].replace("T", " ")
+    print(f"[{ts}] {short(rec.get('commit'))} {rec.get('branch', '')} "
+          f"session={short(rec.get('session_id'), 12)}")
+    print(f"  {rec.get('prompt_summary', '')}")
+    for ln in rec.get("error_lines") or []:
+        print(f"  ! {ln}")
+
+
+def cmd_query(args):
+    store = current_store()
+    records, malformed, future = load_records(store)
+    if malformed < 0:
+        print(f"query FAIL: không đọc được store {store}", file=sys.stderr)
+        sys.exit(1)
+    toks = [t.lower() for t in args.keyword.split()]
+    hits = []
+    for r in records:
+        if args.session and r.get("session_id") != args.session:
+            continue
+        hay = f"{r.get('prompt_summary', '')} {r.get('branch', '')} " \
+              f"{r.get('commit', '')}".lower()
+        if all(t in hay for t in toks):
+            hits.append(r)
+    hits.sort(key=lambda r: str(r.get("ts") or ""), reverse=True)
+    if args.last is not None:
+        hits = hits[:max(args.last, 0)]
+    for r in hits:
+        print_record(r)
+    print(f"-- {len(hits)} match | malformed skip: {malformed} | "
+          f"future-version skip: {future}")
+
+
+def cmd_stats():
+    store = current_store()
+    records, malformed, future = load_records(store)
+    per = {}
+    for r in records:
+        sid = r.get("session_id") or "(không session)"
+        per[sid] = per.get(sid, 0) + 1
+    size = 0
+    if store.is_dir():
+        for f in store.glob("*"):
+            try:
+                if f.is_file():
+                    size += f.stat().st_size
+            except OSError:
+                pass
+    print(f"store: {store}")
+    print(f"records: {len(records)} (malformed: {max(malformed, 0)}, "
+          f"future-version: {future})")
+    print(f"store size: {size} B")
+    print("sessions:")
+    for sid, n in sorted(per.items(), key=lambda kv: (-kv[1], kv[0])):
+        print(f"  {sid}: {n}")
+
+
+# ---- restore (giao dịch stash — lệnh tay, exit code thật) -------------------
+
+def cmd_restore(args):
+    cwd = os.getcwd()
+    chk = git(cwd, "rev-parse", "--verify", "--quiet", f"{args.sha}^{{commit}}")
+    if chk.returncode:
+        print(f"restore FAIL: '{args.sha}' không phải commit trong repo này",
+              file=sys.stderr)
+        sys.exit(1)
+    sha = chk.stdout.strip()
+
+    before = git(cwd, "rev-parse", "-q", "--verify", "stash@{0}").stdout.strip()
+    print("restore: stash push --include-untracked (mở giao dịch)...")
+    st = git(cwd, "stash", "push", "--include-untracked",
+             "-m", f"story-checkpoint auto {now_iso()}")
+    if st.returncode:
+        print(f"restore FAIL: stash push lỗi — {st.stderr.strip()}",
+              file=sys.stderr)
+        sys.exit(1)
+    after = git(cwd, "rev-parse", "-q", "--verify", "stash@{0}").stdout.strip()
+    created = bool(after) and after != before
+
+    print(f"restore: reset --hard {short(sha)} + clean -fd")
+    rs = git(cwd, "reset", "--hard", sha)
+    if rs.returncode:
+        print(f"restore FAIL: reset lỗi — {rs.stderr.strip()}", file=sys.stderr)
+        if created:
+            git(cwd, "stash", "pop")  # hoàn giao dịch mở — tree chưa đổi
+        sys.exit(1)
+    # clean exclude store dir (PF-1): .wakii/.gitignore vừa bị stash đi →
+    # store data không còn ignored, clean trần sẽ XOÁ store. -e .wakii che
+    # cơ chế self-gitignore; -e tên store qua env che cơ chế override.
+    # -e có từ Git 2.25 (baseline core-workflow).
+    store_dir = os.environ.get("STORY_CHECKPOINT_STORE")
+    excludes = ["-e", ".wakii"]
+    if store_dir:
+        excludes += ["-e", pathlib.Path(store_dir).name]
+    git(cwd, "clean", "-fd", *excludes)  # an toàn: untracked đã stash
+
+    if not created:
+        print("restore: working tree sạch trước restore — bỏ pop "
+              "(không pop nhầm stash cũ của user)")
+        print(f"OK-Restore: HEAD tại {short(sha)}")
+        return
+
+    print("restore: stash pop (đóng giao dịch — trả local edits + untracked)...")
+    pop = git(cwd, "stash", "pop")
+    if pop.returncode:
+        conflicted = git(cwd, "diff", "--name-only",
+                         "--diff-filter=U").stdout.split()
+        print("FAIL-Restore-incomplete: stash pop conflict — tree half-restored, "
+              "stash ĐƯỢC GIỮ (git không drop khi conflict).")
+        if conflicted:
+            print("  conflict files: " + " ".join(conflicted))
+        print("  Xử lý thủ công: 'git stash show -p stash@{0}' xem nội dung, "
+              "resolve bằng tay; KHÔNG chạy 'git stash pop' lần nữa.")
+        print("  Sau khi resolve xong: 'git stash drop stash@{0}'.")
+        sys.exit(1)
+    print(f"OK-Restore: HEAD tại {short(sha)}, local edits + untracked đã trả lại")
+
+
+# ---- prune-refs (retention #14) ---------------------------------------------
+
+def parse_duration(text):
+    m = DUR_RE.match(str(text).strip())
+    if not m:
+        return None
+    return int(m.group(1)) * DUR_UNITS[m.group(2)]
+
+
+def cmd_prune_refs(args):
+    cwd = os.getcwd()
+    dur = parse_duration(args.older_than)
+    if dur is None:
+        print("prune-refs FAIL: --older-than dạng <số><s|m|h|d|w> (vd 30d)",
+              file=sys.stderr)
+        sys.exit(2)
+    cutoff = time.time() - dur
+    out = git(cwd, "for-each-ref", "refs/wakii/checkpoints",
+              "--format=%(refname) %(committerdate:unix)")
+    if out.returncode:
+        print(f"prune-refs FAIL: {out.stderr.strip()}", file=sys.stderr)
+        sys.exit(1)
+    removed = kept = 0
+    for line in out.stdout.splitlines():
+        refname, _, unix = line.rpartition(" ")
+        try:
+            ts = float(unix)
+        except ValueError:
+            continue
+        if ts < cutoff:
+            if git(cwd, "update-ref", "-d", refname).returncode == 0:
+                removed += 1
+            else:
+                print(f"  không xoá được {refname}", file=sys.stderr)
+        else:
+            kept += 1
+    print(f"prune-refs: xoá {removed} ref, giữ {kept} "
+          f"(--older-than {args.older_than})")
+
+
+# ---- main -------------------------------------------------------------------
+
+def cmd_record_safe():
+    """Hook entry — KHÔNG BAO GIỜ để traceback chết agent run."""
+    try:
+        cmd_record()
+    except SystemExit:
+        raise
+    except BaseException as e:  # noqa: BLE001
+        store = os.environ.get("STORY_CHECKPOINT_STORE")
+        if store:
+            log_error(pathlib.Path(store), "record:crash", e)
+        sys.exit(0)
+
+
+def main():
+    import argparse
+    # Windows console (spawn từ node) mặc định cp1252 — ép UTF-8 cho tiếng Việt
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8")
+        except (AttributeError, OSError):
+            pass
+    ap = argparse.ArgumentParser(
+        prog="story-checkpoint",
+        description="Session memory store + checkpoint CLI (SF-1 GH-26)")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    sub.add_parser("record", help="stdin PostToolUse JSON → 1 dòng JSONL (fail-open)")
+
+    q = sub.add_parser("query", help="keyword AND-match, recency desc")
+    q.add_argument("keyword", help="token cách nhau bởi dấu cách, AND-match")
+    q.add_argument("--last", type=int, default=None, help="giới hạn N kết quả")
+    q.add_argument("--session", default=None, help="lọc đúng session_id")
+
+    r = sub.add_parser("restore", help="stash → reset --hard + clean → pop")
+    r.add_argument("sha", help="commit sha (record.commit / checkpoint ref)")
+
+    p = sub.add_parser("prune-refs", help="xoá refs/wakii/checkpoints/* cũ")
+    p.add_argument("--older-than", default="30d",
+                   help="duration <số><s|m|h|d|w> (default 30d)")
+
+    sub.add_parser("stats", help="records/session + size store + malformed")
+
+    args = ap.parse_args()
+    if args.cmd == "record":
+        cmd_record_safe()
+    elif args.cmd == "query":
+        cmd_query(args)
+    elif args.cmd == "restore":
+        cmd_restore(args)
+    elif args.cmd == "prune-refs":
+        cmd_prune_refs(args)
+    else:
+        cmd_stats()
+
+
+if __name__ == "__main__":
+    main()

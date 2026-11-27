@@ -24,7 +24,7 @@ function readAppDirArg(argv) {
     return explicit.slice('--app-dir='.length)
   }
   if (process.platform === 'darwin') {
-    return 'dist/mac-arm64/Orca.app'
+    return 'dist/mac-arm64/Wakii.app'
   }
   if (process.platform === 'win32') {
     return 'dist/win-unpacked'
@@ -101,6 +101,15 @@ async function runInternal() {
     })
     worker.once('error', (error) => {
       workerError.current = error
+    })
+    worker.on('message', (message) => {
+      if (
+        message?.type === 'capture-drain' &&
+        typeof message.token === 'string' &&
+        message.token.length <= 80
+      ) {
+        setImmediate(() => worker.postMessage({ type: 'capture-drain-ack', token: message.token }))
+      }
     })
     await waitForMarker(markerPath, (marker) => marker?.selfRecovered === false, workerError)
     worker.postMessage({ type: 'heartbeat' })

@@ -26,8 +26,10 @@ import { restoreSshConnectionsForStartup } from '../../startup/startup-ssh-conne
 import { collectActiveWorkspaceSshTargetIds } from '../../startup/active-workspace-ssh-targets'
 import { publishTerminalViewAttributesAtAppStart } from '../../components/terminal-pane/appearance/terminal-appearance'
 import { getSystemPrefersDark } from '../../lib/terminal/appearance/terminal-theme'
-import { refreshTerminalProviderSnapshotCapabilities } from '../../components/terminal/provider-snapshots/terminal-provider-snapshot-capability'
-import { collectTerminalProviderSnapshotPtyIds } from '../../components/terminal/provider-snapshots/terminal-provider-snapshot-pty-inventory'
+import {
+  collectTerminalProviderSnapshotPtyIds,
+  refreshTerminalProviderSnapshotCapabilities
+} from '../../components/terminal/provider-snapshots/terminal-provider-snapshot-capability'
 import { probeTerminalProviderGoneSessions } from '../../components/terminal/provider-snapshots/terminal-provider-gone-sessions'
 import {
   getRepoExecutionHostId,
@@ -73,7 +75,7 @@ export function useAppStartupHydration(onOnboardingLoaded: (state: OnboardingSta
       logRendererStartupDiagnostic('startup-chain-start')
       try {
         // Profiles need no synchronous read here; overlap their IPC with settings.
-        void actions.fetchOrcaProfiles()
+        void actions.fetchWakiiProfiles()
         // Publish local settings first; a remote owner’s defaults can wait a full connect timeout.
         await timeRendererStartupStep('fetch-settings', () =>
           actions.fetchSettings({ deferOwnerWorktreeVisibilityDefaults: true })

@@ -6,10 +6,7 @@ import type { GitFileStatus } from '../../../../../../shared/git/status/git-stat
 import { FileExplorerRow } from './FileExplorerRow'
 import { InlineInputRow, type InlineInput } from '../mutations/file-explorer-inline-input-row'
 import { STATUS_COLORS } from '../../../../lib/source-control/paths/git-path-decoration'
-import {
-  getPathDecoration,
-  shouldShowIgnoredDecoration
-} from '../../../../../../shared/git/status/git-path-decoration'
+import { shouldShowIgnoredDecoration } from '../../../../../../shared/git/status/git-path-decoration'
 import type { DirCache, FileExplorerOperationOwner, TreeNode } from '../tree/file-explorer-types'
 import type { FileExplorerRowProjection } from '../tree/file-explorer-row-projection'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
@@ -36,10 +33,12 @@ type FileExplorerVirtualRowsProps = {
   deleteShortcutLabel: string
   connectionId?: string | null
   sourceWorkspaceId?: string | null
-  /** Cached ownership for selected paths hidden by collapse or filtering. */
+  /** Listings behind the projection, so a drag can name the owner of a selected
+   *  path whose row is currently hidden. */
   dirCache?: Record<string, DirCache>
   runtimeDownloadContext?: RuntimeFileOperationArgs | null
-  canOpenInOrcaBrowser?: (filePath: string) => boolean
+  supportsFolderDownload?: boolean
+  canOpenInWakiiBrowser?: (filePath: string) => boolean
   onClick: (node: TreeNode, event: React.MouseEvent<HTMLButtonElement>) => void
   onDoubleClick: (node: TreeNode) => void
   onViewFile: (node: TreeNode) => void
@@ -65,7 +64,11 @@ type FileExplorerVirtualRowsProps = {
   nativeDropTargetDir: string | null
 }
 
-/** Hidden selections still drag; fall back to cached host ownership when the projection omits them. */
+/** The owner of a dragged path, from the visible row when there is one and from
+ *  the cached listing when there is not. A selection survives collapsing a
+ *  directory, a name filter and the dotfile toggle, and the drag still carries
+ *  those paths — the projection only stopped indexing them, the cache still
+ *  records which host listed them. */
 function getDraggedPathOperationOwner(
   rowProjection: FileExplorerRowProjection,
   dirCache: Record<string, DirCache> | undefined,
@@ -79,7 +82,8 @@ function getDraggedPathOperationOwner(
   return parent?.children.find((child) => child.path === path)?.operationOwner
 }
 
-/** Mixed-host drags have no single source owner; leave it null so the drop target fails closed. */
+/** Null unless every dragged row came from one host: a mixed-owner drag has no
+ *  single source to stamp, so it must fail closed at the drop target. */
 function resolveDragSourceOwner(
   rowProjection: FileExplorerRowProjection,
   dirCache: Record<string, DirCache> | undefined,
@@ -103,6 +107,7 @@ function resolveDragSourceOwner(
   return sourceOwner
 }
 
+/** Renders virtual and inline-input rows using display-relative indentation but worktree-relative operation paths. */
 export function FileExplorerVirtualRows(props: FileExplorerVirtualRowsProps): React.JSX.Element {
   const {
     virtualizer,
@@ -126,7 +131,8 @@ export function FileExplorerVirtualRows(props: FileExplorerVirtualRowsProps): Re
     sourceWorkspaceId,
     dirCache,
     runtimeDownloadContext,
-    canOpenInOrcaBrowser = () => false,
+    supportsFolderDownload = false,
+    canOpenInWakiiBrowser = () => false,
     onClick,
     onDoubleClick,
     onViewFile,
@@ -153,7 +159,8 @@ export function FileExplorerVirtualRows(props: FileExplorerVirtualRowsProps): Re
   } = props
 
   const visibleSelectionCount = rowProjection.countVisiblePaths(selectedPaths)
-  // Resolve only at dragstart; row virtualization renders on every scroll frame.
+  // Resolved at dragstart, not per render: the virtualizer re-renders on every
+  // scroll frame and only a drag ever reads this.
   const resolveSourceOwner = (paths: readonly string[]) =>
     resolveDragSourceOwner(rowProjection, dirCache, paths)
 
@@ -195,11 +202,11 @@ export function FileExplorerVirtualRows(props: FileExplorerVirtualRowsProps): Re
         }
 
         const n = node!
-        // Paths are already normalized at construction; avoid two redundant regexes per row render.
+        // Why: relativePath is normalized at construction (fileExplorerEntriesToTreeNodes), so re-normalizing per row per render only paid 2 regexes for a byte-identical string.
         const normalizedRelativePath = n.relativePath
         const nodeStatus = n.isDirectory
-          ? getPathDecoration(folderStatusByRelativePath, normalizedRelativePath)
-          : getPathDecoration(statusByRelativePath, normalizedRelativePath)
+          ? (folderStatusByRelativePath.get(normalizedRelativePath) ?? null)
+          : (statusByRelativePath.get(normalizedRelativePath) ?? null)
         const isIgnored = shouldShowIgnoredDecoration(
           nodeStatus,
           ignoredByRelativePath,
@@ -238,7 +245,8 @@ export function FileExplorerVirtualRows(props: FileExplorerVirtualRowsProps): Re
               sourceWorkspaceId={sourceWorkspaceId}
               resolveDragSourceOwner={resolveSourceOwner}
               runtimeDownloadContext={runtimeDownloadContext}
-              canOpenInOrcaBrowser={canOpenInOrcaBrowser(n.path)}
+              supportsFolderDownload={supportsFolderDownload}
+              canOpenInWakiiBrowser={canOpenInWakiiBrowser(n.path)}
               canCollapseFolderSubtree={canCollapseFolderSubtree}
               targetDir={n.isDirectory ? n.path : dirname(n.path)}
               targetDepth={n.isDirectory ? n.depth + 1 : n.depth}

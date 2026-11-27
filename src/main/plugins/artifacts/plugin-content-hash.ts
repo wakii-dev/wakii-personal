@@ -24,18 +24,32 @@ export type PluginTreeHashResult =
   | { ok: true; hash: string; fileCount: number; totalBytes: number }
   | { ok: false; error: string }
 
+// Junk bỏ qua khi hash: gitignored và sinh lại cục bộ mỗi lần chạy (kit/bin/__pycache__/*.pyc)
+// hoặc Finder (.DS_Store) — có mặt trên máy rehash nhưng không tồn tại trong CI checkout.
+// Tính vào hash làm fingerprint lệch theo máy. Phải mirror hashPackagedPluginTree
+// (verify-packaged-plugin-resources.cjs) — lockstep chốt bởi plugin-tree-hash-lockstep.test.mjs.
+const JUNK_ENTRY_NAMES = new Set(['.DS_Store'])
+const JUNK_EXTENSIONS = ['.pyc']
+
 async function collectFiles(
   root: string,
   dir: string,
   files: PluginFile[],
   counters: { entries: number; bytes: number },
-  skipped: ReadonlySet<string>
+  skipped: ReadonlySet<string>,
+  excluded: ReadonlySet<string>
 ): Promise<string | null> {
   const entries = await readdir(dir, { withFileTypes: true })
   // localeCompare varies by locale/ICU; content identities must match across hosts.
   entries.sort((left, right) => (left.name < right.name ? -1 : left.name > right.name ? 1 : 0))
   for (const entry of entries) {
     if ((dir === root && entry.name === '.git') || skipped.has(entry.name)) {
+      continue
+    }
+    if (JUNK_ENTRY_NAMES.has(entry.name) || JUNK_EXTENSIONS.some((ext) => entry.name.endsWith(ext))) {
+      continue
+    }
+    if (entry.isDirectory() && entry.name === '__pycache__') {
       continue
     }
     const segmentError = pluginPathSegmentError(entry.name)
@@ -52,11 +66,16 @@ async function collectFiles(
       return `symlink not allowed in plugin content: ${relative(root, full)}`
     }
     if (stat.isDirectory()) {
-      const error = await collectFiles(root, full, files, counters, skipped)
+      const error = await collectFiles(root, full, files, counters, skipped, excluded)
       if (error) {
         return error
       }
     } else if (stat.isFile()) {
+      // Exclude before counting so opt-out files never hit the size/entry budgets either.
+      const fileRel = relative(root, full).replaceAll('\\', '/')
+      if (excluded.has(fileRel)) {
+        continue
+      }
       counters.bytes += stat.size
       if (counters.bytes > MAX_PLUGIN_TOTAL_BYTES) {
         return `plugin exceeds the ${MAX_PLUGIN_TOTAL_BYTES}-byte limit`
@@ -91,42 +110,35 @@ async function hashFileBounded(
 }
 
 /** `fileDigests` (optional) receives each file's own sha256, keyed by its `/`-separated path, from
- *  the same read that hashes the tree, so a later serve can prove it sends exactly those bytes.
- *  `only` (optional) hashes just the files whose lowercased `/`-separated path it holds; the whole
- *  tree is still walked, so its limits and symlink rule apply as before. */
+ *  the same read that hashes the tree, so a later serve can prove it sends exactly those bytes. */
 export async function hashPluginTree(
   root: string,
   options: {
     fileDigests?: Map<string, string>
     devFolder?: boolean
-    only?: ReadonlySet<string>
+    /** `/`-separated tree-relative file paths to leave out of the hash. */
+    excludePaths?: ReadonlySet<string>
   } = {}
 ): Promise<PluginTreeHashResult> {
   const files: PluginFile[] = []
   try {
     const counters = { entries: 0, bytes: 0 }
     const skipped = options.devFolder ? DEV_FOLDER_SKIPPED_DIRECTORIES : new Set<string>()
-    const error = await collectFiles(root, root, files, counters, skipped)
+    const error = await collectFiles(root, root, files, counters, skipped, options.excludePaths ?? new Set())
     if (error) {
       return { ok: false, error }
     }
     const hash = createHash('sha256')
     // Length framing prevents delimiter-containing paths/bytes from sharing a hash preimage.
-    hash.update('orca-plugin-tree-v1\0')
+    hash.update('orca-plugin-tree-v2\0')
     let totalBytes = 0
-    let fileCount = 0
     for (const file of files) {
-      // Normalize separators so the same tree hashes identically on Windows.
-      const rel = relative(root, file.path).replaceAll('\\', '/')
-      // Why lowercased: macOS and Windows open `Orca-Plugin.json` for `orca-plugin.json`.
-      if (options.only && !options.only.has(rel.toLowerCase())) {
-        continue
-      }
       totalBytes += file.size
-      fileCount += 1
       if (totalBytes > MAX_PLUGIN_TOTAL_BYTES) {
         return { ok: false, error: `plugin exceeds the ${MAX_PLUGIN_TOTAL_BYTES}-byte limit` }
       }
+      // Normalize separators so the same tree hashes identically on Windows.
+      const rel = relative(root, file.path).replaceAll('\\', '/')
       hashLength(hash, Buffer.byteLength(rel, 'utf8'))
       hash.update(rel, 'utf8')
       hashLength(hash, file.size)
@@ -140,7 +152,7 @@ export async function hashPluginTree(
     return {
       ok: true,
       hash: hash.digest('hex'),
-      fileCount,
+      fileCount: files.length,
       totalBytes
     }
   } catch (error) {

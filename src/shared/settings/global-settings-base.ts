@@ -1,3 +1,4 @@
+import type { AppIconId } from '../app-lifecycle/identity/app-icon'
 import type { AntigravityChatAuthSettings } from '../agent-accounts/antigravity/antigravity-chat-auth-config'
 import type { EmulatorOpeningSettings } from '../emulator/emulator-opening-preferences'
 import type { BrowserExtensionGlobalSettings } from '../browser/extensions/browser-extension-settings'
@@ -81,4 +82,11 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
   ManagedAccountNameSettings &
   NewTabMenuSettings &
   UiLanguageSettings &
-  ChatDeleteSettings
+  ChatDeleteSettings &
+  {
+    nestWorkspaces: boolean
+    theme: 'system' | 'dark' | 'light'
+    leftSidebarTintColor?: string
+    leftSidebarTintOpacity?: number
+    appIcon: AppIconId
+  }

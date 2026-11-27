@@ -1,5 +1,9 @@
 import type { GitBlameResult } from '../../../shared/git/blame/git-blame-types'
 import type {
+  GitBlameOptions,
+  GitBlameResult as GitBlameLinesResult
+} from '../../../shared/git-blame-types'
+import type {
   GitBranchCompareResult,
   GitCommitCompareResult,
   GitDiffResult
@@ -165,4 +169,17 @@ export type GitInspectionApi = {
     knownHeadOid?: string
     connectionId?: string
   }) => Promise<GitBlameResult>
+  /** Fork inline-blame wire (lines model). Why a separate channel: upstream's ranges-model blame owns `blame`. */
+  blameLines?: (
+    args: {
+      worktreePath: string
+      connectionId?: string
+    } & GitBlameOptions
+  ) => Promise<GitBlameLinesResult>
+  /** Why optional: browser/web runtimes without the git-read IPC surface omit it; clients degrade to headline-only. */
+  commitMessageBody?: (args: {
+    worktreePath: string
+    connectionId?: string
+    sha: string
+  }) => Promise<string>
 }

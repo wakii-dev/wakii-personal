@@ -1,3 +1,4 @@
+import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../shared/workspace/identity/floating-workspace-id'
 import { z } from 'zod'
 import { PLUGIN_HOST_API } from '../../../../shared/plugins/workers/plugin-host-api'
 import { PLUGIN_TERMINAL_READ_MAX_LINES } from '../../../../shared/plugins/workers/plugin-host-api-workspace-methods'
@@ -91,7 +92,7 @@ export const PLUGIN_WORKSPACE_ACTION_HANDLERS = {
     if (renamed === undefined) {
       throw new PluginHostCallError('action_failed', 'no workspace has this id')
     }
-    // Orca keeps the old name while the workspace is moving to or from WSL.
+    // Wakii keeps the old name while the workspace is moving to or from WSL.
     if (renamed !== trimmed) {
       throw new PluginHostCallError('conflict', 'the workspace cannot be renamed right now')
     }
@@ -158,6 +159,36 @@ export const PLUGIN_WORKSPACE_ACTION_HANDLERS = {
       }).catch((error: unknown) => {
         ctx.scope.log?.(
           `agent.launch: the prompt did not reach ${terminalId}: ${failureDetail(error)}`
+        )
+      })
+    }
+    return { terminalId }
+  }),
+  'agent.launchFloating': bind(api['agent.launchFloating'], async (params, ctx) => {
+    // The floating sentinel takes its bare id; the runtime resolves it without a worktree record.
+    const worktree = FLOATING_TERMINAL_WORKTREE_ID
+    const answer = await effect(ctx, 'agent.launch', {
+      target: { kind: 'existing', worktree },
+      agent: params.agent,
+      // A terminal, so `terminal.read` and `terminal.sendText` reach the agent the call returns.
+      surface: 'terminal',
+      // A mod works beside the person: never take their focus.
+      presentation: 'background',
+      launchSource: 'plugin'
+    })
+    const terminalId = agentLaunchAnswer.parse(answer).outcome.handle
+    if (params.prompt) {
+      // Delivery waits for the agent's composer (up to a minute), longer than a host call may take.
+      void effect(ctx, 'agent.launch', {
+        target: { kind: 'existing', worktree },
+        agent: params.agent,
+        reuseTerminal: { handle: terminalId },
+        prompt: { text: params.prompt, delivery: 'submit' },
+        presentation: 'background',
+        launchSource: 'plugin'
+      }).catch((error: unknown) => {
+        ctx.scope.log?.(
+          `agent.launchFloating: the prompt did not reach ${terminalId}: ${error instanceof Error ? error.message : String(error)}`
         )
       })
     }

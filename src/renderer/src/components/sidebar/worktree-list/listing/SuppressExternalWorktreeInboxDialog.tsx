@@ -59,7 +59,7 @@ export default function SuppressExternalWorktreeInboxDialog({
           >
             {t(
               'auto.components.sidebar.SuppressExternalWorktreeInboxDialog.8c0b2e7a41',
-              'Worktree settings'
+              'Open Non-Wakii worktrees settings'
             )}
           </button>
         </div>

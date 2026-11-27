@@ -1,0 +1,378 @@
+#!/usr/bin/env python3
+"""team-session-brief — SessionStart hook cho worker trong team (G3.5 Bước 0).
+
+In brief tự chứa cho phiên claude trong worktree: tôi là ai, room nào,
+run/task, gate đang mở hay đóng, 5 tin cuối room, và luật Bước 0 nếu gate
+OPEN. Nguồn sự thật: bảng workers trong team-chat.db (pane→name,
+do team-orch worker-start ghi) + marker plan-gate theo cwd + bus chat.
+Không đăng ký pane → im lặng thoát 0 (terminal thường, không chặn ai).
+"""
+import base64
+import datetime
+import json
+import os
+import re
+import sqlite3
+import sys
+import unicodedata
+
+sys.dont_write_bytecode = True
+
+CHAT_DIR = os.path.join(os.path.expanduser("~"), ".claude", "chat")
+GATES_DIR = os.environ.get("TEAM_TASK_GATES_DIR", os.path.join(CHAT_DIR, ".task-gates"))
+
+
+def db_path():
+    env = os.environ.get("ORCA_APP_DATA")
+    home = os.path.expanduser("~")
+    if env: return os.path.join(env, "team-chat", "team-chat.db")
+    if sys.platform == "darwin":
+        return os.path.join(home, "Library", "Application Support", "orca", "team-chat", "team-chat.db")
+    if sys.platform == "win32":
+        base = os.environ.get("APPDATA") or os.path.join(home, "AppData", "Roaming")
+        return os.path.join(base, "orca", "team-chat", "team-chat.db")
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
+    return os.path.join(base, "orca", "team-chat", "team-chat.db")
+
+
+def load_registration(pane):
+    """ORCA_AGENT_PANE mang pane key 'tabId:leafId' (alias ORCA_PANE_KEY);
+    bảng workers keyed theo handle 'term_*' — đổi qua terminal list."""
+    try:
+        db = sqlite3.connect(db_path(), timeout=5)
+        db.execute("PRAGMA busy_timeout=5000")
+    except Exception:
+        return None
+    try:
+        import subprocess
+        key = pane
+        row = db.execute("SELECT pane FROM workers WHERE pane = ?", (key,)).fetchone() if key else None
+        if key and not row and ':' in key:
+            tab, leaf = key.split(':', 1)
+            out = subprocess.run(
+                [os.environ.get("ORCA_BIN", "orca"), "terminal", "list", "--json"],
+                capture_output=True, text=True, timeout=15,
+            ).stdout
+            for t in json.loads(out).get("result", {}).get("terminals", []):
+                if t.get("tabId") == tab and t.get("leafId") == leaf:
+                    key = t.get("handle", key)
+                    break
+        cur = db.execute(
+            "SELECT name, room, worktree, task, run, meta FROM workers WHERE pane = ?", (key,)
+        ).fetchone()
+        if not cur:
+            return None
+        name, room, wt, task, run, meta_raw = cur
+        try: meta = json.loads(meta_raw or "{}")
+        except Exception: meta = {}
+        return {**meta, "name": name, "room": room, "worktree": wt, "task": task, "run": run}
+    except Exception:
+        return None
+
+
+def gate_open(cwd):
+    marker = os.path.join(
+        GATES_DIR,
+        base64.urlsafe_b64encode(cwd.encode()).decode().rstrip("=") + ".json",
+    )
+    try:
+        with open(marker, encoding="utf-8") as f:
+            return bool(json.load(f).get("planGateOpen"))
+    except Exception:
+        return False
+
+
+def chat_tail(room, limit=5):
+    out = []
+    try:
+        db = sqlite3.connect(db_path(), timeout=5)
+        db.execute("PRAGMA busy_timeout=5000")
+        if room in ("general", "*"):
+            rows = db.execute("SELECT ts, sender, payload FROM messages ORDER BY ts DESC, id DESC LIMIT ?", (limit,)).fetchall()
+        else:
+            rows = db.execute("SELECT ts, sender, payload FROM messages WHERE room = ? ORDER BY ts DESC, id DESC LIMIT ?", (room, limit)).fetchall()
+    except Exception:
+        return []
+    for ts, sender, payload in reversed(rows):
+        try: text = json.loads(payload).get("text", "")
+        except Exception: text = ""
+        out.append({"at": ts, "from": sender, "text": text})
+    return out
+
+
+
+# Vai trò chuyên biệt: tên đăng ký (worker-start --name) → agent brief có sẵn
+# trong kit. Brief nạp NGUYÊN VĂN vào phiên — worker terminal có đầy hợp đồng
+# role mà không cần Task-tool subagent.
+ROLE_AGENTS = [
+    ("impact", "phase0-impact-analyst.md",
+     'team-chat impact "<yêu cầu>" --scope .. --arch .. --risk .. --effort .. --deps .. --rec ..'),
+    ("design", "designer.md",
+     'team-chat design "<flow, màn hình, data model, trade-off>" + mockup HTML kèm link/path'),
+    ("review", "code-reviewer.md",
+     'team-chat review "<scope>" --checked ".." --findings ".." --verdict ok|cần-sửa'),
+    ("verify", "verifier.md",
+     'team-chat done "<task>" --did .. --test .. --evidence ..'),
+    ("security", "security-audit.md",
+     'team-chat review "<scope>" --checked ".." --findings ".." --verdict ok|cần-sửa'),
+    ("smith", "be-dev.md",
+     'team-chat plan/done theo gate — chi tiết trong hợp đồng be-dev'),
+    ("weaver", "fe-dev.md",
+     'team-chat plan/done theo gate — chi tiết trong hợp đồng fe-dev'),
+    ("mason", "mason.md",
+     'team-chat done "<task>" --did "test đã viết" --test "cách chạy" --evidence "output thật"'),
+    ("forge", "forge.md",
+     'team-chat done "<task>" --did .. --test .. --evidence ..'),
+    ("scout", "phase0-impact-analyst.md",
+     'team-chat impact "<phát hiện>" --scope .. --arch .. --risk .. --effort .. --deps .. --rec ..'),
+    ("warden", "code-reviewer.md",
+     'team-chat review "<scope>" --checked ".." --findings ".." --verdict ok|cần-sửa'),
+    ("e2e", "e2e-runner.md",
+     'orca tab create/snapshot/click/fill/screenshot → team-chat review "UI …" + 📷<id>'),
+]
+
+
+def role_agent_brief(name):
+    n = (name or "").lower()
+    for prefix, fname, cmd in ROLE_AGENTS:
+        if not n.startswith(prefix):
+            continue
+        here = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, "agents", fname)
+        live = os.path.join(os.path.expanduser("~"), ".claude", "agents", fname)
+        for path in (here, live):
+            if os.path.isfile(path):
+                with open(path, encoding="utf-8") as f:
+                    return fname, f.read(), cmd
+    return None, None, None
+
+
+def project_tech_brief(cwd):
+    """HOI-40: khối PROJECT-TECH — docs/knowledge/*-tech.md của worktree/cwd
+    (file tracked, mọi worktree có). In nguyên văn; thiếu → không in gì."""
+    kdir = os.path.join(cwd, "docs", "knowledge")
+    try:
+        names = sorted(n for n in os.listdir(kdir) if n.endswith("-tech.md"))
+    except Exception:
+        return
+    bodies = []
+    for n in names:
+        try:
+            with open(os.path.join(kdir, n), encoding="utf-8") as f:
+                body = f.read().strip()
+        except Exception:
+            continue
+        if body:
+            bodies.append(body)
+    if not bodies:
+        return
+    print()
+    print("═ PROJECT-TECH — trạng thái kỹ thuật dài hạn theo project (nạp hết, KHÔNG tra lại) ═")
+    print("\n\n".join(bodies))
+
+
+def bots_root():
+    """Replicate botsRootFolder src/main/bots/bot-home.ts:94 — profile chuẩn
+    (appData/orca, ~/.orca, xdg Orca; machine root .orca-<8hex>) → ~/.orca/bots,
+    lệch (dev/isolated) → <userData>/bots. Không env → mặc định profile chuẩn."""
+    home = os.path.expanduser("~")
+    env = os.environ.get("ORCA_APP_DATA")
+    if not env:
+        return os.path.join(home, ".orca", "bots")
+
+    def comparable(p):
+        return os.path.normpath(p).lower()
+
+    if sys.platform == "darwin":
+        appdata = os.path.join(home, "Library", "Application Support")
+    elif sys.platform == "win32":
+        appdata = os.environ.get("APPDATA") or os.path.join(home, "AppData", "Roaming")
+    else:
+        appdata = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
+    xdg = os.environ.get("XDG_DATA_HOME")
+    standard = [os.path.join(appdata, "orca"), os.path.join(home, ".orca")]
+    if xdg:
+        standard.append(os.path.join(xdg, "Orca"))
+    base = os.path.normpath(env)
+    machine = (os.path.normpath(os.path.dirname(base)).lower() == os.path.normpath(home).lower()
+               and re.fullmatch(r".orca-[a-f0-9]{8}", os.path.basename(base)))
+    if any(comparable(p) == comparable(base) for p in standard) or machine:
+        return os.path.join(home, ".orca", "bots")
+    return os.path.join(base, "bots")
+
+
+BOT_MEMORY_LINE_CAP = 40  # khớp semantics index bot memory (loadedBotMemoryLines lấy đầu)
+
+
+def seat_homes_root():
+    """Mirror seatHomesRoot src/main/team-chat/seat-home.ts:22 — <appData or
+    ORCA_APP_DATA>/team-chat/homes (khác bots_root: seat home sống trong
+    team-chat/, cùng layout db_path() ở trên)."""
+    home = os.path.expanduser("~")
+    env = os.environ.get("ORCA_APP_DATA")
+    if env:
+        return os.path.join(env, "team-chat", "homes")
+    if sys.platform == "darwin":
+        return os.path.join(home, "Library", "Application Support", "orca", "team-chat", "homes")
+    if sys.platform == "win32":
+        base = os.environ.get("APPDATA") or os.path.join(home, "AppData", "Roaming")
+        return os.path.join(base, "orca", "team-chat", "homes")
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
+    return os.path.join(base, "orca", "team-chat", "homes")
+
+
+def normalize_seat(raw):
+    """Mirror normalizeSeatId seat-home.ts:30 — NFD bỏ dấu, đ→d, chỉ [a-z0-9-]."""
+    s = unicodedata.normalize("NFD", str(raw or ""))
+    s = "".join(c for c in s if not unicodedata.combining(c))
+    s = s.replace("đ", "d").replace("Đ", "D")
+    s = re.sub(r"[^a-z0-9-]+", "-", s.lower())
+    return s.strip("-")
+
+
+def seat_memory_brief(name, room=""):
+    """Worker memory 2 chiều (GH#236) — inject seat MEMORY.md ghế (room hiện
+    hành, fallback legacy cấp ghế) + memory/*.md cùng scope vào brief. Ghế
+    chưa có home → skip im, KHÔNG tạo folder. Memory host (Feature B) ghi
+    lesson done --lesson vào đây — worker mới/bot spawn phải thấy."""
+    if not name:
+        return
+    folder = os.path.join(seat_homes_root(), normalize_seat(name))
+    if not os.path.isdir(folder):
+        return
+    rdir = normalize_seat(room)
+    mem_path = os.path.join(folder, rdir, "MEMORY.md") if rdir else os.path.join(folder, "MEMORY.md")
+    if rdir and not os.path.isfile(mem_path):
+        mem_path = os.path.join(folder, "MEMORY.md")  # room chưa có file → legacy cấp ghế
+    files = []
+    if os.path.isfile(mem_path):
+        files.append(mem_path)
+    scope = os.path.dirname(mem_path)
+    memdir = os.path.join(scope, "memory")
+    try:
+        for topic in sorted(os.listdir(memdir)):
+            if topic.endswith(".md"):
+                files.append(os.path.join(memdir, topic))
+    except Exception:
+        pass
+    bodies = []
+    for path in files:
+        try:
+            with open(path, encoding="utf-8") as f:
+                body = "\n".join(f.read().splitlines()[:BOT_MEMORY_LINE_CAP]).strip()
+        except Exception:
+            continue
+        if body:
+            bodies.append(body)
+    if not bodies:
+        return
+    print()
+    print(f"## Seat memory ({name}" + (f" · {rdir}" if rdir else "") + ")")
+    print("\n\n".join(bodies))
+
+
+def lesson_remind():
+    """Worker memory 2 chiều (GH#235) — lời nhắc done kèm --lesson. Hook
+    SessionEnd (--remind) chỉ print khi session đã kết → model không bao giờ
+    thấy; remind phải nằm trong brief lúc SessionStart."""
+    print('Memory: DONE luôn kèm --lesson "<1 dòng bài học>" --ticket <id> — team-chat done đẩy bài học vào trí nhớ ghế (kv queue → MEMORY.md seat).')
+
+
+def bot_memory_brief(name):
+    """Worker memory 2 chiều S1 — inject SOUL.md nguyên văn + MEMORY.md (40 dòng
+    đầu) của bot cùng tên vào cuối brief. Bot không tồn tại → skip im, KHÔNG
+    tạo folder bot ma. Cả 2 file rỗng/thiếu → không in gì."""
+    if not name:
+        return
+    bdir = os.path.join(bots_root(), name)
+    if not os.path.isdir(bdir):
+        return
+    try:
+        with open(os.path.join(bdir, "SOUL.md"), encoding="utf-8") as f:
+            soul = f.read().strip()
+    except Exception:
+        soul = ""
+    try:
+        with open(os.path.join(bdir, "MEMORY.md"), encoding="utf-8") as f:
+            memory = "\n".join(f.read().splitlines()[:BOT_MEMORY_LINE_CAP]).strip()
+    except Exception:
+        memory = ""
+    if not soul and not memory:
+        return
+    print()
+    print(f"## Bot memory ({name})")
+    if soul:
+        print(soul)
+    if memory:
+        print()
+        print(memory)
+
+
+def main():
+    argv = sys.argv[1:]
+    if "--bot-memory" in argv:
+        i = argv.index("--bot-memory")
+        bot_memory_brief(argv[i + 1] if i + 1 < len(argv) else None)
+        # GH#236: cùng lúc nạp seat memory ghế (room hiện hành) — team-orch
+        # spawn brief dùng chung 1 helper, worker thấy cả bot + seat.
+        room = argv[argv.index("--room") + 1] if "--room" in argv and argv.index("--room") + 1 < len(argv) else ""
+        seat_memory_brief(argv[i + 1] if i + 1 < len(argv) else None, room)
+        return 0
+    pane = os.environ.get("ORCA_AGENT_PANE", "")
+    if not pane:
+        return 0
+    reg = load_registration(pane)
+    if not reg:
+        return 0
+    name = reg.get("name", "worker")
+    title = ""
+    try:
+        roster = json.load(open(os.path.join(CHAT_DIR, "roster.json"), encoding="utf-8"))
+        for m in roster.get("members", []):
+            if isinstance(m, dict) and m.get("nm", "").lower() == name.lower():
+                title = m.get("ti", "")
+                break
+    except Exception:
+        pass
+    room = reg.get("room") or "general"
+    cwd = reg.get("worktree") or os.getcwd()
+    print(f"═ TEAM BRIEF — bạn là {name} (worker)" + (f" — {title}" if title else "") + " ═")
+    print(f"Room: #{room} · Repo: {reg.get('repo', '?')} · Run: {reg.get('run', '?')} · Task: {reg.get('task', '?')}")
+    print(f"Worktree: {cwd}")
+    agent_name, agent_body, agent_cmd = role_agent_brief(name)
+    if agent_body:
+        print()
+        print(f"═ VAI TRÒ CHUYÊN BIỆT: {agent_name} — hợp đồng nguyên văn ═")
+        print(agent_body)
+        print("═ BÁO CÁO TRONG ROOM (thay cho markdown Task-tool) ═")
+        print(f"  ~/.claude/bin/{agent_cmd}")
+
+    print("Hiến pháp §0.0: đúng đắn trên hết · chưa rõ thì hỏi · KHÔNG BỊA · DONE phải 3 phần (đã làm/cách test/bằng chứng).")
+    print("Đọc chat: ~/.claude/bin/team-chat read --last 20")
+    if gate_open(cwd):
+        print()
+        print("⛔ PLAN-GATE ĐANG OPEN — Bước 0 (G3.5):")
+        print("  1. Điều tra (được tự do: Read/Grep/Glob).")
+        print("  2. Post kế hoạch: ~/.claude/bin/team-chat plan \"<các bước + DoD đo được>\"")
+        print("     (tên của bạn đã khóa theo pane — không cần --from)")
+        print("  3. DỪNG LẠI chờ Captain duyệt — mọi lệnh ghi file đang bị guard chặn.")
+        print("  4. Gate đóng → làm việc → báo: team-chat done \"<task>\" --did … --test … --evidence …")
+        print("     (thiếu 1 trong 3 flag là bị từ chối — hiến pháp §0.0)")
+        print("     Kẹt 15 phút: team-chat blocked \"<lý do>\". KHÔNG commit.")
+        print("     Khuôn mọi tin: skills/team-workflow/TEMPLATES.md")
+    else:
+        print("Gate plan: đã đóng. Hoàn tất: team-chat done \"<task>\" --did … --test … --evidence … ; kẹt: team-chat blocked. KHÔNG commit.")
+    lesson_remind()
+    project_tech_brief(cwd)
+    bot_memory_brief(name)
+    seat_memory_brief(name, room)
+    tail = chat_tail(room)
+    if tail:
+        print(f"── {len(tail)} tin cuối #{room} ──")
+        for m in tail:
+            ts = datetime.datetime.fromtimestamp(m.get("at", 0) / 1000).strftime("%H:%M")
+            print(f"{ts} {m.get('from', '?')}: {str(m.get('text', ''))[:110]}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -5,14 +5,12 @@ import { posix, win32 } from 'node:path'
 import {
   setRuntimeBrowserUnavailableCause,
   type RuntimeBrowserCommandsFactory,
-  type RuntimeBrowserIdentity,
   type RuntimeBrowserUnavailableCause
 } from '../../runtime/browser/installation/runtime-browser-commands-factory'
 import { ExternalChromiumBrowserProcess } from './chromium/external-chromium-browser-process'
 import type { ExternalChromiumLaunch } from './chromium/external-chromium-browser-session'
 import { resolveOrcadAgentBrowserBinary } from './orcad-agent-browser-binary'
 import { ElectronServeBrowserProcess } from './electron/electron-serve-browser-process'
-import { electronSidecarIdentity } from './electron/electron-sidecar-identity'
 import { watchOrcadBrowserInstallPark } from './orcad-browser-install-park'
 import { openServeBundlePark } from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-park'
 import { ORCAD_BROWSER_PARK_LABEL } from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
@@ -23,9 +21,7 @@ export type OrcadBrowserProvider = {
   kind: 'electron' | 'chromium'
   factory: RuntimeBrowserCommandsFactory
   isAvailable(): boolean
-  /** Engine-served capabilities, such as the cookie clears, that an older browser engine lacks. */
-  supportsEngineCapability?(capability: string): boolean
-  identity?(): RuntimeBrowserIdentity | null
+  supportsGoogleCookieClear?(): boolean
   stop(): Promise<void>
 }
 
@@ -83,16 +79,18 @@ export function installedElectronCandidates(
   const joinPath = platform === 'win32' ? win32.join : posix.join
   if (platform === 'darwin') {
     return [
-      '/Applications/Orca.app/Contents/MacOS/Orca',
-      joinPath(homePath, 'Applications', 'Orca.app', 'Contents', 'MacOS', 'Orca')
+      '/Applications/Wakii.app/Contents/MacOS/Wakii',
+      joinPath(homePath, 'Applications', 'Wakii.app', 'Contents', 'MacOS', 'Wakii')
     ]
   }
   if (platform === 'win32') {
     return [
       ...(environment.LOCALAPPDATA
-        ? [joinPath(environment.LOCALAPPDATA, 'Programs', 'Orca', 'Orca.exe')]
+        ? [joinPath(environment.LOCALAPPDATA, 'Programs', 'Wakii', 'Wakii.exe')]
         : []),
-      ...(environment.ProgramFiles ? [joinPath(environment.ProgramFiles, 'Orca', 'Orca.exe')] : [])
+      ...(environment.ProgramFiles
+        ? [joinPath(environment.ProgramFiles, 'Wakii', 'Wakii.exe')]
+        : [])
     ]
   }
   const servedAppImage = environment[ORCA_SERVE_APPIMAGE_ENV]
@@ -100,9 +98,8 @@ export function installedElectronCandidates(
     joinPath(homePath, '.local', 'bin', 'orca-ide'),
     '/usr/local/bin/orca-ide',
     '/usr/bin/orca-ide',
-    '/opt/Orca/orca-ide',
-    // Last: hosts where an installer copy already works keep it.
-    ...(servedAppImage && posix.isAbsolute(servedAppImage) ? [servedAppImage] : [])
+    ...(servedAppImage && posix.isAbsolute(servedAppImage) ? [servedAppImage] : []),
+    '/opt/Wakii/orca-ide'
   ]
 }
 
@@ -185,8 +182,7 @@ async function startElectronServeProvider(
   const installPark = park ? watchOrcadBrowserInstallPark(helper, { park, parked }) : null
   return {
     kind: 'electron',
-    supportsEngineCapability: (capability) => processHandle.sidecarWith(capability) !== null,
-    identity: () => electronSidecarIdentity(processHandle),
+    supportsGoogleCookieClear: () => processHandle.supportsGoogleCookieClear(),
     factory: (host) => processHandle.createCommands(host),
     isAvailable: () => processHandle.isAvailable(),
     stop: async () => {

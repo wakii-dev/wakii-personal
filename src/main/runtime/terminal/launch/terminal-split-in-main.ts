@@ -7,7 +7,11 @@ import {
   recordPtySurface,
   spawnSurfaceClaimSequence
 } from '../surface/pty-recorded-surface-topology'
-import { runtimeSplitPlacement } from '../layout/runtime-terminal-spawn-placement'
+import {
+  canonicalGridPlacement,
+  runtimeSplitPlacement,
+  wrapRowSplitPlacement
+} from '../layout/runtime-terminal-spawn-placement'
 import { spawnInAdmittedPane } from './runtime-pane-admission'
 import { resolvePtyFirstSize, type PtyGridSize } from '../../../ipc/pty/delivery/pty-first-size'
 import { isTerminalLeafId, makePaneKey } from '../../../../shared/workspace-layout/stable-pane-id'
@@ -15,12 +19,10 @@ import { randomUUID } from 'node:crypto'
 import { paneStartFailure } from '../surface/pane-start-statuses'
 import { collectLeafIds } from '../../../../shared/workspace-layout/terminal-topology/terminal-pane-layout-tree'
 import { recordFreshLaunch } from './launch-evidence'
-import type { TerminalCreateOptions } from './terminal-create-options'
-import { applyRemoteViewerLaunchEnv } from './remote-viewer-launch-env'
 
 export type SplitPaneSource = { worktreeId: string; tabId: string; leafId: string }
 
-export type SplitPaneInMainOptions = Pick<TerminalCreateOptions, 'terminalImageViewerSupported'> & {
+export type SplitPaneInMainOptions = {
   direction: 'horizontal' | 'vertical'
   /** The caller's id for the new pane; main refuses one another pane holds. */
   newLeafId?: string
@@ -35,6 +37,10 @@ export type SplitPaneInMainOptions = Pick<TerminalCreateOptions, 'terminalImageV
   keepPaneOnStartFailure?: boolean
   /** The user's own act (a CLI or window split); without it a stopped WSL distro holds the start. */
   wslUserAct?: true
+  /** Team grid: wrap the tab's whole tree as row 1 and open this pane as a full-width row below. */
+  wrapRow?: true
+  /** Canonical 6-seat grid: comma list of live leaf ids in seat order (captain first). */
+  grid?: string
   /** The new terminal's handle, drawn by a caller that must know it before the process starts. */
   preAllocatedHandle?: string
 }
@@ -88,10 +94,7 @@ export abstract class OrcaRuntimeWithSplitPaneInMain extends OrcaRuntimeWithSpli
       // The window then splits it as before (a paired server's tab, or the window-owned build).
       throw new Error('host_not_owned')
     }
-    return this.splitPaneInMain(
-      source,
-      applyRemoteViewerLaunchEnv(opts, opts.terminalImageViewerSupported)
-    )
+    return this.splitPaneInMain(source, opts)
   }
 
   protected async splitPaneInMain(
@@ -132,7 +135,23 @@ export abstract class OrcaRuntimeWithSplitPaneInMain extends OrcaRuntimeWithSpli
       tabId: source.tabId,
       leafId,
       persistHostSessionBinding: true,
-      placement: runtimeSplitPlacement(source.leafId, opts.direction),
+      placement:
+        (opts.wrapRow === true
+          ? wrapRowSplitPlacement(
+              this.getWorkspaceSessionForWorktree(source.worktreeId)?.terminalLayoutsByTabId?.[
+                source.tabId
+              ]?.root,
+              source.leafId,
+              leafId
+            )
+          : null) ??
+        (opts.grid
+          ? canonicalGridPlacement(
+              opts.grid.split(',').map((x) => x.trim()).filter(Boolean),
+              source.leafId,
+              leafId
+            )
+          : null) ?? runtimeSplitPlacement(source.leafId, opts.direction),
       ...this.paneStartStatusArgs(
         opts.keepPaneOnStartFailure ? { keepPaneOnStartFailure: true } : {}
       )

@@ -9,7 +9,6 @@ import type { VoiceSettings } from '../speech/speech-types'
 import type { AiVaultSearchSettings } from '../ai-vault/search/ai-vault-search-settings'
 import type { GitLabProjectSettings } from '../gitlab/gitlab-types'
 import type { TaskProvider } from '../work-items/task-providers'
-import type { AppIconId } from '../app-lifecycle/identity/app-icon'
 import type { SourceControlAiSettings } from '../source-control/ai/settings/source-control-ai-settings-types'
 import type { ClaudeAgentTeamsMode } from '../agent-launch/startup/claude-agent-teams-tmux-compat'
 import type { TerminalCustomTheme } from '../terminal-themes/terminal-custom-themes'
@@ -52,7 +51,6 @@ export type GlobalSettings = GlobalSettingsBase & {
   worktreeVisibilityDefaults?: WorktreeVisibilityDefaults
   /** Per-host value is host override ?? client default, keyed by ExecutionHostId. */
   hostSettingOverrides?: Partial<Record<ExecutionHostId, HostSettingOverrides>>
-  nestWorkspaces: boolean
   workspaceDirHistory?: OrcaWorkspaceLayout[]
   refreshLocalBaseRefOnWorktreeCreate: boolean
   /** Permanently dismisses the suggestion to enable local base refresh. */
@@ -67,12 +65,8 @@ export type GlobalSettings = GlobalSettingsBase & {
   /** Jira key casing for newly generated Jira-linked workspace and branch names.
    *  Existing workspaces and user-typed names are never rewritten. */
   jiraIssueKeyCasing?: JiraIssueKeyCasing
-  theme: 'system' | 'dark' | 'light'
   /** Controls the left sidebar surface without changing terminal brightness. */
   leftSidebarAppearanceMode: LeftSidebarAppearanceMode
-  leftSidebarTintColor?: string
-  leftSidebarTintOpacity?: number
-  appIcon: AppIconId
   appFontFamily: string
   editorAutoSave: boolean
   /** Days a release must be public before Orca offers it; absent/0 offers releases immediately. */
@@ -82,6 +76,19 @@ export type GlobalSettings = GlobalSettingsBase & {
   editorMinimapEnabled: boolean
   /** Inline git blame after the cursor line; the status-bar item is separate. */
   editorInlineBlame: boolean
+  editorMinimapEnabledDefaultedOnForAllUsers?: boolean
+  /** Opt-in sticky scroll (scope header) in the file editor; diff views stay pinned off. */
+  editorStickyScroll?: boolean
+  /** GitLens-lite inline blame on the cursor line of the file editor; defaults on. */
+  editorInlineBlameEnabled?: boolean
+  /** GitLens-parity blame gutter for every line of the file editor; opt-in, defaults off. */
+  editorFileBlameEnabled?: boolean
+  /** VS Code editor.cursorSmoothCaretAnimation parity for the file editor; defaults 'on'. */
+  editorCursorSmoothCaretAnimation?: 'on' | 'explicit' | 'off'
+  /** VS Code editor.renderWhitespace parity for the file editor; defaults 'none' | 'boundary' | 'selection' | 'trailing' | 'all'. */
+  editorRenderWhitespace?: 'none' | 'boundary' | 'selection' | 'trailing' | 'all'
+  /** Breadcrumb path bar above the file editor; defaults on. */
+  editorBreadcrumbsEnabled?: boolean
   /** Defaults on for profiles saved before file-editor wrapping became configurable. */
   editorWordWrap?: boolean
   /** Persisted opt-out for browser spellcheck noise in rich Markdown editing surfaces. */
@@ -117,7 +124,6 @@ export type GlobalSettings = GlobalSettingsBase & {
   terminalLigatures: 'auto' | 'on' | 'off'
   /** Enable SIXEL/iTerm2/Kitty via lazy @xterm/addon-image; image canvas/storage allocates only after a pane receives an image. */
   terminalInlineImages: boolean
-  terminalDroppedImagesPreview?: boolean
   terminalCursorStyle: 'bar' | 'block' | 'underline'
   /** One-shot migration guard for moving inherited cursor defaults to block. */
   terminalCursorStyleDefaultedToBlock?: boolean
@@ -147,6 +153,10 @@ export type GlobalSettings = GlobalSettingsBase & {
   terminalWordSeparator?: string
   terminalCursorOpacity?: number
   terminalQuickCommands?: TerminalQuickCommand[]
+  /** Windows-only: close (X) hides to tray instead of quitting; the tray icon is always present regardless. */
+  minimizeToTrayOnClose?: boolean
+  /** macOS: toggles the additive menu-bar entry (Orca survives last-window close); doesn't change Dock behavior. */
+  showMenuBarIcon?: boolean
   /** Windows convention: right-click pastes; macOS/Linux keep the context menu. */
   terminalRightClickToPaste: boolean
   /** One-shot guard distinguishing the old global true default from a per-platform choice. */
@@ -209,6 +219,9 @@ export type GlobalSettings = GlobalSettingsBase & {
   nativeChatResumeWorkOnRestart?: boolean
   /** Queue follow-ups while the agent works on capable hosts; absent means on. */
   nativeChatQueueFollowUps?: boolean
+  /** Opt-in: when a chat stops on a usage limit with a known reset time, send it "Continue where
+   *  you left off." once the limit resets, unless that chat was told not to. */
+  nativeChatAutoContinueAfterUsageLimit?: boolean
   /** Teach newly started native chats to create inline visuals; absent means on. */
   nativeChatInlineVisuals?: boolean
   /** Hovering a web link in chat fetches the page to preview it; absent means on. GitHub cards ignore this. */
@@ -268,15 +281,6 @@ export type GlobalSettings = GlobalSettingsBase & {
   floatingTerminalEnabled: boolean
   /** Main-side new-page kill switch for paired Electron client-hosted browser placement. */
   browserClientHostedRemoteEnabled?: boolean
-  /** Main-side kill switch for Orca's copy of agy. Off, it runs no chat and isn't updated: chats
-   *  run the user's own agy or, where there is none, refuse as agy not found. Absent means on. */
-  antigravityManagedAgyEnabled?: boolean
-  /** No longer read: Orca's Antigravity ACP server is retired. Kept so older clients' updates of
-   *  this host-owned key are still accepted. */
-  antigravityServerAutoUpdateEnabled?: boolean
-  /** No longer read: Google-account chats always use agy's own login. Kept so older clients'
-   *  updates of this host-owned key are still accepted. */
-  antigravityGoogleSignIn?: 'auto' | 'agy' | 'orca'
   /** Browser profile new tabs in a workspace use; missing = 'shared' (the Default profile). */
   browserProfileScope?: BrowserProfileScope
   /** Profile new tabs use per browser host when no repo/workspace profile applies; missing = Default. */
@@ -374,6 +378,8 @@ export type GlobalSettings = GlobalSettingsBase & {
   minimaxEndpoint: MiniMaxEndpoint
   /** GLM Coding Plan site whose API key is saved in AI Provider Accounts; defaults to the international Z.AI console. */
   zcodePlanSite?: ZcodePlanSite
+  /** Extract OAuth credentials from the local Gemini CLI for rate-limit fetching. Off by default (explicit opt-in). */
+  geminiCliOAuthEnabled: boolean
   /** Poll Claude usage with existing CLI credentials. Off uses live terminal readings only. */
   claudeOAuthUsageEnabled: boolean
   /** Per-agent CLI command overrides. A missing key means use the catalog default binary name. */
@@ -454,8 +460,6 @@ export type GlobalSettings = GlobalSettingsBase & {
   experimentalAgentDashboardPopout?: boolean
   /** Experimental: panel beside chats and terminals listing the agents each agent works with; off mounts nothing. */
   experimentalOrchestrationPanel?: boolean
-  /** Experimental: icon-only app rail left of the workspace list for switching between Orca destinations; on for new profiles, off for profiles saved before this default. */
-  experimentalAppRail?: boolean
   /** Set after the one-time legacy Agents tab introduction has been acknowledged. */
   agentsSidebarIntroShown?: boolean
   /** True when the profile previously opted into the legacy Agents view. */

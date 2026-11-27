@@ -1,0 +1,53 @@
+// Router Captain: ACK tin CEO/owner + chuyển tiếp vào terminal Captain.
+// Captain offline → chỉ báo CEO wake thủ công (🔔), KHÔNG tự spawn (CEO 11/11).
+// Layer: bus + registry ← router — cấm import lên.
+import { claudeRoot } from './claude-root.mjs'
+
+export function createRouter(orca, deps = {}) {
+  const {
+    appendLine = async () => {},
+    captainEntries = async () => [],
+    livePanes = async () => new Set(),
+  } = deps
+
+  const ackedAt = new Set() // dedup: 1 tin chỉ ACK 1 lần (bug thấy thật 1/11 01:32)
+  const cl = claudeRoot()
+  // HOI-29: ACK có nghĩa — nêu việc sẽ làm + ETA, CẤM echo nguyên văn tin gốc.
+  const captainAck = async (msg) => {
+    if (ackedAt.has(msg.at)) return
+    ackedAt.add(msg.at)
+    await appendLine({
+      from: 'captain', role: 'captain', channel: msg.channel || 'general',
+      text: `📡 Captain ACK — đang forward tin của ${msg.from || 'owner'} tới pane captain; captain phản hồi trong room trong ≤2'.`
+    }).catch(() => {})
+    await orca.host.call('notifications.show', {
+      title: 'Wakii Team — lệnh mới từ CEO',
+      body: String(msg.text || '').slice(0, 120)
+    }).catch(() => {})
+  }
+
+  const forwardTo = async (handle, msg) => {
+    await orca.host.call('terminal.sendText', {
+      terminalId: handle,
+      text: `[CEO→captain|#${msg.channel || 'general'}] ${msg.from}: ${msg.text}\n(trả lời vào ĐÚNG room: ${cl}/bin/team-chat send "..." --from captain --role captain --channel ${msg.channel || 'general'})\n`,
+      enter: true
+    })
+  }
+
+  const captainRoute = async (msg) => {
+    try {
+      const room = msg.channel || 'general'
+      const entries = await captainEntries()
+      const live = await livePanes()
+      // Linh hoạt không block (CEO ruling 1/11): captain room → captain nào còn sống;
+      // im lặng tuyệt đối là lỗi thiết kế.
+      const pick = entries.find((c) => c.room === room && live.has(c.pane))
+             || entries.find((c) => live.has(c.pane))
+      if (pick) { await forwardTo(pick.pane, msg); return }
+      appendLine({ from: 'system', role: 'system', channel: room,
+        text: '💤 Captain#' + room + ' đang offline — tin này CHƯA tới captain. Bấm 🔔 (⚙ settings) để đánh thức rồi gửi lại, hoặc chạy tay: ' + cl + '/bin/team-captain-spawn --room ' + room }).catch(() => {})
+    } catch { /* route best-effort — ACK đã khẳng định presence */ }
+  }
+
+  return { captainAck, forwardTo, captainRoute }
+}

@@ -213,6 +213,8 @@ export type GithubPullRequestApi = {
   ) => Promise<GitHubCommentResult>
   checkOrcaStarred: () => Promise<boolean | null>
   starOrca: (source: AppStarSource) => Promise<boolean>
+  /** Fork alias used by Wakii settings surfaces; same action as starOrca. */
+  starWakii: (source: AppStarSource) => Promise<boolean>
   /** Quota-exempt; cached for 30s unless force is true. */
   rateLimit: (args?: { force?: boolean }) => Promise<GetRateLimitResult>
   /** Detects missing scopes and shell tokens shadowing keyring credentials. */

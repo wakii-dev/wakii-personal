@@ -15,7 +15,6 @@ import {
   type PluginCliApprovalService
 } from '../cli/plugin-cli-approval'
 import { isInvalidDiscoveredPlugin, type DiscoveredPlugin } from '../discovery/plugin-discovery'
-import { assertTeamAllowsUncatalogedPlugin } from '../installation/plugin-team-install-policy'
 
 export type PluginDevFolderService = PluginCliApprovalService & {
   options: PluginCliApprovalService['options'] & {
@@ -54,10 +53,10 @@ export function assertPluginSystemEnabled(service: {
   if (!service.options.isPluginSystemEnabled()) {
     throw new PluginCliError(
       PLUGIN_SYSTEM_DISABLED_CODE,
-      'Plugins are turned off on this Orca host.',
+      'Plugins are turned off on this Wakii host.',
       {
         nextSteps: [
-          'Ask the user to click "Turn on plugins" in Orca Settings → Plugins (or, on a host with no window such as `orca serve`, to run `orca plugin system on` against it), then run the command again.'
+          'Ask the user to click "Turn on plugins" in Wakii Settings → Plugins (or, on a host with no window such as `orca serve`, to run `orca plugin system on` against it), then run the command again.'
         ]
       }
     )
@@ -73,16 +72,16 @@ export async function resolveHostPluginFolder(path: string): Promise<string> {
   if (!isAbsolute(path)) {
     throw new PluginCliError(
       'invalid_argument',
-      `${path} is not an absolute path on the Orca host.`,
+      `${path} is not an absolute path on the Wakii host.`,
       {
-        nextSteps: ['Pass the plugin folder as an absolute path on the machine that runs Orca.']
+        nextSteps: ['Pass the plugin folder as an absolute path on the machine that runs Wakii.']
       }
     )
   }
   const real = await realpath(path).catch(() => null)
   if (!real || !(await stat(real)).isDirectory()) {
-    throw new PluginCliError('invalid_argument', `${path} is not a folder on the Orca host.`, {
-      nextSteps: ['Check the path; development folders must be on the machine that runs Orca.']
+    throw new PluginCliError('invalid_argument', `${path} is not a folder on the Wakii host.`, {
+      nextSteps: ['Check the path; development folders must be on the machine that runs Wakii.']
     })
   }
   return real
@@ -124,7 +123,6 @@ export function discoveredAt(
 export async function loadPluginDevFolder(input: PluginDevLoadInput): Promise<PluginDevLoadResult> {
   const { service } = input
   assertPluginSystemEnabled(service)
-  assertTeamAllowsUncatalogedPlugin()
   const real = await resolveHostPluginFolder(input.path)
   const stored = service.options.getDevPluginPaths()
   const existing = await findStoredPath(stored, real)

@@ -148,9 +148,9 @@ function OrcaCloudDevSubsection(): React.JSX.Element {
 
   return (
     <SettingsGroup
-      title={t('auto.components.settings.DevToolsPane.orcaCloud', 'Orca Cloud')}
+      title={t('auto.components.settings.DevToolsPane.wakiiCloud', 'Wakii Cloud')}
       description={t(
-        'auto.components.settings.DevToolsPane.orcaCloudDescription',
+        'auto.components.settings.DevToolsPane.wakiiCloudDescription',
         'Dev-only preview of first-party cloud sign-in. Hidden in production; in dev it also appears in the sidebar account switcher once ORCA_CLOUD_API_URL and ORCA_CLOUD_CLIENT_ID are set.'
       )}
       action={
@@ -163,13 +163,13 @@ function OrcaCloudDevSubsection(): React.JSX.Element {
       {configured ? (
         <div className="space-y-2">
           <p className="text-xs text-muted-foreground">
-            {t('auto.components.settings.DevToolsPane.orcaCloudStatus', 'Status')}:{' '}
+            {t('auto.components.settings.DevToolsPane.wakiiCloudStatus', 'Status')}:{' '}
             <span className="font-medium text-foreground">{authStatus?.state}</span>
           </p>
           <div className="flex flex-wrap gap-2">
             {connected ? (
               <Button type="button" variant="outline" size="sm" onClick={() => void signOut()}>
-                {t('auto.components.settings.DevToolsPane.orcaCloudSignOut', 'Sign out')}
+                {t('auto.components.settings.DevToolsPane.wakiiCloudSignOut', 'Sign out')}
               </Button>
             ) : (
               <OrcaSignInButton variant="outline" size="sm">
@@ -186,7 +186,7 @@ function OrcaCloudDevSubsection(): React.JSX.Element {
         <p className="text-xs text-muted-foreground">
           {authStatus?.setupMessage ??
             t(
-              'auto.components.settings.DevToolsPane.orcaCloudNotConfigured',
+              'auto.components.settings.DevToolsPane.wakiiCloudNotConfigured',
               'Set ORCA_CLOUD_API_URL and ORCA_CLOUD_CLIENT_ID to preview Orca Cloud sign-in in this dev build.'
             )}
         </p>

@@ -20,6 +20,9 @@ export type LinearIssueNode = {
   estimate?: number | null
   priority: number
   updatedAt: string
+  children?: {
+    nodes?: { id: string; state?: { type?: string | null } | null }[] | null
+  } | null
   labelIds?: string[] | null
   state?: {
     name?: string | null
@@ -81,6 +84,15 @@ const LINEAR_ISSUE_SUMMARY_FIELDS = `
   priority
   estimate
   updatedAt
+  children {
+    nodes {
+      id
+      state {
+        type
+      }
+    }
+  }
+  labelIds
   state {
     name
     type

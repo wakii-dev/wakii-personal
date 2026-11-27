@@ -26,7 +26,14 @@ import type { MonacoContentSyncMode } from '../model-lifetime/buffer-text/monaco
 import { useMonacoContentSyncBridge } from '../model-lifetime/buffer-text/use-monaco-content-sync-bridge'
 import { useMonacoMarkdownAnnotations } from '../markdown-source-tools/monaco/use-monaco-markdown-annotations'
 import { useMonacoEditorDecorations } from './use-monaco-editor-decorations'
-import { useMonacoGitBlame } from '../blame/use-monaco-git-blame'
+import { useMonacoGitBlame } from '../use-monaco-git-blame'
+import { GitBlameEditorHoverOverlay } from '../git-blame-editor-hover-overlay'
+import { EditorBreadcrumbs } from '../EditorBreadcrumbs'
+import {
+  QUICK_OUTLINE_EDITOR_ATTRIBUTE,
+  hasQuickOutlineSymbols
+} from '@/lib/quick-outline-editor-target'
+import { getConnectionId } from '@/lib/workspace/ownership/connection-context'
 import { useMonacoEditorMount } from './use-monaco-editor-mount'
 import { snapshotMonacoViewState } from './monaco-view-state-persistence'
 import { MonacoMarkdownAnnotationOverlay } from '../markdown-source-tools/monaco/MonacoMarkdownAnnotationOverlay'
@@ -60,8 +67,12 @@ type MonacoEditorProps = {
   markdownAnnotationsEnabled?: boolean
   conflictDecorationsEnabled?: boolean
   readOnly?: boolean
+  // Why opt-in: only surfaces with a real worktree file context (edit surface) show blame;
+  // diff/conflict/preview surfaces stay annotation-free.
+  inlineBlameEnabled?: boolean
   // Why: shows another tab's record read-only; never moves its cursor line or takes its reveals.
   passiveMirror?: boolean
+  isDirty?: boolean
   liveTail?: boolean
   autoHeight?: boolean
 }
@@ -85,7 +96,9 @@ export default function MonacoEditor({
   markdownAnnotationsEnabled = false,
   conflictDecorationsEnabled = false,
   readOnly = false,
+  inlineBlameEnabled = false,
   passiveMirror = false,
+  isDirty = false,
   liveTail = false,
   autoHeight = false
 }: MonacoEditorProps): React.JSX.Element {
@@ -113,6 +126,7 @@ export default function MonacoEditor({
   contentSyncModeRef.current = readOnly && liveTail ? 'read-only-live-tail' : 'undoable'
 
   const settings = useAppStore((s) => s.settings)
+  const revealInExplorer = useAppStore((s) => s.revealInExplorer)
   const setPendingEditorReveal = useAppStore((s) => s.setPendingEditorReveal)
   const setEditorCursorLine = useAppStore((s) => s.setEditorCursorLine)
   const typography = useEditorTypography()
@@ -202,13 +216,6 @@ export default function MonacoEditor({
     })
   }, [typographyOptions, editorWordWrap, readOnly])
 
-  useMonacoGitBlame({
-    mountedEditor,
-    fileId,
-    passiveMirror,
-    inlineEnabled: settings?.editorInlineBlame === true
-  })
-
   const decorations = useMonacoEditorDecorations({
     editorRef,
     mountedEditor,
@@ -251,6 +258,26 @@ export default function MonacoEditor({
     }
   })
 
+  // Fork GitLens-parity SF-1: worktree path drives blame fetch; hover card replaces markdown hover.
+  const blameWorktreePath = useAppStore((s) =>
+    worktreeId
+      ? (Object.values(s.worktreesByRepo)
+          .flat()
+          .find((w) => w.id === worktreeId)?.path ?? null)
+      : null
+  )
+  const blame = useMonacoGitBlame({
+    enabled: inlineBlameEnabled && !readOnly && (settings?.editorInlineBlameEnabled ?? true),
+    mountedEditor,
+    worktreeId: worktreeId ?? null,
+    worktreePath: blameWorktreePath,
+    relativePath,
+    connectionId: worktreeId ? getConnectionId(worktreeId) : null,
+    content,
+    isDirty,
+    suppressMarkdownHover: true
+  })
+
   useEffect(() => {
     if (!revealLine || !editorRef.current) {
       return
@@ -291,60 +318,79 @@ export default function MonacoEditor({
       ref={editorContainerRef}
       className={autoHeight ? 'relative' : 'relative h-full'}
       style={renderedEditorHeight === null ? undefined : { height: renderedEditorHeight }}
+      {...(hasQuickOutlineSymbols(language) ? { [QUICK_OUTLINE_EDITOR_ATTRIBUTE]: 'true' } : {})}
     >
-      <MonacoMarkdownAnnotationOverlay
-        shouldShowMarkdownAnnotations={annotations.shouldShowMarkdownAnnotations}
-        commentPopover={annotations.commentPopover}
-        setCommentPopover={annotations.setCommentPopover}
-        selectionAnnotationTarget={annotations.selectionAnnotationTarget}
-        setSelectionAnnotationTarget={annotations.setSelectionAnnotationTarget}
-        onSubmitMarkdownComment={annotations.handleSubmitMarkdownComment}
-      />
-      <Editor
-        key={modelUri}
-        height={renderedEditorHeight === null ? '100%' : `${renderedEditorHeight}px`}
-        language={language}
-        // Use defaultValue because Orca owns later content sync; controlled values would duplicate setValue.
-        defaultValue={content}
-        theme={monacoTheme}
-        onMount={handleMount}
-        options={{
-          dropIntoEditor: { enabled: false },
-          // This global option also affects diff and Peek; it is defense in depth, not protection from Monarch embedding recursion below the cap.
-          maxTokenizationLineLength: MAX_TOKENIZATION_LINE_LENGTH,
-          // Monaco 0.55 forcibly disables diff sub-editor minimaps; only file editors honor this setting.
-          minimap: { enabled: resolveFileEditorMinimapEnabled(settings) },
-          scrollBeyondLastLine: false,
-          ...PLUGIN_SYNTAX_EDITOR_OPTIONS,
-          ...buildFileEditorWordWrapOptions(editorWordWrap),
-          ...typographyOptions,
-          lineNumbers: 'on',
-          renderLineHighlight: 'line',
-          automaticLayout: true,
-          unicodeHighlight: buildEditorUnicodeHighlightOptions(language),
-          tabSize: 2,
-          readOnly,
-          scrollbar: autoHeight
-            ? {
-                vertical: autoHeightUsesInternalScroll ? 'auto' : 'hidden',
-                handleMouseWheel: autoHeightUsesInternalScroll
-              }
-            : undefined,
-          smoothScrolling: true,
-          cursorSmoothCaretAnimation: 'off',
-          padding: { top: 0 },
-          find: monacoFindOptions,
-          // Monaco owns rendered lines, so its selection clipboard must enforce the app opt-out independently of the global DOM hook.
-          selectionClipboard: settings?.primarySelectionMiddleClickPaste ?? isLinuxUserAgent()
-        }}
-        // Build a model URI because the React wrapper’s Uri.parse treats Windows drive letters as schemes.
-        path={modelUri}
-        // Orca owns cursor/scroll restoration; disable the wrapper’s competing view-state map.
-        saveViewState={false}
-        keepCurrentModel
-      />
+      {/* Why gated on !autoHeight: the inline-overview pin renders compact excerpts, not file surfaces. */}
+      {!autoHeight && (settings?.editorBreadcrumbsEnabled ?? true) ? (
+        <EditorBreadcrumbs
+          filePath={filePath}
+          relativePath={relativePath}
+          worktreeId={worktreeId}
+          onReveal={revealInExplorer}
+        />
+      ) : null}
+      <div className="relative min-h-0 flex-1">
+        <GitBlameEditorHoverOverlay
+          mountedEditor={mountedEditor}
+          blame={blame}
+          relativePath={relativePath}
+        />
+        <MonacoMarkdownAnnotationOverlay
+          shouldShowMarkdownAnnotations={annotations.shouldShowMarkdownAnnotations}
+          commentPopover={annotations.commentPopover}
+          setCommentPopover={annotations.setCommentPopover}
+          selectionAnnotationTarget={annotations.selectionAnnotationTarget}
+          setSelectionAnnotationTarget={annotations.setSelectionAnnotationTarget}
+          onSubmitMarkdownComment={annotations.handleSubmitMarkdownComment}
+        />
+        <Editor
+          key={modelUri}
+          height={renderedEditorHeight === null ? '100%' : `${renderedEditorHeight}px`}
+          language={language}
+          // Use defaultValue because Orca owns later content sync; controlled values would duplicate setValue.
+          defaultValue={content}
+          theme={monacoTheme}
+          onMount={handleMount}
+          options={{
+            dropIntoEditor: { enabled: false },
+            // This global option also affects diff and Peek; it is defense in depth, not protection from Monarch embedding recursion below the cap.
+            maxTokenizationLineLength: MAX_TOKENIZATION_LINE_LENGTH,
+            // Monaco 0.55 forcibly disables diff sub-editor minimaps; only file editors honor this setting.
+            minimap: { enabled: resolveFileEditorMinimapEnabled(settings) },
+            scrollBeyondLastLine: false,
+            ...PLUGIN_SYNTAX_EDITOR_OPTIONS,
+            ...buildFileEditorWordWrapOptions(editorWordWrap),
+            ...typographyOptions,
+            cursorSmoothCaretAnimation: settings?.editorCursorSmoothCaretAnimation ?? 'on',
+            renderWhitespace: settings?.editorRenderWhitespace ?? 'selection',
+            stickyScroll: { enabled: settings?.editorStickyScroll ?? false },
+            lineNumbers: 'on',
+            renderLineHighlight: 'line',
+            automaticLayout: true,
+            unicodeHighlight: buildEditorUnicodeHighlightOptions(language),
+            tabSize: 2,
+            readOnly,
+            scrollbar: autoHeight
+              ? {
+                  vertical: autoHeightUsesInternalScroll ? 'auto' : 'hidden',
+                  handleMouseWheel: autoHeightUsesInternalScroll
+                }
+              : undefined,
+            smoothScrolling: true,
+            padding: { top: 0 },
+            find: monacoFindOptions,
+            // Monaco owns rendered lines, so its selection clipboard must enforce the app opt-out independently of the global DOM hook.
+            selectionClipboard: settings?.primarySelectionMiddleClickPaste ?? isLinuxUserAgent()
+          }}
+          // Build a model URI because the React wrapper’s Uri.parse treats Windows drive letters as schemes.
+          path={modelUri}
+          // Orca owns cursor/scroll restoration; disable the wrapper’s competing view-state map.
+          saveViewState={false}
+          keepCurrentModel
+        />
 
-      {toastNode}
+        {toastNode}
+      </div>
       <MonacoGutterContextMenu
         open={gutterMenuOpen}
         onOpenChange={setGutterMenuOpen}

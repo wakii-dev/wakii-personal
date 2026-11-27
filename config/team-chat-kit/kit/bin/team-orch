@@ -1,0 +1,1978 @@
+#!/bin/bash
+# team-orch — wrapper orchestration CLI (§2.5) + plan-gate G3.5 (§2.2) gắn WORKTREE PATH (§0.3).
+# Chạy lệnh orca orchestration thật; sau lệnh biết-shape → phát event (id=entity → dedup với sync).
+# Marker plan-gate: $TEAM_TASK_GATES_DIR/<base64url(worktreePath)>.json {taskId, planGateOpen}
+# Sync (T0): thuần CLI run-list/task-list/worker-list — không RPC.
+set -u
+ORCA="${ORCA_BIN:-}"
+if [ -z "$ORCA" ]; then
+  # Source cross-platform resolver (macOS + Windows) / Nạp resolver orca đa nền tảng.
+  # Thứ tự tìm: ../lib (đã cài ~/.claude/lib) → ../../lib (chạy từ source plugin) → $WAKII_CLAUDE_HOME/lib.
+  _RB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
+  for _rb in "$_RB_DIR/../lib/resolve-orca-bin.sh" "$_RB_DIR/../../lib/resolve-orca-bin.sh" "${WAKII_CLAUDE_HOME:-$HOME/.claude}/lib/resolve-orca-bin.sh"; do
+    # shellcheck source=../lib/resolve-orca-bin.sh
+    [ -f "$_rb" ] && { . "$_rb"; break; }
+  done
+  : "${ORCA_BIN:=orca}"
+  ORCA="${ORCA_BIN}"
+fi
+
+# Windows: python nhúng subprocess.run([orca,...]) không exec shim .cmd —
+# đổi sang orca.exe thật (cạnh shim) để MỌI khối python dùng được.
+case "$ORCA" in
+  *.cmd|orca)
+    if [ -n "${LOCALAPPDATA:-}" ] && [ -f "${LOCALAPPDATA}/Programs/orca/resources/bin/orca.exe" ]; then
+      ORCA="${LOCALAPPDATA}/Programs/orca/resources/bin/orca.exe"
+    fi
+    ;;
+esac
+GATES_DIR="${TEAM_TASK_GATES_DIR:-$HOME/.claude/chat/.task-gates}"
+# team-chat.db — DB-only (CEO 10/11): REG/rooms/ledger/events/tin đọc-ghi qua SQLite.
+DB=$(python3 - <<'PY'
+import os, sys
+env = os.environ.get("ORCA_APP_DATA") or os.environ.get("ORCA_USER_DATA_PATH")  # dev: daemon inject ORCA_USER_DATA_PATH vào pane shell, không có ORCA_APP_DATA
+home = os.path.expanduser("~")
+if env: p = os.path.join(env, "team-chat", "team-chat.db")
+elif sys.platform == "darwin": p = os.path.join(home, "Library", "Application Support", "orca", "team-chat", "team-chat.db")
+elif sys.platform == "win32":
+    base = os.environ.get("APPDATA") or os.path.join(home, "AppData", "Roaming")
+    p = os.path.join(base, "orca", "team-chat", "team-chat.db")
+else:
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
+    p = os.path.join(base, "orca", "team-chat", "team-chat.db")
+print(p)
+PY
+)
+[ -n "$DB" ] || DB="$HOME/.local/share/orca/team-chat/team-chat.db"
+CMD="${1:-}"; [ $# -gt 0 ] && shift
+
+b64() { printf '%s' "$1" | base64 | tr '+/' '-_' | tr -d '='; }
+marker() { echo "$GATES_DIR/$(b64 "$1").json"; }
+bare_wt() { # A3 (Wakii batch 2/11): strip prefix selector — marker key = b64(cwd
+            # TRẦN) đúng như story-guard-plan-gate đọc; install_worker_hooks
+            # cũng hết tạo dir rác "path:/Users/..." (1 chỗ strip chung).
+  local p="${1#explicit:}"
+  printf '%s' "${p#path:}"
+}
+emit() { # kind actor repo run task data
+  TC="$HOME/.claude/bin/team-chat"; [ -x "$TC" ] || TC="$(dirname "$0")/team-chat"
+  "$TC" event "$1" --repo "${3:-unknown}" ${4:+--run-id "$4"} ${5:+--task-id "$5"} \
+    --actor "$2" --data "${6:-{\}}" 2>/dev/null | grep -o '→ .*' || true
+}
+
+# Đợi agent TUI sẵn sàng TRƯỚC khi gõ prompt (Wakii bug 1/11: prompt rơi vào
+# shell trống khi claude boot chậm). Sẵn sàng = output pane có dấu hiệu TUI.
+wait_agent_ready() { # $1=pane $2=orca_bin [$3=regex TUI của provider] → 0 khi sẵn sàng, 1 sau ~60s
+  local i out
+  for i in $(seq 1 20); do
+    out=$("$2" terminal read --terminal "$1" 2>/dev/null | tail -14)
+    if printf '%s' "$out" | grep -qE "${3:-Claude Code|✻|╭|⏺|Esc to interrupt|no auto-accept}"; then
+      return 0
+    fi
+    sleep 3
+  done
+  return 1
+}
+
+# Biên nhận giao hàng (CEO duyệt hướng (a) 12/11: `terminal send` có thể "input
+# accepted, delivery unconfirmed"). Needle = 8-10 ký tự đầu tin vừa gõ; 3 vòng
+# đọc 40 dòng cuối, sleep 3 giữa vòng. Thấy = 0; hết = echo lỗi + ⚠ vào room + 1.
+verify_delivered() { # $1=pane $2=needle
+  local i out room="${ROOM_:-general}"
+  for i in 1 2 3; do
+    [ "$i" -gt 1 ] && sleep 3
+    out=$("$ORCA" terminal read --terminal "$1" --limit 40 2>/dev/null) || continue
+    printf '%s' "$out" | grep -qF -- "$2" && return 0
+  done
+  echo "team-orch: ❌ giao hàng KHÔNG xác nhận — needle '$2' không thấy trong output pane $1 sau 3 vòng" >&2
+  TC_V="$HOME/.claude/bin/team-chat"; [ -x "$TC_V" ] || TC_V="$(dirname "$0")/team-chat"
+  TEAM_CHAT_MACHINE=1 "$TC_V" send "⚠️ giao hàng KHÔNG xác nhận vào pane $1 — needle '$2' không thấy trong output sau 3 vòng; kiểm tra pane, gửi tay nếu trống" --from system --role system --channel "$room" >/dev/null 2>&1 || true
+  return 1
+}
+
+repo_of_cwd() { # repoId từ worktree hiện tại qua app — đơn giản hoá: env hoặc 'unknown'
+  echo "${TEAM_REPO_ID:-unknown}"
+}
+
+ROSTER="${TEAM_ROSTER:-$HOME/.claude/chat/roster.json}"
+provider_lookup() { # name → 5 dòng cli/cmd/tui/install/builtin; miss → TỪ CHỐI stdout, exit 2. 1 nguồn: builtin 4 + roster teamChat.providers override
+  python3 - "$ROSTER" "$1" <<'PY'
+import json, sys, glob, os
+roster_p, name = sys.argv[1], sys.argv[2]
+# agent-view plugin (12/11): pane không chạy agent CÓ plugin agent-view →
+# orchestration từ chối agent_unconfigured → mọi spawn rơi fallback (mất
+# supervision + dispatch id). Resolve userData đa nền (Electron, theo thứ tự
+# spec BỔ SUNG 12/11 — cấm hardcode macOS-only), glob match đầu — KHÔNG
+# hardcode hash (path đổi theo version). Pattern giống resolve-orca-bin.sh.
+_claude_cmd = "claude --dangerously-skip-permissions"
+_av_cands = []
+_av_local = os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA") or ""
+if _av_local:
+    _av_cands.append(os.path.join(_av_local, "orca"))
+if os.environ.get("HOME"):
+    _av_cands.append(os.path.join(os.environ["HOME"], "Library", "Application Support", "orca"))
+_av_xdg = os.environ.get("XDG_CONFIG_HOME") or (
+    os.path.join(os.environ["HOME"], ".config") if os.environ.get("HOME") else "")
+if _av_xdg:
+    _av_cands.append(os.path.join(_av_xdg, "orca"))
+_av_hit = ""
+for _c in _av_cands:
+    _m = sorted(glob.glob(os.path.join(_c, "claude-agent-view", "*", "orca-agent-view")))
+    if _m:
+        _av_hit = _m[0]
+        break
+if _av_hit:
+    _claude_cmd = "claude --plugin-dir '" + _av_hit + "' --dangerously-skip-permissions"
+BUILTIN = {
+    "claude": ("claude", _claude_cmd,
+               "Claude Code|✻|╭|⏺|Esc to interrupt|no auto-accept", "đã có sẵn (claude-code)"),
+    "codex":  ("codex", "codex --dangerously-bypass-approvals-and-sandbox",
+               "Codex|OpenAI|╭|⏺|esc to interrupt|no sandbox", "npm i -g @openai/codex && codex login"),
+    "gemini": ("gemini", "gemini --yolo",
+               "Gemini|gemini-cli|╭|⏺", "npm i -g @google/gemini-cli && gemini (OAuth lần đầu)"),
+    "cursor": ("cursor-agent", "cursor-agent",
+               "cursor|Cursor|agent|╭|⏺", "npm i -g @cursor/agent && cursor-agent login"),
+}
+cfg = {}
+try:
+    tc = json.load(open(roster_p, encoding="utf-8")).get("teamChat") or {}
+    cfg = tc.get("providers") or {}
+except Exception:
+    pass
+e = cfg.get(name)
+if isinstance(e, dict) and e.get("cli") and e.get("cmd") and e.get("tui"):
+    print(e["cli"]); print(e["cmd"]); print(e["tui"]); print(e.get("install-hint") or ""); print(0)
+    sys.exit(0)
+if name in BUILTIN:
+    cli, cmd, tui, inst = BUILTIN[name]
+    print(cli); print(cmd); print(tui); print(inst); print(1)
+    sys.exit(0)
+print("TỪ CHỐI: provider '%s' không có — không thuộc builtin (claude/codex/gemini/cursor) và không khai trong wakii.yaml. Thêm vào team-chat.providers.%s: { cli: …, cmd: '…', tui: '<regex TUI>', install-hint: … }" % (name, name))
+sys.exit(2)
+PY
+}
+provider_tui() { # provider → regex TUI (dòng 3 của lookup); miss → rỗng (caller đã validate trước)
+  provider_lookup "$1" 2>/dev/null | sed -n 3p
+}
+
+norm_room() { # HOI-72: room id chuẩn không '#' — '#orca' != 'orca' khiến DONE/tin rơi room ma
+  printf '%s' "${1:-}" | sed -E 's/^#+//'
+}
+
+room_of_pane() { # pane handle (cả dạng tab:leaf) → room trong REG/DB (rỗng nếu chưa đăng ký)
+  python3 - "$DB" "$1" "$ORCA" <<'PY' 2>/dev/null
+import json, sqlite3, subprocess, sys
+try: db = sqlite3.connect(sys.argv[1], timeout=5)
+except Exception: sys.exit(0)
+pane = sys.argv[2]
+def lookup(p):
+    row = db.execute("SELECT room FROM workers WHERE pane = ?", (p,)).fetchone()
+    return row[0] if row else None
+room = lookup(pane) if pane else None
+if pane and room is None and ':' in pane:
+    tab, leaf = pane.split(':', 1)
+    try:
+        out = subprocess.run([sys.argv[3], 'terminal', 'list', '--json'],
+                             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15).stdout
+        for t in json.loads(out).get('result', {}).get('terminals', []):
+            if t.get('tabId') == tab and t.get('leafId') == leaf:
+                pane = t.get('handle', pane); break
+    except Exception: pass
+    room = lookup(pane)
+if room is not None: print(room)
+PY
+}
+
+# ── Registration pane→worker (P0-2): nguồn sự thật cho danh tính + brief — DB workers ──
+REG_PY="$(dirname "$0")/../lib/workers-reg.py"  # mutation REG tập trung qua workers-reg (DB)
+reg_put() { # pane name worktree task run repo room provider [dispatch] [fileScope]
+  python3 "$REG_PY" put "$1" "name=$2" "worktree=$3" "task=$4" "run=$5" \
+    "repo=$6" "room=$7" "provider=$8" "dispatch=${9:-}" \
+    ${10:+"fileScope=$10"}
+}
+# reg_pop <pane> — chỉ caller đã verify pane chết; helper tự khoá + write atomic
+reg_pop() { python3 "$REG_PY" pop "$1"; }
+# reg_prune — prune mọi REG entry pane không còn trong terminal list (fence:
+# list rỗng/lỗi = HỦY). reg-clean + cleanup-workers dùng chung.
+reg_prune() { # $1 = terminal list --json raw
+  python3 - "$DB" "$1" <<'PY'
+import json, sqlite3, sys
+try: db = sqlite3.connect(sys.argv[1], timeout=5)
+except Exception: sys.exit(0)
+try: live = {t.get("handle") for t in json.loads(sys.argv[2])["result"]["terminals"]}
+except Exception: live = set()
+if not live:
+    print("reg-clean: terminal list rỗng/lỗi — HỦY, không dọn gì (chống xoá nhầm entry sống)")
+    sys.exit(1)
+panes = [p for (p,) in db.execute("SELECT pane FROM workers WHERE pane LIKE 'term_%'").fetchall()]
+dead = [p for p in panes if p not in live]
+for p in dead: db.execute("DELETE FROM workers WHERE pane = ?", (p,))
+db.commit()
+left = db.execute("SELECT COUNT(*) FROM workers").fetchone()[0]
+print(f"reg-clean: bỏ {len(dead)} pane chết; còn {left} entry sống")
+PY
+}
+reg_get() { # pane → in JSON entry hoặc rỗng
+  python3 - "$DB" "$1" <<'PY'
+import json, sqlite3, sys
+try: db = sqlite3.connect(sys.argv[1], timeout=5)
+except Exception: sys.exit(0)
+row = db.execute("SELECT name, room, provider, agent, worktree, task, run, dispatch, hired_at, ended_at, meta FROM workers WHERE pane = ?", (sys.argv[2],)).fetchone()
+if not row: sys.exit(0)
+name, room, provider, agent, wt, task, run, disp, hired, ended, meta_raw = row
+try: meta = json.loads(meta_raw or "{}")
+except Exception: meta = {}
+print(json.dumps({**meta, "name": name, "room": room, "provider": provider, "agent": agent,
+                  "worktree": wt, "task": task, "run": run, "dispatch": disp,
+                  "at": hired, "endedAt": ended}))
+PY
+}
+ledger_dispatch() { # pane name room task worktree dispatchId → ghi hàng dispatch (DB ledger) + dò session jsonl Claude mới nhất chưa claim
+  python3 - "$DB" "$@" <<'PY'
+import datetime, json, os, re, sqlite3, sys, time
+db_path, pane, name, room, task, wt, disp = sys.argv[1:8]
+home = os.environ.get("HOME") or os.path.expanduser("~")
+now = int(time.time() * 1000)
+session = ""
+proj = os.path.join(home, ".claude", "projects", re.sub(r"[\\/:]", "-", wt or ""))
+claimed = set()
+db = sqlite3.connect(db_path, timeout=5)
+db.execute("PRAGMA busy_timeout=5000")
+for (payload,) in db.execute("SELECT payload FROM ledger WHERE room = ? AND kind = 'dispatch'", (room,)).fetchall():
+    try: claimed.add(json.loads(payload).get("session"))
+    except Exception: continue
+cands = []
+try:
+    for f in os.listdir(proj):
+        if not f.endswith(".jsonl") or f in claimed: continue
+        with open(os.path.join(proj, f), encoding="utf-8", errors="replace") as fh:
+            for l in fh:
+                try: ts = json.loads(l).get("timestamp")
+                except Exception: continue
+                if ts:
+                    t = int(datetime.datetime.fromisoformat(ts.replace("Z", "+00:00")).timestamp() * 1000)
+                    if now - 150000 <= t <= now: cands.append((t, f))
+                    break
+except OSError: pass
+if cands: session = max(cands)[1][:-6]
+payload = json.dumps({"name": name, "task": task or "", "worktree": wt,
+                      "dispatchId": disp or "", "startedAt": now}, ensure_ascii=False)
+db.execute("INSERT INTO ledger (room, pane, session, kind, payload, ts) VALUES (?, ?, ?, 'dispatch', ?, ?)",
+           (room, pane, session, payload, now))
+db.commit()
+PY
+}
+ledger_end() { # pane room → ghi hàng end (chỉ khi room đã có dispatch — không dispatch thì không có gì đóng)
+  python3 - "$DB" "$1" "$2" <<'PY'
+import json, sqlite3, sys, time
+db_path, pane, room = sys.argv[1:4]
+if not room: sys.exit(0)
+db = sqlite3.connect(db_path, timeout=5)
+db.execute("PRAGMA busy_timeout=5000")
+if not db.execute("SELECT COUNT(*) FROM ledger WHERE room = ?", (room,)).fetchone()[0]: sys.exit(0)
+now = int(time.time() * 1000)
+db.execute("INSERT INTO ledger (room, pane, session, kind, payload, ts) VALUES (?, ?, '', 'end', ?, ?)",
+           (room, pane, json.dumps({"endedAt": now}), now))
+db.commit()
+PY
+}
+rooms_reg() { # rooms_reg open <room> <feature> <repo> <run> | close <room> | list
+  python3 - "$DB" "$@" <<'PY'
+import json, sqlite3, sys, time
+db_path, cmd = sys.argv[1], sys.argv[2]
+db = sqlite3.connect(db_path, timeout=5)
+db.execute("PRAGMA busy_timeout=5000")
+if cmd == "open":
+    room, feature, repo, run = sys.argv[3:7]
+    now = int(time.time() * 1000)
+    meta = json.dumps({"run": run} if run else {})
+    db.execute("INSERT INTO rooms (id, status, feature, repo, meta, created_at) VALUES (?, 'open', ?, ?, ?, ?) "
+               "ON CONFLICT(id) DO UPDATE SET status='open', feature=excluded.feature, repo=excluded.repo, meta=excluded.meta",
+               (room, feature or None, repo or None, meta, now))
+elif cmd == "close":
+    db.execute("UPDATE rooms SET status = 'closed' WHERE id = ?", (sys.argv[3],))
+elif cmd == "list":
+    out = {}
+    for rid, wt, status, feature, repo, meta_raw, created in db.execute(
+            "SELECT id, worktree, status, feature, repo, meta, created_at FROM rooms").fetchall():
+        try: meta = json.loads(meta_raw or "{}")
+        except Exception: meta = {}
+        out[rid] = {**meta, "worktree": wt or "", "status": status,
+                    "feature": feature or "", "repo": repo or "", "createdAt": created}
+    print(json.dumps(out)); sys.exit(0)
+db.commit()
+PY
+}
+pane_of_worker_json() { # <json receipt> → in terminal handle hoặc rỗng (argv, không pipe — heredoc chiếm stdin)
+  python3 -c '
+import json, sys
+def dig(o):
+    if isinstance(o, dict):
+        for k in ("terminal", "terminalHandle", "terminal_handle", "pane", "handle"):
+            v = o.get(k)
+            if isinstance(v, str) and v.startswith("term_"): return v
+        for v in o.values():
+            r = dig(v)
+            if r: return r
+    elif isinstance(o, list):
+        for v in o:
+            r = dig(v)
+            if r: return r
+    return None
+try: d = json.loads(sys.argv[1])
+except Exception: sys.exit(0)
+h = dig(d)
+if h: print(h)
+' "$1"
+}
+# Cài hooks team (guard G3.5 + SessionStart brief) vào .claude/settings.json của worktree.
+install_worker_hooks() { # worktreePath
+  WT_DIR="$1/.claude"; mkdir -p "$WT_DIR"
+  BINDIR="$(cd "$(dirname "$0")" && pwd)"
+  GUARD_BIN="$BINDIR/story-guard-plan-gate"; BRIEF_BIN="$BINDIR/team-session-brief"
+  MEM_BIN="$BINDIR/team-memory"
+  [ -x "$GUARD_BIN" ] || GUARD_BIN="$HOME/.claude/bin/story-guard-plan-gate"
+  [ -x "$BRIEF_BIN" ] || BRIEF_BIN="$HOME/.claude/bin/team-session-brief"
+  [ -x "$MEM_BIN" ] || MEM_BIN="$HOME/.claude/bin/team-memory"
+  python3 - "$WT_DIR/settings.json" "$GUARD_BIN" "$BRIEF_BIN" "$MEM_BIN --remind" <<'PY'
+import json, sys, os
+spath, guard, brief, mem = sys.argv[1:5]
+try: s = json.load(open(spath, encoding="utf-8"))
+except Exception: s = {}
+hooks = s.setdefault("hooks", {})
+def up(name, matcher, cmd):
+    arr = hooks.setdefault(name, [])
+    if not any(h.get("hooks", [{}])[0].get("command", "").endswith(cmd.rsplit("/", 1)[-1]) for h in arr):
+        entry = {"hooks": [{"type": "command", "command": cmd}]}
+        if matcher: entry["matcher"] = matcher
+        arr.append(entry)
+up("PreToolUse", "Edit|Write|NotebookEdit|Bash", guard)
+up("SessionStart", "", brief)
+up("SessionEnd", "", mem)
+json.dump(s, open(spath, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+PY
+}
+
+case "$CMD" in
+  feature-open)
+    # feature-open --name <slug> --repo <id> [--objective "..."] → worktree + phòng + .wakii skeleton
+    NAME="" REPO="" OBJ=""
+    while [ $# -gt 0 ]; do case "$1" in
+      --name) NAME="$2"; shift 2 ;; --repo) REPO="$2"; shift 2 ;;
+      --objective) OBJ="$2"; shift 2 ;; *) shift ;;
+    esac; done
+    [ -n "$NAME" ] && [ -n "$REPO" ] || { echo "feature-open cần --name + --repo" >&2; exit 2; }
+    # Room + chat trước, orchestration sau — run fail (app ngủ, repo chưa mount…)
+    # KHÔNG chặn việc chat/điều phối trong room (linh hoạt không block).
+    ROOM_ID="$REPO-$NAME"
+    rooms_reg open "$ROOM_ID" "$NAME" "$REPO" ""
+    RUN=$("$ORCA" orchestration run-create --objective "${OBJ:-$NAME}" --json 2>/dev/null | python3 -c "import json,sys;print(json.load(sys.stdin)['result']['run']['id'])" 2>/dev/null)
+    if [ -n "$RUN" ]; then
+      rooms_reg open "$ROOM_ID" "$NAME" "$REPO" "$RUN"
+    else
+      echo "⚠ orchestration run-create fail — room vẫn mở, chat hoạt động; thử lại sau (team-orch sync)." >&2
+    fi
+    TC="$(dirname "$0")/team-chat"
+    "$TC" send "🏁 Feature #$ROOM_ID mở${RUN:+ — run $RUN}" --from captain --role captain --channel "$ROOM_ID" >/dev/null 2>&1
+    [ -n "$RUN" ] && emit run.created captain "$REPO" "$RUN" "" "{\"feature\":\"$NAME\"}"
+    echo "RUN=${RUN:-none}  ROOM=#$ROOM_ID (khung chat riêng — panel tự hiện tab)"
+    echo "Tiếp: orca worktree create --name $NAME (Captain) → worker-start trong worktree đó"
+    ;;
+  dispatch)
+    # Protocol 5 điều (O1+O5 Spec Kit): 1 lệnh = trọn bộ pre/post-flight tự động —
+    # Captain không phải nhớ. Pre-flight: reconcile REG stale → grid đủ ghế →
+    # lock 1-dispatch. Spawn qua worker-start. Post-flight ≤ACK_TIMEOUT giây chờ
+    # 3 bằng chứng (REG · state ready · RECEIPT) — thiếu bằng chứng nào = fail-loud.
+    # Tuning test: TEAM_DISPATCH_ACK_TIMEOUT (giây, default 60).
+    NAME="worker" RAW_NAME="" ROOM_IN="" PROVIDER_IN=""; PASS=()
+    while [ $# -gt 0 ]; do case "$1" in
+      --name) RAW_NAME="$2"; NAME="${2%%-*}"; PASS+=("$1" "$2"); shift 2 ;;
+      --room) ROOM_IN=$(norm_room "$2"); PASS+=("$1" "$2"); shift 2 ;;
+      --provider) PROVIDER_IN="$2"; PASS+=("$1" "$2"); shift 2 ;;
+      --background|--dry-run)
+        echo "TỪ CHỐI: $1 mâu thuẫn protocol dispatch (đồng bộ, phải có bằng chứng) — bỏ flag" >&2; exit 2 ;;
+      *) PASS+=("$1"); shift ;;
+    esac; done
+    ROOM_="$ROOM_IN"
+    if [ -z "$ROOM_" ] && [ -n "${ORCA_AGENT_PANE:-}" ]; then ROOM_=$(room_of_pane "$ORCA_AGENT_PANE"); fi
+    [ -n "$ROOM_" ] || { echo "TỪ CHỐI: dispatch cần room — truyền --room hoặc chạy từ pane captain đã đăng ký" >&2; exit 2; }
+    DB_DISPATCH="$DB"
+    # PRE-FLIGHT 1: REG (DB) vs pane sống — entry "đang chạy" (không ended_at) mà
+    # pane chết = stale → cảnh báo + đánh dấu ended_at (tự dọn REG, không tay).
+    PF=$(python3 - "$DB" "$ORCA" <<'PY'
+import json, sqlite3, subprocess, sys, time
+db_p, orca = sys.argv[1:3]
+try: db = sqlite3.connect(db_p, timeout=5)
+except Exception: print("TERMLIST_FAIL"); sys.exit(0)
+try:
+    out = subprocess.run([orca, "terminal", "list", "--json"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15).stdout
+    live = {t.get("handle") for t in json.loads(out)["result"]["terminals"]}
+except Exception:
+    print("TERMLIST_FAIL"); sys.exit(0)
+if not live:
+    print("TERMLIST_FAIL"); sys.exit(0)  # app ngủ/list rỗng — không dọn mù (như reg-clean)
+stale = [p for (p,) in db.execute(
+    "SELECT pane FROM workers WHERE ended_at IS NULL AND pane LIKE 'term_%'").fetchall() if p not in live]
+now = int(time.time() * 1000)
+for p in stale: db.execute("UPDATE workers SET ended_at = ? WHERE pane = ?", (now, p))
+db.commit()
+busy = sum(1 for (p, r, nm) in db.execute(
+    "SELECT pane, room, name FROM workers WHERE ended_at IS NULL AND name <> 'captain'").fetchall()
+    if p in live and r == room)
+print(len(stale), busy)
+PY
+) || PF="TERMLIST_FAIL"
+    if printf '%s' "$PF" | grep -q TERMLIST_FAIL; then
+      echo "TỪ CHỐI: orca terminal list lỗi — pre-flight không có dữ liệu sống, không dispatch mù" >&2; exit 1
+    fi
+    STALE_N=$(printf '%s' "$PF" | cut -d' ' -f1); BUSY=$(printf '%s' "$PF" | cut -d' ' -f2)
+    [ "$STALE_N" -gt 0 ] && echo "team-orch: ⚠ pre-flight — $STALE_N entry REG stale (đang chạy theo REG nhưng pane chết) → đã đánh dấu endedAt"
+    # PRE-FLIGHT 2: grid còn ≥1 ghế (2×3 = 6).
+    if [ "$BUSY" -ge 6 ]; then
+      echo "TỪ CHỐI: grid đầy — room #$ROOM_ đã 6/6 worker sống, không dispatch được. Cleanup worker xong rồi thử lại." >&2
+      exit 4
+    fi
+    # PRE-FLIGHT 3: CHỈ 1 dispatch PER-WORKER tại 1 thời điểm — lock theo NAME
+    # (HOI-79: lock toàn cục ép mọi lane serial dù worker khác nhau; per-name
+    # vẫn chống double-dispatch cùng worker, cho phép fanout N lane song song).
+    LOCK="$HOME/.claude/chat/.dispatch.lock.${NAME:-worker}"
+    LOCK_STALE_S="${TEAM_DISPATCH_LOCK_STALE:-600}"
+    if [ -f "$LOCK" ]; then
+      LPID=$(cut -d' ' -f1 "$LOCK" 2>/dev/null)
+      LAGE=$(( $(date +%s) - $(cut -d' ' -f2 "$LOCK" 2>/dev/null || echo 0) ))
+      if [ -n "$LPID" ] && kill -0 "$LPID" 2>/dev/null; then
+        echo "TỪ CHỐI: dispatch khác đang chạy (lock PID $LPID) — CHỈ 1 dispatch tại 1 thời điểm" >&2; exit 6
+      elif [ "$LAGE" -lt "$LOCK_STALE_S" ]; then
+        echo "TỪ CHỐI: lock còn mới (${LAGE}s < ${LOCK_STALE_S}s, PID $LPID đã chết) — chờ hết hạn hoặc xoá $LOCK" >&2; exit 6
+      fi
+      echo "team-orch: lock rác (${LAGE}s, PID chết) — phá và tiếp tục"
+    fi
+    ( set -C; printf '%s %s\n' "$$" "$(date +%s)" > "$LOCK" ) 2>/dev/null \
+      || { echo "TỪ CHỐI: tạo lock thất bại — dispatch khác vừa chiếm (race)" >&2; exit 6; }
+    trap 'rm -f "$LOCK"' EXIT
+    # SPAWN: worker-start giữ toàn bộ creation/brief/receipt cũ — dispatch chỉ bọc protocol.
+    T0=$(python3 -c 'import time; print(int(time.time()*1000))')
+    SPAWN_OUT=$("$0" worker-start ${PASS[@]+"${PASS[@]}"} 2>&1) || {
+      echo "$SPAWN_OUT"
+      echo "❌ dispatch THẤT BẠI ở spawn (output worker-start ở trên)" >&2; exit 1; }
+    PANE=$(printf '%s\n' "$SPAWN_OUT" | sed -n 's/.*đăng ký \(term_[0-9a-f-]*\).*/\1/p' | head -1)
+    [ -n "$PANE" ] || {
+      echo "$SPAWN_OUT"
+      echo "❌ dispatch THẤT BẠI — spawn xong nhưng không bóc được pane worker (đăng ký tay: team-orch register)" >&2; exit 1; }
+    # POST-FLIGHT: poll 3 bằng chứng tới ACK_TIMEOUT giây — thiếu = fail-loud.
+    ACK_TIMEOUT="${TEAM_DISPATCH_ACK_TIMEOUT:-60}"
+    TUI=$(provider_tui "${PROVIDER_IN:-claude}")
+    REG_OK=0 READY_OK=0 RCPT_OK=0
+    DEADLINE=$(( $(date +%s) + ACK_TIMEOUT ))
+    while [ "$(date +%s)" -lt "$DEADLINE" ]; do
+      if [ "$REG_OK" -eq 0 ] && python3 -c "
+import sqlite3, sys
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    sys.exit(0 if db.execute('SELECT 1 FROM workers WHERE pane = ?', (sys.argv[2],)).fetchone() else 1)
+except Exception: sys.exit(1)" "$DB" "$PANE"; then REG_OK=1; fi
+      if [ "$READY_OK" -eq 0 ] && "$ORCA" terminal read --terminal "$PANE" 2>/dev/null | tail -14 | grep -qE "$TUI"; then READY_OK=1; fi
+      if [ "$RCPT_OK" -eq 0 ]; then
+        RCPT_OK=$(python3 - "$DB_DISPATCH" "$NAME" "${RAW_NAME:-}" "$ROOM_" "$T0" <<'PY'
+import json, sqlite3, sys
+db_p, frm, raw, room, t0 = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], int(sys.argv[5])
+ok = False
+try:
+    db = sqlite3.connect(db_p, timeout=5)
+    conds = "sender = ?" if not raw else "sender IN (?, ?)"
+    args = (frm, raw) if raw else (frm,)
+    row = db.execute(f"SELECT 1 FROM messages WHERE room = ? AND ts >= ? AND {conds} LIMIT 1", (room, t0, *args)).fetchone()
+    ok = bool(row)
+except Exception: pass
+print(1 if ok else 0)
+PY
+)
+        [ -n "$RCPT_OK" ] || RCPT_OK=0
+      fi
+      [ "$REG_OK" -eq 1 ] && [ "$READY_OK" -eq 1 ] && [ "$RCPT_OK" -eq 1 ] && break
+      sleep 2
+    done
+    echo "$SPAWN_OUT"
+    E_REG=✗; E_READY=✗; E_RCPT=✗
+    [ "$REG_OK" -eq 1 ] && E_REG=✓
+    [ "$READY_OK" -eq 1 ] && E_READY=✓
+    [ "$RCPT_OK" -eq 1 ] && E_RCPT=✓
+    if [ "$REG_OK" -eq 1 ] && [ "$READY_OK" -eq 1 ] && [ "$RCPT_OK" -eq 1 ]; then
+      echo "✅ dispatched $NAME — REG $E_REG · state ready $E_READY · RECEIPT $E_RCPT"
+    else
+      echo "❌ dispatch TIMEOUT ${ACK_TIMEOUT}s — worker spawned nhưng không ACK đủ — kiểm manual pane $PANE" >&2
+      echo "   bằng chứng: REG $E_REG · state ready $E_READY · RECEIPT $E_RCPT" >&2
+      exit 5
+    fi
+    ;;
+  worker-start)
+    # Flags của orchestration phải qua nguyên vẹn; mình chỉ bóc thêm giá trị cho marker/events.
+    PLAN=0 WT="" NAME="worker" TASK="" REPO="" RUN="" RUN_SET=0 ROOM_FLAG=""; PASS=()
+    SPEC_TEXT=""; SPEC_FILE_IN=""  # fallback cần khi orchestration từ chối (spec không qua orchestration)
+    PROVIDER=""; AGENT_IN=""; DRY_RUN=0
+    AUTO_CLOSE=120 KEEP_OPEN=0  # local: --auto-close <secs> (mặc định 120 — ruling Wakii 08/11) / --keep-open — không qua orchestration
+    ALLOW_OVERLAP=0  # local: HOI-44 — vượt file-scope guard (captain chắc chắn không giành file)
+    while [ $# -gt 0 ]; do case "$1" in
+      --require-plan-approval) PLAN=1; PASS+=("$1"); shift ;;  # PASS: sống sót qua re-invoke spawn nền
+      --room) ROOM_FLAG=$(norm_room "$2"); PASS+=("$1" "$2"); shift 2 ;;  # PASS: không thì shell nền mất room → register sai room captain
+      --background) BG_SPAWN=1; shift ;;  # local: spawn nền — không chặn turn captain
+      --provider) PROVIDER="$2"; shift 2 ;;  # local: builtin hoặc tên trong team-chat.providers — không qua orchestration
+      --agent) AGENT_IN="$2"; PASS+=("$1" "$2"); shift 2 ;;  # bóc cục bộ để suy agent (CEO 9/11) — vẫn qua orchestration
+      --dry-run) DRY_RUN=1; shift ;;  # local: in JSON plan mà không spawn
+      --auto-close) AUTO_CLOSE="$2"; shift 2 ;;  # local: watcher tự đóng pane N giây sau DONE
+      --keep-open) KEEP_OPEN=1; shift ;;  # local: tắt auto-close worker này (giữ transcript)
+      --allow-overlap) ALLOW_OVERLAP=1; shift ;;  # local: HOI-44 — vượt file-scope guard, không qua orchestration
+      --name) NAME="$2"; PASS+=("$1" "$2"); shift 2 ;;
+      --worktree) WT="$2"; PASS+=("$1" "$2"); shift 2 ;;
+      --task) TASK="$2"; PASS+=("$1" "$2"); shift 2 ;;
+      --spec) SPEC_TEXT="$2"; PASS+=("$1" "$2"); shift 2 ;;
+      --spec-file) SPEC_FILE_IN="$2"; PASS+=("$1" "$2"); shift 2 ;;
+      --repo) REPO="$2"; PASS+=("$1" "$2"); shift 2 ;;
+      --run) RUN="$2"; RUN_SET=1; PASS+=("$1" "$2"); shift 2 ;;
+      *) PASS+=("$1"); shift ;;
+    esac; done
+    # ── Provider (mượn ý `omc team N:provider`): pane worker chạy CLI của provider
+    # đã chọn THAY vì claude, cùng REG/worktree/brief flow. Nguồn DUY NHẤT =
+    # provider_lookup: builtin 4 + override team-chat.providers (roster.json mirror).
+    # Resolve 5 tầng (CEO 9/11): flag --provider > agents.<member>.provider >
+    # rooms.<room>.default-provider > defaultProvider panel (roster.json) > claude.
+    ROOM_FOR_AGENT="${ROOM_FLAG:-}"
+    if [ -z "$ROOM_FOR_AGENT" ] && [ -n "${ORCA_AGENT_PANE:-}" ]; then ROOM_FOR_AGENT=$(room_of_pane "$ORCA_AGENT_PANE"); fi
+    if [ -z "$PROVIDER" ]; then
+      PROVIDER=$(python3 - "$ROSTER" "$AGENT_IN" "$ROOM_FOR_AGENT" <<'PY' 2>/dev/null
+import json, os, sys
+def tc():
+    try: return json.load(open(sys.argv[1], encoding="utf-8")).get("teamChat") or {}
+    except Exception: return {}
+t = tc()
+# member: --agent flag, hoặc default-agent room (member thực sự sẽ spawn)
+names = [sys.argv[2]]
+da = ((t.get("rooms") or {}).get(sys.argv[3] or "") or {}).get("default-agent") or ""
+if da: names.append(da)
+for n in names:
+    p = ((t.get("agents") or {}).get(n) or {}).get("provider") or ""
+    if p: print(p); raise SystemExit
+dp = ((t.get("rooms") or {}).get(sys.argv[3] or "") or {}).get("default-provider") or ""
+if dp: print(dp); raise SystemExit
+try: print(json.load(open(sys.argv[1], encoding="utf-8")).get("defaultProvider") or "claude")
+except Exception: print("claude")
+PY
+) || PROVIDER=""
+    fi
+    [ -n "$PROVIDER" ] || PROVIDER="claude"
+    LOOKUP=$(provider_lookup "$PROVIDER") || { echo "$LOOKUP" >&2; exit 2; }
+    PROVIDER_CLI=$(printf '%s\n' "$LOOKUP" | sed -n 1p)
+    PROVIDER_CMD=$(printf '%s\n' "$LOOKUP" | sed -n 2p)
+    PROVIDER_TUI=$(printf '%s\n' "$LOOKUP" | sed -n 3p)
+    PROVIDER_INSTALL=$(printf '%s\n' "$LOOKUP" | sed -n 4p)
+    IS_BUILTIN=$(printf '%s\n' "$LOOKUP" | sed -n 5p)
+    # Agent orchestration (CEO 9/11): flag > default-agent room > builtin provider > claude.
+    if [ -n "$AGENT_IN" ]; then AGENT_FINAL="$AGENT_IN"
+    else
+      AGENT_FINAL=$(python3 - "$ROSTER" "$ROOM_FOR_AGENT" <<'PY' 2>/dev/null
+import json, sys
+try:
+    r = json.load(open(sys.argv[1], encoding="utf-8"))
+    room = (r.get("teamChat") or {}).get("rooms") or {}
+    entry = room.get(sys.argv[2]) or {}
+    print(entry.get("default-agent", ""))
+except Exception: print("")
+PY
+)
+      [ -n "$AGENT_FINAL" ] || { [ "$IS_BUILTIN" = "1" ] && AGENT_FINAL="$PROVIDER"; }
+      [ -n "$AGENT_FINAL" ] || AGENT_FINAL="claude"
+    fi
+    if [ "$DRY_RUN" -eq 1 ]; then  # test dispatch không spawn: in plan JSON rồi dừng — install chỉ là THÔNG TIN plan
+      command -v "$PROVIDER_CLI" >/dev/null 2>&1 && INSTALLED=1 || INSTALLED=0
+      printf '{"dry_run":true,"provider":"%s","cli":"%s","command":"%s","installed":%s,"worker":"%s","agent":"%s"}\n' \
+        "$PROVIDER" "$PROVIDER_CLI" "$PROVIDER_CMD" "$INSTALLED" "${NAME%%-*}" "$AGENT_FINAL"
+      exit 0
+    fi
+    command -v "$PROVIDER_CLI" >/dev/null 2>&1 || {
+      echo "TỪ CHỐI: provider '$PROVIDER' cần CLI '$PROVIDER_CLI' — CHƯA CÀI. Cài: $PROVIDER_INSTALL. Không fallback về claude." >&2
+      exit 2
+    }
+    # Wakii ruling: 1 room tối đa 3 worker (terminal grid 3). Đếm worker cùng
+    # room (theo pane đăng ký + terminal còn sống) — vượt thì từ chối thẳng.
+    # Nợ test đỏ (team-orch.test.mjs #9): ROOM_ phải có từ --room DÙ không chạy
+    # trong pane captain — trước đây chỉ gán trong nhánh ORCA_AGENT_PANE →
+    # spawn ngoài pane (cron/test) mất ROOM_ → skip split grid + RECEIPT không
+    # post → worker rời supervision room.
+    ROOM_=$(norm_room "${ROOM_FLAG:-}")
+    if [ -z "$ROOM_" ] && [ -n "${ORCA_AGENT_PANE:-}" ]; then
+      MY_ROOM=$(room_of_pane "$ORCA_AGENT_PANE")
+      ROOM_=$(norm_room "$MY_ROOM")
+      if [ -n "$ROOM_" ] && [ "$ROOM_" != "general" ]; then
+        CNT=$(python3 - "$DB" "$MY_ROOM" "$ORCA" <<'PY' 2>/dev/null
+import json, sqlite3, subprocess, sys
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    panes = [p for (p,) in db.execute("SELECT pane FROM workers WHERE room = ? AND name <> 'captain'", (sys.argv[2],)).fetchall()]
+except Exception: print(0); sys.exit(0)
+try:
+    out = subprocess.run([sys.argv[3], "terminal", "list", "--json"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15).stdout
+    live = {t.get("handle") for t in json.loads(out).get("result", {}).get("terminals", [])}
+    print(sum(1 for p in panes if p in live))
+except Exception: print(len(panes))
+PY
+)
+        if [ "${CNT:-0}" -ge 6 ]; then
+          echo "TỪ CHỐI: room #$ROOM_ đã đủ 6 worker (grid 2 hàng × 3 cột). Hoàn thành/xoá worker hiện có trước khi thuê thêm." >&2
+          exit 4
+        fi
+      fi
+    fi
+    # HOI-44 — file lock chống giành file: soi scope file spec/task, trùng
+    # file lane đang sống (workers DB, ended_at IS NULL = lock tự nhả khi lane
+    # DONE/cancel) → TỪ CHỐI spawn + đề xuất captain chọn: xếp hàng / tách
+    # worktree tạm / --allow-overlap nếu chắc không giành file. Guard chạy
+    # TRƯỚC mọi đường spawn (orchestration lẫn fallback).
+    if [ "${ALLOW_OVERLAP:-0}" -ne 1 ] && [ "$DRY_RUN" -eq 0 ]; then
+      GUARD_SPEC="$SPEC_TEXT"
+      [ -z "$GUARD_SPEC" ] && GUARD_SPEC="$TASK"
+      if [ -n "$SPEC_FILE_IN" ] && [ -r "$SPEC_FILE_IN" ]; then
+        GUARD_SPEC="$GUARD_SPEC
+$(cat "$SPEC_FILE_IN")"
+      fi
+      if [ -n "$GUARD_SPEC" ]; then
+        GUARD_ROOM="${ROOM_:-${ROOM_FLAG:-general}}"
+        GUARD_OUT=$(printf '%s' "$GUARD_SPEC" | python3 "$(dirname "$0")/../lib/file-scope-guard.py" "$DB" "$GUARD_ROOM" "" - 2>/dev/null)
+        GUARD_OK=$(printf '%s' "$GUARD_OUT" | python3 -c "
+import json,sys
+try: print(json.load(sys.stdin).get('ok'))
+except Exception: print('True')" 2>/dev/null)
+        if [ "$GUARD_OK" = "False" ]; then
+          GUARD_FILES=$(printf '%s' "$GUARD_OUT" | python3 -c "
+import json,sys
+try:
+    d=json.load(sys.stdin)
+    print(', '.join(sorted({c['file'] + ' (lane ' + c['lane'] + ')' for c in d.get('conflicts',[])})))
+except Exception: pass" 2>/dev/null)
+          echo "TỪ CHỐI: spec đụng file lane đang sống — ${GUARD_FILES:-không rõ}. Chọn: (1) xếp hàng (chờ lane DONE rồi spawn lại), (2) tách worktree tạm (--worktree), hoặc (3) --allow-overlap nếu chắc không giành file." >&2
+          exit 4
+        fi
+        FILE_SCOPE=$(printf '%s' "$GUARD_OUT" | python3 -c "
+import json,sys
+try: print('|'.join(json.load(sys.stdin).get('files',[])))
+except Exception: pass" 2>/dev/null)
+      fi
+    fi
+    HAS_JSON=0; for a in ${PASS[@]+"${PASS[@]}"}; do [ "$a" = "--json" ] && HAS_JSON=1; done
+    case "$AUTO_CLOSE" in ''|*[!0-9]*) [ -n "$AUTO_CLOSE" ] && { echo "TỪ CHỐI: --auto-close cần số giây (got '$AUTO_CLOSE')" >&2; exit 2; } ;; esac
+    AUTO_CLOSE="${AUTO_CLOSE:-0}"
+    # Wakii bug 1/11 tối: spawn CHẶN luồng captain (split+ready+dispatch ~80s/worker
+    # → turn 'Mustering' 3-4 phút, heartbeat đứt). --background: chạy lại toàn bộ
+    # pipeline trong subshell detached, captain nhận quyền điều khiển ngay.
+    if [ "${BG_SPAWN:-0}" -eq 1 ]; then
+      # Fail-loud (A1 — Wakii batch 2/11): log spawn-<name>-<ts>.log; pipeline
+      # rc!=0 → tin ⚠️ CÓ LÝ DO (tail log) vào room. KHÔNG nuốt lỗi.
+      LOGF="$HOME/.claude/chat/spawn-${NAME%%-*}-$(date +%s).log"
+      mkdir -p "${LOGF%/*}"  # HOME mới/HOME sạch chưa có chat dir — redirect fail-loud ở trên chết im cả pipeline
+      BG_PASS=(${PASS[@]+"${PASS[@]}"})
+      [ "${ALLOW_OVERLAP:-0}" -eq 1 ] && BG_PASS+=(--allow-overlap)  # guard đã chạy ở spawn cha — child không chặn lại
+      [ "$AUTO_CLOSE" -gt 0 ] && BG_PASS+=(--auto-close "$AUTO_CLOSE")  # watcher setup ở nhánh trong (cần pane đã đăng ký)
+      [ "$KEEP_OPEN" -eq 1 ] && BG_PASS+=(--keep-open)
+      BG_T0=$(python3 -c 'import time; print(int(time.time()*1000))')
+      ACK_ROOM="${ROOM_:-${ROOM_FLAG:-general}}"  # ACK-guard kiểm room ĐÚNG của dispatch
+      # Dispatch MỚI = ngân sách respawn mới. Respawn trong chain (đánh dấu
+      # ACK_RESPAWN_CHAIN bởi ack-watch) KHÔNG reset — nếu không chain respawn
+      # tự xóa ngân sách của chính nó → loop vô hạn.
+      [ -z "${ACK_RESPAWN_CHAIN:-}" ] && rm -f "$HOME/.claude/chat/ack-respawn-${ACK_ROOM}-${NAME%%-*}.count" 2>/dev/null
+      (
+        "$0" worker-start ${BG_PASS[@]+"${BG_PASS[@]}"} --provider "$PROVIDER" > "$LOGF" 2>&1
+        rc=$?
+        # Đánh giá theo BẰNG CHỨNG, không tin rc mù quáng (Wakii 06/11: rc=1 từ
+        # post-processing phụ smear thành THẤT BẠI giả dù log có ok:true).
+        # Thành công = log có đăng ký worker.hired; chỉ ok:false / không đăng ký = thất bại thật.
+        if [ "$rc" -ne 0 ] && grep -q 'worker.hired' "$LOGF" 2>/dev/null; then
+          echo "team-orch: rc=$rc nhưng log có worker.hired — spawn THÀNH CÔNG (rc từ post-processing phụ)" >> "$LOGF"
+        elif [ "$rc" -ne 0 ]; then
+          tail -5 "$LOGF" > "$LOGF.tail" 2>/dev/null
+          REASON=$(tail -3 "$LOGF" 2>/dev/null | tr '\n' ' ' | cut -c1-200)
+          TEAM_CHAT_MACHINE=1 "$HOME/.claude/bin/team-chat" send "⚠️ spawn nền THẤT BẠI — worker ${NAME%%-*} rc=$rc: ${REASON:-log rỗng} | log: $LOGF" --from system --role system --channel "${ROOM_:-general}" >/dev/null 2>&1 || true
+        fi
+        # ACK-guard (CEO duyệt 14/11): spawn xong → hẹn 5 phút kiểm room — worker
+        # chưa post tin nào (ACK/PLAN) cho dispatch → tự post ⚠️ 1 lần rồi TỰ
+        # respawn cùng spec (Tier 2: max TEAM_ACK_MAX_RESPAWN, default 2, sau đó
+        # 🚫 BLOCKED). Chỉ bật khi spawn THÀNH CÔNG (log có worker.hired).
+        if grep -q 'worker.hired' "$LOGF" 2>/dev/null; then
+          printf '%s\n' ${BG_PASS[@]+"${BG_PASS[@]}"} > "$LOGF.spec"  # spec gốc — ack-guard dùng tự respawn
+          ( "$0" ack-watch --name "${NAME%%-*}" --room "$ACK_ROOM" --since "$BG_T0" --log "$LOGF.ack" --respawn-spec "$LOGF.spec" >/dev/null 2>&1 & )
+        fi
+      ) >/dev/null 2>&1 &
+      echo "team-orch: spawn nền — worker ${NAME%%-*} đang dựng (split → agent-ready → dispatch), log: $LOGF, theo dõi room."
+      exit 0
+    fi
+    # Snapshot worktrees TRƯỚC spawn — fallback vững khi receipt không lộ path
+    # (selector 'new-top-level': dig() miss → marker/hooks ghi nhầm chỗ, worker
+    # chạy trần trụi — sự cố thật 1/11 docs-writer).
+    TERM_BEFORE=$("$ORCA" terminal list --json 2>/dev/null | python3 -c "
+import json,sys
+try: print('\n'.join(t.get('handle','') for t in json.load(sys.stdin)['result']['terminals']))
+except Exception: pass
+" 2>/dev/null)
+    WT_BEFORE=$("$ORCA" worktree list --json 2>/dev/null | python3 -c "
+import json,sys
+try: print('\n'.join(w.get('path','') for w in json.load(sys.stdin)['result']['worktrees']))
+except Exception: pass
+" 2>/dev/null)
+    # GRID-3 (Wakii ruling): room có captain pane sống → worker là pane SPLIT
+    # trong tab captain, rồi trao pane cho orchestration qua --terminal —
+    # supervision (worker-read/stop/release) giữ nguyên. Split fail → fallback
+    # tab riêng như cũ, không block việc thuê worker.
+    SPLIT_PANE=""
+    HAS_TERM_FLAG=0; for a in ${PASS[@]+"${PASS[@]}"}; do [ "$a" = "--terminal" ] && HAS_TERM_FLAG=1; done
+    # consumer_fenced fix (2/11): caller không truyền --run → KHÔNG tự pass run cũ
+    # (orchestration fence Dispatch theo run hiện tại — run cũ gây refuse)
+    if [ "${RUN_SET:-0}" -ne 1 ]; then
+      FILTERED=(); skiprun=0
+      for a in ${PASS[@]+"${PASS[@]}"}; do
+        if [ "$skiprun" -eq 1 ]; then skiprun=0; continue; fi
+        if [ "$a" = "--run" ]; then skiprun=1; continue; fi
+        FILTERED+=("$a")
+      done
+      PASS=(${FILTERED[@]+"${FILTERED[@]}"})
+      RUN=""
+    fi
+    if [ "$HAS_TERM_FLAG" -eq 0 ] && [ -n "${ROOM_:-}" ] && [ "$ROOM_" != "general" ]; then
+      CAP_PANE=$(python3 - "$DB" "$ROOM_" "$ORCA" <<'PY' 2>/dev/null
+import json, sqlite3, subprocess, sys
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    cands = [p for (p,) in db.execute("SELECT pane FROM workers WHERE name = 'captain' AND room = ?", (sys.argv[2],)).fetchall()]
+except Exception: sys.exit(0)
+if not cands: sys.exit(0)
+try:
+    out = subprocess.run([sys.argv[3], "terminal", "list", "--json"],
+                         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15).stdout
+    live = {t.get("handle") for t in json.loads(out).get("result", {}).get("terminals", [])}
+    for p in cands:
+        if p in live: print(p); break
+except Exception:
+    print(cands[-1])
+PY
+)
+      if [ -n "$CAP_PANE" ]; then
+        # Wakii ruling: worker dùng CHUNG worktree room — bỏ selector tạo worktree
+        # mới (new-top-level…), thay bằng worktree room (từ registration captain).
+        ROOM_WT=$(python3 - "$DB" "$CAP_PANE" <<'PY' 2>/dev/null
+import sqlite3, sys
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    row = db.execute("SELECT worktree FROM workers WHERE pane = ?", (sys.argv[2],)).fetchone()
+    wt = row[0] or "" if row else ""
+except Exception: wt = ""
+print(wt[5:] if wt.startswith("path:") else wt)
+PY
+)
+        if [ -n "$ROOM_WT" ]; then
+          NEWPASS=(); skipwt=0
+          for a in ${PASS[@]+"${PASS[@]}"}; do
+            if [ "$skipwt" -eq 1 ]; then skipwt=0; continue; fi
+            if [ "$a" = "--worktree" ]; then skipwt=1; continue; fi
+            NEWPASS+=("$a")
+          done
+          NEWPASS+=(--worktree "path:$ROOM_WT")
+          PASS=(${NEWPASS[@]+"${NEWPASS[@]}"})
+          WT="$ROOM_WT"
+          ROOM_WT_REUSE=1  # A2: selector path: có sẵn trong PASS — lọc creation flags
+          echo "team-orch: worker dùng CHUNG worktree room — $ROOM_WT"
+        fi
+        # CANONICAL GRID (Wakii ruling 2/11): mỗi ghế split từ ĐÚNG pane cha
+        # theo đúng hướng — 100% renderer split machinery có sẵn:
+        #   ghế 2,3: split dọc (vertical) từ ghế 1,2 → cạnh phải
+        #   ghế 4,5,6: split ngang (horizontal) từ ghế 1,2,3 → bên dưới
+        # Kết quả: 3 trên / 3 dưới, cột thẳng hàng.
+        SEAT_CFG=$(python3 - "$DB" "$ROOM_" "$CAP_PANE" "$ORCA" <<'PY'
+import json, sqlite3, subprocess, sys
+db_p, room, cap, orca = sys.argv[1:5]
+out = ''
+def die(msg):
+    # fail-loud (bug 12/11 19:21): chết im → shell gắn mác oan "grid đầy 6".
+    # Lý do + giá trị từng biến in stderr để chẩn đoán 1 giây.
+    sys.stderr.write('SEAT_CFG: ' + msg + '\n')
+    sys.exit(3)
+try:
+    out = subprocess.run([orca, 'terminal', 'list', '--json'], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15).stdout
+    terms = {}
+    for t in json.loads(out)['result']['terminals']:
+        h = t.get('handle')
+        if h: terms[h] = t
+except Exception as e:
+    die(f"orca terminal list lỗi: {e!r} — out đầu: {out[:200]!r}")
+try:
+    db = sqlite3.connect(db_p, timeout=5)
+    reg_panes = {p: hired for p, hired in db.execute(
+        "SELECT pane, hired_at FROM workers WHERE room = ?", (room,)).fetchall()}
+except Exception as e:
+    sys.stderr.write(f"SEAT_CFG: DB REG đọc lỗi ({e!r}) — tính ghế chỉ theo terms\n")
+    reg_panes = {}
+# B (CEO duyệt 13/11): ghế chỉ bị chiếm bởi dispatch liveness=live (working) —
+# pane của dispatch settled (succeeded/failed, terminalState=retained) KHÔNG tính,
+# tránh từ chối spawn oan khi grid chỉ còn pane retained idle. worker-list lỗi →
+# giữ hành vi cũ (đếm pane vật lý) — fail-open, không overspawn.
+live_terms, known_terms = set(), set()
+try:
+    wl = subprocess.run([orca, 'orchestration', 'worker-list'], capture_output=True,
+                        text=True, encoding="utf-8", errors="replace", timeout=15).stdout
+    for ln in wl.splitlines():
+        if not ln.startswith('dispatchId='): continue
+        kv = dict(tok.split('=', 1) for tok in ln.split() if '=' in tok)
+        h = kv.get('terminal')
+        if h:
+            known_terms.add(h)
+            if kv.get('liveness') == 'live': live_terms.add(h)
+except Exception:
+    live_terms = known_terms = None
+def seat_taken(p):
+    if known_terms is None: return True  # không biết trạng thái → hành vi cũ
+    return p not in known_terms or p in live_terms
+# thứ tự ghế: captain (1) → workers theo REG 'at' (2,3,4...) → ghost cuối
+room_panes = sorted(((at if isinstance(at, int) else 0, p) for p, at in reg_panes.items() if p in terms))
+seats = [p for _, p in room_panes if p != cap and seat_taken(p)]
+if cap in terms: seats = [cap] + seats
+# ghost cleanup: pane trong tab captain mà KHÔNG REG → đóng trước khi tính ghế
+cap_tab = terms.get(cap, {}).get('tabId')
+if cap_tab:
+    reg_set = set(seats)
+    # iterate bản sao — pop trong khi đi dict gốc = RuntimeError (bug 12/11)
+    for h, t in list(terms.items()):
+        if t.get('tabId') == cap_tab and h not in reg_set and h != cap:
+            # ghost — đóng
+            subprocess.run([orca, 'terminal', 'close', '--terminal', h],
+                         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10)
+            terms.pop(h, None)
+if len(seats) >= 6:
+    print('FULL')  # thật sự đầy — shell exit 4; khác rỗng-do-lỗi
+    sys.exit(0)
+n = len(seats)  # pane hiện có = ghế đã chiếm
+if n < 1:
+    die(f"không có pane sống làm base split — cap={cap!r} in_terms={cap in terms} terms={len(terms)} reg_orca={len(reg_panes)} seats={seats}")
+# ghế MỚI (thứ n+1) split từ ghế nào, hướng nào:
+if n == 1:
+    # ghế 2: split ghế 1 dọc
+    print('vertical\t' + seats[0])
+elif n == 2:
+    # ghế 3: split ghế 2 dọc
+    print('vertical\t' + seats[1])
+elif n == 3:
+    # ghế 4: split ghế 1 ngang (xuống dưới)
+    print('horizontal\t' + seats[0])
+elif n == 4:
+    # ghế 5: split ghế 2 ngang
+    print('horizontal\t' + seats[1])
+elif n == 5:
+    # ghế 6: split ghế 3 ngang
+    print('horizontal\t' + seats[2])
+PY
+)
+        SPLIT_DIR=$(printf '%s' "$SEAT_CFG" | cut -f1); SPLIT_BASE=$(printf '%s' "$SEAT_CFG" | cut -f2)
+        if [ "$SEAT_CFG" = "FULL" ]; then
+          echo "TỪ CHỐI: grid thật sự đầy 6 ghế — không split thêm" >&2
+          exit 4
+        fi
+        if [ -n "$SPLIT_DIR" ] && [ -n "$SPLIT_BASE" ]; then
+          SPLIT_ARGS=(--terminal "$SPLIT_BASE" --direction "$SPLIT_DIR")
+          NEW_PANE=$("$ORCA" terminal split "${SPLIT_ARGS[@]}" \
+                       --command "$PROVIDER_CMD" --json 2>/dev/null \
+                     | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"]["split"]["handle"])' 2>/dev/null)
+          if [ -n "$NEW_PANE" ]; then
+            if wait_agent_ready "$NEW_PANE" "$ORCA" "$PROVIDER_TUI"; then
+              :
+            else
+              echo "team-orch: ⚠ agent chưa lên sau 45s — orchestration gõ task có thể trượt; theo dõi pane" >&2
+            fi
+            SPLIT_PANE="$NEW_PANE"
+            echo "team-orch: grid — worker pane $NEW_PANE ($SPLIT_DIR từ ${SPLIT_BASE%%-*}) trong tab captain"
+          else
+            echo "team-orch: ⚠ split từ captain fail — worker mở tab riêng như cũ" >&2
+          fi
+        else
+          # không tính được ghế (lỗi orca list/DB — lý do chi tiết ở stderr trên):
+          # KHÔNG từ chối oan — rơi xuống nhánh cũ, worker mở tab riêng
+          echo "team-orch: ⚠ không tính được ghế grid — bỏ split, worker mở tab riêng như cũ" >&2
+        fi
+      fi
+    fi
+    # PROJECT CARD (wakii.yaml `project:` — Wakii 08/11): worktree khai báo
+    # name/stack/setup/verify/docs thì MỌI worker spawn vào nhận card đính
+    # sau task — hết cảnh worker mò lệnh chạy/test project lạ. Chỉ đính vào
+    # --task đi orchestration (FILTERED); PASS giữ sạch cho nhánh --background
+    # (chạy lại $0 → card tự thêm 1 lần ở lần chạy trong, không cộng đôi).
+    WT_BARE_PC="$(bare_wt "$WT")"
+    TASK_FULL="$TASK"
+    if [ -n "$WT_BARE_PC" ] && [ -f "$WT_BARE_PC/wakii.yaml" ]; then
+      CARD_LINES=$(python3 - "$WT_BARE_PC/wakii.yaml" <<'PY' 2>/dev/null
+import re, sys
+try: lines = open(sys.argv[1], encoding='utf-8').read().split('\n')
+except Exception: sys.exit(0)
+out, sec = [], False
+for ln in lines:
+    if not ln.strip() or ln.strip().startswith('#'): continue
+    if not ln[0].isspace():
+        sec = (ln.rstrip() == 'project:')
+        continue
+    if not sec: continue
+    m = re.match(r'\s*([A-Za-z0-9_-]+):\s*(.+?)\s*$', ln)
+    if not m: continue
+    v = m.group(2).strip()
+    if len(v) >= 2 and ((v[0] == '"' and v[-1] == '"') or (v[0] == "'" and v[-1] == "'")):
+        v = v[1:-1]
+    out.append(m.group(1) + '=' + v)
+print('\n'.join(out))
+PY
+)
+      if [ -n "$CARD_LINES" ]; then
+        TASK_FULL="$TASK
+[PROJECT CARD · wakii.yaml]
+$(printf '%s' "$CARD_LINES" | sed 's/^/- /')"
+        echo "team-orch: project card từ wakii.yaml đính vào task ${NAME%%-*}"
+      fi
+    fi
+    # A2 (Wakii batch 2/11): mode REUSE = worktree có sẵn (selector path:/explicit:)
+    # hoặc pane có sẵn (--terminal captain / pane split mình vừa mở) —
+    # orchestration CẤM creation/setup flags với worktree có sẵn và CẤM --agent
+    # đi kèm --terminal (2 flag loại trừ nhau). Lọc khỏi argv Ở MỌI nhánh,
+    # kể cả fallback khi orchestration từ chối pane split (sự cố 1/11).
+    REUSE=0
+    case "$WT" in path:*|explicit:*) REUSE=1 ;; esac
+    [ "${ROOM_WT_REUSE:-0}" -eq 1 ] && REUSE=1
+    [ "$HAS_TERM_FLAG" -eq 1 ] && REUSE=1
+    [ -n "$SPLIT_PANE" ] && REUSE=1
+    if [ "$REUSE" -eq 1 ]; then
+      FILTERED=()
+      skip=0
+      for a in ${PASS[@]+"${PASS[@]}"}; do
+        if [ "$skip" -eq 1 ]; then skip=0; continue; fi
+        case "$a" in
+          --name|--repo|--base-branch|--display-name|--comment|--setup|--agent) skip=1; continue ;;
+        esac
+        FILTERED+=("$a")
+      done
+    else
+      FILTERED=(${PASS[@]+"${PASS[@]}"})
+    fi
+    # --task hoán sang TASK_FULL (task + project card nếu có) — làm SAU khi
+    # FILTERED chốt để PASS/BG_PASS giữ task sạch
+    TASK_ARGS=(); skipval=0
+    for a in ${FILTERED[@]+"${FILTERED[@]}"}; do
+      if [ "$skipval" -eq 1 ]; then skipval=0; continue; fi
+      if [ "$a" = "--task" ]; then TASK_ARGS+=(--task "$TASK_FULL"); skipval=1; else TASK_ARGS+=("$a"); fi
+    done
+    ARGS=(${TASK_ARGS[@]+"${TASK_ARGS[@]}"})
+    # --room là cờ LOCAL (REG + tin room) — orchestration không nhận (12/11:
+    # "Unknown flag --room" → TỪ CHỐI oan → fallback mất supervision). Bóc
+    # khỏi ARGS mọi nhánh; PASS giữ nguyên để spawn nền vẫn nhận room.
+    # HOI-72: --require-plan-approval cũng là cờ LOCAL (marker plan-gate +
+    # hooks xử lý sau spawn) — nhét vào orchestration thì "Unknown flag
+    # --require-plan-approval" → 7/7 spawn 22-23/11 rơi fallback grid.
+    ARGS_ROOM=(); skiprm=0
+    for a in ${ARGS[@]+"${ARGS[@]}"}; do
+      if [ "$skiprm" -eq 1 ]; then skiprm=0; continue; fi
+      if [ "$a" = "--room" ]; then skiprm=1; continue; fi
+      if [ "$a" = "--require-plan-approval" ]; then continue; fi
+      ARGS_ROOM+=("$a")
+    done
+    ARGS=(${ARGS_ROOM[@]+"${ARGS_ROOM[@]}"})
+    # HOI-72 nguyên nhân 2 (spawn thật weaver 13:55): --task bê nguyên PROJECT
+    # CARD nhiều dòng → orchestration trả task_not_found → fallback grid.
+    # Orchestration chỉ nhận id trần (task_<hex>); TASK đầy đủ vẫn dùng cho
+    # REG/brief/fallback — chỉ sanitize giá trị đi sang orchestration.
+    ARGS_TASK=(); skiptask=0
+    for a in ${ARGS[@]+"${ARGS[@]}"}; do
+      if [ "$skiptask" -eq 1 ]; then skiptask=0
+        TID=$(printf '%s' "$a" | grep -oE 'task_[0-9a-f]{8,}' | head -1)
+        ARGS_TASK+=("${TID:-$a}")
+        continue
+      fi
+      if [ "$a" = "--task" ]; then skiptask=1; ARGS_TASK+=("$a"); continue; fi
+      ARGS_TASK+=("$a")
+    done
+    ARGS=(${ARGS_TASK[@]+"${ARGS_TASK[@]}"})
+    # HOI-79: --task trỏ orchestration task đã mang spec — --spec/--spec-file
+    # là "mutually exclusive" → loại khỏi orchestration args; bản local
+    # (SPEC_TEXT/SPEC_FILE_IN) vẫn giữ nguyên cho fallback brief trực tiếp.
+    HAS_ORCH_TASK=0
+    for a in ${ARGS[@]+"${ARGS[@]}"}; do [ "$a" = "--task" ] && HAS_ORCH_TASK=1; done
+    if [ "$HAS_ORCH_TASK" -eq 1 ]; then
+      ARGS_NOTASK=(); skipsp=0
+      for a in ${ARGS[@]+"${ARGS[@]}"}; do
+        if [ "$skipsp" -eq 1 ]; then skipsp=0; continue; fi
+        if [ "$a" = "--spec" ] || [ "$a" = "--spec-file" ]; then skipsp=1; continue; fi
+        ARGS_NOTASK+=("$a")
+      done
+      ARGS=(${ARGS_NOTASK[@]+"${ARGS_NOTASK[@]}"})
+      echo "team-orch: --task orchestration đính spec sẵn — đã bóc --spec/--spec-file khỏi orchestration args (giữ cho fallback)" >&2
+    fi
+    [ "$HAS_JSON" -eq 1 ] || ARGS+=(--json)
+    [ -n "$SPLIT_PANE" ] && ARGS+=(--terminal "$SPLIT_PANE")
+    # A2-nốt (agent_unconfigured 2/11): KHÔNG có --terminal nào đính →
+    # orchestration tự TẠO terminal mới → bắt buộc --agent; agent theo chuỗi
+    # flag > default-agent room > builtin provider > claude. Provider config
+    # (IS_BUILTIN=0) không có agent-def → đường này TỪ CHỐI: phải qua split
+    # captain pane (--terminal) với --command của provider.
+    HAS_T=0; for a in ${ARGS[@]+"${ARGS[@]}"}; do [ "$a" = "--terminal" ] && HAS_T=1; done
+    if [ "$HAS_T" -eq 0 ]; then
+      if [ "$IS_BUILTIN" != "1" ]; then
+        echo "TỪ CHỐI: provider '$PROVIDER' (config) không có agent-def orchestration — worker-start provider config cần captain pane trong room (split --command) hoặc truyền --terminal." >&2
+        exit 2
+      fi
+      ARGS+=(--agent "$AGENT_FINAL")
+    fi
+    # RETRY agent_unconfigured (12/11): pane agent kịp đăng ký plugin — lỗi này
+    # là tạm thời, retry 3 lần backoff 10/20/30s trước khi chịu fallback
+    # (fallback = mất supervision + dispatch id). Lỗi khác → fallback ngay.
+    # HOI-72 nguyên nhân 3 (spawn thật smith 17:19): ack-guard respawn tái dùng
+    # cùng --task id sau khi abandon dispatch cũ → orchestration đánh dấu task
+    # 'blocked' → task_not_startable. Nhánh retry: bọc --retry-of <id> (flag
+    # chính thống orchestration gợi ý trong nextSteps) rồi thử lại 1 lần.
+    ORCH_OK=0; ORCH_TRY=0; HAS_RETRY_FLAG=0
+    for ORCH_ATTEMPT in 0 1 2 3; do
+      ORCH_TRY=$ORCH_ATTEMPT
+      if OUT=$("$ORCA" orchestration "$CMD" "${ARGS[@]}" 2>&1); then ORCH_OK=1; break; fi
+      case "$OUT" in
+        *agent_unconfigured*)
+          [ "$ORCH_ATTEMPT" -lt 3 ] || break
+          echo "team-orch: ⚠ orchestration agent_unconfigured (lần $((ORCH_ATTEMPT+1)) — retry sau $(((ORCH_ATTEMPT+1)*10))s cho pane agent đăng ký)" >&2
+          sleep $(((ORCH_ATTEMPT+1)*10)) ;;
+        *task_not_startable*)
+          # HOI-79: phân biệt 2 loại blocked — (a) abandon/failed (unmetDependencies
+          # rỗng) → retry-of hợp lệ; (b) chờ deps DAG (unmetDependencies có id) →
+          # KHÔNG được override gating, break ngay để caller fanout chờ đúng lúc.
+          # Ngữ pháp retry học từ run thật 22/11: --retry-of phải là LATEST
+          # settled DISPATCH id (ctx_...) — lấy qua `dispatch-show --task`; và
+          # khi orchestration tự tạo terminal phải kèm --agent.
+          if printf '%s' "$OUT" | grep -q '"unmetDependencies":\[[^]]'; then
+            echo "team-orch: task còn chờ deps DAG — không spawn sớm (không retry-of)" >&2
+            break
+          fi
+          for a in ${ARGS[@]+"${ARGS[@]}"}; do [ "$a" = "--retry-of" ] && HAS_RETRY_FLAG=1; done
+          [ "$HAS_RETRY_FLAG" -eq 0 ] || break
+          TID_RETRY=$(printf '%s' "$TASK" | grep -oE 'task_[0-9a-f]{8,}' | head -1)
+          [ -n "$TID_RETRY" ] || break
+          CTX_RETRY=$(printf '%s' "$OUT" | grep -oE 'ctx_[0-9a-f]{8,}' | head -1)
+          if [ -z "$CTX_RETRY" ]; then
+            DS_OUT=$("$ORCA" orchestration dispatch-show --task "$TID_RETRY" --json 2>/dev/null)
+            CTX_RETRY=$(printf '%s' "$DS_OUT" | python3 -c "
+import json,sys
+try:
+    d=json.load(sys.stdin); r=d.get('result',{}); disp=r.get('dispatch') or r
+    print(disp.get('id',''))
+except Exception: pass")
+          fi
+          [ -n "$CTX_RETRY" ] || { echo "team-orch: không tìm thấy dispatch id để retry task $TID_RETRY" >&2; break; }
+          echo "team-orch: ⚠ task $TID_RETRY blocked sau abandon — retry với --retry-of $CTX_RETRY" >&2
+          ARGS+=(--retry-of "$CTX_RETRY")
+          HAS_T2=0; for a in ${ARGS[@]+"${ARGS[@]}"}; do [ "$a" = "--terminal" ] && HAS_T2=1; done
+          [ "$HAS_T2" -eq 0 ] && ARGS+=(--agent "$AGENT_FINAL") ;;
+
+        *) break ;;
+      esac
+    done
+    if [ "$ORCH_OK" -ne 1 ]; then
+      if [ -n "$SPLIT_PANE" ]; then
+        # Seat fallback (Wakii duyệt 08/11): orchestration từ chối pane split →
+        # worker vẫn ngồi GHẾ GRID — giữ pane split từ captain (đường
+        # team-worker-split), register + gửi brief trực tiếp, KHÔNG rớt tab rời.
+        echo "team-orch: ⚠ orchestration từ chối pane split — fallback ghế grid: register + brief trực tiếp" >&2
+        printf '%s\n' "$OUT" | head -3 | sed 's/^/team-orch:   orchestration: /' >&2  # fail-loud: lý do từ chối không được nuốt (12/11)
+        WT_PATH="$(bare_wt "$WT")"; [ -n "$WT_PATH" ] || WT_PATH="$(pwd)"
+        install_worker_hooks "$WT_PATH"
+        # Spec pointer (bug CEO 12/11: fallback mất spec): pane idle cấm prompt dài —
+        # file → trỏ path; inline ≤5 dòng → nguyên văn, quá → ghi file rồi trỏ path.
+        SPEC_NOTE=""
+        if [ -n "$SPEC_FILE_IN" ] && [ "$SPEC_FILE_IN" != "-" ] && [ -f "$SPEC_FILE_IN" ]; then
+          SPEC_NOTE="Nhiệm vụ đầy đủ ở $(cd "$(dirname "$SPEC_FILE_IN")" && pwd)/$(basename "$SPEC_FILE_IN") — đọc file, làm theo DoD, DONE qua team-chat."
+        elif [ -n "$SPEC_TEXT" ]; then
+          if [ "$(printf '%s' "$SPEC_TEXT" | grep -c '')" -le 5 ]; then
+            SPEC_NOTE="$SPEC_TEXT"
+          else
+            printf '%s\n' "$SPEC_TEXT" > "/tmp/${NAME%%-*}-spec.md"
+            SPEC_NOTE="Nhiệm vụ đầy đủ ở /tmp/${NAME%%-*}-spec.md — đọc file, làm theo DoD, DONE qua team-chat."
+          fi
+        fi
+        # RETRY + FAIL-LOUD (bug CEO 12/11: terminal_handle_stale bị nuốt silent —
+        # pane im lặng mà bin vẫn báo gửi ok). 3 lần thử, lần nào exit 0 = xong.
+        BRIEF="Bạn là ${NAME%%-*} — worker room #${ROOM_:-general} (Wakii team). Worktree: $WT_PATH. Task: ${TASK:-chưa gán}. HỢP ĐỒNG: ~/.claude/agents/captain.md mục Team Contract. Chat: ~/.claude/bin/team-chat send \"...\" (KHÔNG --from — tên theo pane). Plan-gate: post [PLAN] trước khi ghi file: team-chat plan \"...\". Sau [PLAN] KHÔNG end turn — chờ duyệt TRONG turn: timeout 2700 bash -c 'until ~/.claude/bin/team-chat read --last 5 --channel ${ROOM_:-general} 2>/dev/null | grep -q \"RECEIPT gate CLOSED\"; do sleep 60; done' (poll 60s, thoát ngay khi thấy gate CLOSED). DONE: team-chat done --did --test --evidence. KHÔNG commit. Xác nhận 1 tin rồi nhận lệnh."
+        # Worker memory 2 chiều (S1 fallback): SOUL + MEMORY bot cùng tên vào cuối
+        # brief — 1 helper dùng chung qua team-session-brief --bot-memory (skip sạch nếu bot thiếu).
+        # GH#236: --room để helper nạp luôn seat memory ghế (homes/<seat>/<room>/).
+        BOT_MEM_OUT="$(python3 "$BINDIR/team-session-brief" --bot-memory "${NAME%%-*}" --room "${ROOM_:-general}" 2>/dev/null || true)"
+        if [ -n "$BOT_MEM_OUT" ]; then BRIEF="$BRIEF
+$BOT_MEM_OUT"; fi
+        wait_agent_ready "$SPLIT_PANE" "$ORCA" "$PROVIDER_TUI" || true
+        BRIEF_OK=0; BRIEF_TRY=0
+        for BRIEF_TRY in 1 2 3; do
+          [ "$BRIEF_TRY" -gt 1 ] && sleep 3
+          if "$ORCA" terminal send --terminal "$SPLIT_PANE" --text "$BRIEF" --enter >/dev/null 2>&1; then
+            # CEO 15/11 (HOI-57 added-scope): Enter submit ngay sau text — --enter
+            # của lần send có thể rơi khi TUI vừa paint; no-op nếu đã submit.
+            "$ORCA" terminal send --terminal "$SPLIT_PANE" --enter >/dev/null 2>&1 || true
+            BRIEF_OK=1; break
+          fi
+        done
+        if [ "$BRIEF_OK" -eq 1 ]; then
+          # send exit 0 chưa đủ — verify needle trong output pane (CEO 12/11)
+          verify_delivered "$SPLIT_PANE" "$(printf '%s' "$BRIEF" | cut -c1-10)" || BRIEF_OK=0
+        fi
+        if [ "$BRIEF_OK" -eq 1 ] && [ -n "$SPEC_NOTE" ]; then
+          sleep 2  # tránh đè tin brief đang paint
+          if "$ORCA" terminal send --terminal "$SPLIT_PANE" --text "$SPEC_NOTE" --enter >/dev/null 2>&1; then
+            "$ORCA" terminal send --terminal "$SPLIT_PANE" --enter >/dev/null 2>&1 || true # HOI-57: Enter follow-up
+            verify_delivered "$SPLIT_PANE" "$(printf '%s' "$SPEC_NOTE" | cut -c1-10)" || true
+          fi
+        fi
+        reg_put "$SPLIT_PANE" "${NAME%%-*}" "$WT_PATH" "$TASK" "$RUN" "$REPO" "${ROOM_:-${REPO}-${NAME%%-*}}" "$PROVIDER" ""
+        emit worker.hired "${NAME%%-*}" "$REPO" "$RUN" "$TASK" "{\"provider\":\"$PROVIDER\",\"via\":\"team-orch-fallback\"}"
+        TC_R="$HOME/.claude/bin/team-chat"; [ -x "$TC_R" ] || TC_R="$(dirname "$0")/team-chat"
+        if [ "$BRIEF_OK" -eq 1 ]; then
+          [ -n "${ROOM_:-}" ] && TEAM_CHAT_MACHINE=1 "$TC_R" send "⚠️ RECEIPT fallback ${NAME%%-*} @ ${SPLIT_PANE%%-*} — orchestration từ chối, worker ngồi ghế grid, brief gửi trực tiếp sau ${BRIEF_TRY}/3 lần thử (không có dispatch orchestration)" --from system --role system --channel "$ROOM_" >/dev/null 2>&1 || true
+        else
+          [ -n "${ROOM_:-}" ] && TEAM_CHAT_MACHINE=1 "$TC_R" send "⚠️ brief KHÔNG vào pane ${SPLIT_PANE} — worker ${NAME%%-*} cần captain gửi tay" --from system --role system --channel "$ROOM_" >/dev/null 2>&1 || true
+        fi
+        if [ "$AUTO_CLOSE" -gt 0 ] && [ "$KEEP_OPEN" -ne 1 ]; then
+          AC_DIR="$HOME/.claude/chat/.auto-close"; mkdir -p "$AC_DIR"
+          "$0" auto-close-prune "$AC_DIR" >/dev/null 2>&1 || true  # dọn state mồ côi trước khi thêm state mới
+          AC_STATE="$AC_DIR/${NAME%%-*}.json"
+          ACL_LOG="$HOME/.claude/chat/spawn-${NAME%%-*}-auto-close-$(date +%s).log"
+          printf '{"pane":"%s","name":"%s","room":"%s","repo":"%s","run":"%s","task":"%s","dispatch":"","secs":%d,"kept":false,"log":"%s"}\n' \
+            "$SPLIT_PANE" "${NAME%%-*}" "${ROOM_:-}" "${REPO:-unknown}" "$RUN" "$TASK" "$AUTO_CLOSE" "$ACL_LOG" > "$AC_STATE"
+          ( "$0" auto-close-watch "$AC_STATE" >/dev/null 2>&1 & )
+          echo "team-orch: auto-close ${AUTO_CLOSE}s sau DONE (fallback) — state $AC_STATE"
+        fi
+        if [ "$BRIEF_OK" -eq 1 ]; then
+          echo "team-orch: fallback xong — ${NAME%%-*} = $SPLIT_PANE (ghế grid, brief + spec vào pane sau ${BRIEF_TRY}/3 lần thử, KHÔNG có dispatch orchestration)"
+        else
+          echo "team-orch: fallback XẤU — ${NAME%%-*} = $SPLIT_PANE (ghế grid) nhưng brief KHÔNG vào pane sau 3 lần thử — đã báo room, captain gửi tay" >&2
+        fi
+        exit 0
+      else
+        echo "$OUT"; exit 1
+      fi
+    fi  # ORCH_OK — hết nhánh fallback, continue đường receipt ✅
+    echo "$OUT"
+    WT_PATH="$(bare_wt "$WT")"; [ -n "$WT_PATH" ] || WT_PATH="$(pwd)"
+    # Bóc worktree path thật: (1) từ receipt, (2) snapshot-diff worktree list
+    WT_REAL=$(echo "$OUT" | python3 -c "
+import json,sys
+def dig(o):
+    if isinstance(o,dict):
+        for k in ('workspace','worktreePath','worktree_path','path','checkout'):
+            v=o.get(k)
+            if isinstance(v,str) and v.startswith('/'): return v
+        for v in o.values():
+            r=dig(v)
+            if r: return r
+    elif isinstance(o,list):
+        for v in o:
+            r=dig(v)
+            if r: return r
+try: print(dig(json.load(sys.stdin)) or '')
+except Exception: pass
+" 2>/dev/null)
+    [ -n "$WT_REAL" ] || WT_REAL=$(diff <(printf '%s\n' "$WT_BEFORE") <("$ORCA" worktree list --json 2>/dev/null | python3 -c "
+import json,sys
+try: print('\n'.join(w.get('path','') for w in json.load(sys.stdin)['result']['worktrees']))
+except Exception: pass
+" 2>/dev/null) 2>/dev/null | grep '^> ' | head -1 | cut -c3-)
+    [ -n "$WT_REAL" ] && WT_PATH="$(bare_wt "$WT_REAL")"
+    install_worker_hooks "$WT_PATH"
+    PANE=$(pane_of_worker_json "$OUT" 2>/dev/null)
+    [ -n "$PANE" ] || PANE=$(diff <(printf '%s\n' "$TERM_BEFORE") <("$ORCA" terminal list --json 2>/dev/null | python3 -c "
+import json,sys
+try: print('\n'.join(t.get('handle','') for t in json.load(sys.stdin)['result']['terminals']))
+except Exception: pass
+" 2>/dev/null) 2>/dev/null | grep '^> ' | head -1 | cut -c3-)
+    [ -n "$PANE" ] || PANE="${TEAM_WORKER_PANE:-}"
+    if [ -n "$PANE" ]; then
+      # Dispatch id (ctx_*) — watcher auto-close dùng để mark-finish chính thống (A, 08/11)
+      DISPATCH_ID=$(printf '%s' "$OUT" | python3 -c "
+import sys, re
+m = re.search(r'ctx_[0-9a-f]{8,}', sys.stdin.read())
+print(m.group(0) if m else '')" 2>/dev/null)
+      reg_put "$PANE" "${NAME%%-*}" "$WT_PATH" "$TASK" "$RUN" "$REPO" "${ROOM_:-${REPO}-${NAME%%-*}}" "$PROVIDER" "${DISPATCH_ID:-}" "${FILE_SCOPE:-}"
+      echo "team-orch: đăng ký $PANE → ${NAME%%-*} (danh tính khóa theo pane)"
+      # RECEIPT (Wakii 2/11): bin tự post sự thật vào room — captain chỉ được
+      # relay số liệu từ tin này, không tự khai "đã spawn" (gốc lỗi claim-trống).
+      ledger_dispatch "$PANE" "${NAME%%-*}" "${ROOM_:-${REPO}-${NAME%%-*}}" "$TASK" "$WT_PATH" "$DISPATCH_ID" 2>/dev/null || true
+      TC_R="$HOME/.claude/bin/team-chat"; [ -x "$TC_R" ] || TC_R="$(dirname "$0")/team-chat"
+      [ -n "${ROOM_:-}" ] && TEAM_CHAT_MACHINE=1 "$TC_R" send "✅ RECEIPT spawned ${NAME%%-*} @ ${PANE%%-*}${DISPATCH_ID:+ · dispatch $DISPATCH_ID}" --from system --role system --channel "$ROOM_" >/dev/null 2>&1 || true
+    else
+      echo "team-orch: ⚠ chưa bóc được pane từ receipt — đăng ký tay: team-orch register --pane <handle> --name ${NAME%%-*} --worktree $WT_PATH"
+    fi
+    if [ "$PLAN" -eq 1 ]; then
+      mkdir -p "$GATES_DIR"
+      printf '{"taskId":"%s","planGateOpen":true,"worktreePath":"%s"}\n' "$TASK" "$WT_PATH" > "$(marker "$WT_PATH")"
+      emit plan.gate.open captain "$REPO" "$RUN" "$TASK" "{\"worktree\":\"$WT_PATH\"}"
+    fi
+    emit worker.hired "${NAME%%-*}" "$REPO" "$RUN" "$TASK" "{\"provider\":\"$PROVIDER\",\"via\":\"team-orch\"}"
+    # AUTO-CLOSE (Wakii 08/11, mặc định 120s): watcher nền theo dõi worker_done của đúng
+    # worker → chờ N giây (keep huỷ được) → đóng pane + unregister + event.
+    if [ "$AUTO_CLOSE" -gt 0 ] && [ -n "$PANE" ]; then
+      if [ "$KEEP_OPEN" -eq 1 ]; then
+        echo "team-orch: --keep-open — không bật auto-close cho ${NAME%%-*}"
+      else
+        AC_DIR="$HOME/.claude/chat/.auto-close"; mkdir -p "$AC_DIR"
+        "$0" auto-close-prune "$AC_DIR" >/dev/null 2>&1 || true  # dọn state mồ côi trước khi thêm state mới
+        AC_STATE="$AC_DIR/${NAME%%-*}.json"
+        ACL_LOG="$HOME/.claude/chat/spawn-${NAME%%-*}-auto-close-$(date +%s).log"
+        printf '{"pane":"%s","name":"%s","room":"%s","repo":"%s","run":"%s","task":"%s","dispatch":"%s","secs":%d,"kept":false,"log":"%s"}\n' \
+          "$PANE" "${NAME%%-*}" "${ROOM_:-}" "${REPO:-unknown}" "$RUN" "$TASK" "${DISPATCH_ID:-}" "$AUTO_CLOSE" "$ACL_LOG" > "$AC_STATE"
+        ( "$0" auto-close-watch "$AC_STATE" >/dev/null 2>&1 & )  # detached — không chặn turn
+        echo "team-orch: auto-close ${AUTO_CLOSE}s sau DONE — state $AC_STATE, log $ACL_LOG (huỷ: team-orch keep ${NAME%%-*})"
+      fi
+    fi
+    echo "$OUT"
+    if [ "$PLAN" -eq 1 ]; then
+      echo "team-orch: plan-gate OPEN @ $WT_PATH (worker phải post [PLAN] chờ duyệt)"
+    fi
+    exit 0  # spawn ok — rc post-processing phụ ([ ] khi PLAN=0) không smear thành fail
+    ;;
+  gate-resolve)
+    WT=""; PLAN=0; PASS=()
+    while [ $# -gt 0 ]; do case "$1" in
+      --plan) PLAN=1; shift ;; --worktree) WT="$2"; shift 2 ;; *) PASS+=("$1"); shift ;;
+    esac; done
+    WT="$(bare_wt "$WT")"  # A3: so khớp registration + marker theo cwd TRẦN —
+                           # guard đọc key b64(cwd), prefix selector làm gate lệch key
+    # P0-2: worker không tự duyệt plan của chính mình — pane đã đăng ký vào đúng
+    # worktree này thì từ chối (Captain/Wakii chạy từ terminal không đăng ký thì qua).
+    MY_PANE="${ORCA_AGENT_PANE:-}"
+    if [ -n "$MY_PANE" ] && [ -n "$WT" ]; then
+      MY_REG=$(reg_get "$MY_PANE")
+      if [ -n "$MY_REG" ]; then
+        REG_WT=$(echo "$MY_REG" | python3 -c "import json,sys;print(json.load(sys.stdin).get('worktree',''))" 2>/dev/null)
+        REG_NAME=$(echo "$MY_REG" | python3 -c "import json,sys;print(json.load(sys.stdin).get('name',''))" 2>/dev/null)
+        if [ "$REG_WT" = "$WT" ]; then
+          echo "TỪ CHỐI: pane này đăng ký là worker '$REG_NAME' của worktree $WT — worker không tự duyệt plan của mình (§2.2). Captain duyệt từ terminal của Captain." >&2
+          exit 3
+        fi
+      fi
+    fi
+    # --id tùy chọn: orchestration gate là ceremony bổ sung; khi worker đang
+    # держ dispatch active, orchestration từ chối mở gate (task_not_startable)
+    # — plan-gate của TEAM vẫn phải duyệt được (marker + event là nguồn sự thật).
+    HAS_ID=0
+    for a in ${PASS[@]+"${PASS[@]}"}; do [ "$a" = "--id" ] && HAS_ID=1; done
+    if [ "$HAS_ID" -eq 1 ]; then
+      OUT=$("$ORCA" orchestration "$CMD" ${PASS[@]+"${PASS[@]}"} 2>&1) || echo "team-orch: orchestration gate skipped — $OUT" >&2
+    else
+      OUT="(không có --id — chỉ đóng plan-gate team)"
+    fi
+    if [ "$PLAN" -eq 1 ] && [ -n "$WT" ]; then
+      MP="$(marker "$WT")"
+      [ -f "$MP" ] && printf '{"taskId":null,"planGateOpen":false,"worktreePath":"%s"}\n' "$WT" > "$MP"
+      # A3 tương thích ngược: đóng CẢ marker key CŨ có-prefix (bản lỗi trước đây
+      # ghi b64("path:<wt>") / b64("explicit:<wt>") — chỉ tắt nếu file còn tồn tại).
+      for LEG in "path:$WT" "explicit:$WT"; do
+        LP="$(marker "$LEG")"
+        [ -f "$LP" ] && printf '{"taskId":null,"planGateOpen":false,"worktreePath":"%s"}\n' "$LEG" > "$LP"
+      done
+      # HOI-56: DB gate = nguồn sự thật hook plan-gate-db-hook đọc — approved
+      # theo worktree (query lấy gate MỚI NHẤT → duyệt gate cũ không mở plan
+      # mới của lane). Bảng chưa có (DB cũ chưa qua plugin init v12) → bỏ qua,
+      # marker ở trên vẫn là đường dự phòng cho guard cũ.
+      python3 - "$DB" "$WT" <<'PY' >/dev/null || true
+import os, sqlite3, sys, time
+db_path, wt = sys.argv[1], sys.argv[2]
+try:
+    db = sqlite3.connect(db_path, timeout=5)
+    db.execute("PRAGMA busy_timeout=5000")
+    # khớp CẢ path logical (đăng ký) và physical (realpath — /tmp vs /private/tmp)
+    db.execute("UPDATE gates SET status = 'approved', resolved_at = ? WHERE worktree IN (?, ?) AND status = 'pending' AND kind = 'plan'",
+               (int(time.time() * 1000), wt, os.path.realpath(wt)))
+    db.commit()
+except Exception as e:
+    # Q3 review HOI-56: lỗi approve DB phải LNG — marker đã đóng (guard cũ vẫn
+    # chặn) nhưng hook DB giữ pending → captain thấy ngay để fix, không nuốt.
+    print("team-orch gate-resolve: ⚠ approve DB gates lỗi (%s) — marker đã đóng, hook DB có thể còn pending" % e, file=sys.stderr)
+PY
+      emit plan.approved captain "$(repo_of_cwd)" "" "" "{\"worktree\":\"$WT\"}"
+      echo "team-orch: plan-gate CLOSED @ $WT — worker được làm"
+      TC_R="$HOME/.claude/bin/team-chat"; [ -x "$TC_R" ] || TC_R="$(dirname "$0")/team-chat"
+      RROOM=$(python3 -c "
+import sqlite3, sys
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    row = db.execute('SELECT id FROM rooms WHERE worktree = ? LIMIT 1', (sys.argv[2],)).fetchone()
+    if row: print(row[0])
+except Exception: pass" "$DB" "$WT" 2>/dev/null)
+      [ -n "$RROOM" ] && TEAM_CHAT_MACHINE=1 "$TC_R" send "✅ RECEIPT gate CLOSED @ ${WT##*/} — worker được làm (task ${TASK:-?})" --from system --role system --channel "$RROOM" >/dev/null 2>&1 || true
+    fi
+    echo "$OUT"
+    exit 0  # gate resolved — rc post-processing phụ không smear thành fail
+    ;;
+  cleanup)
+    # cleanup --worktree <path> [--harvest <subdir> --dest <abs>] — worker rời + không ai hoạt động:
+    # thu hoạch sản phẩm (nếu có) → đóng terminal → XOÁ WORKTREE → dọn marker/registration → event.
+    # Luật cleanup-on-merge (§9): worktree không keeping ai sau khi verify PASS.
+    WT="" HARVEST="" DEST=""
+    while [ $# -gt 0 ]; do case "$1" in
+      --worktree) WT="$2"; shift 2 ;;
+      --harvest) HARVEST="$2"; shift 2 ;;
+      --dest) DEST="$2"; shift 2 ;;
+      *) shift ;;
+    esac; done
+    [ -n "$WT" ] || { echo "cleanup cần --worktree <path> [--harvest <subdir> --dest <abs>]" >&2; exit 2; }
+    WT="$(bare_wt "$WT")"  # A3: registration/marker/index theo cwd TRẦN
+    [ -d "$WT" ] || { echo "worktree không tồn tại: $WT" >&2; exit 1; }
+    # B (Wakii 08/11): REG dùng chung các captain session — room hiện hành từ pane
+    # caller; cleanup CHỈ đụng entries room khớp, không xoá/danh sách room khác.
+    MY_ROOM=$(python3 - "$DB" "${ORCA_AGENT_PANE:-}" <<'PY' 2>/dev/null
+import sqlite3, sys
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    row = db.execute("SELECT room FROM workers WHERE pane = ?", (sys.argv[2],)).fetchone()
+    print(row[0] if row else "")
+except Exception: print("")
+PY
+)
+    # 1) thu hoạch sản phẩm vào đích trước khi xoá (mất là mất thật)
+    if [ -n "$HARVEST" ] && [ -n "$DEST" ] && [ -d "$WT/$HARVEST" ]; then
+      mkdir -p "$DEST"
+      cp -R "$WT/$HARVEST/." "$DEST/" && echo "team-orch: harvest $WT/$HARVEST → $DEST"
+    fi
+    # Bóc room TRƯỚC khi unregister (registration là nguồn room) — lọc theo room hiện hành.
+    CROOM=$(python3 - "$DB" "$WT" "${MY_ROOM:-}" <<'PY' 2>/dev/null
+import sqlite3, sys
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    conds, args = "worktree = ?", [sys.argv[2]]
+    if sys.argv[3]:
+        conds += " AND room = ?"; args.append(sys.argv[3])
+    row = db.execute(f"SELECT room FROM workers WHERE {conds} LIMIT 1", args).fetchone()
+    print(row[0] if row else "")
+except Exception: print("")
+PY
+)
+    # 2) đóng terminal worker đứng ở worktree này (pane từ registration, đúng room)
+    CPANE=$(python3 - "$DB" "$WT" "${MY_ROOM:-}" <<'PY' 2>/dev/null
+import sqlite3, sys
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    conds, args = "worktree = ?", [sys.argv[2]]
+    if sys.argv[3]:
+        conds += " AND room = ?"; args.append(sys.argv[3])
+    row = db.execute(f"SELECT pane FROM workers WHERE {conds} LIMIT 1", args).fetchone()
+    print(row[0] if row else "")
+except Exception: print("")
+PY
+)
+    [ -n "$CPANE" ] && [ -n "$CROOM" ] && ledger_end "$CPANE" "$CROOM" 2>/dev/null
+    if [ -n "$CPANE" ]; then
+      "$ORCA" terminal close --terminal "$CPANE" --json > /dev/null 2>&1 || true
+      # VERIFY trước khi pop: close fail = pane còn sống → giữ entry, không wipe nhầm
+      LIST_AFTER=$("$ORCA" terminal list --json 2>/dev/null)
+      if python3 - "$CPANE" "$LIST_AFTER" <<'PY'
+import json, sys
+try: live = [t.get("handle") or "" for t in json.loads(sys.argv[2])["result"]["terminals"]]
+except Exception: sys.exit(2)  # list lỗi → không dám kết luận chết, giữ entry
+# pane REG có thể dạng ngắn, handle list là UUID đầy đủ — so khớp prefix 2 chiều
+# rc 1 = còn sống (giữ entry); rc 0 = đã mất (pop)
+pane = sys.argv[1]
+sys.exit(1 if any(h == pane or h.startswith(pane) or pane.startswith(h) for h in live if h) else 0)
+PY
+      then
+        reg_pop "$CPANE"; echo "team-orch: đóng terminal + unregister $CPANE"
+      else
+        echo "team-orch: close $CPANE chưa chết — GIỮ entry REG"
+      fi
+    fi
+    # B: cảnh báo room khác còn giữ pane sống — REG dùng chung, không im lặng
+    LIST_NOW=$("$ORCA" terminal list --json 2>/dev/null)
+    python3 - "$DB" "$LIST_NOW" "${MY_ROOM:-}" <<'PY'
+import json, sqlite3, sys
+from collections import Counter
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    rows = db.execute("SELECT pane, room FROM workers WHERE room IS NOT NULL AND room <> '' AND pane LIKE 'term_%'").fetchall()
+except Exception: sys.exit(0)
+try: live = {t.get("handle") for t in json.loads(sys.argv[2])["result"]["terminals"]}
+except Exception: sys.exit(0)
+mine = sys.argv[3]
+other = Counter(r for p, r in rows if r != mine and r != "general" and p in live)
+for r, n in sorted(other.items()):
+    print(f"⚠ room #{r} đang giữ {n} pane (không thuộc room hiện hành — không đụng)")
+PY
+    # 3) xoá worktree + marker
+    "$ORCA" worktree remove --worktree "path:$WT" --force --json > /dev/null 2>&1 \
+      && echo "team-orch: ĐÃ XOÁ worktree $WT" \
+      || { echo "worktree remove fail (xem selector path:)" >&2; "$ORCA" worktree remove --worktree "$WT" --force --json > /dev/null 2>&1 && echo "team-orch: ĐÃ XOÁ worktree $WT" || exit 1; }
+    rm -f "$(marker "$WT")" "$(marker "path:$WT")" "$(marker "explicit:$WT")"  # A3: dọn cả key legacy
+    [ -n "$CROOM" ] && [ "$CROOM" != "general" ] && rooms_reg close "$CROOM" || true
+    emit worktree.cleaned system "$(repo_of_cwd)" "" "" "{\"worktree\":\"$WT\"}"
+    echo "team-orch: cleanup xong — marker dọn, event worktree.cleaned phát"
+    ;;
+  room-close)
+    # room-close <room> — đóng khung (tab mờ 🔒, giữ lịch sử tin)
+    ROOM="${1:-}"; [ -n "$ROOM" ] && [ "$ROOM" != "general" ] || { echo "room-close cần <room> (không phải general)" >&2; exit 2; }
+    rooms_reg close "$ROOM" && echo "→ 🔒 room #$ROOM đã đóng (tab mờ, lịch sử còn)"
+    ;;
+  room-delete)
+    # room-delete <room> — XOÁ khung: registry + toàn bộ tin của room khỏi bus (không hoàn tác)
+    # general cũng xoá được theo Wakii ruling 1/11 (mặc định gửi về room đầu tiên còn lại)
+    ROOM="${1:-}"; [ -n "$ROOM" ] || { echo "room-delete cần <room>" >&2; exit 2; }
+    python3 - "$DB" "$ROOM" <<'PY'
+import json, sqlite3, sys
+db_p, room = sys.argv[1:3]
+db = sqlite3.connect(db_p, timeout=5)
+db.execute("PRAGMA busy_timeout=5000")
+gone = bool(db.execute("SELECT 1 FROM rooms WHERE id = ?", (room,)).fetchone())
+if gone:
+    db.execute("UPDATE rooms SET status = 'deleted' WHERE id = ?", (room,))  # nhớ đã xoá: publish lọc bỏ, không hồi sinh
+cur = db.execute("DELETE FROM messages WHERE room = ?", (room,))
+db.commit()
+print(f"→ 🗑 room #{room}: {'đã xoá (nhớ deleted — không tự hồi sinh)' if gone else 'không có trong registry (đã đánh dấu deleted nếu tồn tại)'}; {cur.rowcount} tin đã xoá khỏi bus")
+PY
+    ;;
+  reg-clean)
+    # Dọn REG (DB workers): xoá entry pane đã chết (không còn trong terminal list) —
+    # bug Wakii báo 1/11: REG tích tụ entry chết làm đội hình room hiển thị sai.
+    LIST_RAW=$("$ORCA" terminal list --json 2>/dev/null)
+    reg_prune "$LIST_RAW"
+    ;;
+  cleanup-workers)
+    # cleanup-workers [--dry-run] — 1 lệnh dọn hậu chiến (CEO 12/11 mục 6, tổng
+    # hợp đúng các bước captain làm tay): (1) release dispatch settled
+    # (succeeded/failed + terminalState=retained → worker-release đóng pane,
+    # giữ output archive) rồi (2) prune REG entry pane chết (luồng reg-clean).
+    # worker-release chỉ đụng terminal coordinator-owned — an toàn đa room.
+    # A (CEO duyệt 13/11): worker-release KHÔNG đóng pane external terminal
+    # (reason external_terminal, processAction none) → pane retained vô hạn, chiếm
+    # ghế grid. Sau release xong → `orca terminal close --terminal <handle>` pane
+    # thật; pane captain + dispatch live/ready không bao giờ bị đụng.
+    CW_DRY=0
+    while [ $# -gt 0 ]; do case "$1" in --dry-run) CW_DRY=1; shift ;; *) shift ;; esac; done
+    LIST_RAW=$("$ORCA" orchestration worker-list 2>/dev/null | grep '^dispatchId=' || true)
+    RELEASED=0; KEPT=0; CLOSED=0
+    CAP_PANES=$(python3 - "$DB" <<'PY'
+import sqlite3, sys
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    print("\n".join(p for (p,) in db.execute("SELECT pane FROM workers WHERE name = 'captain' AND pane LIKE 'term_%'").fetchall()))
+except Exception: pass
+PY
+)
+    while IFS=$'\t' read -r d t; do
+      [ -n "$d" ] || continue
+      if [ "$CW_DRY" = "1" ]; then
+        echo "cleanup-workers: [dry-run] sẽ release dispatch $d (settled, terminal retained)$( [ -n "$t" ] && printf ' + đóng pane %s' "$t" )"
+        RELEASED=$((RELEASED + 1))
+      else
+        if OUT=$("$ORCA" orchestration worker-release --dispatch "$d" --json 2>&1); then
+          echo "cleanup-workers: released $d"; RELEASED=$((RELEASED + 1))
+          # A: release không đóng pane external terminal → đóng pane thật.
+          # Guard: không có handle → bỏ qua; handle = pane captain → tuyệt đối giữ.
+          if [ -n "$t" ] && ! printf '%s\n' "$CAP_PANES" | grep -Fxq -- "$t"; then
+            if "$ORCA" terminal close --terminal "$t" --json > /dev/null 2>&1; then
+              echo "cleanup-workers: đóng pane $t"; CLOSED=$((CLOSED + 1))
+            else
+              echo "cleanup-workers: ⚠ đóng pane $t fail (pane có thể đã tắt) — bỏ qua"
+            fi
+          elif [ -n "$t" ]; then
+            echo "cleanup-workers: giữ pane $t (pane captain — không đụng)"
+          fi
+        else
+          echo "cleanup-workers: release $d fail — giữ nguyên: $(printf '%s' "$OUT" | tail -1)"
+          KEPT=$((KEPT + 1))
+        fi
+      fi
+    done <<EOF2
+$(echo "$LIST_RAW" | awk '
+      /state=(succeeded|failed)/ && /terminalState=retained/ && $0 !~ /liveness=live/ {
+        d=""; t=""
+        for (i = 1; i <= NF; i++) {
+          if ($i ~ /^dispatchId=/) { sub(/^dispatchId=/, "", $i); d=$i }
+          if ($i ~ /^terminal=/)    { sub(/^terminal=/, "", $i); t=$i }
+        }
+        print d "\t" t
+      }')
+EOF2
+    # 1b) idle-stale (CEO duyệt 14/11): dispatch state=ready/outcome=in_progress
+    # với terminal buffer KẾT THÚC bằng prompt trống (❯/⏵⏵) = agent idle tại
+    # prompt, không ai biết. CHỈ REPORT — không tự đóng (captain quyết respawn),
+    # separate khỏi phần release phía trên. Guard: pane captain + dispatch
+    # liveness=live đang có tin room gần (<10 phút, theo tên worker) không bị
+    # liệt kê. Logic dùng chung lib/idle-stale.mjs.
+    IDLE_N=0
+    if command -v node >/dev/null 2>&1; then
+      IDLE_OUT=$(printf '%s\n' "$LIST_RAW" | node "$(dirname "$0")/../lib/idle-stale.mjs" \
+        --db "$DB" --orca "$ORCA" ${CW_DRY:+--dry-run} 2>/dev/null) || IDLE_OUT=""
+      if [ -n "$IDLE_OUT" ]; then
+        printf '%s\n' "$IDLE_OUT"
+        IDLE_N=$(printf '%s\n' "$IDLE_OUT" | grep -c 'idle-stale:' || true)
+      fi
+    else
+      echo "cleanup-workers: ⚠ node không có — bỏ quét idle-stale"
+    fi
+    # 2) prune REG chết: release đóng pane → entry REG treo; same-fence reg-clean
+    # (list rỗng/lỗi = HỦY, chống xoá nhầm entry sống).
+    REG_RAW=$("$ORCA" terminal list --json 2>/dev/null)
+    if [ "$CW_DRY" = "1" ]; then
+      python3 - "$DB" "$REG_RAW" <<'PY'
+import json, sqlite3, sys
+try: db = sqlite3.connect(sys.argv[1], timeout=5)
+except Exception: sys.exit(0)
+try: live = {t.get("handle") for t in json.loads(sys.argv[2])["result"]["terminals"]}
+except Exception: live = None
+if live is None:
+    print("cleanup-workers: [dry-run] terminal list lỗi — sẽ không dám prune")
+else:
+    dead = [p for (p,) in db.execute("SELECT pane FROM workers WHERE pane LIKE 'term_%'").fetchall() if p not in live]
+    print(f"cleanup-workers: [dry-run] sẽ prune {len(dead)} REG entry chết: {' '.join(dead[:8])}{' …' if len(dead) > 8 else ''}")
+PY
+    else
+      LIST_RAW="$REG_RAW"
+      reg_prune "$LIST_RAW"
+    fi
+    [ "$CW_DRY" = "1" ] && echo "cleanup-workers: [dry-run] tổng: sẽ release $RELEASED dispatch" \
+      || echo "cleanup-workers: xong — release $RELEASED dispatch, đóng $CLOSED pane, giữ $KEPT (release fail)"
+    [ "$IDLE_N" -gt 0 ] && echo "cleanup-workers: ⚠ $IDLE_N dispatch idle-stale (agent idle tại prompt — REPORT, captain quyết respawn)"
+    true  # [ ]&& false ở dòng trên không được smear thành rc!=0 (suite grid-seat đếm rc)
+    ;;
+  register)
+    # register --pane <handle> --name <n> --worktree <path> [--task --run --repo --room --provider --dispatch]
+    PANE="" NAME="" WTV="" TASK="" RUN="" REPO="" ROOM="general" PROVIDER="claude" DISPATCH=""
+    while [ $# -gt 0 ]; do case "$1" in
+      --pane) PANE="$2"; shift 2 ;; --name) NAME="$2"; shift 2 ;; --worktree) WTV="$2"; shift 2 ;;
+      --task) TASK="$2"; shift 2 ;; --run) RUN="$2"; shift 2 ;; --repo) REPO="$2"; shift 2 ;;
+      --room) ROOM="$2"; shift 2 ;; --provider) PROVIDER="$2"; shift 2 ;; --dispatch) DISPATCH="$2"; shift 2 ;; *) shift ;;
+    esac; done
+    [ -n "$PANE" ] && [ -n "$NAME" ] || { echo "register cần --pane + --name (--worktree tùy chọn)" >&2; exit 2; }
+    # B (Wakii 08/11): REG dùng chung — cấm cướp pane đã đăng ký room khác (trộn room)
+    EX_ROOM=$(python3 - "$DB" "$PANE" <<'PY'
+import sqlite3, sys
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    row = db.execute("SELECT room FROM workers WHERE pane = ?", (sys.argv[2],)).fetchone()
+    print(row[0] if row else "")
+except Exception: print("")
+PY
+)
+    if [ -n "$EX_ROOM" ] && [ "$EX_ROOM" != "general" ] && [ "$ROOM" != "general" ] && [ "$EX_ROOM" != "$ROOM" ]; then
+      echo "TỪ CHỐI: $PANE đã đăng ký room #$EX_ROOM — register sang #$ROOM sẽ trộn room. unregister trước hoặc --room khớp." >&2
+      exit 3
+    fi
+    reg_put "$PANE" "$NAME" "$WTV" "$TASK" "$RUN" "$REPO" "$ROOM" "$PROVIDER" "$DISPATCH"
+    echo "→ đăng ký $PANE = $NAME @ $WTV"
+    ;;
+  unregister)
+    while [ $# -gt 0 ]; do case "$1" in --pane) PANE="$2"; shift 2 ;; *) shift ;; esac; done
+    [ -n "${PANE:-}" ] || { echo "unregister cần --pane" >&2; exit 2; }
+    reg_pop "$PANE"
+    echo "→ xoá đăng ký $PANE"
+    ;;
+  keep)
+    # keep <name> — huỷ auto-close của worker (phòng cần transcript sau DONE)
+    NAME_K="${1:-}"; AC_STATE="$HOME/.claude/chat/.auto-close/$NAME_K.json"
+    [ -n "$NAME_K" ] && [ -f "$AC_STATE" ] || { echo "keep cần <name> có watcher auto-close đang chạy (state $AC_STATE)" >&2; exit 2; }
+    python3 - "$AC_STATE" <<'PY'
+import json, sys
+p = sys.argv[1]
+st = json.load(open(p, encoding="utf-8")); st["kept"] = True
+json.dump(st, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+PY
+    echo "→ auto-close của $NAME_K ĐÃ HỦY — pane giữ nguyên"
+    ;;
+  auto-close-watch)
+    # Watcher nền cho worker-start --auto-close <secs>: poll state + events DB
+    # (vòng 5s) → thấy worker.done/worker_done của đúng worker → chờ secs (keep
+    # huỷ được) → terminal close + xoá entry REG + emit worker.cleaned.
+    STATE="${1:-}"; [ -f "$STATE" ] || { echo "auto-close-watch cần <state.json>" >&2; exit 2; }
+    python3 - "$STATE" "$ORCA" "$DB" "$(dirname "$0")/team-chat" "$REG_PY" <<'PY'
+import json, os, sqlite3, subprocess, sys, time
+state_p, orca, db_p, tc, reg_py = sys.argv[1:6]
+st = json.load(open(state_p, encoding="utf-8"))
+name, pane, secs = st["name"], st["pane"], int(st["secs"])
+logf = st.get("log") or ""
+def log(msg):
+    line = f"[auto-close {name}] {msg}"
+    if logf:
+        try:
+            with open(logf, "a", encoding="utf-8") as f: f.write(line + "\n")
+        except Exception: pass
+def kept():
+    try: return bool(json.load(open(state_p, encoding="utf-8"))["kept"])
+    except Exception: return False
+def db():
+    conn = sqlite3.connect(db_p, timeout=5)
+    conn.execute("PRAGMA busy_timeout=5000")
+    return conn
+def registered():
+    try:
+        return bool(db().execute("SELECT 1 FROM workers WHERE pane = ?", (pane,)).fetchone())
+    except Exception: return True  # REG đọc lỗi → coi như còn, đừng tự thoát nhầm
+def really_gone():
+    # (12/11) miss 1 lần CHƯA đủ kết luận — miss thoáng qua (DB lock burst spawn dồn
+    # dập, reconcile 2 host) từng làm watcher thoát nhầm "rời registration" dù pane
+    # còn. Phải miss 2 lần cách 5s mới coi pane thật sự bị xoá khỏi DB.
+    if registered(): return False
+    log("pane vắng trong REG lần 1 — kiểm lại sau 5s trước khi kết luận")
+    for _ in range(5):
+        time.sleep(1)
+        if kept(): return False  # keep lúc nghi ngờ → để vòng chính xử lý HỦY
+    return not registered()
+def cleanup_state():
+    # state file chỉ sống bằng watcher — thoát là xoá, chống tích tụ .auto-close/
+    try: os.remove(state_p)
+    except OSError: pass
+# Max-runtime (bugfix 14/11 — test suite leak watcher): env TEAM_AUTO_CLOSE_WATCH_MAX_RUNTIME
+# (giây, 0/rỗng = off) — hết giờ chưa thấy worker_done → thoát + xoá state, không đóng gì.
+# Prod không set env → vòng vô hạn như cũ.
+try: max_rt = int(os.environ.get("TEAM_AUTO_CLOSE_WATCH_MAX_RUNTIME") or 0)
+except ValueError: max_rt = 0
+if max_rt <= 0: max_rt = 0
+deadline = (time.time() + max_rt) if max_rt else None
+log(f"watcher start — pane {pane}, đóng {secs}s sau worker_done (keep huỷ được){f', max-runtime {max_rt}s' if max_rt else ''}")
+while True:
+    if deadline is not None and time.time() >= deadline:
+        log(f"quá max-runtime {max_rt}s không thấy worker_done — watcher thoát, không đóng gì")
+        cleanup_state(); sys.exit(0)
+    if kept():
+        log("nhận keep — HỦY, watcher thoát"); cleanup_state(); sys.exit(0)
+    if not registered() and really_gone():
+        log("pane đã rời registration (xoá khỏi DB xác nhận 2 lần cách 5s) — watcher thoát, không đụng gì"); cleanup_state(); sys.exit(0)
+    seen = False
+    try:
+        conn = db()
+        for (payload,) in conn.execute(
+                "SELECT payload FROM events WHERE kind IN ('worker.done', 'worker_done')").fetchall():
+            try: d = json.loads(payload) if payload else {}
+            except Exception: d = {}
+            if d.get("actor") == name or d.get("worker") == name or d.get("name") == name:
+                seen = True; break
+    except Exception: pass
+    if seen:
+        log(f"thấy worker_done của {name} — chờ {secs}s (keep vẫn huỷ được)")
+        end = time.time() + secs
+        while time.time() < end:
+            if kept():
+                log("nhận keep trong lúc chờ — HỦY, pane giữ nguyên"); cleanup_state(); sys.exit(0)
+            time.sleep(2)
+        break
+    time.sleep(5)
+if kept():
+    log("nhận keep ngay trước khi đóng — HỦY"); cleanup_state(); sys.exit(0)
+# A (Wakii 08/11): worker spawn qua orchestration có dispatch — mark-finish
+# chính thống TRƯỚC khi close pane (terminal external không autoRelease).
+disp = st.get("dispatch") or ""
+if disp:
+    r = subprocess.run([orca, "orchestration", "worker-release", "--dispatch", disp],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    log(f"worker-release {disp} rc={r.returncode}")
+subprocess.run([orca, "terminal", "close", "--terminal", pane], capture_output=True, text=True, encoding="utf-8", errors="replace")
+log(f"đã đóng pane {pane}")
+# VERIFY: chỉ pop khi pane thật sự mất khỏi terminal list — close fail thì giữ entry
+# (pane state có thể dạng ngắn, handle list là UUID đầy đủ — so khớp prefix 2 chiều)
+try:
+    out = subprocess.run([orca, "terminal", "list", "--json"], capture_output=True, text=True,
+                         encoding="utf-8", errors="replace", timeout=20).stdout
+    live = [t.get("handle") or "" for t in json.loads(out).get("result", {}).get("terminals", [])]
+except Exception:
+    live = [pane]  # list lỗi → không dám kết luận chết, giữ entry
+if any(h == pane or h.startswith(pane) or pane.startswith(h) for h in live if h):
+    log("pane VẪN SỐNG sau close — giữ entry REG")
+else:
+    r2 = subprocess.run([sys.executable, reg_py, "pop", pane], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    log(f"đã xoá entry REG rc={r2.returncode}")
+subprocess.run([tc, "event", "worker.cleaned", "--repo", st.get("repo") or "unknown",
+                "--actor", name, "--data", json.dumps({"auto": True, "pane": pane, "dispatch": disp})],
+               capture_output=True, text=True, encoding="utf-8", errors="replace")
+log("đã phát worker.cleaned {auto:true} — xong")
+cleanup_state()
+PY
+    ;;
+  auto-close-prune)
+    # Dọn state .auto-close/ mồ côi: state cũ (≥5') có pane KHÔNG còn trong
+    # terminal list — watcher của nó đã chết/thoát. Called khi tạo state mới.
+    AC_PRUNE_DIR="${1:-$HOME/.claude/chat/.auto-close}"; [ -d "$AC_PRUNE_DIR" ] || exit 0
+    python3 - "$AC_PRUNE_DIR" "$ORCA" <<'PY'
+import json, os, subprocess, sys, time
+ac_dir, orca = sys.argv[1:3]
+try:
+    out = subprocess.run([orca, "terminal", "list", "--json"], capture_output=True, text=True,
+                         encoding="utf-8", errors="replace", timeout=20).stdout
+    live = [t.get("handle") or "" for t in json.loads(out).get("result", {}).get("terminals", [])]
+except Exception:
+    print("auto-close-prune: không đọc được terminal list — bỏ lượt, không dọn mù")
+    sys.exit(0)
+def is_live(pane):
+    # pane trong state có thể dạng ngắn (term_9c3fab39) còn handle list là UUID đầy đủ
+    return any(h == pane or h.startswith(pane) or pane.startswith(h) for h in live if h)
+removed = fresh = 0
+for fn in sorted(os.listdir(ac_dir)):
+    if not fn.endswith(".json"): continue
+    p = os.path.join(ac_dir, fn)
+    try: st = json.load(open(p, encoding="utf-8"))
+    except Exception: continue  # hỏng — để keep/watcher tự xử, không xoá mù
+    if time.time() - os.path.getmtime(p) < 300:
+        fresh += 1; continue  # state vừa tạo — pane có thể chưa kịp lên list
+    if st.get("pane") and not is_live(st["pane"]):
+        os.remove(p); removed += 1
+print(f"auto-close-prune: xoá {removed} state mồ côi, giữ {fresh} state mới + state pane sống")
+PY
+    ;;
+  ack-watch)
+    # ACK-guard (CEO duyệt 14/11): spawn nền xong → watcher hẹn 5 phút kiểm room
+    # (TEAM_ACK_GUARD_TIMEOUT giây, poll TEAM_ACK_POLL giây) — worker chưa post
+    # tin nào (ACK/PLAN/bất kỳ) cho mình trong window → tự post ⚠️ ĐÚNG 1 LẦN
+    # rồi exit (không spam; captain quyết respawn). Mọi tin từ sender=worker
+    # tính là ACK — không soi chữ.
+    AW_NAME=""; AW_RAW=""; AW_ROOM="general"; AW_SINCE=0; AW_LOG=""; AW_RESPAWN_SPEC=""; AW_MAXRT=""
+    while [ $# -gt 0 ]; do case "$1" in
+      --name) AW_NAME="$2"; shift 2 ;; --raw) AW_RAW="$2"; shift 2 ;;
+      --room) AW_ROOM="$2"; shift 2 ;; --since) AW_SINCE="$2"; shift 2 ;;
+      --log) AW_LOG="$2"; shift 2 ;;
+      --max-runtime) AW_MAXRT="$2"; shift 2 ;;  # bugfix 14/11: tự thoát sau N giây — chống leak test, hết giờ im lặng exit 0
+      --respawn-spec) AW_RESPAWN_SPEC="$2"; shift 2 ;;  # args gốc của worker-start — dùng tự respawn
+      *) shift ;;
+    esac; done
+    [ -n "$AW_NAME" ] || { echo "ack-watch cần --name" >&2; exit 2; }
+    AW_TIMEOUT="${TEAM_ACK_GUARD_TIMEOUT:-300}"; AW_POLL="${TEAM_ACK_POLL:-10}"
+    # Cap lifetime nhỏ hơn ACK timeout → thắng (flag > env); hết cap = thoát im lặng, không ⚠️/respawn
+    AW_CAP_SILENT=0
+    for AW_CAP in "${TEAM_ACK_WATCH_MAX_RUNTIME:-}" "${AW_MAXRT:-}"; do
+      case "$AW_CAP" in ''|*[!0-9]*) continue ;; esac
+      if [ "$AW_CAP" -gt 0 ] && [ "$AW_CAP" -lt "$AW_TIMEOUT" ]; then AW_TIMEOUT="$AW_CAP"; AW_CAP_SILENT=1; fi
+    done
+    AW_ELAPSED=0; AW_ACKED=0
+    while [ "$AW_ELAPSED" -lt "$AW_TIMEOUT" ]; do
+      sleep "$AW_POLL"; AW_ELAPSED=$((AW_ELAPSED + AW_POLL))
+      AW_ACKED=$(python3 - "$DB" "$AW_ROOM" "$AW_SINCE" "$AW_NAME" "${AW_RAW:-}" <<'PY'
+import sqlite3, sys
+db_p, room, since, name, raw = sys.argv[1:6]
+try:
+    db = sqlite3.connect(db_p, timeout=5)
+    conds, args = "room = ? AND ts >= ?", [room, int(since)]
+    if raw:
+        conds += " AND sender IN (?, ?)"; args += [name, raw]
+    else:
+        conds += " AND sender = ?"; args.append(name)
+    row = db.execute(f"SELECT 1 FROM messages WHERE {conds} LIMIT 1", args).fetchone()
+    print(1 if row else 0)
+except Exception:
+    print(1)  # DB lỗi → coi như đã ACK — đừng ⚠️ oan khi không có bằng chứng
+PY
+)
+      [ "$AW_ACKED" = "1" ] && exit 0
+    done
+    if [ "$AW_CAP_SILENT" = 1 ]; then  # hết max-runtime cap (chống leak test) — thoát im lặng, không ⚠️/respawn
+      [ -n "$AW_LOG" ] && echo "[ack-watch $AW_NAME] hết max-runtime ${AW_TIMEOUT}s — thoát im lặng" >> "$AW_LOG" 2>/dev/null
+      exit 0
+    fi
+    AW_MSG="⚠️ ${AW_NAME} spawn xong nhưng KHÔNG ACK sau $((AW_TIMEOUT / 60)) phút — captain cân nhắc respawn"
+    AW_TC="$HOME/.claude/bin/team-chat"; [ -x "$AW_TC" ] || AW_TC="$(dirname "$0")/team-chat"
+    TEAM_CHAT_MACHINE=1 "$AW_TC" send "$AW_MSG" --from system --role system --channel "$AW_ROOM" >/dev/null 2>&1 || true
+    emit ack.missing "$AW_NAME" "$(repo_of_cwd)" "" "" "{\"room\":\"$AW_ROOM\"}" >/dev/null 2>&1 || true
+    [ -n "$AW_LOG" ] && echo "[ack-watch $AW_NAME] không ACK sau ${AW_TIMEOUT}s — đã post ⚠️ vào #$AW_ROOM" >> "$AW_LOG" 2>/dev/null
+    # Auto-respawn (Tier 2 — CEO duyệt 14/11): ⚠️ xong, nếu có --respawn-spec
+    # (worker-start nền lưu args gốc) và còn ngân sách (TEAM_ACK_MAX_RESPAWN,
+    # default 2) → TỰ: abandon dispatch cũ + close pane + spawn lại CÙNG spec
+    # (worker-start nền tự arm ack-watch mới → chuỗi tự capped bởi ngân sách).
+    # Hết ngân sách → tin 🚫 BLOCKED vào room — KHÔNG loop vô hạn.
+    if [ -n "$AW_RESPAWN_SPEC" ] && [ -f "$AW_RESPAWN_SPEC" ]; then
+      AW_TC="$HOME/.claude/bin/team-chat"; [ -x "$AW_TC" ] || AW_TC="$(dirname "$0")/team-chat"
+      AW_DIR="$HOME/.claude/chat"; mkdir -p "$AW_DIR" 2>/dev/null
+      AW_CNT_FILE="$AW_DIR/ack-respawn-${AW_ROOM}-${AW_NAME}.count"
+      AW_MAX="${TEAM_ACK_MAX_RESPAWN:-2}"
+      AW_CNT=$(cat "$AW_CNT_FILE" 2>/dev/null || echo 0)
+      case "$AW_CNT" in ''|*[!0-9]*) AW_CNT=0 ;; esac
+      if [ "$AW_CNT" -ge "$AW_MAX" ]; then
+        AW_MSG="🚫 ${AW_NAME} KHÔNG ACK sau ${AW_MAX} lần tự respawn — BLOCKED, cần người can thiệp (không respawn nữa)"
+        TEAM_CHAT_MACHINE=1 "$AW_TC" send "$AW_MSG" --from system --role system --channel "$AW_ROOM" >/dev/null 2>&1 || true
+        [ -n "$AW_LOG" ] && echo "[ack-watch $AW_NAME] BLOCKED sau ${AW_MAX} lần respawn — dừng" >> "$AW_LOG" 2>/dev/null
+        exit 0
+      fi
+      AW_NEXT=$((AW_CNT + 1))
+      AW_LOOKUP=$(python3 - "$DB" "$AW_NAME" <<'PY'
+import sqlite3, sys
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    row = db.execute("SELECT pane, COALESCE(dispatch,'') FROM workers WHERE name = ? AND ended_at IS NULL ORDER BY rowid DESC LIMIT 1", (sys.argv[2],)).fetchone()
+    print(((row[0] or "") + " " + (row[1] or "")) if row else " ")
+except Exception: print(" ")
+PY
+)
+      AW_PANE=$(printf '%s' "$AW_LOOKUP" | cut -d' ' -f1)
+      AW_DISPATCH=$(printf '%s' "$AW_LOOKUP" | cut -d' ' -f2)
+      AW_MSG="🔁 ack-guard tự respawn ${AW_NEXT}/${AW_MAX} cho ${AW_NAME} — abandon dispatch${AW_DISPATCH:+ $AW_DISPATCH} + kill pane${AW_PANE:+ $AW_PANE} + spawn lại cùng spec"
+      TEAM_CHAT_MACHINE=1 "$AW_TC" send "$AW_MSG" --from system --role system --channel "$AW_ROOM" >/dev/null 2>&1 || true
+      [ -n "$AW_LOG" ] && echo "[ack-watch $AW_NAME] respawn ${AW_NEXT}/${AW_MAX} — pane=${AW_PANE:-?} dispatch=${AW_DISPATCH:-?}" >> "$AW_LOG" 2>/dev/null
+      [ -n "$AW_DISPATCH" ] && { "$ORCA" orchestration worker-abandon --dispatch "$AW_DISPATCH" >/dev/null 2>&1 || true; }
+      [ -n "$AW_PANE" ] && { "$ORCA" terminal close --terminal "$AW_PANE" >/dev/null 2>&1 || true; }
+      printf '%s\n' "$AW_NEXT" > "$AW_CNT_FILE"
+      RS_ARGS=()
+      while IFS= read -r rs_line; do [ -n "$rs_line" ] && RS_ARGS+=("$rs_line"); done < "$AW_RESPAWN_SPEC"
+      ( ACK_RESPAWN_CHAIN=1 "$0" worker-start --background ${RS_ARGS[@]+"${RS_ARGS[@]}"} >/dev/null 2>&1 & )
+    fi
+    exit 0
+    ;;
+  worker-stop|worker-abandon)
+    ACTOR="system"; REPO="$(repo_of_cwd)"
+    OUT=$("$ORCA" orchestration "$CMD" "$@" 2>&1) || { echo "$OUT"; exit 1; }
+    emit worker.lost system "$REPO" "" "" "{\"cmd\":\"$CMD\"}"
+    [ "$CMD" = "worker-abandon" ] && emit task.abandoned system "$REPO" "" "" '{}'
+    echo "$OUT"
+    ;;
+  task-update)
+    OUT=$("$ORCA" orchestration "$CMD" "$@" 2>&1) || { echo "$OUT"; exit 1; }
+    if echo "$OUT" | grep -qi 'completed'; then
+      TID=$(echo "$OUT" | grep -o 'task_[a-zA-Z0-9]*' | head -1)
+      emit task.completed system "$(repo_of_cwd)" "" "$TID" '{}'
+    fi
+    echo "$OUT"
+    ;;
+  sync)
+    # §2.5 reconciliation — thuần CLI (T0 findings). Đối chiếu DB thật vs events, phát thiếu.
+    python3 - "$ORCA" "$DB" "$(dirname "$0")/team-chat" <<'PY'
+import json, sqlite3, subprocess, sys, os
+orca, db_p, tc = sys.argv[1:4]
+def jrun(args):
+    r = subprocess.run([orca, "orchestration"] + args, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
+    try: return json.loads(r.stdout).get("result", {})
+    except Exception: return {}
+def emit(kind, repo, run, task, actor="system", data="{}"):
+    subprocess.run([tc, "event", kind, "--repo", repo] + (["--run-id", run] if run else [])
+                   + (["--task-id", task] if task else []) + ["--actor", actor, "--data", data],
+                   capture_output=True, text=True, encoding="utf-8", errors="replace")
+seen = set()
+try:
+    db = sqlite3.connect(db_p, timeout=5)
+    for kind, payload in db.execute("SELECT kind, payload FROM events").fetchall():
+        try: d = json.loads(payload) if payload else {}
+        except Exception: d = {}
+        seen.add((kind, d.get("taskId") or d.get("runId") or ""))
+except sqlite3.Error: pass
+runs = jrun(["run-list", "--json"]).get("runs", [])
+n = 0
+for run in runs[:50]:  # 50 run gần nhất — đủ cho máy 1 team
+    rid = run.get("id", "")
+    for t in jrun(["task-list", "--run", rid, "--json"]).get("tasks", []):
+        tid, st = t.get("id"), t.get("status")
+        if st == "completed" and ("task.completed", tid) not in seen:
+            emit("task.completed", "unknown", rid, tid); n += 1
+        if st in ("failed", "abandoned") and ("task.abandoned", tid) not in seen:
+            emit("task.abandoned", "unknown", rid, tid); n += 1
+print(f"team-orch sync: quét {len(runs)} runs — phát bổ sung {n} event thiếu (id-dedup tự no-op phần trùng)")
+PY
+    ;;
+  provider-get)
+    # provider-get [--full] <name> → 4 dòng cli/cmd/tui/install (--full: thêm dòng
+    # 5 cờ builtin 1/0 — captain-spawn cần để phân biệt flag builtin-only)
+    if [ "${1:-}" = "--full" ]; then FULL=1; shift; else FULL=0; fi
+    [ -n "${1:-}" ] || { echo "provider-get cần <tên provider>" >&2; exit 2; }
+    OUT=$(provider_lookup "$1") || { echo "$OUT" >&2; exit 2; }
+    if [ "$FULL" -eq 1 ]; then printf '%s\n' "$OUT"; else printf '%s\n' "$OUT" | sed -n 1,4p; fi
+    ;;
+  fanout)
+    # HOI-79 — dựng DAG N task song song trong 1 run (thay serial):
+    #   team-orch fanout --room <room> --spec <fanout.json> [--run <run_id>] [--grid-cap 5]
+    # fanout.json: {"feature":"...","tasks":[
+    #   {"name":"slice-a","task":"mô tả ngắn","spec-file":"/abs/spec.md","deps":[]},
+    #   {"name":"slice-b","task":"...","spec-file":"...","deps":["slice-a"]}]}
+    # Flow: run-create (hoặc dùng --run) → task-create từng slice theo topo
+    # (--deps = task id thật của dep) → spawn worker --background cho slice
+    # READY (không deps chưa xong); slice có deps → orchestration tự mở khi
+    # dep done (task_not_startable + unmetDependencies non-empty = chờ đúng luật).
+    # Topo order + cycle check bằng python; grid-cap chặn overspawn.
+    ROOM_F=""; SPEC_F=""; RUN_F=""; GRID_CAP=5
+    while [ $# -gt 0 ]; do case "$1" in
+      --room) ROOM_F=$(norm_room "$2"); shift 2 ;;
+      --spec) SPEC_F="$2"; shift 2 ;;
+      --run) RUN_F="$2"; shift 2 ;;
+      --grid-cap) GRID_CAP="$2"; shift 2 ;;
+      *) shift ;;
+    esac; done
+    [ -n "$ROOM_F" ] && [ -n "$SPEC_F" ] && [ -f "$SPEC_F" ] || {
+      echo "usage: team-orch fanout --room <room> --spec <fanout.json> [--run <run_id>] [--grid-cap 5]" >&2; exit 2; }
+    FANOUT_PLAN=$(python3 - "$SPEC_F" "$RUN_F" "$ORCA" <<'PY'
+import json, subprocess, sys
+spec = json.load(open(sys.argv[1], encoding='utf-8'))
+run_id, orca = sys.argv[2], sys.argv[3]
+tasks = spec.get('tasks') or []
+names = [t.get('name') for t in tasks]
+if len(names) != len(set(names)) or not all(names):
+    print(json.dumps({'ok': False, 'error': 'task name rỗng hoặc trùng'})); raise SystemExit
+by_name = {t['name']: t for t in tasks}
+# topo sort + cycle check
+order, seen, visiting = [], set(), set()
+def visit(n):
+    if n in seen: return
+    if n in visiting: raise SystemExit(json.dumps({'ok': False, 'error': f'cycle tại {n}'}))
+    visiting.add(n)
+    for d in by_name[n].get('deps') or []:
+        if d not in by_name: raise SystemExit(json.dumps({'ok': False, 'error': f'dep {d} không tồn tại'}))
+        visit(d)
+    visiting.discard(n); seen.add(n); order.append(n)
+for n in names: visit(n)
+def jc(args):
+    out = subprocess.run([orca] + args, capture_output=True, text=True, encoding='utf-8').stdout
+    try:
+        return json.loads(out).get('result', {})
+    except Exception as e:
+        sys.stderr.write(f'fanout jc parse fail: {e!r} · args={args!r} · raw={out[:300]!r}\n')
+        raise
+if not run_id:
+    rr = jc(['orchestration', 'run-create', '--objective', spec.get('feature') or 'fanout', '--json'])
+    run_id = rr.get('runId') or (rr.get('run') or {}).get('id', '')
+    if not run_id:
+        print(json.dumps({'ok': False, 'error': 'run-create fail'})); raise SystemExit
+ids = {}
+rows = []
+for n in order:
+    t = by_name[n]
+    deps_json = json.dumps([ids[d] for d in (t.get('deps') or [])])
+    args = ['orchestration', 'task-create', '--spec-file', t['spec-file'], '--task-title', t.get('task') or n, '--deps', deps_json, '--run', run_id, '--json']
+    r = jc(args)
+    tid = r.get('taskId') or (r.get('task') or {}).get('id', '')
+    if not tid:
+        print(json.dumps({'ok': False, 'error': f'task-create fail cho {n}'})); raise SystemExit
+    ids[n] = tid
+    rows.append({'name': n, 'taskId': tid, 'deps': [ids[d] for d in (t.get('deps') or [])], 'ready': not (t.get('deps') or [])})
+print(json.dumps({'ok': True, 'run': run_id, 'rows': rows}))
+PY
+) || FANOUT_PLAN=""
+    printf '%s' "$FANOUT_PLAN" | grep -q '"ok": true' || { echo "fanout spec lỗi: $FANOUT_PLAN" >&2; exit 2; }
+    echo "$FANOUT_PLAN"
+    RUN_F=$(printf '%s' "$FANOUT_PLAN" | python3 -c "import json,sys;print(json.load(sys.stdin)['run'])")
+    READY_N=$(printf '%s' "$FANOUT_PLAN" | python3 -c "import json,sys;print(sum(1 for r in json.load(sys.stdin)['rows'] if r['ready']))")
+    [ "$READY_N" -gt "$GRID_CAP" ] && { echo "⚠ READY=$READY_N vượt grid-cap=$GRID_CAP — chỉ spawn $GRID_CAP slice, còn lại chờ vòng fanout kế" >&2; }
+    TC_R="$HOME/.claude/bin/team-chat"; [ -x "$TC_R" ] || TC_R="$(dirname "$0")/team-chat"
+    TEAM_CHAT_MACHINE=1 "$TC_R" send "🪢 RECEIPT fanout — run $RUN_F · $(printf '%s' "$FANOUT_PLAN" | python3 -c "import json,sys;d=json.load(sys.stdin);print(len(d['rows']),'task, ready:',', '.join(r['name'] for r in d['rows'] if r['ready']))")" --from system --role system --channel "$ROOM_F" >/dev/null 2>&1 || true
+    echo "team-orch: fanout DAG đã dựng — run $RUN_F · spawn slice READY bằng worker-start --background từng cái (grid-cap $GRID_CAP)"
+    ;;
+  verify-e2e)
+    # HOI-80 — GATE ảnh e2e trước khi chốt feature FE. Ruling 07/11 có từ trước
+    # nhưng 0 lần chạy (22/11: 0 DONE kèm 📷, 0 dispatch e2e-*) vì chỉ là luật mềm.
+    # Giờ là lệnh máy: captain chạy TRƯỚC khi merge FE; không có RECEIPT
+    # verify-e2e trong room = feature FE chưa được chốt.
+    #   team-orch verify-e2e --ticket HOI-xx --room <room> --shot <file.jpg> [--min-bytes 20000]
+    # Kiểm: file tồn tại · đủ lớn · chụp trong 2h qua (ảnh cũ/mồ côi không tính).
+    # Pass: copy vào ~/.claude/chat/media/e2e-<ticket>-<ts>.jpg + post
+    # "✅ RECEIPT verify-e2e <ticket> — 📷<id>" vào room (bằng chứng đo được).
+    T=""; ROOM_V=""; SHOT=""; MIN_BYTES=20000
+    while [ $# -gt 0 ]; do case "$1" in
+      --ticket) T="$2"; shift 2 ;;
+      --room) ROOM_V=$(norm_room "$2"); shift 2 ;;
+      --shot) SHOT="$2"; shift 2 ;;
+      --min-bytes) MIN_BYTES="$2"; shift 2 ;;
+      *) shift ;;
+    esac; done
+    [ -n "$T" ] && [ -n "$SHOT" ] || { echo "usage: team-orch verify-e2e --ticket HOI-xx --shot <file.jpg> [--room <room>] [--min-bytes 20000]" >&2; exit 2; }
+    [ -f "$SHOT" ] || { echo "❌ verify-e2e TỪ CHỐI: không có ảnh '$SHOT' — worker FE phải orca screenshot rồi mới DONE (ruling 07/11)." >&2; exit 4; }
+    BYTES=$(stat -f %z "$SHOT" 2>/dev/null || stat -c %s "$SHOT" 2>/dev/null || echo 0)
+    [ "$BYTES" -ge "$MIN_BYTES" ] || { echo "❌ verify-e2e TỪ CHỐI: ảnh '$SHOT' quá nhỏ (${BYTES}B < ${MIN_BYTES}B) — screenshot rỗng/lỗi." >&2; exit 4; }
+    MTIME_S=$(stat -f %m "$SHOT" 2>/dev/null || stat -c %Y "$SHOT" 2>/dev/null || echo 0)
+    AGE=$(( $(date +%s) - MTIME_S ))
+    [ "$AGE" -le 7200 ] || { echo "❌ verify-e2e TỪ CHỐI: ảnh cũ $((AGE/60)) phút (>2h) — phải chụp MỚI trong turn verify." >&2; exit 4; }
+    MEDIA="$HOME/.claude/chat/media"; mkdir -p "$MEDIA"
+    EID="e2e-${T}-$(date +%s)"
+    cp "$SHOT" "$MEDIA/${EID}.jpg" || { echo "❌ verify-e2e: copy media fail" >&2; exit 1; }
+    TC_R="$HOME/.claude/bin/team-chat"; [ -x "$TC_R" ] || TC_R="$(dirname "$0")/team-chat"
+    if [ -n "$ROOM_V" ]; then
+      TEAM_CHAT_MACHINE=1 "$TC_R" send "✅ RECEIPT verify-e2e ${T} — 📷${EID} (${BYTES}B, mới ${AGE}s)" --from system --role system --channel "$ROOM_V" >/dev/null 2>&1 || true
+    fi
+    echo "✅ RECEIPT verify-e2e ${T} — 📷${EID} (${BYTES}B) — được phép chốt feature FE"
+    ;;
+  *) exec "$ORCA" orchestration "$CMD" "$@" ;;
+esac

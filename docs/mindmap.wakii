@@ -1,0 +1,329 @@
+{
+ "wakiiMindmap": 1,
+ "meta": {
+  "story": "Team Chat — cách hoạt động",
+  "generatedAt": "2026-11-21T15:55:45.434132+00:00",
+  "generator": "captain wakii-mindmap 1.0"
+ },
+ "nodes": [
+  {
+   "id": "epic",
+   "kind": "epic",
+   "title": "Team Chat — cách hoạt động"
+  },
+  {
+   "id": "sf-room",
+   "kind": "sf",
+   "title": "1 · Room — Wakii ↔ Captain ↔ team",
+   "state": "done"
+  },
+  {
+   "id": "sf-captain",
+   "kind": "sf",
+   "title": "2 · Captain điều phối (PM)",
+   "state": "done"
+  },
+  {
+   "id": "sf-worker",
+   "kind": "sf",
+   "title": "3 · Worker terminal — code nặng",
+   "state": "done"
+  },
+  {
+   "id": "sf-seat",
+   "kind": "sf",
+   "title": "4 · Ghế — SOUL + MEMORY",
+   "state": "in-progress"
+  },
+  {
+   "id": "sf-bot",
+   "kind": "sf",
+   "title": "5 · Bot — @mention + connector",
+   "state": "in-progress"
+  },
+  {
+   "id": "sf-auto",
+   "kind": "sf",
+   "title": "6 · Autonomy — tự chạy ticket",
+   "state": "done"
+  },
+  {
+   "id": "st-wakii",
+   "kind": "step",
+   "title": "Wakii gõ tin room #orca",
+   "detail": "Tin forward Captain pane; owner tin không qua AI"
+  },
+  {
+   "id": "st-dispatch",
+   "kind": "step",
+   "title": "Captain dispatch worker đúng nghề",
+   "detail": "team-orch worker-start — smith/weaver/mason... tests-first"
+  },
+  {
+   "id": "st-done",
+   "kind": "step",
+   "title": "Worker DONE 3 phần → Captain verify",
+   "detail": "Chạy lại test thật + warden review độc lập"
+  },
+  {
+   "id": "st-commit",
+   "kind": "step",
+   "title": "Commit + push wakii-dev",
+   "detail": "Không trailer AI — warden ok mới commit"
+  },
+  {
+   "id": "st-lesson",
+   "kind": "step",
+   "title": "done --lesson ghi MEMORY ghế",
+   "detail": "40 fact mới nhất nạp brief phiên sau"
+  },
+  {
+   "id": "st-mention",
+   "kind": "step",
+   "title": "@tên-bot trong room → hand-off bot session",
+   "detail": "Router tick 2s — claim per room chặn 2 app"
+  },
+  {
+   "id": "st-botreply",
+   "kind": "step",
+   "title": "Bot xử lý xong → reply về room",
+   "detail": "role bot + chip provenance #room"
+  },
+  {
+   "id": "st-ticket",
+   "kind": "step",
+   "title": "Ticket Linear → captain-loop tự claim",
+   "detail": "Pipeline 5-stage không cần nhắc"
+  },
+  {
+   "id": "tk-soul",
+   "kind": "task",
+   "title": "SOUL.md — bản sắc ghế (Wakii sửa tay)"
+  },
+  {
+   "id": "tk-memory",
+   "kind": "task",
+   "title": "MEMORY.md — trí nhớ tích lũy (cap 200)"
+  },
+  {
+   "id": "tk-connector",
+   "kind": "task",
+   "title": "Connector bot — Linear/Slack/GitHub/Google"
+  },
+  {
+   "id": "tk-phone",
+   "kind": "task",
+   "title": "Phone approval — duyệt từ xa"
+  },
+  {
+   "id": "fl-tick",
+   "kind": "file",
+   "title": "tick 2s — router/poll/mention",
+   "path": "src/main/team-chat/team-chat-worker-tick.ts"
+  },
+  {
+   "id": "fl-router",
+   "kind": "file",
+   "title": "router — route owner + ACK",
+   "path": "src/main/team-chat/team-chat-worker-router.ts"
+  },
+  {
+   "id": "fl-seat",
+   "kind": "file",
+   "title": "seat-memory-host — ghi MEMORY",
+   "path": "src/main/team-chat/seat-memory-host.ts"
+  },
+  {
+   "id": "fl-mention",
+   "kind": "file",
+   "title": "bot-mention-tick-section — @bot router",
+   "path": "src/main/team-chat/bot-mention-tick-section.ts"
+  },
+  {
+   "id": "fl-handoff",
+   "kind": "file",
+   "title": "hand-off host + reply room",
+   "path": "src/main/team-chat/bot-mention-handoff-host.ts"
+  },
+  {
+   "id": "fl-homes",
+   "kind": "file",
+   "title": "homes/<seatId>/ SOUL+MEMORY",
+   "path": "src/main/team-chat/seat-home.ts"
+  }
+ ],
+ "edges": [
+  {
+   "from": "epic",
+   "to": "sf-room",
+   "rel": "contains"
+  },
+  {
+   "from": "epic",
+   "to": "sf-captain",
+   "rel": "contains"
+  },
+  {
+   "from": "epic",
+   "to": "sf-worker",
+   "rel": "contains"
+  },
+  {
+   "from": "epic",
+   "to": "sf-seat",
+   "rel": "contains"
+  },
+  {
+   "from": "epic",
+   "to": "sf-bot",
+   "rel": "contains"
+  },
+  {
+   "from": "epic",
+   "to": "sf-auto",
+   "rel": "contains"
+  },
+  {
+   "from": "sf-room",
+   "to": "st-wakii",
+   "rel": "contains"
+  },
+  {
+   "from": "sf-captain",
+   "to": "st-dispatch",
+   "rel": "contains"
+  },
+  {
+   "from": "sf-worker",
+   "to": "st-done",
+   "rel": "contains"
+  },
+  {
+   "from": "sf-captain",
+   "to": "st-commit",
+   "rel": "contains"
+  },
+  {
+   "from": "sf-seat",
+   "to": "st-lesson",
+   "rel": "contains"
+  },
+  {
+   "from": "sf-bot",
+   "to": "st-mention",
+   "rel": "contains"
+  },
+  {
+   "from": "sf-bot",
+   "to": "st-botreply",
+   "rel": "contains"
+  },
+  {
+   "from": "sf-auto",
+   "to": "st-ticket",
+   "rel": "contains"
+  },
+  {
+   "from": "st-wakii",
+   "to": "st-dispatch",
+   "rel": "flows-to"
+  },
+  {
+   "from": "st-dispatch",
+   "to": "st-done",
+   "rel": "flows-to"
+  },
+  {
+   "from": "st-done",
+   "to": "st-commit",
+   "rel": "flows-to"
+  },
+  {
+   "from": "st-done",
+   "to": "st-lesson",
+   "rel": "flows-to"
+  },
+  {
+   "from": "st-mention",
+   "to": "st-botreply",
+   "rel": "flows-to"
+  },
+  {
+   "from": "sf-seat",
+   "to": "tk-soul",
+   "rel": "contains"
+  },
+  {
+   "from": "sf-seat",
+   "to": "tk-memory",
+   "rel": "contains"
+  },
+  {
+   "from": "sf-bot",
+   "to": "tk-connector",
+   "rel": "contains"
+  },
+  {
+   "from": "sf-bot",
+   "to": "tk-phone",
+   "rel": "contains"
+  },
+  {
+   "from": "st-lesson",
+   "to": "fl-seat",
+   "rel": "writes"
+  },
+  {
+   "from": "st-mention",
+   "to": "fl-mention",
+   "rel": "depends-on"
+  },
+  {
+   "from": "st-botreply",
+   "to": "fl-handoff",
+   "rel": "depends-on"
+  },
+  {
+   "from": "st-wakii",
+   "to": "fl-router",
+   "rel": "impacts"
+  },
+  {
+   "from": "st-dispatch",
+   "to": "fl-tick",
+   "rel": "impacts"
+  },
+  {
+   "from": "tk-soul",
+   "to": "fl-homes",
+   "rel": "writes"
+  },
+  {
+   "from": "st-ticket",
+   "to": "fl-tick",
+   "rel": "depends-on"
+  }
+ ],
+ "evidence": [
+  {
+   "node": "st-mention",
+   "summary": "Claim per room INSERT OR IGNORE — 2 app không double-handle",
+   "ref": "design-feature-c.md §6"
+  },
+  {
+   "node": "st-botreply",
+   "summary": "Reply role bot + chip provenance #room — demo live 22:36",
+   "ref": "bot-mention-handoff-host.ts"
+  },
+  {
+   "node": "st-lesson",
+   "summary": "done --lesson → kv queue → seatMemoryHost replaceText+retry3",
+   "ref": "seat-memory-host.ts"
+  },
+  {
+   "node": "st-ticket",
+   "summary": "Ticket Linear → captain-loop 5-stage không nhắc",
+   "ref": "autonomy-pipeline HOI-23"
+  }
+ ]
+}

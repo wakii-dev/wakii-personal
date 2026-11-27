@@ -43,7 +43,7 @@ export default function FeatureWallModal(): JSX.Element | null {
           <DialogDescription className="sr-only">
             {t(
               'auto.components.feature.wall.FeatureWallModal.33dca8bbbe',
-              'A short, workflow-by-workflow tour of Orca.'
+              'A short, workflow-by-workflow tour of Wakii.'
             )}
           </DialogDescription>
         </DialogHeader>

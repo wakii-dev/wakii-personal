@@ -23,6 +23,8 @@ export type StarNagApi = {
   complete: () => Promise<void>
   disable: () => Promise<void>
   openWeb: () => Promise<void>
+  starWakii: () => Promise<boolean>
+  // Upstream renderer (StarNagCard) calls starOrca; same nag star.
   starOrca: () => Promise<boolean>
   forceShow: () => Promise<void>
   agentValueMoment: () => Promise<{ status: 'ready'; mode: 'gh' | 'web' } | { status: 'skipped' }>

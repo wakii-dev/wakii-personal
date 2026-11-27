@@ -12,6 +12,7 @@ import {
   osc52ClipboardDefaultOnOverridesPersistedOff
 } from '../../../../shared/terminal/clipboard/osc52-clipboard-settings'
 import { splitLegacyTerminalColorOverrides } from '../../../../shared/terminal-themes/terminal-color-overrides'
+import { normalizeEditorMinimapDefaultOn } from '../../../../shared/editor-minimap-settings'
 import { migrateWindowsTerminalFontWeight } from '../../../../shared/terminal/appearance/terminal-font-weight-windows-regular'
 import {
   migrateTerminalScrollbackRows,
@@ -45,6 +46,10 @@ export type PreparedLoadedTerminalSettings = {
   migratedOsc52Clipboard: Pick<
     GlobalSettings,
     'terminalAllowOsc52Clipboard' | 'terminalAllowOsc52ClipboardDefaultedOnForAllUsers'
+  >
+  migratedEditorMinimap: Pick<
+    GlobalSettings,
+    'editorMinimapEnabled' | 'editorMinimapEnabledDefaultedOnForAllUsers'
   >
   migratedTerminalColorOverrides: ReturnType<typeof splitLegacyTerminalColorOverrides>
   migratedFloatingTerminalCwd: GlobalSettings['floatingTerminalCwd']
@@ -136,6 +141,10 @@ export function prepareLoadedTerminalSettings(
     : true
   // Legacy off values conflate default and opt-out; migrate only unstamped profiles.
   const migratedOsc52Clipboard = normalizeOsc52ClipboardDefaultOn(parsed.settings)
+  const migratedEditorMinimap = normalizeEditorMinimapDefaultOn(parsed.settings)
+  if (parsed.settings?.editorMinimapEnabledDefaultedOnForAllUsers !== true) {
+    markNeedsSave()
+  }
   const osc52ClipboardNoticePending =
     osc52ClipboardDefaultOnOverridesPersistedOff(parsed.settings) ||
     parsed.ui?.osc52ClipboardDefaultOnNoticePending === true
@@ -206,6 +215,7 @@ export function prepareLoadedTerminalSettings(
     migratedOptionAsAlt,
     migratedFloatingTerminalEnabled,
     migratedOsc52Clipboard,
+    migratedEditorMinimap,
     migratedTerminalColorOverrides,
     migratedFloatingTerminalCwd,
     migratedFloatingTerminalTrustedCwds,

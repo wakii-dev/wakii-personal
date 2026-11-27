@@ -1,4 +1,3 @@
-import type { TerminalIdentityReadContext } from '../../terminal/query/terminal-identity-read-context'
 import { getWorkerTerminalAutoReleaseScheduler } from '../terminal-authority/release/worker-terminal-auto-release-scheduler'
 import { OrchestrationDb } from './orchestration-db'
 import { OrchestrationDbMaintenance } from './maintenance/orchestration-db-maintenance'
@@ -20,13 +19,8 @@ export abstract class RuntimeOrchestrationDatabaseAccess extends OrcaRuntimeWith
   ): void
 
   protected abstract scheduleRestoredMessageRepoints(): void
-  protected abstract publishSleepingMail(scope?: { mailboxes?: Iterable<string> }): void
-  protected abstract owesAnySleepingMail(): boolean
 
-  abstract hasLiveTerminalForPaneKey(
-    paneKey: string,
-    context?: TerminalIdentityReadContext
-  ): boolean
+  abstract hasLiveTerminalForPaneKey(paneKey: string): boolean
 
   /** Mail a worker left unread when it reported before a restart still continues it. */
   protected abstract continueRestoredWorkerMail(db: OrchestrationDb): void
@@ -47,6 +41,7 @@ export abstract class RuntimeOrchestrationDatabaseAccess extends OrcaRuntimeWith
       )
       this.orchestrationDbMaintenance.start()
       this.bindMailHandBack(this._orchestrationDb)
+      this.wireGateTransitionNotifications(this._orchestrationDb)
       this.bindCrewChanges(this._orchestrationDb)
       this.ensureOrchestrationFederationRelay()
       this.scheduleRestoredMessageRepoints()
@@ -74,10 +69,22 @@ export abstract class RuntimeOrchestrationDatabaseAccess extends OrcaRuntimeWith
     this.mailPointerRepointScheduler.clear()
     this._orchestrationDb = db
     this.bindMailHandBack(db)
+    this.wireGateTransitionNotifications(db)
     this.bindCrewChanges(db)
     this.ensureOrchestrationFederationRelay()
     this.scheduleRestoredMessageRepoints()
     this.bindWorkerTerminalAutoRelease(db)
+  }
+
+  // Fork: gate open/close must reach paired clients as notifications; wire every db
+  // instance (lazy create + swap) exactly once.
+  private wireGateTransitionNotifications(db: OrchestrationDb): void {
+    wireGateTransitionNotifications({
+      db,
+      // SAFETY: wiring runs on the fully assembled runtime; this abstract layer cannot name its type.
+      listCatalog: () => (this as unknown as OrcaRuntimeService).listWorktreeCatalog(),
+      dispatch: (event) => this.mobileNotifications.dispatch(event)
+    })
   }
 
   /** Whether anyone can still read this mailbox: a waiter, an open terminal or a reachable chat. */
@@ -90,14 +97,6 @@ export abstract class RuntimeOrchestrationDatabaseAccess extends OrcaRuntimeWith
   }
 
   private bindMailHandBack(db: OrchestrationDb): void {
-    db.mailReadListener = (mailboxes) =>
-      queueMicrotask(() => {
-        if (this._orchestrationDb === db) {
-          this.publishSleepingMail({ mailboxes })
-        }
-      })
-    // Nobody asleep: a read can release no sleeping-mail hold, so it costs nothing extra.
-    db.mailReadWanted = () => this.owesAnySleepingMail()
     db.mailHandBackListener = (handBack) => this.offerHandedBackMail(db, handBack)
   }
 
@@ -122,6 +121,8 @@ export abstract class RuntimeOrchestrationDatabaseAccess extends OrcaRuntimeWith
     }
   }
 }
+import { wireGateTransitionNotifications } from '../../runtime-gate-transition-notifications'
+import type { OrcaRuntimeService } from '../../orca-runtime'
 
 /** Whether a released chat worker's reference read would find its chat on this host. */
 function isReleasedChatReadable(db: OrchestrationDb, dispatchId: string): boolean {

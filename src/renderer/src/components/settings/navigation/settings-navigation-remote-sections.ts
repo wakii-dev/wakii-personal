@@ -1,4 +1,4 @@
-import { projectGroupHookOwner } from '../../../../../shared/workspace-setup/hooks/workspace-hook-owner'
+import { projectGroupSettingsOwner } from '../../../../../shared/workspace-setup/hooks/workspace-hook-owner'
 import { getRepositoryGitHooksSearchEntries } from '@/components/settings/repository/hooks/repository-git-hooks-search-entries'
 import { getAdvancedPaneSearchEntries } from '@/components/settings/advanced/advanced-search'
 import { getDeveloperPermissionsPaneSearchEntries } from '@/components/settings/developer-permissions/developer-permissions-search'
@@ -8,7 +8,7 @@ import {
   getPluginsSectionPresentation
 } from '@/components/settings/plugins/plugins-search'
 import { getPrivacyPaneSearchEntries } from '@/components/settings/privacy/privacy-search'
-import { getRepositoryPaneSearchEntries } from '@/components/settings/repository/repository-search'
+import { getRepositoryPaneSearchEntries } from '@/components/settings/repository/repository-pane-search'
 import { buildSettingsProjectList } from '@/components/settings/navigation/settings-project-list'
 import { getSshPaneSearchEntries } from '@/components/settings/ssh/ssh-search'
 import { translate } from '@/i18n/i18n'
@@ -30,7 +30,7 @@ import {
 import type { SettingsNavigationBuildOptions } from './settings-navigation-build-options'
 
 export function buildRemoteSettingsSections(
-  { isMac, isWebClient, isDev, optInOnlyExperiments }: SettingsNavigationBuildOptions,
+  { isMac, isWebClient, isDev }: SettingsNavigationBuildOptions,
   runtimeEnvironmentsSearchEntry: SettingsNavSection['searchEntries'][number],
   t: Translate = translate
 ): SettingsNavSection[] {
@@ -55,11 +55,8 @@ export function buildRemoteSettingsSections(
       id: 'servers',
       title: t('auto.hooks.useSettingsNavigationMetadata.de0c2907a1', 'Remote Orca Servers'),
       description: isWebClient
-        ? t('auto.components.settings.Settings.7686cb5c36', 'Connect to a saved Orca server.')
-        : t(
-            'auto.components.settings.Settings.remoteServersDescription',
-            'Work on another machine from here.'
-          ),
+        ? 'Connect this browser to a saved Orca server.'
+        : 'Run Orca on another machine and work on it from here.',
       icon: Server,
       searchEntries: [runtimeEnvironmentsSearchEntry],
       group: 'remote'
@@ -131,7 +128,7 @@ export function buildRemoteSettingsSections(
         'New features that are still taking shape. Give them a try.'
       ),
       icon: FlaskConical,
-      searchEntries: getExperimentalPaneSearchEntries(optInOnlyExperiments),
+      searchEntries: getExperimentalPaneSearchEntries(),
       group: 'experimental'
     },
     ...(showDesktopOnlySettings
@@ -167,7 +164,8 @@ export function buildProjectSettingsSections(
   // Collapse host-specific repo rows to one project entry using the same inputs as settings panes.
   return [
     ...projectGroups.flatMap((group) => {
-      const owner = projectGroupHookOwner(group)
+      // Every group owns a hooks settings section (projectGroupSettingsOwner); nav must list plain groups too or their deep links miss.
+      const owner = projectGroupSettingsOwner(group)
       return owner
         ? [
             {

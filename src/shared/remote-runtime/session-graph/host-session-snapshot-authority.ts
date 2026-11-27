@@ -1,11 +1,10 @@
 import {
   CLIENT_NAVIGATION_PUBLICATION_EPOCH_SUFFIX,
   UNPUBLISHED_WORKTREE_PUBLICATION_EPOCH
-} from './runtime-session-contracts'
+} from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 
 type SnapshotPublication = {
-  // Hosts older than publication epochs omit it; their frames were always authoritative.
-  publicationEpoch?: string
+  publicationEpoch: string
   snapshotVersion: number
 }
 

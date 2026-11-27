@@ -58,3 +58,6 @@ export async function starOrca(): Promise<boolean> {
     release()
   }
 }
+
+// Fork naming: the renderer calls the star action starWakii (GH star keeps targeting ORCA_REPO).
+export const starWakii: () => Promise<boolean> = starOrca

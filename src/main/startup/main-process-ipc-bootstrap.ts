@@ -11,7 +11,11 @@ import {
 } from './main-window/main-window-actions'
 import { resolveOsOpenedDocuments } from './open-routing/os-opened-documents'
 import { openBotDeepLink } from '../bots/bot-deep-link-open'
-import { areHostBotsEnabled } from '../bots/bot-team-policy'
+import {
+  filterUnchangedWakiiFiles,
+  recordDeliveredWakiiFiles,
+  resolveOpenedWakiiFiles
+} from './os-opened-wakii-files'
 import {
   onStructuredAgentSessionsHeldChanged,
   structuredAgentSessionsHeld
@@ -34,7 +38,7 @@ export function registerMainProcessIpcHandlers(): void {
       state.firstWindowStartupServicesReady,
       state.managedWslCliStartupBarrierReady
     ])
-    await state.core.runtime?.prepareStructuredAgentSessionStartupRestoration()
+    await state.runtime?.prepareStructuredAgentSessionStartupRestoration()
   })
   // Only hosts holding a saved/new structured chat have local rows for the renderer to mirror.
   ipcMain.handle('app:holdsStructuredAgentSessions', () => structuredAgentSessionsHeld())
@@ -58,14 +62,12 @@ export function registerMainProcessIpcHandlers(): void {
       localPtyProviderStartupReady: state.localPtyProviderStartupReady,
       reconcile: async () => {
         try {
-          await state.core.runtime?.refreshRestoredOrchestrationAuthority()
-          return await state.core.runtime?.reconcileLegacyWorkerTerminals({
-            materializeRenderer: true
-          })
+          await state.runtime?.refreshRestoredOrchestrationAuthority()
+          return await state.runtime?.reconcileLegacyWorkerTerminals({ materializeRenderer: true })
         } finally {
           // Main adopts unshown terminals after worker recovery attempts, even failures; the window no longer does.
           if (ORCA_LAYOUT_OWNER_IS_MAIN) {
-            await placeUnshownLiveTerminalsBestEffort(state.core.runtime)
+            await placeUnshownLiveTerminalsBestEffort(state.runtime)
           }
         }
       },
@@ -75,8 +77,7 @@ export function registerMainProcessIpcHandlers(): void {
     }).finally(() => {
       // Only the pass after terminal reconnect leaves every restored worker terminal resolvable.
       if (options?.afterReconnect === true) {
-        state.core.runtime?.startupWorkerAuthority.finish()
-        void state.core.runtime?.reportWorkerStopsAcrossRestartOnce()
+        state.runtime?.startupWorkerAuthority.finish()
       }
     })
   )
@@ -87,7 +88,7 @@ export function registerMainProcessIpcHandlers(): void {
   ipcMain.handle('ui:consumePendingSkillShare', () => state.deepLinks.consumeSkillShare())
   ipcMain.handle('ui:consumePendingBotLink', () => {
     // Bots off: the link only brings Orca forward.
-    if (!areHostBotsEnabled(state.store?.getSettings())) {
+    if (state.store?.getSettings().botsEnabled === false) {
       state.deepLinks.discardConnectorLinks()
       state.deepLinks.consumeBotLink()
       return null
@@ -111,9 +112,7 @@ export function registerMainProcessIpcHandlers(): void {
     }
     return state.store
       ? openBotDeepLink(state.store, link, async (sessionId) =>
-          state.core.runtime
-            ? readSessionWorkers(state.core.runtime, sessionId, { connectorOnly: true })
-            : []
+          state.runtime ? readSessionWorkers(state.runtime, sessionId, { connectorOnly: true }) : []
         )
       : { kind: 'missing' }
   })
@@ -133,6 +132,32 @@ export function registerMainProcessIpcHandlers(): void {
     } catch (error) {
       // Restore undelivered paths so a later renderer mount can retry.
       state.osOpenedDocuments.restore(filePaths)
+      throw error
+    }
+  })
+  // Why: the renderer pulls this once its ui:openWakiiFile listener attaches, so a
+  // cold-start double-click queued before mount still opens. The pull doubles as the proof
+  // that the listener is live, which is what lets main start pushing. Payloads arrive
+  // already decoded (or carrying a per-file error) because main owns the file read.
+  ipcMain.handle('ui:consumePendingWakiiFileOpens', async (event) => {
+    state.wakiiFileOpenListenerReady = true
+    const filePaths = state.osOpenedWakiiFiles.consume()
+    try {
+      const resolved = filterUnchangedWakiiFiles(
+        await resolveOpenedWakiiFiles(filePaths),
+        state.wakiiDeliveredFileHashes
+      )
+      if (event.sender.isDestroyed()) {
+        // Why restored and not recorded: the reply has nowhere to land, so a later renderer
+        // must re-pull these; recording their hashes now would skip them forever.
+        state.osOpenedWakiiFiles.restore(filePaths)
+        return []
+      }
+      recordDeliveredWakiiFiles(resolved, state.wakiiDeliveredFileHashes)
+      return resolved.map(({ payload }) => payload)
+    } catch (error) {
+      // Why restored: the renderer never received these, so a later mount must still get them.
+      state.osOpenedWakiiFiles.restore(filePaths)
       throw error
     }
   })

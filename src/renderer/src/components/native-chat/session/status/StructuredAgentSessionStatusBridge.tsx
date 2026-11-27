@@ -358,6 +358,9 @@ function installStatusProjection(): () => void {
       boundary(() => reconcile(ownersChanged))
     }
   })
+  const unsubscribeBackground = subscribeBotBackgroundSessionTabs(() =>
+    boundary(() => !disposed && reconcile(false))
+  )
   const unsubscribeLaunch = subscribeStructuredAgentLaunchStatus((sessionIds) =>
     boundary(() => {
       if (disposed) {

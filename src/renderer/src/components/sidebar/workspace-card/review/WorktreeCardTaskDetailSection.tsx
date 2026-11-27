@@ -126,7 +126,7 @@ export function WorktreeCardTaskActions({
       {url && onOpenIssueInBrowser ? (
         <DropdownMenuItem onClick={() => onOpenIssueInBrowser(url)}>
           <Globe className="size-3.5" />
-          {t('auto.components.sidebar.WorktreeCardMeta.openInOrcaBrowser', 'Open in Orca browser')}
+          {t('auto.components.sidebar.WorktreeCardMeta.openInWakiiBrowser', 'Open in Wakii browser')}
         </DropdownMenuItem>
       ) : null}
       {onEdit ? (

@@ -1,4 +1,5 @@
 import type { RemoteOpKind } from '@/components/right-sidebar/source-control/review/source-control-primary-action-types'
+import type { SearchReplaceOp } from '@/components/right-sidebar/search-replace-op'
 import type { WorkspaceSessionHydrationOptions } from '@/lib/workspace/persistence/workspace-session-hydration-keys'
 import type {
   GitBranchChangeEntry,
@@ -118,6 +119,10 @@ export type EditorGitSlice = {
   consumeFileSearchFocusRequest: (worktreeId: string, focusRequestId: number) => void
   toggleFileSearchCollapsedFile: (worktreeId: string, filePath: string) => void
   clearFileSearch: (worktreeId: string) => void
+  beginFileReplaceAll: (worktreeId: string) => void
+  finishFileReplaceAll: (worktreeId: string, op: SearchReplaceOp | null) => void
+  requestCancelFileReplaceAll: (worktreeId: string) => void
+  clearLastFileReplaceOp: (worktreeId: string) => void
 
   pendingEditorReveal: PendingEditorReveal | null
   setPendingEditorReveal: (reveal: PendingEditorReveal | null) => void

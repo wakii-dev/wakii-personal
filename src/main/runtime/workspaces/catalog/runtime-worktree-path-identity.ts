@@ -29,6 +29,9 @@ export function runtimePathsEqual(left: string, right: string): boolean {
   return normalizeRuntimePathForComparison(left) === normalizeRuntimePathForComparison(right)
 }
 
+/** Runtime-side name for the shared workspace-identity comparison; see `worktreeIdsEqual`. */
+export const runtimeWorktreeIdsEqual = worktreeIdsEqual
+
 export function createIncrementalResolvedWorktreeLookup(
   resolvedWorktrees: ResolvedWorktree[]
 ): (worktreeId: string) => ResolvedWorktree | undefined {

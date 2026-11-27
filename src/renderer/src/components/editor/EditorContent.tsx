@@ -6,7 +6,7 @@ import type { PendingEditorReveal } from '@/store/slices/editor/types/pending-ed
 import type { GitDiffResult } from '../../../../shared/git/diff/git-diff-compare-types'
 import type { GitStatusEntry } from '../../../../shared/git/status/git-status-types'
 import { CheckRunDetailsPanel } from './check-details/panel/CheckRunDetailsPanel'
-import { CombinedDiffViewer, MarkdownPreview } from './editor-lazy-views'
+import { CombinedDiffViewer, MarkdownPreview, WakiiViewer } from './editor-lazy-views'
 import { EditorConflictReviewSurface } from './conflict-review/EditorConflictReviewSurface'
 import { EditorDiffFileSurface } from './panel/EditorDiffFileSurface'
 import { EditorEditFileSurface } from './panel/EditorEditFileSurface'
@@ -127,6 +127,7 @@ export function EditorContent({
   const pdfPreferenceKey = buildPdfScalePreferenceKey(activeFile)
   const monacoLanguage = resolvedLanguage === 'notebook' ? 'json' : resolvedLanguage
   const reloadOpenCheckRunDetailsTab = useAppStore((state) => state.reloadOpenCheckRunDetailsTab)
+  const wakiiViewerFiles = useAppStore((state) => state.wakiiViewerFiles)
   const markdownDocuments = useMarkdownDocuments(activeFile, isMarkdown, mdViewMode, handleSave)
   const getConflictNavigation = useEditorConflictNavigation()
   const activeConflictEntry =
@@ -139,13 +140,7 @@ export function EditorContent({
       activeFile.diffSource === 'combined-commit')
 
   if (activeFile.mode === 'git-graph') {
-    return (
-      <GitGraphTab
-        key={activeFile.worktreeId}
-        worktreeId={activeFile.worktreeId}
-        tabId={viewStateScopeId}
-      />
-    )
+    return <GitGraphTab key={activeFile.worktreeId} worktreeId={activeFile.worktreeId} />
   }
 
   if (activeFile.mode === 'check-details') {
@@ -175,6 +170,25 @@ export function EditorContent({
         }}
       />
     )
+  }
+
+  if (activeFile.mode === 'wakii-viewer') {
+    // Why filePath, not id: the tab id becomes an owned id when another owner
+    // occupies the path, but the payload map is keyed by the absolute path.
+    const wakiiPayload = wakiiViewerFiles[activeFile.filePath]
+    if (!wakiiPayload) {
+      // Why: the payload lives in wakiiViewerFiles (in-memory), so a session-restored
+      // tab has none — show a clean notice instead of a half graph.
+      return (
+        <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
+          {t(
+            'auto.components.editor.EditorContent.3f8a1c2d4e',
+            'This mindmap is no longer in memory — reopen the .wakii file to view it.'
+          )}
+        </div>
+      )
+    }
+    return <WakiiViewer payload={wakiiPayload} />
   }
 
   if (activeFile.mode === 'conflict-review') {

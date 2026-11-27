@@ -18,7 +18,6 @@ import {
   readActiveProfileId,
   readPersistedHttp1CompatibilityMode
 } from './network-compatibility/http1-compatibility-profile-state'
-import { declineBackgroundClientCertificates } from './network-compatibility/background-client-certificate-guard'
 
 const DEV_PARENT_SHUTDOWN_GRACE_MS = 3000
 const HTTP1_COMPATIBILITY_ENV_VAR = 'ORCA_DISABLE_HTTP2'
@@ -74,7 +73,6 @@ export function configureElectronNetworkCompatibility(
   options: NetworkCompatibilityOptions = {}
 ): void {
   installBestEffortSocketTypeOfService()
-  declineBackgroundClientCertificates(app)
   if (!shouldDisableHttp2ForElectronNetworking(options)) {
     return
   }
@@ -119,6 +117,10 @@ function requestDevParentShutdown(): void {
 
 export function isDevParentShutdownRequested(): boolean {
   return devParentShutdownRequested
+}
+
+export function resetDevParentShutdownRequestForTests(): void {
+  devParentShutdownRequested = false
 }
 
 function resolvePackagedHome(): string {
@@ -252,6 +254,12 @@ export function configureOrcaUserDataPathEnv(): void {
   }
   // Canonicalize stale inherited profile overrides before CLI modules derive runtime-home paths.
   process.env.ORCA_USER_DATA_PATH = userDataPath
+  // Team-db resolve qua ORCA_APP_DATA — thiếu env ở dev thì rớt default prod DB
+  // (claude-root.mjs resolveDbPath), split-brain với worker host (truyền tường
+  // minh qua team-chat-worker-host.ts). Prod no-op: userData trùng default.
+  if (!process.env.ORCA_APP_DATA) {
+    process.env.ORCA_APP_DATA = userDataPath
+  }
   // An Orca launched from another Orca terminal must own its CLI children.
   stampRuntimeSourceEnv(process.env, null)
 }

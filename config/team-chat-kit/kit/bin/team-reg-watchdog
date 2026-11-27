@@ -1,0 +1,99 @@
+#!/bin/bash
+# team-reg-watchdog — prune REG (bảng workers, team-chat.db) khi pane chết,
+# KHÔNG đợi captain (kit-comm 22/11). 1 pass cron-able:
+#   REG entry "đang chạy" (ended_at IS NULL, pane term_*) không còn trong
+#   `orca terminal list` → lần 1 (nhịp ân) chỉ ghi kv grace marker; lần 2
+#   (marker còn từ pass trước) đánh dấu ended_at + nhả marker + emit event
+#   reg.pruned. Pane sống lại → nhả marker. KHÔNG BAO GIỜ xoá worktree —
+#   chỉ UPDATE cột ended_at (dọn sạch còn lại là luồng cleanup của captain).
+# Fail-open như pre-flight/reg-clean: terminal list lỗi/rỗng → không dọn mù.
+# Dùng: team-reg-watchdog            # 1 pass, exit 0
+# Env:  ORCA_BIN (mặc định orca) · ORCA_APP_DATA / ORCA_USER_DATA_PATH (DB)
+#       TEAM_REG_MIN_AGE_MS (test: marker trẻ hơn này chưa đủ đếm nhịp ân)
+set -u
+KIT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ORCA_BIN="${ORCA_BIN:-}"
+if [ -z "$ORCA_BIN" ]; then
+  _RB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
+  for _rb in "$_RB_DIR/../lib/resolve-orca-bin.sh" "${WAKII_CLAUDE_HOME:-$HOME/.claude}/lib/resolve-orca-bin.sh"; do
+    [ -f "$_rb" ] && { . "$_rb"; break; }
+  done
+  : "${ORCA_BIN:=orca}"
+fi
+DB=$(python3 - <<'PY'
+import os, sys
+env = os.environ.get("ORCA_APP_DATA") or os.environ.get("ORCA_USER_DATA_PATH")
+home = os.path.expanduser("~")
+if env: p = os.path.join(env, "team-chat", "team-chat.db")
+elif sys.platform == "darwin": p = os.path.join(home, "Library", "Application Support", "orca", "team-chat", "team-chat.db")
+elif sys.platform == "win32":
+    base = os.environ.get("APPDATA") or os.path.join(home, "AppData", "Roaming")
+    p = os.path.join(base, "orca", "team-chat", "team-chat.db")
+else:
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
+    p = os.path.join(base, "orca", "team-chat", "team-chat.db")
+print(p)
+PY
+)
+[ -n "$DB" ] || DB="$HOME/.local/share/orca/team-chat/team-chat.db"
+python3 - "$DB" "$ORCA_BIN" <<'PY'
+import hashlib, json, os, sqlite3, subprocess, sys, time
+db_path, orca_bin = sys.argv[1:3]
+min_age = int(os.environ.get("TEAM_REG_MIN_AGE_MS") or 0)
+try:
+    out = subprocess.run([orca_bin, "terminal", "list", "--json"],
+                         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15).stdout
+    live = {t.get("handle") for t in json.loads(out)["result"]["terminals"]}
+except Exception as e:
+    print(f"team-reg-watchdog: terminal list lỗi ({e.__class__.__name__}) — không dọn mù, pass bỏ qua")
+    raise SystemExit(0)
+if not live:
+    print("team-reg-watchdog: terminal list rỗng (app ngủ?) — không dọn mù, pass bỏ qua")
+    raise SystemExit(0)
+try:
+    db = sqlite3.connect(db_path, timeout=5)
+except Exception as e:
+    print(f"team-reg-watchdog: không mở được team-chat.db ({e.__class__.__name__}) — pass bỏ qua")
+    raise SystemExit(0)
+db.execute("PRAGMA busy_timeout=5000")
+now = int(time.time() * 1000)
+stale = [p for (p,) in db.execute(
+    "SELECT pane FROM workers WHERE ended_at IS NULL AND pane LIKE 'term_%'").fetchall() if p not in live]
+graced, pruned = [], []
+for p in stale:
+    key = "regwatch.dead." + p
+    row = db.execute("SELECT updated_at FROM kv WHERE key = ?", (key,)).fetchone()
+    if row is None or now - row[0] < min_age:
+        # nhịp ân: lần đầu thấy pane chết — chỉ ghi marker, chưa đánh dấu
+        db.execute("INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (?, ?, ?)",
+                   (key, json.dumps({"seen_at": now}), now))
+        db.commit()
+        graced.append(p)
+    else:
+        db.execute("UPDATE workers SET ended_at = ? WHERE pane = ? AND ended_at IS NULL", (now, p))
+        db.execute("DELETE FROM kv WHERE key = ?", (key,))
+        db.commit()
+        pruned.append(p)
+# pane sống lại → nhả marker (lành lại thì hết grace)
+for (key,) in db.execute("SELECT key FROM kv WHERE key LIKE 'regwatch.dead.%'").fetchall():
+    pane = key[len("regwatch.dead."):]
+    if pane in live:
+        db.execute("DELETE FROM kv WHERE key = ?", (key,))
+        db.commit()
+for p in graced:
+    print(f"team-reg-watchdog: pane {p} chết — nhịp ân 1 (pass sau vẫn chết mới đánh dấu REG)")
+for p in pruned:
+    print(f"team-reg-watchdog: đã đánh dấu REG pane {p} (ended_at) — worktree GIỮ nguyên")
+if pruned:
+    eid = hashlib.sha1(f"reg.pruned|{now}|{','.join(pruned)}".encode()).hexdigest()[:12]
+    payload = json.dumps({"v": 1, "id": eid, "at": now, "kind": "reg.pruned", "actor": "reg-watchdog",
+                          "data": {"panes": pruned}}, ensure_ascii=False)
+    try:
+        db.execute("INSERT INTO events (kind, room, pane, payload, event_id, ts) VALUES (?, 'system', NULL, ?, ?, ?)",
+                   ("reg.pruned", payload, eid, now))
+        db.commit()
+    except sqlite3.IntegrityError:
+        db.rollback()
+print(f"team-reg-watchdog: {len(graced)} nhịp ân, {len(pruned)} đánh dấu — REG còn "
+      f"{db.execute('SELECT COUNT(*) FROM workers WHERE ended_at IS NULL').fetchone()[0]} entry sống")
+PY

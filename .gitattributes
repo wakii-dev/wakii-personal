@@ -82,3 +82,14 @@
 **/__snapshots__/*.snap text eol=lf
 # Generated, minified bundles (config/scripts/build-plugin-declarative-runtime.mjs).
 /resources/plugins/declarative/orca-test*.mjs linguist-generated=true -diff
+
+# Skill-md test fixtures are byte-compared; CRLF checkout would double the CRs.
+*.skill-md.txt text eol=lf
+
+# Plugin resources: hash nhạy cảm line endings — force LF
+resources/plugins/launch/** text eol=lf
+# Plugin images are binary; the blanket rule above would corrupt their bytes on commit/checkout.
+/resources/plugins/**/*.png -text
+/resources/plugins/**/*.jpg -text
+/resources/plugins/**/*.jpeg -text
+/resources/plugins/**/*.webp -text

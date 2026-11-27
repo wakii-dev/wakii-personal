@@ -1,0 +1,4 @@
+#!/bin/bash
+# DEPRECATED — giữ lại cho compat với automation prompts cũ. Dùng source-sync-dispatch.
+DIR="$(cd "$(dirname "$0")" && pwd)"
+exec bash "$DIR/source-sync-dispatch" "$@"

@@ -15,6 +15,8 @@ import { SettingsSegmentedControl, SettingsSwitchRow } from '../form-controls/Se
 import { useTranslate } from '@/i18n/use-translate'
 import { RichMarkdownSpellcheckSetting } from './RichMarkdownSpellcheckSetting'
 import { MarkdownDefaultViewSetting } from './MarkdownDefaultViewSetting'
+import { StickyScrollSetting } from '../StickyScrollSetting'
+import { InlineBlameSetting } from '../InlineBlameSetting'
 import { DiffShowWhitespaceSetting } from './DiffShowWhitespaceSetting'
 import { EditorWordWrapSetting } from './EditorWordWrapSetting'
 import { EditorFontFamilySetting } from './EditorFontFamilySetting'
@@ -106,7 +108,7 @@ export function GeneralEditorSettingsSection({
           )}
           description={t(
             'auto.components.settings.GeneralEditorSettingsSection.1bec6d8318',
-            'How long Orca waits after your last edit before saving automatically.'
+            'How long Wakii waits after your last edit before saving automatically.'
           )}
           keywords={['autosave', 'delay', 'milliseconds']}
           className="flex items-center justify-between gap-4 py-3"
@@ -121,7 +123,7 @@ export function GeneralEditorSettingsSection({
             <p className="text-xs text-muted-foreground">
               {t(
                 'auto.components.settings.GeneralEditorSettingsSection.8112cd6dcf',
-                'How long Orca waits after your last edit before saving automatically. First launch defaults to'
+                'How long Wakii waits after your last edit before saving automatically. First launch defaults to'
               )}{' '}
               {DEFAULT_EDITOR_AUTO_SAVE_DELAY_MS}{' '}
               {t('auto.components.settings.GeneralEditorSettingsSection.fc5c5306ff', 'ms.')}
@@ -360,6 +362,10 @@ export function GeneralEditorSettingsSection({
         </SearchableSetting>
       </SettingsGroup>
       <SettingsGroup title={t('settings.general.editorGroups.markdown', 'Markdown')}>
+        <StickyScrollSetting settings={settings} updateSettings={updateSettings} />
+
+        <InlineBlameSetting settings={settings} updateSettings={updateSettings} />
+
         <MarkdownDefaultViewSetting settings={settings} />
         <RichMarkdownSpellcheckSetting settings={settings} updateSettings={updateSettings} />
         <SearchableSetting

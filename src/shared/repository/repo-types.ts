@@ -105,6 +105,8 @@ export type Repo = {
   sourceControlAi?: RepoSourceControlAiOverrides
   /** Project override of the host's cleanup rules; absent inherits them. */
   workspaceCleanupPolicy?: RepoWorkspaceCleanupPolicy
+  /** Path (relative to the repo root) of the per-project rules declaration sheet, e.g. `rules/projects/<project>.json`. */
+  rulesDeclaration?: string
   /** Transitional source for ProjectHostSetup.setupMethod while Repo remains compatibility storage. */
   projectHostSetupMethod?: RepoProjectHostSetupMethod
   /** Local row a WSL host now owns, kept for a downgrade; set only by the mover's retention pass. */

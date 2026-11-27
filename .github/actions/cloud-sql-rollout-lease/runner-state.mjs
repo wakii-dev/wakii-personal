@@ -1,6 +1,7 @@
 import { appendFileSync } from 'node:fs'
 
-// Use runner files without @actions/core; reject multiline values rather than corrupting their protocol.
+// Action-state and output plumbing via the runner's file protocol, so the action needs no
+// @actions/core dependency. Values are single-line by construction; anything else is rejected.
 
 /** The detached renewer's stdio is ignored, so it appends here instead and `post` echoes it. */
 export function renewerLogPath() {
