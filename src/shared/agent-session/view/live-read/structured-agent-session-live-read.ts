@@ -19,6 +19,7 @@ import type {
   AgentSessionCurrentRequestsRead
 } from '../../requests/agent-session-current-requests-wire'
 import type { StructuredAgentSessionAction } from './structured-agent-session-reducer'
+import type { StructuredAgentSessionCoalescing } from './structured-agent-session-coalescer'
 import { createReconnectScheduler } from './structured-agent-session-reconnect'
 import { createStructuredAgentSessionSubscribeAsks } from './structured-agent-session-subscribe-asks'
 import type { StructuredAgentSessionSubscribeCapabilities } from './structured-agent-session-subscribe-asks'
@@ -48,6 +49,8 @@ export function startStructuredAgentSessionLiveRead(args: {
   hydrate?: (shouldStop: () => boolean) => Promise<void>
   sessionId: string
   subscribe: StructuredAgentSessionLiveSubscribe
+  /** How streamed text batches merge, and whether a hidden viewer holds them; defaults apply. */
+  coalesce?: StructuredAgentSessionCoalescing
   /** How long streamed text batches wait to merge; defaults to the coalescer's own window. */
   coalesceMs?: number
   /** The appends the host advertises; opens wait for it, and null or a rejection means none. */
@@ -79,11 +82,14 @@ export function startStructuredAgentSessionLiveRead(args: {
   let replacedOpenGeneration = 0
   const asks = createStructuredAgentSessionSubscribeAsks(args)
   let shouldStopCoalescedEvent = (): boolean => true
-  const coalescer = createStructuredAgentSessionEventCoalescer((event) => {
-    if (!shouldStopCoalescedEvent()) {
-      args.applyEvent(event)
-    }
-  }, args.coalesceMs)
+  const coalescer = createStructuredAgentSessionEventCoalescer(
+    (event) => {
+      if (!shouldStopCoalescedEvent()) {
+        args.applyEvent(event)
+      }
+    },
+    { ...args.coalesce, ...(args.coalesceMs !== undefined ? { ms: args.coalesceMs } : {}) }
+  )
   const reconnectScheduler = createReconnectScheduler({
     shouldStop: () => stopped || connected || failedFinally,
     reconnect: () => void open()
