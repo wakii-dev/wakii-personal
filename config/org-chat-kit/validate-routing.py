@@ -120,6 +120,19 @@ def check_bots(agents):
     return errors
 
 
+def normalize_routing_block(text: str) -> list[str]:
+    """So sánh bất-xs-formatting — oxfmt/lint-staged có thể pad bảng."""
+    out = []
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith('|'):
+            cells = [re.sub(r'\s+', ' ', c.strip()) for c in line.strip('|').split('|')]
+            line = '|' + '|'.join(cells) + '|'
+        if line:
+            out.append(line)
+    return out
+
+
 def check_routing_markdown():
     text = ROUTING_FILE.read_text(encoding='utf-8')
     m = re.search(
@@ -129,7 +142,7 @@ def check_routing_markdown():
     if not m:
         return [f'[7] ROUTING.md thiếu block GENERATED ({orgkit.ROUTING_BEGIN[:40]}…)']
     expected = orgkit.routing_markdown()
-    if m.group(1).strip() != expected.strip():
+    if normalize_routing_block(m.group(1)) != normalize_routing_block(expected):
         return ['[7] ROUTING.md lệch frontmatter — regen: validate-routing.py --fix']
     return []
 
