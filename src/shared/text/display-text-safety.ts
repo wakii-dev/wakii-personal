@@ -8,6 +8,10 @@ export function isSafeDisplayText(value: string): boolean {
   return !UNSAFE_DISPLAY_CHARACTER.test(value)
 }
 
+export function isSafeDisplayCharacter(character: string): boolean {
+  return !UNSAFE_DISPLAY_CHARACTER.test(character)
+}
+
 export function stripUnsafeDisplayCharacters(value: string): string {
   return value.replace(UNSAFE_DISPLAY_CHARACTERS, '')
 }

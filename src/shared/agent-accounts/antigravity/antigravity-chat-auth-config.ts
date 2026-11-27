@@ -27,7 +27,12 @@ export const AntigravityChatAuthConfigSchema = z.discriminatedUnion('method', [
 
 export type AntigravityChatAuthConfig = z.infer<typeof AntigravityChatAuthConfigSchema>
 
-export type AntigravityChatAuthSettings = { antigravityChatAuth?: AntigravityChatAuthConfig }
+export type AntigravityChatAuthSettings = {
+  antigravityChatAuth?: AntigravityChatAuthConfig
+  /** No longer read: Google-account chats always use agy's own login. Kept so older clients'
+   *  updates of this host-owned key are still accepted. */
+  antigravityGoogleSignIn?: 'auto' | 'agy' | 'orca'
+}
 
 export class AntigravityChatAuthConfigError extends Error {}
 
