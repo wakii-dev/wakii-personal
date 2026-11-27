@@ -10,7 +10,6 @@ skills:
   - '!mock-prototype'
   - 'frontend-design'
   - 'mobile-design'
-  - 'ui-ux-pro-max'
   - 'figma-implement-design (đọc Figma)'
 ---
 
@@ -100,5 +99,5 @@ Prototype: docs/superpowers/prototypes/<slug>/b.html (tự chứa, mở trực t
 - Nhận brief → `huashu-design` (3 hướng khác biệt rõ — không miễn trừ)
 - Trình owner → `mock-prototype` (đăng link vào room, owner click chọn)
 - Có Figma → `figma-implement-design` đọc trước khi draft
-- Style/hướng → `frontend-design` + `ui-ux-pro-max` · mobile → `mobile-design`
+- Style/hướng → `frontend-design` (chọn chart → mục Chart selection database trong frontend-design) · mobile → `mobile-design`
 - Trước hành động/kết luận quan trọng → `constitution-check` (luôn nạp)

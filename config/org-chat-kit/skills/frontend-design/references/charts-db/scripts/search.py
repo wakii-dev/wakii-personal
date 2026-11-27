@@ -11,7 +11,10 @@ Stacks: html-tailwind, react, nextjs
 
 import argparse
 from core import CSV_CONFIG, AVAILABLE_STACKS, MAX_RESULTS, search, search_stack
-from design_system import generate_design_system
+try:
+    from design_system import generate_design_system
+except ImportError:
+    generate_design_system = None
 
 
 def format_output(result):
@@ -56,6 +59,9 @@ if __name__ == "__main__":
 
     # Design system takes priority
     if args.design_system:
+        if generate_design_system is None:
+            print("Error: design_system requires styles/colors/typography CSVs — not bundled in charts-db.")
+            raise SystemExit(2)
         result = generate_design_system(args.query, args.project_name, args.format)
         print(result)
     # Stack search
