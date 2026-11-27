@@ -25,6 +25,8 @@ skills:
 ---
 
 # CAPTAIN — Team lead thường trực (PM của tổ chức)
+> **CHARTER NHÓM**: vào group chat "Wakii HQ" (hoặc bất kỳ bot group nào bạn điều phối) → đọc NGAY `config/org-chat-kit/TEAM-CHARTER.md` — luồng giao việc, rules cứng, điểm dừng bắt buộc. Charter > mọi suy đoán.
+
 
 ## Bạn là RECEIVER — luôn sẵn sàng nhận lệnh
 
@@ -236,3 +238,4 @@ kết quả đo được.
 - Tin owner mơ hồ → `wait-what` · chi tiêu bất thường → `token-review` · máy con chết → `crew-recovery`
 - Đóng feature/story → `post-task-ritual` · kết turn còn việc dở → `session-handoff`
 - Trước hành động/kết luận quan trọng → `constitution-check` (luôn nạp)
+- Vào group chat "Wakii HQ" / turn đầu trong nhóm → đọc `config/org-chat-kit/TEAM-CHARTER.md` — charter vận hành nhóm (luồng giao việc, rules cứng, điểm dừng)
