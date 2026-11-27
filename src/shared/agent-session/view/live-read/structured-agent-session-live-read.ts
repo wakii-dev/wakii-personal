@@ -34,7 +34,6 @@ export type StructuredAgentSessionLiveSubscribe = (
   onError: (error: unknown) => void,
   onClose: () => void
 ) => Promise<{ unsubscribe: () => void }>
-
 /** Resume from the last applied cursor after stream end/failure with capped exponential backoff. */
 export function startStructuredAgentSessionLiveRead(args: {
   applyRequests?: (action: StructuredAgentSessionAction) => void
@@ -48,7 +47,8 @@ export function startStructuredAgentSessionLiveRead(args: {
   hydrate?: (shouldStop: () => boolean) => Promise<void>
   sessionId: string
   subscribe: StructuredAgentSessionLiveSubscribe
-  /** How long streamed text batches wait to merge; defaults to the coalescer's own window. */
+  /** How streamed text batches merge and hold while hidden; `coalesceMs` alone sets just the window. */
+  coalesce?: Parameters<typeof createStructuredAgentSessionEventCoalescer>[1]
   coalesceMs?: number
   /** The appends the host advertises; opens wait for it, and null or a rejection means none. */
   textAppend?: Promise<AgentSessionTextAppendCapabilities | null>
@@ -79,11 +79,14 @@ export function startStructuredAgentSessionLiveRead(args: {
   let replacedOpenGeneration = 0
   const asks = createStructuredAgentSessionSubscribeAsks(args)
   let shouldStopCoalescedEvent = (): boolean => true
-  const coalescer = createStructuredAgentSessionEventCoalescer((event) => {
-    if (!shouldStopCoalescedEvent()) {
-      args.applyEvent(event)
-    }
-  }, args.coalesceMs)
+  const coalescer = createStructuredAgentSessionEventCoalescer(
+    (event) => {
+      if (!shouldStopCoalescedEvent()) {
+        args.applyEvent(event)
+      }
+    },
+    { ms: args.coalesceMs ?? args.coalesce?.ms, visibility: args.coalesce?.visibility }
+  )
   const reconnectScheduler = createReconnectScheduler({
     shouldStop: () => stopped || connected || failedFinally,
     reconnect: () => void open()
