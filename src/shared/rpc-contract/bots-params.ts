@@ -202,6 +202,8 @@ export const BotDelete = z.object({
   deleteFolder: OptionalBoolean
 })
 
+export { BotSeatAssign, BotSeatList } from './bots-seat-params'
+
 /** The bot's Activity rows, as its host builds them. */
 export const BotActivityRead = z.object({ botId: requiredString('Missing bot id') })
 

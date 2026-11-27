@@ -55,6 +55,17 @@ export const BotGitHubDefaultBot = lazyZodSchema(() =>
 )
 export const BotGitHubUnlink = lazyZodSchema(() => z.object({ userId: GitHubUserId }))
 
+export const BotGitLabConnect = lazyZodSchema(() =>
+  z.object({
+    /** The server's root URL, e.g. https://git2.fptshop.com.vn */
+    baseUrl: z.string().trim().url().max(2000),
+    token: z.string().trim().min(1).max(512)
+  })
+)
+export const BotGitLabServer = lazyZodSchema(() =>
+  z.object({ baseUrl: z.string().trim().url().max(2000) })
+)
+
 const Source = lazyZodSchema(() => z.enum(CONNECTOR_CONNECT_SOURCES))
 /** `switchAccount` is "Not you?", which lets the person pick another account. `addAccess` (GitHub):
  *  the trip adds access, for `workspace` if named; a host that has it answers `addAccess: true`. */
