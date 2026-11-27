@@ -206,3 +206,9 @@ export function freeBotToolName(name: string, taken: ReadonlySet<string>): strin
     }
   }
 }
+
+export function botToolUrlOrigin(value: string): string {
+  const scheme = /^https?:/i.exec(value)?.[0].toLowerCase() ?? ''
+  const hostPort = (botToolUrlAuthority(value)?.hostPort ?? '').toLowerCase()
+  return `${scheme}//${hostPort.replace(scheme === 'https:' ? /:443$/ : /:80$/, '')}`
+}
