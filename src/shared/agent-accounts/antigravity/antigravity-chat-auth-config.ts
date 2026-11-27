@@ -29,6 +29,12 @@ export type AntigravityChatAuthConfig = z.infer<typeof AntigravityChatAuthConfig
 
 export type AntigravityChatAuthSettings = {
   antigravityChatAuth?: AntigravityChatAuthConfig
+  /** Main-side kill switch for Orca's copy of agy. Off, it runs no chat and isn't updated: chats
+   *  run the user's own agy or, where there is none, refuse as agy not found. Absent means on. */
+  antigravityManagedAgyEnabled?: boolean
+  /** No longer read: Orca's Antigravity ACP server is retired. Kept so older clients' updates of
+   *  this host-owned key are still accepted. */
+  antigravityServerAutoUpdateEnabled?: boolean
   /** No longer read: Google-account chats always use agy's own login. Kept so older clients'
    *  updates of this host-owned key are still accepted. */
   antigravityGoogleSignIn?: 'auto' | 'agy' | 'orca'
