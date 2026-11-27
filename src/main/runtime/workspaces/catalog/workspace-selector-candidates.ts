@@ -15,8 +15,6 @@ import { storedNameMatcher } from '../../../../shared/text/typed-name-normalizat
 /** The error a selector naming no workspace throws; callers match it to tell absence from failure. */
 export const WORKSPACE_SELECTOR_NOT_FOUND = 'selector_not_found'
 
-/** The error a selector naming no workspace throws; callers match it to tell absence from failure. */
-export const WORKSPACE_SELECTOR_NOT_FOUND = 'selector_not_found'
 
 /** A selector's match: a repo-backed row, or a folder workspace with its derived host (null when underivable). */
 export type WorkspaceSelectorCandidate =

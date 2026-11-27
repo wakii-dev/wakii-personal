@@ -31,7 +31,7 @@ export const UI_STATE_DISPOSITIONS = {
   acknowledgedAgentsByPaneKey: moveDisposition(38, { note: 'Pane keys are kept.' }),
   activityClearedAtByPaneKey: moveDisposition(38, { note: 'Pane keys are kept.' }),
   manuallyUnreadTurnsByPaneKey: moveDisposition(38, { note: 'Pane keys are kept.' }),
-  trustedOrcaHooks: notApplicableDisposition(
+  trustedWakiiHooks: notApplicableDisposition(
     40,
     'Kept by repoId, which the move keeps; wsl-moved-repo-ui-retention.ts stops the trust prune dropping it.'
   ),
@@ -90,9 +90,6 @@ export const UI_STATE_GLOBAL_FIELDS = [
   'rightSidebarExplorerView',
   'rightSidebarWidth',
   'activityBarPosition',
-  'activityBarOrder',
-  'activityBarBotOrder',
-  'activityBarHidden',
   'markdownTocPanelWidth',
   'combinedDiffFileTreeWidth',
   'groupBy',
@@ -129,7 +126,6 @@ export const UI_STATE_GLOBAL_FIELDS = [
   'workspaceBoardOpacity',
   'workspaceBoardColumnWidth',
   'sidebarBotsHeight',
-  'sidebarProjectsFirst',
   'syncTaskStatusFromWorkspaceBoard',
   'statusBarItems',
   'statusBarVisible',
