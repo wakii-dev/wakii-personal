@@ -21,6 +21,7 @@ export const BOT_ITEM_GROUP_ROWS = 5
 export const BOT_ITEM_GROUP_IDS = [
   'needs_you',
   'working',
+  'waiting',
   'planned',
   'snoozed',
   'stale',
@@ -133,6 +134,7 @@ export function botNeedChat(
     }
     case 'connector':
     case 'access':
+    case 'paired-ask': // its card answers it; no chat's own
       return null
   }
 }
@@ -172,6 +174,7 @@ export function groupBotsItems(
   const groups: BotItemGroups = {
     needs_you: [],
     working: [],
+    waiting: [],
     planned: [],
     snoozed: [],
     stale: [],

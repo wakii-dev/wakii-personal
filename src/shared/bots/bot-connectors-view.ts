@@ -8,7 +8,8 @@ import { GOOGLE_SERVICE_INFO } from '../google/google-scopes'
 import { googleBotConnectState, type GoogleHostConnect } from '../google/google-bot-connect-state'
 
 export type BotConnectorService = {
-  source: ConnectorOfferSource
+  /** The offer sources, plus GitLab and Jira rows this computer signs in to without a cloud trip. */
+  source: ConnectorOfferSource | 'gitlab' | 'jira'
   tool: string
   /** Who what the tool does shows as: the bot's owner, or the bot itself. */
   actsAs: 'owner' | 'bot'
@@ -188,8 +189,14 @@ export function botConnectorServices(
   ]
 }
 
+const SERVICE_SOURCE_NAMES: Record<BotConnectorService['source'], string> = {
+  ...CONNECTOR_OFFER_NAMES,
+  gitlab: 'GitLab',
+  jira: 'Jira'
+}
+
 function serviceLines(service: BotConnectorService, botName: string): string[] {
-  const name = CONNECTOR_OFFER_NAMES[service.source]
+  const name = SERVICE_SOURCE_NAMES[service.source]
   const as = service.actsAs === 'owner' ? 'as your owner' : `as ${botName}`
   const state = service.signedIn
     ? service.actsAs === 'bot'

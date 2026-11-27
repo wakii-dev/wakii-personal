@@ -46,6 +46,8 @@ export const Scroll = ExpectUrlBrowserTarget.extend({
     .optional()
 })
 
+export { Screencast } from './browser-screencast-params'
+
 export const FullScreenshot = BrowserTarget.extend({
   format: z
     .unknown()

@@ -2,6 +2,7 @@
 // mechanism, beside the ones it inherits from its owner's Claude Code or Codex.
 import * as z from 'zod'
 import type { BotToolSignInStatus } from './bot-tool-sign-in'
+import { englishTranslate, type CopyTranslate } from './i18n/english-translate'
 
 export const BOT_TOOL_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/
 const BotToolName = z.string().regex(BOT_TOOL_NAME_PATTERN)
@@ -13,18 +14,26 @@ const Text = z
   .string()
   .max(4096)
   .refine((value) => !value.includes('\0'))
+// React Native's URL reads username, password and origin with regexes over the whole text, so an `@`
+// in a path (https://server.smithery.ai/@owner/mcp) reads as a user there; read the authority instead.
+function botToolUrlAuthority(value: string): { userinfo: string; hostPort: string } | null {
+  const authority = /^https?:\/\/[/\\]*([^/?#\\]*)/i.exec(value)?.[1]
+  if (authority === undefined) {
+    return null
+  }
+  const at = authority.lastIndexOf('@')
+  return { userinfo: at === -1 ? '' : authority.slice(0, at), hostPort: authority.slice(at + 1) }
+}
 export const BotToolUrl = z
   .string()
   .max(2048)
   .refine((value) => {
     try {
-      const url = new URL(value)
-      return (
-        /^https?:\/\//i.test(value) &&
-        ['http:', 'https:'].includes(url.protocol) &&
-        !url.username &&
-        !url.password
-      )
+      new URL(value)
+      // The authority read only matches http(s)://, so it settles the scheme too. An empty user and
+      // password (`https://@host`, `https://:@host`) is no credential.
+      const authority = botToolUrlAuthority(value)
+      return authority !== null && (authority.userinfo === '' || authority.userinfo === ':')
     } catch {
       return false
     }
@@ -85,9 +94,13 @@ export const BotToolInputSchema = z.union([
   })
 ])
 export type BotToolInput = z.infer<typeof BotToolInputSchema>
-export function botToolInputError(input: BotToolInput, platform: NodeJS.Platform): string | null {
+export function botToolInputError(
+  input: BotToolInput,
+  platform: NodeJS.Platform,
+  t: CopyTranslate = englishTranslate
+): string | null {
   if (!BotToolInputSchema.safeParse(input).success) {
-    return 'Enter a valid server name and URL or executable.'
+    return t('bots.tools.input.invalid', 'Enter a valid server name and URL or executable.')
   }
   const remote = 'url' in input
   const rows = remote ? input.headers : input.env
@@ -95,7 +108,7 @@ export function botToolInputError(input: BotToolInput, platform: NodeJS.Platform
     remote || platform === 'win32' ? row.key.toLowerCase() : row.key
   )
   if (new Set(names).size !== rows.length) {
-    return 'Each header or environment name must be unique.'
+    return t('bots.tools.input.namesRepeat', 'Each header or environment name must be unique.')
   }
   if (
     rows.some(
@@ -105,7 +118,10 @@ export function botToolInputError(input: BotToolInput, platform: NodeJS.Platform
         (remote && /[\r\n]/.test(row.value ?? ''))
     )
   ) {
-    return 'Enter a valid name and value for every row, or remove the row.'
+    return t(
+      'bots.tools.input.rowInvalid',
+      'Enter a valid name and value for every row, or remove the row.'
+    )
   }
   return null
 }
