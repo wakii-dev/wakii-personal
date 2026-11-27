@@ -1,4 +1,5 @@
 import * as z from 'zod'
+import { BotGitLabLinkSchema, BotJiraLinkSchema, BotLinkOwner } from './bot-jira-gitlab-links'
 import { BotImportedFromSchema } from './bots/bot-import'
 import { BotSharedFromSchema } from './bots/bot-shared-from'
 import { AGENT_CHAT_PERMISSION_MODES } from './agent-launch/permissions/agent-chat-permission-mode'
@@ -103,20 +104,7 @@ export const BotNameSchema = BotNameText.refine((name) => name.length > 0, 'Miss
 /** A new bot's name; empty names it `UNNAMED_BOT_NAME`, numbered past the host's bots that hold it. */
 export const NewBotNameSchema = BotNameText
 
-export const UNNAMED_BOT_NAME = 'New bot'
-
-/** `requested`, or with none "New bot", else the first free "New bot 2", "New bot 3"… among `bots`. */
-export function newBotName(requested: string, bots: readonly { name: string }[]): string {
-  if (requested.trim()) {
-    return requested.trim()
-  }
-  const used = new Set(bots.map((bot) => bot.name.toLowerCase()))
-  let name = UNNAMED_BOT_NAME
-  for (let n = 2; used.has(name.toLowerCase()); n += 1) {
-    name = `${UNNAMED_BOT_NAME} ${n}`
-  }
-  return name
-}
+export { UNNAMED_BOT_NAME, newBotName } from './bot-name'
 
 /** A person the owner lets ask the bot, by their user id on one connector's service. */
 export const BotMemberSchema = z.object({
@@ -153,9 +141,6 @@ export const BotLinearSchema = z.object({
 export const BotGitHubSchema = z.object({
   removedInstallationIds: z.array(z.string().min(1)).max(100).optional()
 })
-
-/** The account a link was made under; absent on links made before owners were recorded. */
-const BotLinkOwner = { ownerUserId: z.string().min(1).optional() }
 
 /** Workspaces one connector can hold for a bot. */
 export const BOT_MAX_CONNECTOR_WORKSPACES = 8
@@ -214,7 +199,9 @@ export const BotSchema = z.object({
   /** The first of linearWorkspaces, as `slack` is of slackApps. */
   linear: BotLinearLinkSchema.nullable().default(null),
   linearWorkspaces: z.array(BotLinearLinkSchema).max(BOT_MAX_CONNECTOR_WORKSPACES).optional(),
+  jira: BotJiraLinkSchema.nullable().optional(), // absent on bots saved before Jira; older hosts drop it
   github: BotGitHubSchema.extend(BotLinkOwner).nullable().default(null),
+  gitlab: BotGitLabLinkSchema.nullable().optional(), // the server its owner's PAT on its host holds
   /** Whether a new Slack thread the owner starts posts the owner's Orca messages back to it; absent is on.
    *  Threads others start, and the owner's teammates' DMs, start off whatever this says. */
   slackMirror: z.boolean().optional().catch(undefined),
@@ -288,6 +275,7 @@ export type BotGitHub = z.infer<typeof BotGitHubSchema>
 export type Bot = z.infer<typeof BotSchema>
 export type BotSlackLink = z.infer<typeof BotSlackLinkSchema>
 export type BotLinearLink = z.infer<typeof BotLinearLinkSchema>
+export type { BotGitLabLink, BotJiraLink } from './bot-jira-gitlab-links'
 
 /** Every Slack workspace the bot is in, first one first. */
 export function botSlackApps(bot: Pick<Bot, 'slack' | 'slackApps'>): BotSlackLink[] {
