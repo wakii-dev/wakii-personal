@@ -19,7 +19,6 @@ import type {
   AgentSessionCurrentRequestsRead
 } from '../../requests/agent-session-current-requests-wire'
 import type { StructuredAgentSessionAction } from './structured-agent-session-reducer'
-import type { StructuredAgentSessionCoalescing } from './structured-agent-session-coalescer'
 import { createReconnectScheduler } from './structured-agent-session-reconnect'
 import { createStructuredAgentSessionSubscribeAsks } from './structured-agent-session-subscribe-asks'
 import type { StructuredAgentSessionSubscribeCapabilities } from './structured-agent-session-subscribe-asks'
@@ -49,7 +48,7 @@ export function startStructuredAgentSessionLiveRead(args: {
   sessionId: string
   subscribe: StructuredAgentSessionLiveSubscribe
   /** How streamed text batches merge and hold while hidden; `coalesceMs` alone sets just the window. */
-  coalesce?: StructuredAgentSessionCoalescing
+  coalesce?: Parameters<typeof createStructuredAgentSessionEventCoalescer>[1]
   coalesceMs?: number
   /** The appends the host advertises; opens wait for it, and null or a rejection means none. */
   textAppend?: Promise<AgentSessionTextAppendCapabilities | null>
