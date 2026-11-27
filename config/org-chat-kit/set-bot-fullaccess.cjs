@@ -2,14 +2,14 @@
 // Set chat permission = Full access cho một bot (idempotent).
 // Dùng sau khi seed bot — bot sinh ra đã tự làm việc, không chờ duyệt.
 //   node set-bot-fullaccess.cjs <botName>
-const { chromium } = require('/Users/mac/Documents/wakii-organization/node_modules/playwright')
+const { chromium } = require(require('path').resolve(__dirname, '../../node_modules/playwright'))
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 const name = process.argv[2]
 if (!name) { console.error('usage: set-bot-fullaccess.cjs <botName>'); process.exit(2) }
 
 ;(async () => {
   const browser = await chromium.connectOverCDP('http://127.0.0.1:9521')
-  const page = browser.contexts()[0].pages().find(p => p.url().includes('localhost'))
+  const page = browser.contexts()[0].pages().find(p => p.url().includes('localhost') || p.url().startsWith('file://'))
   if (!page) { console.error('FULLACCESS LỖI — app chưa lên'); process.exit(1) }
 
   // chat vừa tạo thường ĐANG MỞ — thử Permissions trực tiếp trước khi navigate

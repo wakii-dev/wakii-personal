@@ -69,8 +69,9 @@ const hubHas = name => {
   } catch { return false }
 }
 ;(async () => {
-  const browser = await chromium.connectOverCDP('http://127.0.0.1:9521')
-  const page = browser.contexts()[0].pages().find(p => p.url().includes('localhost'))
+  const cdpPort = process.env.CDP_PORT || '9521'
+  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${cdpPort}`)
+  const page = browser.contexts()[0].pages().find(p => p.url().includes('localhost') || p.url().startsWith('file://'))
   if (!page) { console.error('App chưa lên (CDP không thấy page)'); process.exit(1) }
   const bots = fs.readFileSync(process.argv[2], 'utf8').trim().split('\n').filter(Boolean).map(l => {
     const i = l.indexOf('\t')

@@ -349,6 +349,9 @@
     "redis-patterns": [
       "6cabb1cd03174a0584ff3538371c780aba90da156db15260691278ed3307d8fe"
     ],
+    "scenario-browser": [
+      "95fb6eda1845bb4bc6d7953de61ab2a35062aceb2d753d1e2da2040defaeef06"
+    ],
     "security-review": [
       "1900121ad36e1ce076a8bb42de03be65f699b0c5b110f4075b0986f126df864e",
       "6142ce4de0118d925877b0687e3334b8dd7680b55a5999b9f8ec9379794d5bfc"

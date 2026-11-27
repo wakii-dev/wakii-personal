@@ -35,6 +35,17 @@ const CLAUDE_SESSION_OWNER_EVENTS: ReadonlySet<string> = new Set([
 ])
 
 /** Session replacement voids prior conversation claims even without SessionEnd. Preserve live shells until fresh inventory/certified death, confirmed in-process teammates, and the lead record the caller overwrites. */
+export function retainClaudeLeadModel(
+  state: HookListenerState,
+  paneKey: string,
+  model: string
+): void {
+  const lead = state.claudeLeadStateByPaneKey.get(paneKey)
+  if (lead && lead.model !== model) {
+    state.claudeLeadStateByPaneKey.set(paneKey, { ...lead, model })
+  }
+}
+
 export function voidClaimsOfReplacedClaudeSession(
   state: HookListenerState,
   eventName: unknown,
