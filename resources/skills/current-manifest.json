@@ -84,16 +84,16 @@
     {
       "name": "delegate",
       "sourcePath": "skills/delegate",
-      "packageDigest": "1cf4f51e286da0412193e0e16da96837882fed07ad389ea02957a34bc7002fa8",
+      "packageDigest": "6ec6fac198406941a139a5190e166294f16004b0b101d08f66d4c98f8a9bee0c",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 3210,
+          "size": 3937,
           "executable": false,
           "classification": "text",
-          "exactSha256": "25e38ce416a1409b145f32e03a39f8fc7c79d3c7c599d0cba0e4b845785c75c3",
-          "textNormalizedSha256": "25e38ce416a1409b145f32e03a39f8fc7c79d3c7c599d0cba0e4b845785c75c3",
-          "identitySha256": "25e38ce416a1409b145f32e03a39f8fc7c79d3c7c599d0cba0e4b845785c75c3"
+          "exactSha256": "715b20d574f401fa3ff0139454933c1cedd8b4d18ab8a2eccb48e39f541b9149",
+          "textNormalizedSha256": "715b20d574f401fa3ff0139454933c1cedd8b4d18ab8a2eccb48e39f541b9149",
+          "identitySha256": "715b20d574f401fa3ff0139454933c1cedd8b4d18ab8a2eccb48e39f541b9149"
         }
       ]
     },

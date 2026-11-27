@@ -9,8 +9,9 @@
 | **Kit nguyên thư** (bots.yaml + 4 skill đa file: huashu-design, ui-ux-pro-max, mobile-design, frontend-design + vendor bughunter 85 + ROUTING + validator + scripts) | `config/org-chat-kit/`                 | `extraResources` trong `config/electron-builder.config.cjs` → app có tại `process.resourcesPath/org-chat-kit`                                        |
 
 `config/org-chat-kit` **không giữ bản copy** agents/skills đơn-file — lúc build,
-`extraResources` gộp `.claude/agents` → `org-chat-kit/agents` và `skills/` →
-`org-chat-kit/skills` cùng lúc copy kit nguyên thư, nên layout runtime không đổi.
+`extraResources` gộp `.claude/agents` → `org-chat-kit/agents` cùng lúc copy kit
+nguyên thư. Skills đơn-file **không** nằm trong kit đóng gói — app phân phối qua
+kênh manifest (`process.resourcesPath` chỉ cần 4 skill đa file + vendor).
 
 Lần chạy đầu (Phase 1 wiring): OrgChatStore đọc `resources/org-chat-kit/bots.yaml`
 seed roster + infuse SOULs cho bot → **mở app là tổ chức sẵn sàng** — captain,

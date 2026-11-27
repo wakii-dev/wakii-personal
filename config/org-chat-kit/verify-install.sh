@@ -16,14 +16,16 @@ echo "== 1. Kit nguyên vẹn =="
 [ -f "$KIT/bots.yaml" ]    && ok "bots.yaml (roster)"            || bad "thiếu bots.yaml"
 [ -f "$KIT/ROUTING.md" ]   && ok "ROUTING.md"                    || bad "thiếu ROUTING.md"
 AG_SRC="$KIT/agents"
-SK_SRC="$KIT/skills"
 [ -d "$AG_SRC" ] || AG_SRC="$REPO_ROOT/.claude/agents"
-[ -d "$REPO_ROOT/skills" ] && SK_SRC="$REPO_ROOT/skills"
 n_ag=$(ls "$AG_SRC" 2>/dev/null | wc -l | tr -d ' ')
-n_sk=$(ls "$SK_SRC" 2>/dev/null | wc -l | tr -d ' ')
 [ "$n_ag" -ge 15 ] && ok "agents ($n_ag @ ${AG_SRC#$REPO_ROOT/})" || bad "agents thiếu ($n_ag)"
-[ "$n_sk" -ge 30 ]  && ok "skills ($n_sk @ ${SK_SRC#$REPO_ROOT/})" || bad "skills thiếu ($n_sk)"
-[ -d "$KIT/skills" ] && { m=$(ls "$KIT/skills" | wc -l | tr -d ' '); [ "$m" -ge 4 ] && ok "kit multi-file skills ($m)" || bad "kit multi-file skills thiếu ($m)"; }
+if [ -d "$REPO_ROOT/skills" ]; then
+  n_sk=$(ls "$REPO_ROOT/skills" | wc -l | tr -d ' ')
+  [ "$n_sk" -ge 30 ] && ok "skills ($n_sk @ skills)" || bad "skills thiếu ($n_sk)"
+else
+  n_sk=$(ls "$KIT/skills" 2>/dev/null | wc -l | tr -d ' ')
+  [ "$n_sk" -ge 4 ] && ok "kit multi-file skills ($n_sk)" || bad "kit multi-file skills thiếu ($n_sk)"
+fi
 [ -d "$KIT/vendor/claude-bughunter/skills" ] && ok "vendor bughunter" || warn "vendor bughunter thiếu (chỉ cần cho @bug-hunter)"
 
 echo "== 2. Routing khớp =="

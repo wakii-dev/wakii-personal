@@ -59,6 +59,22 @@ def frontmatter(path: Path) -> dict:
     return out
 
 
+def manifest_skill_names() -> set[str]:
+    """Tên skill trong bundle manifest — tồn tại khi kit chạy packaged."""
+    import json
+    for candidate in (
+        KIT.parent / 'skills' / 'current-manifest.json',
+        REPO_ROOT / 'resources' / 'skills' / 'current-manifest.json',
+    ):
+        if candidate.is_file():
+            try:
+                data = json.loads(candidate.read_text(encoding='utf-8'))
+                return {s['name'] for s in data.get('skills', [])}
+            except (OSError, ValueError, KeyError, TypeError):
+                return set()
+    return set()
+
+
 def main() -> int:
     errors: list[str] = []
 
@@ -78,6 +94,8 @@ def main() -> int:
             skills[p.parent.name] = agents
             if not agents:
                 errors.append(f'[1] Skill không ai dùng (dư thừa): {p.parent.name}')
+
+    bundle_skills = manifest_skill_names() - set(skills)
 
     agents = {}
     for p in sorted(AGENTS_DIR.glob('*.md')):
@@ -100,10 +118,10 @@ def main() -> int:
                 exists = base == 'claude-bughunter' or base in vendor_skills
             else:
                 base = ref
-                exists = base in skills
+                exists = base in skills or base in bundle_skills
             if not exists:
                 errors.append(f'[3] Reference treo: {agent} → "{ref}" (không tồn tại)')
-            elif not ref.startswith('vendor/'):
+            elif not ref.startswith('vendor/') and base in skills:
                 owners = skills.get(base, [])
                 normalized = {o.lower() for o in owners}
                 if (
@@ -115,7 +133,10 @@ def main() -> int:
                     f'[4] Lệch hai chiều: {agent} khai "{base}" nhưng {base}.agents = {owners}'
                 )
 
-    print(f'Agents: {len(agents)} · Skills: {len(skills)} · Vendor skills: {len(vendor_skills)}')
+    print(
+        f'Agents: {len(agents)} · Skills: {len(skills)} · '
+        f'Bundle manifest: {len(bundle_skills)} · Vendor skills: {len(vendor_skills)}'
+    )
     if errors:
         print(f'FAIL — {len(errors)} lỗi:')
         for e in errors:
