@@ -1,0 +1,30 @@
+{
+  "id": "FEAT-001",
+  "type": "feat",
+  "description": "Pure compiler (no I/O): tokenizer, parser and lowering for the Playwright-style subset into a JSON step IR, with unit tests. Independent of FEAT-002 until the IR types are fixed; FEAT-002 depends on this.",
+  "status": "blocked",
+  "steps": [
+    "Baseline: run `pnpm tc:cli` and confirm green before changes (if shell is sandbox-blocked, record in blocked_reason and continue writing code).",
+    "Create src/cli/scenario/scenario-tokenizer.ts: tokens for identifiers, single/double/backtick(no ${}) strings with escapes, numbers, regex literals (/.../flags, only where an expression may start), punctuation ( ) { } [ ] , . ; : => ! ?., comments (// and /* */), tracking line/column. Unterminated string/regex -> ScenarioCompileError with line:column.",
+    "Create src/cli/scenario/scenario-parser.ts: recursive descent to a small AST: file = optional `import ... from '...'` lines (ignored) + one or more `test(name, async ({ page }) => { ... })` (also `test.describe(name, () => {...})` containing tests, and `test.beforeEach` unsupported -> error). Statements are `await <expr>;` or `const x = page.locator(...)` (locator aliases, resolved at compile time). Expressions: string/number/boolean/regex/object/array literals, identifiers, member chains and calls, `expect(<expr>)` with `.not` and matcher call.",
+    "Create src/cli/scenario/scenario-compiler.ts exporting `compileScenarioSource(source: string): CompiledScenarioFile` and types `ScenarioStep` (discriminated union: goto{url}, reload, goBack, goForward, action{locator, kind: click|dblclick|fill|type|hover|focus|check|uncheck|clear|select|press, value?}, wait{timeoutMs}|waitFor{locator,state}|waitForURL{url|regex}, expect{target: page|locator, matcher, expected, negated, timeoutMs}, screenshot{name}, eval{expression}), each step carrying {line}. `ScenarioLocator` = {kind:'css', selector} | {kind:'semantic', by: text|label|placeholder|alt|title|testid|role, value, exact?}. Supported page API: goto, reload, goBack, goForward, click/fill/dblclick/check/uncheck/hover/focus/type/press/selectOption on page with a css selector, locator(), getByText/getByLabel/getByPlaceholder/getByAltText/getByTitle/getByTestId/getByRole(role) (no name option), waitForTimeout, waitForSelector, waitForURL, screenshot({path}), evaluate(string-or-arrow-source). Supported expect: page toHaveURL(string|regex), toHaveTitle(string|regex); locator toBeVisible, toBeHidden, toBeEnabled, toBeChecked, toHaveText, toContainText, toHaveValue, toHaveCount; `.not`. Reject unsupported members with `ScenarioCompileError` including line:column and the member name. Validate semantic locators only allow the actions the find RPC supports.",
+    "Add src/cli/scenario/scenario-compiler.test.ts (vitest) covering: a full happy-path script compiles to the exact expected step list (hardcoded), `.not` and regex matchers, locator alias via const, rejection with exact line:column for an unsupported API (`page.route`), rejection of getByRole with name, rejection of an unterminated string, and that nothing in the source is evaluated (a script containing `process.exit(1)` outside the supported grammar is a compile error).",
+    "Run `pnpm test src/cli/scenario --maxWorkers=2`, `pnpm tc:cli`, `pnpm exec oxlint src/cli/scenario`, `pnpm exec oxfmt --write src/cli/scenario`."
+  ],
+  "acceptance_criteria": [
+    "compileScenarioSource returns the expected hardcoded step list for the happy-path fixture in the test",
+    "Unsupported syntax and APIs throw ScenarioCompileError with correct line and column",
+    "`pnpm test src/cli/scenario --maxWorkers=2` passes and `pnpm tc:cli` reports no errors",
+    "No file under src/cli/scenario is named helpers/utils/common; no use of eval, new Function or the vm module"
+  ],
+  "verification": [
+    "pnpm test src/cli/scenario --maxWorkers=2",
+    "pnpm tc:cli",
+    "pnpm exec oxlint src/cli/scenario"
+  ],
+  "blocked_reason": {
+    "retryable": true,
+    "detail": "Code and tests written but nothing executed: every execute_pwsh call fails with '[ERROR kiro_sandbox] grant_r C:\\Users\\hoivk\\.agents\\skills\\orca-cli\\references\\browser.md failed: The system cannot find the path specified. (0x80070003)'. Need to run: pnpm test src/cli/scenario --maxWorkers=2, pnpm tc:cli, pnpm exec oxlint src/cli/scenario, pnpm exec oxfmt --write src/cli/scenario."
+  },
+  "findings": "Files: src/cli/scenario/scenario-tokenizer.ts (ScenarioCompileError, tokenizeScenario), scenario-parser.ts (parseScenarioSource -> ScenarioTestNode[], arrow bodies kept only as source text), scenario-compiler.ts (compileScenarioSource, types ScenarioStep/ScenarioLocator/ScenarioPattern/CompiledScenarioFile), scenario-compiler.test.ts. Not run: possible tsc/oxlint/oxfmt nits (formatting of long lines, ternary in compileExpect). Test column expectations were hand-computed. IR notes for FEAT-002: expect.expected is string | {regex,flags} | number | null; eval.expression for arrows is '(<src>)()'; no auto-wait steps are emitted, the runner must add them; describe names are joined as 'outer > inner'; test.beforeEach etc. throw 'Unsupported test API'."
+}

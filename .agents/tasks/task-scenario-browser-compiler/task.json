@@ -1,0 +1,24 @@
+{
+  "task_id": "task-scenario-browser-compiler",
+  "task_description": "Add a Playwright-like scenario compiler for the Orca embedded browser: `orca scenario compile <file>` parses a Playwright-style test script (subset) into a validated JSON step list, and `orca scenario run <file>` compiles then executes the steps against the embedded browser via the existing browser.* RPC methods. Work directly in C:\\Users\\hoivk\\Documents\\wakii (branch wakii-dev).",
+  "status": "blocked",
+  "feature_order": ["FEAT-001", "FEAT-002"],
+  "blocked_reason": {
+    "retryable": true,
+    "detail": "Code for both features is written but nothing has been executed. Every shell command in orchestrator and coder sessions fails with: grant_r C:\\Users\\hoivk\\.agents\\skills\\orca-cli\\references\\browser.md failed: The system cannot find the path specified (0x80070003). Build, tests, lint, format and the semantic review loop were not run."
+  },
+  "verification": {
+    "build": "fail",
+    "tests": "fail",
+    "test_quality": "fail",
+    "summary": "Not run: shell sandbox blocked. Run pnpm tc:cli, pnpm exec oxfmt --write and oxlint on src/cli/scenario and src/cli/specs/scenario.ts, pnpm test src/cli/scenario src/cli/discovery --maxWorkers=2, then pnpm check:changed."
+  },
+  "design_decisions": [
+    "Syntax: a Playwright-style subset. `test('name', async ({ page }) => { await page.goto(url); await page.getByLabel('Email').fill('x'); await expect(page.locator('h1')).toHaveText('Hi') })`. Scripts stay copy-pasteable to real Playwright for the supported subset.",
+    "The script is NOT executed as JS. A hand-written tokenizer + recursive-descent parser reads only the supported subset and a compiler lowers it to a JSON step IR with line/column errors.",
+    "Execution reuses client.call('browser.*') RPC, so remote runtimes, --worktree and --page targeting work unchanged. No new RPC or main-process code.",
+    "Locator mapping: page.locator(css) -> element=css (agent-browser accepts CSS). getBy* -> browser.find with actions click,fill,type,hover,focus,check,uncheck,text only; getByRole with name is a compile error.",
+    "Auto-wait before CSS actions (browser.wait) and polling expect() every 250ms, default 5000ms.",
+    "New handler group `scenario` with keys `scenario compile` and `scenario run`."
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "id": "FEAT-002",
+  "type": "feat",
+  "description": "Runner and CLI wiring: `orca scenario compile <file>` prints the compiled steps; `orca scenario run <file>` executes them on the embedded browser through client.call('browser.*'). Depends on FEAT-001.",
+  "status": "blocked",
+  "steps": [
+    "Create src/cli/scenario/scenario-runner.ts: `runScenarioSteps(steps, {call, target, onStep})` where `call(method, params, opts)` is injected (so it is testable and decoupled from RuntimeClient). Map each step to RPC: goto->browser.goto (timeoutMs 60000), reload/back/forward, action on css locator -> browser.wait {selector} then browser.click|dblclick|fill|type|hover|focus|check(checked true/false)|clear|select|keypress with element=selector, semantic locator -> browser.find {locator,value,action,text}, waitFor -> browser.wait {selector,state}, waitForURL -> browser.wait {url} (regex: poll browser.get what=url), waitForTimeout -> browser.wait {timeout}, screenshot -> browser.screenshot then save like saveBrowserScreenshot in src/cli/browser/browser-format.ts, eval -> browser.eval. expect: poll every 250ms until timeoutMs (default 5000): browser.get what=url|title|text|value|count with selector, browser.is what=visible|enabled|checked; semantic locator text assertions via browser.find action=text. Verify against src/main/browser/agent-browser what `element` accepts (CSS vs ref) and what browser.get returns, and adjust param usage accordingly; record the finding in this feature's `findings`.",
+    "Create src/cli/scenario/scenario-handlers.ts exporting SCENARIO_HANDLERS: Record<string, CommandHandler> with 'scenario compile' and 'scenario run'. Read the file with node:fs/promises from a positional path resolved against ctx.cwd via node:path (see resolveRepoPathArgument in src/cli/projects/repo-path-arguments.ts). Use getBrowserCommandTarget(flags, cwd, client) for --worktree/--page. Print per-step progress `ok  <n> <description> (line N)`; on failure throw RuntimeClientError with step, line and message so exit code is non-zero. `--json` prints {steps} for compile and {passed,results[]} for run. Remote runtimes: reading a local file is fine because the script text, not the path, is compiled in the CLI.",
+    "Create src/cli/specs/scenario.ts with CommandSpecs for ['scenario','compile'] and ['scenario','run'] (positionalArgs ['file'], allowedFlags [...GLOBAL_FLAGS,'worktree','timeout'], examples, notes listing the supported subset and `browserPageTarget: true` plus 'expect-url' only if consistent with withBrowserPageTarget usage). Register in src/cli/specs/index.ts.",
+    "Register handler group {name:'scenario', keys:['scenario compile','scenario run'], load: dynamic import('../scenario/scenario-handlers.js')} in src/cli/dispatch/handler-group-manifest.ts.",
+    "Find every other place that enumerates CLI commands (grep for 'storage session clear', 'browser-storage', 'fullScreenshot' across src, docs, skills, tests) and add the new commands where drift tests or docs require it. If a manifest/drift test fails, fix the registration, not the test.",
+    "Add a runner test src/cli/scenario/scenario-runner.test.ts with an injected fake `call`: asserts the exact RPC sequence for a compiled scenario, that a failing expect polls then fails with line number, and that a step failure stops later steps.",
+    "Add short docs: docs/scenario-browser.md (syntax subset, supported APIs, limitations: no getByRole name, no network mocking, no multi-page) and mention it where other CLI browser docs live if such a place exists.",
+    "Run pnpm test src/cli --maxWorkers=2 for scenario files, pnpm tc:cli, oxlint/oxfmt on touched files, then `pnpm check:changed` once."
+  ],
+  "acceptance_criteria": [
+    "`orca scenario compile <file> --json` prints the compiled steps for a valid file and exits non-zero with line:column for an invalid one",
+    "`orca scenario run <file>` issues the expected browser.* RPC calls in order (verified by the runner test) and stops at the first failing step with a non-zero exit",
+    "Duplicate-key check in handler-group-manifest does not throw; `orca --help`/discovery lists the scenario commands (spec registered)",
+    "`pnpm check:changed` passes"
+  ],
+  "verification": [
+    "pnpm test src/cli/scenario --maxWorkers=2",
+    "pnpm tc:cli",
+    "pnpm check:changed"
+  ],
+  "blocked_reason": {
+    "retryable": true,
+    "detail": "Every shell command fails with: [ERROR kiro_sandbox] grant_r C:\\Users\\hoivk\\.agents\\skills\\orca-cli\\references\\browser.md failed (0x80070003). Nothing was executed: no typecheck, lint, format, test or check:changed. Code written by hand."
+  },
+  "findings": "VERIFIED element param: browser.click/fill/etc pass `element` straight to agent-browser (execAgentBrowser(['click', element]...)), so CSS selectors work. Only strings matching /^(@|ref=)?e\\d+$/ (agent-browser-bridge-state.ts isSnapshotRef) are checked as snapshot refs, and only when no --page is given (agent-browser-bridge-queue.ts assertRefsFromPage). A CSS selector like 'e1' would be misread as a ref. browser.get/is/wait/find take `selector` and pass it to agent-browser the same way. browser.get/is result shapes are not typed (client.call<unknown>); `get url` returns {url} (AgentBrowserCurrentUrl), the others are assumed {text|value|count|title} / {visible|enabled|checked}; the runner's readScalar accepts a bare scalar, a keyed object, or the first scalar field. Needs a real-browser check. browser.wait ignores timeout<=0. Files: src/cli/scenario/scenario-runner.ts, scenario-handlers.ts, scenario-runner.test.ts; src/cli/specs/scenario.ts (+ index.ts); handler-group-manifest.ts; root-help-text-secondary.ts (2 help lines, may affect a help snapshot test if one exists); docs/scenario-browser.md. Deviations: spec has no 'timeout' flag (unused); compile --json prints {tests:[{name,steps}]} and run --json prints {passed,tests[]} rather than {steps}/{results}; no expect-url flag. Positional <file> is read from flag 'file'. Not done: mention in other CLI browser docs, skill reference files, src/shared/browser/automation/orca-browser-cli-commands.ts (looked unrelated to registration). Not verified: FEAT-001 test column expectations. Run: pnpm tc:cli, pnpm exec oxfmt --write on src/cli/scenario/*.ts src/cli/specs/scenario.ts, oxlint, pnpm test src/cli/scenario src/cli/discovery src/cli/arguments --maxWorkers=2, pnpm check:changed."
+}

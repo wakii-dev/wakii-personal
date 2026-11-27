@@ -1,0 +1,15 @@
+{
+  "id": "scenario-skill",
+  "title": "Skill to convert Playwright scripts into Orca scenario scripts",
+  "status": "blocked",
+  "blocked_reason": {
+    "retryable": true,
+    "detail": "Shell is blocked by sandbox error 'grant_r C:\\Users\\hoivk\\.agents\\skills\\orca-cli\\references\\browser.md failed', so pnpm generate:skill-bundle-manifest and pnpm check:changed were not run. Also src/cli/scenario/*.ts and src/cli/specs/scenario.ts do not exist in the workspace, so the skill is based only on docs/scenario-browser.md and the converting table (rewrites such as getByRole name -> CSS :has-text) is unverified against the compiler."
+  },
+  "files": ["skills/scenario-browser/SKILL.md"],
+  "todo": [
+    "Run pnpm generate:skill-bundle-manifest (updates resources/skills/current-manifest.json and generated bundle files)",
+    "Compile real samples with orca scenario compile to verify the rewrite table, notably :has-text and text= selectors",
+    "pnpm check:changed"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "project_type": "Electron app (Wakii fork of Orca), pnpm monorepo-style single package, TypeScript. CLI in src/cli, main in src/main, shared in src/shared.",
+  "language": "TypeScript (ESM, imports of local CLI modules use .js suffix only in dynamic import() inside handler groups)",
+  "build_system": "pnpm; CLI built to ./out/cli/index.js",
+  "test_framework": "vitest (pnpm test <file> --maxWorkers=2)",
+  "build_command": "pnpm tc:cli",
+  "test_command": "pnpm test src/cli/scenario --maxWorkers=2",
+  "verification_instructions": "Per AGENTS.md: iterate with pnpm test <file> --maxWorkers=2, pnpm tc:cli (and tc:node if shared files touched), pnpm exec oxlint <files>, pnpm exec oxfmt --write <files>. Final gate: pnpm check:changed once (foreground, timeout 900). Never --no-verify.",
+  "snapshot_or_generated_files": "None known. Search repo for other lists of CLI commands (e.g. grep 'storage session clear' and 'browser-storage') for drift tests/docs/skill reference files that enumerate commands and update them.",
+  "setup_instructions": "pnpm install if node_modules missing.",
+  "environment_constraints": "Windows + PowerShell. The orchestrator shell was blocked by a sandbox error 'grant_r C:\\Users\\hoivk\\.agents\\skills\\orca-cli\\references\\browser.md failed'. If the same happens, set blocked_reason with that text and still write the code. Do not launch Electron without ORCA_BACKGROUND_LAUNCH=1.",
+  "contribution_requirements": "AGENTS.md: no helpers/utils/common file names; minimal comments (1 line, why); reuse before reimplementing; cross-platform paths (use node:path, no hardcoded separators); tests only for high-risk logic (parser/compiler qualifies), real code, hardcoded expectations; conventional commits, no Co-Authored-By trailers; do not commit unless asked.",
+  "key_patterns": "CLI command = CommandSpec in src/cli/specs/*.ts (registered in src/cli/specs/index.ts) + handler group {name, keys, load} in src/cli/dispatch/handler-group-manifest.ts (duplicate keys throw at import). Handlers have ctx {flags, client, cwd, json}; call the runtime via client.call<T>(method, params, {timeoutMs}). Browser handlers get target via getBrowserCommandTarget(flags, cwd, client) from src/cli/browser/browser-command-target.ts and spread it into params. Output via printResult(result, json, formatter) from src/cli/output/command-result-output.ts. Flag helpers in src/cli/arguments/flags.ts (getRequiredStringFlag, getOptionalStringFlag, getOptionalPositiveIntegerFlag). Browser RPC methods used by the runner: browser.goto, browser.click, browser.dblclick, browser.fill, browser.type, browser.select, browser.check (element, checked), browser.hover, browser.focus, browser.clear, browser.keypress (key), browser.scroll (direction, amount), browser.wait (selector,timeout,text,url,load,fn,state), browser.get (what: text|html|value|url|title|count|box, selector), browser.is (what: visible|enabled|checked, selector), browser.find (locator,value,action,text), browser.eval (expression), browser.screenshot, browser.reload, browser.back, browser.forward. Param schemas live in src/shared/rpc-contract/browser/browser-params.ts. The embedded browser delegates to agent-browser (src/main/browser/agent-browser/commands/agent-browser-bridge-mouse-commands.ts find()); find locators: role,text,label,placeholder,alt,title,testid; find actions: click,fill,type,hover,focus,check,uncheck,text. The `element` param of click/fill/etc takes a snapshot ref (@eN) and, per agent-browser, a CSS selector (VERIFY in src/main/browser/agent-browser before relying on it).",
+  "relevant_files": [
+    "src/cli/browser/browser-interact.ts",
+    "src/cli/browser/browser-nav.ts",
+    "src/cli/browser/browser-command-target.ts",
+    "src/cli/browser/browser-handler-groups.ts",
+    "src/cli/dispatch/handler-group-manifest.ts",
+    "src/cli/dispatch/dispatch.ts",
+    "src/cli/specs/browser-basic.ts",
+    "src/cli/specs/browser-page-target.ts",
+    "src/cli/specs/index.ts",
+    "src/cli/discovery/command-spec.ts",
+    "src/shared/browser/automation/orca-browser-cli-commands.ts",
+    "src/shared/rpc-contract/browser/browser-params.ts"
+  ],
+  "directory_structure": "src/cli/{browser,specs,dispatch,arguments,output,runtime,discovery}; src/main/browser/agent-browser (embedded browser bridge); src/shared/rpc-contract/browser (RPC params)."
+}

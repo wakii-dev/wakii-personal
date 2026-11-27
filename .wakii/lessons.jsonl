@@ -1,0 +1,2 @@
+(generated-from: 7c5997ce8fbcf1e4addef1aeb32c1b9007a869c7, at: 2026-09-22T07:23:22.210981Z)
+{"v": 1, "ts": "2026-09-22T07:23:22.149760Z", "date": "2026-09-22", "session_id": null, "source": "session", "ref": null, "tags": ["gh84", "sf1", "panel", "csp"], "text": "Panel plugin Orca chạy trong srcdoc shell với CSP script-src unsafe-inline (plugin-panel-shell.ts) — script src external (kể cả file vendored cạnh panel) luôn bị chặn; libs vendored phải INLINE vào panel.html, vendor/ giữ vai trò source-of-truth + node smoke. Ghi ref + sha256 đầu mỗi inline block."}
