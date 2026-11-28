@@ -19,6 +19,7 @@ import {
   hostSnapshotAffirmsWorktreeContents
 } from '../hydration/host-session-snapshot-authority'
 import type { prepareWebSessionTabsSnapshotBase } from './apply-preparation-base'
+import { prepareAgentTabSnapshot } from './agent-tab-snapshot'
 import type { OpenFile } from '../../../store/slices/editor/types/open-file'
 import {
   advanceWebSessionOpenFilesIndex,
@@ -60,6 +61,20 @@ export function prepareWebSessionTabsSnapshotBrowser(
     }
   }
   const snapshotExecutionHostId = executionHostIdForSessionTabsOwner(environmentId)
+  const {
+    mayAdoptInitialHostGroups,
+    directlyOpened,
+    directlyOpenedWithIncomingGroup,
+    framePublishesDirectChat
+  } = prepareAgentTabSnapshot({
+    state,
+    snapshot,
+    environmentId,
+    executionHostId: snapshotExecutionHostId,
+    currentTabs: currentUnifiedTabs,
+    hostGroupIdByTabId,
+    requestReceivedFrame: base.options?.requestReceivedFrame
+  })
   const agentSessionsAffirmed = hostSnapshotAffirmsAgentSessions(snapshot)
   const existingTabIndex = buildWebSessionExistingTabIndex({ unifiedTabs: currentUnifiedTabs })
   const reconcilesBrowserTabs =
@@ -237,6 +252,10 @@ export function prepareWebSessionTabsSnapshotBrowser(
   return {
     ...base,
     targetGroupId,
+    mayAdoptInitialHostGroups,
+    directlyOpened,
+    directlyOpenedWithIncomingGroup,
+    framePublishesDirectChat,
     hostGroupIdByTabId,
     currentUnifiedTabs,
     existingTabIndex,

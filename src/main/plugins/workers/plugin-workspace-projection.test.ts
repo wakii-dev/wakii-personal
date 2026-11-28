@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { projectPluginWorkspaceContext } from './plugin-workspace-projection'
+import { projectPluginWorkspaceContext } from './host-api/plugin-workspace-projection'
 import { pluginWorkspaceContextSchema } from '../../../shared/plugins/workers/plugin-host-api'
 
 describe('projectPluginWorkspaceContext', () => {
   it('projects the worktree path so plugins can follow the focused workspace', () => {
     const context = projectPluginWorkspaceContext(
-      { worktreeId: 'repo::/w/main', path: '/home/user/orca/workspaces/main/repo', branch: 'feat/x', displayName: 'Main' },
+      {
+        worktreeId: 'repo::/w/main',
+        path: '/home/user/orca/workspaces/main/repo',
+        branch: 'feat/x',
+        displayName: 'Main'
+      },
       [{ id: 't1' }]
     )
     expect(context).toMatchObject({

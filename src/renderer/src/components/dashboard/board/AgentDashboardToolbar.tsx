@@ -66,8 +66,8 @@ export function AgentDashboardToolbar({
     [cards, filterOptions?.projects]
   )
   const statuses = useMemo(
-    () => workspaceStatusOptions(cards, filterOptions?.workspaceStatuses, t),
-    [cards, filterOptions?.workspaceStatuses, t]
+    () => workspaceStatusOptions(cards, filterOptions?.workspaceStatuses),
+    [cards, filterOptions?.workspaceStatuses]
   )
   const reviewCounts = useMemo(() => reviewCountsByState(cards), [cards])
   const activeCount = activeDashboardFilterCount(filters)

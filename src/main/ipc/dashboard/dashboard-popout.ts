@@ -1,3 +1,4 @@
+import { createStoreNativeSettingsProjection } from '../../core-desktop/native-settings-projection'
 import { app, ipcMain } from 'electron'
 import type { Store } from '../../persistence/loading-store/store'
 import type { KeybindingService } from '../../keybindings/keybinding-service'
@@ -55,7 +56,7 @@ export function registerDashboardPopoutHandlers(
     if (!isTrustedUIRenderer(event.sender) || !isDashboardEnabled(store)) {
       return
     }
-    createOrFocusDashboardPopout(store, {
+    createOrFocusDashboardPopout(createStoreNativeSettingsProjection(store), {
       getKeybindings: () => keybindings?.getOverrides()
     })
   })

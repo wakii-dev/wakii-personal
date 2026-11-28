@@ -176,7 +176,7 @@ describe('a committed head and its carried send, across a crash before their fir
     h.fake.holdBefore.delete(CONNECTOR_PATHS.acks)
     let running: ConnectorPollClient | null = null
     const events = new ConnectorTurnEvents(h.userDataPath, 'ada', undefined, {
-      journal: () => journal,
+      journal: () => cutJournal(journal),
       onOwed: () => {},
       post: async (body) =>
         running?.reply(body) ?? { ok: false, status: 0, error: null, retryAfterMs: null },
@@ -238,7 +238,7 @@ describe('a committed head and its carried send, across a crash before their fir
       observeJournalPublications: () => () => {}
     }
     const recovery = new ConnectorReplyRecovery({
-      journal: () => journal,
+      journal: () => cutJournal(journal),
       chat: () => chat,
       hasSession: () => true,
       isBot: () => false,
@@ -261,3 +261,19 @@ describe('a committed head and its carried send, across a crash before their fir
     db.close()
   })
 })
+
+/** A cut-journal view of the plain journal: recovery's restart writes against it, but these
+ *  scenarios never reach a cut — every write is a no-op that reports success. */
+function cutJournal(journal: ConnectorReplyJournal): ConnectorReplyJournal & {
+  cut: () => Promise<boolean>
+  recut: () => Promise<boolean>
+  releaseClaim: () => Promise<boolean>
+  holdForRetry: () => Promise<boolean>
+} {
+  return Object.assign(journal, {
+    cut: async () => true,
+    recut: async () => true,
+    releaseClaim: async () => true,
+    holdForRetry: async () => true
+  })
+}

@@ -79,11 +79,14 @@ export function startStructuredAgentSessionLiveRead(args: {
   let replacedOpenGeneration = 0
   const asks = createStructuredAgentSessionSubscribeAsks(args)
   let shouldStopCoalescedEvent = (): boolean => true
-  const coalescer = createStructuredAgentSessionEventCoalescer((event) => {
-    if (!shouldStopCoalescedEvent()) {
-      args.applyEvent(event)
-    }
-  }, args.coalesceMs)
+  const coalescer = createStructuredAgentSessionEventCoalescer(
+    (event) => {
+      if (!shouldStopCoalescedEvent()) {
+        args.applyEvent(event)
+      }
+    },
+    { ms: args.coalesceMs }
+  )
   const reconnectScheduler = createReconnectScheduler({
     shouldStop: () => stopped || connected || failedFinally,
     reconnect: () => void open()

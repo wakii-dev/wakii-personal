@@ -33,6 +33,8 @@ const FileSchema = z.object({ runs: z.record(z.string(), GoogleSetupRunSchema).d
 
 export type GoogleSetupChange =
   | { action: 'start'; mode?: GoogleSetupRunMode; browserPageId?: string }
+  /** Org fork: the owner finished these steps outside the guided setup; mark them set. */
+  | { action: 'finished-outside'; steps: GoogleSetupStep[] }
   | {
       action: 'step'
       step: GoogleSetupStep

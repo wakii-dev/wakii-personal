@@ -19,10 +19,18 @@ function list(
   const working: BotItem[] = [open('a'), open('b')]
   return {
     read: null,
-    chatRead: { read: null, failed: false, retry: () => {} },
+    chatRead: { read: null, failed: false, retry: () => {}, readMore: async () => null },
     items: [],
     shown: [],
-    groups: { needs_you: [], working, planned: [], snoozed: [], stale: [], closed: closedRows },
+    groups: {
+      needs_you: [],
+      working,
+      waiting: [],
+      planned: [],
+      snoozed: [],
+      stale: [],
+      closed: closedRows
+    },
     staleDays: null,
     closedTotal: 3,
     loadMoreClosed,

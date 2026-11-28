@@ -3,7 +3,6 @@ import type {
   OrchestrationFleetWorker
 } from '../../../../../../shared/orchestration/fleet/orchestration-fleet-projection'
 import {
-  ORCHESTRATION_SESSION_WORKER_SUMMARY_MAX,
   ORCHESTRATION_SESSION_WORKERS_LIMIT,
   ORCHESTRATION_SESSION_WORKERS_METHOD,
   type OrchestrationSessionWorker,
@@ -11,6 +10,7 @@ import {
   type OrchestrationSessionWorkerState,
   type OrchestrationSessionWorkersResult
 } from '../../../../../../shared/orchestration-session-workers'
+import { workerResultSummary } from './worker-result-summary'
 import { buildOrchestrationTaskDisplayMetadata } from '../../../../../../shared/orchestration/orchestration-task-display'
 import { SessionWorkersParams } from '../../../../../../shared/rpc-contract/orchestration/orchestration-worker-release-schemas-params'
 import { chatAssigneeSessionId } from '../../../../orchestration/workers/lifecycle/chat-assignee'
@@ -37,6 +37,11 @@ import { structuredWorkerSession } from '../../../../orchestration/terminal-auth
 import { structuredAgentSessionStatusPaneKey } from '../../../../../../shared/agent-session/view/structured-agent-session-tab'
 import { latestLiveAgentStatusRowsByPaneKey } from '../../../../../../shared/agent-status/live-agent-status-rows'
 import type { AgentStatusIpcPayload } from '../../../../../../shared/agent-status/contracts/agent-status-ipc-payload'
+import {
+  projectTerminalPresence,
+  type TerminalPresenceCandidate,
+  type TerminalPresenceReads
+} from './session-worker-terminal-presence'
 
 export const ORCHESTRATION_SESSION_WORKERS_METHODS = [
   defineOrchestrationMethod({
@@ -58,14 +63,19 @@ export type SessionWorkersRuntime = Pick<
   | 'ensureStructuredAgentSessionHost'
   | 'getAgentStatusSnapshotFn'
 > &
-  FederatedFleetRuntime
+  FederatedFleetRuntime &
+  Partial<TerminalPresenceReads>
+
+/** For surfaces that only show workers: an open terminal worker whose terminal its host can't find at all reads as
+ *  `stopped`, as one that exited without reporting does. Its Dispatch stays open, so a coordinator's read leaves this off. */
+export type DispatchWorkersReadOptions = { lostTerminalsEnded?: boolean }
 
 /** The workers a chat started, newest first, as its execution host sees them; with `connectorOnly`,
  *  only those a turn its connector conversation woke started. */
 export async function readSessionWorkers(
   runtime: SessionWorkersRuntime,
   session: string,
-  options: { connectorOnly?: boolean } = {}
+  options: { connectorOnly?: boolean } & DispatchWorkersReadOptions = {}
 ): Promise<OrchestrationSessionWorker[]> {
   const db = runtime.getOrchestrationDb()
   const ids = db.listDispatchIdsCreatedBySession(session, ORCHESTRATION_SESSION_WORKERS_LIMIT)
@@ -73,14 +83,16 @@ export async function readSessionWorkers(
     runtime,
     options.connectorOnly
       ? ids.filter((id) => db.getDispatchContextById(id)?.creator_turn_source === 'connector')
-      : ids
+      : ids,
+    options
   )
 }
 
 /** These Dispatches' workers, newest first, read in one pass over the worker records. */
 export async function readDispatchWorkers(
   runtime: SessionWorkersRuntime,
-  dispatchIds: readonly string[]
+  dispatchIds: readonly string[],
+  options: DispatchWorkersReadOptions = {}
 ): Promise<OrchestrationSessionWorker[]> {
   const db = runtime.getOrchestrationDb()
   const rows =
@@ -98,21 +110,20 @@ export async function readDispatchWorkers(
     ),
     now
   )
-  const workers: OrchestrationSessionWorker[] = []
+  const reads: { read: OrchestrationSessionWorker; candidate: TerminalPresenceCandidate }[] = []
   for (const worker of fleet.workers) {
     const durable = fleet.durable.get(worker.dispatchId)
     if (durable) {
-      workers.push(
-        sessionWorker(
-          db,
-          await withStructuredLiveness(runtime, db, worker, durable),
-          durable,
-          chatStatusRows
-        )
-      )
+      const observed = await withStructuredLiveness(runtime, db, worker, durable)
+      reads.push({
+        read: sessionWorker(db, observed, durable, chatStatusRows),
+        candidate: { worker: observed, durable }
+      })
     }
   }
-  return workers
+  return options.lostTerminalsEnded
+    ? projectTerminalPresence(runtime, reads)
+    : reads.map(({ read }) => read)
 }
 
 /** The fleet projection of these rows: this machine's statuses, session records and paired hosts' verdicts. */
@@ -279,24 +290,6 @@ export function sessionWorkerActivity(
     return worker.stage.activity
   }
   return chatStatusRows.get(structuredAgentSessionStatusPaneKey(chatSessionId))?.state ?? 'unknown'
-}
-
-/** A worker report is stored as JSON; its body (else its short subject) is the readable result. */
-export function workerResultSummary(result: string): string | null {
-  let text = result
-  try {
-    const parsed: unknown = JSON.parse(result)
-    if (parsed && typeof parsed === 'object') {
-      const subject = 'subject' in parsed ? parsed.subject : null
-      const body = 'body' in parsed ? parsed.body : null
-      text =
-        typeof body === 'string' && body.trim() ? body : typeof subject === 'string' ? subject : ''
-    }
-  } catch {
-    // A plain-text result is its own summary.
-  }
-  const clipped = text.trim().slice(0, ORCHESTRATION_SESSION_WORKER_SUMMARY_MAX)
-  return clipped || null
 }
 
 /** A recorded stop or end outranks liveness; contact loss reads as unverifiable, never as an exit. */

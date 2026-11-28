@@ -69,6 +69,8 @@ export function StatusBarSurface({
     return null
   }
   const {
+    compact,
+    segmentsIconOnly,
     floatingTerminalActionLabel,
     floatingTerminalShortcut,
     petEnabled,
@@ -116,15 +118,17 @@ export function StatusBarSurface({
           ) : null}
           <RemoteServerUpdateStatusSegment />
           <SkillUpdateStatusSegment />
-          <AgentCliUpdateStatusSegment />
+          <AgentCliUpdateStatusSegment iconOnly={segmentsIconOnly} />
           <NativeChatResumeStatusSegment />
           <UpdateStatusSegment />
-          {showGitBlame ? <GitBlameStatusSegment /> : null}
+          {showGitBlame ? <GitBlameStatusSegment iconOnly={segmentsIconOnly} /> : null}
           <React.Suspense fallback={null}>
             {petEnabled ? <PetStatusSegment /> : null}
-            {showResourceUsage ? <ResourceUsageStatusSegment /> : null}
+            {showResourceUsage ? (
+              <ResourceUsageStatusSegment compact={compact} iconOnly={segmentsIconOnly} />
+            ) : null}
             {showPorts ? <PortsStatusSegment /> : null}
-            {showSsh ? <SshStatusSegment /> : null}
+            {showSsh ? <SshStatusSegment compact={compact} iconOnly={segmentsIconOnly} /> : null}
           </React.Suspense>
           {showFloatingTerminalToggle && (
             <FloatingTerminalIconContextMenu currentLocation="status-bar" className="relative">

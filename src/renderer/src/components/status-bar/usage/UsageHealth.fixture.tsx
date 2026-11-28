@@ -1,4 +1,5 @@
 import { defineFixture } from '../../../component-fixtures/component-fixture'
+import { base, win, MIN, HOUR, DAY } from './usage-health-fixture-windows'
 import { setRendererUiLanguage } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import {
@@ -7,10 +8,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { CURSOR_MODELS_BUCKET_NAME } from '../../../../../shared/agent-usage/rate-limits/cursor-usage-buckets'
-import type {
-  ProviderRateLimits,
-  RateLimitWindow
-} from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
+import type { ProviderRateLimits } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import type { StatusBarUsageMode } from '../../../../../shared/status-bar/status-bar-usage-mode'
 import type { UsagePercentageDisplay } from '../../../../../shared/agent-usage/display/usage-percentage-display'
 import { AccountSwitchList } from '../accounts/AccountSwitchList'
@@ -25,11 +23,6 @@ import { UsageDisplayToggle } from './usage-meter'
 import { useAppStore } from '../../../store'
 import { normalizeUsagePercentageDisplay } from '../../../../../shared/agent-usage/display/usage-percentage-display'
 
-const NOW = Date.now()
-const MIN = 60_000
-const HOUR = 60 * MIN
-const DAY = 24 * HOUR
-
 // Why null: a snapshot can carry only the Fable window, with no 5h/weekly reading yet.
 type Preset = { s5: number | null; wk: number | null; fable: number }
 const PRESETS = {
@@ -40,26 +33,6 @@ const PRESETS = {
   fableOnly: { s5: null, wk: null, fable: 100 },
   fableOnlyLow: { s5: null, wk: null, fable: 40 }
 } satisfies Record<string, Preset>
-
-function win(usedPercent: number, windowMinutes: number, resetsInMs: number): RateLimitWindow {
-  return {
-    usedPercent,
-    windowMinutes,
-    resetsAt: NOW + resetsInMs + 5_000,
-    resetDescription: null
-  }
-}
-
-function base(provider: ProviderRateLimits['provider']): ProviderRateLimits {
-  return {
-    provider,
-    session: null,
-    weekly: null,
-    updatedAt: NOW - 30_000,
-    error: null,
-    status: 'ok'
-  }
-}
 
 function claudeFor(preset: Preset): ProviderRateLimits {
   return {
@@ -145,6 +118,7 @@ function RosterHarness({
           style={{ maxWidth: width - 24 }}
         >
           <UsageRosterPanel
+            actionsAvailable
             providers={providers}
             display={display}
             statusBarUsageMode={mode}

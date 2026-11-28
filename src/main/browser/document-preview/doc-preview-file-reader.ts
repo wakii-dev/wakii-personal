@@ -19,6 +19,7 @@ import {
   type DocPreviewGrant
 } from './doc-preview-grant-registry'
 import { getRuntimeEnvironmentRegistryRoot } from '../../ipc/runtime-environments/catalog/runtime-environment-registry-root'
+import { SSH_HOST_NOT_SERVED_MESSAGE } from '../../providers/ssh-host-not-served-error'
 import {
   readDocPreviewGrantedFile,
   readDocPreviewTerminalFile
@@ -203,6 +204,9 @@ function runtimeWorkspaceReadParams(
   grant: DocPreviewGrant,
   absolutePath: string
 ): RuntimeDocPreviewReadParams | null {
+  if (grant.owner.kind === 'ssh') {
+    return null
+  }
   const { worktreeRoot, worktreeSelector } = grant.owner
   const worktreeRelativePath = toRuntimeWorktreeRelativePath(worktreeRoot, absolutePath)
   const authority = resolveDocPreviewAuthorityPaths(grant)
@@ -245,6 +249,9 @@ export async function readDocPreviewFile(
       reason: 'authorization-required',
       message: 'This file needs permission before the preview can read it.'
     }
+  }
+  if (grant.owner.kind === 'ssh') {
+    return notFoundOutcome(SSH_HOST_NOT_SERVED_MESSAGE)
   }
   const contentType = docPreviewContentType(relativePath)
   const media = isDocPreviewMediaPath(relativePath)

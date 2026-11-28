@@ -60,6 +60,7 @@ const EMPTY_CLAUDE_ACCOUNTS = emptyClaudeAccountsState()
 
 export function ClaudeSwitcherForOwner({
   claude,
+  compact,
   iconOnly,
   asSubmenu = false,
   triggerContent,
@@ -344,6 +345,7 @@ export function ClaudeSwitcherForOwner({
   return (
     <ProviderDetailsMenu
       provider={claude}
+      compact={compact}
       iconOnly={iconOnly}
       asSubmenu={asSubmenu}
       triggerContent={triggerContent}

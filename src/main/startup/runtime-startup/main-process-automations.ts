@@ -4,9 +4,9 @@ import { mainProcessState as state } from '../main-process-state'
 
 export function initializeMainProcessAutomations(): AutomationService {
   const store = state.store
-  const runtime = state.runtime
-  const claudeUsage = state.claudeUsage
-  const codexUsage = state.codexUsage
+  const runtime = state.core.runtime
+  const claudeUsage = state.core.claudeUsage
+  const codexUsage = state.core.codexUsage
   if (!store || !runtime || !claudeUsage || !codexUsage) {
     throw new Error('Runtime and usage stores must be initialized before automations')
   }
@@ -18,6 +18,6 @@ export function initializeMainProcessAutomations(): AutomationService {
     // Remote clients mirror schedules; only server processes execute remote_host_service ownership.
     allowRemoteHostScheduling: state.isServeMode
   })
-  state.automations = service
+  state.core.automations = service
   return service
 }

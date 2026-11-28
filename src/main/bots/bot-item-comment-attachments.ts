@@ -20,6 +20,7 @@ import {
 import { isAgentSessionAttachmentExpiredError } from '../native-chat/agent-session-attachments/agent-session-attachment-claims'
 import type { AgentSessionAttachmentClaimer } from '../native-chat/agent-session-attachments/agent-session-attachment-store-registry'
 import type { AgentSessionAttachmentStore } from '../native-chat/agent-session-attachments/agent-session-attachment-store'
+import type { AdmittedCommentClaim } from './bot-item-comment-admitted-claims'
 import { BotItemError } from './bot-item-error'
 
 const MB = 1024 * 1024
@@ -39,20 +40,28 @@ export type BotItemCommentAttachmentDeps = {
   chat: () => Promise<{ sessionId: string; title: string | null } | null>
 }
 
+/** The comment as admitted: its text (rewritten to the admitted attachment paths), its images, and
+ *  the chat claim that keeps every upload it names alive as long as the comment itself. */
+export type BotItemCommentAttached = {
+  text: string
+  images: BotItemCommentImage[]
+  claimed?: AdmittedCommentClaim
+}
+
 /** The comment's images, named and sized on this host, once each upload it names is claimed for the
  *  item's chat; a text-only comment naming no upload touches nothing. */
 export async function admitBotItemCommentAttachments(
   deps: BotItemCommentAttachmentDeps,
   text: string,
   paths: readonly string[]
-): Promise<BotItemCommentImage[]> {
+): Promise<BotItemCommentAttached> {
   const { store } = deps
   if (!store) {
     // Unclaimed bytes would be swept under the comment, so anything naming an upload waits for the store.
     if (paths.length > 0 || STORE_REFERENCE.test(text)) {
       throw refused("This computer can't take attachments right now. Comment again in a moment.")
     }
-    return []
+    return { text, images: [] }
   }
   const stored = deps.local
     ? await Promise.all(paths.map((path) => storedCopy(store, path)))
@@ -66,8 +75,9 @@ export async function admitBotItemCommentAttachments(
       ...images.map(({ path }) => ({ type: 'image-ref' as const, path }))
     ]
   }
-  if (agentSessionAttachmentReferences(store.rootDir, body).size === 0) {
-    return images
+  const uploadIds = agentSessionAttachmentReferences(store.rootDir, body)
+  if (uploadIds.size === 0) {
+    return { text, images }
   }
   const chat = await deps.chat()
   if (!chat) {
@@ -86,7 +96,7 @@ export async function admitBotItemCommentAttachments(
     console.warn('[bots] items: claiming comment attachments failed', error)
     throw refused("Couldn't attach the files. Comment again in a moment.")
   }
-  return images
+  return { text, images, claimed: { sessionId: chat.sessionId, uploadIds } }
 }
 
 async function admitImages(

@@ -1,3 +1,4 @@
+import { hasPendingBackgroundMounts } from '../workspace-mounting/activation-deferred-tab-admission'
 import { useAnyBrowserGuestNeedsPaint } from '../../browser-pane/host-guest/retention/browser-guest-paint-retention'
 import { WorktreeSplitSurface } from './TerminalWorktreeSplitSurface'
 import { selectParkedEquivalentMountTabIds } from '../workspace-mounting/startup-terminal-tab-hold'
@@ -61,6 +62,9 @@ export function TerminalSplitWorkspaceSurfaces({
               worktreeId={workspace.id}
               worktreePath={workspace.path}
               layout={layout}
+              hasPendingBackgroundMounts={hasPendingBackgroundMounts(
+                activationDeferredMountTabIdsByWorktreeRef.current.get(workspace.id) ?? null
+              )}
               focusedGroupId={activeGroupIdByWorktree[workspace.id]}
               isVisible={isVisible}
               shouldMeasureHiddenWorktree={shouldMeasureHiddenWorktree}

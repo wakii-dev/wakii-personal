@@ -21,8 +21,8 @@ export function TerminalPaneResumeInChatButton({
 }): React.JSX.Element {
   const t = useTranslate()
   const source = useAppStoreWithHostStatuses(
-    (state, statuses) =>
-      resolveCliChatResumeSource(state, statuses, {
+    (state) =>
+      resolveCliChatResumeSource(state, {
         tab: { id: tabId, worktreeId },
         paneKey
       }),

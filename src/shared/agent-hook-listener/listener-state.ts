@@ -36,6 +36,8 @@ import type { HermesPaneTurn } from './providers/hermes/hermes-pane-turn'
 import type { ClaudePromptTurns } from './providers/claude/lifecycle/claude-prompt-turn-order'
 
 /** Per-listener-instance caches needing per-PTY teardown; Orca's main process and the relay each get their own, never shared. */
+export { clearPaneTurnCacheState } from './listener-state-clear'
+
 export type HookListenerState = {
   warnedVersions: Set<string>
   warnedEnvs: Set<string>
@@ -109,6 +111,8 @@ export type HookListenerState = {
    * one and its done deletes it.
    */
   childSessionIdsByPaneKey: Map<string, Set<string>>
+  /** DSH child sessions named by SubagentStart; the bridge stamps their hooks with their own session_id. */
+  dshChildSessionIdsByPaneKey: Map<string, Set<string>>
 }
 
 export type GrokActiveTurn = {
@@ -166,7 +170,8 @@ export function createHookListenerState(
     opencodeSessionPaneBySessionId: new Map(),
     lastLaunchTokenByPaneKey: new Map(),
     hermesTurnByPaneKey: new Map(),
-    childSessionIdsByPaneKey: new Map()
+    childSessionIdsByPaneKey: new Map(),
+    dshChildSessionIdsByPaneKey: new Map()
   }
   legacyStatusAdapterByState.set(state, adapter)
   return state
@@ -245,6 +250,7 @@ export function clearPaneProcessCacheState(state: HookListenerState, paneKey: st
   deletePaneScopedCacheEntry(state.lastLaunchTokenByPaneKey, paneKey)
   state.hermesTurnByPaneKey.delete(paneKey)
   state.childSessionIdsByPaneKey.delete(paneKey)
+  state.dshChildSessionIdsByPaneKey.delete(paneKey)
   // Unfinished evidence and exit intent belong to the ended process.
   deletePaneScopedCacheEntry(state.hookRootAttempts, paneKey)
 }
@@ -302,18 +308,7 @@ export function movePaneCacheState(
   movePaneScopedMapEntries(state.lastLaunchTokenByPaneKey, fromPaneKey, toPaneKey)
   movePaneScopedMapEntries(state.hermesTurnByPaneKey, fromPaneKey, toPaneKey)
   movePaneScopedMapEntries(state.childSessionIdsByPaneKey, fromPaneKey, toPaneKey)
-}
-
-export function clearPaneTurnCacheState(state: HookListenerState, paneKey: string): void {
-  state.lastPromptByPaneKey.delete(paneKey)
-  state.lastToolByPaneKey.delete(paneKey)
-  state.antigravityCompletedTranscriptByPaneKey.delete(paneKey)
-  state.antigravityChildWorkByPaneKey.delete(paneKey)
-  state.jcodeTurnPromptByPaneKey.delete(paneKey)
-  state.ampCompletedCacheKeys.delete(paneKey)
-  state.grokActiveTurnByPaneKey.delete(paneKey)
-  state.grokMainAgentStatusByPaneKey.delete(paneKey)
-  state.grokBackgroundTasksByPaneKey.delete(paneKey)
+  movePaneScopedMapEntries(state.dshChildSessionIdsByPaneKey, fromPaneKey, toPaneKey)
 }
 
 export function clearAllListenerCaches(state: HookListenerState): void {
@@ -350,5 +345,6 @@ export function clearAllListenerCaches(state: HookListenerState): void {
   state.lastLaunchTokenByPaneKey.clear()
   state.hermesTurnByPaneKey.clear()
   state.childSessionIdsByPaneKey.clear()
+  state.dshChildSessionIdsByPaneKey.clear()
   state.hookRootAttempts.clear()
 }

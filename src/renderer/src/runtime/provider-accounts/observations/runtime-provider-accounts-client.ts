@@ -1,4 +1,5 @@
 import type {
+  ClaudeAccountSelectResult,
   ClaudeRateLimitAccountsState,
   CodexRateLimitAccountsState
 } from '../../../../../shared/agent-accounts/managed-account-types'
@@ -16,6 +17,12 @@ export type ProviderAccountsSnapshot = {
   rateLimits: RateLimitState | null
   // Partial local failures substitute empty state; that half is not an authoritative roster.
   failedProviders?: ('claude' | 'codex')[]
+}
+
+type ProviderAccountSelection = {
+  accountId: string | null
+  runtime: 'host' | 'wsl'
+  wslDistro?: string | null
 }
 
 type ProviderAccountsSubscriptionMessage = {
@@ -214,6 +221,36 @@ export function fetchProviderAccountsSnapshot(
   // Share simultaneous switcher reads, never completed results or different owners’ requests.
   void request.then(clearPending, clearPending)
   return request
+}
+
+export async function selectClaudeProviderAccount(
+  target: RuntimeClientTarget,
+  selection: ProviderAccountSelection
+): Promise<ClaudeAccountSelectResult> {
+  if (target.kind === 'environment') {
+    return callRuntimeRpc<ClaudeAccountSelectResult>(
+      target,
+      'accounts.selectClaude',
+      { accountId: selection.accountId },
+      { timeoutMs: REMOTE_ACCOUNT_MUTATION_TIMEOUT_MS }
+    )
+  }
+  return window.api.claudeAccounts.select(selection)
+}
+
+export async function selectCodexProviderAccount(
+  target: RuntimeClientTarget,
+  selection: ProviderAccountSelection
+): Promise<CodexRateLimitAccountsState> {
+  if (target.kind === 'environment') {
+    return callRuntimeRpc<CodexRateLimitAccountsState>(
+      target,
+      'accounts.selectCodex',
+      { accountId: selection.accountId },
+      { timeoutMs: REMOTE_ACCOUNT_MUTATION_TIMEOUT_MS }
+    )
+  }
+  return window.api.codexAccounts.select(selection)
 }
 
 export async function removeClaudeProviderAccount(

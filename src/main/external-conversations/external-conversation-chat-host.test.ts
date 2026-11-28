@@ -12,7 +12,8 @@ import {
   HOST_TEST_NOW,
   HOST_TEST_SESSION
 } from '../native-chat/agent-session-wire/host/testing/structured-agent-session-host-test-data.test-fixture'
-import { chatPaneKey, deliverToChat, stopChat } from './external-conversation-chat'
+import { deliverToChat } from './external-conversation-chat-send'
+import { chatPaneKey, stopChat } from './external-conversation-chat'
 import { answerChatPrompt, pendingChatPrompt } from './external-conversation-chat-prompts'
 import { findLink, readLinks } from './external-conversation-links'
 import { writeLinkFact } from './external-conversation-link-writes'

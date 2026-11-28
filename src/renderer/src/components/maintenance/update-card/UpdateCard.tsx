@@ -161,7 +161,8 @@ export function UpdateCard(): React.JSX.Element | null {
       onEnableHttp1Compatibility: handleEnableHttp1Compatibility,
       onRetryDownload: handleUpdate,
       onRecheck: () => void window.api.updater.check({ includePrerelease: false }),
-      onInstallRetry: handleInstallRetry
+      onInstallRetry: handleInstallRetry,
+      onQuitToInstall: () => void window.api.app.quit()
     },
     t
   )

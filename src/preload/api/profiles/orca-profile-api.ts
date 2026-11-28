@@ -25,9 +25,15 @@ import type {
   TransferOrcaProfileProjectArgs,
   TransferOrcaProfileProjectResult
 } from '../../../shared/orca-profiles/orca-profiles'
+import type {
+  OrcaCloudConsoleOpenArgs,
+  OrcaCloudConsoleOpenResult
+} from '../../../shared/orca-cloud-console'
 
 export type OrcaProfileApi = {
   list: () => Promise<OrcaProfileListResult>
+  /** Opens a web console page in the system browser, signed in when auth issues a ticket. */
+  openCloudConsole: (args: OrcaCloudConsoleOpenArgs) => Promise<OrcaCloudConsoleOpenResult>
   authStatus: () => Promise<OrcaProfileAuthStatus>
   /** Fires when main changed the stored auth status on its own (e.g. a revoked session). */
   onAuthStatusChanged: (callback: () => void) => () => void

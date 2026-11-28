@@ -113,3 +113,10 @@ export function logNativeNotificationFailure(context: string, error?: string): v
     `[notifications] ${context} notification failed to show${error ? `: ${error}` : '.'}`
   )
 }
+
+/** Org fork: await a notification's shown/failed outcome, with the tracked timeout bound. */
+export function waitForNotificationDisplay(notification: Notification): Promise<boolean> {
+  const tracked = trackNotificationDisplay(notification)
+  tracked.start()
+  return tracked.result
+}

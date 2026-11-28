@@ -71,6 +71,10 @@ export type BotItemsListProps = {
   offline?: boolean
   /** Takes focus when a focused Needs you row leaves and no other row has a control. */
   focusFallback?: React.RefObject<HTMLElement | null>
+  /** The panel's scroller, for a group's windowed rows; unused while the list renders whole groups. */
+  scroller?: React.RefObject<HTMLDivElement | null>
+  /** The list's own empty state; the panel draws it instead when every group is empty. */
+  allClear?: React.ReactNode
 }
 
 const NO_ASKS: BotNeedsYouAsks = { needs: [], stoppedForSignIn: [], itemOf: () => null }
@@ -187,6 +191,7 @@ export function BotItemsList(props: BotItemsListProps): React.JSX.Element {
         <BotItemSelectionPill
           items={selectedItems}
           snoozing={snoozing}
+          botOf={owner.botOf}
           onMove={(to) =>
             to === 'canceled' ? setCanceling(selectedItems) : void move(selectedItems, to)
           }
@@ -288,8 +293,8 @@ function BotItemGroup({
       selected={selected.has(item.uid)}
       selecting={selected.size > 0}
       now={now}
-      onSelect={(on, range) => onSelect(item, on, range)}
-      onAction={(action) => onAction(item, action)}
+      onSelect={onSelect}
+      onAction={onAction}
       face={owner.faces ? owner.botOf(item) : null}
       place={owner.placeOf(item)}
     />

@@ -206,11 +206,12 @@ describe('a bot chat turn context', () => {
       undefined,
       undefined,
       undefined,
-      async () => {
+      async (_sessionId: string, _botId: string) => {
         if (note === 'fails') {
           throw new Error('journal unavailable')
         }
-        return note === 'due' ? '[Orca: unanswered]' : null
+        const text = note === 'due' ? '[Orca: unanswered]' : null
+        return text === null ? null : { text, given: () => {} }
       }
     )
     context.launched('s1', 'bot-1', FOLDER, { soul: null, memory: null }, true, HELD_BOT_RULES)
@@ -689,7 +690,7 @@ describe('the empty linked-skills replacement on a resumed chat', () => {
     provider: 'codex',
     location: { workspaceId: 'folder:ws' },
     providerHandleChain: [{}],
-    instructionsKey: botRulesKey(botRulesBlock('codex'))
+    instructionsKey: botRulesKey({ block: botRulesBlock('codex'), name: 'Scout' })
   }
 
   it('is not sent for a bot that never linked a project', async () => {

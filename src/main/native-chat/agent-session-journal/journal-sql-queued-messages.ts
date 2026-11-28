@@ -38,6 +38,8 @@ import { journalMailSenderKey } from './journal-writer-host-facts'
 import type { JournalOperationReceipt } from './writing/journal-row-writer'
 import { SqlQueuedMessageEditLeases } from './journal-sql-edit-leases'
 import type { JournalReturnedCard } from './journal-domain-queue-reads'
+export { readJournalSqlQueue } from './journal-sql-queue-read'
+
 export type JournalSqlQueuePort = {
   read: <K extends JournalSqlQueueRead['kind']>(
     operation: Extract<JournalSqlQueueRead, { kind: K }>

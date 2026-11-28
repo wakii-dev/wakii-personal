@@ -2,6 +2,7 @@ import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { _resetSecretStoreForTests, setSecretStore } from '../../shared/secure-storage/secret-store'
 import { readBotToolCredential, useBotToolCredentialsRoot } from './bot-tool-credentials'
 import {
   botOwnTool,
@@ -13,9 +14,9 @@ import {
 import { readBotToolDetails, resolveBotToolInput } from './bot-tool-details'
 import { updateBotTool, type BotToolsCli } from './bot-tools-host'
 import { claudeLaunchServers, claudeMirrorChanges } from './bot-tools-claude'
+import { SessionMcpTools } from '../mcp-servers/session-mcp-tools'
 import { codexBotToolsThreadConfig } from './bot-tools-codex'
 import { redactBotToolProblems } from './bot-tool-redaction'
-import { BotLaunchTools } from './bot-launch-tools'
 import type { BotToolInput } from '../../shared/bot-tools'
 
 const dirs: string[] = []
@@ -23,9 +24,16 @@ beforeEach(async () => {
   const root = await mkdtemp(join(tmpdir(), 'bot-tool-credentials-'))
   dirs.push(root)
   useBotToolCredentialsRoot(root)
+  setSecretStore({
+    isEncryptionAvailable: () => true,
+    encryptString: (text) => Buffer.from(`sealed(${text})`, 'utf8'),
+    decryptString: (cipher) => cipher.toString('utf8').replace(/^sealed\((.*)\)$/, '$1'),
+    describeProtectionGap: () => null
+  })
 })
 afterEach(async () => {
   useBotToolCredentialsRoot(null)
+  _resetSecretStoreForTests()
   await Promise.all(dirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })))
 })
 async function fixture() {
@@ -205,11 +213,19 @@ describe('saved own tool details', () => {
     const bot = { botId: 'isolated', folder: '/bots/isolated' }
     // Values not yet in the credential store never reach a CLI.
     await expect(
-      BotLaunchTools.for(relay, { ...bot, agent: 'claude' }, [remote, command])
+      SessionMcpTools.for(relay, { bot: { ...bot }, agent: 'claude' }, { own: [remote, command] })
     ).rejects.toThrow('saved values')
     const stored = { name: 'docs', url: 'https://docs.example/mcp', credential: 'cred-docs-1' }
-    const claude = await BotLaunchTools.for(relay, { ...bot, agent: 'claude' }, [stored, command])
-    const codex = await BotLaunchTools.for(relay, { ...bot, agent: 'codex' }, [stored, command])
+    const claude = await SessionMcpTools.for(
+      relay,
+      { bot: { ...bot }, agent: 'claude' },
+      { own: [stored, command] }
+    )
+    const codex = await SessionMcpTools.for(
+      relay,
+      { bot: { ...bot }, agent: 'codex' },
+      { own: [stored, command] }
+    )
     expect(claudeLaunchServers(claude)).toEqual({
       docs: {
         type: 'http',
@@ -223,7 +239,7 @@ describe('saved own tool details', () => {
         env: { TOKEN: 'synthetic' }
       }
     })
-    expect(codexBotToolsThreadConfig(codex)).toMatchObject({
+    expect(codexBotToolsThreadConfig(codex, new Set())).toMatchObject({
       'mcp_servers.docs.http_headers': { authorization: 'Bearer bot-token' },
       'mcp_servers.local.args': ['two words', '', ' edge '],
       'mcp_servers.local.env': { TOKEN: 'synthetic' }

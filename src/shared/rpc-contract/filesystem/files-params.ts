@@ -69,7 +69,9 @@ export const FileOpenDiff = FileOpenTarget.extend({
 export const DocPreviewFileRead = FileOpen.extend({
   entryRelativePath: z.string().min(1),
   implicitRootRelativePath: z.string().nullable(),
-  authorizedRootRelativePaths: z.array(z.string())
+  authorizedRootRelativePaths: z.array(z.string()),
+  /** Range reads for media players bypass text/binary size caps; only readers that stream ask. */
+  media: z.boolean().optional()
 })
 
 export const FileTreePath = WorktreeSelector.extend({

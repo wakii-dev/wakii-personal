@@ -189,6 +189,9 @@ const SENTENCES: Record<AgentSessionWriteNoticeSentence, () => string> = {
     translate('components.native-chat.writeNotice.chatNotFound', COPY.chatNotFound),
   startNewChat: () =>
     translate('components.native-chat.writeNotice.startNewChat', COPY.startNewChat),
+  diskFull: () => translate('components.native-chat.writeNotice.diskFull', COPY.diskFull),
+  freeDiskSpace: () =>
+    translate('components.native-chat.writeNotice.freeDiskSpace', COPY.freeDiskSpace),
   tryAgain: () => translate('components.native-chat.writeNotice.tryAgain', COPY.tryAgain)
 }
 

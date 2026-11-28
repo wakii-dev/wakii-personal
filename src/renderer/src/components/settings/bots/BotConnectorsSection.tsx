@@ -18,6 +18,8 @@ import { BotGitHubCard } from '@/components/bots/github/BotGitHubCard'
 import { BotGoogleCard } from '@/components/bots/google/BotGoogleCard'
 import { BotLinearCard } from '@/components/bots/linear/BotLinearCard'
 import { BotSlackCard } from '@/components/bots/slack/BotSlackCard'
+import { BotJiraCard } from '@/components/bots/jira/BotJiraCard'
+import { BotGitLabCard } from '@/components/bots/gitlab/BotGitLabCard'
 import { BotWebhooksCard } from '@/components/bots/webhooks/BotWebhooksCard'
 import { BotCloudSignInNotice } from '@/components/bots/BotCloudSignInNotice'
 import { BotConnectorsHostNotice } from '@/components/bots/BotConnectorsHostNotice'
@@ -77,8 +79,12 @@ function BotConnectorEntryCard({
       )
     case 'composio-problem':
       return <BotComposioProblemRow bot={bot} problem={entry.problem} title={title} />
+    case 'gitlab':
+      return <BotGitLabCard bot={bot} title={title} />
     case 'app':
       return <BotToolAppRow bot={bot} entry={entry} title={title} />
+    case 'jira':
+      return <BotJiraCard bot={bot} jira={entry.jira} title={title} />
   }
 }
 

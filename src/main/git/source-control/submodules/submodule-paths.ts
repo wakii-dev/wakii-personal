@@ -22,6 +22,9 @@ export function clearSubmodulePathsCache(): void {
   submodulePathsCacheGeneration += 1
 }
 
+/** @internal - exposed for tests only */
+export const clearSubmodulePathsCacheForTests = clearSubmodulePathsCache
+
 function getSubmodulePathsCacheKey(worktreePath: string, options: GitRuntimeOptions): string {
   // Identical paths can name different filesystems across WSL distros.
   return [worktreePath, ...gitRuntimeOptionsKey(options)].join('\0')

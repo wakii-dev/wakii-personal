@@ -41,7 +41,11 @@ export function nativeChatReceiptDevice(
 
 export type NativeChatResolvedPrompt = AgentJournalApprovalItem | AgentJournalQuestionItem
 /** `answer` is '' for an explicitly empty text answer and null when the answer cannot be read. */
-export type NativeChatReceiptAnswer = { question: string | null; answer: string | null }
+export type NativeChatReceiptAnswer = {
+  key: string
+  question: string | null
+  answer: string | null
+}
 
 export function nativeChatReceiptAnswers(
   body: NativeChatResolvedPrompt
@@ -63,6 +67,7 @@ export function nativeChatReceiptAnswers(
       const valid = labels?.every((label) => label !== undefined)
       const parts = [...(labels ?? []), ...(answer?.other?.trim() ? [answer.other] : [])]
       return {
+        key: question.id,
         question: body.questions ? question.question : null,
         answer: !valid
           ? null
@@ -75,7 +80,7 @@ export function nativeChatReceiptAnswers(
     })
   }
   const option = body.options.find((option) => option.id === selected)
-  return [{ question: null, answer: option?.label ?? null }]
+  return [{ key: 'answer', question: null, answer: option?.label ?? null }]
 }
 
 /** Null for an approval, which shows its title instead. */

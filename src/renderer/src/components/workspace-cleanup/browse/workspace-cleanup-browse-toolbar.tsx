@@ -58,6 +58,8 @@ export function WorkspaceCleanupBrowseToolbar({
           options: facetRows.options,
           onPatch: browse.patchFilters
         }}
+        sort={browse.sort}
+        onToggleSortField={browse.toggleSortField}
         facetPanelOpen={facetPanelOpen}
         onFacetPanelOpenChange={onFacetPanelOpenChange}
         matchedCount={facetRows.matchedCount}

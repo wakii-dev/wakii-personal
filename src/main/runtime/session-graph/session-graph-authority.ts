@@ -1,3 +1,5 @@
+// oxlint-disable-next-line no-restricted-imports -- type-only: the authority hands callers the shell's BrowserWindow; the runtime itself never touches Electron APIs.
+import type { BrowserWindow } from 'electron'
 import { getRuntimeDesktopSurface } from '../construction/runtime-desktop-surface'
 import {
   getRepoExecutionHostId,
@@ -42,6 +44,16 @@ export abstract class OrcaRuntimeWithTransitionGraphReloadToTerminalState extend
       throw new Error(missingWindowMessage)
     }
     return windowId
+  }
+
+  /** The authoritative window itself, for callers that need the BrowserWindow (Electron) instance. */
+  protected getAvailableAuthoritativeWindow(): BrowserWindow | null {
+    const windowId = this.getAvailableAuthoritativeWindowId()
+    if (windowId === null) {
+      return null
+    }
+    const win = getRuntimeDesktopSurface().findWindowById?.(windowId)
+    return win && !win.isDestroyed() ? (win as BrowserWindow) : null
   }
 
   protected getAvailableAuthoritativeWindowId(): number | null {

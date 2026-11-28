@@ -1,3 +1,6 @@
+export const DEFAULT_LOCAL_ORCA_PROFILE_ID = 'local-default'
+export const DEFAULT_LOCAL_ORCA_PROFILE_NAME = 'Personal'
+
 import { DEFAULT_APP_FONT_FAMILY } from '../app-lifecycle/appearance/app-font-family'
 import { DEFAULT_EDITOR_AUTO_SAVE_DELAY_MS } from '../editor/saving/editor-auto-save-delay'
 import { DEFAULT_TERMINAL_INACTIVE_PANE_OPACITY } from '../terminal/appearance/terminal-pane-opacity'

@@ -43,9 +43,7 @@ function readRawConfig(configPath: string): string | null {
 
 /** Publishes only while the file still holds exactly `raw`; checked after the backup, before the rename. */
 function publishIfUnchanged(configPath: string, raw: string | null, contents: string): boolean {
-  return writeTomlConfigAtomically(configPath, contents, {
-    stillCurrent: (writePath) => readRawConfig(writePath) === raw
-  })
+  return writeTomlConfigAtomically(configPath, contents, raw)
 }
 
 function openLedger(ledgerPath: string): AgentTrustOwnershipLedger {

@@ -24,6 +24,10 @@ export type FleetDurableWorker = {
   taskId: string
   runId: string
   parentTaskId: string | null
+  /** The worker's own label, as its dispatch row records it; older rows have none. */
+  workerName?: string | null
+  /** When the dispatch row was created; older rows have none. */
+  createdAt?: string
   workerState: string
   dispatchStatus: string
   workerStage: string | null
@@ -49,6 +53,7 @@ export type FleetDurableWorker = {
     /** A scheduled automatic release; the coordinator owes no release of its own. */
     autoReleaseAt?: string | null
     updatedAt: string
+    /** A row without its resource yet, or one already released and swept. */
   } | null
   /** Its terminal went to this follow-up, with the shared row it last held when one names it. */
   handedOn?: {
@@ -115,6 +120,10 @@ export type OrchestrationFleetWorker = {
   runId: string
   role: 'worker'
   parent: { taskId: string } | null
+  /** The worker's own label; null when its dispatch row predates names. */
+  name: string | null
+  /** When its dispatch row was created; null on older rows. */
+  hiredAt: string | null
   provider: { id: string; model: string | null } | null
   host: { kind: 'local' | 'remote'; id: string }
   workspace: { id: string; kind: 'folder_or_worktree' } | null

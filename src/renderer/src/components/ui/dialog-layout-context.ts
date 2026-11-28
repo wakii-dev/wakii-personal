@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 
-export type UnifiedDialogSize = 'confirm' | 'form' | 'list'
+export type UnifiedDialogSize = 'confirm' | 'form' | 'list' | 'review'
 
 export type DialogLayout = {
   /** The dialog uses one of the unified sizes, so its parts use the unified type scale. */

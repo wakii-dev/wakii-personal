@@ -1,8 +1,6 @@
 // New bot, from a reviewed link: the New bot dialog's picture, name and agent, plus the per-bot
 // permission (Ask, picked for bots made from a link) and the review's tool ticks. Create writes the
 // reviewed version whole, or nothing.
-import { useBotHostHas } from '@/lib/bot-host-status'
-import { BOTS_AVATAR_COLOR_RUNTIME_CAPABILITY } from '../../../../../shared/bot-runtime-capabilities'
 import { ownBotHost } from '@/lib/bot-hosts'
 import { useId, useRef, useState } from 'react'
 import { Check, ShieldCheck } from 'lucide-react'
@@ -38,7 +36,7 @@ import { useBotAgentMenu } from '../use-bot-agent-choices'
 import { useBotCreateHost } from '../bot-create-hosts'
 import { reviewBotShare } from './bot-share-rpc'
 import { useBotAgentSetup } from '../use-bot-agent-setup'
-import { useNewBotPicture } from '../use-new-bot-picture'
+import { useNewBotHostLooks, useNewBotPicture } from '../use-new-bot-picture'
 import { toolHost } from './bot-share-review-parts'
 import { Tick } from './BotShareTick'
 
@@ -152,15 +150,11 @@ export function NewBotFromShareDialog({
   const [error, setError] = useState<string | null>(null)
   const openedBot = useRef(false)
   const menu = useBotAgentMenu(hostId, true)
-  const agentSetup = useBotAgentSetup(menu.choices, hostId)
+  const agentSetup = useBotAgentSetup(menu, hostId)
   const sharedPng = review.avatarDataUrl?.slice(review.avatarDataUrl.indexOf(',') + 1)
   const sharedMascot =
     review.bot.avatar && 'mascot' in review.bot.avatar ? review.bot.avatar.mascot : undefined
-  const picture = useNewBotPicture(
-    useBotHostHas(hostId, BOTS_AVATAR_COLOR_RUNTIME_CAPABILITY),
-    sharedMascot,
-    sharedPng
-  )
+  const picture = useNewBotPicture(useNewBotHostLooks(hostId), sharedMascot, sharedPng)
   const trimmedName = name.trim()
 
   const create = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {

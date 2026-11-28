@@ -6,7 +6,8 @@ import {
   botMembersFrom,
   botSlackApps,
   type Bot,
-  type BotLinear
+  type BotLinear,
+  type BotJiraLink
 } from '../bot-types'
 import type { BotOwnTool, BotToolProblem } from '../bot-tools'
 import { COMPOSIO_SESSION_MCP_URL, type ComposioConnection } from '../composio/composio-apps'
@@ -55,6 +56,8 @@ type UntitledEntry<Connection, Tool extends AppTool> = { key: string; needsOwner
       /** None: GitHub as a whole, until it is linked and installed. */ installation?: ConnectorGitHubInstallation
     }
   | { kind: 'google' }
+  /** The bot's Jira site, linked by its owner; listed on the desktop only. */
+  | { kind: 'jira'; jira: BotJiraLink }
   | { kind: 'webhooks' }
   | { kind: 'composio'; connection: Connection; problem: ComposioProblem }
   /** An app the bot has as a tool: one Add to <bot> lists, or one added by URL. */

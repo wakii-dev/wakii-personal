@@ -1,4 +1,5 @@
 // Each card keeps its own answer; Not now still tells the agent Dismiss. Answers go as card answers where the host takes them.
+import { Check } from 'lucide-react'
 import { useContext, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -97,14 +98,28 @@ export function useNativeChatOffer(botId: string, cardId: string): NativeChatOff
 export function NativeChatOfferActions({
   offer,
   start,
+  done = false,
+  doneLabel,
   children
 }: {
   offer: Pick<NativeChatOffer, 'dismissed' | 'dismiss'>
   /** Quiet controls on the left, such as Edit. */
   start?: ReactNode
+  /** The card's answer landed; the bar gives way to `doneLabel`, or nothing where the card says so. */
+  done?: boolean
+  /** In place of the buttons once done; absent where the card says so itself. */
+  doneLabel?: string
   children: ReactNode
-}): React.JSX.Element {
+}): React.JSX.Element | null {
   const t = useTranslate()
+  if (done) {
+    return doneLabel ? (
+      <p className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+        <Check className="size-3" aria-hidden />
+        {doneLabel}
+      </p>
+    ) : null
+  }
   return (
     <NativeChatCardActions start={start}>
       {offer.dismissed ? null : (

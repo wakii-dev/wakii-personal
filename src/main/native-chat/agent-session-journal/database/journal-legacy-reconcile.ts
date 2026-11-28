@@ -322,7 +322,7 @@ function absorbChat(
       return
     }
     attempt.adopting = true
-    write(() => keepContinuedChat(db, id, revision, adopt))
+    write(() => keepContinuedChat(db, id, revision, shown, adopt, pass))
     return
   }
   // Not converted here yet: its conversion reads the current original, so it joins as itself.

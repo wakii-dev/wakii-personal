@@ -234,6 +234,13 @@ function FileExplorerFiles(): React.JSX.Element {
           onToggleGitIgnoredFiles={toggleGitIgnoredFiles}
           showDotfiles={showDotfiles}
           onToggleDotfiles={handleToggleDotfiles}
+          canCreate={!searchActive}
+          onStartNewFile={() =>
+            inlineInputState.startNew('file', displayRootPath ?? worktreePath, displayDepth)
+          }
+          onStartNewFolder={() =>
+            inlineInputState.startNew('folder', displayRootPath ?? worktreePath, displayDepth)
+          }
         />
         {activeWorktree?.isSparse && (
           <FileExplorerScopeNotice
@@ -277,6 +284,20 @@ function FileExplorerFiles(): React.JSX.Element {
               worktreePath={worktreePath}
               explorerView={treeView}
               activeFileId={activeFileId}
+              // The fork's combined search owns the query UI; the tree pane keeps no name filter.
+              hasNameFilter={false}
+              nameFilterSource={null}
+              nameFilterFiles={{ files: [], loading: false, loadError: null }}
+              handleExpandNameFilterDir={() => {}}
+              isFilesViewActive={treeView === 'files'}
+              openEditors={{
+                entries: [],
+                collapsed: false,
+                onToggleCollapsed: () => {},
+                onActivate: () => {},
+                onClose: () => {}
+              }}
+              visibleFilesWorktreePath={visibleFilesWorktreePath}
               tree={tree}
               selection={selection}
               paneState={paneState}

@@ -95,6 +95,7 @@ describe('ensureWorkerBots', () => {
       deleteFolderWorkspace: async (id) => ({ deleted: store.removeFolderWorkspace(id) }),
       deleteBotAutomations: async () => {},
       botsRoot: () => botsRootFolder(),
+      slackIconsRoot: () => botsRootFolder(),
       filesystem: localBotHomeFilesystem
     } satisfies BotControllerDependencies)
   })

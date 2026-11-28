@@ -91,6 +91,8 @@ export type MergeContext = {
   worktreeById?: ReadonlyMap<string, Worktree>
   /** Ids present on more than one execution host; their catalog row cannot name a host. */
   ambiguousWorktreeIds?: ReadonlySet<string>
+  /** Live pane titles by tab id; applied where the row renders, read here for staleness inputs. */
+  runtimePaneTitlesByTabId?: Record<string, Record<number, string>>
 }
 
 export type RuntimeHostResourceSample = {

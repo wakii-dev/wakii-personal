@@ -127,8 +127,8 @@ describe('how a bot request ends', () => {
   it('wakes the sender once when a turn on the request ends with no answer', async () => {
     const id = request()
     acting.requestIds = [id]
-    await settleBotRequestTurn(runtime, 'docs-session')
-    await settleBotRequestTurn(runtime, 'docs-session')
+    await settleBotRequestTurn(runtime, 'docs-session', 'turn-1')
+    await settleBotRequestTurn(runtime, 'docs-session', 'turn-1')
     expect(mailToRanger().map((mail) => mail.body)).toEqual([
       "Docs ended its turn without answering your handoff, so do it yourself or tell Nora on Slack that Docs couldn't take it."
     ])
@@ -139,7 +139,7 @@ describe('how a bot request ends', () => {
     const id = request('handoff', 'root', [{ kind: 'owner' }])
     acting.requestIds = [id]
     // The completion of a failed turn is left to the failure, which knows why.
-    await settleBotRequestTurn(runtime, 'docs-session', { outcome: 'failure' })
+    await settleBotRequestTurn(runtime, 'docs-session', 'turn-1', { outcome: 'failure' })
     expect(mailToRanger()).toEqual([])
     await settleBotRequestFailure(
       runtime,
@@ -171,7 +171,7 @@ describe('how a bot request ends', () => {
   it('passes on one answer to a request, and a late one after Orca said it went unanswered', async () => {
     const id = request()
     acting.requestIds = [id]
-    await settleBotRequestTurn(runtime, 'docs-session')
+    await settleBotRequestTurn(runtime, 'docs-session', 'turn-1')
     const original = db.getMessageById(id)!
     expect(botAnswerPayload(db, original)).toBeDefined()
     expect(() => botAnswerPayload(db, original)).toThrow('You already answered that request')
@@ -179,13 +179,13 @@ describe('how a bot request ends', () => {
 
   it('tells the sender of every request a turn took and left unanswered', async () => {
     acting.requestIds = [request('handoff', 'a'), request('handoff', 'b')]
-    await settleBotRequestTurn(runtime, 'docs-session')
+    await settleBotRequestTurn(runtime, 'docs-session', 'turn-1')
     expect(mailToRanger()).toHaveLength(2)
   })
 
   it("settles no turn outside a bot's home", async () => {
     acting.requestIds = [request()]
-    await settleBotRequestTurn(runtime, 'someone-else')
+    await settleBotRequestTurn(runtime, 'someone-else', 'turn-1')
     expect(mailToRanger()).toEqual([])
   })
 
@@ -193,7 +193,7 @@ describe('how a bot request ends', () => {
     const id = request('question')
     db.recordBotRequestOutcome(id, 'answered')
     acting.requestIds = [id]
-    await settleBotRequestTurn(runtime, 'docs-session')
+    await settleBotRequestTurn(runtime, 'docs-session', 'turn-1')
     expect(mailToRanger()).toEqual([])
   })
 
@@ -209,7 +209,7 @@ describe('how a bot request ends', () => {
   it('sends nothing back for status: not when its turn ends, nor when the bot is paused or deleted', async () => {
     const id = request('status')
     acting.requestIds = [id]
-    await settleBotRequestTurn(runtime, 'docs-session')
+    await settleBotRequestTurn(runtime, 'docs-session', 'turn-1')
     await dropUnreadBotRequests(runtime, 'docs', 'paused')
     expect(db.getMessageById(id)?.read).toBe(1)
     expect(mailToRanger()).toEqual([])

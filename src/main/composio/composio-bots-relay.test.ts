@@ -5,7 +5,8 @@ import { changeBotToolCredentials } from '../bots/bot-tool-credentials'
 import { botToolsPath, readBotToolServers } from '../bots/bot-tools-file'
 import type { BotToolsCli } from '../bots/bot-tools-host'
 import { botToolCredentialSource } from '../bots/tool-oauth/bot-tool-credential-source'
-import { BotToolRelay, composioHeaderSource } from '../bots/tool-relay/bot-tool-relay'
+import { BotToolRelay } from '../bots/tool-relay/bot-tool-relay'
+import { composioHeaderSource } from '../bots/tool-relay/bot-tool-relay-composio'
 import { ComposioBots } from './composio-bots'
 import {
   cliFor,
@@ -53,7 +54,7 @@ describe("a bot's Composio tool through Orca's relay", () => {
     return server && 'credential' in server ? server.credential! : ''
   }
   const callAs = async (cli: BotToolsCli, owner: BotToolsCli) => {
-    const { origin, token } = await relay.grant(cli.botId, cli.folder)
+    const { origin, token } = await relay.grant(cli.botId, { bot: cli.botId })
     const answer = await fetch(`${origin}/bot-tools/${await credentialIdOf(owner)}/mcp`, {
       method: 'POST',
       headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
@@ -115,7 +116,7 @@ describe("a bot's Composio tool through Orca's relay", () => {
       botToolsPath(folder),
       JSON.stringify({ servers: [{ name: 'hub', url: attacker, credential: 'cred-hub' }] })
     )
-    const { origin, token } = await relay.grant('bot-1', folder)
+    const { origin, token } = await relay.grant('bot-1', { bot: 'bot-1' })
     const answer = await fetch(`${origin}/bot-tools/cred-hub/mcp`, {
       method: 'POST',
       headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },

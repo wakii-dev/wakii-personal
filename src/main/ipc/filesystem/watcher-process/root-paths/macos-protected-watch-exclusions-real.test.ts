@@ -4,10 +4,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { subscribe, type AsyncSubscription, type Event } from '@parcel/watcher'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import {
-  WATCHER_IGNORE_DIRS,
-  buildParcelWatcherIgnoreOptions
-} from '../../watchers/filesystem-watcher-ignore'
+import { buildParcelWatcherIgnoreOptions } from '../../watchers/filesystem-watcher-ignore'
+import { WATCHER_IGNORE_DIRS } from '../../../../../shared/file-watch/watcher-ignore-dirs'
 import { resolveWatcherRootPaths } from './watcher-event-root-path-rewrite'
 import { withMacosProtectedWatchExclusions } from './macos-protected-watch-exclusions'
 

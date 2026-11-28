@@ -247,7 +247,8 @@ export function AutomationsPageSurface({
           relativeNow={relativeNow}
           hostLabel={selectedHostLabel}
           workspaceName={runPage.selectedAutomationRunPageWorkspaceName}
-          workspaceActionLabel={runPage.selectedAutomationRunPageWorkspaceActionLabel}
+          workspaceDisplay={null}
+          viewState={null}
           canRerun={runPage.canRerunSelectedAutomationRunPage}
           isRerunPending={runPage.isSelectedAutomationRunPageRerunPending}
           onRerun={() =>

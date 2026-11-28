@@ -72,6 +72,7 @@ describe('ensureRosterBots — tuyển bot 1 lần từ danh mục công ty', ()
       deleteFolderWorkspace: async (id) => ({ deleted: store.removeFolderWorkspace(id) }),
       deleteBotAutomations: async () => {},
       botsRoot: () => join(testState.dir, 'bots'),
+      slackIconsRoot: () => join(testState.dir, 'bots'),
       filesystem: localBotHomeFilesystem
     } satisfies BotControllerDependencies)
     run = async () => {
@@ -174,6 +175,7 @@ describe('importExistingBotsIntoRoster — nhập kho bot cũ vào pool (task bu
       deleteFolderWorkspace: async (id) => ({ deleted: store.removeFolderWorkspace(id) }),
       deleteBotAutomations: async () => {},
       botsRoot: () => join(testState.dir, 'bots'),
+      slackIconsRoot: () => join(testState.dir, 'bots'),
       filesystem: localBotHomeFilesystem
     } satisfies BotControllerDependencies)
     run = async () => {

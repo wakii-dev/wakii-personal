@@ -1,16 +1,10 @@
-import type { WakiiFileOpenPayload } from '../../../shared/wakii-file-open-payload'
+import type { SleepingMailUiApi } from './ui-sleeping-mail-api'
+import type { UiCommandEventEntries } from './ui-command-event-entries'
 import type {
   RuntimeEditorTabReveal,
   RuntimeFileOpenPosition
 } from '../../../shared/file-access/runtime-editor-file-open'
-import type { JiraQuickFilterState } from '../../../shared/jira/jira-quick-filters'
-import type {
-  JiraSavedFilterState,
-  JiraSavedFilterMutation
-} from '../../../shared/jira/jira-saved-filters'
 import type { BrowserTabCreateRequest } from '../../../shared/browser/workspaces/browser-tab-create-request'
-import type { MarkdownDocument } from '../../../shared/file-listing/file-document'
-import type { PersistedUIState } from '../../../shared/orca-profiles/persisted-ui-state-types'
 import type { TuiAgent } from '../../../shared/agent-launch/catalog/tui-agent'
 import type {
   AgentLaunchTabPublishReply,
@@ -42,7 +36,6 @@ import type {
   WorktreeSetupLaunch,
   WorktreeStartupLaunch
 } from '../../../shared/worktree/creation/launch-types'
-import type { FeatureInteractionId } from '../../../shared/feature-education/interactions/feature-interaction-catalog'
 import type { KeybindingActionId } from '../../../shared/keybindings/types'
 import type { BrowserFindSource } from '../../../shared/browser/guest-lifecycle/browser-find-source'
 import type {
@@ -70,7 +63,10 @@ import type {
   SessionTabCloseRequest,
   SessionTabCloseResponse
 } from '../../../shared/workspace-layout/client-views/session-tab-close'
-import type { WorkspaceSleepNotice } from '../../../shared/workspace/lifecycle/workspace-sleep'
+import type {
+  SleepingAgentWakeRequest,
+  WorkspaceSleepNotice
+} from '../../../shared/workspace/lifecycle/workspace-sleep'
 import type {
   RemoteCliBrowserScopeQuery,
   RemoteCliBrowserScopeReply
@@ -78,37 +74,7 @@ import type {
 
 export type CloseActiveTabPayload = { sourceId: string }
 
-export type UiCommandEventApi = {
-  getJiraQuickFilters?: () => Promise<JiraQuickFilterState>
-  setJiraQuickFilters?: (state: JiraQuickFilterState) => Promise<JiraQuickFilterState>
-  getJiraSavedFilters?: () => Promise<JiraSavedFilterState>
-  mutateJiraSavedFilters?: (mutation: JiraSavedFilterMutation) => Promise<JiraSavedFilterState>
-  get: () => Promise<PersistedUIState>
-  set: (args: Partial<PersistedUIState>) => Promise<void>
-  /** Unlike web set, rejects transport failures so the diff writer retries unacknowledged patches. */
-  setWithAck?: (args: Partial<PersistedUIState>) => Promise<void>
-  recordFeatureInteraction: (id: FeatureInteractionId) => Promise<PersistedUIState>
-  onStateChanged: (callback: (ui: PersistedUIState) => void) => () => void
-  onOpenSettings: (callback: () => void) => () => void
-  consumePendingOpenSettings: () => Promise<boolean>
-  /** Main confirmed Quit Completely; consume the request before acting. */
-  onQuitAndStopAllSessions: (callback: () => void) => () => void
-  /** Consumes the one-shot Quit Completely request; true at most once per request. */
-  consumePendingQuitAndStopAllSessions: () => Promise<boolean>
-  /** Tells main every session stopped; false when main still lists one and stays open. The web client never gets a request. */
-  quitAfterStoppingAllSessions?: () => Promise<boolean>
-  onOpenSkillShare: (callback: (shareId: string) => void) => () => void
-  consumePendingSkillShare: () => Promise<string | null>
-  /** Raw `orca://plugins/...` link; the renderer validates it. */
-  onOpenPluginInstallLink: (callback: (link: string) => void) => () => void
-  consumePendingPluginInstallLink: () => Promise<string | null>
-  /** OS "Open With" Markdown/CSV/TSV documents; the local IPC name is retained. */
-  onOpenMarkdownFiles: (callback: (documents: MarkdownDocument[]) => void) => () => void
-  consumePendingMarkdownFileOpens: () => Promise<MarkdownDocument[]>
-  /** OS-opened .wakii files pushed while a renderer is already listening; decoded by main. */
-  onOpenWakiiFile: (callback: (payload: WakiiFileOpenPayload) => void) => () => void
-  /** Drains the .wakii opens queued before this renderer's listener attached. */
-  consumePendingWakiiFileOpens: () => Promise<WakiiFileOpenPayload[]>
+export type UiCommandEventApi = UiCommandEventEntries & {
   onOpenSetupGuide: (callback: () => void) => () => void
   onOpenFeatureTour: (callback: () => void) => () => void
   onOpenCrashReport: (callback: () => void) => () => void
@@ -311,7 +277,7 @@ export type UiCommandEventApi = {
   onWorkspaceSleep: (callback: (notice: WorkspaceSleepNotice) => void) => () => void
   onProjectMovePause?: (callback: (request: ProjectMovePauseRequest) => void) => () => void
   respondProjectMovePause?: (response: ProjectMovePauseResponse) => void
-  onResumeSleepingAgents: (callback: (data: { worktreeId: string }) => void) => () => void
+  onResumeSleepingAgents: (callback: (data: SleepingAgentWakeRequest) => void) => () => void
   onTerminalZoom: (callback: (direction: 'in' | 'out' | 'reset') => void) => () => void
   onSystemResumed: (callback: () => void) => () => void
-}
+} & SleepingMailUiApi

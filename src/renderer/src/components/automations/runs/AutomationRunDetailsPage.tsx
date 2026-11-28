@@ -68,6 +68,7 @@ export function AutomationRunDetailsPage({
   history,
   relativeNow,
   hostLabel,
+  workspaceName,
   workspaceDisplay,
   viewState,
   canRerun,
@@ -87,6 +88,8 @@ export function AutomationRunDetailsPage({
   history: SelectedAutomationRunHistoryOutcome
   relativeNow: number
   hostLabel: string
+  /** The workspace's own name, when a read knows it; falls back to the display's row label. */
+  workspaceName?: string | null
   workspaceDisplay: AutomationRunWorkspaceDisplay | null
   viewState: AutomationRunViewState | null
   canRerun: boolean
@@ -148,6 +151,7 @@ export function AutomationRunDetailsPage({
       key: 'workspace',
       label: t('auto.components.automations.AutomationRunHistory.149c0b49c7', 'Workspace'),
       value:
+        workspaceName ??
         workspaceDisplay?.rowLabel ??
         t('auto.components.automations.AutomationsPage.noWorkspace', 'No workspace'),
       muted: workspaceDisplay?.muted ?? true

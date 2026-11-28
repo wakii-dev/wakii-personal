@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-import type { BotLaunchTools } from './bot-launch-tools'
+import type { SessionMcpTools } from '../mcp-servers/session-mcp-tools'
 import type { BotToolsCli } from './bot-tools-host'
 
 const mocks = vi.hoisted(() => ({ open: vi.fn() }))
@@ -22,7 +22,7 @@ const cli: BotToolsCli = {
   accountHome: null,
   otherBotFolders: []
 }
-const tools: Pick<BotLaunchTools, 'servers'> = {
+const tools: Pick<SessionMcpTools, 'servers'> = {
   servers: [{ name: 'vercel', url: 'https://mcp.vercel.com' }]
 }
 
@@ -51,7 +51,7 @@ it('closes the Claude CLI as soon as its check is stopped, its status request st
   const check = () =>
     sharedBotToolHealthCheck('bot-1', 'claude\0remote', (signal) =>
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the check reads only `servers`.
-      claudeBotToolProblems(cli, tools as BotLaunchTools, signal).then(Object.fromEntries)
+      claudeBotToolProblems(cli, tools as SessionMcpTools, signal).then(Object.fromEntries)
     )
 
   const stopped = check()

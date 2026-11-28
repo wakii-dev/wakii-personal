@@ -33,6 +33,7 @@ function installFakeAddon(
   const calls: GrantCall[] = []
   const addon: WindowsSecurityAddon = {
     currentUserSid: () => 'S-1-5-21-1-2-3-1001',
+    tcpClientOwnerAsync: async () => null,
     getDaclAces: (path) => ({ protected: protectedDirs.includes(plain(path)), aces: [] }),
     setDaclSddl: unexpected,
     setDaclSddlAsync: unexpected,

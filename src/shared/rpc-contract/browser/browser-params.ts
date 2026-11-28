@@ -10,6 +10,7 @@ import {
   requiredString,
   requiredStringAllowingEmpty
 } from '../rpc-param-primitives'
+export { CookieGet, CookieSet, CookieDelete, Viewport, Geolocation } from './browser-params-cookies'
 
 export const Element = ExpectUrlBrowserTarget.extend({
   element: requiredString('Missing required --element')
@@ -44,6 +45,25 @@ export const Scroll = ExpectUrlBrowserTarget.extend({
     .transform((v) => (typeof v === 'number' && v > 0 ? v : undefined))
     .pipe(z.union([z.number(), z.undefined()]))
     .optional()
+})
+
+export const Screencast = BrowserTarget.extend({
+  format: z
+    .unknown()
+    .optional()
+    .transform((v) => (v === 'png' ? 'png' : 'jpeg'))
+    .pipe(z.enum(['png', 'jpeg'])),
+  quality: OptionalFiniteNumber,
+  maxWidth: OptionalFiniteNumber,
+  maxHeight: OptionalFiniteNumber,
+  viewportWidth: OptionalFiniteNumber,
+  viewportHeight: OptionalFiniteNumber,
+  deviceScaleFactor: OptionalFiniteNumber,
+  mobile: OptionalBoolean,
+  everyNthFrame: OptionalFiniteNumber,
+  minFrameIntervalMs: OptionalFiniteNumber,
+  // Ask for frame credit; the host echoes `frameAck: true` in `ready`. Old hosts strip it.
+  frameAck: z.literal(1).optional()
 })
 
 export const FullScreenshot = BrowserTarget.extend({
@@ -212,52 +232,6 @@ export const Find = ExpectUrlBrowserTarget.extend({
   value: requiredString('Missing required --locator, --value, and --action'),
   action: requiredString('Missing required --locator, --value, and --action'),
   text: OptionalString
-})
-
-export const CookieGet = BrowserTarget.extend({
-  url: OptionalPlainString
-})
-
-export const CookieSet = BrowserTarget.extend({
-  name: z.custom<string>((v) => typeof v === 'string' && v.length > 0, {
-    message: 'Missing name or value'
-  }),
-  value: z.custom<string>((v) => typeof v === 'string', {
-    message: 'Missing name or value'
-  }),
-  domain: OptionalPlainString,
-  path: OptionalPlainString,
-  secure: OptionalBoolean,
-  httpOnly: OptionalBoolean,
-  sameSite: OptionalPlainString,
-  expires: OptionalFiniteNumber
-})
-
-export const CookieDelete = BrowserTarget.extend({
-  name: requiredString('Missing cookie name'),
-  domain: OptionalPlainString,
-  url: OptionalPlainString
-})
-
-export const Viewport = BrowserTarget.extend({
-  width: z.custom<number>((v) => typeof v === 'number' && v > 0, {
-    message: 'Width and height must be positive numbers'
-  }),
-  height: z.custom<number>((v) => typeof v === 'number' && v > 0, {
-    message: 'Width and height must be positive numbers'
-  }),
-  deviceScaleFactor: OptionalFiniteNumber,
-  mobile: OptionalBoolean
-})
-
-export const Geolocation = BrowserTarget.extend({
-  latitude: z.custom<number>((v) => typeof v === 'number', {
-    message: 'Missing latitude or longitude'
-  }),
-  longitude: z.custom<number>((v) => typeof v === 'number', {
-    message: 'Missing latitude or longitude'
-  }),
-  accuracy: OptionalFiniteNumber
 })
 
 export const InterceptEnable = BrowserTarget.extend({

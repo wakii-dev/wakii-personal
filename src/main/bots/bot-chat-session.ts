@@ -34,18 +34,11 @@ import {
 import type { BotController } from './bot-controller'
 import type { TookOverNotice } from '../../shared/native-chat/took-over-notice'
 import type { AutomationRunMessage } from '../../shared/automations/automation-run-message'
+import { carryQueuedMessages, type QueuedCarryHost } from './bot-chat-queued-carry'
 import { botStartOptions } from './bot-start-options'
 import { supportedStructuredSeedOptions } from '../runtime/agent-session/installation/structured-agent-runtime-metadata'
 
-export type BotChatHost = StructuredAgentTurnHost &
-  BotHomeHost & {
-    deps: {
-      store: Pick<
-        StructuredAgentSessionHost['deps']['store'],
-        'getConversation' | 'requireWritableRecord'
-      >
-    }
-  }
+export type BotChatHost = StructuredAgentTurnHost & BotHomeHost & QueuedCarryHost
 
 export type BotChatDependencies = {
   bots: Pick<BotController, 'list' | 'setChatSession'>
@@ -59,6 +52,8 @@ export type BotChatDependencies = {
   closeChat: (
     sessionId: string
   ) => Promise<Pick<StructuredAgentSessionCloseOutcome, 'stopped' | 'reason'>>
+  /** Drops the chat's unread mail when its Chat is recreated; absent where nothing is owed. */
+  dropUnreadMail?: () => Promise<void>
 }
 
 /** What Orca writes on an automation run's message: where what the bot learns came from, who did
@@ -67,6 +62,11 @@ export type BotRunFields = {
   memorySource?: string
   triggeredBy?: AutomationTriggeredBy
   automationRun?: AutomationRunMessage
+  /** The client message id a retried run reuses, so a retry replaces its first message. */
+  messageId?: string
+  /** Images the turn carries in: file paths, or admitted attachments ({path, name, bytes});
+   *  forwarded into the run's body blocks. */
+  images?: readonly (string | { path: string; name: string; bytes: number })[]
 }
 
 /** A message to a bot's session, as native chat sends it. */
@@ -74,11 +74,17 @@ export function botMessageBody(
   text: string,
   run: BotRunFields = {}
 ): StructuredAgentSessionFirstMessage['body'] {
-  const { memorySource, triggeredBy, automationRun } = run
+  const { memorySource, triggeredBy, automationRun, images } = run
+  const imageBlocks = (images ?? []).map(
+    (image): StructuredAgentSessionFirstMessage['body']['blocks'][number] =>
+      typeof image === 'string'
+        ? { type: 'image-ref' as const, path: image }
+        : { type: 'image-ref' as const, path: image.path }
+  )
   return {
     kind: 'message',
     role: 'user',
-    blocks: [{ type: 'text', text }],
+    blocks: [{ type: 'text', text }, ...imageBlocks],
     ...(memorySource ? { memorySource } : {}),
     ...(memorySource && triggeredBy ? { triggeredBy } : {}),
     ...(automationRun ? { origin: 'automation-run' as const, automationRun } : {})
@@ -118,6 +124,7 @@ export function botChatSessions(deps: BotChatDependencies) {
     await deps.createChat(bot, sessionId)
     // Saved before anything else can fail, so the bot never loses a Chat it made.
     await deps.bots.setChatSession(bot.id, sessionId)
+    await carryQueuedMessages(host, bot.chatSessionId, sessionId)
     await nameNewHome(host, { ...bot, chatSessionId: sessionId }, bot.chatSessionId)
     return sessionId
   }

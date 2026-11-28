@@ -52,6 +52,8 @@ export type LibprocAddon = {
 
 const requireFromHere = createRequire(__filename)
 let cachedAddon: LibprocAddon | null | undefined
+/** @internal — test-only override; takes precedence over the cached addon. */
+let addonOverride: LibprocAddon | null | undefined
 
 function hasAsyncPathReads(addon: LibprocAddon): boolean {
   return typeof addon.readProcessCwd === 'function' && typeof addon.readProcessPath === 'function'
@@ -69,6 +71,9 @@ function isLibprocAddon(native: unknown): native is LibprocAddon {
 /** The in-process reader, or null where ps/lsof must still run (non-macOS, an unpatched or unloadable node-pty).
  * Vitest keeps the subprocess path so ps fixtures stay authoritative. */
 export function loadLibprocAddon(): LibprocAddon | null {
+  if (addonOverride !== undefined) {
+    return addonOverride
+  }
   if (process.platform !== 'darwin' || process.env.VITEST === 'true') {
     return null
   }
@@ -134,4 +139,9 @@ export async function readLibprocProcessFilePath(
   } catch {
     return undefined
   }
+}
+
+/** @internal — test-only */
+export function setLibprocAddonForTests(addon: LibprocAddon | null | undefined): void {
+  addonOverride = addon
 }

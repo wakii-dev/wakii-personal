@@ -1,5 +1,6 @@
 /** Optional desktop facilities for runtime hosts, addressed by window id with plain data so a host outside Electron main can supply them.
  * Node hosts legitimately lack these; terminal creation uses background spawn without a window (#10333), and notifications route to paired clients. */
+import type { NotificationSettings } from '../../../shared/notifications/notification-settings-types'
 
 /** A renderer request answered on `replyChannel`; the host adds the `requestId` the reply must echo. */
 export type RendererRequest = {
@@ -51,9 +52,20 @@ export type RuntimeDesktopSurface = {
   browserTabFaviconFetch?(
     browserPageId: string
   ): ((url: string, init: RequestInit) => Promise<Response>) | null
+  /** The desktop's notification preferences; absent on hosts without a desktop. */
+  getNotificationSettings?(): NotificationSettings | null
+  /** Whether the main window has keyboard focus; null when unknown. */
+  isMainWindowFocused?(): boolean | null
+  /** The desktop window with this id, when one still exists; absent on hosts without a desktop. */
+  findWindowById?(windowId: number): { isDestroyed(): boolean } | null
+  /** Subscribes to a main-process IPC event for tests; absent on hosts without Electron. */
+  onIpc?(channel: string, listener: (event: unknown, ...args: unknown[]) => void): unknown
+  /** Removes a listener added through `onIpc`; absent on hosts without Electron. */
+  removeIpcListener?(channel: string, listener: (event: unknown, ...args: unknown[]) => void): void
 }
 
-const inertDesktopSurface: RuntimeDesktopSurface = {
+/** A surface with every facility inert, for tests that exercise only part of it. */
+export const inertDesktopSurface: RuntimeDesktopSurface = {
   showNotification: () => false,
   hasWindow: () => false,
   hasLiveRenderer: () => false,
@@ -69,4 +81,18 @@ export function setRuntimeDesktopSurface(surface: RuntimeDesktopSurface | null):
 
 export function getRuntimeDesktopSurface(): RuntimeDesktopSurface {
   return current
+}
+
+/** The desktop's notification preferences; null on hosts without a desktop. */
+export function getNotificationSettings(): NotificationSettings | null {
+  return notificationSettingsSupplier?.() ?? current.getNotificationSettings?.() ?? null
+}
+
+let notificationSettingsSupplier: (() => NotificationSettings | null | undefined) | undefined
+
+/** Test seam: replaces where notification preferences are read from until cleared with undefined. */
+export function setNotificationSettingsSupplier(
+  supplier: (() => NotificationSettings | null | undefined) | null | undefined
+): void {
+  notificationSettingsSupplier = supplier ?? undefined
 }

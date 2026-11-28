@@ -76,7 +76,7 @@ export class AutomationService {
   private readonly completionWatcher: AutomationRunCompletionWatcher | null
   /** Desktop automation traffic holds this lease to defer queued external probes. */
   externalProbePriority: (<T>(run: () => T) => T) | null = null
-  readonly wakeGate = new AutomationWakeGate()
+  readonly wakeGate = new AutomationWakeGate(() => this.store)
 
   constructor(
     store: Store,
@@ -90,9 +90,10 @@ export class AutomationService {
       onRunRefused?: (automation: Automation, error: string) => void
       chatDispatcher?: Launch.AutomationLauncher
       terminalObserver?: AutomationRunTerminalObserver
-      isHostQuitting?: () => boolean
       onAutomationsChanged?: PublishAutomationsChanged
       runTerminalRetention?: (service: AutomationService) => RunTerminalRetention
+      /** True once a quit or update restart is under way, before will-quit disposes us. */
+      isHostQuitting?: () => boolean
     } = {}
   ) {
     this.store = store
@@ -241,7 +242,7 @@ export class AutomationService {
 
   private async evaluateDueRuns(): Promise<void> {
     // A run started in a dark wake is cut off by the next sleep.
-    if (this.evaluating || this.stopped || !this.wakeGate.admits(this.store)) {
+    if (this.evaluating || this.stopped || !this.wakeGate.admits(this.store, this.tickMs)) {
       return
     }
     this.evaluating = true
@@ -249,27 +250,28 @@ export class AutomationService {
     if (this.availableLauncher()) {
       this.completionWatcher?.markTerminalSurfaceReady()
     }
-    const now = Date.now()
     try {
       await runDueAutomations({
-        ctx: this.triggerRunContext(this.wakeGate.takeDelayMs(now, this.tickMs)),
-        now,
+        ctx: this.triggerRunContext(),
+        now: Date.now(),
         isActive: () => !this.stopped && generation === this.dispatchGeneration,
         captureTarget: (listed) =>
           captureLegacyRunTarget(this.store, listed, this.allowRemoteHostScheduling)
       })
     } finally {
       this.evaluating = false
+      this.wakeGate.clear()
     }
   }
 
   /** Captures the dispatch generation, so a stop() while it waits cancels the launch. */
-  private triggerRunContext(wakeGateDelayMs = 0): AutomationTriggerRunContext {
+  private triggerRunContext(): AutomationTriggerRunContext {
     const generation = this.dispatchGeneration
     return {
       store: this.store,
       runs: this.runs,
-      wakeGateDelayMs,
+      tickMs: this.tickMs,
+      wakeGate: this.wakeGate,
       inLane: (automationId, operation) => this.runInAutomationLane(automationId, operation),
       describeRefusal: (target) => {
         const canDispatch = canDispatchTo(

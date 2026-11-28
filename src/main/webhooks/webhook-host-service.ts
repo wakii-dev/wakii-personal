@@ -6,12 +6,9 @@ import {
 } from '../../../cloud/packages/connector-contract/src/webhook-matcher'
 import {
   automationWebhookTrigger,
-  type AutomationEventTrigger,
   type AutomationRunEvent
 } from '../../shared/automation-event-triggers'
 import type { Automation } from '../../shared/automations/automation-definition'
-import type { AutomationRun } from '../../shared/automations/history/automation-run'
-import type { Bot } from '../../shared/bot-types'
 import type { ConnectorDelivery } from '../../shared/connectors/connector-cloud-contract'
 import { hookIdOfRule } from '../../shared/connector-webhook-contract'
 import { fenceQuotedText } from '../../shared/quoted-text-fence'
@@ -22,8 +19,6 @@ import type {
   WebhookSecretParams,
   WebhookSummary
 } from '../../shared/rpc-contract/webhooks-params'
-import type { EventStartGate } from '../automations/automation-trigger-runs'
-import type { ConnectorCloud } from '../connector-cloud/connector-cloud'
 import type { ConnectorResult } from '../connector-cloud/connector-cloud-request'
 import { webhookCallView } from './webhook-call-file'
 import { WebhookRecoverySweep } from './webhook-recovery-sweep'
@@ -32,51 +27,15 @@ import { webhookCloudCalls, webhookSummary, type WebhookCloudCalls } from './web
 import { WebhookHooks } from './webhook-hooks'
 import { webhookNoticeText } from './webhook-notice-text'
 import { WebhookHostLedger } from './webhook-host-ledger'
+import type { AutomationWebhooks, WebhookHostServiceDeps } from './webhook-host-service-types'
+
+export type { AutomationWebhooks, WebhookHostServiceDeps }
 
 type TriggerDelivery = Extract<ConnectorDelivery, { kind: 'trigger' }>
 
 const CLOUD_WEBHOOKS_FEATURE = 'webhooks'
 const CHECK_CALLS = 50
 const CHECK_FETCHES_AT_ONCE = 4
-
-/** What the automation controller asks of webhooks when it saves an automation. */
-export type AutomationWebhooks = Pick<
-  WebhookHostService,
-  'advertised' | 'signedOut' | 'settle' | 'saved' | 'abandoned'
->
-
-export type WebhookHostServiceDeps = {
-  userDataPath: string
-  account: () => string | null
-  cloud: () =>
-    | (Pick<ConnectorCloud, 'call' | 'cloudFeatures' | 'withConnection'> &
-        Partial<Pick<ConnectorCloud, 'status'>>)
-    | null
-  automations: {
-    list: () => readonly Automation[]
-    runs: (automationId: string) => readonly AutomationRun[]
-    setTriggers: (id: string, on: AutomationEventTrigger[]) => void
-    remove: (id: string) => void
-  }
-  botFolder: (botId: string) => string | null
-  /** Every bot's folder on this host, for the call-file sweep. */
-  botFolders: () => readonly string[]
-  botExists: (botId: string) => boolean
-  bot: (botId: string) => Bot | undefined
-  /** The bot's "couldn't finish" notification, on this computer and paired phones; never an agent turn. */
-  notifyOwner: (
-    bot: Bot,
-    automation: Pick<Automation, 'name'>,
-    notice: { title: string; body: string }
-  ) => void
-  runForEvent: (
-    automationId: string,
-    event: AutomationRunEvent,
-    gate: EventStartGate
-  ) => Promise<AutomationRun | null>
-  /** For tests: the routes, instead of the connector's. */
-  routes?: WebhookCloudCalls
-}
 
 /** A failed read, as one of WEBHOOK_ERROR_CODES. */
 function unwrap<T>(result: ConnectorResult<T> | null): T {
@@ -101,7 +60,11 @@ export class WebhookHostService {
   private router: WebhookCallRunsDeps['route'] | null = null
 
   constructor(private readonly deps: WebhookHostServiceDeps) {
-    this.ledger = new WebhookHostLedger(deps.userDataPath, deps.account)
+    this.ledger = new WebhookHostLedger(
+      deps.userDataPath,
+      deps.account,
+      deps.newerAgentBotIds ?? (() => new Set<string>())
+    )
     this.routes = deps.routes ?? webhookCloudCalls(deps.cloud)
     this.hooks = new WebhookHooks({
       ledger: this.ledger,
@@ -129,6 +92,11 @@ export class WebhookHostService {
       reconcileHooks: () => void this.hooks.reconcile(),
       botFolders: deps.botFolders
     })
+  }
+
+  /** Re-publishes the bots' webhook state after their records change (fork-newer callers). */
+  botsWritten(): void {
+    this.confirmedListeners.forEach((listener) => listener())
   }
 
   /** A host-level hook's router (Composio's events hook); one at a time. */

@@ -109,6 +109,22 @@ export class MobileSocketWiring {
     clearInterval(this.ephemeralSweep)
   }
 
+  /** Connections that hold the server open for a client; an idle stop reads this before exiting. */
+  get idleBlockingConnectionCount(): number {
+    return this.authenticatedSockets.size
+  }
+
+  /** A host's idle stop or a fence cuts every client socket with one code. */
+  closeAllConnections(code: number, reason: string): void {
+    for (const ws of this.authenticatedSockets.keys()) {
+      try {
+        ws.close(code, reason)
+      } catch {
+        ws.terminate()
+      }
+    }
+  }
+
   /** Removes idle session-only browser rows and cuts any socket still bound to them. */
   sweepIdleEphemeralDevices(now: number): string[] {
     let removed: string[] = []

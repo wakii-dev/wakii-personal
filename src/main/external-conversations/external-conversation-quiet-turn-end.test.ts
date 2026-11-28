@@ -75,10 +75,9 @@ it('ends a quiet turn with no words, whatever turns came before it', async () =>
     turnProse: 'NO_REPLY',
     stamps: [{ account: 'acct', conversation: thread, deliveryId: 'd1' }]
   }
-  const [outboxed] = await endTurn(stamped, async () => ({
-    covered: new Set([thread.externalId]),
-    paused: false
-  }))
+  const [outboxed] = await endTurn(stamped, async () =>
+    Object.assign(new Set([thread.externalId]), { paused: false })
+  )
   expect(outboxed).toMatchObject({ stateOnly: true })
   expect(outboxed?.lastAssistantMessage).toBeUndefined()
 

@@ -1,5 +1,5 @@
 import { app } from 'electron'
-import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../shared/workspace-layout/layout-owner-switch'
+import { resolveDesktopAuthorizedPath } from '../filesystem/access/local-file-access-resolution'
 import { registerAppHandlers } from '../app'
 import { registerWslMoveWiring } from '../wsl/wsl-move-driver-wiring'
 import { registerWslDriveProjectHandlers } from '../wsl/wsl-drive-project-handlers'
@@ -132,15 +132,13 @@ export async function registerCoreHandlers(
   setTrustedClipboardRendererWebContentsId(mainWindowWebContentsId)
   setTrustedUIRendererWebContentsId(mainWindowWebContentsId)
   setAgentBrowserBridgeRef(runtime.getAgentBrowserBridge())
+  const { rendererCheckpoint } = lifecycleOptions
+  if (!rendererCheckpoint) {
+    throw new Error('Renderer shutdown checkpoint must be composed before core handlers')
+  }
   return (registration ??= (async () => {
     registerAppHandlers(store, {
-      quitResumeRecordsFor: (session) => runtime.quitResumeRecordsFor(session),
-      ...(ORCA_LAYOUT_OWNER_IS_MAIN
-        ? {
-            reconnectFactsFor: (session, partition) =>
-              runtime.shutdownReconnectFactsFor(session, partition)
-          }
-        : {}),
+      rendererCheckpoint,
       onBeforeRelaunch: lifecycleOptions.onBeforeRelaunch,
       // Restart/profile switching closes this through will-quit; this callback covers relaunch exit.
       onBeforeRelaunchExit: () => closeNotificationDismissalsBeforeRelaunch(runtime)
@@ -151,13 +149,15 @@ export async function registerCoreHandlers(
     registerCodexAccountHandlers(codexAccounts, () => store.getSettings())
     registerAgentHookHandlers(runtime, { getPtyIdForPaneKey })
     registerCodexConfigSyncHandlers(codexAccounts.runtimeHomeService)
-    registerClaudeAccountHandlers(claudeAccounts)
+    registerClaudeAccountHandlers(claudeAccounts, (change, held) =>
+      runtime.moveRunningClaudePanes(change, held)
+    )
     registerOpenCodeGoCredentialsHandlers(rateLimits)
     registerMiniMaxCredentialsHandlers(rateLimits)
     registerZcodePlanCredentialsHandlers(rateLimits)
     registerGrokAccountHandlers()
     registerCursorAccountHandlers()
-    registerRateLimitHandlers(rateLimits, codexAccounts)
+    registerRateLimitHandlers(rateLimits, codexAccounts, () => store.getSettings())
     registerGitHubHandlers(store, stats, runtime)
     registerGitLabHandlers(store)
     registerHostedReviewHandlers(store, stats)
@@ -273,7 +273,7 @@ export async function registerCoreHandlers(
       deleteRuntimeAiVaultSession(getRuntimeEnvironmentRegistryRoot(), environmentId, args)
     )
     registerNativeChatHandlers()
-    registerClipboardHandlers(store, {
+    registerClipboardHandlers((path) => resolveDesktopAuthorizedPath(path, store), {
       localChatAttachmentStore: async () => {
         await ensureStructuredAgentSessionHostUnlessRefused(() =>
           runtime.ensureStructuredAgentSessionHost()
@@ -281,7 +281,7 @@ export async function registerCoreHandlers(
         return getAgentSessionAttachmentStore()
       }
     })
-    registerUpdaterHandlers(store)
+    registerUpdaterHandlers()
     registerSpeechHandlers(store, commitMessageAgentEnv)
     void hostsReady.catch((error: unknown) =>
       console.warn('[startup] Host initialization failed:', error)

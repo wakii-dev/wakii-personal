@@ -52,6 +52,8 @@ import {
   useGitHubLinkPeekFallback
 } from './bot-item-github-peek-content'
 
+export { checksLabel }
+
 const PR_ICONS: Record<NonNullable<BotItemGitHubRow['state']>, LucideIcon> = {
   open: GitPullRequest,
   draft: GitPullRequestDraft,
@@ -371,20 +373,26 @@ export function BotItemLinks({
   return <BotItemLinkRowList bot={bot} links={links} chat={chat} />
 }
 
-/** An item's links as rows, newest page first; each Show more adds the next older page. */
+/** An item's links as rows, newest page first; each Show more adds the next older page. Rows already
+ *  put in order by `botItemLinkRows` (the chips overflow's) render as is, with no page of their own. */
 export function BotItemLinkRowList({
   bot,
   links,
+  rows: presetRows,
   chat
 }: {
   bot: Bot
-  links: readonly BotItemLinkView[]
+  links?: readonly BotItemLinkView[]
+  rows?: readonly BotItemLinkRow[]
   chat: string
 }): React.JSX.Element {
   const t = useTranslate()
   const fileContext = useBotItemFileContext(bot)
   const [shown, setShown] = useState(BOT_ITEM_LINK_ROWS)
-  const { rows, more } = useMemo(() => botItemLinkPage(links, shown), [links, shown])
+  const { rows, more } = useMemo(
+    () => (presetRows ? { rows: presetRows, more: 0 } : botItemLinkPage(links ?? [], shown)),
+    [links, presetRows, shown]
+  )
   return (
     <div className="flex flex-col">
       {rows.map((row) => (

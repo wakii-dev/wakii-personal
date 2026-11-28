@@ -19,8 +19,12 @@ import type { usePluginCatalog } from '../state/use-plugin-catalog'
 import type { usePluginHoverPrefetch } from '../state/use-plugin-hover-prefetch'
 import type { usePluginInstallAction } from '../state/use-plugin-install-action'
 
+/** Fork compatibility: org's source state carries the team-managed list, not a flag. */
+function sourceManaged(source: PluginMarketplaceHostSourceState): boolean {
+  return (source.managedByTeams?.length ?? 0) > 0
+}
 function sourceDetail(source: PluginMarketplaceHostSourceState, t: Translate = translate): string {
-  if (source.managed) {
+  if (sourceManaged(source)) {
     return `${managedCatalogLabel(source.managedByTeams ?? [], t)} · ${source.source.url}`
   }
   const trust = source.official

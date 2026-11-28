@@ -148,7 +148,9 @@ export function AgentLaunchSettingsCatalog({
       .filter(
         (agent) =>
           !selectedDetected?.includes(agent) &&
-          chatProgramInstalled(readChatProgram(statuses, agent, context, selectedDetected))
+          chatProgramInstalled(
+            readChatProgram({ hostStatuses: statuses }, agent, context, selectedDetected)
+          )
       )
       .join(' ')
   })

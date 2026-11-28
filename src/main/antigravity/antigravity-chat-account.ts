@@ -83,3 +83,34 @@ export async function writeAntigravityChatSettings(
     )
   }
 }
+
+// Org fork: the sign-in server's owner handover, kept beside the newer chat-account state.
+import type { AcpAgentConnection } from '../acp/process/acp-agent-connection'
+import { ProviderAcquisitionStarts } from '../provider-process/provider-acquisition-starts'
+
+type SignInOwner = Pick<AcpAgentConnection, 'close' | 'exited'> & {
+  onExit(listener: () => void): void
+}
+
+const retainedSignInOwners = new ProviderAcquisitionStarts<Pick<SignInOwner, 'close' | 'onExit'>>()
+
+export class AntigravitySignInCloseUnprovenError extends Error {}
+
+export async function closeAntigravitySignInOwner(
+  home: string,
+  connection: SignInOwner
+): Promise<void> {
+  await connection.close().catch(() => false)
+  if (!connection.exited) {
+    // A delivered kill is not an observed exit; retries must keep the same owner.
+    const owner = {
+      close: async () => {
+        await connection.close().catch(() => false)
+        return connection.exited
+      },
+      onExit: (listener: () => void) => connection.onExit(listener)
+    }
+    retainedSignInOwners.retainFailed(home, owner)
+    throw new AntigravitySignInCloseUnprovenError()
+  }
+}

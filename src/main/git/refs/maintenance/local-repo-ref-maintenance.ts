@@ -254,3 +254,14 @@ export function createLocalRepoRefMaintenanceTarget(
     }
   }
 }
+
+/** `overrides` preseeds the shared instance so a test can shorten the quiet period. */
+export function _resetLocalRepoRefMaintenanceForTests(
+  overrides?: Partial<RepoRefMaintenanceOptions>
+): void {
+  shared?.dispose()
+  shared = overrides ? new RepoRefMaintenance({ ...localMaintenanceOptions(), ...overrides }) : null
+  activityProbe = null
+  repoBusyProbes.clear()
+  clearRepoPackIndexMaintenanceCache()
+}

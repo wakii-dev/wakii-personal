@@ -14,6 +14,7 @@ function groups(rows: Partial<Record<keyof BotItemGroups, string[]>>): BotItemGr
   return {
     needs_you: (rows.needs_you ?? []).map(item),
     working: (rows.working ?? []).map(item),
+    waiting: (rows.waiting ?? []).map(item),
     planned: (rows.planned ?? []).map(item),
     snoozed: (rows.snoozed ?? []).map(item),
     stale: (rows.stale ?? []).map(item),

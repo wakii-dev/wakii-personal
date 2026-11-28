@@ -296,3 +296,17 @@ export function registerTerminalSideEffectFactConsumer(
     }
   }
 }
+
+export function _dispatchTerminalSideEffectBatchForTest(batch: TerminalSideEffectBatch): void {
+  dispatchTerminalSideEffectBatch(batch)
+}
+
+export function _resetTerminalSideEffectFactConsumersForTest(): void {
+  consumersByPtyId.clear()
+  for (const ptyId of Array.from(handoffFactBuffersByPtyId.keys())) {
+    handoffFactBuffersByPtyId.delete(ptyId)
+  }
+  channelUnsubscribe?.()
+  channelUnsubscribe = null
+  persistedAuthorityFlagCache = undefined
+}

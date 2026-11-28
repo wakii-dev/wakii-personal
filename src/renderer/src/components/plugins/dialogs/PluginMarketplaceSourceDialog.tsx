@@ -23,6 +23,10 @@ type PluginMarketplaceSourceDialogProps = {
   onChanged: () => Promise<void>
 }
 
+/** Fork compatibility: org's source state carries the team-managed list, not a flag. */
+function sourceManaged(source: PluginMarketplaceHostSourceState): boolean {
+  return (source.managedByTeams?.length ?? 0) > 0
+}
 function sourceError(cause: unknown, fallback: string): string {
   console.warn('[plugins] marketplace source action failed:', cause)
   return fallback
@@ -223,7 +227,7 @@ export function PluginMarketplaceSourceDialog({
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium">
                         {source.marketplace?.name ?? source.source.url}
-                        {source.managed ? (
+                        {sourceManaged(source) ? (
                           <Badge variant="outline" className="ml-2 align-middle">
                             {managedCatalogLabel(source.managedByTeams ?? [], t)}
                           </Badge>
@@ -282,7 +286,7 @@ export function PluginMarketplaceSourceDialog({
                     >
                       <RefreshCw className={refreshing ? 'animate-spin' : undefined} />
                     </Button>
-                    {!source.official && !source.managed ? (
+                    {!source.official && !sourceManaged(source) ? (
                       <Button
                         variant="ghost"
                         size="icon-xs"

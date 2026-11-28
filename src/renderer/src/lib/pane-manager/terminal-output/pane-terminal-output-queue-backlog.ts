@@ -82,10 +82,7 @@ export function replaceBacklogWithWarning(
   }
   clearForegroundRelease(entry)
   recordTerminalOutputQueueDebugPressure()
-  entry.onBacklogReplaced?.()
-  if (shouldNotify) {
-    entry.onBackgroundBacklogDropped?.()
-  }
+  entry.onBacklogReplaced?.([{ data: warning }], 0, shouldNotify)
 }
 
 export function hasQueuedChunks(entry: QueueEntry): boolean {

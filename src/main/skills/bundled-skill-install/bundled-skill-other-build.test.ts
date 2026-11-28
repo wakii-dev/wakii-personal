@@ -33,7 +33,7 @@ const NEWER_TEXT = `---\nname: ${NAME}\ndescription: Newer\n---\n\nNewer body\n`
 /** A newer Orca build on the same host: it knows every older text, but no older build knows its text. */
 const NEWER_SOURCE: BundledSkillSource = {
   name: NAME,
-  text: NEWER_TEXT,
+  files: [{ path: 'SKILL.md', text: NEWER_TEXT }],
   releasedDigests: [digest(OLD_TEXT), digest(NEW_TEXT), digest(NEWER_TEXT)]
 }
 
@@ -41,7 +41,7 @@ const DEV_TEXT = `---\nname: ${NAME}\ndescription: Dev\n---\n\nDev branch body\n
 /** A dev build whose bundle never shipped `NEW_TEXT`, so it cannot recognise that copy by hash. */
 const DEV_SOURCE: BundledSkillSource = {
   name: NAME,
-  text: DEV_TEXT,
+  files: [{ path: 'SKILL.md', text: DEV_TEXT }],
   releasedDigests: [digest(OLD_TEXT), digest(DEV_TEXT)]
 }
 
@@ -138,7 +138,7 @@ describe("another Orca build's copy on the same host", () => {
     // A build from before the rename, whose text the renamed build never shipped.
     const formerBuild = asBuild(home, {
       name: FORMER_NAME,
-      text: FORMER_DEV_TEXT,
+      files: [{ path: 'SKILL.md', text: FORMER_DEV_TEXT }],
       releasedDigests: [digest(FORMER_DEV_TEXT)]
     })
     await previewAndInstall(formerBuild)

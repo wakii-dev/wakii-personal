@@ -98,7 +98,7 @@ export async function noteTerminalFallbackOnItem(
   // Open item views re-read on change, as for any other item write.
   const record = await store.get(start.itemUid)
   if (record) {
-    runtime.botItems.changed([record])
+    runtime.botItems.changed([record.ownerBotId])
   }
 }
 

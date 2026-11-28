@@ -118,6 +118,8 @@ export type ProviderCheckSummary = {
   cancelled?: number
   pending: number
   neutral: number
+  /** Failed checks that a person must answer (a permission or environment ask); absent when none. */
+  actionRequired?: number
   /** 'pipeline' when the state is a GitLab pipeline's own verdict, so its counts are not check counts. */
   scope?: 'pipeline'
 }

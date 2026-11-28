@@ -241,17 +241,8 @@ export async function composeDesktopCore(
     isQuitting: native.isQuitting,
     openExternal: native.openExternal
   })
-  const runtime = initializeMainProcessRuntime(core, {
-    store,
-    stats: core.stats!,
-    userDataPath: paths.userData,
-    isPackaged: paths.isPackaged,
-    servedOrcaProfileId: native.servedOrcaProfileId(),
-    getDesktopWindowStatus: native.getDesktopWindowStatus,
-    sendTerminalSideEffects: native.sendTerminalSideEffects,
-    attachBrowserHost: native.attachBrowserHost,
-    registerCleanup: deps.registerCleanup
-  })
+  // Module state carries the profile's store and desktop services; runtime reads them per call.
+  const runtime = initializeMainProcessRuntime()
   core.rendererCheckpoint = createRendererShutdownCheckpointService(
     store,
     (session) => runtime.quitResumeRecordsFor(session),
@@ -270,14 +261,10 @@ export async function composeDesktopCore(
     isHostQuitting: () => native.isQuitting() || native.isNativeUpdateInstallUnderWay()
   })
   startWorkspaceCleanupRunner(runtime, store)
-  configureRuntimeServices(core, runtime, {
-    store,
-    userDataPath: paths.userData,
-    isPackaged: paths.isPackaged
-  })
+  configureRuntimeServices(runtime)
   installFirstWorkRenameHookSubscription(firstWorkRenameDeps(store, runtime))
   installAgentTurnWorktreeActivity()
-  await initializeMainProcessPlugins(core, store)
+  await initializeMainProcessPlugins(runtime)
   scheduleStalePluginGitTempSweep()
   core.starNag = new StarNagService(store, core.stats!)
   core.starNag.start()

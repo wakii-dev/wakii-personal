@@ -75,6 +75,7 @@ async function checkerWith(
     now: () => now,
     tickMs: 60_000,
     setTimer: () => setTimeout(() => {}, 0),
+    defaultAccount: async () => ({ email: 'owner@example.com' }),
     clearTimer: (timer) => clearTimeout(timer)
   })
   return {

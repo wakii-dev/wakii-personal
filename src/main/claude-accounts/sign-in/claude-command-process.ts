@@ -38,6 +38,11 @@ export type ClaudeCommandOptions = {
   onStdout?: (text: string) => void
   /** Requires `keepStdinOpen`. */
   onStdin?: (send: (text: string) => void) => void
+  /** The host's proxy, so a sign-in reaches Orca Cloud the way the app does. */
+  networkProxySettings?: {
+    httpProxyUrl: string | null | undefined
+    httpProxyBypassRules: string | null | undefined
+  }
 }
 
 export function runClaudeCommandProcess(

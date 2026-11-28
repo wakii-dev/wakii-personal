@@ -1,6 +1,8 @@
 import { defineMethod } from '../../core'
+import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
+import { botLinkedSkillsFolder } from '../../../../bots/bot-skill-projects'
 import type { z } from 'zod'
-import { getAppEnvironment } from '../../../../../shared/app-lifecycle/app-environment'
+import { skillDeleteDependencies } from './skill-delete-dependencies'
 import { SkillDeleteRequestSchema } from '../../../../../shared/skills/deletion/skill-delete-contract'
 import {
   BundledSkillAutoUpdateRequestSchema,
@@ -9,8 +11,7 @@ import {
 } from '../../../../../shared/skills/bundled/bundled-skill-plan'
 import {
   previewSkillDeleteRequest,
-  runSkillDeleteRequest,
-  type SkillDeleteRequestDependencies
+  runSkillDeleteRequest
 } from '../../../../skills/skill-delete/skill-delete-request'
 import type { SkillDiscoveryTargetSchema } from '../../../../../shared/skills/discovery/skills'
 import {
@@ -78,6 +79,21 @@ async function withWorkspaceCwd(
   return { ...params, cwd: target.worktree.path }
 }
 
+// A worktree that is a bot's home lists that bot's linked projects' skills, as its chat does.
+function botLinkedSkillsFolderOfHome(
+  runtime: OrcaRuntimeService,
+  worktreeId: string | null | undefined
+): string | null {
+  if (!worktreeId) {
+    return null
+  }
+  const homeBot = runtime.bots.list().find((bot) => {
+    const botKey = folderWorkspaceKey(bot.folderWorkspaceId)
+    return botKey === worktreeId || botKey === `worktree:${worktreeId}`
+  })
+  return homeBot ? botLinkedSkillsFolder(homeBot.id) : null
+}
+
 // A bot's chats also load its linked projects' skills, so its home lists them as chat does.
 function withBotLinkedSkills(
   target: ResolvedSkillDiscoveryTarget,
@@ -86,16 +102,6 @@ function withBotLinkedSkills(
   return linkedSkillsFolder && target.kind === 'native-host'
     ? { ...target, linkedSkillsFolder }
     : target
-}
-
-function skillDeleteDependencies(
-  runtime: Pick<OrcaRuntimeService, 'listRepos' | 'resolveSkillDiscoveryProviderRoots'>
-): SkillDeleteRequestDependencies {
-  return {
-    repos: () => runtime.listRepos(),
-    resolveProviderRootOverrides: (target) => runtime.resolveSkillDiscoveryProviderRoots(target),
-    userDataPath: getAppEnvironment().getPath('userData')
-  }
 }
 
 export const SKILL_METHODS = [
@@ -110,7 +116,7 @@ export const SKILL_METHODS = [
           await resolveDiscoveryTarget(await withWorkspaceCwd(params, runtime), runtime, {
             refuseStoppedWslDistro: true
           }),
-          runtime.botLinkedSkillsFolderOfHome(params.worktreeId)
+          botLinkedSkillsFolderOfHome(runtime, params.worktreeId)
         )
         return discoverSkillsOnTarget(resolvedTarget, runtime.listRepos(), {
           providerRootOverrides: await runtime.resolveSkillDiscoveryProviderRoots(resolvedTarget),

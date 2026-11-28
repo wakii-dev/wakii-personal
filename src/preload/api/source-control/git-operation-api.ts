@@ -14,6 +14,12 @@ import type { HostedReviewProvider } from '../../../shared/source-control/hosted
 import type { ResolvedSourceControlAiGenerationParams } from '../../../shared/source-control/ai/source-control-ai-operation-resolution'
 import type { SourceControlAiSettings } from '../../../shared/source-control/ai/settings/source-control-ai-settings-types'
 import type { TextGenerationFailureFields } from '../../../shared/text-generation/text-generation-failure-copy'
+import type {
+  ContinueRebaseAction,
+  ContinueRebaseRequest,
+  ContinueRebaseResult,
+  RebaseFromBaseResult
+} from '../../../shared/git/status/git-status-types'
 
 export type GitOperationApi = {
   appendGitignore: (args: { worktreePath: string; folderName: string }) => Promise<boolean>
@@ -50,7 +56,13 @@ export type GitOperationApi = {
     worktreePath: string
     baseRef: string
     connectionId?: string
-  }) => Promise<void>
+  }) => Promise<RebaseFromBaseResult>
+  continueRebase: (
+    args: { worktreePath: string; connectionId?: string } & {
+      action?: ContinueRebaseAction
+    } & ContinueRebaseRequest
+  ) => Promise<ContinueRebaseResult>
+  rebaseAutoStash: (args: { worktreePath: string; connectionId?: string }) => Promise<boolean>
   commit: (args: {
     worktreePath: string
     message: string

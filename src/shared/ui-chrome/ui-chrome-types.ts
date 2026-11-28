@@ -52,6 +52,12 @@ export type WorktreeCardProperty =
   // Execution-host pill, shown only when the visible workspaces span more than one host; on by default.
   | 'host'
 
+// Keep existing chrome imports compatible; normalizers own these value domains.
+export type {
+  ActivityGroupBy,
+  ThreadReadFilter
+} from '../agent-status/presentation/agents-view-thread-filters'
+
 export type WorktreeCardMode = 'Default' | 'Compact'
 
 export type AgentActivityDisplayMode = 'compact' | 'full'

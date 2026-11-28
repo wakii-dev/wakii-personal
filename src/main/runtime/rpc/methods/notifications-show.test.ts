@@ -4,7 +4,8 @@ import type { NotificationSettings } from '../../../../shared/notifications/noti
 import { NotificationsShowParams } from '../../../../shared/rpc-contract/notifications/notifications-params'
 import {
   setNotificationSettingsSupplier,
-  setRuntimeDesktopSurface
+  setRuntimeDesktopSurface,
+  inertDesktopSurface
 } from '../../construction/runtime-desktop-surface'
 import {
   RuntimeMobileNotificationController,
@@ -50,6 +51,7 @@ describe('notifications.show CLI route', () => {
   it('shows the toast with the caller title verbatim and dispatches source plugin (no prefix)', async () => {
     const showNotification = vi.fn(() => true)
     setRuntimeDesktopSurface({
+      ...inertDesktopSurface,
       showNotification: showNotification as unknown as () => boolean,
       findWindowById: () => null,
       onIpc: () => {},
@@ -74,6 +76,7 @@ describe('notifications.show CLI route', () => {
   it('defaults body to empty and still relays to the stream when suppressed', async () => {
     const showNotification = vi.fn(() => true)
     setRuntimeDesktopSurface({
+      ...inertDesktopSurface,
       showNotification: showNotification as unknown as () => boolean,
       findWindowById: () => null,
       onIpc: () => {},

@@ -78,16 +78,16 @@ it('answers from the last read without waiting, reads again behind it, and keeps
   const read = pairedBotRosterCache(runtime)
   const air = new Set(['env-air'])
 
-  expect(await read(air)).toEqual([
+  expect(await read.read(air)).toEqual([
     { environmentId: 'env-air', server: { name: 'm4 air', on: 'm4 air' }, bots: null }
   ])
-  await vi.waitFor(async () => expect((await read(air))[0]?.bots?.[0]?.name).toBe(ENTRY.name))
+  await vi.waitFor(async () => expect((await read.read(air))[0]?.bots?.[0]?.name).toBe(ENTRY.name))
 
   answers['env-air'] = new Error('not connected')
   const calls = runtime.callOrchestrationWorkerServer.mock.calls.length
   await vi.waitFor(async () => {
-    await read(air)
+    await read.read(air)
     expect(runtime.callOrchestrationWorkerServer.mock.calls.length).toBeGreaterThan(calls + 1)
   })
-  expect((await read(air))[0]?.bots?.[0]?.name).toBe(ENTRY.name)
+  expect((await read.read(air))[0]?.bots?.[0]?.name).toBe(ENTRY.name)
 })

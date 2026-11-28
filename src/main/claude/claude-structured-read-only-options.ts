@@ -17,11 +17,19 @@ function preToolUse(mode: ReadOnlySessionMode): HookCallback {
     const decision =
       mode === 'look-around' ? lookAroundToolDecision(input.tool_name, input.tool_input) : 'deny'
     const reason = mode === 'look-around' ? LOOK_AROUND_REFUSAL : REPLY_ONLY_REFUSAL
+    // SDK 0.3.330 names the decision ('allow' | 'deny' | 'ask') and carries its reason beside it.
+    const outcome: { decision: 'allow' | 'deny'; reason?: string } =
+      typeof decision === 'string'
+        ? { decision, reason }
+        : {
+            decision: decision.decision,
+            ...(decision.decision === 'deny' ? { reason: decision.reason } : {})
+          }
     return {
       hookSpecificOutput: {
         hookEventName: 'PreToolUse',
-        permissionDecision: decision,
-        ...(decision === 'deny' ? { permissionDecisionReason: reason } : {})
+        permissionDecision: outcome.decision,
+        permissionDecisionReason: outcome.reason
       }
     }
   }

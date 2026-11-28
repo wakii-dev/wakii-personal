@@ -212,6 +212,8 @@ export const WorktreeSet = WorktreeSelector.extend({
   matchFolderWorkspaces: MatchFolderWorkspaces,
   /** Sent only to hosts advertising worktree.lineage.crossMachine; older hosts strip it. */
   crossStoreParent: CrossStoreParentRefSchema.optional(),
+  /** With crossStoreParent: the parent is a bot's home workspace, so the move reads as a hand-over. */
+  crossStoreParentIsBotHome: OptionalBoolean,
   noParent: OptionalBoolean,
   /** With a parent change: apply it only while the current parent is this workspace key (`folder:<id>`,
    *  `worktree:<id>`); refuses with lineage_parent_changed otherwise, so a newer move stands. */
@@ -309,4 +311,15 @@ export const WorktreeResolveMrBase = z.object({
   isCrossRepository: OptionalBoolean,
   /** The user creating from the MR; older hosts drop it. */
   wakeWslDistro: OptionalBoolean
+})
+
+/** A paired client's Try again / Dismiss for this worktree's first-work auto rename. */
+export const WorktreeAutoNameParams = z.object({
+  worktreeId: z.string().min(1)
+})
+
+/** Waits for one rename attempt to settle; the id comes from the attempt's start answer. */
+export const WorktreeAutoNameWaitParams = z.object({
+  worktreeId: z.string().min(1),
+  attemptId: z.number().int().positive()
 })

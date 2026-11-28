@@ -106,3 +106,8 @@ export async function resolveWorktreeSharedDirectories(
     return []
   }
 }
+
+/** @internal - exposed for tests only */
+export function clearConfiguredWorktreeSharedDirectoriesCacheForTests(): void {
+  configuredSharedDirectoriesByRepoPath.clear()
+}

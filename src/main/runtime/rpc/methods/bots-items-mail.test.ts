@@ -43,6 +43,7 @@ const item: BotItemRecord = {
   doneMeans: null,
   status: 'working',
   questionEvent: null,
+  waitEvent: null,
   closeNote: null,
   snoozedUntil: null,
   version: 3,

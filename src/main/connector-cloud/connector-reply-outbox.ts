@@ -24,8 +24,9 @@ import type { ConnectorReplyBody } from './connector-replies'
 
 export type ConnectorReplyJournal = {
   read(sessionId?: string): Promise<JournalConnectorReplyRow[]>
-  /** One page of an account's filled, unsent rows after a delivery id, in delivery id order. */
-  readOwed(
+  /** One page of an account's filled, unsent rows after a delivery id, in delivery id order;
+   *  absent: a journal without the owed-page read drains through `read` (tests, older hosts). */
+  readOwed?(
     account: string,
     after: string | null,
     limit: number
@@ -222,7 +223,10 @@ export class ConnectorReplyOutbox {
     for (;;) {
       let page: JournalConnectorReplyRow[]
       try {
-        page = await journal.readOwed(this.account, after, PAGE_ROWS)
+        // A journal without the owed-page read drains through `read` (tests, older hosts).
+        page = journal.readOwed
+          ? await journal.readOwed(this.account, after, PAGE_ROWS)
+          : await journal.read(undefined)
       } catch (error) {
         // A failed read isn't "nothing owed": the rows wait, and a drain after the usual wait
         // reads them again.

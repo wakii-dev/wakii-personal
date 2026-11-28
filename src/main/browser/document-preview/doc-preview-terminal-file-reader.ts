@@ -32,6 +32,7 @@ function isFilePreview(value: unknown): value is RuntimeFilePreviewResult {
 export type DocPreviewTerminalRead =
   | { grantedFile: GrantedRemoteFilePreviewAddress }
   | { workspaceParams: RuntimeDocPreviewReadParams }
+  | { workspaceParams: null }
 
 /** The whole file under the host's grant that `readDocPreviewTerminalFile` resolved. */
 export async function readDocPreviewGrantedFile(
@@ -63,6 +64,9 @@ export async function readDocPreviewTerminalFile(
   grant: DocPreviewGrant,
   absolutePath: string
 ): Promise<DocPreviewTerminalRead> {
+  if (grant.owner.kind === 'ssh') {
+    return { workspaceParams: null }
+  }
   const owner = grant.owner
   const root = getRuntimeEnvironmentRegistryRoot()
   const environment = await resolveEnvironment(root, owner.environmentId)

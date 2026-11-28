@@ -7,7 +7,8 @@ import type { NotificationSettings } from '../../shared/notifications/notificati
 import { BrowserWindow } from 'electron'
 import {
   setNotificationSettingsSupplier,
-  setRuntimeDesktopSurface
+  setRuntimeDesktopSurface,
+  inertDesktopSurface
 } from './construction/runtime-desktop-surface'
 import type { ResolvedWorktree } from './workspaces/catalog/runtime-worktree-path-identity'
 import { OrchestrationDb } from './orchestration/db/orchestration-db'
@@ -166,6 +167,7 @@ describe('RuntimeMobileNotificationController dispatchPlugin focus gate', () => 
   function wireSurface(options: { isMainWindowFocused?: () => boolean | null } = {}): void {
     showNotification = vi.fn(() => true)
     setRuntimeDesktopSurface({
+      ...inertDesktopSurface,
       showNotification: showNotification as unknown as () => boolean,
       findWindowById: () => null,
       onIpc: () => {},
@@ -241,6 +243,7 @@ describe('RuntimeMobileNotificationController dispatchPlugin focus gate', () => 
   it('headless surface without isMainWindowFocused: fail-open via inert show, delivered false (SC4b)', async () => {
     // Double without the optional method — mirrors pre-gate surfaces and the inert default.
     setRuntimeDesktopSurface({
+      ...inertDesktopSurface,
       showNotification: () => false,
       findWindowById: () => null,
       onIpc: () => {},
@@ -278,6 +281,7 @@ describe('RuntimeMobileNotificationController dispatchPlugin focus gate', () => 
     const controller = new RuntimeMobileNotificationController()
     const showCalls: { title: string }[] = []
     setRuntimeDesktopSurface({
+      ...inertDesktopSurface,
       ...electronRuntimeDesktopSurface,
       showNotification: ({ title }) => {
         showCalls.push({ title })

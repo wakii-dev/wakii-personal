@@ -1,56 +1,20 @@
-import { stripAnsiEscapeSequences } from '../../../../shared/terminal/protocol/escape/ansi-escape-sequences'
 import { createOsc133CommandFinishedScanner } from '../../../../shared/terminal/output/terminal-osc133-command-finished'
-import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
-import type {
-  DraftPasteMarkerSignal,
-  TuiAgentConfig
-} from '../../../../shared/agent-launch/catalog/tui-agent-config-types'
-import { TUI_AGENT_CONFIG } from '../../../../shared/agent-launch/catalog/tui-agent-config'
+import type { DraftPasteMarkerSignal } from '../../../../shared/agent-launch/catalog/tui-agent-config-types'
 import {
   createDraftPasteReadyScanner,
-  draftPasteReadySignalHasMarker,
   type DraftPasteReadyScanner
 } from '../../../../shared/agent-launch/startup/readiness/draft-paste-ready-scanner'
 import { normalizeTerminalChunk } from '../output/terminal-ansi-normalization'
+import { commandMarkAgent } from '../output/command-finish-arbiter'
 
-// eslint-disable-next-line no-control-regex -- control bytes are exactly what is not visible.
-const VISIBLE_CHARACTER_RE = /[^\s\u0000-\u001f\u007f-\u009f]/
+import {
+  AGENT_PAINT_SIGNALS,
+  hasVisibleText,
+  type CommandPaintMarks
+} from './terminal-command-paint-signals'
 
-function hasVisibleText(normalizedText: string): boolean {
-  return VISIBLE_CHARACTER_RE.test(stripAnsiEscapeSequences(normalizedText))
-}
-
-/**
- * The composer marker that says this agent's command painted, for agents whose bare-name title
- * is weak and whose composer draws a marker only the agent emits (Claude: `❯`+NBSP after
- * DECSET 2031, which no shell sends). Why not any visible byte: Orca's zsh OSC 133;C hook runs
- * first in `preexec_functions`, so a later user or framework preexec hook can print before the
- * agent process exists, and a cold-starting agent can print a banner long before its composer
- * (STA-2380). Null for agents whose name-only idle keeps any post-marker paint as corroboration.
- */
-function paintSignalOf(config: TuiAgentConfig): DraftPasteMarkerSignal | null {
-  const signal = config.draftPasteReadySignal
-  return config.workerStartReadsComposerMarker === true &&
-    signal !== undefined &&
-    draftPasteReadySignalHasMarker(signal)
-    ? signal
-    : null
-}
-
-export function agentPaintSignal(
-  agent: TuiAgent | null | undefined
-): DraftPasteMarkerSignal | null {
-  return agent ? paintSignalOf(TUI_AGENT_CONFIG[agent]) : null
-}
-
-/** One scanner per distinct agent-owned marker, so every PTY attributes paint the same way. */
-const AGENT_PAINT_SIGNALS: readonly DraftPasteMarkerSignal[] = [
-  ...new Set(
-    Object.values(TUI_AGENT_CONFIG)
-      .map(paintSignalOf)
-      .filter((signal): signal is DraftPasteMarkerSignal => signal !== null)
-  )
-]
+export type { CommandPaintMarks } from './terminal-command-paint-signals'
+type ComposerEntry = { scanner: DraftPasteReadyScanner; seen: boolean }
 
 /** OSC 133;C follows the prompt/echo; only visible bytes after it prove the running command painted. */
 export class TerminalCommandPaint {
@@ -76,11 +40,16 @@ export class TerminalCommandPaint {
   /** When a report restored across the reattach was admitted for the process now running. */
   private restoredReportAt: number | null = null
   private markerEndInChunk = -1
+  /** A 133;D an agent's pane sent: it holds until the arbiter's foreground read settles it. */
+  private heldFinish = false
+  /** The held finish's read also carried the next 133;C; it starts once the finish settles. */
+  private heldStart = false
+  private heldData = ''
+  private heldAt = 0
+  private heldReports: TerminalReportHolder | null = null
+  private heldMarkerEnd = -1
   /** Armed at each command start; absent before the first marker, where no command is attributable. */
-  private composers: Map<
-    DraftPasteMarkerSignal,
-    { scanner: DraftPasteReadyScanner; seen: boolean }
-  > | null = null
+  private composers: Map<DraftPasteMarkerSignal, ComposerEntry> | null = null
   private readonly scanner = createOsc133CommandFinishedScanner(
     () => {},
     (endInChunk) => {
@@ -88,7 +57,13 @@ export class TerminalCommandPaint {
     }
   )
 
-  observe(data: string, normalizedText: string, at: number, reports: TerminalReportHolder): void {
+  observe(
+    data: string,
+    normalizedText: string,
+    at: number,
+    reports: TerminalReportHolder
+  ): CommandPaintMarks {
+    const marks: CommandPaintMarks = {}
     if (this.startFollowsFinishInRead) {
       this.startFollowsFinishInRead = false
       this.startedAt = at
@@ -97,7 +72,20 @@ export class TerminalCommandPaint {
     }
     this.markerEndInChunk = -1
     const finishEnd = this.scanner.scan(data)
+    // An agent's own marks are the arbiter's to settle: a foreground read proves the shell took
+    // the pane back before the finish counts, so the finish (and a start in the same read) hold.
+    const hold = commandMarkAgent(reports as Parameters<typeof commandMarkAgent>[0]) !== null
     if (finishEnd > this.markerEndInChunk) {
+      if (hold) {
+        this.heldFinish = true
+        this.heldStart = false
+        this.heldData = data
+        this.heldMarkerEnd = this.markerEndInChunk
+        this.heldAt = at
+        this.heldReports = reports
+        marks.finishHeld = true
+        return marks
+      }
       // Why keep plain paint: with the shell in front, a command that printed and returned (a
       // background launch) is at rest; but no agent's composer, nor its ready screen (the evidence
       // source closes screen lanes here), speaks for whatever starts next.
@@ -115,9 +103,20 @@ export class TerminalCommandPaint {
       this.startSeen = false
       this.repaintRequestable = false
       this.composers = new Map()
-      return
+      return marks
     }
     if (this.markerEndInChunk !== -1) {
+      if (hold && finishEnd !== -1) {
+        this.heldFinish = true
+        this.heldStart = true
+        this.heldData = data
+        this.heldMarkerEnd = this.markerEndInChunk
+        this.heldAt = at
+        this.heldReports = reports
+        marks.finishHeld = true
+        marks.heldFinishStarted = true
+        return marks
+      }
       // Why only at a boundary: an agent that writes its own 133;C mid-session is not a new command.
       // Why a finish before it too: then this C starts the next command, not the agent's own.
       if (!this.startSeen || finishEnd !== -1) {
@@ -144,16 +143,74 @@ export class TerminalCommandPaint {
         ])
       )
       this.observeComposers(commandOutput)
-      return
+      return marks
+    }
+    if (this.heldFinish) {
+      // Held output before settlement changes nothing the held read has not already seen.
+      return marks
     }
     if (this.betweenCommands) {
-      return
+      return marks
     }
     if (this.awaitingPaint && hasVisibleText(normalizedText)) {
       this.awaitingPaint = false
       this.repaintRequestable = false
     }
     this.observeComposers(data)
+    return marks
+  }
+
+  /** The arbiter settled a held agent-pane mark: `finished` applies it, false drops it. */
+  settleHeldFinish(finished: boolean): void {
+    if (!this.heldFinish) {
+      return
+    }
+    const data = this.heldData
+    const at = this.heldAt
+    const reports = this.heldReports ?? {
+      lastOscTitleAt: null,
+      lastExplicitAgentStatus: null
+    }
+    this.heldFinish = false
+    const heldStart = this.heldStart
+    this.heldStart = false
+    this.heldData = ''
+    this.heldReports = null
+    const markerEnd = this.heldMarkerEnd
+    this.heldMarkerEnd = -1
+    if (!finished) {
+      return
+    }
+    // The held finish applies as a shell-front finish would.
+    this.markerEndInChunk = markerEnd
+    if (this.markerEndInChunk !== -1) {
+      this.awaitingPaint = !hasVisibleText(
+        normalizeTerminalChunk(data.slice(this.markerEndInChunk)).text
+      )
+    }
+    this.betweenCommands = true
+    this.boundarySinceReattach = this.reattach === 'armed'
+    this.retiredTitleAt = reports.lastOscTitleAt ?? null
+    this.retiredStatus = reports.lastExplicitAgentStatus ?? null
+    this.startSeen = false
+    this.repaintRequestable = false
+    this.composers = new Map()
+    if (heldStart) {
+      // The held read's 133;C starts the next command, exactly as a live start would.
+      this.startedAt = at
+      this.startSeen = true
+      this.restoredReportAt = null
+      this.betweenCommands = false
+      const commandOutput = data.slice(Math.max(markerEnd, 0))
+      this.awaitingPaint = !hasVisibleText(normalizeTerminalChunk(commandOutput).text)
+      this.composers = new Map(
+        AGENT_PAINT_SIGNALS.map((signal) => [
+          signal,
+          { scanner: createDraftPasteReadyScanner(signal), seen: false }
+        ])
+      )
+      this.observeComposers(commandOutput)
+    }
   }
 
   private observeComposers(data: string): void {
@@ -183,6 +240,23 @@ export class TerminalCommandPaint {
       this.repaintOffered = true
       this.repaintRequestable = this.awaitingPaint && !this.startSeen
     }
+  }
+
+  /** A retained screen frame is proven to speak for the command now running: settle the reattach
+   *  fence the same way a seen start would. */
+  vouchRetainedPaint(): void {
+    if (this.reattach === 'armed' && !this.startSeen) {
+      this.startedAt = null
+      this.awaitingPaint = false
+      this.repaintRequestable = false
+    }
+    this.reattach = 'vouched'
+  }
+
+  /** Whether this run's paint evidence is attributed to the command it started (not a reattach's
+   *  leftover screen): the ledger records only then. */
+  hasAttributedPaint(): boolean {
+    return this.reattach !== 'armed' && !this.awaitingPaint
   }
 
   /** This run saw the process start: drop a fence a racing inventory armed before any command start. */
@@ -249,6 +323,11 @@ export class TerminalCommandPaint {
     return take
   }
 
+  /** The re-ask found nothing to repaint: the pane keeps asking until paint lands. */
+  returnReattachedRepaintRequest(): void {
+    this.repaintRequestable = true
+  }
+
   /** Whether the agent's own report at `observedAt` speaks for the command now running. */
   isCurrentReport(observedAt: number | null | undefined): boolean {
     if (this.betweenCommands || this.startFollowsFinishInRead) {
@@ -277,119 +356,22 @@ export class TerminalCommandPaint {
   }
 }
 
-/** The pane's latest agent reports, as its record holds them. */
-type TerminalReportHolder = {
-  lastOscTitleAt?: number | null
-  lastExplicitAgentStatus?: object | null
-}
-
-export type TerminalCommandPaintRecord = TerminalReportHolder & {
-  commandPaint?: TerminalCommandPaint
-}
-
-/** `normalizedText` is the chunk as the tail buffer received it (pending escapes resolved). */
-export function observeTerminalCommandPaint(
-  record: TerminalCommandPaintRecord,
-  data: string,
-  normalizedText: string,
-  at: number
-): void {
-  record.commandPaint ??= new TerminalCommandPaint()
-  record.commandPaint.observe(data, normalizedText, at, record)
-}
-
-export function awaitReattachedTerminalPaint(
-  record: TerminalCommandPaintRecord | null | undefined,
-  at: number,
-  attached = true
-): void {
-  if (record) {
-    record.commandPaint ??= new TerminalCommandPaint()
-    record.commandPaint.awaitReattachedPaint(at, attached)
-  }
-}
-
-export function vouchTerminalSpawn(record: TerminalCommandPaintRecord | null | undefined): void {
-  if (record) {
-    record.commandPaint ??= new TerminalCommandPaint()
-    record.commandPaint.vouchSpawn()
-  }
-}
-
-/** Without a command boundary or reattach to fence on, every report counts, as before. */
-export function isCurrentCommandReport(
-  record: TerminalCommandPaintRecord,
-  observedAt: number | null | undefined
-): boolean {
-  return record.commandPaint?.isCurrentReport(observedAt) ?? true
-}
-
-/** The agent's own first-party report, current like `isCurrentCommandReport` and not retired. */
-export function isCurrentFirstPartyReport(
-  record: TerminalCommandPaintRecord,
-  status: { updatedAt: number }
-): boolean {
-  const paint = record.commandPaint
-  return !paint || (paint.isCurrentReport(status.updatedAt) && !paint.isRetired({ status }))
-}
-
-export function admitRestoredTerminalReport(
-  record: TerminalCommandPaintRecord | undefined,
-  at: number
-): void {
-  record?.commandPaint?.admitRestoredReport(at)
-}
-
-/** A title or the status a restored report set, current like `isCurrentCommandReport`. */
-export function isCurrentCommandStatus(
-  record: TerminalCommandPaintRecord,
-  titleObservedAt: number | null | undefined
-): boolean {
-  const paint = record.commandPaint
-  return (
-    !paint ||
-    (paint.isCurrentStatus(titleObservedAt) && !paint.isRetired({ titleAt: record.lastOscTitleAt }))
-  )
-}
-
-export function hasCommandBoundarySinceReattach(record: TerminalCommandPaintRecord): boolean {
-  return record.commandPaint?.hasBoundarySinceReattach() ?? false
-}
-
-export function isShellInFront(record: TerminalCommandPaintRecord): boolean {
-  return record.commandPaint?.isBetweenCommands() ?? false
-}
-
-export function takeReattachedRepaintRequest(
-  record: TerminalCommandPaintRecord | undefined
-): boolean {
-  return record?.commandPaint?.takeReattachedRepaintRequest() ?? false
-}
-
-/** Without markers (older fish, relay zsh, unwrapped shells, cmd.exe /K startup args), any output is the only paint evidence. */
-export function hasTerminalCommandPainted(record: TerminalCommandPaintRecord): boolean {
-  return record.commandPaint?.hasPainted() ?? true
-}
-
-/** Whether `agent`'s command painted: its own composer marker where it has one, else any visible
- *  post-marker byte. Shares the markerless and lost-history defaults of `hasTerminalCommandPainted`.
- *
- *  Accepted trade-off (STA-2380 C2): a known Claude whose command-start history is complete but
- *  whose build or platform never sends the supported composer signal (`❯`+NBSP after DECSET 2031;
- *  the scanner's quiet fallback is deliberately not read here), and whose `✳` rest title is also
- *  off, now stays pending until the wait's own timeout instead of settling on quiet. There is no
- *  silence-only fallback by design: silence under a shell auto-title was the false-ready bug, and
- *  a reported timeout is recoverable where a lost dispatch is not. The marker has been seen in
- *  captures from 2.1.291 through 2.1.316; no older-version cutoff is claimed. Unchanged and still
- *  failing open: shells that send no OSC 133;C marker and panes whose output history has a gap
- *  report "painted" (the pre-existing `?? true`), so this does not prevent every premature ready. */
-export function hasTerminalAgentPainted(
-  record: TerminalCommandPaintRecord,
-  agent: TuiAgent | null | undefined
-): boolean {
-  const signal = agentPaintSignal(agent)
-  if (signal === null) {
-    return hasTerminalCommandPainted(record)
-  }
-  return record.commandPaint?.hasAgentComposer(signal) ?? true
-}
+import type { TerminalReportHolder } from './terminal-command-paint-record'
+export type {
+  TerminalReportHolder,
+  TerminalCommandPaintRecord
+} from './terminal-command-paint-record'
+export {
+  observeTerminalCommandPaint,
+  awaitReattachedTerminalPaint,
+  vouchTerminalSpawn,
+  isCurrentCommandReport,
+  isCurrentFirstPartyReport,
+  admitRestoredTerminalReport,
+  isCurrentCommandStatus,
+  hasCommandBoundarySinceReattach,
+  isShellInFront,
+  takeReattachedRepaintRequest,
+  hasTerminalCommandPainted,
+  hasTerminalAgentPainted
+} from './terminal-command-paint-record'

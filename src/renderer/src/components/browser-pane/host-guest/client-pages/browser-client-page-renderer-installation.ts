@@ -145,7 +145,10 @@ export function installBrowserClientPageRenderer(
       onPageMounted: (page) => {
         noteBrowserClientPageMounted(page.browserPageId)
         for (const listener of mountedListeners) {
-          listener(page)
+          listener({
+            browserPageId: page.browserPageId,
+            pageHostGeneration: (page as { pageHostGeneration?: number }).pageHostGeneration ?? 0
+          })
         }
       }
     })

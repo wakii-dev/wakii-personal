@@ -40,6 +40,8 @@ export type TerminalSplitOptions = {
   grid?: string
   /** The new terminal's handle, drawn by a caller that must know it before the process starts. */
   preAllocatedHandle?: string
+  /** Whether the split's pane may launch the terminal image viewer; remote hosts may not. */
+  terminalImageViewerSupported?: boolean
 }
 
 export abstract class OrcaRuntimeWithSplitPtyBackedTerminal extends OrcaRuntimeWithSplitTerminal {
@@ -106,19 +108,24 @@ export abstract class OrcaRuntimeWithSplitPtyBackedTerminal extends OrcaRuntimeW
       placement:
         (opts.wrapRow === true
           ? wrapRowSplitPlacement(
-              this.getWorkspaceSessionForWorktree(workspace.id)?.terminalLayoutsByTabId?.[parentTabId]
-                ?.root,
+              this.getWorkspaceSessionForWorktree(workspace.id)?.terminalLayoutsByTabId?.[
+                parentTabId
+              ]?.root,
               parsedPaneKey.leafId,
               leafId
             )
           : null) ??
         (opts.grid
           ? canonicalGridPlacement(
-              opts.grid.split(',').map((x) => x.trim()).filter(Boolean),
+              opts.grid
+                .split(',')
+                .map((x) => x.trim())
+                .filter(Boolean),
               parsedPaneKey.leafId,
               leafId
             )
-          : null) ?? runtimeSplitPlacement(parsedPaneKey.leafId, direction),
+          : null) ??
+        runtimeSplitPlacement(parsedPaneKey.leafId, direction),
       // Layout-owner build: views mounting the pane from main's frame attach, never spawn.
       ...this.paneStartStatusArgs({}),
       ...(sourceAuthority.persisted

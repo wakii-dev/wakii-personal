@@ -326,3 +326,5 @@ export function useBotTools(
   }, [botId, hostId, agent, check, current, finished])
   return { view: botId ? view : LOADING }
 }
+
+export { isBotAppTool }

@@ -40,6 +40,7 @@ export function renderClaudeAccountsSection(
     accountRuntime,
     accountRuntimeSentenceLabel,
     accountRuntimeUnavailable,
+    accountVisibilityOptions,
     claudeAccounts,
     claudeAction,
     isRemoteAccountScope,

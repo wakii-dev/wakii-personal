@@ -11,6 +11,7 @@ import {
   type TabBarItem
 } from './tab-bar-item-model'
 import type { DropIndicator } from '../strip/drop-indicator'
+import type { HoveredTabInsertion } from '../../tab-group/drag/tab-insertion'
 import { sameStringArray } from '@/runtime/web-session-tabs-sync/snapshots/state-equality-core'
 
 export type TabBarItemProjection = {
@@ -21,6 +22,8 @@ export type TabBarItemProjection = {
   /** The active item's unified tab id; resolved here so strip re-renders don't search every tab. */
   activeUnifiedTabId: string | null
   tabStripLayoutKey: string
+  /** The raw cross-group drag insertion, unfiltered by this strip's group. */
+  hoveredInsertion: HoveredTabInsertion | null
 }
 
 export function useTabBarItemProjection({
@@ -178,6 +181,7 @@ export function useTabBarItemProjection({
     dropIndicatorByVisibleId,
     activeVisibleTabId,
     activeUnifiedTabId,
-    tabStripLayoutKey
+    tabStripLayoutKey,
+    hoveredInsertion: hoveredTabInsertion ?? null
   }
 }

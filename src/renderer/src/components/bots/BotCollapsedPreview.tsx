@@ -1,9 +1,7 @@
 import { useMemo, useState, useSyncExternalStore } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { toast } from 'sonner'
 import { HoverCardContent } from '@/components/ui/hover-card'
 import { ActivityThreadHoverCardRoot } from '@/components/activity/thread-preview/activity-thread-hover-card-root'
-import { openBotHomeTab } from '@/lib/bot-catalog'
 import {
   readBotHostState,
   readBotItemsNeedingOwner,
@@ -25,8 +23,6 @@ import { useAppStore } from '@/store'
 import { selectFrontTab } from '@/store/slices/tabs/active-tab-selection'
 import { BotAvatar } from './BotAvatar'
 import { BotHoverDetails, useBotRowDetails } from './BotHoverDetails'
-import { openBotHomePanelFromSidebar } from './BotRow'
-import { botErrorMessage } from './bot-presentation'
 import { botSidebarEntryKey } from './bot-sidebar-entry-keys'
 import { BotPreviewEdge, BotPreviewPip } from './bot-preview-indicators'
 import { useBotHomeWorkers } from './use-bot-sidebar-arrangement'
@@ -95,7 +91,9 @@ export function BotCollapsedPreview({
   onOpenBot
 }: {
   facts: Facts[]
-  onOpenBot: () => void
+  onOpenBot: (bot: Bot) => void
+  /** Opens when every face is hidden behind "+N"; shows the full bot list. */
+  onExpand?: () => void
 }) {
   const t = useTranslate()
   const activeChat = useAppStore(
@@ -173,20 +171,7 @@ export function BotCollapsedPreview({
   if (focusedKey !== null && !indexByKey.has(focusedKey)) {
     setFocusedFace(null)
   }
-  const openChat = (bot: Bot): void => {
-    setOpenCardKey(null)
-    void openBotHomeTab(bot)
-      .then((opened) => {
-        if (opened) {
-          onOpenBot()
-        }
-      })
-      .catch((error: unknown) => toast.error(botErrorMessage(error)))
-  }
-  const openHomePanel = (bot: Bot): void => {
-    setOpenCardKey(null)
-    openBotHomePanelFromSidebar(bot, onOpenBot)
-  }
+  const openBotFromFace = (bot: Bot): void => onOpenBot(bot)
   const page = (direction: -1 | 1, keyboard: boolean): void => {
     if (pageBots(direction, keyboard) && keyboard) {
       previewRef.current?.parentElement
@@ -256,7 +241,7 @@ export function BotCollapsedPreview({
                         }
                       }}
                       onBlur={() => setFocusedFace(null)}
-                      onClick={() => openChat(fact.bot)}
+                      onClick={() => openBotFromFace(fact.bot)}
                     >
                       <BotAvatar bot={fact.bot} className="size-5 rounded-full text-2xs" />
                       {index >= firstFull && index < endFull ? (
@@ -277,7 +262,7 @@ export function BotCollapsedPreview({
                       <CollapsedBotHoverDetails
                         fact={fact}
                         showHostOnFocus={focusedFace?.key === key && focusedFace.keyboard}
-                        onOpenHome={() => openHomePanel(fact.bot)}
+                        onOpenHome={() => openBotFromFace(fact.bot)}
                       />
                     </HoverCardContent>
                   ) : null}

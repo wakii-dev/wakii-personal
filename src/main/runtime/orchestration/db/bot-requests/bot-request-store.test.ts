@@ -103,7 +103,7 @@ describe('bot request outcomes', () => {
     db = new OrchestrationDb(':memory:')
     const unread = admitTo('docs')
     const read = admitTo('docs-2')
-    db.markAsRead([read])
+    db.markAsRead([read], { kind: 'reply' })
     const settled = db.admitBotRequest({
       rootKey: 'other',
       fromBotId: null,

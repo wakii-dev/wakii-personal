@@ -1,3 +1,4 @@
+import type { PluginBlockNotice } from '../../../shared/plugins/catalog/plugin-kill-list'
 import type { PluginHostImages } from '../../../shared/plugins/images/plugin-image-url'
 import type { EditorSaveHookDecision } from '../../../shared/plugins/events/plugin-editor-save-hook'
 import type { PluginUpdateAccessGrowth } from '../../../shared/plugins/approval/plugin-update-access-growth'
@@ -81,6 +82,8 @@ export type PluginMarketplaceHostSourceState = {
   stale: boolean
   official: boolean
   error?: string
+  /** Team-managed source names this source's role mirrors; set by the team's own catalog sync. */
+  managedByTeams?: string[]
 }
 
 export type PluginMarketplaceHostListing = {
@@ -94,7 +97,8 @@ export type PluginMarketplaceHostListing = {
   categories: string[]
   official: boolean
   bundled: boolean
-  blockedByKillList?: { reason: string; advisoryUrl?: string }
+  managedByTeams?: string[]
+  blockedByKillList?: PluginBlockNotice
   /** Estimated listing date (ISO 8601): a community plugin's oldest dated release. Absent for
    *  official plugins and undated releases. */
   addedAt?: string
@@ -134,7 +138,8 @@ export type PluginMarketplaceHostInstallPreview = {
   manifest: PluginManifest
   official: boolean
   bundled: boolean
-  blockedByKillList?: { reason: string; advisoryUrl?: string }
+  managedByTeams?: string[]
+  blockedByKillList?: PluginBlockNotice
   /** The manifest's images, verified at preview. */
   images?: PluginHostImages
   /** For an update: what it asks for beyond the installed version. */
@@ -205,11 +210,17 @@ export type PluginsApi = {
   /** Pins a Git install input to an exact commit without downloading it. */
   resolveGitSource: (args: { url: string; ref: string }) => Promise<PluginGitSourceResolution>
   install: (source: PluginHostInstallSource) => Promise<PluginHostInstallResult>
-  listMarketplaces: () => Promise<PluginMarketplaceHostSourceState[]>
+  listMarketplaces: (args?: {
+    waitForRefresh?: true
+  }) => Promise<PluginMarketplaceHostSourceState[]>
   addMarketplace: (source: PluginMarketplaceGitSource) => Promise<PluginMarketplaceHostSourceState>
   removeMarketplace: (args: { sourceId: string }) => Promise<PluginMarketplaceHostSourceState[]>
   refreshMarketplaces: (args?: { sourceId?: string }) => Promise<PluginMarketplaceHostSourceState[]>
-  listMarketplacePlugins: () => Promise<PluginMarketplaceHostListing[]>
+  listMarketplacePlugins: (args?: {
+    waitForRefresh?: true
+  }) => Promise<PluginMarketplaceHostListing[]>
+  /** Pops queued required-plugin update failures (main's one-shot cache); absent on older hosts. */
+  takeRequiredPluginFailures?: () => Promise<{ pluginKeys: readonly string[]; notify: boolean }>
   /** A catalog plugin that opens this file type, from cached catalogs only; never installs. */
   /** `editor` for a file Orca already opens as text: only custom editors are suggested. */
   suggestForFileType: (

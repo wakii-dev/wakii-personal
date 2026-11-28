@@ -112,6 +112,7 @@ function baseState(overrides: Partial<DashboardSnapshotState>): DashboardSnapsho
     agentStatusByPaneKey: acceptedAgentStatuses(Object.entries({})),
     migrationUnsupportedByPtyId: {},
     runtimeAgentOrchestrationByPaneKey: {},
+    remoteAgentOrchestrationByHost: {},
     terminalLayoutsByTabId: {
       [TAB_ID]: {
         root: { type: 'leaf', leafId: LEAF_ID },

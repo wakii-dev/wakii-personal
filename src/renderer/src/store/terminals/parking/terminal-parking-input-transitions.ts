@@ -11,11 +11,9 @@ type ParkingInputStore = Pick<StoreApi<AppState>, 'getState' | 'subscribe'>
 /** Read the current accepted state so reentrant notifications cannot restore an older owner. */
 export function installTerminalParkingInputs(store: ParkingInputStore): () => void {
   const hostStatuses = runtimeStatusSubscriptionsFor(store)
-  acceptTerminalParkingInputs(store.getState(), hostStatuses.readStatuses())
+  acceptTerminalParkingInputs(store.getState())
   const accept = (): void => {
-    publishAcceptedTerminalParkingInputs(
-      acceptTerminalParkingInputs(store.getState(), hostStatuses.readStatuses())
-    )
+    publishAcceptedTerminalParkingInputs(acceptTerminalParkingInputs(store.getState()))
   }
   return hostStatuses.subscribeStore(accept)
 }

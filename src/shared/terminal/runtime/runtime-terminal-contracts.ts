@@ -272,6 +272,8 @@ type RuntimeTerminalCreateBaseRequestPayload = {
   surfaceOwner?: false
   /** Windows shell the created tab spawns AS, instead of the host default. */
   shellOverride?: string
+  /** A worker-created terminal the worker itself never shows stays open until its owner retires it. */
+  keepOpen?: boolean
 }
 
 export type RuntimeTerminalCreateRequestPayload =

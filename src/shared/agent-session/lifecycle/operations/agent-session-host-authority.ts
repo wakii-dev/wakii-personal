@@ -120,6 +120,10 @@ export type RuntimeEnsureAgentSessionRequest =
       spawnIntent?: SpawnIntent
       /** Account routing env a desktop prepared for a host with no account services (WSL orcad). */
       accountEnv?: Record<string, string>
+      /** The resumed turn's pending terminal color-query replies, replayed to the new pty. */
+      terminalColorQueryReplies?: { foreground?: string; background?: string }
+      /** The resumed turn's terminal view attributes, replayed to the new pty. */
+      terminalViewAttributes?: unknown
     }
 
 export type RuntimeEnsureAgentSessionResult = {
@@ -146,6 +150,10 @@ export type RuntimeCreateAgentSessionRequest = {
   viewMode?: 'terminal' | 'chat'
   /** Account routing env a desktop prepared for a host with no account services (WSL orcad). */
   accountEnv?: Record<string, string>
+  /** The turn's pending terminal color-query replies, replayed to the new pty. */
+  terminalColorQueryReplies?: { foreground?: string; background?: string }
+  /** The turn's terminal view attributes, replayed to the new pty. */
+  terminalViewAttributes?: unknown
 }
 
 export type RuntimeCreateAgentSessionResult = {

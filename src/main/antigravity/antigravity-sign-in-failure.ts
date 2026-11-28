@@ -2,6 +2,7 @@ import {
   ANTIGRAVITY_ACCOUNT_INELIGIBLE,
   ANTIGRAVITY_SUBSCRIPTION_REQUIRED
 } from '../../shared/agent-accounts/antigravity/antigravity-sign-in-sentences'
+import { isAgentSessionPreSpawnError } from '../native-chat/agent-session-wire/providers/structured-agent-session-adapter-errors'
 
 export const SIGN_IN_FAILED = 'Google sign-in for Antigravity failed. Start sign-in again.'
 
@@ -21,4 +22,13 @@ export function agyLoginFailure(output: string): string {
     return 'Google sign-in for Antigravity was not approved. Start sign-in again.'
   }
   return SIGN_IN_FAILED
+}
+
+/** Org fork: classify a failed sign-in start into the sentence the chat shows. */
+export function antigravitySignInFailure(error: unknown): string {
+  const cause = isAgentSessionPreSpawnError(error) ? error.cause : error
+  if (cause instanceof Error && cause.message && !cause.message.startsWith('agt')) {
+    return cause.message
+  }
+  return agyLoginFailure(cause instanceof Error ? cause.message : '')
 }

@@ -25,12 +25,6 @@ const AgentBrowserDevice = z.object({
   deviceScaleFactor: z.number().positive()
 })
 
-const AgentBrowserDevice = z.object({
-  width: z.number().positive(),
-  height: z.number().positive(),
-  deviceScaleFactor: z.number().positive()
-})
-
 export abstract class AgentBrowserBridgeMouseCommands extends AgentBrowserBridgePointerCommands {
   async mouseClick(
     x: number,

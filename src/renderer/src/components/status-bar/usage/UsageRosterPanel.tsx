@@ -196,7 +196,7 @@ export function UsageRow({
   const sections = usedSections(p, t)
   const hasUsage = sections.length > 0
   const name = getProviderDisplayName(p.provider)
-  const plan = formatPlanLabel(p.planType)
+  const plan = formatPlanLabel(p.planType, p.provider)
   // Why: Detailed lists every window below, so a top-right summary would repeat one of them.
   const showDetails = hasUsage && mode === 'verbose'
   const soonestReset = showDetails ? soonestResetLabel(sections, now, intlLocale, t) : null
@@ -263,6 +263,7 @@ export function UsageRow({
 
 /** Render one usage row per provider; hosts can wrap rows with account controls or detail menus. */
 export function UsageRosterPanel({
+  actionsAvailable,
   providers,
   display,
   statusBarUsageMode,
@@ -276,6 +277,8 @@ export function UsageRosterPanel({
   onUsageDetails,
   renderRow
 }: {
+  /** Whether the provider rows' open/sign-in actions are wired; a placeholder bar passes none. */
+  actionsAvailable: boolean
   providers: ProviderRateLimits[]
   display: UsagePercentageDisplay
   statusBarUsageMode: StatusBarUsageMode
@@ -359,7 +362,8 @@ export function UsageRosterPanel({
       <div className="border-t border-border/70" />
       {sorted.map((p) => {
         const state = getUsageRosterRowState(p, usedSections(p, t).length > 0, t)
-        const showSignInAction = state.kind === 'sign-in' && canSignIn(p.provider)
+        const showSignInAction =
+          actionsAvailable && state.kind === 'sign-in' && canSignIn(p.provider)
         const rowNode = (
           <UsageRow
             p={p}

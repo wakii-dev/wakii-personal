@@ -123,8 +123,8 @@ function WorkspaceComboboxList({
             {t('auto.components.automations.WorkspaceCombobox.ee5b280eba', 'No workspaces found.')}
           </div>
         ) : (
-          <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
-            {virtualizer.getVirtualItems().map((virtualRow) => {
+          <div className="relative w-full" style={{ height: virtualizer.totalSize }}>
+            {virtualizer.virtualItems.map((virtualRow) => {
               const worktree = filtered[virtualRow.index]
               if (!worktree) {
                 return null

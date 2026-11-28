@@ -14,7 +14,6 @@ import type { RuntimeClientTarget } from '../../../../../../../shared/remote-run
 import { callStructuredAgentSession } from '@/runtime/native-chat/requests/structured-agent-session-call'
 import { subscribeStructuredAgentSession } from '@/runtime/native-chat/requests/structured-agent-session-subscriptions'
 import { runtimeEnvironmentSupportsCapabilities } from '@/runtime/rpc/compatibility/runtime-capability-proof'
-import { documentLiveTextViewer, documentViewerVisibility } from './document-viewer-visibility'
 
 type LiveReadArgs = Parameters<typeof startStructuredAgentSessionLiveRead>[0]
 
@@ -57,30 +56,14 @@ export function startStructuredAgentSessionReadTransport(
     replyText?: StructuredAgentSessionReplyTextInterest
   }
 ): ReturnType<typeof startStructuredAgentSessionLiveRead> {
-  const { target, showsPromptSuggestions, replyText, ...read } = args
+  const { target, showsPromptSuggestions, replyText: _replyText, ...read } = args
   const asks = target.kind === 'environment' ? environmentSubscribeAsks(target.environmentId) : null
-  const viewer = asks?.liveTextViewer ?? true
-  let sendsShownTail = viewer === true
-  void Promise.resolve(viewer).then((supported) => (sendsShownTail = supported))
   return startStructuredAgentSessionLiveRead({
     ...read,
     // A streaming reply goes out as its new text every window. The local host ships with this
     // renderer, so it is asked without a check and the read still opens in the same turn.
-    textAppend: asks ? asks.textAppend : LOCAL_TEXT_APPEND,
+    textAppend: asks ? Promise.resolve(asks.textAppend) : Promise.resolve(LOCAL_TEXT_APPEND),
     ...(showsPromptSuggestions ? { promptSuggestions: asks?.promptSuggestions ?? true } : {}),
-    coalesce: { visibility: documentViewerVisibility(read.sessionId, () => sendsShownTail) },
-    // Only a shown window takes live text; a hidden one gets saves, and the newest text on show.
-    liveTextViewer: documentLiveTextViewer(
-      viewer,
-      (viewerId, shown, seq) =>
-        callStructuredAgentSession(target, 'agentSession.liveTextShown', {
-          sessionId: read.sessionId,
-          viewerId,
-          shown,
-          seq
-        }),
-      replyText
-    ),
     readCurrentRequests: (request) =>
       callStructuredAgentSession(target, 'agentSession.currentRequests', request),
     subscribe: (params, onEvent, onError, onClose) =>

@@ -229,6 +229,9 @@ export function NativeChatToolRun({
           revealedDiff={revealedDiff}
           onRevealDiff={onRevealDiff}
           disclosureId={disclosureId}
+          followKey={blocks.length + (asides ? asides.before.size + asides.after.length : 0)}
+          startsAtEnd={live && !revealedDiff}
+          memoryKey={runKey}
         />
       </NativeChatExpandable>
     </div>

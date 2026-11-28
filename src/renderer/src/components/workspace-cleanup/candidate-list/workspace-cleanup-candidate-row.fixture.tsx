@@ -75,13 +75,7 @@ function ws(
   }
 }
 
-function Rows({
-  scenarios,
-  showHostLabel = false
-}: {
-  scenarios: Scenario[]
-  showHostLabel?: boolean
-}): React.JSX.Element {
+function Rows({ scenarios }: { scenarios: Scenario[] }): React.JSX.Element {
   const noop = (): void => {}
   const showSizeColumn = scenarios.some((scenario) => scenario.size != null)
   return (
@@ -92,11 +86,11 @@ function Rows({
         return (
           <CandidateRow
             key={identity}
+            group="local-files"
             identity={identity}
             candidate={candidate}
             reviewInfo={{ ...NO_REVIEW, ...scenario.review }}
             repo={REPOS[candidate.repoName] ?? null}
-            showHostLabel={showHostLabel}
             showSizeColumn={showSizeColumn}
             expanded={scenario.expanded ?? false}
             last={index === scenarios.length - 1}
@@ -114,7 +108,6 @@ function Rows({
                   }
                 : undefined
             }
-            gitEvidencePending={scenario.gitPending}
             selected={scenario.selected ?? false}
             onIgnore={noop}
             onRestore={noop}
@@ -295,12 +288,12 @@ export const singleHost = defineFixture({
 
 export const multiHost = defineFixture({
   width: 880,
-  render: () => <Rows scenarios={MULTI_HOST} showHostLabel />
+  render: () => <Rows scenarios={MULTI_HOST} />
 })
 
 export const states = defineFixture({
   width: 880,
-  render: () => <Rows scenarios={STATES} showHostLabel />
+  render: () => <Rows scenarios={STATES} />
 })
 
 export const variety = defineFixture({
@@ -331,7 +324,7 @@ export const overflow = defineFixture({
 
 export const narrow = defineFixture({
   width: 560,
-  render: () => <Rows scenarios={[...MULTI_HOST.slice(0, 3), OVERFLOW_ROW]} showHostLabel />
+  render: () => <Rows scenarios={[...MULTI_HOST.slice(0, 3), OVERFLOW_ROW]} />
 })
 
 /** Keyboard focus reveals the same row actions hover does. */

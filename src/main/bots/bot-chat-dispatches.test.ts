@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { DispatchCreatorLink } from '../runtime/orchestration/db/dispatch-context/dispatch-context-store'
+import type { DispatchCreatorLink } from '../runtime/orchestration/db/dispatch-context/dispatch-links-by-id'
 import type { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
 import { botDispatches } from './bot-chat-dispatches'
 
@@ -7,6 +7,7 @@ function link(id: string, patch: Partial<DispatchCreatorLink>): DispatchCreatorL
   return {
     id,
     status: 'dispatched',
+    completedAtKnown: false,
     creatorOrcaSessionId: null,
     creatorPaneKey: null,
     assigneeOrcaSessionId: null,

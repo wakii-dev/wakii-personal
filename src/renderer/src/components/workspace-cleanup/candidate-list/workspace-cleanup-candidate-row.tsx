@@ -49,6 +49,8 @@ type CandidateRowProps = {
   removing?: boolean
   /** Joined from the workspace-space scan; null when that scan has not run. */
   sizeLabel?: string | null
+  /** Any measured row shows the size column; a caller that already knows may pin it. */
+  showSizeColumn?: boolean
   /** User-configured status label; null when this broad-scan row is not in renderer state. */
   workspaceStatusLabel?: string | null
   reviewInfo: WorkspaceCleanupReviewInfo
@@ -77,6 +79,7 @@ export const CandidateRow = React.memo(function CandidateRow({
   lastActivityLabel,
   removing = false,
   sizeLabel = null,
+  showSizeColumn,
   workspaceStatusLabel = null,
   reviewInfo,
   repo,
@@ -302,6 +305,8 @@ export const CandidateRow = React.memo(function CandidateRow({
           hasExpandableDetails={hasExpandableDetails}
           selectable={selectable}
           lastActivityLabel={lastActivityLabel}
+          sizeLabel={sizeLabel}
+          showSizeColumn={showSizeColumn ?? sizeLabel !== null}
           onIgnore={onIgnore}
           onRestore={onRestore}
           onRemove={onRemove}

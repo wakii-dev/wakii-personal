@@ -120,6 +120,8 @@ const STATIC_TITLE_COPY = {
     translate('keybindings.title.e9da9f872a', 'Send review notes to agent'),
   'fileExplorer.undo': () => translate('keybindings.title.fileExplorerUndo', 'Undo file operation'),
   'fileExplorer.redo': () => translate('keybindings.title.fileExplorerRedo', 'Redo file operation'),
+  'fileExplorer.rename': () =>
+    translate('keybindings.title.fileExplorerRename', 'Rename file (F2)'),
   'fileExplorer.copyPath': () =>
     translate('keybindings.title.fileExplorerCopyPath', 'Copy file path'),
   'fileExplorer.copyRelativePath': () =>

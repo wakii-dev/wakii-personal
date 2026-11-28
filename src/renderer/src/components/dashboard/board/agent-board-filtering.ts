@@ -21,13 +21,8 @@ export function activeDashboardFilterCount(filters: DashboardFilters): number {
   return filters.projects.length + filters.workspaceStatuses.length + filters.reviewStates.length
 }
 
-const searchTextByCard = new WeakMap<DashboardCard, string>()
 function cardSearchText(card: DashboardCard): string {
-  const cached = searchTextByCard.get(card)
-  if (cached !== undefined) {
-    return cached
-  }
-  const text = [
+  return [
     card.worktreeName,
     card.repoName,
     card.agentType,
@@ -42,8 +37,32 @@ function cardSearchText(card: DashboardCard): string {
     .filter(Boolean)
     .join(' ')
     .toLowerCase()
-  searchTextByCard.set(card, text)
-  return text
+}
+
+export function filterDashboardCards(
+  cards: DashboardCard[],
+  query: string,
+  filters: DashboardFilters
+): DashboardCard[] {
+  const normalizedQuery = query.trim().toLowerCase()
+  return cards.filter((card) => {
+    const reviewState = card.review?.state ?? (card.hasReview ? null : 'none')
+    return (
+      (normalizedQuery.length === 0 || cardSearchText(card).includes(normalizedQuery)) &&
+      (filters.projects.length === 0 || filters.projects.includes(card.repoId)) &&
+      (filters.workspaceStatuses.length === 0 ||
+        (card.workspaceStatusId !== undefined &&
+          filters.workspaceStatuses.includes(card.workspaceStatusId))) &&
+      (filters.reviewStates.length === 0 ||
+        (reviewState !== null && filters.reviewStates.includes(reviewState)))
+    )
+  })
+}
+
+export function toggleDashboardFilter<T extends string>(values: T[], value: T): T[] {
+  return values.includes(value)
+    ? values.filter((candidate) => candidate !== value)
+    : [...values, value]
 }
 
 export function matchesDashboardCard(
@@ -61,10 +80,4 @@ export function matchesDashboardCard(
     (filters.reviewStates.length === 0 ||
       (reviewState !== null && filters.reviewStates.includes(reviewState)))
   )
-}
-
-export function toggleDashboardFilter<T extends string>(values: T[], value: T): T[] {
-  return values.includes(value)
-    ? values.filter((candidate) => candidate !== value)
-    : [...values, value]
 }

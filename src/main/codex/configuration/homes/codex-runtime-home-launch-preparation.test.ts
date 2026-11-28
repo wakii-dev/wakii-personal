@@ -3,12 +3,14 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { CodexRuntimeHomeService } from '../../../codex-accounts/runtime-home-service'
+import type * as CodexConfigMirror from '../settings/codex-config-mirror'
 import type * as Os from 'node:os'
 
-const { prepareHooks, grantRead, paths } = vi.hoisted(() => ({
+const { prepareHooks, grantRead, paths, syncFailure } = vi.hoisted(() => ({
   prepareHooks: vi.fn(),
   grantRead: vi.fn(),
-  paths: { root: '' }
+  paths: { root: '' },
+  syncFailure: { error: null as Error | null }
 }))
 vi.mock('electron', () => ({ app: { getPath: () => paths.root } }))
 vi.mock('os', async (importOriginal) => ({
@@ -21,15 +23,31 @@ vi.mock('../../hooks/installation/hook-service', () => ({
 vi.mock('./codex-windows-sandbox-read-grant', () => ({
   grantCodexSandboxReadOnManagedHome: grantRead
 }))
+vi.mock('../settings/codex-config-mirror', async (importOriginal) => {
+  const actual = await importOriginal<typeof CodexConfigMirror>()
+  return {
+    ...actual,
+    syncSystemConfigIntoManagedCodexHome: (
+      homes?: Parameters<typeof actual.syncSystemConfigIntoManagedCodexHome>[0]
+    ) => {
+      if (syncFailure.error) {
+        throw syncFailure.error
+      }
+      return actual.syncSystemConfigIntoManagedCodexHome(homes)
+    }
+  }
+})
 
-import { syncSystemConfigIntoManagedCodexHome } from '../settings/codex-config-mirror'
 import { createCodexRuntimeHomeLaunchPreparation } from './codex-runtime-home-launch-preparation'
 
 beforeEach(() => {
   paths.root = mkdtempSync(join(tmpdir(), 'orca-codex-launch-config-'))
   vi.clearAllMocks()
 })
-afterEach(() => rmSync(paths.root, { recursive: true, force: true }))
+afterEach(() => {
+  syncFailure.error = null
+  rmSync(paths.root, { recursive: true, force: true })
+})
 
 describe('managed Codex launch configuration', () => {
   it.each(['prepared', 'hooks failed'] as const)(
@@ -43,13 +61,7 @@ describe('managed Codex launch configuration', () => {
       writeFileSync(join(systemHomePath, 'config.toml'), expectedConfig)
       const runtimeHome: Pick<CodexRuntimeHomeService, 'prepareForCodexLaunchAsync'> = {
         prepareForCodexLaunchAsync: async (_target, _env, options) => {
-          const sync = (): boolean =>
-            syncSystemConfigIntoManagedCodexHome({ systemHomePath, runtimeHomePath })
-          if (options?.deferConfigSync) {
-            options.deferConfigSync(sync)
-          } else {
-            sync()
-          }
+          options?.deferConfigSync?.({ systemHomePath, runtimeHomePath })
           return runtimeHomePath
         }
       }
@@ -78,11 +90,13 @@ describe('managed Codex launch configuration', () => {
 
   it('propagates the original deferred config failure through the hook warning boundary', async () => {
     const failure = new Error('Config could not be prepared')
+    syncFailure.error = failure
     const prepare = createCodexRuntimeHomeLaunchPreparation({
       getRuntimeHome: () => ({
         prepareForCodexLaunchAsync: async (_target, _env, options) => {
-          options?.deferConfigSync?.(() => {
-            throw failure
+          options?.deferConfigSync?.({
+            systemHomePath: join(paths.root, '.codex'),
+            runtimeHomePath: join(paths.root, 'managed')
           })
           return join(paths.root, 'managed')
         }

@@ -82,6 +82,8 @@ export type AiVaultAgentSource = {
   directoryPredicate?: (name: string, depth: number) => boolean
   // Share the per-agent limit across alternate roots for one install.
   mergeRootDiscoveries?: boolean
+  // Dedupe root dirs that resolve to the same real directory, instead of trusting the declared list.
+  dedupeRealRootDirs?: boolean
 }
 
 type AiVaultAgentSourceTable = Record<AiVaultDeletableAgent, AiVaultAgentSource> &

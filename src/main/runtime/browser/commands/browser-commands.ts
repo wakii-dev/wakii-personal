@@ -1,12 +1,13 @@
-import type {
-  BrowserCommandTargetParams,
-  RuntimeBrowserCommandHost
-} from './browser-command-contracts'
+import type { RuntimeBrowserCommandHost } from './browser-command-contracts'
+import { boundCommands } from './browser-command-bindings'
+import { wrapBrowserPageCommands } from './browser-command-page-wrap'
 import { RuntimeBrowserCommandTargets } from './browser-command-targets'
 import { RuntimeBrowserTabCatalog } from '../tabs/browser-tab-catalog'
 import { RuntimeBrowserNavigation } from './browser-navigation'
 import { RuntimeBrowserElementActions } from './browser-element-actions'
 import { RuntimeBrowserPointerInput } from './browser-pointer-input'
+import { RuntimeBrowserPageMenu } from './browser-page-menu'
+import { RuntimeBrowserGrab } from './browser-grab-commands'
 import { RuntimeBrowserCapture } from './browser-capture'
 import { RuntimeBrowserNetwork } from '../network/browser-network'
 import { RuntimeBrowserStorage } from './browser-storage'
@@ -16,14 +17,6 @@ import { RuntimeBrowserTabClose } from '../tabs/browser-tab-close'
 import { RuntimeBrowserProfiles } from './browser-profiles'
 import { RuntimeBrowserScreencasts } from '../screencast/browser-screencasts'
 import { RuntimeBrowserDialogs } from './browser-dialogs'
-
-type BrowserPageCommand = (
-  params: BrowserCommandTargetParams & { index?: number },
-  ...rest: unknown[]
-) => unknown
-function isBrowserPageCommand(value: unknown): value is BrowserPageCommand {
-  return typeof value === 'function'
-}
 
 export class RuntimeBrowserCommands {
   readonly browserSnapshot: RuntimeBrowserCommandTargets['browserSnapshot']
@@ -52,66 +45,86 @@ export class RuntimeBrowserCommands {
   readonly browserFind: RuntimeBrowserElementActions['browserFind']
   readonly browserHighlight: RuntimeBrowserElementActions['browserHighlight']
   readonly browserExec: RuntimeBrowserElementActions['browserExec']
-  readonly browserKeyboardInsertText: RuntimeBrowserPointerInput['browserKeyboardInsertText']
-  readonly browserMouseMove: RuntimeBrowserPointerInput['browserMouseMove']
-  readonly browserMouseDown: RuntimeBrowserPointerInput['browserMouseDown']
-  readonly browserMouseClick: RuntimeBrowserPointerInput['browserMouseClick']
-  readonly browserMouseUp: RuntimeBrowserPointerInput['browserMouseUp']
-  readonly browserMouseWheel: RuntimeBrowserPointerInput['browserMouseWheel']
-  readonly browserScreenshot: RuntimeBrowserCapture['browserScreenshot']
-  readonly browserPdf: RuntimeBrowserCapture['browserPdf']
-  readonly browserFullScreenshot: RuntimeBrowserCapture['browserFullScreenshot']
-  readonly browserCaptureStart: RuntimeBrowserCapture['browserCaptureStart']
-  readonly browserCaptureStop: RuntimeBrowserCapture['browserCaptureStop']
-  readonly browserConsoleLog: RuntimeBrowserCapture['browserConsoleLog']
-  readonly browserEval: RuntimeBrowserCapture['browserEval']
-  readonly browserNetworkLog: RuntimeBrowserNetwork['browserNetworkLog']
-  readonly browserForward: RuntimeBrowserNavigation['browserForward']
-  readonly browserCookieGet: RuntimeBrowserNetwork['browserCookieGet']
-  readonly browserCookieSet: RuntimeBrowserNetwork['browserCookieSet']
-  readonly browserCookieDelete: RuntimeBrowserNetwork['browserCookieDelete']
-  readonly browserSetViewport: RuntimeBrowserNetwork['browserSetViewport']
-  readonly browserSetGeolocation: RuntimeBrowserNetwork['browserSetGeolocation']
-  readonly browserInterceptEnable: RuntimeBrowserNetwork['browserInterceptEnable']
-  readonly browserInterceptDisable: RuntimeBrowserNetwork['browserInterceptDisable']
-  readonly browserInterceptList: RuntimeBrowserNetwork['browserInterceptList']
-  readonly browserSetDevice: RuntimeBrowserNetwork['browserSetDevice']
-  readonly browserSetOffline: RuntimeBrowserNetwork['browserSetOffline']
-  readonly browserSetHeaders: RuntimeBrowserNetwork['browserSetHeaders']
-  readonly browserSetCredentials: RuntimeBrowserNetwork['browserSetCredentials']
-  readonly browserSetMedia: RuntimeBrowserNetwork['browserSetMedia']
-  readonly browserDownload: RuntimeBrowserNetwork['browserDownload']
-  readonly browserClipboardRead: RuntimeBrowserStorage['browserClipboardRead']
-  readonly browserClipboardWrite: RuntimeBrowserStorage['browserClipboardWrite']
-  readonly browserStorageLocalGet: RuntimeBrowserStorage['browserStorageLocalGet']
-  readonly browserStorageLocalSet: RuntimeBrowserStorage['browserStorageLocalSet']
-  readonly browserStorageLocalClear: RuntimeBrowserStorage['browserStorageLocalClear']
-  readonly browserStorageSessionGet: RuntimeBrowserStorage['browserStorageSessionGet']
-  readonly browserStorageSessionSet: RuntimeBrowserStorage['browserStorageSessionSet']
-  readonly browserStorageSessionClear: RuntimeBrowserStorage['browserStorageSessionClear']
-  readonly browserTabList: RuntimeBrowserTabQueries['browserTabList']
-  readonly browserProceedCertificate: RuntimeBrowserTabQueries['browserProceedCertificate']
-  readonly browserTabShow: RuntimeBrowserTabQueries['browserTabShow']
-  readonly browserTabCurrent: RuntimeBrowserTabQueries['browserTabCurrent']
-  readonly browserTabAnnotations: RuntimeBrowserTabQueries['browserTabAnnotations']
-  readonly browserTabSwitch: RuntimeBrowserTabQueries['browserTabSwitch']
-  readonly browserTabCreate: RuntimeBrowserTabCreation['browserTabCreate']
-  readonly browserOpenUrlOnClient: RuntimeBrowserTabCreation['browserOpenUrlOnClient']
-  readonly browserTabClose: RuntimeBrowserTabClose['browserTabClose']
-  readonly browserTabSetProfile: RuntimeBrowserProfiles['browserTabSetProfile']
-  readonly browserTabProfileShow: RuntimeBrowserProfiles['browserTabProfileShow']
-  readonly browserTabProfileClone: RuntimeBrowserProfiles['browserTabProfileClone']
-  readonly browserProfileList: RuntimeBrowserProfiles['browserProfileList']
-  readonly browserProfileCreate: RuntimeBrowserProfiles['browserProfileCreate']
-  readonly browserProfileDelete: RuntimeBrowserProfiles['browserProfileDelete']
-  readonly browserScreencast: RuntimeBrowserScreencasts['browserScreencast']
-  readonly browserDialogAccept: RuntimeBrowserDialogs['browserDialogAccept']
-  readonly browserDialogDismiss: RuntimeBrowserDialogs['browserDialogDismiss']
+  readonly browserKeyboardInsertText!: RuntimeBrowserPointerInput['browserKeyboardInsertText']
+  readonly browserMouseMove!: RuntimeBrowserPointerInput['browserMouseMove']
+  readonly browserMouseDown!: RuntimeBrowserPointerInput['browserMouseDown']
+  readonly browserMouseClick!: RuntimeBrowserPointerInput['browserMouseClick']
+  readonly browserMouseUp!: RuntimeBrowserPointerInput['browserMouseUp']
+  readonly browserMouseWheel!: RuntimeBrowserPointerInput['browserMouseWheel']
+  readonly browserScreenshot!: RuntimeBrowserCapture['browserScreenshot']
+  readonly browserPdf!: RuntimeBrowserCapture['browserPdf']
+  readonly browserFullScreenshot!: RuntimeBrowserCapture['browserFullScreenshot']
+  readonly browserCaptureStart!: RuntimeBrowserCapture['browserCaptureStart']
+  readonly browserCaptureStop!: RuntimeBrowserCapture['browserCaptureStop']
+  readonly browserConsoleLog!: RuntimeBrowserCapture['browserConsoleLog']
+  readonly browserEval!: RuntimeBrowserCapture['browserEval']
+  readonly browserNetworkLog!: RuntimeBrowserNetwork['browserNetworkLog']
+  readonly browserForward!: RuntimeBrowserNavigation['browserForward']
+  readonly browserCookieGet!: RuntimeBrowserNetwork['browserCookieGet']
+  readonly browserCookieSet!: RuntimeBrowserNetwork['browserCookieSet']
+  readonly browserCookieDelete!: RuntimeBrowserNetwork['browserCookieDelete']
+  readonly browserSetViewport!: RuntimeBrowserNetwork['browserSetViewport']
+  readonly browserSetGeolocation!: RuntimeBrowserNetwork['browserSetGeolocation']
+  readonly browserInterceptEnable!: RuntimeBrowserNetwork['browserInterceptEnable']
+  readonly browserInterceptDisable!: RuntimeBrowserNetwork['browserInterceptDisable']
+  readonly browserInterceptList!: RuntimeBrowserNetwork['browserInterceptList']
+  readonly browserSetDevice!: RuntimeBrowserNetwork['browserSetDevice']
+  readonly browserSetOffline!: RuntimeBrowserNetwork['browserSetOffline']
+  readonly browserSetHeaders!: RuntimeBrowserNetwork['browserSetHeaders']
+  readonly browserSetCredentials!: RuntimeBrowserNetwork['browserSetCredentials']
+  readonly browserSetMedia!: RuntimeBrowserNetwork['browserSetMedia']
+  readonly browserZoom!: RuntimeBrowserNavigation['browserZoom']
+  readonly browserSiteDisplay!: RuntimeBrowserNavigation['browserSiteDisplay']
+  readonly browserSetSiteColorScheme!: RuntimeBrowserNavigation['browserSetSiteColorScheme']
+  readonly browserSetAudioMuted!: RuntimeBrowserNavigation['browserSetAudioMuted']
+  readonly browserFindInPage!: RuntimeBrowserNavigation['browserFindInPage']
+  readonly browserStopFindInPage!: RuntimeBrowserNavigation['browserStopFindInPage']
+  readonly browserReplaceMisspelling!: RuntimeBrowserPageMenu['browserReplaceMisspelling']
+  readonly browserAddWordToDictionary!: RuntimeBrowserPageMenu['browserAddWordToDictionary']
+  readonly browserSaveImage!: RuntimeBrowserPageMenu['browserSaveImage']
+  readonly browserReadImage!: RuntimeBrowserPageMenu['browserReadImage']
+  readonly browserDropFiles: RuntimeBrowserPointerInput['browserDropFiles']
+  readonly browserGrabSetMode!: RuntimeBrowserGrab['browserGrabSetMode']
+  readonly browserGrabAwait!: RuntimeBrowserGrab['browserGrabAwait']
+  readonly browserGrabCancel!: RuntimeBrowserGrab['browserGrabCancel']
+  readonly browserGrabCaptureSelection!: RuntimeBrowserGrab['browserGrabCaptureSelection']
+  readonly browserGrabExtractHover!: RuntimeBrowserGrab['browserGrabExtractHover']
+  readonly browserGrabViewportBridge!: RuntimeBrowserGrab['browserGrabViewportBridge']
+  readonly browserGrabWatch!: RuntimeBrowserGrab['browserGrabWatch']
+  readonly browserDownload!: RuntimeBrowserNetwork['browserDownload']
+  readonly browserClipboardRead!: RuntimeBrowserStorage['browserClipboardRead']
+  readonly browserClipboardWrite!: RuntimeBrowserStorage['browserClipboardWrite']
+  readonly browserStorageLocalGet!: RuntimeBrowserStorage['browserStorageLocalGet']
+  readonly browserStorageLocalSet!: RuntimeBrowserStorage['browserStorageLocalSet']
+  readonly browserStorageLocalClear!: RuntimeBrowserStorage['browserStorageLocalClear']
+  readonly browserStorageSessionGet!: RuntimeBrowserStorage['browserStorageSessionGet']
+  readonly browserStorageSessionSet!: RuntimeBrowserStorage['browserStorageSessionSet']
+  readonly browserStorageSessionClear!: RuntimeBrowserStorage['browserStorageSessionClear']
+  readonly browserTabList!: RuntimeBrowserTabQueries['browserTabList']
+  readonly browserProceedCertificate!: RuntimeBrowserTabQueries['browserProceedCertificate']
+  readonly browserTabShow!: RuntimeBrowserTabQueries['browserTabShow']
+  readonly browserTabCurrent!: RuntimeBrowserTabQueries['browserTabCurrent']
+  readonly browserTabAnnotations!: RuntimeBrowserTabQueries['browserTabAnnotations']
+  readonly browserTabSwitch!: RuntimeBrowserTabQueries['browserTabSwitch']
+  readonly browserTabCreate!: RuntimeBrowserTabCreation['browserTabCreate']
+  readonly browserOpenUrlOnClient!: RuntimeBrowserTabCreation['browserOpenUrlOnClient']
+  readonly browserTabClose!: RuntimeBrowserTabClose['browserTabClose']
+  readonly browserTabSetProfile!: RuntimeBrowserProfiles['browserTabSetProfile']
+  readonly browserTabProfileShow!: RuntimeBrowserProfiles['browserTabProfileShow']
+  readonly browserTabProfileClone!: RuntimeBrowserProfiles['browserTabProfileClone']
+  readonly browserProfileList!: RuntimeBrowserProfiles['browserProfileList']
+  readonly browserProfileCreate!: RuntimeBrowserProfiles['browserProfileCreate']
+  readonly browserProfileDelete!: RuntimeBrowserProfiles['browserProfileDelete']
+  readonly browserScreencast!: RuntimeBrowserScreencasts['browserScreencast']
+  readonly browserDialogAccept!: RuntimeBrowserDialogs['browserDialogAccept']
+  readonly browserDialogDismiss!: RuntimeBrowserDialogs['browserDialogDismiss']
 
-  readonly browserProfileDetectBrowsers: RuntimeBrowserProfiles['browserProfileDetectBrowsers']
-  readonly browserProfileImportFromBrowser: RuntimeBrowserProfiles['browserProfileImportFromBrowser']
-  readonly browserProfileClearGoogleCookies: RuntimeBrowserProfiles['browserProfileClearGoogleCookies']
-  readonly browserProfileClearDefaultCookies: RuntimeBrowserProfiles['browserProfileClearDefaultCookies']
+  readonly browserProfileDetectBrowsers!: RuntimeBrowserProfiles['browserProfileDetectBrowsers']
+  readonly browserProfileImportFromBrowser!: RuntimeBrowserProfiles['browserProfileImportFromBrowser']
+  readonly browserProfileClearGoogleCookies!: RuntimeBrowserProfiles['browserProfileClearGoogleCookies']
+  readonly browserProfileClearDefaultCookies!: RuntimeBrowserProfiles['browserProfileClearDefaultCookies']
+  readonly browserProfileClearCookies!: RuntimeBrowserProfiles['browserProfileClearCookies']
+  readonly browserCloseServerPagesOfMissingProfiles!: RuntimeBrowserProfiles['browserCloseServerPagesOfMissingProfiles']
 
   constructor(host: RuntimeBrowserCommandHost) {
     const targets = new RuntimeBrowserCommandTargets(host)
@@ -125,14 +138,59 @@ export class RuntimeBrowserCommands {
     const queries = new RuntimeBrowserTabQueries(host, targets, catalog)
     const creation = new RuntimeBrowserTabCreation(host, targets)
     const close = new RuntimeBrowserTabClose(queries, host, targets)
-    const profiles = new RuntimeBrowserProfiles(host, targets, catalog, creation)
     const screencasts = new RuntimeBrowserScreencasts(host, targets, catalog)
+    const profiles = new RuntimeBrowserProfiles(
+      host,
+      targets,
+      catalog,
+      creation,
+      screencasts.guestSwaps,
+      close
+    )
     const dialogs = new RuntimeBrowserDialogs(targets)
-    this.browserProfileDetectBrowsers = profiles.browserProfileDetectBrowsers.bind(profiles)
-    this.browserProfileImportFromBrowser = profiles.browserProfileImportFromBrowser.bind(profiles)
-    this.browserProfileClearGoogleCookies = profiles.browserProfileClearGoogleCookies.bind(profiles)
-    this.browserProfileClearDefaultCookies =
-      profiles.browserProfileClearDefaultCookies.bind(profiles)
+    const pageMenu = new RuntimeBrowserPageMenu(targets)
+    const grab = new RuntimeBrowserGrab(targets, catalog)
+    Object.assign(
+      this,
+      boundCommands(profiles, [
+        'browserProfileDetectBrowsers',
+        'browserProfileImportFromBrowser',
+        'browserProfileClearGoogleCookies',
+        'browserProfileClearDefaultCookies',
+        'browserProfileClearCookies',
+        'browserCloseServerPagesOfMissingProfiles'
+      ])
+    )
+    Object.assign(
+      this,
+      boundCommands(navigation, [
+        'browserZoom',
+        'browserSiteDisplay',
+        'browserSetSiteColorScheme',
+        'browserSetAudioMuted',
+        'browserFindInPage',
+        'browserStopFindInPage'
+      ]),
+      boundCommands(pageMenu, [
+        'browserReplaceMisspelling',
+        'browserAddWordToDictionary',
+        'browserSaveImage',
+        'browserReadImage'
+      ])
+    )
+    this.browserDropFiles = pointer.browserDropFiles.bind(pointer)
+    Object.assign(
+      this,
+      boundCommands(grab, [
+        'browserGrabSetMode',
+        'browserGrabAwait',
+        'browserGrabCancel',
+        'browserGrabCaptureSelection',
+        'browserGrabExtractHover',
+        'browserGrabViewportBridge',
+        'browserGrabWatch'
+      ])
+    )
 
     this.browserSnapshot = targets.browserSnapshot.bind(targets)
     this.browserClick = navigation.browserClick.bind(navigation)
@@ -160,122 +218,86 @@ export class RuntimeBrowserCommands {
     this.browserFind = elements.browserFind.bind(elements)
     this.browserHighlight = elements.browserHighlight.bind(elements)
     this.browserExec = elements.browserExec.bind(elements)
-    this.browserKeyboardInsertText = pointer.browserKeyboardInsertText.bind(pointer)
-    this.browserMouseMove = pointer.browserMouseMove.bind(pointer)
-    this.browserMouseDown = pointer.browserMouseDown.bind(pointer)
-    this.browserMouseClick = pointer.browserMouseClick.bind(pointer)
-    this.browserMouseUp = pointer.browserMouseUp.bind(pointer)
-    this.browserMouseWheel = pointer.browserMouseWheel.bind(pointer)
-    this.browserScreenshot = capture.browserScreenshot.bind(capture)
-    this.browserPdf = capture.browserPdf.bind(capture)
-    this.browserFullScreenshot = capture.browserFullScreenshot.bind(capture)
-    this.browserCaptureStart = capture.browserCaptureStart.bind(capture)
-    this.browserCaptureStop = capture.browserCaptureStop.bind(capture)
-    this.browserConsoleLog = capture.browserConsoleLog.bind(capture)
-    this.browserEval = capture.browserEval.bind(capture)
-    this.browserNetworkLog = network.browserNetworkLog.bind(network)
+    Object.assign(
+      this,
+      boundCommands(pointer, [
+        'browserKeyboardInsertText',
+        'browserMouseMove',
+        'browserMouseDown',
+        'browserMouseClick',
+        'browserMouseUp',
+        'browserMouseWheel'
+      ])
+    )
+    Object.assign(
+      this,
+      boundCommands(capture, [
+        'browserScreenshot',
+        'browserPdf',
+        'browserFullScreenshot',
+        'browserCaptureStart',
+        'browserCaptureStop',
+        'browserConsoleLog',
+        'browserEval'
+      ])
+    )
+    Object.assign(
+      this,
+      boundCommands(network, [
+        'browserNetworkLog',
+        'browserCookieGet',
+        'browserCookieSet',
+        'browserCookieDelete',
+        'browserSetViewport',
+        'browserSetGeolocation',
+        'browserInterceptEnable',
+        'browserInterceptDisable',
+        'browserInterceptList',
+        'browserSetDevice',
+        'browserSetOffline',
+        'browserSetHeaders',
+        'browserSetCredentials',
+        'browserSetMedia',
+        'browserDownload'
+      ])
+    )
     this.browserForward = navigation.browserForward.bind(navigation)
-    this.browserCookieGet = network.browserCookieGet.bind(network)
-    this.browserCookieSet = network.browserCookieSet.bind(network)
-    this.browserCookieDelete = network.browserCookieDelete.bind(network)
-    this.browserSetViewport = network.browserSetViewport.bind(network)
-    this.browserSetGeolocation = network.browserSetGeolocation.bind(network)
-    this.browserInterceptEnable = network.browserInterceptEnable.bind(network)
-    this.browserInterceptDisable = network.browserInterceptDisable.bind(network)
-    this.browserInterceptList = network.browserInterceptList.bind(network)
-    this.browserSetDevice = network.browserSetDevice.bind(network)
-    this.browserSetOffline = network.browserSetOffline.bind(network)
-    this.browserSetHeaders = network.browserSetHeaders.bind(network)
-    this.browserSetCredentials = network.browserSetCredentials.bind(network)
-    this.browserSetMedia = network.browserSetMedia.bind(network)
-    this.browserDownload = network.browserDownload.bind(network)
-    this.browserClipboardRead = storage.browserClipboardRead.bind(storage)
-    this.browserClipboardWrite = storage.browserClipboardWrite.bind(storage)
-    this.browserStorageLocalGet = storage.browserStorageLocalGet.bind(storage)
-    this.browserStorageLocalSet = storage.browserStorageLocalSet.bind(storage)
-    this.browserStorageLocalClear = storage.browserStorageLocalClear.bind(storage)
-    this.browserStorageSessionGet = storage.browserStorageSessionGet.bind(storage)
-    this.browserStorageSessionSet = storage.browserStorageSessionSet.bind(storage)
-    this.browserStorageSessionClear = storage.browserStorageSessionClear.bind(storage)
-    this.browserTabList = queries.browserTabList.bind(queries)
-    this.browserProceedCertificate = queries.browserProceedCertificate.bind(queries)
-    this.browserTabShow = queries.browserTabShow.bind(queries)
-    this.browserTabCurrent = queries.browserTabCurrent.bind(queries)
-    this.browserTabAnnotations = queries.browserTabAnnotations.bind(queries)
-    this.browserTabSwitch = queries.browserTabSwitch.bind(queries)
-    this.browserTabCreate = creation.browserTabCreate.bind(creation)
-    this.browserOpenUrlOnClient = creation.browserOpenUrlOnClient.bind(creation)
-    this.browserTabClose = close.browserTabClose.bind(close)
-    this.browserTabSetProfile = profiles.browserTabSetProfile.bind(profiles)
-    this.browserTabProfileShow = profiles.browserTabProfileShow.bind(profiles)
-    this.browserTabProfileClone = profiles.browserTabProfileClone.bind(profiles)
-    this.browserProfileList = profiles.browserProfileList.bind(profiles)
-    this.browserProfileCreate = profiles.browserProfileCreate.bind(profiles)
-    this.browserProfileDelete = profiles.browserProfileDelete.bind(profiles)
-    this.browserScreencast = screencasts.browserScreencast.bind(screencasts)
-    this.browserDialogAccept = dialogs.browserDialogAccept.bind(dialogs)
-    this.browserDialogDismiss = dialogs.browserDialogDismiss.bind(dialogs)
-    const passive = new Set([
-      // Page admission waits for the main-frame load, the very load a stop ends.
-      'browserStop',
-      'browserTabList',
-      'browserTabCurrent',
-      'browserTabAnnotations',
-      'browserTabClose',
-      'browserTabCreate',
-      'browserOpenUrlOnClient',
-      'browserProfileList',
-      'browserProfileCreate',
-      'browserProfileDelete',
-      'browserProfileDetectBrowsers',
-      'browserProfileImportFromBrowser',
-      'browserProfileClearGoogleCookies',
-      'browserProfileClearDefaultCookies'
-    ])
-    for (const [name, value] of Object.entries(this)) {
-      if (passive.has(name)) {
-        continue
-      }
-      if (!isBrowserPageCommand(value)) {
-        continue
-      }
-      const command = value
-      Reflect.set(
-        this,
-        name,
-        async (params: BrowserCommandTargetParams & { index?: number }, ...rest: unknown[]) => {
-          const answer =
-            name === 'browserDialogAccept' ||
-            name === 'browserDialogDismiss' ||
-            name === 'browserProceedCertificate'
-          if (name === 'browserProceedCertificate' && !params.page) {
-            return command.call(this, params)
-          }
-          let target = params
-          if (name === 'browserTabSwitch' && !params.page) {
-            const listed = await queries.browserTabList(params)
-            const page = listed.tabs[params.index ?? -1]?.browserPageId
-            if (page) {
-              target = { ...params, page }
-            }
-          }
-          if (target.page && host.getRuntimeBrowserPageRegistry().getPage(target.page)) {
-            return command.call(this, target, ...(answer ? [] : rest))
-          }
-          return targets.withPageOperation(
-            target,
-            (admitted, admitAnswer) =>
-              Promise.resolve(
-                command.call(this, { ...target, ...admitted }, ...(answer ? [admitAnswer] : rest))
-              ),
-            answer
-              ? 'answer'
-              : name === 'browserReload' || name === 'browserGoto'
-                ? 'recover'
-                : 'ordinary'
-          )
-        }
-      )
-    }
+    Object.assign(
+      this,
+      boundCommands(storage, [
+        'browserClipboardRead',
+        'browserClipboardWrite',
+        'browserStorageLocalGet',
+        'browserStorageLocalSet',
+        'browserStorageLocalClear',
+        'browserStorageSessionGet',
+        'browserStorageSessionSet',
+        'browserStorageSessionClear'
+      ])
+    )
+    Object.assign(
+      this,
+      boundCommands(queries, [
+        'browserTabList',
+        'browserProceedCertificate',
+        'browserTabShow',
+        'browserTabCurrent',
+        'browserTabAnnotations',
+        'browserTabSwitch'
+      ]),
+      boundCommands(creation, ['browserTabCreate', 'browserOpenUrlOnClient']),
+      boundCommands(close, ['browserTabClose']),
+      boundCommands(profiles, [
+        'browserTabSetProfile',
+        'browserTabProfileShow',
+        'browserTabProfileClone',
+        'browserProfileList',
+        'browserProfileCreate',
+        'browserProfileDelete'
+      ]),
+      boundCommands(screencasts, ['browserScreencast']),
+      boundCommands(dialogs, ['browserDialogAccept', 'browserDialogDismiss'])
+    )
+    wrapBrowserPageCommands({ commands: this, host, targets, queries })
   }
 }

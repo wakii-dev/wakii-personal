@@ -24,6 +24,8 @@ it("keeps a failed turn's reason on its state-only end, which the cloud stores f
     },
     agent: 'claude',
     emit,
+    turnFor: () => ({}),
+    leave: { settle: () => {} },
     workersChecked: async () => undefined,
     current: () => true
   }
@@ -43,7 +45,7 @@ it("keeps a failed turn's reason on its state-only end, which the cloud stores f
     },
     link,
     async () => [],
-    async () => new Set([link.externalId])
+    async () => Object.assign(new Set([link.externalId]), { paused: false })
   )
   expect(told).toBe(true)
   expect(emit).toHaveBeenCalledWith(

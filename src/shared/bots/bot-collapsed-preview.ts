@@ -44,6 +44,17 @@ export function collapsedBotPreview<T extends BotPreviewFacts>(bots: readonly T[
   }
 }
 
+/** Older sidebar callers rank bots only; ties retain the host's saved order. */
+export function rankBotsForPreview<T extends BotPreviewFacts>(bots: readonly T[]): T[] {
+  return bots
+    .map((bot, index) => {
+      const signal = botPreviewSignal(bot)
+      return { bot, index, priority: signal === null ? 3 : PRIORITY[signal] }
+    })
+    .sort((a, b) => a.priority - b.priority || a.index - b.index)
+    .map(({ bot }) => bot)
+}
+
 /** 20px faces 4px apart; reserve a circle for omitted bots before choosing the face cap. */
 export function botPreviewCapacity(width: number, count: number): number {
   const circles = Math.max(0, Math.floor((width + 4) / 24))

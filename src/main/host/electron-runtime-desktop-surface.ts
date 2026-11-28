@@ -2,6 +2,7 @@ import { BrowserWindow, Notification, powerMonitor, webContents } from 'electron
 import { isResourceWindowVisible } from '../window/visibility/resource-view-admission'
 import { readDesktopAwayState } from '../notifications/desktop-away-state'
 import { showDesktopNotification } from '../notifications/desktop-notification'
+import { mainProcessState } from '../startup/main-process-state'
 import type { RuntimeDesktopSurface } from '../runtime/construction/runtime-desktop-surface'
 import { electronRendererWindows } from './electron-renderer-windows'
 import { translateMain } from '../i18n/main-i18n'
@@ -50,5 +51,15 @@ export const electronRuntimeDesktopSurface: RuntimeDesktopSurface = {
   // Phone icons (repo icons, browser tab favicons) are fetched and shrunk to data URLs here.
   encodeRepoIconPng,
   fetchRepoIcon: (url, init) => fetchWithElectronManualRedirects(url, init),
-  browserTabFaviconFetch: electronBrowserTabFaviconFetch
+  browserTabFaviconFetch: electronBrowserTabFaviconFetch,
+  findWindowById: (windowId) => {
+    const win = BrowserWindow.fromId(windowId)
+    return win && !win.isDestroyed() ? win : null
+  },
+  // First non-destroyed window decides focus, same as the notifications ipc handler's scan.
+  isMainWindowFocused: () => {
+    const win = BrowserWindow.getAllWindows().find((candidate) => !candidate.isDestroyed())
+    return win ? win.isFocused() : false
+  },
+  getNotificationSettings: () => mainProcessState.store?.getSettings().notifications ?? null
 }

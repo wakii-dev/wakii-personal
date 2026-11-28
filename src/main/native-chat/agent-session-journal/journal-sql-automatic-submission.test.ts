@@ -60,6 +60,7 @@ it('keeps live capture and custody through committed receipt adoption on the jou
     options: {}
   })
   const selection: JournalAutomaticSelection = {
+    mailJoinsTurn: true,
     authority: {
       handle: journal.observationHandle(),
       record: {

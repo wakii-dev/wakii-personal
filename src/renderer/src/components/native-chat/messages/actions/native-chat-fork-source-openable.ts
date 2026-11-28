@@ -15,7 +15,11 @@ export function selectNativeChatForkSourceOpenable(
   worktreeId: string,
   target: RuntimeClientTarget
 ): boolean {
-  const { phase } = selectWorktreeHostConnectionPhase(state, worktreeId)
+  const { phase } = selectWorktreeHostConnectionPhase(
+    state,
+    state.runtimeStatusByEnvironmentId,
+    worktreeId
+  )
   if (phase !== 'local' && phase !== 'connected') {
     return false
   }

@@ -171,8 +171,8 @@ function SkillInstallWorkspaceChoiceList({
               )}
             </div>
           ) : (
-            <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
-              {virtualizer.getVirtualItems().map((virtualRow) => {
+            <div className="relative w-full" style={{ height: virtualizer.totalSize }}>
+              {virtualizer.virtualItems.map((virtualRow) => {
                 const choice = filteredChoices[virtualRow.index]
                 if (!choice) {
                   return null

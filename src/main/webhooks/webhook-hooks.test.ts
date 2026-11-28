@@ -73,7 +73,11 @@ function setup(
   cloud: Partial<Record<keyof WebhookCloudCalls, unknown>>,
   automations: Automation[] = []
 ) {
-  const ledger = new WebhookHostLedger(userDataPath, () => 'acct-1')
+  const ledger = new WebhookHostLedger(
+    userDataPath,
+    () => 'acct-1',
+    () => new Set()
+  )
   const confirmed = vi.fn()
   let now = NOW
   const store = {
@@ -242,7 +246,11 @@ describe('a webhook on its host', () => {
     expect(setState).toHaveBeenCalledTimes(1)
     // A restart still has it; the owner resumed meanwhile.
     automations[0] = automation({ enabled: true })
-    const restarted = new WebhookHostLedger(userDataPath, () => 'acct-1')
+    const restarted = new WebhookHostLedger(
+      userDataPath,
+      () => 'acct-1',
+      () => new Set()
+    )
     expect(restarted.hook(HOOK)?.change).toEqual(pause)
     later(30_001)
     up = true

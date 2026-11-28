@@ -2,7 +2,10 @@ import { projectGroupSettingsOwner } from '../../../../../shared/workspace-setup
 import { getRepositoryGitHooksSearchEntries } from '@/components/settings/repository/hooks/repository-git-hooks-search-entries'
 import { getAdvancedPaneSearchEntries } from '@/components/settings/advanced/advanced-search'
 import { getDeveloperPermissionsPaneSearchEntries } from '@/components/settings/developer-permissions/developer-permissions-search'
-import { getExperimentalPaneSearchEntries } from '@/components/settings/advanced/experimental-search'
+import {
+  getExperimentalPaneSearchEntries,
+  getOptInOnlyExperimentVisibility
+} from '@/components/settings/advanced/experimental-search'
 import {
   getPluginsPaneSearchEntries,
   getPluginsSectionPresentation
@@ -128,7 +131,7 @@ export function buildRemoteSettingsSections(
         'New features that are still taking shape. Give them a try.'
       ),
       icon: FlaskConical,
-      searchEntries: getExperimentalPaneSearchEntries(),
+      searchEntries: getExperimentalPaneSearchEntries(getOptInOnlyExperimentVisibility(undefined)),
       group: 'experimental'
     },
     ...(showDesktopOnlySettings

@@ -19,6 +19,7 @@ export const TUI_AGENT_AUTO_PICK_ORDER = [
   'dsh',
   'qoder',
   'qoder-cn',
+  'gemini',
   'zcode',
   'pi',
   'omp',

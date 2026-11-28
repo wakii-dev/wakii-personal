@@ -120,7 +120,12 @@ async function applyContent(
   progress: OpProgress
 ): Promise<string | undefined> {
   const { filesystem } = run.input
-  const files = [{ path: 'SKILL.md', text: run.source.text }]
+  const files = [
+    {
+      path: 'SKILL.md',
+      text: run.source.files.find((file) => file.path === 'SKILL.md')?.text ?? ''
+    }
+  ]
   const verify = verifier(run, op.path, op.observed)
   for (const cleanup of op.cleanup) {
     if (cleanup.action === 'backup') {

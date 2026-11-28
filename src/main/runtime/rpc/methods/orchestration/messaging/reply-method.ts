@@ -11,7 +11,8 @@ import {
 } from '../../../orchestration/mutations/orchestration-mutation-receipt'
 import { exposeMessage } from './mailbox-message-receipt'
 import { recordReceiptBeforeNudge, replayMutationNudge } from './mutation-replay-nudge'
-import { botAnswerPayload, groupAnswerTurn } from './bot-request-outcome'
+import { botAnswerPayload } from './bot-request-outcome'
+import { groupAnswerTurn } from '../../../../../bots/bot-group-peer-answer'
 import { runtimeBotGroups } from '../../../../../bots/bot-group-runtime'
 import { resolveCheckedReplyRecipient } from './reply-follow-up'
 import { replyAccess } from './reply-access'
@@ -164,9 +165,8 @@ export const ORCHESTRATION_REPLY_METHOD = defineOrchestrationMethod({
     })
     const replyFrom = params.from ?? original.to_handle
     const answerTurn = await groupAnswerTurn(
-      runtime,
-      original,
-      sessionCallerOf(orchestrationCaller)?.sessionId,
+      runtimeBotGroups(runtime),
+      sessionCallerOf(orchestrationCaller)?.sessionId ?? '',
       params.body
     )
     const senderDispatchId = db.getActiveDispatchForIdentity(
@@ -184,7 +184,7 @@ export const ORCHESTRATION_REPLY_METHOD = defineOrchestrationMethod({
         threadId: original.thread_id ?? original.id,
         runId: recipient.runId,
         // Refuses a second answer to a bot request, before the original is marked read.
-        payload: botAnswerPayload(db, original, answerTurn !== null)
+        payload: botAnswerPayload(db, original)
       })
       db.markAsRead([original.id], { kind: 'reply' })
       return stored

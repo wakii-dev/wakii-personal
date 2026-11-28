@@ -47,6 +47,8 @@ export type BrowserProfileRowProps = {
   isActive: boolean
   onSelect: () => void
   isDefault?: boolean
+  /** A remote host the profile lives on; its cookies clear over that host's route. */
+  sshRoute?: { sshTargetId: string; hostLabel: string } | null
 }
 
 export function BrowserProfileRow({
@@ -55,7 +57,8 @@ export function BrowserProfileRow({
   importState,
   isActive,
   onSelect,
-  isDefault
+  isDefault,
+  sshRoute
 }: BrowserProfileRowProps): React.JSX.Element {
   const t = useTranslate()
   const isImporting = importState?.profileId === profile.id && importState.status === 'importing'
@@ -141,7 +144,12 @@ export function BrowserProfileRow({
     if (!confirmed) {
       return
     }
-    const ok = await useAppStore.getState().clearDefaultSessionCookies()
+    const ok = sshRoute
+      ? await window.api.browser.sessionClearCookiesForSshHost({
+          sshTargetId: sshRoute.sshTargetId,
+          profileId: profile.id
+        })
+      : await window.api.browser.sessionClearCookies({ profileId: profile.id })
     if (ok) {
       toast.success(
         t('auto.components.settings.BrowserProfileRow.2d4bea7f35', 'Default cookies cleared.')

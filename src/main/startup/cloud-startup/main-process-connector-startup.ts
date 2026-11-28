@@ -1,3 +1,4 @@
+import { join } from 'node:path'
 import { powerMonitor } from 'electron'
 import type { ConnectorCloud } from '../../connector-cloud/connector-cloud'
 import { installConnectorHost } from '../../connector-cloud/connector-host-install'
@@ -16,6 +17,7 @@ import {
   recordGoogleSetupKeyMissed
 } from '../../runtime/rpc/methods/bots-google-setup'
 import { getProfileUserDataPath } from '../../orca-profiles/profile-storage-paths'
+import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 import { mainProcessState as state } from '../main-process-state'
 
 /**
@@ -23,10 +25,10 @@ import { mainProcessState as state } from '../main-process-state'
  * Created before the window exists, so its sign-in and sign-out hooks always find it.
  */
 export function installMainProcessConnectorCloud(serve: boolean): void {
-  if (!state.runtime || !state.store) {
+  if (!state.core.runtime || !state.store) {
     return
   }
-  const runtime = state.runtime
+  const runtime = state.core.runtime
   const userDataPath = getProfileUserDataPath()
   const host = installConnectorHost({
     runtime,
@@ -42,19 +44,31 @@ export function installMainProcessConnectorCloud(serve: boolean): void {
   registerGoogleSetupHandlers()
   registerSlackHandOffHandlers(() => runtime.getConnectorCloud())
   browserManager.setStandingDownloadClaim(
-    googleSetupKeyDownloadClaim({
-      runs: () => googleSetupRuns().list(),
-      importKey: (text) => {
-        const connect = getGoogleConnect()
-        if (!connect) {
-          throw new Error("Google isn't available on this computer.")
-        }
-        connect.importClient(text)
+    googleSetupKeyDownloadClaim(
+      {
+        runs: () => googleSetupRuns().list(),
+        botWorkspace: (botId) => {
+          const bot = runtime.bots.list().find((entry) => entry.id === botId)
+          return bot ? folderWorkspaceKey(bot.folderWorkspaceId) : null
+        },
+        importKey: (text) => {
+          const connect = getGoogleConnect()
+          if (!connect) {
+            throw new Error("Google isn't available on this computer.")
+          }
+          connect.importClient(text)
+        },
+        keyArrived: (botId) =>
+          answerGoogleSetupCard(runtime, botId, 'owner', 'step', ['done', 'client']),
+        keyRefused: (botId, reason) => recordGoogleSetupKeyMissed(runtime, botId, reason)
       },
-      keyArrived: (botId) =>
-        answerGoogleSetupCard(runtime, botId, 'owner', 'step', ['done', 'client']),
-      keyRefused: (botId, reason) => recordGoogleSetupKeyMissed(runtime, botId, reason)
-    })
+      // Chromium saves the claimed key into this host's private staging folder, never a workspace.
+      {
+        stagingDir: join(getProfileUserDataPath(), 'google-setup'),
+        workspaceOfPage: (browserPageId) =>
+          browserManager.getWorktreeIdForTab(browserPageId) ?? null
+      }
+    )
   )
   // The Create dialog shows the client secret: no click's effects may read that page back.
   setPageTextWithheld((page) => googleSetupWithholdsPageText(googleSetupRuns().list(), page))
@@ -62,12 +76,12 @@ export function installMainProcessConnectorCloud(serve: boolean): void {
 
 /** This process's connector, for the startup, auth and quit hooks. */
 export function mainProcessConnectorCloud(): ConnectorCloud | null {
-  return state.runtime?.getConnectorCloud() ?? null
+  return state.core.runtime?.getConnectorCloud() ?? null
 }
 
 /** Quit and relaunch: the relay host and the connector stop taking cloud work before teardown. */
 export function fenceMainProcessCloudOnQuit(): void {
-  state.relayHost?.fence()
+  state.core.relayHost?.fence()
   mainProcessConnectorCloud()?.fence()
 }
 

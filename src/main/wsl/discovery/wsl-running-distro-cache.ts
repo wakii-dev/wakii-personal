@@ -162,3 +162,15 @@ export function peekConfirmedRunningWslDistrosObservation(): {
 } | null {
   return cache ? { distros: cache, probeStartedAt: cacheStartedAt } : null
 }
+
+/** @internal — test-only */
+export function _resetRunningWslDistroCacheForTests(): void {
+  cache = null
+  cacheStartedAt = -Infinity
+  retryAfterMs = 0
+  failureStreak = 0
+  backoffBypassed = false
+  inFlightProbe = null
+  inFlightStartedAt = 0
+  chainedProbe = null
+}

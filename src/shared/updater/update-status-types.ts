@@ -79,6 +79,14 @@ export type UpdateInstallBlock = {
   instances: UpdateInstallBlocker[]
 }
 
+/** Team-policy restart state for a downloaded required update; the controller republished each phase. */
+export type TeamUpdateRestart =
+  | {
+      phase: 'manual' | 'retry-next-launch' | 'snoozed' | 'ready' | 'waiting-for-agents'
+      deadlineAt: number
+    }
+  | { phase: 'countdown'; deadlineAt: number; countdownEndsAt: number }
+
 export type UpdateStatus = (
   | { state: 'idle' }
   | { state: 'checking'; userInitiated?: boolean }
@@ -110,6 +118,8 @@ export type UpdateStatus = (
       activeNudgeId?: string
       /** Install preparation is in progress; older clients can still render downloaded. */
       installing?: boolean
+      /** Team-policy restart countdown attached while a required update awaits restart. */
+      teamRestart?: TeamUpdateRestart
     }
   | {
       state: 'error'
@@ -128,8 +138,19 @@ export type UpdateStatus = (
       recovery?: LinuxPackageInstallRecovery
       /** Optional so older paired clients retain the diagnostic and install retry. */
       installBlock?: UpdateInstallBlock
+      /** Phase that failed, so hosts can distinguish download from install failures. */
+      failurePhase?: 'download' | 'install'
     }
-) & { source?: UpdateSource; automaticDownload?: boolean }
+) & {
+  source?: UpdateSource
+  automaticDownload?: boolean
+  /** A staged update may install on the next ordinary quit, not only on update restart. */
+  installOnQuit?: boolean
+  /** Team policy marked this version required; restart is governed by the team deadline. */
+  requiredByTeam?: boolean
+  /** Required for the Orca host itself, not only team policy. */
+  requiredByOrca?: boolean
+}
 
 export type ReleaseBuildListResult =
   | { ok: true; channel: ReleaseChannel; builds: ReleaseBuild[] }

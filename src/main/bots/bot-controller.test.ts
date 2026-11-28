@@ -107,6 +107,7 @@ describe('BotController', () => {
       deleteBotAutomations,
       leaveBotGroups,
       botsRoot: () => botsRootFolder(),
+      slackIconsRoot: () => botsRootFolder(),
       filesystem: localBotHomeFilesystem,
       forgetBot
     })
@@ -379,6 +380,7 @@ describe('BotController', () => {
       deleteBotAutomations,
       leaveBotGroups,
       botsRoot: () => botsRootFolder(),
+      slackIconsRoot: () => botsRootFolder(),
       filesystem: localBotHomeFilesystem,
       // As the runtime wires it.
       botAgentChanged: (bot) =>
@@ -475,6 +477,7 @@ describe('BotController', () => {
       deleteFolderWorkspace,
       deleteBotAutomations,
       botsRoot: () => botsRootFolder(),
+      slackIconsRoot: () => botsRootFolder(),
       filesystem: localBotHomeFilesystem,
       accountUserId: () => accountUserId
     })
@@ -508,6 +511,7 @@ describe('BotController', () => {
       deleteFolderWorkspace,
       deleteBotAutomations,
       botsRoot: () => botsRootFolder(),
+      slackIconsRoot: () => botsRootFolder(),
       filesystem: localBotHomeFilesystem,
       accountUserId: () => accountUserId
     })
@@ -551,6 +555,7 @@ describe('BotController', () => {
       deleteFolderWorkspace,
       deleteBotAutomations,
       botsRoot: () => botsRootFolder(),
+      slackIconsRoot: () => botsRootFolder(),
       filesystem: localBotHomeFilesystem,
       accountUserId: () => accountUserId
     })
@@ -590,6 +595,7 @@ describe('BotController', () => {
       deleteFolderWorkspace,
       deleteBotAutomations,
       botsRoot: () => botsRootFolder(),
+      slackIconsRoot: () => botsRootFolder(),
       filesystem: localBotHomeFilesystem
     })
     const bot = await owned.create({ name: 'Reviewer' })
@@ -643,6 +649,7 @@ describe('BotController', () => {
         deleteFolderWorkspace,
         deleteBotAutomations,
         botsRoot: () => botsRootFolder(),
+        slackIconsRoot: () => botsRootFolder(),
         filesystem: {
           ...localBotHomeFilesystem,
           writeText: async (path, text, options) => {
@@ -702,6 +709,7 @@ describe('BotController', () => {
       deleteFolderWorkspace,
       deleteBotAutomations,
       botsRoot: () => botsRootFolder(),
+      slackIconsRoot: () => botsRootFolder(),
       filesystem: localBotHomeFilesystem
     })
 
@@ -721,6 +729,7 @@ describe('BotController', () => {
       deleteFolderWorkspace,
       deleteBotAutomations,
       botsRoot: () => botsRootFolder(),
+      slackIconsRoot: () => botsRootFolder(),
       filesystem: {
         ...localBotHomeFilesystem,
         removeTree: async (path) => {

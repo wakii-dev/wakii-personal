@@ -43,14 +43,14 @@ export type RemoteUsageOwner = {
 /** The Settings host that owns the shown usage, so its accounts open beside the bar's numbers. */
 export function getUsageOwnerHostScope(
   remoteOwner: RemoteUsageOwner | null
-): RuntimeClientTarget | null {
+): RuntimeClientTarget | undefined {
   return remoteOwner
     ? remoteOwner.environmentId
       ? { kind: 'environment', environmentId: remoteOwner.environmentId }
       : // Why: this desktop manages a WSL host's distro accounts, so its Settings own them.
         remoteOwner.wslDistro
         ? LOCAL_TARGET
-        : null
+        : undefined
     : LOCAL_TARGET
 }
 

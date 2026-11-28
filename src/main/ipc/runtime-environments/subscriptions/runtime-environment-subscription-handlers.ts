@@ -1,3 +1,4 @@
+import { electronDocumentEndpoint } from '../../../backend-desktop/electron-document-endpoint'
 import { registerRuntimeEnvironmentSubscriptionControls } from './runtime-environment-binary-payload'
 import {
   assertCrewSubscriptionInputs,
@@ -80,8 +81,7 @@ export function registerRuntimeEnvironmentSubscriptionHandlers(
         const ownerWebContentsId = sender.id
         const assertCrewCurrent = async (): Promise<void> =>
           await assertCrewSubscriptionCurrent(
-            event,
-            sender,
+            electronDocumentEndpoint(event),
             getUserDataPath,
             environment,
             pairingRevision,

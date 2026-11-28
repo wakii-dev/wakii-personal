@@ -45,7 +45,8 @@ export const UPDATER_FAILURE_COPY = {
   // Only for two or more minutes; one minute uses rateLimitedInMinute.
   rateLimitedInMinutes: 'GitHub rate limit reached. Try again in about {{count}} minutes.',
   rateLimitedInMinutesSignedOut:
-    "GitHub rate limit reached. Try again in about {{count}} minutes, or run `gh auth login` so Wakii can use your account's higher limit."
+    "GitHub rate limit reached. Try again in about {{count}} minutes, or run `gh auth login` so Wakii can use your account's higher limit.",
+  teamUpdatePolicy: 'Your team manages Orca updates.'
 } as const
 
 export type UpdaterFailureCode = keyof typeof UPDATER_FAILURE_COPY

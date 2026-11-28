@@ -15,7 +15,14 @@ import {
   type OrcaSignInServer
 } from './host-orca-sign-in'
 
-export const CONNECTOR_OFFER_SOURCES = ['slack', 'linear', 'github', 'google'] as const
+export const CONNECTOR_OFFER_SOURCES = [
+  'slack',
+  'linear',
+  'github',
+  'jira',
+  'google',
+  'gitlab'
+] as const
 export type ConnectorOfferSource = (typeof CONNECTOR_OFFER_SOURCES)[number]
 /** The sources whose card a bot's own links decide; Google's depends on this computer too. */
 export type LinkedOfferSource = Exclude<ConnectorOfferSource, 'google'>

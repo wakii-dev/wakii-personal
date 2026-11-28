@@ -114,7 +114,10 @@ export function resolvePaneResumeInNewChatOffer(
     return 'available'
   }
   // Older hosts' create schemas reject resumeFrom; unverified capabilities offer nothing yet.
-  const capabilities = resolveHostCapabilities(state, conversation.executionHostId)
+  const capabilities = resolveHostCapabilities(
+    { hostStatuses: state.runtimeStatusByEnvironmentId },
+    conversation.executionHostId
+  )
   if (!capabilities) {
     return null
   }

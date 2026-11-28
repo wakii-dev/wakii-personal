@@ -64,7 +64,7 @@ export function requireStructuredSessionHost(
   readOnly = false
 ): StructuredAgentSessionHost {
   if (!readOnly) {
-    assertBotGroupSessionAccess(ctx.runtime, sessionId)
+    assertBotGroupSessionAccess(ctx.runtime, sessionId, ctx.caller)
   }
   const host = requireStructuredHost(ctx)
   requireStructuredAgentAudience(ctx, host.sessionAgent(sessionId) ?? '')

@@ -266,3 +266,6 @@ export class JournalCheckpointOwner {
     await this.workers.close()
   }
 }
+
+/** @internal - re-exported for tests that arm the backpressure gate directly. */
+export { JOURNAL_WAL_BACKPRESSURE_FRAMES } from './journal-wal-admission'

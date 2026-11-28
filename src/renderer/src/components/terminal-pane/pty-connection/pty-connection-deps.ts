@@ -1,5 +1,6 @@
 import type { isClaudeAgent } from '../../../../../shared/agent-status/title/agent-title-identity'
 import type { detectAgentStatusFromTitle } from '../../../../../shared/agent-status/title/agent-title-status'
+import type { isGeminiTerminalTitle } from '../../../../../shared/agent-status/title/terminal-title-agent-type'
 import type { TerminalLaunchInputAttemptOwner } from './startup/terminal-launch-input-attempt'
 import type { WorkspaceAttentionSlice } from '../../../store/slices/workspace-attention/workspace-attention-contract'
 import type { NotificationWorkspaceOwner } from '../../../../../shared/notifications/notification-source'
@@ -18,6 +19,7 @@ import type { PaneProcessExit } from '../process-exit/pane-process-exit'
 export type PtyConnectionDeps = {
   detectAgentStatusFromTitle?: typeof detectAgentStatusFromTitle
   isClaudeAgent?: typeof isClaudeAgent
+  isGeminiTerminalTitle?: typeof isGeminiTerminalTitle
   tabId: string
   worktreeId: string
   cwd?: string

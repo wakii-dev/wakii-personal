@@ -22,6 +22,7 @@ import type { BotHostReadState } from '../use-bot-host-read'
 const NO_GROUPS: BotItemGroups = {
   needs_you: [],
   working: [],
+  waiting: [],
   planned: [],
   snoozed: [],
   stale: [],
@@ -41,11 +42,15 @@ export function BotItemsSection({
   botRead,
   asks,
   offline,
-  focusFallback
+  focusFallback,
+  // shortcut: the fork's windowed list takes `scroller`; this build's list windows internally, so the
+  // panel's scroller is accepted but unused. Upgrade when BotItemsList grows row windowing.
+  scroller: _scroller
 }: {
   bot: Bot
   list: BotItemsShownList
-  chats: readonly BotItemChatChoice[]
+  /** The row's own chats; absent, the filter reads only the list's items. */
+  chats?: readonly BotItemChatChoice[]
   /** Null until the first read says where the seen mark was. */
   seenEventId: string | null
   filter: BotItemFilter
@@ -60,6 +65,8 @@ export function BotItemsSection({
   asks: BotNeedsYouAsks
   offline: boolean
   focusFallback: React.RefObject<HTMLElement | null>
+  /** The panel's scroller, for windowing long groups. */
+  scroller?: React.RefObject<HTMLDivElement | null>
 }): React.JSX.Element {
   const t = useTranslate()
   const { chatRead, items, shown, staleDays } = list
@@ -146,13 +153,14 @@ function FilteredEmpty({
   filter,
   onFilter
 }: {
-  chats: readonly BotItemChatChoice[]
+  /** The row's own chats; absent, the filter reads only the list's items. */
+  chats?: readonly BotItemChatChoice[]
   filter: BotItemFilter
   onFilter: (filter: BotItemFilter) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const chatId = botItemFilterChat(filter)
-  const chat = chats.find((entry) => entry.chatId === chatId)
+  const chat = chats?.find((entry) => entry.chatId === chatId)
   const chatName =
     chat?.kind === 'home' ? t('bots.items.homeChat', 'Home Chat') : (chat?.title ?? '')
   return (

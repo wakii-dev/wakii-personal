@@ -28,7 +28,7 @@ import {
 import { signedOutHere } from '../bot-host-copy'
 import { BOT_SLACK_DESKTOP_ERRORS } from '../../../../../shared/connector-bot-slack-contract'
 import { botErrorMessage } from '../bot-presentation'
-import { BotWhoCanAskList } from '../BotWhoCanAskList'
+import { LinkedPeople } from './bot-github-setup-linked-people'
 import {
   OrcaCloudSignInDialogBody,
   OrcaCloudSignInGate,
@@ -38,26 +38,15 @@ import { ConnectWaiting, ConnectorSetupHeader, connectorSetupFor } from '../conn
 import { useConfirmConnectorSignOut } from '../connector-sign-out-confirm'
 import { botGitHubErrorMessage, gitHubPushesAs } from './bot-github-copy'
 import { GitHubTryItPreview } from './GitHubTryItPreview'
-import { useGitHubWhoCanAsk } from './use-github-who-can-ask'
 import { GitHubSetupCorner, GitHubSignedInLine } from './github-setup-header'
 import { botGitHubSetupStep } from './github-setup-step'
+
+export { botGitHubSetupStep }
 import {
   GitHubFinishInBrowser,
   GitHubInstalledRepositories,
   useGitHubInstallTrip
 } from './github-install-trip'
-
-/** Once linked and installed, the owner picks who may ask the bot on GitHub. */
-function LinkedPeople({ bot }: { bot: Bot }): React.JSX.Element {
-  const t = useTranslate()
-  return (
-    <BotWhoCanAskList
-      bot={bot}
-      service={useGitHubWhoCanAsk(bot.hostId, true)}
-      compactCaption={t('bots.github.setup.whoCanAsk', 'Who can ask')}
-    />
-  )
-}
 
 const GITHUB = { id: 'github', Icon: GitHubIcon } as const
 

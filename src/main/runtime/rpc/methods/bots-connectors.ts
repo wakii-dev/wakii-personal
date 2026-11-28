@@ -73,11 +73,11 @@ export const BOT_CONNECTORS_METHOD = defineMethod({
         bot,
         {
           gh,
-          linear: runtime.linearStatus().connected,
+          linear: (await runtime.linearStatus()).connected,
           gitlab,
-          jira: getJiraStatus().connected,
-          google: getGoogleConnect()?.accounts() ?? [],
-          googleApp: Boolean(getGoogleConnect()?.client())
+          jira: (await getJiraStatus()).connected,
+          google: (await getGoogleConnect()?.accounts()) ?? [],
+          googleApp: Boolean(await getGoogleConnect()?.client())
         },
         approveUrl
       ),

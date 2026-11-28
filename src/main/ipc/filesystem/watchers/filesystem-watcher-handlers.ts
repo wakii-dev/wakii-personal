@@ -5,6 +5,7 @@ import {
   subscribeLocalWatcher,
   unsubscribeLocalWatcher
 } from './filesystem-watcher-local-subscription'
+import { findSymlinkBelowRoot } from '../../../filesystem/local-file-io/filesystem-symlink-ancestor'
 import type { WatchWorktreeResult } from '../../../../shared/file-watch/watch-worktree-result'
 
 export function registerFilesystemWatcherHandlers(): void {
@@ -23,6 +24,20 @@ export function registerFilesystemWatcherHandlers(): void {
       await subscribeLocalWatcher(args.worktreePath, event.sender)
       // Why: an unwatchable or capacity-deferred root resolves the same way, so callers that hand off coverage need the outcome.
       return localWatchResultFor(args.worktreePath, event.sender.id)
+    }
+  )
+
+  ipcMain.handle(
+    'fs:findSymlinkBelowRoot',
+    (
+      _event,
+      args: { rootPath: string; path: string; which: 'first' | 'deepest' }
+    ): Promise<string | null> => {
+      // A watch-side probe: the renderer already pinned this root's watcher.
+      if (args.which !== 'first' && args.which !== 'deepest') {
+        return Promise.resolve(null)
+      }
+      return findSymlinkBelowRoot(args.rootPath, args.path, args.which)
     }
   )
 

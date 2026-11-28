@@ -44,6 +44,11 @@ function sessions(
         fingerprint: 'f'
       }))
     },
+    sendToGroupRoom: vi.fn(async () => ({
+      sessionId: 'room-session',
+      clientMessageId: 'm1',
+      fingerprint: 'f'
+    })),
     chatTakingMail: vi.fn(async (_bot: unknown, chatId: string) =>
       chatId === 'side-chat' ? { sessionId: 'side-chat-after-clear' } : null
     ),

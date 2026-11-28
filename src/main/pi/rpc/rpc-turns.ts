@@ -19,6 +19,8 @@ import { type PiRpcState, piRpcMessageSchema, piRpcSkippedEvent } from './rpc-pr
 export type PiRpcTurnDeps = {
   lane: JsonlRpcTimelineLane
   generation: string
+  /** Called once a joined turn admits the client's message. */
+  accepting?: (clientMessageId: string, opener: boolean) => void
   send: (frame: JsonlRpcRecord) => Promise<void>
   request: (
     command: string,
@@ -47,6 +49,8 @@ export class PiRpcTurns {
   readonly compaction = new PiRpcCompaction(this.context)
   private stopped = false
   private ended = false
+  /** Whether the send written last steered into the running turn (so it joins it, not opens). */
+  private lastSendJoined = false
   private failure?: AgentSessionFailureFact
 
   constructor(private readonly deps: PiRpcTurnDeps) {
@@ -63,11 +67,15 @@ export class PiRpcTurns {
       failed: deps.failed
     })
     this.delivery = new PiRpcPromptDelivery({
-      send: (frame) =>
-        deps.send({ ...frame, streamingBehavior: this.working ? 'steer' : 'followUp' }),
+      send: (frame) => {
+        // Whether this send steers into the running turn decides the turn it joins.
+        this.lastSendJoined = this.working
+        return deps.send({ ...frame, streamingBehavior: this.working ? 'steer' : 'followUp' })
+      },
       settled: deps.settled,
       failed: deps.failed,
       accepted: (id, at) => {
+        deps.accepting?.(id, !this.lastSendJoined)
         this.open(at)
         this.deps.lane.apply([{ type: 'input.accepted', clientMessageId: id, requestedAt: at }])
       },

@@ -95,9 +95,9 @@ class TestUsageStore extends UsageProviderStoreLifecycle<
       {
         tokenUsage: {
           provider: 'claude',
-          selectSessions: (state) =>
-            state.sessions.map((session) => ({
-              providerSessionId: session.id,
+          selectDays: (state) =>
+            state.dailyAggregates.map((aggregate) => ({
+              day: aggregate.day,
               input_tokens: 10,
               output_tokens: 2,
               cached_input_tokens: 3,

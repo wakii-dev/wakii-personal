@@ -190,11 +190,13 @@ export function BotAppGrid({ children }: { children: React.ReactNode }): React.J
 /** A list's caption, with its count and an optional action at its end. */
 export function BotAppCaption({
   id,
+  icon,
   title,
   count,
   action
 }: {
   id?: string
+  icon?: React.ReactNode
   title: string
   count?: number
   action?: React.ReactNode
@@ -202,6 +204,7 @@ export function BotAppCaption({
   return (
     <div className="flex min-h-6 items-center justify-between gap-1.5 px-2 pt-4 pb-1 text-2xs text-muted-foreground">
       <h3 id={id} className="flex min-w-0 items-center gap-1.5 font-semibold">
+        {icon}
         <span className="min-w-0 truncate" title={title}>
           {title}
         </span>

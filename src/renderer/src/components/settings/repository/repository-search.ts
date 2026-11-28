@@ -5,15 +5,20 @@ import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID
 } from '../../../../../shared/execution-host/execution-host'
+import type { SettingsSearchEntry } from '../search/settings-search'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import { searchKeywordTranslator } from '../search/settings-search-keywords'
 import { getRepositoryGitAuthorSearchEntries } from './source-control/repository-git-author-search-entries'
 import { getRepositoryMcpConfigSearchEntries } from './mcp/mcp-config-search'
 import { getRepositoryGitHooksSearchEntries } from './hooks/repository-git-hooks-search-entries'
-import { getRepositoryBrowserProfileSearchEntry } from './RepositoryBrowserProfileSection'
+import { getRepositoryGitWorktreeSearchEntries } from './worktrees/repository-git-worktree-search-entries'
+import { getRepositoryFormatterSearchEntry } from './RepositoryFormatterSection'
 import { getRepositoryAgentTrustSearchEntry } from './RepositoryAgentTrustSection'
+import { getRepositoryBrowserProfileSearchEntry } from './RepositoryBrowserProfileSection'
+import { getRepositoryWorkspaceCleanupSearchEntry } from './workspace-cleanup/repository-workspace-cleanup-search'
 
+export { getRepositoryPaneSearchMetadata } from './repository-search-metadata'
 export type RepositoryPaneSearchOptions = {
   isLocalWindowsProject?: boolean
   windowsRuntimeSupported?: boolean
@@ -51,8 +56,8 @@ export function getRepositorySearchParts(
     ]
   }
   const rules = {
-    title: translate('components.RepositoryRulesSection.title', 'Rules Declaration'),
-    description: translate(
+    title: t('components.RepositoryRulesSection.title', 'Rules Declaration'),
+    description: t(
       'components.RepositoryRulesSection.description',
       'Path of the per-project rules declaration sheet, relative to the repo root (for example rules/projects/my-project.json). Agents load the rules it points to; empty falls back to the sample sheets in rules/projects/.'
     ),
@@ -230,4 +235,44 @@ export function getRepositorySearchParts(
     mcp: isFolder ? undefined : getRepositoryMcpConfigSearchEntries(repo, t),
     hooks: getRepositoryGitHooksSearchEntries(repo, t)
   }
+}
+
+export function getRepositoryPaneSearchEntries(
+  repo: Repo,
+  options: RepositoryPaneSearchOptions = {},
+  t: Translate = translate
+): SettingsSearchEntry[] {
+  const parts = getRepositorySearchParts(repo, options, t)
+  const entries = [
+    getRepositoryFormatterSearchEntry(t),
+    parts.agentTrust,
+    parts.browserProfile,
+    parts.jira,
+    parts.displayName,
+    parts.icon
+  ]
+  if (parts.github) {
+    entries.push(parts.github)
+  }
+  if (parts.fork) {
+    entries.push(parts.fork)
+  }
+  if (parts.projectRuntime) {
+    entries.push(parts.projectRuntime)
+  }
+  if (!isFolderRepo(repo)) {
+    entries.push(...getRepositoryGitWorktreeSearchEntries(repo, t))
+    entries.push(getRepositoryWorkspaceCleanupSearchEntry(repo, t))
+  }
+  entries.push(parts.sidebarVisibility, parts.removeProject)
+  if (parts.sourceControlAi) {
+    entries.push(...parts.sourceControlAi)
+  }
+  if (parts.mcp) {
+    entries.push(...parts.mcp)
+  }
+  if (parts.hooks) {
+    entries.push(...parts.hooks)
+  }
+  return entries
 }

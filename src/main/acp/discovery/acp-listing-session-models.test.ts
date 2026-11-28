@@ -12,6 +12,7 @@ import {
   readSessionModels,
   type AcpModelCatalogSessionConnection
 } from './acp-listing-session-models'
+import type { ProviderAcquisitionConnection } from '../../provider-process/provider-acquisition-starts'
 import type { runAgentModelCatalogListing } from '../../native-chat/agent-model-catalog/agent-model-catalog-probe-runner'
 import { runAgentModelCatalogSession } from '../../native-chat/agent-model-catalog/agent-model-catalog-probe-runner'
 
@@ -124,7 +125,8 @@ function accumulatedCatalogHarness(count: number) {
       Awaited<ReturnType<AcpModelCatalogSessionConnection['setConfigOption']>>
     >
   }[] = []
-  const connect = vi.fn((): AcpModelCatalogSessionConnection => ({
+  const connect = vi.fn((): AcpModelCatalogSessionConnection & ProviderAcquisitionConnection => ({
+    onExit: () => {},
     initialize: async () => ({
       protocolVersion: 1,
       agentCapabilities: { sessionCapabilities: { delete: {} } }
@@ -139,7 +141,7 @@ function accumulatedCatalogHarness(count: number) {
       return reply.promise
     },
     deleteSession: async () => ({}),
-    close: async () => {}
+    close: async () => true
   }))
   const store = new AgentModelCatalogStore()
   const writes = vi.spyOn(

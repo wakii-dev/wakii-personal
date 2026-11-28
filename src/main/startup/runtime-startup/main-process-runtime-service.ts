@@ -66,7 +66,7 @@ export function getDesktopWindowStatus(): RuntimeDesktopWindowStatus {
 
 export function initializeMainProcessRuntime(): OrcaRuntimeService {
   const store = state.store
-  const stats = state.stats
+  const stats = state.core.stats
   if (!store || !stats) {
     throw new Error('Store and stats must be initialized before runtime')
   }
@@ -77,7 +77,7 @@ export function initializeMainProcessRuntime(): OrcaRuntimeService {
     ...agentHookRuntimeDeps(agentHookServer, observedPaneIdentities, () =>
       state.store?.getSettings()
     ),
-    prepareClaudeAuth: (target) => state.claudeRuntimeAuth!.prepareForClaudeLaunch(target),
+    prepareClaudeAuth: (target) => state.core.claudeRuntimeAuth!.prepareForClaudeLaunch(target),
     agentSessionClaimSigner: loadAgentSessionClaimSigner(
       getProfileUserDataPath(),
       getProfileUserDataPath()
@@ -100,20 +100,20 @@ export function initializeMainProcessRuntime(): OrcaRuntimeService {
     canRecoverPersistentLocalPtys: () => getDaemonProvider() !== null,
     // Resolve per call: the RPC server/device registry is constructed later with this runtime.
     getPairedDeviceName: (pairedDeviceId) =>
-      state.runtimeRpc?.getDeviceRegistry()?.getDevice(pairedDeviceId)?.name ?? null,
+      state.core.runtimeRpc?.getDeviceRegistry()?.getDevice(pairedDeviceId)?.name ?? null,
     getPairedDeviceAccount: (pairedDeviceId, connectionClaim) =>
-      state.runtimeRpc?.pairedDeviceTypist(pairedDeviceId, connectionClaim) ?? null,
+      state.core.runtimeRpc?.pairedDeviceTypist(pairedDeviceId, connectionClaim) ?? null,
     // Provide managed Codex homes here for desktop and headless session discovery; core IPC registration is window-only.
     getAdditionalAiVaultCodexHomePaths: () =>
-      state.codexRuntimeHome?.getHostCodexHomePathsForSessionDiscovery() ?? [],
+      state.core.codexRuntimeHome?.getHostCodexHomePathsForSessionDiscovery() ?? [],
     prepareAiVaultSessionResume: codexAiVaultSessionResumePreparation(() => ({
-      runtimeHome: state.codexRuntimeHome,
+      runtimeHome: state.core.codexRuntimeHome,
       systemCodexHomePath: resolveHostCodexSessionSourceHome(store.getSettings()),
       preparePinnedLaunchHome: (home) => prepareCodexPinnedLaunchHome(home)
     })),
     ...codexStructuredLaunchHomeResolvers,
     prepareCodexCatalogProbeHome: (homePath) =>
-      state.codexRuntimeHome?.prepareHostCodexHomeForReadOnlyAppServer(
+      state.core.codexRuntimeHome?.prepareHostCodexHomeForReadOnlyAppServer(
         homePath,
         resolveTuiAgentLaunchEnv('codex', store.getSettings())
       ),
@@ -125,7 +125,7 @@ export function initializeMainProcessRuntime(): OrcaRuntimeService {
     workspaceSleepPlatform: desktopWorkspaceSleepPlatform(store, () => app.getPath('userData')),
     // Paired/local settings writes must reconcile the scanner child through the same path.
     applySessionSearchSettings: applySessionSearchSettingsChange,
-    skillTransactionRecovery: state.skillTransactionRecovery
+    skillTransactionRecovery: state.core.skillTransactionRecovery
   })
   // Both desktop and headless serve own a host-local search service.
   const sessionSearch = installChildSessionSearchService({
@@ -144,7 +144,7 @@ export function initializeMainProcessRuntime(): OrcaRuntimeService {
   const disposeIssueLinkTitleFill = wireGitHubIssueLinkTitleFill(store, runtime)
   app.once('will-quit', disposeIssueLinkTitleFill)
   bindTerminalPaneStatusLifecycle(runtime, store)
-  state.runtime = runtime
+  state.core.runtime = runtime
   providePairedDesktopComputerName(() => runtime.readMachineName())
   installDesktopWorkspaceVmWaker(runtime, () => app.getPath('userData'))
   runtime.attachAgentStatusStore(agentHookServer)
@@ -179,9 +179,9 @@ export function initializeMainProcessRuntime(): OrcaRuntimeService {
 
 export function configureRuntimeServices(runtime: OrcaRuntimeService): void {
   const store = state.store
-  const claudeAccounts = state.claudeAccounts
-  const codexAccounts = state.codexAccounts
-  const rateLimits = state.rateLimits
+  const claudeAccounts = state.core.claudeAccounts
+  const codexAccounts = state.core.codexAccounts
+  const rateLimits = state.core.rateLimits
   if (!store || !claudeAccounts || !codexAccounts || !rateLimits) {
     throw new Error('Account services must be initialized before runtime wiring')
   }
@@ -196,7 +196,8 @@ export function configureRuntimeServices(runtime: OrcaRuntimeService): void {
   runtime.setCommitMessageAgentEnvironmentResolvers({
     // Resolve every Codex launch through runtime-home, including default-account hooks/auth.
     prepareForCodexLaunch: prepareCodexRuntimeHomeForLaunch,
-    prepareForClaudeLaunch: (target) => state.claudeRuntimeAuth!.prepareForClaudeLaunch(target),
+    prepareForClaudeLaunch: (target) =>
+      state.core.claudeRuntimeAuth!.prepareForClaudeLaunch(target),
     resolveBaseEnvironment: () => resolveHostAgentBaseEnvironment(store.getSettings())
   })
 }

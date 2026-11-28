@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { openBotAutomation } from '@/components/bots/bot-automation-open'
+import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
 import { botAutomationWhen } from '@/components/bots/bot-automation-when'
 import { useBotForWorkspace } from '@/components/bots/bot-workspace'
 import { botAgentLabel } from '@/components/bots/bot-presentation'
@@ -162,7 +163,10 @@ export function NativeChatAutomationSavedRow({
             <button
               type="button"
               className={RUN_LINK_BUTTON}
-              onClick={() => openBotAutomation(automation.id, null)}
+              onClick={() =>
+                owner &&
+                openBotAutomation(getRuntimeTargetHostId(owner.target), automation.id, null)
+              }
             >
               {wording.say('openAutomation')}
             </button>

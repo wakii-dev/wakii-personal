@@ -28,6 +28,9 @@ import { getAccountOwnerKey } from './owner-account-rows'
 type CodexSwitcherProps = {
   codex: ProviderRateLimits
   ownerUsage: OwnerUsageRateLimits
+  /** Compact chip variant; the fork's usage tests pass both explicitly. */
+  compact?: boolean
+  iconOnly?: boolean
   asSubmenu?: boolean
   triggerContent?: React.ReactNode
 }
@@ -56,7 +59,9 @@ function CodexSwitcherForOwner({
   ownerUsage,
   asSubmenu = false,
   triggerContent,
-  owner
+  owner,
+  compact = false,
+  iconOnly = false
 }: CodexSwitcherProps & { owner: AccountOwner }): React.JSX.Element {
   const t = useTranslate()
   const {
@@ -184,6 +189,8 @@ function CodexSwitcherForOwner({
   return (
     <ProviderDetailsMenu
       provider={displayedCodex}
+      compact={compact}
+      iconOnly={iconOnly}
       asSubmenu={asSubmenu}
       triggerContent={triggerContent}
       ariaLabel={t(

@@ -54,7 +54,8 @@ export async function withSharedRemoteUrlReads<T>(work: () => Promise<T>): Promi
 /** Reads a remote URL, or null for an SSH repo, which this process does not serve. */
 export async function readRemoteUrl(
   context: RemoteUrlProbeContext,
-  remoteName: string
+  remoteName: string,
+  configSignature?: string
 ): Promise<string | null> {
   if (context.connectionId) {
     return null
@@ -64,6 +65,7 @@ export async function readRemoteUrl(
     return readUncachedRemoteUrl(context, remoteName)
   }
   const key = [
+    configSignature ?? '',
     context.wslDistro ?? '',
     context.admissionTier ?? '',
     context.repoPath,

@@ -80,6 +80,11 @@ export type BotConnectorSources = {
 /** One row; its title tells it from the bot's other rows of the same service. */
 export type BotConnectorEntry = UntitledEntry & { title: BotConnectorTitle }
 
+type BotConnectorInventory = {
+  entries: BotConnectorEntry[]
+  unresolved: string[]
+}
+
 const NO_ENTRIES: BotConnectorEntry[] = []
 
 /**
@@ -110,6 +115,14 @@ export function useBotConnectorEntries(
         : NO_ENTRIES,
     [bot, slack, linear, github, gitlab, google, composio, tools, t]
   )
+}
+
+export function useBotConnectorInventory(
+  bot: Bot | null,
+  appsCheck: Extract<BotToolsCheck, 'apps' | 'finished'>
+): BotConnectorInventory {
+  const entries = useBotConnectorEntries(bot, appsCheck)
+  return { entries, unresolved: [] }
 }
 
 /** The list itself, from the bot and its sources. */

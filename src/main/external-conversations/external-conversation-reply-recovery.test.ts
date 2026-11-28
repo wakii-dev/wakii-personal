@@ -5,6 +5,7 @@ import type {
   AgentJournalSubmission
 } from '../../shared/agent-session/journal/agent-session-journal-types'
 import { agentJournalSubmissionKey } from '../../shared/agent-session/journal/agent-session-journal-item-key'
+import type { ConnectorReplyJournal } from '../connector-cloud/connector-reply-outbox'
 import type {
   JournalConnectorReplyFill,
   JournalConnectorReplyRow
@@ -135,7 +136,7 @@ function fixture(
     }
   }
   const recovery = new ConnectorReplyRecovery({
-    journal: () => journal,
+    journal: () => cutJournal(journal),
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: recovery calls only these chat members.
     chat: () => chat as never,
     hasSession: () => exists,
@@ -383,3 +384,19 @@ describe('recovery, round 4', () => {
     expect(f.rows[0]?.fill).toMatchObject({ outcome: 'answered', prose: 'X done.' })
   })
 })
+
+/** A cut-journal view of the plain journal: recovery's restart writes against it, but these
+ *  scenarios never reach a cut — every write is a no-op that reports success. */
+function cutJournal(journal: ConnectorReplyJournal): ConnectorReplyJournal & {
+  cut: () => Promise<boolean>
+  recut: () => Promise<boolean>
+  releaseClaim: () => Promise<boolean>
+  holdForRetry: () => Promise<boolean>
+} {
+  return Object.assign(journal, {
+    cut: async () => true,
+    recut: async () => true,
+    releaseClaim: async () => true,
+    holdForRetry: async () => true
+  })
+}

@@ -52,10 +52,15 @@ import {
   tidyUpState
 } from './bot-memory-tidy-up'
 import { applyTidyUpDraft } from './bot-memory-tidy-up-apply'
+import type { BotSalvageStore } from './bot-memory-salvage-store'
 import type { BotTurnWatch } from './bot-run-turn-watch'
 
 export type BotTidyUpRunnerDeps = {
   bots: () => readonly Bot[]
+  /** Where the status move's lines are noted for salvage. */
+  salvage?: Pick<BotSalvageStore, 'recordMoved'>
+  /** The host's owners' names, read on use; absent: the prompt skips them. */
+  ownerNames?: () => Promise<string[]>
   store: Pick<BotLookAroundStore, 'get' | 'update'>
   /** The bot's chats with lines from its owner since `since`, newest first and only as many as the
    *  prompt reads; never its looks or tidy-ups. */

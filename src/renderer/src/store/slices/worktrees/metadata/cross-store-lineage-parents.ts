@@ -188,9 +188,13 @@ let lastSidebarChildren: {
  * the folder panels and Bots section read them. Keyed on the resolved parents, so a status update
  * that keeps every store identity keeps this identity. */
 export function selectSidebarChildrenByParentIdentity(
-  state: FolderChildrenInputs,
-  statuses: RuntimeStatuses
+  state: FolderChildrenInputs & { runtimeStatusByEnvironmentId?: RuntimeStatuses },
+  statuses?: RuntimeStatuses
 ): ReadonlyMap<string, readonly Worktree[]> {
+  statuses ??= state.runtimeStatusByEnvironmentId
+  if (!statuses) {
+    return new Map()
+  }
   const parentIdentities = selectSidebarLineageParentIdentities(state, statuses)
   const inputs = [
     parentIdentities,

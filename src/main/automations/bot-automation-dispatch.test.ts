@@ -10,7 +10,8 @@ import { closeTestStores, createStore, testState } from '../persistence/persiste
 import { AutomationService } from './automation-service'
 import { tickAt } from './testing/automation-service-tick.test-fixture'
 import type * as PrecheckRunner from './dispatch/precheck-runner'
-import { BOT_MISSING, BOTS_OFF, resolveBotAutomationRunTarget } from './bot-run-target'
+import { resolveBotAutomationRunTarget } from './bot-run-target'
+import { automationRunFailure } from '../../shared/automations/history/automation-run-failure-copy'
 import type { AutomationBotLauncher } from './launch/automation-launch'
 import { createBotAutomationDispatcher, type BotRunThreads } from './bot-automation-launch'
 import type { AutomationRun } from '../../shared/automations/history/automation-run'
@@ -300,7 +301,10 @@ describe('bot automations', () => {
 
     const run = await runNowSettled(service, store, automation.id)
 
-    expect(run).toMatchObject({ status: 'skipped_unavailable', error: BOT_MISSING })
+    expect(run).toMatchObject({
+      status: 'skipped_unavailable',
+      error: automationRunFailure('botMissing')
+    })
     expect(botDispatcher).not.toHaveBeenCalled()
   })
 
@@ -314,7 +318,10 @@ describe('bot automations', () => {
 
     const run = await runNowSettled(service, store, automation.id)
 
-    expect(run).toMatchObject({ status: 'skipped_unavailable', error: BOTS_OFF })
+    expect(run).toMatchObject({
+      status: 'skipped_unavailable',
+      error: automationRunFailure('botsOff')
+    })
     expect(botDispatcher).not.toHaveBeenCalled()
     expect(store.getBots()).toEqual([bot])
   })

@@ -18,7 +18,6 @@ export function createDesktopOrcaAccountService(
       onAuthMutation: () => {
         // An auth change retries relay installation after launch-time failure.
         state.core.relayHost?.accountChanged()
-        mainProcessConnectorCloud()?.accountChanged()
         redeclarePairedDesktopAccounts()
       },
       onSignedIn: () => mainProcessConnectorCloud()?.signedIn(),

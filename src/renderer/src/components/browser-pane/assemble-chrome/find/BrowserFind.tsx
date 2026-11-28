@@ -1,3 +1,4 @@
+import type { BrowserFindResultEvent, BrowserFindTarget } from './browser-find-target'
 import { ImeInput } from '@/lib/text-input/ime/ime-text-field'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronUp, ChevronDown, X } from 'lucide-react'
@@ -10,7 +11,7 @@ type BrowserFindProps = {
   browserPageId: string
   isOpen: boolean
   onClose: () => void
-  webviewRef: React.RefObject<Electron.WebviewTag | null>
+  webviewRef: React.RefObject<(Electron.WebviewTag | BrowserFindTarget) | null>
   /** Bumped whenever the pane swaps in a new guest under the same mount; rebinds the listener. */
   guestGeneration?: number | null
 }
@@ -25,10 +26,11 @@ export default function BrowserFind({
   const t = useTranslate()
   const inputRef = useRef<HTMLInputElement>(null)
   const wasOpenRef = useRef(isOpen)
+  type FoundTarget = Electron.WebviewTag | BrowserFindTarget
   const activeFindRef = useRef<{
     query: string
     guestGeneration: number | null
-    webview: Electron.WebviewTag
+    webview: FoundTarget
     requestId: number
   } | null>(null)
   const [query, setQuery] = useState('')
@@ -139,7 +141,7 @@ export default function BrowserFind({
     if (!webview || !isOpen) {
       return
     }
-    const handleFoundInPage = (event: Electron.FoundInPageEvent): void => {
+    const handleFoundInPage = (event: Electron.FoundInPageEvent | BrowserFindResultEvent): void => {
       const activeFind = activeFindRef.current
       if (
         !activeFind ||

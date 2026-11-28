@@ -49,7 +49,7 @@ export function useBrowserPageGrabAnnotations({
   containerRef,
   trackingContainer,
   trackingScroller,
-  webviewRef,
+  guestSurfaceRef,
   setBrowserOverlayViewport,
   browserAnnotationsLength
 }: BrowserPageGrabAnnotationsOptions): BrowserPageGrabAnnotations {
@@ -107,8 +107,7 @@ export function useBrowserPageGrabAnnotations({
       const containerRect = containerRef.current?.getBoundingClientRect()
       if (payload) {
         const rect = payload.target.rectViewport
-        const webview = webviewRef.current
-        const webviewRect = webview?.getBoundingClientRect()
+        const webviewRect = guestSurfaceRef.current?.getBoundingClientRect()
         const offsetX = (webviewRect?.left ?? 0) - (containerRect?.left ?? 0)
         const offsetY = (webviewRect?.top ?? 0) - (containerRect?.top ?? 0)
         x = offsetX + rect.x + rect.width / 2
@@ -126,7 +125,7 @@ export function useBrowserPageGrabAnnotations({
       setGrabToast({ message, type, x, y, below, payload: payload ?? null })
       grabToastTimerRef.current = setTimeout(() => dismissGrabToast(), 2000)
     },
-    [claimGrabToast, containerRef, dismissGrabToast, mountedRef, webviewRef]
+    [claimGrabToast, containerRef, dismissGrabToast, guestSurfaceRef, mountedRef]
   )
 
   const showGrabScreenshotToast = useCallback(
@@ -157,7 +156,7 @@ export function useBrowserPageGrabAnnotations({
       )
       // The live box measured for the previous selection must not place this one's card.
       setBrowserOverlayViewport((current) =>
-        current.target ? { ...current, target: undefined } : current
+        current.guest ? { ...current, guest: undefined } : current
       )
       return
     }

@@ -53,11 +53,13 @@ function startProcessCrashObservers(): void {
   // Sample live processes: gone-time metrics omit dead children and already-released memory.
   startPreGoneCrashSampling()
   app.on('child-process-gone', (_event, details) => {
-    recordProcessGoneCrash('child', details.type, details.reason, details.exitCode ?? null, {
-      name: details.name,
-      serviceName: details.serviceName,
-      systemErrorCode: details.systemErrorCode,
-      type: details.type
+    // Electron's typings omit systemErrorCode; the runtime sends it on every gone event.
+    const gone = details as Electron.Details & { systemErrorCode?: number }
+    recordProcessGoneCrash('child', gone.type, gone.reason, gone.exitCode ?? null, {
+      name: gone.name,
+      serviceName: gone.serviceName,
+      systemErrorCode: gone.systemErrorCode,
+      type: gone.type
     })
     if (
       isGpuFallbackCrashCandidate({

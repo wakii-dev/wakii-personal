@@ -58,7 +58,7 @@ export function ChatAgentLaunchSettings({
       .filter(
         (agent) =>
           !detected?.includes(agent) &&
-          readChatProgram(statuses, agent, context, detected) === 'available'
+          readChatProgram({ hostStatuses: statuses }, agent, context, detected) === 'available'
       )
       .join(' ')
   })

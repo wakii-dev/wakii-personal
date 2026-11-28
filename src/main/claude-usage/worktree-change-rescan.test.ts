@@ -49,7 +49,8 @@ async function forkedHistory() {
     const ref = {
       path: join(directory, 'sources.json'),
       schemaVersion: 7,
-      worktreeFingerprint: getUsageWorktreeFingerprint(new Map([['repo', rows]]))
+      worktreeFingerprint: getUsageWorktreeFingerprint(new Map([['repo', rows]])),
+      reuse: false
     }
     const previous = await readClaudeUsageSourceCache(ref)
     try {

@@ -42,8 +42,7 @@ export async function admitBotItemFiles(
         chat: async () => (bot ? botChatTakingMail(runtime, bot, item.chatId) : null)
       },
       text,
-      [],
-      files
+      [...files]
     )
   } catch (error) {
     if (error instanceof BotItemError) {

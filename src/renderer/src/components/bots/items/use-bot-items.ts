@@ -1,11 +1,16 @@
 // A bot's items as its Items tab shows them (every open one, closed ones by page), read from the bot's
 // host and re-read when its items or workers change; and the owner's writes to them.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  loadBotItemsList,
+  type BotItemsListCall
+} from '../../../../../shared/bots/bot-items-list-load'
+import { botItemsNoticeParts } from '../../../../../shared/bots/bot-items-notice-parts'
+import { BotReadMoreFailed } from '../../../../../shared/bots/bot-read-more-failed'
+import { BOT_ITEM_LIMITS } from '../../../../../shared/bots/bot-items'
+import { addBotReadAsk, botReadLoadAsk, type BotReadAsk } from '../bot-host-read-asks'
 import { botRefKey, callBotRpc, type BotRef } from '@/lib/bot-hosts'
 import { onBotsChanged } from '@/lib/bots-changed-window-event'
-import { BOTS_ITEM_CANCEL_NO_REASON_CAPABILITY } from '../../../../../shared/bot-runtime-capabilities'
-import { botItemStatusFields } from '../../../../../shared/bots/bot-item-status-fields'
-import { botHostTakes } from '../bot-host-capability'
 import type { Bot } from '../../../../../shared/bot-types'
 import type {
   BotItem,
@@ -14,34 +19,25 @@ import type {
   BotItemStatus
 } from '../../../../../shared/bots/bot-items'
 import type { BotItemsListRead } from '../../../../../shared/bots/bot-item-schema'
-import { BOT_ITEM_LIMITS } from '../../../../../shared/bots/bot-items'
-import {
-  loadBotItemsList,
-  type BotItemsListCall
-} from '../../../../../shared/bots/bot-items-list-load'
-import type { BotChangeKind } from '../../../../../shared/bots/bot-change-scope'
-import { botItemsNoticeParts } from '../../../../../shared/bots/bot-items-notice-parts'
-import { BotReadMoreFailed } from '../../../../../shared/bots/bot-read-more-failed'
-import { addBotReadAsk, botReadLoadAsk, type BotReadAsk } from '../bot-host-read-asks'
 import {
   createBotHostRead,
   useBotHostRead,
+  useBotHostReadState,
   type BotHostRead,
   type BotHostReadState
 } from '../use-bot-host-read'
-import { useBotHostReadState } from '../use-bot-host-read-state'
 
 export type BotItemsRead = BotItemsListRead
 
 /** Work changes come in bursts, so reads start at most this often. */
 const ITEMS_MIN_READ_GAP_MS = 500
 
-const ITEMS_KINDS: readonly BotChangeKind[] = ['items', 'workers']
+/** Rows need no description, done means or close note: the opened item reads its own. */
+const ITEMS_KINDS = ['items', 'workers'] as const
 
 /** Bots whose last Items list stays after their tabs close. */
 export const KEPT_ITEM_LISTS = 20
 
-/** Rows need no description, done means or close note: the opened item reads its own. */
 const SUMMARY = { summary: true }
 
 /** The list call for a bot (or some of its chats), every read a summary. */
@@ -89,7 +85,7 @@ export function useBotItems(bot: Bot | null): {
   state: BotHostReadState
   /** The latest re-read failed; `read` is the last good one. */
   refreshFailed: boolean
-  /** A read landed since this tab opened; until then `read` may be the bot's kept list. */
+  /** A read landed since a surface opened the bot; until then `read` is its kept list. */
   landed: boolean
   retry: () => void
 } {
@@ -97,9 +93,39 @@ export function useBotItems(bot: Bot | null): {
   return { read, ...useBotHostReadState(itemsRead, bot) }
 }
 
-/** The item as an Items tab last read it, without subscribing; null until one has. */
+/** The item as the open Items tab last read it, without subscribing; null while no tab holds a read. */
 export function botItemLastRead(bot: BotRef, uid: string): BotItem | null {
   return itemsRead.snapshot(botRefKey(bot))?.items.find((item) => item.uid === uid) ?? null
+}
+
+/** The seen mark as the list opened, without moving it: rows changed since keep their dot while it
+ *  stays open. A group's list reads its members' marks this way; only a bot's own tab moves them. */
+export function useBotItemsSeenMark(read: BotItemsRead | null): string | null {
+  const [atOpen, setAtOpen] = useState<string | null>(null)
+  const seen = read?.seenEventId ?? null
+  if (atOpen === null && seen !== null) {
+    setAtOpen(seen)
+  }
+  return atOpen
+}
+
+/** The seen mark as the tab opened (`useBotItemsSeenMark`). Opening moves the bot's mark, once the
+ *  first read has said where it was. */
+export function useBotItemsSeenAtOpen(bot: Bot, read: BotItemsRead | null): string | null {
+  const atOpen = useBotItemsSeenMark(read)
+  const sent = useRef(false)
+  const seen = read?.seenEventId ?? null
+  const { hostId, id } = bot
+  useEffect(() => {
+    if (seen === null || sent.current) {
+      return
+    }
+    sent.current = true
+    void callBotRpc({ hostId }, 'bots.items.owner.opened', { botId: id }).catch((error: unknown) =>
+      console.warn('[bots] items: marking the tab opened failed', error)
+    )
+  }, [hostId, id, seen])
+  return atOpen
 }
 
 /** The read's chat scope: one chat as `chatId`, which every host takes; several as `chatIds`, which a host
@@ -116,7 +142,7 @@ export function useStableBotItemChats(chatIds: readonly string[] | null): readon
 }
 
 /** These chats' items while the filter shows them, with their own counts and Closed pages; re-read on
- *  change, one read at a time. */
+ *  change. */
 export function useBotChatItems(
   bot: BotRef,
   chatIds: readonly string[] | null
@@ -223,6 +249,23 @@ export function useBotChatItems(
   return { read: read && read.chats === chats ? read.value : null, failed, retry, readMore }
 }
 
+/** Closed items past the first page (of some chats', given them), read on Show more. */
+export async function readMoreClosedItems(
+  bot: BotRef,
+  cursor: string,
+  chatIds: readonly string[] | null
+): Promise<{ items: BotItem[]; nextClosedCursor?: string }> {
+  const result = await callBotRpc<BotItemsRead>(bot, 'bots.items.owner.list', {
+    botId: bot.id,
+    closedCursor: cursor,
+    ...chatScope(chatIds)
+  })
+  return {
+    items: result.items.filter((item) => item.status === 'done' || item.status === 'canceled'),
+    ...(result.nextClosedCursor ? { nextClosedCursor: result.nextClosedCursor } : {})
+  }
+}
+
 export type BotItemShow = {
   item: BotItem
   events: BotItemEvent[]
@@ -282,17 +325,17 @@ export function botItemsByBot<I extends Pick<BotItem, 'uid'>>(
   return [...groups.values()]
 }
 
-/** One status for any number of items: one mail per chat, so one turn for the bot. `note`: Cancel's
- *  reason, or what Waiting waits on. */
+/** One status for any number of items: one mail per chat, so one turn for the bot. */
 export function setBotItemsStatus(
   bot: BotRef,
   uids: readonly string[],
   status: BotItemStatus,
-  note?: string
+  reason?: string
 ): Promise<unknown> {
   return callBotRpc(bot, 'bots.items.owner.status', {
     items: uids,
-    ...botItemStatusFields(status, note, botHostTakes(bot, BOTS_ITEM_CANCEL_NO_REASON_CAPABILITY))
+    status,
+    ...(reason ? { reason } : {})
   })
 }
 

@@ -12,7 +12,9 @@ const READS_INSTRUCTIONS_EACH_START: ReadonlySet<string> = new Set(['pi', 'antig
 
 function startsFresh(record: BotSessionLaunch): boolean {
   return (
-    READS_INSTRUCTIONS_EACH_START.has(record.provider) || record.providerHandleChain.length === 0
+    READS_INSTRUCTIONS_EACH_START.has(record.provider) ||
+    record.instructionsEachStart === true ||
+    record.providerHandleChain.length === 0
   )
 }
 
@@ -21,6 +23,7 @@ function startsFresh(record: BotSessionLaunch): boolean {
 function rulesDelivered(record: BotSessionLaunch): boolean {
   return (
     READS_INSTRUCTIONS_EACH_START.has(record.provider) ||
+    record.instructionsEachStart === true ||
     (record.providerHandleChain.length === 0 && !record.forkedFrom)
   )
 }
@@ -32,6 +35,8 @@ type BotSessionLaunch = Pick<
   location: Pick<AgentSessionRecord['location'], 'workspaceId'>
   /** Empty until the provider has a conversation to resume. */
   providerHandleChain: readonly unknown[]
+  /** The provider re-reads its instructions on every start, so rules go out again. */
+  instructionsEachStart?: boolean
 }
 
 /** A bot session's preamble, read from the folder it runs in, recorded as what its agent has. */
@@ -60,9 +65,12 @@ export async function botSessionInstructions(
       neverLinked = bot.skillProjects === undefined
       context.launched(record.sessionId, bot.id, launchDirectory, files, startsFresh(record), {
         block: botRulesBlock(agent),
+        name: bot.name,
         delivered: rulesDelivered(record),
         recorded: record.instructionsKey ?? null,
-        rebuilt: READS_INSTRUCTIONS_EACH_START.has(record.provider)
+        rebuilt:
+          READS_INSTRUCTIONS_EACH_START.has(record.provider) ||
+          record.instructionsEachStart === true
       })
     }
   )

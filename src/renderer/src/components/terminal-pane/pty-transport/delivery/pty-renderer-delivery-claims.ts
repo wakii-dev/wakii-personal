@@ -15,16 +15,12 @@ export type RendererPtyVisibilityClaimOwner = object & {
 const visibilityClaimsByOwner = new Map<RendererPtyVisibilityClaimOwner, VisibilityClaim>()
 const visibleClaimCounts = new Map<string, number>()
 
-function sendHiddenState(ptyId: string, hidden: boolean, retainGraphics = false): void {
+function sendHiddenState(ptyId: string, hidden: boolean, _retainGraphics = false): void {
   recordTerminalFreezeBreadcrumb(hidden ? 'renderer-gate-mark' : 'renderer-gate-unmark', {
     id: redactPtyIdForDiagnostics(ptyId)
   })
   const pty = (globalThis as { window?: Window }).window?.api?.pty
-  if (retainGraphics) {
-    pty?.setHiddenRendererPty?.(ptyId, hidden, true)
-  } else {
-    pty?.setHiddenRendererPty?.(ptyId, hidden)
-  }
+  pty?.setHiddenRendererPty?.(ptyId, hidden)
 }
 
 function sendVisibility(ptyId: string, visible: boolean): void {
@@ -138,4 +134,11 @@ export function releaseRendererPtyVisibilityClaim(owner: RendererPtyVisibilityCl
   if (removeVisibleClaim(previous)) {
     sendVisibility(previous.ptyId, false)
   }
+}
+
+/** Test seam: renderer reload naturally clears these module-scoped claims. */
+export function _resetPtyRendererDeliveryClaimsForTest(): void {
+  hiddenClaims.clear()
+  visibilityClaimsByOwner.clear()
+  visibleClaimCounts.clear()
 }

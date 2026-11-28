@@ -15,6 +15,7 @@ import type { AgentProviderSessionMetadata } from '../../agent-session/lifecycle
 const AGENT_HOOK_SOURCES = [
   'claude',
   'codex',
+  'gemini',
   'qoder',
   'qoder-cn',
   'qwen-code',

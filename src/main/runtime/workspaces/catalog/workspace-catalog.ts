@@ -116,6 +116,11 @@ export abstract class RuntimeWorkspaceCatalog extends OrcaRuntimeWithReadKittyFi
     return (await this.listResolvedWorktreeSnapshot()).worktrees
   }
 
+  /** Fork: superpowers storyList/storyDetail enumerate every resolved worktree through the runtime surface. */
+  async listWorktreeCatalog(): Promise<ResolvedWorktree[]> {
+    return this.listResolvedWorktrees()
+  }
+
   protected async listResolvedWorktreeSnapshot(): Promise<ResolvedWorktreeSnapshot> {
     if (!this.store) {
       return { worktrees: [], platformByRepoId: new Map() }

@@ -44,6 +44,10 @@ export type WorkerTurnStop = {
   turnStartedAt?: number
   /** Why the worker went away, for an `exited`, `lost` or `start-failed` stop. */
   cause?: string
+  /** Identifies this stop; a later turn's stop has a new one, so each stop is reported once. An
+   *  idle finish is keyed by the coordinator's latest mail instead, and a worker without one goes
+   *  away only once. */
+  stopKey?: string
   /** An exited chat: mail starts it again, keeping its history. */
   restartsOnMail?: true
   /** What the worker left behind, such as the workspace of a start that failed. */
@@ -203,6 +207,25 @@ export function sendWorkerReport(
 }
 
 export type WorkerReportMail = { id: string; subject: string; payload: Record<string, unknown> }
+
+/** Reports one worker stop through the common send: deliberate rests stay silent, and the caller's
+ *  `stopKey` (or the stop reason) keeps a repeated report of the same stop a no-op. */
+export function reportWorkerTurnStop(
+  db: OrchestrationDb,
+  target: WorkerTurnStopDispatch,
+  stop: WorkerTurnStop,
+  deps: WorkerTurnStopReportDeps
+): boolean {
+  const dispatchId = workerTurnStopDispatchId(target)
+  if (isDeliberateRest(db, target, stop, deps)) {
+    return false
+  }
+  const stopKey = stop.approval
+    ? `approval:${stop.approval.approvalId}`
+    : (stop.stopKey ??
+      (stop.reason === 'finished' ? `finished:${stop.mailTaken ?? 0}` : stop.reason))
+  return sendWorkerReport(db, target, stop, stopReportId(dispatchId, stopKey), deps)
+}
 
 /** Stored is sent: a failed wake or an earlier send of this stop still reached the mailbox. */
 function mailWorkerReport(

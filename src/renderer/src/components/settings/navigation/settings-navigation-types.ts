@@ -31,6 +31,7 @@ const SETTINGS_NAV_TARGETS = [
   'floating-workspace',
   'terminal',
   'quick-commands',
+  'mcp-servers',
   'notifications',
   'computer-use',
   'developer-permissions',
@@ -94,6 +95,8 @@ export type SettingsNavigationTarget = {
   /** With pane `bots`, the bot whose page opens. */
   sectionId?: string
   intent?: (typeof SETTINGS_NAV_INTENTS)[number]
+  /** Focus the section's first control once the pane renders (a deep link to one entry). */
+  focusFirstControl?: boolean
 }
 
 function isRuntimeClientTarget(value: unknown): value is RuntimeClientTarget {

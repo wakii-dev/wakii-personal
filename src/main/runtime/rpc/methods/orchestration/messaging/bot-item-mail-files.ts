@@ -54,8 +54,7 @@ export async function withItemMailFiles<T extends ItemMail>(
         chat: () => botChatTakingMail(runtime, bot, item.chatId)
       },
       body,
-      uploaded.filter(isAgentInlineImagePath),
-      local
+      [...uploaded.filter(isAgentInlineImagePath), ...local]
     )
     return {
       ...mail,

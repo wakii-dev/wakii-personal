@@ -283,7 +283,10 @@ export function createWorktreesApi(): NonNullable<Partial<PreloadApi>['worktrees
     onHeadIdentitiesChanged: () => noopUnsubscribe,
     onMetadataSet: () => noopUnsubscribe,
     onBaseStatus: () => noopUnsubscribe,
-    onRemoteBranchConflict: () => noopUnsubscribe
+    onRemoteBranchConflict: () => noopUnsubscribe,
+    // Web keeps the current name: the desktop-only auto rename flow has no attempt host here.
+    dismissBranchAutoRename: async () => ({ dismissed: false }),
+    waitBranchAutoRenameAttempt: async () => null
   }
 }
 

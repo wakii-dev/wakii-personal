@@ -79,7 +79,11 @@ function GroupHooksEditor({
   )
   const [repos, groups, platform] = useAppStore(
     useShallow((state) => {
-      const facts = getFolderWorkspaceAgentLaunchFact(state, group)
+      const facts = getFolderWorkspaceAgentLaunchFact(
+        state,
+        state.runtimeStatusByEnvironmentId,
+        group
+      )
       return [
         state.repos,
         state.projectGroups,

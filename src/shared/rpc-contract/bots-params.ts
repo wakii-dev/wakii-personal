@@ -13,6 +13,8 @@ import {
   NewBotNameSchema,
   BotNotificationsSchema,
   BotGitHubSchema,
+  BotJiraLinkSchema,
+  BotGitLabSchema,
   BotLinearSchema,
   BotSlackAppSchema,
   botMemberSource,
@@ -38,7 +40,13 @@ import {
 } from '../bots/bot-offer-answers'
 import { type BotCancelledWait, withBotCancelledWait } from '../bots/bot-cancelled-waits'
 import { OptionalBoolean, OptionalString, requiredString } from './rpc-param-primitives'
-import { ACCESS_REQUEST_TOKEN_PATTERN } from '../connector-bot-access-contract'
+export {
+  BotAccessDecide,
+  BotAccessRedeem,
+  BOT_SEAT_KEY_PART_PATTERN,
+  BotSeatAssign,
+  BotSeatList
+} from './bots-params-connector'
 
 /** Why a bots.* call refused. */
 export const BOT_ERROR_CODES = [
@@ -159,6 +167,8 @@ export const BotUpdate = z.object({
       linear: BotLinearSchema.nullable().optional(),
       linearWorkspaces: z.array(BotLinearSchema).max(BOT_MAX_CONNECTOR_WORKSPACES).optional(),
       github: BotGitHubSchema.nullable().optional(),
+      jira: BotJiraLinkSchema.nullable().optional(),
+      gitlab: BotGitLabSchema.nullable().optional(),
       skillProjects: z.array(z.string().min(1)).max(BOT_MAX_SKILL_PROJECTS).optional(),
       // Only the changed fields; the host merges them into the saved setting.
       lookAround: BotLookAroundSchema.omit({ since: true }).partial().optional(),
@@ -181,19 +191,6 @@ export const BotSkillProjectsScan = z.object({
   repoIds: z.array(z.string().min(1)).max(500),
   /** Adds this bot's own skills (`own`); older hosts ignore it. */
   botId: z.string().min(1).optional()
-})
-
-/** Grant or Decline one waiting Request access ask for a bot on this host. */
-export const BotAccessDecide = z.object({
-  requestId: z.string().min(1).max(128),
-  decision: z.enum(['granted', 'declined'])
-})
-
-/** The owner's "Review in Orca" link (orca://bot/<botId>/access-request): its single-use token, and the bot it names. */
-export const BotAccessRedeem = z.object({
-  token: z.string().regex(ACCESS_REQUEST_TOKEN_PATTERN),
-  /** Today's links name no bot; a future one may. */
-  botId: requiredString('Missing bot id').optional()
 })
 
 export const BotDelete = z.object({

@@ -52,7 +52,7 @@ import { useWorkspaceCleanupFacetRows } from './browse/use-workspace-cleanup-fac
 import { useWorkspaceCleanupGitEvidence } from './candidate-evidence/use-workspace-cleanup-git-evidence'
 import { useWorkspaceCleanupBulkSelection } from './browse/use-workspace-cleanup-bulk-selection'
 import { useWorkspaceCleanupSpaceScan } from './browse/use-workspace-cleanup-space-scan'
-import { useWorkspaceCleanupIgnore } from './browse/use-workspace-cleanup-ignore'
+import { useWorkspaceCleanupIgnoreRelease } from './dialog/use-workspace-cleanup-ignore-release'
 import { openWorkspaceCleanupForgetLocally } from './removal/workspace-cleanup-forget-locally-button'
 import {
   getLiveDeletableCandidates,
@@ -194,30 +194,10 @@ function WorkspaceCleanupDialogContent({
     setSelectedIds
   })
 
-  const { ignoreCandidate: recordIgnore, restoreCandidate: recordRestore } =
-    useWorkspaceCleanupIgnore(setSelectedIds)
-  // Ignore/Restore touches only that row: once the change is committed it leaves or re-enters
-  // the list (at the end), and nothing else moves.
-  const ignoreCandidate = useCallback(
-    (candidate: WorkspaceCleanupCandidate) => {
-      void recordIgnore(candidate).then((done) => {
-        if (done) {
-          releaseRows([getWorkspaceCleanupCandidateIdentity(candidate)])
-        }
-      })
-    },
-    [recordIgnore, releaseRows]
-  )
-  const restoreCandidate = useCallback(
-    (candidate: WorkspaceCleanupCandidate) => {
-      void recordRestore(candidate).then((done) => {
-        if (done) {
-          releaseRows([getWorkspaceCleanupCandidateIdentity(candidate)])
-        }
-      })
-    },
-    [recordRestore, releaseRows]
-  )
+  const { ignoreCandidate, restoreCandidate } = useWorkspaceCleanupIgnoreRelease({
+    setSelectedIds,
+    releaseRows
+  })
 
   const toggleExpandedRow = useCallback(
     (identity: string) => setExpandedRowIds((current) => toggleSetMember(current, identity)),
@@ -353,11 +333,20 @@ function WorkspaceCleanupDialogContent({
               facetRows={facetRows}
               facetPanelOpen={facetPanelOpen}
               onFacetPanelOpenChange={setFacetPanelOpen}
+              selectableCount={bulk.bulkSelectableCount}
+              selectedSelectableCount={bulk.selectedBulkCount}
+              selectedCount={selectedCount}
+              deleteDisabled={removal.removalInFlight || bulk.bulkSelectableCount === 0}
               spaceScanning={spaceScan.scanning}
               spaceProgress={spaceScan.progress}
               gitPendingCount={gitEvidence.pendingWorktreeIds.size}
               gitCheckedTotal={gitEvidence.totalCount}
               onRunSpaceScan={spaceScan.runSpaceScan}
+              onToggleSelectAll={bulk.toggleSelectAll}
+              onDeleteSelected={() => {
+                confirmOpenerRef.current = { kind: 'bulk' }
+                openConfirmRemove(selectedCandidates)
+              }}
             />
 
             <WorkspaceCleanupGroupCards

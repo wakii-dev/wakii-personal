@@ -20,7 +20,7 @@ export function namesConversation(refused: RefusedPaneResume, claim: ResumeClaim
 
 /** Whether a saved claim names the refused conversation. Only local claims can: the host judged
  *  its own chats, and a remote host's same id is a different conversation. */
-function namesRefusedResume(refused: RefusedPaneResume, claim: ResumeClaim): boolean {
+export function namesRefusedResume(refused: RefusedPaneResume, claim: ResumeClaim): boolean {
   return !claim.connectionId && namesConversation(refused, claim)
 }
 

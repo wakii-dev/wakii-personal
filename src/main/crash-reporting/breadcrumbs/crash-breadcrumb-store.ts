@@ -7,6 +7,8 @@ import type {
   CrashReportBreadcrumb
 } from '../../../shared/crash-reporting/crash-reporting'
 
+export const RENDERER_HEAP_ALLOCATION_PROFILE_BREADCRUMB = 'renderer_heap_allocation_profile'
+
 const MAX_BREADCRUMBS = 30
 const MAX_RETAINED_BREADCRUMBS = 10
 // Keys include arbitrary agent types, so cap the map for long multi-agent/SSH sessions.

@@ -26,7 +26,7 @@ export const BOT_ITEM_OWNER_COMMENT_METHOD = defineMethod({
     const store = botItems.store()
     const item = await resolveItem(store, params.item)
     const eventId = await postOwnerComment(store, item, params, context, actor)
-    botItems.changed([item])
+    botItems.changed([item.ownerBotId])
     // The comment is stored and its mail owed: the reply never waits on the chat taking it.
     void botItems
       .sendOwedMail()

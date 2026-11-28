@@ -19,6 +19,8 @@ import {
 export type ClaudeSwitcherMenuProps = {
   claude: ProviderRateLimits | null
   iconOnly?: boolean
+  /** Compact chip variant; the fork's usage tests pass it explicitly. */
+  compact?: boolean
   asSubmenu?: boolean
   triggerContent?: React.ReactNode
 } & (

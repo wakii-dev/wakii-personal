@@ -319,3 +319,6 @@ export function rankNativeChatRoomMembers(
   }
   return { matches: [...named, ...described].sort(order), recentCount: 0 }
 }
+
+/** Fork name for the room-mention ranking: same members the chat tree ranks. */
+export const rankNativeChatRoomMentions = rankNativeChatRoomMembers

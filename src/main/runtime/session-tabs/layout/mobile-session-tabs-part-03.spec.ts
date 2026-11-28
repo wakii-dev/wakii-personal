@@ -24,6 +24,7 @@ describe('OrcaRuntimeService', () => {
     runtime.setOffscreenBrowserBackend({
       createTab: vi.fn(),
       closeTab: closeOffscreenTab,
+      setTabProfile: vi.fn(async () => {}),
       ownsTab: () => true
     })
     runtime.setNotifier({

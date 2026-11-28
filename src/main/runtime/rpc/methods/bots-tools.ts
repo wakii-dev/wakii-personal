@@ -1,5 +1,6 @@
+import { toolsHomeFor } from './bots-tools-home'
 import { forgetBotToolsEpoch } from '../../../bots/bot-tools-revision'
-import { join } from 'node:path'
+export { toolsHomeFor }
 import { requireLegacyAgentSessionAccountHome } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import {
   botToolsSupported,
@@ -28,8 +29,9 @@ import {
 } from '../../../bots/tool-oauth/bot-tool-owned-sign-in'
 import { ClaudeMirrorScrubs } from '../../../bots/bot-tool-secret-scrub'
 import { existsSync } from 'node:fs'
-import { botToolRelay } from '../../../bots/tool-relay/bot-tool-relay'
+import { join } from 'node:path'
 import { getProfileUserDataPath } from '../../../orca-profiles/profile-storage-paths'
+import { botToolRelay } from '../../../bots/tool-relay/bot-tool-relay'
 import {
   botToolProblems,
   listBotTools,

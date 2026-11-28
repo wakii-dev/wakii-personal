@@ -107,6 +107,8 @@ export const GitHistory = WorktreeSelector.extend({
   limit: z.number().int().min(1).max(200).optional(),
   baseRef: z.string().nullable().optional(),
   branchOnly: z.boolean().optional(),
+  /** With branchOnly: list the commits only; `branch` names the base without range counts. */
+  branchListOnly: z.boolean().optional(),
   refs: z
     .union([z.literal('head'), z.literal('all'), z.array(GitHistoryRefName).max(1000)])
     .optional(),
@@ -267,6 +269,18 @@ export const GitRebaseFromBase = WorktreeSelector.extend({
         .min(1, 'Missing base ref')
         .refine((value) => !value.startsWith('-'), 'Base ref must not start with -')
     )
+})
+
+export const GitContinueRebase = WorktreeSelector.extend({
+  action: z.enum(['continue', 'inspect']).optional(),
+  /** The rebase stop this decision was made on; a moved stop refuses the stale answer. */
+  expected: z
+    .object({
+      head: z.string().nullable(),
+      step: z.string().nullable(),
+      incarnation: z.string().nullable()
+    })
+    .optional()
 })
 
 export const GitSwitchBranch = WorktreeSelector.extend({

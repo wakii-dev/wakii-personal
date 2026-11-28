@@ -1,5 +1,5 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { BotLaunchTools } from './bot-launch-tools'
+import { SessionMcpTools } from '../mcp-servers/session-mcp-tools'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -52,10 +52,10 @@ describe("a Claude Code bot's tools", () => {
   })
 
   it('hands a launch the servers as extra config, and mirrors one as JSON so no flag eats its name', async () => {
-    const tools = await BotLaunchTools.for(
+    const tools = await SessionMcpTools.for(
       { grant: async () => ({ origin: '', token: '' }) },
-      { botId: 'b', folder: '/b', agent: 'claude' },
-      [notion, time]
+      { bot: { botId: 'b', folder: '/b' }, agent: 'claude' },
+      { own: [notion, time] }
     )
     expect(claudeLaunchServers(tools)).toEqual({
       notion: { type: 'http', url: notion.url },

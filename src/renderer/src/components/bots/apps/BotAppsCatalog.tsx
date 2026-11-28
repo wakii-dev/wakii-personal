@@ -274,7 +274,7 @@ export function BotAppsCatalog({
         view={composio}
         actions={composioActions}
         onBrowseAll={browseAll}
-        alone={alone}
+        preview={!alone}
       />
     )
     if (view === 'catalog') {

@@ -3,10 +3,7 @@ import type {
   GitBlameOptions,
   GitBlameResult as GitBlameLinesResult
 } from '../../../shared/git-blame-types'
-import type {
-  GitCommitAction,
-  GitCommitActionResult
-} from '../../../shared/git/commands/git-commit-action'
+import type { GitCommitActionResult } from '../../../shared/git/commands/git-commit-action'
 import { ipcRenderer } from 'electron'
 import type {
   GitForkSyncExpectedUpstream,
@@ -22,6 +19,13 @@ import type {
   GitHistoryOptions,
   GitHistoryResult
 } from '../../../shared/git/history/git-history-types'
+import type {
+  ContinueRebaseAction,
+  ContinueRebaseRequest,
+  ContinueRebaseResult,
+  RebaseFromBaseResult
+} from '../../../shared/git/status/git-status-types'
+import { gitCommitMessageApi, gitSequencerApi } from './git-bridge-sequencer'
 import type { PreloadApi } from '../../api-types'
 
 export const gitApi = {
@@ -87,6 +91,13 @@ export const gitApi = {
     ipcRenderer.invoke('git:abortMerge', args),
   abortRebase: (args: { worktreePath: string; connectionId?: string }): Promise<void> =>
     ipcRenderer.invoke('git:abortRebase', args),
+  continueRebase: (
+    args: { worktreePath: string; connectionId?: string } & {
+      action?: ContinueRebaseAction
+    } & ContinueRebaseRequest
+  ): Promise<ContinueRebaseResult> => ipcRenderer.invoke('git:continueRebase', args),
+  rebaseAutoStash: (args: { worktreePath: string; connectionId?: string }): Promise<boolean> =>
+    ipcRenderer.invoke('git:rebaseAutoStash', args),
   diff: (args: {
     worktreePath: string
     filePath: string
@@ -140,7 +151,7 @@ export const gitApi = {
     worktreePath: string
     baseRef: string
     connectionId?: string
-  }): Promise<void> => ipcRenderer.invoke('git:rebaseFromBase', args),
+  }): Promise<RebaseFromBaseResult> => ipcRenderer.invoke('git:rebaseFromBase', args),
   branchDiff: (args: {
     worktreePath: string
     compare: { baseRef: string; baseOid: string; headOid: string; mergeBase: string }
@@ -179,39 +190,11 @@ export const gitApi = {
     commitId: string
     connectionId?: string
   }): Promise<GitCommitActionResult> => ipcRenderer.invoke('git:revert', args),
-  sequencerAbort: (args: {
-    worktreePath: string
-    operation: GitCommitAction
-    connectionId?: string
-  }): Promise<void> => ipcRenderer.invoke('git:sequencerAbort', args),
-  sequencerContinue: (args: {
-    worktreePath: string
-    operation: GitCommitAction
-    connectionId?: string
-  }): Promise<GitCommitActionResult | void> => ipcRenderer.invoke('git:sequencerContinue', args),
   completeMerge: (args: {
     worktreePath: string
     connectionId?: string
   }): Promise<{ success: boolean; error?: string }> =>
     ipcRenderer.invoke('git:completeMerge', args),
-  generateCommitMessage: (args: {
-    worktreePath: string
-    worktreeId?: string
-    repoId?: string
-    connectionId?: string
-    sourceControlAiResolvedParams?: unknown
-    sourceControlAi?: unknown
-    agentCmdOverrides?: Record<string, string>
-  }) => ipcRenderer.invoke('git:generateCommitMessage', args),
-  discoverCommitMessageModels: (args: {
-    agentId: string
-    worktreePath?: string
-    connectionId?: string
-  }) => ipcRenderer.invoke('git:discoverCommitMessageModels', args),
-  cancelGenerateCommitMessage: (args: {
-    worktreePath: string
-    connectionId?: string
-  }): Promise<void> => ipcRenderer.invoke('git:cancelGenerateCommitMessage', args),
   generatePullRequestFields: (args: {
     worktreePath: string
     worktreeId?: string
@@ -290,5 +273,7 @@ export const gitApi = {
   }): Promise<string> => ipcRenderer.invoke('git:commitMessageBody', args),
   blameLines: (
     args: { worktreePath: string; connectionId?: string } & GitBlameOptions
-  ): Promise<GitBlameLinesResult> => ipcRenderer.invoke('git:blameLines', args)
+  ): Promise<GitBlameLinesResult> => ipcRenderer.invoke('git:blameLines', args),
+  ...gitSequencerApi,
+  ...gitCommitMessageApi
 } satisfies PreloadApi['git']

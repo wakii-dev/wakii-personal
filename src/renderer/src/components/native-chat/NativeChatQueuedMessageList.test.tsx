@@ -79,7 +79,12 @@ function controller(
     remove: vi.fn(async () => {}),
     edit: vi.fn(async () => {}),
     steerHead: vi.fn(() => false),
-    isWorking
+    isWorking,
+    holds: () => false,
+    agentMail: [],
+    agentMailEditable: () => false,
+    mailLeads: false,
+    stopping: false
   }
 }
 
@@ -109,6 +114,8 @@ function renderHeldQueue(
       admit: () => null,
       capturePresentation: () => () => true,
       enabled: true,
+      stopping: false,
+      transcriptShown: true,
       queuedMessages,
       queuePause,
       submissions: [],

@@ -51,7 +51,8 @@ export type BotItemFilterScope = {
  *  tooltip naming the filter. */
 export type BotItemsFilterGroup = {
   bots: readonly { bot: Bot; count: number }[]
-  scopes: readonly BotItemFilterScope[]
+  /** The group's Bot-section entries; absent, the menu shows no Bot section. */
+  scopes?: readonly BotItemFilterScope[]
   /** The default Clear filters goes back to. */
   cleared: BotItemFilter
   /** What the filter shows ("Bo · Needs you only"); null at the default. */
@@ -71,7 +72,8 @@ export function BotItemsFilterButton({
 }: {
   /** The items "Needs you only" counts. */
   items: readonly BotItem[]
-  chats: readonly BotItemChatChoice[]
+  /** The row's own chats; absent, the filter reads only the list's items. */
+  chats?: readonly BotItemChatChoice[]
   filter: BotItemFilter
   onFilter: (filter: BotItemFilter) => void
   group?: BotItemsFilterGroup | null
@@ -157,7 +159,7 @@ export function BotItemsFilterButton({
         ) : null}
         <DropdownMenuLabel>{t('bots.items.filter.chat', 'Chat')}</DropdownMenuLabel>
         {group ? (
-          group.scopes.map((scope) => (
+          (group.scopes ?? []).map((scope) => (
             <DropdownMenuItem
               key={scope.key}
               onSelect={() => onFilter({ ...filter, chatIds: scope.chatIds })}
@@ -179,7 +181,7 @@ export function BotItemsFilterButton({
               <span className="flex-1">{t('bots.items.filter.all', 'All chats')}</span>
               {filter.chatIds === null ? <Check className="size-3" /> : null}
             </DropdownMenuItem>
-            {chats.map((chat) => (
+            {(chats ?? []).map((chat) => (
               <DropdownMenuItem
                 key={chat.chatId}
                 onSelect={() => onFilter({ ...filter, chatIds: [chat.chatId] })}
@@ -248,7 +250,8 @@ export function BotItemsFilterChips({
   filter,
   onFilter
 }: {
-  chats: readonly BotItemChatChoice[]
+  /** The row's own chats; absent, the filter reads only the list's items. */
+  chats?: readonly BotItemChatChoice[]
   filter: BotItemFilter
   onFilter: (filter: BotItemFilter) => void
 }): React.JSX.Element | null {
@@ -257,7 +260,7 @@ export function BotItemsFilterChips({
     return null
   }
   const chatId = botItemFilterChat(filter)
-  const chat = chats.find((entry) => entry.chatId === chatId)
+  const chat = chats?.find((entry) => entry.chatId === chatId)
   return (
     <div className="flex flex-wrap gap-1 px-2">
       {filter.chatIds !== null ? (

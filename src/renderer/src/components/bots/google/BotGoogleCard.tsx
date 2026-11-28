@@ -52,7 +52,8 @@ export function BotGoogleCard({
   const confirm = useConfirmationDialog()
   const host = useBotHostLabel(bot.hostId)
   const signIn = useGoogleSignIn(botTarget(bot), bot)
-  const setupRun = useGoogleSetupRun(bot)
+  // The row card needs no per-card runId; '' re-reads once per new run (the hook's "seen" mark).
+  const setupRun = useGoogleSetupRun(bot, '')
   const [choosing, setChoosing] = useState(false)
   if (view.status !== 'ready' || bot.google !== true) {
     return null

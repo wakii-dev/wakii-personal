@@ -185,6 +185,11 @@ export const ptySessionControlApi = {
   publishTerminalViewAttributes: (attributes: TerminalViewAttributes): void => {
     ipcRenderer.send('pty:terminalViewAttributes', attributes)
   },
+  sleepAdmitted: (
+    id: string,
+    paneKey: string
+  ): Promise<{ admitted: boolean; terminalHandle: string | null }> =>
+    ipcRenderer.invoke('pty:sleepAdmitted', { id, paneKey }),
   killFenced: (request: PtyFencedTerminationRequest): Promise<PtyFencedTerminationOutcome> =>
     ipcRenderer.invoke('pty:killFenced', request),
   kill: (id: string, opts?: { keepHistory?: boolean; replaced?: boolean }): Promise<void> =>

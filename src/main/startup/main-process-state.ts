@@ -16,6 +16,7 @@ import { DeepLinkState } from './deep-link-state'
 import { DesktopCore } from '../core-desktop/desktop-core'
 import { PluginInstallLinkState } from './open-routing/skill-share-deep-link-state'
 import { OsOpenedDocumentState } from './open-routing/os-opened-documents'
+import { OsOpenedWakiiFileState } from './os-opened-wakii-files'
 import {
   DEFAULT_GPU_CRASH_FALLBACK_THRESHOLD,
   DEFAULT_GPU_CRASH_FALLBACK_WINDOW_MS,
@@ -82,6 +83,12 @@ export const mainProcessState = {
   osOpenedDocuments: new OsOpenedDocumentState(),
   // Window existence does not prove listener readiness; only the renderer pull does, otherwise pushes silently vanish.
   osDocumentOpenListenerReady: false,
+  // Why: same as the document buffer, for double-clicked .wakii story files.
+  osOpenedWakiiFiles: new OsOpenedWakiiFileState(),
+  // Why: same latch contract as documents, for the ui:openWakiiFile listener.
+  wakiiFileOpenListenerReady: false,
+  // .wakii must not re-deliver; a changed one must. Keyed by path, valued by content hash.
+  wakiiDeliveredFileHashes: new Map<string, string>(),
   firstWindowStartupServicesReady: Promise.resolve(),
   // Publish proxy readiness for fetchers; window creation can proceed behind the request guard.
   initialProxyApplicationReady: Promise.resolve(),

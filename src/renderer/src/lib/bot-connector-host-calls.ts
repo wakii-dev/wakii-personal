@@ -93,8 +93,8 @@ export function botGitHubCalls(hostId: ExecutionHostId) {
     state: () => call<ConnectorGitHubState>(hostId, 'bots.github.state'),
     users: (args: { query: string }) =>
       call<ConnectorGitHubUsersResponse>(hostId, 'bots.github.users', args),
-    unlink: () => call<undefined>(hostId, 'bots.github.unlink'),
-    setDefaultBot: (args: { botId: string | null }) =>
+    unlink: (args: { userId?: string }) => call<undefined>(hostId, 'bots.github.unlink', args),
+    setDefaultBot: (args: { botId: string | null; userId?: string }) =>
       call<undefined>(hostId, 'bots.github.setDefaultBot', args)
   }
 }
@@ -111,11 +111,12 @@ export function botGitLabCalls(hostId: ExecutionHostId) {
 export function connectorTripCalls(hostId: ExecutionHostId, source: ConnectorConnectSource) {
   return {
     /** The page to open once the host listens for its return. */
-    start: (switchAccount: boolean) =>
-      call<{ tripId: string; authorizeUrl: string }>(hostId, 'bots.connect.start', {
-        source,
-        switchAccount
-      }),
+    start: (switchAccount: boolean, addAccess?: { workspace?: string }) =>
+      call<{ tripId: string; authorizeUrl: string; addAccess?: true }>(
+        hostId,
+        'bots.connect.start',
+        { source, switchAccount, ...(addAccess ? { addAccess } : {}) }
+      ),
     /** One slice of waiting for the trip's end. */
     wait: (tripId: string): Promise<ConnectorTripWait> =>
       callRuntimeRpc<ConnectorTripWait>(

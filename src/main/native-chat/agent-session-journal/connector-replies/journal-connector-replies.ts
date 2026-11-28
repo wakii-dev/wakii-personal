@@ -306,3 +306,10 @@ export function sentJournalConnectorReplies(
     remove.run(key.account, key.deliveryId)
   }
 }
+
+// Fork tests read the journal through this module's name; the read helpers live beside the schema.
+export {
+  readJournalConnectorReplies,
+  hasUnsentJournalConnectorReply,
+  readOwedJournalConnectorReplies
+} from './journal-connector-replies-read'

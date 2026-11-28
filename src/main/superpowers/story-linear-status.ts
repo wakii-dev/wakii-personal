@@ -47,7 +47,7 @@ export async function readSfStatuses(
   }
   let connected: boolean
   try {
-    connected = getStatus().connected
+    connected = (await getStatus()).connected
   } catch {
     connected = false
   }

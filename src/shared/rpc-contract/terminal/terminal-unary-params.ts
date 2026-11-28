@@ -252,6 +252,7 @@ export const ResumeProviderSessionParam = z.object({
 })
 
 export const TerminalCreateParams = z.object({
+  keepOpen: z.boolean().optional(),
   worktree: OptionalString,
   clientMutationId: z.string().min(1).max(128).optional(),
   reconcileExisting: z.boolean().optional(),
@@ -351,5 +352,3 @@ export const TerminalStopExact = TerminalStop.extend({
   keepHistory: z.boolean().optional(),
   targetOnly: z.boolean().optional()
 })
-
-

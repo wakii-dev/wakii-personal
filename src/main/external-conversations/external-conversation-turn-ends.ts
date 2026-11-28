@@ -8,11 +8,7 @@ import type { ConversationEvent } from './external-conversation-events'
 import { connectorFailure } from './external-conversation-failure'
 import type { SlackMirrorTurn } from './slack-mirror'
 import type { EndedChatTurn } from './external-conversation-ended-turn'
-import type {
-  ConversationReplyFill,
-  EndedTurnReplies,
-  FilledTurn
-} from './external-conversation-reply-fill'
+import type { ConversationReplyFill, EndedTurnReplies } from './external-conversation-reply-fill'
 import type { AgentJournalItemBody } from '../../shared/agent-session/journal/agent-session-journal-types'
 import type { ExternalConversationLink } from '../../shared/connectors/external-conversation-link'
 import type { ConnectorWorkLink } from '../../shared/connector-work-link-contract'
@@ -127,7 +123,7 @@ export type RepliedTurnEnd = 'told' | 'not-covered' | 'unsafe'
  * A turn that answered requests admitted through the reply outbox: their rows are filled, and a
  * conversation they cover hears the turn's state only (design item 125 §3).
  */
-export async function endRepliedTurn(
+async function endRepliedTurnState(
   end: ChatTurnEnd,
   turn: EndedChatTurn,
   link: ExternalConversationLink,
@@ -146,7 +142,7 @@ export async function endRepliedTurn(
   }
   const failure = turnFailure(end, turn)
   let threw = false
-  const { covered, resumesAt } = await fill({
+  const coveredSet = await fill({
     sessionId: end.news.sessionId,
     turnItemId: turn.turnItemId,
     stamps: turn.stamps,
@@ -163,16 +159,17 @@ export async function endRepliedTurn(
     links: link.bot ? await links() : [],
     ...turnTimesOf(end.ended),
     ...failure
-  }).catch((error: unknown): FilledTurn => {
+  }).catch((error: unknown): ReadonlySet<string> => {
     console.warn('[connector] could not fill reply outbox rows', error)
     threw = true
-    return { covered: new Set<string>(), paused: false }
+    return new Set<string>()
   })
   // A turn whose stamps name this conversation answers it through the outbox only, even when its
   // rows were already sent and gone or the fill failed (recovery drains what is left): never also as
   // a full end.
   const outboxed =
-    covered.has(link.externalId) || (answersThroughOutbox(link.source) && stampsName(turn, link))
+    (coveredSet !== false && coveredSet.has(link.externalId)) ||
+    (answersThroughOutbox(link.source) && stampsName(turn, link))
   if (!end.current()) {
     return 'told'
   }
@@ -188,12 +185,12 @@ export async function endRepliedTurn(
       ...end.turnFor(turn),
       stateOnly: true,
       ...failure,
-      ...(resumesAt !== undefined && failure.failure
+      ...(failure.failure?.usageLimit
         ? {
             resumes: true as const,
             failure: {
               ...failure.failure,
-              usageLimit: { ...failure.failure.usageLimit, resetsAt: resumesAt }
+              usageLimit: failure.failure.usageLimit
             }
           }
         : {})
@@ -298,4 +295,16 @@ export function retryAskerOf(
   return {
     askedBy: { origin: 'connector', ...(connectorConversation ? { connectorConversation } : {}) }
   }
+}
+
+/** True when the reply outbox handled the end (its rows filled or recovery owes them); false lets
+ *  the full end run (nothing was covered). */
+export async function endRepliedTurn(
+  end: ChatTurnEnd,
+  turn: EndedChatTurn,
+  link: ExternalConversationLink,
+  links: () => Promise<ConnectorWorkLink[]>,
+  fill: ConversationReplyFill | null | undefined
+): Promise<boolean> {
+  return (await endRepliedTurnState(end, turn, link, links, fill)) !== 'not-covered'
 }

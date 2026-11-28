@@ -1,14 +1,7 @@
 import React, { useId } from 'react'
-import { Ellipsis, ExternalLink, LoaderCircle, Plus, Unplug } from 'lucide-react'
+import { LoaderCircle } from 'lucide-react'
 import type { IntegrationCardStatusTone } from '@/components/integrations/presentation/integration-card-shell'
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Bot } from '../../../../shared/bot-types'
 import { BotConnectorCaption } from './bot-connector-people'
@@ -16,6 +9,11 @@ import { BotHowToAsk } from './BotHowToAsk'
 import { BotWhoCanAskList, type BotWhoCanAskService } from './BotWhoCanAskList'
 import { useWhoCanAskRequests } from './use-bot-who-can-ask'
 import { AttentionDot } from './AttentionDot'
+import {
+  BotConnectorMenu,
+  type BotConnectorActions,
+  type BotConnectorMenuPopover
+} from './bot-connector-row-parts'
 import { BotFoldChevron } from './BotFoldChevron'
 import { BotConnectorRowKey, useBotConnectorRowOpen } from './bot-connector-row-open'
 import { BotAppBrandLogo } from './apps/BotAppBrandLogo'
@@ -58,67 +56,7 @@ export function ConnectorStatus(props: {
 }
 
 /** A row's ⋯ menu: adding access first, then the connector's own page, Remove (or Disconnect) last. */
-export type BotConnectorActions = {
-  /** More access on the connected account: GitHub repositories or organizations, or another workspace. */
-  add?: { label: string; onClick: () => void } | null
-  link?: { label: string; onClick: () => void } | null
-  remove?: { label: string; onSelect: () => void; disabled?: boolean } | null
-}
-
-function BotConnectorMenu({
-  name,
-  actions
-}: {
-  name: string
-  actions: BotConnectorActions
-}): React.JSX.Element | null {
-  const t = useTranslate()
-  const { add, link, remove } = actions
-  if (!add && !link && !remove) {
-    return null
-  }
-  return (
-    <DropdownMenu modal={false}>
-      {/* Over the stretched name button, so it opens the menu rather than the row; shown on hover, focus or open. */}
-      <span className="relative shrink-0 opacity-0 group-hover:opacity-100 group-data-[state=open]:opacity-100 focus-within:opacity-100 has-[[data-state=open]]:opacity-100">
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            aria-label={t('bots.connector.actions', '{{name}} actions', { name })}
-          >
-            <Ellipsis />
-          </Button>
-        </DropdownMenuTrigger>
-      </span>
-      <DropdownMenuContent align="end">
-        {add ? (
-          <DropdownMenuItem onSelect={add.onClick}>
-            <Plus />
-            {add.label}
-          </DropdownMenuItem>
-        ) : null}
-        {link ? (
-          <DropdownMenuItem onSelect={link.onClick}>
-            <ExternalLink />
-            {link.label}
-          </DropdownMenuItem>
-        ) : null}
-        {(add || link) && remove ? <DropdownMenuSeparator /> : null}
-        {remove ? (
-          <DropdownMenuItem
-            variant="destructive"
-            disabled={remove.disabled}
-            onSelect={remove.onSelect}
-          >
-            <Unplug />
-            {remove.label}
-          </DropdownMenuItem>
-        ) : null}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
+export type { BotConnectorActions } from './bot-connector-row-parts'
 
 /**
  * A row's header and the panel a click opens; connector rows, Tools and Skills fill it. The whole
@@ -140,6 +78,8 @@ export function BotConnectorRowFrame(props: {
   /** Between the status and the chevron. */
   trailing?: React.ReactNode
   actions?: BotConnectorActions
+  /** A popover one of the menu items opens, anchored to the ⋯ button (Google's Choose accounts…). */
+  menuPopover?: BotConnectorMenuPopover
   /** Open on first mount, and again whenever it turns true (e.g. once a row needs the owner); closing is the owner's. */
   defaultOpen?: boolean
   /** The panel spans the row from the icon, for a list of its own. */
@@ -215,6 +155,7 @@ export function BotConnectorRowFrame(props: {
           <BotConnectorMenu
             name={typeof name === 'string' ? name : botConnectorTitleText(name)}
             actions={actions}
+            popover={props.menuPopover}
           />
         ) : null}
         {/* Passes clicks to the stretched name button, so it folds the row too. */}
@@ -271,8 +212,14 @@ export function BotConnectorRow(props: {
   people: BotWhoCanAskService
   defaultOpen?: boolean
   add?: BotConnectorActions['add']
+  /** Another account of the owner's on the service, e.g. a second GitHub login. */
+  addAccount?: BotConnectorActions['addAccount']
   /** The connector's own page, in the row's menu. */
   link?: BotConnectorActions['link']
+  /** Something the connector offers but doesn't need, e.g. newer permissions, or reading it again. */
+  update?: BotConnectorActions['update']
+  /** Ends something under way, e.g. a setup run. */
+  stop?: BotConnectorActions['stop']
   remove?: BotConnectorActions['remove']
   /** In place of How to ask and Who can ask: a connector's own body (Slack's). */
   body?: React.ReactNode
@@ -280,7 +227,7 @@ export function BotConnectorRow(props: {
   children?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
-  const { bot, add, link, remove, people } = props
+  const { bot, add, addAccount, link, update, stop, remove, people } = props
   const requests = useWhoCanAskRequests(bot, people)
   return (
     <BotConnectorRowFrame
@@ -303,7 +250,7 @@ export function BotConnectorRow(props: {
           </span>
         ) : null
       }
-      actions={{ add, link, remove }}
+      actions={{ add, addAccount, link, update, stop, remove }}
       narrowSpans={props.body !== undefined}
     >
       {props.body ?? (

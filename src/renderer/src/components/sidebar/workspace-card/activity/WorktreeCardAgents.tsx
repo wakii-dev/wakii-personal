@@ -78,10 +78,7 @@ function WorktreeCardAgentsBody({
   const onDismiss = useAppStore((s) => s.dropAgentStatus)
   const send = useAppStore((s) => s.sendPromptToSidebarAgentTarget)
   const control = useAppStore(useShallow((s) => selectSendTargetControlInputs(s, worktreeId)))
-  const inputs = useAppStoreWithHostStatuses(
-    (s, statuses) => selectSendTargetInputs(s, statuses, worktreeId),
-    shallow
-  )
+  const inputs = useAppStoreWithHostStatuses((s) => selectSendTargetInputs(s, worktreeId), shallow)
   const targets = useMemo(
     () =>
       recomputeOn([languageRevision], () => {

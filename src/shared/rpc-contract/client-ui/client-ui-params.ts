@@ -274,7 +274,6 @@ export const UiUpdateFields = lazyZodSchema(() =>
       _sortBySmartMigrated: z.boolean().optional(),
       _inlineAgentsDefaultedForExperiment: z.boolean().optional(),
       _inlineAgentsDefaultedForAllUsers: z.boolean().optional(),
-      trustedOrcaHooks: z.record(z.string(), z.unknown()).optional(),
       setupScriptPromptDismissedRepoIds: StringArray.optional(),
       // Declare renderer one-shot dismissals to avoid whole-payload rejections for paired clients.
       setupGuideSidebarDismissed: z.boolean().optional(),
@@ -304,6 +303,8 @@ export const UiUpdateFields = lazyZodSchema(() =>
       customSidekicks: UnknownRecordArray.optional(),
       sidekickSize: z.number().finite().optional(),
       taskResumeState: TaskResumeState.optional(),
+      // Repo hooks the person approved, by repo id; renderer-owned trust that survives restarts.
+      trustedWakiiHooks: z.record(z.string(), z.unknown()).optional(),
       workspaceCleanup: WorkspaceCleanup.optional(),
       featureTipsSeenIds: FeatureTipIds.optional(),
       featureInteractions: FeatureInteractions.optional(),

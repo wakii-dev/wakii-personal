@@ -34,6 +34,16 @@ export function connectorDescription(id: BotConnectorId): string {
         'bots.connectors.linear',
         'Hand the bot issues by @mentioning or assigning it, and start automations on Linear events.'
       )
+    case 'jira':
+      return translate(
+        'bots.connectors.jira',
+        'Give the bot access to a Jira site, a company Atlassian cloud or self-hosted instance.'
+      )
+    case 'gitlab':
+      return translate(
+        'bots.connectors.gitlab',
+        'Give the bot work on a GitLab server, signed in with the owner\u2019s personal access token.'
+      )
     case 'github':
       return translate(
         'bots.connectors.github',

@@ -96,6 +96,9 @@ function showTree(patch: Partial<BotChatTree>): void {
     workspaceChats: {},
     loadMore: vi.fn(),
     state: 'ready',
+    refreshFailed: false,
+    landed: true,
+    changeUnread: false,
     retry: vi.fn(),
     ...patch
   }

@@ -12,7 +12,8 @@ import {
   type ConnectorReplyClient,
   type ConnectorReplyEvent,
   type ConnectorReplyJournal,
-  type ConnectorReplyRoute
+  type ConnectorReplyRoute,
+  replyDeliveryIds
 } from './connector-reply-outbox'
 
 // Design item 125 §3 and §8, desktop sender: a turn's end fills its rows; filled rows go as reply
@@ -172,7 +173,7 @@ describe('the turn end fill', () => {
       ...end({ outcome: 'failure' }),
       stamps: [stamp('d1')]
     })
-    expect(covered.has(SLACK.externalId)).toBe(true)
+    expect(covered !== false && covered.has(SLACK.externalId)).toBe(true)
     expect(store.rows[0]?.fill).toMatchObject({ outcome: 'answered', prose: 'First.' })
   })
 })
@@ -201,7 +202,7 @@ describe('the sender', () => {
     const sender = outbox(store)
     const { sender: c, pushed } = client()
     await sender.via(c, true)
-    sender.forget(pushed)
+    sender.forget(replyDeliveryIds(pushed))
     await sender.via(c, true)
     expect(pushed).toHaveLength(2)
   })

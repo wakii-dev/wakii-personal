@@ -50,6 +50,8 @@ export class BrowserClientPageRetainedRegistry {
       maxPages?: number
       maxPagesPerPartition?: number
       attachTimeoutMs?: number
+      /** Tells the owner a page's webview exists, so late subscribers can wire it at once. */
+      onPageMounted?: (page: { browserPageId: string }) => void
     }
   ) {
     this.maxPages = options.maxPages ?? DEFAULT_MAX_PAGES
@@ -162,6 +164,7 @@ export class BrowserClientPageRetainedRegistry {
   }
 
   private createPage(identity: RendererPageIdentity, key: string): RetainedPage {
+    this.options.onPageMounted?.({ browserPageId: identity.browserPageId })
     const host = createBrowserClientPageRetainedHost(this.options.document, identity.browserPageId)
     const webview = createBrowserClientPageWebview({
       createWebview: this.options.createWebview,

@@ -26,10 +26,13 @@ import { getFolderWorkspaceWorktree } from '../../../../../shared/folder-workspa
 
 export function useWorktreeJumpPaletteStoreState({
   visible,
-  lingering
+  lingering,
+  resultsReady
 }: {
   visible: boolean
   lingering: boolean
+  /** Rows exist for the current query; gates digit shortcuts that land before the first paint. */
+  resultsReady: boolean
 }) {
   useTranslation()
   // Freeze age labels for one palette session; live status dots own their clock separately.
@@ -224,7 +227,8 @@ export function useWorktreeJumpPaletteStoreState({
     openNewMarkdownInActiveWorkspace,
     openNewTerminalTabInActiveWorkspace,
     settingsSections,
-    statusInputsLingering: lingering
+    statusInputsLingering: lingering,
+    resultsReady
   }
 }
 

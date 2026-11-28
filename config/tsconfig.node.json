@@ -56,6 +56,7 @@
     "../cloud/packages/connector-contract/src/connector-limits.ts",
     "../cloud/packages/connector-contract/src/linear-issue-names.ts",
     "../cloud/packages/connector-contract/src/webhook-matcher.ts",
+    "../cloud/packages/connector-contract/src/wake-messages.ts",
     "../cloud/packages/connector-contract/src/webhook-names.ts",
     "../cloud/packages/connector-contract/src/webhook-routes.ts",
     "../src/packages/process-host/src/__fixtures__/**/*",

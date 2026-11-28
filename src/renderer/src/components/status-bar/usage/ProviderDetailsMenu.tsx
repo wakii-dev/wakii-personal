@@ -19,6 +19,7 @@ import { STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS } from '../composition/status-bar-
 
 export function ProviderDetailsMenu({
   provider,
+  compact = false,
   iconOnly = false,
   ariaLabel,
   topContent,
@@ -35,6 +36,8 @@ export function ProviderDetailsMenu({
   variant = 'default'
 }: {
   provider: ProviderRateLimits | null
+  /** Compact chip row inside the trigger; false keeps the full-width label. */
+  compact?: boolean
   iconOnly?: boolean
   ariaLabel: string
   topContent?: React.ReactNode
@@ -129,7 +132,7 @@ export function ProviderDetailsMenu({
             {!provider ? null : iconOnly ? (
               <ProviderLetterBadge p={provider} />
             ) : (
-              <ProviderSegment p={provider} display={usagePercentageDisplay} />
+              <ProviderSegment p={provider} compact={compact} display={usagePercentageDisplay} />
             )}
           </button>
         )}

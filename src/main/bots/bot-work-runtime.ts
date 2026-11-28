@@ -9,40 +9,39 @@ import {
 } from '../../shared/execution-host/execution-host'
 import { splitWorktreeId } from '../../shared/worktree/id'
 import { parseWslUncPath } from '../../shared/file-access/wsl-paths'
-import type { Worktree } from '../../shared/worktree/types'
 import {
-  allLinks,
   findLink,
+  findLinkForSession,
   type ExternalConversationLinkStore
 } from '../external-conversations/external-conversation-links'
 import { readWorkspaceReviewPR } from '../../shared/sidebar-list/feed-facts/workspace-review-facts'
 import type { RuntimeStore } from '../runtime/construction/runtime-store-contract'
 import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
-import type { Bot } from '../../shared/bot-types'
 import type { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
-import {
-  resolveWorkerLineage,
-  type WorkerLineage
-} from '../runtime/orchestration/db/dispatch-context/worker-follow-up-lineage'
-import { readDispatchWorkers } from '../runtime/rpc/methods/orchestration/worker/session-workers-method'
-import { sessionWorkerIsWorking } from '../../shared/orchestration-session-workers'
 import {
   BotWorkRecord,
   type BotTurnAddress,
   type BotWorkWorker,
   type BotWorkWorkspace
 } from './bot-work-record'
-import { BotWorkStore, botWorkStoreFile, type BotWorkHost } from './bot-work-store'
-import { isInBotHome } from './bot-home-membership'
+export type { BotWorkRecord } from './bot-work-record'
+import type { BotWorkHost } from './bot-work-store'
+import { botWorkStoreFile, type BotWorkRemote } from './bot-work-ops'
+import type { BotsDbWorkerClient } from './db-worker/bots-db-worker-client'
+import type { BotWorkWorkspaceShow } from './bot-work-workspace-show'
+import type { ScopedWorktreeReads } from '../runtime/workspaces/catalog/scoped-worktree-row-resolution'
+import { getStructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-registry'
+import { readWorkers } from './bot-work-workers-read'
 import { readRemoteGitHubRepo, readRemoteWorkspace } from './bot-work-remote-workspace'
-import { readServerOwnedWorker } from './bot-work-server-owned-worker'
 import { getRemoteDispatch } from '../runtime/orchestration/db/remote-owned/remote-dispatch-records'
 import { worktreesUnderHomes } from './bot-handed-workspaces'
 import { workspaceOnBranch, type BotGitHubRepo, type BotPrRepo } from './bot-work-pr-branch'
 import { normalizeLocalBranchName } from '../runtime/workspaces/catalog/runtime-worktree-selection'
-import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
-import type { WorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
+import {
+  folderWorkspaceKey,
+  type WorkspaceKey
+} from '../../shared/workspace/identity/workspace-scope'
 import type { WorkspaceLineage } from '../../shared/worktree/lineage-types'
 
 type TurnMessage = Pick<AgentJournalMessageItem, 'origin'>
@@ -57,11 +56,7 @@ export type BotWorkRuntime = Pick<
   | 'getAgentStatusSnapshotFn'
   | 'bots'
 > & {
-  showManagedTerminalWorkspace: (
-    selector: string
-  ) => Promise<
-    Pick<Worktree, 'displayName' | 'branch' | 'head' | 'linkedPR' | 'suppressedGitHubPR'>
-  >
+  showManagedTerminalWorkspace: BotWorkWorkspaceShow
   linkStore: () =>
     | (ExternalConversationLinkStore & {
         getRepos: () => readonly Repo[]
@@ -81,73 +76,34 @@ export function botWorkHostOf(db: OrchestrationDb, dispatchId: string): BotWorkH
   )
 }
 
-/** Each Dispatch's worker as its lineage's newest Dispatch, read in one batch; a server-owned one from
- *  this Orca's record of it. Null when its records are gone. */
-export async function readWorkers(
+/** One batch's workspace reader; `reads`: its repo reads, shared by every workspace it reads.
+ *  `exists`: path checks shared too, only where a 'gone' never closes anything (item views). */
+export function workspaceReader(
   runtime: BotWorkRuntime,
-  dispatchIds: readonly string[]
-): Promise<Map<string, BotWorkWorker | null>> {
-  const db = runtime.getOrchestrationDb()
-  // One walk per lineage, shared by links to a worker's first Dispatch and its follow-ups. Null: its
-  // Task is gone.
-  const lineages = new Map<string, WorkerLineage>()
-  const latestOf = new Map(
-    dispatchIds.map((id) => {
-      const latest = resolveWorkerLineage(db, id, undefined, lineages)?.latest
-      return [id, latest && (db.getTask(latest.task_id) ? latest : null)] as const
-    })
-  )
-  const readable = [...new Set([...latestOf.values()].flatMap((latest) => latest?.id ?? []))]
-  const reads = new Map(
-    (await readDispatchWorkers(runtime, readable)).map((read) => [read.dispatchId, read])
-  )
-  const workers = new Map<string, BotWorkWorker | null>()
-  for (const [dispatchId, latest] of latestOf) {
-    if (!latest) {
-      workers.set(
-        dispatchId,
-        latest === null ? null : await readServerOwnedWorker(runtime, dispatchId)
-      )
-      continue
+  reads: ScopedWorktreeReads = new Map(),
+  exists?: Map<string, boolean>
+): (worker: BotWorkWorker) => Promise<BotWorkWorkspace | 'gone' | null> {
+  return async (worker) => {
+    if (worker.host !== 'local') {
+      return readRemoteWorkspace(runtime, worker)
     }
-    const read = reads.get(latest.id)
-    const durable = db.getWorkerDispatch(latest.id)
-    const federated = db.getFederatedDispatch(latest.id)
-    workers.set(dispatchId, {
-      dispatchId: latest.id,
-      taskId: latest.task_id,
-      title: read?.title ?? latest.task_id,
-      agent: read?.agent ?? null,
-      state: read?.state ?? 'unverifiable',
-      idle: read ? read.state === 'working' && !sessionWorkerIsWorking(read) : false,
-      stopped: durable?.state === 'stopped' || durable?.state === 'abandoned',
-      // Only the start itself: a continued worker ran, whatever its newest follow-up did.
-      startFailed:
-        latest.id === dispatchId && durable?.state === 'failed' && !durable.agent_terminal_handle,
-      host: federated?.environment_id ?? 'local',
-      hostName: federated?.environment_name ?? null,
-      worktreeId: read?.worktreeId ?? durable?.worktree_id ?? null,
-      startedAt: read?.startedAt ?? Date.now(),
-      settledAt: read?.settledAt ?? null
-    })
+    return worker.worktreeId ? readLocalWorkspace(runtime, worker.worktreeId, reads, exists) : null
   }
-  return workers
 }
 
-export async function readWorkspace(
-  runtime: BotWorkRuntime,
-  worker: BotWorkWorker
-): Promise<BotWorkWorkspace | 'gone' | null> {
-  if (worker.host !== 'local') {
-    return readRemoteWorkspace(runtime, worker)
-  }
-  return worker.worktreeId ? readLocalWorkspace(runtime, worker.worktreeId) : null
+/** `check`'s answer under `key`, asked once per batch; without a batch, asked every time. */
+function existsOnce(key: string, check: () => boolean, known?: Map<string, boolean>): boolean {
+  const answer = known?.get(key) ?? check()
+  known?.set(key, answer)
+  return answer
 }
 
 /** One of this host's worktrees as the work record reads it; 'gone' only with proof. */
 async function readLocalWorkspace(
   runtime: BotWorkRuntime,
-  worktreeId: string
+  worktreeId: string,
+  reads?: ScopedWorktreeReads,
+  exists?: Map<string, boolean>
 ): Promise<BotWorkWorkspace | 'gone' | null> {
   const store = runtime.linkStore()
   const parsed = splitWorktreeId(worktreeId)
@@ -163,12 +119,12 @@ async function readLocalWorkspace(
   if (
     getRepoExecutionHostId(repo) === LOCAL_EXECUTION_HOST_ID &&
     !parseWslUncPath(parsed.worktreePath) &&
-    existsSync(repo.path) &&
-    !existsSync(parsed.worktreePath)
+    existsOnce(`repo:${repo.path}`, () => existsSync(repo.path), exists) &&
+    !existsOnce(`worktree:${parsed.worktreePath}`, () => existsSync(parsed.worktreePath), exists)
   ) {
     return 'gone'
   }
-  const worktree = await runtime.showManagedTerminalWorkspace(`id:${worktreeId}`)
+  const worktree = await runtime.showManagedTerminalWorkspace(`id:${worktreeId}`, undefined, reads)
   // The PR the workspace's row shows: the desktop's cached read, never a GitHub call of its own.
   const pr = readWorkspaceReviewPR(worktree, repo, store.getGitHubCache().pr)
   return {
@@ -186,6 +142,60 @@ async function readLocalWorkspace(
         }
       : null
   }
+}
+
+/** The bot conversation a session's turn came from. A bot's Chat is its owner's too, so there only
+ *  a connector's message names one; its link then names the conversation that wrote last. A thread's
+ *  chat keeps its thread for an owner's message typed in Orca, which is marked asked in the app. */
+async function readTurnAddress(
+  runtime: BotWorkRuntime,
+  sessionId: string,
+  message: TurnMessage
+): Promise<BotTurnAddress | null> {
+  const store = runtime.linkStore()
+  if (!store) {
+    return null
+  }
+  const link = findLinkForSession(store, sessionId)?.link
+  if (!link?.bot) {
+    return null
+  }
+  if (link.bot.kind === 'bot-chat' && message.origin !== 'connector') {
+    return null
+  }
+  return {
+    botId: link.bot.botId,
+    address: { source: link.source, externalId: link.externalId },
+    ...(message.origin === 'connector' ? {} : { askedInApp: true })
+  }
+}
+
+/** `db`: the runtime's bots DB worker, which runs the store's SQL. */
+export function runtimeBotWork(
+  runtime: BotWorkRuntime,
+  db: Pick<BotsDbWorkerClient, 'work'>
+): BotWorkRecord {
+  const stores = new Map<string, BotWorkRemote>()
+  return new BotWorkRecord({
+    // Per profile: a profile switch reads that profile's record.
+    store: () => {
+      const path = botWorkStoreFile(getProfileUserDataPath())
+      const store = stores.get(path) ?? db.work(path)
+      stores.set(path, store)
+      return store
+    },
+    workers: (dispatchIds) => readWorkers(runtime, dispatchIds),
+    workspaces: () => workspaceReader(runtime),
+    turnAddress: (sessionId, message) => readTurnAddress(runtime, sessionId, message),
+    conversationTitle: (address) => {
+      if (address.source === 'chat') {
+        const chat = getStructuredAgentSessionHost()?.deps.store.getConversation(address.externalId)
+        return chat?.conversationName || null
+      }
+      const store = runtime.linkStore()
+      return (store && findLink(store, address)?.link.title) || null
+    }
+  })
 }
 
 export type BotHomeLineage = {
@@ -257,86 +267,4 @@ export async function botHomeWorktreeOnBranch(
     }
   }
   return false
-}
-
-/** The bot conversation a session's turn came from. A bot's Chat is its owner's too, so there only
- *  a connector's message names one; its link then names the conversation that wrote last. A thread's
- *  chat keeps its thread for an owner's message typed in Orca, which is marked asked in the app. */
-async function readTurnAddress(
-  runtime: BotWorkRuntime,
-  sessionId: string,
-  message: TurnMessage
-): Promise<BotTurnAddress | null> {
-  const store = runtime.linkStore()
-  if (!store) {
-    return null
-  }
-  const link = [...allLinks(store)].find((linked) => linked.link.sessionId === sessionId)?.link
-  if (!link?.bot) {
-    return null
-  }
-  if (link.bot.kind === 'bot-chat' && message.origin !== 'connector') {
-    return null
-  }
-  return {
-    botId: link.bot.botId,
-    address: { source: link.source, externalId: link.externalId },
-    ...(message.origin === 'connector' ? {} : { askedInApp: true })
-  }
-}
-
-export function runtimeBotWork(runtime: BotWorkRuntime): BotWorkRecord {
-  const stores = new Map<string, BotWorkStore>()
-  return new BotWorkRecord({
-    // Per profile: a profile switch reads that profile's record.
-    store: () => {
-      const path = botWorkStoreFile(getProfileUserDataPath())
-      const store = stores.get(path) ?? BotWorkStore.open(path)
-      stores.set(path, store)
-      return store
-    },
-    worker: async (dispatchId) =>
-      (await readWorkers(runtime, [dispatchId])).get(dispatchId) ?? null,
-    workspace: (worker) => readWorkspace(runtime, worker),
-    turnAddress: (sessionId, message) => readTurnAddress(runtime, sessionId, message),
-    conversationTitle: (address) => {
-      const store = runtime.linkStore()
-      return (store && findLink(store, address)?.link.title) || null
-    }
-  })
-}
-
-/** Reads which conversation a bot's turn is when a worker start begins, so a message arriving while
- *  it starts can't move it; records the worker once it started. */
-export function prepareBotWorkerStart(
-  runtime: {
-    bots: { list: () => readonly Pick<Bot, 'folderWorkspaceId'>[] }
-    botWork: Pick<BotWorkRecord, 'turnOf' | 'started'>
-    /** 'local', or the paired server a Dispatch runs on. */
-    hostOf: (dispatchId: string) => BotWorkHost
-  },
-  callerSession: { sessionId: string; workspaceId: string } | undefined
-): (start: { taskId: string; dispatchId: string }) => void {
-  const turn = Promise.resolve()
-    .then(() =>
-      callerSession && isInBotHome(runtime.bots, callerSession)
-        ? runtime.botWork.turnOf(callerSession.sessionId)
-        : null
-    )
-    .catch(warnUnrecorded)
-  return ({ taskId, dispatchId }) => {
-    void turn
-      .then(async (address) => {
-        if (address) {
-          const host = runtime.hostOf(dispatchId)
-          await runtime.botWork.started(address, { taskId, dispatchId, host })
-        }
-      })
-      .catch(warnUnrecorded)
-  }
-}
-
-function warnUnrecorded(error: unknown): null {
-  console.warn('[bots] recording a bot worker failed', error)
-  return null
 }

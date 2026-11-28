@@ -67,10 +67,6 @@ export function agentMenuRowReady(row: NewTabAgentMenuRow): boolean {
   return row.kind === 'cli' || row.kind === 'terminal' || (row.kind === 'chat' && !row.setup)
 }
 
-export function agentMenuRowSupportsChat(row: NewTabAgentMenuRow): boolean {
-  return row.kind === 'chat' || (row.kind === 'cli' && row.chat === true)
-}
-
 export type NewTabAgentMenuSettings = NativeChatDefaultSettings &
   Partial<Pick<GlobalSettings, 'defaultTuiAgent' | 'disabledTuiAgents'>>
 

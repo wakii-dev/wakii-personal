@@ -1,9 +1,11 @@
+import { useWorkerDockCardBudget } from './use-worker-dock-card-budget'
 import { useTranslate } from '@/i18n/use-translate'
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { defaultRangeExtractor } from '@tanstack/react-virtual'
 import { useNativeChatToolRunWindow } from '../../runs/use-native-chat-tool-run-window'
 import { workerDockClearable } from '../../../../../../../shared/orchestration/dock/worker-dock'
 import { WorkerDockRow, workerDockRowTitle, type WorkerDockRowView } from './WorkerDockRow'
+import { createProgrammaticScrollMarks } from '@/lib/list-interaction/virtualized-scrolling/programmatic-scroll-marks'
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import { cn } from '@/lib/class-names'
 import { workerDockChipLabel, workerDockSummary } from './worker-dock-summary'
@@ -18,7 +20,6 @@ import {
 } from './worker-dock-scroll-anchor'
 import { WorkerDockCardFooter, WorkerDockStopAll } from './WorkerDockCardFooter'
 import { useWorkerDockCardFocus } from './use-worker-dock-card-focus'
-import { useWorkerDockCardBudget, WORKER_DOCK_ROW } from './use-worker-dock-card-budget'
 import { useWorkerDockDetailReads } from './use-worker-dock-detail-reads'
 import {
   WORKER_DOCK_FLOAT_CLASS,
@@ -65,16 +66,12 @@ export function WorkerDockRoster(props: {
   const pill = useRef<HTMLButtonElement>(null)
   const card = useRef<HTMLDivElement>(null)
   const anchor = useRef<WorkerDockScrollAnchor | null>(null)
-  const sorted = useMemo(
-    () =>
-      [...props.identities].sort((a, b) =>
-        compareWorkerDockCardRows(
-          { ...a, retired: props.rows.get(a.id)?.retired },
-          { ...b, retired: props.rows.get(b.id)?.retired }
-        )
-      ),
-    [props.identities, props.rows]
-  )
+  const sorted = useMemo(() => {
+    const retiredOf = (row: Identity): boolean => props.rows.get(row.id)?.retired ?? false
+    return [...props.identities].sort((a, b) =>
+      compareWorkerDockCardRows({ ...a, retired: retiredOf(a) }, { ...b, retired: retiredOf(b) })
+    )
+  }, [props.identities, props.rows])
   const [held, setHeld] = useState<readonly Identity[] | null>(null)
   const current = useMemo(() => new Map(sorted.map((row) => [row.id, row])), [sorted])
   // A held order keeps rows from jumping under the pointer, but never keeps a row that left (a
@@ -106,7 +103,6 @@ export function WorkerDockRoster(props: {
   const smallRoster = items.length <= 30
   const activeIndex = useMemo(() => items.findIndex((row) => row.id === focused), [items, focused])
   const rowKeys = useMemo(() => items.map((item) => ({ key: item.id })), [items])
-  const estimateSize = useCallback(() => WORKER_DOCK_ROW, [])
   const extractRange = useCallback(
     (range: Parameters<typeof defaultRangeExtractor>[0]) => {
       const indices = defaultRangeExtractor(range)
@@ -116,14 +112,15 @@ export function WorkerDockRoster(props: {
     },
     [activeIndex]
   )
+  const [marks] = useState(createProgrammaticScrollMarks)
   const rowWindow = useNativeChatToolRunWindow({
     rows: rowKeys,
-    getScrollElement: () => viewport.current,
+    scrollerRef: viewport,
     isVisible: props.visible,
     drawsEveryRow: smallRoster,
-    estimateSize,
     rangeExtractor: extractRange,
-    enabled: props.expanded && !smallRoster
+    marks,
+    onMeasure: () => {}
   })
   const small = rowWindow.drawsEveryRow
   const virtual = rowWindow.virtualizer

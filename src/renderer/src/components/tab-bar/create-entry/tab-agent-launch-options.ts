@@ -1,4 +1,5 @@
 import { terminalPendingReason } from '../../agent/launch-menu/new-tab-agent-menu-model'
+import type { Bot, BotAgent } from '../../../../../shared/bot-types'
 import { searchAgentPickerSetups } from '../../../../../shared/agent-launch/picker/agent-launch-picker-search'
 import type {
   AgentPickerDraft,
@@ -32,6 +33,8 @@ export type TabAgentLaunchOption = {
   preset?: AgentPickerSetupIdentity
   pickerEntry?: AgentPickerEntry
   reason?: string
+  /** In a bot's home: a chat with that bot, its Home Chat or a side chat on `agent`, not a bare agent. */
+  botChat?: { bot: Bot; agent: BotAgent; home: boolean }
 }
 
 function normalizeAgentAlias(value: string): string {
@@ -286,3 +289,6 @@ export function matchingAgentLaunchOptions(
       Number(tabAgentLaunchOptionDisabled(left)) - Number(tabAgentLaunchOptionDisabled(right))
   )
 }
+
+/** Ids of a bot home's chat results; a pinned one that drops out keeps Enter from moving on. */
+export const BOT_CHAT_OPTION_ID_PREFIX = 'bot-chat:'

@@ -5,6 +5,7 @@ import { ORCAD_WINDOWS_PROCESS_TREE_FILENAME } from '../../shared/remote-runtime
 import { reportWindowsCommandLineRecoveryHealth } from './windows-command-line-recovery-health'
 import { readWindowsProcessRowsWithCim } from './windows-process-table-cim-scan'
 import { WindowsProcessTableTimeoutError } from './windows-process-table-timeout-error'
+import type { WindowsJobObjectApi } from './windows-job-object'
 
 /** Shared Windows snapshots: serialized native identity/command-line views, with CIM fallback only when no usable binding exists. Both views request creation times through limited query handles; Memory stays off. See docs/reference/windows-process-enumeration.md. */
 
@@ -34,7 +35,7 @@ type NativeProcessInfo = {
 /** node-addon-api's default OnError hands the callback an Error (e.g. bad_alloc) instead of rows. */
 type NativeProcessSnapshot = NativeProcessInfo[] | Error | undefined
 
-type WindowsProcessTreeModule = {
+type WindowsProcessTreeModule = Partial<WindowsJobObjectApi> & {
   ProcessDataFlag: {
     None: number
     CommandLine: number
@@ -61,9 +62,15 @@ type WindowsProcessTreeAddon = {
   getProcessCreationTime?: (pid: number) => number | undefined
   getProcessList: (callback: (processes: NativeProcessSnapshot) => void, flags: number) => void
   supportedProcessDataFlags?: number
+  /** Job exports of the patched relay addon; absent on the published prebuilt. */
+  createKillOnCloseJob?: () => unknown
+  assignProcessToJob?: (job: unknown, pid: number) => boolean
+  isProcessInJob?: (job: unknown, pid: number) => boolean | null
+  terminateJob?: (job: unknown) => boolean
 }
 
 /** Raw addon flags; Memory stays off. CreationTime in this enum requests it but only supportedProcessDataFlags proves binary support. */
+import { toIdentityRow } from './windows-process-identity-row'
 const PROCESS_DATA_FLAG = { None: 0, Memory: 1, CommandLine: 2, CreationTime: 4 } as const
 
 /** Staged beside the orcad bundle by orcad-windows-process-tree.mjs. */
@@ -96,12 +103,17 @@ let cimScan: () => Promise<WindowsProcessRow[]> = readWindowsProcessRowsWithCim
 /** Present the bare addon through the same shape as the npm package. */
 function adaptAddon(addon: WindowsProcessTreeAddon): WindowsProcessTreeModule {
   return {
+    // The addon's other exports (its job functions) stay reachable through the adapter.
+    ...addon,
     ProcessDataFlag: PROCESS_DATA_FLAG,
     supportedProcessDataFlags: addon.supportedProcessDataFlags,
     getProcessCreationTime: addon.getProcessCreationTime,
     getAllProcesses: (callback, flags) => addon.getProcessList(callback, flags ?? 0)
   }
 }
+
+/** The loaded addon (npm package or relay addon), for its exports beyond the process table. */
+export const windowsProcessTreeAddon = (): Partial<WindowsJobObjectApi> | null => moduleLoader()
 
 /** Load the desktop npm package or staged bare relay addon. Both remain optional across platforms/older deployments; null selects CIM on Windows and remains unavailable elsewhere. */
 function loadWindowsProcessTree(): WindowsProcessTreeModule | null {
@@ -168,20 +180,6 @@ type ProcessRowProjection<Row> = {
   fromNative: (row: NativeProcessInfo) => Row
   /** Only detailed rows run CIM; identity projects that same expensive scan instead of spawning another. */
   cimFallback?: () => Promise<Row[]>
-}
-
-function toIdentityRow(row: {
-  pid: number
-  ppid: number
-  name: string
-  creationTimeMs?: number
-}): WindowsProcessIdentityRow {
-  return {
-    pid: row.pid,
-    ppid: row.ppid,
-    name: row.name,
-    ...(typeof row.creationTimeMs === 'number' ? { creationTimeMs: row.creationTimeMs } : {})
-  }
 }
 
 /** Request creation time via limited query handles when supported; identity omits command lines and never reads process memory. */

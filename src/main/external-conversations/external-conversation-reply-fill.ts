@@ -74,8 +74,13 @@ export function journalAskedByOwner(
   }
 }
 
-/** Fills an ended turn's outbox rows (design item 125 §3), the first fill winning. */
-export type ConversationReplyFill = (turn: EndedTurnReplies) => Promise<FilledTurn>
+/** The conversations (external ids) a fill covered, with whether a usage-limit pause held rows
+ *  back; false covers nothing. */
+export type FilledConversations = ReadonlySet<string> & { paused: boolean }
+
+/** Fills an ended turn's outbox rows (design item 125 §3), the first fill winning. Returns the
+ *  external ids of the conversations those rows cover; false covers nothing. */
+export type ConversationReplyFill = (turn: EndedTurnReplies) => Promise<false | FilledConversations>
 
 /** Cuts a usage-limit turn's own rows when its continue is pending; false fills them as failed. */
 export type UsageLimitPause = (
@@ -100,7 +105,7 @@ export function conversationReplyFill(
   return async (turn) => {
     const store = journal()
     if (!store || turn.stamps.length === 0) {
-      return { covered: new Set(), paused: false }
+      return coveredNone()
     }
     const order = new Map<string, number>()
     const ownerAsked = new Set<string>()
@@ -145,10 +150,10 @@ export function conversationReplyFill(
         ? await pause?.(turn, own)
         : false
     if (paused) {
-      return { covered, paused: true, ...paused }
+      return withPaused(covered, true)
     }
     if (await retry?.hold(turn, own)) {
-      return { covered, paused: false }
+      return withPaused(covered, false)
     }
     // No retry asks again: words before the last tool answer, except where the chat posted its own,
     // and never for a row already retried: an empty retry closes with the no-answer line.
@@ -206,6 +211,10 @@ export function conversationReplyFill(
     if (await store.fillOutcomes(fills)) {
       filled()
     }
-    return { covered, paused: false }
+    return withPaused(covered, false)
   }
 }
+
+const coveredNone = (): FilledConversations => Object.assign(new Set<string>(), { paused: false })
+const withPaused = (covered: ReadonlySet<string>, paused: boolean): FilledConversations =>
+  Object.assign(new Set(covered), { paused })

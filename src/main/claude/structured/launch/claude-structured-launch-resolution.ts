@@ -67,9 +67,10 @@ export type ClaudeStructuredSdkOptions = Pick<
   | 'resumeSessionAt'
   | 'forkSession'
 > &
-  ClaudePermissionOptions & { promptSuggestions?: boolean } & Awaited<
-    ReturnType<typeof claudeBotSessionOptions>
-  >
+  ClaudePermissionOptions & { promptSuggestions?: boolean } & {
+    /** Fork addition: the CLI keeps `--mcp-config` in argv instead of an SDK settings file. */
+    mcpServersDelivery?: 'argv' | 'config'
+  } & Awaited<ReturnType<typeof claudeBotSessionOptions>>
 
 /** Replay acknowledgements require an explicit flag; the SDK supplies the other transport flags. */
 export const CLAUDE_STRUCTURED_BASE_OPTIONS: ClaudeStructuredSdkOptions = {

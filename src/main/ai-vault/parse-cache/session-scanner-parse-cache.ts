@@ -88,6 +88,8 @@ function resumableStateFactoryFor(
     case 'zcode':
     case 'rovo':
       return null
+    default:
+      return null
   }
 }
 

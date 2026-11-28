@@ -152,16 +152,6 @@ export abstract class BrowserManagerNavigation extends BrowserManagerVisibility 
     )
   }
 
-  protected hasTabIdentityOverrideWork(guest: Electron.WebContents, url: string): boolean {
-    return (
-      this.resolveTabIdentityOverride(
-        guest,
-        this.resolveGuestTabIdentity(guest, url),
-        guest.getUserAgent()
-      ) !== null
-    )
-  }
-
   private resolveGuestTabIdentity(guest: Electron.WebContents, url: string): BrowserTabIdentity {
     return resolveBrowserTabIdentity({
       url,

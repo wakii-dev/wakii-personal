@@ -65,7 +65,7 @@ export function botHomeParentFor(child: Worktree, bot: Bot): Worktree | null {
   }
   const identity = getWorktreeHostIdentity(getFolderWorkspaceWorktree(home))
   return (
-    getDropFolderParentsInState(state, child).find(
+    getDropFolderParentsInState(state, state.runtimeStatusByEnvironmentId, child).find(
       (folder) => getWorktreeHostIdentity(folder) === identity
     ) ?? null
   )
@@ -94,7 +94,10 @@ export async function moveUnderParent(
 /** Where the workspace sits now, so a hand-over the bot refused can put it back. */
 export function placementOf(child: Worktree): Worktree | null {
   const state = useAppStore.getState()
-  const parent = selectSidebarLineageParentIdentities(state)?.get(getWorktreeHostIdentity(child))
+  const parent = selectSidebarLineageParentIdentities(
+    state,
+    state.runtimeStatusByEnvironmentId
+  )?.get(getWorktreeHostIdentity(child))
   if (parent === undefined) {
     return null
   }

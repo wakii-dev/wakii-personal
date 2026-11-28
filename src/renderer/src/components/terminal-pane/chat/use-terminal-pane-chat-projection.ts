@@ -151,7 +151,7 @@ export function useTerminalPaneChatProjection({
         activePaneCanResumeInChat:
           !activePaneIsChatLeaf &&
           activeLeafId !== null &&
-          canPaneOfferResumeInNewChat(state, statuses, {
+          canPaneOfferResumeInNewChat(state, {
             worktreeId,
             paneKey: makePaneKey(tabId, activeLeafId)
           })

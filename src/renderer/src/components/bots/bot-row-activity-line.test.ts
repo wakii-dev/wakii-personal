@@ -3,6 +3,7 @@ import { buildWorktreeAgentRows } from '@/components/sidebar/workspace-card/acti
 import { structuredAgentSessionStatusPaneKey } from '../../../../shared/agent-session/view/structured-agent-session-tab'
 import type { AgentStatusEntry } from '../../../../shared/agent-status/contracts/agent-status-types'
 import type { ExternalConversationLink } from '../../../../shared/connectors/external-conversation-link'
+import { englishTranslate } from '../../../../shared/i18n/english-translate'
 import { selectBotRowLine, type BotRowLineInput } from './bot-row-activity-line'
 
 const NOW = 1_000_000_000_000
@@ -42,20 +43,23 @@ function link(
 }
 
 function line(entries: AgentStatusEntry[], input: Partial<BotRowLineInput> = {}) {
-  return selectBotRowLine({
-    paused: false,
-    // Bot sessions without a tab still get rows, as they do in the sidebar.
-    rows: buildWorktreeAgentRows({ tabs: [], entries, now: NOW }),
-    chatSessionId: 'chat',
-    links: [
-      link('slack-thread', 'slack', { place: '#releases' }),
-      link('github-thread', 'github'),
-      link('linear-thread', 'linear', { title: 'ENG-42 · Fix login' })
-    ],
-    waits: [],
-    now: NOW,
-    ...input
-  })
+  return selectBotRowLine(
+    {
+      paused: false,
+      // Bot sessions without a tab still get rows, as they do in the sidebar.
+      rows: buildWorktreeAgentRows({ tabs: [], entries, now: NOW }),
+      chatSessionId: 'chat',
+      links: [
+        link('slack-thread', 'slack', { place: '#releases' }),
+        link('github-thread', 'github'),
+        link('linear-thread', 'linear', { title: 'ENG-42 · Fix login' })
+      ],
+      waits: [],
+      now: NOW,
+      ...input
+    },
+    englishTranslate
+  )
 }
 
 describe('selectBotRowLine', () => {

@@ -57,6 +57,8 @@ type UseFileExplorerTreePaneStateParams = {
 type UseFileExplorerTreePaneStateResult = {
   scrollRef: RefObject<HTMLDivElement | null>
   runtimeDownloadContext: RuntimeFileOperationArgs | null
+  /** Whether this SSH connection's SFTP can download a folder (system SSH cannot). */
+  supportsFolderDownload: boolean
   canOpenWorkspaceFileBrowserForPath: ReturnType<typeof useWorkspaceFileBrowserActionPredicate>
   statusByRelativePath: ReturnType<typeof buildStatusMap>
   folderStatusByRelativePath: ReturnType<typeof buildFolderStatusMap>
@@ -143,6 +145,14 @@ export function useFileExplorerTreePaneState({
         : null,
     [activeRepo?.connectionId, ownerRuntimeEnvironmentId, activeWorktreeId, worktreePath]
   )
+  const supportsFolderDownload = useAppStore((s) => {
+    const connectionId = activeRepo?.connectionId
+    if (!connectionId) {
+      return false
+    }
+    return s.sshConnectionStates.get(connectionId)?.supportsFolderDownload === true
+  })
+
   const isWindows = useMemo(() => navigator.userAgent.includes('Windows'), [])
 
   const statusByRelativePath = useMemo(() => buildStatusMap(entries), [entries])
@@ -288,6 +298,7 @@ export function useFileExplorerTreePaneState({
   return {
     scrollRef,
     runtimeDownloadContext,
+    supportsFolderDownload,
     canOpenWorkspaceFileBrowserForPath,
     statusByRelativePath,
     folderStatusByRelativePath,

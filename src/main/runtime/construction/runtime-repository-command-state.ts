@@ -12,6 +12,8 @@ import { RuntimeGitHubProjectCommands } from '../integrations/github/runtime-git
 import { RuntimeRepositoryHooksCommands } from '../repositories/runtime-repository-hooks-commands'
 import { RuntimeRepositoryIssueCommand } from '../repositories/runtime-repository-issue-command'
 import { ClientHostedBrowserRowPublisher } from '../browser/client-pages/client-hosted-browser-row-publication'
+import { projectClientHostedBrowserRows } from '../browser/client-pages/client-hosted-browser-row-projection'
+import type { ClientHostedBrowserRow } from '../../../shared/browser/client-hosting/client-hosted-browser-rows'
 import { getRuntimeBrowserPageRegistry } from '../browser/client-pages/runtime-browser-page-registry'
 import { getBrowserHostLeaseRegistry } from '../browser-host/leases/browser-host-lease-registry-instance'
 import { isWslMoveWorktreeBlocked } from '../../persistence/moving-wsl-projects/orchestration/wsl-move-background-backoff'
@@ -188,4 +190,16 @@ export abstract class OrcaRuntimeWithRepositoryCommands extends OrcaRuntimeWithF
   })
 
   protected readonly persistedClientHostedBrowserWorktreeIds = new Set<string>()
+
+  /** The client-hosted row this server's own window shows for a page, for client tab projections. */
+  describeClientHostedBrowserPage(browserPageId: string): ClientHostedBrowserRow | undefined {
+    const page = getRuntimeBrowserPageRegistry(this).getPage(browserPageId)
+    if (!page) {
+      return undefined
+    }
+    return projectClientHostedBrowserRows([page], {
+      hasLivePlacement: (id) => getBrowserHostLeaseRegistry(this).getPlacement(id) !== undefined,
+      resolveDeviceName: (pairedDeviceId) => this.getPairedDeviceNameFn(pairedDeviceId)
+    })[0]
+  }
 }

@@ -7,6 +7,7 @@ import { botGroupRoomOfSession, markBotGroupRoomUnread } from './bot-group-runti
 import type { BotGroupRoomOfSession } from '../runtime/agent-session/lifecycle/structured-agent-session-mobile-attention'
 import { noteBotGroupMemberReply } from './bot-group-latest'
 import { type BotRecentChatsSection, readBotRecentChats } from './bot-recent-chats'
+import type { AgentJournalMessageItem } from '../../shared/agent-session/journal/agent-session-journal-types'
 import {
   type BotActiveWorkSection,
   botIdleItemsNote,
@@ -54,7 +55,11 @@ export type BotSessionHooks = {
   requestFailed: (failure: StructuredAgentSessionRequestFailure) => void
   groupRoomOf: (sessionId: string) => BotGroupRoomOfSession | null
   /** What a bot's other chats did lately, for a turn of one of its chats. */
-  recentChats: (botId: string, sessionId: string) => Promise<BotRecentChatsSection | null>
+  recentChats: (
+    botId: string,
+    sessionId: string,
+    message: AgentJournalMessageItem
+  ) => Promise<BotRecentChatsSection | null>
   /** The every-fifth-turn note on questions the owner left unanswered, and the notes on an owner
    *  chat's own Needs you items and on In progress items nothing runs for (each once per chat until
    *  it changes), for a turn starting now. */
@@ -111,14 +116,14 @@ export function botSessionHooks(runtime: OrcaRuntimeService): BotSessionHooks {
     // A stalled read never holds a message back: past the bound, this turn goes without it.
     // With the bot's live work, which rides the same resend-on-change key; a slow live-work read
     // keeps what the chat last got.
-    recentChats: async (botId, sessionId) =>
+    recentChats: async (botId, sessionId, message) =>
       joinedTurnSections(
         sections,
         sessionId,
         await Promise.all([
           // A slow read drops the recent chats (null).
           withTimeout(
-            readBotRecentChats(runtime, botId, sessionId),
+            readBotRecentChats(runtime, botId, sessionId, message),
             BOT_WORK_NOTE_TIMEOUT_MS,
             null
           ),

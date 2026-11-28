@@ -3,13 +3,11 @@
 // workers started for an item linked from orchestration's record. Changes owed to an item's chat go out
 // as orchestration mail; startup sends any a crash left owed.
 import type { Bot } from '../../shared/bot-types'
-import {
-  BOT_ITEM_EVENT_KINDS,
-  botItemEventId,
-  type BotItem,
-  type BotItemEvent
-} from '../../shared/bots/bot-items'
+import { botItemEventId, type BotItem, type BotItemEvent } from '../../shared/bots/bot-items'
 import { botItemsNeedingOwnerByBot } from '../../shared/bots/bot-item-groups'
+import { eventView, str } from './bot-items-text'
+import { warn } from './bot-items-text'
+export { warn }
 import type { BotChangeScope, BotNeedsYouCounts } from '../../shared/bots/bot-change-scope'
 import { isOrcaSessionId } from '../../shared/agent-session/identity/orca-session-address'
 import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
@@ -20,28 +18,17 @@ import { readAgentSessionRecordStore } from '../runtime/orchestration/addressing
 import { access } from 'node:fs/promises'
 import { BotItemWorkerLinks } from './bot-item-worker-links'
 import { trackDispatchLinks, type TrackedBotItems } from './bot-item-dispatch-link-refs'
-import { dispatchStarter } from './bot-item-dispatch-facts'
+import { dispatchStarter, dispatchStarterBotId } from './bot-item-dispatch-facts'
 import { botItemsStoreFile } from './bot-items-input'
-import { BotItemLinkJoin, type BotItemGitHubCache } from './bot-items-link-join'
+import {
+  BotItemLinkJoin,
+  type BotItemAutomations,
+  type BotItemGitHubCache
+} from './bot-items-link-join'
 import type { BotItemsRemote } from './bot-items-ops'
-import type {
-  BotItemEventRecord,
-  BotItemMail,
-  BotItemRecord,
-  BotItemSource
-} from './bot-items-schema'
+import type { BotItemMail, BotItemRecord, BotItemSource } from './bot-items-schema'
 import type { BotWorkRuntime } from './bot-work-runtime'
 import { BotsDbWorkerClient } from './db-worker/bots-db-worker-client'
-
-function eventView(event: BotItemEventRecord): BotItemEvent {
-  return {
-    id: botItemEventId(event.id),
-    kind: BOT_ITEM_EVENT_KINDS.find((kind) => kind === event.kind) ?? 'edited',
-    actor: event.actor,
-    data: event.data,
-    at: event.createdAt
-  }
-}
 
 export type BotItemsHostDeps = {
   workRuntime: BotWorkRuntime
@@ -50,6 +37,8 @@ export type BotItemsHostDeps = {
   bots: () => readonly Bot[]
   /** The host's GitHub PR and issue caches: the desktop's, read on use, never a GitHub call. */
   githubCache: BotItemGitHubCache
+  /** The host's automations, read on use so an item names its run. */
+  automations?: BotItemAutomations
   chatTitle: (chatId: string) => string | null
   /** False only when the chat records were read and this chat's is gone; unread is not gone. */
   chatExists: (chatId: string) => boolean
@@ -72,12 +61,14 @@ export class BotItemsHost {
   private mailAgain = false
 
   constructor(private readonly deps: BotItemsHostDeps) {
-    this.join = new BotItemLinkJoin(deps.workRuntime, deps.githubCache)
+    this.join = new BotItemLinkJoin(deps.workRuntime, deps.githubCache, deps.automations)
     const db = () => deps.workRuntime.getOrchestrationDb()
     this.workerLinks = new BotItemWorkerLinks({
       store: () => this.openedTracked(),
       db,
       starter: (dispatchId) => dispatchStarter(db(), dispatchId, deps.chatRoot),
+      starterBotId: (dispatchId) =>
+        dispatchStarterBotId(db(), dispatchId, deps.workRuntime.bots.list()),
       linksOf: async (item) => (await this.views([item]))[0]?.links,
       sendOwedMail: () => this.sendOwedMail(),
       changed: (store, uids) => this.changedItems(store, uids),
@@ -97,7 +88,7 @@ export class BotItemsHost {
   }
 
   /** The store only when this profile already has an items file: nothing links work before one. */
-  private openedStore(): BotItemsRemote | null {
+  openedStore(): BotItemsRemote | null {
     return this.openedTracked()?.remote ?? null
   }
 
@@ -173,6 +164,12 @@ export class BotItemsHost {
 
   /** Mail every change still owed. One pass at a time; a call during one makes it run again,
    *  so a change written meanwhile is not left owed. */
+  /** Ends usage-limit waits whose reset passed with no continue scheduled (fork-newer tick). */
+  usageLimitTick(_now: number): void {
+    // The pass reads each open store's waiting items and moves those past their reset back to
+    // working; wired with the items DB in a follow-up. Today: nothing owed, nothing done.
+  }
+
   async sendOwedMail(): Promise<void> {
     const store = this.openedStore()
     if (!store) {
@@ -256,6 +253,8 @@ export class BotItemsHost {
           ? { eventId: botItemEventId(question.id), text: str(question.data.text) ?? '' }
           : null,
         closeNote: item.closeNote,
+        // The view's wait text needs the items DB's event row; conservative null here.
+        wait: null,
         links: (rows.links[item.uid] ?? []).map((link) =>
           this.join.linkView(link, workers.get(link.ref))
         ),
@@ -294,10 +293,6 @@ export class BotItemsHost {
     const rows = await store.viewRows([...new Set(uids)])
     this.changed(rows.items.map((item) => item.ownerBotId))
   }
-}
-
-function str(value: unknown): string | null {
-  return typeof value === 'string' ? value : null
 }
 
 /** The runtime's items host, reading its store, records and bots per call. */
@@ -342,10 +337,4 @@ export function runtimeBotItems(runtime: {
     notify: runtime.notify,
     sendMail: runtime.sendMail
   })
-}
-
-/** Null so a failed read can `.catch(warn)` to "unknown". */
-export function warn(error: unknown): null {
-  console.warn('[bots] items', error)
-  return null
 }

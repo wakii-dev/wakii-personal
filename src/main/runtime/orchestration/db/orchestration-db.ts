@@ -1,6 +1,7 @@
 import { CrewChanges } from '../crew/crew-changes'
 import Database from '../../../sqlite/sync-database'
 import { attachOrchestrationDbMethods } from './attach-orchestration-db-methods'
+import type { DecisionGateRow } from './orchestration-records'
 import type { MailHandBack } from './messages/helper-mailbox-hand-back'
 import { hardenOrchestrationDatabaseFiles } from './database-file-permissions'
 import { backfillFederatedStubHomeRuns } from './federation/federated-stub-home-run-backfill'
@@ -55,6 +56,10 @@ class OrchestrationDbCore {
   sessionWorkersListener: ((sessionId: string) => void) | undefined
   /** Told when a paired server's answer for these Dispatches' workers changed; no row was written. */
   federatedWorkersListener: ((dispatchIds: readonly string[]) => void) | undefined
+  /** Told when a decision gate opens or closes, for notifications; see decision-gate-store. */
+  gateTransitionListener:
+    | ((event: { kind: 'open' | 'closed'; gate: DecisionGateRow }) => void)
+    | undefined
   private closed = false
   private readonly closeListeners = new Set<() => void>()
   private changedDispatchIds: Set<string> | null = null

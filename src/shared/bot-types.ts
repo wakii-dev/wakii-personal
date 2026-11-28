@@ -1,4 +1,26 @@
 import * as z from 'zod'
+import { BotNameSchema } from './bot-name-schemas'
+
+export {
+  BOT_NAME_MAX_LENGTH,
+  BotNameSchema,
+  NewBotNameSchema,
+  UNNAMED_BOT_NAME,
+  newBotName
+} from './bot-name-schemas'
+
+import {
+  BOT_MAX_CONNECTOR_WORKSPACES,
+  BOT_MAX_SKILL_PROJECTS,
+  BotGitHubSchema,
+  BotLinkOwner,
+  BotGitLabLinkSchema,
+  BotJiraLinkSchema,
+  BotLinearLinkSchema,
+  BotSlackLinkSchema
+} from './bot-connector-schemas'
+import type { BotLinearSchema, BotSlackAppSchema } from './bot-connector-schemas'
+
 import { BotImportedFromSchema } from './bots/bot-import'
 import { BotSharedFromSchema } from './bots/bot-shared-from'
 import { AGENT_CHAT_PERMISSION_MODES } from './agent-launch/permissions/agent-chat-permission-mode'
@@ -87,36 +109,8 @@ export function tidyUpSupported(agent: string): boolean {
   return isBotAgent(agent)
 }
 
-export const BOT_NAME_MAX_LENGTH = 64
 export const BOT_HANDED_PAIRED_WORKSPACES_MAX = 50
 export const BOT_MAX_MEMBERS = 200
-
-const BotNameText = z
-  .string()
-  .trim()
-  .max(BOT_NAME_MAX_LENGTH)
-  // The name is written into the bot's files; a line break would forge their structure.
-  .refine((name) => !/\p{Cc}/u.test(name), 'Bot names cannot contain control characters')
-
-export const BotNameSchema = BotNameText.refine((name) => name.length > 0, 'Missing bot name')
-
-/** A new bot's name; empty names it `UNNAMED_BOT_NAME`, numbered past the host's bots that hold it. */
-export const NewBotNameSchema = BotNameText
-
-export const UNNAMED_BOT_NAME = 'New bot'
-
-/** `requested`, or with none "New bot", else the first free "New bot 2", "New bot 3"… among `bots`. */
-export function newBotName(requested: string, bots: readonly { name: string }[]): string {
-  if (requested.trim()) {
-    return requested.trim()
-  }
-  const used = new Set(bots.map((bot) => bot.name.toLowerCase()))
-  let name = UNNAMED_BOT_NAME
-  for (let n = 2; used.has(name.toLowerCase()); n += 1) {
-    name = `${UNNAMED_BOT_NAME} ${n}`
-  }
-  return name
-}
 
 /** A person the owner lets ask the bot, by their user id on one connector's service. */
 export const BotMemberSchema = z.object({
@@ -137,44 +131,18 @@ export const BotNotificationsSchema = z.object({
   taskComplete: z.boolean(),
   couldNotFinish: z.boolean()
 })
-
-/** The bot's own Slack app, once created; its install state is read from the cloud. */
-export const BotSlackAppSchema = z.object({ appId: z.string().min(1), teamId: z.string().min(1) })
-
-/** The Linear workspace the bot takes requests in, through Orca's one shared Linear app. */
-export const BotLinearSchema = z.object({
-  workspaceId: z.string().min(1),
-  workspaceName: z.string(),
-  /** linear.app/<urlKey>, which tells apart workspaces that share a name. */
-  urlKey: z.string().optional()
-})
-
-/** The bot answers on GitHub, in every installation of Orca's one shared GitHub app the owner's link can see but the removed ones. */
-export const BotGitHubSchema = z.object({
-  removedInstallationIds: z.array(z.string().min(1)).max(100).optional()
-})
-
-/** The account a link was made under; absent on links made before owners were recorded. */
-const BotLinkOwner = { ownerUserId: z.string().min(1).optional() }
-
-/** Workspaces one connector can hold for a bot. */
-export const BOT_MAX_CONNECTOR_WORKSPACES = 8
-export const BOT_MAX_SKILL_PROJECTS = 20
-const BotSlackLinkSchema = BotSlackAppSchema.extend(BotLinkOwner)
-const BotLinearLinkSchema = BotLinearSchema.extend(BotLinkOwner)
-
-export const BotItemsStaleSchema = z.union([
-  z.literal(3),
-  z.literal(5),
-  z.literal(7),
-  z.literal(14),
-  z.literal('never')
-])
-export type BotItemsStale = z.infer<typeof BotItemsStaleSchema>
-/** Its choices in order, as Settings offers them. */
-export const BOT_ITEMS_STALE_CHOICES: readonly BotItemsStale[] = BotItemsStaleSchema.options.map(
-  (option) => option.value
-)
+export {
+  BOT_MAX_CONNECTOR_WORKSPACES,
+  BOT_MAX_SKILL_PROJECTS,
+  BotGitLabSchema,
+  BotGitHubSchema,
+  BotJiraLinkSchema,
+  BotJiraSchema,
+  BotLinearSchema,
+  BotSlackAppSchema
+} from './bot-connector-schemas'
+import { BotItemsStaleSchema } from './bot-items-stale'
+export { BotItemsStaleSchema, type BotItemsStale, BOT_ITEMS_STALE_CHOICES } from './bot-items-stale'
 
 export const BotSchema = z.object({
   id: z.string().min(1),
@@ -215,6 +183,10 @@ export const BotSchema = z.object({
   linear: BotLinearLinkSchema.nullable().default(null),
   linearWorkspaces: z.array(BotLinearLinkSchema).max(BOT_MAX_CONNECTOR_WORKSPACES).optional(),
   github: BotGitHubSchema.extend(BotLinkOwner).nullable().default(null),
+  /** Absent on bots saved before Jira, and dropped by older hosts. */
+  jira: BotJiraLinkSchema.nullable().optional().catch(undefined),
+  /** The GitLab server the bot works on, as its owner's PAT on its host holds. Older hosts drop it. */
+  gitlab: BotGitLabLinkSchema.nullable().optional().catch(undefined),
   /** Whether a new Slack thread the owner starts posts the owner's Orca messages back to it; absent is on.
    *  Threads others start, and the owner's teammates' DMs, start off whatever this says. */
   slackMirror: z.boolean().optional().catch(undefined),
@@ -288,6 +260,8 @@ export type BotGitHub = z.infer<typeof BotGitHubSchema>
 export type Bot = z.infer<typeof BotSchema>
 export type BotSlackLink = z.infer<typeof BotSlackLinkSchema>
 export type BotLinearLink = z.infer<typeof BotLinearLinkSchema>
+export type BotGitLabLink = z.infer<typeof BotGitLabLinkSchema>
+export type BotJiraLink = z.infer<typeof BotJiraLinkSchema>
 
 /** Every Slack workspace the bot is in, first one first. */
 export function botSlackApps(bot: Pick<Bot, 'slack' | 'slackApps'>): BotSlackLink[] {
@@ -301,11 +275,20 @@ export function botLinearWorkspaces(
   return bot.linearWorkspaces ?? (bot.linear ? [bot.linear] : [])
 }
 
-/** Whether the cloud can bring the bot work: a Slack app, a Linear workspace or a GitHub link. */
+/** Whether the cloud can bring the bot work: a Slack app, a Linear workspace, a GitHub, Jira or GitLab link. */
 export function botHasConnector(
-  bot: Pick<Bot, 'slack' | 'slackApps' | 'linear' | 'linearWorkspaces' | 'github'>
+  bot: Pick<
+    Bot,
+    'slack' | 'slackApps' | 'linear' | 'linearWorkspaces' | 'github' | 'jira' | 'gitlab'
+  >
 ): boolean {
-  return botSlackApps(bot).length > 0 || botLinearWorkspaces(bot).length > 0 || bot.github !== null
+  return (
+    botSlackApps(bot).length > 0 ||
+    botLinearWorkspaces(bot).length > 0 ||
+    bot.github !== null ||
+    bot.jira != null ||
+    bot.gitlab != null
+  )
 }
 
 /**

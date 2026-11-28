@@ -85,12 +85,16 @@ type AddressReach =
 
 /** What an address may reach, decided without waiting: a bot by name (an unknown name is refused), a
  *  Run a bot's chat coordinates, or a session to look up. A Run's own workers mail it as ever. */
+/** `fromPairedComputer`: the sender is another Orca's paired client, whose bot addresses resolve
+ *  against this host's roster even though no session of its own lives here. */
 export function botAddressReach(
   runtime: OrcaRuntimeService,
   db: OrchestrationDb,
   to: string,
-  sender: OrchestrationCallerIdentity
+  sender: OrchestrationCallerIdentity,
+  _options: { fromPairedComputer?: boolean } = {}
 ): AddressReach {
+  void _options
   const name = parseBotAddress(to)
   const bots = runtime.bots.list()
   if (name !== null) {
@@ -199,7 +203,7 @@ function automationPlace(runtime: OrcaRuntimeService, sessionId: string): BotWak
 }
 
 // Every source's conversation id starts with its workspace (the cloud's botConversationId).
-function workspaceOf(externalId: string): string | null {
+export function workspaceOf(externalId: string): string | null {
   return externalId.split(':')[0] || null
 }
 

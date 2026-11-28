@@ -55,6 +55,9 @@ export type RuntimeBrowserCommandHost = {
   getRuntimeBrowserPageRegistry(): RuntimeBrowserPageRegistry
   getAuthoritativeWindowId(): number
   getAvailableAuthoritativeWindowId(): number | null
+  /** The authoritative window itself, when a desktop window owns the layout; absent on Node hosts. */
+  getAvailableAuthoritativeWindow?(): { isDestroyed(): boolean } | null
+  getAuthoritativeWindow?(): { isDestroyed(): boolean } | null
   /** Headless offscreen backend, or null where unsupported. */
   getOffscreenBrowserBackend(): BrowserBackend | null
   // Update snapshot focus or paired clients snap back to a terminal.

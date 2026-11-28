@@ -7,6 +7,7 @@ import {
   type NewTabAgentMenuRow
 } from '../agent-launch/picker/agent-launch-picker-rows'
 import { BOT_AGENTS, type Bot, type BotAgent } from '../bot-types'
+import { botAgentHostRefusal } from './bot-agent-runtime'
 
 /** What these choices read of a host's agent menu; `detectedIds` is null when the check failed. */
 export type BotAgentMenuModel =
@@ -15,6 +16,8 @@ export type BotAgentMenuModel =
       state: 'settled'
       rows: readonly NewTabAgentMenuRow[]
       detection: { detectedIds: readonly string[] | null }
+      /** Agents the host publishes Orca's managed runtime for; absent until its agent list is read. */
+      managedRuntimeAgents?: readonly string[] | undefined
     }
 
 export type BotNewChatAgent = {
@@ -78,12 +81,13 @@ export function botAgentChoices(
   return BOT_AGENTS.filter(
     (agent) =>
       agent === current ||
-      model.rows.some(
-        (row) =>
-          row.agent === agent &&
-          agentMenuRowSupportsChat(row) &&
-          (!installedOnly || agentMenuRowReady(row))
-      )
+      (!botAgentHostRefusal(agent, model.managedRuntimeAgents?.includes(agent) === true) &&
+        model.rows.some(
+          (row) =>
+            row.agent === agent &&
+            agentMenuRowSupportsChat(row) &&
+            (!installedOnly || agentMenuRowReady(row))
+        ))
   )
 }
 
@@ -95,6 +99,9 @@ export function readyBotDefaultAgent(
 ): BotAgent | undefined {
   return botAgentChoices(model, undefined, true).find((agent) => agent === defaultAgent)
 }
+
+/** The host's default agent when a bot can start it there as it is now, not by installing it first:
+ *  the menu leads with chats the host runs now, so an install-first default doesn't beat a ready one. */
 
 /** A new bot's agent from `choices`: the host's default agent when a bot can run it, else the first. */
 export function newBotAgent(

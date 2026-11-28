@@ -84,26 +84,12 @@ export function botChatInputsKey(inputs: BotChatInputs): string {
   ])
 }
 
-/** What of a record its chat row shows; a commit that leaves this as it was (a lease renewal, say)
- *  changes no chat. */
-export function botChatRecordShown(record: AgentSessionConversationView): string {
-  return JSON.stringify([
-    record.location.workspaceId,
-    record.conversationName ?? null,
-    record.conversationNameSource ?? null,
-    record.conversationCommand ?? null,
-    record.lastTurn ?? null,
-    record.provider,
-    record.providerHandleChain.length > 0,
-    // An unturned chat lists by when its record last changed.
-    record.lastTurn ? null : record.updatedAt
-  ])
-}
-
 /** A chat as its records say it, before live status, tabs and read state. */
 export type BotChatBaseChat = {
   chatId: string
   home: boolean
+  /** The structured session id backing this chat while its provider runs live. */
+  liveSessionId?: string
   /** Its own name, else its origin's, else the provider's default; a tab's title wins over it. */
   title: string
   origin: BotChatOrigin

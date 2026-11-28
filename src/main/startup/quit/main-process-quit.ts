@@ -1,5 +1,4 @@
 import { closeEnvironmentStore } from '../../../shared/remote-runtime/host-store/runtime-environment-store-worker-client'
-import { beginProfileShutdownCheckpoint } from '../../persistence/profile-shutdown-checkpoint'
 import { killWslChannelsInCloseGrace } from '../../wsl/execution/wsl-command-channel'
 import { markHostShuttingDown } from './host-shutdown-state'
 import { app, type Event } from 'electron'
@@ -65,15 +64,15 @@ function installBeforeQuitHandler(): void {
     state.isQuitting = true
     flushUnsavedCloudSessions()
     fenceMainProcessCloudOnQuit()
-    state.runtimeRpc?.setMobileRelayPairingProvider(null)
+    state.core.runtimeRpc?.setMobileRelayPairingProvider(null)
     state.unsubscribeAgentAwakeStatusChanges?.()
     state.unsubscribeAgentAwakeStatusChanges = null
     state.agentAwakeService?.dispose()
     state.agentAwakeService = null
     // Beforeunload may veto; wait for ref locks now but uninstall only after committed quit. isQuitting already blocks new attempts.
-    state.repoMaintenanceShutdown = awaitPackedRefsLockRelease()
+    state.core.repoMaintenanceShutdown = awaitPackedRefsLockRelease()
     // Delay PTY cleanup until scrollback capture; exit events otherwise unmount the renderer callbacks.
-    state.rateLimits?.stop()
+    state.core.rateLimits?.stop()
     // History GC is idempotent and rescheduled next launch; a vetoed quit costs only a deferred sweep.
     cancelHistoryGc()
   })
@@ -90,10 +89,10 @@ function installWillQuitHandler(): void {
       return
     }
     // Include pane grids still inside their write burst in final save.
-    const paneGridFlush = state.runtime?.flushPaneGrids() ?? null
+    const paneGridFlush = state.core.runtime?.flushPaneGrids() ?? null
     // A renderer can veto before-quit; push must survive until quit is committed.
     markHostShuttingDown()
-    state.profileShutdownCheckpoint ??= beginProfileShutdownCheckpoint(state.store, paneGridFlush)
+    const profileCheckpoint = state.core.checkpointProfile(state.store, () => paneGridFlush)
     const removalShutdown = worktreeRemovalLifetime.close()
     const removalQuiescence = removalShutdown.then(
       () => true,
@@ -102,7 +101,7 @@ function installWillQuitHandler(): void {
         return false
       }
     )
-    state.desktopPushService?.stop()
+    state.core.desktopPushService?.stop()
     state.unsubscribeSystemResumeBroadcast?.()
     state.unsubscribeSystemResumeBroadcast = null
     state.unsubscribeWakeSignalClock?.()
@@ -122,38 +121,39 @@ function installWillQuitHandler(): void {
     // Remove the Windows tray icon only after renderer vetoes are past.
     destroySystemTray()
     // Final stats flush closes working sessions synchronously; quit supplies no terminating hook to preserve their duration.
-    state.starNag?.stop()
-    state.automations?.stop()
-    if (state.runtime) {
-      getWorkspaceCleanupRunner(state.runtime)?.stop()
+    state.core.starNag?.stop()
+    state.core.automations?.stop()
+    if (state.core.runtime) {
+      getWorkspaceCleanupRunner(state.core.runtime)?.stop()
     }
     // Why: plugin hosts are forked children; dispose sends shutdown and
     // escalates to SIGKILL so they cannot outlive the app. The promise joins
     // the teardown barrier below — quitting before it resolves would let
     // Electron exit first and orphan the hosts.
-    state.pluginKillListService?.dispose()
-    state.pluginKillListService = null
-    state.pluginMarketplaceService = null
-    state.pluginMarketplaceInstaller = null
-    state.pluginAutoUpdater?.dispose()
-    state.pluginAutoUpdater = null
-    state.pluginUpdateReviewNotices = null
-    const pluginHostShutdown = state.pluginService?.dispose() ?? Promise.resolve()
+    state.core.pluginKillListService?.dispose()
+    state.core.pluginKillListService = null
+    state.core.pluginMarketplaceService = null
+    state.core.pluginMarketplaceInstaller = null
+    state.core.pluginAutoUpdater?.dispose()
+    state.core.pluginAutoUpdater = null
+    state.core.pluginUpdateReviewNotices = null
+    const pluginHostShutdown = state.core.pluginService?.dispose() ?? Promise.resolve()
     const codexBackfillRecoveryShutdown = stopCodexStateDbBackfillRecoveries()
     stopCodexAccountHistoryWork()
     // Stamp resume reasons before stopping sessions; an update restart was not a user quit.
     setStructuredAgentSessionTeardownTrigger(updateQuitInProgress ? 'update' : 'quit')
     const structuredAgentSessionShutdown = stopStructuredAgentSessionRuntime()
-    state.pluginService = null
+    state.core.pluginService = null
     setUnreadDockBadgeCount(0)
     // Wait briefly for ref maintenance instead of killing mid-prune and stranding its lock; an orphan can finish safely.
     const refMaintenanceShutdown = settleWithinMs(
-      Promise.all([state.repoMaintenanceShutdown, state.uninstallRepoMaintenanceIdleGate?.()]).then(
-        () => {}
-      ),
+      Promise.all([
+        state.core.repoMaintenanceShutdown,
+        state.core.uninstallRepoMaintenanceIdleGate?.()
+      ]).then(() => {}),
       REF_MAINTENANCE_QUIT_DEADLINE_MS
     ).then(() => {})
-    state.uninstallRepoMaintenanceIdleGate = null
+    state.core.uninstallRepoMaintenanceIdleGate = null
     // Chat teardown reads background work afterward; clearing status loses subagent/command-only resume offers.
     agentHookServer.stop({ keepStatus: true })
     botToolRelay.close()
@@ -182,15 +182,16 @@ function installWillQuitHandler(): void {
     wslHookRelayManager.disposeAll()
     // A closed WSL-host channel still in its EOF grace must not outlive the app.
     killWslChannelsInCloseGrace()
-    const statsFlush = state.stats?.flushAsync() ?? Promise.resolve()
+    const statsFlush = state.core.stats?.flushAsync() ?? Promise.resolve()
     // The connector was fenced at before-quit; its last turn ends and memory history rows land now.
     const connectorTurnEndsFlush = ConnectorTurnEvents.settled()
-    const botMemoryHistoryFlush = state.runtime?.bots.memory.historySettled() ?? Promise.resolve()
+    const botMemoryHistoryFlush =
+      state.core.runtime?.bots.memory.historySettled() ?? Promise.resolve()
     const browserSessionCookieFlush = flushBrowserSessionCookiesOnQuit()
     // Await per-session close children so browser daemons cannot retain ports/state after quit (#16367); retire headless owners first to avoid duplicate fanout.
     const browserShutdown = (async (): Promise<void> => {
-      await state.runtime?.getOffscreenBrowserBackend()?.destroyAll?.()
-      await state.runtime?.getAgentBrowserBridge()?.destroyAllSessions()
+      await state.core.runtime?.getOffscreenBrowserBackend()?.destroyAll?.()
+      await state.core.runtime?.getAgentBrowserBridge()?.destroyAllSessions()
     })()
     // Local SSH browser routes own loopback listeners and ssh -N -D children that must not outlive the app (P2-4).
     const localSshRouteShutdown =
@@ -200,7 +201,7 @@ function installWillQuitHandler(): void {
     browserManager.setBrowserGuestStateChangedListener(null)
     browserManager.setOffscreenTabOpener(null)
     const emulatorShutdown =
-      state.runtime?.getEmulatorBridge()?.destroyAllSessions() ?? Promise.resolve()
+      state.core.runtime?.getEmulatorBridge()?.destroyAllSessions() ?? Promise.resolve()
     const finalStore = state.store
     const beginSshShutdownAndFinalSave = (removalStopped: boolean) => {
       // Mark SSH leases detached synchronously immediately before final flush; no await may separate mutation from save.
@@ -228,23 +229,24 @@ function installWillQuitHandler(): void {
     const finalSaves = Promise.all([
       paneGridFlush,
       removalQuiescence,
-      state.profileShutdownCheckpoint.catch(() => {})
+      profileCheckpoint.catch(() => {})
     ]).then(([, stopped]) => beginSshShutdownAndFinalSave(stopped))
     const sshShutdown = Promise.resolve(finalSaves).then((saves) => saves.sshShutdown)
     const storeFlush = Promise.resolve(finalSaves).then((saves) => saves.storeFlush)
     const watcherShutdown = Promise.resolve(finalSaves).then((saves) => saves.watcherShutdown)
     const usageCacheFlush = Promise.all([
       state.backend?.stop(),
-      state.usageWorktreeHistory?.flush()
+      state.core.usageWorktreeHistory?.flush()
     ]).then(() => {})
     disposeDesktopBrowserBridge()
     const browserClientHostShutdown = shutdownPairedRuntimeBrowserClientHosts()
-    const skillUploadShutdown = state.runtime?.disposeSkillUploadSessions() ?? Promise.resolve()
+    const skillUploadShutdown =
+      state.core.runtime?.disposeSkillUploadSessions() ?? Promise.resolve()
     // Capture ownership before awaits let other teardown paths clear runtime state.
     const ownedPid = process.pid
-    const ownedRuntimeId = state.runtime?.getRuntimeId()
-    const rpcStopAndClear = state.runtimeRpc
-      ? state.runtimeRpc
+    const ownedRuntimeId = state.core.runtime?.getRuntimeId()
+    const rpcStopAndClear = state.core.runtimeRpc
+      ? state.core.runtimeRpc
           .stop()
           .then(() => awaitRuntimeFileWatcherUnsubscribes())
           .then(() => {
@@ -259,7 +261,7 @@ function installWillQuitHandler(): void {
     const notificationDismissalClose = Promise.allSettled([
       structuredAgentSessionShutdown,
       rpcStopAndClear
-    ]).then(() => state.runtime?.closeNotificationDismissals())
+    ]).then(() => state.core.runtime?.closeNotificationDismissals())
     // Normal quits preserve the detached daemon for warm reattach; dev-parent death leaves its temporary profile ownerless.
     const daemonTeardown = removalQuiescence.then(() =>
       isDevParentShutdownRequested() ? daemon.shutdownDaemon() : daemon.disconnectDaemon()
@@ -269,7 +271,7 @@ function installWillQuitHandler(): void {
     const teardowns = [
       { name: 'worktree-removals', promise: removalShutdown },
       { name: 'install-park', promise: pendingServeSupervisorQuitCommit() },
-      { name: 'state-checkpoint', promise: state.profileShutdownCheckpoint },
+      { name: 'state-checkpoint', promise: profileCheckpoint },
       { name: 'daemon', promise: daemonTeardown },
       { name: 'browser', promise: browserShutdown },
       { name: 'browser-session-cookies', promise: browserSessionCookieFlush },

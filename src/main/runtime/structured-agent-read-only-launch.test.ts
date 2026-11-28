@@ -1,5 +1,5 @@
 import { mkdtempSync } from 'node:fs'
-import { BotLaunchTools } from '../bots/bot-launch-tools'
+import { SessionMcpTools } from '../mcp-servers/session-mcp-tools'
 import type { StructuredAgentLaunchSources } from './agent-session/launch/structured-agent-launch-composition'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -43,10 +43,10 @@ function claudeLaunch(
     prepareVisuals: async () => VISUALS,
     readOnlySession,
     resolveToolServers: () =>
-      BotLaunchTools.for(
+      SessionMcpTools.for(
         { grant: async () => ({ origin: '', token: '' }) },
-        { botId: 'b', folder: '/b', agent: 'claude' },
-        [NOTION]
+        { bot: { botId: 'b', folder: '/b' }, agent: 'claude' },
+        { own: [NOTION] }
       ),
     ...(prepareLaunch ? { prepareLaunch } : {})
   })({ identity: identity(sessionId, 'claude'), permissionMode: 'full-access' })
@@ -65,10 +65,10 @@ function codexLaunch(sessionId: string, codexHome: string) {
     prepareVisuals: async () => VISUALS,
     readOnlySession,
     resolveToolServers: () =>
-      BotLaunchTools.for(
+      SessionMcpTools.for(
         { grant: async () => ({ origin: '', token: '' }) },
-        { botId: 'b', folder: '/b', agent: 'claude' },
-        [NOTION]
+        { bot: { botId: 'b', folder: '/b' }, agent: 'codex' },
+        { own: [NOTION] }
       )
   })({ identity: identity(sessionId, 'codex'), spawnToken: 'token', permissionMode: 'full-access' })
 }

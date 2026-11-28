@@ -33,7 +33,7 @@ async function answer(source: StructuredSessionOpenSource, result: StructuredSes
       return result
     }
   )
-  await openDesktopStructuredSession(source, undefined, undefined, undefined, shown)
+  await openDesktopStructuredSession(source, { feedback: shown })
   return shown
 }
 

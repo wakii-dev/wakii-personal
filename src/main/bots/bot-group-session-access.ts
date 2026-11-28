@@ -3,6 +3,14 @@ import type { RpcCallerIdentity } from '../runtime/rpc/callers/rpc-caller-identi
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { runtimeBotGroups } from './bot-group-runtime'
 
+/** A group room is the group's shared surface: an offer card posted there would read as one bot's
+ *  ask for every member. Offers go from the owner's own chat. */
+export function refuseBotGroupRoomCard(sessionId: string | undefined): void {
+  if (sessionId && isBotGroupMemberSession(sessionId)) {
+    throw new Error('Start this from your own chat in Orca, not a group room.')
+  }
+}
+
 export function assertBotGroupSessionAccess(
   runtime: OrcaRuntimeService,
   sessionId: string,

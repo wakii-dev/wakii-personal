@@ -84,5 +84,5 @@ function journalTurnOpening({
   ) {
     return 'delivery'
   }
-  return body?.kind === 'message' && stamps ? 'local' : 'unknown'
+  return body?.kind === 'message' ? 'local' : 'unknown'
 }

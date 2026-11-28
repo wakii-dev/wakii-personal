@@ -61,5 +61,11 @@ export const WSL_DRIVE_UNC_STATE_DISPOSITIONS = {
   chatUiLaunchTipAudience: 'keep',
   // A bot's home is an Orca-owned folder, never a converted project.
   bots: 'keep',
-  botsPermissionDefaultMigrated: 'keep'
+  // Bots on agents an older build cannot read, kept apart for rollback saves.
+  botsNewerAgents: 'keep',
+  // Ids of the bot lists above, in the order saved; names no project folder.
+  botOrder: 'keep',
+  botsPermissionDefaultMigrated: 'keep',
+  // Paired servers' port forwards, keyed by environment, not a local project.
+  pairedPortForwards: 'keep'
 } as const satisfies Record<keyof PersistedState, Disposition>

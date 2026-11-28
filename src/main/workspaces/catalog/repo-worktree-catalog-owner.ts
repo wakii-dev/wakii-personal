@@ -137,6 +137,7 @@ function startFlight(
       .scan()
       .catch((error: unknown): WorktreeCatalogOutcome => ({ kind: 'failed', error }))
       .then((outcome) => {
+        const completedAt = Math.max(startedAt, Date.now())
         const observation: WorktreeCatalogObservation = {
           outcome:
             outcome.kind === 'rows'
@@ -147,12 +148,14 @@ function startFlight(
                 }
               : outcome,
           startedAt,
+          completedAt,
           generation,
           revision,
           adminFingerprint,
           startedBy: requirement.kind,
           witness,
-          confirmedAt: startedAt
+          // A pre-scan fingerprint can only vouch from scan start; the first verifier read after it probes once.
+          confirmedAt: adminFingerprint ? startedAt : completedAt
         }
         entryByObservation.set(observation, entry)
         if (entry.flight === flight) {

@@ -21,12 +21,13 @@ import type { BotShareClient } from '../bots/sharing/bot-share-client'
 import type { BotShareDownloadPolicy } from '../bots/sharing/bot-share-receive'
 import { BotShareService } from '../bots/sharing/bot-share-service'
 import { readBotShareable } from '../bots/sharing/bot-share-sources'
-import { botHomeWorktreeOnBranch, runtimeBotWork, workerGitHubRepo } from '../bots/bot-work-runtime'
+import { runtimeBotWork } from '../bots/bot-work-runtime'
+import { BotsDbWorkerClient } from '../bots/db-worker/bots-db-worker-client'
 import type { BotHomeLineage, BotWorkRuntime } from '../bots/bot-work-runtime'
 import type { WorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import type { WorkspaceLineage } from '../../shared/worktree/lineage-types'
 import type { OwnPullRequest } from '../connector-cloud/own-pr-trigger-guard'
-import { botWorkHasPrBranch } from '../bots/bot-work-pr-branch'
+import { botWorkPullRequestOf } from './orca-runtime-bot-pr'
 import { profileAccountUserId } from '../orca-profiles/profile-account-user-id'
 import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
 import { OrcaRuntimeWithLinearCommands } from './integrations/linear/linear-commands'
@@ -37,6 +38,7 @@ import { googleSetupRuns } from '../google/google-setup-runs'
 import { onBotToolSignInChanged } from '../bots/bot-tool-sign-in-changed'
 import { onBotToolCredentialEnded } from '../bots/bot-tool-credential-ended'
 import type { BotChangeScope } from '../../shared/bots/bot-change-scope'
+import type { BotChatTreeWorkerCache } from '../bots/bot-chat-tree-worker-cache'
 import type { BotChatTreeIndex } from '../bots/bot-chat-tree-index'
 import { pairedBotRosterCache } from '../bots/paired-bot-rosters'
 import type { DispatchRowChange } from './orchestration/db/worker-status-notice'
@@ -94,6 +96,7 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithLinearCommands 
       }),
     leaveBotGroups: (botId) => this.leaveBotGroups(botId),
     botsRoot: () => botsRootFolder(),
+    slackIconsRoot: () => botsRootFolder(),
     filesystem: localBotHomeFilesystem,
     accountUserId: () =>
       this.servedOrcaProfileId
@@ -195,7 +198,7 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithLinearCommands 
   }
 
   /** The paired servers' bots as an `@` pick of one last read them. */
-  private readonly pairedBotRosters = pairedBotRosterCache(this)
+  readonly pairedBotRosters = pairedBotRosterCache(this)
 
   /** What the work record reads: orchestration, worktrees and the conversation store. */
   private readonly botWorkRuntime: BotWorkRuntime & BotHomeLineage = {
@@ -212,8 +215,10 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithLinearCommands 
     listWorkspaceLineage: () => this.listWorkspaceLineage()
   }
 
+  private readonly botsDb = new BotsDbWorkerClient()
+
   /** Which worker each bot conversation's code work went to. */
-  readonly botWork = runtimeBotWork(this.botWorkRuntime)
+  readonly botWork = runtimeBotWork(this.botWorkRuntime, this.botsDb)
 
   /** What each bot is doing for its owner and needs from them, on this host. */
   readonly botItems = runtimeBotItems({
@@ -229,26 +234,7 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithLinearCommands 
   /** Whether a bot's work on this host opened this pull request as its owner: a live worker's, or a
    *  workspace under a bot's home with its head branch checked out. */
   async isBotWorkPullRequest(pr: OwnPullRequest): Promise<boolean> {
-    return (
-      (await botWorkHasPrBranch(
-        {
-          rows: () =>
-            this.botWork
-              .store()
-              .liveRows()
-              .filter((row) => this.bots.list().some((bot) => bot.id === row.botId)),
-          workspace: async (row) => {
-            const checked = await this.botWork.check(row)
-            const worker = checked?.worker
-            const branch = checked?.workspace?.branch
-            return worker && branch
-              ? { branch, githubRepo: () => workerGitHubRepo(this.botWorkRuntime, worker, branch) }
-              : null
-          }
-        },
-        pr
-      )) || (await botHomeWorktreeOnBranch(this.botWorkRuntime, pr.head, pr.headRef))
-    )
+    return botWorkPullRequestOf(this.botWork, () => this.bots.list(), this.botWorkRuntime, pr)
   }
 
   abstract deleteAutomation(id: string): Promise<{ removed: boolean; id: string }>
@@ -274,12 +260,14 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithLinearCommands 
         chats: botChatJournal(),
         work: this.botWork,
         lookAround: this.lookAround,
-        requestTurnEnded: (sessionId, ended) => this.botSessions.turnEnded(sessionId, ended),
+        requestTurnEnded: (sessionId, turnId, ended) =>
+          this.botSessions.turnEnded(sessionId, turnId, ended),
         recentChats: (botId, sessionId, message) =>
           this.botSessions.recentChats(botId, sessionId, message),
-        unansweredQuestionNote: (sessionId) => this.botSessions.unansweredQuestionNote(sessionId),
+        unansweredQuestionNote: (sessionId, botId) =>
+          this.botSessions.unansweredQuestionNote(sessionId, botId),
         botChats: (bot, sessionId) => this.botSessions.chatsOf(bot, sessionId),
-        pairedBotRosters: this.pairedBotRosters,
+        pairedBotRosters: (servers) => this.pairedBotRosters.read(servers),
         scrubToolSecrets: (bot) => this.scrubBotToolSecrets(bot)
       }),
       assertQueuedMessageAllowed: (sessionId: string, messageId: string) =>
@@ -332,6 +320,8 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithLinearCommands 
   /** Each bot's chats-tree base between reads, kept from the record store's and database's own
    *  changes; set once the runtime is built (bot-chat-tree-host). */
   botChatTreeIndex: BotChatTreeIndex | null = null
+  /** The chat tree's workers cache, read once per tree build. */
+  botChatTreeWorkers: BotChatTreeWorkerCache | undefined = undefined
 
   // Setup cards in every window and phone re-read the bot's Google setup run on this notice.
   protected readonly stopGoogleSetupNotices = googleSetupRuns().onChange(() =>
@@ -356,8 +346,9 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithLinearCommands 
     this.botChangeNotices.changed({ kinds: ['access'] })
   }
 
-  /** A group's room, members or latest message changed; windows and phones re-read the groups. */
-  notifyBotGroupsChanged(): void {
+  /** A group's room, members or latest message changed; windows and phones re-read the groups.
+   *  `groupIds`: open rooms of these groups only, when given (a change inside one room). */
+  notifyBotGroupsChanged(_groupIds?: readonly string[]): void {
     this.botChangeNotices.changed({ kinds: ['groups'] })
   }
 

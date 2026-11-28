@@ -3,7 +3,6 @@
 import { isBotGroupMemberSession } from '../../../../../../shared/bots/bot-group'
 import { runtimeBotGroups } from '../../../../../bots/bot-group-runtime'
 import { randomUUID } from 'node:crypto'
-import type { z } from 'zod'
 import { runtimeBotChats } from '../../../../../bots/bot-chat-session'
 import { chatHoldsAgentMail } from '../../../../../bots/bot-chat-mail-hold'
 import { heldChatSentNext, namedChatHeld } from '../../../../../bots/bot-held-chat-request'
@@ -25,7 +24,9 @@ import { OrchestrationError } from '../../../../orchestration/orchestration-erro
 import type { RunRow } from '../../../../orchestration/db/orchestration-records'
 import type { RpcContext } from '../../../core'
 import type { OrcaRuntimeService } from '../../../../orca-runtime'
-import type { SendParams } from './send-params'
+export type { SendParamsInput } from './bot-request-send-params'
+import type { SendParamsInput } from './bot-request-send-params'
+export { mayReachBot } from './bot-request-reach'
 import {
   botAddressReach,
   readActingSender,
@@ -41,20 +42,6 @@ import { botRequestChain, botRequestSendKey } from './bot-request-chain'
 import { askedInConversation } from './bot-request-record'
 import { resolveBareOrchestrationRecipient } from './recipient-routing'
 import { sessionCallerOf } from '../../../../orchestration/addressing/orchestration-caller-identity'
-
-type SendParamsInput = Pick<
-  z.infer<typeof SendParams>,
-  'subject' | 'body' | 'type' | 'priority' | 'threadId'
->
-
-/** Whether an address could reach a bot; decided without waiting, so other mail is stored as before. */
-export function mayReachBot(
-  runtime: OrcaRuntimeService,
-  to: string,
-  sender: OrchestrationCallerIdentity
-): boolean {
-  return botAddressReach(runtime, runtime.getOrchestrationDb(), to, sender).kind !== 'none'
-}
 
 /** Mail that reaches a bot, by any address, is held to who the sending turn is for; null for other mail. */
 export async function sendToBot(
@@ -76,6 +63,12 @@ export async function sendToBot(
     keepChat?: boolean
     /** Who sent it as the card shows them, for a sender this Orca has no record of (another computer's). */
     senderSnapshot?: string
+    /** Image blocks admitted with the mail; bots' chats take none, so routing strips them again. */
+    images?: readonly string[]
+    /** A sender on a paired server, as the receiving side records it on the request. */
+    pairedSender?: { computer: string; botName: string | null }
+    /** Links the paired conversation before the bot is woken, once the mail is admitted. */
+    onAdmitted?: () => void
   }
 ): Promise<{ receipt: unknown; nudge: () => void } | null> {
   const { runtime } = context
@@ -109,6 +102,8 @@ export async function sendToBot(
     recordMutationReceipt: context.recordMutationReceipt,
     ...(mail.holdNudge ? { held } : {})
   })
+  // Its reply and any notice route back over the paired conversation, linked before the bot wakes.
+  mail.onAdmitted?.()
   return { receipt, nudge: () => held.splice(0).forEach((nudge) => nudge()) }
 }
 
@@ -132,7 +127,12 @@ type SendBotRequestArgs = {
 
 /** Every refusal, from the first check to a blocked admission, leaves the owner's card. */
 async function sendBotRequest(args: SendBotRequestArgs): Promise<unknown> {
-  const card = ownerChatCard(args.acting, args.receiving, args.params)
+  const card = ownerChatCard(
+    args.acting,
+    args.receiving,
+    args.params,
+    askedInConversation(args.runtime, args.acting)
+  )
   try {
     return await admitBotRequestMail(args, card)
   } catch (error) {

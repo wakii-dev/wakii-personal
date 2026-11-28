@@ -229,7 +229,11 @@ describe('folder cards and badges over the sidebar children', () => {
       state.worktreesByRepo['remote-repo'][0],
       state.worktreesByRepo['local-repo'][0]
     ]) {
-      expect(selectFolderAncestors(state, row).map((folder) => folder.id)).toEqual(['bot-home'])
+      expect(
+        selectFolderAncestors(state, state.runtimeStatusByEnvironmentId, row).map(
+          (folder) => folder.id
+        )
+      ).toEqual(['bot-home'])
     }
   })
 })

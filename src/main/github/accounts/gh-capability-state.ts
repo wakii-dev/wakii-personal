@@ -178,3 +178,9 @@ export function createGhMultiAccountUnsupportedError(): Error & {
     stderr: message
   })
 }
+
+export function clearGhCapabilityStateForTests(): void {
+  capabilityByExecutionHost.clear()
+  probesByExecutionHost.clear()
+  generationByExecutionHost.clear()
+}

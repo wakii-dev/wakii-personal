@@ -1,4 +1,3 @@
-import { beginProfileShutdownCheckpoint } from '../persistence/profile-shutdown-checkpoint'
 import { worktreeRemovalLifetime } from '../workspaces/removal/worktree-removal-lifetime'
 import { initializeMainProcessI18nAndMenu } from './main-window/main-process-i18n-menu'
 import { mainProcessState as state } from './main-process-state'
@@ -43,9 +42,8 @@ export async function initializeMainProcessReady(
     markHostShuttingDown()
     state.desktopActivationGate = null
     try {
-      state.profileShutdownCheckpoint ??= beginProfileShutdownCheckpoint(
-        state.store,
-        state.runtime?.flushPaneGrids()
+      const profileCheckpoint = state.core.checkpointProfile(state.store, () =>
+        state.core.runtime?.flushPaneGrids()
       )
       const removalStopping = worktreeRemovalLifetime.close().then(
         () => true,
@@ -59,7 +57,7 @@ export async function initializeMainProcessReady(
       )
       const [removalStopped] = await Promise.all([
         removalStopping,
-        state.profileShutdownCheckpoint.catch(() => {})
+        profileCheckpoint.catch(() => {})
       ])
       try {
         await state.store?.flushFinalOrThrowAsync()

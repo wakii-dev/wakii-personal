@@ -20,7 +20,9 @@ export function shouldShowViewFileAction(node: TreeNode): boolean {
 export function shouldShowRemoteDownloadAction(
   node: TreeNode,
   connectionId?: string | null,
-  runtimeDownloadContext?: RuntimeFileOperationArgs | null
+  runtimeDownloadContext?: RuntimeFileOperationArgs | null,
+  /** Fork seam: folder-download capability the desktop download actions read separately. */
+  _supportsFolderDownload = false
 ): boolean {
   // Native save dialogs require desktop; no host serves a recursive folder transfer.
   return (

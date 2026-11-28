@@ -1,3 +1,9 @@
+import {
+  canonicalExecutionHostId,
+  LOCAL_EXECUTION_HOST_ID,
+  toRuntimeExecutionHostId,
+  toSshExecutionHostId
+} from '../../../../../shared/execution-host/execution-host'
 import { useCallback, useMemo } from 'react'
 import { useAppStore } from '@/store/index'
 import {
@@ -165,11 +171,21 @@ export function useAutomationsPageListState({
             capturedAutomationOwnerKey(
               capturedAutomationOwner(capturedAutomationOwners, selectedAutomationRuns.rowKey)
             ))
-      return resolveAutomationRunTarget(
+      const target = resolveAutomationRunTarget(
         fresh ? state : { ...state, worktreesByRepo: {}, folderWorkspaces: [] },
         run,
         fresh ? selectedAutomationRuns.authority : null
       )
+      const catalogAuthority = target.catalogAuthority
+      const workspaceCatalogHostId =
+        catalogAuthority &&
+        (catalogAuthority.kind === 'runtime'
+          ? toRuntimeExecutionHostId(catalogAuthority.environmentId)
+          : (canonicalExecutionHostId(run.runContext?.hostId) ??
+            (acquiredOwner?.selector.kind === 'ssh'
+              ? toSshExecutionHostId(acquiredOwner.selector.targetId)
+              : LOCAL_EXECUTION_HOST_ID)))
+      return { ...target, workspaceCatalogHostId }
     },
     [capturedAutomationOwners, hostCatalog.entries, selectedAutomationRuns]
   )

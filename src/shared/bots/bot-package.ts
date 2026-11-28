@@ -342,3 +342,8 @@ export type BotSharePartFile = {
   text: string | null
   flags: { line: number; kind: BotTextFlagKind }[]
 }
+
+/** Where a recipient's agent loads a bot's own skills from, in its home. */
+export function skillsFolderFor(agent: BotAgent): string {
+  return agent === 'claude' ? '.claude/skills' : '.agents/skills'
+}

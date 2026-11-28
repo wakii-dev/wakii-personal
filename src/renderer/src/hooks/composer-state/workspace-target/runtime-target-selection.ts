@@ -9,29 +9,22 @@ import { selectRepoSshGateInput } from '@/lib/workspace/catalog/repo-ssh-connect
 import { useFolderWorkspaceComposerPathStatus } from '@/components/sidebar/workspace-creation/folder/folder-workspace-composer-path-status'
 import { useDetectedAgents } from '@/lib/agent-session/launch/inventory/useDetectedAgents'
 import { resolveWorkspaceCreationTarget } from '@/lib/workspace/creation/project-host-workspace-target'
+import { selectRepoAgentLaunchFact } from './runtime-target-selection-fact'
 import { isGitRepoKind } from '../../../../../shared/repository/repo-kind'
-import { CLIENT_PLATFORM } from '@/lib/workspace/creation/new-workspace'
-import { getLocalRepoProjectExecutionRuntimeContext } from '@/runtime/hosts/preflight/local-preflight-context'
-import {
-  resolveExecutionHostAgentStartupShell,
-  resolveRepoExecutionHostPlatform
-} from '@/runtime/hosts/platform/execution-host-facts'
+import { resolveExecutionHostAgentStartupShell } from '@/runtime/hosts/platform/execution-host-facts'
 import { useAppStore } from '@/store/index'
 import { repoIsRemote } from '../../../../../shared/agent-launch/startup/agent-launch-remote'
 import { buildProjectHostSetupOptions } from '@/lib/workspace/creation/project-host-setup-options'
 import { buildNewWorkspaceCreateTargetOptions } from '@/lib/workspace/creation/new-workspace-project-options'
 import { getRuntimeEnvironmentIdForRepo } from '@/lib/workspace/ownership/repo-runtime-owner'
 import { useEphemeralVmRecipeOptions } from '@/hooks/composer-state/workspace-target/useEphemeralVmRecipeOptions'
-import { selectProjectFirstReason } from './runtime-target-selection-copy'
 import type { ComposerRuntimeTargetSelectionInput } from '../composer-target-input-contracts'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
-import type { ExecutionHostPlatformFact } from '@/runtime/hosts/platform/execution-host-platform-fact'
 import { pickerRepos } from '../../../../../shared/project/catalog/hidden-projects'
 
 export function useComposerRuntimeTargetSelection(input: ComposerRuntimeTargetSelectionInput) {
   const {
     actionableHostIds,
-    activeRepoId,
     eligibleRepos,
     hostOptions,
     initialEphemeralVmRecipeId,
@@ -46,8 +39,7 @@ export function useComposerRuntimeTargetSelection(input: ComposerRuntimeTargetSe
     selectedProjectHostSetupOverrideHostId,
     settings,
     sshConnectionStates,
-    workspaceHostScope,
-    worktreesByRepo
+    workspaceHostScope
   } = input
 
   const isProjectGroupTarget = selectedProjectGroup !== null
@@ -158,38 +150,16 @@ export function useComposerRuntimeTargetSelection(input: ComposerRuntimeTargetSe
   const sshStateByEnvironment = useAppStore((s) => s.sshStateByEnvironment)
   const runtimeStatusByEnvironmentId = useAppStore((s) => s.runtimeStatusByEnvironmentId)
   // Quote for the repo execution host’s OS, not the client’s (#22204).
-  const selectedRepoAgentLaunchFact = useMemo((): ExecutionHostPlatformFact => {
-    if (!selectedRepo) {
-      return { kind: 'withheld', reason: selectProjectFirstReason(), recovery: 'refreshProjects' }
-    }
-    return resolveRepoExecutionHostPlatform(
-      { sshConnectionStates, sshStateByEnvironment, runtimeStatusByEnvironmentId },
-      selectedRepo,
-      () =>
-        getLocalRepoProjectExecutionRuntimeContext(
-          {
-            activeRepoId,
-            activeWorktreeId: null,
-            projects,
-            repos,
-            settings,
-            worktreesByRepo
-          },
-          selectedRepo.id,
-          CLIENT_PLATFORM
-        )
-    )
-  }, [
-    activeRepoId,
-    projects,
-    repos,
-    runtimeStatusByEnvironmentId,
-    selectedRepo,
-    settings,
-    sshConnectionStates,
-    sshStateByEnvironment,
-    worktreesByRepo
-  ])
+  const selectedRepoAgentLaunchFact = useMemo(
+    () =>
+      selectRepoAgentLaunchFact({
+        ...input,
+        selectedRepo,
+        sshStateByEnvironment,
+        runtimeStatusByEnvironmentId
+      }),
+    [input, sshStateByEnvironment, runtimeStatusByEnvironmentId, selectedRepo]
+  )
 
   // SSH deploys the shim as orca; Linux’s local orca-ide rename must not affect remote commands.
   const selectedRepoIsRemote = selectedRepo ? repoIsRemote(selectedRepo) : false
@@ -275,7 +245,8 @@ export function useComposerRuntimeTargetSelection(input: ComposerRuntimeTargetSe
   // Why the shared gate: a paired server's own SSH target is read from that server (#25887).
   const selectedRepoSshGateInput = selectedRepo
     ? selectRepoSshGateInput(
-        { sshConnectionStates, sshStateByEnvironment, runtimeStatusByEnvironmentId },
+        { sshConnectionStates, sshStateByEnvironment },
+        runtimeStatusByEnvironmentId,
         selectedRepo
       )
     : null

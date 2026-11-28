@@ -56,7 +56,11 @@ export function useTaskPagePRCheckHydration(
   const runtimeStatuses = useAppStore((state) =>
     sourceContracts
       .map(({ source, target }) => {
-        const contract = capturePRCheckContract(() => state, target, source)
+        const contract = capturePRCheckContract(
+          () => state.runtimeStatusByEnvironmentId,
+          target,
+          source
+        )
         return `${contract.scope}:${contract.complete}`
       })
       .join('|')
@@ -102,7 +106,7 @@ export function useTaskPagePRCheckHydration(
         }
         const sourceContext = getTaskPageRepoSourceContext(repo, 'github')
         const runtimeContract = capturePRCheckContract(
-          useAppStore.getState,
+          () => useAppStore.getState().runtimeStatusByEnvironmentId,
           getGitHubSourceRuntimeTarget(sourceContext),
           sourceContext
         )

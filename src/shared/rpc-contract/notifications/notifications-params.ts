@@ -11,6 +11,18 @@ export const NotificationUnsubscribeParams = z.object({
     .pipe(z.string().min(1, 'Missing subscriptionId'))
 })
 
+/** Token digests past this cap are not asked about, so those phones keep the asking desktop's copy. */
+export const NOTIFICATION_PUSH_COVERAGE_MAX_DIGESTS = 128
+
+/** A mirroring desktop asks the session's execution host which of these phones it already pushed. */
+export const NotificationPushCoverageParams = z.object({
+  tokenDigests: z.array(z.string().min(1)).max(NOTIFICATION_PUSH_COVERAGE_MAX_DIGESTS),
+  /** The notification subject the burst slot was taken for. */
+  subject: z.string()
+})
+
+export type NotificationPushCoverageRequest = z.infer<typeof NotificationPushCoverageParams>
+
 // Catch up after the delivered sequence (#8129); epoch identifies its counter lifetime across desktop restarts
 // (#8591). Old clients retain seq-only cuts; replaying a watermark cannot duplicate already-delivered sequences.
 export const NotificationGetMissedSinceParams = z.object({

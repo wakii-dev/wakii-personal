@@ -19,6 +19,20 @@ export function antigravityChatSignInBlocked(install: ActiveInstall): boolean {
   return !source || (operation !== null && !SETTLED_OPERATION_PHASES.has(operation.phase))
 }
 
+const CHANGING_PHASES = new Set(['downloading', 'extracting', 'verifying', 'removing'])
+
+/** Require an installed server outside install/removal; retain space while host status is unknown. */
+export function antigravityProviderSignInShown(
+  install: Extract<ManagedRuntimeInstallObservation, { kind: 'active' }>
+): boolean {
+  const { snapshot } = install
+  if (snapshot.kind !== 'known') {
+    return true
+  }
+  const { source, operation } = snapshot.state
+  return source !== null && !(operation && CHANGING_PHASES.has(operation.phase))
+}
+
 export const isAntigravityGoogleMethod = (method: string | null | undefined): boolean =>
   method === 'oauth-personal' || method === 'oauth-business'
 
@@ -54,23 +68,4 @@ export function antigravityOrcaRuntimeSignsIn(
     install.snapshot.state.source === 'managed' &&
     antigravityProviderSignInShown(install)
   )
-}
-
-export type AntigravityChatSignInPrompt = 'signedOut' | 'signingIn' | 'failed'
-
-/** The sign-in step chats still need; null once signed in or while the host hasn't said. */
-export function antigravityChatSignInPrompt(
-  view: AntigravityChatSignInView
-): AntigravityChatSignInPrompt | null {
-  if (view.status !== 'known' || view.auth === 'signedIn') {
-    return null
-  }
-  const phase = view.flow?.phase
-  if (antigravityChatSignInRunning(view.flow)) {
-    return 'signingIn'
-  }
-  if (view.auth === 'unknown') {
-    return null
-  }
-  return view.error !== null || phase === 'failed' || phase === 'expired' ? 'failed' : 'signedOut'
 }

@@ -202,6 +202,7 @@ export function chatMailPlace(
 type LinkIndex = {
   byPane: Map<string, LinkedConversation>
   byConversation: Map<string, LinkedConversation>
+  bySession: Map<string, LinkedConversation[]>
 }
 
 type LinkIndexSlot = { current: LinkIndex | null }
@@ -217,7 +218,8 @@ function conversationIndexKey(key: ConversationKey): string {
 function buildLinkIndex(store: ExternalConversationLinkStore): LinkIndex {
   const index: LinkIndex = {
     byPane: new Map(),
-    byConversation: new Map()
+    byConversation: new Map(),
+    bySession: new Map()
   }
   // First in scan order wins, as the scans this replaces returned.
   for (const linked of allLinks(store)) {
@@ -227,6 +229,12 @@ function buildLinkIndex(store: ExternalConversationLinkStore): LinkIndex {
     const conversation = conversationIndexKey(linked.link)
     if (!index.byConversation.has(conversation)) {
       index.byConversation.set(conversation, linked)
+    }
+    const session = index.bySession.get(linked.link.sessionId)
+    if (session) {
+      session.push(linked)
+    } else {
+      index.bySession.set(linked.link.sessionId, [linked])
     }
   }
   return index
@@ -283,6 +291,20 @@ export function findLinkForPane(
   paneKey: string
 ): LinkedConversation | null {
   return linkIndex(store).byPane.get(paneKey) ?? null
+}
+
+export function findLinksForSession(
+  store: ExternalConversationLinkStore,
+  sessionId: string
+): readonly LinkedConversation[] {
+  return linkIndex(store).bySession.get(sessionId) ?? []
+}
+
+export function findLinkForSession(
+  store: ExternalConversationLinkStore,
+  sessionId: string
+): LinkedConversation | null {
+  return linkIndex(store).bySession.get(sessionId)?.[0] ?? null
 }
 
 export function findConversationChat(

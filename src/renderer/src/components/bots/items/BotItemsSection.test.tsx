@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 
+import type { StoppedForSignIn } from '../BotNeedRow'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { BotItem } from '../../../../../shared/bots/bot-items'
@@ -50,7 +51,6 @@ vi.mock('./use-bot-items', () => ({
 vi.mock('../AddConnectorDialog', () => ({ manageConnectors: vi.fn() }))
 vi.mock('../bot-automation-open', () => ({ openBotAutomation: vi.fn() }))
 
-import type { BotAutomationRow } from '../../../../../shared/bots/bot-automation-rows'
 import type { BotItemFilter } from '../../../../../shared/bots/bot-item-groups'
 import type { BotItemsRead } from './use-bot-items'
 import type { BotNeedsYouAsks } from '../BotNeedsYouSection'
@@ -78,9 +78,15 @@ const LINEAR = {
 // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the row reads only these fields.
 const STOPPED = {
   key: 'a1',
-  latestRunId: 'r1',
-  automation: { id: 'a1', name: 'Digest' }
-} as BotAutomationRow
+  failing: false,
+  automation: { id: 'a1', name: 'Digest' },
+  hostId: 'local' as const,
+  botId: 'b1',
+  botName: 'Bot',
+  agent: 'claude' as const,
+  state: 'needs-signin' as const,
+  startedAt: 0
+} as unknown as StoppedForSignIn
 const SIGN_IN: BotNeedsYouAsks = {
   needs: [{ kind: 'connector', key: 'connector:linear:w1', connector: LINEAR }],
   stoppedForSignIn: [STOPPED],

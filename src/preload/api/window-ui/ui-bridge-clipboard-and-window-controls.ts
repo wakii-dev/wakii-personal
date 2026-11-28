@@ -1,3 +1,4 @@
+import type { SleepingAgentWakeRequest } from '../../../shared/workspace/lifecycle/workspace-sleep'
 import type { AgentSessionAttachmentClipboardTarget } from '../../../shared/agent-session/agent-session-attachments'
 import { ipcRenderer, webFrame } from 'electron'
 import {
@@ -83,8 +84,8 @@ export const uiClipboardAndWindowControlsApi = {
   respondProjectMovePause: (response) => {
     ipcRenderer.send('ui:projectMovePauseResponse', response)
   },
-  onResumeSleepingAgents: (callback: (data: { worktreeId: string }) => void): (() => void) => {
-    const listener = (_event: Electron.IpcRendererEvent, data: { worktreeId: string }) =>
+  onResumeSleepingAgents: (callback: (data: SleepingAgentWakeRequest) => void): (() => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, data: SleepingAgentWakeRequest) =>
       callback(data)
     ipcRenderer.on('ui:resumeSleepingAgents', listener)
     return () => ipcRenderer.removeListener('ui:resumeSleepingAgents', listener)
