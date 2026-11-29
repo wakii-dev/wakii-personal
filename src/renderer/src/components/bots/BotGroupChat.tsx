@@ -35,7 +35,6 @@ import {
   roomLiveProblems,
   roomLiveSeats
 } from './bot-group-room-live'
-import { BotGroupRoomTasks } from './bot-group-room-tasks'
 import { BotGroupTranscriptRows, useBotGroupTranscriptRows } from './bot-group-transcript-rows'
 import type { NativeChatMessage } from '../../../../shared/native-chat/native-chat-types'
 import { BotGroupApprovalDock } from './BotGroupApprovalDock'
@@ -239,19 +238,6 @@ export function BotGroupChat({
         : null}
       <NativeChatMentionNamesContext.Provider value={mentionNames}>
         <BotGroupRoomStrip seats={seats} problems={problems} />
-        {/* C1 mở rộng: từng task sống — Đang làm/Chờ (lý do)/Chặn, click mở item. */}
-        <BotGroupRoomTasks
-          members={
-            group
-              ? group.members.flatMap((member) => {
-                  const bot = bots.find(
-                    (bot) => bot.id === member.botId && bot.hostId === group.hostId
-                  )
-                  return bot ? [bot] : []
-                })
-              : []
-          }
-        />
         <NativeChatTranscriptViewport
           scrollRef={follow.scrollRef}
           scrollerProps={follow.scrollerProps}
