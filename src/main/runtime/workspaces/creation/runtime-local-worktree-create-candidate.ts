@@ -20,13 +20,10 @@ import {
 } from '../../../workspaces/creation/worktree-create-exact-name'
 import {
   getBranchNameOverrideCandidate,
-  getGeneratedWorktreeCreateCandidate,
   getWorktreeCreateCandidate,
   WORKTREE_CREATE_MAX_SUFFIX_ATTEMPTS
 } from '../../../workspaces/creation/worktree-create-candidates'
 import { isGeneratedWorktreeCreateName } from '../../../../shared/new-workspace/worktree-create-retry-policy'
-import { createRetiredNameLookup } from '../../../../shared/worktree/naming/retired-name-registry'
-import { getRetiredNameRegistryForRepo } from '../../../workspaces/removal/retirement/worktree-name-retirement'
 import type {
   RuntimeManagedWorktreeCreateArgs,
   RuntimeLocalWorktreeCreateCandidate
@@ -43,13 +40,14 @@ import {
   resolveCreateBranchName
 } from './runtime-worktree-create-git'
 import { runtimePathExists } from '../catalog/runtime-worktree-filesystem'
-import { assertNoPendingWorktreeRemovalConflict } from '../../../workspaces/removal/worktree-removal-table'
 import { isWorktreePathReserved } from '../../../workspaces/creation/reserved-worktree-path'
 import type { WorktreeCreatePathClaim } from '../../../workspaces/creation/worktree-create-in-flight'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
 import type { HostedReviewExecutionOptions } from '../../../source-control/hosted-review-git-options'
 import type { RemoteTrackingBase } from '../../repositories/runtime-remote-fetch-controller'
 import { resolveLegacyRemoteBranch } from './runtime-local-worktree-create-legacy-branch'
+import { candidateNamesForSuffix } from './runtime-local-worktree-create-candidate-names'
+import { assertNoPendingConflictForLegacyName, retiredNameRegistryOrNull } from './runtime-local-worktree-create-candidate-names'
 import { resolveExplicitReuseBranch } from './runtime-local-worktree-create-explicit-reuse'
 
 export async function resolveRuntimeLocalWorktreeCreateCandidate(args: {
@@ -82,38 +80,24 @@ export async function resolveRuntimeLocalWorktreeCreateCandidate(args: {
   const shouldRetireGeneratedName =
     args.request.nameWasGenerated === true && isGeneratedWorktreeCreateName(sanitizedName)
   const exactName = args.request.branchIntent === 'create-exact'
-  const retiredNameRegistry =
-    shouldRetireGeneratedName &&
-    args.store?.getRetiredWorktreeNameRegistry &&
-    args.store.addRetiredWorktreeName &&
-    args.store.mergeRetiredWorktreeNames
-      ? await getRetiredNameRegistryForRepo(
-          args.store as Parameters<typeof getRetiredNameRegistryForRepo>[0],
-          args.repo,
-          args.store.getRepos(),
-          args.settings
-        )
-      : null
-  const isRetiredName = retiredNameRegistry ? createRetiredNameLookup(retiredNameRegistry) : null
+  const retiredNameRegistry = await retiredNameRegistryOrNull(
+    args.store,
+    args.repo,
+    args.settings,
+    shouldRetireGeneratedName
+  )
+  const isRetiredName = retiredNameRegistry?.isRetiredName ?? null
   if (args.request.nameWasGenerated !== true || args.request.branchNameOverride) {
-    assertNoPendingWorktreeRemovalConflict(args.repo.path, {
-      worktreePath:
-        args.request.nameWasGenerated === true
-          ? undefined
-          : ensurePathWithinWorkspace(
-              computeWorktreePath(sanitizedName, args.repo.path, args.worktreePathSettings),
-              args.workspaceRoot
-            ),
-      branch:
-        args.request.branchNameOverride ||
-        (await resolveCreateBranchName(
-          args.repo.path,
-          undefined,
-          branchSafeName,
-          args.settings,
-          args.username,
-          args.localWorktreeGitOptions
-        ))
+    await assertNoPendingConflictForLegacyName({
+      repoPath: args.repo.path,
+      sanitizedName,
+      branchSafeName,
+      worktreePathSettings: args.worktreePathSettings,
+      workspaceRoot: args.workspaceRoot,
+      branchNameOverride: args.request.branchNameOverride,
+      settings: args.settings,
+      username: args.username,
+      gitOptions: args.localWorktreeGitOptions
     })
   }
   let selectedReuseBranchName = await resolveLegacyRemoteBranch({ ...args, sanitizedName })
@@ -143,18 +127,14 @@ export async function resolveRuntimeLocalWorktreeCreateCandidate(args: {
     if (exactName && suffix > 1) {
       throw exactNameTakenError(args.request.name)
     }
-    effectiveSanitizedName = shouldRetireGeneratedName
-      ? getGeneratedWorktreeCreateCandidate(
-          sanitizedName,
-          suffix,
-          retiredNameRegistry?.exhaustedTiers
-        )
-      : getWorktreeCreateCandidate(sanitizedName, suffix)
-    effectiveRequestedName = shouldRetireGeneratedName
-      ? effectiveSanitizedName
-      : args.request.name.trim()
-        ? getWorktreeCreateCandidate(args.request.name, suffix)
-        : effectiveSanitizedName
+    ;({
+      effectiveSanitizedName,
+      effectiveRequestedName
+    } = candidateNamesForSuffix(
+      { shouldRetireGeneratedName, sanitizedName, requestedName: args.request.name },
+      suffix,
+      retiredNameRegistry?.exhaustedTiers
+    ))
     if (isRetiredName?.(effectiveSanitizedName)) {
       continue
     }
