@@ -5,6 +5,14 @@ import { detectLanguage } from '../../../../../../shared/editor-language/editor-
 import { toast } from 'sonner'
 import type { TreeNode } from '../tree/file-explorer-types'
 import { FILE_EXPLORER_DRAGGABLE_SELECTOR } from './file-explorer-drag-scroll-marker'
+<<<<<<< HEAD:src/renderer/src/components/right-sidebar/file-explorer/mutations/useFileExplorerHandlers.ts
+=======
+import {
+  DIR_TOGGLE_DOUBLE_CLICK_MS,
+  createDeferredDirToggleRun
+} from './file-explorer-dir-toggle-timing'
+import type { DirToggleTiming } from './file-explorer-dir-toggle-timing'
+>>>>>>> sf-2-explorer-vscode:src/renderer/src/components/right-sidebar/useFileExplorerHandlers.ts
 import { translate } from '@/i18n/i18n'
 import {
   getFileExplorerOwnerUnresolvedMessage,
@@ -38,6 +46,7 @@ type UseFileExplorerHandlersParams = {
   ) => void
   makePreviewFilePermanent: (filePath: string) => void
   toggleDir: (worktreeId: string, dirPath: string) => void
+  toggleCompactDir: (worktreeId: string, chainPaths: readonly string[]) => void
   canToggleDirectories?: boolean
   loadDir: (
     dirPath: string,
@@ -170,6 +179,7 @@ export function useFileExplorerHandlers({
   openFile,
   makePreviewFilePermanent,
   toggleDir,
+  toggleCompactDir,
   canToggleDirectories = true,
   loadDir,
   statPath,
@@ -185,7 +195,30 @@ export function useFileExplorerHandlers({
         activeWorktreeId,
         runtimeEnvironmentId,
         openFile,
+<<<<<<< HEAD:src/renderer/src/components/right-sidebar/file-explorer/mutations/useFileExplorerHandlers.ts
         toggleDir,
+=======
+        toggleDir:
+          dirToggle === 'deferred'
+            ? (worktreeId, dirPath) => {
+                const deferredRun = createDeferredDirToggleRun({
+                  compactChainPaths: node.compactChainPaths,
+                  dirPath,
+                  toggleDir,
+                  toggleCompactDir
+                })
+                const run = (): void => deferredRun(worktreeId)
+                pendingDirToggle.current = {
+                  dirPath,
+                  run,
+                  timer: setTimeout(() => {
+                    pendingDirToggle.current = null
+                    run()
+                  }, DIR_TOGGLE_DOUBLE_CLICK_MS)
+                }
+              }
+            : toggleDir,
+>>>>>>> sf-2-explorer-vscode:src/renderer/src/components/right-sidebar/useFileExplorerHandlers.ts
         canToggleDirectories,
         loadDir,
         statPath,
@@ -203,8 +236,13 @@ export function useFileExplorerHandlers({
       openFile,
       statPath,
       toggleDir,
+<<<<<<< HEAD:src/renderer/src/components/right-sidebar/file-explorer/mutations/useFileExplorerHandlers.ts
       setSelectedPath,
       wakiiViewer
+=======
+      toggleCompactDir,
+      setSelectedPath
+>>>>>>> sf-2-explorer-vscode:src/renderer/src/components/right-sidebar/useFileExplorerHandlers.ts
     ]
   )
 

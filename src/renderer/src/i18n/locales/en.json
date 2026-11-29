@@ -29162,7 +29162,15 @@
     "footerClose": "close",
     "resultCount": "{{value0}} commands",
     "unavailable": "That command is not available here.",
-    "pluginCommandFailed": "Could not run the plugin command."
+    "pluginCommandFailed": "Could not run the plugin command.",
+    "explorer.revealActive": "Reveal Active File in Explorer",
+    "explorer.revealActive.description": "Scroll the file explorer to the file open in the editor",
+    "explorer.newFile": "File Explorer: New File",
+    "explorer.newFile.description": "Create a file in the workspace root",
+    "explorer.newFolder": "File Explorer: New Folder",
+    "explorer.newFolder.description": "Create a folder in the workspace root",
+    "explorer.collapseAll": "File Explorer: Collapse Folders",
+    "explorer.collapseAll.description": "Collapse all expanded folders"
   },
   "checksPanel": {
     "unlinked": {
@@ -35926,6 +35934,7 @@
     "description": "Claude chat recovery is off until you retry. Copy, rewind and Space scans resume when you start them again.",
     "retry": "Retry"
   },
+<<<<<<< HEAD
   "ui": {
     "monthCalendar": {
       "previous": "Previous month",
@@ -36001,6 +36010,31 @@
       "badAddCommand": "Check the mcp add command: a name and a URL or command.",
       "badJson": "Check the pasted JSON: it doesn’t parse.",
       "none": "Orca found no server it can add. SSE servers, servers with their own OAuth client or tool filters, and values read from the environment (${VAR}) aren’t supported."
+=======
+  "fileExplorerPanel": {
+    "toolbar": {
+      "newFile": "New File...",
+      "newFolder": "New Folder..."
+    },
+    "openEditors": {
+      "label": "Open Editors"
+    },
+    "settings": {
+      "title": "File Explorer",
+      "description": "How the file explorer tree behaves.",
+      "autoReveal": "Auto Reveal Active File",
+      "autoRevealDescription": "Scroll the explorer to highlight the file open in the editor.",
+      "compactFolders": "Compact Folders",
+      "compactFoldersDescription": "Merge single-child folder chains into one row, like a/b/c.",
+      "search": {
+        "explorer": "explorer",
+        "file": "file",
+        "tree": "tree",
+        "reveal": "reveal",
+        "compact": "compact",
+        "nested": "nested"
+      }
+>>>>>>> sf-2-explorer-vscode
     }
   }
 }

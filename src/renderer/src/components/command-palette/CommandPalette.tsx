@@ -18,6 +18,7 @@ import {
   type PaletteCommandCategory,
   type PaletteCommandEntry
 } from './palette-command-registry'
+import { buildExplorerPaletteCommands } from '@/components/right-sidebar/explorer-palette-commands'
 import { rankPaletteEntries, type RankedPaletteEntry } from './palette-fuzzy-rank'
 import { useModalReturnFocus } from '@/lib/pane-manager/pane-focus/useModalReturnFocus'
 import { translate } from '@/i18n/i18n'
@@ -80,7 +81,8 @@ function CommandPaletteContent({ visible }: { visible: boolean }): React.JSX.Ele
     () => [
       ...buildCorePaletteCommands(),
       ...buildPluginPaletteCommands(pluginCommands),
-      ...buildCmdJPaletteCommands()
+      ...buildCmdJPaletteCommands(),
+      ...buildExplorerPaletteCommands()
     ],
     [pluginCommands]
   )

@@ -11,6 +11,7 @@ import {
   isPathIgnored
 } from '../../../../../../shared/git/status/git-path-decoration'
 import { useFileExplorerIgnoredPaths } from './use-file-explorer-ignored-paths'
+import { foldCompactDirectoryChain } from './file-explorer-compact-folders'
 
 const EMPTY_RELATIVE_PATHS: string[] = []
 
@@ -18,6 +19,7 @@ type VisibleFileExplorerRowProjectionOptions = {
   ignoredSet: Set<string>
   showDotfiles: boolean
   showGitIgnoredFiles: boolean
+  compactFolders?: boolean
 }
 
 type VisibleFileExplorerRowProjectionInput = {
@@ -77,7 +79,7 @@ export function createVisibleFileExplorerRowProjection(
     return !options.showGitIgnoredFiles && isPathIgnored(options.ignoredSet, row.relativePath)
   }
 
-  const visitChildren = (parentPath: string): void => {
+  const visitChildren = (parentPath: string, depthDelta: number): void => {
     const cached = dirCache[parentPath]
     if (!cached?.children) {
       return
@@ -86,16 +88,34 @@ export function createVisibleFileExplorerRowProjection(
       if (shouldHideRow(row)) {
         continue
       }
-      visibleFlatRows.push(row)
-      rowsByPath.set(row.path, row)
+      if (options.compactFolders) {
+        const folded = foldCompactDirectoryChain(row, {
+          dirCache,
+          expanded,
+          isRowHidden: shouldHideRow
+        })
+        if (folded) {
+          visibleFlatRows.push(folded.node)
+          rowsByPath.set(folded.node.path, folded.node)
+          visitChildren(folded.node.path, folded.childDepthDelta)
+          continue
+        }
+      }
+      const displayRow = depthDelta === 0 ? row : { ...row, depth: row.depth + depthDelta }
+      visibleFlatRows.push(displayRow)
+      rowsByPath.set(displayRow.path, displayRow)
       if (row.isDirectory && expanded.has(row.path)) {
-        visitChildren(row.path)
+        visitChildren(row.path, depthDelta)
       }
     }
   }
+<<<<<<< HEAD:src/renderer/src/components/right-sidebar/file-explorer/tree/useFileExplorerVisibleRowProjection.ts
   if (displayRootPath) {
     visitChildren(displayRootPath)
   }
+=======
+  visitChildren(worktreePath, 0)
+>>>>>>> sf-2-explorer-vscode:src/renderer/src/components/right-sidebar/useFileExplorerVisibleRowProjection.ts
 
   return createFileExplorerRowProjectionFromParts(visibleFlatRows, rowsByPath)
 }
@@ -143,6 +163,7 @@ export function useFileExplorerVisibleRowProjection(
   const settings = useAppStore((s) => s.settings)
   const updateSettings = useAppStore((s) => s.updateSettings)
   const showGitIgnoredFiles = settings?.showGitIgnoredFiles ?? true
+  const compactFolders = settings?.explorerCompactFolders ?? true
   const rebuiltRelativePaths = useMemo(
     () =>
       activeRepoSupportsGit
@@ -177,13 +198,20 @@ export function useFileExplorerVisibleRowProjection(
         {
           ignoredSet,
           showDotfiles,
-          showGitIgnoredFiles
+          showGitIgnoredFiles,
+          compactFolders
         }
       ),
     [
       dirCache,
       expanded,
       ignoredSet,
+<<<<<<< HEAD:src/renderer/src/components/right-sidebar/file-explorer/tree/useFileExplorerVisibleRowProjection.ts
+=======
+      nameFilter,
+      nameFilterCollapsedPaths,
+      compactFolders,
+>>>>>>> sf-2-explorer-vscode:src/renderer/src/components/right-sidebar/useFileExplorerVisibleRowProjection.ts
       showDotfiles,
       showGitIgnoredFiles,
       worktreePath,

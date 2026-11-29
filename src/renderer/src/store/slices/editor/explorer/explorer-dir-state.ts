@@ -6,6 +6,8 @@ export type ExplorerDirState = {
   collapseAllDirs: (worktreeId: string) => void
   collapseDirSubtree: (worktreeId: string, dirPath: string) => void
   toggleDir: (worktreeId: string, dirPath: string) => void
+  /** Compact-folders rows: collapse removes every chain dir, expand adds the deepest. */
+  toggleCompactDir: (worktreeId: string, chainPaths: readonly string[]) => void
   pendingExplorerReveal: {
     worktreeId: string
     filePath: string
@@ -54,6 +56,26 @@ export function createExplorerDirState(set: EditorSet, _get: EditorGet): Explore
           next.delete(dirPath)
         } else {
           next.add(dirPath)
+        }
+        return { expandedDirs: { ...s.expandedDirs, [worktreeId]: next } }
+      }),
+    toggleCompactDir: (worktreeId, chainPaths) =>
+      set((s) => {
+        const current = s.expandedDirs[worktreeId] ?? new Set<string>()
+        const deepest = chainPaths.at(-1)
+        if (deepest === undefined) {
+          return s
+        }
+        const next = new Set(current)
+        if (next.has(deepest)) {
+          for (const chainPath of chainPaths) {
+            next.delete(chainPath)
+          }
+        } else {
+          next.add(deepest)
+        }
+        if (next.size === current.size) {
+          return s
         }
         return { expandedDirs: { ...s.expandedDirs, [worktreeId]: next } }
       }),
