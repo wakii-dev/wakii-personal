@@ -1,11 +1,12 @@
-import type { Dispatch, RefObject, SetStateAction } from 'react'
-import { useCallback, useMemo, useRef } from 'react'
-import { useAppStore } from '@/store'
-import { getRuntimeEnvironmentIdForWorktree } from '@/lib/worktree-runtime-owner'
-import { useWorkspaceFileBrowserActionPredicate } from '@/lib/file-preview'
-import type { RuntimeFileOperationArgs } from '@/runtime/runtime-file-client'
-import type { OpenFile } from '@/store/slices/editor'
-import type { Repo } from '../../../../shared/repo-types'
+import type { RefObject } from 'react'
+import { useMemo, useRef } from 'react'
+import { useAppStore } from '@/store/index'
+import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
+import { useWorkspaceFileBrowserActionPredicate } from '@/lib/browser/documents/file-preview'
+import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
+import type { OpenFile } from '@/store/slices/editor/types/open-file'
+import type { Repo } from '../../../../../../shared/repository/repo-types'
+import type { GitStatusEntry } from '../../../../../../shared/git/status/git-status-types'
 import type { FileExplorerRowProjection } from './file-explorer-row-projection'
 import type { TreeNode } from './file-explorer-types'
 import {
@@ -21,9 +22,8 @@ import { useFileExplorerNodeCommands } from '../mutations/use-file-explorer-node
 import { useFileExplorerRowScrolling } from '../selection/use-file-explorer-row-scrolling'
 import { useFileExplorerLoadMore } from './use-file-explorer-load-more'
 import { useFileExplorerTreeLoadEffects } from './use-file-explorer-tree-load-effects'
-import { useFileExplorerWatch } from './useFileExplorerWatch'
-import { useFileExplorerCompactChain } from './use-file-explorer-compact-chain'
-import type { useFileExplorerSelection } from './useFileExplorerSelection'
+import { useFileExplorerWatch } from '../watching/useFileExplorerWatch'
+import type { useFileExplorerSelection } from '../selection/useFileExplorerSelection'
 import type { useFileExplorerTree } from './useFileExplorerTree'
 import { runtimeTargetForOwnerEnvironment } from '@/runtime/rpc/targets/runtime-client-target'
 import type { LocalPathOpenOwner } from '@/lib/files/os-open/local-path-open-guard'
@@ -124,7 +124,6 @@ export function useFileExplorerTreePaneState({
     runtimeEnvironmentIdOrLocalUnlessTwin(s, activeWorktreeId)
   )
   const toggleDir = useAppStore((s) => s.toggleDir)
-  const toggleCompactDir = useAppStore((s) => s.toggleCompactDir)
   const openFile = useAppStore((s) => s.openFile)
   const makePreviewFilePermanent = useAppStore((s) => s.makePreviewFilePermanent)
   const entries = useAppStore((s) =>
@@ -155,31 +154,6 @@ export function useFileExplorerTreePaneState({
   })
 
   const isWindows = useMemo(() => navigator.userAgent.includes('Windows'), [])
-  const compactFoldersEnabled = useAppStore((s) => s.settings?.explorerCompactFolders ?? true)
-
-  useFileExplorerCompactChain({
-    activeWorktreeId,
-    enabled: compactFoldersEnabled,
-    rowProjection,
-    expanded,
-    dirCache,
-    loadingDirPaths,
-    loadDir
-  })
-
-  // Why: compact-folder rows merge a chain of real dirs, so collapsing must remove
-  // every chain dir — plain toggleDir on the deepest path would leave the chain intact.
-  const toggleDirResolved = useCallback(
-    (worktreeId: string, dirPath: string) => {
-      const chain = rowProjection.getRowByPath(dirPath)?.compactChainPaths
-      if (chain && chain.length > 0) {
-        toggleCompactDir(worktreeId, chain)
-        return
-      }
-      toggleDir(worktreeId, dirPath)
-    },
-    [rowProjection, toggleCompactDir, toggleDir]
-  )
 
   const statusByRelativePath = useMemo(() => buildStatusMap(entries), [entries])
   const folderStatusByRelativePath = useMemo(() => buildFolderStatusMap(entries), [entries])
@@ -291,8 +265,7 @@ export function useFileExplorerTreePaneState({
     runtimeEnvironmentId: ownerRuntimeEnvironmentId,
     openFile,
     makePreviewFilePermanent,
-    toggleDir: hasNameFilter ? handleToggleNameFilterDir : toggleDirResolved,
-    toggleCompactDir,
+    toggleDir,
     loadDir,
     statPath,
     markPathAsDirectory,
@@ -317,9 +290,9 @@ export function useFileExplorerTreePaneState({
     requestDeleteAll: deletion.requestDeleteAll,
     refreshDir,
     handleClick: handlers.handleClick,
-    cancelPendingDirToggle: handlers.cancelPendingDirToggle,
-    toggleDir: hasNameFilter ? handleToggleNameFilterDir : toggleDirResolved,
-    scrollToIndex: rowScrolling.scrollToIndex
+    toggleDir,
+    scrollToIndex: rowScrolling.scrollToIndex,
+    pathOwner
   })
 
   return {

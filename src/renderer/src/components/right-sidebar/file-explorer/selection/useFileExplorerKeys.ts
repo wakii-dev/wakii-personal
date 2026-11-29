@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
+import { getExplorerTreeView } from '@/store/slices/right-sidebar/right-sidebar-route'
 import type React from 'react'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store/index'
@@ -18,8 +19,7 @@ import {
   applyFileExplorerNavigation,
   type SelectionMode
 } from './file-explorer-keyboard-navigation'
-import { useFileExplorerTypeAhead } from './use-file-explorer-type-ahead'
-import { keybindingMatchesAction } from '../../../../shared/keybindings'
+import { keybindingMatchesAction } from '../../../../../../shared/keybindings/matching'
 import { translate } from '@/i18n/i18n'
 import { isEditableTarget } from '@/lib/text-input/focus/editable-target'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
@@ -89,49 +89,28 @@ export function useFileExplorerKeys(opts: {
   const activeWorktreeIdRef = useRef(opts.activeWorktreeId)
   activeWorktreeIdRef.current = opts.activeWorktreeId
 
-  // Find the row index whose button is currently focused. Each virtualized
-  // row's wrapper carries data-index; the inline-rename slot is the only
-  // wrapper without a real TreeNode, so it falls back to the row above.
-  const findFocusedIndex = useCallback((): number | null => {
-    const el = document.activeElement as HTMLElement | null
-    if (!el || !opts.containerRef.current?.contains(el)) {
-      return null
-    }
-    const wrapper = el.closest<HTMLElement>('[data-index]')
-    if (!wrapper) {
-      return null
-    }
-    const raw = wrapper.dataset.index
-    if (raw === undefined) {
-      return null
-    }
-    const idx = Number(raw)
-    if (rowProjectionRef.current.getRowAtIndex(idx) === null) {
-      return idx > 0 ? idx - 1 : null
-    }
-    return idx
-  }, [opts.containerRef])
-
-  const focusRowAtIndex = useCallback(
-    (index: number): void => {
-      const wrapper = opts.containerRef.current?.querySelector<HTMLElement>(
-        `[data-index="${index}"]`
-      )
-      const button = wrapper?.querySelector<HTMLButtonElement>('button')
-      button?.focus()
-    },
-    [opts.containerRef]
-  )
-
-  const handleTypeAhead = useFileExplorerTypeAhead({
-    rowProjection: () => rowProjectionRef.current,
-    findFocusedIndex,
-    moveSelection: (path, mode) => moveSelectionRef.current(path, mode),
-    focusRowAtIndex,
-    scrollToIndex: (index) => scrollToIndexRef.current(index)
-  })
-
   useEffect(() => {
+    // Use virtual-row data-index; inline rename has no TreeNode and falls back to the row above.
+    const findFocusedIndex = (): number | null => {
+      const el = document.activeElement as HTMLElement | null
+      if (!el || !opts.containerRef.current?.contains(el)) {
+        return null
+      }
+      const wrapper = el.closest<HTMLElement>('[data-index]')
+      if (!wrapper) {
+        return null
+      }
+      const raw = wrapper.dataset.index
+      if (raw === undefined) {
+        return null
+      }
+      const idx = Number(raw)
+      if (rowProjectionRef.current.getRowAtIndex(idx) === null) {
+        return idx > 0 ? idx - 1 : null
+      }
+      return idx
+    }
+
     const focusInExplorer = (): boolean => {
       const el = document.activeElement
       if (!el || !opts.containerRef.current) {
@@ -145,6 +124,14 @@ export function useFileExplorerKeys(opts: {
         el instanceof Element &&
         el.closest('[data-orca-explorer-shell]') === opts.containerRef.current
       )
+    }
+
+    const focusRowAtIndex = (index: number): void => {
+      const wrapper = opts.containerRef.current?.querySelector<HTMLElement>(
+        `[data-index="${index}"]`
+      )
+      const button = wrapper?.querySelector<HTMLButtonElement>('button')
+      button?.focus()
     }
 
     const isDirExpanded = (path: string): boolean => {
@@ -226,23 +213,13 @@ export function useFileExplorerKeys(opts: {
           }
         }
 
-        // ── Type-ahead: printable keys jump to the matching row (700ms buffer). ──
-        if (handleTypeAhead(e)) {
-          return
-        }
-
         const focused = findFocusedIndex()
         const node =
           (focused !== null ? rowProjectionRef.current.getRowAtIndex(focused) : null) ??
           selectedNodeRef.current
-        if (node) {
-          // VSCode parity: Enter opens the file (toggles a folder); F2 renames inline.
+        // Rows listed through an outside folder link are browse-only; main refuses their writes.
+        if (node && !node.outsideProject) {
           if (e.key === 'Enter' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
-            e.preventDefault()
-            activateNodeRef.current(node)
-            return
-          }
-          if (e.key === 'F2' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
             e.preventDefault()
             startRenameRef.current(node)
             return
@@ -314,16 +291,7 @@ export function useFileExplorerKeys(opts: {
       }
     }
 
-    window.addEventListener('keydown', onKeyDown, { capture: true })
-    return () => window.removeEventListener('keydown', onKeyDown, { capture: true })
-  }, [
-    handleTypeAhead,
-    findFocusedIndex,
-    focusRowAtIndex,
-    keybindings,
-    rightSidebarExplorerView,
-    rightSidebarOpen,
-    rightSidebarTab,
-    opts.containerRef
-  ])
+    addAppKeyListener('keydown', onKeyDown)
+    return () => removeAppKeyListener('keydown', onKeyDown)
+  }, [keybindings, rightSidebarExplorerView, rightSidebarOpen, rightSidebarTab, opts.containerRef])
 }

@@ -7,19 +7,17 @@ import {
   encodeWorkspaceFilePaths,
   WORKSPACE_FILE_PATH_MIME,
   WORKSPACE_FILE_PATHS_MIME,
-  writeWorkspaceFileDragSourceIfResolved
-} from '@/lib/workspace-file-drag'
-import type { ExecutionHostId } from '../../../../shared/execution-host'
-import type { GitFileStatus } from '../../../../shared/git-status-types'
-import { STATUS_LABELS } from './status-display'
-import { RENAME_HOTSPOT_ATTR } from './file-explorer-dir-toggle-timing'
-import type { TreeNode } from './file-explorer-types'
-import { getFileExplorerIconColor } from './file-explorer-icon-color'
-import { useFileExplorerRowDrag } from './useFileExplorerRowDrag'
-import { translate } from '@/i18n/i18n'
-import { CLOSE_ALL_CONTEXT_MENUS_EVENT } from '@/components/tab-bar/SortableTab'
-import type { RuntimeFileOperationArgs } from '@/runtime/runtime-file-client'
-import { createMultiSelectDragGhost } from './file-explorer-multi-drag-image'
+  writeWorkspaceFileDragSourceIfResolved,
+  type WorkspaceFileDragSource
+} from '@/lib/files/drop/workspace-file-drag'
+import type { GitFileStatus } from '../../../../../../shared/git/status/git-status-types'
+import { STATUS_LABELS } from '../../../../../../shared/git/status/git-status-labels'
+import type { TreeNode } from '../tree/file-explorer-types'
+import { useFileExplorerRowDrag } from '../mutations/useFileExplorerRowDrag'
+import { useTranslate } from '@/i18n/use-translate'
+import { CLOSE_ALL_CONTEXT_MENUS_EVENT } from '@/lib/overlay-interaction/close-all-context-menus'
+import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
+import { createMultiSelectDragGhost } from '../mutations/file-explorer-multi-drag-image'
 import { FileExplorerRowContextMenu } from './file-explorer-row-context-menu'
 
 export type FileExplorerRowProps = {
@@ -116,8 +114,8 @@ export function FileExplorerRow({
   onNativeDragTargetChange,
   onNativeDragExpandDir
 }: FileExplorerRowProps): React.JSX.Element {
-  const FileIcon = getFileTypeIcon(node.relativePath || node.name)
-  const iconColor = getFileExplorerIconColor(node.relativePath || node.name, node.isDirectory)
+  const t = useTranslate()
+  const showLoadError = node.isDirectory && isExpanded && !isLoading && loadError !== null
   const rowDropDir = node.isDirectory ? node.path : targetDir
   const { setRowDragNode, handleDragOver, handleDragEnter, handleDragLeave, handleDrop } =
     useFileExplorerRowDrag({
@@ -146,11 +144,11 @@ export function FileExplorerRow({
         <button
           data-file-explorer-row=""
           data-selected={isSelected ? 'true' : undefined}
-          data-flashing={isFlashing ? 'true' : undefined}
           className={cn(
-            'relative flex h-[22px] w-full items-center gap-1 rounded-sm px-2 text-left text-xs transition-colors',
-            !isSelected && !isFlashing && 'hover:bg-accent hover:text-foreground',
-            isSelected && 'text-accent-foreground'
+            'flex w-full items-center gap-1 rounded-sm px-2 py-1 text-left text-xs transition-colors',
+            !isSelected && 'hover:bg-accent hover:text-foreground',
+            isSelected && 'text-accent-foreground',
+            isFlashing && 'bg-amber-400/20 ring-1 ring-inset ring-amber-400/70'
           )}
           style={{ paddingLeft: `${(node.depth - displayDepthOffset) * 16 + 8}px` }}
           ref={setRowDragNode}
@@ -196,17 +194,6 @@ export function FileExplorerRow({
           onClick={(e) => onClick(e)}
           onDoubleClick={onDoubleClick}
         >
-          {Array.from({ length: node.depth }, (_, level) => (
-            <span
-              key={level}
-              aria-hidden
-              className="pointer-events-none absolute bottom-0 top-0 w-px"
-              style={{
-                left: `${level * 16 + 13.5}px`,
-                background: 'color-mix(in srgb, var(--foreground) 12%, transparent)'
-              }}
-            />
-          ))}
           {node.isDirectory ? (
             <>
               <ChevronRight
@@ -216,19 +203,14 @@ export function FileExplorerRow({
                 )}
               />
               {isLoading ? (
-                <Loader2
-                  className="size-3 shrink-0 animate-spin text-muted-foreground"
-                  style={iconColor ? { color: iconColor } : undefined}
-                />
-              ) : isExpanded ? (
-                <FolderOpen
-                  className="size-3 shrink-0"
-                  style={iconColor ? { color: iconColor } : undefined}
-                />
+                <Loader2 className="size-3 shrink-0 animate-spin text-muted-foreground" />
+              ) : showLoadError ? (
+                <CircleAlert className="size-3 shrink-0 text-destructive" />
               ) : (
-                <Folder
-                  className="size-3 shrink-0"
-                  style={iconColor ? { color: iconColor } : undefined}
+                <FolderIcon
+                  folderPath={node.name}
+                  open={isExpanded}
+                  className="size-3 shrink-0 text-muted-foreground"
                 />
               )}
             </>
@@ -238,9 +220,9 @@ export function FileExplorerRow({
               {node.isSymlink ? (
                 <Link className="size-3 shrink-0 text-muted-foreground" />
               ) : (
-                React.createElement(FileIcon, {
-                  className: 'size-3 shrink-0',
-                  style: iconColor ? { color: iconColor } : undefined
+                React.createElement(FileTypeIcon, {
+                  filePath: node.relativePath || node.name,
+                  className: 'size-3 shrink-0 text-muted-foreground'
                 })
               )}
             </>
