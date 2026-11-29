@@ -269,15 +269,8 @@ export function FileExplorerRowContextMenu({
       <ContextMenuSeparator />
       <ContextMenuItem onSelect={() => onStartRename(node)}>
         <Pencil />
-<<<<<<< HEAD:src/renderer/src/components/right-sidebar/file-explorer/panel/file-explorer-row-context-menu.tsx
-        {t('auto.components.right.sidebar.FileExplorerRow.fc747429bf', 'Rename')}
-        <ContextMenuShortcut>
-          {isMac ? '↩' : t('auto.components.right.sidebar.FileExplorerRow.a06551beee', 'Enter')}
-        </ContextMenuShortcut>
-=======
         {translate('auto.components.right.sidebar.FileExplorerRow.fc747429bf', 'Rename')}
         <ContextMenuShortcut>F2</ContextMenuShortcut>
->>>>>>> sf-2-explorer-vscode:src/renderer/src/components/right-sidebar/file-explorer-row-context-menu.tsx
       </ContextMenuItem>
       <ContextMenuItem variant="destructive" onSelect={onRequestDelete}>
         <Trash2 />

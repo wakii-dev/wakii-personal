@@ -1,14 +1,3 @@
-<<<<<<< HEAD:src/renderer/src/components/right-sidebar/file-explorer/tree/use-file-explorer-tree-pane-state.ts
-import type { RefObject } from 'react'
-import { useMemo, useRef } from 'react'
-import { useAppStore } from '@/store/index'
-import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
-import { useWorkspaceFileBrowserActionPredicate } from '@/lib/browser/documents/file-preview'
-import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
-import type { OpenFile } from '@/store/slices/editor/types/open-file'
-import type { Repo } from '../../../../../../shared/repository/repo-types'
-import type { GitStatusEntry } from '../../../../../../shared/git/status/git-status-types'
-=======
 import type { Dispatch, RefObject, SetStateAction } from 'react'
 import { useCallback, useMemo, useRef } from 'react'
 import { useAppStore } from '@/store'
@@ -17,7 +6,6 @@ import { useWorkspaceFileBrowserActionPredicate } from '@/lib/file-preview'
 import type { RuntimeFileOperationArgs } from '@/runtime/runtime-file-client'
 import type { OpenFile } from '@/store/slices/editor'
 import type { Repo } from '../../../../shared/repo-types'
->>>>>>> sf-2-explorer-vscode:src/renderer/src/components/right-sidebar/use-file-explorer-tree-pane-state.ts
 import type { FileExplorerRowProjection } from './file-explorer-row-projection'
 import type { TreeNode } from './file-explorer-types'
 import {
@@ -33,14 +21,9 @@ import { useFileExplorerNodeCommands } from '../mutations/use-file-explorer-node
 import { useFileExplorerRowScrolling } from '../selection/use-file-explorer-row-scrolling'
 import { useFileExplorerLoadMore } from './use-file-explorer-load-more'
 import { useFileExplorerTreeLoadEffects } from './use-file-explorer-tree-load-effects'
-<<<<<<< HEAD:src/renderer/src/components/right-sidebar/file-explorer/tree/use-file-explorer-tree-pane-state.ts
-import { useFileExplorerWatch } from '../watching/useFileExplorerWatch'
-import type { useFileExplorerSelection } from '../selection/useFileExplorerSelection'
-=======
 import { useFileExplorerWatch } from './useFileExplorerWatch'
 import { useFileExplorerCompactChain } from './use-file-explorer-compact-chain'
 import type { useFileExplorerSelection } from './useFileExplorerSelection'
->>>>>>> sf-2-explorer-vscode:src/renderer/src/components/right-sidebar/use-file-explorer-tree-pane-state.ts
 import type { useFileExplorerTree } from './useFileExplorerTree'
 import { runtimeTargetForOwnerEnvironment } from '@/runtime/rpc/targets/runtime-client-target'
 import type { LocalPathOpenOwner } from '@/lib/files/os-open/local-path-open-guard'
@@ -308,12 +291,8 @@ export function useFileExplorerTreePaneState({
     runtimeEnvironmentId: ownerRuntimeEnvironmentId,
     openFile,
     makePreviewFilePermanent,
-<<<<<<< HEAD:src/renderer/src/components/right-sidebar/file-explorer/tree/use-file-explorer-tree-pane-state.ts
-    toggleDir,
-=======
     toggleDir: hasNameFilter ? handleToggleNameFilterDir : toggleDirResolved,
     toggleCompactDir,
->>>>>>> sf-2-explorer-vscode:src/renderer/src/components/right-sidebar/use-file-explorer-tree-pane-state.ts
     loadDir,
     statPath,
     markPathAsDirectory,
@@ -338,15 +317,9 @@ export function useFileExplorerTreePaneState({
     requestDeleteAll: deletion.requestDeleteAll,
     refreshDir,
     handleClick: handlers.handleClick,
-<<<<<<< HEAD:src/renderer/src/components/right-sidebar/file-explorer/tree/use-file-explorer-tree-pane-state.ts
-    toggleDir,
-    scrollToIndex: rowScrolling.scrollToIndex,
-    pathOwner
-=======
     cancelPendingDirToggle: handlers.cancelPendingDirToggle,
     toggleDir: hasNameFilter ? handleToggleNameFilterDir : toggleDirResolved,
     scrollToIndex: rowScrolling.scrollToIndex
->>>>>>> sf-2-explorer-vscode:src/renderer/src/components/right-sidebar/use-file-explorer-tree-pane-state.ts
   })
 
   return {

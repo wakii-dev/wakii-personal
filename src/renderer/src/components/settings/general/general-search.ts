@@ -10,13 +10,6 @@ import { searchKeywords, translateSearchKeyword } from '../search/settings-searc
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { getGeneralProjectRuntimeSearchEntries } from './project-runtime/general-project-runtime-search'
 import { getGeneralSupportSearchEntries } from './general-support-search'
-<<<<<<< HEAD:src/renderer/src/components/settings/general/general-search.ts
-import { getUpdateDelayDescription, getUpdateDelayTitle } from '../updates/update-delay-copy'
-
-export const getGeneralWorkspaceSearchDescriptors = createLocalizedCatalog(() => [
-  generalSetting(GENERAL_SETTING_ANCHORS.folder, {
-    title: translate('auto.components.settings.general.search.0e030ce4e3', 'Workspace directory'),
-=======
 import { getExplorerSettingsSearchEntries } from './explorer-settings-search'
 
 export { getGeneralEditorSearchEntries } from './general-editor-search'
@@ -26,7 +19,6 @@ export { getExplorerSettingsSearchEntries } from './explorer-settings-search'
 export const getGeneralWorkspaceSearchEntries = createLocalizedCatalog(() => [
   {
     title: translate('auto.components.settings.general.search.4c95d08fa2', 'Workspace Directory'),
->>>>>>> sf-2-explorer-vscode:src/renderer/src/components/settings/general-search.ts
     description: translate(
       'auto.components.settings.general.search.d0bc793689',
       'Root directory where workspace folders are created.'

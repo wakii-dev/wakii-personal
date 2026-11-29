@@ -83,9 +83,6 @@ export function useFileDeletion({
         )
         // Remote deletes bypass Trash and may be unrecoverable; batches confirm once up front.
         if (isRemote && !options?.skipConfirmation) {
-<<<<<<< HEAD:src/renderer/src/components/right-sidebar/file-explorer/mutations/useFileDeletion.ts
-          const confirmed = await confirmRemoteDelete(confirm, node)
-=======
           const confirmed = await confirm({
             title: translate(
               'auto.components.right.sidebar.useFileDeletion.d979a4fbb5',
@@ -107,7 +104,6 @@ export function useFileDeletion({
             ),
             confirmVariant: 'destructive'
           })
->>>>>>> sf-2-explorer-vscode:src/renderer/src/components/right-sidebar/useFileDeletion.ts
           if (!confirmed) {
             return false
           }

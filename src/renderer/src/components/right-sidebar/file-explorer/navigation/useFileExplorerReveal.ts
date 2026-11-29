@@ -1,22 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import type { Dispatch, RefObject, SetStateAction } from 'react'
 import type { Virtualizer } from '@tanstack/react-virtual'
-<<<<<<< HEAD:src/renderer/src/components/right-sidebar/file-explorer/navigation/useFileExplorerReveal.ts
-import { getRelativePathInsideRoot } from '@/lib/path'
-import { getExplorerDisplayDepth } from './file-explorer-display-root'
-import { FILE_EXPLORER_FULL_ROOT } from '../../../../../../shared/file-listing/file-explorer-display-root'
-import { useAppStore } from '@/store/index'
-import { getRevealTarget } from './file-explorer-paths'
-import type { DirCache } from '../tree/file-explorer-types'
-import type { FileExplorerRowProjection } from '../tree/file-explorer-row-projection'
-import { fileExplorerRevealDirToReadOn } from '../tree/file-explorer-dir-pages'
-=======
 import { useAppStore } from '@/store'
 import { getRevealAncestorDirs } from './file-explorer-paths'
 import type { DirCache } from './file-explorer-types'
 import type { FileExplorerRowProjection } from './file-explorer-row-projection'
 import { EXPLORER_REVEAL_FLASH_MS } from './useFileExplorerAutoReveal'
->>>>>>> sf-2-explorer-vscode:src/renderer/src/components/right-sidebar/useFileExplorerReveal.ts
 
 type UseFileExplorerRevealParams = {
   onRevealOutsideRoot?: () => void
