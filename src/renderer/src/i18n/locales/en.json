@@ -33659,7 +33659,10 @@
       "roomWorkingCount": "{{count}} working",
       "roomOpenProblems": "{{count}} open problems",
       "problemUndelivered": "could not be delivered",
-      "problemUnanswered": "no answer yet"
+      "problemUnanswered": "no answer yet",
+      "taskWorking": "Working",
+      "taskWaiting": "Waiting",
+      "taskBlocked": "Blocked"
     },
     "google": {
       "turnOn": {

@@ -45,6 +45,11 @@ const settledFailed = systemLine('c', 'warden', '⚙ warden finished — failed'
   stage: 'settled',
   outcome: 'failed'
 })
+const cronFailed = systemLine('d', 'cron', '🛑 autonomy cron stalled — dispatch loop dừng 40m', {
+  operationId: 'op3',
+  stage: 'cron',
+  outcome: 'failed'
+})
 
 export const roomLive = defineFixture({
   width: 420,
@@ -53,9 +58,7 @@ export const roomLive = defineFixture({
   },
   interact: (frame) => {
     // Mở sẵn danh sách vấn đề để ảnh thấy cả chip lẫn list.
-    frame
-      .querySelector<HTMLButtonElement>('[data-testid="bot-group-room-problems"]')
-      ?.click()
+    frame.querySelector<HTMLButtonElement>('[data-testid="bot-group-room-problems"]')?.click()
   },
   render: () => (
     <div className="flex flex-col gap-4 p-3">
@@ -64,6 +67,7 @@ export const roomLive = defineFixture({
         <BotGroupSystemLineRow message={okLine} />
         <BotGroupSystemLineRow message={settledOk} />
         <BotGroupSystemLineRow message={settledFailed} />
+        <BotGroupSystemLineRow message={cronFailed} />
       </div>
     </div>
   )
