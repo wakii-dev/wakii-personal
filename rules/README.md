@@ -53,3 +53,4 @@ Agent mở project nào → đọc tờ khai báo tương ứng → load đúng 
 | ---------------------------- | ---------------------------------------------------------------------------------------- |
 | `team-ops/dispatch.md`       | Quy trình điều phối worker — 5 điều chống spawn-fail/báo-nhầm (07/11)                    |
 | `team-ops/workflow-gates.md` | Gate bắt buộc mọi workflow — brainstorm + impact analysis trước khi dispatch dev (29/11) |
+| `team-ops/one-dispatcher.md` | Một item một dispatcher — chống double-dispatch giữa các session captain (29/11)         |
