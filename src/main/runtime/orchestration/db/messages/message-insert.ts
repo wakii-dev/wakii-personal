@@ -17,6 +17,15 @@ import { recordMessageSenderDispatch } from './message-sender-dispatch'
 const MESSAGE_INSERT_SAVEPOINT = 'message_insert_batch'
 const WORKER_DONE_MESSAGE_SAVEPOINT = 'worker_done_message_commit'
 
+/** CEO chốt item 7: dispatch/worker_done/question with no room are the room's mail anyway —
+ *  unclear room reads as the default room; applies to every room, not just HQ's. */
+export const DEFAULT_MAIL_ROOM = 'wakii-hq'
+const ROOM_DEFAULTED_TYPES: ReadonlySet<string> = new Set(['dispatch', 'worker_done', 'question'])
+
+function resolveMessageRoom(type: string, room: string | undefined): string | null {
+  return room ?? (ROOM_DEFAULTED_TYPES.has(type) ? DEFAULT_MAIL_ROOM : null)
+}
+
 export type MessageInsert = {
   id?: string
   from: string
@@ -35,6 +44,9 @@ export type MessageInsert = {
   senderDispatchId?: string
   /** Orca wrote this mail itself, so its payload (and for item mail its sender) stands. */
   orcaAuthored?: OrcaAuthoredMail
+  /** The room the mail belongs to (item 7). Dispatch/worker_done/question with no room fall to
+   *  DEFAULT_MAIL_ROOM; everything else stays NULL when absent. */
+  room?: string
 }
 
 export function insertMessage(this: OrchestrationDb, msg: MessageInsert): MessageRow {
@@ -59,12 +71,14 @@ export function insertMessage(this: OrchestrationDb, msg: MessageInsert): Messag
   }
   // Heartbeats only record liveness: store them handled so they never reach a mailbox or wake it.
   const handled = type === 'heartbeat' ? 1 : 0
+  const room = resolveMessageRoom(type, msg.room)
   const stmt = this.db.prepare(`
     INSERT INTO messages (
       id, run_id, delivery_contract, from_handle, to_handle, subject, body,
-      type, priority, thread_id, payload, sender_pane_key, answer_sender_snapshot, read, delivered_at
+      type, priority, thread_id, payload, sender_pane_key, answer_sender_snapshot, read, delivered_at,
+      room
     )
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? = 1 THEN datetime('now') END)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? = 1 THEN datetime('now') END, ?)
   `)
   stmt.run(
     id,
@@ -81,7 +95,8 @@ export function insertMessage(this: OrchestrationDb, msg: MessageInsert): Messag
     msg.senderPaneKey ?? null,
     msg.answerSenderSnapshot ?? null,
     handled,
-    handled
+    handled,
+    room
   )
   // Mail filed in a peer Run is queued home by trigger in this statement.
   notifyPeerMailQueued(this.db)

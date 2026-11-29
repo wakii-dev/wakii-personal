@@ -258,6 +258,8 @@ export type MessageRow = {
   pointer_enter_pending?: number
   pointer_pty_id?: string | null
   pointer_process_incarnation?: string | null
+  /** The room this mail belongs to (item 7); NULL = pre-v52 row or roomless mail. */
+  room?: string | null
 }
 
 export type TaskRow = {

@@ -243,7 +243,8 @@ export const MESSAGE_COLUMN_LIST = everyColumnOf<MessageRow>()([
   'answer_sender_snapshot',
   'pointer_enter_pending',
   'pointer_pty_id',
-  'pointer_process_incarnation'
+  'pointer_process_incarnation',
+  'room'
 ])
 
 export const DELIVERY_COLUMN_LIST = everyColumnOf<DeliveryRow>()([

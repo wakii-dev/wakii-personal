@@ -115,6 +115,7 @@ export const ORCHESTRATION_SEND_HANDLER: Record<string, CommandHandler> = {
       type,
       priority: getOptionalStringFlag(flags, 'priority'),
       threadId: getOptionalStringFlag(flags, 'thread-id'),
+      room: getOptionalStringFlag(flags, 'room'),
       payload: getOptionalStructuredMessagePayload(flags),
       // Pane keys survive remints; sessions instead authenticate by injected id, never inherited pane keys.
       senderPaneKey:

@@ -276,6 +276,7 @@ export async function sendGroupMessage(args: {
       subject: params.subject,
       body: params.body,
       type: params.type as MessageType,
+      room: params.room,
       priority: params.priority as MessagePriority,
       threadId,
       payload: params.payload,

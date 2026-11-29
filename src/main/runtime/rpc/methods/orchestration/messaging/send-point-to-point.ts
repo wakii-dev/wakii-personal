@@ -99,6 +99,7 @@ export function sendPointToPointMessage(args: {
       subject: params.subject,
       body: params.body,
       type: messageType,
+      room: params.room,
       priority: params.priority as MessagePriority,
       threadId: params.threadId,
       payload: dispatch
