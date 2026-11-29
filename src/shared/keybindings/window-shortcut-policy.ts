@@ -224,6 +224,16 @@ export function resolveWindowShortcutAction(
     return { type: 'openTasks' }
   }
 
+  // Why: the command palette always yields to a focused terminal (SF-1 acceptance) — the
+  // chord must reach the PTY under orca-first AND terminal-first, so the context gate here
+  // is stricter than keybindingIsActiveInContext.
+  if (
+    options.context !== 'terminal' &&
+    keybindingMatchesAction('app.commandPalette', input, platform, keybindings, options)
+  ) {
+    return { type: 'toggleCommandPalette' }
+  }
+
   if (keybindingMatchesAction('dashboard.toggle', input, platform, keybindings, options)) {
     return { type: 'toggleAgentDashboard' }
   }

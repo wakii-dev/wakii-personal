@@ -1,8 +1,5 @@
-import {
-  keybindingMatchesAction,
-  type KeybindingMatchOptions,
-  type KeybindingOverrides
-} from './keybindings'
+import { keybindingMatchesAction } from './keybindings/matching'
+import type { KeybindingMatchOptions, KeybindingOverrides } from './keybindings/types'
 
 export function nativeZoomCommandMatchesKeybindings(
   direction: 'in' | 'out',

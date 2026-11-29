@@ -3,26 +3,28 @@ import type {
   KeybindingActionId,
   KeybindingDefinition,
   KeybindingOverrides
-} from '../../../../shared/keybindings'
-import { KEYBINDING_DEFINITIONS, formatKeybindingList } from '../../../../shared/keybindings'
+} from '../../../../shared/keybindings/types'
+import { KEYBINDING_DEFINITIONS } from '../../../../shared/keybindings/definitions'
+import { formatKeybindingList } from '../../../../shared/keybindings/formatting'
 import { translate } from '@/i18n/i18n'
-import { dispatchAppCommand } from '@/lib/app-command-dispatch'
-import {
-  getEffectivePluginCommandKeybindings,
-  pluginCommandKeybindingActionId
-} from '@/lib/plugin-command-keybindings'
-import { executePluginCommand } from '@/lib/plugin-command-execution'
-import { getShortcutPlatform } from '@/lib/shortcut-platform'
-import { formatOptionalPrimaryShortcutLabel } from '@/hooks/useShortcutLabel'
-import { openNewWorkspaceFromShortcut } from '@/hooks/ipc-events/new-workspace-command'
-import { runWorktreeDelete } from '@/components/sidebar/delete-worktree-flow'
+import { dispatchAppCommand } from '@/lib/app-commands/app-command-dispatch'
+import { pluginCommandKeybindingDefinition } from '@/lib/plugins/commands/plugin-command-keybindings'
+import { pluginCommandKeybindingActionId } from '../../../../shared/plugins/contributions/plugin-command-actions'
+import { getEffectiveKeybindingsForDefinition } from '../../../../shared/keybindings/effective'
+import { executePluginCommand } from '@/lib/plugins/commands/plugin-command-execution'
+import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
+import { formatOptionalPrimaryShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
+import { openNewWorkspaceFromShortcut } from '@/hooks/app-commands/new-workspace-command'
+import { runWorktreeDelete } from '@/components/sidebar/workspace-actions/deletion/delete-worktree-flow'
+import { openWorkspaceBrowserTab } from '@/lib/browser/workspace/workspace-browser-tab-open'
+import { findGroupAndWorktree } from '@/store/slices/tabs/tab-group-state'
 import {
   buildCmdJQuickActionContext,
   getUnavailableQuickActionMessage
 } from '@/components/cmd-j/quick-action-context'
 import { getCmdJQuickActions } from '@/components/cmd-j/quick-actions'
 import { useAppStore } from '@/store'
-import type { ActivePluginCommand } from '@/store/plugin-panels'
+import type { ActivePluginCommand } from '@/store/plugins/catalog/plugin-contribution-catalog'
 
 /**
  * QĐ-12 contract — SF-1 owns this shape; SF-2/3/4 register new commands against it.
@@ -145,11 +147,15 @@ export function buildPluginPaletteCommands(
   commands: readonly ActivePluginCommand[]
 ): PaletteCommandEntry[] {
   return commands.map((command) => {
-    const id = pluginCommandKeybindingActionId(command)
+    const id = pluginCommandKeybindingActionId(command.pluginKey, command.id)
     TITLE_FALLBACKS.set(id, command.title)
     SHORTCUT_LABELS.set(id, (overrides) => {
       const platform = getShortcutPlatform()
-      const [binding] = getEffectivePluginCommandKeybindings(command, platform, overrides)
+      const [binding] = getEffectiveKeybindingsForDefinition(
+        pluginCommandKeybindingDefinition(command),
+        platform,
+        overrides
+      )
       return binding ? formatKeybindingList([binding], platform) : null
     })
     return {
@@ -209,6 +215,20 @@ function cmdJRunners() {
     activeGroupSnapshot: null,
     openNewBrowserTab: (groupId: string) =>
       useAppStore.getState().openNewBrowserTabInActiveWorkspace(groupId),
+    openBrowserUrl: async (groupId: string, url: string) => {
+      const state = useAppStore.getState()
+      const workspaceId =
+        findGroupAndWorktree(state.groupsByWorktree, groupId)?.worktreeId ?? state.activeWorktreeId
+      if (!workspaceId) {
+        return
+      }
+      await openWorkspaceBrowserTab({
+        workspaceId,
+        targetGroupId: groupId,
+        url,
+        intent: { kind: 'url' }
+      })
+    },
     openNewMarkdownFile: (groupId: string) =>
       useAppStore.getState().openNewMarkdownInActiveWorkspace(groupId),
     openNewTerminalTab: (groupId: string) =>

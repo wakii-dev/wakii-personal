@@ -309,7 +309,9 @@ export const UiUpdateFields = lazyZodSchema(() =>
       featureTipsSeenIds: FeatureTipIds.optional(),
       featureInteractions: FeatureInteractions.optional(),
       contextualToursSeenIds: StringArray.optional(),
-      contextualToursAutoEligible: z.boolean().optional()
+      contextualToursAutoEligible: z.boolean().optional(),
+      // ⌘⇧P palette "recently run" ids, newest first (renderer-owned LRU).
+      commandPaletteRecentIds: StringArray.optional()
     })
     .strict()
 )

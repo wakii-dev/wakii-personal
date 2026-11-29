@@ -2,8 +2,8 @@
 
 import { describe, expect, it } from 'vitest'
 import { useAppStore } from '@/store'
-import type { KeybindingActionId } from '../../../shared/keybindings'
-import { createAppCommandHandlers, type AppShortcutState } from './app-command-handlers'
+import type { KeybindingActionId } from '../../../shared/keybindings/types'
+import { createAppCommandHandlers, type AppShortcutState } from '@/lib/app-commands/app-command-handlers'
 
 function minimalShortcutState(overrides: Partial<AppShortcutState> = {}): AppShortcutState {
   const store = useAppStore.getState()

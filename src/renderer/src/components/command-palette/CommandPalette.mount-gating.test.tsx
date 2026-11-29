@@ -4,7 +4,7 @@ import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
-import { registerAppCommandDispatcher } from '@/lib/app-command-dispatch'
+import { registerAppCommandDispatcher } from '@/lib/app-commands/app-command-dispatch'
 import CommandPalette from './CommandPalette'
 
 // Why: the palette renders Radix + cmdk primitives directly (design B), so the mount

@@ -1,17 +1,17 @@
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
-import { openNewWorkspaceFromShortcut } from '@/hooks/ipc-events/new-workspace-command'
-import { toggleAgentDashboardFromShortcut } from '@/hooks/ipc-events/agent-dashboard-command'
-import { dispatchWorkspaceTabCommand } from '../lib/workspace-tab-commands'
-import { TOGGLE_QUICK_COMMANDS_MENU_EVENT } from '../lib/quick-commands-menu-events'
+import { openNewWorkspaceFromShortcut } from '@/hooks/app-commands/new-workspace-command'
+import { toggleAgentDashboardFromShortcut } from '@/hooks/app-commands/agent-dashboard-command'
+import { dispatchWorkspaceTabCommand } from '@/lib/workspace/tabs/workspace-tab-commands'
+import { TOGGLE_QUICK_COMMANDS_MENU_EVENT } from '@/lib/terminal/quick-commands/quick-commands-menu-events'
 import {
   ensureClientCreationActionAllowed,
   showClientCreationActionError
-} from '@/lib/client-creation-action-error'
-import { useAppStore } from '../store'
-import { toggleCommandPaletteModal } from '../store/slices/ui/ui-slice-command-palette-actions'
-import type { AppShortcutActions } from './app-command-handlers'
-import type { KeybindingActionId, KeybindingContext } from '../../../shared/keybindings'
+} from '@/lib/workspace/creation/surface-policy/client-creation-action-error'
+import { useAppStore } from '@/store'
+import { toggleCommandPaletteModal } from '@/store/slices/ui/ui-slice-command-palette-actions'
+import type { AppShortcutActions } from '@/lib/app-commands/app-command-handlers'
+import type { KeybindingActionId, KeybindingContext } from '../../../shared/keybindings/types'
 
 export type PaletteCommandClaim = (actionId: KeybindingActionId, run: () => void) => boolean
 

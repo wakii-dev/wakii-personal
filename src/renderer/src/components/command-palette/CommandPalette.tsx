@@ -5,7 +5,7 @@ import { Compass, FileText, GitBranch, PanelLeft, Pencil, SquareTerminal } from 
 import type { LucideIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store'
-import { usePluginCommands } from '@/store/plugin-panels'
+import { usePluginCommands } from '@/store/plugins/catalog/plugin-contribution-catalog'
 import {
   buildCmdJPaletteCommands,
   buildCorePaletteCommands,
@@ -19,10 +19,10 @@ import {
   type PaletteCommandEntry
 } from './palette-command-registry'
 import { rankPaletteEntries, type RankedPaletteEntry } from './palette-fuzzy-rank'
-import { useModalReturnFocus } from '@/hooks/useModalReturnFocus'
+import { useModalReturnFocus } from '@/lib/pane-manager/pane-focus/useModalReturnFocus'
 import { translate } from '@/i18n/i18n'
-import { formatOptionalPrimaryShortcutLabel } from '@/hooks/useShortcutLabel'
-import type { KeybindingOverrides } from '../../../../shared/keybindings'
+import { formatOptionalPrimaryShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
+import type { KeybindingOverrides } from '../../../../shared/keybindings/types'
 
 const COMMAND_PALETTE_CLOSE_LINGER_MS = 300
 

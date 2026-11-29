@@ -251,6 +251,7 @@ export function getDefaultUIState(): PersistedUIState {
     featureTipsSeenIds: [],
     featureInteractions: {},
     contextualToursSeenIds: [],
+    commandPaletteRecentIds: [],
     browserDefaultZoomLevel: DEFAULT_BROWSER_PAGE_ZOOM_LEVEL
   }
 }

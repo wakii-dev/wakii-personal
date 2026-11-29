@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { resolveWindowShortcutAction, type WindowShortcutInput } from './window-shortcut-policy'
-import type { KeybindingMatchOptions } from './keybindings'
+import { resolveWindowShortcutAction, type WindowShortcutInput } from './keybindings/window-shortcut-policy'
+import type { KeybindingMatchOptions } from './keybindings/types'
 
 describe('command palette terminal yield (SF-1)', () => {
   const chord: WindowShortcutInput = { code: 'KeyP', key: 'P', meta: true, shift: true }
