@@ -11,7 +11,8 @@ import {
 import { resolveWorktreeCreateDisplayNameRequest } from '../../../ipc/worktrees/creation/worktree-display-name'
 import {
   getBranchConflictKind,
-  getBranchConflictKindStrict
+  getBranchConflictKindStrict,
+  isBranchNamespaceBlocked
 } from '../../../git/refs/resolution/repo-branch-conflict'
 import {
   exactNameBranchConflict,
@@ -137,6 +138,7 @@ export async function resolveRuntimeLocalWorktreeCreateCandidate(args: {
       args.pathClaim.claim(worktreePath)
     )
   }
+  let dropPrefix = false
   for (let suffix = 1, attempts = 0; attempts < WORKTREE_CREATE_MAX_SUFFIX_ATTEMPTS; suffix += 1) {
     if (exactName && suffix > 1) {
       throw exactNameTakenError(args.request.name)
@@ -167,14 +169,31 @@ export async function resolveRuntimeLocalWorktreeCreateCandidate(args: {
     branchName = await resolveCreateBranchName(
       args.repo.path,
       selectedExistingLocalBranchName ??
-        getBranchNameOverrideCandidate(args.request.branchNameOverride, suffix),
+        (dropPrefix
+          ? undefined
+          : getBranchNameOverrideCandidate(args.request.branchNameOverride, suffix)),
       shouldRetireGeneratedName
         ? effectiveSanitizedName
         : getWorktreeCreateCandidate(branchSafeName, suffix),
-      args.settings,
+      dropPrefix
+        ? { ...args.settings, branchPrefix: 'none' as const }
+        : args.settings,
       args.username,
       args.localWorktreeGitOptions
     )
+    // F6: a prefix equal to an existing branch (base `wakii-dev` → `wakii-dev/<name>`) makes every
+    // suffixed candidate D/F-blocked forever — drop the prefix once and derive bare names instead.
+    // Exact mode keeps the requested hierarchy and refuses instead (never silently renames).
+    if (
+      !dropPrefix &&
+      !exactName &&
+      !selectedExistingLocalBranchName &&
+      !checkoutExistingBranch &&
+      (await isBranchNamespaceBlocked(args.repo.path, branchName, args.localWorktreeGitOptions))
+    ) {
+      dropPrefix = true
+      continue
+    }
     const tryExistingBranch = async (): Promise<boolean> => {
       checkoutExistingBranch = await canCheckoutExistingLocalBranch(
         args.repo.path,

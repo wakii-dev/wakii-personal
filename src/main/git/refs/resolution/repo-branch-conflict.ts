@@ -262,6 +262,25 @@ function localGitProbeExec(path: string, options: LocalGitExecOptions) {
     })
 }
 
+/** Item 7/F6: true when `branchName` sits inside a namespace an existing local branch occupies
+ *  (git D/F, e.g. branch `wakii-dev` blocks every `wakii-dev/*`). Deriving candidates that keep
+ *  the prefix can never succeed, so callers drop the prefix instead of suffixing forever. */
+export async function isBranchNamespaceBlocked(
+  path: string,
+  branchName: string,
+  options: LocalGitExecOptions = {}
+): Promise<boolean> {
+  const runLocalGit = localGitProbeExec(path, options)
+  const { stdout } = await runLocalGit(['for-each-ref', '--format=%(refname)', 'refs/heads/'])
+  const foldedRef = foldGitRefNameCase(`refs/heads/${branchName}`)
+  // Ancestor conflict only: `wakii-dev` blocks `wakii-dev/x` (git D/F) — an exact existing name
+  // is an ordinary collision that suffixing already solves, not a reason to drop the prefix.
+  return stdout
+    .split(/\r?\n/)
+    .filter((ref) => ref.startsWith('refs/heads/'))
+    .some((existing) => foldedRef.startsWith(`${foldGitRefNameCase(existing)}/`))
+}
+
 export function getBranchConflictKindStrict(
   path: string,
   branchName: string,
