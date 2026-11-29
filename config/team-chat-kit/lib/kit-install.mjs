@@ -188,6 +188,17 @@ function applyZcodeMcp(userHome, plan, log) {
 const DEFAULT_ROSTER_AGENTS = ['captain', 'smith', 'weaver', 'forge', 'mason', 'scout', 'warden']
 
 export function setupTeamChatMcp(userHome, claudeHome, log = () => {}, rosterFile = join(chatDir, 'roster.json')) {
+  // Belt-and-braces (sự cố 29/11): installKit đã chặn MCP khi root override
+  // (`if (!root)`), nhưng một bản kit ĐÃ CÀI cũ (sidecar srcKitRoot trỏ bản
+  // trước guard) nạp lại installer cũ qua kit-drift → applyClaudeMcp ghi entry
+  // binPath <temp>/bin vào ~/.claude.json THẬT; macOS dọn temp là server chết
+  // vĩnh viễn (7 entry team-chat* ENOENT hôm nay). Chặn ở đây nữa: user home
+  // thật + claudeHome KHÔNG phải base thật → không ghi gì. Test harness an toàn
+  // (cả hai home đều temp → điều kiện không khớp).
+  if (userHome === homeDir() && claudeHome !== baseClaudeHome()) {
+    log(`story-team-kit: mcp setup skip — claudeHome override (${claudeHome}) với user home thật → không ghi config thật (chống leak path temp)`)
+    return
+  }
   let agents = null
   let defaultProvider = 'claude'
   try {
@@ -368,7 +379,7 @@ export function installKit(orca, { root, kitRoot: kitRootOverride } = {}) {
         evidenceGate: true, realModeRule: true, reviewerChecklist: true, runtimeSmoke: false, tddMode: true } }, null, 2) + '\n')
       orca.log('story-team-kit: verify config seeded (story-kit.json)')
     }
-    orca.log('story-team-kit self-installed: v' + manifest.version)
+    orca.log(`story-team-kit self-installed: v${manifest.version}`)
     return true
   } catch (err) {
     // lỗi bất ngờ (đĩa/permission) — cũng fail-loud, KHÔNG throw trong activate
