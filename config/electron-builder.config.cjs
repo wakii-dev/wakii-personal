@@ -743,6 +743,11 @@ module.exports = {
         to: 'agent-browser-darwin-${arch}'
       },
       {
+        // Host-only installs skip the per-arch optional packages; the main package still bundles the drivers.
+        from: 'node_modules/agent-browser/bin/agent-browser-darwin-${arch}',
+        to: 'agent-browser-darwin-${arch}'
+      },
+      {
         from: 'native/computer-use-macos/.build/release/Orca Computer Use.app',
         to: 'Orca Computer Use.app'
       },
