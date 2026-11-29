@@ -18979,7 +18979,10 @@
       "roomWorkingCount": "{{count}} đang làm",
       "roomOpenProblems": "{{count}} vấn đề đang mở",
       "problemUndelivered": "không gửi được",
-      "problemUnanswered": "chưa có trả lời"
+      "problemUnanswered": "chưa có trả lời",
+      "taskWorking": "Đang làm",
+      "taskWaiting": "Chờ",
+      "taskBlocked": "Chặn"
     }
   }
 }

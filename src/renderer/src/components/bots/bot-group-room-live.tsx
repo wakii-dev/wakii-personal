@@ -8,6 +8,9 @@ import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { cn } from '@/lib/class-names'
 import type { BotGroupMessage } from '../../../../shared/bots/bot-group'
 
+/** The three live task states the strip shows; Done and hidden statuses stay out. */
+export type RoomTaskState = 'working' | 'waiting' | 'needs-you'
+
 export type BotGroupSystemLine = {
   id: string
   /** The lifecycle stage the line marks; the coalesce key's kind. */
