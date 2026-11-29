@@ -1,16 +1,12 @@
-import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
-import { botTarget, callBotRpc } from '@/lib/bot-hosts'
-import { botGroupReplyDraft } from '../../../../shared/bots/bot-group-mentions'
 import { BotGroupTranscriptOwner, useBotGroupFileContexts } from './BotGroupTranscriptOwner'
-import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAppStore } from '@/store'
-import { createNonSecureContextUuid as createBrowserUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
 import { Button } from '@/components/ui/button'
-import { toast } from 'sonner'
 import { useBots } from '@/lib/bot-catalog'
 import { useBotGroups } from '@/lib/bot-group-list'
+import { botTarget } from '@/lib/bot-hosts'
+import { useBotGroupChatActions } from './use-bot-group-chat-actions'
 import { useBotGroupTranscript } from './use-bot-group-transcript'
 import { useBotGroupRoomRead } from './use-bot-group-room-read'
 import {
@@ -42,21 +38,9 @@ import {
 import { BotGroupTranscriptRows, useBotGroupTranscriptRows } from './bot-group-transcript-rows'
 import type { NativeChatMessage } from '../../../../shared/native-chat/native-chat-types'
 import { BotGroupApprovalDock } from './BotGroupApprovalDock'
-import {
-  readNativeChatDraftCache,
-  writeNativeChatDraftCache
-} from '../native-chat/drafts/native-chat-draft-views'
-import type { NativeChatStructuredComposerTransport } from '../native-chat/composer/submit/native-chat-structured-composer-transport'
 import type { NativeChatComposerHandle } from '../native-chat/composer/native-chat-composer-types'
 
 const EMPTY_MESSAGES: BotGroupMessage[] = []
-const NO_OPTIONS: NativeChatStructuredComposerTransport['optionsSurface'] = {
-  getSnapshot: () => [],
-  subscribe: () => () => {},
-  setOption: async () => ({ snapshot: [] }),
-  invokeAction: async () => ({ snapshot: [] })
-}
-
 export function BotGroupChat({
   roomId,
   tabId,
@@ -226,100 +210,19 @@ export function BotGroupChat({
     () => ({ onLinkClick, request: surface.requestLinkActions, rootRef: surface.rootRef }),
     [onLinkClick, surface.requestLinkActions, surface.rootRef]
   )
-  const stop = useCallback(
-    (botId?: string) => {
-      if (!group) {
-        return
-      }
-      void callBotRpc<{ results: { ok: boolean; refusal?: { message: string } }[] }>(
-        group,
-        'bots.groups.stop',
-        { groupId: group.id, botId, threadId }
-      )
-        .then(({ results }) => {
-          for (const result of results) {
-            if (!result.ok) {
-              toast.error(
-                result.refusal?.message ??
-                  translate('bots.groups.stopCouldNotBeConfirmed', 'Stop could not be confirmed.')
-              )
-            }
-          }
-        })
-        .catch((error: unknown) => toast.error(String(error)))
-    },
-    [group, threadId]
-  )
-  const reply = useCallback(
-    (botId: string) => {
-      if (!group) {
-        return
-      }
-      const scope = `bot-group:${roomId}`
-      writeNativeChatDraftCache(
-        scope,
-        botGroupReplyDraft(botId, readNativeChatDraftCache(scope), group, bots)
-      )
-      composerRef.current?.focus()
-    },
-    [roomId, group, bots]
-  )
-
-  const transport: NativeChatStructuredComposerTransport = {
-    runtime: 'local',
-    sessionId: `bot-group:${roomId}`,
-    runtimeEnvironmentId: null,
-    capturePresentation: chosen?.capturePresentation ?? (() => () => true),
-    acceptsImages: false,
-    worktreeId: group && folderWorkspaceKey(group.folderWorkspaceId),
-    optionsSurface: chosen?.optionSurface ?? NO_OPTIONS,
-    optionSnapshot: chosen?.optionSnapshot ?? [],
-    sendOut: sending,
-    send: async (text, attachments) => {
-      if (!group || sending) {
-        return false
-      }
-      if (attachments.length) {
-        setError('Group messages currently support text only.')
-        return false
-      }
-      setSending(true)
-      try {
-        const { message } = await callBotRpc<{ message: BotGroupMessage }>(
-          group,
-          'bots.groups.send',
-          {
-            groupId: group.id,
-            threadId,
-            revision: group.revision,
-            messageId: createBrowserUuid(),
-            text
-          }
-        )
-        apply({ kind: 'sent', message })
-        follow.jumpToLatest()
-        setError(null)
-        return true
-      } catch (error) {
-        setError(error instanceof Error ? error.message : String(error))
-        return false
-      } finally {
-        setSending(false)
-      }
-    },
-    dispatchCommand: async (text) =>
-      text.startsWith('/')
-        ? {
-            handled: true,
-            accepted: false,
-            error: t(
-              'bots.groups.useEachBotSNativeSessionForCommands',
-              'Use each bot’s native session for commands.'
-            )
-          }
-        : { handled: false, accepted: false, error: null },
-    onError: setError
-  }
+  const { stop, reply, transport } = useBotGroupChatActions({
+    group,
+    roomId,
+    threadId,
+    bots,
+    sending,
+    setSending,
+    setError,
+    chosen,
+    apply,
+    follow,
+    composerRef
+  })
   return (
     <NativeChatSurface surface={surface} working={working} data-bot-group={group?.id}>
       {group

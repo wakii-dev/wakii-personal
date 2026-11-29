@@ -11,7 +11,8 @@ import { botGroupPeerLine } from '../../../../shared/bots/bot-group-peer-line'
 import {
   BotGroupSystemLineRow,
   coalescedSystemLineIds,
-  roomMembersLive
+  roomMembersLive,
+  type RoomMemberLive
 } from './bot-group-room-live'
 
 let container: HTMLDivElement | null = null

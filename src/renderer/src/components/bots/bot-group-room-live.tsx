@@ -33,7 +33,10 @@ export function botGroupSystemLine(message: BotGroupMessage): BotGroupSystemLine
 /** B1: the ids of the room's system lines that minute-coalescing hides — at most one line per
  *  kind+bot per minute, the bucket's newest shown, so three members working in parallel stop the
  *  room from filling with 'took the dispatch' rows. */
-export function coalescedSystemLineIds(messages: BotGroupMessage[], minuteMs = 60_000): Set<string> {
+export function coalescedSystemLineIds(
+  messages: BotGroupMessage[],
+  minuteMs = 60_000
+): Set<string> {
   const lines = messages
     .map(botGroupSystemLine)
     .filter((line): line is BotGroupSystemLine => line !== null)
@@ -51,10 +54,15 @@ export function coalescedSystemLineIds(messages: BotGroupMessage[], minuteMs = 6
 
 /** A3: the timeline's verdict row — `⚙ warden finished — ok`; a failed or interrupted turn reads
  *  red and alerts. Always drawn: system lines never obey reply mode. */
-export function BotGroupSystemLineRow({ message }: { message: BotGroupMessage }): React.JSX.Element {
+export function BotGroupSystemLineRow({
+  message
+}: {
+  message: BotGroupMessage
+}): React.JSX.Element {
   const t = useTranslate()
   useUiLanguageRevision()
-  const problem = message.lifecycle?.outcome === 'failed' || message.lifecycle?.outcome === 'interrupted'
+  const problem =
+    message.lifecycle?.outcome === 'failed' || message.lifecycle?.outcome === 'interrupted'
   return (
     <p
       data-group-system-line={message.lifecycle?.stage ?? 'progress'}
@@ -81,7 +89,11 @@ export type RoomLiveSeat = { botId: string; name: string; task: string | null }
 export type RoomLiveProblem = { id: string; name: string; text: string; at: number }
 
 /** The dispatch brief of a member's latest turn: the line it last worked from, cut to one line. */
-function latestTurnTask(messages: readonly BotGroupMessage[], botId: string, max = 48): string | null {
+function latestTurnTask(
+  messages: readonly BotGroupMessage[],
+  botId: string,
+  max = 48
+): string | null {
   for (let at = messages.length - 1; at >= 0; at -= 1) {
     const message = messages[at]
     if (message.author.kind === 'system') {
@@ -125,7 +137,8 @@ export function roomLiveProblems(messages: readonly BotGroupMessage[]): RoomLive
       }
     }
     for (const ask of message.remoteAsks ?? []) {
-      const unanswered = ask.reply === undefined && (ask.state === 'sent' || ask.state === 'unknown')
+      const unanswered =
+        ask.reply === undefined && (ask.state === 'sent' || ask.state === 'unknown')
       if (ask.state === 'failed' || unanswered) {
         problems.push({
           id: `${message.id}:${ask.requestId}`,
@@ -172,9 +185,7 @@ export function BotGroupRoomStrip({
         <span key={seat.botId} className="flex min-w-0 items-center gap-1" data-room-live-seat>
           <span aria-hidden className={cn('size-1.5 shrink-0 rounded-full', SEAT_DOT.working)} />
           <span className="font-medium text-chat-foreground">{seat.name}</span>
-          {seat.task ? (
-            <span className="truncate text-muted-foreground">· {seat.task}</span>
-          ) : null}
+          {seat.task ? <span className="truncate text-muted-foreground">· {seat.task}</span> : null}
         </span>
       ))}
       {problems.length > 0 ? (
@@ -203,4 +214,31 @@ export function BotGroupRoomStrip({
         : null}
     </div>
   )
+}
+
+export type RoomMemberLive = {
+  bot: { id: string; name: string }
+  /** The room's seat says the bot is working, or its native session answers working right now. */
+  working: boolean
+  /** The dispatch brief of the working session's latest turn; a seat without a live session has none. */
+  doing: string | null
+}
+
+/** A2 strip IPC: the room's members merged with their live sessions. Merge by lower-case name
+ *  (session rows carry the account-side spelling); a session that answers working wins over the
+ *  seat's state, and its latest-turn brief rides along as the member's side line. */
+export function roomMembersLive(
+  bots: readonly { id: string; name: string }[],
+  sessions: readonly { name: string; agent?: string; state: string; task: string }[],
+  workingBotIds: ReadonlySet<string>
+): RoomMemberLive[] {
+  return bots.map((bot) => {
+    const session = sessions.find((entry) => entry.name.toLowerCase() === bot.name.toLowerCase())
+    const sessionWorking = session?.state === 'working'
+    return {
+      bot: { id: bot.id, name: bot.name },
+      working: sessionWorking || workingBotIds.has(bot.id),
+      doing: sessionWorking ? session?.task || null : null
+    }
+  })
 }
