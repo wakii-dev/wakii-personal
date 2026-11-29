@@ -49,13 +49,14 @@ Agent mở project nào → đọc tờ khai báo tương ứng → load đúng 
 
 ## Team ops
 
-| Rule                           | Áp dụng                                                                                                                 |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| `team-ops/dispatch.md`         | Quy trình điều phối worker — 5 điều chống spawn-fail/báo-nhầm (07/11)                                                   |
-| `team-ops/workflow-gates.md`   | Gate bắt buộc mọi workflow — brainstorm + impact analysis trước khi dispatch dev (29/11)                                |
-| `team-ops/one-dispatcher.md`   | Một item một dispatcher — chống double-dispatch giữa các session captain (29/11)                                        |
-| `team-ops/stall-watch.md`      | Chống task treo — deadline-wait, thang tự giải quyết stall, cấm In progress vô chủ (29/11)                              |
-| `team-ops/impact-checklist.md` | Checklist 5 lớp bắt buộc mọi impact analysis — UI/IPC/CLI/DB/security, thiếu lớp = chưa đạt (29/11)                     |
-| `team-ops/single-writer.md`    | Kỷ luật working tree — một thời điểm một writer, commit pathspec, cấm stash/merge mà không báo (29/11)                  |
-| `team-ops/charter.md`          | Charter 3 khung cho mọi bot — skeleton (nhà+quyền), loop (nguồn thức+kết turn), goal (done-means+escalation) (29/11)    |
-| `team-ops/preflight.md`        | 4 mệnh lệnh bắt buộc trước khi mời warden — lint/typecheck/test vùng/scope check, evidence raw, thiếu = từ chối (29/11) |
+| Rule                           | Áp dụng                                                                                                                           |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `team-ops/dispatch.md`         | Quy trình điều phối worker — 5 điều chống spawn-fail/báo-nhầm (07/11)                                                             |
+| `team-ops/workflow-gates.md`   | Gate bắt buộc mọi workflow — brainstorm + impact analysis trước khi dispatch dev (29/11)                                          |
+| `team-ops/one-dispatcher.md`   | Một item một dispatcher — chống double-dispatch giữa các session captain (29/11)                                                  |
+| `team-ops/stall-watch.md`      | Chống task treo — deadline-wait, thang tự giải quyết stall, cấm In progress vô chủ (29/11)                                        |
+| `team-ops/impact-checklist.md` | Checklist 5 lớp bắt buộc mọi impact analysis — UI/IPC/CLI/DB/security, thiếu lớp = chưa đạt (29/11)                               |
+| `team-ops/single-writer.md`    | Kỷ luật working tree — một thời điểm một writer, commit pathspec, cấm stash/merge mà không báo (29/11)                            |
+| `team-ops/charter.md`          | Charter 3 khung cho mọi bot — skeleton (nhà+quyền), loop (nguồn thức+kết turn), goal (done-means+escalation) (29/11)              |
+| `team-ops/preflight.md`        | 4 mệnh lệnh bắt buộc trước khi mời warden — lint/typecheck/test vùng/scope check, evidence raw, thiếu = từ chối (29/11)           |
+| `team-ops/targeted-testing.md` | Map path-group → lệnh test nhanh + thứ tự dispatch (script `scripts/test-targeted.mjs`); cấm e2e golden trên build thường (29/11) |
