@@ -18982,7 +18982,12 @@
       "problemUnanswered": "chưa có trả lời",
       "taskWorking": "Đang làm",
       "taskWaiting": "Chờ",
-      "taskBlocked": "Chặn"
+      "taskBlocked": "Chặn",
+      "railIdle": "Rảnh · chờ giao việc",
+      "railMore": "+{{count}} đang chạy",
+      "roomTyping": "đang gõ…",
+      "roomUpdatedAt": "cập nhật {{time}}",
+      "railRunning": "ĐANG CHẠY"
     }
   }
 }

@@ -33662,7 +33662,12 @@
       "problemUnanswered": "no answer yet",
       "taskWorking": "Working",
       "taskWaiting": "Waiting",
-      "taskBlocked": "Blocked"
+      "taskBlocked": "Blocked",
+      "railIdle": "Rảnh · chờ giao việc",
+      "railMore": "+{{count}} đang chạy",
+      "roomTyping": "đang gõ…",
+      "roomUpdatedAt": "cập nhật {{time}}",
+      "railRunning": "RUNNING"
     },
     "google": {
       "turnOn": {
