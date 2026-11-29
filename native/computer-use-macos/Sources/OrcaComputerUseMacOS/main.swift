@@ -4129,8 +4129,8 @@ private final class PermissionWindowController: NSWindowController {
         super.init(window: window)
         permissionStatusRefresh = PermissionStatusRefreshCoordinator(
             probe: permissionStatusSnapshotSettled,
-            handler: { [weak self] snapshot in
-                Task { @MainActor in
+            handler: { snapshot in
+                Task { @MainActor [weak self] in
                     self?.applyPermissionStatus(snapshot)
                 }
             }
@@ -5480,14 +5480,21 @@ if arguments.first == "--agent" {
         fputs("orca-computer-use-macos --agent requires a non-empty --token-file\n", stderr)
         exit(2)
     }
-    runAgent(socketPath: arguments[1], token: token)
+    // Top-level code runs on the main thread, but Swift 5 mode does not statically know it.
+    MainActor.assumeIsolated {
+        runAgent(socketPath: arguments[1], token: token)
+    }
 } else if arguments.first == "--permissions" {
-    runPermissionCheck(copy: permissionCopy)
+    MainActor.assumeIsolated {
+        runPermissionCheck(copy: permissionCopy)
+    }
 } else if arguments.first == "--permission" {
-    runPermissionCheck(
-        initialPermission: PermissionKind.parse(arguments.dropFirst().first),
-        copy: permissionCopy
-    )
+    MainActor.assumeIsolated {
+        runPermissionCheck(
+            initialPermission: PermissionKind.parse(arguments.dropFirst().first),
+            copy: permissionCopy
+        )
+    }
 } else if arguments.first == "--permission-status" {
     becomeSelfResponsible()
     printPermissionStatus()
