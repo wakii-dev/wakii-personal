@@ -21,3 +21,7 @@ Ví dụ:
 
 - WRONG: "xong rồi, warden xem giúp" — không đính evidence, diff có file lạ, test chưa chạy.
 - CORRECT: lời mời kèm 4 exit codes + `Test Files 1 passed (1) / Tests 4 passed (4)` + `git diff --stat` chỉ đúng 2 file của task.
+
+## Probe UI tự động hóa — quy ước chống ghost draft (29/11, hunt F2-ghost)
+
+Mọi bot probe UI (CDP/automation) **clear draft scope đầu phiên**: `writeNativeChatDraftCache(scope,'')` hoặc clear đúng store (IndexedDB `orca-native-chat-composer-drafts`/`drafts`) trước khi gõ. Nhớ kỹ thuật: `Input.insertText`/synthetic events không fire đủ editorChange → draft store lưu text rác + send flag desync; dùng keyboard events thật như mason, hoặc tự dọn như trên. (Nguồn: hunt F2-ghost — IDB record residue, không phải product bug.)
