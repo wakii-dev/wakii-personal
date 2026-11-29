@@ -36,7 +36,6 @@ import {
   roomLiveSeats
 } from './bot-group-room-live'
 import { BotGroupRoomRail } from './bot-group-room-rail'
-import { BotGroupRoomTasks } from './bot-group-room-tasks'
 import { BotGroupTranscriptRows, useBotGroupTranscriptRows } from './bot-group-transcript-rows'
 import type { NativeChatMessage } from '../../../../shared/native-chat/native-chat-types'
 import { BotGroupApprovalDock } from './BotGroupApprovalDock'

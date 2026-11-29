@@ -7,7 +7,6 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import type { BotItem } from '../../../../shared/bots/bot-items'
 import enLocale from '../../i18n/locales/en.json'
 import viLocale from '../../i18n/locales/vi.json'
 import type { BotGroupMessage } from '../../../../shared/bots/bot-group'
@@ -17,7 +16,6 @@ import {
   verdictPills,
   type RailMember
 } from './bot-group-room-rail'
-import { botTaskRows } from './bot-group-room-tasks'
 
 let container: HTMLDivElement | null = null
 let root: Root | null = null
@@ -110,35 +108,5 @@ describe('BotGroupRoomRail (redesign B)', () => {
       expect(enLocale.bots.groups[key as keyof typeof enLocale.bots.groups]).toBeTruthy()
       expect(viLocale.bots.groups[key as keyof typeof viLocale.bots.groups]).toBeTruthy()
     }
-  })
-})
-
-describe('botTaskRows items strip (identity-safe)', () => {
-  const bot = { id: 'b1', name: 'smith', hostId: 'local' as const }
-  const item = (over: Record<string, unknown>) =>
-    ({
-      uid: 'u1',
-      number: 6,
-      title: 'Room tự thở',
-      status: 'working',
-      wait: null,
-      question: null,
-      snoozedUntil: null,
-      ...over
-    }) as unknown as BotItem
-
-  it('chip chỉ nói #number + title + lý do — không gán tên bot', () => {
-    const rows = botTaskRows(bot, [
-      item({ status: 'waiting', wait: { text: 'chờ #6 merge', at: 0 }, title: 'Sync dispatch' }),
-      item({})
-    ])
-    expect(rows[0]).toMatchObject({ state: 'working', title: 'Room tự thở' })
-    expect(rows[1]).toMatchObject({ state: 'waiting', reason: 'chờ #6 merge' })
-    // Reason đa dòng chỉ lấy dòng đầu.
-    expect(
-      botTaskRows(bot, [
-        item({ uid: 'u9', status: 'waiting', wait: { text: 'dòng một\ndòng hai', at: 0 } })
-      ])[0].reason
-    ).toBe('dòng một')
   })
 })
