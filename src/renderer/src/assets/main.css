@@ -4539,3 +4539,37 @@ body:has([data-contextual-tour-target='tab-create-menu'][data-state='open'])
     animation: none;
   }
 }
+
+/* Room redesign (hướng B — activity rail): thẻ bot mới trượt-fade ĐÚNG MỘT LẦN
+   khi vừa xuất hiện; typing dots pulse — cả hai tắt dưới prefers-reduced-motion. */
+@keyframes room-rail-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.room-rail-card-enter {
+  animation: room-rail-enter 250ms ease-out 1;
+}
+@keyframes room-rail-typing {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.room-rail-typing-dot {
+  animation: room-rail-typing 1.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .room-rail-card-enter,
+  .room-rail-typing-dot {
+    animation: none;
+  }
+}
