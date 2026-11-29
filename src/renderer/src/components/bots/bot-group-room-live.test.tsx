@@ -42,13 +42,13 @@ describe('mergeTimeline (item 6 — group chat room live)', () => {
     expect(roomEventKey(event(7, 0))).toBe('live:7')
   })
 
-  it('A2 — fromReports là "reported", không phải "followed up"', () => {
+  it('A2 — fromReports là "reports", không phải "followed up"', () => {
     const line = botGroupPeerLine({
       author: { kind: 'bot', id: 'b1', name: 'warden' },
       fromReports: true,
       turns: []
     } as unknown as Parameters<typeof botGroupPeerLine>[0])
-    expect(line).toEqual({ kind: 'reported', bot: 'warden' })
+    expect(line).toEqual({ kind: 'reports', bot: 'warden' })
   })
 
   it('roomMembersLive: ghép theo tên không hoa thường, session working thắng, task làm dòng phụ', () => {

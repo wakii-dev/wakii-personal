@@ -28,7 +28,7 @@ export function BotGroupPeerRequestLine({
                     'Paused after {{count}} hand-offs. Reply to continue.',
                     line
                   )
-                : line.kind === 'reported'
+                : line.kind === 'reports'
                   ? t('bots.groups.peerReported', '{{bot}} reported', line)
                   : t('bots.groups.peerFollowedUp', '{{bot}} followed up', line)}
     </p>

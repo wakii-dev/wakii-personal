@@ -7,7 +7,7 @@ export type BotGroupPeerLine =
   | { kind: 'read'; reader: string; peer: string }
   | { kind: 'followed'; bot: string }
   | { kind: 'items'; bot: string }
-  | { kind: 'reported'; bot: string }
+  | { kind: 'reports'; bot: string }
   | { kind: 'paused'; count: number }
 
 /** A row with no stored requester or replier (older ones too) is a plain follow-up: the room's
@@ -27,7 +27,7 @@ export function botGroupPeerLine(message: BotGroupMessage): BotGroupPeerLine {
   }
   // P1-2 — báo cáo worker là báo cáo, không phải "followed up".
   if (message.fromReports) {
-    return { kind: 'reported', bot: name }
+    return { kind: 'reports', bot: name }
   }
   return message.answeredBy
     ? { kind: 'read', reader: name, peer: message.answeredBy.name }
