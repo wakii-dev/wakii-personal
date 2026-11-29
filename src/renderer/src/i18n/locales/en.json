@@ -33651,7 +33651,15 @@
       "deliveryUnconfirmed": "Delivery unconfirmed",
       "starting": "Starting…",
       "notStarted": "Not started",
-      "pickLocalBot": "Pick a bot on this computer"
+      "pickLocalBot": "Pick a bot on this computer",
+      "systemStarted": "{{name}} took the dispatch",
+      "systemSettled": "⚙ {{name}} finished",
+      "systemCronFailed": "🛑 autonomy cron failed",
+      "systemCronInterrupted": "🛑 autonomy cron interrupted",
+      "roomWorkingCount": "{{count}} working",
+      "roomOpenProblems": "{{count}} open problems",
+      "problemUndelivered": "could not be delivered",
+      "problemUnanswered": "no answer yet"
     },
     "google": {
       "turnOn": {
