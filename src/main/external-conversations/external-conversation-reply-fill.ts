@@ -85,10 +85,12 @@ export type FilledConversations = ReadonlySet<string> & {
 export type ConversationReplyFill = (turn: EndedTurnReplies) => Promise<false | FilledConversations>
 
 /** Cuts a usage-limit turn's own rows when its continue is pending; false fills them as failed. */
+/** True = paused with no known time; `{ resumesAt }` = paused, time display-only (the pause
+ *  store's own schedule answers when the continue runs — the fill never carries the time). */
 export type UsageLimitPause = (
   turn: EndedTurnReplies,
   rows: readonly JournalConnectorReplyRow[]
-) => Promise<boolean>
+) => Promise<boolean | { resumesAt: number }>
 
 const keyOf = (account: string, deliveryId: string): string => `${account}\0${deliveryId}`
 
