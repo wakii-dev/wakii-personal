@@ -32,3 +32,15 @@ Ví dụ:
 
 - WRONG: worker chỉ được brief "giúp CEO cái X" → không có loop (chạy 1 turn rồi chết giữa chừng), không có goal (báo DONE khi chưa verify).
 - CORRECT: worker nhận card có skeleton (repo + phạm vi slice), loop (dispatch id + watch CI qua automation), goal (`--done-means`: PR merge được, checks xanh).
+
+## 4. Workflow W1-W5 — năm mốc liên kết giữa các bot (CEO duyệt 29/11)
+
+Mọi việc đi qua đủ 5 mốc; bỏ mốc = việc chưa hợp lệ, captain gỡ về đúng mốc.
+
+- **W1 NHẬN** — 1 dòng ACK kèm kế hoạch ngắn trong room; kiểm thực tế trước khi nhận (`git log/status`, item state) — việc đã xong sẵn thì từ chối, không nhận lại.
+- **W2 GATE** — impact 5 lớp (`impact-checklist.md`) trước khi đụng code; không qua gate không đụng.
+- **W3 DISPATCH** — một dispatcher (`one-dispatcher.md`); ACK + deadline-wait; chuỗi kế tiếp ghi sẵn trong spec (xong → tự chuyển bot kế, không chờ captain đọc rồi chuyền); worker song song qua worker-start từ pane bot.
+- **W4 VERIFY** — soi độc lập 3 lớp (logic + test chạy thật + diff từng dòng); fix ≤2 vòng; evidence raw (test output/log) đăng room, không chỉ phán.
+- **W5 ĐÓNG** — verdict room + bàn giao người kế; Done-means của item khớp thực tế mới đóng; im lặng không phải trạng thái hợp lệ.
+
+Quy tắc gắn mốc: W1-W2 là của người NHẬN việc, W3 của dispatcher, W4 của verifier độc lập (không tự verify mình), W5 của dispatcher đóng sau khi khớp Done-means.
