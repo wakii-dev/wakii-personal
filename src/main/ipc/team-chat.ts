@@ -28,6 +28,8 @@ import { registerTeamChatParityHandlers } from './team-chat-parity-handlers'
 // Feature B SF-3 — 6 IPC seat (Member Card SOUL/MEMORY) qua seat-memory-host.
 import { registerTeamChatSeatHandlers } from './team-chat-seat-handlers'
 import { registerTeamChatRoomCreateHandlers } from './team-chat-room-create'
+// Item 6 — room live (ghế + vấn đề mở + events) đọc team-chat.db main-side.
+import { registerTeamChatLiveHandlers } from './team-chat-live-handlers'
 import { isSeatMemoryClaimed } from '../team-chat/seat-memory-tick-section'
 
 function parseTailLines(raw: unknown): Record<string, unknown>[] {
@@ -63,6 +65,8 @@ export function registerTeamChatHandlers(options: TeamChatHandlersOptions): void
   registerTeamChatSeatHandlers({ claimed: isSeatMemoryClaimed })
   // 'Tạo room team-chat' từ context menu worktree — INSERT rooms app DB, không qua plugin.
   registerTeamChatRoomCreateHandlers(options.getBots)
+  // Item 6 — room live snapshot (ghế + vấn đề + events) cho strip đầu room.
+  registerTeamChatLiveHandlers()
 
   ipcMain.removeHandler('teamChat:status')
   ipcMain.removeHandler('teamChat:send')

@@ -29,6 +29,8 @@ import {
   type TeamChatRoom
 } from './room-utils'
 import { WorkerProfilePopup } from './worker-profile'
+// Item 6 — room live: strip ghế + vấn đề mở, events chèn role:'system' qua luồng message.
+import { RoomLiveStrip, liveEventMessage, useRoomLive } from './room-live'
 import type { TeamChatSearchRow } from '../../../../../preload/api/team-chat-api'
 
 type TeamChatPanelProps = {
@@ -189,6 +191,10 @@ export function TeamChatPanel({ isVisible = true }: TeamChatPanelProps): React.J
   }, [autonomyEnabled])
   const headerCountdown = autonomyEnabled ? countdownText(true, enabledAt, nowTick) : null
 
+  // Item 6 — room live (ghế + vấn đề mở + events): poll IPC thuần + push tail,
+  // chỉ chạy khi panel thấy được và tab chat đang mở (impact gate a).
+  const live = useRoomLive({ room, enabled: isVisible && section === 'chat' })
+
   const loadOlder = useOlderPage({
     roomRef,
     messagesRef,
@@ -290,8 +296,11 @@ export function TeamChatPanel({ isVisible = true }: TeamChatPanelProps): React.J
     const optimistic = pending.filter(
       (p) => channelOf(p) === room && !landed.some((m) => sameMessage(m, p))
     )
-    return [...landed, ...optimistic]
-  }, [messages, pending, room])
+    // Event live thành tin system cùng luồng message — anchor đáy (CEO 18/11)
+    // tự theo qua dep visible.length, không render list riêng (impact gate c).
+    const liveMessages = live.events.map((event) => liveEventMessage(event, room))
+    return [...landed, ...liveMessages, ...optimistic].sort((a, b) => a.at - b.at)
+  }, [messages, pending, room, live])
 
   // Auto-scroll đáy chuẩn chat: tin mới/room mới → xuống bottom, chỉ khi user
   // không đang cuộn lên (stickRef tự tắt qua onChatScroll khi xa đáy).
@@ -370,6 +379,7 @@ export function TeamChatPanel({ isVisible = true }: TeamChatPanelProps): React.J
       {showWtCta && section === 'chat' && <WtCtaCard onCreateRoom={onCreateRoom} />}
       {section === 'chat' && (
         <>
+          <RoomLiveStrip live={live} />
           <SearchBar
             searchQ={searchQ}
             onSearch={setSearchQ}
