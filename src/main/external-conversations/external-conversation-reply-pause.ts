@@ -25,7 +25,9 @@ export function usageLimitReplyPause(
     for (const claim of new Set(rows.flatMap((row) => row.claimMessageId ?? []))) {
       await store.recut(claim, cut, turn.failure)
     }
-    // Whether a continue is scheduled lives in the pause store; the fill only needs paused/not.
-    return (await dueAt(turn.sessionId)) !== undefined
+    // Paused once the cut is recorded: the disposition said a continue is coming, whether or not
+    // the scheduler has already scheduled it. The due time is display only.
+    const resumesAt = await dueAt(turn.sessionId)
+    return resumesAt === undefined ? true : { resumesAt }
   }
 }
