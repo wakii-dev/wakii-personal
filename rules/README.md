@@ -11,14 +11,14 @@ của chủ đề tương ứng và `wakii-overlay.md`.
 
 ## Bảng glob → rule
 
-| Glob khớp file đang sửa | Đọc rule |
-|---|---|
-| `*.ts` `*.tsx` `*.js` `*.jsx` | [`typescript/`](./typescript/) |
-| `*.tsx` `*.jsx`, `components/**`, `hooks/**`, `use-*.ts(x)` | [`react/`](./react/) (cộng `typescript/` nếu là TS) |
-| `*.css` `*.scss` `*.html` `*.vue` `*.svelte`, UI components | [`web/`](./web/) |
-| `*.swift` `Package.swift` | [`swift/`](./swift/) |
-| `*.py` `*.pyi` (FastAPI: `app/**`, `*_api.py`) | [`python/`](./python/) |
-| Mọi file | [`common/`](./common/) + [`wakii-overlay.md`](./wakii-overlay.md) |
+| Glob khớp file đang sửa                                     | Đọc rule                                                          |
+| ----------------------------------------------------------- | ----------------------------------------------------------------- |
+| `*.ts` `*.tsx` `*.js` `*.jsx`                               | [`typescript/`](./typescript/)                                    |
+| `*.tsx` `*.jsx`, `components/**`, `hooks/**`, `use-*.ts(x)` | [`react/`](./react/) (cộng `typescript/` nếu là TS)               |
+| `*.css` `*.scss` `*.html` `*.vue` `*.svelte`, UI components | [`web/`](./web/)                                                  |
+| `*.swift` `Package.swift`                                   | [`swift/`](./swift/)                                              |
+| `*.py` `*.pyi` (FastAPI: `app/**`, `*_api.py`)              | [`python/`](./python/)                                            |
+| Mọi file                                                    | [`common/`](./common/) + [`wakii-overlay.md`](./wakii-overlay.md) |
 
 Mỗi thư mục ngôn ngữ gồm 5–7 file theo chủ đề: `coding-style` · `hooks` · `patterns` ·
 `security` · `testing` (web thêm `design-quality` + `performance`; python thêm `fastapi`).
@@ -39,15 +39,17 @@ sửa file ECC gốc.
 
 ## Projects — tờ khai báo rule per-project (1 room ↔ 1 issue; project ↔ tờ)
 
-| Project | Tờ khai báo | Applicable |
-|---|---|---|
-| Wakii desktop | `rules/projects/wakii-desktop.json` | common, typescript, react, web, swift, python, overlay |
+| Project        | Tờ khai báo                          | Applicable                                                        |
+| -------------- | ------------------------------------ | ----------------------------------------------------------------- |
+| Wakii desktop  | `rules/projects/wakii-desktop.json`  | common, typescript, react, web, swift, python, overlay            |
 | MF boilerplate | `rules/projects/mf-boilerplate.json` | common, typescript, react, web (+ extraGlobs app/**, platform/**) |
-| Wakii site | `rules/projects/wakii-site.json` | common, web |
+| Wakii site     | `rules/projects/wakii-site.json`     | common, web                                                       |
 
 Agent mở project nào → đọc tờ khai báo tương ứng → load đúng bộ rule theo applicable.
 
 ## Team ops
-| Rule | Áp dụng |
-|---|---|
-| `team-ops/dispatch.md` | Quy trình điều phối worker — 5 điều chống spawn-fail/báo-nhầm (07/11) |
+
+| Rule                         | Áp dụng                                                                                  |
+| ---------------------------- | ---------------------------------------------------------------------------------------- |
+| `team-ops/dispatch.md`       | Quy trình điều phối worker — 5 điều chống spawn-fail/báo-nhầm (07/11)                    |
+| `team-ops/workflow-gates.md` | Gate bắt buộc mọi workflow — brainstorm + impact analysis trước khi dispatch dev (29/11) |
