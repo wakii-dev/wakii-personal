@@ -163,7 +163,9 @@ describe('a bot_requests table made before status', () => {
           depth: 1,
           record: '{"old":true}',
           created_at: '2026-11-01 10:00:00',
-          send_key: null
+          send_key: null,
+          taken_by: null,
+          awaiting: null
         })
         const status = after.admitBotRequest({
           rootKey: 'root',

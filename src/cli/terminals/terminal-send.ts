@@ -3,8 +3,13 @@ import '../../shared/remote-runtime/protocol/protocol-version'
 import { TERMINAL_PROMPT_DELIVERY_RUNTIME_CAPABILITY } from '../../shared/terminal/runtime-policy/terminal-runtime-capabilities'
 import type { CommandHandler } from '../dispatch/dispatch'
 import { formatTerminalSend, terminalSendWarnings } from './terminal-format'
+import type { RuntimeTerminalListResult } from '../../shared/terminal/runtime/runtime-terminal-contracts'
 import { printResult } from '../output/command-result-output'
-import { getOptionalPositiveIntegerFlag, getOptionalStringFlag } from '../arguments/flags'
+import {
+  getOptionalPositiveIntegerFlag,
+  getOptionalStringFlag,
+  getPresentStringFlag
+} from '../arguments/flags'
 import { readRetryRequestFlag } from '../orchestration/recovery/retry-request-flag'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { attachUnverifiedTerminalPromptRecovery } from '../runtime/connection/terminal-prompt-mutation-recovery'
@@ -55,6 +60,25 @@ export const terminalSendHandler: CommandHandler = async ({ flags, client, cwd, 
       'incompatible_runtime',
       'This Orca host does not support --wait-submit. No input was sent; update Orca on the execution host, or omit only --wait-submit for a legacy prompt whose delivery cannot be observed or retried safely.'
     )
+  }
+  // A2 send-fence: an explicit handle that matches no registered pane used to reach the host
+  // and land on whatever the server picked. Verify registration first, fail-loud with the fix.
+  const explicitHandle = getPresentStringFlag(flags, 'terminal')
+  if (explicitHandle) {
+    const listing = await client.call<RuntimeTerminalListResult>('terminal.list', {
+      handles: [explicitHandle],
+      includePreview: false,
+      includeVisualLayouts: false
+    })
+    if (!listing.result.terminals.some((terminal) => terminal.handle === explicitHandle)) {
+      throw new RuntimeClientError(
+        'invalid_argument',
+        `No registered pane matches --terminal ${explicitHandle}, so nothing was sent. ` +
+          'The pane you named is not the pane the host registered (pane thật != tên server): ' +
+          'run `orca terminal list --json` for the live handles, or omit --terminal to resolve ' +
+          'the active pane of the selected worktree.'
+      )
+    }
   }
   const params = {
     terminal: await getTerminalHandle(flags, cwd, client),

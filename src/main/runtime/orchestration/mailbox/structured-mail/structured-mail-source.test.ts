@@ -125,6 +125,7 @@ it("tells a thread chat its answer lands there only on its thread's workers' rep
         message: db.insertMessage({
           runId: run.id,
           from,
+          ...(from === 'orca:items' ? { orcaAuthored: 'item-mail' as const } : {}),
           to: `run:${run.id}`,
           subject: 'Done',
           type: 'status'
@@ -258,6 +259,7 @@ it("gives a chat the owner's item comment images as image blocks, and only Orca'
         message: db.insertMessage({
           runId: run.id,
           from,
+          ...(from === 'orca:items' ? { orcaAuthored: 'item-mail' as const } : {}),
           to: 'term_bot',
           subject: 'Your owner commented',
           type: 'status',
@@ -288,6 +290,7 @@ it('reads accepted item mail sent whole with its images, and not once an image w
       const message = db.insertMessage({
         id,
         from: 'orca:items',
+        orcaAuthored: 'item-mail',
         to: 'term_bot',
         subject: 'Your owner commented',
         body: 'see the screenshot',

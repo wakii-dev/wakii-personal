@@ -10,7 +10,11 @@ import {
   removeRosterMember,
   upsertRosterMember
 } from '../team-chat/company-roster'
-import { listSkillCatalog, setSkillCatalogEntry } from '../team-chat/company-skill-catalog'
+import {
+  listSkillCatalog,
+  setSkillCatalogEntry,
+  SKILL_NAME
+} from '../team-chat/company-skill-catalog'
 import type { CompanyRosterMember } from '../../shared/company/company-roster-types'
 import type { CompanySkillCatalogEntry } from '../team-chat/company-skill-catalog'
 
@@ -32,9 +36,11 @@ export function handleRosterUpsert(rawArgs?: unknown): Ok | Fail {
   ) {
     return { ok: false, error: 'company roster: member thiếu id/name' }
   }
+  // Trim trước khi làm kv key: id lệch khoảng trắng tạo member "mới" trùng người.
+  const id = args.id.trim()
   try {
     upsertRosterMember({
-      id: args.id,
+      id,
       name: args.name,
       role: typeof args.role === 'string' ? args.role : 'worker',
       skillIds: Array.isArray(args.skillIds)
@@ -88,7 +94,12 @@ export function handleSkillSet(rawArgs?: unknown): Ok | Fail {
   ) {
     return { ok: false, error: 'company skill catalog: args hỏng' }
   }
-  setSkillCatalogEntry(args.name, { enabled: args.enabled, source: args.source })
+  // Kv key là tên skill: tên lệch pattern ô nhiễm catalog vô hạn (không có nguồn
+  // discovery tương ứng). Cùng rule SKILL_NAME với seed-worker-bots.
+  if (!SKILL_NAME.test(args.name.trim())) {
+    return { ok: false, error: 'company skill catalog: tên skill không hợp lệ' }
+  }
+  setSkillCatalogEntry(args.name.trim(), { enabled: args.enabled, source: args.source })
   return { ok: true }
 }
 

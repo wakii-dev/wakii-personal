@@ -207,9 +207,8 @@ import {
   BotTidyUpUndo,
   BotUpNextSeen
 } from './bots-look-around-params'
+import { BotAccessDecide, BotAccessRedeem } from './bots-params-connector'
 import {
-  BotAccessDecide,
-  BotAccessRedeem,
   BotActivityRead,
   BotChat,
   BotChatReset,
@@ -276,11 +275,15 @@ import {
 import { BrowserIdentitySet, ProfileCreate } from './browser/browser-identity-params'
 import { Screenshot, Snapshot } from './browser/browser-observation-params'
 import {
-  Check,
-  ClipboardWrite,
   CookieDelete,
   CookieGet,
   CookieSet,
+  Geolocation,
+  Viewport
+} from './browser/browser-params-cookies'
+import {
+  Check,
+  ClipboardWrite,
   DialogAccept,
   Drag,
   Element,
@@ -289,7 +292,6 @@ import {
   Fill,
   Find,
   FullScreenshot,
-  Geolocation,
   Get,
   Goto,
   Highlight,
@@ -323,7 +325,6 @@ import {
   TabSwitch,
   Type,
   Upload,
-  Viewport,
   Wait
 } from './browser/browser-params'
 import {

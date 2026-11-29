@@ -15,6 +15,10 @@ import type { HeadlessEmulator } from '../emulation/headless-emulator'
 import type { SubprocessHandle } from './session-subprocess-handle'
 import { basename } from 'node:path'
 import type { ShellReadyState } from '../protocol/daemon-rpc-contract'
+import {
+  createShellPromptReadinessProbe,
+  type ShellPromptReadinessProbe
+} from '../../pty/shell-startup/shell-prompt-readiness-probe'
 
 const SHELL_READY_TIMEOUT_MS = 15_000
 // Ctrl+U kills typed text left of the cursor in zsh, bash and fish, the only shells this barrier holds commands for.
@@ -44,6 +48,7 @@ export class SessionShellReadyBarrier {
   private releaseDeviceAttributesResponder: (() => void) | null = null
   private preReadyStdinQueue: string[] = []
   private typedAhead = false
+  private promptProbe: ShellPromptReadinessProbe | null = null
   private readonly postReadyFlushGate: PostReadyFlushGate
 
   constructor(private readonly deps: SessionShellReadyBarrierDeps) {
@@ -60,6 +65,15 @@ export class SessionShellReadyBarrier {
       this.readyTimer = setTimeout(() => {
         this.onShellReadyTimeout()
       }, deps.shellReadyTimeoutMs ?? SHELL_READY_TIMEOUT_MS)
+      // A pty relay (kiro-cli-term) runs the shell on an inner pty the marker wrapper never
+      // reaches; the prompt probe releases the barrier before the 15s timeout strands dispatch.
+      this.promptProbe = createShellPromptReadinessProbe({
+        slavePath: deps.subprocess.slavePath,
+        getShellPid: () => deps.subprocess.pid,
+        shellPath: deps.subprocess.shellPath,
+        shellPathEnv: deps.subprocess.shellPathEnv,
+        onPromptReady: () => this.onRelayedShellPromptReady()
+      })
     } else {
       this._state = 'unsupported'
     }
@@ -101,6 +115,7 @@ export class SessionShellReadyBarrier {
   }
 
   ingestSubprocessData(data: string): void {
+    const rawData = data
     let releaseStartupDeviceAttributes = false
     if (this._state === 'pending' && this.scanState) {
       const scanned = scanShellStartupOutput(this.scanState, data)
@@ -113,6 +128,10 @@ export class SessionShellReadyBarrier {
       this.postReadyFlushGate.notifyData()
     }
 
+    // The relay probe watches raw output; it must not see only marker-stripped bytes.
+    if (this._state === 'pending' && rawData.length > 0) {
+      this.promptProbe?.notifyOutput(rawData)
+    }
     this.deps.acceptStartupIngress(data)
     if (releaseStartupDeviceAttributes) {
       this.releaseDeviceAttributes()
@@ -156,13 +175,20 @@ export class SessionShellReadyBarrier {
   dispose(): void {
     this.clearReadyTimer()
     this.scanState = null
+    this.disposePromptProbe()
     this.clearPendingWrites()
+  }
+
+  private disposePromptProbe(): void {
+    this.promptProbe?.dispose()
+    this.promptProbe = null
   }
 
   private transitionToReady(postMarkerBytesObserved = false): void {
     this._state = 'ready'
     this.scanState = null
     this.clearReadyTimer()
+    this.disposePromptProbe()
     if (this.preReadyStdinQueue.length === 0) {
       return
     }
@@ -185,6 +211,7 @@ export class SessionShellReadyBarrier {
 
   private onShellReadyTimeout(): void {
     this.readyTimer = null
+    this.disposePromptProbe()
     if (this._state !== 'pending') {
       return
     }
@@ -195,6 +222,18 @@ export class SessionShellReadyBarrier {
     this.releaseDeviceAttributes()
     this.releaseHeldBytes()
     this.flushPreReadyQueue()
+  }
+
+  /** A relayed inner shell sits at a line-editor prompt: ready even though no marker arrived. */
+  private onRelayedShellPromptReady(): void {
+    if (this._state !== 'pending') {
+      return
+    }
+    this.reportReadiness('shell-ready-relayed-prompt', {})
+    this.releaseDeviceAttributes()
+    // Deliver any held pre-marker bytes before the flush gate opens the queue.
+    this.releaseHeldBytes()
+    this.transitionToReady(false)
   }
 
   private flushPreReadyQueue(): void {

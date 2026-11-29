@@ -29,11 +29,19 @@ export async function ensureRosterBots(deps: RosterBotsDeps): Promise<RosterBots
     return result
   }
   const held = new Set(deps.bots.list().map((bot) => bot.name.trim().toLowerCase()))
+  // Bot imported rồi rename: member vẫn trỏ botId cũ qua `roster-import-<botId>` —
+  // match theo id trước tên, không tạo bot trùng tên member.
+  const botsById = new Map(deps.bots.list().map((bot) => [bot.id, bot]))
   const members = listRosterMembers()
   for (const [index, member] of members.entries()) {
     const name = member.name.trim()
     const key = name.toLowerCase()
     if (!key) {
+      continue
+    }
+    const importBotId = /^roster-import-(.+)$/.exec(member.id)?.[1]
+    if (importBotId && botsById.has(importBotId)) {
+      result.adopted.push(name)
       continue
     }
     if (held.has(key)) {
@@ -70,10 +78,12 @@ export type ImportBotsResult = {
 
 /** Migration (task bug Wakii 23:0x): bots created before the roster existed
  *  (seed-worker-bots từ ORCA_APP_DATA/bots + ~/.orca/bots) never got a roster
- *  member, so the company pool reads empty forever. Match by lower-case name:
- *  a bot without a member is upserted into the pool (groupId null), the bot
- *  itself stays untouched; a bot the roster already holds is skipped. Idempotent:
- *  the second run finds every member by name and imports nothing. */
+ *  member, so the company pool reads empty forever. Match by this bot's member
+ *  id (`roster-import-<botId>`) first, then by lower-case name: a bot renamed
+ *  after its import keeps its member (the name match alone would orphan it and
+ *  create a duplicate). A bot without a member is upserted into the pool
+ *  (groupId null), the bot itself stays untouched. Idempotent: the second run
+ *  finds every member by id and imports nothing. */
 export function importExistingBotsIntoRoster(
   bots: Pick<BotController, 'enabled' | 'list'>,
   log?: (line: string) => void
@@ -83,13 +93,14 @@ export function importExistingBotsIntoRoster(
   if (!bots.enabled()) {
     return result
   }
+  const membersById = new Map(listRosterMembers().map((member) => [member.id, member]))
   const rosterNames = new Set(listRosterMembers().map((member) => member.name.trim().toLowerCase()))
   for (const bot of bots.list()) {
     const key = bot.name.trim().toLowerCase()
     if (!key) {
       continue
     }
-    if (rosterNames.has(key)) {
+    if (membersById.has(`roster-import-${bot.id}`) || rosterNames.has(key)) {
       result.existing.push(bot.name)
       continue
     }

@@ -6,6 +6,7 @@ import { createInterface } from 'node:readline'
 import type { GoogleClientView } from '../../shared/google/google-client-config'
 import { googleEmailKey } from '../../shared/google/google-bot-accounts'
 import { clientLine, formatGoogleAccount, formatGoogleStatus } from './google-status-format'
+export { formatGoogleStatus }
 import {
   GOOGLE_BOT_ACCOUNTS_RUNTIME_CAPABILITY,
   type GoogleSignInStatus,

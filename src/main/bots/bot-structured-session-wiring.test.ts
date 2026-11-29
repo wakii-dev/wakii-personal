@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { setAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import { makeTestBot } from './bot.test-fixture'
 import { agentSessionRecordFixture } from '../native-chat/testing/agent-session-record-test-fixture'
@@ -18,6 +19,15 @@ beforeEach(() => {
   const root = mkdtempSync(join(tmpdir(), 'bot-tool-credentials-'))
   dirs.push(root)
   useBotToolCredentialsRoot(root)
+  setAppEnvironment({
+    getPath: (name) => (name === 'userData' ? root : tmpdir()),
+    getAppPath: () => tmpdir(),
+    getVersion: () => 'test',
+    isPackaged: () => false,
+    onWillQuit: () => {},
+    exit: () => {},
+    getAppMetrics: () => []
+  })
 })
 afterEach(() => {
   useBotToolCredentialsRoot(null)

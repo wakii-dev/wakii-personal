@@ -14,9 +14,12 @@ import { isTeamChatBuiltinEnabled } from '../team-chat/team-chat-worker-host'
 import { withTeamDbVal, listTicketsHistory } from '../team-chat/lib/team-db.mjs'
 import { registerTeamChatLinearCatalog } from './register-team-chat-linear-catalog'
 import type { PluginJsonValue } from '../../shared/plugins/workers/plugin-host-api'
+import type { BotController } from '../bots/bot-controller'
 
 type TeamChatHandlersOptions = {
   userDataPath: string
+  /** Bots controller cho seeding ghế room-group (undefined = seeding no-op). */
+  getBots?: () => Pick<BotController, 'enabled' | 'list'> | undefined
 }
 
 /** Unwrap the plugin host's storage envelope — impl ở team-chat-utils.ts (max-lines 300). */
@@ -59,7 +62,7 @@ export function registerTeamChatHandlers(options: TeamChatHandlersOptions): void
   // Feature B SF-3 — seat IPC: app claim room ghi (captain row live), app thứ 2 read-only.
   registerTeamChatSeatHandlers({ claimed: isSeatMemoryClaimed })
   // 'Tạo room team-chat' từ context menu worktree — INSERT rooms app DB, không qua plugin.
-  registerTeamChatRoomCreateHandlers()
+  registerTeamChatRoomCreateHandlers(options.getBots)
 
   ipcMain.removeHandler('teamChat:status')
   ipcMain.removeHandler('teamChat:send')

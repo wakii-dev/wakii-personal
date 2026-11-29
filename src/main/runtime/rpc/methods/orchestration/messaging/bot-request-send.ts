@@ -157,7 +157,8 @@ async function admitBotRequestMail(
           senderBotId: acting.bot?.id ?? null,
           toOtherChat: toOtherChat(receiving, acting.sessionId),
           type: params.type,
-          fromWorker: acting.worker !== undefined
+          fromWorker: acting.worker !== undefined,
+          chainDepth: chain.depth
         })
       : botNotFound(receiving.bot.name, runtime.bots.list())
     if (refusal || !bot || !isBotRequestPurpose(params.type)) {

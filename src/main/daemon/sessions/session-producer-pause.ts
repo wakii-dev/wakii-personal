@@ -4,7 +4,23 @@ import type { SubprocessHandle } from './session-subprocess-handle'
 export const PRODUCER_PAUSE_FAILSAFE_MS = 5_000
 
 // Bound half-open consumer stalls; shed backlog before resuming the live producer.
-export const STREAM_BACKPRESSURE_STALL_WATCHDOG_MS = 60_000
+// A stalled consumer must never hold the producer paused forever: a full kernel PTY
+// queue blocks the child TUI in write(), so stale output is cheaper than a dead pane.
+const STREAM_BACKPRESSURE_STALL_WATCHDOG_DEFAULT_MS = 15_000
+const STREAM_BACKPRESSURE_STALL_WATCHDOG_MIN_MS = 1_000
+const STREAM_BACKPRESSURE_STALL_WATCHDOG_MAX_MS = 300_000
+
+/** Stall watchdog delay, overridable for labs via ORCA_DAEMON_STREAM_STALL_WATCHDOG_MS. */
+export const STREAM_BACKPRESSURE_STALL_WATCHDOG_MS = (() => {
+  const parsed = Number.parseInt(process.env.ORCA_DAEMON_STREAM_STALL_WATCHDOG_MS ?? '', 10)
+  if (!Number.isFinite(parsed)) {
+    return STREAM_BACKPRESSURE_STALL_WATCHDOG_DEFAULT_MS
+  }
+  return Math.min(
+    STREAM_BACKPRESSURE_STALL_WATCHDOG_MAX_MS,
+    Math.max(STREAM_BACKPRESSURE_STALL_WATCHDOG_MIN_MS, parsed)
+  )
+})()
 
 export class SessionProducerPause {
   private paused = false
@@ -93,16 +109,21 @@ export class SessionProducerPause {
     }
   }
 
+  /** Always armed: resuming with no stall callback beats a producer wedged behind a dead consumer. */
   private armStreamStallWatchdog(): void {
-    const onStreamStall = this.onStreamStall
-    if (!onStreamStall) {
+    if (this.streamStallTimer) {
       return
     }
     this.streamStallTimer = setTimeout(() => {
       this.streamStallTimer = null
-      // Shed backlog before resuming; losing the consumer does not imply child exit.
-      onStreamStall()
-      this.setStreamBackpressured(false)
+      try {
+        // Shed backlog before resuming; losing the consumer does not imply child exit.
+        this.onStreamStall?.()
+      } catch {
+        // A failing release must not crash the timer thread or skip the resume below.
+      } finally {
+        this.setStreamBackpressured(false)
+      }
     }, STREAM_BACKPRESSURE_STALL_WATCHDOG_MS)
   }
 

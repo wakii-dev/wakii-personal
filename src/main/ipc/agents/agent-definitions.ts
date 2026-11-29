@@ -120,7 +120,7 @@ export async function listAgentDefinitions(input: ListAgentsInput = {}): Promise
       description: parsed.description,
       group,
       // Bundled thắng home khi trùng name (Skills pane cùng rule).
-      source: bundled.has(stem) ? 'bundled' : 'home',
+      source: bundled.has(name) ? 'bundled' : 'home',
       path: join(root, ...(group ? [group] : []), file),
       content: parsed.content
     }

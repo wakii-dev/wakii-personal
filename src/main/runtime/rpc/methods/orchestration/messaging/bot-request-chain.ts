@@ -1,5 +1,6 @@
 // Where a new bot request sits in its chain, kept on its record for tracing: a turn a request woke
 // continues that request's chain.
+import { BOT_REQUEST_CHAIN_MAX_DEPTH } from '../../../../../bots/bot-request-policy'
 import { createHash } from 'node:crypto'
 import type { BotActingTurn } from '../../../../../bots/bot-request-asker'
 import type { OrchestrationDb } from '../../../../orchestration/db/orchestration-db'
@@ -28,7 +29,8 @@ export function botRequestChain(
     return { depth: 1, rootKey: turnKey, turnKey }
   }
   return {
-    depth: Math.max(...parents.map((row) => row.depth)) + 1,
+    // A hop past the cap keeps its traced depth clamped, so the refusal below is what stops it.
+    depth: Math.min(Math.max(...parents.map((row) => row.depth)) + 1, BOT_REQUEST_CHAIN_MAX_DEPTH),
     rootKey: parents[0].root_key,
     turnKey
   }

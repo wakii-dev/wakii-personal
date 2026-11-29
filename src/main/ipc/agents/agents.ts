@@ -17,18 +17,9 @@ import {
 } from './agent-definitions'
 
 export function registerAgentsHandlers(): void {
-  handleMainWindowSkillIpc(
-    'agents:list',
-    async (
-      _event,
-      input?: { homeDirectory?: unknown; kitRoot?: unknown }
-    ): Promise<AgentListResult> =>
-      listAgentDefinitions({
-        ...(input?.homeDirectory === undefined
-          ? {}
-          : { homeDirectory: String(input.homeDirectory) }),
-        ...(input?.kitRoot === undefined ? {} : { kitRoot: String(input.kitRoot) })
-      })
+  handleMainWindowSkillIpc('agents:list', async (): Promise<AgentListResult> =>
+    // Paths are main's decision: homedir + installed-kit sidecar, never renderer-supplied.
+    listAgentDefinitions()
   )
   handleMainWindowSkillIpc(
     'agents:createHomeAgent',

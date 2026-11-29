@@ -106,8 +106,18 @@ export type TeamChatRoomCmdArgs = {
 }
 
 /** 'Tạo room team-chat' từ context menu worktree — INSERT rooms app DB (không qua plugin). */
-export type TeamChatCreateRoomArgs = { worktree: string; linearIssue?: string }
+export type TeamChatCreateRoomArgs = {
+  worktree?: string
+  linearIssue?: string
+  /** Tạo room gắn group (mô hình công ty) — worktree bỏ trống. */
+  groupId?: string
+  groupName?: string
+}
 export type TeamChatCreateRoomResult = { ok: true; room: string; existed: boolean } | { ok: false }
+export type TeamChatListRoomsByGroupResult = {
+  ok: boolean
+  rooms?: { id: string; worktree: string }[]
+}
 export type TeamChatListRoomsByWorktreeResult = {
   ok: boolean
   rooms?: { id: string; worktree: string | null }[]
@@ -176,6 +186,8 @@ export type TeamChatApi = {
   roomCmd: (args: TeamChatRoomCmdArgs) => Promise<TeamChatSendResult>
   createRoom: (args: TeamChatCreateRoomArgs) => Promise<TeamChatCreateRoomResult>
   listRoomsByWorktree: (args: TeamChatCreateRoomArgs) => Promise<TeamChatListRoomsByWorktreeResult>
+  /** Room gắn group (meta.groupId) — pre-check menu Create Team Room của group. */
+  listRoomsByGroup: (args: { groupId: string }) => Promise<TeamChatListRoomsByGroupResult>
   /** Per-room status entry (captain adopt state, mission; plugin header parity). */
   getRoomStatus: (args: { room: string }) => Promise<Record<string, unknown> | null>
   /** HOI-69 — worker profile (4 số liệu hiệu suất aggregate từ team-chat.db). */

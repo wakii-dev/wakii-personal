@@ -8,6 +8,7 @@ import { FeedCard, TicketChip } from './message-widgets'
 import {
   displayNameOf,
   filterRoomsForWorktree,
+  roomGroupBadge,
   type TeamChatMessage,
   type TeamChatRoom
 } from './room-utils'
@@ -29,6 +30,11 @@ export function RoomSelectHeader({
   onRoomChange: (room: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
+  // Badge tên group cho room gắn phòng ban (meta.groupName).
+  const groupBadge = useMemo(
+    () => roomGroupBadge(filterRoomsForWorktree(rooms, wtPath).find((r) => r.id === room) ?? null),
+    [rooms, wtPath, room]
+  )
   return (
     <div className="flex items-center gap-2 border-b border-border px-3 py-2">
       <span className="text-xs font-medium text-muted-foreground">
@@ -40,15 +46,26 @@ export function RoomSelectHeader({
         onChange={(event) => onRoomChange(event.target.value)}
         aria-label={t(`${T_ROOT}.room`, 'Room')}
       >
-        {filterRoomsForWorktree(rooms, wtPath).map((r) => (
-          <option key={r.id} value={r.id}>
-            {r.id}
-          </option>
-        ))}
+        {filterRoomsForWorktree(rooms, wtPath).map((r) => {
+          const badge = roomGroupBadge(r)
+          return (
+            <option key={r.id} value={r.id}>
+              {badge ? `${r.id} · ${badge}` : r.id}
+            </option>
+          )
+        })}
         {!filterRoomsForWorktree(rooms, wtPath).some((r) => r.id === room) && (
           <option value={room}>{room}</option>
         )}
       </select>
+      {groupBadge ? (
+        <span
+          className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-2xs text-muted-foreground"
+          data-testid="room-group-badge"
+        >
+          {groupBadge}
+        </span>
+      ) : null}
     </div>
   )
 }

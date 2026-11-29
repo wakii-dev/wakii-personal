@@ -1,5 +1,8 @@
 #!/usr/bin/env sh
 pnpm exec lint-staged || exit 1
+# A1 commit guard: staged file rơi vào vùng runtime chat (.claude/chat/**, *.team-chat.db)
+# → fail-loud kèm hướng dẫn unstage (memory: git auto-stage grabs .claude/chat).
+git diff --cached --name-only -z | xargs -0 node config/scripts/commit-guard-chat-scope.mjs || exit 1
 # auto-rehash (CEO 12/11 mục 1): kit staged mà hash/fingerprint stale → rehash
 # trước, add lại 2 file hash nếu rehash đổi; kit-rehash-check vẫn fail-loud
 # (1 dòng) nếu rehash xong vẫn lệch.

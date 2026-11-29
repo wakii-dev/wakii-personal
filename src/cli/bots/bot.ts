@@ -34,12 +34,23 @@ export type BotsListResult = {
   threadReplies: boolean
   githubEvents2?: boolean
   githubWorkflows?: boolean
+  githubCiFinished?: boolean
   connectorStatus?: string
+  /** The host's name when it is a headless Orca server; null with a window; absent from an older host. */
+  signInServer?: string | null
 }
 
 /** The bot, with what its host's Orca Cloud takes. */
 export type HostBot = Bot &
-  Pick<BotConnectors, 'webhooks' | 'cloudSignedOut' | 'githubEvents2' | 'githubWorkflows'> & {
+  Pick<
+    BotConnectors,
+    | 'webhooks'
+    | 'cloudSignedOut'
+    | 'signInServer'
+    | 'githubEvents2'
+    | 'githubWorkflows'
+    | 'githubCiFinished'
+  > & {
     threadReplies: boolean
   }
 

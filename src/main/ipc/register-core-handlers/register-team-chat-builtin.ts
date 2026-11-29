@@ -14,7 +14,11 @@ export function registerTeamChatBuiltin(
   // Feature C SF-2 — runtime cho hand-off @bot (undefined = handoff no-op).
   runtime?: OrcaRuntimeService
 ): void {
-  registerTeamChatHandlers({ userDataPath: getUserDataPath() })
+  registerTeamChatHandlers({
+    userDataPath: getUserDataPath(),
+    // Seeding ghế room-group — bots controller qua runtime (như company-hr).
+    getBots: runtime ? () => runtime.bots : undefined
+  })
   startTeamChatBuiltinHost(
     getUserDataPath(),
     () => broadcastTeamChatTailChanged(),

@@ -5,6 +5,9 @@
 import { basename } from 'node:path'
 import { ipcMain } from 'electron'
 import { ensureRoom, withTeamDbVal } from '../team-chat/lib/team-db.mjs'
+import { setBotSeat } from '../team-chat/bot-seat-map'
+import { listRosterMembers } from '../team-chat/company-roster'
+import type { BotController } from '../bots/bot-controller'
 
 type RoomRow = { id: string; worktree: string }
 
@@ -15,11 +18,93 @@ export function roomIdForWorktree(worktree: string): string {
   return (cleaned || 'room').slice(0, 60)
 }
 
+/** room id từ tên group — cùng quy tắc slug, lowercase khớp pattern room id
+ *  RPC (bots.seat.* giới hạn ^[a-z0-9-]+$). */
+export function roomIdForGroup(groupName: string): string {
+  return roomIdForWorktree(groupName).toLowerCase()
+}
+
 export type CreateRoomResult = { ok: true; room: string; existed: boolean } | { ok: false }
 
-export function handleTeamChatCreateRoom(rawArgs?: unknown): CreateRoomResult {
-  const args = rawArgs as { worktree?: unknown; linearIssue?: unknown } | undefined
-  if (!args || typeof args.worktree !== 'string' || !args.worktree.trim()) {
+export type CreateRoomArgs = {
+  worktree?: unknown
+  linearIssue?: unknown
+  groupId?: unknown
+  groupName?: unknown
+}
+
+/** Seeding ghế bot cho room gắn group: MỖI member roster có groupId=X được 1
+ *  ghế, map sang bot đã có (roster-import-<botId> trước, tên lower-case sau).
+ *  KHÔNG tạo bot mới — member chưa có bot thì bỏ qua. seatId = slug tên member
+ *  (pattern ^[a-z0-9-]+$ của kv key — bot-seat-map.ts). Trả danh sách ghế đã gán. */
+export function seedGroupRoomSeats(
+  room: string,
+  groupId: string,
+  bots: Pick<BotController, 'enabled' | 'list'>
+): string[] {
+  if (!bots.enabled()) {
+    return []
+  }
+  const list = bots.list()
+  const botsById = new Map(list.map((bot) => [bot.id, bot]))
+  const botsByName = new Map(list.map((bot) => [bot.name.trim().toLowerCase(), bot]))
+  const seeded: string[] = []
+  for (const member of listRosterMembers()) {
+    if (member.groupId !== groupId) {
+      continue
+    }
+    const importBotId = /^roster-import-(.+)$/.exec(member.id)?.[1]
+    const bot =
+      (importBotId ? botsById.get(importBotId) : undefined) ??
+      botsByName.get(member.name.trim().toLowerCase())
+    if (!bot) {
+      continue
+    }
+    const seatId = roomIdForGroup(member.name)
+    if (!seatId || seatId === 'room') {
+      continue
+    }
+    setBotSeat(room, seatId, bot.id)
+    seeded.push(seatId)
+  }
+  return seeded
+}
+
+export function handleTeamChatCreateRoom(
+  rawArgs?: unknown,
+  getBots?: () => Pick<BotController, 'enabled' | 'list'> | undefined
+): CreateRoomResult {
+  const args = rawArgs as CreateRoomArgs | undefined
+  if (!args) {
+    return { ok: false }
+  }
+  const groupId =
+    typeof args.groupId === 'string' && args.groupId.trim() ? args.groupId.trim() : null
+  const groupName = typeof args.groupName === 'string' ? args.groupName : ''
+  // Nhánh group: room không có worktree (meta.groupId nhận biết) — row vẫn INSERT
+  // để FK messages ON (CEO 10/11: không room floating); getRoomWorktree đọc ''
+  // → null, caller skip như room chưa bind.
+  if (groupId) {
+    const room = roomIdForGroup(groupName || groupId)
+    const existing = withTeamDbVal(
+      (db) => db.prepare('SELECT id FROM rooms WHERE id = ?').get(room),
+      undefined
+    )
+    if (existing !== undefined) {
+      return { ok: true, room, existed: true }
+    }
+    withTeamDbVal((db) => {
+      db.prepare(
+        'INSERT OR IGNORE INTO rooms (id, worktree, status, meta, created_at) VALUES (?, ?, ?, ?, ?)'
+      ).run(room, '', 'open', JSON.stringify({ groupId, groupName }), Date.now())
+      return true
+    }, false)
+    if (getBots) {
+      seedGroupRoomSeats(room, groupId, getBots() ?? { enabled: () => false, list: () => [] })
+    }
+    return { ok: true, room, existed: false }
+  }
+  if (typeof args.worktree !== 'string' || !args.worktree.trim()) {
     return { ok: false }
   }
   const worktree = args.worktree.replace(/\\/g, '/')
@@ -48,6 +133,36 @@ export function handleTeamChatCreateRoom(rawArgs?: unknown): CreateRoomResult {
   return { ok: true, room, existed: false }
 }
 
+/** Rooms gắn group (meta.groupId khớp) — pre-check menu "Create Team Room". */
+export function handleTeamChatListRoomsByGroup(rawArgs?: unknown): {
+  ok: boolean
+  rooms?: RoomRow[]
+} {
+  const args = rawArgs as { groupId?: unknown } | undefined
+  if (!args || typeof args.groupId !== 'string' || !args.groupId.trim()) {
+    return { ok: true, rooms: [] }
+  }
+  const rows = withTeamDbVal(
+    (db) =>
+      db.prepare('SELECT id, worktree, meta FROM rooms ORDER BY id').all() as (RoomRow & {
+        meta: string | null
+      })[],
+    []
+  )
+  const rooms: RoomRow[] = []
+  for (const row of rows) {
+    try {
+      const meta = row.meta ? (JSON.parse(row.meta) as { groupId?: unknown }) : null
+      if (meta?.groupId === args.groupId) {
+        rooms.push({ id: row.id, worktree: row.worktree })
+      }
+    } catch {
+      // meta hỏng — bỏ qua row
+    }
+  }
+  return { ok: true, rooms }
+}
+
 export function handleTeamChatListRoomsByWorktree(rawArgs?: unknown): {
   ok: boolean
   rooms?: RoomRow[]
@@ -67,13 +182,19 @@ export function handleTeamChatListRoomsByWorktree(rawArgs?: unknown): {
   return { ok: true, rooms }
 }
 
-export function registerTeamChatRoomCreateHandlers(): void {
+export function registerTeamChatRoomCreateHandlers(
+  getBots?: () => Pick<BotController, 'enabled' | 'list'> | undefined
+): void {
   ipcMain.removeHandler('teamChat:createRoom')
   ipcMain.handle('teamChat:createRoom', (_event, rawArgs?: unknown) =>
-    handleTeamChatCreateRoom(rawArgs)
+    handleTeamChatCreateRoom(rawArgs, getBots)
   )
   ipcMain.removeHandler('teamChat:listRoomsByWorktree')
   ipcMain.handle('teamChat:listRoomsByWorktree', (_event, rawArgs?: unknown) =>
     handleTeamChatListRoomsByWorktree(rawArgs)
+  )
+  ipcMain.removeHandler('teamChat:listRoomsByGroup')
+  ipcMain.handle('teamChat:listRoomsByGroup', (_event, rawArgs?: unknown) =>
+    handleTeamChatListRoomsByGroup(rawArgs)
   )
 }

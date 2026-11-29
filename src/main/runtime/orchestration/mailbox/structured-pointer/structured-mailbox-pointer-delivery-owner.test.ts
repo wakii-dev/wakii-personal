@@ -111,6 +111,9 @@ function harness(
       }
       return true
     },
+    // The formatting pass reads the pairing stores; this mailbox's mail has none recorded.
+    getPeerMailMessage: () => undefined,
+    getBotRequest: () => undefined,
     retireStructuredMailSend: (row: StructuredMailSendRow, consumed: boolean) => {
       if (records.get(row.message_id)?.operation_id !== row.operation_id) {
         return false

@@ -141,7 +141,15 @@ async function syncBotSkills(
     const link = join(dir, skill)
     const existing = await lstat(link).catch(() => null)
     if (existing) {
-      const current = existing.isSymbolicLink() ? await readlink(link).catch(() => '') : ''
+      if (!existing.isSymbolicLink()) {
+        // Dir/file thật của owner trùng tên role skill — chỉ thay link, không
+        // bao giờ xoá nội dung thật.
+        log(
+          `[worker-bots] ${name}: skill '${skill}' already exists as a real ${existing.isDirectory() ? 'directory' : 'file'} at ${link}, skipped`
+        )
+        continue
+      }
+      const current = await readlink(link).catch(() => '')
       if (current === target) {
         continue
       }

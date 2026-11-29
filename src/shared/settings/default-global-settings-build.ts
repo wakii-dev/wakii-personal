@@ -16,6 +16,7 @@ import { DEFAULT_DISABLED_TUI_AGENTS } from '../agent-launch/catalog/tui-agent-s
 import { DEFAULT_SOURCE_CONTROL_GROUP_ORDER } from '../source-control/listing/source-control-group-order'
 import { DESKTOP_TERMINAL_SCROLLBACK_ROWS_DEFAULT } from '../terminal/replay/terminal-scrollback-policy'
 import { NESTED_WORKER_MAX_DEPTH_DEFAULT } from '../orchestration/workers/nested-worker-depth'
+import { DEFAULT_EXPERIMENTAL_SETTINGS } from './default-experimental-settings'
 
 export function buildDefaultSettings(args: {
   workspaceDir: string
@@ -276,16 +277,7 @@ export function buildDefaultSettings(args: {
     mobilePairingCustomAddresses: [],
     machineName: '',
     // Why: off keeps the cosmetic overlay unmounted for users who never opt in.
-    experimentalPet: false,
-    experimentalActivity: false,
-    experimentalActivityDefaultedOffForAllUsers: true,
-    experimentalTerminalAttention: false,
-    experimentalAgentHibernation: false,
-    agentHibernationIdleMs: 30 * 60 * 1000,
-    experimentalNewWorktreeCardStyle: true,
-    experimentalEphemeralVms: false,
-    experimentalWslHosts: false,
-    experimentalOrchestrationPanel: false,
+    ...DEFAULT_EXPERIMENTAL_SETTINGS,
     compactWorktreeCards: false,
     // Why: local desktop stays the default until the user picks a saved runtime environment.
     activeRuntimeEnvironmentId: null,

@@ -5,6 +5,8 @@
 import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { SKILL_INSTALL_PROVIDERS } from '../../shared/skills/installation/skill-install-providers'
+import { resolveSkillProviderDestinations } from '../skills/providers/skill-provider-destinations'
 import { withTeamDbVal } from './lib/team-db.mjs'
 import type { TeamDb } from './team-chat-worker-autonomy-shared'
 
@@ -22,7 +24,7 @@ export function skillCatalogKvKey(name: string): string {
 }
 
 // Same name-safe rule as seed-worker-bots SKILL_NAME — kv key là tên skill.
-const SKILL_NAME = /^[a-zA-Z0-9][a-zA-Z0-9-]*$/
+export const SKILL_NAME = /^[a-zA-Z0-9][a-zA-Z0-9-]*$/
 
 /** Ghi/toggle entry catalog (INSERT OR REPLACE — idempotent). */
 export function setSkillCatalogEntry(name: string, entry: CompanySkillCatalogEntry): void {
@@ -88,6 +90,20 @@ export function listSkillCatalog(): CompanySkillCatalogView[] {
   return entries.sort((a, b) => a.name.localeCompare(b.name))
 }
 
+/** Skill có nằm ở canonical root hay một provider root nào không (discovery
+ *  liệt kê skill từ mọi provider root — ~/.claude/skills, ~/.cursor/skills… —
+ *  nên lớp chặn phải nhìn cùng các roots đó, không chỉ canonical). */
+function skillExistsInAnyProviderRoot(name: string): boolean {
+  const destinations = resolveSkillProviderDestinations({
+    scope: 'global',
+    homeDirectory: homedir(),
+    detectedProviders: SKILL_INSTALL_PROVIDERS.map((provider) => provider.id)
+  })
+  return destinations.some((destination) =>
+    existsSync(join(destination.rootPath, name, 'SKILL.md'))
+  )
+}
+
 /** Skill có được bot dùng không. Chưa có entry = ALLOWED — catalog là lớp
  *  TẮT khi Wakii duyệt tắt, không phải whitelist chặn skill cũ (không vỡ
  *  behavior seed hiện hành). */
@@ -96,12 +112,12 @@ export function skillCatalogAllows(name: string): boolean {
   if (entry && !entry.enabled) {
     return false
   }
-  // Skill đã xoá khỏi máy (canonical root mất) không cho bot dùng nữa — kv còn
+  // Skill đã xoá khỏi máy (mọi roots mất) không cho bot dùng nữa — kv còn
   // trỏ tên cũ là trạng thái missing (task CRUD skill, Wakii 23:5x). Máy chưa
   // có canonical root (cài mới/test) thì bỏ kiểm tồn tại.
   try {
     const root = join(homedir(), '.agents', 'skills')
-    return existsSync(root) ? existsSync(join(root, name, 'SKILL.md')) : true
+    return existsSync(root) ? skillExistsInAnyProviderRoot(name) : true
   } catch {
     return true
   }

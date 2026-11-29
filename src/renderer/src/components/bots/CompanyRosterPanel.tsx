@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Plus, Undo2 } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
+import { toast } from 'sonner'
 import { useBots } from '@/lib/bot-catalog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -53,15 +54,19 @@ export function CompanyRosterPanel({
         skillIds: [],
         groupId: selectedGroupId
       })
-      .then(() =>
-        window.api.companyHr.rosterList().then((result) => {
-          if (result.ok) {
-            setMembers(result.members)
+      .then((result) => {
+        if (!result.ok) {
+          toast.error(result.error)
+          return
+        }
+        void window.api.companyHr.rosterList().then((list) => {
+          if (list.ok) {
+            setMembers(list.members)
             setHireName('')
             setHireRole('')
           }
         })
-      )
+      })
   }
 
   const recall = (id: string): void => {

@@ -20,8 +20,9 @@ export class TurnDates {
   // be shown to be its.
   private readonly openers = new Map<string, string>()
   private readonly ended = new Map<string, ReadonlySet<number>>()
-  // A turn a newer one replaced before its end was heard: the next end is its, not the newer one's.
-  private readonly replaced = new Map<string, number[]>()
+  // Turns newer ones replaced before their ends were heard, oldest replaced first: each end is
+  // owed to them in order, not to the newer turn.
+  private readonly replaced = new Map<string, number[][]>()
   // An open turn taken for the row's next turn (a different opener read before its predecessor's
   // end): its own start is told once that end is heard, never before.
   private readonly absorbed = new Set<string>()
@@ -43,7 +44,7 @@ export class TurnDates {
       return
     }
     if (before) {
-      this.replaced.set(paneKey, before)
+      this.pushReplaced(paneKey, before)
     }
     this.open.set(paneKey, [at])
     this.ended.delete(paneKey)
@@ -68,12 +69,19 @@ export class TurnDates {
     }
     const before = this.open.get(paneKey)
     if (before) {
-      this.replaced.set(paneKey, before)
+      this.pushReplaced(paneKey, before)
     }
     this.open.set(paneKey, [at])
     this.openers.set(paneKey, opener ?? '')
     this.absorbed.add(paneKey)
     return 'next'
+  }
+
+  /** The open turn joined the replaced chain: its dates stay owed an end, whatever comes later. */
+  private pushReplaced(paneKey: string, dates: number[]): void {
+    const chain = this.replaced.get(paneKey) ?? []
+    chain.push(dates)
+    this.replaced.set(paneKey, chain)
   }
 
   private add(paneKey: string, at: number): void {
@@ -131,7 +139,7 @@ export class TurnDates {
     const replaced = this.replaced.get(paneKey)
     if (replaced) {
       this.replaced.delete(paneKey)
-      this.ended.set(paneKey, new Set(replaced))
+      this.ended.set(paneKey, new Set(replaced.flat()))
       this.predecessorEnded.add(paneKey)
       return 'replaced'
     }
@@ -146,7 +154,7 @@ export class TurnDates {
     this.absorbed.delete(paneKey)
     this.predecessorEnded.delete(paneKey)
     if (dates) {
-      this.ended.set(paneKey, new Set(dates))
+      this.mergeEnded(paneKey, dates)
       return 'ended'
     }
     this.ended.delete(paneKey)
@@ -157,18 +165,28 @@ export class TurnDates {
   turnDone(paneKey: string): void {
     this.predecessorEnded.delete(paneKey)
     this.owedRetell.delete(paneKey)
-    const replaced = this.replaced.get(paneKey)
+    const replaced = this.replaced.get(paneKey)?.flat() ?? []
     this.replaced.delete(paneKey)
     const dates = this.open.get(paneKey)
     this.open.delete(paneKey)
     this.openers.delete(paneKey)
     this.absorbed.delete(paneKey)
-    const all = dates ? (replaced ? [...replaced, ...dates] : dates) : replaced
-    if (all) {
-      this.ended.set(paneKey, new Set(all))
+    const all = dates ? [...replaced, ...dates] : replaced
+    if (all.length > 0) {
+      this.mergeEnded(paneKey, all)
     } else {
       this.ended.delete(paneKey)
     }
+  }
+
+  /** Ended turns keep their dates even as another chain ends: a row of any of them is that turn
+   *  read again, never a new one. */
+  private mergeEnded(paneKey: string, dates: number[]): void {
+    const merged = new Set(this.ended.get(paneKey) ?? [])
+    for (const date of dates) {
+      merged.add(date)
+    }
+    this.ended.set(paneKey, merged)
   }
 
   /** The told start of the ended turn, for an end heard of a turn a newer one replaced. */

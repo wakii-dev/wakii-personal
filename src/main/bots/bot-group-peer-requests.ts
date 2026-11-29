@@ -170,8 +170,16 @@ export function reserveGroupMailTurn(
   // attempt is refused, withdrawn or too old to reuse, and the line follows to the attempt that
   // runs. Mail that comes back after its turn ran gets the next line of its own.
   const mailKey = `mail:${member.sessionId}:${notice.messages.map(({ messageId }) => messageId).join(',')}`
-  let id = mailKey
+  // The line is keyed by the attempt's operation (a replay retargets in place); the mail key is
+  // kept as a fallback so a later attempt of the same mail retargets the same line.
+  let id = `mail:${input.operationId}`
   let line = groups.store.message(id)
+  if (!line) {
+    line = groups.store.message(mailKey)
+    if (line) {
+      id = mailKey
+    }
+  }
   for (let index = 2; line && mailTurnRan(line.turns[0]); index += 1) {
     id = `${mailKey}#${index}`
     line = groups.store.message(id)

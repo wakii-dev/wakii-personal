@@ -55,6 +55,7 @@ export function statusesEqual(left: UpdateStatus, right: UpdateStatus): boolean 
         left.version === right.version &&
         left.activeNudgeId === right.activeNudgeId &&
         left.releaseUrl === right.releaseUrl &&
+        left.externallyManaged === right.externallyManaged &&
         // Changelog objects are recreated per check; dedupe by presence rather than reference.
         Boolean(left.changelog) === Boolean(right.changelog)
       )
@@ -71,6 +72,7 @@ export function statusesEqual(left: UpdateStatus, right: UpdateStatus): boolean 
         left.version === right.version &&
         left.activeNudgeId === right.activeNudgeId &&
         left.releaseUrl === right.releaseUrl &&
+        left.installing === right.installing &&
         left.teamRestart?.phase === right.teamRestart?.phase &&
         left.teamRestart?.deadlineAt === right.teamRestart?.deadlineAt &&
         (left.teamRestart?.phase !== 'countdown' ||
@@ -87,8 +89,15 @@ export function statusesEqual(left: UpdateStatus, right: UpdateStatus): boolean 
         left.retryAction === right.retryAction &&
         left.userInitiated === right.userInitiated &&
         left.activeNudgeId === right.activeNudgeId &&
+        left.messageCode === right.messageCode &&
+        // Params objects are rebuilt per failure; presence plus payload decides equality.
+        (left.messageParams === right.messageParams ||
+          JSON.stringify(left.messageParams ?? null) ===
+            JSON.stringify(right.messageParams ?? null)) &&
         // Recovery identity fences async actions, so same-valued recaptures must reach the renderer.
-        left.recovery === right.recovery
+        left.recovery === right.recovery &&
+        // The install block names a concrete blocker the renderer renders; presence flips the view.
+        JSON.stringify(left.installBlock ?? null) === JSON.stringify(right.installBlock ?? null)
       )
   }
 }

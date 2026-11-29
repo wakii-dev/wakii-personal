@@ -236,20 +236,8 @@ export async function syncHomeSkill(input: { name?: unknown }): Promise<SyncHome
       placements.push({ provider: destination.provider, status: 'canonical' })
       continue
     }
-    // Placement là independent-copy lệch canonical → xoá rồi đặt lại từ
-    // canonical (reconcile với receipt null không đụng bản không own).
-    const placedDir = join(destination.rootPath, name)
-    if (
-      await stat(join(placedDir, 'SKILL.md')).then(
-        () => true,
-        () => false
-      )
-    ) {
-      const placedBody = await readFile(join(placedDir, 'SKILL.md'), 'utf8').catch(() => '')
-      if (placedBody !== body) {
-        await rm(placedDir, { recursive: true, force: true })
-      }
-    }
+    // Reconcile tự quyết: bản unowned (receipt null) được skip — không bao giờ
+    // rm thủ công ở đây, tránh xoá bản user tự sửa ở provider root.
     const result = await reconcileSkillProviderPlacement({
       canonicalPath: canonicalDir,
       skillName: name,
