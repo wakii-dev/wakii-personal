@@ -2,6 +2,8 @@
 // đọc kv seat map + tên bot từ bot.json (Bots home) — KHÔNG import runtime bots
 // (chỉ sống main process). Hand-off qua seam emit do worker-entry cài
 // (postMessage 'bot-mention-handoff' → main host gọi runtimeBotChats).
+import { statSync } from 'node:fs'
+import { join } from 'node:path'
 import { listBotSeats } from './bot-seat-map'
 import { botNamesIndex } from './bot-names-index'
 import { isSeatMemoryClaimed } from './seat-memory-tick-section'
@@ -13,6 +15,8 @@ import {
 import { createBotOpenItemsPollSection } from './bot-open-items-poll-section'
 import { liveCaptainPane } from './team-chat-worker-router'
 import { withTeamDbVal } from './lib/team-db.mjs'
+import { homeDir } from './lib/claude-root.mjs'
+import { encodeCwdProject } from './lib/captain-respawn.mjs'
 import type { TeamDb } from './team-chat-worker-autonomy-shared'
 
 type Emit = ((input: BotMentionHandoffInput) => void) | null
@@ -66,8 +70,48 @@ const lastMessageAt = (room: string, sender: string, since: number): number =>
     )?.t
   ) || 0
 
+// Bug 29/11 — gate claimed chỉ nhìn row `workers` name='captain'. Row này MẤT
+// khi đổi userData (rebrand orca→wakii 24/11: DB mới sinh, pane captain cũ
+// không bao giờ được adopt lại) trong khi captain vẫn trực room — tick skip
+// MỌI room, mention @bot không bao giờ handoff. Fallback liveness thật: kv
+// captain.session.<room> + transcript jsonl của session được append trong 24h
+// (cùng tiêu chí sessionValid của captain-respawn + TTL 24h của
+// liveRegistrationOf). Ghế captain đã tắt thật → transcript nguội → gate đóng
+// lại như cũ.
+const CAPTAIN_SESSION_FRESH_MS = 24 * 60 * 60_000
+
+export function captainSessionLive(room: string): boolean {
+  const sess = withTeamDbVal((db: TeamDb) => {
+    const row = db.prepare('SELECT value FROM kv WHERE key = ?').get(`captain.session.${room}`) as
+      | { value?: unknown }
+      | undefined
+    try {
+      return JSON.parse(String(row?.value ?? '{}')) as { sessionId?: string; cwd?: string }
+    } catch {
+      return {}
+    }
+  }, null)
+  if (!sess?.sessionId || !sess.cwd) {
+    return false
+  }
+  const transcript = join(
+    process.env.CLAUDE_CONFIG_DIR || join(homeDir(), '.claude'),
+    'projects',
+    encodeCwdProject(sess.cwd),
+    `${sess.sessionId}.jsonl`
+  )
+  try {
+    return Date.now() - statSync(transcript).mtimeMs < CAPTAIN_SESSION_FRESH_MS
+  } catch {
+    return false
+  }
+}
+
+export const claimedForBotMention = (room: string): boolean =>
+  isSeatMemoryClaimed() || captainSessionLive(room)
+
 export const botMentionTick = createBotMentionTickSection({
-  claimed: isSeatMemoryClaimed,
+  claimed: claimedForBotMention,
   botSeats,
   namesIndexSize: () => lastNamesIndexSize,
   handoff: emitHandoff,
@@ -78,7 +122,7 @@ export const botMentionTick = createBotMentionTickSection({
 // HOI-73 — poll open items chủ động: cùng seam/botSeats/handoff của mention
 // router, chạy sau nó trong tick (claim per room reuse INSTANCE_HINT).
 export const botOpenItemsPollTick = createBotOpenItemsPollSection({
-  claimed: isSeatMemoryClaimed,
+  claimed: claimedForBotMention,
   botSeats,
   handoff: emitHandoff
 })

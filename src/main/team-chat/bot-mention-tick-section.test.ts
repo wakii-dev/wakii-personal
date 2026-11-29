@@ -492,3 +492,34 @@ describe('ACK 3 nhịp — router enforce bot ACK trong 2’', () => {
     expect(readKv(`team.chat.bot.ackPending.${ROOM}`)).toEqual({ Scout: t - 60 * 1000 })
   })
 })
+
+// Bug 29/11 — claimed gate phải nhận ROOM (liveness fallback captain session
+// kiểm đúng room, không giả room nào cũng claim theo row khác).
+describe('claimed per room — gate nhận room arg', () => {
+  it('claimed(orca) true, claimed(forge) false → route orca, forge thả claim 0 handoff', async () => {
+    await seedRooms([{ id: ROOM }, { id: ROOM_B }])
+    seedSeat(ROOM, 'Scout')
+    const seenRooms: string[] = []
+    const handoffs: BotMentionHandoffInput[] = []
+    const section = createBotMentionTickSection({
+      claimed: (room) => {
+        seenRooms.push(room)
+        return room === ROOM
+      },
+      botSeats: () => [{ seatId: SEAT_ID, botId: BOT_ID, name: 'Scout' }],
+      handoff: async (i) => {
+        handoffs.push(i)
+      }
+    })
+    const at = Date.now()
+    await section.maybeTick(
+      [ownerLine(at, ROOM, '@Scout dò repo'), ownerLine(at + 1, ROOM_B, '@Scout dò forge')],
+      log
+    )
+    expect(seenRooms).toEqual(expect.arrayContaining([ROOM, ROOM_B]))
+    expect(handoffs).toHaveLength(1)
+    expect(handoffs[0]).toMatchObject({ room: ROOM, botName: 'Scout' })
+    // Forge mất claim → kv claim bị thả (HOI-58 parity giữ nguyên per room).
+    expect(readKv(claimKey(ROOM_B))).toBeNull()
+  })
+})
