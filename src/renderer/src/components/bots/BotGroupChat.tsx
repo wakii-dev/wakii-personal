@@ -32,6 +32,13 @@ import { useBotGroupLinkContextFor, type BotGroupRoomLinks } from './use-bot-gro
 import { MessageRow } from '../native-chat/messages/rows/NativeChatMessageRow'
 import { BotGroupSessionReader, type BotGroupSession } from './BotGroupSessionReader'
 import { BotGroupTurn } from './BotGroupTurn'
+import {
+  BotGroupRoomStrip,
+  BotGroupSystemLineRow,
+  coalescedSystemLineIds,
+  roomLiveProblems,
+  roomLiveSeats
+} from './bot-group-room-live'
 import { BotGroupTranscriptRows, useBotGroupTranscriptRows } from './bot-group-transcript-rows'
 import type { NativeChatMessage } from '../../../../shared/native-chat/native-chat-types'
 import { BotGroupApprovalDock } from './BotGroupApprovalDock'
@@ -170,6 +177,26 @@ export function BotGroupChat({
   )
   const ownerRowList = useMemo(() => [...ownerRows.values()], [ownerRows])
   useBotGroupTranscriptRows(rows, 'room', ownerRowList)
+  // Room live (item 6): who is working and at what (C1), open problems (C2), and the main-side
+  // system lines coalesced to one per kind+bot per minute (B1). Lines never obey reply mode.
+  const systemHidden = useMemo(() => coalescedSystemLineIds(messages), [messages])
+  const seats = useMemo(
+    () =>
+      group
+        ? roomLiveSeats(
+            group.members.map((member) => ({
+              botId: member.botId,
+              name:
+                bots.find((bot) => bot.id === member.botId && bot.hostId === group.hostId)?.name ??
+                member.botId,
+              working: sessions.get(member.sessionId)?.isWorking ?? false
+            })),
+            messages
+          )
+        : [],
+    [group, bots, sessions, messages]
+  )
+  const problems = useMemo(() => roomLiveProblems(messages), [messages])
   const follow = useBotTranscriptFollow({
     messageCopyText: rows.messageCopyText,
     itemCount: messages.reduce((count, message) => count + 1 + message.turns.length, 0),
@@ -307,6 +334,7 @@ export function BotGroupChat({
           ))
         : null}
       <NativeChatMentionNamesContext.Provider value={mentionNames}>
+        <BotGroupRoomStrip seats={seats} problems={problems} />
         <NativeChatTranscriptViewport
           scrollRef={follow.scrollRef}
           scrollerProps={follow.scrollerProps}
@@ -343,35 +371,41 @@ export function BotGroupChat({
                   </p>
                 </div>
               ) : (
-                messages.map((message) => (
-                  <div key={message.id} className="space-y-5">
-                    {ownerRows.has(message.id) ? (
-                      <MessageRow
-                        message={ownerRows.get(message.id)!}
-                        expandSignal={false}
-                        onScrollMessageToTop={follow.scrollMessageToTop}
-                      />
-                    ) : (
-                      <BotGroupPeerRequestLine message={message} />
-                    )}
-                    {message.turns.map((turn) => (
-                      <BotGroupTurn
-                        key={turn.operationId}
-                        hostId={data.group.hostId}
-                        turn={turn}
-                        tabId={tabId}
-                        isVisible={isVisible}
-                        files={fileContexts.get(turn.botId) ?? null}
-                        roomLinks={roomLinks}
-                        roomRows={rows}
-                        session={sessions.get(turn.sessionId)}
-                        onStop={stop}
-                        onReply={reply}
-                        scrollMessageToTop={follow.scrollMessageToTop}
-                      />
-                    ))}
-                  </div>
-                ))
+                messages.map((message) =>
+                  message.author.kind === 'system' ? (
+                    systemHidden.has(message.id) ? null : (
+                      <BotGroupSystemLineRow key={message.id} message={message} />
+                    )
+                  ) : (
+                    <div key={message.id} className="space-y-5">
+                      {ownerRows.has(message.id) ? (
+                        <MessageRow
+                          message={ownerRows.get(message.id)!}
+                          expandSignal={false}
+                          onScrollMessageToTop={follow.scrollMessageToTop}
+                        />
+                      ) : (
+                        <BotGroupPeerRequestLine message={message} />
+                      )}
+                      {message.turns.map((turn) => (
+                        <BotGroupTurn
+                          key={turn.operationId}
+                          hostId={data.group.hostId}
+                          turn={turn}
+                          tabId={tabId}
+                          isVisible={isVisible}
+                          files={fileContexts.get(turn.botId) ?? null}
+                          roomLinks={roomLinks}
+                          roomRows={rows}
+                          session={sessions.get(turn.sessionId)}
+                          onStop={stop}
+                          onReply={reply}
+                          scrollMessageToTop={follow.scrollMessageToTop}
+                        />
+                      ))}
+                    </div>
+                  )
+                )
               )}
             </NativeChatTranscriptColumn>
           </BotGroupTranscriptOwner>

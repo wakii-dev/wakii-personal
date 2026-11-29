@@ -168,10 +168,21 @@ export const BotGroupMessageSchema = z.object({
   sequence: z.number().int().nonnegative(),
   author: z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('owner') }),
-    z.object({ kind: z.literal('bot'), id: z.string(), name: z.string() })
+    z.object({ kind: z.literal('bot'), id: z.string(), name: z.string() }),
+    /** A main-side lifecycle line the runtime wrote: room progress, no member's words. */
+    z.object({ kind: z.literal('system'), name: z.string().optional() })
   ]),
   text: z.string(),
   images: z.array(BotGroupMessageImageSchema).optional(),
+  /** The dispatch lifecycle stage this system line marks, for the room timeline. */
+  lifecycle: z
+    .object({
+      operationId: z.string(),
+      stage: z.enum(['started', 'settled']),
+      outcome: z.enum(['ok', 'failed', 'interrupted']).optional()
+    })
+    .optional()
+    .catch(undefined),
   createdAt: z.number(),
   rootRequestId: z.string().optional(),
   rootSequence: z.number().optional(),

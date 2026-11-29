@@ -6,6 +6,7 @@ export type BotGroupPeerLine =
   | { kind: 'read'; reader: string; peer: string }
   | { kind: 'followed'; bot: string }
   | { kind: 'items'; bot: string }
+  | { kind: 'reports'; bot: string }
   | { kind: 'paused'; count: number }
 
 /** A row with no stored requester or replier (older ones too) is a plain follow-up: the room's
@@ -22,6 +23,11 @@ export function botGroupPeerLine(message: BotGroupMessage): BotGroupPeerLine {
   }
   if (message.fromItems) {
     return { kind: 'items', bot: name }
+  }
+  // A worker report that landed after the request it served was stopped is its own post, not a
+  // follow-up to anything in the room.
+  if (message.fromReports) {
+    return { kind: 'reports', bot: name }
   }
   return message.answeredBy
     ? { kind: 'read', reader: name, peer: message.answeredBy.name }

@@ -26,6 +26,7 @@ import { botGroupTurnBody } from './bot-group-turn-body'
 import { deliverRemoteAsks } from './bot-group-remote'
 import { collectRemoteAnswers, presentPageAnswers } from './bot-group-remote-answers'
 import { remoteAsksFor } from './bot-group-remote-question'
+import { appendRoomLifecycleLine } from './bot-group-room-lines'
 
 export type SendBotGroupMessageOptions = {
   /** This host's own window sent: local dropped images are copied into the store. */
@@ -266,6 +267,15 @@ export async function deliverTurn(
     })
     if (outcome.kind === 'refused') {
       throw new Error(outcome.refusal.message)
+    }
+    // The woken member's own session took the hand-off: the room says so, once.
+    if (message.mentioned) {
+      appendRoomLifecycleLine(groups, message.groupId, {
+        operationId: turn.operationId,
+        botName: turn.botName,
+        stage: 'started',
+        ...(message.threadId ? { threadId: message.threadId } : {})
+      })
     }
     return agentSessionSendBodyFingerprint(turn.sessionId, body)
   } catch (error) {

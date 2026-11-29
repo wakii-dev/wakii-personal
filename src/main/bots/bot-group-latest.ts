@@ -8,6 +8,7 @@ import {
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { requireStructuredHost } from './bot-chat-session'
 import { runtimeBotGroups } from './bot-group-runtime'
+import { appendRoomLifecycleLine } from './bot-group-room-lines'
 import { handOffGroupMentions } from './bot-group-mention-handoffs'
 
 /** A member's turn `turnId` ended: if it finished with a reply, that reply is the room's newest
@@ -55,6 +56,14 @@ export async function noteBotGroupMemberReply(
     turns: message.turns.map((candidate) =>
       candidate === turn ? { ...candidate, reply: finished?.text ?? null } : candidate
     )
+  })
+  // The turn settled, with or without a reply: the room's timeline says how it ended.
+  appendRoomLifecycleLine(groups, message.groupId, {
+    operationId,
+    botName: turn.botName,
+    stage: 'settled',
+    outcome: ended?.completed ? 'ok' : turn.error ? 'failed' : 'interrupted',
+    ...(message.threadId ? { threadId: message.threadId } : {})
   })
   if (!finished) {
     return
