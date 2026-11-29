@@ -123,7 +123,8 @@ describe('everyone-like member names', () => {
       ...mentionsRoom,
       members: exact.map((bot) => ({ botId: bot.id, sessionId: bot.id }))
     }
-    expect(() => botGroupAudience('@Everyone hi', exactRoom, exact)).toThrow('ambiguous')
+    // Ambiguous @Name drops (plain text) instead of failing the send; nobody is addressed.
+    expect(botGroupAudience('@Everyone hi', exactRoom, exact)).not.toContain('everyone-bot')
   })
 })
 

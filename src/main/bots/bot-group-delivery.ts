@@ -7,6 +7,7 @@ import {
   type BotGroupTurn
 } from '../../shared/bots/bot-group'
 import { botGroupAudience } from '../../shared/bots/bot-group-mentions'
+import { postSystem } from '../team-chat/bot-mention-hold-ack'
 import { stripSentImagePromptMarkers } from '../../shared/native-chat/transcript/images/native-chat-sent-image-prompt-markers'
 import { runKeyedSerializedOperation } from '../../shared/concurrency/keyed-serialized-operations'
 import { sendAgentTurn } from '../runtime/orchestration/turn-delivery/send-agent-turn'
@@ -90,6 +91,14 @@ export async function sendBotGroupMessage(
       bots,
       audience
     )
+    // Reply mode 'mentions' with nobody addressed: the post lands but wakes no one — a system
+    // chip in the room tells the owner why nothing answered, instead of a silent stall.
+    if (turns.length === 0 && group.replyMode.kind === 'mentions') {
+      postSystem(
+        group.id,
+        '⚠ Tin này không @ ai — room đang ở chế độ chỉ trả lời khi được mention nên không bot nào được wake.'
+      )
+    }
     const remote = remoteAsksFor(
       group,
       audience,

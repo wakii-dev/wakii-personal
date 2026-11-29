@@ -174,7 +174,11 @@ function replyModeAudience(group: Room): string[] {
 }
 
 const unique = (mentions: readonly BotGroupMention[]) => [
-  ...new Set(mentions.flatMap((mention) => mention.ids))
+  ...new Set(
+    mentions.flatMap((mention) =>
+      mention.match === 'member' || mention.match === 'everyone' ? mention.ids : []
+    )
+  )
 ]
 
 /** `draft` prefixed to address `botId` by its current name; unchanged once it left the room, so an
@@ -192,12 +196,24 @@ export function botGroupReplyDraft(
 }
 
 /** A leading address list must name members; a later member `@` also addresses it, and an unknown
- *  `@word` past the leading list stays plain text. */
-export function botGroupAudience(text: string, group: Room, bots: readonly Named[]): string[] {
-  const mentions = roomMentions(text, group, bots)
-  if (mentions.some((mention) => mention.match === 'ambiguous')) {
-    throw new BotFailureError('groupMentionAmbiguous')
-  }
+ *  `@word` past the leading list stays plain text. An ambiguous `@Name` resolves to the turn's chat
+ *  partner when that is one of the candidates, else it drops (plain text) — the send survives. */
+export function botGroupAudience(
+  text: string,
+  group: Room,
+  bots: readonly Named[],
+  chatPartner?: Named | null
+): string[] {
+  const mentions = roomMentions(text, group, bots).map((mention) =>
+    mention.match === 'ambiguous' &&
+    chatPartner !== undefined &&
+    chatPartner !== null &&
+    mention.ids.includes(chatPartner.id)
+      ? { ...mention, match: 'member' as const, ids: [chatPartner.id] }
+      : mention
+  )
+  // An unresolved ambiguous `@Name` drops (plain text): the send survives; the composer's draft
+  // audience already flags it (`invalid`) so the owner disambiguates before sending again.
   if (mentions.some((mention) => mention.leading && mention.match === 'none')) {
     throw new BotFailureError('groupMentionUnavailable')
   }

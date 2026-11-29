@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { useAppStore } from '@/store'
 import { createUIStore, makePersistedUI } from '../ui/ui-slice-test-harness'
-import { getExplorerTreeView } from './right-sidebar-route'
+import { getExplorerTreeView, normalizeRightSidebarRoute } from './right-sidebar-route'
 
 const initial = useAppStore.getState()
 
@@ -45,6 +45,15 @@ describe('Files search routing', () => {
       query: 'cart',
       includePattern: 'src/**',
       seedKind: 'query'
+    })
+  })
+})
+
+describe('built-in tab allowlist', () => {
+  it('keeps a persisted Team Chat route instead of falling back to Explorer', () => {
+    expect(normalizeRightSidebarRoute('team-chat')).toEqual({
+      rightSidebarTab: 'team-chat',
+      rightSidebarExplorerView: 'files'
     })
   })
 })

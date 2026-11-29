@@ -15,7 +15,15 @@ Owner post task (có ngữ cảnh + acceptance criteria)
 → @captain verify-first tổng hợp → báo DONE + bằng chứng đo được vào room
 ```
 
+## 1b · Handoff checklist (bắt buộc mọi bàn giao việc dở — warden gate)
+
+- (a) Mục tiêu 1 dòng: việc này giải quyết gì.
+- (b) Phạm vi: file/route cụ thể đã đụng + sẽ đụng.
+- (c) Thông tin lỗi/chi tiết liên quan — đầy đủ, KHÔNG bỏ sót (error verbatim, lệnh đã chạy, giả thuyết loại).
+- (d) Điều kiện hoàn thành đo được: lệnh verify + kết quả mong đợi.
+
 ## 2 · Luồng nhanh (task Small — ≤30 phút, 1 file, không đụng core)
+
 ```
 @captain làm trực tiếp → self-review → DONE + diff vào room
 ```

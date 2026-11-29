@@ -85,31 +85,31 @@ afterAll(() => {
 })
 
 describe('captainSessionLive — kv session + transcript jsonl', () => {
-  it('không có kv captain.session → false', () => {
-    expect(captainSessionLive(ROOM)).toBe(false)
+  it('không có kv captain.session → false', async () => {
+    expect(await captainSessionLive(ROOM)).toBe(false)
   })
 
-  it('kv có nhưng transcript thiếu → false', () => {
+  it('kv có nhưng transcript thiếu → false', async () => {
     seedSessionKv()
-    expect(captainSessionLive(ROOM)).toBe(false)
+    expect(await captainSessionLive(ROOM)).toBe(false)
   })
 
-  it('kv + transcript mới ghi (mtime bây giờ) → true', () => {
+  it('kv + transcript mới ghi (mtime bây giờ) → true', async () => {
     seedSessionKv()
     seedFreshTranscript()
-    expect(captainSessionLive(ROOM)).toBe(true)
-    expect(claimedForBotMention(ROOM)).toBe(true)
+    expect(await captainSessionLive(ROOM)).toBe(true)
+    expect(await claimedForBotMention(ROOM)).toBe(true)
   })
 })
 
 describe('claimedForBotMention — row captain vẫn được nhận như cũ', () => {
-  it('row workers captain live (không cần session kv) → true', () => {
+  it('row workers captain live (không cần session kv) → true', async () => {
     withTeamDb((db: TeamDb) => {
       db.prepare(
         "INSERT INTO workers (pane, name, room, provider, hired_at) VALUES ('term_x', 'captain', ?, 'claude', ?)"
       ).run(ROOM, Date.now())
     })
-    expect(claimedForBotMention(ROOM)).toBe(true)
+    expect(await claimedForBotMention(ROOM)).toBe(true)
   })
 })
 
@@ -158,7 +158,7 @@ describe('full chain — mention @warden route qua prod deps khi chỉ có capta
     const { utimesSync } = await import('node:fs')
     const stale = new Date(Date.now() - 25 * 60 * 60_000)
     utimesSync(transcriptPath(), stale, stale)
-    expect(claimedForBotMention(ROOM)).toBe(false)
+    expect(await claimedForBotMention(ROOM)).toBe(false)
     let calls = 0
     const { setBotMentionHandoffEmit } = await import('./bot-mention-prod')
     setBotMentionHandoffEmit(() => {

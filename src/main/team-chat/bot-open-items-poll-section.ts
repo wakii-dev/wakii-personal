@@ -27,7 +27,7 @@ export const BOT_POLL_INTERVAL_MS = 10 * 60 * 1000
 
 export type BotOpenItemsPollDeps = {
   // room arg — parity bot-mention-tick-section (liveness fallback per room).
-  claimed: (room: string) => boolean
+  claimed: (room: string) => boolean | Promise<boolean>
   botSeats: (room: string) => BotMentionSeat[]
   handoff: (input: BotMentionHandoffInput) => Promise<void>
   pollIntervalMs?: number
@@ -126,7 +126,7 @@ export function createBotOpenItemsPollSection(deps: BotOpenItemsPollDeps): {
     const parsed = lines.map(parseTailLine).filter((p): p is ParsedLine => p !== null)
     const rooms = [...new Set(parsed.map((p) => p.line.channel))]
     for (const room of rooms) {
-      if (!deps.claimed(room)) {
+      if (!(await deps.claimed(room))) {
         continue // mất captain row — mention router thả claim, poll không đụng
       }
       if (!claimRoom(room)) {

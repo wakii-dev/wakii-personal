@@ -4,7 +4,7 @@
 // (postMessage 'bot-mention-handoff' → main host gọi runtimeBotChats).
 import { statSync } from 'node:fs'
 import { join } from 'node:path'
-import { listBotSeats } from './bot-seat-map'
+import { listBotSeats, rePointBotSeat } from './bot-seat-map'
 import { botNamesIndex } from './bot-names-index'
 import { isSeatMemoryClaimed } from './seat-memory-tick-section'
 import {
@@ -44,12 +44,41 @@ export function botSeats(room: string): BotMentionSeat[] {
   const names = botNamesIndex()
   lastNamesIndexSize = names.size
   const rows = listBotSeats(room)
+  // Seat-heal theo tên: ghế trỏ botId đã chết (bot bị tạo lại với id mới, tên giữ)
+  // được trỏ lại sang bot sống có seatId trùng (seatId sinh từ tên bot) TRƯỚC khi
+  // lọc — không thì ghế chết không bao giờ được heal dù bot cùng tên đang sống ở host.
+  const livingBySeatId = new Map<string, string>()
+  for (const [id, name] of names) {
+    const seatKey = seatIdForBotName(name)
+    if (!livingBySeatId.has(seatKey)) {
+      livingBySeatId.set(seatKey, id)
+    }
+  }
+  const healed = rows.map((seat) => {
+    if (names.has(seat.botId)) {
+      return seat
+    }
+    const living = livingBySeatId.get(seat.seatId)
+    if (!living) {
+      return seat
+    }
+    rePointBotSeat(room, seat.seatId, living)
+    console.log(`[bot-mention] seat-heal ${room}/${seat.seatId}: ${seat.botId} → ${living}`)
+    return { seatId: seat.seatId, botId: living }
+  })
   console.log(
     `[bot-mention-debug] listBotSeats=${rows.length} namesIndex=${names.size} roots=ORCA_APP_DATA/bots + ~/.orca/bots`
   )
-  return rows
+  return healed
     .filter((seat) => names.has(seat.botId))
     .map((seat) => ({ ...seat, name: names.get(seat.botId) as string }))
+}
+
+/** Cùng quy tắc seatId của room-create: slug tên bot, lowercase. */
+function seatIdForBotName(name: string): string {
+  const base = name.replace(/\\/g, '/').trim()
+  const cleaned = base.replace(/[^a-zA-Z0-9._-]/g, '-').replace(/^[-.]+|[-.]+$/g, '')
+  return (cleaned || 'room').slice(0, 60).toLowerCase()
 }
 
 // CAPTAIN-OFFLINE HOLD + ACK 3 nhịp — captain pane sống dùng chung nguồn với
@@ -80,7 +109,7 @@ const lastMessageAt = (room: string, sender: string, since: number): number =>
 // lại như cũ.
 const CAPTAIN_SESSION_FRESH_MS = 24 * 60 * 60_000
 
-export function captainSessionLive(room: string): boolean {
+export async function captainSessionLive(room: string): Promise<boolean> {
   const sess = withTeamDbVal((db: TeamDb) => {
     const row = db.prepare('SELECT value FROM kv WHERE key = ?').get(`captain.session.${room}`) as
       | { value?: unknown }
@@ -101,14 +130,26 @@ export function captainSessionLive(room: string): boolean {
     `${sess.sessionId}.jsonl`
   )
   try {
-    return Date.now() - statSync(transcript).mtimeMs < CAPTAIN_SESSION_FRESH_MS
+    if (Date.now() - statSync(transcript).mtimeMs < CAPTAIN_SESSION_FRESH_MS) {
+      return true
+    }
   } catch {
     return false
   }
+  // Transcript nguội >24h chỉ nói session idle — captain pane còn sống vẫn trực room: route tiếp.
+  // Pane cũng đã mất: thả claim (tick releaseClaim) và báo room, không im lặng.
+  const pane = await liveCaptainPane(room)
+  if (pane) {
+    return true
+  }
+  console.warn(
+    `[bot-mention] captain session room=${room} nguội >24h và pane captain đã mất — thả claim`
+  )
+  return false
 }
 
-export const claimedForBotMention = (room: string): boolean =>
-  isSeatMemoryClaimed() || captainSessionLive(room)
+export const claimedForBotMention = async (room: string): Promise<boolean> =>
+  isSeatMemoryClaimed() || (await captainSessionLive(room))
 
 export const botMentionTick = createBotMentionTickSection({
   claimed: claimedForBotMention,

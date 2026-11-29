@@ -67,7 +67,7 @@ export type BotMentionSeat = { seatId: string; botId: string; name: string }
 export type BotMentionTickDeps = {
   // room arg — liveness fallback (captain session kv) kiểm TRỰC TIẾP room,
   // không giả "room nào có captain row là room nào cũng claim".
-  claimed: (room: string) => boolean
+  claimed: (room: string) => boolean | Promise<boolean>
   botSeats: (room: string) => BotMentionSeat[]
   namesIndexSize?: () => number
   handoff: (input: BotMentionHandoffInput) => Promise<void>
@@ -185,7 +185,7 @@ export function createBotMentionTickSection(deps: BotMentionTickDeps): {
       .filter((line): line is TailLine => line !== null && line.at > 0)
     const rooms = [...new Set(parsed.map((line) => line.channel))]
     for (const room of rooms) {
-      if (!deps.claimed(room)) {
+      if (!(await deps.claimed(room))) {
         // Mất captain row → thả claim cho instance sống nhận (HOI-58 parity),
         // không route, không advance marker.
         releaseClaim(room)
