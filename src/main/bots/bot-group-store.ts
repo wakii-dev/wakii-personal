@@ -339,7 +339,24 @@ export class BotGroupStore {
   }
 
   private messageRow(row: Record<string, unknown>): BotGroupMessage {
-    const message = MessageRecordSchema.parse(JSON.parse(String(row.record)))
+    const raw = JSON.parse(String(row.record))
+    // Legacy rooms (wakii-hq) keep rows whose author kind is the team-chat sender role
+    // ('captain' | 'worker' | a sender name) instead of owner/bot/system. Normalize at read
+    // time — the stored row stays as-is — so one foreign row no longer fails the whole read.
+    const normalized = MessageRecordSchema.safeParse(raw).success
+      ? raw
+      : {
+          ...raw,
+          author:
+            raw?.author?.kind === 'captain' || raw?.author?.kind === 'owner'
+              ? { kind: 'owner' }
+              : {
+                  kind: 'bot',
+                  id: String(raw?.author?.name ?? raw?.sender ?? 'legacy'),
+                  name: String(raw?.author?.name ?? raw?.sender ?? 'legacy')
+                }
+        }
+    const message = MessageRecordSchema.parse(normalized)
     const workers = this.db.prepare(
       'SELECT dispatch_id FROM bot_group_worker_operations WHERE operation_id = ? ORDER BY rowid'
     )
