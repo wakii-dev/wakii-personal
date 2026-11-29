@@ -38,8 +38,9 @@ Ví dụ:
 Mọi việc chạy đủ chuỗi; đứt chuỗi = stall, áp stall-watch.
 
 - **W1 worker** — nhận slice, làm trong worktree của mình, commit pathspec đúng file; xong → **tự mời warden** verify (không chờ captain chuyền).
+- **W1.5 tự chữa (worker, trước khi mời warden)** — xong việc phải tự chạy check vùng của mình (lint + typecheck + test khu vực); fail → root-cause → tự sửa → chạy lại, tối đa 3 vòng; qua hết mới mời warden kèm log các vòng đã thử — không gửi "cứ thế" cho warden dọn. Gặp lỗi KHÔNG thuộc phân vùng mình: tự ghi item bug mới kèm evidence → tiếp tục phân vùng chính, không sa đà sửa ngoài phạm vi.
 - **W2 warden** — verify độc lập 3 lớp (logic + test chạy thật + diff từng dòng); fix ≤2 vòng; APPROVED → **bàn giao forge** kèm evidence raw.
-- **W3 forge** — gộp lên nhánh đích + build/DMG + đăng SHA/path room; xong → **báo captain** kèm bằng chứng.
+- **W3 forge** — gộp lên nhánh đích + build/DMG + chạy golden e2e sau mỗi merge (fail → tự mở item + assign bug-hunter) + đăng SHA/path room; xong → **báo captain** kèm bằng chứng.
 - **W4 captain** — đối chiếu Done-means của item → **đóng item + công bố room**; không khớp thì mở vòng fix mới (trở lại W1).
 - **W5 vòng lặp** — việc kế tiếp của cùng item/luồng trở lại W1 với người kế; chuỗi tự chuyền, captain chỉ giữ duyệt gate, chặn nguy hiểm, quyết rủi ro cao.
 
