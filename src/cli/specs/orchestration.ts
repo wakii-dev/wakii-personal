@@ -99,6 +99,7 @@ export const ORCHESTRATION_COMMAND_SPECS: CommandSpec[] = [
       'all',
       'types',
       'format',
+      'room',
       'wait',
       'timeout-ms',
       'retry-request'
@@ -128,7 +129,7 @@ export const ORCHESTRATION_COMMAND_SPECS: CommandSpec[] = [
     summary: 'Show messages across (or for) recipients',
     usage:
       'orca orchestration inbox [--limit <n>] [--terminal <handle>] [--run <run_id>] [--full] [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, 'limit', 'terminal', 'run', 'full'],
+    allowedFlags: [...GLOBAL_FLAGS, 'limit', 'terminal', 'run', 'room', 'full'],
     identityFlagRoles: { terminal: 'target' },
     notes: [
       'Rows preview each body in 200 characters and keep only payload ids; --full prints them whole.',

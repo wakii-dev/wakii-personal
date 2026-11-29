@@ -38,7 +38,7 @@ export const ORCHESTRATION_MESSAGE_METHODS = [
             params.run,
             params.room
           )
-        : db.getInbox(params.limit, params.run)
+        : db.getInbox(params.limit, params.run, params.room)
       return {
         messages: messages.map(({ answer_sender_snapshot: _answer, ...message }) => message),
         count: messages.length

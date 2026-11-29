@@ -226,15 +226,30 @@ function markRead(db: OrchestrationDb, ids: string[], taker: MailTaker, delivere
   )
 }
 
-export function getInbox(this: OrchestrationDb, limit = 20, runId?: string): MessageRow[] {
-  return exposeMessageListTimestamps(
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: SELECT * over messages returns the row shape its schema and MessageRow define, like every row cast in db/.
-    (runId === undefined
+export function getInbox(
+  this: OrchestrationDb,
+  limit = 20,
+  runId?: string,
+  room?: string
+): MessageRow[] {
+  // Room filter main-side (item 7): NULL-room legacy rows stay visible to every room.
+  const runSql = runId !== undefined ? ' WHERE run_id = ?' : ' WHERE 1=1'
+  const roomSql = room ? ' AND (room IS NULL OR room = ?)' : ''
+  const list = room
+    ? this.db
+        .prepare(
+          `SELECT * FROM messages${runSql}${roomSql} ORDER BY sequence DESC LIMIT ?`
+        )
+        .all(...(runId !== undefined ? [runId] : []), ...(room ? [room] : []), limit)
+    : runId === undefined
       ? this.db.prepare('SELECT * FROM messages ORDER BY sequence DESC LIMIT ?').all(limit)
       : // Why: an `(? IS NULL OR run_id = ?)` predicate hides idx_messages_run_sequence and scans the table.
         this.db
           .prepare('SELECT * FROM messages WHERE run_id = ? ORDER BY sequence DESC LIMIT ?')
-          .all(runId, limit)) as MessageRow[]
+          .all(runId, limit)
+  return exposeMessageListTimestamps(
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: SELECT * over messages returns the row shape its schema and MessageRow define, like every row cast in db/.
+    list as MessageRow[]
   )
 }
 
