@@ -256,19 +256,6 @@ export function BotGroupChat({
         : null}
       <NativeChatMentionNamesContext.Provider value={mentionNames}>
         <BotGroupRoomStrip seats={seats} problems={problems} />
-        {/* C1 mở rộng: từng task sống — Đang làm/Chờ (lý do)/Chặn, click mở item. */}
-        <BotGroupRoomTasks
-          members={
-            group
-              ? group.members.flatMap((member) => {
-                  const bot = bots.find(
-                    (bot) => bot.id === member.botId && bot.hostId === group.hostId
-                  )
-                  return bot ? [bot] : []
-                })
-              : []
-          }
-        />
         <NativeChatTranscriptViewport
           scrollRef={follow.scrollRef}
           scrollerProps={follow.scrollerProps}
@@ -339,11 +326,7 @@ export function BotGroupChat({
                       ))}
                     </div>
                   )
-                  return bot ? [bot] : []
-                })
-              : []
-          }
-        />
+                )}
         <div className="flex min-h-0 min-w-0 flex-1 flex-row">
           <NativeChatTranscriptViewport
             scrollRef={follow.scrollRef}

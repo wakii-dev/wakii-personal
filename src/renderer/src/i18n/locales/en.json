@@ -2727,6 +2727,13 @@
               }
             }
           }
+        },
+        "worktree": {
+          "background": {
+            "terminals": {
+              "setupTitle": "Setup"
+            }
+          }
         }
       },
       "local": {
@@ -3069,7 +3076,8 @@
       },
       "file": {
         "preview": {
-          "webClientUnavailable": "Document previews aren't available in the web client."
+          "webClientUnavailable": "Document previews aren't available in the web client.",
+          "pairedOutsideWorktree": "Files outside the workspace can't be previewed on a paired server yet."
         }
       },
       "clipboardWriteFailure": {
@@ -3352,7 +3360,11 @@
         "7eb3f44ff7": "Selected agent is disabled. Choose an enabled agent before creating.",
         "githubLinkUnresolvedForProject": "Could not load {{repository}}#{{number}}. Check that it exists, that you can access it, and that it belongs to the origin or upstream repository of the selected project.",
         "githubItemUnresolved": "Could not resolve the GitHub item before creating the workspace.",
-        "folderSetupSupportCheckFailed": "Couldn't confirm whether this host runs folder setup scripts. Try again."
+        "folderSetupSupportCheckFailed": "Couldn't confirm whether this host runs folder setup scripts. Try again.",
+        "attachSkipMissing": "No longer at its original path.",
+        "attachSkipSymlink": "Symbolic links cannot be attached.",
+        "attachSkipPermissionDenied": "Permission denied.",
+        "attachSkipUnsupported": "Unsupported file type."
       },
       "useGlobalFileDrop": {
         "38c9f034ff": "Failed to upload dropped files.",
@@ -4173,7 +4185,8 @@
         "importHostSetup": "Import",
         "addHostHint": "Register another machine or Wakii server",
         "addRemoteOrcaServer": "Add Remote Wakii Server",
-        "addRemoteOrcaServerHint": "Pair another Wakii runtime"
+        "addRemoteOrcaServerHint": "Pair another Wakii runtime",
+        "waitForSetupBeforeAgentHelp": "Turn this on when setup installs dependencies, MCP servers, or config files the agent needs during startup."
       },
       "NewWorkspaceComposerModal": {
         "createWorktree": "Create worktree",
@@ -4479,7 +4492,27 @@
         "continueRefused_one": "{{value0}} chat could not be continued. Open it to continue manually.",
         "continueRefused_other": "{{value0}} chats could not be continued. Open them to continue manually.",
         "dismissUnconfirmed": "Dismissing the resume offer was not confirmed — it may still be in the status bar.",
-        "dismiss": "Dismiss"
+        "dismiss": "Dismiss",
+        "terminalSessionsUnaffected": "Only chats are affected — your terminal sessions kept running and need nothing from you.",
+        "resume": "Reconnect",
+        "reconnectAgent": "Reconnect {{value0}} chat",
+        "resumeAll": "Reconnect all",
+        "notNow": "Not now",
+        "notNowHint": "Not now keeps everything — you can reopen any chat later and carry on from the same point.",
+        "resumedOne": "Reconnected 1 chat",
+        "resumedMany": "Reconnected {{value0}} chats",
+        "oneAgent": "1 agent",
+        "manyAgents": "{{value0}} agents",
+        "reconnectAndContinue": "Reconnect and continue",
+        "whatIsSentTitle": "What Wakii sends",
+        "whatIsSentBody": "Continuing sends one short message to each agent, telling it that Wakii restarted and asking it to check its last action before carrying on. Your own prompt is never re-sent.",
+        "projects": "Folder workspaces",
+        "reconnectUnconfirmed": "Reconnection is unconfirmed for {{value0}} chats. You can still open them normally.",
+        "reconnectUnconfirmed_one": "Reconnection is unconfirmed for {{value0}} chat. You can still open it normally.",
+        "reconnectUnconfirmed_other": "Reconnection is unconfirmed for {{value0}} chats. You can still open them normally.",
+        "reconnectRefused": "{{value0}} chats could not be reconnected. You can still open them normally.",
+        "reconnectRefused_one": "{{value0}} chat could not be reconnected. You can still open it normally.",
+        "reconnectRefused_other": "{{value0}} chats could not be reconnected. You can still open them normally."
       },
       "StarNagCard": {
         "30c36231c1": "Wakii is open source. If it helped today, a GitHub star helps other developers find it.",
@@ -9607,7 +9640,14 @@
           "panelTitle": "Linear agent skill",
           "panelDescription": "Install the host agent skill for linked Linear task handoffs.",
           "terminalTitle": "Install Linear agent skill",
-          "terminalAria": "Linear agent skill installer terminal"
+          "terminalAria": "Linear agent skill installer terminal",
+          "missingCliAndSkill": "Wakii CLI and Linear agent skill are missing.",
+          "missingCli": "Wakii CLI is missing.",
+          "install": "Install CLI & Skill",
+          "toastMissingCliAndSkill": "Wakii CLI and Linear skill are missing",
+          "toastMissingCli": "Wakii CLI is missing",
+          "toastInstallCliAndSkillDescription": "Install the Wakii CLI and the Linear skill to enable your agents to read and edit Linear tasks.",
+          "toastInstallCliDescription": "Install the Wakii CLI to enable your agents to read and edit Linear tasks."
         },
         "FolderWorkspaceComposerDialog": {
           "title": "Create Folder Workspace",
@@ -10108,7 +10148,18 @@
           "newVmRecipe": "New VM recipe",
           "vmRecipe": "VM recipe",
           "thisRepository": "this repository",
-          "alwaysTrustRepo": "Always trust <code>orca.yaml</code> in <repo/>"
+          "alwaysTrustRepo": "Always trust <code>orca.yaml</code> in <repo/>",
+          "c494b3ccb1": "in",
+          "79afc6772b": "orca.yaml",
+          "531689199b": "Always trust",
+          "bf800b7e04": ". Only run if you trust",
+          "831f2cd9f0": "runs on your machine",
+          "aa3ffb33fb": "This repository's",
+          "c55beddbf8": "changed since you last approved. Re-review before it runs",
+          "95bf974a1a": "{{value0}} script",
+          "9e52effffd": "New {{value0}} script",
+          "e4a51dc4b3": "Run {{value0}} from {{value1}}?",
+          "02b0ede5ad": "{{value0}}'s {{value1}} changed — run the new version?"
         },
         "SetupScriptCodeBlock": {
           "showLess": "Show less",
@@ -10207,7 +10258,8 @@
           "SetupGuideModal": {
             "3598a3ca0c": "Finish the core workflows that make Wakii useful for parallel agent work.",
             "48a9e5ef2d": "Getting started",
-            "f3b5ffb2a6": "Hide checklist from sidebar"
+            "f3b5ffb2a6": "Hide checklist from sidebar",
+            "28cf59fcb4": "This will hide the checklist from the sidebar"
           },
           "SetupGuideProgressRing": {
             "dac3a4724a": "{{value0}} of {{value1}} setup steps complete"
@@ -10543,7 +10595,9 @@
             "tintDescription": "Keep the left sidebar default or tint it. To follow the terminal, pick Match Terminal as the Light or Dark theme.",
             "fcc653abee": "Left sidebar appearance",
             "df205a675e": "Tint strength",
-            "ba1d9a0607": "Sidebar tint"
+            "ba1d9a0607": "Sidebar tint",
+            "rowDescription": "Make the left sidebar match your terminal, stay default, or use a tint.",
+            "matchTerminal": "Match Terminal"
           },
           "interfaceDefaultFont": "Default font",
           "terminalDefaultFont": "Default font",
@@ -10600,7 +10654,17 @@
           "cfd82406dd": "Saving...",
           "40e7be7850": "Saved",
           "7c7e34a66d": "Unsaved changes",
-          "commandTemplateDescription": "Use <basePrompt>{basePrompt}</basePrompt> to include Wakii's <promptLink>built-in branch-name prompt</promptLink>. You can also reference <firstPrompt>{firstPrompt}</firstPrompt> and <assistantMessage>{assistantMessage}</assistantMessage>. Wakii generates only the final segment, like <example>fix-login-flow</example>; your branch prefix setting still applies."
+          "commandTemplateDescription": "Use <basePrompt>{basePrompt}</basePrompt> to include Wakii's <promptLink>built-in branch-name prompt</promptLink>. You can also reference <firstPrompt>{firstPrompt}</firstPrompt> and <assistantMessage>{assistantMessage}</assistantMessage>. Wakii generates only the final segment, like <example>fix-login-flow</example>; your branch prefix setting still applies.",
+          "f19a56498d": "; your branch prefix setting still applies.",
+          "800edb1e54": "fix-login-flow",
+          "5d569f5199": ". Wakii generates only the final segment, like",
+          "570817d126": "and",
+          "56580dcf60": ". You can also reference",
+          "9c9b54e4ea": "built-in branch-name prompt",
+          "69bf4830c2": "to include Wakii's",
+          "9241b59bf5": "Use",
+          "a4fa380b67": "{assistantMessage}",
+          "2ee2779c05": "{firstPrompt}"
         },
         "BaseRefPicker": {
           "1b8e54151f": "No matching branches found.",
@@ -10726,7 +10790,17 @@
           "b3e79d1c51": "Import browser cookies",
           "507fdae102": "Agent browser use",
           "4ab048c0b8": "From file…",
-          "4451b3c0a6": "Install browser use skill"
+          "4451b3c0a6": "Install browser use skill",
+          "e9f3f3b488": "Installed at",
+          "9fca1f7f5d": "Registers the Wakii CLI command so agents can orchestrate the browser from their shell.",
+          "c6065d205d": "Enable Wakii CLI",
+          "c79eff0213": "Register the Wakii CLI so agents can drive the browser.",
+          "702488a5f7": "Let coding agents drive this browser with your logins. Finish the three steps below.",
+          "721aee31b4": "Registered the Wakii CLI in PATH.",
+          "180a9abf3a": "Failed to load CLI status.",
+          "ad8cb0ee22": "Fix PATH",
+          "0289434ed6": "Enabled",
+          "8b3054dac7": "Registering..."
         },
         "BrowserUseSkillStep": {
           "0871b6998d": "Enables agents to navigate and verify pages in Wakii's browser.",
@@ -10772,7 +10846,8 @@
           "8a9b784c60": "stale",
           "cliSkillTerminalTitle": "CLI skill setup",
           "cliSkillTerminalAria": "CLI skill install terminal",
-          "71e5d9feae": "Show in file manager"
+          "71e5d9feae": "Show in file manager",
+          "6930feda9e": "Use Wakii from your terminal to open the app, manage worktrees, and interact with Wakii terminals."
         },
         "CliSkillRuntimeSetup": {
           "c47127f222": "WSL default",
@@ -11340,7 +11415,14 @@
           "prAutoRefreshDescription": "How often Wakii checks GitHub for pull request and CI changes.",
           "prAutoRefreshHintOff": "Updates when you push or click Refresh.",
           "prAutoRefreshUnsupportedHost": "Update Wakii on {{host}} to change this",
-          "prAutoRefreshUnknownHost": "the selected server"
+          "prAutoRefreshUnknownHost": "the selected server",
+          "36e3de3619": "from comparing against stale history. Wakii skips the update if that branch has uncommitted changes or local-only commits.",
+          "d072a12995": "git diff main...HEAD",
+          "db3a127eb1": ". This keeps commands like",
+          "3ae3de8898": "master",
+          "5bf885be48": "or",
+          "ffba483bae": "main",
+          "976afc6b3e": "When you create a workspace, Wakii refreshes the remote base and safely fast-forwards your matching local branch, such as"
         },
         "HiddenExperimentalGroup": {
           "7c4e18d2f6": "Arms the bold-glitch capture gestures on this machine: {{samplingShortcut}} starts a sampling burst; {{captureShortcut}} captures pane evidence to disk.",
@@ -11515,7 +11597,13 @@
           "2a674aa810": "Agent Mobile Emulator Control",
           "1861982430": "Failed to load CLI status.",
           "cdeaed9e37": "Registered the Wakii CLI in PATH.",
-          "10243e70ff": "Agent mobile emulator control"
+          "10243e70ff": "Agent mobile emulator control",
+          "aaf62a3dd2": "Installed at",
+          "2fef055608": "Registers the Wakii CLI command so agents can control the active emulator from their shell.",
+          "4f2205f3b6": "Enable Wakii CLI",
+          "3d34423e88": "Registering the Wakii CLI",
+          "3be27641c9": "so emulator commands can run from agent shells.",
+          "3941719a56": "Checking Wakii CLI before opening skill setup."
         },
         "MobileEmulatorExamples": {
           "edf13dd03b": "Copy",
@@ -11924,7 +12012,15 @@
           "yamlDetected": "<yaml>orca.yaml</yaml> detected",
           "yamlNotDetected": "No <yaml>orca.yaml</yaml> detected",
           "yamlNotDetectedDescription": "Add one to share scripts with your team.",
-          "copyTemplate": "Copy template"
+          "copyTemplate": "Copy template",
+          "3397879bee": "and local commands exist, choose which run.",
+          "ac9038d2cc": "When both",
+          "52aef29e69": "Leave blank to use the repo default from",
+          "70ad20f883": "for the linked issue or PR URL.",
+          "b997331366": "Optional override. Use",
+          "9b12f15b1e": "when one exists.",
+          "c85c2c88a2": "{{artifact_url}}",
+          "waitForSetupBeforeAgentHelp": "Turn this on when setup installs dependencies, MCP servers, or config files the agent needs during startup."
         },
         "RepositoryIconPicker": {
           "2b7d27b93c": "Use {{value0}} repo color",
@@ -12232,7 +12328,8 @@
           "cloudVmWorkflow": "Cloud VM",
           "cloudVmWorkflowHelp": "Manage recipe-created cloud machines",
           "6f303a89a3": "Switch server",
-          "4ae8a4a381": "Remove server"
+          "4ae8a4a381": "Remove server",
+          "orcaVersion": "Wakii v{{value0}}"
         },
         "RuntimePairingGeneratedUrlRows": {
           "0495f68959": "Copy {{value0}}"
@@ -12551,7 +12648,14 @@
           "639ceb3698": "Add Target",
           "51d7dba44d": "Import",
           "a7d28dff81": "Add an existing machine over SSH so projects and workspaces can run there.",
-          "94c5284560": "SSH hosts"
+          "94c5284560": "SSH hosts",
+          "f8050f6307": "Synced {{value0}} server{{value1}}",
+          "2c4ee7332b": "Failed to reset remote relay",
+          "db2e48975e": "Remote relay reset",
+          "025e107643": "Failed to end remote terminals",
+          "90e308c98b": "Remote terminals ended",
+          "3879cbaa52": "Terminal timeout must be between 60 and {{value0}} seconds, or keep terminals alive until reset.",
+          "terminateUnverifiable": "{{terminals}} remote terminal(s) could not be reached. Reconnect to end them."
         },
         "SshPassphraseDialog": {
           "d5a234456f": "Cancel",
@@ -13039,7 +13143,11 @@
           "e80b782206": "Background opacity",
           "9881daf4f5": "ANSI bright",
           "f5bda64f57": "Bright black",
-          "2d8a13cabd": "Horizontal padding"
+          "2d8a13cabd": "Horizontal padding",
+          "03c855d15f": "Reset all color overrides",
+          "53ce336e15": "Restart Wakii to apply the window blur change.",
+          "97950bb087": "Apply background blur to the terminal window. Requires restart.",
+          "2b82242f43": "Window Blur"
         },
         "UIZoomControl": {
           "c2c64b24d0": "Reset"
@@ -13078,7 +13186,12 @@
           "speechGpuLabel": "Use GPU",
           "speechGpuDescription": "Recognize speech on the graphics card when it works, and on the CPU when it fails. Turn off if dictation freezes or restarts your computer.",
           "updateToFasterVersion": "Update to the faster version ({{value0}} MB)",
-          "c5ea32143e": "Speech model"
+          "c5ea32143e": "Speech model",
+          "7cf715f891": "is held.",
+          "295d84b849": "once to start, again to stop. Hold: dictate while",
+          "ff9a680010": "Toggle: press",
+          "366e1b4f36": "to dictate text into any focused pane.",
+          "4465596675": "Press"
         },
         "WorktreeSymlinksSection": {
           "1c1e35b219": "Remove {{value0}}",
@@ -13441,7 +13554,9 @@
               "background": "background",
               "tint": "tint",
               "tintDescription": "Keep the left sidebar default or tint it. To follow the terminal, pick Match Terminal as the Light or Dark theme.",
-              "0a5d3677f0": "Left sidebar appearance"
+              "0a5d3677f0": "Left sidebar appearance",
+              "description": "Make the left sidebar match your terminal, stay default, or use a tint.",
+              "terminal": "terminal"
             },
             "workspaceCardLayout": {
               "title": "Workspace Card Layout",
@@ -13693,7 +13808,16 @@
               "a1414dcefb": "Install Browser Use Skill",
               "6ea88e5206": "npx",
               "9e2bfa1405": "Import browser cookies",
-              "e72d500ca5": "Install browser use skill"
+              "e72d500ca5": "Install browser use skill",
+              "e56c7b55c9": "setup",
+              "034c5e8d7f": "enable",
+              "7e0dcb257a": "shell",
+              "3ffafc9b95": "command",
+              "30c74aaa1f": "path",
+              "ff05cbc344": "orca",
+              "85fab5e12c": "cli",
+              "890ddf943d": "Register the Wakii CLI so agents can drive the browser.",
+              "50f0860e18": "Enable Wakii CLI"
             }
           }
         },
@@ -15378,7 +15502,9 @@
                 "connectedSiteSingular": "{{count}} site connected",
                 "connectedSitePlural": "{{count}} sites connected",
                 "connectedWorkspaceSingular": "{{count}} workspace connected",
-                "connectedWorkspacePlural": "{{count}} workspaces connected"
+                "connectedWorkspacePlural": "{{count}} workspaces connected",
+                "9fa04a032e": "{{value0}} site{{value1}} connected",
+                "e1f5e6424c": "{{value0}} workspace{{value1}} connected"
               }
             }
           }
@@ -19407,7 +19533,9 @@
             "localWorkspacesOnly": "Resume from history is only available in local workspaces.",
             "remoteBrowseLocalHistory": "Remote workspaces can browse local history. Resume actions run from local workspaces.",
             "transcriptsSkipped": "{{count}} transcript skipped",
-            "localSessionSshWorkspaceUnsupported": "This session's history is stored on this machine, so it can't resume in an SSH workspace. Open a local workspace instead."
+            "localSessionSshWorkspaceUnsupported": "This session's history is stored on this machine, so it can't resume in an SSH workspace. Open a local workspace instead.",
+            "shownRecent": "{{value0}} shown · {{value1}} recent",
+            "sessionsShownCompact": "{{value0}} shown"
           },
           "AiVaultPanelControls": {
             "scanningSessions": "Scanning sessions",
@@ -19439,7 +19567,8 @@
             "currentWorkspace": "Current workspace",
             "allSessions": "All sessions",
             "worktreeScope": "Worktree",
-            "globalScope": "Global"
+            "globalScope": "Global",
+            "sort": "Sort"
           },
           "AiVaultSessionDetails": {
             "latestTurns": "Latest turns",
@@ -19968,7 +20097,10 @@
           "showMoreAgents_other": "Show {{count}} more agents →",
           "agentNotOnPath": "<agent>{{agent}}</agent> isn't on your PATH yet. Wakii will set it as your default and you can install it any time.",
           "69af7e9c1c": "isn't on your PATH yet. Wakii will set it as your default and you can install it any time.",
-          "showMoreAgents": "Show {{value0}} more agents →"
+          "showMoreAgents": "Show {{value0}} more agents →",
+          "yoloPermissionsLabel": "Yolo / Dangerously skip permissions",
+          "yoloPermissionsInfo": "Agent permission info",
+          "yoloPermissionsTooltip": "Skip permission checks for agents for less interruptions"
         },
         "IntegrationsStep": {
           "277f30eb34": "Linear, GitLab, Bitbucket, Azure DevOps, Gitea, and Jira live in Settings > Integrations.",
@@ -20017,7 +20149,8 @@
           "aa36281b00": "Open System Settings and make sure Wakii is allowed to send notifications.",
           "d2dba86837": "Allow Wakii in macOS",
           "94562ba367": "macOS is asking for permission. Click Allow in the dialog and this step updates automatically.",
-          "2c47f5465f": "Turn on Allow notifications for Wakii in System Settings. This step updates automatically once enabled."
+          "2c47f5465f": "Turn on Allow notifications for Wakii in System Settings. This step updates automatically once enabled.",
+          "53aaffe49a": "Notification Sound"
         },
         "OnboardingFlow": {
           "1b5e182e9f": "Welcome to Wakii",
@@ -20371,7 +20504,24 @@
             "d08ee9c466": "New workspace",
             "aa44b4a6b2": "Browse your issues and reviews",
             "eda5c8d01b": "Automations",
-            "cd2ad5b641": "Schedule agent work and view runs"
+            "cd2ad5b641": "Schedule agent work and view runs",
+            "a7d9e2c44d": "7d",
+            "a3d5476811": "5h",
+            "8a350a4784": "Account usage",
+            "e27fdaee51": "New Workspace",
+            "4405f3c440": "Pair Desktop",
+            "0b00c98506": "Quick Actions",
+            "0bad5b07c8": "GitHub and Linear",
+            "d047197480": "GitHub · Linear",
+            "d33d7a9c29": "orca  ·  feat/mobile-page",
+            "25d6e8a491": "feat/mobile-page",
+            "c791677f2f": "Resume",
+            "091355da3d": "M1 Mini · home",
+            "0bc1881bc4": "Connected · 40 worktrees · 5 active",
+            "156db8a68a": "PRs created",
+            "4a40af029b": "Agent time",
+            "00a6903322": "Agents spawned",
+            "c0e2e9dcd9": "Welcome back"
           },
           "TerminalSlide": {
             "0bb39f8fe6": "Send",
@@ -20568,7 +20718,8 @@
             "disableRow": "Disable {{title}}",
             "enableRow": "Enable {{title}}",
             "3a59452a67": "Skill command copied and inserted below for review.",
-            "allInstalled": "All skills installed"
+            "allInstalled": "All skills installed",
+            "c89534cbe9": "Install CLI & Skills"
           },
           "AiCommitPrSettingsCard": {
             "8d4152701a": "e.g. ollama run llama3.1 {{value0}}",
@@ -20647,7 +20798,8 @@
             "1a6a7d6c80": "Setup",
             "713cc529a5": "Milestones",
             "13294d3405": "Done",
-            "b1f1981c5e": "See tasks"
+            "b1f1981c5e": "See tasks",
+            "0235b268b2": "Not done yet"
           },
           "FeatureWallSetupWorkflowActions": {
             "486c2f4d8d": "Add a git project first, then configure the setup script for that repository.",
@@ -20766,7 +20918,10 @@
                   "notInstalled": "Not installed",
                   "needsMacAccess": "Needs macOS access",
                   "requiresWakiiDesktop": "Requires Wakii Desktop",
-                  "requiresOrcaDesktop": "Requires Wakii Desktop"
+                  "requiresOrcaDesktop": "Requires Wakii Desktop",
+                  "21d4f79c93": "click Install CLI & Skills to open macOS access settings",
+                  "aae94eeb52": "Click Install CLI & Skills",
+                  "4c8e1f92a7": "open Wakii Desktop on this Mac"
                 }
               }
             }
@@ -20792,7 +20947,10 @@
                       "2cf795433b": "Start work in multiple repos",
                       "42525ba8a4": "Bring your key repos into Wakii so you can start agent work without hunting for folders.",
                       "agentSkillsName": "Give agents Wakii skills",
-                      "agentSkillsDescription": "Install the skills agents use to drive Wakii's browser, control your computer, and coordinate multi-step work."
+                      "agentSkillsDescription": "Install the skills agents use to drive Wakii's browser, control your computer, and coordinate multi-step work.",
+                      "ec0a363633": "Multi-task",
+                      "fee5557b02": "Enable Wakii CLI",
+                      "7bcb4097fa": "Register the Wakii shell command and install agent skills for browser, computer, and orchestration workflows."
                     }
                   }
                 }
@@ -20908,7 +21066,8 @@
             "78e65f19d9": "Browser setup failed",
             "b7345c18db": "An unexpected error occurred.",
             "5f97caf76b": "Installing…",
-            "d6d15077df": "Skill command copied and inserted below for review."
+            "d6d15077df": "Skill command copied and inserted below for review.",
+            "c2df599513": "Install CLI & Skill"
           },
           "ConnectIntegrationsList": {
             "33b650af52": "Connect where your team tracks work. Wakii starts workspaces with the issue title, link, and context already attached.",
@@ -21109,7 +21268,16 @@
                     "state": {
                       "35dea1ae12": "Agent control is ready.",
                       "skillNotInstalled": "The Wakii CLI skill is not installed yet.",
-                      "c94ff11e91": "Could not re-check setup status."
+                      "c94ff11e91": "Could not re-check setup status.",
+                      "fdcca1ec75": "Registering...",
+                      "69fb2c2289": "Enabled",
+                      "c6705092ba": "Fix PATH",
+                      "7c1b6bdb1e": "Enable",
+                      "51074ccb05": "Failed to load CLI status.",
+                      "9dff3a6338": "Skill is installed. Enable the Wakii CLI to finish setup.",
+                      "15986a1080": "Wakii CLI is ready. Install the skill to finish setup.",
+                      "4c26913def": "Still not set up. Complete both steps to enable agent control.",
+                      "2b519eed94": "Registered the Wakii CLI in PATH."
                     }
                   }
                 },
@@ -21132,13 +21300,19 @@
             "6d950431d2": "Hide",
             "ebceac65a4": "Set up",
             "installSkillPrompt": "Install the Wakii CLI skill when you want agents to drive this simulator.",
-            "3f003507f4": "Open full setup in Settings"
+            "3f003507f4": "Open full setup in Settings",
+            "72736b051f": "Set up Wakii CLI + skill when you want agents to drive this simulator."
           },
           "MobileEmulatorAgentSetupGuideSteps": {
             "21f5687c07": "Wakii CLI skill",
             "64fb057667": "Teaches agents the orca emulator commands for this worktree.",
             "5c59ea96ca": "Mobile emulator Wakii CLI skill setup",
-            "bff5341ac3": "Mobile emulator Wakii CLI skill install terminal"
+            "bff5341ac3": "Mobile emulator Wakii CLI skill install terminal",
+            "9b49d892e3": "Enable Wakii CLI",
+            "3d8dc52c93": "Registers the orca command for emulator control in agent shells.",
+            "3d34423e88": "Registering the Wakii CLI",
+            "3be27641c9": "so emulator commands can run from agent shells.",
+            "3941719a56": "Checking Wakii CLI before opening skill setup."
           },
           "MobileEmulatorTabIntroCallout": {
             "1924982130": "Dismiss",
@@ -21382,7 +21556,9 @@
           "d9d2944855": "Failed to load file preview",
           "fitToView": "Fit to view",
           "actualSize": "Actual size",
-          "expand": "Expand image"
+          "expand": "Expand image",
+          "6c89c73d9f": "Reset zoom",
+          "77bfc9b35a": "Open image in popup"
         },
         "IpynbViewer": {
           "859bf9fc21": "Run cell",
@@ -25705,7 +25881,9 @@
         "agents": "Agents",
         "recent": "Recent",
         "modelsLoading": "Loading models…",
-        "signInForModels": "Sign in to see the models you can use."
+        "signInForModels": "Sign in to see the models you can use.",
+        "valueIsDefault": "Default",
+        "valueNotReported": "Not reported"
       },
       "tool": {
         "exitCode": "exit {{value0}}",
@@ -25954,7 +26132,8 @@
         "needsAttention_other": "{{count}} need attention",
         "workerBadge": "Worker",
         "subagentBadge": "Subagent",
-        "nameInMessage": "Add {{name}} to message"
+        "nameInMessage": "Add {{name}} to message",
+        "reasonUnverifiable": "no contact"
       },
       "jumpToLatest": "Jump to latest",
       "find": {
@@ -26672,7 +26851,8 @@
       "newRowsMarker": "New",
       "deliveryUnconfirmed": "Delivery unconfirmed — check chat before retrying",
       "conversationCommand": {
-        "pendingWork": "Wait for pending work and messages to finish before using this command."
+        "pendingWork": "Wait for pending work and messages to finish before using this command.",
+        "unconfirmed": "Conversation operation was not confirmed."
       },
       "visualOpenInSidebar": "Open in sidebar",
       "visualClose": "Close visualization",
@@ -27283,7 +27463,39 @@
       "railFilterPlaceholder": "Filter your messages",
       "railNoMatches": "No messages match",
       "railTickLabel": "Message {{index}} of {{count}}: {{text}}",
-      "railMatchCount": "{{count}} of {{total}}"
+      "railMatchCount": "{{count}} of {{total}}",
+      "handoff": {
+        "stage": {
+          "finishingChat": "Finishing chat session…",
+          "finishingTerminal": "Finishing agent terminal…",
+          "openingTerminal": "Opening agent terminal…",
+          "resumingChat": "Resuming chat session…",
+          "verifyingTerminal": "Verifying agent terminal…",
+          "verifyingChat": "Verifying chat session…",
+          "recovering": "Recovering agent session…",
+          "manualRecovery": "Agent session needs recovery"
+        },
+        "switchingOwner": "Switching session owner…",
+        "mode": {
+          "switching": "Switching",
+          "terminal": "Terminal",
+          "chat": "Chat"
+        },
+        "switchingAfterTurn": "Switching after this turn",
+        "returningAfterTurn": "Returning after this turn",
+        "cancel": "Cancel",
+        "switchAfterTurn": "Switch after this turn",
+        "stopTurnAndSwitch": "Stop turn and switch",
+        "openAgentTui": "Open agent TUI",
+        "returnAfterTurn": "Return after this turn",
+        "returnToChat": "Return to chat",
+        "agentOpenOnHost": "Agent is open in terminal on {{value0}}.",
+        "agentOpen": "Agent is open in terminal.",
+        "exitTerminal": "Exit the agent terminal to continue in chat.",
+        "retryProof": "Retry proof",
+        "retry": "Retry",
+        "details": "Details"
+      }
     },
     "tab": {
       "bar": {
@@ -29596,7 +29808,8 @@
       "sessionsOfLoaded": "{{value0}} of {{value1}} sessions",
       "consentTranscriptIndex": "Search matches session details and message previews. To search full conversations, enable full-text search (indexes local transcripts, unredacted). Paired devices can search them too.",
       "noMatchesToShow": "No matching sessions to show.",
-      "titleMatchesOnly": "No full-text matches. Showing sessions whose title or details match."
+      "titleMatchesOnly": "No full-text matches. Showing sessions whose title or details match.",
+      "rankedResults": "Best matches"
     }
   },
   "sessionHistory": {
@@ -35934,7 +36147,6 @@
     "description": "Claude chat recovery is off until you retry. Copy, rewind and Space scans resume when you start them again.",
     "retry": "Retry"
   },
-<<<<<<< HEAD
   "ui": {
     "monthCalendar": {
       "previous": "Previous month",
@@ -36010,7 +36222,8 @@
       "badAddCommand": "Check the mcp add command: a name and a URL or command.",
       "badJson": "Check the pasted JSON: it doesn’t parse.",
       "none": "Orca found no server it can add. SSE servers, servers with their own OAuth client or tool filters, and values read from the environment (${VAR}) aren’t supported."
-=======
+    }
+  },
   "fileExplorerPanel": {
     "toolbar": {
       "newFile": "New File...",
@@ -36034,7 +36247,6 @@
         "compact": "compact",
         "nested": "nested"
       }
->>>>>>> sf-2-explorer-vscode
     }
   }
 }
