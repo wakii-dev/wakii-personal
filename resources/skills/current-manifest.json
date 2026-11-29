@@ -965,6 +965,22 @@
       ]
     },
     {
+      "name": "team-os",
+      "sourcePath": "skills/team-os",
+      "packageDigest": "fca7aa819c77815fa0470c43ca329ba5aad73f97b07adcbfa87da8fa36cfd338",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 4171,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "15d0030d13b95f7e8600a63ab2f77d20a6d538a168f27b3b56b1ca226333a46c",
+          "textNormalizedSha256": "15d0030d13b95f7e8600a63ab2f77d20a6d538a168f27b3b56b1ca226333a46c",
+          "identitySha256": "15d0030d13b95f7e8600a63ab2f77d20a6d538a168f27b3b56b1ca226333a46c"
+        }
+      ]
+    },
+    {
       "name": "test-authoring",
       "sourcePath": "skills/test-authoring",
       "packageDigest": "34de3438ba8ca6e2eaf98cb84036cf9fd3a59bf22ca806b60ecef7831eeb9417",
