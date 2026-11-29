@@ -32,3 +32,15 @@ Ví dụ:
 
 - WRONG: worker chỉ được brief "giúp CEO cái X" → không có loop (chạy 1 turn rồi chết giữa chừng), không có goal (báo DONE khi chưa verify).
 - CORRECT: worker nhận card có skeleton (repo + phạm vi slice), loop (dispatch id + watch CI qua automation), goal (`--done-means`: PR merge được, checks xanh).
+
+## 4. Workflow W1-W5 — chuỗi bàn giao chuẩn giữa các bot (captain chốt 29/11)
+
+Mọi việc chạy đủ chuỗi; đứt chuỗi = stall, áp stall-watch.
+
+- **W1 worker** — nhận slice, làm trong worktree của mình, commit pathspec đúng file; xong → **tự mời warden** verify (không chờ captain chuyền).
+- **W2 warden** — verify độc lập 3 lớp (logic + test chạy thật + diff từng dòng); fix ≤2 vòng; APPROVED → **bàn giao forge** kèm evidence raw.
+- **W3 forge** — gộp lên nhánh đích + build/DMG + đăng SHA/path room; xong → **báo captain** kèm bằng chứng.
+- **W4 captain** — đối chiếu Done-means của item → **đóng item + công bố room**; không khớp thì mở vòng fix mới (trở lại W1).
+- **W5 vòng lặp** — việc kế tiếp của cùng item/luồng trở lại W1 với người kế; chuỗi tự chuyền, captain chỉ giữ duyệt gate, chặn nguy hiểm, quyết rủi ro cao.
+
+Quy tắc: mỗi mốc 1 dòng trong room khi bắt đầu và khi xong ("X: bắt đầu W2"); người bàn giao chịu trách nhiệm người kế nhận được việc; im lặng giữa chuỗi = vi phạm charter.
