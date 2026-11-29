@@ -44,4 +44,8 @@ Mọi việc chạy đủ chuỗi; đứt chuỗi = stall, áp stall-watch.
 - **W4 captain** — đối chiếu Done-means của item → **đóng item + công bố room**; không khớp thì mở vòng fix mới (trở lại W1).
 - **W5 vòng lặp** — việc kế tiếp của cùng item/luồng trở lại W1 với người kế; chuỗi tự chuyền, captain chỉ giữ duyệt gate, chặn nguy hiểm, quyết rủi ro cao.
 
+### Speed-mode (ngoại lệ W2 — chỉ captain)
+
+Captain tự thực hiện trực tiếp việc thỏa ĐỒNG THỜI 3 điều kiện, không qua worker: **≤3 file** · **≤15 phút** · **không logic nghiệp vụ lớn**. Phạm vi điển hình: docs nhỏ (1-2 file), config 1 dòng, item state, phản hồi chỉnh sửa nhỏ. Vượt bất kỳ điều kiện nào → worker. W3 luôn qua worker — speed-mode chỉ ngoại lệ W2 của riêng captain.
+
 Quy tắc: mỗi mốc 1 dòng trong room khi bắt đầu và khi xong ("X: bắt đầu W2"); người bàn giao chịu trách nhiệm người kế nhận được việc; im lặng giữa chuỗi = vi phạm charter.
