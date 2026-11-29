@@ -78,7 +78,7 @@ export function BotGroupSystemLineRow({
         problem && 'text-destructive'
       )}
     >
-      {cron && problem ? '🛑 ' : ''}
+      {cron && problem && !message.text.startsWith('🛑') ? '🛑 ' : ''}
       {message.text ||
         (message.lifecycle?.stage === 'settled'
           ? t('bots.groups.systemSettled', '⚙ {{name}} finished', {
