@@ -455,6 +455,19 @@ describe('derived branch namespace conflicts with real Git', () => {
     }
   )
 
+  it('F6 — prefix trùng nhánh có sẵn (team + branch team) → drop prefix, tạo bare feature/x', async () => {
+    const f = await fixture('origin', { branchPrefix: 'custom', branchPrefixCustom: 'team' })
+    await git(f.repoPath, 'branch', 'team')
+    const picked = await f.candidate({
+      name: 'feature/x',
+      branchNameOverride: undefined,
+      branchIntent: 'create-new'
+    })
+    // Trước fix: mọi candidate team/feature/x... D/F-blocked vĩnh viễn → không tạo được.
+    expect(picked.branchName).toBe('feature/x')
+    expect(picked.checkoutExistingBranch).toBe(false)
+  })
+
   it('suffixes a name occupied by descendants while keeping the checkout flat', async () => {
     const f = await fixture()
     await git(f.repoPath, 'branch', 'feature/x')

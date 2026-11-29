@@ -172,6 +172,9 @@ export async function resolveRuntimeLocalWorktreeCreateCandidate(args: {
       (await isBranchNamespaceBlocked(args.repo.path, branchName, args.localWorktreeGitOptions))
     ) {
       dropPrefix = true
+      // Re-derive from suffix 1: the bare name has its own collision space, unrelated to the
+      // suffixed prefixed names already tried.
+      suffix = 0
       continue
     }
     const tryExistingBranch = async (): Promise<boolean> => {
