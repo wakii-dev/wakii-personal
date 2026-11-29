@@ -31,8 +31,9 @@ export function useRoomLive({ room, enabled }: { room: string; enabled: boolean 
         return
       }
       const events = res.events ?? []
-      if (events.length > 0) {
-        sinceRef.current = events.at(-1).id
+      const last = events.at(-1)
+      if (last) {
+        sinceRef.current = last.id
       }
       const fresh = baselineRef.current ? [] : events
       baselineRef.current = false
