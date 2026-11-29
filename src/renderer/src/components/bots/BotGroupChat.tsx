@@ -36,7 +36,6 @@ import {
   roomLiveSeats
 } from './bot-group-room-live'
 import { BotGroupRoomRail } from './bot-group-room-rail'
-import { BotGroupRoomTasks } from './bot-group-room-tasks'
 import { BotGroupTranscriptRows, useBotGroupTranscriptRows } from './bot-group-transcript-rows'
 import type { NativeChatMessage } from '../../../../shared/native-chat/native-chat-types'
 import { BotGroupApprovalDock } from './BotGroupApprovalDock'
@@ -257,18 +256,6 @@ export function BotGroupChat({
         : null}
       <NativeChatMentionNamesContext.Provider value={mentionNames}>
         <BotGroupRoomStrip seats={seats} problems={problems} />
-        <BotGroupRoomTasks
-          members={
-            group
-              ? group.members.flatMap((member) => {
-                  const bot = bots.find(
-                    (bot) => bot.id === member.botId && bot.hostId === group.hostId
-                  )
-                  return bot ? [bot] : []
-                })
-              : []
-          }
-        />
         <div className="flex min-h-0 min-w-0 flex-1 flex-row">
           <NativeChatTranscriptViewport
             scrollRef={follow.scrollRef}
