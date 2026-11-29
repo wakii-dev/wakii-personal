@@ -23,18 +23,19 @@ import { NativeChatComposer } from '../native-chat/composer/NativeChatComposer'
 import { useBotGroupComposerRoom } from './use-bot-group-composer-room'
 import { useBotTranscriptFollow } from './use-bot-transcript-follow'
 import { NativeChatMentionNamesContext } from '../native-chat/native-chat-markdown-mentions'
-import { BotGroupPeerRequestLine } from './BotGroupPeerRequestLine'
 import { NativeChatTranscriptColumn } from '../native-chat/NativeChatTranscriptColumn'
 import { NativeChatTranscriptViewport } from '../native-chat/NativeChatTranscriptViewport'
 import { useNativeChatSurface } from '../native-chat/use-native-chat-surface'
 import { NativeChatSurface, NativeChatSurfaceFindBar } from '../native-chat/NativeChatSurface'
 import { useBotGroupLinkContextFor, type BotGroupRoomLinks } from './use-bot-group-room-links'
-import { MessageRow } from '../native-chat/messages/rows/NativeChatMessageRow'
 import { BotGroupSessionReader, type BotGroupSession } from './BotGroupSessionReader'
-import { BotGroupTurn } from './BotGroupTurn'
 import { BotGroupTranscriptRows, useBotGroupTranscriptRows } from './bot-group-transcript-rows'
 import type { NativeChatMessage } from '../../../../shared/native-chat/native-chat-types'
 import { BotGroupApprovalDock } from './BotGroupApprovalDock'
+// Item 6 — live layer của room group chat: strip member + vấn đề mở, events
+// system line merge timeline (anchor: itemCount của follow đếm chung).
+import { BotGroupRoomLive, mergeTimeline, useBotGroupRoomLiveInfo } from './bot-group-room-live'
+import { BotGroupRoomTimeline } from './bot-group-room-timeline'
 import {
   readNativeChatDraftCache,
   writeNativeChatDraftCache
@@ -99,6 +100,16 @@ export function BotGroupChat({
     setError
   )
   const group = data?.group ?? found
+  const memberBots = useMemo(
+    () =>
+      group
+        ? group.members.flatMap((member) => {
+            const bot = bots.find((bot) => bot.id === member.botId && bot.hostId === group.hostId)
+            return bot ? [bot] : []
+          })
+        : [],
+    [group, bots]
+  )
   const fileContexts = useBotGroupFileContexts(bots, group, tabId)
   const roomContext = (group && fileContexts.get(group.id)) ?? null
   useBotGroupRoomRead(group?.folderWorkspaceId, isVisible)
@@ -146,6 +157,8 @@ export function BotGroupChat({
   const working =
     group?.members.some((member) => sessions.get(member.sessionId)?.isWorking) ?? false
   const [rows] = useState(() => new BotGroupTranscriptRows())
+  // Item 6 — live: strip + events, chỉ đọc khi room thấy được (poll IPC 15s + push).
+  const { live, workingIds } = useBotGroupRoomLiveInfo({ group, sessions, isVisible })
   const ownerRows = useMemo(
     () =>
       new Map(
@@ -170,9 +183,13 @@ export function BotGroupChat({
   )
   const ownerRowList = useMemo(() => [...ownerRows.values()], [ownerRows])
   useBotGroupTranscriptRows(rows, 'room', ownerRowList)
+  // Messages + system line event một trục thời gian — line rơi đúng chỗ nó xảy ra.
+  const timeline = useMemo(() => mergeTimeline(messages, live.events), [messages, live.events])
   const follow = useBotTranscriptFollow({
     messageCopyText: rows.messageCopyText,
-    itemCount: messages.reduce((count, message) => count + 1 + message.turns.length, 0),
+    // System line event đếm chung itemCount — anchor đáy tự theo (impact gate c).
+    itemCount:
+      messages.reduce((count, message) => count + 1 + message.turns.length, 0) + live.events.length,
     isWorking: working,
     isVisible
   })
@@ -295,6 +312,8 @@ export function BotGroupChat({
   }
   return (
     <NativeChatSurface surface={surface} working={working} data-bot-group={group?.id}>
+      {/* Item 6 — strip live: vấn đề đang mở + từng member working/idle + đang làm gì. */}
+      <BotGroupRoomLive live={live} members={memberBots} workingIds={workingIds} />
       {group
         ? readers.map((turn) => (
             <BotGroupSessionReader
@@ -343,35 +362,20 @@ export function BotGroupChat({
                   </p>
                 </div>
               ) : (
-                messages.map((message) => (
-                  <div key={message.id} className="space-y-5">
-                    {ownerRows.has(message.id) ? (
-                      <MessageRow
-                        message={ownerRows.get(message.id)!}
-                        expandSignal={false}
-                        onScrollMessageToTop={follow.scrollMessageToTop}
-                      />
-                    ) : (
-                      <BotGroupPeerRequestLine message={message} />
-                    )}
-                    {message.turns.map((turn) => (
-                      <BotGroupTurn
-                        key={turn.operationId}
-                        hostId={data.group.hostId}
-                        turn={turn}
-                        tabId={tabId}
-                        isVisible={isVisible}
-                        files={fileContexts.get(turn.botId) ?? null}
-                        roomLinks={roomLinks}
-                        roomRows={rows}
-                        session={sessions.get(turn.sessionId)}
-                        onStop={stop}
-                        onReply={reply}
-                        scrollMessageToTop={follow.scrollMessageToTop}
-                      />
-                    ))}
-                  </div>
-                ))
+                <BotGroupRoomTimeline
+                  timeline={timeline}
+                  ownerRows={ownerRows}
+                  hostId={data.group.hostId}
+                  tabId={tabId}
+                  isVisible={isVisible}
+                  fileContexts={fileContexts}
+                  roomLinks={roomLinks}
+                  roomRows={rows}
+                  sessions={sessions}
+                  onStop={stop}
+                  onReply={reply}
+                  scrollMessageToTop={follow.scrollMessageToTop}
+                />
               )}
             </NativeChatTranscriptColumn>
           </BotGroupTranscriptOwner>

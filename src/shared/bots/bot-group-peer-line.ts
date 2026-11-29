@@ -1,11 +1,13 @@
 import type { BotGroupMessage } from './bot-group-schema'
 
-/** What a bot's room line says: who asked or told whom, whose reply the asker read, or a plain follow-up. */
+/** What a bot's room line says: who asked or told whom, whose reply the asker read, a worker report,
+ *  or a plain follow-up. */
 export type BotGroupPeerLine =
   | { kind: 'asked' | 'told'; from: string; to: string }
   | { kind: 'read'; reader: string; peer: string }
   | { kind: 'followed'; bot: string }
   | { kind: 'items'; bot: string }
+  | { kind: 'reported'; bot: string }
   | { kind: 'paused'; count: number }
 
 /** A row with no stored requester or replier (older ones too) is a plain follow-up: the room's
@@ -22,6 +24,10 @@ export function botGroupPeerLine(message: BotGroupMessage): BotGroupPeerLine {
   }
   if (message.fromItems) {
     return { kind: 'items', bot: name }
+  }
+  // P1-2 — báo cáo worker là báo cáo, không phải "followed up".
+  if (message.fromReports) {
+    return { kind: 'reported', bot: name }
   }
   return message.answeredBy
     ? { kind: 'read', reader: name, peer: message.answeredBy.name }
