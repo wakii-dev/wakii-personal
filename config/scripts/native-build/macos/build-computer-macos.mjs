@@ -44,6 +44,7 @@ function assertPackageMatchesDeploymentTarget() {
 
 function buildUniversalBinary() {
   const builtBinaries = universalTriples.map((triple) => {
+    clearStaleSliceCommands(triple)
     // SwiftPM 6.4+ swiftbuild default skips the .build/<triple>/release layout lipo reads (#21145)
     run('swift', [
       'build',
@@ -60,6 +61,15 @@ function buildUniversalBinary() {
   })
   mkdirSync(path.dirname(binaryPath), { recursive: true })
   run('lipo', ['-create', ...builtBinaries, '-output', binaryPath])
+}
+
+// The swiftbuild backend registers commands per slice, but the plan state does not survive a
+// build of the other slice (or a Package.swift change between them): the next build fails with
+// `command ... not registered` / `failed to write auxiliary file`. Rebuild each slice from a
+// clean `.build/<triple>` — the full slice recompile is ~30 s, far cheaper than the alternating
+// build failures.
+function clearStaleSliceCommands(triple) {
+  rmSync(path.join(packagePath, '.build', triple), { recursive: true, force: true })
 }
 
 function createHelperApp() {
