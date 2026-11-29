@@ -7,8 +7,10 @@ import type { BotGroup } from '../../shared/bots/bot-group'
 import type { BotGroupRuntime } from './bot-group-runtime'
 
 // The autonomy cron's failure markers: a 🛑 alert reads as failed, a ⚠️ one as a plain warning.
+// Codepoints tường minh + /u (warden P1): 🛑 là surrogate pair, ⚠️ có combining selector —
+// regex literal với emoji trần bị oxlint no-misleading-character-class chặn.
 const CRON_SENDER = 'autonomy'
-const CRON_ALERT = /^[🛑⚠️]/
+const CRON_ALERT = /^(\u{1F6D1}|\u26A0\uFE0F)/u
 
 const EVENT_CURSOR_KEY = 'botgroup.timeline.events'
 const MESSAGE_CURSOR_KEY = 'botgroup.timeline.messages'
@@ -116,27 +118,44 @@ const asText = (value: unknown): string | undefined =>
   typeof value === 'string' && value.trim() ? value.trim() : undefined
 
 /** Mirrors every team-chat timeline row since the stored cursors, then saves them. The first pass
- *  mirrors nothing: its cursors start at the current heads, so a new install replays no history. */
+ *  mirrors nothing but DOES write its cursors (initialized=false) — skipping that write would
+ *  deadlock the mirror: every later pass would read the cursors as absent again and mirror nothing,
+ *  forever. Later passes save whenever the heads moved past the stored cursors. */
+export function applyTimelineTail(
+  groups: BotGroupRuntime,
+  read: {
+    events: number
+    messages: number
+    initialized: boolean
+    rows: TeamChatTimelineRow[]
+  },
+  saveCursors: (values: [string, number][]) => void
+): void {
+  for (const row of read.rows) {
+    mirrorTimelineRow(groups, row)
+  }
+  if (!read.initialized || read.rows.length > 0) {
+    saveCursors([
+      [EVENT_CURSOR_KEY, read.events],
+      [MESSAGE_CURSOR_KEY, read.messages]
+    ])
+  }
+}
+
 export function tailTicketTimelineIntoRooms(groups: BotGroupRuntime): void {
   const read = withTeamDbVal(readTimelineTail, null)
   if (!read) {
     return
   }
-  for (const row of read.rows) {
-    mirrorTimelineRow(groups, row)
-  }
-  if (read.events > 0 || read.messages > 0) {
+  applyTimelineTail(groups, read, (values) => {
     withTeamDbVal((db: TeamDbHandle) => {
-      for (const [key, value] of [
-        [EVENT_CURSOR_KEY, read.events],
-        [MESSAGE_CURSOR_KEY, read.messages]
-      ]) {
+      for (const [key, value] of values) {
         db.prepare(
           'INSERT INTO kv (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at'
         ).run(key, String(value), Date.now())
       }
     }, null)
-  }
+  })
 }
 
 type TeamDbHandle = {
@@ -150,6 +169,8 @@ type TeamDbHandle = {
 function readTimelineTail(db: TeamDbHandle): {
   events: number
   messages: number
+  /** False on the first pass: the cursors were absent, so they must be written even with no rows. */
+  initialized: boolean
   rows: TeamChatTimelineRow[]
 } {
   const cursorOf = (key: string): number | null => {
@@ -166,7 +187,7 @@ function readTimelineTail(db: TeamDbHandle): {
   )
   // A missing cursor is a first pass: start at the heads, mirroring nothing.
   if (eventCursor === null || messageCursor === null) {
-    return { events: eventHead, messages: messageHead, rows: [] }
+    return { events: eventHead, messages: messageHead, initialized: false, rows: [] }
   }
   const events = db
     .prepare(
@@ -181,6 +202,7 @@ function readTimelineTail(db: TeamDbHandle): {
   return {
     events: eventHead,
     messages: messageHead,
+    initialized: true,
     rows: [
       ...events.map((row) => ({
         source: 'event' as const,

@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { fixture } from './bot-group-native-runtime.test-fixture'
 import {
+  applyTimelineTail,
   mirrorTimelineRow,
   roomGroupOf,
   type TeamChatTimelineRow
@@ -76,5 +77,72 @@ describe('the team-chat timeline mirrored into rooms', () => {
     expect(
       groups.store.list().flatMap((group) => groups.store.messages(group.id))
     ).toHaveLength(0)
+  })
+})
+
+describe('applyTimelineTail — cursor vòng đời (meta-test tick-2, warden P0)', () => {
+  it('first pass mirrors nothing nhưng VẪN ghi cursor — không thì deadlock vĩnh viễn', async () => {
+    const { groups } = fixture()
+    await groups.create({ name: 'wakii-hq', botIds: ['bot-0'] })
+    const saved: [string, number][] = []
+    applyTimelineTail(
+      groups,
+      { events: 5, messages: 3, initialized: false, rows: [] },
+      (values) => {
+        saved.push(...values)
+      }
+    )
+    expect(groups.store.list().flatMap((g) => groups.store.messages(g.id))).toHaveLength(0)
+    expect(saved).toEqual([
+      ['botgroup.timeline.events', 5],
+      ['botgroup.timeline.messages', 3]
+    ])
+  })
+
+  it('tick 2 sau first pass: event mới phải được mirror và cursor tiến', async () => {
+    const { groups } = fixture()
+    await groups.create({ name: 'wakii-hq', botIds: ['bot-0'] })
+    const saved: [string, number][] = []
+    // Tick 1 — first pass, head 5.
+    applyTimelineTail(
+      groups,
+      { events: 5, messages: 0, initialized: false, rows: [] },
+      (values) => {
+        saved.push(...values)
+      }
+    )
+    // Tick 2 — event 6 xuất hiện: phải mirror + cursor tiến lên 6.
+    applyTimelineTail(
+      groups,
+      {
+        events: 6,
+        messages: 0,
+        initialized: true,
+        rows: [
+          { source: 'event', id: 6, room: 'wakii-hq', payload: JSON.stringify({ ticket: 'HOI-9' }) }
+        ]
+      },
+      (values) => {
+        saved.push(...values)
+      }
+    )
+    expect(groups.store.message('ticket-event:6')).toMatchObject({
+      text: '⚙ [HOI-9] ticket stage: updated'
+    })
+    expect(saved).toContainEqual(['botgroup.timeline.events', 6])
+  })
+
+  it('tick không có row mới và cursor đã init → không ghi cursor lại', async () => {
+    const { groups } = fixture()
+    await groups.create({ name: 'wakii-hq', botIds: ['bot-0'] })
+    const saved: [string, number][] = []
+    applyTimelineTail(
+      groups,
+      { events: 5, messages: 3, initialized: true, rows: [] },
+      (values) => {
+        saved.push(...values)
+      }
+    )
+    expect(saved).toHaveLength(0)
   })
 })

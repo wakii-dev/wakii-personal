@@ -215,7 +215,9 @@ export const electronViteConfig: UserConfig = {
           index: resolve('src/renderer/index.html'),
           popout: resolve('src/renderer/popout.html'),
           space: resolve('src/renderer/space.html'),
-          web: resolve('src/renderer/web-index.html')
+          web: resolve('src/renderer/web-index.html'),
+          // Component fixture explorer (fe-self-verify): fixture-explorer.tsx served here.
+          fixtures: resolve('src/renderer/fixtures.html')
         }
       }
     }
