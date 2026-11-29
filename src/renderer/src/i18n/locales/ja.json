@@ -1538,6 +1538,11 @@
               }
             }
           }
+        },
+        "worktree": {
+          "background": {
+            "terminals": {}
+          }
         }
       },
       "local": {
@@ -29366,5 +29371,20 @@
     "dontSend": "送信しない",
     "sending": "送信中…",
     "sendReport": "レポートを送信"
+  },
+  "commandPalette": {
+    "ariaLabel": "コマンドパレット",
+    "ariaDescription": "実行するコマンドを検索",
+    "placeholder": "実行するコマンドを入力…",
+    "recentHeader": "最近使用",
+    "empty": "「{{value0}}」に一致するコマンドはありません",
+    "emptyHintFile": "ファイルへ移動",
+    "emptyHintPalette": "ワークツリーパレット",
+    "footerNavigate": "移動",
+    "footerRun": "実行",
+    "footerClose": "閉じる",
+    "resultCount": "{{value0}} 件のコマンド",
+    "unavailable": "このコマンドはここでは実行できません。",
+    "pluginCommandFailed": "プラグインコマンドを実行できませんでした。"
   }
 }

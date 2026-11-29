@@ -1459,6 +1459,11 @@
               }
             }
           }
+        },
+        "worktree": {
+          "background": {
+            "terminals": {}
+          }
         }
       },
       "local": {
@@ -28466,5 +28471,20 @@
     "dontSend": "Ne pas envoyer",
     "sending": "Envoi…",
     "sendReport": "Envoyer le rapport"
+  },
+  "commandPalette": {
+    "ariaLabel": "Palette de commandes",
+    "ariaDescription": "Rechercher une commande à exécuter",
+    "placeholder": "Tapez une commande à exécuter…",
+    "recentHeader": "Réccentes",
+    "empty": "Aucune commande ne correspond à « {{value0}} »",
+    "emptyHintFile": "aller au fichier",
+    "emptyHintPalette": "palette worktree",
+    "footerNavigate": "naviguer",
+    "footerRun": "exécuter",
+    "footerClose": "fermer",
+    "resultCount": "{{value0}} commandes",
+    "unavailable": "Cette commande n'est pas disponible ici.",
+    "pluginCommandFailed": "Impossible d'exécuter la commande du plugin."
   }
 }

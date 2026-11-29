@@ -2110,8 +2110,8 @@
           }
         },
         "BrowserLinkRoutingModifierSetting": {
-          "descriptionWakii": "Links open in your system browser. When enabled, {{chord}}+click opens one in Wakii's built-in browser instead.",
-          "titleWakii": "Hold Shift to open in Wakii"
+          "descriptionOrca": "Links open in your system browser. When enabled, {{chord}}+click opens one in Wakii's built-in browser instead.",
+          "titleOrca": "Hold Shift to open in Wakii"
         },
         "GeneralEditorSettingsSection": {
           "7fef986df3": "Sticky Scroll",
@@ -2139,7 +2139,8 @@
           "sshConfigPickerBulkHint": "Bulk sync stays in Settings → SSH",
           "sshPersistenceDefault": "Remote terminals on this host stay alive until you end them or reset the relay.",
           "sshConfigPickerInWakii": "In Wakii",
-          "sshImportSynced": "Added {{value0}} host{{value1}} to Wakii."
+          "sshImportSynced": "Added {{value0}} host{{value1}} to Wakii.",
+          "sshConfigPickerInOrca": "In Wakii"
         },
         "AddRepoNestedImportStep": {
           "foundRepositories_one": "Found {{count}} repository in {{path}}.",
@@ -2418,7 +2419,8 @@
         "WorktreeCardMeta": {
           "ae76907ca6": "Unlink {{value0}}",
           "eace1d2cf6": "neutral",
-          "openInWakiiBrowser": "Open in Wakii browser"
+          "openInWakiiBrowser": "Open in Wakii browser",
+          "openInOrcaBrowser": "Open in Wakii browser"
         },
         "WorktreeCardMetadataStatusBadges": {
           "29df45afa2": "MR"
@@ -3156,7 +3158,9 @@
         "setupKindFolder": "Folder",
         "setupKindGit": "Git repo",
         "addRemoteWakiiServer": "Add Remote Wakii Server",
-        "addRemoteWakiiServerHint": "Pair another Wakii runtime"
+        "addRemoteWakiiServerHint": "Pair another Wakii runtime",
+        "addRemoteOrcaServer": "Add Remote Wakii Server",
+        "addRemoteOrcaServerHint": "Pair another Wakii runtime"
       },
       "StarNagCard": {
         "68a41bc3aa": "Could not star with",
@@ -5121,16 +5125,7 @@
     "liveTerminals_other": "{{count}} live terminals will reconnect after restart."
   },
   "menu": {
-    "quitApp": "Quit {{appName}}",
-    "exploreWakii": "Explore Wakii",
-    "about": "About Wakii",
-    "hide": "Hide Wakii",
-    "hideOthers": "Hide Others",
-    "minimize": "Minimize",
-    "services": "Services",
-    "toggleFullScreen": "Toggle Full Screen",
-    "unhide": "Show All",
-    "zoom": "Zoom"
+    "exploreOrca": "Explore Wakii"
   },
   "pet": {
     "defaultLabels": {
@@ -5715,7 +5710,7 @@
     "pathHelp": "One repository-relative directory per line. Spaces within a path are preserved."
   },
   "tray": {
-    "openWakii": "Open Wakii"
+    "openOrca": "Open Wakii"
   },
   "agentCliUpdate": {
     "heading_one": "{{count}} CLI update available",

@@ -30911,5 +30911,20 @@
       "none": "Orca 未找到可添加的服务器。SSE 服务器、自带 OAuth 客户端或工具筛选器的服务器，以及从环境读取的值（${VAR}）都不支持。",
       "unsupported": "这个服务器用了 SSE、自带的 OAuth 客户端，或从环境读取的值，Orca 无法按原样添加。"
     }
+  },
+  "commandPalette": {
+    "ariaLabel": "命令面板",
+    "ariaDescription": "搜索要运行的命令",
+    "placeholder": "输入要运行的命令…",
+    "recentHeader": "最近使用",
+    "empty": "没有匹配「{{value0}}」的命令",
+    "emptyHintFile": "转到文件",
+    "emptyHintPalette": "工作区面板",
+    "footerNavigate": "导航",
+    "footerRun": "运行",
+    "footerClose": "关闭",
+    "resultCount": "{{value0}} 个命令",
+    "unavailable": "该命令在当前上下文不可用。",
+    "pluginCommandFailed": "无法运行插件命令。"
   }
 }

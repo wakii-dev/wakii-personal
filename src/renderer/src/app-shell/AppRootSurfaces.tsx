@@ -44,6 +44,7 @@ import type { FloatingWorkspacePanelState } from '../components/floating-termina
 import type { OnboardingGate } from './startup/use-onboarding-and-feature-tips'
 
 const QuickOpen = lazy(() => import('../components/file-actions/quick-open/QuickOpen'))
+const CommandPalette = lazy(() => import('../components/command-palette/CommandPalette'))
 const WorkspaceCleanupDialog = lazy(
   () => import('../components/workspace-cleanup/WorkspaceCleanupDialog')
 )
@@ -251,6 +252,14 @@ export const AppRootSurfaces = memo(function AppRootSurfaces(props: {
         {mountedLazyModalIds.has('quick-open') ? (
           <ModalBoundary boundaryId="modal.quick-open" resetKey={activeModal === 'quick-open'}>
             <QuickOpen />
+          </ModalBoundary>
+        ) : null}
+        {mountedLazyModalIds.has('command-palette') ? (
+          <ModalBoundary
+            boundaryId="modal.command-palette"
+            resetKey={activeModal === 'command-palette'}
+          >
+            <CommandPalette />
           </ModalBoundary>
         ) : null}
         {mountedLazyModalIds.has('worktree-palette') ? (

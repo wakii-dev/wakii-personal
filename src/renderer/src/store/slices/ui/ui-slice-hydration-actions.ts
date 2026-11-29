@@ -18,6 +18,7 @@ import { normalizeFeatureTipIds } from '../../../../../shared/feature-education/
 import { DEFAULT_HIDE_SLEEPING_WORKSPACES } from '../../../../../shared/workspace-view/sleeping-workspace-visibility'
 import { normalizeAgentActivityDisplayMode } from '../../../../../shared/agent-status/presentation/agent-activity-display-mode'
 import { normalizeWorktreeCardProperties } from '../../../../../shared/worktree/row-display/card-properties'
+import { sanitizeCommandPaletteRecentIds } from './ui-slice-command-palette-actions'
 import {
   normalizeActivityGroupBy,
   normalizeThreadReadFilter
@@ -235,6 +236,7 @@ export function createUiHydrationActions(set: UISliceSet, _get: UISliceGet): Par
           ...hydrateBrowserPaneLayout(ui),
           taskResumeState: sanitizeTaskResumeState(ui.taskResumeState),
           featureTipsSeenIds: normalizeFeatureTipIds(ui.featureTipsSeenIds),
+          commandPaletteRecentIds: sanitizeCommandPaletteRecentIds(ui.commandPaletteRecentIds),
           ...hydrateFeatureInteractions(s.workspaceBoardUsedBeforeLaunch, ui),
           contextualToursSeenIds: normalizeContextualTourIds(ui.contextualToursSeenIds),
           contextualToursAutoEligible:

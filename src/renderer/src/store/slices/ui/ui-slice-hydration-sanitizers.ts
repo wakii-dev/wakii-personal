@@ -294,6 +294,5 @@ export function sanitizeActivityBarArrangement(
       preserveStringArrayIdentity(current.activityBarBotOrder, strings(ui.activityBarBotOrder)) ??
       [],
     activityBarHidden:
-      preserveStringArrayIdentity(current.activityBarHidden, strings(ui.activityBarHidden)) ?? []
-  }
+      preserveStringArrayIdentity(current.activityBarHidden, strings(ui.activityBarHidden)) ?? []  }
 }

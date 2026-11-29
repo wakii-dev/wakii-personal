@@ -307,4 +307,6 @@ export type PersistedUIState = {
   contextualToursSeenIds?: ContextualTourId[]
   /** Whether this profile may receive automatic contextual tours; missing = renderer hasn't classified the profile yet. */
   contextualToursAutoEligible?: boolean
+  /** ⌘⇧P command palette "recently run" ids, newest first; unknown ids are dropped at render time. */
+  commandPaletteRecentIds?: string[]
 }

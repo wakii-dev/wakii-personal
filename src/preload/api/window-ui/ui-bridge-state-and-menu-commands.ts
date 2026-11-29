@@ -100,6 +100,11 @@ export const uiStateAndMenuCommandsApi = {
     ipcRenderer.on('ui:toggleWorktreePalette', listener)
     return () => ipcRenderer.removeListener('ui:toggleWorktreePalette', listener)
   },
+  onToggleCommandPalette: (callback: () => void): (() => void) => {
+    const listener = (_event: Electron.IpcRendererEvent) => callback()
+    ipcRenderer.on('ui:toggleCommandPalette', listener)
+    return () => ipcRenderer.removeListener('ui:toggleCommandPalette', listener)
+  },
   onToggleFloatingTerminal: (callback: () => void): (() => void) => {
     const listener = (_event: Electron.IpcRendererEvent) => callback()
     ipcRenderer.on('ui:toggleFloatingTerminal', listener)

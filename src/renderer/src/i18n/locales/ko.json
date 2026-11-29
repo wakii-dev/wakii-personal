@@ -29052,5 +29052,20 @@
       "badJson": "붙여넣은 JSON을 확인하세요. 해석할 수 없습니다.",
       "none": "Orca가 추가할 수 있는 서버를 찾지 못했습니다. SSE 서버, 자체 OAuth 클라이언트나 도구 필터가 있는 서버, 환경에서 읽는 값(${VAR})은 지원하지 않습니다."
     }
+  },
+  "commandPalette": {
+    "ariaLabel": "커맨드 팔레트",
+    "ariaDescription": "실행할 명령 검색",
+    "placeholder": "실행할 명령을 입력하세요…",
+    "recentHeader": "최근 사용",
+    "empty": "'{{value0}}'과(와) 일치하는 명령이 없습니다",
+    "emptyHintFile": "파일로 이동",
+    "emptyHintPalette": "워크트리 팔레트",
+    "footerNavigate": "이동",
+    "footerRun": "실행",
+    "footerClose": "닫기",
+    "resultCount": "명령 {{value0}}개",
+    "unavailable": "여기서는 이 명령을 실행할 수 없습니다.",
+    "pluginCommandFailed": "플러그인 명령을 실행하지 못했습니다."
   }
 }

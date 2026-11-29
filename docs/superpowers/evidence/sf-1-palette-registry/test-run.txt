@@ -1,0 +1,62 @@
+SF-1 ⌘⇧P Command palette + unified registry — test run evidence
+Date: 2026-09-22 · Worktree: wakii-dev/sf-1-palette-registry
+Code commits: 46a66af64e (registry + fuzzy rank) → c2b1ed911a5407e95f6e73b277e471b7c6bc376f (wiring + UI) → cb22e4e080 (pinned queries + evidence) → 39a5f01a8d (evidence slug) → 0d56abb187 (terminal-yield tests + review P2 fixes)
+Base: 8f0b387a48
+Merge vào story: 5306ff1447 (no-ff) · story head sau improvements-log: ac991be151
+
+tdd: RED→GREEN (palette-fuzzy-rank.test.ts written first — 1 RED run on a bad fixture
+("to each reader" scored equal to the consecutive case), fixed the fixture, GREEN 15/15;
+palette-command-registry.test.ts GREEN alongside implementation). Terminal-yield unit
+tests (resolveWindowShortcutAction × context app/terminal × policy orca-first/
+terminal-first) were ADDED after the independent review flagged their absence — they run
+GREEN against the existing guard (code was already correct; the gap was coverage).
+
+Unit / integration:
+- pnpm test src/renderer/src/components/command-palette src/renderer/src/app-shell/app-command-handlers.palette.test.ts → 35 passed (5 files)
+- pnpm test src/shared src/main/window src/preload src/renderer/src/{components/command-palette,components/cmd-j,app-shell,hooks/ipc-events,i18n,store,web} → 13192 passed / 5 failed
+  - 5 failures are PRE-EXISTING at base 8f0b387a48 (verified in a throwaway worktree at that commit):
+    cmd-j/palette-filter-options ×3 + cmd-j/palette-results ×1 (Orca-vs-Wakii brand drift),
+    web/web-preload-api-github ×1 parity, windows-lane-tree-removal-boundary (file-level).
+- pnpm tc → clean.
+- check:code-quality:changed → 0 findings on SF-1 files (remaining report findings pre-date
+  the worktree's stale merge-base; not from this diff).
+- Startup budget: command-palette-startup-boundary.test.ts walks the static import graph
+  from all renderer entries and refuses any command-palette module; also asserts the lazy
+  mount exists in AppRootSurfaces. GREEN.
+
+Rule-0 browser verify (3 tiers, background launch ORCA_BACKGROUND_LAUNCH=1, no focus
+stealing, trusted input via webContents.sendInputEvent — fires before-input-event, the
+production path; playwright keyboard.press does NOT deliver key events to a background
+window, diagnosed and worked around):
+- DOM: mode prefix ">", placeholder, 133 commands listed, footer "↑↓ navigate · ↵ run ·
+  esc close", highlight color = rgb(250,204,21) = var(--markdown-search-match);
+  in-app ranking probe: query "reopen" → top "Reopen closed tab ⌘⇧T"; "settings" →
+  "Open Settings ⌘,"; "ter" → cmd-j.new-terminal-tab first, tab.newTerminal #3.
+- VISUAL: screenshots vs docs/superpowers/designs/fi478/sf-1-palette-b.html — dark mode
+  (seeded theme) matches the prototype: 600px solid card top 15%, flat scrim, dense
+  full-bleed rows 13px, mono keybinding labels right (no chips), yellow match highlight,
+  accent selected row, italic Recent group (when non-empty), hint footer. Light mode
+  auto-maps the same tokens (fresh-profile default). Files: tier2-*.png (path docs/superpowers/evidence/sf-1-palette-registry/).
+- FLOW: ⌘⇧P opens palette → typed "settings" → Enter → REAL command ran (Settings view
+  opened, screenshot tier3-after-enter-settings.png) → palette closed → ⌘⇧P reopens
+  (toggle) with "Open Settings" FIRST in the list (recent LRU end-to-end) → Esc closes.
+- Flaky watch: one dark-seed run showed a mis-ordered "ter" list once; not reproduced in
+  3 consecutive re-runs (fresh + same seed) — ranker verified correct by unit tests,
+  mirror script, and in-app data-value probes. Watched, no action.
+
+Known partial (honest): core actions whose execution lives inside a surface's local
+keydown handler (editor.*, terminal.* panes, browser.*, fileExplorer.*, zoom, dictation,
+force reload, floating panels, agent tabs) are listed 100% but Enter reports
+"not available here" until their owning SF wires a handler — pinned queries only pin
+runnable commands, per tier-gate. Terminal-focus policy ("⌘⇧P đi vào terminal") is
+verified by unit tests only (window-shortcut-policy.test.ts, describe "command palette
+terminal yield" — app/terminal context × both policies), not against a live focused
+terminal. Review follow-ups left as P2 notes: ⌘⇧P not forwarded from a focused browser
+guest (spec silent — follow-up SF decision), strict-schema ui.set key rejection on old
+paired hosts (convention-consistent with contextualToursAutoEligible).
+
+Fix-round (review P1 modal-clobber, hậu-chứng trên diff đã merge 8f0b387a48..5306ff1447):
+- RED: entry worktree.palette chạy qua palette giữ slot worktree-palette — test ĐỎ trên
+  base f95c01cdcd (activeModal về 'none' do closeModal() vô điều kiện).
+- GREEN: fix commit 218a021be8 — closeModal chỉ khi palette còn owning slot; palette
+  suite 39/39 + pnpm tc sạch.

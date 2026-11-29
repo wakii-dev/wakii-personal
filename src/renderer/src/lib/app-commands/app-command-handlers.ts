@@ -32,6 +32,7 @@ import type {
 import { shortcutPlatform } from '../../app-shell/chrome/app-window-chrome'
 import '../../hooks/app-commands/use-app-shortcut-actions'
 import type { useAppShortcutActions } from '../../hooks/app-commands/use-app-shortcut-actions'
+import { createPaletteCommandHandlerEntries } from '../../app-shell/app-command-handlers-palette'
 
 type AppStoreState = ReturnType<typeof useAppStore.getState>
 
@@ -129,6 +130,12 @@ export function createAppCommandHandlers(
       : false
 
   return new Map<KeybindingActionId, () => boolean>([
+    ...createPaletteCommandHandlerEntries({
+      actions,
+      canRevealRightSidebar,
+      claim,
+      keybindingContext
+    }),
     [
       'worktree.history.back',
       () => {

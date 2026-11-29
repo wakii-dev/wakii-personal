@@ -29149,6 +29149,21 @@
     "installRipgrepOnRemote": "Install <code>ripgrep</code> on the remote to enable fast, gitignore-aware listing:",
     "scanTooLarge": "Quick Open scan too large ({{reason}})."
   },
+  "commandPalette": {
+    "ariaLabel": "Command Palette",
+    "ariaDescription": "Search for a command to run",
+    "placeholder": "Type a command to run…",
+    "recentHeader": "Recent",
+    "empty": "No commands match \"{{value0}}\"",
+    "emptyHintFile": "go to file",
+    "emptyHintPalette": "worktree palette",
+    "footerNavigate": "navigate",
+    "footerRun": "run",
+    "footerClose": "close",
+    "resultCount": "{{value0}} commands",
+    "unavailable": "That command is not available here.",
+    "pluginCommandFailed": "Could not run the plugin command."
+  },
   "checksPanel": {
     "unlinked": {
       "title": "Pull request unlinked",

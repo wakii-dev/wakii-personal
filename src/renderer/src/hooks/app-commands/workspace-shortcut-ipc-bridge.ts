@@ -7,6 +7,7 @@ import { activateAndRevealWorkspace } from '@/lib/workspace/activation/worktree-
 import { isGitRepoKind } from '../../../../shared/repository/repo-kind'
 import { runBuiltInOrReplacement } from '@/lib/plugins/commands/plugin-command-replacements'
 import { useAppStore } from '../../store/index'
+import { toggleCommandPaletteModal } from '@/store/slices/ui/ui-slice-command-palette-actions'
 import { toggleAgentDashboardFromShortcut } from './agent-dashboard-command'
 import { openNewWorkspaceFromShortcut } from './new-workspace-command'
 import { canNavigateWorktreeHistory } from '../../app-shell/chrome/titlebar-worktree-history-controls'
@@ -18,6 +19,12 @@ export function registerWorkspaceShortcutIpcBridge(unsubs: (() => void)[]): void
       if (store.activeView === 'terminal' && store.activeWorktreeId !== null) {
         store.openModal('quick-open')
       }
+    })
+  )
+
+  unsubs.push(
+    window.api.ui.onToggleCommandPalette(() => {
+      toggleCommandPaletteModal(useAppStore.getState())
     })
   )
 
