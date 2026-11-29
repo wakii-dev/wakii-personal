@@ -63,6 +63,8 @@ export function BotGroupSystemLineRow({
   useUiLanguageRevision()
   const problem =
     message.lifecycle?.outcome === 'failed' || message.lifecycle?.outcome === 'interrupted'
+  // Cron 🛑 (spec v2, chốt captain 3): a failed autonomy alert reads with the stop sign, red.
+  const cron = message.lifecycle?.stage === 'cron'
   return (
     <p
       data-group-system-line={message.lifecycle?.stage ?? 'progress'}
@@ -73,6 +75,7 @@ export function BotGroupSystemLineRow({
         problem && 'text-destructive'
       )}
     >
+      {cron && problem ? '🛑 ' : ''}
       {message.text ||
         (message.lifecycle?.stage === 'settled'
           ? t('bots.groups.systemSettled', '⚙ {{name}} finished', {
@@ -86,7 +89,14 @@ export function BotGroupSystemLineRow({
 }
 
 export type RoomLiveSeat = { botId: string; name: string; task: string | null }
-export type RoomLiveProblem = { id: string; name: string; text: string; at: number }
+/** A problem's words: a raw error when one is stored, else a code the strip translates. */
+export type RoomLiveProblem = {
+  id: string
+  name: string
+  text: string | null
+  at: number
+  code?: 'undelivered' | 'unanswered' | 'cron-failed' | 'cron-interrupted'
+}
 
 /** The dispatch brief of a member's latest turn: the line it last worked from, cut to one line. */
 function latestTurnTask(
@@ -121,8 +131,9 @@ export function roomLiveSeats(
     }))
 }
 
-/** C2: a settled turn's stored error, or a member question that failed or stays unanswered.
- *  Oldest first, so the strip's list reads like the room's story. */
+/** C2: a settled turn's stored error, a member question that failed or stays unanswered, and a
+ *  cron/autonomy alert (🛑) the runtime wrote. Oldest first, so the strip's list reads like the
+ *  room's story. Worded pieces come back as codes — the strip translates them. */
 export function roomLiveProblems(messages: readonly BotGroupMessage[]): RoomLiveProblem[] {
   const problems: RoomLiveProblem[] = []
   for (const message of messages) {
@@ -139,14 +150,40 @@ export function roomLiveProblems(messages: readonly BotGroupMessage[]): RoomLive
     for (const ask of message.remoteAsks ?? []) {
       const unanswered =
         ask.reply === undefined && (ask.state === 'sent' || ask.state === 'unknown')
-      if (ask.state === 'failed' || unanswered) {
+      if (ask.state === 'failed') {
         problems.push({
           id: `${message.id}:${ask.requestId}`,
           name: ask.name,
-          text: ask.error ?? (ask.state === 'failed' ? 'could not be delivered' : 'no answer yet'),
-          at: message.createdAt
+          text: ask.error ?? null,
+          at: message.createdAt,
+          code: ask.error ? undefined : 'undelivered'
+        })
+      } else if (unanswered) {
+        problems.push({
+          id: `${message.id}:${ask.requestId}`,
+          name: ask.name,
+          text: null,
+          at: message.createdAt,
+          code: 'unanswered'
         })
       }
+    }
+    // Cron 🛑 (spec v2, chốt captain 3): autonomy cron's failed alert counts as a problem.
+    if (
+      message.author.kind === 'system' &&
+      message.lifecycle?.stage === 'cron' &&
+      (message.lifecycle.outcome === 'failed' || message.lifecycle.outcome === 'interrupted')
+    ) {
+      problems.push({
+        id: message.id,
+        name: message.author.name ?? 'cron',
+        text: message.text || null,
+        at: message.createdAt,
+        code:
+          message.lifecycle.outcome === 'failed'
+            ? 'cron-failed'
+            : ('cron-interrupted' as RoomLiveProblem['code'])
+      })
     }
   }
   return problems
@@ -154,6 +191,25 @@ export function roomLiveProblems(messages: readonly BotGroupMessage[]): RoomLive
 
 const SEAT_DOT: Record<string, string> = {
   working: 'animate-pulse bg-agent-working'
+}
+
+/** A problem's display words: a stored error reads as is; a coded one translates in the UI's language. */
+function problemText(
+  problem: RoomLiveProblem,
+  t: (key: string, fallback: string) => string
+): string {
+  return (
+    problem.text ??
+    (problem.code === 'undelivered'
+      ? t('bots.groups.problemUndelivered', 'could not be delivered')
+      : problem.code === 'unanswered'
+        ? t('bots.groups.problemUnanswered', 'no answer yet')
+        : problem.code === 'cron-failed'
+          ? t('bots.groups.systemCronFailed', '🛑 autonomy cron failed')
+          : problem.code === 'cron-interrupted'
+            ? t('bots.groups.systemCronInterrupted', '🛑 autonomy cron interrupted')
+            : '')
+  )
 }
 
 /** C1+C2: the strip at the room's top — who is working and at what, and a red chip counting the
@@ -208,7 +264,7 @@ export function BotGroupRoomStrip({
               data-room-live-problem
               className="w-full truncate text-destructive/90"
             >
-              {problem.name}: {problem.text}
+              {problem.name}: {problemText(problem, t)}
             </span>
           ))
         : null}

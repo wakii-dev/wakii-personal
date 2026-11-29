@@ -18969,5 +18969,17 @@
     "addTypedPath": "Thêm",
     "noDirectories": "Chưa thêm thư mục nào.",
     "removePath": "Xoá {{name}}"
+  },
+  "bots": {
+    "groups": {
+      "systemStarted": "{{name}} nhận việc",
+      "systemSettled": "⚙ {{name}} hoàn thành",
+      "systemCronFailed": "🛑 cron autonomy thất bại",
+      "systemCronInterrupted": "🛑 cron autonomy bị gián đoạn",
+      "roomWorkingCount": "{{count}} đang làm",
+      "roomOpenProblems": "{{count}} vấn đề đang mở",
+      "problemUndelivered": "không gửi được",
+      "problemUnanswered": "chưa có trả lời"
+    }
   }
 }

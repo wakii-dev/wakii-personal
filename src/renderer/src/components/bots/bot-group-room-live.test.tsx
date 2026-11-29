@@ -11,6 +11,7 @@ import { botGroupPeerLine } from '../../../../shared/bots/bot-group-peer-line'
 import {
   BotGroupSystemLineRow,
   coalescedSystemLineIds,
+  roomLiveProblems,
   roomMembersLive,
   type RoomMemberLive
 } from './bot-group-room-live'
@@ -148,6 +149,63 @@ describe('BotGroupSystemLineRow (A3)', () => {
     const row = document.querySelector('[data-group-system-outcome="failed"]')
     expect(row?.getAttribute('role')).toBe('alert')
     expect(row?.className).toContain('text-destructive')
+  })
+
+  it('cron 🛑 — failed autonomy alert reads red with the stop sign', async () => {
+    await render(
+      <BotGroupSystemLineRow
+        message={systemLine('c1', 'cron', 'autonomy cron stalled', 0, {
+          operationId: 'op2',
+          stage: 'cron',
+          outcome: 'failed'
+        })}
+      />
+    )
+    const row = document.querySelector('[data-group-system-line="cron"]')
+    expect(row?.textContent).toContain('🛑')
+    expect(row?.className).toContain('text-destructive')
+    expect(row?.getAttribute('role')).toBe('alert')
+  })
+})
+
+describe('roomLiveProblems (C2)', () => {
+  it('counts a cron 🛑 alert as an open problem', () => {
+    const problems = roomLiveProblems([
+      systemLine('c1', 'cron', 'autonomy cron stalled', 0, {
+        operationId: 'op2',
+        stage: 'cron',
+        outcome: 'failed'
+      })
+    ])
+    expect(problems).toHaveLength(1)
+    expect(problems[0]).toMatchObject({ name: 'cron', code: 'cron-failed' })
+    // Cron ok không thành vấn đề.
+    expect(
+      roomLiveProblems([
+        systemLine('c2', 'cron', 'autonomy cron ran', 0, {
+          operationId: 'op3',
+          stage: 'cron',
+          outcome: 'ok'
+        })
+      ])
+    ).toHaveLength(0)
+  })
+
+  it('member questions come back coded, the strip translates them', () => {
+    const problems = roomLiveProblems([
+      post({
+        id: 'm2',
+        remoteAsks: [
+          {
+            requestId: 'r1',
+            name: 'scout',
+            state: 'sent'
+          } as NonNullable<BotGroupMessage['remoteAsks']>[number]
+        ]
+      })
+    ])
+    expect(problems[0]?.code).toBe('unanswered')
+    expect(problems[0]?.text).toBeNull()
   })
 })
 
