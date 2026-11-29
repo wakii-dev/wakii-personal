@@ -202,28 +202,17 @@ export function MessageItem({
     // renderer), status → chỉ badge màu. Prefix lạ giữ nguyên dòng meta.
     const sysKind = systemWidgetKindOf(message.text)
     const sysTerm = sysKind === 'warning' ? termHandleOf(message.text) : null
-    // Item 6 — event live chặn/chờ phải nổi bật (addendum CEO): đỏ blocker, vàng
-    // warn; event thường giữ dòng meta xám. message.sev do room-live gắn.
-    const sev = String(message.sev ?? '')
-    const sevIcon = sev === 'blocker' ? '⛔' : sev === 'warn' ? '⚠️' : '⚙️'
-    const sevText =
-      sev === 'blocker'
-        ? 'text-destructive'
-        : sev === 'warn'
-          ? 'text-agent-question'
-          : 'text-muted-foreground'
     return (
       <div
         className="ml-[27px] flex items-center gap-1.5 border-l-2 border-border py-[3px] pl-2.5"
         data-testid="chat-msg-system-line"
-        data-msg-sev={sev || undefined}
       >
         <span className="flex-none text-[10px] opacity-70" aria-hidden>
-          {sevIcon}
+          ⚙️
         </span>
         {sysKind && <SystemBadge kind={sysKind} />}
         <span
-          className={`min-w-0 flex-1 whitespace-pre-wrap break-words text-[11px] ${sevText}`}
+          className="min-w-0 flex-1 whitespace-pre-wrap break-words text-[11px] text-muted-foreground"
           data-testid="chat-msg-system-text"
         >
           {message.text}

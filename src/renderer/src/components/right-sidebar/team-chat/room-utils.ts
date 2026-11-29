@@ -7,8 +7,6 @@ export type TeamChatMessage = {
   role?: string
   channel?: string
   text: string
-  /** Item 6 — severity event live gắn cho tin system (blocker đỏ / warn vàng). */
-  sev?: string
 }
 
 export type TeamChatRoom = {
