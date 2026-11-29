@@ -158,7 +158,8 @@ export class TurnDates {
       this.mergeEnded(paneKey, dates)
       return 'ended'
     }
-    this.ended.delete(paneKey)
+    // No turn was open: an end heard across a gap or told twice. Ended turns stay ended (the gap()
+    // contract) — their dates still name that turn on its row.
     return 'none'
   }
 
