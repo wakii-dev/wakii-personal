@@ -59,9 +59,11 @@ export function handleRosterAssign(rawArgs?: unknown): Ok | Fail {
   if (!args || typeof args.id !== 'string') {
     return { ok: false, error: 'company roster: assign thiếu id' }
   }
+  // Trim đối xứng với upsert: id lệch khoảng trắng sẽ báo member không tồn tại.
+  const id = args.id.trim()
   const groupId =
     typeof args.groupId === 'string' && args.groupId.trim() ? args.groupId.trim() : null
-  return assignMemberToGroup(args.id, groupId)
+  return assignMemberToGroup(id, groupId)
     ? { ok: true }
     : { ok: false, error: 'company roster: member không tồn tại' }
 }
@@ -71,7 +73,8 @@ export function handleRosterRemove(rawArgs?: unknown): Ok | Fail {
   if (!args || typeof args.id !== 'string') {
     return { ok: false, error: 'company roster: remove thiếu id' }
   }
-  return removeRosterMember(args.id)
+  // Trim đối xứng với upsert.
+  return removeRosterMember(args.id.trim())
     ? { ok: true }
     : { ok: false, error: 'company roster: member không tồn tại' }
 }

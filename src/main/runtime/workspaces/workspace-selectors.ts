@@ -20,6 +20,7 @@ import type { RuntimeStore } from '../construction/runtime-store-contract'
 import type { RuntimeWorkspaceCatalog } from './catalog/workspace-catalog'
 import type { ScopedWorktreeReads } from './catalog/scoped-worktree-row-resolution'
 import { resolveWorktreeMetaOwner } from '../../persistence/host-qualified-worktree-meta'
+import { withGroupHookSettings } from '../../../shared/workspace-setup/hooks/workspace-hook-owner'
 import { resolvedWorktreeForHost, resolvedWorktreeRow } from './catalog/resolved-worktree-row'
 import { resolveWorktreeHostRouting } from './catalog/worktree-launch-host-repo'
 import {
@@ -273,7 +274,9 @@ export abstract class RuntimeWorkspaceSelectors extends RuntimeProjectLaunchCont
       : matches
 
     if (candidates.length === 1) {
-      return candidates[0]
+      // Attach at the selector root, so every consumer (worktree create included) inherits the
+      // group's hook settings without each call site re-resolving them.
+      return withGroupHookSettings(candidates[0], this.store.getProjectGroups?.())
     }
     if (candidates.length > 1) {
       throw new Error('selector_ambiguous')

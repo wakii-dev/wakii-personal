@@ -223,6 +223,10 @@ export class ChatTurns {
     if (!linked || !lead || lead.state === 'done') {
       return
     }
+    // The row may still date a turn that already ended: joining names no new turn then.
+    if (this.dates.isEnded(paneKey, lead.stateStartedAt)) {
+      return
+    }
     this.leadState.set(paneKey, lead.state)
     this.dates.started(
       paneKey,

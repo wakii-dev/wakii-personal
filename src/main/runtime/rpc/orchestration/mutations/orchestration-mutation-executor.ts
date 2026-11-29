@@ -6,6 +6,7 @@ import type { OrcaRuntimeService } from '../../../orca-runtime'
 import type { OrchestrationEntryCaller } from '../../../orchestration/addressing/orchestration-caller-identity'
 import { OrchestrationError } from '../../../orchestration/orchestration-error'
 import type { RpcRequest } from '../../core'
+import { isTerminalSendRefusedBeforeWake } from '../../methods/terminal/terminal-send-pre-wake-refusal'
 import {
   attachMutationReceipt,
   EFFECT_FREE_WORKER_DONE_CHECKPOINT,
@@ -82,6 +83,16 @@ export class OrchestrationMutationExecutor {
         'request_mismatch',
         `Mutation request ${requestId} was already used with different input.`
       )
+    }
+    const refusedBeforeWake =
+      isPromptMutation && !existingPromptReceipt && (await isTerminalSendRefusedBeforeWake(params))
+    // Input the handler always refuses keeps no receipt, so nothing binds to (or wakes) a slept agent; a replay gets the same refusal.
+    if (refusedBeforeWake) {
+      return await invoke()
+    }
+    if (isPromptMutation && !existingPromptReceipt) {
+      // A slept agent resumes in place first, so the prompt binds to its woken process.
+      await this.runtime.wakeSleptAgentHandle((params as { terminal: string }).terminal, {})
     }
     const recordedPromptBindingHash = existingPromptReceipt
       ? readPromptBindingPayloadHash(existingPromptReceipt.payload_hash)

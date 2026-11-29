@@ -16,8 +16,8 @@ export type TurnEndHeard = 'replaced' | 'phantom' | 'ended' | 'none'
 export class TurnDates {
   private readonly open = new Map<string, number[]>()
   // The message that opened each open turn on its host, once seen: a row under another opener is the
-  // host's next turn, never this one's. '' for a turn whose opener couldn't be read: no re-date can
-  // be shown to be its.
+  // host's next turn, never this one's. '' for a turn whose opener couldn't be read: another row
+  // with no readable opener re-dates it too (both unknowns read as the same turn).
   private readonly openers = new Map<string, string>()
   private readonly ended = new Map<string, ReadonlySet<number>>()
   // Turns newer ones replaced before their ends were heard, oldest replaced first: each end is
@@ -39,7 +39,7 @@ export class TurnDates {
     if (before?.includes(at)) {
       return
     }
-    if (before && opener && this.openers.get(paneKey) === opener) {
+    if (before && opener !== undefined && (this.openers.get(paneKey) ?? '') === (opener ?? '')) {
       this.add(paneKey, at)
       return
     }
@@ -63,7 +63,8 @@ export class TurnDates {
    *  it is taken for the host's next turn, whose own telling waits for its predecessor's end. */
   absorb(paneKey: string, at: number, opener: string | null): 'redated' | 'next' {
     const known = this.openers.get(paneKey)
-    if (known !== undefined && known === opener) {
+    // Unknown openers read alike on both sides: '' never proves a re-date onto a named opener.
+    if (known !== undefined && known === (opener ?? '')) {
       this.add(paneKey, at)
       return 'redated'
     }
@@ -139,7 +140,7 @@ export class TurnDates {
     const replaced = this.replaced.get(paneKey)
     if (replaced) {
       this.replaced.delete(paneKey)
-      this.ended.set(paneKey, new Set(replaced.flat()))
+      this.mergeEnded(paneKey, replaced.flat())
       this.predecessorEnded.add(paneKey)
       return 'replaced'
     }

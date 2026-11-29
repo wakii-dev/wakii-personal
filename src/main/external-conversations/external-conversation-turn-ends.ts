@@ -242,17 +242,25 @@ export function turnFailure(
     : {}
 }
 
-/** Whether the turn's journal stamps prove it answered this conversation (for its owner only). */
+/** Whether the turn's journal stamps prove it answered this conversation (for its owner only).
+ *  The stamp's account must match the opener delivery's too (like the covered-set pairing): a
+ *  same-external-id stamp under another account's wall is a different conversation, not this one. */
 function stampsName(
   turn: EndedChatTurn,
   link: ExternalConversationLink,
   ownerOnly = false
 ): boolean {
+  const opener =
+    turn.opener?.body?.kind === 'message' ? turn.opener.body.connectorDelivery : undefined
+  // TRADE-OFF: without an opener delivery on record there is no account to pin, so the fallback
+  // still matches by source+externalId alone — a same-id stamp under another account slips past.
+  // Accepted: the legacy stamps this guards predate per-account keys and name one account anyway.
   return Boolean(
     turn.stamps?.some(
       (stamp) =>
         stamp.conversation.source === link.source &&
         stamp.conversation.externalId === link.externalId &&
+        (opener === undefined || stamp.account === opener.account) &&
         (!ownerOnly || stamp.ownerAsked)
     )
   )

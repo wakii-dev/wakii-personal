@@ -50,11 +50,11 @@ export type EndedTurnReplies = {
 }
 
 /** What a fill did: the conversations its rows cover, and whether a usage-limit pause cut them
- *  for an automatic continue instead (Phase 1 §1.5), with when it is due, if the app shows a time. */
+ *  for an automatic continue instead (Phase 1 §1.5). When the continue runs, the pause store's
+ *  own schedule answers; the fill never carried the time. */
 export type FilledTurn = {
   covered: ReadonlySet<string>
   paused: boolean
-  resumesAt?: number
 }
 
 /** Whether the bot's owner sent the message that admitted a row (its journal body's asker): the
@@ -78,8 +78,6 @@ export function journalAskedByOwner(
  *  back; false covers nothing. */
 export type FilledConversations = ReadonlySet<string> & {
   paused: boolean
-  /** When a usage-limit pause hands the work back, as the pause store recorded it. */
-  resumesAt?: number
 }
 
 /** Fills an ended turn's outbox rows (design item 125 §3), the first fill winning. Returns the
@@ -90,7 +88,7 @@ export type ConversationReplyFill = (turn: EndedTurnReplies) => Promise<false | 
 export type UsageLimitPause = (
   turn: EndedTurnReplies,
   rows: readonly JournalConnectorReplyRow[]
-) => Promise<false | { resumesAt?: number }>
+) => Promise<boolean>
 
 const keyOf = (account: string, deliveryId: string): string => `${account}\0${deliveryId}`
 
@@ -158,7 +156,7 @@ export function conversationReplyFill(
         ? await pause?.(turn, own)
         : false
     if (paused) {
-      return withPaused(covered, true, paused.resumesAt)
+      return withPaused(covered, true)
     }
     if (await retry?.hold(turn, own)) {
       return withPaused(covered, false)
@@ -224,9 +222,5 @@ export function conversationReplyFill(
 }
 
 const coveredNone = (): FilledConversations => Object.assign(new Set<string>(), { paused: false })
-const withPaused = (
-  covered: ReadonlySet<string>,
-  paused: boolean,
-  resumesAt?: number
-): FilledConversations =>
-  Object.assign(new Set(covered), { paused, ...(resumesAt !== undefined ? { resumesAt } : {}) })
+const withPaused = (covered: ReadonlySet<string>, paused: boolean): FilledConversations =>
+  Object.assign(new Set(covered), { paused })

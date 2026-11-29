@@ -30,8 +30,13 @@ export function CompanyRosterPanel({
   useEffect(() => {
     let cancelled = false
     void window.api.companyHr.rosterList().then((result) => {
-      if (!cancelled && result.ok) {
+      if (cancelled) {
+        return
+      }
+      if (result.ok) {
         setMembers(result.members)
+      } else {
+        toast.error(result.error)
       }
     })
     return () => {
@@ -64,6 +69,8 @@ export function CompanyRosterPanel({
             setMembers(list.members)
             setHireName('')
             setHireRole('')
+          } else {
+            toast.error(list.error)
           }
         })
       })
@@ -74,6 +81,8 @@ export function CompanyRosterPanel({
       window.api.companyHr.rosterList().then((result) => {
         if (result.ok) {
           setMembers(result.members)
+        } else {
+          toast.error(result.error)
         }
       })
     )

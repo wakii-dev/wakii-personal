@@ -25,6 +25,10 @@ export abstract class RuntimeOrchestrationDatabaseAccess extends OrcaRuntimeWith
   /** Mail a worker left unread when it reported before a restart still continues it. */
   protected abstract continueRestoredWorkerMail(db: OrchestrationDb): void
 
+  protected abstract publishSleepingMail(scope?: { mailboxes?: Iterable<string> }): void
+
+  protected abstract owesAnySleepingMail(): boolean
+
   // Defer until userData is final; tests can inject an in-memory DB.
   getOrchestrationDb(): OrchestrationDb {
     if (!this._orchestrationDb) {
@@ -97,6 +101,14 @@ export abstract class RuntimeOrchestrationDatabaseAccess extends OrcaRuntimeWith
   }
 
   private bindMailHandBack(db: OrchestrationDb): void {
+    db.mailReadListener = (mailboxes) =>
+      queueMicrotask(() => {
+        if (this._orchestrationDb === db) {
+          this.publishSleepingMail({ mailboxes })
+        }
+      })
+    // Nobody asleep: a read can release no sleeping-mail hold, so it costs nothing extra.
+    db.mailReadWanted = () => this.owesAnySleepingMail()
     db.mailHandBackListener = (handBack) => this.offerHandedBackMail(db, handBack)
   }
 

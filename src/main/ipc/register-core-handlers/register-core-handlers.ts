@@ -52,6 +52,7 @@ import { registerWorkspaceSpaceHandlers } from '../workspace-space/workspace-spa
 import { registerWorkspacePortHandlers } from '../ports/workspace-ports'
 import { registerTeamChatBuiltin } from './register-team-chat-builtin'
 import { registerCompanyHrHandlers } from '../company-hr'
+import { importExistingBotsIntoRoster } from '../../bots/company-roster-bots'
 import { registerLinkPreviewHandlers } from '../link-preview'
 import { registerLocalhostWorktreeLabelHandlers } from '../ports/localhost-worktree-labels'
 import { registerAutomationHandlers } from '../automations'
@@ -221,6 +222,8 @@ export async function registerCoreHandlers(
     registerTeamChatBuiltin(() => app.getPath('userData'), runtime)
     // Company HR (roster nhân sự + Manage Skill) — bots controller qua runtime.
     registerCompanyHrHandlers(() => runtime.bots)
+    // Boot migration: bots seeded without a roster member join the company pool once (idempotent).
+    importExistingBotsIntoRoster(runtime.bots)
     registerLinkPreviewHandlers()
     registerLocalhostWorktreeLabelHandlers(store)
     registerFilesystemHandlers(store, commitMessageAgentEnv)
