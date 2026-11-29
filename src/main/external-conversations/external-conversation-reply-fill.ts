@@ -76,7 +76,11 @@ export function journalAskedByOwner(
 
 /** The conversations (external ids) a fill covered, with whether a usage-limit pause held rows
  *  back; false covers nothing. */
-export type FilledConversations = ReadonlySet<string> & { paused: boolean }
+export type FilledConversations = ReadonlySet<string> & {
+  paused: boolean
+  /** When a usage-limit pause hands the work back, as the pause store recorded it. */
+  resumesAt?: number
+}
 
 /** Fills an ended turn's outbox rows (design item 125 §3), the first fill winning. Returns the
  *  external ids of the conversations those rows cover; false covers nothing. */
@@ -136,7 +140,11 @@ export function conversationReplyFill(
         answers.set(conversation, stamp.deliveryId)
       }
     }
-    const covered = new Set(rows.map((row) => row.conversation.externalId))
+    // Covered is keyed by its account beside the conversation: two accounts may follow the same
+    // external conversation, and only the turn's own account's rows cover its answer.
+    const covered = new Set(
+      rows.map((row) => JSON.stringify([row.account, row.conversation.externalId]))
+    )
     // A row a continuation claimed is that continuation's turn's to fill; one a cut still owes is
     // its continuation's or its close's.
     const claimedHere = (row: JournalConnectorReplyRow) =>
@@ -150,7 +158,7 @@ export function conversationReplyFill(
         ? await pause?.(turn, own)
         : false
     if (paused) {
-      return withPaused(covered, true)
+      return withPaused(covered, true, paused.resumesAt)
     }
     if (await retry?.hold(turn, own)) {
       return withPaused(covered, false)
@@ -216,5 +224,9 @@ export function conversationReplyFill(
 }
 
 const coveredNone = (): FilledConversations => Object.assign(new Set<string>(), { paused: false })
-const withPaused = (covered: ReadonlySet<string>, paused: boolean): FilledConversations =>
-  Object.assign(new Set(covered), { paused })
+const withPaused = (
+  covered: ReadonlySet<string>,
+  paused: boolean,
+  resumesAt?: number
+): FilledConversations =>
+  Object.assign(new Set(covered), { paused, ...(resumesAt !== undefined ? { resumesAt } : {}) })

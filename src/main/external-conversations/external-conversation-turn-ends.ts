@@ -138,6 +138,10 @@ async function endRepliedTurnState(
     return 'not-covered'
   }
   if (!turn.turnItemId) {
+    // Recovery owes what the outbox saved, but this end still owes its leave line and its
+    // workers' check: settle them instead of leaking them.
+    await end.workersChecked()
+    end.leave.settle()
     return 'unsafe'
   }
   const failure = turnFailure(end, turn)
@@ -168,13 +172,23 @@ async function endRepliedTurnState(
   // rows were already sent and gone or the fill failed (recovery drains what is left): never also as
   // a full end.
   const outboxed =
-    (coveredSet !== false && coveredSet.has(link.externalId)) ||
+    (coveredSet !== false &&
+      turn.stamps.some((stamp) =>
+        coveredSet.has(JSON.stringify([stamp.account, link.externalId]))
+      )) ||
     (answersThroughOutbox(link.source) && stampsName(turn, link))
   if (!end.current()) {
     return 'told'
   }
   if (!outboxed) {
-    return threw ? 'unsafe' : 'not-covered'
+    if (threw) {
+      // The fill threw: recovery drains what is left, while this end still owes its leave line
+      // and its workers' check — settle them instead of leaking them past the early return.
+      await end.workersChecked()
+      end.leave.settle()
+      return 'unsafe'
+    }
+    return 'not-covered'
   }
   await end.workersChecked()
   if (end.current()) {
