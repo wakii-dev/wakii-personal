@@ -94,10 +94,16 @@ export async function sendBotGroupMessage(
     // Reply mode 'mentions' with nobody addressed: the post lands but wakes no one — a system
     // chip in the room tells the owner why nothing answered, instead of a silent stall.
     if (turns.length === 0 && group.replyMode.kind === 'mentions') {
-      postSystem(
-        group.id,
-        '⚠ Tin này không @ ai — room đang ở chế độ chỉ trả lời khi được mention nên không bot nào được wake.'
-      )
+      try {
+        postSystem(
+          group.id,
+          '⚠ Tin này không @ ai — room đang ở chế độ chỉ trả lời khi được mention nên không bot nào được wake.'
+        )
+      } catch (error) {
+        // Best-effort room chip: an environment without the team-chat DB (tests, older builds)
+        // keeps the send working — only the chip in the mirrored room is missing.
+        console.warn('[bot-groups] could not post the no-mention room chip', error)
+      }
     }
     const remote = remoteAsksFor(
       group,

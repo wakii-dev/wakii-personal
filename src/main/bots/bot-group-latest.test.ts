@@ -1,3 +1,6 @@
+// First import: the no-mention room chip (mentions mode) writes team-chat.db, so the temp
+// test home must exist before any module in the chain opens the real one.
+import '../team-chat/team-chat-worker-test-env'
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
 import { agentJournalSubmissionKey } from '../../shared/agent-session/journal/agent-session-journal-item-key'
