@@ -46,6 +46,8 @@ export const CheckParams = lazyZodSchema(() =>
       compatibilityQuestionAck: OptionalString,
       compatibilityCliCommand: z.enum(['orca', 'orca-ide', 'orca-dev']).optional(),
       run: OptionalString,
+      /** The room to read mail for (item 7): main-side filter, no client-side sifting. */
+      room: OptionalString,
       wait: OptionalBoolean,
       timeoutMs: OptionalFiniteNumber
     })
@@ -82,7 +84,9 @@ export const InboxParams = lazyZodSchema(() =>
     // Filter inbox by handle to agree with check --all.
     terminal: OptionalString,
     // Only this Run's mail; a paired Orca's inbox is always narrowed to its Run.
-    run: OptionalString
+    run: OptionalString,
+    // The room to read mail for (item 7): main-side filter.
+    room: OptionalString
   })
 )
 

@@ -35,7 +35,8 @@ export const ORCHESTRATION_MESSAGE_METHODS = [
             resolveOrchestrationParty(params.terminal, db).address,
             params.limit,
             undefined,
-            params.run
+            params.run,
+            params.room
           )
         : db.getInbox(params.limit, params.run)
       return {

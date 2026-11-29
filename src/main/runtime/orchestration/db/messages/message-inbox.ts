@@ -51,21 +51,23 @@ export function getUnreadMessages(
   this: OrchestrationDb,
   toHandle: string,
   types?: MessageType[],
-  options?: { excludeRunOwnedDirect?: boolean }
+  options?: { excludeRunOwnedDirect?: boolean; room?: string }
 ): MessageRow[] {
   const typeSql = types?.length ? ` AND type IN (${types.map(() => '?').join(',')})` : ''
   const runOwnedSql = options?.excludeRunOwnedDirect
     ? ` AND NOT ${runOwnsDirectMessageSql('messages')}`
     : ''
+  // Room filter main-side (item 7): NULL-room legacy rows stay visible to every room.
+  const roomSql = options?.room ? ' AND (room IS NULL OR room = ?)' : ''
   return exposeMessageListTimestamps(
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: SELECT * over messages returns the row shape its schema and MessageRow define, like every row cast in db/.
     this.db
       .prepare(
         `SELECT * FROM messages
-         WHERE to_handle = ? AND read = 0 AND delivery_contract = 'current_delivery'${typeSql}${runOwnedSql}
+         WHERE to_handle = ? AND read = 0 AND delivery_contract = 'current_delivery'${typeSql}${runOwnedSql}${roomSql}
          ORDER BY sequence`
       )
-      .all(toHandle, ...(types ?? [])) as MessageRow[]
+      .all(toHandle, ...(types ?? []), ...(options?.room ? [options.room] : [])) as MessageRow[]
   )
 }
 
@@ -242,18 +244,28 @@ export function getAllMessagesForHandle(
   toHandle: string,
   limit = 100,
   types?: MessageType[],
-  runId?: string
+  runId?: string,
+  room?: string
 ): MessageRow[] {
   const typed = types && types.length > 0
   const typeFilter = typed ? `AND type IN (${types.map(() => '?').join(',')})` : ''
+  // Room filter main-side (item 7): NULL-room legacy rows stay visible to every room.
+  const roomFilter = room ? 'AND (room IS NULL OR room = ?)' : ''
   return exposeMessageListTimestamps(
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: SELECT * over messages returns the row shape its schema and MessageRow define, like every row cast in db/.
     this.db
       .prepare(
-        `SELECT * FROM messages WHERE to_handle = ? AND (? IS NULL OR run_id = ?) ${typeFilter}
+        `SELECT * FROM messages WHERE to_handle = ? AND (? IS NULL OR run_id = ?) ${typeFilter} ${roomFilter}
          ORDER BY sequence DESC LIMIT ?`
       )
-      .all(toHandle, runId ?? null, runId ?? null, ...(typed ? types : []), limit) as MessageRow[]
+      .all(
+        toHandle,
+        runId ?? null,
+        runId ?? null,
+        ...(typed ? types : []),
+        ...(room ? [room] : []),
+        limit
+      ) as MessageRow[]
   )
 }
 

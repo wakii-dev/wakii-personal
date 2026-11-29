@@ -41,8 +41,11 @@ export async function checkDirectMailbox(args: {
     }
     const messages = (
       showAll
-        ? db.getAllMessagesForHandle(handle, undefined, typeFilter, args.runId)
-        : db.getUnreadMessages(handle, typeFilter, { excludeRunOwnedDirect: true })
+        ? db.getAllMessagesForHandle(handle, undefined, typeFilter, args.runId, args.params.room)
+        : db.getUnreadMessages(handle, typeFilter, {
+            excludeRunOwnedDirect: true,
+            room: args.params.room
+          })
     ).filter((message) => args.runId === undefined || message.run_id === args.runId)
     if (
       consumeUnread &&
