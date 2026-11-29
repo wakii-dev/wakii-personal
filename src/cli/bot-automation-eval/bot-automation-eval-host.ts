@@ -112,6 +112,7 @@ export type EvalHostState = {
   /** The owner's `gh` (signed in unless `signedOut`), and whether `orca linear` has no login or key. */
   github?: EvalGithub
   linearSignedOut?: true
+  jiraSignedOut?: true
   /** A recurring look; suggestions use the real look-around state transitions. */
   lookAround?: BotLookState
 }
