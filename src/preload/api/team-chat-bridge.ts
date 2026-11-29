@@ -13,6 +13,8 @@ export const teamChatApi = {
   listRoomsByGroup: (args) => ipcRenderer.invoke('teamChat:listRoomsByGroup', args),
   getRoomStatus: (args) => ipcRenderer.invoke('teamChat:getRoomStatus', args),
   getWorkerProfile: (args) => ipcRenderer.invoke('teamChat:getWorkerProfile', args),
+  // Item 6 — room live snapshot (ghế + vấn đề + events) cho strip đầu room.
+  getRoomLive: (args) => ipcRenderer.invoke('teamChat:getRoomLive', args),
   pageReq: (args) => ipcRenderer.invoke('teamChat:pageReq', args),
   getPageRes: (args) => ipcRenderer.invoke('teamChat:getPageRes', args),
   searchReq: (args) => ipcRenderer.invoke('teamChat:searchReq', args),

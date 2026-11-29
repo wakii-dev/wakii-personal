@@ -95,7 +95,7 @@ export async function connect(
   if (!user.ok) {
     return user
   }
-  saveGitLabToken(normalized, token)
+  await saveGitLabToken(normalized, token)
   const accounts = loadAccounts().filter((account) => account.baseUrl !== normalized)
   saveAccounts([...accounts, user.user])
   return { ok: true, account: user.user }

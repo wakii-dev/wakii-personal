@@ -174,12 +174,15 @@ export const BotGroupMessageSchema = z.object({
   ]),
   text: z.string(),
   images: z.array(BotGroupMessageImageSchema).optional(),
-  /** The dispatch lifecycle stage this system line marks, for the room timeline. */
+  /** The dispatch lifecycle stage this system line marks, for the room timeline. A `ticket` line
+   *  mirrors the team-chat ticket's timeline; a `cron` line mirrors its autonomy cron's alert. */
   lifecycle: z
     .object({
       operationId: z.string(),
-      stage: z.enum(['started', 'settled']),
-      outcome: z.enum(['ok', 'failed', 'interrupted']).optional()
+      stage: z.enum(['started', 'settled', 'ticket', 'cron']),
+      outcome: z.enum(['ok', 'failed', 'interrupted']).optional(),
+      ticket: z.string().min(1).optional(),
+      actor: z.string().min(1).optional()
     })
     .optional()
     .catch(undefined),
