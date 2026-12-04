@@ -50,7 +50,8 @@ export function useBotItemsClosedPages(
       const items: BotItem[] = []
       let cursor = read.nextClosedCursor ?? null
       for (let page = 0; page < depth && cursor; page++) {
-        const next = await readMoreClosedItems({ hostId, id }, cursor, chats)
+        // Fork port: the union shim returns the refreshed read or null when the host is gone.
+        const next = (await readMoreClosedItems({ hostId, id }, cursor, chats)) ?? read
         items.push(...next.items)
         cursor = next.nextClosedCursor ?? null
       }

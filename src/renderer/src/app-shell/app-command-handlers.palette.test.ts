@@ -10,6 +10,7 @@ function minimalShortcutState(overrides: Partial<AppShortcutState> = {}): AppSho
   return {
     activeView: 'terminal',
     activeWorktreeId: null,
+    floatingWorkspaceShortcutsActive: true,
     actions: {
       toggleSidebar: store.toggleSidebar,
       toggleRightSidebar: store.toggleRightSidebar,
