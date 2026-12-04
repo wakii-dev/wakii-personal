@@ -84,6 +84,11 @@ export function readMoreBotItems(bot: BotRef): Promise<BotItemsRead | null> {
   return itemsRead.requestMore(bot)
 }
 
+// Fork union: fork's closed-pages pager continues the same host read (cursor is host-side state).
+export function readMoreClosedItems(bot: BotRef, _cursor: string | null, _chats: readonly string[] | null): Promise<BotItemsRead | null> {
+  return itemsRead.requestMore(bot)
+}
+
 export function useBotItems(
   bot: Bot | null,
   kinds?: readonly BotChangeKind[],

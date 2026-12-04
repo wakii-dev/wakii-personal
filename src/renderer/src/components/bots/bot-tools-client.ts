@@ -261,3 +261,9 @@ export function resetBotToolSignInsForTest(): void {
   resetBotToolSignInState()
   resetBotToolHostName()
 }
+
+// Fork union: app-url step reads tool names as a set (fork's apps feature).
+export async function readBotToolNames(bot: BotRef): Promise<ReadonlySet<string>> {
+  const tools = await callBotRpc<BotTools>(bot, 'bots.tools.list', { botId: bot.id })
+  return new Set('own' in tools ? tools.own.map((tool) => tool.name) : [])
+}
