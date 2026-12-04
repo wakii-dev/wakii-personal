@@ -15,9 +15,11 @@ const initialPendingIssueCommandSplitByTabId =
 export function setLegacySetupScriptLaunchMode(
   mode: 'split-vertical' | 'split-horizontal' | 'new-tab' | null
 ): void {
-  useAppStore.setState((state) => ({
-    settings: { ...(state.settings ?? getDefaultSettings('')), setupScriptLaunchMode: mode }
-  }))
+  useAppStore.setState((state) => {
+    const settings = { ...(state.settings ?? getDefaultSettings('')), setupScriptLaunchMode: mode }
+    // null clears the legacy stamp: cast through Partial — the live settings type omits null.
+    return { settings } as Partial<typeof state> & typeof state
+  })
 }
 
 /** Restores the module-level store slices these activation suites mutate. */

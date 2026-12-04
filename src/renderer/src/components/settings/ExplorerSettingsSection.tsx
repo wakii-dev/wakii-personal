@@ -1,6 +1,6 @@
 import type React from 'react'
-import type { GlobalSettings } from '../../../../shared/global-settings-types'
-import { SettingsSubsectionHeader, SettingsSwitchRow } from './SettingsFormControls'
+import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
+import { SettingsSubsectionHeader, SettingsSwitchRow } from './form-controls/SettingsFormControls'
 import { translate } from '@/i18n/i18n'
 
 type ExplorerSettingsSectionProps = {

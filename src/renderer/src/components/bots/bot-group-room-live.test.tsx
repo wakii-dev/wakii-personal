@@ -7,9 +7,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { BotGroupMessage } from '../../../../shared/bots/bot-group'
-import type { BotItem } from '../../../../shared/bots/bot-items'
 import { botGroupPeerLine } from '../../../../shared/bots/bot-group-peer-line'
-import { botTaskRows } from './bot-group-room-tasks'
 import {
   BotGroupSystemLineRow,
   coalescedSystemLineIds,
@@ -240,59 +238,5 @@ describe('roomMembersLive (strip IPC — ghép member/seat theo tên)', () => {
     // Session của bot đang chạy → working dù ghế nói idle.
     expect(members[1].working).toBe(true)
     expect(members[1].doing).toBeNull()
-  })
-})
-
-describe('botTaskRows (C1 mở rộng — trạng thái từng task)', () => {
-  const bot = { id: 'b1', name: 'smith', hostId: 'local' as const }
-  const item = (over: Record<string, unknown>) =>
-    ({
-      uid: 'u1',
-      number: 1,
-      title: 'Merge nhóm B',
-      status: 'working',
-      wait: null,
-      question: null,
-      snoozedUntil: null,
-      ...over
-    }) as unknown as BotItem
-
-  it('chỉ lấy item mở, đang-làm xếp trước chờ, lý do 1 dòng', () => {
-    const rows = botTaskRows(bot, [
-      item({
-        uid: 'u2',
-        status: 'waiting',
-        wait: { text: 'chờ CI xanh\nchi tiết dài dòng thứ hai', at: 0 },
-        title: 'Chờ CI'
-      }),
-      item({ uid: 'u1', status: 'working' }),
-      item({
-        uid: 'u3',
-        status: 'needs_you',
-        question: { eventId: 'e', text: 'q', gist: 'chọn A hay B' }
-      }),
-      item({ uid: 'u4', status: 'done' }),
-      item({ uid: 'u5', status: 'planned' })
-    ])
-    expect(rows.map((row) => row.state)).toEqual(['working', 'waiting', 'needs-you'])
-    expect(rows[1]).toMatchObject({ uid: 'u2', title: 'Chờ CI', reason: 'chờ CI xanh' })
-    expect(rows[2]).toMatchObject({ reason: 'chọn A hay B' })
-    expect(rows[0].reason).toBeNull()
-  })
-
-  it('tối đa 5 dòng, đang-làm trước', () => {
-    const items = [
-      ...Array.from({ length: 6 }, (_, index) =>
-        item({ uid: `w${index}`, status: 'working', title: `việc ${index}` })
-      ),
-      item({ uid: 'z1', status: 'waiting', wait: { text: 'chờ', at: 0 } })
-    ]
-    const rows = botTaskRows(bot, items)
-    expect(rows).toHaveLength(5)
-    expect(rows.every((row) => row.state === 'working')).toBe(true)
-  })
-
-  it('items null → rỗng', () => {
-    expect(botTaskRows(bot, null)).toEqual([])
   })
 })

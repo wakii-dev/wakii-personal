@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { createRef } from 'react'
-import { useFileExplorerHandlers } from './useFileExplorerHandlers'
+import { useFileExplorerHandlers } from './file-explorer/mutations/useFileExplorerHandlers'
 import { DIR_TOGGLE_DOUBLE_CLICK_MS } from './file-explorer-dir-toggle-timing'
 import type { TreeNode } from './file-explorer-types'
 

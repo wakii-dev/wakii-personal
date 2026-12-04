@@ -105,6 +105,11 @@ export type GlobalSettings = GlobalSettingsBase &
     terminalInlineImages: boolean
     /** Drag&drop image files onto the terminal: show a paste-preview prompt before writing. */
     terminalDroppedImagesPreview?: boolean
+    /** Item 6 explorer parity (sf-2): reveal active file on open; merge single-child dir chains. */
+    explorerAutoReveal?: boolean
+    explorerCompactFolders?: boolean
+    /** Item 6 sf-2: how a dispatched setup script opens in the worktree terminal. */
+    setupScriptLaunchMode?: 'split-vertical' | 'split-horizontal' | 'new-tab' | null
     terminalCursorStyle: 'bar' | 'block' | 'underline'
     /** One-shot migration guard for moving inherited cursor defaults to block. */
     terminalCursorStyleDefaultedToBlock?: boolean

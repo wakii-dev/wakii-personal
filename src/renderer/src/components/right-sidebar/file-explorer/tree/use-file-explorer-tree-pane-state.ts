@@ -124,6 +124,7 @@ export function useFileExplorerTreePaneState({
     runtimeEnvironmentIdOrLocalUnlessTwin(s, activeWorktreeId)
   )
   const toggleDir = useAppStore((s) => s.toggleDir)
+  const toggleCompactDir = useAppStore((s) => s.toggleCompactDir)
   const openFile = useAppStore((s) => s.openFile)
   const makePreviewFilePermanent = useAppStore((s) => s.makePreviewFilePermanent)
   const entries = useAppStore((s) =>
@@ -266,6 +267,7 @@ export function useFileExplorerTreePaneState({
     openFile,
     makePreviewFilePermanent,
     toggleDir,
+    toggleCompactDir,
     loadDir,
     statPath,
     markPathAsDirectory,
