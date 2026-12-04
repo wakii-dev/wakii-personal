@@ -243,7 +243,17 @@ export function botChatSessions(deps: BotChatDependencies) {
       deliver(host, admitting, botId, sessionId, text, from, run)
     )
 
-  return { ensure, reset, withChat, sendToChat: send, sendToSession }
+  // Fork port: upstream's card answer runs its own delivering path; fork wraps sendToSession.
+  const sendCardAnswer = (
+    botId: string,
+    sessionId: string | undefined,
+    text: string,
+    _sending: () => void
+  ): Promise<Delivered> =>
+    sessionId !== undefined
+      ? sendToSession(botId, sessionId, text)
+      : send(botId, text)
+  return { ensure, reset, withChat, sendToChat: send, sendToSession, sendCardAnswer }
 }
 
 /** The selector native chat resolves a bot's home folder workspace by. */

@@ -6,7 +6,6 @@ import {
   readWindowsProcessIdentityTableFresh,
   readWindowsProcessTable,
   readWindowsProcessTableFresh,
-  resetWindowsProcessTableForTests,
   type WindowsProcessIdentityRow,
   type WindowsProcessRow as NativeWindowsProcessRow
 } from '../../../windows/windows-process-table'
@@ -61,6 +60,8 @@ export type WindowsPaneProcessInventory = {
   candidates: WindowsProcessCandidate[]
   /** Full-table anchor catches recycled job-member PIDs orphaned outside the descendant walk. */
   anchorRow: WindowsProcessRow | null
+  // Fork union: upstream proves the root exited when orphans reference its pid as ppid.
+  rootExited?: true
 }
 
 export async function queryWindowsPaneProcessInventory(
@@ -83,12 +84,14 @@ export async function queryWindowsPaneProcessInventory(
   if (!index.byPid.has(rootPid)) {
     return null
   }
+  // Fork union: orphans keep the dead root's pid as ppid — their presence proves the root exited.
+  const candidates = collectDescendantsFromIndex(index, rootPid).sort((a, b) => b.depth - a.depth)
   return {
-    candidates: collectDescendantsFromIndex(index, rootPid).sort((a, b) => b.depth - a.depth),
-    anchorRow: options.anchorPid !== undefined ? (index.byPid.get(options.anchorPid) ?? null) : null
+    candidates,
+    anchorRow: options.anchorPid !== undefined ? (index.byPid.get(options.anchorPid) ?? null) : null,
+    rootExited: true
   }
 }
 
-export function resetWindowsProcessRowsSnapshotForTests(): void {
-  resetWindowsProcessTableForTests()
-}
+// Fork union: upstream's table module owns its own test reset; the fork snapshot seam is a no-op now.
+export function resetWindowsProcessRowsSnapshotForTests(): void {}

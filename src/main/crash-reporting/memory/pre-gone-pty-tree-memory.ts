@@ -66,8 +66,6 @@ const admission: {
 }
 
 let episode: PressureEpisode | null = null
-// Fork union: a sweep was running (fork's admission guard; the reset clears it).
-let inFlight = false
 let generation = 0
 let activeSweep: Promise<PtyTreeMemorySample | null> | null = null
 
@@ -321,7 +319,6 @@ export function resetPreGonePtyTreeMemoryForTest(): void {
   admission.refilledAtMs = null
   admission.lastAttemptAtMs = null
   admission.consecutiveFailures = 0
-  inFlight = false
   // Invalidate pending sweeps so they cannot repopulate a reset sample.
   generation += 1
 }

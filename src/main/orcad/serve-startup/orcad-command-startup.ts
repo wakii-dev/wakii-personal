@@ -45,7 +45,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
   const handle = await startup
   // Stop requests must name the runtime/instance established by startup.
   installOrcadStopRequestListeners(
-    (managedStop) =>
+    (managedStop) => {
       requestShutdown(
         'stop request',
         undefined,
@@ -57,7 +57,8 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
               deadlineMs: ORCAD_MANAGED_STOP_PREPARE_DEADLINE_MS
             }
           : undefined
-      ),
+      )
+    },
     {
       installRoot: resolveOrcadInstallRoot(),
       managedStop: handle.managedStop

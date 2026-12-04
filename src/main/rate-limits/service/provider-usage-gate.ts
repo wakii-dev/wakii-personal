@@ -175,6 +175,7 @@ export class ProviderUsageGate {
     return {
       claude: this.signal('claude'),
       codex: this.signal('codex'),
+      gemini: this.signal('gemini'),
       'opencode-go': this.signal('opencode-go'),
       minimax: this.signal('minimax'),
       grok: this.signal('grok'),

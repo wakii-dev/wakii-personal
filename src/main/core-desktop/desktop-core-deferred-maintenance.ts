@@ -46,7 +46,7 @@ export function registerDeferredDesktopCoreServices(
       starNag.start()
       return starNag
     }))
-  registerLazyIpcHandleGroup(STAR_NAG_IPC_CHANNELS, async (ipc) => {
+  registerLazyIpcHandleGroup(STAR_NAG_IPC_CHANNELS, async (_ipc) => {
     const starNag = await ensureStarNag()
     starNag.registerIpcHandlers()
   })

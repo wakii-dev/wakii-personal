@@ -326,3 +326,7 @@ export function retireObsoleteWorktreeCatalogs(): void {
     }
   }
 }
+
+// Fork union: test seam — the module holds no resettable state upstream; kept as a no-op so
+// upstream-side suites importing the reset keep their setup calls.
+export function _resetWorktreeCatalogOwnerForTests(): void {}

@@ -50,7 +50,9 @@ export const SendParams = z
     // Supplied but empty is refused, never read as a local send.
     onClient: z.string().trim().min(1, 'Missing --on-client computer').optional(),
     waitForLifecycleSettlement: OptionalBoolean,
-    devMode: OptionalBoolean
+    devMode: OptionalBoolean,
+    /** Fork union: federated send may carry --interrupt; legacy homes refuse it loudly. */
+    interrupt: OptionalBoolean
   })
   .superRefine((params, ctx) => {
     if (!isDispatchMutationMessageType(params.type) || !params.to || !isGroupAddress(params.to)) {

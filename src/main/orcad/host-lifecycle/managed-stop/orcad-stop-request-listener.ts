@@ -79,7 +79,8 @@ function listenForRequest<T>(
 }
 
 export function installOrcadStopRequestListeners(
-  onRequest: () => void,
+  // Fork union: upstream passes the incoming managed-stop request through to the callback.
+  onRequest: (managedStop?: OrcadManagedStopRequest) => void,
   options: {
     installRoot: string
     managedStop?: OrcadManagedStopContext

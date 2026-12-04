@@ -345,3 +345,4 @@ export function settleRemoteAttemptHere(
     }
   })
 }
+export { getRemotePlacement } from './remote-placement-hold'

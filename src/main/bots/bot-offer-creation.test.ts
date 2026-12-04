@@ -11,7 +11,7 @@ function offerHost() {
     getBots: () => [...saved.values()],
     saveBot: (bot: Bot) => void saved.set(bot.id, bot),
     removeBot: (bot: { id: string }) => Boolean(saved.delete(bot.id)),
-    getBotOfferRow: () => null,
+    getBotOfferRow: () => undefined,
     saveBotOfferRow: () => {},
     saveBotOfferDraft: () => {},
     flushPendingOrThrowAsync: async () => {},

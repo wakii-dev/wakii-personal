@@ -28,6 +28,6 @@ export function deleteAutomation(
   )
   operations.recordAutomationRunsMutation?.(operations.state.automationRuns)
   // Removing definitions and unfinished runs releases their workspace claims (#17775).
-  invalidateLocalWorktreeMetadataPruneInputs()
+  invalidateLocalWorktreeMetadataPruneInputs('automation-deleted')
   operations.flush()
 }

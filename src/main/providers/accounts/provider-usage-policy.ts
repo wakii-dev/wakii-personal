@@ -65,6 +65,9 @@ export function resolveProviderUsagePolicy(
     case 'minimax':
     case 'deepseek':
       return usageSurfaceShown ? 'enabled' : 'disabled'
+    // Fork union: gemini's usage rides the same visibility gate as the pair above.
+    case 'gemini':
+      return usageSurfaceShown ? 'enabled' : 'disabled'
     case 'zcode':
       if (isTuiAgentEnabled('zcode', disabled)) {
         return 'enabled'

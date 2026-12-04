@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Bot } from '../../shared/bot-types'
-import type { Delivery } from './external-conversations/external-conversation-types'
+import type { Delivery } from '../external-conversations/external-conversation-types'
 import { makeTestBot } from './bot.test-fixture'
 import { LOOK_AROUND_DEFAULTS } from '../../shared/bots/bot-look-around'
 import { BotLookAroundStore } from './bot-look-around-store'

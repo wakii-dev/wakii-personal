@@ -316,7 +316,18 @@ export function runtimeBotRunResults(runtime: OrcaRuntimeService): BotRunResults
           replyInThread: (conversation, replyId, text, turnFor) =>
             runtime
               .getConnectorCloud()
-              ?.reply({ replyId, conversation, turnId: Date.now(), text, turnFor }) ?? null,
+              ?.reply({
+                replyId,
+                // Fork port: fork's ConversationKey spans jira too; the cloud reply surface
+                // (upstream) takes the core sources the delivery schema validates.
+                conversation: conversation as Extract<
+                  typeof conversation,
+                  { source: 'discord' | 'github' | 'linear' | 'slack' }
+                >,
+                turnId: Date.now(),
+                text,
+                turnFor
+              }) ?? null,
           // The host delivers the run's own result: no request to verify.
           turnForOf: (sessionId) => botTurnFor(runtime, sessionId, 'host'),
           ...runtimeBotOwnerNotice(runtime)

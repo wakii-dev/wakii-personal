@@ -229,7 +229,12 @@ export async function registerCoreHandlers(
     registerFilesystemHandlers(store, commitMessageAgentEnv)
     registerFilesystemWatcherHandlers()
     registerRuntimeHandlers(runtime)
-    const hostsReady = registerRuntimeHostHandlers(store, lifecycleOptions.hostInitialization)
+    const hostsReady = registerRuntimeHostHandlers(
+      store,
+      // Fork port: fork's connector account reader is not wired here; null = none.
+      () => null,
+      lifecycleOptions.hostInitialization
+    )
     registerWslMoveWiring(store, runtime)
     registerWslDriveProjectHandlers(store, runtime)
     installProjectRuntimeGitRouter(store)

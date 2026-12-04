@@ -88,6 +88,10 @@ export class StoreRuntimeState {
   firstPendingSaveAt: number | null = null
   /** Null requests complete-document fallback. */
   dirtyProfileStateDomains: Set<string> | null = new Set()
+  // Fork union: runs recorded before their automation row lands (fork's automation-persistence).
+  pendingAutomationRunsAfter: readonly import('../../../shared/automations/history/automation-run').AutomationRun[] | null = null
+  // Fork union: editor views kept in memory across partition applies (fork's layout editor views).
+  layoutEditorViews = new Map<ExecutionHostId, import('./workspace-sessions/layout-editor-views').PartitionEditorViews>()
   readonly automationRunsChanges = new AutomationRunsChangeTracker()
   githubCacheDirty = false
   githubCachePersistedAt = Date.now()

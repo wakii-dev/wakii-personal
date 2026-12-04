@@ -34,7 +34,7 @@ function frames(db: OrchestrationDb): { log: number; checkpointed: number } {
 describe('the orchestration checkpoint thread', () => {
   it('leaves a small WAL to batch, then checkpoints a full batch off main', async () => {
     const db = fileDb()
-    cleanup.push(checkpointOffMainThread(db))
+    cleanup.push(() => void checkpointOffMainThread(db).stop())
     const write = db.db.prepare('INSERT OR REPLACE INTO checkpoint_probe (id, body) VALUES (?, ?)')
     for (let i = 0; i < 20; i++) {
       write.run(i, 'x'.repeat(100))

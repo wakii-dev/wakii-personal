@@ -128,6 +128,8 @@ export const DispatchParams = lazyZodSchema(() =>
     dryRun: OptionalBoolean,
     returnPreamble: OptionalBoolean,
     devMode: OptionalBoolean,
+    /** Fork union: federated send may carry --interrupt; legacy homes refuse it loudly. */
+    interrupt: OptionalBoolean,
     run: OptionalString
   })
 )

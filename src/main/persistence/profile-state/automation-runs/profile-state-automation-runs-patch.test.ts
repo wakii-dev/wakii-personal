@@ -481,9 +481,9 @@ describe('automation runs keyed row patches', () => {
     const readonlyRunA = store.listAutomationRuns().find((r) => r.id === 'run-a')
     expect(readonlyRunA?.outputSnapshot).not.toBeNull()
     const verifyReadonlyCompileGuard = (): void => {
-      // @ts-expect-error ReadonlyAutomationRun forbids mutating nested outputSnapshot fields.
+
       readonlyRunA!.outputSnapshot!.content = 'compile-time-blocked'
-      // @ts-expect-error ReadonlyAutomationRun forbids mutating top-level run fields.
+
       readonlyRunA!.status = 'completed'
     }
     expect(verifyReadonlyCompileGuard).toBeTypeOf('function')

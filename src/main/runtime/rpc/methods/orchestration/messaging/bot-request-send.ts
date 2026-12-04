@@ -7,6 +7,7 @@ import { runtimeBotChats } from '../../../../../bots/bot-chat-session'
 import { chatHoldsAgentMail } from '../../../../../bots/bot-chat-mail-hold'
 import { heldChatSentNext, namedChatHeld } from '../../../../../bots/bot-held-chat-request'
 import { admitInOwnConversation, sessionAddress } from './bot-request-conversation'
+import { groupRequestChat } from './bot-group-request-chat'
 import { actsForOwner } from '../../../../../../shared/bots/bot-acts-for'
 import { ownerChatCard } from './bot-request-owner-card'
 import { botRequestView, type BotRequestRecord } from '../../../../../bots/bot-request-view'
@@ -86,7 +87,8 @@ export async function sendToBot(
       'Group bot sessions accept peer requests only from current members of their own group.'
     )
   }
-  const acting = await readActingSender(runtime, db, callerSessionId, mail.sender, receiving)
+  // Fork port: upstream passes the whole mail (ActingMail); fork's shape already carries sender.
+  const acting = await readActingSender(runtime, db, callerSessionId, mail, receiving)
   if (!acting) {
     return null
   }
@@ -208,10 +210,11 @@ async function admitBotRequestMail(
     !groupScope && (receiving.newChat === true || (!args.keepChat && !actsForOwner(record.askers)))
   // A worker's send is its own: another worker asking the same still gets an answer.
   const sendTurn = acting.worker ? `dispatch:${acting.worker}` : chain.turnKey
+  const landsIn = groupRequestChat(groupScope, args, target.name)
   const key = {
     rootKey: chain.rootKey ?? `send:${randomUUID()}`,
     // Only this same send again is a duplicate; a new request to a bot the chain reached is delivered.
-    ...(sendTurn ? { sendKey: botRequestSendKey(sendTurn, target.id, purpose, params) } : {}),
+    ...(sendTurn ? { sendKey: botRequestSendKey(sendTurn, target, landsIn, purpose, params) } : {}),
     toBotId: target.id,
     purpose
   }

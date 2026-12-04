@@ -289,6 +289,8 @@ export type BotHostUpdates = BotUpdateParams['updates'] &
   Pick<Bot, 'acceptedOffers' | 'handedPairedWorkspaces' | 'itemsSeen'> & {
     /** Host-only: a wait of this bot's was cancelled. */
     cancelledWait?: BotCancelledWait
+    // Fork union: activity marks the owner set from another device (fork's items-owner methods).
+    itemActivityMarks?: Record<string, import('../bots/bot-item-groups').BotItemActivityMark>
   }
 export type BotDeleteParams = z.infer<typeof BotDelete>
 export { BotAvatarRead, BotAvatarUpload, type BotAvatarUploadParams } from './bot-avatar-params'

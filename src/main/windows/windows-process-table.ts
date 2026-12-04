@@ -1,11 +1,15 @@
 import { readFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
-import { createProcessTableSnapshotReader } from '../../shared/process-observation/tables/process-table-snapshot-reader'
+import type { WindowsJobObjectApi } from './windows-job-object'
+import { installSiblingRequire } from '../../shared/runtime/install-sibling-require'
+import {
+  createProcessTableSnapshotReader,
+  readProcessSnapshot
+} from '../../shared/process-observation/tables/process-snapshot-cache'
 import { ORCAD_WINDOWS_PROCESS_TREE_FILENAME } from '../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import { reportWindowsCommandLineRecoveryHealth } from './windows-command-line-recovery-health'
 import { readWindowsProcessRowsWithCim } from './windows-process-table-cim-scan'
 import { WindowsProcessTableTimeoutError } from './windows-process-table-timeout-error'
-import type { WindowsJobObjectApi } from './windows-job-object'
+import { projectIdentityRows, toIdentityRow } from './windows-process-identity-rows'
 
 /** Shared Windows snapshots: serialized native identity/command-line views, with CIM fallback only when no usable binding exists. Both views request creation times through limited query handles; Memory stays off. See docs/reference/windows-process-enumeration.md. */
 
@@ -47,7 +51,7 @@ type WindowsProcessTreeModule = Partial<WindowsJobObjectApi> & {
   getAllProcesses: (callback: (processes: NativeProcessSnapshot) => void, flags?: number) => void
 }
 
-const requireFromMain = createRequire(__filename)
+const requireFromMain = installSiblingRequire(__filename)
 
 /** `resolve` is optional so a test can inject a bare function for the require alone. */
 type NativeRequire = ((specifier: string) => unknown) & {
@@ -62,15 +66,9 @@ type WindowsProcessTreeAddon = {
   getProcessCreationTime?: (pid: number) => number | undefined
   getProcessList: (callback: (processes: NativeProcessSnapshot) => void, flags: number) => void
   supportedProcessDataFlags?: number
-  /** Job exports of the patched relay addon; absent on the published prebuilt. */
-  createKillOnCloseJob?: () => unknown
-  assignProcessToJob?: (job: unknown, pid: number) => boolean
-  isProcessInJob?: (job: unknown, pid: number) => boolean | null
-  terminateJob?: (job: unknown) => boolean
 }
 
 /** Raw addon flags; Memory stays off. CreationTime in this enum requests it but only supportedProcessDataFlags proves binary support. */
-import { toIdentityRow } from './windows-process-identity-row'
 const PROCESS_DATA_FLAG = { None: 0, Memory: 1, CommandLine: 2, CreationTime: 4 } as const
 
 /** Staged beside the orcad bundle by orcad-windows-process-tree.mjs. */
@@ -111,9 +109,6 @@ function adaptAddon(addon: WindowsProcessTreeAddon): WindowsProcessTreeModule {
     getAllProcesses: (callback, flags) => addon.getProcessList(callback, flags ?? 0)
   }
 }
-
-/** The loaded addon (npm package or relay addon), for its exports beyond the process table. */
-export const windowsProcessTreeAddon = (): Partial<WindowsJobObjectApi> | null => moduleLoader()
 
 /** Load the desktop npm package or staged bare relay addon. Both remain optional across platforms/older deployments; null selects CIM on Windows and remains unavailable elsewhere. */
 function loadWindowsProcessTree(): WindowsProcessTreeModule | null {
@@ -165,14 +160,6 @@ let nativeReaderEpoch = 0
 
 /** Serialize both flag sets: the npm wrapper coalesces overlapping callers and discards later flags; the bare addon has no queue and can crash on overlap. Deadline rejection lets waiters recheck outstanding work instead of stranding them. */
 let nativeReadGate: Promise<unknown> = Promise.resolve()
-
-function resetNativeReaderState(): void {
-  nativeReaderEpoch += 1
-  warnedAboutCimFallback = false
-  unreturnedReads.clear()
-  // Chain rather than replace: existing waiters must not run beside newly queued reads.
-  nativeReadGate = nativeReadGate.then(ignoreSettlement, ignoreSettlement)
-}
 
 /** A flag set and the row shape it can honestly produce. */
 type ProcessRowProjection<Row> = {
@@ -287,41 +274,38 @@ const detailedReader = createProcessTableSnapshotReader<WindowsProcessRow[]>({
   now: () => Date.now()
 })
 
-/** One identity projection per CIM snapshot, so panes polling it share the array and its index. */
-const identityProjections = new WeakMap<readonly WindowsProcessRow[], WindowsProcessIdentityRow[]>()
-
 /** Without a binding, project identity from the shared CIM scan and strip command lines to preserve the row contract. */
-async function readIdentityRows(fresh: boolean): Promise<WindowsProcessIdentityRow[]> {
-  if (moduleLoader() === null) {
-    const rows = await (fresh ? detailedReader.getFreshSnapshot() : detailedReader.getSnapshot())
-    let identity = identityProjections.get(rows)
-    if (!identity) {
-      identity = rows.map(toIdentityRow)
-      identityProjections.set(rows, identity)
-    }
-    return identity
-  }
-  return fresh ? identityReader.getFreshSnapshot() : identityReader.getSnapshot()
+async function readIdentityRows(
+  fresh: boolean,
+  afterMs?: number,
+  signal?: AbortSignal
+): Promise<WindowsProcessIdentityRow[]> {
+  const detailed =
+    moduleLoader() === null
+      ? readProcessSnapshot(detailedReader, fresh, afterMs, signal)
+      : fresh
+        ? null
+        : detailedReader.peekSnapshot()
+  return detailed
+    ? projectIdentityRows(await detailed)
+    : readProcessSnapshot(identityReader, fresh, afterMs, signal)
 }
 
 /** Cached command-line snapshot, refreshed on the shared TTL. */
-export function readWindowsProcessTable(): Promise<WindowsProcessRow[]> {
-  return detailedReader.getSnapshot()
-}
+export const readWindowsProcessTable = detailedReader.getSnapshot
 
 /** Fresh teardown evidence must start after this call; cached rows may predate exit. */
-export function readWindowsProcessTableFresh(): Promise<WindowsProcessRow[]> {
-  return detailedReader.getFreshSnapshot()
-}
+export const readWindowsProcessTableFresh = detailedReader.getFreshSnapshot
 
 /** Cached identity; prefer it when no command line is needed. */
-export function readWindowsProcessIdentityTable(): Promise<WindowsProcessIdentityRow[]> {
-  return readIdentityRows(false)
-}
+export const readWindowsProcessIdentityTable = () => readIdentityRows(false)
 
 /** The identity snapshot, from a scan that starts after this call. */
-export function readWindowsProcessIdentityTableFresh(): Promise<WindowsProcessIdentityRow[]> {
-  return readIdentityRows(true)
+export function readWindowsProcessIdentityTableFresh(
+  afterMs?: number,
+  signal?: AbortSignal
+): Promise<WindowsProcessIdentityRow[]> {
+  return readIdentityRows(true, afterMs, signal)
 }
 
 /** Whether the native table can be read at all on this host. */
@@ -351,41 +335,5 @@ export function readWindowsProcessCreationTime(pid: number): number | null {
   }
 }
 
-function resetSnapshotReaders(): void {
-  identityReader.reset()
-  detailedReader.reset()
-}
-
-/** Inject the native loader: createRequire bypasses vi.mock and non-Windows installs may lack the module. */
-export function __setWindowsProcessTreeLoaderForTests(
-  loader?: () => WindowsProcessTreeModule | null
-): void {
-  moduleLoader = loader ?? loadWindowsProcessTree
-  cachedModule = undefined
-  resetNativeReaderState()
-  resetSnapshotReaders()
-}
-
-/** Inject resolution; attach resolve to exercise staged binary inspection. */
-export function __setWindowsProcessTreeRequireForTests(resolve?: NativeRequire): void {
-  requireNative = resolve ?? requireFromMain
-  moduleLoader = loadWindowsProcessTree
-  cachedModule = undefined
-  resetNativeReaderState()
-  resetSnapshotReaders()
-}
-
-/** Inject CIM to avoid spawning PowerShell in tests. */
-export function __setWindowsProcessTableCimScanForTests(
-  scan?: () => Promise<WindowsProcessRow[]>
-): void {
-  cimScan = scan ?? readWindowsProcessRowsWithCim
-  resetSnapshotReaders()
-}
-
-/** Test-only: drop the shared snapshots so suites cannot serve each other's rows. */
-export function resetWindowsProcessTableForTests(): void {
-  resetSnapshotReaders()
-  cachedModule = undefined
-  resetNativeReaderState()
-}
+/** The loaded addon (npm package or relay addon), for its exports beyond the process table. */
+export const windowsProcessTreeAddon = (): Partial<WindowsJobObjectApi> | null => moduleLoader()

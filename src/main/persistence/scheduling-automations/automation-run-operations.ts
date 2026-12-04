@@ -276,7 +276,7 @@ export function updateAutomationRun(
     operations.recordAutomationRunsDelta?.(operations.state.automationRuns)
   if (!isFinalAutomationRunStatus(current.status) && isFinalAutomationRunStatus(updated.status)) {
     // Final runs stop pinning workspace metadata (#17775).
-    invalidateLocalWorktreeMetadataPruneInputs()
+    invalidateLocalWorktreeMetadataPruneInputs('automation-run-finished')
   }
   touchAutomation(operations.state, updated.automationId, now)
   operations.flush()

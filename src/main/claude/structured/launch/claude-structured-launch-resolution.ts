@@ -71,7 +71,7 @@ export type ClaudeStructuredSdkOptions = Pick<
 > &
   ClaudePermissionOptions & { promptSuggestions?: boolean } & {
     /** Fork addition: the CLI keeps `--mcp-config` in argv instead of an SDK settings file. */
-    mcpServersDelivery?: 'argv' | 'config'
+        mcpServersDelivery?: 'argv' | 'initialize'
   } & Awaited<ReturnType<typeof claudeBotSessionOptions>>
 
 /** Replay acknowledgements require an explicit flag; the SDK supplies the other transport flags. */

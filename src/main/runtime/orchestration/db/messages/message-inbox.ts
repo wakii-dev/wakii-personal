@@ -239,6 +239,8 @@ export type MessageInboxMethods = {
   markAsDelivered: typeof markAsDelivered
   markAsUndelivered: typeof markAsUndelivered
   areUnreadMessages: typeof areUnreadMessages
+  /** Fork union: fork's alias for the unread check. */
+  hasUnreadMessages: typeof areUnreadMessages
   markAsReadAndDelivered: typeof markAsReadAndDelivered
   getInbox: typeof getInbox
   getAllMessagesForHandle: typeof getAllMessagesForHandle
@@ -258,6 +260,7 @@ export function attachMessageInbox(ctor: { prototype: object }): void {
     markAsDelivered,
     markAsUndelivered,
     areUnreadMessages,
+    hasUnreadMessages: areUnreadMessages,
     markAsReadAndDelivered,
     getInbox,
     getAllMessagesForHandle,

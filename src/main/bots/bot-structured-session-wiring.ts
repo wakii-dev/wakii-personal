@@ -58,6 +58,10 @@ export function botStructuredSessionWiring(deps: {
   lookAround: Pick<BotLookAroundStore, 'botOfLook' | 'botOfTidyUp' | 'lookTurnIsQuiet'>
   /** A turn ended: one that worked on another bot's request and left it unanswered tells that bot. */
   requestTurnEnded?: (sessionId: string, turnId: string, ended?: TurnEndedVerdict) => void
+  /** Fork union: upstream's reply notice — the session host wires it; the wiring no-ops it. */
+  turnReplied?: (sessionId: string, turnId: string) => void
+  /** Fork union: upstream's paired-client name read (fork's session host wires it). */
+  clientName?: (installationId: string) => string | null
   /** The bots the host holds when this is installed; none when it has no store yet. */
   botsAtInstall?: readonly Bot[]
   /** What the bot's other chats did lately, as a turn of this chat may hear of it. */
@@ -300,8 +304,8 @@ export function botStructuredSessionWiring(deps: {
         deps.requestTurnEnded?.(sessionId, turnId, ended)
         turnContext.turnEnded?.(sessionId, turnId, readItems, writeNote)
       },
-      // Fork union: upstream's reply notice (no-op without a wiring dep for it).
-      turnReplied: () => {}
+      // Fork union: upstream's reply notice; fork has no extra reply-time work.
+      turnReplied: (sessionId, turnId) => deps.turnReplied?.(sessionId, turnId)
     },
     // A look reads through its allow-list; a tidy-up only replies, its new memory in its reply.
     readOnlySession: (sessionId) =>
