@@ -10,7 +10,7 @@ import type { AgentMessageSource } from '../../shared/agent-session/journal/agen
 import type { Bot, BotAgent } from '../../shared/bot-types'
 import { botOnSetup } from '../../shared/bots/bot-agent-setup'
 import type { StructuredAgentSessionFirstMessage } from '../../shared/agent-session/lifecycle/operations/structured-agent-session-create'
-import type { StructuredAgentSessionCreateOptions } from '../native-chat/agent-session-wire/acquisition/structured-agent-session-create-options'
+import type { InProcessCreateOptions } from '../native-chat/agent-session-wire/acquisition/structured-agent-session-create-options'
 import { agentSessionSendBodyFingerprint } from '../../shared/agent-session/requests/structured-agent-session-send-mutation'
 import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import { nameNewHome, type BotHomeHost } from './bot-home-chat-name'
@@ -64,9 +64,12 @@ export type BotRunFields = {
   automationRun?: AutomationRunMessage
   /** The client message id a retried run reuses, so a retry replaces its first message. */
   messageId?: string
-  /** Images the turn carries in: file paths, or admitted attachments ({path, name, bytes});
-   *  forwarded into the run's body blocks. */
-  images?: readonly (string | { path: string; name: string; bytes: number })[]
+  /** Images the turn carries in: file paths, or admitted attachments ({path, name, bytes};
+   *  upstream callers may carry the bare { path } row). Forwarded into the run's body blocks. */
+  images?: readonly (string | { path: string; name?: string; bytes?: number })[]
+  // Fork union: upstream's run-body hooks (asked before delivery / journal admission).
+  beforeDelivery?: () => boolean
+  admitted?: (send: never) => void
 }
 
 /** A message to a bot's session, as native chat sends it. */
@@ -273,7 +276,7 @@ export async function startBotSession(
     background?: true
     /** Whom the conversation acts for, recorded before it starts; unrecorded, its first message says. */
     actsFor?: BotConversationActsFor
-  } & Pick<StructuredAgentSessionCreateOptions, 'beforeFirstMessage' | 'beforeDelivery'> = {}
+  } & InProcessCreateOptions = {}
 ): Promise<string> {
   const sessionId = input.sessionId ?? randomUUID()
   if (input.actsFor) {

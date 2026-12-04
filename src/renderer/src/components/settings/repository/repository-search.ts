@@ -232,7 +232,7 @@ export function getRepositorySearchParts(
     sidebarVisibility,
     removeProject,
     sourceControlAi: isFolder ? undefined : getRepositoryGitAuthorSearchEntries(repo, t),
-    mcp: isFolder ? undefined : getRepositoryMcpConfigSearchEntries(repo, t),
+    mcp: getRepositoryMcpConfigSearchEntries(repo, t),
     hooks: getRepositoryGitHooksSearchEntries(repo, t)
   }
 }

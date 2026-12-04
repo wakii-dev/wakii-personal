@@ -205,7 +205,7 @@ export function botStructuredSessionWiring(deps: {
         await deps.scrubToolSecrets?.(bot)
       }
     },
-    resolveSessionToolServers: async (record, launchDirectory) => {
+    resolveSessionToolServers: async (record, launchDirectory, _relays, _spawnToken) => {
       const { tools, launched } = await botSessionToolServers(bots(), record, launchDirectory)
       if (launched) {
         launchedTools.set(record.sessionId, launched)
@@ -299,7 +299,9 @@ export function botStructuredSessionWiring(deps: {
         deps.work.turnEnded(sessionId)
         deps.requestTurnEnded?.(sessionId, turnId, ended)
         turnContext.turnEnded?.(sessionId, turnId, readItems, writeNote)
-      }
+      },
+      // Fork union: upstream's reply notice (no-op without a wiring dep for it).
+      turnReplied: () => {}
     },
     // A look reads through its allow-list; a tidy-up only replies, its new memory in its reply.
     readOnlySession: (sessionId) =>

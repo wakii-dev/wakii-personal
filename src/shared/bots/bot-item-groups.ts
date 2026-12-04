@@ -1,3 +1,4 @@
+import { shownRowCount } from '../list-overflow'
 // How a bot's Items tab groups its items: Needs you, In progress, Planned, Snoozed, Stale and Closed. Rows
 // changed since the owner last opened the tab come first, then the latest change; Snoozed, soonest back first.
 import type { BotItemsStale } from '../bot-types'
@@ -230,12 +231,18 @@ export function botItemsNeedingOwner(
  *  the bot list carries so a phone shows it before reading any items; and when the count next changes,
  *  as a counted item goes stale or a snoozed one comes back (`staleInMs`, named for the first). */
 export function botItemsNeedingOwnerByBot(
-  rows: readonly { botId: string; lastActivityAt: number; snoozedUntil: number | null }[],
+  rows: readonly {
+    botId: string
+    lastActivityAt: number
+    snoozedUntil: number | null
+    othersLastEventId?: number
+  }[],
   bots: readonly { id: string; itemsStale?: BotItemsStale }[],
   now: number
-): { counts: Record<string, number>; staleInMs?: number } {
+): { counts: Record<string, number>; othersLast: Record<string, number>; staleInMs?: number } {
   const staleDays = new Map(bots.map((bot) => [bot.id, botItemStaleDays(bot.itemsStale)]))
   const counts: Record<string, number> = {}
+  const othersLast: Record<string, number> = {}
   let staleInMs: number | undefined
   const next = (left: number) => {
     staleInMs = Math.min(staleInMs ?? left, left)
@@ -250,12 +257,13 @@ export function botItemsNeedingOwnerByBot(
       next((row.snoozedUntil ?? now) - now)
     } else if (!isBotItemStale(item, days, now)) {
       counts[row.botId] = (counts[row.botId] ?? 0) + 1
+      othersLast[row.botId] = Math.max(othersLast[row.botId] ?? 0, row.othersLastEventId ?? 0)
       if (days !== null) {
         next(botItemNeedsYouStaleAt(botItemActivityAt(item, now), days) - now)
       }
     }
   }
-  return { counts, ...(staleInMs !== undefined ? { staleInMs } : {}) }
+  return { counts, othersLast, ...(staleInMs !== undefined ? { staleInMs } : {}) }
 }
 
 export type BotItemChatChoice = {
@@ -304,4 +312,29 @@ export function botItemChats(
   return [...chats.values()].sort(
     (a, b) => Number(b.kind === 'home') - Number(a.kind === 'home') || b.count - a.count
   )
+}
+
+// Fork union: fork's chat filter surface (used by renderer items UI).
+
+// Fork union: upstream's paging step helpers (used by its items grouping tests).
+export function botItemGroupPageStep(shown: number, loaded: number): number {
+  return shown < loaded ? loaded - shown : Math.max(BOT_ITEM_GROUP_ROWS, loaded)
+}
+
+/** A group's "Show N more": the rows it shows next, and whether the host must send more first,
+ *  counting the row the never-hide-one rule adds past the step. */
+
+export function botItemGroupNextStep({
+  shown,
+  step,
+  loaded,
+  total
+}: {
+  shown: number
+  step: number
+  loaded: number
+  total: number
+}): { shown: number; read: boolean } {
+  const next = shown + step
+  return { shown: next, read: shownRowCount(total, next) > loaded }
 }

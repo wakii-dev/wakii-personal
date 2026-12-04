@@ -14,7 +14,7 @@ import { COMPOSIO_SESSION_MCP_URL, type ComposioConnection } from '../composio/c
 import { composioAppName } from '../composio/composio-curated-apps'
 import type { ConnectorGitHubInstallation } from '../connector-bot-github-contract'
 import { BOT_MCP_APPS, type BotMcpApp } from './bot-mcp-apps'
-import { botToolSubtitle, botToolTitle } from './bot-tool-labels'
+import { botToolSubtitle, botToolTitle, isBotUrlTool } from './bot-tool-labels'
 import {
   botConnectorTitles,
   type BotConnectorTitle,
@@ -29,7 +29,7 @@ type ComposioSignIn = Pick<ComposioConnection, 'app' | 'label'> & {
 }
 
 /** A tool as each side reads it; the phone's sign-in carries only its state. */
-type AppTool = Pick<BotOwnTool, 'name' | 'detail' | 'remote'> & {
+type AppTool = Pick<BotOwnTool, 'name' | 'detail' | 'remote' | 'keyMissing'> & {
   signIn?: { state: NonNullable<BotOwnTool['signIn']>['state'] }
 }
 
@@ -51,13 +51,13 @@ type UntitledEntry<Connection, Tool extends AppTool> = { key: string; needsOwner
       /** Its app is installed but needs Slack's update, not a sign-in. */ updateNeeded?: true
     }
   | { kind: 'linear'; linear: BotLinear }
+  /** The bot's Jira site, linked by its owner; listed on the desktop only. */
+  | { kind: 'jira'; jira: BotJiraLink }
   | {
       kind: 'github'
       /** None: GitHub as a whole, until it is linked and installed. */ installation?: ConnectorGitHubInstallation
     }
   | { kind: 'google' }
-  /** The bot's Jira site, linked by its owner; listed on the desktop only. */
-  | { kind: 'jira'; jira: BotJiraLink }
   | { kind: 'webhooks' }
   | { kind: 'composio'; connection: Connection; problem: ComposioProblem }
   /** An app the bot has as a tool: one Add to <bot> lists, or one added by URL. */
@@ -109,7 +109,15 @@ type ConnectorBot = Pick<
 
 /** URL servers other than Composio's own, which is drawn as its apps. */
 export function isBotAppTool(tool: AppTool): boolean {
-  return (tool.remote || tool.signIn !== undefined) && !COMPOSIO_SESSION_MCP_URL.test(tool.detail)
+  return isBotUrlTool(tool) && !COMPOSIO_SESSION_MCP_URL.test(tool.detail)
+}
+
+/** Saved values go through Orca's relay, so neither Orca nor its agent's CLI signs in. */
+export function botToolAppSignsIn({
+  tool,
+  app
+}: Pick<BotToolApp<AppTool>, 'tool' | 'app'>): boolean {
+  return app?.signIn !== 'none' && (tool.signIn !== undefined || tool.remote)
 }
 
 /** Command tools stay in Tools; the Composio tool is drawn as its own app rows. */
@@ -124,10 +132,13 @@ export function botToolAppsOf<Tool extends AppTool>(
   }))
 }
 
-/** Signing in again or fixing a server that won't start is the owner's to do. */
+/** Signing in again, entering a missing key, or fixing a server that won't start is the owner's to do. */
 function botToolAppNeedsOwner({ tool, problem }: BotToolApp<AppTool>): boolean {
   if (tool.signIn) {
     return tool.signIn.state !== 'signed-in'
+  }
+  if (tool.keyMissing) {
+    return true
   }
   return problem?.kind === 'sign-in' || problem?.kind === 'failed'
 }

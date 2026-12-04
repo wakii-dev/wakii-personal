@@ -3,6 +3,9 @@ import { botItemChangeMail } from './bot-items-mail-text'
 import type { BotItemEventRecord, BotItemRecord } from './bot-items-schema'
 
 const item: BotItemRecord = {
+  // Fork port: upstream's record gained assignment fields.
+  assigneeKind: null,
+  reassignEvent: null,
   uid: 'uid-4',
   number: 4,
   ownerBotId: 'ranger',

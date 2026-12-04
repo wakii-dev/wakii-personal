@@ -1,17 +1,17 @@
 import { codexHistoryMoveStatusSchema } from './schemas/telemetry-codex-history-move-event-schemas'
+import { codexHistoryCopiesCleanupSchema } from './schemas/telemetry-codex-history-copies-event-schemas'
 import {
   onboardingLanguagePickerOpenedSchema,
   onboardingLanguageChangedSchema,
   onboardingLanguageRequestedSchema
 } from './schemas/telemetry-onboarding-language-schemas'
 import { agentTokenUsageDailySchema } from './schemas/telemetry-agent-token-usage-schema'
-import {
-  nativeChatPickerOpenedSchema,
-  nativeChatSendClassifiedSchema,
-  nativeChatSkillDiscoverySchema
-} from './schemas/telemetry-native-feature-event-schemas'
 import { codexLegacyHistoryImportSchema } from './schemas/telemetry-codex-legacy-history-event-schemas'
 import { legacyJournalRetirementSchema } from './schemas/telemetry-legacy-journal-retirement-schema'
+import {
+  deletedChatsDiscardSchema,
+  deletedChatsSweepSchema
+} from './schemas/telemetry-deleted-chats-event-schemas'
 import {
   agentDashboardActiveSchema,
   agentDashboardEnabledSchema,
@@ -47,6 +47,10 @@ import {
   runtimeRpcStartFailedSchema,
   settingsChangedSchema
 } from './schemas/telemetry-daemon-event-schemas'
+import {
+  codexServerLaunchedSchema,
+  rustNativeDaemonLaunchSchema
+} from './schemas/telemetry-daemon-runtime-event-schemas'
 import {
   contextualTourOutcomeSchema,
   contextualTourShownSchema,
@@ -174,6 +178,7 @@ export const eventSchemas = {
   agent_hook_transport_blocked: agentHookTransportBlockedSchema,
 
   daemon_start_failed: daemonStartFailedSchema,
+  rust_native_daemon_launch: rustNativeDaemonLaunchSchema,
   main_thread_hang_detected: mainThreadHangDetectedSchema,
   daemon_lifecycle: daemonLifecycleSchema,
   daemon_adopted: daemonAdoptedSchema,
@@ -188,6 +193,7 @@ export const eventSchemas = {
   profile_state_authority_selected: profileStateAuthoritySelectedSchema,
 
   codex_trust_grant: codexTrustGrantSchema,
+  codex_server_launched: codexServerLaunchedSchema,
 
   settings_changed: settingsChangedSchema,
   worktree_card_style_changed: worktreeCardStyleChangedSchema,
@@ -199,10 +205,6 @@ export const eventSchemas = {
   native_chat_prompt_submitted: nativeChatMessageSentSchema,
   native_chat_picker_item_accepted: nativeChatPickerItemAcceptedSchema,
   native_chat_picker_accepts_daily: nativeChatPickerAcceptsDailySchema,
-  // Wakii fork events.
-  native_chat_picker_opened: nativeChatPickerOpenedSchema,
-  native_chat_send_classified: nativeChatSendClassifiedSchema,
-  native_chat_skill_discovery: nativeChatSkillDiscoverySchema,
   mobile_session_opened: mobileSessionOpenedSchema,
 
   telemetry_opted_in: telemetryOptedInSchema,
@@ -276,10 +278,13 @@ export const eventSchemas = {
 
   codex_legacy_history_import: codexLegacyHistoryImportSchema,
   legacy_journal_retirement: legacyJournalRetirementSchema,
+  deleted_chats_sweep: deletedChatsSweepSchema,
+  deleted_chats_discard: deletedChatsDiscardSchema,
 
   plugin_installed: pluginInstalledSchema,
 
   codex_history_move_status: codexHistoryMoveStatusSchema,
+  codex_history_copies_cleanup: codexHistoryCopiesCleanupSchema,
 
   ...browserExtensionsEventSchemas
 } as const

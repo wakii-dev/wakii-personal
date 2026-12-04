@@ -328,3 +328,14 @@ export function requireLink(
   }
   return linked
 }
+
+// Fork union: upstream's Slack reply check (used by orca-runtime-bot-session-host).
+export function sessionRepliesInSlack(
+  store: ExternalConversationLinkStore,
+  sessionId: string
+): boolean {
+  return findLinksForSession(store, sessionId).some(({ link }) => link.source === 'slack')
+}
+
+/** The conversation a chat is bound to, as its bot reads it, and whether its answer to this mail
+ *  lands there (only mail finishing its ask does); null for an unlinked chat or a bot's own Chat. */

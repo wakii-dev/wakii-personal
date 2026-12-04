@@ -66,6 +66,8 @@ export const WSL_DRIVE_UNC_STATE_DISPOSITIONS = {
   // Ids of the bot lists above, in the order saved; names no project folder.
   botOrder: 'keep',
   botsPermissionDefaultMigrated: 'keep',
+  // Fork: bot-offer drafts keyed per offer card, kept for rollback saves.
+  botOfferDrafts: 'keep',
   // Paired servers' port forwards, keyed by environment, not a local project.
   pairedPortForwards: 'keep'
 } as const satisfies Record<keyof PersistedState, Disposition>

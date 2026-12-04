@@ -79,7 +79,7 @@ import { registerMiniMaxCredentialsHandlers } from '../accounts/minimax-credenti
 import { registerZcodePlanCredentialsHandlers } from '../accounts/zcode-plan-credentials'
 import { registerGrokAccountHandlers } from '../accounts/grok-accounts'
 import { registerCursorAccountHandlers } from '../accounts/cursor-accounts'
-import { registerUpdaterHandlers } from '../../updater/lifecycle/main-window-updater'
+import { registerUpdaterHandlers } from '../../updater/lifecycle/updater-ipc-handlers'
 import { registerClipboardHandlers } from '../../window/clipboard/clipboard-ipc-handlers'
 import { setTrustedClipboardRendererWebContentsId } from '../../window/clipboard/clipboard-ipc-sender-trust'
 import { isDashboardPopoutRenderer } from '../../window/dashboard-popout-window'

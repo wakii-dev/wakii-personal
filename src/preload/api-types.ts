@@ -1,10 +1,13 @@
 import type { TeamChatApi } from './api/team-chat-api'
 import type { CompanyHrApi } from './api/company-hr-api'
 import type {
+  AntigravityAccountsApi,
   ClaudeAccountsApi,
   CodexAccountsApi,
   CodexConfigSyncApi,
+  CopilotAccountsApi,
   CursorAccountsApi,
+  DeepSeekCredentialsApi,
   GrokAccountsApi,
   MinimaxCredentialsApi,
   ZcodePlanCredentialsApi
@@ -80,6 +83,7 @@ import type {
   TelemetryApi
 } from './api/diagnostics/telemetry-api'
 import type { UiCommandEventApi } from './api/window-ui/ui-command-event-api'
+import type { StartupDraftUiApi } from './api/window-ui/ui-startup-draft-api'
 import type { UiWindowApi } from './api/window-ui/ui-window-api'
 import type { BotLinkEventApi } from './api/bot-link-event-api'
 import type { UpdaterApi } from './api/updater/updater-api'
@@ -137,6 +141,8 @@ export type PreloadApi = {
   keybindings: KeybindingsApi
   codexAccounts: CodexAccountsApi
   claudeAccounts: ClaudeAccountsApi
+  /** Absent from the web client, whose host's own window moves the host's terminals. */
+  antigravityAccounts?: AntigravityAccountsApi
   cli: CliApi
   orcaUninstall: OrcaUninstallApi
   codexConfigSync: CodexConfigSyncApi
@@ -176,7 +182,7 @@ export type PreloadApi = {
   nativeChat: NativeChatApi
   fs: FilesystemApi['fs']
   git: Merged<GitInspectionApi & GitOperationApi>
-  ui: Merged<UiCommandEventApi & UiWindowApi & BotLinkEventApi>
+  ui: Merged<UiCommandEventApi & UiWindowApi & BotLinkEventApi & StartupDraftUiApi>
   runtime: RuntimeApi['runtime']
   runtimeEnvironments: RuntimeApi['runtimeEnvironments']
   rateLimits: RateLimitsApi
@@ -187,8 +193,10 @@ export type PreloadApi = {
   }
   minimaxCredentials: MinimaxCredentialsApi
   zcodePlanCredentials: ZcodePlanCredentialsApi
+  deepseekCredentials: DeepSeekCredentialsApi
   grokAccounts: GrokAccountsApi
   cursorAccounts: CursorAccountsApi
+  copilotAccounts: CopilotAccountsApi
   ssh: SshApi
   /** Desktop only: an unmanaged ssh login to a host whose move is blocked. */
   plainSsh?: PlainSshTerminalApi

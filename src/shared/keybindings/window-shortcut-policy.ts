@@ -29,7 +29,6 @@ export type WindowShortcutAction =
   | { type: 'openSettings' }
   | { type: 'forceReload' }
   | { type: 'toggleWorktreePalette' }
-  | { type: 'toggleCommandPalette' }
   | { type: 'toggleFloatingTerminal' }
   | { type: 'toggleLeftSidebar' }
   | { type: 'toggleRightSidebar' }
@@ -148,12 +147,19 @@ export function nativeZoomCommandMatchesKeybindings(
     )
   )
 }
+
+export type WindowShortcutResolveOptions = KeybindingMatchOptions & {
+  /** Absent = inactive: the chord then resolves to whatever else owns it, or passes through. */
+  floatingWorkspaceShortcutsActive?: boolean
+}
+
 export function resolveWindowShortcutAction(
   input: WindowShortcutInput,
   platform: NodeJS.Platform,
   keybindings?: KeybindingOverrides,
-  options: KeybindingMatchOptions = {}
+  resolveOptions: WindowShortcutResolveOptions = {}
 ): WindowShortcutAction | null {
+  const { floatingWorkspaceShortcutsActive, ...options } = resolveOptions
   if (keybindingMatchesAction('worktree.history.back', input, platform, keybindings, options)) {
     return {
       type: 'worktreeHistoryNavigate',
@@ -168,7 +174,10 @@ export function resolveWindowShortcutAction(
     }
   }
 
-  if (keybindingMatchesAction('floatingTerminal.toggle', input, platform, keybindings, options)) {
+  if (
+    floatingWorkspaceShortcutsActive === true &&
+    keybindingMatchesAction('floatingTerminal.toggle', input, platform, keybindings, options)
+  ) {
     return { type: 'toggleFloatingTerminal' }
   }
 
@@ -209,7 +218,8 @@ export function resolveWindowShortcutAction(
   }
 
   // Route workspace-create through main so contentEditable/browser guests cannot bypass it. Keep Shift for the former Create-from chord.
-  if (keybindingMatchesAction('workspace.create', input, platform, keybindings, options)) {    return { type: 'openNewWorkspace' }
+  if (keybindingMatchesAction('workspace.create', input, platform, keybindings, options)) {
+    return { type: 'openNewWorkspace' }
   }
 
   if (keybindingMatchesAction('workspace.openBoard', input, platform, keybindings, options)) {
@@ -222,16 +232,6 @@ export function resolveWindowShortcutAction(
 
   if (keybindingMatchesAction('view.tasks', input, platform, keybindings, options)) {
     return { type: 'openTasks' }
-  }
-
-  // Why: the command palette always yields to a focused terminal (SF-1 acceptance) — the
-  // chord must reach the PTY under orca-first AND terminal-first, so the context gate here
-  // is stricter than keybindingIsActiveInContext.
-  if (
-    options.context !== 'terminal' &&
-    keybindingMatchesAction('app.commandPalette', input, platform, keybindings, options)
-  ) {
-    return { type: 'toggleCommandPalette' }
   }
 
   if (keybindingMatchesAction('dashboard.toggle', input, platform, keybindings, options)) {
@@ -287,8 +287,6 @@ export function getWindowShortcutActionId(action: WindowShortcutAction): Keybind
       return 'app.forceReload'
     case 'toggleWorktreePalette':
       return 'worktree.palette'
-    case 'toggleCommandPalette':
-      return 'app.commandPalette'
     case 'toggleFloatingTerminal':
       return 'floatingTerminal.toggle'
     case 'toggleLeftSidebar':

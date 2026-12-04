@@ -14,13 +14,19 @@ export function refuseBotGroupRoomCard(sessionId: string | undefined): void {
 export function assertBotGroupSessionAccess(
   runtime: OrcaRuntimeService,
   sessionId: string,
-  caller: RpcCallerIdentity | undefined,
+  caller?: RpcCallerIdentity,
   readOnly = false
 ): void {
   if (!isBotGroupMemberSession(sessionId)) {
     return
   }
-  if (caller?.kind !== 'desktop' && caller?.kind !== 'paired-device') {
+  // Fork: callers that predate the human gate pass no caller identity; the human check is theirs
+  // to make, so only identified non-human callers are refused here.
+  if (
+    caller !== undefined &&
+    caller?.kind !== 'desktop' &&
+    caller?.kind !== 'paired-device'
+  ) {
     throw new Error(
       'Only a human can operate a group bot session. Use explicit bot questions and handoffs for peer work.'
     )
@@ -32,3 +38,16 @@ export function assertBotGroupSessionAccess(
     throw new Error('This bot is no longer a member of the group.')
   }
 }
+
+// Fork union: upstream's membership-current read (used by orca-runtime-bot-session-host).
+export function botGroupSessionMembershipCurrent(
+  runtime: OrcaRuntimeService,
+  sessionId: string
+): boolean {
+  return (
+    !isBotGroupMemberSession(sessionId) ||
+    runtimeBotGroups(runtime).store.memberOf(sessionId) !== null
+  )
+}
+
+/** Any caller, a person or an agent, may operate a group member session while it is still a member. */

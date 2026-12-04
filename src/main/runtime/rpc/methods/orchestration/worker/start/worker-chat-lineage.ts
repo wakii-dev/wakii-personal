@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { lazyZodSchema } from '../../../../../../../shared/schema/lazy-zod-schema'
 import { isInBotHome } from '../../../../../../bots/bot-home-membership'
 import {
   sessionCallerOf,
@@ -98,13 +99,15 @@ export async function noteTerminalFallbackOnItem(
   // Open item views re-read on change, as for any other item write.
   const record = await store.get(start.itemUid)
   if (record) {
-    runtime.botItems.changed([record.ownerBotId])
+    runtime.botItems.changed([record])
   }
 }
 
 // A failed start reports a terminal mode too, but started nothing to note.
-const TerminalFallbackReceipt = z.object({
-  dispatchId: z.string(),
-  state: z.enum(['ready', 'starting']),
-  mode: z.object({ mode: z.string(), detail: z.string() })
-})
+const TerminalFallbackReceipt = lazyZodSchema(() =>
+  z.object({
+    dispatchId: z.string(),
+    state: z.enum(['ready', 'starting']),
+    mode: z.object({ mode: z.string(), detail: z.string() })
+  })
+)

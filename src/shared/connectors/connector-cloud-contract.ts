@@ -396,3 +396,6 @@ export type ConnectorEvent =
         workersRunning?: boolean
       })[]
     }
+
+// Fork union: upstream account-changed event name.
+export const CONNECT_ACCOUNT_CHANGED = 'account_changed'

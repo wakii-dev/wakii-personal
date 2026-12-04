@@ -75,7 +75,9 @@ export async function botToolsCli(runtime: OrcaRuntimeService, bot: Bot): Promis
     if (!program) {
       throw new InvalidArgumentError(`${agent} isn't available on this computer.`)
     }
-    const { command, prefixArgs, env } = program.resolve(sources.env, sources.commandSettings)
+    const { command, prefixArgs, env } = await Promise.resolve(
+      program.resolve(sources.env, sources.commandSettings)
+    )
     const home = requireLegacyAgentSessionAccountHome(sources.accountHome).path
     // As a chat's launch pins it: only a non-default home; the CLI then reads the config dir its env names.
     const cliEnv = agent === 'claude' ? { ...env, ...claudeConfigDirEnvPatch(home, { env }) } : env

@@ -59,6 +59,20 @@ describe('findNameMatches', () => {
     expect(find('guide', null, { displayRootPath: `${ROOT}/src` }).total).toBe(0)
   })
 
+  it('finds decomposed names from a composed query and keeps their listed spelling', () => {
+    const decomposed = 'notes/Café.md'.normalize('NFD')
+    const result = findNameMatches({
+      relativePaths: [decomposed, 'notes/cafe.md'],
+      query: 'café',
+      worktreePath: ROOT,
+      displayRootPath: ROOT,
+      showDotfiles: false,
+      limit: null
+    })
+    expect(result.total).toBe(1)
+    expect(result.matches.map((match) => match.relativePath)).toEqual([decomposed])
+  })
+
   it('matches nothing for a blank query', () => {
     expect(find('   ', 5)).toEqual({ total: 0, matches: [] })
   })

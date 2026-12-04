@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { VIRTUALIZED_LIST_MIN_ROWS } from '@/components/ui/virtualized-list'
 import { nativeChatTranscriptRange } from '../../viewport/virtualization/native-chat-pinned-rows'
-import type { NativeChatToolRunRow } from './native-chat-tool-run-rows'
 
 export const ROW_KEY_ATTRIBUTE = 'data-native-chat-tool-run-row'
 /** Clicked/focused rows stay drawn, so their own scroll and local state survive the reader scrolling away. */
@@ -25,7 +24,7 @@ export function useNativeChatToolRunPins({
   isVisible,
   scrollerRef
 }: {
-  rows: readonly NativeChatToolRunRow[]
+  rows: readonly { key: string; focusable?: boolean }[]
   rowIndexByKey: ReadonlyMap<string, number>
   revealRowKey: string | undefined
   /** The row a returning reader is being restored to; drawn until they move. */

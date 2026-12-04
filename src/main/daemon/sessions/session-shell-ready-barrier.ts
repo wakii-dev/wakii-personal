@@ -15,20 +15,33 @@ import type { HeadlessEmulator } from '../emulation/headless-emulator'
 import type { SubprocessHandle } from './session-subprocess-handle'
 import { basename } from 'node:path'
 import type { ShellReadyState } from '../protocol/daemon-rpc-contract'
-import {
-  createShellPromptReadinessProbe,
-  type ShellPromptReadinessProbe
-} from '../../pty/shell-startup/shell-prompt-readiness-probe'
 
 const SHELL_READY_TIMEOUT_MS = 15_000
 // Ctrl+U kills typed text left of the cursor in zsh, bash and fish, the only shells this barrier holds commands for.
 // The leading space keeps the cursor off column 0, where bash rings the bell on ^U (e.g. on an already empty line).
 const KILL_TYPED_LINE = ' \x15'
 
+/** True when `data` leaves unsubmitted typed text on the current line after any line-submit/clear control. */
+function hasTrailingTypedLine(data: string): boolean {
+  let tailStart = 0
+  for (let i = 0; i < data.length; i++) {
+    const code = data.charCodeAt(i)
+    // CR, LF, Ctrl-C, Ctrl-D, Ctrl-U submit or clear the active line (e.g. an answered rc-file read prompt).
+    if (code === 0x0d || code === 0x0a || code === 0x03 || code === 0x04 || code === 0x15) {
+      tailStart = i + 1
+    }
+  }
+  if (tailStart === 0) {
+    return true
+  }
+  const tail = data.slice(tailStart)
+  return tail.length > 0 && !extractOnlyTerminalQueryReplies(tail)
+}
+
 export type SessionShellReadyBarrierDeps = {
   sessionId: string
   subprocess: SubprocessHandle
-  responderParser: HeadlessEmulator['responderParser']
+  responderParser?: HeadlessEmulator['responderParser'] | undefined
   shellReadySupported: boolean
   shellReadyTimeoutMs: number | undefined
   installDeviceAttributesFilter(): void
@@ -48,32 +61,26 @@ export class SessionShellReadyBarrier {
   private releaseDeviceAttributesResponder: (() => void) | null = null
   private preReadyStdinQueue: string[] = []
   private typedAhead = false
-  private promptProbe: ShellPromptReadinessProbe | null = null
   private readonly postReadyFlushGate: PostReadyFlushGate
 
-  constructor(private readonly deps: SessionShellReadyBarrierDeps) {
-    if (deps.shellReadySupported) {
+  private readonly deps: Omit<SessionShellReadyBarrierDeps, 'responderParser'>
+
+  constructor(deps: SessionShellReadyBarrierDeps) {
+    const { responderParser, ...retainedDeps } = deps
+    this.deps = retainedDeps
+    if (deps.shellReadySupported && responderParser) {
       this._state = 'pending'
       this.scanState = createShellStartupOutputScanState()
       // Answer startup DA1 locally so shells waiting for it can reach their ready marker.
       this.releaseDeviceAttributesResponder = installDeviceAttributesResponder({
-        parser: deps.responderParser,
+        parser: responderParser,
         response: STARTUP_DA1_RESPONSE,
-        reply: (data) => deps.subprocess.write(data)
+        reply: (data) => this.deps.subprocess.write(data)
       })
       deps.installDeviceAttributesFilter()
       this.readyTimer = setTimeout(() => {
         this.onShellReadyTimeout()
       }, deps.shellReadyTimeoutMs ?? SHELL_READY_TIMEOUT_MS)
-      // A pty relay (kiro-cli-term) runs the shell on an inner pty the marker wrapper never
-      // reaches; the prompt probe releases the barrier before the 15s timeout strands dispatch.
-      this.promptProbe = createShellPromptReadinessProbe({
-        slavePath: deps.subprocess.slavePath,
-        getShellPid: () => deps.subprocess.pid,
-        shellPath: deps.subprocess.shellPath,
-        shellPathEnv: deps.subprocess.shellPathEnv,
-        onPromptReady: () => this.onRelayedShellPromptReady()
-      })
     } else {
       this._state = 'unsupported'
     }
@@ -107,15 +114,15 @@ export class SessionShellReadyBarrier {
     return true
   }
 
-  /** Track input typed while a startup command is held, so the flush can clear the line first. */
+  /** Track unsubmitted input typed while a startup command is held, so the flush can clear the line first. */
   observeTypedInput(data: string): void {
-    if (this.preReadyStdinQueue.length > 0 && !extractOnlyTerminalQueryReplies(data)) {
-      this.typedAhead = true
+    if (this.preReadyStdinQueue.length === 0 || !data || extractOnlyTerminalQueryReplies(data)) {
+      return
     }
+    this.typedAhead = hasTrailingTypedLine(data)
   }
 
   ingestSubprocessData(data: string): void {
-    const rawData = data
     let releaseStartupDeviceAttributes = false
     if (this._state === 'pending' && this.scanState) {
       const scanned = scanShellStartupOutput(this.scanState, data)
@@ -128,10 +135,6 @@ export class SessionShellReadyBarrier {
       this.postReadyFlushGate.notifyData()
     }
 
-    // The relay probe watches raw output; it must not see only marker-stripped bytes.
-    if (this._state === 'pending' && rawData.length > 0) {
-      this.promptProbe?.notifyOutput(rawData)
-    }
     this.deps.acceptStartupIngress(data)
     if (releaseStartupDeviceAttributes) {
       this.releaseDeviceAttributes()
@@ -165,6 +168,7 @@ export class SessionShellReadyBarrier {
 
   clearPendingWrites(): void {
     this.preReadyStdinQueue = []
+    this.typedAhead = false
     this.postReadyFlushGate.clear()
   }
 
@@ -172,23 +176,44 @@ export class SessionShellReadyBarrier {
     this.postReadyFlushGate.clear()
   }
 
+  freezeForHandover(): void {
+    this.clearReadyTimer()
+    this.postReadyFlushGate.clear()
+  }
+
+  unfreezeAfterAbortedHandover(): void {
+    if (this._state === 'pending' && !this.readyTimer) {
+      const timeoutMs = this.deps.shellReadyTimeoutMs ?? SHELL_READY_TIMEOUT_MS
+      this.readyTimer = setTimeout(() => this.onShellReadyTimeout(), timeoutMs)
+    } else if (this._state === 'ready' && this.preReadyStdinQueue.length > 0) {
+      this.postReadyFlushGate.arm(false)
+    }
+  }
+
+  getHandoverState(): {
+    state: ShellReadyState
+    pendingWrites: string[]
+    typedAhead: boolean
+  } {
+    return {
+      state: this._state,
+      pendingWrites: [...this.preReadyStdinQueue],
+      typedAhead: this.typedAhead
+    }
+  }
+
   dispose(): void {
     this.clearReadyTimer()
     this.scanState = null
-    this.disposePromptProbe()
+    this.releaseDeviceAttributesResponder?.()
+    this.releaseDeviceAttributesResponder = null
     this.clearPendingWrites()
-  }
-
-  private disposePromptProbe(): void {
-    this.promptProbe?.dispose()
-    this.promptProbe = null
   }
 
   private transitionToReady(postMarkerBytesObserved = false): void {
     this._state = 'ready'
     this.scanState = null
     this.clearReadyTimer()
-    this.disposePromptProbe()
     if (this.preReadyStdinQueue.length === 0) {
       return
     }
@@ -211,7 +236,6 @@ export class SessionShellReadyBarrier {
 
   private onShellReadyTimeout(): void {
     this.readyTimer = null
-    this.disposePromptProbe()
     if (this._state !== 'pending') {
       return
     }
@@ -224,22 +248,11 @@ export class SessionShellReadyBarrier {
     this.flushPreReadyQueue()
   }
 
-  /** A relayed inner shell sits at a line-editor prompt: ready even though no marker arrived. */
-  private onRelayedShellPromptReady(): void {
-    if (this._state !== 'pending') {
-      return
-    }
-    this.reportReadiness('shell-ready-relayed-prompt', {})
-    this.releaseDeviceAttributes()
-    // Deliver any held pre-marker bytes before the flush gate opens the queue.
-    this.releaseHeldBytes()
-    this.transitionToReady(false)
-  }
-
   private flushPreReadyQueue(): void {
     const queued = this.preReadyStdinQueue
     this.preReadyStdinQueue = []
-    if (this.typedAhead) {
+    // Only clear a partial prompt line when the shell reached its line editor; on timeout an rc-file reader may still own stdin.
+    if (this._state === 'ready' && this.typedAhead) {
       this.deps.subprocess.write(KILL_TYPED_LINE)
     }
     this.typedAhead = false

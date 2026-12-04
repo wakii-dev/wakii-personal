@@ -136,9 +136,13 @@ for images and fonts, and do not rely on storage, workers or WASM loaded by URL 
 A worker's `main` module's **default export** is `activate(orca)`, which Orca calls once when the
 worker starts; it may be `async`. A named `export function activate` is not called: the worker
 fails to start with an error saying so.
-An optional `export function deactivate()` runs (and is awaited) before the worker stops, for
-flushing state; the worker may also stop when it has been idle for a while, and starts again on
-its next command, event or panel request.
+An optional `export function deactivate()` runs (and is awaited, for up to 2 seconds) before the
+worker stops, for flushing state. If Orca's main process crashes or is force-quit, every pending
+or new `orca` call rejects with code `unavailable`, and `deactivate` still runs within the same
+2 seconds (but not if this happens while `activate` is still running). Catch those rejections: an
+unhandled one, even in background code, ends the worker before `deactivate` finishes. The worker
+may also stop when it has been idle for a while, and starts again on its next command, event or
+panel request.
 
 ```ts
 import type { OrcaWorkerApi } from 'orca/worker'
@@ -205,7 +209,8 @@ A worker does not inherit Orca's full environment: tokens, shell-rc variables an
 environment, so `git` credential helpers (such as libsecret) and ssh-agent can reach the session
 Orca started in. `ORCA_USER_DATA_PATH` names the profile Orca runs from, and on Windows the
 worker also keeps `APPDATA` and `LOCALAPPDATA`, so the `orca` CLI reaches the running app. `GIT_TERMINAL_PROMPT=0` is set, so `git` fails instead of asking
-for a password.
+for a password. TLS trust settings (`NODE_EXTRA_CA_CERTS`, `NODE_USE_SYSTEM_CA`, `SSL_CERT_FILE`,
+`SSL_CERT_DIR`) pass through when Orca's launch environment sets them.
 This filter only keeps secrets held in Orca's environment out of plugins; it is not a sandbox. A
 worker runs as you and can read your files, saved logins and SSH keys like any other program.
 

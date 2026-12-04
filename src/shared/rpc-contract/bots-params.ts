@@ -400,3 +400,14 @@ export function applyBotUpdates(bot: Bot, updates: BotHostUpdates): Bot {
   }
   return next
 }
+
+/** One of a bot's chats, by the id `orca bot chats` prints, given its tab in the bot's home again. */
+export const BotChatOpen = z.object({
+  botId: OptionalString,
+  /** The bot by id or name, resolved by the host from its roster alone. */
+  bot: OptionalString,
+  callerSessionId: OptionalString,
+  chatId: requiredString('Missing chat id'),
+  /** Make it the active tab; otherwise the tab is shown without taking focus. */
+  focus: OptionalBoolean
+})

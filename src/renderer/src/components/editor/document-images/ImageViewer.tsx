@@ -11,6 +11,7 @@ import { useViewerZoomCommands } from '../viewer-viewport/use-viewer-zoom-comman
 import { useSvgObjectUrl } from './use-svg-object-url'
 import { useTranslate } from '@/i18n/use-translate'
 import { buildImageDataUri } from '../../../../../shared/file-preview/image-data-uri'
+import { formatBytesOneDecimal } from '../../../../../shared/text/format-bytes'
 import {
   decodeSvgBase64,
   readSvgIntrinsicSize
@@ -35,16 +36,6 @@ type ImageViewerProps = {
   preferenceKey?: string | null
   // Omission disables PDF scroll memory because diff/conflict surfaces can share a path.
   scrollCacheKey?: string | null
-}
-
-function formatByteSize(bytes: number): string {
-  if (bytes < 1024) {
-    return `${bytes} B`
-  }
-  if (bytes < 1024 * 1024) {
-    return `${(bytes / 1024).toFixed(1)} KB`
-  }
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
 export default function ImageViewer({
@@ -89,12 +80,12 @@ export default function ImageViewer({
   const imageSize = svgSize ?? (loaded && loaded.key === loadedKey ? loaded.size : null)
   const estimatedSize = useMemo(() => {
     if (svgMarkup !== null) {
-      return formatByteSize(new Blob([svgMarkup]).size)
+      return formatBytesOneDecimal(new Blob([svgMarkup]).size)
     }
     if (src && byteSize === undefined) {
       return ''
     }
-    return formatByteSize(byteSize ?? Math.floor((cleanedContent.length * 3) / 4))
+    return formatBytesOneDecimal(byteSize ?? Math.floor((cleanedContent.length * 3) / 4))
   }, [byteSize, cleanedContent, src, svgMarkup])
 
   if (isPdf) {

@@ -32,6 +32,7 @@ function sessions(
   outcome: StructuredSessionTurnOutcome = {
     kind: 'sent',
     clientMessageId: 'm',
+    commandFingerprint: 'fp',
     submission: undefined
   }
 ) {
@@ -179,6 +180,7 @@ describe('botAutomationSessions', () => {
     const rejected = sessions({
       kind: 'sent',
       clientMessageId: 'm',
+      commandFingerprint: 'fp',
       submission: submission({ dispatchState: 'rejected', reason: 'The agent stopped.' })
     })
     await expect(rejected.sessions.sendToChat(bot, 'hi')).rejects.toThrow('The agent stopped.')

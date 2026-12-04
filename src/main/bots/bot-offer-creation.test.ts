@@ -6,29 +6,46 @@ import { botOfferCreation } from './bot-offer-creation'
 /** The bots queue over an in-memory store, as the controller runs it. */
 function offerHost() {
   const saved = new Map<string, Bot>([['atlas', makeTestBot({ id: 'atlas', name: 'Atlas' })]])
+  // Fork port: the stub mirrors upstream's BotStore = Required<Pick<RuntimeStore,...>> & OfferStorage.
   const store = {
     getBots: () => [...saved.values()],
-    saveBot: (bot: Bot) => void saved.set(bot.id, bot)
+    saveBot: (bot: Bot) => void saved.set(bot.id, bot),
+    removeBot: (bot: { id: string }) => Boolean(saved.delete(bot.id)),
+    getBotOfferRow: () => null,
+    saveBotOfferRow: () => {},
+    saveBotOfferDraft: () => {},
+    flushPendingOrThrowAsync: async () => {},
+    getBotsIncludingPending: () => [...saved.values()],
+    getProjectGroups: () => [],
+    createProjectGroup: () => {
+      throw new Error('not used')
+    },
+    getFolderWorkspaces: () => [],
+    updateFolderWorkspace: () => null
   }
   let tail: Promise<unknown> = Promise.resolve()
   let made = 0
-  const create = botOfferCreation<typeof store, never>({
+  // Fork port: upstream deps gained notify/deleteBot (offer cards) — the fork fixture supplies
+  // no-ops so the original assertions keep covering accept/reopen behaviour. Upstream returns a
+  // namespace; the fork test exercises `local` (the accept path it always tested).
+  const create = botOfferCreation({
     queue: (work) => {
       const run = tail.then(() => work(store))
       tail = run.catch(() => undefined)
       return run
     },
     makeBot: async (_store, input) => makeTestBot({ id: `made-${++made}`, name: input.name }),
-    saved: async () => {}
+    notify: () => {},
+    deleteBot: async () => {}
   })
-  return { create, saved, store }
+  return { create: create.local, savedMap: saved, store }
 }
 
 const fromOffer = { botId: 'atlas', offerId: 'offer-1' }
 
 describe('bot offer creation', () => {
   it('reopens the card when the install fails, so a retry makes the bot', async () => {
-    const { create, saved } = offerHost()
+    const { create, savedMap: saved } = offerHost()
     // As applyBotPackage does: a failed install removes the partly made bot, then fails.
     const failing = async (bot: Bot) => {
       saved.delete(bot.id)

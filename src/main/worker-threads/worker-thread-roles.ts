@@ -6,6 +6,7 @@ export type WorkerThreadRole =
   | 'orca-child-process-spawner'
   | 'orca-claude-profile-setup'
   | 'orca-claude-rewind-transcript'
+  | 'orca-codex-account-copies'
   | 'orca-codex-history-disk-usage'
   | 'orca-codex-rollout-references'
   | 'orca-codex-project-trust'

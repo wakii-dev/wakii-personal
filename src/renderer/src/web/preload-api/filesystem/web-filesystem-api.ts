@@ -184,12 +184,11 @@ export function createFileApi(): NonNullable<Partial<PreloadApi>['fs']> {
     resolveDroppedPathsForAgent: async () => ({ resolvedPaths: [], skipped: [], failed: [] }),
     uploadPathsToAgentSessionAttachments: uploadBrowserFilesToWebAgentSessionAttachments,
     // Why: the paired web client watches nothing, so there is no symlinked folder to add a watch for.
-    hasSymlinkBelowRoot: () => Promise.resolve(false),
-    watchWorktree: () => Promise.resolve('watching' as const),
-    unwatchWorktree: () => Promise.resolve(),
-    // The web client watches runtime streams only; a local symlink walk has no root to walk.
-    findSymlinkBelowRoot: async () => null,
-    onFsChanged: () => noopUnsubscribe
+    findSymlinkBelowRoot: () => Promise.resolve(null),
+    watchWorktree: () => Promise.resolve(undefined),
+    unwatchWorktree: () => Promise.resolve(undefined),
+    onFsChanged: () => noopUnsubscribe,
+    onWatchPaused: () => noopUnsubscribe
   }
 }
 

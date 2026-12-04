@@ -4,8 +4,9 @@ import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../shared/workspace/i
 import { selectFloatingTerminalPanelInputs } from './floating-terminal-panel-inputs'
 
 export function useFloatingTerminalPanelStoreState() {
-  const { tabs, browserTabs, groups, unifiedTabs, floatingFiles, expandedPaneByTabId } =
-    useAppStore(selectFloatingTerminalPanelInputs)
+  const { tabs, browserTabs, groups, unifiedTabs, expandedPaneByTabId } = useAppStore(
+    selectFloatingTerminalPanelInputs
+  )
   const createTab = useAppStore((state) => state.createTab)
   const createBrowserTab = useAppStore((state) => state.createBrowserTab)
   const closeTab = useAppStore((state) => state.closeTab)
@@ -38,7 +39,6 @@ export function useFloatingTerminalPanelStoreState() {
     browserTabs,
     groups,
     unifiedTabs,
-    floatingFiles,
     expandedPaneByTabId,
     createTab,
     createBrowserTab,

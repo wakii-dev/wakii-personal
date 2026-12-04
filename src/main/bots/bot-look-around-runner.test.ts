@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Bot } from '../../shared/bot-types'
+import type { Delivery } from './external-conversations/external-conversation-types'
 import { makeTestBot } from './bot.test-fixture'
 import { LOOK_AROUND_DEFAULTS } from '../../shared/bots/bot-look-around'
 import { BotLookAroundStore } from './bot-look-around-store'
@@ -110,14 +111,20 @@ function harness(
   }
   const turnOff = vi.fn(async () => {})
   let hostRunning = true
-  const stopTurn = vi.fn(async (_sessionId: string) => {
+  const stopTurn = vi.fn(async (_sessionId: string, _signal?: AbortSignal): Promise<Delivery> => {
+    // Fork port: upstream's BackgroundRunStop resolves a Delivery; the hanging branch keeps the
+    // never path, the idle path returns accepted.
+
     if (options.stopHangs) {
       await new Promise(() => {})
     }
     hostRunning = stopTurn.mock.calls.length < (options.stopsToIdle ?? 1)
+    return { outcome: 'accepted' as const }
   })
   const host = testRunPower()
   const runner = new BotLookAroundRunner({
+      // Fork port: upstream's deps close superseded looks; the fork test needs no cleanup.
+      closeSupersededLooks: async () => {},
     bots: () => [bot],
     store,
     hadConversation: async () => options.hadConversation ?? true,
@@ -478,10 +485,12 @@ describe("Look around's model", () => {
     const runner = new BotLookAroundRunner({
       bots: () => [makeTestBot({ id: 'b1', agent: 'claude', ...bot })],
       store: base.store,
+      // Fork port: upstream's deps close superseded looks; the fork test needs no cleanup.
+      closeSupersededLooks: async () => {},
       hadConversation: async () => true,
       sessions,
       turnOff: async () => {},
-      stopTurn: async () => {},
+      stopTurn: async () => ({ outcome: 'accepted' }),
       turnRunning: () => false,
       usageLimitOf: async () => null,
       usageLimitContinues: async () => false,

@@ -59,7 +59,6 @@ export function renderResourceUsageStatusTrigger(
                 aria-hidden="true"
               />
             ) : null}
-            {/* Why no memory total: it read as Orca's own usage; the tooltip names each owner. */}
             <MemoryStick className={cn('size-3', commitToneClass ?? 'text-muted-foreground')} />
             {!iconOnly && (
               <>

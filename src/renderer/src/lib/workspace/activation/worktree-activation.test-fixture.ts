@@ -18,7 +18,7 @@ export function setLegacySetupScriptLaunchMode(
   useAppStore.setState((state) => {
     const settings = { ...(state.settings ?? getDefaultSettings('')), setupScriptLaunchMode: mode }
     // null clears the legacy stamp: cast through Partial — the live settings type omits null.
-    return { settings } as Partial<typeof state> & typeof state
+    return { settings } as unknown as Partial<typeof state> & typeof state
   })
 }
 

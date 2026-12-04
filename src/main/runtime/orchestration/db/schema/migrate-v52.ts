@@ -1,13 +1,13 @@
 import type { OrchestrationDb } from '../orchestration-db'
 
-/** v52 (item 7 — room column): every mail names the room it belongs to, so inbox/room reads
- *  filter main-side. Nullable on purpose: pre-v52 rows keep NULL (readers treat NULL as the
- *  roomless legacy pool); no default, no NOT NULL — existing inserts must keep working. */
+/** Passive live progress note recorded on an active worker Dispatch without mailing its coordinator. */
 export function migrateV52(this: OrchestrationDb, current: number): void {
   if (current >= 52) {
     return
   }
-  if (!this.hasColumn('messages', 'room')) {
-    this.db.exec('ALTER TABLE messages ADD COLUMN room TEXT')
+  for (const column of ['progress_note', 'progress_updated_at'] as const) {
+    if (!this.hasColumn('dispatch_contexts', column)) {
+      this.db.exec(`ALTER TABLE dispatch_contexts ADD COLUMN ${column} TEXT`)
+    }
   }
 }

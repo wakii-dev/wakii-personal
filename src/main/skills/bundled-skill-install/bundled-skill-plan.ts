@@ -1,5 +1,4 @@
 import { bundledSkillDigestOf } from './bundled-skill-plan-identity'
-import { isPresent } from './bundled-skill-plan-present'
 import { join } from 'node:path'
 import type {
   BundledSkillOp,
@@ -213,7 +212,7 @@ async function planTarget(
       : decided
   const leaves =
     op.kind === 'keep'
-      ? formerLeavesBesideKeep(former.leaves, keptBesideAgentFiles(op, shared?.besideAgentFiles))
+      ? formerLeavesBesideKeep(former, keptBesideAgentFiles(op, shared?.besideAgentFiles))
       : former.leaves
   const result = { holdsOrcaCopy, formerInstalled: former.installed, leaves }
   const writes = op.kind !== 'keep' && op.kind !== 'leave'
@@ -243,9 +242,7 @@ async function planSkill(
   const context: SkillContext = {
     input,
     source,
-    digest: bundledSkillTextDigest(
-      Buffer.from(source.files.find((file) => file.path === 'SKILL.md')?.text ?? '', 'utf8')
-    ),
+    digest: bundledSkillTextDigest(Buffer.from(source.text, 'utf8')),
     force: input.force === 'all' ? 'all' : new Set((input.force ?? []).map(bundledSkillPathKey)),
     roots,
     sharedRoot: roots.find((root) => root.role === 'shared')
@@ -298,6 +295,11 @@ async function planSkill(
     )
   ]
   return { name: source.name, digest: context.digest, ops }
+}
+
+/** Interrupted siblings count as presence even when the target is absent. */
+function isPresent(op: BundledSkillOp): boolean {
+  return op.observed.kind !== 'absent' || op.restoreFrom !== undefined || op.cleanup.length > 0
 }
 
 /** Preview and execute share planning; execution requires the same digest before applying it. */

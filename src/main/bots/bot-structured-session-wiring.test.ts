@@ -99,7 +99,9 @@ describe("a bot chat's tools", () => {
         provider: 'codex',
         location: { workspaceId: folderWorkspaceKey('scout-home') }
       }),
-      folder
+      folder,
+      // Fork port: upstream's contract adds the relays flag.
+      false
     )
     expect(await wiring.launchTools.changed('chat-1')).toBe(false)
     expect(wiring.launchTools.outdated('chat-1')).toBe(false)

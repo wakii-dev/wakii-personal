@@ -242,17 +242,27 @@ export function githubApiRepositoryModuleMock(
     resolveGitHubApiRepositoryCandidates: (
       repoPath: string,
       connectionId?: string | null,
-      localGitOptions?: unknown
-    ) => mocks.resolvePRRepositoryCandidatesMock(repoPath, connectionId, localGitOptions),
-    getIssueGitHubApiRepository: async (repoPath: string, connectionId?: string | null) => {
+      ...rest: unknown[]
+    ) =>
+      mocks.resolvePRRepositoryCandidatesMock(
+        repoPath,
+        connectionId,
+        rest[0] as unknown,
+        ...rest.slice(1)
+      ),
+    getIssueGitHubApiRepository: async (
+      repoPath: string,
+      ...rest: unknown[]
+    ) => {
+      const connectionId = rest[0] as string | null | undefined
       const slug = await mocks.getIssueOwnerRepoMock(repoPath, connectionId)
       return slug ? { host: 'github.com', ...slug } : slug
     },
     resolveIssueGitHubApiRepositorySource: async (
       repoPath: string,
-      _preference: unknown,
-      connectionId?: string | null
+      ...rest: unknown[]
     ) => {
+      const connectionId = rest[1] as string | null | undefined
       const slug = await mocks.getIssueOwnerRepoMock(repoPath, connectionId)
       return { source: slug ? { host: 'github.com', ...slug } : slug, fellBack: false }
     }

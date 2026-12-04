@@ -2,8 +2,8 @@ import { getRelativePathInsideRoot, joinPath } from '@/lib/path'
 import { normalizeRelativePath } from '../../../../../../shared/file-access/cross-platform-path'
 import { compareFileNames } from '../../../../../../shared/file-listing/file-name-sort'
 import {
+  createFileNameFilterMatcher,
   isFileNameFilterQueryTooLarge,
-  pathMatchesFileNameFilterTokens,
   splitFileNameFilterTokens
 } from '../../../../../../shared/file-listing/file-name-filter-tokens'
 import { isDotfileRelativePath } from '../tree/file-explorer-entries'
@@ -99,12 +99,14 @@ export function findNameMatches({
   if (tokens.length === 0) {
     return { total: 0, matches: [] }
   }
+  // Composes decomposed (NFD) names only when a non-ASCII token misses, so ASCII queries pay nothing extra.
+  const { matches } = createFileNameFilterMatcher(tokens)
   const scoped = displayRootPath !== worktreePath
   let total = 0
   const kept: RankedPath[] = []
   for (const rawRelativePath of relativePaths) {
     const relativePath = normalizeRelativePath(rawRelativePath, worktreePath)
-    if (!relativePath || !pathMatchesFileNameFilterTokens(relativePath, tokens)) {
+    if (!relativePath || !matches(relativePath.toLowerCase())) {
       continue
     }
     if (
@@ -122,7 +124,7 @@ export function findNameMatches({
     const candidate = {
       relativePath,
       nameStart,
-      nameHit: tokens.every((token) => lowerName.includes(token))
+      nameHit: matches(lowerName)
     }
     if (limit === null) {
       kept.push(candidate)

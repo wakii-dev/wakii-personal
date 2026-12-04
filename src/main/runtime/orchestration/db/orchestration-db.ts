@@ -68,6 +68,8 @@ class OrchestrationDbCore {
   workerAutoReleaseEnabled: (() => boolean) | undefined
   /** PTYs whose pointers were released this session; title edges skip the release write for them. */
   readonly releasedPointerPtyIds = new Set<string>()
+  /** Per-brief fetch stamps keyed by brief id, so a re-dispatch knows a worker already read it. */
+  readonly briefFetchedListeners = new Map<string, Set<(fetchedAt: string) => void>>()
 
   constructor(dbPath: (string & {}) | ':memory:') {
     this.db = new Database(dbPath)
@@ -91,7 +93,7 @@ class OrchestrationDbCore {
     refreshOutstandingDeliveryTrigger(this.db)
     installWorkerTerminalPriorOwnerIndex(this)
     for (const [table, columns] of [
-      ['messages', ['answer_sender_snapshot']],
+      ['messages', ['answer_sender_snapshot', 'reply_to']],
       ['federation_relay_items', ['answer_sender_report']],
       ['message_dispatch_provenance', ['sender_snapshot']]
     ] as const) {
@@ -221,6 +223,7 @@ class OrchestrationDbCore {
       listener()
     }
     this.closeListeners.clear()
+    this.briefFetchedListeners.clear()
     this.db.close()
   }
 }

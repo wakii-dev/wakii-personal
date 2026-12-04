@@ -4,7 +4,9 @@ import {
   resolveWorkspaceCleanupPolicy
 } from './workspace-cleanup-policy'
 
+// Fork port: upstream's rules gained botWorkspaces; the fork fixture mirrors the upstream shape.
 const CUSTOM_RULES = {
+  botWorkspaces: { enabled: true },
   merged: { enabled: true },
   unchanged: { enabled: true, afterDays: 3 },
   inactive: { enabled: true, afterDays: 14, action: 'delete' },

@@ -68,6 +68,7 @@ it('matches group rooms only through their workers and counts only the workers s
     treeParts: async () => ({
       tree: { chats: [room, side], workspaceChats: {} },
       placed: [],
+      workerChats: [],
       rootOf: (id: string) => id
     }),
     contentMatches: async () => [room.chatId],

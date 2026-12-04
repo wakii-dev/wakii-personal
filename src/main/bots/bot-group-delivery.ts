@@ -7,7 +7,7 @@ import {
   type BotGroupTurn
 } from '../../shared/bots/bot-group'
 import { botGroupAudience } from '../../shared/bots/bot-group-mentions'
-import { postSystem } from '../team-chat/bot-mention-hold-ack'
+import { BOT_GROUP_THREAD_TITLE_MAX_LENGTH } from '../../shared/bots/bot-group-schema'
 import { stripSentImagePromptMarkers } from '../../shared/native-chat/transcript/images/native-chat-sent-image-prompt-markers'
 import { runKeyedSerializedOperation } from '../../shared/concurrency/keyed-serialized-operations'
 import { sendAgentTurn } from '../runtime/orchestration/turn-delivery/send-agent-turn'
@@ -18,7 +18,8 @@ import {
 } from '../native-chat/agent-session-attachments/agent-session-attachment-store-registry'
 import { hasAttachmentStoreReference } from './bot-attachment-images'
 import { admitBotGroupMessageAttachments, botGroupMessageSummary } from './bot-group-attachments'
-import { requireStructuredHost, type BotRunFields } from './bot-chat-session'
+import { requireStructuredHost } from './bot-chat-session'
+import { assertBotRunWanted, botRunAdmission, type BotRunFields } from './bot-run-message-body'
 import { requireGroupBots } from './bot-group-membership'
 import type { BotGroupRuntime } from './bot-group-runtime'
 import { settleDeadGroupMailTurns } from './bot-group-dead-mail-turns'
@@ -27,7 +28,6 @@ import { botGroupTurnBody } from './bot-group-turn-body'
 import { deliverRemoteAsks } from './bot-group-remote'
 import { collectRemoteAnswers, presentPageAnswers } from './bot-group-remote-answers'
 import { remoteAsksFor } from './bot-group-remote-question'
-import { appendRoomLifecycleLine } from './bot-group-room-lines'
 
 export type SendBotGroupMessageOptions = {
   /** This host's own window sent: local dropped images are copied into the store. */
@@ -91,20 +91,6 @@ export async function sendBotGroupMessage(
       bots,
       audience
     )
-    // Reply mode 'mentions' with nobody addressed: the post lands but wakes no one — a system
-    // chip in the room tells the owner why nothing answered, instead of a silent stall.
-    if (turns.length === 0 && group.replyMode.kind === 'mentions') {
-      try {
-        postSystem(
-          group.id,
-          '⚠ Tin này không @ ai — room đang ở chế độ chỉ trả lời khi được mention nên không bot nào được wake.'
-        )
-      } catch (error) {
-        // Best-effort room chip: an environment without the team-chat DB (tests, older builds)
-        // keeps the send working — only the chip in the mirrored room is missing.
-        console.warn('[bot-groups] could not post the no-mention room chip', error)
-      }
-    }
     const remote = remoteAsksFor(
       group,
       audience,
@@ -147,13 +133,13 @@ export async function sendBotGroupMessage(
   return message
 }
 
-/** A thread is named by its first post, cut to one line. */
+/** A thread is named by its first post, cut to one line, unless its owner named it first. */
 function titleThread(groups: BotGroupRuntime, threadId: string, message: BotGroupMessage): void {
   const group = groups.store.get(message.groupId)
   if (group.threads?.find((thread) => thread.id === threadId)?.title) {
     return
   }
-  const title = botGroupMessageSummary(message).slice(0, 80)
+  const title = botGroupMessageSummary(message).slice(0, BOT_GROUP_THREAD_TITLE_MAX_LENGTH)
   const titled = {
     ...group,
     threads: group.threads?.map((thread) =>
@@ -191,8 +177,10 @@ export function assertGroupQueuedMessageAllowed(
 function assertTurnActive(
   groups: BotGroupRuntime,
   message: BotGroupMessage,
-  turn: BotGroupTurn
+  turn: BotGroupTurn,
+  run?: BotRunFields
 ): void {
+  assertBotRunWanted(run)
   const group = groups.store.room(message.groupId, message.threadId)
   if (
     !group.members.some(
@@ -250,13 +238,12 @@ export async function deliverTurn(
     if (await (await host.journalReads(turn.sessionId)).operationSent(turn.operationId)) {
       return undefined
     }
-    const beforeRun = () => assertTurnActive(groups, message, turn)
+    const beforeRun = () => assertTurnActive(groups, message, turn, run)
     beforeRun()
     // A hand-off serves the person's post it continues, whose words and images it carries.
     const original =
-      (message.mentioned && message.rootRequestId
-        ? groups.store.message(message.rootRequestId)
-        : null) ?? message
+      (message.mentioned && message.rootRequestId && groups.store.message(message.rootRequestId)) ||
+      message
     const body = botGroupTurnBody({
       message,
       original,
@@ -277,20 +264,12 @@ export async function deliverTurn(
           .runtimeFence,
         delivery: 'queue',
         personsMessage: true,
-        beforeRun
+        beforeRun,
+        ...botRunAdmission(run, beforeRun, turn.sessionId, turn.operationId, body)
       }
     })
     if (outcome.kind === 'refused') {
       throw new Error(outcome.refusal.message)
-    }
-    // The woken member's own session took the hand-off: the room says so, once.
-    if (message.mentioned) {
-      appendRoomLifecycleLine(groups, message.groupId, {
-        operationId: turn.operationId,
-        botName: turn.botName,
-        stage: 'started',
-        ...(message.threadId ? { threadId: message.threadId } : {})
-      })
     }
     return agentSessionSendBodyFingerprint(turn.sessionId, body)
   } catch (error) {
@@ -330,7 +309,7 @@ export function readBotGroup(
   return {
     group,
     // Saved replies feed later posts' context only; the room renders each turn from its chat.
-    messages: presentPageAnswers(messages).map((message) => ({
+    messages: presentPageAnswers(messages).map(({ mailFollowUp: _mailFollowUp, ...message }) => ({
       ...message,
       turns: message.turns.map(({ reply: _reply, ...turn }) => turn)
     })),

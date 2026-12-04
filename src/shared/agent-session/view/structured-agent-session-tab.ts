@@ -3,6 +3,8 @@ import {
   structuredAgentSessionPaneKey,
   structuredAgentSessionTabId
 } from './structured-agent-session-projection'
+import { chatPaneKeySessionId } from './chat-pane-address'
+import { parsePaneKey } from '../../workspace-layout/stable-pane-id'
 import {
   isStructuredAgentSessionHostTabId,
   structuredAgentSessionHostTabId
@@ -47,4 +49,18 @@ export function findTabByIdOrChatAlias<
     }
   }
   return chat
+}
+
+// Fork union: upstream's chat pane-key tab lookup (used by terminal routing bridge).
+export function findTabByChatPaneKey<
+  T extends { id: string; contentType?: string; entityId?: string | null }
+>(tabs: readonly T[] | undefined, paneKey: string): T | undefined {
+  const sessionId = chatPaneKeySessionId(paneKey)
+  if (sessionId) {
+    return (tabs ?? []).find(
+      (tab) => tab.contentType === 'agent-session' && tab.entityId === sessionId
+    )
+  }
+  const tabId = parsePaneKey(paneKey)?.tabId
+  return tabId === undefined ? undefined : (tabs ?? []).find((tab) => tab.id === tabId)
 }

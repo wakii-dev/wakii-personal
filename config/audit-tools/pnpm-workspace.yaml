@@ -2,12 +2,12 @@ minimumReleaseAge: 4320
 ignoreScripts: true
 allowBuilds: {}
 
-# GHSA-g3hv-75wg-m249 (DoS via crafted glob parts); eslint config-array pins ^10 so update can't reach 11.
 overrides:
-  minimatch@<11.0.1: '>=11.0.1'
+  # GHSA-g3hv-75wg-m249 (DoS via crafted glob parts) + GHSA-c859-jr93-m5j4 (fixed in 11.0.8);
+  # @eslint/config-array@0.23.5 still requires minimatch 10.x so the range pin keeps updates working.
+  'minimatch@<11.0.9': ^11.0.9
 
 patchedDependencies:
   braces@3.0.3: ../patches/braces@3.0.3.patch
-  minimatch@10.2.6: ../patches/minimatch@10.2.6.patch
   picomatch@2.3.2: ../patches/picomatch@2.3.2.patch
   picomatch@4.0.7: ../patches/picomatch@4.0.7.patch

@@ -115,6 +115,8 @@ export type BotChatBaseBuild = {
   rootOf: (sessionId: string) => string
   homeRoot: string | null
   originBySessionId: ReadonlyMap<string, { origin: BotChatOrigin; label?: string; title?: string }>
+  /** Fork union: upstream's pane-key index (bot-chat-tree-incremental writes it). */
+  sessionByPaneKey: Map<string, string>
 }
 
 /** The chat a record is, or null for none of the bot's (another home, cleared into a successor, a
@@ -265,7 +267,8 @@ export function buildBotChatBase(
     placement,
     rootOf,
     homeRoot,
-    originBySessionId
+    originBySessionId,
+    sessionByPaneKey
   }
 }
 

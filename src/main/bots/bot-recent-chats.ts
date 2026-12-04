@@ -104,7 +104,8 @@ export async function readBotRecentChats(
   runtime: OrcaRuntimeService,
   botId: string,
   sessionId: string,
-  message: AgentJournalMessageItem,
+  // Fork union: fork's wiring reads without the turn's message.
+  message?: AgentJournalMessageItem,
   now = Date.now()
 ): Promise<BotRecentChatsSection | null> {
   const bot = runtime.bots.list().find((entry) => entry.id === botId)
@@ -113,6 +114,11 @@ export async function readBotRecentChats(
   }
   const db = runtime.getOrchestrationDb()
   // The turn this message opens, read from it and the conversation's record, not the whole journal.
+  // Fork port: fork's wiring always has the opening message; without one there is no turn to scope
+  // the reads to, so the section is empty rather than owner-scoped wrong.
+  if (message === undefined) {
+    return null
+  }
   const [{ turn }, rows] = await Promise.all([
     readBotTurn(runtime, db, sessionId, message),
     readBotChats(runtime, bot, sessionId)

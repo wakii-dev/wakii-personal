@@ -156,7 +156,7 @@ describe('a chat-lineage start that took a terminal', () => {
     const runtime = {
       botItems: {
         store: () => remote,
-        changed: (botIds: readonly string[]) => changed.push(...botIds)
+        changed: (items: readonly { uid: string }[]) => changed.push(...items.map((i) => i.uid))
       }
     }
     const receipt = (state: string) => ({
@@ -182,7 +182,7 @@ describe('a chat-lineage start that took a terminal', () => {
 
     await noteTerminalFallbackOnItem(runtime, { itemUid, chatLineage: true }, receipt('ready'))
     expect(comments()).toHaveLength(1)
-    expect(changed).toEqual(['home'])
+    expect(changed).toEqual([itemUid])
     store.dispose()
   })
 

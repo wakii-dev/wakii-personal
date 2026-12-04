@@ -167,16 +167,6 @@ export const KEYBINDING_DEFINITION_CORE_3: readonly KeybindingDefinition[] = [
     defaultBindings: platformBindings(['Mod+Z'])
   },
   {
-    // Why: the F2 label belongs in the title — many Mac keyboards need fn+F2 to send F2.
-    id: 'fileExplorer.rename',
-    title: 'Rename file (F2)',
-    group: 'File Explorer',
-    scope: 'fileExplorer',
-    searchKeywords: ['shortcut', 'file explorer', 'rename', 'f2'],
-    defaultBindings: platformBindings(['F2']),
-    allowBareKeybindings: true
-  },
-  {
     id: 'fileExplorer.redo',
     title: 'Redo file operation',
     group: 'File Explorer',
@@ -222,11 +212,38 @@ export const KEYBINDING_DEFINITION_CORE_3: readonly KeybindingDefinition[] = [
     allowBareKeybindings: true
   },
   {
+    id: 'fileExplorer.toggleDotfiles',
+    title: 'Toggle dotfiles',
+    group: 'File Explorer',
+    scope: 'fileExplorer',
+    searchKeywords: [
+      'shortcut',
+      'file explorer',
+      'dotfiles',
+      'hidden',
+      'hidden files',
+      'show',
+      'hide',
+      'toggle',
+      'dot'
+    ],
+    // Why: matches macOS Finder (⌘⇧.); Linux Ctrl+H collides with browser.showHistory, and Windows Explorer has no built-in shortcut.
+    defaultBindings: platformBindings(['Mod+Shift+Period'])
+  },
+  {
     id: 'settings.search',
     title: 'Search Settings',
     group: 'Settings',
     scope: 'settings',
     searchKeywords: ['shortcut', 'settings', 'search', 'find'],
+    defaultBindings: platformBindings(['Mod+F'])
+  },
+  {
+    id: 'page.search',
+    title: 'Search this page',
+    group: 'Global',
+    scope: 'global',
+    searchKeywords: ['shortcut', 'search', 'find', 'filter', 'tasks', 'skills', 'automations'],
     defaultBindings: platformBindings(['Mod+F'])
   },
   {
@@ -280,5 +297,13 @@ export const KEYBINDING_DEFINITION_CORE_3: readonly KeybindingDefinition[] = [
     scope: 'terminal',
     searchKeywords: ['shortcut', 'pane', 'clear'],
     defaultBindings: platformBindings([])
+  },
+  {
+    id: 'terminal.focusNextPane',
+    title: 'Focus next pane',
+    group: 'Terminal Panes',
+    scope: 'terminal',
+    searchKeywords: ['shortcut', 'pane', 'focus', 'next'],
+    defaultBindings: platformBindings(['Mod+BracketRight'])
   }
 ]

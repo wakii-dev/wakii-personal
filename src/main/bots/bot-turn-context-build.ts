@@ -126,7 +126,7 @@ export function createBotTurnContext(
       const entry = given.get(sessionId)
       return entry ? botLaunchedInstructions(entry.orcaRules) : null
     },
-    launchUpdate: async (sessionId, held) => {
+    launchUpdate: async (sessionId, _message, held) => {
       const stored = given.get(sessionId)
       if (!stored) {
         return null

@@ -16,6 +16,8 @@ export type BotItemsListMembers = {
   placeOf: (item: BotItem) => string | null
   /** Which rows have that second line, without naming it; null when no row can. */
   placed?: ((item: BotItem) => boolean) | null
+  // Fork union: the group panel's "N more outside this group" summary row.
+  outside?: { count: number; of: 'group' | 'room' | 'thread' }
 }
 
 export type ListOwner = Omit<BotItemsListMembers, 'needBot'> & {

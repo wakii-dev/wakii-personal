@@ -442,6 +442,12 @@ describe('bot automations', () => {
       )({
         automation,
         run,
+        gate: {
+          signal: new AbortController().signal,
+          open: () => true,
+          check: () => {},
+          accept: () => {}
+        },
         target: {
           ok: true,
           cwd: '/bots/reviewer',
@@ -498,7 +504,17 @@ describe('bot automations', () => {
         fakeSessions(),
         results,
         threads
-      )({ automation, run: runOf('event'), target })
+      )({
+        automation,
+        run: runOf('event'),
+        target,
+        gate: {
+          signal: new AbortController().signal,
+          open: () => true,
+          check: () => {},
+          accept: () => {}
+        }
+      })
       endTurn({ outcome: 'success', message: 'Done.' })
       await launch.completion
 
@@ -533,7 +549,7 @@ describe('bot automations', () => {
       delete scheduled.event
       for (const automation of [ownersAutomation, teammatesAutomation]) {
         for (const run of [runOf('event'), scheduled]) {
-          const launched = await launch({ automation, run, target })
+          const launched = await launch({ automation, run, target, gate: { signal: new AbortController().signal, open: () => true, check: () => {}, accept: () => {} } })
           endTurn({ outcome: 'success', message: 'Done.' })
           await launched.completion
         }
@@ -551,7 +567,13 @@ describe('bot automations', () => {
       const launched = await launch({
         automation: inChat,
         run: scheduled,
-        target: { ...target, runsIn: 'chat' }
+        target: { ...target, runsIn: 'chat' },
+        gate: {
+          signal: new AbortController().signal,
+          open: () => true,
+          check: () => {},
+          accept: () => {}
+        }
       })
       endTurn({ outcome: 'success', message: 'Done.' })
       await launched.completion

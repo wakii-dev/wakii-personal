@@ -53,12 +53,15 @@ function useTabRowGrabSegments(
   return segments
 }
 
+/** Shared hover/drag indicator (10px tinted band and 2px accent line) for thin split and panel dividers. */
+export function PanelDragHandleBand(): React.JSX.Element {
+  return <span className="panel-drag-handle-band" aria-hidden="true" />
+}
+
 export function ResizeHandle({
   direction,
   thin = false,
   avoidTabRows = false,
-  wide = false,
-  tabBand = false,
   layoutKey,
   onResizeStart,
   onResizeEnd,
@@ -69,10 +72,6 @@ export function ResizeHandle({
   thin?: boolean
   /** Vertical thin seams: keep the grab area off attached tab rows on the right, so tabs keep their presses. */
   avoidTabRows?: boolean
-  /** Use the shared in-flow grab size instead of the compact 6px gutter. */
-  wide?: boolean
-  /** The gap's top edge sits beside attached tab strips, so it continues their band. */
-  tabBand?: boolean
   /** Changes when the layout beside the seam changes, so tab rows are found again. */
   layoutKey?: unknown
   onResizeStart: () => void
@@ -251,12 +250,13 @@ export function ResizeHandle({
       ref={handleRef}
       className={`tab-group-split-resize-handle ${
         isHorizontal ? 'is-vertical' : 'is-horizontal'
-      }${thin ? ' is-thin' : ''}${wide ? ' is-wide' : ''}${tabBand ? ' has-tab-band' : ''}${dragging ? ' is-dragging' : ''}`}
+      }${thin ? ' is-thin panel-drag-handle' : ''}${dragging ? ' is-dragging' : ''}`}
       onPointerDown={onPointerDown}
     >
       {grabSegments?.map((style, index) => (
         <div key={index} className="tab-group-split-grab" style={style} />
       ))}
+      {thin ? <PanelDragHandleBand /> : null}
     </div>
   )
 }

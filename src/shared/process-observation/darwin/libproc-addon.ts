@@ -1,4 +1,5 @@
-import { createRequire } from 'node:module'
+import { isBunStandaloneRuntime } from '../../runtime/bun-compiled-executable'
+import { installSiblingRequire } from '../../runtime/install-sibling-require'
 import {
   DEADLINE_PASSED,
   beforeDeadline,
@@ -50,10 +51,9 @@ export type LibprocAddon = {
   readProcessPath?: (pid: number) => Promise<string | null>
 }
 
-const requireFromHere = createRequire(__filename)
+const requireFromHere = installSiblingRequire(__filename)
+let overrideAddon: LibprocAddon | null | undefined
 let cachedAddon: LibprocAddon | null | undefined
-/** @internal — test-only override; takes precedence over the cached addon. */
-let addonOverride: LibprocAddon | null | undefined
 
 function hasAsyncPathReads(addon: LibprocAddon): boolean {
   return typeof addon.readProcessCwd === 'function' && typeof addon.readProcessPath === 'function'
@@ -71,10 +71,10 @@ function isLibprocAddon(native: unknown): native is LibprocAddon {
 /** The in-process reader, or null where ps/lsof must still run (non-macOS, an unpatched or unloadable node-pty).
  * Vitest keeps the subprocess path so ps fixtures stay authoritative. */
 export function loadLibprocAddon(): LibprocAddon | null {
-  if (addonOverride !== undefined) {
-    return addonOverride
+  if (overrideAddon !== undefined) {
+    return overrideAddon
   }
-  if (process.platform !== 'darwin' || process.env.VITEST === 'true') {
+  if (process.platform !== 'darwin' || process.env.VITEST === 'true' || isBunStandaloneRuntime()) {
     return null
   }
   if (cachedAddon !== undefined) {
@@ -141,7 +141,8 @@ export async function readLibprocProcessFilePath(
   }
 }
 
-/** @internal — test-only */
+/** Fork union: test seam — pin or clear the native reader (undefined clears). */
 export function setLibprocAddonForTests(addon: LibprocAddon | null | undefined): void {
-  addonOverride = addon
+  overrideAddon = addon
+  cachedAddon = undefined
 }

@@ -1,10 +1,17 @@
+import type { ActivityMarkPatch } from '../../../shared/agent-status/activity-marks/activity-mark-patch'
 import type { SleepingMailUiApi } from './ui-sleeping-mail-api'
-import type { UiCommandEventEntries } from './ui-command-event-entries'
 import type {
   RuntimeEditorTabReveal,
   RuntimeFileOpenPosition
 } from '../../../shared/file-access/runtime-editor-file-open'
+import type { JiraQuickFilterState } from '../../../shared/jira/jira-quick-filters'
+import type {
+  JiraSavedFilterState,
+  JiraSavedFilterMutation
+} from '../../../shared/jira/jira-saved-filters'
 import type { BrowserTabCreateRequest } from '../../../shared/browser/workspaces/browser-tab-create-request'
+import type { MarkdownDocument } from '../../../shared/file-listing/file-document'
+import type { PersistedUIState } from '../../../shared/orca-profiles/persisted-ui-state-types'
 import type { TuiAgent } from '../../../shared/agent-launch/catalog/tui-agent'
 import type {
   AgentLaunchTabPublishReply,
@@ -36,6 +43,7 @@ import type {
   WorktreeSetupLaunch,
   WorktreeStartupLaunch
 } from '../../../shared/worktree/creation/launch-types'
+import type { FeatureInteractionId } from '../../../shared/feature-education/interactions/feature-interaction-catalog'
 import type { KeybindingActionId } from '../../../shared/keybindings/types'
 import type { BrowserFindSource } from '../../../shared/browser/guest-lifecycle/browser-find-source'
 import type {
@@ -49,6 +57,7 @@ import type {
   SleepingAgentLaunchConfig
 } from '../../../shared/agent-session/lifecycle/agent-session-resume'
 import type { TerminalPaneSplitSource } from '../../../shared/feature-education/feature-education-telemetry'
+import type { RendererTerminalSplitRequest } from '../../../shared/workspace-layout/terminal-topology/renderer-terminal-split-request'
 import type { RuntimeMobileSessionTabMove } from '../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type {
   RuntimeTerminalCreateRequestPayload,
@@ -63,10 +72,7 @@ import type {
   SessionTabCloseRequest,
   SessionTabCloseResponse
 } from '../../../shared/workspace-layout/client-views/session-tab-close'
-import type {
-  SleepingAgentWakeRequest,
-  WorkspaceSleepNotice
-} from '../../../shared/workspace/lifecycle/workspace-sleep'
+import type { WorkspaceSleepNotice } from '../../../shared/workspace/lifecycle/workspace-sleep'
 import type {
   RemoteCliBrowserScopeQuery,
   RemoteCliBrowserScopeReply
@@ -74,14 +80,46 @@ import type {
 
 export type CloseActiveTabPayload = { sourceId: string }
 
-export type UiCommandEventApi = UiCommandEventEntries & {
+export type UiCommandEventApi = {
+  getJiraQuickFilters?: () => Promise<JiraQuickFilterState>
+  setJiraQuickFilters?: (state: JiraQuickFilterState) => Promise<JiraQuickFilterState>
+  getJiraSavedFilters?: () => Promise<JiraSavedFilterState>
+  mutateJiraSavedFilters?: (mutation: JiraSavedFilterMutation) => Promise<JiraSavedFilterState>
+  get: () => Promise<PersistedUIState>
+  set: (args: Partial<PersistedUIState>) => Promise<void>
+  /** Unlike web set, rejects transport failures so the diff writer retries unacknowledged patches. */
+  setWithAck?: (args: Partial<PersistedUIState>) => Promise<void>
+  /** Activity marks per key, so another device's change to a different key is never overwritten. Desktop only. */
+  /** `live`: the panes open in this window, sent near the cap so eviction keeps their marks. */
+  patchActivityMarks?: (patch: ActivityMarkPatch, live?: readonly string[]) => Promise<void>
+  recordFeatureInteraction: (id: FeatureInteractionId) => Promise<PersistedUIState>
+  onStateChanged: (callback: (ui: PersistedUIState) => void) => () => void
+  onOpenSettings: (callback: () => void) => () => void
+  consumePendingOpenSettings: () => Promise<boolean>
+  /** Main confirmed Quit Completely; consume the request before acting. */
+  onQuitAndStopAllSessions: (callback: () => void) => () => void
+  /** Consumes the one-shot Quit Completely request; true at most once per request. */
+  consumePendingQuitAndStopAllSessions: () => Promise<boolean>
+  /** Tells main every session stopped; false when main still lists one and stays open. The web client never gets a request. */
+  quitAfterStoppingAllSessions?: () => Promise<boolean>
+  onOpenSkillShare: (callback: (shareId: string) => void) => () => void
+  consumePendingSkillShare: () => Promise<string | null>
+  /** Raw `orca://plugins/...` link; the renderer validates it. */
+  onOpenPluginInstallLink: (callback: (link: string) => void) => () => void
+  consumePendingPluginInstallLink: () => Promise<string | null>
+  /** OS "Open With" Markdown/CSV/TSV documents; the local IPC name is retained. */
+  onOpenMarkdownFiles: (callback: (documents: MarkdownDocument[]) => void) => () => void
+  consumePendingMarkdownFileOpens: () => Promise<MarkdownDocument[]>
   onOpenSetupGuide: (callback: () => void) => () => void
   onOpenFeatureTour: (callback: () => void) => () => void
   onOpenCrashReport: (callback: () => void) => () => void
   onToggleLeftSidebar: (callback: () => void) => () => void
-  onToggleRightSidebar: (callback: () => void) => () => void
-  onToggleWorktreePalette: (callback: () => void) => () => void
-  onToggleCommandPalette: (callback: () => void) => () => void
+  /** `preferBrowserAddressBar` is set when the shortcut also matches `browser.focusAddressBar`. */
+  onToggleRightSidebar: (
+    callback: (options?: { preferBrowserAddressBar?: boolean }) => void
+  ) => () => void
+  /** `openOnly` comes from the View menu item, which opens but never closes the palette. */
+  onToggleWorktreePalette: (callback: (options?: { openOnly?: boolean }) => void) => () => void
   onToggleFloatingTerminal: (callback: () => void) => () => void
   onTerminalShortcutCaptured: (
     callback: (data: { actionId: KeybindingActionId }) => void
@@ -114,7 +152,12 @@ export type UiCommandEventApi = UiCommandEventEntries & {
   ) => () => void
   replyTabSetProfile: (reply: { requestId: string; error?: string }) => void
   onRequestTabClose: (
-    callback: (data: { requestId: string; tabId: string | null; worktreeId?: string }) => void
+    callback: (data: {
+      requestId: string
+      tabId: string | null
+      worktreeId?: string
+      allowClientHosted?: boolean
+    }) => void
   ) => () => void
   replyTabClose: (reply: {
     requestId: string
@@ -202,19 +245,7 @@ export type UiCommandEventApi = UiCommandEventEntries & {
   replyTerminalPaneReveal: (reply: TerminalPaneRevealReply) => void
   onApplyAgentPaneActivity: (callback: (data: AgentPaneActivityRequest) => void) => () => void
   replyAgentPaneActivity: (reply: AgentPaneActivityReply) => void
-  onSplitTerminal: (
-    callback: (data: {
-      tabId: string
-      paneRuntimeId: number
-      direction: 'horizontal' | 'vertical'
-      command?: string
-      worktreeId?: string
-      sourceLeafId?: string
-      telemetrySource?: TerminalPaneSplitSource
-      newLeafId?: string
-      activate?: false
-    }) => void
-  ) => () => void
+  onSplitTerminal: (callback: (data: RendererTerminalSplitRequest) => void) => () => void
   onRenameTerminal: (
     callback: (data: { tabId: string; title: string | null; recordInteraction?: false }) => void
   ) => () => void
@@ -235,6 +266,7 @@ export type UiCommandEventApi = UiCommandEventEntries & {
     callback: (data: {
       tabId: string
       worktreeId: string
+      paneKey?: string
       /** A notification click authorizes revealing the tab. */
       userInitiated?: boolean
     }) => void
@@ -278,7 +310,11 @@ export type UiCommandEventApi = UiCommandEventEntries & {
   onWorkspaceSleep: (callback: (notice: WorkspaceSleepNotice) => void) => () => void
   onProjectMovePause?: (callback: (request: ProjectMovePauseRequest) => void) => () => void
   respondProjectMovePause?: (response: ProjectMovePauseResponse) => void
-  onResumeSleepingAgents: (callback: (data: SleepingAgentWakeRequest) => void) => () => void
   onTerminalZoom: (callback: (direction: 'in' | 'out' | 'reset') => void) => () => void
   onSystemResumed: (callback: () => void) => () => void
+  // Fork union: fork's command palette toggle event.
+  onToggleCommandPalette?: (callback: () => void) => () => void
+  // Fork union: fork's OS file-open push + pending consume (rebranded names).
+  onOpenWakiiFile?: (callback: (payload: unknown) => void) => () => void
+  consumePendingWakiiFileOpens?: () => Promise<unknown[]>
 } & SleepingMailUiApi

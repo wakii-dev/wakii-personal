@@ -17,10 +17,14 @@ import { useFileExplorerRootNavigation } from '../navigation/use-file-explorer-r
 import { useFileExplorerScopeTransition } from '../navigation/use-file-explorer-scope-transition'
 import { basename } from '@/lib/path'
 import { isGitRepoKind } from '../../../../../../shared/repository/repo-kind'
-import { getVisibleFileExplorerWorktreePath } from '../navigation/file-explorer-reset'
+import {
+  getListeningFileExplorerWorktreePath,
+  getVisibleFileExplorerWorktreePath
+} from '../navigation/file-explorer-reset'
 import { FileExplorerBackgroundMenu } from './FileExplorerBackgroundMenu'
 import { FileExplorerFilesTreePane } from '../tree/FileExplorerFilesTreePane'
 import { FileExplorerToolbar } from './FileExplorerToolbar'
+import { folderRelativePathToIncludeGlob } from '../content-search/file-search-include-pattern'
 import {
   FileExplorerSearchPane,
   type FileExplorerSearchControl
@@ -88,6 +92,15 @@ function FileExplorerFiles(): React.JSX.Element {
     rightSidebarOpen,
     worktreePath
   })
+  const isLocalHost = useAppStore(
+    (s) => getFileExplorerOperationOwnerFromState(s, s.activeWorktreeId).kind === 'local'
+  )
+  const listeningFilesWorktreePath = getListeningFileExplorerWorktreePath({
+    rightSidebarOpen,
+    worktreePath,
+    searchActive,
+    isLocalHost
+  })
   const repoName = activeRepo?.displayName ?? (worktreePath ? basename(worktreePath) : '')
   const activeRepoSupportsGit = activeRepo ? isGitRepoKind(activeRepo) : false
 
@@ -143,6 +156,7 @@ function FileExplorerFiles(): React.JSX.Element {
     activeRepo,
     worktreePath,
     visibleFilesWorktreePath,
+    listeningFilesWorktreePath,
     displayRootPath,
     effectiveExpanded,
     expanded,
@@ -184,7 +198,6 @@ function FileExplorerFiles(): React.JSX.Element {
     activeWorktreeId,
     searchActive,
     clearSearch,
-    rowProjection,
     pathOwner: openInOwner,
     displayRootPath,
     connectionId: activeRepo?.connectionId ?? null,
@@ -215,8 +228,10 @@ function FileExplorerFiles(): React.JSX.Element {
       <div
         ref={rowScrolling.setExplorerShellRef}
         data-orca-explorer-shell
-        data-selected-folder-relative-path={
-          selectedNode?.isDirectory ? selectedNode.relativePath : undefined
+        data-selected-folder-include-glob={
+          selectedNode?.isDirectory
+            ? folderRelativePathToIncludeGlob(selectedNode.relativePath, worktreePath)
+            : undefined
         }
         className="flex min-h-0 flex-1 flex-col"
       >

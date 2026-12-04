@@ -34,6 +34,8 @@ export type AutomationRunOperations = {
   state: PersistedState
   flush: () => void
   recordAutomationRunsMutation?: (runs: readonly AutomationRun[]) => void
+  /** Fork union: upstream's alias for the same write; callers may bind either name. */
+  recordAutomationRunsDelta?: (runs: readonly AutomationRun[]) => void
   recordManualRun: () => void
   getWorkspaceDisplayName: (workspaceId: string | null | undefined) => string | null
 }
@@ -151,6 +153,7 @@ export function createAutomationRun(
     run
   ])
   operations.recordAutomationRunsMutation?.(operations.state.automationRuns ?? [])
+    operations.recordAutomationRunsDelta?.(operations.state.automationRuns ?? [])
   if (trigger === 'manual') {
     operations.recordManualRun()
   }
@@ -270,6 +273,7 @@ export function updateAutomationRun(
     run.id === result.runId ? updated : run
   )
   operations.recordAutomationRunsMutation?.(operations.state.automationRuns)
+    operations.recordAutomationRunsDelta?.(operations.state.automationRuns)
   if (!isFinalAutomationRunStatus(current.status) && isFinalAutomationRunStatus(updated.status)) {
     // Final runs stop pinning workspace metadata (#17775).
     invalidateLocalWorktreeMetadataPruneInputs()
@@ -305,6 +309,7 @@ export function snapshotAutomationRunWorkspaceDisplayName(
   })
   if (updatedCount > 0) {
     operations.recordAutomationRunsMutation?.(operations.state.automationRuns ?? [])
+    operations.recordAutomationRunsDelta?.(operations.state.automationRuns ?? [])
     operations.flush()
   }
   return updatedCount

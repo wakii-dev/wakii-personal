@@ -20,7 +20,6 @@ function minimalShortcutState(overrides: Partial<AppShortcutState> = {}): AppSho
       openDiffNotesSendMenuForActiveWorktree: store.openDiffNotesSendMenuForActiveWorktree
     },
     creationLayoutActive: false,
-    floatingTerminalEnabled: false,
     floatingTerminalOpen: false,
     floatingVisibleTabCount: 0,
     keybindings: store.keybindings,

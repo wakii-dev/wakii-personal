@@ -3,6 +3,7 @@
 import type { StoppedForSignIn } from '../BotNeedRow'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import type { BotItem } from '../../../../../shared/bots/bot-items'
 import type { Bot } from '../../../../../shared/bot-types'
 import { makeTestBotItem } from '../../../../../shared/bots/bot-item.test-fixture'
@@ -51,7 +52,7 @@ vi.mock('./use-bot-items', () => ({
 vi.mock('../AddConnectorDialog', () => ({ manageConnectors: vi.fn() }))
 vi.mock('../bot-automation-open', () => ({ openBotAutomation: vi.fn() }))
 
-import type { BotItemFilter } from '../../../../../shared/bots/bot-item-groups'
+import { BOT_ITEM_NO_FILTER, type BotItemFilter } from '../../../../../shared/bots/bot-item-groups'
 import type { BotItemsRead } from './use-bot-items'
 import type { BotNeedsYouAsks } from '../BotNeedsYouSection'
 import type { BotConnectorEntry } from '../bot-connector-entries'
@@ -162,4 +163,41 @@ it('lists Orca’s asks while items load and after', () => {
     <Section filter={NO_FILTER} read={{ items: [planned], counts: {}, seenEventId: 'e0' }} />
   )
   expect(screen.getByText('Nothing needs you and nothing is running.')).toBeTruthy()
+})
+
+function InProgress({ count }: { count: number }): React.JSX.Element {
+  const items = Array.from({ length: count }, (_, i) =>
+    makeTestBotItem(10 + i, { status: 'working', lastActivityAt: NOW - i })
+  )
+  const list = useBotItemsShownList(
+    BOT,
+    { items, counts: {}, seenEventId: 'e0' },
+    BOT_ITEM_NO_FILTER,
+    NOW,
+    'e0'
+  )
+  return (
+    <BotItemsSection
+      bot={BOT}
+      list={list}
+      seenEventId="e0"
+      filter={BOT_ITEM_NO_FILTER}
+      onFilter={() => {}}
+      now={NOW}
+      focusUid={null}
+      onOpen={() => {}}
+      botRead={{ state: 'ready', retry: () => {} }}
+      asks={NO_ASKS}
+      offline={false}
+      focusFallback={{ current: null }}
+    />
+  )
+}
+
+it('lists a group of six rows whole rather than behind "Show 1 more"', () => {
+  render(<InProgress count={6} />, { wrapper: TooltipProvider })
+  expect(screen.queryByRole('button', { name: /^Show \d+ more$/ })).toBeNull()
+  cleanup()
+  render(<InProgress count={7} />, { wrapper: TooltipProvider })
+  expect(screen.getByRole('button', { name: 'Show 2 more' })).toBeTruthy()
 })

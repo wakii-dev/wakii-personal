@@ -82,12 +82,28 @@ export function workspaceReader(
   runtime: BotWorkRuntime,
   reads: ScopedWorktreeReads = new Map(),
   exists?: Map<string, boolean>
-): (worker: BotWorkWorker) => Promise<BotWorkWorkspace | 'gone' | null> {
-  return async (worker) => {
+): (
+  worker: BotWorkWorker,
+  // Fork union: upstream's per-call filters; honored for local reads (open-PR-only skips closed).
+  opts?: { openPrOnly?: boolean; skipGoneCheck?: boolean }
+) => Promise<BotWorkWorkspace | 'gone' | null> {
+  return async (worker, opts) => {
     if (worker.host !== 'local') {
       return readRemoteWorkspace(runtime, worker)
     }
-    return worker.worktreeId ? readLocalWorkspace(runtime, worker.worktreeId, reads, exists) : null
+    const ws = worker.worktreeId
+      ? await readLocalWorkspace(runtime, worker.worktreeId, reads, exists)
+      : null
+    if (
+      opts?.openPrOnly &&
+      ws &&
+      ws !== 'gone' &&
+      ws.pullRequest &&
+      ws.pullRequest.state !== 'open'
+    ) {
+      return null
+    }
+    return ws
   }
 }
 

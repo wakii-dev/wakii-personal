@@ -1,9 +1,12 @@
 // A host's Slack, Linear and GitHub setup (`bots.slack/linear/github/connect.*`), run on that host as
 // its own Orca account: this app's runtime for its own bots, a paired server's for the server's.
+import type { GitLabConnectionStatus } from '../../../shared/gitlab/gitlab-connection-types'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
+import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
 import type { ExecutionHostId } from '../../../shared/execution-host/execution-host'
 import {
   BOT_SLACK_DESKTOP_ERRORS,
+  BOT_SLACK_REMOVE_TIMEOUT_MS,
   type BotSlackResult,
   type ConnectorBotSlackAppResponse,
   type ConnectorBotSlackHandOffResponse,
@@ -20,10 +23,14 @@ import type {
   ConnectorGitHubState,
   ConnectorGitHubUsersResponse
 } from '../../../shared/connector-bot-github-contract'
-import type { GitLabConnectionStatus } from '../../../shared/gitlab/gitlab-connection-types'
-import type { ConnectorConnectSource } from '../../../shared/connectors/connector-cloud-contract'
+import {
+  CONNECT_ACCOUNT_CHANGED,
+  type ConnectorConnectSource
+} from '../../../shared/connectors/connector-cloud-contract'
+import { BOT_SLACK_SET_UP_APP_FOR_ACCOUNT_METHOD } from '../../../shared/rpc-contract/bots-connector-setup-params'
 import type { ConnectorConnectRedeem } from '../../../../cloud/packages/connector-contract/src/connect-messages'
 import { botHostTarget } from './bot-hosts'
+import { BOTS_SLACK_SCOPED_REMOVE_RUNTIME_CAPABILITY } from '../../../shared/bot-runtime-capabilities'
 
 /** A trip's end: the linked account, or null when it ends at "Open Orca" and its deep link redeems. */
 export type ConnectorTripResult = BotSlackResult<ConnectorConnectRedeem | null>
@@ -38,9 +45,27 @@ const TRIP_WAIT_TIMEOUT_MS = 60_000
 function call<T>(
   hostId: ExecutionHostId,
   method: string,
-  params?: unknown
+  params?: unknown,
+  timeoutMs?: number,
+  requiredCapability?: string
 ): Promise<BotSlackResult<T>> {
-  return callRuntimeRpc<BotSlackResult<T>>(botHostTarget(hostId), method, params).catch(() => ({
+  const target = botHostTarget(hostId)
+  return callRuntimeRpc<BotSlackResult<T>>(target, method, params, {
+    timeoutMs,
+    ...(requiredCapability
+      ? {
+          paramsForStatus: (status) => {
+            if (
+              target.kind === 'environment' &&
+              !status?.capabilities?.includes(requiredCapability)
+            ) {
+              throw new Error('host_lacks_scoped_slack_remove')
+            }
+            return params
+          }
+        }
+      : {})
+  }).catch(() => ({
     ok: false,
     error: BOT_SLACK_DESKTOP_ERRORS.failed
   }))
@@ -58,6 +83,19 @@ export function botSlackCalls(hostId: ExecutionHostId) {
       call<ConnectorBotSlackStateResponse>(hostId, 'bots.slack.state', args),
     setUpApp: (args: { botId: string; teamId: string }) =>
       call<ConnectorBotSlackAppResponse>(hostId, 'bots.slack.setUpApp', args),
+    setUpAppForAccount: (args: { botId: string; teamId: string; expectedAccountId: string }) =>
+      callRuntimeRpc<BotSlackResult<ConnectorBotSlackAppResponse>>(
+        botHostTarget(hostId),
+        BOT_SLACK_SET_UP_APP_FOR_ACCOUNT_METHOD,
+        args
+      ).catch((error: unknown): BotSlackResult<ConnectorBotSlackAppResponse> => ({
+        ok: false,
+        error:
+          error instanceof RuntimeRpcCallError &&
+          (error.code === CONNECT_ACCOUNT_CHANGED || error.code === 'method_not_found')
+            ? CONNECT_ACCOUNT_CHANGED
+            : BOT_SLACK_DESKTOP_ERRORS.failed
+      })),
     /** A one-time code this desktop's own Orca account redeems to create the bot's app. */
     handOff: (args: { botId: string; teamId: string }) =>
       call<ConnectorBotSlackHandOffResponse>(hostId, 'bots.slack.handOff', args),
@@ -65,8 +103,14 @@ export function botSlackCalls(hostId: ExecutionHostId) {
     adoptApp: (args: { botId: string; teamId: string }) =>
       call<undefined>(hostId, 'bots.slack.adoptApp', args),
     /** Without a team, every workspace. */
-    remove: (args: { botId: string; teamId?: string }) =>
-      call<undefined>(hostId, 'bots.slack.remove', args),
+    remove: (args: { botId: string; teamId?: string }, requireScoped = false) =>
+      call<undefined>(
+        hostId,
+        'bots.slack.remove',
+        args,
+        BOT_SLACK_REMOVE_TIMEOUT_MS,
+        requireScoped ? BOTS_SLACK_SCOPED_REMOVE_RUNTIME_CAPABILITY : undefined
+      ),
     members: (args: { botId: string; query: string; teamId?: string }) =>
       call<ConnectorBotSlackMembersResponse>(hostId, 'bots.slack.members', args),
     setPostAs: (
@@ -93,24 +137,17 @@ export function botGitHubCalls(hostId: ExecutionHostId) {
     state: () => call<ConnectorGitHubState>(hostId, 'bots.github.state'),
     users: (args: { query: string }) =>
       call<ConnectorGitHubUsersResponse>(hostId, 'bots.github.users', args),
-    unlink: (args: { userId?: string }) => call<undefined>(hostId, 'bots.github.unlink', args),
+    /** `userId`: one linked GitHub user; none unlinks them all, as an older host does. */
+    unlink: (args: { userId?: string } = {}) => call<undefined>(hostId, 'bots.github.unlink', args),
     setDefaultBot: (args: { botId: string | null; userId?: string }) =>
       call<undefined>(hostId, 'bots.github.setDefaultBot', args)
   }
 }
 
-export function botGitLabCalls(hostId: ExecutionHostId) {
-  return {
-    state: () => call<GitLabConnectionStatus>(hostId, 'bots.gitlab.state'),
-    connect: (args: { baseUrl: string; token: string }) =>
-      call<GitLabConnectionStatus>(hostId, 'bots.gitlab.connect', args),
-    unlink: (args: { baseUrl: string }) => call<undefined>(hostId, 'bots.gitlab.unlink', args)
-  }
-}
-
 export function connectorTripCalls(hostId: ExecutionHostId, source: ConnectorConnectSource) {
   return {
-    /** The page to open once the host listens for its return. */
+    /** The page to open once the host listens for its return; `addAccess` comes back from a host
+     *  that has it. */
     start: (switchAccount: boolean, addAccess?: { workspace?: string }) =>
       call<{ tripId: string; authorizeUrl: string; addAccess?: true }>(
         hostId,
@@ -129,5 +166,15 @@ export function connectorTripCalls(hostId: ExecutionHostId, source: ConnectorCon
       callRuntimeRpc(botHostTarget(hostId), 'bots.connect.cancel', { source }).catch(() => {}),
     redeem: (result: string) =>
       call<ConnectorConnectRedeem>(hostId, 'bots.connect.redeem', { source, result })
+  }
+}
+
+// Fork union: GitLab connector calls (fork's GitLab connection surface).
+export function botGitLabCalls(hostId: ExecutionHostId) {
+  return {
+    state: () => call<GitLabConnectionStatus>(hostId, 'bots.gitlab.state'),
+    connect: (args: { baseUrl: string; token: string }) =>
+      call<GitLabConnectionStatus>(hostId, 'bots.gitlab.connect', args),
+    unlink: (args: { baseUrl: string }) => call<undefined>(hostId, 'bots.gitlab.unlink', args)
   }
 }

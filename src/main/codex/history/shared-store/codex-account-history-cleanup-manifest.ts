@@ -341,3 +341,20 @@ export async function inventoryCodexHistoryLeftBehind(args: {
   }))
   return rollouts
 }
+
+// Fork union: upstream's staged-rename trash helpers (settled-conflicts binds them).
+export const COPIES_TRASH_DIR = '.orca-copies-trash.orca-profile-merge'
+/** The account's own databases from before sharing stopped; kept, never read again. */
+
+export async function writeFileByStagedRename(target: string, contents: string): Promise<void> {
+  const staged = `${target}.${randomUUID()}.tmp`
+  await writeFile(staged, contents)
+  try {
+    await renameFileWithWindowsRetryAsync(staged, target)
+  } catch (error) {
+    await unlink(staged).catch(() => {})
+    throw error
+  }
+}
+
+/** Runs `work` while no pass or check in any process reads or writes this home's manifest. */

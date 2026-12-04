@@ -51,6 +51,8 @@ export function botTurnEnded(
 /** Bot session work the runtime base needs but only the whole runtime can do. */
 export type BotSessionHooks = {
   turnEnded: (sessionId: string, turnId: string, ended?: TurnEndedVerdict) => void
+  /** Fork union: upstream's reply notice hook (wired by orca-runtime-bot-session-host). */
+  turnReplied?: (sessionId: string, turnId: string) => void
   /** A chat's request failed; only a bot's tells its senders why. */
   requestFailed: (failure: StructuredAgentSessionRequestFailure) => void
   groupRoomOf: (sessionId: string) => BotGroupRoomOfSession | null
@@ -58,7 +60,8 @@ export type BotSessionHooks = {
   recentChats: (
     botId: string,
     sessionId: string,
-    message: AgentJournalMessageItem
+    // Fork union: upstream's session host calls without the turn's message.
+    message?: AgentJournalMessageItem
   ) => Promise<BotRecentChatsSection | null>
   /** The every-fifth-turn note on questions the owner left unanswered, and the notes on an owner
    *  chat's own Needs you items and on In progress items nothing runs for (each once per chat until
@@ -123,7 +126,7 @@ export function botSessionHooks(runtime: OrcaRuntimeService): BotSessionHooks {
         await Promise.all([
           // A slow read drops the recent chats (null).
           withTimeout(
-            readBotRecentChats(runtime, botId, sessionId, message),
+            readBotRecentChats(runtime, botId, sessionId, message ?? undefined),
             BOT_WORK_NOTE_TIMEOUT_MS,
             null
           ),

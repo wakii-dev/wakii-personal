@@ -185,6 +185,7 @@ export async function ensureHooksApproved(
       return SKIP
     }
     const state = typeof stateOrGetter === 'function' ? stateOrGetter() : stateOrGetter
+    // Fork port: fork's trust check folds script kind + host into the context; drop extras.
     if (isDesktopHookRepoTrusted(state, repoId, context)) {
       return RUN_ANY
     }

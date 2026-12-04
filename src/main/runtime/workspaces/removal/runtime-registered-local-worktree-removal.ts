@@ -115,14 +115,20 @@ async function acceptRuntimeRegisteredLocalWorktreeRemoval(args: {
   }
 
   const linkedPaths = getWorktreeSharedLinkPaths(repo)
-  const { refreshed, guard, markerMissing } = await prepareRegisteredLocalWorktreeRemoval({
+  // Fork port: fork's prepare derives the canonical path from the registration and may report the
+  // worktree already gone as null (upstream keeps both in its caller).
+  const prepared = await prepareRegisteredLocalWorktreeRemoval({
     repo,
-    canonicalWorktreePath: canonicalPath,
+    registeredWorktree,
     force: args.force,
     localOptions,
     hasLocalOptions: args.hasLocalOptions,
     linkedPaths
   })
+  if (!prepared) {
+    throw new Error(`Worktree already removed: ${canonicalPath}`)
+  }
+  const { refreshed, guard, markerMissing } = prepared
 
   const background = removesInBackground(canonicalPath, localOptions)
   const prepare = async (): Promise<RemoveWorktreeResult> => {

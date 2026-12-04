@@ -8,6 +8,7 @@ import {
 } from '../../../agent-launch/permissions/agent-chat-permission-mode'
 import { AGENT_CHAT_PERMISSION_MODE_OPTION_ID } from '../../../agent-launch/permissions/agent-chat-permission-mode-option-id'
 import type { GlobalSettings } from '../../../settings/global-settings-types'
+import { ANTIGRAVITY_LEVEL_SUFFIX } from '../../../agent-session/options/catalog-providers/agent-session-option-catalog-antigravity'
 import {
   findCatalogModel,
   getAgentSessionOptionCatalog,
@@ -25,7 +26,10 @@ import {
 
 export function resolveNativeChatSessionOptionDefaults(
   persisted: PersistedNativeChatSessionOptions | null | undefined,
-  agent: AgentType
+  agent: AgentType,
+  // Fork union: upstream's model-aware resolution (per-agent model defaults); ignored by fork's
+  // per-agent lookup until the model-scoped option table lands.
+  _model?: string
 ): Record<string, SessionOptionValue> | undefined {
   const entry = persisted?.[agent]
   // Preserve CLI-configured defaults until the user explicitly selects a model that authorizes launch flags.
@@ -278,3 +282,54 @@ export function seededPermissionMode(
   const mode = options?.[AGENT_CHAT_PERMISSION_MODE_OPTION_ID]
   return mode ? { [AGENT_CHAT_PERMISSION_MODE_OPTION_ID]: mode } : {}
 }
+
+// Fork union: upstream's model seed options for structured launches.
+/** What a new chat seeds when picked onto `requested.model`: that model's saved `valuesByModel`
+ *  entry and any Settings > Agents defaults that apply to it, with explicit overrides on top. */
+export function structuredLaunchModelSeedOptions(
+  settings: Parameters<typeof structuredLaunchSeedOptions>[0],
+  agent: AgentType,
+  requested: Readonly<Record<string, string>> & { model: string }
+): Record<string, string> {
+  // A leveled Antigravity id names its effort, so saved or default effort must not override it (#45701).
+  if (agent === 'antigravity' && ANTIGRAVITY_LEVEL_SUFFIX.test(requested.model)) {
+    return { ...requested }
+  }
+  const remembered = narrowStructuredLaunchSeedOptions(
+    resolveNativeChatSessionOptionDefaults(
+      settings?.nativeChatSessionOptions,
+      agent,
+      requested.model
+    )
+  )
+  const agentDefaults = isTuiAgent(agent) ? settings?.agentLaunchChoices?.[agent] : undefined
+  const defaults =
+    agentDefaults && (agentDefaults.model === undefined || agentDefaults.model === requested.model)
+      ? agentDefaults
+      : undefined
+  const choices = isTuiAgent(agent)
+    ? resolveAgentChoiceLayers({
+        agent,
+        argumentOwner: 'defaults',
+        defaults,
+        remembered: {
+          model: remembered?.model,
+          options: Object.fromEntries(
+            Object.entries(remembered ?? {}).filter(([key]) => key !== 'model')
+          )
+        },
+        explicit: {
+          model: requested.model,
+          options: Object.fromEntries(Object.entries(requested).filter(([key]) => key !== 'model'))
+        }
+      })
+    : undefined
+  const selection = choices
+    ? parseStructuredLaunchSeedOptions({ ...choices.options, model: choices.model })
+    : { ...remembered, ...requested }
+  return selection ?? { ...requested }
+}
+
+/** The owner's explicit new-chat choice for `agent` (Settings > Agents), without the selection
+ *  remembered from their last chat pick or the permission default. Unattended work starts on this, so
+ *  a model the owner happened to pick in some chat never decides what a background run uses. */
