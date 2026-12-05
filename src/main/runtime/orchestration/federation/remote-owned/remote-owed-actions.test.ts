@@ -146,6 +146,7 @@ describe('what the coordinating Orca owes a paired server', () => {
   function startedOnB(taskId = 'task_t', dispatchId = 'ctx_b1') {
     reserveRemotePlacement(db, {
       link,
+      creator: { kind: 'system' },
       taskId,
       requestKey: `key_${taskId}`,
       create: { spec: 'work' }
