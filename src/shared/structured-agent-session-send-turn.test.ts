@@ -6,7 +6,7 @@ import type {
 } from './agent-session/journal/agent-session-journal-types'
 import type { AgentJournalTurnScope } from './agent-session/journal/agent-session-journal-turn-scope'
 import { DISPATCH_REJECTED_CANCELLED } from './agent-session/requests/structured-agent-session-dispatch-rejection'
-import { structuredAgentSessionTurnAssistantMessage } from './agent-session/requests/structured-agent-session-latest-request'
+import { latestStructuredAgentSessionAssistantMessage } from './agent-session/requests/structured-agent-session-latest-request'
 import { structuredAgentSessionSendTurn } from './structured-agent-session-send-turn'
 
 const RUN = { clientMessageId: 'run', fingerprint: 'admitted' }
