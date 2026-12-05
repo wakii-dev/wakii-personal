@@ -189,7 +189,10 @@ export function workspaceReader(
 }
 
 /** `check`'s answer under `key`, asked once per batch. */
-function existsOnce(key: string, check: () => boolean, known: Map<string, boolean>): boolean {
+function existsOnce(key: string, check: () => boolean, known?: Map<string, boolean>): boolean {
+  if (!known) {
+    return check()
+  }
   const answer = known.get(key) ?? check()
   known.set(key, answer)
   return answer

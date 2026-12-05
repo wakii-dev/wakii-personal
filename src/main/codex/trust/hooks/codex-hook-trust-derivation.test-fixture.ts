@@ -8,7 +8,8 @@ export const CODEX_VERSION_FOR_TESTS = 'codex-cli 0.150.1'
 export function answeringCodexForTests(actual: typeof TrustDerivation): typeof TrustDerivation {
   return {
     ...actual,
-    fingerprintCodex: vi.fn(() => 'codex-for-tests'),
+    // Fork port: upstream's fingerprint is async per-path; stub the same shape.
+    fingerprintCodex: vi.fn(async (_codexPath: string) => 'codex-for-tests'),
     probeCodexVersion: vi.fn(async () => CODEX_VERSION_FOR_TESTS),
     deriveCodexHookHashes: vi.fn(
       async (_codexPath: string, command: string, codexVersion: string) => ({
