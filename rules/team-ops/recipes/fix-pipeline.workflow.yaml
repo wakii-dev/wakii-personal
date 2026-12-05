@@ -1,0 +1,45 @@
+# Recipe: fix-pipeline — root-cause → fix → verify → merge (mô hình Kiro v3, adapt đội bots wakii-hq)
+name: fix-pipeline
+description: >
+  Sửa 1 bug thật: điều tra root-cause → fix hẹp + preflight → warden verify
+  (≤2 vòng) → merge + build. Chuỗi W1-W5 cho loại việc "fix".
+inputs:
+  bug: prompt # mô tả bug: triệu chứng + tái hiện + vùng nghi
+steps:
+  - id: investigate
+    type: step
+    agent: smith # fallback: bug-hunter khi smith bận
+    description: Root-cause bằng evidence thật (log/db/git), không phán suông. Kết luận ghi room 1 dòng.
+    outputs: [rootCause, affectedPaths]
+  - id: fix
+    type: step
+    agent: '{{investigate.agent}}'
+    input: '{{investigate.output}} + {{inputs.bug}}'
+    description: >
+      Fix hẹp đúng lớp root-cause trên worktree riêng + commit pathspec đúng file.
+      Chạy preflight 4 mệnh lệnh (preflight.md) kèm evidence raw.
+    outputs: [commitSha, preflightEvidence]
+  - id: verify
+    type: repeat
+    maxIterations: 3
+    onMaxIterations: escalate-blocked
+    steps:
+      - id: self-heal
+        type: step
+        agent: '{{fix.agent}}'
+        description: Tự chạy check vùng (lint/typecheck/test); fail → root-cause → sửa lại.
+      - id: warden
+        type: step
+        agent: warden
+        description: >
+          Verify độc lập 3 lớp (logic + test chạy thật + diff từng dòng).
+          CHANGES-REQUESTED → về self-heal (trừ iteration); APPROVED → thoát repeat.
+    exitCondition:
+      containsText: 'APPROVED'
+  - id: merge-build
+    type: step
+    agent: forge
+    input: '{{verify.output}} + commitSha'
+    description: >
+      Cherry-pick/merge lên wakii-dev (pathspec riêng) + build DMG + golden e2e
+      (post-merge-checks.mjs) + đăng SHA/path room. Fail golden → item mới assign bug-hunter.

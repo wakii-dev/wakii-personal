@@ -1,0 +1,23 @@
+# Recipe: qa-sweep — quét 1 vùng sản phẩm thành backlog lỗi
+name: qa-sweep
+description: >
+  Quet QA một vùng (mention, updater, dark/light...) → mỗi lỗi 1 item:
+  triệu chứng + tái hiện + mức CAO/TB/THẤP. Không sửa code trong sweep.
+inputs:
+  area: prompt # vùng quét (vd: "bot mention @", "updater", "dark/light parity")
+steps:
+  - id: sweep
+    type: step
+    agent: mason
+    description: >
+      Quét vùng theo kịch bản thật (không theo spec), chụp ảnh/bằng chứng từng finding.
+      Instance test riêng, không đụng instance dev của forge hay production.
+    outputs: [findings]
+  - id: backlog
+    type: step
+    agent: mason
+    input: '{{sweep.output}}'
+    description: >
+      Mỗi finding → 1 item Planned (triệu chứng + tái hiện + mức + vai tag).
+      Đăng bảng vào room. Dispatcher nhặt item theo vai.
+    outputs: [backlogCount]

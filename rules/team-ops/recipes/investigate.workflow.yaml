@@ -1,0 +1,23 @@
+# Recipe: investigate — điều tra read-only, không sửa code
+name: investigate
+description: >
+  Trả lời câu hỏi "tại sao/cái gì đang xảy ra" bằng evidence thật (log/db/git/process).
+  Read-only: không sửa file, không commit. Output là báo cáo có path:line + confidence.
+inputs:
+  question: prompt # câu hỏi điều tra
+steps:
+  - id: scout
+    type: step
+    agent: scout
+    description: Đọc path:line + confidence, time-box 10 phút. Không đủ evidence mới mở rộng.
+    outputs: [findings]
+  - id: deepen
+    type: step
+    agent: bug-hunter
+    input: '{{scout.output}} + {{inputs.question}}'
+    description: >
+      Chỉ chạy khi scout thiếu evidence: root-cause sâu bằng log/db/git thật.
+      Mọi phát hiện bug thật → ghi item mới, KHÔNG tự sửa.
+    outputs: [report]
+exitCondition:
+  containsText: 'report'
