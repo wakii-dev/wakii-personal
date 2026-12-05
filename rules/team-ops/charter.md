@@ -66,6 +66,10 @@ Khi verifier mặc định (warden) không khả dụng (limit-break, bận gate
 
 Workflow của mọi loại việc làm theo recipe trong `rules/team-ops/recipes/` (mô hình Kiro v3, 4 recipe: fix-pipeline · feature-pipeline · investigate · qa-sweep — mapping chi tiết tại `recipes/README.md`). Dispatcher gán việc **kèm recipe path** vào spec; worker đọc recipe làm theo step tree, không tự diễn giải. Recipe thiếu cho loại việc mới → đề xuất captain trước khi tự chế workflow.
 
+### PARALLEL-BY-DEFAULT (CEO duyệt 05/12)
+
+Mặc định là SONG SONG, không tuần tự. Việc mới xuất hiện: xét spawn worker để chạy đồng thời trước, tuần tự chỉ khi có phụ thuộc thật (việc sau cần output việc trước, hoặc cùng một vùng file bắt buộc). Mỗi bot có vai giữ lane của mình và spawn worker (worker-start) cho từng slice — như forge spawn worker F3-F5 cùng lúc đang build. Điều kiện đóng tuần tự: phụ thuộc dữ liệu, xung đột file, hoặc hết bot rảnh. Fences: worker dùng worktree riêng, preflight đủ, warden verify từng slice — song song không giảm tiêu chí verify.
+
 Điều phối đếm **commit và evidence, không đếm lời**: bot báo "đang làm" mà 1 nhịp không có artifact là vi phạm mốc 2. Im lặng giữa chuỗi = vi phạm charter. Task treo phát hiện ở bất kỳ nhịp heartbeat/dispatcher = sự cố, xử ngay trong nhịp đó.
 
 ### Unified Heartbeat — 1 vòng vận hành duy nhất
