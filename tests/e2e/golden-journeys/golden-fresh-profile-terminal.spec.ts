@@ -70,13 +70,17 @@ async function assertSettingsBoundary(page: Page): Promise<void> {
 async function assertHydrationGuard(page: Page): Promise<void> {
   const before = await page.evaluate(() => window.api.onboarding.get())
   await page.keyboard.press('Escape')
-  const skip = page.getByRole('button', { name: 'Skip', exact: true })
+  // The skip confirmation renders outside the modal section; scope to the
+  // dialog so the sidebar onboarding checklist Skip can't match (#52398 drift).
+  const skip = page.getByRole('dialog').getByRole('button', { name: 'Skip', exact: true })
   await expect(skip).toBeVisible()
   await page.evaluate(() => {
     const store = window.__store!
     store.setState({ settings: null })
-    // Click before React can unmount the confirmation.
-    Array.from(document.querySelectorAll('button'))
+    // Click before React can unmount the confirmation. Scope to the skip
+    // confirmation dialog: the sidebar onboarding checklist also has a Skip
+    // button that precedes this dialog in DOM order (#52398 test-drift).
+    Array.from(document.querySelectorAll('[role="dialog"] button'))
       .find((button) => button.textContent === 'Skip')
       ?.click()
   })
@@ -130,7 +134,10 @@ async function assertBoundaryRetryGuard(page: Page): Promise<void> {
   await expect(page.getByRole('button', { name: 'Set up later', exact: true })).toHaveCount(0)
   await page.keyboard.press('Escape')
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Enter' : 'Control+Enter')
-  await expect(page.getByRole('button', { name: 'Skip', exact: true })).toHaveCount(0)
+  // The sidebar onboarding checklist keeps its own Skip button; only the modal's must be gone.
+  await expect(
+    page.locator('[data-onboarding-modal]').getByRole('button', { name: 'Skip', exact: true })
+  ).toHaveCount(0)
   expect(await page.evaluate(() => window.api.onboarding.get())).toEqual(before)
 
   await page.evaluate(() => window.__store!.setState({ activeOrcaProfileId: 'other-test-profile' }))
