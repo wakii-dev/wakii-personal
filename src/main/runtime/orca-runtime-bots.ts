@@ -179,6 +179,8 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithLinearCommands 
     ensureStructuredAgentSessionHost: () => this.ensureStructuredAgentSessionHost(),
     // Read per call: the host binds it after this field initializes.
     getAgentStatusSnapshotFn: () => this.getAgentStatusSnapshotFn?.() ?? [],
+    // Fork union: fork's bot list provider (the work record's bots stub reads it).
+    bots: this.bots,
     showManagedTerminalWorkspace: (...args) => this.showManagedTerminalWorkspace(...args),
     linkStore: () => this.store
   }

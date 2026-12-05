@@ -23,7 +23,7 @@ it('tells phones to re-read bots when Bot options change, and only then', () => 
   expect(notices).toBe(0)
   const sorted = {
     ...ui,
-    botSidebarView: { sortBy: 'recent', hidePausedBots: false, hideSleepingWorkers: false }
+    botSidebarView: { sortBy: 'recent', hidePausedBots: false, hideSleepingBots: false, hideSleepingWorkers: false }
   } satisfies PersistedUIState
   changed!(sorted)
   changed!({ ...sorted, sortBy: 'smart' })

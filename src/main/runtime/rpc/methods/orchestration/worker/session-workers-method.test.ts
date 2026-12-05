@@ -5,7 +5,8 @@ import { createOrchestrationWorkerReleaseHarness } from './testing/worker-releas
 import type { AgentStatusIpcPayload } from '../../../../../../shared/agent-status/contracts/agent-status-ipc-payload'
 import { structuredAgentSessionStatusPaneKey } from '../../../../../../shared/agent-session/view/structured-agent-session-tab'
 import { readConnectorWorkerActivity } from './connector-worker-activity'
-import { sessionWorkerActivity, sessionWorkerState } from './session-workers-method'
+import { sessionWorkerActivity } from './session-workers-method'
+import { sessionWorkerState } from './session-worker-state'
 import { workerResultSummary } from './worker-result-summary'
 
 const h = createOrchestrationWorkerReleaseHarness()

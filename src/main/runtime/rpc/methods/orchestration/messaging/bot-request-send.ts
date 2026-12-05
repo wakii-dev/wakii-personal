@@ -61,7 +61,7 @@ export async function sendToBot(
     /** Fork union: upstream's paired-device marker. */
     pairedDevice?: boolean
     /** Fork union: upstream's askers carried across a carried thread mute. */
-    carriedAskers?: readonly import('../../../../../shared/bots/bot-acts-for').BotRequestAsker[]
+    carriedAskers?: readonly import('../../../../shared/bots/bot-acts-for').BotRequestAsker[]
     newChat?: boolean
     /** Chosen by the sender (an item made for another bot), so it can find the mail it sent. */
     messageId?: string
