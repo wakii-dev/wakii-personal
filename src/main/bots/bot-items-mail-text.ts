@@ -48,6 +48,18 @@ function statusWords(from: BotItemStatus, to: BotItemStatus): string {
 
 type Change = { event: BotItemEventRecord; item: BotItemRecord }
 
+/** The status event a bot's selfWorkClaim writes on its own item: needs_you -> working, by the item's
+ *  own bot. That claim hands the work to a worker, so its mail must reach the bot. */
+export function isSelfWorkClaim(event: BotItemEventRecord, item: BotItemRecord): boolean {
+  return (
+    event.kind === 'status' &&
+    event.actor.kind === 'bot' &&
+    event.actor.botId === item.ownerBotId &&
+    statusOf(event.data.from) === 'needs_you' &&
+    statusOf(event.data.to) === 'working'
+  )
+}
+
 /** The one mail a write sends the chat whose items it changed, when that chat didn't make it; null when
  *  nothing in it is worth a mail. */
 export function botItemChangeMail(
@@ -112,7 +124,14 @@ export function botItemChangeMail(
   const answered = lines.some(({ event }) => isAnswer(event))
   const reassigned = lines.find((l) => l.event.kind === 'reassigned' && !l.item.assigneeKind)
   const ownerAssigned = lines.some(({ item }) => item.assigneeKind === 'owner')
+  // The RULING's self-work hand-off: a claim the bot made itself orders the full chain — its own spec,
+  // a worker as the doer, then verifying the worker's report; never the item's code work itself.
+  const selfWorkClaims = lines.filter(({ event, item }) => isSelfWorkClaim(event, item))
   const next = [
+    ...selfWorkClaims.map(
+      ({ item }) =>
+        `You claimed item ${item.number} yourself (self-work): compose its spec, then start the item's worker with \`orchestration worker-start --item ${item.number}\` and verify the worker's report — never do the item's code work in this turn yourself.`
+    ),
     reassigned
       ? `This item is now assigned to you (status: ${STATUS_WORDS[reassigned.item.status]}). Read its full context, links and activity with \`orca bot item show ${reassigned.item.number}\`, then pick it up from there.`
       : null,
