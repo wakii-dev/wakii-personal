@@ -49,3 +49,13 @@ Mọi việc chạy đủ chuỗi; đứt chuỗi = stall, áp stall-watch.
 Captain tự thực hiện trực tiếp việc thỏa ĐỒNG THỜI 3 điều kiện, không qua worker: **≤3 file** · **≤15 phút** · **không logic nghiệp vụ lớn**. Phạm vi điển hình: docs nhỏ (1-2 file), config 1 dòng, item state, phản hồi chỉnh sửa nhỏ. Vượt bất kỳ điều kiện nào → worker. W3 luôn qua worker — speed-mode chỉ ngoại lệ W2 của riêng captain.
 
 Quy tắc: mỗi mốc 1 dòng trong room khi bắt đầu và khi xong ("X: bắt đầu W2"); người bàn giao chịu trách nhiệm người kế nhận được việc; im lặng giữa chuỗi = vi phạm charter.
+
+## 5. Doctrine NO-TASK-HANGING (CEO duyệt 29/11-05/12)
+
+Không task nào được treo. Mọi task đang chạy phải có đủ 3 thứ tại mọi thời điểm:
+
+1. **Chủ sở hữu sống** — bot nhận việc còn phiên hoạt động; bot chết/limit-break → respawn hoặc thu hồi ngay nhịp kế.
+2. **Bằng chứng chuyển động mỗi nhịp** — commit, evidence raw, hoặc 1 dòng tiến độ room. Nhịp 1 không chuyển động → nhắc trong room; nhịp 2 không chuyển động → **thu hồi việc + giao bot khác**, không chờ xin lỗi.
+3. **Trạng thái khớp thực tế** — In progress phải có người đang làm thật; không ai làm → Waiting có lý do (điều kiện mở khoá ghi rõ); Done phải khớp done-means.
+
+Điều phối đếm **commit và evidence, không đếm lời**: bot báo "đang làm" mà 1 nhịp không có artifact là vi phạm mốc 2. Im lặng giữa chuỗi = vi phạm charter. Task treo phát hiện ở bất kỳ nhịp heartbeat/dispatcher = sự cố, xử ngay trong nhịp đó.
