@@ -111,7 +111,7 @@ function harness(
   }
   const turnOff = vi.fn(async () => {})
   let hostRunning = true
-  const stopTurn = vi.fn(async (_sessionId: string, _signal?: AbortSignal): Promise<Delivery> => {
+  const stopTurn: import('./bot-background-run').BackgroundRunStop = async (_sessionId, _signal) => {
     // Fork port: upstream's BackgroundRunStop resolves a Delivery; the hanging branch keeps the
     // never path, the idle path returns accepted.
 
