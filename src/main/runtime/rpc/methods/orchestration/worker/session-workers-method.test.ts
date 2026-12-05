@@ -248,14 +248,13 @@ describe('sessionWorkerState', () => {
   const live = { verdict: 'live', observedAt: 1, source: 'agent_status' } as const
   it('trusts a recorded stop over any outcome', () => {
     expect(
-      sessionWorkerState({ outcome: 'succeeded', liveness: live }, { workerState: 'stopped' })
+      sessionWorkerState({ host: { kind: 'local', id: 'h1' }, outcome: 'succeeded', liveness: live }, { workerState: 'stopped', agentTerminalHandle: null })
     ).toBe('stopped')
   })
   it('reads lost contact as unverifiable, never as an exit', () => {
     expect(
       sessionWorkerState(
-        {
-          outcome: 'in_progress',
+        { host: { kind: 'local', id: 'h1' }, outcome: 'in_progress',
           liveness: { verdict: 'unverifiable', reason: 'host_unavailable' }
         },
         { workerState: 'ready' }
@@ -265,17 +264,17 @@ describe('sessionWorkerState', () => {
   it('calls a proven exit without a report stopped', () => {
     expect(
       sessionWorkerState(
-        { outcome: 'in_progress', liveness: { verdict: 'exited', source: 'execution_host' } },
+        { host: { kind: 'local', id: 'h1' }, outcome: 'in_progress', liveness: { verdict: 'exited', source: 'execution_host' } },
         { workerState: 'ready' }
       )
     ).toBe('stopped')
   })
   it('maps reported outcomes', () => {
     expect(
-      sessionWorkerState({ outcome: 'failed', liveness: live }, { workerState: 'failed' })
+      sessionWorkerState({ host: { kind: 'local', id: 'h1' }, outcome: 'failed', liveness: live }, { workerState: 'failed' })
     ).toBe('failed')
     expect(
-      sessionWorkerState({ outcome: 'in_progress', liveness: live }, { workerState: 'ready' })
+      sessionWorkerState({ host: { kind: 'local', id: 'h1' }, outcome: 'in_progress', liveness: live }, { workerState: 'ready' })
     ).toBe('working')
   })
 })
