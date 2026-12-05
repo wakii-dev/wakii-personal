@@ -59,11 +59,9 @@ export type BotSidebarEntryActivity = {
   /** It or one of its workers waits on the owner. */
   needsYou: boolean
   // Fork union: fork marks snoozed-but-awake entries as asleep for the dots. */
-  asleep?: boolean
   /** Its newest activity, ms; 0 when never active. */
   activityAt: number
   /** Nothing of it or its workers runs, waits on the owner, or is unread, and none is open. */
-  asleep: boolean
 }
 
 /** How recent a row is: its newest activity, else when it was made, since a new home has none yet. */
