@@ -6,7 +6,7 @@ import { routeRuntimeBrowserClientAutomation } from './runtime-browser-client-au
 import type { RuntimeBrowserPageRegistry } from './runtime-browser-page-registry'
 import type { BrowserHostLeaseRegistry } from '../../browser-host/leases/browser-host-lease-registry'
 
-function uploadTo(files: string[], workspacePath = '/srv/work/app') {
+function uploadTo(files: string[], _workspacePath = '/srv/work/app') {
   const issueClientPageCommand = vi.fn(() => ({
     result: Promise.resolve({ status: 'completed', value: { uploaded: files.length } })
   }))
