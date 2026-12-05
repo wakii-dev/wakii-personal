@@ -235,6 +235,24 @@ const commonExtraResources = [
   {
     from: '.claude/agents',
     to: 'org-chat-kit/agents'
+  },
+  // Team-chat kit (audit fresh-machine 05/12 fix #1): máy trắng chỉ có app thì
+  // kit agent-side (bins/agents/skills) không tự cài — plugin wakii.team-chat đã
+  // retire, installKit không còn nguồn. Ship cả kit/ + lib/ + directives.json:
+  // installer installKit sống ở lib/ và import ../directives.json, copy helper
+  // từ join(kitRoot,'..','lib') — chỉ ship kit/ thì installer không chạy được.
+  // first-run deploy đọc process.resourcesPath/team-chat-kit lúc startup.
+  {
+    from: 'config/team-chat-kit/kit',
+    to: 'team-chat-kit/kit'
+  },
+  {
+    from: 'config/team-chat-kit/lib',
+    to: 'team-chat-kit/lib'
+  },
+  {
+    from: 'config/team-chat-kit/directives.json',
+    to: 'team-chat-kit/directives.json'
   }
 ]
 // electron-builder replaces these defaults when `depends` is configured; retain
