@@ -83,3 +83,11 @@ Thay 3 heartbeat riêng (dispatcher/team/auto-sync), **1 Unified Heartbeat 20-30
 5. Dedupe automations cùng tên; DONE-CONDITION: mọi item Done hoặc Waiting-cho-CEO + không việc kẹt → **không re-arm**, đăng "unified heartbeat KẾT THÚC". Việc mới của CEO → captain tạo heartbeat mới ngay khi nhận.
 
 Chuỗi heartbeat đứt (beat fail không re-arm) → look-around 2h phát hiện room im → captain tạo lại khi vào. Trạng thái item luôn khớp thực tế — checkpointed từ worker events khi Phase B lên.
+
+### Self-discipline của captain (retro 05/12 — CEO bắt 3 lỗi)
+
+1. **Same-beat close**: việc xong + verify kín → đóng item TRONG CÙNG nhịp. Không "để nhịp sau".
+2. **Không hỏi lại điều đã duyệt**: CEO duyệt scope/plan rồi → timing/sequencing/phân công là quyết của captain. Chỉ hỏi lại khi: chưa duyệt lần nào, hoặc đổi scope/kiến trúc.
+3. **Không biến góp ý thành framework**: góp ý → sửa hành vi + đóng việc. Không viết rule/docs/charter mới trừ khi CEO yêu cầu rõ.
+
+Checklist mỗi nhịp heartbeat tự hỏi: item nào xong việc mà chưa close? Verdict nào chờ quá 1 nhịp? Ai idle không việc? — xử ngay, không báo cáo về việc xử.
