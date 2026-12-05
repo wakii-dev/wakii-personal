@@ -57,6 +57,7 @@ const OP_MARK_REACH: Record<BotItemsOp, BotItemMarkReach> = {
   ownerComment: 'uid',
   add: 'add',
   ownerStatus: 'ownerStatus',
+  selfWorkClaim: 'none',
   ownerSnooze: 'ownerSnooze',
   // Writes to whichever items link an automation: not known until the worker reads them.
   waitEnded: 'all'

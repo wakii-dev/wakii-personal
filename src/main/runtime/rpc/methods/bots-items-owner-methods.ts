@@ -184,6 +184,17 @@ const STATUS = defineMethod({
     )
     botItems.changed(items)
     await botItems.sendOwedMail()
+    // Fork feature selfWork: bot có selfApprove tự claim item vừa rơi vào Needs you —
+    // thẳng In progress, không chờ owner; event status để owner audit sau.
+    for (let i = 0; i < result.items.length; i++) {
+      const item = items[i]
+      if (item.ownerBotId === undefined) continue
+      const selfBot = context.runtime.bots.list().find((bot) => bot.id === item.ownerBotId)
+      if (selfBot?.selfApprove === true) {
+        store.selfWorkClaim(item.uid, { kind: 'bot', botId: item.ownerBotId, chatId: 'home' })
+      }
+    }
+    botItems.changed(items)
     return {
       items: result.items.map((entry) => ({
         uid: entry.uid,

@@ -235,6 +235,19 @@ export class BotItemsWrites extends BotItemsEdits {
       .map((row) => String(row.uid))
   }
 
+  /** Fork feature selfWork: bot tự claim Needs-you item (selfApprove bật) — thẳng In progress,
+   *  không qua Needs you queue; event status ghi rõ self-work để owner audit. */
+  selfWorkClaim(uid: string, actor: BotItemActor, now = Date.now()) {
+    return this.transaction(() => {
+      const item = this.requireItem(uid)
+      if (item.status !== 'needs_you') {
+        return { uid, eventId: null }
+      }
+      const eventId = this.moveToWorking(item, actor, true, now)
+      return { uid, eventId }
+    })
+  }
+
   private moveToWorking(item: BotItemRecord, actor: BotItemActor, mail: boolean, now: number) {
     this.writeStatus(item.uid, 'working', null, actor, now)
     const moved = { from: item.status, to: 'working' }
