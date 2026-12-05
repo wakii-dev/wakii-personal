@@ -18989,5 +18989,16 @@
       "roomUpdatedAt": "cập nhật {{time}}",
       "railRunning": "ĐANG CHẠY"
     }
+  },
+  "recipes": {
+    "planPreview": "Kế hoạch chạy",
+    "runButton": "Chạy recipe",
+    "statusPlanning": "Đang lên kế hoạch",
+    "statusRunning": "Đang chạy",
+    "statusBlocked": "Bị chặn",
+    "statusDone": "Xong",
+    "statusFailed": "Lỗi",
+    "engineUnavailable": "Recipe engine chưa sẵn sàng.",
+    "loading": "Đang đọc recipe…"
   }
 }

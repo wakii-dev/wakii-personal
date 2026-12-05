@@ -38165,5 +38165,16 @@
     "removal": {
       "replacementCheckoutKept": "A new checkout now uses this folder, so it was kept"
     }
+  },
+  "recipes": {
+    "planPreview": "Run plan",
+    "runButton": "Run recipe",
+    "statusPlanning": "Planning",
+    "statusRunning": "Running",
+    "statusBlocked": "Blocked",
+    "statusDone": "Done",
+    "statusFailed": "Failed",
+    "engineUnavailable": "Recipe engine not ready.",
+    "loading": "Reading recipe…"
   }
 }
