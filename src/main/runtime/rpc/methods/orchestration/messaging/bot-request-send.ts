@@ -8,7 +8,7 @@ import { chatHoldsAgentMail } from '../../../../../bots/bot-chat-mail-hold'
 import { heldChatSentNext, namedChatHeld } from '../../../../../bots/bot-held-chat-request'
 import { admitInOwnConversation, sessionAddress } from './bot-request-conversation'
 import { groupRequestChat } from './bot-group-request-chat'
-import { actsForOwner } from '../../../../../shared/bots/bot-acts-for'
+import { actsForOwner } from '../../../../../../shared/bots/bot-acts-for'
 import { ownerChatCard } from './bot-request-owner-card'
 import { botRequestView, type BotRequestRecord } from '../../../../../bots/bot-request-view'
 import type { BotRequestAdmission } from '../../../../orchestration/db/bot-requests/bot-request-store'
@@ -61,7 +61,7 @@ export async function sendToBot(
     /** Fork union: upstream's paired-device marker. */
     pairedDevice?: boolean
     /** Fork union: upstream's askers carried across a carried thread mute. */
-    carriedAskers?: readonly import('../../../../../shared/bots/bot-acts-for').BotRequestAsker[]
+    carriedAskers?: readonly import('../../../../../../shared/bots/bot-acts-for').BotRequestAsker[]
     newChat?: boolean
     /** Chosen by the sender (an item made for another bot), so it can find the mail it sent. */
     messageId?: string

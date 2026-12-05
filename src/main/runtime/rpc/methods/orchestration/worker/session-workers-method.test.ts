@@ -257,7 +257,7 @@ describe('sessionWorkerState', () => {
         { host: { kind: 'local', id: 'h1' }, outcome: 'in_progress',
           liveness: { verdict: 'unverifiable', reason: 'host_unavailable' }
         },
-        { workerState: 'ready' }
+        { workerState: 'ready', agentTerminalHandle: null }
       )
     ).toBe('unverifiable')
   })
@@ -265,16 +265,16 @@ describe('sessionWorkerState', () => {
     expect(
       sessionWorkerState(
         { host: { kind: 'local', id: 'h1' }, outcome: 'in_progress', liveness: { verdict: 'exited', source: 'execution_host' } },
-        { workerState: 'ready' }
+        { workerState: 'ready', agentTerminalHandle: null }
       )
     ).toBe('stopped')
   })
   it('maps reported outcomes', () => {
     expect(
-      sessionWorkerState({ host: { kind: 'local', id: 'h1' }, outcome: 'failed', liveness: live }, { workerState: 'failed' })
+      sessionWorkerState({ host: { kind: 'local', id: 'h1' }, outcome: 'failed', liveness: live }, { workerState: 'failed', agentTerminalHandle: null })
     ).toBe('failed')
     expect(
-      sessionWorkerState({ host: { kind: 'local', id: 'h1' }, outcome: 'in_progress', liveness: live }, { workerState: 'ready' })
+      sessionWorkerState({ host: { kind: 'local', id: 'h1' }, outcome: 'in_progress', liveness: live }, { workerState: 'ready', agentTerminalHandle: null })
     ).toBe('working')
   })
 })

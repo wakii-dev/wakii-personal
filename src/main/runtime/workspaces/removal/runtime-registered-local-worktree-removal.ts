@@ -224,3 +224,4 @@ export type RuntimeLocalWorktreeRemovalFinishArgs = Pick<
   | 'preserveBranchHead'
   | 'finishRemoval'
 > & { target: { id: string } }
+export { finishRuntimeLocalWorktreeRemoval } from './runtime-local-worktree-removal-finish'
