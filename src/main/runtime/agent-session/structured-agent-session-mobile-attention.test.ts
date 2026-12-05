@@ -58,6 +58,7 @@ const SUMMARY: AgentSessionStatusSummary = {
 function settings(overrides: Partial<NotificationSettings> = {}): NotificationSettings {
   return {
     enabled: true,
+    dockUnreadBadge: false,
     agentTaskComplete: true,
     agentNeedsInput: true,
     terminalBell: true,

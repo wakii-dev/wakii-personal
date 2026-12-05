@@ -93,11 +93,13 @@ function setup(initial: Bot = makeBot()) {
   const chats = botChatSessions({
     bots: {
       list: () => [bot],
+
       setChatSession: vi.fn(async (_botId: string, chatSessionId: string) => {
         bot = { ...bot, chatSessionId }
         return bot
       })
     },
+    dropUnreadMail: vi.fn(async () => {}),
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the fake implements every host member the Chat reads; record reads return only the fields it uses.
     host: async () => host as unknown as BotChatHost,
     createChat,

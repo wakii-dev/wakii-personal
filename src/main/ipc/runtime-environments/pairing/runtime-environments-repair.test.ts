@@ -95,7 +95,7 @@ describe('runtimeEnvironments:repairFromPairingCode', () => {
       setHostRepoCatalogSnapshot: vi.fn()
     }
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: The registrar only reads the fixture's settings and workspace-session methods.
-    await registerRuntimeEnvironmentHandlers(store as never)
+    await registerRuntimeEnvironmentHandlers(store as never, () => null)
     await environmentStore.addEnvironmentFromPairingCode(userDataPath, {
       name: 'desk',
       pairingCode: pairingCode(ENDPOINT, { deviceToken: 'revoked-token' })
