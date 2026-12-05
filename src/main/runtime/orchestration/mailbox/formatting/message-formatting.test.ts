@@ -234,6 +234,25 @@ describe('a room ask whose words live in the request record', () => {
     expect(text.slice(...content.body!)).toBe('real body')
   })
 
+  it('thread fallback — mail con body-rỗng kế thừa request của thread gốc', () => {
+    const row = message({
+      id: 'msg_child',
+      type: 'question',
+      subject: 'Re: Re-verify 5p: F6...',
+      body: '',
+      thread_id: 'msg_ask'
+    })
+    const { text } = formatMessageBannerWithContent(row, { peerMail: roomPeer })
+    expect(text).toContain(request)
+  })
+
+  it('type gate — mail type khác question/handoff không chèn record.request', () => {
+    const row = message({ id: 'msg_ask', type: 'status', subject: 'Status mail', body: '' })
+    const { text } = formatMessageBannerWithContent(row, { peerMail: roomPeer })
+    expect(text).not.toContain(request)
+    expect(text).toContain('Subject: Status mail')
+  })
+
   it('injects nothing extra when no request record exists', () => {
     const row = message({ id: 'msg_plain', type: 'question', subject: 'No record', body: '' })
     const { text } = formatMessageBannerWithContent(row, {

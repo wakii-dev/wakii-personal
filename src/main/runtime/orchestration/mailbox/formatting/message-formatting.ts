@@ -60,7 +60,14 @@ function storedRequestText(
   msg: MessageRow,
   peerMail: MessageFormattingOptions['peerMail']
 ): string | null {
-  const row = peerMail?.getBotRequest(msg.id)
+  // Chỉ room ask (question/handoff) mang nội dung trong record — type khác body-rỗng là đúng rỗng.
+  if (msg.type !== 'question' && msg.type !== 'handoff') {
+    return null
+  }
+  // Mail con trong thread kế thừa request của thread gốc (mẫu bot-group-mail-root).
+  const row =
+    peerMail?.getBotRequest(msg.id) ??
+    (msg.thread_id ? peerMail?.getBotRequest(msg.thread_id) : undefined)
   if (!row) {
     return null
   }
