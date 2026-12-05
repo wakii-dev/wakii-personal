@@ -12,7 +12,8 @@ import {
   hostTestOperationId
 } from '../../../native-chat/agent-session-wire/host/testing/structured-agent-session-host-test-data.test-fixture'
 import { sendAgentTurn } from '../../orchestration/turn-delivery/send-agent-turn'
-import { botMessageBody, type BotRunFields } from '../../../bots/bot-chat-session'
+import { botMessageBody } from '../../../bots/bot-run-message-body'
+import type { BotRunFields } from '../../../bots/bot-chat-session'
 import { eventually } from '../../../native-chat/agent-session-wire/host/testing/structured-agent-session-queued-message-rig-provider.test-fixture'
 import { OrchestrationDb } from '../../orchestration/db/orchestration-db'
 import {

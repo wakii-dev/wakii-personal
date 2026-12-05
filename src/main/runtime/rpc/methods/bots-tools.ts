@@ -2,6 +2,8 @@ import { forgetBotToolsEpoch } from '../../../bots/bot-tools-revision'
 import { join } from 'node:path'
 import { requireLegacyAgentSessionAccountHome } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import type { BotOwnTool, BotToolServer } from '../../../../shared/bot-tools'
+import { botToolsSupported } from '../../../../shared/bot-tools'
+import type { BotToolsCli } from '../../../bots/bot-tools-home'
 import type { Bot, BotAgent } from '../../../../shared/bot-types'
 import {
   BotToolAdd,
@@ -109,7 +111,6 @@ export async function toolsHomeFor(
   }
 }
 
-const scrubs = new WeakMap<OrcaRuntimeService, ClaudeMirrorScrubs>()
 
 /**
  * Moves saved values an older Orca left in the bot's tools file, and in the Claude config of the

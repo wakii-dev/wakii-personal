@@ -54,6 +54,13 @@ export async function sendToBot(
     sender: OrchestrationCallerIdentity
     routing: { run: RunRow | undefined }
     /** `--chat new`: the request opens a new chat on the receiving bot. */
+
+    /** Fork union: a card answer or item mail marks the chat as picked for this reply. */
+    chatPicked?: boolean
+    /** Fork union: upstream's paired-device marker. */
+    pairedDevice?: boolean
+    /** Fork union: upstream's askers carried across a carried thread mute. */
+    carriedAskers?: unknown[]
     newChat?: boolean
     /** Chosen by the sender (an item made for another bot), so it can find the mail it sent. */
     messageId?: string
