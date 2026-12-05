@@ -52,6 +52,9 @@ export const GH_UNREAD =
 export const LINEAR_NO_KEY =
   'Connect Linear to your bot, or add a Linear API key in Settings › Integrations.'
 
+// Fork union: fork's Jira connector row.
+export const JIRA_NO_KEY = 'Run `orca jira connect` to sign in to the Jira site on this computer.'
+
 // linear: a Linear API key or a Connect Linear login on this computer.
 // google: the Google accounts connected on this computer; absent from hosts that report none.
 // googleApp: whether this computer has a Google app (client) to sign in with.
@@ -63,6 +66,8 @@ export type LocalSignIns = {
   server?: string | null
   cloudFailure?: string
   linear: boolean
+  // Fork union: fork's Jira connector; absent from hosts that report none.
+  jira?: boolean
   google?: readonly GoogleAccountView[]
   googleApp?: boolean
   googleDefault?: GoogleDefaultRead
@@ -187,6 +192,19 @@ export function botConnectorServices(
       ...(local.linear ? {} : { gap: LINEAR_NO_KEY }),
       wakes: botLinearWorkspaces(bot).length > 0
     },
+    // Fork union: fork's Jira connector; reads Jira, the cloud can't wake it there yet.
+    ...(local.jira === undefined
+      ? []
+      : [
+          {
+            source: 'jira' as const,
+            tool: 'orca jira',
+            actsAs: 'owner' as const,
+            signedIn: local.jira,
+            ...(local.jira ? {} : { gap: JIRA_NO_KEY }),
+            wakes: false
+          }
+        ]),
     {
       source: 'slack',
       tool: 'orca slack',
