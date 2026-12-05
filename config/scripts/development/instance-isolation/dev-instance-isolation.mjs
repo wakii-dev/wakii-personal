@@ -302,3 +302,65 @@ export function announceDevInstance({ repoRoot, profile, cdpPort, rendererPort }
   console.log(`ORCA_DEV_INSTANCE ${JSON.stringify(instance)}`)
   return instance
 }
+
+/** True when the announced endpoint answers Chromium's discovery route. */
+export async function canReachDevCdpEndpoint(cdpPort, fetchImpl = fetch) {
+  if (cdpPort === null) {
+    return false
+  }
+  try {
+    const response = await fetchImpl(`http://127.0.0.1:${cdpPort}/json/version`, {
+      signal: AbortSignal.timeout(2000)
+    })
+    return response.ok
+  } catch {
+    return false
+  }
+}
+
+export const CDP_VERIFY_TIMEOUT_MS = 90_000
+const CDP_VERIFY_INTERVAL_MS = 500
+
+/**
+ * The sweep probes a free port, but Electron binds it later: a concurrent dev launch (or any
+ * listener that appears meanwhile) can take it, and Chromium then starts without CDP. Poll the
+ * announced endpoint so a dead announcement is corrected instead of silently stranding agents.
+ */
+export async function verifyAnnouncedCdpPort(
+  cdpPort,
+  { fetchImpl = fetch, timeoutMs = CDP_VERIFY_TIMEOUT_MS, intervalMs = CDP_VERIFY_INTERVAL_MS } = {}
+) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    if (await canReachDevCdpEndpoint(cdpPort, fetchImpl)) {
+      return true
+    }
+    await new Promise((resolve) => setTimeout(resolve, intervalMs))
+  }
+  return false
+}
+
+/**
+ * Runner-side watch: confirm the announced endpoint once Electron is spawning, and on a dead
+ * port re-announce without CDP so agents re-reading `ORCA_DEV_INSTANCE` stop trusting it.
+ */
+export function watchAnnouncedCdpPort(
+  { cdpPort, rendererPort, announce, isShuttingDown, log, fetchImpl = fetch },
+  { timeoutMs = CDP_VERIFY_TIMEOUT_MS } = {}
+) {
+  // `== null`: the runner spreads its possibly-unresolved ports object straight in.
+  if (cdpPort == null) {
+    return
+  }
+  void verifyAnnouncedCdpPort(cdpPort, { fetchImpl, timeoutMs }).then((reachable) => {
+    if (reachable || isShuttingDown()) {
+      return
+    }
+    log(
+      `[orca-dev] CDP ${cdpPort} never answered after ${Math.round(timeoutMs / 1000)}s ` +
+        '(lost to a concurrent bind?); announcing without CDP. ' +
+        'Restart dev, or pass --remote-debugging-port=<free port> to pin one.'
+    )
+    announce({ cdpPort: null, rendererPort })
+  })
+}
