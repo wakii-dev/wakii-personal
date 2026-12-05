@@ -912,7 +912,8 @@ module.exports = {
       },
       {
         from: 'native/menu-bar-macos/.build/release/Orca Menu Bar.app',
-        to: 'Orca Menu Bar.app'
+        // Fork rebrand: the helper ships as Wakii Menu Bar.app (afterPack asserts that name).
+        to: 'Wakii Menu Bar.app'
       },
       featureWallResources
     ],
