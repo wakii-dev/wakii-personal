@@ -46,7 +46,8 @@ import { sessionCallerOf } from '../../../../orchestration/addressing/orchestrat
 
 /** Mail that reaches a bot, by any address, is held to who the sending turn is for; null for other mail. */
 export async function sendToBot(
-  context: Pick<RpcContext, 'runtime' | 'orchestrationCaller' | 'recordMutationReceipt'>,
+  // Fork union: upstream passes the full RpcContext (pairedDeviceId flows to chat-address).
+  context: RpcContext,
   mail: {
     params: SendParamsInput
     from: string
@@ -60,7 +61,7 @@ export async function sendToBot(
     /** Fork union: upstream's paired-device marker. */
     pairedDevice?: boolean
     /** Fork union: upstream's askers carried across a carried thread mute. */
-    carriedAskers?: unknown[]
+    carriedAskers?: readonly import('../../../../shared/bots/bot-acts-for').BotRequestAsker[]
     newChat?: boolean
     /** Chosen by the sender (an item made for another bot), so it can find the mail it sent. */
     messageId?: string

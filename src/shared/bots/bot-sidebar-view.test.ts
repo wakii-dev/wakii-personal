@@ -24,11 +24,11 @@ const entries: Entry[] = [
   bot('disk', 'Disk Space')
 ]
 const activity: Record<string, { needsYou: boolean; activityAt: number }> = {
-  release: { needsYou: false, activityAt: 500 },
-  docs: { needsYou: false, activityAt: 900 },
-  room: { needsYou: false, activityAt: 700 },
-  review: { needsYou: true, activityAt: 100 },
-  disk: { needsYou: false, activityAt: 500 }
+  release: { needsYou: false, asleep: false, activityAt: 500 },
+  docs: { needsYou: false, asleep: false, activityAt: 900 },
+  room: { needsYou: false, asleep: false, activityAt: 700 },
+  review: { needsYou: true, asleep: false, activityAt: 100 },
+  disk: { needsYou: false, asleep: false, activityAt: 500 }
 }
 
 function arrange(view: Partial<BotSidebarView>): string[] {
@@ -47,7 +47,7 @@ describe('arrangeBotSidebarEntries', () => {
     ]
     const order = (sortBy: BotSidebarView['sortBy']): string[] =>
       arrangeBotSidebarEntries(made, { ...normalizeBotSidebarView(undefined), sortBy }, (entry) =>
-        entry.id === 'made' ? { needsYou: false, activityAt: 0 } : activity[entry.id]!
+        entry.id === 'made' ? { needsYou: false, asleep: false, activityAt: 0 } : activity[entry.id]!
       ).map((entry) => entry.id)
     expect(order('recent')).toEqual(['made', 'docs', 'room', 'release', 'disk', 'review'])
     expect(order('smart')).toEqual(['review', 'made', 'docs', 'room', 'release', 'disk'])
