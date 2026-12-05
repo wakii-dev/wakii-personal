@@ -1,0 +1,32 @@
+#!/usr/bin/env node
+// bot-write-block — PreToolUse guard chặn MỌI bot tự ghi file (rào cứng 3 tầng
+// PM → bot → worker: bot là quản lý, ghi file là việc worker — vi phạm thật:
+// smith tự edit 05/12). Hook chỉ tồn tại trong settings bot homes nơi installKit
+// merge qua kit/hooks/bot-write-block.json — session captain team-chat / worker
+// không dính. Exit 2 = BLOCK (stderr là lý do, Claude Code feed lại agent) ·
+// exit 0 = allow. Fail-open: payload hỏng/lỗi gì cũng exit 0 — đừng vỡ session
+// bot vì guard. WAKII_GUARD_OFF=1 → tắt (cùng escape 4 guard kit).
+'use strict';
+
+const BLOCK_TOOLS = new Set(['Edit', 'Write', 'NotebookEdit']);
+const BOT_MSG =
+  'Bot không ghi file — soạn spec rồi dispatch worker: team-orch worker-start --name worker-of-<bot> --spec-file <spec>';
+
+async function main() {
+  if (process.env.WAKII_GUARD_OFF === '1') process.exit(0);
+  let raw = '';
+  for await (const chunk of process.stdin) raw += chunk;
+  let hook;
+  try {
+    hook = JSON.parse(raw);
+  } catch {
+    process.exit(0); // payload hỏng → không đoán, để guard khác quyết
+  }
+  if (BLOCK_TOOLS.has(String(hook?.tool_name || ''))) {
+    console.error(BOT_MSG);
+    process.exit(2);
+  }
+  process.exit(0);
+}
+
+main().catch(() => process.exit(0));

@@ -550,6 +550,12 @@
       "description": "PreToolUse Edit|Write|MultiEdit guard chặn ghi .env/.env.*/pem/id_rsa*/key — exit 2, fail-open, GUARD_OFF escape (GH-87)"
     },
     {
+      "name": "bot-write-block",
+      "type": "bin",
+      "category": "infra",
+      "description": "PreToolUse guard chặn MỌI bot tự ghi file (Edit|Write|NotebookEdit) — bot là PM, ghi file là việc worker (team-orch worker-start); exit 2 kèm chỉ dẫn dispatch, fail-open, GUARD_OFF escape"
+    },
+    {
       "name": "source-sync-dispatch",
       "type": "bin",
       "category": "infra",
