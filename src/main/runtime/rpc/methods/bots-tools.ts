@@ -312,3 +312,48 @@ export const BOT_TOOLS_METHODS = [
     }
   })
 ]
+
+// Fork union: fork's CLI tools read (bots-composio binds it).
+export async function botToolsCli(runtime: OrcaRuntimeService, bot: Bot): Promise<BotToolsCli> {
+  const agent = bot.agent
+  if (!botToolsSupported(agent)) {
+    throw new InvalidArgumentError('Only Claude Code and Codex bots have tools in Orca yet.')
+  }
+  const release = new AbortController()
+  try {
+    const sources = await structuredAgentHostLaunchSources(agent, runtime, release.signal)
+    const program = structuredAgentRuntimeMetadata(agent)?.chatProgram
+    if (!program) {
+      throw new InvalidArgumentError(`${agent} isn't available on this computer.`)
+    }
+    const { command, prefixArgs, env } = await Promise.resolve(
+      program.resolve(sources.env, sources.commandSettings)
+    )
+    const home = requireLegacyAgentSessionAccountHome(sources.accountHome).path
+    // As a chat's launch pins it: only a non-default home; the CLI then reads the config dir its env names.
+    const cliEnv = agent === 'claude' ? { ...env, ...claudeConfigDirEnvPatch(home, { env }) } : env
+    return {
+      botId: bot.id,
+      agent,
+      folder: botHomeFolder(bot),
+      signInFolder: botToolSignInFolder(bot.id),
+      command,
+      prefixArgs: [...prefixArgs],
+      env: cliEnv,
+      accountHome: agent === 'claude' ? cliEnv.CLAUDE_CONFIG_DIR?.trim() || null : home,
+      otherBotFolders: runtime.bots
+        .list()
+        .filter((other) => other.id !== bot.id && other.agent === agent)
+        .map((other) => botHomeFolder(other))
+    }
+  } finally {
+    release.abort()
+  }
+}
+
+const scrubs = new WeakMap<OrcaRuntimeService, ClaudeMirrorScrubs>()
+
+/**
+ * Moves saved values an older Orca left in the bot's tools file, and in the Claude config of the
+ * account its CLI runs on now, to the credential store; throws when that can't be done.
+ */

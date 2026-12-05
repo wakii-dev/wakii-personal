@@ -93,7 +93,6 @@ function setup(initial: Bot = makeBot()) {
   const chats = botChatSessions({
     bots: {
       list: () => [bot],
-  
       setChatSession: vi.fn(async (_botId: string, chatSessionId: string) => {
         bot = { ...bot, chatSessionId }
         return bot

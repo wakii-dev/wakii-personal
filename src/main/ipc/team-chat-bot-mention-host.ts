@@ -3,6 +3,8 @@
 // qua runtimeBotChats (runtime bots chỉ sống main; design §2.4 trade-off 6).
 // ACK system + kv seat map check nằm ở bot-mention-handoff-host (dùng chung).
 import type { BotRunFields } from '../bots/bot-run-message-body'
+import { runtimeBotChats } from '../bots/bot-chat-session'
+import { requireStructuredHost } from '../bots/bot-structured-host'
 import { watchBotTurnEnds } from '../bots/bot-run-turn-watch'
 import { createBotMentionHandoffHost } from '../team-chat/bot-mention-handoff-host'
 import type { BotMentionHandoffInput } from '../team-chat/bot-mention-tick-section'
