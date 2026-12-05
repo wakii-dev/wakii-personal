@@ -1,11 +1,7 @@
 // P1-1 tests — schema nghiêm trên 4 recipe thật + reject các vi phạm cap/field.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import {
-  parseRecipeYaml,
-  RecipeParseError,
-  RECIPE_MAX_ITERATIONS
-} from './recipe-parser'
+import { parseRecipeYaml, RecipeParseError } from './recipe-parser'
 
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
