@@ -10,6 +10,19 @@ import { JournalCheckpointOwner, JOURNAL_WAL_BACKPRESSURE_FRAMES } from './journ
 import { JOURNAL_SIZE_LIMIT_BYTES } from './journal-database'
 import { journalCheckpointWorkerSource } from './journal-checkpoint-worker-source'
 
+// The owner's version gate (wal_checkpoint NOOP arrived in SQLite 3.51): older SQLite stops the
+// owner at construction, so these tests would only see the fallback.
+const sqliteSupportsNoopCheckpoints = (() => {
+  const probe = new Database(':memory:')
+  try {
+    const version = String(probe.prepare('SELECT sqlite_version() AS v').get()?.v)
+    const [major = 0, minor = 0] = version.split('.').map(Number)
+    return major > 3 || (major === 3 && minor >= 51)
+  } finally {
+    probe.close()
+  }
+})()
+
 const cleanup: (() => void | Promise<void>)[] = []
 afterEach(async () => {
   vi.restoreAllMocks()
@@ -30,7 +43,7 @@ function fixture() {
   return { filename, writer }
 }
 
-it.each(['before-write', 'after-write'] as const)(
+it.runIf(sqliteSupportsNoopCheckpoints).each(['before-write', 'after-write'] as const)(
   'retains a queued send until a %s pinned reader releases, then truncates and admits it',
   async (pinAt) => {
     const { filename, writer } = fixture()
@@ -115,58 +128,64 @@ class ControlledCheckpoint extends EventEmitter {
   }
 }
 
-it('does not admit a send from a stale checkpoint, and close hands back admission before physical retirement', async () => {
-  const { filename, writer } = fixture()
-  const worker = new ControlledCheckpoint()
-  writer.prepare('INSERT INTO writes VALUES(1, zeroblob(1048576))').run()
-  const owner = new JournalCheckpointOwner(writer, filename, { factory: () => worker })
-  const batch = new JournalSqlBatch(writer, owner)
-  const old = worker.sent[0]!
-  writer.prepare('INSERT INTO writes VALUES(2, zeroblob(18874368))').run()
-  owner.afterCommit()
-  const send = batch.run([3], (id) =>
-    writer.prepare("INSERT INTO writes VALUES(?, 'send')").run(id)
-  )
-  worker.emit('message', {
-    type: 'checked',
-    id: old.id,
-    generation: old.generation,
-    log: 0,
-    checkpointed: 0,
-    blocked: false
-  })
-  await Promise.resolve()
-  expect(writer.prepare('SELECT id FROM writes WHERE id=3').get()).toBeUndefined()
-  let retired = false
-  const close = owner.close().then(() => {
-    retired = true
-  })
-  cleanup.push(() => close)
-  await send
-  expect(writer.pragma('wal_autocheckpoint', { simple: true })).toBe(1000)
-  expect(writer.prepare('SELECT body FROM writes WHERE id=3').get()).toEqual({ body: 'send' })
-  expect(retired).toBe(false)
-  worker.emit('message', { type: 'truncate-request', truncateId: 99 })
-  worker.exited()
-  await close
-})
+it.runIf(sqliteSupportsNoopCheckpoints)(
+  'does not admit a send from a stale checkpoint, and close hands back admission before physical retirement',
+  async () => {
+    const { filename, writer } = fixture()
+    const worker = new ControlledCheckpoint()
+    writer.prepare('INSERT INTO writes VALUES(1, zeroblob(1048576))').run()
+    const owner = new JournalCheckpointOwner(writer, filename, { factory: () => worker })
+    const batch = new JournalSqlBatch(writer, owner)
+    const old = worker.sent[0]!
+    writer.prepare('INSERT INTO writes VALUES(2, zeroblob(18874368))').run()
+    owner.afterCommit()
+    const send = batch.run([3], (id) =>
+      writer.prepare("INSERT INTO writes VALUES(?, 'send')").run(id)
+    )
+    worker.emit('message', {
+      type: 'checked',
+      id: old.id,
+      generation: old.generation,
+      log: 0,
+      checkpointed: 0,
+      blocked: false
+    })
+    await Promise.resolve()
+    expect(writer.prepare('SELECT id FROM writes WHERE id=3').get()).toBeUndefined()
+    let retired = false
+    const close = owner.close().then(() => {
+      retired = true
+    })
+    cleanup.push(() => close)
+    await send
+    expect(writer.pragma('wal_autocheckpoint', { simple: true })).toBe(1000)
+    expect(writer.prepare('SELECT body FROM writes WHERE id=3').get()).toEqual({ body: 'send' })
+    expect(retired).toBe(false)
+    worker.emit('message', { type: 'truncate-request', truncateId: 99 })
+    worker.exited()
+    await close
+  }
+)
 
-it('hands pending sends back to autocheckpoint when the checkpoint worker fails', async () => {
-  const { filename, writer } = fixture()
-  const worker = new ControlledCheckpoint()
-  const owner = new JournalCheckpointOwner(writer, filename, { factory: () => worker })
-  const warning = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-  writer.prepare('INSERT INTO writes VALUES(1, zeroblob(18874368))').run()
-  owner.afterCommit()
-  const send = new JournalSqlBatch(writer, owner).run([2], (id) =>
-    writer.prepare("INSERT INTO writes VALUES(?, 'send')").run(id)
-  )
-  worker.emit('error', new Error('checkpoint unavailable'))
-  await send
-  expect(writer.pragma('wal_autocheckpoint', { simple: true })).toBe(1000)
-  expect(writer.prepare('SELECT body FROM writes WHERE id=2').get()).toEqual({ body: 'send' })
-  expect(warning).toHaveBeenCalled()
-  const close = owner.close()
-  worker.exited()
-  await close
-})
+it.runIf(sqliteSupportsNoopCheckpoints)(
+  'hands pending sends back to autocheckpoint when the checkpoint worker fails',
+  async () => {
+    const { filename, writer } = fixture()
+    const worker = new ControlledCheckpoint()
+    const owner = new JournalCheckpointOwner(writer, filename, { factory: () => worker })
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    writer.prepare('INSERT INTO writes VALUES(1, zeroblob(18874368))').run()
+    owner.afterCommit()
+    const send = new JournalSqlBatch(writer, owner).run([2], (id) =>
+      writer.prepare("INSERT INTO writes VALUES(?, 'send')").run(id)
+    )
+    worker.emit('error', new Error('checkpoint unavailable'))
+    await send
+    expect(writer.pragma('wal_autocheckpoint', { simple: true })).toBe(1000)
+    expect(writer.prepare('SELECT body FROM writes WHERE id=2').get()).toEqual({ body: 'send' })
+    expect(warning).toHaveBeenCalled()
+    const close = owner.close()
+    worker.exited()
+    await close
+  }
+)
