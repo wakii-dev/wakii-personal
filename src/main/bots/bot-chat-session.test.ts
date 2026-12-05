@@ -4,13 +4,8 @@ import {
   folderWorkspaceKey,
   parseWorkspaceKey
 } from '../../shared/workspace/identity/workspace-scope'
-import {
-  BOT_CREATED_KICKOFF,
-  botMessageBody,
-  botChatSessions,
-  botWorkspaceSelector,
-  type BotChatHost
-} from './bot-chat-session'
+import { BOT_CREATED_KICKOFF, botChatSessions, botWorkspaceSelector, type BotChatHost } from './bot-chat-session'
+import { botMessageBody, type BotRunFields } from './bot-run-message-body'
 import { botStartOptions } from './bot-start-options'
 import { BOT_CHAT_NAME, releaseReplacedHomes, type BotHomeHost } from './bot-home-chat-name'
 
