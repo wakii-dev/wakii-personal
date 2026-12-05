@@ -251,6 +251,12 @@
         "title": "Chạy mỗi terminal Codex trên server riêng",
         "description": "Giữ trạng thái Wakii và việc đóng tab hoạt động đúng. Tắt để dùng server chung của Codex và tổng quan agents của nó. Áp dụng cho terminal mới."
       }
+    },
+    "bots": {
+      "selfApprove": "Tự duyệt item",
+      "selfApproveLine": "{{name}}: Tự duyệt item {{state}}",
+      "selfApproveOn": "BẬT",
+      "selfApproveOff": "TẮT"
     }
   },
   "menu": {

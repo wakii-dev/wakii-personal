@@ -156,8 +156,9 @@ export const BotUpdate = z.object({
       /** null takes the outfit off; any well-formed id is kept, as on create. */
       avatarOutfit: BotStoredOutfitSchema.nullable().optional(),
       paused: z.boolean().optional(),
-      /** Fork feature: selfWork — bot tự claim Needs-you item không cần owner confirm. */
-      selfApprove: z.literal(true).optional(),
+      /** Fork feature: selfWork — bot tự claim Needs-you item không cần owner confirm.
+       *  false = tắt (P1-2 UI switch; consumer kiểm `=== true`). */
+      selfApprove: z.boolean().optional(),
       sidebarOrder: z.number().int().nonnegative().optional(),
       /** null clears the override. */
       permissionMode: z.enum(AGENT_CHAT_PERMISSION_MODES).nullable().optional(),
