@@ -67,3 +67,15 @@ Khi verifier mặc định (warden) không khả dụng (limit-break, bận gate
 Workflow của mọi loại việc làm theo recipe trong `rules/team-ops/recipes/` (mô hình Kiro v3, 4 recipe: fix-pipeline · feature-pipeline · investigate · qa-sweep — mapping chi tiết tại `recipes/README.md`). Dispatcher gán việc **kèm recipe path** vào spec; worker đọc recipe làm theo step tree, không tự diễn giải. Recipe thiếu cho loại việc mới → đề xuất captain trước khi tự chế workflow.
 
 Điều phối đếm **commit và evidence, không đếm lời**: bot báo "đang làm" mà 1 nhịp không có artifact là vi phạm mốc 2. Im lặng giữa chuỗi = vi phạm charter. Task treo phát hiện ở bất kỳ nhịp heartbeat/dispatcher = sự cố, xử ngay trong nhịp đó.
+
+### Unified Heartbeat — 1 vòng vận hành duy nhất
+
+Thay 3 heartbeat riêng (dispatcher/team/auto-sync), **1 Unified Heartbeat 20-30'** làm mọi việc trong 1 lượt quét (captain-side, Phase B engine runner sẽ thay khi build):
+
+1. Chạy dev-autosync script (prod→dev delta)
+2. Gép items Planned có vai ↔ bot rảnh → dispatch (kèm recipe path)
+3. Stall-watch mọi việc đang làm (NO-TASK-HANGING: holder hoặc next-action + mốc, không trạng thái thứ ba)
+4. Đăng 1 khối beat room (gọn: gán/stall/delta/trạng thái từng item mở)
+5. Dedupe automations cùng tên; DONE-CONDITION: mọi item Done hoặc Waiting-cho-CEO + không việc kẹt → **không re-arm**, đăng "unified heartbeat KẾT THÚC". Việc mới của CEO → captain tạo heartbeat mới ngay khi nhận.
+
+Chuỗi heartbeat đứt (beat fail không re-arm) → look-around 2h phát hiện room im → captain tạo lại khi vào. Trạng thái item luôn khớp thực tế — checkpointed từ worker events khi Phase B lên.
