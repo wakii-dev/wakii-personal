@@ -53,7 +53,7 @@ export async function routeBotMail(
   // Checked first so other mail keeps sending without a pause before it is stored.
   const toBot =
     mayReachBot(context.runtime, to, mail.sender) &&
-    (await sendToBot(context, { ...mail, to, newChat }))
+    (await sendToBot(context, { ...mail, to, newChat, chatPicked: mail.params.item !== undefined }))
   if (toBot) {
     return { receipt: toBot.receipt }
   }
