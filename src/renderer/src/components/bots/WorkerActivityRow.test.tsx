@@ -48,6 +48,7 @@ function row(overrides: Partial<Parameters<typeof WorkerActivityRow>[0]> = {}): 
         coordinator="Bot builder"
         workspaceId={null}
         worker={WORKER}
+        target={{ kind: 'local' }}
         canStop
         {...overrides}
       />

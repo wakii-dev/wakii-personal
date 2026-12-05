@@ -22,11 +22,12 @@ export function registerWorkspaceShortcutIpcBridge(unsubs: (() => void)[]): void
     })
   )
 
-  unsubs.push(
-    window.api.ui.onToggleCommandPalette(() => {
-      toggleCommandPaletteModal(useAppStore.getState())
-    })
-  )
+  const unsubscribe = window.api.ui.onToggleCommandPalette?.(() => {
+    toggleCommandPaletteModal(useAppStore.getState())
+  })
+  if (unsubscribe) {
+    unsubs.push(unsubscribe)
+  }
 
   unsubs.push(
     window.api.ui.onToggleQuickCommandsMenu(() => {

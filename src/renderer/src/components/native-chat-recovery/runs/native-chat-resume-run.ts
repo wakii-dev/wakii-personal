@@ -1,5 +1,5 @@
 import type { ResumeCandidate } from '../tree/native-chat-resume-on-restart-grouping'
-import type { RestartContinuationOutcome } from './native-chat-restart-action-notifications'
+import type { RestartContinuationOutcome } from './native-chat-restart-continuation-outcomes'
 import type { AgentSessionStatusSummary } from '../../../../../shared/agent-session/agent-session-wire'
 
 export type ResumeRunHostStatus = Pick<
@@ -67,6 +67,24 @@ export function observeResumeRun(
 
 export function resumeRunInFlight(run: ResumeRun | null): boolean {
   return run?.inFlight ?? false
+}
+
+export function isResumeRunPendingPhase(
+  phase: NonNullable<ResumeRunHostStatus['restartResume']>['phase'] | undefined
+): boolean {
+  return phase === undefined || phase === 'queued' || phase === 'starting'
+}
+
+export function isResumeRunSessionStarting(run: ResumeRun | null, sessionId: string): boolean {
+  if (!run?.inFlight) {
+    return false
+  }
+  const entry = run.entries.find(({ candidate }) => candidate.sessionId === sessionId)
+  return (
+    entry !== undefined &&
+    entry.candidate.surface !== 'terminal' &&
+    isResumeRunPendingPhase(entry.observedStatus?.restartResume?.phase)
+  )
 }
 
 export function beginResumeRun(
@@ -157,20 +175,22 @@ export function resumeRunPendingIds(run: ResumeRun | null): readonly string[] {
   return run?.inFlight ? run.entries.map((entry) => entry.candidate.sessionId) : NONE
 }
 
-export function isResumeRunPendingPhase(
-  phase: NonNullable<ResumeRunHostStatus['restartResume']>['phase'] | undefined
-): boolean {
-  return phase === undefined || phase === 'queued' || phase === 'starting'
-}
-
-export function isResumeRunSessionStarting(run: ResumeRun | null, sessionId: string): boolean {
-  if (!run?.inFlight) {
-    return false
+/** Drops dismissed chats from a settled run; no ids means every chat was dismissed. */
+export function withoutResumeRunSessions(
+  run: ResumeRun,
+  sessionIds: readonly string[] | undefined
+): ResumeRun | null {
+  if (sessionIds === undefined) {
+    return null
   }
-  const entry = run.entries.find(({ candidate }) => candidate.sessionId === sessionId)
-  return (
-    entry !== undefined &&
-    entry.candidate.surface !== 'terminal' &&
-    isResumeRunPendingPhase(entry.observedStatus?.restartResume?.phase)
-  )
+  const dismissed = new Set(sessionIds)
+  const entries = run.entries.filter((entry) => !dismissed.has(entry.candidate.sessionId))
+  if (entries.length === 0) {
+    return null
+  }
+  return {
+    ...run,
+    entries,
+    continued: run.continued?.filter((entry) => !dismissed.has(entry.sessionId))
+  }
 }

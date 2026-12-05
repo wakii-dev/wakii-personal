@@ -18,6 +18,8 @@ export type ExplorerDirState = {
   collapseAllDirs: (worktreeId: string) => void
   collapseDirSubtree: (worktreeId: string, dirPath: string) => void
   toggleDir: (worktreeId: string, dirPath: string) => void
+  // Fork union: a compact row names a chain; one click opens or closes every segment.
+  toggleCompactDir: (worktreeId: string, chainPaths: readonly string[]) => void
   pendingExplorerReveal: PendingExplorerReveal | null
   revealInExplorer: (
     worktreeId: string,
@@ -65,6 +67,22 @@ export function createExplorerDirState(set: EditorSet, _get: EditorGet): Explore
           next.delete(dirPath)
         } else {
           next.add(dirPath)
+        }
+        return { expandedDirs: { ...s.expandedDirs, [worktreeId]: next } }
+      }),
+    // A compact chain toggles as one: expand when its deepest segment is closed, else collapse all.
+    toggleCompactDir: (worktreeId, chainPaths) =>
+      set((s) => {
+        const current = s.expandedDirs[worktreeId] ?? new Set<string>()
+        const last = chainPaths[chainPaths.length - 1]
+        const expand = last === undefined || !current.has(last)
+        const next = new Set(current)
+        for (const chainPath of chainPaths) {
+          if (expand) {
+            next.add(chainPath)
+          } else {
+            next.delete(chainPath)
+          }
         }
         return { expandedDirs: { ...s.expandedDirs, [worktreeId]: next } }
       }),

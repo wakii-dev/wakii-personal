@@ -5,9 +5,9 @@ import {
 } from '../../../../../../shared/file-access/cross-platform-path'
 import { compareFileNames } from '../../../../../../shared/file-listing/file-name-sort'
 import {
+  createFileNameFilterMatcher,
   FILE_NAME_FILTER_QUERY_MAX_BYTES,
   isFileNameFilterQueryTooLarge,
-  pathMatchesFileNameFilterTokens,
   splitFileNameFilterTokens
 } from '../../../../../../shared/file-listing/file-name-filter-tokens'
 import type { FileExplorerOperationOwner, TreeNode } from './file-explorer-types'
@@ -78,13 +78,14 @@ export function getFileExplorerNameFilterIgnoredQueryRelativePaths(
     return []
   }
   const tokens = getFileExplorerNameFilterTokens(source.query)
+  const matcher = createFileNameFilterMatcher(tokens)
   return source.relativePaths
     .map((relativePath) => normalizeRelativePath(relativePath, worktreePath))
     .filter(
       (relativePath) =>
         Boolean(relativePath) &&
         (showDotfiles || !isDotfileRelativePath(relativePath, worktreePath)) &&
-        pathMatchesFileNameFilterTokens(relativePath, tokens)
+        matcher.matches(relativePath.toLowerCase())
     )
 }
 
@@ -141,9 +142,10 @@ export function createNameFilteredFileExplorerProjection({
   }
 
   const rootChildren = new Map<string, SyntheticTreeEntry>()
+  const matcher = createFileNameFilterMatcher(nameFilterTokens)
   for (const rawRelativePath of nameFilter.relativePaths) {
     const relativePath = normalizeRelativePath(rawRelativePath, worktreePath)
-    if (!relativePath || !pathMatchesFileNameFilterTokens(relativePath, nameFilterTokens)) {
+    if (!relativePath || !matcher.matches(relativePath.toLowerCase())) {
       continue
     }
     if (getRelativePathInsideRoot(joinPath(worktreePath, relativePath), displayRootPath) === null) {

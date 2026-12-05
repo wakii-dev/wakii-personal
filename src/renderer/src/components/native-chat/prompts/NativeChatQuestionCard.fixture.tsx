@@ -452,7 +452,7 @@ export const keyboardFocus = defineFixture({
   render: () => <FocusedQuestion />
 })
 
-export const multiStep = defineFixture({
+export const multiStepFocused = defineFixture({
   width: 720,
   render: () => <FocusedQuestion steps={2} />
 })

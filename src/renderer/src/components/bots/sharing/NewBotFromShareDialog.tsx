@@ -256,7 +256,6 @@ export function NewBotFromShareDialog({
             model={menu.model}
             choices={menu.choices}
             onSetupChange={agentSetup.setSetup}
-            name={name}
           />
           <PermissionLine value={permission} onChange={setPermission} />
           {review.bot.tools.map((tool) => {

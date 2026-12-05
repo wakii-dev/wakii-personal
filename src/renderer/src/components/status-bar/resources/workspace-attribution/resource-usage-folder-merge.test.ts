@@ -28,7 +28,6 @@ function context(overrides: Partial<MergeContext> = {}): MergeContext {
   return {
     tabsByWorktree: {},
     ptyIdsByTabId: {},
-    runtimePaneTitlesByTabId: {},
     workspaceSessionReady: true,
     repoDisplayNameById: new Map([[workspace.repoId, 'Documentation']]),
     repoConnectionIdById: new Map(),

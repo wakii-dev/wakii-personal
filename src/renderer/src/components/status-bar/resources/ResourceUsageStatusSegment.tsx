@@ -30,7 +30,14 @@ import {
 import { renderResourceUsageKillDialog } from './popover/resource-usage-kill-dialog'
 import { WorkspaceSpaceCompactPanel } from '../workspace-storage/WorkspaceSpaceCompactPanel'
 
-export function ResourceUsageStatusSegment(): React.JSX.Element {
+// Fork union: the fork's status bar passes icon-only mode down; the segment keeps its popover width.
+export function ResourceUsageStatusSegment({
+  compact: _compact,
+  iconOnly: _iconOnly
+}: {
+  compact?: boolean
+  iconOnly?: boolean
+} = {}): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
   const controller = useResourceUsageStatusController()

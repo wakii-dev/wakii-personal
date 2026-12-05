@@ -108,7 +108,7 @@ function Probe() {
   const worktrees = [worker, projectRow]
   useSidebarRevealRequests({
     groupBy,
-    renderedSidebarRowKeys: new Set(),
+    sectionRows: [],
     // A user filter is on, and the filtered lists hold none of these rows.
     hasFilters: true,
     visibleWorktrees: [],
@@ -166,7 +166,7 @@ beforeEach(() => {
     worktreesByRepo: { [repo.id]: [worker, projectRow] },
     settings: { ...getDefaultSettings('/home/me'), botsEnabled: true },
     hideBotCreatedWorkspaces: true,
-    botSidebarView: { sortBy: 'manual', hidePausedBots: false, hideSleepingWorkers: false }
+    botSidebarView: { sortBy: 'manual', hidePausedBots: false, hideSleepingBots: false, hideSleepingWorkers: false }
   })
   bots.list = [bot]
   children.map = new Map([[getFolderWorkspaceHostIdentity(home), [worker]]])

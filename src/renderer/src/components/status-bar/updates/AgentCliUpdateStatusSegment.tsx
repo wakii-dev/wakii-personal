@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react'
+import { agentCliUpdateStartable } from '../../../../../shared/agent-launch/installation/agent-cli-update-runs'
 import { AlertCircle, Download, Loader2 } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -10,7 +11,6 @@ import { agentCliUpdateHostTarget } from '@/store/slices/runtime-host-updates/ag
 import {
   AgentCliUpdateList,
   agentCliUpdateRows,
-  agentCliUpdateStartable,
   type AgentCliUpdateGroup,
   type AgentCliUpdateRow
 } from './AgentCliUpdateList'

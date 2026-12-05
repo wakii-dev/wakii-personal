@@ -57,7 +57,9 @@ function reportOsRequestedWakiiFailure(error: unknown): void {
 export function registerOsWakiiFileOpenBridge(unsubs: (() => void)[]): void {
   // The push channel delivers one decoded payload per event; the pull drains the whole queue.
   const unsubscribe = window.api.ui.onOpenWakiiFile?.((payload) => {
-    void openWakiiFileRevealingFloatingWorkspace(payload).catch(reportOsRequestedWakiiFailure)
+    void openWakiiFileRevealingFloatingWorkspace(payload as WakiiFileOpenPayload).catch(
+      reportOsRequestedWakiiFailure
+    )
   })
   if (unsubscribe) {
     unsubs.push(unsubscribe)
@@ -75,7 +77,9 @@ export function registerOsWakiiFileOpenBridge(unsubs: (() => void)[]): void {
           return
         }
         for (const payload of payloads) {
-          void openWakiiFileRevealingFloatingWorkspace(payload).catch(reportOsRequestedWakiiFailure)
+          void openWakiiFileRevealingFloatingWorkspace(
+            payload as WakiiFileOpenPayload
+          ).catch(reportOsRequestedWakiiFailure)
         }
       })
       .catch(reportOsRequestedWakiiFailure)

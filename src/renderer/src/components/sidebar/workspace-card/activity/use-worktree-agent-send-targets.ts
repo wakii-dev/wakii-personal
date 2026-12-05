@@ -1,9 +1,8 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { shallow } from 'zustand/shallow'
 import { useAppStore } from '@/store/index'
 import type { AppState } from '@/store/types'
-import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
+
 import { deriveRunningAgentSendTargets } from '@/lib/agent-session/messaging/running-agent-targets'
 import { agentSendDisabledReasonLabel } from '@/lib/agent-session/messaging/agent-send-disabled-reason-label'
 import { recomputeOn } from '@/lib/recompute-on'
@@ -37,9 +36,8 @@ export function useWorktreeAgentSendTargets(worktreeId: string): BranchContext['
   const t = useTranslate()
   const languageRevision = useUiLanguageRevision()
   const control = useAppStore(useShallow((s) => selectSendTargetControlInputs(s, worktreeId)))
-  const inputs = useAppStoreWithHostStatuses(
-    (s, statuses) => selectSendTargetInputs(s, statuses, worktreeId),
-    shallow
+  const inputs = useAppStore(
+    useShallow((s) => selectSendTargetInputs(s, worktreeId))
   )
   return useMemo(
     () =>

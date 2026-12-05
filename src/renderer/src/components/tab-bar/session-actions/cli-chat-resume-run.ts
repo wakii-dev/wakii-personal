@@ -26,6 +26,7 @@ import {
   reportCliChatResumeTerminalChanged
 } from './cli-chat-resume-feedback'
 import { adoptingAgentOnHost } from '../../right-sidebar/ai-vault/session-actions/ai-vault-session-resume-in-chat-launch'
+import { readRuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
 
 const pending = new Map<string, { controller: AbortController; source: CliChatResumeSource }>()
 const listeners = new Set<() => void>()
@@ -90,7 +91,7 @@ export async function runCliChatResume(
     if (chatClosed()) {
       return false
     }
-    const current = resolveCliChatResumeSource(useAppStore.getState(), {
+    const current = resolveCliChatResumeSource(useAppStore.getState(), readRuntimeStatuses(), {
       tab: { id: source.tabId, worktreeId: source.workspaceId },
       paneKey: source.paneKey
     })

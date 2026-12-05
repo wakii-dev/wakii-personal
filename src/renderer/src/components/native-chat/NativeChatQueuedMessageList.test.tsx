@@ -113,6 +113,7 @@ function renderHeldQueue(
     const owner = useStructuredAgentSessionQueuedMessages({
       admit: () => null,
       capturePresentation: () => () => true,
+      steerInterrupts: false,
       enabled: true,
       stopping: false,
       transcriptShown: true,

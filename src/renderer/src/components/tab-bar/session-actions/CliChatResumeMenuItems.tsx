@@ -5,6 +5,7 @@ import type { TerminalTab } from '../../../../../shared/workspace-layout/termina
 import { AiVaultSessionSurfaceSwitchMenuItems } from '../../right-sidebar/ai-vault/session-list/AiVaultSessionSurfaceSwitchMenuItems'
 import { resolveCliChatResumeSource } from './cli-chat-resume-source'
 import { runCliChatResume, useCliChatResumePending } from './cli-chat-resume-run'
+import { readRuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
 
 export function CliChatResumeMenuItems({
   tab,
@@ -15,7 +16,7 @@ export function CliChatResumeMenuItems({
   leadingSeparator: boolean
   onComplete?: () => void
 }): React.JSX.Element | null {
-  const [source] = useState(() => resolveCliChatResumeSource(useAppStore.getState(), { tab }))
+  const [source] = useState(() => resolveCliChatResumeSource(useAppStore.getState(), readRuntimeStatuses(), { tab }))
   const pending = useCliChatResumePending(source)
   // Radix disables pointer events on disabled items, so a tooltip-less "update" item would only confuse.
   if (!source || source.hostUpdateRequired) {

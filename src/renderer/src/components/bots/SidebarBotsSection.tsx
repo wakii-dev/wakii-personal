@@ -220,7 +220,7 @@ export function SidebarBotsSection({
                   onToggle={search.toggleOpen}
                 />
               ) : null}
-              {hasEntries ? <BotSidebarOptionsMenu /> : null}
+              {hasEntries ? <BotSidebarOptionsMenu entries={savedEntries} /> : null}
               <DropdownMenu open={newMenuOpen} onOpenChange={setNewMenuOpen}>
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -341,7 +341,6 @@ export function SidebarBotsSection({
               <>
                 <BotSidebarVirtualRows
                   entries={entries}
-                  listRef={listRef}
                   draggingId={drag.state.draggingGroupId}
                   revealId={reveal.request?.target.entryKey}
                   renderEntry={(entry, index) => {

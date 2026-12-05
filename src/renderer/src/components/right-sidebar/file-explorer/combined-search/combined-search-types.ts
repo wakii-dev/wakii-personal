@@ -15,7 +15,7 @@ export type CombinedSearchFieldState = {
   /** The popup holds at least one selectable row, so the combobox reports it as open. */
   expanded: boolean
   onQueryChange: (value: string) => void
-  onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => void
+  onKeyDown: (event: React.KeyboardEvent) => void
   onClear: () => void
   /** Focus left the search strip for another part of the app. */
   onLeave: () => void

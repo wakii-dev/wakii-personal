@@ -73,7 +73,13 @@ export function useBotItemsClosedPages(
       return { items: NONE, more: false }
     }
     const mine = ++generation.current
-    const next = await readMoreClosedItems({ hostId, id }, cursor, chats)
+    // A closed read resolving null (host busy) just ends the page; the next load retries.
+    const next = (await readMoreClosedItems({ hostId, id }, cursor, chats)) ?? {
+      items: [],
+      counts: {},
+      seenEventId: '',
+      nextClosedCursor: undefined
+    }
     if (generation.current === mine) {
       setPages((prev) => {
         const same = prev?.base === read && prev.chats === chats

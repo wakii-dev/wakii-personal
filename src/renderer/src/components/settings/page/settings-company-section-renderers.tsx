@@ -12,7 +12,7 @@ export function renderManageSkillSettingsSection(
   context: SettingsRenderContext,
   t: Translate = translate
 ): React.JSX.Element {
-  const { navigation, view } = context
+  const { model, navigation, view } = context
   return (
     <SettingsSection
       id="manage-skill"
@@ -26,7 +26,7 @@ export function renderManageSkillSettingsSection(
       {view.isSectionMounted('manage-skill') ? <ManageSkillSettingsPane /> : null}
       {view.isSectionMounted('manage-skill') ? (
         <div className="mt-6 border-t border-border/60 pt-5">
-          <ShareSkillsSettingsPane />
+          <ShareSkillsSettingsPane hostScope={model.settingsHostScope} />
         </div>
       ) : null}
     </SettingsSection>

@@ -69,9 +69,10 @@ export function useClientHostedPageUrlSubmission(params: {
         return
       }
       // Why: loadURL rejects on any failed navigation; did-fail-load owns error reporting.
-      void issueBrowserGuestNavigation(webview, () => webview.loadURL(submission.url)).catch(
-        () => {}
-      )
+      const issued = issueBrowserGuestNavigation(webview, () => webview.loadURL(submission.url))
+      if (issued) {
+        issued.catch(() => {})
+      }
     },
     [
       activeLoadFailureRef,

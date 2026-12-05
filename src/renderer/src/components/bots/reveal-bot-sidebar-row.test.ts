@@ -89,7 +89,7 @@ describe('revealing a bot row', () => {
   function revealB1(paused = false, listed = () => true): void {
     revealBotSidebarRowAfterOpen({
       sidebarKey: 'local/b1',
-      readEntry: () => (listed() ? { kind: 'bot', paused } : null),
+      readEntry: () => (listed() ? { kind: 'bot', paused, hostId: 'local' } : null),
       generation: advanceBotPaletteGeneration(),
       destinationTabId: CHAT_TAB
     })

@@ -15,7 +15,8 @@ afterEach(() => {
 const store = {
   read: () => true,
   write: () => {},
-  runScroll: new Map()
+  runScroll: new Map(),
+  toolRunMeasurements: new Map()
 }
 
 // Perf contract: an expanded thought that streams parses only its new tail each live window,

@@ -33,21 +33,32 @@ export function CombinedSearchStrip({
       }}
     >
       <SearchQueryRow
-        {...disclosure.queryRow}
         inputRef={inputRef}
         query={field.query}
         loading={field.loading}
         caseSensitive={field.caseSensitive}
         wholeWord={field.wholeWord}
         useRegex={field.useRegex}
-        activeDescendantId={field.activeDescendantId}
-        expanded={field.expanded}
         onQueryChange={(event) => field.onQueryChange(event.currentTarget.value)}
         onKeyDown={field.onKeyDown}
         onClearSearch={field.onClear}
         onToggleCaseSensitive={field.onToggleCaseSensitive}
         onToggleWholeWord={field.onToggleWholeWord}
         onToggleRegex={field.onToggleRegex}
+        // The combined search has no replace row; the shared query row still requires the seams.
+        history={[]}
+        historyOpen={false}
+        replaceVisible={false}
+        replaceQuery=""
+        replaceDisabledReason={null}
+        hasReplaceUndo={false}
+        onReplaceUndo={() => {}}
+        onToggleReplaceVisible={() => {}}
+        onReplaceQueryChange={() => {}}
+        onReplaceAll={() => {}}
+        onHistoryFocus={() => {}}
+        onHistoryBlur={() => {}}
+        onHistorySelect={() => {}}
       />
       <SearchFilters {...filters} {...disclosure.filters} />
     </div>

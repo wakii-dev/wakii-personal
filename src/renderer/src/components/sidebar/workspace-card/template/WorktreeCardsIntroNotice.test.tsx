@@ -42,7 +42,7 @@ async function renderNote(save: Save) {
   useAppStore.setState({
     settings: classicSettings,
     worktreeCardsIntroNoticeSeen: true,
-    worktreeCardsIntroChoice: 'new',
+    worktreeCardsIntroChoice: 'v2',
     worktreeCardsIntroKeptHintOpen: false,
     updateSettingsOrThrow: save
   })

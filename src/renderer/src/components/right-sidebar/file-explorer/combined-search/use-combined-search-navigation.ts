@@ -56,7 +56,7 @@ export function useCombinedSearchNavigation({
 }): {
   activeIndex: number
   activateRow: (row: CombinedSearchRow, index: number, permanent?: boolean) => void
-  handleKeyDown: (event: React.KeyboardEvent<HTMLElement>) => void
+  handleKeyDown: (event: React.KeyboardEvent) => void
 } {
   const [active, setActive] = useState<{ query: string; edit: number; key: string | null }>({
     query: '',
@@ -92,7 +92,7 @@ export function useCombinedSearchNavigation({
   )
 
   const handleKeyDown = useCallback(
-    (event: React.KeyboardEvent<HTMLElement>) => {
+    (event: React.KeyboardEvent) => {
       if (event.nativeEvent.isComposing) {
         return
       }
