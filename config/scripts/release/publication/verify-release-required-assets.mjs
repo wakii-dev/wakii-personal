@@ -16,7 +16,7 @@ export function getRequiredReleaseAssetNames(tag) {
     'wakii-windows-setup.exe',
     'wakii-windows-setup.exe.blockmap',
     `Wakii-${version}-arm64.dmg`,
-    `Wakii-${version}-x64.dmg`
+    `Wakii-${version}-x64.dmg`,
     'latest-arm64.yml',
     'orca-linux.AppImage',
     'orca-linux-arm64.AppImage',
