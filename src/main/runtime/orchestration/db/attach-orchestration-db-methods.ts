@@ -6,7 +6,9 @@ import { attachBotRunResendStore } from './bot-requests/bot-run-resend-store'
 import { attachBotRequestOutcomes } from './bot-requests/bot-request-outcomes'
 import { attachCoordinatorRunStore } from './coordinator-runs/coordinator-run-store'
 import { attachDecisionGateStore } from './decision-gates/decision-gate-store'
+import { attachDispatchBrief } from './dispatch-context/dispatch-brief'
 import { attachDispatchCompletion } from './dispatch-context/dispatch-completion'
+import { attachDispatchProgress } from './dispatch-context/dispatch-progress'
 import { attachDispatchContextStore } from './dispatch-context/dispatch-context-store'
 import { attachDispatchLinksById } from './dispatch-context/dispatch-links-by-id'
 import { attachSessionPartyRows } from './worker-terminal/session-party-rows'
@@ -133,6 +135,8 @@ export function attachOrchestrationDbMethods(ctor: { prototype: object }): void 
   attachDispatchLookup(ctor)
   attachDispatchDepth(ctor)
   attachDispatchCompletion(ctor)
+  attachDispatchProgress(ctor)
+  attachDispatchBrief(ctor)
   attachWorkerReportSettlement(ctor)
   attachDecisionGateStore(ctor)
   attachCoordinatorRunStore(ctor)
