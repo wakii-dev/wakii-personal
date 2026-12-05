@@ -571,7 +571,7 @@ module.exports = {
             arch,
             {
               platform: context.electronPlatformName,
-              optional: true
+              optional: false
             }
           )
         }
@@ -755,6 +755,14 @@ module.exports = {
       }
     }
     chmodUnixCliLaunchers(resourcesDir, context.electronPlatformName)
+    const packagedTerminalHostBin = join(
+      resourcesDir,
+      'bin',
+      context.electronPlatformName === 'win32' ? 'orca-terminal-host.exe' : 'orca-terminal-host'
+    )
+    if (!existsSync(packagedTerminalHostBin)) {
+      throw new Error(`Missing required packaged binary: ${packagedTerminalHostBin}`)
+    }
     if (context.electronPlatformName === 'darwin') {
       await signMacStandaloneHelper(
         join(resourcesDir, 'bin', 'journal-file-lock'),
@@ -765,10 +773,7 @@ module.exports = {
       if (existsSync(orcaSidecarBin)) {
         await signMacStandaloneHelper(orcaSidecarBin, 'orca sidecar', context.packager)
       }
-      const orcaTerminalHostBin = join(resourcesDir, 'bin', 'orca-terminal-host')
-      if (existsSync(orcaTerminalHostBin)) {
-        await signMacStandaloneHelper(orcaTerminalHostBin, 'orca terminal host', context.packager)
-      }
+      await signMacStandaloneHelper(packagedTerminalHostBin, 'orca terminal host', context.packager)
       // Strip unreachable foreign CPU slices from host-macOS fat binaries before signing.
       thinMacFatResourceBinaries(resourcesDir, macSliceArch(context.arch, 'macOS binary thinning'))
       await signMacComputerUseHelper(join(resourcesDir, 'Wakii Computer Use.app'), context.packager)
