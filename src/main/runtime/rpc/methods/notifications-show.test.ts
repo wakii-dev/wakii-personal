@@ -24,7 +24,7 @@ vi.mock('electron', () => ({
 const defaultSettings: NotificationSettings = {
   enabled: true,
   agentTaskComplete: true,
-  agentNeedsInput: true,
+  agentNeedsInput: true,  dockUnreadBadge: false,
   terminalBell: true,
   suppressWhenFocused: false,
   notifyHiddenWorkspaces: false,
