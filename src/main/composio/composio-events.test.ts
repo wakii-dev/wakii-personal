@@ -75,10 +75,10 @@ function eventsWith(
   const key = { project: P }
   const events = new ComposioEvents(
     {
-      keyState: () => 'ok',
-      project: () => key.project,
+      keyState: async () => 'ok',
+      project: async () => key.project,
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the fake implements every method ComposioEvents calls.
-      withKey: (call) => call(api as unknown as ComposioApi)
+      withKey: async (call) => call(api as unknown as ComposioApi, { key: 'ak', project: P })
     },
     host,
     store

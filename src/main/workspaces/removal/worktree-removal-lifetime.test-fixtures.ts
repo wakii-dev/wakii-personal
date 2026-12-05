@@ -73,7 +73,7 @@ export async function holdRemovalMetadata(
         worktree,
         { finish: async () => {} },
         signal
-      )
+      ).then(({ result }) => result)
   })
   await metadata
   return { release, result }

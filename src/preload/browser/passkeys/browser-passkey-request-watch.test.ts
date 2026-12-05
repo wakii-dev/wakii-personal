@@ -32,7 +32,12 @@ function install(mayAskSystem: () => boolean = () => true): {
   })
   const reports: boolean[] = []
   PendingCredentialsContainer.asked = 0
-  const cancel = installBrowserPasskeyRequestWatch((pending) => reports.push(pending), mayAskSystem)
+  const cancel = installBrowserPasskeyRequestWatch(
+    (pending) => reports.push(pending),
+    mayAskSystem,
+    // The fake container answers, so system passkey support needn't be stubbed off.
+    true
+  )
   return { credentials: new PendingCredentialsContainer(), reports, cancel }
 }
 

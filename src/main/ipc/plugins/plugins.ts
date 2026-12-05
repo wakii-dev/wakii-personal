@@ -33,9 +33,9 @@ import {
 } from '../../../shared/plugins/installation/plugin-install-lockfile'
 import { resolvePluginGitSource } from '../../plugins/installation/plugin-git-ref-resolution'
 import {
-  registerPluginMarketplaceHandlers,
-  type PluginMarketplaceHandlerServices
-} from './plugin-marketplaces'
+  registerLazyPluginMarketplaceHandlers,
+  type PluginMarketplaceHandlerServicesSource
+} from './lazy-plugin-marketplaces-ipc'
 
 export function parsePluginConsentArgs(args: unknown): z.infer<typeof pluginConsentRequestSchema> {
   return pluginConsentRequestSchema.parse(args)
@@ -94,7 +94,7 @@ import {
 export function registerPluginHandlers(
   store: Store,
   pluginService: PluginService,
-  marketplaceServices?: PluginMarketplaceHandlerServices
+  marketplaceServices?: PluginMarketplaceHandlerServicesSource
 ): void {
   // All handlers must await startup discovery to avoid returning a pre-discovery empty list.
   ipcMain.handle('plugins:list', async () => listPluginsForClients(pluginService))
@@ -263,7 +263,7 @@ export function registerPluginHandlers(
     return listPluginsForClients(pluginService)
   })
   if (marketplaceServices) {
-    registerPluginMarketplaceHandlers(
+    registerLazyPluginMarketplaceHandlers(
       pluginService,
       marketplaceServices,
       () => store.getSettings(),

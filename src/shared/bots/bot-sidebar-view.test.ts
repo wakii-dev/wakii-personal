@@ -23,7 +23,7 @@ const entries: Entry[] = [
   bot('review', 'PR review bot'),
   bot('disk', 'Disk Space')
 ]
-const activity: Record<string, { needsYou: boolean; activityAt: number }> = {
+const activity: Record<string, { needsYou: boolean; asleep: boolean; activityAt: number }> = {
   release: { needsYou: false, asleep: false, activityAt: 500 },
   docs: { needsYou: false, asleep: false, activityAt: 900 },
   room: { needsYou: false, asleep: false, activityAt: 700 },

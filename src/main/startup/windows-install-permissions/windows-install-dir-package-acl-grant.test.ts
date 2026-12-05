@@ -41,6 +41,7 @@ function installFakeAddon(
     readFileWithDacl: unexpected,
     readGenericCredential: unexpected,
     writeGenericCredential: unexpected,
+    compareAndWriteGenericCredential: unexpected,
     grantAccess: unexpected,
     clearStdHandleInheritance: unexpected,
     spawnDetachedIsolated: unexpected,

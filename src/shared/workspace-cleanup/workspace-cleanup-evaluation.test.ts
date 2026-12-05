@@ -16,6 +16,7 @@ function policy(
     source: 'global',
     inactiveActionSupported,
     rules: {
+      botWorkspaces: { enabled: false },
       merged: { enabled: false },
       unchanged: { enabled: false, afterDays: 1 },
       inactive: { enabled: false, afterDays: 30, action: 'delete' },

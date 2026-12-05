@@ -93,7 +93,7 @@ function syncPhone(parentDeviceId: string, connectionId: string, phoneKey: strin
   const [phone] = server['syncDelegatedMobileDevices'](
     parentDeviceId,
     [{ phoneKey, name }],
-    connectionId
+    { connectionId }
   ).devices
   return phone!.deviceId
 }
