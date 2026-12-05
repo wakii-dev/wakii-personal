@@ -79,13 +79,10 @@ export type UpdateInstallBlock = {
   instances: UpdateInstallBlocker[]
 }
 
-/** Team-policy restart state for a downloaded required update; the controller republished each phase. */
-export type TeamUpdateRestart =
-  | {
-      phase: 'manual' | 'retry-next-launch' | 'snoozed' | 'ready' | 'waiting-for-agents'
-      deadlineAt: number
-    }
-  | { phase: 'countdown'; deadlineAt: number; countdownEndsAt: number }
+export type TeamUpdateRestart = { deadlineAt: number } & (
+  | { phase: 'ready' | 'snoozed' | 'waiting-for-agents' | 'retry-next-launch' | 'manual' }
+  | { phase: 'countdown'; countdownEndsAt: number }
+)
 
 export type UpdateStatus = (
   | { state: 'idle' }
@@ -118,12 +115,14 @@ export type UpdateStatus = (
       activeNudgeId?: string
       /** Install preparation is in progress; older clients can still render downloaded. */
       installing?: boolean
-      /** Team-policy restart countdown attached while a required update awaits restart. */
+      /** Automatic install waited because restarting would end live sessions; older clients render plain downloaded. */
+      automaticInstallHeld?: true
       teamRestart?: TeamUpdateRestart
     }
   | {
       state: 'error'
       message: string
+      failurePhase?: 'download' | 'install'
       /** Translation code for `message`; older hosts omit it and newer ones may send unknown codes. */
       messageCode?: string
       messageParams?: Record<string, string | number>
@@ -138,18 +137,15 @@ export type UpdateStatus = (
       recovery?: LinuxPackageInstallRecovery
       /** Optional so older paired clients retain the diagnostic and install retry. */
       installBlock?: UpdateInstallBlock
-      /** Phase that failed, so hosts can distinguish download from install failures. */
-      failurePhase?: 'download' | 'install'
     }
 ) & {
   source?: UpdateSource
   automaticDownload?: boolean
-  /** A staged update may install on the next ordinary quit, not only on update restart. */
-  installOnQuit?: boolean
-  /** Team policy marked this version required; restart is governed by the team deadline. */
   requiredByTeam?: boolean
-  /** Required for the Orca host itself, not only team policy. */
+  /** Emergency requirements share the managed restart flow. */
   requiredByOrca?: boolean
+  /** macOS desktop has staged this version for installation on a normal quit. */
+  installOnQuit?: true
 }
 
 export type ReleaseBuildListResult =
