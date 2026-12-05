@@ -58,4 +58,12 @@ Không task nào được treo. Mọi task đang chạy phải có đủ 3 thứ
 2. **Bằng chứng chuyển động mỗi nhịp** — commit, evidence raw, hoặc 1 dòng tiến độ room. Nhịp 1 không chuyển động → nhắc trong room; nhịp 2 không chuyển động → **thu hồi việc + giao bot khác**, không chờ xin lỗi.
 3. **Trạng thái khớp thực tế** — In progress phải có người đang làm thật; không ai làm → Waiting có lý do (điều kiện mở khoá ghi rõ); Done phải khớp done-means.
 
+### Verifier-substitution (thay verifier độc lập)
+
+Khi verifier mặc định (warden) không khả dụng (limit-break, bận gate khác), captain được chỉ định verifier THAY THẾ với 3 điều kiện bắt buộc: (1) người thay **không phải worker** của phần việc được verify (độc lập với kết quả); (2) áp dụng đúng 3 lớp + evidence raw như warden, không giảm tiêu chí; (3) thay thế được **công bố trong room** kèm lý do — verdict của người thay thế có cùng giá trị W3. Warden quay lại khả dụng → nhận lại vai, không đuổi tiếp.
+
+### Recipes — workflow chuẩn hoá
+
+Workflow của mọi loại việc làm theo recipe trong `rules/team-ops/recipes/` (mô hình Kiro v3, 4 recipe: fix-pipeline · feature-pipeline · investigate · qa-sweep — mapping chi tiết tại `recipes/README.md`). Dispatcher gán việc **kèm recipe path** vào spec; worker đọc recipe làm theo step tree, không tự diễn giải. Recipe thiếu cho loại việc mới → đề xuất captain trước khi tự chế workflow.
+
 Điều phối đếm **commit và evidence, không đếm lời**: bot báo "đang làm" mà 1 nhịp không có artifact là vi phạm mốc 2. Im lặng giữa chuỗi = vi phạm charter. Task treo phát hiện ở bất kỳ nhịp heartbeat/dispatcher = sự cố, xử ngay trong nhịp đó.
