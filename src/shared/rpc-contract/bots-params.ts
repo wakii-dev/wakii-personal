@@ -157,7 +157,8 @@ export const BotUpdate = z.object({
       avatarOutfit: BotStoredOutfitSchema.nullable().optional(),
       paused: z.boolean().optional(),
       /** Fork feature: selfWork — bot tự claim Needs-you item không cần owner confirm.
-       *  false = tắt (P1-2 UI switch; consumer kiểm `=== true`). */
+       *  false = tắt (P1-2 UI switch; consumer kiểm `=== true`).
+       *  Toggle P1-1 (item 21): boolean optional — undefined/false = OFF, true = ON. */
       selfApprove: z.boolean().optional(),
       sidebarOrder: z.number().int().nonnegative().optional(),
       /** null clears the override. */
