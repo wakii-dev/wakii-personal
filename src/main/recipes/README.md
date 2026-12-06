@@ -14,7 +14,7 @@ R0 provides a versioned declarative contract and static validation only. It does
 - References use `$input.<name>` and `$node.<node-id>.<output>`; referenced node outputs must be declared.
 - Forward references are rejected. References cannot cross parallel branches or escape repeat scopes; recipe-level outputs cannot bind directly to nodes inside parallel/repeat containers.
 - Unknown fields, malformed ports, and unknown node types are rejected (fail closed).
-- Repeat is statically bounded to 1–10 iterations; tree limits are 50 nodes and depth 8.
+- Repeat is statically bounded to 1–10 iterations; tree limits are 50 nodes and depth 8. Nested values are bounded to depth 16 and 1,000 visited values, with cyclic aliases rejected.
 - Recipe content is canonically serialized and SHA-256 hashed before catalog registration.
 - Catalog registration snapshots and deeply freezes recipe data so callers cannot mutate a pinned entry after registration.
 
