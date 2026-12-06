@@ -43,3 +43,41 @@ export type CompanyPosition = {
 export type OrganizationSeedReport = {
   seeded: number
 }
+
+/** Loại membership/assignment — home department đơn: tối đa 1 primary active
+ *  per bot; secondary không giới hạn (plan §3.3). */
+export type MembershipType = 'primary' | 'secondary'
+
+/** Vòng đời membership/assignment — end chỉ set inactive + valid_to, KHÔNG xoá
+ *  dòng (history giữ nguyên, BO-006). */
+export type AssignmentStatus = 'active' | 'inactive'
+
+/** Bot thuộc department (plan §3.4 DepartmentMembership). */
+export type CompanyMembership = {
+  membershipId: string
+  botId: string
+  departmentId: string
+  membershipType: MembershipType
+  status: AssignmentStatus
+  validFrom: number
+  /** null = còn hiệu lực; endMembership set = thời điểm end. */
+  validTo: number | null
+  createdAt: number
+  updatedAt: number
+}
+
+/** Bot giữ chức danh (plan §3.4 PositionAssignment) — departmentId phải khớp
+ *  position.departmentId (service chặn mismatch, plan §3.3 consistency). */
+export type CompanyPositionAssignment = {
+  assignmentId: string
+  botId: string
+  positionId: string
+  departmentId: string
+  assignmentType: MembershipType
+  status: AssignmentStatus
+  validFrom: number
+  /** null = còn hiệu lực; endPositionAssignment set = thời điểm end. */
+  validTo: number | null
+  createdAt: number
+  updatedAt: number
+}
