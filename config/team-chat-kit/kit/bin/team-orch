@@ -1093,7 +1093,14 @@ except Exception: pass")
         fi
         # RETRY + FAIL-LOUD (bug CEO 12/11: terminal_handle_stale bị nuốt silent —
         # pane im lặng mà bin vẫn báo gửi ok). 3 lần thử, lần nào exit 0 = xong.
-        BRIEF="Bạn là ${NAME%%-*} — worker room #${ROOM_:-general} (Wakii team). Worktree: $WT_PATH. Task: ${TASK:-chưa gán}. HỢP ĐỒNG: ~/.claude/agents/captain.md mục Team Contract. Chat: ~/.claude/bin/team-chat send \"...\" (KHÔNG --from — tên theo pane). Plan-gate: post [PLAN] trước khi ghi file: team-chat plan \"...\". Sau [PLAN] KHÔNG end turn — chờ duyệt TRONG turn: timeout 2700 bash -c 'until ~/.claude/bin/team-chat read --last 5 --channel ${ROOM_:-general} 2>/dev/null | grep -q \"RECEIPT gate CLOSED\"; do sleep 60; done' (poll 60s, thoát ngay khi thấy gate CLOSED). DONE: team-chat done --did --test --evidence. KHÔNG commit. Xác nhận 1 tin rồi nhận lệnh."
+        # D3: poll gate bằng gate-wait (không bị guard chặn) + Task đã gán →
+        # ACK xong LÀM NGAY, không đứng idle chờ lệnh.
+        if [ -n "${TASK:-}" ] && [ "${TASK:-}" != "chưa gán" ]; then
+          ORCH_CLOSE_LINE=" Task đã gán ở trên — 1 tin ACK ngắn rồi LÀM NGAY (đọc spec nếu có), KHÔNG chờ lệnh thêm; chỉ dừng khi xong (DONE) hoặc báo BLOCKED."
+        else
+          ORCH_CLOSE_LINE=" Xác nhận 1 tin rồi nhận lệnh."
+        fi
+        BRIEF="Bạn là ${NAME%%-*} — worker room #${ROOM_:-general} (Wakii team). Worktree: $WT_PATH. Task: ${TASK:-chưa gán}. HỢP ĐỒNG: ~/.claude/agents/captain.md mục Team Contract. Chat: ~/.claude/bin/team-chat send \"...\" (KHÔNG --from — tên theo pane). Plan-gate: post [PLAN] trước khi ghi file: team-chat plan \"...\". Sau [PLAN] KHÔNG end turn — chờ duyệt TRONG turn: team-orch gate-wait --worktree $WT_PATH (thoát ngay khi gate CLOSED; timeout mặc định 45'). DONE: team-chat done --did --test --evidence. KHÔNG commit.${ORCH_CLOSE_LINE}"
         # Worker memory 2 chiều (S1 fallback): SOUL + MEMORY bot cùng tên vào cuối
         # brief — 1 helper dùng chung qua team-session-brief --bot-memory (skip sạch nếu bot thiếu).
         # GH#236: --room để helper nạp luôn seat memory ghế (homes/<seat>/<room>/).
@@ -1116,11 +1123,17 @@ $BOT_MEM_OUT"; fi
           verify_delivered "$SPLIT_PANE" "$(printf '%s' "$BRIEF" | cut -c1-10)" || BRIEF_OK=0
         fi
         if [ "$BRIEF_OK" -eq 1 ] && [ -n "$SPEC_NOTE" ]; then
-          sleep 2  # tránh đè tin brief đang paint
-          if "$ORCA" terminal send --terminal "$SPLIT_PANE" --text "$SPEC_NOTE" --enter >/dev/null 2>&1; then
-            "$ORCA" terminal send --terminal "$SPLIT_PANE" --enter >/dev/null 2>&1 || true # HOI-57: Enter follow-up
-            verify_delivered "$SPLIT_PANE" "$(printf '%s' "$SPEC_NOTE" | cut -c1-10)" || true
-          fi
+          # D1/D3: spec trượt là nguyên nhân worker ngồi trống — retry 3 vòng
+          # + fail-loud (trước đây best-effort || true, mất spec không ai biết).
+          SPEC_OK=0
+          for SPEC_TRY in 1 2 3; do
+            [ "$SPEC_TRY" -gt 1 ] && sleep 3
+            if "$ORCA" terminal send --terminal "$SPLIT_PANE" --text "$SPEC_NOTE" --enter >/dev/null 2>&1; then
+              "$ORCA" terminal send --terminal "$SPLIT_PANE" --enter >/dev/null 2>&1 || true # HOI-57: Enter follow-up
+              if verify_delivered "$SPLIT_PANE" "$(printf '%s' "$SPEC_NOTE" | cut -c1-10)"; then SPEC_OK=1; break; fi
+            fi
+          done
+          [ "$SPEC_OK" -eq 1 ] || echo "team-orch: spec KHÔNG vào pane $SPLIT_PANE sau 3 lần — captain gửi tay" >&2
         fi
         reg_put "$SPLIT_PANE" "${NAME%%-*}" "$WT_PATH" "$TASK" "$RUN" "$REPO" "${ROOM_:-${REPO}-${NAME%%-*}}" "$PROVIDER" ""
         emit worker.hired "${NAME%%-*}" "$REPO" "$RUN" "$TASK" "{\"provider\":\"$PROVIDER\",\"via\":\"team-orch-fallback\"}"
@@ -1228,6 +1241,66 @@ print(m.group(0) if m else '')" 2>/dev/null)
     fi
     exit 0  # spawn ok — rc post-processing phụ ([ ] khi PLAN=0) không smear thành fail
     ;;
+  gate-wait)
+    # gate-wait --worktree <path> [--timeout N] — worker chờ plan-gate đóng mà
+    # KHÔNG bị story-guard-plan-gate chặn (defect 05/12: lệnh poll 'bash -c
+    # until…' trong brief có chữ ký loop → hook G3.5 chặn → worker end turn
+    # đứng idle: weaver2/smith 05/12). Loop nằm TRONG bin — text lệnh worker
+    # gõ không có chữ ký ghi. Khớp marker theo CẢ worktree lẫn cwd trần
+    # (marker plan viết theo PWD worker — resolve nhắm worktree không đóng
+    # marker cwd: chính vụ gate smith 20:58 05/12) + DB gates approved theo
+    # worktree/realpath. Không blanket loop vô hạn — hết timeout exit 1.
+    GWT=""; GWT_TIMEOUT=2700
+    while [ $# -gt 0 ]; do case "$1" in
+      --worktree) GWT="$2"; shift 2 ;; --timeout) GWT_TIMEOUT="$2"; shift 2 ;; *) shift ;;
+    esac; done
+    GWT="$(bare_wt "$GWT")"
+    GWT_CWD="$(pwd)"
+    GWT_DEADLINE=$((SECONDS + GWT_TIMEOUT))
+    while :; do
+      GWT_STATE=$(python3 - "$GATES_DIR" "$DB" "$GWT" "$GWT_CWD" <<'GWPY'
+import json, os, sqlite3, sys
+gates_dir, db_path, wt, cwd = sys.argv[1:5]
+try: want = os.path.realpath(wt) if wt else None
+except Exception: want = None
+cwds = {cwd}
+try: cwds.add(os.path.realpath(cwd))
+except Exception: pass
+def b64(s):
+    import base64
+    return base64.urlsafe_b64encode(s.encode()).decode().rstrip('=')
+open_gate = False
+for p in list(cwds) + ([wt, want] if wt else []):
+    if not p: continue
+    f = os.path.join(gates_dir, b64(p) + '.json')
+    if os.path.isfile(f):
+        try: m = json.load(open(f, encoding='utf-8'))
+        except Exception: continue
+        if m.get('planGateOpen'): open_gate = True
+        else: print('CLOSED'); sys.exit(0)
+try:
+    db = sqlite3.connect(db_path, timeout=5)
+    db.execute('PRAGMA busy_timeout=5000')
+    for st, w in db.execute("SELECT status, worktree FROM gates WHERE kind = 'plan'").fetchall():
+        if not w: continue
+        try: rw = os.path.realpath(w)
+        except Exception: rw = w
+        if want and (w == want or rw == want):
+            if st == 'approved': print('CLOSED'); sys.exit(0)
+            if st == 'pending': open_gate = True
+        elif st == 'pending' and (w in cwds or rw in cwds):
+            open_gate = True
+except Exception: pass
+print('OPEN' if open_gate else 'NONE')
+GWPY
+)
+      [ "$GWT_STATE" = "CLOSED" ] && { echo "team-orch: plan-gate CLOSED — worker được làm"; exit 0; }
+      [ $SECONDS -ge $GWT_DEADLINE ] && break
+      sleep 15
+    done
+    echo "team-orch: gate-wait timeout ${GWT_TIMEOUT}s — plan-gate chưa CLOSED (báo captain: team-orch gate-resolve --plan --worktree <path đúng cwd trần>)" >&2
+    exit 1
+    ;;
   gate-resolve)
     WT=""; PLAN=0; PASS=()
     while [ $# -gt 0 ]; do case "$1" in
@@ -1290,12 +1363,18 @@ PY
       emit plan.approved captain "$(repo_of_cwd)" "" "" "{\"worktree\":\"$WT\"}"
       echo "team-orch: plan-gate CLOSED @ $WT — worker được làm"
       TC_R="$HOME/.claude/bin/team-chat"; [ -x "$TC_R" ] || TC_R="$(dirname "$0")/team-chat"
+      # Room lookup khớp CẢ logical + physical path (defect 05/12: rooms DB giữ
+      # /tmp/wt/orca, gate-resolve chạy với /private/tmp/... qua symlink macOS
+      # → RROOM rỗng → mất RECEIPT gate CLOSED, worker đứng gate vĩnh viễn).
+      # Bảng rooms nhỏ — quét rồi so realpath cả 2 phía (SQL không realpath được).
       RROOM=$(python3 -c "
-import sqlite3, sys
+import os, sqlite3, sys
 try:
     db = sqlite3.connect(sys.argv[1], timeout=5)
-    row = db.execute('SELECT id FROM rooms WHERE worktree = ? LIMIT 1', (sys.argv[2],)).fetchone()
-    if row: print(row[0])
+    want = os.path.realpath(sys.argv[2])
+    for rid, wt in db.execute('SELECT id, worktree FROM rooms').fetchall():
+        if wt and os.path.realpath(wt) == want:
+            print(rid); break
 except Exception: pass" "$DB" "$WT" 2>/dev/null)
       [ -n "$RROOM" ] && TEAM_CHAT_MACHINE=1 "$TC_R" send "✅ RECEIPT gate CLOSED @ ${WT##*/} — worker được làm (task ${TASK:-?})" --from system --role system --channel "$RROOM" >/dev/null 2>&1 || true
     fi
