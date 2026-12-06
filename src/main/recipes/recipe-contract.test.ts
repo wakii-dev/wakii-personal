@@ -82,6 +82,22 @@ describe('Recipe R0 contract', () => {
     expect(validateRecipe(missingOutput).map((issue) => issue.code)).toContain('UNKNOWN_NODE_OUTPUT_REFERENCE')
   })
 
+  it('rejects cyclic node trees and cyclic nested values', () => {
+    const cyclicNode: Record<string, unknown> = { type: 'sequence', id: 'cycle', steps: [] }
+    ;(cyclicNode.steps as unknown[]).push(cyclicNode)
+    const invalidTree = { ...validRecipe, outputs: undefined, steps: [cyclicNode] }
+    expect(validateRecipe(invalidTree).map((issue) => issue.code)).toContain('REUSED_OR_CYCLIC_NODE')
+
+    const cyclicInputs: Record<string, unknown> = {}
+    cyclicInputs.self = cyclicInputs
+    const invalidValues = {
+      ...validRecipe,
+      outputs: undefined,
+      steps: [{ type: 'step', id: 'reader', agentRef: 'research.scout', inputs: cyclicInputs }]
+    }
+    expect(validateRecipe(invalidValues).map((issue) => issue.code)).toContain('CYCLIC_RECIPE_VALUE')
+  })
+
   it('requires recipe outputs to bind to a declared producer output', () => {
     const invalid = {
       ...validRecipe,
