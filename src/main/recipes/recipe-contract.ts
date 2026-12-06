@@ -2,24 +2,15 @@ import { createHash } from 'node:crypto'
 import { parseDocument } from 'yaml'
 
 export const RECIPE_SCHEMA_VERSION = 1 as const
-export const RECIPE_LIMITS = Object.freeze({ maxNodes: 50, maxDepth: 8 })
+export const RECIPE_LIMITS = Object.freeze({ maxNodes: 50, maxDepth: 8, maxRepeatIterations: 10 })
 
 export type RecipeValueType = 'string' | 'number' | 'boolean' | 'json' | 'artifact_ref'
-
-export type RecipeInput = {
-  type: RecipeValueType
-  required?: boolean
-  description?: string
-}
-
-export type RecipeOutput = {
-  type: RecipeValueType
-  required?: boolean
-  description?: string
-}
+export type RecipePort = { type: RecipeValueType; required?: boolean; description?: string }
+export type RecipeInput = RecipePort
+export type RecipeOutput = RecipePort
 
 export type RecipeNode =
-  | { type: 'step'; id: string; agentRef: string; prompt?: string; inputs?: Record<string, unknown>; outputs?: Record<string, RecipeOutput> }
+  | { type: 'step'; id: string; agentRef: string; prompt?: string; inputs?: Record<string, unknown>; inputTypes?: Record<string, RecipeValueType>; outputs?: Record<string, RecipeOutput> }
   | { type: 'sequence'; id: string; steps: RecipeNode[] }
   | { type: 'parallel'; id: string; joinPolicy: 'all' | 'allSettled' | 'any'; branches: RecipeNode[] }
   | { type: 'repeat'; id: string; maxIterations: number; onMaxIterations: 'pause' | 'abort'; stopCondition: Record<string, unknown>; steps: RecipeNode[] }
@@ -36,163 +27,202 @@ export type RecipeDefinition = {
   steps: RecipeNode[]
 }
 
-export type RecipeIssue = {
-  code: string
-  path: string
-  message: string
-}
+export type RecipeIssue = { code: string; path: string; message: string }
 
 const NODE_KEYS: Record<RecipeNode['type'], readonly string[]> = {
-  step: ['type', 'id', 'agentRef', 'prompt', 'inputs', 'outputs'],
+  step: ['type', 'id', 'agentRef', 'prompt', 'inputs', 'inputTypes', 'outputs'],
   sequence: ['type', 'id', 'steps'],
   parallel: ['type', 'id', 'joinPolicy', 'branches'],
   repeat: ['type', 'id', 'maxIterations', 'onMaxIterations', 'stopCondition', 'steps'],
   watch: ['type', 'id', 'sourceRef', 'event', 'outputs', 'timeoutSeconds'],
   human_gate: ['type', 'id', 'authorityRef', 'prompt']
 }
-
 const ID_PATTERN = /^[a-z][a-z0-9-]{1,62}$/
-const REF_PATTERN = /^\$(input|node)\.([a-z][a-z0-9-]{1,62})(?:\.([a-z][a-zA-Z0-9_-]*))?$/
+const INPUT_REF_PATTERN = /^\$input\.([a-z][a-z0-9-]{1,62})$/
+const NODE_REF_PATTERN = /^\$node\.([a-z][a-z0-9-]{1,62})\.([a-z][a-zA-Z0-9_-]*)$/
+const VALUE_TYPES: readonly RecipeValueType[] = ['string', 'number', 'boolean', 'json', 'artifact_ref']
+
+type NodeInfo = { id: string; type: RecipeNode['type']; order: number; path: string; outputs: Record<string, RecipeOutput>; parallelPath: Record<string, number>; repeatPath: string[] }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
-
 function stableStringify(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`
-  if (isRecord(value)) {
-    return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${stableStringify(value[key])}`).join(',')}}`
-  }
+  if (isRecord(value)) return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${stableStringify(value[key])}`).join(',')}}`
   return JSON.stringify(value) ?? 'null'
 }
-
 function addIssue(issues: RecipeIssue[], code: string, path: string, message: string): void {
   issues.push({ code, path, message })
+}
+function validatePorts(ports: unknown, path: string, issues: RecipeIssue[]): Record<string, RecipePort> {
+  if (ports === undefined) return {}
+  if (!isRecord(ports)) {
+    addIssue(issues, 'INVALID_PORT_MAP', path, 'Inputs/outputs phải là object.')
+    return {}
+  }
+  const valid: Record<string, RecipePort> = {}
+  for (const [name, port] of Object.entries(ports)) {
+    const portPath = `${path}.${name}`
+    if (!ID_PATTERN.test(name)) addIssue(issues, 'INVALID_PORT_NAME', portPath, 'Tên port phải là slug chữ thường.')
+    if (!isRecord(port) || !VALUE_TYPES.includes(port.type as RecipeValueType)) {
+      addIssue(issues, 'INVALID_PORT_TYPE', portPath, 'Port cần type hợp lệ.')
+      continue
+    }
+    if (port.required !== undefined && typeof port.required !== 'boolean') addIssue(issues, 'INVALID_PORT_REQUIRED', `${portPath}.required`, 'required phải là boolean.')
+    if (port.description !== undefined && typeof port.description !== 'string') addIssue(issues, 'INVALID_PORT_DESCRIPTION', `${portPath}.description`, 'description phải là chuỗi.')
+    for (const key of Object.keys(port)) if (!['type', 'required', 'description'].includes(key)) addIssue(issues, 'UNKNOWN_PORT_FIELD', `${portPath}.${key}`, `Field port không được hỗ trợ: ${key}`)
+    valid[name] = port as RecipePort
+  }
+  return valid
+}
+function inferLiteralType(value: unknown): RecipeValueType | undefined {
+  if (typeof value === 'string') return 'string'
+  if (typeof value === 'number') return 'number'
+  if (typeof value === 'boolean') return 'boolean'
+  if (value === null || Array.isArray(value) || isRecord(value)) return 'json'
+  return undefined
 }
 
 export function validateRecipe(value: unknown): RecipeIssue[] {
   const issues: RecipeIssue[] = []
-  if (!isRecord(value)) {
-    return [{ code: 'RECIPE_NOT_OBJECT', path: '$', message: 'Recipe phải là object.' }]
-  }
+  if (!isRecord(value)) return [{ code: 'RECIPE_NOT_OBJECT', path: '$', message: 'Recipe phải là object.' }]
 
   const allowedRoot = ['schemaVersion', 'id', 'name', 'description', 'inputs', 'outputs', 'steps']
-  for (const key of Object.keys(value)) {
-    if (!allowedRoot.includes(key)) addIssue(issues, 'UNKNOWN_FIELD', key, `Field không được hỗ trợ: ${key}`)
-  }
-  if (value.schemaVersion !== RECIPE_SCHEMA_VERSION) {
-    addIssue(issues, 'UNSUPPORTED_SCHEMA_VERSION', 'schemaVersion', 'Chỉ hỗ trợ schemaVersion: 1.')
-  }
-  if (typeof value.id !== 'string' || !ID_PATTERN.test(value.id)) {
-    addIssue(issues, 'INVALID_RECIPE_ID', 'id', 'id phải là slug chữ thường, bắt đầu bằng chữ cái.')
-  }
+  for (const key of Object.keys(value)) if (!allowedRoot.includes(key)) addIssue(issues, 'UNKNOWN_FIELD', key, `Field không được hỗ trợ: ${key}`)
+  if (value.schemaVersion !== RECIPE_SCHEMA_VERSION) addIssue(issues, 'UNSUPPORTED_SCHEMA_VERSION', 'schemaVersion', 'Chỉ hỗ trợ schemaVersion: 1.')
+  if (typeof value.id !== 'string' || !ID_PATTERN.test(value.id)) addIssue(issues, 'INVALID_RECIPE_ID', 'id', 'id phải là slug chữ thường, bắt đầu bằng chữ cái.')
   if (typeof value.name !== 'string' || !value.name.trim()) addIssue(issues, 'MISSING_NAME', 'name', 'name là bắt buộc.')
   if (typeof value.description !== 'string' || !value.description.trim()) addIssue(issues, 'MISSING_DESCRIPTION', 'description', 'description là bắt buộc.')
+  const inputs = validatePorts(value.inputs, 'inputs', issues)
+  validatePorts(value.outputs, 'outputs', issues)
   if (!Array.isArray(value.steps) || value.steps.length === 0) {
     addIssue(issues, 'EMPTY_STEPS', 'steps', 'Recipe phải có ít nhất một node.')
     return issues
   }
 
-  const inputs = isRecord(value.inputs) ? value.inputs : {}
   const nodeIds = new Set<string>()
+  const nodeInfo = new Map<string, NodeInfo>()
   let nodeCount = 0
+  let order = 0
 
-  const visit = (node: unknown, path: string, depth: number): void => {
+  const visit = (node: unknown, path: string, depth: number, parallelPath: Record<string, number>, repeatPath: string[]): void => {
     nodeCount += 1
-    if (nodeCount > RECIPE_LIMITS.maxNodes) {
-      addIssue(issues, 'NODE_LIMIT_EXCEEDED', path, `Recipe vượt quá ${RECIPE_LIMITS.maxNodes} nodes.`)
-      return
-    }
-    if (depth > RECIPE_LIMITS.maxDepth) {
-      addIssue(issues, 'DEPTH_LIMIT_EXCEEDED', path, `Recipe vượt quá depth ${RECIPE_LIMITS.maxDepth}.`)
-      return
-    }
+    if (nodeCount > RECIPE_LIMITS.maxNodes) { addIssue(issues, 'NODE_LIMIT_EXCEEDED', path, `Recipe vượt quá ${RECIPE_LIMITS.maxNodes} nodes.`); return }
+    if (depth > RECIPE_LIMITS.maxDepth) { addIssue(issues, 'DEPTH_LIMIT_EXCEEDED', path, `Recipe vượt quá depth ${RECIPE_LIMITS.maxDepth}.`); return }
     if (!isRecord(node) || typeof node.type !== 'string' || !Object.hasOwn(NODE_KEYS, node.type)) {
       addIssue(issues, 'UNKNOWN_NODE_TYPE', path, 'Node type không hợp lệ hoặc chưa được đăng ký.')
       return
     }
-
     const type = node.type as RecipeNode['type']
-    for (const key of Object.keys(node)) {
-      if (!NODE_KEYS[type].includes(key)) addIssue(issues, 'UNKNOWN_NODE_FIELD', `${path}.${key}`, `Field không hợp lệ cho node ${type}.`)
-    }
-    if (typeof node.id !== 'string' || !ID_PATTERN.test(node.id)) {
-      addIssue(issues, 'INVALID_NODE_ID', `${path}.id`, 'Node id phải là slug chữ thường.')
-    } else if (nodeIds.has(node.id)) {
-      addIssue(issues, 'DUPLICATE_NODE_ID', `${path}.id`, `Node id bị trùng: ${node.id}`)
-    } else {
-      nodeIds.add(node.id)
-    }
+    for (const key of Object.keys(node)) if (!NODE_KEYS[type].includes(key)) addIssue(issues, 'UNKNOWN_NODE_FIELD', `${path}.${key}`, `Field không hợp lệ cho node ${type}.`)
+    const validId = typeof node.id === 'string' && ID_PATTERN.test(node.id)
+    if (!validId) addIssue(issues, 'INVALID_NODE_ID', `${path}.id`, 'Node id phải là slug chữ thường.')
+    else if (nodeIds.has(node.id as string)) addIssue(issues, 'DUPLICATE_NODE_ID', `${path}.id`, `Node id bị trùng: ${node.id}`)
+    else nodeIds.add(node.id as string)
 
-    if (type === 'step' && (typeof node.agentRef !== 'string' || !node.agentRef.trim())) {
-      addIssue(issues, 'MISSING_AGENT_REF', `${path}.agentRef`, 'step cần agentRef.')
+    const outputPorts = type === 'step' || type === 'watch' ? validatePorts(node.outputs, `${path}.outputs`, issues) : {}
+    if (validId && !nodeIds.has(`${node.id}#duplicate`)) {
+      nodeInfo.set(node.id as string, { id: node.id as string, type, order: order++, path, outputs: outputPorts, parallelPath: { ...parallelPath }, repeatPath: [...repeatPath] })
     }
-    if (type === 'watch' && (typeof node.sourceRef !== 'string' || !node.sourceRef.trim() || typeof node.event !== 'string' || !node.event.trim())) {
-      addIssue(issues, 'INVALID_WATCH', path, 'watch cần sourceRef và event.')
+    if (type === 'step') {
+      if (typeof node.agentRef !== 'string' || !node.agentRef.trim()) addIssue(issues, 'MISSING_AGENT_REF', `${path}.agentRef`, 'step cần agentRef.')
+      if (node.prompt !== undefined && typeof node.prompt !== 'string') addIssue(issues, 'INVALID_STEP_PROMPT', `${path}.prompt`, 'prompt phải là chuỗi.')
+      if (node.inputs !== undefined && !isRecord(node.inputs)) addIssue(issues, 'INVALID_STEP_INPUTS', `${path}.inputs`, 'inputs phải là object.')
+      if (node.inputTypes !== undefined) {
+        if (!isRecord(node.inputTypes)) addIssue(issues, 'INVALID_STEP_INPUT_TYPES', `${path}.inputTypes`, 'inputTypes phải là object.')
+        else for (const [name, inputType] of Object.entries(node.inputTypes)) {
+          if (!VALUE_TYPES.includes(inputType as RecipeValueType)) addIssue(issues, 'INVALID_STEP_INPUT_TYPE', `${path}.inputTypes.${name}`, 'inputTypes chứa type không hợp lệ.')
+          if (isRecord(node.inputs) && !Object.hasOwn(node.inputs, name)) addIssue(issues, 'INPUT_TYPE_WITHOUT_VALUE', `${path}.inputTypes.${name}`, 'inputTypes khai báo nhưng inputs không có giá trị tương ứng.')
+        }
+      }
     }
-    if (type === 'human_gate' && (typeof node.authorityRef !== 'string' || !node.authorityRef.trim() || typeof node.prompt !== 'string' || !node.prompt.trim())) {
-      addIssue(issues, 'INVALID_HUMAN_GATE', path, 'human_gate cần authorityRef và prompt.')
+    if (type === 'watch') {
+      if (typeof node.sourceRef !== 'string' || !node.sourceRef.trim() || typeof node.event !== 'string' || !node.event.trim()) addIssue(issues, 'INVALID_WATCH', path, 'watch cần sourceRef và event.')
+      if (node.timeoutSeconds !== undefined && (!Number.isInteger(node.timeoutSeconds) || Number(node.timeoutSeconds) < 1)) addIssue(issues, 'INVALID_WATCH_TIMEOUT', `${path}.timeoutSeconds`, 'timeoutSeconds phải là số nguyên dương.')
     }
-    if (type === 'parallel' && !['all', 'allSettled', 'any'].includes(String(node.joinPolicy))) {
-      addIssue(issues, 'INVALID_JOIN_POLICY', `${path}.joinPolicy`, 'joinPolicy phải là all, allSettled hoặc any.')
-    }
+    if (type === 'human_gate' && (typeof node.authorityRef !== 'string' || !node.authorityRef.trim() || typeof node.prompt !== 'string' || !node.prompt.trim())) addIssue(issues, 'INVALID_HUMAN_GATE', path, 'human_gate cần authorityRef và prompt.')
+    if (type === 'parallel' && !['all', 'allSettled', 'any'].includes(String(node.joinPolicy))) addIssue(issues, 'INVALID_JOIN_POLICY', `${path}.joinPolicy`, 'joinPolicy phải là all, allSettled hoặc any.')
     if (type === 'repeat') {
-      if (!Number.isInteger(node.maxIterations) || Number(node.maxIterations) < 1 || Number(node.maxIterations) > 10) {
-        addIssue(issues, 'INVALID_REPEAT_BUDGET', `${path}.maxIterations`, 'maxIterations phải là số nguyên từ 1 đến 10.')
-      }
-      if (!['pause', 'abort'].includes(String(node.onMaxIterations))) {
-        addIssue(issues, 'INVALID_REPEAT_POLICY', `${path}.onMaxIterations`, 'onMaxIterations phải là pause hoặc abort.')
-      }
-      if (!isRecord(node.stopCondition) || Object.keys(node.stopCondition).length === 0) {
-        addIssue(issues, 'MISSING_STOP_CONDITION', `${path}.stopCondition`, 'repeat cần stopCondition không rỗng.')
-      }
+      if (!Number.isInteger(node.maxIterations) || Number(node.maxIterations) < 1 || Number(node.maxIterations) > RECIPE_LIMITS.maxRepeatIterations) addIssue(issues, 'INVALID_REPEAT_BUDGET', `${path}.maxIterations`, `maxIterations phải là số nguyên từ 1 đến ${RECIPE_LIMITS.maxRepeatIterations}.`)
+      if (!['pause', 'abort'].includes(String(node.onMaxIterations))) addIssue(issues, 'INVALID_REPEAT_POLICY', `${path}.onMaxIterations`, 'onMaxIterations phải là pause hoặc abort.')
+      if (!isRecord(node.stopCondition) || Object.keys(node.stopCondition).length === 0) addIssue(issues, 'MISSING_STOP_CONDITION', `${path}.stopCondition`, 'repeat cần stopCondition không rỗng.')
     }
-
-    const children = type === 'sequence' || type === 'repeat'
-      ? node.steps
-      : type === 'parallel' ? node.branches : undefined
+    const children = type === 'sequence' || type === 'repeat' ? node.steps : type === 'parallel' ? node.branches : undefined
     if (children !== undefined) {
-      if (!Array.isArray(children) || children.length === 0) {
-        addIssue(issues, 'EMPTY_CONTAINER', `${path}.${type === 'parallel' ? 'branches' : 'steps'}`, 'Container phải có ít nhất một child node.')
-      } else {
-        children.forEach((child, index) => visit(child, `${path}.${type === 'parallel' ? 'branches' : 'steps'}[${index}]`, depth + 1))
-      }
+      const childKey = type === 'parallel' ? 'branches' : 'steps'
+      if (!Array.isArray(children) || children.length === 0) addIssue(issues, 'EMPTY_CONTAINER', `${path}.${childKey}`, 'Container phải có ít nhất một child node.')
+      else children.forEach((child, index) => {
+        const nextParallelPath = type === 'parallel' && typeof node.id === 'string' ? { ...parallelPath, [node.id]: index } : parallelPath
+        const nextRepeatPath = type === 'repeat' && typeof node.id === 'string' ? [...repeatPath, node.id] : repeatPath
+        visit(child, `${path}.${childKey}[${index}]`, depth + 1, nextParallelPath, nextRepeatPath)
+      })
     }
   }
+  value.steps.forEach((node, index) => visit(node, `steps[${index}]`, 1, {}, []))
 
-  value.steps.forEach((node, index) => visit(node, `steps[${index}]`, 1))
-
-  const checkRefs = (current: unknown, path: string): void => {
-    if (typeof current === 'string' && current.startsWith('$')) {
-      const match = REF_PATTERN.exec(current)
-      if (!match) {
-        addIssue(issues, 'INVALID_REFERENCE', path, `Reference không hợp lệ: ${current}`)
-      } else if (match[1] === 'input' && !Object.hasOwn(inputs, match[2])) {
-        addIssue(issues, 'UNKNOWN_INPUT_REFERENCE', path, `Input không tồn tại: ${match[2]}`)
-      } else if (match[1] === 'node' && !nodeIds.has(match[2])) {
-        addIssue(issues, 'UNKNOWN_NODE_REFERENCE', path, `Node không tồn tại: ${match[2]}`)
-      }
+  const validateReference = (reference: string, path: string, owner?: NodeInfo, expectedType?: RecipeValueType): void => {
+    const inputMatch = INPUT_REF_PATTERN.exec(reference)
+    if (inputMatch) {
+      const port = inputs[inputMatch[1]]
+      if (!port) addIssue(issues, 'UNKNOWN_INPUT_REFERENCE', path, `Input không tồn tại: ${inputMatch[1]}`)
+      else if (expectedType && port.type !== expectedType) addIssue(issues, 'REFERENCE_TYPE_MISMATCH', path, `Input type ${port.type} không khớp với expected type ${expectedType}.`)
       return
     }
-    if (Array.isArray(current)) current.forEach((item, index) => checkRefs(item, `${path}[${index}]`))
-    else if (isRecord(current)) for (const [key, item] of Object.entries(current)) checkRefs(item, `${path}.${key}`)
+    const nodeMatch = NODE_REF_PATTERN.exec(reference)
+    if (!nodeMatch) { addIssue(issues, 'INVALID_REFERENCE', path, `Reference không hợp lệ: ${reference}`); return }
+    const source = nodeInfo.get(nodeMatch[1])
+    if (!source) { addIssue(issues, 'UNKNOWN_NODE_REFERENCE', path, `Node không tồn tại: ${nodeMatch[1]}`); return }
+    const output = source.outputs[nodeMatch[2]]
+    if (!output) { addIssue(issues, 'UNKNOWN_NODE_OUTPUT_REFERENCE', path, `Node ${nodeMatch[1]} không khai báo output ${nodeMatch[2]}.`); return }
+    if (owner) {
+      if (source.order >= owner.order) addIssue(issues, 'FORWARD_NODE_REFERENCE', path, 'Node chỉ được tham chiếu output của node đứng trước trong cùng luồng tuần tự.')
+      for (const [parallelId, branchIndex] of Object.entries(source.parallelPath)) {
+        if (owner.parallelPath[parallelId] !== branchIndex) addIssue(issues, 'PARALLEL_SCOPE_REFERENCE', path, 'Không thể tham chiếu output xuyên giữa các nhánh parallel hoặc ra ngoài parallel container.')
+      }
+      for (const repeatId of source.repeatPath) {
+        if (!owner.repeatPath.includes(repeatId)) addIssue(issues, 'REPEAT_SCOPE_REFERENCE', path, 'Không thể tham chiếu output từ bên trong repeat ra ngoài repeat container.')
+      }
+    }
+    if (expectedType && output.type !== expectedType) addIssue(issues, 'REFERENCE_TYPE_MISMATCH', path, `Output type ${output.type} không khớp với expected type ${expectedType}.`)
   }
-  checkRefs(value.steps, 'steps')
-  checkRefs(value.outputs ?? {}, 'outputs')
 
+  const walkValues = (current: unknown, path: string, owner?: NodeInfo, expectedTypes?: Record<string, RecipeValueType>): void => {
+    if (isRecord(current)) {
+      for (const [key, item] of Object.entries(current)) {
+        const itemPath = `${path}.${key}`
+        const expected = expectedTypes?.[key]
+        if (typeof item === 'string' && item.startsWith('$')) validateReference(item, itemPath, owner, expected)
+        else {
+          if (expected) {
+            const actual = inferLiteralType(item)
+            if (actual && actual !== expected) addIssue(issues, 'INPUT_LITERAL_TYPE_MISMATCH', itemPath, `Literal type ${actual} không khớp với expected type ${expected}.`)
+          }
+          walkValues(item, itemPath, owner)
+        }
+      }
+    } else if (Array.isArray(current)) current.forEach((item, index) => walkValues(item, `${path}[${index}]`, owner))
+  }
+  const walkNodes = (nodes: unknown[], path: string): void => {
+    nodes.forEach((node, index) => {
+      const nodePath = `${path}[${index}]`
+      if (!isRecord(node)) return
+      const owner = typeof node.id === 'string' ? nodeInfo.get(node.id) : undefined
+      if (isRecord(node.inputs)) walkValues(node.inputs, `${nodePath}.inputs`, owner, isRecord(node.inputTypes) ? node.inputTypes as Record<string, RecipeValueType> : undefined)
+      if (node.type === 'sequence' || node.type === 'repeat') { if (Array.isArray(node.steps)) walkNodes(node.steps, `${nodePath}.steps`) }
+      if (node.type === 'parallel' && Array.isArray(node.branches)) walkNodes(node.branches, `${nodePath}.branches`)
+    })
+  }
+  walkNodes(value.steps, 'steps')
   return issues
 }
 
 export function parseRecipeYaml(source: string): RecipeDefinition {
   const document = parseDocument(source, { uniqueKeys: true })
-  if (document.errors.length > 0) {
-    throw new Error(document.errors.map((error) => error.message).join('; '))
-  }
+  if (document.errors.length > 0) throw new Error(document.errors.map((error) => error.message).join('; '))
   const value: unknown = document.toJS()
   const issues = validateRecipe(value)
-  if (issues.length > 0) {
-    throw new Error(issues.map((issue) => `${issue.code} at ${issue.path}: ${issue.message}`).join('\n'))
-  }
+  if (issues.length > 0) throw new Error(issues.map((issue) => `${issue.code} at ${issue.path}: ${issue.message}`).join('\n'))
   return value as RecipeDefinition
 }
 
