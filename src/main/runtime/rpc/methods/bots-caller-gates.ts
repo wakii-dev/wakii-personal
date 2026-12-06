@@ -17,3 +17,9 @@ export function botItemOwnerActor(context: RpcContext): BotItemOwnerActor {
     ? { kind: 'owner', device: context.pairedDeviceId }
     : { kind: 'owner' }
 }
+
+/** Toggle P1-1 (item 21): bật/tắt selfApprove là quyết định của owner — bot tự bật cho mình bị chặn
+ *  (security CAO: bot không tự cấp quyền tự quyết + dispatch). */
+export function selfApproveSetterGate(context: RpcContext): void {
+  ownerOnly(context, 'Only your owner can turn selfApprove on or off')
+}

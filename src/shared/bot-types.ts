@@ -234,8 +234,9 @@ export const BotSchema = z.object({
   firstRun: z.literal(true).optional(),
   /** Fork union: an agent kickoff prompt a remote bot offer installs on its first run. */
   remoteOfferKickoff: z.literal(true).optional().catch(undefined),
-  /** Fork feature: selfWork — bot tự claim Needs-you item không cần owner confirm. */
-  selfApprove: z.literal(true).optional(),
+  /** Fork feature: selfWork — bot tự claim Needs-you item không cần owner confirm.
+   *  Toggle P1-1 (item 21): boolean optional — undefined/false = OFF, true = ON. */
+  selfApprove: z.boolean().optional(),
   /** New bots its owner created from this bot's bot-create cards, by card, so each card stays Created
    *  however the new bot is renamed, and can't create a second one. */
   acceptedOffers: z
