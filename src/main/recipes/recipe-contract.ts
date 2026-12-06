@@ -159,6 +159,13 @@ export function validateRecipe(value: unknown): RecipeIssue[] {
         visit(child, `${path}.${childKey}[${index}]`, depth + 1, nextParallelPath, nextRepeatPath)
       })
     }
+    if (type === 'repeat' && uniqueId) {
+      const repeatInfo = nodeInfo.get(node.id as string)
+      if (repeatInfo) {
+        repeatInfo.order = order
+        repeatInfo.repeatPath = [...repeatPath, node.id as string]
+      }
+    }
   }
   value.steps.forEach((node, index) => visit(node, `steps[${index}]`, 1, {}, []))
 
