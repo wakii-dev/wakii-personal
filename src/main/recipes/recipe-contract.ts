@@ -155,7 +155,7 @@ export function validateRecipe(value: unknown): RecipeIssue[] {
       if (node.timeoutSeconds !== undefined && (!Number.isInteger(node.timeoutSeconds) || Number(node.timeoutSeconds) < 1)) addIssue(issues, 'INVALID_WATCH_TIMEOUT', `${path}.timeoutSeconds`, 'timeoutSeconds phải là số nguyên dương.')
     }
     if (type === 'human_gate' && (typeof node.authorityRef !== 'string' || !node.authorityRef.trim() || typeof node.prompt !== 'string' || !node.prompt.trim())) addIssue(issues, 'INVALID_HUMAN_GATE', path, 'human_gate cần authorityRef và prompt.')
-    if (type === 'parallel' && !['all', 'allSettled'].includes(String(node.joinPolicy))) addIssue(issues, 'INVALID_JOIN_POLICY', `${path}.joinPolicy`, 'joinPolicy phải là all, allSettled hoặc any.')
+    if (type === 'parallel' && !['all', 'allSettled'].includes(String(node.joinPolicy))) addIssue(issues, 'INVALID_JOIN_POLICY', `${path}.joinPolicy`, 'joinPolicy phải là all hoặc allSettled.')
     if (type === 'repeat') {
       if (!Number.isInteger(node.maxIterations) || Number(node.maxIterations) < 1 || Number(node.maxIterations) > RECIPE_LIMITS.maxRepeatIterations) addIssue(issues, 'INVALID_REPEAT_BUDGET', `${path}.maxIterations`, `maxIterations phải là số nguyên từ 1 đến ${RECIPE_LIMITS.maxRepeatIterations}.`)
       if (!['pause', 'abort'].includes(String(node.onMaxIterations))) addIssue(issues, 'INVALID_REPEAT_POLICY', `${path}.onMaxIterations`, 'onMaxIterations phải là pause hoặc abort.')
