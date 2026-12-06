@@ -15,7 +15,7 @@ const validRecipe: RecipeDefinition = {
       agentRef: 'research.scout',
       inputs: { task: '$input.task' },
       inputTypes: { task: 'string' },
-      outputs: { summary: { type: 'string', required: true } }
+      outputs: { summary: { type: 'string', from: '$node.inspect.summary', required: true } }
     },
     { type: 'human_gate', id: 'approval', authorityRef: 'owner', prompt: 'Approve the proposed plan.' }
   ],
@@ -78,6 +78,14 @@ describe('Recipe R0 contract', () => {
       ]
     }
     expect(validateRecipe(missingOutput).map((issue) => issue.code)).toContain('UNKNOWN_NODE_OUTPUT_REFERENCE')
+  })
+
+  it('requires recipe outputs to bind to a declared producer output', () => {
+    const invalid = {
+      ...validRecipe,
+      outputs: { summary: { type: 'string', from: '$node.inspect.missing' } }
+    }
+    expect(validateRecipe(invalid).map((issue) => issue.code)).toContain('UNKNOWN_NODE_OUTPUT_REFERENCE')
   })
 
   it('rejects incompatible reference and literal types', () => {
