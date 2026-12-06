@@ -13,6 +13,8 @@ steps:
     prompt: Investigate the question using read-only sources and produce an evidence-backed report.
     inputs:
       question: "$input.question"
+    inputTypes:
+      question: string
     outputs:
       findings:
         type: artifact_ref
