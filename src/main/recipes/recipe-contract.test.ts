@@ -83,11 +83,14 @@ describe('Recipe R0 contract', () => {
   it('rejects incompatible reference and literal types', () => {
     const invalid = {
       ...validRecipe,
-      steps: [{
-        type: 'step', id: 'consumer', agentRef: 'research.scout',
-        inputs: { count: '$node.inspect.summary', title: 42 },
-        inputTypes: { count: 'number', title: 'string' }
-      }]
+      steps: [
+        validRecipe.steps[0],
+        {
+          type: 'step', id: 'consumer', agentRef: 'research.scout',
+          inputs: { count: '$node.inspect.summary', title: 42 },
+          inputTypes: { count: 'number', title: 'string' }
+        }
+      ]
     }
     const codes = validateRecipe(invalid).map((issue) => issue.code)
     expect(codes).toContain('REFERENCE_TYPE_MISMATCH')
