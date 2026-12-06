@@ -200,3 +200,65 @@ describe('the mail header', () => {
     expect(text.slice(...content.body!)).toBe(row.body)
   })
 })
+
+describe('a room ask whose words live in the request record', () => {
+  const request = 'Dispatcher heartbeat: quet backlog items Planned co vai tag + bot ranh khop vai.'
+  const record = JSON.stringify({
+    group: { id: 'g1', rootRequestId: 'r0', rootSequence: 1, sourceSessionId: 'captain', targetSessionId: 'forge' },
+    fromBotId: 'b0',
+    fromBotName: 'captain',
+    toBotId: 'b1',
+    toBotName: 'forge',
+    purpose: 'question',
+    depth: 1,
+    askers: [],
+    askedBy: [],
+    request
+  })
+  const roomPeer = {
+  getPeerMailMessage: () => undefined,
+  getBotRequest: (id: string) => (id === 'msg_ask' ? { record } : undefined)
+}
+
+  it('injects the stored request text as the body when the stored body is empty', () => {
+    const row = message({ id: 'msg_ask', type: 'question', subject: 'Re-verify 5p: F6...', body: '' })
+    const { text } = formatMessageBannerWithContent(row, { peerMail: roomPeer })
+    expect(text).toContain(request)
+    expect(text).toContain('Subject: Re-verify 5p: F6...')
+  })
+
+  it('keeps the stored body when it is present', () => {
+    const row = message({ id: 'msg_ask', type: 'question', subject: 'With body', body: 'real body' })
+    const { text, content } = formatMessageBannerWithContent(row, { peerMail: roomPeer })
+    expect(text).not.toContain(request)
+    expect(text.slice(...content.body!)).toBe('real body')
+  })
+
+  it('thread fallback — mail con body-rỗng kế thừa request của thread gốc', () => {
+    const row = message({
+      id: 'msg_child',
+      type: 'question',
+      subject: 'Re: Re-verify 5p: F6...',
+      body: '',
+      thread_id: 'msg_ask'
+    })
+    const { text } = formatMessageBannerWithContent(row, { peerMail: roomPeer })
+    expect(text).toContain(request)
+  })
+
+  it('type gate — mail type khác question/handoff không chèn record.request', () => {
+    const row = message({ id: 'msg_ask', type: 'status', subject: 'Status mail', body: '' })
+    const { text } = formatMessageBannerWithContent(row, { peerMail: roomPeer })
+    expect(text).not.toContain(request)
+    expect(text).toContain('Subject: Status mail')
+  })
+
+  it('injects nothing extra when no request record exists', () => {
+    const row = message({ id: 'msg_plain', type: 'question', subject: 'No record', body: '' })
+    const { text } = formatMessageBannerWithContent(row, {
+      peerMail: { getPeerMailMessage: () => undefined, getBotRequest: () => undefined }
+    })
+    expect(text).not.toContain(request)
+    expect(text).toContain('Subject: No record')
+  })
+})

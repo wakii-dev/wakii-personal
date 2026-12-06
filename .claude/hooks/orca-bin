@@ -1,0 +1,12 @@
+#!/bin/sh
+# Cross-platform dispatcher for per-user ~/.claude/bin hook scripts (mac + Windows Git Bash).
+# Usage: orca-bin <script-name> [args...]
+script="$1"
+shift
+for base in "$HOME/.claude/bin" /c/Users/hoivk/.claude/bin; do
+  if [ -x "$base/$script" ]; then
+    exec "$base/$script" "$@"
+  fi
+done
+echo "orca-bin: $script not found in \$HOME/.claude/bin or /c/Users/hoivk/.claude/bin" >&2
+exit 1

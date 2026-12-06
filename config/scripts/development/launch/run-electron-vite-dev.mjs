@@ -30,6 +30,7 @@ import {
   dropInheritedDevInstanceEnv,
   resolveDevInstancePorts,
   resolveDevProfile,
+  watchAnnouncedCdpPort,
   writeWorktreeProfileMarker
 } from '../instance-isolation/dev-instance-isolation.mjs'
 import {
@@ -571,13 +572,14 @@ if (!isHelpOrVersion && process.env.ORCA_BACKGROUND_LAUNCH === '1') {
   console.error('[orca-dev] Background launch: window stays off screen; automate through CDP')
 }
 let forwardedExtras = []
+let devPorts = null
 if (!isHelpOrVersion) {
-  const ports = await resolveDevInstancePorts({
+  devPorts = await resolveDevInstancePorts({
     forwardedArgs: forwardedRaw,
     instanceKey: process.env.ORCA_DEV_INSTANCE_KEY || repoRoot
   })
-  forwardedExtras = ports.forwardedExtras
-  announceDevInstance({ repoRoot, profile: devProfile, ...ports })
+  forwardedExtras = devPorts.forwardedExtras
+  announceDevInstance({ repoRoot, profile: devProfile, ...devPorts })
 }
 const forwardedArgs = ['dev', ...forwardedRaw, ...forwardedExtras]
 const child = spawn(process.execPath, [electronViteCli, ...forwardedArgs], {
@@ -595,6 +597,14 @@ child.once('spawn', () => {
     startDevStorageReclaim({ repoRoot })
   }
   prepareDevWebClient()
+})
+
+// Chromium binds the swept port only when Electron starts; a dead announcement gets corrected.
+watchAnnouncedCdpPort({
+  ...devPorts,
+  announce: (ports) => announceDevInstance({ repoRoot, profile: devProfile, ...ports }),
+  isShuttingDown: () => isShuttingDown,
+  log: (message) => console.error(message)
 })
 
 let forcedKillTimer = null

@@ -25,7 +25,8 @@ import { appendBotItemNote, botItemNote } from '../../../bots/bot-item-chat-note
 import {
   botItemChangeMail,
   botItemMailImages,
-  botItemMailWithoutExpiredImages
+  botItemMailWithoutExpiredImages,
+  isSelfWorkClaim
 } from '../../../bots/bot-items-mail-text'
 import type { BotItemMail } from '../../../bots/bot-items-schema'
 import type { OrcaRuntimeService } from '../../orca-runtime'
@@ -111,7 +112,9 @@ function isSameBotSelfEcho(botId: string, changes: BotItemMail['changes']): bool
     changes.every(
       ({ event }) =>
         event.kind !== 'reassigned' && event.actor.kind === 'bot' && event.actor.botId === botId
-    )
+    ) &&
+    // A self-work claim is not an echo: its mail carries the worker hand-off the bot must act on.
+    !changes.some(({ event, item }) => isSelfWorkClaim(event, item))
   )
 }
 

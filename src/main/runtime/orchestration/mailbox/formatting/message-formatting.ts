@@ -54,6 +54,35 @@ function recordedPairedSender(
   return paired ? pairedSenderName(paired, msg.from_handle) : null
 }
 
+/** A room ask carries its words in the request's own record — the chat surface has no separate
+ *  body — so a bot reading its mail must be told them even though the stored body is empty. */
+function storedRequestText(
+  msg: MessageRow,
+  peerMail: MessageFormattingOptions['peerMail']
+): string | null {
+  // Chỉ room ask (question/handoff) mang nội dung trong record — type khác body-rỗng là đúng rỗng.
+  if (msg.type !== 'question' && msg.type !== 'handoff') {
+    return null
+  }
+  // Mail con trong thread kế thừa request của thread gốc (mẫu bot-group-mail-root).
+  const row =
+    peerMail?.getBotRequest(msg.id) ??
+    (msg.thread_id ? peerMail?.getBotRequest(msg.thread_id) : undefined)
+  if (!row) {
+    return null
+  }
+  try {
+    const record: unknown = JSON.parse(row.record)
+    const request =
+      record && typeof record === 'object' && typeof (record as { request?: unknown }).request === 'string'
+        ? (record as { request: string }).request.trim()
+        : ''
+    return request || null
+  } catch {
+    return null
+  }
+}
+
 function pairedSenderOf(
   msg: MessageRow,
   peerMail: MessageFormattingOptions['peerMail']
@@ -175,7 +204,12 @@ export function formatMessageBannerWithContent(
     appendLegacyGuidance(lines, authority, options.supportedActionHints ?? [])
   }
 
-  const body = msg.body ? appendField(msg.body) : undefined
+  const storedRequest = msg.body ? undefined : storedRequestText(msg, options.peerMail)
+  const body = msg.body
+    ? appendField(msg.body)
+    : storedRequest
+      ? appendField(storedRequest)
+      : undefined
   const payload = msg.payload ? appendField(msg.payload, '[Payload: ', ']') : undefined
 
   if (authority === 'current' && options.followUp) {
