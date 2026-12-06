@@ -31,7 +31,7 @@
       "$ref": "#/$defs/ports"
     },
     "outputs": {
-      "$ref": "#/$defs/ports"
+      "$ref": "#/$defs/recipeResults"
     },
     "steps": {
       "type": "array",
@@ -279,6 +279,41 @@
           }
         }
       ]
+    },
+    "recipeResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "from"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "string",
+            "number",
+            "boolean",
+            "json",
+            "artifact_ref"
+          ]
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\\\$node\\\\.[a-z][a-z0-9-]{1,62}\\\\.[a-z][a-zA-Z0-9_-]*$"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "description": {
+          "type": "string"
+        }
+      }
+    },
+    "recipeResults": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/recipeResult"
+      }
     }
   }
 }
