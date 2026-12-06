@@ -7,7 +7,7 @@ R0 provides a versioned declarative contract and static validation only. It does
 - YAML manifests are parsed with duplicate-key rejection.
 - Schema version is explicit (`schemaVersion: 1`).
 - Recipe and node IDs are stable lowercase slugs.
-- Supported nodes: `step`, `sequence`, `parallel`, `repeat`, `watch`, `human_gate`.
+- Supported nodes: `step`, `sequence`, `parallel`, `repeat`, `watch`, `human_gate`; parallel joins are `all` or `allSettled`.
 - Inputs and outputs use declared types: `string`, `number`, `boolean`, `json`, `artifact_ref`.
 - Step `inputTypes` can declare expected handoff types; the validator checks literals and references against them.
 - Recipe-level outputs require an explicit `from: "$node.<node-id>.<output>"` binding; the producer must declare that output and its type must match.
