@@ -147,6 +147,21 @@ describe('Recipe R0 contract', () => {
     expect(validateRecipe(invalid).map((issue) => issue.code)).toContain('PARALLEL_SCOPE_REFERENCE')
   })
 
+  it('rejects unsupported parallel join policies', () => {
+    const invalid = {
+      ...validRecipe,
+      outputs: undefined,
+      steps: [{
+        type: 'parallel', id: 'fanout', joinPolicy: 'any',
+        branches: [
+          { type: 'step', id: 'left', agentRef: 'research.scout' },
+          { type: 'step', id: 'right', agentRef: 'research.scout' }
+        ]
+      }]
+    }
+    expect(validateRecipe(invalid).map((issue) => issue.code)).toContain('INVALID_JOIN_POLICY')
+  })
+
   it('enforces bounded repeat and scope', () => {
     const invalid = {
       ...validRecipe,
