@@ -462,7 +462,7 @@ Then run the repository's relevant typecheck and lint commands, using the script
 
 ### 12.2 Verification status
 
-The implementation should not be considered accepted solely because files have been committed. At the time this document is written, the test, typecheck, and lint results for the latest branch head have not been independently confirmed. The earlier visible CI run reported a failure in the Performance section, and its detailed logs were unavailable. A fresh successful run against the current head is required before R0 is marked complete.
+The implementation should not be considered accepted solely because files have been committed. At the time this document is updated, test, typecheck, lint, and AJV fixture execution have not been independently confirmed for the latest branch head. PR-description workflow run #46 still reports a failed Performance-section job, but GitHub exposes no job steps, no runner identity, and no retrievable logs; the PR body now contains a substantive Performance section. This workflow result is inconclusive and is not evidence that Recipe tests failed or passed. A successful test/typecheck/lint run against the current head is required before R0 is marked complete.
 
 ## 13. Known limitations and design risks
 
