@@ -11,7 +11,9 @@ export type TeamDbStatement = {
   get: (...params: unknown[]) => TeamDbRow | undefined
   all: (...params: unknown[]) => TeamDbRow[]
 }
-export type TeamDb = { prepare: (sql: string) => TeamDbStatement }
+// exec: better-sqlite3 Database.exec — service company-* (BO-004+) mở
+// transaction BEGIN/COMMIT/ROLLBACK; thiếu member này → TS2339 mọi call-site.
+export type TeamDb = { prepare: (sql: string) => TeamDbStatement; exec: (sql: string) => void }
 
 export type AutonomyWorkerDeps = {
   bridge: TeamChatStorageBridge

@@ -325,5 +325,47 @@ CREATE TABLE company_positions (
 );
 CREATE INDEX idx_company_positions_dept ON company_positions(department_id);
 `
+  },
+  {
+    // v16 (BO-006 Membership + Position Assignment): company_memberships — bot
+    // thuộc department (plan §3.3); company_position_assignments — bot giữ
+    // chức danh, department_id PHẢI khớp position.department_id (service
+    // chặn, FK chỉ trỏ bảng cha). Home department đơn: tối đa 1 membership
+    // primary active per bot — invariant enforce ở service (addMembership),
+    // không express được bằng CHECK. endMembership/endPositionAssignment chỉ
+    // set status=inactive + valid_to (KHÔNG xoá — history giữ nguyên).
+    // Mutation chỉ qua service company-org-service.ts /
+    // company-position-service.ts, mỗi mutation ghi audit (pattern BO-004).
+    version: 16,
+    sql: `
+CREATE TABLE company_memberships (
+  membership_id   TEXT PRIMARY KEY,
+  bot_id          TEXT NOT NULL REFERENCES company_bot_registry(bot_id),
+  department_id   TEXT NOT NULL REFERENCES company_departments(department_id),
+  membership_type TEXT NOT NULL CHECK (membership_type IN ('primary','secondary')),
+  status          TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','inactive')),
+  valid_from      INTEGER NOT NULL,
+  valid_to        INTEGER,
+  created_at      INTEGER NOT NULL,
+  updated_at      INTEGER NOT NULL
+);
+CREATE INDEX idx_company_memberships_bot ON company_memberships(bot_id);
+CREATE INDEX idx_company_memberships_dept ON company_memberships(department_id);
+
+CREATE TABLE company_position_assignments (
+  assignment_id   TEXT PRIMARY KEY,
+  bot_id          TEXT NOT NULL REFERENCES company_bot_registry(bot_id),
+  position_id     TEXT NOT NULL REFERENCES company_positions(position_id),
+  department_id   TEXT NOT NULL REFERENCES company_departments(department_id),
+  assignment_type TEXT NOT NULL CHECK (assignment_type IN ('primary','secondary')),
+  status          TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','inactive')),
+  valid_from      INTEGER NOT NULL,
+  valid_to        INTEGER,
+  created_at      INTEGER NOT NULL,
+  updated_at      INTEGER NOT NULL
+);
+CREATE INDEX idx_company_position_assignments_bot ON company_position_assignments(bot_id);
+CREATE INDEX idx_company_position_assignments_position ON company_position_assignments(position_id);
+`
   }
 ]

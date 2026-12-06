@@ -153,13 +153,19 @@ export function registerBot(input: RegisterBotInput): CompanyBotRecord {
   if (outcome === null) {
     throw new Error('company_bot_registry: ghi FAIL — team-chat DB không mở được (thấy log [team-db])')
   }
-  if (outcome.kind === 'duplicate') {
-    throw new Error(outcome.message)
+  // CFA không thấy assignment trong callback (withTeamDbVal là .mjs untyped) —
+  // sau guard null outcome narrow về never; cast ngược union để đọc .kind
+  const resolved = outcome as MutationOutcome
+  if (resolved.kind === 'duplicate') {
+    throw new Error(resolved.message)
   }
-  if (outcome.kind === 'db') {
-    throw new Error(`company_bot_registry: register FAIL — ${outcome.message}`)
+  if (resolved.kind === 'db') {
+    throw new Error(`company_bot_registry: register FAIL — ${resolved.message}`)
   }
-  return outcome.record
+  if (resolved.kind !== 'ok') {
+    throw new Error(`company_bot_registry: register FAIL — trạng thái không ngờ ${resolved.kind}`)
+  }
+  return resolved.record
 }
 
 function insertAuditEvent(
@@ -326,13 +332,17 @@ export function setBotStatus(
   if (outcome === null) {
     throw new Error('company_bot_registry: ghi FAIL — team-chat DB không mở được (thấy log [team-db])')
   }
-  if (outcome.kind === 'missing') {
+  const resolved = outcome as MutationOutcome
+  if (resolved.kind === 'missing') {
     throw new Error(`company_bot_registry: không có bot ${botId}`)
   }
-  if (outcome.kind === 'db') {
-    throw new Error(`company_bot_registry: set_status FAIL — ${outcome.message}`)
+  if (resolved.kind === 'db') {
+    throw new Error(`company_bot_registry: set_status FAIL — ${resolved.message}`)
   }
-  return outcome.record
+  if (resolved.kind !== 'ok') {
+    throw new Error(`company_bot_registry: set_status FAIL — trạng thái không ngờ ${resolved.kind}`)
+  }
+  return resolved.record
 }
 
 /** Bootstrap seed (plan §5 bước bootstrap): registry RỖNG → seed native từ

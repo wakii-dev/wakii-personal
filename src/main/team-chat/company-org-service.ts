@@ -14,7 +14,9 @@ import type { TeamDb } from './team-chat-worker-autonomy-shared'
 import type { CompanyAuditEvent } from '../../shared/company/company-bot-types'
 import type {
   CompanyDepartment,
+  CompanyMembership,
   DepartmentStatus,
+  MembershipType,
   OrganizationSeedReport
 } from '../../shared/company/company-org-types'
 
@@ -173,13 +175,19 @@ export function createDepartment(input: CreateDepartmentInput): CompanyDepartmen
   if (outcome === null) {
     throw new Error('company_departments: ghi FAIL — team-chat DB không mở được (thấy log [team-db])')
   }
-  if (outcome.kind === 'duplicate') {
-    throw new Error(outcome.message)
+  // CFA không thấy assignment trong callback (withTeamDbVal là .mjs untyped) —
+  // sau guard null outcome narrow về never; cast ngược union để đọc .kind
+  const resolved = outcome as DepartmentMutationOutcome
+  if (resolved.kind === 'duplicate') {
+    throw new Error(resolved.message)
   }
-  if (outcome.kind === 'db') {
-    throw new Error(`company_departments: create FAIL — ${outcome.message}`)
+  if (resolved.kind === 'db') {
+    throw new Error(`company_departments: create FAIL — ${resolved.message}`)
   }
-  return outcome.record
+  if (resolved.kind !== 'ok') {
+    throw new Error(`company_departments: create FAIL — trạng thái không ngờ ${resolved.kind}`)
+  }
+  return resolved.record
 }
 
 /** Đi chuỗi parent từ startId lên gốc — true nếu chạm targetId (cycle), hoặc
@@ -290,13 +298,17 @@ export function updateDepartment(
   if (outcome === null) {
     throw new Error('company_departments: ghi FAIL — team-chat DB không mở được (thấy log [team-db])')
   }
-  if (outcome.kind === 'missing') {
+  const resolved = outcome as DepartmentMutationOutcome
+  if (resolved.kind === 'missing') {
     throw new Error(`company_departments: không có department ${departmentId}`)
   }
-  if (outcome.kind === 'db') {
-    throw new Error(`company_departments: update FAIL — ${outcome.message}`)
+  if (resolved.kind === 'db') {
+    throw new Error(`company_departments: update FAIL — ${resolved.message}`)
   }
-  return outcome.record
+  if (resolved.kind !== 'ok') {
+    throw new Error(`company_departments: update FAIL — trạng thái không ngờ ${resolved.kind}`)
+  }
+  return resolved.record
 }
 
 /** Gán head bot cho department — headBotId phải tồn tại trong
@@ -359,13 +371,17 @@ export function assignDepartmentHead(
   if (outcome === null) {
     throw new Error('company_departments: ghi FAIL — team-chat DB không mở được (thấy log [team-db])')
   }
-  if (outcome.kind === 'missing') {
+  const resolved = outcome as DepartmentMutationOutcome
+  if (resolved.kind === 'missing') {
     throw new Error(`company_departments: không có department ${departmentId}`)
   }
-  if (outcome.kind === 'db') {
-    throw new Error(`company_departments: assign-head FAIL — ${outcome.message}`)
+  if (resolved.kind === 'db') {
+    throw new Error(`company_departments: assign-head FAIL — ${resolved.message}`)
   }
-  return outcome.record
+  if (resolved.kind !== 'ok') {
+    throw new Error(`company_departments: assign-head FAIL — trạng thái không ngờ ${resolved.kind}`)
+  }
+  return resolved.record
 }
 
 export function getDepartment(departmentId: string): CompanyDepartment | null {
@@ -456,4 +472,256 @@ export function seedDefaultDepartments(actor = 'bootstrap'): OrganizationSeedRep
     }
   }, null)
   return report
+}
+
+// --- Membership BO-006 (plan §7.3 OrganizationService.addMembership /
+// endMembership) — bot thuộc department trên company_memberships (migration
+// v16). Home department đơn: tối đa 1 membership primary active per bot
+// (chặn trong transaction — chống race writer khác); secondary thoải mái.
+// endMembership chỉ set status=inactive + valid_to=now — KHÔNG xoá dòng
+// (history giữ nguyên, plan §3.3). Audit subject_type 'membership'.
+
+type MembershipRow = {
+  membership_id: unknown
+  bot_id: unknown
+  department_id: unknown
+  membership_type: unknown
+  status: unknown
+  valid_from: unknown
+  valid_to: unknown
+  created_at: unknown
+  updated_at: unknown
+}
+
+function rowToMembership(row: MembershipRow): CompanyMembership {
+  return {
+    membershipId: String(row.membership_id),
+    botId: String(row.bot_id),
+    departmentId: String(row.department_id),
+    membershipType: row.membership_type as MembershipType,
+    status: row.status as CompanyMembership['status'],
+    validFrom: Number(row.valid_from),
+    validTo: row.valid_to === null || row.valid_to === undefined ? null : Number(row.valid_to),
+    createdAt: Number(row.created_at),
+    updatedAt: Number(row.updated_at)
+  }
+}
+
+export function getMembership(membershipId: string): CompanyMembership | null {
+  return withTeamDbVal((db: TeamDb) => {
+    const row = db
+      .prepare('SELECT * FROM company_memberships WHERE membership_id = ?')
+      .get(membershipId) as MembershipRow | undefined
+    return row === undefined ? null : rowToMembership(row)
+  }, null)
+}
+
+type MembershipMutationOutcome =
+  | { kind: 'ok'; record: CompanyMembership }
+  | { kind: 'conflict'; message: string }
+  | { kind: 'missing' }
+  | { kind: 'db'; message: string }
+
+export type AddMembershipInput = {
+  botId: string
+  departmentId: string
+  membershipType: MembershipType
+  /** Ai gây mutation — ghi vào audit event. */
+  actor: string
+}
+
+/** Gắn bot vào department: bot phải tồn tại (adapter BO-004, không suy luận
+ *  từ tên), department phải tồn tại (BO-005); primary active thứ 2 per bot
+ *  bị chặn trong transaction. Audit action 'membership.create'. */
+export function addMembership(input: AddMembershipInput): CompanyMembership {
+  assertNonEmpty('botId', input.botId)
+  assertNonEmpty('departmentId', input.departmentId)
+  assertNonEmpty('actor', input.actor)
+  if (input.membershipType !== 'primary' && input.membershipType !== 'secondary') {
+    throw new Error(
+      `company_memberships: membershipType không hợp lệ — ${String(input.membershipType)} (cho phép: primary|secondary)`
+    )
+  }
+  if (getBot(input.botId) === null) {
+    throw new Error(
+      `company_memberships: botId "${input.botId}" không tồn tại trong company_bot_registry (lookup qua adapter BO-004, không suy luận từ tên)`
+    )
+  }
+  if (getDepartment(input.departmentId) === null) {
+    throw new Error(`company_memberships: departmentId "${input.departmentId}" không tồn tại`)
+  }
+  const now = Date.now()
+  const record: CompanyMembership = {
+    membershipId: createNonSecureContextUuid(),
+    botId: input.botId,
+    departmentId: input.departmentId,
+    membershipType: input.membershipType,
+    status: 'active',
+    validFrom: now,
+    validTo: null,
+    createdAt: now,
+    updatedAt: now
+  }
+  let outcome: MembershipMutationOutcome | null = null
+  withTeamDbVal((db: TeamDb) => {
+    db.exec('BEGIN')
+    try {
+      const bot = db.prepare('SELECT bot_id FROM company_bot_registry WHERE bot_id = ?').get(input.botId)
+      if (bot === undefined || bot === null) {
+        db.exec('ROLLBACK')
+        outcome = { kind: 'missing' }
+        return
+      }
+      const dept = db
+        .prepare('SELECT department_id FROM company_departments WHERE department_id = ?')
+        .get(input.departmentId)
+      if (dept === undefined || dept === null) {
+        db.exec('ROLLBACK')
+        outcome = { kind: 'missing' }
+        return
+      }
+      // invariant home department đơn — đếm trong cùng transaction để race
+      // writer khác không chen được giữa check và insert
+      const primaryRow = db
+        .prepare(
+          `SELECT COUNT(*) AS n FROM company_memberships
+           WHERE bot_id = ? AND membership_type = 'primary' AND status = 'active'`
+        )
+        .get(input.botId) as { n: unknown }
+      if (input.membershipType === 'primary' && Number(primaryRow?.n ?? 0) > 0) {
+        db.exec('ROLLBACK')
+        outcome = {
+          kind: 'conflict',
+          message: `bot "${input.botId}" đã có membership primary active — endMembership cái cũ trước khi thêm cái mới (home department đơn)`
+        }
+        return
+      }
+      db.prepare(
+        `INSERT INTO company_memberships
+           (membership_id, bot_id, department_id, membership_type, status, valid_from, valid_to, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ).run(
+        record.membershipId,
+        record.botId,
+        record.departmentId,
+        record.membershipType,
+        record.status,
+        record.validFrom,
+        record.validTo,
+        record.createdAt,
+        record.updatedAt
+      )
+      insertAuditEvent(db, {
+        actor: input.actor,
+        action: 'membership.create',
+        subjectType: 'membership',
+        subjectId: record.membershipId,
+        beforeJson: null,
+        afterJson: JSON.stringify(record)
+      })
+      db.exec('COMMIT')
+      outcome = { kind: 'ok', record }
+    } catch (e) {
+      try {
+        db.exec('ROLLBACK')
+      } catch {
+        // transaction đã rollback — bỏ qua, goal không giữ lock
+      }
+      outcome = { kind: 'db', message: String((e as { message?: unknown })?.message ?? e) }
+    }
+  }, null)
+  if (outcome === null) {
+    throw new Error('company_memberships: ghi FAIL — team-chat DB không mở được (thấy log [team-db])')
+  }
+  const resolved = outcome as MembershipMutationOutcome
+  if (resolved.kind === 'conflict') {
+    throw new Error(resolved.message)
+  }
+  if (resolved.kind === 'missing') {
+    throw new Error(
+      `company_memberships: bot/department biến mất giữa check và insert — botId="${input.botId}" departmentId="${input.departmentId}"`
+    )
+  }
+  if (resolved.kind === 'db') {
+    throw new Error(`company_memberships: addMembership FAIL — ${resolved.message}`)
+  }
+  return resolved.record
+}
+
+/** Kết thúc membership: set status=inactive + valid_to=now — KHÔNG xoá dòng
+ *  (history giữ nguyên). Đã inactive trước đó → no-op trả record, KHÔNG write
+ *  KHÔNG audit (pattern updateDepartment no-op). Audit action 'membership.end'. */
+export function endMembership(membershipId: string, actor: string): CompanyMembership {
+  assertNonEmpty('actor', actor)
+  const before = getMembership(membershipId)
+  if (before === null) {
+    throw new Error(`company_memberships: không có membership ${membershipId}`)
+  }
+  if (before.status === 'inactive') {
+    return before
+  }
+  const now = Date.now()
+  const after: CompanyMembership = { ...before, status: 'inactive', validTo: now, updatedAt: now }
+  let outcome: MembershipMutationOutcome | null = null
+  withTeamDbVal((db: TeamDb) => {
+    db.exec('BEGIN')
+    try {
+      const row = db
+        .prepare('SELECT * FROM company_memberships WHERE membership_id = ?')
+        .get(membershipId)
+      if (row === undefined || row === null) {
+        db.exec('ROLLBACK')
+        outcome = { kind: 'missing' }
+        return
+      }
+      db.prepare(
+        'UPDATE company_memberships SET status = ?, valid_to = ?, updated_at = ? WHERE membership_id = ?'
+      ).run(after.status, after.validTo, after.updatedAt, membershipId)
+      insertAuditEvent(db, {
+        actor,
+        action: 'membership.end',
+        subjectType: 'membership',
+        subjectId: membershipId,
+        beforeJson: JSON.stringify(before),
+        afterJson: JSON.stringify(after)
+      })
+      db.exec('COMMIT')
+      outcome = { kind: 'ok', record: after }
+    } catch (e) {
+      try {
+        db.exec('ROLLBACK')
+      } catch {
+        // transaction đã rollback — bỏ qua
+      }
+      outcome = { kind: 'db', message: String((e as { message?: unknown })?.message ?? e) }
+    }
+  }, null)
+  if (outcome === null) {
+    throw new Error('company_memberships: ghi FAIL — team-chat DB không mở được (thấy log [team-db])')
+  }
+  const resolved = outcome as MembershipMutationOutcome
+  if (resolved.kind === 'missing') {
+    throw new Error(`company_memberships: không có membership ${membershipId}`)
+  }
+  if (resolved.kind === 'db') {
+    throw new Error(`company_memberships: endMembership FAIL — ${resolved.message}`)
+  }
+  if (resolved.kind !== 'ok') {
+    throw new Error(`company_memberships: endMembership FAIL — trạng thái không ngờ ${resolved.kind}`)
+  }
+  return resolved.record
+}
+
+export function listBotMemberships(botId: string): CompanyMembership[] {
+  return (
+    withTeamDbVal(
+      (db: TeamDb) =>
+        (
+          db
+            .prepare('SELECT * FROM company_memberships WHERE bot_id = ? ORDER BY valid_from, membership_id')
+            .all(botId) as MembershipRow[]
+        ).map(rowToMembership),
+      []
+    ) ?? []
+  )
 }
