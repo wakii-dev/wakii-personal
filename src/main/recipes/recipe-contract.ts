@@ -40,7 +40,7 @@ const NODE_KEYS: Record<RecipeNode['type'], readonly string[]> = {
 }
 const ID_PATTERN = /^[a-z][a-z0-9-]{1,62}$/
 const INPUT_REF_PATTERN = /^\$input\.([a-z][a-z0-9-]{1,62})$/
-const NODE_REF_PATTERN = /^\$node\.([a-z][a-z0-9-]{1,62})\.([a-z][a-zA-Z0-9_-]*)$/
+const NODE_REF_PATTERN = /^\$node\.([a-z][a-z0-9-]{1,62})\.([a-z][a-z0-9-]{1,62})$/
 const VALUE_TYPES: readonly RecipeValueType[] = ['string', 'number', 'boolean', 'json', 'artifact_ref']
 
 type NodeInfo = { id: string; type: RecipeNode['type']; order: number; path: string; outputs: Record<string, RecipeOutput>; parallelPath: Record<string, number>; repeatPath: string[] }
