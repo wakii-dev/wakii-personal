@@ -8,6 +8,7 @@ export type RecipeValueType = 'string' | 'number' | 'boolean' | 'json' | 'artifa
 export type RecipePort = { type: RecipeValueType; required?: boolean; description?: string }
 export type RecipeInput = RecipePort
 export type RecipeOutput = RecipePort
+export type RecipeResult = RecipePort & { from: string }
 
 export type RecipeNode =
   | { type: 'step'; id: string; agentRef: string; prompt?: string; inputs?: Record<string, unknown>; inputTypes?: Record<string, RecipeValueType>; outputs?: Record<string, RecipeOutput> }
@@ -23,7 +24,7 @@ export type RecipeDefinition = {
   name: string
   description: string
   inputs?: Record<string, RecipeInput>
-  outputs?: Record<string, RecipeOutput>
+  outputs?: Record<string, RecipeResult>
   steps: RecipeNode[]
 }
 
@@ -95,7 +96,6 @@ export function validateRecipe(value: unknown): RecipeIssue[] {
   if (typeof value.name !== 'string' || !value.name.trim()) addIssue(issues, 'MISSING_NAME', 'name', 'name là bắt buộc.')
   if (typeof value.description !== 'string' || !value.description.trim()) addIssue(issues, 'MISSING_DESCRIPTION', 'description', 'description là bắt buộc.')
   const inputs = validatePorts(value.inputs, 'inputs', issues)
-  validatePorts(value.outputs, 'outputs', issues)
   if (!Array.isArray(value.steps) || value.steps.length === 0) {
     addIssue(issues, 'EMPTY_STEPS', 'steps', 'Recipe phải có ít nhất một node.')
     return issues
@@ -194,6 +194,39 @@ export function validateRecipe(value: unknown): RecipeIssue[] {
     }
     if (expectedType && output.type !== expectedType) addIssue(issues, 'REFERENCE_TYPE_MISMATCH', path, `Output type ${output.type} không khớp với expected type ${expectedType}.`)
   }
+
+  const validateRecipeResults = (results: unknown): void => {
+    if (results === undefined) return
+    if (!isRecord(results)) {
+      addIssue(issues, 'INVALID_RECIPE_OUTPUTS', 'outputs', 'outputs phải là object.')
+      return
+    }
+    for (const [name, result] of Object.entries(results)) {
+      const resultPath = `outputs.${name}`
+      if (!ID_PATTERN.test(name)) addIssue(issues, 'INVALID_PORT_NAME', resultPath, 'Tên output phải là slug chữ thường.')
+      if (!isRecord(result)) {
+        addIssue(issues, 'INVALID_RECIPE_OUTPUT', resultPath, 'Recipe output phải là object.')
+        continue
+      }
+      for (const key of Object.keys(result)) {
+        if (!['type', 'required', 'description', 'from'].includes(key)) addIssue(issues, 'UNKNOWN_PORT_FIELD', `${resultPath}.${key}`, `Field output không được hỗ trợ: ${key}`)
+      }
+      if (!VALUE_TYPES.includes(result.type as RecipeValueType)) addIssue(issues, 'INVALID_PORT_TYPE', resultPath, 'Recipe output cần type hợp lệ.')
+      if (result.required !== undefined && typeof result.required !== 'boolean') addIssue(issues, 'INVALID_PORT_REQUIRED', `${resultPath}.required`, 'required phải là boolean.')
+      if (result.description !== undefined && typeof result.description !== 'string') addIssue(issues, 'INVALID_PORT_DESCRIPTION', `${resultPath}.description`, 'description phải là chuỗi.')
+      if (typeof result.from !== 'string' || !NODE_REF_PATTERN.test(result.from)) {
+        addIssue(issues, 'INVALID_OUTPUT_BINDING', `${resultPath}.from`, 'Recipe output cần from theo dạng $node.<node-id>.<output>.')
+        continue
+      }
+      validateReference(result.from, `${resultPath}.from`, undefined, result.type as RecipeValueType)
+      const match = NODE_REF_PATTERN.exec(result.from)
+      const source = match ? nodeInfo.get(match[1]) : undefined
+      if (source && (Object.keys(source.parallelPath).length > 0 || source.repeatPath.length > 0)) {
+        addIssue(issues, 'RECIPE_OUTPUT_SCOPE', `${resultPath}.from`, 'Recipe output không thể lấy trực tiếp từ node bên trong parallel hoặc repeat.')
+      }
+    }
+  }
+  validateRecipeResults(value.outputs)
 
   const walkValues = (current: unknown, path: string, owner?: NodeInfo, expectedTypes?: Record<string, RecipeValueType>): void => {
     if (isRecord(current)) {
