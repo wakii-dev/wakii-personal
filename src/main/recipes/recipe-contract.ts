@@ -210,6 +210,7 @@ export function validateRecipe(value: unknown): RecipeIssue[] {
       if (!isRecord(node)) return
       const owner = typeof node.id === 'string' ? nodeInfo.get(node.id) : undefined
       if (isRecord(node.inputs)) walkValues(node.inputs, `${nodePath}.inputs`, owner, isRecord(node.inputTypes) ? node.inputTypes as Record<string, RecipeValueType> : undefined)
+      if (node.type === 'repeat' && isRecord(node.stopCondition)) walkValues(node.stopCondition, `${nodePath}.stopCondition`, owner)
       if (node.type === 'sequence' || node.type === 'repeat') { if (Array.isArray(node.steps)) walkNodes(node.steps, `${nodePath}.steps`) }
       if (node.type === 'parallel' && Array.isArray(node.branches)) walkNodes(node.branches, `${nodePath}.branches`)
     })
