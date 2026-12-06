@@ -107,11 +107,17 @@ export function validateRecipe(value: unknown): RecipeIssue[] {
   const seenNodeObjects = new WeakSet<object>()
   const nodeInfo = new Map<string, NodeInfo>()
   let nodeCount = 0
+  let nodeLimitReported = false
   let order = 0
+  const reportNodeLimit = (path: string): void => {
+    if (nodeLimitReported) return
+    nodeLimitReported = true
+    addIssue(issues, 'NODE_LIMIT_EXCEEDED', path, `Recipe vượt quá ${RECIPE_LIMITS.maxNodes} nodes.`)
+  }
 
   const visit = (node: unknown, path: string, depth: number, parallelPath: Record<string, number>, repeatPath: string[]): void => {
+    if (nodeCount >= RECIPE_LIMITS.maxNodes) { reportNodeLimit(path); return }
     nodeCount += 1
-    if (nodeCount > RECIPE_LIMITS.maxNodes) { addIssue(issues, 'NODE_LIMIT_EXCEEDED', path, `Recipe vượt quá ${RECIPE_LIMITS.maxNodes} nodes.`); return }
     if (depth > RECIPE_LIMITS.maxDepth) { addIssue(issues, 'DEPTH_LIMIT_EXCEEDED', path, `Recipe vượt quá depth ${RECIPE_LIMITS.maxDepth}.`); return }
     if (!isRecord(node)) {
       addIssue(issues, 'UNKNOWN_NODE_TYPE', path, 'Node type không hợp lệ hoặc chưa được đăng ký.')
@@ -165,11 +171,14 @@ export function validateRecipe(value: unknown): RecipeIssue[] {
     if (children !== undefined) {
       const childKey = type === 'parallel' ? 'branches' : 'steps'
       if (!Array.isArray(children) || children.length === 0) addIssue(issues, 'EMPTY_CONTAINER', `${path}.${childKey}`, 'Container phải có ít nhất một child node.')
-      else children.forEach((child, index) => {
-        const nextParallelPath = type === 'parallel' && typeof node.id === 'string' ? { ...parallelPath, [node.id]: index } : parallelPath
-        const nextRepeatPath = type === 'repeat' && typeof node.id === 'string' ? [...repeatPath, node.id] : repeatPath
-        visit(child, `${path}.${childKey}[${index}]`, depth + 1, nextParallelPath, nextRepeatPath)
-      })
+      else {
+        for (let index = 0; index < children.length; index += 1) {
+          if (nodeCount >= RECIPE_LIMITS.maxNodes) { reportNodeLimit(`${path}.${childKey}[${index}]`); break }
+          const nextParallelPath = type === 'parallel' && typeof node.id === 'string' ? { ...parallelPath, [node.id]: index } : parallelPath
+          const nextRepeatPath = type === 'repeat' && typeof node.id === 'string' ? [...repeatPath, node.id] : repeatPath
+          visit(children[index], `${path}.${childKey}[${index}]`, depth + 1, nextParallelPath, nextRepeatPath)
+        }
+      }
     }
     if (type === 'repeat' && uniqueId) {
       const repeatInfo = nodeInfo.get(node.id as string)
@@ -179,7 +188,10 @@ export function validateRecipe(value: unknown): RecipeIssue[] {
       }
     }
   }
-  value.steps.forEach((node, index) => visit(node, `steps[${index}]`, 1, {}, []))
+  for (let index = 0; index < value.steps.length; index += 1) {
+    if (nodeCount >= RECIPE_LIMITS.maxNodes) { reportNodeLimit(`steps[${index}]`); break }
+    visit(value.steps[index], `steps[${index}]`, 1, {}, [])
+  }
 
   const validateReference = (reference: string, path: string, owner?: NodeInfo, expectedType?: RecipeValueType): void => {
     const inputMatch = INPUT_REF_PATTERN.exec(reference)
@@ -243,15 +255,17 @@ export function validateRecipe(value: unknown): RecipeIssue[] {
   const activeValueObjects = new WeakSet<object>()
   let valueNodeCount = 0
   let valueLimitReported = false
+  let valueWalkNodeCount = 0
   const walkValues = (current: unknown, path: string, owner?: NodeInfo, expectedTypes?: Record<string, RecipeValueType>, depth = 0): void => {
+    if (valueLimitReported) return
     valueNodeCount += 1
     if (valueNodeCount > RECIPE_LIMITS.maxValueNodes) {
-      if (!valueLimitReported) addIssue(issues, 'VALUE_NODE_LIMIT_EXCEEDED', path, `Recipe values exceed ${RECIPE_LIMITS.maxValueNodes} nodes.`)
       valueLimitReported = true
+      addIssue(issues, 'VALUE_NODE_LIMIT_EXCEEDED', path, 'Recipe values exceed ' + RECIPE_LIMITS.maxValueNodes + ' nodes.')
       return
     }
     if (depth > RECIPE_LIMITS.maxValueDepth) {
-      addIssue(issues, 'VALUE_DEPTH_LIMIT_EXCEEDED', path, `Recipe values exceed depth ${RECIPE_LIMITS.maxValueDepth}.`)
+      addIssue(issues, 'VALUE_DEPTH_LIMIT_EXCEEDED', path, 'Recipe values exceed depth ' + RECIPE_LIMITS.maxValueDepth + '.')
       return
     }
     if (
@@ -265,84 +279,7 @@ export function validateRecipe(value: unknown): RecipeIssue[] {
       addIssue(issues, 'INVALID_RECIPE_VALUE', path, 'Recipe values must be finite JSON-compatible values or declared references.')
       return
     }
-    if (typeof current === 'string' && current.startsWith('
-        addIssue(issues, 'CYCLIC_RECIPE_VALUE', path, 'Recipe values cannot contain object cycles.')
-        return
-      }
-      activeValueObjects.add(current)
-      if (isRecord(current)) {
-        for (const [key, item] of Object.entries(current)) {
-          const itemPath = `${path}.${key}`
-          const expected = expectedTypes?.[key]
-          if (typeof item === 'string' && item.startsWith('
-  const walkNodes = (nodes: unknown[], path: string): void => {
-    nodes.forEach((node, index) => {
-      const nodePath = `${path}[${index}]`
-      if (!isRecord(node)) return
-      const owner = typeof node.id === 'string' ? nodeInfo.get(node.id) : undefined
-      if (isRecord(node.inputs)) walkValues(node.inputs, `${nodePath}.inputs`, owner, isRecord(node.inputTypes) ? node.inputTypes as Record<string, RecipeValueType> : undefined)
-      if (node.type === 'repeat' && isRecord(node.stopCondition)) walkValues(node.stopCondition, `${nodePath}.stopCondition`, owner)
-      if (node.type === 'sequence' || node.type === 'repeat') { if (Array.isArray(node.steps)) walkNodes(node.steps, `${nodePath}.steps`) }
-      if (node.type === 'parallel' && Array.isArray(node.branches)) walkNodes(node.branches, `${nodePath}.branches`)
-    })
-  }
-  walkNodes(value.steps, 'steps')
-  return issues
-}
-
-export function parseRecipeYaml(source: string): RecipeDefinition {
-  const document = parseDocument(source, { uniqueKeys: true })
-  if (document.errors.length > 0) throw new Error(document.errors.map((error) => error.message).join('; '))
-  const value: unknown = document.toJS()
-  const issues = validateRecipe(value)
-  if (issues.length > 0) throw new Error(issues.map((issue) => `${issue.code} at ${issue.path}: ${issue.message}`).join('\n'))
-  return value as RecipeDefinition
-}
-
-export function recipeContentHash(recipe: RecipeDefinition): string {
-  return createHash('sha256').update(stableStringify(recipe), 'utf8').digest('hex')
-}
-)) validateReference(item, itemPath, owner, expected)
-          else {
-            if (expected) {
-              const actual = inferLiteralType(item)
-              if (actual && actual !== expected) addIssue(issues, 'INPUT_LITERAL_TYPE_MISMATCH', itemPath, `Literal type ${actual} không khớp với expected type ${expected}.`)
-            }
-            walkValues(item, itemPath, owner, undefined, depth + 1)
-          }
-        }
-      } else current.forEach((item, index) => walkValues(item, `${path}[${index}]`, owner, undefined, depth + 1))
-      activeValueObjects.delete(current)
-    }
-  }
-  const walkNodes = (nodes: unknown[], path: string): void => {
-    nodes.forEach((node, index) => {
-      const nodePath = `${path}[${index}]`
-      if (!isRecord(node)) return
-      const owner = typeof node.id === 'string' ? nodeInfo.get(node.id) : undefined
-      if (isRecord(node.inputs)) walkValues(node.inputs, `${nodePath}.inputs`, owner, isRecord(node.inputTypes) ? node.inputTypes as Record<string, RecipeValueType> : undefined)
-      if (node.type === 'repeat' && isRecord(node.stopCondition)) walkValues(node.stopCondition, `${nodePath}.stopCondition`, owner)
-      if (node.type === 'sequence' || node.type === 'repeat') { if (Array.isArray(node.steps)) walkNodes(node.steps, `${nodePath}.steps`) }
-      if (node.type === 'parallel' && Array.isArray(node.branches)) walkNodes(node.branches, `${nodePath}.branches`)
-    })
-  }
-  walkNodes(value.steps, 'steps')
-  return issues
-}
-
-export function parseRecipeYaml(source: string): RecipeDefinition {
-  const document = parseDocument(source, { uniqueKeys: true })
-  if (document.errors.length > 0) throw new Error(document.errors.map((error) => error.message).join('; '))
-  const value: unknown = document.toJS()
-  const issues = validateRecipe(value)
-  if (issues.length > 0) throw new Error(issues.map((issue) => `${issue.code} at ${issue.path}: ${issue.message}`).join('\n'))
-  return value as RecipeDefinition
-}
-
-export function recipeContentHash(recipe: RecipeDefinition): string {
-  return createHash('sha256').update(stableStringify(recipe), 'utf8').digest('hex')
-}
-)) {
+    if (typeof current === 'string' && current.startsWith('$')) {
       validateReference(current, path, owner)
       return
     }
@@ -353,60 +290,46 @@ export function recipeContentHash(recipe: RecipeDefinition): string {
       }
       activeValueObjects.add(current)
       if (isRecord(current)) {
-        for (const [key, item] of Object.entries(current)) {
-          const itemPath = `${path}.${key}`
+        for (const key in current) {
+          if (valueLimitReported) break
+          if (!Object.hasOwn(current, key)) continue
+          const item = current[key]
+          const itemPath = path + '.' + key
           const expected = expectedTypes?.[key]
-          if (typeof item === 'string' && item.startsWith('
-  const walkNodes = (nodes: unknown[], path: string): void => {
-    nodes.forEach((node, index) => {
-      const nodePath = `${path}[${index}]`
-      if (!isRecord(node)) return
-      const owner = typeof node.id === 'string' ? nodeInfo.get(node.id) : undefined
-      if (isRecord(node.inputs)) walkValues(node.inputs, `${nodePath}.inputs`, owner, isRecord(node.inputTypes) ? node.inputTypes as Record<string, RecipeValueType> : undefined)
-      if (node.type === 'repeat' && isRecord(node.stopCondition)) walkValues(node.stopCondition, `${nodePath}.stopCondition`, owner)
-      if (node.type === 'sequence' || node.type === 'repeat') { if (Array.isArray(node.steps)) walkNodes(node.steps, `${nodePath}.steps`) }
-      if (node.type === 'parallel' && Array.isArray(node.branches)) walkNodes(node.branches, `${nodePath}.branches`)
-    })
-  }
-  walkNodes(value.steps, 'steps')
-  return issues
-}
-
-export function parseRecipeYaml(source: string): RecipeDefinition {
-  const document = parseDocument(source, { uniqueKeys: true })
-  if (document.errors.length > 0) throw new Error(document.errors.map((error) => error.message).join('; '))
-  const value: unknown = document.toJS()
-  const issues = validateRecipe(value)
-  if (issues.length > 0) throw new Error(issues.map((issue) => `${issue.code} at ${issue.path}: ${issue.message}`).join('\n'))
-  return value as RecipeDefinition
-}
-
-export function recipeContentHash(recipe: RecipeDefinition): string {
-  return createHash('sha256').update(stableStringify(recipe), 'utf8').digest('hex')
-}
-)) validateReference(item, itemPath, owner, expected)
-          else {
+          if (typeof item === 'string' && item.startsWith('$')) {
+            validateReference(item, itemPath, owner, expected)
+          } else {
             if (expected) {
               const actual = inferLiteralType(item)
-              if (actual && actual !== expected) addIssue(issues, 'INPUT_LITERAL_TYPE_MISMATCH', itemPath, `Literal type ${actual} không khớp với expected type ${expected}.`)
+              if (actual && actual !== expected) addIssue(issues, 'INPUT_LITERAL_TYPE_MISMATCH', itemPath, 'Literal type ' + actual + ' không khớp với expected type ' + expected + '.')
             }
             walkValues(item, itemPath, owner, undefined, depth + 1)
           }
         }
-      } else current.forEach((item, index) => walkValues(item, `${path}[${index}]`, owner, undefined, depth + 1))
+      } else {
+        for (let index = 0; index < current.length; index += 1) {
+          if (valueLimitReported) break
+          walkValues(current[index], path + '[' + index + ']', owner, undefined, depth + 1)
+        }
+      }
       activeValueObjects.delete(current)
     }
   }
   const walkNodes = (nodes: unknown[], path: string): void => {
-    nodes.forEach((node, index) => {
-      const nodePath = `${path}[${index}]`
-      if (!isRecord(node)) return
+    for (let index = 0; index < nodes.length; index += 1) {
+      if (valueWalkNodeCount >= RECIPE_LIMITS.maxNodes || valueLimitReported) return
+      valueWalkNodeCount += 1
+      const node = nodes[index]
+      const nodePath = path + '[' + index + ']'
+      if (!isRecord(node)) continue
       const owner = typeof node.id === 'string' ? nodeInfo.get(node.id) : undefined
-      if (isRecord(node.inputs)) walkValues(node.inputs, `${nodePath}.inputs`, owner, isRecord(node.inputTypes) ? node.inputTypes as Record<string, RecipeValueType> : undefined)
-      if (node.type === 'repeat' && isRecord(node.stopCondition)) walkValues(node.stopCondition, `${nodePath}.stopCondition`, owner)
-      if (node.type === 'sequence' || node.type === 'repeat') { if (Array.isArray(node.steps)) walkNodes(node.steps, `${nodePath}.steps`) }
-      if (node.type === 'parallel' && Array.isArray(node.branches)) walkNodes(node.branches, `${nodePath}.branches`)
-    })
+      if (isRecord(node.inputs)) walkValues(node.inputs, nodePath + '.inputs', owner, isRecord(node.inputTypes) ? node.inputTypes as Record<string, RecipeValueType> : undefined)
+      if (node.type === 'repeat' && isRecord(node.stopCondition)) walkValues(node.stopCondition, nodePath + '.stopCondition', owner)
+      if (node.type === 'sequence' || node.type === 'repeat') {
+        if (Array.isArray(node.steps)) walkNodes(node.steps, nodePath + '.steps')
+      }
+      if (node.type === 'parallel' && Array.isArray(node.branches)) walkNodes(node.branches, nodePath + '.branches')
+    }
   }
   walkNodes(value.steps, 'steps')
   return issues
@@ -417,7 +340,7 @@ export function parseRecipeYaml(source: string): RecipeDefinition {
   if (document.errors.length > 0) throw new Error(document.errors.map((error) => error.message).join('; '))
   const value: unknown = document.toJS()
   const issues = validateRecipe(value)
-  if (issues.length > 0) throw new Error(issues.map((issue) => `${issue.code} at ${issue.path}: ${issue.message}`).join('\n'))
+  if (issues.length > 0) throw new Error(issues.map((issue) => issue.code + ' at ' + issue.path + ': ' + issue.message).join('\n'))
   return value as RecipeDefinition
 }
 
