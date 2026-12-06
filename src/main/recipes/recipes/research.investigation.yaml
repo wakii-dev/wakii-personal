@@ -26,4 +26,5 @@ steps:
 outputs:
   report:
     type: artifact_ref
+    from: "$node.investigate.findings"
     required: true
