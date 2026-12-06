@@ -17,6 +17,9 @@ steps:
     inputs:
       task: "$input.task"
       repository: "$input.repository"
+    inputTypes:
+      task: string
+      repository: string
     outputs:
       assessment:
         type: json
