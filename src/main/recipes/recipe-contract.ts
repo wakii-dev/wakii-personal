@@ -181,23 +181,6 @@ export function validateRecipe(value: unknown): RecipeIssue[] {
   }
   checkRefs(value.steps, 'steps')
 
-  // Node references must point to an earlier node; this prevents forward/cyclic handoffs.
-  const positions = new Map(orderedNodeIds.map((id, index) => [id, index]))
-  const checkOrder = (current: unknown, path: string): void => {
-    if (typeof current === 'string') {
-      const match = REF_PATTERN.exec(current)
-      if (match?.[1] === 'node') {
-        const from = positions.get(match[2])
-        const owner = orderedNodeIds.find((id) => path.includes(id))
-        const to = owner ? positions.get(owner) : undefined
-        if (from !== undefined && to !== undefined && from >= to) {
-          addIssue(issues, 'FORWARD_NODE_REFERENCE', path, 'Node chỉ được tham chiếu output của node đứng trước.')
-        }
-      }
-    } else if (Array.isArray(current)) current.forEach((item, index) => checkOrder(item, `${path}[${index}]`))
-    else if (isRecord(current)) for (const [key, item] of Object.entries(current)) checkOrder(item, `${path}.${key}`)
-  }
-  checkOrder(value.steps, 'steps')
   return issues
 }
 
