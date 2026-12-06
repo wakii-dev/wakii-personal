@@ -1,4 +1,5 @@
 // Bot settings: how long an untouched item waits before the Items tab moves it to Stale.
+import { useEffect, useRef } from 'react'
 import { Hourglass } from 'lucide-react'
 import {
   Select,
@@ -32,8 +33,9 @@ export function BotItemsSettingsGroup({
   )
 }
 
-/** P1-2 — Self-approve: bot tự claim item vừa rơi vào Needs you, không chờ owner.
- *  Bật/tắt ghi room line qua kênh team-chat (attribution owner — owner là người gạt). */
+/** P1-2 — Self-approve (item 21): bot tự claim item vừa rơi vào Needs you, không chờ
+ *  owner; OFF: mọi việc chờ bạn duyệt. Bật/tắt ghi room line qua kênh team-chat
+ *  (attribution owner — owner là người gạt); gạt liên tục coalesce thành dòng cuối. */
 function BotSelfApproveRow({
   bot,
   update
@@ -43,28 +45,42 @@ function BotSelfApproveRow({
 }): React.JSX.Element {
   const t = useTranslate()
   const on = bot.selfApprove === true
+  const coalesce = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => {
+    if (coalesce.current !== null) {
+      clearTimeout(coalesce.current)
+    }
+  }, [])
+  const announce = (next: boolean): void => {
+    // Coalesce: gạt liên tục → chỉ dòng cuối cùng vào room (spec item 21 P1-3).
+    if (coalesce.current !== null) {
+      clearTimeout(coalesce.current)
+    }
+    coalesce.current = setTimeout(() => {
+      coalesce.current = null
+      void window.api?.teamChat
+        ?.send({
+          text: t('settings.bots.selfApproveLine', '{{name}} bật/tắt chế độ tự nhận việc: {{state}}', {
+            name: bot.name,
+            state: next
+              ? t('settings.bots.selfApproveOn', 'BẬT')
+              : t('settings.bots.selfApproveOff', 'TẮT')
+          }),
+          channel: 'wakii-hq'
+        })
+        .catch(() => {})
+    }, 1500)
+  }
   return (
     <SettingsInsetRow
-      title={t('settings.bots.selfApprove', 'Self-approve items')}
+      title={t('settings.bots.selfApprove', 'Bot tự nhận việc (selfApprove)')}
       end={
         <Switch
           checked={on}
-          aria-label={t('settings.bots.selfApprove', 'Self-approve items')}
+          aria-label={t('settings.bots.selfApprove', 'Bot tự nhận việc (selfApprove)')}
           onCheckedChange={() => {
             const next = !on
-            void update({ selfApprove: next }).then(() => {
-              void window.api?.teamChat
-                ?.send({
-                  text: t('settings.bots.selfApproveLine', '{{name}}: Self-approve {{state}}', {
-                    name: bot.name,
-                    state: next
-                      ? t('settings.bots.selfApproveOn', 'ON')
-                      : t('settings.bots.selfApproveOff', 'OFF')
-                  }),
-                  channel: 'wakii-hq'
-                })
-                .catch(() => {})
-            })
+            void update({ selfApprove: next }).then(() => announce(next))
           }}
         />
       }

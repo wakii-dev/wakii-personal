@@ -2186,8 +2186,8 @@
       "muteNotificationsDescription": "Stop sending system notifications. Unread indicators still appear.",
       "memoryAlreadySaved": "That fact is already in memory.",
       "memoryNoFact": "Add some words first.",
-      "selfApprove": "Self-approve items",
-      "selfApproveLine": "{{name}}: Self-approve {{state}}",
+      "selfApprove": "Bot self-approve (selfApprove)",
+      "selfApproveLine": "{{name}} turned self-approve: {{state}}",
       "selfApproveOn": "ON",
       "selfApproveOff": "OFF"
     },

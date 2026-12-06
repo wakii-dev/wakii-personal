@@ -253,8 +253,8 @@
       }
     },
     "bots": {
-      "selfApprove": "Tự duyệt item",
-      "selfApproveLine": "{{name}}: Tự duyệt item {{state}}",
+      "selfApprove": "Bot tự nhận việc (selfApprove)",
+      "selfApproveLine": "{{name}} bật/tắt chế độ tự nhận việc: {{state}}",
       "selfApproveOn": "BẬT",
       "selfApproveOff": "TẮT"
     }
