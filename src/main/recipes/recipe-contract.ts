@@ -134,7 +134,7 @@ export function validateRecipe(value: unknown): RecipeIssue[] {
         if (!isRecord(node.inputTypes)) addIssue(issues, 'INVALID_STEP_INPUT_TYPES', `${path}.inputTypes`, 'inputTypes phải là object.')
         else for (const [name, inputType] of Object.entries(node.inputTypes)) {
           if (!VALUE_TYPES.includes(inputType as RecipeValueType)) addIssue(issues, 'INVALID_STEP_INPUT_TYPE', `${path}.inputTypes.${name}`, 'inputTypes chứa type không hợp lệ.')
-          if (isRecord(node.inputs) && !Object.hasOwn(node.inputs, name)) addIssue(issues, 'INPUT_TYPE_WITHOUT_VALUE', `${path}.inputTypes.${name}`, 'inputTypes khai báo nhưng inputs không có giá trị tương ứng.')
+          if (!isRecord(node.inputs) || !Object.hasOwn(node.inputs, name)) addIssue(issues, 'INPUT_TYPE_WITHOUT_VALUE', `${path}.inputTypes.${name}`, 'inputTypes khai báo nhưng inputs không có giá trị tương ứng.')
         }
       }
     }
