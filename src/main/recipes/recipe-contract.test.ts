@@ -142,6 +142,8 @@ describe('Recipe R0 contract', () => {
     expect(hash).toMatch(/^[a-f0-9]{64}$/)
     const catalog = createRecipeCatalog([{ recipe: validRecipe, contentHash: hash, source: 'bundled' }])
     expect(catalog.get('sample-recipe')?.contentHash).toBe(hash)
+    expect(Object.isFrozen(catalog.get('sample-recipe')?.recipe.steps)).toBe(true)
+    expect(Object.isFrozen(validRecipe.steps)).toBe(false)
     expect(() => catalog.register({ recipe: validRecipe, contentHash: hash, source: 'project' })).toThrow('Duplicate recipe id')
     expect(() => createRecipeCatalog([{ recipe: validRecipe, contentHash: 'bad', source: 'bundled' }])).toThrow('hash mismatch')
   })
