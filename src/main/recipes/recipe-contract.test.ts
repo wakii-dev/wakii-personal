@@ -137,6 +137,22 @@ describe('Recipe R0 contract', () => {
     expect(codes).toContain('REPEAT_SCOPE_REFERENCE')
   })
 
+  it('allows repeat stop conditions to inspect outputs from their own iteration', () => {
+    const recipe = {
+      ...validRecipe,
+      outputs: undefined,
+      steps: [{
+        type: 'repeat', id: 'review-loop', maxIterations: 2, onMaxIterations: 'pause',
+        stopCondition: { accepted: '$node.review.result' },
+        steps: [{
+          type: 'step', id: 'review', agentRef: 'engineering.reviewer',
+          outputs: { result: { type: 'boolean' } }
+        }]
+      }]
+    }
+    expect(validateRecipe(recipe)).toEqual([])
+  })
+
   it('parses YAML and rejects malformed or duplicate-key documents', () => {
     const yaml = [
       'schemaVersion: 1', 'id: yaml-sample', 'name: YAML Sample', 'description: YAML fixture',
