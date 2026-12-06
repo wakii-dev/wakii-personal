@@ -54,7 +54,7 @@ describe('Recipe R0 contract', () => {
       ...validRecipe,
       steps: [{
         type: 'step', id: 'inspect', agentRef: 'research.scout',
-        inputs: { a: '$input.not-declared', b: '$node.not-present.output' }
+        inputs: { a: '$input.not-declared', b: '$node.not-present.output', nested: ['$node.also-missing.output'] }
       }]
     }
     const codes = validateRecipe(invalid).map((issue) => issue.code)
