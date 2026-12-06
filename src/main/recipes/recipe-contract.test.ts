@@ -19,7 +19,7 @@ const validRecipe: RecipeDefinition = {
     },
     { type: 'human_gate', id: 'approval', authorityRef: 'owner', prompt: 'Approve the proposed plan.' }
   ],
-  outputs: { summary: { type: 'string', required: true } }
+  outputs: { summary: { type: 'string', from: '$node.inspect.summary', required: true } }
 }
 
 describe('Recipe R0 contract', () => {
