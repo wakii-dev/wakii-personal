@@ -290,5 +290,40 @@ CREATE TABLE company_audit_events (
 CREATE INDEX idx_audit_subject
   ON company_audit_events(subject_type, subject_id, created_at);
 `
+  },
+  {
+    // v15 (BO-005 Department + Position Registry): company_departments — đơn vị
+    // tổ chức tách khỏi Bot Identity (plan §3.2); code UNIQUE định danh ngắn,
+    // head_bot_id nullable trỏ company_bot_registry (không auto-gán), parent
+    // self-ref (service chặn cycle A→B→A). company_positions — chức danh thuộc
+    // department (FK), level CHECK 4 cấp; KHÔNG có responsibilities/
+    // requiredSkillIds (cần Skill Catalog BO-010), chỉ charter_ref nullable.
+    // Membership/Assignment là BO-006 — KHÔNG tạo bảng ở đây (plan §7.2).
+    // Mutation chỉ qua service company-org-service.ts /
+    // company-position-service.ts, mỗi mutation ghi audit (pattern BO-004).
+    version: 15,
+    sql: `
+CREATE TABLE company_departments (
+  department_id TEXT PRIMARY KEY,
+  code TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  description TEXT,
+  head_bot_id TEXT,
+  parent_department_id TEXT REFERENCES company_departments(department_id),
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','inactive')),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE company_positions (
+  position_id TEXT PRIMARY KEY,
+  department_id TEXT NOT NULL REFERENCES company_departments(department_id),
+  title TEXT NOT NULL,
+  level TEXT NOT NULL CHECK (level IN ('executive','head','lead','specialist')),
+  charter_ref TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX idx_company_positions_dept ON company_positions(department_id);
+`
   }
 ]
