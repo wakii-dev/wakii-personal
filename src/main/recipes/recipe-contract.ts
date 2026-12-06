@@ -240,10 +240,12 @@ export function validateRecipe(value: unknown): RecipeIssue[] {
 
   const activeValueObjects = new WeakSet<object>()
   let valueNodeCount = 0
+  let valueLimitReported = false
   const walkValues = (current: unknown, path: string, owner?: NodeInfo, expectedTypes?: Record<string, RecipeValueType>, depth = 0): void => {
     valueNodeCount += 1
     if (valueNodeCount > RECIPE_LIMITS.maxValueNodes) {
-      addIssue(issues, 'VALUE_NODE_LIMIT_EXCEEDED', path, `Recipe values exceed ${RECIPE_LIMITS.maxValueNodes} nodes.`)
+      if (!valueLimitReported) addIssue(issues, 'VALUE_NODE_LIMIT_EXCEEDED', path, `Recipe values exceed ${RECIPE_LIMITS.maxValueNodes} nodes.`)
+      valueLimitReported = true
       return
     }
     if (depth > RECIPE_LIMITS.maxValueDepth) {
