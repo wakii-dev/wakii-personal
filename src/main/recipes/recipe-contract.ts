@@ -117,12 +117,13 @@ export function validateRecipe(value: unknown): RecipeIssue[] {
     const type = node.type as RecipeNode['type']
     for (const key of Object.keys(node)) if (!NODE_KEYS[type].includes(key)) addIssue(issues, 'UNKNOWN_NODE_FIELD', `${path}.${key}`, `Field không hợp lệ cho node ${type}.`)
     const validId = typeof node.id === 'string' && ID_PATTERN.test(node.id)
+    const uniqueId = validId && !nodeIds.has(node.id as string)
     if (!validId) addIssue(issues, 'INVALID_NODE_ID', `${path}.id`, 'Node id phải là slug chữ thường.')
-    else if (nodeIds.has(node.id as string)) addIssue(issues, 'DUPLICATE_NODE_ID', `${path}.id`, `Node id bị trùng: ${node.id}`)
+    else if (!uniqueId) addIssue(issues, 'DUPLICATE_NODE_ID', `${path}.id`, `Node id bị trùng: ${node.id}`)
     else nodeIds.add(node.id as string)
 
     const outputPorts = type === 'step' || type === 'watch' ? validatePorts(node.outputs, `${path}.outputs`, issues) : {}
-    if (validId && !nodeIds.has(`${node.id}#duplicate`)) {
+    if (uniqueId) {
       nodeInfo.set(node.id as string, { id: node.id as string, type, order: order++, path, outputs: outputPorts, parallelPath: { ...parallelPath }, repeatPath: [...repeatPath] })
     }
     if (type === 'step') {
