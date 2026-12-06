@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import Ajv2020 from 'ajv/dist/2020'
 import { describe, expect, it } from 'vitest'
-import { parseRecipeYaml, recipeContentHash, validateRecipe, type RecipeDefinition } from './recipe-contract'
+import { RECIPE_LIMITS, parseRecipeYaml, recipeContentHash, validateRecipe, type RecipeDefinition } from './recipe-contract'
 import { createRecipeCatalog } from './recipe-catalog'
 
 const validRecipe: RecipeDefinition = {
@@ -90,6 +90,27 @@ describe('Recipe R0 contract', () => {
       ]
     }
     expect(validateRecipe(missingOutput).map((issue) => issue.code)).toContain('UNKNOWN_NODE_OUTPUT_REFERENCE')
+  })
+
+  it('stops node traversal at the configured node budget', () => {
+    const steps = Array.from({ length: RECIPE_LIMITS.maxNodes + 500 }, (_, index) => ({
+      type: 'step',
+      id: 'node-' + index,
+      agentRef: 'research.scout'
+    }))
+    const issues = validateRecipe({ ...validRecipe, outputs: undefined, steps })
+    expect(issues.filter((issue) => issue.code === 'NODE_LIMIT_EXCEEDED')).toHaveLength(1)
+  })
+
+  it('stops nested value traversal at the configured value budget', () => {
+    const values = Array.from({ length: RECIPE_LIMITS.maxValueNodes + 500 }, (_, index) => index)
+    const recipe = {
+      ...validRecipe,
+      outputs: undefined,
+      steps: [{ type: 'step', id: 'reader', agentRef: 'research.scout', inputs: { values } }]
+    }
+    const issues = validateRecipe(recipe)
+    expect(issues.filter((issue) => issue.code === 'VALUE_NODE_LIMIT_EXCEEDED')).toHaveLength(1)
   })
 
   it('rejects cyclic node trees and cyclic nested values', () => {
