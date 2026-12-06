@@ -9,7 +9,7 @@ export function rosterMemberKvKey(id: string): string {
   return `company.roster.member.${id}`
 }
 
-const MEMBER_PREFIX = 'company.roster.member.'
+export const MEMBER_PREFIX = 'company.roster.member.'
 
 function readMemberRow(db: TeamDb, key: string): CompanyRosterMember | null {
   const row = db.prepare('SELECT value FROM kv WHERE key = ?').get(key) as
