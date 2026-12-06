@@ -208,6 +208,18 @@ describe('Recipe R0 contract', () => {
     const schema = JSON.parse(readFileSync(new URL('./recipe-v1.schema.json', import.meta.url), 'utf8'))
     const ajv = new Ajv2020({ allErrors: true })
     const validate = ajv.compile(schema)
+    const unsupportedJoinPolicy = {
+      ...validRecipe,
+      steps: [{
+        type: 'parallel', id: 'fanout', joinPolicy: 'any',
+        branches: [
+          { type: 'step', id: 'left', agentRef: 'research.scout' },
+          { type: 'step', id: 'right', agentRef: 'research.scout' }
+        ]
+      }]
+    }
+    expect(validate(unsupportedJoinPolicy)).toBe(false)
+
     const manifests = [
       './recipes/development.quick-fix.yaml',
       './recipes/research.investigation.yaml'
