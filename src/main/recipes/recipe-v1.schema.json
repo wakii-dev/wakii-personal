@@ -71,6 +71,9 @@
       "type": "object",
       "additionalProperties": {
         "$ref": "#/$defs/port"
+      },
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]{1,62}$"
       }
     },
     "nodeId": {
@@ -164,8 +167,7 @@
             "joinPolicy": {
               "enum": [
                 "all",
-                "allSettled",
-                "any"
+                "allSettled"
               ]
             },
             "branches": {
@@ -313,6 +315,9 @@
       "type": "object",
       "additionalProperties": {
         "$ref": "#/$defs/recipeResult"
+      },
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]{1,62}$"
       }
     }
   }
