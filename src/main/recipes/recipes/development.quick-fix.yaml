@@ -41,4 +41,5 @@ steps:
 outputs:
   implementation_report:
     type: artifact_ref
+    from: "$node.implement.report"
     required: true
