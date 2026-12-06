@@ -148,6 +148,11 @@ describe('Recipe R0 contract', () => {
   it('hashes canonically and pins catalog entries', () => {
     const hash = recipeContentHash(validRecipe)
     expect(hash).toMatch(/^[a-f0-9]{64}$/)
+    const reordered = Object.fromEntries(Object.entries(validRecipe).reverse()) as unknown as RecipeDefinition
+    expect(recipeContentHash(reordered)).toBe(hash)
+    const withoutOutputs: RecipeDefinition = { ...validRecipe }
+    delete withoutOutputs.outputs
+    expect(recipeContentHash({ ...withoutOutputs, outputs: undefined })).toBe(recipeContentHash(withoutOutputs))
     const catalog = createRecipeCatalog([{ recipe: validRecipe, contentHash: hash, source: 'bundled' }])
     expect(catalog.get('sample-recipe')?.contentHash).toBe(hash)
     expect(Object.isFrozen(catalog.get('sample-recipe')?.recipe.steps)).toBe(true)
