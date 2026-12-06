@@ -1,0 +1,27 @@
+schemaVersion: 1
+id: research-investigation
+name: Research Investigation
+description: Read-only research recipe manifest; R0 contract fixture only.
+inputs:
+  question:
+    type: string
+    required: true
+steps:
+  - type: step
+    id: investigate
+    agentRef: research.scout
+    prompt: Investigate the question using read-only sources and produce an evidence-backed report.
+    inputs:
+      question: "$input.question"
+    outputs:
+      findings:
+        type: artifact_ref
+        required: true
+  - type: human_gate
+    id: accept-findings
+    authorityRef: owner
+    prompt: Review the research report and decide whether it is accepted.
+outputs:
+  report:
+    type: artifact_ref
+    required: true
