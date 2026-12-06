@@ -15,7 +15,7 @@ const validRecipe: RecipeDefinition = {
       agentRef: 'research.scout',
       inputs: { task: '$input.task' },
       inputTypes: { task: 'string' },
-      outputs: { summary: { type: 'string', from: '$node.inspect.summary', required: true } }
+      outputs: { summary: { type: 'string', required: true } }
     },
     { type: 'human_gate', id: 'approval', authorityRef: 'owner', prompt: 'Approve the proposed plan.' }
   ],
