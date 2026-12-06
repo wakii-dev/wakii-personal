@@ -257,5 +257,38 @@ BEGIN
 END;
 CREATE INDEX IF NOT EXISTS idx_events_kind_ts ON events(kind, ts);
 `
+  },
+  {
+    // v14 (BO-004 Bot Registry): bảng company_bot_registry — botId canonical
+    // liên kết identity Bots system qua identity_ref UNIQUE (con trỏ, KHÔNG
+    // nhân bản SOUL/MEMORY). company_audit_events: audit trail bắt buộc cho
+    // MỌI mutation registry (plan §7.1) — writer phải đi qua service
+    // company-bot-registry.ts, không ghi table trực tiếp. Idempotent qua
+    // schema_migrations như các migration trước.
+    version: 14,
+    sql: `
+CREATE TABLE company_bot_registry (
+  bot_id       TEXT PRIMARY KEY,
+  identity_ref TEXT NOT NULL UNIQUE,
+  source       TEXT NOT NULL CHECK (source IN ('native','adopted')),
+  status       TEXT NOT NULL DEFAULT 'active'
+               CHECK (status IN ('active','inactive','suspended','retired')),
+  created_at   INTEGER NOT NULL,
+  updated_at   INTEGER NOT NULL
+);
+
+CREATE TABLE company_audit_events (
+  event_id     TEXT PRIMARY KEY,
+  actor        TEXT NOT NULL,
+  action       TEXT NOT NULL,
+  subject_type TEXT NOT NULL,
+  subject_id   TEXT NOT NULL,
+  before_json  TEXT,
+  after_json   TEXT,
+  created_at   INTEGER NOT NULL
+);
+CREATE INDEX idx_audit_subject
+  ON company_audit_events(subject_type, subject_id, created_at);
+`
   }
 ]
