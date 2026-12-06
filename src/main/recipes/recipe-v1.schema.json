@@ -73,249 +73,210 @@
         "$ref": "#/$defs/port"
       }
     },
-    "nodeBase": {
-      "type": "object",
-      "required": [
-        "type",
-        "id"
-      ],
-      "properties": {
-        "id": {
-          "type": "string",
-          "pattern": "^[a-z][a-z0-9-]{1,62}$"
-        }
-      }
+    "nodeId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,62}$"
     },
     "node": {
       "oneOf": [
         {
-          "allOf": [
-            {
-              "$ref": "#/$defs/nodeBase"
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "id",
+            "agentRef"
+          ],
+          "properties": {
+            "type": {
+              "const": "step"
             },
-            {
+            "id": {
+              "$ref": "#/$defs/nodeId"
+            },
+            "agentRef": {
+              "type": "string",
+              "minLength": 1
+            },
+            "prompt": {
+              "type": "string"
+            },
+            "inputs": {
+              "type": "object"
+            },
+            "inputTypes": {
               "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "type",
-                "id",
-                "agentRef"
-              ],
-              "properties": {
-                "type": {
-                  "const": "step"
-                },
-                "id": {
-                  "type": "string"
-                },
-                "agentRef": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "prompt": {
-                  "type": "string"
-                },
-                "inputs": {
-                  "type": "object"
-                },
-                "outputs": {
-                  "$ref": "#/$defs/ports"
-                }
+              "additionalProperties": {
+                "enum": [
+                  "string",
+                  "number",
+                  "boolean",
+                  "json",
+                  "artifact_ref"
+                ]
               }
+            },
+            "outputs": {
+              "$ref": "#/$defs/ports"
             }
-          ]
+          }
         },
         {
-          "allOf": [
-            {
-              "$ref": "#/$defs/nodeBase"
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "id",
+            "steps"
+          ],
+          "properties": {
+            "type": {
+              "const": "sequence"
             },
-            {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "type",
-                "id",
-                "steps"
-              ],
-              "properties": {
-                "type": {
-                  "const": "sequence"
-                },
-                "id": {
-                  "type": "string"
-                },
-                "steps": {
-                  "type": "array",
-                  "minItems": 1,
-                  "items": {
-                    "$ref": "#/$defs/node"
-                  }
-                }
+            "id": {
+              "$ref": "#/$defs/nodeId"
+            },
+            "steps": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/node"
               }
             }
-          ]
+          }
         },
         {
-          "allOf": [
-            {
-              "$ref": "#/$defs/nodeBase"
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "id",
+            "joinPolicy",
+            "branches"
+          ],
+          "properties": {
+            "type": {
+              "const": "parallel"
             },
-            {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "type",
-                "id",
-                "joinPolicy",
-                "branches"
-              ],
-              "properties": {
-                "type": {
-                  "const": "parallel"
-                },
-                "id": {
-                  "type": "string"
-                },
-                "joinPolicy": {
-                  "enum": [
-                    "all",
-                    "allSettled",
-                    "any"
-                  ]
-                },
-                "branches": {
-                  "type": "array",
-                  "minItems": 1,
-                  "items": {
-                    "$ref": "#/$defs/node"
-                  }
-                }
+            "id": {
+              "$ref": "#/$defs/nodeId"
+            },
+            "joinPolicy": {
+              "enum": [
+                "all",
+                "allSettled",
+                "any"
+              ]
+            },
+            "branches": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/node"
               }
             }
-          ]
+          }
         },
         {
-          "allOf": [
-            {
-              "$ref": "#/$defs/nodeBase"
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "id",
+            "maxIterations",
+            "onMaxIterations",
+            "stopCondition",
+            "steps"
+          ],
+          "properties": {
+            "type": {
+              "const": "repeat"
             },
-            {
+            "id": {
+              "$ref": "#/$defs/nodeId"
+            },
+            "maxIterations": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            },
+            "onMaxIterations": {
+              "enum": [
+                "pause",
+                "abort"
+              ]
+            },
+            "stopCondition": {
               "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "type",
-                "id",
-                "maxIterations",
-                "onMaxIterations",
-                "stopCondition",
-                "steps"
-              ],
-              "properties": {
-                "type": {
-                  "const": "repeat"
-                },
-                "id": {
-                  "type": "string"
-                },
-                "maxIterations": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 10
-                },
-                "onMaxIterations": {
-                  "enum": [
-                    "pause",
-                    "abort"
-                  ]
-                },
-                "stopCondition": {
-                  "type": "object",
-                  "minProperties": 1
-                },
-                "steps": {
-                  "type": "array",
-                  "minItems": 1,
-                  "items": {
-                    "$ref": "#/$defs/node"
-                  }
-                }
+              "minProperties": 1
+            },
+            "steps": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/node"
               }
             }
-          ]
+          }
         },
         {
-          "allOf": [
-            {
-              "$ref": "#/$defs/nodeBase"
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "id",
+            "sourceRef",
+            "event"
+          ],
+          "properties": {
+            "type": {
+              "const": "watch"
             },
-            {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "type",
-                "id",
-                "sourceRef",
-                "event"
-              ],
-              "properties": {
-                "type": {
-                  "const": "watch"
-                },
-                "id": {
-                  "type": "string"
-                },
-                "sourceRef": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "event": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "outputs": {
-                  "$ref": "#/$defs/ports"
-                },
-                "timeoutSeconds": {
-                  "type": "integer",
-                  "minimum": 1
-                }
-              }
+            "id": {
+              "$ref": "#/$defs/nodeId"
+            },
+            "sourceRef": {
+              "type": "string",
+              "minLength": 1
+            },
+            "event": {
+              "type": "string",
+              "minLength": 1
+            },
+            "outputs": {
+              "$ref": "#/$defs/ports"
+            },
+            "timeoutSeconds": {
+              "type": "integer",
+              "minimum": 1
             }
-          ]
+          }
         },
         {
-          "allOf": [
-            {
-              "$ref": "#/$defs/nodeBase"
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "id",
+            "authorityRef",
+            "prompt"
+          ],
+          "properties": {
+            "type": {
+              "const": "human_gate"
             },
-            {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "type",
-                "id",
-                "authorityRef",
-                "prompt"
-              ],
-              "properties": {
-                "type": {
-                  "const": "human_gate"
-                },
-                "id": {
-                  "type": "string"
-                },
-                "authorityRef": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "prompt": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              }
+            "id": {
+              "$ref": "#/$defs/nodeId"
+            },
+            "authorityRef": {
+              "type": "string",
+              "minLength": 1
+            },
+            "prompt": {
+              "type": "string",
+              "minLength": 1
             }
-          ]
+          }
         }
       ]
     }
