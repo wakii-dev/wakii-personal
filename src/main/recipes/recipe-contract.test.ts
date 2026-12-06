@@ -3,41 +3,140 @@ import { parseRecipeYaml, recipeContentHash, validateRecipe, type RecipeDefiniti
 import { createRecipeCatalog } from './recipe-catalog'
 
 const validRecipe: RecipeDefinition = {
-  schemaVersion: 1, id: 'sample-recipe', name: 'Sample Recipe', description: 'A minimal contract fixture.',
+  schemaVersion: 1,
+  id: 'sample-recipe',
+  name: 'Sample Recipe',
+  description: 'A minimal contract fixture.',
   inputs: { task: { type: 'string', required: true } },
   steps: [
-    { type: 'step', id: 'inspect', agentRef: 'research.scout', inputs: { task: '$input.task' }, outputs: { summary: { type: 'string', required: true } } },
+    {
+      type: 'step',
+      id: 'inspect',
+      agentRef: 'research.scout',
+      inputs: { task: '$input.task' },
+      inputTypes: { task: 'string' },
+      outputs: { summary: { type: 'string', required: true } }
+    },
     { type: 'human_gate', id: 'approval', authorityRef: 'owner', prompt: 'Approve the proposed plan.' }
   ],
   outputs: { summary: { type: 'string', required: true } }
 }
 
 describe('Recipe R0 contract', () => {
-  it('accepts a valid typed recipe tree', () => { expect(validateRecipe(validRecipe)).toEqual([]) })
-  it('rejects unknown node types', () => {
+  it('accepts a valid typed recipe tree', () => {
+    expect(validateRecipe(validRecipe)).toEqual([])
+  })
+
+  it('rejects unknown node types and unknown fields', () => {
     const invalid = { ...validRecipe, steps: [{ type: 'shell', id: 'run', command: 'rm -rf /' }] }
-    expect(validateRecipe(invalid).map((issue) => issue.code)).toContain('UNKNOWN_NODE_TYPE')
-  })
-  it('rejects duplicate node identifiers', () => {
-    const invalid = { ...validRecipe, steps: [validRecipe.steps[0], { type: 'human_gate', id: 'inspect', authorityRef: 'owner', prompt: 'Approve.' }] }
-    expect(validateRecipe(invalid).some((issue) => issue.code === 'DUPLICATE_NODE_ID')).toBe(true)
-  })
-  it('rejects unresolved references', () => {
-    const invalid = { ...validRecipe, steps: [{ type: 'step', id: 'inspect', agentRef: 'research.scout', inputs: { a: '$input.not-declared', b: '$node.not-present.output' } }] }
     const codes = validateRecipe(invalid).map((issue) => issue.code)
-    expect(codes).toContain('UNKNOWN_INPUT_REFERENCE'); expect(codes).toContain('UNKNOWN_NODE_REFERENCE')
+    expect(codes).toContain('UNKNOWN_NODE_TYPE')
   })
-  it('enforces bounded repeat', () => {
-    const invalid = { ...validRecipe, steps: [{ type: 'repeat', id: 'loop', maxIterations: 999, onMaxIterations: 'continue', stopCondition: {}, steps: [{ type: 'step', id: 'work', agentRef: 'engineering.implementer' }] }] }
+
+  it('rejects duplicate node identifiers without replacing the first declaration', () => {
+    const invalid = {
+      ...validRecipe,
+      steps: [
+        validRecipe.steps[0],
+        { type: 'human_gate', id: 'inspect', authorityRef: 'owner', prompt: 'Duplicate.' },
+        { type: 'step', id: 'consumer', agentRef: 'research.scout', inputs: { value: '$node.inspect.summary' }, inputTypes: { value: 'string' } }
+      ]
+    }
     const codes = validateRecipe(invalid).map((issue) => issue.code)
-    expect(codes).toContain('INVALID_REPEAT_BUDGET'); expect(codes).toContain('INVALID_REPEAT_POLICY'); expect(codes).toContain('MISSING_STOP_CONDITION')
+    expect(codes).toContain('DUPLICATE_NODE_ID')
+    expect(codes).not.toContain('UNKNOWN_NODE_OUTPUT_REFERENCE')
   })
-  it('parses YAML and rejects malformed contracts', () => {
-    const yaml = ['schemaVersion: 1','id: yaml-sample','name: YAML Sample','description: YAML fixture','steps:','  - type: step','    id: inspect','    agentRef: research.scout'].join('\n')
-    expect(parseRecipeYaml(yaml).id).toBe('yaml-sample'); expect(() => parseRecipeYaml('schemaVersion: [')).toThrow()
+
+  it('rejects unresolved input and node references', () => {
+    const invalid = {
+      ...validRecipe,
+      steps: [{
+        type: 'step', id: 'inspect', agentRef: 'research.scout',
+        inputs: { a: '$input.not-declared', b: '$node.not-present.output' }
+      }]
+    }
+    const codes = validateRecipe(invalid).map((issue) => issue.code)
+    expect(codes).toContain('UNKNOWN_INPUT_REFERENCE')
+    expect(codes).toContain('UNKNOWN_NODE_REFERENCE')
   })
+
+  it('rejects references to undeclared outputs and forward nodes', () => {
+    const invalid = {
+      ...validRecipe,
+      steps: [
+        { type: 'step', id: 'consumer', agentRef: 'research.scout', inputs: { value: '$node.producer.result' }, inputTypes: { value: 'string' } },
+        { type: 'step', id: 'producer', agentRef: 'research.scout', outputs: { result: { type: 'string' } } }
+      ]
+    }
+    const codes = validateRecipe(invalid).map((issue) => issue.code)
+    expect(codes).toContain('FORWARD_NODE_REFERENCE')
+    const missingOutput = {
+      ...validRecipe,
+      steps: [
+        { type: 'step', id: 'producer', agentRef: 'research.scout', outputs: { other: { type: 'string' } } },
+        { type: 'step', id: 'consumer', agentRef: 'research.scout', inputs: { value: '$node.producer.result' } }
+      ]
+    }
+    expect(validateRecipe(missingOutput).map((issue) => issue.code)).toContain('UNKNOWN_NODE_OUTPUT_REFERENCE')
+  })
+
+  it('rejects incompatible reference and literal types', () => {
+    const invalid = {
+      ...validRecipe,
+      steps: [{
+        type: 'step', id: 'consumer', agentRef: 'research.scout',
+        inputs: { count: '$node.inspect.summary', title: 42 },
+        inputTypes: { count: 'number', title: 'string' }
+      }]
+    }
+    const codes = validateRecipe(invalid).map((issue) => issue.code)
+    expect(codes).toContain('REFERENCE_TYPE_MISMATCH')
+    expect(codes).toContain('INPUT_LITERAL_TYPE_MISMATCH')
+  })
+
+  it('rejects references crossing parallel branch boundaries', () => {
+    const invalid = {
+      ...validRecipe,
+      steps: [{
+        type: 'parallel', id: 'fanout', joinPolicy: 'all',
+        branches: [
+          [{ type: 'step', id: 'left', agentRef: 'research.scout', outputs: { result: { type: 'string' } } }],
+          [{ type: 'step', id: 'right', agentRef: 'research.scout', inputs: { value: '$node.left.result' } }]
+        ].map((steps, index) => ({ type: 'sequence', id: `branch-${index}`, steps }))
+      }]
+    }
+    expect(validateRecipe(invalid).map((issue) => issue.code)).toContain('PARALLEL_SCOPE_REFERENCE')
+  })
+
+  it('enforces bounded repeat and scope', () => {
+    const invalid = {
+      ...validRecipe,
+      steps: [{
+        type: 'repeat', id: 'loop', maxIterations: 999, onMaxIterations: 'continue', stopCondition: {},
+        steps: [{ type: 'step', id: 'work', agentRef: 'engineering.implementer', outputs: { result: { type: 'string' } } }]
+      },
+      { type: 'step', id: 'after-loop', agentRef: 'research.scout', inputs: { value: '$node.work.result' } }]
+    }
+    const codes = validateRecipe(invalid).map((issue) => issue.code)
+    expect(codes).toContain('INVALID_REPEAT_BUDGET')
+    expect(codes).toContain('INVALID_REPEAT_POLICY')
+    expect(codes).toContain('MISSING_STOP_CONDITION')
+    expect(codes).toContain('REPEAT_SCOPE_REFERENCE')
+  })
+
+  it('parses YAML and rejects malformed or duplicate-key documents', () => {
+    const yaml = [
+      'schemaVersion: 1', 'id: yaml-sample', 'name: YAML Sample', 'description: YAML fixture',
+      'steps:', '  - type: step', '    id: inspect', '    agentRef: research.scout'
+    ].join('\n')
+    expect(parseRecipeYaml(yaml).id).toBe('yaml-sample')
+    expect(() => parseRecipeYaml('schemaVersion: [')).toThrow()
+    expect(() => parseRecipeYaml('schemaVersion: 1\nschemaVersion: 1')).toThrow()
+  })
+
   it('hashes canonically and pins catalog entries', () => {
-    const hash = recipeContentHash(validRecipe); expect(hash).toMatch(/^[a-f0-9]{64}$/)
+    const hash = recipeContentHash(validRecipe)
+    expect(hash).toMatch(/^[a-f0-9]{64}$/)
     const catalog = createRecipeCatalog([{ recipe: validRecipe, contentHash: hash, source: 'bundled' }])
     expect(catalog.get('sample-recipe')?.contentHash).toBe(hash)
     expect(() => catalog.register({ recipe: validRecipe, contentHash: hash, source: 'project' })).toThrow('Duplicate recipe id')
