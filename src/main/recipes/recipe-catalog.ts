@@ -5,8 +5,15 @@ export type RecipeCatalogEntry = {
   contentHash: string
   source: 'bundled' | 'project' | 'user'
 }
-
 export type RecipeCatalogIssue = { id: string; issues: ReturnType<typeof validateRecipe> }
+
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value)
+    for (const child of Object.values(value as Record<string, unknown>)) deepFreeze(child)
+  }
+  return value
+}
 
 export function createRecipeCatalog(entries: RecipeCatalogEntry[] = []) {
   const byId = new Map<string, RecipeCatalogEntry>()
@@ -17,7 +24,8 @@ export function createRecipeCatalog(entries: RecipeCatalogEntry[] = []) {
     const actualHash = recipeContentHash(entry.recipe)
     if (entry.contentHash !== actualHash) throw new Error(`Recipe hash mismatch: ${entry.recipe.id}`)
     if (byId.has(entry.recipe.id)) throw new Error(`Duplicate recipe id: ${entry.recipe.id}`)
-    byId.set(entry.recipe.id, Object.freeze({ ...entry, recipe: Object.freeze(entry.recipe) }))
+    const snapshot = JSON.parse(JSON.stringify(entry.recipe)) as RecipeDefinition
+    byId.set(entry.recipe.id, Object.freeze({ ...entry, recipe: deepFreeze(snapshot) }))
   }
 
   for (const entry of entries) register(entry)
