@@ -2185,7 +2185,11 @@
       "muteNotifications": "Mute notifications",
       "muteNotificationsDescription": "Stop sending system notifications. Unread indicators still appear.",
       "memoryAlreadySaved": "That fact is already in memory.",
-      "memoryNoFact": "Add some words first."
+      "memoryNoFact": "Add some words first.",
+      "selfApprove": "Bot self-approve (selfApprove)",
+      "selfApproveLine": "{{name}} turned self-approve: {{state}}",
+      "selfApproveOn": "ON",
+      "selfApproveOff": "OFF"
     },
     "editorEndOfLine": {
       "title": "End of line",
@@ -38165,5 +38169,16 @@
     "removal": {
       "replacementCheckoutKept": "A new checkout now uses this folder, so it was kept"
     }
+  },
+  "recipes": {
+    "planPreview": "Run plan",
+    "runButton": "Run recipe",
+    "statusPlanning": "Planning",
+    "statusRunning": "Running",
+    "statusBlocked": "Blocked",
+    "statusDone": "Done",
+    "statusFailed": "Failed",
+    "engineUnavailable": "Recipe engine not ready.",
+    "loading": "Reading recipe…"
   }
 }

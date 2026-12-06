@@ -1,4 +1,5 @@
 import { botTidyUp, patchTidyUp, TIDY_UP_EVERY_CHOICES } from '../bots/bot-tidy-up'
+import type { BotItemActivityMark } from '../bots/bot-item-activity-marks'
 import * as z from 'zod'
 import { BOT_IMPORT_REPLY_MAX, BotImportFromSchema } from '../bots/bot-import'
 import { AGENT_CHAT_PERMISSION_MODES } from '../agent-launch/permissions/agent-chat-permission-mode'
@@ -114,7 +115,6 @@ export const BotCreate = z.object({
   }).optional()
 })
 
-
 /** `orca bot create --offer`: a card in the calling bot's chat proposing a new bot; Orca picks its mascot. */
 export const BotCreateOfferRequest = BotProposalSchema.omit({ mascot: true, destination: true })
   .extend({
@@ -156,8 +156,9 @@ export const BotUpdate = z.object({
       /** null takes the outfit off; any well-formed id is kept, as on create. */
       avatarOutfit: BotStoredOutfitSchema.nullable().optional(),
       paused: z.boolean().optional(),
-      /** Fork feature: selfWork — bot tự claim Needs-you item không cần owner confirm. */
-      selfApprove: z.literal(true).optional(),
+      /** Fork feature: selfWork — bot tự claim Needs-you item không cần owner confirm.
+       *  false = tắt (P1-2 UI switch; consumer kiểm `=== true`). */
+      selfApprove: z.boolean().optional(),
       sidebarOrder: z.number().int().nonnegative().optional(),
       /** null clears the override. */
       permissionMode: z.enum(AGENT_CHAT_PERMISSION_MODES).nullable().optional(),
@@ -301,7 +302,7 @@ export type BotHostUpdates = BotUpdateParams['updates'] &
     /** Host-only: a wait of this bot's was cancelled. */
     cancelledWait?: BotCancelledWait
     // Fork union: activity marks the owner set from another device (fork's items-owner methods).
-    itemActivityMarks?: Record<string, import('../bots/bot-item-activity-marks').BotItemActivityMark>
+    itemActivityMarks?: Record<string, BotItemActivityMark>
   }
 export type BotDeleteParams = z.infer<typeof BotDelete>
 export { BotAvatarRead, BotAvatarUpload, type BotAvatarUploadParams } from './bot-avatar-params'

@@ -251,6 +251,12 @@
         "title": "Chạy mỗi terminal Codex trên server riêng",
         "description": "Giữ trạng thái Wakii và việc đóng tab hoạt động đúng. Tắt để dùng server chung của Codex và tổng quan agents của nó. Áp dụng cho terminal mới."
       }
+    },
+    "bots": {
+      "selfApprove": "Bot tự nhận việc (selfApprove)",
+      "selfApproveLine": "{{name}} bật/tắt chế độ tự nhận việc: {{state}}",
+      "selfApproveOn": "BẬT",
+      "selfApproveOff": "TẮT"
     }
   },
   "menu": {
@@ -18989,5 +18995,16 @@
       "roomUpdatedAt": "cập nhật {{time}}",
       "railRunning": "ĐANG CHẠY"
     }
+  },
+  "recipes": {
+    "planPreview": "Kế hoạch chạy",
+    "runButton": "Chạy recipe",
+    "statusPlanning": "Đang lên kế hoạch",
+    "statusRunning": "Đang chạy",
+    "statusBlocked": "Bị chặn",
+    "statusDone": "Xong",
+    "statusFailed": "Lỗi",
+    "engineUnavailable": "Recipe engine chưa sẵn sàng.",
+    "loading": "Đang đọc recipe…"
   }
 }
