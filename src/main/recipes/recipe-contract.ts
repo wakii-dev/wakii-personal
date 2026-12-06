@@ -46,7 +46,9 @@ const VALUE_TYPES: readonly RecipeValueType[] = ['string', 'number', 'boolean', 
 type NodeInfo = { id: string; type: RecipeNode['type']; order: number; path: string; outputs: Record<string, RecipeOutput>; parallelPath: Record<string, number>; repeatPath: string[] }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return false
+  const prototype = Object.getPrototypeOf(value)
+  return prototype === Object.prototype || prototype === null
 }
 function stableStringify(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`
@@ -250,6 +252,17 @@ export function validateRecipe(value: unknown): RecipeIssue[] {
     }
     if (depth > RECIPE_LIMITS.maxValueDepth) {
       addIssue(issues, 'VALUE_DEPTH_LIMIT_EXCEEDED', path, `Recipe values exceed depth ${RECIPE_LIMITS.maxValueDepth}.`)
+      return
+    }
+    if (
+      current === undefined ||
+      typeof current === 'function' ||
+      typeof current === 'symbol' ||
+      typeof current === 'bigint' ||
+      (typeof current === 'number' && !Number.isFinite(current)) ||
+      (current !== null && typeof current === 'object' && !isRecord(current) && !Array.isArray(current))
+    ) {
+      addIssue(issues, 'INVALID_RECIPE_VALUE', path, 'Recipe values must be finite JSON-compatible values or declared references.')
       return
     }
     if (isRecord(current) || Array.isArray(current)) {
