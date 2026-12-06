@@ -9,10 +9,13 @@ R0 provides a versioned declarative contract and static validation only. It does
 - Recipe and node IDs are stable lowercase slugs.
 - Supported nodes: `step`, `sequence`, `parallel`, `repeat`, `watch`, `human_gate`.
 - Inputs and outputs use declared types: `string`, `number`, `boolean`, `json`, `artifact_ref`.
-- References use `$input.<name>` and `$node.<node-id>.<output>`.
-- Unknown fields and node types are rejected (fail closed).
+- Step `inputTypes` can declare expected handoff types; the validator checks literals and references against them.
+- References use `$input.<name>` and `$node.<node-id>.<output>`; referenced node outputs must be declared.
+- Forward references are rejected. References cannot cross parallel branches or escape repeat scopes.
+- Unknown fields, malformed ports, and unknown node types are rejected (fail closed).
 - Repeat is statically bounded to 1–10 iterations; tree limits are 50 nodes and depth 8.
 - Recipe content is canonically serialized and SHA-256 hashed before catalog registration.
+- Catalog registration snapshots and deeply freezes recipe data so callers cannot mutate a pinned entry after registration.
 
 ## Pilot manifests
 
