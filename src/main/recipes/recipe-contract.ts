@@ -179,7 +179,7 @@ export function validateRecipe(value: unknown): RecipeIssue[] {
     if (Array.isArray(current)) current.forEach((item, index) => checkRefs(item, `${path}[${index}]`))
     else if (isRecord(current)) for (const [key, item] of Object.entries(current)) checkRefs(item, `${path}.${key}`)
   }
-  checkRefs(value.steps, 'steps')
+  checkRefs(value.steps, 'steps')\n  checkRefs(value.outputs ?? {}, 'outputs')
 
   return issues
 }
