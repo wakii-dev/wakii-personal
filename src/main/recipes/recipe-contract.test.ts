@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import Ajv2020 from 'ajv/dist/2020'
 import { describe, expect, it } from 'vitest'
 import { parseRecipeYaml, recipeContentHash, validateRecipe, type RecipeDefinition } from './recipe-contract'
 import { createRecipeCatalog } from './recipe-catalog'
@@ -143,6 +145,20 @@ describe('Recipe R0 contract', () => {
     expect(parseRecipeYaml(yaml).id).toBe('yaml-sample')
     expect(() => parseRecipeYaml('schemaVersion: [')).toThrow()
     expect(() => parseRecipeYaml('schemaVersion: 1\nschemaVersion: 1')).toThrow()
+  })
+
+  it('validates both pilot YAML manifests against the published JSON Schema', () => {
+    const schema = JSON.parse(readFileSync(new URL('./recipe-v1.schema.json', import.meta.url), 'utf8'))
+    const ajv = new Ajv2020({ allErrors: true })
+    const validate = ajv.compile(schema)
+    const manifests = [
+      './recipes/development.quick-fix.yaml',
+      './recipes/research.investigation.yaml'
+    ]
+    for (const manifest of manifests) {
+      const recipe = parseRecipeYaml(readFileSync(new URL(manifest, import.meta.url), 'utf8'))
+      expect(validate(recipe), ajv.errorsText(validate.errors)).toBe(true)
+    }
   })
 
   it('hashes canonically and pins catalog entries', () => {
