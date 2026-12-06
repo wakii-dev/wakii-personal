@@ -1,0 +1,41 @@
+schemaVersion: 1
+id: development-quick-fix
+name: Development Quick Fix
+description: Supervised quick-fix recipe manifest; R0 contract fixture only.
+inputs:
+  task:
+    type: string
+    required: true
+  repository:
+    type: string
+    required: true
+steps:
+  - type: step
+    id: inspect
+    agentRef: engineering.implementer
+    prompt: Inspect the declared task and repository. Return a concise impact assessment.
+    inputs:
+      task: "$input.task"
+      repository: "$input.repository"
+    outputs:
+      assessment:
+        type: json
+        required: true
+  - type: human_gate
+    id: approve-plan
+    authorityRef: owner
+    prompt: Review and approve the proposed change before implementation.
+  - type: step
+    id: implement
+    agentRef: engineering.implementer
+    prompt: Implement only the approved change and report changed files and verification evidence.
+    inputs:
+      assessment: "$node.inspect.assessment"
+    outputs:
+      report:
+        type: artifact_ref
+        required: true
+outputs:
+  implementation_report:
+    type: artifact_ref
+    required: true
