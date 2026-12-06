@@ -33,6 +33,16 @@ describe('Recipe R0 contract', () => {
     const invalid = { ...validRecipe, steps: [{ type: 'shell', id: 'run', command: 'rm -rf /' }] }
     const codes = validateRecipe(invalid).map((issue) => issue.code)
     expect(codes).toContain('UNKNOWN_NODE_TYPE')
+
+    const unknownField = {
+      ...validRecipe,
+      steps: [{
+        type: 'step', id: 'inspect', agentRef: 'research.scout',
+        outputs: { summary: { type: 'string' } },
+        shellCommand: 'not-allowed'
+      }]
+    }
+    expect(validateRecipe(unknownField).map((issue) => issue.code)).toContain('UNKNOWN_NODE_FIELD')
   })
 
   it('rejects duplicate node identifiers without replacing the first declaration', () => {
