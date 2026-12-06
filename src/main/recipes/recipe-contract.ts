@@ -95,7 +95,6 @@ export function validateRecipe(value: unknown): RecipeIssue[] {
 
   const inputs = isRecord(value.inputs) ? value.inputs : {}
   const nodeIds = new Set<string>()
-  const orderedNodeIds: string[] = []
   let nodeCount = 0
 
   const visit = (node: unknown, path: string, depth: number): void => {
@@ -123,7 +122,6 @@ export function validateRecipe(value: unknown): RecipeIssue[] {
       addIssue(issues, 'DUPLICATE_NODE_ID', `${path}.id`, `Node id bị trùng: ${node.id}`)
     } else {
       nodeIds.add(node.id)
-      orderedNodeIds.push(node.id)
     }
 
     if (type === 'step' && (typeof node.agentRef !== 'string' || !node.agentRef.trim())) {
@@ -179,7 +177,8 @@ export function validateRecipe(value: unknown): RecipeIssue[] {
     if (Array.isArray(current)) current.forEach((item, index) => checkRefs(item, `${path}[${index}]`))
     else if (isRecord(current)) for (const [key, item] of Object.entries(current)) checkRefs(item, `${path}.${key}`)
   }
-  checkRefs(value.steps, 'steps')\n  checkRefs(value.outputs ?? {}, 'outputs')
+  checkRefs(value.steps, 'steps')
+  checkRefs(value.outputs ?? {}, 'outputs')
 
   return issues
 }
