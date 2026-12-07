@@ -12,271 +12,16 @@ import { resolveDbPath, defaultDbPath } from './claude-root.mjs'
 export { resolveDbPath, defaultDbPath }
 // HOI-24 cụm 2d: kv key dedupe dùng chung nguồn — chống drift key inline.
 import { ticketNotifKey } from './autonomy-notify.mjs'
-
-const MIGRATIONS = [
-  {
-    version: 1,
-    sql: `
-CREATE TABLE rooms (
-  id         TEXT PRIMARY KEY,
-  worktree   TEXT,
-  status     TEXT NOT NULL DEFAULT 'open',
-  feature    TEXT, repo TEXT,
-  meta       TEXT DEFAULT '{}',
-  created_at INTEGER
-);
-CREATE INDEX idx_rooms_wt ON rooms(worktree) WHERE status='open';
-
-CREATE TABLE messages (
-  id      INTEGER PRIMARY KEY AUTOINCREMENT,
-  room    TEXT NOT NULL REFERENCES rooms(id),
-  sender  TEXT NOT NULL,
-  role    TEXT NOT NULL,
-  kind    TEXT DEFAULT 'text',
-  payload TEXT NOT NULL,
-  ts      INTEGER NOT NULL
-);
-CREATE INDEX idx_msg_room_ts ON messages(room, ts);
-
-CREATE TABLE workers (
-  pane     TEXT PRIMARY KEY,
-  name     TEXT NOT NULL,
-  room     TEXT NOT NULL,
-  provider TEXT DEFAULT 'claude',
-  agent    TEXT,
-  worktree TEXT, task TEXT, run TEXT, dispatch TEXT,
-  hired_at INTEGER
-);
-CREATE INDEX idx_workers_room ON workers(room);
-
-CREATE TABLE events (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  kind TEXT NOT NULL, room TEXT, pane TEXT,
-  payload TEXT, ts INTEGER
-);
-CREATE INDEX idx_events_room_ts ON events(room, ts);
-
-CREATE TABLE ledger (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  room TEXT NOT NULL, pane TEXT, session TEXT,
-  kind TEXT, payload TEXT, ts INTEGER
-);
-CREATE UNIQUE INDEX idx_ledger_session ON ledger(room, session) WHERE session <> '';
-
-CREATE TABLE commands (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  action TEXT NOT NULL,
-  payload TEXT NOT NULL,
-  taken_at INTEGER
-);
-
-CREATE TABLE kv (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER);
-`,
-  },
-  {
-    // v2 (cutover DB-only 10/11): REG đầy đủ sống trong workers — endedAt của
-    // pre-flight stale + meta cho field không cột hoá (repo, extra REG entry).
-    version: 2,
-    sql: `
-ALTER TABLE workers ADD COLUMN ended_at INTEGER;
-ALTER TABLE workers ADD COLUMN meta TEXT DEFAULT '{}';
-`,
-  },
-  {
-    // v3 (DB-only 10/11): dedup event của emit_event qua DB — eid sha1 trong
-    // event_id (dedup trong DB); import cũ fill từ payload id.
-    version: 3,
-    sql: `
-ALTER TABLE events ADD COLUMN event_id TEXT;
-CREATE UNIQUE INDEX idx_events_eid ON events(event_id) WHERE event_id <> '';
-`,
-  },
-  {
-    // v4 (CEO 10/11): room PHẢI có worktree — xoá room floating (general giữ lại
-    // bằng cách bind worktree active nếu có, không thì xoá luôn).
-    version: 4,
-    sql: `
-DELETE FROM messages WHERE room IN (SELECT id FROM rooms WHERE worktree IS NULL OR worktree = '');
-DELETE FROM rooms WHERE worktree IS NULL OR worktree = '';
-`,
-  },
-  {
-    // v5 (slice 1 AUTONOMY, spec docs/superpowers/specs/2026-11-13-autonomy-linear-pr.md
-    // mục 3): bảng tickets — 1 issue task source = 1 ticket. provider = task
-    // source kind (linear/jira/github-issues/github-projects — generic từ đầu);
-    // UNIQUE(provider, issue_id) = dedupe cấp DB (poll chèn trùng → OR IGNORE
-    // no-op); idx_tickets_active phục vụ check maxConcurrent (chưa terminal).
-    version: 5,
-    sql: `
-CREATE TABLE tickets (
-  id            TEXT PRIMARY KEY,
-  room          TEXT NOT NULL REFERENCES rooms(id),
-  provider      TEXT NOT NULL DEFAULT 'linear',
-  issue_id      TEXT NOT NULL,
-  identifier    TEXT NOT NULL,
-  title         TEXT NOT NULL DEFAULT '',
-  status        TEXT NOT NULL DEFAULT 'queued'
-                CHECK (status IN ('queued','planning','building','review','pr_open','done','blocked')),
-  dispatch_id   TEXT,
-  worktree      TEXT,
-  pr_url        TEXT,
-  pr_state      TEXT,
-  attempts      INTEGER NOT NULL DEFAULT 0,
-  last_error    TEXT,
-  created_at    INTEGER NOT NULL,
-  updated_at    INTEGER NOT NULL
-);
-CREATE UNIQUE INDEX idx_tickets_provider_issue ON tickets(provider, issue_id);
-CREATE INDEX idx_tickets_room_status ON tickets(room, status);
-CREATE INDEX idx_tickets_active ON tickets(room, status) WHERE status IN ('queued','planning','building','review');
-`,
-  },
-  {
-    // v6 (CEO 14/11 fix spam room): cột notified trên tickets — tin 🎟 đăng đúng
-    // 1 lần/ticket qua claim nguyên tử ở DB (UPDATE ... WHERE notified = 0),
-    // sống qua restart + đúng khi nhiều host cùng mở DB (set in-memory mất khi
-    // restart và các host không thấy set của nhau → spam ×27-32).
-    version: 6,
-    sql: `
-ALTER TABLE tickets ADD COLUMN notified INTEGER NOT NULL DEFAULT 0;
-`,
-  },
-  {
-    // v7 (HOI-41 slice 1): cột depends_on trên tickets — dependency graph dạng
-    // TEXT comma-separated identifier ("HOI-40,HOI-42"); ticket blocked tự mở
-    // thành planning khi TẤT CẢ tiền nhiệm done (logic hoá sẵn trong router).
-    // Idempotent qua schema_migrations (chạy đúng 1 lần/DB).
-    version: 7,
-    sql: `
-ALTER TABLE tickets ADD COLUMN depends_on TEXT;
-`,
-  },
-  {
-    // v8 (HOI-43): cột issue_url trên tickets — link issue nguồn cho tin briefing
-    // room (nullable, ticket cũ để null → briefing bỏ dòng link).
-    version: 8,
-    sql: `
-ALTER TABLE tickets ADD COLUMN issue_url TEXT;
-`,
-  },
-  {
-    // v9 (HOI-45 recycle bin, renumber từ v7 nhánh cũ — KHÔNG trùng tip v7/v8):
-    // status 'canceled' + cột cancel_reason. CHECK là constraint tạo bảng →
-    // phải rebuild tickets (copy nguyên dữ liệu, KHÔNG xoá gì); rebuild mang
-    // đủ cột tip đã thêm (depends_on v7, issue_url v8) vì DROP TABLE mất cột;
-    // index drop theo bảng → tạo lại đủ 3. DB preview của nhánh cũ đã đánh
-    // dấu version 7 kiểu cũ sẽ bỏ sót depends_on — preview thải bỏ, chấp nhận.
-    version: 9,
-    sql: `
-CREATE TABLE tickets_v9 (
-  id            TEXT PRIMARY KEY,
-  room          TEXT NOT NULL REFERENCES rooms(id),
-  provider      TEXT NOT NULL DEFAULT 'linear',
-  issue_id      TEXT NOT NULL,
-  identifier    TEXT NOT NULL,
-  title         TEXT NOT NULL DEFAULT '',
-  status        TEXT NOT NULL DEFAULT 'queued'
-                CHECK (status IN ('queued','planning','building','review','pr_open','done','blocked','canceled')),
-  dispatch_id   TEXT,
-  worktree      TEXT,
-  pr_url        TEXT,
-  pr_state      TEXT,
-  attempts      INTEGER NOT NULL DEFAULT 0,
-  last_error    TEXT,
-  depends_on    TEXT,
-  issue_url     TEXT,
-  cancel_reason TEXT,
-  notified      INTEGER NOT NULL DEFAULT 0,
-  created_at    INTEGER NOT NULL,
-  updated_at    INTEGER NOT NULL
-);
-INSERT INTO tickets_v9
-  (id, room, provider, issue_id, identifier, title, status, dispatch_id, worktree,
-   pr_url, pr_state, attempts, last_error, depends_on, issue_url, notified, created_at, updated_at)
-SELECT id, room, provider, issue_id, identifier, title, status, dispatch_id, worktree,
-   pr_url, pr_state, attempts, last_error, depends_on, issue_url, notified, created_at, updated_at
-FROM tickets;
-DROP TABLE tickets;
-ALTER TABLE tickets_v9 RENAME TO tickets;
-CREATE UNIQUE INDEX idx_tickets_provider_issue ON tickets(provider, issue_id);
-CREATE INDEX idx_tickets_room_status ON tickets(room, status);
-CREATE INDEX idx_tickets_active ON tickets(room, status) WHERE status IN ('queued','planning','building','review');
-`,
-  },
-  {
-    // v10 (HOI-53 mục 2 — queue priority): cột priority trên tickets — số
-    // priority Linear (0 none, 1 urgent, 2 high, 3 medium, 4 low). Chỉ dùng
-    // cho THỨ TỰ nhặt (ORDER BY rank + created_at) — KHÔNG đổi claim logic.
-    version: 10,
-    sql: `
-ALTER TABLE tickets ADD COLUMN priority INTEGER;
-`,
-  },
-  {
-    // v11 (HOI-55 slice D): cột archived_at — done ticket "xoá" thành archive
-    // (UPDATE archived_at = <ts>), KHÔNG xoá dữ liệu; mọi view mặc định lọc
-    // archived_at = 0, lệnh xem lịch sử --archived mới thấy. Idempotent qua
-    // schema_migrations; DB prod đang chạy → default 0 không đụng row cũ.
-    version: 11,
-    sql: `
-ALTER TABLE tickets ADD COLUMN archived_at INTEGER NOT NULL DEFAULT 0;
-`,
-  },
-  {
-    // v12 (HOI-56): bảng gates — plan-gate DB cứng. Worker `team-chat plan` tạo
-    // row pending; captain `team-orch gate-resolve --plan` duyệt → approved.
-    // Hook PreToolUse (plan-gate-db-hook) đọc theo worktree trước khi cho ghi
-    // file code. IF NOT EXISTS: bin team-chat tạo table trước migration (bin
-    // chạy tay trước khi plugin init) — migration chỉ ghi dấu version.
-    version: 12,
-    sql: `
-CREATE TABLE IF NOT EXISTS gates (
-  id         TEXT PRIMARY KEY,
-  kind       TEXT NOT NULL DEFAULT 'plan',
-  worktree   TEXT NOT NULL,
-  pane       TEXT,
-  task       TEXT,
-  room       TEXT,
-  status     TEXT NOT NULL DEFAULT 'pending',
-  plan       TEXT,
-  created_by TEXT,
-  created_at INTEGER NOT NULL,
-  resolved_at INTEGER
-);
-CREATE INDEX IF NOT EXISTS idx_gates_worktree ON gates(worktree, created_at);
-`,
-  },
-  {
-    // v13 (HOI-76): TIMELINE ticket — trigger chốt mọi đổi status của tickets
-    // vào events (kind='ticket.timeline') bất kể writer nào (cron/watchdog/bin/
-    // bot) — hết query SQL tay khi hỏi "ticket X đến đâu". WHEN chặn no-op
-    // (status mới = cũ). json_object: JSON1 có sẵn trong sqlite bundle.
-    version: 13,
-    sql: `
-CREATE TRIGGER IF NOT EXISTS trg_tickets_status_timeline
-AFTER UPDATE OF status ON tickets
-WHEN COALESCE(OLD.status, '') <> COALESCE(NEW.status, '')
-BEGIN
-  INSERT INTO events (kind, room, pane, payload, ts)
-  VALUES (
-    'ticket.timeline',
-    NEW.room,
-    NEW.dispatch_id,
-    json_object('ticket', NEW.identifier, 'stage', COALESCE(NEW.status, ''), 'from', COALESCE(OLD.status, '')),
-    CAST(strftime('%s', 'now') AS INTEGER) * 1000
-  );
-END;
-CREATE INDEX IF NOT EXISTS idx_events_kind_ts ON events(kind, ts);
-`,
-  },
-]
+// MIGRATIONS tách file (max-lines 600 cho .mjs) — twin 1:1 với
+// src/main/team-chat/lib/team-db-schema.mjs (byte-identical).
+import { MIGRATIONS } from './team-db-schema.mjs'
 
 // ── Plan-gate (HOI-56): gate row = nguồn sự thật duy nhất cho hook chặn ghi ──
 // createPlanGate → pending · approvePlanGate → approved · latestGateForWorktree
 // = câu query hook dùng (gate MỚI NHẤT theo worktree — approve gate cũ không
 // mở lane sau khi worker post plan mới).
 export function createPlanGate(db, { worktree, pane, task, room, plan, createdBy, nowMs = Date.now() }) {
-  if (!worktree) throw new Error('createPlanGate: worktree bắt buộc')
+  if (!worktree) {throw new Error('createPlanGate: worktree bắt buộc')}
   const id = `pg-${nowMs.toString(36)}-${Math.random().toString(36).slice(2, 8)}`
   db.prepare(
     `INSERT INTO gates (id, kind, worktree, pane, task, room, status, plan, created_by, created_at)
@@ -316,16 +61,16 @@ const FORWARD_EDGES = new Set([
 ])
 
 export function canTransition(from, to, extra = {}) {
-  if (!TICKET_STATES.includes(from) || !TICKET_STATES.includes(to)) return false
-  if (from === 'canceled') return to === 'queued' // reopen — đường thoát terminal duy nhất
+  if (!TICKET_STATES.includes(from) || !TICKET_STATES.includes(to)) {return false}
+  if (from === 'canceled') {return to === 'queued'} // reopen — đường thoát terminal duy nhất
   if (TERMINAL_STATES.includes(from)) {
     // HOI-57 seam 1: blocked → done duy nhất khi chứng cứ PR merged
     // (extra.dod.prMerged — pollPrStates nhánh blocked+merged truyền tự động).
     return from === 'blocked' && to === 'done' && !!(extra.dod && extra.dod.prMerged)
   }
-  if (to === 'blocked' || to === 'canceled') return true
-  if (from === 'building' && to === 'building') return true // retry, đếm attempt
-  return FORWARD_EDGES.has(from + '>' + to)
+  if (to === 'blocked' || to === 'canceled') {return true}
+  if (from === 'building' && to === 'building') {return true} // retry, đếm attempt
+  return FORWARD_EDGES.has(`${from  }>${  to}`)
 }
 
 const ATTEMPTS_CAP = 2
@@ -350,8 +95,8 @@ function rowToTicket(r) {
 // sau, phần còn lại (0/3/4/null = none/medium/low/thiếu) chung một bậc. Tie
 // cùng bậc → caller ORDER BY created_at ASC (ticket cũ trước).
 export function ticketPriorityRank(priority) {
-  if (priority === 1) return 0
-  if (priority === 2) return 1
+  if (priority === 1) {return 0}
+  if (priority === 2) {return 1}
   return 2
 }
 
@@ -368,7 +113,7 @@ export function insertTicket(db, t) {
     VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?, ?)`)
     .run(id, t.room, t.provider || 'linear', t.issueId, t.identifier, t.title || '',
       t.dispatchId ?? null, t.worktree ?? null, t.issueUrl ?? null, t.priority ?? null, t.createdAt ?? now, now)
-  if (res.changes === 0) return null
+  if (res.changes === 0) {return null}
   return rowToTicket(db.prepare('SELECT * FROM tickets WHERE id = ?').get(id))
 }
 
@@ -415,9 +160,9 @@ export function listQueuedUnclaimedTickets(db, room, opts = {}) {
 // key gồm room + id:updated_at từng ticket; ticket đổi state (updated_at đổi)
 // → signature đổi → được wake lại. Multi-host an toàn như claimRoomPolicyPosted.
 export function claimRewakeBatch(db, room, tickets) {
-  const sig = tickets.map((t) => t.id + ':' + t.updatedAt).sort().join('|')
+  const sig = tickets.map((t) => `${t.id  }:${  t.updatedAt}`).sort().join('|')
   const res = db.prepare('INSERT OR IGNORE INTO kv (key, value, updated_at) VALUES (?, ?, ?)')
-    .run('team.chat.autonomy.rewake.' + room + '.' + sig, '1', Date.now())
+    .run(`team.chat.autonomy.rewake.${  room  }.${  sig}`, '1', Date.now())
   return res.changes > 0
 }
 
@@ -443,7 +188,7 @@ export function claimTicketAtomic(db, identifier) {
 // an toàn như claimTicketNotified).
 export function claimRoomPolicyPosted(db, room) {
   const res = db.prepare('INSERT OR IGNORE INTO kv (key, value, updated_at) VALUES (?, ?, ?)')
-    .run('team.chat.autonomy.policy_posted.' + room, '1', Date.now())
+    .run(`team.chat.autonomy.policy_posted.${  room}`, '1', Date.now())
   return res.changes > 0
 }
 
@@ -482,7 +227,7 @@ export function savePendingAnnounce(db, ticketId, room, text) {
 
 export function listPendingAnnounces(db) {
   return db.prepare("SELECT key, value FROM kv WHERE key LIKE ? ORDER BY updated_at")
-    .all(PENDING_ANNOUNCE_PREFIX + '%')
+    .all(`${PENDING_ANNOUNCE_PREFIX  }%`)
     .map((r) => {
       const { room, text } = JSON.parse(r.value)
       return { ticketId: r.key.slice(PENDING_ANNOUNCE_PREFIX.length), room, text }
@@ -529,7 +274,7 @@ export function listTicketsHistory(db, room, { archived = false } = {}) {
 // hired <24h (row stale quá 24h bỏ qua, không chặn oan). Pure query — caller
 // transitionTicket gate; bin/host dùng trực tiếp cũng được.
 export function hasLiveWorkerForDispatch(db, dispatchId, { liveMs = 24 * 60 * 60_000, nowMs = Date.now() } = {}) {
-  if (!dispatchId) return false
+  if (!dispatchId) {return false}
   const r = db.prepare('SELECT pane FROM workers WHERE dispatch = ? AND ended_at IS NULL AND hired_at > ? LIMIT 1')
     .get(String(dispatchId), nowMs - liveMs)
   return Boolean(r)
@@ -537,19 +282,19 @@ export function hasLiveWorkerForDispatch(db, dispatchId, { liveMs = 24 * 60 * 60
 
 export function transitionTicket(db, id, to, extra = {}) {
   const row = db.prepare('SELECT * FROM tickets WHERE id = ?').get(id)
-  if (!row) throw new Error('transitionTicket: không thấy ticket ' + id)
+  if (!row) {throw new Error(`transitionTicket: không thấy ticket ${id}`)}
   if (!canTransition(row.status, to, extra)) {
-    throw new Error('transitionTicket: chuyển cấm ' + row.status + ' → ' + to + ' (ticket ' + id + ')')
+    throw new Error(`transitionTicket: chuyển cấm ${  row.status  } → ${  to  } (ticket ${  id  })`)
   }
   if (to === 'done') {
     const dod = extra.dod && typeof extra.dod === 'object' ? extra.dod : {}
     // HOI-57 seam 1: blocked→done đòi ĐÚNG chứng cứ PR merged — pilotEvidence
     // không đủ (blocked = đã fail 1 lần, chỉ merge thật mới cứu được).
     if (row.status === 'blocked' && !dod.prMerged) {
-      throw new Error('transitionTicket: blocked→done đòi DoD prMerged (ticket ' + id + ', ' + (row.identifier || id) + ')')
+      throw new Error(`transitionTicket: blocked→done đòi DoD prMerged (ticket ${  id  }, ${  row.identifier || id  })`)
     }
     if (row.status !== 'blocked' && !dod.prMerged && !dod.pilotEvidence) {
-      throw new Error('transitionTicket: DoD thiếu: cần PR merged hoặc pilot evidence (ticket ' + id + ', ' + (row.identifier || id) + ')')
+      throw new Error(`transitionTicket: DoD thiếu: cần PR merged hoặc pilot evidence (ticket ${  id  }, ${  row.identifier || id  })`)
     }
   }
   // HOI-57 (7)+(8) CEO 15/11 — fence attempts-blocked:
@@ -557,8 +302,8 @@ export function transitionTicket(db, id, to, extra = {}) {
   //     chặn claim fail-loud — caller chỉ wake đơn thuần, không đụng attempts.
   if (to === 'building' && row.status === 'building' && row.dispatch_id
     && hasLiveWorkerForDispatch(db, row.dispatch_id)) {
-    throw new Error('transitionTicket: claim idempotent — ticket ' + (row.identifier || id)
-      + ' đang có worker live giữ dispatch ' + row.dispatch_id + ' — chỉ wake, không đụng attempts')
+    throw new Error(`transitionTicket: claim idempotent — ticket ${  row.identifier || id
+       } đang có worker live giữ dispatch ${  row.dispatch_id  } — chỉ wake, không đụng attempts`)
   }
   // (7) building→building chỉ +1 attempts khi lane trước THẤT BẠI THẬT
   // (last_error có); double-claim trùng dispatch_id chỉ touch updated_at.
@@ -568,7 +313,7 @@ export function transitionTicket(db, id, to, extra = {}) {
   const failedBefore = Boolean(String(row.last_error || '').trim())
   const bumpAttempt = to === 'building' && (row.status !== 'building' || (!sameDispatch && failedBefore))
   if (bumpAttempt && row.attempts >= ATTEMPTS_CAP) {
-    throw new Error('transitionTicket: attempts cap ' + ATTEMPTS_CAP + ' chạm — ticket ' + id + ' phải blocked, không retry')
+    throw new Error(`transitionTicket: attempts cap ${  ATTEMPTS_CAP  } chạm — ticket ${  id  } phải blocked, không retry`)
   }
   const attempts = bumpAttempt ? row.attempts + 1 : row.attempts
   db.prepare(`UPDATE tickets SET status = ?, attempts = ?,
@@ -586,9 +331,9 @@ export function transitionTicket(db, id, to, extra = {}) {
 // terminal (done/blocked/canceled) — muốn hủy ticket done phải nói lại CEO.
 export function cancelTicket(db, identifier, reason) {
   const row = db.prepare('SELECT * FROM tickets WHERE identifier = ?').get(identifier)
-  if (!row) throw new Error('cancelTicket: không thấy ticket ' + identifier)
+  if (!row) {throw new Error(`cancelTicket: không thấy ticket ${identifier}`)}
   if (!canTransition(row.status, 'canceled')) {
-    throw new Error('cancelTicket: hủy cấm từ ' + row.status + ' (ticket ' + identifier + ')')
+    throw new Error(`cancelTicket: hủy cấm từ ${  row.status  } (ticket ${  identifier  })`)
   }
   db.prepare("UPDATE tickets SET status = 'canceled', cancel_reason = ?, updated_at = ? WHERE id = ?")
     .run(String(reason || '').trim() || '(không có lý do)', Date.now(), row.id)
@@ -598,9 +343,9 @@ export function cancelTicket(db, identifier, reason) {
 // Reopen (HOI-45): canceled → queued, xoá lý do cancel (xét lại từ đầu).
 export function reopenTicket(db, identifier) {
   const row = db.prepare('SELECT * FROM tickets WHERE identifier = ?').get(identifier)
-  if (!row) throw new Error('reopenTicket: không thấy ticket ' + identifier)
+  if (!row) {throw new Error(`reopenTicket: không thấy ticket ${identifier}`)}
   if (!canTransition(row.status, 'queued')) {
-    throw new Error('reopenTicket: chỉ reopen từ canceled (ticket ' + identifier + ' đang ' + row.status + ')')
+    throw new Error(`reopenTicket: chỉ reopen từ canceled (ticket ${  identifier  } đang ${  row.status  })`)
   }
   db.prepare("UPDATE tickets SET status = 'queued', cancel_reason = NULL, updated_at = ? WHERE id = ?")
     .run(Date.now(), row.id)
@@ -635,7 +380,7 @@ export function initTeamDb(dbPath = defaultDbPath()) {
     db.prepare('SELECT version FROM schema_migrations').all().map((r) => r.version)
   )
   for (const m of MIGRATIONS) {
-    if (applied.has(m.version)) continue
+    if (applied.has(m.version)) {continue}
     db.exec('BEGIN')
     try {
       db.exec(m.sql)
@@ -691,7 +436,7 @@ export function liveRegistrationOf(db, pane, opts = {}) {
 // Guard adopt/re-register: pane live trực room khác → chặn (khoá room gốc).
 export function guardPaneRoomFlip(db, pane, newRoom, opts = {}) {
   const row = liveRegistrationOf(db, pane, opts)
-  if (row && (row.room || 'general') !== String(newRoom)) return { ok: false, currentRoom: row.room || 'general' }
+  if (row && (row.room || 'general') !== String(newRoom)) {return { ok: false, currentRoom: row.room || 'general' }}
   return { ok: true, currentRoom: row ? (row.room || 'general') : null }
 }
 
@@ -701,7 +446,7 @@ export function guardPaneRoomFlip(db, pane, newRoom, opts = {}) {
 // dọn row ma: row captain live KHÁC của cùng pane (pane-key lệch) → end.
 export function upsertCaptainRow(db, pane, room, worktree, { nowMs = Date.now() } = {}) {
   const g = guardPaneRoomFlip(db, pane, room, { nowMs })
-  if (!g.ok) return { ok: false, currentRoom: g.currentRoom }
+  if (!g.ok) {return { ok: false, currentRoom: g.currentRoom }}
   db.prepare(`INSERT INTO workers (pane, name, room, provider, worktree, hired_at)
     VALUES (?, 'captain', ?, 'claude', ?, ?)
     ON CONFLICT(pane) DO UPDATE SET name = 'captain', room = excluded.room,
@@ -759,7 +504,7 @@ export function getWorkerRow(db, pane) {
 export function tailMessages(db, room, n = 20) {
   return db.prepare('SELECT * FROM messages WHERE room = ? ORDER BY id DESC LIMIT ?')
     .all(room, n)
-    .reverse()
+    .toReversed()
 }
 
 // Command queue at-least-once: nhận những hàng chưa taken, đánh dấu taken_at —
@@ -786,17 +531,17 @@ function dbLogFail(where, e) {
   const now = Date.now()
   if (dbLogger && (msg !== dbLastError.msg || now - dbLastError.at > 60000)) {
     dbLastError = { msg, at: now }
-    try { dbLogger('[team-db] ' + where + ' FAIL db=' + defaultDbPath() + ' — ' + msg) } catch { /* log best-effort */ }
+    try { dbLogger(`[team-db] ${  where  } FAIL db=${  defaultDbPath()  } — ${  msg}`) } catch { /* log best-effort */ }
   }
 }
 
 export function getTeamDb() {
-  if (dbSingleton) return dbSingleton
+  if (dbSingleton) {return dbSingleton}
   try {
     dbSingleton = initTeamDb()
     // Log path ĐÚNG FILE worker mở — đối chiếu rooms.DB 15 room của captain
     // với file worker resolve (nghi ORCA_APP_DATA dev app → file khác).
-    if (dbLogger) { try { dbLogger('[team-db] init OK db=' + defaultDbPath()) } catch { /* log best-effort */ } }
+    if (dbLogger) { try { dbLogger(`[team-db] init OK db=${  defaultDbPath()}`) } catch { /* log best-effort */ } }
     return dbSingleton
   } catch (e) {
     dbLogFail('initTeamDb', e)
@@ -808,8 +553,8 @@ export function getTeamDb() {
 export function withTeamDb(fn) {
   try {
     const db = getTeamDb()
-    if (!db) dbLogFail('withTeamDb:no-db', new Error('getTeamDb trả null — init fail thấy log initTeamDb FAIL'))
-    else fn(db)
+    if (!db) {dbLogFail('withTeamDb:no-db', new Error('getTeamDb trả null — init fail thấy log initTeamDb FAIL'))}
+    else {fn(db)}
   } catch (e) { dbLogFail('withTeamDb:fn', e) }
 }
 
@@ -817,7 +562,7 @@ export function withTeamDb(fn) {
 // KHÔNG tự tạo room floating; room chưa có trong DB → message bỏ qua (caller
 // có room hợp lệ từ registry/DB mới gọi đến đây).
 export function ensureRoom(db, id, worktree) {
-  if (!worktree) return
+  if (!worktree) {return}
   db.prepare('INSERT OR IGNORE INTO rooms (id, worktree, status, created_at) VALUES (?, ?, ?, ?)')
     .run(id, worktree, 'open', Date.now())
 }
@@ -850,8 +595,8 @@ export function recentPollMessages(db, room, { sinceMs = 0, limit = 5 } = {}) {
 // (cần migration + trigger đồng bộ) — DB ~1MB, idx_msg_room_ts + scan room là đủ.
 export function searchMessages(db, room, query, { limit = 50 } = {}) {
   const q = String(query || '').trim()
-  if (!q) return []
-  const escaped = q.replace(/[\\%_]/g, (c) => '\\' + c)
+  if (!q) {return []}
+  const escaped = q.replace(/[\\%_]/g, (c) => `\\${  c}`)
   return db.prepare(`SELECT id, sender, role, kind, payload, ts FROM messages
     WHERE room = ? AND json_valid(payload) AND json_extract(payload, '$.text') LIKE '%' || ? || '%' ESCAPE '\\'
     ORDER BY ts DESC LIMIT ?`)
@@ -883,7 +628,7 @@ export function upsertRoom(db, r) {
 // là 'deleted'. CHỈ gọi từ team-db-import (nguồn JSON một lần, archive sau).
 export function syncRoomsFromJson(db, rooms) {
   for (const [id, m] of Object.entries(rooms || {})) {
-    if (!m || typeof m !== 'object') continue
+    if (!m || typeof m !== 'object') {continue}
     upsertRoom(db, { id, worktree: m.worktree, status: m.status || 'open',
       feature: m.feature, repo: m.repo, meta: '{}', created_at: m.createdAt })
   }
@@ -903,14 +648,14 @@ export function deleteWorker(db, pane) {
 // CHỈ gọi từ team-db-import (nguồn JSON một lần, archive sau).
 export function syncWorkersFromJson(db, reg) {
   for (const [pane, e] of Object.entries(reg || {})) {
-    if (!e || typeof e !== 'object' || !e.name || !e.room) continue
+    if (!e || typeof e !== 'object' || !e.name || !e.room) {continue}
     upsertWorker(db, { pane, name: e.name, room: e.room, provider: e.provider,
       agent: e.agent, worktree: e.worktree, task: e.task, run: e.run,
       dispatch: e.dispatch, hired_at: e.at || e.hired_at })
   }
   const jsonPanes = new Set(Object.keys(reg || {}))
   for (const row of db.prepare('SELECT pane FROM workers').all()) {
-    if (!jsonPanes.has(row.pane)) deleteWorker(db, row.pane)
+    if (!jsonPanes.has(row.pane)) {deleteWorker(db, row.pane)}
   }
 }
 
@@ -954,7 +699,7 @@ export function readTailDb(db, capBytes = 240 * 1024) {
   let total = 0
   let i = lines.length
   while (i > 0) {
-    if (total + sizes[i - 1] > capBytes && i < lines.length) break // 1 tin > cap vẫn trả đúng 1 tin, không đói tail
+    if (total + sizes[i - 1] > capBytes && i < lines.length) {break} // 1 tin > cap vẫn trả đúng 1 tin, không đói tail
     total += sizes[i - 1]
     i--
   }
@@ -968,7 +713,7 @@ export function readOlderDb(db, channel, beforeAt, limit = 200) {
     WHERE room = ? AND ts < ? ORDER BY ts DESC, id DESC LIMIT ?`)
     .all(String(channel || 'general'), Number(beforeAt) || 0, limit)
     .map((r) => JSON.stringify({ at: r.ts, from: r.sender, role: r.role, channel: r.room, text: JSON.parse(r.payload).text }))
-    .reverse()
+    .toReversed()
 }
 
 // rooms seam — entry đầy đủ sống trong DB: cột chuẩn hoá + meta cho phần còn lại.
@@ -989,7 +734,7 @@ export function upsertRoomFull(db, r) {
 
 export function saveRoomsDb(db, rooms) {
   for (const [id, entry] of Object.entries(rooms || {})) {
-    if (!entry || typeof entry !== 'object') continue
+    if (!entry || typeof entry !== 'object') {continue}
     upsertRoomFull(db, { ...entry, id })
   }
 }
@@ -1030,13 +775,17 @@ export function upsertWorkerFull(db, pane, e) {
 export function saveWorkersDb(db, reg, prune = false) {
   const seen = new Set()
   for (const [pane, e] of Object.entries(reg || {})) {
-    if (!e || typeof e !== 'object' || !e.name) continue
+    if (!e || typeof e !== 'object' || !e.name) {
+      continue
+    }
     upsertWorkerFull(db, pane, e)
     seen.add(pane)
   }
   if (prune) {
     for (const row of db.prepare('SELECT pane FROM workers').all()) {
-      if (!seen.has(row.pane)) deleteWorker(db, row.pane)
+      if (!seen.has(row.pane)) {
+        deleteWorker(db, row.pane)
+      }
     }
   }
 }
@@ -1058,8 +807,11 @@ export function loadWorkersDb(db) {
 export function withTeamDbVal(fn, fallback) {
   try {
     const db = getTeamDb()
-    if (!db) dbLogFail('withTeamDbVal:no-db', new Error('getTeamDb trả null — init fail thấy log initTeamDb FAIL'))
-    else return fn(db)
+    if (!db) {
+      dbLogFail('withTeamDbVal:no-db', new Error('getTeamDb trả null — init fail thấy log initTeamDb FAIL'))
+    } else {
+      return fn(db)
+    }
   } catch (e) { dbLogFail('withTeamDbVal:fn', e) }
   return fallback
 }
