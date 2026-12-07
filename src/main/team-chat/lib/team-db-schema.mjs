@@ -427,5 +427,25 @@ CREATE TABLE company_bot_skills (
 );
 CREATE INDEX idx_company_bot_skills_skill ON company_bot_skills(skill_id);
 `
+  },
+  // v19 BO-010B — Capability Registry (plan §5.2, §7.2): action là danh từ
+  // định danh nên UNIQUE; description nullable (plan không yêu cầu — không
+  // bịa). Mutation chỉ qua company-capability.ts (mỗi mutation + audit
+  // 'capability' ATOMIC). Kit mirror byte-identical — KHÔNG rehash (lib/
+  // ngoài kitHash).
+  {
+    version: 19,
+    sql: `
+CREATE TABLE company_capabilities (
+  capability_id TEXT PRIMARY KEY,
+  action        TEXT NOT NULL UNIQUE,
+  resource_type TEXT NOT NULL CHECK (resource_type IN ('repo','worktree','branch','environment','ticket','secret','policy')),
+  risk_tier     TEXT NOT NULL CHECK (risk_tier IN ('R0','R1','R2','R3','R4')),
+  description   TEXT,
+  created_at    INTEGER NOT NULL,
+  updated_at    INTEGER NOT NULL
+);
+CREATE INDEX idx_company_capabilities_tier ON company_capabilities(risk_tier);
+`
   }
 ]
