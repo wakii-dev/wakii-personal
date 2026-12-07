@@ -385,3 +385,169 @@ describe('Autonomy v2 SLICE 3 — readBlockedBy nạp tại cronTick', () => {
     expect(decided.every((d) => d === '{}')).toBe(true)
   })
 })
+
+// BO-003 — authorize seam (plan §16.3 authorize → intent → claim → run):
+// verdict TRƯỚC claimSpawn; deny → KHÔNG claim/spawn (ticket giữ eligibility,
+// không markBlocked); claim thắng → markIntentClaimed đúng intentId; seam throw
+// → coi busy (loop sống); seam undefined → hành vi cũ byte-identical.
+describe('BO-003 authorize seam', () => {
+  type Verdict = { allow: boolean; reason: string; intentId: string | null }
+
+  function seamHarness(opts: {
+    authorize?: (room: string, ticket: unknown) => Promise<Verdict>
+    claimWins?: boolean
+    markClaimed?: (intentId: string) => Promise<void>
+  }) {
+    let t = T0
+    let claims = 0
+    let spawns = 0
+    let blocked = 0
+    const marks: string[] = []
+    const posts: string[] = []
+    const authCalls: unknown[][] = []
+    const loop = createAutonomyCronLoop({
+      decideTick: () => ({
+        action: 'spawn',
+        ticket: { id: 1, identifier: 'X-1', updated_at: 1 },
+        emptyCount: 0
+      }),
+      readSettings: async () => ({ enabled: true, taskSource: { projectId: 'p' } }),
+      readTickets: async () => [{ id: 1, identifier: 'X-1', status: 'queued', attempts: 0 }],
+      getEmpty: async () => 0,
+      setEmpty: async () => {},
+      claimSpawn: async () => {
+        claims++
+        return opts.claimWins !== false
+      },
+      readInFlight: async () => null,
+      markInFlight: async () => {},
+      runCaptain: async () => {
+        spawns++
+      },
+      markBlocked: async () => {
+        blocked++
+      },
+      postRoom: async (_room, text) => {
+        posts.push(text)
+      },
+      clearCronState: async () => {},
+      authorizeDispatch: opts.authorize
+        ? async (room: string, ticket: unknown) => {
+            authCalls.push([room, ticket])
+            const fn = opts.authorize as (r: string, tk: unknown) => Promise<Verdict>
+            return fn(room, ticket)
+          }
+        : undefined,
+      markIntentClaimed: opts.markClaimed
+        ? async (intentId: string) => {
+            marks.push(intentId)
+            const fn = opts.markClaimed as (id: string) => Promise<void>
+            return fn(intentId)
+          }
+        : undefined,
+      log: () => {},
+      now: () => t,
+      cronIntervalMs: 7 * 60_000
+    })
+    return {
+      loop,
+      posts,
+      marks,
+      authCalls,
+      claims: () => claims,
+      spawns: () => spawns,
+      blocked: () => blocked,
+      advance: (ms: number) => {
+        t += ms
+      }
+    }
+  }
+
+  it('deny → action denied, KHÔNG claimSpawn/runCaptain, post 1 tin deny', async () => {
+    const h = seamHarness({
+      authorize: async () => ({ allow: false, reason: 'BO-002 blocker active', intentId: 'i1' }),
+      markClaimed: async () => {}
+    })
+    const out = await h.loop.cronTick('orca')
+    expect(out.action).toBe('denied')
+    expect((out as { reason?: string }).reason).toBe('BO-002 blocker active')
+    expect(h.claims()).toBe(0)
+    expect(h.spawns()).toBe(0)
+    expect(h.blocked()).toBe(0)
+    expect(h.marks).toHaveLength(0)
+    expect(h.posts.filter((p) => p.includes('Dispatch deny'))).toHaveLength(1)
+    // Ticket KHÔNG bị đánh mất eligibility (chưa blocked, chưa claim) — tick
+    // kế thử authorize lại.
+    h.advance(7 * 60_000 + 1000)
+    const out2 = await h.loop.cronTick('orca')
+    expect(out2.action).toBe('denied')
+  })
+
+  it('allow + claim win → markIntentClaimed 1 lần đúng intentId, runCaptain chạy', async () => {
+    const h = seamHarness({
+      authorize: async () => ({ allow: true, reason: 'ok', intentId: 'intent-42' }),
+      markClaimed: async () => {}
+    })
+    const out = await h.loop.cronTick('orca')
+    expect(out.action).toBe('spawn')
+    expect(h.marks).toEqual(['intent-42'])
+    expect(h.claims()).toBe(1)
+    expect(h.spawns()).toBe(1)
+  })
+
+  it('allow + claim lost → busy claim-lost, KHÔNG mark KHÔNG runCaptain', async () => {
+    const h = seamHarness({
+      authorize: async () => ({ allow: true, reason: 'ok', intentId: 'intent-7' }),
+      claimWins: false,
+      markClaimed: async () => {}
+    })
+    const out = await h.loop.cronTick('orca')
+    expect(out.action).toBe('busy')
+    expect((out as { reason?: string }).reason).toBe('claim-lost')
+    expect(h.marks).toHaveLength(0)
+    expect(h.spawns()).toBe(0)
+  })
+
+  it('authorize throw → busy authorize-fail (loop sống, không spawn)', async () => {
+    const h = seamHarness({
+      authorize: async () => {
+        throw new Error('seam nổ')
+      },
+      markClaimed: async () => {}
+    })
+    const out = await h.loop.cronTick('orca')
+    expect(out.action).toBe('busy')
+    expect((out as { reason?: string }).reason).toBe('authorize-fail')
+    expect(h.claims()).toBe(0)
+    expect(h.spawns()).toBe(0)
+    // Loop sống: tick kế seam khoẻ lại → spawn bình thường.
+    h.advance(7 * 60_000 + 1000)
+    const h2 = seamHarness({
+      authorize: async () => ({ allow: true, reason: 'ok', intentId: 'i9' }),
+      markClaimed: async () => {}
+    })
+    const out2 = await h2.loop.cronTick('orca')
+    expect(out2.action).toBe('spawn')
+  })
+
+  it('seam undefined (host cũ) → hành vi cũ: spawn, không mark intent', async () => {
+    const h = seamHarness({})
+    const out = await h.loop.cronTick('orca')
+    expect(out.action).toBe('spawn')
+    expect(h.authCalls).toHaveLength(0)
+    expect(h.marks).toHaveLength(0)
+    expect(h.spawns()).toBe(1)
+  })
+
+  it('markIntentClaimed throw sau claim thắng → KHÔNG chết tick, vẫn spawn (best-effort)', async () => {
+    const h = seamHarness({
+      authorize: async () => ({ allow: true, reason: 'ok', intentId: 'i-mồ-côi' }),
+      markClaimed: async () => {
+        throw new Error('DB lock')
+      }
+    })
+    const out = await h.loop.cronTick('orca')
+    expect(out.action).toBe('spawn')
+    expect(h.spawns()).toBe(1)
+  })
+})

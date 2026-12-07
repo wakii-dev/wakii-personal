@@ -25,6 +25,8 @@ import {
   pickBotName
 } from './lib/autonomy-handoff.mjs'
 import { createRelationsReader } from './lib/autonomy-relations.mjs'
+import { markDispatchIntentClaimed } from './company-dispatch-service'
+import { buildAuthorizeDispatch } from './team-chat-worker-cron-dispatch'
 import { botSeats } from './bot-mention-prod'
 import type { AutonomyWorkerDeps, TeamDbRow, TeamDb } from './team-chat-worker-autonomy-shared'
 import {
@@ -36,8 +38,7 @@ import {
 } from './team-chat-worker-cron-alerts'
 import type { CronKvPair } from './team-chat-worker-cron-alerts'
 
-type CronSectionCtx = {
-  log: (m: string) => void
+type CronSectionCtx = {  log: (m: string) => void
   hostShim: { call: (method: string, params?: unknown) => Promise<unknown> }
   execCli: (args: string[], timeoutMs?: number) => Promise<string>
   roomWorktreeOf: (room: string) => Promise<string>
@@ -51,6 +52,14 @@ type CronSectionCtx = {
   decideTick?: AutonomyWorkerDeps['decideTick']
   runCaptain?: AutonomyWorkerDeps['runCaptain']
   readBlockedBy?: (tickets: TeamDbRow[]) => Promise<Record<string, string[]>>
+  // BO-003 — seam authorize dispatch (test inject fake; prod = wiring
+  // dependency-reader + decideDispatch + service intent bên dưới).
+  authorizeDispatch?: (
+    room: string,
+    ticket: TeamDbRow
+  ) => Promise<{ allow: boolean; reason: string; intentId: string | null }>
+  // BO-003 — seam mark intent claimed sau claim thắng (test inject fake).
+  markIntentClaimed?: (intentId: string) => Promise<void>
   // GH#233 — seam post tin room cho fail-loud alerts (test inject fake;
   // prod mặc định appendLine system).
   postRoom?: (room: string, text: string) => Promise<unknown>
@@ -252,7 +261,7 @@ export function createCronSection(ctx: CronSectionCtx) {
         (db: TeamDb) =>
           db
             .prepare(
-              "SELECT id, identifier, status, priority, attempts, updated_at, created_at FROM tickets WHERE room = ? AND archived_at = 0 AND status IN ('queued','planning','building','review')"
+              "SELECT id, identifier, status, priority, attempts, depends_on, updated_at, created_at FROM tickets WHERE room = ? AND archived_at = 0 AND status IN ('queued','planning','building','review')"
             )
             .all(room),
         [] as TeamDbRow[]
@@ -266,6 +275,16 @@ export function createCronSection(ctx: CronSectionCtx) {
     setEmpty: (room: string, n: number) => cronKvSet(`team.chat.autonomy.cron.empty.${room}`, n),
     claimSpawn: (room: string, ticket: TeamDbRow) =>
       cronKvClaim(`team.chat.autonomy.cron.spawn.${room}.${ticket.id}:${ticket.updated_at}`),
+    // BO-003 — authorize seam: dependency snapshot (BO-002A reader, exec default
+    // = prod wiring) → decideDispatch (BO-002B) → DispatchIntent persist. Reader
+    // throw/timeout → snapshot unknown (không chết loop — loop catch bận).
+    // resource_scope '[]': BO-001B resource scope wiring là package sau.
+    authorizeDispatch: ctx.authorizeDispatch || buildAuthorizeDispatch(log),
+    markIntentClaimed:
+      ctx.markIntentClaimed ||
+      (async (intentId: string) => {
+        markDispatchIntentClaimed(intentId)
+      }),
     readInFlight: (room: string) => cronInFlightRead(room),
     markInFlight: (room: string, _ticket: TeamDbRow, at: number) =>
       cronKvSet(`team.chat.autonomy.cron.inflight.${room}`, at),

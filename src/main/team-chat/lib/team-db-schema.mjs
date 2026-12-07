@@ -367,5 +367,38 @@ CREATE TABLE company_position_assignments (
 CREATE INDEX idx_company_position_assignments_bot ON company_position_assignments(bot_id);
 CREATE INDEX idx_company_position_assignments_position ON company_position_assignments(position_id);
 `
+  },
+  // v17 (BO-003 DispatchIntent): snapshot quyết định authorize cho MỘI dispatch
+  // ticket (cả 2 đường headless spawn + bot hand-off — đều đi qua cron loop spawn
+  // branch, plan §16.3 authorize → intent → claim → run). actor/target_bot_id
+  // NULLABLE: đường headless cron không có bot identity (system); ticket_id TEXT
+  // (plan shape) = String(ticket.id); resource_scope + dependency_snapshot = JSON
+  // string. Mutation chỉ qua company-dispatch-service.ts (mỗi mutation + audit
+  // ATOMIC). Denied ≠ blocked attempts-cap: intent denied không đổi ticket
+  // eligibility (retry khi dependency thay đổi).
+  {
+    version: 17,
+    sql: `
+CREATE TABLE dispatch_intents (
+  id                  TEXT PRIMARY KEY,
+  actor_bot_id        TEXT,
+  target_bot_id       TEXT,
+  project_id          TEXT,
+  squad_id            TEXT,
+  ticket_id           TEXT NOT NULL,
+  action              TEXT NOT NULL,
+  resource_scope      TEXT NOT NULL,
+  policy_version      TEXT NOT NULL,
+  dependency_snapshot TEXT NOT NULL,
+  approval_id         TEXT,
+  status              TEXT NOT NULL DEFAULT 'proposed'
+                      CHECK (status IN ('proposed','authorized','claimed','running',
+                                        'completed','denied','expired','failed')),
+  created_at          INTEGER NOT NULL,
+  updated_at          INTEGER NOT NULL
+);
+CREATE INDEX idx_dispatch_intents_ticket
+  ON dispatch_intents(ticket_id, created_at);
+`
   }
 ]

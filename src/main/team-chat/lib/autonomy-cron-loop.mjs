@@ -57,6 +57,13 @@ export function createAutonomyCronLoop({
   // queued (không đụng GraphQL/CLI khi không có việc mới); decideTick thuần
   // chỉ nhận map ticketId → [blockerIdentifier] đã tính sẵn.
   readBlockedBy = async () => ({}), // async (tickets) => Record<ticketId, string[]>
+  // BO-003 seam authorize (plan §16.3 authorize → intent → claim → run): quyết
+  // định dispatch + DispatchIntent persist TRƯỚC claimSpawn. Undefined (host
+  // cũ) → hành vi cũ byte-identical. Throw trong seam → coi busy, loop sống.
+  authorizeDispatch, // async (room, ticket) => {allow, reason, intentId}|null
+  // BO-003 — mark intent claimed SAU claim thắng (best-effort: lỗi chỉ log,
+  // intent mồ côi vẫn giữ audit trail).
+  markIntentClaimed = async () => {}, // async (intentId) => void
   announceTtlMs = 60 * 60_000, // post lại cùng kind sau TTL (nhắc lại 1h/lần)
   log = () => {},
   now = Date.now,
@@ -178,12 +185,38 @@ export function createAutonomyCronLoop({
         return { action: 'busy', reason: 'in-flight' }
       }
       // (a) claim nguyên tử — thua = host khác vừa spawn cùng ticket.
+      // BO-003: authorize TRƯỚC claim (intent persisted dù claim thua — audit
+      // trail quyết định, ticket giữ eligibility khi deny).
+      let verdict = null
+      if (authorizeDispatch) {
+        try {
+          verdict = await authorizeDispatch(room, decision.ticket)
+        } catch (err) {
+          log(`authorizeDispatch throw — coi busy lần này: ${err && err.message}`)
+          return { action: 'busy', reason: 'authorize-fail' }
+        }
+        if (!verdict || !verdict.allow) {
+          const reason = (verdict && verdict.reason) || 'unknown'
+          log(`room #${room} dispatch DENY ${decision.ticket.identifier} — ${reason}`)
+          await postRoom(room, `🛑 Dispatch deny ${decision.ticket.identifier}: ${reason}`)
+          return { action: 'denied', reason }
+        }
+      }
       const won = await claimSpawn(room, decision.ticket)
       if (!won) {
         return { action: 'busy', reason: 'claim-lost' }
       }
       const at = now()
       await markInFlight(room, decision.ticket, at)
+      // BO-003: claim thắng → mark intent claimed (best-effort; verdict null
+      // khi seam undefined = hành vi cũ).
+      if (verdict && verdict.intentId) {
+        try {
+          await markIntentClaimed(verdict.intentId)
+        } catch (err) {
+          log(`markIntentClaimed fail (best-effort, intent mồ côi): ${err && err.message}`)
+        }
+      }
       if (decision.blockedIds && decision.blockedIds.length) {
         await markBlocked(room, decision.blockedIds)
       }
