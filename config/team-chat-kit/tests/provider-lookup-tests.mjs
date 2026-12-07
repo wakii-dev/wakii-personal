@@ -18,9 +18,14 @@ function fakeHome(roster) {
   return home
 }
 
-function providerGet(home, name) {
+function providerGet(home, name, permMode) {
+  // BO-001C — điều khiển ORCA_CHAT_PERMISSION_MODE tường minh (default: xóa
+  // hẳn như shell người dùng không export) để assert fail-closed vs full-access.
+  const env = { ...process.env, HOME: home }
+  if (permMode === undefined) delete env.ORCA_CHAT_PERMISSION_MODE
+  else env.ORCA_CHAT_PERMISSION_MODE = permMode
   return execFileSync('bash', [ORCH, 'provider-get', name], {
-    env: { ...process.env, HOME: home },
+    env,
     encoding: 'utf8',
   })
 }
@@ -34,14 +39,20 @@ function providerGetFails(home, name) {
   }
 }
 
-test('provider-get: builtin hit claude — cli/cmd/tui đúng behavior cũ', () => {
+test('provider-get: builtin hit claude — cli/tui giữ, cmd theo seam permission (BO-001C)', () => {
   const home = fakeHome(null)
   try {
     const lines = providerGet(home, 'claude').trim().split('\n')
     assert.equal(lines[0], 'claude')
-    assert.equal(lines[1], 'claude --dangerously-skip-permissions')
+    assert.equal(lines[1], 'claude') // env absent → KHÔNG bypass flag (fail-closed)
     assert.match(lines[2], /Claude Code/)
     assert.equal(lines[3], 'đã có sẵn (claude-code)')
+
+    const full = providerGet(home, 'claude', 'full-access').trim().split('\n')
+    assert.equal(full[1], 'claude --dangerously-skip-permissions') // full-access → có flag
+
+    const edits = providerGet(home, 'claude', 'accept-edits').trim().split('\n')
+    assert.equal(edits[1], 'claude') // mode khác → KHÔNG flag (fail-closed)
   } finally { rmSync(home, { recursive: true, force: true }) }
 })
 

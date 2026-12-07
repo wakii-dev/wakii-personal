@@ -94,8 +94,12 @@ export function createCronSection(ctx: CronSectionCtx) {
       )
       return
     }
+    // BO-001C — seam 1 nguồn: env ORCA_CHAT_PERMISSION_MODE (worker thread kế
+    // thừa process.env từ TeamChatWorkerHost). Chỉ 'full-access' → bypass flag;
+    // giá trị khác/absent → KHÔNG flag (fail-closed).
+    const chatPermMode = process.env.ORCA_CHAT_PERMISSION_MODE || 'unset'
     const prompt = [
-      `Xử lý 1 ticket chưa terminal cao nhất: sqlite3 đọc team-chat.db (bảng tickets, room #${room}) ticket id=${ticket.id} identifier=${ticket.identifier} + POLICY trong room #${room} qua team-chat read (tự động ĐÃ DUYỆT, không cần hỏi)`,
+      `Xử lý 1 ticket chưa terminal cao nhất: sqlite3 đọc team-chat.db (bảng tickets, room #${room}) ticket id=${ticket.id} identifier=${ticket.identifier} + POLICY trong room #${room} qua team-chat read (chat permission mode=${chatPermMode} — chỉ tự bypass khi full-access, mode khác hỏi như prompt quyền yêu cầu)`,
       '→ làm việc trong repo hiện tại → commit (KHÔNG đính Co-Authored-By AI) → tạo PR (KHÔNG bao giờ gh pr merge)',
       `→ cập nhật tickets DB (status + pr_url) → post 1 tin mốc vào room #${room}`,
       '→ thoát.',
@@ -117,11 +121,11 @@ export function createCronSection(ctx: CronSectionCtx) {
     ]
       .filter(Boolean)
       .join(' ')
-    const { cmd, args } = buildCronSpawnCommand(resolveClaudeBin(), [
-      '-p',
-      prompt,
-      '--dangerously-skip-permissions'
-    ])
+    const claudeArgs = ['-p', prompt]
+    if (chatPermMode === 'full-access') {
+      claudeArgs.push('--dangerously-skip-permissions')
+    }
+    const { cmd, args } = buildCronSpawnCommand(resolveClaudeBin(), claudeArgs)
     // GH#233 — dispatch marker: monitoring + decideTick thấy được headless
     // spawn đang giữ ticket (không re-claim), chết thì marker được nhả ở callback.
     const dispatchId = buildHeadlessDispatchId(room, Number(ticket.id), at)

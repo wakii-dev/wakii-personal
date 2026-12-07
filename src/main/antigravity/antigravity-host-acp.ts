@@ -174,7 +174,9 @@ export async function checkAntigravityHostAcp(
     identity,
     retryAt: Date.now() + RECHECK_MS,
     answer: initializeAntigravityAcp(
-      { command, env, envToDelete, args: ['acp', AGY_SKIP_PERMISSIONS_FLAG] },
+      // BO-001C — probe không đeo bypass flag: probe chỉ đo launch/init, không
+      // cần full-access; flag thật (nếu user chọn) chỉ thêm ở launch-spec fullAccess.
+      { command, env, envToDelete, args: ['acp'] },
       PROBE_TIMEOUT_MS,
       {
         stateDirectory,

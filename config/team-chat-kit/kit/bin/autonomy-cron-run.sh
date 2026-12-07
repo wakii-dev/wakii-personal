@@ -187,9 +187,14 @@ claude_prompt() {
 run_claude() {
   local tid="$1" ident="$2" cwd="$3" elapsed=0
   local prompt; prompt="$(claude_prompt "$tid" "$ident")"
+  # BO-001C — seam quyen 1 nguồn: chi full-access moi bypass (fail-closed).
+  local perm_args=""
+  if [ "${ORCA_CHAT_PERMISSION_MODE:-}" = "full-access" ]; then
+    perm_args="--dangerously-skip-permissions"
+  fi
   (
     cd "$cwd" || exit 3
-    claude -p "$prompt" --dangerously-skip-permissions >> "$LOG" 2>&1
+    claude -p "$prompt" $perm_args >> "$LOG" 2>&1
   ) &
   local pid=$!
   while kill -0 "$pid" 2>/dev/null; do
