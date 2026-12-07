@@ -70,6 +70,7 @@ function rowToTicket(r) {
     lastError: r.last_error,
     cancelReason: r.cancel_reason ?? null,
     archivedAt: r.archived_at ?? 0,
+    dependsOn: r.depends_on ?? '',
     notified: r.notified,
     createdAt: r.created_at,
     updatedAt: r.updated_at
