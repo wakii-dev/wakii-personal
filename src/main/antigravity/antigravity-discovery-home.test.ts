@@ -119,7 +119,17 @@ function connect(launch: ProviderProcessLaunch) {
   return child
 }
 
-vi.mock('../acp/process/acp-agent-connection', () => ({ createAcpAgentConnection: connect }))
+// BO-001C — mọi probe launch KHÔNG đeo --dangerously-skip-permissions
+// (probe chỉ 'acp' + discovery home args; flag thật chỉ ở launch-spec fullAccess)
+const { probedLaunches } = vi.hoisted(() => ({
+  probedLaunches: [] as { args: string[] }[]
+}))
+vi.mock('../acp/process/acp-agent-connection', () => ({
+  createAcpAgentConnection: (launch: ProviderProcessLaunch) => {
+    probedLaunches.push({ args: launch.args })
+    return connect(launch)
+  }
+}))
 
 it('checks compatibility and the current login without recovering an unrelated live turn', async () => {
   const host = fakeHost()
@@ -149,6 +159,12 @@ it('checks compatibility and the current login without recovering an unrelated l
   writeFileSync(command, 'replacement binary')
   expect(await checkAntigravityHostAcp(input, { sessions: false, start: false })).toBe('unanswered')
   expect(readFileSync(host.step, 'utf8')).toBe('RUNNING')
+  // BO-001C — host acp probe launch KHÔNG đeo bypass flag (args ['acp'…] + discovery home)
+  expect(probedLaunches.length).toBeGreaterThan(0)
+  for (const launch of probedLaunches) {
+    expect(launch.args).not.toContain('--dangerously-skip-permissions')
+    expect(launch.args[0]).toBe('acp')
+  }
 })
 
 it('reads a resting chat’s slash commands without recovering turns in the host conversation store', async () => {
