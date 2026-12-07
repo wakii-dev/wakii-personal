@@ -400,5 +400,32 @@ CREATE TABLE dispatch_intents (
 CREATE INDEX idx_dispatch_intents_ticket
   ON dispatch_intents(ticket_id, created_at);
 `
+  },
+  // v18 (BO-010A BotSkill): bảng đính kèm skill ↔ bot + provenance. skill_id
+  // TEXT KHÔNG FK về bảng catalog — catalog là kv `company.skill.<name>`
+  // (toggle discover/use, plan §14.4), validate tên ở service
+  // (SKILL_NAME + tồn tại catalog/provider root ở lớp backfill). source =
+  // nguồn khai báo claim; confidence 'verified' CHỈ khi có evidence_ref
+  // (rule §14.3 — service ép về 'unverified' khi evidence rỗng). proficiency
+  // + evidence_ref NULLABLE: lifecycle proficiency là phase sau (plan §1587
+  // "chưa có lifecycle đủ rõ" — không bịa giá trị mặc định). KHÔNG status
+  // column: revoke = DELETE hẳn. Mutation chỉ qua company-bot-skill.ts (mỗi
+  // mutation + audit 'bot_skill' ATOMIC).
+  {
+    version: 18,
+    sql: `
+CREATE TABLE company_bot_skills (
+  bot_id       TEXT NOT NULL REFERENCES company_bot_registry(bot_id),
+  skill_id     TEXT NOT NULL,
+  source       TEXT NOT NULL CHECK (source IN ('native','legacy-roster','owner')),
+  confidence   TEXT NOT NULL CHECK (confidence IN ('unverified','verified')),
+  proficiency  TEXT,
+  evidence_ref TEXT,
+  created_at   INTEGER NOT NULL,
+  updated_at   INTEGER NOT NULL,
+  PRIMARY KEY (bot_id, skill_id)
+);
+CREATE INDEX idx_company_bot_skills_skill ON company_bot_skills(skill_id);
+`
   }
 ]

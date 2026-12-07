@@ -96,7 +96,7 @@ function nameKeyOf(m: CompanyRosterMember): string {
   return m.name.trim().toLowerCase()
 }
 
-function resolveBotId(member: CompanyRosterMember, bots?: Pick<BotController, 'enabled' | 'list'>): string | null {
+export function resolveBotId(member: CompanyRosterMember, bots?: Pick<BotController, 'enabled' | 'list'>): string | null {
   const m = IMPORT_BOT_ID.exec(member.id)
   if (!m) return null
   const candidate = m[1]
