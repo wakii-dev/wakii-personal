@@ -447,5 +447,48 @@ CREATE TABLE company_capabilities (
 );
 CREATE INDEX idx_company_capabilities_tier ON company_capabilities(risk_tier);
 `
+  },
+  // v20 BO-011 — Permission Grant + Approval (plan §7.2, §17.2): scope = JSON
+  // dims (projectId/repository/branchPattern/environment/pathPrefixes);
+  // bot_id/capability_id là CỘT (§7.2 table shape), FK đảm bảo bot + capability
+  // tồn tại. Self-grant + separation-of-duty enforce ở SERVICE (§17.4), không
+  // express được bằng CHECK. expires_at NULL = không hết hạn — authorize check
+  // read-time, không lazy-update. company_approvals: decision pending →
+  // approved/denied MỘT LẦN (service chặn re-decide); approver NULLABLE đến khi
+  // quyết. Mutation chỉ qua company-permission-grant.ts / company-approval.ts
+  // (mỗi mutation + audit ATOMIC). Kit mirror byte-identical — KHÔNG rehash.
+  {
+    version: 20,
+    sql: `
+CREATE TABLE company_permission_grants (
+  grant_id       TEXT PRIMARY KEY,
+  bot_id         TEXT NOT NULL REFERENCES company_bot_registry(bot_id),
+  capability_id  TEXT NOT NULL REFERENCES company_capabilities(capability_id),
+  scope          TEXT NOT NULL,
+  granted_by     TEXT NOT NULL,
+  reason         TEXT NOT NULL,
+  policy_version TEXT NOT NULL,
+  status         TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','revoked','expired')),
+  expires_at     INTEGER,
+  created_at     INTEGER NOT NULL,
+  updated_at     INTEGER NOT NULL
+);
+CREATE INDEX idx_company_permission_grants_bot ON company_permission_grants(bot_id);
+CREATE INDEX idx_company_permission_grants_capability ON company_permission_grants(capability_id);
+
+CREATE TABLE company_approvals (
+  approval_id  TEXT PRIMARY KEY,
+  requester    TEXT NOT NULL,
+  action       TEXT NOT NULL,
+  resource     TEXT NOT NULL,
+  decision     TEXT NOT NULL DEFAULT 'pending' CHECK (decision IN ('pending','approved','denied')),
+  approver     TEXT,
+  reason       TEXT,
+  evidence_ref TEXT,
+  created_at   INTEGER NOT NULL,
+  updated_at   INTEGER NOT NULL
+);
+CREATE INDEX idx_company_approvals_requester ON company_approvals(requester);
+`
   }
 ]
