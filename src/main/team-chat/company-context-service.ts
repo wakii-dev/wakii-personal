@@ -9,12 +9,15 @@
 // Quy ước tên (§7.1/§7.4): registry không có display-name — trường *name ĐỔI
 // botId; mission ĐỔI description department. KHÔNG suy luận từ SOUL/MEMORY,
 // KHÔNG route theo tên/keyword/fuzzy — mọi lookup theo ID tường minh.
-// Trường domain (projects/squads/risks/approvals/capacity/policy) KHÔNG có ở
+// Trường domain (projects/squads/risks/approvals/policy) KHÔNG có ở
 // đây — cần dữ liệu BO-011/012/013, xem comment company-context-types.ts.
+// Ngoại lệ BO-013: activeSquadCount + concurrencyLimit CÓ ở workforce —
+// capacity là chính sách §8.1, có nguồn (company_squad_members).
 import { withTeamDbVal } from './lib/team-db.mjs'
 import type { TeamDb } from './team-chat-worker-autonomy-shared'
 import type { PositionLevel, MembershipType, AssignmentStatus } from '../../shared/company/company-org-types'
 import type { BotRegistryStatus } from '../../shared/company/company-bot-types'
+import { DEFAULT_BOT_CONCURRENCY_LIMIT } from '../../shared/company/company-allocator-types'
 import type {
   CompanyContext,
   CompanyDigest,
@@ -86,6 +89,19 @@ export function getCompanyContext(): CompanyContext {
           "SELECT * FROM company_position_assignments WHERE status = 'active' ORDER BY valid_from, assignment_id"
         )
         .all() as AssignmentRow[]
+      // BO-013 §8.1 capacity: active squad membership count per bot — 1 query
+      // GROUP BY (status='active' + validTo null/> generatedAt, pattern §8.1).
+      const activeSquadsByBot = new Map<string, number>()
+      const squadMemberRows = db
+        .prepare(
+          `SELECT bot_id, COUNT(*) AS n FROM company_squad_members
+             WHERE status = 'active' AND (valid_to IS NULL OR valid_to > ?)
+             GROUP BY bot_id`
+        )
+        .all(generatedAt) as { bot_id: unknown; n: unknown }[]
+      for (const row of squadMemberRows) {
+        activeSquadsByBot.set(String(row.bot_id), Number(row.n))
+      }
 
       const botNameById = new Map(botRows.map((row) => [String(row.bot_id), String(row.bot_id)]))
       const titleByPositionId = new Map(
@@ -150,7 +166,9 @@ export function getCompanyContext(): CompanyContext {
           homeDepartmentId,
           homeDepartmentName:
             homeDepartmentId === null ? null : (deptNameById.get(homeDepartmentId) ?? null),
-          activePositionTitles: (titlesByBot.get(botId) ?? []).sort()
+          activePositionTitles: (titlesByBot.get(botId) ?? []).sort(),
+          activeSquadCount: activeSquadsByBot.get(botId) ?? 0,
+          concurrencyLimit: DEFAULT_BOT_CONCURRENCY_LIMIT
         }
       })
 

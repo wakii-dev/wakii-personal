@@ -4,9 +4,9 @@
 // type riêng cho write — file này chỉ mô tả snapshot/digest trả về.
 //
 // Giới hạn scope chủ đích (plan §15.3): KHÔNG thêm trường domain
-// (activeProjects/activeSquads/openRisks/pendingApprovals/capacity/policyVersion)
+// (activeProjects/activeSquads/openRisks/pendingApprovals/policyVersion)
 // — chúng cần dữ liệu của BO-011 (projects/squads), BO-012 (risks/approvals),
-// BO-013 (capacity/policy); thêm bây giờ là invent không có nguồn.
+// BO-013 (policy); thêm bây giờ là invent không có nguồn.
 //
 // Quy ước tên (plan §7.1/§7.4): registry không có cột display-name và identity
 // là con trỏ sang Bots system (SOUL/MEMORY 1 nguồn) — các trường *name ở đây
@@ -50,6 +50,10 @@ export type WorkforceSummary = {
   homeDepartmentName?: string | null
   /** Title của các assignment ĐANG active (đã sort alphabetically). */
   activePositionTitles: string[]
+  /** Số squad membership ĐANG active — capacity workload (BO-013 §8.1). */
+  activeSquadCount: number
+  /** Limit squad đồng thời — DEFAULT_BOT_CONCURRENCY_LIMIT (BO-013). */
+  concurrencyLimit: number
 }
 
 /** Thành viên đang active của 1 department (listDepartmentMembers) — gồm cả
