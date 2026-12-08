@@ -490,5 +490,43 @@ CREATE TABLE company_approvals (
 );
 CREATE INDEX idx_company_approvals_requester ON company_approvals(requester);
 `
+  },
+  // v21 BO-012 — Project/Squad Registry (plan §6.1): squad tạm thời theo
+  // project. project_id TEXT THUẦN KHÔNG FK — chưa có bảng project (§12.6
+  // open question), caller chịu trách nhiệm scope khi dispatch. lead_bot_id
+  // nullable (pattern headBotId BO-005), FK company_bot_registry. Squad KHÔNG
+  // cap số bot (§11 — workload là BO-013); add member chốt ở SERVICE (§3.3):
+  // assignment phải tồn tại + cùng bot + active. squad closed → roster đóng
+  // băng (addSquadMember throw). remove/close chỉ status flip + valid_to —
+  // KHÔNG DELETE (history §22.1). Mutation chỉ qua company-squad.ts (mỗi
+  // mutation + audit ATOMIC). Kit mirror byte-identical — KHÔNG rehash.
+  {
+    version: 21,
+    sql: `
+CREATE TABLE company_squads (
+  squad_id    TEXT PRIMARY KEY,
+  project_id  TEXT NOT NULL,
+  lead_bot_id TEXT REFERENCES company_bot_registry(bot_id),
+  status      TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','closed')),
+  created_at  INTEGER NOT NULL,
+  updated_at  INTEGER NOT NULL
+);
+CREATE INDEX idx_company_squads_project ON company_squads(project_id);
+
+CREATE TABLE company_squad_members (
+  membership_id  TEXT PRIMARY KEY,
+  squad_id       TEXT NOT NULL REFERENCES company_squads(squad_id),
+  bot_id         TEXT NOT NULL REFERENCES company_bot_registry(bot_id),
+  assignment_id  TEXT NOT NULL REFERENCES company_position_assignments(assignment_id),
+  responsibility TEXT NOT NULL,
+  status         TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','inactive')),
+  valid_from     INTEGER NOT NULL,
+  valid_to       INTEGER,
+  created_at     INTEGER NOT NULL,
+  updated_at     INTEGER NOT NULL
+);
+CREATE INDEX idx_company_squad_members_bot ON company_squad_members(bot_id);
+CREATE INDEX idx_company_squad_members_squad ON company_squad_members(squad_id);
+`
   }
 ]
