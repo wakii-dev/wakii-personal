@@ -564,5 +564,79 @@ CREATE INDEX IF NOT EXISTS idx_company_goals_project ON company_goals(project_id
 CREATE INDEX IF NOT EXISTS idx_company_goals_squad ON company_goals(squad_id);
 CREATE INDEX IF NOT EXISTS idx_company_goals_correlation ON company_goals(goal_id);
 `
+  },
+  // v23 BO-015 — Performance + company memory + learning loop (plan §3.2, §9,
+  // §27.1–27.3): 4 bảng registry thuần — performance records (metrics BẮT
+  // BUỘC denominator/timeWindow/source/evidenceRef; rank theo rate KHÔNG raw
+  // count §9), knowledge artifacts (versioning + freshness + access scope
+  // §27.2; contentRef là reference KHÔNG nội dung §27.3), risks (mở lại
+  // placeholder openRisks BO-014), learning entries (correlationId
+  // traceability P5 line 614). bot_id không FK registry — record có thể giữ
+  // bot đã rời công ty (history §22.1). Mutation chỉ qua company-performance.ts
+  // + company-knowledge.ts (mỗi mutation + audit ATOMIC). Knowledge Service
+  // KHÔNG có API ghi policy/approvals (fence §27.2). IF NOT EXISTS idempotent.
+  // Kit mirror byte-identical.
+  {
+    version: 23,
+    sql: `
+CREATE TABLE IF NOT EXISTS company_performance_records (
+  performance_id TEXT PRIMARY KEY,
+  bot_id TEXT NOT NULL,
+  period TEXT NOT NULL,
+  metric TEXT NOT NULL,
+  value REAL NOT NULL,
+  denominator REAL NOT NULL,
+  time_window TEXT NOT NULL,
+  source TEXT NOT NULL,
+  evidence_ref TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS company_knowledge_artifacts (
+  artifact_id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  title TEXT NOT NULL,
+  owner_bot_id TEXT NOT NULL,
+  version INTEGER NOT NULL,
+  source TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('draft','published','superseded','archived')),
+  freshness_days INTEGER NOT NULL,
+  access_scope TEXT NOT NULL,
+  content_ref TEXT NOT NULL,
+  superseded_by TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS company_risks (
+  risk_id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  severity TEXT NOT NULL CHECK (severity IN ('critical','high','medium','low')),
+  status TEXT NOT NULL CHECK (status IN ('open','mitigated','closed')),
+  linked_goal_id TEXT,
+  linked_project_id TEXT,
+  owner_bot_id TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  closed_at INTEGER
+);
+CREATE TABLE IF NOT EXISTS company_learning_entries (
+  learning_id TEXT PRIMARY KEY,
+  bot_id TEXT NOT NULL,
+  correlation_id TEXT,
+  topic TEXT NOT NULL,
+  outcome TEXT NOT NULL CHECK (outcome IN ('success','failure','lesson')),
+  summary TEXT NOT NULL,
+  evidence_ref TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_perf_bot_period ON company_performance_records(bot_id, period);
+CREATE INDEX IF NOT EXISTS idx_perf_metric ON company_performance_records(metric);
+CREATE INDEX IF NOT EXISTS idx_company_knowledge_artifacts_kind ON company_knowledge_artifacts(kind);
+CREATE INDEX IF NOT EXISTS idx_company_knowledge_artifacts_status ON company_knowledge_artifacts(status);
+CREATE INDEX IF NOT EXISTS idx_company_knowledge_artifacts_owner_bot_id ON company_knowledge_artifacts(owner_bot_id);
+CREATE INDEX IF NOT EXISTS idx_company_knowledge_artifacts_access_scope ON company_knowledge_artifacts(access_scope);
+CREATE INDEX IF NOT EXISTS idx_company_risks_status ON company_risks(status);
+CREATE INDEX IF NOT EXISTS idx_company_risks_severity ON company_risks(severity);
+CREATE INDEX IF NOT EXISTS idx_learning_correlation ON company_learning_entries(correlation_id);
+`
   }
 ]
