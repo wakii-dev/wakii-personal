@@ -49,7 +49,13 @@ export function generateCompanyHealthReport(type: CompanyHealthReportType): Comp
       m.activeProjects = { value: Number(squadRow.p), denominator: Number(squadRow.p), timeWindow: 'all-time', source: 'company_squads (active)', evidenceRef: null }
       m.deliveryConfidence = { value: done, denominator: Math.max(totalGoals - count('cancelled'), 0), timeWindow: 'all-time', source: 'company_goals (done / không-cancelled)', evidenceRef: null }
       m.blockedOutcomes = { value: count('draft') + count('clarifying'), denominator: totalGoals, timeWindow: 'all-time', source: 'company_goals (draft+clarifying)', evidenceRef: null }
-      m.criticalRisks = placeholder('risk registry')
+      // BO-015: criticalRisks thật — critical 'open' / tổng risks 'open' (company_risks).
+      const riskRow = db
+        .prepare(
+          "SELECT COUNT(*) AS n, SUM(CASE WHEN severity = 'critical' THEN 1 ELSE 0 END) AS c FROM company_risks WHERE status = 'open'"
+        )
+        .get() as { n: unknown; c: unknown }
+      m.criticalRisks = { value: Number(riskRow?.c ?? 0), denominator: Number(riskRow?.n ?? 0), timeWindow: 'all-time', source: 'risk', evidenceRef: null }
     } else if (type === 'department') {
       m.capacity = placeholder('allocator capacity (BO-013)')
       m.workload = placeholder('allocator workload (BO-013)')
@@ -62,7 +68,12 @@ export function generateCompanyHealthReport(type: CompanyHealthReportType): Comp
       m.milestones = { value: inFlight, denominator: totalGoals, timeWindow: 'all-time', source: 'company_goals (planned+executing+verifying)', evidenceRef: null }
       m.scope = { value: totalGoals, denominator: totalGoals, timeWindow: 'all-time', source: 'company_goals (tổng goal)', evidenceRef: null }
       m.dependencies = { value: depEdges, denominator: depEdges, timeWindow: 'all-time', source: 'company_goals (dependencies_json)', evidenceRef: null }
-      m.risks = placeholder('risk registry (BO-015)')
+      // BO-015: risks thật — report API chưa nhận projectId → đếm risks 'open'
+      // có gắn project (linked_project_id IS NOT NULL).
+      const projectRiskRow = db
+        .prepare("SELECT COUNT(*) AS n FROM company_risks WHERE status = 'open' AND linked_project_id IS NOT NULL")
+        .get() as { n: unknown }
+      m.risks = { value: Number(projectRiskRow?.n ?? 0), denominator: Number(projectRiskRow?.n ?? 0), timeWindow: 'all-time', source: 'risk', evidenceRef: null }
       m.deliverableAcceptance = { value: done, denominator: totalGoals, timeWindow: 'all-time', source: 'company_goals (done / tổng)', evidenceRef: null }
     } else if (type === 'quality') {
       m.defectEscape = placeholder('defect tracking (BO-015)')

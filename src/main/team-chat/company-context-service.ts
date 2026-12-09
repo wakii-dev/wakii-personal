@@ -11,7 +11,7 @@
 // KHÔNG route theo tên/keyword/fuzzy — mọi lookup theo ID tường minh.
 // Lift BO-014 (line 1354): 5 trường domain CÓ ở context — activeProjects/
 // activeSquads từ company_squads, pendingApprovals từ company_approvals,
-// policyVersion từ POLICY_ENGINE_ID; openRisks chưa có bảng (BO-015) → 0.
+// policyVersion từ POLICY_ENGINE_ID; openRisks từ company_risks thật (BO-015).
 // BO-013: activeSquadCount + concurrencyLimit CÓ ở workforce — capacity là
 // chính sách §8.1, có nguồn (company_squad_members).
 import { withTeamDbVal } from './lib/team-db.mjs'
@@ -106,7 +106,7 @@ export function getCompanyContext(): CompanyContext {
       }
 
       // Lift BO-014 (line 1354): domain counts — squad theo project (BO-012),
-      // approvals pending (BO-011). openRisks chưa có bảng risks (BO-015).
+      // approvals pending (BO-011). openRisks = company_risks status 'open' (BO-015).
       const squadCountRow = db
         .prepare(
           "SELECT COUNT(*) AS n, COUNT(DISTINCT project_id) AS p FROM company_squads WHERE status = 'active'"
@@ -114,6 +114,9 @@ export function getCompanyContext(): CompanyContext {
         .get() as { n: unknown; p: unknown }
       const pendingApprovalsRow = db
         .prepare("SELECT COUNT(*) AS n FROM company_approvals WHERE decision = 'pending'")
+        .get() as { n: unknown }
+      const openRisksRow = db
+        .prepare("SELECT COUNT(*) AS n FROM company_risks WHERE status = 'open'")
         .get() as { n: unknown }
 
       const botNameById = new Map(botRows.map((row) => [String(row.bot_id), String(row.bot_id)]))
@@ -192,7 +195,7 @@ export function getCompanyContext(): CompanyContext {
         generatedAt,
         activeProjects: Number(squadCountRow?.p ?? 0),
         activeSquads: Number(squadCountRow?.n ?? 0),
-        openRisks: 0,
+        openRisks: Number(openRisksRow?.n ?? 0),
         pendingApprovals: Number(pendingApprovalsRow?.n ?? 0),
         policyVersion: POLICY_ENGINE_ID
       }
