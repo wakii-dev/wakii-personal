@@ -1,7 +1,11 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { createBundledRecipeCatalog, registerBundledManifests } from './bundled-recipe-catalog'
+import {
+  createBundledRecipeCatalog,
+  getBundledRecipeCatalog,
+  registerBundledManifests
+} from './bundled-recipe-catalog'
 import { bundledRecipeManifests } from './bundled-recipe-manifests.generated'
 import { recipeContentHash } from './recipe-contract'
 import { createRecipeCatalog } from './recipe-catalog'
@@ -48,6 +52,11 @@ describe('createBundledRecipeCatalog', () => {
     const first = createBundledRecipeCatalog()
     const second = createBundledRecipeCatalog()
     expect(second.list().length).toBe(first.list().length)
+  })
+
+  it('getBundledRecipeCatalog là singleton trong process', () => {
+    expect(getBundledRecipeCatalog()).toBe(getBundledRecipeCatalog())
+    expect(getBundledRecipeCatalog().list().length).toBeGreaterThan(0)
   })
 
   it('1 manifest hỏng → fail-loud với tên nguồn, catalog không nhận entry đó', () => {

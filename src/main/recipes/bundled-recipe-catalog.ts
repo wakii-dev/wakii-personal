@@ -30,3 +30,12 @@ export function createBundledRecipeCatalog(): RecipeCatalog {
   registerBundledManifests(catalog)
   return catalog
 }
+
+let appProcessCatalog: RecipeCatalog | undefined
+
+/** Singleton cho process app — bootstrap gọi 1 lần lúc start (design D2), consumer
+ *  sau này (renderer/RPC) lấy từ đây; CLI không dùng hàm này (catalog riêng). */
+export function getBundledRecipeCatalog(): RecipeCatalog {
+  appProcessCatalog ??= createBundledRecipeCatalog()
+  return appProcessCatalog
+}

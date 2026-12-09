@@ -3,6 +3,7 @@ import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../shared/workspace-layout/layout-
 import { app, nativeTheme, shell, webContents } from 'electron'
 import { performance } from 'node:perf_hooks'
 import { initializeSharedCodexServerRollout } from '../codex/app-server/shared-servers/codex-shared-server-rollout'
+import { getBundledRecipeCatalog } from '../recipes/bundled-recipe-catalog'
 import type { AgentBrowserBridge } from '../browser/agent-browser/agent-browser-bridge'
 import { setAgentBrowserBridgeRef } from '../ipc/browser/browser'
 import { browserManager } from '../browser/guest-lifecycle/manager/browser-manager'
@@ -217,6 +218,13 @@ export async function initializeReadyRuntimeServices(): Promise<void> {
     await refuseRealtimeSchedulingUnderZeroRtTime()
   }
   await codexRolloutReady
+  // R2.0 (design D2): đăng ký catalog bundled 1 lần lúc app start — consumer
+  // app-side chưa có; CLI `orca recipe` dựng catalog riêng trong process của nó.
+  try {
+    getBundledRecipeCatalog()
+  } catch (error) {
+    console.warn('[recipes] Could not register bundled recipe catalog:', error)
+  }
   await composeDesktopCore(state.core, {
     store,
     paths: {
