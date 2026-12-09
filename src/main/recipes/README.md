@@ -25,6 +25,12 @@ R0 provides a versioned declarative contract and static validation only. It does
 
 These are contract fixtures, not runnable workflows. Agent refs and authority refs are declarative identifiers; R0 does not resolve or authorize them.
 
+## Bundled manifests (R2.0)
+
+`bundled-recipe-manifests.generated.ts` inlines every `recipes/*.yaml` as a string map so the same load path works in app-main (electron-vite), the CLI (tsc emit — `?raw` does not survive it), and vitest. Regenerate with `pnpm generate:recipes`; drift fails the lockstep test and `pnpm verify:recipes`. `createBundledRecipeCatalog()` registers them all fail-loud; the app warms `getBundledRecipeCatalog()` once at startup.
+
+Execution (R2.0 runner, seam-driven) lives in `src/main/recipes-runner/` behind the `orca recipe` CLI — see `docs/superpowers/plans/2026-12-09-bot-group-recipe-integration-plan.md`. This module stays contract-only.
+
 ## API
 
 ```ts
