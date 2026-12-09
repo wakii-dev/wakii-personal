@@ -15,22 +15,22 @@ A valid Recipe is a well-formed workflow description—not an instruction that W
 
 ### R0 capability boundary
 
-| Capability | R0 status |
-|---|---|
-| Parse YAML Recipe manifests | Implemented |
-| Reject duplicate YAML keys | Implemented |
-| Validate Recipe v1 structure and node types | Implemented |
-| Validate declared ports, references, and static types | Implemented |
-| Enforce static scope and complexity limits | Implemented |
-| Calculate canonical SHA-256 content hash | Implemented |
-| Register and retrieve immutable catalog snapshots | Implemented |
-| Execute nodes or interpret a workflow | Not implemented |
-| Dispatch agents or create Worker sessions | Not implemented |
-| Persist Recipe runs or resume them | Not implemented |
-| Mutate Tickets or external systems | Not implemented |
-| Enforce Policy Engine permissions | Not implemented |
-| Subscribe to events or run watch nodes | Not implemented |
-| Provide CLI or UI | Not implemented |
+| Capability                                            | R0 status       |
+| ----------------------------------------------------- | --------------- |
+| Parse YAML Recipe manifests                           | Implemented     |
+| Reject duplicate YAML keys                            | Implemented     |
+| Validate Recipe v1 structure and node types           | Implemented     |
+| Validate declared ports, references, and static types | Implemented     |
+| Enforce static scope and complexity limits            | Implemented     |
+| Calculate canonical SHA-256 content hash              | Implemented     |
+| Register and retrieve immutable catalog snapshots     | Implemented     |
+| Execute nodes or interpret a workflow                 | Not implemented |
+| Dispatch agents or create Worker sessions             | Not implemented |
+| Persist Recipe runs or resume them                    | Not implemented |
+| Mutate Tickets or external systems                    | Not implemented |
+| Enforce Policy Engine permissions                     | Not implemented |
+| Subscribe to events or run watch nodes                | Not implemented |
+| Provide CLI or UI                                     | Not implemented |
 
 ## 2. Goals and non-goals
 
@@ -71,14 +71,14 @@ src/main/recipes/
 
 ### 3.1 Module responsibilities
 
-| Module | Responsibility |
-|---|---|
-| `recipe-contract.ts` | Recipe v1 types, YAML parsing, static validation, canonical serialization, and content hashing |
-| `recipe-v1.schema.json` | JSON Schema representation of the versioned manifest structure |
-| `recipe-catalog.ts` | Validated registration, hash verification, immutable snapshots, lookup, listing, and catalog-wide validation |
-| `index.ts` | Public exports for the Recipe module |
-| `recipes/*.yaml` | Pilot manifests used as examples and contract fixtures |
-| `recipe-contract.test.ts` | Contract, parser, schema, hash, and catalog tests |
+| Module                    | Responsibility                                                                                               |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `recipe-contract.ts`      | Recipe v1 types, YAML parsing, static validation, canonical serialization, and content hashing               |
+| `recipe-v1.schema.json`   | JSON Schema representation of the versioned manifest structure                                               |
+| `recipe-catalog.ts`       | Validated registration, hash verification, immutable snapshots, lookup, listing, and catalog-wide validation |
+| `index.ts`                | Public exports for the Recipe module                                                                         |
+| `recipes/*.yaml`          | Pilot manifests used as examples and contract fixtures                                                       |
+| `recipe-contract.test.ts` | Contract, parser, schema, hash, and catalog tests                                                            |
 
 ### 3.2 Conceptual data flow
 
@@ -115,15 +115,15 @@ steps: []
 
 ### 4.1 Root fields
 
-| Field | Required | Meaning |
-|---|---:|---|
-| `schemaVersion` | Yes | Contract version; R0 accepts exactly `1` |
-| `id` | Yes | Stable lowercase slug identifying the Recipe |
-| `name` | Yes | Human-readable name |
-| `description` | Yes | Non-empty purpose description |
-| `inputs` | No | Named input port declarations |
-| `outputs` | No | Named Recipe output declarations and source bindings |
-| `steps` | Yes | Non-empty list of Recipe nodes |
+| Field           | Required | Meaning                                              |
+| --------------- | -------: | ---------------------------------------------------- |
+| `schemaVersion` |      Yes | Contract version; R0 accepts exactly `1`             |
+| `id`            |      Yes | Stable lowercase slug identifying the Recipe         |
+| `name`          |      Yes | Human-readable name                                  |
+| `description`   |      Yes | Non-empty purpose description                        |
+| `inputs`        |       No | Named input port declarations                        |
+| `outputs`       |       No | Named Recipe output declarations and source bindings |
+| `steps`         |      Yes | Non-empty list of Recipe nodes                       |
 
 Recipe and port identifiers use lowercase slug syntax, begin with a letter, and contain lowercase letters, digits, or hyphens. IDs are intended to remain stable once other manifests or stored records refer to them.
 
@@ -131,12 +131,12 @@ Recipe and port identifiers use lowercase slug syntax, begin with a letter, and 
 
 R0 supports five declared value types:
 
-| Type | Intended use |
-|---|---|
-| `string` | Text values |
-| `number` | Numeric values |
-| `boolean` | True/false values |
-| `json` | Structured JSON-compatible data |
+| Type           | Intended use                                                           |
+| -------------- | ---------------------------------------------------------------------- |
+| `string`       | Text values                                                            |
+| `number`       | Numeric values                                                         |
+| `boolean`      | True/false values                                                      |
+| `json`         | Structured JSON-compatible data                                        |
 | `artifact_ref` | A reference to an artifact produced or consumed by a later integration |
 
 A port may also declare `required` (whether the value is required by the contract) and `description` (a short explanation). The R0 validator checks the shape and type declarations. It does not retrieve an artifact or prove that an `artifact_ref` points to a real object.
@@ -145,14 +145,14 @@ A port may also declare `required` (whether the value is required by the contrac
 
 R0 recognizes six node types. Their fields describe intended workflow structure; they do not cause execution.
 
-| Node | Purpose | Key fields |
-|---|---|---|
-| `step` | Declares an agent-oriented work step | `agentRef`, optional `prompt`, `inputs`, `inputTypes`, `outputs` |
-| `sequence` | Groups child nodes in declared order | `steps` |
-| `parallel` | Declares independent branches and a join policy | `branches`, `joinPolicy` |
-| `repeat` | Declares a bounded repeated section | `steps`, `maxIterations`, `stopCondition`, `onMaxIterations` |
-| `watch` | Describes an event/source observation point | `sourceRef`, `event`, optional `outputs`, `timeoutSeconds` |
-| `human_gate` | Declares a human review or approval point | `authorityRef`, `prompt` |
+| Node         | Purpose                                         | Key fields                                                       |
+| ------------ | ----------------------------------------------- | ---------------------------------------------------------------- |
+| `step`       | Declares an agent-oriented work step            | `agentRef`, optional `prompt`, `inputs`, `inputTypes`, `outputs` |
+| `sequence`   | Groups child nodes in declared order            | `steps`                                                          |
+| `parallel`   | Declares independent branches and a join policy | `branches`, `joinPolicy`                                         |
+| `repeat`     | Declares a bounded repeated section             | `steps`, `maxIterations`, `stopCondition`, `onMaxIterations`     |
+| `watch`      | Describes an event/source observation point     | `sourceRef`, `event`, optional `outputs`, `timeoutSeconds`       |
+| `human_gate` | Declares a human review or approval point       | `authorityRef`, `prompt`                                         |
 
 #### Step
 
@@ -182,9 +182,9 @@ A `human_gate` node declares an `authorityRef` and a non-empty prompt. The refer
 
 R0 supports two reference forms:
 
-| Reference | Meaning |
-|---|---|
-| `$input.<name>` | A declared Recipe input |
+| Reference                  | Meaning                              |
+| -------------------------- | ------------------------------------ |
+| `$input.<name>`            | A declared Recipe input              |
 | `$node.<node-id>.<output>` | A declared output of an earlier node |
 
 Example:
@@ -200,7 +200,7 @@ steps:
     id: investigate
     agentRef: research.scout
     inputs:
-      question: "$input.question"
+      question: '$input.question'
     inputTypes:
       question: string
     outputs:
@@ -236,7 +236,7 @@ Recipe outputs expose selected node outputs through explicit `from` bindings:
 outputs:
   report:
     type: artifact_ref
-    from: "$node.investigate.findings"
+    from: '$node.investigate.findings'
     required: true
 ```
 
@@ -280,12 +280,12 @@ Validation is fail-closed: a manifest with unsupported or ambiguous structure sh
 
 The current R0 limits are:
 
-| Limit | Value |
-|---|---:|
-| Maximum number of nodes | 50 |
-| Maximum tree depth | 8 |
-| Maximum repeat iterations | 10 |
-| Maximum nested value depth | 16 |
+| Limit                         | Value |
+| ----------------------------- | ----: |
+| Maximum number of nodes       |    50 |
+| Maximum tree depth            |     8 |
+| Maximum repeat iterations     |    10 |
+| Maximum nested value depth    |    16 |
 | Maximum visited nested values | 1,000 |
 
 The validator also rejects reused or cyclic node objects and cyclic nested values. These limits are guardrails for static manifest processing; they are not runtime resource budgets.
@@ -319,11 +319,11 @@ The in-process catalog is responsible for holding validated Recipe entries.
 
 An entry contains:
 
-| Field | Meaning |
-|---|---|
-| `recipe` | Recipe definition |
-| `contentHash` | Expected canonical SHA-256 hash |
-| `source` | Registration origin: `bundled`, `project`, or `user` |
+| Field         | Meaning                                              |
+| ------------- | ---------------------------------------------------- |
+| `recipe`      | Recipe definition                                    |
+| `contentHash` | Expected canonical SHA-256 hash                      |
+| `source`      | Registration origin: `bundled`, `project`, or `user` |
 
 ### 8.1 Registration sequence
 
@@ -388,12 +388,7 @@ This fixture demonstrates a minimal research-oriented Recipe with a typed input,
 The module is exported through `src/main/recipes/index.ts`.
 
 ```ts
-import {
-  parseRecipeYaml,
-  validateRecipe,
-  recipeContentHash,
-  createRecipeCatalog
-} from './index'
+import { parseRecipeYaml, validateRecipe, recipeContentHash, createRecipeCatalog } from './index'
 ```
 
 A typical integration should follow this order:
@@ -424,14 +419,14 @@ The most important architectural rule in R0 is:
 
 > A Recipe describes intended work. It does not grant authority to perform that work.
 
-| Manifest field | What it declares | What it does not grant |
-|---|---|---|
-| `agentRef` | Intended agent identity | Agent availability, tool access, or execution permission |
-| `authorityRef` | Intended approval authority | User identity, approval, or authorization |
-| `sourceRef` | Intended event/source identity | Subscription or access to the source |
-| `inputs` | Data expected by the Recipe | Access to private data |
-| `outputs` | Data the Recipe intends to expose | Proof that an artifact exists |
-| `contentHash` | Identity of canonical content | Trust, signature, or permission |
+| Manifest field | What it declares                  | What it does not grant                                   |
+| -------------- | --------------------------------- | -------------------------------------------------------- |
+| `agentRef`     | Intended agent identity           | Agent availability, tool access, or execution permission |
+| `authorityRef` | Intended approval authority       | User identity, approval, or authorization                |
+| `sourceRef`    | Intended event/source identity    | Subscription or access to the source                     |
+| `inputs`       | Data expected by the Recipe       | Access to private data                                   |
+| `outputs`      | Data the Recipe intends to expose | Proof that an artifact exists                            |
+| `contentHash`  | Identity of canonical content     | Trust, signature, or permission                          |
 
 Before any future execution capability is added, the system must separately define:
 
@@ -462,7 +457,7 @@ Then run the repository's relevant typecheck and lint commands, using the script
 
 ### 12.2 Verification status
 
-The implementation should not be considered accepted solely because files have been committed. A later source review found that the prior contract file had a malformed `walkValues` section and duplicated trailing code; this was restored, the duplicate tail removed, and regression tests were added for the node and nested-value traversal budgets. The validator now stops tree traversal at 50 nodes and nested-value traversal at 1,000 values. These changes have not yet been executed by a local or CI test runner. PR-description workflow run #47 ended with a failed Performance-section job but exposed no job steps, no runner identity, and no retrievable logs, so the failure is inconclusive and does not establish whether the checker ran. Unit tests, Node typecheck, lint, and AJV fixture execution remain unverified. Before R0 acceptance, run `pnpm exec vitest run --config config/vitest.config.ts src/main/recipes/recipe-contract.test.ts`, `pnpm run typecheck:node`, and `pnpm run lint` against the current head.
+The implementation should not be considered accepted solely because files have been committed. A later source review found that the prior contract file had a malformed `walkValues` section and duplicated trailing code; this was restored, the duplicate tail removed, and regression tests were added for the node and nested-value traversal budgets. The validator now stops tree traversal at 50 nodes and nested-value traversal at 1,000 values. To satisfy the repository's max-lines lint rule, the contract was later split into `recipe-schema.ts` (types, limits, shared helpers), `recipe-scope.ts` (reference/scope/value passes), and `recipe-contract.ts` (root traversal, YAML parsing, canonical hashing, public re-exports); all existing import paths keep working. Verified locally against the current branch head (2026-12-09): the focused suite passes 22/22 (`recipe-contract.test.ts` 17, `recipe-runner.test.ts` 5, including AJV execution of both pilot manifests), `pnpm run typecheck:node` exits 0, and oxlint reports 0 findings for `src/main/recipes/` and `src/main/runtime/orchestration/recipes/`. The repository-wide `pnpm run lint` still reports branch-wide pre-existing findings outside the recipe subsystem and was not run clean; PR-description workflow run #47 previously ended with a failed Performance-section job but exposed no job steps, no runner identity, and no retrievable logs, so the failure is inconclusive and CI has not been re-run. Before R0 acceptance, obtain a fresh CI run and re-run `pnpm exec vitest run --config config/vitest.config.ts src/main/recipes/recipe-contract.test.ts`, `pnpm run typecheck:node`, and `pnpm run lint` against the accepted head.
 
 ## 13. Known limitations and design risks
 
@@ -485,9 +480,9 @@ R0 should be accepted only when all of the following are true:
 - [ ] Canonical hashing is deterministic and tested.
 - [ ] Catalog rejects invalid content, hash mismatches, and duplicate IDs.
 - [ ] Registered snapshots cannot be mutated by the original caller.
-- [ ] Focused Vitest suite passes on the latest branch head.
-- [ ] Relevant TypeScript checks pass.
-- [ ] Relevant lint checks pass.
+- [x] Focused Vitest suite passes on the latest branch head.
+- [x] Relevant TypeScript checks pass.
+- [x] Relevant lint checks pass.
 - [ ] CI is green or every remaining failure is understood and explicitly accepted.
 - [ ] No execution, authorization, or side-effect capability has been accidentally introduced into R0.
 
