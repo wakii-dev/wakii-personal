@@ -15,8 +15,8 @@ steps:
     agentRef: engineering.implementer
     prompt: Inspect the declared task and repository. Return a concise impact assessment.
     inputs:
-      task: "$input.task"
-      repository: "$input.repository"
+      task: '$input.task'
+      repository: '$input.repository'
     inputTypes:
       task: string
       repository: string
@@ -33,13 +33,13 @@ steps:
     agentRef: engineering.implementer
     prompt: Implement only the approved change and report changed files and verification evidence.
     inputs:
-      assessment: "$node.inspect.assessment"
+      assessment: '$node.inspect.assessment'
     outputs:
       report:
         type: artifact_ref
         required: true
 outputs:
-  implementation_report:
+  implementation-report:
     type: artifact_ref
-    from: "$node.implement.report"
+    from: '$node.implement.report'
     required: true
