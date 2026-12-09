@@ -1,9 +1,9 @@
 // P1-3 tests — state machine sequence/repeat với fake seams (AC4 repeat cap, AC: interpolation).
 import { describe, expect, it } from 'vitest'
 import { interpolate, runRecipe, type RunnerSeams } from './recipe-runner'
-import type { RecipeGraph, RecipeNode } from './recipe-parser'
+import type { RecipeGraph, RecipeNode, RecipeStepNode } from './recipe-parser'
 
-const step = (id: string, agent: string, input?: string): RecipeNode => ({
+const step = (id: string, agent: string, input?: string): RecipeStepNode => ({
   id,
   type: 'step',
   agent,
@@ -12,7 +12,7 @@ const step = (id: string, agent: string, input?: string): RecipeNode => ({
   outputs: []
 })
 
-const repeat = (id: string, steps: RecipeNode[], maxIterations = 3): RecipeNode => ({
+const repeat = (id: string, steps: RecipeStepNode[], maxIterations = 3): RecipeNode => ({
   id,
   type: 'repeat',
   maxIterations,
