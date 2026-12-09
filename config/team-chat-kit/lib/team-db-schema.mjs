@@ -528,5 +528,41 @@ CREATE TABLE company_squad_members (
 CREATE INDEX idx_company_squad_members_bot ON company_squad_members(bot_id);
 CREATE INDEX idx_company_squad_members_squad ON company_squad_members(squad_id);
 `
+  },
+  // v22 BO-014 — CEO goal-to-delivery (plan §9.1/§9.2): goal lifecycle
+  // draft→clarifying→planned→executing→verifying→done + cancelled. Status
+  // flip chỉ ở SERVICE (company-goal.ts) — actor fence CEO/Captain ở service,
+  // schema chỉ CHECK 7 giá trị. project_id/squad_id không FK (pattern v21 —
+  // chưa có bảng project). Decision log KHÔNG bảng mới — dùng
+  // company_audit_events subject_type='decision' (§9.2). IF NOT EXISTS để
+  // migration idempotent, KHÔNG ALTER bảng cũ. Kit mirror byte-identical.
+  {
+    version: 22,
+    sql: `
+CREATE TABLE IF NOT EXISTS company_goals (
+  goal_id                 TEXT PRIMARY KEY,
+  owner_outcome           TEXT NOT NULL,
+  clarified_goal          TEXT,
+  success_measures_json   TEXT NOT NULL DEFAULT '[]',
+  priority                INTEGER NOT NULL,
+  status                  TEXT NOT NULL CHECK (status IN ('draft','clarifying','planned','executing','verifying','done','cancelled')),
+  owner_bot_id            TEXT NOT NULL REFERENCES company_bot_registry(bot_id),
+  ceo_bot_id              TEXT NOT NULL REFERENCES company_bot_registry(bot_id),
+  captain_bot_id          TEXT REFERENCES company_bot_registry(bot_id),
+  project_id              TEXT,
+  squad_id                TEXT,
+  acceptance_criteria_json TEXT NOT NULL DEFAULT '[]',
+  dependencies_json       TEXT NOT NULL DEFAULT '[]',
+  created_at              INTEGER NOT NULL,
+  updated_at              INTEGER NOT NULL,
+  completed_at            INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_company_goals_status ON company_goals(status);
+CREATE INDEX IF NOT EXISTS idx_company_goals_owner ON company_goals(owner_bot_id);
+CREATE INDEX IF NOT EXISTS idx_company_goals_captain ON company_goals(captain_bot_id);
+CREATE INDEX IF NOT EXISTS idx_company_goals_project ON company_goals(project_id);
+CREATE INDEX IF NOT EXISTS idx_company_goals_squad ON company_goals(squad_id);
+CREATE INDEX IF NOT EXISTS idx_company_goals_correlation ON company_goals(goal_id);
+`
   }
 ]

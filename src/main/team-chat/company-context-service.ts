@@ -9,15 +9,17 @@
 // Quy ước tên (§7.1/§7.4): registry không có display-name — trường *name ĐỔI
 // botId; mission ĐỔI description department. KHÔNG suy luận từ SOUL/MEMORY,
 // KHÔNG route theo tên/keyword/fuzzy — mọi lookup theo ID tường minh.
-// Trường domain (projects/squads/risks/approvals/policy) KHÔNG có ở
-// đây — cần dữ liệu BO-011/012/013, xem comment company-context-types.ts.
-// Ngoại lệ BO-013: activeSquadCount + concurrencyLimit CÓ ở workforce —
-// capacity là chính sách §8.1, có nguồn (company_squad_members).
+// Lift BO-014 (line 1354): 5 trường domain CÓ ở context — activeProjects/
+// activeSquads từ company_squads, pendingApprovals từ company_approvals,
+// policyVersion từ POLICY_ENGINE_ID; openRisks chưa có bảng (BO-015) → 0.
+// BO-013: activeSquadCount + concurrencyLimit CÓ ở workforce — capacity là
+// chính sách §8.1, có nguồn (company_squad_members).
 import { withTeamDbVal } from './lib/team-db.mjs'
 import type { TeamDb } from './team-chat-worker-autonomy-shared'
 import type { PositionLevel, MembershipType, AssignmentStatus } from '../../shared/company/company-org-types'
 import type { BotRegistryStatus } from '../../shared/company/company-bot-types'
 import { DEFAULT_BOT_CONCURRENCY_LIMIT } from '../../shared/company/company-allocator-types'
+import { POLICY_ENGINE_ID } from './company-policy-engine'
 import type {
   CompanyContext,
   CompanyDigest,
@@ -103,6 +105,17 @@ export function getCompanyContext(): CompanyContext {
         activeSquadsByBot.set(String(row.bot_id), Number(row.n))
       }
 
+      // Lift BO-014 (line 1354): domain counts — squad theo project (BO-012),
+      // approvals pending (BO-011). openRisks chưa có bảng risks (BO-015).
+      const squadCountRow = db
+        .prepare(
+          "SELECT COUNT(*) AS n, COUNT(DISTINCT project_id) AS p FROM company_squads WHERE status = 'active'"
+        )
+        .get() as { n: unknown; p: unknown }
+      const pendingApprovalsRow = db
+        .prepare("SELECT COUNT(*) AS n FROM company_approvals WHERE decision = 'pending'")
+        .get() as { n: unknown }
+
       const botNameById = new Map(botRows.map((row) => [String(row.bot_id), String(row.bot_id)]))
       const titleByPositionId = new Map(
         positionRows.map((row) => [String(row.position_id), String(row.title)])
@@ -172,8 +185,28 @@ export function getCompanyContext(): CompanyContext {
         }
       })
 
-      return { departments, positions, workforce, generatedAt }
-    }) ?? { departments: [], positions: [], workforce: [], generatedAt }
+      return {
+        departments,
+        positions,
+        workforce,
+        generatedAt,
+        activeProjects: Number(squadCountRow?.p ?? 0),
+        activeSquads: Number(squadCountRow?.n ?? 0),
+        openRisks: 0,
+        pendingApprovals: Number(pendingApprovalsRow?.n ?? 0),
+        policyVersion: POLICY_ENGINE_ID
+      }
+    }) ?? {
+      departments: [],
+      positions: [],
+      workforce: [],
+      generatedAt,
+      activeProjects: 0,
+      activeSquads: 0,
+      openRisks: 0,
+      pendingApprovals: 0,
+      policyVersion: POLICY_ENGINE_ID
+    }
   )
 }
 

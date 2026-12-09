@@ -3,10 +3,10 @@
 // registry + departments + positions + memberships + assignments). Không có
 // type riêng cho write — file này chỉ mô tả snapshot/digest trả về.
 //
-// Giới hạn scope chủ đích (plan §15.3): KHÔNG thêm trường domain
-// (activeProjects/activeSquads/openRisks/pendingApprovals/policyVersion)
-// — chúng cần dữ liệu của BO-011 (projects/squads), BO-012 (risks/approvals),
-// BO-013 (policy); thêm bây giờ là invent không có nguồn.
+// Lift deferred fields (BO-014, plan line 1354): 5 trường domain
+// (activeProjects/activeSquads/openRisks/pendingApprovals/policyVersion) giờ
+// CÓ nguồn — BO-012 squads, BO-011 approvals, BO-011 policy engine; openRisks
+// chưa có bảng risks (BO-015) → literal 0.
 //
 // Quy ước tên (plan §7.1/§7.4): registry không có cột display-name và identity
 // là con trỏ sang Bots system (SOUL/MEMORY 1 nguồn) — các trường *name ở đây
@@ -74,6 +74,17 @@ export type CompanyContext = {
   workforce: WorkforceSummary[]
   /** Date.now() lúc đọc — đồng hồ máy nội bộ, không phải thời gian phân tán. */
   generatedAt: number
+  /** Lift BO-014 (line 1354): số project có ít nhất 1 squad active
+   *  (COUNT DISTINCT project_id trên company_squads active). */
+  activeProjects: number
+  /** Lift BO-014: số squad đang active. */
+  activeSquads: number
+  /** Lift BO-014: rủi ro đang mở — chưa có bảng risks (BO-015) → 0. */
+  openRisks: number
+  /** Lift BO-014: approval chờ duyệt (company_approvals decision='pending'). */
+  pendingApprovals: number
+  /** Lift BO-014: phiên bản policy engine đang áp dụng (POLICY_ENGINE_ID). */
+  policyVersion: string
 }
 
 /** Digest số đếm cho báo cáo định kỳ (plan §15.3 CompanyDigest):
