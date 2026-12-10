@@ -1,0 +1,3 @@
+#!/bin/sh
+printf '%s\n' "$@" >> "/Users/hoivu/Desktop/projects/orca/config/team-chat-kit/kit/tests/recipe-run-shim-Hjr6Nm/calls.txt"
+exit 0

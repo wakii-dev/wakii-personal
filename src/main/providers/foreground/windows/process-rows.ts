@@ -60,13 +60,20 @@ export type WindowsPaneProcessInventory = {
   candidates: WindowsProcessCandidate[]
   /** Full-table anchor catches recycled job-member PIDs orphaned outside the descendant walk. */
   anchorRow: WindowsProcessRow | null
-  // Fork union: upstream proves the root exited when orphans reference its pid as ppid.
+  /** The root exited; candidates are its orphans, which can prove an agent but never a shell. */
   rootExited?: true
+  /** The live root's creation time, so a pane whose shell reused a pid is not mistaken for the earlier one. */
+  rootCreationTimeMs?: number
 }
 
 export async function queryWindowsPaneProcessInventory(
   rootPid: number,
-  options: { fresh?: boolean; anchorPid?: number } = {}
+  options: {
+    fresh?: boolean
+    anchorProcessId?: number
+    /** Opts in to an exited root's orphans; only those born after the pane spawn are its own. */
+    paneSpawnedAtMs?: number
+  } = {}
 ): Promise<WindowsPaneProcessInventory | null> {
   let rows: WindowsProcessRow[]
   try {
@@ -80,18 +87,30 @@ export async function queryWindowsPaneProcessInventory(
   }
   // Snapshot-shared index avoids per-pane whole-table map builds and linear PID lookups.
   const index = getProcessTableIndex(rows)
+  const anchorRow =
+    options.anchorProcessId !== undefined
+      ? (index.byPid.get(options.anchorProcessId) ?? null)
+      : null
+  const root = index.byPid.get(rootPid)
+  if (root) {
+    return {
+      candidates: collectDescendantsFromIndex(index, rootPid).sort((a, b) => b.depth - a.depth),
+      anchorRow,
+      ...(root.creationTimeMs !== undefined ? { rootCreationTimeMs: root.creationTimeMs } : {})
+    }
+  }
+  const spawnedAt = options.paneSpawnedAtMs
   // Missing roots may indicate stale/filtered snapshots, never observed absence of children.
-  if (!index.byPid.has(rootPid)) {
+  if (options.fresh !== true || spawnedAt === undefined) {
     return null
   }
-  // Fork union: orphans keep the dead root's pid as ppid — their presence proves the root exited.
-  const candidates = collectDescendantsFromIndex(index, rootPid).sort((a, b) => b.depth - a.depth)
-  return {
-    candidates,
-    anchorRow: options.anchorPid !== undefined ? (index.byPid.get(options.anchorPid) ?? null) : null,
-    rootExited: true
-  }
+  // Orphans keep the dead root's pid as ppid, which Windows may have reused since an older process held it.
+  const orphans = collectDescendantsFromIndex(
+    index,
+    rootPid,
+    (row) => row.ppid === rootPid && (row.creationTimeMs ?? 0) < spawnedAt
+  )
+  return orphans.length === 0
+    ? null
+    : { candidates: orphans.sort((a, b) => b.depth - a.depth), anchorRow, rootExited: true }
 }
-
-// Fork union: upstream's table module owns its own test reset; the fork snapshot seam is a no-op now.
-export function resetWindowsProcessRowsSnapshotForTests(): void {}

@@ -1,24 +1,23 @@
 // One-shot verify: kit.json hợp lệ qua validator thật (installKit named
 // export) trên temp root — không đụng HOME thật. Chạy: node tests/kit-verify-manifest.mjs
 // Version assert đọc từ kit.json (bump hợp lệ không làm test đỏ).
-import { mkdtempSync, rmSync, existsSync, readFileSync, cpSync, readdirSync, statSync, mkdirSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, existsSync, readFileSync, readdirSync, statSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, dirname, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
-const testsDir = dirname(fileURLToPath(import.meta.url))
+const testsDir = import.meta.dirname
 const pluginRoot = resolve(testsDir, '..')
 const kitRoot = join(pluginRoot, 'kit')
 const { installKit } = await import(pathToFileURL(join(pluginRoot, 'lib', 'kit-install.mjs')))
 
 const calls = { notifications: [], logs: [] }
 const orca = {
-  host: { call: async (action, payload) => { if (action === 'notifications.show') calls.notifications.push(payload); return { ok: true } } },
+  host: { call: async (action, payload) => { if (action === 'notifications.show') { calls.notifications.push(payload) } return { ok: true } } },
   log: (...a) => { calls.logs.push(a.join(' ')) }
 }
 
 const root = mkdtempSync(join(tmpdir(), 'kit-verify-'))
-const before = existsSync(join(root, '.story-team-kit-version')) ? readFileSync(join(root, '.story-team-kit-version'), 'utf8') : null
 // Seed orphan từ bản cài cũ — installKit phải dọn theo RETIRED_SKILL_DIRS
 mkdirSync(join(root, 'skills', 'gpt-taste'), { recursive: true })
 writeFileSync(join(root, 'skills', 'gpt-taste', 'SKILL.md'), 'stale orphan từ 2.13.2')
@@ -27,11 +26,13 @@ const ver = existsSync(join(root, '.story-team-kit-version')) ? readFileSync(joi
 
 let pass = 0, fail = 0
 const ok = (name, cond, detail = '') => {
-  if (cond) { pass++; console.log(`  [PASS] ${name}`) } else { fail++; console.log(`  [FAIL] ${name}${detail ? ' — ' + detail : ''}`) }
+  if (cond) { pass++; console.log(`  [PASS] ${name}`) } else { fail++; console.log(`  [FAIL] ${name}${detail ? ` — ${detail}` : ''}`) }
 }
 
 const kitJson = JSON.parse(readFileSync(join(kitRoot, 'kit.json'), 'utf8'))
-const { computeKitHash } = await import(pathToFileURL(join(pluginRoot, 'lib', 'kit-install.mjs')))
+// computeKitHash sống ở kit-bins.mjs (dùng chung với installedKitIntact) — import
+// từ kit-install.mjs trả undefined và crash UNCAUGHT (drift sau khi tách lib).
+const { computeKitHash } = await import(pathToFileURL(join(pluginRoot, 'lib', 'kit-bins.mjs')))
 ok('installKit trả true (manifest hợp lệ)', r === true)
 ok(`marker = ${kitJson.version} (khớp kit.json)`, ver === kitJson.version || ver === `${kitJson.version}:${kitJson.kitHash}`, `got ${JSON.stringify(ver)}`)
 // kitHash (2.14.2): kit.json tự khai hash cây kit/ — khớp computeKitHash.
@@ -74,10 +75,9 @@ ok(`marker = ${kitJson.version} (khớp kit.json)`, ver === kitJson.version || v
         while (stack.length) {
           const rel = stack.pop()
           for (const ent of readdirSync(join(rootDir, sub, rel), { withFileTypes: true })) {
-            if (ent.name === '__pycache__' || ent.name === '.DS_Store' || ent.name.endsWith('.pyc')) continue
+            if (ent.name === '__pycache__' || ent.name === '.DS_Store' || ent.name.endsWith('.pyc')) { continue }
             const r = rel ? `${rel}/${ent.name}` : ent.name
-            if (ent.isDirectory()) stack.push(r)
-            else if (ent.isFile() && !excluded.has(`${sub}/${r}`)) out.set(`${sub}/${r}`, readFileSync(join(rootDir, sub, r)))
+            if (ent.isDirectory()) { stack.push(r) } else if (ent.isFile() && !excluded.has(`${sub}/${r}`)) { out.set(`${sub}/${r}`, readFileSync(join(rootDir, sub, r))) }
           }
         }
       }
@@ -143,10 +143,10 @@ ok('entry story-kb trong provides', kitJson.provides.some(e => e.name === 'story
   // frontmatter mini-parser (cùng shape agent-def-protocol-tests — zero-dep)
   const fmCategory = md => {
     const m = md.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/)
-    if (!m) return null
+    if (!m) { return null }
     for (const line of m[1].split(/\r?\n/)) {
       const kv = line.match(/^category:(?:[ \t]*(.*))?$/)
-      if (kv) return (kv[1] ?? '').trim()
+      if (kv) { return (kv[1] ?? '').trim() }
     }
     return null
   }

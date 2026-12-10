@@ -1,9 +1,9 @@
 // P1-3 tests — state machine sequence/repeat với fake seams (AC4 repeat cap, AC: interpolation).
 import { describe, expect, it } from 'vitest'
 import { interpolate, runRecipe, type RunnerSeams } from './recipe-runner'
-import type { RecipeGraph, RecipeNode } from './recipe-parser'
+import type { RecipeGraph, RecipeNode, RecipeStepNode } from './recipe-parser'
 
-const step = (id: string, agent: string, input?: string): RecipeNode => ({
+const step = (id: string, agent: string, input?: string): RecipeStepNode => ({
   id,
   type: 'step',
   agent,
@@ -12,7 +12,7 @@ const step = (id: string, agent: string, input?: string): RecipeNode => ({
   outputs: []
 })
 
-const repeat = (id: string, steps: RecipeNode[], maxIterations = 3): RecipeNode => ({
+const repeat = (id: string, steps: RecipeStepNode[], maxIterations = 3): RecipeNode => ({
   id,
   type: 'repeat',
   maxIterations,
@@ -38,7 +38,10 @@ function fakeSeams(outputs: Record<string, string>) {
   const seams: RunnerSeams = {
     dispatchStep: async ({ node, renderedInput, iteration }) => {
       calls.push({ stepId: node.id, iteration, renderedInput })
-      return { dispatchId: `ctx_${node.id}_${iteration}`, output: outputs[`__iter:${iteration}:${node.id}`] ?? '' }
+      return {
+        dispatchId: `ctx_${node.id}_${iteration}`,
+        output: outputs[`__iter:${iteration}:${node.id}`] ?? ''
+      }
     },
     saveStepRun: () => {},
     escalateBlocked: ({ stepId }) => {
@@ -58,7 +61,10 @@ describe('runRecipe — sequence/repeat (P1-3)', () => {
       '__iter:1:fix': 'fixed'
     })
     const result = await runRecipe(
-      graph([step('investigate', 'smith'), step('fix', 'smith', '{{investigate.output}} + {{inputs.bug}}')]),
+      graph([
+        step('investigate', 'smith'),
+        step('fix', 'smith', '{{investigate.output}} + {{inputs.bug}}')
+      ]),
       { runId: 'run1', inputs: { bug: 'BUG-1' } },
       seams
     )

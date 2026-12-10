@@ -11,6 +11,7 @@ import {
   type ClaudeReadOnlyOptions,
   claudeReadOnlyOptions
 } from '../../claude-structured-read-only-options'
+import type { ClaudeLaunchFlags } from './claude-structured-launch-flags'
 
 /** What a chat adds over the base launch: its instructions, a read-only session's limits, and a
  *  bot's own tools on top of the owner's (a read-only session gets none, nor one whose managed
@@ -22,8 +23,11 @@ export async function claudeBotSessionOptions(
   },
   linked: readonly LinkedSkillProject[],
   tools: SessionMcpTools,
-  refused: { mcpConfig: boolean }
-): Promise<Pick<ClaudeAgentSdkOptions, 'systemPrompt' | 'mcpServers'> & ClaudeReadOnlyOptions> {
+  { refused, mcpServersDelivery }: Pick<ClaudeLaunchFlags, 'refused' | 'mcpServersDelivery'>
+): Promise<
+  Pick<ClaudeAgentSdkOptions, 'systemPrompt' | 'mcpServers' | 'mcpServersDelivery'> &
+    ClaudeReadOnlyOptions
+> {
   // Claude loads every linked project's skills, so the section lists none as unloaded.
   const own = await basis.instructions(linkedSkillsSection(linked, []))
   // Managed settings that refuse --mcp-config would stop Claude starting; it starts without them.
@@ -40,7 +44,8 @@ export async function claudeBotSessionOptions(
       ? { systemPrompt: { type: 'preset', preset: 'claude_code', append: instructions } }
       : {}),
     ...(basis.readOnly ? claudeReadOnlyOptions(basis.readOnly) : {}),
-    // The user's own CLI may predate reading MCP servers from initialize, the SDK's planned default.
-    ...(tools.servers.length > 0 && !toolsOff ? { mcpServers: claudeLaunchServers(tools) } : {})
+    ...(tools.servers.length > 0 && !toolsOff
+      ? { mcpServers: claudeLaunchServers(tools), mcpServersDelivery }
+      : {})
   }
 }

@@ -1,0 +1,197 @@
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import type { RecipeNode } from '../recipes'
+import {
+  createRecipeRunBinSeams,
+  type BinCommandResult,
+  type RunBinCommand
+} from './recipe-run-bin-seams'
+
+// Schema mirror tối thiểu của các bảng kit mà seams đọc/ghi — SQL thật chạy qua
+// sqlite thật để bắt lệch cột ngay trong test.
+const KIT_SCHEMA = `
+CREATE TABLE IF NOT EXISTS events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind TEXT, room TEXT, pane TEXT, payload TEXT,
+  event_id TEXT UNIQUE, ts INTEGER
+);
+CREATE TABLE IF NOT EXISTS messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  room TEXT, sender TEXT, role TEXT, kind TEXT, payload TEXT, ts INTEGER
+);
+CREATE TABLE IF NOT EXISTS gates (
+  id TEXT PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'plan', worktree TEXT NOT NULL,
+  pane TEXT, task TEXT, room TEXT, status TEXT NOT NULL DEFAULT 'pending',
+  plan TEXT, created_by TEXT, created_at INTEGER NOT NULL, resolved_at INTEGER
+);`
+
+const FIXED_NOW = 1_000_000
+const stepNode: Extract<RecipeNode, { type: 'step' }> = {
+  type: 'step',
+  id: 'implement',
+  agentRef: 'engineering.implementer'
+}
+
+describe('createRecipeRunBinSeams', () => {
+  let dir: string
+  let dbPath: string
+  let db: DatabaseSync
+  let gatesDir: string
+  let sentLines: string[]
+  let runCalls: { program: string; args: string[] }[]
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'recipe-bin-seams-'))
+    dbPath = join(dir, 'team-chat.db')
+    db = new DatabaseSync(dbPath)
+    db.exec('PRAGMA journal_mode = WAL;')
+    db.exec(KIT_SCHEMA)
+    gatesDir = join(dir, '.task-gates')
+    sentLines = []
+    runCalls = []
+  })
+  afterEach(() => {
+    db.close()
+    rmSync(dir, { recursive: true, force: true })
+  })
+
+  function makeRun(responses: BinCommandResult[]): RunBinCommand {
+    let workerStartCalls = 0
+    return async (program, args) => {
+      runCalls.push({ program, args })
+      const base = join(dir, 'bin')
+      if (program === join(base, 'team-chat')) {
+        sentLines.push(args.join(' '))
+        return { code: 0, stdout: '', stderr: '' }
+      }
+      workerStartCalls += 1
+      return responses[Math.min(workerStartCalls - 1, responses.length - 1)] ?? responses[0]!
+    }
+  }
+
+  function makeSeams(
+    run: RunBinCommand,
+    charter = new Map([['engineering.implementer', ['dev']]])
+  ) {
+    return createRecipeRunBinSeams({
+      room: 'orca',
+      from: 'captain',
+      runId: 'run-1',
+      charter,
+      liveSeats: new Set(['dev']),
+      roomWorktree: '/wt/orca',
+      dbPath,
+      store: {
+        checkpointStep: () => undefined
+      },
+      binDir: join(dir, 'bin'),
+      gatesDir,
+      pollIntervalMs: 0,
+      now: () => FIXED_NOW,
+      sleep: async () => undefined,
+      run,
+      openDb: () => ({
+        all: (sql: string, ...params: (string | number | null)[]) =>
+          db.prepare(sql).all(...params) as Record<string, unknown>[],
+        run: (sql: string, ...params: (string | number | null)[]) =>
+          Number(db.prepare(sql).run(...params).changes),
+        close: () => undefined
+      })
+    })
+  }
+
+  it('dispatchStep: seat bận → xếp hàng retry; settled đọc output từ tin DONE', async () => {
+    db.exec(
+      `INSERT INTO events (kind, room, payload, event_id, ts) VALUES ('worker.done', 'orca', '{"name":"dev","state":"done"}', 'e1', ${FIXED_NOW - 1000});
+       INSERT INTO messages (room, sender, role, kind, payload, ts) VALUES ('orca', 'dev', 'worker', 'done', 'DONE --did test --evidence ok', ${FIXED_NOW - 500});`
+    )
+    const seams = makeSeams(
+      makeRun([
+        { code: 1, stdout: 'TỪ CHỐI: dev đang sống (dispatch trước chưa DONE)', stderr: '' },
+        { code: 0, stdout: 'spawn xong pane term_abc dispatch ctx_9f31', stderr: '' }
+      ])
+    )
+    const settled = await seams.dispatchStep({
+      node: stepNode,
+      renderedPrompt: 'task text'
+    })
+    expect(settled).toEqual({
+      dispatchId: 'ctx_9f31',
+      output: 'DONE --did test --evidence ok'
+    })
+    const starts = runCalls.filter((call) => call.args[0] === 'worker-start')
+    expect(starts).toHaveLength(2)
+    expect(starts[0]?.args).toContain('--name')
+    expect(starts[0]?.args).toContain('dev')
+    expect(starts[0]?.args).toContain('--room')
+    expect(starts[0]?.args).toContain('orca')
+    expect(starts[0]?.args).toContain('--worktree')
+    expect(starts[0]?.args).toContain('/wt/orca')
+  })
+
+  it('dispatchStep: lỗi cứng (không phải refusal) → throw ngay, không retry', async () => {
+    const seams = makeSeams(makeRun([{ code: 2, stdout: 'Lỗi cấu hình provider', stderr: '' }]))
+    await expect(seams.dispatchStep({ node: stepNode, renderedPrompt: 'x' })).rejects.toThrow(
+      /exit 2/
+    )
+    expect(runCalls.filter((call) => call.args[0] === 'worker-start')).toHaveLength(1)
+  })
+
+  it('roomLine: idempotent theo event_id — lặp lại không send thêm', () => {
+    const seams = makeSeams(makeRun([]))
+    seams.roomLine({ id: 'recipe:run-1:a:1:started', text: '▶ a bắt đầu', room: 'orca' })
+    seams.roomLine({ id: 'recipe:run-1:a:1:started', text: '▶ a bắt đầu', room: 'orca' })
+    expect(
+      db
+        .prepare("SELECT COUNT(*) AS n FROM events WHERE event_id = 'recipe:run-1:a:1:started'")
+        .get()
+    ).toMatchObject({ n: 1 })
+    expect(sentLines).toHaveLength(1)
+    expect(sentLines[0]).toContain('--channel orca')
+  })
+
+  it('humanGate: mở gates row + marker, chờ gate-wait CLOSED', async () => {
+    const seams = makeSeams(
+      makeRun([{ code: 0, stdout: 'team-orch: plan-gate CLOSED', stderr: '' }])
+    )
+    await expect(
+      seams.humanGate({
+        node: { type: 'human_gate', id: 'review', authorityRef: 'owner', prompt: 'Duyệt plan?' },
+        runId: 'run-1'
+      })
+    ).resolves.toBe('approved')
+    expect(
+      db.prepare("SELECT status, room FROM gates WHERE id = 'recipe:run-1:review'").get()
+    ).toMatchObject({ status: 'pending', room: 'orca' })
+    const markerPath = join(
+      gatesDir,
+      `${Buffer.from('/wt/orca', 'utf8').toString('base64url')}.json`
+    )
+    expect(existsSync(markerPath)).toBe(true)
+    expect(JSON.parse(readFileSync(markerPath, 'utf8'))).toMatchObject({ planGateOpen: true })
+    const gateWait = runCalls.find((call) => call.args[0] === 'gate-wait')
+    expect(gateWait?.args).toContain('/wt/orca')
+  })
+
+  it('humanGate: gate-wait timeout → reject rõ lý do', async () => {
+    const seams = makeSeams(
+      makeRun([{ code: 1, stdout: '', stderr: 'team-orch: gate-wait timeout' }])
+    )
+    await expect(
+      seams.humanGate({
+        node: { type: 'human_gate', id: 'review', authorityRef: 'owner', prompt: 'Duyệt?' },
+        runId: 'run-1'
+      })
+    ).rejects.toThrow(/chưa duyệt/)
+  })
+
+  it('escalateBlocked gửi [HỎI] vào đúng room', async () => {
+    const seams = makeSeams(makeRun([]))
+    await seams.escalateBlocked({ runId: 'run-1', stepId: 'implement', reason: 'seat rỗng' })
+    expect(sentLines[0]).toContain('[HỎI]')
+    expect(sentLines[0]).toContain('implement')
+  })
+})

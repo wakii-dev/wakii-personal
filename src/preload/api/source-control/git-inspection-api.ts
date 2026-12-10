@@ -100,6 +100,7 @@ export type GitInspectionApi = {
     oldPath?: string
     connectionId?: string
     wakeWslDistro?: boolean
+    taskFolderWorktreeId?: string
   }) => Promise<GitDiffResult>
   branchCompare: (args: {
     worktreePath: string

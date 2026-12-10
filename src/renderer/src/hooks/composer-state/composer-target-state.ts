@@ -22,6 +22,8 @@ export function useComposerTargetState(
   const composerTargetStore = useComposerTargetStore(options, decisions)
   const initialTargetSeedState = useComposerInitialTargetState({
     actionableHostIds: composerTargetStore.actionableHostIds,
+    activeWorkspaceExecutionHostId: composerTargetStore.activeWorkspaceExecutionHostId,
+    defaultWorktreeHostId: composerTargetStore.defaultWorktreeHostId,
     decisions: composerTargetStore.decisions,
     eligibleRepos: composerTargetStore.eligibleRepos,
     initialProjectGroupId: composerTargetStore.initialProjectGroupId,
@@ -42,6 +44,7 @@ export function useComposerTargetState(
   const runtimeTargetSelection = useComposerRuntimeTargetSelection({
     actionableHostIds: composerTargetStore.actionableHostIds,
     activeRepoId: composerTargetStore.activeRepoId,
+    defaultWorktreeHostId: composerTargetStore.defaultWorktreeHostId,
     eligibleRepos: composerTargetStore.eligibleRepos,
     hostOptions: composerTargetStore.hostOptions,
     initialEphemeralVmRecipeId: composerTargetStore.initialEphemeralVmRecipeId,
@@ -185,6 +188,7 @@ export function useComposerTargetState(
     name: sourceContextState.name,
     note: sourceContextState.note,
     persistDraft: composerTargetStore.persistDraft,
+    projectHostSetups: composerTargetStore.projectHostSetups,
     repoId: initialTargetState.repoId,
     pendingInitialWorkspaceTarget: initialTargetState.pendingInitialWorkspaceTarget,
     selectedProjectGroup: initialTargetState.selectedProjectGroup,
@@ -193,6 +197,9 @@ export function useComposerTargetState(
     selectedWorkspaceTarget: runtimeTargetSelection.selectedWorkspaceTarget,
     setNewWorkspaceDraft: composerTargetStore.setNewWorkspaceDraft,
     setRepoId: sourceContextState.setRepoId,
+    setSelectedProjectHostSetupOverrideHostId:
+      initialTargetState.setSelectedProjectHostSetupOverrideHostId,
+    setSelectedProjectHostSetupOverrideId: initialTargetState.setSelectedProjectHostSetupOverrideId,
     sparsePresetsByRepo: composerTargetStore.sparsePresetsByRepo,
     taskSourceContext: sourceContextState.taskSourceContext,
     tuiAgent: workspaceIdentityState.tuiAgent

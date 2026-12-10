@@ -60,10 +60,13 @@ export function ResourceUsageStatusSegment({
     setPopoverBodyNode,
     daemonActions,
     resourceSnapshot,
+    memoryUnavailable,
+    runtimeHostResources,
     runtimeHostNotices,
     spaceScanReady,
     recordFeatureInteraction,
     unifiedRepos,
+    teammateRows,
     orphanCount,
     triggerSessionCount,
     memoryMetricCopy,
@@ -206,7 +209,9 @@ export function ResourceUsageStatusSegment({
                 {
                   setPopoverBodyNode,
                   unifiedRepos,
+                  teammateRows,
                   resourceSnapshot,
+                  memoryUnavailable,
                   sortOption,
                   setSortOption,
                   memoryMetricCopy,
@@ -224,7 +229,8 @@ export function ResourceUsageStatusSegment({
                   appCollapsed,
                   setAppCollapsed,
                   daemonUnreachable,
-                  runtimeHostNotices
+                  runtimeHostNotices,
+                  runtimeHostResources
                 },
                 t
               )}

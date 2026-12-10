@@ -1,23 +1,17 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { fileExplorerOwnerReadOnly } from '../tree/file-explorer-types'
+import { useCallback } from 'react'
 import type React from 'react'
 import type { RefObject } from 'react'
 import { detectLanguage } from '../../../../../../shared/editor-language/editor-language-detect'
 import { toast } from 'sonner'
 import type { TreeNode } from '../tree/file-explorer-types'
 import { FILE_EXPLORER_DRAGGABLE_SELECTOR } from './file-explorer-drag-scroll-marker'
-import { DIR_TOGGLE_DOUBLE_CLICK_MS, createDeferredDirToggleRun } from '../dir-toggle-timing'
-import type { DirToggleTiming } from '../dir-toggle-timing'
 import { translate } from '@/i18n/i18n'
 import {
   getFileExplorerOwnerUnresolvedMessage,
   requireMatchingFileExplorerOperationRoute
 } from '../navigation/file-explorer-operation-owner'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
-import {
-  activateWakiiExplorerFile,
-  isWakiiDocumentFileName,
-  type WakiiExplorerViewerRoute
-} from '../../file-explorer-wakii-open'
 import { fileExplorerNodeTabRelativePath } from '../tree/file-explorer-directory-listing'
 
 type UseFileExplorerHandlersParams = {
@@ -31,6 +25,7 @@ type UseFileExplorerHandlersParams = {
       language: string
       mode: 'edit'
       runtimeEnvironmentId?: string | null
+      readOnly?: boolean
     },
     options?: {
       preview?: boolean
@@ -40,7 +35,6 @@ type UseFileExplorerHandlersParams = {
   ) => void
   makePreviewFilePermanent: (filePath: string) => void
   toggleDir: (worktreeId: string, dirPath: string) => void
-  toggleCompactDir: (worktreeId: string, chainPaths: readonly string[]) => void
   canToggleDirectories?: boolean
   loadDir: (
     dirPath: string,
@@ -50,17 +44,13 @@ type UseFileExplorerHandlersParams = {
   statPath: (path: string) => Promise<{ isDirectory: boolean; escapesWorktree?: boolean }>
   markPathAsDirectory: (path: string) => void
   setSelectedPath: (path: string) => void
-  authorizeExternalPath?: (args: { targetPath: string }) => Promise<void>
-  /** Null where the reader IPC is unavailable (web) — .wakii rows then open as text. */
-  wakiiViewer?: WakiiExplorerViewerRoute | null
   scrollRef: RefObject<HTMLDivElement | null>
 }
 
 type UseFileExplorerHandlersReturn = {
-  handleClick: (node: TreeNode, dirToggle?: DirToggleTiming) => void
+  handleClick: (node: TreeNode) => void
   handleDoubleClick: (node: TreeNode) => void
   handleWheelCapture: (e: React.WheelEvent<HTMLDivElement>) => void
-  cancelPendingDirToggle: () => void
 }
 
 type OpenFileParams = Parameters<UseFileExplorerHandlersParams['openFile']>[0]
@@ -77,7 +67,6 @@ export async function activateFileExplorerNode(args: {
   statPath: UseFileExplorerHandlersParams['statPath']
   markPathAsDirectory: (path: string) => void
   setSelectedPath: (path: string) => void
-  wakiiViewer?: WakiiExplorerViewerRoute | null
 }): Promise<void> {
   const {
     node,
@@ -88,8 +77,7 @@ export async function activateFileExplorerNode(args: {
     loadDir,
     statPath,
     markPathAsDirectory,
-    setSelectedPath,
-    wakiiViewer
+    setSelectedPath
   } = args
   if (!activeWorktreeId) {
     return
@@ -143,12 +131,6 @@ export async function activateFileExplorerNode(args: {
     toast.error(getFileExplorerOwnerUnresolvedMessage())
     return
   }
-  if (wakiiViewer && isWakiiDocumentFileName(node.name)) {
-    const routed = await activateWakiiExplorerFile({ filePath: node.path, viewer: wakiiViewer })
-    if (routed) {
-      return
-    }
-  }
   openFile(
     {
       filePath: node.path,
@@ -156,6 +138,7 @@ export async function activateFileExplorerNode(args: {
       relativePath: escapesWorktree ? node.path : fileExplorerNodeTabRelativePath(node),
       worktreeId: activeWorktreeId,
       runtimeEnvironmentId: fileRuntimeEnvironmentId ?? undefined,
+      ...(fileExplorerOwnerReadOnly(node.operationOwner) ? { readOnly: true } : {}),
       language: detectLanguage(node.name),
       mode: 'edit'
     },
@@ -175,83 +158,26 @@ export function useFileExplorerHandlers({
   openFile,
   makePreviewFilePermanent,
   toggleDir,
-  toggleCompactDir,
   canToggleDirectories = true,
   loadDir,
   statPath,
   markPathAsDirectory,
   setSelectedPath,
-  wakiiViewer,
   scrollRef
 }: UseFileExplorerHandlersParams): UseFileExplorerHandlersReturn {
-  const pendingDirToggle = useRef<{
-    timer: ReturnType<typeof setTimeout>
-    dirPath: string
-    run: () => void
-  } | null>(null)
-
-  const cancelPendingDirToggle = useCallback((): void => {
-    if (pendingDirToggle.current === null) {
-      return
-    }
-    clearTimeout(pendingDirToggle.current.timer)
-    pendingDirToggle.current = null
-  }, [])
-
-  // Why: only the row that armed the deferral can retract it (its own second click becomes a
-  // rename). Any other gesture leaves that click's intent standing, so run it now.
-  const settlePendingDirToggle = useCallback((retractingDirPath: string | null): void => {
-    const pending = pendingDirToggle.current
-    if (pending === null) {
-      return
-    }
-    clearTimeout(pending.timer)
-    pendingDirToggle.current = null
-    if (pending.dirPath !== retractingDirPath) {
-      pending.run()
-    }
-  }, [])
-
-  useEffect(() => cancelPendingDirToggle, [cancelPendingDirToggle])
   const handleClick = useCallback(
-    (node: TreeNode, dirToggle: DirToggleTiming = 'immediate') => {
-      settlePendingDirToggle(node.path)
-      if (dirToggle === 'skip' && node.isDirectory) {
-        // Why: the rename about to start owns this gesture; selection still applies.
-        setSelectedPath(node.path)
-        return
-      }
+    (node: TreeNode) => {
       void activateFileExplorerNode({
         node,
         activeWorktreeId,
         runtimeEnvironmentId,
         openFile,
-        toggleDir:
-          dirToggle === 'deferred'
-            ? (worktreeId, dirPath) => {
-                const deferredRun = createDeferredDirToggleRun({
-                  compactChainPaths: node.compactChainPaths,
-                  dirPath,
-                  toggleDir,
-                  toggleCompactDir
-                })
-                const run = (): void => deferredRun(worktreeId)
-                pendingDirToggle.current = {
-                  dirPath,
-                  run,
-                  timer: setTimeout(() => {
-                    pendingDirToggle.current = null
-                    run()
-                  }, DIR_TOGGLE_DOUBLE_CLICK_MS)
-                }
-              }
-            : toggleDir,
+        toggleDir,
         canToggleDirectories,
         loadDir,
         statPath,
         markPathAsDirectory,
-        setSelectedPath,
-        wakiiViewer
+        setSelectedPath
       })
     },
     [
@@ -263,7 +189,6 @@ export function useFileExplorerHandlers({
       openFile,
       statPath,
       toggleDir,
-      toggleCompactDir,
       setSelectedPath
     ]
   )
@@ -297,5 +222,5 @@ export function useFileExplorerHandlers({
     [scrollRef]
   )
 
-  return { handleClick, handleDoubleClick, handleWheelCapture, cancelPendingDirToggle }
+  return { handleClick, handleDoubleClick, handleWheelCapture }
 }
