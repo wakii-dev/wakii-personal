@@ -17,6 +17,7 @@ import {
   stopStructuredWorker
 } from '../../structured-workers/orchestration-structured-worker-lifecycle'
 import { isStructuredWorkerHandle } from '../../../../../../../shared/orchestration/workers/structured-worker-handle'
+import { bounceStoppedWorkerUnreadMail } from '../../../../../orchestration/workers/reports/unread-worker-mail-bounce'
 
 export type StopMutation = RpcContext['orchestrationMutation']
 
@@ -162,6 +163,7 @@ export async function stopSingleWorker(
   const liveHandle = observation.terminalHandle ?? handle
   // The host exit can settle this stop while terminal inspection is awaiting inventory.
   if (db.getWorkerDispatch(dispatchId)?.state === 'stopped') {
+    bounceStoppedWorkerUnreadMail(runtime, db, dispatchId)
     runtime.notifyMessageArrived(`dispatch:${dispatchId}`, 'status')
     return {
       dispatchId,
@@ -254,6 +256,7 @@ export async function stopSingleWorker(
     }
     db.settleWorkerStop(dispatchId)
   }
+  bounceStoppedWorkerUnreadMail(runtime, db, dispatchId)
   runtime.notifyMessageArrived(`dispatch:${dispatchId}`, 'status')
   return {
     dispatchId,

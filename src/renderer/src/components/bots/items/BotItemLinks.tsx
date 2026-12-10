@@ -6,24 +6,22 @@ import {
   CircleCheck,
   CircleDot,
   FileText,
-  GitMerge,
   GitPullRequest,
-  GitPullRequestClosed,
-  GitPullRequestDraft,
   Hourglass,
   Link2,
-  X,
-  type LucideIcon
+  X
 } from 'lucide-react'
-import { useContext, useMemo, useState, type MouseEvent, type ReactNode } from 'react'
+import { useContext, useMemo, useState, type MouseEvent, type ReactNode, type Ref } from 'react'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { HoverScrollText } from '@/components/hover-scroll-text'
+import { getReviewStateIcon } from '@/components/github/review-state-presentation'
 import { useNativeChatLinkClick } from '@/components/native-chat/links/actions/native-chat-link-click-context'
 import { NativeChatLinkPeek } from '@/components/native-chat/links/previews/NativeChatLinkPeek'
 import { hasGitHubLinkPeek } from '@/components/native-chat/links/previews/NativeChatGitHubLinkPeek'
 import { NativeChatLinkPeekContext } from '@/components/native-chat/links/previews/native-chat-link-peek-context'
+import { useSectionOnScreen } from '@/components/right-sidebar/source-control/panel/section-viewport-presence'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store'
 import type { AppState } from '@/store/types'
@@ -53,26 +51,22 @@ import {
   useGitHubLinkPeekFallback
 } from './bot-item-github-peek-content'
 
-export { checksLabel }
-
-const PR_ICONS: Record<NonNullable<BotItemGitHubRow['state']>, LucideIcon> = {
-  open: GitPullRequest,
-  draft: GitPullRequestDraft,
-  merged: GitMerge,
-  closed: GitPullRequestClosed
-}
-
 const noFolders: never[] = []
 
 /** One line per link; what a second line would say (domain, folder, repo, state) is on hover. */
 function LinkRow({
   tip,
+  viewportRef,
   ...row
 }: React.ComponentProps<typeof ActivityRowButton> & {
   tip?: string
+  viewportRef?: Ref<HTMLDivElement>
 }): React.JSX.Element {
   const line = (
-    <div className={cn('flex w-full min-w-0 rounded-sm', !row.disabled && 'hover:bg-accent')}>
+    <div
+      ref={viewportRef}
+      className={cn('flex w-full min-w-0 rounded-sm', !row.disabled && 'hover:bg-accent')}
+    >
       <ActivityRowButton nested={{ settled: false }} {...row} />
     </div>
   )
@@ -185,7 +179,7 @@ export function gitHubIcon(row: BotItemGitHubRow): React.JSX.Element {
       />
     )
   }
-  const Icon = PR_ICONS[row.state]
+  const Icon = getReviewStateIcon(row.state) ?? GitPullRequest
   return (
     <Icon
       className={cn('size-3.5', getTaskPageGitHubPRIconTone({ type: 'pr', state: row.state }))}
@@ -215,7 +209,8 @@ function ciGlyph(t: Translate, row: BotItemGitHubRow): React.JSX.Element | null 
 }
 
 function GitHubRow({ row: hostRow }: { row: BotItemGitHubRow }): React.JSX.Element {
-  const row = useBotItemLivePr(hostRow)
+  const [viewportRef, visible] = useSectionOnScreen(hostRow.type === 'pr' ? 'viewport' : null)
+  const row = useBotItemLivePr(hostRow, visible)
   const t = useTranslate()
   const openWeb = useOpenWeb()
   // Under the item page's chips, "+N" rows show the chips' GitHub card instead of the tooltip.
@@ -242,6 +237,7 @@ function GitHubRow({ row: hostRow }: { row: BotItemGitHubRow }): React.JSX.Eleme
   const fallback = useGitHubLinkPeekFallback(name, tip)
   const line = (
     <LinkRow
+      viewportRef={viewportRef}
       icon={gitHubIcon(row)}
       title={
         <TitleWithLabel
@@ -264,7 +260,6 @@ function GitHubRow({ row: hostRow }: { row: BotItemGitHubRow }): React.JSX.Eleme
       githubFallback={fallback.pending}
       githubFailedFallback={fallback.failed}
       retryKey={GITHUB_RETRY_KEY}
-      overPopover
     >
       {line}
     </NativeChatLinkPeek>
@@ -381,26 +376,20 @@ export function BotItemLinks({
   return <BotItemLinkRowList bot={bot} links={links} chat={chat} />
 }
 
-/** An item's links as rows, newest page first; each Show more adds the next older page. Rows already
- *  put in order by `botItemLinkRows` (the chips overflow's) render as is, with no page of their own. */
+/** An item's links as rows, newest page first; each Show more adds the next older page. */
 export function BotItemLinkRowList({
   bot,
   links,
-  rows: presetRows,
   chat
 }: {
   bot: Bot
-  links?: readonly BotItemLinkView[]
-  rows?: readonly BotItemLinkRow[]
+  links: readonly BotItemLinkView[]
   chat: string
 }): React.JSX.Element {
   const t = useTranslate()
   const fileContext = useBotItemFileContext(bot)
   const [shown, setShown] = useState(BOT_ITEM_LINK_ROWS)
-  const { rows, more } = useMemo(
-    () => (presetRows ? { rows: presetRows, more: 0 } : botItemLinkPage(links ?? [], shown)),
-    [links, presetRows, shown]
-  )
+  const { rows, more } = useMemo(() => botItemLinkPage(links, shown), [links, shown])
   return (
     <div className="flex flex-col">
       {rows.map((row) => (

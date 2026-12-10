@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
+import { Layers } from 'lucide-react'
 import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
 import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
 import type { GroupHookCheckResult } from '../../../../../../shared/project/groups/project-group-hooks'
+import { projectGroupHookOwner } from '../../../../../../shared/workspace-setup/hooks/workspace-hook-owner'
 import {
-  projectGroupHookOwner,
-  projectGroupSettingsOwner
-} from '../../../../../../shared/workspace-setup/hooks/workspace-hook-owner'
-import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
+  getRepoExecutionHostId,
+  LOCAL_EXECUTION_HOST_ID
+} from '../../../../../../shared/execution-host/execution-host'
 import {
   PROJECT_GROUP_FOLDER_SETUP_RUNTIME_CAPABILITY,
   PROJECT_GROUP_FOLDER_ARCHIVE_RUNTIME_CAPABILITY
@@ -17,10 +19,10 @@ import { useFolderSetupSupport } from '@/lib/workspace/creation/setup/folder-set
 import { checkRuntimeGroupHooks } from '@/runtime/repo-hooks/runtime-hooks-client'
 import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
-import { useShallow } from 'zustand/react/shallow'
+import { shallow } from 'zustand/shallow'
+import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { getFolderWorkspaceAgentLaunchFact } from '@/components/sidebar/workspace-creation/folder/folder-workspace-agent-startup'
 import { RepositoryHooksSection } from './RepositoryHooksSection'
-import { ProjectGroupBotsSection } from './ProjectGroupBotsSection'
 import { groupHookYamlPresentation } from './repository-hook-settings-draft'
 import type {
   ProjectGroupHookSupport,
@@ -46,16 +48,11 @@ function ObservedGroupHooksSection({ group }: { group: ProjectGroup }): React.JS
   return (
     <GroupHooksEditor
       group={group}
-      // A plain group has no folder to probe: its settings editor is always available.
-      support={
-        owner
-          ? {
-              setup: setup === 'supported',
-              archive: archive === 'supported',
-              pending: setup === 'pending' || archive === 'pending'
-            }
-          : { setup: true, archive: true, pending: false }
-      }
+      support={{
+        setup: setup === 'supported',
+        archive: archive === 'supported',
+        pending: setup === 'pending' || archive === 'pending'
+      }}
     />
   )
 }
@@ -72,27 +69,21 @@ function GroupHooksEditor({
   const confirmedInspection = useRef<GroupHookCheckResult | null>(null)
   const pendingSave = useRef<Promise<void> | null>(null)
   const [saving, setSaving] = useState(false)
+  const [upgrading, setUpgrading] = useState(false)
   const fieldset = useRef<HTMLFieldSetElement>(null)
-  const isFolderGroup = Boolean(group.parentPath)
-  const owner = projectGroupSettingsOwner(
+  const owner = projectGroupHookOwner(
     inspection ? { ...group, hookSettings: inspection.hookSettings } : group
   )
-  const [repos, groups, platform] = useAppStore(
-    useShallow((state) => {
-      const facts = getFolderWorkspaceAgentLaunchFact(
-        state,
-        state.runtimeStatusByEnvironmentId,
-        group
-      )
-      return [
-        state.repos,
-        state.projectGroups,
-        facts.kind === 'known' ? facts.platform : null
-      ] as const
-    })
-  )
+  const [repos, groups, platform] = useAppStoreWithHostStatuses((state, statuses) => {
+    const facts = getFolderWorkspaceAgentLaunchFact(state, statuses, group)
+    return [
+      state.repos,
+      state.projectGroups,
+      facts.kind === 'known' ? facts.platform : null
+    ] as const
+  }, shallow)
   const hostId = getRepoExecutionHostId(group)
-  const canInspect = isFolderGroup && support.setup && (!support.pending || inspection !== null)
+  const canInspect = support.setup && (!support.pending || inspection !== null)
   useEffect(() => {
     if (!canInspect) {
       return
@@ -117,27 +108,16 @@ function GroupHooksEditor({
     ? projectGroupSetupExample(getFolderSourceRepos(repos, groups, group), platform)
     : undefined
   const updateHookSettings = (hookSettings: NonNullable<ProjectGroup['hookSettings']>): void => {
-    if (isFolderGroup && (!inspection || inspection.unavailable || inspection.status === 'error')) {
+    if (!inspection || inspection.unavailable || inspection.status === 'error') {
       return
     }
     if (fieldset.current) {
-      setInspection((current) => (current ? { ...current, hookSettings } : current))
+      setInspection({ ...inspection, hookSettings })
       setSaving(true)
     }
     // A blur/autosave may already be accepted before the pending fieldset renders.
     const save: Promise<void> = (pendingSave.current ?? Promise.resolve()).then(async () => {
-      const previous = confirmedInspection.current ?? {
-        status: 'ok' as const,
-        hasHooks: false,
-        hooks: null,
-        mayNeedUpdate: false,
-        setupRunPolicy: group.hookSettings?.setupRunPolicy ?? 'run-by-default',
-        setupConfig: null,
-        hookSettings: group.hookSettings ?? {
-          mode: 'auto' as const,
-          scripts: { setup: '', archive: '' }
-        }
-      }
+      const previous = confirmedInspection.current
       if (!previous) {
         return
       }
@@ -158,7 +138,7 @@ function GroupHooksEditor({
         if (ownsInspection()) {
           setInspection({ ...previous })
         }
-        if (fieldset.current && isFolderGroup) {
+        if (fieldset.current) {
           try {
             const current = await checkRuntimeGroupHooks(hostId, group.id, { background: true })
             confirmedInspection.current =
@@ -186,12 +166,82 @@ function GroupHooksEditor({
     })
   }
   const yamlPresentation = groupHookYamlPresentation(support.archive)
-  // A plain group has no inspection round-trip: its editor is ready as soon as the group is.
-  const inspectionReady = !isFolderGroup
-    ? true
-    : inspection !== null && !inspection.unavailable && inspection.status !== 'error'
+  const inspectionReady =
+    inspection !== null && !inspection.unavailable && inspection.status !== 'error'
+  const canUpgradeToMultiRepoProject =
+    group.createdFrom === 'folder-scan' &&
+    Boolean(group.parentPath) &&
+    !group.parentGroupId &&
+    !group.connectionId &&
+    hostId === LOCAL_EXECUTION_HOST_ID
+
+  const handleUpgradeToMultiRepoProject = async (): Promise<void> => {
+    if (upgrading) {
+      return
+    }
+    setUpgrading(true)
+    try {
+      const result = await window.api.projectGroups.upgradeToMultiRepoProject({
+        groupId: group.id
+      })
+      if (result.upgraded) {
+        const appState = useAppStore.getState()
+        await Promise.all([
+          appState.fetchReposForAllHosts(),
+          appState.fetchProjectGroupsForAllHosts(),
+          appState.fetchFolderWorkspacesForAllHosts()
+        ])
+        toast.success(
+          t(
+            'settings.projectGroup.upgradedToMultiRepo',
+            'Upgraded "{{name}}" to a Multi-Repo Project',
+            { name: group.name }
+          )
+        )
+      } else {
+        toast.info(
+          t(
+            'settings.projectGroup.upgradeUnavailable',
+            'This group has no local repositories to upgrade.'
+          )
+        )
+      }
+      setUpgrading(false)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : String(error))
+      setUpgrading(false)
+    }
+  }
+
   return (
-    <>
+    <div className="min-w-0 space-y-5">
+      {canUpgradeToMultiRepoProject ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/70 bg-card/50 px-4 py-3">
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <div className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+              <Layers className="size-3.5 text-muted-foreground" />
+              <span>
+                {t('settings.projectGroup.upgradeBannerTitle', 'Upgrade to Multi-Repo Project')}
+              </span>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {t(
+                'settings.projectGroup.upgradeBannerDescription',
+                'Convert this folder group into a single Multi-Repo Project with coordinated worktrees and unified Source Control. Your custom hooks and workspaces are preserved.'
+              )}
+            </p>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            disabled={upgrading}
+            onClick={() => void handleUpgradeToMultiRepoProject()}
+          >
+            {t('settings.projectGroup.upgradeButton', 'Upgrade to Multi-Repo Project')}
+          </Button>
+        </div>
+      ) : null}
       <fieldset
         ref={fieldset}
         disabled={support.pending || !inspectionReady || saving}
@@ -211,8 +261,6 @@ function GroupHooksEditor({
           onUpdateHookSettings={updateHookSettings}
         />
       </fieldset>
-      {/* Bot management stays outside the hooks fieldset: saving/disabled gating for hook scripts must not freeze the roster. */}
-      <ProjectGroupBotsSection group={group} />
-    </>
+    </div>
   )
 }

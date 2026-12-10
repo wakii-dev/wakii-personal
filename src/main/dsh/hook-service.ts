@@ -73,7 +73,7 @@ function getManagedScript(target: 'local' | 'posix' = 'local'): string {
     ...buildPosixScrubSafeEnvRestoreLines(),
     ...buildPosixHookPayloadCapture(),
     ...buildPosixHookSpoolLines('dsh'),
-    // Refresh endpoint credentials for PTYs that outlive an Wakii restart.
+    // Refresh endpoint credentials for PTYs that outlive an Orca restart.
     'if [ -n "$ORCA_AGENT_HOOK_ENDPOINT" ] && [ -r "$ORCA_AGENT_HOOK_ENDPOINT" ]; then',
     '  . "$ORCA_AGENT_HOOK_ENDPOINT" 2>/dev/null || :',
     'fi',
@@ -113,7 +113,7 @@ function writePatchText(configPath: string, text: string): void {
 }
 
 const FLOW_STYLE_DETAIL =
-  'The DSH home patch is a flow-style sequence ([…]); rewrite it as a block sequence (one `- ` entry per line) so Wakii can add its hooks without breaking it'
+  'The DSH home patch is a flow-style sequence ([…]); rewrite it as a block sequence (one `- ` entry per line) so Orca can add its hooks without breaking it'
 
 function status(
   configPath: string,
@@ -124,14 +124,14 @@ function status(
   return { agent: 'dsh', state, configPath, managedHooksPresent, detail }
 }
 
-function buildStatus(
+async function buildStatus(
   patchText: string,
   managedHooksPath: string,
   managedText: string | null,
   configPath: string
-): AgentHookInstallStatus {
+): Promise<AgentHookInstallStatus> {
   if (managedText === null) {
-    return status(configPath, 'error', 'Could not read Wakii managed hooks file')
+    return status(configPath, 'error', 'Could not read Orca managed hooks file')
   }
   // Check refusal first: an absent managed pointer would otherwise hide the actionable error.
   if (isDshPatchFileUnappendable(patchText)) {
@@ -144,7 +144,7 @@ function buildStatus(
       'not_installed',
       pointer === undefined
         ? null
-        : `The Wakii patch block points at ${pointer}, not the Wakii managed hooks file`
+        : `The Orca patch block points at ${pointer}, not the Orca managed hooks file`
     )
   }
   const present = readManagedDshHookEvents(
@@ -153,8 +153,8 @@ function buildStatus(
   )
   const missing = DSH_HOOK_EVENTS.filter((event) => !present.has(event))
   if (missing.length === 0) {
-    // Wakii's files alone do not activate the row: DSH must also load the package it names.
-    const packagesDetail = describeDshProfilesMissingHookPackages(getDshHome())
+    // Orca's files alone do not activate the row: DSH must also load the package it names.
+    const packagesDetail = await describeDshProfilesMissingHookPackages(getDshHome())
     return status(
       configPath,
       packagesDetail === null ? 'installed' : 'partial',
@@ -173,17 +173,22 @@ export class DshHookService {
     await refreshManagedScriptIfPresent(getDshManagedScriptPath(), getManagedScript())
   }
 
-  getStatus(): AgentHookInstallStatus {
+  async getStatus(): Promise<AgentHookInstallStatus> {
     const configPath = getDshConfigPath()
     const patchText = readTextOrAbsent(configPath)
     if (patchText === null) {
       return status(configPath, 'error', 'Could not read the DSH home patch file')
     }
     const managedHooksPath = getDshManagedHooksPath()
-    return buildStatus(patchText, managedHooksPath, readTextOrAbsent(managedHooksPath), configPath)
+    return await buildStatus(
+      patchText,
+      managedHooksPath,
+      readTextOrAbsent(managedHooksPath),
+      configPath
+    )
   }
 
-  install(): AgentHookInstallStatus {
+  async install(): Promise<AgentHookInstallStatus> {
     const configPath = getDshConfigPath()
     const patchText = readTextOrAbsent(configPath)
     if (patchText === null) {
@@ -205,7 +210,7 @@ export class DshHookService {
     if (nextText !== patchText) {
       writePatchText(configPath, nextText)
     }
-    return this.getStatus()
+    return await this.getStatus()
   }
 
   async installRemote(sftp: SFTPWrapper, remoteHome: string): Promise<AgentHookInstallStatus> {
@@ -238,7 +243,7 @@ export class DshHookService {
     }
   }
 
-  remove(): AgentHookInstallStatus {
+  async remove(): Promise<AgentHookInstallStatus> {
     const configPath = getDshConfigPath()
     const patchText = readTextOrAbsent(configPath)
     if (patchText === null) {
@@ -249,7 +254,7 @@ export class DshHookService {
       writePatchText(configPath, nextText)
     }
     rmSync(getDshManagedHooksPath(), { force: true })
-    return this.getStatus()
+    return await this.getStatus()
   }
 }
 

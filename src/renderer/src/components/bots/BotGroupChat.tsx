@@ -1,47 +1,54 @@
+import { botTarget, callBotRpc } from '@/lib/bot-hosts'
+import { botGroupReplyDraft } from '../../../../shared/bots/bot-group-mentions'
 import { BotGroupTranscriptOwner, useBotGroupFileContexts } from './BotGroupTranscriptOwner'
+import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAppStore } from '@/store'
 import { Button } from '@/components/ui/button'
+import { toast } from 'sonner'
 import { useBots } from '@/lib/bot-catalog'
 import { useBotGroups } from '@/lib/bot-group-list'
-import { botTarget } from '@/lib/bot-hosts'
-import { useBotGroupChatActions } from './use-bot-group-chat-actions'
+import { botGroupRoomLabel } from '@/lib/bot-group-room-label'
 import { useBotGroupTranscript } from './use-bot-group-transcript'
 import { useBotGroupRoomRead } from './use-bot-group-room-read'
 import {
+  botGroupOwnerMessageBlocks,
   botGroupRoom,
   findBotGroupRoom,
   type BotGroupMessage,
   type BotGroupTurn as Turn
 } from '../../../../shared/bots/bot-group'
 import { NativeChatComposer } from '../native-chat/composer/NativeChatComposer'
+import { NativeChatPaneFileDropSurface } from '../native-chat/attachments/intake/NativeChatPaneFileDropSurface'
 import { useBotGroupComposerRoom } from './use-bot-group-composer-room'
+import { useBotGroupComposerTransport } from './use-bot-group-composer-transport'
 import { useBotTranscriptFollow } from './use-bot-transcript-follow'
 import { NativeChatMentionNamesContext } from '../native-chat/native-chat-markdown-mentions'
+import { botGroupRoomTimeline } from '../../../../shared/bots/bot-group-room-order'
 import { BotGroupPeerRequestLine } from './BotGroupPeerRequestLine'
 import { NativeChatTranscriptColumn } from '../native-chat/NativeChatTranscriptColumn'
+import { BOT_GROUP_TRANSCRIPT_COLUMN_CLASS } from '../native-chat/appearance/native-chat-appearance-style'
 import { NativeChatTranscriptViewport } from '../native-chat/NativeChatTranscriptViewport'
+import { NativeChatDock, NativeChatDockTranscript } from '../native-chat/pane/dock/NativeChatDock'
 import { useNativeChatSurface } from '../native-chat/use-native-chat-surface'
 import { NativeChatSurface, NativeChatSurfaceFindBar } from '../native-chat/NativeChatSurface'
 import { useBotGroupLinkContextFor, type BotGroupRoomLinks } from './use-bot-group-room-links'
 import { MessageRow } from '../native-chat/messages/rows/NativeChatMessageRow'
 import { BotGroupSessionReader, type BotGroupSession } from './BotGroupSessionReader'
 import { BotGroupTurn } from './BotGroupTurn'
-import {
-  BotGroupRoomStrip,
-  BotGroupSystemLineRow,
-  coalescedSystemLineIds,
-  roomLiveProblems,
-  roomLiveSeats
-} from './bot-group-room-live'
-import { BotGroupRoomRail } from './bot-group-room-rail'
+import { BotGroupRemoteAsk } from './BotGroupRemoteAsk'
 import { BotGroupTranscriptRows, useBotGroupTranscriptRows } from './bot-group-transcript-rows'
 import type { NativeChatMessage } from '../../../../shared/native-chat/native-chat-types'
 import { BotGroupApprovalDock } from './BotGroupApprovalDock'
+import {
+  readNativeChatDraftCache,
+  writeNativeChatDraftCache
+} from '../native-chat/drafts/native-chat-draft-views'
 import type { NativeChatComposerHandle } from '../native-chat/composer/native-chat-composer-types'
 
 const EMPTY_MESSAGES: BotGroupMessage[] = []
+
 export function BotGroupChat({
   roomId,
   tabId,
@@ -57,23 +64,29 @@ export function BotGroupChat({
   const t = useTranslate()
   const groups = useBotGroups()
   const place = findBotGroupRoom(groups, roomId)
+  const placeGroup = place?.group
   const threadId = place?.threadId
-  const found = place ? botGroupRoom(place.group, threadId) : undefined
-  // A thread's tab takes its name once the host names it from the first post.
-  const threadTitle = place?.group.threads?.find((thread) => thread.id === threadId)?.title
+  // Thread rooms derive a `{ ...group, members }` view; memoize so `readers` stays stable while transcript data is loading.
+  const found = useMemo(
+    () => (placeGroup ? botGroupRoom(placeGroup, threadId) : undefined),
+    [placeGroup, threadId]
+  )
+  const roomName = placeGroup ? botGroupRoomLabel(placeGroup, threadId) : undefined
   useEffect(() => {
-    if (threadTitle) {
-      useAppStore.getState().setTabLabel(tabId, threadTitle)
+    if (roomName) {
+      useAppStore.getState().setTabLabel(tabId, roomName)
     }
-  }, [tabId, threadTitle])
+  }, [tabId, roomName])
   const bots = useBots()
 
   const [error, setError] = useState<string | null>(null)
-  const [sending, setSending] = useState(false)
   const [sessions, setSessions] = useState<ReadonlyMap<string, BotGroupSession>>(() => new Map())
   const report = useCallback(
     (sessionId: string, session: BotGroupSession | null) =>
       setSessions((current) => {
+        if (session ? current.get(sessionId) === session : !current.has(sessionId)) {
+          return current
+        }
         const next = new Map(current)
         if (session) {
           next.set(sessionId, session)
@@ -94,7 +107,11 @@ export function BotGroupChat({
   const fileContexts = useBotGroupFileContexts(bots, group, tabId)
   const roomContext = (group && fileContexts.get(group.id)) ?? null
   useBotGroupRoomRead(group?.folderWorkspaceId, isVisible)
-  const messages = data?.messages ?? EMPTY_MESSAGES
+  const loaded = data?.messages ?? EMPTY_MESSAGES
+  const messages = useMemo(
+    () => botGroupRoomTimeline(loaded, data?.replies),
+    [loaded, data?.replies]
+  )
   const readers = useMemo(() => {
     if (!group) {
       return []
@@ -115,11 +132,13 @@ export function BotGroupChat({
     }
     for (const message of messages) {
       for (const turn of message.turns) {
-        if (!turn.revoked) {
+        if (!turn.revoked && !turn.frozenItems && turn.error === undefined) {
+          const operationIds = bySession.get(turn.sessionId)?.operationIds ?? []
+          operationIds.push(turn.operationId)
           bySession.set(turn.sessionId, {
             sessionId: turn.sessionId,
             agent: turn.agent,
-            operationIds: [...(bySession.get(turn.sessionId)?.operationIds ?? []), turn.operationId]
+            operationIds
           })
         }
       }
@@ -149,9 +168,10 @@ export function BotGroupChat({
                   {
                     id: message.id,
                     role: 'user',
-                    blocks: [{ type: 'text', text: message.text }],
+                    blocks: botGroupOwnerMessageBlocks(message),
                     timestamp: message.createdAt,
-                    source: 'transcript'
+                    source: 'transcript',
+                    ...(message.automationRun ? { automationRun: message.automationRun } : {})
                   }
                 ]
               ]
@@ -162,46 +182,16 @@ export function BotGroupChat({
   )
   const ownerRowList = useMemo(() => [...ownerRows.values()], [ownerRows])
   useBotGroupTranscriptRows(rows, 'room', ownerRowList)
-  // Room live (item 6): who is working and at what (C1), open problems (C2), and the main-side
-  // system lines coalesced to one per kind+bot per minute (B1). Lines never obey reply mode.
-  const systemHidden = useMemo(() => coalescedSystemLineIds(messages), [messages])
-  const seats = useMemo(
-    () =>
-      group
-        ? roomLiveSeats(
-            group.members.map((member) => ({
-              botId: member.botId,
-              name:
-                bots.find((bot) => bot.id === member.botId && bot.hostId === group.hostId)?.name ??
-                member.botId,
-              working: sessions.get(member.sessionId)?.isWorking ?? false
-            })),
-            messages
-          )
-        : [],
-    [group, bots, sessions, messages]
-  )
-  const problems = useMemo(() => roomLiveProblems(messages), [messages])
-  // Redesign B: rail hoạt động — member đủ (working + idle) từ seats + roster; mốc sync =
-  // lần gần nhất data room đổi (messages/ghế), không phải poll.
-  const [syncedAt, setSyncedAt] = useState(() => Date.now())
-  useEffect(() => setSyncedAt(Date.now()), [messages, seats])
-  const railMembers = useMemo(() => {
-    if (!group) {
-      return []
-    }
-    return group.members.flatMap((member) => {
-      const bot = bots.find((bot) => bot.id === member.botId && bot.hostId === group.hostId)
-      if (!bot) {
-        return []
-      }
-      const seat = seats.find((seat) => seat.botId === bot.id)
-      return [{ name: bot.name, working: Boolean(seat), doing: seat?.task ?? null }]
-    })
-  }, [group, bots, seats])
   const follow = useBotTranscriptFollow({
     messageCopyText: rows.messageCopyText,
-    itemCount: messages.reduce((count, message) => count + 1 + message.turns.length, 0),
+    itemCount: messages.reduce(
+      (count, message) =>
+        count +
+        1 +
+        message.turns.length +
+        (message.remoteAsks?.filter((ask) => ask.reply).length ?? 0),
+      0
+    ),
     isWorking: working,
     isVisible
   })
@@ -228,92 +218,140 @@ export function BotGroupChat({
     () => ({ onLinkClick, request: surface.requestLinkActions, rootRef: surface.rootRef }),
     [onLinkClick, surface.requestLinkActions, surface.rootRef]
   )
-  const { stop, reply, transport } = useBotGroupChatActions({
-    group,
+  const stop = useCallback(
+    (botId?: string) => {
+      if (!group) {
+        return
+      }
+      void callBotRpc<{ results: { ok: boolean; refusal?: { message: string } }[] }>(
+        group,
+        'bots.groups.stop',
+        { groupId: group.id, botId, threadId }
+      )
+        .then(({ results }) => {
+          for (const result of results) {
+            if (!result.ok) {
+              toast.error(
+                result.refusal?.message ??
+                  translate('bots.groups.stopCouldNotBeConfirmed', 'Stop could not be confirmed.')
+              )
+            }
+          }
+        })
+        .catch((error: unknown) => toast.error(String(error)))
+    },
+    [group, threadId]
+  )
+  const reply = useCallback(
+    (botId: string) => {
+      if (!group) {
+        return
+      }
+      const scope = `bot-group:${roomId}`
+      writeNativeChatDraftCache(
+        scope,
+        botGroupReplyDraft(botId, readNativeChatDraftCache(scope), group, bots)
+      )
+      composerRef.current?.focus()
+    },
+    [roomId, group, bots]
+  )
+
+  const { jumpToLatest } = follow
+  const onSent = useCallback(
+    (message: BotGroupMessage) => {
+      apply({ kind: 'sent', message })
+      jumpToLatest()
+    },
+    [apply, jumpToLatest]
+  )
+  const transport = useBotGroupComposerTransport({
     roomId,
     threadId,
-    bots,
-    sending,
-    setSending,
-    setError,
+    group,
     chosen,
-    apply,
-    follow,
-    composerRef
+    onSent,
+    onError: setError
   })
   return (
-    <NativeChatSurface surface={surface} working={working} data-bot-group={group?.id}>
-      {group
-        ? readers.map((turn) => (
-            <BotGroupSessionReader
-              key={turn.sessionId}
-              target={botTarget(group)}
-              turn={turn}
-              visible={isVisible}
-              report={report}
-            />
-          ))
-        : null}
-      <NativeChatMentionNamesContext.Provider value={mentionNames}>
-        <BotGroupRoomStrip seats={seats} problems={problems} />
-        <div className="flex min-h-0 min-w-0 flex-1 flex-row">
-        <NativeChatTranscriptViewport
-            scrollRef={follow.scrollRef}
-            scrollerProps={follow.scrollerProps}
-            toolRunScroll={follow.toolRunScroll}
-            forwardedGesture={follow.forwardedGesture}
-            showJump={follow.showJump}
-            onJump={follow.jumpToLatest}
-            overlays={<NativeChatSurfaceFindBar surface={surface} isVisible={isVisible} />}
-          >
-            <BotGroupTranscriptOwner
-              context={roomContext}
-              sessionId={null}
-              tabId={tabId}
-              isVisible={isVisible}
+    <NativeChatPaneFileDropSurface className="relative flex h-full min-h-0 min-w-0 w-full">
+      <NativeChatSurface surface={surface} working={working} data-bot-group={group?.id}>
+        {group
+          ? readers.map((turn) => (
+              <BotGroupSessionReader
+                key={turn.sessionId}
+                target={botTarget(group)}
+                turn={turn}
+                visible={isVisible}
+                report={report}
+              />
+            ))
+          : null}
+        <NativeChatDockTranscript>
+          <NativeChatMentionNamesContext.Provider value={mentionNames}>
+            <NativeChatTranscriptViewport
+              scrollRef={follow.scrollRef}
+              scrollerProps={follow.scrollerProps}
+              toolRunScroll={follow.toolRunScroll}
+              forwardedGesture={follow.forwardedGesture}
+              showJump={follow.showJump}
+              onJump={follow.jumpToLatest}
+              overlays={<NativeChatSurfaceFindBar surface={surface} isVisible={isVisible} />}
             >
-              <NativeChatTranscriptColumn ref={follow.contentRef} className="space-y-6 py-6">
-                {data?.hasEarlier ? (
-                  <Button variant="ghost" size="sm" onClick={loadEarlier}>
-                    {t('bots.groups.loadEarlierMessages', 'Load earlier messages')}
-                  </Button>
-                ) : null}
-                {!data ? (
-                  <p className="text-sm text-chat-foreground-faint">
-                    {t('bots.groups.loadingGroup', 'Loading group…')}
-                  </p>
-                ) : messages.length === 0 ? (
-                  <div className="py-12 text-center">
-                    <h2 className="text-sm font-medium text-chat-foreground">{group?.name}</h2>
-                    <p className="mt-2 text-sm text-chat-foreground-faint">
-                      {t(
-                        'bots.groups.startAConversationWithThisGroupMentionBots',
-                        'Start a conversation with this group. Mention bots with @Name or @everyone.'
-                      )}
+              <BotGroupTranscriptOwner
+                context={roomContext}
+                sessionId={null}
+                tabId={tabId}
+                isVisible={isVisible}
+              >
+                <NativeChatTranscriptColumn
+                  ref={follow.contentRef}
+                  className={BOT_GROUP_TRANSCRIPT_COLUMN_CLASS}
+                >
+                  {data?.hasEarlier ? (
+                    <Button variant="ghost" size="sm" onClick={loadEarlier}>
+                      {t('bots.groups.loadEarlierMessages', 'Load earlier messages')}
+                    </Button>
+                  ) : null}
+                  {!data ? (
+                    <p className="text-sm text-chat-foreground-faint">
+                      {t('bots.groups.loadingGroup', 'Loading group…')}
                     </p>
-                  </div>
-                ) : (
-                  messages.map((message) =>
-                    message.author.kind === 'system' ? (
-                      systemHidden.has(message.id) ? null : (
-                        <BotGroupSystemLineRow key={message.id} message={message} />
-                      )
-                    ) : (
-                      <div key={message.id} className="space-y-5">
-                        {ownerRows.has(message.id) ? (
+                  ) : messages.length === 0 ? (
+                    <div className="py-12 text-center">
+                      <h2 className="text-sm font-medium text-chat-foreground">{group?.name}</h2>
+                      <p className="mt-2 text-sm text-chat-foreground-faint">
+                        {t(
+                          'bots.groups.startAConversationWithThisGroupMentionBots',
+                          'Start a conversation with this group. Mention bots with @Name or @everyone.'
+                        )}
+                      </p>
+                    </div>
+                  ) : (
+                    messages.map((message) => (
+                      <div key={message.id} className="space-y-5 empty:hidden">
+                        {message.detached ? null : ownerRows.has(message.id) ? (
                           <MessageRow
                             message={ownerRows.get(message.id)!}
                             expandSignal={false}
+                            structuredAttachments
+                            runtimeContext={roomContext?.runtimeContext ?? null}
                             onScrollMessageToTop={follow.scrollMessageToTop}
                           />
-                        ) : (
+                        ) : message.fromItems && message.turns.length === 1 ? null : (
                           <BotGroupPeerRequestLine message={message} />
                         )}
                         {message.turns.map((turn) => (
                           <BotGroupTurn
                             key={turn.operationId}
                             hostId={data.group.hostId}
+                            groupId={data.group.id}
+                            threadId={threadId}
                             turn={turn}
+                            line={
+                              message.fromItems && message.turns.length === 1 ? message : undefined
+                            }
+                            detached={message.detached}
                             tabId={tabId}
                             isVisible={isVisible}
                             files={fileContexts.get(turn.botId) ?? null}
@@ -325,33 +363,35 @@ export function BotGroupChat({
                             scrollMessageToTop={follow.scrollMessageToTop}
                           />
                         ))}
+                        {message.remoteAsks?.map((ask) => (
+                          <BotGroupRemoteAsk key={ask.requestId} ask={ask} />
+                        ))}
                       </div>
-                    )
-                  )
-                )}
-              </NativeChatTranscriptColumn>
-            </BotGroupTranscriptOwner>
-          </NativeChatTranscriptViewport>
-          {isVisible ? (
-            <BotGroupRoomRail members={railMembers} messages={messages} updatedAt={syncedAt} />
-          ) : null}
-        </div>
-      </NativeChatMentionNamesContext.Provider>
-      {group ? <BotGroupApprovalDock group={group} sessions={sessions} /> : null}
-      <NativeChatComposer
-        ref={composerRef}
-        terminalTabId={tabId}
-        paneKey={`bot-group:${roomId}`}
-        draftScopeKey={`bot-group:${roomId}`}
-        targetPtyId={null}
-        agent={readers.find((reader) => reader.sessionId === chosenId)?.agent ?? 'claude'}
-        structuredTransport={transport}
-        room={room}
-        isWorking={working}
-        canSend={Boolean(group)}
-        onStop={() => stop()}
-        notices={error ? [{ key: 'bot-group-error', kind: 'error', text: error }] : []}
-      />
-    </NativeChatSurface>
+                    ))
+                  )}
+                </NativeChatTranscriptColumn>
+              </BotGroupTranscriptOwner>
+            </NativeChatTranscriptViewport>
+          </NativeChatMentionNamesContext.Provider>
+        </NativeChatDockTranscript>
+        <NativeChatDock active={isVisible}>
+          {group ? <BotGroupApprovalDock group={group} sessions={sessions} /> : null}
+          <NativeChatComposer
+            ref={composerRef}
+            terminalTabId={tabId}
+            paneKey={`bot-group:${roomId}`}
+            draftScopeKey={`bot-group:${roomId}`}
+            targetPtyId={null}
+            agent={readers.find((reader) => reader.sessionId === chosenId)?.agent ?? 'claude'}
+            structuredTransport={transport}
+            room={room}
+            isWorking={working}
+            canSend={Boolean(group)}
+            onStop={() => stop()}
+            notices={error ? [{ key: 'bot-group-error', kind: 'error', text: error }] : []}
+          />
+        </NativeChatDock>
+      </NativeChatSurface>
+    </NativeChatPaneFileDropSurface>
   )
 }

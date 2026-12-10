@@ -11,7 +11,7 @@ import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { getGeneralProjectRuntimeSearchEntries } from './project-runtime/general-project-runtime-search'
 import { getGeneralSupportSearchEntries } from './general-support-search'
 import { getUpdateDelayDescription, getUpdateDelayTitle } from '../updates/update-delay-copy'
-import { getExplorerSettingsSearchEntries } from '../explorer-settings-search'
+import { getDefaultWorktreeHostSearchEntry } from './default-worktree-host-search'
 
 export const getGeneralWorkspaceSearchDescriptors = createLocalizedCatalog(() => [
   generalSetting(GENERAL_SETTING_ANCHORS.folder, {
@@ -34,7 +34,7 @@ export const getGeneralWorkspaceSearchDescriptors = createLocalizedCatalog(() =>
     ),
     description: translate(
       'auto.components.settings.general.search.externalWorktreesDescription',
-      'Choose whether worktrees created outside Wakii appear by default.'
+      'Choose whether worktrees created outside Orca appear by default.'
     ),
     keywords: [
       ...translateSearchKeyword('settings.general.search.keywords.source', 'source'),
@@ -142,10 +142,12 @@ export const getGeneralNavigationSearchEntries = createLocalizedCatalog(() => [
 
 export const getGeneralCliSearchEntries = createLocalizedCatalog(() => [
   {
-    title: translate('auto.components.settings.general.search.327e3fa70d', 'Wakii CLI'),
+    title: translate('settings.general.cli.otherTerminals', '{{command}} in other terminals', {
+      command: 'orca'
+    }),
     description: translate(
       'auto.components.settings.general.search.ca529079bf',
-      'Register or remove the Wakii CLI command.'
+      'Register or remove the Orca CLI command.'
     ),
     keywords: [
       translate('auto.components.settings.general.search.327e3fa70d', 'Orca CLI'),
@@ -172,7 +174,7 @@ export const getGeneralCliSearchEntries = createLocalizedCatalog(() => [
     title: translate('settings.general.cli.skillTitle', 'Orca skill for agents'),
     description: translate(
       'auto.components.settings.general.search.244e3fb4c8',
-      'Install the Wakii skill so agents know to use the Wakii CLI.'
+      'Install the Orca skill so agents know to use the Orca CLI.'
     ),
     keywords: [
       translate('auto.components.settings.general.search.2d9f7b42df', 'Agent skill'),
@@ -188,7 +190,7 @@ export const getGeneralUpdateSearchEntries = createLocalizedCatalog(() => [
     title: translate('auto.components.settings.general.search.0504f69ba0', 'Check for updates'),
     description: translate(
       'auto.components.settings.general.search.79ff46776e',
-      'Check for app updates and install a newer Wakii version.'
+      'Check for app updates and install a newer Orca version.'
     ),
     keywords: [
       ...translateSearchKeyword('settings.general.search.keywords.about', 'about'),
@@ -214,6 +216,7 @@ export const getGeneralUpdateSearchEntries = createLocalizedCatalog(() => [
 
 type GeneralPaneSearchOptions = {
   includeProjectRuntime?: boolean
+  includeDefaultWorktreeHost?: boolean
 }
 
 export function getGeneralPaneSearchEntries(
@@ -221,12 +224,14 @@ export function getGeneralPaneSearchEntries(
 ): SettingsSearchEntry[] {
   return [
     ...getGeneralWorkspaceSearchEntries(),
+    ...(isWebClientLocation() || options.includeDefaultWorktreeHost === false
+      ? []
+      : [getDefaultWorktreeHostSearchEntry()]),
     ...getGeneralNavigationSearchEntries(),
     ...Object.values(getGeneralConfirmationSearchEntries()),
     ...getGeneralDestinationSearchEntries(),
     ...(options.includeProjectRuntime === false ? [] : getGeneralProjectRuntimeSearchEntries()),
     ...getGeneralEditorSearchEntries(),
-    ...getExplorerSettingsSearchEntries(),
     ...getGeneralCliSearchEntries(),
     ...getGeneralUpdateSearchEntries(),
     ...getGeneralSupportSearchEntries()
@@ -244,18 +249,28 @@ export const getGeneralDestinationSearchEntries = createLocalizedCatalog(() => [
   ...getGeneralUpdatesHeadingSearchEntries()
 ])
 
-export const getGeneralUpdatesHeadingSearchEntries = createLocalizedCatalog(() => [
+/** The card's own name and its old About name; a match on these shows every update row. */
+export const getGeneralUpdatesTitleSearchEntries = createLocalizedCatalog(() => [
   {
     title: translate('settings.general.about.title', 'Orca Updates'),
     keywords: [
       ...translateSearchKeyword('settings.general.search.keywords.about', 'about'),
       ...translateSearchKeyword('settings.general.search.keywords.aboutTitle', 'About'),
       ...translateSearchKeyword('settings.general.search.keywords.update', 'update'),
-      ...translateSearchKeyword('settings.general.search.keywords.version', 'version'),
-      ...translateSearchKeyword('settings.general.search.keywords.star', 'star')
+      ...translateSearchKeyword('settings.general.search.keywords.version', 'version')
     ]
   }
 ])
+
+export const getGeneralUpdatesHeadingSearchEntries = createLocalizedCatalog(() =>
+  getGeneralUpdatesTitleSearchEntries().map((entry) => ({
+    ...entry,
+    keywords: [
+      ...(entry.keywords ?? []),
+      ...translateSearchKeyword('settings.general.search.keywords.star', 'star')
+    ]
+  }))
+)
 
 export function getGeneralUpdatesCardSearchEntries(): SettingsSearchEntry[] {
   return [

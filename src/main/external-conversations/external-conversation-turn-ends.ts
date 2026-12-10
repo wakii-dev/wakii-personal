@@ -7,7 +7,11 @@ import type { ConversationEvent } from './external-conversation-events'
 import { connectorFailure } from './external-conversation-failure'
 import type { SlackMirrorTurn } from './slack-mirror'
 import type { EndedChatTurn } from './external-conversation-ended-turn'
-import type { ConversationReplyFill, EndedTurnReplies } from './external-conversation-reply-fill'
+import type {
+  ConversationReplyFill,
+  EndedTurnReplies,
+  FilledTurn
+} from './external-conversation-reply-fill'
 import type { AgentJournalItemBody } from '../../shared/agent-session/journal/agent-session-journal-types'
 import type { ExternalConversationLink } from '../../shared/connectors/external-conversation-link'
 import type { ConnectorWorkLink } from '../../shared/connector-work-link-contract'
@@ -124,35 +128,41 @@ export type RepliedTurnEnd = 'told' | 'not-covered' | 'unsafe'
 
 /**
  * A turn that answered requests admitted through the reply outbox: their rows are filled, and a
- * conversation they cover hears the turn's state only (design item 125 §3).
+ * conversation they cover hears the turn's state only (design item 125 §3). A usage-limit-cut
+ * report turn reuses the same pause check and state-only emit with no outbox rows.
  */
-async function endRepliedTurnState(
+export async function endRepliedTurn(
   end: ChatTurnEnd,
   turn: EndedChatTurn,
   link: ExternalConversationLink,
   links: () => Promise<ConnectorWorkLink[]>,
-  fill: ConversationReplyFill | null | undefined
+  fill: ConversationReplyFill | null | undefined,
+  reportCurrentLink?: () => ExternalConversationLink | undefined
 ): Promise<RepliedTurnEnd> {
   // A reset meanwhile: the end reaches no one, either way.
   if (!end.current()) {
     return 'told'
   }
-  if (!fill || !turn.stamps?.length) {
+  const failure = turnFailure(end, turn)
+  const reportUsageLimit =
+    !turn.stamps?.length &&
+    Boolean(reportCurrentLink) &&
+    answersThroughOutbox(link.source) &&
+    end.news.outcome === 'failure' &&
+    failure.failure?.category === 'usage_limit'
+  if (!fill || (!turn.stamps?.length && !reportUsageLimit)) {
     return 'not-covered'
   }
   if (!turn.turnItemId) {
-    // Recovery owes what the outbox saved, but this end still owes its leave line and its
-    // workers' check: settle them instead of leaking them.
-    await end.workersChecked()
-    end.leave.settle()
-    return 'unsafe'
+    return reportUsageLimit ? 'not-covered' : 'unsafe'
   }
-  const failure = turnFailure(end, turn)
   let threw = false
-  const coveredSet = await fill({
+  const stamps = turn.stamps ?? []
+  const { covered, resumesAt } = await fill({
     sessionId: end.news.sessionId,
     turnItemId: turn.turnItemId,
-    stamps: turn.stamps,
+    stamps,
+    ...(reportUsageLimit ? { reportUsageLimit: true as const } : {}),
     ...(turn.opener ? { openerItemId: turn.opener.itemId } : {}),
     outcome: end.news.outcome,
     ...(turn.steered ? { steered: true as const } : {}),
@@ -161,41 +171,40 @@ async function endRepliedTurnState(
     toolsRan: turn.turnToolsRan === true,
     postsUntil: end.ended.at,
     // A leave line owed at this end would post before a retry's answer: no retry then.
-    ...(end.leave.owed ? {} : { live: true as const }),
-    ...(turn.turnAnsweredOthers ? {} : retryAskerOf(turn.opener?.body, turn.stamps)),
+    ...(end.leave.owed ? { left: true as const } : { live: true as const }),
+    ...(turn.turnAnsweredOthers ? {} : retryAskerOf(turn.opener?.body, stamps)),
     bot: Boolean(link.bot),
-    links: link.bot ? await links() : [],
+    links: link.bot && !reportUsageLimit ? await links() : [],
     ...turnTimesOf(end.ended),
     ...failure
-  }).catch((error: unknown): ReadonlySet<string> => {
+  }).catch((error: unknown): FilledTurn => {
     console.warn('[connector] could not fill reply outbox rows', error)
     threw = true
-    return new Set<string>()
+    return { covered: new Set<string>(), paused: false }
   })
   // A turn whose stamps name this conversation answers it through the outbox only, even when its
   // rows were already sent and gone or the fill failed (recovery drains what is left): never also as
   // a full end.
   const outboxed =
-    (coveredSet !== false &&
-      turn.stamps.some((stamp) =>
-        coveredSet.has(JSON.stringify([stamp.account, link.externalId]))
-      )) ||
+    reportUsageLimit ||
+    covered.has(link.externalId) ||
     (answersThroughOutbox(link.source) && stampsName(turn, link))
   if (!end.current()) {
     return 'told'
   }
   if (!outboxed) {
-    if (threw) {
-      // The fill threw: recovery drains what is left, while this end still owes its leave line
-      // and its workers' check — settle them instead of leaking them past the early return.
-      await end.workersChecked()
-      end.leave.settle()
-      return 'unsafe'
-    }
-    return 'not-covered'
+    return threw ? 'unsafe' : 'not-covered'
   }
   await end.workersChecked()
-  if (end.current()) {
+  const liveLink = reportCurrentLink?.()
+  if (
+    end.current() &&
+    (!reportUsageLimit ||
+      (liveLink !== undefined &&
+        liveLink.bot?.kind !== 'bot-chat' &&
+        liveLink.source === link.source &&
+        liveLink.externalId === link.externalId))
+  ) {
     // The cloud keeps the thread's failure from whichever of this and the reply lands last.
     // Paused with a time the app shows: the thread says when it picks the work up (Phase 1 §4).
     end.emit({
@@ -203,12 +212,12 @@ async function endRepliedTurnState(
       ...end.turnFor(turn),
       stateOnly: true,
       ...failure,
-      ...(failure.failure?.usageLimit
+      ...(resumesAt !== undefined && failure.failure
         ? {
             resumes: true as const,
             failure: {
               ...failure.failure,
-              usageLimit: failure.failure.usageLimit
+              usageLimit: { ...failure.failure.usageLimit, resetsAt: resumesAt }
             }
           }
         : {})
@@ -246,25 +255,17 @@ export function turnFailure(
     : {}
 }
 
-/** Whether the turn's journal stamps prove it answered this conversation (for its owner only).
- *  The stamp's account must match the opener delivery's too (like the covered-set pairing): a
- *  same-external-id stamp under another account's wall is a different conversation, not this one. */
+/** Whether the turn's journal stamps prove it answered this conversation (for its owner only). */
 function stampsName(
   turn: EndedChatTurn,
   link: ExternalConversationLink,
   ownerOnly = false
 ): boolean {
-  const opener =
-    turn.opener?.body?.kind === 'message' ? turn.opener.body.connectorDelivery : undefined
-  // TRADE-OFF: without an opener delivery on record there is no account to pin, so the fallback
-  // still matches by source+externalId alone — a same-id stamp under another account slips past.
-  // Accepted: the legacy stamps this guards predate per-account keys and name one account anyway.
   return Boolean(
     turn.stamps?.some(
       (stamp) =>
         stamp.conversation.source === link.source &&
         stamp.conversation.externalId === link.externalId &&
-        (opener === undefined || stamp.account === opener.account) &&
         (!ownerOnly || stamp.ownerAsked)
     )
   )
@@ -324,16 +325,4 @@ export function retryAskerOf(
   return {
     askedBy: { origin: 'connector', ...(connectorConversation ? { connectorConversation } : {}) }
   }
-}
-
-/** True when the reply outbox handled the end (its rows filled or recovery owes them); false lets
- *  the full end run (nothing was covered). */
-export async function endRepliedTurn(
-  end: ChatTurnEnd,
-  turn: EndedChatTurn,
-  link: ExternalConversationLink,
-  links: () => Promise<ConnectorWorkLink[]>,
-  fill: ConversationReplyFill | null | undefined
-): Promise<boolean> {
-  return (await endRepliedTurnState(end, turn, link, links, fill)) !== 'not-covered'
 }

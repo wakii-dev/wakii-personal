@@ -1,4 +1,4 @@
-// `bots.slack.*`, `bots.linear.*`, `bots.github.*` and `bots.connect.*`: a host's Slack, Linear and
+// `bots.slack.*`, `bots.linear.*`, `bots.github.*`, `bots.links.*` and `bots.connect.*`: a host's Slack, Linear and
 // GitHub setup, run as that host's own Orca account for whichever client asks.
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
@@ -7,7 +7,10 @@ import {
   SLACK_CONFIG_REFRESH_TOKEN_PREFIX
 } from '../connector-bot-slack-contract'
 import { GITHUB_ID_PATTERN, GITHUB_LOGIN_PATTERN } from '../connector-bot-github-contract'
+import { DISCORD_SNOWFLAKE_PATTERN } from '../connector-bot-discord-contract'
+import { TELEGRAM_NUMERIC_ID_PATTERN } from '../connector-bot-telegram-contract'
 import { CONNECTOR_CONNECT_SOURCES } from '../connectors/connector-cloud-contract'
+import { CONNECTOR_LINK_SOURCES } from '../connectors/connector-links-contract'
 
 const Id = lazyZodSchema(() => z.string().min(1).max(256))
 const Query = lazyZodSchema(() => z.string().max(200))
@@ -59,15 +62,18 @@ export const BotGitHubDefaultBot = lazyZodSchema(() =>
 )
 export const BotGitHubUnlink = lazyZodSchema(() => z.object({ userId: GitHubUserId }))
 
-export const BotGitLabConnect = lazyZodSchema(() =>
-  z.object({
-    /** The server's root URL, e.g. https://git2.fptshop.com.vn */
-    baseUrl: z.string().trim().url().max(2000),
-    token: z.string().trim().min(1).max(512)
-  })
+const DiscordSnowflake = lazyZodSchema(() => z.string().regex(DISCORD_SNOWFLAKE_PATTERN))
+export const BotDiscordGuild = lazyZodSchema(() => z.object({ guildId: DiscordSnowflake }))
+export const BotDiscordUnlink = lazyZodSchema(() => z.object({ userId: DiscordSnowflake }))
+export const BotDiscordPeople = lazyZodSchema(() =>
+  z.object({ guildId: DiscordSnowflake, query: Query })
 )
-export const BotGitLabServer = lazyZodSchema(() =>
-  z.object({ baseUrl: z.string().trim().url().max(2000) })
+export const BotDiscordDefaultBot = lazyZodSchema(() =>
+  z.object({
+    botId: Id.nullable(),
+    guildId: DiscordSnowflake.optional(),
+    userId: DiscordSnowflake.optional()
+  })
 )
 
 const Source = lazyZodSchema(() => z.enum(CONNECTOR_CONNECT_SOURCES))
@@ -92,4 +98,24 @@ export const ConnectorConnectRedeemParams = lazyZodSchema(() =>
     source: Source,
     result: z.string().max(512)
   })
+)
+
+/** One of the host account's linked Slack, GitHub or Linear people. */
+export const BotLinkedAccount = lazyZodSchema(() =>
+  z.object({
+    source: z.enum(CONNECTOR_LINK_SOURCES),
+    workspaceId: Id,
+    userId: Id
+  })
+)
+
+const TelegramNumericId = lazyZodSchema(() => z.string().regex(TELEGRAM_NUMERIC_ID_PATTERN))
+export const BotTelegramStartPairing = lazyZodSchema(() => z.object({ botId: Id }))
+export const BotTelegramPairingId = lazyZodSchema(() => z.object({ pairingId: Id }))
+export const BotTelegramId = lazyZodSchema(() => z.object({ telegramBotId: TelegramNumericId }))
+export const BotTelegramPeople = lazyZodSchema(() =>
+  z.object({ telegramBotId: TelegramNumericId, query: Query })
+)
+export const BotTelegramDisconnect = lazyZodSchema(() =>
+  z.object({ botId: Id, telegramBotId: TelegramNumericId })
 )
