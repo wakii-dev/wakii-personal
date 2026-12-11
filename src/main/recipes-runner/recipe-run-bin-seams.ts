@@ -219,12 +219,18 @@ export function createRecipeRunBinSeams(args: {
     },
 
     roomLine({ id, text }) {
+      // Pilot finding #2: DB thật dùng PARTIAL unique index (event_id WHERE <> '')
+      // — ON CONFLICT(event_id) không khớp partial index; WHERE NOT EXISTS là
+      // atomic và tương thích mọi dạng index.
       const inserted = db.run(
-        `INSERT INTO events (kind, room, pane, payload, event_id, ts) VALUES ('recipe.lifecycle', ?, NULL, ?, ?, ?) ON CONFLICT(event_id) DO NOTHING`,
+        `INSERT INTO events (kind, room, pane, payload, event_id, ts)
+         SELECT 'recipe.lifecycle', ?, NULL, ?, ?, ?
+         WHERE NOT EXISTS (SELECT 1 FROM events WHERE event_id = ?)`,
         args.room,
         text,
         id,
-        now()
+        now(),
+        id
       )
       if (inserted > 0) {
         void sendRoomLine(`⚙ ${text}`)

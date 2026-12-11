@@ -21,9 +21,9 @@ CREATE TABLE IF NOT EXISTS rooms (
 );
 CREATE TABLE IF NOT EXISTS events (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  kind TEXT, room TEXT, pane TEXT, payload TEXT,
-  event_id TEXT UNIQUE, ts INTEGER
+  kind TEXT, room TEXT, pane TEXT, payload TEXT, ts INTEGER, event_id TEXT
 );
+CREATE UNIQUE INDEX IF NOT EXISTS idx_events_eid ON events(event_id) WHERE event_id <> '';
 CREATE TABLE IF NOT EXISTS messages (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   room TEXT, sender TEXT, role TEXT, kind TEXT, payload TEXT, ts INTEGER
