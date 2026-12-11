@@ -81,7 +81,6 @@ describe('createRecipeRunBinSeams', () => {
       from: 'captain',
       runId: 'run-1',
       charter,
-      liveSeats: new Set(['dev']),
       roomWorktree: '/wt/orca',
       dbPath,
       store: {

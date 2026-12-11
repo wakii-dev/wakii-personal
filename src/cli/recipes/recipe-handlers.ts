@@ -53,25 +53,16 @@ function parseRecipeManifest(manifestJson: string): RecipeDefinition {
   return value as RecipeDefinition
 }
 
-/** Seat sống = worker đăng ký trong room, chưa kết thúc (ended_at IS NULL). */
 function readRoomContext(
   dbPath: string,
   room: string
 ): {
   charter: Map<string, string[]>
-  liveSeats: Set<string>
   roomWorktree: string
 } {
   const db = new DatabaseSync(dbPath, { readOnly: true })
   db.exec('PRAGMA busy_timeout = 5000;')
   try {
-    const liveSeats = new Set(
-      (
-        db
-          .prepare('SELECT DISTINCT name FROM workers WHERE room = ? AND ended_at IS NULL')
-          .all(room) as { name: string }[]
-      ).map((row) => row.name)
-    )
     const worktree = (
       db.prepare('SELECT worktree FROM rooms WHERE id = ?').all(room) as {
         worktree: string | null
@@ -90,7 +81,7 @@ function readRoomContext(
     } catch {
       // Bảng charter chưa tồn tại trong DB cũ → charter rỗng, preflight sẽ fail-loud vai thiếu.
     }
-    return { charter, liveSeats, roomWorktree: worktree }
+    return { charter, roomWorktree: worktree }
   } finally {
     db.close()
   }
@@ -112,17 +103,12 @@ async function executeRun(
   const dbPath = resolveTeamChatDbPath()
   const roomContext = readRoomContext(dbPath, room)
   const store = createRecipeRunStore(dbPath)
-  preflightRecipeRun({
-    recipe,
-    charter: roomContext.charter,
-    liveSeats: roomContext.liveSeats
-  })
+  preflightRecipeRun({ recipe, charter: roomContext.charter })
   const seams = createRecipeRunBinSeams({
     room,
     from,
     runId,
     charter: roomContext.charter,
-    liveSeats: roomContext.liveSeats,
     roomWorktree: roomContext.roomWorktree,
     dbPath,
     store,
