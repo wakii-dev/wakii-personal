@@ -57,14 +57,10 @@ type RecipeRunStoreLike = {
   }): void
 }
 
-function seatForRole(
-  role: string,
-  charter: ReadonlyMap<string, readonly string[]>,
-  liveSeats: ReadonlySet<string>
-): string {
-  const seat = (charter.get(role) ?? []).find((candidate) => liveSeats.has(candidate))
+function seatForRole(role: string, charter: ReadonlyMap<string, readonly string[]>): string {
+  const seat = (charter.get(role) ?? [])[0]
   if (seat === undefined) {
-    throw new Error(`Vai ${role} không còn seat sống trong charter`)
+    throw new Error(`Vai ${role} không có seat trong charter`)
   }
   return seat
 }
@@ -77,14 +73,14 @@ function extractDispatchId(spawnOutput: string, seat: string): string {
   )
 }
 
-/** Dựng seams thật. Charter/liveSeats/roomWorktree do caller resolve từ DB trước
- *  (preflight đã fail-loud nếu thiếu). `run`/`openDb`/`sleep` inject được cho test. */
+/** Dựng seams thật. Charter/roomWorktree do caller resolve từ DB trước (preflight
+ *  đã fail-loud vai thiếu seat). Seat chọn theo thứ tự charter — spawn-per-step,
+ *  pane chưa tồn tại là chuyện thường. `run`/`openDb`/`sleep` inject được cho test. */
 export function createRecipeRunBinSeams(args: {
   room: string
   from: string
   runId: string
   charter: ReadonlyMap<string, readonly string[]>
-  liveSeats: ReadonlySet<string>
   roomWorktree: string
   dbPath: string
   store: Pick<RecipeRunStoreLike, 'checkpointStep'>
@@ -137,7 +133,7 @@ export function createRecipeRunBinSeams(args: {
 
   const seams: RecipeRunSeams = {
     async dispatchStep({ node, renderedPrompt }) {
-      const seat = seatForRole(node.agentRef, args.charter, args.liveSeats)
+      const seat = seatForRole(node.agentRef, args.charter)
       const spawnArgs = [
         'worker-start',
         '--from',
