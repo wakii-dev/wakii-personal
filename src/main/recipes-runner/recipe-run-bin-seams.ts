@@ -85,6 +85,7 @@ export function createRecipeRunBinSeams(args: {
   dbPath: string
   store: Pick<RecipeRunStoreLike, 'checkpointStep'>
   binDir?: string
+  orcaBin?: string
   gatesDir?: string
   pollIntervalMs?: number
   gateWaitTimeoutSecs?: number
@@ -110,6 +111,9 @@ export function createRecipeRunBinSeams(args: {
   const openDb = args.openDb ?? openTeamChatDb
   const teamOrch = join(binDir, 'team-orch')
   const teamChat = join(binDir, 'team-chat')
+  // Orca binary cho orchestration worker-list / agent list (finding #9) — shim
+  // recipe-run đã export ORCA_BIN, captain context luôn có.
+  const orcaBin = args.orcaBin ?? process.env.ORCA_BIN ?? 'orca'
 
   const sendRoomLine = async (text: string): Promise<void> => {
     const result = await run(teamChat, [
@@ -167,22 +171,64 @@ export function createRecipeRunBinSeams(args: {
         await sleep(pollIntervalMs)
       }
       const startedAt = now() - TS_SLACK_MS
+      const dispatchId = extractDispatchId(`${spawn.stdout}\n${spawn.stderr}`, seat)
+      const readKitDoneMessage = (): string => {
+        const doneMessage = db.all(
+          'SELECT payload FROM messages WHERE room = ? AND sender = ? AND CAST(ts AS INTEGER) >= ? ORDER BY id DESC LIMIT 1',
+          args.room,
+          seat,
+          startedAt
+        )[0]
+        return String(doneMessage?.payload ?? '')
+      }
       for (;;) {
+        // Đường 1 — worker kiểu kit: báo DONE qua events/messages của team-chat.
         const doneEvents = db.all(
           `SELECT payload FROM events WHERE kind IN ${WORKER_DONE_KINDS} AND room = ? AND CAST(ts AS INTEGER) >= ? ORDER BY id DESC LIMIT 50`,
           args.room,
           startedAt
         )
         if (doneEvents.some((row) => String(row.payload ?? '').includes(`"${seat}"`))) {
-          const doneMessage = db.all(
-            'SELECT payload FROM messages WHERE room = ? AND sender = ? AND CAST(ts AS INTEGER) >= ? ORDER BY id DESC LIMIT 1',
-            args.room,
-            seat,
-            startedAt
-          )[0]
-          return {
-            dispatchId: extractDispatchId(`${spawn.stdout}\n${spawn.stderr}`, seat),
-            output: String(doneMessage?.payload ?? '')
+          return { dispatchId, output: readKitDoneMessage() }
+        }
+        // Đường 2 — worker orchestration (pilot finding #9): KHÔNG đụng kit REG,
+        // settle qua worker-list theo dispatchId; output = lastAssistantMessage
+        // của session structworker_<uuid>, fallback tin DONE kit.
+        if (dispatchId.startsWith('ctx_')) {
+          const list = await run(orcaBin, ['orchestration', 'worker-list'])
+          if (list.code === 0) {
+            const line = list.stdout
+              .split('\n')
+              .find((candidate) => candidate.startsWith(`dispatchId=${dispatchId} `))
+            const state = line === undefined ? undefined : /(?:^| )state=(\S+)/.exec(line)?.[1]
+            if (state === 'succeeded' || state === 'failed') {
+              if (state === 'failed') {
+                throw new Error(`dispatch ${dispatchId} của seat ${seat} failed (worker-list)`)
+              }
+              const terminal = /(?:^| )terminal=(\S+)/.exec(line ?? '')?.[1] ?? ''
+              const sessionId = terminal.startsWith('structworker_')
+                ? terminal.slice('structworker_'.length)
+                : ''
+              let output = readKitDoneMessage()
+              if (output.length === 0 && sessionId.length > 0) {
+                const agents = await run(orcaBin, ['agent', 'list', '--json'])
+                if (agents.code === 0) {
+                  try {
+                    const parsed = JSON.parse(agents.stdout) as {
+                      result?: {
+                        agents?: { orcaSessionId?: string; lastAssistantMessage?: string }[]
+                      }
+                    }
+                    output =
+                      parsed.result?.agents?.find((agent) => agent.orcaSessionId === sessionId)
+                        ?.lastAssistantMessage ?? ''
+                  } catch {
+                    // JSON hỏng → output rỗng, engine vẫn checkpoint + tiếp tục.
+                  }
+                }
+              }
+              return { dispatchId, output }
+            }
           }
         }
         await sleep(pollIntervalMs)
