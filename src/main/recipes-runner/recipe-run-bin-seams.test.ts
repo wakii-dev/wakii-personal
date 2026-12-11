@@ -74,11 +74,12 @@ describe('createRecipeRunBinSeams', () => {
 
   function makeSeams(
     run: RunBinCommand,
-    charter = new Map([['engineering.implementer', ['dev']]])
+    charter = new Map([['engineering.implementer', ['dev']]]),
+    from = 'captain'
   ) {
     return createRecipeRunBinSeams({
       room: 'orca',
-      from: 'captain',
+      from,
       runId: 'run-1',
       charter,
       roomWorktree: '/wt/orca',
@@ -129,6 +130,20 @@ describe('createRecipeRunBinSeams', () => {
     expect(starts[0]?.args).toContain('orca')
     expect(starts[0]?.args).toContain('--worktree')
     expect(starts[0]?.args).toContain('/wt/orca')
+  })
+
+  it('dispatchStep: from rỗng → KHÔNG truyền --from (session tự mang identity — pilot finding #6)', async () => {
+    db.exec(
+      `INSERT INTO events (kind, room, payload, event_id, ts) VALUES ('worker.done', 'orca', '{"name":"dev"}', 'e-nofrom', ${FIXED_NOW - 100});`
+    )
+    const seams = makeSeams(
+      makeRun([{ code: 0, stdout: 'spawn ok dispatch ctx_nofrom', stderr: '' }]),
+      undefined,
+      ''
+    )
+    await seams.dispatchStep({ node: stepNode, renderedPrompt: 'x' })
+    const start = runCalls.find((call) => call.args[0] === 'worker-start')
+    expect(start?.args.includes('--from')).toBe(false)
   })
 
   it('dispatchStep: lỗi cứng (không phải refusal) → throw ngay, không retry', async () => {

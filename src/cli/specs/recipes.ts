@@ -16,11 +16,12 @@ export const RECIPES_COMMAND_SPECS: CommandSpec[] = [
     path: ['recipe', 'run'],
     summary: 'Run a bundled Recipe deterministically through a group room (R2.0 runner)',
     usage:
-      'orca recipe run --recipe <id> --inputs <json> --channel <room> --from <pm> [--run-id <id>]',
+      'orca recipe run --recipe <id> --inputs <json> --channel <room> [--from <pm>] [--run-id <id>]',
     allowedFlags: [...GLOBAL_FLAGS, 'recipe', 'inputs', 'channel', 'from', 'run-id'],
     notes: [
-      'Preflight fails loud before the first step: unsupported node kinds, roles missing from the room charter, dead seats.',
-      'Every mutation goes through the team-chat kit bins; lifecycle lines are idempotent per run/step.'
+      'Preflight fails loud before the first step: unsupported node kinds, roles missing from the room charter.',
+      'Every mutation goes through the team-chat kit bins; lifecycle lines are idempotent per run/step.',
+      'Inside an agent session, omit --from: orchestration already acts as that session (a foreign --from is fenced).'
     ],
     examples: [
       'orca recipe run --recipe development.quick-fix --inputs \'{"task":"fix login"}\' --channel orca --from captain'

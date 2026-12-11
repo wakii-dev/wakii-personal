@@ -160,7 +160,8 @@ export const RECIPE_HANDLERS: Record<string, CommandHandler> = {
   'recipe run': async (ctx) => {
     const recipeId = requireFlag(ctx.flags, 'recipe')
     const room = requireFlag(ctx.flags, 'channel')
-    const from = requireFlag(ctx.flags, 'from')
+    const fromFlag = ctx.flags.get('from')
+    const from = typeof fromFlag === 'string' ? fromFlag : ''
     const explicitRunId = ctx.flags.get('run-id')
     const runId =
       typeof explicitRunId === 'string' && explicitRunId.length > 0 ? explicitRunId : newRunId()
@@ -210,7 +211,8 @@ export const RECIPE_HANDLERS: Record<string, CommandHandler> = {
       iteration: step.iteration,
       output: step.output
     }))
-    await executeRun(run.room, 'captain', recipe, runId, inputs, doneSteps)
+    // Trong session, không truyền from — orchestration tự mang identity (pilot finding #6).
+    await executeRun(run.room, '', recipe, runId, inputs, doneSteps)
   },
 
   'recipe status': async (ctx) => {
