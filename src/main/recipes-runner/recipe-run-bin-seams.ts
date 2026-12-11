@@ -134,10 +134,11 @@ export function createRecipeRunBinSeams(args: {
   const seams: RecipeRunSeams = {
     async dispatchStep({ node, renderedPrompt }) {
       const seat = seatForRole(node.agentRef, args.charter)
+      // Pilot finding #6: trong agent session, orchestration từ chối --from (giả
+      // mạo caller khác) — session tự mang identity; chỉ truyền --from khi có.
       const spawnArgs = [
         'worker-start',
-        '--from',
-        args.from,
+        ...(args.from.length > 0 ? ['--from', args.from] : []),
         '--room',
         args.room,
         '--name',
