@@ -136,6 +136,8 @@ export function createRecipeRunBinSeams(args: {
       const seat = seatForRole(node.agentRef, args.charter)
       // Pilot finding #6: trong agent session, orchestration từ chối --from (giả
       // mạo caller khác) — session tự mang identity; chỉ truyền --from khi có.
+      // Pilot finding #7: orchestration chỉ mở Run mới (caller thành coordinator)
+      // khi objective đi qua --spec; --task bị coi là task đã tồn tại → fence.
       const spawnArgs = [
         'worker-start',
         ...(args.from.length > 0 ? ['--from', args.from] : []),
@@ -143,7 +145,7 @@ export function createRecipeRunBinSeams(args: {
         args.room,
         '--name',
         seat,
-        '--task',
+        '--spec',
         renderedPrompt,
         '--worktree',
         args.roomWorktree
