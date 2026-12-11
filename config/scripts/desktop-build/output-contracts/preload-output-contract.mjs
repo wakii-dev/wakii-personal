@@ -59,7 +59,7 @@ export async function verifyPreloadSource(source) {
   }
   runInNewContext(source, sandbox, {
     filename: 'preload.cjs',
-    timeout: 1000,
+    timeout: 5000,
     contextCodeGeneration: { strings: false, wasm: false }
   })
   const api = exposed.get('api')

@@ -451,6 +451,9 @@ module.exports = {
     'out/main/filesystem/asar-transparent-fs.js',
     'out/main/filesystem/macos-tree-clone.js',
     'out/main/orca-profiles/profile-index-store.js',
+    // Recipe R2.0: CLI `orca recipe` import contract + runner từ out/cli.
+    'out/main/recipes/**',
+    'out/main/recipes-runner/**',
     'out/main/persistence/profile-state/**',
     'out/main/plugins/artifacts/plugin-artifact-validation.js',
     'out/main/plugins/artifacts/plugin-content-hash.js',
