@@ -129,7 +129,7 @@ describe('createRecipeRunBinSeams', () => {
     expect(starts[0]?.args).toContain('--room')
     expect(starts[0]?.args).toContain('orca')
     expect(starts[0]?.args).toContain('--worktree')
-    expect(starts[0]?.args).toContain('/wt/orca')
+    expect(starts[0]?.args).toContain('path:/wt/orca')
   })
 
   it('dispatchStep: from rỗng → KHÔNG truyền --from (session tự mang identity — pilot finding #6)', async () => {
