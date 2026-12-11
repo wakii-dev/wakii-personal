@@ -147,8 +147,10 @@ export function createRecipeRunBinSeams(args: {
         seat,
         '--spec',
         renderedPrompt,
+        // Pilot finding #8: worktree sẵn có phải là selector path: — path trần
+        // bị orchestration đọc là yêu cầu tạo worktree mới (invalid_argument).
         '--worktree',
-        args.roomWorktree
+        `path:${args.roomWorktree.replace(/^(?:path|explicit):/, '')}`
       ]
       let spawn: BinCommandResult | undefined
       for (;;) {
