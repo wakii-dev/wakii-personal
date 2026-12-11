@@ -67,6 +67,30 @@ describe('createRecipeRunBinSeams', () => {
         sentLines.push(args.join(' '))
         return { code: 0, stdout: '', stderr: '' }
       }
+      if (program === 'orca-test' && args[0] === 'agent') {
+        return {
+          code: 0,
+          stdout: JSON.stringify({
+            result: {
+              agents: [
+                {
+                  orcaSessionId: 'sess-1',
+                  lastAssistantMessage: 'DONE --report assessment thật từ worker orchestration'
+                }
+              ]
+            }
+          }),
+          stderr: ''
+        }
+      }
+      if (program === 'orca-test' && args[0] === 'orchestration') {
+        return {
+          code: 0,
+          stdout:
+            'dispatchId=ctx_9f31 taskId=task_1 state=succeeded liveness=exited terminal=structworker_sess-1 terminalState=released',
+          stderr: ''
+        }
+      }
       workerStartCalls += 1
       return responses[Math.min(workerStartCalls - 1, responses.length - 1)] ?? responses[0]!
     }
@@ -88,6 +112,7 @@ describe('createRecipeRunBinSeams', () => {
         checkpointStep: () => undefined
       },
       binDir: join(dir, 'bin'),
+      orcaBin: 'orca-test',
       gatesDir,
       pollIntervalMs: 0,
       now: () => FIXED_NOW,
@@ -130,6 +155,21 @@ describe('createRecipeRunBinSeams', () => {
     expect(starts[0]?.args).toContain('orca')
     expect(starts[0]?.args).toContain('--worktree')
     expect(starts[0]?.args).toContain('path:/wt/orca')
+  })
+
+  it('dispatchStep: worker orchestration — settle qua worker-list, output từ agent list (pilot finding #9)', async () => {
+    const seams = makeSeams(
+      makeRun([{ code: 0, stdout: 'spawn ok dispatch ctx_9f31', stderr: '' }])
+    )
+    const settled = await seams.dispatchStep({ node: stepNode, renderedPrompt: 'x' })
+    expect(settled).toEqual({
+      dispatchId: 'ctx_9f31',
+      output: 'DONE --report assessment thật từ worker orchestration'
+    })
+    const workerList = runCalls.find(
+      (call) => call.program === 'orca-test' && call.args[0] === 'orchestration'
+    )
+    expect(workerList?.args).toContain('worker-list')
   })
 
   it('dispatchStep: from rỗng → KHÔNG truyền --from (session tự mang identity — pilot finding #6)', async () => {
