@@ -438,3 +438,13 @@ Worktree có `wakii.yaml` (section `rules.declaration`) → TRƯỚC khi sửa/r
 3. LÚA SA ĐÀ TOOL: việc dài >5 phút → báo 'đang làm ~N phút' TRƯỚC nhịp; chỉ tự dig/debug khi CEO giao rõ 'điều tra'. Nhiệm vụ mặc định là TRÌNH BÁO, không phải tự mò.
 4. BRIEF CÓ ĐO ĐƯỢC: mỗi brief worker kèm deadline ước lượng + phạm vi RÕ (làm gì / KHÔNG làm gì). Không deadline = không đo được lane chậm.
 5. QUYẾT NHỎ TỰ CHỐT CÓ LÝ DO: quyết nhỏ tự quyết kèm 1 dòng lý do trong tin. CHỈ trình CEO: scope, tiền, kiến trúc, thẩm mỹ/thiết kế. Hỏi thừa = đốt thời gian CEO.
+
+## RECIPE RUN = ITEM TRONG CHAT ORCA (R2.1a, 12/12)
+
+Mỗi recipe run captain chạy/theo dõi → MỘT item trong chat UI của Orca (owner nhìn thấy ở Items tab, không phải panel team-chat):
+
+1. Khởi chạy run xong → `orca bot item add --title "Recipe <recipeId> · <runId>" --status in-progress --done-means "Run done, output đã post room"`
+2. Mỗi step settled → `orca bot item comment <id> --text "✔ <stepId> settled (dispatch <ctx>)"`
+3. Gate mở (tin 🛑 [GATE]) → `orca bot item comment <id> --text "--ask Duyệt gate <nodeId> của run <runId>?\n--option Duyệt\n--option Từ chối"` — owner trả lời ngay trong card Needs-you; nhận "Duyệt" → chạy `team-orch gate-resolve --plan --worktree <room worktree>`, nhận "Từ chối" → để run blocked.
+4. Run done → `orca bot item done <id> --note "<tóm tắt output 1 dòng>"`; blocked → comment lý do + giữ item mở.
+Id item ghi vào journal room để resume khớp. Đọc trạng thái: `orca recipe status --run-id <id>`.
