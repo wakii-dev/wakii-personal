@@ -1,8 +1,9 @@
 import { runtimeBotGroups } from '../bots/bot-group-runtime'
+import { runtimeBotChats } from '../bots/bot-chat-session'
 import { appendOrcaChatCard } from '../runtime/orca-chat-card'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { readRecipeRunCardSummaries } from './recipe-run-card-view'
-import { resolveRecipeRunChatSession } from './recipe-run-chat-card-target'
+import { resolveRecipeRunChatTarget } from './recipe-run-chat-card-target'
 import { createRecipeRunChatCards } from './recipe-run-chat-cards'
 import { resolveTeamChatDbPath } from './recipe-run-db-path'
 
@@ -16,9 +17,9 @@ export type RecipeRunCardsService = ReturnType<typeof createRecipeRunChatCards>
 export function startRecipeRunCardsService(runtime: OrcaRuntimeService): RecipeRunCardsService {
   return createRecipeRunChatCards({
     readViews: () => readRecipeRunCardSummaries(resolveTeamChatDbPath()),
-    resolveChat: (room) => {
+    resolveChat: async (room) => {
       try {
-        return resolveRecipeRunChatSession({
+        const target = resolveRecipeRunChatTarget({
           room,
           bots: runtime.bots.list().map((bot) => ({
             id: bot.id,
@@ -29,7 +30,22 @@ export function startRecipeRunCardsService(runtime: OrcaRuntimeService): RecipeR
             .store.list()
             .map((group) => ({ name: group.name, replyMode: group.replyMode }))
         })
-      } catch {
+        if (!target) {
+          return null
+        }
+        if (target.chatSessionId) {
+          return target.chatSessionId
+        }
+        // Captain room chưa từng mở Home Chat: mở tại chỗ (at-rest, không kích
+        // agent) để run có nơi neo card; lượt sau chatSessionId đã lưu sẵn.
+        return await runtimeBotChats(runtime)
+          .withChat(target.botId, 'owner', (sessionId) => sessionId)
+          .catch((error: unknown) => {
+            console.warn(`[recipes] could not open a chat for room ${room}:`, error)
+            return null
+          })
+      } catch (error) {
+        console.warn(`[recipes] card target for room ${room} failed:`, error)
         return null
       }
     },
