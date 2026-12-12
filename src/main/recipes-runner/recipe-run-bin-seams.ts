@@ -205,7 +205,7 @@ export function createRecipeRunBinSeams(args: {
         `${JSON.stringify({ taskId: gateId, planGateOpen: true, worktreePath: args.roomWorktree })}\n`
       )
       await sendRoomLine(
-        `🛑 [GATE ${node.id}] ${node.prompt} — duyệt: team-orch gate-resolve --plan --worktree ${args.roomWorktree}`
+        `🛑 [GATE ${node.id}] ${node.prompt} — owner duyệt (bot bị chặn): team-orch gate-resolve --plan --owner --worktree ${args.roomWorktree}`
       )
       const result = await run(teamOrch, [
         'gate-wait',
