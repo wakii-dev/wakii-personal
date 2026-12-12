@@ -152,18 +152,27 @@ export function createRecipeRunBinSeams(args: {
         args.roomWorktree
       ]
       let spawn: BinCommandResult | undefined
+      // start_failed do profile-state revision race (app đang ghi state) là
+      // thoáng qua — retry ngắn trước khi escalate, khỏi đánh thức owner.
+      let startFailedRetries = 0
       for (;;) {
         spawn = await run(teamOrch, spawnArgs)
         if (spawn.code === 0) {
           break
         }
         const output = `${spawn.stdout}\n${spawn.stderr}`
-        if (!BUSY_REFUSAL.test(output)) {
-          throw new Error(
-            `team-orch worker-start (${seat}) exit ${spawn.code}: ${output.slice(-400)}`
-          )
+        if (BUSY_REFUSAL.test(output)) {
+          await sleep(pollIntervalMs)
+          continue
         }
-        await sleep(pollIntervalMs)
+        if (startFailedRetries < 2 && output.includes('start_failed')) {
+          startFailedRetries += 1
+          await sleep(3_000)
+          continue
+        }
+        throw new Error(
+          `team-orch worker-start (${seat}) exit ${spawn.code}: ${output.slice(-400)}`
+        )
       }
       const startedAt = now() - TS_SLACK_MS
       for (;;) {
