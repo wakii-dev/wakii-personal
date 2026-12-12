@@ -60,8 +60,8 @@ describe('createRecipeRunBinSeams', () => {
 
   function makeRun(responses: BinCommandResult[]): RunBinCommand {
     let workerStartCalls = 0
-    return async (program, args) => {
-      runCalls.push({ program, args })
+    return async (program, args, options) => {
+      runCalls.push({ program, args, options })
       const base = join(dir, 'bin')
       if (program === join(base, 'team-chat')) {
         sentLines.push(args.join(' '))
@@ -298,6 +298,18 @@ describe('createRecipeRunBinSeams', () => {
     expect(JSON.parse(readFileSync(markerPath, 'utf8'))).toMatchObject({ planGateOpen: true })
     const gateWait = runCalls.find((call) => call.args[0] === 'gate-wait')
     expect(gateWait?.args).toContain('/wt/orca')
+  })
+
+  it('humanGate: gate-wait chạy với cwd = room worktree (finding #14 — marker theo cwd)', async () => {
+    const seams = makeSeams(makeRun([{ code: 1, stdout: '', stderr: 'timeout' }]))
+    await expect(
+      seams.humanGate({
+        node: { type: 'human_gate', id: 'g', authorityRef: 'owner', prompt: 'Duyệt?' },
+        runId: 'run-1'
+      })
+    ).rejects.toThrow()
+    const gateWait = runCalls.find((call) => call.args[0] === 'gate-wait')
+    expect(gateWait?.options).toEqual({ cwd: '/wt/orca' })
   })
 
   it('humanGate: gate-wait timeout → reject rõ lý do', async () => {
