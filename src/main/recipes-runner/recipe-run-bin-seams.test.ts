@@ -41,7 +41,7 @@ describe('createRecipeRunBinSeams', () => {
   let db: DatabaseSync
   let gatesDir: string
   let sentLines: string[]
-  let runCalls: { program: string; args: string[] }[]
+  let runCalls: { program: string; args: string[]; options?: { cwd?: string } }[]
 
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), 'recipe-bin-seams-'))
