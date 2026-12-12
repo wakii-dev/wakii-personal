@@ -4,6 +4,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import process from 'node:process'
 import { DatabaseSync } from 'node:sqlite'
+import { createWorkerReadRunner } from './recipe-run-worker-read'
 import type { RecipeRunSeams, StepRunRecord } from './recipe-run-engine'
 
 // Seam thật cho engine R2.0 (design §5): mọi mutation qua kit bins hiện có
@@ -171,6 +172,7 @@ export function createRecipeRunBinSeams(args: {
         await sleep(pollIntervalMs)
       }
       const startedAt = now() - TS_SLACK_MS
+      let tick = 0
       const dispatchId = extractDispatchId(`${spawn.stdout}\n${spawn.stderr}`, seat)
       const readKitDoneMessage = (): string => {
         const doneMessage = db.all(
@@ -181,6 +183,13 @@ export function createRecipeRunBinSeams(args: {
         )[0]
         return String(doneMessage?.payload ?? '')
       }
+      // Đường 1 (kit) + đường 2 (orchestration) song song. worker-read là nguồn
+      // outcome THẬT: worker-list có thể đứng im in_progress dù worker đã kết thúc
+      // (finding #5 — dispatch mồ côi ctx_fe1349463ab4: worker-read nói failed).
+      // Output = tin assistant cuối transcript (finding #10: structworker released
+      // biến khỏi agent list nên không đọc lastAssistantMessage được nữa).
+      const readWorkerOutcome = createWorkerReadRunner(run, orcaBin)
+
       for (;;) {
         // Đường 1 — worker kiểu kit: báo DONE qua events/messages của team-chat.
         const doneEvents = db.all(
@@ -191,46 +200,39 @@ export function createRecipeRunBinSeams(args: {
         if (doneEvents.some((row) => String(row.payload ?? '').includes(`"${seat}"`))) {
           return { dispatchId, output: readKitDoneMessage() }
         }
-        // Đường 2 — worker orchestration (pilot finding #9): KHÔNG đụng kit REG,
-        // settle qua worker-list theo dispatchId; output = lastAssistantMessage
-        // của session structworker_<uuid>, fallback tin DONE kit.
         if (dispatchId.startsWith('ctx_')) {
           const list = await run(orcaBin, ['orchestration', 'worker-list'])
+          let state: string | undefined
           if (list.code === 0) {
             const line = list.stdout
               .split('\n')
               .find((candidate) => candidate.startsWith(`dispatchId=${dispatchId} `))
-            const state = line === undefined ? undefined : /(?:^| )state=(\S+)/.exec(line)?.[1]
-            if (state === 'succeeded' || state === 'failed') {
-              if (state === 'failed') {
-                throw new Error(`dispatch ${dispatchId} của seat ${seat} failed (worker-list)`)
-              }
-              const terminal = /(?:^| )terminal=(\S+)/.exec(line ?? '')?.[1] ?? ''
-              const sessionId = terminal.startsWith('structworker_')
-                ? terminal.slice('structworker_'.length)
-                : ''
-              let output = readKitDoneMessage()
-              if (output.length === 0 && sessionId.length > 0) {
-                const agents = await run(orcaBin, ['agent', 'list', '--json'])
-                if (agents.code === 0) {
-                  try {
-                    const parsed = JSON.parse(agents.stdout) as {
-                      result?: {
-                        agents?: { orcaSessionId?: string; lastAssistantMessage?: string }[]
-                      }
-                    }
-                    output =
-                      parsed.result?.agents?.find((agent) => agent.orcaSessionId === sessionId)
-                        ?.lastAssistantMessage ?? ''
-                  } catch {
-                    // JSON hỏng → output rỗng, engine vẫn checkpoint + tiếp tục.
-                  }
-                }
-              }
-              return { dispatchId, output }
+            state = line === undefined ? undefined : /(?:^| )state=(\S+)/.exec(line)?.[1]
+          }
+          if (state === 'failed') {
+            throw new Error(`dispatch ${dispatchId} của seat ${seat} failed (worker-list)`)
+          }
+          if (state === 'succeeded') {
+            // worker-list đã nói succeeded — settle chắc chắn, worker-read chỉ để lấy output.
+            const outcome = await readWorkerOutcome(dispatchId)
+            const kitDone = readKitDoneMessage()
+            return { dispatchId, output: kitDone.length > 0 ? kitDone : outcome.output }
+          }
+          if (tick % 6 === 5) {
+            // Mồ côi (finding #5): worker-read biết worker đã kết thúc dù worker-list đứng im.
+            const outcome = await readWorkerOutcome(dispatchId)
+            if (outcome.state === 'failed') {
+              throw new Error(
+                `dispatch ${dispatchId} của seat ${seat} failed/mồ côi (worker-read: worker kết thúc, worker-list chưa settle)`
+              )
+            }
+            if (outcome.state === 'succeeded') {
+              const kitDone = readKitDoneMessage()
+              return { dispatchId, output: kitDone.length > 0 ? kitDone : outcome.output }
             }
           }
         }
+        tick += 1
         await sleep(pollIntervalMs)
       }
     },
