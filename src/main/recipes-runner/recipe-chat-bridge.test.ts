@@ -78,6 +78,16 @@ describe('readRecipeRunViews', () => {
     expect(views[0]?.pendingGate).toBeNull()
   })
 
+  it('run đã kết thúc + gate row pending mồ côi → không hiện pendingGate', () => {
+    db.exec(`INSERT INTO recipe_runs (run_id, recipe_id, content_hash, manifest_json, inputs_json, room, status, created_at, finished_at) VALUES
+      ('run-c', 'r', 'h', '{}', '{}', 'wakii-hq', 'done', 400, 450);`)
+    db.exec(`INSERT INTO gates (id, kind, worktree, room, status, plan, created_at) VALUES
+      ('recipe:run-c:gate', 'plan', '/wt/hq', 'wakii-hq', 'pending', 'duyệt?', 420);`)
+    const views = readRecipeRunViews(dbPath)
+    expect(views[0]).toMatchObject({ runId: 'run-c', status: 'done' })
+    expect(views[0]?.pendingGate).toBeNull()
+  })
+
   it('DB chưa có bảng recipe → trả mảng rỗng, không throw', () => {
     db.exec('DROP TABLE recipe_runs')
     expect(readRecipeRunViews(dbPath)).toEqual([])

@@ -71,8 +71,10 @@ export function readRecipeRunViews(dbPath: string, room?: string): RecipeRunView
           output: (step.output as string | null) ?? null,
           settledAt: step.settled_at as number
         })),
+        // Run đã kết thúc mà gate row còn pending = mồ côi (resolve qua marker
+        // không cập nhật được DB) — không hiện để đánh lừa UI.
         pendingGate:
-          gate[0] === undefined
+          gate[0] === undefined || (row.status !== 'running' && row.status !== 'blocked')
             ? null
             : {
                 id: gate[0].id as string,
