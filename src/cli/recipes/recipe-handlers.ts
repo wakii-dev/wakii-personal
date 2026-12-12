@@ -2,8 +2,10 @@ import { randomBytes } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import {
   createBundledRecipeCatalog,
+  loadProjectRecipes,
   recipeContentHash,
   validateRecipe,
+  type ProjectRecipeEntry,
   type RecipeDefinition
 } from '../../main/recipes'
 import { createRecipeRunBinSeams } from '../../main/recipes-runner/recipe-run-bin-seams'
@@ -87,6 +89,15 @@ function readRoomContext(
   }
 }
 
+/** Bundled trước, project của worktree room (hoặc cwd khi list) sau. */
+function resolveRecipe(recipeId: string, root: string): ProjectRecipeEntry | undefined {
+  const bundled = createBundledRecipeCatalog().get(recipeId)
+  if (bundled !== undefined) {
+    return { recipe: bundled.recipe, contentHash: bundled.contentHash, source: 'bundled' }
+  }
+  return loadProjectRecipes(root).recipes.find((entry) => entry.recipe.id === recipeId)
+}
+
 function newRunId(): string {
   const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')
   return `run-${stamp}-${randomBytes(2).toString('hex')}`
@@ -135,15 +146,27 @@ async function executeRun(
 export const RECIPE_HANDLERS: Record<string, CommandHandler> = {
   'recipe list': async (ctx) => {
     const entries = createBundledRecipeCatalog().list()
+    const project = loadProjectRecipes(process.cwd())
     if (ctx.json) {
       process.stdout.write(
         `${JSON.stringify(
-          entries.map((entry) => ({
-            id: entry.recipe.id,
-            name: entry.recipe.name,
-            description: entry.recipe.description,
-            contentHash: entry.contentHash
-          })),
+          [
+            ...entries.map((entry) => ({
+              id: entry.recipe.id,
+              name: entry.recipe.name,
+              description: entry.recipe.description,
+              contentHash: entry.contentHash,
+              scope: 'bundled'
+            })),
+            ...project.recipes.map((entry) => ({
+              id: entry.recipe.id,
+              name: entry.recipe.name,
+              description: entry.recipe.description,
+              contentHash: entry.contentHash,
+              scope: 'project',
+              source: entry.source
+            }))
+          ],
           null,
           2
         )}\n`
@@ -155,6 +178,14 @@ export const RECIPE_HANDLERS: Record<string, CommandHandler> = {
         `${entry.recipe.id} — ${entry.recipe.name}: ${entry.recipe.description}\n`
       )
     }
+    for (const entry of project.recipes) {
+      process.stdout.write(
+        `${entry.recipe.id} — ${entry.recipe.name}: ${entry.recipe.description} [project: ${entry.source}]\n`
+      )
+    }
+    for (const issue of project.issues) {
+      process.stdout.write(`⚠ ${issue.file}: ${issue.problems.split('\n')[0]}\n`)
+    }
   },
 
   'recipe run': async (ctx) => {
@@ -165,9 +196,12 @@ export const RECIPE_HANDLERS: Record<string, CommandHandler> = {
     const explicitRunId = ctx.flags.get('run-id')
     const runId =
       typeof explicitRunId === 'string' && explicitRunId.length > 0 ? explicitRunId : newRunId()
-    const entry = createBundledRecipeCatalog().get(recipeId)
+    const roomContextForRecipe = readRoomContext(resolveTeamChatDbPath(), room)
+    const entry = resolveRecipe(recipeId, roomContextForRecipe.roomWorktree)
     if (entry === undefined) {
-      throw new Error(`Recipe "${recipeId}" không có trong catalog — chạy \`orca recipe list\``)
+      throw new Error(
+        `Recipe "${recipeId}" không có trong catalog (bundled + .wakii/recipes của room) — chạy \`orca recipe list\``
+      )
     }
     const inputs = parseInputsJson(requireFlag(ctx.flags, 'inputs'))
     const inputIssues = validateRunInputs(entry.recipe, inputs)
@@ -181,7 +215,7 @@ export const RECIPE_HANDLERS: Record<string, CommandHandler> = {
     createRecipeRunStore(resolveTeamChatDbPath()).createRun({
       runId,
       recipeId,
-      contentHash: recipeContentHash(entry.recipe),
+      contentHash: entry.contentHash,
       manifestJson: JSON.stringify(entry.recipe),
       inputsJson: JSON.stringify(inputs),
       room
