@@ -104,7 +104,10 @@ roster_p, name = sys.argv[1], sys.argv[2]
 # supervision + dispatch id). Resolve userData đa nền (Electron, theo thứ tự
 # spec BỔ SUNG 12/11 — cấm hardcode macOS-only), glob match đầu — KHÔNG
 # hardcode hash (path đổi theo version). Pattern giống resolve-orca-bin.sh.
-_claude_cmd = "claude --dangerously-skip-permissions"
+# BO-001C — seam quyen 1 nguồn: chi ORCA_CHAT_PERMISSION_MODE=full-access moi
+# them bypass flag; gia tri khac/absent → KHONG flag (fail-closed).
+_perm = " --dangerously-skip-permissions" if os.environ.get("ORCA_CHAT_PERMISSION_MODE") == "full-access" else ""
+_claude_cmd = "claude" + _perm
 _av_cands = []
 _av_local = os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA") or ""
 if _av_local:
@@ -122,7 +125,7 @@ for _c in _av_cands:
         _av_hit = _m[0]
         break
 if _av_hit:
-    _claude_cmd = "claude --plugin-dir '" + _av_hit + "' --dangerously-skip-permissions"
+    _claude_cmd = "claude --plugin-dir '" + _av_hit + "'" + _perm
 BUILTIN = {
     "claude": ("claude", _claude_cmd,
                "Claude Code|✻|╭|⏺|Esc to interrupt|no auto-accept", "đã có sẵn (claude-code)"),

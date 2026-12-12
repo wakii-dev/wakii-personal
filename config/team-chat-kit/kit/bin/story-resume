@@ -273,6 +273,12 @@ PROMPT
 }
 
 # ── Gửi resume
+# BO-001C — seam quyen 1 nguồn: chi ORCA_CHAT_PERMISSION_MODE=full-access moi
+# them bypass flag; gia tri khac/absent → KHONG flag (fail-closed).
+CLAUDE_PERM_ARGS=""
+if [ "${ORCA_CHAT_PERMISSION_MODE:-}" = "full-access" ]; then
+  CLAUDE_PERM_ARGS="--dangerously-skip-permissions"
+fi
 do_send() { # $1 = worktree path, $2 = verdict
   wt="$1"; sf=$(basename "$wt")
   ts=$(term_status "$sf"); tstate="${ts%% *}"; thandle="${ts#* }"
@@ -288,9 +294,9 @@ do_send() { # $1 = worktree path, $2 = verdict
     # vào pane crash có TTY bất định). Type vào pane cũ từng garble:
     # "[200~claude '--dangerously-skip-permissions'" (bracketed-paste leak +
     # zsh magic-quote, issue #59). Prompt gửi sang terminal mới sau boot.
-    echo "→ pane bare-shell: tạo terminal mới chạy claude bypass + gửi prompt"
+    echo "→ pane bare-shell: tạo terminal mới chạy claude + gửi prompt"
     orca terminal create --worktree "path:$wt" --title "Resume $sf" \
-      --command "claude --dangerously-skip-permissions" --json >/dev/null
+      --command "claude $CLAUDE_PERM_ARGS" --json >/dev/null
     sleep 8
     ts2=$(term_status "$sf"); th2="${ts2#* }"
     if [ "${ts2%% *}" = "NONE" ]; then echo "CREATE FAIL (không thấy terminal sau 8s) — tạo tay trong Orca"; return 1; fi
@@ -303,7 +309,7 @@ do_send() { # $1 = worktree path, $2 = verdict
   else
     echo "→ terminal create mới trong $sf (timeout-error vẫn có thể tạo được — verify sau)"
     orca terminal create --worktree "path:$wt" --title "Resume $sf" \
-      --command "claude --dangerously-skip-permissions" --json
+      --command "claude $CLAUDE_PERM_ARGS" --json
     sleep 8
     ts2=$(term_status "$sf"); th2="${ts2#* }"
     if [ "${ts2%% *}" = "NONE" ]; then echo "CREATE FAIL (không thấy terminal sau 8s) — tạo tay trong Orca"; return 1; fi

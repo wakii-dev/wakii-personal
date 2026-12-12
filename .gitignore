@@ -91,6 +91,8 @@ design-docs/
 
 # Planning docs stay local; allow durable documentation below.
 docs/**
+!docs/bo/
+!docs/bo/**
 !docs/
 !docs/site/
 !docs/site/**

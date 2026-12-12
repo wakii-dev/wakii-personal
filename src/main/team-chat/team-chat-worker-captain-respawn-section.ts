@@ -53,13 +53,19 @@ export function createCaptainRespawnSection(ctx: WatchdogSectionCtx) {
     cwd: string,
     sessionId: string
   ): Promise<string> => {
+    // BO-001C — seam chung ORCA_CHAT_PERMISSION_MODE: chỉ 'full-access' mới
+    // thêm bypass flag vào claude --resume; mode khác/absent → không (fail-closed).
+    const permFlag =
+      process.env.ORCA_CHAT_PERMISSION_MODE === 'full-access'
+        ? ' --dangerously-skip-permissions'
+        : ''
     const out = await respawnExec([
       'terminal',
       'create',
       '--worktree',
       `path:${cwd}`,
       '--command',
-      `claude --resume ${sessionId} --dangerously-skip-permissions`,
+      `claude --resume ${sessionId}${permFlag}`,
       '--json'
     ])
     const pane = digTerminalHandle(out)

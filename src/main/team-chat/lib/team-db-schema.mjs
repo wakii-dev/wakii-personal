@@ -257,5 +257,386 @@ BEGIN
 END;
 CREATE INDEX IF NOT EXISTS idx_events_kind_ts ON events(kind, ts);
 `
+  },
+  {
+    // v14 (BO-004 Bot Registry): bảng company_bot_registry — botId canonical
+    // liên kết identity Bots system qua identity_ref UNIQUE (con trỏ, KHÔNG
+    // nhân bản SOUL/MEMORY). company_audit_events: audit trail bắt buộc cho
+    // MỌI mutation registry (plan §7.1) — writer phải đi qua service
+    // company-bot-registry.ts, không ghi table trực tiếp. Idempotent qua
+    // schema_migrations như các migration trước.
+    version: 14,
+    sql: `
+CREATE TABLE company_bot_registry (
+  bot_id       TEXT PRIMARY KEY,
+  identity_ref TEXT NOT NULL UNIQUE,
+  source       TEXT NOT NULL CHECK (source IN ('native','adopted')),
+  status       TEXT NOT NULL DEFAULT 'active'
+               CHECK (status IN ('active','inactive','suspended','retired')),
+  created_at   INTEGER NOT NULL,
+  updated_at   INTEGER NOT NULL
+);
+
+CREATE TABLE company_audit_events (
+  event_id     TEXT PRIMARY KEY,
+  actor        TEXT NOT NULL,
+  action       TEXT NOT NULL,
+  subject_type TEXT NOT NULL,
+  subject_id   TEXT NOT NULL,
+  before_json  TEXT,
+  after_json   TEXT,
+  created_at   INTEGER NOT NULL
+);
+CREATE INDEX idx_audit_subject
+  ON company_audit_events(subject_type, subject_id, created_at);
+`
+  },
+  {
+    // v15 (BO-005 Department + Position Registry): company_departments — đơn vị
+    // tổ chức tách khỏi Bot Identity (plan §3.2); code UNIQUE định danh ngắn,
+    // head_bot_id nullable trỏ company_bot_registry (không auto-gán), parent
+    // self-ref (service chặn cycle A→B→A). company_positions — chức danh thuộc
+    // department (FK), level CHECK 4 cấp; KHÔNG có responsibilities/
+    // requiredSkillIds (cần Skill Catalog BO-010), chỉ charter_ref nullable.
+    // Membership/Assignment là BO-006 — KHÔNG tạo bảng ở đây (plan §7.2).
+    // Mutation chỉ qua service company-org-service.ts /
+    // company-position-service.ts, mỗi mutation ghi audit (pattern BO-004).
+    version: 15,
+    sql: `
+CREATE TABLE company_departments (
+  department_id TEXT PRIMARY KEY,
+  code TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  description TEXT,
+  head_bot_id TEXT,
+  parent_department_id TEXT REFERENCES company_departments(department_id),
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','inactive')),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE company_positions (
+  position_id TEXT PRIMARY KEY,
+  department_id TEXT NOT NULL REFERENCES company_departments(department_id),
+  title TEXT NOT NULL,
+  level TEXT NOT NULL CHECK (level IN ('executive','head','lead','specialist')),
+  charter_ref TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX idx_company_positions_dept ON company_positions(department_id);
+`
+  },
+  {
+    // v16 (BO-006 Membership + Position Assignment): company_memberships — bot
+    // thuộc department (plan §3.3); company_position_assignments — bot giữ
+    // chức danh, department_id PHẢI khớp position.department_id (service
+    // chặn, FK chỉ trỏ bảng cha). Home department đơn: tối đa 1 membership
+    // primary active per bot — invariant enforce ở service (addMembership),
+    // không express được bằng CHECK. endMembership/endPositionAssignment chỉ
+    // set status=inactive + valid_to (KHÔNG xoá — history giữ nguyên).
+    // Mutation chỉ qua service company-org-service.ts /
+    // company-position-service.ts, mỗi mutation ghi audit (pattern BO-004).
+    version: 16,
+    sql: `
+CREATE TABLE company_memberships (
+  membership_id   TEXT PRIMARY KEY,
+  bot_id          TEXT NOT NULL REFERENCES company_bot_registry(bot_id),
+  department_id   TEXT NOT NULL REFERENCES company_departments(department_id),
+  membership_type TEXT NOT NULL CHECK (membership_type IN ('primary','secondary')),
+  status          TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','inactive')),
+  valid_from      INTEGER NOT NULL,
+  valid_to        INTEGER,
+  created_at      INTEGER NOT NULL,
+  updated_at      INTEGER NOT NULL
+);
+CREATE INDEX idx_company_memberships_bot ON company_memberships(bot_id);
+CREATE INDEX idx_company_memberships_dept ON company_memberships(department_id);
+
+CREATE TABLE company_position_assignments (
+  assignment_id   TEXT PRIMARY KEY,
+  bot_id          TEXT NOT NULL REFERENCES company_bot_registry(bot_id),
+  position_id     TEXT NOT NULL REFERENCES company_positions(position_id),
+  department_id   TEXT NOT NULL REFERENCES company_departments(department_id),
+  assignment_type TEXT NOT NULL CHECK (assignment_type IN ('primary','secondary')),
+  status          TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','inactive')),
+  valid_from      INTEGER NOT NULL,
+  valid_to        INTEGER,
+  created_at      INTEGER NOT NULL,
+  updated_at      INTEGER NOT NULL
+);
+CREATE INDEX idx_company_position_assignments_bot ON company_position_assignments(bot_id);
+CREATE INDEX idx_company_position_assignments_position ON company_position_assignments(position_id);
+`
+  },
+  // v17 (BO-003 DispatchIntent): snapshot quyết định authorize cho MỘI dispatch
+  // ticket (cả 2 đường headless spawn + bot hand-off — đều đi qua cron loop spawn
+  // branch, plan §16.3 authorize → intent → claim → run). actor/target_bot_id
+  // NULLABLE: đường headless cron không có bot identity (system); ticket_id TEXT
+  // (plan shape) = String(ticket.id); resource_scope + dependency_snapshot = JSON
+  // string. Mutation chỉ qua company-dispatch-service.ts (mỗi mutation + audit
+  // ATOMIC). Denied ≠ blocked attempts-cap: intent denied không đổi ticket
+  // eligibility (retry khi dependency thay đổi).
+  {
+    version: 17,
+    sql: `
+CREATE TABLE dispatch_intents (
+  id                  TEXT PRIMARY KEY,
+  actor_bot_id        TEXT,
+  target_bot_id       TEXT,
+  project_id          TEXT,
+  squad_id            TEXT,
+  ticket_id           TEXT NOT NULL,
+  action              TEXT NOT NULL,
+  resource_scope      TEXT NOT NULL,
+  policy_version      TEXT NOT NULL,
+  dependency_snapshot TEXT NOT NULL,
+  approval_id         TEXT,
+  status              TEXT NOT NULL DEFAULT 'proposed'
+                      CHECK (status IN ('proposed','authorized','claimed','running',
+                                        'completed','denied','expired','failed')),
+  created_at          INTEGER NOT NULL,
+  updated_at          INTEGER NOT NULL
+);
+CREATE INDEX idx_dispatch_intents_ticket
+  ON dispatch_intents(ticket_id, created_at);
+`
+  },
+  // v18 (BO-010A BotSkill): bảng đính kèm skill ↔ bot + provenance. skill_id
+  // TEXT KHÔNG FK về bảng catalog — catalog là kv `company.skill.<name>`
+  // (toggle discover/use, plan §14.4), validate tên ở service
+  // (SKILL_NAME + tồn tại catalog/provider root ở lớp backfill). source =
+  // nguồn khai báo claim; confidence 'verified' CHỈ khi có evidence_ref
+  // (rule §14.3 — service ép về 'unverified' khi evidence rỗng). proficiency
+  // + evidence_ref NULLABLE: lifecycle proficiency là phase sau (plan §1587
+  // "chưa có lifecycle đủ rõ" — không bịa giá trị mặc định). KHÔNG status
+  // column: revoke = DELETE hẳn. Mutation chỉ qua company-bot-skill.ts (mỗi
+  // mutation + audit 'bot_skill' ATOMIC).
+  {
+    version: 18,
+    sql: `
+CREATE TABLE company_bot_skills (
+  bot_id       TEXT NOT NULL REFERENCES company_bot_registry(bot_id),
+  skill_id     TEXT NOT NULL,
+  source       TEXT NOT NULL CHECK (source IN ('native','legacy-roster','owner')),
+  confidence   TEXT NOT NULL CHECK (confidence IN ('unverified','verified')),
+  proficiency  TEXT,
+  evidence_ref TEXT,
+  created_at   INTEGER NOT NULL,
+  updated_at   INTEGER NOT NULL,
+  PRIMARY KEY (bot_id, skill_id)
+);
+CREATE INDEX idx_company_bot_skills_skill ON company_bot_skills(skill_id);
+`
+  },
+  // v19 BO-010B — Capability Registry (plan §5.2, §7.2): action là danh từ
+  // định danh nên UNIQUE; description nullable (plan không yêu cầu — không
+  // bịa). Mutation chỉ qua company-capability.ts (mỗi mutation + audit
+  // 'capability' ATOMIC). Kit mirror byte-identical — KHÔNG rehash (lib/
+  // ngoài kitHash).
+  {
+    version: 19,
+    sql: `
+CREATE TABLE company_capabilities (
+  capability_id TEXT PRIMARY KEY,
+  action        TEXT NOT NULL UNIQUE,
+  resource_type TEXT NOT NULL CHECK (resource_type IN ('repo','worktree','branch','environment','ticket','secret','policy')),
+  risk_tier     TEXT NOT NULL CHECK (risk_tier IN ('R0','R1','R2','R3','R4')),
+  description   TEXT,
+  created_at    INTEGER NOT NULL,
+  updated_at    INTEGER NOT NULL
+);
+CREATE INDEX idx_company_capabilities_tier ON company_capabilities(risk_tier);
+`
+  },
+  // v20 BO-011 — Permission Grant + Approval (plan §7.2, §17.2): scope = JSON
+  // dims (projectId/repository/branchPattern/environment/pathPrefixes);
+  // bot_id/capability_id là CỘT (§7.2 table shape), FK đảm bảo bot + capability
+  // tồn tại. Self-grant + separation-of-duty enforce ở SERVICE (§17.4), không
+  // express được bằng CHECK. expires_at NULL = không hết hạn — authorize check
+  // read-time, không lazy-update. company_approvals: decision pending →
+  // approved/denied MỘT LẦN (service chặn re-decide); approver NULLABLE đến khi
+  // quyết. Mutation chỉ qua company-permission-grant.ts / company-approval.ts
+  // (mỗi mutation + audit ATOMIC). Kit mirror byte-identical — KHÔNG rehash.
+  {
+    version: 20,
+    sql: `
+CREATE TABLE company_permission_grants (
+  grant_id       TEXT PRIMARY KEY,
+  bot_id         TEXT NOT NULL REFERENCES company_bot_registry(bot_id),
+  capability_id  TEXT NOT NULL REFERENCES company_capabilities(capability_id),
+  scope          TEXT NOT NULL,
+  granted_by     TEXT NOT NULL,
+  reason         TEXT NOT NULL,
+  policy_version TEXT NOT NULL,
+  status         TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','revoked','expired')),
+  expires_at     INTEGER,
+  created_at     INTEGER NOT NULL,
+  updated_at     INTEGER NOT NULL
+);
+CREATE INDEX idx_company_permission_grants_bot ON company_permission_grants(bot_id);
+CREATE INDEX idx_company_permission_grants_capability ON company_permission_grants(capability_id);
+
+CREATE TABLE company_approvals (
+  approval_id  TEXT PRIMARY KEY,
+  requester    TEXT NOT NULL,
+  action       TEXT NOT NULL,
+  resource     TEXT NOT NULL,
+  decision     TEXT NOT NULL DEFAULT 'pending' CHECK (decision IN ('pending','approved','denied')),
+  approver     TEXT,
+  reason       TEXT,
+  evidence_ref TEXT,
+  created_at   INTEGER NOT NULL,
+  updated_at   INTEGER NOT NULL
+);
+CREATE INDEX idx_company_approvals_requester ON company_approvals(requester);
+`
+  },
+  // v21 BO-012 — Project/Squad Registry (plan §6.1): squad tạm thời theo
+  // project. project_id TEXT THUẦN KHÔNG FK — chưa có bảng project (§12.6
+  // open question), caller chịu trách nhiệm scope khi dispatch. lead_bot_id
+  // nullable (pattern headBotId BO-005), FK company_bot_registry. Squad KHÔNG
+  // cap số bot (§11 — workload là BO-013); add member chốt ở SERVICE (§3.3):
+  // assignment phải tồn tại + cùng bot + active. squad closed → roster đóng
+  // băng (addSquadMember throw). remove/close chỉ status flip + valid_to —
+  // KHÔNG DELETE (history §22.1). Mutation chỉ qua company-squad.ts (mỗi
+  // mutation + audit ATOMIC). Kit mirror byte-identical — KHÔNG rehash.
+  {
+    version: 21,
+    sql: `
+CREATE TABLE company_squads (
+  squad_id    TEXT PRIMARY KEY,
+  project_id  TEXT NOT NULL,
+  lead_bot_id TEXT REFERENCES company_bot_registry(bot_id),
+  status      TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','closed')),
+  created_at  INTEGER NOT NULL,
+  updated_at  INTEGER NOT NULL
+);
+CREATE INDEX idx_company_squads_project ON company_squads(project_id);
+
+CREATE TABLE company_squad_members (
+  membership_id  TEXT PRIMARY KEY,
+  squad_id       TEXT NOT NULL REFERENCES company_squads(squad_id),
+  bot_id         TEXT NOT NULL REFERENCES company_bot_registry(bot_id),
+  assignment_id  TEXT NOT NULL REFERENCES company_position_assignments(assignment_id),
+  responsibility TEXT NOT NULL,
+  status         TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','inactive')),
+  valid_from     INTEGER NOT NULL,
+  valid_to       INTEGER,
+  created_at     INTEGER NOT NULL,
+  updated_at     INTEGER NOT NULL
+);
+CREATE INDEX idx_company_squad_members_bot ON company_squad_members(bot_id);
+CREATE INDEX idx_company_squad_members_squad ON company_squad_members(squad_id);
+`
+  },
+  // v22 BO-014 — CEO goal-to-delivery (plan §9.1/§9.2): goal lifecycle
+  // draft→clarifying→planned→executing→verifying→done + cancelled. Status
+  // flip chỉ ở SERVICE (company-goal.ts) — actor fence CEO/Captain ở service,
+  // schema chỉ CHECK 7 giá trị. project_id/squad_id không FK (pattern v21 —
+  // chưa có bảng project). Decision log KHÔNG bảng mới — dùng
+  // company_audit_events subject_type='decision' (§9.2). IF NOT EXISTS để
+  // migration idempotent, KHÔNG ALTER bảng cũ. Kit mirror byte-identical.
+  {
+    version: 22,
+    sql: `
+CREATE TABLE IF NOT EXISTS company_goals (
+  goal_id                 TEXT PRIMARY KEY,
+  owner_outcome           TEXT NOT NULL,
+  clarified_goal          TEXT,
+  success_measures_json   TEXT NOT NULL DEFAULT '[]',
+  priority                INTEGER NOT NULL,
+  status                  TEXT NOT NULL CHECK (status IN ('draft','clarifying','planned','executing','verifying','done','cancelled')),
+  owner_bot_id            TEXT NOT NULL REFERENCES company_bot_registry(bot_id),
+  ceo_bot_id              TEXT NOT NULL REFERENCES company_bot_registry(bot_id),
+  captain_bot_id          TEXT REFERENCES company_bot_registry(bot_id),
+  project_id              TEXT,
+  squad_id                TEXT,
+  acceptance_criteria_json TEXT NOT NULL DEFAULT '[]',
+  dependencies_json       TEXT NOT NULL DEFAULT '[]',
+  created_at              INTEGER NOT NULL,
+  updated_at              INTEGER NOT NULL,
+  completed_at            INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_company_goals_status ON company_goals(status);
+CREATE INDEX IF NOT EXISTS idx_company_goals_owner ON company_goals(owner_bot_id);
+CREATE INDEX IF NOT EXISTS idx_company_goals_captain ON company_goals(captain_bot_id);
+CREATE INDEX IF NOT EXISTS idx_company_goals_project ON company_goals(project_id);
+CREATE INDEX IF NOT EXISTS idx_company_goals_squad ON company_goals(squad_id);
+CREATE INDEX IF NOT EXISTS idx_company_goals_correlation ON company_goals(goal_id);
+`
+  },
+  // v23 BO-015 — Performance + company memory + learning loop (plan §3.2, §9,
+  // §27.1–27.3): 4 bảng registry thuần — performance records (metrics BẮT
+  // BUỘC denominator/timeWindow/source/evidenceRef; rank theo rate KHÔNG raw
+  // count §9), knowledge artifacts (versioning + freshness + access scope
+  // §27.2; contentRef là reference KHÔNG nội dung §27.3), risks (mở lại
+  // placeholder openRisks BO-014), learning entries (correlationId
+  // traceability P5 line 614). bot_id không FK registry — record có thể giữ
+  // bot đã rời công ty (history §22.1). Mutation chỉ qua company-performance.ts
+  // + company-knowledge.ts (mỗi mutation + audit ATOMIC). Knowledge Service
+  // KHÔNG có API ghi policy/approvals (fence §27.2). IF NOT EXISTS idempotent.
+  // Kit mirror byte-identical.
+  {
+    version: 23,
+    sql: `
+CREATE TABLE IF NOT EXISTS company_performance_records (
+  performance_id TEXT PRIMARY KEY,
+  bot_id TEXT NOT NULL,
+  period TEXT NOT NULL,
+  metric TEXT NOT NULL,
+  value REAL NOT NULL,
+  denominator REAL NOT NULL,
+  time_window TEXT NOT NULL,
+  source TEXT NOT NULL,
+  evidence_ref TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS company_knowledge_artifacts (
+  artifact_id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  title TEXT NOT NULL,
+  owner_bot_id TEXT NOT NULL,
+  version INTEGER NOT NULL,
+  source TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('draft','published','superseded','archived')),
+  freshness_days INTEGER NOT NULL,
+  access_scope TEXT NOT NULL,
+  content_ref TEXT NOT NULL,
+  superseded_by TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS company_risks (
+  risk_id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  severity TEXT NOT NULL CHECK (severity IN ('critical','high','medium','low')),
+  status TEXT NOT NULL CHECK (status IN ('open','mitigated','closed')),
+  linked_goal_id TEXT,
+  linked_project_id TEXT,
+  owner_bot_id TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  closed_at INTEGER
+);
+CREATE TABLE IF NOT EXISTS company_learning_entries (
+  learning_id TEXT PRIMARY KEY,
+  bot_id TEXT NOT NULL,
+  correlation_id TEXT,
+  topic TEXT NOT NULL,
+  outcome TEXT NOT NULL CHECK (outcome IN ('success','failure','lesson')),
+  summary TEXT NOT NULL,
+  evidence_ref TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_perf_bot_period ON company_performance_records(bot_id, period);
+CREATE INDEX IF NOT EXISTS idx_perf_metric ON company_performance_records(metric);
+CREATE INDEX IF NOT EXISTS idx_company_knowledge_artifacts_kind ON company_knowledge_artifacts(kind);
+CREATE INDEX IF NOT EXISTS idx_company_knowledge_artifacts_status ON company_knowledge_artifacts(status);
+CREATE INDEX IF NOT EXISTS idx_company_knowledge_artifacts_owner_bot_id ON company_knowledge_artifacts(owner_bot_id);
+CREATE INDEX IF NOT EXISTS idx_company_knowledge_artifacts_access_scope ON company_knowledge_artifacts(access_scope);
+CREATE INDEX IF NOT EXISTS idx_company_risks_status ON company_risks(status);
+CREATE INDEX IF NOT EXISTS idx_company_risks_severity ON company_risks(severity);
+CREATE INDEX IF NOT EXISTS idx_learning_correlation ON company_learning_entries(correlation_id);
+`
   }
 ]
