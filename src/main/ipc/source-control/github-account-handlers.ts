@@ -20,8 +20,8 @@ export function registerGitHubAccountHandlers(
   ipc: IpcHandleRegistrar = ipcMain
 ): void {
   ipc.handle('gh:viewer', () => getAuthenticatedViewer())
-  ipc.handle('gh:checkOrcaStarred', () => checkOrcaStarred())
-  ipc.handle('gh:starOrca', async (_event, source: unknown) => {
+  ipc.handle('gh:checkWakiiStarred', () => checkOrcaStarred())
+  ipc.handle('gh:starWakii', async (_event, source: unknown) => {
     const sourceParse = appStarSourceSchema.safeParse(source)
     const starred = await starOrca()
     if (starred && sourceParse.success) {
