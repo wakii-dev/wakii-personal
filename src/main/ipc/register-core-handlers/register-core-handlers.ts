@@ -37,6 +37,9 @@ import {
   registerLazySkillsHandlers
 } from '../skills/lazy-skills-handlers'
 import { registerLazyWorkspacePortHandlers } from '../ports/lazy-workspace-ports-handlers'
+import { registerTeamChatBuiltin } from './register-team-chat-builtin'
+// Recipe IPC (2.3.36 port): preview/run/status cho RecipePanel renderer.
+import { registerRecipeHandlers } from '../recipe-handlers'
 import { registerLazyAutomationHandlers } from '../lazy-automations-handlers'
 import { registerLazyKeybindingHandlers } from '../lazy-keybindings-handlers'
 import { registerTelemetryHandlers } from '../telemetry'
@@ -166,6 +169,9 @@ export async function registerCoreHandlers(
     registerUIHandlers(store, { isDashboardPopoutRenderer })
     registerLazyEmulatorHandlers((id) => runtime.getEmulatorBridge()?.getIosVideoStreamUrl(id))
     registerLazyWorkspacePortHandlers(store)
+    registerTeamChatBuiltin(() => app.getPath('userData'), runtime)
+    // Recipe engine handlers (preview/run/status) — cùng seams runner CLI.
+    registerRecipeHandlers()
     registerFilesystemHandlers(store, commitMessageAgentEnv)
     registerFilesystemWatcherHandlers()
     registerRuntimeHandlers(runtime)

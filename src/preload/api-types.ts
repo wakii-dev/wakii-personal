@@ -1,3 +1,5 @@
+import type { TeamChatApi } from './api/team-chat-api'
+import type { RecipeApi } from './api/recipe-api'
 import type {
   AntigravityAccountsApi,
   ClaudeAccountsApi,
@@ -220,6 +222,9 @@ export type PreloadApi = {
   agentStatus: AgentStatusApi
   mobile: MobileApi
   speech: SpeechApi
+  teamChat: TeamChatApi
+  /** Phase B P1 — recipe plan-preview + run progress (zero-leak per-run). */
+  recipe: RecipeApi
 }
 
 declare global {
