@@ -1,68 +1,57 @@
-// Phase B P1 — wire contract recipe (UI side weaver ↔ engine smith). Nguồn dữ liệu:
-// schema recipe YAML rules/team-ops/recipes/*.workflow.yaml (schema thật Phase A) +
-// spec impact-analyst item16 (R2 plan-preview, R3 run state, B-2 IPC).
-// Zero-leak: mọi read trả per-run/per-recipe, KHÔNG trả toàn bộ runs (mẫu
-// getRoomStatus). Mutation qua fence engine-side. Renderer không poll — push
-// ping broadcast + fetch per-run.
+// R2.1a — wire contract recipe run card (chat UI weaver ↔ main smith). Nguồn dữ
+// liệu: bảng recipe_runs / recipe_step_runs / gates / rooms trong team-chat.db
+// (runner CLI là nguồn sự thật, Quyết định 7 spec R2.1). Journal chỉ neo card
+// (AgentJournalWorkflowRunItem); renderer fetch per-run qua RPC, không poll toàn
+// bộ runs (mẫu zero-leak getRoomStatus).
+export type RecipeLifecycleStatus = 'running' | 'blocked' | 'done' | 'failed'
 
-/** Trạng thái run/step — đồng bộ với bảng recipe_runs engine (R3). */
-export type RecipeLifecycleStatus = 'planning' | 'running' | 'blocked' | 'done' | 'failed'
+/** Trạng thái 1 bước trong card: settled lấy từ bảng, còn lại suy từ thứ tự manifest. */
+export type RecipeCardStepStatus = 'pending' | 'running' | 'done' | 'failed' | 'awaiting'
 
-/** 1 node cây plan-preview (R2): agent vai, thứ tự, nhánh repeat + điều kiện dừng. */
-export type RecipePreviewStep = {
+export type RecipeCardStep = {
   stepId: string
-  type: 'step' | 'repeat'
-  /** Agent vai hoặc template `'{{x.agent}}'` — hiển thị nguyên văn trong preview. */
+  /** 'step' | 'human_gate' | nhóm điều khiển (sequence/parallel/repeat/watch). */
+  type: 'step' | 'gate' | 'group'
+  /** Vai agent (agentRef) hoặc 'owner' với gate; nhóm lấy loại làm nhãn. */
   agent: string
-  description: string
-  input?: string | null
-  outputs?: readonly string[]
-  /** Chỉ node repeat: cap vòng (đã validate ≤5 engine-side). */
-  maxIterations?: number
-  onMaxIterations?: string
-  exitCondition?: { containsText?: string } | null
-  /** Con của node repeat; depth đã validate ≤4 engine-side. */
-  steps?: readonly RecipePreviewStep[]
-}
-
-export type RecipePreview = {
-  recipeId: string
-  name: string
-  description: string
-  steps: readonly RecipePreviewStep[]
-}
-
-export type RecipePreviewResult = {
-  ok: boolean
-  reason?: string
-  preview?: RecipePreview
-}
-
-/** 1 step của run đang chạy (R3). */
-export type RecipeStepRun = {
-  stepId: string
+  /** Vòng lặp thứ mấy (repeat); 1 là không lặp. */
   iteration: number
-  status: RecipeLifecycleStatus
-  dispatchId?: string | null
-  startedAt?: number | null
-  endedAt?: number | null
+  status: RecipeCardStepStatus
+  /** Đoạn output đã settle (đã cắt ngắn), chỉ để hiển thị. */
+  output?: string | null
 }
 
-export type RecipeRunStatus = {
+/** Gate owner đang giữ: null khi run không chờ duyệt. */
+export type RecipeCardGate = {
+  id: string
+  stepId: string | null
+  prompt: string | null
+}
+
+/** 1 run đọc per-run cho card trong chat UI. */
+export type RecipeRunCardView = {
   runId: string
   recipeId: string
+  recipeName: string
+  room: string
+  /** Worktree của room (từ bảng rooms), cho hành động duyệt gate. */
+  worktree: string | null
+  task: string | null
   status: RecipeLifecycleStatus
-  steps: readonly RecipeStepRun[]
+  reason: string | null
+  startedAt: number
+  finishedAt: number | null
+  steps: readonly RecipeCardStep[]
+  gate: RecipeCardGate | null
 }
 
-export type RecipeRunStatusResult = {
+export type RecipeRunViewResult = {
   ok: boolean
   reason?: string
-  run?: RecipeRunStatus
+  run?: RecipeRunCardView
 }
 
-export type RecipeRunResult = {
+export type RecipeGateApproveResult = {
   ok: boolean
   reason?: string
-  runId?: string
 }

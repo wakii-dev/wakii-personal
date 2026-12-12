@@ -19005,6 +19005,17 @@
     "statusDone": "Xong",
     "statusFailed": "Lỗi",
     "engineUnavailable": "Recipe engine chưa sẵn sàng.",
-    "loading": "Đang đọc recipe…"
+    "loading": "Đang đọc recipe…",
+    "card": {
+      "heading": "Workflow",
+      "label": "Run workflow {{name}}",
+      "unreadable": "Không đọc được run này",
+      "awaitingYou": "Chờ bạn duyệt",
+      "approve": "Duyệt",
+      "approving": "Đang duyệt…",
+      "approved": "Đã duyệt gate.",
+      "approveFailed": "Không duyệt được: {{reason}}",
+      "loading": "Đang đọc run…"
+    }
   }
 }
