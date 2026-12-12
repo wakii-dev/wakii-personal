@@ -121,4 +121,28 @@ if (r.status !== 1) {
 }
 console.log('PASS case5: gate khác chưa CLOSED → không tự khai CLOSED')
 
-console.log('PASS gate-wait-plan-gate: đủ 6 case (1, 2, 3, 4, 4b, 5)')
+// 6) #12 fence: gate recipe (taskId recipe:…) chặn bot — thiếu --owner exit 5;
+//    có --owner thì qua như owner; gate thường (taskId khác) không cần --owner.
+const runResolve = (args) =>
+  spawnSync('bash', [ORCH, 'gate-resolve', ...args], { env, cwd: rootR, encoding: 'utf8', timeout: 15000 })
+db.prepare("INSERT INTO gates (id, kind, worktree, status, created_at) VALUES ('recipe:run-x:g1', 'plan', '/tmp/wt/rx', 'pending', ?)").run(Date.now())
+marker('/tmp/wt/rx', true)
+import { writeFileSync as wfs } from 'node:fs'
+wfs(join(gates, `${b64('/tmp/wt/rx')}.json`), JSON.stringify({ taskId: 'recipe:run-x:g1', planGateOpen: true, worktreePath: '/tmp/wt/rx' }))
+r = runResolve(['--plan', '--worktree', '/tmp/wt/rx'])
+if (r.status !== 5) { die(`case6: gate recipe thiếu --owner phải exit 5, nhận ${r.status}`) }
+console.log('PASS case6: gate recipe thiếu --owner → TỪ CHỐI (exit 5)')
+r = runResolve(['--plan', '--owner', '--worktree', '/tmp/wt/rx'])
+if (r.status !== 0) { die(`case6b: owner (--owner) phải resolve được, nhận ${r.status}`) }
+console.log('PASS case6b: --owner resolve gate recipe → exit 0')
+clearMarker('/tmp/wt/rx')
+r = runResolve(['--plan', '--worktree', '/tmp/wt/x'])
+if (r.status !== 0) { die(`case6c: gate thường không cần --owner, nhận ${r.status}`) }
+console.log('PASS case6c: gate thường không cần --owner')
+// 6d) fence nhánh DB: KHÔNG marker nhưng pending recipe gate row tồn tại → vẫn chặn.
+db.prepare("INSERT INTO gates (id, kind, worktree, status, created_at) VALUES ('recipe:run-y:g2', 'plan', '/tmp/wt/ry', 'pending', ?)").run(Date.now())
+r = runResolve(['--plan', '--worktree', '/tmp/wt/ry'])
+if (r.status !== 5) { die(`case6d: pending recipe gate KHÔNG marker phải exit 5, nhận ${r.status} (${String(r.stderr).slice(0, 120)})`) }
+console.log('PASS case6d: nhánh DB cũng chặn (không marker)')
+
+console.log('PASS gate-wait-plan-gate: đủ 10 case')
