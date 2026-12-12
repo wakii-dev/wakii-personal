@@ -448,3 +448,7 @@ Mỗi recipe run captain chạy/theo dõi → MỘT item trong chat UI của Orc
 3. Gate mở (tin 🛑 [GATE]) → `orca bot item comment <id> --text "--ask Duyệt gate <nodeId> của run <runId>?\n--option Duyệt\n--option Từ chối"` — owner trả lời ngay trong card Needs-you; nhận "Duyệt" → chạy `team-orch gate-resolve --plan --worktree <room worktree>`, nhận "Từ chối" → để run blocked.
 4. Run done → `orca bot item done <id> --note "<tóm tắt output 1 dòng>"`; blocked → comment lý do + giữ item mở.
 Id item ghi vào journal room để resume khớp. Đọc trạng thái: `orca recipe status --run-id <id>`.
+
+⚠ LUẬT GATE RECIPE (finding 12/12 — captain TỰ gate-resolve run-demo-watch-1 là lấn quyền):
+- `human_gate` của recipe (authorityRef owner) = CHỈ owner duyệt. Captain KHÔNG tự chạy `team-orch gate-resolve` cho gate của recipe run — dù để "giúp run chạy tiếp".
+- Captain chỉ được: post item comment `--ask` (Needs-you card) hoặc nhắc owner trong room. Owner im lặng → run chờ, đó là đúng thiết kế.
