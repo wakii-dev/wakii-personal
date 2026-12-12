@@ -201,14 +201,11 @@ function cardViewOfRun(db: DatabaseSync, row: Row): RecipeRunCardView | null {
       output: hit.output ? firstLine(hit.output, OUTPUT_CLIP) : null
     })
   }
-  const pendingGateRows =
-    runStatus === 'running' || runStatus === 'blocked'
-      ? queryRows(
-          db,
-          "SELECT id, plan FROM gates WHERE kind = 'plan' AND status = 'pending' AND id LIKE ? ORDER BY created_at DESC LIMIT 1",
-          `recipe:${runId}:%`
-        )
-      : []
+  const pendingGateRows = queryRows(
+    db,
+    "SELECT id, plan FROM gates WHERE kind = 'plan' AND status = 'pending' AND id LIKE ? ORDER BY created_at DESC LIMIT 1",
+    `recipe:${runId}:%`
+  )
   const gateId = text(pendingGateRows[0]?.id)
   const worktreeRow = queryRows(db, 'SELECT worktree FROM rooms WHERE id = ?', room)[0]
   return {
