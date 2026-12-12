@@ -83,7 +83,27 @@ describe('createRecipeRunBinSeams', () => {
           stderr: ''
         }
       }
-      if (program === 'orca-test' && args[0] === 'orchestration') {
+      if (program === 'orca-test' && args[1] === 'worker-read') {
+        return {
+          code: 0,
+          stdout: JSON.stringify({
+            result: {
+              status: 'succeeded',
+              transcript: {
+                messages: [
+                  { role: 'user', blocks: [{ type: 'text', text: 'brief' }] },
+                  {
+                    role: 'assistant',
+                    blocks: [{ type: 'text', text: 'REPORT THẬT từ worker-read transcript' }]
+                  }
+                ]
+              }
+            }
+          }),
+          stderr: ''
+        }
+      }
+      if (program === 'orca-test' && args[0] === 'orchestration' && args[1] === 'worker-list') {
         return {
           code: 0,
           stdout:
@@ -164,12 +184,62 @@ describe('createRecipeRunBinSeams', () => {
     const settled = await seams.dispatchStep({ node: stepNode, renderedPrompt: 'x' })
     expect(settled).toEqual({
       dispatchId: 'ctx_9f31',
-      output: 'DONE --report assessment thật từ worker orchestration'
+      output: 'REPORT THẬT từ worker-read transcript'
     })
     const workerList = runCalls.find(
       (call) => call.program === 'orca-test' && call.args[0] === 'orchestration'
     )
     expect(workerList?.args).toContain('worker-list')
+  })
+
+  it('dispatchStep mồ côi (finding #5): worker-list đứng im in_progress, worker-read báo failed → throw không chờ vô hạn', async () => {
+    const seams = createRecipeRunBinSeams({
+      room: 'orca',
+      from: '',
+      runId: 'run-1',
+      charter: new Map([['engineering.implementer', ['dev']]]),
+      roomWorktree: '/wt/orca',
+      dbPath,
+      store: { checkpointStep: () => undefined },
+      binDir: join(dir, 'bin'),
+      orcaBin: 'orca-orphan',
+      gatesDir,
+      pollIntervalMs: 0,
+      now: () => FIXED_NOW,
+      sleep: async () => undefined,
+      run: async (program, args) => {
+        runCalls.push({ program, args })
+        if (program === join(dir, 'bin', 'team-chat')) {
+          sentLines.push(args.join(' '))
+          return { code: 0, stdout: '', stderr: '' }
+        }
+        if (program === 'orca-orphan' && args[1] === 'worker-read') {
+          return {
+            code: 0,
+            stdout: JSON.stringify({ result: { status: 'failed', transcript: { messages: [] } } }),
+            stderr: ''
+          }
+        }
+        if (program === 'orca-orphan' && args[0] === 'orchestration' && args[1] === 'worker-list') {
+          return {
+            code: 0,
+            stdout: 'dispatchId=ctx_dead taskId=t1 state=ready outcome=in_progress liveness=live',
+            stderr: ''
+          }
+        }
+        return { code: 0, stdout: 'spawn ok dispatch ctx_dead', stderr: '' }
+      },
+      openDb: () => ({
+        all: (sql: string, ...params: (string | number | null)[]) =>
+          db.prepare(sql).all(...params) as Record<string, unknown>[],
+        run: (sql: string, ...params: (string | number | null)[]) =>
+          Number(db.prepare(sql).run(...params).changes),
+        close: () => undefined
+      })
+    })
+    await expect(seams.dispatchStep({ node: stepNode, renderedPrompt: 'x' })).rejects.toThrow(
+      /failed|mồ côi/
+    )
   })
 
   it('dispatchStep: from rỗng → KHÔNG truyền --from (session tự mang identity — pilot finding #6)', async () => {

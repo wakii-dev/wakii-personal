@@ -452,3 +452,6 @@ Id item ghi vào journal room để resume khớp. Đọc trạng thái: `orca r
 ⚠ LUẬT GATE RECIPE (finding 12/12 — captain TỰ gate-resolve run-demo-watch-1 là lấn quyền):
 - `human_gate` của recipe (authorityRef owner) = CHỈ owner duyệt. Captain KHÔNG tự chạy `team-orch gate-resolve` cho gate của recipe run — dù để "giúp run chạy tiếp".
 - Captain chỉ được: post item comment `--ask` (Needs-you card) hoặc nhắc owner trong room. Owner im lặng → run chờ, đó là đúng thiết kế.
+
+## RESUME RECIPE RUN SAU [HỎI] (Quyếtết 6-7 spec R2.1 — 12/12)
+Thấy `[HỎI] recipe run <runId> dừng ở …` trong room → (1) chờ owner trả lời trong room (BẮT BUỘC — im lặng thì run chờ), (2) sửa nguyên nhân (wake bot nếu seat chết), (3) chạy `orca recipe resume --run-id <runId>` rồi tiếp tục theo dõi như run mới. Id item trong journal để cập nhật lại item.
