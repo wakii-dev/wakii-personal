@@ -74,6 +74,21 @@ export function projectBotItemNoteItem(item: AgentJournalRenderItem): NativeChat
   }
 }
 
+/** A recipe workflow run's card: the fact anchors it, live steps are read per-run. */
+export function projectWorkflowRunItem(item: AgentJournalRenderItem): NativeChatMessage | null {
+  if (item.body.kind !== 'workflow-run') {
+    return null
+  }
+  const { kind: _kind, ...workflowRun } = item.body
+  return {
+    ...agentJournalItemRowOrigin(item),
+    ...agentJournalLinkageFields(item),
+    role: 'system',
+    blocks: [],
+    workflowRun
+  }
+}
+
 /** Orca's transcript cards (a started worker, a saved automation or ended wait, an added tool, a run
  *  that couldn't start); every other row as usual. */
 export function projectStructuredOrcaCardItem(
@@ -94,6 +109,9 @@ export function projectStructuredOrcaCardItem(
   }
   if (item.body.kind === 'bot-item-note') {
     return projectBotItemNoteItem(item)
+  }
+  if (item.body.kind === 'workflow-run') {
+    return projectWorkflowRunItem(item)
   }
   return projectAutomationSavedItem(item) ?? projectStructuredAgentStartItem(item)
 }

@@ -7,6 +7,7 @@ import { ORCAD_MIGRATION_METHODS } from './orcad/orcad-migration'
 import { SESSION_TERMINAL_SCROLLBACK_METHODS } from './terminal/session-terminal-scrollback'
 import { AI_VAULT_METHODS } from './history/ai-vault'
 import { AUTOMATION_METHODS } from './automations/automations'
+import { RECIPES_METHODS } from './recipes/recipes'
 import { REPO_METHODS } from './projects/repo'
 import { WORKTREE_METHODS } from './workspaces/worktree'
 import { WORKTREE_AUTO_NAME_METHODS } from './workspaces/worktree-auto-name-methods'
@@ -145,6 +146,7 @@ const CORE_RPC_METHODS = [
   ...AI_VAULT_METHODS,
   ...ARTIFACT_METHODS,
   ...AUTOMATION_METHODS,
+  ...RECIPES_METHODS,
   ...REPO_METHODS,
   ...WORKTREE_METHODS,
   ...WORKTREE_AUTO_NAME_METHODS,

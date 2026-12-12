@@ -18,6 +18,7 @@ import { NativeChatAutomationResultRow } from '../../automation-run/NativeChatAu
 import { NativeChatWaitEndedRow, NativeChatWaitRow } from '../../automation-run/NativeChatWaitRow'
 import { NativeChatAutomationSavedRow } from '../../automation-run/NativeChatAutomationSavedRow'
 import { NativeChatBotItemNoteRow } from '../../bot-items/NativeChatBotItemNoteRow'
+import { NativeChatWorkflowRunRow } from '../../workflow/NativeChatWorkflowRunRow'
 import { NativeChatAutomationRunRow } from '../../automation-run/NativeChatAutomationRunRow'
 import { mergedRunFailures } from '../../../../../../shared/native-chat/transcript/events/native-chat-event-plan'
 import { NativeChatNoticeRow } from '../notices/NativeChatNoticeRow'
@@ -226,6 +227,17 @@ function MessageRowContent(props: MessageRowProps): React.JSX.Element | null {
           saved={message.automationSaved}
           timestamp={message.timestamp}
           disclosureId={message.id}
+        />
+      </div>
+    )
+  }
+
+  if (message.workflowRun) {
+    return (
+      <div ref={rowRef} data-native-chat-message-id={message.id}>
+        <NativeChatWorkflowRunRow
+          item={message.workflowRun}
+          timestamp={message.timestamp ?? undefined}
         />
       </div>
     )

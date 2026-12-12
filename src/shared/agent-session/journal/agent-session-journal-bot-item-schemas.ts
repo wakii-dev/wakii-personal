@@ -71,5 +71,16 @@ export const BOT_JOURNAL_ITEM_BODIES = [
       ),
       owner: salvagedOptional('owner', botItemOwnerSchema)
     })
+  ),
+  lazyZodSchema(() =>
+    z.object({
+      kind: z.literal('workflow-run'),
+      runId: z.string().min(1),
+      room: z.string().min(1),
+      recipeId: z.string().min(1),
+      recipeName: z.string(),
+      task: z.string().nullable(),
+      startedAt: z.number().finite()
+    })
   )
 ] as const

@@ -68,6 +68,20 @@ export type AutomationRunNotStartedRow = Omit<AgentJournalAutomationRunNotStarte
   sentAgain?: true
 }
 
+/** Display-only: a recipe workflow run started in this room; the card reads its live steps from the
+ *  recipe tables, so the fact itself carries only what cannot change after the start. */
+export type AgentJournalWorkflowRunItem = {
+  kind: 'workflow-run'
+  runId: string
+  room: string
+  recipeId: string
+  /** The recipe's display name at run start; the catalog can evolve later. */
+  recipeName: string
+  /** The run's task input, one line, as the owner worded it. */
+  task: string | null
+  startedAt: number
+}
+
 /** A card Orca writes into a chat's transcript when the chat's agent does something through Orca. */
 export type AgentJournalOrcaCardItem =
   | AgentJournalAgentStartItem
@@ -77,3 +91,4 @@ export type AgentJournalOrcaCardItem =
   | AgentJournalWaitEndedItem
   | AgentJournalAutomationRunNotStartedItem
   | AgentJournalBotItemNoteItem
+  | AgentJournalWorkflowRunItem
