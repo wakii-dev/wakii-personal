@@ -12,7 +12,6 @@ import { botGroupMemberBots } from '../../../../shared/bots/bot-sidebar-entries'
 import { BOT_ITEM_GROUP_IDS, type BotItemFilter } from '../../../../shared/bots/bot-item-groups'
 import type { BotItem } from '../../../../shared/bots/bot-items'
 import { BotGroupPanelHeader } from './BotGroupPanelHeader'
-import { RecipePanel } from '../recipes/recipe-panel'
 import {
   BotItemsFilterButton,
   botItemChatName,

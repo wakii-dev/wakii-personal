@@ -8,7 +8,6 @@ import { appApi } from './api/app-bridge'
 import { orcaProfilesApi } from './api/profiles/orca-profiles-bridge'
 import { platformApi } from './api/platform-bridge'
 import { teamChatApi } from './api/team-chat-bridge'
-import { recipeApi } from './api/recipe-api'
 import { companyHrApi } from './api/company-hr-api'
 import { wslApi } from './api/wsl/wsl-bridge'
 import { wslMoveApi } from './api/wsl/wsl-move-bridge'
@@ -126,7 +125,6 @@ const api = {
   platform: platformApi,
   wsl: wslApi,
   teamChat: teamChatApi,
-  recipe: recipeApi,
   companyHr: companyHrApi,
   wslMove: wslMoveApi,
   wslDriveProject: wslDriveProjectApi,
