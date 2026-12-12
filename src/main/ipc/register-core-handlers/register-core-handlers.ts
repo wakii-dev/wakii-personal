@@ -53,6 +53,8 @@ import { registerWorkspacePortHandlers } from '../ports/workspace-ports'
 import { registerTeamChatBuiltin } from './register-team-chat-builtin'
 import { registerCompanyHrHandlers } from '../company-hr'
 import { importExistingBotsIntoRoster } from '../../bots/company-roster-bots'
+// Recipe IPC (2.3.36 port): preview/run/status cho RecipePanel renderer.
+import { registerRecipeHandlers } from '../recipe-handlers'
 import { registerLinkPreviewHandlers } from '../link-preview'
 import { registerLocalhostWorktreeLabelHandlers } from '../ports/localhost-worktree-labels'
 import { registerAutomationHandlers } from '../automations'
@@ -224,6 +226,8 @@ export async function registerCoreHandlers(
     registerCompanyHrHandlers(() => runtime.bots)
     // Boot migration: bots seeded without a roster member join the company pool once (idempotent).
     importExistingBotsIntoRoster(runtime.bots)
+    // Recipe engine handlers (preview/run/status) — cùng seams runner CLI.
+    registerRecipeHandlers()
     registerLinkPreviewHandlers()
     registerLocalhostWorktreeLabelHandlers(store)
     registerFilesystemHandlers(store, commitMessageAgentEnv)
