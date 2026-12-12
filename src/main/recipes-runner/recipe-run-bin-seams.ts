@@ -21,7 +21,11 @@ export type TeamChatDbHandle = {
 }
 
 export type BinCommandResult = { code: number | null; stdout: string; stderr: string }
-export type RunBinCommand = (program: string, args: string[]) => Promise<BinCommandResult>
+export type RunBinCommand = (
+  program: string,
+  args: string[],
+  options?: { cwd?: string }
+) => Promise<BinCommandResult>
 
 const BUSY_REFUSAL = /TỪ CHỐI|đang sống/u
 const TS_SLACK_MS = 2_000
@@ -105,8 +109,13 @@ export function createRecipeRunBinSeams(args: {
   const sleep = args.sleep ?? ((ms: number) => new Promise((tick) => setTimeout(tick, ms)))
   const run: RunBinCommand =
     args.run ??
-    (async (program, argv) => {
-      const result = await runProcess({ program, args: argv, timeoutMs: null })
+    (async (program, argv, runOptions) => {
+      const result = await runProcess({
+        program,
+        args: argv,
+        ...(runOptions?.cwd === undefined ? {} : { cwd: runOptions.cwd }),
+        timeoutMs: null
+      })
       return { code: result.code, stdout: result.stdout, stderr: result.stderr }
     })
   const openDb = args.openDb ?? openTeamChatDb
@@ -213,10 +222,21 @@ export function createRecipeRunBinSeams(args: {
             throw new Error(`dispatch ${dispatchId} của seat ${seat} failed (worker-list)`)
           }
           if (state === 'succeeded') {
-            // worker-list đã nói succeeded — settle chắc chắn, worker-read chỉ để lấy output.
-            const outcome = await readWorkerOutcome(dispatchId)
+            // worker-list đã nói succeeded — settle chắc chắn; worker-read chỉ lấy output.
+            // Transcript có thể flush chậm hơn trạng thái (rp5: output rỗng dù rp4 có)
+            // — thử lại 3 lần trước khi chịu trả rỗng.
             const kitDone = readKitDoneMessage()
-            return { dispatchId, output: kitDone.length > 0 ? kitDone : outcome.output }
+            for (let attempt = 0; attempt < 3; attempt += 1) {
+              const outcome = await readWorkerOutcome(dispatchId)
+              if (kitDone.length > 0) {
+                return { dispatchId, output: kitDone }
+              }
+              if (outcome.output.length > 0) {
+                return { dispatchId, output: outcome.output }
+              }
+              await sleep(1_000)
+            }
+            return { dispatchId, output: kitDone }
           }
           if (tick % 6 === 5) {
             // Mồ côi (finding #5): worker-read biết worker đã kết thúc dù worker-list đứng im.
@@ -256,13 +276,17 @@ export function createRecipeRunBinSeams(args: {
       await sendRoomLine(
         `🛑 [GATE ${node.id}] ${node.prompt} — duyệt: team-orch gate-resolve --plan --worktree ${args.roomWorktree}`
       )
-      const result = await run(teamOrch, [
-        'gate-wait',
-        '--worktree',
-        args.roomWorktree,
-        '--timeout',
-        String(args.gateWaitTimeoutSecs ?? 86_400)
-      ])
+      const result = await run(
+        teamOrch,
+        [
+          'gate-wait',
+          '--worktree',
+          args.roomWorktree,
+          '--timeout',
+          String(args.gateWaitTimeoutSecs ?? 86_400)
+        ],
+        { cwd: args.roomWorktree }
+      )
       if (result.code !== 0) {
         throw new Error(
           `human_gate ${node.id}: gate-wait exit ${result.code} — owner chưa duyệt trong ${args.gateWaitTimeoutSecs ?? 86_400}s`
