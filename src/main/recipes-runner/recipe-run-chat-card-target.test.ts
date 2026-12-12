@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { resolveRecipeRunChatSession } from './recipe-run-chat-card-target'
+import { resolveRecipeRunChatTarget } from './recipe-run-chat-card-target'
 
 const bots = [
   { id: 'bot-captain', name: 'captain', chatSessionId: 'sess-captain' },
@@ -7,34 +7,35 @@ const bots = [
   { id: 'bot-noroom', name: 'scout', chatSessionId: null }
 ]
 
-describe('resolveRecipeRunChatSession', () => {
-  it('group trùng tên room → chat của reply bot', () => {
-    const session = resolveRecipeRunChatSession({
+describe('resolveRecipeRunChatTarget', () => {
+  it('group tr\u00f9ng t\u00ean room \u2192 reply bot k\u00e8m session', () => {
+    const target = resolveRecipeRunChatTarget({
       room: 'wakii-hq',
       bots,
       groups: [{ name: 'wakii-hq', replyMode: { kind: 'bot', botId: 'bot-reply' } }]
     })
-    expect(session).toBe('sess-reply')
+    expect(target).toEqual({ botId: 'bot-reply', chatSessionId: 'sess-reply' })
   })
 
-  it('group có tên nhưng reply bot không có chat → fallback captain', () => {
-    const session = resolveRecipeRunChatSession({
+  it('reply bot ch\u01b0a c\u00f3 Home Chat \u2192 tr\u1ea3 botId, session null (service s\u1ebd m\u1edf at-rest)', () => {
+    const target = resolveRecipeRunChatTarget({
       room: 'wakii-hq',
-      bots: [...bots, { id: 'bot-noreply', name: 'lead2', chatSessionId: null }].filter(
-        (bot) => bot.id !== 'bot-reply'
-      ),
-      groups: [{ name: 'wakii-hq', replyMode: { kind: 'bot', botId: 'bot-noreply' } }]
+      bots,
+      groups: [{ name: 'wakii-hq', replyMode: { kind: 'bot', botId: 'bot-noroom' } }]
     })
-    expect(session).toBe('sess-captain')
+    expect(target).toEqual({ botId: 'bot-noroom', chatSessionId: null })
   })
 
-  it('không group → bot captain', () => {
-    expect(resolveRecipeRunChatSession({ room: 'vinext', bots, groups: [] })).toBe('sess-captain')
+  it('kh\u00f4ng group \u2192 bot captain', () => {
+    expect(resolveRecipeRunChatTarget({ room: 'vinext', bots, groups: [] })).toEqual({
+      botId: 'bot-captain',
+      chatSessionId: 'sess-captain'
+    })
   })
 
-  it('không group, không captain → null (không bao giờ tạo chat)', () => {
+  it('kh\u00f4ng group, kh\u00f4ng captain \u2192 null', () => {
     expect(
-      resolveRecipeRunChatSession({
+      resolveRecipeRunChatTarget({
         room: 'vinext',
         bots: [bots[2]!],
         groups: []
