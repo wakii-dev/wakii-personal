@@ -26,7 +26,7 @@ export function prepareDevCliTerminalWrappers({
       }
     }
   } else {
-    const wrapperContent = `#!/usr/bin/env bash\nexport ORCA_USER_DATA_PATH=${JSON.stringify(userDataPath)}\nexport ORCA_DEV_CLI_INVOCATION=1\nexport ORCA_APP_EXECUTABLE=${JSON.stringify(electronExecutable)}\nexport ORCA_APP_EXECUTABLE_NEEDS_APP_ROOT=1\nexec node ${JSON.stringify(cliPath)} "$@"\n`
+    // Fail-loud khi dev handoff đã chết (pilot finding #3): pin tĩnh này chỉ đúng\n    // khi phiên dev còn sống — chết mà vẫn exec = runtime_unavailable mơ hồ.\n    const wrapperContent = `#!/usr/bin/env bash\nexport ORCA_USER_DATA_PATH=${JSON.stringify(userDataPath)}\nif [ ! -f \"$ORCA_USER_DATA_PATH/orca-runtime.json\" ]; then echo \"out/bin/orca: dev handoff da chet ($ORCA_USER_DATA_PATH) — chay lai 'pnpm dev' de re-pin, hoac goi qua ORCA_BIN tro runtime dang song\" >&2; exit 1; fi\nexport ORCA_DEV_CLI_INVOCATION=1\nexport ORCA_APP_EXECUTABLE=${JSON.stringify(electronExecutable)}\nexport ORCA_APP_EXECUTABLE_NEEDS_APP_ROOT=1\nexec node ${JSON.stringify(cliPath)} \"$@\"\n`
     for (const targetDir of [binDir, userDataBinDir]) {
       for (const commandName of ['orca-dev', 'orca']) {
         const wrapperPath = path.join(targetDir, commandName)
