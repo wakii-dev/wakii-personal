@@ -1,5 +1,4 @@
 import type { TeamChatApi } from './api/team-chat-api'
-import type { RecipeApi } from './api/recipe-api'
 import type { CompanyHrApi } from './api/company-hr-api'
 import type {
   AntigravityAccountsApi,
@@ -105,8 +104,6 @@ import type {
 type Merged<T> = { [K in keyof T]: T[K] }
 
 export type PreloadApi = {
-  /** Phase B P1 — recipe plan-preview + run progress (zero-leak per-run). */
-  recipe: RecipeApi
   app: AppApi
   orcaProfiles: OrcaProfileApi
   platform: PlatformApi

@@ -12,7 +12,6 @@ import { botGroupMemberBots } from '../../../../shared/bots/bot-sidebar-entries'
 import { BOT_ITEM_GROUP_IDS, type BotItemFilter } from '../../../../shared/bots/bot-item-groups'
 import type { BotItem } from '../../../../shared/bots/bot-items'
 import { BotGroupPanelHeader } from './BotGroupPanelHeader'
-import { RecipePanel } from '../recipes/recipe-panel'
 import {
   BotItemsFilterButton,
   botItemChatName,
@@ -211,7 +210,6 @@ export function BotGroupItemsPanel({ group }: { group: BotGroup }): React.JSX.El
           tabIndex={-1}
           className="@container scrollbar-sleek flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-2 py-3 outline-none"
         >
-          <RecipePanel recipeId="fix-pipeline" />
           <BotGroupPanelHeader
             group={group}
             members={members}

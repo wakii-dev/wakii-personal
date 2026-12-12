@@ -17,7 +17,6 @@ export const RECIPES_METHODS = [
   defineMethod({
     name: 'recipes.runView',
     permission: 'workspace',
-    share: 'not-shared',
     params: RecipeRunViewParams,
     handler: (params) => {
       const run = readRecipeRunCardView(resolveTeamChatDbPath(), { runId: params.runId })
@@ -27,7 +26,6 @@ export const RECIPES_METHODS = [
   defineMethod({
     name: 'recipes.approveGate',
     permission: 'workspace',
-    share: 'not-shared',
     params: RecipeGateApproveParams,
     handler: async (params) => {
       const run = readRecipeRunCardView(resolveTeamChatDbPath(), { runId: params.runId })
