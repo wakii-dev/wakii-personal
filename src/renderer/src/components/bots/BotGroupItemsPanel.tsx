@@ -9,6 +9,7 @@ import { botGroupSessionIds, type BotGroup } from '../../../../shared/bots/bot-g
 import { BOT_ITEM_GROUP_IDS, type BotItemFilter } from '../../../../shared/bots/bot-item-groups'
 import type { BotItem } from '../../../../shared/bots/bot-items'
 import { BotGroupPanelHeader } from './BotGroupPanelHeader'
+import { RecipePanel } from '../recipes/recipe-panel'
 import { useBotGroupMembers } from './use-bot-group-members'
 import { BotItemsFilterButton, botItemChatName } from './items/BotItemsFilter'
 import { renderBotGroupItemsAllClear } from './items/BotItemsAllClear'
@@ -236,6 +237,8 @@ export function BotGroupItemsPanel({ group }: { group: BotGroup }): React.JSX.El
           className="@container scrollbar-sleek flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto pl-3.5 pr-2 py-3 outline-none"
           {...gutterResize}
         >
+          {/* TODO: read the recipe id from config once recipes own a settings entry. */}
+          <RecipePanel recipeId="fix-pipeline" />
           <BotGroupPanelHeader
             group={group}
             members={members}
