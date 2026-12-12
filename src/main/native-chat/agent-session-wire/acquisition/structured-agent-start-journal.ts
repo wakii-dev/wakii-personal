@@ -35,6 +35,8 @@ function orcaCardMessageId(entry: AgentJournalOrcaCardItem | OrcaStatusLine): st
       return `automation-run-not-started:${entry.run.runId}`
     case 'bot-item-note':
       return `bot-item-note:${entry.noteId}`
+    case 'workflow-run':
+      return `workflow-run:${entry.runId}`
   }
 }
 

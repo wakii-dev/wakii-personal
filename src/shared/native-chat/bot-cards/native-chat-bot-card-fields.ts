@@ -5,7 +5,10 @@ import type { BotImportDone, BotImportPlan } from '../../bots/bot-import-cards'
 import type { BotRequestCard } from '../../bots/bot-request-card'
 import type { GoogleSetupCardRef } from '../../google/google-setup-card'
 import type { ComposioSetupCardRef } from '../../composio/composio-setup-card'
-import type { AgentJournalToolAddedItem } from '../../agent-journal-orca-card-items'
+import type {
+  AgentJournalToolAddedItem,
+  AgentJournalWorkflowRunItem
+} from '../../agent-journal-orca-card-items'
 import type { SentSessionRequest } from '../transcript/events/sent-session-request'
 
 /** Each card a status line can carry in place of its text, by its field. */
@@ -40,7 +43,14 @@ export type NativeChatBotMessageCardFieldValues = {
   toolAdded: Omit<AgentJournalToolAddedItem, 'kind'>
 }
 
+/** Projected fact: a recipe workflow run started in this room; drawn as its live card, not a
+ *  message card: it is not in `NativeChatBotMessageCardFieldValues`, so no MESSAGE_CARDS reader
+ *  claims it and the workflow row renders it straight from the field. */
+export type NativeChatWorkflowRunMessageFields = {
+  workflowRun?: Omit<AgentJournalWorkflowRunItem, 'kind'>
+}
+
 /** Read only through `nativeChatBotMessageCardOf`, like the status-line cards. */
 export type NativeChatBotMessageCardFields = {
   [F in keyof NativeChatBotMessageCardFieldValues]?: NativeChatBotMessageCardFieldValues[F]
-}
+} & NativeChatWorkflowRunMessageFields

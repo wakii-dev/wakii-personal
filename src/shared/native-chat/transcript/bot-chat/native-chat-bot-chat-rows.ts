@@ -100,6 +100,10 @@ export function nativeChatBotChatRowKind(message: NativeChatMessage): NativeChat
   if (message.queued || message.automationRunNotStarted) {
     return 'kept'
   }
+  // The workflow card carries the room's live run (and its gate asks the owner), so it stays.
+  if (message.workflowRun) {
+    return 'kept'
+  }
   if (message.role === 'user') {
     if (message.from?.senders.some((sender) => sender.toConversation)) {
       return 'kept'

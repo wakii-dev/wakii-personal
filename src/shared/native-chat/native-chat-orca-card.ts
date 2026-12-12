@@ -11,6 +11,7 @@ export function isNativeChatOrcaCard(message: NativeChatMessage): boolean {
     nativeChatBotMessageCardOf(message) !== null ||
     message.automationRunNotStarted !== undefined ||
     message.botItemNote !== undefined ||
+    message.workflowRun !== undefined ||
     message.orcaNotice !== undefined
   )
 }
