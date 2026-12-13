@@ -24,6 +24,14 @@ import {
   MAX_LAYOUT_CACHE_ORACLE_WORKSPACES
 } from '../../../../../shared/workspace-layout/layout-cache-oracle-diff'
 
+declare global {
+  // oxlint-disable-next-line typescript/consistent-type-definitions -- declaration merging requires interface.
+  interface Window {
+    /** E2E/test builds only: layout cache oracle errors recorded in this window (mirrors env.d.ts). */
+    __orcaLayoutCacheOracleErrors?: string[]
+  }
+}
+
 /** Active only in e2e/test builds when explicitly enabled on the main-owned path. */
 export function isRendererLayoutCacheOracleEnabled(): boolean {
   if (import.meta.env.MODE !== 'e2e' && import.meta.env.MODE !== 'test') {
