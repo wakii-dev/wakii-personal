@@ -40,6 +40,7 @@ function installHost(): Promise<StructuredAgentSessionHost> {
     stateDirectory,
     hostId: 'local',
     claimKeyId: 'key-1',
+    teammateHomeBots: () => [],
     resolveWorkspacePath: async () => stateDirectory,
     resolveLaunchArgs: () => [],
     resolveClaudeAuthPolicy: () => ({ account: 'managed' }),
@@ -58,6 +59,7 @@ const runtime = {
     (
       await openAgentSessionRecordStoreOnce({
         legacySessionTabIds: [],
+        teammateHomeBots: () => [],
         stateDirectory,
         hostId: 'local',
         logger: createStructuredAgentSessionLogger(),

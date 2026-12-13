@@ -13,6 +13,7 @@ function deps(
     awaitHandedOver: async () => ({ dispatchState: 'pending' }),
     // The turn running at handover ended without taking the send.
     awaitSettlement: async () => ({ dispatchState: 'unknown' }),
+    settleUnanswered: async () => undefined,
     awaitDispatched: async () => dispatched,
     note: vi.fn(async () => {}),
     liftRestartHold: vi.fn(async () => {}),
@@ -30,7 +31,7 @@ async function verdictWith(dispatched: { dispatchState: string } | undefined) {
   if (!('verdict' in started)) {
     throw new Error('expected a pending verdict')
   }
-  return (await started.verdict()).outcome
+  return (await started.verdict())?.outcome
 }
 
 it('counts a continuation the next turn accepts after the handover turn ended', async () => {
