@@ -70,6 +70,10 @@
   "compilerOptions": {
     "composite": true,
     "rewriteRelativeImportExtensions": true,
+    "paths": {
+      "@/*": ["../src/renderer/src/*"],
+      "@renderer/*": ["../src/renderer/src/*"]
+    },
     "types": ["electron-vite/node"]
   }
 }
