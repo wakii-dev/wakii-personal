@@ -60,7 +60,9 @@ export function dispatchContextRow(fields: Partial<DispatchContextRow>): Dispatc
     completed_at: null,
     created_at: createdAt,
     last_heartbeat_at: null,
-    ...fields
+    ...fields,
+    acts_for: fields.acts_for ?? null,
+    starter_person: fields.starter_person ?? null
   }
 }
 

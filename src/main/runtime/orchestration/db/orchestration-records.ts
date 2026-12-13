@@ -42,7 +42,7 @@ export type WorkerReportSettlement =
 
 export type GateStatus = 'pending' | 'resolved' | 'timeout'
 
-export type CoordinatorStatus = 'idle' | 'running' | 'completed' | 'failed'
+export type { CoordinatorStatus, CoordinatorRun } from './coordinator-run-record'
 
 export type RunRow = {
   id: string

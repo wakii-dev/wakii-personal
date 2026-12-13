@@ -255,6 +255,7 @@ beforeEach(async () => {
     stateDirectory: root,
     hostId: 'local',
     claimKeyId: 'key-1',
+    teammateHomeBots: () => [],
     resolveWorkspacePath: async () => root,
     resolveCodexCommand: () => ({ command: '/usr/local/bin/codex', prefixArgs: [] }),
     resolveLaunchArgs: () => [],
