@@ -20,7 +20,7 @@ import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { DISCORD_SNOWFLAKE_PATTERN } from '../connector-bot-discord-contract'
 import { BOT_AGENTS } from './bot-agents'
 import { TELEGRAM_NUMERIC_ID_PATTERN } from '../connector-bot-telegram-contract'
-import { BotJiraLinkSchema } from '../bot-connector-schemas'
+import { BotGitLabLinkSchema, BotJiraLinkSchema } from '../bot-connector-schemas'
 import type { BotAgent as CanonicalBotAgent } from '../bot-types'
 
 export { BOT_AGENTS, BOT_HELD_BACK_AGENTS } from './bot-agents'
@@ -184,7 +184,9 @@ export const BotSchema = lazyZodSchema(() =>
     linearWorkspaces: z.array(BotLinearLinkSchema).max(BOT_MAX_CONNECTOR_WORKSPACES).optional(),
     github: BotGitHubSchema.extend(createBotLinkOwner()).nullable().default(null),
     /** The Jira site the bot takes requests in; absent on older records, dropped cleanly if malformed. */
-    jira: BotJiraLinkSchema.nullable().default(null),
+    jira: BotJiraLinkSchema.nullable().optional().catch(undefined),
+    /** The GitLab server the bot works on, as its owner's PAT on its host holds. Older hosts drop it. */
+    gitlab: BotGitLabLinkSchema.nullable().optional().catch(undefined),
     /** Connected Discord servers; absent on older records, dropped cleanly if malformed. */
     discordServers: z
       .array(BotDiscordLinkSchema)
@@ -289,3 +291,5 @@ export type BotSlackLink = z.infer<typeof BotSlackLinkSchema>
 export type BotLinearLink = z.infer<typeof BotLinearLinkSchema>
 export type BotDiscordLink = z.infer<typeof BotDiscordLinkSchema>
 export type BotTelegramLink = z.infer<typeof BotTelegramLinkSchema>
+export type BotJiraLink = z.infer<typeof BotJiraLinkSchema>
+export type BotGitLabLink = z.infer<typeof BotGitLabLinkSchema>
