@@ -151,7 +151,7 @@ it('lets an ordinary page progress beside four genuinely held recovery documents
         .map((p) => p.browserPageId)
         .sort()
     ).toEqual(['a', 'b', 'c', 'd', 'ordinary'])
-    expect(h.pages.listPages().every((p) => p.placement.pageHostGeneration === 0)).toBe(true)
+    expect(h.pages.everyPage().every((p) => p.placement.pageHostGeneration === 0)).toBe(true)
   } finally {
     await h.close()
   }

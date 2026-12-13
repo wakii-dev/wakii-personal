@@ -234,7 +234,8 @@ it.each(['close', 'newer'] as const)(
             getRuntimeBrowserPageRegistry: () => h.pages,
             resolveBrowserWorkspace: async () => ({ id: saved.workspaceId }),
             notifyHeadlessBrowserSessionTabsChanged: (id) =>
-              h.hostRuntime.notifyMobileSessionTabsChanged(id)
+              h.hostRuntime.notifyMobileSessionTabsChanged(id),
+            notifyBrowserPageList: () => {}
           },
           h.pages.getPage('slow')!
         )
@@ -333,7 +334,8 @@ it('unlinks a closed terminal page from the surviving scope before old authority
         getRuntimeBrowserPageRegistry: () => h.pages,
         notifyHeadlessBrowserSessionTabsChanged: (id) =>
           h.hostRuntime.notifyMobileSessionTabsChanged(id),
-        resolveBrowserWorkspace: async () => ({ id: 'repo-1::/tmp/worktree-a' })
+        resolveBrowserWorkspace: async () => ({ id: 'repo-1::/tmp/worktree-a' }),
+        notifyBrowserPageList: () => {}
       },
       h.pages.getPage('slow')!
     )

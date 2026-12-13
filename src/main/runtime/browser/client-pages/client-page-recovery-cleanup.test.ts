@@ -32,7 +32,8 @@ it('a close deadline leaves native capacity charged until the real retirement jo
         notifyHeadlessBrowserSessionTabsChanged: (id) =>
           h.hostRuntime.notifyMobileSessionTabsChanged(id),
         getRuntimeBrowserPageRegistry: () => h.pages,
-        resolveBrowserWorkspace: async () => ({ id: 'workspace' })
+        resolveBrowserWorkspace: async () => ({ id: 'workspace' }),
+        notifyBrowserPageList: () => {}
       },
       h.pages.getPage('a')!
     )

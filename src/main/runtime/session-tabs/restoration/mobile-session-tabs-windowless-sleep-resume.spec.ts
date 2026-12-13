@@ -69,7 +69,8 @@ async function openPane(
       electronMocks.BrowserWindow.fromId.mockReturnValue({ isDestroyed: () => false })
       await runtime.activateManagedWorktree(`id:${TEST_WORKTREE_ID}`, {
         notifyClients: false,
-        clientKind: 'runtime'
+        clientKind: 'runtime',
+        reader: undefined
       })
     }
     if (opts.tap === false) {

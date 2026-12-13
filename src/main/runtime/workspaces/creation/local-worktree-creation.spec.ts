@@ -130,7 +130,7 @@ describe('OrcaRuntimeService', () => {
       ]
     })
     await expect(
-      runtime.updateManagedWorktreeMeta(`id:${result.worktree.id}`, { comment: 'note' })
+      runtime.updateManagedWorktreeMeta(`id:${result.worktree.id}`, { comment: 'note' }, undefined)
     ).resolves.toMatchObject({
       id: result.worktree.id,
       comment: 'note'

@@ -71,7 +71,8 @@ describe('OrcaRuntimeService', () => {
 
     const closing = runtime.closeMobileSessionTab(
       `id:${TEST_WORKTREE_ID}`,
-      browserTab.browserPageId
+      browserTab.browserPageId,
+      { person: 'owner' }
     )
     await vi.waitFor(() => expect(closeOffscreenTab).toHaveBeenCalledWith(browserTab.browserPageId))
 

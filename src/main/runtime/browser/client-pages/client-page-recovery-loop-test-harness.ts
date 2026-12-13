@@ -105,7 +105,7 @@ export function createRecoveryLoop(
   const rpc = new RpcDispatcher({ runtime: hostRuntime, methods: BROWSER_CLIENT_HOST_METHODS })
   function notify() {
     hooks.onNotify?.()
-    snapshots.push({ reconciled, ids: pages.listPages().map((page) => page.browserPageId) })
+    snapshots.push({ reconciled, ids: pages.everyPage().map((page) => page.browserPageId) })
     for (const [id, done] of publications) {
       if (pages.getPage(id)?.placement.pageHostGeneration) {
         done.resolve()

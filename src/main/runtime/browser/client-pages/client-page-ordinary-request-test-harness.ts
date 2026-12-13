@@ -18,6 +18,7 @@ export function ordinaryPageRpc(
   const host: RuntimeBrowserCommandHost = {
     markHeadlessBrowserSessionTabActive: focus,
     getRuntimeId: () => 'runtime-a',
+    notifyBrowserPageList: () => {},
     resolveWorkspaceSelector: async () => ({ id: 'repo-1::/tmp/worktree-a' }),
     getAgentBrowserBridge: () => null,
     resolveBrowserWorkspace: async () => ({ id: 'repo-1::/tmp/worktree-a' }),
