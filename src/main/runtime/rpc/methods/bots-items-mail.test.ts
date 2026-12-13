@@ -34,6 +34,7 @@ afterEach(() => {
 const item: BotItemRecord = {
   assigneeKind: null,
   reassignEvent: null,
+  actsForAccounts: null,
   uid: 'item-uid',
   number: 4,
   ownerBotId: 'ranger',

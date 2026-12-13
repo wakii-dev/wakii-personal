@@ -120,8 +120,7 @@ describe('mail to a bot', () => {
         to: `orca_session_id:${DOCS_CHAT}`,
         sender,
         routing: { run: undefined },
-        messageId: 'msg_item_comment1',
-        keepChat: true
+        messageId: 'msg_item_comment1'
       }
     )
     expect(sent).not.toBeNull()
@@ -176,7 +175,7 @@ describe('mail to a bot', () => {
   it('cards a refusal that comes after the first check, once', async () => {
     journals[RANGER_THREAD] = [message('ask')]
     // Docs is paused while its Chat is found, so only the re-check before storing refuses.
-    withChat.mockImplementationOnce((_botId, work) => {
+    withChat.mockImplementationOnce((_botId, _of, work) => {
       bots.find((bot) => bot.id === 'docs')!.paused = true
       return work(DOCS_CHAT)
     })
@@ -356,7 +355,7 @@ describe('mail to a bot', () => {
 
   it('lands its own name in its Home Chat from another of its chats, never from the Home Chat', async () => {
     bots[0] = { ...bots[0], chatSessionId: RANGER_CHAT }
-    withChat.mockImplementation((_botId, work) => work(RANGER_CHAT))
+    withChat.mockImplementation((_botId, _of, work) => work(RANGER_CHAT))
     journals[RANGER_THREAD] = [message('ask')]
     journals[RANGER_CHAT] = [message('ask')]
     const home = await sent(RANGER_THREAD, { to: 'bot:Ranger', type: 'handoff' })
@@ -496,7 +495,7 @@ describe('mail to a bot', () => {
       return makeTestBot({ id: `b${n}`, name: `Bot${n}` })
     })
     bots.push(...many)
-    withChat.mockImplementation((botId: string, work: (sessionId: string) => unknown) =>
+    withChat.mockImplementation((botId: string, _of, work: (sessionId: string) => unknown) =>
       work(sessionsOf[botId]![0]!)
     )
     journals[RANGER_THREAD] = [message('ask')]

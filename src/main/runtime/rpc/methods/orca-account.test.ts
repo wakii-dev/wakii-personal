@@ -28,10 +28,20 @@ describe('Orca account RPC methods', () => {
       expect(method.permission).toBe('workspace')
       expect(MOBILE_RPC_METHOD_ALLOWLIST.has(method.name)).toBe(true)
       expect(
-        denyRpcMethodForCaller({ kind: 'mobile', delegated: true }, method.name, 'workspace')
+        denyRpcMethodForCaller(
+          { kind: 'mobile', delegated: true },
+          method.name,
+          'workspace',
+          undefined
+        )
       ).toBeNull()
       expect(
-        denyRpcMethodForCaller({ kind: 'runtime-paired', grants: [] }, method.name, 'workspace')
+        denyRpcMethodForCaller(
+          { kind: 'runtime-paired', grants: [] },
+          method.name,
+          'workspace',
+          undefined
+        )
       ).toBeNull()
     }
   })
