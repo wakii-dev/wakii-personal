@@ -2,6 +2,9 @@ import { z } from 'zod'
 import type { Translate } from '@/i18n/use-translate'
 import { normalizeToolInput } from '../../../../../shared/native-chat/tools/native-chat-tool-summary'
 import { ownApprovalRecord } from '../../../../../shared/agent-session/requests/prompts/agent-session-approval-record'
+import { approvalRecordTool } from '../../../../../shared/agent-session/requests/prompts/agent-session-approval-tool'
+
+export { approvalRecordTool }
 import type { AgentJournalApprovalItem } from '../../../../../shared/agent-session/journal/agent-session-journal-types'
 
 /** Which shield the line shows: an answer either way, or a prompt that closed with none. */
