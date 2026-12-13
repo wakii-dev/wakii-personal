@@ -146,8 +146,6 @@ export const INACTIVE_CODEX_PROBE_STAGGER_MS = 2_000
 export const DEFERRED_STARTUP_ACTIVE_REFRESH_MS = 1000
 
 // Derive inactive-account arrays from provider caches on demand.
-export type GeminiCliOAuthEnabledResolver = () => boolean
-
 export type InternalRateLimitState = {
   claude: ProviderRateLimits | null
   codex: ProviderRateLimits | null
