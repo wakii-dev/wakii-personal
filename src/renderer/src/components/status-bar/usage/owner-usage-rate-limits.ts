@@ -15,6 +15,7 @@ import {
 } from '../composition/status-bar-provider-visibility'
 import { hasUsageData } from '../../../../../shared/agent-usage/display/usage-provider-windows'
 import { describeOwnerNotSetUp } from '../../../../../shared/agent-usage/status-copy/owner-not-set-up-copy'
+import type { OwnerAccountsFailure } from '@/runtime/provider-accounts/observations/owner-accounts-stream'
 import type { AccountOwner } from '@/runtime/provider-accounts/ownership/wsl-host-account-owner'
 
 /** Whose usage the status bar shows: this device, or the remote host that owns the accounts. */
@@ -32,8 +33,7 @@ export type OwnerUsageState =
       lastKnown: RateLimitState | null
     }
 
-/** A host that answers without usage is reachable, so "cannot reach" would be false. */
-export type OwnerUsageFailureReason = 'unreachable' | 'usage-not-published' | 'unsupported-owner'
+export type OwnerUsageFailureReason = OwnerAccountsFailure | 'unsupported-owner'
 
 type UsageProviderKey = {
   [K in keyof RateLimitState]-?: RateLimitState[K] extends ProviderRateLimits | null ? K : never
@@ -74,6 +74,20 @@ export function describeUnverifiableOwner(
   reason: OwnerUsageFailureReason,
   t: Translate = translate
 ): string {
+  if (reason === 'unsupported-owner') {
+    return t(
+      'auto.components.status.bar.tooltip.unsupportedOwner',
+      'Usage unavailable for {{server}}',
+      { server: ownerLabel }
+    )
+  }
+  if (reason === 'accounts-managed-by-desktop') {
+    return t(
+      'auto.components.status.bar.tooltip.remoteOwnerManagedByDesktop',
+      'Accounts for {{server}} are managed by its host desktop.',
+      { server: ownerLabel }
+    )
+  }
   return reason === 'usage-not-published'
     ? t(
         'auto.components.status.bar.tooltip.remoteOwnerNoUsage',
@@ -108,6 +122,18 @@ function adoptRemoteRateLimits(remote: RateLimitState): RateLimitState {
     inactiveCodexAccounts: partial.inactiveCodexAccounts ?? [],
     antigravityAccounts: partial.antigravityAccounts ?? []
   }
+}
+
+export function isOwnerReturnToLocal(
+  previousOwner: AccountOwner | null,
+  owner: AccountOwner | null
+): boolean {
+  return (
+    previousOwner?.target.kind === 'environment' &&
+    previousOwner.wslHostDistro === null &&
+    owner?.target.kind === 'local' &&
+    owner.wslHostDistro === null
+  )
 }
 
 export function isOwnerNotSetUpPlaceholder(provider: ProviderRateLimits): boolean {
@@ -163,7 +189,7 @@ function isMissingOnHost(remote: RateLimitState, key: UsageProviderKey): boolean
   )
 }
 
-// API-key billing and absent Claude login share a response, so describe missing usage without claiming missing setup.
+// Older hosts report API-key billing and absent Claude login alike, so describe missing usage without claiming missing setup.
 function isClaudeUnknownOnHost(remote: RateLimitState): boolean {
   return (
     remote.claude?.status === 'unavailable' &&
@@ -270,16 +296,4 @@ export function resolveOwnerUsageRateLimits(
       return stamp(key)
     })
   }
-}
-
-export function isOwnerReturnToLocal(
-  previousOwner: AccountOwner | null,
-  owner: AccountOwner | null
-): boolean {
-  return (
-    previousOwner?.target.kind === 'environment' &&
-    previousOwner.wslHostDistro === null &&
-    owner?.target.kind === 'local' &&
-    owner.wslHostDistro === null
-  )
 }

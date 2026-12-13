@@ -78,6 +78,7 @@ export const AI_VAULT_AGENT_LABELS = {
   omp: 'OMP',
   'prime-agent': 'Prime Agent',
   cursor: 'Cursor',
+  gemini: 'Gemini',
   antigravity: 'Antigravity',
   rovo: 'Rovo Dev',
   copilot: 'GitHub Copilot',

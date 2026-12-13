@@ -24,14 +24,27 @@ export async function joinStructuredAgentSessionChildClose(
 ): Promise<StructuredAgentSessionChildCloseVerdict> {
   // Capture startup state before provider release loses that evidence.
   const unanswered = child.phase === 'starting'
-  const closed = await closeProviderRoot(context, sessionId, child, observeClose)
+  let observedOutcomeLost = Boolean(child.outcomeLost)
+  const closed = await closeProviderRoot(context, sessionId, child, (evidence) => {
+    if (evidence?.outcomeLost) {
+      observedOutcomeLost = true
+    }
+    observeClose?.(evidence)
+  })
   if (!closed) {
     return 'unverifiable'
   }
   if (closed === 'kill-delivered') {
     observeClose?.({ deathEvidenceKind: closed })
   }
-  await endClosedStructuredAgentSessionChild(context, sessionId, child, unanswered, closed)
+  await endClosedStructuredAgentSessionChild(
+    context,
+    sessionId,
+    child,
+    unanswered,
+    closed,
+    observedOutcomeLost || Boolean(child.outcomeLost)
+  )
   return 'exited'
 }
 
@@ -40,12 +53,14 @@ async function endClosedStructuredAgentSessionChild(
   sessionId: string,
   child: StructuredAgentSessionProviderChild,
   unanswered: boolean,
-  closed: boolean | 'kill-delivered'
+  closed: boolean | 'kill-delivered',
+  outcomeLost: boolean
 ): Promise<void> {
   await context.endExitedChild(sessionId, child, {
     expected: true,
     ...(closed === 'kill-delivered' ? { deathEvidenceKind: closed } : {}),
-    reason: 'closed by Wakii',
+    ...(outcomeLost ? { outcomeLost: true as const } : {}),
+    reason: 'closed by Orca',
     ...(unanswered ? { startupUnanswered: true } : {})
   })
   context.restartWitness?.stopped(sessionId)
@@ -55,7 +70,7 @@ export function previousExitUnverifiableRefusal(): AgentSessionWireRefusal {
   return refuse(
     'agent_session_ownership_unknown',
     { reason: 'previousExitUnverifiable', ownerVerdict: 'unverifiable' },
-    "Wakii could not prove this chat's previous agent process exited."
+    "Orca could not prove this chat's previous agent process exited."
   )
 }
 
@@ -71,11 +86,23 @@ export async function joinClosingStructuredAgentSessionChild(
     return { ok: true }
   }
   const unanswered = child.phase === 'starting'
-  const closing = closeProviderRoot(context, sessionId, child)
+  let observedOutcomeLost = Boolean(child.outcomeLost)
+  const closing = closeProviderRoot(context, sessionId, child, (evidence) => {
+    if (evidence?.outcomeLost) {
+      observedOutcomeLost = true
+    }
+  })
   const closed = await (lock ? lock.wait(closing) : closing)
   if (closed) {
     const end = () =>
-      endClosedStructuredAgentSessionChild(context, sessionId, child, unanswered, closed)
+      endClosedStructuredAgentSessionChild(
+        context,
+        sessionId,
+        child,
+        unanswered,
+        closed,
+        observedOutcomeLost || Boolean(child.outcomeLost)
+      )
     await (lock
       ? lock.commit(async () => {
           if (context.sessions.get(sessionId)?.child === child) {
@@ -86,7 +113,7 @@ export async function joinClosingStructuredAgentSessionChild(
     return { ok: true }
   }
   // This refusal is the only visible trace outside Stop’s own failure path.
-  context.deps.logger.warn("the agent's process did not exit after Wakii stopped and killed it", {
+  context.deps.logger.warn("the agent's process did not exit after Orca stopped and killed it", {
     scope: 'provider-close-unproven',
     sessionId
   })
@@ -166,6 +193,7 @@ export async function releaseLeaseOfEndedStructuredAgentSessionChild(
       ? { unexpectedExitJournal: session.journal }
       : {}),
     ...(ended.deathEvidenceKind ? { deathEvidenceKind: ended.deathEvidenceKind } : {}),
+    ...(ended.outcomeLost ? { outcomeLost: true } : {}),
     ...(ended.reason ? { exitReason: ended.reason } : {})
   }).catch((error: unknown) =>
     context.deps.logger.warn("releasing an exited agent's lease failed", {

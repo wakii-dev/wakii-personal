@@ -1,4 +1,4 @@
-export type IntegrationCredentialService = 'Linear' | 'Jira' | 'Bitbucket' | 'Google' | 'GitLab'
+export type IntegrationCredentialService = 'Linear' | 'Jira' | 'Bitbucket' | 'Google' | 'Telegram'
 
 export function credentialDecryptionMessage(service: IntegrationCredentialService): string {
   return `Could not decrypt saved ${service} credential. Approve Keychain access or reconnect ${service}.`
@@ -12,7 +12,7 @@ export function isIntegrationCredentialDecryptionError(error: unknown): boolean 
     message.includes(credentialDecryptionMessage('Jira')) ||
     message.includes(credentialDecryptionMessage('Bitbucket')) ||
     message.includes(credentialDecryptionMessage('Google')) ||
-    message.includes(credentialDecryptionMessage('GitLab'))
+    message.includes(credentialDecryptionMessage('Telegram'))
   )
 }
 

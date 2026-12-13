@@ -1,0 +1,12 @@
+recipe
+run
+--recipe
+development-quick-fix
+--inputs
+{}
+--channel
+orca
+--from
+captain
+recipe
+list

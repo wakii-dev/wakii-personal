@@ -48,7 +48,14 @@ export class WebRuntimeRequestRegistry {
   async call(
     method: string,
     params?: unknown,
-    callOptions?: { timeoutMs?: number; signal?: AbortSignal; expectedConnectionEpoch?: number }
+    callOptions?: {
+      timeoutMs?: number
+      /** Reply budget once connected; timeoutMs still bounds waitForConnected. */
+      responseTimeoutMs?: number
+      signal?: AbortSignal
+      expectedConnectionEpoch?: number
+      onDispatched?: () => void
+    }
   ): Promise<RuntimeRpcResponse<unknown>> {
     const signal = callOptions?.signal
     await this.options.waitForConnected(callOptions?.timeoutMs, signal)
@@ -62,7 +69,8 @@ export class WebRuntimeRequestRegistry {
     }
     return new Promise((resolve, reject) => {
       const id = this.options.nextId()
-      const timeoutMs = callOptions?.timeoutMs ?? REQUEST_TIMEOUT_MS
+      const timeoutMs =
+        callOptions?.responseTimeoutMs ?? callOptions?.timeoutMs ?? REQUEST_TIMEOUT_MS
       const timeout = window.setTimeout(() => {
         this.pending.delete(id)
         cleanup()
@@ -105,8 +113,10 @@ export class WebRuntimeRequestRegistry {
         this.pending.delete(id)
         window.clearTimeout(timeout)
         cleanup()
-        reject(new Error('Remote Wakii runtime is not connected.'))
+        reject(new Error('Remote Orca runtime is not connected.'))
+        return
       }
+      callOptions?.onDispatched?.()
     })
   }
 

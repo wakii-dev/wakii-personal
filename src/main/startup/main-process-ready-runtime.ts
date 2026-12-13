@@ -3,6 +3,7 @@ import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../shared/workspace-layout/layout-
 import { app, nativeTheme, shell, webContents } from 'electron'
 import { performance } from 'node:perf_hooks'
 import { initializeSharedCodexServerRollout } from '../codex/app-server/shared-servers/codex-shared-server-rollout'
+import { getBundledRecipeCatalog } from '../recipes/bundled-recipe-catalog'
 import type { AgentBrowserBridge } from '../browser/agent-browser/agent-browser-bridge'
 import { setAgentBrowserBridgeRef } from '../ipc/browser/browser'
 import { browserManager } from '../browser/guest-lifecycle/manager/browser-manager'
@@ -29,8 +30,10 @@ import {
   composeDesktopCore,
   type DesktopCoreNative
 } from '../core-desktop/desktop-core-composition'
+import { createElectronRuntimeDesktopHostPorts } from '../host/electron-runtime-host-ports'
 import type { Store } from '../persistence/loading-store/store'
 import type { RuntimeDesktopWindowStatus } from '../../shared/remote-runtime/session-graph/runtime-session-contracts'
+import { windowHearsPty } from '../runtime/client/events/window-relay-guard'
 
 function liveBrowserGuest(browserPageId: string): Electron.WebContents | null {
   const id = browserManager.getGuestWebContentsId(browserPageId)
@@ -147,40 +150,42 @@ function desktopCoreNative(store: Store): DesktopCoreNative {
     startObservers: () => initializeMainProcessObservers(store),
     getWorkingAgentCount: () => state.agentAwakeService?.getWorkingAgentCount() ?? 0,
     startUsageBackend,
-    getDesktopWindowStatus,
-    sendTerminalSideEffects: (batch) => {
-      if (state.mainWindow && !state.mainWindow.isDestroyed()) {
-        state.mainWindow.webContents.send('pty:sideEffect', batch)
-      }
-    },
-    attachBrowserHost: (runtime) => {
-      browserManager.setBrowserGuestStateChangedListener((worktreeId) => {
-        runtime.notifyMobileSessionTabsChanged(worktreeId)
-      })
-      // Main writes the rows of what it owns, so a window page's live fields reach them from here.
-      browserManager.setWindowPageRowChangedListener(
-        ORCA_LAYOUT_OWNER_IS_MAIN
-          ? (worktreeId) => runtime.windowBrowserPageChanged(worktreeId)
-          : null
-      )
-      runtime.setBrowserTabLiveRowReader((tabId, pageId) =>
-        readBrowserTabLiveRowFields(browserManager, liveBrowserGuest, tabId, pageId)
-      )
-      browserManager.setOffscreenTabOpener(async (request) => {
-        const { openOffscreenBrowserPageLink } =
-          await import('../runtime/browser/commands/offscreen-browser-page-link')
-        return openOffscreenBrowserPageLink(
-          (params, caller) => runtime.browserTabCreate(params, caller),
-          request
-        )
-      })
-      browserManager.setServerPagePopupPresenter((popup) => {
-        void runtime.showServerPagePopupToClient(popup).catch((error: unknown) => {
-          console.warn('[browser] could not show a page popup to its client:', error)
+    desktopHost: createElectronRuntimeDesktopHostPorts({
+      getDesktopWindowStatus,
+      sendTerminalSideEffects: (batch) => {
+        if (state.mainWindow && !state.mainWindow.isDestroyed() && windowHearsPty(batch.ptyId)) {
+          state.mainWindow.webContents.send('pty:sideEffect', batch)
+        }
+      },
+      attachBrowserHost: (runtime) => {
+        browserManager.setBrowserGuestStateChangedListener((worktreeId) => {
+          runtime.notifyMobileSessionTabsChanged(worktreeId)
         })
-      })
-      browserSessionRegistry.onProfilesChanged = () => runtime.notifyBrowserProfilesChanged()
-    },
+        // Main writes the rows of what it owns, so a window page's live fields reach them from here.
+        browserManager.setWindowPageRowChangedListener(
+          ORCA_LAYOUT_OWNER_IS_MAIN
+            ? (worktreeId) => runtime.windowBrowserPageChanged(worktreeId)
+            : null
+        )
+        runtime.setBrowserTabLiveRowReader((tabId, pageId) =>
+          readBrowserTabLiveRowFields(browserManager, liveBrowserGuest, tabId, pageId)
+        )
+        browserManager.setOffscreenTabOpener(async (request) => {
+          const { openOffscreenBrowserPageLink } =
+            await import('../runtime/browser/commands/offscreen-browser-page-link')
+          return openOffscreenBrowserPageLink(
+            (params, caller) => runtime.browserTabCreate(params, caller),
+            request
+          )
+        })
+        browserManager.setServerPagePopupPresenter((popup) => {
+          void runtime.showServerPagePopupToClient(popup).catch((error: unknown) => {
+            console.warn('[browser] could not show a page popup to its client:', error)
+          })
+        })
+        browserSessionRegistry.onProfilesChanged = () => runtime.notifyBrowserProfilesChanged()
+      }
+    }),
     createAgentBrowserBridge: async (onTabsChanged) => {
       const { AgentBrowserBridge: Ctor } =
         await import('../browser/agent-browser/agent-browser-bridge')
@@ -217,6 +222,13 @@ export async function initializeReadyRuntimeServices(): Promise<void> {
     await refuseRealtimeSchedulingUnderZeroRtTime()
   }
   await codexRolloutReady
+  // R2.0 (design D2): đăng ký catalog bundled 1 lần lúc app start — consumer
+  // app-side chưa có; CLI `orca recipe` dựng catalog riêng trong process của nó.
+  try {
+    getBundledRecipeCatalog()
+  } catch (error) {
+    console.warn('[recipes] Could not register bundled recipe catalog:', error)
+  }
   await composeDesktopCore(state.core, {
     store,
     paths: {

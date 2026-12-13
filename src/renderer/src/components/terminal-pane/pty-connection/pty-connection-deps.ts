@@ -1,3 +1,4 @@
+import type { isGeminiTerminalTitle } from '../../../../../shared/agent-status/title/agent-title-core'
 import type { isClaudeAgent } from '../../../../../shared/agent-status/title/agent-title-identity'
 import type { detectAgentStatusFromTitle } from '../../../../../shared/agent-status/title/agent-title-status'
 import type { isGeminiTerminalTitle } from '../../../../../shared/agent-status/title/terminal-title-agent-type'

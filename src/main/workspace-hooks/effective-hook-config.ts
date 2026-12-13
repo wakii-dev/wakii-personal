@@ -1,43 +1,16 @@
 import { getDefaultRepoHookSettings } from '../../shared/workspace-setup/repo-hook-settings-defaults'
 import { resolveHookCommandSourcePolicy } from '../../shared/workspace-setup/hooks/hook-command-source-policy'
+import {
+  approvedOrcaHookContentHashes,
+  canUseRepoWideTrust
+} from '../../shared/workspace-setup/hooks/orca-hook-trust-entries'
 import type {
   HookCommandSourcePolicy,
   OrcaHooks,
-  RepoHookSettings,
+  PersistedTrustedOrcaHooks,
   SetupRunPolicy
 } from '../../shared/workspace-setup/orca-yaml-hook-types'
 import type { WorkspaceHookOwner } from '../../shared/workspace-setup/hooks/workspace-hook-owner'
-import { projectGroupFromHookOwner } from '../../shared/workspace-setup/hooks/workspace-hook-owner'
-import type { ProjectGroup } from '../../shared/project/groups/project-group-types'
-
-/** Group provides the base, the repo overrides per-field (empty scripts do not shadow). */
-export function getEffectiveRepoSettings(
-  repo: WorkspaceHookOwner,
-  group?: Pick<ProjectGroup, 'hookSettings'> | null
-): RepoHookSettings | undefined {
-  const resolvedGroup = group === undefined ? projectGroupFromHookOwner(repo) : group
-  const repoSettings = repo.hookSettings
-  const groupSettings = resolvedGroup?.hookSettings
-  if (!groupSettings) {
-    return repoSettings
-  }
-  if (!repoSettings) {
-    return groupSettings
-  }
-  const pickScript = (repoScript: string, groupScript: string | undefined): string =>
-    repoScript?.trim() ? repoScript : groupScript || repoScript
-  return {
-    mode: repoSettings.mode,
-    setupRunPolicy: repoSettings.setupRunPolicy ?? groupSettings.setupRunPolicy,
-    setupAgentStartupPolicy:
-      repoSettings.setupAgentStartupPolicy ?? groupSettings.setupAgentStartupPolicy,
-    commandSourcePolicy: repoSettings.commandSourcePolicy ?? groupSettings.commandSourcePolicy,
-    scripts: {
-      setup: pickScript(repoSettings.scripts.setup, groupSettings.scripts.setup),
-      archive: pickScript(repoSettings.scripts.archive, groupSettings.scripts.archive)
-    }
-  }
-}
 import type { SetupDecision } from '../../shared/worktree/create-types'
 import type { WorktreeDefaultTabsLaunch } from '../../shared/worktree/creation/launch-types'
 
@@ -60,51 +33,21 @@ function getEffectiveHookScript(
   return shared || undefined
 }
 
-function resolveScriptWithGroup(
-  yamlScript: string | undefined,
-  effectiveLocalScript: string | undefined,
-  repoOwnScript: string | undefined,
-  rawPolicy: HookCommandSourcePolicy | undefined
-): string | undefined {
-  const policy = resolveHookCommandSourcePolicy(rawPolicy, {
-    hasLocalScript: Boolean(repoOwnScript?.trim())
-  })
-  const resolved = getEffectiveHookScript(yamlScript, effectiveLocalScript, policy)
-  if (resolved) {
-    return resolved
-  }
-  // Nothing came out of yaml arbitration: an inherited group script fills in, unless
-  // the repo explicitly pinned shared-only (an opt-out) or set its own script already
-  // (repo-level scripts keep the legacy local-only derivation, handled above).
-  if (rawPolicy === 'shared-only') {
-    return undefined
-  }
-  return effectiveLocalScript?.trim() || undefined
-}
-
 export function getEffectiveHooksFromConfig(
   repo: WorkspaceHookOwner,
-  yamlHooks: OrcaHooks | null,
-  group?: Pick<ProjectGroup, 'hookSettings'> | null
+  yamlHooks: OrcaHooks | null
 ): OrcaHooks | null {
-  const settings = getEffectiveRepoSettings(repo, group)
-  const localSetup = settings?.scripts.setup
-  const localArchive = settings?.scripts.archive
-  const rawPolicy = settings?.commandSourcePolicy
-  // The implicit local-only heuristic counts scripts the repo set itself; a script
-  // inherited from the group must not silently override the project's orca.yaml.
-  const setup = resolveScriptWithGroup(
-    yamlHooks?.scripts.setup,
-    localSetup,
-    repo.hookSettings?.scripts.setup,
-    rawPolicy
-  )
-  const archive = resolveScriptWithGroup(
-    yamlHooks?.scripts.archive,
-    localArchive,
-    repo.hookSettings?.scripts.archive,
-    rawPolicy
-  )
+  const localSetup = repo.hookSettings?.scripts.setup
+  const localArchive = repo.hookSettings?.scripts.archive
+  const rawPolicy = repo.hookSettings?.commandSourcePolicy
+  const setupPolicy = resolveHookCommandSourcePolicy(rawPolicy, {
+    hasLocalScript: Boolean(localSetup?.trim())
+  })
+  const archivePolicy = resolveHookCommandSourcePolicy(rawPolicy, {
+    hasLocalScript: Boolean(localArchive?.trim())
+  })
+  const setup = getEffectiveHookScript(yamlHooks?.scripts.setup, localSetup, setupPolicy)
+  const archive = getEffectiveHookScript(yamlHooks?.scripts.archive, localArchive, archivePolicy)
 
   if (!setup && !archive) {
     return null
@@ -119,20 +62,13 @@ export function getEffectiveHooksFromConfig(
   }
 }
 
-export function getEffectiveSetupRunPolicy(
-  repo: WorkspaceHookOwner,
-  group?: Pick<ProjectGroup, 'hookSettings'> | null
-): SetupRunPolicy {
-  return (
-    getEffectiveRepoSettings(repo, group)?.setupRunPolicy ??
-    getDefaultRepoHookSettings().setupRunPolicy!
-  )
+export function getEffectiveSetupRunPolicy(repo: WorkspaceHookOwner): SetupRunPolicy {
+  return repo.hookSettings?.setupRunPolicy ?? getDefaultRepoHookSettings().setupRunPolicy!
 }
 
 export function shouldRunSetupForCreate(
   repo: WorkspaceHookOwner,
-  decision: SetupDecision = 'inherit',
-  group?: Pick<ProjectGroup, 'hookSettings'> | null
+  decision: SetupDecision = 'inherit'
 ): boolean {
   if (decision === 'run') {
     return true
@@ -141,7 +77,7 @@ export function shouldRunSetupForCreate(
     return false
   }
 
-  const policy = getEffectiveSetupRunPolicy(repo, group)
+  const policy = getEffectiveSetupRunPolicy(repo)
   if (policy === 'ask') {
     throw new Error('Setup decision required for this repository')
   }
@@ -149,36 +85,113 @@ export function shouldRunSetupForCreate(
   return policy === 'run-by-default'
 }
 
-/** Unattended creates (orchestration workers) cannot ask, so only an explicit project skip turns setup off. */
+export type UnattendedSetupLaunch = {
+  decision: Extract<SetupDecision, 'run' | 'skip'>
+  approvedSetupHashes?: string[]
+  /** True when shared orca.yaml hooks were skipped solely because this repo has no recorded approval. */
+  skippedUnapprovedSharedHooks?: true
+}
+
+export type UnattendedSetupTrustContext = {
+  trustedOrcaHooks?: PersistedTrustedOrcaHooks
+  repos?: readonly { id: string }[]
+}
+
+/** Unattended creates (orchestration workers) cannot prompt to approve repo-supplied orca.yaml hooks.
+ *  Run shared hooks automatically only when the user already approved them (always-trust or hash-matched),
+ *  and always run user-configured local-only setup scripts when the project policy allows it. */
+export function resolveUnattendedSetupLaunch(
+  repo: WorkspaceHookOwner,
+  requested?: SetupDecision,
+  trust?: UnattendedSetupTrustContext
+): UnattendedSetupLaunch {
+  if (requested === 'run' || requested === 'skip') {
+    return { decision: requested }
+  }
+  if (getEffectiveSetupRunPolicy(repo) !== 'run-by-default') {
+    return { decision: 'skip' }
+  }
+  const policy = resolveHookCommandSourcePolicy(repo.hookSettings?.commandSourcePolicy, {
+    hasLocalScript: Boolean(repo.hookSettings?.scripts.setup?.trim())
+  })
+  if (policy === 'local-only') {
+    return { decision: 'run' }
+  }
+  const trustedHooks = trust?.trustedOrcaHooks
+  if (trustedHooks) {
+    if (canUseRepoWideTrust(trustedHooks, trust?.repos ?? [repo], repo.id)) {
+      return { decision: 'run' }
+    }
+    const approvedSetupHashes = approvedOrcaHookContentHashes(trustedHooks, repo.id, 'setup')
+    if (approvedSetupHashes.length > 0) {
+      return { decision: 'run', approvedSetupHashes }
+    }
+  }
+  return { decision: 'skip', skippedUnapprovedSharedHooks: true }
+}
+
 export function resolveUnattendedSetupDecision(
   repo: WorkspaceHookOwner,
   requested?: SetupDecision,
-  group?: Pick<ProjectGroup, 'hookSettings'> | null
+  trust?: UnattendedSetupTrustContext
 ): Extract<SetupDecision, 'run' | 'skip'> {
-  if (requested === 'run' || requested === 'skip') {
-    return requested
+  return resolveUnattendedSetupLaunch(repo, requested, trust).decision
+}
+
+/** Safely read persisted hook trust from a runtime service; fails closed when UI state is unavailable. */
+export function readUnattendedSetupTrustContext(runtime: {
+  getUIState?: () => { trustedOrcaHooks?: PersistedTrustedOrcaHooks }
+  listRepos?: () => readonly { id: string }[]
+}): UnattendedSetupTrustContext | undefined {
+  try {
+    const trustedOrcaHooks = runtime.getUIState?.()?.trustedOrcaHooks
+    if (!trustedOrcaHooks) {
+      return undefined
+    }
+    return { trustedOrcaHooks, repos: runtime.listRepos?.() }
+  } catch {
+    return undefined
   }
-  return getEffectiveSetupRunPolicy(repo, group) === 'skip-by-default' ? 'skip' : 'run'
+}
+
+export function formatUnattendedSetupSkipWarning(args: {
+  hookFound?: boolean
+  state?: string
+  setupTrustMismatch?: boolean
+  skippedUnapprovedSharedHooks?: boolean
+}): string | undefined {
+  // Check mismatch first so command-only defaultTabs mismatches warn even without scripts.setup.
+  if (args.setupTrustMismatch) {
+    return 'Project setup hook in orca.yaml was skipped because its content changed since last approval; re-approve it in Orca or pass --setup run.'
+  }
+  if (!args.hookFound || args.state !== 'skipped') {
+    return undefined
+  }
+  if (args.skippedUnapprovedSharedHooks) {
+    return 'Project setup hook in orca.yaml was skipped because it has not been approved for this repository; approve it in Orca or pass --setup run.'
+  }
+  return undefined
 }
 
 export function getDefaultTabsLaunch(
   hooks: OrcaHooks | null,
   repo: WorkspaceHookOwner,
-  decision: SetupDecision = 'inherit',
-  group?: Pick<ProjectGroup, 'hookSettings'> | null
+  decision: SetupDecision = 'inherit'
 ): WorktreeDefaultTabsLaunch | undefined {
   const tabs = hooks?.defaultTabs ?? []
   if (tabs.length === 0) {
     return undefined
   }
   const hasCommands = tabs.some((tab) => Boolean(tab.command?.trim()))
-  const settings = getEffectiveRepoSettings(repo, group)
-  const sharedCommandPolicy = resolveHookCommandSourcePolicy(settings?.commandSourcePolicy, {
-    hasLocalScript: Boolean(settings?.scripts.setup?.trim())
-  })
+  const sharedCommandPolicy = resolveHookCommandSourcePolicy(
+    repo.hookSettings?.commandSourcePolicy,
+    {
+      hasLocalScript: Boolean(repo.hookSettings?.scripts.setup?.trim())
+    }
+  )
   // Local-only repos may inherit tab styling, but must not run shared commands.
   const canRunSharedCommands = sharedCommandPolicy !== 'local-only'
   const runCommands =
-    hasCommands && canRunSharedCommands ? shouldRunSetupForCreate(repo, decision, group) : false
+    hasCommands && canRunSharedCommands ? shouldRunSetupForCreate(repo, decision) : false
   return { tabs, runCommands }
 }

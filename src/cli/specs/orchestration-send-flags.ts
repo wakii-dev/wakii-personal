@@ -3,6 +3,7 @@ export const ORCHESTRATION_SEND_FLAGS = [
   'to',
   'chat',
   'item',
+  'for',
   'file',
   'on',
   'on-client',
@@ -24,5 +25,6 @@ export const ORCHESTRATION_SEND_FLAGS = [
   'files-modified',
   'report-path',
   'phase',
-  'interrupt'
+  'interrupt',
+  'delivery'
 ] as const

@@ -38,7 +38,10 @@ function fakeSeams(outputs: Record<string, string>) {
   const seams: RunnerSeams = {
     dispatchStep: async ({ node, renderedInput, iteration }) => {
       calls.push({ stepId: node.id, iteration, renderedInput })
-      return { dispatchId: `ctx_${node.id}_${iteration}`, output: outputs[`__iter:${iteration}:${node.id}`] ?? '' }
+      return {
+        dispatchId: `ctx_${node.id}_${iteration}`,
+        output: outputs[`__iter:${iteration}:${node.id}`] ?? ''
+      }
     },
     saveStepRun: () => {},
     escalateBlocked: ({ stepId }) => {
@@ -58,7 +61,10 @@ describe('runRecipe — sequence/repeat (P1-3)', () => {
       '__iter:1:fix': 'fixed'
     })
     const result = await runRecipe(
-      graph([step('investigate', 'smith'), step('fix', 'smith', '{{investigate.output}} + {{inputs.bug}}')]),
+      graph([
+        step('investigate', 'smith'),
+        step('fix', 'smith', '{{investigate.output}} + {{inputs.bug}}')
+      ]),
       { runId: 'run1', inputs: { bug: 'BUG-1' } },
       seams
     )

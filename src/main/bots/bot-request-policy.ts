@@ -9,10 +9,6 @@ import type { CachedPairedBotRoster } from './paired-bot-rosters'
 export const BOT_REQUEST_PURPOSES = ['status', 'handoff', 'question'] as const
 export type BotRequestPurpose = (typeof BOT_REQUEST_PURPOSES)[number]
 
-/** The deepest bot-to-bot hop a chain may reach, mirroring the worker chain's cap in
- *  `bot-chat-dispatches.ts`; a request past it is refused before it can spawn a turn. */
-export const BOT_REQUEST_CHAIN_MAX_DEPTH = 8
-
 /** Status informs: nothing comes back, so Orca never waits on it or tells its sender how it ended. */
 export function awaitsAnswer(purpose: BotRequestPurpose): boolean {
   return purpose !== 'status'
@@ -27,7 +23,6 @@ export type BotRequestRefusalCode =
   | 'bot_self'
   | 'bot_request_type'
   | 'bot_request_worker'
-  | 'chain_too_deep'
 
 type TargetBot = Pick<Bot, 'id' | 'name' | 'paused'>
 
@@ -99,8 +94,8 @@ export type BotRequestCheck = {
   type: string | undefined
   /** Sent by a worker that bot started, acting for it. */
   fromWorker?: boolean
-  /** The sender's bot-to-bot chain hop; a request past the cap refuses before it can loop. */
-  chainDepth?: number
+  /** Sent from a bot group member session, which can only reach chats inside its group room. */
+  inGroup?: boolean
 }
 
 /** Every rule but the duplicate send, which the database checks as it stores. */
@@ -120,20 +115,15 @@ export function botRequestRefusal(check: BotRequestCheck): BotRequestRefusal | n
         }
       : {
           code: 'bot_self',
-          message:
-            'You are already in that chat; nothing was sent. Do the work here, or send it to another of your chats with --chat <id> (`orca bot chats` lists them) or --chat new.'
+          message: check.inGroup
+            ? 'You are already in that chat; nothing was sent. Do the work here.'
+            : 'You are already in that chat; nothing was sent. Do the work here, or send it to another of your chats with --chat <id> (`orca bot chats` lists them) or --chat new.'
         }
   }
   if (target.paused) {
     return {
       code: 'bot_paused',
       message: `${target.name} is paused, so do the work yourself or tell the asker to try again once its owner unpauses it.`
-    }
-  }
-  if (check.chainDepth !== undefined && check.chainDepth >= BOT_REQUEST_CHAIN_MAX_DEPTH) {
-    return {
-      code: 'chain_too_deep',
-      message: `This bot-to-bot chain is ${check.chainDepth} hops deep, past the limit of ${BOT_REQUEST_CHAIN_MAX_DEPTH}. Do the work here, or ask the owner to run it directly.`
     }
   }
   if (!isBotRequestPurpose(check.type)) {
