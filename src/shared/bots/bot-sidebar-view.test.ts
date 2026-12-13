@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   arrangeBotSidebarEntries,
   normalizeBotSidebarView,
+  type BotSidebarEntryActivity,
   type BotSidebarView
 } from './bot-sidebar-view'
 
@@ -23,12 +24,12 @@ const entries: Entry[] = [
   bot('review', 'PR review bot'),
   bot('disk', 'Disk Space')
 ]
-const activity: Record<string, { needsYou: boolean; asleep: boolean; activityAt: number }> = {
-  release: { needsYou: false, asleep: false, activityAt: 500 },
-  docs: { needsYou: false, asleep: false, activityAt: 900 },
-  room: { needsYou: false, asleep: false, activityAt: 700 },
-  review: { needsYou: true, asleep: false, activityAt: 100 },
-  disk: { needsYou: false, asleep: false, activityAt: 500 }
+const activity: Record<string, BotSidebarEntryActivity> = {
+  release: { signal: null, asleep: false, activityAt: 500 },
+  docs: { signal: null, asleep: false, activityAt: 900 },
+  room: { signal: null, asleep: false, activityAt: 700 },
+  review: { signal: 'attention', asleep: false, activityAt: 100 },
+  disk: { signal: null, asleep: false, activityAt: 500 }
 }
 
 function arrange(view: Partial<BotSidebarView>): string[] {
@@ -47,7 +48,7 @@ describe('arrangeBotSidebarEntries', () => {
     ]
     const order = (sortBy: BotSidebarView['sortBy']): string[] =>
       arrangeBotSidebarEntries(made, { ...normalizeBotSidebarView(undefined), sortBy }, (entry) =>
-        entry.id === 'made' ? { needsYou: false, asleep: false, activityAt: 0 } : activity[entry.id]!
+        entry.id === 'made' ? { signal: null, asleep: false, activityAt: 0 } : activity[entry.id]!
       ).map((entry) => entry.id)
     expect(order('recent')).toEqual(['made', 'docs', 'room', 'release', 'disk', 'review'])
     expect(order('smart')).toEqual(['review', 'made', 'docs', 'room', 'release', 'disk'])
