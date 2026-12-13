@@ -97,3 +97,8 @@ export function seedWslMappedDriveAnswers(answers: readonly WslMappedDriveAnswer
     }
   }
 }
+
+export function clearWslMappedDriveLastKnownForTests(): void {
+  lastKnown.clear()
+  answerSink = null
+}

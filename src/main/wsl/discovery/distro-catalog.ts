@@ -1,7 +1,10 @@
 import { runProcessSync } from '@orca/process-host'
 import { filterUserWslDistros, parseWslDistros } from './wsl-distro-list-output'
 import { wslDistroListRetryDelayMs } from './wsl-distro-retry'
-import { dropStaleWslAvailabilityFailure } from './wsl-availability'
+import {
+  _resetWslAvailabilityCacheForTests,
+  dropStaleWslAvailabilityFailure
+} from './wsl-availability'
 import {
   WSL_PROBE_TIMEOUT_MS,
   runWslExe,
@@ -12,14 +15,16 @@ import {
   isWslListOutputLost,
   listedOrRegisteredWslDistros,
   readRegisteredWslDistrosLater,
+  resetWslListOutputLost,
   runningWhenListedNone
 } from './wsl-registered-distro-fallback'
 import {
+  _resetRunningWslDistroCacheForTests,
   resolveRunningWslDistros,
   type RunningWslDistroReadOptions
 } from './wsl-running-distro-cache'
 import { getWslHomeAsync, wslHomeProbeArgs, wslHomeProbeCache } from './wsl-home-probe'
-import { getCachedWslHome, rememberWslHome } from './wsl-home-cache'
+import { clearWslHomeCache, getCachedWslHome, rememberWslHome } from './wsl-home-cache'
 import { toWindowsWslPath } from '../../../shared/file-access/wsl-paths'
 import { notifyWslDiscoveryChanged } from './wsl-discovery-change'
 import {
@@ -309,4 +314,12 @@ export async function listRunningWslHomeDirsAsync(): Promise<string[]> {
     (await listRunningWslDistrosAsync()).map((distro) => getWslHomeAsync(distro))
   )
   return homes.filter((home): home is string => Boolean(home))
+}
+
+export function _resetWslCachesForTests(): void {
+  clearWslHomeCache()
+  wslHomeProbeCache.clear()
+  resetWslListOutputLost()
+  _resetRunningWslDistroCacheForTests()
+  _resetWslAvailabilityCacheForTests()
 }

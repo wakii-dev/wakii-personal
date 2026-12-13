@@ -7,6 +7,7 @@ import { win32 } from 'node:path'
 import { normalizeRuntimePathForComparison } from '../../../shared/file-access/cross-platform-path'
 import { parseWslUncPath } from '../../../shared/file-access/wsl-paths'
 import {
+  clearWslMappedDriveLastKnownForTests,
   isWslMappedDriveLastKnownInWsl,
   wslMappedDriveLastKnownWslShare,
   rememberWslMappedDriveFailure,
@@ -243,4 +244,10 @@ export async function refreshWslMappedDriveForUserAct(
   if (deps.platform === 'win32' && letter && isWslMappedDriveLastKnownInWsl(letter)) {
     await readWslMappedDriveShareNow(letter, deps)
   }
+}
+
+export function clearWslMappedDriveShareCacheForTests(): void {
+  cache.clear()
+  clearWslMappedDriveLastKnownForTests()
+  freshLookups.clear()
 }

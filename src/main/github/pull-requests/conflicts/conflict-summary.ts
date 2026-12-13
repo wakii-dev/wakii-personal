@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: the merge restored its dropped test-hook exports; derivation stays one module. */
 import type { PRConflictSummary } from '../../../../shared/github/pull-requests/pull-request-types'
 import {
   isUnsupportedMergeTreeMergeBaseError,
@@ -12,8 +13,13 @@ import {
 import { createLocalGitObjectQuarantine } from '../../../git/objects/local-git-object-quarantine'
 import { exitedWithStatus } from '../../../../shared/git/objects/git-object-quarantine'
 import { RuntimeRemoteFetchController } from '../../../runtime/repositories/runtime-remote-fetch-controller'
-import { withLocalGitCapabilityCacheForExecution } from '../../../git/command-runner/host-routing/git-capability-state'
+import { _resetCanonicalRepoKeyCacheForTests } from '../../../git/repositories/canonical-repo-key'
 import {
+  clearGitCapabilityStateForTests,
+  withLocalGitCapabilityCacheForExecution
+} from '../../../git/command-runner/host-routing/git-capability-state'
+import {
+  __resetPRConflictSummaryDerivationCachesForTests,
   buildConflictSummaryCacheKey,
   dedupeBaseOidResolve,
   dedupeSummaryDerivation,
@@ -35,6 +41,13 @@ let remoteFetches: BaseRefreshController | null = null
 
 export function setPRConflictSummaryRemoteFetches(controller: BaseRefreshController): void {
   remoteFetches = controller
+}
+
+export function __resetPRConflictSummaryCachesForTests(): void {
+  clearGitCapabilityStateForTests()
+  __resetPRConflictSummaryDerivationCachesForTests()
+  _resetCanonicalRepoKeyCacheForTests()
+  remoteFetches = null
 }
 
 // Why offline: a background preview must not lazy-fetch a partial clone's missing objects.
