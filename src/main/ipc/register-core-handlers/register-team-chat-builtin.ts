@@ -10,8 +10,6 @@ import { registerTeamChatHandlers, broadcastTeamChatTailChanged } from '../team-
 import { startTeamChatBuiltinHost } from '../../team-chat/team-chat-worker-host'
 import { ensureFirstRunKitInstalled } from '../../team-chat/team-chat-kit-first-run'
 import { createTeamChatBotMentionHost } from '../team-chat-bot-mention-host'
-import { runtimeBotGroups } from '../../bots/bot-group-runtime'
-import { tailTicketTimelineIntoRooms } from '../../bots/bot-group-ticket-timeline'
 
 export function registerTeamChatBuiltin(
   getUserDataPath: () => string,
@@ -30,11 +28,6 @@ export function registerTeamChatBuiltin(
     getUserDataPath(),
     () => {
       broadcastTeamChatTailChanged()
-      // The tick's tail-changed is the timeline's only driver: mirror ticket events and the cron's
-      // alerts into the same-named bot group room. No pass of its own ever runs.
-      if (runtime) {
-        tailTicketTimelineIntoRooms(runtimeBotGroups(runtime))
-      }
     },
     runtime ? createTeamChatBotMentionHost(runtime) : undefined
   )

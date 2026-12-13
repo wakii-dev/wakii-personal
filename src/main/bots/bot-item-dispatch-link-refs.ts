@@ -59,8 +59,7 @@ const OP_LINK_BEHAVIOR: Record<BotItemsOp, BotItemsDispatchLinkBehavior> = {
   // Writes that insert rows into item_links
   add: 'add',
   link: 'link',
-  linkStartedWorker: 'linkStartedWorker',
-  selfWorkClaim: 'write'
+  linkStartedWorker: 'linkStartedWorker'
 }
 
 function isDispatchLink(entry: unknown): entry is { kind: 'dispatch'; ref: string } {
