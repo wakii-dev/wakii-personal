@@ -105,7 +105,7 @@ describe('botAutomationSessions', () => {
     const { deps, sessions: chats } = sessions()
 
     await expect(
-      chats.sendToBotChat(bot, 'closed-chat', 'PR merged', undefined, true)
+      chats.sendToBotChat(bot, 'closed-chat', 'PR merged', undefined, 'owner')
     ).resolves.toMatchObject({ sessionId: 'chat-session' })
     expect(deps.chats.sendToChat).toHaveBeenCalledOnce()
     expect(deps.chats.sendToSession).not.toHaveBeenCalled()
@@ -130,13 +130,19 @@ describe('botAutomationSessions', () => {
       instructionsLength: 0
     }
 
-    await chats.sendToBotChat(bot, 'closed-chat', 'PR merged', { automationRun }, true)
-    await chats.sendToBotChat(bot, 'side-chat', 'PR merged', { automationRun }, true)
+    await chats.sendToBotChat(bot, 'closed-chat', 'PR merged', { automationRun }, 'owner')
+    await chats.sendToBotChat(bot, 'side-chat', 'PR merged', { automationRun }, 'owner')
 
     const { toConversation: _dropped, ...homeRun } = automationRun
-    expect(deps.chats.sendToChat).toHaveBeenCalledExactlyOnceWith(bot.id, 'PR merged', undefined, {
-      automationRun: homeRun
-    })
+    expect(deps.chats.sendToChat).toHaveBeenCalledExactlyOnceWith(
+      bot.id,
+      'owner',
+      'PR merged',
+      undefined,
+      {
+        automationRun: homeRun
+      }
+    )
     expect(deps.chats.sendToSession).toHaveBeenCalledExactlyOnceWith(
       bot.id,
       'side-chat-after-clear',
@@ -158,13 +164,14 @@ describe('botAutomationSessions', () => {
   it('returns the Chat session and message the prompt went to', async () => {
     const { deps, sessions: chat } = sessions()
 
-    await expect(chat.sendToChat(bot, 'Summarize the night')).resolves.toEqual({
+    await expect(chat.sendToChat(bot, 'owner', 'Summarize the night')).resolves.toEqual({
       sessionId: 'chat-session',
       clientMessageId: 'm',
       fingerprint: 'f'
     })
     expect(deps.chats.sendToChat).toHaveBeenCalledExactlyOnceWith(
       bot.id,
+      'owner',
       'Summarize the night',
       undefined,
       undefined
@@ -176,7 +183,9 @@ describe('botAutomationSessions', () => {
       kind: 'refused',
       refusal: { code: 'agent_session_conflict', message: 'The chat is not open.' }
     })
-    await expect(refused.sessions.sendToChat(bot, 'hi')).rejects.toThrow('The chat is not open.')
+    await expect(refused.sessions.sendToChat(bot, 'owner', 'hi')).rejects.toThrow(
+      'The chat is not open.'
+    )
 
     const rejected = sessions({
       kind: 'sent',
@@ -184,7 +193,9 @@ describe('botAutomationSessions', () => {
       commandFingerprint: 'fp',
       submission: submission({ dispatchState: 'rejected', reason: 'The agent stopped.' })
     })
-    await expect(rejected.sessions.sendToChat(bot, 'hi')).rejects.toThrow('The agent stopped.')
+    await expect(rejected.sessions.sendToChat(bot, 'owner', 'hi')).rejects.toThrow(
+      'The agent stopped.'
+    )
   })
 })
 
