@@ -7,7 +7,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { cn } from '@/lib/class-names'
-import type { BotGroupMessage } from '../../../../shared/bots/bot-group'
+import type { BotGroup, BotGroupMessage } from '../../../../shared/bots/bot-group'
+import type { Bot } from '../../../../shared/bot-types'
+import { roomLiveSeats } from './bot-group-room-live'
+import type { BotGroupSession } from './BotGroupSessionReader'
+import { useBotGroupMembers } from './use-bot-group-members'
 
 export type RailMember = {
   name: string
@@ -211,4 +215,57 @@ export function BotGroupRoomRail({
       ) : null}
     </aside>
   )
+}
+
+// Room rail members state (wiring from ae5e7804820, re-mounted): live seats next to the
+// transcript, fed by the room's own data — no poll. The rail JSX ships from this hook so
+// dropping the mount from BotGroupChat means dropping the hook call with it.
+export function useBotGroupRoomRail(
+  group: BotGroup | undefined,
+  bots: readonly Bot[],
+  sessions: ReadonlyMap<string, BotGroupSession>,
+  messages: readonly BotGroupMessage[],
+  isVisible: boolean
+): { memberBots: readonly Bot[]; working: boolean; railEl: React.JSX.Element | null } {
+  const memberBots = useBotGroupMembers(group ?? null)
+  const working =
+    group?.members.some((member) => sessions.get(member.sessionId)?.isWorking) ?? false
+  const seats = useMemo(
+    () =>
+      group
+        ? roomLiveSeats(
+            group.members.map((member) => ({
+              botId: member.botId,
+              name:
+                bots.find((bot) => bot.id === member.botId && bot.hostId === group.hostId)?.name ??
+                member.botId,
+              working: sessions.get(member.sessionId)?.isWorking ?? false
+            })),
+            messages
+          )
+        : [],
+    [group, bots, sessions, messages]
+  )
+  const [syncedAt, setSyncedAt] = useState(() => Date.now())
+  useEffect(() => setSyncedAt(Date.now()), [messages, seats])
+  const railMembers = useMemo(() => {
+    if (!group) {
+      return []
+    }
+    return group.members.flatMap((member) => {
+      const bot = bots.find((bot) => bot.id === member.botId && bot.hostId === group.hostId)
+      if (!bot) {
+        return []
+      }
+      const seat = seats.find((seat) => seat.botId === bot.id)
+      return [{ name: bot.name, working: Boolean(seat), doing: seat?.task ?? null }]
+    })
+  }, [group, bots, seats])
+  return {
+    memberBots,
+    working,
+    railEl: isVisible ? (
+      <BotGroupRoomRail members={railMembers} messages={messages} updatedAt={syncedAt} />
+    ) : null
+  }
 }

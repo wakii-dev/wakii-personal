@@ -4,6 +4,7 @@
 // signature, khối rảnh; items strip identity-safe (chip không gán tên bot);
 // i18n parity en/vi cho label mới.
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
+import { readFileSync } from 'node:fs'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -104,9 +105,25 @@ describe('BotGroupRoomRail (redesign B)', () => {
   })
 
   it('i18n parity: label mới có ở cả en + vi', () => {
-    for (const key of ['railRunning', 'railIdle', 'railMore', 'roomTyping', 'roomUpdatedAt']) {
+    for (const key of [
+      'railRunning',
+      'railIdle',
+      'railMore',
+      'roomTyping',
+      'roomUpdatedAt',
+      'needsYouStrip',
+      'needsYouStripOpen',
+      'needsYouStripAsk'
+    ]) {
       expect(enLocale.bots.groups[key as keyof typeof enLocale.bots.groups]).toBeTruthy()
       expect(viLocale.bots.groups[key as keyof typeof viLocale.bots.groups]).toBeTruthy()
     }
+  })
+
+  // Regression: merge 71b17a1f4ee từng xoá mount RoomRail khỏi BotGroupChat — mount phải còn.
+  it('RoomRail được mount trong BotGroupChat (chống xoá khi merge)', () => {
+    const source = readFileSync(`${import.meta.dirname}/BotGroupChat.tsx`, 'utf8')
+    expect(source).toContain("from './bot-group-room-rail'")
+    expect(source).toContain('{rail.railEl}')
   })
 })

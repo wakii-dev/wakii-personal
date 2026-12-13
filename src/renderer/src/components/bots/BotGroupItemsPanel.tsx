@@ -37,12 +37,18 @@ function botNames(bots: readonly Bot[], t: Translate): string {
     : t('bots.groups.items.orNames', '{{names}} or {{last}}', { names: names.join(', '), last })
 }
 
-export function BotGroupItemsPanel({ group }: { group: BotGroup }): React.JSX.Element {
+export function BotGroupItemsPanel({
+  group,
+  initialNeedsYouOnly = false
+}: {
+  group: BotGroup
+  initialNeedsYouOnly?: boolean
+}): React.JSX.Element {
   const t = useTranslate()
   const [heldKey, setHeldKey] = useState<string | null>(null)
   const members = useBotGroupMembers(group, heldKey)
   const [botIds, setBotIds] = useState<readonly string[] | null>(null)
-  const [needsYouOnly, setNeedsYouOnly] = useState(false)
+  const [needsYouOnly, setNeedsYouOnly] = useState(initialNeedsYouOnly)
   const filter: BotItemFilter = useMemo(() => {
     // A member that left drops out of the filter.
     const shown = botIds?.filter((id) => members.some((bot) => bot.id === id)) ?? []

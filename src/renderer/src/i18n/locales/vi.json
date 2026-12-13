@@ -18993,7 +18993,10 @@
       "railMore": "+{{count}} đang chạy",
       "roomTyping": "đang gõ…",
       "roomUpdatedAt": "cập nhật {{time}}",
-      "railRunning": "ĐANG CHẠY"
+      "railRunning": "ĐANG CHẠY",
+      "needsYouStrip": "CẦN BẠN",
+      "needsYouStripOpen": "Mở item #{{number}}",
+      "needsYouStripAsk": "chờ bạn trả lời"
     }
   },
   "recipes": {

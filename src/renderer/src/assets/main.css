@@ -5850,3 +5850,33 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
 :root[data-browser-annotate-see-through] [data-annotate-palette-tooltip] {
   display: none;
 }
+
+/* Room rail (bot group): card enter + typing dots. */
+@keyframes rail-enter {
+  from {
+    transform: translateY(4px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+.room-rail-card-enter {
+  animation: rail-enter 200ms ease-out both;
+}
+.room-rail-typing-dot {
+  animation: rail-enter 1s ease-in-out infinite;
+}
+.room-rail-typing-dot:nth-child(2) {
+  animation-delay: 150ms;
+}
+.room-rail-typing-dot:nth-child(3) {
+  animation-delay: 300ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .room-rail-card-enter,
+  .room-rail-typing-dot {
+    animation: none;
+  }
+}
