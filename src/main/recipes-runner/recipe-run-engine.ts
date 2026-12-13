@@ -62,12 +62,14 @@ function assertRuntimeSupported(node: RecipeNode): void {
   }
 }
 
-/** Quét cây TRƯỚC step đầu (design §6): node chưa hỗ trợ, vai thiếu seat, seat chết,
- *  human_gate không phải owner — đều fail-loud, không thi công một phần. */
+/** Quét cây TRƯỚC step đầu (design §6): node chưa hỗ trợ, vai thiếu seat trong
+ *  charter, human_gate không phải owner — đều fail-loud, không thi công một phần.
+ *  Pilot finding #1 (11/12): seat KHÔNG cần sống trước — dispatchStep spawn pane
+ *  qua team-orch worker-start, refusal thật (grid/file-lane/provider) lộ tại
+ *  dispatch và escalate [HỎI]. Đối chiếu roster là việc của R2.1 (skill PM). */
 export function preflightRecipeRun(args: {
   recipe: RecipeDefinition
   charter: ReadonlyMap<string, readonly string[]>
-  liveSeats: ReadonlySet<string>
 }): void {
   const flat = flattenRunNodes(args.recipe.steps)
   const unsupported = flat.filter((node) => !RUNTIME_SUPPORTED_TYPES.has(node.type))
@@ -85,15 +87,6 @@ export function preflightRecipeRun(args: {
   ]
   if (missingRoles.length > 0) {
     throw new Error(`Charter thiếu vai mà recipe cần: ${missingRoles.join(', ')}`)
-  }
-  for (const node of flat) {
-    if (node.type !== 'step') {
-      continue
-    }
-    const dead = (args.charter.get(node.agentRef) ?? []).filter((seat) => !args.liveSeats.has(seat))
-    if (dead.length === (args.charter.get(node.agentRef) ?? []).length) {
-      throw new Error(`Vai ${node.agentRef} không còn seat sống: ${dead.join(', ')}`)
-    }
   }
   for (const node of flat) {
     if (node.type === 'human_gate' && node.authorityRef !== 'owner') {

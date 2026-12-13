@@ -49,7 +49,6 @@ describe('createRecipeRunChatCards', () => {
       readViews: () => views,
       resolveChat: () => 'session-1',
       appendCard,
-      now: () => 10_000,
       setTimer: timer.setTimer
     })
     cards.start()
@@ -69,7 +68,6 @@ describe('createRecipeRunChatCards', () => {
       readViews: () => [view({})],
       resolveChat: () => (chatAvailable ? 'session-1' : null),
       appendCard,
-      now: () => 10_000,
       setTimer: timer.setTimer
     })
     cards.start()
@@ -94,7 +92,6 @@ describe('createRecipeRunChatCards', () => {
       readViews: () => [view({})],
       resolveChat: () => 'session-1',
       appendCard,
-      now: () => 10_000,
       setTimer: timer.setTimer
     })
     cards.start()
@@ -113,7 +110,6 @@ describe('createRecipeRunChatCards', () => {
       resolveChat: () => 'session-1',
       appendCard: async () => true,
       setTimer: timer.setTimer,
-      now: () => 10_000,
       activeIntervalMs: 4_000,
       idleIntervalMs: 20_000
     })
@@ -129,8 +125,7 @@ describe('createRecipeRunChatCards', () => {
       readViews: () => [view({})],
       resolveChat: () => 'session-1',
       appendCard: async () => true,
-      setTimer: timer.setTimer,
-      now: () => 10_000
+      setTimer: timer.setTimer
     })
     cards.start()
     cards.stop()
@@ -152,36 +147,10 @@ describe('createRecipeRunChatCards', () => {
       },
       resolveChat: () => 'session-1',
       appendCard: async () => true,
-      setTimer: timer.setTimer,
-      now: () => 10_000
+      setTimer: timer.setTimer
     })
     cards.start()
     await timer.flush(2)
     expect(calls).toBeGreaterThanOrEqual(2)
-  })
-})
-
-describe('createRecipeRunChatCards — tuổi run', () => {
-  it('run cũ hơn maxAgeMs không neo card (tránh tràn lịch sử khi app mới mở)', async () => {
-    const timer = fakeTimer()
-    const appendCard = vi.fn().mockResolvedValue(true)
-    const cards = createRecipeRunChatCards({
-      readViews: () => [
-        view({ startedAt: 100, status: 'done' }),
-        view({ runId: 'run-new', startedAt: 9_999, status: 'running' })
-      ],
-      resolveChat: () => 'session-1',
-      appendCard,
-      setTimer: timer.setTimer,
-      maxAgeMs: 1_000,
-      now: () => 10_000
-    })
-    cards.start()
-    await timer.flush(1)
-    expect(appendCard).toHaveBeenCalledTimes(1)
-    expect(appendCard).toHaveBeenCalledWith(
-      'session-1',
-      expect.objectContaining({ runId: 'run-new' })
-    )
   })
 })

@@ -15,9 +15,9 @@ import {
 const KIT_SCHEMA = `
 CREATE TABLE IF NOT EXISTS events (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  kind TEXT, room TEXT, pane TEXT, payload TEXT,
-  event_id TEXT UNIQUE, ts INTEGER
+  kind TEXT, room TEXT, pane TEXT, payload TEXT, ts INTEGER, event_id TEXT
 );
+CREATE UNIQUE INDEX IF NOT EXISTS idx_events_eid ON events(event_id) WHERE event_id <> '';
 CREATE TABLE IF NOT EXISTS messages (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   room TEXT, sender TEXT, role TEXT, kind TEXT, payload TEXT, ts INTEGER
@@ -41,7 +41,7 @@ describe('createRecipeRunBinSeams', () => {
   let db: DatabaseSync
   let gatesDir: string
   let sentLines: string[]
-  let runCalls: { program: string; args: string[] }[]
+  let runCalls: { program: string; args: string[]; options?: { cwd?: string } }[]
 
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), 'recipe-bin-seams-'))
@@ -60,12 +60,56 @@ describe('createRecipeRunBinSeams', () => {
 
   function makeRun(responses: BinCommandResult[]): RunBinCommand {
     let workerStartCalls = 0
-    return async (program, args) => {
-      runCalls.push({ program, args })
+    return async (program, args, options) => {
+      runCalls.push({ program, args, options })
       const base = join(dir, 'bin')
       if (program === join(base, 'team-chat')) {
         sentLines.push(args.join(' '))
         return { code: 0, stdout: '', stderr: '' }
+      }
+      if (program === 'orca-test' && args[0] === 'agent') {
+        return {
+          code: 0,
+          stdout: JSON.stringify({
+            result: {
+              agents: [
+                {
+                  orcaSessionId: 'sess-1',
+                  lastAssistantMessage: 'DONE --report assessment thật từ worker orchestration'
+                }
+              ]
+            }
+          }),
+          stderr: ''
+        }
+      }
+      if (program === 'orca-test' && args[1] === 'worker-read') {
+        return {
+          code: 0,
+          stdout: JSON.stringify({
+            result: {
+              status: 'succeeded',
+              transcript: {
+                messages: [
+                  { role: 'user', blocks: [{ type: 'text', text: 'brief' }] },
+                  {
+                    role: 'assistant',
+                    blocks: [{ type: 'text', text: 'REPORT THẬT từ worker-read transcript' }]
+                  }
+                ]
+              }
+            }
+          }),
+          stderr: ''
+        }
+      }
+      if (program === 'orca-test' && args[0] === 'orchestration' && args[1] === 'worker-list') {
+        return {
+          code: 0,
+          stdout:
+            'dispatchId=ctx_9f31 taskId=task_1 state=succeeded liveness=exited terminal=structworker_sess-1 terminalState=released',
+          stderr: ''
+        }
       }
       workerStartCalls += 1
       return responses[Math.min(workerStartCalls - 1, responses.length - 1)] ?? responses[0]!
@@ -74,20 +118,21 @@ describe('createRecipeRunBinSeams', () => {
 
   function makeSeams(
     run: RunBinCommand,
-    charter = new Map([['engineering.implementer', ['dev']]])
+    charter = new Map([['engineering.implementer', ['dev']]]),
+    from = 'captain'
   ) {
     return createRecipeRunBinSeams({
       room: 'orca',
-      from: 'captain',
+      from,
       runId: 'run-1',
       charter,
-      liveSeats: new Set(['dev']),
       roomWorktree: '/wt/orca',
       dbPath,
       store: {
         checkpointStep: () => undefined
       },
       binDir: join(dir, 'bin'),
+      orcaBin: 'orca-test',
       gatesDir,
       pollIntervalMs: 0,
       now: () => FIXED_NOW,
@@ -129,7 +174,86 @@ describe('createRecipeRunBinSeams', () => {
     expect(starts[0]?.args).toContain('--room')
     expect(starts[0]?.args).toContain('orca')
     expect(starts[0]?.args).toContain('--worktree')
-    expect(starts[0]?.args).toContain('/wt/orca')
+    expect(starts[0]?.args).toContain('path:/wt/orca')
+  })
+
+  it('dispatchStep: worker orchestration — settle qua worker-list, output từ agent list (pilot finding #9)', async () => {
+    const seams = makeSeams(
+      makeRun([{ code: 0, stdout: 'spawn ok dispatch ctx_9f31', stderr: '' }])
+    )
+    const settled = await seams.dispatchStep({ node: stepNode, renderedPrompt: 'x' })
+    expect(settled).toEqual({
+      dispatchId: 'ctx_9f31',
+      output: 'REPORT THẬT từ worker-read transcript'
+    })
+    const workerList = runCalls.find(
+      (call) => call.program === 'orca-test' && call.args[0] === 'orchestration'
+    )
+    expect(workerList?.args).toContain('worker-list')
+  })
+
+  it('dispatchStep mồ côi (finding #5): worker-list đứng im in_progress, worker-read báo failed → throw không chờ vô hạn', async () => {
+    const seams = createRecipeRunBinSeams({
+      room: 'orca',
+      from: '',
+      runId: 'run-1',
+      charter: new Map([['engineering.implementer', ['dev']]]),
+      roomWorktree: '/wt/orca',
+      dbPath,
+      store: { checkpointStep: () => undefined },
+      binDir: join(dir, 'bin'),
+      orcaBin: 'orca-orphan',
+      gatesDir,
+      pollIntervalMs: 0,
+      now: () => FIXED_NOW,
+      sleep: async () => undefined,
+      run: async (program, args) => {
+        runCalls.push({ program, args })
+        if (program === join(dir, 'bin', 'team-chat')) {
+          sentLines.push(args.join(' '))
+          return { code: 0, stdout: '', stderr: '' }
+        }
+        if (program === 'orca-orphan' && args[1] === 'worker-read') {
+          return {
+            code: 0,
+            stdout: JSON.stringify({ result: { status: 'failed', transcript: { messages: [] } } }),
+            stderr: ''
+          }
+        }
+        if (program === 'orca-orphan' && args[0] === 'orchestration' && args[1] === 'worker-list') {
+          return {
+            code: 0,
+            stdout: 'dispatchId=ctx_dead taskId=t1 state=ready outcome=in_progress liveness=live',
+            stderr: ''
+          }
+        }
+        return { code: 0, stdout: 'spawn ok dispatch ctx_dead', stderr: '' }
+      },
+      openDb: () => ({
+        all: (sql: string, ...params: (string | number | null)[]) =>
+          db.prepare(sql).all(...params) as Record<string, unknown>[],
+        run: (sql: string, ...params: (string | number | null)[]) =>
+          Number(db.prepare(sql).run(...params).changes),
+        close: () => undefined
+      })
+    })
+    await expect(seams.dispatchStep({ node: stepNode, renderedPrompt: 'x' })).rejects.toThrow(
+      /failed|mồ côi/
+    )
+  })
+
+  it('dispatchStep: from rỗng → KHÔNG truyền --from (session tự mang identity — pilot finding #6)', async () => {
+    db.exec(
+      `INSERT INTO events (kind, room, payload, event_id, ts) VALUES ('worker.done', 'orca', '{"name":"dev"}', 'e-nofrom', ${FIXED_NOW - 100});`
+    )
+    const seams = makeSeams(
+      makeRun([{ code: 0, stdout: 'spawn ok dispatch ctx_nofrom', stderr: '' }]),
+      undefined,
+      ''
+    )
+    await seams.dispatchStep({ node: stepNode, renderedPrompt: 'x' })
+    const start = runCalls.find((call) => call.args[0] === 'worker-start')
+    expect(start?.args.includes('--from')).toBe(false)
   })
 
   it('dispatchStep: lỗi cứng (không phải refusal) → throw ngay, không retry', async () => {
@@ -174,6 +298,18 @@ describe('createRecipeRunBinSeams', () => {
     expect(JSON.parse(readFileSync(markerPath, 'utf8'))).toMatchObject({ planGateOpen: true })
     const gateWait = runCalls.find((call) => call.args[0] === 'gate-wait')
     expect(gateWait?.args).toContain('/wt/orca')
+  })
+
+  it('humanGate: gate-wait chạy với cwd = room worktree (finding #14 — marker theo cwd)', async () => {
+    const seams = makeSeams(makeRun([{ code: 1, stdout: '', stderr: 'timeout' }]))
+    await expect(
+      seams.humanGate({
+        node: { type: 'human_gate', id: 'g', authorityRef: 'owner', prompt: 'Duyệt?' },
+        runId: 'run-1'
+      })
+    ).rejects.toThrow()
+    const gateWait = runCalls.find((call) => call.args[0] === 'gate-wait')
+    expect(gateWait?.options).toEqual({ cwd: '/wt/orca' })
   })
 
   it('humanGate: gate-wait timeout → reject rõ lý do', async () => {

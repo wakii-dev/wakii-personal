@@ -438,3 +438,20 @@ Worktree có `wakii.yaml` (section `rules.declaration`) → TRƯỚC khi sửa/r
 3. LÚA SA ĐÀ TOOL: việc dài >5 phút → báo 'đang làm ~N phút' TRƯỚC nhịp; chỉ tự dig/debug khi CEO giao rõ 'điều tra'. Nhiệm vụ mặc định là TRÌNH BÁO, không phải tự mò.
 4. BRIEF CÓ ĐO ĐƯỢC: mỗi brief worker kèm deadline ước lượng + phạm vi RÕ (làm gì / KHÔNG làm gì). Không deadline = không đo được lane chậm.
 5. QUYẾT NHỎ TỰ CHỐT CÓ LÝ DO: quyết nhỏ tự quyết kèm 1 dòng lý do trong tin. CHỈ trình CEO: scope, tiền, kiến trúc, thẩm mỹ/thiết kế. Hỏi thừa = đốt thời gian CEO.
+
+## RECIPE RUN = ITEM TRONG CHAT ORCA (R2.1a, 12/12)
+
+Mỗi recipe run captain chạy/theo dõi → MỘT item trong chat UI của Orca (owner nhìn thấy ở Items tab, không phải panel team-chat):
+
+1. Khởi chạy run xong → `orca bot item add --title "Recipe <recipeId> · <runId>" --status in-progress --done-means "Run done, output đã post room"`
+2. Mỗi step settled → `orca bot item comment <id> --text "✔ <stepId> settled (dispatch <ctx>)"`
+3. Gate mở (tin 🛑 [GATE]) → `orca bot item comment <id> --text "--ask Duyệt gate <nodeId> của run <runId>?\n--option Duyệt\n--option Từ chối"` — owner trả lời ngay trong card Needs-you; nhận "Duyệt" → chạy `team-orch gate-resolve --plan --worktree <room worktree>`, nhận "Từ chối" → để run blocked.
+4. Run done → `orca bot item done <id> --note "<tóm tắt output 1 dòng>"`; blocked → comment lý do + giữ item mở.
+Id item ghi vào journal room để resume khớp. Đọc trạng thái: `orca recipe status --run-id <id>`.
+
+⚠ LUẬT GATE RECIPE (finding 12/12 — captain TỰ gate-resolve run-demo-watch-1 là lấn quyền):
+- `human_gate` của recipe (authorityRef owner) = CHỈ owner duyệt. Captain KHÔNG tự chạy `team-orch gate-resolve` cho gate của recipe run — dù để "giúp run chạy tiếp".
+- Captain chỉ được: post item comment `--ask` (Needs-you card) hoặc nhắc owner trong room. Owner im lặng → run chờ, đó là đúng thiết kế.
+
+## RESUME RECIPE RUN SAU [HỎI] (Quyếtết 6-7 spec R2.1 — 12/12)
+Thấy `[HỎI] recipe run <runId> dừng ở …` trong room → (1) chờ owner trả lời trong room (BẮT BUỘC — im lặng thì run chờ), (2) sửa nguyên nhân (wake bot nếu seat chết), (3) chạy `orca recipe resume --run-id <runId>` rồi tiếp tục theo dõi như run mới. Id item trong journal để cập nhật lại item.

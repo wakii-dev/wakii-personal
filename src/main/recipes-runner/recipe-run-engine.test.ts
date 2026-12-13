@@ -70,7 +70,6 @@ function fakeSeams() {
 }
 
 const charter = new Map([['engineering.implementer', ['dev']]])
-const liveSeats = new Set(['dev'])
 
 describe('preflightRecipeRun', () => {
   it('node chưa hỗ trợ → UNSUPPORTED_AT_RUNTIME trước step đầu, liệt kê đủ nodeId+type', () => {
@@ -86,39 +85,25 @@ describe('preflightRecipeRun', () => {
       },
       { type: 'watch', id: 'w', sourceRef: 'x', event: 'y' }
     ])
-    expect(() => preflightRecipeRun({ recipe: tree, charter, liveSeats })).toThrow(
-      /UNSUPPORTED_AT_RUNTIME/
-    )
-    expect(() => preflightRecipeRun({ recipe: tree, charter, liveSeats })).toThrow(
-      /par.*parallel.*w.*watch/s
-    )
+    expect(() => preflightRecipeRun({ recipe: tree, charter })).toThrow(/UNSUPPORTED_AT_RUNTIME/)
+    expect(() => preflightRecipeRun({ recipe: tree, charter })).toThrow(/par.*parallel.*w.*watch/s)
   })
 
   it('vai không có seat trong charter → fail-loud liệt kê vai thiếu', () => {
     const tree = recipe([step('a'), step('b2', { agentRef: 'research.scout' })])
-    expect(() => preflightRecipeRun({ recipe: tree, charter, liveSeats })).toThrow(
-      /research\.scout/
-    )
+    expect(() => preflightRecipeRun({ recipe: tree, charter })).toThrow(/research\.scout/)
   })
 
-  it('seat không sống → fail-loud; còn ≥1 seat sống thì qua', () => {
+  it('charter khai seat là đủ — không đòi seat sống trước (spawn-per-step, pilot finding #1)', () => {
     const twoSeats = new Map([['engineering.implementer', ['dev', 'dev2']]])
-    const live = new Set(['dev2'])
     expect(() =>
-      preflightRecipeRun({ recipe: recipe([step('a')]), charter: twoSeats, liveSeats: live })
+      preflightRecipeRun({ recipe: recipe([step('a')]), charter: twoSeats })
     ).not.toThrow()
-    expect(() =>
-      preflightRecipeRun({
-        recipe: recipe([step('a')]),
-        charter: twoSeats,
-        liveSeats: new Set(['x'])
-      })
-    ).toThrow(/engineering\.implementer.*dev/)
   })
 
   it('human_gate authorityRef khác owner → fail-loud (owner không map bot)', () => {
     const tree = recipe([{ type: 'human_gate', id: 'g', authorityRef: 'pm-bot', prompt: 'Duyệt?' }])
-    expect(() => preflightRecipeRun({ recipe: tree, charter, liveSeats })).toThrow(/pm-bot/)
+    expect(() => preflightRecipeRun({ recipe: tree, charter })).toThrow(/pm-bot/)
   })
 
   it('đủ điều kiện → không throw', () => {
@@ -128,8 +113,7 @@ describe('preflightRecipeRun', () => {
         charter: new Map([
           ['engineering.implementer', ['dev']],
           ['engineering.reviewer', ['reviewer']]
-        ]),
-        liveSeats: new Set(['dev', 'reviewer'])
+        ])
       })
     ).not.toThrow()
   })

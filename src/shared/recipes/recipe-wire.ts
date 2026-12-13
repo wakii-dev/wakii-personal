@@ -3,7 +3,9 @@
 // (runner CLI là nguồn sự thật, Quyết định 7 spec R2.1). Journal chỉ neo card
 // (AgentJournalWorkflowRunItem); renderer fetch per-run qua RPC, không poll toàn
 // bộ runs (mẫu zero-leak getRoomStatus).
-export type RecipeLifecycleStatus = 'running' | 'blocked' | 'done' | 'failed'
+// Merge (2.3.36): phần dưới thêm wire types RecipePanel (nhánh wakii-dev) —
+// additive, không đổi contract card ở trên.
+export type RecipeLifecycleStatus = 'planning' | 'running' | 'blocked' | 'done' | 'failed'
 
 /** Trạng thái 1 bước trong card: settled lấy từ bảng, còn lại suy từ thứ tự manifest. */
 export type RecipeCardStepStatus = 'pending' | 'running' | 'done' | 'failed' | 'awaiting'
@@ -54,4 +56,60 @@ export type RecipeRunViewResult = {
 export type RecipeGateApproveResult = {
   ok: boolean
   reason?: string
+}
+
+// ——— RecipePanel wire (wakii-dev) — plan-preview + run progress qua IPC ———
+export type RecipePreviewStep = {
+  stepId: string
+  type: 'step' | 'repeat'
+  agent: string
+  description?: string
+  input?: string
+  outputs?: string[]
+  maxIterations?: number
+  onMaxIterations?: string
+  exitCondition?: { containsText?: string } | null
+  steps?: RecipePreviewStep[]
+}
+
+export type RecipePreview = {
+  recipeId: string
+  name: string
+  description?: string
+  requiredInputs?: { name: string; description?: string }[]
+  steps: RecipePreviewStep[]
+}
+
+export type RecipePreviewResult = {
+  ok: boolean
+  reason?: string
+  preview?: RecipePreview
+}
+
+export type RecipeStepRun = {
+  stepId: string
+  iteration: number
+  status: RecipeLifecycleStatus
+  dispatchId?: string
+  startedAt?: number
+  endedAt?: number
+}
+
+export type RecipeRunStatus = {
+  runId: string
+  recipeId: string
+  status: RecipeLifecycleStatus
+  steps: RecipeStepRun[]
+}
+
+export type RecipeRunStatusResult = {
+  ok: boolean
+  reason?: string
+  run?: RecipeRunStatus
+}
+
+export type RecipeRunResult = {
+  ok: boolean
+  reason?: string
+  runId?: string
 }

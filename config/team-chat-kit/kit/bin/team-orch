@@ -1273,14 +1273,21 @@ def b64(s):
     import base64
     return base64.urlsafe_b64encode(s.encode()).decode().rstrip('=')
 open_gate = False
+marker_seen = False
 for p in list(cwds) + ([wt, want] if wt else []):
     if not p: continue
     f = os.path.join(gates_dir, b64(p) + '.json')
     if os.path.isfile(f):
         try: m = json.load(open(f, encoding='utf-8'))
         except Exception: continue
+        marker_seen = True
         if m.get('planGateOpen'): open_gate = True
         else: print('CLOSED'); sys.exit(0)
+if marker_seen:
+    # R2.0 recipe (finding #14): marker là ý định HIỆN TẠI của gate sống trên
+    # worktree — recipe mở gate mới sau các gate đã resolve. Đừng để DB
+    # approved CŨ cùng worktree ghi đè: DB chỉ fallback khi không marker nào.
+    print('OPEN' if open_gate else 'NONE'); sys.exit(0)
 try:
     db = sqlite3.connect(db_path, timeout=5)
     db.execute('PRAGMA busy_timeout=5000')
