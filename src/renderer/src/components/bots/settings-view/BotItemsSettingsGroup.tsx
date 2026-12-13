@@ -17,6 +17,10 @@ import { SettingsInsetGroup, SettingsInsetRow } from './BotSettingsRows'
 
 const CHOICES: readonly BotItemsStale[] = [3, 5, 7, 14, 'never']
 
+// No default-channel getter exists in the renderer yet (main process owns it), so the
+// announce line pins the team-chat default; TODO: read from settings when a getter lands.
+const SELF_APPROVE_ANNOUNCE_CHANNEL = 'wakii-hq'
+
 export function BotItemsSettingsGroup({
   bot,
   update
@@ -73,7 +77,7 @@ function BotSelfApproveRow({
                 : t('settings.bots.selfApproveOff', 'TẮT')
             }
           ),
-          channel: 'wakii-hq'
+          channel: SELF_APPROVE_ANNOUNCE_CHANNEL
         })
         .catch(() => {})
     }, 1500)
@@ -87,7 +91,12 @@ function BotSelfApproveRow({
           aria-label={t('settings.bots.selfApprove', 'Bot tự nhận việc (selfApprove)')}
           onCheckedChange={() => {
             const next = !on
-            void update({ selfApprove: next }).then(() => announce(next))
+            // A failed toggle (update resolves null) must not post a room line.
+            void update({ selfApprove: next }).then((updated) => {
+              if (updated) {
+                announce(next)
+              }
+            })
           }}
         />
       }

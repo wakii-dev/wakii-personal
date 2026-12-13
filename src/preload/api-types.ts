@@ -1,5 +1,9 @@
 import type { TeamChatApi } from './api/team-chat-api'
+<<<<<<< HEAD
 import type { CompanyHrApi } from './api/company-hr-api'
+=======
+import type { RecipeApi } from './api/recipe-api'
+>>>>>>> fix/bot-items-announce-recipepanel
 import type {
   AntigravityAccountsApi,
   ClaudeAccountsApi,
@@ -219,6 +223,9 @@ export type PreloadApi = {
   /** Company HR — roster nhân sự công ty + skill catalog (Manage Skill). */
   companyHr: CompanyHrApi
   speech: SpeechApi
+  teamChat: TeamChatApi
+  /** Phase B P1 — recipe plan-preview + run progress (zero-leak per-run). */
+  recipe: RecipeApi
 }
 
 declare global {

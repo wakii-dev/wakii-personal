@@ -237,6 +237,9 @@ export const BotSchema = lazyZodSchema(() =>
     /** Set at create: the Chat runs first-run setup until SOUL.md is written. Older bots never have it. */
     firstRun: z.literal(true).optional(),
     remoteOfferKickoff: z.literal(true).optional().catch(undefined),
+    /** Fork feature: selfWork — bot tự claim Needs-you item không cần owner confirm.
+     *  Toggle P1-1 (item 21): boolean optional — undefined/false = OFF, true = ON. */
+    selfApprove: z.boolean().optional(),
     /** New bots its owner created from this bot's bot-create cards, by card, so each card stays Created
      *  however the new bot is renamed, and can't create a second one. */
     acceptedOffers: z
