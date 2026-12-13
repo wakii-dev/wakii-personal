@@ -82,3 +82,14 @@ export const NotificationPushCoverageParams = lazyZodSchema(() =>
 )
 
 export type NotificationPushCoverageRequest = z.infer<typeof NotificationPushCoverageParams>
+
+// Why strict: the CLI author wrote every flag by hand, so a typo'd flag must
+// error, not silently drop the field it was meant to carry.
+export const NotificationsShowParams = lazyZodSchema(() =>
+  z
+    .object({
+      title: z.string().min(1, 'Missing title').max(200),
+      body: z.string().max(2000).optional()
+    })
+    .strict()
+)

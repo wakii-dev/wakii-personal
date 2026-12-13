@@ -184,6 +184,20 @@ export const BotRunSendAgainParams = lazyZodSchema(() =>
 export type BotTakeOverParams = z.infer<typeof BotTakeOverParams>
 export type BotChatResetParams = z.infer<typeof BotChatReset>
 
+// Bot seats in team-chat rooms (SLICE D): room/seatId become a string-concatenated
+// kv key — a dot or space in either would overwrite a neighbouring key.
+export const BOT_SEAT_KEY_PART_PATTERN = /^[a-z0-9-]+$/
+
+export const BotSeatList = z.object({
+  room: z.string().regex(BOT_SEAT_KEY_PART_PATTERN).optional()
+})
+
+export const BotSeatAssign = z.object({
+  room: z.string().regex(BOT_SEAT_KEY_PART_PATTERN),
+  seatId: z.string().regex(BOT_SEAT_KEY_PART_PATTERN),
+  botId: requiredString('Missing bot id')
+})
+
 /** Who can ask after the people an update takes off and adds, applied to the list the host has now.
  *  Throws botMembersFullError, saving nothing, when an add would pass a limit. */
 export function applyBotMemberUpdates(

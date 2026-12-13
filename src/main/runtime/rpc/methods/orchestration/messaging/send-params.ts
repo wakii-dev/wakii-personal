@@ -37,6 +37,9 @@ export const SendParams = lazyZodSchema(() =>
         .optional(),
       priority: z.enum(['normal', 'high', 'urgent']).optional(),
       threadId: OptionalString,
+      /** The room this mail belongs to (item 7). Absent: dispatch/worker_done/question fall to
+       *  the default room; other types stay roomless. */
+      room: OptionalString,
       payload: OptionalString,
       // Use remint-stable pane keys to attest worker_done/heartbeat; from handles only route.
       senderPaneKey: OptionalString,
