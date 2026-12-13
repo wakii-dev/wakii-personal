@@ -1,6 +1,6 @@
 import { claudeBackgroundArgs } from '../../../text-generation/launch/claude-background-run-isolation'
 import { assertJsonTextStructureWithinLimits } from '../../../json-stream/json-text-structure-limit'
-import { labelFromModelId } from './model-id-label'
+import { labelFromModelId, withoutClaudeVendor } from './model-id-label'
 
 // claude models starts chat; list_models over --print stream-json reads the picker without an API turn. Older CLIs return error with exit 0; keep seed models.
 export const CLAUDE_MODEL_LIST_STDIN = `${JSON.stringify({
