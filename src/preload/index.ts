@@ -3,11 +3,12 @@ import { HIDDEN_WINDOW_FRAME_PUMP_STOP_CHANNEL } from '../shared/app-lifecycle/w
 import { installHiddenWindowFramePump } from './renderer/hidden-window-frame-pump'
 import type { PreloadApi } from './api-types'
 import { installBrowserFindListener } from './renderer/renderer-runtime'
-import { installHistorySwipeWheel } from './history-swipe/history-swipe-wheel'
 import { exposeLayoutOwner } from './renderer/layout-owner-bridge'
 import { appApi } from './api/app-bridge'
 import { orcaProfilesApi } from './api/profiles/orca-profiles-bridge'
 import { platformApi } from './api/platform-bridge'
+import { teamChatApi } from './api/team-chat-bridge'
+import { companyHrApi } from './api/company-hr-api'
 import { wslApi } from './api/wsl/wsl-bridge'
 import { wslMoveApi } from './api/wsl/wsl-move-bridge'
 import { wslDriveProjectApi } from './api/wsl/wsl-drive-project-bridge'
@@ -15,6 +16,7 @@ import { wslDriveUncConversionApi } from './api/wsl/wsl-drive-unc-conversion-bri
 import { pwshApi } from './api/terminal/pwsh-bridge'
 import { gitBashApi } from './api/terminal/git-bash-bridge'
 import { pluginsApi } from './api/plugins/plugins-bridge'
+import { avatarGenerationApi } from './api/avatar-generation-bridge'
 import { reposApi } from './api/projects/repos-bridge'
 import { projectsApi } from './api/projects/projects-bridge'
 import { projectGroupsApi } from './api/projects/project-groups-bridge'
@@ -59,11 +61,9 @@ import { computerUsePermissionsApi } from './api/desktop-permissions/computer-us
 import { shellApi } from './api/terminal/shell-bridge'
 import { botChangesApi } from './api/bot-changes-bridge'
 import { googleSetupApi } from './api/google-setup-bridge'
-import { oauthLoopbackApi } from './api/oauth-loopback-bridge'
 import { slackHandOffApi } from './api/slack-hand-off-bridge'
-import { sharedBotHostsApi } from './api/shared-bot-hosts-bridge'
-import { avatarGenerationApi } from './api/avatar-generation-bridge'
 import { skillsApi } from './api/skills/skills-bridge'
+import { agentsApi } from './api/agents/agents-bridge'
 import { petApi } from './api/pets/pet-bridge'
 import { appIconApi } from './api/window-ui/app-icon-bridge'
 import { browserPasswordsApi } from './api/browser/browser-passwords-bridge'
@@ -124,12 +124,15 @@ const api = {
   orcaProfiles: orcaProfilesApi,
   platform: platformApi,
   wsl: wslApi,
+  teamChat: teamChatApi,
+  companyHr: companyHrApi,
   wslMove: wslMoveApi,
   wslDriveProject: wslDriveProjectApi,
   wslDriveUnc: wslDriveUncConversionApi,
   pwsh: pwshApi,
   gitBash: gitBashApi,
   plugins: pluginsApi,
+  avatarGeneration: avatarGenerationApi,
   repos: reposApi,
   projects: projectsApi,
   projectGroups: projectGroupsApi,
@@ -179,11 +182,9 @@ const api = {
   shell: shellApi,
   botChanges: botChangesApi,
   googleSetup: googleSetupApi,
-  oauthLoopback: oauthLoopbackApi,
   slackHandOff: slackHandOffApi,
-  sharedBotHosts: sharedBotHostsApi,
-  avatarGeneration: avatarGenerationApi,
   skills: skillsApi,
+  agents: agentsApi,
   pet: petApi,
   appIcon: appIconApi,
   browser: browserApi,
@@ -251,10 +252,3 @@ installHiddenWindowFramePump(
     }
   }
 )
-
-if (process.platform === 'darwin') {
-  installHistorySwipeWheel({
-    send: (channel, wheel) => ipcRenderer.send(channel, wheel),
-    on: (channel, listener) => ipcRenderer.on(channel, (_event, payload) => listener(payload))
-  })
-}

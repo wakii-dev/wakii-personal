@@ -294,6 +294,13 @@ class OrcaRuntimeService extends OrcaRuntimeWithClosedTabReopen {
     const isCurrent = () => this._orchestrationDb === db
     startRestoredWorkerMailLazy(this, db, isCurrent)
     botGroups.startBotGroupsSoon(this, isCurrent)
+    void import('../recipes-runner/recipe-run-cards-service')
+      .then(({ startRecipeRunCardsService }) => {
+        if (isCurrent()) {
+          startRecipeRunCardsService(this).start()
+        }
+      })
+      .catch((error) => console.warn('[recipes] run cards startup failed:', error))
     this.startQuestionReconciler(db, (taker, ids, chat) =>
       notifyAgentQuestionLazy(this, taker, ids, chat)
     )

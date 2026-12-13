@@ -1,5 +1,15 @@
 // The CLI loads these paths after electron-vite replaces out/main.
 export const CLI_MAIN_ENTRY_NAMES = [
+  // Recipe R2.0: `orca recipe` tải contract catalog + runner qua ../../main/* —
+  // vite phát các entry này tự-contained, tồn tại sau khi electron-vite thay out/main.
+  'recipes/index',
+  'recipes-runner/recipe-run-bin-seams',
+  'recipes-runner/recipe-run-db-path',
+  'recipes-runner/recipe-run-engine',
+  'recipes-runner/recipe-run-inputs',
+  'recipes-runner/recipe-run-store',
+  'recipes-runner/recipe-run-value-resolution',
+  'recipes-runner/recipe-run-worker-read',
   'worker-threads/worker-thread-entry-path',
   'worker-threads/worker-thread-spawn',
   // The CLI-emitted environment store worker entry installs the send ledger from here.

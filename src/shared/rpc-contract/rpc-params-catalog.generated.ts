@@ -908,6 +908,7 @@ import {
   RepoSparsePresetSave,
   RepoUpdate
 } from './projects/repo-params'
+import { RecipeGateApproveParams, RecipeRunViewParams } from './recipes/recipe-params'
 import { ReferenceFind, ReferenceList } from './references/reference-params'
 import { BrowserTarget, ExpectUrlBrowserTarget } from './rpc-param-primitives'
 import { OpenFileTab } from './session-tabs/session-tab-open-file-params'
@@ -2340,6 +2341,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'repo.show': RepoWithHost,
   'repo.sparsePresets': RepoSelector,
   'repo.update': RepoUpdate,
+  'recipes.approveGate': RecipeGateApproveParams,
+  'recipes.runView': RecipeRunViewParams,
   'runtime.automaticWork.resume': null,
   'runtime.automaticWork.status': null,
   'runtime.clientCapabilities.update': ClientCapabilitiesUpdate,

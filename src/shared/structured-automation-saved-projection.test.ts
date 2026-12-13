@@ -51,3 +51,34 @@ describe('projectAutomationRunNotStartedItem', () => {
     expect(shown?.error).toBe(HOST_SENTENCE)
   })
 })
+
+describe('projectWorkflowRunItem', () => {
+  it('dựng message system mang workflowRun; là Orca card và giữ nguyên dòng chat bot', async () => {
+    const { projectStructuredOrcaCardItem } =
+      await import('./structured-automation-saved-projection')
+    const { isNativeChatOrcaCard } = await import('./native-chat/native-chat-orca-card')
+    const { nativeChatBotChatRowKind } =
+      await import('./native-chat/transcript/bot-chat/native-chat-bot-chat-rows')
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: journal render item shape as storage hands it back.
+    const item = {
+      itemId: 'item-1',
+      revision: 1,
+      body: {
+        kind: 'workflow-run',
+        runId: 'run-a',
+        room: 'wakii-hq',
+        recipeId: 'development-quick-fix',
+        recipeName: 'Development Quick Fix',
+        task: 'Đếm file test',
+        startedAt: 100
+      },
+      sequence: 1,
+      observedAt: 1
+    } as unknown as Parameters<typeof projectStructuredOrcaCardItem>[0]
+    const message = projectStructuredOrcaCardItem(item)
+    expect(message?.workflowRun).toMatchObject({ runId: 'run-a', room: 'wakii-hq' })
+    expect(message?.role).toBe('system')
+    expect(isNativeChatOrcaCard(message!)).toBe(true)
+    expect(nativeChatBotChatRowKind(message!)).toBe('kept')
+  })
+})

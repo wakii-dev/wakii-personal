@@ -1305,9 +1305,9 @@ GWPY
     exit 1
     ;;
   gate-resolve)
-    WT=""; PLAN=0; PASS=()
+    WT=""; PLAN=0; OWNER=0; PASS=()
     while [ $# -gt 0 ]; do case "$1" in
-      --plan) PLAN=1; shift ;; --worktree) WT="$2"; shift 2 ;; *) PASS+=("$1"); shift ;;
+      --plan) PLAN=1; shift ;; --owner) OWNER=1; shift ;; --worktree) WT="$2"; shift 2 ;; *) PASS+=("$1"); shift ;;
     esac; done
     WT="$(bare_wt "$WT")"  # A3: so khớp registration + marker theo cwd TRẦN —
                            # guard đọc key b64(cwd), prefix selector làm gate lệch key
@@ -1334,6 +1334,32 @@ GWPY
       OUT=$("$ORCA" orchestration "$CMD" ${PASS[@]+"${PASS[@]}"} 2>&1) || echo "team-orch: orchestration gate skipped — $OUT" >&2
     else
       OUT="(không có --id — chỉ đóng plan-gate team)"
+    fi
+    # R2.0 recipe (#12 fence): gate của recipe run (taskId recipe:…) là quyền
+    # duyệt của OWNER — bot thiếu --owner bị chặn kể cả khi không tuân hợp đồng.
+    if [ "$PLAN" -eq 1 ] && [ -n "$WT" ] && [ "$OWNER" -ne 1 ]; then
+      RECIPE_GATE=$(python3 - "$GATES_DIR" "$DB" "$WT" <<'RGPY'
+import base64, json, os, sqlite3, sys
+gates_dir, db_path, wt = sys.argv[1:4]
+def b64(s): return base64.urlsafe_b64encode(s.encode()).decode().rstrip('=')
+try:
+    m = json.load(open(os.path.join(gates_dir, b64(wt) + '.json'), encoding='utf-8'))
+    tid = m.get('taskId') or ''
+    if tid.startswith('recipe:'): print('yes'); raise SystemExit
+except FileNotFoundError: pass
+except SystemExit: raise
+except Exception: pass
+try:
+    db = sqlite3.connect(db_path, timeout=5)
+    row = db.execute("SELECT id FROM gates WHERE kind='plan' AND status='pending' AND id LIKE 'recipe:%' AND worktree IN (?, ?)", (wt, os.path.realpath(wt))).fetchone()
+    print('yes' if row else 'no')
+except Exception: print('no')
+RGPY
+) || RECIPE_GATE="no"
+      if [ "$RECIPE_GATE" = "yes" ]; then
+        echo "TỪ CHỐI: đây là gate của recipe run (owner duyệt) — bot không tự duyệt. Owner chạy thêm cờ --owner." >&2
+        exit 5
+      fi
     fi
     if [ "$PLAN" -eq 1 ] && [ -n "$WT" ]; then
       MP="$(marker "$WT")"

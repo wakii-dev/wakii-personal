@@ -1,3 +1,5 @@
+import type { TeamChatApi } from './api/team-chat-api'
+import type { CompanyHrApi } from './api/company-hr-api'
 import type {
   AntigravityAccountsApi,
   ClaudeAccountsApi,
@@ -12,6 +14,7 @@ import type {
 } from './api/agent-accounts/agent-account-api'
 import type { HooksApi } from './api/agent-hooks/agent-hook-api'
 import type { SkillsApi } from './api/skills/agent-skill-api'
+import type { AgentsApi } from './api/agents/agents-api'
 import type { AgentAwakeApi, AgentStatusApi } from './api/agent-status/agent-status-api'
 import type {
   ClaudeUsageApi,
@@ -55,6 +58,7 @@ import type { PetApi } from './api/pets/pet-api'
 import type { AppIconApi } from './api/window-ui/app-icon-api'
 import type { BrowserPasswordsApi } from './api/browser/browser-passwords-api'
 import type { PluginsApi } from './api/plugins/plugin-host-api'
+import type { AvatarGenerationApi } from '../shared/avatar-generation/avatar-generation-contract'
 import type { PreflightApi } from './api/preflight/preflight-api'
 import type { BackgroundWorkerApi } from './api/diagnostics/background-worker-api'
 import type { PtyApi } from './api/terminal/pty-api'
@@ -67,10 +71,7 @@ import type { KeybindingsApi, SettingsApi } from './api/preferences/settings-api
 import type { ShellApi } from './api/terminal/shell-api'
 import type { BotChangesApi } from './api/bot-changes-api'
 import type { GoogleSetupApi } from './api/google-setup-api'
-import type { OauthLoopbackApi } from '../shared/oauth-loopback-ipc'
 import type { SlackHandOffApi } from './api/slack-hand-off-api'
-import type { SharedBotHostsApi } from './api/shared-bot-hosts-api'
-import type { AvatarGenerationApi } from '../shared/avatar-generation/avatar-generation-contract'
 import type { SpeechApi } from './api/speech/speech-api'
 import type { SshApi } from './api/ssh/ssh-api'
 import type { PlainSshTerminalApi } from './api/terminal/plain-ssh-terminal-bridge'
@@ -82,7 +83,6 @@ import type {
   TelemetryApi
 } from './api/diagnostics/telemetry-api'
 import type { UiCommandEventApi } from './api/window-ui/ui-command-event-api'
-import type { HistorySwipeUiApi } from './api/window-ui/ui-history-swipe-api'
 import type { StartupDraftUiApi } from './api/window-ui/ui-startup-draft-api'
 import type { UiWindowApi } from './api/window-ui/ui-window-api'
 import type { BotLinkEventApi } from './api/bot-link-event-api'
@@ -157,12 +157,9 @@ export type PreloadApi = {
   shell: ShellApi
   botChanges: BotChangesApi
   googleSetup: GoogleSetupApi
-  /** Desktop only: catches local loopback OAuth redirects and relays them to remote hosts. */
-  oauthLoopback?: OauthLoopbackApi
   slackHandOff: SlackHandOffApi
-  sharedBotHosts: SharedBotHostsApi
-  avatarGeneration: AvatarGenerationApi
   skills: SkillsApi
+  agents: AgentsApi
   pet: PetApi
   appIcon: AppIconApi
   browser: BrowserApi
@@ -185,9 +182,7 @@ export type PreloadApi = {
   nativeChat: NativeChatApi
   fs: FilesystemApi['fs']
   git: Merged<GitInspectionApi & GitOperationApi>
-  ui: Merged<
-    UiCommandEventApi & UiWindowApi & BotLinkEventApi & StartupDraftUiApi & HistorySwipeUiApi
-  >
+  ui: Merged<UiCommandEventApi & UiWindowApi & BotLinkEventApi & StartupDraftUiApi>
   runtime: RuntimeApi['runtime']
   runtimeEnvironments: RuntimeApi['runtimeEnvironments']
   rateLimits: RateLimitsApi
@@ -217,8 +212,12 @@ export type PreloadApi = {
   pwsh: RuntimeApi['pwsh']
   gitBash: RuntimeApi['gitBash']
   plugins: PluginsApi
+  avatarGeneration: AvatarGenerationApi
   agentStatus: AgentStatusApi
   mobile: MobileApi
+  teamChat: TeamChatApi
+  /** Company HR — roster nhân sự công ty + skill catalog (Manage Skill). */
+  companyHr: CompanyHrApi
   speech: SpeechApi
 }
 

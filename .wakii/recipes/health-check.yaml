@@ -1,0 +1,37 @@
+# Recipe project: health-check — điểm nhanh sức khoẻ room (read-only)
+schemaVersion: 1
+id: health-check
+name: Room Health Check
+description: >
+  Kiểm tra sức khoẻ room: items chưa ACK/DONE, worker còn sống, recipe runs
+  gần đây. Read-only, trả báo cáo ngắn kèm dẫn chứng lệnh đã chạy.
+inputs:
+  room:
+    type: string
+    required: true
+steps:
+  - type: step
+    id: check
+    agentRef: research.scout
+    prompt: >
+      Điểm sức khoẻ room được chỉ định (read-only): (1) items/tin chưa ACK hoặc
+      task chưa DONE, (2) worker nào còn treo, (3) recipe runs 24h qua và trạng
+      thái. Dùng team-chat open-items + orchestration worker-list. Trả tối đa
+      8 dòng, mỗi dòng kèm dẫn chứng lệnh/giá trị.
+    inputs:
+      room: '$input.room'
+    inputTypes:
+      room: string
+    outputs:
+      findings:
+        type: artifact_ref
+        required: true
+  - type: human_gate
+    id: ack
+    authorityRef: owner
+    prompt: Đọc báo cáo sức khoẻ và xác nhận không có gì cần xử lý gấp.
+outputs:
+  report:
+    type: artifact_ref
+    from: '$node.check.findings'
+    required: true
