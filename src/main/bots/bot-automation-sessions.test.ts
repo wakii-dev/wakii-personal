@@ -54,7 +54,8 @@ function sessions(
       chatId === 'side-chat' ? { sessionId: 'side-chat-after-clear' } : null
     ),
     startSession: vi.fn(async () => 'new-session'),
-    nameSession: vi.fn(async () => undefined)
+    nameSession: vi.fn(async () => undefined),
+    homeOf: vi.fn(() => 'owner' as const)
   }
   return { deps, sessions: botAutomationSessions(deps) }
 }
