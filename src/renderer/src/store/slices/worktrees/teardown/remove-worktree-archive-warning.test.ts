@@ -136,7 +136,7 @@ describe('archive hook warning state machine', () => {
     const closeModal = vi.fn()
     seedStore(store, {
       repos: [TEST_REPO],
-      trustedOrcaHooks: {},
+      trustedWakiiHooks: {},
       openModal: vi.fn(() => ac.abort()),
       closeModal
     })
@@ -186,7 +186,7 @@ describe('archive hook warning state machine', () => {
       })
       seedStore(store, {
         repos: [TEST_REPO],
-        trustedOrcaHooks: {},
+        trustedWakiiHooks: {},
         openModal,
         closeModal: vi.fn()
       })
@@ -292,7 +292,7 @@ describe('archive hook warning state machine', () => {
       const hostBRepo = { ...TEST_REPO, executionHostId: 'runtime:env-b' as const }
       seedStore(store, {
         repos: [hostARepo, hostBRepo],
-        trustedOrcaHooks: {},
+        trustedWakiiHooks: {},
         openModal,
         closeModal: vi.fn()
       })
@@ -353,7 +353,7 @@ describe('archive hook warning state machine', () => {
       })
       seedStore(store, {
         repos: [TEST_REPO],
-        trustedOrcaHooks: {},
+        trustedWakiiHooks: {},
         openModal,
         closeModal: vi.fn()
       })
@@ -415,7 +415,7 @@ describe('archive hook warning state machine', () => {
       })
       seedStore(store, {
         repos: [TEST_REPO],
-        trustedOrcaHooks: {},
+        trustedWakiiHooks: {},
         openModal,
         closeModal: vi.fn()
       })
@@ -496,7 +496,7 @@ describe('archive hook warning state machine', () => {
       })
       seedStore(store, {
         repos: [TEST_REPO],
-        trustedOrcaHooks: {},
+        trustedWakiiHooks: {},
         openModal,
         closeModal: vi.fn()
       })
@@ -569,7 +569,7 @@ describe('archive hook warning state machine', () => {
       }
       seedStore(store, {
         repos: [repoWithLocalArchive],
-        trustedOrcaHooks: {},
+        trustedWakiiHooks: {},
         openModal,
         closeModal: vi.fn()
       })
