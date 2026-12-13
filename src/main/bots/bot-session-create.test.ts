@@ -13,6 +13,7 @@ import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { createStructuredAgentSessionForWorktree } from '../runtime/rpc/methods/structured-sessions/creation/structured-agent-session-create'
 import { mintAgentSessionOperationId } from '../runtime/orchestration/mailbox/structured-pointer/structured-pointer-operation-id'
 import { botWorkspaceSelector, requireStructuredHost, startBotSession } from './bot-chat-session'
+import { OWNER_ACTS_FOR } from '../../shared/bots/bot-acts-for'
 import { makeTestBot } from './bot.test-fixture'
 import { isWithheldOpeningMessage } from '../native-chat/agent-session-wire/acquisition/structured-agent-session-opening-withdrawal'
 
@@ -34,9 +35,9 @@ it('uses the current chat default for each new session without changing existing
   const bot = makeTestBot({ permissionMode: undefined })
   const settings: NewChatPermissionSettings = { agentPermissionDefault: 'full-access' }
   const runtime = runtimeFor(bot, settings)
-  const first = await startBotSession(runtime, bot, {})
+  const first = await startBotSession(runtime, bot, { actsFor: { actsFor: [...OWNER_ACTS_FOR] } })
   settings.agentPermissionDefault = 'ask'
-  const second = await startBotSession(runtime, bot, {})
+  const second = await startBotSession(runtime, bot, { actsFor: { actsFor: [...OWNER_ACTS_FOR] } })
 
   expect(rig.store.getRecord(first)?.permissionMode).toBe('full-access')
   expect(rig.store.getRecord(second)?.permissionMode).toBe('ask')
@@ -47,7 +48,7 @@ it('uses Ask for a saved override the bot agent does not support', async () => {
   const sessionId = await startBotSession(
     runtimeFor(bot, { agentPermissionDefault: 'full-access' }),
     bot,
-    {}
+    { actsFor: { actsFor: [...OWNER_ACTS_FOR] } }
   )
 
   expect(rig.store.getRecord(sessionId)?.permissionMode).toBe('ask')
@@ -57,7 +58,7 @@ it("gives a thread's or a run's session no tab, and the Chat its tab", async () 
   const bot = makeTestBot({ permissionMode: undefined })
   const runtime = runtimeFor(bot, {})
   const background = await startBotSession(runtime, bot, { background: true })
-  const chat = await startBotSession(runtime, bot, {})
+  const chat = await startBotSession(runtime, bot, { actsFor: { actsFor: [...OWNER_ACTS_FOR] } })
 
   expect(rig.store.getRecord(background)).not.toBeNull()
   // A restart restores only the Chat's tab.
@@ -105,7 +106,9 @@ describe.each(['claude', 'codex'] as const)('a %s bot session', (agent) => {
   it('starts exactly like a new native chat in the same folder', async () => {
     const bot = makeTestBot({ agent, permissionMode: undefined })
     const runtime = runtimeFor(bot, { agentPermissionDefault: 'auto' })
-    const botSession = await startBotSession(runtime, bot, {})
+    const botSession = await startBotSession(runtime, bot, {
+      actsFor: { actsFor: [...OWNER_ACTS_FOR] }
+    })
     const plain = await createStructuredAgentSessionForWorktree({
       runtime,
       ensureHost: () => requireStructuredHost(runtime),
@@ -145,7 +148,7 @@ describe.each(['claude', 'codex'] as const)("a %s bot's picked model and options
     const sessionId = await startBotSession(
       runtimeFor(bot, { agentPermissionDefault: 'auto' }),
       bot,
-      {}
+      { actsFor: { actsFor: [...OWNER_ACTS_FOR] } }
     )
 
     expect(rig.store.getRecord(sessionId)).toMatchObject({
@@ -160,7 +163,9 @@ describe.each(['claude', 'codex'] as const)("a %s bot's picked model and options
       permissionMode: undefined,
       launch: { options: { fastMode: 'true', serviceTier: 'fast' } }
     })
-    const sessionId = await startBotSession(runtimeFor(bot, {}), bot, {})
+    const sessionId = await startBotSession(runtimeFor(bot, {}), bot, {
+      actsFor: { actsFor: [...OWNER_ACTS_FOR] }
+    })
     const options = rig.store.getRecord(sessionId)?.options
 
     // Fast mode is Claude's; Codex's is its service tier.
@@ -175,7 +180,9 @@ describe.each(['claude', 'codex'] as const)("a %s bot's picked model and options
       permissionMode: 'ask',
       launch: { options: { effort: 'low' } }
     })
-    const sessionId = await startBotSession(runtimeFor(bot, {}), bot, {})
+    const sessionId = await startBotSession(runtimeFor(bot, {}), bot, {
+      actsFor: { actsFor: [...OWNER_ACTS_FOR] }
+    })
 
     expect(rig.store.getRecord(sessionId)).toMatchObject({
       permissionMode: 'ask',
@@ -271,7 +278,7 @@ describe.each(['claude', 'codex'] as const)("a %s bot's background run", (agent)
     const bot = makeTestBot({ agent, permissionMode: undefined })
     const runtime = runtimeFor(bot, {})
     const run = await startBotSession(runtime, bot, { background: true })
-    const chat = await startBotSession(runtime, bot, {})
+    const chat = await startBotSession(runtime, bot, { actsFor: { actsFor: [...OWNER_ACTS_FOR] } })
 
     expect(rig.store.getRecord(chat)?.options).toEqual({
       model: 'saved-model',
@@ -288,7 +295,9 @@ it('starts a codex bot without a saved option codex does not offer, rather than 
     launch: { model: 'picked-model', options: { fastMode: 'true' } }
   })
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-  const sessionId = await startBotSession(runtimeFor(bot, {}), bot, {})
+  const sessionId = await startBotSession(runtimeFor(bot, {}), bot, {
+    actsFor: { actsFor: [...OWNER_ACTS_FOR] }
+  })
 
   expect(rig.store.getRecord(sessionId)?.options).toEqual(
     expect.objectContaining({ model: 'picked-model' })
@@ -331,6 +340,7 @@ function runtimeFor(bot: Bot, settings: TestSettings): OrcaRuntimeService {
       options: structuredLaunchSeedOptions(withLastPick(), bot.agent)
     }),
     requireStore: () => ({ getSettings: withLastPick }),
+    getOrchestrationDb: () => ({ recordBotConversationActsFor: vi.fn() }),
     resolveStructuredAgentSessionLocalWorkspacePath: async () => rig.root,
     publishStructuredAgentSessionTab: vi.fn(async () => {})
   } as unknown as OrcaRuntimeService
@@ -350,7 +360,9 @@ describe.each(['claude', 'codex'] as const)('%s bot session permissions', (agent
     }
   ] as const)('inherits the native-chat default $expected', async ({ settings, expected }) => {
     const bot = makeTestBot({ agent, permissionMode: undefined })
-    const sessionId = await startBotSession(runtimeFor(bot, settings), bot, {})
+    const sessionId = await startBotSession(runtimeFor(bot, settings), bot, {
+      actsFor: { actsFor: [...OWNER_ACTS_FOR] }
+    })
 
     expect(rig.store.getRecord(sessionId)).toMatchObject({
       permissionMode: expected,
@@ -366,7 +378,7 @@ describe.each(['claude', 'codex'] as const)('%s bot session permissions', (agent
       const sessionId = await startBotSession(
         runtimeFor(bot, { agentPermissionDefault: 'own' }),
         bot,
-        {}
+        { actsFor: { actsFor: [...OWNER_ACTS_FOR] } }
       )
 
       expect(rig.store.getRecord(sessionId)).toMatchObject({
