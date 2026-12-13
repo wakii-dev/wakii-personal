@@ -17,6 +17,7 @@ export function makeTestBot(overrides: Partial<Bot> = {}): Bot {
     chatSessionId: null,
     linear: null,
     github: null,
+    jira: null,
     createdAt: 1,
     updatedAt: 1,
     ...overrides
