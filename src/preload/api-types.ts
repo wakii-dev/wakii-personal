@@ -1,3 +1,6 @@
+import type { TeamChatApi } from './api/team-chat-api'
+import type { RecipeApi } from './api/recipe-api'
+import type { CompanyHrApi } from './api/company-hr-api'
 import type {
   AntigravityAccountsApi,
   ClaudeAccountsApi,
@@ -12,6 +15,7 @@ import type {
 } from './api/agent-accounts/agent-account-api'
 import type { HooksApi } from './api/agent-hooks/agent-hook-api'
 import type { SkillsApi } from './api/skills/agent-skill-api'
+import type { AgentsApi } from './api/agents/agents-api'
 import type { AgentAwakeApi, AgentStatusApi } from './api/agent-status/agent-status-api'
 import type {
   ClaudeUsageApi,
@@ -104,6 +108,8 @@ import type {
 type Merged<T> = { [K in keyof T]: T[K] }
 
 export type PreloadApi = {
+  /** Phase B P1 — recipe plan-preview + run progress (zero-leak per-run). */
+  recipe: RecipeApi
   app: AppApi
   orcaProfiles: OrcaProfileApi
   platform: PlatformApi
@@ -163,6 +169,7 @@ export type PreloadApi = {
   sharedBotHosts: SharedBotHostsApi
   avatarGeneration: AvatarGenerationApi
   skills: SkillsApi
+  agents: AgentsApi
   pet: PetApi
   appIcon: AppIconApi
   browser: BrowserApi
@@ -219,6 +226,9 @@ export type PreloadApi = {
   plugins: PluginsApi
   agentStatus: AgentStatusApi
   mobile: MobileApi
+  teamChat: TeamChatApi
+  /** Company HR — roster nhân sự công ty + skill catalog (Manage Skill). */
+  companyHr: CompanyHrApi
   speech: SpeechApi
 }
 
