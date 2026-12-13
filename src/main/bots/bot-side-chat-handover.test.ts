@@ -69,6 +69,7 @@ const makeBot = (chatSessionId: string = HOME, agent: 'codex' | 'claude' = 'code
   chatSessionId,
   linear: null,
   github: null,
+  jira: null,
   createdAt: 1,
   updatedAt: 1
 })

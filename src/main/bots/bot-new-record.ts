@@ -38,6 +38,7 @@ export function newBotRecord(
     ...(input.importFrom ? { importedFrom: importedFrom(input.importFrom) } : {}),
     linear: null,
     github: null,
+    jira: null,
     createdAt: now,
     updatedAt: now
   }

@@ -23,6 +23,7 @@ describe('unchanged bot edits', () => {
         slackApps: [],
         linear: null,
         github: null,
+        jira: null,
         chatSessionId: null,
         createdAt: 1,
         updatedAt: 1

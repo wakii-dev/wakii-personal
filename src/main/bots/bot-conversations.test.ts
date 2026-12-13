@@ -18,6 +18,7 @@ const BOT: Bot = {
   chatSessionId: 'chat-1',
   linear: null,
   github: null,
+  jira: null,
   createdAt: 1,
   updatedAt: 1
 }

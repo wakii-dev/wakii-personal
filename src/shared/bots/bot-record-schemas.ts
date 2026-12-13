@@ -20,14 +20,16 @@ import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { DISCORD_SNOWFLAKE_PATTERN } from '../connector-bot-discord-contract'
 import { BOT_AGENTS } from './bot-agents'
 import { TELEGRAM_NUMERIC_ID_PATTERN } from '../connector-bot-telegram-contract'
+import { BotJiraLinkSchema } from '../bot-connector-schemas'
+import type { BotAgent as CanonicalBotAgent } from '../bot-types'
 
 export { BOT_AGENTS, BOT_HELD_BACK_AGENTS } from './bot-agents'
 
 /** A new bot's automatic agent, by priority: Antigravity is listed right after Codex for display only. */
 // Fork: priority list derives from fork's BotAgent list (fork's new-bot choices exclude some
 // upstream agents, so upstream's BOT_AGENTS entries like 'dsh' must not leak into it).
-export const BOT_NEW_AGENT_PRIORITY: readonly import('../bot-types').BotAgent[] = (
-  BOT_AGENTS as readonly import('../bot-types').BotAgent[]
+export const BOT_NEW_AGENT_PRIORITY: readonly CanonicalBotAgent[] = (
+  BOT_AGENTS as readonly CanonicalBotAgent[]
 ).flatMap((agent) =>
   agent === 'antigravity' ? [] : agent === 'pi' ? [agent, 'antigravity' as const] : [agent]
 )
@@ -181,6 +183,8 @@ export const BotSchema = lazyZodSchema(() =>
     linear: BotLinearLinkSchema.nullable().default(null),
     linearWorkspaces: z.array(BotLinearLinkSchema).max(BOT_MAX_CONNECTOR_WORKSPACES).optional(),
     github: BotGitHubSchema.extend(createBotLinkOwner()).nullable().default(null),
+    /** The Jira site the bot takes requests in; absent on older records, dropped cleanly if malformed. */
+    jira: BotJiraLinkSchema.nullable().default(null),
     /** Connected Discord servers; absent on older records, dropped cleanly if malformed. */
     discordServers: z
       .array(BotDiscordLinkSchema)
