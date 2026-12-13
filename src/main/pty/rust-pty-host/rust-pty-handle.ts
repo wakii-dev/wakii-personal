@@ -1,15 +1,23 @@
 import type * as pty from 'node-pty'
 import { basename } from 'node:path'
-import { StringDecoder } from 'node:string_decoder'
 import type { JobTerminationOutcome } from '../../windows/windows-pty-job'
+import { Utf8CarryDecoder } from './utf8-carry-decoder'
 import {
   invokeListenerSafely as invokeSafely,
+<<<<<<< HEAD
   isRecord,
   parseInspectResult,
   parsePositiveIntArray,
+=======
+>>>>>>> features/embedded-recipe-r0
   type BufferedPtyEvent,
   type RustPtyInspectResult
 } from './rust-pty-wire'
+import {
+  inspectRustPtyProcess,
+  listRustPtyOwnedProcessIds,
+  terminateRustPtyOwnedTree
+} from './rust-pty-handle-inspection'
 
 export type { RustPtyInspectResult }
 
@@ -36,9 +44,13 @@ export class RustPtyHandle implements pty.IPty {
 
   private processName: string
   private lastFgPgid: number | null = null
+<<<<<<< HEAD
   private readonly hasJob: boolean
+=======
+  readonly hasJob: boolean
+>>>>>>> features/embedded-recipe-r0
   private readonly transport: RustPtyBridgeTransport
-  private readonly decoder = new StringDecoder('utf8')
+  private readonly decoder: Utf8CarryDecoder
   private readonly dataListeners = new Set<(data: string) => void>()
   private readonly exitListeners = new Set<(event: { exitCode: number; signal?: number }) => void>()
   private readonly closeListeners = new Set<() => void>()
@@ -57,6 +69,11 @@ export class RustPtyHandle implements pty.IPty {
     ptsName?: string
     hasJob?: boolean
     usesSystemConpty?: boolean
+<<<<<<< HEAD
+=======
+    initialFgPgid?: number
+    initialUtf8Carry?: Buffer
+>>>>>>> features/embedded-recipe-r0
     transport: RustPtyBridgeTransport
   }) {
     this.handleId = params.handleId
@@ -67,7 +84,29 @@ export class RustPtyHandle implements pty.IPty {
     this.ptsName = params.ptsName
     this.hasJob = params.hasJob === true
     this.usesSystemConpty = params.usesSystemConpty ?? process.platform === 'win32'
+<<<<<<< HEAD
+=======
+    if (process.platform !== 'win32' && params.initialFgPgid && params.initialFgPgid > 0) {
+      this.lastFgPgid = params.initialFgPgid
+    }
+    this.decoder = new Utf8CarryDecoder(params.initialUtf8Carry)
+>>>>>>> features/embedded-recipe-r0
     this.transport = params.transport
+  }
+
+  getUtf8Carry(): Buffer {
+    return this.decoder.peekCarry()
+  }
+
+  detachLocally(): void {
+    if (this.disposed) {
+      return
+    }
+    this.disposed = true
+    this._writable = false
+    this.lastFgPgid = null
+    this.transport.unregisterHandle(this.handleId)
+    this.clearListeners()
   }
 
   get process(): string {
@@ -203,6 +242,7 @@ export class RustPtyHandle implements pty.IPty {
     return typeof info.fgPgid === 'number' && info.fgPgid > 0 ? info.fgPgid : null
   }
 
+<<<<<<< HEAD
   /** Windows per-PTY Job Object termination hook (`SelfOwnedPty`), awaiting actual bridge verdict. */
   async terminateOwnedTree(): Promise<JobTerminationOutcome> {
     if (
@@ -223,33 +263,44 @@ export class RustPtyHandle implements pty.IPty {
     } catch {
       return 'unavailable'
     }
+=======
+  terminateOwnedTree(): Promise<JobTerminationOutcome> {
+    return terminateRustPtyOwnedTree({
+      handleId: this.handleId,
+      pid: this.pid,
+      hasJob: this.hasJob,
+      exited: this.exited,
+      disposed: this.disposed,
+      transport: this.transport
+    })
+>>>>>>> features/embedded-recipe-r0
   }
 
-  /** Never fabricate sync Windows job membership; async callers use `listOwnedProcessIdsAsync()`. */
   listOwnedProcessIds(): readonly number[] | null {
     return null
   }
 
-  /** Live Windows per-PTY Job Object membership query for idle/teardown checks. */
-  async listOwnedProcessIdsAsync(): Promise<readonly number[] | null> {
-    if (process.platform !== 'win32' || !this.hasJob || this.exited || this.disposed) {
-      return null
-    }
-    try {
-      const raw = await this.transport.callControl(
-        { op: 'listJobPids', ptyId: this.handleId },
-        1_500
-      )
-      return isRecord(raw) ? parsePositiveIntArray(raw.pids) : null
-    } catch {
-      return null
-    }
+  listOwnedProcessIdsAsync(): Promise<readonly number[] | null> {
+    return listRustPtyOwnedProcessIds({
+      handleId: this.handleId,
+      hasJob: this.hasJob,
+      exited: this.exited,
+      disposed: this.disposed,
+      transport: this.transport
+    })
   }
 
   async inspectProcess(): Promise<RustPtyInspectResult | null> {
-    if (this.exited || this.disposed) {
+    const result = await inspectRustPtyProcess({
+      handleId: this.handleId,
+      exited: this.exited,
+      disposed: this.disposed,
+      transport: this.transport
+    })
+    if (!result) {
       return null
     }
+<<<<<<< HEAD
     try {
       const result = parseInspectResult(
         this.handleId,
@@ -266,10 +317,28 @@ export class RustPtyHandle implements pty.IPty {
       return result
     } catch {
       return null
+=======
+    if (result.foregroundProcess) {
+      this.processName = result.foregroundProcess
+    }
+    this.lastFgPgid = typeof result.fgPgid === 'number' && result.fgPgid > 0 ? result.fgPgid : null
+    return result
+  }
+
+  /** @internal */
+  deliverBufferedEvent(event: BufferedPtyEvent): void {
+    if (event.type === 'data') {
+      this.handleData(event.fgPgid, event.data)
+    } else if (event.type === 'inputClosed') {
+      this.handleInputClosed(event.reason)
+    } else {
+      this.handleExit(event.exitCode, event.signal)
+>>>>>>> features/embedded-recipe-r0
     }
   }
 
   /** @internal */
+<<<<<<< HEAD
   deliverBufferedEvent(event: BufferedPtyEvent): void {
     if (event.type === 'data') {
       this.handleData(event.fgPgid, event.data)
@@ -281,6 +350,8 @@ export class RustPtyHandle implements pty.IPty {
   }
 
   /** @internal */
+=======
+>>>>>>> features/embedded-recipe-r0
   handleData(fgPgid: number, bytes: Buffer): void {
     if (this.disposed) {
       return

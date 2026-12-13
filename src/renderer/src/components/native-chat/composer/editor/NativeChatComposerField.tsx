@@ -143,7 +143,11 @@ export function NativeChatComposerField({
     !editSession &&
     !goalMode?.active &&
     placeholderHint == null &&
+<<<<<<< HEAD
     focusedSuggestion == null
+=======
+    suggestion == null
+>>>>>>> features/embedded-recipe-r0
   const editorKeyDownCapture = useLatestHandler((event: React.KeyboardEvent<HTMLDivElement>) => {
     if (
       !imeEnterGesture.ownsKeyDown(event) &&

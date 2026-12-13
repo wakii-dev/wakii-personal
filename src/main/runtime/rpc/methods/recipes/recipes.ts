@@ -17,6 +17,10 @@ export const RECIPES_METHODS = [
   defineMethod({
     name: 'recipes.runView',
     permission: 'workspace',
+<<<<<<< HEAD
+=======
+    share: 'not-shared',
+>>>>>>> features/embedded-recipe-r0
     params: RecipeRunViewParams,
     handler: (params) => {
       const run = readRecipeRunCardView(resolveTeamChatDbPath(), { runId: params.runId })
@@ -26,6 +30,10 @@ export const RECIPES_METHODS = [
   defineMethod({
     name: 'recipes.approveGate',
     permission: 'workspace',
+<<<<<<< HEAD
+=======
+    share: 'not-shared',
+>>>>>>> features/embedded-recipe-r0
     params: RecipeGateApproveParams,
     handler: async (params) => {
       const run = readRecipeRunCardView(resolveTeamChatDbPath(), { runId: params.runId })

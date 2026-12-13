@@ -22,6 +22,16 @@ export function isBunCompiledExecutable(scriptPath?: string): boolean {
     return isBunVirtualPath(scriptPath)
   }
   return isBunVirtualPath(process.argv[1]) || isBunVirtualPath(readBunMain())
+<<<<<<< HEAD
+=======
+}
+
+declare const __ORCA_BUN_AOT__: boolean | undefined
+
+/** True when running inside a Bun `--compile --aot` native executable (where `BUN_BE_BUN=1` is unavailable). */
+export function isBunAotExecutable(): boolean {
+  return isBunCompiledExecutable() && typeof __ORCA_BUN_AOT__ === 'boolean' && __ORCA_BUN_AOT__
+>>>>>>> features/embedded-recipe-r0
 }
 
 /**

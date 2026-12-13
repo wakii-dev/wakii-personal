@@ -8,8 +8,11 @@ import { exposeLayoutOwner } from './renderer/layout-owner-bridge'
 import { appApi } from './api/app-bridge'
 import { orcaProfilesApi } from './api/profiles/orca-profiles-bridge'
 import { platformApi } from './api/platform-bridge'
+<<<<<<< HEAD
 import { teamChatApi } from './api/team-chat-bridge'
 import { recipeApi } from './api/recipe-api'
+=======
+>>>>>>> features/embedded-recipe-r0
 import { wslApi } from './api/wsl/wsl-bridge'
 import { wslMoveApi } from './api/wsl/wsl-move-bridge'
 import { wslDriveProjectApi } from './api/wsl/wsl-drive-project-bridge'
@@ -126,8 +129,11 @@ const api = {
   orcaProfiles: orcaProfilesApi,
   platform: platformApi,
   wsl: wslApi,
+<<<<<<< HEAD
   teamChat: teamChatApi,
   recipe: recipeApi,
+=======
+>>>>>>> features/embedded-recipe-r0
   wslMove: wslMoveApi,
   wslDriveProject: wslDriveProjectApi,
   wslDriveUnc: wslDriveUncConversionApi,

@@ -22,18 +22,36 @@ export type RecipeRunChatCardsDeps = {
   /** Interval: ms khi có run đang chạy/blocked; ms quét nhánh khi yên tĩnh. */
   activeIntervalMs?: number
   idleIntervalMs?: number
+<<<<<<< HEAD
   /** Đồng hồ/test: hẹn giờ không giữ event-loop. */
   setTimer?: (ms: number, run: () => void) => { clear: () => void }
+=======
+  /** Chỉ neo run mới hơn (ms) — run lịch sử không cần card theo dõi. */
+  maxAgeMs?: number
+  /** Đồng hồ/test: hẹn giờ không giữ event-loop. */
+  setTimer?: (ms: number, run: () => void) => { clear: () => void }
+  /** Đồng hồ/test: mốc "bây giờ". */
+  now?: () => number
+>>>>>>> features/embedded-recipe-r0
 }
 
 const DEFAULT_ACTIVE_MS = 4_000
 const DEFAULT_IDLE_MS = 20_000
+<<<<<<< HEAD
+=======
+const DEFAULT_MAX_AGE_MS = 10 * 60_000
+>>>>>>> features/embedded-recipe-r0
 
 /** Runs đã neo card; runId key nên restart-app chỉ neo run CHƯA có card (id
 // write-once vẫn bảo hiểm ghi trùng). */
 export function createRecipeRunChatCards(deps: RecipeRunChatCardsDeps) {
   const activeIntervalMs = deps.activeIntervalMs ?? DEFAULT_ACTIVE_MS
   const idleIntervalMs = deps.idleIntervalMs ?? DEFAULT_IDLE_MS
+<<<<<<< HEAD
+=======
+  const maxAgeMs = deps.maxAgeMs ?? DEFAULT_MAX_AGE_MS
+  const now = deps.now ?? Date.now
+>>>>>>> features/embedded-recipe-r0
   const setTimer =
     deps.setTimer ??
     ((ms: number, run: () => void) => {
@@ -63,7 +81,15 @@ export function createRecipeRunChatCards(deps: RecipeRunChatCardsDeps) {
       views = []
     }
     const active = views.some((view) => view.status === 'running' || view.status === 'blocked')
+<<<<<<< HEAD
     for (const view of views) {
+=======
+    const fresh = now() - maxAgeMs
+    for (const view of views) {
+      if (view.startedAt < fresh) {
+        continue
+      }
+>>>>>>> features/embedded-recipe-r0
       if (pinned.has(view.runId)) {
         continue
       }
