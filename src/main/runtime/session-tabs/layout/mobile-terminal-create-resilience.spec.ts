@@ -42,6 +42,7 @@ describe('OrcaRuntimeService', () => {
         })
 
         const create = runtime.createMobileSessionTerminal(`id:${TEST_WORKTREE_ID}`, {
+          person: 'owner',
           activate: false,
           signal: abort.signal
         })
@@ -89,6 +90,7 @@ describe('OrcaRuntimeService', () => {
         })
 
         const create = runtime.createMobileSessionTerminal(`id:${TEST_WORKTREE_ID}`, {
+          person: 'owner',
           activate: false
         })
         const settled = create.then(

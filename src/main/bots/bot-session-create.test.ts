@@ -109,6 +109,7 @@ describe.each(['claude', 'codex'] as const)('a %s bot session', (agent) => {
       runtime,
       ensureHost: () => requireStructuredHost(runtime),
       caller: { callerKey: 'person' },
+      person: 'owner',
       envelope: {
         sessionId: 'plain-chat',
         clientOperationId: mintAgentSessionOperationId(Date.now()),

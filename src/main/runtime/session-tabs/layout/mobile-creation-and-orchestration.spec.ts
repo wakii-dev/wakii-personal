@@ -56,6 +56,7 @@ describe('OrcaRuntimeService', () => {
 
       const create = runtime.createMobileSessionTerminal(`id:${TEST_WORKTREE_ID}`, {
         agent: 'codex',
+        person: 'owner',
         activate: true
       })
       await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1))
@@ -108,6 +109,7 @@ describe('OrcaRuntimeService', () => {
       })
 
       const create = runtime.createMobileSessionTerminal(`id:${TEST_WORKTREE_ID}`, {
+        person: 'owner',
         activate: true
       })
       let settled = false
@@ -194,6 +196,7 @@ describe('OrcaRuntimeService', () => {
       })
 
       const create = runtime.createMobileSessionTerminal(`id:${TEST_WORKTREE_ID}`, {
+        person: 'owner',
         activate: true
       })
       let settled = false

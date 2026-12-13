@@ -81,6 +81,7 @@ async function openPane(
       HEADLESS_LEAF_ID,
       {
         notifyClients: false,
+        person: 'owner',
         navigation: 'caller',
         intent: 'user'
       }

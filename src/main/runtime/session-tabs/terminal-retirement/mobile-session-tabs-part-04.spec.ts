@@ -123,7 +123,10 @@ describe('OrcaRuntimeService', () => {
     )
     expect((await runtime.listMobileSessionTabs(`id:${TEST_WORKTREE_ID}`)).tabs).toHaveLength(2)
 
-    await runtime.closeMobileSessionTab(`id:${TEST_WORKTREE_ID}`, tabId, { reason: 'user' })
+    await runtime.closeMobileSessionTab(`id:${TEST_WORKTREE_ID}`, tabId, {
+      reason: 'user',
+      person: 'owner'
+    })
     await publishRendererOmission(3)
 
     expect(kill).toHaveBeenCalledWith(ptyId)

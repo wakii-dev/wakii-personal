@@ -67,7 +67,7 @@ describe('OrcaRuntimeService', () => {
       `id:${TEST_WORKTREE_ID}`,
       'host-tab',
       HEADLESS_LEAF_ID,
-      { notifyClients: false }
+      { notifyClients: false, person: 'owner' }
     )
 
     expect(listProcesses).toHaveBeenCalled()

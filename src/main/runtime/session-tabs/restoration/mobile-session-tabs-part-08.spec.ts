@@ -28,7 +28,7 @@ describe('OrcaRuntimeService', () => {
       `id:${TEST_WORKTREE_ID}`,
       `host-tab::${HEADLESS_LEAF_ID}`,
       undefined,
-      { notifyClients: false }
+      { notifyClients: false, person: 'owner' }
     )
 
     expect(spawn).toHaveBeenCalledWith(

@@ -123,6 +123,7 @@ async function makeRuntime(
     })
   const openOldPane = () =>
     runtime.activateMobileSessionTab(`id:${TEST_WORKTREE_ID}`, 'host-tab', HEADLESS_LEAF_ID, {
+      person: 'owner',
       notifyClients: false,
       navigation: 'caller',
       intent: 'user'
