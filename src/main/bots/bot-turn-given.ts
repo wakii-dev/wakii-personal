@@ -31,6 +31,9 @@ export type BotTurnGiven = BotTurnSkills & {
   receiptAtStart: BotTurnMemorySnapshot | null
   /** The journal read through at the last turn end; null before the first. */
   scannedThrough: number | null
+  /** The files as the chat last had them. A resume leaves `soul` and `memory` unknown, so it sends
+   *  both; this only tells which of them changed. */
+  lastHad: { soul: string | null; memory: string | null }
   /** Orca's Tools and Rules: the host's now, and what the agent holds. */
   orcaRules: BotTurnRules
 }
@@ -43,9 +46,11 @@ export function launchedBotTurnGiven(launch: {
   delivered: boolean
   memoryRecord: number
   skillProjects: string | null
+  /** What the session's launch before this one left. */
+  prior: BotTurnGiven | undefined
   orcaRules: BotLaunchedRules
 }): BotTurnGiven {
-  const { files, delivered } = launch
+  const { files, delivered, prior } = launch
   return {
     botId: launch.botId,
     folder: launch.folder,
@@ -59,6 +64,10 @@ export function launchedBotTurnGiven(launch: {
     memoryAtStart: null,
     receiptAtStart: null,
     scannedThrough: null,
+    lastHad: {
+      soul: prior?.soul ?? prior?.lastHad.soul ?? null,
+      memory: prior?.memory ?? prior?.lastHad.memory ?? null
+    },
     skillsNow: null,
     skills: fingerprint(null),
     skillProjects: launch.skillProjects,

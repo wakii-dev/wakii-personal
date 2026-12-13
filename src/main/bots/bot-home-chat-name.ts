@@ -12,6 +12,9 @@ import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-sc
 import type { StructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-host'
 import { createCanonicalOrcaSessionResolver } from '../runtime/orchestration/addressing/session-lineage/canonical-orca-session-id'
 
+/** The Chat's tab name. */
+export const BOT_CHAT_NAME = 'Home'
+
 const BOT_WORKSPACE_KEYS: Parameters<
   StructuredAgentSessionHost['deps']['store']['conversationsKeyedBy']
 >[0] = (record) => [record.location.workspaceId]

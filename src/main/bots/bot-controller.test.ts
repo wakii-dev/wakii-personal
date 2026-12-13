@@ -65,7 +65,7 @@ describe('BotController', () => {
   let deleteFolderWorkspace: ReturnType<typeof vi.fn<(id: string) => Promise<unknown>>>
   let deleteAutomation: ReturnType<typeof vi.fn<(id: string) => Promise<unknown>>>
   let deleteBotAutomations: BotControllerDependencies['deleteBotAutomations']
-  let forgetBot: ReturnType<typeof vi.fn<(botId: string) => void>>
+  let forgetBot: ReturnType<typeof vi.fn<(botId: string) => Promise<void>>>
   let leaveBotGroups: ReturnType<typeof vi.fn<(botId: string) => Promise<void>>>
   let bots: BotController
   let createFolderWorkspace: BotControllerDependencies['createFolderWorkspace']
@@ -97,7 +97,7 @@ describe('BotController', () => {
     })
     createFolderWorkspace = async (input) =>
       (await projectGroups.createFolderWorkspace(input)).folderWorkspace
-    forgetBot = vi.fn<(botId: string) => void>()
+    forgetBot = vi.fn<(botId: string) => Promise<void>>()
     leaveBotGroups = vi.fn(async (_botId: string) => {})
     bots = new BotController({
       getStore: () => store,

@@ -108,7 +108,8 @@ export function createBotTurnContext(
           delivered,
           memoryRecord: record.version(botId),
           skillProjects: linkedProjectsKey(linkedSkills.launchScanned(sessionId)),
-          orcaRules
+          orcaRules,
+          prior: given.get(sessionId)
         })
       )
       // What memory/ held at launch is what the agent can have read; a turn before this lands takes it.

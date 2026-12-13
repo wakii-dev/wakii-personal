@@ -6,6 +6,7 @@ import {
   persistBotStore,
   requireBotStore,
   requireStoredBot,
+  saveBotChatSession,
   saveBotHomeChange
 } from './bot-controller-store'
 // The bots on this computer, each homed in a folder workspace of the hidden Bots project group.
@@ -72,6 +73,7 @@ export type BotControllerDependencies = {
 export class BotController {
   // One change at a time: two creates must never write the same home folder.
   private tail: Promise<unknown> = Promise.resolve()
+  private botStore = () => requireBotStore(this.deps.getStore())
 
   /** Each bot's MEMORY.md as Orca last recorded it: turn ends restore against it, Forget edits it. */
   readonly memory: BotMemoryRecord
@@ -192,13 +194,7 @@ export class BotController {
   /** A hidden home for a bot group, made as a bot's is: `<bots root>/group-<slug>` in Bots. */
   createGroupHome(name: string, agent: Bot['agent']) {
     return this.serialize(() =>
-      makeBotsHome(
-        this.deps,
-        requireBotStore(this.deps.getStore()),
-        `group-${botFolderName(name)}`,
-        name,
-        agent
-      )
+      makeBotsHome(this.deps, this.botStore(), `group-${botFolderName(name)}`, name, agent)
     )
   }
 
@@ -295,6 +291,15 @@ export class BotController {
       if (next.agent !== previous.agent) {
         this.deps.botAgentChanged?.(next)
       }
+      return next
+    })
+  }
+
+  /** Not a user edit: the Chat module names which session is the bot's Chat. */
+  setChatSession(botId: string, chatSessionId: string): Promise<Bot> {
+    return this.serialize(async () => {
+      const next = await saveBotChatSession(this.botStore(), botId, chatSessionId)
+      this.deps.notifyBotsWritten(false)
       return next
     })
   }

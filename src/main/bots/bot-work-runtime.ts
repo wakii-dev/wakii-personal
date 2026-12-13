@@ -44,6 +44,7 @@ export type BotWorkRuntime = Pick<
   | 'getOrchestrationFleetAgentStatusSnapshot'
   | 'ensureStructuredAgentSessionHost'
   | 'getAgentStatusSnapshotFn'
+  | 'bots'
 > & {
   showManagedTerminalWorkspace: BotWorkWorkspaceShow
   linkStore: () => BotWorkLinkStore | null
@@ -71,7 +72,6 @@ export function workspaceReader(
   const localCache = new Map<string, Promise<BotWorkWorkspace>>()
   const prOnlyCache = new Map<string, Promise<BotWorkWorkspace | null>>()
   const goneCache = new Map<string, Promise<boolean>>()
-  const remoteCache = new Map<string, Promise<BotWorkWorkspace | null>>()
   const prMetaIndexByRepo: PrMetaIndexByRepo = new Map()
   const repoCommonDirCache: RepoCommonDirCache = new Map()
   let cachedRepos: readonly BotWorkRepo[] | null = null
@@ -156,9 +156,7 @@ export function workspaceReader(
 
   return async (worker, options) => {
     if (worker.host !== 'local') {
-      return options?.openPrOnly || options?.prOnly
-        ? null
-        : readRemoteWorkspace(runtime, worker, remoteCache)
+      return options?.openPrOnly || options?.prOnly ? null : readRemoteWorkspace(runtime, worker)
     }
     if (!worker.worktreeId) {
       return null

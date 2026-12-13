@@ -41,7 +41,14 @@ function setup(bots: Bot[] = [BOT], enabled = true) {
 describe('bot conversations', () => {
   it('opens a new chat in the bot’s home for a thread', async () => {
     const { chats, conversations } = setup()
-    await expect(conversations.open({ kind: 'bot', botId: 'b1' })).resolves.toEqual({
+    await expect(
+      conversations.open(
+        { kind: 'bot', botId: 'b1' },
+        {
+          key: { source: 'slack', externalId: 'C1' }
+        }
+      )
+    ).resolves.toEqual({
       worktreeId: 'folder:fw-1',
       sessionId: 'thread-1',
       agent: 'codex'
@@ -51,7 +58,12 @@ describe('bot conversations', () => {
 
   it('routes direct messages to the bot’s Chat', async () => {
     const { chats, conversations } = setup()
-    await expect(conversations.open({ kind: 'bot-chat', botId: 'b1' })).resolves.toMatchObject({
+    await expect(
+      conversations.open(
+        { kind: 'bot-chat', botId: 'b1' },
+        { key: { source: 'slack', externalId: 'C1' } }
+      )
+    ).resolves.toMatchObject({
       sessionId: 'chat-1'
     })
     expect(chats.startSession).not.toHaveBeenCalled()

@@ -16,6 +16,7 @@ import type { BotAgent } from '../../shared/bot-types'
 const item: BotItemRecord = {
   assigneeKind: null,
   reassignEvent: null,
+  actsForAccounts: null,
   uid: 'uid-7',
   number: 7,
   ownerBotId: 'ranger',
@@ -85,9 +86,7 @@ describe('preamble rules for self-work turns (b)', () => {
     const rules = botRulesBlock('claude-code' as BotAgent)
     // One rule carries the whole law: it names the self-work case, mandates the hand-off (the
     // worker starts from the item), and forbids the bot editing code itself in that turn.
-    const law = rules
-      .split('\n')
-      .find((line) => /self[- ]work|self[- ]approv/i.test(line))
+    const law = rules.split('\n').find((line) => /self[- ]work|self[- ]approv/i.test(line))
     expect(law, 'a Rules line must name the self-work case').toBeTruthy()
     expect(law).toContain('worker-start --item')
     expect(law).toMatch(/never|do not|must not|rather than|instead of/i)

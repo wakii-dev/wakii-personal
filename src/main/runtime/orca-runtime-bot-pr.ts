@@ -1,7 +1,8 @@
 import { botWorkHasPrBranch } from '../bots/bot-work-pr-branch'
-import { botHomeWorktreeOnBranch, workerGitHubRepo } from '../bots/bot-work-runtime'
+import { botHomeWorktreeOnBranch, workerGitHubRepo } from '../bots/bot-work-pr-home-branch'
 import type { BotWorkRecord } from '../bots/bot-work-record'
-import type { BotHomeLineage, BotWorkRuntime } from '../bots/bot-work-runtime'
+import type { BotHomeLineage } from '../bots/bot-work-pr-home-branch'
+import type { BotWorkRuntime } from '../bots/bot-work-runtime'
 import type { OwnPullRequest } from '../connector-cloud/own-pr-trigger-guard'
 import type { Bot } from '../../shared/bot-types'
 

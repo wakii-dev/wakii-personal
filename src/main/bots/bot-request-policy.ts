@@ -9,6 +9,10 @@ import type { CachedPairedBotRoster } from './paired-bot-rosters'
 export const BOT_REQUEST_PURPOSES = ['status', 'handoff', 'question'] as const
 export type BotRequestPurpose = (typeof BOT_REQUEST_PURPOSES)[number]
 
+/** The deepest bot-to-bot hop a chain may reach, mirroring the worker chain's cap in
+ *  `bot-chat-dispatches.ts`; a request past it is refused before it can spawn a turn. */
+export const BOT_REQUEST_CHAIN_MAX_DEPTH = 8
+
 /** Status informs: nothing comes back, so Orca never waits on it or tells its sender how it ended. */
 export function awaitsAnswer(purpose: BotRequestPurpose): boolean {
   return purpose !== 'status'
