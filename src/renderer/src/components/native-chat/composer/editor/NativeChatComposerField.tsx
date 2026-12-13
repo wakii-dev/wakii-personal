@@ -1,7 +1,7 @@
 import { NativeChatPromptEditor } from './NativeChatPromptEditor'
 import { notifyNativeChatComposerState } from '../focus/native-chat-composer-mount'
 import type { NativeChatComposerInput } from './native-chat-composer-input'
-import { useCallback, useId, useLayoutEffect, useMemo, useRef } from 'react'
+import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { cn } from '@/lib/class-names'
 import { NativeChatComposerMenus } from '../pickers/NativeChatComposerMenus'
@@ -97,6 +97,9 @@ export function NativeChatComposerField({
   const saveReason = editSession && sendButtonDisabled ? editSession.saveBlockedReason : undefined
   const draftNotSaved = useNativeChatComposerDraftUnsaved(draftScopeKey)
   const glowing = useNativeChatComposerGlow(draftScopeKey)
+  // A suggestion shown in the placeholder's place reads as typed text while unfocused (item 11:
+  // a bot reply's suggestion looked like a ghost draft), so it waits for the composer's focus.
+  const [composerFocused, setComposerFocused] = useState(false)
   const optionCount =
     autocomplete.mode === 'slash'
       ? autocomplete.items.length
@@ -127,6 +130,7 @@ export function NativeChatComposerField({
   const editorSelect = useLatestHandler(onTextareaSelect)
   // An open picker takes Tab first; another mode's hint outranks the suggestion.
   const suggestion = autocomplete.mode === 'none' ? promptSuggestion : undefined
+  const focusedSuggestion = composerFocused ? suggestion : undefined
   const placeholderSuggestion =
     !launchPrompt && !editSession && !goalMode?.active && placeholderHint == null && !disabled
       ? suggestion
@@ -139,7 +143,7 @@ export function NativeChatComposerField({
     !editSession &&
     !goalMode?.active &&
     placeholderHint == null &&
-    suggestion == null
+    focusedSuggestion == null
   const editorKeyDownCapture = useLatestHandler((event: React.KeyboardEvent<HTMLDivElement>) => {
     if (
       !imeEnterGesture.ownsKeyDown(event) &&
@@ -261,6 +265,13 @@ export function NativeChatComposerField({
           {joinedCard}
           <div
             ref={card}
+            onFocusCapture={() => setComposerFocused(true)}
+            onBlurCapture={(event) => {
+              // Focus moving inside the card (editor to a control) keeps the suggestion shown.
+              if (!card.current?.contains(event.relatedTarget as Node | null)) {
+                setComposerFocused(false)
+              }
+            }}
             data-native-chat-dock-pinned={launch ? undefined : ''}
             className={cn(
               // Use a constant container border so focus changes cannot flash it.
@@ -332,7 +343,7 @@ export function NativeChatComposerField({
                             'Describe your goal, define measurable outcomes for best results'
                           )
                         : (placeholderHint ??
-                          suggestion ??
+                          focusedSuggestion ??
                           idleHint ??
                           nativeChatComposerPlaceholder(hasPty, canSend, afterStop, t))
                 }
