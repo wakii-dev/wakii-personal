@@ -18996,7 +18996,17 @@
       "railRunning": "ĐANG CHẠY",
       "needsYouStrip": "CẦN BẠN",
       "needsYouStripOpen": "Mở item #{{number}}",
-      "needsYouStripAsk": "chờ bạn trả lời"
+      "needsYouStripAsk": "chờ bạn trả lời",
+      "presenceNeedsYou": "Cần bạn duyệt",
+      "presenceApprove": "Duyệt",
+      "presenceReject": "Từ chối",
+      "presenceMergedTasks": "gộp {{count}} task",
+      "presenceLive": "{{count}} live",
+      "presenceWaiting": "{{count}} chờ duyệt",
+      "presenceIdle": "{{count}} rảnh",
+      "presenceStarted": "bắt đầu {{time}}",
+      "presenceUpdatedAt": "cập nhật {{time}}",
+      "sysBlockTitle": "Sự kiện hệ thống"
     }
   },
   "recipes": {

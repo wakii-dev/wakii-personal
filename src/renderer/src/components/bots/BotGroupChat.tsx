@@ -36,6 +36,7 @@ import { NativeChatSurface, NativeChatSurfaceFindBar } from '../native-chat/Nati
 import { useBotGroupLinkContextFor, type BotGroupRoomLinks } from './use-bot-group-room-links'
 import { BotGroupNeedsYouStrip } from './bot-group-needs-you-strip'
 import { useBotGroupRoomRail } from './bot-group-room-rail'
+import { useBotGroupPresenceBar } from './bot-group-presence-bar'
 import { MessageRow } from '../native-chat/messages/rows/NativeChatMessageRow'
 import { BotGroupSessionReader, type BotGroupSession } from './BotGroupSessionReader'
 import { BotGroupTurn } from './BotGroupTurn'
@@ -48,8 +49,6 @@ import {
   writeNativeChatDraftCache
 } from '../native-chat/drafts/native-chat-draft-views'
 import type { NativeChatComposerHandle } from '../native-chat/composer/native-chat-composer-types'
-
-const EMPTY_MESSAGES: BotGroupMessage[] = []
 
 export function BotGroupChat({
   roomId,
@@ -109,10 +108,9 @@ export function BotGroupChat({
   const fileContexts = useBotGroupFileContexts(bots, group, tabId)
   const roomContext = (group && fileContexts.get(group.id)) ?? null
   useBotGroupRoomRead(group?.folderWorkspaceId, isVisible)
-  const loaded = data?.messages ?? EMPTY_MESSAGES
   const messages = useMemo(
-    () => botGroupRoomTimeline(loaded, data?.replies),
-    [loaded, data?.replies]
+    () => botGroupRoomTimeline(data?.messages ?? [], data?.replies),
+    [data?.messages, data?.replies]
   )
   const readers = useMemo(() => {
     if (!group) {
@@ -157,6 +155,7 @@ export function BotGroupChat({
   const chosen = chosenId ? sessions.get(chosenId) : undefined
   const composerRef = useRef<NativeChatComposerHandle>(null)
   const rail = useBotGroupRoomRail(group, bots, sessions, messages, isVisible)
+  const presence = useBotGroupPresenceBar(group, bots, sessions, messages, isVisible)
   const [rows] = useState(() => new BotGroupTranscriptRows())
   const ownerRows = useMemo(
     () =>
@@ -289,6 +288,7 @@ export function BotGroupChat({
             ))
           : null}
         {group ? <BotGroupNeedsYouStrip members={rail.memberBots} /> : null}
+        {presence.barEl}
         <div className="flex min-h-0 min-w-0 flex-1 flex-row">
           <NativeChatDockTranscript>
             <NativeChatMentionNamesContext.Provider value={mentionNames}>
@@ -311,6 +311,7 @@ export function BotGroupChat({
                     ref={follow.contentRef}
                     className={BOT_GROUP_TRANSCRIPT_COLUMN_CLASS}
                   >
+                    {presence.sysEl}
                     {data?.hasEarlier ? (
                       <Button variant="ghost" size="sm" onClick={loadEarlier}>
                         {t('bots.groups.loadEarlierMessages', 'Load earlier messages')}
