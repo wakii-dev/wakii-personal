@@ -47,6 +47,19 @@ export function summarizeBotPreview(bots: readonly BotPreviewFacts[]) {
   }
 }
 
+/** The folded Bots header: up to `limit` faces ranked by signal, who they leave out, and the counts. */
+export function collapsedBotPreview<T extends BotPreviewFacts>(bots: readonly T[], limit = 5) {
+  const ranked = rankBotsForPreview(bots)
+  const shown = ranked.slice(0, Math.max(0, Math.min(5, Math.floor(limit))))
+  const hidden = ranked.slice(shown.length)
+  return {
+    shown,
+    hidden,
+    hiddenSignal: hidden.length ? botPreviewSignal(hidden[0]!) : null,
+    ...summarizeBotPreview(bots)
+  }
+}
+
 export function botStatusNeedsAttention(status: WorktreeStatus): boolean {
   return status === 'permission' || status === 'failed' || status === 'unconfirmed'
 }
