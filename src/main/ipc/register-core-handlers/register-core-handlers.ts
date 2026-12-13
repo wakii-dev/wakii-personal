@@ -1,4 +1,4 @@
-import { app } from 'electron'
+import { app, ipcMain } from 'electron'
 import { resolveDesktopAuthorizedPath } from '../filesystem/access/local-file-access-resolution'
 import { registerAppHandlers } from '../app'
 import { registerWslMoveWiring } from '../wsl/wsl-move-driver-wiring'
@@ -44,7 +44,6 @@ import { setAgentBrowserBridgeRef, registerBrowserHandlers } from '../browser/br
 import { setTrustedBrowserRendererWebContentsId } from '../browser/browser-renderer-trust'
 import { registerSessionHandlers } from '../session'
 import { registerSettingsHandlers } from '../settings/settings'
-<<<<<<< HEAD
 import { registerDiagnosticsHandlers } from '../diagnostics'
 import { registerSkillsHandlers } from '../skills/skills'
 import { registerAgentsHandlers } from '../agents/agents'
@@ -60,19 +59,6 @@ import { registerLinkPreviewHandlers } from '../link-preview'
 import { registerLocalhostWorktreeLabelHandlers } from '../ports/localhost-worktree-labels'
 import { registerAutomationHandlers } from '../automations'
 import { registerKeybindingHandlers } from '../keybindings'
-=======
-import { installFloatingWorkspaceKeybindingSync } from '../../keybindings/floating-workspace-keybinding-sync'
-import {
-  registerLazySkillDeleteIpcHandlers,
-  registerLazySkillsHandlers
-} from '../skills/lazy-skills-handlers'
-import { registerLazyWorkspacePortHandlers } from '../ports/lazy-workspace-ports-handlers'
-import { registerTeamChatBuiltin } from './register-team-chat-builtin'
-// Recipe IPC (2.3.36 port): preview/run/status cho RecipePanel renderer.
-import { registerRecipeHandlers } from '../recipe-handlers'
-import { registerLazyAutomationHandlers } from '../lazy-automations-handlers'
-import { registerLazyKeybindingHandlers } from '../lazy-keybindings-handlers'
->>>>>>> fix/bot-items-announce-recipepanel
 import { registerTelemetryHandlers } from '../telemetry'
 import { registerShellHandlers } from '../shell/shell'
 import { registerPetHandlers } from '../pets/pet'
@@ -176,12 +162,12 @@ export async function registerCoreHandlers(
     registerCursorAccountHandlers()
     registerRateLimitHandlers(rateLimits, codexAccounts, () => store.getSettings())
     registerGitHubHandlers(store, stats, runtime)
-    registerGitLabHandlers(store)
-    registerHostedReviewHandlers(store, stats)
-    registerLinearHandlers()
+    registerGitLabHandlers(store, ipcMain)
+    registerHostedReviewHandlers(store, stats, ipcMain)
+    registerLinearHandlers(ipcMain)
     registerJiraHandlers()
     registerJiraIssueSummaryGenerationHandlers(store, commitMessageAgentEnv)
-    registerBitbucketHandlers()
+    registerBitbucketHandlers(ipcMain)
     registerFeedbackHandlers()
     if (crashReports) {
       registerCrashReportingHandlers(crashReports)
@@ -205,7 +191,7 @@ export async function registerCoreHandlers(
     registerAgentsHandlers()
     registerSkillDeleteIpcHandlers(store, runtime)
     if (automations) {
-      registerAutomationHandlers(store, automations)
+      registerAutomationHandlers(store, automations, ipcMain)
     }
     if (keybindings) {
       registerKeybindingHandlers(keybindings, () => {
@@ -227,7 +213,6 @@ export async function registerCoreHandlers(
     registerPetHandlers()
     registerSessionHandlers(store, runtime)
     registerUIHandlers(store, { isDashboardPopoutRenderer })
-<<<<<<< HEAD
     registerEmulatorFrameStreamHandlers()
     registerEmulatorVideoStreamHandlers((id) =>
       runtime.getEmulatorBridge()?.getIosVideoStreamUrl(id)
@@ -243,15 +228,8 @@ export async function registerCoreHandlers(
     importExistingBotsIntoRoster(runtime.bots)
     // Recipe engine handlers (preview/run/status) — cùng seams runner CLI.
     registerRecipeHandlers()
-    registerLinkPreviewHandlers()
+    registerLinkPreviewHandlers(ipcMain)
     registerLocalhostWorktreeLabelHandlers(store)
-=======
-    registerLazyEmulatorHandlers((id) => runtime.getEmulatorBridge()?.getIosVideoStreamUrl(id))
-    registerLazyWorkspacePortHandlers(store)
-    registerTeamChatBuiltin(() => app.getPath('userData'), runtime)
-    // Recipe engine handlers (preview/run/status) — cùng seams runner CLI.
-    registerRecipeHandlers()
->>>>>>> fix/bot-items-announce-recipepanel
     registerFilesystemHandlers(store, commitMessageAgentEnv)
     registerFilesystemWatcherHandlers()
     registerRuntimeHandlers(runtime)
@@ -270,39 +248,49 @@ export async function registerCoreHandlers(
       ensureStructuredAgentSessionHostUnlessRefused(() =>
         runtime.ensureStructuredAgentSessionHost()
       )
-    registerAiVaultSearchHandlers({
-      callRuntimeSearch: (environmentId, method, params) =>
-        callRuntimeSessionSearch(
-          getRuntimeEnvironmentRegistryRoot(),
-          environmentId,
-          method,
-          params
-        ),
-      ensureStructuredSessionOwnership
-    })
-    registerAiVaultHandlers({
-      getUserDataPath: () => app.getPath('userData'),
-      ensureStructuredSessionOwnership,
-      getAdditionalCodexHomePaths: lifecycleOptions.getAdditionalAiVaultCodexHomePaths,
-      prepareSessionResume: lifecycleOptions.prepareAiVaultSessionResume,
-      getActiveRuntimeAiVaultHostInfos: async () =>
-        await getSavedRuntimeAiVaultHostInfos(getRuntimeEnvironmentRegistryRoot()),
-      scanRuntimeAiVaultSessions: async (environmentId, args, options) =>
-        scanRuntimeAiVaultSessions(
-          getRuntimeEnvironmentRegistryRoot(),
-          environmentId,
-          args,
-          options
-        ),
-      resolveRuntimeAiVaultSessionTitles: async (environmentId, args) =>
-        resolveRuntimeAiVaultSessionTitles(
-          getRuntimeEnvironmentRegistryRoot(),
-          environmentId,
-          args
-        ),
-      prepareRuntimeSessionResume: async (environmentId, args) =>
-        prepareRuntimeAiVaultSessionResume(getRuntimeEnvironmentRegistryRoot(), environmentId, args)
-    })
+    registerAiVaultSearchHandlers(
+      {
+        callRuntimeSearch: (environmentId, method, params) =>
+          callRuntimeSessionSearch(
+            getRuntimeEnvironmentRegistryRoot(),
+            environmentId,
+            method,
+            params
+          ),
+        ensureStructuredSessionOwnership
+      },
+      ipcMain
+    )
+    registerAiVaultHandlers(
+      {
+        getUserDataPath: () => app.getPath('userData'),
+        ensureStructuredSessionOwnership,
+        getAdditionalCodexHomePaths: lifecycleOptions.getAdditionalAiVaultCodexHomePaths,
+        prepareSessionResume: lifecycleOptions.prepareAiVaultSessionResume,
+        getActiveRuntimeAiVaultHostInfos: async () =>
+          await getSavedRuntimeAiVaultHostInfos(getRuntimeEnvironmentRegistryRoot()),
+        scanRuntimeAiVaultSessions: async (environmentId, args, options) =>
+          scanRuntimeAiVaultSessions(
+            getRuntimeEnvironmentRegistryRoot(),
+            environmentId,
+            args,
+            options
+          ),
+        resolveRuntimeAiVaultSessionTitles: async (environmentId, args) =>
+          resolveRuntimeAiVaultSessionTitles(
+            getRuntimeEnvironmentRegistryRoot(),
+            environmentId,
+            args
+          ),
+        prepareRuntimeSessionResume: async (environmentId, args) =>
+          prepareRuntimeAiVaultSessionResume(
+            getRuntimeEnvironmentRegistryRoot(),
+            environmentId,
+            args
+          )
+      },
+      ipcMain
+    )
     configureRuntimeAiVaultSessionDelete((environmentId, args) =>
       deleteRuntimeAiVaultSession(getRuntimeEnvironmentRegistryRoot(), environmentId, args)
     )
