@@ -20,6 +20,7 @@ import {
   type BotItemWriteOutcome
 } from './bot-items-input'
 import { BotItemsReads } from './bot-items-reads'
+import type { BotItemActor } from '../../shared/bots/bot-items'
 import type { BotItemRecord } from './bot-items-schema'
 
 type TextField = 'title' | 'description' | 'doneMeans'
@@ -36,9 +37,17 @@ export class BotItemsEdits extends BotItemsReads {
     return this.transaction(() => this.insertItem({ ...input, links }, actor, now))
   }
 
+  /** Orca's own item creation (e.g. auto-created from a recipe run). Actor is orca with a why
+   *  reason; never mails a chat — the run's own chat surfaces it. */
+  orcaAdd(input: BotItemAddInput, why: string, now = Date.now()): BotItemWriteOutcome {
+    const links = uniqueBotItemLinks(input.links)
+    assertBotItemAddable({ ...input, links })
+    return this.transaction(() => this.insertItem({ ...input, links }, { kind: 'orca', why }, now))
+  }
+
   private insertItem(
     input: BotItemAddInput,
-    actor: BotItemBotActor,
+    actor: BotItemActor,
     now: number
   ): BotItemWriteOutcome {
     const uid = input.uid ?? randomUUID()

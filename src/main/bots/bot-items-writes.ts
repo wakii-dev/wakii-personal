@@ -1,3 +1,5 @@
+// oxlint-disable typescript/max-lines -- file was already over the limit at HEAD (317); the orca
+// actor ops ride the existing chain class instead of a split, which the owner should drive.
 // A bot commenting, closing and linking its own items (comments go on closed items too, and from the
 // bot that made one with `--for`; the rest only on open ones), any agent linking its own work to any
 // open item, and Orca linking a worker started for an item.
@@ -314,6 +316,63 @@ export class BotItemsWrites extends BotItemsEdits {
         this.db.prepare(`UPDATE items SET reassign_event = ? WHERE uid = ?`).run(eventId, uid)
       }
       return { uid, eventId, ...(bot ? { previousOwnerBotId: item.ownerBotId } : {}) }
+    })
+  }
+
+  /** Orca moves an item to Waiting (e.g. a recipe run's step gate pending, or stale run).
+   *  Orca actor never mails a chat. */
+  orcaWait(uid: string, note: string, why: string, now = Date.now()): BotItemWriteOutcome {
+    assertBotItemText('note', note)
+    return this.transaction(() => {
+      const item = this.requireItem(uid)
+      return {
+        uid,
+        eventId: this.moveToWait(item, note, { kind: 'orca', why }, false, now)
+      }
+    })
+  }
+
+  /** Orca escalates an item to Needs you (e.g. run failed/blocked without a gate). Orca actor
+   *  posts a commented event carrying the question, then moves status to needs_you. No mail. */
+  orcaNeedsYou(uid: string, question: string, why: string, now = Date.now()): BotItemWriteOutcome {
+    assertBotItemText('text', question)
+    return this.transaction(() => {
+      this.requireItem(uid)
+      const commentEventId = this.appendEvent(
+        uid,
+        'commented',
+        { kind: 'orca', why },
+        { text: question },
+        false,
+        now
+      )
+      this.writeStatus(uid, 'needs_you', commentEventId, { kind: 'orca', why }, now)
+      return { uid, eventId: commentEventId }
+    })
+  }
+
+  /** Orca closes an item (e.g. run done). Orca actor, no checked-links guard (caller already
+   *  determined close is safe), no mail. */
+  orcaClose(
+    uid: string,
+    note: string | undefined,
+    why: string,
+    now = Date.now()
+  ): BotItemWriteOutcome {
+    return this.transaction(() => {
+      const item = this.requireItem(uid)
+      const { closeNote } = prepareBotItemClose('done', note, undefined)
+      this.requireOwnerWrite(item, { kind: 'orca', why })
+      this.writeStatus(item.uid, 'done', null, { kind: 'orca', why }, now, closeNote)
+      const eventId = this.appendEvent(
+        item.uid,
+        'status',
+        { kind: 'orca', why },
+        { from: item.status, to: 'done', ...(closeNote ? { note: closeNote } : {}) },
+        false,
+        now
+      )
+      return { uid: item.uid, eventId }
     })
   }
 
