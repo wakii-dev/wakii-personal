@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { SuperpowersStoryDetailParams } from '../../../../shared/rpc-contract/superpowers-params'
-import { defineMethod } from '../core'
+import { defineMethod, notShared } from '../core'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import { runtimeWorktreeIdsEqual } from '../../workspaces/catalog/runtime-worktree-path-identity'
 import { deriveWorktreeIdForGate } from '../../../superpowers/gate-worktree-derivation'
@@ -32,7 +32,14 @@ function readWakiiStoryDetail(
   worktreePath: string,
   storyId: string
 ): {
-  sfs: { name: string; title: string; tier: number; what: string; dependsOn: string[]; linear: string | null }[]
+  sfs: {
+    name: string
+    title: string
+    tier: number
+    what: string
+    dependsOn: string[]
+    linear: string | null
+  }[]
   destination: string | null
   decodeWarnings: string[]
 } {
@@ -128,7 +135,14 @@ export async function resolveStoryDetail(
       // vanished between scan and read → empty sfs/destination, scan fields survive
     }
   }
-  let sfBase: { name: string; title: string; tier: number; what: string; dependsOn: string[]; linear: string | null }[] = []
+  let sfBase: {
+    name: string
+    title: string
+    tier: number
+    what: string
+    dependsOn: string[]
+    linear: string | null
+  }[] = []
   let destination: string | null = null
   let decodeWarnings: string[] = []
   if (isWakii) {
@@ -199,7 +213,7 @@ export async function resolveStoryDetail(
 export const SUPERPOWERS_STORY_DETAIL_METHODS = [
   defineMethod({
     name: 'superpowers.storyDetail',
-    permission: 'workspace',
+    ...notShared('workspace'),
     params: SuperpowersStoryDetailParams,
     handler: (params, { runtime }) => resolveStoryDetail(runtime, params.storyId)
   })

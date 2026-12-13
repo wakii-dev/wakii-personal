@@ -1,4 +1,4 @@
-import { defineMethod } from '../core'
+import { defineMethod, notShared } from '../core'
 import { OrchestrationError } from '../../orchestration/orchestration-error'
 import { SuperpowersGateResolveParams } from '../../../../shared/rpc-contract/superpowers-params'
 
@@ -19,7 +19,7 @@ import type {
 export const SUPERPOWERS_GATE_RESOLVE_METHODS = [
   defineMethod({
     name: 'superpowers.gateResolve',
-    permission: 'workspace',
+    ...notShared('workspace'),
     // Why requiredStringAllowingEmpty: rỗng phải map taxonomy (invalid_resolution /
     // gate_not_found) chứ không rơi vào zod validation error chung chung.
     params: SuperpowersGateResolveParams,
@@ -46,10 +46,7 @@ export const SUPERPOWERS_GATE_RESOLVE_METHODS = [
       try {
         resolved = db.resolveGateIfPending(params.gateId, params.resolution)
       } catch (error) {
-        if (
-          error instanceof OrchestrationError &&
-          error.code === 'resolution_not_in_options'
-        ) {
+        if (error instanceof OrchestrationError && error.code === 'resolution_not_in_options') {
           return { error: 'invalid_resolution' }
         }
         throw error

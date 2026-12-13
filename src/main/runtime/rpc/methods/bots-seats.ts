@@ -1,4 +1,4 @@
-import { defineMethod, InvalidArgumentError } from '../core'
+import { defineMethod, InvalidArgumentError, notShared } from '../core'
 import { BotSeatAssign, BotSeatList } from '../../../../shared/rpc-contract/bots-params'
 import { getBotSeatBotId, listAllBotSeats, setBotSeat } from '../../../team-chat/bot-seat-map'
 
@@ -11,7 +11,7 @@ import { getBotSeatBotId, listAllBotSeats, setBotSeat } from '../../../team-chat
 export const BOT_SEAT_METHODS = [
   defineMethod({
     name: 'bots.seat.list',
-    permission: 'workspace',
+    ...notShared('workspace'),
     params: BotSeatList,
     handler: ({ room }, { runtime }) => {
       const names = new Map(runtime.bots.list().map((bot) => [bot.id, bot.name]))
@@ -23,7 +23,7 @@ export const BOT_SEAT_METHODS = [
   }),
   defineMethod({
     name: 'bots.seat.assign',
-    permission: 'workspace',
+    ...notShared('workspace'),
     params: BotSeatAssign,
     handler: ({ room, seatId, botId }, { runtime }) => {
       const key = botId.toLowerCase()
