@@ -32,7 +32,7 @@ export const UI_STATE_DISPOSITIONS = {
   activityClearedAtByPaneKey: moveDisposition(38, { note: 'Pane keys are kept.' }),
   manuallyUnreadTurnsByPaneKey: moveDisposition(38, { note: 'Pane keys are kept.' }),
   teammateActivityMarks: moveDisposition(38, { note: 'Pane keys are kept.' }),
-  trustedOrcaHooks: notApplicableDisposition(
+  trustedWakiiHooks: notApplicableDisposition(
     40,
     'Kept by repoId, which the move keeps; wsl-moved-repo-ui-retention.ts stops the trust prune dropping it.'
   ),
@@ -164,6 +164,7 @@ export const UI_STATE_GLOBAL_FIELDS = [
   'pluginsAlphaNoticeDismissed',
   'codexTerminalServerIsolationNoticeSeen',
   'codexSharedSettingsNoticeSeen',
+  'commandPaletteRecentIds',
   'worktreeCardsUpdateNoticeSeen',
   'worktreeCardsIntroNoticeSeen',
   'worktreeCardsV2IntroNoticeSeen',
