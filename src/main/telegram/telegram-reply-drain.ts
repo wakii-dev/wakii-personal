@@ -80,7 +80,7 @@ export async function drainTelegramOutboxForBot(p: DrainTelegramOutboxParams): P
   for (;;) {
     let page: JournalConnectorReplyRow[]
     try {
-      page = await p.journal.readOwed(telegramReplyAccount(p.telegramBotId), after, PAGE_ROWS)
+      page = (await p.journal.readOwed?.(telegramReplyAccount(p.telegramBotId), after, PAGE_ROWS)) ?? []
     } catch {
       p.onRetryAfter?.(15_000)
       return false

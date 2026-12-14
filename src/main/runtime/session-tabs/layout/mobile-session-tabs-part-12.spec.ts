@@ -104,6 +104,7 @@ describe('OrcaRuntimeService', () => {
     })
 
     const result = await runtime.createMobileSessionTerminal(`id:${TEST_WORKTREE_ID}`, {
+      person: 'owner',
       activate: false,
       viewMode: 'chat'
     })

@@ -12,6 +12,7 @@ import {
   TERMINAL_CONTROL_CHARACTER_PATTERN
 } from '../../shared/terminal/protocol/escape/ansi-escape-sequences'
 import { agyLoginLink } from './antigravity-sign-in-url'
+import type { AcpAgentError } from '../acp/transport/acp-errors'
 
 export const SIGN_IN_FAILED = 'Google sign-in for Antigravity failed. Start sign-in again.'
 
@@ -183,3 +184,8 @@ export type AgyLoginExit = null | {
 
 export const agyLoginExitFailure = (exit: AgyLoginExit): string | null =>
   exit && agyLoginFailure(exit.tail, exit)
+
+/** The agent error plain: its own sentence says the sign-in failed. */
+export function antigravitySignInFailure(error: AcpAgentError): string {
+  return error.message
+}

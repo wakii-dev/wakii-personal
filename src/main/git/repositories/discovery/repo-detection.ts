@@ -15,6 +15,7 @@ import {
   readGitPathOutput,
   readGitWorktreeRootCommands,
   runGitRepoCommands,
+  runGitRepoCommandsSync,
   type GitRepoCommands
 } from './repo-detection-command'
 
@@ -203,6 +204,19 @@ function* readGitRepoDirectories(
   }
 }
 
+/** Return the main-checkout path only when `path` is a linked worktree. */
+function* getLinkedWorktreeMainRepoRootCommands(path: string): GitRepoCommands<string | null> {
+  try {
+    if (!statSync(path, { throwIfNoEntry: false })?.isDirectory()) {
+      return null
+    }
+    const mainRepoPath = mainRepoPathFromProbe(path, yield* probeGitRepo(path, true))
+    return mainRepoPath ? yield* getGitRepoRootCommands(mainRepoPath) : null
+  } catch {
+    return null
+  }
+}
+
 function rootPathFromMarker(path: string): string {
   const markerScan = scanGitMarkerSync(path)
   if (markerScan.status === 'valid') {
@@ -228,7 +242,6 @@ function mainRepoPathFromProbe(path: string, probe: GitRepoProbe): string | null
   }
   return dirname(absoluteCommonDir)
 }
-
 export function normalizeGitRepoRootForInputPath(inputPath: string, rootPath: string): string {
   const inputWsl = parseWslUncPath(inputPath)
   if (inputWsl && rootPath.startsWith('/')) {
@@ -239,14 +252,30 @@ export function normalizeGitRepoRootForInputPath(inputPath: string, rootPath: st
   return process.platform === 'win32' ? normalizeRuntimePathSeparators(rootPath) : rootPath
 }
 
+export function isGitRepo(path: string): boolean {
+  return runGitRepoCommandsSync(inspectGitRepoAccessCommands(path)).isRepo
+}
+
 export function inspectGitRepoAccessAsync(path: string): Promise<GitRepoAccess> {
   return runGitRepoCommands(inspectGitRepoAccessCommands(path))
+}
+
+export function inspectGitRepoForRegistration(path: string): GitRepoRegistrationInfo {
+  return runGitRepoCommandsSync(inspectGitRepoForRegistrationCommands(path))
 }
 
 export function inspectGitRepoForRegistrationAsync(path: string): Promise<GitRepoRegistrationInfo> {
   return runGitRepoCommands(inspectGitRepoForRegistrationCommands(path))
 }
 
+export function getGitRepoRoot(path: string): string {
+  return runGitRepoCommandsSync(getGitRepoRootCommands(path))
+}
+
 export function getGitRepoRootAsync(path: string): Promise<string> {
   return runGitRepoCommands(getGitRepoRootCommands(path))
+}
+
+export function getLinkedWorktreeMainRepoRoot(path: string): string | null {
+  return runGitRepoCommandsSync(getLinkedWorktreeMainRepoRootCommands(path))
 }

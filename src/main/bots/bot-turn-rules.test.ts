@@ -33,7 +33,7 @@ function chat(launch: { delivered: boolean; recorded: string | null }) {
     name: 'Scout',
     rebuilt: false,
     ...launch
-  })
+  }, false)
   return context
 }
 
@@ -120,7 +120,8 @@ describe('what a bot launch says its context holds', () => {
     sessionId: 's1',
     provider: 'codex',
     location: { workspaceId: 'folder:ws' },
-    providerHandleChain: [{}]
+    providerHandleChain: [{}],
+    instructionsEachStart: false
   }
 
   const claudeChat = { ...codexChat, provider: 'claude' }

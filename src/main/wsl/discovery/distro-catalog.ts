@@ -310,3 +310,14 @@ export async function listRunningWslHomeDirsAsync(): Promise<string[]> {
   )
   return homes.filter((home): home is string => Boolean(home))
 }
+
+export function _resetWslCachesForTests(): void {
+  wslDistroCache = null
+  wslDistroListInFlight = null
+  wslDistroListRetryAfterMs = 0
+  wslDistroListEmptyStreak = 0
+  wslDistroProbeSequence += 1
+  wslDistroCacheSequence += 1
+  wslInstallationAbsent = false
+  wslHomeProbeCache.clear()
+}

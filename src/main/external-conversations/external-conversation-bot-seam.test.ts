@@ -14,7 +14,7 @@ import type { StructuredAgentSessionHost } from '../native-chat/agent-session-wi
 import type { ConversationBots } from './external-conversation-bots'
 import { connectorAskerPrompt } from '../../shared/connector-asker-prompt'
 import { projectStructuredItemToNativeChat } from '../../shared/agent-session/view/structured-agent-session-projection'
-import { firstMessageActsFor } from '../bots/bot-request-asker'
+import { firstMessageActsFor } from '../bots/first-message-acts-for'
 import { chatPaneKey } from './external-conversation-chat'
 import type { LinkableChat } from './external-conversation-chat-delivery'
 import { findLink } from './external-conversation-links'

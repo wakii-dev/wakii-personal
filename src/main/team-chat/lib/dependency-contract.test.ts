@@ -13,8 +13,8 @@ describe('BO-002A Dependency state contract', () => {
   })
 
   describe('createDependencyReader', () => {
-    let mockExec: ReturnType<typeof vi.fn>
-    let mockResolveLocal: ReturnType<typeof vi.fn>
+    let mockExec: ReturnType<typeof vi.fn<(args: string[]) => Promise<string>>>
+    let mockResolveLocal: ReturnType<typeof vi.fn<(identifier: string) => Promise<{ status: string } | null>>>
     let reader: ReturnType<typeof createDependencyReader>
 
     beforeEach(() => {
@@ -33,8 +33,8 @@ describe('BO-002A Dependency state contract', () => {
       mockExec.mockResolvedValueOnce(JSON.stringify({ result: { issue: { identifier: 'HOI-40', state: { type: 'started' } }, relations: [] } }))
       const res = await reader({ identifier: 'HOI-40', dependsOn: '' })
       expect(res.state).toBe('known')
-      expect(res.blockers).toEqual([])
-      expect(res.checkedAt).toBe(1_000_000)
+      expect((res as { blockers: string[] }).blockers).toEqual([])
+      expect((res as { checkedAt: number }).checkedAt).toBe(1_000_000)
     })
 
     it('known+blocker active: Linear blocker in started + local dep not done', async () => {
@@ -52,17 +52,17 @@ describe('BO-002A Dependency state contract', () => {
 
       const res = await reader({ identifier: 'HOI-40', dependsOn: 'HOI-44' })
       expect(res.state).toBe('known')
-      expect(res.blockers).toContain('HOI-42')
-      expect(res.blockers).toContain('HOI-44')
-      expect(res.checkedAt).toBe(1_000_000)
+      expect((res as { blockers: string[] }).blockers).toContain('HOI-42')
+      expect((res as { blockers: string[] }).blockers).toContain('HOI-44')
+      expect((res as { checkedAt: number }).checkedAt).toBe(1_000_000)
     })
 
     it('unknown+reason: exec returns malformed JSON (linear unreadable)', async () => {
       mockExec.mockResolvedValueOnce('not json')
       const res = await reader({ identifier: 'HOI-40', dependsOn: '' })
       expect(res.state).toBe('unknown')
-      expect(res.reason).toContain('linear unreadable for HOI-40')
-      expect(res.checkedAt).toBe(1_000_000)
+      expect((res as { reason: string }).reason).toContain('linear unreadable for HOI-40')
+      expect((res as { checkedAt: number }).checkedAt).toBe(1_000_000)
     })
   })
 })

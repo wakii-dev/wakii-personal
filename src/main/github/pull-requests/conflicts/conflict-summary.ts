@@ -11,6 +11,9 @@ import {
   type GitRuntimeOptions
 } from '../../../git/command-runner/git-runtime-options'
 import { createLocalGitObjectQuarantine } from '../../../git/objects/local-git-object-quarantine'
+import { clearGitCapabilityStateForTests } from '../../../git/command-runner/host-routing/git-capability-state'
+import { __resetPRConflictSummaryDerivationCachesForTests } from './conflict-summary-cache'
+import { _resetCanonicalRepoKeyCacheForTests } from '../../../git/repositories/canonical-repo-key'
 import { exitedWithStatus } from '../../../../shared/git/objects/git-object-quarantine'
 import { RuntimeRemoteFetchController } from '../../../runtime/repositories/runtime-remote-fetch-controller'
 import { withLocalGitCapabilityCacheForExecution } from '../../../git/command-runner/host-routing/git-capability-state'
@@ -293,4 +296,11 @@ function parseMergeTreeNameOnlyOutput(stdout: string): string[] {
 
   const [, ...files] = entries
   return files
+}
+
+export function __resetPRConflictSummaryCachesForTests(): void {
+  clearGitCapabilityStateForTests()
+  __resetPRConflictSummaryDerivationCachesForTests()
+  _resetCanonicalRepoKeyCacheForTests()
+  remoteFetches = null
 }

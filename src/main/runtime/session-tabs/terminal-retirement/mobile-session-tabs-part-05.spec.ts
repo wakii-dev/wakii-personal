@@ -267,6 +267,7 @@ describe('WakiiRuntimeService', () => {
     })
 
     const pending = runtime.closeMobileSessionTab(`id:${TEST_WORKTREE_ID}`, 'host-tab', {
+      person: 'owner',
       reason: 'user',
       clientNavigationId: 'device-a'
     })
@@ -357,6 +358,7 @@ describe('WakiiRuntimeService', () => {
 
       const closePaired = () =>
         runtime.closeMobileSessionTab(`id:${TEST_WORKTREE_ID}`, 'host-tab', {
+          person: 'owner',
           reason: 'user',
           clientNavigationId: 'device-a'
         })

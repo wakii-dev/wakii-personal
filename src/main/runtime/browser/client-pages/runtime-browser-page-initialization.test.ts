@@ -90,6 +90,7 @@ function rig(ids: string[], inventory: BrowserClientHostedPageInventory[] = [], 
     lease: host.lease,
     pages,
     notifyWorkspace,
+    notifyPageList: vi.fn(),
     resolveExecutionHostKey: async () => ({
       status: 'resolved' as const,
       executionHostKey: 'new-key'
@@ -122,7 +123,7 @@ it('sibling publication and persistence retain a held saved URL until its own re
     placement: { pageHostGeneration: 0 },
     url: 'https://example.test/slow'
   })
-  expect(buildPersistedClientHostedBrowserPages(h.pages.listPages(), 100)).toContainEqual({
+  expect(buildPersistedClientHostedBrowserPages(h.pages.everyPage(), 100)).toContainEqual({
     v: 1,
     browserPageId: 'slow',
     workspaceId: 'workspace',
@@ -182,7 +183,10 @@ it('four held initializations keep the next queued and closing one joins cleanup
     resolveBrowserWorkspace: async () => ({ id: 'workspace-a' }),
     getBrowserHostLeaseRegistry: () => h.authority,
     getRuntimeBrowserPageRegistry: () => h.pages,
-    notifyHeadlessBrowserSessionTabsChanged: h.notifyWorkspace
+    notifyHeadlessBrowserSessionTabsChanged: h.notifyWorkspace,
+    notifyBrowserPageList: h.notifyWorkspace,
+    retireRuntimeOwnedBrowserSessionTab: () => true,
+    readBrowserTabBar: () => []
   }
   await retireRuntimeBrowserClientPage(host, h.pages.getPage('slow1')!)
   expect(h.pages.getPage('slow1')).toBeUndefined()
@@ -218,7 +222,7 @@ it('sanitizes imported and committed canonical addresses before publishing or pe
   )
   const observed: string[] = []
   h.notifyWorkspace.mockImplementation(() => {
-    observed.push(...h.pages.listPages().map((page) => page.url))
+    observed.push(...h.pages.everyPage().map((page) => page.url))
   })
   try {
     await adoptRuntimeBrowserClientPagesFromInventory(h.options)
@@ -233,7 +237,7 @@ it('sanitizes imported and committed canonical addresses before publishing or pe
     await vi.waitFor(() =>
       expect(h.pages.getPage('slow-import')?.placement.pageHostGeneration).toBeGreaterThan(0)
     )
-    expect(buildPersistedClientHostedBrowserPages(h.pages.listPages(), 100)[0].url).toBe(
+    expect(buildPersistedClientHostedBrowserPages(h.pages.everyPage(), 100)[0].url).toBe(
       'https://kagi.com/search?q=proof'
     )
     expect(observed.length).toBeGreaterThan(0)

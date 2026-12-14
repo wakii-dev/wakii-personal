@@ -123,11 +123,23 @@ export const BotGroupMessageSchema = lazyZodSchema(() =>
     sequence: z.number().int().nonnegative(),
     author: z.discriminatedUnion('kind', [
       z.object({ kind: z.literal('owner') }),
-      z.object({ kind: z.literal('bot'), id: z.string(), name: z.string() })
+      z.object({ kind: z.literal('bot'), id: z.string(), name: z.string() }),
+      /** Main-side lifecycle line (dispatch started/settled); never a human or member post. */
+      z.object({ kind: z.literal('system'), name: z.string() })
     ]),
     text: z.string(),
     images: z.array(BotGroupMessageImageSchema).optional(),
     createdAt: z.number(),
+    /** The dispatch or ticket-timeline stage this system line marks, for the room timeline. */
+    lifecycle: z
+      .object({
+        operationId: z.string(),
+        stage: z.enum(['started', 'settled', 'ticket', 'cron']),
+        outcome: z.enum(['ok', 'failed', 'interrupted']).optional(),
+        ticket: z.string().optional(),
+        actor: z.string().optional()
+      })
+      .optional(),
     rootRequestId: z.string().optional(),
     rootSequence: z.number().optional(),
     /** The member whose explicit peer request this mail turn answers; `told` when it was only status. */

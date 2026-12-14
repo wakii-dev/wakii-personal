@@ -4,7 +4,7 @@ import {
   observeTerminalCommandPaint,
   vouchTerminalSpawn,
   type TerminalCommandPaintRecord
-} from '../input/terminal-command-paint'
+} from '../input/terminal-command-paint-record'
 import { ReattachedRestTitleReads, reattachedRestTitleAgent } from './reattached-rest-title'
 import { readExactAgentForeground } from './launched-agent-foreground'
 

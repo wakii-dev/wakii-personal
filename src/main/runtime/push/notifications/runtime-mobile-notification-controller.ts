@@ -291,6 +291,19 @@ export class RuntimeMobileNotificationController {
     return { delivered }
   }
 
+  /** CLI-originated banner (`notifications.show`): a banner here and a push to phones. */
+  async dispatchCli(input: { title: string; body?: string }): Promise<{ delivered: boolean }> {
+    const body = input.body ?? ''
+    let delivered = false
+    try {
+      delivered = getRuntimeDesktopSurface().showNotification({ title: input.title, body })
+    } catch {
+      // Headless runtimes still relay the notification to mobile clients.
+    }
+    this.dispatch({ type: 'notification', source: 'plugin', title: input.title, body })
+    return { delivered }
+  }
+
   /**
    * A banner here and a push to phones, under the notifications switch, once per cooldown for each id.
    * Phones get the 'plugin' source, which every gateway takes and which carries no agent state.

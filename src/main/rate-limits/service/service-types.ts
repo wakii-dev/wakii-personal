@@ -128,7 +128,6 @@ export const INACTIVE_CODEX_PROBE_STAGGER_MS = 2_000
 export const DEFERRED_STARTUP_ACTIVE_REFRESH_MS = 1000
 
 // Derive inactive-account arrays from provider caches on demand.
-export type GeminiCliOAuthEnabledResolver = () => boolean
 
 export type InternalRateLimitState = {
   claude: ProviderRateLimits | null
@@ -175,3 +174,22 @@ export function normalizeClaudeConfigDir(dir: string | null | undefined): string
   }
   return claudeConfigFolderKey(trimmed) || null
 }
+
+export type SwitchAccountCheckResult =
+  | { kind: 'ok'; reading: ProviderRateLimits }
+  | { kind: 'rejected'; signedOutAt: number }
+  | { kind: 'unchecked' }
+  | { kind: 'skipped' }
+
+export type SwitchAccountCheckEntry =
+  | {
+      status: 'in-flight'
+      lastAuthenticatedAt: number
+      promise: Promise<SwitchAccountCheckResult>
+    }
+  | {
+      status: 'settled'
+      lastAuthenticatedAt: number
+      result: SwitchAccountCheckResult
+      settledAt: number
+    }

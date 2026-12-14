@@ -417,6 +417,7 @@ const store = {
       ...meta
     }) as never,
   removeWorktreeMeta: () => {},
+  setWorktreeMetaBatch: () => [] as never,
   getSparsePresets: () => [],
   saveSparsePreset: (preset: unknown) => preset as never,
   getGitHubCache: () => undefined as never,

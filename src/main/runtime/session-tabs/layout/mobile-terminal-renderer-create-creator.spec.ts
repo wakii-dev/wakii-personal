@@ -74,7 +74,7 @@ describe('a paired client’s terminal the window spawns', () => {
 
     const result = await runWithActiveRpcCaller(
       { kind: 'paired-device', deviceId: 'phone-1' },
-      () => runtime.createMobileSessionTerminal(`id:${TEST_WORKTREE_ID}`, {})
+      () => runtime.createMobileSessionTerminal(`id:${TEST_WORKTREE_ID}`, { person: 'owner' })
     )
 
     expect(result.tab.terminal).toMatch(/^term_/)

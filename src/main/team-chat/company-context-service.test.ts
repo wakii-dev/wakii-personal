@@ -135,7 +135,7 @@ describe('CompanyContext — read-only aggregation (BO-009)', () => {
   })
 
   it('resolveBotHomeDepartment: primary đúng; secondary-only/bot lạ → null; 2 primary → throw fail-loud', async () => {
-    const { ctx, org, deptA, deptB } = await seedOrg()
+    const { ctx, deptA, deptB } = await seedOrg()
     expect(ctx.resolveBotHomeDepartment('smith')).toBe(deptA.departmentId)
     expect(ctx.resolveBotHomeDepartment('weaver')).toBeNull() // secondary không đếm
     expect(ctx.resolveBotHomeDepartment('ghost')).toBeNull() // bot không tồn tại

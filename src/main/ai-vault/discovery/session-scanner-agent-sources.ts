@@ -134,6 +134,14 @@ export const AI_VAULT_AGENT_SOURCES: AiVaultAgentSourceTable = {
     // Managed account homes link their sessions folder to the shared one.
     dedupeRealRootDirs: true
   },
+  copilot: {
+    rootDirs: (options, wslHomeDirs) =>
+      sessionRootDirs(options.copilotSessionsDir ?? COPILOT_SESSIONS_DIR, wslHomeDirs, [
+        '.copilot',
+        'session-state'
+      ]),
+    extensions: ['.jsonl']
+  },
   gemini: {
     rootDirs: (options, wslHomeDirs) =>
       sessionRootDirs(options.geminiSessionsDir ?? GEMINI_SESSIONS_DIR, wslHomeDirs, [
@@ -144,22 +152,6 @@ export const AI_VAULT_AGENT_SOURCES: AiVaultAgentSourceTable = {
     // Sessions live in each project's chats folder; its logs and checkpoints are not sessions.
     directoryPredicate: (name, depth) => depth === 0 || (depth === 1 && name === 'chats'),
     filePredicate: (filePath) => /[\\/]chats[\\/][^\\/]+$/.test(filePath)
-  },
-  gemini: {
-    rootDirs: (options, wslHomeDirs) =>
-      sessionRootDirs(options.geminiSessionsDir ?? GEMINI_SESSIONS_DIR, wslHomeDirs, [
-        '.gemini',
-        'tmp'
-      ]),
-    extensions: ['.json', '.jsonl']
-  },
-  copilot: {
-    rootDirs: (options, wslHomeDirs) =>
-      sessionRootDirs(options.copilotSessionsDir ?? COPILOT_SESSIONS_DIR, wslHomeDirs, [
-        '.copilot',
-        'session-state'
-      ]),
-    extensions: ['.jsonl']
   },
   cursor: {
     rootDirs: (options, wslHomeDirs) =>

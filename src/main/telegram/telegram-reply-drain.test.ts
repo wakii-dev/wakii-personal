@@ -448,7 +448,7 @@ describe('Telegram reply drain', () => {
     const journal: ConnectorReplyJournal = {
       ...m.journal,
       readOwed: async (...args) => {
-        const page = await readOwed(...args)
+        const page = await readOwed!(...args)
         reads += 1
         if (reads === 1) {
           await held
@@ -482,7 +482,7 @@ describe('Telegram reply drain', () => {
       const journal: ConnectorReplyJournal = {
         ...m.journal,
         readOwed: async (...args) => {
-          const page = await m.journal.readOwed(...args)
+          const page = await m.journal.readOwed!(...args)
           if (!wake) {
             // The reply fills just after this (empty) read; its wake comes `hops` steps later.
             m.rows.push(row(`d-${hops}`, `a-${hops}`, `Late answer ${hops}`))

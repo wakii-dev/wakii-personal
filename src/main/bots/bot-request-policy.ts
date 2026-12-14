@@ -131,3 +131,7 @@ export function botRequestRefusal(check: BotRequestCheck): BotRequestRefusal | n
   }
   return check.fromWorker && check.type === 'handoff' ? BOT_REQUEST_WORKER_HANDOFF_REFUSAL : null
 }
+
+/** The deepest bot-to-bot hop a chain may reach, mirroring the worker chain's cap in
+ *  `bot-chat-dispatches.ts`; a request past it is refused before it can spawn a turn. */
+export const BOT_REQUEST_CHAIN_MAX_DEPTH = 8

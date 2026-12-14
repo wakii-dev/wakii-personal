@@ -11,7 +11,8 @@ import {
   wslMappedDriveLastKnownWslShare,
   rememberWslMappedDriveFailure,
   rememberWslMappedDriveRead,
-  wslMappedDriveLastKnownShare
+  wslMappedDriveLastKnownShare,
+  clearWslMappedDriveLastKnownForTests
 } from './wsl-mapped-drive-last-known'
 import { blockedWslDistroForPath } from './wsl-path-blocked-distro'
 
@@ -243,4 +244,10 @@ export async function refreshWslMappedDriveForUserAct(
   if (deps.platform === 'win32' && letter && isWslMappedDriveLastKnownInWsl(letter)) {
     await readWslMappedDriveShareNow(letter, deps)
   }
+}
+
+export function clearWslMappedDriveShareCacheForTests(): void {
+  cache.clear()
+  clearWslMappedDriveLastKnownForTests()
+  freshLookups.clear()
 }

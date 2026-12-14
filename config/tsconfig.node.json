@@ -13,6 +13,7 @@
     "./scripts/test-runtime/environment/vitest-bun-node-builtins.ts",
     "./scripts/test-runtime/environment/vitest-orcad-feature-readiness-reset.ts",
     "./scripts/test-runtime/dom/vitest-dom-setup.ts",
+    "./scripts/test-runtime/dom/vitest-testing-library-setup.ts",
     "./scripts/test-runtime/dom/happy-dom-offscreen-canvas.ts",
     "./scripts/test-runtime/dom/happy-dom-mutation-observer-retention.ts",
     "./scripts/test-runtime/dom/happy-dom-animation-cancel.ts",
@@ -40,7 +41,6 @@
     "../src/cli/orchestration/workers/worker-view-results.ts",
     "../src/renderer/src/store/slices/worktrees/create/worktree-create-payload.ts",
     "../src/renderer/src/runtime/repo-hooks/orca-hook-trust.ts",
-    "../src/renderer/src/runtime/agent-status/renderer-status-sender.ts",
     "../src/renderer/src/components/browser-pane/navigate/browser-page-download-activity.ts",
     "../src/renderer/src/components/browser-pane/host-guest/browser-guest-activity.ts",
     "../src/renderer/src/components/browser-pane/host-guest/browser-guest-page-retention.ts",
@@ -65,6 +65,29 @@
     "../src/packages/process-host/src/__fixtures__/**/*",
     "../src/wsl-guest/**/*",
     "../src/types/**/*"
+  ],
+  "exclude": [
+    // gitlab/jira WIP never compiled in fork; recoverable at 08d1036f047
+    // These four pull the renderer tree in transitively (fork test harnesses); recoverable at 08d1036f047
+    "../src/main/browser/guest-lifecycle/manager/registration/browser-guest-eligibility-hint.test.ts",
+    "../src/main/browser/guest-lifecycle/manager/registration/browser-guest-discard-commit.test.ts",
+    "../src/main/browser/guest-lifecycle/manager/registration/browser-guest-eligibility-wake.test.ts",
+    "../src/main/gitlab/accounts/gitlab-account-client.test.ts",
+    "../src/main/gitlab/accounts/gitlab-account-client.ts",
+    "../src/main/browser/guest-lifecycle/manager/registration/browser-guest-eligibility-test-fixture.ts",
+    "../src/main/github/pull-requests/refresh/pr-refresh-coordinator-local-delivery.test.ts",
+    "../src/main/runtime/browser/client-pages/browser-page-inventory.test.ts",
+    "../src/main/gitlab/accounts/gitlab-token-store.ts",
+    "../src/main/runtime/rpc/methods/bots-gitlab.ts",
+    "../src/main/persistence/loading-store/bot-state/bot-persistence.test.ts",
+    "../src/main/runtime/runtime-workspace-view-change-events.test.ts",
+    "../src/shared/bots/bot-activity-model.test.ts",
+    "../src/shared/bots/bot-now.test.ts",
+    // org-members: upstream removed the feature (fb3703e359d); fork restore resurrected these. Recoverable at 08d1036f047
+    "../src/main/ipc/profiles/orca-profile-org-members-handlers.ts",
+    "../src/main/orca-profiles/cloud-org/profile-cloud-dev-org-members.ts",
+    "../src/main/orca-profiles/cloud-org/profile-cloud-org-members-client.ts",
+    "../src/main/orca-profiles/cloud-org/profile-cloud-org-members-service.ts"
   ],
   "compilerOptions": {
     "composite": true,

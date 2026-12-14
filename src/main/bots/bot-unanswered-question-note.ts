@@ -5,6 +5,9 @@ import { isOrcaSessionId } from '../../shared/agent-session/identity/orca-sessio
 import { canonicalOrcaSessionId } from '../runtime/orchestration/addressing/session-lineage/canonical-orca-session-id'
 import { BOT_ORCA_CLI } from './bot-preamble'
 import { fenceQuotedText } from '../../shared/quoted-text-fence'
+import { actsForOwner } from '../../shared/bots/bot-acts-for'
+import type { BotLookAroundStore } from './bot-look-around-store'
+import { readBotConversationActsFor, type BotConversationActsForSources } from './bot-conversation-acts-for'
 import type { BotNeedsYouItem, BotTurnNote } from './bot-active-work'
 
 // From transcripts: 91% of the owner's replies come within 2 other turns of a question.
@@ -61,4 +64,36 @@ export function botNeedsYouInChatNote(
     }
   }
   return { text, given }
+}
+
+export type BotUnansweredQuestionSources = BotConversationActsForSources & {
+  lookAround: Pick<BotLookAroundStore, 'botOfLook' | 'botOfTidyUp'>
+  /** How many of the chat's turns have ended; rejects when the journal can't say. */
+  endedTurns: (sessionId: string) => Promise<number>
+}
+
+/** Whether a chat acts for the bot's owner, and isn't one of its look-around or tidy-up runs. */
+export function createBotOwnerChatCheck(
+  sources: Omit<BotUnansweredQuestionSources, 'endedTurns'>
+): (sessionId: string) => boolean {
+  // A chat's acts-for is written once and never changes, so each chat reads it once.
+  const ownerChats = new Map<string, boolean>()
+  const isOwnerChat = (sessionId: string): boolean => {
+    const known = ownerChats.get(sessionId)
+    if (known !== undefined) {
+      return known
+    }
+    const recorded = readBotConversationActsFor(sources, chatRoot(sessionId))
+    if (!recorded) {
+      // Not recorded yet: a later turn reads it again.
+      return false
+    }
+    const owner = actsForOwner(recorded.actsFor)
+    ownerChats.set(sessionId, owner)
+    return owner
+  }
+  return (sessionId) =>
+    sources.lookAround.botOfLook(sessionId) === null &&
+    sources.lookAround.botOfTidyUp(sessionId) === null &&
+    isOwnerChat(sessionId)
 }

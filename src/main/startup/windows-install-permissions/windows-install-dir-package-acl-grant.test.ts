@@ -47,6 +47,8 @@ function installFakeAddon(
     spawnDetachedIsolated: unexpected,
     isolatedSpawnBreaksAwayFromJob: unexpected,
     hasNativeExport: unexpected,
+    dpapiUnprotectData: unexpected,
+    dpapiProtectData: unexpected,
     grantAccessAsync: async (path, sid, accessMask, options) => {
       calls.push({ path: plain(path), sid, accessMask, options })
       if (fail(plain(path))) {

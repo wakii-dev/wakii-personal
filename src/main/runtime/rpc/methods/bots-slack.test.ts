@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { BotSlackGrant } from '../../../../shared/rpc-contract/bots-connector-setup-params'
 import type { RpcContext } from '../core'
-import { BOT_SLACK_METHODS, nextSlackApps } from './bots-slack-record'
+import { BOT_SLACK_METHODS } from './bots-slack'
+import { nextSlackApps } from './bots-slack-record'
 
 const mocks = vi.hoisted(() => {
   const account: string | null = 'acct-1'

@@ -5,6 +5,7 @@ import {
   isSafeDisplayCharacter,
   stripUnsafeDisplayCharacters
 } from '../../../text/display-text-safety'
+import { sliceAtCodeUnitLimit } from '../../../text/surrogate-safe-text-slice'
 
 export function locatedPickerSkill(
   skill: NativeChatSessionSkill,

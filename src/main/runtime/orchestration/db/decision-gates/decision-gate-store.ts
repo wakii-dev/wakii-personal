@@ -211,9 +211,89 @@ export function getGate(this: OrchestrationDb, id: string): DecisionGateRow | un
     .get(id) as DecisionGateRow | undefined
 }
 
+// ── Fork: phone-path gate resolution + transition listener (superpowers gate-resolve RPC) ──
+
+export type GateTransitionEvent =
+  | { kind: 'open'; gate: DecisionGateRow }
+  | { kind: 'closed'; gate: DecisionGateRow }
+export type GateTransitionListener = (event: GateTransitionEvent) => void
+
+// Options non-empty + resolution ∉ options → throw (pattern createGate — KHÔNG
+// return undefined trộn lost-race). Options rỗng → pass nguyên trạng (conformance
+// resolution:'phone' trên gate không options).
+function assertResolutionInOptions(gate: DecisionGateRow, resolution: string): void {
+  const options: string[] = JSON.parse(gate.options) as string[]
+  if (options.length > 0 && !options.includes(resolution)) {
+    throw new OrchestrationError(
+      'resolution_not_in_options',
+      `Resolution "${resolution}" is not one of the gate options [${options.join(', ')}].`,
+      { gateId: gate.id, resolution, options }
+    )
+  }
+}
+
+export function setGateTransitionListener(
+  this: OrchestrationDb,
+  listener: GateTransitionListener
+): void {
+  this.gateTransitionListener = listener
+}
+
+export function resolveGateIfPending(
+  this: OrchestrationDb,
+  gateId: string,
+  resolution: string
+): DecisionGateRow | undefined {
+  // Validate before SAVEPOINT: a bad resolution must not open (nor need to
+  // roll back) a savepoint at all. Gate-not-found stays undefined-return here
+  // (phone path maps it to gate_not_found); options mismatch THROWS instead —
+  // a resolution outside gate.options is a caller bug, not a lost race.
+  const existing = this.db.prepare('SELECT * FROM decision_gates WHERE id = ?').get(gateId) as
+    | DecisionGateRow
+    | undefined
+  if (existing) {
+    assertResolutionInOptions(existing, resolution)
+  }
+
+  this.db.exec('SAVEPOINT resolve_gate_if_pending')
+  let resolved: DecisionGateRow | undefined
+  try {
+    // Why: phone path — chỉ land khi còn pending, không overwrite CLI resolution.
+    const result = this.db
+      .prepare(
+        "UPDATE decision_gates SET status = 'resolved', resolution = ?, resolved_at = datetime('now') WHERE id = ? AND status = 'pending'"
+      )
+      .run(resolution, gateId)
+    if (result.changes > 0) {
+      resolved = this.getGate(gateId)
+      if (resolved) {
+        this.updateTaskStatus(resolved.task_id, 'ready')
+      }
+    }
+    this.db.exec('RELEASE resolve_gate_if_pending')
+  } catch (error) {
+    this.db.exec('ROLLBACK TO resolve_gate_if_pending')
+    this.db.exec('RELEASE resolve_gate_if_pending')
+    throw error
+  }
+  // Emit NGOÀI try/catch của savepoint (plan-critic P1: listener throw sau RELEASE
+  // vào catch cũ → ROLLBACK savepoint đã release → "no such savepoint" crash store
+  // path). Wrapper riêng nuốt throw listener (test: listener throw không lan store).
+  if (resolved) {
+    try {
+      this.gateTransitionListener?.({ kind: 'closed', gate: resolved })
+    } catch {
+      /* notification failure must not break gate resolution */
+    }
+  }
+  return resolved
+}
+
 export type DecisionGateStoreMethods = {
   createGate: typeof createGate
   resolveGate: typeof resolveGate
+  resolveGateIfPending: typeof resolveGateIfPending
+  setGateTransitionListener: typeof setGateTransitionListener
   timeoutGate: typeof timeoutGate
   listGates: typeof listGates
   getGate: typeof getGate
@@ -223,6 +303,8 @@ export function attachDecisionGateStore(ctor: { prototype: object }): void {
   Object.assign(ctor.prototype, {
     createGate,
     resolveGate,
+    resolveGateIfPending,
+    setGateTransitionListener,
     timeoutGate,
     listGates,
     getGate

@@ -112,3 +112,6 @@ async function releaseName(host: BotHomeHost, sessionId: string, name: string): 
     .setUserConversationName(sessionId, name, 'release')
     .catch((error: unknown) => console.warn('[bots] renaming a replaced Home Chat failed:', error))
 }
+
+/** The Chat's tab name. */
+export const BOT_CHAT_NAME = 'Home'

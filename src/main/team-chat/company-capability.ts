@@ -113,8 +113,7 @@ export function registerCapability(input: RegisterCapabilityInput): CompanyCapab
     createdAt: now,
     updatedAt: now
   }
-  let outcome: MutationOutcome | null = null
-  withTeamDbVal((db: TeamDb) => {
+  const outcome = withTeamDbVal((db: TeamDb): MutationOutcome => {
     db.exec('BEGIN')
     try {
       const clash = db
@@ -122,11 +121,10 @@ export function registerCapability(input: RegisterCapabilityInput): CompanyCapab
         .get(input.action)
       if (clash !== undefined && clash !== null) {
         db.exec('ROLLBACK')
-        outcome = {
+        return {
           kind: 'duplicate',
           message: `capability action đã tồn tại — ${input.action}`
         }
-        return
       }
       db.prepare(
         `INSERT INTO company_capabilities
@@ -150,14 +148,14 @@ export function registerCapability(input: RegisterCapabilityInput): CompanyCapab
         afterJson: JSON.stringify(record)
       })
       db.exec('COMMIT')
-      outcome = { kind: 'ok', record }
+      return { kind: 'ok', record }
     } catch (e) {
       try {
         db.exec('ROLLBACK')
       } catch {
         // transaction đã rollback — bỏ qua, goal không giữ lock
       }
-      outcome = isUniqueViolation(e)
+      return isUniqueViolation(e)
         ? {
             kind: 'duplicate',
             message: `capability đã tồn tại (UNIQUE race) — ${input.capabilityId}:${input.action}`
@@ -165,25 +163,23 @@ export function registerCapability(input: RegisterCapabilityInput): CompanyCapab
         : { kind: 'db', message: String((e as { message?: unknown })?.message ?? e) }
     }
   }, null)
+
   if (outcome === null) {
     throw new Error('company_capabilities: ghi FAIL — team-chat DB không mở được (thấy log [team-db])')
   }
-  // CFA không thấy assignment trong callback (withTeamDbVal là .mjs untyped) —
-  // sau guard null outcome narrow về never; cast ngược union để đọc .kind
-  const resolved = outcome as MutationOutcome
-  if (resolved.kind === 'duplicate') {
-    throw new Error(resolved.message)
+  if (outcome.kind === 'duplicate') {
+    throw new Error(outcome.message)
   }
-  if (resolved.kind === 'missing') {
-    throw new Error(resolved.message)
+  if (outcome.kind === 'missing') {
+    throw new Error(outcome.message)
   }
-  if (resolved.kind === 'db') {
-    throw new Error(`company_capabilities: register FAIL — ${resolved.message}`)
+  if (outcome.kind === 'db') {
+    throw new Error(`company_capabilities: register FAIL — ${outcome.message}`)
   }
-  if (resolved.kind !== 'ok') {
-    throw new Error(`company_capabilities: register FAIL — trạng thái không ngờ ${resolved.kind}`)
+  if (outcome.kind !== 'ok') {
+    throw new Error(`company_capabilities: register FAIL — trạng thái không ngờ ${outcome.kind}`)
   }
-  return resolved.record
+  return outcome.record
 }
 
 /** Thu hồi capability (DELETE hẳn + audit 'revoke' 1 transaction). Row không

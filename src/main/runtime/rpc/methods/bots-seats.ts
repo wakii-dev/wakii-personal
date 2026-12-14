@@ -1,5 +1,5 @@
 import { defineMethod, InvalidArgumentError } from '../core'
-import { BotSeatAssign, BotSeatList } from '../../../../shared/rpc-contract/bots-params'
+import { BotSeatAssign, BotSeatList } from '../../../../shared/rpc-contract/bots-params-connector'
 import { getBotSeatBotId, listAllBotSeats, setBotSeat } from '../../../team-chat/bot-seat-map'
 
 // SLICE D (nợ 4) — CLI/RPC cho ghế bot team-chat. Ghế là con trỏ kv vào bot
@@ -12,6 +12,7 @@ export const BOT_SEAT_METHODS = [
   defineMethod({
     name: 'bots.seat.list',
     permission: 'workspace',
+    share: 'not-shared',
     params: BotSeatList,
     handler: ({ room }, { runtime }) => {
       const names = new Map(runtime.bots.list().map((bot) => [bot.id, bot.name]))
@@ -24,6 +25,7 @@ export const BOT_SEAT_METHODS = [
   defineMethod({
     name: 'bots.seat.assign',
     permission: 'workspace',
+    share: 'not-shared',
     params: BotSeatAssign,
     handler: ({ room, seatId, botId }, { runtime }) => {
       const key = botId.toLowerCase()

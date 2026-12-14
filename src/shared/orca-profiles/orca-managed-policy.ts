@@ -13,6 +13,7 @@ export type OrcaManagedPolicy = {
   ssoDomainHint?: string
   offlineGraceHours: number
   disableTelemetry?: boolean
+  updates?: ManagedUpdatePolicy
   source: OrcaManagedPolicySource
 }
 
@@ -255,4 +256,12 @@ export function parseRawManagedPolicy(
       source
     }
   }
+}
+
+export type ManagedUpdateChannel = 'stable' | 'rc'
+export interface ManagedUpdatePolicy {
+  disableUpdates?: boolean
+  updateChannel?: ManagedUpdateChannel
+  minimumVersion?: string
+  updateDelayDays?: number
 }

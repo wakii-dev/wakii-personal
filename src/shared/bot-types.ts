@@ -263,3 +263,20 @@ export function partitionPersistedBots(
 }
 
 export { botFolderName } from './bots/bot-folder-name'
+
+/** Drops unreadable records rather than failing the whole profile load. */
+export function normalizePersistedBots(value: unknown): Bot[] {
+  if (!Array.isArray(value)) {
+    return []
+  }
+  const bots: Bot[] = []
+  const seen = new Set<string>()
+  for (const candidate of value) {
+    const parsed = BotSchema.safeParse(candidate)
+    if (parsed.success && !seen.has(parsed.data.id)) {
+      seen.add(parsed.data.id)
+      bots.push(withSlackMembersTagged(parsed.data))
+    }
+  }
+  return bots
+}

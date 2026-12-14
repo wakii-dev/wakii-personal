@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import { OptionalTuiAgent } from '../workspaces/worktree-params'
 import { isTuiAgent } from '../../agent-launch/catalog/tui-agent-config'
-import { FullGitObjectId, WorktreeSelector } from './git-core-params'
+import { FullGitObjectId, WorktreeSelector, GitFilePath } from './git-core-params'
 
 export * from './git-core-params'
 
@@ -261,5 +261,18 @@ export const GitRemoteCommitUrl = lazyZodSchema(() =>
       .unknown()
       .transform((v) => (typeof v === 'string' ? v : ''))
       .pipe(FullGitObjectId)
+  })
+)
+
+// Fork: blame-previous (SF-1) walks to a parent revision via this optional
+// field. Full object id only — the executor re-checks before it hits a git
+// argv. Without the field here the RPC layer zod-strips `revision` before the
+// host ever sees it, silently disabling blame-previous on remote runtimes.
+export const GitBlameAtRevision = lazyZodSchema(() =>
+  GitFilePath.extend({
+    revision: z
+      .string()
+      .regex(/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/, 'Revision must be a full git object id')
+      .optional()
   })
 )

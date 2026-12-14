@@ -129,6 +129,7 @@ export async function createChat(sessionId: string, tabId?: string) {
     runtime,
     caller,
     activate: true,
+    person: 'owner' as const,
     prepared: {
       host,
       attachParams: hostTestAttachParams(null, {

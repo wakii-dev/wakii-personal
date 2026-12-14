@@ -67,18 +67,18 @@ describe("a click's effects on a setup page", () => {
     const clients = 'https://console.cloud.google.com/auth/clients/create?project=p'
     const waiting = [run({ steps: { client: { status: 'active', at: 2 } } })]
     const page = { browserPageId: 'setup-page', url: clients }
-    expect(googleSetupWithholdsPageText(waiting, page)).toBe(true)
+    expect(googleSetupWithholdsPageText(() => waiting, page)).toBe(true)
     expect(
-      googleSetupWithholdsPageText(waiting, {
+      googleSetupWithholdsPageText(() => waiting, {
         ...page,
         url: 'https://console.cloud.google.com/auth/branding'
       })
     ).toBe(false)
-    expect(googleSetupWithholdsPageText(waiting, { ...page, browserPageId: 'other' })).toBe(false)
+    expect(googleSetupWithholdsPageText(() => waiting, { ...page, browserPageId: 'other' })).toBe(false)
     // Saving the key doesn't close the Create dialog, which still shows the secret.
     const keyIn = run({ steps: { client: { status: 'done', at: 3 } } })
-    expect(googleSetupWithholdsPageText([keyIn], page)).toBe(true)
-    expect(googleSetupWithholdsPageText([{ ...keyIn, state: 'done' }], page)).toBe(true)
+    expect(googleSetupWithholdsPageText(() => [keyIn], page)).toBe(true)
+    expect(googleSetupWithholdsPageText(() => [{ ...keyIn, state: 'done' }], page)).toBe(true)
   })
 })
 

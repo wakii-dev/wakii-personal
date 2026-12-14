@@ -9,7 +9,8 @@ import {
 } from '../../shared/connectors/connector-cloud-contract'
 import type { ExternalConversationHost } from '../external-conversations/external-conversation-host'
 import type { ExternalConversationSeam } from '../external-conversations/external-conversation-seam'
-import { BARE_MENTION_NOTE, dispatchDelivery } from './connector-deliveries'
+import { dispatchDelivery } from './connector-deliveries'
+import { BARE_MENTION_NOTE } from './connector-delivery-notes'
 
 const EXPIRES_AT = 2_000_000_000_000
 const STAND_IN = '(mentioned you with no message)'

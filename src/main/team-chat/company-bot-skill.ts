@@ -108,30 +108,27 @@ export function grantBotSkill(input: GrantBotSkillInput): CompanyBotSkillRecord 
     createdAt: now,
     updatedAt: now
   }
-  let outcome: MutationOutcome | null = null
-  withTeamDbVal((db: TeamDb) => {
+  const outcome = withTeamDbVal((db: TeamDb): MutationOutcome => {
     db.exec('BEGIN')
     try {
       // bot KHÔNG có trong registry → throw missing (skill không tự đăng ký bot)
       const bot = db.prepare('SELECT bot_id FROM company_bot_registry WHERE bot_id = ?').get(input.botId)
       if (bot === undefined || bot === null) {
         db.exec('ROLLBACK')
-        outcome = {
+        return {
           kind: 'missing',
           message: `company_bot_skills: không có bot ${input.botId} trong registry`
         }
-        return
       }
       const clash = db
         .prepare('SELECT bot_id FROM company_bot_skills WHERE bot_id = ? AND skill_id = ?')
         .get(input.botId, input.skillId)
       if (clash !== undefined && clash !== null) {
         db.exec('ROLLBACK')
-        outcome = {
+        return {
           kind: 'duplicate',
           message: `skill claim đã tồn tại — ${input.botId}:${input.skillId}`
         }
-        return
       }
       db.prepare(
         `INSERT INTO company_bot_skills
@@ -156,14 +153,14 @@ export function grantBotSkill(input: GrantBotSkillInput): CompanyBotSkillRecord 
         afterJson: JSON.stringify(record)
       })
       db.exec('COMMIT')
-      outcome = { kind: 'ok', record }
+      return { kind: 'ok', record }
     } catch (e) {
       try {
         db.exec('ROLLBACK')
       } catch {
         // transaction đã rollback — bỏ qua, goal không giữ lock
       }
-      outcome = isUniqueViolation(e)
+      return isUniqueViolation(e)
         ? {
             kind: 'duplicate',
             message: `skill claim đã tồn tại (UNIQUE race) — ${input.botId}:${input.skillId}`
@@ -171,25 +168,23 @@ export function grantBotSkill(input: GrantBotSkillInput): CompanyBotSkillRecord 
         : { kind: 'db', message: String((e as { message?: unknown })?.message ?? e) }
     }
   }, null)
+
   if (outcome === null) {
     throw new Error('company_bot_skills: ghi FAIL — team-chat DB không mở được (thấy log [team-db])')
   }
-  // CFA không thấy assignment trong callback (withTeamDbVal là .mjs untyped) —
-  // sau guard null outcome narrow về never; cast ngược union để đọc .kind
-  const resolved = outcome as MutationOutcome
-  if (resolved.kind === 'duplicate') {
-    throw new Error(resolved.message)
+  if (outcome.kind === 'duplicate') {
+    throw new Error(outcome.message)
   }
-  if (resolved.kind === 'missing') {
-    throw new Error(resolved.message)
+  if (outcome.kind === 'missing') {
+    throw new Error(outcome.message)
   }
-  if (resolved.kind === 'db') {
-    throw new Error(`company_bot_skills: grant FAIL — ${resolved.message}`)
+  if (outcome.kind === 'db') {
+    throw new Error(`company_bot_skills: grant FAIL — ${outcome.message}`)
   }
-  if (resolved.kind !== 'ok') {
-    throw new Error(`company_bot_skills: grant FAIL — trạng thái không ngờ ${resolved.kind}`)
+  if (outcome.kind !== 'ok') {
+    throw new Error(`company_bot_skills: grant FAIL — trạng thái không ngờ ${outcome.kind}`)
   }
-  return resolved.record
+  return outcome.record
 }
 
 /** Thu hồi skill (DELETE hẳn + audit 'revoke' 1 transaction). Row không tồn
