@@ -49,9 +49,9 @@ export {
   type BotLinearLink,
   type BotDiscordLink,
   type BotTelegramLink,
-  type BotLarkLink
+  type BotLarkLink,
   type BotJiraLink,
-  type BotGitLabLink
+  type BotGitLabLink,
 } from './bots/bot-record-schemas'
 
 export function isBotAgent(agent: string): agent is BotAgent {
