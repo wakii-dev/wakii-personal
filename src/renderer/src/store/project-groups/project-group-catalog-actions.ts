@@ -36,20 +36,20 @@ export function createProjectGroupCatalogActions(
       const validHookOwners = new Set(
         projectGroups.filter((group) => group.parentPath).map(projectGroupHookTrustKey)
       )
-      const retiredKeys = Object.keys(s.trustedWakiiHooks).filter((key) => {
+      const retiredKeys = Object.keys(s.trustedOrcaHooks).filter((key) => {
         const host = projectGroupHookTrustHost(key)
         return host && catalogOwnsHost(catalog.hostId, host) && !validHookOwners.has(key)
       })
       if (arrayElementsUnchanged(projectGroups, s.projectGroups) && retiredKeys.length === 0) {
         return s
       }
-      const trustedWakiiHooks = { ...s.trustedWakiiHooks }
+      const trustedOrcaHooks = { ...s.trustedOrcaHooks }
       for (const key of retiredKeys) {
-        delete trustedWakiiHooks[key]
+        delete trustedOrcaHooks[key]
       }
       return {
         projectGroups,
-        trustedWakiiHooks,
+        trustedOrcaHooks,
         folderWorkspacePathStatuses: {}
       }
     })

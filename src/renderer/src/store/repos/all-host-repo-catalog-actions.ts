@@ -151,8 +151,8 @@ export function createAllHostRepoCatalogActions(
               ),
               s.wslMovedProjects
             ),
-            trustedWakiiHooks: filterTrustedOrcaHooksToValidRepos(
-              s.trustedWakiiHooks,
+            trustedOrcaHooks: filterTrustedOrcaHooksToValidRepos(
+              s.trustedOrcaHooks,
               retainedRepoIds
             )
           }

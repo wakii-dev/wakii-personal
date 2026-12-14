@@ -58,7 +58,7 @@ export async function confirmWorkspaceSetupDecision<T extends SetupDecision | un
   }
   // The host runs shared setup only if the created branch's content hashes to one of these.
   const approvedSetupHashes = approvedOrcaHookContentHashes(
-    state.trustedWakiiHooks,
+    state.trustedOrcaHooks,
     repoId,
     'setup'
   ).filter((hash) => hash !== approvedContentHash)

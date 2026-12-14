@@ -142,7 +142,7 @@ export function createTestStore() {
           ...createEphemeralVmLifecycleSlice(...a),
           ...createAgentStatusSlice(...a),
           ...createPaneForegroundAgentSlice(...a),
-          trustedWakiiHooks: {},
+          trustedOrcaHooks: {},
           acknowledgedAgentsByPaneKey: {},
           sshConnectionStates: new Map([
             [

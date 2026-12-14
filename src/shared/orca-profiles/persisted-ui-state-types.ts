@@ -315,7 +315,7 @@ export type PersistedUIState = {
   starNagDeferredUntil?: number | null
   /** Version that consumed the one-time value-moment ask; any saved version suppresses future attempts. Main-owned. */
   starNagAgentValueMomentAppVersion?: string | null
-  trustedWakiiHooks?: PersistedTrustedOrcaHooks
+  trustedOrcaHooks?: PersistedTrustedOrcaHooks
   setupScriptPromptDismissedRepoIds?: string[]
   /** Collapses the sidebar's "Moved to WSL host" list to its header. Desktop-only. */
   wslMovedSectionCollapsed?: boolean

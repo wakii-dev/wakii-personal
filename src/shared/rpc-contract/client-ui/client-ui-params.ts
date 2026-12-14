@@ -281,7 +281,7 @@ export const UiUpdateFields = lazyZodSchema(() =>
       sidekickSize: z.number().finite().optional(),
       taskResumeState: TaskResumeState.optional(),
       // Repo hooks the person approved, by repo id; renderer-owned trust that survives restarts.
-      trustedWakiiHooks: z.record(z.string(), z.unknown()).optional(),
+      trustedOrcaHooks: z.record(z.string(), z.unknown()).optional(),
       workspaceCleanup: WorkspaceCleanup.optional(),
       featureTipsSeenIds: FeatureTipIds.optional(),
       featureInteractions: FeatureInteractions.optional(),

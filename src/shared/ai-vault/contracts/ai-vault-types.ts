@@ -72,7 +72,6 @@ export const AI_VAULT_AGENT_LABELS = {
   codebuddy: 'CodeBuddy',
   qoder: 'Qoder',
   codex: 'Codex',
-  gemini: 'Gemini',
   hermes: 'Hermes',
   pi: 'Pi',
   omp: 'OMP',

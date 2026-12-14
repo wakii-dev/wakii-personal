@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest'
 import type { AppState } from '@/store/types'
 import { isDesktopHookRepoTrusted } from './hook-script-confirmation'
 
-function stateWith(kind: 'git' | 'folder', trust: AppState['trustedWakiiHooks']): AppState {
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the trust check reads only repos, projectGroups and trustedWakiiHooks.
+function stateWith(kind: 'git' | 'folder', trust: AppState['trustedOrcaHooks']): AppState {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the trust check reads only repos, projectGroups and trustedOrcaHooks.
   return {
     repos: [{ id: 'r1', path: '/projects/shared', displayName: 'shared', kind }],
     projectGroups: [],
-    trustedWakiiHooks: trust
+    trustedOrcaHooks: trust
   } as unknown as AppState
 }
 

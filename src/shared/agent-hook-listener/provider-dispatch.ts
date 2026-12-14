@@ -14,7 +14,6 @@ import { isNewTurnEvent } from './provider-event-routing'
 import { readJcodeTurnPrompt } from './providers/jcode/jcode-turn-prompt'
 import type { AntigravityTranscriptOrigin } from './pane-provider-session'
 import { normalizeAntigravityEvent } from './providers/antigravity/antigravity-events'
-import { normalizeGeminiEvent } from './providers/gemini/gemini-events'
 import { normalizeAmpEvent } from './providers/amp/amp-events'
 import { normalizeClaudeEvent } from './providers/claude/claude-events'
 import { normalizeCodexEvent } from './providers/codex/codex-events'
@@ -130,9 +129,6 @@ export function normalizeProviderEvent(input: {
       if (payload && isNewTurnEvent('antigravity', eventName)) {
         resolvedPromptText = promptText || payload.prompt
       }
-      break
-    case 'gemini':
-      payload = normalizeGeminiEvent(state, eventName, promptText, paneKey, hookPayload)
       break
     case 'amp':
       payload = normalizeAmpEvent(state, eventName, promptText, paneKey, hookPayload)

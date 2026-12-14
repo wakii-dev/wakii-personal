@@ -56,7 +56,6 @@ export type AiVaultScanOptions = {
   openclawStateDir?: string
   openclawLegacyStateDir?: string
   piSessionsDir?: string
-  geminiSessionsDir?: string
   ompSessionsDir?: string
   primeAgentSessionsDir?: string
   droidSessionsDir?: string
