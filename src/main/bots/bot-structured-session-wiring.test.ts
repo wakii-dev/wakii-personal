@@ -50,6 +50,7 @@ describe("a bot chat's launch", () => {
         endFirstRun: async () => undefined,
         memory: createBotMemoryRecord(localBotHomeFilesystem)
       },
+      turnReplied: () => {},
       chats: NO_BOT_CHAT_JOURNAL,
       work: { turnNote: async () => null, handedOver: () => undefined, turnEnded: () => undefined },
       lookAround: { botOfLook: () => null, botOfTidyUp: () => null, lookTurnIsQuiet: () => false },
@@ -89,6 +90,7 @@ describe("a bot chat's tools", () => {
         endFirstRun: async () => undefined,
         memory: createBotMemoryRecord(localBotHomeFilesystem)
       },
+      turnReplied: () => {},
       chats: NO_BOT_CHAT_JOURNAL,
       work: { turnNote: async () => null, handedOver: () => undefined, turnEnded: () => undefined },
       lookAround: { botOfLook: () => null, botOfTidyUp: () => null, lookTurnIsQuiet: () => false }
@@ -136,6 +138,7 @@ describe('a picked chat in a message', () => {
         endFirstRun: async () => undefined,
         memory: createBotMemoryRecord(localBotHomeFilesystem)
       },
+      turnReplied: () => {},
       chats: NO_BOT_CHAT_JOURNAL,
       work: { turnNote: async () => null, handedOver: () => undefined, turnEnded: () => undefined },
       lookAround: { botOfLook: () => null, botOfTidyUp: () => null, lookTurnIsQuiet: () => false },
@@ -187,6 +190,7 @@ describe('a picked chat in a message', () => {
         endFirstRun: async () => undefined,
         memory: createBotMemoryRecord(localBotHomeFilesystem)
       },
+      turnReplied: () => {},
       chats: NO_BOT_CHAT_JOURNAL,
       work: { turnNote: async () => null, handedOver: () => undefined, turnEnded: () => undefined },
       lookAround: { botOfLook: () => null, botOfTidyUp: () => null, lookTurnIsQuiet: () => false },

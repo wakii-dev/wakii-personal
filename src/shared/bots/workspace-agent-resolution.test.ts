@@ -50,6 +50,7 @@ function makeAgent(overrides: Partial<Bot> = {}): Bot {
     slack: null,
     linear: null,
     github: null,
+    jira: null,
     chatSessionId: OWNER_HOME_SESSION,
     createdAt: 1,
     updatedAt: 1,

@@ -7,12 +7,12 @@ import {
 import type { GitLabConnectionStatus } from '../../../../shared/gitlab/gitlab-connection-types'
 import type { BotSlackResult } from '../../../../shared/connector-bot-slack-contract'
 import { connect, disconnect, getStatus } from '../../../gitlab/accounts/gitlab-account-client'
-import { defineMethod } from '../core'
+import { defineMethod, notShared } from '../core'
 
 export const BOT_GITLAB_METHODS = [
   defineMethod({
     name: 'bots.gitlab.state',
-    permission: 'accounts-admin',
+    ...notShared('accounts-admin'),
     params: null,
     handler: async (_params, _context): Promise<BotSlackResult<GitLabConnectionStatus>> => ({
       ok: true,
@@ -21,7 +21,7 @@ export const BOT_GITLAB_METHODS = [
   }),
   defineMethod({
     name: 'bots.gitlab.connect',
-    permission: 'accounts-admin',
+    ...notShared('accounts-admin'),
     params: BotGitLabConnect,
     handler: async (
       { baseUrl, token },
@@ -33,7 +33,7 @@ export const BOT_GITLAB_METHODS = [
   }),
   defineMethod({
     name: 'bots.gitlab.unlink',
-    permission: 'accounts-admin',
+    ...notShared('accounts-admin'),
     params: BotGitLabServer,
     handler: async ({ baseUrl }, _context): Promise<BotSlackResult<undefined>> => {
       disconnect(baseUrl)

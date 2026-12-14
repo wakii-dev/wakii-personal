@@ -128,6 +128,7 @@ export async function createChat(sessionId: string, tabId?: string) {
   return commitStructuredAgentSessionCreate({
     runtime,
     caller,
+    person: 'owner',
     activate: true,
     person: 'owner' as const,
     prepared: {

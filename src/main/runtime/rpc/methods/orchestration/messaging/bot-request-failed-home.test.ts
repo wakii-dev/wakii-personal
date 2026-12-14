@@ -88,7 +88,7 @@ describe("a request by a bot's name when its Home Chat's last turn failed", () =
     for (const bot of bots.filter((entry) => entry.id === 'docs')) {
       bot.chatSessionId = DOCS_CHAT
     }
-    withChat.mockImplementation((_botId: string, work: (sessionId: string) => unknown) =>
+    withChat.mockImplementation((_botId: string, _of, work: (sessionId: string) => unknown) =>
       work(newHome)
     )
     failureHeldChats.add(newHome)

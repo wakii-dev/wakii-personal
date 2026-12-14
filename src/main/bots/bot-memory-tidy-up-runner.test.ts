@@ -46,6 +46,7 @@ function rig(count: number) {
     chatSessionId: null,
     linear: null,
     github: null,
+    jira: null,
     createdAt: 0,
     updatedAt: 0
   }))

@@ -269,6 +269,7 @@ describe('WakiiRuntimeService', () => {
     const pending = runtime.closeMobileSessionTab(`id:${TEST_WORKTREE_ID}`, 'host-tab', {
       person: 'owner',
       reason: 'user',
+      person: 'owner',
       clientNavigationId: 'device-a'
     })
     if (ORCA_LAYOUT_OWNER_IS_MAIN) {
@@ -360,6 +361,7 @@ describe('WakiiRuntimeService', () => {
         runtime.closeMobileSessionTab(`id:${TEST_WORKTREE_ID}`, 'host-tab', {
           person: 'owner',
           reason: 'user',
+          person: 'owner',
           clientNavigationId: 'device-a'
         })
       runtime.markGraphUnavailable(1)

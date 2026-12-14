@@ -7,6 +7,7 @@ import { win32 } from 'node:path'
 import { normalizeRuntimePathForComparison } from '../../../shared/file-access/cross-platform-path'
 import { parseWslUncPath } from '../../../shared/file-access/wsl-paths'
 import {
+  clearWslMappedDriveLastKnownForTests,
   isWslMappedDriveLastKnownInWsl,
   wslMappedDriveLastKnownWslShare,
   rememberWslMappedDriveFailure,

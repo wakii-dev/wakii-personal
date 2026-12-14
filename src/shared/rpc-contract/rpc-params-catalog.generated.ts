@@ -775,6 +775,7 @@ import {
   NotificationRegisterPushParams,
   NotificationReportDesktopPresenceParams,
   NotificationUnsubscribeParams,
+  NotificationsShowParams,
   NotificationsSubscribeParams
 } from './notifications/notifications-params'
 import {
@@ -2227,6 +2228,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'notifications.pushCoverage': NotificationPushCoverageParams,
   'notifications.registerPush': NotificationRegisterPushParams,
   'notifications.reportDesktopPresence': NotificationReportDesktopPresenceParams,
+  'notifications.show': NotificationsShowParams,
   'notifications.subscribe': NotificationsSubscribeParams,
   'notifications.testPush': null,
   'notifications.unregisterPush': null,

@@ -103,6 +103,7 @@ async function postsFor(ended: BotTurnEnd) {
       {
         sendToChat: async () => undefined,
         noteToChat: async () => undefined,
+        homeOf: () => 'owner',
         postAsBot,
         replyInThread: () => null,
         turnForOf: async () => 'owner',

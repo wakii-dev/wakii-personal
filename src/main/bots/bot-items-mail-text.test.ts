@@ -6,6 +6,7 @@ const item: BotItemRecord = {
   // Fork port: upstream's record gained assignment fields.
   assigneeKind: null,
   reassignEvent: null,
+  actsForAccounts: null,
   uid: 'uid-4',
   number: 4,
   ownerBotId: 'ranger',

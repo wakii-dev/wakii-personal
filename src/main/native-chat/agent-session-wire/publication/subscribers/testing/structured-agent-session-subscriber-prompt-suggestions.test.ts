@@ -75,7 +75,7 @@ describe('prompt suggestions on subscriber frames', () => {
     subscribers.promptSuggestions.publish(SESSION, SUGGESTION)
     await vi.waitFor(() => expect(chat.state().promptSuggestion).toEqual(SUGGESTION))
     // A snapshot is journal state; the suggestion lives beside it.
-    subscribers.snapshot(SESSION, journal, 1)
+    subscribers.rebaseFence(SESSION, journal, 1)
     const late = reader(subscribers, journal, 'late', true)
     await vi.waitFor(() => expect(late.state().promptSuggestion).toEqual(SUGGESTION))
     expect(chat.state().promptSuggestion).toEqual(SUGGESTION)

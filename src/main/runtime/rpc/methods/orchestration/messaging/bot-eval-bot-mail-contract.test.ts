@@ -143,7 +143,7 @@ describe('the stand-in sends to bots as the runtime does', () => {
     for (const id of ['b3', 'b4', 'b5']) {
       sessionsOf[id] = [`55555555-5555-4555-8555-55555555555${id.slice(1)}`]
     }
-    withChat.mockImplementation((botId: string, work: (sessionId: string) => unknown) =>
+    withChat.mockImplementation((botId: string, _of, work: (sessionId: string) => unknown) =>
       work(sessionsOf[botId]![0]!)
     )
   })

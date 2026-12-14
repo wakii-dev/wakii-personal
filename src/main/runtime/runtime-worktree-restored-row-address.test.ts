@@ -68,7 +68,9 @@ function sourcesFor(args: {
   const sources = collectRuntimeWorktreePtyAgentSources({
     hookSnapshots: [args.row ?? restoredRow()],
     mirroredWorktreeIdByTabId,
-    connectedPtyEvidence
+    connectedPtyEvidence,
+    // The rows below never carry restoredUnconfirmed, so this never reads as true.
+    screenMayHoldDialog: () => false
   })
   return { source: sources[0], getTerminalHandlesForPty }
 }

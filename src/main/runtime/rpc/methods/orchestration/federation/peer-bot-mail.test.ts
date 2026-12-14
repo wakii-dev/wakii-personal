@@ -144,7 +144,7 @@ describe('mail to a bot on a paired server', () => {
     dir = mkdtempSync(join(tmpdir(), 'orca-peer-bot-mail-'))
     bCapabilities = (capabilities) => capabilities
     withChat.mockReset()
-    withChat.mockImplementation((_botId, work) => work(DOCS_CHAT))
+    withChat.mockImplementation((_botId, _of, work) => work(DOCS_CHAT))
     b = openSide('b', 'Build Box', [makeTestBot({ id: 'docs', name: 'Docs' })])
     a = openSide(
       'a',
@@ -198,7 +198,7 @@ describe('mail to a bot on a paired server', () => {
     const [request] = b.db.getUnreadMessages(DOCS_HOME)
     expect(request).toMatchObject({ type: 'question', from_handle: `${ASKER} on Alice's Mac` })
     expect(b.db.getBotRequest(request!.id)).toMatchObject({ to_bot_id: 'docs', from_bot_id: null })
-    expect(withChat).toHaveBeenCalledWith('docs', expect.any(Function))
+    expect(withChat).toHaveBeenCalledWith('docs', expect.anything(), expect.any(Function))
     expect(readAnswerSenderSnapshot(request!.answer_sender_snapshot)).toMatchObject({
       name: 'Ranger',
       bot: true,

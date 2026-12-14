@@ -18,7 +18,8 @@ it('keeps an admitted exact close across earlier creation-result eviction', asyn
         notifyHeadlessBrowserSessionTabsChanged: (id) =>
           h.hostRuntime.notifyMobileSessionTabsChanged(id),
         getRuntimeBrowserPageRegistry: () => h.pages,
-        resolveBrowserWorkspace: async () => ({ id: 'workspace' })
+        resolveBrowserWorkspace: async () => ({ id: 'workspace' }),
+        notifyBrowserPageList: () => {}
       },
       h.pages.getPage('slow')!
     )
@@ -98,7 +99,8 @@ it('cancels an admitted queued close on dispatcher teardown without claiming nat
         notifyHeadlessBrowserSessionTabsChanged: (id) =>
           h.hostRuntime.notifyMobileSessionTabsChanged(id),
         getRuntimeBrowserPageRegistry: () => h.pages,
-        resolveBrowserWorkspace: async () => ({ id: 'workspace' })
+        resolveBrowserWorkspace: async () => ({ id: 'workspace' }),
+        notifyBrowserPageList: () => {}
       },
       h.pages.getPage('slow')!
     )

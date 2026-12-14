@@ -46,6 +46,7 @@ export const makeBot = (chatSessionId: string = HOME): Bot => ({
   chatSessionId,
   linear: null,
   github: null,
+  jira: null,
   createdAt: 1,
   updatedAt: 1
 })

@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { defineMethod } from '../core'
+import { defineMethod, notShared } from '../core'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import { runtimeWorktreeIdsEqual } from '../../workspaces/catalog/runtime-worktree-path-identity'
 import type { OrchestrationDb } from '../../orchestration/db/orchestration-db'
@@ -218,7 +218,7 @@ export async function listStoriesForRuntime(
 export const SUPERPOWERS_STORY_LIST_METHODS = [
   defineMethod({
     name: 'superpowers.storyList',
-    permission: 'workspace',
+    ...notShared('workspace'),
     params: null,
     handler: async (_params, { runtime }): Promise<SuperpowersStoryListResult> => ({
       stories: await listStoriesForRuntime(runtime)

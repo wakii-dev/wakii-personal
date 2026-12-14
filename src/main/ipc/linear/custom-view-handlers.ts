@@ -97,8 +97,8 @@ export function registerLinearCustomViewHandlers(ipc: IpcHandleRegistrar): void 
       )
     }
   )
-}
-  ipcMain.handle(
+
+  ipc.handle(
     'linear:createCustomView',
     async (
       _event,
@@ -134,3 +134,4 @@ export function registerLinearCustomViewHandlers(ipc: IpcHandleRegistrar): void 
       )
     }
   )
+}

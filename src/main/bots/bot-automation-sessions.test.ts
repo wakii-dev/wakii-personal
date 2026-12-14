@@ -53,9 +53,9 @@ function sessions(
     chatTakingMail: vi.fn(async (_bot: unknown, chatId: string) =>
       chatId === 'side-chat' ? { sessionId: 'side-chat-after-clear' } : null
     ),
-    homeOf: vi.fn(() => 'owner' as const),
     startSession: vi.fn(async () => 'new-session'),
-    nameSession: vi.fn(async () => undefined)
+    nameSession: vi.fn(async () => undefined),
+    homeOf: vi.fn(() => 'owner' as const)
   }
   return { deps, sessions: botAutomationSessions(deps) }
 }
@@ -134,9 +134,15 @@ describe('botAutomationSessions', () => {
     await chats.sendToBotChat(bot, 'side-chat', 'PR merged', { automationRun }, 'owner')
 
     const { toConversation: _dropped, ...homeRun } = automationRun
-    expect(deps.chats.sendToChat).toHaveBeenCalledExactlyOnceWith(bot.id, 'PR merged', undefined, {
-      automationRun: homeRun
-    })
+    expect(deps.chats.sendToChat).toHaveBeenCalledExactlyOnceWith(
+      bot.id,
+      'owner',
+      'PR merged',
+      undefined,
+      {
+        automationRun: homeRun
+      }
+    )
     expect(deps.chats.sendToSession).toHaveBeenCalledExactlyOnceWith(
       bot.id,
       'side-chat-after-clear',
@@ -165,6 +171,7 @@ describe('botAutomationSessions', () => {
     })
     expect(deps.chats.sendToChat).toHaveBeenCalledExactlyOnceWith(
       bot.id,
+      'owner',
       'Summarize the night',
       undefined,
       undefined
@@ -176,7 +183,9 @@ describe('botAutomationSessions', () => {
       kind: 'refused',
       refusal: { code: 'agent_session_conflict', message: 'The chat is not open.' }
     })
-    await expect(refused.sessions.sendToChat(bot, 'owner', 'hi')).rejects.toThrow('The chat is not open.')
+    await expect(refused.sessions.sendToChat(bot, 'owner', 'hi')).rejects.toThrow(
+      'The chat is not open.'
+    )
 
     const rejected = sessions({
       kind: 'sent',
@@ -184,7 +193,9 @@ describe('botAutomationSessions', () => {
       commandFingerprint: 'fp',
       submission: submission({ dispatchState: 'rejected', reason: 'The agent stopped.' })
     })
-    await expect(rejected.sessions.sendToChat(bot, 'owner', 'hi')).rejects.toThrow('The agent stopped.')
+    await expect(rejected.sessions.sendToChat(bot, 'owner', 'hi')).rejects.toThrow(
+      'The agent stopped.'
+    )
   })
 })
 

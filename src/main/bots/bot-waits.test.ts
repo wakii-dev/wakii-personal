@@ -99,7 +99,7 @@ describe("a bot's waits in its chat", () => {
     endTurn({ outcome: 'success', message: 'Merged.' })
     await vi.advanceTimersByTimeAsync(60_000)
 
-    expect(sessions.sendToChat.mock.calls[0]![2]?.automationRun?.wait).toMatchObject({
+    expect(sessions.sendToChat.mock.calls[0]![3]?.automationRun?.wait).toMatchObject({
       kind: 'event'
     })
     expect(appendOrcaChatCard).not.toHaveBeenCalled()

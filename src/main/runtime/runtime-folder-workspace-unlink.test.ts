@@ -64,11 +64,15 @@ describe('Remove from Parent on a folder workspace saved under a bot home', () =
       }
 
       // worktree.set (the paired-server route) passes every other field as undefined.
-      const shown = await runtime.updateManagedWorktreeMeta(selector, {
-        displayName: undefined,
-        comment: undefined,
-        lineage: { noParent: true }
-      })
+      const shown = await runtime.updateManagedWorktreeMeta(
+        selector,
+        {
+          displayName: undefined,
+          comment: undefined,
+          lineage: { noParent: true }
+        },
+        undefined
+      )
 
       expect(links['folder:notes']).toBeUndefined()
       expect(shown.id).toBe('folder:notes')

@@ -50,6 +50,8 @@ export {
   type BotDiscordLink,
   type BotTelegramLink,
   type BotLarkLink
+  type BotJiraLink,
+  type BotGitLabLink
 } from './bots/bot-record-schemas'
 
 export function isBotAgent(agent: string): agent is BotAgent {
@@ -104,16 +106,26 @@ export function botLarkApps(bot: Pick<Bot, 'larkApps'>): BotLarkLink[] {
 }
 
 /** Whether any cloud connector is attached: Slack, Linear, GitHub, or Discord. */
+/** Whether any cloud connector is attached: Slack, Linear, GitHub, Discord, Jira, or GitLab. */
 export function botHasConnector(
   bot: Pick<
     Bot,
-    'slack' | 'slackApps' | 'linear' | 'linearWorkspaces' | 'github' | 'discordServers'
+    | 'slack'
+    | 'slackApps'
+    | 'linear'
+    | 'linearWorkspaces'
+    | 'github'
+    | 'discordServers'
+    | 'jira'
+    | 'gitlab'
   >
 ): boolean {
   return (
     botSlackApps(bot).length > 0 ||
     botLinearWorkspaces(bot).length > 0 ||
     bot.github !== null ||
+    bot.jira != null ||
+    bot.gitlab != null ||
     botDiscordServers(bot).length > 0
   )
 }

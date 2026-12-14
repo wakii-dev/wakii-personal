@@ -251,7 +251,6 @@ function othersWorkspaceId(workspace: BotOthersWorkspace): string {
   return `${workspace.environmentId ?? ''}\n${workspace.key}`
 }
 
-
 /** Bot id to its open side chats, Home and threads left out (the line names those its own way).
  *  Throws while the session records can't be read: which chats are whose is not known then. */
 export async function readBotOwnChatPanes(

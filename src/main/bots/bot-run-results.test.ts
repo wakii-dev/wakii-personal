@@ -18,6 +18,7 @@ function deps(overrides: Partial<BotRunDeliveryDependencies> = {}) {
   return {
     sendToChat: vi.fn<BotRunDeliveryDependencies['sendToChat']>(async () => undefined),
     noteToChat: vi.fn<BotRunDeliveryDependencies['noteToChat']>(async () => undefined),
+    homeOf: vi.fn<BotRunDeliveryDependencies['homeOf']>(() => 'owner'),
     postAsBot: vi.fn<BotRunDeliveryDependencies['postAsBot']>(async () => ({
       ok: true as const,
       value: undefined

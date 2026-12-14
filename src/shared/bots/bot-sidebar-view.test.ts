@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   arrangeBotSidebarEntries,
   normalizeBotSidebarView,
+  type BotSidebarEntryActivity,
   type BotSidebarView
 } from './bot-sidebar-view'
 
@@ -23,7 +24,7 @@ const entries: Entry[] = [
   bot('review', 'PR review bot'),
   bot('disk', 'Disk Space')
 ]
-const activity: Record<string, { signal: 'attention' | 'unread' | 'working' | null; asleep: boolean; activityAt: number }> = {
+const activity: Record<string, BotSidebarEntryActivity> = {
   release: { signal: null, asleep: false, activityAt: 500 },
   docs: { signal: null, asleep: false, activityAt: 900 },
   room: { signal: null, asleep: false, activityAt: 700 },

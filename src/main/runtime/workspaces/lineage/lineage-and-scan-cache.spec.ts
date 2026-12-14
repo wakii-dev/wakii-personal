@@ -7,7 +7,10 @@ import { lstat, mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import type { WorktreeLineage } from '../../../../shared/worktree/lineage-types'
 import type { WorktreeMeta } from '../../../../shared/worktree/meta-types'
-import { makeWorktreeMeta, store } from '../../construction/test-context/orca-runtime-test-fixtures.spec'
+import {
+  makeWorktreeMeta,
+  store
+} from '../../construction/test-context/orca-runtime-test-fixtures.spec'
 import { REPO_SEARCH_REFS_MAX_LIMIT } from '../../../../shared/git/refs/repo-search-limits'
 import {
   hostWorktreeTarget,
@@ -85,9 +88,11 @@ describe('OrcaRuntimeService', () => {
     }
     const runtime = new OrcaRuntimeService(runtimeStore as never)
 
-    await runtime.updateManagedWorktreeMeta(`id:${childId}`, {
-      lineage: { parentWorktree: `id:${parentId}` }
-    })
+    await runtime.updateManagedWorktreeMeta(
+      `id:${childId}`,
+      { lineage: { parentWorktree: `id:${parentId}` } },
+      undefined
+    )
 
     expect(setWorktreeLineage).toHaveBeenCalledWith(
       hostWorktreeTarget({ id: childId, hostId: 'ssh:ssh-1' }),
@@ -131,9 +136,11 @@ describe('OrcaRuntimeService', () => {
     const runtime = new OrcaRuntimeService(runtimeStore as never)
 
     await expect(
-      runtime.updateManagedWorktreeMeta(`id:${childId}`, {
-        lineage: { parentWorktree: `id:${parentId}` }
-      })
+      runtime.updateManagedWorktreeMeta(
+        `id:${childId}`,
+        { lineage: { parentWorktree: `id:${parentId}` } },
+        undefined
+      )
     ).rejects.toThrow('selector_not_found')
   })
 
@@ -201,9 +208,11 @@ describe('OrcaRuntimeService', () => {
       await mkdir(childPath, { recursive: true })
 
       await expect(
-        runtime.updateManagedWorktreeMeta(`id:${childId}`, {
-          lineage: { parentWorktree: `id:${parentId}` }
-        })
+        runtime.updateManagedWorktreeMeta(
+          `id:${childId}`,
+          { lineage: { parentWorktree: `id:${parentId}` } },
+          undefined
+        )
       ).rejects.toThrow('Worktree instance identity was unavailable')
 
       await expect(lstat(join(childPath, '.orca'))).rejects.toThrow()

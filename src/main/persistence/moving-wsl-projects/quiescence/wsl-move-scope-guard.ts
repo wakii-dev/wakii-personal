@@ -82,6 +82,13 @@ export function wslMoveFenceVersion(): number {
   return fenceVersion
 }
 
+export function resetWslMoveFenceForTests(): void {
+  resetUnreadJournalClassificationForTests()
+  stopFollowing?.()
+  stopFollowing = null
+  loaded = null
+}
+
 function readFence(userDataPath: string): FenceView {
   try {
     return { readable: true, state: resolveWslMoveFence(userDataPath) }

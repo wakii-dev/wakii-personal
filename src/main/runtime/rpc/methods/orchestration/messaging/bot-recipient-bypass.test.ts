@@ -70,7 +70,7 @@ describe('mail to a bot, by the ways around its checks', () => {
 
   it('checks again after finding the Chat, so a bot paused meanwhile takes nothing', async () => {
     journals[RANGER_THREAD] = [message('ask')]
-    withChat.mockImplementation((_botId: string, work: (sessionId: string) => unknown) => {
+    withChat.mockImplementation((_botId: string, _of, work: (sessionId: string) => unknown) => {
       bots[1] = { ...bots[1]!, paused: true }
       return work(DOCS_CHAT)
     })

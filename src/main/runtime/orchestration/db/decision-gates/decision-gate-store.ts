@@ -29,6 +29,7 @@ export function createGate(
   }
 ): DecisionGateRow {
   this.db.exec('SAVEPOINT create_gate')
+  let created: DecisionGateRow | undefined
   try {
     const task = this.getTask(gate.taskId)
     if (!task) {
@@ -103,17 +104,24 @@ export function createGate(
       to: 'blocked'
     })
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: DECISION_GATE_COLUMN_LIST names every DecisionGateRow column.
-    const created = this.db
+    created = this.db
       .prepare(`SELECT ${DECISION_GATE_COLUMN_LIST} FROM decision_gates WHERE id = ?`)
       .get(id) as DecisionGateRow | undefined
     this.db.exec('RELEASE create_gate')
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the row was just inserted in this savepoint.
-    return created as DecisionGateRow
   } catch (error) {
     this.db.exec('ROLLBACK TO create_gate')
     this.db.exec('RELEASE create_gate')
     throw error
   }
+  // Emit after RELEASE: a throwing listener must not ROLLBACK a released savepoint.
+  if (created) {
+    try {
+      this.gateTransitionListener?.({ kind: 'open', gate: created })
+    } catch {
+      /* notification failure must not break gate creation */
+    }
+  }
+  return created as DecisionGateRow
 }
 
 export function resolveGate(
@@ -121,7 +129,17 @@ export function resolveGate(
   gateId: string,
   resolution: string
 ): DecisionGateRow | undefined {
+  const gate = this.db.prepare('SELECT * FROM decision_gates WHERE id = ?').get(gateId) as
+    | DecisionGateRow
+    | undefined
+  if (!gate) {
+    return undefined
+  }
+  assertResolutionInOptions(gate, resolution)
+
   this.db.exec('SAVEPOINT resolve_gate')
+  let won = false
+  let resolved: DecisionGateRow | undefined
   try {
     // First answer wins: only a pending gate is claimed, and replaying the stored answer is a no-op.
     const claimed = this.db
@@ -129,11 +147,12 @@ export function resolveGate(
         "UPDATE decision_gates SET status = 'resolved', resolution = ?, resolved_at = datetime('now') WHERE id = ? AND status = 'pending'"
       )
       .run(resolution, gateId)
-    const gate = this.getGate(gateId)
-    if (gate && claimed.changes === 1) {
+    won = claimed.changes === 1
+    resolved = this.getGate(gateId)
+    if (resolved && won) {
       // The answer lifts only the gate's block, once no other gate holds the task; a task that
       // moved on (dispatched, completed, failed) keeps its status. Unfinished deps wait in pending.
-      const task = this.getTask(gate.task_id)
+      const task = this.getTask(resolved.task_id)
       if (
         task?.status === 'blocked' &&
         !this.listGates({ taskId: task.id }).some((taskGate) => taskGate.status === 'pending')
@@ -141,33 +160,51 @@ export function resolveGate(
         const hasUnmetDeps = unmetTaskDependencies(this, task).length > 0
         this.updateTaskStatus(task.id, hasUnmetDeps ? 'pending' : 'ready')
       }
-    } else if (gate && !(gate.status === 'resolved' && gate.resolution === resolution)) {
+    } else if (
+      resolved &&
+      !(resolved.status === 'resolved' && resolved.resolution === resolution)
+    ) {
       throw new OrchestrationError(
         'answer_conflict',
-        `Gate ${gateId} is already ${gate.status}${gate.resolution ? ` with resolution: ${gate.resolution}` : ''}`,
-        { gateId, status: gate.status, resolution: gate.resolution }
+        `Gate ${gateId} is already ${resolved.status}${resolved.resolution ? ` with resolution: ${resolved.resolution}` : ''}`,
+        { gateId, status: resolved.status, resolution: resolved.resolution }
       )
     }
     this.db.exec('RELEASE resolve_gate')
-    return gate
   } catch (error) {
     this.db.exec('ROLLBACK TO resolve_gate')
     this.db.exec('RELEASE resolve_gate')
     throw error
   }
+  // Emit after RELEASE: a throwing listener must not ROLLBACK a released savepoint.
+  if (resolved && won) {
+    try {
+      this.gateTransitionListener?.({ kind: 'closed', gate: resolved })
+    } catch {
+      /* notification failure must not break gate resolution */
+    }
+  }
+  return resolved
 }
 
 export function timeoutGate(this: OrchestrationDb, gateId: string): DecisionGateRow | undefined {
-  this.db
+  const result = this.db
     .prepare(
       // A late timeout must not overwrite an already resolved gate.
       "UPDATE decision_gates SET status = 'timeout', resolved_at = datetime('now') WHERE id = ? AND status = 'pending'"
     )
     .run(gateId)
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: DECISION_GATE_COLUMN_LIST names every DecisionGateRow column.
-  return this.db
+  const timedOut = this.db
     .prepare(`SELECT ${DECISION_GATE_COLUMN_LIST} FROM decision_gates WHERE id = ?`)
     .get(gateId) as DecisionGateRow | undefined
+  if (result.changes > 0 && timedOut) {
+    try {
+      this.gateTransitionListener?.({ kind: 'closed', gate: timedOut })
+    } catch {
+      /* notification failure must not break gate resolution */
+    }
+  }
+  return timedOut
 }
 
 export function listGates(
@@ -293,10 +330,10 @@ export type DecisionGateStoreMethods = {
   createGate: typeof createGate
   resolveGate: typeof resolveGate
   resolveGateIfPending: typeof resolveGateIfPending
-  setGateTransitionListener: typeof setGateTransitionListener
   timeoutGate: typeof timeoutGate
   listGates: typeof listGates
   getGate: typeof getGate
+  setGateTransitionListener: typeof setGateTransitionListener
 }
 
 export function attachDecisionGateStore(ctor: { prototype: object }): void {
@@ -304,9 +341,9 @@ export function attachDecisionGateStore(ctor: { prototype: object }): void {
     createGate,
     resolveGate,
     resolveGateIfPending,
-    setGateTransitionListener,
     timeoutGate,
     listGates,
-    getGate
+    getGate,
+    setGateTransitionListener
   })
 }

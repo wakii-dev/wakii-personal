@@ -2,6 +2,7 @@
 // person the cloud stamped on a message the turn took, or another bot's request. Never the model's say-so.
 import type { AutomationRunMessage } from '../../shared/automations/automation-run-message'
 import type {
+  AgentJournalItemBody,
   AgentJournalRenderItem,
   AgentJournalSubmission
 } from '../../shared/agent-session/journal/agent-session-journal-types'
@@ -9,9 +10,11 @@ import type { ConnectorSource } from '../../shared/connectors/external-conversat
 import {
   actsForOwner,
   distinctAskers,
+  OWNER_ACTS_FOR,
   type AutomationTriggeredBy,
   type BotRequestAsker
 } from '../../shared/bots/bot-acts-for'
+import { carriedAskersOf, stampedPerson } from './bot-stamped-askers'
 import { personSendsOf } from './bot-typed-in-orca'
 import type { Bot } from '../../shared/bot-types'
 import { isRootTurnRecord, isRootUserMessage, turnMessages } from './bot-turn-messages'
@@ -177,4 +180,54 @@ export function turnActsForOwner(
   turn: Pick<BotActingTurn, 'askers' | 'typedByOwner' | 'typedByAnother'>
 ): boolean {
   return turn.typedByAnother !== true && (turn.typedByOwner === true || actsForOwner(turn.askers))
+}
+
+function stampedAsker(
+  asker: NonNullable<Extract<AgentJournalItemBody, { kind: 'message' }>['asker']>,
+  workspaceId: string | null
+): { asker: BotRequestAsker; wokenAt: BotWakingPlace } {
+  return {
+    asker: stampedPerson(asker, workspaceId),
+    wokenAt: {
+      source: asker.source,
+      placeId: asker.place.id,
+      ...(asker.url ? { url: asker.url } : {}),
+      ...(asker.messageRef ? { messageRef: asker.messageRef } : {})
+    }
+  }
+}
+
+/**
+ * Whom a conversation Orca has no record for acts for, read from its first message: the person the
+ * cloud stamped, the people a bot request was for, or the owner for the owner's own message, an event
+ * no one asked through and an automation's prompt (from automations made before Orca recorded who made
+ * them). Null before any message.
+ */
+export function firstMessageActsFor(
+  items: readonly AgentJournalRenderItem[],
+  lookups: {
+    botRequestAskers: (messageId: string) => BotRequestAsker[] | null
+    conversationWorkspaceId: string | null
+  }
+): BotRequestAsker[] | null {
+  const first = items.find(isRootUserMessage)
+  if (!first || first.body.kind !== 'message') {
+    return null
+  }
+  const { body } = first
+  if (body.from) {
+    const mail = body.from.orchestration
+    const requested =
+      mail?.message === 'mail-notice'
+        ? mail.messages.flatMap((message) => lookups.botRequestAskers(message.messageId) ?? [])
+        : []
+    return requested.length > 0 ? distinctAskers(requested) : [...OWNER_ACTS_FOR]
+  }
+  const carried = carriedAskersOf(body, lookups.conversationWorkspaceId)
+  const own: BotRequestAsker[] = body.asker
+    ? [stampedAsker(body.asker, lookups.conversationWorkspaceId).asker]
+    : body.origin === 'connector' && !body.memorySource
+      ? [{ kind: 'unknown' }]
+      : [...OWNER_ACTS_FOR]
+  return carried.length > 0 ? distinctAskers([...own, ...carried]) : own
 }

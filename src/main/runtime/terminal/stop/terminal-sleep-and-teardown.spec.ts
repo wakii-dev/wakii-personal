@@ -50,7 +50,7 @@ describe('OrcaRuntimeService', () => {
         })
     )
 
-    const stopPromise = runtime.stopTerminalsForWorktree('branch:feature/foo')
+    const stopPromise = runtime.stopTerminalsForWorktree('branch:feature/foo', { list: 'every' })
     runtime.markRendererReloading(1)
     releaseListWorktrees()
 
@@ -98,6 +98,7 @@ describe('OrcaRuntimeService', () => {
           })
       )
       const stopPromise = runtime.stopTerminalsForWorktree('branch:feature/foo', {
+        list: 'every',
         deadline: Date.now() + 25
       })
 

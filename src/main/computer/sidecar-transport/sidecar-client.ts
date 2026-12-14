@@ -25,6 +25,11 @@ export { computerSidecarMissingMessage }
 
 let sidecar: ComputerSidecarProcess | null = null
 
+export function resetComputerSidecarForTest(): void {
+  sidecar?.shutdown()
+  sidecar = null
+}
+
 export async function callComputerSidecarListApps(): Promise<ComputerListAppsResult> {
   return (await getComputerSidecar().call('listApps', {})) as ComputerListAppsResult
 }

@@ -73,7 +73,8 @@ it('follows the same row through commit while the workspace resolver is awaited 
         getRuntimeBrowserPageRegistry: () => h.pages,
         notifyHeadlessBrowserSessionTabsChanged: (id) =>
           h.hostRuntime.notifyMobileSessionTabsChanged(id),
-        resolveBrowserWorkspace: async () => ({ id: WORKSPACE })
+        resolveBrowserWorkspace: async () => ({ id: WORKSPACE }),
+        notifyBrowserPageList: () => {}
       },
       h.pages.getPage('slow')!
     )
@@ -207,7 +208,7 @@ it.each(['successor', 'operation'] as const)(
         expect(h.pages.getPage('slow')?.url).toBe('https://example.internal/B-redirect')
       )
       expect(h.nativeLoop.initializedUrls.slice(before)).toEqual(['https://example.internal/B'])
-      expect(buildPersistedClientHostedBrowserPages(h.pages.listPages(), 100)[0].url).toBe(
+      expect(buildPersistedClientHostedBrowserPages(h.pages.everyPage(), 100)[0].url).toBe(
         'https://example.internal/B-redirect'
       )
       expect(h.errors).toEqual([])
@@ -311,7 +312,7 @@ it.each(['pending', 'stopped'] as const)(
         ).toBeUndefined()
       )
       expect(h.pages.getPage('slow')?.url).toBe(url)
-      expect(buildPersistedClientHostedBrowserPages(h.pages.listPages(), 100)[0].url).toBe(url)
+      expect(buildPersistedClientHostedBrowserPages(h.pages.everyPage(), 100)[0].url).toBe(url)
       const loaded = workspaceSessionStateSchema.parse(
         JSON.parse(JSON.stringify(h.profile.session))
       )
@@ -384,7 +385,7 @@ it('keeps the UI successor through a truthful empty reconnect while the prior na
       'https://example.internal/slow',
       'https://example.internal/B'
     ])
-    expect(buildPersistedClientHostedBrowserPages(h.pages.listPages(), 100)[0].url).toBe(
+    expect(buildPersistedClientHostedBrowserPages(h.pages.everyPage(), 100)[0].url).toBe(
       'https://example.internal/B-redirect'
     )
     expect(h.errors).toEqual([])

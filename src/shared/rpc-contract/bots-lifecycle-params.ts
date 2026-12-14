@@ -21,6 +21,7 @@ import {
   BotLinearSchema,
   BotSlackAppSchema
 } from '../bot-types'
+import { BotGitLabLinkSchema, BotJiraLinkSchema } from '../bot-connector-schemas'
 import { SettableBotAvatar } from './bot-avatar-params'
 import { BotAvatarColorSchema } from '../bots/bot-avatar-color'
 import { BotStoredOutfitSchema } from '../bots/bot-avatar-outfit'
@@ -182,6 +183,8 @@ export const BotUpdate = lazyZodSchema(() =>
         linear: BotLinearSchema.nullable().optional(),
         linearWorkspaces: z.array(BotLinearSchema).max(BOT_MAX_CONNECTOR_WORKSPACES).optional(),
         github: BotGitHubSchema.nullable().optional(),
+        jira: BotJiraLinkSchema.nullable().optional(),
+        gitlab: BotGitLabLinkSchema.nullable().optional(),
         discordServers: z.array(BotDiscordServerSchema).max(BOT_MAX_DISCORD_SERVERS).optional(),
         telegramBots: z.array(BotTelegramBotSchema).max(BOT_MAX_CONNECTOR_WORKSPACES).optional(),
         larkApps: z.array(BotLarkAppSchema).max(BOT_MAX_CONNECTOR_WORKSPACES).optional(),
@@ -203,7 +206,8 @@ export const BotUpdate = lazyZodSchema(() =>
         offerAnswer: BotOfferAnswerUpdateSchema.optional(),
         itemsStale: BotItemsStaleSchema.optional(),
         slackMirror: z.boolean().optional(),
-        telegramMirror: z.boolean().optional()
+        telegramMirror: z.boolean().optional(),
+        selfApprove: z.boolean().optional()
       })
       // Strict so a phone's unknown key fails the phone gate instead of being dropped.
       .strict()

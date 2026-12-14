@@ -128,6 +128,7 @@ async function profile() {
     stateDirectory: root,
     hostId: 'local',
     legacySessionTabIds: [],
+    teammateHomeBots: () => [],
     logger: createStructuredAgentSessionLogger(),
     writerPath: journalSqlWorkerPath(),
     readerPath: journalSqlReaderPath(),

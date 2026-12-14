@@ -18,6 +18,7 @@ function bot(name: string, links: Partial<Pick<Bot, 'slack' | 'linear' | 'github
     slack: null,
     linear: null,
     github: null,
+    jira: null,
     chatSessionId: null,
     createdAt: 1,
     updatedAt: 1,

@@ -129,6 +129,7 @@ function botShareConnectorFields(
   | 'linear'
   | 'linearWorkspaces'
   | 'github'
+  | 'jira'
   | 'discordServers'
   | 'google'
   | 'googleAccounts'
@@ -160,6 +161,13 @@ function botShareConnectorFields(
       ? bot.github.removedInstallationIds
         ? { removedInstallationIds: [...bot.github.removedInstallationIds] }
         : {}
+      : null,
+    jira: bot.jira
+      ? {
+          siteId: bot.jira.siteId,
+          siteUrl: bot.jira.siteUrl,
+          ...(bot.jira.siteName !== undefined ? { siteName: bot.jira.siteName } : {})
+        }
       : null,
     ...(bot.discordServers ? { discordServers: bot.discordServers.map(discordLink) } : {}),
     ...(bot.google !== undefined ? { google: bot.google } : {}),

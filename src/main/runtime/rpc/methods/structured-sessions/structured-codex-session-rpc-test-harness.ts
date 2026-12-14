@@ -232,6 +232,7 @@ export async function openStructuredCodexRpcHarness(
     }),
     resolveAgentLaunchEnv: (agent): Record<string, string> =>
       agent === 'codex' ? { CODEX_PROFILE: 'configured' } : {},
+    teammateHomeBots: () => [],
     ...scriptedCodexTransport(codex.openConnection)
   })
   const runtime = {

@@ -46,10 +46,7 @@ export const SUPERPOWERS_GATE_RESOLVE_METHODS = [
       try {
         resolved = db.resolveGateIfPending(params.gateId, params.resolution)
       } catch (error) {
-        if (
-          error instanceof OrchestrationError &&
-          error.code === 'resolution_not_in_options'
-        ) {
+        if (error instanceof OrchestrationError && error.code === 'resolution_not_in_options') {
           return { error: 'invalid_resolution' }
         }
         throw error

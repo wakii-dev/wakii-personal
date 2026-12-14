@@ -50,7 +50,7 @@ it.each([
       expect(
         h.commands.filter((c) => c.command.type === 'createPage').map((c) => c.browserPageId)
       ).toEqual(['slow'])
-      expect(h.pages.listPages().map((p) => p.browserPageId)).toEqual(['slow'])
+      expect(h.pages.everyPage().map((p) => p.browserPageId)).toEqual(['slow'])
     } finally {
       await h.close()
     }

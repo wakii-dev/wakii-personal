@@ -19,6 +19,7 @@ import {
   retainedReason
 } from '../../rpc/methods/orchestration/worker/release/worker-terminal-resource-presentation'
 import type { WorkerReleaseReceipt } from '../../rpc/methods/orchestration/worker/release/worker-release-completion'
+import { closeWorkerBoundTerminals } from '../../rpc/methods/orchestration/worker/release/worker-bound-terminal-close'
 import { releaseUnknownRecovery } from '../../rpc/methods/orchestration/worker/release/worker-release-unknown-recovery'
 import { orchestrationTimestampToMs } from '../../rpc/methods/orchestration/worker/output/worker-output'
 import type { inspectRemoteAttachment } from './federation-attachment-observation'
