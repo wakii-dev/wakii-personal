@@ -1,4 +1,4 @@
-import { net } from 'electron'
+import { mainSessionFetch } from '../../network/main-session-fetch'
 import type { ChangelogData } from '../../../shared/updater/update-status-types'
 import { compareVersions } from './updater-fallback'
 
@@ -10,10 +10,7 @@ type ChangelogEntry = {
   releaseNotesUrl: string
 }
 
-// Fork KHÔNG dùng what's-new feed của upstream (onorca.dev) — card rich-content
-// của upstream trỏ link sai cho bản fork. Fork đưa release notes thật vào
-// latest.yml qua RELEASE_NOTES/RELEASE_NOTES_URL (workflow export từ release).
-const CHANGELOG_URL = ''
+const CHANGELOG_URL = 'https://orca.dev/changelog'
 
 function isValidEntry(entry: ChangelogEntry): boolean {
   return (
@@ -27,15 +24,11 @@ function hasRichContent(entry: ChangelogEntry): boolean {
   return Boolean(entry.mediaUrl)
 }
 
-// Electron net.fetch honors app proxy/certificate settings and avoids renderer CORS.
 export async function fetchChangelog(
   incomingVersion: string,
   localVersion: string
 ): Promise<ChangelogData | null> {
-  if (!CHANGELOG_URL) {
-    return null
-  }
-  const res = await net.fetch('https://onorca.dev/whats-new/changelog.json', {
+  const res = await mainSessionFetch('https://orca.dev/whats-new/changelog.json', {
     signal: AbortSignal.timeout(5000)
   })
   if (!res.ok) {

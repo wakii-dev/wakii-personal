@@ -1,14 +1,6 @@
 import type { Writable } from 'node:stream'
-<<<<<<< HEAD
-import { recordConptySpawnStartedAt } from '../../windows/conpty-spawn-time'
-import { getPtyActiveProcessLimit } from '../../windows/windows-pty-process-limit'
-=======
->>>>>>> features/embedded-recipe-r0
 import { RustPtyHandle, type RustPtyBridgeTransport } from './rust-pty-handle'
 import {
-<<<<<<< HEAD
-  buildRustPtySpawnPayload,
-=======
   connectDetachedRustPtySocket,
   parseDetachedHelloResult,
   type DetachedRustPtyExitedSummary,
@@ -24,7 +16,6 @@ import {
 import { RustPtyRpcChannel } from './rust-pty-rpc-channel'
 import { spawnRustPtyOverRpc } from './rust-pty-spawn-rpc'
 import {
->>>>>>> features/embedded-recipe-r0
   isRecord,
   parseHostEventMessage,
   resolveBundledConptyDllPath,
@@ -35,16 +26,10 @@ import {
 
 export type { RustPtySpawnOptions }
 
-<<<<<<< HEAD
-const DEFAULT_RPC_TIMEOUT_MS = 10_000
-const DISPOSE_RETIREMENT_TIMEOUT_MS = 15_000
-const FORCE_KILL_GRACE_MS = 1_500
-
-=======
->>>>>>> features/embedded-recipe-r0
 export class RustPtyHostClient {
   readonly endpoint: RustPtyHostEndpoint | null
   readonly isDetachedHost: boolean
+  hostPid: number | null = null
   initialSessions: readonly DetachedRustPtySessionSummary[] = []
   initialExitedSessions: readonly DetachedRustPtyExitedSummary[] = []
 
@@ -70,31 +55,11 @@ export class RustPtyHostClient {
         ? { kind: 'stdio', binaryPath: binaryPathOrInit }
         : binaryPathOrInit
     this.onClosed = onClosed
-<<<<<<< HEAD
-    this.conptyDllPathPromise = resolveBundledConptyDllPath(binaryPath)
-    this.child = spawnProcess({
-      program: binaryPath,
-      args: ['--pty-bridge'],
-      stdio: ['pipe', 'pipe', 'pipe']
-    })
-    const { stdin, stdout, stderr } = this.child
-    if (!stdin || !stdout || !stderr) {
-      throw new Error('orca-terminal-host spawned without stdio pipes')
-    }
-    const failClosed = (error: unknown): void => {
-      if (!this.closed) {
-        this.closeInternal(error instanceof Error ? error : new Error(String(error)))
-      }
-    }
-    this.stdin = stdin
-    this.rpc = new RustPtyRpcChannel(stdin, () => this.closed, failClosed)
-=======
     this.isDetachedHost = init.kind === 'detached'
     this.endpoint = init.kind === 'detached' ? init.endpoint : null
     this.conptyDllPathPromise = init.binaryPath
       ? resolveBundledConptyDllPath(init.binaryPath)
       : Promise.resolve(undefined)
->>>>>>> features/embedded-recipe-r0
 
     const failClosed = (error: unknown): void => {
       if (!this.closed) {
@@ -118,58 +83,12 @@ export class RustPtyHostClient {
       }
     }
 
-<<<<<<< HEAD
-    stdout.on('data', (chunk: Buffer) => {
-      let frames: DecodedHostFrame[]
-      try {
-        frames = this.decoder.push(chunk)
-      } catch (error) {
-        failClosed(error)
-        return
-      }
-      for (const frame of frames) {
-        try {
-          if (frame.kind === 'data') {
-            this.dispatchEvent(frame.ptyId, {
-              type: 'data',
-              fgPgid: frame.fgPgid,
-              data: frame.data
-            })
-          } else {
-            this.handleJsonMessage(frame.value)
-          }
-        } catch (error) {
-          console.error('[rust-pty-host] frame delivery failed:', error)
-        }
-      }
-    })
-
-    stderr.on('data', (chunk: Buffer) => {
-      const text = chunk.toString('utf8').trim()
-      if (text) {
-        console.warn(`[rust-pty-host] ${text}`)
-      }
-    })
-    this.stdin.on('error', failClosed)
-    this.stdin.once('close', () => failClosed(new Error('orca-terminal-host stdin closed')))
-    this.child.once('error', (error) => this.closeInternal(error))
-    this.child.once('close', (code, signal) => {
-      this.childExited = true
-      if (this.forceKillTimer) {
-        clearTimeout(this.forceKillTimer)
-        this.forceKillTimer = null
-      }
-      this.closeInternal(
-        new Error(`orca-terminal-host exited (code=${String(code)}, signal=${String(signal)})`)
-      )
-=======
     attachRustPtyStreamDecoder({
       readable: this.stream.readable,
       decoder: this.decoder,
       onDataFrame: (ptyId, event) => this.dispatchEvent(ptyId, event),
       onJsonFrame: (value) => this.handleJsonMessage(value),
       onError: failClosed
->>>>>>> features/embedded-recipe-r0
     })
     this.writable.on('error', failClosed)
     this.writable.once('close', () => failClosed(new Error('orca-terminal-host transport closed')))
@@ -209,6 +128,7 @@ export class RustPtyHostClient {
       if (!hello) {
         throw new Error('Invalid hello response from detached orca-terminal-host')
       }
+      client.hostPid = hello.pid > 0 ? hello.pid : null
       client.nextPtyId = Math.max(1, hello.nextPtyId)
       client.initialSessions = hello.sessions
       client.initialExitedSessions = hello.exitedSessions
@@ -239,12 +159,20 @@ export class RustPtyHostClient {
   }
 
   async abortHandover(timeoutMs = 5_000): Promise<void> {
-    this.handoverPrepared = false
     await this.rpc.call({ op: 'abortHandover' }, timeoutMs)
+    this.handoverPrepared = false
   }
 
   async resumeStream(timeoutMs = 5_000): Promise<void> {
     await this.rpc.call({ op: 'resumeStream' }, timeoutMs)
+  }
+
+  async getReplayBuffer(ptyId: number, timeoutMs = 5_000): Promise<Buffer> {
+    const payload = await this.rpc.call({ op: 'getReplayBuffer', ptyId }, timeoutMs)
+    if (!isRecord(payload) || typeof payload.dataBase64 !== 'string') {
+      throw new Error('Invalid getReplayBuffer response from orca-terminal-host')
+    }
+    return Buffer.from(payload.dataBase64, 'base64')
   }
 
   adoptPty(params: {
@@ -285,96 +213,6 @@ export class RustPtyHostClient {
     args: string[],
     options: RustPtySpawnOptions = {}
   ): Promise<RustPtyHandle> {
-<<<<<<< HEAD
-    options.signal?.throwIfAborted()
-    if (this.closed) {
-      throw new Error('orca-terminal-host bridge is closed')
-    }
-    const ptyId = this.nextPtyId++
-    const cols = Math.max(1, Math.trunc(options.cols ?? 80))
-    const rows = Math.max(1, Math.trunc(options.rows ?? 24))
-    const conptyDllPath = options.conptyDllPath ?? (await this.conptyDllPathPromise)
-    options.signal?.throwIfAborted()
-    if (this.closed) {
-      throw new Error('orca-terminal-host bridge is closed')
-    }
-    const startedAt = Date.now()
-    // Buffer frames arriving before the caller synchronously registers onData/onExit listeners.
-    this.earlyEvents.set(ptyId, [])
-    const spawnPayload = buildRustPtySpawnPayload({
-      ptyId,
-      file,
-      args,
-      cols,
-      rows,
-      options,
-      conptyDllPath,
-      activeProcessLimit: process.platform === 'win32' ? getPtyActiveProcessLimit() : null
-    })
-    const retireCancelledSpawn = (): Promise<void> =>
-      this.closed
-        ? Promise.resolve()
-        : this.rpc.call({ op: 'dispose', ptyId }, DISPOSE_RETIREMENT_TIMEOUT_MS).then(
-            () => undefined,
-            () => undefined
-          )
-    let payload: unknown
-    try {
-      payload = await this.rpc.call(
-        spawnPayload,
-        options.spawnTimeoutMs ?? DEFAULT_RPC_TIMEOUT_MS,
-        options.signal
-      )
-    } catch (error) {
-      this.earlyEvents.delete(ptyId)
-      throw attachPtySpawnRetirement(error, retireCancelledSpawn())
-    }
-
-    if (this.closed) {
-      this.earlyEvents.delete(ptyId)
-      throw new Error('orca-terminal-host bridge closed during spawn')
-    }
-    if (options.signal?.aborted) {
-      this.earlyEvents.delete(ptyId)
-      const retirement = retireCancelledSpawn()
-      try {
-        options.signal.throwIfAborted()
-      } catch (abortErr) {
-        throw attachPtySpawnRetirement(abortErr, retirement)
-      }
-    }
-    if (!isRecord(payload) || typeof payload.pid !== 'number') {
-      this.earlyEvents.delete(ptyId)
-      const invalidErr = new Error('Invalid spawn response from orca-terminal-host')
-      throw attachPtySpawnRetirement(invalidErr, retireCancelledSpawn())
-    }
-
-    const handle = new RustPtyHandle({
-      handleId: ptyId,
-      pid: payload.pid,
-      cols,
-      rows,
-      shellPath: file,
-      ...(typeof payload.ptsName === 'string' ? { ptsName: payload.ptsName } : {}),
-      hasJob: payload.hasJob === true,
-      usesSystemConpty: payload.usesSystemConpty === true,
-      transport: this.transport
-    })
-    if (process.platform === 'win32') {
-      recordConptySpawnStartedAt(handle, startedAt)
-    }
-    this.handles.set(ptyId, handle)
-    setImmediate(() => {
-      const queued = this.earlyEvents.get(ptyId)
-      this.earlyEvents.delete(ptyId)
-      for (const evt of queued ?? []) {
-        handle.deliverBufferedEvent(evt)
-      }
-    })
-    return handle
-  }
-
-=======
     return spawnRustPtyOverRpc({
       ptyId: this.nextPtyId++,
       file,
@@ -410,7 +248,6 @@ export class RustPtyHostClient {
     return retiring
   }
 
->>>>>>> features/embedded-recipe-r0
   async shutdown(options?: { skipRpc?: boolean }): Promise<void> {
     if (!this.closed) {
       this.shuttingDown = true
@@ -425,16 +262,8 @@ export class RustPtyHostClient {
     const queued = this.earlyEvents.get(ptyId)
     if (queued) {
       queued.push(event)
-<<<<<<< HEAD
-      return
-    }
-    const handle = this.handles.get(ptyId)
-    if (handle) {
-      handle.deliverBufferedEvent(event)
-=======
     } else {
       this.handles.get(ptyId)?.deliverBufferedEvent(event)
->>>>>>> features/embedded-recipe-r0
     }
   }
 

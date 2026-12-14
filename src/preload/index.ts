@@ -4,15 +4,11 @@ import { installHiddenWindowFramePump } from './renderer/hidden-window-frame-pum
 import type { PreloadApi } from './api-types'
 import { installBrowserFindListener } from './renderer/renderer-runtime'
 import { installHistorySwipeWheel } from './history-swipe/history-swipe-wheel'
-import { exposeLayoutOwner } from './renderer/layout-owner-bridge'
 import { appApi } from './api/app-bridge'
 import { orcaProfilesApi } from './api/profiles/orca-profiles-bridge'
 import { platformApi } from './api/platform-bridge'
-<<<<<<< HEAD
 import { teamChatApi } from './api/team-chat-bridge'
 import { recipeApi } from './api/recipe-api'
-=======
->>>>>>> features/embedded-recipe-r0
 import { wslApi } from './api/wsl/wsl-bridge'
 import { wslMoveApi } from './api/wsl/wsl-move-bridge'
 import { wslDriveProjectApi } from './api/wsl/wsl-drive-project-bridge'
@@ -42,7 +38,7 @@ import { linearApi } from './api/work-items/linear-bridge'
 import { jiraApi } from './api/work-items/jira-bridge'
 import { starNagApi } from './api/onboarding/star-nag-bridge'
 import { diagnosticsApi } from './api/diagnostics/diagnostics-bridge'
-import { settingsApi } from './api/preferences/settings-bridge'
+import { agentCliAutoUpdateApi, settingsApi } from './api/preferences/settings-bridge'
 import { agentAwakeApi } from './api/agent-status/agent-awake-bridge'
 import { localhostWorktreeLabelsApi } from './api/workspaces/localhost-worktree-labels-bridge'
 import { keybindingsApi } from './api/preferences/keybindings-bridge'
@@ -84,6 +80,7 @@ import { notebookApi } from './api/document-preview/notebook-bridge'
 import { fsApi } from './api/filesystem/fs-bridge'
 import { gitApi } from './api/source-control/git-bridge'
 import { uiApi } from './api/window-ui/ui-bridge'
+import { ownershipApi } from './api/window-ui/ownership-bridge'
 import { statsApi } from './api/diagnostics/stats-bridge'
 import { memoryApi } from './api/diagnostics/memory-bridge'
 import { claudeUsageApi } from './api/agent-usage/claude-usage-bridge'
@@ -129,11 +126,8 @@ const api = {
   orcaProfiles: orcaProfilesApi,
   platform: platformApi,
   wsl: wslApi,
-<<<<<<< HEAD
   teamChat: teamChatApi,
   recipe: recipeApi,
-=======
->>>>>>> features/embedded-recipe-r0
   wslMove: wslMoveApi,
   wslDriveProject: wslDriveProjectApi,
   wslDriveUnc: wslDriveUncConversionApi,
@@ -167,6 +161,7 @@ const api = {
   telemetryGetConsentState: telemetryGetConsentStateApi,
   telemetryAssignBrowserExtensionsBanner: telemetryAssignBrowserExtensionsBannerApi,
   diagnostics: diagnosticsApi,
+  agentCliAutoUpdate: agentCliAutoUpdateApi,
   settings: settingsApi,
   agentAwake: agentAwakeApi,
   localhostWorktreeLabels: localhostWorktreeLabelsApi,
@@ -209,6 +204,7 @@ const api = {
   fs: fsApi,
   git: gitApi,
   ui: uiApi,
+  ownership: ownershipApi,
   stats: statsApi,
   memory: memoryApi,
   claudeUsage: claudeUsageApi,
@@ -236,8 +232,6 @@ const api = {
   agentStatus: agentStatusApi,
   speech: speechApi
 } satisfies PreloadApi
-
-exposeLayoutOwner(process.argv)
 
 if (process.contextIsolated) {
   try {

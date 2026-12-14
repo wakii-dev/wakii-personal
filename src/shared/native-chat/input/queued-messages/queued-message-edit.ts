@@ -226,6 +226,7 @@ export function queuedMessageWithEdit(
     connectorConversation: _conversation,
     memorySource: _run,
     triggeredBy: _trigger,
+    quoted: _quoted,
     ...withoutSkills
   } = body
   const plainBody = { ...withoutSkills, ...(skills?.length ? { skills } : {}) }

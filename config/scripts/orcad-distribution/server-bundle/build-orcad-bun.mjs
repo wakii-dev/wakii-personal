@@ -237,12 +237,8 @@ const bunArgs = [
     : []),
   '--outfile',
   orcadBinPath,
-<<<<<<< HEAD
-  ...(effectiveBunTarget ? [`--target=${effectiveBunTarget}`] : []),
-=======
   // Native --aot compiles directly for the host without fetching remote cross-compile targets.
   ...(!enableAot && effectiveBunTarget ? [`--target=${effectiveBunTarget}`] : []),
->>>>>>> features/embedded-recipe-r0
   ...bunExternalModules.flatMap((mod) => ['--external', mod])
 ]
 const compileResult = spawnSync(bunExecutable, bunArgs, { cwd: ROOT, stdio: 'inherit' })
@@ -255,10 +251,7 @@ if (!isWindowsTarget) {
 verifyNativeBinaryFormat(orcadBinPath, targetPlatform, targetArch, formatOptions)
 const buildHash = createHash('sha256').update(readFileSync(orcadBinPath)).digest('hex').slice(0, 16)
 writeFileSync(join(outDir, '.build-hash'), `${buildHash}\n`)
-<<<<<<< HEAD
-=======
 writeFileSync(join(outDir, '.aot'), enableAot ? '1\n' : '0\n')
->>>>>>> features/embedded-recipe-r0
 
 // 2. Stage sibling Rust & native helper binaries into `bin/`.
 for (const [crateName, binName, required] of [
@@ -426,11 +419,7 @@ const fullVersion = computeOrcadFullVersion(outDir, {
 writeFileSync(join(outDir, ORCAD_VERSION_FILENAME), `${fullVersion}\n`)
 
 console.log(
-<<<<<<< HEAD
-  `[build-orcad-bun] Built Bun standalone orcad in ${outDir} (target=${effectiveBunTarget ?? buildTargetKey}, buildHash=${buildHash})`
-=======
   `[build-orcad-bun] Built Bun standalone orcad in ${outDir} (target=${effectiveBunTarget ?? buildTargetKey}, aot=${enableAot ? 'on' : 'off'}, trim=${enableTrim ? 'on' : 'off'}, buildHash=${buildHash})`
->>>>>>> features/embedded-recipe-r0
 )
 
 // 5. Optional end-to-end smoke test (boots the compiled binary from an empty temp cwd).

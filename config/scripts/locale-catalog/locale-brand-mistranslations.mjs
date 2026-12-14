@@ -286,5 +286,10 @@ export const BRAND_MISTRANSLATIONS = {
     Explorer: ['Nhà thám hiểm'],
     'Resource Manager': ['Người quản lý tài nguyên'],
     Checks: ['Séc']
+  },
+  fr: {
+    Orca: ['Orque'],
+    Antigravity: ['antigravité'],
+    Linear: ['linéaire']
   }
 }

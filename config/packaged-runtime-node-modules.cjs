@@ -40,16 +40,6 @@ const requireFromProject = createRequire(join(projectDir, 'package.json'))
 
 const PACKAGED_RUNTIME_PACKAGE_ROOTS = [
   '@anthropic-ai/claude-agent-sdk',
-<<<<<<< HEAD
-  '@linear/sdk',
-=======
-  // tsc-emitted out/main modules load at runtime (vite externalize tới file rời):
-  // dsh hook packages, mcp bridges, plugin transpile — deps của chúng phải ship.
->>>>>>> features/embedded-recipe-r0
-  '@modelcontextprotocol/sdk',
-  'es-module-lexer',
-  'semver',
-  'sucrase',
   '@orca/process-host',
   '@parcel/watcher',
   'i18next',
@@ -618,21 +608,8 @@ function prunePackagedParcelWatcher(resourcesDir, electronPlatformName, electron
   }
 }
 
-<<<<<<< HEAD
-// Declarations, maps, and Windows MSVC debug/link files (.pdb/.lib/.exp) are never loaded at runtime.
-=======
 // Declarations, maps, and Windows MSVC debug/link/object files (.pdb/.lib/.exp/.obj) are never loaded at runtime.
->>>>>>> features/embedded-recipe-r0
-const SIDE_CHANNEL_LIST_RUNTIME_DECLARATIONS = new Set(['list.d.ts'])
-
 function isPrunableTypeOrSourceMapArtifact(filename) {
-  if (SIDE_CHANNEL_LIST_RUNTIME_DECLARATIONS.has(filename)) {
-<<<<<<< HEAD
-=======
-    // side-channel-list (dep @modelcontextprotocol/sdk) loads its .d.ts at runtime.
->>>>>>> features/embedded-recipe-r0
-    return false
-  }
   return (
     TYPE_DECLARATION_ARTIFACT_RE.test(filename) ||
     JS_SOURCE_MAP_ARTIFACT_RE.test(filename) ||

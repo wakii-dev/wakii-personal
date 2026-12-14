@@ -39,11 +39,7 @@ export function startRecipeRunCardsService(runtime: OrcaRuntimeService): RecipeR
         // Captain room chưa từng mở Home Chat: mở tại chỗ (at-rest, không kích
         // agent) để run có nơi neo card; lượt sau chatSessionId đã lưu sẵn.
         return await runtimeBotChats(runtime)
-<<<<<<< HEAD
           .withChat(target.botId, (sessionId) => sessionId)
-=======
-          .withChat(target.botId, 'owner', (sessionId) => sessionId)
->>>>>>> features/embedded-recipe-r0
           .catch((error: unknown) => {
             console.warn(`[recipes] could not open a chat for room ${room}:`, error)
             return null

@@ -1,42 +1,91 @@
-import { agentSessionExecutionLocationsEqual } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import {
   NotificationAttentionReadFrontiers,
   notificationWasAcknowledged
 } from '../../../../shared/notifications/notification-attention-acknowledgement'
-import type {
-  NotificationAttentionAcknowledgement,
-  NotificationSettings
+import {
+  getEffectiveNotificationSoundId,
+  type NotificationAttentionAcknowledgement,
+  type NotificationSettings
 } from '../../../../shared/notifications/notification-settings-types'
 import { reserveNotificationCooldown } from '../../../../shared/notifications/notification-burst-cooldown'
-import type { StructuredAttentionState } from '../../../../shared/agent-session/view/agent-session-attention'
+import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import type { AgentStatusState } from '../../../../shared/agent-status/contracts/agent-status-types'
+import {
+  structuredPromptNoLongerPending,
+  type StructuredAttentionOrigin,
+  type StructuredAttentionState
+} from '../../../../shared/agent-session/view/agent-session-attention'
 import type {
   MobilePushTestResult,
   MobilePushRegisterInput,
   MobilePushRegisterResult
 } from '../../../../shared/notifications/mobile-push-contract'
 import { MobileNotificationReplayBuffer } from './mobile-notification-replay'
+// Shared contract, not the dispatcher: phones typecheck this file and must not pull in Node timers.
+import type { NotificationPushCoverageRequest as PushCoverageRequest } from '../../../../shared/rpc-contract/notifications/notifications-params'
 import { notifyRuntimeListeners } from '../../events/runtime-listener-delivery'
-import {
-  getNotificationSettings,
-  getRuntimeDesktopSurface
-} from '../../construction/runtime-desktop-surface'
+import { getRuntimeDesktopSurface } from '../../construction/runtime-desktop-surface'
 import { MobileNotificationDismissalStore } from './mobile-notification-dismissal-store'
 import { DesktopClientPresenceTracker } from './desktop-client-presence-tracker'
 import type { DeliveredNotificationIdentity } from '../../../../shared/notifications/mobile-notification-identity'
 
-import type {
-  MobileNotificationDispatchEvent,
-  MobileNotificationDismissEvent,
-  MobileNotificationEvent,
-  MobilePushRegistrar,
-  OwnerNotice
-} from './runtime-mobile-notification-controller-types'
-export type {
-  MobileNotificationDispatchEvent,
-  MobileNotificationDismissEvent,
-  MobileNotificationEvent,
-  MobilePushRegistrar,
-  OwnerNotice
+export type MobileNotificationDispatchEvent = {
+  type: 'notification'
+  legacySocketAllowed?: boolean
+  desktopAllowed?: boolean
+  desktopAway?: boolean
+  emittedAt?: number
+  source: 'agent-task-complete' | 'terminal-bell' | 'test' | 'plugin'
+  title: string
+  body: string
+  worktreeId?: string
+  workspaceExecutionHostId?: ExecutionHostId | null
+  /** The pane the phone opens on tap; old phones ignore it and open the workspace's default tab. */
+  paneKey?: string
+  /** See `NotificationDispatchRequest.executionHost`; old phones ignore it and open the desktop's. */
+  executionHost?: `runtime:${string}`
+  notificationId?: string
+  notificationSeq?: number
+  notificationEpoch?: string
+  // Additive state distinguishes input-needed from finished in push; old clients ignore it.
+  agentState?: AgentStatusState
+  /** See `NotificationDispatchRequest.attentionKey`: cooldowns key on it instead of the workspace. */
+  attentionKey?: string
+  structuredOrigin?: StructuredAttentionOrigin
+}
+
+export type MobileNotificationDismissEvent = {
+  type: 'dismiss'
+  notificationId: string
+  notificationSeq?: number
+  notificationEpoch?: string
+  dismissedDelivery?: DeliveredNotificationIdentity
+}
+
+export type MobileNotificationEvent =
+  | MobileNotificationDispatchEvent
+  | MobileNotificationDismissEvent
+
+/** The desktop push service, once it exists; absent on hosts that never started one. */
+export type MobilePushRegistrar = {
+  test(deviceId: string): Promise<MobilePushTestResult>
+  register(input: MobilePushRegisterInput): Promise<MobilePushRegisterResult>
+  unregister(deviceId: string): Promise<{ unregistered: boolean }>
+  coveredTokenDigests(request: PushCoverageRequest): Promise<string[]>
+}
+
+/** Host news for its owner with no agent turn behind it; `id` keys its cooldown and its phone notice. */
+export type OwnerNotice = {
+  id: string
+  title: string
+  body: string
+  /** Where a tap on a phone or a click on the desktop banner opens. */
+  worktreeId?: string
+  paneKey?: string
+  /** False when the phone already hears it another way, like a failed turn's own push. */
+  phone?: false
+  /** False when this host's windows already show it, like an access request's toast. */
+  desktop?: false
 }
 
 export class RuntimeMobileNotificationController {
@@ -89,12 +138,9 @@ export class RuntimeMobileNotificationController {
     return (await this.pushRegistrar?.unregister(deviceId)) ?? { unregistered: false }
   }
 
-  /** A mirroring desktop skips the phones this host already pushed; hosts without a push service cover none. */
-  async coveredMobilePushTokenDigests(request: {
-    tokenDigests: readonly string[]
-    subject: string
-  }): Promise<string[]> {
-    return (await this.pushRegistrar?.coveredTokenDigests?.(request)) ?? []
+  /** The subset of these phones this host pushes itself; empty when it pushes none. */
+  async coveredPushTokenDigests(request: PushCoverageRequest): Promise<string[]> {
+    return (await this.pushRegistrar?.coveredTokenDigests(request)) ?? []
   }
 
   /** `bindForget` runs for a connection without a live report, before it is recorded. */
@@ -219,15 +265,9 @@ export class RuntimeMobileNotificationController {
   }
 
   reconcileStructuredPromptAttention(state: StructuredAttentionState): void {
-    const pending = new Set(state.pendingPromptIds)
     for (const delivery of this.dismissalStore?.liveDeliveries() ?? []) {
-      const origin = delivery.structuredOrigin
       if (
-        origin?.cause.kind === 'prompt' &&
-        origin.sessionId === state.sessionId &&
-        agentSessionExecutionLocationsEqual(origin.scope, state.scope) &&
-        delivery.executionHost === state.executionHost &&
-        !pending.has(origin.cause.promptId)
+        structuredPromptNoLongerPending(delivery.structuredOrigin, delivery.executionHost, state)
       ) {
         this.retireDelivery(delivery)
       }
@@ -239,15 +279,16 @@ export class RuntimeMobileNotificationController {
     title: string
     body?: string
   }): Promise<{ delivered: boolean }> {
-    // The focus gate applies to plugin toasts like any other desktop notification.
-    return this.showAndDispatch({
-      title: `${input.pluginId}: ${input.title}`,
-      body: input.body ?? ''
-    })
-  }
-
-  async dispatchCli(input: { title: string; body?: string }): Promise<{ delivered: boolean }> {
-    return this.showAndDispatch({ title: input.title, body: input.body ?? '' })
+    const title = `${input.pluginId}: ${input.title}`
+    const body = input.body ?? ''
+    let delivered = false
+    try {
+      delivered = getRuntimeDesktopSurface().showNotification({ title, body })
+    } catch {
+      // Headless runtimes still relay the notification to mobile clients.
+    }
+    this.dispatch({ type: 'notification', source: 'plugin', title, body })
+    return { delivered }
   }
 
   /**
@@ -256,7 +297,12 @@ export class RuntimeMobileNotificationController {
    */
   dispatchOwnerNotice(
     notice: OwnerNotice,
-    settings: Pick<NotificationSettings, 'enabled'> | undefined
+    settings:
+      | Pick<
+          NotificationSettings,
+          'enabled' | 'customSoundId' | 'customSoundPath' | 'customSoundVolume'
+        >
+      | undefined
   ): void {
     const now = Date.now()
     if (
@@ -267,8 +313,12 @@ export class RuntimeMobileNotificationController {
     }
     const { id, title, body, worktreeId, paneKey } = notice
     if (notice.desktop !== false) {
+      const sound = settings && {
+        id: getEffectiveNotificationSoundId(settings),
+        volume: settings.customSoundVolume
+      }
       try {
-        getRuntimeDesktopSurface().showNotification({ title, body })
+        getRuntimeDesktopSurface().showNotification({ title, body, sound, worktreeId, paneKey })
       } catch {
         // Headless runtimes still relay the notice to phones.
       }
@@ -287,35 +337,5 @@ export class RuntimeMobileNotificationController {
       notificationId: id,
       attentionKey: id
     })
-  }
-
-  private async showAndDispatch(input: {
-    title: string
-    body: string
-  }): Promise<{ delivered: boolean }> {
-    let delivered = false
-    try {
-      // Focus gate touches only the desktop toast; null/undefined anywhere = fail-open.
-      // Mobile dispatch below stays unconditional so the replay buffer never misses an event.
-      const focused = getRuntimeDesktopSurface().isMainWindowFocused?.() ?? null
-      const suppress = (getNotificationSettings()?.suppressWhenFocused ?? false) && focused === true
-      if (suppress) {
-        this.dispatch({
-          type: 'notification',
-          source: 'plugin',
-          title: input.title,
-          body: input.body
-        })
-        return { delivered: false }
-      }
-      delivered = getRuntimeDesktopSurface().showNotification({
-        title: input.title,
-        body: input.body
-      })
-    } catch {
-      // Headless runtimes still relay the notification to mobile clients.
-    }
-    this.dispatch({ type: 'notification', source: 'plugin', title: input.title, body: input.body })
-    return { delivered }
   }
 }

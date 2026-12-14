@@ -9,11 +9,14 @@ import {
 } from '../../shared/bot-roster'
 import type { BotConnectors } from '../../shared/bot-event-sources'
 import type { CommandHandler, HandlerContext } from '../dispatch/dispatch'
-import { getOptionalStringFlag } from '../arguments/flags'
+import { getOptionalStringFlag, getPresentStringFlag } from '../arguments/flags'
 import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { callerChat } from '../automations/automation-caller-chat'
 import { formatBotChats, type BotChatsResult } from './bot-chats-format'
+import { formatBotAsks, type BotAsksResult } from './bot-asks-format'
+import { readInjectedBotToken } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
+import { orcaCloudNeedsSignIn } from '../../shared/bots/host-orca-sign-in'
 
 export function formatBot(bot: Bot): string {
   return `${bot.name} (${bot.agent}${bot.paused ? ', paused' : ''})  id: ${bot.id}`
@@ -29,7 +32,7 @@ export function callBots<TResult>(
 }
 
 /** bots.list; webhooks says whether the host's Orca Cloud takes webhooks, absent without one;
- *  connectorStatus 'signed-out' that the host is signed out of Orca. */
+ *  connectorStatus 'signed-out' or 'needs-sign-in' that the host isn't signed in to Orca Cloud. */
 export type BotsListResult = {
   bots: Bot[]
   webhooks?: boolean
@@ -75,62 +78,15 @@ export async function findBot(
     threadReplies: result.threadReplies,
     githubEvents2: result.githubEvents2 === true,
     githubWorkflows: result.githubWorkflows === true,
-    cloudSignedOut: result.connectorStatus === 'signed-out'
+    githubCiFinished: result.githubCiFinished === true,
+    cloudSignedOut: orcaCloudNeedsSignIn(result.connectorStatus),
+    ...(result.signInServer !== undefined ? { signInServer: result.signInServer } : {})
   }
 }
 
 export const BOT_HANDLERS: Record<string, CommandHandler> = {
-  'bot delete': async ({ flags, client, json }) => {
-    const selector = getOptionalStringFlag(flags, 'bot')
-    if (!selector) {
-      throw new RuntimeClientError('invalid_argument', 'Missing --bot')
-    }
-    const bot = await findBot(client, selector)
-    const keepHome = flags.has('keep-home')
-    const result = await callBots<{ deleted: boolean }>(client, 'bots.delete', {
-      botId: bot.id,
-      ...(keepHome ? {} : { deleteFolder: true })
-    })
-    printResult(result, json, () =>
-      keepHome ? `Deleted ${bot.name} (home folder kept)` : `Deleted ${bot.name} (+ home folder)`
-    )
-  },
-  'bot seat list': async ({ flags, client, json }) => {
-    const room = getOptionalStringFlag(flags, 'room')
-    const result = await callBots<{
-      seats: { room: string; seatId: string; botId: string; botName?: string }[]
-    }>(client, 'bots.seat.list', room ? { room } : {})
-    printResult(result, json, ({ seats }) =>
-      seats.length === 0
-        ? 'No bot seats'
-        : seats
-            .map((seat) => `${seat.room}/${seat.seatId} → ${seat.botName ?? seat.botId}`)
-            .join('\n')
-    )
-  },
-  'bot seat assign': async ({ flags, client, json }) => {
-    const room = getOptionalStringFlag(flags, 'room')
-    const seatId = getOptionalStringFlag(flags, 'seat')
-    const selector = getOptionalStringFlag(flags, 'bot')
-    if (!room) {
-      throw new RuntimeClientError('invalid_argument', 'Missing --room')
-    }
-    if (!seatId) {
-      throw new RuntimeClientError('invalid_argument', 'Missing --seat')
-    }
-    if (!selector) {
-      throw new RuntimeClientError('invalid_argument', 'Missing --bot')
-    }
-    const bot = await findBot(client, selector)
-    const result = await callBots<{ room: string; seatId: string; botId: string }>(
-      client,
-      'bots.seat.assign',
-      { room, seatId, botId: bot.id }
-    )
-    printResult(result, json, () => `Assigned ${room}/${seatId} → ${bot.name}`)
-  },
   'bot new-chat': async ({ flags, client, json }) => {
-    const selector = getOptionalStringFlag(flags, 'bot')
+    const selector = getPresentStringFlag(flags, 'bot')
     const botId = selector ? (await findBot(client, selector)).id : undefined
     const result = await callBots<{ sessionId: string | null }>(client, 'bots.chat.reset', {
       ...callerChat(),
@@ -143,7 +99,7 @@ export const BOT_HANDLERS: Record<string, CommandHandler> = {
     if (!fact) {
       throw new RuntimeClientError('invalid_argument', 'Missing --fact')
     }
-    const selector = getOptionalStringFlag(flags, 'bot')
+    const selector = getPresentStringFlag(flags, 'bot')
     const botId = selector ? (await findBot(client, selector)).id : undefined
     const result = await callBots<{ forgot: boolean }>(client, 'bots.memory.forget', {
       ...callerChat(),
@@ -159,7 +115,7 @@ export const BOT_HANDLERS: Record<string, CommandHandler> = {
     printResult(result, json, () => 'Forgot it.')
   },
   'bot chats': async ({ flags, client, json }) => {
-    const selector = getOptionalStringFlag(flags, 'bot')
+    const selector = getPresentStringFlag(flags, 'bot')
     const botId = selector ? (await findBot(client, selector)).id : undefined
     const result = await callBots<BotChatsResult>(client, 'bots.chats', {
       ...callerChat(),
@@ -168,13 +124,18 @@ export const BOT_HANDLERS: Record<string, CommandHandler> = {
     })
     printResult(result, json, (value) => formatBotChats(value))
   },
+  'bot asks': async ({ client, json }) => {
+    const botToken = readInjectedBotToken()
+    const result = await callBots<BotAsksResult>(client, 'bots.asks', botToken ? { botToken } : {})
+    printResult(result, json, (value) => formatBotAsks(value))
+  },
   'bot chats open': async ({ flags, client, json }) => {
     const chatId = getOptionalStringFlag(flags, 'chat')
     if (!chatId) {
       throw new RuntimeClientError('invalid_argument', 'Missing <chat-id>')
     }
     // The host resolves the name, so no bot's waits and items are built just to find one.
-    const bot = getOptionalStringFlag(flags, 'bot')
+    const bot = getPresentStringFlag(flags, 'bot')
     const result = await callBots<{
       bot: string
       chatId: string

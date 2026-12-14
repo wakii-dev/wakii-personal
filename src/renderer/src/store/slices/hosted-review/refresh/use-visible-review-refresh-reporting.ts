@@ -13,6 +13,7 @@ import {
   selectDetectedWorktreesByRepo,
   selectWorktreesByRepo
 } from '@/store/workspaces/catalog/workspace-record-fields'
+import { appStoreActions } from '@/store/actions'
 
 function visibleReviewWorkspacesForState(state: AppState) {
   const ids = new Set(state.visibleReviewCardWorktreeIds ?? [])
@@ -161,7 +162,7 @@ export function useVisibleReviewRefreshReporting(): void {
   const selectIdentity = useMemo(() => createVisibleReviewReportIdentitySelector(), [])
   const foregroundRef = useRef<string | null>(null)
   const identity = useAppStore(selectIdentity)
-  const report = useAppStore((s) => s.reportVisibleGitHubPRRefreshCandidates)
+  const report = appStoreActions.reportVisibleGitHubPRRefreshCandidates
   useEffect(() => {
     let mounted = true
     const update = (): void => {

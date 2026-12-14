@@ -1,3 +1,4 @@
+import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
 import React from 'react'
 import { ChevronRight, CircleAlert, CircleSlash, Link, Loader2 } from 'lucide-react'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
@@ -16,6 +17,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { CLOSE_ALL_CONTEXT_MENUS_EVENT } from '@/lib/overlay-interaction/close-all-context-menus'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 import { createMultiSelectDragGhost } from '../mutations/file-explorer-multi-drag-image'
+import { isFileExplorerSecondaryClick } from '../selection/file-explorer-selection'
 import { FileExplorerRowContextMenu } from './file-explorer-row-context-menu'
 
 export type FileExplorerRowProps = {
@@ -39,8 +41,7 @@ export type FileExplorerRowProps = {
     paths: readonly string[]
   ) => Omit<WorkspaceFileDragSource, 'workspaceId'> | null
   runtimeDownloadContext?: RuntimeFileOperationArgs | null
-  supportsFolderDownload?: boolean
-  canOpenInWakiiBrowser: boolean
+  canOpenInOrcaBrowser: boolean
   canCollapseFolderSubtree: boolean
   targetDir: string
   targetDepth: number
@@ -85,8 +86,7 @@ export function FileExplorerRow({
   sourceWorkspaceId,
   resolveDragSourceOwner,
   runtimeDownloadContext,
-  supportsFolderDownload = false,
-  canOpenInWakiiBrowser,
+  canOpenInOrcaBrowser,
   canCollapseFolderSubtree,
   targetDir,
   targetDepth,
@@ -113,6 +113,8 @@ export function FileExplorerRow({
   onNativeDragExpandDir
 }: FileExplorerRowProps): React.JSX.Element {
   const t = useTranslate()
+  const [menuOpen, setMenuOpen] = React.useState(false)
+  const hasOpenedMenu = useLatchedOpen(menuOpen)
   const showLoadError = node.isDirectory && isExpanded && !isLoading && loadError !== null
   const rowDropDir = node.isDirectory ? node.path : targetDir
   const { setRowDragNode, handleDragOver, handleDragEnter, handleDragLeave, handleDrop } =
@@ -130,7 +132,9 @@ export function FileExplorerRow({
 
   return (
     <ContextMenu
+      open={menuOpen}
       onOpenChange={(open) => {
+        setMenuOpen(open)
         if (!open) {
           return
         }
@@ -186,8 +190,16 @@ export function FileExplorerRow({
           onDragEnter={handleDragEnter}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
-          onClick={(e) => onClick(e)}
-          onDoubleClick={onDoubleClick}
+          onClick={(e) => {
+            if (!menuOpen) {
+              onClick(e)
+            }
+          }}
+          onDoubleClick={(e) => {
+            if (!menuOpen && !isFileExplorerSecondaryClick(e)) {
+              onDoubleClick()
+            }
+          }}
         >
           {node.isDirectory ? (
             <>
@@ -263,30 +275,31 @@ export function FileExplorerRow({
           ) : null}
         </button>
       </ContextMenuTrigger>
-      <FileExplorerRowContextMenu
-        node={node}
-        isExpanded={isExpanded}
-        deleteShortcutLabel={deleteShortcutLabel}
-        connectionId={connectionId}
-        runtimeDownloadContext={runtimeDownloadContext}
-        supportsFolderDownload={supportsFolderDownload}
-        canOpenInWakiiBrowser={canOpenInWakiiBrowser}
-        canCollapseFolderSubtree={canCollapseFolderSubtree}
-        targetDir={targetDir}
-        targetDepth={targetDepth}
-        selectionSize={selectionSize}
-        onViewFile={onViewFile}
-        onCopyPaths={onCopyPaths}
-        onStartNew={onStartNew}
-        onStartRename={onStartRename}
-        onDuplicate={onDuplicate}
-        onAddFolderAsProject={onAddFolderAsProject}
-        canAddAsProject={canAddAsProject}
-        onOpenInTerminal={onOpenInTerminal}
-        onRequestDelete={onRequestDelete}
-        onCollapseFolderSubtree={onCollapseFolderSubtree}
-        onFindInFolder={onFindInFolder}
-      />
+      {hasOpenedMenu ? (
+        <FileExplorerRowContextMenu
+          node={node}
+          isExpanded={isExpanded}
+          deleteShortcutLabel={deleteShortcutLabel}
+          connectionId={connectionId}
+          runtimeDownloadContext={runtimeDownloadContext}
+          canOpenInOrcaBrowser={canOpenInOrcaBrowser}
+          canCollapseFolderSubtree={canCollapseFolderSubtree}
+          targetDir={targetDir}
+          targetDepth={targetDepth}
+          selectionSize={selectionSize}
+          onViewFile={onViewFile}
+          onCopyPaths={onCopyPaths}
+          onStartNew={onStartNew}
+          onStartRename={onStartRename}
+          onDuplicate={onDuplicate}
+          onAddFolderAsProject={onAddFolderAsProject}
+          canAddAsProject={canAddAsProject}
+          onOpenInTerminal={onOpenInTerminal}
+          onRequestDelete={onRequestDelete}
+          onCollapseFolderSubtree={onCollapseFolderSubtree}
+          onFindInFolder={onFindInFolder}
+        />
+      ) : null}
     </ContextMenu>
   )
 }

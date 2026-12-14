@@ -3,7 +3,6 @@
 // (runner CLI là nguồn sự thật, Quyết định 7 spec R2.1). Journal chỉ neo card
 // (AgentJournalWorkflowRunItem); renderer fetch per-run qua RPC, không poll toàn
 // bộ runs (mẫu zero-leak getRoomStatus).
-<<<<<<< HEAD
 // Merge (2.3.36): phần dưới thêm wire types RecipePanel (nhánh wakii-dev) —
 // additive, không đổi contract card ở trên.
 export type RecipeLifecycleStatus = 'planning' | 'running' | 'blocked' | 'done' | 'failed'
@@ -94,61 +93,23 @@ export type RecipeStepRun = {
   dispatchId?: string
   startedAt?: number
   endedAt?: number
-=======
-export type RecipeLifecycleStatus = 'running' | 'blocked' | 'done' | 'failed'
-
-/** Trạng thái 1 bước trong card: settled lấy từ bảng, còn lại suy từ thứ tự manifest. */
-export type RecipeCardStepStatus = 'pending' | 'running' | 'done' | 'failed' | 'awaiting'
-
-export type RecipeCardStep = {
-  stepId: string
-  /** 'step' | 'human_gate' | nhóm điều khiển (sequence/parallel/repeat/watch). */
-  type: 'step' | 'gate' | 'group'
-  /** Vai agent (agentRef) hoặc 'owner' với gate; nhóm lấy loại làm nhãn. */
-  agent: string
-  /** Vòng lặp thứ mấy (repeat); 1 là không lặp. */
-  iteration: number
-  status: RecipeCardStepStatus
-  /** Đoạn output đã settle (đã cắt ngắn), chỉ để hiển thị. */
-  output?: string | null
->>>>>>> features/embedded-recipe-r0
 }
 
-/** Gate owner đang giữ: null khi run không chờ duyệt. */
-export type RecipeCardGate = {
-  id: string
-  stepId: string | null
-  prompt: string | null
-}
-
-/** 1 run đọc per-run cho card trong chat UI. */
-export type RecipeRunCardView = {
+export type RecipeRunStatus = {
   runId: string
   recipeId: string
-  recipeName: string
-  room: string
-  /** Worktree của room (từ bảng rooms), cho hành động duyệt gate. */
-  worktree: string | null
-  task: string | null
   status: RecipeLifecycleStatus
-<<<<<<< HEAD
   steps: RecipeStepRun[]
-=======
-  reason: string | null
-  startedAt: number
-  finishedAt: number | null
-  steps: readonly RecipeCardStep[]
-  gate: RecipeCardGate | null
->>>>>>> features/embedded-recipe-r0
 }
 
-export type RecipeRunViewResult = {
+export type RecipeRunStatusResult = {
   ok: boolean
   reason?: string
-  run?: RecipeRunCardView
+  run?: RecipeRunStatus
 }
 
-export type RecipeGateApproveResult = {
+export type RecipeRunResult = {
   ok: boolean
   reason?: string
+  runId?: string
 }

@@ -1493,9 +1493,5 @@
       "owner": "team-core"
     }
   ],
-<<<<<<< HEAD
   "kitHash": "136a24ada2e7badd"
-=======
-  "kitHash": "aa201f7f239cadde"
->>>>>>> features/embedded-recipe-r0
 }

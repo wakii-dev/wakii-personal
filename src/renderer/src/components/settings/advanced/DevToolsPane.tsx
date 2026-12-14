@@ -11,6 +11,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
 import type { AppState } from '@/store/types'
 import { OrcaSignInButton, OrcaSignInWaitNotice } from '../../orca-profiles/OrcaSignInProgress'
+import { appStoreActions } from '@/store/actions'
 
 const LONG_WORKSPACE_NAME = 'feature/dev-toast-layout-with-a-long-workspace-name'
 const DEV_TOAST_DESCRIPTION =
@@ -140,17 +141,18 @@ function showDeleteFailureToast(): void {
 function OrcaCloudDevSubsection(): React.JSX.Element {
   const t = useTranslate()
   const authStatus = useAppStore((s) => s.orcaProfileAuthStatus)
-  const signOut = useAppStore((s) => s.signOutCurrentOrcaProfile)
-  const refresh = useAppStore((s) => s.fetchOrcaProfileAuthStatus)
+  const signOut = appStoreActions.signOutCurrentOrcaProfile
+  const refresh = appStoreActions.fetchOrcaProfileAuthStatus
   const configured = authStatus?.configured === true
   const connected = authStatus?.state === 'connected'
   useOrcaProfileAuthStatusRefresh()
 
   return (
     <SettingsGroup
-      title={t('auto.components.settings.DevToolsPane.wakiiCloud', 'Wakii Cloud')}
+      wrapAction
+      title={t('auto.components.settings.DevToolsPane.orcaCloud', 'Orca Cloud')}
       description={t(
-        'auto.components.settings.DevToolsPane.wakiiCloudDescription',
+        'auto.components.settings.DevToolsPane.orcaCloudDescription',
         'Dev-only preview of first-party cloud sign-in. Hidden in production; in dev it also appears in the sidebar account switcher once ORCA_CLOUD_API_URL and ORCA_CLOUD_CLIENT_ID are set.'
       )}
       action={
@@ -163,13 +165,13 @@ function OrcaCloudDevSubsection(): React.JSX.Element {
       {configured ? (
         <div className="space-y-2">
           <p className="text-xs text-muted-foreground">
-            {t('auto.components.settings.DevToolsPane.wakiiCloudStatus', 'Status')}:{' '}
+            {t('auto.components.settings.DevToolsPane.orcaCloudStatus', 'Status')}:{' '}
             <span className="font-medium text-foreground">{authStatus?.state}</span>
           </p>
           <div className="flex flex-wrap gap-2">
             {connected ? (
               <Button type="button" variant="outline" size="sm" onClick={() => void signOut()}>
-                {t('auto.components.settings.DevToolsPane.wakiiCloudSignOut', 'Sign out')}
+                {t('auto.components.settings.DevToolsPane.orcaCloudSignOut', 'Sign out')}
               </Button>
             ) : (
               <OrcaSignInButton variant="outline" size="sm">
@@ -186,7 +188,7 @@ function OrcaCloudDevSubsection(): React.JSX.Element {
         <p className="text-xs text-muted-foreground">
           {authStatus?.setupMessage ??
             t(
-              'auto.components.settings.DevToolsPane.wakiiCloudNotConfigured',
+              'auto.components.settings.DevToolsPane.orcaCloudNotConfigured',
               'Set ORCA_CLOUD_API_URL and ORCA_CLOUD_CLIENT_ID to preview Orca Cloud sign-in in this dev build.'
             )}
         </p>
@@ -281,8 +283,9 @@ export function DevToolsPane(): React.JSX.Element {
   ]
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       <SettingsGroup
+        wrapAction
         title={t(
           'auto.components.settings.DevToolsPane.notificationPlayground',
           'Notification playground'

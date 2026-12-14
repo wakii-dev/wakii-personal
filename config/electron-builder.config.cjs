@@ -69,6 +69,10 @@ const {
   createUpdateManifestReleaseInfo
 } = require('./scripts/release/publication/update-manifest-release-info.cjs')
 const {
+  MOBILE_WEB_BUNDLE_DIR,
+  assertMobileWebBundleBuilt
+} = require('./scripts/desktop-distribution/runtime-verification/verify-packaged-mobile-web-bundle.cjs')
+const {
   verifyPackagedPluginResources,
   verifyPackagedPluginTypings
 } = require('./scripts/desktop-distribution/runtime-verification/verify-packaged-plugin-resources.cjs')
@@ -111,6 +115,10 @@ const {
   verifyStaticAppImagePackage
 } = require('./scripts/desktop-distribution/appimage/static-appimage-package-contract.cjs')
 const {
+  appImageServeLauncherFpmArgs,
+  writeAppImageServeLauncher
+} = require('./scripts/desktop-distribution/appimage/appimage-serve-launcher.cjs')
+const {
   appImageNodeRuntimeFpmArgs,
   placeAppImageNodeRuntime,
   verifyAppImageNodeRuntimeServesPty
@@ -139,6 +147,9 @@ const {
   thinMacFatResourceBinaries
 } = require('./scripts/desktop-distribution/macos/thin-macos-fat-binaries.cjs')
 const { generateNodeCompileCache } = require('./scripts/generate-node-compile-cache.cjs')
+
+// Accept both the current SignPath certificate and Azure Artifact Signing so every release is a valid bridge.
+const WINDOWS_RELEASE_PUBLISHER_NAMES = ['SignPath Foundation', 'Lovecast Inc. d/b/a Stably AI']
 
 // Dev channels need release bundle ID/signature/notarization so Squirrel.Mac accepts updates and macOS retains app identity.
 const isMacHourly = process.env.ORCA_MAC_HOURLY === '1'
@@ -479,10 +490,7 @@ module.exports = {
     'out/main/filesystem/asar-transparent-fs.js',
     'out/main/filesystem/macos-tree-clone.js',
     'out/main/orca-profiles/profile-index-store.js',
-<<<<<<< HEAD
-=======
     // Recipe R2.0: CLI `orca recipe` import contract + runner từ out/cli.
->>>>>>> features/embedded-recipe-r0
     'out/main/recipes/**',
     'out/main/recipes-runner/**',
     'out/main/persistence/profile-state/**',
@@ -506,6 +514,7 @@ module.exports = {
     'out/main/wsl-transcript-fs-process-entry.js',
     'out/main/foreign-sqlite-reader-entry.js',
     'out/main/agent-identity-worker-entry.js',
+    'out/main/imessage-worker-entry.js',
     'out/main/bots-db-worker-entry.js',
     'out/main/orchestration-reader-entry.js',
     'out/main/session-search-worker-entry.js',
@@ -523,6 +532,7 @@ module.exports = {
     'out/main/chunks/node-*.js',
     'out/main/chunks/!(*.js)',
     'out/renderer/**',
+    'out/mobile-web/**',
     'resources/**'
   ],
   artifactBuildCompleted: async ({ file, arch, target }) => {
@@ -537,16 +547,18 @@ module.exports = {
   // so a test can point the guard at a scratch bundle instead of needing the repo's out/ built.
   beforePack: (
     context,
+    mobileWebBundleDir = MOBILE_WEB_BUNDLE_DIR,
     ensureWaylandClipboard = ensureBundledWaylandClipboard,
     orcadTemplateDir = join(__dirname, '..', orcadTemplateExtraResource.from),
     ensureProviderExec = ensureBundledProviderExec
   ) => {
     // The template is the server every SSH host gets, so a dark test template must never ship.
-    assertNotDarkBuild([join(__dirname, '..', 'out', 'main'), orcadTemplateDir])
+    assertNotDarkBuild([join(__dirname, '..', 'out', 'main'), mobileWebBundleDir, orcadTemplateDir])
     assertPackagedNativeVariantsInstalled(context.electronPlatformName, context.arch)
     assertBundledRipgrepInstalled()
     assertProcessHostOutputBuilt()
     assertOrcadTemplateBuilt()
+    assertMobileWebBundleBuilt(mobileWebBundleDir)
     if (context.electronPlatformName === 'linux') {
       ensureWaylandClipboard(context.arch)
     }
@@ -631,6 +643,7 @@ module.exports = {
     // FpmTarget replaces this with deb/rpm while building those artifacts from the shared app tree.
     if (context.electronPlatformName === 'linux') {
       writeFileSync(join(resourcesDir, 'package-type'), 'AppImage')
+      writeAppImageServeLauncher(context)
     }
     if (context.electronPlatformName === 'darwin') {
       applyMacHelperFolderUsageDescriptions(
@@ -823,7 +836,7 @@ module.exports = {
       // Strip unreachable foreign CPU slices from host-macOS fat binaries before signing.
       thinMacFatResourceBinaries(resourcesDir, macSliceArch(context.arch, 'macOS binary thinning'))
       await signMacComputerUseHelper(join(resourcesDir, 'Wakii Computer Use.app'), context.packager)
-      const menuBarApp = join(resourcesDir, 'Wakii Menu Bar.app')
+      const menuBarApp = join(resourcesDir, 'Orca Menu Bar.app')
       if (!existsSync(join(menuBarApp, 'Contents', 'MacOS', 'orca-menu-bar'))) {
         throw new Error('Missing Orca Menu Bar helper app')
       }
@@ -890,7 +903,7 @@ module.exports = {
     // Sign hook signs nothing: it relays transient NSIS uninstaller files to CI SignPath; unset relay env leaves local/dev builds inert.
     signtoolOptions: {
       sign: signWindowsUninstallerViaSignPath,
-      ...(isWinDevChannel ? {} : { publisherName: 'SignPath Foundation' })
+      ...(isWinDevChannel ? {} : { publisherName: WINDOWS_RELEASE_PUBLISHER_NAMES })
     },
     ...(isWinDevChannel ? { verifyUpdateCodeSignature: false } : {}),
     extraResources: [
@@ -992,17 +1005,11 @@ module.exports = {
         to: 'agent-browser-darwin-${arch}'
       },
       {
-        // Host-only installs skip the per-arch optional packages; the main package still bundles the drivers.
-        from: 'node_modules/agent-browser/bin/agent-browser-darwin-${arch}',
-        to: 'agent-browser-darwin-${arch}'
-      },
-      {
         from: 'native/computer-use-macos/.build/release/Wakii Computer Use.app',
         to: 'Wakii Computer Use.app'
       },
       {
         from: 'native/menu-bar-macos/.build/release/Orca Menu Bar.app',
-        // Fork rebrand: the helper ships as Wakii Menu Bar.app (afterPack asserts that name).
         to: 'Wakii Menu Bar.app'
       },
       featureWallResources
@@ -1051,18 +1058,17 @@ module.exports = {
     format: 'ULFO'
   },
   linux: {
-    // shared-mime-info already maps md/markdown: advertise handler only, leaving mimeapps.list defaults intact.
-    // Omit mdx because Ubuntu 24.04 maps it to application/x-genesis-32x-rom; claiming it would need a glob override.
-    mimeTypes: ['text/markdown', 'text/csv', 'text/tab-separated-values'],
+    // No document MIME types: registering a handler for a subtype no other app claims (like text/markdown on stock GNOME)
+    // makes Orca the double-click default because GLib picks the first registered handler before parent-type defaults (#33916).
+    // The orca:// scheme still registers via `protocols`.
     // Avoid GNOME Orca’s orca package and /usr/bin/orca names.
     executableName: 'orca-ide',
+    // Keep the desktop filename aligned with Electron's Wayland app_id and X11 WM_CLASS (#29171).
+    syncDesktopName: true,
     // Use icns to generate hicolor sizes; some Linux docks ignore a lone 1024px PNG.
     icon: 'resources/build/icon.icns',
     desktop: {
       entry: {
-        // Why: Electron reports WM_CLASS=orca for the visible Linux window;
-        // GNOME docks need an exact match to group it with orca-ide.desktop.
-        StartupWMClass: 'orca',
         // Why: without GenericName/Keywords, searches like "coding" or "agent" miss Orca,
         // and the bare name collides with the GNOME screen reader.
         GenericName: 'IDE',
@@ -1093,6 +1099,10 @@ module.exports = {
         from: 'native/computer-use-linux/runtime.py',
         to: 'computer-use-linux/runtime.py'
       },
+      {
+        from: 'native/linux-launcher-badge/launcher-badge.py',
+        to: 'linux-launcher-badge/launcher-badge.py'
+      },
       featureWallResources
     ],
     // Keep local artifacts aligned with the release pipeline.
@@ -1121,7 +1131,7 @@ module.exports = {
     afterInstall: 'resources/linux/packaging/after-install.sh',
     afterRemove: 'resources/linux/packaging/after-remove.sh',
     // Why: only an AppImage's files can vanish under a running daemon (see appimage-node-runtime.cjs).
-    fpm: appImageNodeRuntimeFpmArgs
+    fpm: [...appImageNodeRuntimeFpmArgs, ...appImageServeLauncherFpmArgs]
   },
   rpm: {
     packageName: 'orca-ide',
@@ -1142,7 +1152,11 @@ module.exports = {
     // Why: only an AppImage's files can vanish under a running daemon (see appimage-node-runtime.cjs).
     // Why: Electron's prebuilt ELFs share build-ids with every app on the same Electron version, so
     // rpmbuild's /usr/lib/.build-id links conflict with those apps' RPMs (e.g. Slack) on install.
-    fpm: [...appImageNodeRuntimeFpmArgs, '--rpm-rpmbuild-define=_build_id_links none']
+    fpm: [
+      ...appImageNodeRuntimeFpmArgs,
+      ...appImageServeLauncherFpmArgs,
+      '--rpm-rpmbuild-define=_build_id_links none'
+    ]
   },
   beforeBuild: electronBuilderNativeRebuild,
   // Dual-arch builds need target node-pty rebuilds or Intel Macs get arm64 binaries and posix_spawnp failure.

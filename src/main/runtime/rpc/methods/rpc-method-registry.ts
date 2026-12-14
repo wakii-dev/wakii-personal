@@ -4,15 +4,6 @@ import { AGENT_HOOK_METHODS } from './agent-hooks/agent-hooks'
 import { HOST_CAPABILITY_METHODS } from './host-management/host-capabilities'
 import { RUNTIME_CLIENT_CAPABILITY_METHODS } from './client-events/runtime-client-capabilities'
 import { SIDEBAR_REPO_ICON_METHODS } from './sidebar-inputs/sidebar-repo-icons'
-<<<<<<< HEAD
-import { ORCAD_TERMINAL_CENSUS_METHODS } from './orcad/orcad-terminal-census'
-import { ORCAD_MIGRATION_METHODS } from './orcad/orcad-migration'
-import { SESSION_TERMINAL_SCROLLBACK_METHODS } from './terminal/session-terminal-scrollback'
-import { AI_VAULT_METHODS } from './history/ai-vault'
-import { AUTOMATION_METHODS } from './automations/automations'
-import { RECIPES_METHODS } from './recipes/recipes'
-=======
->>>>>>> features/embedded-recipe-r0
 import { REPO_METHODS } from './projects/repo'
 import { WORKTREE_METHODS } from './workspaces/worktree'
 import { SESSION_TAB_METHODS } from './session-tabs/session-tabs'
@@ -101,6 +92,7 @@ import { STRUCTURED_AGENT_SESSION_METHODS } from './structured-sessions/structur
 import { AGENT_ACTIVITY_METHODS } from './workspaces/agent-activity-methods'
 import { TERMINAL_DAEMON_METHODS } from './terminal/terminal-daemon'
 import { CLIENT_UI_METHODS } from './client-state/client-ui'
+import { WINDOW_OWNERSHIP_METHODS } from './window-ownership/window-ownership'
 import { AGENT_LAUNCH_METHODS } from './agent-launch/agent-launch'
 import { NATIVE_CHAT_METHODS } from './native-chat/native-chat'
 
@@ -108,13 +100,6 @@ const CORE_RPC_METHODS = [
   ...EAGER_CORE_RPC_METHODS,
   ...DESKTOP_WINDOW_METHODS,
   ...AGENT_HOOK_METHODS,
-<<<<<<< HEAD
-  ...AI_VAULT_METHODS,
-  ...ARTIFACT_METHODS,
-  ...AUTOMATION_METHODS,
-  ...RECIPES_METHODS,
-=======
->>>>>>> features/embedded-recipe-r0
   ...REPO_METHODS,
   ...WORKTREE_METHODS,
   ...ARTIFACT_METHODS,
@@ -210,6 +195,7 @@ const SERVICE_RPC_METHODS = [
   ...TERMINAL_METHODS,
   ...TERMINAL_DAEMON_METHODS,
   ...CLIENT_UI_METHODS,
+  ...WINDOW_OWNERSHIP_METHODS,
   ...NATIVE_CHAT_METHODS
 ] as const
 

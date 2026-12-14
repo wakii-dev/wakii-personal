@@ -1,6 +1,5 @@
-import React, { useEffect, useId, useState } from 'react'
-import { ExternalLink, Loader2, Plus } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
+import React, { useEffect, useState } from 'react'
+import { Check, ExternalLink, Loader2, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { translate } from '@/i18n/i18n'
@@ -46,10 +45,12 @@ export function ConnectWaiting({
         <Loader2 className="size-4 shrink-0 animate-spin" />
         {label}
       </p>
-      {action ?? (
+      {action === undefined ? (
         <Button size="sm" variant="ghost" onClick={onCancel}>
           {t('bots.connect.cancel', 'Cancel')}
         </Button>
+      ) : (
+        action
       )}
     </div>
   )
@@ -76,48 +77,10 @@ export function ConnectorMoreLink({ more }: { more: ConnectorMore }): React.JSX.
   )
 }
 
-/** One part of a setup screen under its label, e.g. Repositories or Workspace. */
-export function ConnectorSetupSection({
-  label,
-  children
-}: {
-  label: string
-  children: React.ReactNode
-}): React.JSX.Element {
-  const headingId = useId()
-  return (
-    <section aria-labelledby={headingId} className="space-y-1.5">
-      <h3 id={headingId} className="text-xs font-medium">
-        {label}
-      </h3>
-      {children}
-    </section>
-  )
-}
-
-/** The rows a section lists, e.g. a GitHub install's repositories or the Linear workspace. */
-export function ConnectorSetupList({
-  items
-}: {
-  /** `tag`: a short mark after the label, e.g. New. */
-  items: readonly { key: string; icon: React.ReactNode; label: React.ReactNode; tag?: string }[]
-}): React.JSX.Element {
-  return (
-    <ul className="divide-y divide-border rounded-lg border border-border">
-      {items.map((item) => (
-        <li key={item.key} className="flex items-center gap-2.5 px-2.5 py-1.5 text-sm">
-          <span className="flex shrink-0 text-muted-foreground">{item.icon}</span>
-          <span className="min-w-0 flex-1 break-words">{item.label}</span>
-          {item.tag ? <Badge variant="outline">{item.tag}</Badge> : null}
-        </li>
-      ))}
-    </ul>
-  )
-}
-
 /**
  * Who the trip signed in as, before anything is turned on; "Not you?" follows the last word and
- * starts over with another account. `more` adds without signing out, on the line below.
+ * starts over with another account (none when several are linked, as each is the owner). `more`
+ * adds without signing out, on the line below.
  */
 export function SignedInAs({
   who,
@@ -126,17 +89,22 @@ export function SignedInAs({
   disabled
 }: {
   who: string
-  onNotYou: () => void
+  onNotYou: (() => void) | null
   more?: ConnectorMore
   disabled?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const signedIn = (
     <p className="break-words text-sm">
-      {t('bots.connect.signedInAs', 'Signed in as {{who}}', { who })}{' '}
-      <Button variant="link" size="inlineText" disabled={disabled} onClick={onNotYou}>
-        {t('bots.connect.notYou', 'Not you?')}
-      </Button>
+      {t('bots.connect.signedInAs', 'Signed in as {{who}}', { who })}
+      {onNotYou ? (
+        <>
+          {' '}
+          <Button variant="link" size="inlineText" disabled={disabled} onClick={onNotYou}>
+            {t('bots.connect.notYou', 'Not you?')}
+          </Button>
+        </>
+      ) : null}
     </p>
   )
   return more ? (
@@ -193,6 +161,23 @@ export function connectorSetupFor(bot: { name: string }, hostName: string | null
         ...HOW_TO_ASK_ESCAPED
       })
     : translate('bots.setup.for', 'for {{name}}', { name: bot.name, ...HOW_TO_ASK_ESCAPED })
+}
+
+/** An escaped intro (see HOW_TO_ASK_ESCAPED) as the plain text it reads as: entities decoded, inline
+ *  markup dropped, a line break or paragraph edge read as a space. The compact header shows and titles
+ *  this same string. */
+function plainIntro(intro: string): string {
+  // An inert parse: nothing in it runs or loads.
+  const body = new DOMParser().parseFromString(intro, 'text/html').body
+  for (const lineBreak of body.querySelectorAll('br')) {
+    lineBreak.replaceWith(' ')
+  }
+  for (const paragraph of body.querySelectorAll('p')) {
+    paragraph.before(' ')
+    paragraph.after(' ')
+  }
+  // HTML's own whitespace: runs collapse and the ends drop, but a no-break space stays as written.
+  return (body.textContent ?? '').replace(/[ \t\n\r\f]+/g, ' ').replace(/^ | $/g, '')
 }
 
 export function ConnectorSetupHeader({
@@ -279,16 +264,42 @@ export function useReadOnOpen<T>(open: boolean, read: () => T): T {
   return at.value
 }
 
-function plainIntro(intro: string): string {
-  // An inert parse: nothing in it runs or loads.
-  const body = new DOMParser().parseFromString(intro, 'text/html').body
-  for (const lineBreak of body.querySelectorAll('br')) {
-    lineBreak.replaceWith(' ')
-  }
-  for (const paragraph of body.querySelectorAll('p')) {
-    paragraph.before(' ')
-    paragraph.after(' ')
-  }
-  // HTML's own whitespace: runs collapse and the ends drop, but a no-break space stays as written.
-  return (body.textContent ?? '').replace(/[ \t\n\r\f]+/g, ' ').replace(/^ | $/g, '')
+const STEP_CARD_STYLE = {
+  done: ['bg-muted/40 px-3 py-2.5', 'bg-status-success text-white'],
+  active: ['gap-2.5 bg-card px-3.5 py-3', 'bg-primary text-primary-foreground'],
+  upcoming: ['gap-2 bg-muted/40 px-3.5 py-3 opacity-70', 'border border-border bg-card']
+} as const
+
+export function StepCard({
+  n,
+  title,
+  state,
+  meta,
+  children
+}: {
+  n: 1 | 2
+  title: string
+  state: keyof typeof STEP_CARD_STYLE
+  meta?: React.ReactNode
+  children?: React.ReactNode
+}): React.JSX.Element {
+  const [frame, badge] = STEP_CARD_STYLE[state]
+  return (
+    <div className={cn('flex flex-col rounded-[10px] border border-border', frame)}>
+      <div className="flex items-center gap-2.5">
+        <span
+          aria-hidden
+          className={cn(
+            'flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold',
+            badge
+          )}
+        >
+          {state === 'done' ? <Check className="size-3 stroke-[2.75]" /> : n}
+        </span>
+        <span className="min-w-0 flex-1 text-[13px] font-medium">{title}</span>
+        {meta ? <span className="shrink-0 text-xs text-muted-foreground">{meta}</span> : null}
+      </div>
+      {children}
+    </div>
+  )
 }

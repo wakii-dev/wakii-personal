@@ -13,7 +13,7 @@ function getUserDataDir(): string {
     return join(home, 'Library', 'Application Support', 'Wakii')
   }
   if (platform() === 'win32') {
-    return join(process.env.APPDATA ?? home, 'Wakii')
+    return join(process.env.APPDATA?.trim() || home, 'Wakii')
   }
   return join(home, '.config', 'Wakii')
 }

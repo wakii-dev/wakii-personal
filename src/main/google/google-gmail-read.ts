@@ -3,6 +3,7 @@
 // words; the CLI shows it fenced as content.
 import { z } from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
+import { mapWithConcurrencyUntilFailure } from '../../shared/concurrency/map-with-concurrency'
 import type {
   GmailAttachment,
   GmailMessageView,
@@ -30,6 +31,7 @@ import {
   TOP_PART_ID,
   type Message
 } from './google-gmail-message'
+import { parseGmailRef } from './google-gmail-ref'
 import { htmlToText } from './google-html-text'
 
 export const GMAIL = 'https://gmail.googleapis.com/gmail/v1/users/me'
@@ -38,43 +40,6 @@ export const GMAIL_CALLS_AT_ONCE = 10
 const AttachmentSchema = lazyZodSchema(() =>
   z.object({ data: z.string(), size: z.number().optional() })
 )
-
-/** A Gmail id as Orca prints it, a bare id, or a Gmail web link to a thread. */
-export function parseGmailRef(ref: string): { kind: 'thread' | 'msg'; id: string } {
-  const trimmed = ref.trim()
-  const typed = /^gmail:(thread|msg):([A-Za-z0-9]+)$/.exec(trimmed)
-  if (typed?.[1] && typed[2]) {
-    return { kind: typed[1] === 'thread' ? 'thread' : 'msg', id: typed[2] }
-  }
-  if (trimmed.startsWith('https://mail.google.com/')) {
-    const id = /#[^/]+\/(?:[^/]+\/)?([0-9a-f]{16})$/i.exec(trimmed)?.[1]
-    if (id) {
-      return { kind: 'thread', id }
-    }
-    throw new GoogleToolError(
-      'That Gmail link has no thread id Orca can use. Use the id `orca gmail search` prints.'
-    )
-  }
-  if (/^[0-9a-f]{16}$/i.test(trimmed)) {
-    return { kind: 'thread', id: trimmed }
-  }
-  throw new GoogleToolError(
-    `"${trimmed.slice(0, 80)}" isn't a Gmail id. Use gmail:thread:… or gmail:msg:… from \`orca gmail search\`.`
-  )
-}
-
-/** `work` over `items`, at most `limit` at a time, in order. */
-export async function inBatches<T, R>(
-  items: readonly T[],
-  limit: number,
-  work: (item: T) => Promise<R>
-): Promise<R[]> {
-  const results: R[] = []
-  for (let start = 0; start < items.length; start += limit) {
-    results.push(...(await Promise.all(items.slice(start, start + limit).map(work))))
-  }
-  return results
-}
 
 export async function searchGmail(
   api: GoogleApi,
@@ -87,14 +52,18 @@ export async function searchGmail(
     url.searchParams.set('pageToken', args.pageToken)
   }
   const list = await api.get('gmail', url.toString(), parseGoogleJson(ThreadListSchema))
-  const threads = await inBatches(list.threads, GMAIL_CALLS_AT_ONCE, async ({ id }) => {
-    const thread = new URL(`${GMAIL}/threads/${id}`)
-    thread.searchParams.set('format', 'metadata')
-    for (const name of ['From', 'Subject', 'Date']) {
-      thread.searchParams.append('metadataHeaders', name)
+  const threads = await mapWithConcurrencyUntilFailure(
+    list.threads,
+    GMAIL_CALLS_AT_ONCE,
+    async ({ id }) => {
+      const thread = new URL(`${GMAIL}/threads/${id}`)
+      thread.searchParams.set('format', 'metadata')
+      for (const name of ['From', 'Subject', 'Date']) {
+        thread.searchParams.append('metadataHeaders', name)
+      }
+      return api.find('gmail', thread.toString(), parseGoogleJson(ThreadSchema))
     }
-    return api.find('gmail', thread.toString(), parseGoogleJson(ThreadSchema))
-  })
+  )
   return {
     account: api.email,
     ...(list.resultSizeEstimate !== undefined ? { estimate: list.resultSizeEstimate } : {}),
@@ -128,7 +97,9 @@ const HEADER_MAX_CHARS = 2_000
 
 function clipHeader(value: string | undefined): string {
   const text = value ?? ''
-  return text.length > HEADER_MAX_CHARS ? `${text.slice(0, HEADER_MAX_CHARS)} (cut)` : text
+  return text.length > HEADER_MAX_CHARS
+    ? `${sliceAtCodeUnitLimit(text, HEADER_MAX_CHARS)} (cut)`
+    : text
 }
 
 async function gmailAttachmentData(

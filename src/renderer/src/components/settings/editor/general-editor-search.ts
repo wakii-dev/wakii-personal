@@ -7,6 +7,8 @@ import { getVisibleEditorTypographySearchDescriptors } from './editor-typography
 import { getFormatOnSaveSearchEntry } from './EditorFormatOnSaveSetting'
 import { getInsertFinalNewlineSearchEntry } from './EditorInsertFinalNewlineSetting'
 import { getEndOfLineSearchEntry } from './EditorEndOfLineSetting'
+import { getEditorKeybindingsSearchEntry } from './EditorKeybindingsSetting'
+import { getJsonSchemasSearchEntry } from './EditorJsonSchemasSetting'
 import { getDiffEncodingSearchEntries } from './DiffFileEncodingSettings'
 
 export const getGeneralEditorSearchDescriptors = createLocalizedCatalog(() => [
@@ -18,7 +20,7 @@ export const getGeneralEditorSearchDescriptors = createLocalizedCatalog(() => [
     title: translate('auto.components.settings.general.search.d9168badd2', 'Auto save delay'),
     description: translate(
       'auto.components.settings.general.search.8ea61ad55c',
-      'How long Wakii waits after your last edit before saving automatically.'
+      'How long Orca waits after your last edit before saving automatically.'
     ),
     keywords: [
       ...translateSearchKeyword('auto.components.settings.general.search.86f54575c7', 'autosave'),
@@ -37,11 +39,19 @@ export const getGeneralEditorSearchDescriptors = createLocalizedCatalog(() => [
     ),
     keywords: [
       ...translateSearchKeyword('auto.components.settings.general.search.e1ee631696', 'editor'),
-      ...translateSearchKeyword('auto.components.settings.general.search.editorFontKw', 'font'),
+      ...translateSearchKeyword('auto.components.settings.general.search.editorFontKw', 'font', {
+        aliases: ['cjk']
+      }),
+      ...translateSearchKeyword(
+        'auto.components.settings.appearance.search.8b36fb3f64',
+        'typography'
+      ),
+      ...translateSearchKeyword('settings.editor.search.family', 'family'),
       ...translateSearchKeyword('auto.components.settings.general.search.3ca5ab78a5', 'code')
     ]
   }),
   ...getVisibleEditorTypographySearchDescriptors(),
+  generalSetting(GENERAL_SETTING_ANCHORS.editorKeybindings, getEditorKeybindingsSearchEntry()),
   generalSetting(GENERAL_SETTING_ANCHORS.editorWrap, {
     title: translate('auto.components.settings.general.search.e2947b3723', 'Editor word wrap'),
     description: translate(
@@ -50,7 +60,11 @@ export const getGeneralEditorSearchDescriptors = createLocalizedCatalog(() => [
     ),
     keywords: [
       ...translateSearchKeyword('auto.components.settings.general.search.e1ee631696', 'editor'),
-      ...translateSearchKeyword('auto.components.settings.general.search.3ca5ab78a5', 'code')
+      ...translateSearchKeyword('auto.components.settings.general.search.3ca5ab78a5', 'code'),
+      ...translateSearchKeyword('settings.general.search.keywords.word_wrap', 'word wrap'),
+      ...translateSearchKeyword('settings.general.search.keywords.wrap', 'wrap'),
+      ...translateSearchKeyword('settings.editor.search.horizontalScroll', 'horizontal scroll'),
+      ...translateSearchKeyword('settings.general.search.keywords.long_lines', 'long lines')
     ]
   }),
   generalSetting(GENERAL_SETTING_ANCHORS.collapseUnchanged, {
@@ -130,33 +144,18 @@ export const getGeneralEditorSearchDescriptors = createLocalizedCatalog(() => [
       ...translateSearchKeyword('auto.components.settings.general.search.a0014961ae', 'scroll')
     ]
   }),
-  generalSetting('general-editor-sticky-scroll', {
-    title: translate('auto.components.settings.general.search.42b5df9a24', 'Sticky Scroll'),
+  generalSetting(GENERAL_SETTING_ANCHORS.jsonSchemas, getJsonSchemasSearchEntry()),
+  generalSetting(GENERAL_SETTING_ANCHORS.inlineBlame, {
+    title: translate('settings.general.inlineBlameTitle', 'Inline git blame'),
     description: translate(
-      'auto.components.settings.general.search.663d0a40e2',
-      'Keep the current scope header pinned at the top of the file editor.'
+      'settings.general.inlineBlameDescription',
+      'Show who last changed the cursor line, and when, at the end of the line.'
     ),
     keywords: [
-      ...translateSearchKeyword('auto.components.settings.general.search.8f4357c2dc', 'sticky'),
-      ...translateSearchKeyword('auto.components.settings.general.search.f82e3682fd', 'scroll'),
-      ...translateSearchKeyword('auto.components.settings.general.search.8c14dc21a4', 'scope'),
-      ...translateSearchKeyword('auto.components.settings.general.search.8d7a8880d7', 'header')
-    ]
-  }),
-  generalSetting('general-editor-inline-blame', {
-    title: translate('auto.components.settings.general.editor.search.21e1aaf2ef', 'Inline Blame'),
-    description: translate(
-      'auto.components.settings.general.editor.search.f83e419695',
-      'Show commit author, date and summary at the end of the current line in the file editor.'
-    ),
-    keywords: [
-      ...translateSearchKeyword('auto.components.settings.general.editor.search.622b5fa095', 'inline'),
-      ...translateSearchKeyword('auto.components.settings.general.editor.search.97afa04b81', 'blame'),
-      ...translateSearchKeyword('auto.components.settings.general.editor.search.c307a3153a', 'gitlens'),
-      ...translateSearchKeyword(
-        'auto.components.settings.general.editor.search.f912660d8c',
-        'annotation'
-      )
+      ...translateSearchKeyword('settings.general.inlineBlameKeywordBlame', 'blame'),
+      ...translateSearchKeyword('settings.general.inlineBlameKeywordGit', 'git'),
+      ...translateSearchKeyword('settings.general.inlineBlameKeywordAuthor', 'author'),
+      ...translateSearchKeyword('settings.general.inlineBlameKeywordAnnotation', 'annotation')
     ]
   }),
   generalSetting(GENERAL_SETTING_ANCHORS.markdownView, {
@@ -167,12 +166,15 @@ export const getGeneralEditorSearchDescriptors = createLocalizedCatalog(() => [
     ),
     keywords: [
       ...translateSearchKeyword('auto.components.settings.general.search.d05f629d2c', 'markdown'),
+      ...translateSearchKeyword('auto.components.settings.browser.search.5448f4097b', 'default'),
       ...translateSearchKeyword('auto.components.settings.general.search.2b463f0bf9', 'view'),
       ...translateSearchKeyword(
         'auto.components.settings.general.search.markdownSourceKw',
         'source'
       ),
-      ...translateSearchKeyword('auto.components.settings.general.search.markdownRichKw', 'rich')
+      ...translateSearchKeyword('auto.components.settings.general.search.markdownRichKw', 'rich'),
+      ...translateSearchKeyword('auto.components.settings.general.search.e1ee631696', 'editor'),
+      ...translateSearchKeyword('auto.components.editor.IpynbViewer.3e4cbf15ea', 'Raw')
     ]
   }),
   generalSetting(GENERAL_SETTING_ANCHORS.spellcheck, {
@@ -228,7 +230,11 @@ export const getGeneralEditorSearchDescriptors = createLocalizedCatalog(() => [
       ...translateSearchKeyword('settings.general.search.keywords.diff', 'diff'),
       ...translateSearchKeyword('settings.general.search.keywords.whitespace', 'whitespace'),
       ...translateSearchKeyword('settings.general.search.keywords.spaces', 'spaces'),
-      ...translateSearchKeyword('settings.general.search.keywords.tabs', 'tabs'),
+      ...translateSearchKeyword(
+        'settings.general.search.keywords.tab_characters',
+        'tab characters',
+        { aliases: ['tabs'] }
+      ),
       ...translateSearchKeyword('settings.general.search.keywords.trim', 'trim'),
       ...translateSearchKeyword('settings.general.search.keywords.indentation', 'indentation')
     ]
@@ -255,3 +261,14 @@ export const getGeneralEditorSearchDescriptors = createLocalizedCatalog(() => [
 export const getGeneralEditorSearchEntries = createLocalizedCatalog(() =>
   getGeneralEditorSearchDescriptors().map(({ entry }) => entry)
 )
+
+const getGeneralEditorSearchKeywordsByAnchor = createLocalizedCatalog(
+  () =>
+    new Map(
+      getGeneralEditorSearchDescriptors().map(({ sectionId, entry }) => [sectionId, entry.keywords])
+    )
+)
+
+export function getGeneralEditorSettingKeywords(sectionId: string): string[] | undefined {
+  return getGeneralEditorSearchKeywordsByAnchor().get(sectionId)
+}

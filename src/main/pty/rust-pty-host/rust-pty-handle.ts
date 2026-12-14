@@ -4,12 +4,6 @@ import type { JobTerminationOutcome } from '../../windows/windows-pty-job'
 import { Utf8CarryDecoder } from './utf8-carry-decoder'
 import {
   invokeListenerSafely as invokeSafely,
-<<<<<<< HEAD
-  isRecord,
-  parseInspectResult,
-  parsePositiveIntArray,
-=======
->>>>>>> features/embedded-recipe-r0
   type BufferedPtyEvent,
   type RustPtyInspectResult
 } from './rust-pty-wire'
@@ -44,11 +38,7 @@ export class RustPtyHandle implements pty.IPty {
 
   private processName: string
   private lastFgPgid: number | null = null
-<<<<<<< HEAD
-  private readonly hasJob: boolean
-=======
   readonly hasJob: boolean
->>>>>>> features/embedded-recipe-r0
   private readonly transport: RustPtyBridgeTransport
   private readonly decoder: Utf8CarryDecoder
   private readonly dataListeners = new Set<(data: string) => void>()
@@ -69,11 +59,8 @@ export class RustPtyHandle implements pty.IPty {
     ptsName?: string
     hasJob?: boolean
     usesSystemConpty?: boolean
-<<<<<<< HEAD
-=======
     initialFgPgid?: number
     initialUtf8Carry?: Buffer
->>>>>>> features/embedded-recipe-r0
     transport: RustPtyBridgeTransport
   }) {
     this.handleId = params.handleId
@@ -84,13 +71,10 @@ export class RustPtyHandle implements pty.IPty {
     this.ptsName = params.ptsName
     this.hasJob = params.hasJob === true
     this.usesSystemConpty = params.usesSystemConpty ?? process.platform === 'win32'
-<<<<<<< HEAD
-=======
     if (process.platform !== 'win32' && params.initialFgPgid && params.initialFgPgid > 0) {
       this.lastFgPgid = params.initialFgPgid
     }
     this.decoder = new Utf8CarryDecoder(params.initialUtf8Carry)
->>>>>>> features/embedded-recipe-r0
     this.transport = params.transport
   }
 
@@ -242,28 +226,6 @@ export class RustPtyHandle implements pty.IPty {
     return typeof info.fgPgid === 'number' && info.fgPgid > 0 ? info.fgPgid : null
   }
 
-<<<<<<< HEAD
-  /** Windows per-PTY Job Object termination hook (`SelfOwnedPty`), awaiting actual bridge verdict. */
-  async terminateOwnedTree(): Promise<JobTerminationOutcome> {
-    if (
-      process.platform !== 'win32' ||
-      !this.hasJob ||
-      this.exited ||
-      this.disposed ||
-      this.transport.isClosed()
-    ) {
-      return 'unavailable'
-    }
-    try {
-      const raw = await this.transport.callControl(
-        { op: 'terminateJob', ptyId: this.handleId, shellPid: this.pid },
-        2_000
-      )
-      return isRecord(raw) && raw.terminated === true ? 'terminated' : 'unavailable'
-    } catch {
-      return 'unavailable'
-    }
-=======
   terminateOwnedTree(): Promise<JobTerminationOutcome> {
     return terminateRustPtyOwnedTree({
       handleId: this.handleId,
@@ -273,7 +235,6 @@ export class RustPtyHandle implements pty.IPty {
       disposed: this.disposed,
       transport: this.transport
     })
->>>>>>> features/embedded-recipe-r0
   }
 
   listOwnedProcessIds(): readonly number[] | null {
@@ -300,24 +261,6 @@ export class RustPtyHandle implements pty.IPty {
     if (!result) {
       return null
     }
-<<<<<<< HEAD
-    try {
-      const result = parseInspectResult(
-        this.handleId,
-        await this.transport.callControl({ op: 'inspect', ptyId: this.handleId }, 2_000)
-      )
-      if (!result) {
-        return null
-      }
-      if (result.foregroundProcess) {
-        this.processName = result.foregroundProcess
-      }
-      this.lastFgPgid =
-        typeof result.fgPgid === 'number' && result.fgPgid > 0 ? result.fgPgid : null
-      return result
-    } catch {
-      return null
-=======
     if (result.foregroundProcess) {
       this.processName = result.foregroundProcess
     }
@@ -333,25 +276,10 @@ export class RustPtyHandle implements pty.IPty {
       this.handleInputClosed(event.reason)
     } else {
       this.handleExit(event.exitCode, event.signal)
->>>>>>> features/embedded-recipe-r0
     }
   }
 
   /** @internal */
-<<<<<<< HEAD
-  deliverBufferedEvent(event: BufferedPtyEvent): void {
-    if (event.type === 'data') {
-      this.handleData(event.fgPgid, event.data)
-    } else if (event.type === 'inputClosed') {
-      this.handleInputClosed(event.reason)
-    } else {
-      this.handleExit(event.exitCode, event.signal)
-    }
-  }
-
-  /** @internal */
-=======
->>>>>>> features/embedded-recipe-r0
   handleData(fgPgid: number, bytes: Buffer): void {
     if (this.disposed) {
       return

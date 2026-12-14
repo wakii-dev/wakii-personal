@@ -1,6 +1,7 @@
 import { claudeBackgroundArgs } from '../../../text-generation/launch/claude-background-run-isolation'
 import { assertJsonTextStructureWithinLimits } from '../../../json-stream/json-text-structure-limit'
-import { labelFromModelId } from './model-id-label'
+import { withoutTerminalEscapePrefix } from '../../../json-stream/terminal-escape-prefix'
+import { labelFromModelId, withoutClaudeVendor } from './model-id-label'
 
 // claude models starts chat; list_models over --print stream-json reads the picker without an API turn. Older CLIs return error with exit 0; keep seed models.
 export const CLAUDE_MODEL_LIST_STDIN = `${JSON.stringify({
@@ -27,9 +28,9 @@ export function buildClaudeModelListArgs(
 
 export const CLAUDE_MODEL_LIST_ARGS = buildClaudeModelListArgs()
 
-/** A listed row keyed by the model it runs is named by that id, without its release date. */
+/** A listed row keyed by the model it runs is named by that id, without its vendor or release date, like the CLI's own names (`Fable 5.1`). */
 export function claudeListedModelLabel(modelId: string): string {
-  return labelFromModelId(modelId.replace(/-\d{8}(?=$|\[)/, ''))
+  return withoutClaudeVendor(labelFromModelId(modelId.replace(/-\d{8}(?=$|\[)/, '')))
 }
 
 /** The CLI names an alias `Opus 5.5` but a full id `Claude Opus 5.5`. Claude's lists sit under the Claude agent,
@@ -150,7 +151,7 @@ function resolvedModelOf(entry: unknown): string | null {
 
 export function parseClaudeModelList(stdout: string): ClaudeListedModel[] {
   for (const rawLine of stdout.split(/\r?\n/)) {
-    const line = rawLine.trim()
+    const line = withoutTerminalEscapePrefix(rawLine.trim())
     if (!line.startsWith('{') || !line.includes('control_response')) {
       continue
     }

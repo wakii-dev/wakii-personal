@@ -71,12 +71,11 @@ export function AutomationBotTargetFields({
   const choice = resultsToChoice(target.resultsTo)
   const posted = typeof target.resultsTo === 'object' ? target.resultsTo : null
   const reactId = useId()
+  const runsInLabel = t('automations.botTarget.runsIn', 'Runs in')
+  const resultsToLabel = t('automations.botTarget.resultsTo', 'Send results to')
   return (
     <div className="flex flex-col gap-4">
-      <Field
-        labelClassName={AUTOMATION_EDITOR_SECTION_LABEL_CLASS}
-        label={t('automations.botTarget.runsIn', 'Runs in')}
-      >
+      <Field labelClassName={AUTOMATION_EDITOR_SECTION_LABEL_CLASS} label={runsInLabel}>
         <Select
           value={target.chat ? RUNS_IN_SAVED_CHAT : target.runsIn}
           onValueChange={(next: AutomationBotTarget['runsIn'] | typeof RUNS_IN_SAVED_CHAT) => {
@@ -92,7 +91,7 @@ export function AutomationBotTargetFields({
             }
           }}
         >
-          <SelectTrigger className="w-full">
+          <SelectTrigger aria-label={runsInLabel} className="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent position="popper" side="bottom" align="start" sideOffset={4}>
@@ -108,17 +107,14 @@ export function AutomationBotTargetFields({
         </Select>
       </Field>
       {agentField}
-      <Field
-        labelClassName={AUTOMATION_EDITOR_SECTION_LABEL_CLASS}
-        label={t('automations.botTarget.resultsTo', 'Send results to')}
-      >
+      <Field labelClassName={AUTOMATION_EDITOR_SECTION_LABEL_CLASS} label={resultsToLabel}>
         <Select
           value={choice}
           onValueChange={(next: ResultsToChoice) =>
             onChange({ ...target, resultsTo: resultsToOf(next) })
           }
         >
-          <SelectTrigger className="w-full">
+          <SelectTrigger aria-label={resultsToLabel} className="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent position="popper" side="bottom" align="start" sideOffset={4}>

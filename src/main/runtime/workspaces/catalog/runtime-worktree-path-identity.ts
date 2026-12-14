@@ -62,10 +62,7 @@ type TerminalSessionIdentityIndex = {
   // null marks an identity two differently spelled keys share.
   idByIdentity: Map<string, string | null>
 }
-const terminalSessionIdentityIndexes = new WeakMap<
-  WorkspaceSessionState,
-  TerminalSessionIdentityIndex
->()
+const terminalSessionIdentityIndexes = new WeakMap<object, TerminalSessionIdentityIndex>()
 
 function terminalSessionKeyedMaps(session: WorkspaceSessionState): TerminalSessionKeyedMaps {
   return [
@@ -82,7 +79,8 @@ function getTerminalSessionIdentityIndex(
   session: WorkspaceSessionState
 ): Map<string, string | null> {
   const maps = terminalSessionKeyedMaps(session)
-  const cached = terminalSessionIdentityIndexes.get(session)
+  const cacheKey: object = session.tabsByWorktree ?? session
+  const cached = terminalSessionIdentityIndexes.get(cacheKey)
   if (cached && cached.maps.every((map, index) => map === maps[index])) {
     return cached.idByIdentity
   }
@@ -103,7 +101,7 @@ function getTerminalSessionIdentityIndex(
       }
     }
   }
-  terminalSessionIdentityIndexes.set(session, { maps, idByIdentity })
+  terminalSessionIdentityIndexes.set(cacheKey, { maps, idByIdentity })
   return idByIdentity
 }
 

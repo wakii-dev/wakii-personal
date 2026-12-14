@@ -80,7 +80,8 @@ export function botWaitingChats(chats: readonly BotChatTreeChat[]): BotWaitingCh
   )
 }
 
-function waitsOnOwner(dot: AgentDotState | null): boolean {
+/** Whether an activity row's dot means it waits on the owner rather than working. */
+export function botActivityRowWaitsOnOwner(dot: AgentDotState | null): boolean {
   return dot === 'blocked' || dot === 'waiting' || dot === 'permission'
 }
 
@@ -106,7 +107,9 @@ export function botNow<Connector = never, Request = never>({
   // A chat that a waiting run or thread row already stands for is counted once, there.
   const askingSessions = new Set(
     live.flatMap((row) =>
-      row.kind !== 'worker' && row.sessionId && waitsOnOwner(row.dot) ? [row.sessionId] : []
+      row.kind !== 'worker' && row.sessionId && botActivityRowWaitsOnOwner(row.dot)
+        ? [row.sessionId]
+        : []
     )
   )
   for (const { liveSessionId, ...chat } of waitingChats) {
@@ -121,7 +124,7 @@ export function botNow<Connector = never, Request = never>({
     needs.push({ kind: 'side-chat', key: `side-chat:${chat.sessionId}`, ...chat })
   }
   for (const row of live) {
-    if (waitsOnOwner(row.dot)) {
+    if (botActivityRowWaitsOnOwner(row.dot)) {
       needs.push({ kind: 'session', key: row.key, row })
     } else {
       working += 1

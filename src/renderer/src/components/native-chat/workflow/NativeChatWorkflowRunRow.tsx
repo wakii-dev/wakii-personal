@@ -163,16 +163,12 @@ export function NativeChatWorkflowRunRow({
         footer={
           view?.gate ? (
             <NativeChatCardActions>
-<<<<<<< HEAD
               <Button
                 type="button"
                 size="xs"
                 disabled={approving || status !== 'blocked'}
                 onClick={approve}
               >
-=======
-              <Button type="button" size="xs" disabled={approving} onClick={approve}>
->>>>>>> features/embedded-recipe-r0
                 {approving
                   ? t('recipes.card.approving', 'Approving…')
                   : t('recipes.card.approve', 'Approve')}

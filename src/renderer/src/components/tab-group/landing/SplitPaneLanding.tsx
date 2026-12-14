@@ -1,7 +1,9 @@
+import { workspaceFileRoot } from '@/lib/files/search/workspace-file-root'
+import { shallow } from '@/store/shallow'
+import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { useCallback, useRef, useState } from 'react'
 import { FilePlus, Globe, Smartphone, TerminalSquare, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { useShallow } from 'zustand/react/shallow'
 import { useAppStore } from '../../../store/index'
 import { useOptionalShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
 import { isImeCompositionKeyDown } from '@/lib/text-input/ime/ime-composition-keyboard-event'
@@ -40,13 +42,16 @@ export function SplitPaneLanding({
   worktreeId,
   groupId,
   autoFocus,
-  onClosePane
+  onClosePane,
+  header
 }: {
   worktreeId: string
   groupId: string
   autoFocus: boolean
   /** Absent when this is the workspace's only pane. */
   onClosePane: (() => void) | undefined
+  /** Context shown above the card, e.g. that this workspace's tabs are in other windows. */
+  header?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   const listRef = useRef<HTMLDivElement>(null)
@@ -65,18 +70,16 @@ export function SplitPaneLanding({
       []
     )
   )
-  const worktreePath = useFileListWorktree(worktreeId)?.path ?? null
+  const worktreePath = workspaceFileRoot(useFileListWorktree(worktreeId))
   // Why: paired web clients without host streaming hide these, as the tab bar's + menu does.
-  const [browserEnabled, emulatorEnabled] = useAppStore(
-    useShallow((state) => {
-      const policy = getWorkspaceClientCreationActionPolicy(state, worktreeId)
-      return [
-        policy['managed-browser'].state === 'enabled',
-        state.settings?.mobileEmulatorEnabled !== false &&
-          policy['mobile-emulator'].state === 'enabled'
-      ] as const
-    })
-  )
+  const [browserEnabled, emulatorEnabled] = useAppStoreWithHostStatuses((state, statuses) => {
+    const policy = getWorkspaceClientCreationActionPolicy(state, worktreeId, statuses)
+    return [
+      policy['managed-browser'].state === 'enabled',
+      state.settings?.mobileEmulatorEnabled !== false &&
+        policy['mobile-emulator'].state === 'enabled'
+    ] as const
+  }, shallow)
   const terminalShortcut = useOptionalShortcutLabel('tab.newTerminal')
   const browserShortcut = useOptionalShortcutLabel('tab.newBrowser')
   const markdownShortcut = useOptionalShortcutLabel('tab.newMarkdown')
@@ -222,10 +225,11 @@ export function SplitPaneLanding({
         <div
           className={
             onClosePane
-              ? 'flex min-h-full w-full flex-col items-center justify-center px-4 pt-4 pb-10'
-              : 'flex min-h-full w-full flex-col items-center justify-center px-4 py-10'
+              ? 'flex min-h-full w-full flex-col items-center justify-center gap-6 px-4 pt-4 pb-10'
+              : 'flex min-h-full w-full flex-col items-center justify-center gap-6 px-4 py-10'
           }
         >
+          {header}
           <div ref={measureCard} className="split-pane-landing @container w-full max-w-[380px]">
             <Command
               density="card"

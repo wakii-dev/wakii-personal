@@ -5,9 +5,16 @@ import type {
 } from '../../../agent-session/journal/agent-session-journal-types'
 import {
   agentSessionPromptQuestions,
+  isAgentSessionQuestionAnswered,
   legacyAgentSessionQuestionAnswers
 } from '../../../agent-session/requests/prompts/agent-session-question-answer'
 import type { NativeChatAskRowSubject } from './native-chat-ask-row'
+import { nativeChatQuestionOptionLabel } from './native-chat-question-option-label'
+import {
+  approvalJournalOptionLabel,
+  type NativeChatApprovalJournalSay
+} from '../approvals/native-chat-approval-journal-copy'
+import { sayNativeChatApprovalEnglish } from '../native-chat-interactive-prompt'
 
 /** Desktop's fallbacks for its translations; the phone's words. */
 export const NATIVE_CHAT_RECEIPT_COPY = {
@@ -49,7 +56,8 @@ export type NativeChatReceiptAnswer = {
 }
 
 export function nativeChatReceiptAnswers(
-  body: NativeChatResolvedPrompt
+  body: NativeChatResolvedPrompt,
+  say: NativeChatApprovalJournalSay = sayNativeChatApprovalEnglish
 ): NativeChatReceiptAnswer[] {
   if (body.resolution.state !== 'resolved') {
     return []
@@ -60,11 +68,17 @@ export function nativeChatReceiptAnswers(
     const answers =
       body.resolution.answers ??
       (selected ? legacyAgentSessionQuestionAnswers(body, selected) : null)
-    return agentSessionPromptQuestions(body).map((question) => {
+    return agentSessionPromptQuestions(body).flatMap((question) => {
       const answer = answers?.find((entry) => entry.questionId === question.id)
-      const labels = answer?.optionIds.map(
-        (id) => question.options.find((option) => option.id === id)?.label
-      )
+      // A question skipped in a partly answered set was never answered, so the receipt omits it.
+      if (answer && !isAgentSessionQuestionAnswered(question, answer)) {
+        return []
+      }
+      const labels = answer?.optionIds.map((id) => {
+        const label = question.options.find((option) => option.id === id)?.label
+        // The card showed "(Recommended)" as a tag; the receipt says only what was picked.
+        return label === undefined ? undefined : nativeChatQuestionOptionLabel(label).shown
+      })
       const valid = labels?.every((label) => label !== undefined)
       const parts = [...(labels ?? []), ...(answer?.other?.trim() ? [answer.other] : [])]
       const attachments = answer?.attachments ?? []
@@ -83,8 +97,9 @@ export function nativeChatReceiptAnswers(
     })
   }
   const option = body.options.find((option) => option.id === selected)
+  const label = option ? approvalJournalOptionLabel(option, say) : null
   const { feedback } = body.resolution
-  const answer = option && feedback ? `${option.label} · ${feedback}` : (option?.label ?? null)
+  const answer = label !== null && feedback ? `${label} · ${feedback}` : label
   return [{ key: 'answer', question: null, answer }]
 }
 

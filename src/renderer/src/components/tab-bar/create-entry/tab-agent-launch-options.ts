@@ -33,8 +33,8 @@ export type TabAgentLaunchOption = {
   preset?: AgentPickerSetupIdentity
   pickerEntry?: AgentPickerEntry
   reason?: string
-  /** In a bot's home: a chat with that bot, its Home Chat or a side chat on `agent`, not a bare agent. */
-  botChat?: { bot: Bot; agent: BotAgent; home: boolean }
+  /** In a bot's home: a side chat with that bot on `agent`, not a bare agent. */
+  botChat?: { bot: Bot; agent: BotAgent }
 }
 
 function normalizeAgentAlias(value: string): string {
