@@ -82,8 +82,3 @@ function getComputerSidecar(): ComputerSidecarProcess {
   }
   return sidecar
 }
-
-export function resetComputerSidecarForTest(): void {
-  sidecar?.shutdown()
-  sidecar = null
-}

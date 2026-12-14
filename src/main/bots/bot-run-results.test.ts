@@ -30,7 +30,6 @@ function deps(overrides: Partial<BotRunDeliveryDependencies> = {}) {
       ok: true as const,
       value: {}
     })),
-    homeOf: vi.fn<BotRunDeliveryDependencies['homeOf']>(() => 'owner' as const),
     turnForOf: vi.fn<BotRunDeliveryDependencies['turnForOf']>(async () => 'owner' as const),
     ...overrides
   }

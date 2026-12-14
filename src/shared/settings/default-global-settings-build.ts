@@ -241,7 +241,6 @@ export function buildDefaultSettings(args: {
     minimaxUsageModels: 'general',
     minimaxEndpoint: 'overseas',
     zcodePlanSite: 'zai',
-    geminiCliOAuthEnabled: false,
     claudeOAuthUsageEnabled: true,
     geminiCliOAuthEnabled: false,
     agentCmdOverrides: {},

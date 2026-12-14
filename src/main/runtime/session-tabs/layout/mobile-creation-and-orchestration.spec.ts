@@ -55,7 +55,6 @@ describe('OrcaRuntimeService', () => {
       })
 
       const create = runtime.createMobileSessionTerminal(`id:${TEST_WORKTREE_ID}`, {
-        person: 'owner',
         agent: 'codex',
         person: 'owner',
         activate: true

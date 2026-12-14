@@ -81,7 +81,6 @@ async function openPane(
       'host-tab',
       HEADLESS_LEAF_ID,
       {
-        person: 'owner',
         notifyClients: false,
         person: 'owner',
         navigation: 'caller',

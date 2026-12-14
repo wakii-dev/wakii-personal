@@ -53,7 +53,6 @@ export function fakeSessions() {
       clientMessageId: 'new-message',
       fingerprint: 'new-fingerprint'
     })),
-    homeOf: vi.fn<BotAutomationSessions['homeOf']>(() => 'owner' as const),
     sendToBotChat: vi.fn<BotAutomationSessions['sendToBotChat']>(async (_bot, chatId) => ({
       sessionId: chatId,
       clientMessageId: 'chat-message',
