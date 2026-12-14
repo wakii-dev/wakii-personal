@@ -67,15 +67,15 @@ function sharedArchiveFolder(
 }
 
 export function isDesktopHookRepoTrusted(
-  state: Pick<AppState, 'repos' | 'projectGroups' | 'trustedWakiiHooks'>,
+  state: Pick<AppState, 'repos' | 'projectGroups' | 'trustedOrcaHooks'>,
   repoId: string,
   context: HookTrustContext,
   scriptKind?: OrcaHookTrustKind,
   hostId?: ExecutionHostId
 ): boolean {
   return context === 'vm'
-    ? canUseRepoWideTrust(state.trustedWakiiHooks, state.repos, repoId)
-    : isOrcaHookRepoTrusted(state.trustedWakiiHooks, state.repos, repoId, {
+    ? canUseRepoWideTrust(state.trustedOrcaHooks, state.repos, repoId)
+    : isOrcaHookRepoTrusted(state.trustedOrcaHooks, state.repos, repoId, {
         sharedFolderArchive: sharedArchiveFolder(state, repoId, scriptKind, hostId) !== null
       })
 }
@@ -161,14 +161,14 @@ export async function confirmScriptContent(
     return skipHookApproval('cancelled')
   }
   const approved: HookTrustApproval = { decision: 'run', approvedContentHash: contentHash }
-  const existingHash = state.trustedWakiiHooks[repoId]?.[scriptKind]?.contentHash
+  const existingHash = state.trustedOrcaHooks[repoId]?.[scriptKind]?.contentHash
   const sharedFolder = sharedArchiveFolder(state, repoId, scriptKind, hostId)
   // A folder archive's own approval of this content still counts, as on the phone.
   if (
     !scriptContent ||
     (skippedSetupReview !== 'settings' &&
       (versionOnly || sharedFolder !== null) &&
-      isOrcaHookContentApproved(state.trustedWakiiHooks, repoId, scriptKind, contentHash))
+      isOrcaHookContentApproved(state.trustedOrcaHooks, repoId, scriptKind, contentHash))
   ) {
     return approved
   }

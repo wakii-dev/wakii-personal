@@ -45,7 +45,7 @@ export type FolderScanGroupMigrationState = Pick<
   'repos' | 'projects' | 'projectHostSetups' | 'projectGroups' | 'folderWorkspaces' | 'worktreeMeta'
 > &
   FolderWorkspaceMigrationState & {
-    ui?: Pick<PersistedState['ui'], 'trustedWakiiHooks'>
+    ui?: Pick<PersistedState['ui'], 'trustedOrcaHooks'>
   }
 
 export type FolderScanGroupUpgradeResult = {
@@ -61,14 +61,14 @@ export type FolderScanGroupUpgradeResult = {
  */
 export function folderScanGroupHasCustomHooks(
   group: ProjectGroup,
-  trustedWakiiHooks?: PersistedState['ui']['trustedWakiiHooks']
+  trustedOrcaHooks?: PersistedState['ui']['trustedOrcaHooks']
 ): boolean {
   const inlineSetup = group.hookSettings?.scripts?.setup?.trim()
   const inlineArchive = group.hookSettings?.scripts?.archive?.trim()
   if (inlineSetup || inlineArchive) {
     return true
   }
-  const trusted = trustedWakiiHooks?.[projectGroupHookTrustKey(group)]
+  const trusted = trustedOrcaHooks?.[projectGroupHookTrustKey(group)]
   return Boolean(trusted?.setup || trusted?.archive || trusted?.all)
 }
 
@@ -156,11 +156,11 @@ export function upgradeFolderScanGroupToMultiRepoProject(
   }
 
   const groupTrustKey = projectGroupHookTrustKey(group)
-  if (trustedWakiiHooks?.[groupTrustKey]) {
-    if (!trustedWakiiHooks[anchorRepo.id]) {
-      trustedWakiiHooks[anchorRepo.id] = trustedWakiiHooks[groupTrustKey]
+  if (trustedOrcaHooks?.[groupTrustKey]) {
+    if (!trustedOrcaHooks[anchorRepo.id]) {
+      trustedOrcaHooks[anchorRepo.id] = trustedOrcaHooks[groupTrustKey]
     }
-    delete trustedWakiiHooks[groupTrustKey]
+    delete trustedOrcaHooks[groupTrustKey]
   }
 
   const projects = state.projects ?? []
