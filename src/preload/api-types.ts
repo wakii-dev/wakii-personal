@@ -143,6 +143,12 @@ export type PreloadApi = {
   telemetryAssignBrowserExtensionsBanner: TelemetryApi['telemetryAssignBrowserExtensionsBanner']
   telemetryAcknowledgeBanner: TelemetryApi['telemetryAcknowledgeBanner']
   settings: SettingsApi
+  agentCliAutoUpdate: {
+    getState: () => Promise<import('../shared/updater/agent-cli-update-mode').AgentCliAutoUpdateState>
+    evaluate: () => Promise<void>
+    claimPrompt: () => Promise<{ claimed: boolean }>
+    onChanged: (callback: (state: import('../shared/updater/agent-cli-update-mode').AgentCliAutoUpdateState) => void) => () => void
+  }
   agentAwake: AgentAwakeApi
   localhostWorktreeLabels: LocalhostWorktreeLabelsApi
   keybindings: KeybindingsApi

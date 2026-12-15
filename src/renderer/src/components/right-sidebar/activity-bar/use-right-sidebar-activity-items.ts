@@ -15,7 +15,7 @@ import { getDefaultRightSidebarActivityItems } from './right-sidebar-default-act
 import {
   getPortsPanelOwnerKey,
   portsPanelHostForOwnerKey,
-  portsPanelReachesRemoteHost
+  portsPanelReachesSshHost
 } from '../ports/ports-panel-host'
 import {
   collectInstalledPluginTabKeys,
@@ -100,8 +100,9 @@ export function useRightSidebarActivityItems({
     !creatingWorktree
   // Why the owner: a managed server's workspace names its server, not an SSH connection.
   const hasRemoteHost = useAppStore((s) =>
-    portsPanelReachesRemoteHost(
-      portsPanelHostForOwnerKey(getPortsPanelOwnerKey(s, activeWorktreeId))
+    portsPanelReachesSshHost(
+      portsPanelHostForOwnerKey(getPortsPanelOwnerKey(s, activeWorktreeId)),
+      s.runtimeEnvironments
     )
   )
   const pluginSystemEnabled = useAppStore((s) => s.settings?.pluginSystemEnabled === true)
@@ -174,7 +175,7 @@ export function useRightSidebarActivityItems({
           hasProjectOverview,
           isFolder,
           isFolderWorkspace,
-          hasRemoteHost,
+          hasSshHost: hasRemoteHost,
           isBot,
           isGroupHome,
           hasChatWorkers

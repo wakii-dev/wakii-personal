@@ -185,7 +185,7 @@ it('verifies history authority at the write position and accepts a proven curren
   await f.run({ kind: 'item', identity: identity('prompt'), body: pending, options })
   const permit = new Int32Array(new SharedArrayBuffer(4))
   Atomics.store(permit, 0, 1)
-  const settlement: JournalWriterStep = {
+  const settlement: Extract<JournalWriterStep, { kind: 'settlement' }> = {
     kind: 'settlement',
     settlementId: 'history',
     fence: 1,
@@ -196,8 +196,8 @@ it('verifies history authority at the write position and accepts a proven curren
       expectedItems: [{ key: 'orca:prompt', canonicalItemId: 'orca:prompt', revision: 1 }],
       permit,
       deadline: 60100,
-      mutations: [
-        {
+      serializedMutations: [
+        JSON.stringify({
           kind: 'item',
           identity: identity('prompt'),
           body: {
@@ -210,7 +210,7 @@ it('verifies history authority at the write position and accepts a proven curren
             }
           },
           turnScope: { kind: 'thread' }
-        }
+        })
       ]
     }
   }

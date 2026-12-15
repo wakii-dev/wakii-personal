@@ -52,7 +52,9 @@ export function BotGoogleCard({
   const confirm = useConfirmationDialog()
   const host = useBotHostLabel(bot.hostId)
   const signIn = useGoogleSignIn(botTarget(bot))
-  const setupRun = useGoogleSetupRun(bot)
+  // No chat-card run id here: the settings card follows the host's latest run, so a fixed key
+  // keeps the store's read-once bookkeeping from re-reading on every new run.
+  const setupRun = useGoogleSetupRun(bot, 'settings')
   const [choosing, setChoosing] = useState(false)
   if (view.status !== 'ready' || bot.google !== true) {
     return null

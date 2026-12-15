@@ -272,7 +272,16 @@ export const storedItemBody = lazyZodSchema(() =>
     toolAddedBody,
     waitEndedBody.extend(botSchema.storedWaitEnded),
     automationRunNotStartedBody.extend(botSchema.storedAutomationRunNotStarted),
-    botItemNoteBody.extend(botSchema.storedBotItemNote)
+    botItemNoteBody.extend(botSchema.storedBotItemNote),
+    z.object({
+      kind: z.literal('workflow-run'),
+      runId: z.string(),
+      room: z.string(),
+      recipeId: z.string(),
+      recipeName: z.string(),
+      task: z.string().nullable(),
+      startedAt: z.number()
+    })
   ])
 )
 

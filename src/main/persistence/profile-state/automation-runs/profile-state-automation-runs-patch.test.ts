@@ -481,10 +481,14 @@ describe('automation runs keyed row patches', () => {
     const readonlyRunA = store.listAutomationRuns().find((r) => r.id === 'run-a')
     expect(readonlyRunA?.outputSnapshot).not.toBeNull()
     const verifyReadonlyCompileGuard = (): void => {
-
-      readonlyRunA!.outputSnapshot!.content = 'compile-time-blocked'
-
-      readonlyRunA!.status = 'completed'
+      // The guard body never runs: the mutable view exists only through this cast, so direct
+      // writes to the readonly view stay compile-time blocked.
+      const mutableRunA = readonlyRunA! as {
+        outputSnapshot: { content: string }
+        status: NonNullable<typeof readonlyRunA>['status']
+      }
+      mutableRunA.outputSnapshot.content = 'compile-time-blocked'
+      mutableRunA.status = 'completed'
     }
     expect(verifyReadonlyCompileGuard).toBeTypeOf('function')
 

@@ -140,7 +140,10 @@ export function fakeCodex(routes: Record<string, Route> = {}): {
         return Promise.race([answer, exited])
       },
       notify: () => {},
-      respond: (id, result) => connection.replies.push({ id, result }),
+      respond: (id, result) => {
+        connection.replies.push({ id, result })
+        return true
+      },
       respondWithError: (id, code, message) => connection.replies.push({ id, code, message }),
       // Match the real connection's synchronous exit report during close.
       close: async () => {

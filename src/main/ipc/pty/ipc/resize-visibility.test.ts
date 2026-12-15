@@ -7,7 +7,7 @@ import {
   _resetHiddenRendererPtyDeliveryGateForTest,
   markRuntimeOwnedHiddenRendererPty,
   recordHiddenRendererPtyDataDrop,
-  resetRendererScopedHiddenPtyDeliveryState,
+  resetRendererScopedHiddenPtyDeliveryStateForPredicate,
   shouldDropHiddenRendererPtyData
 } from '../delivery/pty-hidden-delivery-gate'
 import { visibleRendererPtys } from '../delivery/visibility-state'
@@ -52,7 +52,7 @@ beforeEach(() => {
   // Main attached the live session before any pane showed it, then the renderer reloaded.
   markRuntimeOwnedHiddenRendererPty(PTY_ID)
   recordHiddenRendererPtyDataDrop(PTY_ID, 10)
-  resetRendererScopedHiddenPtyDeliveryState()
+  resetRendererScopedHiddenPtyDeliveryStateForPredicate(() => true)
 })
 
 afterEach(() => {
@@ -105,7 +105,7 @@ describe('pty:setRendererPtyVisible', () => {
 
   it("drops a reloaded renderer's stale hidden claim", () => {
     emit('pty:setHiddenRendererPty', { id: PTY_ID, hidden: true })
-    resetRendererScopedHiddenPtyDeliveryState()
+    resetRendererScopedHiddenPtyDeliveryStateForPredicate(() => true)
     emit('pty:setRendererPtyVisible', { id: PTY_ID, visible: true })
 
     expect(shouldDropHiddenRendererPtyData(PTY_ID, undefined)).toBe(false)

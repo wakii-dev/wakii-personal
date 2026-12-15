@@ -129,9 +129,9 @@ async function runRealStartupReconcile(owner: 'window' | 'main') {
   })
 
   try {
-    const { reconcileHydratedWorkspaceTabModels } =
+    const { startHydratedWorkspaceLayoutStreams } =
       await import('../../../app-shell/startup/reconcile-hydrated-workspace-tab-models')
-    reconcileHydratedWorkspaceTabModels({ tabsByWorktree: { [WORKTREE_ID]: [] } }, () => {})
+    startHydratedWorkspaceLayoutStreams()
     await Promise.resolve()
     await Promise.resolve()
     await Promise.resolve()

@@ -1,6 +1,5 @@
 import { defineFixture } from '../../../component-fixtures/component-fixture'
 import { Dialog } from '@/components/ui/dialog'
-import { REPO_COLORS } from '../../../../../shared/repository/appearance/repo-badge-color'
 import type { WorkspaceCleanupCandidate } from '../../../../../shared/workspace-cleanup/workspace-cleanup'
 import {
   createDefaultWorkspaceCleanupFilterState,
@@ -13,6 +12,7 @@ import { WorkspaceCleanupGroupCards } from './workspace-cleanup-group-cards'
 import { WorkspaceCleanupSelectAllBar } from './workspace-cleanup-select-all-bar'
 import { WorkspaceCleanupPickFooter } from './workspace-cleanup-pick-footer'
 import { CandidateRow } from '../candidate-list/workspace-cleanup-candidate-row'
+import { buildWorkspaceCleanupPickRows } from '../browse/workspace-cleanup-presets'
 import type { WorkspaceCleanupReviewInfo } from '../candidate-evidence/workspace-cleanup-review-lookup'
 
 const COUNTS: WorkspaceCleanupFacetCounts = {
@@ -52,7 +52,6 @@ function Top({
   query = '',
   refreshing = false,
   freshnessLabel = 'Scanned 45s ago',
-  selectedSizeLabel = null,
   children
 }: {
   selected?: number
@@ -61,7 +60,6 @@ function Top({
   query?: string
   refreshing?: boolean
   freshnessLabel?: string | null
-  selectedSizeLabel?: string | null
   children?: React.ReactNode
 }): React.JSX.Element {
   const filters = { ...createDefaultWorkspaceCleanupFilterState(), query }
@@ -117,9 +115,8 @@ function Top({
         {children}
         <WorkspaceCleanupPickFooter
           selectedCount={selected}
-          selectedSizeLabel={selectedSizeLabel}
+          unsavedCount={0}
           deleteBlocked={false}
-          onClearSelection={noop}
           onClose={noop}
           onDelete={noop}
         />
@@ -159,7 +156,6 @@ export const selected = defineFixture({
     <Top
       selected={2}
       freshnessLabel="Scanned 45s ago · selections kept"
-      selectedSizeLabel="208 MB"
     />
   )
 })
@@ -167,7 +163,6 @@ export const selected = defineFixture({
 export const optionOneDialog = defineFixture({
   width: 900,
   render: () => {
-    const repo = { badgeColor: REPO_COLORS[0] }
     const rows: {
       candidate: WorkspaceCleanupCandidate
       activity: string
@@ -218,33 +213,25 @@ export const optionOneDialog = defineFixture({
       <Top
         selected={2}
         freshnessLabel="Scanned 45s ago · selections kept"
-        selectedSizeLabel="208 MB"
       >
         <div>
-          {rows.map((row, index) => (
-            <CandidateRow
-              key={row.candidate.worktreeId}
-              identity={`local:null:${row.candidate.worktreeId}`}
-              candidate={row.candidate}
-              reviewInfo={row.review}
-              repo={repo}
-              group="nothing-local"
-              expanded={row.expanded ?? false}
-              last={index === rows.length - 1}
-              lastActivityLabel={row.activity}
-              sizeLabel={row.size}
-              showSizeColumn
-              selected={row.selected ?? false}
-              onIgnore={noop}
-              onRestore={noop}
-              onRemove={noop}
-              onForgetLocally={noop}
-              onDeleteAnyway={noop}
-              onToggleExpanded={noop}
-              onToggleSelected={noop}
-              onView={noop}
-            />
-          ))}
+          {rows.map((row) => {
+            // The shared row derives its tag from the candidate, so rebuild it per fixture row.
+            const pickRow = buildWorkspaceCleanupPickRows([row.candidate], NOW)[0] ?? null
+            if (!pickRow) {
+              return null
+            }
+            return (
+              <CandidateRow
+                key={pickRow.identity}
+                row={pickRow}
+                now={NOW}
+                selected={row.selected ?? false}
+                onToggleSelected={noop}
+                onDeleteAnyway={noop}
+              />
+            )
+          })}
         </div>
       </Top>
     )

@@ -7,7 +7,8 @@ import type { AutomationBotTarget } from '../../../../../shared/automations/auto
 import type { Bot } from '../../../../../shared/bot-types'
 import type { AutomationDraft } from './AutomationEditorDialog'
 import { AutomationEditorSettingsSidebar } from './AutomationEditorSettingsSidebar'
-import { botTargetError, isSameBotTarget } from './automation-bot-save'
+import { botTargetError } from './automation-bot-save'
+import { isSameBotTarget } from '../../../../../shared/automations/bot-automation-target-edit'
 import { botResultsPlace, withBotResultsPlace } from './automation-bot-results-to'
 
 vi.mock('./AutomationSchedulePicker', () => ({ AutomationSchedulePicker: () => null }))

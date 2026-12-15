@@ -86,7 +86,18 @@ describe('nativeChatKickoffEnded', () => {
     const refused = {
       isWorking: false,
       latestTurn: null,
-      submissions: [{ dispatchState: 'rejected' as const, reason: 'Claude Code could not start.' }]
+      submissions: [
+        {
+          clientMessageId: 'kickoff-rejected',
+          fence: 0,
+          payloadFingerprint: '',
+          dispatchState: 'rejected' as const,
+          providerItemId: null,
+          reason: 'Claude Code could not start.',
+          submittedAt: 0,
+          resolvedAt: null
+        }
+      ]
     }
     expect(nativeChatKickoffEnded(refused)).toBe(true)
     expect(
@@ -102,7 +113,18 @@ describe('nativeChatKickoffEnded', () => {
     const pending = {
       isWorking: false,
       latestTurn: null,
-      submissions: [{ dispatchState: 'pending' as const, reason: null }]
+      submissions: [
+        {
+          clientMessageId: 'kickoff-pending',
+          fence: 0,
+          payloadFingerprint: '',
+          dispatchState: 'pending' as const,
+          providerItemId: null,
+          reason: null,
+          submittedAt: 0,
+          resolvedAt: null
+        }
+      ]
     }
     expect(nativeChatKickoffEnded(pending)).toBe(false)
     expect(nativeChatKickoffRefusal(pending)).toBeNull()

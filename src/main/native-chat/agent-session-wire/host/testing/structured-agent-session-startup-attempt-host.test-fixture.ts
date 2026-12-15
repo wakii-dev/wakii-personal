@@ -138,6 +138,7 @@ async function startHost({ startupLimits, supportsGoals }: StartupHostOptions = 
       retireContext: vi.fn(),
       peek: () => null,
       read: vi.fn(async () => ({ origin: 'unknown' as const })),
+      demandAndRead: vi.fn(async () => ({ origin: 'unknown' as const })),
 
       recordLiveListing,
       prewarm: vi.fn(async () => {}),

@@ -92,7 +92,7 @@ export function createRecoveryLoop(
     }
   }
   const hostRuntime: RecoveryRuntimeObservation = Object.assign(
-    new RecoveryRuntime(profile.store, undefined, {}),
+    new RecoveryRuntime({ ...profile.store, setWorktreeMetaBatch: () => [] }, undefined, {}),
     { beforeRecoveryWorkspace: () => hooks.beforeWorkspace?.() }
   )
   const registerSubscription = hostRuntime.registerSubscriptionCleanup.bind(hostRuntime)

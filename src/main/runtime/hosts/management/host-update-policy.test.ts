@@ -250,11 +250,7 @@ describe('host update policy gate', () => {
         runtimeId: 'rt_1'
       }))
     }
-    const fetchFn = jsonFetch({
-      draft: false,
-      published_at: new Date(NOW_MS - 40 * DAY_MS).toISOString()
-    })
-    configureRemoteServerUpdater(adapter, 'supervised-headless-serve', true, fetchFn)
+    configureRemoteServerUpdater(adapter, 'supervised-headless-serve', true)
 
     setActiveUpdates({ disableUpdates: true })
     await expect(getRemoteServerUpdaterSnapshot('rt_1')).resolves.toMatchObject({

@@ -65,18 +65,21 @@ export function SshPortsPanel({
   const handleForwardDetected = useCallback((port: EnrichedDetectedPort & { targetId: string }) => {
     setDialogState({
       mode: 'add',
+      owner: { kind: 'ssh', targetId: activeConnectionId },
       defaults: {
         remotePort: port.port,
         remoteHost: portForwardRemoteHost(port.host),
-        label: port.processName,
-        targetId: port.targetId
+        label: port.processName
       }
     })
-  }, [])
+  }, [activeConnectionId])
 
-  const handleEdit = useCallback((entry: PortForwardEntry) => {
-    setDialogState({ mode: 'edit', entry })
-  }, [])
+  const handleEdit = useCallback(
+    (entry: PortForwardEntry) => {
+      setDialogState({ mode: 'edit', owner: { kind: 'ssh', targetId: activeConnectionId }, entry })
+    },
+    [activeConnectionId]
+  )
 
   const activeWorktreeId = activeWorktree?.id
   const handleOpenForwardInBrowser = useCallback(
@@ -152,7 +155,7 @@ export function SshPortsPanel({
           type="button"
           className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
           onClick={() =>
-            setDialogState({ mode: 'add', defaults: { targetId: activeConnectionId } })
+            setDialogState({ mode: 'add', owner: { kind: 'ssh', targetId: activeConnectionId }, defaults: {} })
           }
         >
           <Plus size={14} />
@@ -250,7 +253,8 @@ export function SshPortsPanel({
             onClick={() =>
               setDialogState({
                 mode: 'add',
-                defaults: { targetId: activeConnectionId }
+                owner: { kind: 'ssh', targetId: activeConnectionId },
+                defaults: {}
               })
             }
           >
@@ -259,11 +263,7 @@ export function SshPortsPanel({
         </div>
       )}
 
-      <SshPortForwardDialog
-        state={dialogState}
-        activeConnectionId={activeConnectionId}
-        onClose={handleDialogClose}
-      />
+      <SshPortForwardDialog state={dialogState} onClose={handleDialogClose} />
     </div>
   )
 }

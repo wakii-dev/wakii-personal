@@ -41,7 +41,8 @@ export function NativeChatRowActionsProvider({
   const { agent, target } = pane
   // An unreachable host cannot open the source, so its divider shows plain words until it returns.
   const sourceOpenable = useAppStoreWithHostStatuses(
-    (state) => worktreeId !== null && selectNativeChatForkSourceOpenable(state, worktreeId, target)
+    (state, statuses) =>
+      worktreeId !== null && selectNativeChatForkSourceOpenable(state, statuses, worktreeId, target)
   )
   // A fork and its source share a workspace and host.
   const openSource = useMemo(

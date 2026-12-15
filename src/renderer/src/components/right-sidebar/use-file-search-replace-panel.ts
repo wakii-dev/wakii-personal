@@ -13,7 +13,9 @@ import {
   getFileExplorerOwnerUnresolvedMessage
 } from './file-explorer/navigation/file-explorer-operation-owner'
 import type { FileSearchPanelModel } from './file-search-panel-model'
-import type { ReplaceDisabledReason } from './file-explorer/content-search/SearchQueryRow.tsx'
+// Why: SearchQueryRow no longer carries the replace seams, so the reason
+// union lives here with the hook that computes it.
+export type ReplaceDisabledReason = 'no-results' | 'truncated' | 'cap' | 'invalid-regex' | 'running'
 
 type ReplacePanelArgs = {
   activeWorktreeId: string | null
@@ -28,10 +30,13 @@ type ReplacePanelArgs = {
   rerunSearch: () => void
 }
 
-type ReplacePanel = Pick<
-  FileSearchPanelModel['queryRowProps'],
-  'replaceDisabledReason' | 'onReplaceUndo' | 'onToggleReplaceVisible' | 'onReplaceQueryChange' | 'onReplaceAll'
-> & {
+type ReplacePanel = {
+  replaceDisabledReason: ReplaceDisabledReason | null
+  onReplaceUndo: () => void
+  onToggleReplaceVisible: () => void
+  onReplaceQueryChange: (event: { target: { value: string } }) => void
+  onReplaceAll: () => void
+} & {
   replacePreviewProps: FileSearchPanelModel['replacePreviewProps']
 }
 

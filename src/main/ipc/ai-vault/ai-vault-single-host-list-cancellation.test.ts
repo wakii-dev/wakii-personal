@@ -22,7 +22,7 @@ describe('single Orca server session list cancellation', () => {
         return new Promise<never>(() => {})
       }
     )
-    registerAiVaultHandlers({ scanRuntimeAiVaultSessions: scanner })
+    registerAiVaultHandlers({ scanRuntimeAiVaultSessions: scanner }, { handle: vi.fn() })
     const controller = new AbortController()
 
     const listed = _internals.listAiVaultSessions(

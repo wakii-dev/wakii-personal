@@ -30,6 +30,8 @@ type MainOwnedUIState =
   | 'usageMachine'
   // Teammates' own Activity marks: written only through agentActivity.mark on the host.
   | 'teammateActivityMarks'
+  // Fork browse state: the wire schema deliberately drops it (see the `Why no browse` note in workspace-cleanup-ui-params).
+  | 'browse'
 const _uiUpdateParity: AssertNoMissingKeys<
   Omit<PersistedUIState, MainOwnedUIState>,
   z.infer<UiUpdateFieldsSchema>

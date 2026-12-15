@@ -32,7 +32,7 @@ vi.mock('@/lib/browser/navigation/app-http-link-open', async (actual) => ({
   openAppHttpLink
 }))
 
-import { botGitHubSetupStep } from './BotGitHubSetupDialog'
+import { botGitHubSetupStep } from './github-setup-step'
 import { GitHubInstallMount } from './GitHubInstallMount'
 
 const bot: Bot = {

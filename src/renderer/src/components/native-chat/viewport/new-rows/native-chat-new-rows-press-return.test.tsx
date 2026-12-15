@@ -87,16 +87,10 @@ function Visual(): React.JSX.Element {
   )
 }
 
-function Conversation({
-  slots,
-  onReveal
-}: {
-  slots: ReturnType<typeof slotsWith>
-  onReveal: (element: HTMLElement) => void
-}): React.JSX.Element {
+function Conversation({ slots }: { slots: ReturnType<typeof slotsWith> }): React.JSX.Element {
   const scrollRef = useRef<HTMLDivElement>(null)
   const newRows = useNativeChatNewRowsMarker(slots, [], NO_TURNS, true, 'press-return')
-  const acts = useNativeChatReaderActs(() => {}, newRows.readerActed)
+  const acts = useNativeChatReaderActs(() => {}, newRows.dismiss)
   const reader = useNativeChatReaderScrollInput(scrollRef, {
     onReaderScroll: () => {},
     onLeaveEnd: () => {},
@@ -113,13 +107,7 @@ function Conversation({
       onJump={() => {}}
     >
       <div data-index="0">
-        {newRows.marker ? (
-          <NativeChatNewRowsMarker
-            marker={newRows.marker}
-            readerAtEnd={() => true}
-            onReveal={onReveal}
-          />
-        ) : null}
+        {newRows.marker ? <NativeChatNewRowsMarker marker={newRows.marker} /> : null}
         <Visual />
       </div>
     </NativeChatTranscriptViewport>
@@ -137,21 +125,21 @@ const nextFrame = (): Promise<void> =>
 
 /** Follows the conversation, looks away while a reply lands, and comes back. */
 function returnAfterReply() {
-  const onReveal = vi.fn()
-  const view = render(<Conversation slots={slotsWith(1)} onReveal={onReveal} />, {
-    wrapper: inTab
-  })
+  const view = render(<Conversation slots={slotsWith(1)} />, { wrapper: inTab })
   focus.windowActive = false
-  view.rerender(<Conversation slots={slotsWith(1)} onReveal={onReveal} />)
-  view.rerender(<Conversation slots={slotsWith(2)} onReveal={onReveal} />)
+  view.rerender(<Conversation slots={slotsWith(1)} />)
+  view.rerender(<Conversation slots={slotsWith(2)} />)
   focus.windowActive = true
-  view.rerender(<Conversation slots={slotsWith(2)} onReveal={onReveal} />)
+  view.rerender(<Conversation slots={slotsWith(2)} />)
   const frame = view.container.querySelector('iframe')
   if (!frame) {
     throw new Error('visual frame missing')
   }
-  return { onReveal, frame }
+  return { view, frame }
 }
+
+const marker = (view: { container: HTMLElement }): Element | null =>
+  view.container.querySelector('[role="separator"]')
 
 /** Runs the frame's own shell and presses inside it; what the shell posts reaches the host as from the frame. */
 function pressInside(frame: HTMLIFrameElement, trusted: boolean): void {
@@ -199,31 +187,32 @@ afterEach(() => {
   }
 })
 
-it('brings a reader who comes back without pressing to the new rows', async () => {
-  const { onReveal } = returnAfterReply()
+it('marks the new rows for a reader who comes back without pressing', async () => {
+  const { view } = returnAfterReply()
   await nextFrame()
-  expect(onReveal).toHaveBeenCalledOnce()
+  expect(marker(view)).not.toBeNull()
 })
 
-it('keeps the place of a reader who comes back by pressing inside a visual', async () => {
-  const { onReveal, frame } = returnAfterReply()
+// The press itself is a reader act, so it answers the marker and nothing new is left behind it.
+it('answers the marker when a reader comes back by pressing inside a visual', async () => {
+  const { view, frame } = returnAfterReply()
   pressInside(frame, true)
   await nextFrame()
-  expect(onReveal).not.toHaveBeenCalled()
+  expect(marker(view)).toBeNull()
 })
 
-it('reveals when the visual saw only an untrusted press', async () => {
-  const { onReveal, frame } = returnAfterReply()
+it('keeps the marker when the visual saw only an untrusted press', async () => {
+  const { view, frame } = returnAfterReply()
   pressInside(frame, false)
   await nextFrame()
-  expect(onReveal).toHaveBeenCalledOnce()
+  expect(marker(view)).not.toBeNull()
 })
 
-it('keeps the place of a reader whose return moves focus into a visual', async () => {
-  const { onReveal, frame } = returnAfterReply()
+it('answers the marker when the return moves focus into a visual', async () => {
+  const { view, frame } = returnAfterReply()
   act(() => {
     frame.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
   })
   await nextFrame()
-  expect(onReveal).not.toHaveBeenCalled()
+  expect(marker(view)).toBeNull()
 })

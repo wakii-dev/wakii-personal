@@ -43,6 +43,7 @@ function transcriptLayoutStore(): RuntimeStore {
     getAllWorktreeMeta: () => ({}),
     getWorktreeMeta: () => undefined,
     setWorktreeMeta: vi.fn<RuntimeStore['setWorktreeMeta']>(),
+    setWorktreeMetaBatch: vi.fn<RuntimeStore['setWorktreeMetaBatch']>(),
     removeWorktreeMeta: vi.fn<RuntimeStore['removeWorktreeMeta']>(),
     getGitHubCache: vi.fn<RuntimeStore['getGitHubCache']>(),
     getSettings: () => ({

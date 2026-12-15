@@ -110,7 +110,7 @@ it('keeps one ordered queue in SQL and pauses cards from before a reopen until r
   const after = restarted.journal
   const opening = after.openingCursor()
   expect(ids(await after.queuedMessages.list())).toEqual(['C', 'A'])
-  await after.markQueueReopen(1)
+  await after.markQueueReopen(1, 'restart')
   expect(after.reopenFloor()).toBeNull()
   expect(after.openingCursor()).toEqual(opening)
   expect((await after.queuedMessages.pauses()).map((pause) => pause.reason)).toEqual(['restarted'])

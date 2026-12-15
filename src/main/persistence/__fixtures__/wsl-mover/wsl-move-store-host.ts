@@ -122,6 +122,9 @@ export function createWslMoveStoreHost(options: WslMoveStoreHostOptions): WslMov
     readHolding: async () => {
       at('read-holding')
       return {
+        repos: store()
+          .getRepos()
+          .map((repo) => ({ id: repo.id, path: repo.path })),
         repoIds: store()
           .getRepos()
           .map((repo) => repo.id),

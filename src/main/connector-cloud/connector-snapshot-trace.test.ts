@@ -393,7 +393,10 @@ describe('a refused snapshot head', () => {
         conversation: CONVERSATION,
         worktreeId: 'w',
         paneKey,
-        running: true
+        running: true,
+        open: 1,
+        active: 1,
+        tasks: 0
       })
     }
     const head = events.next(1)!

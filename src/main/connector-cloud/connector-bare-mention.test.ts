@@ -148,7 +148,7 @@ async function wakePrompt(delivery: Record<string, unknown>): Promise<string> {
   await dispatched?.done
   const input = [...start.mock.calls, ...send.mock.calls][0]![3]
   return input.asker
-    ? connectorAskerPrompt('slack', input.asker, input.note)
+    ? connectorAskerPrompt('slack', input.asker, input.note).text
     : `${input.prompt ?? input.text}\n\n${input.note}`
 }
 

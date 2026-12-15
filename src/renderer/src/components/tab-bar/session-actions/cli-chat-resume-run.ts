@@ -31,7 +31,6 @@ import {
   reportCliChatResumeTerminalChanged
 } from './cli-chat-resume-feedback'
 import { adoptingAgentOnHost } from '../../right-sidebar/ai-vault/session-actions/ai-vault-session-resume-in-chat-launch'
-import { readRuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
 
 const pending = new Map<string, { controller: AbortController; source: CliChatResumeSource }>()
 const listeners = new Set<() => void>()

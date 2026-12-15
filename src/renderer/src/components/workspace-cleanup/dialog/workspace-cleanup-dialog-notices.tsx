@@ -1,5 +1,6 @@
 import React from 'react'
 import { AlertTriangle, Loader2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { WorkspaceCleanupScanProgress } from '../../../../../shared/workspace-cleanup/workspace-cleanup'
 
@@ -79,6 +80,30 @@ export function WorkspaceCleanupDialogBanners({
       {error ? <WorkspaceCleanupNotice tone="destructive" message={error} /> : null}
       {!error && scanNoticeMessage ? <WorkspaceCleanupNotice message={scanNoticeMessage} /> : null}
     </>
+  )
+}
+
+export function WorkspaceCleanupEmptyState({
+  title,
+  description,
+  actionLabel,
+  onAction
+}: {
+  title: string
+  description?: string
+  actionLabel?: string
+  onAction?: () => void
+}): React.JSX.Element {
+  return (
+    <div className="flex min-h-48 flex-col items-center justify-center gap-2 rounded-lg border border-border bg-muted/20 px-6 text-center text-sm text-muted-foreground">
+      <span className="font-medium text-foreground">{title}</span>
+      {description ? <span className="text-xs">{description}</span> : null}
+      {actionLabel && onAction ? (
+        <Button variant="outline" size="sm" className="mt-1" onClick={onAction}>
+          {actionLabel}
+        </Button>
+      ) : null}
+    </div>
   )
 }
 

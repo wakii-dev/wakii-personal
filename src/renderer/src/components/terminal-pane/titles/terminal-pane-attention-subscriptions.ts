@@ -11,8 +11,9 @@ let unsubscribeStore: (() => void) | null = null
 let previousUnreadTerminalPanes: TerminalPaneAttentionState['unreadTerminalTabs'] | null = null
 let previousAttentionEnabled = false
 
-function isTerminalAttentionEnabled(state: TerminalPaneAttentionState): boolean {
-  return state.settings?.experimentalTerminalAttention === true
+function isTerminalAttentionEnabled(_state: TerminalPaneAttentionState): boolean {
+  // The Terminal attention experiment is retired upstream; nothing re-enables the subscription path.
+  return false
 }
 
 function tabIdFromPaneKey(paneKey: string): string | null {

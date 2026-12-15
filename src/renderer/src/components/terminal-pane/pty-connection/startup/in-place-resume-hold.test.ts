@@ -121,13 +121,13 @@ afterEach(() => {
 it('keeps Retry in the original tab while its replacement is connecting', async () => {
   const session = createSession()
   await runPaneResumeAttempt(session, () => Promise.resolve(null))
-  const connecting = Promise.withResolvers<string | null>()
+  const connecting = Promise.withResolvers<boolean>()
   armPaneOwnerRetry(session, 1, () => runPaneResumeAttempt(session, () => connecting.promise))
 
   session.transport.retryRecovery?.()
 
   expect(openWorkspace()).toEqual(['tab'])
-  connecting.resolve(null)
+  connecting.resolve(false)
   await connecting.promise
 })
 

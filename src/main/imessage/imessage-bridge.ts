@@ -199,7 +199,7 @@ export function createIMessageBridge(binding: Binding, deps: BridgeDeps) {
         }
       }
     }
-    const page = await journal.readOwed(account, after, 50)
+    const page = (await journal.readOwed?.(account, after, 50)) ?? []
     after = page.length === 50 ? page[49].deliveryId : null
     await drainLocalReplies(journal, account, key.source, page, async (row) => {
       if (!current() || !same(row.conversation) || row.sessionId !== chat.sessionId) {

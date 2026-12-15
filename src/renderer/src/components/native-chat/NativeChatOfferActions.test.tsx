@@ -148,14 +148,10 @@ describe('an offer card', () => {
     expect(toastError).not.toHaveBeenCalled()
   })
 
-  it('reads done in place of its buttons', () => {
+  it('hides its Not now button once dismissed and leaves the card state line to the owner', () => {
     render(
-      <NativeChatOfferActions
-        offer={{ dismissed: false, dismiss: vi.fn() }}
-        done
-        doneLabel="Handed off"
-      >
-        <button type="button">Hand off</button>
+      <NativeChatOfferActions offer={{ dismissed: true, dismiss: vi.fn() }}>
+        <span>Handed off</span>
       </NativeChatOfferActions>
     )
     expect(screen.queryByRole('button')).toBeNull()

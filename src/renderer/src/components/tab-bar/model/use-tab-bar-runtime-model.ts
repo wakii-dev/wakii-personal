@@ -1,6 +1,6 @@
 import { shallow, useShallow } from '@/store/shallow'
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useAppStore } from '../../../store/index'
 import { buildStatusMap } from '../../../../../shared/git/status/git-path-decoration'
 import '@/lib/workspace/ownership/connection-context'
@@ -20,7 +20,6 @@ import {
   useWindowsTerminalCapabilities
 } from '@/runtime/hosts/capabilities/windows-terminal-capabilities'
 import {
-  isReturningToHeldWindowsTerminalCapabilities,
   holdWindowsTerminalCapabilitiesForReleasedStrip,
   takeWindowsTerminalCapabilityHold
 } from '@/runtime/hosts/capabilities/windows-terminal-capability-holds'
@@ -156,16 +155,6 @@ export function useTabBarRuntimeModel({
     Boolean(activeRuntimeEnvironmentId?.trim()) ||
     isWebClient ||
     Boolean(worktreeConnectionId)
-  const [returningStrip] = useState(
-    // A different host on return (e.g. host-qualified activation) takes the normal TTL load.
-    () =>
-      groupId !== undefined &&
-      isReturningToHeldWindowsTerminalCapabilities(
-        worktreeId,
-        groupId,
-        windowsTerminalCapabilityOwnerKey
-      )
-  )
   useEffect(() => {
     if (!groupId) {
       return
@@ -189,8 +178,7 @@ export function useTabBarRuntimeModel({
     false,
     windowsTerminalCapabilityOwnerKey,
     runtimeTarget,
-    worktreeConnectionId,
-    returningStrip
+    worktreeConnectionId
   )
   const shellMenuHostPlatform = worktreeConnectionId
     ? (worktreeRemotePlatform ?? windowsTerminalCapabilities.hostPlatform)

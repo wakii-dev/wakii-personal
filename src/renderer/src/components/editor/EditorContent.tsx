@@ -25,6 +25,7 @@ import { useEditorConflictNavigation } from './conflict-review/useEditorConflict
 import { useMarkdownDocuments } from './markdown/documents/useMarkdownDocuments'
 import type { MarkdownRenderState } from './markdown/render-mode/markdown-render-mode'
 import { appStoreActions } from '@/store/actions'
+import { useAppStore } from '@/store'
 
 // Retry is a user act: it may start a stopped WSL distro.
 

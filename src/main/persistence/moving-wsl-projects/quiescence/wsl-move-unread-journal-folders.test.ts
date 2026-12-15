@@ -50,6 +50,7 @@ describe('an unreadable WSL move journal', () => {
     await readWslMappedDriveShareNow('C', {
       platform: 'win32',
       realpathRoot: async () => 'C:\\',
+      isRootBlocked: async () => false,
       now: () => 0,
       timeoutMs: 50
     })
@@ -66,6 +67,7 @@ describe('an unreadable WSL move journal', () => {
     await readWslMappedDriveShareNow('W', {
       platform: 'win32',
       realpathRoot: async () => '\\\\wsl.localhost\\Ubuntu\\',
+      isRootBlocked: async () => false,
       now: () => 0,
       timeoutMs: 50
     })

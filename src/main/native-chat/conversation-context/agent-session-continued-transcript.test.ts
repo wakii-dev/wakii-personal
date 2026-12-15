@@ -34,7 +34,7 @@ async function both(stored: Buffer, whole: string) {
   const marked = projectSavedChatContextItems([markers.mark(tool('start … end'), 0)])
   const parts: string[] = []
   for await (const part of markers.transcript(
-    marked.map(formatWorkerTranscriptMessage),
+    marked.map(formatWorkerTranscriptMessage).filter((text) => text !== null),
     (_, trim) => continuedFileText(path, trim)
   )) {
     parts.push(part)

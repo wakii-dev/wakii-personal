@@ -24,6 +24,7 @@ function Transcript() {
   const { pending } = useStructuredAgentSessionSends({
     sessionId: SESSION,
     target,
+    activeAgent: 'atlas',
     fence: 4,
     submissions: [],
     queuedMessageIds: [],

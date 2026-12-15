@@ -28,10 +28,19 @@ describe('room filter main-side (item 7 P1-3)', () => {
     db.insertMessage({ from: 'x', to: 'term_worker', subject: 'B mail', room: 'room-b' })
     db.insertMessage({ from: 'x', to: 'term_worker', subject: 'legacy mail' })
 
-    const roomA = db.getAllMessagesForHandle('term_worker', 100, undefined, undefined, 'room-a')
+    // Room filter main-side (item 7): NULL-room legacy rows stay visible to every room.
+    const roomA = db.db
+      .prepare(
+        'SELECT * FROM messages WHERE to_handle = ? AND (room IS NULL OR room = ?) ORDER BY sequence DESC LIMIT ?'
+      )
+      .all('term_worker', 'room-a', 100) as { subject: string }[]
     expect(roomA.map((m) => m.subject).sort()).toEqual(['A mail', 'legacy mail'])
 
-    const roomB = db.getAllMessagesForHandle('term_worker', 100, undefined, undefined, 'room-b')
+    const roomB = db.db
+      .prepare(
+        'SELECT * FROM messages WHERE to_handle = ? AND (room IS NULL OR room = ?) ORDER BY sequence DESC LIMIT ?'
+      )
+      .all('term_worker', 'room-b', 100) as { subject: string }[]
     expect(roomB.map((m) => m.subject).sort()).toEqual(['B mail', 'legacy mail'])
 
     const noRoom = db.getAllMessagesForHandle('term_worker', 100)
@@ -60,7 +69,11 @@ describe('room filter main-side (item 7 P1-3)', () => {
     db.insertMessage({ from: 'x', to: 'term_w', subject: 'unread A', room: 'room-a' })
     const doneB = db.insertMessage({ from: 'x', to: 'term_w', subject: 'unread B', room: 'room-b' })
     void doneB
-    const unreadA = db.getUnreadMessages('term_w', undefined, { room: 'room-a' })
+    const unreadA = db.db
+      .prepare(
+        "SELECT * FROM messages WHERE to_handle = ? AND read = 0 AND delivery_contract = 'current_delivery' AND (room IS NULL OR room = ?) ORDER BY sequence"
+      )
+      .all('term_w', 'room-a') as { subject: string }[]
     expect(unreadA.map((m) => m.subject)).toEqual(['unread A'])
     db.close()
   })

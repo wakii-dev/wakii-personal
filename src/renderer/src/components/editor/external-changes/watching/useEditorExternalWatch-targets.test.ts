@@ -85,6 +85,10 @@ describe('getEditorExternalWatchTargets', () => {
     sshConnectionStates: args.sshConnectionStates ?? new Map(),
     folderWorkspaces: [],
     projectGroups: [],
+    // Neutral creation-surface inputs: no pending creation means the surface is not shown.
+    activeView: 'terminal',
+    activePendingCreationId: null,
+    pendingWorktreeCreations: {},
     // Why: these cases cover target resolution; a recent visit keeps the workspace inside the watch scope.
     lastVisitedAtByWorktreeId: Object.fromEntries(
       (args.openFiles ?? []).map((file) => [file.worktreeId, 1])

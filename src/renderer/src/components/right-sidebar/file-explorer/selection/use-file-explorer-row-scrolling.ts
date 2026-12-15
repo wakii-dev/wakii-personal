@@ -132,6 +132,8 @@ export function useFileExplorerRowScrolling({
     rowProjection,
     selectedPath,
     setSelectedPath,
+    setFlashingPath,
+    flashTimeoutRef,
     virtualizer
   })
 

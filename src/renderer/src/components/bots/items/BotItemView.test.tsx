@@ -81,6 +81,7 @@ function show(count: number, item = makeTestBotItem(6)): void {
     item,
     events: eventsUpTo(count),
     eventsRead: true,
+    refreshed: true,
     hasEarlier: false,
     failed: false,
     deleted: false,

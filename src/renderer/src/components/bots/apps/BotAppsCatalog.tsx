@@ -1,6 +1,6 @@
 // Add to <bot>'s body: the rail, the search and the list it filters, or the step an Add opened.
 import React, { useCallback, useDeferredValue, useRef, useState } from 'react'
-import { Search } from 'lucide-react'
+import { Search, Webhook } from 'lucide-react'
 import { toast } from 'sonner'
 import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
@@ -10,6 +10,8 @@ import type { Bot } from '../../../../../shared/bot-types'
 import { botToolsSupported } from '../../../../../shared/bot-tools'
 import { COMPOSIO_PAGES } from '../../../../../shared/composio/composio-apps'
 import { composioAppName } from '../../../../../shared/composio/composio-curated-apps'
+import type { BotToolApp } from '../../../../../shared/bots/bot-connector-entries'
+import { botToolSubtitle, botToolTitle } from '../../../../../shared/bots/bot-tool-labels'
 import { localConnectorStartupError } from '../bot-connector-status'
 import { type BotConnector, useBotConnectorState } from '../bot-connectors'
 import { botToolErrorMessage } from '../bot-tools-client'
@@ -35,7 +37,8 @@ import {
 } from './bot-app-catalog'
 import { BotAppBrandLogo } from './BotAppBrandLogo'
 import { BotAppCategoryIcon } from './BotAppCategoryIcon'
-import { BotAppCaption } from './BotAppRow'
+import { BotAppCaption, BotAppLogo, BotAppRow } from './BotAppRow'
+import { BotToolLogo } from './BotToolAppRow'
 import { BotAppStepHeader } from './BotAppStepParts'
 import { ComposioAccountStep, WebhooksStep } from './BotAppSteps'
 import { CustomAppStep } from './BotAppUrlStep'
@@ -53,7 +56,7 @@ import {
   type BotAppsRailProps,
   type BotAppsView
 } from './BotAppsRail'
-import { BotAppsMineList, BotAppsNoMatch, DirectAppRow, type DirectRow } from './BotAppsRows'
+import { BotAppsNoMatch, DirectAppRow, ManageButton, type DirectRow } from './BotAppsRows'
 import { botToolApps } from './bot-tool-apps'
 
 /** Where Add leads when it isn't Orca's own connector setup, which opens in its own dialog. */
@@ -63,6 +66,95 @@ export type BotAppsStep =
   | { kind: 'custom' }
   | { kind: 'composio-account'; app?: ComposioPick }
   | { kind: 'composio-wait'; app: ComposioPick; attempt: number; error: string | null }
+
+/** On <bot>: every route the bot has, in name order, each with Manage. */
+function BotAppsMineList({
+  botName,
+  query,
+  direct,
+  renderDirect,
+  byUrl,
+  webhooks,
+  composio,
+  onManage,
+  empty
+}: {
+  botName: string
+  query: string
+  direct: readonly DirectRow[]
+  renderDirect: (row: DirectRow) => React.ReactNode
+  /** The apps the bot has that were added by URL. */
+  byUrl: readonly BotToolApp[]
+  webhooks: boolean
+  /** The bot's Composio sign-ins: the app and who it signed in as. */
+  composio: readonly { slug: string; name: string; line: string }[]
+  onManage: () => void
+  empty: React.ReactNode
+}): React.JSX.Element {
+  const t = useTranslate()
+  const webhooksName = t('bots.webhooks.name', 'Webhooks')
+  const rows = [
+    ...direct
+      .filter((row) => matchesAppQuery(query, row.name, directAppLine(row.app)))
+      .map((row) => ({ name: row.name, node: renderDirect(row) })),
+    ...byUrl
+      .map(({ tool }) => ({ tool, name: botToolTitle(tool.name), line: botToolSubtitle(tool) }))
+      .filter((app) => matchesAppQuery(query, app.name, app.line))
+      .map((app) => ({
+        name: app.name,
+        node: (
+          <BotAppRow
+            key={`tool:${app.tool.name}`}
+            logo={<BotToolLogo name={app.tool.name} detail={app.tool.detail} />}
+            name={app.name}
+            line={app.line}
+            action={<ManageButton name={app.name} onClick={onManage} />}
+          />
+        )
+      })),
+    ...(webhooks && matchesAppQuery(query, webhooksName)
+      ? [
+          {
+            name: webhooksName,
+            node: (
+              <BotAppRow
+                key="webhooks"
+                logo={<BotAppLogo icon={<Webhook className="size-5" />} />}
+                name={webhooksName}
+                line={t('bots.apps.webhooks.line', 'Events from any tool or script')}
+                action={<ManageButton name={webhooksName} onClick={onManage} />}
+              />
+            )
+          }
+        ]
+      : []),
+    ...composio
+      .filter((app) => matchesAppQuery(query, app.name, app.line))
+      .map((app) => ({
+        name: app.name,
+        node: (
+          <BotAppRow
+            key={`composio:${app.slug}`}
+            logo={<BotAppLogo slug={app.slug} />}
+            name={app.name}
+            tag={t('bots.apps.viaComposio', 'via Composio')}
+            line={app.line}
+            action={<ManageButton name={app.name} onClick={onManage} />}
+          />
+        )
+      }))
+  ].sort((a, b) => a.name.localeCompare(b.name))
+  if (rows.length === 0) {
+    return <>{empty}</>
+  }
+  const title = t('bots.apps.onBot', 'On {{bot}}', { bot: botName })
+  return (
+    <section aria-label={title}>
+      <BotAppCaption title={title} count={rows.length} />
+      <ul className="flex flex-col">{rows.map((row) => row.node)}</ul>
+    </section>
+  )
+}
 
 /** Mounted only while the dialog shows, so each opening starts on All apps with an empty search. */
 export function BotAppsCatalog({
@@ -280,7 +372,7 @@ export function BotAppsCatalog({
         searchRef.current?.focus()
       }}
       onSearchAll={searchAll}
-      onAddByUrl={toolsOn ? () => setStep({ kind: 'custom' }) : null}
+      onAddByUrl={() => setStep({ kind: 'custom' })}
     />
   )
 

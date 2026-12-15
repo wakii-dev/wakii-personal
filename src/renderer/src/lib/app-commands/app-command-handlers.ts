@@ -134,7 +134,8 @@ export function createAppCommandHandlers(
   return new Map<KeybindingActionId, () => boolean>([
     ...createPaletteCommandHandlerEntries({
       actions,
-      canRevealRightSidebar,
+      // Why: the palette entries take the computed verdict, not the visibility helper itself.
+      canRevealRightSidebar: rightSidebarRevealable,
       claim,
       keybindingContext
     }),

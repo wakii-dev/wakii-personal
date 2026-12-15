@@ -4,6 +4,8 @@
 import { cleanupTeamChatWorkerTestEnv } from './team-chat-worker-test-env'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { withTeamDbVal } from './lib/team-db.mjs'
+import type { BotController } from '../bots/bot-controller'
+import type { Bot } from '../../shared/bot-types'
 
 afterAll(() => {
   cleanupTeamChatWorkerTestEnv()
@@ -148,9 +150,10 @@ describe('SkillMigration — unresolved', () => {
     const { roster, catalog } = await setup()
     const mig = await import('./company-skill-migration')
     // bots.list() trả bot b1 nhưng registry TRỐNG → resolveBotId pass, grant throw
-    const bots = {
-      enabled: true,
-      list: () => [{ id: 'b1', name: 'B1' }]
+    const bots: Pick<BotController, 'enabled' | 'list'> = {
+      enabled: () => true,
+      // Chỉ id được đọc (resolveBotId), phần còn lại của Bot không cần.
+      list: () => [{ id: 'b1', name: 'B1' } as Bot]
     }
     roster.upsertRosterMember({
       id: 'roster-import-b1',

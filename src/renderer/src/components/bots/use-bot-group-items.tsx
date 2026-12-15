@@ -416,7 +416,8 @@ export function useBotGroupItems(
     readers,
     // Only a list of some chats leaves asks out; the whole-bot count minus what it shows.
     outside: botGroupNeedsYouOutside({
-      scoped: filter.chatIds !== null,
+      // The group filter carries no chats: the scope is each member's own (chatIdsOf).
+      scoped: [...memberFilters.values()].some((member) => member.chatIds !== null),
       loaded: ready,
       whole: shownReads.reduce((sum, read) => sum + read.needsYou, 0),
       shown: groups.needs_you.length

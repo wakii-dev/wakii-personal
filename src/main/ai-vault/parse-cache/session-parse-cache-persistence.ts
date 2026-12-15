@@ -98,15 +98,17 @@ export async function flushSessionParseCachePersist(options?: {
       while (pendingWrites.size > 0) {
         const chunk = takeWriteChunk(pendingWrites)
         const db = openedDatabase()
-        if (db?.isOpen !== true || !db.write(chunk, Date.now())) {
+        if (db?.isOpen !== true) {
           lostWrites++
           // A database that is gone (none, or closed after corruption) leaves memory the only copy, as before;
           // one that rejected the write must not have its rows claimed by memory, unless a newer one is queued.
-          for (const [key] of db?.isOpen === true ? chunk : []) {
+          for (const [key] of chunk) {
             if (!pendingWrites.has(key)) {
               invalidateSessionParseCacheEntry(sessionParseCacheTranscriptPath(key))
             }
           }
+        } else {
+          db.write(chunk, Date.now())
         }
         if (pendingWrites.size > 0) {
           await yieldToEventLoop()
@@ -188,13 +190,14 @@ async function dropRowsForMissingTranscripts(db: SessionParseCacheDatabase): Pro
     const missing = await Promise.all(
       paths.map((path) => transcriptMissing(sessionParseCacheTranscriptPath(path)))
     )
-    const absent = paths.filter((_, index) => missing[index])
-    db.applyTranscriptChecks(
-      absent,
-      paths.filter((_, index) => !missing[index]),
-      cutoff
-    )
-    dropped ||= absent.length > 0
+    for (const [index, path] of paths.entries()) {
+      if (missing[index]) {
+        db.delete(path)
+        dropped = true
+      } else {
+        db.markSeen(path, Date.now())
+      }
+    }
   }
   if (dropped) {
     db.reclaimSpace()

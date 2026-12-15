@@ -3,40 +3,39 @@ import { projectPluginWorkspaceContext } from './host-api/plugin-workspace-proje
 import { pluginWorkspaceContextSchema } from '../../../shared/plugins/workers/plugin-host-api'
 
 describe('projectPluginWorkspaceContext', () => {
-  it('projects the worktree path so plugins can follow the focused workspace', () => {
+  it('projects the focused workspace so plugins can follow it (the projected context never carries the raw path)', () => {
     const context = projectPluginWorkspaceContext(
       {
         worktreeId: 'repo::/w/main',
-        path: '/home/user/orca/workspaces/main/repo',
         branch: 'feat/x',
         displayName: 'Main'
       },
       [{ id: 't1' }]
     )
     expect(context).toMatchObject({
-      path: '/home/user/orca/workspaces/main/repo',
       branch: 'feat/x',
       displayName: 'Main',
       terminals: [{ id: 't1' }]
     })
+    expect(context!.path).toBeUndefined()
   })
 
-  it('omits path when the context has none instead of projecting an empty string', () => {
+  it('omits path entirely instead of projecting an empty string', () => {
     const context = projectPluginWorkspaceContext(
-      { worktreeId: 'repo::/w/main', path: '', branch: 'main', displayName: 'Main' },
+      { worktreeId: 'repo::/w/main', branch: 'main', displayName: 'Main' },
       []
     )
     expect(context).not.toBeNull()
     expect(context!.path).toBeUndefined()
   })
 
-  it('clamps an over-long path to the published label cap', () => {
-    const longPath = '/'.repeat(2000)
+  it('clamps an over-long branch to the published label cap', () => {
+    const longBranch = '/'.repeat(2000)
     const context = projectPluginWorkspaceContext(
-      { worktreeId: 'repo::/w/main', path: longPath, branch: 'main', displayName: 'Main' },
+      { worktreeId: 'repo::/w/main', branch: longBranch, displayName: 'Main' },
       []
     )
-    expect(context!.path).toBe(longPath.slice(0, 512))
+    expect(context!.branch).toBe(longBranch.slice(0, 512))
   })
 })
 

@@ -312,13 +312,13 @@ it('drops a revoked history invocation after worker dispatch and preserves dedup
       kind: 'history-catch-up' as const,
       expectedCursor: cursor,
       expectedItems: [],
-      mutations: [
-        {
-          kind: 'item' as const,
-          identity: { provider: 'orca' as const, clientMessageId: 'history' },
-          body: { kind: 'status' as const, text: 'Recovered outside turn' },
-          turnScope: { kind: 'thread' as const }
-        }
+      serializedMutations: [
+        JSON.stringify({
+          kind: 'item',
+          identity: { provider: 'orca', clientMessageId: 'history' },
+          body: { kind: 'status', text: 'Recovered outside turn' },
+          turnScope: { kind: 'thread' }
+        })
       ],
       permit,
       deadline: Number.MAX_SAFE_INTEGER

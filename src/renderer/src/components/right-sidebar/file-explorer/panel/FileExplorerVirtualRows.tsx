@@ -37,7 +37,6 @@ type FileExplorerVirtualRowsProps = {
    *  path whose row is currently hidden. */
   dirCache?: Record<string, DirCache>
   runtimeDownloadContext?: RuntimeFileOperationArgs | null
-  supportsFolderDownload?: boolean
   canOpenInWakiiBrowser?: (filePath: string) => boolean
   onClick: (node: TreeNode, event: React.MouseEvent<HTMLButtonElement>) => void
   onDoubleClick: (node: TreeNode) => void
@@ -131,7 +130,6 @@ export function FileExplorerVirtualRows(props: FileExplorerVirtualRowsProps): Re
     sourceWorkspaceId,
     dirCache,
     runtimeDownloadContext,
-    supportsFolderDownload = false,
     canOpenInWakiiBrowser = () => false,
     onClick,
     onDoubleClick,
@@ -245,8 +243,7 @@ export function FileExplorerVirtualRows(props: FileExplorerVirtualRowsProps): Re
               sourceWorkspaceId={sourceWorkspaceId}
               resolveDragSourceOwner={resolveSourceOwner}
               runtimeDownloadContext={runtimeDownloadContext}
-              supportsFolderDownload={supportsFolderDownload}
-              canOpenInWakiiBrowser={canOpenInWakiiBrowser(n.path)}
+              canOpenInOrcaBrowser={canOpenInWakiiBrowser(n.path)}
               canCollapseFolderSubtree={canCollapseFolderSubtree}
               targetDir={n.isDirectory ? n.path : dirname(n.path)}
               targetDepth={n.isDirectory ? n.depth + 1 : n.depth}

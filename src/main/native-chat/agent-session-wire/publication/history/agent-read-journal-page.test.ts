@@ -52,7 +52,8 @@ function fixture() {
         // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the adapter uses only these real SQLite-backed reads.
         journal as SqlAgentSessionJournal,
         { sessionId: 'chat', limit },
-        waiting
+        waiting,
+        () => []
       )
   }
 }

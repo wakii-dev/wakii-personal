@@ -68,7 +68,7 @@ export function fakeCodexAppServer(routes: Record<string, CodexTestRoute> = {}):
         return result
       },
       notify: () => {},
-      respond: () => {},
+      respond: () => true,
       respondWithError: () => {},
       close: async () => {
         connection.closed = true

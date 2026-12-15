@@ -9,7 +9,8 @@ import {
 import { getCalendarEvent, listCalendarEvents, listCalendars } from './google-calendar-read'
 import { findContacts } from './google-contacts-read'
 import { TOOL_TEXT_PAGE_CHARS } from '../../shared/tool-output-limits'
-import { downloadGmailAttachment, parseGmailRef, readGmail, searchGmail } from './google-gmail-read'
+import { downloadGmailAttachment, readGmail, searchGmail } from './google-gmail-read'
+import { parseGmailRef } from './google-gmail-ref'
 
 let cleanup = (): void => {}
 afterEach(() => cleanup())

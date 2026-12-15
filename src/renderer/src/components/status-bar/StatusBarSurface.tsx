@@ -100,7 +100,7 @@ export function StatusBarSurface({
               <CaffeinateStatusSegment />
             </>
           ) : null}
-          {showGitBlame ? <GitBlameStatusSegment /> : null}
+          {showGitBlame ? <GitBlameStatusSegment iconOnly={false} /> : null}
           <React.Suspense fallback={null}>
             {petEnabled ? <PetStatusSegment /> : null}
             {showResourceUsage ? <ResourceUsageStatusSegment /> : null}

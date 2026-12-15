@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useAppStore } from '@/store'
 import { basename, dirname } from '@/lib/path'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
@@ -50,8 +50,8 @@ export function useFileExplorerOpenEditorsSlot(
 ) {
   const setActiveFile = useAppStore((s) => s.setActiveFile)
   const closeFile = useAppStore((s) => s.closeFile)
-  const openEditorsCollapsed = useAppStore((s) => s.openEditorsCollapsed)
-  const setOpenEditorsCollapsed = useAppStore((s) => s.setOpenEditorsCollapsed)
+  // Why local: the app store carries no open-editors collapse state, so the section keeps its own.
+  const [openEditorsCollapsed, setOpenEditorsCollapsed] = useState(false)
   return useMemo(
     () => ({
       entries: selectOpenEditorsEntries(openFiles, activeWorktreeId, activeFileId),

@@ -13,7 +13,6 @@ import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { createStructuredAgentSessionForWorktree } from '../runtime/rpc/methods/structured-sessions/creation/structured-agent-session-create'
 import { mintAgentSessionOperationId } from '../runtime/orchestration/mailbox/structured-pointer/structured-pointer-operation-id'
 import { botWorkspaceSelector, requireStructuredHost, startBotSession } from './bot-chat-session'
-import { OWNER_ACTS_FOR } from '../../shared/bots/bot-acts-for'
 import { makeTestBot } from './bot.test-fixture'
 import { isWithheldOpeningMessage } from '../native-chat/agent-session-wire/acquisition/structured-agent-session-opening-withdrawal'
 
@@ -111,7 +110,6 @@ describe.each(['claude', 'codex'] as const)('a %s bot session', (agent) => {
       runtime,
       ensureHost: () => requireStructuredHost(runtime),
       caller: { callerKey: 'person' },
-      person: 'owner',
       envelope: {
         sessionId: 'plain-chat',
         clientOperationId: mintAgentSessionOperationId(Date.now()),

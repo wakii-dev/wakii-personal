@@ -59,6 +59,25 @@ export class TurnDates {
     }
   }
 
+  /** The open turn's row shows this date too, its start re-dated, only while the host still runs the
+   *  turn `opener` opened. */
+  showed(paneKey: string, at: number, opener: string | null): void {
+    const known = this.openers.get(paneKey)
+    if (!opener || known === '' || (known !== undefined && known !== opener)) {
+      return
+    }
+    this.openers.set(paneKey, opener)
+    this.add(paneKey, at)
+  }
+
+  /** A turn taken over mid-run (a watch's snapshot, an adopted prompt) shows this date. */
+  tookOver(paneKey: string, at: number, opener: string | undefined): void {
+    if (!this.openers.has(paneKey)) {
+      this.openers.set(paneKey, opener ?? '')
+    }
+    this.add(paneKey, at)
+  }
+
   /** The open turn's row shows this date. Under the same opener it re-dates that turn; under another
    *  it is taken for the host's next turn, whose own telling waits for its predecessor's end. */
   absorb(paneKey: string, at: number, opener: string | null): 'redated' | 'next' {

@@ -3,6 +3,13 @@
 /** Ends the window's current local layout stream from main's side, as a lost stream ends. */
 export type LocalLayoutStreamE2EEnd = () => Promise<unknown>
 
+declare global {
+  // oxlint-disable-next-line typescript-eslint/consistent-type-definitions -- declaration merging requires interface
+  interface Window {
+    __endLocalLayoutStreamE2E?: LocalLayoutStreamE2EEnd
+  }
+}
+
 /** Each snapshot names its stream; a reopened stream's snapshot replaces the one ended. */
 export function exposeLocalLayoutStreamE2EEnd(rawFrame: unknown): void {
   if (typeof rawFrame !== 'object' || rawFrame === null || !('subscriptionId' in rawFrame)) {

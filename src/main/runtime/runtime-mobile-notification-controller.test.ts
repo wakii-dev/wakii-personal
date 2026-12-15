@@ -18,7 +18,8 @@ import {
 } from './runtime-gate-transition-notifications'
 import {
   RuntimeMobileNotificationController,
-  type MobileNotificationDispatchEvent
+  type MobileNotificationDispatchEvent,
+  type MobileNotificationEvent,
 } from './push/notifications/runtime-mobile-notification-controller'
 import { OrcaRuntimeService } from './orca-runtime'
 
@@ -115,7 +116,8 @@ function createWiredHarness(): Harness {
   wireGateTransitionNotifications({
     db,
     listCatalog,
-    dispatch: (event) => controller.dispatch(event),
+    // Upstream's dispatch union predates the fork's gate sources; dispatch forwards them verbatim.
+    dispatch: (event) => controller.dispatch(event as MobileNotificationDispatchEvent),
     scanBracketMtimes
   })
   return { db, controller, events, listCatalog, scanBracketMtimes }
@@ -130,13 +132,18 @@ describe('RuntimeMobileNotificationController gate sources', () => {
         seen.push(event)
       }
     })
-    controller.dispatch({ type: 'notification', source: 'gate-open', title: 'Proceed?', body: '' })
+    controller.dispatch({
+      type: 'notification',
+      source: 'gate-open',
+      title: 'Proceed?',
+      body: ''
+    } as unknown as MobileNotificationDispatchEvent)
     controller.dispatch({
       type: 'notification',
       source: 'gate-closed',
       title: 'Proceed?',
       body: 'yes'
-    })
+    } as unknown as MobileNotificationDispatchEvent)
     expect(seen.map((event) => event.source)).toEqual(['gate-open', 'gate-closed'])
     const missed = controller.getMissedSince(0)
     expect(missed).toHaveLength(2)
@@ -404,7 +411,7 @@ describe('wireGateTransitionNotifications', () => {
     wireGateTransitionNotifications({
       db,
       listCatalog: async () => [fakeResolvedWorktree('repo::/wt/bare', '/wt/bare')],
-      dispatch: (event) => controller.dispatch(event),
+      dispatch: (event) => controller.dispatch(event as MobileNotificationDispatchEvent),
       scanBracketMtimes: () => []
     })
 
@@ -455,7 +462,7 @@ describe('wireGateTransitionNotifications', () => {
       listCatalog: async () => {
         throw new Error('catalog unavailable')
       },
-      dispatch: (event) => controller.dispatch(event),
+      dispatch: (event) => controller.dispatch(event as MobileNotificationDispatchEvent),
       scanBracketMtimes: () => []
     })
 
@@ -480,7 +487,7 @@ describe('wireGateTransitionNotifications', () => {
       wireGateTransitionNotifications({
         db: harness.db,
         listCatalog: async () => [],
-        dispatch: (event) => harness.controller.dispatch(event),
+        dispatch: (event) => harness.controller.dispatch(event as MobileNotificationEvent),
         scanBracketMtimes: () => []
       })
     }
@@ -501,7 +508,7 @@ describe('wireGateTransitionNotifications', () => {
     wireGateTransitionNotifications({
       db: nextDb,
       listCatalog: async () => [],
-      dispatch: (event) => nextController.dispatch(event),
+      dispatch: (event) => nextController.dispatch(event as MobileNotificationEvent),
       scanBracketMtimes: () => []
     })
 

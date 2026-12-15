@@ -31,6 +31,6 @@ export function usageLimitReplyPause(
     // Paused once the cut is recorded: the disposition said a continue is coming, whether or not
     // the scheduler has already scheduled it. The due time is display only.
     const resumesAt = await dueAt(turn.sessionId)
-    return resumesAt === undefined ? true : { resumesAt }
+    return resumesAt === undefined ? {} : { resumesAt }
   }
 }

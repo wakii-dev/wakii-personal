@@ -7,8 +7,8 @@ describe('botPanelStep', () => {
   it("applies a bot's remembered closed panel when its page opens", () => {
     expect(
       botPanelStep(
-        { botId: null, open: true, routeRequestId: 1 },
-        { botId: 'b1', open: true, routeRequestId: 1 },
+        { botId: null, open: true, tab: 'explorer', routeRequestId: 1 },
+        { botId: 'b1', open: true, tab: 'explorer', routeRequestId: 1 },
         null,
         closedB1
       )
@@ -18,8 +18,8 @@ describe('botPanelStep', () => {
   it('keeps an Up next reveal open when it opens a bot whose panel was closed', () => {
     expect(
       botPanelStep(
-        { botId: null, open: false, routeRequestId: 1 },
-        { botId: 'b1', open: true, routeRequestId: 2 },
+        { botId: null, open: false, tab: 'explorer', routeRequestId: 1 },
+        { botId: 'b1', open: true, tab: 'explorer', routeRequestId: 2 },
         null,
         closedB1
       )
@@ -29,8 +29,8 @@ describe('botPanelStep', () => {
   it('does not remember a reveal as the owner opening the panel', () => {
     expect(
       botPanelStep(
-        { botId: 'b1', open: false, routeRequestId: 1 },
-        { botId: 'b1', open: true, routeRequestId: 2 },
+        { botId: 'b1', open: false, tab: 'explorer', routeRequestId: 1 },
+        { botId: 'b1', open: true, tab: 'explorer', routeRequestId: 2 },
         true,
         closedB1
       )
@@ -40,8 +40,8 @@ describe('botPanelStep', () => {
   it('leaves an explicit request alone when leaving bots', () => {
     expect(
       botPanelStep(
-        { botId: 'b1', open: false, routeRequestId: 1 },
-        { botId: null, open: true, routeRequestId: 2 },
+        { botId: 'b1', open: false, tab: 'explorer', routeRequestId: 1 },
+        { botId: null, open: true, tab: 'explorer', routeRequestId: 2 },
         false,
         closedB1
       )

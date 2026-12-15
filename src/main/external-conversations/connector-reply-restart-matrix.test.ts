@@ -286,7 +286,7 @@ describe('a usage-limit pause', () => {
     admit(p.db, 'm1', asked('d1'))
     p.show([p.message('m1'), ...p.turn('item:t1', 'm1', 'failed')])
     const ended = await p.limited('item:t1', 'm1', [stampOf('d1')])
-    expect(ended !== false && ended.paused).toBe(true)
+    expect(ended.paused).toBe(true)
     await p.recovery.boot()
     expect(p.outcomes()).toEqual({ d1: { outcome: null } })
     const claim = await p.recovery.claimFor('chat-1', { turnId: 'item:t1', kind: 'usage_limit' })
@@ -384,7 +384,7 @@ describe('a bot’s words before its quiet marker across a pause', () => {
     p.show([p.message('m1'), ...p.turn('item:t1', 'm1', 'failed')])
     const stamp = { account: 'account-a', conversation: DM, deliveryId: 'd1' }
     const limitedOutcome = await p.limited('item:t1', 'm1', [stamp])
-    expect(limitedOutcome !== false && limitedOutcome.paused).toBe(true)
+    expect(limitedOutcome.paused).toBe(true)
     const claim = await p.recovery.claimFor('chat-1', { turnId: 'item:t1', kind: 'usage_limit' })
     admit(p.db, 'c1', {
       kind: 'message',

@@ -14,7 +14,6 @@ import {
 import { makeFolderWorkspace } from '@/store/folder-workspaces/folder-workspace.test-fixture'
 import { makeWorktree } from '@/store/slices/worktrees/worktree.test-fixture'
 import { TEST_REPO } from '@/store/repos/repo.test-fixture'
-import { clearHostAgentMenuSettingsForTests } from '../../../runtime/agent-launch-settings/host-agent-launch-preferences-resource'
 
 const rpc: { call: Mock; supports: Mock } = vi.hoisted(() => ({
   call: vi.fn(),
@@ -92,7 +91,6 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
-  clearHostAgentMenuSettingsForTests()
   clearRuntimeCompatibilityCache()
   useAppStore.setState(initial, true)
   setLocalRuntimeCapabilitiesForTests(null)

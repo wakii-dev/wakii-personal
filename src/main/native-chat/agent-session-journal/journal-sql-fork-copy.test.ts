@@ -384,12 +384,8 @@ it.each(['current', 'stale', 'mixed', 'temp-write', 'release', 'cleanup'])(
         )
         .run()
       const stages = new JournalForkStages(writer, directory)
+      // The old fork's beforeWrite admission guard is gone upstream: the batch owns no write hook.
       const batch = new JournalSqlBatch(writer, {
-        beforeWrite: async () => {
-          if (reader!.isTransaction) {
-            throw new Error('checkpoint admission is waiting for capture')
-          }
-        },
         afterCommit: () => {}
       })
       const run = async (operation: Parameters<typeof stages.apply>[0]) => {

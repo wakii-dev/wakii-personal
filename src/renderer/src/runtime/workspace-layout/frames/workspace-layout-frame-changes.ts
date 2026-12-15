@@ -1,6 +1,6 @@
 // Apply spinner-rate live title frames to individual tabs, avoiding workspace rebuilds.
 
-import { shownLiveTitle } from '@/store/workspace-layout/frames/workspace-layout-frame-slices'
+import { shownLiveTitle } from '@/store/workspace-layout/frames/frame-slice-live-titles'
 import type { TerminalTabTitleUpdate } from '@/store/terminals/tabs/presentation/terminal-tab-title-batch'
 import type {
   PublishedTab,

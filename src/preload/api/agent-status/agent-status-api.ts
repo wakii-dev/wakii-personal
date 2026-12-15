@@ -30,6 +30,10 @@ export type AgentStatusApi = {
       ptyId?: string
     }) => void
   ) => () => void
+  /** A terminal worker's restart resume now waits on a person beside the cut chats. */
+  onRestartOffersChanged?: (callback: () => void) => () => void
+  /** Whether a terminal worker's restart resume waits on a person now. */
+  hasRestartOffers?: () => Promise<boolean>
   getMigrationUnsupportedSnapshot: () => Promise<MigrationUnsupportedPtyEntry[]>
   /** Drop a paneKey from the main-process hook cache and on-disk last-status file. Fire-and-forget. */
   drop: (paneKey: string) => void
@@ -42,7 +46,7 @@ export type AgentStatusApi = {
   /** Lift one pane's retirement fence when a live PTY re-attaches to it. Closed tabs stay retired. */
   restorePaneAuthority: (paneKey: string) => void
   transferPaneAuthority: (args: { fromPaneKey: string; toPaneKey: string; ptyId?: string }) => void
-  /** The Agents list's verdicts, for worktree.ps to show paired clients. Fire-and-forget. */
+  /** The Agents list's verdicts or their changes, for worktree.ps to show paired clients. Fire-and-forget. */
   publishListVerdicts?: (update: AgentListVerdictUpdate | null) => void
 }
 

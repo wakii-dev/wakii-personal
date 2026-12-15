@@ -28,7 +28,7 @@ export function useWorktreeAgentSendTargets(worktreeId: string): BranchContext['
   const languageRevision = useUiLanguageRevision()
   const control = useAppStore(useShallow((s) => selectSendTargetControlInputs(s, worktreeId)))
   const inputs = useAppStoreWithHostStatuses(
-    (s, statuses) => selectSendTargetInputs(s, statuses, worktreeId),
+    (s) => selectSendTargetInputs(s, worktreeId),
     shallow
   )
   return useMemo(

@@ -173,7 +173,7 @@ describe('the turn end fill', () => {
       ...end({ outcome: 'failure' }),
       stamps: [stamp('d1')]
     })
-    expect(covered !== false && covered.has(SLACK.externalId)).toBe(true)
+    expect(covered.covered.has(SLACK.externalId)).toBe(true)
     expect(store.rows[0]?.fill).toMatchObject({ outcome: 'answered', prose: 'First.' })
   })
 })

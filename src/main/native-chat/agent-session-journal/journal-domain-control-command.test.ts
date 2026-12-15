@@ -153,7 +153,7 @@ it('rolls back every withdrawal and the Stop when one withdrawal fails', () => {
 it('marks reopen only while a card waits', () => {
   const f = fixture()
   const before = { head: f.head(), events: f.events() }
-  const skipped = f.control({ kind: 'queue-reopen-mark', fence: 1, since: 4 })
+  const skipped = f.control({ kind: 'queue-reopen-mark', fence: 1, since: 4, cause: 'restart' })
   expect(skipped).toMatchObject({ value: null, coordinates: [] })
   expect({ head: f.head(), events: f.events() }).toEqual(before)
   const body = { kind: 'message' as const, role: 'user' as const, blocks: [] }
@@ -169,7 +169,7 @@ it('marks reopen only while a card waits', () => {
     consumedAs: null,
     queuedAt: { epoch: 'epoch', sequence: 1 }
   })
-  expect(f.control({ kind: 'queue-reopen-mark', fence: 1, since: 4 }).value).toBe(4)
+  expect(f.control({ kind: 'queue-reopen-mark', fence: 1, since: 4, cause: 'restart' }).value).toBe(4)
   expect(
     Number(f.db.prepare('SELECT queue_reopened_sequence AS n FROM journal_chat_state').get()!.n)
   ).toBe(4)

@@ -101,7 +101,7 @@ function renderHeader(links: BotItemLinkView[]): void {
         deleted={false}
         onStatus={() => {}}
         snoozing={{ snooze: () => {}, pick: () => {}, dialog: null }}
-        scrollRef={{ current: document.createElement('div') }}
+        headerRef={{ current: document.createElement('div') }}
       />
     </TooltipProvider>
   )

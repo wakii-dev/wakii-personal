@@ -83,15 +83,13 @@ function Session({ entries = botAndGroup }: { entries?: BotSearchEntry[] }): Rea
     <>
       <button onClick={search.toggleOpen}>Toggle search</button>
       <BotSidebarSearchHost
-        open={search.open}
-        regionRef={search.regionRef}
+        search={search}
         panel={{
           entries,
           allEntries: entries,
           bots: [],
-          onSelect: search.select,
-          onSupersede: search.supersede,
-          onCancel: search.cancel
+          onRenameEntry: () => {},
+          onManageGroupMembers: () => {}
         }}
       >
         <div ref={listRef}>Ordinary list</div>

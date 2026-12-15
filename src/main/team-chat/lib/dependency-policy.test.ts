@@ -1,7 +1,6 @@
 // BO-002B — decideDispatch policy tests: mock DependencyResult object literal
 // (không gọi reader thật — policy thuần, contract từ BO-002A dependency-contract.mjs).
 import { describe, expect, it } from 'vitest'
-// @ts-expect-error .mjs không có type — pattern test khác trong lib
 import { decideDispatch } from './dependency-policy.mjs'
 
 const NOT_REQUIRED = { state: 'not_required' }

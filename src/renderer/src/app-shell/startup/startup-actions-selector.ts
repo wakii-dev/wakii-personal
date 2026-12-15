@@ -9,7 +9,7 @@ export type StartupActions = Pick<
   | 'fetchAllWorktrees'
   | 'fetchWorktrees'
   | 'fetchWorktreeLineage'
-  | 'fetchWakiiProfiles'
+  | 'fetchOrcaProfiles'
   | 'fetchSettings'
   | 'awaitOwnerWorktreeVisibilityDefaultsHydration'
   | 'fetchKeybindings'
@@ -45,7 +45,7 @@ export function selectStartupActions(state: StartupActions): StartupActions {
     cachedStartupActions.fetchAllWorktrees === state.fetchAllWorktrees &&
     cachedStartupActions.fetchWorktrees === state.fetchWorktrees &&
     cachedStartupActions.fetchWorktreeLineage === state.fetchWorktreeLineage &&
-    cachedStartupActions.fetchWakiiProfiles === state.fetchWakiiProfiles &&
+    cachedStartupActions.fetchOrcaProfiles === state.fetchOrcaProfiles &&
     cachedStartupActions.fetchSettings === state.fetchSettings &&
     cachedStartupActions.awaitOwnerWorktreeVisibilityDefaultsHydration ===
       state.awaitOwnerWorktreeVisibilityDefaultsHydration &&
@@ -80,7 +80,7 @@ export function selectStartupActions(state: StartupActions): StartupActions {
     fetchAllWorktrees: state.fetchAllWorktrees,
     fetchWorktrees: state.fetchWorktrees,
     fetchWorktreeLineage: state.fetchWorktreeLineage,
-    fetchWakiiProfiles: state.fetchWakiiProfiles,
+    fetchOrcaProfiles: state.fetchOrcaProfiles,
     fetchSettings: state.fetchSettings,
     awaitOwnerWorktreeVisibilityDefaultsHydration:
       state.awaitOwnerWorktreeVisibilityDefaultsHydration,

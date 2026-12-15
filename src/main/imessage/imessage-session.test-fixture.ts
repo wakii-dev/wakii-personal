@@ -291,7 +291,7 @@ export async function harness(
       )
       await rig.recovery.boot()
     },
-    owed: () => rig.journal.readOwed(conversations[0], null, 50),
+    owed: async () => (await rig.journal.readOwed?.(conversations[0], null, 50)) ?? [],
     reboot,
     poll: () => session.poll(),
     restore: () => call({ kind: 'open' })

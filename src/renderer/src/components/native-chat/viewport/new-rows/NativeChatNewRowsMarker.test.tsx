@@ -6,80 +6,39 @@ import type { NativeChatNewRowsMarkerState } from './native-chat-new-rows-marker
 
 afterEach(cleanup)
 
-const nextFrame = (): Promise<void> =>
-  new Promise((resolve) => requestAnimationFrame(() => resolve()))
-
-function arrivingMarker(
-  arriving: boolean,
-  onArrived: () => void,
-  actedSinceArrival: () => boolean = () => false
-): NativeChatNewRowsMarkerState {
-  return {
-    key: 'row',
-    place: 'above-row',
-    arriving,
-    onArrived,
-    onDismiss: () => {},
-    actedSinceArrival
-  }
+function markerIn(onDismiss: () => void): NativeChatNewRowsMarkerState {
+  return { key: 'row', place: 'above-row', onDismiss }
 }
 
-// Why: the window takes the click that brings it back, and that press can land just after focus
-// returns; the reveal waits a frame so the press can end the arrival before the view moves.
-it('reveals on the frame after the reader returns', async () => {
-  const onArrived = vi.fn()
-  const readerAtEnd = vi.fn(() => false)
-  render(
-    <NativeChatNewRowsMarker
-      marker={arrivingMarker(true, onArrived)}
-      readerAtEnd={readerAtEnd}
-      onReveal={() => {}}
-    />
-  )
-  expect(onArrived).not.toHaveBeenCalled()
-  await nextFrame()
-  expect(onArrived).toHaveBeenCalledOnce()
-  expect(readerAtEnd).toHaveBeenCalled()
+/** The marker as a transcript mounts it: inside the pane its dismissal listener watches. */
+function renderMarkerInPane(onDismiss: () => void) {
+  const pane = document.createElement('div')
+  pane.setAttribute('data-native-chat-root', '')
+  document.body.appendChild(pane)
+  return render(<NativeChatNewRowsMarker marker={markerIn(onDismiss)} />, { container: pane })
+}
+
+it('renders a separator marking the row it names', () => {
+  const view = renderMarkerInPane(vi.fn())
+  expect(view.getByRole('separator')).toBeTruthy()
 })
 
-it('does not reveal once a press in that frame has ended the arrival', async () => {
-  const onArrived = vi.fn()
-  const readerAtEnd = vi.fn(() => true)
-  const onReveal = vi.fn()
-  const view = render(
-    <NativeChatNewRowsMarker
-      marker={arrivingMarker(true, onArrived)}
-      readerAtEnd={readerAtEnd}
-      onReveal={onReveal}
-    />
-  )
-  view.rerender(
-    <NativeChatNewRowsMarker
-      marker={arrivingMarker(false, onArrived)}
-      readerAtEnd={readerAtEnd}
-      onReveal={onReveal}
-    />
-  )
-  await nextFrame()
-  expect(onArrived).not.toHaveBeenCalled()
-  expect(readerAtEnd).not.toHaveBeenCalled()
-  expect(onReveal).not.toHaveBeenCalled()
+it('dismisses when the conversation takes input', () => {
+  const onDismiss = vi.fn()
+  renderMarkerInPane(onDismiss)
+  document
+    .querySelector('[data-native-chat-root]')!
+    .dispatchEvent(new Event('beforeinput', { bubbles: true }))
+  expect(onDismiss).toHaveBeenCalledOnce()
 })
 
-// A press a visual's frame reports renders at default priority, so it may not end the arrival before the frame.
-it('does not reveal after a press counted before the frame, even before it renders', async () => {
-  let acted = false
-  const onArrived = vi.fn()
-  const readerAtEnd = vi.fn(() => true)
-  render(
-    <NativeChatNewRowsMarker
-      marker={arrivingMarker(true, onArrived, () => acted)}
-      readerAtEnd={readerAtEnd}
-      onReveal={() => {}}
-    />
-  )
-  acted = true
-  await nextFrame()
-  expect(onArrived).toHaveBeenCalledOnce()
-  expect(readerAtEnd).not.toHaveBeenCalled()
+// Find and other unrelated fields take text without the reader answering the conversation.
+it('does not dismiss input in fields that are not the conversation', () => {
+  const onDismiss = vi.fn()
+  renderMarkerInPane(onDismiss)
+  const field = document.createElement('input')
+  field.setAttribute('data-native-chat-typing-redirect-ignore', 'true')
+  document.querySelector('[data-native-chat-root]')!.appendChild(field)
+  field.dispatchEvent(new Event('beforeinput', { bubbles: true }))
+  expect(onDismiss).not.toHaveBeenCalled()
 })

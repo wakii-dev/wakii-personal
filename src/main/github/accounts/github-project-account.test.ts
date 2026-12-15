@@ -20,10 +20,11 @@ import { registerGitHubPRReviewHandlers } from '../../ipc/source-control/github-
 import { ghPullRequestsAndWorkItemsApi } from '../../../preload/api/github/gh-bridge-pull-requests-and-work-items'
 import { ghMutationsAndProjectsApi } from '../../../preload/api/github/gh-bridge-mutations-and-projects'
 import type { GhAccountBinding } from '../../../shared/github/accounts/account-binding'
+import type { IpcHandleListener } from '../../ipc/lazy-ipc-handle-group'
 
 const { exec, handle, invoke } = vi.hoisted(() => ({
   exec: vi.fn<typeof GhUtilsOwner1.ghExecFileAsync>(),
-  handle: vi.fn<(channel: string, listener: (event: unknown, args: unknown) => unknown) => void>(),
+  handle: vi.fn<(channel: string, listener: IpcHandleListener) => void>(),
   invoke: vi.fn<(channel: string, args: unknown) => Promise<unknown>>()
 }))
 vi.mock('../../git/command-runner/hosted-cli/gh-exec-file', async (original) => ({
@@ -215,15 +216,15 @@ describe('host account expectation through registered RPC and local preload', ()
       methods: [...GITHUB_REPO_WORK_ITEM_METHODS, ...GITHUB_PULL_REQUEST_METHODS]
     })
     handle.mockClear()
-    registerGitHubWorkItemHandlers(store)
-    registerGitHubIssueMutationHandlers(store)
-    registerGitHubPRReviewHandlers(store)
+    registerGitHubWorkItemHandlers(store, { handle: (channel, listener) => handle(channel, listener) })
+    registerGitHubIssueMutationHandlers(store, { handle: (channel, listener) => handle(channel, listener) })
+    registerGitHubPRReviewHandlers(store, { handle: (channel, listener) => handle(channel, listener) })
     invoke.mockImplementation(async (channel, args) => {
       const listener = handle.mock.calls.find(([name]) => name === channel)?.[1]
       if (!listener) {
         throw new Error('Missing IPC fixture handler')
       }
-      return listener({ sender: { id: 7 } }, args)
+      return listener({ sender: { id: 7 } } as unknown as Parameters<IpcHandleListener>[0], args)
     })
     exec.mockReset().mockImplementation(async (args, options) => {
       const endpoint = args.find((arg) => arg.startsWith('repos/')) ?? ''

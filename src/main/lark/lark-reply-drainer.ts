@@ -121,7 +121,7 @@ export class LarkReplyDrainer {
     for (;;) {
       let page: JournalConnectorReplyRow[]
       try {
-        page = await journal.readOwed(account, after, OUTBOX_PAGE_SIZE)
+        page = (await journal.readOwed?.(account, after, OUTBOX_PAGE_SIZE)) ?? []
       } catch (error) {
         console.warn('[lark-bridge] could not read reply outbox', error)
         if (this.drainTokens.get(appId) === token) {

@@ -183,7 +183,7 @@ export function createWslMoveWorld(userDataPath: string): WslMoveWorld {
         }
       }
     },
-    readHolding: async () => ({ repoIds: [], folderWorkspaceIds: [], highestGeneration: 0 })
+    readHolding: async () => ({ repos: [], repoIds: [], folderWorkspaceIds: [], highestGeneration: 0 })
   }
   let exports = 0
   let migrations = 0
@@ -282,6 +282,12 @@ export function createWslMoveWorld(userDataPath: string): WslMoveWorld {
       }
     }),
     finishOnDesktop: () => runWslMoveDesktopRewritePass({ userDataPath, warn: () => {} }),
+    refreshTerminals: async () => true,
+    sessionFocus: () => ({
+      activeWorktreeId: null,
+      activeWorkspaceKey: null,
+      activeWorkspaceExecutionHostId: null
+    }),
     progress: (event) => world.progress.push(event),
     newMigrationId: () => `move-${(migrations += 1)}`,
     now: () => new Date('2026-10-20T00:00:00.000Z')

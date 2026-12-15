@@ -2,6 +2,8 @@ import type { ExecutionHostId } from '../execution-host/execution-host'
 import type { HostedReviewProvider } from '../source-control/hosted-review/hosted-review-contracts'
 import { getWorkspaceCleanupCandidateHostId } from './workspace-cleanup-host-identity'
 import type { WorktreeAtRiskLocalFiles } from '../worktree/removal/at-risk-local-files'
+// Type-only, so the cycle back through workspace-cleanup-filter-model erases at build.
+import type { WorkspaceCleanupBrowseState } from './workspace-cleanup-browse-state'
 import type { AutomationWorkspaceProvenance } from '../worktree/types'
 import {
   isFinalAutomationRunStatus,
@@ -82,6 +84,8 @@ export type WorkspaceCleanupDismissal = {
 
 export type WorkspaceCleanupUIState = {
   dismissals: Record<string, WorkspaceCleanupDismissal>
+  // Optional for older hosts that publish dismissals only.
+  browse?: WorkspaceCleanupBrowseState
 }
 
 export type WorkspaceCleanupCandidate = {

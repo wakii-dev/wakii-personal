@@ -104,8 +104,10 @@ describe('fill-as-Set contract sau fix P1/P2', () => {
       turn('a'),
       link,
       async () => [],
-      async () =>
-        Object.assign(new Set([JSON.stringify(['other', link.externalId])]), { paused: false })
+      async () => ({
+        covered: new Set([JSON.stringify(['other', link.externalId])]),
+        paused: false
+      })
     )
     expect(told).toBe(false) // không match nhầm: full end chạy như không-cover
     expect(leaveSettled).toEqual([])

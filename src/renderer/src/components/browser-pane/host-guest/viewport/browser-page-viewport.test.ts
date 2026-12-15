@@ -14,7 +14,7 @@ import {
   ensureBrowserPageViewport,
   registerBrowserOverlaySlotViewport,
   removeBrowserPageViewport,
-  setBrowserPageAgentViewportSize,
+  setBrowserPageScreencastViewportSize,
   setBrowserPageViewportPresetSize
 } from './browser-page-viewport'
 
@@ -31,7 +31,7 @@ afterEach(() => {
   for (const id of ['page-1', 'page-2']) {
     unregisterPersistentWebview(id)
     removeBrowserPageViewport(id)
-    setBrowserPageAgentViewportSize(id, null)
+    setBrowserPageScreencastViewportSize(id, null)
     setBrowserPageViewportPresetSize(id, null)
   }
   for (const id of ['workspace-1']) {

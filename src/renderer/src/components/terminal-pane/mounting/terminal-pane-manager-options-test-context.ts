@@ -43,7 +43,8 @@ export function createPaneManagerOptionsTestContext(
       paneTitlesRef: { current: {} },
       setRenamingPaneId: vi.fn(),
       setPaneCount: vi.fn(),
-      setPaneLayoutRevision: vi.fn()
+      setPaneLayoutRevision: vi.fn(),
+      restructureWhileUnzoomed: vi.fn()
     },
     // Option construction captures these lifecycle-only values without reading them.
     get refs(): TerminalPaneManagerOptionsContext['refs'] {

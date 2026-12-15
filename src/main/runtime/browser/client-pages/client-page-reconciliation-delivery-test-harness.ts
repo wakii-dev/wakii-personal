@@ -34,7 +34,11 @@ class ReconciliationDeliveryRuntime extends OrcaRuntimeService {
 
 export function createReconciliationDeliveryRuntime() {
   const profile = createProfile()
-  const hostRuntime = new ReconciliationDeliveryRuntime(profile.store, undefined, {})
+  const hostRuntime = new ReconciliationDeliveryRuntime(
+    { ...profile.store, setWorktreeMetaBatch: () => [] },
+    undefined,
+    {}
+  )
   const rpc = new RpcDispatcher({ runtime: hostRuntime, methods: BROWSER_CLIENT_HOST_METHODS })
   const streams: { stopped: AbortController; completion: Promise<void> }[] = []
   function attach() {

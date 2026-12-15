@@ -214,7 +214,7 @@ export function useAgentMenuObservation(
     chatProgram: (agent) =>
       unresolvedTarget
         ? 'unlearned'
-        : readChatProgram({ hostStatuses }, agent, input, detectedIds),
+        : readChatProgram(hostStatuses, agent, input, detectedIds),
     hostChatAnswer: answerFor,
     offerAgentSetup: options?.offerAgentSetup,
     hostPlatform: facts.hostPlatform

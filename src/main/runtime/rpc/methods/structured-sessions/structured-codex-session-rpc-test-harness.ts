@@ -109,7 +109,10 @@ function fakeCodex(): FakeCodex {
         return {}
       },
       notify: () => {},
-      respond: (id, result) => connection.replies.push({ id, result }),
+      respond: (id, result) => {
+        connection.replies.push({ id, result })
+        return true
+      },
       respondWithError: (id, code) => connection.replies.push({ id, code }),
       close: async () => {
         connection.closed = true

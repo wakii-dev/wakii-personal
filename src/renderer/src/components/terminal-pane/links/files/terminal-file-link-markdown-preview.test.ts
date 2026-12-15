@@ -7,7 +7,7 @@ import {
   makeUnifiedTab
 } from '@/store/slices/tabs/tab-group.test-fixture'
 import type { TabGroupLayoutNode } from '../../../../../../shared/workspace-layout/tab-groups/tab-types'
-import { openLinkedFile } from './terminal-file-link-editor-open'
+import { openLinkedFileInEditor } from './terminal-file-link-editor-open'
 
 // It reads tab writes back from the window store; with the switch on they go to main first.
 vi.mock('../../../../../../shared/workspace-layout/layout-owner-switch', () => ({
@@ -53,12 +53,11 @@ function seed(groups: string[], layout: TabGroupLayoutNode, editorIn: string[] =
 }
 
 const open = (isCurrent = () => true) =>
-  openLinkedFile(
+  openLinkedFileInEditor(
     FILE,
     captureEditorOpenLinkIntent(state(), WT, 'chat'),
     { line: null, column: null },
-    isCurrent,
-    true
+    isCurrent
   )
 
 beforeEach(() => {
@@ -66,7 +65,7 @@ beforeEach(() => {
 })
 
 it('with one group, opens in a new split beside the chat and leaves the chat showing', () => {
-  expect(open()).toBe(true)
+  expect(open()).not.toBeNull()
   const [preview] = previewTabs()
   expect(preview?.groupId).toBeDefined()
   expect(preview?.groupId).not.toBe('a')
@@ -84,9 +83,9 @@ it('opens in the editor group next to the chat, and a second open reuses that pr
     },
     ['b']
   )
-  expect(open()).toBe(true)
+  expect(open()).not.toBeNull()
   expect(previewTabs().map((tab) => tab.groupId)).toEqual(['b'])
-  expect(open()).toBe(true)
+  expect(open()).not.toBeNull()
   expect(previewTabs().map((tab) => tab.groupId)).toEqual(['b'])
   expect(state().groupsByWorktree[WT].map((group) => group.id)).toEqual(['a', 'b'])
 })
@@ -109,12 +108,12 @@ it('lands beside the chat even when focus moves to another group mid-open', () =
   )
   const intent = captureEditorOpenLinkIntent(state(), WT, 'chat')
   state().focusGroup(WT, 'c')
-  expect(openLinkedFile(FILE, intent, { line: null, column: null }, () => true, true)).toBe(true)
+  expect(openLinkedFileInEditor(FILE, intent, { line: null, column: null }, () => true)).not.toBeNull()
   expect(previewTabs().map((tab) => tab.groupId)).toEqual(['b'])
 })
 
 it('a superseded click opens nothing', () => {
-  expect(open(() => false)).toBe(false)
+  expect(open(() => false)).toBeNull()
   expect(previewTabs()).toEqual([])
   expect(state().openFiles).toEqual([])
 })

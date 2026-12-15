@@ -17,6 +17,8 @@ import { formatOptionalPrimaryShortcutLabel } from '@/lib/keyboard/useShortcutLa
 import { openNewWorkspaceFromShortcut } from '@/hooks/app-commands/new-workspace-command'
 import { runWorktreeDelete } from '@/components/sidebar/workspace-actions/deletion/delete-worktree-flow'
 import { openWorkspaceBrowserTab } from '@/lib/browser/workspace/workspace-browser-tab-open'
+import { openHtmlFilePreview } from '@/lib/browser/documents/open-html-file-preview'
+import type { LocalFileUrl } from '../../../../shared/file-links/html-file-url'
 import { findGroupAndWorktree } from '@/store/slices/tabs/tab-group-state'
 import {
   buildCmdJQuickActionContext,
@@ -215,17 +217,26 @@ function cmdJRunners() {
     activeGroupSnapshot: null,
     openNewBrowserTab: (groupId: string) =>
       useAppStore.getState().openNewBrowserTabInActiveWorkspace(groupId),
-    openBrowserUrl: async (groupId: string, url: string) => {
+    openBrowserUrl: async (groupId: string, target: string | LocalFileUrl) => {
       const state = useAppStore.getState()
       const workspaceId =
         findGroupAndWorktree(state.groupsByWorktree, groupId)?.worktreeId ?? state.activeWorktreeId
       if (!workspaceId) {
         return
       }
+      if (typeof target !== 'string') {
+        openHtmlFilePreview({
+          filePath: target.filePath,
+          ...(target.hash ? { hash: target.hash } : {}),
+          worktreeId: workspaceId,
+          targetGroupId: groupId
+        })
+        return
+      }
       await openWorkspaceBrowserTab({
         workspaceId,
         targetGroupId: groupId,
-        url,
+        url: target,
         intent: { kind: 'url' }
       })
     },

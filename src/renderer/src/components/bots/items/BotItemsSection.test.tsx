@@ -112,7 +112,6 @@ function Section({
     <BotItemsSection
       bot={BOT}
       list={list}
-      chats={[]}
       seenEventId={read ? 'e0' : null}
       filter={filter}
       onFilter={() => {}}

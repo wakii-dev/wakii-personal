@@ -250,7 +250,7 @@ describe('directed human Slack requests', () => {
         ...restarted.turn('retry-turn', 'retry', 'completed', retryProse)
       ])
       await restarted.recovery.boot()
-      const rows = await restarted.journal.readOwed(ACCOUNT, null, 5)
+      const rows = (await restarted.journal.readOwed?.(ACCOUNT, null, 5)) ?? []
       const events = replyEventsOf(
         rows.flatMap((row) => (row.fill ? [{ ...row, fill: row.fill }] : []))
       )

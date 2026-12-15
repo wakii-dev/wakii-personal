@@ -4,7 +4,19 @@ import { normalizeAutomationRunWorkspaceDisplayName } from '../../scheduling-aut
 import type { AutomationDefinitionOperations } from '../../scheduling-automations/automation-definition-operations'
 import type { AutomationRunOperations } from '../../scheduling-automations/automation-run-operations'
 import type { WriteFlushBarrierOperations } from '../profile-writing/write-flush-barriers'
-import type { AutomationPersistence, AutomationPersistenceRuntime } from './automation-persistence'
+import type { StoreRuntimeState } from '../store-runtime-state'
+import type { AutomationPersistence } from './automation-persistence'
+
+// The runtime slice the upstream AutomationPersistence carries; declared here because the
+// class keeps it private.
+type AutomationPersistenceRuntime = Pick<
+  StoreRuntimeState,
+  | 'automationListProjectionCache'
+  | 'automationRunsChanges'
+  | 'dirtyProfileStateDomains'
+  | 'state'
+  | 'storageAuthority'
+>
 
 export const automationPersistenceContext = Symbol('AutomationPersistence')
 
@@ -41,9 +53,12 @@ export function getAutomationDefinitionOperations(
       owner[automationPersistenceContext].preferences.recordFeatureInteraction(
         'automation-created'
       ),
-    recordAutomationRunsMutation: (runs) => {
-      owner[automationPersistenceContext].runtime.pendingAutomationRunsAfter = runs
-      owner[automationPersistenceContext].runtime.dirtyProfileStateDomains?.add('automationRuns')
+    recordAutomationRunsDelta: (delta, prev, next) => {
+      owner[automationPersistenceContext].runtime.automationRunsChanges.recordDeltaOrReplace(
+        delta,
+        prev,
+        next
+      )
     }
   }
 }
@@ -55,8 +70,12 @@ export function getAutomationRunOperations(owner: AutomationPersistence): Automa
       markAutomationDomains(owner)
       owner[automationPersistenceContext].flushBarriers.flush()
     },
-    recordAutomationRunsMutation: (runs) => {
-      owner[automationPersistenceContext].runtime.pendingAutomationRunsAfter = runs
+    recordAutomationRunsDelta: (delta, prev, next) => {
+      owner[automationPersistenceContext].runtime.automationRunsChanges.recordDeltaOrReplace(
+        delta,
+        prev,
+        next
+      )
     },
     recordManualRun: () =>
       owner[automationPersistenceContext].preferences.recordFeatureInteraction('automation-run'),

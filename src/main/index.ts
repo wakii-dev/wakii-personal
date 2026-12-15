@@ -181,7 +181,7 @@ function publishOsOpenedDocuments(): void {
  * content re-delivers (the tab refresh/focus layer arrives with the viewer slice).
  */
 function publishOsOpenedWakiiFiles(): void {
-  const targetWindow = state.mainWindow
+  const targetWindow = mainWindow()
   if (!state.wakiiFileOpenListenerReady || !targetWindow || targetWindow.isDestroyed()) {
     return
   }

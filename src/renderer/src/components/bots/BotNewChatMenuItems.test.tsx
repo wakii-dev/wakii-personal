@@ -33,7 +33,11 @@ vi.mock('@/lib/agent-session/open/activate-ai-vault-structured-session', () => (
 vi.mock('sonner', () => ({ toast: { error: calls.toast } }))
 
 import { BotNewChatMenuItems } from './BotNewChatMenuItems'
-import { botAgentChoices, botNewChatAgents } from '../../../../shared/bots/bot-agent-choices'
+import {
+  botAgentChoices,
+  botHomeOffers,
+  botNewChatAgents
+} from '../../../../shared/bots/bot-agent-choices'
 
 afterEach(() => {
   cleanup()
@@ -91,7 +95,7 @@ function openMenu(model: NewTabAgentMenuModel = BOTH, forBot: Bot = bot): void {
       <DropdownMenuTrigger>+</DropdownMenuTrigger>
       <DropdownMenuContent>
         <input aria-label="Search" />
-        <BotNewChatMenuItems bot={forBot} model={model} />
+        <BotNewChatMenuItems bot={forBot} offers={botHomeOffers(forBot, model, null)} />
       </DropdownMenuContent>
     </DropdownMenu>
   )

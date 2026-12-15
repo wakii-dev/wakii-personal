@@ -53,14 +53,10 @@ describe('OrcaRuntimeService', () => {
     const paneKey = makePaneKey('tab-1', '44444444-4444-4444-8444-444444444444')
     const generation = declarePendingPaneSerializer(paneKey, undefined)
     try {
-      seedHeadlessTerminalFromSpawnResult(
-        runtime,
-        {
-          id: 'cold-pty',
-          coldRestore: { scrollback: 'restored history\r\n', cwd: '/tmp', cols: 40, rows: 6 }
-        },
-        paneKey
-      )
+      seedHeadlessTerminalFromSpawnResult(runtime, {
+        id: 'cold-pty',
+        coldRestore: { scrollback: 'restored history\r\n', cwd: '/tmp', cols: 40, rows: 6 }
+      })
       runtime.onPtyData('cold-pty', 'fresh shell prompt $ ', 100)
 
       const snapshot = await runtime.serializeHiddenOutputRecoveryBuffer('cold-pty', {

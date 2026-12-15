@@ -23,12 +23,14 @@ function sourceDetail(
   source: PluginMarketplaceHostSourceState,
   t: Translate = translate
 ): React.ReactNode {
-  const trust = source.managed
-    ? managedCatalogLabel(source.managedByTeams ?? [], t)
+  // A source carries no managed flag: its team names stand in for one, as the update identity reads it.
+  const managed = source.managedByTeams
+  const trust = managed
+    ? managedCatalogLabel(managed, t)
     : source.official
       ? t('auto.components.settings.PluginManager.verified', 'verified')
       : t('auto.components.settings.PluginManager.unverified', 'unverified')
-  if (!source.managed && source.official) {
+  if (!managed && source.official) {
     const owner = source.marketplace?.owner
     return owner ? `${trust} · ${owner}` : trust
   }

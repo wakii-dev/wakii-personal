@@ -39,6 +39,7 @@ describe('orcad client page commands', () => {
       getAvailableAuthoritativeWindow: () => null,
       getAuthoritativeWindowId: () => 1,
       getAvailableAuthoritativeWindowId: () => 1,
+      notifyBrowserPageList: () => {},
       getOffscreenBrowserBackend: () => null,
       getAuthoritativeWindow: unexpected('window')
     }

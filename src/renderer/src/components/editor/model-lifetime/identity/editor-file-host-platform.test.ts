@@ -22,7 +22,7 @@ import {
 import { getDefaultSettings } from '../../../../../../shared/orca-profiles/constants'
 import type { HostAuthority } from '../../../../../../shared/execution-host/host-authority'
 import type { SshConnectionState } from '../../../../../../shared/remote-runtime/ssh/ssh-types'
-import { resolveOpenFileNewModelLineEnding } from '../buffer-text/editor-new-model-line-ending'
+import { resolveNewModelLineEnding } from '../../../../../../shared/editor/saving/editor-end-of-line'
 import { resolveEditorFileHostPlatform } from './editor-file-host-platform'
 
 const WORKTREE_ID = 'repo::/home/me/repo'
@@ -73,13 +73,27 @@ function sshState(remotePlatform?: 'linux'): SshConnectionState {
   return { targetId: 'box', status: 'connected', error: null, reconnectAttempt: 0, remotePlatform }
 }
 
-const eolOf = (store: ReturnType<typeof createTestStore>) =>
-  resolveOpenFileNewModelLineEnding(
-    store.getState(),
-    store.getState().runtimeStatusByEnvironmentId,
-    'file-1',
-    'plaintext'
-  )
+// Local mirror of the private buffer-text resolver: the same open-file lookup and
+// setting/host-platform mapping, driven against the real host-platform resolution.
+const eolOf = (store: ReturnType<typeof createTestStore>) => {
+  const state = store.getState()
+  const file = state.openFiles?.find((entry) => entry.id === 'file-1')
+  if (!file) {
+    return null
+  }
+  const setting = state.settings?.editorEndOfLine
+  return resolveNewModelLineEnding({
+    setting,
+    hostPlatform:
+      setting === 'lf' || setting === 'crlf'
+        ? null
+        : resolveEditorFileHostPlatform(
+            state,
+            state.runtimeStatusByEnvironmentId,
+            file
+          )
+  })
+}
 
 const wslRoute = {
   executionHostId: 'runtime:wsl-ubuntu',

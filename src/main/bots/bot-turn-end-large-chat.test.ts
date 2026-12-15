@@ -126,7 +126,7 @@ async function largeBotHome() {
     undefined,
     botChatJournal(async () => reads)
   )
-  context.launched('chat', 'bot-1', FOLDER, { soul: null, memory: '' }, true, HELD_BOT_RULES)
+  context.launched('chat', 'bot-1', FOLDER, { soul: null, memory: '' }, true, HELD_BOT_RULES, false)
   return {
     turn,
     replies,

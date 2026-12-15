@@ -1,18 +1,12 @@
-import React, { useMemo } from 'react'
-import { useAppStore } from '@/store'
+import React from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import type { WorkspaceCleanupCandidate } from '../../../../../shared/workspace-cleanup/workspace-cleanup'
-import { formatBytes } from '../../../../../shared/text/format-bytes'
 import { CandidateRow, type WorkspaceCleanupDeletionPhase } from './workspace-cleanup-candidate-row'
+import { buildWorkspaceCleanupPickRows } from '../browse/workspace-cleanup-presets'
 import { WorkspaceCleanupCandidateList } from './workspace-cleanup-candidate-list'
 import { WorkspaceCleanupEmptyState } from '../dialog/workspace-cleanup-dialog-notices'
 import type { WorkspaceCleanupFacets } from '../query/workspace-cleanup-facets'
-import { formatWorkspaceCleanupRelativeTime } from './workspace-cleanup-relative-time'
 import type { WorkspaceCleanupFailure } from '@/store/slices/workspace-cleanup/workspace-cleanup-removal'
-import {
-  findWorkspaceCleanupCandidateRepo,
-  groupWorkspaceCleanupReposById
-} from '../candidate-evidence/workspace-cleanup-review-lookup'
 import type { WorkspaceCleanupGroup } from '../../../../../shared/workspace-cleanup/workspace-cleanup-groups'
 
 export type WorkspaceCleanupRowListState = {
@@ -50,9 +44,6 @@ export function WorkspaceCleanupRowList(props: WorkspaceCleanupRowListState): Re
   const { rows, loading, hasScanned, scannedCandidates } = props
   const scannedCount = scannedCandidates.length
   const settled = !loading && hasScanned
-  const repos = useAppStore((s) => s.repos)
-  const reposById = useMemo(() => groupWorkspaceCleanupReposById(repos), [repos])
-  const hasMeasuredSizes = useMemo(() => rows.some((row) => row.sizeBytes !== null), [rows])
   return (
     <>
       {settled && scannedCount === 0 ? (
@@ -84,37 +75,28 @@ export function WorkspaceCleanupRowList(props: WorkspaceCleanupRowListState): Re
         rows={rows}
         getRowKey={(row) => row.identity}
         scrollElement={props.scrollElement}
-        renderRow={(row, index) => (
-          <CandidateRow
-            key={row.identity}
-            identity={row.identity}
-            candidate={row.candidate}
-            reviewInfo={row.review}
-            repo={findWorkspaceCleanupCandidateRepo(row.candidate, reposById)}
-            group={props.getRowGroup(row)}
-            last={rows.length > 1 && index === rows.length - 1}
-            expanded={props.expandedRowIds.has(row.identity)}
-            lastActivityLabel={formatWorkspaceCleanupRelativeTime(row.lastActivityAt, props.now)}
-            sizeLabel={row.sizeBytes === null ? null : formatBytes(row.sizeBytes)}
-            showSizeColumn={hasMeasuredSizes}
-            workspaceStatusLabel={row.workspaceStatusLabel}
-            deletionPhase={props.deletionPhaseByIdentity[row.identity]}
-            // Background scans leave rows interactive; only batch removal or the row’s own delete disables them.
-            removing={props.deletingIdentities.has(row.identity)}
-            selected={
-              props.selectedIds.has(row.identity) && !props.deletingIdentities.has(row.identity)
-            }
-            failure={props.rowFailures[row.identity]}
-            onToggleExpanded={props.onToggleExpanded}
-            onToggleSelected={props.onToggleSelected}
-            onView={props.onView}
-            onIgnore={props.onIgnore}
-            onRestore={props.onRestore}
-            onRemove={props.onRemove}
-            onForgetLocally={props.onForgetLocally}
-            onDeleteAnyway={props.onDeleteAnyway}
-          />
-        )}
+        renderRow={(row) => {
+          // The shared row derives its tag from the candidate, so the facets row is rebuilt into it.
+          const pickRow = buildWorkspaceCleanupPickRows([row.candidate], props.now)[0] ?? null
+          if (!pickRow) {
+            return null
+          }
+          return (
+            <CandidateRow
+              key={row.identity}
+              row={pickRow}
+              now={props.now}
+              deletionPhase={props.deletionPhaseByIdentity[row.identity]}
+              failure={props.rowFailures[row.identity]}
+              // Background scans leave rows interactive; only batch removal or the row’s own delete disables them.
+              selected={
+                props.selectedIds.has(row.identity) && !props.deletingIdentities.has(row.identity)
+              }
+              onToggleSelected={props.onToggleSelected}
+              onDeleteAnyway={props.onDeleteAnyway}
+            />
+          )
+        }}
       />
     </>
   )

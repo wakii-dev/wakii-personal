@@ -40,7 +40,7 @@ describe('migratePlaintextCredentials', () => {
     rmSync(dir, { recursive: true, force: true })
   })
 
-  it('seals a legacy plaintext token in place without losing it, and tightens its mode', () => {
+  it('seals a legacy plaintext token in place without losing it, and tightens its mode', async () => {
     const path = join(dir, 'linear-token.enc')
     writeFileSync(path, 'lin_api_plaintext', 'utf8')
     chmodSync(path, 0o644)

@@ -3,7 +3,7 @@ import type { AgentSessionStatusSummary } from '../../../../shared/agent-session
 import type { Bot } from '../../../../shared/bot-types'
 import { structuredAgentSessionTabId } from '../../../../shared/agent-session/view/structured-agent-session-projection'
 import type { Tab } from '../../../../shared/workspace-layout/tab-groups/tab-types'
-import { botBackgroundSessionTabs } from './bot-background-sessions'
+import { botSessionStandIn, projectBotSessions } from './bot-background-session-stand-in'
 
 // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only folderWorkspaceId is read.
 const bots = [{ folderWorkspaceId: 'fw-1' } as Bot]
@@ -24,11 +24,10 @@ describe('botBackgroundSessionTabs', () => {
   it("stands in for a bot session's tab while it has none", () => {
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only entityId is read.
     const openTab = { entityId: 'opened' } as Tab
-    const sessions = botBackgroundSessionTabs(
-      bots,
-      [],
+    const standIn = botSessionStandIn(bots, [], { 'folder:fw-1': [openTab] })
+    const sessions = projectBotSessions(
       hostSessions(['thread', 'folder:fw-1'], ['opened', 'folder:fw-1'], ['other', 'folder:fw-2']),
-      { 'folder:fw-1': [openTab] }
+      standIn
     )
 
     expect(sessions).toEqual([

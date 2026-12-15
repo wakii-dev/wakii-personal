@@ -1,7 +1,7 @@
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { runProcess } from '@orca/process-host'
-import { defineMethod } from '../../core'
+import { defineMethod, notShared } from '../../core'
 import {
   RecipeGateApproveParams,
   RecipeRunViewParams
@@ -16,7 +16,7 @@ import { resolveTeamChatDbPath } from '../../../../recipes-runner/recipe-run-db-
 export const RECIPES_METHODS = [
   defineMethod({
     name: 'recipes.runView',
-    permission: 'workspace',
+    ...notShared('workspace'),
     params: RecipeRunViewParams,
     handler: (params) => {
       const run = readRecipeRunCardView(resolveTeamChatDbPath(), { runId: params.runId })
@@ -25,7 +25,7 @@ export const RECIPES_METHODS = [
   }),
   defineMethod({
     name: 'recipes.approveGate',
-    permission: 'workspace',
+    ...notShared('workspace'),
     params: RecipeGateApproveParams,
     handler: async (params) => {
       const run = readRecipeRunCardView(resolveTeamChatDbPath(), { runId: params.runId })

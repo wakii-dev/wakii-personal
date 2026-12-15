@@ -25,7 +25,7 @@ it('keeps a chat diagram visible after its Activity is hidden and revealed', asy
     <Activity mode={visible ? 'visible' : 'hidden'}>
       {/* Markdown preview headings render github-slugger IDs such as a repeated "Mermaid" heading's. */}
       <h3 id="mermaid-1">Mermaid</h3>
-      <MermaidBlock content="flowchart LR; A-->B" isDark={false} onExpand={onExpand} />
+      <MermaidBlock content="flowchart LR; A-->B" onExpand={onExpand} />
     </Activity>
   )
   const view = render(pane(true))

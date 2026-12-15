@@ -116,6 +116,7 @@ export function coordinatorRunRow(fields: Partial<CoordinatorRun>): CoordinatorR
     status: 'running',
     coordinator_handle: 'term_fixture',
     poll_interval_ms: 2000,
+    starter_person: null,
     created_at: createdAt,
     completed_at: null,
     scheduler_lost_at: null,

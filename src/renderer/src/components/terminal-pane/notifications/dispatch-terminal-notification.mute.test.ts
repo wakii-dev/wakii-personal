@@ -74,7 +74,7 @@ function seed(muted: Record<string, boolean>): void {
       ]
     ]),
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only fields read.
-    settings: { experimentalTerminalAttention: true } as GlobalSettings,
+    settings: {} as GlobalSettings,
     notificationsMutedByWorktree: muted
   })
 }

@@ -63,7 +63,8 @@ async function restingMenu(pluginFlag: 'supported' | 'unsupported') {
       claudeCliFlags: {
         check: async () => pluginFlag,
         prewarm: () => {},
-        observeExit: () => {}
+        observeExit: () => {},
+        hasManagedSideloadRefusal: () => false
       } satisfies ClaudeCliFlagSupport,
       prepareSessionLinkedSkills: async () => ({
         root: {

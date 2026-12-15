@@ -143,8 +143,9 @@ it('resolves aliases and openers and presents hidden or removed rows as removed'
   ])
   const history = read({
     kind: 'history-items',
-    itemIds: ['provider:send', 'orca:rejected', 'gone'],
-    options: { includeOpeners: true }
+    keys: ['provider:send', 'orca:rejected', 'gone'],
+    openers: 3,
+    remainingBytes: 16 * 1024 * 1024
   }).items
   expect(
     history.map(({ key, canonicalItemId, removed, openedTurnIds }) => ({

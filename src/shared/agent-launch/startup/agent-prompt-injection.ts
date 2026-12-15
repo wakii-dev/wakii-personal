@@ -1,5 +1,8 @@
 import { countAgentTuiInputLines } from './agent-tui-input-clear'
 import { sanitizeAgentPromptText } from './agent-prompt-sanitize'
+
+// Fork callers (terminal send payload) import the sanitizer from this module; keep the re-export.
+export { sanitizeAgentPromptText }
 import {
   isClaudePastedTextChipDraft,
   PASTED_TEXT_LINES_PLACEHOLDER

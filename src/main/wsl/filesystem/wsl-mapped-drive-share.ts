@@ -12,8 +12,7 @@ import {
   wslMappedDriveLastKnownWslShare,
   rememberWslMappedDriveFailure,
   rememberWslMappedDriveRead,
-  wslMappedDriveLastKnownShare,
-  clearWslMappedDriveLastKnownForTests
+  wslMappedDriveLastKnownShare
 } from './wsl-mapped-drive-last-known'
 import { blockedWslDistroForPath } from './wsl-path-blocked-distro'
 

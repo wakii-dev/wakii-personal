@@ -430,7 +430,14 @@ describe('Bots search', () => {
     ]
     useAppStore.setState({
       folderWorkspaces: [home(), home({ id: 'fw-2' })],
-      botSidebarView: { sortBy: 'manual', hidePausedBots: true, hideSleepingBots: false, hideSleepingWorkers: false }
+      botSidebarView: {
+        sortBy: 'manual',
+        hidePausedBots: true,
+        hideSleepingBots: false,
+        hideSharedBots: false,
+        hidePoppedOutBots: false,
+        hideSleepingWorkers: false
+      }
     })
     renderSection()
     const field = openSearch()
@@ -590,7 +597,14 @@ describe('Collapse all bots', () => {
     twoFoldedBots('hidden-paused')
     mocks.bots = [mocks.bots[0]!, { ...mocks.bots[1]!, paused: true }]
     useAppStore.setState({
-      botSidebarView: { sortBy: 'manual', hidePausedBots: true, hideSleepingBots: false, hideSleepingWorkers: false }
+      botSidebarView: {
+        sortBy: 'manual',
+        hidePausedBots: true,
+        hideSleepingBots: false,
+        hideSharedBots: false,
+        hidePoppedOutBots: false,
+        hideSleepingWorkers: false
+      }
     })
     renderSection()
     fireEvent.click(screen.getByRole('button', { name: 'Expand all bots' }))

@@ -67,7 +67,7 @@ export function useChatAgentDetection() {
     return chatAgents
       .filter(
         (agent) =>
-          readChatProgram({ hostStatuses: statuses }, agent, context, nativeDetected) ===
+          readChatProgram(statuses, agent, context, nativeDetected) ===
           'available'
       )
       .join(',')

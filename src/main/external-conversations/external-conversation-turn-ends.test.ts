@@ -45,11 +45,11 @@ it("keeps a failed turn's reason on its state-only end, which the cloud stores f
     },
     link,
     async () => [],
-    async () =>
-      Object.assign(new Set([JSON.stringify([stamp.account, link.externalId])]), {
-        paused: true,
-        resumesAt: 9_000
-      })
+    async () => ({
+      covered: new Set([JSON.stringify([stamp.account, link.externalId])]),
+      paused: true,
+      resumesAt: 9_000
+    })
   )
   expect(told).toBe(true)
   expect(emit).toHaveBeenCalledWith(

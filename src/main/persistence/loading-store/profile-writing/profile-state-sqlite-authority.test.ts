@@ -10,6 +10,7 @@ import {
   openProfileStateDatabaseReadOnly
 } from '../../profile-state/database/profile-state-database'
 import { profileStateJsonExportPath } from '../../profile-state/legacy-json/profile-state-export-path'
+import { writeVersionedProfileStateExport } from '../../profile-state/legacy-json/profile-state-versioned-export'
 import { buildProfileStateCutoverFixture } from '../../profile-state-cutover-fixture'
 
 vi.mock('electron', () => ({
@@ -159,7 +160,11 @@ describe('Store with an injected SQLite profile-state authority', () => {
     const authority = createAuthority(databasePath, 'profile-authority-test')
     authority.writeSerializedState(Buffer.from(JSON.stringify({ settings: { theme: 'dark' } })))
     const store = new Store({ dataFile, profileStateAuthority: authority })
-    const revision = store.writeLatestProfileStateJsonExport()
+    // The Store publishes through the versioned export writer during startup migration; the
+    // test drives the same path directly against the authority.
+    const revision = writeVersionedProfileStateExport(dataFile, (path) =>
+      authority.writeJsonExport(path)
+    )
     if (revision === undefined) {
       throw new Error('Expected the SQLite authority to publish a revisioned export')
     }
@@ -167,7 +172,9 @@ describe('Store with an injected SQLite profile-state authority', () => {
     mkdirSync(dirname(exportPath), { recursive: true })
     writeFileSync(exportPath, '{"settings":{"theme":"tampered"}}', 'utf8')
 
-    expect(() => store.writeLatestProfileStateJsonExport()).toThrow(
+    expect(() =>
+      writeVersionedProfileStateExport(dataFile, (path) => authority.writeJsonExport(path))
+    ).toThrow(
       'already exists with different content'
     )
     expect(readFileSync(exportPath, 'utf8')).toContain('tampered')

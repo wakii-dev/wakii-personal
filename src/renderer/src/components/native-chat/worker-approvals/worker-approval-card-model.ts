@@ -6,7 +6,6 @@ import type {
 import type { Translate } from '@/i18n/use-translate'
 import {
   approvalRecordDetail,
-  approvalRecordTool,
   type NativeChatApprovalRecordLine
 } from '../prompts/native-chat-approval-record'
 
@@ -42,7 +41,8 @@ export function workerApprovalRecordLine(
   const outcome = approval.outcome
   const decision = outcome?.decision ?? null
   const by = outcome?.by
-  const values = { tool: approvalRecordTool(approval.summary.tool, approval.summary.title), task }
+  // The tool line names the tool when the agent named one, and falls back to the title.
+  const values = { tool: approval.summary.tool ?? approval.summary.title, task }
   const base = {
     values,
     detail: approvalRecordDetail(approval.summary.detail),
