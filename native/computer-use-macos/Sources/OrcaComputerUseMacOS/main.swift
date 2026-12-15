@@ -4386,8 +4386,8 @@ private final class PermissionWindowController: NSWindowController {
         super.init(window: window)
         permissionStatusRefresh = PermissionStatusRefreshCoordinator(
             probe: permissionStatusSnapshotSettled,
-            handler: { [weak self] snapshot in
-                Task { @MainActor in
+            handler: { snapshot in
+                Task { @MainActor [weak self] in
                     self?.applyPermissionStatus(snapshot)
                 }
             }
@@ -5892,14 +5892,22 @@ if arguments.first == "--agent" {
     if shouldAgentBecomeSelfResponsible(arguments: arguments) {
         becomeSelfResponsible(required: false)
     }
-    runAgent(socketPath: arguments[1], token: token)
+    // swift-tools-version is 5.10 here (Xcode 15.4), so top-level main.swift is not implicitly
+    // @MainActor like it is under tools 6.0; these CLI paths all run on the main thread.
+    MainActor.assumeIsolated {
+        runAgent(socketPath: arguments[1], token: token)
+    }
 } else if arguments.first == "--permissions" {
-    runPermissionCheck(copy: permissionCopy)
+    MainActor.assumeIsolated {
+        runPermissionCheck(copy: permissionCopy)
+    }
 } else if arguments.first == "--permission" {
-    runPermissionCheck(
-        initialPermission: PermissionKind.parse(arguments.dropFirst().first),
-        copy: permissionCopy
-    )
+    MainActor.assumeIsolated {
+        runPermissionCheck(
+            initialPermission: PermissionKind.parse(arguments.dropFirst().first),
+            copy: permissionCopy
+        )
+    }
 } else if arguments.first == "--permission-status" {
     becomeSelfResponsible(required: true)
     printPermissionStatus()
