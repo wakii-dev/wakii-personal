@@ -74,7 +74,7 @@ describe('shutdownWorktreeTerminals (sleep) — agent status hygiene', () => {
       },
       ptyIdsByTabId: { 'tab-1': ['pty-agent', 'pty-shell'] },
       unreadTerminalTabs: { 'tab-1': true },
-      unreadTerminalPanes: { [targetPaneKey]: true, [siblingPaneKey]: true },
+      unreadTerminalTabs: { [targetPaneKey]: true, [siblingPaneKey]: true },
       unreadAgentCompletionPanes: { [targetPaneKey]: true, [siblingPaneKey]: true },
       lastTerminalInputAtByPaneKey: { [targetPaneKey]: 1000, [siblingPaneKey]: 1100 },
       pendingIssueCommandSplitByTabId: { 'tab-1': { command: 'issue' } }
@@ -136,8 +136,8 @@ describe('shutdownWorktreeTerminals (sleep) — agent status hygiene', () => {
     expect(state.manuallyUnreadTurnsByPaneKey[targetPaneKey]).toBe(1000)
     expect(state.agentStatusByPaneKey.get(siblingPaneKey)).toBeDefined()
     expect(state.unreadTerminalTabs['tab-1']).toBe(true)
-    expect(state.unreadTerminalPanes[targetPaneKey]).toBe(true)
-    expect(state.unreadTerminalPanes[siblingPaneKey]).toBe(true)
+    expect(state.unreadTerminalTabs[targetPaneKey]).toBe(true)
+    expect(state.unreadTerminalTabs[siblingPaneKey]).toBe(true)
     expect(state.unreadAgentCompletionPanes[targetPaneKey]).toBe(true)
     expect(state.unreadAgentCompletionPanes[siblingPaneKey]).toBe(true)
     expect(state.lastTerminalInputAtByPaneKey[targetPaneKey]).toBeUndefined()

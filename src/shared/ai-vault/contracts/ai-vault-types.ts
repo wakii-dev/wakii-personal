@@ -69,6 +69,7 @@ export type AiVaultGroup = 'project' | 'folder' | 'agent'
 
 export const AI_VAULT_AGENT_LABELS = {
   claude: 'Claude',
+  gemini: 'Gemini',
   codebuddy: 'CodeBuddy',
   qoder: 'Qoder',
   codex: 'Codex',

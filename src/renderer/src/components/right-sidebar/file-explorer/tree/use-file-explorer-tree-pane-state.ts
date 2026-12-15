@@ -127,6 +127,7 @@ export function useFileExplorerTreePaneState({
     runtimeEnvironmentIdOrLocalUnlessTwin(s, activeWorktreeId)
   )
   const toggleDir = appStoreActions.toggleDir
+  const toggleCompactDir = useAppStore((s) => s.toggleCompactDir)
   const openFile = appStoreActions.openFile
   const makePreviewFilePermanent = appStoreActions.makePreviewFilePermanent
   const showGitDecorations = !activeRepo || !isFolderRepo(activeRepo)
@@ -268,6 +269,7 @@ export function useFileExplorerTreePaneState({
     openFile,
     makePreviewFilePermanent,
     toggleDir,
+    toggleCompactDir,
     loadDir,
     statPath,
     markPathAsDirectory,

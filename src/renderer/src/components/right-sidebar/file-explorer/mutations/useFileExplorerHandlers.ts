@@ -1,11 +1,16 @@
 import { fileExplorerOwnerReadOnly } from '../tree/file-explorer-types'
-import { useCallback } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import type React from 'react'
 import type { RefObject } from 'react'
 import { detectLanguage } from '../../../../../../shared/editor-language/editor-language-detect'
 import { toast } from 'sonner'
 import type { TreeNode } from '../tree/file-explorer-types'
 import { FILE_EXPLORER_DRAGGABLE_SELECTOR } from './file-explorer-drag-scroll-marker'
+import {
+  DIR_TOGGLE_DOUBLE_CLICK_MS,
+  createDeferredDirToggleRun,
+  type DirToggleTiming
+} from '../dir-toggle-timing'
 import { translate } from '@/i18n/i18n'
 import {
   getFileExplorerOwnerUnresolvedMessage,
@@ -35,6 +40,7 @@ type UseFileExplorerHandlersParams = {
   ) => void
   makePreviewFilePermanent: (filePath: string) => void
   toggleDir: (worktreeId: string, dirPath: string) => void
+  toggleCompactDir: (worktreeId: string, chainPaths: readonly string[]) => void
   canToggleDirectories?: boolean
   loadDir: (
     dirPath: string,
@@ -44,13 +50,15 @@ type UseFileExplorerHandlersParams = {
   statPath: (path: string) => Promise<{ isDirectory: boolean; escapesWorktree?: boolean }>
   markPathAsDirectory: (path: string) => void
   setSelectedPath: (path: string) => void
+  authorizeExternalPath?: (args: { targetPath: string }) => Promise<void>
   scrollRef: RefObject<HTMLDivElement | null>
 }
 
 type UseFileExplorerHandlersReturn = {
-  handleClick: (node: TreeNode) => void
+  handleClick: (node: TreeNode, dirToggle?: DirToggleTiming) => void
   handleDoubleClick: (node: TreeNode) => void
   handleWheelCapture: (e: React.WheelEvent<HTMLDivElement>) => void
+  cancelPendingDirToggle: () => void
 }
 
 type OpenFileParams = Parameters<UseFileExplorerHandlersParams['openFile']>[0]
@@ -158,6 +166,7 @@ export function useFileExplorerHandlers({
   openFile,
   makePreviewFilePermanent,
   toggleDir,
+  toggleCompactDir,
   canToggleDirectories = true,
   loadDir,
   statPath,
@@ -165,14 +174,68 @@ export function useFileExplorerHandlers({
   setSelectedPath,
   scrollRef
 }: UseFileExplorerHandlersParams): UseFileExplorerHandlersReturn {
+  const pendingDirToggle = useRef<{
+    timer: ReturnType<typeof setTimeout>
+    dirPath: string
+    run: () => void
+  } | null>(null)
+
+  const cancelPendingDirToggle = useCallback((): void => {
+    if (pendingDirToggle.current === null) {
+      return
+    }
+    clearTimeout(pendingDirToggle.current.timer)
+    pendingDirToggle.current = null
+  }, [])
+
+  // Why: only the row that armed the deferral can retract it (its own second click becomes a
+  // rename). Any other gesture leaves that click's intent standing, so run it now.
+  const settlePendingDirToggle = useCallback((retractingDirPath: string | null): void => {
+    const pending = pendingDirToggle.current
+    if (pending === null) {
+      return
+    }
+    clearTimeout(pending.timer)
+    pendingDirToggle.current = null
+    if (pending.dirPath !== retractingDirPath) {
+      pending.run()
+    }
+  }, [])
+
+  useEffect(() => cancelPendingDirToggle, [cancelPendingDirToggle])
   const handleClick = useCallback(
-    (node: TreeNode) => {
+    (node: TreeNode, dirToggle: DirToggleTiming = 'immediate') => {
+      settlePendingDirToggle(node.path)
+      if (dirToggle === 'skip' && node.isDirectory) {
+        // Why: the rename about to start owns this gesture; selection still applies.
+        setSelectedPath(node.path)
+        return
+      }
       void activateFileExplorerNode({
         node,
         activeWorktreeId,
         runtimeEnvironmentId,
         openFile,
-        toggleDir,
+        toggleDir:
+          dirToggle === 'deferred'
+            ? (worktreeId, dirPath) => {
+                const deferredRun = createDeferredDirToggleRun({
+                  compactChainPaths: node.compactChainPaths,
+                  dirPath,
+                  toggleDir,
+                  toggleCompactDir
+                })
+                const run = (): void => deferredRun(worktreeId)
+                pendingDirToggle.current = {
+                  dirPath,
+                  run,
+                  timer: setTimeout(() => {
+                    pendingDirToggle.current = null
+                    run()
+                  }, DIR_TOGGLE_DOUBLE_CLICK_MS)
+                }
+              }
+            : toggleDir,
         canToggleDirectories,
         loadDir,
         statPath,
@@ -189,6 +252,7 @@ export function useFileExplorerHandlers({
       openFile,
       statPath,
       toggleDir,
+      toggleCompactDir,
       setSelectedPath
     ]
   )
@@ -222,5 +286,5 @@ export function useFileExplorerHandlers({
     [scrollRef]
   )
 
-  return { handleClick, handleDoubleClick, handleWheelCapture }
+  return { handleClick, handleDoubleClick, handleWheelCapture, cancelPendingDirToggle }
 }

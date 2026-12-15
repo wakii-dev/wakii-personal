@@ -153,7 +153,7 @@ function OfferCard({
             </>
           )}
         </div>
-        <NativeChatOfferActions offer={answering} done={connected}>
+        <NativeChatOfferActions offer={answering}>
           <Button type="button" size="xs" onClick={() => setup.start(offer.source)}>
             {addsWorkspace
               ? offer.source === 'github'

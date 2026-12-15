@@ -85,6 +85,7 @@ import type {
   StatsApi,
   TelemetryApi
 } from './api/diagnostics/telemetry-api'
+import type { WindowOwnershipApi } from './api/window-ui/ownership-api'
 import type { UiCommandEventApi } from './api/window-ui/ui-command-event-api'
 import type { HistorySwipeUiApi } from './api/window-ui/ui-history-swipe-api'
 import type { StartupDraftUiApi } from './api/window-ui/ui-startup-draft-api'
@@ -230,6 +231,8 @@ export type PreloadApi = {
   /** Company HR — roster nhân sự công ty + skill catalog (Manage Skill). */
   companyHr: CompanyHrApi
   speech: SpeechApi
+  /** Desktop only: multi-window workspace ownership snapshot and cross-window selection. */
+  ownership?: WindowOwnershipApi
 }
 
 declare global {

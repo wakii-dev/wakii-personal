@@ -8,7 +8,7 @@ type TerminalPaneAttentionState = ReturnType<typeof useAppStore.getState>
 
 const listenersByTabId = new Map<string, Set<TerminalPaneAttentionListener>>()
 let unsubscribeStore: (() => void) | null = null
-let previousUnreadTerminalPanes: TerminalPaneAttentionState['unreadTerminalPanes'] | null = null
+let previousUnreadTerminalPanes: TerminalPaneAttentionState['unreadTerminalTabs'] | null = null
 let previousAttentionEnabled = false
 
 function isTerminalAttentionEnabled(state: TerminalPaneAttentionState): boolean {
@@ -40,8 +40,8 @@ function notifyAllTabs(): void {
 }
 
 function collectChangedTabs(
-  previous: TerminalPaneAttentionState['unreadTerminalPanes'],
-  next: TerminalPaneAttentionState['unreadTerminalPanes']
+  previous: TerminalPaneAttentionState['unreadTerminalTabs'],
+  next: TerminalPaneAttentionState['unreadTerminalTabs']
 ): Set<string> {
   const changed = new Set<string>()
   for (const paneKey of Object.keys(previous)) {
@@ -68,10 +68,10 @@ function ensureStoreSubscription(): void {
     return
   }
   const initial = useAppStore.getState()
-  previousUnreadTerminalPanes = initial.unreadTerminalPanes
+  previousUnreadTerminalPanes = initial.unreadTerminalTabs
   previousAttentionEnabled = isTerminalAttentionEnabled(initial)
   unsubscribeStore = useAppStore.subscribe((state) => {
-    const nextUnreadTerminalPanes = state.unreadTerminalPanes
+    const nextUnreadTerminalPanes = state.unreadTerminalTabs
     const nextAttentionEnabled = isTerminalAttentionEnabled(state)
     const attentionChanged = nextAttentionEnabled !== previousAttentionEnabled
     const unreadChanged = nextUnreadTerminalPanes !== previousUnreadTerminalPanes
@@ -132,10 +132,10 @@ export function subscribeTerminalPaneAttention(
 export function applyTerminalPaneAttentionToManager(manager: PaneManager, tabId: string): void {
   const state = useAppStore.getState()
   const enabled = isTerminalAttentionEnabled(state)
-  const unreadTerminalPanes = state.unreadTerminalPanes
+  const unreadTerminalTabs = state.unreadTerminalTabs
   for (const pane of manager.getPanes()) {
     const paneKey = makePaneKey(tabId, pane.leafId)
-    if (enabled && unreadTerminalPanes[paneKey]) {
+    if (enabled && unreadTerminalTabs[paneKey]) {
       pane.container.setAttribute('data-terminal-attention', '')
     } else {
       pane.container.removeAttribute('data-terminal-attention')

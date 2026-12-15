@@ -48,6 +48,8 @@ export type BotConnector = {
     | 'google'
     | 'linear'
     | 'github'
+    | 'gitlab'
+    | 'jira'
     | 'webhooks'
   label: string
   Icon: ComponentType<{ className?: string }>
@@ -138,7 +140,9 @@ export function connectorAdded(
     (id === 'lark' && botLarkApps(bot).length > 0) ||
     (id === 'linear' && botLinearWorkspaces(bot).length > 0) ||
     (id === 'github' && bot.github !== null) ||
-    (id === 'google' && bot.google === true)
+    (id === 'google' && bot.google === true) ||
+    (id === 'gitlab' && bot.gitlab != null) ||
+    (id === 'jira' && bot.jira != null)
   )
 }
 
@@ -210,12 +214,17 @@ export function localConnectorAvailable(view: { status: string; error?: string }
 
 /** The action that adds access to a connected account connector, on its chat card and its row: GitHub's
  *  install page adds repositories or organizations, Slack and Linear another workspace. */
-export function connectorAddAccessLabel(id: 'slack' | 'linear' | 'github' | 'discord'): string {
+export function connectorAddAccessLabel(
+  id: 'slack' | 'linear' | 'github' | 'discord' | 'gitlab' | 'jira'
+): string {
   if (id === 'github') {
     return translate('bots.connectors.addGitHubAccess', 'Add repositories or organizations')
   }
   if (id === 'discord') {
     return translate('bots.connectors.addAnotherServer', 'Add another server')
+  }
+  if (id === 'gitlab') {
+    return translate('bots.connectors.addAnotherGitLabServer', 'Add another GitLab server')
   }
   return translate('bots.connectors.addAnotherWorkspace', 'Add another workspace')
 }

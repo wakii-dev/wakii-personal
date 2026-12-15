@@ -77,7 +77,7 @@ describe('useBotGroupRoomRead', () => {
         'folder:group-home': [room('main-tab', 'group-1'), room('thread-tab', 'thread-1')]
       },
       unreadTerminalTabs: {},
-      unreadTerminalPanes: {},
+      unreadTerminalTabs: {},
       unreadAgentCompletionPanes: {}
     })
     renderHook(() => useBotGroupRoomRead('group-home', true))

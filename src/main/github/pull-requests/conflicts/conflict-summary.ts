@@ -308,9 +308,4 @@ function parseMergeTreeNameOnlyOutput(stdout: string): string[] {
   return files
 }
 
-export function __resetPRConflictSummaryCachesForTests(): void {
-  clearGitCapabilityStateForTests()
-  __resetPRConflictSummaryDerivationCachesForTests()
-  _resetCanonicalRepoKeyCacheForTests()
-  remoteFetches = null
-}
+

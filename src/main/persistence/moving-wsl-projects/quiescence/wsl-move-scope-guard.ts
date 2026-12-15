@@ -367,9 +367,4 @@ export function isLocalWslMoveRow(row: HostedRow): boolean {
   return !row.connectionId && isWslMoveSourceHost(row.executionHostId)
 }
 
-export function resetWslMoveFenceForTests(): void {
-  resetUnreadJournalClassificationForTests()
-  stopFollowing?.()
-  stopFollowing = null
-  loaded = null
-}
+

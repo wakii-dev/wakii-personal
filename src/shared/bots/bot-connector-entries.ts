@@ -11,6 +11,8 @@ import {
   botTelegramBots,
   type Bot,
   type BotDiscordServer,
+  type BotGitLabLink,
+  type BotJiraLink,
   type BotLarkApp,
   type BotLinear,
   type BotTelegramLink
@@ -67,6 +69,8 @@ type UntitledEntry<Connection, Tool extends AppTool> = { key: string; needsOwner
     }
   | { kind: 'google' }
   | { kind: 'webhooks' }
+  | { kind: 'gitlab'; gitlab: BotGitLabLink }
+  | { kind: 'jira'; jira: BotJiraLink }
   | { kind: 'composio'; connection: Connection; problem: ComposioProblem }
   /** An app the bot has as a tool: one Add to <bot> lists, or one added by URL. */
   | ({ kind: 'app' } & BotToolApp<Tool>)
@@ -98,6 +102,10 @@ export type BotConnectorFacts<Connection extends ComposioSignIn, Tool extends Ap
   }
   /** Null until read. */
   google: { emails: readonly string[] } | null
+  /** Null until read. */
+  gitlab?: { urls: readonly string[] } | null
+  /** Null until read. */
+  jira?: { urls: readonly string[] } | null
   composio: {
     /** The host's ComposioKeyState (the phone reads it as any string); undefined until read. */
     key: string | undefined
@@ -125,6 +133,8 @@ type ConnectorBot = Pick<
   | 'members'
   | 'github'
   | 'google'
+  | 'gitlab'
+  | 'jira'
 >
 
 /** URL servers other than Composio's own, which is drawn as its apps. */
@@ -273,6 +283,20 @@ export function botConnectorEntries<Connection extends ComposioSignIn, Tool exte
     add(
       { kind: 'google', key: 'google', needsOwner: emails.length === 0 },
       { service: 'Google', hints: [emails.join(', ')] }
+    )
+  }
+  if (bot.gitlab != null && facts.gitlab !== undefined) {
+    const link = bot.gitlab
+    add(
+      { kind: 'gitlab', key: `gitlab:${link.baseUrl}`, gitlab: link, needsOwner: false },
+      { service: 'GitLab', place: link.baseUrl }
+    )
+  }
+  if (bot.jira != null && facts.jira !== undefined) {
+    const link = bot.jira
+    add(
+      { kind: 'jira', key: `jira:${link.siteUrl}`, jira: link, needsOwner: false },
+      { service: 'Jira', place: link.siteUrl }
     )
   }
   // Shown once the bot has a hook; its row hides itself until then.

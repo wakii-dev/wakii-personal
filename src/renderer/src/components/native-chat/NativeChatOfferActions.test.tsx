@@ -92,7 +92,7 @@ function Offer({ id }: { id: string }): React.JSX.Element {
   const offer = useNativeChatOffer(atlas.id, id)
   return (
     <section data-testid={id}>
-      <NativeChatOfferActions offer={offer} done={false}>
+      <NativeChatOfferActions offer={offer}>
         <button type="button">Connect</button>
       </NativeChatOfferActions>
     </section>
