@@ -1,9 +1,6 @@
 mod process_inspect;
 mod pty_session;
-<<<<<<< HEAD
-=======
 mod server;
->>>>>>> features/embedded-recipe-r0
 #[cfg(unix)]
 mod unix_pty;
 mod windows_conpty;
@@ -190,11 +187,7 @@ fn finish_in_flight_dispose(
 
 fn close_and_drain_spawn_pool(spawn_pool: &Arc<(Mutex<SpawnPoolState>, Condvar)>) {
     let (lock, cvar) = &**spawn_pool;
-<<<<<<< HEAD
-    let deadline = std::time::Instant::now() + std::time::Duration::from_millis(1_000);
-=======
     let deadline = std::time::Instant::now() + Duration::from_millis(1_000);
->>>>>>> features/embedded-recipe-r0
     let mut pool = lock.lock().unwrap_or_else(|e| e.into_inner());
     pool.closed = true;
     pool.queue.clear();
@@ -229,47 +222,7 @@ fn dispose_all_sessions(sessions: &Arc<Mutex<HashMap<u32, Arc<PtySession>>>>) {
     pty_session::drain_pending_dispose_escalations(&all);
 }
 
-<<<<<<< HEAD
-fn main() {
-    let mut kill_on_close_job_mode: Option<bool> = None;
-    for arg in std::env::args().skip(1) {
-        if arg == "--version" || arg == "-V" {
-            println!("orca-terminal-host {}", env!("CARGO_PKG_VERSION"));
-            return;
-        }
-        if arg == "--kill-on-close-job" {
-            kill_on_close_job_mode = Some(true);
-        } else if arg == "--strict-kill-on-close-job" {
-            kill_on_close_job_mode = Some(false);
-        }
-    }
-    if let Some(allow_breakaway) = kill_on_close_job_mode {
-        let assigned = process_inspect::assign_current_process_to_kill_on_close_job(allow_breakaway);
-        if !allow_breakaway && !assigned {
-            #[cfg(windows)]
-            {
-                eprintln!(
-                    "orca-terminal-host: --strict-kill-on-close-job failed to assign Windows kill-on-close job object"
-                );
-                std::process::exit(1);
-            }
-        }
-    }
-
-    #[cfg(unix)]
-    // SAFETY: ignoring SIGPIPE prevents a closed parent stdout pipe from aborting before cleanup.
-    unsafe {
-        libc::signal(libc::SIGPIPE, libc::SIG_IGN);
-    }
-
-    let sessions: Arc<Mutex<HashMap<u32, Arc<PtySession>>>> = Arc::new(Mutex::new(HashMap::new()));
-    let spawn_pool: Arc<(Mutex<SpawnPoolState>, Condvar)> =
-        Arc::new((Mutex::new(SpawnPoolState::default()), Condvar::new()));
-    let out: Arc<Mutex<BufWriter<Stdout>>> = Arc::new(Mutex::new(BufWriter::new(io::stdout())));
-
-=======
 fn start_spawn_workers(state: &Arc<HostState>) {
->>>>>>> features/embedded-recipe-r0
     let emit_data: DataCallback = {
         let hub_ref = Arc::clone(&state.hub);
         Arc::new(move |pty_id: u32, fg_pgid: i32, bytes: &[u8]| {
@@ -475,8 +428,6 @@ fn start_spawn_workers(state: &Arc<HostState>) {
         eprintln!(
             "orca-terminal-host: started {spawned_workers}/{MAX_CONCURRENT_SPAWNS} PTY spawn worker threads"
         );
-<<<<<<< HEAD
-=======
     }
 }
 
@@ -884,7 +835,6 @@ fn handle_server_connection(
             let _ = wire::write_json_frame(&mut conn.writer, &reply);
         }
         return;
->>>>>>> features/embedded-recipe-r0
     }
 
     let sessions_snapshot: Vec<pty_session::SessionSummary> = {
@@ -1035,270 +985,6 @@ fn main() {
                 println!("orca-terminal-host {}", env!("CARGO_PKG_VERSION"));
                 return;
             }
-<<<<<<< HEAD
-            wire::KIND_CMD_FENCED_WRITE => {
-                if frame.payload.len() < 8 {
-                    continue;
-                }
-                let pty_id = u32::from_be_bytes([
-                    frame.payload[0],
-                    frame.payload[1],
-                    frame.payload[2],
-                    frame.payload[3],
-                ]);
-                let expected_fg_pgid = i32::from_be_bytes([
-                    frame.payload[4],
-                    frame.payload[5],
-                    frame.payload[6],
-                    frame.payload[7],
-                ]);
-                let session = {
-                    let map = sessions.lock().unwrap_or_else(|e| e.into_inner());
-                    map.get(&pty_id).cloned()
-                };
-                if let Some(session) = session {
-                    let _ = session.fenced_write(expected_fg_pgid, &frame.payload[8..]);
-                }
-            }
-            wire::KIND_CMD_JSON => {
-                let envelope: CommandEnvelope = match serde_json::from_slice(&frame.payload) {
-                    Ok(cmd) => cmd,
-                    Err(err) => {
-                        if let Ok(raw) = serde_json::from_slice::<serde_json::Value>(&frame.payload)
-                        {
-                            let id = raw.get("id").and_then(|v| v.as_u64());
-                            send_reply(&out, id, Err(format!("invalid command payload: {err}")));
-                        }
-                        continue;
-                    }
-                };
-                let id = envelope.id;
-                match envelope.op {
-                    CommandOp::Ping => {
-                        send_reply(
-                            &out,
-                            id,
-                            Ok(serde_json::json!({
-                                "pong": true,
-                                "protocol": PROTOCOL_VERSION,
-                                "version": env!("CARGO_PKG_VERSION"),
-                                "pid": std::process::id(),
-                            })),
-                        );
-                    }
-                    CommandOp::AssignHostJob { allow_breakaway } => {
-                        let assigned =
-                            process_inspect::assign_current_process_to_kill_on_close_job(
-                                allow_breakaway,
-                            );
-                        send_reply(
-                            &out,
-                            id,
-                            Ok(serde_json::json!({ "assigned": assigned })),
-                        );
-                    }
-                    CommandOp::Spawn(req) => {
-                        let pty_id = req.pty_id;
-                        let enqueue_err: Option<String> = {
-                            let map = sessions.lock().unwrap_or_else(|e| e.into_inner());
-                            let (lock, cvar) = &*spawn_pool;
-                            let mut pool = lock.lock().unwrap_or_else(|e| e.into_inner());
-                            if map.contains_key(&pty_id) || pool.in_flight.contains_key(&pty_id) {
-                                Some(format!("duplicate ptyId {pty_id}"))
-                            } else if pool.queue.len() >= MAX_QUEUED_SPAWNS {
-                                Some("PTY spawn queue full".to_string())
-                            } else {
-                                pool.in_flight.insert(
-                                    pty_id,
-                                    InFlightSpawn {
-                                        queued: true,
-                                        cancelled: false,
-                                        dispose_reply_ids: Vec::new(),
-                                    },
-                                );
-                                pool.queue.push_back(QueuedSpawn { id, req });
-                                cvar.notify_one();
-                                None
-                            }
-                        };
-                        if let Some(err) = enqueue_err {
-                            send_reply(&out, id, Err(err));
-                        }
-                    }
-                    CommandOp::Resize { pty_id, cols, rows } => {
-                        let session = {
-                            let map = sessions.lock().unwrap_or_else(|e| e.into_inner());
-                            map.get(&pty_id).cloned()
-                        };
-                        let res = match session {
-                            Some(session) => {
-                                session.resize(cols, rows).map(|()| serde_json::json!({}))
-                            }
-                            None => Ok(serde_json::json!({})),
-                        };
-                        send_reply(&out, id, res);
-                    }
-                    CommandOp::Pause { pty_id } => {
-                        let session = {
-                            let map = sessions.lock().unwrap_or_else(|e| e.into_inner());
-                            map.get(&pty_id).cloned()
-                        };
-                        if let Some(session) = session {
-                            session.set_paused(true);
-                        }
-                        send_reply(&out, id, Ok(serde_json::json!({})));
-                    }
-                    CommandOp::Resume { pty_id } => {
-                        let session = {
-                            let map = sessions.lock().unwrap_or_else(|e| e.into_inner());
-                            map.get(&pty_id).cloned()
-                        };
-                        if let Some(session) = session {
-                            session.set_paused(false);
-                        }
-                        send_reply(&out, id, Ok(serde_json::json!({})));
-                    }
-                    CommandOp::Clear { pty_id } => {
-                        let session = {
-                            let map = sessions.lock().unwrap_or_else(|e| e.into_inner());
-                            map.get(&pty_id).cloned()
-                        };
-                        if let Some(session) = session {
-                            session.clear();
-                        }
-                        send_reply(&out, id, Ok(serde_json::json!({})));
-                    }
-                    CommandOp::Signal { pty_id, signal } => {
-                        let session = {
-                            let map = sessions.lock().unwrap_or_else(|e| e.into_inner());
-                            map.get(&pty_id).cloned()
-                        };
-                        let res = match session {
-                            Some(session) => {
-                                session.signal(&signal).map(|()| serde_json::json!({}))
-                            }
-                            None => Ok(serde_json::json!({})),
-                        };
-                        send_reply(&out, id, res);
-                    }
-                    CommandOp::Kill { pty_id, signal } => {
-                        let session = {
-                            let map = sessions.lock().unwrap_or_else(|e| e.into_inner());
-                            map.get(&pty_id).cloned()
-                        };
-                        if let Some(session) = session {
-                            session.kill(signal.as_deref());
-                        }
-                        send_reply(&out, id, Ok(serde_json::json!({})));
-                    }
-                    CommandOp::TerminateJob { pty_id, shell_pid } => {
-                        let session = {
-                            let map = sessions.lock().unwrap_or_else(|e| e.into_inner());
-                            map.get(&pty_id).cloned()
-                        };
-                        let terminated = session.is_some_and(|s| {
-                            if let Some(expected_pid) = shell_pid {
-                                if s.pid != Some(expected_pid) {
-                                    return false;
-                                }
-                            }
-                            s.terminate_job()
-                        });
-                        send_reply(
-                            &out,
-                            id,
-                            Ok(serde_json::json!({ "terminated": terminated })),
-                        );
-                    }
-                    CommandOp::ListJobPids { pty_id } => {
-                        let session = {
-                            let map = sessions.lock().unwrap_or_else(|e| e.into_inner());
-                            map.get(&pty_id).cloned()
-                        };
-                        let pids = session.and_then(|s| s.list_job_pids());
-                        send_reply(&out, id, Ok(serde_json::json!({ "pids": pids })));
-                    }
-                    CommandOp::Inspect { pty_id } => {
-                        let session = {
-                            let map = sessions.lock().unwrap_or_else(|e| e.into_inner());
-                            map.get(&pty_id).cloned()
-                        };
-                        let res = match session {
-                            Some(session) => serde_json::to_value(session.inspect())
-                                .map_err(|err| format!("serialize inspect: {err}")),
-                            None => Ok(serde_json::json!({
-                                "ptyId": pty_id,
-                                "alive": false,
-                            })),
-                        };
-                        send_reply(&out, id, res);
-                    }
-                    CommandOp::Dispose { pty_id } => {
-                        enum DisposeAction {
-                            Immediate(Option<Arc<PtySession>>),
-                            CancelledQueued {
-                                spawn_id: Option<u64>,
-                                dispose_ids: Vec<Option<u64>>,
-                            },
-                            DeferredToWorker,
-                        }
-                        let action = {
-                            let mut map = sessions.lock().unwrap_or_else(|e| e.into_inner());
-                            let (lock, _) = &*spawn_pool;
-                            let mut pool = lock.lock().unwrap_or_else(|e| e.into_inner());
-                            if let Some(flight) = pool.in_flight.get_mut(&pty_id) {
-                                if flight.queued {
-                                    let mut removed_spawn_id = None;
-                                    if let Some(pos) =
-                                        pool.queue.iter().position(|q| q.req.pty_id == pty_id)
-                                    {
-                                        removed_spawn_id =
-                                            pool.queue.remove(pos).and_then(|q| q.id);
-                                    }
-                                    let mut dispose_ids = pool
-                                        .in_flight
-                                        .remove(&pty_id)
-                                        .map(|f| f.dispose_reply_ids)
-                                        .unwrap_or_default();
-                                    dispose_ids.push(id);
-                                    DisposeAction::CancelledQueued {
-                                        spawn_id: removed_spawn_id,
-                                        dispose_ids,
-                                    }
-                                } else {
-                                    flight.cancelled = true;
-                                    flight.dispose_reply_ids.push(id);
-                                    DisposeAction::DeferredToWorker
-                                }
-                            } else {
-                                DisposeAction::Immediate(map.remove(&pty_id))
-                            }
-                        };
-                        match action {
-                            DisposeAction::Immediate(session) => {
-                                if let Some(session) = session {
-                                    session.dispose();
-                                }
-                                send_reply(&out, id, Ok(serde_json::json!({})));
-                            }
-                            DisposeAction::CancelledQueued {
-                                spawn_id,
-                                dispose_ids,
-                            } => {
-                                send_reply(&out, spawn_id, Err("spawn cancelled".to_string()));
-                                for dispose_id in dispose_ids {
-                                    send_reply(&out, dispose_id, Ok(serde_json::json!({})));
-                                }
-                            }
-                            DisposeAction::DeferredToWorker => {}
-                        }
-                    }
-                    CommandOp::Shutdown => {
-                        close_and_drain_spawn_pool(&spawn_pool);
-                        dispose_all_sessions(&sessions);
-                        send_reply(&out, id, Ok(serde_json::json!({ "shuttingDown": true })));
-                        return;
-=======
             "--kill-on-close-job" => kill_on_close_job_mode = Some(true),
             "--strict-kill-on-close-job" => kill_on_close_job_mode = Some(false),
             "--listen" => listen_endpoint = args.next(),
@@ -1308,7 +994,6 @@ fn main() {
                 if let Some(raw) = args.next() {
                     if let Ok(parsed) = raw.parse::<u64>() {
                         idle_timeout_ms = parsed.max(250);
->>>>>>> features/embedded-recipe-r0
                     }
                 }
             }
