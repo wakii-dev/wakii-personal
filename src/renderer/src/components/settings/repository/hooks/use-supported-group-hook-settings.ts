@@ -12,6 +12,7 @@ import {
 } from '../../../../../../shared/remote-runtime/protocol/worktree-runtime-capabilities'
 import { runtimeEnvironmentSupportsCapabilities } from '@/runtime/rpc/compatibility/runtime-capability-proof'
 import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { subscribeRuntimeHostContactRegained } from '@/runtime/hosts/connections/runtime-host-contact-regained'
 import {
   captureRuntimeEnvironmentRequestRevision,
@@ -32,7 +33,7 @@ export type ProjectGroupSettingsEntry = ProjectGroup & {
 }
 
 export function useSupportedGroupHookSettings(): readonly ProjectGroupSettingsEntry[] {
-  const groups = useAppStore((state) => state.projectGroups)
+  const groups = useAppStoreKey('projectGroups')
   const labels = useAppStore(
     useShallow((state) =>
       groups.map(

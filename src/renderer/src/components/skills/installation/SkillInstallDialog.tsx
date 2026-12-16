@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { useRuntimeStatusByEnvironmentId } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { useAppStore } from '@/store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type {
   SkillInstallDestination,
   SkillInstallPreview,
@@ -46,10 +48,10 @@ export function SkillInstallDialog({
   initialLink?: string
 }): React.JSX.Element {
   const t = useTranslate()
-  const runtimeEnvironments = useAppStore((state) => state.runtimeEnvironments)
-  const runtimeStatus = useAppStore((state) => state.runtimeStatusByEnvironmentId)
+  const runtimeEnvironments = useAppStoreKey('runtimeEnvironments')
+  const runtimeStatus = useRuntimeStatusByEnvironmentId()
   const worktreesByRepo = useAppStore((state) => selectWorktreesByRepo(state))
-  const repos = useAppStore((state) => state.repos)
+  const repos = useAppStoreKey('repos')
   const folderWorkspaces = useAppStore((state) => selectFolderWorkspaces(state))
   const [link, setLink] = useState(initialLink)
   const [preview, setPreview] = useState<ResolvedSkillShare | null>(null)
@@ -86,7 +88,7 @@ export function SkillInstallDialog({
       setError(
         translate(
           'auto.components.skills.install.enterShareLink',
-          'Enter a Wakii skill share link.'
+          'Enter an Orca skill share link.'
         )
       )
       return
@@ -199,7 +201,7 @@ export function SkillInstallDialog({
           operation.status === 'reconnect-required'
             ? t(
                 'auto.components.skills.install.reconnectBeforeInstalling',
-                'Reconnect your Wakii account before installing.'
+                'Reconnect your Orca account before installing.'
               )
             : operation.message
         )
@@ -214,7 +216,7 @@ export function SkillInstallDialog({
       setError(
         t(
           'auto.components.skills.install.requestedVersionVerificationFailed',
-          'Installation failed before Wakii could verify the requested version.'
+          'Installation failed before Orca could verify the requested version.'
         )
       )
     } finally {

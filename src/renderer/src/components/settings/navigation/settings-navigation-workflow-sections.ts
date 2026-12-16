@@ -13,24 +13,23 @@ import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import type { SettingsNavSection } from '@/components/settings/navigation/settings-navigation-types'
 import {
+  BookOpen,
   CalendarClock,
   Files,
   History,
   GitBranch,
   Globe,
-  BadgeCheck,
   Link,
   ListChecks,
   PanelsTopLeft,
   Play,
   SquareTerminal,
-  TabletSmartphone,
-  Users
+  TabletSmartphone
 } from 'lucide-react'
 import type { SettingsNavigationBuildOptions } from './settings-navigation-build-options'
 
 export function buildWorkflowSettingsSections(
-  { isWebClient, botsEnabled, floatingWorkspaceInSettings }: SettingsNavigationBuildOptions,
+  { isWebClient, floatingWorkspaceInSettings }: SettingsNavigationBuildOptions,
   terminalPaneSearchEntries: SettingsNavSection['searchEntries'],
   t: Translate = translate
 ): SettingsNavSection[] {
@@ -60,54 +59,21 @@ export function buildWorkflowSettingsSections(
       badge: t('auto.hooks.useSettingsNavigationMetadata.40d80bad8a', 'Beta')
     },
     {
-      // Merged Skills pane (task_d0904f814472): catalog + create + share in one entry.
-      id: 'manage-skill',
-      title: t('auto.hooks.useSettingsNavigationMetadata.skillsTitle', 'Skills'),
+      id: 'share-skills',
+      title: t('auto.hooks.useSettingsNavigationMetadata.shareSkillsTitle', 'Share Skills'),
       description: t(
-        'auto.hooks.useSettingsNavigationMetadata.skillsDescription',
-        'Create, manage, and share skills; approve the company catalog bots pick from.'
+        'auto.hooks.useSettingsNavigationMetadata.shareSkillsDescription',
+        'Share your skills with an unlisted link. Anyone who has it can install them.'
       ),
-      icon: BadgeCheck,
-      searchEntries: [
-        ...getShareSkillsSettingsSearchEntries(),
-        {
-          title: t('auto.hooks.useSettingsNavigationMetadata.skillsTitle', 'Skills'),
-          keywords: [
-            t('settings.manageSkill.keywordSkill', 'skill'),
-            t('settings.manageSkill.keywordCatalog', 'catalog'),
-            t('settings.manageSkill.keywordBots', 'bots'),
-            t('settings.manageSkill.keywordShare', 'share'),
-            t('settings.manageSkill.keywordCreate', 'create')
-          ]
-        }
-      ],
+      // Match the skills sidebar/page icon in its settings entry.
+      icon: BookOpen,
+      searchEntries: getShareSkillsSettingsSearchEntries(),
       group: 'workflows',
       badge: t('auto.hooks.useSettingsNavigationMetadata.40d80bad8a', 'Beta')
     },
-    {
-      // Agent definitions catalog (lane exec-agents-mgmt): ~/.claude/agents CRUD,
-      // bundled read-only — mô hình tương tự merged Skills pane.
-      id: 'manage-agents',
-      title: t('auto.hooks.useSettingsNavigationMetadata.agentsTitle', 'Agents'),
-      description: t(
-        'auto.hooks.useSettingsNavigationMetadata.agentsDescription',
-        'Create and manage agent definitions on this machine; bundled agents stay read-only.'
-      ),
-      icon: Users,
-      searchEntries: [
-        {
-          title: t('auto.hooks.useSettingsNavigationMetadata.agentsTitle', 'Agents'),
-          keywords: [
-            t('settings.manageAgents.keywordAgent', 'agent'),
-            t('settings.manageAgents.keywordDefinition', 'definition'),
-            t('settings.manageAgents.keywordCreate', 'create')
-          ]
-        }
-      ],
-      group: 'workflows'
-    },
     // Bots run on this computer, so their links are managed here, beside skill links.
-    ...(botsEnabled && !isWebClient
+    // Skill links show without bots; the pane explains bot links when bots are off.
+    ...(!isWebClient
       ? [
           {
             id: 'shared-links',
@@ -133,7 +99,7 @@ export function buildWorkflowSettingsSections(
       title: t('sessionHistory.settings.title', 'Agent Session Search'),
       description: t(
         'sessionHistory.settings.description',
-        'Search everything your agents have said and done, on this computer and on any paired Wakii server.'
+        'Search agent conversations and actions here and on paired servers.'
       ),
       icon: History,
       searchEntries: [
@@ -218,7 +184,7 @@ export function buildWorkflowSettingsSections(
             title: t('auto.hooks.useSettingsNavigationMetadata.1e761cff2b', 'Mobile Emulator'),
             description: t(
               'auto.hooks.useSettingsNavigationMetadata.3d65d3f1b9',
-              'Configure mobile emulator support for Wakii and coding agents.'
+              'Configure mobile emulator support for Orca and coding agents.'
             ),
             icon: TabletSmartphone,
             searchEntries: getMobileEmulatorSearchEntries(),

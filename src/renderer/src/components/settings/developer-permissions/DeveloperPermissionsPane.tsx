@@ -128,7 +128,7 @@ const PERMISSIONS: PermissionDefinition[] = [
     get description() {
       return translate(
         'auto.components.settings.DeveloperPermissionsPane.7ca17b62c8',
-        "macOS names Wakii when the agents it runs read other apps' data, because Wakii is the responsible process for terminal commands. Grant this to Wakii to reduce those prompts. Then quit and reopen Wakii."
+        'macOS attributes agent and terminal access to Orca. Grant access and restart Orca to reduce prompts when reading other apps’ data.'
       )
     },
     get actionLabel() {
@@ -169,7 +169,7 @@ const PERMISSIONS: PermissionDefinition[] = [
     get description() {
       return translate(
         'auto.components.settings.DeveloperPermissionsPane.f903bf20b5',
-        "Allows terminals and development tools to connect to services on your local network. macOS does not report this permission's current status to Wakii."
+        'Let terminals and tools connect to services on your local network. macOS doesn’t report this permission’s status.'
       )
     },
     get actionLabel() {
@@ -322,13 +322,13 @@ export function DeveloperPermissionsPane(): React.JSX.Element {
             <ShieldCheck className="size-4" />
             {t(
               'auto.components.settings.DeveloperPermissionsPane.6f011b9bf6',
-              "Terminal tools inherit Wakii's macOS privacy envelope."
+              "Terminal tools inherit Orca's macOS privacy envelope."
             )}
           </span>
         }
         description={t(
           'auto.components.settings.DeveloperPermissionsPane.6326a4c5cc',
-          'Use these controls when a CLI, local app, or automation tool needs macOS privacy access. Wakii does not ask at startup.'
+          'Grant macOS privacy permissions as needed for commands, apps or automations.'
         )}
         action={
           <Button variant="outline" size="sm" className="gap-1.5" onClick={() => void refresh()}>
@@ -380,7 +380,7 @@ export function DeveloperPermissionsPane(): React.JSX.Element {
                             {' '}
                             {t(
                               'auto.components.settings.DeveloperPermissionsPane.terminalHostRecovery',
-                              'If a terminal cannot read protected files, save its work and close it in Terminal → Manage Sessions. Restart the daemon if new terminals are also affected; restarting closes its current terminals.'
+                              'Save work and close affected terminals in Terminal → Manage Sessions. If new terminals still fail, restart the daemon. This closes its terminals.'
                             )}
                           </>
                         )}

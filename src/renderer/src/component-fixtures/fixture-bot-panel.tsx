@@ -2,8 +2,8 @@
 import { acceptedAgentStatuses } from '@/store/slices/agent-status/status-ownership/accepted-agent-statuses'
 import { withBotConnectorRuntime } from '@/lib/bot-connector-host-calls.test-fixture'
 import { useState } from 'react'
-import { PanelRight } from 'lucide-react'
-import { useAppStore } from '@/store'
+import { SidebarToggleIcon } from '@/components/icons/SidebarToggleIcon'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { makeFolderWorkspace } from '@/store/folder-workspaces/folder-workspace.test-fixture'
 import type { AppState } from '@/store/types'
 import BotActivityPanel from '@/components/bots/BotActivityPanel'
@@ -204,7 +204,7 @@ export function botPanelPage(open: boolean, chatState: AgentStatusState | null):
 // The sidebar's own shell pulls in node-only panels, so this frames its real tabs and Activity body.
 export function BotPanelFrame(): React.JSX.Element {
   const { visibleItems } = useRightSidebarActivityItems({ rightSidebarOpen: true })
-  const tab = useAppStore((s) => s.rightSidebarTab)
+  const tab = useAppStoreKey('rightSidebarTab')
   const [stripWidth, setStripWidth] = useState<number | null>(null)
   const stripRef = useMeasuredWidth(setStripWidth)
   const { compactIds } = getTopActivityBarLayout(visibleItems, stripWidth, tab, 0, measureTabTitle)
@@ -224,7 +224,7 @@ export function BotPanelFrame(): React.JSX.Element {
           ))}
         </div>
         <span className="sidebar-toggle mr-1">
-          <PanelRight size={16} />
+          <SidebarToggleIcon side="right" size={16} />
         </span>
       </div>
       {tab === 'bot-chats' ? <BotChatsPanel /> : <BotActivityPanel />}

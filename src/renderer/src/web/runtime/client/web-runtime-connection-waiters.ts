@@ -1,4 +1,4 @@
-import { withRemoteRuntimeTailscaleHint } from '../../../../../shared/remote-runtime/remote-runtime-tailscale-hint'
+import { withRemoteRuntimeConnectionHint } from '../../../../../shared/remote-runtime/remote-runtime-connection-hint'
 import type { WebRuntimeConnectionState } from './web-runtime-connection-frame-router'
 
 type WebRuntimeConnectionWaiterOptions = {
@@ -24,7 +24,7 @@ export class WebRuntimeConnectionWaiters {
       return Promise.reject(this.options.getAuthError())
     }
     if (this.options.isIntentionallyClosed()) {
-      return Promise.reject(new Error('Remote Wakii runtime connection closed.'))
+      return Promise.reject(new Error('Remote Orca runtime connection closed.'))
     }
     return new Promise((resolve, reject) => {
       const cleanup = (): void => {
@@ -43,8 +43,8 @@ export class WebRuntimeConnectionWaiters {
         cleanup()
         reject(
           new Error(
-            withRemoteRuntimeTailscaleHint(
-              'Timed out while connecting to the remote Wakii runtime.',
+            withRemoteRuntimeConnectionHint(
+              'Timed out while connecting to the remote Orca runtime.',
               this.options.endpoint
             )
           )
@@ -74,8 +74,8 @@ export class WebRuntimeConnectionWaiters {
   rejectUnavailable(): void {
     this.rejectAll(
       new Error(
-        withRemoteRuntimeTailscaleHint(
-          'Could not connect to the remote Wakii runtime.',
+        withRemoteRuntimeConnectionHint(
+          'Could not connect to the remote Orca runtime.',
           this.options.endpoint
         )
       )

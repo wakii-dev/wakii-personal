@@ -41,20 +41,14 @@ import { registerLazyWorkspacePortHandlers } from '../ports/lazy-workspace-ports
 import { registerLazyAutomationHandlers } from '../lazy-automations-handlers'
 import { registerLazyKeybindingHandlers } from '../lazy-keybindings-handlers'
 import { registerTelemetryHandlers } from '../telemetry'
-import { registerPluginHandlers } from '../plugins/plugins'
+import { registerLazyPluginHandlers } from '../plugins/lazy-plugins-ipc'
 import { registerUIHandlers } from '../ui'
-import { registerTeamChatBuiltin } from './register-team-chat-builtin'
-import { registerCompanyHrHandlers } from '../company-hr'
-import { importExistingBotsIntoRoster } from '../../bots/company-roster-bots'
-// Recipe IPC (2.3.36 port): preview/run/status cho RecipePanel renderer.
-import { registerRecipeHandlers } from '../recipe-handlers'
-import { registerLinkPreviewHandlers } from '../link-preview'
-import { registerLocalhostWorktreeLabelHandlers } from '../ports/localhost-worktree-labels'
 import { registerLazyEmulatorHandlers } from '../emulator/lazy-emulator-handlers'
 import { registerLazySpeechHandlers } from '../lazy-speech-handlers'
 import { registerOrcaProfileHandlers } from '../profiles/orca-profiles'
 import { registerLazyCodexAccountHandlers } from '../accounts/lazy-codex-accounts-handlers'
 import { registerAgentHookHandlers } from '../agent-hooks/agent-hooks'
+import { tagAgentStatusSnapshotForSender } from '../runtime-client/backend-core-ipc-forwarding'
 import { getPtyIdForPaneKey } from '../pty/pane/key-state'
 import { registerLazyClaudeAccountHandlers } from '../accounts/lazy-claude-accounts-handlers'
 import { registerUpdaterHandlers } from '../../updater/lifecycle/updater-ipc-handlers'
@@ -125,7 +119,10 @@ export async function registerCoreHandlers(
     registerLazyRareIpcHandlers(store)
     registerLazySetupIpcHandlers(store, codexAccounts, keybindings)
     registerLazyCodexAccountHandlers(codexAccounts, () => store.getSettings())
-    registerAgentHookHandlers(runtime, { getPtyIdForPaneKey })
+    registerAgentHookHandlers(ipcMain, runtime, {
+      getPtyIdForPaneKey,
+      tagSnapshot: (entries, event) => tagAgentStatusSnapshotForSender(entries, event?.sender)
+    })
     registerLazyClaudeAccountHandlers(claudeAccounts, (change, held) =>
       runtime.moveRunningClaudePanes(change, held)
     )
@@ -149,9 +146,11 @@ export async function registerCoreHandlers(
     if (automations) {
       registerLazyAutomationHandlers(store, automations)
     }
+    const resolvePluginService = (): PluginService | undefined =>
+      lifecycleOptions.getPluginService?.() ?? pluginService
     if (keybindings) {
       registerLazyKeybindingHandlers(keybindings, () => {
-        void pluginService?.reconcileActivationState()
+        void resolvePluginService()?.reconcileActivationState()
       })
       // Registration runs once per app; quitting stops the listener with the store it watches.
       app.once(
@@ -159,12 +158,19 @@ export async function registerCoreHandlers(
         installFloatingWorkspaceKeybindingSync({
           store,
           keybindings,
-          onChanged: () => pluginService?.reconcileActivationState()
+          onChanged: () => resolvePluginService()?.reconcileActivationState()
         })
       )
     }
-    if (pluginService) {
-      registerPluginHandlers(store, pluginService, marketplaceServices)
+    if (pluginService || lifecycleOptions.ensurePluginsInitialized) {
+      registerLazyPluginHandlers({
+        store,
+        getPluginService: resolvePluginService,
+        isPluginInitializationInFlight: lifecycleOptions.isPluginInitializationInFlight,
+        ensurePluginsInitialized: lifecycleOptions.ensurePluginsInitialized,
+        marketplaceServices,
+        onPluginsInitialized: lifecycleOptions.onPluginsInitialized
+      })
     }
     registerTelemetryHandlers(store)
     const orcaAccount = lifecycleOptions.orcaAccount
@@ -178,14 +184,10 @@ export async function registerCoreHandlers(
     registerBrowserHandlers(store)
     registerSessionHandlers(store, runtime)
     registerUIHandlers(store)
-    registerTeamChatBuiltin(() => app.getPath('userData'), runtime)
-    registerCompanyHrHandlers(() => runtime.bots)
-    importExistingBotsIntoRoster(runtime.bots)
-    // Recipe IPC (2.3.36 port): preview/run/status cho RecipePanel renderer.
-    registerRecipeHandlers()
-    registerLinkPreviewHandlers(ipcMain)
-    registerLocalhostWorktreeLabelHandlers(store)
-    registerLazyEmulatorHandlers((id) => runtime.getEmulatorBridge()?.getIosVideoStreamUrl(id))
+    registerLazyEmulatorHandlers(
+      (id) => runtime.getEmulatorBridge()?.getIosVideoStreamUrl(id),
+      () => store.getSettings().mobileEmulatorAndroidClipboardSync !== false
+    )
     registerLazyWorkspacePortHandlers(store)
     registerFilesystemHandlers(store, commitMessageAgentEnv, (path) =>
       runtime.beforeEditorSave(path)
@@ -199,17 +201,30 @@ export async function registerCoreHandlers(
       (environmentId) => Boolean(runtime.remoteServerLayouts?.isPureClientOrFrozen(environmentId))
     )
     if (process.platform === 'win32' || canCreateWslHostService()) {
-      const [{ registerWslMoveWiring }, { registerWslDriveProjectHandlers }] = await Promise.all([
-        import('../wsl/wsl-move-driver-wiring'),
-        import('../wsl/wsl-drive-project-handlers')
-      ])
+      const [{ registerWslMoveWiring }, { registerLazyWslDriveProjectHandlers }] =
+        await Promise.all([
+          import('../wsl/wsl-move-driver-wiring'),
+          import('../wsl/lazy-wsl-drive-project-handlers')
+        ])
       registerWslMoveWiring(store, runtime)
-      registerWslDriveProjectHandlers(store, runtime)
+      registerLazyWslDriveProjectHandlers(store, runtime)
     } else {
       registerNonWindowsWslIpcStubs()
     }
     installProjectRuntimeGitRouter(store)
-    registerLazyEphemeralVmHandlers(store, pluginService)
+    registerLazyEphemeralVmHandlers(store, async () => {
+      const existing = resolvePluginService()
+      if (existing) {
+        return existing
+      }
+      if (
+        store.getSettings().pluginSystemEnabled === true &&
+        lifecycleOptions.ensurePluginsInitialized
+      ) {
+        return (await lifecycleOptions.ensurePluginsInitialized()) ?? undefined
+      }
+      return undefined
+    })
     // Session history and terminal resume are not chats; skip booting an empty chat journal host.
     const ensureStructuredSessionOwnership = async () => {
       const { ensurePersistedStructuredAgentSessionHostUnlessRefused } =
