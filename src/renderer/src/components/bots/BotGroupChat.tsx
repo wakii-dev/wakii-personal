@@ -35,8 +35,7 @@ import { useNativeChatSurface } from '../native-chat/use-native-chat-surface'
 import { NativeChatSurface, NativeChatSurfaceFindBar } from '../native-chat/NativeChatSurface'
 import { useBotGroupLinkContextFor, type BotGroupRoomLinks } from './use-bot-group-room-links'
 import { BotGroupNeedsYouStrip } from './bot-group-needs-you-strip'
-import { useBotGroupRoomRail } from './bot-group-room-rail'
-import { useBotGroupPresenceBar } from './bot-group-presence-bar'
+import { useBotGroupMembers } from './use-bot-group-members'
 import { MessageRow } from '../native-chat/messages/rows/NativeChatMessageRow'
 import { BotGroupSessionReader, type BotGroupSession } from './BotGroupSessionReader'
 import { BotGroupTurn } from './BotGroupTurn'
@@ -154,8 +153,9 @@ export function BotGroupChat({
   const chosenId = group?.members.find((member) => member.botId === recipientId)?.sessionId
   const chosen = chosenId ? sessions.get(chosenId) : undefined
   const composerRef = useRef<NativeChatComposerHandle>(null)
-  const rail = useBotGroupRoomRail(group, bots, sessions, messages, isVisible)
-  const presence = useBotGroupPresenceBar(group, bots, sessions, messages, isVisible)
+  const memberBots = useBotGroupMembers(group ?? null)
+  const working =
+    group?.members.some((member) => sessions.get(member.sessionId)?.isWorking) ?? false
   const [rows] = useState(() => new BotGroupTranscriptRows())
   const ownerRows = useMemo(
     () =>
@@ -192,7 +192,7 @@ export function BotGroupChat({
         (message.remoteAsks?.filter((ask) => ask.reply).length ?? 0),
       0
     ),
-    isWorking: rail.working,
+    isWorking: working,
     isVisible
   })
   const roomLinkContext = roomContext?.fileLinkContext ?? null
@@ -275,7 +275,7 @@ export function BotGroupChat({
   })
   return (
     <NativeChatPaneFileDropSurface className="relative flex h-full min-h-0 min-w-0 w-full">
-      <NativeChatSurface surface={surface} working={rail.working} data-bot-group={group?.id}>
+      <NativeChatSurface surface={surface} working={working} data-bot-group={group?.id}>
         {group
           ? readers.map((turn) => (
               <BotGroupSessionReader
@@ -287,8 +287,7 @@ export function BotGroupChat({
               />
             ))
           : null}
-        {group ? <BotGroupNeedsYouStrip members={rail.memberBots} /> : null}
-        {presence.barEl}
+        {group ? <BotGroupNeedsYouStrip members={memberBots} /> : null}
         <div className="flex min-h-0 min-w-0 flex-1 flex-row">
           <NativeChatDockTranscript>
             <NativeChatMentionNamesContext.Provider value={mentionNames}>
@@ -311,7 +310,6 @@ export function BotGroupChat({
                     ref={follow.contentRef}
                     className={BOT_GROUP_TRANSCRIPT_COLUMN_CLASS}
                   >
-                    {presence.sysEl}
                     {data?.hasEarlier ? (
                       <Button variant="ghost" size="sm" onClick={loadEarlier}>
                         {t('bots.groups.loadEarlierMessages', 'Load earlier messages')}
@@ -380,7 +378,6 @@ export function BotGroupChat({
               </NativeChatTranscriptViewport>
             </NativeChatMentionNamesContext.Provider>
           </NativeChatDockTranscript>
-          {rail.railEl}
         </div>
         <NativeChatDock active={isVisible}>
           {group ? <BotGroupApprovalDock group={group} sessions={sessions} /> : null}
@@ -393,7 +390,7 @@ export function BotGroupChat({
             agent={readers.find((reader) => reader.sessionId === chosenId)?.agent ?? 'claude'}
             structuredTransport={transport}
             room={room}
-            isWorking={rail.working}
+            isWorking={working}
             canSend={Boolean(group)}
             onStop={() => stop()}
             notices={error ? [{ key: 'bot-group-error', kind: 'error', text: error }] : []}
