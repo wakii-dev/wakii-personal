@@ -21,6 +21,16 @@ import { createWorkspaceSourceResolver } from './scripts/workspace/source-export
 import { moduleCacheResolutionKey } from './scripts/test-runtime/module-cache/vitest-module-cache-resolution-key.ts'
 import { vitestReactCompiler } from './build-plugins/vitest-react-compiler.ts'
 
+// Routing pin (item 41): every relative resolve() and glob below keys off
+// process.cwd(), so loading this config from a stale sibling worktree's cwd
+// would discover and run that checkout's old copies instead of this one's
+// files. Pin cwd to the checkout that owns this config; runs from the repo
+// root (pnpm scripts, CI) are already there, so this is a no-op for them.
+const configRepoRoot = resolve(import.meta.dirname, '..')
+if (resolve(process.cwd()) !== configRepoRoot) {
+  process.chdir(configRepoRoot)
+}
+
 const nodeRuntimeInclude = process.versions.bun
   ? getNodeRuntimeInclude({ filters: readRunFilters() })
   : []
