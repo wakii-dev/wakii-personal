@@ -17,6 +17,7 @@ const fileContextsMock = new Map<string, unknown>()
 const OWNER_FOLDER: Record<string, string> = {
   'bot-a': '/bots/a',
   'bot-a-home': '/bots/a',
+  'group-1': '/rooms/room-1',
   'room-home': '/rooms/room-1'
 }
 function makeFileContext(key: string): unknown {
@@ -26,12 +27,13 @@ function makeFileContext(key: string): unknown {
   }
   // Spec: relative paths resolve trong folder của member viết ra (pathBase);
   // mọi open land vào home của room (worktreeId/worktreePath room).
+  const isRoom = key === 'group-1' || key === 'room-home'
   const fileLinkContext = {
     worktreeId: 'folder:room-home',
     worktreePath: '/rooms/room-1',
     runtimeEnvironmentId: null,
     sourceTabId: 'room-tab',
-    pathBase: OWNER_FOLDER[key] ?? `/bots/${key}`
+    ...(isRoom ? {} : { pathBase: OWNER_FOLDER[key] ?? `/bots/${key}` })
   }
   const context = {
     fileLinkContext,
