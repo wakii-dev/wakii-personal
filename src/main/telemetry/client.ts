@@ -240,11 +240,7 @@ export function track<N extends events.EventName>(name: N, props: events.EventPr
   }
   const mainOwnedProps =
     name === 'app_opened'
-      ? {
-          agent_dashboard_enabled: settings.experimentalAgentDashboardPopout === true,
-          bun_aot_runtime_enabled: settings.experimentalBunAotRuntime === true,
-          automatic_account_switching: settings.automaticAccountSwitching === true
-        }
+      ? mergeAppOpenedProps(result.props, settings, storeRef.getActivityBarPosition())
       : sampleRate < 1
         ? { sample_rate: sampleRate }
         : {}

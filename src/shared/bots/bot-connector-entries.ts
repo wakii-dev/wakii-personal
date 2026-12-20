@@ -5,10 +5,12 @@ import type { IMessageCard } from '../connector-imessage-contract'
 import {
   botDiscordServers,
   botLarkApps,
+  botLarkServiceName,
   botLinearWorkspaces,
   botMembersFrom,
   botSlackApps,
   botTelegramBots,
+  botTelegramHandle,
   type Bot,
   type BotDiscordServer,
   type BotGitLabLink,
@@ -236,7 +238,7 @@ export function botConnectorEntries<Connection extends ComposioSignIn, Tool exte
         telegram: tg,
         needsOwner: facts.telegramNeedsOwner?.(tg) ?? false
       },
-      { service: 'Telegram', place: `@${tg.botUsername.replace(/^@+/, '')}` }
+      { service: 'Telegram', place: botTelegramHandle(tg) }
     )
   }
   for (const app of botLarkApps(bot)) {
@@ -248,7 +250,7 @@ export function botConnectorEntries<Connection extends ComposioSignIn, Tool exte
         needsOwner: facts.larkNeedsOwner?.(app) ?? false
       },
       {
-        service: app.region === 'feishu' ? 'Feishu' : 'Lark',
+        service: botLarkServiceName(app),
         place: app.tenantName ?? null,
         hints: [app.botName, app.appId]
       }

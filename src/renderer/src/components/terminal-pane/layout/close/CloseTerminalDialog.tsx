@@ -1,8 +1,8 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { Check } from 'lucide-react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle
@@ -17,11 +17,30 @@ import { useModalReturnFocus } from '@/lib/pane-manager/pane-focus/useModalRetur
 
 export type CloseTerminalDialogCopyKind = 'command' | 'agent' | 'chat-agent'
 
+const NO_PENDING_TABS: readonly React.ReactElement[] = []
+
+// Dialog's initialFocus only runs on mount. A queued close replaces the subject in place.
+export function useQueuedCloseCancelRef(
+  subject: unknown
+): React.RefObject<HTMLButtonElement | null> {
+  const button = useRef<HTMLButtonElement>(null)
+  const previous = useRef(subject)
+  useLayoutEffect(() => {
+    if (previous.current != null && subject != null && previous.current !== subject) {
+      button.current?.focus()
+    }
+    previous.current = subject
+  }, [subject])
+  return button
+}
+
 export default function CloseTerminalDialog({
   open,
   copyKind = 'command',
   subjectKey,
   workspaceName,
+  agentName,
+  pendingTabs = NO_PENDING_TABS,
   onSleepInstead,
   sleepPending = false,
   reserveSleepSpace = false,
@@ -32,6 +51,8 @@ export default function CloseTerminalDialog({
   copyKind?: CloseTerminalDialogCopyKind
   /** Names the workspace in a terminal agent's title. */
   workspaceName?: string
+  agentName?: string
+  pendingTabs?: readonly React.ReactElement[]
   /** Offered only where sleeping keeps the agent's session resumable. */
   onSleepInstead?: () => void
   sleepPending?: boolean
@@ -50,9 +71,21 @@ export default function CloseTerminalDialog({
     rearmReturnFocus()
     onCancel()
   }
+  // Single agent prompts are title-only; only queued tabs or a command's workspace need the list.
+  const showList =
+    pendingTabs.length > 1 ||
+    (pendingTabs.length > 0 && copyKind === 'command' && Boolean(workspaceName))
   const [dontAskAgain, setDontAskAgain] = useState(false)
   const [previousOpen, setPreviousOpen] = useState(open)
   const [previousSubjectKey, setPreviousSubjectKey] = useState(subjectKey)
+  const [previousCount, setPreviousCount] = useState(pendingTabs.length)
+  // A late process probe must not inherit consent to stop the previously listed tabs.
+  if (pendingTabs.length !== previousCount) {
+    setPreviousCount(pendingTabs.length)
+    if (pendingTabs.length > previousCount) {
+      setDontAskAgain(false)
+    }
+  }
 
   // Reset each new confirmation before paint to avoid flashing the previous opt-out.
   if (open !== previousOpen) {
@@ -79,12 +112,23 @@ export default function CloseTerminalDialog({
         }
       }}
     >
-      <DialogContent size="confirm" initialFocus="cancel" onOpenAutoFocus={captureReturnFocus}>
+      <DialogContent
+        size="confirm"
+        initialFocus="cancel"
+        scrollable
+        aria-describedby={undefined}
+        className={showList ? 'grid-rows-[auto_minmax(2rem,1fr)_auto]' : undefined}
+        onOpenAutoFocus={captureReturnFocus}
+      >
         <CloseTerminalDialogBody
-          open={open}
-          reserveSleepSpace={reserveSleepSpace}
+          subjectKey={subjectKey}
           copyKind={copyKind}
           workspaceName={workspaceName}
+          agentName={agentName}
+          pendingTabs={pendingTabs}
+          showList={showList}
+          open={open}
+          reserveSleepSpace={reserveSleepSpace}
           onSleepInstead={
             onSleepInstead
               ? () => {
@@ -110,10 +154,14 @@ export default function CloseTerminalDialog({
 
 // Keep translation and element construction behind the dialog portal's mount boundary.
 function CloseTerminalDialogBody({
-  open,
-  reserveSleepSpace,
+  subjectKey,
   copyKind,
   workspaceName,
+  agentName,
+  pendingTabs = NO_PENDING_TABS,
+  showList,
+  open,
+  reserveSleepSpace,
   onSleepInstead,
   sleepPending,
   checkboxId,
@@ -122,10 +170,14 @@ function CloseTerminalDialogBody({
   onCancel,
   onConfirm
 }: {
-  open: boolean
-  reserveSleepSpace: boolean
+  subjectKey?: string
   copyKind: CloseTerminalDialogCopyKind
   workspaceName?: string
+  agentName?: string
+  pendingTabs?: readonly React.ReactElement[]
+  showList: boolean
+  open: boolean
+  reserveSleepSpace: boolean
   onSleepInstead?: () => void
   sleepPending: boolean
   checkboxId: string
@@ -135,16 +187,18 @@ function CloseTerminalDialogBody({
   onConfirm: (dontAskAgain: boolean) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const cancelButton = useRef<HTMLButtonElement>(null)
+  const cancelRef = useQueuedCloseCancelRef(subjectKey)
+  const queued = pendingTabs.length > 1
+  const several = dontAskAgain && queued
   const wasSleepPending = useRef(false)
   const sleepAvailable = Boolean(onSleepInstead)
   const hasSleepLayout = sleepAvailable || reserveSleepSpace
   useEffect(() => {
     if (open && wasSleepPending.current && !sleepPending && !sleepAvailable) {
-      cancelButton.current?.focus()
+      cancelRef.current?.focus()
     }
     wasSleepPending.current = sleepPending
-  }, [open, sleepPending, sleepAvailable])
+  }, [open, sleepPending, sleepAvailable, cancelRef])
   const [showSleepSpinner, setShowSleepSpinner] = useState(false)
   useEffect(() => {
     if (!sleepPending) {
@@ -157,25 +211,54 @@ function CloseTerminalDialogBody({
   const isAgent = copyKind !== 'command'
   const title =
     copyKind === 'chat-agent'
-      ? t(
-          'components.terminal.pane.CloseTerminalDialog.stopChatAgentTitle',
-          'Stop the agent in this chat?'
-        )
+      ? agentName
+        ? t(
+            'components.terminal.pane.CloseTerminalDialog.stopNamedChatAgentTitle',
+            'Stop {{agent}} in this chat?',
+            { agent: agentName }
+          )
+        : t(
+            'components.terminal.pane.CloseTerminalDialog.stopChatAgentTitle',
+            'Stop the agent in this chat?'
+          )
       : copyKind === 'agent'
-        ? workspaceName
+        ? workspaceName && agentName
           ? t(
-              'components.terminal.pane.CloseTerminalDialog.stopAgentInWorkspaceTitle',
-              'Stop the agent in “{{name}}”?',
-              { name: workspaceName }
+              'components.terminal.pane.CloseTerminalDialog.stopNamedAgentInWorkspaceTitle',
+              'Stop {{agent}} in “{{name}}”?',
+              { agent: agentName, name: workspaceName }
             )
-          : t(
-              'auto.components.terminal.pane.CloseTerminalDialog.stop_agent_title',
-              'Stop this agent?'
-            )
+          : workspaceName
+            ? t(
+                'components.terminal.pane.CloseTerminalDialog.stopAgentInWorkspaceTitle',
+                'Stop the agent in “{{name}}”?',
+                { name: workspaceName }
+              )
+            : t(
+                'auto.components.terminal.pane.CloseTerminalDialog.stop_agent_title',
+                'Stop this agent?'
+              )
         : t(
             'components.terminal.pane.CloseTerminalDialog.stopRunningCommandTitle',
             'Stop the running command?'
           )
+  const action = isAgent
+    ? t('components.terminal.pane.CloseTerminalDialog.stop', 'Stop')
+    : t('components.terminal.pane.CloseTerminalDialog.stopAndClose', 'Stop and close')
+  // Size both states together so opting out never moves the destructive action.
+  const stableLabel = (one: string, all: string) =>
+    queued ? (
+      <span className="grid min-w-0">
+        <span className="col-start-1 row-start-1 aria-hidden:invisible" aria-hidden={several}>
+          {one}
+        </span>
+        <span className="col-start-1 row-start-1 aria-hidden:invisible" aria-hidden={!several}>
+          {all}
+        </span>
+      </span>
+    ) : (
+      one
+    )
   const optOut = (
     <div className="flex items-center gap-2">
       <Checkbox
@@ -191,16 +274,28 @@ function CloseTerminalDialogBody({
   return (
     <>
       <DialogHeader>
-        <DialogTitle className="break-words">{title}</DialogTitle>
-        {isAgent ? (
-          <DialogDescription>
-            {t(
-              'components.terminal.pane.CloseTerminalDialog.agentWorkStops',
-              'Its current work stops and won’t resume.'
-            )}
-          </DialogDescription>
-        ) : null}
+        <DialogTitle className="[overflow-wrap:anywhere]">
+          {stableLabel(title, t('terminal.close.queuedTitle', 'Stop work in these tabs?'))}
+        </DialogTitle>
       </DialogHeader>
+      {showList ? (
+        <ul key={subjectKey} className="min-h-0 max-h-40 overflow-y-auto scrollbar-sleek">
+          {pendingTabs.map((target, index) => (
+            <li
+              key={target.key}
+              className="flex items-start gap-2"
+              aria-current={index === 0 && !several ? 'true' : undefined}
+            >
+              {queued && (
+                <span className="mt-2 size-3 shrink-0">
+                  {index === 0 || several ? <Check aria-hidden className="size-3" /> : null}
+                </span>
+              )}
+              <div className="min-w-0 flex-1">{target}</div>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {hasSleepLayout ? optOut : null}
       <DialogFooter
         start={
@@ -236,7 +331,8 @@ function CloseTerminalDialogBody({
         }
       >
         <DialogCancel
-          ref={cancelButton}
+          ref={cancelRef}
+          variant="ghost"
           onClick={(event) => {
             event.preventDefault()
             onCancel()
@@ -250,9 +346,12 @@ function CloseTerminalDialogBody({
           size="sm"
           onClick={() => onConfirm(dontAskAgain)}
         >
-          {isAgent
-            ? t('components.terminal.pane.CloseTerminalDialog.stopAgentSentence', 'Stop agent')
-            : t('components.terminal.pane.CloseTerminalDialog.stopAndClose', 'Stop and close')}
+          {stableLabel(
+            action,
+            t('terminal.close.stopAll', 'Stop all {{total}} tabs', {
+              total: pendingTabs.length
+            })
+          )}
         </Button>
       </DialogFooter>
     </>

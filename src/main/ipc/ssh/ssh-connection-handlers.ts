@@ -8,8 +8,11 @@ import {
   connectInFlight,
   runSshTestConnectionProbe
 } from './ssh-connect-attempt-registry'
-import { connectTarget } from './ssh-connect-flow'
+import { connectTarget, legacyRelayBridgeRecoveryHooks } from './ssh-connect-flow'
 import { connectionManager } from './ssh-ipc-context'
+import { installManagedOrcadMigrationRecoveryHost } from '../runtime-environments/managed-orcad/managed-orcad-migration-recovery'
+import { publishHostServerStatus } from '../runtime-environments/managed-orcad/runtime-environment-managed-tunnel'
+import { getSshHostServerStatus } from '../../ssh/host-server/ssh-host-server-status'
 import { getPublicSshState } from './ssh-renderer-broadcast'
 import { disconnectSshHostForUser } from './ssh-host-user-disconnect'
 import { errorMessage } from '../../../shared/errors/error-message'
@@ -22,8 +25,29 @@ export function registerSshConnectionHandlers(
   handle: typeof ipcMain.handle = ipcMain.handle.bind(ipcMain)
 ): void {
   setSshTargetRegistryHandlers({
-    connect: connectTarget,
+    connect: dialTarget,
     getState: (targetId: string) => getPublicSshState(targetId)
+  })
+  installManagedOrcadMigrationRecoveryHost({
+    ...legacyRelayBridgeRecoveryHooks(),
+    isConnectInFlight: (targetId) => connectInFlight.has(targetId),
+    isTransportConnected: (targetId) =>
+      connectionManager?.getState(targetId)?.status === 'connected',
+    connectAutomatic: (targetId) => dialTarget(targetId, { automatic: true }),
+    publishAutomationsLeftDisabled: (targetId, environmentId, count) => {
+      const state = connectionManager?.getState(targetId)
+      const current = getSshHostServerStatus(targetId)
+      if (
+        state?.status === 'disconnected' ||
+        (current && (current.kind !== 'managed' || current.environmentId !== environmentId))
+      ) {
+        return
+      }
+      publishHostServerStatus(targetId, {
+        ...(current ?? { kind: 'managed', environmentId }),
+        automationsLeftDisabled: count
+      })
+    }
   })
 
   handle('ssh:connect', async (_event, args: { targetId: string; automatic?: boolean }) => {

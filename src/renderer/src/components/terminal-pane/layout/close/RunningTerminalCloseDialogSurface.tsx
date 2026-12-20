@@ -1,15 +1,63 @@
+import { TerminalSquare, MessageSquare } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
-import { useAppStore } from '@/store/index'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { useRunningTerminalCloseConfirmStore } from '@/store/slices/tabs/closing/running-terminal-close-confirm'
+import { useTranslate } from '@/i18n/use-translate'
+import { useAppStoreEntry, useAppStoreKey } from '@/store/use-app-store-keys'
+import {
+  useRunningTerminalCloseConfirmStore,
+  type RunningTerminalCloseConfirmRequest
+} from '@/store/slices/tabs/closing/running-terminal-close-confirm'
 import CloseTerminalDialog from './CloseTerminalDialog'
-import { findWorktreeById } from '@/store/github/refresh/worktree-refresh'
+import { useWorktreeById } from '@/store/workspaces/selection/use-selected-worktree'
 import { resolveWorktreeDisplayName } from '@/lib/workspace/display/worktree-default-display-name'
+import { resolveTerminalDisplayLabel } from '../../../../../../shared/workspace-layout/tab-groups/terminal-display-label'
 import { runSleepWorktree } from '@/components/sidebar/workspace-actions/sleep/sleep-worktree-flow'
 import { revalidateTerminalCloseSleep } from '@/components/terminal/tab-lifecycle/terminal-close-sleep'
 import { toast } from 'sonner'
-import { useTranslate } from '@/i18n/use-translate'
 import { appStoreActions } from '@/store/actions'
+import { formatAgentTypeLabel } from '../../../../../../shared/agent-status/presentation/agent-type-label'
+
+function CloseTarget({
+  request
+}: {
+  request: RunningTerminalCloseConfirmRequest
+}): React.JSX.Element {
+  const t = useTranslate()
+  const { worktreeId, chat } = request
+  const terminalWorkspace = chat ? null : (worktreeId ?? null)
+  const tabs = useAppStoreEntry('unifiedTabsByWorktree', terminalWorkspace)
+  const worktreeTerminalTabs = useAppStoreEntry('tabsByWorktree', terminalWorkspace)
+  const generatedTitlesEnabled = useAppStoreKey(
+    'settings',
+    (settings) => settings?.tabAutoGenerateTitle === true
+  )
+  const tab = tabs?.find(
+    (tab) => tab.contentType === 'terminal' && tab.entityId === request.terminalTabId
+  )
+  const tabLabel = tab
+    ? resolveTerminalDisplayLabel({ tab, worktreeTerminalTabs, generatedTitlesEnabled })
+    : chat?.label
+  const workspace = useWorktreeById(worktreeId ?? null, chat?.owner ?? tab?.executionHostId)
+  const isChat = request.copyKind === 'chat-agent'
+  const Icon = isChat ? MessageSquare : TerminalSquare
+  return (
+    <div className="flex items-start gap-2 py-1 text-sm">
+      <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+      <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 [overflow-wrap:anywhere]">
+        <span className="min-w-0 font-medium">
+          {tabLabel ||
+            (isChat
+              ? t('terminal.close.chat', 'Chat')
+              : t('components.tabGroup.splitPaneLanding.terminal', 'Terminal'))}
+        </span>
+        {workspace ? (
+          <span className="min-w-0 text-xs text-muted-foreground">
+            {resolveWorktreeDisplayName(workspace)}
+          </span>
+        ) : null}
+      </div>
+    </div>
+  )
+}
 
 // Why: module scope, since React Compiler cannot compile try/finally without catch in a component.
 async function sleepInsteadOfClose(args: {
@@ -63,6 +111,7 @@ async function sleepInsteadOfClose(args: {
 export default function RunningTerminalCloseDialogSurface(): React.JSX.Element {
   const t = useTranslate()
   const request = useRunningTerminalCloseConfirmStore((state) => state.runningTerminalCloseConfirm)
+  const queue = useRunningTerminalCloseConfirmStore((state) => state.queuedRequests)
   const pendingSleep = useRef<number | null>(null)
   const operationEpoch = useRef(0)
   const [pendingSleepRequest, setPendingSleepRequest] = useState<number | null>(null)
@@ -77,10 +126,7 @@ export default function RunningTerminalCloseDialogSurface(): React.JSX.Element {
   )
   const updateSettings = appStoreActions.updateSettings
   // Process probes can overlap the synchronous pinned queue; wait instead of stacking modal focus traps.
-  const pinnedRequest = useAppStoreKey(
-    'pinnedTabCloseConfirm',
-    (pinnedTabCloseConfirm) => pinnedTabCloseConfirm
-  )
+  const pinnedRequest = useAppStoreKey('pinnedTabCloseConfirm')
   const blockedByPinned = pinnedRequest !== null
   const recheckOffer = useRunningTerminalCloseConfirmStore(
     (state) => state.recheckRunningTerminalCloseSleepOffer
@@ -97,19 +143,20 @@ export default function RunningTerminalCloseDialogSurface(): React.JSX.Element {
       pendingSleep.current = null
     }
   }, [blockedByPinned, recheckOffer])
+  const workspace = useWorktreeById(request?.worktreeId ?? null, request?.chat?.owner ?? undefined)
+  const pendingTabs = request ? [request, ...queue] : []
   const worktreeId = request?.worktreeId
-  const workspaceName = useAppStore((state) => {
-    const worktree = worktreeId ? findWorktreeById(state, worktreeId) : null
-    return worktree ? resolveWorktreeDisplayName(worktree) : undefined
-  })
-
   return (
     <CloseTerminalDialog
       open={request !== null && pinnedRequest === null}
       copyKind={request?.copyKind ?? 'command'}
       // Pass the queued subject so checkbox reset runs even while the dialog stays open.
       {...(request ? { subjectKey: request.terminalTabId } : {})}
-      workspaceName={workspaceName}
+      workspaceName={workspace ? resolveWorktreeDisplayName(workspace) : undefined}
+      agentName={formatAgentTypeLabel(request?.agent, '')}
+      pendingTabs={pendingTabs.map((target) => (
+        <CloseTarget key={target.requestId} request={target} />
+      ))}
       sleepPending={request !== null && pendingSleepRequest === request.requestId}
       reserveSleepSpace={Boolean(request?.sleepOfferCheck)}
       // Validate before canceling; the tab stays listed so sleep can capture its resume record.

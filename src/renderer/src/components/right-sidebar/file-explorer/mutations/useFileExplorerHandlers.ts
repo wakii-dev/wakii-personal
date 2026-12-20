@@ -1,11 +1,8 @@
 import { fileExplorerOwnerReadOnly } from '../tree/file-explorer-types'
 import { useCallback, useEffect, useRef } from 'react'
-import type React from 'react'
-import type { RefObject } from 'react'
 import { detectLanguage } from '../../../../../../shared/editor-language/editor-language-detect'
 import { toast } from 'sonner'
 import type { TreeNode } from '../tree/file-explorer-types'
-import { FILE_EXPLORER_DRAGGABLE_SELECTOR } from './file-explorer-drag-scroll-marker'
 import {
   DIR_TOGGLE_DOUBLE_CLICK_MS,
   createDeferredDirToggleRun,
@@ -51,13 +48,11 @@ type UseFileExplorerHandlersParams = {
   markPathAsDirectory: (path: string) => void
   setSelectedPath: (path: string) => void
   authorizeExternalPath?: (args: { targetPath: string }) => Promise<void>
-  scrollRef: RefObject<HTMLDivElement | null>
 }
 
 type UseFileExplorerHandlersReturn = {
   handleClick: (node: TreeNode, dirToggle?: DirToggleTiming) => void
   handleDoubleClick: (node: TreeNode) => void
-  handleWheelCapture: (e: React.WheelEvent<HTMLDivElement>) => void
   cancelPendingDirToggle: () => void
 }
 
@@ -171,8 +166,7 @@ export function useFileExplorerHandlers({
   loadDir,
   statPath,
   markPathAsDirectory,
-  setSelectedPath,
-  scrollRef
+  setSelectedPath
 }: UseFileExplorerHandlersParams): UseFileExplorerHandlersReturn {
   const pendingDirToggle = useRef<{
     timer: ReturnType<typeof setTimeout>
@@ -267,24 +261,5 @@ export function useFileExplorerHandlers({
     [activeWorktreeId, makePreviewFilePermanent]
   )
 
-  const handleWheelCapture = useCallback(
-    (e: React.WheelEvent<HTMLDivElement>) => {
-      const container = scrollRef.current
-      if (!container || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) {
-        return
-      }
-      const target = e.target
-      if (!(target instanceof Element) || !target.closest(FILE_EXPLORER_DRAGGABLE_SELECTOR)) {
-        return
-      }
-      if (container.scrollHeight <= container.clientHeight) {
-        return
-      }
-      e.preventDefault()
-      container.scrollTop += e.deltaY
-    },
-    [scrollRef]
-  )
-
-  return { handleClick, handleDoubleClick, handleWheelCapture, cancelPendingDirToggle }
+  return { handleClick, handleDoubleClick, cancelPendingDirToggle }
 }

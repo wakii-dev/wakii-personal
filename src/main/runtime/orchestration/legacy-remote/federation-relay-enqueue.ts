@@ -5,6 +5,7 @@ import type {
   FederationRelayItemRow
 } from '../db/orchestration-records'
 import { OrchestrationError } from '../orchestration-error'
+import { clearWorkerMailCutoff } from '../db/messages/worker-mail-cutoff'
 import { generateId } from '../db/generated-id'
 import type { OrchestrationDb } from '../db/orchestration-db'
 import {
@@ -23,6 +24,7 @@ export function enqueueFederationRelay(
     settleRemoteOutcome?: WorkerReportOutcome
     answerSenderReport?: unknown
     remoteQuestion?: true
+    onInserted?: (sequence: number) => void
   }
 ): FederationRelayItemRow {
   const answer = readAnswerSenderRelayReport(params.answerSenderReport)
@@ -136,6 +138,7 @@ export function enqueueFederationRelay(
               params.direction,
               heartbeat.sequence
             )
+          clearWorkerMailCutoff(this.db, params.dispatchId)
           this.settleRemoteAttachmentInRelayTransaction(
             params.dispatchId,
             params.settleRemoteOutcome
@@ -176,6 +179,10 @@ export function enqueueFederationRelay(
         byteCount,
         answer ? JSON.stringify(answer) : null
       )
+    if (params.direction === 'to_home' && params.kind !== 'heartbeat') {
+      clearWorkerMailCutoff(this.db, params.dispatchId)
+    }
+    params.onInserted?.(sequence)
     if (params.remoteQuestion) {
       this.db
         .prepare(

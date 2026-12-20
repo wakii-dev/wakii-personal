@@ -16,6 +16,7 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { prepareDevCliTerminalWrappers } from './dev-cli-terminal-wrapper.mjs'
+import { attachDevLauncherShutdown } from './dev-launcher-shutdown.mjs'
 import {
   collectDevBundles,
   DEV_BUNDLE_MARKER_FILENAME,
@@ -550,7 +551,7 @@ function prepareDevWebClient() {
   build.once('exit', (code, signal) => {
     webClientBuild = null
     if (code !== 0) {
-      if (!isShuttingDown) {
+      if (!shutdown.isShuttingDown()) {
         console.error(
           `[orca-dev] Web client build failed (${signal ?? code}); pairing serves the previous bundle`
         )
@@ -595,7 +596,11 @@ const child = spawn(process.execPath, [electronViteCli, ...forwardedArgs], {
 })
 
 let webClientBuild = null
-let isShuttingDown = false
+
+const shutdown = attachDevLauncherShutdown({
+  child,
+  getAuxChild: () => webClientBuild
+})
 
 child.once('spawn', () => {
   if (!isHelpOrVersion) {

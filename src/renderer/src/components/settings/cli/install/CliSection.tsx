@@ -113,7 +113,7 @@ export function CliSection({
 
   const closeDialog = useCallback((): void => setDialogOpen(false), [])
   const commandName = status?.commandName ?? getFallbackCommandName(currentPlatform)
-  const { busyAction, installFailure, clearInstallFailure, install, remove } =
+  const { busyAction, statusRegion, installFailure, clearInstallFailure, install, remove } =
     useCliRegistrationActions({
       commandName,
       mountedRef,
@@ -200,6 +200,7 @@ export function CliSection({
                         'Orca’s own terminals already have it.'
                       )}
               </p>
+              {statusRegion}
             </div>
             <div className="flex items-center gap-2">
               <TooltipProvider>

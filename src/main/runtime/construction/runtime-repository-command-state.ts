@@ -85,6 +85,7 @@ export abstract class OrcaRuntimeWithRepositoryCommands extends OrcaRuntimeWithF
         return
       }
       store.setWorktreeMeta(target, { pushTarget })
+      this.invalidateResolvedWorktreeCache()
     },
     ...createBranchSwitchHost({
       getStore: () => this.store,

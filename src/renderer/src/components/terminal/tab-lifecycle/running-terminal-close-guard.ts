@@ -2,7 +2,7 @@ import { useAppStore } from '@/store'
 import { useRunningTerminalCloseConfirmStore } from '@/store/slices/tabs/closing/running-terminal-close-confirm'
 import type { TerminalTabCloseReason } from '@/store/terminals/retirement/terminal-tab-retirement'
 import type { TerminalTabCloseIntent } from './terminal-tab-close-intent'
-import { resolveBusyPtyCloseCopyKind } from './terminal-close-copy-kind'
+import { resolveBusyPtyCloseSubject } from './terminal-close-copy-kind'
 import { canSleepInsteadOfClosingTab } from './terminal-close-sleep-eligibility'
 import { probePtyRunningWork } from './pty-running-work-probe'
 import { collectTabPtyIds, RUNNING_CLOSE_PROBE_TIMEOUT_MS } from './terminal-close-ptys'
@@ -110,12 +110,12 @@ export function guardRunningTerminalClose(params: {
   }
   let checkingSleep = false
   const openPrompt = (
-    copyKind: ReturnType<typeof resolveBusyPtyCloseCopyKind>,
+    subject: ReturnType<typeof resolveBusyPtyCloseSubject>,
     canSleepInstead: boolean
   ): void => {
     useRunningTerminalCloseConfirmStore.getState().requestRunningTerminalCloseConfirm({
       terminalTabId,
-      copyKind,
+      ...subject,
       ...(worktreeId ? { worktreeId } : {}),
       ...(canSleepInstead ? { canSleepInstead } : {}),
       ...(canSleepInstead && worktreeId !== undefined
@@ -136,7 +136,8 @@ export function guardRunningTerminalClose(params: {
       closeNow()
       return
     }
-    const copyKind = resolveBusyPtyCloseCopyKind(terminalTabId, busyPtyIds)
+    const subject = resolveBusyPtyCloseSubject(terminalTabId, busyPtyIds)
+    const copyKind = subject.copyKind
     if (
       copyKind !== 'agent' ||
       worktreeId === undefined ||
@@ -146,7 +147,7 @@ export function guardRunningTerminalClose(params: {
         busyPtyIds
       })
     ) {
-      openPrompt(copyKind, false)
+      openPrompt(subject, false)
       return
     }
     // Why the whole workspace: sleeping stops every terminal in it, so offer it only when the same
@@ -171,7 +172,7 @@ export function guardRunningTerminalClose(params: {
           closeNow()
           return
         }
-        openPrompt(copyKind, canSleepInstead)
+        openPrompt(subject, canSleepInstead)
       })
       // Like the synchronous path, a thrown prompt falls through to the close.
       .catch(() => {

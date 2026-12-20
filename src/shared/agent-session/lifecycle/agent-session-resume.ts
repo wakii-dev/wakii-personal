@@ -60,6 +60,8 @@ export type SleepingAgentLaunchConfig = {
   agentArgs: string
   agentEnv: Record<string, string>
   ompResumeFilePath?: string
+  /** Claude only: the session its fork opened from; a fork nothing was sent in writes no transcript to resume (#72389). */
+  forkParentSessionId?: string
 }
 
 export type SleepingAgentSessionRecord = {

@@ -1,6 +1,8 @@
 import { isBotGroupMemberSession } from '../../shared/bots/bot-group'
 import type { RpcCallerIdentity } from '../runtime/rpc/callers/rpc-caller-identity'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
+import { InvalidArgumentError } from '../runtime/rpc/core'
+import { loadedBotGroups } from './bot-group-runtime-registry'
 import { runtimeBotGroups } from './bot-group-runtime'
 
 /** A group room is the group's shared surface: an offer card posted there would read as one bot's
@@ -44,10 +46,7 @@ export function botGroupSessionMembershipCurrent(
   runtime: OrcaRuntimeService,
   sessionId: string
 ): boolean {
-  return (
-    !isBotGroupMemberSession(sessionId) ||
-    runtimeBotGroups(runtime).store.memberOf(sessionId) !== null
-  )
+  return !isBotGroupMemberSession(sessionId) || loadedBotGroups(runtime, sessionId) !== null
 }
 
 /** Any caller, a person or an agent, may operate a group member session while it is still a member. */
