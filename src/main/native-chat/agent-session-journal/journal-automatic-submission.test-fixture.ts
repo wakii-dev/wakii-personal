@@ -74,9 +74,7 @@ export function automaticSubmissionFixture(cleanups: (() => void)[]) {
       compiler: {
         active: { model: 'active' },
         activeInput: { model: 'active' },
-        defaults: { model: 'default' },
-        models: [],
-        listedServiceTiers: []
+        defaults: { model: 'default' }
       }
     }
   }

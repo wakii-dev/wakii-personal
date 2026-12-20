@@ -13,6 +13,7 @@ import {
   telemetryEventSampleRate
 } from './event-sampling'
 import * as protectedMilestones from './protected-milestones'
+import { mergeAppOpenedProps } from './signing-provider'
 import { experimentCohortProps } from './experiment-cohort-props'
 import { getCohortAtEmit } from './cohort-classifier'
 import {

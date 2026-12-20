@@ -24,6 +24,7 @@ import {
 export function registerSshConnectionHandlers(
   handle: typeof ipcMain.handle = ipcMain.handle.bind(ipcMain)
 ): void {
+  const dialTarget: typeof connectTarget = (targetId, options) => connectTarget(targetId, options)
   setSshTargetRegistryHandlers({
     connect: dialTarget,
     getState: (targetId: string) => getPublicSshState(targetId)

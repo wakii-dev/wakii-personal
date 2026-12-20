@@ -19,7 +19,7 @@ it('keeps periodic cleanup running while a retirement proof waits on a paused co
         checks.push(operation.kind)
         return operation.kind === 'compaction-state'
           ? { kind: 'compaction-state', completedAt: Date.now() }
-          : { kind: 'page-reclaim', more: false }
+          : { kind: 'page-reclaim', more: false, sweepEmpty: true }
       }
     },
     {
@@ -27,11 +27,12 @@ it('keeps periodic cleanup running while a retirement proof waits on a paused co
         operation.kind === 'forgotten-chats'
           ? { kind: 'forgotten-chats', sessionIds: [] }
           : operation.kind === 'sessions'
-            ? { kind: 'sessions', sessionIds: [] }
+            ? { kind: 'sessions', sessions: [] }
             : { kind: 'retired-heads', heads: [], through: null }
     },
     {
       ensure: async () => null,
+      rememberListedHead: () => false,
       compareLegacyChats: async () => {},
       deferred: () => false,
       resumed: () => false,

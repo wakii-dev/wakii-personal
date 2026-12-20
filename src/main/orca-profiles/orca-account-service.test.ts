@@ -100,9 +100,9 @@ describe('OrcaAccountService', () => {
     })
     const service = serviceRecordingHooks()
 
-    await service.createCloudLinked({ name: 'Acme' }, (profileId) =>
+    await service.createCloudLinked({ name: 'Acme' }, (profileId) => {
       calls.push(`created:${profileId}`)
-    )
+    })
 
     expect(calls).toEqual(['created:cloud-1', 'auth-mutation'])
   })

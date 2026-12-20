@@ -215,9 +215,9 @@ describe('artifact writes in flight when the account changes', () => {
       signOutCloudSession(account.profileId, account.userDataPath)
       unlinkOrcaProfileFromCloud(account.profileId, account.userDataPath)
     },
-    'profile switch': () => {
+    'profile switch': async () => {
       setActiveOrcaProfile(
-        createLocalOrcaProfile({}, account.userDataPath).profile.id,
+        (await createLocalOrcaProfile({}, account.userDataPath)).profile.id,
         account.userDataPath
       )
     }

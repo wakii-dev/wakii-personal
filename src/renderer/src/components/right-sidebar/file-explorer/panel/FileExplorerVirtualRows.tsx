@@ -7,7 +7,10 @@ import { fileExplorerIndent } from '../tree/file-explorer-indent'
 import { FileExplorerRow } from './FileExplorerRow'
 import { InlineInputRow, type InlineInput } from '../mutations/file-explorer-inline-input-row'
 import { STATUS_COLORS } from '../../../../lib/source-control/paths/git-path-decoration'
-import { shouldShowIgnoredDecoration } from '../../../../../../shared/git/status/git-path-decoration'
+import {
+  getPathDecoration,
+  shouldShowIgnoredDecoration
+} from '../../../../../../shared/git/status/git-path-decoration'
 import type { DirCache, FileExplorerOperationOwner, TreeNode } from '../tree/file-explorer-types'
 import type { FileExplorerRowProjection } from '../tree/file-explorer-row-projection'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'

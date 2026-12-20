@@ -630,7 +630,7 @@ describe('BotController', () => {
     try {
       const p1 = ensureActiveOrcaProfile(profilesDir).profile.id
       linkOrcaProfileToCloud(p1, cloudFor('user-a'), profilesDir)
-      const p2 = createLocalOrcaProfile({ name: 'Other' }, profilesDir).profile.id
+      const p2 = (await createLocalOrcaProfile({ name: 'Other' }, profilesDir)).profile.id
       linkOrcaProfileToCloud(p2, cloudFor('user-b'), profilesDir)
       let release: () => void = () => {}
       const held = new Promise<void>((resolve) => {

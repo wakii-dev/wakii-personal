@@ -106,6 +106,7 @@ it('expires replay during continuous activity even while conversion and sweeps w
     },
     {
       ensure: async () => null,
+      rememberListedHead: () => false,
       compareLegacyChats: async () => {},
       deferred: () => false,
       resumed: () => false,

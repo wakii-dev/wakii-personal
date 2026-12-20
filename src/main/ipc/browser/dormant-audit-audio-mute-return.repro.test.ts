@@ -34,7 +34,11 @@ import { registerBrowserGuestViewHandlers } from './browser-guest-view-ipc'
 describe('switch-off parity: browser:setPageAudioMuted IPC contract', () => {
   it('returns false when guest is missing even if browserTabId is supplied', () => {
     expect(ORCA_LAYOUT_OWNER_IS_MAIN).toBe(false)
-    registerBrowserGuestViewHandlers()
+    registerBrowserGuestViewHandlers({
+      handle: (channel, listener) => {
+        mocks.handlers.set(channel, listener as (event: unknown, args: unknown) => unknown)
+      }
+    })
     const handler = mocks.handlers.get('browser:setPageAudioMuted')
     expect(handler).toBeDefined()
 

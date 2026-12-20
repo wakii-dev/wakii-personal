@@ -40,6 +40,7 @@ describe('runNativeChatCliFork', () => {
     vi.mocked(readHostAgentStartupSettings).mockResolvedValue(null)
 
     await runNativeChatCliFork({
+      confirm: null,
       subject: {
         kind: 'chat',
         workspaceId: 'target-worktree',

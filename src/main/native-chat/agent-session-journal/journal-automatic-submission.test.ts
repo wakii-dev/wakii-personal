@@ -66,9 +66,7 @@ it('evaluates the first nonmail fallback itself and waits on it instead of bypas
     compiler: {
       active: { model: 'different' },
       activeInput: { model: 'different' },
-      defaults: {},
-      models: [],
-      listedServiceTiers: []
+      defaults: {}
     }
   }
   expect((await f.claim('send', f.prepare(100, 'unavailable'))).value).toMatchObject({

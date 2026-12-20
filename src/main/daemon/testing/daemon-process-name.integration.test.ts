@@ -58,7 +58,9 @@ describe.skipIf(process.platform !== 'linux')('Linux daemon process naming', () 
         )
         expect(child.pid).toBeDefined()
         expect(
-          await inspectDaemonProcessIdentity(child.pid ?? 0, socketPath, tokenPath, null)
+          await inspectDaemonProcessIdentity(child.pid ?? 0, socketPath, tokenPath, {
+            startedAtMs: Date.now()
+          })
         ).toBe('match')
       } finally {
         lines.close()

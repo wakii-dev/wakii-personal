@@ -5,6 +5,7 @@ import type { AgentMessageSource } from '../../shared/agent-session/journal/agen
 import { chatMailPlace } from '../external-conversations/external-conversation-links'
 import { loadBotSubsystems } from './construction/bot-subsystems-slot'
 import * as BotHosts from './construction/lazy-bot-runtime-hosts'
+import * as botGroups from '../bots/bot-group-runtime'
 import { chatReplyFollowUp } from './rpc/methods/orchestration/messaging/reply-follow-up'
 import type { SessionOptionValue } from '../../shared/native-chat/input/native-chat-session-options'
 import type { RuntimeLinearCommandSurface } from './integrations/linear/runtime-linear-command-surface'

@@ -1,7 +1,6 @@
 import { isBotGroupMemberSession } from '../../shared/bots/bot-group'
 import type { RpcCallerIdentity } from '../runtime/rpc/callers/rpc-caller-identity'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
-import { InvalidArgumentError } from '../runtime/rpc/core'
 import { loadedBotGroups } from './bot-group-runtime-registry'
 import { runtimeBotGroups } from './bot-group-runtime'
 

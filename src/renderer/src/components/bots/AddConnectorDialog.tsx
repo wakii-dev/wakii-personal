@@ -1,8 +1,11 @@
 // Add to <bot>: every app the bot can be given, in one wide dialog with a category rail. Each app is
 // listed once under its direct route; Composio's apps have a section of their own. Add opens the app's
 // setup: Orca's own connector dialogs, the Composio account and sign-in, Webhooks, or an app by URL.
-import React from 'react'
-import { DialogTitle } from '@/components/ui/dialog'
+import React, { useState } from 'react'
+import { X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
 import { openBotHome } from '@/lib/bot-catalog'
@@ -80,63 +83,76 @@ export function manageConnectors(bot: Bot): void {
   setRightSidebarOpen(true)
 }
 
-export function AddConnectorDialogBody({
-  step,
-  setStep,
-  googleStep,
-  setGoogleStep,
+export function AddConnectorDialog({
   bot,
   open,
   onOpenChange,
   onAdd
 }: {
-  step: BotAppsStep | null
-  setStep: (step: BotAppsStep | null) => void
-  googleStep: boolean
-  setGoogleStep: (value: boolean) => void
   bot: Bot
   open: boolean
   onOpenChange: (open: boolean) => void
   onAdd: (connector: BotConnectorId) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  // Google signed in on the bot's host: its Add continues here, on which accounts the bot may use.
-  const googleSignedIn = useGoogleSignedInFor(bot, open)
-  const title = t('bots.apps.addAppsTitle', 'Add apps to {{bot}}', { bot: bot.name })
+  const [step, setStep] = useState<BotAppsStep | null>(null)
+  const title = t('bots.apps.title', 'Add to {{bot}}', { bot: bot.name })
   return (
-    <>
-      {step !== null || googleStep ? <DialogTitle className="sr-only">{title}</DialogTitle> : null}
-      {open && googleStep ? (
-        <GoogleAccountsStep
-          bot={bot}
-          onBack={() => setGoogleStep(false)}
-          onClose={() => {
-            onOpenChange(false)
-            setGoogleStep(false)
-          }}
-        />
-      ) : open ? (
-        <BotAppsCatalog
-          bot={bot}
-          title={title}
-          onOpenChange={(next) => {
-            onOpenChange(next)
-            if (!next) {
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        onOpenChange(next)
+        if (!next) {
+          setStep(null)
+        }
+      }}
+    >
+      <DialogContent
+        size="flush"
+        showCloseButton={false}
+        aria-describedby={undefined}
+        data-step={step !== null}
+        className="flex h-150 max-h-[calc(100vh-4rem)] flex-col overflow-hidden sm:max-w-190 data-[step=true]:h-auto data-[step=true]:sm:max-w-115"
+      >
+        {step === null ? (
+          <div className="flex items-center gap-2 border-b border-border py-3.5 pr-3.5 pl-5">
+            <DialogTitle className="min-w-0 flex-1">
+              <span className="block truncate" title={title}>
+                {title}
+              </span>
+            </DialogTitle>
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label={t('bots.apps.close', 'Close')}
+              onClick={() => onOpenChange(false)}
+            >
+              <X className="size-3.5" />
+            </Button>
+          </div>
+        ) : (
+          <DialogTitle className="sr-only">{title}</DialogTitle>
+        )}
+        {open ? (
+          <BotAppsCatalog
+            bot={bot}
+            onOpenChange={(next) => {
+              onOpenChange(next)
+              if (!next) {
+                setStep(null)
+              }
+            }}
+            onManage={() => {
+              onOpenChange(false)
               setStep(null)
-            }
-          }}
-          onManage={() => {
-            onOpenChange(false)
-            setStep(null)
-            manageConnectors(bot)
-          }}
-          onAdd={(connector) =>
-            connector === 'google' && googleSignedIn ? setGoogleStep(true) : onAdd(connector)
-          }
-          step={step}
-          setStep={setStep}
-        />
-      ) : null}
-    </>
+              manageConnectors(bot)
+            }}
+            onAdd={onAdd}
+            step={step}
+            setStep={setStep}
+          />
+        ) : null}
+      </DialogContent>
+    </Dialog>
   )
 }

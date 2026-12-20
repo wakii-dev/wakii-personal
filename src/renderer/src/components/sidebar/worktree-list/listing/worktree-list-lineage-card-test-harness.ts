@@ -16,7 +16,7 @@ let WorktreeList: WorktreeListComponent | null = null
 
 export async function loadWorktreeList(): Promise<void> {
   const module = await import('./WorktreeList')
-  WorktreeList = module.default as WorktreeListComponent
+  WorktreeList = module.default as unknown as WorktreeListComponent
 }
 
 export async function renderWorktreeListMarkup(): Promise<string> {

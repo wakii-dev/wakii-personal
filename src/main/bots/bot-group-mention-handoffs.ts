@@ -164,7 +164,7 @@ export async function handOffGroupMentions(
               author: speaker,
               // The dispatch's real content: the part of the speaker's reply that named this
               // member. Who asked whom renders from `requester`; the words are what was asked.
-              text: briefs.get(woken.operationId) ?? reply.saved,
+              text: briefs.get(woken.operationId) ?? reply.text,
               createdAt: Date.now(),
               requester: { id: turn.botId, name: turn.botName },
               mentioned: true,

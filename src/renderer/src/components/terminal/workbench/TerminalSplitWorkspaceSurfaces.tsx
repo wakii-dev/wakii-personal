@@ -86,9 +86,6 @@ export function TerminalSplitWorkspaceSurfaces({
                 backgroundMountTabIdsByWorktreeRef.current,
                 workspace.id
               )}
-              hasPendingBackgroundMounts={hasPendingBackgroundMounts(
-                backgroundMountTabIdsByWorktreeRef.current.get(workspace.id) ?? null
-              )}
               activationDeferredMountTabIds={selectParkedEquivalentMountTabIds(
                 activationDeferredMountTabIdsByWorktreeRef.current.get(workspace.id),
                 startupTerminalTabHold,

@@ -295,7 +295,10 @@ it('finishes a retired pass during activity while an already-started conversion 
     {
       database: async (operation) => {
         if (operation.kind === 'sessions') {
-          return { kind: 'sessions', sessionIds: operation.after === null ? ['unready'] : [] }
+          return {
+            kind: 'sessions',
+            sessions: operation.after === null ? [{ sessionId: 'unready', epoch: null }] : []
+          }
         }
         const result = readJournalSqlDatabase(db, operation)
         if (awaitingPass && result.kind === 'retired-heads' && result.heads.length === 0) {
@@ -305,6 +308,7 @@ it('finishes a retired pass during activity while an already-started conversion 
       }
     },
     {
+      rememberListedHead: () => false,
       compareLegacyChats: async () => {},
       deferred: () => false,
       resumed: () => false,

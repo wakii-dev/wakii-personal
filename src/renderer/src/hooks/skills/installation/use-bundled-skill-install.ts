@@ -32,12 +32,12 @@ import {
   type BundledSkillUnsupportedReason
 } from '@/runtime/skills/bundled/runtime-bundled-skills-client'
 import { notifyInstalledAgentSkillsChanged } from '../discovery/installed-agent-skill-discovery'
-import {
-  useSkillBackupHost,
-  type SkillBackupHost
-} from '@/components/skills/freshness/skill-backup-location'
 import { useActiveProjectSkillRuntime } from '../runtime/useActiveProjectSkillRuntime'
 import { useMountedRef } from '../../useMountedRef'
+import {
+  skillBackupHost,
+  type SkillBackupHost
+} from '@/components/skills/freshness/skill-backup-location'
 
 export type BundledSkillInstallState =
   | { kind: 'idle' }
@@ -47,7 +47,7 @@ export type BundledSkillInstallState =
       result: BundledSkillInstallResult
       summary: BundledSkillResultSummary
       changes?: BundledSkillSetupChanges
-      /** The host the run backed up on, so its paths read with the right machine's name. */
+      /** The host this run wrote on, so its backup paths say where they are. */
       backupHost?: SkillBackupHost
     }
   /** An older server ("Update Orca on the server"), or an SSH host no server serves yet. */
@@ -88,7 +88,6 @@ export function useBundledSkillInstall(
   const { onFinished } = options
   const activeTarget = useActiveProjectSkillRuntime().bundledSkillTarget
   const target = options.target === undefined ? activeTarget : options.target
-  const backupHost = useSkillBackupHost(target)
   const targetKey = target ? bundledSkillTargetKey(target) : null
   const registration = useBundledSkillRegistration(target)
   const [attempts, setAttempts] = useState<ReadonlyMap<string, InstallAttempt>>(new Map())

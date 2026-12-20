@@ -165,7 +165,7 @@ export function GoogleHostChoiceDialog({
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             {t('common.cancel', 'Cancel')}
           </Button>
-          <Button onClick={() => start()}>
+          <Button onClick={() => start(() => startGoogleSetupInChat(bot, 'add-connector'))}>
             {t('bots.google.hostChoice.continue', 'Continue')}
           </Button>
         </DialogFooter>

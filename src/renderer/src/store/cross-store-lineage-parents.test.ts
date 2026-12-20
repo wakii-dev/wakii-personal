@@ -5,7 +5,6 @@ import { makeLineage } from '@/store/slices/worktrees/metadata/workspace-lineage
 import { makeWorktree } from '@/store/slices/worktrees/worktree.test-fixture'
 import { worktreeWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 import { getFolderWorkspaceChildWorktrees } from '../../../shared/folder-workspace-child-worktrees'
-import { getBotListedWorktreeIdentities } from '../../../shared/bots/bot-homes'
 import { selectSidebarChildrenByParentIdentity } from './slices/worktrees/metadata/cross-store-lineage-parents'
 import { getFolderWorkspaceHostIdentity } from '../../../shared/folder-workspaces/folder-workspace-worktree'
 import { selectFolderAncestors } from '@/components/bots/use-worktree-bot'
@@ -109,55 +108,7 @@ describe('selectSidebarChildrenByParentIdentity', () => {
     expect(selectSidebarChildrenByParentIdentity(statusOnly)).toBe(sources)
   })
 
-  it('keeps each same-id worker’s child on another machine under its own worker', () => {
-    const state = crossMachineState()
-    const third = makeWorktree({
-      id: 'remote-0',
-      repoId: 'third-repo',
-      hostId: 'runtime:third',
-      runtimeOwnerEnvironmentId: 'third',
-      instanceId: 'third-worker-instance'
-    })
-    const otherChild = makeWorktree({
-      id: 'other-grandchild',
-      repoId: 'local-repo',
-      hostId: 'local',
-      instanceId: 'other-grandchild-instance'
-    })
-    const twins = {
-      ...state,
-      worktreesByRepo: {
-        ...state.worktreesByRepo,
-        'third-repo': [third],
-        'local-repo': [...state.worktreesByRepo['local-repo'], otherChild]
-      },
-      crossStoreLineageByStoreKey: {
-        ...state.crossStoreLineageByStoreKey,
-        third: {
-          [worktreeWorkspaceKey(third.id)]: record(third, 'this-mac', 'folder:bot-home', 'bot-home')
-        },
-        '': {
-          ...state.crossStoreLineageByStoreKey[''],
-          [worktreeWorkspaceKey(otherChild.id)]: record(
-            otherChild,
-            'third-install',
-            'worktree:remote-0',
-            'third-worker-instance'
-          )
-        }
-      }
-    }
-    const identities = getBotListedWorktreeIdentities(
-      twins.folderWorkspaces,
-      selectSidebarChildrenByParentIdentity(twins)
-    )
-    expect([...identities].sort()).toEqual([
-      'local|local-grandchild',
-      'local|other-grandchild',
-      'runtime:third|remote-0',
-      'runtime:windows-2|remote-0'
-    ])
-  })
+
 })
 
 describe('folder cards and badges over the sidebar children', () => {

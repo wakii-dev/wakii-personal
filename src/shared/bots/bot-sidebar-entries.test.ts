@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { buildByIdIndex } from '../collections/first-row-by-id-index'
 import { botPreviewFacts } from './bot-collapsed-preview'
-import { botGroupMemberBots, botGroupRowLine, getBotSidebarEntries } from './bot-sidebar-entries'
+import { botGroupRowLine, getBotSidebarEntries } from './bot-sidebar-entries'
+import { botGroupMemberBots } from './bot-group-roster'
 import { botFoldLiveStatus } from './bot-sidebar-workspaces'
 
 const home = (id: string) => ({ id, executionHostId: 'local' as const })
@@ -60,7 +60,7 @@ describe('group row', () => {
       { id: 'atlas', name: 'Duplicate Atlas' },
       { id: 'scout', name: 'Scout' }
     ]
-    const loaded = botGroupMemberBots(group, buildByIdIndex(bots))
+    const loaded = botGroupMemberBots(group, bots)
     expect(loaded).toEqual([
       { id: 'nova', name: 'Nova' },
       { id: 'atlas', name: 'First Atlas' },

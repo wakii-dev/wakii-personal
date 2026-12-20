@@ -35,7 +35,7 @@ function botSeam(
   promptsAudience = false
 ) {
   const h = harness(undefined, undefined, {
-    ...(nameChannel ? { nameChannel } : {}),
+    ...(nameChannel ? { namePlace: nameChannel } : {}),
     promptsAudience: () => promptsAudience
   })
   h.folders.push({ id: 'bot-home' })

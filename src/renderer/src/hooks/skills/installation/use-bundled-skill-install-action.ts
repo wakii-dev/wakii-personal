@@ -1,3 +1,4 @@
+import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import type { BundledSkillPlan } from '../../../../../shared/skills/bundled/bundled-skill-plan'
 import { bundledSkillSetupAttentionMessage } from '@/components/skills/setup/bundled-skill-setup-result-copy'
 import {
@@ -22,15 +23,13 @@ import {
   INSTALLED_AGENT_SKILLS_CHANGED_EVENT,
   INSTALLED_AGENT_SKILLS_REFRESHED_EVENT
 } from '../discovery/installed-agent-skills-change-event'
+import { useActiveProjectSkillRuntime } from '../runtime/useActiveProjectSkillRuntime'
+import { getManagedOrcadSshTargetId } from '../../../../../shared/execution-host/managed-orcad-execution-host'
 import {
+  skillBackupHost,
   skillBackupLocation,
-  useSkillBackupHost,
-  type SkillBackupHost,
   type SkillBackupLocation
 } from '@/components/skills/freshness/skill-backup-location'
-import { useActiveProjectSkillRuntime } from '../runtime/useActiveProjectSkillRuntime'
-import { useAppStore } from '@/store/index'
-import { getManagedOrcadSshTargetId } from '../../../../../shared/execution-host/managed-orcad-execution-host'
 
 /** `unknown`: the owning host's check failed. */
 export type BundledSkillInstallActionState =
@@ -38,10 +37,8 @@ export type BundledSkillInstallActionState =
       changes?: BundledSkillSetupChanges
       attentionMessage?: string
       plan?: BundledSkillPlan
-      /** Where Replace moves the current copy; names the planned host's backups folder. */
+      /** Where Replace would move the current copy, on the planned host. */
       backup?: SkillBackupLocation
-      /** The host the last run backed up on, so its paths read with the right machine's name. */
-      backupHost?: SkillBackupHost
     })
   | { kind: 'loading' }
   | { kind: 'unsupported'; reason: BundledSkillUnsupportedReason }
@@ -56,14 +53,13 @@ export function useBundledSkillInstallAction(
 ): BundledSkillInstallActionState {
   const activeTarget = useActiveProjectSkillRuntime().bundledSkillTarget
   const target = options.target === undefined ? activeTarget : options.target
-  const backupHost = useSkillBackupHost(target)
   const targetKey = target ? bundledSkillTargetKey(target) : null
   const registration = useBundledSkillRegistration(target)
   const unavailable = useAppStoreWithHostStatuses((state, statuses) => {
     if (target?.kind !== 'environment') {
       return null
     }
-    const snapshot = state.runtimeStatusByEnvironmentId.get(target.environmentId)?.snapshot
+    const snapshot = statuses.get(target.environmentId)?.snapshot
     if (!snapshot?.retired && snapshot?.transport !== 'disconnected') {
       return null
     }
@@ -99,20 +95,16 @@ export function useBundledSkillInstallAction(
       try {
         const request = { names: namesKey.split(',') }
         const planned = await planBundledSkillsOnTarget(target, request)
-        const plan = planned.kind === 'plan' ? planned.plan : null
-        const base: BundledSkillInstallActionState =
+        const action: BundledSkillInstallActionState =
           planned.kind === 'plan'
             ? {
                 ...bundledSkillInstallAction(planned.plan),
                 plan: planned.plan,
+                backup: skillBackupLocation(planned.plan.homeDirectory, skillBackupHost(target)),
                 changes: bundledSkillSetupChanges(planned.plan),
                 attentionMessage: bundledSkillSetupAttentionMessage(planned.plan)
               }
             : planned
-        const action: BundledSkillInstallActionState =
-          base.kind === 'replace' && plan
-            ? { ...base, backup: skillBackupLocation(plan.homeDirectory, backupHost) }
-            : base
         if (!ignore) {
           setAnswer({ key: planKey, registration, action })
         }

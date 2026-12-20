@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { RepoHookSettings } from '../../shared/workspace-setup/orca-yaml-hook-types'
 import {
   checkCreatedWorktreeSetupTrust,
-  folderSharedSetupLacksApproval,
+  sharedSetupLacksApproval,
   hashOrcaHookTrustContent
 } from './created-worktree-setup-trust'
 import type { WorkspaceHookOwner } from '../../shared/workspace-setup/hooks/workspace-hook-owner'
@@ -30,7 +30,7 @@ describe('trust của script kế thừa từ group (re-prompt lần đầu per 
     const repo = repoWith({
       groupHookSettings: settings({ scripts: { setup: groupScript, archive: '' } })
     })
-    expect(folderSharedSetupLacksApproval(repo, null, 'inherit', {})).toBe(true)
+    expect(sharedSetupLacksApproval(repo, null, 'inherit', {})).toBe(true)
   })
 
   it('group script + approval khớp hash → chạy (không mismatch)', () => {
@@ -58,7 +58,7 @@ describe('trust của script kế thừa từ group (re-prompt lần đầu per 
       groupHookSettings: settings({ scripts: { setup: groupScript, archive: '' } })
     })
     expect(checkCreatedWorktreeSetupTrust(repo, null, 'inherit', {})).toBeUndefined()
-    expect(folderSharedSetupLacksApproval(repo, null, 'inherit', {})).toBe(false)
+    expect(sharedSetupLacksApproval(repo, null, 'inherit', {})).toBe(false)
   })
 
   it('yaml setup vẫn dùng trust content yaml như cũ; yaml đè group', () => {

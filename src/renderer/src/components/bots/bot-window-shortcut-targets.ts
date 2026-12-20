@@ -141,7 +141,8 @@ export function computeBotWindowUnmountedRows(
         owner: {
           botId: claim.botId,
           hostId: claim.hostId,
-          installationId: selectBotStoreInstallationId(state, runtimeStatuses, claim.hostId)
+          installationId:
+            selectBotStoreInstallationId(state, runtimeStatuses ?? new Map(), claim.hostId)
         }
       }
     )

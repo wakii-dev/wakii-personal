@@ -152,16 +152,6 @@ export function botGroupNeedsYouOutside(counts: {
 }
 
 // Each read's seen marks by bot id, built the first time a list asks (so not while an item is open).
-const seenIndexes = new WeakMap<readonly MemberRead[], Map<string, string | null>>()
-function seenIndexOf(reads: readonly MemberRead[]): Map<string, string | null> {
-  let index = seenIndexes.get(reads)
-  if (!index) {
-    index = new Map(reads.map((read) => [read.bot.id, read.seenEventId]))
-    seenIndexes.set(reads, index)
-  }
-  return index
-}
-
 /** A member's loaded Closed items as the filter shows them, and whether it has more pages. */
 function memberClosed(read: MemberRead) {
   return {

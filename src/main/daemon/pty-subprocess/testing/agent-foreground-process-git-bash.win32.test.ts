@@ -10,7 +10,7 @@ import { spawnNativeDaemonPty } from '../native-pty-spawn'
 import { createDaemonPtyEnvironment } from '../spawn-environment'
 
 import type { PtySubprocessOptions } from '../pty-subprocess'
-import { isGitForWindowsBashLauncherPath } from '../../../pty/shell-startup/git-bash'
+import { isGitForWindowsBashLauncherPathAsync } from '../../../pty/shell-startup/git-bash'
 import { readWindowsPtyJobProcessIds } from '../../../providers/foreground/windows/pty-job-membership'
 
 const describeOnWindows = process.platform === 'win32' ? describe : describe.skip
@@ -109,7 +109,7 @@ describeOnWindows("Git Bash launcher shell proof with Orca's real launch", () =>
       }
       const env = createDaemonPtyEnvironment(opts)
       const plan = createPtyShellLaunchPlan(opts, env)
-      expect(isGitForWindowsBashLauncherPath(plan.shellPath)).toBe(true)
+      await expect(isGitForWindowsBashLauncherPathAsync(plan.shellPath)).resolves.toBe(true)
       expect(plan.shellArgs.join(' ')).toContain('exec "$BASH"')
       // Launcher, exec stub, interactive bash: the shape that a size-1 or size-2 rule never matches.
       await proveIdlePromptCycle(await spawnPlannedPane(plan, env, opts), 3)

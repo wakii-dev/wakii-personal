@@ -195,7 +195,9 @@ it('reads the newest turn, its clear boundary and named turns by current placeme
     ordinaryMessage: true,
     runningTurn: false
   })
-  expect(read({ kind: 'context-usage' }).usage).toEqual(window(30))
+  expect(read({ kind: 'options-context', includeUsage: true }).context.contextUsage).toEqual(
+    window(30)
+  )
   expect(read({ kind: 'context-floor' }).floor).toEqual({ epoch: 'epoch', sequence: 2 })
   expect(read({ kind: 'named-turn', turnId: 't-moved' }).turn).toEqual({
     scope: { kind: 'turn', turnItemId: 'moved' },

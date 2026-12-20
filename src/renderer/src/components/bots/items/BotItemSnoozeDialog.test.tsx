@@ -2,7 +2,7 @@
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { BotItemSnoozeDialog } from './BotItemSnoozeDialog'
+import { BotItemSnoozeDialog, initialSnoozePicker } from './BotItemSnoozeDialog'
 
 const priorTz = process.env.TZ
 beforeEach(() => {
@@ -22,14 +22,26 @@ afterEach(() => {
 
 function openPicker(): ReturnType<typeof vi.fn> {
   const onSnooze = vi.fn()
-  render(<BotItemSnoozeDialog open onSnooze={onSnooze} onClose={() => {}} />)
+  render(<BotItemSnoozeDialog
+      open
+      picker={initialSnoozePicker()}
+      onChange={() => {}}
+      onSnooze={onSnooze}
+      onClose={() => {}}
+    />)
   fireEvent.click(screen.getByRole('button', { name: 'Pick a date and time' }))
   return onSnooze
 }
 
 it('snoozes from a preset row', () => {
   const onSnooze = vi.fn()
-  render(<BotItemSnoozeDialog open onSnooze={onSnooze} onClose={() => {}} />)
+  render(<BotItemSnoozeDialog
+      open
+      picker={initialSnoozePicker()}
+      onChange={() => {}}
+      onSnooze={onSnooze}
+      onClose={() => {}}
+    />)
   fireEvent.click(screen.getByRole('button', { name: /^In a week/ }))
   expect(onSnooze).toHaveBeenCalledWith(Date.parse('2026-11-25T09:00:00Z'))
 })

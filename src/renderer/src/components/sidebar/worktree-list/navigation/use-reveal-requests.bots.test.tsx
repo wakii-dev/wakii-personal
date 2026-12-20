@@ -121,6 +121,11 @@ function Probe() {
     revealWorkspaceFilters: filter
   })
   usePendingSidebarReveal({
+    occurrencePlan: {
+      bySection: new Map<string, never[]>(),
+      preferredByIdentity: new Map<string, never>()
+    },
+    selectedWorktreeIds: new Set<string>(),
     pendingRevealWorktree: pending,
     pendingRevealSidebarRow: null,
     clearPendingRevealWorktreeId: store.getState().clearPendingRevealWorktreeId,

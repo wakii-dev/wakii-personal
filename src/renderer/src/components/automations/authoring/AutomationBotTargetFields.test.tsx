@@ -7,7 +7,7 @@ import type { AutomationBotTarget } from '../../../../../shared/automations/auto
 import type { Bot } from '../../../../../shared/bot-types'
 import type { AutomationDraft } from './AutomationEditorDialog'
 import { AutomationEditorSettingsSidebar } from './AutomationEditorSettingsSidebar'
-import { botTargetError } from './automation-bot-save'
+import { botTargetError } from './automation-validation'
 import { isSameBotTarget } from '../../../../../shared/automations/bot-automation-target-edit'
 import { botResultsPlace, withBotResultsPlace } from './automation-bot-results-to'
 
@@ -86,6 +86,8 @@ function renderSidebar(
       repoMap={new Map()}
       worktrees={[]}
       settings={null}
+      workspaceInvalid={false}
+      attempted={false}
       draft={draft}
       visibleAgents={AGENT_CATALOG}
       pickerTriggerClassName=""

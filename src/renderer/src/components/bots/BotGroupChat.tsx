@@ -278,7 +278,11 @@ export function BotGroupChat({
                   ref={follow.contentRef}
                   className={BOT_GROUP_TRANSCRIPT_COLUMN_CLASS}
                 >
-                  {data?.hasEarlier ? (
+                  {!data ? (
+                    <p className="text-sm text-chat-foreground-faint">
+                      {t('bots.groups.loadingGroup', 'Loading group…')}
+                    </p>
+                  ) : data.hasEarlier ? (
                     <Button variant="ghost" size="sm" onClick={loadEarlier}>
                       {t('bots.groups.loadEarlierMessages', 'Load earlier messages')}
                     </Button>

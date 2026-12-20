@@ -36,6 +36,7 @@ import {
   passWslMoveKillPoint,
   type WslMoveKillSwitch
 } from './wsl-move-store-host'
+import type { WslMoveRetentionStore } from '../../moving-wsl-projects/cutover-recovery/wsl-move-retention'
 
 export const WSL_MOVE_RIG_STORE_IDS = ['main-profile', 'renderer-ui', 'browser'] as const
 export const WSL_MOVE_RIG_REQUEST = { distro: 'Ubuntu' }
@@ -127,12 +128,15 @@ export function createWslMoveKillRig(): WslMoveRig {
   return rig
 }
 
-export function wslMoveRigRetentionStore(rig: WslMoveRig) {
+export function wslMoveRigRetentionStore(rig: WslMoveRig): WslMoveRetentionStore {
   return {
     getRepos: () => rig.world.repos,
     getFolderWorkspaces: () => [],
+    getHostRepoCatalogSnapshots: () => ({}),
+    purgeWslMovedRows: (refs) => refs.length,
     setWslMoveRetainedMarks: () => 1,
-    flushPendingOrThrowAsync: async () => {}
+    flushPendingOrThrowAsync: async () => {},
+    getSettings: () => ({})
   }
 }
 

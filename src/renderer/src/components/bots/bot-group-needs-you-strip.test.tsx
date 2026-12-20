@@ -10,7 +10,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotItem } from '../../../../shared/bots/bot-items'
 import { openBotItem } from './items/bot-item-open'
-import { setBotItemsStatus } from './items/bot-item-bulk-writes'
 
 vi.mock('./items/bot-item-open', () => ({ openBotItem: vi.fn() }))
 const setStatusMock = vi.fn()

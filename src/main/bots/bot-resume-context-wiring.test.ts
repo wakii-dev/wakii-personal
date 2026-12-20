@@ -142,7 +142,7 @@ async function setupWiredBotChat(options?: {
       return turnContext.plan(...args)
     },
     launchUpdate: (...args: Parameters<NonNullable<typeof turnContext.launchUpdate>>) => {
-      launchUpdateOrigins.push(args[1].origin ?? 'user')
+      launchUpdateOrigins.push(args[1]?.origin ?? 'user')
       return turnContext.launchUpdate?.(...args) ?? Promise.resolve(null)
     },
     launchedInstructions: (id: string) => turnContext.launchedInstructions?.(id) ?? null,

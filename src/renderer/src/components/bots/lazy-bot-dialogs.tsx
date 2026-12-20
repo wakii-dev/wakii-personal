@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { Suspense, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { lazyWithPreload } from '@/app-shell/startup/lazy-with-retry'
 import { currentFocusTarget } from '@/components/languages/focus-return'
 import { DelayedLoadingStatus } from '@/components/ui/DelayedLoadingStatus'
@@ -18,9 +18,8 @@ import {
   groupDialogLayout,
   type BotDialogDismissRef
 } from './bot-dialog-layout'
-import type { BotAppsStep } from './apps/BotAppsCatalog'
 import type { BotGroupMembersDialog } from './BotGroupMembersDialog'
-import type { AddConnectorDialogBody } from './AddConnectorDialog'
+import type { AddConnectorDialog } from './AddConnectorDialog'
 
 const NewBot = lazyWithPreload(
   () => import('./NewBotDialog').then((module) => ({ default: module.NewBotDialogBody })),
@@ -37,7 +36,7 @@ const GroupMembers = lazyWithPreload(
 )
 const AddConnector = lazyWithPreload(
   () =>
-    import('./AddConnectorDialog').then((module) => ({ default: module.AddConnectorDialogBody })),
+    import('./AddConnectorDialog').then((module) => ({ default: module.AddConnectorDialog })),
   { reloadKey: 'add-connector-dialog' }
 )
 
@@ -221,34 +220,11 @@ export function LazyBotGroupMembersDialog(
 }
 
 export function LazyAddConnectorDialog(
-  props: Omit<
-    ComponentProps<typeof AddConnectorDialogBody>,
-    'step' | 'setStep' | 'googleStep' | 'setGoogleStep'
-  >
+  props: ComponentProps<typeof AddConnectorDialog>
 ): React.JSX.Element {
-  const t = useTranslate()
-  const [step, setStep] = useState<BotAppsStep | null>(null)
-  const [googleStep, setGoogleStep] = useState(false)
-  const title = t('bots.apps.addAppsTitle', 'Add apps to {{bot}}', { bot: props.bot.name })
   return (
-    <BotDialogShell
-      size="flush"
-      aria-describedby={undefined}
-      showCloseButton={false}
-      data-step={step !== null || googleStep}
-      className="flex h-175 max-h-[calc(100vh-4rem)] flex-col overflow-hidden sm:max-w-[min(57.5rem,calc(100vw-4rem))] data-[step=true]:h-auto data-[step=true]:sm:max-w-115"
-      onClose={() => props.onOpenChange(false)}
-    >
-      {() => (
-        <AddConnector.WithFallback
-          {...props}
-          fallback={<PendingBody title={title} />}
-          step={step}
-          setStep={setStep}
-          googleStep={googleStep}
-          setGoogleStep={setGoogleStep}
-        />
-      )}
-    </BotDialogShell>
+    <Suspense fallback={null}>
+      <AddConnector {...props} />
+    </Suspense>
   )
 }

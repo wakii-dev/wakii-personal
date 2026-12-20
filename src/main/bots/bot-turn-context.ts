@@ -195,9 +195,10 @@ export function createBotTurnContext(
         ...(entry.topics ? {} : { topics })
       })
       const home = botTurnHomeUpdate(entry, files, topics, receiptVersion, false)
-      const rules = carriesBotFirstRunRules(message)
-        ? await botTurnFirstRunRules(fs, firstRun, sessionId, entry, files.soul)
-        : null
+      const rules =
+        message !== undefined && carriesBotFirstRunRules(message)
+          ? await botTurnFirstRunRules(fs, firstRun, sessionId, entry, files.soul)
+          : null
       const skillsNow = skillsUpdate(entry)
       const text = [rules, ...home.updates, skillsNow?.text, unanswered?.text].filter(Boolean)
       const noteKeys = noteContextKeys(unanswered)

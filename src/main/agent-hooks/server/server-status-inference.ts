@@ -13,7 +13,7 @@ import {
   claudeSoleAwaitedPermissionCall,
   type ClaudeToolCall
 } from '../../../shared/agent-hook-listener/claude-tool-request-identity'
-import { isClaudePluginToolUseId } from '../../../shared/agent-hook-listener/providers/claude/lifecycle/claude-tool-events'
+import { isClaudePluginToolCall } from '../../../shared/agent-hook-listener/providers/claude/lifecycle/claude-tool-events'
 import { AGENT_STATUS_STALE_AFTER_MS } from '../../../shared/agent-status/contracts/agent-status-freshness'
 import type { AgentType } from '../../../shared/agent-status/contracts/agent-status-types'
 import { isServerRow, type EnrichedAgentHookEventPayload } from './server-types'
@@ -104,7 +104,7 @@ export abstract class AgentHookServerStatusInference extends AgentHookServerQues
   private claudeLeadPermissionCall(paneKey: string): ClaudeToolCall | null {
     const call = claudeSoleAwaitedPermissionCall(this.state, paneKey)
     // A sibling subagent's hook can restate the lead's wait, so ownership comes from the call.
-    return call && call.toolAgentId === undefined && !isClaudePluginToolUseId(call.toolUseId)
+    return call && call.toolAgentId === undefined && !isClaudePluginToolCall({ toolUseId: call.toolUseId })
       ? call
       : null
   }

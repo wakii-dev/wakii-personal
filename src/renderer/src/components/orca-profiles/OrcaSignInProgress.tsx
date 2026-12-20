@@ -1,6 +1,5 @@
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { CopyTextButton } from '@/components/clipboard/CopyTextButton'
 import { Button } from '../ui/button'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
