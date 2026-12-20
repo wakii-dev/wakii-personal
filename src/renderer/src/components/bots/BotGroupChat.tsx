@@ -33,6 +33,8 @@ import { NativeChatDock, NativeChatDockTranscript } from '../native-chat/pane/do
 import { useNativeChatSurface } from '../native-chat/use-native-chat-surface'
 import { NativeChatSurface, NativeChatSurfaceFindBar } from '../native-chat/NativeChatSurface'
 import { useBotGroupLinkContextFor, type BotGroupRoomLinks } from './use-bot-group-room-links'
+import { BotGroupNeedsYouStrip } from './bot-group-needs-you-strip'
+import { useBotGroupMembers } from './use-bot-group-members'
 import { MessageRow } from '../native-chat/messages/rows/NativeChatMessageRow'
 import { BotGroupSessionReader, useBotGroupSessions } from './BotGroupSessionReader'
 import { useBotGroupReaders } from './use-bot-group-readers'
@@ -95,10 +97,9 @@ export function BotGroupChat({
   const fileContexts = useBotGroupFileContexts(bots, group, tabId)
   const roomContext = (group && fileContexts.get(group.id)) ?? null
   useBotGroupRoomRead(group?.folderWorkspaceId, isVisible)
-  const loaded = data?.messages ?? EMPTY_MESSAGES
   const messages = useMemo(
-    () => botGroupRoomTimeline(loaded, data?.replies),
-    [loaded, data?.replies]
+    () => botGroupRoomTimeline(data?.messages ?? [], data?.replies),
+    [data?.messages, data?.replies]
   )
   const readers = useBotGroupReaders(group, bots, messages)
   const roomScope = `${BOT_GROUP_DRAFT_SCOPE_PREFIX}${roomId}`
@@ -111,6 +112,7 @@ export function BotGroupChat({
   const chosenId = group?.members.find((member) => member.botId === recipientId)?.sessionId
   const chosen = chosenId ? sessions.get(chosenId) : undefined
   const composerRef = useRef<NativeChatComposerHandle>(null)
+  const memberBots = useBotGroupMembers(group ?? null)
   const working =
     group?.members.some((member) => sessions.get(member.sessionId)?.isWorking) ?? false
   const [rows] = useState(() => new BotGroupTranscriptRows())
@@ -249,6 +251,7 @@ export function BotGroupChat({
               />
             ))
           : null}
+        {group ? <BotGroupNeedsYouStrip members={memberBots} /> : null}
         <NativeChatDockTranscript>
           <NativeChatMentionNamesContext.Provider value={mentionNames}>
             <NativeChatTranscriptViewport
@@ -267,9 +270,11 @@ export function BotGroupChat({
                 tabId={tabId}
                 isVisible={isVisible}
               >
-                <NativeChatTranscriptColumn
-                  ref={follow.contentRef}
-                  className={BOT_GROUP_TRANSCRIPT_COLUMN_CLASS}
+                <BotGroupTranscriptOwner
+                  context={roomContext}
+                  sessionId={null}
+                  tabId={tabId}
+                  isVisible={isVisible}
                 >
                   {data?.hasEarlier ? (
                     <Button variant="ghost" size="sm" onClick={loadEarlier}>

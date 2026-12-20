@@ -51,7 +51,13 @@ function botNames(bots: readonly Bot[], t: Translate): string {
 // while held.
 const heldByWalk = new Map<string, string>()
 
-export function BotGroupItemsPanel({ group }: { group: BotGroup }): React.JSX.Element {
+export function BotGroupItemsPanel({
+  group,
+  initialNeedsYouOnly = false
+}: {
+  group: BotGroup
+  initialNeedsYouOnly?: boolean
+}): React.JSX.Element {
   const t = useTranslate()
   const walkKey = `group:${group.id}`
   const [heldKey, setHeldKey] = useState<string | null>(() => heldByWalk.get(walkKey) ?? null)
@@ -65,7 +71,7 @@ export function BotGroupItemsPanel({ group }: { group: BotGroup }): React.JSX.El
   const members = useBotGroupMembers(group, heldKey)
   const [scope, setScopeState] = useState<BotGroupItemsScope>('group')
   const [botIds, setBotIds] = useState<readonly string[] | null>(null)
-  const [needsYouOnly, setNeedsYouOnly] = useState(false)
+  const [needsYouOnly, setNeedsYouOnly] = useState(initialNeedsYouOnly)
   // Keyed on session IDs so new chat posts/previews do not recompute filters or lists.
   const groupChatIdsKey = botGroupSessionIds([group, ...(group.threads ?? [])]).join('\n')
   const groupChatIds = useMemo(

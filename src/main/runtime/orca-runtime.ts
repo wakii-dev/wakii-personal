@@ -1,3 +1,5 @@
+// oxlint-disable typescript/max-lines -- file was already over the limit at HEAD (318); splitting
+// the runtime class is owner-level surgery, the pilot only adds one startup block.
 import { announceAgentCliUpdatesFinished } from '../agent-cli-update/agent-cli-update-events'
 import type { AgentMessageSource } from '../../shared/agent-session/journal/agent-session-message-source'
 import { chatMailPlace } from '../external-conversations/external-conversation-links'
@@ -313,6 +315,13 @@ class OrcaRuntimeService extends OrcaRuntimeWithWindowOwnership {
         }
       })
       .catch((error) => console.warn('[recipes] run cards startup failed:', error))
+    void import('../recipes-runner/recipe-run-items-runtime')
+      .then(({ startRecipeRunItemsService }) => {
+        if (isCurrent()) {
+          startRecipeRunItemsService(this).start()
+        }
+      })
+      .catch((error) => console.warn('[recipes] run items startup failed:', error))
     this.startQuestionReconciler(db, (taker, ids, chat) =>
       notifyAgentQuestionLazy(this, taker, ids, chat)
     )

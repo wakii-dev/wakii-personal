@@ -103,7 +103,11 @@ const allGroups: readonly BotGroup[] = [threadGroup, largeGroup]
 const allBots: readonly Bot[] = [...bots, ...largeBots]
 
 vi.mock('@/lib/bot-group-list', () => ({ useBotGroups: () => allGroups }))
-vi.mock('@/lib/bot-catalog', () => ({ useBots: () => allBots }))
+vi.mock('@/lib/bot-catalog', () => ({
+  useBots: () => allBots,
+  // use-bot-now.ts đọc khi render MemberReader — mock phải khớp surface production.
+  useListedBotItemsNeedingOwner: () => 0
+}))
 vi.mock('./use-bot-group-transcript', () => ({
   useBotGroupTranscript: () => ({ data: null, apply: vi.fn(), loadEarlier: vi.fn() })
 }))

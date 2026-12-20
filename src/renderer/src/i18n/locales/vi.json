@@ -18989,11 +18989,9 @@
       "taskWorking": "Đang làm",
       "taskWaiting": "Chờ",
       "taskBlocked": "Chặn",
-      "railIdle": "Rảnh · chờ giao việc",
-      "railMore": "+{{count}} đang chạy",
-      "roomTyping": "đang gõ…",
-      "roomUpdatedAt": "cập nhật {{time}}",
-      "railRunning": "ĐANG CHẠY"
+      "needsYouStrip": "CẦN BẠN",
+      "needsYouStripOpen": "Mở item #{{number}}",
+      "needsYouStripAsk": "chờ bạn trả lời"
     }
   },
   "recipes": {
