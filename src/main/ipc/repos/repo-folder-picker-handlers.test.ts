@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import { BrowserWindow } from 'electron'
 import type { Repo } from '../../../shared/repository/repo-types'
-import { registerRepoFolderPickerHandlers } from './repo-folder-picker-handlers'
+import {
+  newestLocalProjectParent,
+  registerRepoFolderPickerHandlers
+} from './repo-folder-picker-handlers'
 
 const { handlers, showDialog } = vi.hoisted(() => ({
   handlers: new Map<string, () => Promise<unknown>>(),
@@ -26,7 +29,10 @@ describe('repo folder pickers', () => {
       repo('/Users/me/code/beta', 2),
       repo('/home/me/remote/gamma', 3, 'ssh-box')
     ]
-    registerRepoFolderPickerHandlers(new BrowserWindow(), { getRepos: () => repos })
+    registerRepoFolderPickerHandlers(
+      () => new BrowserWindow(),
+      () => newestLocalProjectParent(repos)
+    )
 
     for (const channel of ['repos:pickFolder', 'repos:pickFolders', 'repos:pickDirectory']) {
       showDialog.mockClear()

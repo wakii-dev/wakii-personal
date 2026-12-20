@@ -384,8 +384,8 @@ describe('BotController', () => {
       filesystem: localBotHomeFilesystem,
       // As the runtime wires it.
       botAgentChanged: (bot) =>
-        void syncBotAutomationAgents(store.listAutomations(), bot, (id, agentId) =>
-          automations.update(id, { agentId })
+        void syncBotAutomationAgents(store.listAutomations(), bot, (entries) =>
+          automations.updateMany(entries)
         )
     })
     const bot = await switching.create({ name: 'Reviewer', agent: 'claude' })

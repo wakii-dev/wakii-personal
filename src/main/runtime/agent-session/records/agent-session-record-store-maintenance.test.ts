@@ -257,7 +257,8 @@ async function liveProfile() {
           origin: 'created',
           mintedAtFence: input.fence,
           observedAt: 1_800_000_000_000
-        }
+        },
+        launchAccount: { kind: 'untracked' as const }
       }
     },
     open: async () => {

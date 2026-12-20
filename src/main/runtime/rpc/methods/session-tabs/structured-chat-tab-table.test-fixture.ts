@@ -79,7 +79,8 @@ function providerAdapter(): StructuredAgentSessionAdapter {
           handle: codexProviderHandle(
             `00000000-0000-4000-8000-${String(acquisitions).padStart(12, '0')}`
           )
-        }
+        },
+        launchAccount: { kind: 'untracked' as const }
       }
     }),
     dispatch: vi.fn(async () => ({ state: 'admitted' as const })),

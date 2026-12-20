@@ -62,6 +62,7 @@ export function dispatchContextRow(fields: Partial<DispatchContextRow>): Dispatc
     created_at: createdAt,
     last_heartbeat_at: null,
     ...fields,
+    creator_answer_delivery_id: fields.creator_answer_delivery_id ?? null,
     acts_for: fields.acts_for ?? null,
     starter_person: fields.starter_person ?? null
   }

@@ -80,10 +80,10 @@ describe('rest-title reads on a quiet reattached pane', () => {
     const confirm = vi.fn(async () => false)
     const reads = new ReattachedRestTitleReads(() => 5_000, confirm)
 
-    await reads.confirm(pane)
-    expect(reads.confirm(pane)).toBeNull()
+    await reads.confirm(pane, 1)
+    expect(reads.confirm(pane, 1)).toBeNull()
     pane.adoptedRootProcess = { pid: 4_242 }
-    await reads.confirm(pane)
+    await reads.confirm(pane, 1)
     expect(confirm).toHaveBeenCalledTimes(2)
   })
 })

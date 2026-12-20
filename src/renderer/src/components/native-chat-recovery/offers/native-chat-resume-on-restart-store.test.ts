@@ -26,7 +26,7 @@ function launchWith(candidates: ResumeCandidate[]) {
   useAppStore.setState({
     settings: { ...getDefaultSettings(''), nativeChatResumeWorkOnRestart: true }
   })
-  const continued = vi.fn(async () => {})
+  const continued = vi.fn(async () => true)
   const store = {
     target: { kind: 'local' } as const,
     readNativeChatRestartOffer: async () => ({ available: true, candidates, failed: [] }),

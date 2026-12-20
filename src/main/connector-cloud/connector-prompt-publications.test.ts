@@ -111,6 +111,7 @@ function fixture(prompt: ConnectorPrompt = P, count = 1, working = false, audien
         : null,
     onAgentPaneChange: () => () => {},
     pendingPrompt: () => live,
+    pendingPrompts: () => [],
     promptStanding: () => 'unknown',
     promptsAudience: () => audience,
     turnOpener: () => null,

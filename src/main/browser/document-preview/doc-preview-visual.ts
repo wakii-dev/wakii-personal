@@ -31,6 +31,10 @@ export async function nativeChatVisualPreviewResponse(
     return null
   }
   const wanted = (): boolean => !signal.aborted && getDocPreviewGrant(grant.id) === grant
+  // Fork DocPreviewOwner adds an ssh variant; the visual image pipeline only runs on runtime hosts.
+  if (grant.owner.kind !== 'runtime') {
+    return null
+  }
   const { environmentId, worktreeSelector } = grant.owner
   const images = await readNativeChatVisualImages({
     html,

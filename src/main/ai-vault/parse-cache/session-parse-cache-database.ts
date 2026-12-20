@@ -216,6 +216,17 @@ export class SessionParseCacheDatabase {
     }
   }
 
+  markSeen(path: string, seenAt: number): void {
+    this.run(
+      (db) => {
+        db.prepare('UPDATE rows SET seen_at = ? WHERE path = ?').run(seenAt, path)
+        db.prepare('UPDATE scope_cwds SET seen_at = ? WHERE path = ?').run(seenAt, path)
+      },
+      undefined,
+      1
+    )
+  }
+
   reclaimSpace(): void {
     this.run((db) => db.pragma('incremental_vacuum'), undefined)
   }

@@ -48,6 +48,7 @@ describe("a bot chat's launch", () => {
       botsAtInstall: [bot],
       bots: {
         endFirstRun: async () => undefined,
+        setHome: async () => bot,
         memory: createBotMemoryRecord(localBotHomeFilesystem)
       },
       turnReplied: () => {},
@@ -88,6 +89,7 @@ describe("a bot chat's tools", () => {
       store: () => ({ getBots: () => [bot], getRepos: () => [] }),
       bots: {
         endFirstRun: async () => undefined,
+        setHome: async () => bot,
         memory: createBotMemoryRecord(localBotHomeFilesystem)
       },
       turnReplied: () => {},
@@ -136,6 +138,7 @@ describe('a picked chat in a message', () => {
       store: () => ({ getBots: () => [bot], getRepos: () => [] }),
       bots: {
         endFirstRun: async () => undefined,
+        setHome: async () => bot,
         memory: createBotMemoryRecord(localBotHomeFilesystem)
       },
       turnReplied: () => {},
@@ -188,6 +191,7 @@ describe('a picked chat in a message', () => {
       store: () => ({ getBots: () => [], getRepos: () => [] }),
       bots: {
         endFirstRun: async () => undefined,
+        setHome: async () => makeTestBot(),
         memory: createBotMemoryRecord(localBotHomeFilesystem)
       },
       turnReplied: () => {},

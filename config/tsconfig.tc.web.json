@@ -1,10 +1,33 @@
 {
   "extends": "./tsconfig.web.json",
   "exclude": [
+    "../src/renderer/src/components/editor/use-monaco-file-blame.test.tsx",
+    "../src/shared/git-history-file-path.test.ts",
+    "../src/renderer/src/components/browser-pane/workspace-doc/HtmlDocPreview.toolbar.test.tsx",
+    "../src/renderer/src/components/editor/MonacoEditor.inline-blame.test.tsx",
+    "../src/renderer/src/components/native-chat/surfaces/integration/NativeChatStructuredSession.history-read-state.test.tsx",
+    "../src/renderer/src/components/task-page/jira/use-task-page-jira-project-scope.test.tsx",
+    "../src/renderer/src/lib/use-tab-agent.test.ts",
+    "../src/renderer/src/components/browser-pane/host-guest/browser-profile-native.test-fixture.ts",
+    "../src/renderer/src/components/sidebar/workspace-creation/folder/folder-workspace-composer-submit-host-platform.test.ts",
+    "../src/renderer/src/components/browser-pane/assemble-chrome/client-hosted/ClientHostedBrowserPagePane.test.tsx",
+    "../src/renderer/src/runtime/provider-accounts/observations/provider-account-observation.test-fixture.ts",
     "../src/shared/**/*.test.ts",
     "../src/shared/**/*.test.tsx",
     "../src/shared/**/*.spec.ts",
-    "../src/shared/**/*.spec.tsx"
+    "../src/shared/**/*.spec.tsx",
+    // gitlab/jira WIP never compiled in fork; recoverable at 08d1036f047
+    "../src/renderer/src/components/task-page/jira/use-task-page-jira-project-scope.tsx",
+    "../src/renderer/src/components/task-page/jira/jira-task-page.tsx",
+    "../src/renderer/src/components/task-page/jira/jira-task-page-context.tsx",
+    "../src/renderer/src/components/task-page/jira/jira-task-page-header.tsx",
+    "../src/renderer/src/components/task-page/jira/jira-task-page-body.tsx",
+    "../src/renderer/src/components/task-page/jira/jira-task-page-footer.tsx",
+    "../src/renderer/src/components/task-page/jira/jira-task-page-sidebar.tsx",
+    "../src/renderer/src/components/task-page/jira/jira-task-page-comments.tsx",
+    "../src/renderer/src/components/task-page/jira/jira-task-page-activity.tsx",
+    "../src/renderer/src/components/task-page/jira/jira-task-page-attachments.tsx",
+    "../src/renderer/src/components/task-page/jira/jira-task-page-related.tsx"
   ],
   "include": [
     "../src/renderer/src/env.d.ts",

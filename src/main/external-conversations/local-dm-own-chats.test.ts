@@ -147,7 +147,7 @@ function createRealSeamHarness(bot: Bot, onFilled: () => void) {
   const waitOwed = (account: string, prose: string) =>
     vi.waitFor(async () =>
       expect(
-        (await replyJournal.readOwed(account, null, 20)).some((r) => r.fill?.prose === prose)
+        (await replyJournal.readOwed?.(account, null, 20))?.some((r) => r.fill?.prose === prose)
       ).toBe(true)
     )
 

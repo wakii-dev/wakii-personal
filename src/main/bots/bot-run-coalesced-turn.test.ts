@@ -113,7 +113,7 @@ async function postsFor(ended: BotTurnEnd) {
       },
       {
         automation: { id: 'auto-1', name: 'Alert triage', dtstart: 1 },
-        run: { id: 'run-1', trigger: 'scheduled' },
+        run: { id: 'run-1', trigger: 'scheduled', createdAt: 1 },
         bot: makeTestBot(),
         target: { runsIn: 'chat', resultsTo },
         sessionId: SESSION,

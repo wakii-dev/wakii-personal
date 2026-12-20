@@ -32,6 +32,9 @@ import {
 } from '../workspaces/catalog/workspace-record-fields'
 import { ownWorkspaceEntries } from '../../lib/workspace/ownership/own-workspace-entries'
 import { wslMovedProjectHostRegistered } from './wsl-moved-project-host-row'
+import { getFolderWorkspaceHostId } from '../../../../shared/folder-workspaces/folder-workspace-host-id'
+import { getFolderWorkspaceWorktreeHostId } from '../../../../shared/folder-workspaces/folder-workspace-worktree'
+import type { Worktree } from '../../../../shared/worktree/types'
 
 export { wslMovedProjectHasHostRow, wslMovedProjectOnHost } from './wsl-moved-project-host-row'
 
@@ -193,6 +196,26 @@ export function canHideWslMovedEntry(
     entry.workspaces.length === 0 &&
     wslMovedProjectHostRegistered(catalog.runtimeEnvironments, entry.project)
   )
+}
+
+/**
+ * The host owning the clicked row, resolved as `wslMovedProjectHasHostRow` does: a folder's comes
+ * from its record (its project group's host when unstamped), picked by the row's own identity.
+ */
+export function wslMovedRowOwnerHostId(
+  catalog: Pick<AppState, 'folderWorkspaces' | 'projectGroups'>,
+  row: Pick<Worktree, 'id' | 'hostId'>
+): string | null {
+  const scope = parseWorkspaceKey(row.id)
+  if (scope?.type !== 'folder') {
+    return row.hostId ?? null
+  }
+  const folder = selectFolderWorkspaces(catalog).find(
+    (candidate) =>
+      candidate.id === scope.folderWorkspaceId &&
+      (!row.hostId || getFolderWorkspaceWorktreeHostId(candidate) === row.hostId)
+  )
+  return folder ? getFolderWorkspaceHostId(folder, catalog.projectGroups) : null
 }
 
 export function selectListedWslMovedChatWorkspaces(

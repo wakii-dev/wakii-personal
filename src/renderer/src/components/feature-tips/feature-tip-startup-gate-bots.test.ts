@@ -45,6 +45,8 @@ describe('feature tip startup gate', () => {
       chatUiLaunchTipVariant:
         args.chatUiLaunchTipVariant === undefined ? 'none' : args.chatUiLaunchTipVariant,
       onboarding: existingUserOnboarding,
+      onboardingSettled: true,
+      contextualTourActive: false,
       persistedUIReady: true,
       promptedThisSession: false,
       settings: {

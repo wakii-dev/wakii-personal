@@ -87,7 +87,13 @@ function NewTabMenu({ withBot }: { withBot: boolean }): React.JSX.Element {
             menuOpen={open}
             onOpenEntry={vi.fn().mockResolvedValue(undefined)}
           />
-          {withBot ? <BotNewChatMenuItems bot={bot} offers={{ agents: [], workspaceTabs: 'all' }} model={botMenuModel} /> : null}
+          {withBot ? (
+            <BotNewChatMenuItems
+              bot={bot}
+              offers={{ agents: [], searchAgents: [], workspaceTabs: 'all' }}
+              model={botMenuModel}
+            />
+          ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
     </TooltipProvider>

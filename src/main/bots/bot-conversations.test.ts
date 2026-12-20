@@ -33,6 +33,7 @@ function setup(bots: Bot[] = [BOT], enabled = true) {
     conversations: botConversations({
       bots: { enabled: () => enabled, list: () => bots },
       ...chats,
+      launchOptions: () => ({}),
       botWork: { pullRequests: async () => [] }
     })
   }

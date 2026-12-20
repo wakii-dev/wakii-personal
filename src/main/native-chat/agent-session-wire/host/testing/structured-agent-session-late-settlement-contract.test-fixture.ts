@@ -121,7 +121,8 @@ beforeEach(async () => {
             origin: 'created' as const,
             mintedAtFence: fence,
             observedAt: NOW
-          }
+          },
+          launchAccount: { kind: 'untracked' as const }
         })),
         releaseAcquisition: vi.fn(async () => true),
         dispatch,

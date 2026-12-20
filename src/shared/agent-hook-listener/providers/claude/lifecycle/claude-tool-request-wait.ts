@@ -7,7 +7,6 @@ import { buildClaudeCachedLeadStatusPayload } from './claude-lifecycle-events'
 import { resolveClaudePaneStatus } from './claude-pane-hold-evidence'
 import { setClaudeMainAgentTurnState } from './claude-roster-state'
 import { buildClaudeStatusPayload } from './claude-status-build'
-import { isClaudePluginToolUseId } from './claude-tool-events'
 
 /** A batch end proves its listed requests ended, not that the owner's current prompt did or that work began. */
 export function settleClaudeToolBatch(
@@ -22,28 +21,19 @@ export function settleClaudeToolBatch(
   if (claudeHasRequestAwaitingUser(state, paneKey)) {
     return null
   }
-  const settledRequests = readClaudeBatchSettledRequests(hookPayload)
   const lead = state.claudeLeadStateByPaneKey.get(paneKey)
   const waitingToolUseId = lead?.state === 'waiting' ? lead.waitingToolUseId : undefined
   const settlesWait =
     waitingToolUseId !== undefined &&
     lead?.waitingAgentId === eventAgentId &&
-    settledRequests?.some((request) => request.toolUseId === waitingToolUseId) === true
+    readClaudeBatchSettledRequests(hookPayload)?.some(
+      (request) => request.toolUseId === waitingToolUseId
+    ) === true
   if (!settlesWait || !lead) {
     // Restating a wait would replace a prompt row a receiver holds; elsewhere the batch reaches its hold.
-    if (lead?.state === 'waiting') {
-      return null
-    }
-    const leadToolBatchEnded =
-      eventAgentId === undefined &&
-      settledRequests?.some((request) => !isClaudePluginToolUseId(request.toolUseId)) === true
-    return buildClaudeCachedLeadStatusPayload(
-      state,
-      eventName,
-      paneKey,
-      hookPayload,
-      leadToolBatchEnded ? { leadToolBatchEnded: true } : undefined
-    )
+    return lead?.state === 'waiting'
+      ? null
+      : buildClaudeCachedLeadStatusPayload(state, eventName, paneKey, hookPayload)
   }
   const restored = setClaudeMainAgentTurnState(
     state,

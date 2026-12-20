@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import type { PendingPrompt } from '../../shared/agent-status/contracts/agent-pending-prompt'
 import { AnsweredPrompts } from './external-conversation-answered-prompts'
 import type { ConversationPane } from './external-conversation-types'
+import type { ExternalConversationLink } from '../../shared/connectors/external-conversation-link'
+import { fakeLinkStore, WORKTREE } from './external-conversation.test-fixture'
 
 const pane: ConversationPane = {
   conversation: { source: 'slack', externalId: 'T1:C9:1' },
@@ -10,9 +12,42 @@ const pane: ConversationPane = {
 }
 const prompt: PendingPrompt = { kind: 'unsupported', promptId: 'q1' }
 
+const LINK: ExternalConversationLink = {
+  source: 'slack',
+  externalId: 'T1:C9:1',
+  sessionId: 'session-1',
+  paneKey: pane.paneKey,
+  agent: 'claude',
+  createdAt: Date.now()
+}
+
 function answered(working: () => boolean) {
   const emit = vi.fn()
-  return { prompts: new AnsweredPrompts({ working, emit }), emit }
+  const records = fakeLinkStore()
+  records.put(WORKTREE, 'local', { externalConversations: [LINK] })
+  const prompts = new AnsweredPrompts({
+    store: records.store,
+    readHookRow: () =>
+      working()
+        ? {
+            paneKey: pane.paneKey,
+            tabId: 'tab',
+            worktreeId: WORKTREE,
+            connectionId: null,
+            structuredHost: 'owned',
+            state: 'working',
+            prompt: '',
+            agentType: 'claude',
+            receivedAt: Date.now(),
+            stateStartedAt: 1
+          }
+        : null,
+    pendingPrompts: () => [{ itemId: 'q1', observedAt: 1 }],
+    now: Date.now,
+    news: () => {},
+    emit
+  })
+  return { prompts, emit }
 }
 
 describe('AnsweredPrompts', () => {
@@ -66,8 +101,25 @@ describe('AnsweredPrompts', () => {
 it('includes chosen option labels when Orca answers, and keeps typed answers private', async () => {
   const emit = vi.fn()
   let typed = false
+  const records = fakeLinkStore()
+  records.put(WORKTREE, 'local', { externalConversations: [LINK] })
   const prompts = new AnsweredPrompts({
-    working: () => true,
+    store: records.store,
+    readHookRow: () => ({
+      paneKey: pane.paneKey,
+      tabId: 'tab',
+      worktreeId: WORKTREE,
+      connectionId: null,
+      structuredHost: 'owned',
+      state: 'working',
+      prompt: '',
+      agentType: 'claude',
+      receivedAt: Date.now(),
+      stateStartedAt: 1
+    }),
+    pendingPrompts: () => [],
+    now: Date.now,
+    news: () => {},
     emit,
     resolvedPrompt: () => ({
       itemId: 'q1',

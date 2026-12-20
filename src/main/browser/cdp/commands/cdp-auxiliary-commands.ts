@@ -81,7 +81,8 @@ export class CdpAuxiliaryCommands {
         params.expires = cookie.expires
       }
       const { success } = (await sender('Network.setCookie', params)) as { success: boolean }
-      return { success }
+      // Upstream renamed the contract result field from `success` to `set`.
+      return { set: success }
     })
   }
 

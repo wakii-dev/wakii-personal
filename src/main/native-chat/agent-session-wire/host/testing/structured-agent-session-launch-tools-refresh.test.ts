@@ -51,7 +51,8 @@ const acquire = vi.fn<StructuredAgentSessionAdapter['acquire']>(async ({ fence, 
       origin: fence === 1 ? ('created' as const) : ('resumed' as const),
       mintedAtFence: fence,
       observedAt: NOW
-    }
+    },
+    launchAccount: { kind: 'untracked' as const }
   }
 })
 const closeSession = vi.fn(async () => true)

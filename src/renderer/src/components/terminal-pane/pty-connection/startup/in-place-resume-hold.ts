@@ -19,11 +19,12 @@ function holdSessionResume(session: ResumeSession, paneKey: string): () => void 
   return release
 }
 
-/** Each concrete attempt owns any retained conversation, including retries after a refusal. */
-export function runPaneResumeAttempt(
+/** Each concrete attempt owns any retained conversation, including retries after a refusal.
+ *  Generic like the fork kept it: a retry's `start` resolves the pane-reopen boolean. */
+export function runPaneResumeAttempt<T>(
   session: ResumeSession,
-  start: () => Promise<string | null>
-): Promise<string | null> {
+  start: () => Promise<T>
+): Promise<T> {
   const releaseHold = holdSessionResume(session, session.cacheKey)
   const release = (): void => {
     releaseHold()

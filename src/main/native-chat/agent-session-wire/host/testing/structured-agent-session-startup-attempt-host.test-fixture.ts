@@ -101,7 +101,8 @@ export function acquisition(input: StructuredAgentSessionAcquireInput): AgentSes
       origin: store.getRecord(SESSION)?.providerHandleChain.length ? 'resumed' : 'created',
       mintedAtFence: input.fence,
       observedAt: NOW
-    }
+    },
+    launchAccount: { kind: 'untracked' as const }
   }
 }
 

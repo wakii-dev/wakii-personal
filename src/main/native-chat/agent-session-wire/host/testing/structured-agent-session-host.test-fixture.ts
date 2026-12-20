@@ -162,7 +162,8 @@ beforeEach(async () => {
       origin: store.getRecord(SESSION)?.providerHandleChain.length ? 'resumed' : 'created',
       mintedAtFence: fence,
       observedAt: NOW
-    }
+    },
+    launchAccount: { kind: 'untracked' as const }
   }))
   releaseAcquisition = vi.fn(async () => true)
   dispatch = vi.fn(async () => accepted())
