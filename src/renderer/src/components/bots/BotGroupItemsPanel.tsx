@@ -51,6 +51,12 @@ function botNames(bots: readonly Bot[], t: Translate): string {
 // while held.
 const heldByWalk = new Map<string, string>()
 
+/** Test-only: heldByWalk là state module (một panel mỗi app session); test render
+ *  lại nhiều lần với cùng group id nên phải clear giữa các test. */
+export function resetBotGroupItemsPanelHeldWalkForTest(): void {
+  heldByWalk.clear()
+}
+
 export function BotGroupItemsPanel({
   group,
   initialNeedsYouOnly = false

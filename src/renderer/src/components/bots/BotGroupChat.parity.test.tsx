@@ -8,6 +8,8 @@ import type * as TerminalFileOpenRoutingModule from '@/components/terminal-pane/
 import type { NativeChatComposerHandle } from '../native-chat/composer/native-chat-composer-types'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { BotGroupChat } from './BotGroupChat'
+import { createNativeChatFileLinkExistence } from '../native-chat/links/actions/native-chat-file-link-existence'
+import { resetBotGroupItemsPanelHeldWalkForTest } from './BotGroupItemsPanel'
 import { NativeChatSessionHistoryScopeContext } from '../native-chat/native-chat-session-history-scope'
 
 type ComposerSeen = { scope: string; worktreeId: string | null | undefined }
@@ -299,6 +301,8 @@ it("the room's /resume opens its home workspace's Session History, across member
 })
 
 it('opens member files and images from the member folder in the room workspace', () => {
+    // Harness: relative file-link render qua file context của bot (như chat tab thật).
+    fileContextsMock.set('bot-a', makeFileContext('bot-a'))
   vi.stubGlobal('IntersectionObserver', undefined)
   renderRoom()
   fireEvent.click(screen.getByRole('link', { name: 'the report' }), {
