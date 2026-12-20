@@ -9,7 +9,6 @@ import type { NativeChatComposerHandle } from '../native-chat/composer/native-ch
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { BotGroupChat } from './BotGroupChat'
 
-import { resetBotGroupItemsPanelHeldWalkForTest } from './BotGroupItemsPanel'
 import { NativeChatSessionHistoryScopeContext } from '../native-chat/native-chat-session-history-scope'
 
 type ComposerSeen = { scope: string; worktreeId: string | null | undefined }
@@ -169,7 +168,7 @@ vi.mock('./BotGroupMessageList', async () => {
               message={ownerRows.get(message.id) as never}
               expandSignal={false}
               structuredAttachments
-              runtimeContext={roomContext?.runtimeContext ?? null}
+              runtimeContext={(roomContext?.runtimeContext ?? null) as never}
               onScrollMessageToTop={scrollMessageToTop}
             />
           ) : (
