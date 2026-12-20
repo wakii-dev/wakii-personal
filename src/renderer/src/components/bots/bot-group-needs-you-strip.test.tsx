@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 
-// Needs-you strip: đọc-only — gộp asks + items needs-you của cả nhóm, nút chỉ
-// MỞ item (không bao giờ duyệt/trả lời ở strip). Ẩn khi rỗng hoặc chưa ready.
+// Needs-you strip: gộp asks + items needs-you của cả nhóm. Item binary-safe có
+// nút ✓ duyệt / ✕ từ chối (owner status RPC, refusal surface, không retry mù);
+// câu hỏi phức tạp + asks chỉ click-open. Ẩn khi rỗng hoặc chưa ready.
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -9,8 +10,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotItem } from '../../../../shared/bots/bot-items'
 import { openBotItem } from './items/bot-item-open'
+import { setBotItemsStatus } from './items/bot-item-bulk-writes'
 
 vi.mock('./items/bot-item-open', () => ({ openBotItem: vi.fn() }))
+const setStatusMock = vi.fn()
+vi.mock('./items/bot-item-bulk-writes', () => ({ setBotItemsStatus: setStatusMock }))
 vi.mock('@/lib/window-activity/use-now', () => ({ useNow: () => 1_795_000_000_000 }))
 
 const bot = { id: 'bot-ana', name: 'Ana', hostId: 'local' } as Bot
@@ -45,6 +49,8 @@ let root: Root | null = null
 
 beforeEach(() => {
   vi.mocked(openBotItem).mockClear()
+  setStatusMock.mockReset()
+  setStatusMock.mockResolvedValue({})
   container = document.createElement('div')
   document.body.append(container)
 })
@@ -62,6 +68,21 @@ async function render(element: React.ReactElement): Promise<void> {
     root.render(element)
   })
 }
+
+const binaryItem = {
+  ...item,
+  uid: 'item-40',
+  number: 40,
+  title: 'Deploy hotfix',
+  question: {
+    eventId: 'evt-1',
+    text: 'Deploy now?',
+    decisions: [
+      { question: 'Deploy now?', replies: [{ label: 'Yes', recommended: true }, { label: 'No', recommended: false }] },
+      { question: 'Rollback if fails?', replies: [{ label: 'Yes', recommended: false }, { label: 'No', recommended: true }] }
+    ]
+  }
+} as unknown as BotItem
 
 describe('BotGroupNeedsYouStrip', () => {
   it('hiện tổng needs-you: items needs_you + asks, nút chỉ mở item', async () => {
@@ -102,5 +123,47 @@ describe('BotGroupNeedsYouStrip', () => {
     const { BotGroupNeedsYouStrip } = await import('./bot-group-needs-you-strip')
     await render(<BotGroupNeedsYouStrip members={[bot]} />)
     expect(document.querySelector('[data-testid="bot-group-needs-you-strip"]')).toBeNull()
+  })
+
+  it('item binary-safe có nút ✓/✕ gọi đúng RPC params (done / canceled)', async () => {
+    useFixture([binaryItem], [])
+    const { BotGroupNeedsYouStrip } = await import('./bot-group-needs-you-strip')
+    await render(<BotGroupNeedsYouStrip members={[bot]} />)
+    const approve = document.querySelector('[data-testid="needs-you-approve"]') as HTMLButtonElement
+    const reject = document.querySelector('[data-testid="needs-you-reject"]') as HTMLButtonElement
+    expect(approve).not.toBeNull()
+    expect(reject).not.toBeNull()
+    await act(async () => {
+      approve.click()
+    })
+    expect(setStatusMock).toHaveBeenCalledWith(bot, ['item-40'], 'done')
+    await act(async () => {
+      reject.click()
+    })
+    expect(setStatusMock).toHaveBeenCalledWith(bot, ['item-40'], 'canceled')
+  })
+
+  it('refusal (RPC throw) → surface dòng đỏ, KHÔNG retry mù', async () => {
+    setStatusMock.mockRejectedValue(new Error('stale'))
+    useFixture([binaryItem], [])
+    const { BotGroupNeedsYouStrip } = await import('./bot-group-needs-you-strip')
+    await render(<BotGroupNeedsYouStrip members={[bot]} />)
+    const approve = document.querySelector('[data-testid="needs-you-approve"]') as HTMLButtonElement
+    await act(async () => {
+      approve.click()
+    })
+    expect(document.querySelector('[data-testid="needs-you-refusal"]')).not.toBeNull()
+    expect(setStatusMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks KHÔNG có nút approve/reject — chỉ text', async () => {
+    useFixture([], [{ key: 'bot-ana:ask-1', kind: 'side-chat', title: '' }])
+    const { BotGroupNeedsYouStrip } = await import('./bot-group-needs-you-strip')
+    await render(<BotGroupNeedsYouStrip members={[bot]} />)
+    expect(document.querySelector('[data-testid="needs-you-approve"]')).toBeNull()
+    expect(document.querySelector('[data-testid="needs-you-reject"]')).toBeNull()
+    expect(
+      document.querySelector('[data-testid="bot-group-needs-you-strip"]')?.textContent?.includes('waiting on you') ?? false
+    ).toBe(true)
   })
 })

@@ -32024,9 +32024,9 @@
       "claimWindowFailed": "Could not add this group to this window.",
       "needsYouStripApprove": "Approve item #{{number}}",
       "needsYouStripReject": "Reject item #{{number}}",
-      "needsYouStripRefusal": "Item đã đổi — mở lại item để xem trạng thái mới.",
-      "presenceLineWorking": "Đang làm: {{working}} · Rảnh: {{idle}} · chờ bạn: {{needsYou}}",
-      "presenceLineIdle": "Rảnh: {{idle}} · chờ bạn: {{needsYou}}"
+      "needsYouStripRefusal": "Item changed — reopen it to see its latest state.",
+      "presenceLineWorking": "Working: {{working}} · Idle: {{idle}} · waiting on you: {{needsYou}}",
+      "presenceLineIdle": "Idle: {{idle}} · waiting on you: {{needsYou}}"
     },
     "google": {
       "turnOn": {
