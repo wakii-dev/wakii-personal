@@ -9,6 +9,42 @@ import type { NativeChatComposerHandle } from '../native-chat/composer/native-ch
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { BotGroupChat } from './BotGroupChat'
 import { createNativeChatFileLinkExistence } from '../native-chat/links/actions/native-chat-file-link-existence'
+
+// Harness selective (item 38 round 2): chỉ test member-files seed context cho
+// bot-a — file-link relative render qua context như chat tab thật; các test khác
+// không seed nên https popover không bị ảnh hưởng.
+const fileContextsMock = new Map<string, unknown>()
+const OWNER_FOLDER: Record<string, string> = {
+  'bot-a': '/bots/a',
+  'bot-a-home': '/bots/a',
+  'room-home': '/rooms/room-1'
+}
+function makeFileContext(key: string): unknown {
+  const cached = fileContextsMock.get(key)
+  if (cached !== undefined) {
+    return cached
+  }
+  // Spec: relative paths resolve trong folder của member viết ra (pathBase);
+  // mọi open land vào home của room (worktreeId/worktreePath room).
+  const fileLinkContext = {
+    worktreeId: 'folder:room-home',
+    worktreePath: '/rooms/room-1',
+    runtimeEnvironmentId: null,
+    sourceTabId: 'room-tab',
+    pathBase: OWNER_FOLDER[key] ?? `/bots/${key}`
+  }
+  const context = {
+    fileLinkContext,
+    runtimeContext: {},
+    existence: createNativeChatFileLinkExistence(fileLinkContext)
+  }
+  fileContextsMock.set(key, context)
+  return context
+}
+vi.mock('./BotGroupTranscriptOwner', () => ({
+  BotGroupTranscriptOwner: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  useBotGroupFileContexts: () => fileContextsMock
+}))
 import { resetBotGroupItemsPanelHeldWalkForTest } from './BotGroupItemsPanel'
 import { NativeChatSessionHistoryScopeContext } from '../native-chat/native-chat-session-history-scope'
 
