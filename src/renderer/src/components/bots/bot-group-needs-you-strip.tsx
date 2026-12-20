@@ -10,7 +10,7 @@ import { openBotItem } from './items/bot-item-open'
 export function BotGroupNeedsYouStrip({ members }: { members: readonly Bot[] }): React.JSX.Element {
   const t = useTranslate()
   const now = useNow(60_000)
-  const items = useBotGroupItems(members, { chatIds: null, botIds: null, needsYou: true }, now)
+  const items = useBotGroupItems(members, { botIds: null, needsYou: true }, now)
   const total = items.list.groups.needs_you.length + items.needs.length
   return (
     <>

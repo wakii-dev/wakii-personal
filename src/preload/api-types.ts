@@ -239,8 +239,6 @@ export type PreloadApi = {
   speech: SpeechApi
   /** Desktop only: multi-window workspace ownership snapshot and cross-window selection. */
   ownership?: WindowOwnershipApi
-  /** Phase B P1 — recipe plan-preview + run progress (zero-leak per-run). */
-  recipe: RecipeApi
 }
 
 declare global {

@@ -53,8 +53,6 @@ import { nativeChatUploadDeliveryNotice } from '../native-chat/session/structure
 import type { NativeChatComposerHandle } from '../native-chat/composer/native-chat-composer-types'
 
 const GroupComposer = memo(NativeChatComposer)
-const EMPTY_MESSAGES: BotGroupMessage[] = []
-
 export function BotGroupChat({
   roomId,
   tabId,
@@ -270,21 +268,14 @@ export function BotGroupChat({
                 tabId={tabId}
                 isVisible={isVisible}
               >
-                <BotGroupTranscriptOwner
-                  context={roomContext}
-                  sessionId={null}
-                  tabId={tabId}
-                  isVisible={isVisible}
+                <NativeChatTranscriptColumn
+                  ref={follow.contentRef}
+                  className={BOT_GROUP_TRANSCRIPT_COLUMN_CLASS}
                 >
                   {data?.hasEarlier ? (
                     <Button variant="ghost" size="sm" onClick={loadEarlier}>
                       {t('bots.groups.loadEarlierMessages', 'Load earlier messages')}
                     </Button>
-                  ) : null}
-                  {!data ? (
-                    <p className="text-sm text-chat-foreground-faint">
-                      {t('bots.groups.loadingGroup', 'Loading group…')}
-                    </p>
                   ) : messages.length === 0 && !pendingRow ? (
                     <div className="py-12 text-center">
                       <h2 className="text-sm font-medium text-chat-foreground">{group?.name}</h2>
@@ -298,8 +289,8 @@ export function BotGroupChat({
                   ) : (
                     <BotGroupMessageList
                       messages={messages}
-                      hostId={data.group.hostId}
-                      groupId={data.group.id}
+                      hostId={data!.group.hostId}
+                      groupId={data!.group.id}
                       threadId={threadId}
                       tabId={tabId}
                       isVisible={isVisible}

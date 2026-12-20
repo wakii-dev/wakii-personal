@@ -112,6 +112,35 @@ vi.mock('./use-bot-group-transcript', () => ({
   useBotGroupTranscript: () => ({ data: null, apply: vi.fn(), loadEarlier: vi.fn() })
 }))
 vi.mock('./use-bot-group-room-read', () => ({ useBotGroupRoomRead: () => {} }))
+// use-bot-now → paired servers read cần runtime context vắng trong test — trả rỗng.
+// Host reads (items/activity/waits) cần runtime context vắng trong test env —
+// trả rỗng như strip test làm; assertion của test là console.error phải 0.
+vi.mock('./use-bot-group-items', () => ({
+  useBotGroupItems: () => ({
+    readers: null,
+    ready: true,
+    list: { groups: { needs_you: [] } },
+    needs: [],
+    botOf: () => null,
+    needBot: () => null
+  })
+}))
+vi.mock('./use-bot-activity', async () => ({
+  useBotActivity: () => ({
+    workers: [],
+    inProgress: [],
+    completed: [],
+    automations: [],
+    waits: []
+  }),
+  useBotActivityRead: () => null
+}))
+vi.mock('./use-bot-waits', () => ({ useBotWaits: () => [] }))
+vi.mock('./use-paired-server-asks', () => ({
+  usePairedServerAsks: () => [],
+  useHeldPairedServerAskState: () => 'unknown',
+  usePairedServerCardsForHosts: () => []
+}))
 vi.mock('./BotGroupTranscriptOwner', () => ({
   BotGroupTranscriptOwner: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   useBotGroupFileContexts: () => new Map()
@@ -225,6 +254,81 @@ vi.mock('@/attention/agent-subject-read-actions', () => ({
   sameStructuredReadTarget: () => false
 }))
 
+// Item 38 — mock virtualized list: happy-dom không có layout thật nên windowed
+// virtualizer render 0 hàng. Mock này tái dùng đúng component render từng message
+// (MessageRow/BotGroupTurn/PeerRequestLine) — parity/Chat test chạy full nội dung
+// như render thật, chỉ bỏ cửa sổ ảo.
+vi.mock('./BotGroupMessageList', async () => {
+  const { MessageRow } = await import('../native-chat/messages/rows/NativeChatMessageRow')
+  const { BotGroupPeerRequestLine } = await import('./BotGroupPeerRequestLine')
+  const { BotGroupTurn } = await import('./BotGroupTurn')
+  type ListMessage = {
+    id: string
+    author: { kind: string }
+    turns: readonly { operationId: string; botId: string; sessionId: string }[]
+  }
+  const BotGroupMessageList = ({
+    messages,
+    ownerRows,
+    hostId,
+    tabId,
+    isVisible,
+    fileContexts,
+    roomLinks,
+    roomRows,
+    sessions,
+    onStop,
+    onReply,
+    scrollMessageToTop
+  }: {
+    messages: readonly ListMessage[]
+    ownerRows: ReadonlyMap<string, unknown>
+    hostId: string
+    tabId: string
+    isVisible: boolean
+    fileContexts: ReadonlyMap<string, unknown>
+    roomLinks: unknown
+    roomRows: unknown
+    sessions: ReadonlyMap<string, unknown>
+    onStop: (botId?: string) => void
+    onReply: (botId: string) => void
+    scrollMessageToTop: (element: HTMLElement) => void
+  }) => (
+    <>
+      {messages.map((message) =>
+        ownerRows.has(message.id) ? (
+          <MessageRow
+            key={message.id}
+            message={ownerRows.get(message.id) as never}
+            expandSignal={false}
+            onScrollMessageToTop={scrollMessageToTop}
+          />
+        ) : (
+          <div key={message.id} className="space-y-5">
+            <BotGroupPeerRequestLine message={message as never} />
+            {message.turns.map((turn) => (
+              <BotGroupTurn
+                key={turn.operationId}
+                hostId={hostId as never}
+                turn={turn as never}
+                tabId={tabId}
+                isVisible={isVisible}
+                files={(fileContexts.get(turn.botId) ?? null) as never}
+                roomLinks={roomLinks as never}
+                roomRows={roomRows as never}
+                session={sessions.get(turn.sessionId) as never}
+                onStop={onStop}
+                onReply={onReply}
+                scrollMessageToTop={scrollMessageToTop}
+              />
+            ))}
+          </div>
+        )
+      )}
+    </>
+  )
+  return { BotGroupMessageList }
+})
 vi.mock('./BotGroupSessionReader', async (importOriginal) => {
   const actual = await importOriginal<typeof BotGroupSessionReaderModule>()
   function BotGroupSessionReader(

@@ -60,7 +60,13 @@ const OP_LINK_BEHAVIOR: Record<BotItemsOp, BotItemsDispatchLinkBehavior> = {
   // Writes that insert rows into item_links
   add: 'add',
   link: 'link',
-  linkStartedWorker: 'linkStartedWorker'
+  linkStartedWorker: 'linkStartedWorker',
+  // Item 7 orca-mail writes: conservative 'write' (không bao giờ skip update) —
+  // smith re-classify chính xác khi hoàn tất engine.
+  orcaAdd: 'add',
+  orcaWait: 'write',
+  orcaNeedsYou: 'write',
+  orcaClose: 'write'
 }
 
 function isDispatchLink(entry: unknown): entry is { kind: 'dispatch'; ref: string } {

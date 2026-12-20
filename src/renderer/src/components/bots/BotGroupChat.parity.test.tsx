@@ -107,9 +107,88 @@ vi.mock('./use-bot-group-transcript', () => ({
 }))
 vi.mock('./use-bot-group-room-read', () => ({ useBotGroupRoomRead: () => {} }))
 vi.mock('./use-bot-group-composer-room', () => ({
-  useBotGroupComposerRoom: () => ({ room: undefined, mentionNames: [], recipientId: null })
+  useBotGroupComposerRoom: () => ({ room: undefined, mentionNames: [], recipientId: null }),
+  useBotGroupRoomNotices: () => ({ notices: [], setError: () => {} })
 }))
-vi.mock('./BotGroupSessionReader', () => ({ BotGroupSessionReader: () => null }))
+// Item 38 — mock virtualized list: happy-dom không có layout thật nên windowed
+// virtualizer render 0 hàng. Mock này tái dùng đúng component render từng message
+// (MessageRow/BotGroupTurn/PeerRequestLine) — parity/Chat test chạy full nội dung
+// như render thật, chỉ bỏ cửa sổ ảo.
+vi.mock('./BotGroupMessageList', async () => {
+  const { MessageRow } = await import('../native-chat/messages/rows/NativeChatMessageRow')
+  const { BotGroupPeerRequestLine } = await import('./BotGroupPeerRequestLine')
+  const { BotGroupTurn } = await import('./BotGroupTurn')
+  type ListMessage = {
+    id: string
+    author: { kind: string }
+    turns: readonly { operationId: string; botId: string; sessionId: string }[]
+  }
+  const BotGroupMessageList = ({
+    messages,
+    ownerRows,
+    hostId,
+    tabId,
+    isVisible,
+    fileContexts,
+    roomLinks,
+    roomRows,
+    sessions,
+    onStop,
+    onReply,
+    scrollMessageToTop
+  }: {
+    messages: readonly ListMessage[]
+    ownerRows: ReadonlyMap<string, unknown>
+    hostId: string
+    tabId: string
+    isVisible: boolean
+    fileContexts: ReadonlyMap<string, unknown>
+    roomLinks: unknown
+    roomRows: unknown
+    sessions: ReadonlyMap<string, unknown>
+    onStop: (botId?: string) => void
+    onReply: (botId: string) => void
+    scrollMessageToTop: (element: HTMLElement) => void
+  }) => (
+    <>
+      {messages.map((message) =>
+        ownerRows.has(message.id) ? (
+          <MessageRow
+            key={message.id}
+            message={ownerRows.get(message.id) as never}
+            expandSignal={false}
+            onScrollMessageToTop={scrollMessageToTop}
+          />
+        ) : (
+          <div key={message.id} className="space-y-5">
+            <BotGroupPeerRequestLine message={message as never} />
+            {message.turns.map((turn) => (
+              <BotGroupTurn
+                key={turn.operationId}
+                hostId={hostId as never}
+                turn={turn as never}
+                tabId={tabId}
+                isVisible={isVisible}
+                files={(fileContexts.get(turn.botId) ?? null) as never}
+                roomLinks={roomLinks as never}
+                roomRows={roomRows as never}
+                session={sessions.get(turn.sessionId) as never}
+                onStop={onStop}
+                onReply={onReply}
+                scrollMessageToTop={scrollMessageToTop}
+              />
+            ))}
+          </div>
+        )
+      )}
+    </>
+  )
+  return { BotGroupMessageList }
+})
+vi.mock('./BotGroupSessionReader', () => ({
+  BotGroupSessionReader: () => null,
+  useBotGroupSessions: () => ({})
+}))
 vi.mock('./BotGroupApprovalDock', () => ({ BotGroupApprovalDock: () => null }))
 vi.mock('@/components/ui/popover', () => ({
   Popover: ({ children, open }: { children: ReactNode; open: boolean }) =>
