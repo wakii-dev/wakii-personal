@@ -127,9 +127,12 @@ vi.mock('./BotGroupMessageList', async () => {
     messages,
     ownerRows,
     hostId,
+    groupId,
+    threadId,
     tabId,
     isVisible,
     fileContexts,
+    roomContext,
     roomLinks,
     roomRows,
     sessions,
@@ -140,9 +143,12 @@ vi.mock('./BotGroupMessageList', async () => {
     messages: readonly ListMessage[]
     ownerRows: ReadonlyMap<string, unknown>
     hostId: string
+    groupId?: string
+    threadId?: string
     tabId: string
     isVisible: boolean
     fileContexts: ReadonlyMap<string, unknown>
+    roomContext: { runtimeContext: unknown } | null
     roomLinks: unknown
     roomRows: unknown
     sessions: ReadonlyMap<string, unknown>
@@ -151,45 +157,51 @@ vi.mock('./BotGroupMessageList', async () => {
     scrollMessageToTop: (element: HTMLElement) => void
   }) => (
     <>
-      {messages.map((message) =>
-        ownerRows.has(message.id) ? (
-          <MessageRow
-            key={message.id}
-            message={ownerRows.get(message.id) as never}
-            expandSignal={false}
-            structuredAttachments
-            runtimeContext={null}
-            onScrollMessageToTop={scrollMessageToTop}
-          />
-        ) : (
-          <div key={message.id} className="space-y-5">
+      {messages.map((message) => (
+        // Mirrors the real BotGroupMessageList: an owner post renders its row
+        // AND its member turns side by side — the old harness drew them
+        // if/else, dropping every turn on an owner message (item 38 drift).
+        <div key={message.id} className="space-y-5">
+          {ownerRows.has(message.id) ? (
+            <MessageRow
+              message={ownerRows.get(message.id) as never}
+              expandSignal={false}
+              structuredAttachments
+              runtimeContext={roomContext?.runtimeContext ?? null}
+              onScrollMessageToTop={scrollMessageToTop}
+            />
+          ) : (
             <BotGroupPeerRequestLine message={message as never} />
-            {message.turns.map((turn) => (
-              <BotGroupTurn
-                key={turn.operationId}
-                hostId={hostId as never}
-                turn={turn as never}
-                tabId={tabId}
-                isVisible={isVisible}
-                files={(fileContexts.get(turn.botId) ?? null) as never}
-                roomLinks={roomLinks as never}
-                roomRows={roomRows as never}
-                session={sessions.get(turn.sessionId) as never}
-                onStop={onStop}
-                onReply={onReply}
-                scrollMessageToTop={scrollMessageToTop}
-              />
-            ))}
-          </div>
-        )
-      )}
+          )}
+          {message.turns.map((turn) => (
+            <BotGroupTurn
+              key={turn.operationId}
+              hostId={hostId as never}
+              groupId={groupId as never}
+              threadId={threadId as never}
+              turn={turn as never}
+              tabId={tabId}
+              isVisible={isVisible}
+              files={(fileContexts.get(turn.botId) ?? null) as never}
+              roomLinks={roomLinks as never}
+              roomRows={roomRows as never}
+              session={sessions.get(turn.sessionId) as never}
+              onStop={onStop}
+              onReply={onReply}
+              scrollMessageToTop={scrollMessageToTop}
+            />
+          ))}
+        </div>
+      ))}
     </>
   )
   return { BotGroupMessageList }
 })
 vi.mock('./BotGroupSessionReader', () => ({
   BotGroupSessionReader: () => null,
-  useBotGroupSessions: () => ({})
+  // Match the real hook's return shape ({ sessions, report }) — the room
+  // destructures both, and the owner-turn render path needs a Map for .get.
+  useBotGroupSessions: () => ({ sessions: new Map(), report: () => {} })
 }))
 vi.mock('./BotGroupApprovalDock', () => ({ BotGroupApprovalDock: () => null }))
 vi.mock('@/components/ui/popover', () => ({
