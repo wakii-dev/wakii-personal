@@ -60,7 +60,11 @@ const readerMode = vi.hoisted(
 )
 
 vi.mock('@/lib/bot-group-list', () => ({ useBotGroups: () => [threadGroup] }))
-vi.mock('@/lib/bot-catalog', () => ({ useBots: () => bots }))
+vi.mock('@/lib/bot-catalog', () => ({
+  useBots: () => bots,
+  // use-bot-now.ts đọc khi render MemberReader — mock phải khớp surface production.
+  useListedBotItemsNeedingOwner: () => 0
+}))
 vi.mock('./use-bot-group-transcript', () => ({
   useBotGroupTranscript: () => ({ data: null, apply: vi.fn(), loadEarlier: vi.fn() })
 }))
