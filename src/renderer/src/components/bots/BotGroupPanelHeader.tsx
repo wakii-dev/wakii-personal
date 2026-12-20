@@ -1,6 +1,6 @@
 // The top of a group's Items tab, in a bot header's shape: the group's own picture (its sidebar row's
 // faces) opening its member list, its name, a counts-only line, then the filter, gear and more.
-import { Suspense, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { ChevronDown, MessageSquare, MoreHorizontal, Settings, Trash2, Users } from 'lucide-react'
 import { toast } from 'sonner'
@@ -38,6 +38,7 @@ const LazyBotGroupMembersDialog = lazy(() =>
   import('./BotGroupMembersDialog').then((module) => ({ default: module.BotGroupMembersDialog }))
 )
 import { BotPanelHostLine } from './BotPanelHostLine'
+import { onBotsChanged } from '@/lib/bots-changed-window-event'
 import { BotRowLineText, useBotRowLine } from './BotRowActivityLine'
 import { useBotGroupDelete } from './use-bot-group-delete'
 
@@ -270,6 +271,7 @@ export function BotGroupPanelHeader({
               : t('bots.groups.panel.noMembers', 'No bots in this group')
           }
         </BotPanelHostLine>
+        <BotGroupRoomPresenceLine members={members} needsYou={needsYou} room={group.name} />
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {filter}
@@ -318,6 +320,81 @@ export function BotGroupPanelHeader({
           <LazyBotGroupMembersDialog group={group} onClose={() => setManaging(false)} />
         </Suspense>
       ) : null}
+    </div>
+  )
+}
+
+
+/** Item 41 #2 — room-live seats cho presence line: 1 read khi mở + push tail/bots
+ *  changed; KHÔNG poll (đúng ràng buộc item 6/7). */
+function useRoomLiveSeats(room: string, enabled: boolean): readonly { name: string; state: string; task: string }[] {
+  const [seats, setSeats] = useState<readonly { name: string; state: string; task: string }[]>([])
+  useEffect(() => {
+    const teamChat = window.api?.teamChat
+    if (!enabled || typeof teamChat?.getRoomLive !== 'function') {
+      return
+    }
+    let stopped = false
+    const read = (): void => {
+      void teamChat
+        .getRoomLive({ room })
+        .then((result) => {
+          if (!stopped && result?.ok && result.seats) {
+            setSeats(result.seats)
+          }
+        })
+        .catch(() => {})
+    }
+    void read()
+    const offPush = teamChat.onTailChanged?.(() => read()) ?? (() => {})
+    const offBots = onBotsChanged(() => read())
+    return () => {
+      stopped = true
+      offPush()
+      offBots()
+    }
+  }, [room, enabled])
+  return seats
+}
+
+/** Item 41 #2 — presence 1 dòng dưới tên room: Đang làm: bot (việc) · Rảnh: N · chờ bạn: N. */
+function BotGroupRoomPresenceLine({
+  members,
+  needsYou,
+  room
+}: {
+  members: readonly Bot[]
+  needsYou: number
+  room: string
+}): React.JSX.Element | null {
+  const t = useTranslate()
+  const seats = useRoomLiveSeats(room, members.length > 0)
+  const memberNames = new Set(members.map((bot) => bot.name.toLowerCase()))
+  const working = seats.filter(
+    (seat) => seat.state === 'working' && memberNames.has(seat.name.toLowerCase())
+  )
+  if (members.length === 0) {
+    return null
+  }
+  const workingText =
+    working.length > 0
+      ? working.map((seat) => `${seat.name}${seat.task ? ` (${seat.task})` : ''}`).join(' · ')
+      : null
+  return (
+    <div
+      data-testid="bot-group-presence-line"
+      className="truncate text-[11px] leading-4 text-muted-foreground"
+    >
+      {workingText
+        ? t('bots.groups.presenceLineWorking', 'Đang làm: {{working}} · Rảnh: {{idle}} · chờ bạn: {{needsYou}}', {
+            working: workingText,
+            idle: members.length - working.length,
+            needsYou
+          })
+        : t('bots.groups.presenceLineIdle', 'Rảnh: {{idle}} · chờ bạn: {{needsYou}}', {
+            idle: members.length - working.length,
+            needsYou
+          })}
     </div>
   )
 }

@@ -18991,7 +18991,12 @@
       "taskBlocked": "Chặn",
       "needsYouStrip": "CẦN BẠN",
       "needsYouStripOpen": "Mở item #{{number}}",
-      "needsYouStripAsk": "chờ bạn trả lời"
+      "needsYouStripAsk": "chờ bạn trả lời",
+      "needsYouStripApprove": "Duyệt item #{{number}}",
+      "needsYouStripReject": "Từ chối item #{{number}}",
+      "needsYouStripRefusal": "Item đã đổi — mở lại item để xem trạng thái mới.",
+      "presenceLineWorking": "Đang làm: {{working}} · Rảnh: {{idle}} · chờ bạn: {{needsYou}}",
+      "presenceLineIdle": "Rảnh: {{idle}} · chờ bạn: {{needsYou}}"
     }
   },
   "recipes": {
