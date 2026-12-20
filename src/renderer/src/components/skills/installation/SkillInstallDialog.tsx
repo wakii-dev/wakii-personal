@@ -328,7 +328,9 @@ export function SkillInstallDialog({
               onProvidersChange={setProviderChoice}
               busy={busy}
               runtimeEnvironments={runtimeEnvironments}
-              runtimeStatus={runtimeStatus}
+              runtimeStatus={
+                new Map(Array.from(runtimeStatus, ([id, entry]) => [id, { status: entry.status }]))
+              }
               workspaceChoices={workspaceChoices}
             />
           </SkillInstallReview>

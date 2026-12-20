@@ -86,6 +86,7 @@ export function SshForwardedPortsSection({
             {forwards.map((entry) => (
               <SshForwardedPortRow
                 key={entry.id}
+                owner={owner}
                 entry={entry}
                 onEdit={() => onOpenDialog({ mode: 'edit', owner, entry })}
                 // Use the system browser: this forward listens locally, while Orca’s browser may run on another host.

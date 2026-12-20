@@ -65,17 +65,20 @@ export function SshPortsPanel({
   const [detectedCollapsed, setDetectedCollapsed] = useState(false)
   const [dialogState, setDialogState] = useState<PortForwardDialogState>({ mode: 'closed' })
 
-  const handleForwardDetected = useCallback((port: EnrichedDetectedPort & { targetId: string }) => {
-    setDialogState({
-      mode: 'add',
-      owner: { kind: 'ssh', targetId: activeConnectionId },
-      defaults: {
-        remotePort: port.port,
-        remoteHost: portForwardRemoteHost(port.host),
-        label: port.processName
-      }
-    })
-  }, [activeConnectionId])
+  const handleForwardDetected = useCallback(
+    (port: EnrichedDetectedPort & { targetId: string }) => {
+      setDialogState({
+        mode: 'add',
+        owner: { kind: 'ssh', targetId: activeConnectionId },
+        defaults: {
+          remotePort: port.port,
+          remoteHost: portForwardRemoteHost(port.host),
+          label: port.processName
+        }
+      })
+    },
+    [activeConnectionId]
+  )
 
   const handleEdit = useCallback(
     (entry: PortForwardEntry) => {
@@ -158,7 +161,11 @@ export function SshPortsPanel({
           type="button"
           className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
           onClick={() =>
-            setDialogState({ mode: 'add', owner: { kind: 'ssh', targetId: activeConnectionId }, defaults: {} })
+            setDialogState({
+              mode: 'add',
+              owner: { kind: 'ssh', targetId: activeConnectionId },
+              defaults: {}
+            })
           }
         >
           <Plus size={14} />
@@ -191,6 +198,7 @@ export function SshPortsPanel({
             allForwards.map((entry) => (
               <SshForwardedPortRow
                 key={entry.id}
+                owner={{ kind: 'ssh', targetId: activeConnectionId }}
                 entry={entry}
                 onEdit={() => handleEdit(entry)}
                 onOpenInBrowser={(event) => handleOpenForwardInBrowser(entry, event)}
