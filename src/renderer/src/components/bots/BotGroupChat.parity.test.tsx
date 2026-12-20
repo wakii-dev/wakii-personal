@@ -43,10 +43,12 @@ function makeFileContext(key: string): unknown {
   fileContextsMock.set(key, context)
   return context
 }
-vi.mock('./BotGroupTranscriptOwner', () => ({
-  BotGroupTranscriptOwner: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  useBotGroupFileContexts: () => fileContextsMock
-}))
+vi.mock('./BotGroupTranscriptOwner', async (importOriginal) => {
+  // Giữ component thật (NativeChatTranscriptScope provider sống — visualOwner/image/
+  // existence), CHỈ override hook file contexts.
+  const actual = await importOriginal<typeof import('./BotGroupTranscriptOwner')>()
+  return { ...actual, useBotGroupFileContexts: () => fileContextsMock }
+})
 import { resetBotGroupItemsPanelHeldWalkForTest } from './BotGroupItemsPanel'
 import { NativeChatSessionHistoryScopeContext } from '../native-chat/native-chat-session-history-scope'
 
