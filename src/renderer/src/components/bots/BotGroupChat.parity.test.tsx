@@ -8,47 +8,7 @@ import type * as TerminalFileOpenRoutingModule from '@/components/terminal-pane/
 import type { NativeChatComposerHandle } from '../native-chat/composer/native-chat-composer-types'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { BotGroupChat } from './BotGroupChat'
-import { createNativeChatFileLinkExistence } from '../native-chat/links/actions/native-chat-file-link-existence'
 
-// Harness selective (item 38 round 2): chỉ test member-files seed context cho
-// bot-a — file-link relative render qua context như chat tab thật; các test khác
-// không seed nên https popover không bị ảnh hưởng.
-const fileContextsMock = new Map<string, unknown>()
-const OWNER_FOLDER: Record<string, string> = {
-  'bot-a': '/bots/a',
-  'bot-a-home': '/bots/a',
-  'group-1': '/rooms/room-1',
-  'room-home': '/rooms/room-1'
-}
-function makeFileContext(key: string): unknown {
-  const cached = fileContextsMock.get(key)
-  if (cached !== undefined) {
-    return cached
-  }
-  // Spec: relative paths resolve trong folder của member viết ra (pathBase);
-  // mọi open land vào home của room (worktreeId/worktreePath room).
-  const isRoom = key === 'group-1' || key === 'room-home'
-  const fileLinkContext = {
-    worktreeId: 'folder:room-home',
-    worktreePath: '/rooms/room-1',
-    runtimeEnvironmentId: null,
-    sourceTabId: 'room-tab',
-    ...(isRoom ? {} : { pathBase: OWNER_FOLDER[key] ?? `/bots/${key}` })
-  }
-  const context = {
-    fileLinkContext,
-    runtimeContext: {},
-    existence: createNativeChatFileLinkExistence(fileLinkContext)
-  }
-  fileContextsMock.set(key, context)
-  return context
-}
-vi.mock('./BotGroupTranscriptOwner', async (importOriginal) => {
-  // Giữ component thật (NativeChatTranscriptScope provider sống — visualOwner/image/
-  // existence), CHỈ override hook file contexts.
-  const actual = await importOriginal<typeof import('./BotGroupTranscriptOwner')>()
-  return { ...actual, useBotGroupFileContexts: () => fileContextsMock }
-})
 import { resetBotGroupItemsPanelHeldWalkForTest } from './BotGroupItemsPanel'
 import { NativeChatSessionHistoryScopeContext } from '../native-chat/native-chat-session-history-scope'
 
@@ -341,8 +301,6 @@ it("the room's /resume opens its home workspace's Session History, across member
 })
 
 it('opens member files and images from the member folder in the room workspace', () => {
-    // Harness: relative file-link render qua file context của bot (như chat tab thật).
-    fileContextsMock.set('bot-a', makeFileContext('bot-a'))
   vi.stubGlobal('IntersectionObserver', undefined)
   renderRoom()
   fireEvent.click(screen.getByRole('link', { name: 'the report' }), {
