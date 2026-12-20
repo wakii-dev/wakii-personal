@@ -301,6 +301,8 @@ vi.mock('./BotGroupMessageList', async () => {
             key={message.id}
             message={ownerRows.get(message.id) as never}
             expandSignal={false}
+            structuredAttachments
+            runtimeContext={null}
             onScrollMessageToTop={scrollMessageToTop}
           />
         ) : (
