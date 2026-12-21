@@ -9,6 +9,7 @@ import {
   botTelegramBots,
   type Bot,
   type BotDiscordServer,
+  type BotJiraLink,
   type BotLinear,
   type BotTelegramLink
 } from '../bot-types'
@@ -54,6 +55,7 @@ type UntitledEntry<Connection, Tool extends AppTool> = { key: string; needsOwner
       /** Its app is installed but needs Slack's update, not a sign-in. */ updateNeeded?: true
     }
   | { kind: 'linear'; linear: BotLinear }
+  | { kind: 'jira'; jira: BotJiraLink }
   | { kind: 'discord'; discord: BotDiscordServer }
   | { kind: 'telegram'; telegram: BotTelegramLink }
   | {
@@ -61,6 +63,7 @@ type UntitledEntry<Connection, Tool extends AppTool> = { key: string; needsOwner
       /** None: GitHub as a whole, until it is linked and installed. */ installation?: ConnectorGitHubInstallation
     }
   | { kind: 'google' }
+  | { kind: 'gitlab' }
   | { kind: 'webhooks' }
   | { kind: 'composio'; connection: Connection; problem: ComposioProblem }
   /** An app the bot has as a tool: one Add to <bot> lists, or one added by URL. */
@@ -85,6 +88,7 @@ export type BotConnectorFacts<Connection extends ComposioSignIn, Tool extends Ap
   linearNeedsOwner: (workspace: BotLinear) => boolean
   discordNeedsOwner?: (server: BotDiscordServer) => boolean
   telegramNeedsOwner?: (tg: BotTelegramLink) => boolean
+  gitlabNeedsOwner?: () => boolean
   github: {
     /** The orgs Orca is installed in where the host is linked; none until read. */
     installations: readonly ConnectorGitHubInstallation[]
@@ -113,10 +117,12 @@ type ConnectorBot = Pick<
   | 'slackApps'
   | 'linear'
   | 'linearWorkspaces'
+  | 'jira'
   | 'discordServers'
   | 'telegramBots'
   | 'members'
   | 'github'
+  | 'gitlab'
   | 'google'
 >
 
@@ -222,6 +228,18 @@ export function botConnectorEntries<Connection extends ComposioSignIn, Tool exte
       { service: 'Telegram', place: `@${tg.botUsername.replace(/^@+/, '')}` }
     )
   }
+  if (bot.jira) {
+    let jiraHost = bot.jira.siteUrl
+    try {
+      jiraHost = new URL(bot.jira.siteUrl).host
+    } catch {
+      jiraHost = bot.jira.siteUrl
+    }
+    add(
+      { kind: 'jira', key: `jira:${bot.jira.siteId}`, jira: bot.jira, needsOwner: false },
+      { service: 'Jira', place: bot.jira.siteName ?? jiraHost }
+    )
+  }
   if (bot.github) {
     const removed = bot.github.removedInstallationIds ?? []
     const orgs = facts.github.installations.filter(
@@ -244,6 +262,18 @@ export function botConnectorEntries<Connection extends ComposioSignIn, Tool exte
         { service: 'GitHub' }
       )
     }
+  }
+  if (bot.gitlab) {
+    let gitlabHost = bot.gitlab.baseUrl
+    try {
+      gitlabHost = new URL(bot.gitlab.baseUrl).host
+    } catch {
+      gitlabHost = bot.gitlab.baseUrl
+    }
+    add(
+      { kind: 'gitlab', key: 'gitlab', needsOwner: facts.gitlabNeedsOwner?.() ?? false },
+      { service: 'GitLab', place: gitlabHost }
+    )
   }
   if (bot.google === true && facts.google) {
     const { emails } = facts.google

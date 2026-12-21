@@ -3,6 +3,7 @@
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
 import type { ExecutionHostId } from '../../../shared/execution-host/execution-host'
+import type { GitLabConnectionStatus } from '../../../shared/gitlab/gitlab-connection-types'
 import {
   BOT_SLACK_DESKTOP_ERRORS,
   BOT_SLACK_REMOVE_TIMEOUT_MS,
@@ -221,6 +222,15 @@ export function connectorLinksCalls(hostId: ExecutionHostId) {
   return {
     list: () => call<ConnectorLinksResponse>(hostId, 'bots.links.list'),
     unlink: (link: ConnectorLinkKey) => call<undefined>(hostId, 'bots.links.unlink', link)
+  }
+}
+
+export function botGitLabCalls(hostId: ExecutionHostId) {
+  return {
+    state: () => call<GitLabConnectionStatus>(hostId, 'bots.gitlab.state'),
+    connect: (args: { baseUrl: string; token: string }) =>
+      call<GitLabConnectionStatus>(hostId, 'bots.gitlab.connect', args),
+    unlink: (args: { baseUrl: string }) => call<undefined>(hostId, 'bots.gitlab.unlink', args)
   }
 }
 

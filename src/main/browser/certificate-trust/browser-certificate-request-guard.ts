@@ -19,6 +19,8 @@ type BlockedMainFrame = CertificateIdentity & {
   displayHost: string
 }
 
+type GrantWithGuest = CertificateIdentity & { guestWebContentsId: number }
+
 type RequestGuardDependencies = {
   onBlockedMainFrame: (blocked: BlockedMainFrame) => void
 }
@@ -95,7 +97,7 @@ export class BrowserCertificateRequestGuard {
     return !accepted || certificateIdentitiesMatch(accepted, identity)
   }
 
-  grant(session: Session, grant: CertificateTrustGrant): boolean {
+  grant(session: Session, grant: GrantWithGuest): boolean {
     if (!this.releaseByGuardedSession.has(session)) {
       return false
     }

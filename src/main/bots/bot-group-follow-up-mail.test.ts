@@ -661,7 +661,8 @@ describe("a room worker's follow-up reports", () => {
         'mail:report',
         'op-report',
         handoffs[0]?.id,
-        'later-post'
+        'later-post',
+        'lifecycle:op-report:settled'
       ])
     }
   )

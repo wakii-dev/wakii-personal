@@ -156,6 +156,8 @@ export function SearchQueryRow({
           value={query}
           onChange={onQueryChange}
           onKeyDown={onKeyDown}
+          onFocus={onHistoryFocus}
+          onBlur={onHistoryBlur}
           spellCheck={false}
         />
         {loading ? (

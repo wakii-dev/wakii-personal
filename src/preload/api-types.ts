@@ -10,6 +10,7 @@ import type {
   MinimaxCredentialsApi,
   ZcodePlanCredentialsApi
 } from './api/agent-accounts/agent-account-api'
+import type { AgentsApi } from './api/agents/agents-api'
 import type { HooksApi } from './api/agent-hooks/agent-hook-api'
 import type { SkillsApi } from './api/skills/agent-skill-api'
 import type { AgentAwakeApi, AgentStatusApi } from './api/agent-status/agent-status-api'
@@ -66,6 +67,8 @@ import type { WslDriveUncConversionApi } from './api/wsl/wsl-drive-unc-conversio
 import type { KeybindingsApi, SettingsApi } from './api/preferences/settings-api'
 import type { ShellApi } from './api/terminal/shell-api'
 import type { BotChangesApi } from './api/bot-changes-api'
+import type { TeamChatApi } from './api/team-chat-api'
+import type { CompanyHrApi } from './api/company-hr-api'
 import type { GoogleSetupApi } from './api/google-setup-api'
 import type { OauthLoopbackApi } from '../shared/oauth-loopback-ipc'
 import type { SlackHandOffApi } from './api/slack-hand-off-api'
@@ -161,6 +164,7 @@ export type PreloadApi = {
   oauthLoopback?: OauthLoopbackApi
   slackHandOff: SlackHandOffApi
   sharedBotHosts: SharedBotHostsApi
+  agents: AgentsApi
   avatarGeneration: AvatarGenerationApi
   skills: SkillsApi
   pet: PetApi
@@ -219,6 +223,9 @@ export type PreloadApi = {
   plugins: PluginsApi
   agentStatus: AgentStatusApi
   mobile: MobileApi
+  teamChat: TeamChatApi
+  /** Company HR — roster nhân sự công ty + skill catalog (Manage Skill). */
+  companyHr: CompanyHrApi
   speech: SpeechApi
 }
 

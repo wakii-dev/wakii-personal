@@ -1,6 +1,7 @@
 import { TIDY_UP_EVERY_CHOICES } from '../bots/bot-tidy-up'
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
+import { BotGitLabLinkSchema, BotJiraLinkSchema } from '../bot-connector-schemas'
 import { BOT_IMPORT_REPLY_MAX, BotImportFromSchema } from '../bots/bot-import'
 import { AGENT_CHAT_PERMISSION_MODES } from '../agent-launch/permissions/agent-chat-permission-mode'
 import {
@@ -177,7 +178,9 @@ export const BotUpdate = lazyZodSchema(() =>
         /** The bot's only Linear workspace; linearWorkspaces sets several. */
         linear: BotLinearSchema.nullable().optional(),
         linearWorkspaces: z.array(BotLinearSchema).max(BOT_MAX_CONNECTOR_WORKSPACES).optional(),
+        jira: BotJiraLinkSchema.nullable().optional(),
         github: BotGitHubSchema.nullable().optional(),
+        gitlab: BotGitLabLinkSchema.nullable().optional(),
         discordServers: z.array(BotDiscordServerSchema).max(BOT_MAX_DISCORD_SERVERS).optional(),
         telegramBots: z.array(BotTelegramBotSchema).max(BOT_MAX_CONNECTOR_WORKSPACES).optional(),
         skillProjects: z.array(z.string().min(1)).max(BOT_MAX_SKILL_PROJECTS).optional(),

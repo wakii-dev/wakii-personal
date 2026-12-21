@@ -64,6 +64,9 @@ import { slackHandOffApi } from './api/slack-hand-off-bridge'
 import { sharedBotHostsApi } from './api/shared-bot-hosts-bridge'
 import { avatarGenerationApi } from './api/avatar-generation-bridge'
 import { skillsApi } from './api/skills/skills-bridge'
+import { agentsApi } from './api/agents/agents-bridge'
+import { teamChatApi } from './api/team-chat-bridge'
+import { companyHrApi } from './api/company-hr-api'
 import { petApi } from './api/pets/pet-bridge'
 import { appIconApi } from './api/window-ui/app-icon-bridge'
 import { browserPasswordsApi } from './api/browser/browser-passwords-bridge'
@@ -184,6 +187,7 @@ const api = {
   sharedBotHosts: sharedBotHostsApi,
   avatarGeneration: avatarGenerationApi,
   skills: skillsApi,
+  agents: agentsApi,
   pet: petApi,
   appIcon: appIconApi,
   browser: browserApi,
@@ -223,6 +227,8 @@ const api = {
   automations: automationsApi,
   e2e: e2eApi,
   mobile: mobileApi,
+  teamChat: teamChatApi,
+  companyHr: companyHrApi,
   agentStatus: agentStatusApi,
   speech: speechApi
 } satisfies PreloadApi

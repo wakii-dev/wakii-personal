@@ -123,10 +123,24 @@ export const BotGroupMessageSchema = lazyZodSchema(() =>
     sequence: z.number().int().nonnegative(),
     author: z.discriminatedUnion('kind', [
       z.object({ kind: z.literal('owner') }),
-      z.object({ kind: z.literal('bot'), id: z.string(), name: z.string() })
+      z.object({ kind: z.literal('bot'), id: z.string(), name: z.string() }),
+      /** A main-side lifecycle line the runtime wrote: room progress, no member's words. */
+      z.object({ kind: z.literal('system'), name: z.string().optional() })
     ]),
     text: z.string(),
     images: z.array(BotGroupMessageImageSchema).optional(),
+    /** The dispatch lifecycle stage this system line marks, for the room timeline. A `ticket` line
+     *  mirrors the team-chat ticket's timeline; a `cron` line mirrors its autonomy cron's alert. */
+    lifecycle: z
+      .object({
+        operationId: z.string(),
+        stage: z.enum(['started', 'settled', 'ticket', 'cron']),
+        outcome: z.enum(['ok', 'failed', 'interrupted']).optional(),
+        ticket: z.string().min(1).optional(),
+        actor: z.string().min(1).optional()
+      })
+      .optional()
+      .catch(undefined),
     createdAt: z.number(),
     rootRequestId: z.string().optional(),
     rootSequence: z.number().optional(),

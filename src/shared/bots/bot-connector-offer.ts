@@ -31,7 +31,9 @@ export type LinkedOfferSource = Exclude<ConnectorOfferSource, 'google'>
 
 export const CONNECTOR_OFFER_NAMES: Record<ConnectorOfferSource, string> = {
   ...CONNECTOR_SOURCE_NAMES,
-  google: 'Google'
+  google: 'Google',
+  jira: 'Jira',
+  gitlab: 'GitLab'
 }
 
 /** What `--offer` takes: the connectors, and webhooks, which are offered only as Sign in. */
