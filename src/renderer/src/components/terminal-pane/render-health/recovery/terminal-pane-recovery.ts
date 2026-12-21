@@ -286,3 +286,12 @@ export function settleTerminalPaneRecovery(
   }
   useAppStore.getState().settleTerminalTabRecovery?.(tabId, generation, outcome)
 }
+
+export function _resetTerminalPaneRecoveryForTests(): void {
+  activeTerminalRecoveryInstanceIds.clear()
+  nextTerminalRecoveryInstanceId = 0
+  for (const pendingRetry of pendingRetryByTabId.values()) {
+    clearTimeout(pendingRetry.timer)
+  }
+  pendingRetryByTabId.clear()
+}

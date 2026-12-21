@@ -67,7 +67,9 @@ describe('ACP standing instructions on the session', () => {
 
   it('sends them again on a reopen when the agent forgets them across its restarts', async () => {
     const rig = await openAcpAdapterRig({
-      launch: { sessionMeta: APPEND, sessionMetaOnReopen: true, resume: REOPEN },
+      // Fork port: `sessionMetaOnReopen` key dropped — the fork's AcpStructuredLaunch has no
+      // such member (its reopen behavior rides `resume: REOPEN` alone).
+      launch: { sessionMeta: APPEND, resume: REOPEN },
       initialize: ADVERTISES_APPEND
     })
     await rig.acquire({ fence: 2 })

@@ -72,7 +72,7 @@ export function useFileExplorerRowScrolling({
   const virtualizer = useVirtualizer({
     count: totalCount,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => 26,
+    estimateSize: () => 22,
     overscan: 20,
     getItemKey: (index) => {
       if (inlineInputIndex >= 0) {
@@ -128,6 +128,8 @@ export function useFileExplorerRowScrolling({
     rowProjection,
     selectedPath,
     setSelectedPath,
+    setFlashingPath,
+    flashTimeoutRef,
     virtualizer
   })
 

@@ -125,7 +125,6 @@ vi.mock('../reconciliation/codex-hook-legacy-cleanup', async (importOriginal) =>
 import { CodexHookService } from './codex-hook-service-implementation'
 import { getManagedScriptPath } from '../definitions/codex-hook-definition'
 import { createCodexRuntimeHomeLaunchPreparation } from '../../configuration/homes/codex-runtime-home-launch-preparation'
-import { syncSystemConfigIntoManagedCodexHome } from '../../configuration/settings/codex-config-mirror'
 
 const homes = setupCodexHookHomes(homedirMock, getPathMock)
 beforeEach(() => {
@@ -168,16 +167,10 @@ describe('completed Codex launch preparation', () => {
     const prepare = createCodexRuntimeHomeLaunchPreparation({
       getRuntimeHome: () => ({
         prepareForCodexLaunchAsync: async (_target, _env, options) => {
-          const sync = (): boolean =>
-            syncSystemConfigIntoManagedCodexHome({
-              systemHomePath: join(homes.tmpHome, '.codex'),
-              runtimeHomePath: home
-            })
-          if (options?.deferConfigSync) {
-            options.deferConfigSync(sync)
-          } else {
-            sync()
-          }
+          options?.deferConfigSync?.({
+            systemHomePath: join(homes.tmpHome, '.codex'),
+            runtimeHomePath: home
+          })
           return home
         }
       }),
@@ -197,12 +190,10 @@ describe('completed Codex launch preparation', () => {
     const prepare = createCodexRuntimeHomeLaunchPreparation({
       getRuntimeHome: () => ({
         prepareForCodexLaunchAsync: async (_target, _env, options) => {
-          options?.deferConfigSync?.(() =>
-            syncSystemConfigIntoManagedCodexHome({
-              systemHomePath: join(homes.tmpHome, '.codex'),
-              runtimeHomePath: home
-            })
-          )
+          options?.deferConfigSync?.({
+            systemHomePath: join(homes.tmpHome, '.codex'),
+            runtimeHomePath: home
+          })
           return home
         }
       }),

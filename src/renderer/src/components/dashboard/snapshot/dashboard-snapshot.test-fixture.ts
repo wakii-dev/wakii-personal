@@ -11,7 +11,7 @@ function projectState(state: DashboardSnapshotState, now: number) {
   const clock = vi.spyOn(Date, 'now').mockReturnValue(now)
   try {
     const store = createTestStore()
-    store.setState(state)
+    store.setState(state as Parameters<typeof store.setState>[0])
     return store.getState()
   } finally {
     clock.mockRestore()

@@ -21,6 +21,7 @@ process.env.WAKII_CLAUDE_HOME = join(tmpBase, 'claude-home')
 const FRESH_DB_PER_TEST_FILES = [
   'bot-seat-map.test.ts',
   'bot-mention-tick-section.test.ts',
+  'bot-mention-prod-claimed.test.ts',
   'bot-mention-handoff-host.test.ts',
   'bot-mention-turn-end-reply.test.ts',
   'bot-seat-reconcile.test.ts',

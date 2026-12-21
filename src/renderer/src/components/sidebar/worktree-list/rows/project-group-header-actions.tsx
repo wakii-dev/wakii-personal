@@ -1,5 +1,6 @@
-import React from 'react'
-import { Ellipsis, Pencil, Plus, RefreshCw, Settings2, Trash2 } from 'lucide-react'
+import React, { useCallback, useEffect, useState } from 'react'
+import { Ellipsis, MessagesSquare, Pencil, Plus, RefreshCw, Settings2, Trash2 } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
@@ -10,6 +11,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
+import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import { getFolderWorkspacePathStatusDescription } from '@/lib/workspace/paths/folder-workspace-path-status'
 import { projectGroupHookTrustKey } from '../../../../../../shared/workspace-setup/hooks/workspace-hook-owner'
@@ -40,6 +42,100 @@ export function openProjectGroupSettingsHandler(row: {
   }
 }
 
+/** Item "Create Team Room" trong menu group — room gắn groupId (mô hình công
+ *  ty: phòng ban có phòng chat với bộ bot của phòng). Group đã có room → item
+ *  disabled, label hiện id room có sẵn. Pre-check listRoomsByGroup khi mở menu
+ *  (parity use-worktree-team-room.ts). */
+type TeamRoomApi = {
+  listRoomsByGroup: (args: {
+    groupId: string
+  }) => Promise<{ ok: boolean; rooms?: { id: string }[] }>
+  createRoom: (args: { groupId: string; groupName?: string }) => Promise<{
+    ok: boolean
+    room?: string
+  }>
+}
+
+export function ProjectGroupTeamRoomItem({
+  groupId,
+  label,
+  menuOpen,
+  /**Inject cho test — mặc định window.api.teamChat. */
+  teamChatApi
+}: {
+  groupId: string
+  label: string
+  menuOpen: boolean
+  teamChatApi?: TeamRoomApi
+}): React.JSX.Element | null {
+  const t = useTranslate()
+  // undefined = chưa check; null = chưa có room; string = room id có sẵn.
+  const [existingRoom, setExistingRoom] = useState<string | null | undefined>(undefined)
+  const api =
+    teamChatApi ?? (window as unknown as { api?: { teamChat?: TeamRoomApi } }).api?.teamChat
+  useEffect(() => {
+    if (!menuOpen || !api) {
+      return
+    }
+    let cancelled = false
+    void api
+      .listRoomsByGroup({ groupId })
+      .then((result) => {
+        if (!cancelled) {
+          setExistingRoom(result?.rooms?.[0]?.id ?? null)
+        }
+      })
+      .catch(() => {
+        // IPC lỗi — coi như chưa có room, item vẫn hiện.
+        if (!cancelled) {
+          setExistingRoom(null)
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [api, groupId, menuOpen])
+  const handleCreate = useCallback(() => {
+    if (!api) {
+      return
+    }
+    void api
+      .createRoom({ groupId, groupName: label })
+      .then((result) => {
+        if (result?.ok && result.room) {
+          setExistingRoom(result.room)
+          toast.success(
+            translate('auto.components.sidebar.WorktreeList.createTeamRoom', 'Create Team Room'),
+            { description: `#${result.room}` }
+          )
+        }
+      })
+      .catch((error: unknown) => {
+        toast.error(
+          translate('auto.components.sidebar.WorktreeList.createTeamRoom', 'Create Team Room'),
+          { description: error instanceof Error ? error.message : String(error) }
+        )
+      })
+  }, [api, groupId, label])
+  if (existingRoom === undefined) {
+    return null
+  }
+  if (existingRoom !== null) {
+    return (
+      <DropdownMenuItem disabled data-team-room-open-item="">
+        <MessagesSquare className="size-3.5" />
+        {t('auto.components.sidebar.WorktreeList.openTeamRoom', 'Open Team Room')} (#{existingRoom})
+      </DropdownMenuItem>
+    )
+  }
+  return (
+    <DropdownMenuItem onSelect={handleCreate} data-team-room-create-item="">
+      <MessagesSquare className="size-3.5" />
+      {t('auto.components.sidebar.WorktreeList.createTeamRoom', 'Create Team Room')}
+    </DropdownMenuItem>
+  )
+}
+
 export function ProjectGroupHeaderMenu({
   groupId,
   hostId,
@@ -62,8 +158,10 @@ export function ProjectGroupHeaderMenu({
 }): React.JSX.Element {
   const t = useTranslate()
   const onRefresh = getFolderProjectGroupRefreshHandler(projectGroup, onRefreshProjectGroup)
+  // Room team-chat gắn group — pre-check khi mở menu (parity use-worktree-team-room).
+  const [teamRoomMenuOpen, setTeamRoomMenuOpen] = useState(false)
   return (
-    <DropdownMenu modal={false}>
+    <DropdownMenu modal={false} onOpenChange={setTeamRoomMenuOpen}>
       <DropdownMenuTrigger asChild>
         <Button
           type="button"
@@ -101,6 +199,7 @@ export function ProjectGroupHeaderMenu({
             {t('auto.components.sidebar.WorktreeList.refreshProjectGroup', 'Refresh projects')}
           </DropdownMenuItem>
         ) : null}
+        <ProjectGroupTeamRoomItem groupId={groupId} label={label} menuOpen={teamRoomMenuOpen} />
         {onOpenSettings ? (
           <DropdownMenuItem onSelect={onOpenSettings} data-project-group-settings-item="">
             <Settings2 className="size-3.5" />

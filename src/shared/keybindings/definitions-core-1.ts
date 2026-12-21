@@ -12,6 +12,15 @@ export const KEYBINDING_DEFINITION_CORE_1: readonly KeybindingDefinition[] = [
     defaultBindings: platformBindings(['Mod+P'])
   },
   {
+    id: 'app.commandPalette',
+    title: 'Command Palette',
+    group: 'Global',
+    scope: 'global',
+    searchKeywords: ['shortcut', 'global', 'command', 'palette', 'run'],
+    // Why: the palette always yields to a focused terminal (acceptance), so no allowInTerminal — and the window-policy resolver refuses it in terminal context under either policy.
+    defaultBindings: platformBindings(['Mod+Shift+P'])
+  },
+  {
     id: 'app.settings',
     title: 'Open Settings',
     group: 'Global',

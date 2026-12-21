@@ -5,9 +5,9 @@ import {
 } from '../../credentials/integration-credential-file'
 import { ensureGitLabTokenDir, getTokenPath } from './gitlab-credential-paths'
 
-export function saveGitLabToken(baseUrl: string, token: string): void {
+export async function saveGitLabToken(baseUrl: string, token: string): Promise<void> {
   ensureGitLabTokenDir()
-  writeEncryptedCredential('GitLab', getTokenPath(baseUrl), token)
+  await writeEncryptedCredential('GitLab', getTokenPath(baseUrl), token)
 }
 
 export function loadGitLabToken(baseUrl: string): string | null {

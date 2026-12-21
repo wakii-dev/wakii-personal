@@ -1,3 +1,4 @@
+import type { ClientPageList } from '../client-pages/runtime-browser-client-page'
 import type { AgentBrowserBridge } from '../../../browser/agent-browser/agent-browser-bridge'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { BrowserNetworkExecutionHost } from '../../../../shared/browser/client-hosting/browser-network-execution-host'
@@ -33,6 +34,7 @@ export type ResolvedBrowserPageWebContents = {
 export type RuntimeBrowserCommandHost = {
   getRuntimeId(): string
   getAgentBrowserBridge(): AgentBrowserBridge | null
+  ensureAgentBrowserBridge?(): Promise<AgentBrowserBridge | null>
   resolveWorkspaceSelector(selector: string): Promise<{
     id: string
     repoId?: string
@@ -55,6 +57,9 @@ export type RuntimeBrowserCommandHost = {
   getRuntimeBrowserPageRegistry(): RuntimeBrowserPageRegistry
   getAuthoritativeWindowId(): number
   getAvailableAuthoritativeWindowId(): number | null
+  /** The authoritative window itself, when a desktop window owns the layout; absent on Node hosts. */
+  getAvailableAuthoritativeWindow?(): { isDestroyed(): boolean } | null
+  getAuthoritativeWindow?(): { isDestroyed(): boolean } | null
   /** Headless offscreen backend, or null where unsupported. */
   getOffscreenBrowserBackend(): BrowserBackend | null
   // Update snapshot focus or paired clients snap back to a terminal.
@@ -63,7 +68,10 @@ export type RuntimeBrowserCommandHost = {
     browserPageId: string,
     options?: BrowserSessionTabSelectionOptions
   ): Promise<void>
+  /** A workspace's engine tabs changed; a client page's change goes through `notifyBrowserPageList`. */
   notifyHeadlessBrowserSessionTabsChanged?(worktreeId: string): void
+  /** A client page changed: only the list that holds it hears (`notifyBrowserPageList`). */
+  notifyBrowserPageList(page: ClientPageList): void
   /** A page's unsent notes; see readSavedBrowserPageAnnotations. */
   readBrowserPageAnnotations?(browserPageId: string): BrowserPageAnnotation[]
   /** The tab bar's browser tabs, loaded or not, from the published session snapshot. */
@@ -75,6 +83,8 @@ export type RuntimeBrowserCommandHost = {
     | 'opened'
     | 'start'
     | 'hasStartable'
+    | 'openThenStart'
+    | 'isStarting'
     | 'savedWorktreeOf'
     | 'profileChanged'
     | 'pagesInProfile'

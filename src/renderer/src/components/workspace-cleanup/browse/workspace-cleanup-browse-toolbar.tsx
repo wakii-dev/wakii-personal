@@ -9,6 +9,7 @@ import { WorkspaceCleanupSortHeader } from './workspace-cleanup-sort-header'
 import type { WorkspaceSpaceScanProgress } from '../../../../../shared/workspace-disk-space/workspace-space-types'
 
 export function WorkspaceCleanupBrowseToolbar({
+  scopeTabs,
   browse,
   facetRows,
   facetPanelOpen,
@@ -25,6 +26,7 @@ export function WorkspaceCleanupBrowseToolbar({
   onToggleSelectAll,
   onDeleteSelected
 }: {
+  scopeTabs?: React.ReactNode
   browse: WorkspaceCleanupBrowseController
   facetRows: WorkspaceCleanupFacetRows
   facetPanelOpen: boolean
@@ -51,6 +53,7 @@ export function WorkspaceCleanupBrowseToolbar({
   return (
     <>
       <WorkspaceCleanupFilterBar
+        scopeTabs={scopeTabs}
         facetProps={{
           filters: browse.filters,
           counts: facetRows.facetCounts,
@@ -58,6 +61,8 @@ export function WorkspaceCleanupBrowseToolbar({
           options: facetRows.options,
           onPatch: browse.patchFilters
         }}
+        sort={browse.sort}
+        onToggleSortField={browse.toggleSortField}
         facetPanelOpen={facetPanelOpen}
         onFacetPanelOpenChange={onFacetPanelOpenChange}
         matchedCount={facetRows.matchedCount}

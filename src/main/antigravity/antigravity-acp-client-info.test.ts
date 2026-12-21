@@ -94,7 +94,8 @@ it.each([
         throw new Error('unused')
       },
       deleteSession: async () => ({}),
-      close: async () => {}
+      close: async () => true,
+      onExit: () => {}
     }))
     const probe = createAcpModelCatalogProbe(MANAGED, {
       resolveEnvironment: async () => ({ PATH: '' }),

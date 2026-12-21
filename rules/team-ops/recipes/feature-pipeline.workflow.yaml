@@ -1,0 +1,41 @@
+# Recipe: feature-pipeline — spec → test-first → implement → verify → merge
+name: feature-pipeline
+description: >
+  Feature nhỏ/vừa: spec rõ done-means → test-first → implement trên worktree riêng
+  → warden verify (≤2 vòng) → merge + build. Chuỗi W1-W5 cho loại việc "feature".
+inputs:
+  feature: prompt # mô tả tính năng + done-means
+  lane: prompt # vai: runtime (smith) | renderer (weaver) | infra (forge)
+steps:
+  - id: spec
+    type: step
+    agent: '{{inputs.lane}}'
+    description: 'Chốt spec ngắn: done-means đo được + vùng file + test plan. Đăng room trước khi code.'
+    outputs: [specDoc, testPlan]
+  - id: implement
+    type: repeat
+    maxIterations: 3
+    onMaxIterations: escalate-blocked
+    steps:
+      - id: test-first
+        type: step
+        agent: '{{inputs.lane}}'
+        description: 'Viết test đỏ theo testPlan trước khi code.'
+      - id: code
+        type: step
+        agent: '{{inputs.lane}}'
+        input: '{{spec.output}} + {{test-first.output}}'
+        description: 'Implement đủ done-means, commit pathspec riêng từng bước.'
+      - id: preflight
+        type: step
+        agent: '{{inputs.lane}}'
+        description: 'Preflight 4 mệnh lệnh (preflight.md) + evidence raw.'
+  - id: warden
+    type: step
+    agent: warden
+    input: '{{preflight.output}}'
+    description: 'Verify 3 lớp. CHANGES → về implement (≤2 vòng rồi escalate-blocked).'
+  - id: merge-build
+    type: step
+    agent: forge
+    description: 'Gộp wakii-dev + build DMG + golden e2e + đăng path room.'

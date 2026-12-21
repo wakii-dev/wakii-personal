@@ -15,10 +15,14 @@ import type { GoogleSetupRun } from '../../../../../../shared/google/google-setu
 export function GoogleSetupCardFrame({
   heading,
   trailing,
+  title,
+  footer,
   children
 }: {
   heading: string
   trailing?: React.ReactNode
+  title?: string
+  footer?: React.ReactNode
   children: React.ReactNode
 }): React.JSX.Element {
   return (
@@ -30,6 +34,8 @@ export function GoogleSetupCardFrame({
       }
       heading={heading}
       trailing={trailing}
+      title={title}
+      footer={footer}
     >
       {children}
     </NativeChatCardFrame>

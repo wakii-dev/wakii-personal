@@ -28,3 +28,8 @@ export async function findSymlinkBelowRoot(
   }
   return found
 }
+
+/** Org fork: whether any symlink sits between `rootPath` and `targetPath`. */
+export async function hasSymlinkBelowRoot(rootPath: string, targetPath: string): Promise<boolean> {
+  return (await findSymlinkBelowRoot(rootPath, targetPath, 'first')) !== null
+}

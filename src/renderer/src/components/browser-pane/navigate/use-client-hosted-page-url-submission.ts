@@ -42,7 +42,10 @@ export function useClientHostedPageUrlSubmission(params: {
       if (consumedAsWorkspaceDoc) {
         return
       }
-      const submission = resolveBrowserAddressBarSubmission(value, { allowFileUrls: false })
+      const submission = resolveBrowserAddressBarSubmission(value, {
+        allowFileUrls: false,
+        allowExtensionPages: !onInitializationAction
+      })
       if (submission.status === 'invalid') {
         onUpdatePageState(browserTabId, { loadError: submission.loadError })
         return
@@ -66,9 +69,10 @@ export function useClientHostedPageUrlSubmission(params: {
         return
       }
       // Why: loadURL rejects on any failed navigation; did-fail-load owns error reporting.
-      void issueBrowserGuestNavigation(webview, () => webview.loadURL(submission.url)).catch(
-        () => {}
-      )
+      const issued = issueBrowserGuestNavigation(webview, () => webview.loadURL(submission.url))
+      if (issued) {
+        issued.catch(() => {})
+      }
     },
     [
       activeLoadFailureRef,

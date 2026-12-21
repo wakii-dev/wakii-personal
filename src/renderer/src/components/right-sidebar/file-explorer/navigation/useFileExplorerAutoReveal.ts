@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useRef } from 'react'
+import type { Dispatch, RefObject, SetStateAction } from 'react'
 import type { Virtualizer } from '@tanstack/react-virtual'
 import { getRelativePathInsideRoot } from '@/lib/path'
 import { useAppStore } from '@/store/index'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import type { FileExplorerRowProjection } from '../tree/file-explorer-row-projection'
+
+/** Reveal highlight duration shared by the auto-reveal and manual reveal paths. */
+export const EXPLORER_REVEAL_FLASH_MS = 700
 
 type UseFileExplorerAutoRevealParams = {
   activeFileId: string | null
@@ -16,6 +20,9 @@ type UseFileExplorerAutoRevealParams = {
   rowProjection: FileExplorerRowProjection
   selectedPath: string | null
   setSelectedPath: (path: string | null) => void
+  /** Row flash used by the reveal; the row-scroller reads it from here to stay in sync. */
+  setFlashingPath: Dispatch<SetStateAction<string | null>>
+  flashTimeoutRef: RefObject<number | null>
   virtualizer: Virtualizer<HTMLDivElement, Element>
 }
 
@@ -31,6 +38,8 @@ export function useFileExplorerAutoReveal({
   rowProjection,
   selectedPath,
   setSelectedPath,
+  setFlashingPath,
+  flashTimeoutRef,
   virtualizer
 }: UseFileExplorerAutoRevealParams): void {
   const prevActiveFileIdRef = useRef<string | null>(null)
@@ -49,6 +58,10 @@ export function useFileExplorerAutoReveal({
   useEffect(() => cancelScrollFrame, [cancelScrollFrame])
 
   useEffect(() => {
+    // sf-2: the explorerAutoReveal setting gates every auto-reveal; manual reveals bypass it.
+    if (useAppStore.getState().settings?.explorerAutoReveal === false) {
+      return
+    }
     const realTreeVisible = Boolean(worktreePath) && !hasNameFilterQuery
     // Why: a file handled among name-filter rows is revealed in the real tree once the filter clears.
     // A hidden tree leaves it unhandled, unless a kept name filter would be cleared by that reveal.
@@ -101,6 +114,14 @@ export function useFileExplorerAutoReveal({
     if (rowProjection.hasPath(filePath)) {
       setSelectedPath(filePath)
       handledSelectionRef.current = filePath
+      setFlashingPath(filePath)
+      if (flashTimeoutRef.current !== null) {
+        window.clearTimeout(flashTimeoutRef.current)
+      }
+      flashTimeoutRef.current = window.setTimeout(() => {
+        flashTimeoutRef.current = null
+        setFlashingPath(null)
+      }, EXPLORER_REVEAL_FLASH_MS)
       const targetIndex = rowProjection.getIndexByPath(filePath)
       if (targetIndex !== null) {
         cancelScrollFrame()

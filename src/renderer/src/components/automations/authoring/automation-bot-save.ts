@@ -71,7 +71,7 @@ export function isSameBotTarget(
 export function botSchedulePatch(
   eventsOnly: boolean,
   current: Automation | null,
-  schedule: { rrule: string; dtstart: number }
+  schedule: { rrule: string; dtstart: number; timezone?: string }
 ): Partial<Pick<AutomationUpdateInput, 'rrule' | 'dtstart'>> {
   const scheduled = current === null || hasAutomationSchedule(current)
   if (eventsOnly) {
@@ -121,9 +121,12 @@ export async function saveBotAutomation(
       prompt: draft.prompt,
       // Unchanged, it is left out, so an automation whose bot was deleted can still be renamed.
       ...(isSameBotTarget(current?.bot, bot) ? {} : { bot }),
-      timezone,
       missedRunGraceMinutes,
-      ...botSchedulePatch(draft.eventsOnly === true, current, { rrule, dtstart: time.now })
+      ...botSchedulePatch(draft.eventsOnly === true, current, {
+        rrule,
+        dtstart: time.now,
+        timezone
+      })
     }
     const saved = await saveExistingAutomation(
       context,

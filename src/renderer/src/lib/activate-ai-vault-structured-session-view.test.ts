@@ -20,13 +20,17 @@ const structuredSession = {
 }
 
 const deps = () => ({
-  activate: vi.fn(() => true),
-  tabs: vi.fn(() => [{ id: 'issued', sessionId: 'session-1' }]),
-  refresh: vi.fn(async () => undefined),
-  reveal: vi.fn(async () => ({ sessionId: 'session-1', worktreeId: 'workspace-1' })),
-  unavailable: vi.fn(),
-  gone: vi.fn(),
-  hostCannotOpen: vi.fn()
+  deps: {
+    activate: vi.fn(() => true),
+    tabs: vi.fn(() => [{ id: 'issued', sessionId: 'session-1' }]),
+    refresh: vi.fn(async () => undefined),
+    reveal: vi.fn(async () => ({ sessionId: 'session-1', worktreeId: 'workspace-1' })),
+    unavailable: vi.fn(),
+    gone: vi.fn(),
+    hostCannotOpen: vi.fn(),
+    signal: undefined
+  },
+  retry: vi.fn(async () => undefined)
 })
 
 describe('activateAiVaultStructuredSession view', () => {

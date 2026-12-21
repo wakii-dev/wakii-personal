@@ -49,8 +49,8 @@ describe('Google reads over RPC', () => {
     const off = makeTestBot({ id: 'b1', name: 'Scout' })
     const on = makeTestBot({ id: 'b2', name: 'Ivy', google: true })
     const rpc = dispatcher([off, on])
-    const offToken = (await botToolRelay.grant('b1', '/bots/scout')).token
-    const onToken = (await botToolRelay.grant('b2', '/bots/ivy')).token
+    const offToken = (await botToolRelay.grant('b1', { bot: '/bots/scout' })).token
+    const onToken = (await botToolRelay.grant('b2', { bot: '/bots/ivy' })).token
     const refused = await rpc.dispatch(request({ botToken: offToken, query: 'x' }))
     expect(JSON.stringify(refused)).toContain('Google is off for Scout')
     await expect(rpc.dispatch(request({ botToken: onToken, query: 'x' }))).resolves.toMatchObject({
@@ -70,7 +70,7 @@ describe('Google reads over RPC', () => {
       makeTestBot({ id: 'b1', name: 'Scout' }),
       makeTestBot({ id: 'b2', name: 'Ivy', google: true })
     ])
-    const { token } = await botToolRelay.grant('b1', '/bots/scout')
+    const { token } = await botToolRelay.grant('b1', { bot: '/bots/scout' })
     for (const callerSessionId of ['chat-b2', 'owner-terminal', undefined]) {
       const response = await rpc.dispatch(request({ botToken: token, callerSessionId, query: 'x' }))
       expect(JSON.stringify(response)).toContain('Google is off for Scout')
@@ -81,7 +81,7 @@ describe('Google reads over RPC', () => {
   it('refuse a deleted bot’s token rather than take it for the owner', async () => {
     searched.length = 0
     const rpc = dispatcher([makeTestBot({ id: 'b2', name: 'Ivy', google: true })])
-    const { token } = await botToolRelay.grant('b2', '/bots/ivy')
+    const { token } = await botToolRelay.grant('b2', { bot: '/bots/ivy' })
     botToolRelay.revoke('b2')
     const response = await rpc.dispatch(request({ botToken: token, query: 'x' }))
     expect(JSON.stringify(response)).toContain('Orca token has ended')

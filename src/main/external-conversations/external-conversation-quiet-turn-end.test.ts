@@ -75,10 +75,9 @@ it('ends a quiet turn with no words, whatever turns came before it', async () =>
     turnProse: 'NO_REPLY',
     stamps: [{ account: 'acct', conversation: thread, deliveryId: 'd1' }]
   }
-  const [outboxed] = await endTurn(stamped, async () => ({
-    covered: new Set([thread.externalId]),
-    paused: false
-  }))
+  const [outboxed] = await endTurn(stamped, async () =>
+    Object.assign(new Set([thread.externalId]), { paused: false })
+  )
   expect(outboxed).toMatchObject({ stateOnly: true })
   expect(outboxed?.lastAssistantMessage).toBeUndefined()
 
@@ -86,3 +85,20 @@ it('ends a quiet turn with no words, whatever turns came before it', async () =>
   const [answered] = await endTurn({ ...quiet, lastAssistantMessage: 'The fix is in.' })
   expect(answered?.lastAssistantMessage).toBe('The fix is in.')
 })
+
+it('ends a turn whose marker has stray characters glued on with no words', async () => {
+  const [ended] = await endTurn({
+    lastAssistantMessage: 'NO_REPLYgm\n',
+    opener: workerMail,
+    stamps: []
+  })
+  expect(ended?.lastAssistantMessage).toBeUndefined()
+})
+
+it.each(['NO_REPLY The fix is in.', 'The fix is in.\n\nNO_REPLY'])(
+  'delivers the words of a worker report with a stray marker (%j)',
+  async (lastAssistantMessage) => {
+    const [answered] = await endTurn({ lastAssistantMessage, opener: workerMail, stamps: [] })
+    expect(answered?.lastAssistantMessage).toBe('The fix is in.')
+  }
+)

@@ -112,7 +112,7 @@ describe('a machine with more bots than one hello lists', () => {
     h.fake.forced.set(CONNECTOR_PATHS.botPages, { status: 500, body: { error: 'internal' } })
     const { client } = startWith(botList(25))
     let taken = false
-    void client.helloTaken(new AbortController().signal).then(() => (taken = true))
+    void client.helloTaken().then(() => (taken = true))
     await settle()
     expect(h.fake.hellos).toHaveLength(1)
     expect(taken).toBe(false)

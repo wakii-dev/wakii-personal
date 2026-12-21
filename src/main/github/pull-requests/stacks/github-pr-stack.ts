@@ -274,3 +274,8 @@ export async function hydrateGitHubPRStack(
     }
   }
 }
+
+export function _resetGitHubPRStackCacheForTests(): void {
+  stackDetailsCache.clear()
+  stackDetailsInFlight.clear()
+}

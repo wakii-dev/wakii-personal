@@ -1,3 +1,5 @@
+export const ENV_VALUE_FLAGS = new Set(['-u', '--unset', '-C', '--chdir', '-P'])
+
 import { processEnvWithoutAgentSession } from '../../agent-launch/startup/parent-agent-session-env'
 
 /** Leading assignments are data, never shell expressions. */

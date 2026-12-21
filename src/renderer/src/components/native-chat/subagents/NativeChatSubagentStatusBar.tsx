@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { ChevronLeft } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import { formatSubagentTokens } from '../../../../../shared/native-chat/transcript/subagents/native-chat-subagent-group-header'
+import { formatContextTokenCount } from '../../../../../shared/native-chat/native-chat-context-usage-summary'
 import { normalizeSubagentState } from '../../../../../shared/native-chat/transcript/subagents/native-chat-subagent-summary'
 import type { NativeChatSubagentEntry } from '../../../../../shared/native-chat/native-chat-types'
 import type { AgentChildRowModel } from '../../../../../shared/agent-status/presentation/agent-child-row-model'
@@ -65,7 +65,7 @@ export function NativeChatSubagentStatusBar({
               ) : null}
               {typeof entry?.tokens === 'number' ? (
                 <span className="hidden truncate @sm/subagent-status:inline">
-                  {` · ${say('tokens', { value0: formatSubagentTokens(entry.tokens) })}`}
+                  {` · ${say('tokens', { value0: formatContextTokenCount(entry.tokens) })}`}
                 </span>
               ) : null}
             </span>

@@ -1,4 +1,4 @@
-export const UI_LANGUAGE_SYSTEM = 'system'
+export const UI_LANGUAGE_SYSTEM = 'system' as const
 export const UI_LANGUAGE_ENGLISH = 'en'
 export const UI_LANGUAGE_CHINESE = 'zh'
 // Why: a script subtag, not a region — zh-Hant also serves zh-TW/zh-HK/zh-MO users.

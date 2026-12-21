@@ -57,6 +57,8 @@ export type RuntimeTerminalVisualTerminalNode = {
   tabId: string
   leafId: string
   title: string | null
+  /** A user's name for this pane from the host's saved layout; absent when unset or the host predates it. */
+  paneTitle?: string
   connected: boolean
   active: boolean
 }
@@ -110,6 +112,16 @@ export type RuntimeTerminalListResult = {
   truncated: boolean
   /** Absent from hosts that predate the field; treat that scope as unverifiable. */
   hostScope?: RuntimeTerminalListHostScope
+}
+
+/** A `terminal.list` row asked for with `includePreview: false`: the host leaves `preview` out. */
+export type RuntimeTerminalSummaryWithoutPreview = Omit<RuntimeTerminalSummary, 'preview'>
+
+export type RuntimeTerminalListResultWithoutPreview = Omit<
+  RuntimeTerminalListResult,
+  'terminals'
+> & {
+  terminals: RuntimeTerminalSummaryWithoutPreview[]
 }
 
 export type RuntimeTerminalOrphanAdoptionClaim = {
@@ -272,6 +284,8 @@ type RuntimeTerminalCreateBaseRequestPayload = {
   surfaceOwner?: false
   /** Windows shell the created tab spawns AS, instead of the host default. */
   shellOverride?: string
+  /** A worker-created terminal the worker itself never shows stays open until its owner retires it. */
+  keepOpen?: boolean
 }
 
 export type RuntimeTerminalCreateRequestPayload =
@@ -339,6 +353,7 @@ export type RuntimeTerminalWaitBlockedReason =
   | 'agent-approval-prompt'
   | 'agent-sign-in-prompt'
   | 'agent-startup-menu-prompt'
+  | 'agent-unexpected-composer-text'
 
 export type RuntimeTerminalWait = {
   handle: string

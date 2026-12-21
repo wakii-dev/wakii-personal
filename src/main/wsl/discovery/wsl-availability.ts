@@ -184,3 +184,16 @@ export function dropStaleWslAvailabilityFailure(): void {
     notifyWslDiscoveryChanged()
   }
 }
+
+/** @internal — test-only */
+export function _resetWslAvailabilityCacheForTests(): void {
+  wslAvailableCache = null
+  wslAvailabilityProbeInFlight = null
+  wslAvailabilityCacheGeneration += 1
+}
+
+/** @internal — test-only */
+export function _setWslAvailabilityCacheForTests(cache: WslAvailabilityCache | null): void {
+  wslAvailableCache = cache
+  wslAvailabilityCacheGeneration += 1
+}

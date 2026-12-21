@@ -37,6 +37,8 @@ describe('orcad client page commands', () => {
       getBrowserHostLeaseRegistry: unexpected('lease registry'),
       getBrowserHostRequestRegistry: unexpected('request registry'),
       getAvailableAuthoritativeWindow: () => null,
+      getAuthoritativeWindowId: () => 1,
+      getAvailableAuthoritativeWindowId: () => 1,
       getOffscreenBrowserBackend: () => null,
       getAuthoritativeWindow: unexpected('window')
     }

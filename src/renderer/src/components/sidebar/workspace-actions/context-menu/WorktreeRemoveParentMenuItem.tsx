@@ -24,7 +24,7 @@ export function WorktreeRemoveParentMenuItem({
   // With bots off, the home is an ordinary folder and the workspace already shows in its project.
   const botsEnabled = useBotsEnabled()
   const folders = useAppStore((s) =>
-    botsEnabled ? selectFolderAncestors(s, worktree) : NO_FOLDERS
+    botsEnabled ? selectFolderAncestors(s, s.runtimeStatusByEnvironmentId, worktree) : NO_FOLDERS
   )
   const bot = botOfFolders(folders, useBots(folders.length > 0))
   if (bot) {

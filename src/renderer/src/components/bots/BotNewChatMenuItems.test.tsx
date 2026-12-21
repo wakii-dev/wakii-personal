@@ -74,7 +74,8 @@ function settled(
       isRefreshing: false,
       needsServerUpdate: false,
       refresh: async () => []
-    }
+    },
+    managedRuntimeAgents: undefined
   } satisfies NewTabAgentMenuModel
 }
 

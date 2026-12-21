@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, vi } from 'vitest'
 import type { AgentStatusStructuredSessionSubject } from '../../../../../shared/agent-status/contracts/agent-status-subject'
 import { AgentHookServer } from '../../../../agent-hooks/server/agent-hook-server'
 import { runClaudeControl } from '../../../../claude/sdk-transport/claude-agent-sdk-control-requests'
+import { CLAUDE_STRUCTURED_BASE_OPTIONS } from '../../../../claude/structured/launch/claude-structured-launch-resolution'
 import { ClaudeStructuredSessionAdapter } from '../../../../claude/structured/claude-structured-session-adapter'
 import type { ClaudeStructuredSessionEvent } from '../../../../claude/structured/lifecycle/claude-structured-session-event'
 import {
@@ -88,7 +89,11 @@ beforeEach(async () => {
   adapter = new ClaudeStructuredSessionAdapter({
     resolveLaunch: async () => ({
       pathToClaudeCodeExecutable: 'claude',
-      options: {},
+      options: {
+        ...CLAUDE_STRUCTURED_BASE_OPTIONS,
+        mcpServers: {},
+        mcpServersDelivery: 'argv'
+      },
       cwd: root,
       claudeConfigDir: join(root, 'claude-home'),
       providerSessionId: PROVIDER_SESSION_ID,

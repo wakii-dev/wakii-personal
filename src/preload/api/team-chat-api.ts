@@ -56,6 +56,38 @@ export type TeamChatProviders = {
 
 export type TeamChatProvidersResult = { ok: boolean; providers: TeamChatProviders }
 
+// Item 6 — room live: ghế (workers sống + ghế bot), vấn đề đang mở, events mới.
+export type TeamChatRoomLiveSeat = {
+  name: string
+  agent: string
+  state: 'working' | 'idle'
+  task: string
+  botId?: string | null
+}
+
+export type TeamChatRoomLiveProblem = {
+  kind: string
+  title: string
+  at: number
+  severity: 'blocker' | 'warn'
+}
+
+export type TeamChatRoomLiveEvent = {
+  id: number
+  kind: string
+  at: number
+  text: string
+  severity: 'info' | 'warn' | 'blocker'
+}
+
+export type TeamChatRoomLiveResult = {
+  ok: boolean
+  reason?: string
+  seats?: TeamChatRoomLiveSeat[]
+  problems?: TeamChatRoomLiveProblem[]
+  events?: TeamChatRoomLiveEvent[]
+}
+
 // SF-2 — chat core shapes (plugin parity: panel.html room/tail/projects slots).
 export type TeamChatMessage = {
   at: number
@@ -106,8 +138,18 @@ export type TeamChatRoomCmdArgs = {
 }
 
 /** 'Tạo room team-chat' từ context menu worktree — INSERT rooms app DB (không qua plugin). */
-export type TeamChatCreateRoomArgs = { worktree: string; linearIssue?: string }
+export type TeamChatCreateRoomArgs = {
+  worktree?: string
+  linearIssue?: string
+  /** Tạo room gắn group (mô hình công ty) — worktree bỏ trống. */
+  groupId?: string
+  groupName?: string
+}
 export type TeamChatCreateRoomResult = { ok: true; room: string; existed: boolean } | { ok: false }
+export type TeamChatListRoomsByGroupResult = {
+  ok: boolean
+  rooms?: { id: string; worktree: string }[]
+}
 export type TeamChatListRoomsByWorktreeResult = {
   ok: boolean
   rooms?: { id: string; worktree: string | null }[]
@@ -176,10 +218,14 @@ export type TeamChatApi = {
   roomCmd: (args: TeamChatRoomCmdArgs) => Promise<TeamChatSendResult>
   createRoom: (args: TeamChatCreateRoomArgs) => Promise<TeamChatCreateRoomResult>
   listRoomsByWorktree: (args: TeamChatCreateRoomArgs) => Promise<TeamChatListRoomsByWorktreeResult>
+  /** Room gắn group (meta.groupId) — pre-check menu Create Team Room của group. */
+  listRoomsByGroup: (args: { groupId: string }) => Promise<TeamChatListRoomsByGroupResult>
   /** Per-room status entry (captain adopt state, mission; plugin header parity). */
   getRoomStatus: (args: { room: string }) => Promise<Record<string, unknown> | null>
   /** HOI-69 — worker profile (4 số liệu hiệu suất aggregate từ team-chat.db). */
   getWorkerProfile: (args: { room: string; name: string }) => Promise<TeamChatWorkerProfile | null>
+  /** Item 6 — room live snapshot (ghế + vấn đề + events) cho strip đầu room. */
+  getRoomLive: (args: { room: string; sinceEventId?: number }) => Promise<TeamChatRoomLiveResult>
   pageReq: (args: { sig: string; channel: string; before: number }) => Promise<TeamChatSendResult>
   getPageRes: (args: { sig: string }) => Promise<{ req: string; lines: TeamChatPageRow[] } | null>
   // HOI-64 — sender/kind/since/until filter tùy chọn (bỏ qua = mọi giá trị).

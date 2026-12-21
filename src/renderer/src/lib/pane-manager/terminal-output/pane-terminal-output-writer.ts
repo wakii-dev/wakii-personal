@@ -215,13 +215,7 @@ export function writeTerminalOutputImpl(
           followupViewportRefresh: options.followupForegroundRefresh === true,
           shouldRefreshViewportSynchronously:
             options.shouldRefreshForegroundSynchronously ?? ALWAYS_REFRESH_FOREGROUND_SYNCHRONOUSLY,
-          onParsed: composeParsedCallback(
-            terminal,
-            options.onParsed,
-            ackCreditsParsed,
-            undefined,
-            data
-          ),
+          onParsed: composeParsedCallback(terminal, options.onParsed, ackCreditsParsed, undefined),
           onWriteFailure: composeWriteFailureCallback(terminal, ackCreditsParsed)
         }
       )

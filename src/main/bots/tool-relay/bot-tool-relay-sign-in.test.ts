@@ -56,7 +56,7 @@ function fakeSignIn(url: string) {
 
 async function grantBot(botId: string) {
   const folder = tempDir('relay-bot-')
-  const { origin, token } = await relay.grant(botId, folder)
+  const { origin, token } = await relay.grant(botId, { bot: folder })
   const headers = { ...json, authorization: `Bearer ${token}` }
   return { folder, headers, address: `${origin}/bot-tools/${ID}/mcp` }
 }

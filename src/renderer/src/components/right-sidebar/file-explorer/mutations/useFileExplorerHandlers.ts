@@ -1,3 +1,4 @@
+import { fileExplorerOwnerReadOnly } from '../tree/file-explorer-types'
 import { useCallback } from 'react'
 import type React from 'react'
 import type { RefObject } from 'react'
@@ -11,11 +12,6 @@ import {
   requireMatchingFileExplorerOperationRoute
 } from '../navigation/file-explorer-operation-owner'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
-import {
-  activateWakiiExplorerFile,
-  isWakiiDocumentFileName,
-  type WakiiExplorerViewerRoute
-} from '../../file-explorer-wakii-open'
 import { fileExplorerNodeTabRelativePath } from '../tree/file-explorer-directory-listing'
 
 type UseFileExplorerHandlersParams = {
@@ -29,6 +25,7 @@ type UseFileExplorerHandlersParams = {
       language: string
       mode: 'edit'
       runtimeEnvironmentId?: string | null
+      readOnly?: boolean
     },
     options?: {
       preview?: boolean
@@ -47,8 +44,6 @@ type UseFileExplorerHandlersParams = {
   statPath: (path: string) => Promise<{ isDirectory: boolean; escapesWorktree?: boolean }>
   markPathAsDirectory: (path: string) => void
   setSelectedPath: (path: string) => void
-  /** Null where the reader IPC is unavailable (web) — .wakii rows then open as text. */
-  wakiiViewer?: WakiiExplorerViewerRoute | null
   scrollRef: RefObject<HTMLDivElement | null>
 }
 
@@ -72,7 +67,6 @@ export async function activateFileExplorerNode(args: {
   statPath: UseFileExplorerHandlersParams['statPath']
   markPathAsDirectory: (path: string) => void
   setSelectedPath: (path: string) => void
-  wakiiViewer?: WakiiExplorerViewerRoute | null
 }): Promise<void> {
   const {
     node,
@@ -83,8 +77,7 @@ export async function activateFileExplorerNode(args: {
     loadDir,
     statPath,
     markPathAsDirectory,
-    setSelectedPath,
-    wakiiViewer
+    setSelectedPath
   } = args
   if (!activeWorktreeId) {
     return
@@ -138,12 +131,6 @@ export async function activateFileExplorerNode(args: {
     toast.error(getFileExplorerOwnerUnresolvedMessage())
     return
   }
-  if (wakiiViewer && isWakiiDocumentFileName(node.name)) {
-    const routed = await activateWakiiExplorerFile({ filePath: node.path, viewer: wakiiViewer })
-    if (routed) {
-      return
-    }
-  }
   openFile(
     {
       filePath: node.path,
@@ -151,6 +138,7 @@ export async function activateFileExplorerNode(args: {
       relativePath: escapesWorktree ? node.path : fileExplorerNodeTabRelativePath(node),
       worktreeId: activeWorktreeId,
       runtimeEnvironmentId: fileRuntimeEnvironmentId ?? undefined,
+      ...(fileExplorerOwnerReadOnly(node.operationOwner) ? { readOnly: true } : {}),
       language: detectLanguage(node.name),
       mode: 'edit'
     },
@@ -175,7 +163,6 @@ export function useFileExplorerHandlers({
   statPath,
   markPathAsDirectory,
   setSelectedPath,
-  wakiiViewer,
   scrollRef
 }: UseFileExplorerHandlersParams): UseFileExplorerHandlersReturn {
   const handleClick = useCallback(
@@ -190,8 +177,7 @@ export function useFileExplorerHandlers({
         loadDir,
         statPath,
         markPathAsDirectory,
-        setSelectedPath,
-        wakiiViewer
+        setSelectedPath
       })
     },
     [
@@ -203,8 +189,7 @@ export function useFileExplorerHandlers({
       openFile,
       statPath,
       toggleDir,
-      setSelectedPath,
-      wakiiViewer
+      setSelectedPath
     ]
   )
 

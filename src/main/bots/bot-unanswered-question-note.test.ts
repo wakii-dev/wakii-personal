@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { BotRequestAsker } from '../../shared/bots/bot-acts-for'
 import type { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
-import { createBotUnansweredQuestionNote } from './bot-unanswered-question-note'
+import {
+  createBotOwnerChatCheck,
+  createBotUnansweredQuestionNote
+} from './bot-unanswered-question-note'
 
 const OWNER: BotRequestAsker[] = [{ kind: 'owner' }]
 const TEAMMATE: BotRequestAsker[] = [
@@ -15,8 +18,8 @@ function host(
   const ended = new Map<string, number>()
   const getBotConversationActsFor = (sessionId: string) =>
     records[sessionId] ? { actsFor: records[sessionId] } : undefined
-  const note = createBotUnansweredQuestionNote({
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the note reads only this method.
+  const isOwnerChat = createBotOwnerChatCheck({
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the check reads only this method.
     getOrchestrationDb: () => ({ getBotConversationActsFor }) as unknown as OrchestrationDb,
     listAutomationRuns: () => [],
     showAutomation: () => {
@@ -25,9 +28,12 @@ function host(
     lookAround: {
       botOfLook: (sessionId) => (sessionId === looks.look ? 'bot-1' : null),
       botOfTidyUp: (sessionId) => (sessionId === looks.tidyUp ? 'bot-1' : null)
-    },
-    endedTurns: async (sessionId) => ended.get(sessionId) ?? 0
+    }
   })
+  const note = createBotUnansweredQuestionNote(
+    isOwnerChat,
+    async (sessionId) => ended.get(sessionId) ?? 0
+  )
   /** Which of the chat's next `count` turns carry the note, each ending after it. */
   const noted = async (sessionId: string, count: number): Promise<number[]> => {
     const turns: number[] = []

@@ -183,7 +183,7 @@ describe('updateHomeSkill + deleteHomeSkill', () => {
 })
 
 describe('syncHomeSkill — sync per-row phủ mọi provider', () => {
-  it('sync đặt đủ provider thiếu + update bản lệch; idempotent bấm 2 lần', async () => {
+  it('sync đặt đủ provider thiếu + skip bản lệch unowned; idempotent bấm 2 lần', async () => {
     await createSkillForAllProviders({
       name: 'synced-row',
       description: 'Row',
@@ -200,14 +200,19 @@ describe('syncHomeSkill — sync per-row phủ mọi provider', () => {
     expect(first.ok && first.placements.every((placement) => placement.status !== 'failed')).toBe(
       true
     )
+    // Bản copy lệch KHÔNG có receipt (unowned) — reconcile phải skip, không rm
+    // đặt lại (sync chủ động rm bản unowned từng xoá dữ liệu user tự sửa).
+    expect(first.ok && first.placements.find((p) => p.provider === 'cursor')?.status).toBe(
+      'skipped'
+    )
     expect(
       readFileSync(join(osHome.dir, '.cursor', 'skills', 'synced-row', 'SKILL.md'), 'utf8')
-    ).toBe(skillFrontmatter('synced-row', 'Row', 'v1'))
+    ).toBe('stale')
     const second = await syncHomeSkill({ name: 'synced-row' })
     expect(second.ok).toBe(true)
     if (second.ok) {
       for (const placement of second.placements) {
-        expect(['canonical', 'unchanged', 'ready']).toContain(placement.status)
+        expect(['canonical', 'unchanged', 'ready', 'skipped']).toContain(placement.status)
       }
     }
   })

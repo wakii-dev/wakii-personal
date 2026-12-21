@@ -3,6 +3,7 @@ import {
   getBrowserProcessUserAgentIdentity,
   stripElectronToken
 } from './browser-process-user-agent'
+import { isHeaderRewriteSiteHost } from '../../../shared/browser/identity/browser-site-hosts'
 
 // Restrict the Electron identity to sign-in hosts; post-auth apps retain the profile identity.
 const GOOGLE_AUTH_HOSTS = new Set(['accounts.google.com', 'accounts.youtube.com'])
@@ -64,4 +65,13 @@ export function teamsRequestUserAgent(rawUrl: string, userAgent: string): string
   }
   const hostname = hostnameOf(rawUrl)
   return hostname !== null && TEAMS_HOSTS.has(hostname) ? stripElectronToken(userAgent) : userAgent
+}
+
+// Fork union: upstream's header-rewrite URL check (its guest frame UA demand binds it).
+export function isHeaderRewriteSiteUrl(rawUrl: string): boolean {
+  try {
+    return isHeaderRewriteSiteHost(new URL(rawUrl).hostname)
+  } catch {
+    return false
+  }
 }

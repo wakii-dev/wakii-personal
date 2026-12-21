@@ -3,8 +3,8 @@ import { managedCatalogLabel } from '../presentation/plugin-author'
 import { AlertTriangle, CircleAlert } from 'lucide-react'
 import type { PluginMarketplaceHostSourceState } from '../../../../../preload/api/plugins/plugin-host-api'
 import { translate } from '@/i18n/i18n'
-import { useTranslate, type Translate } from '@/i18n/use-translate'
-import { formatShortTimeAgo } from '@/lib/time-format/short-time-ago'
+import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
+import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import { Button } from '../../ui/button'
 import { PluginListGroup } from '../list/PluginListGroup'
 import type { PluginListEntry } from '../list/plugin-list-entries'
@@ -19,8 +19,12 @@ import type { usePluginCatalog } from '../state/use-plugin-catalog'
 import type { usePluginHoverPrefetch } from '../state/use-plugin-hover-prefetch'
 import type { usePluginInstallAction } from '../state/use-plugin-install-action'
 
+/** Fork compatibility: org's source state carries the team-managed list, not a flag. */
+function sourceManaged(source: PluginMarketplaceHostSourceState): boolean {
+  return (source.managedByTeams?.length ?? 0) > 0
+}
 function sourceDetail(source: PluginMarketplaceHostSourceState, t: Translate = translate): string {
-  if (source.managed) {
+  if (sourceManaged(source)) {
     return `${managedCatalogLabel(source.managedByTeams ?? [], t)} · ${source.source.url}`
   }
   const trust = source.official
@@ -205,6 +209,7 @@ export function PluginCatalogGroups({
   showAll: (groupId: string) => () => void
   openSources: () => void
 }): React.JSX.Element {
+  const intlLocale = useIntlLocale()
   const t = useTranslate()
   const order = new Map(
     catalog.listings.map((listing, index) => [
@@ -297,7 +302,7 @@ export function PluginCatalogGroups({
                   ? t(
                       'auto.components.settings.PluginManager.sourceStaleBody',
                       'Showing the copy from {{value0}}.',
-                      { value0: formatShortTimeAgo(source.marketplace.fetchedAt) }
+                      { value0: formatUiShortTimeAgo(source.marketplace.fetchedAt, intlLocale) }
                     )
                   : ''
               }

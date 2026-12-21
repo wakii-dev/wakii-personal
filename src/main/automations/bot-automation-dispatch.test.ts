@@ -10,7 +10,8 @@ import { closeTestStores, createStore, testState } from '../persistence/persiste
 import { AutomationService } from './automation-service'
 import { tickAt } from './testing/automation-service-tick.test-fixture'
 import type * as PrecheckRunner from './dispatch/precheck-runner'
-import { BOT_MISSING, BOTS_OFF, resolveBotAutomationRunTarget } from './bot-run-target'
+import { resolveBotAutomationRunTarget } from './bot-run-target'
+import { automationRunFailure } from '../../shared/automations/history/automation-run-failure-copy'
 import type { AutomationBotLauncher } from './launch/automation-launch'
 import { createBotAutomationDispatcher, type BotRunThreads } from './bot-automation-launch'
 import type { AutomationRun } from '../../shared/automations/history/automation-run'
@@ -300,7 +301,10 @@ describe('bot automations', () => {
 
     const run = await runNowSettled(service, store, automation.id)
 
-    expect(run).toMatchObject({ status: 'skipped_unavailable', error: BOT_MISSING })
+    expect(run).toMatchObject({
+      status: 'skipped_unavailable',
+      error: automationRunFailure('botMissing')
+    })
     expect(botDispatcher).not.toHaveBeenCalled()
   })
 
@@ -314,7 +318,10 @@ describe('bot automations', () => {
 
     const run = await runNowSettled(service, store, automation.id)
 
-    expect(run).toMatchObject({ status: 'skipped_unavailable', error: BOTS_OFF })
+    expect(run).toMatchObject({
+      status: 'skipped_unavailable',
+      error: automationRunFailure('botsOff')
+    })
     expect(botDispatcher).not.toHaveBeenCalled()
     expect(store.getBots()).toEqual([bot])
   })
@@ -435,6 +442,12 @@ describe('bot automations', () => {
       )({
         automation,
         run,
+        gate: {
+          signal: new AbortController().signal,
+          open: () => true,
+          check: () => {},
+          accept: () => {}
+        },
         target: {
           ok: true,
           cwd: '/bots/reviewer',
@@ -491,7 +504,17 @@ describe('bot automations', () => {
         fakeSessions(),
         results,
         threads
-      )({ automation, run: runOf('event'), target })
+      )({
+        automation,
+        run: runOf('event'),
+        target,
+        gate: {
+          signal: new AbortController().signal,
+          open: () => true,
+          check: () => {},
+          accept: () => {}
+        }
+      })
       endTurn({ outcome: 'success', message: 'Done.' })
       await launch.completion
 
@@ -526,7 +549,7 @@ describe('bot automations', () => {
       delete scheduled.event
       for (const automation of [ownersAutomation, teammatesAutomation]) {
         for (const run of [runOf('event'), scheduled]) {
-          const launched = await launch({ automation, run, target })
+          const launched = await launch({ automation, run, target, gate: { signal: new AbortController().signal, open: () => true, check: () => {}, accept: () => {} } })
           endTurn({ outcome: 'success', message: 'Done.' })
           await launched.completion
         }
@@ -544,7 +567,13 @@ describe('bot automations', () => {
       const launched = await launch({
         automation: inChat,
         run: scheduled,
-        target: { ...target, runsIn: 'chat' }
+        target: { ...target, runsIn: 'chat' },
+        gate: {
+          signal: new AbortController().signal,
+          open: () => true,
+          check: () => {},
+          accept: () => {}
+        }
       })
       endTurn({ outcome: 'success', message: 'Done.' })
       await launched.completion

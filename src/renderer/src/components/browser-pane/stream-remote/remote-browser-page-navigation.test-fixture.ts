@@ -118,8 +118,19 @@ export function renderNavigation(count = 1, addressBarValue = 'about:blank'): Na
   const subscribe = vi.fn<RemoteBrowserScreencastSubscribe>(async () => ({ unsubscribe: vi.fn() }))
   const lifecycle = new RemoteBrowserStreamLifecycle({
     identity: paneIdentity,
+    viewerEvents: {
+      onPointer: () => {},
+      onAgentCursor: () => {},
+      onDriver: () => {}
+    },
     subscribeScreencast: subscribe,
     askJavaScriptDialog: async () => null,
+    askPagePrompt: async () => null,
+    openExternalAppLink: async () => false,
+    reportPagePromptFailed: () => {},
+    pickFiles: async () => [],
+    stageFilesOnHost: async () => [],
+    reportFilesNotDelivered: () => {},
     waitForViewportSize: async () => ({ width: 800, height: 600 }),
     readViewportSize: () => ({ width: 800, height: 600 }),
     syncViewport: async () => {},

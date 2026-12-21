@@ -178,7 +178,7 @@ describe('Google sign-in on the execution host', () => {
   it('needs a client first', async () => {
     const { GoogleConnect } = await load()
     const connect = new GoogleConnect({ http: fakeGoogle().http, now: () => now })
-    const flow = connect.startSignIn('owner', { openBrowser: false })
+    const flow = await connect.startSignIn('owner', { openBrowser: false })
     const done = await until(connect, flow, settled)
     expect(done.phase).toBe('failed')
     expect(done.error).toContain('Add your team’s Google client first, in Orca')
@@ -198,7 +198,7 @@ describe('Google sign-in on the execution host', () => {
     connect.importClient(CLIENT_FILE)
     const prompt = await until(
       connect,
-      connect.startSignIn('owner', { openBrowser: true }),
+      await connect.startSignIn('owner', { openBrowser: true }),
       waiting
     )
     const authorize = new URL(prompt.prompt?.authorizeUrl ?? '')
@@ -251,7 +251,7 @@ describe('Google sign-in on the execution host', () => {
     connect.importClient(CLIENT_FILE)
     const prompt = await until(
       connect,
-      connect.startSignIn('owner', { openBrowser: false }),
+      await connect.startSignIn('owner', { openBrowser: false }),
       waiting
     )
     const back = await fetch(returnUrl(prompt))
@@ -268,7 +268,7 @@ describe('Google sign-in on the execution host', () => {
     connect.importClient(CLIENT_FILE)
     const prompt = await until(
       connect,
-      connect.startSignIn('owner', { openBrowser: false }),
+      await connect.startSignIn('owner', { openBrowser: false }),
       waiting
     )
     google.challenge = challengeOf(prompt)
@@ -285,7 +285,7 @@ describe('Google sign-in on the execution host', () => {
     connect.importClient(CLIENT_FILE)
     const prompt = await until(
       connect,
-      connect.startSignIn('owner', { openBrowser: false }),
+      await connect.startSignIn('owner', { openBrowser: false }),
       waiting
     )
     expect(prompt.prompt?.browserOpened).toBe(false)
@@ -319,7 +319,7 @@ describe('Google sign-in on the execution host', () => {
     connect.importClient(CLIENT_FILE)
     const prompt = await until(
       connect,
-      connect.startSignIn('owner', { openBrowser: false }),
+      await connect.startSignIn('owner', { openBrowser: false }),
       waiting
     )
     now += 6 * 60_000
@@ -335,7 +335,7 @@ describe('Google sign-in on the execution host', () => {
     connect.importClient(CLIENT_FILE)
     const prompt = await until(
       connect,
-      connect.startSignIn('owner', { openBrowser: false }),
+      await connect.startSignIn('owner', { openBrowser: false }),
       waiting
     )
     expect(() =>
@@ -355,7 +355,7 @@ describe('Google sign-in on the execution host', () => {
     connect.importClient(CLIENT_FILE)
     const prompt = await until(
       connect,
-      connect.startSignIn('owner', { openBrowser: false, callerLoopbackPort: 45_678 }),
+      await connect.startSignIn('owner', { openBrowser: false, callerLoopbackPort: 45_678 }),
       waiting
     )
     expect(prompt.prompt?.redirectUri).toBe('http://127.0.0.1:45678/google/callback')
@@ -377,7 +377,7 @@ describe('Google sign-in on the execution host', () => {
     connect.importClient(CLIENT_FILE)
     const first = await until(
       connect,
-      connect.startSignIn('owner', { openBrowser: false, services: ['gmail'] }),
+      await connect.startSignIn('owner', { openBrowser: false, services: ['gmail'] }),
       waiting
     )
     const asked = new URL(first.prompt?.authorizeUrl ?? '').searchParams
@@ -399,7 +399,7 @@ describe('Google sign-in on the execution host', () => {
     google.grantedScope = googleSignInScopes(['gmail', 'files']).join(' ')
     const more = await until(
       connect,
-      connect.startSignIn('owner', {
+      await connect.startSignIn('owner', {
         openBrowser: false,
         loginHint: 'ada@acme.dev',
         services: ['files']
@@ -432,7 +432,7 @@ describe('Google sign-in on the execution host', () => {
     connect.importClient(CLIENT_FILE)
     const prompt = await until(
       connect,
-      connect.startSignIn('owner', { openBrowser: false }),
+      await connect.startSignIn('owner', { openBrowser: false }),
       waiting
     )
     google.challenge = challengeOf(prompt)
@@ -462,7 +462,7 @@ describe('an account file this computer can’t read', () => {
 
     const prompt = await until(
       connect,
-      connect.startSignIn('owner', { openBrowser: false, loginHint: 'ada@acme.dev' }),
+      await connect.startSignIn('owner', { openBrowser: false, loginHint: 'ada@acme.dev' }),
       waiting
     )
     google.challenge = challengeOf(prompt)
@@ -498,7 +498,7 @@ describe('a refresh racing a disconnect or a reconnect', () => {
     connect.importClient(CLIENT_FILE)
     const prompt = await until(
       connect,
-      connect.startSignIn('owner', { openBrowser: false }),
+      await connect.startSignIn('owner', { openBrowser: false }),
       waiting
     )
     google.challenge = challengeOf(prompt)
@@ -520,11 +520,11 @@ describe('handing the client to teammates', () => {
   it('exports the client as a Desktop app file another computer imports as is', async () => {
     const { GoogleConnect } = await load()
     const connect = new GoogleConnect({ http: fakeGoogle().http, now: () => now })
-    expect(() => connect.exportClient()).toThrow('no Google client')
-    const imported = connect.importClient(CLIENT_FILE)
-    const file = connect.exportClient()
+    await expect(connect.exportClient()).rejects.toThrow('no Google client')
+    const imported = await connect.importClient(CLIENT_FILE)
+    const file = await connect.exportClient()
     expect(file).not.toContain('attacker')
-    expect(connect.importClient(file)).toEqual(imported)
+    expect(await connect.importClient(file)).toEqual(imported)
   })
 })
 
@@ -536,7 +536,7 @@ describe('keeping a Google sign-in fresh on the host', () => {
     connect.importClient(CLIENT_FILE)
     const prompt = await until(
       connect,
-      connect.startSignIn('owner', { openBrowser: false }),
+      await connect.startSignIn('owner', { openBrowser: false }),
       waiting
     )
     google.challenge = challengeOf(prompt)

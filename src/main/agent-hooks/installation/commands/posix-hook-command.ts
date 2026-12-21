@@ -9,6 +9,9 @@ import {
 // Default-form variables survive Grok prechecks.
 export const POSIX_ORCA_PANE_GUARD = `[ -n "\${ORCA_PANE_KEY-}\${${ORCA_SCRUB_SAFE_PANE_ENV}-}" ]`
 
+// Read by the hook script: the entry runs async, so its output is ignored and nothing waits on it.
+export const POSIX_HOOK_ASYNC_FLAG = 'export ORCA_HOOK_ASYNC=1; '
+
 // Missing scripts must become silent no-ops rather than fail every tool call.
 export function wrapPosixHookCommand(
   scriptPath: string,
@@ -36,6 +39,9 @@ export function wrapPosixHookCommand(
       ? drain
       : `printf '%s\\n' ${quotePosixShell(options.fallbackStdout)}; ${drain}`
   const fileGuards = [`[ -f ${quoted} ]`, `[ -r ${quoted} ]`, `[ -x ${quoted} ]`]
+  if (options.skipPaneGuard && !options.exitOutsideOrca) {
+    return `if ${fileGuards.join(' && ')}; then ${invocation}; else ${fallback}; fi`
+  }
   if (options.exitOutsideOrca) {
     return `${POSIX_ORCA_PANE_GUARD} || exit 0; if ${fileGuards.join(' && ')}; then ${invocation}; else ${fallback}; fi`
   }

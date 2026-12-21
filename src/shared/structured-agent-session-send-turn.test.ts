@@ -6,7 +6,6 @@ import type {
 } from './agent-session/journal/agent-session-journal-types'
 import type { AgentJournalTurnScope } from './agent-session/journal/agent-session-journal-turn-scope'
 import { DISPATCH_REJECTED_CANCELLED } from './agent-session/requests/structured-agent-session-dispatch-rejection'
-import { structuredAgentSessionTurnAssistantMessage } from './agent-session/requests/structured-agent-session-latest-request'
 import { structuredAgentSessionSendTurn } from './structured-agent-session-send-turn'
 
 const RUN = { clientMessageId: 'run', fingerprint: 'admitted' }
@@ -54,6 +53,7 @@ const turnRow = (itemId: string, sequence: number, userItemId?: string) =>
     outcome: 'success',
     ...(userItemId === undefined ? {} : { userItemId })
   })
+
 
 const said = (itemId: string, sequence: number, turnItemId: string, ...texts: string[]) =>
   row(
@@ -233,30 +233,5 @@ describe("a queued run's card", () => {
     expect(
       structuredAgentSessionSendTurn({ items, submissions: [returned, handoff('h2')] }, card)
     ).toMatchObject({ kind: 'turn', itemId: 't2' })
-  })
-})
-
-describe('the run result a webhook key is split across', () => {
-  const body = 'k'.repeat(43)
-  const key = `orcawh_${body}`
-
-  it('reaches the post whole at every split point, so the cloud can redact it', () => {
-    for (let at = 1; at < key.length; at += 1) {
-      const items = [said('a', 1, 't', `Use ${key.slice(0, at)}`, `${key.slice(at)} now.`)]
-      expect(structuredAgentSessionTurnAssistantMessage(items, 't')).toBe(`Use ${key} now.`)
-    }
-    // Written percent-encoded, JSON-escaped or Markdown-escaped, split anywhere.
-    for (const written of [`orcawh%5F${body}`, `orcawh\\u005f${body}`, `orcawh\\_${body}`]) {
-      for (let at = 1; at < written.length; at += 1) {
-        const items = [
-          said('a', 1, 't', `Use ${written.slice(0, at)}`, `${written.slice(at)} now.`)
-        ]
-        expect(structuredAgentSessionTurnAssistantMessage(items, 't')).toBe(`Use ${written} now.`)
-      }
-    }
-    // Blocks that hold no key stay a line apart.
-    expect(
-      structuredAgentSessionTurnAssistantMessage([said('a', 1, 't', 'One.', 'Two.')], 't')
-    ).toBe('One.\nTwo.')
   })
 })

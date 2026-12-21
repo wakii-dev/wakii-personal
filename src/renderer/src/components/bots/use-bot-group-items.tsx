@@ -89,11 +89,12 @@ const MemberReader = memo(function MemberReader({
   const state = items.refreshFailed && !items.landed ? 'failed' : items.state
   const { working } = botNow
   // The list's parts, not the object the hook builds each render, so a report goes up only on change.
-  const { read: listRead, items: listItems, shown, groups, staleDays } = list
+  const { read: listRead, scoped, items: listItems, shown, groups, staleDays } = list
   const { closedTotal, loadMoreClosed, closedEnded, closedEndAt } = list
   const {
     read: chatListRead,
     failed: chatFailed,
+    landed: chatLanded,
     retry: chatRetry,
     readMore: chatReadMore
   } = list.chatRead
@@ -105,9 +106,11 @@ const MemberReader = memo(function MemberReader({
       seenEventId,
       list: {
         read: listRead,
+        scoped,
         chatRead: {
           read: chatListRead,
           failed: chatFailed,
+          landed: chatLanded,
           retry: chatRetry,
           readMore: chatReadMore
         },
@@ -134,8 +137,10 @@ const MemberReader = memo(function MemberReader({
     retry,
     seenEventId,
     listRead,
+    scoped,
     chatListRead,
     chatFailed,
+    chatLanded,
     chatRetry,
     chatReadMore,
     listItems,
@@ -156,6 +161,17 @@ const MemberReader = memo(function MemberReader({
   useEffect(() => () => report(bot.id, null), [report, bot.id])
   return null
 })
+
+/** What the shown members need outside the list's chats: their whole Needs you less what it lists.
+ *  Nothing until every scoped read has landed, or the whole count would show as outside meanwhile. */
+export function botGroupNeedsYouOutside(counts: {
+  scoped: boolean
+  loaded: boolean
+  whole: number
+  shown: number
+}): number {
+  return counts.scoped && counts.loaded ? Math.max(0, counts.whole - counts.shown) : 0
+}
 
 // Each read's seen marks by bot id, built the first time a list asks (so not while an item is open).
 const seenIndexes = new WeakMap<readonly MemberRead[], Map<string, string | null>>()
@@ -184,6 +200,8 @@ function memberClosed(read: MemberRead): {
 export type BotGroupItems = {
   /** Mount once: it reads every member. */
   readers: React.ReactNode
+  /** Needs you's rows the shown bots have outside the filter's chats; 0 until the scoped reads land. */
+  outside: number
   /** The merged list, for the rows and the open item's walk. */
   list: BotItemWalkList & { groups: BotItemGroups }
   /** Every shown member's item read has landed with its seen mark. */
@@ -333,6 +351,13 @@ export function useBotGroupItems(
   )
   return {
     readers,
+    // Only a list of some chats leaves asks out; the whole-bot count minus what it shows.
+    outside: botGroupNeedsYouOutside({
+      scoped: filter.chatIds !== null,
+      loaded: ready,
+      whole: shownReads.reduce((sum, read) => sum + read.needsYou, 0),
+      shown: groups.needs_you.length
+    }),
     list: {
       groups,
       closedTotal: shownReads.reduce((sum, read) => sum + read.list.closedTotal, 0),

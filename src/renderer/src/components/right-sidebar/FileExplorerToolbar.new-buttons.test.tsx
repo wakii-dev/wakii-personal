@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
+// The toolbar reads the i18n scope; the element-tree harness renders outside React.
+vi.mock('@/i18n/use-translate', () => ({ useTranslate: () => (key: string) => key }))
 import { FileExplorerToolbar } from './file-explorer/panel/FileExplorerToolbar'
-import { visit, type ReactElementLike } from './file-explorer/tree/file-explorer-element-tree-test-harness'
+import {
+  visit,
+  type ReactElementLike
+} from './file-explorer/tree/file-explorer-element-tree-test-harness'
 
 function readTestId(entry: ReactElementLike): string | undefined {
   const testId = entry.props['data-testid']

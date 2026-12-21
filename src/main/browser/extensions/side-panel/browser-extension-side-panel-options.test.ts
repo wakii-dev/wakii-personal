@@ -8,7 +8,7 @@ const { getSidePanelOptionsForTab, isUsableSidePanel, setSidePanelOptions } =
   await import('./browser-extension-side-panel-options')
 
 function extension(id: string, manifest: Record<string, unknown>): Electron.Extension {
-  return { id, name: id, version: '1', path: '/x', url: '', manifest }
+  return { id, name: id, version: '1', path: '/x', url: '', manifest, dynamicId: '' }
 }
 
 describe('side panel options', () => {

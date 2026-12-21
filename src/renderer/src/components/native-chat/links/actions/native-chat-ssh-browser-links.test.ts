@@ -121,7 +121,7 @@ function clickLink(): void {
     {
       worktreeId: WORKSPACE,
       sourceTabId: 'source',
-      ...resolveNativeChatHttpLinkRouting(useAppStore.getState(), WORKSPACE),
+      ...resolveNativeChatHttpLinkRouting(useAppStore.getState(), WORKSPACE, URL_TO_OPEN),
       actionsEnabled: false,
       plainClickBehavior: 'open',
       restoreFocus: () => {},

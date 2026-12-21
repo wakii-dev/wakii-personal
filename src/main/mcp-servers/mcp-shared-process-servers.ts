@@ -1,7 +1,8 @@
 // Which of the host list's command servers Orca runs once on the host for every session, read
 // without writing: a launch points its agent at them, the relay starts them.
 import type { BotToolServer } from '../../shared/bot-tools'
-import { botToolEntries, botToolsPath, readBotToolsSnapshot } from '../bots/bot-tools-file'
+import { botToolEntries } from '../bots/bot-tools-snapshot'
+import { botToolsPath, readBotToolsSnapshot } from '../bots/bot-tools-file'
 import {
   createIntegrationStateFileCache,
   type IntegrationStateFileCache

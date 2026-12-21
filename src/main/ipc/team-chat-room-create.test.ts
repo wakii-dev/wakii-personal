@@ -2,6 +2,7 @@
 // app DB (không qua plugin invokeCommand — plugin disabled). Pattern electron
 // mock: team-chat.test.ts; env tmp: team-chat-worker-test-env (đọc-first import).
 import '../team-chat/team-chat-worker-test-env'
+import type { BotController } from '../bots/bot-controller'
 import type * as RoomCreate from './team-chat-room-create'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
@@ -95,5 +96,122 @@ describe('teamChat:createRoom — INSERT OR IGNORE rooms app DB, bỏ qua plugin
       ok: true,
       rooms: []
     })
+  })
+})
+
+describe('teamChat:createRoom — room gắn group (meta.groupId) + seeding ghế roster', () => {
+  it('tạo room từ group: id=slug tên group · worktree "" · meta {groupId, groupName}', async () => {
+    const { withTeamDbVal } = await import('../team-chat/lib/team-db.mjs')
+
+    const result = mod.handleTeamChatCreateRoom({ groupId: 'group-1', groupName: 'Platform' })
+
+    expect(result).toEqual({ ok: true, room: 'platform', existed: false })
+    const rows = await withTeamDbVal((db) => roomRows(db), [])
+    const row = rows.find((entry) => entry.id === 'platform')
+    expect(row?.worktree).toBe('')
+    expect(JSON.parse(row?.meta ?? '{}')).toEqual({ groupId: 'group-1', groupName: 'Platform' })
+  })
+
+  it('group đã có room: existed=true, không ghi đè meta', async () => {
+    const second = mod.handleTeamChatCreateRoom({ groupId: 'group-1', groupName: 'Platform' })
+
+    expect(second).toEqual({ ok: true, room: 'platform', existed: true })
+  })
+
+  it('listRoomsByGroup: chỉ trả room có meta.groupId khớp', async () => {
+    expect(mod.handleTeamChatListRoomsByGroup({ groupId: 'group-1' })).toEqual({
+      ok: true,
+      rooms: [{ id: 'platform', worktree: '' }]
+    })
+    expect(mod.handleTeamChatListRoomsByGroup({ groupId: 'group-other' })).toEqual({
+      ok: true,
+      rooms: []
+    })
+    expect(mod.handleTeamChatListRoomsByGroup(undefined)).toEqual({ ok: true, rooms: [] })
+  })
+
+  it('seeding ghế: chỉ member roster có groupId khớp, map bot có sẵn theo tên, không tạo bot mới', async () => {
+    const { upsertRosterMember } = await import('../team-chat/company-roster')
+    const { withTeamDbVal } = await import('../team-chat/lib/team-db.mjs')
+
+    upsertRosterMember({
+      id: 'm-smith',
+      name: 'Smith',
+      role: 'worker',
+      skillIds: [],
+      groupId: 'group-2'
+    })
+    upsertRosterMember({
+      id: 'm-weaver',
+      name: 'Weaver',
+      role: 'worker',
+      skillIds: [],
+      groupId: 'group-2'
+    })
+    upsertRosterMember({
+      id: 'm-scout',
+      name: 'Scout',
+      role: 'worker',
+      skillIds: [],
+      groupId: 'group-other'
+    })
+
+    const botsStub = {
+      enabled: () => true,
+      // Smith có bot (adopt theo tên), Weaver chưa có bot — bỏ qua, KHÔNG tạo.
+      list: () =>
+        [{ id: 'bot-smith', name: 'Smith' }] as unknown as ReturnType<BotController['list']>
+    }
+    const result = mod.handleTeamChatCreateRoom(
+      { groupId: 'group-2', groupName: 'Web' },
+      () => botsStub
+    )
+
+    expect(result).toEqual({ ok: true, room: 'web', existed: false })
+    const seats = await withTeamDbVal(
+      (db) =>
+        (db as { prepare: (sql: string) => { all: () => { key: string; value: string }[] } })
+          .prepare("SELECT key, value FROM kv WHERE key LIKE 'team.chat.botseat.%'")
+          .all(),
+      []
+    )
+    expect(seats).toEqual([
+      { key: 'team.chat.botseat.web.smith', value: JSON.stringify('bot-smith') }
+    ])
+  })
+
+  it('seeding bot qua roster-import-<botId>: member rename vẫn trỏ đúng bot', async () => {
+    const { upsertRosterMember } = await import('../team-chat/company-roster')
+    const { withTeamDbVal } = await import('../team-chat/lib/team-db.mjs')
+
+    upsertRosterMember({
+      id: 'roster-import-bot-forge',
+      name: 'Forge Renamed',
+      role: 'worker',
+      skillIds: [],
+      groupId: 'group-3'
+    })
+
+    mod.handleTeamChatCreateRoom({ groupId: 'group-3', groupName: 'Infra' }, () => ({
+      enabled: () => true,
+      list: () =>
+        [{ id: 'bot-forge', name: 'Forge' }] as unknown as ReturnType<BotController['list']>
+    }))
+
+    const seats = await withTeamDbVal(
+      (db) =>
+        (db as { prepare: (sql: string) => { all: () => { key: string; value: string }[] } })
+          .prepare("SELECT key, value FROM kv WHERE key LIKE 'team.chat.botseat.infra.%'")
+          .all(),
+      []
+    )
+    expect(seats).toContainEqual({
+      key: 'team.chat.botseat.infra.forge-renamed',
+      value: JSON.stringify('bot-forge')
+    })
+  })
+
+  it('worktree thiếu + không groupId → ok:false (không room floating)', async () => {
+    expect(mod.handleTeamChatCreateRoom({ groupId: '   ' })).toEqual({ ok: false })
   })
 })

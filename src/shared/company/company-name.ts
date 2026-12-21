@@ -12,5 +12,6 @@ export function resolveCompanyName(raw: unknown): string | null {
 declare const ORCA_COMPANY_NAME: string | null
 
 export const companyName: string | null = resolveCompanyName(
-  ORCA_COMPANY_NAME === undefined ? null : ORCA_COMPANY_NAME
+  // oxlint-disable-next-line unicorn/no-typeof-undefined -- ORCA_COMPANY_NAME là define build-time; so === undefined sẽ ReferenceError khi define không có
+  typeof ORCA_COMPANY_NAME === 'undefined' ? null : ORCA_COMPANY_NAME
 )

@@ -101,6 +101,7 @@ describe('activity bar arrangement', () => {
       isFolder: true,
       isFolderWorkspace: true,
       hasRemoteHost: false,
+      hasSshHost: false,
       isBot: false,
       isGroupHome: false,
       hasChatWorkers: false
@@ -153,6 +154,7 @@ describe('activity bar arrangement', () => {
       isFolder: true,
       isFolderWorkspace: true,
       hasRemoteHost: false,
+      hasSshHost: false,
       isBot: true,
       isGroupHome: false,
       hasChatWorkers: false

@@ -52,6 +52,12 @@ export type WorktreeCardProperty =
   // Execution-host pill, shown only when the visible workspaces span more than one host; on by default.
   | 'host'
 
+// Keep existing chrome imports compatible; normalizers own these value domains.
+export type {
+  ActivityGroupBy,
+  ThreadReadFilter
+} from '../agent-status/presentation/agents-view-thread-filters'
+
 export type WorktreeCardMode = 'Default' | 'Compact'
 
 export type AgentActivityDisplayMode = 'compact' | 'full'
@@ -66,8 +72,10 @@ export type StatusBarItem =
   | 'minimax'
   | 'grok'
   | 'cursor'
+  | 'copilot'
   | 'zcode'
   | 'muse'
+  | 'deepseek'
   | 'ssh'
   | 'resource-usage'
   | 'ports'
@@ -105,7 +113,8 @@ export const STATIC_RIGHT_SIDEBAR_TABS = [
   'bot-activity',
   'bot-automations',
   'bot-connectors',
-  'bot-chats'
+  'bot-chats',
+  'bot-people'
 ] as const
 export type StaticRightSidebarTab = (typeof STATIC_RIGHT_SIDEBAR_TABS)[number]
 export type RightSidebarTab =
@@ -134,5 +143,6 @@ export type TopLevelView =
   | 'automations'
   | 'space'
   | 'skills'
+  | 'plugins'
   | 'artifacts'
   | 'mobile'

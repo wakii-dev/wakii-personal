@@ -33,7 +33,12 @@ vi.mock('./bot-chat-session', () => ({
     }),
     setUserConversationName: async () => {},
     cancel: mocks.cancel,
-    deps: { store: { requireWritableRecord: () => ({ lease: { runtimeFence: 1 } }) } }
+    deps: {
+      store: {
+        requireWritableRecord: () => ({ lease: { runtimeFence: 1 } }),
+        getConversation: () => undefined
+      }
+    }
   })
 }))
 vi.mock('../runtime/orchestration/turn-delivery/send-agent-turn', () => ({
@@ -46,6 +51,11 @@ const databases: Database[] = []
 export function fixture() {
   const db = new Database(':memory:')
   databases.push(db)
+  // Mail provenance reads run against this db even in the fixture: the sender-dispatch table exists
+  // wherever production mail routing does.
+  db.exec(
+    'CREATE TABLE IF NOT EXISTS message_dispatch_provenance (message_id TEXT PRIMARY KEY, dispatch_id TEXT NOT NULL, task_id TEXT NOT NULL, sender_snapshot TEXT)'
+  )
   const bots = ['Scout', 'Forge', 'Sage'].map((name, index) =>
     makeTestBot({
       id: `bot-${index}`,
@@ -78,6 +88,7 @@ export function fixture() {
       getMessageById: (id: string) => mails.get(id),
       getBotRequest: (id: string) => requests.get(id),
       getActiveDispatchForIdentity: () => undefined,
+      getDispatchContextById: () => undefined,
       markAsDelivered
     }),
     bots: {

@@ -241,7 +241,7 @@ describe('a background run on a host that sleeps', () => {
         {
           setup: async () => ({ next: () => new Promise<never>(() => {}), dispose: () => {} }),
           start: () => new Promise<never>(() => {}),
-          stopTurn: async () => {}
+          stopTurn: async () => ({ outcome: 'accepted' })
         },
         MINUTE
       )
@@ -290,7 +290,7 @@ describe('a background run on a host that sleeps', () => {
           started += 1
           return { sessionId: 's', clientMessageId: 'm', fingerprint: 'f' }
         },
-        stopTurn: async () => {}
+        stopTurn: async () => ({ outcome: 'accepted' })
       },
       10 * MINUTE
     )

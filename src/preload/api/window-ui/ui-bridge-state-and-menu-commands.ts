@@ -30,6 +30,14 @@ export const uiStateAndMenuCommandsApi = {
     ipcRenderer.on('ui:openSettings', listener)
     return () => ipcRenderer.removeListener('ui:openSettings', listener)
   },
+  onOpenMobilePairing: (callback: (payload: { environmentId?: string }) => void): (() => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, payload: { environmentId?: string }) =>
+      callback(payload ?? {})
+    ipcRenderer.on('ui:openMobilePairing', listener)
+    return () => ipcRenderer.removeListener('ui:openMobilePairing', listener)
+  },
+  consumePendingOpenMobilePairing: (): Promise<{ environmentId?: string } | null> =>
+    ipcRenderer.invoke('ui:consumePendingOpenMobilePairing'),
   consumePendingOpenSettings: (): Promise<boolean> =>
     ipcRenderer.invoke('ui:consumePendingOpenSettings'),
   onQuitAndStopAllSessions: (callback: () => void): (() => void) => {
@@ -99,6 +107,11 @@ export const uiStateAndMenuCommandsApi = {
     const listener = (_event: Electron.IpcRendererEvent) => callback()
     ipcRenderer.on('ui:toggleWorktreePalette', listener)
     return () => ipcRenderer.removeListener('ui:toggleWorktreePalette', listener)
+  },
+  onToggleCommandPalette: (callback: () => void): (() => void) => {
+    const listener = (_event: Electron.IpcRendererEvent) => callback()
+    ipcRenderer.on('ui:toggleCommandPalette', listener)
+    return () => ipcRenderer.removeListener('ui:toggleCommandPalette', listener)
   },
   onToggleFloatingTerminal: (callback: () => void): (() => void) => {
     const listener = (_event: Electron.IpcRendererEvent) => callback()

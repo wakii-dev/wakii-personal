@@ -1,8 +1,5 @@
 // A member's reply that names other members as @Name wakes them under the same person's post.
 import type { Nodes } from 'mdast'
-import remarkGfm from 'remark-gfm'
-import remarkParse from 'remark-parse'
-import { unified } from 'unified'
 import {
   BOT_GROUP_CONTEXT_MAX,
   fitBotGroupContext,
@@ -16,15 +13,29 @@ import { deliverTurn } from './bot-group-delivery'
 import { reserveGroupTurns } from './bot-group-turn-reservation'
 import type { BotGroupRuntime } from './bot-group-runtime'
 
+type MarkdownParser = { parse(value: string): Nodes }
+let markdownLoader: Promise<MarkdownParser> | null = null
+
 // GFM, as replies render: table cells end inline code at a pipe.
-const markdown = unified().use(remarkParse).use(remarkGfm)
+function loadMarkdownParser(): Promise<MarkdownParser> {
+  markdownLoader ??= Promise.all([import('unified'), import('remark-parse'), import('remark-gfm')])
+    .then(([{ unified }, { default: remarkParse }, { default: remarkGfm }]) =>
+      unified().use(remarkParse).use(remarkGfm)
+    )
+    .catch((error: unknown) => {
+      markdownLoader = null
+      throw error
+    })
+  return markdownLoader
+}
 
 /** `reply` with its Markdown code (fenced, indented, inline) and block quotes blanked in place,
  *  lines and offsets kept; text with no `@` has nothing to blank. */
-export function blankMarkdownCode(reply: string): string {
+export async function blankMarkdownCode(reply: string): Promise<string> {
   if (!reply.includes('@')) {
     return reply
   }
+  const markdown = await loadMarkdownParser()
   const ranges: [number, number][] = []
   const pending: Nodes[] = [markdown.parse(reply)]
   for (let node = pending.pop(); node; node = pending.pop()) {
@@ -96,7 +107,7 @@ export async function handOffGroupMentions(
     }
     const bots = groups.runtime.bots.list()
     const named = active(turn.botId, turn.sessionId)
-      ? botGroupReplyMentions(blankMarkdownCode(reply.full), room, bots, turn.botId).filter(
+      ? botGroupReplyMentions(await blankMarkdownCode(reply.full), room, bots, turn.botId).filter(
           ({ id }) =>
             active(id) && !mailed.has(id) && bots.some((bot) => bot.id === id && !bot.paused)
         )
@@ -109,12 +120,15 @@ export async function handOffGroupMentions(
     }
     const { turns, contexts } = await reserveGroupTurns(groups, room, threadId, bots, targets)
     // Each woken member sees the part of the reply that named it, however long the reply or late
-    // its history was taken.
+    // its history was taken; the room line carries that same part as the dispatch's content.
+    const briefs = new Map<string, string>()
     for (const woken of turns) {
       const start = named.find(({ id }) => id === woken.botId)?.start ?? 0
       const context = contexts.get(woken.operationId)
       if (context !== undefined) {
-        contexts.set(woken.operationId, withNamingReply(context, turn, reply, start))
+        const namedReply = withNamingReply(context, turn, reply, start)
+        contexts.set(woken.operationId, namedReply.context)
+        briefs.set(woken.operationId, namedReply.brief)
       }
     }
     const place = { groupId, ...(threadId ? { threadId } : {}), rootRequestId, rootSequence }
@@ -130,8 +144,9 @@ export async function handOffGroupMentions(
               ...place,
               id: `handoff:${turn.operationId}:${woken.botId}`,
               author: speaker,
-              // Room history for the other members; the room line renders from `requester`.
-              text: `${turn.botName} asked ${woken.botName}`,
+              // The dispatch's real content: the part of the speaker's reply that named this
+              // member. Who asked whom renders from `requester`; the words are what was asked.
+              text: briefs.get(woken.operationId) ?? reply.saved,
               createdAt: Date.now(),
               requester: { id: turn.botId, name: turn.botName },
               mentioned: true,
@@ -196,13 +211,13 @@ const EXCERPT_AFTER = 3_000
 /** `context` (the quoted history lines) holding the speaker's reply where it names this member: the
  *  saved reply when the mention is in it, else an excerpt around the mention, cut further around
  *  the mention until it alone fits the room-history budget. That line is kept and older lines go
- *  first to fit the rest. */
+ *  first to fit the rest. Returns that naming text too — it is the dispatch's content in the room. */
 function withNamingReply(
   context: string,
   speaker: BotGroupTurn,
   reply: GroupMemberReply,
   mentionAt: number
-): string {
+): { context: string; brief: string } {
   const lines: unknown[] = JSON.parse(context)
   const author = { kind: 'bot', id: speaker.botId, name: speaker.botName }
   const savedFrom = reply.full.length - reply.saved.length
@@ -226,9 +241,13 @@ function withNamingReply(
       'author' in line &&
       JSON.stringify(line.author) === JSON.stringify(author)
   )
-  return index === -1
-    ? fitBotGroupContext([...lines, { author, text }], 1)
-    : fitBotGroupContext(lines, lines.length - index)
+  return {
+    context:
+      index === -1
+        ? fitBotGroupContext([...lines, { author, text }], 1)
+        : fitBotGroupContext(lines, lines.length - index),
+    brief: text
+  }
 }
 
 /** `source` from `before` units ahead of `at` to `after` units past it, marked where cut. */

@@ -31,6 +31,8 @@ export function ordinaryPageRpc(
       throw new Error('unexpected_host_volunteer')
     },
     getRuntimeBrowserPageRegistry: () => h.pages,
+    getAuthoritativeWindowId: () => 0,
+    getAvailableAuthoritativeWindowId: () => null,
     getAvailableAuthoritativeWindow: () => null,
     getOffscreenBrowserBackend: () => null,
     getAuthoritativeWindow: () => {

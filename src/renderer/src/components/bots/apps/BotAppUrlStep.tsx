@@ -30,7 +30,7 @@ import {
 
 const FORM_BODY = 'px-6 pt-1 pb-6'
 
-type CustomPhase =
+export type CustomPhase =
   | { kind: 'edit' }
   | { kind: 'adding' }
   /** owned: Orca signs in (pasted back only when its host runs it); else the tool's agent CLI does. */
@@ -50,7 +50,14 @@ const urlLogo = (size: 'md' | 'lg') => (
 )
 
 /** An MCP app the catalog lists: added by its URL under its own name, no editor. */
-export type BotMcpAppPreset = { name: string; title: string; url: string; logo: React.ReactNode }
+export type BotMcpAppPreset = {
+  name: string
+  title: string
+  url: string
+  logo: React.ReactNode
+  /** The catalog's one-line description; absent outside the catalog. */
+  line?: React.ReactNode
+}
 
 /**
  * Add by URL: the bot's Tools editor, then the server's browser sign-in, waited for here. With a

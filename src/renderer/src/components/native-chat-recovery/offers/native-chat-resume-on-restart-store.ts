@@ -98,8 +98,7 @@ export async function loadNativeChatLaunchOffer(
   if (hostContinues && taken.length > 0) {
     await store.continueNativeChatRestartOffer(
       taken.map((row) => row.sessionId),
-      'launch',
-      taken
+      'launch'
     )
   }
   let read = await store.readNativeChatRestartOffer()

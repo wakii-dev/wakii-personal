@@ -55,6 +55,7 @@ function kickoffView(send: NativeChatBotKickoffView['send']): NativeChatBotKicko
   return {
     live: false,
     bot: null,
+    sessionId: null,
     firstScreen: null,
     firstKickoffId: null,
     send,

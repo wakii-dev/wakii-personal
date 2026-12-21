@@ -1,6 +1,9 @@
 import type { RuntimeStore } from '../runtime-store-contract'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
+import type { ProjectGroup } from '../../../../shared/project/groups/project-group-types'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
+import type { Repo } from '../../../../shared/repository/repo-types'
+import type { WorktreeMeta } from '../../../../shared/worktree/meta-types'
 
 type RuntimeSettings = ReturnType<RuntimeStore['getSettings']>
 
@@ -59,3 +62,45 @@ export function storeFolderWorkspace(
     ...fields
   }
 }
+
+export function storeRepo(fields: Partial<Repo> & Pick<Repo, 'id' | 'path'>): Repo {
+  return { displayName: fields.id, badgeColor: '#737373', addedAt: 0, ...fields }
+}
+
+/** A persisted worktree meta row as the store returns it. */
+export function storeWorktreeMeta(overrides: Partial<WorktreeMeta> = {}): WorktreeMeta {
+  return {
+    displayName: '',
+    comment: '',
+    linkedIssue: null,
+    linkedPR: null,
+    linkedLinearIssue: null,
+    isArchived: false,
+    isUnread: false,
+    isPinned: false,
+    sortOrder: 0,
+    lastActivityAt: 0,
+    ...overrides
+  }
+}
+
+/** A persisted project row as the store returns it. */
+
+export function storeProjectGroup(
+  fields: Partial<ProjectGroup> & Pick<ProjectGroup, 'id'>
+): ProjectGroup {
+  return {
+    name: fields.id,
+    parentPath: null,
+    parentGroupId: null,
+    createdFrom: 'manual',
+    tabOrder: 0,
+    isCollapsed: false,
+    color: null,
+    createdAt: 0,
+    updatedAt: 0,
+    ...fields
+  }
+}
+
+/** A persisted folder workspace row as the store returns it. */

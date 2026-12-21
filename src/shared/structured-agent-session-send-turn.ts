@@ -74,6 +74,19 @@ export function structuredAgentSessionSendTurn(
       if (joined) {
         return { kind: 'shared', turn: joined }
       }
+      // A steered run whose dispatch planned a turn scope is that turn: running, the watch waits
+      // for it; ended, the watch ends with the shared turn's own outcome (never its answer).
+      const plannedTurnItemId = planned?.kind === 'turn' ? planned.turnItemId : ''
+      const plannedTurn = plannedTurnItemId
+        ? journal.items.find((item) => item.itemId === plannedTurnItemId)
+        : undefined
+      const plannedTurnLifecycle = plannedTurn ? rootTurn(plannedTurn) : null
+      if (plannedTurn && plannedTurnLifecycle) {
+        return {
+          kind: 'shared',
+          turn: { itemId: plannedTurnItemId, turn: plannedTurnLifecycle }
+        }
+      }
       return planned?.kind === 'turn' ||
         journal.items.some((item, index) => {
           const turn = index > sent ? rootTurn(item) : null

@@ -70,18 +70,23 @@ function Transcript({
   }, [])
   const loadEarlier = useCallback(async () => 'exhausted' as const, [])
   const selected = useBotLinkPrompt('session-1', pending ? questions : [])
-  const request = useNativeChatNavigationRequest(rows)
+  const request = useNativeChatNavigationRequest(rows, 'session-1', visible)
   useNativeChatNavigation({
     request,
     rail: { items: [], onActivate: none },
     slots: rows,
+    waitingSlots: [],
     conversation: [],
     subagentRows: new Map(),
     roster: undefined,
     journalItems: pending ? questions : [],
     subagentId: null,
-    sessionKey: 'session-1',
-    sessionId: 'session-1',
+    transcriptKey: 'session-1',
+    session: {
+      sessionId: 'session-1',
+      readPhase: 'ready',
+      returnToLive: async () => {}
+    },
     isVisible: visible,
     loadEarlier,
     holdHistory: none,
@@ -89,6 +94,7 @@ function Transcript({
     scrollRef,
     scrollMessageToTop,
     readerLeavesEnd,
+    readerAtEnd: () => false,
     scrollToBottom: returnToEnd
   })
   useLayoutEffect(() => {

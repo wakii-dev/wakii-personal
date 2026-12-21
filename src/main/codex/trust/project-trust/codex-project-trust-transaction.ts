@@ -43,9 +43,7 @@ function readRawConfig(configPath: string): string | null {
 
 /** Publishes only while the file still holds exactly `raw`; checked after the backup, before the rename. */
 function publishIfUnchanged(configPath: string, raw: string | null, contents: string): boolean {
-  return writeTomlConfigAtomically(configPath, contents, {
-    stillCurrent: (writePath) => readRawConfig(writePath) === raw
-  })
+  return writeTomlConfigAtomically(configPath, contents, raw)
 }
 
 function openLedger(ledgerPath: string): AgentTrustOwnershipLedger {
@@ -61,17 +59,14 @@ function planGrant(configPath: string, projectPath: string): ConfigEdit {
   const raw = readRawConfig(configPath)
   const existing = raw === null ? '' : stripLeadingBom(raw)
   const updated = upsertProjectTrustContent(existing, projectPath, 'trusted')
-  const created = !hasProjectTrustEntry(existing, projectPath)
+  // Null also when the project is an inline or dotted entry: the upsert then adds no table.
+  const written = hasProjectTrustEntry(existing, projectPath)
+    ? null
+    : findProjectTrustRemovedBytes(updated, projectPath)
   return {
     raw,
     updated: updated === existing ? (raw ?? '') : updated,
-    record: created
-      ? {
-          configPath,
-          projectPath,
-          written: findProjectTrustRemovedBytes(updated, projectPath) ?? ''
-        }
-      : null
+    record: written === null ? null : { configPath, projectPath, written }
   }
 }
 

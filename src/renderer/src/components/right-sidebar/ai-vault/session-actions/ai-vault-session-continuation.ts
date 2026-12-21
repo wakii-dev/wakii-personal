@@ -7,6 +7,8 @@ import {
   prepareAiVaultSessionContinuation,
   type AiVaultSessionContinuationTarget
 } from '../../../../../../shared/ai-vault/resume/ai-vault-session-continuation'
+
+export { prepareAiVaultSessionContinuation }
 import type { AiVaultSession } from '../../../../../../shared/ai-vault/contracts/ai-vault-types'
 import { withTimeout } from '../../../../../../shared/concurrency/promise-timeout-fallback'
 

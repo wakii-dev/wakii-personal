@@ -24,6 +24,10 @@ import {
   type BundledSkillUnsupportedReason
 } from '@/runtime/skills/bundled/runtime-bundled-skills-client'
 import { notifyInstalledAgentSkillsChanged } from '../discovery/installed-agent-skill-discovery'
+import {
+  useSkillBackupHost,
+  type SkillBackupHost
+} from '@/components/skills/freshness/skill-backup-location'
 import { useActiveProjectSkillRuntime } from '../runtime/useActiveProjectSkillRuntime'
 import { useMountedRef } from '../../useMountedRef'
 
@@ -35,6 +39,8 @@ export type BundledSkillInstallState =
       result: BundledSkillInstallResult
       summary: BundledSkillResultSummary
       changes?: BundledSkillSetupChanges
+      /** The host the run backed up on, so its paths read with the right machine's name. */
+      backupHost?: SkillBackupHost
     }
   /** An older server ("Update Orca on the server"), or an SSH host no server serves yet. */
   | { kind: 'unsupported'; reason: BundledSkillUnsupportedReason }
@@ -68,6 +74,7 @@ export function useBundledSkillInstall(
   const { onFinished } = options
   const activeTarget = useActiveProjectSkillRuntime().bundledSkillTarget
   const target = options.target === undefined ? activeTarget : options.target
+  const backupHost = useSkillBackupHost(target)
   const targetKey = target ? bundledSkillTargetKey(target) : null
   // Why per target: a result belongs to the host it ran on, not the one focused now.
   const [states, setStates] = useState<ReadonlyMap<string, BundledSkillInstallState>>(new Map())
@@ -124,7 +131,8 @@ export function useBundledSkillInstall(
             kind: 'done',
             result,
             summary: summarizeBundledSkillOutcomes(result),
-            changes: bundledSkillSetupChanges(planned.plan, result)
+            changes: bundledSkillSetupChanges(planned.plan, result),
+            backupHost
           }
         }
       } catch (error) {
@@ -142,7 +150,7 @@ export function useBundledSkillInstall(
       }
       return next
     },
-    [mountedRef, onFinished, target, targetKey]
+    [backupHost, mountedRef, onFinished, target, targetKey]
   )
 
   const retry = useCallback(() => {

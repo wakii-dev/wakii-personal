@@ -1,5 +1,7 @@
-import { existsSync } from 'node:fs'
+import { existsSync, mkdtempSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import type { StandingDownloadClaim } from '../browser/guest-lifecycle/manager/downloads/browser-manager-download-creation'
 import type { GoogleSetupRun } from '../../shared/google/google-setup-run'
@@ -35,11 +37,18 @@ const desktopKey = (projectId = 'example-project-123') =>
 function setup(runs: GoogleSetupRun[]) {
   const deps = {
     runs: () => runs,
+    botWorkspace: (botId) => (botId === 'ivy' ? 'ws-ivy' : null),
     importKey: vi.fn(),
     keyArrived: vi.fn(async () => {}),
     keyRefused: vi.fn(async () => {})
   }
-  return { claim: googleSetupKeyDownloadClaim(deps), deps }
+  return {
+    claim: googleSetupKeyDownloadClaim(deps, {
+      stagingDir: mkdtempSync(join(tmpdir(), 'orca-google-key-')),
+      workspaceOfPage: () => 'ws-ivy'
+    }),
+    deps
+  }
 }
 
 const KEY = {

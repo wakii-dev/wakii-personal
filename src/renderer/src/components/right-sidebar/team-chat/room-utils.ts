@@ -62,7 +62,8 @@ export function matchWorktreeRoom(
   return rooms.find((r) => normWtPath(r.meta?.worktree) === want) ?? null
 }
 
-/** Room lane shows only the focused worktree's rooms + general (CEO 10/11 — no fallback). */
+/** Room lane shows the focused worktree's rooms + general + rooms gắn group
+ *  (mô hình công ty — phòng ban room luôn thấy được). */
 export function filterRoomsForWorktree(
   rooms: TeamChatRoom[],
   wtPath: string | null
@@ -71,7 +72,18 @@ export function filterRoomsForWorktree(
   if (!want) {
     return rooms
   }
-  return rooms.filter((r) => r.id === 'general' || normWtPath(r.meta?.worktree) === want)
+  return rooms.filter(
+    (r) =>
+      r.id === 'general' ||
+      (typeof r.meta?.groupId === 'string' && r.meta.groupId) ||
+      normWtPath(r.meta?.worktree) === want
+  )
+}
+
+/** Tên group cho badge room (meta.groupName ghi lúc tạo room từ group menu). */
+export function roomGroupBadge(room: TeamChatRoom | null): string | null {
+  const name = room?.meta?.groupName
+  return typeof name === 'string' && name.trim() ? name : null
 }
 
 /** Leaf name of a worktree path → sanitized room id (plugin nrRepo prefill parity). */

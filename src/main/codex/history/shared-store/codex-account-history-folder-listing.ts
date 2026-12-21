@@ -16,18 +16,19 @@ export async function readEntries(path: string) {
   }
 }
 
-/** Regular files under `folder`, at any depth. */
+/** Regular files under `folder`, at any depth; stops descending once `shouldStop` says so. */
 export async function* regularFiles(
-  folder: string
+  folder: string,
+  shouldStop: () => boolean = () => false
 ): AsyncGenerator<{ path: string; stats: BigIntStats }> {
   // A folder swapped for a link since it was listed would lead the walk outside `folder`.
-  if (!(await lstatIfPresent(folder))?.isDirectory()) {
+  if (shouldStop() || !(await lstatIfPresent(folder))?.isDirectory()) {
     return
   }
   for (const entry of await readEntries(folder)) {
     const path = join(folder, entry.name)
     if (entry.isDirectory()) {
-      yield* regularFiles(path)
+      yield* regularFiles(path, shouldStop)
     } else if (entry.isFile()) {
       const stats = await lstatIfPresent(path)
       if (stats?.isFile()) {

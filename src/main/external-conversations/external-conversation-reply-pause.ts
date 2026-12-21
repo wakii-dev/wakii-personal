@@ -13,19 +13,24 @@ export function usageLimitReplyPause(
 ): UsageLimitPause {
   return async (turn, rows) => {
     const store = journal()
-    if (!store || (await disposition(turn.sessionId, turn.turnItemId)) !== 'pending') {
+    if (
+      (rows.length > 0 && !store) ||
+      (await disposition(turn.sessionId, turn.turnItemId)) !== 'pending'
+    ) {
       return false
     }
     const cut: JournalConnectorReplyCut = { turnId: turn.turnItemId, kind: 'usage_limit' }
     const open = rows.filter((row) => row.claimMessageId === undefined)
-    if (open.length > 0) {
+    if (open.length > 0 && store) {
       const keys = open.map((row) => ({ account: row.account, deliveryId: row.deliveryId }))
       await store.cut({ keys, cut, ...(turn.failure ? { failure: turn.failure } : {}) })
     }
     for (const claim of new Set(rows.flatMap((row) => row.claimMessageId ?? []))) {
-      await store.recut(claim, cut, turn.failure)
+      await store?.recut(claim, cut, turn.failure)
     }
+    // Paused once the cut is recorded: the disposition said a continue is coming, whether or not
+    // the scheduler has already scheduled it. The due time is display only.
     const resumesAt = await dueAt(turn.sessionId)
-    return resumesAt === undefined ? {} : { resumesAt }
+    return resumesAt === undefined ? true : { resumesAt }
   }
 }

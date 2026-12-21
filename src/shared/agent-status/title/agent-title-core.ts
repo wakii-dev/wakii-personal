@@ -6,6 +6,10 @@ import {
   containsBrailleSpinner
 } from './agent-title-glyphs'
 
+import { isDeepSeekBuildTerminalTitle } from './providers/dsb-terminal-title'
+import { isDshTerminalTitle } from './providers/dsh-terminal-title'
+
+import { isQoderTerminalTitle } from './providers/qoder-terminal-title'
 import {
   AGY_AGENT_NAME_RE,
   DROID_AGENT_NAME_RE,
@@ -15,11 +19,8 @@ import {
 } from './agent-name-token-match'
 import { stripLeadingAgentTitleDecorationOrEmpty } from './agent-title-decoration'
 import { isLegacyPiCompatibleTitle } from './providers/pi-compatible-synthetic-title'
-import { isDshTerminalTitle } from './providers/dsh-terminal-title'
-import { isDeepSeekBuildTerminalTitle } from './providers/dsb-terminal-title'
-import { isQoderTerminalTitle } from './providers/qoder-terminal-title'
-import { getWrapperTitleSegments } from './terminal-title-wrapper-segments'
 import { memoizeTitleClassification } from './terminal-title-classification-memo'
+import { getWrapperTitleSegments } from './terminal-title-wrapper-segments'
 
 export type AgentStatus = 'working' | 'permission' | 'idle'
 
@@ -53,18 +54,20 @@ export const STRONG_PERMISSION_KEYWORDS_RE =
 export const CURSOR_NATIVE_TITLE_LOWER = 'cursor agent'
 
 const GEMINI_GLYPH_CLASS = `[${GEMINI_PERMISSION}${GEMINI_WORKING}${GEMINI_SILENT_WORKING}${GEMINI_IDLE}]`
-// Gemini-family titles (Qoder's idle frame among them) open with the glyph, or a `<glyph>  ` frame behind a tmux/Administrator prefix; leftmost anchor wins.
+// Gemini opens its title with the glyph (or a `<glyph>  ` frame behind a tmux/Administrator prefix); leftmost anchor wins.
 const GEMINI_STATUS_GLYPH_RE = new RegExp(
   String.raw`(?:^\s*| \| \s*|["'\s](?=${GEMINI_GLYPH_CLASS}  ))(${GEMINI_GLYPH_CLASS})`
 )
 
-export function hasGeminiStatusGlyph(title: string): boolean {
-  return (
-    title.includes(GEMINI_PERMISSION) ||
-    title.includes(GEMINI_WORKING) ||
-    title.includes(GEMINI_SILENT_WORKING) ||
-    title.includes(GEMINI_IDLE)
-  )
+export function leadingGeminiGlyphStatus(title: string): AgentStatus | null {
+  const glyph = GEMINI_STATUS_GLYPH_RE.exec(title)?.[1]
+  if (!glyph) {
+    return null
+  }
+  if (glyph === GEMINI_PERMISSION) {
+    return 'permission'
+  }
+  return glyph === GEMINI_IDLE ? 'idle' : 'working'
 }
 
 const GEMINI_IDENTITY_FRAME_RE =
@@ -85,7 +88,7 @@ function computeIsGeminiTerminalTitle(title: string): boolean {
     return false
   }
   // Why: Gemini OSC glyphs are stronger evidence than any cwd/session text.
-  if (hasGeminiStatusGlyph(title)) {
+  if (leadingGeminiGlyphStatus(title) !== null) {
     return true
   }
   if (getWrapperTitleSegments(title).some(isDecoratedNonGeminiFrameSegment)) {
@@ -106,17 +109,6 @@ function computeIsGeminiTerminalTitle(title: string): boolean {
 export const isGeminiTerminalTitle: (title: string) => boolean = memoizeTitleClassification(
   computeIsGeminiTerminalTitle
 )
-
-export function leadingGeminiGlyphStatus(title: string): AgentStatus | null {
-  const glyph = GEMINI_STATUS_GLYPH_RE.exec(title)?.[1]
-  if (!glyph) {
-    return null
-  }
-  if (glyph === GEMINI_PERMISSION) {
-    return 'permission'
-  }
-  return glyph === GEMINI_IDLE ? 'idle' : 'working'
-}
 
 export function isPiTerminalTitle(title: string): boolean {
   return isLegacyPiCompatibleTitle(title) && !containsBrailleSpinner(title)

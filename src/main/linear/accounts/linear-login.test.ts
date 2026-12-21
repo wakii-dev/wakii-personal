@@ -80,7 +80,7 @@ describe('Connect Linear’s login on this Mac', () => {
       ...linked,
       workspace: { id: 'org-beta', name: 'Beta', urlKey: 'beta' }
     })
-    expect(client.getStatus().activeWorkspaceId).toBe('org-acme')
+    expect((await client.getStatus()).activeWorkspaceId).toBe('org-acme')
   })
 
   it('uses a saved API key before the login', async () => {
@@ -92,7 +92,7 @@ describe('Connect Linear’s login on this Mac', () => {
     // Disconnecting the workspace forgets both.
     client.disconnect('org-acme')
     expect(existsSync(paths.getWorkspaceLoginPath('org-acme'))).toBe(false)
-    expect(client.getStatus().connected).toBe(false)
+    expect((await client.getStatus()).connected).toBe(false)
   })
 
   it('stores the login encrypted, never as plain text', async () => {
@@ -152,7 +152,7 @@ describe('Refreshing the login', () => {
       request: answer(400, { error: 'invalid_grant' })
     })
     expect(store.readWorkspaceLogin('org-acme')).toBeNull()
-    expect(client.getStatus().connected).toBe(false)
+    expect((await client.getStatus()).connected).toBe(false)
   })
 
   it('keeps the login when Linear can’t be reached or answers oddly', async () => {
@@ -177,7 +177,7 @@ describe('Refreshing the login', () => {
     tokens.saveWorkspaceToken('org-acme', 'lin_api_1')
     // A refresh Linear refused (invalid_grant) drops the login; the API key still signs in.
     store.clearWorkspaceLogin('org-acme')
-    expect(client.getStatus().connected).toBe(true)
+    expect((await client.getStatus()).connected).toBe(true)
     // With the key file gone too, the registered workspace no longer counts.
     tokens.clearTokenFile('org-acme')
     expect(client.getStatus()).toMatchObject({ connected: false, workspaces: [] })

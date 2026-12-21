@@ -5,11 +5,9 @@ import { createOrchestrationWorkerReleaseHarness } from './testing/worker-releas
 import type { AgentStatusIpcPayload } from '../../../../../../shared/agent-status/contracts/agent-status-ipc-payload'
 import { structuredAgentSessionStatusPaneKey } from '../../../../../../shared/agent-session/view/structured-agent-session-tab'
 import { readConnectorWorkerActivity } from './connector-worker-activity'
-import {
-  sessionWorkerActivity,
-  sessionWorkerState,
-  workerResultSummary
-} from './session-workers-method'
+import { sessionWorkerActivity } from './session-workers-method'
+import { sessionWorkerState } from './session-worker-state'
+import { workerResultSummary } from './worker-result-summary'
 
 const h = createOrchestrationWorkerReleaseHarness()
 beforeEach(() => h.setup())
@@ -250,34 +248,33 @@ describe('sessionWorkerState', () => {
   const live = { verdict: 'live', observedAt: 1, source: 'agent_status' } as const
   it('trusts a recorded stop over any outcome', () => {
     expect(
-      sessionWorkerState({ outcome: 'succeeded', liveness: live }, { workerState: 'stopped' })
+      sessionWorkerState({ host: { kind: 'local', id: 'h1' }, outcome: 'succeeded', liveness: live }, { workerState: 'stopped', agentTerminalHandle: null })
     ).toBe('stopped')
   })
   it('reads lost contact as unverifiable, never as an exit', () => {
     expect(
       sessionWorkerState(
-        {
-          outcome: 'in_progress',
+        { host: { kind: 'local', id: 'h1' }, outcome: 'in_progress',
           liveness: { verdict: 'unverifiable', reason: 'host_unavailable' }
         },
-        { workerState: 'ready' }
+        { workerState: 'ready', agentTerminalHandle: null }
       )
     ).toBe('unverifiable')
   })
   it('calls a proven exit without a report stopped', () => {
     expect(
       sessionWorkerState(
-        { outcome: 'in_progress', liveness: { verdict: 'exited', source: 'execution_host' } },
-        { workerState: 'ready' }
+        { host: { kind: 'local', id: 'h1' }, outcome: 'in_progress', liveness: { verdict: 'exited', source: 'execution_host' } },
+        { workerState: 'ready', agentTerminalHandle: null }
       )
     ).toBe('stopped')
   })
   it('maps reported outcomes', () => {
     expect(
-      sessionWorkerState({ outcome: 'failed', liveness: live }, { workerState: 'failed' })
+      sessionWorkerState({ host: { kind: 'local', id: 'h1' }, outcome: 'failed', liveness: live }, { workerState: 'failed', agentTerminalHandle: null })
     ).toBe('failed')
     expect(
-      sessionWorkerState({ outcome: 'in_progress', liveness: live }, { workerState: 'ready' })
+      sessionWorkerState({ host: { kind: 'local', id: 'h1' }, outcome: 'in_progress', liveness: live }, { workerState: 'ready', agentTerminalHandle: null })
     ).toBe('working')
   })
 })

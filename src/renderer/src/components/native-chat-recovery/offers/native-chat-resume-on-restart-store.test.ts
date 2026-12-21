@@ -28,6 +28,7 @@ function launchWith(candidates: ResumeCandidate[]) {
   })
   const continued = vi.fn(async () => {})
   const store = {
+    target: { kind: 'local' } as const,
     readNativeChatRestartOffer: async () => ({ available: true, candidates, failed: [] }),
     continueNativeChatRestartOffer: continued
   }

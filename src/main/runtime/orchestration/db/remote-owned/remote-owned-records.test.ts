@@ -55,6 +55,7 @@ describe('remote-owned records on the coordinating Orca', () => {
   function placeTask(taskId: string, requestKey = `key_${taskId}`, deps?: string[]) {
     return reserveRemotePlacement(db, {
       link,
+      creator: { kind: 'system' },
       taskId,
       requestKey,
       create: { spec: `do ${taskId}`, ...(deps ? { deps } : {}) }
@@ -285,6 +286,7 @@ describe('remote-owned records on the coordinating Orca', () => {
       expect(db.getTask('task_t')?.status).toBe('blocked')
       reserveRemotePlacement(db, {
         link,
+        creator: { kind: 'system' },
         taskId: 'task_t',
         requestKey: 'retry',
         retryOf: 'ctx_d1'

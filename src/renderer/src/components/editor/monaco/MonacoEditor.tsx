@@ -20,20 +20,15 @@ import {
 } from '@/lib/workspace/ownership/workspace-copy-owner'
 import { getMonacoAutoHeightForContent, isMonacoAutoHeightCapped } from './monaco-auto-height'
 import { monacoFindOptions } from './monaco-find-options'
+import { MONACO_CARD_INSET_CLASS, MONACO_TOP_PADDING } from './monaco-surface-insets'
 import { buildEditorUnicodeHighlightOptions } from './editor-unicode-highlight-options'
 import { useMonacoRevealScheduler } from './use-monaco-reveal-scheduler'
+import { modelRevealPosition } from './monaco-reveal-range'
 import type { MonacoContentSyncMode } from '../model-lifetime/buffer-text/monaco-content-sync'
 import { useMonacoContentSyncBridge } from '../model-lifetime/buffer-text/use-monaco-content-sync-bridge'
 import { useMonacoMarkdownAnnotations } from '../markdown-source-tools/monaco/use-monaco-markdown-annotations'
 import { useMonacoEditorDecorations } from './use-monaco-editor-decorations'
-import { useMonacoGitBlame } from '../use-monaco-git-blame'
-import { GitBlameEditorHoverOverlay } from '../git-blame-editor-hover-overlay'
-import { EditorBreadcrumbs } from '../EditorBreadcrumbs'
-import {
-  QUICK_OUTLINE_EDITOR_ATTRIBUTE,
-  hasQuickOutlineSymbols
-} from '@/lib/quick-outline-editor-target'
-import { getConnectionId } from '@/lib/workspace/ownership/connection-context'
+import { useMonacoGitBlame } from '../blame/use-monaco-git-blame'
 import { useMonacoEditorMount } from './use-monaco-editor-mount'
 import { snapshotMonacoViewState } from './monaco-view-state-persistence'
 import { MonacoMarkdownAnnotationOverlay } from '../markdown-source-tools/monaco/MonacoMarkdownAnnotationOverlay'
@@ -44,6 +39,7 @@ import {
 } from '@/lib/monaco-languages/plugin-syntax-editor-options'
 import { useMonacoTheme } from '@/lib/editor/appearance/use-monaco-theme'
 import { useEditorModelRekeyCarry } from '../model-lifetime/identity/editor-model-rekey-carry'
+import { useUnownedEditorModelDisposal } from '../model-lifetime/retention/use-unowned-editor-model-disposal'
 import { useNewModelLineEnding } from '../model-lifetime/buffer-text/editor-new-model-line-ending'
 
 type MonacoEditorProps = {
@@ -67,12 +63,8 @@ type MonacoEditorProps = {
   markdownAnnotationsEnabled?: boolean
   conflictDecorationsEnabled?: boolean
   readOnly?: boolean
-  // Why opt-in: only surfaces with a real worktree file context (edit surface) show blame;
-  // diff/conflict/preview surfaces stay annotation-free.
-  inlineBlameEnabled?: boolean
   // Why: shows another tab's record read-only; never moves its cursor line or takes its reveals.
   passiveMirror?: boolean
-  isDirty?: boolean
   liveTail?: boolean
   autoHeight?: boolean
 }
@@ -96,9 +88,7 @@ export default function MonacoEditor({
   markdownAnnotationsEnabled = false,
   conflictDecorationsEnabled = false,
   readOnly = false,
-  inlineBlameEnabled = false,
   passiveMirror = false,
-  isDirty = false,
   liveTail = false,
   autoHeight = false
 }: MonacoEditorProps): React.JSX.Element {
@@ -108,7 +98,6 @@ export default function MonacoEditor({
   const [autoHeightContentHeight, setAutoHeightContentHeight] = useState<number | null>(null)
   const language = usePluginSyntaxLanguage(filePath, coreLanguage)
   const languageRef = useRef(language)
-  languageRef.current = language
   useEffect(
     () => applyModelLanguage([mountedEditor?.getModel()], language),
     [mountedEditor, language]
@@ -118,15 +107,12 @@ export default function MonacoEditor({
   // Cancel pending throttled writes before snapshotting final scroll on unmount.
   const scrollThrottleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const propsRef = useRef({ relativePath, language, onSave, onContentChange })
-  // Refresh during render so event handlers cannot read one-render-stale props.
-  propsRef.current = { relativePath, language, onSave, onContentChange }
   const readOnlyRef = useRef(readOnly)
-  readOnlyRef.current = readOnly
-  const contentSyncModeRef = useRef<MonacoContentSyncMode>('undoable')
-  contentSyncModeRef.current = readOnly && liveTail ? 'read-only-live-tail' : 'undoable'
+  const contentSyncMode: MonacoContentSyncMode =
+    readOnly && liveTail ? 'read-only-live-tail' : 'undoable'
+  const contentSyncModeRef = useRef<MonacoContentSyncMode>(contentSyncMode)
 
   const settings = useAppStore((s) => s.settings)
-  const revealInExplorer = useAppStore((s) => s.revealInExplorer)
   const setPendingEditorReveal = useAppStore((s) => s.setPendingEditorReveal)
   const setEditorCursorLine = useAppStore((s) => s.setEditorCursorLine)
   const typography = useEditorTypography()
@@ -134,17 +120,20 @@ export default function MonacoEditor({
   // Mirrors Monaco's automatic spacing closely enough to size before mount.
   const autoHeightLineHeight = typography.lineHeight || Math.ceil(typography.fontSize * 1.45)
   const editorWordWrap = settings?.editorWordWrap
+  const unownedModelOwnerKey = useMemo(
+    () => JSON.stringify([null, `unresolved:${fileId}`]),
+    [fileId]
+  )
   const modelOwnerKey = useAppStore((state) => {
     const file = state.openFiles?.find((entry) => entry.id === fileId)
-    return file
-      ? getEditorModelOwnerKey(file, state)
-      : JSON.stringify([null, `unresolved:${fileId}`])
+    return file ? getEditorModelOwnerKey(file, state) : unownedModelOwnerKey
   })
   const modelUri = useMemo(
     () => toEditorModelUri(filePath, modelOwnerKey),
     [filePath, modelOwnerKey]
   )
   useEditorModelRekeyCarry(fileId, modelUri)
+  useUnownedEditorModelDisposal(modelUri, modelOwnerKey === unownedModelOwnerKey)
   useNewModelLineEnding(mountedEditor, modelUri, fileId, language)
   const estimatedAutoHeight = useMemo(() => {
     if (!autoHeight) {
@@ -159,7 +148,14 @@ export default function MonacoEditor({
     autoHeight && isMonacoAutoHeightCapped(renderedEditorHeight, autoHeightLineHeight)
   // The React wrapper skips first post-remount value sync; reconcile retained models from live contentRef, never the possibly stale lastSyncedContentRef.
   const contentRef = useRef(content)
-  contentRef.current = content
+  // Refresh before this component's later layout effects and paint so sync bridges and event handlers read current props.
+  useLayoutEffect(() => {
+    languageRef.current = language
+    propsRef.current = { relativePath, language, onSave, onContentChange }
+    readOnlyRef.current = readOnly
+    contentSyncModeRef.current = contentSyncMode
+    contentRef.current = content
+  })
   const [gutterMenuOpen, setGutterMenuOpen] = useState(false)
   const [gutterMenuPoint, setGutterMenuPoint] = useState({ x: 0, y: 0 })
   const [gutterMenuLine, setGutterMenuLine] = useState(1)
@@ -216,6 +212,13 @@ export default function MonacoEditor({
     })
   }, [typographyOptions, editorWordWrap, readOnly])
 
+  useMonacoGitBlame({
+    mountedEditor,
+    fileId,
+    passiveMirror,
+    inlineEnabled: settings?.editorInlineBlame === true
+  })
+
   const decorations = useMonacoEditorDecorations({
     editorRef,
     mountedEditor,
@@ -258,26 +261,6 @@ export default function MonacoEditor({
     }
   })
 
-  // Fork GitLens-parity SF-1: worktree path drives blame fetch; hover card replaces markdown hover.
-  const blameWorktreePath = useAppStore((s) =>
-    worktreeId
-      ? (Object.values(s.worktreesByRepo)
-          .flat()
-          .find((w) => w.id === worktreeId)?.path ?? null)
-      : null
-  )
-  const blame = useMonacoGitBlame({
-    enabled: inlineBlameEnabled && !readOnly && (settings?.editorInlineBlameEnabled ?? true),
-    mountedEditor,
-    worktreeId: worktreeId ?? null,
-    worktreePath: blameWorktreePath,
-    relativePath,
-    connectionId: worktreeId ? getConnectionId(worktreeId) : null,
-    content,
-    isDirty,
-    suppressMarkdownHover: true
-  })
-
   useEffect(() => {
     if (!revealLine || !editorRef.current) {
       return
@@ -286,10 +269,15 @@ export default function MonacoEditor({
     if (reveal?.viewStateId && (reveal.fileId !== fileId || reveal.viewStateId !== viewStateId)) {
       return
     }
+    const target = modelRevealPosition(contentRef.current, {
+      line: revealLine,
+      column: revealColumn ?? 1,
+      lfPosition: reveal?.lfPosition
+    })
     queueReveal(
       editorRef.current,
-      revealLine,
-      revealColumn ?? 1,
+      target.line,
+      target.column,
       revealMatchLength ?? 0,
       () => {
         reveal?.onApplied?.()
@@ -316,84 +304,66 @@ export default function MonacoEditor({
   return (
     <div
       ref={editorContainerRef}
-      className={autoHeight ? 'relative' : 'relative h-full'}
+      className={autoHeight ? 'relative' : `relative h-full ${MONACO_CARD_INSET_CLASS}`}
       style={renderedEditorHeight === null ? undefined : { height: renderedEditorHeight }}
-      {...(hasQuickOutlineSymbols(language) ? { [QUICK_OUTLINE_EDITOR_ATTRIBUTE]: 'true' } : {})}
     >
-      {/* Why gated on !autoHeight: the inline-overview pin renders compact excerpts, not file surfaces. */}
-      {!autoHeight && (settings?.editorBreadcrumbsEnabled ?? true) ? (
-        <EditorBreadcrumbs
-          filePath={filePath}
-          relativePath={relativePath}
-          worktreeId={worktreeId}
-          onReveal={revealInExplorer}
-        />
-      ) : null}
-      <div className="relative min-h-0 flex-1">
-        <GitBlameEditorHoverOverlay
-          mountedEditor={mountedEditor}
-          blame={blame}
-          relativePath={relativePath}
-        />
-        <MonacoMarkdownAnnotationOverlay
-          shouldShowMarkdownAnnotations={annotations.shouldShowMarkdownAnnotations}
-          commentPopover={annotations.commentPopover}
-          setCommentPopover={annotations.setCommentPopover}
-          selectionAnnotationTarget={annotations.selectionAnnotationTarget}
-          setSelectionAnnotationTarget={annotations.setSelectionAnnotationTarget}
-          onSubmitMarkdownComment={annotations.handleSubmitMarkdownComment}
-        />
-        <Editor
-          key={modelUri}
-          height={renderedEditorHeight === null ? '100%' : `${renderedEditorHeight}px`}
-          language={language}
-          // Use defaultValue because Orca owns later content sync; controlled values would duplicate setValue.
-          defaultValue={content}
-          theme={monacoTheme}
-          onMount={handleMount}
-          options={{
-            dropIntoEditor: { enabled: false },
-            // This global option also affects diff and Peek; it is defense in depth, not protection from Monarch embedding recursion below the cap.
-            maxTokenizationLineLength: MAX_TOKENIZATION_LINE_LENGTH,
-            // Monaco 0.55 forcibly disables diff sub-editor minimaps; only file editors honor this setting.
-            minimap: { enabled: resolveFileEditorMinimapEnabled(settings) },
-            scrollBeyondLastLine: false,
-            ...PLUGIN_SYNTAX_EDITOR_OPTIONS,
-            ...buildFileEditorWordWrapOptions(editorWordWrap),
-            ...typographyOptions,
-            cursorSmoothCaretAnimation: settings?.editorCursorSmoothCaretAnimation ?? 'on',
-            renderWhitespace: settings?.editorRenderWhitespace ?? 'selection',
-            stickyScroll: { enabled: settings?.editorStickyScroll ?? false },
-            lineNumbers: 'on',
-            renderLineHighlight: 'line',
-            automaticLayout: true,
-            unicodeHighlight: buildEditorUnicodeHighlightOptions(language),
-            tabSize: 2,
-            readOnly,
-            scrollbar: autoHeight
-              ? {
-                  vertical: autoHeightUsesInternalScroll ? 'auto' : 'hidden',
-                  handleMouseWheel: autoHeightUsesInternalScroll
-                }
-              : undefined,
-            smoothScrolling: true,
-            padding: { top: 0 },
-            find: monacoFindOptions,
-            // Monaco owns rendered lines, so its selection clipboard must enforce the app opt-out independently of the global DOM hook.
-            selectionClipboard: settings?.primarySelectionMiddleClickPaste ?? isLinuxUserAgent()
-          }}
-          // Build a model URI because the React wrapper’s Uri.parse treats Windows drive letters as schemes.
-          path={modelUri}
-          // Orca owns cursor/scroll restoration; disable the wrapper’s competing view-state map.
-          saveViewState={false}
-          keepCurrentModel
-        />
+      <MonacoMarkdownAnnotationOverlay
+        shouldShowMarkdownAnnotations={annotations.shouldShowMarkdownAnnotations}
+        commentPopover={annotations.commentPopover}
+        setCommentPopover={annotations.setCommentPopover}
+        selectionAnnotationTarget={annotations.selectionAnnotationTarget}
+        setSelectionAnnotationTarget={annotations.setSelectionAnnotationTarget}
+        onSubmitMarkdownComment={annotations.handleSubmitMarkdownComment}
+      />
+      <Editor
+        key={modelUri}
+        height={renderedEditorHeight === null ? '100%' : `${renderedEditorHeight}px`}
+        language={language}
+        // Use defaultValue because Orca owns later content sync; controlled values would duplicate setValue.
+        defaultValue={content}
+        theme={monacoTheme}
+        onMount={handleMount}
+        options={{
+          dropIntoEditor: { enabled: false },
+          // This global option also affects diff and Peek; it is defense in depth, not protection from Monarch embedding recursion below the cap.
+          maxTokenizationLineLength: MAX_TOKENIZATION_LINE_LENGTH,
+          // Monaco 0.55 forcibly disables diff sub-editor minimaps; only file editors honor this setting.
+          minimap: { enabled: resolveFileEditorMinimapEnabled(settings) },
+          scrollBeyondLastLine: false,
+          ...PLUGIN_SYNTAX_EDITOR_OPTIONS,
+          ...buildFileEditorWordWrapOptions(editorWordWrap),
+          ...typographyOptions,
+          lineNumbers: 'on',
+          renderLineHighlight: 'line',
+          automaticLayout: true,
+          unicodeHighlight: buildEditorUnicodeHighlightOptions(language),
+          tabSize: 2,
+          readOnly,
+          scrollbar: autoHeight
+            ? {
+                vertical: autoHeightUsesInternalScroll ? 'auto' : 'hidden',
+                handleMouseWheel: autoHeightUsesInternalScroll
+              }
+            : undefined,
+          smoothScrolling: true,
+          cursorSmoothCaretAnimation: 'off',
+          padding: autoHeight ? { top: 0 } : MONACO_TOP_PADDING,
+          find: monacoFindOptions,
+          // Monaco owns rendered lines, so its selection clipboard must enforce the app opt-out independently of the global DOM hook.
+          selectionClipboard: settings?.primarySelectionMiddleClickPaste ?? isLinuxUserAgent()
+        }}
+        // Build a model URI because the React wrapper’s Uri.parse treats Windows drive letters as schemes.
+        path={modelUri}
+        // Orca owns cursor/scroll restoration; disable the wrapper’s competing view-state map.
+        saveViewState={false}
+        keepCurrentModel
+      />
 
-        {toastNode}
-      </div>
+      {toastNode}
       <MonacoGutterContextMenu
         open={gutterMenuOpen}
         onOpenChange={setGutterMenuOpen}
+        onRestoreFocus={() => editorRef.current?.focus()}
         point={gutterMenuPoint}
         line={gutterMenuLine}
         selection={gutterMenuSelection}

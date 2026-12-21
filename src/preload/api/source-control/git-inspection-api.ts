@@ -1,4 +1,5 @@
 import type { GitBlameResult } from '../../../shared/git/blame/git-blame-types'
+import type { GitDiffEncodingOptions } from '../../../shared/git/diff/git-diff-encoding'
 import type {
   GitBlameOptions,
   GitBlameResult as GitBlameLinesResult
@@ -95,9 +96,11 @@ export type GitInspectionApi = {
     filePath: string
     staged: boolean
     compareAgainstHead?: boolean
+    encoding?: GitDiffEncodingOptions
     oldPath?: string
     connectionId?: string
     wakeWslDistro?: boolean
+    taskFolderWorktreeId?: string
   }) => Promise<GitDiffResult>
   branchCompare: (args: {
     worktreePath: string
@@ -124,6 +127,7 @@ export type GitInspectionApi = {
       mergeBase: string
     }
     filePath: string
+    encoding?: GitDiffEncodingOptions
     oldPath?: string
     connectionId?: string
     wakeWslDistro?: boolean
@@ -133,6 +137,7 @@ export type GitInspectionApi = {
     commitOid: string
     parentOid?: string | null
     filePath: string
+    encoding?: GitDiffEncodingOptions
     oldPath?: string
     connectionId?: string
     wakeWslDistro?: boolean

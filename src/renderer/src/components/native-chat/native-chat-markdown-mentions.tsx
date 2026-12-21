@@ -8,6 +8,8 @@ import {
   botMentionLabel,
   botMentionTokens
 } from '../../../../shared/bots/bot-mention-context'
+
+export { botChatIdLabel }
 import { BOT_ADDRESS_PREFIX } from '../../../../shared/bot-roster'
 import {
   SLACK_MENTION_HREF,

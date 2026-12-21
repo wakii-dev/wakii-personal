@@ -242,11 +242,13 @@ describe('deliverBotRunResult', () => {
     )
 
     expect(delivery.postAsBot).not.toHaveBeenCalled()
-    expect(completion.error).toBe('Not posted to Slack: this computer is signed out of Orca.')
+    expect(completion.error).toBe(
+      "Not posted to Slack: this computer isn't signed in to Orca Cloud."
+    )
     expect(delivery.noteToRun).toHaveBeenCalledWith(
       SESSION,
       'result-not-posted:run-1',
-      'Not posted to Slack: this computer is signed out of Orca.'
+      "Not posted to Slack: this computer isn't signed in to Orca Cloud."
     )
   })
 

@@ -42,7 +42,15 @@ it('returns focus to the row Back left, unfolding its group and showing past the
   render(
     <BotItemsList
       bot={BOT}
-      groups={{ needs_you: [], working: [], planned, snoozed: [], stale: [], closed: [] }}
+      groups={{
+        needs_you: [],
+        working: [],
+        waiting: [],
+        planned,
+        snoozed: [],
+        stale: [],
+        closed: []
+      }}
       seenEventId="e0"
       closedTotal={0}
       onMoreClosed={null}
@@ -63,7 +71,15 @@ function renderClosed(): void {
   render(
     <BotItemsList
       bot={BOT}
-      groups={{ needs_you: [], working: [], planned: [], snoozed: [], stale: [], closed }}
+      groups={{
+        needs_you: [],
+        working: [],
+        waiting: [],
+        planned: [],
+        snoozed: [],
+        stale: [],
+        closed
+      }}
       seenEventId="e0"
       closedTotal={12}
       onMoreClosed={null}

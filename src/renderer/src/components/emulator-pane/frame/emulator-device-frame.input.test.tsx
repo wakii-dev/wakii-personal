@@ -84,6 +84,7 @@ function renderFrame(): void {
   act(() => {
     root.render(
       <EmulatorDeviceFrame
+        worktreeId="wt-test"
         previewUrl="http://127.0.0.1:3100/stream.mjpeg"
         wsUrl="ws://127.0.0.1:3100/ws"
         loading={false}

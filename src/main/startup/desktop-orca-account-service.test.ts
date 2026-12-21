@@ -1,27 +1,38 @@
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { setAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 
 const { calls, connector, signOutCurrentOrcaProfile, state } = vi.hoisted(() => {
   const calls: string[] = []
   const bots = { list: () => [] }
+  const relayHost = {
+    signOutStarted: () => calls.push('relay-sign-out-started'),
+    accountChanged: () => calls.push('relay-account-changed')
+  }
   return {
     calls,
     connector: {
       accountChanged: () => calls.push('connector-account-changed'),
+      signedIn: () => calls.push('connector-account-changed'),
       signOutStarted: () => calls.push('connector-sign-out-started'),
       signOutFinished: () => calls.push('connector-sign-out-finished')
     },
     bots,
+    relayHost,
     signOutCurrentOrcaProfile: vi.fn(async () => {
       calls.push('revoke-and-clear')
       return { status: 'signed-out' }
     }),
     state: {
       activeOrcaProfile: { profile: { id: 'profile-1' } },
-      runtime: { bots },
-      relayHost: {
-        signOutStarted: () => calls.push('relay-sign-out-started'),
-        accountChanged: () => calls.push('relay-account-changed')
-      }
+      core: {
+        runtime: { bots },
+        relayHost,
+        stopTeamPolicyRefresh: null
+      },
+      relayHost
     }
   }
 })
@@ -45,10 +56,20 @@ import { createDesktopOrcaAccountService } from './desktop-orca-account-service'
 describe('desktop Orca account service', () => {
   beforeEach(() => {
     calls.length = 0
+    const dir = mkdtempSync(join(tmpdir(), 'orca-account-test-'))
+    setAppEnvironment({
+      getPath: (name) => (name === 'userData' ? dir : tmpdir()),
+      getAppPath: () => dir,
+      getVersion: () => '0.0.0-test',
+      isPackaged: () => false,
+      onWillQuit: () => {},
+      exit: () => {},
+      getAppMetrics: () => []
+    })
   })
 
   it('fences the relay and connector before revoking, then finishes the connector', async () => {
-    await createDesktopOrcaAccountService().signOut()
+    await createDesktopOrcaAccountService(async () => {}).signOut()
 
     expect(calls).toEqual([
       'relay-sign-out-started',
@@ -59,7 +80,7 @@ describe('desktop Orca account service', () => {
   })
 
   it('retries the relay and tells the connector after a sign-in', async () => {
-    await createDesktopOrcaAccountService().connect()
+    await createDesktopOrcaAccountService(async () => {}).connect()
 
     expect(calls).toEqual(['relay-account-changed', 'connector-account-changed'])
   })

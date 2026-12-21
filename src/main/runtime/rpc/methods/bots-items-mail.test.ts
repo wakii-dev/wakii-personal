@@ -32,6 +32,8 @@ afterEach(() => {
 })
 
 const item: BotItemRecord = {
+  assigneeKind: null,
+  reassignEvent: null,
   uid: 'item-uid',
   number: 4,
   ownerBotId: 'ranger',
@@ -43,6 +45,7 @@ const item: BotItemRecord = {
   doneMeans: null,
   status: 'working',
   questionEvent: null,
+  waitEvent: null,
   closeNote: null,
   snoozedUntil: null,
   version: 3,

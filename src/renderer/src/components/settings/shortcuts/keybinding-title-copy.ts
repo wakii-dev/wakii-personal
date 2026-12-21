@@ -19,6 +19,7 @@ type StaticKeybindingActionId = Exclude<
 
 // Literal keys keep extraction and coverage gates aware of every shortcut title.
 const STATIC_TITLE_COPY = {
+  'app.commandPalette': () => translate('keybindings.title.appCommandPalette', 'Command Palette'),
   'worktree.quickOpen': () => translate('keybindings.title.1d1d2ec47b', 'Go to file'),
   'app.settings': () => translate('keybindings.title.e316152321', 'Open settings'),
   'app.forceReload': () => translate('keybindings.title.8a1982d598', 'Force reload'),
@@ -120,12 +121,17 @@ const STATIC_TITLE_COPY = {
     translate('keybindings.title.e9da9f872a', 'Send review notes to agent'),
   'fileExplorer.undo': () => translate('keybindings.title.fileExplorerUndo', 'Undo file operation'),
   'fileExplorer.redo': () => translate('keybindings.title.fileExplorerRedo', 'Redo file operation'),
+  'fileExplorer.rename': () =>
+    translate('keybindings.title.fileExplorerRename', 'Rename file (F2)'),
   'fileExplorer.copyPath': () =>
     translate('keybindings.title.fileExplorerCopyPath', 'Copy file path'),
   'fileExplorer.copyRelativePath': () =>
     translate('keybindings.title.fileExplorerCopyRelativePath', 'Copy relative file path'),
   'fileExplorer.delete': () => translate('keybindings.title.fileExplorerDelete', 'Delete file'),
+  'fileExplorer.toggleDotfiles': () =>
+    translate('keybindings.title.fileExplorerToggleDotfiles', 'Toggle dotfiles'),
   'settings.search': () => translate('keybindings.title.3acf4e9eb1', 'Search settings'),
+  'page.search': () => translate('keybindings.title.pageSearch', 'Search this page'),
   'terminal.copySelection': () =>
     translate('keybindings.title.terminalCopySelection', 'Copy terminal selection'),
   'terminal.selectAll': () =>

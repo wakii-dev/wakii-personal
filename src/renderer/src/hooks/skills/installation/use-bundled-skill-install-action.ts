@@ -21,6 +21,12 @@ import {
   INSTALLED_AGENT_SKILLS_CHANGED_EVENT,
   INSTALLED_AGENT_SKILLS_REFRESHED_EVENT
 } from '../discovery/installed-agent-skills-change-event'
+import {
+  skillBackupLocation,
+  useSkillBackupHost,
+  type SkillBackupHost,
+  type SkillBackupLocation
+} from '@/components/skills/freshness/skill-backup-location'
 import { useActiveProjectSkillRuntime } from '../runtime/useActiveProjectSkillRuntime'
 import { useAppStore } from '@/store/index'
 import { getManagedOrcadSshTargetId } from '../../../../../shared/execution-host/managed-orcad-execution-host'
@@ -31,6 +37,10 @@ export type BundledSkillInstallActionState =
       changes?: BundledSkillSetupChanges
       attentionMessage?: string
       plan?: BundledSkillPlan
+      /** Where Replace moves the current copy; names the planned host's backups folder. */
+      backup?: SkillBackupLocation
+      /** The host the last run backed up on, so its paths read with the right machine's name. */
+      backupHost?: SkillBackupHost
     })
   | { kind: 'loading' }
   | { kind: 'unsupported'; reason: BundledSkillUnsupportedReason }
@@ -45,6 +55,7 @@ export function useBundledSkillInstallAction(
 ): BundledSkillInstallActionState {
   const activeTarget = useActiveProjectSkillRuntime().bundledSkillTarget
   const target = options.target === undefined ? activeTarget : options.target
+  const backupHost = useSkillBackupHost(target)
   const targetKey = target ? bundledSkillTargetKey(target) : null
   const unavailable = useAppStore((state) => {
     if (target?.kind !== 'environment') {
@@ -82,7 +93,8 @@ export function useBundledSkillInstallAction(
       try {
         const request = { names: namesKey.split(',') }
         const planned = await planBundledSkillsOnTarget(target, request)
-        const action: BundledSkillInstallActionState =
+        const plan = planned.kind === 'plan' ? planned.plan : null
+        const base: BundledSkillInstallActionState =
           planned.kind === 'plan'
             ? {
                 ...bundledSkillInstallAction(planned.plan),
@@ -91,6 +103,10 @@ export function useBundledSkillInstallAction(
                 attentionMessage: bundledSkillSetupAttentionMessage(planned.plan)
               }
             : planned
+        const action: BundledSkillInstallActionState =
+          base.kind === 'replace' && plan
+            ? { ...base, backup: skillBackupLocation(plan.homeDirectory, backupHost) }
+            : base
         if (!ignore) {
           setAnswer({ key: planKey, action })
         }
@@ -103,7 +119,7 @@ export function useBundledSkillInstallAction(
     return () => {
       ignore = true
     }
-  }, [planKey, namesKey, options.refreshKey, revision, target])
+  }, [backupHost, planKey, namesKey, options.refreshKey, revision, target])
 
   if (unavailable) {
     return unavailable === 'connect-host'

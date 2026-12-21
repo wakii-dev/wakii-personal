@@ -15,7 +15,7 @@ const items = [
   item('workspaces', { folderOnly: true }),
   item('pr-checks', { folderOnly: true }),
   item('source-control', { gitOnly: true }),
-  item('ports', { sshOnly: true })
+  item('ports', { remoteHostOnly: true })
 ]
 
 const ids = (visible: ActivityBarItem[]): string[] => visible.map((entry) => entry.id)

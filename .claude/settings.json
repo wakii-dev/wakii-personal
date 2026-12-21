@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/c/Users/hoivk/.claude/bin/story-guard-plan-gate"
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/orca-bin\" story-guard-plan-gate"
           }
         ],
         "matcher": "Edit|Write|NotebookEdit|Bash"
@@ -28,7 +28,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/c/Users/hoivk/.claude/bin/team-session-brief"
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/orca-bin\" team-session-brief"
           }
         ]
       }
@@ -38,7 +38,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/c/Users/hoivk/.claude/bin/team-memory --remind"
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/orca-bin\" team-memory --remind"
           }
         ]
       }

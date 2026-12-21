@@ -1,5 +1,4 @@
-import { safeStorage } from 'electron'
-import { usesMockKeychain } from '../startup/chromium-policy/configure-dev-keychain'
+import { app, safeStorage } from 'electron'
 import { guardedSafeStorage, safeStorageWithheldReason } from './safe-storage-availability'
 import type { SecretSealing, SecretStore } from '../../shared/secure-storage/secret-store'
 
@@ -18,6 +17,11 @@ export class ElectronSecretStore implements SecretStore {
 
   describeProtectionGap(): string | null {
     return assessSecretProtection().gap
+  }
+
+  mockKeychain(): boolean {
+    // Chromium's own switch table: every form it accepts (-, --, =value) is the one its keychain reads.
+    return app.commandLine.hasSwitch('use-mock-keychain')
   }
 
   describeSealing(): SecretSealing {
@@ -44,12 +48,6 @@ export function assessSecretProtection(): SecretProtectionAssessment {
       gap: `The OS keychain is unavailable for this run (${withheld}), so secrets are stored unencrypted. Start orca serve from a logged-in desktop session, or unlock the login keychain, to seal them.`
     }
   }
-  if (usesMockKeychain()) {
-    return {
-      level: 'obfuscated',
-      gap: 'Secrets use a built-in test key instead of the OS keychain. Restart with ORCA_DEV_USE_KEYCHAIN=1 to protect credentials with the macOS Keychain.'
-    }
-  }
   // Availability probes the keyring; backend reads below do not.
   if (!safeStorage.isEncryptionAvailable()) {
     // Remediation differs by platform.
@@ -64,7 +62,7 @@ export function assessSecretProtection(): SecretProtectionAssessment {
       gap:
         readLinuxBackend() === 'basic_text'
           ? // Chromium may leave an installed secret service unselected on unrecognized tiling desktops.
-            `Wakii could not tell which keyring service this desktop uses${describeDesktop()}, so secrets are stored unencrypted — even if a secret service is already running. Start Wakii with --password-store=gnome-libsecret (or --password-store=kwallet6 on KDE) to name one.`
+            `Orca could not tell which keyring service this desktop uses${describeDesktop()}, so secrets are stored unencrypted — even if a secret service is already running. Start Orca with --password-store=gnome-libsecret (or --password-store=kwallet6 on KDE) to name one.`
           : 'The OS keyring is unavailable, so secrets are stored unencrypted. Install and unlock gnome-keyring or kwallet to seal them.'
     }
   }
@@ -72,7 +70,7 @@ export function assessSecretProtection(): SecretProtectionAssessment {
   return readLinuxBackend() === 'basic_text'
     ? {
         level: 'obfuscated',
-        gap: 'Secrets are obfuscated with a built-in key, not protected by the OS keyring. Install and unlock gnome-keyring or kwallet, then restart Wakii, to seal them properly.'
+        gap: 'Secrets are obfuscated with a built-in key, not protected by the OS keyring. Install and unlock gnome-keyring or kwallet, then restart Orca, to seal them properly.'
       }
     : { level: 'os', gap: null }
 }

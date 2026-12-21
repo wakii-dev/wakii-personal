@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { toClaudeTrustKey } from '../claude/configuration/claude-folder-trust-file'
 import { useBotToolCredentialsRoot } from './bot-tool-credentials'
+import { setSecretStore, _resetSecretStoreForTests } from '../../shared/secure-storage/secret-store'
 import { ClaudeMirrorScrubs, scrubClaudeToolMirror } from './bot-tool-secret-scrub'
 import { readClaudeMirror } from './bot-tools-claude'
 import { botToolsPath } from './bot-tools-file'
@@ -14,9 +15,16 @@ beforeEach(() => {
   const root = mkdtempSync(join(tmpdir(), 'scrub-credentials-'))
   dirs.push(root)
   useBotToolCredentialsRoot(root)
+  setSecretStore({
+    isEncryptionAvailable: () => true,
+    encryptString: (text) => Buffer.from(`sealed(${text})`, 'utf8'),
+    decryptString: (cipher) => cipher.toString('utf8').replace(/^sealed\((.*)\)$/, '$1'),
+    describeProtectionGap: () => null
+  })
 })
 afterEach(() => {
   useBotToolCredentialsRoot(null)
+  _resetSecretStoreForTests()
   for (const dir of dirs.splice(0)) {
     rmSync(dir, { recursive: true, force: true })
   }

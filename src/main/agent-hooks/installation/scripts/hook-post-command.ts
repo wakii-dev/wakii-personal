@@ -43,6 +43,8 @@ type PosixAgentHookPostOptions = {
   decisionHeaderVar?: string
   /** Take the header from `buildPosixHookMetadataCacheLines` instead of packing it every event. */
   cachedMetadata?: boolean
+  // Fork union: upstream's Windows-curl fallback under WSL (codex hook definitions pass it).
+  windowsCurlFallback?: boolean
 }
 
 export function buildPosixAgentHookPostCommand(
@@ -97,3 +99,10 @@ export function buildPosixAgentHookPostCommand(
     'fi'
   ]
 }
+
+// Fork union: upstream's Windows-curl-fallback form hook builder re-export (fork's codex/claude/
+// antigravity hook scripts and trust tests bind it through this module).
+export {
+  buildPosixFormHookPostCommand,
+  type PosixFormHookPostOptions
+} from './posix-hook-curl-config'

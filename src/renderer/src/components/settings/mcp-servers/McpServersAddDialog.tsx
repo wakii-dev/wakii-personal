@@ -235,7 +235,8 @@ export function McpServersAddDialog({
               void showMcpServerChangeToast(
                 target,
                 t('settings.mcpServers.toast.addedMany', '{{count}} servers added', {
-                  count: addedServers.length
+                  count: addedServers.length,
+                  defaultValue_one: '{{count}} server added'
                 })
               )
             }}
@@ -252,7 +253,6 @@ export function McpServersAddDialog({
                 title: step.entry.name,
                 line: mcpCatalogLine(step.entry, t),
                 url: step.entry.url,
-                variable: step.entry.variable,
                 logo: <BotAppBrandLogo app={step.entry} size="lg" />
               }}
               variable={step.entry.variable!}

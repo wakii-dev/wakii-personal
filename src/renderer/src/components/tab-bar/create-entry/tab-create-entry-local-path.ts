@@ -99,7 +99,8 @@ export function createTabEntryAllowAbsolutePathsSelector(
       return false
     }
     if (
-      previousSlices?.settings === state.settings &&
+      previousSlices !== null &&
+      previousSlices.settings === state.settings &&
       previousSlices.repos === state.repos &&
       selectWorktreesByRepo(previousSlices) === selectWorktreesByRepo(state) &&
       selectDetectedWorktreesByRepo(previousSlices) === selectDetectedWorktreesByRepo(state) &&

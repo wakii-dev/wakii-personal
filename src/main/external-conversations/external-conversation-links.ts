@@ -202,6 +202,7 @@ export function chatMailPlace(
 type LinkIndex = {
   byPane: Map<string, LinkedConversation>
   byConversation: Map<string, LinkedConversation>
+  bySession: Map<string, LinkedConversation[]>
 }
 
 type LinkIndexSlot = { current: LinkIndex | null }
@@ -217,7 +218,8 @@ function conversationIndexKey(key: ConversationKey): string {
 function buildLinkIndex(store: ExternalConversationLinkStore): LinkIndex {
   const index: LinkIndex = {
     byPane: new Map(),
-    byConversation: new Map()
+    byConversation: new Map(),
+    bySession: new Map()
   }
   // First in scan order wins, as the scans this replaces returned.
   for (const linked of allLinks(store)) {
@@ -227,6 +229,12 @@ function buildLinkIndex(store: ExternalConversationLinkStore): LinkIndex {
     const conversation = conversationIndexKey(linked.link)
     if (!index.byConversation.has(conversation)) {
       index.byConversation.set(conversation, linked)
+    }
+    const session = index.bySession.get(linked.link.sessionId)
+    if (session) {
+      session.push(linked)
+    } else {
+      index.bySession.set(linked.link.sessionId, [linked])
     }
   }
   return index
@@ -285,6 +293,20 @@ export function findLinkForPane(
   return linkIndex(store).byPane.get(paneKey) ?? null
 }
 
+export function findLinksForSession(
+  store: ExternalConversationLinkStore,
+  sessionId: string
+): readonly LinkedConversation[] {
+  return linkIndex(store).bySession.get(sessionId) ?? []
+}
+
+export function findLinkForSession(
+  store: ExternalConversationLinkStore,
+  sessionId: string
+): LinkedConversation | null {
+  return linkIndex(store).bySession.get(sessionId)?.[0] ?? null
+}
+
 export function findConversationChat(
   store: ExternalConversationLinkStore,
   key: ConversationKey,
@@ -306,3 +328,14 @@ export function requireLink(
   }
   return linked
 }
+
+// Fork union: upstream's Slack reply check (used by orca-runtime-bot-session-host).
+export function sessionRepliesInSlack(
+  store: ExternalConversationLinkStore,
+  sessionId: string
+): boolean {
+  return findLinksForSession(store, sessionId).some(({ link }) => link.source === 'slack')
+}
+
+/** The conversation a chat is bound to, as its bot reads it, and whether its answer to this mail
+ *  lands there (only mail finishing its ask does); null for an unlinked chat or a bot's own Chat. */

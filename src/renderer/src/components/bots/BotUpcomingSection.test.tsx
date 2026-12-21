@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EVENT_ONLY_SCHEDULE } from '../../../../shared/automation-event-triggers'
 import type { Automation } from '../../../../shared/automations/automation-definition'
@@ -39,6 +40,7 @@ const BOT = {
 const NOW = 1_000_000
 
 function Section(): React.JSX.Element {
+  const fallbackRef = useRef<HTMLDivElement | null>(null)
   const activity = {
     automations: botAutomationRows(mocks.automations, mocks.runs),
     waits: [],
@@ -49,9 +51,24 @@ function Section(): React.JSX.Element {
       <BotUpcomingSection
         bot={BOT}
         rows={botAutomationCardRows(BOT, activity, NOW)}
+        hiddenKeys={new Set()}
         upNext={undefined}
         hasAutomations={mocks.automations.length > 0}
-        signInStops={new Set()}
+        hasConnectorNeed={false}
+        deletion={{
+          authority: null,
+          botKey: '',
+          generation: Symbol('test'),
+          hidden: new Set(),
+          pending: new Map(),
+          offline: false,
+          currentReadFor: () => null,
+          membership: () => 'sole' as never,
+          ownsFocus: () => false,
+          canAdmit: () => true,
+          admit: () => null
+        }}
+        panelFallback={fallbackRef}
         now={NOW}
       />
     </TooltipProvider>
@@ -234,6 +251,7 @@ describe('BotUpcomingSection', () => {
     const lookAround = { on: true, every: 'every-4h', weekdaysOnly: true, focus: '' } as const
     const bot: Bot = { ...BOT, lookAround }
     const upNext = { running: false, seenAt: 0, lastLookedAt: NOW - 60_000 }
+    const fallbackRef = { current: null as HTMLDivElement | null }
     render(
       <TooltipProvider>
         <BotUpcomingSection
@@ -243,9 +261,24 @@ describe('BotUpcomingSection', () => {
             { automations: [], waits: [], inProgress: [], upNext: { state: upNext, items: [] } },
             NOW
           )}
+          hiddenKeys={new Set()}
           upNext={upNext}
           hasAutomations={false}
-          signInStops={new Set()}
+          hasConnectorNeed={false}
+          deletion={{
+            authority: null,
+            botKey: '',
+            generation: Symbol('test'),
+            hidden: new Set(),
+            pending: new Map(),
+            offline: false,
+            currentReadFor: () => null,
+            membership: () => 'sole' as never,
+            ownsFocus: () => false,
+            canAdmit: () => true,
+            admit: () => null
+          }}
+          panelFallback={fallbackRef}
           now={NOW}
         />
       </TooltipProvider>

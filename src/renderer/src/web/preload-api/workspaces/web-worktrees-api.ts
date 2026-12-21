@@ -64,6 +64,7 @@ export function createWorktreesApi(): NonNullable<Partial<PreloadApi>['worktrees
         ...(args.nameWasGenerated ? { nameWasGenerated: true } : {}),
         ...(args.displayNameKind ? { displayNameKind: args.displayNameKind } : {}),
         baseBranch: args.baseBranch,
+        ...(args.memberBaseBranches ? { memberBaseBranches: args.memberBaseBranches } : {}),
         compareBaseRef: args.compareBaseRef,
         branchNameOverride: args.branchNameOverride,
         ...(args.branchIntent ? { branchIntent: args.branchIntent } : {}),
@@ -283,7 +284,10 @@ export function createWorktreesApi(): NonNullable<Partial<PreloadApi>['worktrees
     onHeadIdentitiesChanged: () => noopUnsubscribe,
     onMetadataSet: () => noopUnsubscribe,
     onBaseStatus: () => noopUnsubscribe,
-    onRemoteBranchConflict: () => noopUnsubscribe
+    onRemoteBranchConflict: () => noopUnsubscribe,
+    // Web keeps the current name: the desktop-only auto rename flow has no attempt host here.
+    dismissBranchAutoRename: async () => ({ dismissed: false }),
+    waitBranchAutoRenameAttempt: async () => null
   }
 }
 

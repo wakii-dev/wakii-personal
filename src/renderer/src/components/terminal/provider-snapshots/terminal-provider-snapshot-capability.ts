@@ -1,12 +1,19 @@
+import {
+  collectTerminalProviderSnapshotPtyIds,
+  type SnapshotCapabilityBindingState,
+  type SnapshotCapabilityTab
+} from './terminal-provider-snapshot-pty-ids'
 import { publishTerminalProviderCapabilityChange } from './terminal-provider-capability-revision'
+export type { SnapshotCapabilityTab, SnapshotCapabilityBindingState }
+export { collectTerminalProviderSnapshotPtyIds }
 import {
   clearTerminalProviderGoneSessions,
   pruneTerminalProviderGoneSessions,
   terminalProviderSessionIsGone
 } from './terminal-provider-gone-sessions'
 
-export type SnapshotCapability = { id: string; authoritative: boolean | null }
-export type SnapshotCapabilityResolver = (ids: string[]) => Promise<SnapshotCapability[]>
+type SnapshotCapability = { id: string; authoritative: boolean | null }
+type SnapshotCapabilityResolver = (ids: string[]) => Promise<SnapshotCapability[]>
 const authoritativeSnapshotByPtyId = new Map<string, boolean>()
 const unknownCapabilityRetryAtByPtyId = new Map<string, number>()
 const unknownCapabilityAttemptsByPtyId = new Map<string, number>()
@@ -18,9 +25,9 @@ export const UNKNOWN_CAPABILITY_MAX_ATTEMPTS = 8
 const SETTLED_UNKNOWN_REASK_MS = 5 * 60_000
 const CAPABILITY_RESOLUTION_TIMEOUT_MS = 1_000
 let lastSynchronizedLivePtyIds: readonly string[] | null = null
+let earliestUnknownCapabilityRetryAtMs = Number.POSITIVE_INFINITY
 let lastSynchronizedLivePtyIdSet: ReadonlySet<string> = new Set()
 let capabilityEpoch = 0
-let earliestUnknownCapabilityRetryAtMs = Number.POSITIVE_INFINITY
 let synchronizationGeneration = 0
 
 function refreshEarliestUnknownCapabilityRetry(): void {
@@ -227,6 +234,29 @@ export function startTerminalProviderSnapshotCapabilitySynchronization(
   }
 }
 
+export function terminalProviderHasAuthoritativeSnapshot(ptyId: string): boolean {
+  return authoritativeSnapshotByPtyId.get(ptyId) === true
+}
+
+export function terminalProviderAllowsParking(ptyId: string): boolean {
+  return authoritativeSnapshotByPtyId.get(ptyId) === true || terminalProviderSessionIsGone(ptyId)
+}
+
+export function clearTerminalProviderSnapshotCapabilities(): void {
+  const capabilityChanged =
+    clearTerminalProviderGoneSessions() ||
+    [...authoritativeSnapshotByPtyId.values()].some((authoritative) => authoritative)
+  authoritativeSnapshotByPtyId.clear()
+  unknownCapabilityRetryAtByPtyId.clear()
+  unknownCapabilityAttemptsByPtyId.clear()
+  lastSynchronizedLivePtyIds = null
+  earliestUnknownCapabilityRetryAtMs = Number.POSITIVE_INFINITY
+  synchronizationGeneration += 1
+  if (capabilityChanged) {
+    publishTerminalProviderCapabilityChange()
+  }
+}
+
 /** Drops a cached "no" for a live inventory id so its revived session can be asked again. */
 export function forgetNegativeCapabilityForLivePty(ptyId: string): boolean {
   if (
@@ -281,29 +311,4 @@ export function recordRevivedCapabilityAnswers(resolved: readonly SnapshotCapabi
     publishTerminalProviderCapabilityChange(new Set(changed))
   }
   return changed
-}
-
-export function terminalProviderHasAuthoritativeSnapshot(ptyId: string): boolean {
-  return authoritativeSnapshotByPtyId.get(ptyId) === true
-}
-
-export function terminalProviderAllowsParking(ptyId: string): boolean {
-  return authoritativeSnapshotByPtyId.get(ptyId) === true || terminalProviderSessionIsGone(ptyId)
-}
-
-export function clearTerminalProviderSnapshotCapabilities(): void {
-  const capabilityChanged =
-    clearTerminalProviderGoneSessions() ||
-    [...authoritativeSnapshotByPtyId.values()].some((authoritative) => authoritative)
-  authoritativeSnapshotByPtyId.clear()
-  unknownCapabilityRetryAtByPtyId.clear()
-  unknownCapabilityAttemptsByPtyId.clear()
-  lastSynchronizedLivePtyIds = null
-  lastSynchronizedLivePtyIdSet = new Set()
-  earliestUnknownCapabilityRetryAtMs = Number.POSITIVE_INFINITY
-  synchronizationGeneration += 1
-  capabilityEpoch += 1
-  if (capabilityChanged) {
-    publishTerminalProviderCapabilityChange()
-  }
 }

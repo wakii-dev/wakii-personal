@@ -88,14 +88,14 @@ describe('a login Linear refuses mid-call', () => {
         json(200, { access_token: 'access-new', refresh_token: 'refresh-new', expires_in: 86_399 }),
       viewer
     ])
-    const linearClient = client.getClient('org-acme')
+    const linearClient = await client.getClient('org-acme')
     await expect(linearClient?.viewer).resolves.toMatchObject({ id: 'user-ada' })
     expect(calls.map((call) => [call.url, call.authorization])).toEqual([
       ['https://api.linear.app/graphql', 'Bearer access-old'],
       ['https://api.linear.app/oauth/token', null],
       ['https://api.linear.app/graphql', 'Bearer access-new']
     ])
-    expect(store.readWorkspaceLogin('org-acme')?.refreshToken).toBe('refresh-new')
+    expect((await store.readWorkspaceLogin('org-acme'))?.refreshToken).toBe('refresh-new')
   })
 
   it('fails with Linear’s refusal when the refresh can’t help, without retrying again', async () => {
@@ -110,10 +110,10 @@ describe('a login Linear refuses mid-call', () => {
       linked
     )
     const calls = linear([refused, () => json(400, { error: 'invalid_grant' })])
-    await expect(client.getClient('org-acme')?.viewer).rejects.toThrow(/Authentication/)
+    await expect((await client.getClient('org-acme'))?.viewer).rejects.toThrow(/Authentication/)
     expect(calls).toHaveLength(2)
     // Revoked for good: Orca forgets it and says to connect again.
-    expect(store.readWorkspaceLogin('org-acme')).toBeNull()
+    expect(await store.readWorkspaceLogin('org-acme')).toBeNull()
   })
 
   it('never retries an API key', async () => {
@@ -129,7 +129,7 @@ describe('a login Linear refuses mid-call', () => {
       email: null
     })
     const calls = linear([refused])
-    await expect(client.getClient('org-acme')?.viewer).rejects.toThrow()
+    await expect((await client.getClient('org-acme'))?.viewer).rejects.toThrow()
     expect(calls).toHaveLength(1)
   })
 })

@@ -3,7 +3,7 @@
 import type {
   AgentSessionProviderHandle,
   AgentSessionProviderHandleNamespace
-} from './agent-session-provider-handle'
+} from './provider-handles/agent-session-provider-handle'
 import type {
   AgentSessionJournalIdentity,
   AgentSessionJournalProviderHandle

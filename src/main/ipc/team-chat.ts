@@ -14,9 +14,12 @@ import { isTeamChatBuiltinEnabled } from '../team-chat/team-chat-worker-host'
 import { withTeamDbVal, listTicketsHistory } from '../team-chat/lib/team-db.mjs'
 import { registerTeamChatLinearCatalog } from './register-team-chat-linear-catalog'
 import type { PluginJsonValue } from '../../shared/plugins/workers/plugin-host-api'
+import type { BotController } from '../bots/bot-controller'
 
 type TeamChatHandlersOptions = {
   userDataPath: string
+  /** Bots controller cho seeding ghế room-group (undefined = seeding no-op). */
+  getBots?: () => Pick<BotController, 'enabled' | 'list'> | undefined
 }
 
 /** Unwrap the plugin host's storage envelope — impl ở team-chat-utils.ts (max-lines 300). */
@@ -25,6 +28,8 @@ import { registerTeamChatParityHandlers } from './team-chat-parity-handlers'
 // Feature B SF-3 — 6 IPC seat (Member Card SOUL/MEMORY) qua seat-memory-host.
 import { registerTeamChatSeatHandlers } from './team-chat-seat-handlers'
 import { registerTeamChatRoomCreateHandlers } from './team-chat-room-create'
+// Item 6 — room live (ghế + vấn đề mở + events) đọc team-chat.db main-side.
+import { registerTeamChatLiveHandlers } from './team-chat-live-handlers'
 import { isSeatMemoryClaimed } from '../team-chat/seat-memory-tick-section'
 
 function parseTailLines(raw: unknown): Record<string, unknown>[] {
@@ -59,7 +64,9 @@ export function registerTeamChatHandlers(options: TeamChatHandlersOptions): void
   // Feature B SF-3 — seat IPC: app claim room ghi (captain row live), app thứ 2 read-only.
   registerTeamChatSeatHandlers({ claimed: isSeatMemoryClaimed })
   // 'Tạo room team-chat' từ context menu worktree — INSERT rooms app DB, không qua plugin.
-  registerTeamChatRoomCreateHandlers()
+  registerTeamChatRoomCreateHandlers(options.getBots)
+  // Item 6 — room live snapshot (ghế + vấn đề + events) cho strip đầu room.
+  registerTeamChatLiveHandlers()
 
   ipcMain.removeHandler('teamChat:status')
   ipcMain.removeHandler('teamChat:send')

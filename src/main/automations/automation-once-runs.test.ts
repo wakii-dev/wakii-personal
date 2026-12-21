@@ -221,8 +221,8 @@ describe('waits: automations that run once', () => {
           {
             store,
             runs: createAutomationRunWriter(store, null),
-            tickMs: 60_000,
-            wakeGate: service.wakeGate,
+            // Fork port: upstream's context carries the gate's wait as a plain delay.
+            wakeGateDelayMs: 60_000,
             inLane,
             describeRefusal: () => checked,
             resolveTarget: (current) => resolveAutomationRunTarget(store, current),
@@ -245,6 +245,8 @@ describe('waits: automations that run once', () => {
               return found
             },
             listAutomationRuns: (id) => store.listAutomationRuns(id),
+            // Fork port: upstream's wait-cancel also reports into bot items.
+            botItems: { waitEnded: async () => {} },
             deleteAutomation: async (id) => {
               store.deleteAutomation(id)
               return { removed: true, id }

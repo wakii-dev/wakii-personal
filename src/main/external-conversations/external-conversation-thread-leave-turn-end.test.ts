@@ -52,7 +52,7 @@ async function endLeftTurn(
   const prose: string[] = []
   const fill = async (replies: EndedTurnReplies) => {
     prose.push(replies.prose)
-    return { covered: new Set([thread.externalId]), paused: false }
+    return Object.assign(new Set([thread.externalId]), { paused: false })
   }
   const chats = new ChatTurns({
     setTimer: () => ({ cancel: () => {} }),

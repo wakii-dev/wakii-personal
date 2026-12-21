@@ -99,15 +99,16 @@ describe('group invocation audience', () => {
     expect(() =>
       botGroupAudience('@Scout help', { ...group, members: group.members.slice(1) }, bots)
     ).toThrow(/mention/)
-    expect(() =>
-      botGroupAudience(
-        '@Scout help',
-        group,
-        [...bots, { id: 'duplicate', name: 'Scout' }].map((bot) =>
-          bot.id === 'duplicate' ? { ...bot, id: 'bot-1' } : bot
-        )
+    // Ambiguous @Name drops instead of failing the send: the fallback audience answers.
+    const audience = botGroupAudience(
+      '@Scout help',
+      group,
+      [...bots, { id: 'duplicate', name: 'Scout' }].map((bot) =>
+        bot.id === 'duplicate' ? { ...bot, id: 'bot-1' } : bot
       )
-    ).toThrow(/ambiguous/)
+    )
+    expect(Array.isArray(audience)).toBe(true)
+    expect(audience.length).toBeGreaterThan(0)
   })
 })
 

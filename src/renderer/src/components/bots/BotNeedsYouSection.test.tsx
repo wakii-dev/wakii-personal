@@ -53,6 +53,7 @@ vi.mock('@/lib/open-orchestration-worker', () => ({
 vi.mock('./use-bot-host-label', () => ({ useBotHostLabel: () => null }))
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotAutomationRow } from '../../../../shared/bots/bot-automation-rows'
+import type { BotOnHost } from '@/lib/bot-hosts'
 import type { BotSessionActivityRow } from '../../../../shared/bots/bot-activity-model'
 import type { BotConnectorEntry } from './bot-connector-entries'
 import type { BotItem } from '../../../../shared/bots/bot-items'
@@ -83,9 +84,14 @@ function prompt(body: Record<string, unknown>): StructuredPromptItem {
   return { itemId: 'item-1', revision: 3, body } as unknown as StructuredPromptItem
 }
 
-function automationRow(id: string, name: string, latestRunId: string): BotAutomationRow {
+function automationRow(
+  id: string,
+  name: string,
+  latestRunId: string
+): BotAutomationRow & BotOnHost {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the rows read only these fields.
-  return { key: id, failing: true, latestRunId, automation: { id, name } } as BotAutomationRow
+  return { key: id, failing: true, latestRunId, automation: { id, name } } as BotAutomationRow &
+    BotOnHost
 }
 
 // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the row reads only its kind.
@@ -118,7 +124,7 @@ function Card({
   takeFocus = false
 }: {
   needs: BotNeedView[]
-  stoppedForSignIn: BotAutomationRow[]
+  stoppedForSignIn: (BotAutomationRow & BotOnHost)[]
   offline?: boolean
   takeFocus?: boolean
 }): React.JSX.Element {
@@ -140,7 +146,7 @@ function Card({
 
 function renderNeeds(
   needs: BotNeedView[],
-  stoppedForSignIn: BotAutomationRow[] = []
+  stoppedForSignIn: (BotAutomationRow & BotOnHost)[] = []
 ): (next: BotNeedView[], offline?: boolean, takeFocus?: boolean) => void {
   const { rerender } = render(<Card needs={needs} stoppedForSignIn={stoppedForSignIn} />)
   return (next, offline, takeFocus) =>

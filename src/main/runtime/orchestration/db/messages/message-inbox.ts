@@ -1,4 +1,5 @@
 import { undeliveredInboxQuery, type UndeliveredInboxOptions } from './undelivered-inbox-query'
+import { getInbox, getAllMessagesForHandle, getThreadMessagesFor } from './message-inbox-list'
 import { noteQuestionEdge } from './question-edges'
 import type { MessageType, MessageRow } from '../orchestration-records'
 import { exposeMessageTimestamps, exposeMessageListTimestamps } from '../utc-timestamp'
@@ -51,21 +52,23 @@ export function getUnreadMessages(
   this: OrchestrationDb,
   toHandle: string,
   types?: MessageType[],
-  options?: { excludeRunOwnedDirect?: boolean }
+  options?: { excludeRunOwnedDirect?: boolean; room?: string }
 ): MessageRow[] {
   const typeSql = types?.length ? ` AND type IN (${types.map(() => '?').join(',')})` : ''
   const runOwnedSql = options?.excludeRunOwnedDirect
     ? ` AND NOT ${runOwnsDirectMessageSql('messages')}`
     : ''
+  // Room filter main-side (item 7): NULL-room legacy rows stay visible to every room.
+  const roomSql = options?.room ? ' AND (room IS NULL OR room = ?)' : ''
   return exposeMessageListTimestamps(
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: SELECT * over messages returns the row shape its schema and MessageRow define, like every row cast in db/.
     this.db
       .prepare(
         `SELECT * FROM messages
-         WHERE to_handle = ? AND read = 0 AND delivery_contract = 'current_delivery'${typeSql}${runOwnedSql}
+         WHERE to_handle = ? AND read = 0 AND delivery_contract = 'current_delivery'${typeSql}${runOwnedSql}${roomSql}
          ORDER BY sequence`
       )
-      .all(toHandle, ...(types ?? [])) as MessageRow[]
+      .all(toHandle, ...(types ?? []), ...(options?.room ? [options.room] : [])) as MessageRow[]
   )
 }
 
@@ -224,62 +227,6 @@ function markRead(db: OrchestrationDb, ids: string[], taker: MailTaker, delivere
   )
 }
 
-export function getInbox(this: OrchestrationDb, limit = 20, runId?: string): MessageRow[] {
-  return exposeMessageListTimestamps(
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: SELECT * over messages returns the row shape its schema and MessageRow define, like every row cast in db/.
-    (runId === undefined
-      ? this.db.prepare('SELECT * FROM messages ORDER BY sequence DESC LIMIT ?').all(limit)
-      : // Why: an `(? IS NULL OR run_id = ?)` predicate hides idx_messages_run_sequence and scans the table.
-        this.db
-          .prepare('SELECT * FROM messages WHERE run_id = ? ORDER BY sequence DESC LIMIT ?')
-          .all(runId, limit)) as MessageRow[]
-  )
-}
-
-// History reads include all messages without marking them read.
-export function getAllMessagesForHandle(
-  this: OrchestrationDb,
-  toHandle: string,
-  limit = 100,
-  types?: MessageType[],
-  runId?: string
-): MessageRow[] {
-  const typed = types && types.length > 0
-  const typeFilter = typed ? `AND type IN (${types.map(() => '?').join(',')})` : ''
-  return exposeMessageListTimestamps(
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: SELECT * over messages returns the row shape its schema and MessageRow define, like every row cast in db/.
-    this.db
-      .prepare(
-        `SELECT * FROM messages WHERE to_handle = ? AND (? IS NULL OR run_id = ?) ${typeFilter}
-         ORDER BY sequence DESC LIMIT ?`
-      )
-      .all(toHandle, runId ?? null, runId ?? null, ...(typed ? types : []), limit) as MessageRow[]
-  )
-}
-
-// Resume after the outbound ask and return only replies addressed to this worker.
-export function getThreadMessagesFor(
-  this: OrchestrationDb,
-  threadId: string,
-  toHandle: string,
-  afterSequence?: number
-): MessageRow[] {
-  if (afterSequence !== undefined) {
-    return exposeMessageListTimestamps(
-      this.db
-        .prepare(
-          'SELECT * FROM messages WHERE thread_id = ? AND to_handle = ? AND sequence > ? ORDER BY sequence ASC'
-        )
-        .all(threadId, toHandle, afterSequence) as MessageRow[]
-    )
-  }
-  return exposeMessageListTimestamps(
-    this.db
-      .prepare('SELECT * FROM messages WHERE thread_id = ? AND to_handle = ? ORDER BY sequence ASC')
-      .all(threadId, toHandle) as MessageRow[]
-  )
-}
-
 export type MessageInboxMethods = {
   getUnreadMessages: typeof getUnreadMessages
   convertLifecycleMessageToRejection: typeof convertLifecycleMessageToRejection
@@ -292,6 +239,8 @@ export type MessageInboxMethods = {
   markAsDelivered: typeof markAsDelivered
   markAsUndelivered: typeof markAsUndelivered
   areUnreadMessages: typeof areUnreadMessages
+  /** Fork union: fork's alias for the unread check. */
+  hasUnreadMessages: typeof areUnreadMessages
   markAsReadAndDelivered: typeof markAsReadAndDelivered
   getInbox: typeof getInbox
   getAllMessagesForHandle: typeof getAllMessagesForHandle
@@ -311,6 +260,7 @@ export function attachMessageInbox(ctor: { prototype: object }): void {
     markAsDelivered,
     markAsUndelivered,
     areUnreadMessages,
+    hasUnreadMessages: areUnreadMessages,
     markAsReadAndDelivered,
     getInbox,
     getAllMessagesForHandle,

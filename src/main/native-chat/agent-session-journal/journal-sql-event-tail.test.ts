@@ -104,7 +104,14 @@ it('expires replay during continuous activity even while conversion and sweeps w
     {
       database: async (operation) => readJournalSqlDatabase(db, operation)
     },
-    { ensure: async () => null, compareLegacyChats: async () => {} },
+    {
+      ensure: async () => null,
+      compareLegacyChats: async () => {},
+      deferred: () => false,
+      resumed: () => false,
+      passCompleted: () => {},
+      deferPass: async () => {}
+    },
     activity,
     (error) => {
       throw error

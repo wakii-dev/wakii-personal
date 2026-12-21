@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FeatureInteractionState } from '../../../../../shared/feature-interactions'
 import type { RuntimeRpcResponse } from '../../../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
-import type { ManualRepoOrderEntry } from '../../../../../shared/ui-chrome-types'
+import type { ManualRepoOrderEntry } from '../../../../../shared/ui-chrome/ui-chrome-types'
 
 import {
   installApi,

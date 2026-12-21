@@ -41,7 +41,12 @@ export function nativeChatReceiptDevice(
 
 export type NativeChatResolvedPrompt = AgentJournalApprovalItem | AgentJournalQuestionItem
 /** `answer` is '' for an explicitly empty text answer and null when the answer cannot be read. */
-export type NativeChatReceiptAnswer = { question: string | null; answer: string | null }
+export type NativeChatReceiptAnswer = {
+  key: string
+  question: string | null
+  answer: string | null
+  attachments?: string[]
+}
 
 export function nativeChatReceiptAnswers(
   body: NativeChatResolvedPrompt
@@ -62,20 +67,25 @@ export function nativeChatReceiptAnswers(
       )
       const valid = labels?.every((label) => label !== undefined)
       const parts = [...(labels ?? []), ...(answer?.other?.trim() ? [answer.other] : [])]
+      const attachments = answer?.attachments ?? []
       return {
+        key: question.id,
         question: body.questions ? question.question : null,
         answer: !valid
           ? null
           : parts.length > 0
             ? parts.join(' · ')
-            : answer?.other !== undefined
+            : answer?.other !== undefined || attachments.length > 0
               ? ''
-              : null
+              : null,
+        ...(attachments.length > 0 ? { attachments } : {})
       }
     })
   }
   const option = body.options.find((option) => option.id === selected)
-  return [{ question: null, answer: option?.label ?? null }]
+  const { feedback } = body.resolution
+  const answer = option && feedback ? `${option.label} · ${feedback}` : (option?.label ?? null)
+  return [{ key: 'answer', question: null, answer }]
 }
 
 /** Null for an approval, which shows its title instead. */
@@ -88,7 +98,7 @@ export function nativeChatReceiptSubject(
   if (body.questions && body.questions.length > 1) {
     return { kind: 'questions', questions: body.questions.map((entry) => entry.question) }
   }
-  // After resolution keep Claude’s grouped heading for a lone multi-select to avoid repeating the question above its answer.
+  // After resolution keep a lone multi-select's own heading (an ACP form message, or an older Claude journal's grouped label) so the question shows above its answer.
   return {
     kind: 'question',
     text:

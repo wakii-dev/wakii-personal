@@ -32,6 +32,7 @@ function sessions(
   outcome: StructuredSessionTurnOutcome = {
     kind: 'sent',
     clientMessageId: 'm',
+    commandFingerprint: 'fp',
     submission: undefined
   }
 ) {
@@ -44,6 +45,11 @@ function sessions(
         fingerprint: 'f'
       }))
     },
+    sendToGroupRoom: vi.fn(async () => ({
+      sessionId: 'room-session',
+      clientMessageId: 'm1',
+      fingerprint: 'f'
+    })),
     chatTakingMail: vi.fn(async (_bot: unknown, chatId: string) =>
       chatId === 'side-chat' ? { sessionId: 'side-chat-after-clear' } : null
     ),
@@ -174,6 +180,7 @@ describe('botAutomationSessions', () => {
     const rejected = sessions({
       kind: 'sent',
       clientMessageId: 'm',
+      commandFingerprint: 'fp',
       submission: submission({ dispatchState: 'rejected', reason: 'The agent stopped.' })
     })
     await expect(rejected.sessions.sendToChat(bot, 'hi')).rejects.toThrow('The agent stopped.')

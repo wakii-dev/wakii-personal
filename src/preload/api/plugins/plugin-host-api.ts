@@ -1,3 +1,4 @@
+import type { PluginBlockNotice } from '../../../shared/plugins/catalog/plugin-kill-list'
 import type { PluginHostImages } from '../../../shared/plugins/images/plugin-image-url'
 import type { EditorSaveHookDecision } from '../../../shared/plugins/events/plugin-editor-save-hook'
 import type { PluginUpdateAccessGrowth } from '../../../shared/plugins/approval/plugin-update-access-growth'
@@ -28,6 +29,8 @@ import type { PluginConsentRequest } from '../../../shared/plugins/approval/plug
 import type { PluginLanguagePackRegistration } from '../../../shared/plugins/artifacts/plugin-language-pack-artifact'
 import type { PluginChangeEvent } from '../../../shared/plugins/events/plugin-change-event'
 import type {
+  PluginLinkClick,
+  PluginOpenHttpLinkRequest,
   PluginViewReply,
   PluginViewRequest
 } from '../../../shared/plugins/view/plugin-view-protocol'
@@ -81,10 +84,14 @@ export type PluginMarketplaceHostSourceState = {
   stale: boolean
   official: boolean
   error?: string
+  /** Team-managed source names this source's role mirrors; set by the team's own catalog sync. */
+  managedByTeams?: string[]
 }
 
 export type PluginMarketplaceHostListing = {
   marketplaceSourceId: string
+  /** The Git URL Orca reads the catalog from, never the catalog's own claim. */
+  marketplaceUrl?: string
   marketplaceName: string
   marketplaceOwner: string
   marketplaceCommit: string
@@ -94,7 +101,8 @@ export type PluginMarketplaceHostListing = {
   categories: string[]
   official: boolean
   bundled: boolean
-  blockedByKillList?: { reason: string; advisoryUrl?: string }
+  managedByTeams?: string[]
+  blockedByKillList?: PluginBlockNotice
   /** Estimated listing date (ISO 8601): a community plugin's oldest dated release. Absent for
    *  official plugins and undated releases. */
   addedAt?: string
@@ -134,7 +142,8 @@ export type PluginMarketplaceHostInstallPreview = {
   manifest: PluginManifest
   official: boolean
   bundled: boolean
-  blockedByKillList?: { reason: string; advisoryUrl?: string }
+  managedByTeams?: string[]
+  blockedByKillList?: PluginBlockNotice
   /** The manifest's images, verified at preview. */
   images?: PluginHostImages
   /** For an update: what it asks for beyond the installed version. */
@@ -184,6 +193,7 @@ export type PluginsApi = {
     sessionToken: string
     action: string
     params?: unknown
+    click?: PluginLinkClick
   }) => Promise<PluginHostCallOutcome>
   /** A components panel's persisted atoms (desktop only); see plugin-panel-state.ts. */
   panelState?: (args: PluginPanelStateRequest) => Promise<PluginPanelStateResult>
@@ -205,11 +215,17 @@ export type PluginsApi = {
   /** Pins a Git install input to an exact commit without downloading it. */
   resolveGitSource: (args: { url: string; ref: string }) => Promise<PluginGitSourceResolution>
   install: (source: PluginHostInstallSource) => Promise<PluginHostInstallResult>
-  listMarketplaces: () => Promise<PluginMarketplaceHostSourceState[]>
+  listMarketplaces: (args?: {
+    waitForRefresh?: true
+  }) => Promise<PluginMarketplaceHostSourceState[]>
   addMarketplace: (source: PluginMarketplaceGitSource) => Promise<PluginMarketplaceHostSourceState>
   removeMarketplace: (args: { sourceId: string }) => Promise<PluginMarketplaceHostSourceState[]>
   refreshMarketplaces: (args?: { sourceId?: string }) => Promise<PluginMarketplaceHostSourceState[]>
-  listMarketplacePlugins: () => Promise<PluginMarketplaceHostListing[]>
+  listMarketplacePlugins: (args?: {
+    waitForRefresh?: true
+  }) => Promise<PluginMarketplaceHostListing[]>
+  /** Pops queued required-plugin update failures (main's one-shot cache); absent on older hosts. */
+  takeRequiredPluginFailures?: () => Promise<{ pluginKeys: readonly string[]; notify: boolean }>
   /** A catalog plugin that opens this file type, from cached catalogs only; never installs. */
   /** `editor` for a file Orca already opens as text: only custom editors are suggested. */
   suggestForFileType: (
@@ -251,6 +267,8 @@ export type PluginsApi = {
   /** `orca plugin open` / `shot`: main asks this window to show a plugin view. Desktop only. */
   onViewRequest?: (callback: (request: PluginViewRequest) => void) => () => void
   answerViewRequest?: (reply: PluginViewReply) => void
+  /** A consented http(s) URL from a plugin Link or Markdown link click, for the link setting to route. */
+  onOpenHttpLink?: (callback: (request: PluginOpenHttpLinkRequest) => void) => () => void
   /** What automatic updates last did. Older hosts reject the call; treat that as nothing. */
   getAutoUpdateState: () => Promise<PluginAutoUpdateState>
   /** Held updates not yet told to the user, each returned once per version; never approves. */

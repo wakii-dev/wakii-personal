@@ -40,7 +40,8 @@ describe('installOrcadOrcaAccount', () => {
     const connector = {
       accountChanged: () => calls.push('accountChanged'),
       signOutStarted: () => calls.push('signOutStarted'),
-      signOutFinished: () => calls.push('signOutFinished')
+      signOutFinished: () => calls.push('signOutFinished'),
+      signedIn: () => calls.push('signedIn')
     }
     installOrcadOrcaAccount(
       {

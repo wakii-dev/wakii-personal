@@ -9,6 +9,8 @@ type RightSidebarActivityVisibilityState = {
   isBot: boolean
   /** The workspace is a bot group's home: members' workers attach to each bot's own home, so its folder panels are always empty. */
   isGroupHome?: boolean
+  /** The workspace's owner lives on another machine; remote-only panels stay hidden. */
+  hasRemoteHost?: boolean
   /** The focused native chat has started orchestration workers, which the Activity panel lists. */
   hasChatWorkers?: boolean
 }
@@ -44,6 +46,6 @@ export function getVisibleRightSidebarActivityItems(
             !isFolder ||
             (isFolderWorkspace && !isGroupHome && item.id === 'source-control')) &&
           (!item.folderOnly || (isFolderWorkspace && !isGroupHome)) &&
-          (!item.sshOnly || hasSshHost))
+          (!item.remoteHostOnly || hasSshHost))
   )
 }

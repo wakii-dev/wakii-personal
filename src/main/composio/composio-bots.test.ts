@@ -627,11 +627,11 @@ describe('Composio apps for a bot', () => {
       botExists: (botId) => botId === 'bot-1',
       onProjectRekeyed: rekeyed
     })
-    cleanup.add({ botId: 'gone', project: subject.project() })
+    cleanup.add({ botId: 'gone', project: await subject.project() })
     // The old key is refused now, as after regenerating it in Composio.
     key = 'ak_one'
     await subject.setKey('ak_one_new')
-    expect(rekeyed).toHaveBeenCalledWith(expect.any(String), subject.project())
+    expect(rekeyed).toHaveBeenCalledWith(expect.any(String), await subject.project())
     await vi.waitFor(() => expect(cleanup.pending()).toEqual([]))
     expect(deleted).toEqual(['ca_1'])
   })

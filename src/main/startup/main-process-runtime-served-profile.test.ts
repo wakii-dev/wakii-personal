@@ -59,12 +59,21 @@ vi.mock('../browser/sessions/profiles/browser-session-registry', () => ({
   browserSessionRegistry: {}
 }))
 
+import type { DesktopCore } from '../core-desktop/desktop-core'
+import type { DesktopRuntimeServiceDeps } from './runtime-startup/main-process-runtime-service'
 import { initializeMainProcessRuntime } from './runtime-startup/main-process-runtime-service'
 
 describe('desktop runtime construction', () => {
   // Bots record link owners from this profile's account; it must be the one whose store this is.
   it("serves the startup profile's store and names that same profile", () => {
-    initializeMainProcessRuntime()
+    initializeMainProcessRuntime(
+      {} as DesktopCore,
+      {
+        store: fixture.store,
+        stats: {},
+        servedOrcaProfileId: 'served-profile'
+      } as DesktopRuntimeServiceDeps
+    )
 
     const [store, , deps] = fixture.runtimeArgs[0] ?? []
     expect(store).toBe(fixture.store)

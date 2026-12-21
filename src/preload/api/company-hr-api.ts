@@ -15,7 +15,7 @@ export type CompanyHrSkill = { name: string; enabled: boolean; source: 'bundled'
 export type CompanyHrResult = { ok: true } | { ok: false; error: string }
 
 export type CompanyHrApi = {
-  rosterList: () => Promise<{ ok: true; members: CompanyHrMember[] }>
+  rosterList: () => Promise<{ ok: true; members: CompanyHrMember[] } | { ok: false; error: string }>
   rosterUpsert: (member: CompanyHrMember) => Promise<CompanyHrResult>
   rosterAssign: (args: { id: string; groupId: string | null }) => Promise<CompanyHrResult>
   rosterRemove: (args: { id: string }) => Promise<CompanyHrResult>

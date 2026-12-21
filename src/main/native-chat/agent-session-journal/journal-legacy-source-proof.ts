@@ -49,6 +49,8 @@ export type LegacySourceSession = {
   workspaceId: string
   epoch: string
   empty: boolean
+  /** The copy in this store is already converted (frontier's alreadyConverted count). */
+  ready?: boolean
 } & LegacySessionHold
 export type LegacyProofPage = {
   next: LegacyProofCursor | null

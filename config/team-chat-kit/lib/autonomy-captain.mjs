@@ -39,6 +39,7 @@ export function autonomyPolicyText() {
     '2. KHÔNG đụng migration phá dữ liệu, secret/env, workflow release, permission model.',
     '3. Mỗi slice có DoD đo được + test.',
     '4. Ước tổng ≤ 1 ngày công; vượt → tách ticket con trên Linear (parent) và chỉ chạy slice đầu.',
+    'Việc chưa xong Captain đặt snooze bằng lệnh room `snooze <id> <15m|30m|1h|2h|24h|HH:mm> [lý do]` — tick tự đẩy lại ⏰ khi đến hạn + lane rảnh (HOI-71).',
     'Vi phạm bất kỳ → ticket blocked + nêu lý do (comment task source do pipeline đảm nhiệm) + báo room.',
   ].join('\n')
 }
@@ -47,16 +48,15 @@ export function autonomyPolicyText() {
 // wake sẽ thấy ngay ticket + policy, không phải đoán).
 export function ticketRoomMessage(ticket, { maxConcurrent } = {}) {
   return [
-    '🎟 Autonomy: ticket ' + ticket.identifier + ' queued — "' + ticket.title + '" (provider ' + ticket.provider + ').',
-    'Captain room này tự xử lý theo policy autonomy — KHÔNG chờ duyệt CEO từng plan. maxConcurrent ' + (maxConcurrent ?? 1) + '.',
-    'Chi tiết: node:sqlite đọc bảng tickets (room=' + ticket.room + ', issue_id=' + ticket.issueId + ') + orca linear show ' + ticket.issueId + '.',
+    `🎟 Autonomy: ticket ${ticket.identifier} queued — "${ticket.title}" (provider ${ticket.provider}).`,
+    `Captain room này tự xử lý theo policy autonomy — KHÔNG chờ duyệt CEO từng plan. maxConcurrent ${maxConcurrent ?? 1}.`,
+    `Chi tiết: node:sqlite đọc bảng tickets (room=${ticket.room}, issue_id=${ticket.issueId}) + orca linear show ${ticket.issueId}.`,
   ].join('\n')
 }
 
 // Tin room khi ticket rơi blocked (human gate — CEO un-block bằng tay).
 export function blockedRoomMessage(ticket, error) {
-  return '⛔ Autonomy: ticket ' + ticket.identifier + ' BLOCKED (attempts chạm cap) — ' + error
-    + '. KHÔNG tự retry; CEO un-block bằng tay rồi ticket mới chạy lại.'
+  return `⛔ Autonomy: ticket ${ticket.identifier} BLOCKED (attempts chạm cap) — ${error}. KHÔNG tự retry; CEO un-block bằng tay rồi ticket mới chạy lại.`
 }
 
 // Dispatch fail → attempts++ GIỮ state (không phải transition — chỉ đếm);
@@ -65,7 +65,7 @@ export function blockedRoomMessage(ticket, error) {
 // 1 lần lúc rơi blocked (tin room do caller đăng).
 export function recordDispatchFail(db, ticketId, errorMessage) {
   const row = db.prepare('SELECT id, status, attempts FROM tickets WHERE id = ?').get(ticketId)
-  if (!row) throw new Error('recordDispatchFail: không thấy ticket ' + ticketId)
+  if (!row) { throw new Error(`recordDispatchFail: không thấy ticket ${ticketId}`) }
   if (row.status === 'done' || row.status === 'blocked') {
     return { status: row.status, attempts: row.attempts, notifyRoom: false } // terminal — no-op
   }

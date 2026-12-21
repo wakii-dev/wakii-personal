@@ -3,6 +3,7 @@ export const ORCHESTRATION_SEND_FLAGS = [
   'to',
   'chat',
   'item',
+  'for',
   'file',
   'on',
   'on-client',
@@ -14,6 +15,7 @@ export const ORCHESTRATION_SEND_FLAGS = [
   'type',
   'priority',
   'thread-id',
+  'room',
   'payload',
   'task-id',
   'dispatch-id',
@@ -22,5 +24,7 @@ export const ORCHESTRATION_SEND_FLAGS = [
   'outcome',
   'files-modified',
   'report-path',
-  'phase'
+  'phase',
+  'interrupt',
+  'delivery'
 ] as const

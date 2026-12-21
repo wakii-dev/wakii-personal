@@ -1,0 +1,419 @@
+<!doctype html>
+<!--
+  FI-478 / SF-1 · Command Palette ⌘⇧P — HƯỚNG C: "Linear/Raycast" (category-first + provenance)
+  ═══════════════════════════════════════════════════════════════════════════════════════════
+  ĐIỂM KHÁC BIỆT so với A (Orca-native) và B (VSCode parity):
+  - Group theo category LUÔN hiển thị — cả khi đang search (Linear giữ grouping khi lọc).
+    Header: 11px uppercase 600 + letter-spacing 0.05em + hairline + count bên phải.
+  - Icon "đậm": mỗi lệnh có tile vuông 26px (bg --secondary, radius-md) — khác icon trần 16px
+    của A/B. Mỗi item 2 DÒNG: title + description 12px muted (Linear/Raycast style).
+  - Provenance nhìn thấy được: badge "core / plugin / cmd-j" cạnh title — thể hiện trực tiếp
+    contract PaletteCommandEntry.source (QĐ-12): 3 nguồn gộp trong 1 palette.
+  - Shortcut: keycap từng phím (nền --muted, border) — không phải chip rounded-full (A)
+    hay mono text (B).
+  - Input lớn (15px, hàng ~52px) + keycap "esc" bên phải (Raycast); palette 680px, radius-xl 14px.
+  - No-result: hero tile icon command + chips category bấm được (điền query theo nhóm — tìm
+    theo tên category là behavior thật của matcher).
+  => Định vị: palette như một sản phẩm riêng có identity, không phải phụ kiện của editor.
+
+  TOKENS: main.css (.dark) — không invent màu/size mới. PRODUCTION MAPPING như A/B.
+  Catalog 18 lệnh là MOCK (cmd-j quick-actions.ts + core keybindings điển hình).
+-->
+<html lang="vi" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SF-1 · Hướng C — Linear/Raycast (category-first + provenance)</title>
+<style>
+  /* ── Tokens: main.css .dark ── */
+  :root{
+    --background:#0a0a0a; --foreground:#fafafa; --card:#171717; --popover:#171717;
+    --popover-foreground:#fafafa; --primary:#e5e5e5; --secondary:#262626; --muted:#262626;
+    --muted-foreground:#a1a1a1; --accent:#404040; --accent-foreground:#fafafa;
+    --border:rgba(255,255,255,0.07); --editor-surface:#1e1e1e; --worktree-sidebar:#2a2a2a;
+    --radius-sm:6px; --radius-md:8px; --radius-xl:14px;
+    --shadow-floating:0 10px 24px rgba(0,0,0,0.18);
+    --font-sans:'Geist',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+    --font-mono:'SF Mono',SFMono-Regular,ui-monospace,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:var(--background);color:var(--foreground);font-family:var(--font-sans);
+    letter-spacing:0.01em;-webkit-font-smoothing:antialiased;overflow:hidden}
+  button{font:inherit;cursor:pointer}
+
+  .app-mock{position:fixed;inset:0;display:flex;flex-direction:column}
+  .mock-titlebar{height:36px;flex-shrink:0;display:flex;align-items:center;gap:6px;padding:0 12px;
+    background:var(--card);border-bottom:1px solid var(--border);color:var(--muted-foreground);
+    font-size:12px;font-weight:600}
+  .mock-dot{width:11px;height:11px;border-radius:50%;background:var(--accent)}
+  .mock-body{flex:1;display:flex;min-height:0}
+  .mock-sidebar{width:240px;flex-shrink:0;background:var(--worktree-sidebar);
+    border-right:1px solid var(--border);padding:10px 8px;display:flex;flex-direction:column;gap:6px}
+  .mock-row{height:26px;border-radius:4px;background:rgba(255,255,255,0.03)}
+  .mock-row:first-child{background:var(--accent)}
+  .mock-main{flex:1;background:var(--editor-surface);padding:16px 18px;font-family:var(--font-mono);
+    font-size:12px;line-height:1.9;color:var(--muted-foreground)}
+  .mock-main .dim{opacity:0.45}
+
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,0.5);backdrop-filter:blur(2px);z-index:10}
+
+  /* ── Palette ── */
+  .palette{position:fixed;top:18%;left:50%;transform:translateX(-50%);z-index:20;
+    width:680px;max-width:90vw;border-radius:var(--radius-xl);
+    border:1px solid rgba(255,255,255,0.10);background:rgba(23,23,23,0.92);
+    backdrop-filter:blur(24px);outline:none;
+    box-shadow:0 28px 80px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.05)}
+  .palette.hidden{display:none}
+
+  /* Input lớn kiểu Raycast + keycap esc bên phải */
+  .input-row{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border)}
+  .input-row > svg{width:18px;height:18px;flex-shrink:0;color:var(--muted-foreground)}
+  .input-row input{flex:1;background:transparent;border:none;outline:none;color:var(--foreground);
+    font-size:15px;font-family:inherit}
+  .input-row input::placeholder{color:var(--muted-foreground)}
+  kbd.keycap{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;
+    padding:0 6px;border-radius:5px;background:var(--muted);border:1px solid var(--border);
+    font-size:11px;font-family:inherit;color:var(--muted-foreground)}
+
+  .cmd-list{max-height:440px;overflow-y:auto;overflow-x:hidden;padding:2px 8px 8px;
+    scrollbar-width:thin;scrollbar-color:rgba(161,161,161,0.34) transparent}
+  .cmd-list::-webkit-scrollbar{width:12px}
+  .cmd-list::-webkit-scrollbar-thumb{background:rgba(161,161,161,0.28);border:3px solid transparent;
+    border-radius:0;background-clip:padding-box;min-height:28px}
+
+  /* Group header: uppercase + hairline + count — luôn hiện, kể cả khi search */
+  .group-head{display:flex;align-items:center;gap:10px;padding:12px 8px 5px;
+    font-size:11px;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;
+    color:var(--muted-foreground)}
+  .group-head .rule{flex:1;height:1px;background:var(--border)}
+  .group-head .count{font-weight:500;font-size:10px;letter-spacing:0}
+
+  /* Item: tile icon + 2 dòng + badge + keycap */
+  .cmd-item{display:flex;align-items:center;gap:11px;padding:7px 10px;border-radius:var(--radius-md);
+    cursor:default;user-select:none}
+  .tile{width:26px;height:26px;flex-shrink:0;border-radius:var(--radius-md);background:var(--secondary);
+    display:flex;align-items:center;justify-content:center;color:var(--popover-foreground);opacity:0.85}
+  .tile svg{width:14px;height:14px}
+  .cmd-main{min-width:0;flex:1}
+  .cmd-top{display:flex;align-items:center;gap:7px;min-width:0}
+  .cmd-label{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cmd-label .hl{font-weight:600}
+  .src-badge{flex-shrink:0;font-size:9.5px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;
+    color:var(--muted-foreground);border:1px solid var(--border);padding:1px 6px;border-radius:999px}
+  .cmd-desc{margin-top:1px;font-size:12px;color:var(--muted-foreground);
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cmd-keys{display:flex;gap:4px;flex-shrink:0}
+  .cmd-item.selected{background:var(--accent);color:var(--accent-foreground)}
+  .cmd-item.selected .tile{opacity:1}
+  .cmd-item.selected .cmd-desc{color:rgba(250,250,250,0.65)}
+
+  /* No-result: hero tile + chips category (bấm được — điền query theo nhóm) */
+  .empty-state{padding:26px 16px 22px;text-align:center}
+  .empty-hero{width:52px;height:52px;margin:0 auto 12px;border-radius:var(--radius-xl);
+    background:var(--secondary);display:flex;align-items:center;justify-content:center;color:var(--muted-foreground)}
+  .empty-hero svg{width:26px;height:26px}
+  .empty-state .msg{font-size:13.5px;color:var(--foreground)}
+  .empty-state .sub{margin-top:4px;font-size:12px;color:var(--muted-foreground)}
+  .chips{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .chips button{background:var(--secondary);border:1px solid var(--border);color:var(--foreground);
+    border-radius:999px;padding:5px 12px;font-size:12px}
+  .chips button:hover{background:var(--accent)}
+
+  /* Footer: identity trái · count nguồn giữa · keycap hints phải */
+  .cmd-footer{display:flex;align-items:center;gap:10px;padding:10px 16px;
+    border-top:1px solid var(--border);font-size:11px;color:var(--muted-foreground)}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--foreground)}
+  .brand .tile{width:20px;height:20px;border-radius:6px}
+  .brand .tile svg{width:11px;height:11px}
+  .footer-count{flex:1;text-align:center}
+  .footer-hints{display:flex;align-items:center;gap:6px}
+  .footer-hints kbd.keycap{min-width:20px;height:20px;font-size:10.5px}
+
+  .demo-bar{position:fixed;right:16px;bottom:16px;z-index:30;display:flex;gap:6px;align-items:center;
+    padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-md);
+    background:var(--card);font-size:12px;color:var(--muted-foreground)}
+  .demo-bar button{background:transparent;border:1px solid var(--border);color:var(--foreground);
+    border-radius:var(--radius-sm);padding:4px 10px;font-size:12px}
+  .demo-bar button:hover{background:var(--accent)}
+  .design-note{position:fixed;left:16px;bottom:16px;z-index:30;max-width:420px;
+    font-size:11px;line-height:1.5;color:var(--muted-foreground)}
+  .design-note b{color:var(--foreground)}
+  .toast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:40;
+    padding:10px 16px;border:1px solid var(--border);border-radius:var(--radius-md);
+    background:var(--popover);box-shadow:var(--shadow-floating);font-size:13px;
+    opacity:0;pointer-events:none;transition:opacity 150ms ease}
+  .toast.show{opacity:1}
+  [hidden]{display:none !important}
+</style>
+</head>
+<body>
+
+  <div class="app-mock" aria-hidden="true">
+    <div class="mock-titlebar">
+      <span class="mock-dot"></span><span class="mock-dot"></span><span class="mock-dot"></span>
+      <span style="margin-left:8px">Orca — wakii-main</span>
+    </div>
+    <div class="mock-body">
+      <div class="mock-sidebar">
+        <div class="mock-row"></div><div class="mock-row"></div><div class="mock-row"></div>
+        <div class="mock-row"></div><div class="mock-row"></div>
+      </div>
+      <div class="mock-main">
+        <div>$ pnpm test src/renderer/src/components/command-palette</div>
+        <div class="dim">RUN v3.2.4 &nbsp;·&nbsp; 42 passed</div>
+        <div>$ git status</div>
+        <div class="dim">nothing to commit, working tree clean</div>
+        <div>$ _</div>
+      </div>
+    </div>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <!-- ═══ PALETTE — Hướng C ═══ -->
+  <div class="palette" id="palette" role="dialog" aria-modal="true" aria-label="Command Palette">
+    <div class="input-row">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="q" type="text" placeholder="Tìm lệnh hoặc chạy tác vụ…" autocomplete="off" spellcheck="false"
+             role="combobox" aria-expanded="true" aria-controls="list">
+      <kbd class="keycap">esc</kbd>
+    </div>
+    <div class="cmd-list" id="list" role="listbox" aria-label="Danh sách lệnh"></div>
+    <div class="cmd-footer">
+      <span class="brand"><span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/></svg></span>Command Palette</span>
+      <span class="footer-count" id="count">—</span>
+      <span class="footer-hints">
+        <kbd class="keycap">↑↓</kbd><span>điều hướng</span>
+        <kbd class="keycap">↵</kbd><span>chạy</span>
+        <kbd class="keycap">esc</kbd><span>đóng</span>
+      </span>
+    </div>
+  </div>
+
+  <div class="design-note">
+    <b>SF-1 · Hướng C — Linear/Raycast.</b> Group category luôn hiện (kể cả khi search) với
+    hairline + count; icon tile 26px đậm; item 2 dòng (title + desc); badge provenance
+    core/plugin/cmd-j (đúng contract PaletteCommandEntry.source); keycap từng phím;
+    no-result có chips category bấm được.
+  </div>
+
+  <div class="demo-bar">
+    <span>Trạng thái demo:</span>
+    <button data-preset="">Rỗng (Gần đây)</button>
+    <button data-preset="ter">«ter» fuzzy</button>
+    <button data-preset="zxq">Không kết quả</button>
+    <button id="reopen" hidden>Mở lại ⌘⇧P</button>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+
+<script>
+const CAT = {terminal:'Terminal', view:'Chế độ xem', git:'Git', file:'Tệp', edit:'Chỉnh sửa', plugin:'Plugin'}
+const CAT_ORDER = ['terminal','view','git','file','edit','plugin']
+const COMMANDS = [
+  {id:'terminal.new',           icon:'square-terminal', title:'Terminal tab mới',          cat:'terminal', src:'cmd-j',  keys:['⌘','T'],     desc:'Mở tab terminal trong workspace đang mở.'},
+  {id:'terminal.split',         icon:'columns-2',       title:'Chia đôi terminal',         cat:'terminal', src:'core',   keys:['⌘','D'],     desc:'Tách pane terminal đang chọn thành hai.'},
+  {id:'terminal.clear',         icon:'eraser',          title:'Xoá màn hình terminal',     cat:'terminal', src:'core',   keys:['⌘','K'],     desc:'Xoá scrollback của pane hiện tại.'},
+  {id:'terminal.close',         icon:'x',               title:'Đóng terminal hiện tại',    cat:'terminal', src:'core',   keys:['⇧','⌘','W'], desc:''},
+  {id:'terminal.search',        icon:'search',          title:'Tìm trong terminal',        cat:'terminal', src:'core',   keys:['⌘','F'],     desc:''},
+  {id:'terminal.quickcmd.add',  icon:'play',            title:'Thêm Quick Command',        cat:'terminal', src:'cmd-j',  keys:[],            desc:'Lưu một lệnh terminal hay dùng.'},
+  {id:'view.sidebar.toggle',    icon:'panel-left',      title:'Ẩn / hiện thanh bên',       cat:'view',     src:'core',   keys:['⌘','B'],     desc:''},
+  {id:'view.palette.file',      icon:'file',            title:'Mở nhanh tệp (Go to File)', cat:'view',     src:'core',   keys:['⌘','P'],     desc:''},
+  {id:'view.settings',          icon:'sliders',         title:'Mở Cài đặt',                cat:'view',     src:'core',   keys:['⌘',','],     desc:''},
+  {id:'view.reload',            icon:'rotate-cw',       title:'Nạp lại cửa sổ',            cat:'view',     src:'core',   keys:['⇧','⌘','R'], desc:''},
+  {id:'view.devtools',          icon:'code',            title:'Công cụ nhà phát triển',    cat:'view',     src:'core',   keys:['⌥','⌘','I'], desc:''},
+  {id:'file.markdown.new',      icon:'file-text',       title:'Tạo tệp Markdown mới',      cat:'file',     src:'cmd-j',  keys:[],            desc:'Tạo tệp .md không tên trong workspace.'},
+  {id:'git.worktree.create',    icon:'git-branch',      title:'Tạo worktree mới',          cat:'git',      src:'cmd-j',  keys:['⇧','⌘','N'], desc:'Bắt đầu một worktree mới.'},
+  {id:'git.worktree.delete',    icon:'trash-2',         title:'Xoá worktree hiện tại',     cat:'git',      src:'cmd-j',  keys:[],            desc:''},
+  {id:'edit.copyLastOutput',    icon:'copy',            title:'Sao chép đầu ra cuối',      cat:'edit',     src:'core',   keys:['⇧','⌘','C'], desc:''},
+  {id:'plugin.navigate.worktrees', icon:'compass',      title:'Đi tới worktree…',          cat:'plugin',   src:'plugin', keys:[],            desc:'Nhảy nhanh giữa các worktree.'},
+  {id:'plugin.navigate.dashboard', icon:'layout-dashboard', title:'Mở dashboard tiến trình', cat:'plugin',   src:'plugin', keys:[],            desc:''},
+  {id:'browser.tab.new',        icon:'globe',           title:'Mở tab trình duyệt mới',    cat:'view',     src:'cmd-j',  keys:[],            desc:'Mở trình duyệt trong workspace đang mở.'}
+]
+const RECENT_IDS = ['terminal.new','git.worktree.create','view.settings','terminal.split']
+
+const ICONS = {
+  'square-terminal':'<path d="m7 11 2-2-2-2"/><path d="M11 13h4"/><rect width="18" height="18" x="3" y="3" rx="2"/>',
+  'columns-2':'<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 3v18"/>',
+  'eraser':'<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/>',
+  'x':'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  'search':'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  'panel-left':'<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>',
+  'sliders':'<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
+  'rotate-cw':'<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',
+  'code':'<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>',
+  'file-text':'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/>',
+  'file':'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>',
+  'git-branch':'<line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/>',
+  'trash-2':'<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>',
+  'copy':'<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  'compass':'<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88"/>',
+  'layout-dashboard':'<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
+  'globe':'<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+  'play':'<polygon points="6 3 20 12 6 21 6 3"/>'
+}
+function icon(name){
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]||''}</svg>`
+}
+
+function fuzzy(q, s){
+  if(!q) return {score:0, idx:[]}
+  const Q=q.toLowerCase(), S=s.toLowerCase()
+  let qi=0, prev=-2, score=0; const idx=[]
+  for(let i=0;i<S.length && qi<Q.length;i++){
+    if(S[i]===Q[qi]){
+      score += (i===prev+1 ? 6 : 2) + (i===0 || /[^a-z0-9]/.test(S[i-1]) ? 5 : 0)
+      idx.push(i); prev=i; qi++
+    }
+  }
+  return qi===Q.length ? {score, idx} : null
+}
+/* Tìm trên title + id + tên category (chips no-result dựa vào field này) */
+function search(q){
+  const out=[]
+  for(const c of COMMANDS){
+    const t=fuzzy(q,c.title), d=fuzzy(q,c.id), k=fuzzy(q,CAT[c.cat])
+    if(!t && !d && !k) continue
+    out.push({c, score:(t?t.score*3:0)+(d?d.score:0)+(k?k.score:0), idx:t?t.idx:[]})
+  }
+  out.sort((a,b)=>b.score-a.score)
+  return out
+}
+function groupByCat(res){
+  const g=new Map()
+  for(const r of res){
+    if(!g.has(r.c.cat)) g.set(r.c.cat, [])
+    g.get(r.c.cat).push(r)
+  }
+  return CAT_ORDER.filter(cat=>g.has(cat)).map(cat=>({cat, entries:g.get(cat)}))
+}
+
+const input=document.getElementById('q'), listEl=document.getElementById('list'), countEl=document.getElementById('count')
+let sel=0, items=[]
+
+function hl(text, idx){
+  if(!idx.length) return escapeHtml(text)
+  let out='', prev=0
+  for(const i of idx){
+    out+=escapeHtml(text.slice(prev,i))+'<span class="hl">'+escapeHtml(text[i])+'</span>'
+    prev=i+1
+  }
+  return out+escapeHtml(text.slice(prev))
+}
+function escapeHtml(s){return s.replace(/[&<>"]/g, ch=>({'&':'&','<':'<','>':'>','"':'"'}[ch]))}
+
+function itemHTML(entry, i){
+  const {c, idx}=entry
+  return `<div class="cmd-item${i===sel?' selected':''}" id="pi-${i}" role="option"
+    aria-selected="${i===sel}" data-idx="${i}">
+    <span class="tile">${icon(c.icon)}</span>
+    <span class="cmd-main">
+      <span class="cmd-top">
+        <span class="cmd-label">${hl(c.title, idx)}</span>
+        <span class="src-badge">${c.src}</span>
+      </span>
+      ${c.desc?`<span class="cmd-desc">${escapeHtml(c.desc)}</span>`:''}
+    </span>
+    <span class="cmd-keys">${c.keys.map(k=>`<kbd class="keycap">${k}</kbd>`).join('')}</span>
+  </div>`
+}
+function groupHeadHTML(label, n){
+  return `<div class="group-head">${escapeHtml(label)}<span class="rule"></span><span class="count">${n}</span></div>`
+}
+
+function render(){
+  const q=input.value.trim()
+  items=[]; let html=''
+  if(!q){
+    const recent=RECENT_IDS.map(id=>COMMANDS.find(c=>c.id===id)).map(c=>({c, idx:[]}))
+    const rest=COMMANDS.filter(c=>!RECENT_IDS.includes(c.id))
+    items=[...recent]
+    html+=groupHeadHTML('Gần đây', recent.length)
+    html+=recent.map((e,i)=>itemHTML(e,i)).join('')
+    for(const g of groupByCat(rest.map(c=>({c, idx:[]})))){
+      html+=groupHeadHTML(CAT[g.cat], g.entries.length)
+      for(const e of g.entries){ html+=itemHTML(e, items.length); items.push(e) }
+    }
+  } else {
+    const res=search(q)
+    if(!res.length){
+      html=`<div class="empty-state">
+        <div class="empty-hero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/></svg></div>
+        <div class="msg">Không tìm thấy lệnh nào cho «${escapeHtml(q)}»</div>
+        <div class="sub">Thử một nhóm lệnh:</div>
+        <div class="chips">${CAT_ORDER.map(cat=>`<button data-cat="${CAT[cat]}">${CAT[cat]}</button>`).join('')}</div>
+      </div>`
+    } else {
+      for(const g of groupByCat(res)){
+        html+=groupHeadHTML(CAT[g.cat], g.entries.length)
+        for(const e of g.entries){ html+=itemHTML(e, items.length); items.push(e) }
+      }
+    }
+  }
+  listEl.innerHTML=html
+  sel=Math.min(sel, Math.max(items.length-1,0))
+  countEl.textContent=items.length ? `${items.length} lệnh · 3 nguồn (core, plugin, cmd-j)` : '—'
+  paint()
+}
+function paint(){
+  listEl.querySelectorAll('.cmd-item').forEach(el=>{
+    const on=Number(el.dataset.idx)===sel
+    el.classList.toggle('selected',on); el.setAttribute('aria-selected',on)
+  })
+  const cur=listEl.querySelector(`[data-idx="${sel}"]`)
+  if(cur) keepVisible(cur)
+}
+function keepVisible(el){
+  const top=el.offsetTop, bot=top+el.offsetHeight
+  if(top<listEl.scrollTop+8) listEl.scrollTop=top-8
+  else if(bot>listEl.scrollTop+listEl.clientHeight-8) listEl.scrollTop=bot-listEl.clientHeight+8
+}
+
+function run(entry){
+  const toast=document.getElementById('toast')
+  toast.textContent=`↵ Đã kích hoạt «${entry.c.title}» — mock, không chạy lệnh thật.`
+  toast.classList.add('show')
+  clearTimeout(toast._t); toast._t=setTimeout(()=>toast.classList.remove('show'),1600)
+}
+function closePalette(){
+  document.getElementById('palette').classList.add('hidden')
+  document.getElementById('scrim').style.display='none'
+  document.getElementById('reopen').hidden=false
+}
+function openPalette(){
+  document.getElementById('palette').classList.remove('hidden')
+  document.getElementById('scrim').style.display=''
+  document.getElementById('reopen').hidden=true
+  input.focus()
+}
+input.addEventListener('input',()=>{sel=0; render()})
+input.addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'){e.preventDefault(); if(items.length){sel=(sel+1)%items.length; paint()}}
+  else if(e.key==='ArrowUp'){e.preventDefault(); if(items.length){sel=(sel-1+items.length)%items.length; paint()}}
+  else if(e.key==='Enter'){e.preventDefault(); if(items[sel]) run(items[sel])}
+  else if(e.key==='Escape'){e.preventDefault(); closePalette()}
+})
+listEl.addEventListener('mousemove',e=>{
+  const it=e.target.closest('.cmd-item'); if(!it) return
+  const i=Number(it.dataset.idx); if(i!==sel){sel=i; paint()}
+})
+listEl.addEventListener('click',e=>{
+  const it=e.target.closest('.cmd-item'); if(!it) return
+  sel=Number(it.dataset.idx); paint(); run(items[sel])
+})
+/* Chips category (no-result): điền query = tên nhóm — matcher tìm trên tên category */
+listEl.addEventListener('click',e=>{
+  const chip=e.target.closest('[data-cat]'); if(!chip) return
+  input.value=chip.dataset.cat; sel=0; render(); input.focus()
+})
+window.addEventListener('keydown',e=>{
+  if(e.metaKey && e.shiftKey && e.key.toLowerCase()==='p'){e.preventDefault(); openPalette()}
+})
+document.getElementById('reopen').addEventListener('click',openPalette)
+document.querySelectorAll('[data-preset]').forEach(btn=>{
+  btn.addEventListener('click',()=>{openPalette(); input.value=btn.dataset.preset; sel=0; render(); input.focus()})
+})
+
+render(); input.focus()
+</script>
+</body>
+</html>

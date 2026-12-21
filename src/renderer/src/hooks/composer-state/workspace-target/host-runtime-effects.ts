@@ -158,7 +158,11 @@ export function useHostRuntimeEffects(input: HostRuntimeEffectsInput) {
     if (!liveRepo || connection?.targetId !== targetId) {
       return
     }
-    const liveStatus = selectRepoSshGateInput(liveState, liveRepo).status
+    const liveStatus = selectRepoSshGateInput(
+      liveState,
+      liveState.runtimeStatusByEnvironmentId,
+      liveRepo
+    ).status
     if (liveStatus === 'connected' || isConnectingSshStatus(liveStatus)) {
       return
     }

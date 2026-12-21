@@ -8,6 +8,16 @@ import {
   REPLY_ONLY_REFUSAL
 } from '../bots/bot-look-around-policy'
 
+const READ_ONLY_ASK_REFUSAL =
+  'This call needs a confirmation that no one can give in this run. Carry on without it, and do not retry it outside the sandbox.'
+
+/** Claude still asks past the hook's allow (an unsandboxed retry, a safety check on a network
+ *  path). A read-only run has no one to answer, and the model controls what raises those asks
+ *  (`dangerouslyDisableSandbox`, the paths it reads), so every ask is refused, never approved. */
+export function claudeReadOnlyAskRefusal(mode: ReadOnlySessionMode): string {
+  return mode === 'look-around' ? READ_ONLY_ASK_REFUSAL : REPLY_ONLY_REFUSAL
+}
+
 /** An SDK hook beats the user's allow rules and full access, and covers MCP tools. */
 function preToolUse(mode: ReadOnlySessionMode): HookCallback {
   return async (input) => {
@@ -17,11 +27,19 @@ function preToolUse(mode: ReadOnlySessionMode): HookCallback {
     const decision =
       mode === 'look-around' ? lookAroundToolDecision(input.tool_name, input.tool_input) : 'deny'
     const reason = mode === 'look-around' ? LOOK_AROUND_REFUSAL : REPLY_ONLY_REFUSAL
+    // SDK 0.3.330 names the decision ('allow' | 'deny' | 'ask') and carries its reason beside it.
+    const outcome: { decision: 'allow' | 'deny'; reason?: string } =
+      typeof decision === 'string'
+        ? { decision, reason }
+        : {
+            decision: decision.decision,
+            ...(decision.decision === 'deny' ? { reason: decision.reason } : {})
+          }
     return {
       hookSpecificOutput: {
         hookEventName: 'PreToolUse',
-        permissionDecision: decision,
-        ...(decision === 'deny' ? { permissionDecisionReason: reason } : {})
+        permissionDecision: outcome.decision,
+        permissionDecisionReason: outcome.reason
       }
     }
   }
@@ -31,11 +49,11 @@ export const claudeReadOnlyPreToolUse: HookCallback = preToolUse('look-around')
 
 export type ClaudeReadOnlyOptions = Pick<
   ClaudeAgentSdkOptions,
-  'hooks' | 'disallowedTools' | 'tools' | 'strictMcpConfig' | 'settings'
+  'hooks' | 'disallowedTools' | 'tools' | 'strictMcpConfig' | 'settings' | 'persistSession'
 >
 
-/** A reply-only run also gets no built-in tools, no MCP servers from any config, and none of the
- *  hooks the user's settings or plugins configure. */
+/** A reply-only run also gets no built-in tools, no MCP servers from any config, none of the
+ *  hooks the user's settings or plugins configure, and no saved transcript on disk. */
 export function claudeReadOnlyOptions(
   mode: ReadOnlySessionMode = 'look-around'
 ): ClaudeReadOnlyOptions {
@@ -45,5 +63,11 @@ export function claudeReadOnlyOptions(
   }
   return mode === 'look-around'
     ? guarded
-    : { ...guarded, tools: [], strictMcpConfig: true, settings: { disableAllHooks: true } }
+    : {
+        ...guarded,
+        tools: [],
+        strictMcpConfig: true,
+        settings: { disableAllHooks: true },
+        persistSession: false
+      }
 }

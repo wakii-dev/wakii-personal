@@ -550,6 +550,12 @@
       "description": "PreToolUse Edit|Write|MultiEdit guard chặn ghi .env/.env.*/pem/id_rsa*/key — exit 2, fail-open, GUARD_OFF escape (GH-87)"
     },
     {
+      "name": "bot-write-block",
+      "type": "bin",
+      "category": "infra",
+      "description": "PreToolUse guard chặn MỌI bot tự ghi file (Edit|Write|NotebookEdit) — bot là PM, ghi file là việc worker (team-orch worker-start); exit 2 kèm chỉ dẫn dispatch, fail-open, GUARD_OFF escape"
+    },
+    {
       "name": "source-sync-dispatch",
       "type": "bin",
       "category": "infra",
@@ -716,6 +722,17 @@
       ],
       "outputs": "event phát tự động + marker plan-gate theo path + sync reconciliation thuần CLI",
       "description": "Wrapper orchestration: feature-open/worker-start/gate-resolve/stop/abandon/task-update phát event; sync đối chiếu DB thật"
+    },
+    {
+      "name": "recipe-run",
+      "type": "bin",
+      "category": "ops",
+      "owner": "wakii",
+      "inputs": [
+        "--recipe <id> --inputs <json> --channel <room> --from <pm> (hoặc subcommand list/charter/status/resume)"
+      ],
+      "outputs": "recipe_runs/recipe_step_runs checkpoint + lifecycle tin idempotent trong room + [HỎI] khi blocked",
+      "description": "Thin shim tới orca recipe (R2.0 runner): PM chọn recipe từ catalog, chạy deterministic qua seat worker theo charter; caffeinate khi nền"
     },
     {
       "name": "story-guard-plan-gate",
@@ -1476,5 +1493,5 @@
       "owner": "team-core"
     }
   ],
-  "kitHash": "9936706b056ff2b7"
+  "kitHash": "1e4fe7e8ff963afd"
 }

@@ -8,6 +8,7 @@ import {
   type NativeChatWorkerApproval
 } from './native-chat-worker-approval-feed'
 
+const LOCAL_TARGET = { kind: 'local' } as const
 const stream = vi.hoisted(() => ({ emit: (_frame: unknown): void => {} }))
 vi.mock('@/runtime/rpc/subscriptions/runtime-rpc-subscribe', () => ({
   subscribeRuntimeRpc: (
@@ -60,8 +61,8 @@ describe('worker approval feed', () => {
   it('moves an answered prompt into the transcript at once, not after a pause above the composer', () => {
     const party = 'orca_session_id:coordinator'
     const view = renderHook(() => ({
-      pinned: useNativeChatPinnedWorkerApprovals(party),
-      receipts: useNativeChatWorkerApprovalReceipts(party)
+      pinned: useNativeChatPinnedWorkerApprovals(LOCAL_TARGET, party),
+      receipts: useNativeChatWorkerApprovalReceipts(LOCAL_TARGET, party)
     }))
     sendList([entry('open')])
     expect(view.result.current.pinned.map((e) => e.approval.state)).toEqual(['open'])

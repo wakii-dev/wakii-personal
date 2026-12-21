@@ -15,7 +15,6 @@ function Composer() {
       setPreview(url)
       return 'pending-image'
     },
-    resolvePendingImageAttachment: () => {},
     dropPendingImageAttachment: () => setPreview(undefined)
   })
   return (

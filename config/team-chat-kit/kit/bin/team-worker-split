@@ -20,12 +20,15 @@ if [ -z "$ORCA" ]; then
 fi
 HERE="$(cd "$(dirname "$0")" && pwd)"
 CL="${WAKII_CLAUDE_HOME:-$HOME/.claude}"
-ROOM="" NAME="" TITLE="" PROVIDER=""
+ROOM="" NAME="" TITLE="" PROVIDER="" TASK="" SPEC_FILE="" DRYRUN=0
 while [ $# -gt 0 ]; do case "$1" in
   --room) ROOM="$2"; shift 2 ;;
   --name) NAME="$2"; shift 2 ;;
   --title) TITLE="$2"; shift 2 ;;
   --provider) PROVIDER="$2"; shift 2 ;;
+  --task) TASK="$2"; shift 2 ;;
+  --spec-file) SPEC_FILE="$2"; shift 2 ;;
+  --print-spawn-cmd) DRYRUN=1; shift ;;  # smoke: chỉ in SPAWN_CMD, không split/register
   *) shift ;;
 esac; done
 [ -n "$ROOM" ] && [ -n "$NAME" ] || { echo "usage: team-worker-split --room <room> --name <tên> [--provider <p>]" >&2; exit 2; }
@@ -85,7 +88,7 @@ try:
     workers = [(p, {"at": hired}) for p, hired in db.execute(
         "SELECT pane, hired_at FROM workers WHERE room = ? AND name <> 'captain'", (room,)).fetchall()]
     capt = next((p for (p,) in db.execute(
-        "SELECT pane FROM workers WHERE room = ? AND name = 'captain'", (room,)).fetchall()), "")
+        "SELECT pane FROM workers WHERE room = ? AND name = 'captain' AND ended_at IS NULL ORDER BY hired_at DESC", (room,)).fetchall()), "")
 except Exception:
     workers, capt = [], ""
 try: cap = int(json.load(open(roster, encoding="utf-8")).get("concurrency", 3))
@@ -147,8 +150,83 @@ SEATNO=$(printf '%s' "$SEAT" | cut -d' ' -f3)
 CNT=$(printf '%s' "$SEAT" | cut -d' ' -f4)
 
 echo "team-worker-split: ghế $SEATNO/6 — split $DIR từ $BASE (provider $PROVIDER)…"
+# Bot session chạy với CLAUDE_CONFIG_DIR trỏ bot home/.claude (headless probe
+# 05/12: không có thì claude load config mặc định ~/.claude → hook bot home
+# không bao giờ fire). Resolve theo botsRootFolder: bot.json name khớp NAME.
+# WAKII_BOT_NO_WRITE=1 → belt-and-suspenders --disallowedTools (mặc định OFF).
+SPAWN_CMD="$P_CMD"
+BOT_HOME=$(BOTS_ROOT="${WAKII_BOTS_ROOT:-$HOME/Library/Application Support/Wakii/bots}" python3 - "$NAME" <<'PY'
+import json, os, sys
+root, want = os.environ["BOTS_ROOT"], sys.argv[1].strip().lower()
+try:
+    for d in sorted(os.listdir(root)):
+        meta = os.path.join(root, d, "bot.json")
+        if not os.path.isfile(meta):
+            continue
+        try:
+            name = str(json.load(open(meta, encoding="utf-8")).get("name") or d)
+        except Exception:
+            continue
+        if name.strip().lower() == want:
+            print(os.path.join(root, d)); break
+except OSError:
+    pass
+PY
+)
+if [ -n "$BOT_HOME" ] && [ -d "$BOT_HOME/.claude" ]; then
+  echo "team-worker-split: bot home $BOT_HOME — spawn với WAKII_BOT_HOME + WAKII_BOT_MEMORY=$BOT_HOME/memory"
+  # Dùng lại claude code đã setup (~/.claude có GLM env + credentials) — KHÔNG CLAUDE_CONFIG_DIR riêng, không login lại.
+  # Rào cứng ghi qua hook bot-write-block trong ~/.claude/settings.json: chỉ deny khi env WAKII_BOT_ROLE=pm.
+  # Memory wire: WAKII_BOT_MEMORY trỏ <bot home>/memory — bin team-memory + kit đọc env này;
+  # brief dòng cuối nhắc worker nạp MEMORY.md index + chốt bài học qua team-memory.
+  SPAWN_CMD="env WAKII_BOT_ROLE=pm WAKII_BOT_HOME=\"$BOT_HOME\" WAKII_BOT_MEMORY=\"$BOT_HOME/memory\" $P_CMD"
+  MEM_BRIEF=" Memory bot của bạn: $BOT_HOME/memory — vào việc nạp MEMORY.md index trước; chốt bài học trước khi end turn: ~/.claude/bin/team-memory --bot $NAME --topic <slug> --fact \"<1 dòng>\"."
+fi
+# Provider-agnostic write guard — chỉ bật khi WAKII_BOT_NO_WRITE=1 (mặc định OFF).
+# Giới hạn từng provider (khảo sát 05/12):
+#   claude → --disallowedTools Write,Edit,NotebookEdit (flag chính chủ Claude Code).
+#   codex  → CÓ sandbox_mode="read-only" NHƯNG builtin cmd dùng
+#            --dangerously-bypass-approvals-and-sandbox (đối lập — tự tắt sandbox,
+#            2 flag xung đột) → không chèn deny additive được → warning.
+#   gemini → --yolo auto-accept mọi tool, CLI không có flag deny tool → warning.
+#   cursor → cursor-agent không có flag deny tool → warning.
+#   custom (team-chat.providers roster) → cmd tự khai cú pháp bất kỳ → không
+#            biết chèn deny an toàn → warning.
+# Warning = fail-visible: in ra log spawn + dòng brief (NO_WRITE_BRIEF).
+NO_WRITE_BRIEF=""
+if [ "${WAKII_BOT_NO_WRITE:-0}" = "1" ]; then
+  case "$PROVIDER" in
+    claude)
+      echo "team-worker-split: WAKII_BOT_NO_WRITE=1 — thêm --disallowedTools Write,Edit,NotebookEdit"
+      SPAWN_CMD="$SPAWN_CMD --disallowedTools Write,Edit,NotebookEdit" ;;
+    *)
+      echo "⚠ team-worker-split: WAKII_BOT_NO_WRITE=1 nhưng provider '$PROVIDER' không có flag deny tool tương thích cmd builtin — bot này CHƯA có rào ghi" >&2
+      NO_WRITE_BRIEF=" ⚠ bot này CHƯA có rào ghi (provider $PROVIDER chưa hỗ trợ deny tool) — không giao việc tự ghi file cho nó." ;;
+  esac
+fi
+# Task + spec (defect 05/12: split spawn mất --task/--spec-file — captain dùng
+# script này trực tiếp, brief không có dòng Task/spec → worker ACK rồi ngồi trống).
+# File spec → trỏ path tuyệt đối (pane idle cấm prompt dài — chuẩn team-orch).
+TASK_LINE=""
+[ -n "${TASK:-}" ] && TASK_LINE=" Task: $TASK."
+SPEC_NOTE=""
+if [ -n "${SPEC_FILE:-}" ] && [ "${SPEC_FILE:-}" != "-" ] && [ -f "$SPEC_FILE" ]; then
+  SPEC_NOTE="Nhiệm vụ đầy đủ ở $(cd "$(dirname "$SPEC_FILE")" && pwd)/$(basename "$SPEC_FILE") — đọc file, làm theo DoD, DONE qua team-chat."
+fi
+# D3 (turn end sớm): Task đã gán → ACK xong LÀM NGAY, không chờ lệnh; chờ gate
+# duyệt bằng team-orch gate-wait (loop nằm TRONG bin — text lệnh worker gõ
+# không có chữ ký ghi/loop nên không bị story-guard-plan-gate chặn; 'bash -c
+# until…' bị chặn G3.5 → worker end turn đứng idle — weaver2/smith 05/12).
+if [ -n "${TASK:-}" ]; then
+  CLOSE_LINE=" Task đã gán ở trên — 1 tin ACK ngắn rồi LÀM NGAY (đọc spec nếu có), KHÔNG chờ lệnh thêm; chỉ dừng khi xong (DONE) hoặc báo BLOCKED."
+else
+  CLOSE_LINE=" Xác nhận 1 tin rồi nhận lệnh."
+fi
+BRIEF_TXT="Bạn là $NAME — worker trong room #${ROOM} (Wakii team). Worktree: $WT.${TASK_LINE} HỢP ĐỒNG: ${CL}/agents/captain.md mục Team Contract + Templates: ${CL}/skills/team-workflow/TEMPLATES.md. Nói chuyện qua chat: ${CL}/bin/team-chat send \"...\" (KHÔNG --from — tên theo pane). Có plan-gate: post [PLAN] trước khi ghi file: team-chat plan \"...\". Sau [PLAN] KHÔNG end turn — chờ duyệt TRONG turn: ${HERE}/team-orch gate-wait --worktree $WT (thoát ngay khi gate CLOSED; timeout mặc định 45'). DONE: team-chat done --did --test --evidence. KHÔNG commit.${CLOSE_LINE}${MEM_BRIEF:-}${NO_WRITE_BRIEF:-}"
+[ "$DRYRUN" = 1 ] && { printf '%s\n' "$SPAWN_CMD"; printf '[brief] %s\n' "$BRIEF_TXT"; [ -n "$SPEC_NOTE" ] && printf '[spec] %s\n' "$SPEC_NOTE"; exit 0; }
+
 OUT=$("$ORCA" terminal split --terminal "$BASE" --direction "$DIR" \
-  --command "$P_CMD" --json 2>&1) || { echo "$OUT" >&2; exit 1; }
+  --command "$SPAWN_CMD" --json 2>&1) || { echo "$OUT" >&2; exit 1; }
 PANE=$(printf '%s' "$OUT" | python3 -c '
 import json, sys
 def dig(o):
@@ -183,7 +261,7 @@ if ! wait_agent_ready "$PANE" "$ORCA" "$P_TUI"; then echo "⚠ agent chưa lên 
 # delivery confirm đọc lại tail pane kiểm prompt đã tiêu thụ (không còn text
 # kẹt). --enter của lần send có thể rơi khi TUI vừa paint xong → Enter follow-up
 # (no-op nếu đã submit) + verify needle 3 vòng.
-BRIEF_TXT="Bạn là $NAME — worker trong room #${ROOM} (Wakii team). Worktree: $WT. HỢP ĐỒNG: ${CL}/agents/captain.md mục Team Contract + Templates: ${CL}/skills/team-workflow/TEMPLATES.md. Nói chuyện qua chat: ${CL}/bin/team-chat send \"...\" (KHÔNG --from — tên theo pane). Có plan-gate: post [PLAN] trước khi ghi file: team-chat plan \"...\". Sau [PLAN] KHÔNG end turn — chờ duyệt TRONG turn: timeout 2700 bash -c 'until ${CL}/bin/team-chat read --last 5 --channel ${ROOM} 2>/dev/null | grep -q \"RECEIPT gate CLOSED\"; do sleep 60; done' (poll 60s, thoát ngay khi thấy gate CLOSED). DONE: team-chat done --did --test --evidence. KHÔNG commit. Xác nhận 1 tin rồi nhận lệnh."
+# BRIEF_TXT dựng ở phần trên (trước dry-run) — 1 nguồn duy nhất.
 "$ORCA" terminal send --terminal "$PANE" --text "$BRIEF_TXT" --enter --json > /dev/null 2>&1 \
   || echo "⚠ gửi brief fail (exit != 0)" >&2
 "$ORCA" terminal send --terminal "$PANE" --enter --json >/dev/null 2>&1 || true
@@ -194,4 +272,17 @@ for _i in 1 2 3; do
 done
 [ "$BRIEF_OK" -eq 1 ] && echo "→ brief đã gửi + xác nhận tiêu thụ trong pane" \
   || echo "⚠ brief KHÔNG xác nhận trong pane sau 3 vòng — text có thể kẹt, kiểm tra pane gửi tay" >&2
+if [ "$BRIEF_OK" -eq 1 ] && [ -n "${SPEC_NOTE:-}" ]; then
+  sleep 2  # tránh đè tin brief đang paint
+  SPEC_OK=0
+  for _j in 1 2 3; do
+    [ "$_j" -gt 1 ] && sleep 3
+    "$ORCA" terminal send --terminal "$PANE" --text "$SPEC_NOTE" --enter --json >/dev/null 2>&1 \
+      || echo "⚠ gửi spec fail (exit != 0)" >&2
+    "$ORCA" terminal send --terminal "$PANE" --enter --json >/dev/null 2>&1 || true # HOI-57 Enter follow-up
+    "$ORCA" terminal read --terminal "$PANE" --limit 40 2>/dev/null | grep -qF -- "$(printf '%s' "$SPEC_NOTE" | cut -c1-10)" && { SPEC_OK=1; break; }
+  done
+  [ "$SPEC_OK" -eq 1 ] && echo "→ spec đã gửi + xác nhận tiêu thụ trong pane" \
+    || echo "⚠ spec KHÔNG xác nhận trong pane sau 3 vòng — captain gửi tay" >&2
+fi
 echo "team-worker-split XONG: $NAME = $PANE (pane split, room #$ROOM, ghế $SEATNO/6)"

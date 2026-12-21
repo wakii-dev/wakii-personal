@@ -104,7 +104,7 @@ describe('bots.slack', () => {
   })
 
   it('clears the bot’s app once it is removed from Slack, in one workspace or all', async () => {
-    const both = { slackApps: [...nextSlackApps(inT1, { set: { appId: 'A2', teamId: 'T2' } })] }
+    const both = { slackApps: [...nextSlackApps(inT1, { appId: 'A2', teamId: 'T2' })] }
     mocks.call.mockResolvedValueOnce({ ok: true, value: undefined })
     await invoke('bots.slack.remove', { botId: 'bot-1', teamId: 'T2' })
     expect(mocks.call.mock.lastCall?.[0]).toMatch(/\/slack\?team=T2$/)
@@ -117,12 +117,12 @@ describe('bots.slack', () => {
   })
 
   it('adds a second workspace after the first, and replaces a workspace’s app in place', () => {
-    const second = nextSlackApps(inT1, { set: { appId: 'A2', teamId: 'T2' } })
+    const second = nextSlackApps(inT1, { appId: 'A2', teamId: 'T2' })
     expect(second).toEqual([inT1.slack, { appId: 'A2', teamId: 'T2' }])
     expect(
       nextSlackApps(
         { slack: second[0] ?? null, slackApps: second },
-        { set: { appId: 'A9', teamId: 'T1' } }
+        { appId: 'A9', teamId: 'T1' }
       )
     ).toEqual([
       { appId: 'A9', teamId: 'T1' },

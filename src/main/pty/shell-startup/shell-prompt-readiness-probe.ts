@@ -67,29 +67,21 @@ export function createShellPromptReadinessProbe(options: {
   }
 
   // A pty relay exec'd over the shell (kiro-cli-term, #25586) runs it as a child on an inner pty.
+  // With a login wrapper (macOS TCC) the relay is a grandchild, so the walk must recurse: the
+  // relay itself sits on the outer tty, and the real shell lives one level deeper on an inner pty.
   const isRelayedShellAtPrompt = async (
     relayPid: number,
     scheduledGeneration: number
-  ): Promise<boolean> => {
-    for (const childPid of await listChildProcessIds(relayPid)) {
-      const child = await readShellProcessReadiness(childPid).catch(() => null)
-      if (isStale(scheduledGeneration)) {
-        return false
-      }
-      if (
-        !child?.foreground ||
-        !child.ttyPath ||
-        child.ttyPath === options.slavePath ||
-        !(await isExpectedShell(child.executablePath))
-      ) {
-        continue
-      }
-      if ((await createPtySlaveLineEditorProbe(child.ttyPath)?.()) === 'line-editor') {
-        return true
-      }
-    }
-    return false
-  }
+  ): Promise<boolean> =>
+    findRelayedShellAtPrompt(relayPid, {
+      slavePath: options.slavePath,
+      isStale: () => isStale(scheduledGeneration),
+      listChildren: listChildProcessIds,
+      readProcess: (pid) => readShellProcessReadiness(pid).catch(() => null),
+      isExpectedShell,
+      probeTty: (ttyPath) =>
+        createPtySlaveLineEditorProbe(ttyPath)?.() ?? Promise.resolve('unknown')
+    })
 
   const probe = async (scheduledGeneration: number): Promise<void> => {
     if (isStale(scheduledGeneration)) {
@@ -146,4 +138,52 @@ export function createShellPromptReadinessProbe(options: {
       }
     }
   }
+}
+
+/** Walks a relay chain looking for the real shell at a line-editor prompt on an inner pty. */
+export async function findRelayedShellAtPrompt(
+  relayPid: number,
+  deps: {
+    slavePath: string | undefined
+    isStale: () => boolean
+    listChildren: (pid: number) => Promise<number[]>
+    readProcess: (pid: number) => Promise<{
+      foreground: boolean
+      ttyPath: string | null
+      executablePath: string
+    } | null>
+    isExpectedShell: (executablePath: string) => Promise<boolean>
+    probeTty: (
+      ttyPath: string
+    ) => Promise<'line-editor' | 'other' | 'unknown' | 'unavailable' | undefined>
+  },
+  depth = 3
+): Promise<boolean> {
+  if (depth <= 0 || deps.isStale()) {
+    return false
+  }
+  for (const childPid of await deps.listChildren(relayPid)) {
+    const child = await deps.readProcess(childPid)
+    if (deps.isStale()) {
+      return false
+    }
+    if (!child?.foreground || !child.ttyPath) {
+      continue
+    }
+    if (
+      child.ttyPath !== deps.slavePath &&
+      (await deps.isExpectedShell(child.executablePath ?? '')) &&
+      (await deps.probeTty(child.ttyPath)) === 'line-editor'
+    ) {
+      return true
+    }
+    // A child on the outer tty is the relay itself (or another wrapper); descend past it.
+    if (await findRelayedShellAtPrompt(childPid, deps, depth - 1)) {
+      return true
+    }
+    if (deps.isStale()) {
+      return false
+    }
+  }
+  return false
 }

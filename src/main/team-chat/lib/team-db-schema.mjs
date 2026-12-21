@@ -257,5 +257,115 @@ BEGIN
 END;
 CREATE INDEX IF NOT EXISTS idx_events_kind_ts ON events(kind, ts);
 `
+  },
+  {
+    // v14 (BO-004 Bot Registry): bảng company_bot_registry — botId canonical
+    // liên kết identity Bots system qua identity_ref UNIQUE (con trỏ, KHÔNG
+    // nhân bản SOUL/MEMORY). company_audit_events: audit trail bắt buộc cho
+    // MỌI mutation registry (plan §7.1) — writer phải đi qua service
+    // company-bot-registry.ts, không ghi table trực tiếp. Idempotent qua
+    // schema_migrations như các migration trước.
+    version: 14,
+    sql: `
+CREATE TABLE company_bot_registry (
+  bot_id       TEXT PRIMARY KEY,
+  identity_ref TEXT NOT NULL UNIQUE,
+  source       TEXT NOT NULL CHECK (source IN ('native','adopted')),
+  status       TEXT NOT NULL DEFAULT 'active'
+               CHECK (status IN ('active','inactive','suspended','retired')),
+  created_at   INTEGER NOT NULL,
+  updated_at   INTEGER NOT NULL
+);
+
+CREATE TABLE company_audit_events (
+  event_id     TEXT PRIMARY KEY,
+  actor        TEXT NOT NULL,
+  action       TEXT NOT NULL,
+  subject_type TEXT NOT NULL,
+  subject_id   TEXT NOT NULL,
+  before_json  TEXT,
+  after_json   TEXT,
+  created_at   INTEGER NOT NULL
+);
+CREATE INDEX idx_audit_subject
+  ON company_audit_events(subject_type, subject_id, created_at);
+`
+  },
+  {
+    // v15 (BO-005 Department + Position Registry): company_departments — đơn vị
+    // tổ chức tách khỏi Bot Identity (plan §3.2); code UNIQUE định danh ngắn,
+    // head_bot_id nullable trỏ company_bot_registry (không auto-gán), parent
+    // self-ref (service chặn cycle A→B→A). company_positions — chức danh thuộc
+    // department (FK), level CHECK 4 cấp; KHÔNG có responsibilities/
+    // requiredSkillIds (cần Skill Catalog BO-010), chỉ charter_ref nullable.
+    // Membership/Assignment là BO-006 — KHÔNG tạo bảng ở đây (plan §7.2).
+    // Mutation chỉ qua service company-org-service.ts /
+    // company-position-service.ts, mỗi mutation ghi audit (pattern BO-004).
+    version: 15,
+    sql: `
+CREATE TABLE company_departments (
+  department_id TEXT PRIMARY KEY,
+  code TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  description TEXT,
+  head_bot_id TEXT,
+  parent_department_id TEXT REFERENCES company_departments(department_id),
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','inactive')),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE company_positions (
+  position_id TEXT PRIMARY KEY,
+  department_id TEXT NOT NULL REFERENCES company_departments(department_id),
+  title TEXT NOT NULL,
+  level TEXT NOT NULL CHECK (level IN ('executive','head','lead','specialist')),
+  charter_ref TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX idx_company_positions_dept ON company_positions(department_id);
+`
+  },
+  {
+    // v16 (BO-006 Membership + Position Assignment): company_memberships — bot
+    // thuộc department (plan §3.3); company_position_assignments — bot giữ
+    // chức danh, department_id PHẢI khớp position.department_id (service
+    // chặn, FK chỉ trỏ bảng cha). Home department đơn: tối đa 1 membership
+    // primary active per bot — invariant enforce ở service (addMembership),
+    // không express được bằng CHECK. endMembership/endPositionAssignment chỉ
+    // set status=inactive + valid_to (KHÔNG xoá — history giữ nguyên).
+    // Mutation chỉ qua service company-org-service.ts /
+    // company-position-service.ts, mỗi mutation ghi audit (pattern BO-004).
+    version: 16,
+    sql: `
+CREATE TABLE company_memberships (
+  membership_id   TEXT PRIMARY KEY,
+  bot_id          TEXT NOT NULL REFERENCES company_bot_registry(bot_id),
+  department_id   TEXT NOT NULL REFERENCES company_departments(department_id),
+  membership_type TEXT NOT NULL CHECK (membership_type IN ('primary','secondary')),
+  status          TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','inactive')),
+  valid_from      INTEGER NOT NULL,
+  valid_to        INTEGER,
+  created_at      INTEGER NOT NULL,
+  updated_at      INTEGER NOT NULL
+);
+CREATE INDEX idx_company_memberships_bot ON company_memberships(bot_id);
+CREATE INDEX idx_company_memberships_dept ON company_memberships(department_id);
+
+CREATE TABLE company_position_assignments (
+  assignment_id   TEXT PRIMARY KEY,
+  bot_id          TEXT NOT NULL REFERENCES company_bot_registry(bot_id),
+  position_id     TEXT NOT NULL REFERENCES company_positions(position_id),
+  department_id   TEXT NOT NULL REFERENCES company_departments(department_id),
+  assignment_type TEXT NOT NULL CHECK (assignment_type IN ('primary','secondary')),
+  status          TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','inactive')),
+  valid_from      INTEGER NOT NULL,
+  valid_to        INTEGER,
+  created_at      INTEGER NOT NULL,
+  updated_at      INTEGER NOT NULL
+);
+CREATE INDEX idx_company_position_assignments_bot ON company_position_assignments(bot_id);
+CREATE INDEX idx_company_position_assignments_position ON company_position_assignments(position_id);
+`
   }
 ]

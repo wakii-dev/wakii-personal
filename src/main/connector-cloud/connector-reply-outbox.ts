@@ -24,8 +24,9 @@ import type { ConnectorReplyBody } from './connector-replies'
 
 export type ConnectorReplyJournal = {
   read(sessionId?: string): Promise<JournalConnectorReplyRow[]>
-  /** One page of an account's filled, unsent rows after a delivery id, in delivery id order. */
-  readOwed(
+  /** One page of an account's filled, unsent rows after a delivery id, in delivery id order;
+   *  absent: a journal without the owed-page read drains through `read` (tests, older hosts). */
+  readOwed?(
     account: string,
     after: string | null,
     limit: number
@@ -222,7 +223,10 @@ export class ConnectorReplyOutbox {
     for (;;) {
       let page: JournalConnectorReplyRow[]
       try {
-        page = await journal.readOwed(this.account, after, PAGE_ROWS)
+        // A journal without the owed-page read drains through `read` (tests, older hosts).
+        page = journal.readOwed
+          ? await journal.readOwed(this.account, after, PAGE_ROWS)
+          : await journal.read(undefined)
       } catch (error) {
         // A failed read isn't "nothing owed": the rows wait, and a drain after the usual wait
         // reads them again.
@@ -279,9 +283,16 @@ export class ConnectorReplyOutbox {
   ): Promise<number | null> {
     let left = owed.length
     for (const row of owed) {
-      const { outcome, prose, answerDeliveryId, filledAt, toolsRan } = row.fill
+      const { outcome, prose, answerDeliveryId, filledAt, turnStartedAt, toolsRan } = row.fill
       const conversation = cloudConversation(row.conversation)
-      if (outcome !== 'quiet' && conversation) {
+      // A deliberate silence, answered together with another turn, or told by the turn its Stop
+      // stopped: the cloud posts none of them.
+      if (
+        outcome !== 'quiet' &&
+        outcome !== 'unattributed' &&
+        outcome !== 'stop_covered' &&
+        conversation
+      ) {
         // Checked just before the wire: still this account, still the kill switch's hello.
         const { client, outbox } = this.hooks.route()
         if (this.retired || !client || outbox !== false) {
@@ -291,7 +302,7 @@ export class ConnectorReplyOutbox {
         const posted = await client.post({
           replyId: drainReplyId(row.deliveryId),
           conversation,
-          turnId: filledAt,
+          turnId: turnStartedAt ?? filledAt,
           text:
             outcome === 'answered' && prose
               ? prose

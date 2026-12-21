@@ -3,7 +3,7 @@
 // 2026-11-21-design-feature-c.md §2.4/§2.5 + §3). Host đọc kv seat map xác nhận
 // ghế, gửi turn với provenance BotRunFields upstream có sẵn, ACK system, và
 // appendBotRoomReply cho tin tổng hợp turn-end (role 'bot', cap 2000).
-import { botMessageBody } from '../bots/bot-chat-session'
+import { botMessageBody } from '../bots/bot-run-message-body'
 import type { BotRunFields } from '../bots/bot-chat-session'
 import type { BotRunSend, BotTurnEnd, BotTurnWatch } from '../bots/bot-run-turn-watch'
 import type { Bot } from '../../shared/bot-types'

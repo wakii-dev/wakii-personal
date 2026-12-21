@@ -50,7 +50,7 @@ describe('reconciling orphaned runtime sessions at startup', () => {
       `runtime:${kept.id}`,
       'runtime:removed-env'
     ])
-    expect(await reconcileOrphanedRuntimeSessions(store, userDataPath)).toEqual([
+    expect(await reconcileOrphanedRuntimeSessions(store, new Set([userDataPath]))).toEqual([
       'runtime:removed-env'
     ])
   })
@@ -58,12 +58,12 @@ describe('reconciling orphaned runtime sessions at startup', () => {
   it('deletes nothing when the environment store is missing or unreadable', async () => {
     const missing = mkdtempSync(join(tmpdir(), 'orca-session-reconcile-missing-'))
     const store = sessionStore(['runtime:removed-env'])
-    expect(await reconcileOrphanedRuntimeSessions(store, missing)).toEqual([])
+    expect(await reconcileOrphanedRuntimeSessions(store, new Set([missing]))).toEqual([])
 
     const corrupt = mkdtempSync(join(tmpdir(), 'orca-session-reconcile-corrupt-'))
     writeFileSync(getEnvironmentStorePath(corrupt), '{not json', { mode: 0o600 })
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    expect(await reconcileOrphanedRuntimeSessions(store, corrupt)).toEqual([])
+    expect(await reconcileOrphanedRuntimeSessions(store, new Set([corrupt]))).toEqual([])
   })
 
   it('keeps sessions of saved servers this build cannot read or currently hides', async () => {
@@ -89,7 +89,7 @@ describe('reconciling orphaned runtime sessions at startup', () => {
       'runtime:removed-env'
     ])
 
-    expect(await reconcileOrphanedRuntimeSessions(store, userDataPath)).toEqual([
+    expect(await reconcileOrphanedRuntimeSessions(store, new Set([userDataPath]))).toEqual([
       'runtime:removed-env'
     ])
   })

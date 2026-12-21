@@ -4,7 +4,10 @@ import {
   type MobileNotificationEvent,
   type OwnerNotice
 } from './push/notifications/runtime-mobile-notification-controller'
-import { setRuntimeDesktopSurface } from './construction/runtime-desktop-surface'
+import {
+  setRuntimeDesktopSurface,
+  inertDesktopSurface
+} from './construction/runtime-desktop-surface'
 
 const notice: OwnerNotice = {
   id: 'bot-could-not-finish:bot-1:Morning digest',
@@ -17,6 +20,7 @@ const notice: OwnerNotice = {
 function controller() {
   const banners: { title: string; body: string }[] = []
   setRuntimeDesktopSurface({
+    ...inertDesktopSurface,
     showNotification: (input) => banners.push(input) > 0,
     findWindowById: () => null,
     onIpc: () => {},

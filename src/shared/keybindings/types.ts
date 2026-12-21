@@ -29,6 +29,7 @@ export type PluginKeybindingActionId = `plugin:${string}`
 
 export type KeybindingActionId =
   | 'worktree.quickOpen'
+  | 'app.commandPalette'
   | 'worktree.palette'
   | 'worktree.navigateUp'
   | 'worktree.navigateDown'
@@ -108,11 +109,14 @@ export type KeybindingActionId =
   | 'sourceControl.sendReviewNotes'
   | 'fileExplorer.undo'
   | 'fileExplorer.redo'
+  | 'fileExplorer.rename'
   | 'fileExplorer.copyPath'
   | 'fileExplorer.copyRelativePath'
   | 'fileExplorer.rename'
   | 'fileExplorer.delete'
+  | 'fileExplorer.toggleDotfiles'
   | 'settings.search'
+  | 'page.search'
   | 'terminal.copySelection'
   | 'terminal.selectAll'
   | 'terminal.paste'
@@ -160,6 +164,10 @@ export type KeybindingFileSnapshot = {
   commonOverrides: KeybindingOverrides
   platformOverrides: Partial<Record<KeybindingPlatform, KeybindingOverrides>>
   diagnostics: KeybindingFileDiagnostic[]
+  /** Published with `overrides` so readers never pair this predicate with another map; absent = inactive. */
+  floatingWorkspaceShortcutsActive?: boolean
+  /** Increases with every publish from one source; readers drop a snapshot older than one they applied. */
+  generation?: number
 }
 
 export type PlatformBindings = {
@@ -185,6 +193,8 @@ export type KeybindingDefinition = {
   conflictGroup?: string
   conflictGroups?: readonly KeybindingScope[]
   implicitDefaultYields?: boolean
+  /** Why: ⌘⇧P palette visibility (absent/true lists the action; explicit false hides it — consumed by the SF-1 command-palette registry). */
+  paletteVisible?: boolean
 }
 
 export type ModifierToken = 'Mod' | 'Cmd' | 'Ctrl' | 'Alt' | 'Shift'

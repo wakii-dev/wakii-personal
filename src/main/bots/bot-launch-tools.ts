@@ -4,6 +4,7 @@
 import type { BotToolProblem, BotToolServer } from '../../shared/bot-tools'
 import type { BotToolsCli } from './bot-tools-host'
 import { botToolRelay, type BotToolRelay } from './tool-relay/bot-tool-relay'
+import { SessionMcpTools, withSessionMcpToolsEnv } from '../mcp-servers/session-mcp-tools'
 import { BOT_TOOLS_TOKEN_ENV } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 const LOOPBACK_HOSTS = ['127.0.0.1', 'localhost', '::1']
 
@@ -38,7 +39,7 @@ export class BotLaunchTools {
       // Header values live in the credential store; one here was never migrated, so it never launches.
       throw new Error('A tool still holds its saved values. Reopen the bot’s tools to move them.')
     }
-    const { origin, token } = await relay.grant(bot.botId, bot.folder)
+    const { origin, token } = await relay.grant(bot.botId, { bot: bot.folder })
     const tokenEnv = { [BOT_TOOLS_TOKEN_ENV]: token }
     const authorization =
       bot.agent === 'claude' ? `Bearer \${${BOT_TOOLS_TOKEN_ENV}}` : `Bearer ${token}`
@@ -62,9 +63,16 @@ export class BotLaunchTools {
 }
 
 /** `env` with the tools' additions, and loopback added to both NO_PROXY spellings when needed. */
+
+/** The line a bot's instructions carry when its MCP tools are refused on this host: the bot should
+ *  carry on without them, and say so if asked, instead of failing its turn. */
+export function botToolsOffInstruction(why: string): string {
+  return `MCP tools are unavailable on this computer (${why}). Carry on without them, and say so if the task needs one.`
+}
+
 export function withBotLaunchToolsEnv(
   env: Record<string, string>,
-  tools: BotLaunchTools
+  tools: { relayed: boolean; env: Readonly<Record<string, string>> }
 ): Record<string, string> {
   if (!tools.relayed) {
     return Object.keys(tools.env).length > 0 ? { ...env, ...tools.env } : env
@@ -82,13 +90,13 @@ export function withBotLaunchToolsEnv(
 export async function cliWithLaunchTools(
   cli: BotToolsCli,
   servers: readonly BotToolServer[]
-): Promise<{ cli: BotToolsCli; tools: BotLaunchTools }> {
-  const tools = await BotLaunchTools.for(
+): Promise<{ cli: BotToolsCli; tools: SessionMcpTools }> {
+  const tools = await SessionMcpTools.for(
     botToolRelay,
-    { botId: cli.botId, folder: cli.folder, agent: cli.agent },
-    servers
+    { bot: { botId: cli.botId, folder: cli.folder }, agent: cli.agent },
+    { own: servers }
   )
-  return { cli: { ...cli, env: withBotLaunchToolsEnv(cli.env, tools) }, tools }
+  return { cli: { ...cli, env: withSessionMcpToolsEnv(cli.env, tools) }, tools }
 }
 
 /** A relayed tool's server that refused its saved values says so on the row. */

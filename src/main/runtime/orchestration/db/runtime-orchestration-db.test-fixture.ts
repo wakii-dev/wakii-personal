@@ -24,6 +24,12 @@ export function makeRuntimeOrchestrationDb(): OrchestrationDb {
 export function dispatchContextRow(fields: Partial<DispatchContextRow>): DispatchContextRow {
   return {
     id: 'fixture-dispatch',
+    for_message_id: null,
+    chat_lineage: null,
+    brief_fetched_at: null,
+    brief_context: null,
+    progress_note: null,
+    progress_updated_at: null,
     run_id: 'fixture-run',
     task_id: 'fixture-task',
     contract_version: 0,
