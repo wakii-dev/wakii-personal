@@ -39,6 +39,11 @@ const BOT_FIELD_WAKE_CLASSIFICATION: Record<keyof Bot, 'wake' | 'other'> = {
   telegramBots: 'wake',
   larkApps: 'wake',
   slackMirror: 'other',
+  // Fork union: Jira and GitLab are read-only connectors (nothing can wake the bot through them yet),
+  // and selfApprove is a group-charter field, not an app connection.
+  gitlab: 'other',
+  jira: 'other',
+  selfApprove: 'other',
   google: 'other',
   googleAccounts: 'other',
   hostMcpServers: 'other',

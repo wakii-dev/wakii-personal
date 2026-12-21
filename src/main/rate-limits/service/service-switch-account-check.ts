@@ -3,7 +3,6 @@ import type { ProviderRateLimits } from '../../../shared/agent-usage/rate-limits
 import { delayUnlessAborted } from '../../../shared/concurrency/abort-aware-delay'
 import type { NetworkProxySettings } from '../../../shared/network/network-proxy'
 import type { InactiveClaudeAccount } from '../providers/claude/claude-managed-account-usage'
-import type { ClaudeRejectedToken } from '../providers/claude/claude-usage-fetch-options'
 import {
   STALE_THRESHOLD_MS,
   type InactiveCodexAccountInfo,
@@ -28,7 +27,6 @@ export type SwitchAccountCheckHost = {
     allowUsagePanelSupplement: boolean
     networkProxySettings?: NetworkProxySettings
     readsByHome: Map<string, Promise<ProviderRateLimits>>
-    rejectedTokensByHome: Map<string, ClaudeRejectedToken>
   }
   networkProxySettings: () => NetworkProxySettings | undefined
   getCachedClaude: (accountId: string) => ProviderRateLimits | null

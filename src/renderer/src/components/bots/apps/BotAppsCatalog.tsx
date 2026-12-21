@@ -1,28 +1,17 @@
 // Add to <bot>'s body: the rail, the search and the list it filters, or the step an Add opened.
 import React, { useCallback, useDeferredValue, useRef, useState } from 'react'
-import { Search, Webhook } from 'lucide-react'
-import { toast } from 'sonner'
+import { Search } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBotLark } from '@/lib/bot-lark-state'
 import { useBotTelegram } from '@/lib/bot-telegram-state'
 import type { Bot } from '../../../../../shared/bot-types'
 import { botToolsSupported } from '../../../../../shared/bot-tools'
-import { COMPOSIO_PAGES } from '../../../../../shared/composio/composio-apps'
 import { composioAppName } from '../../../../../shared/composio/composio-curated-apps'
-import type { BotToolApp } from '../../../../../shared/bots/bot-connector-entries'
-import { botToolSubtitle, botToolTitle } from '../../../../../shared/bots/bot-tool-labels'
 import { localConnectorStartupError } from '../bot-connector-status'
 import { type BotConnector, useBotConnectorState } from '../bot-connectors'
-import { botToolErrorMessage } from '../bot-tools-client'
 import { useBotTools } from '../bot-tool-checks'
-import {
-  addComposioTool,
-  connectComposioApp,
-  openComposioPage,
-  readComposioApp,
-  useComposioBot
-} from '../composio/composio-client'
+import { useComposioBot } from '../composio/composio-client'
 import { ComposioSignInWait } from '../composio/ComposioSignInWait'
 import { askBotInChat } from '../webhooks/ask-bot-in-chat'
 import { webhookSetUpDraft } from '../webhooks/use-webhooks-connector'
@@ -37,8 +26,7 @@ import {
 } from './bot-app-catalog'
 import { BotAppBrandLogo } from './BotAppBrandLogo'
 import { BotAppCategoryIcon } from './BotAppCategoryIcon'
-import { BotAppCaption, BotAppLogo, BotAppRow } from './BotAppRow'
-import { BotToolLogo } from './BotToolAppRow'
+import { BotAppCaption } from './BotAppRow'
 import { BotAppStepHeader } from './BotAppStepParts'
 import { ComposioAccountStep, WebhooksStep } from './BotAppSteps'
 import { CustomAppStep } from './BotAppUrlStep'
@@ -47,7 +35,6 @@ import {
   ComposioSearchGroup,
   ComposioSection,
   composioSignedIn,
-  type ComposioActions,
   type ComposioPick
 } from './BotAppComposio'
 import {
@@ -56,7 +43,9 @@ import {
   type BotAppsRailProps,
   type BotAppsView
 } from './BotAppsRail'
-import { BotAppsNoMatch, DirectAppRow, ManageButton, type DirectRow } from './BotAppsRows'
+import { BotAppsNoMatch, DirectAppRow, type DirectRow } from './BotAppsRows'
+import { BotAppsMineList } from './bot-apps-mine-list'
+import { makeComposioAddFlow } from './bot-apps-composio-flow'
 import { botToolApps } from './bot-tool-apps'
 
 /** Where Add leads when it isn't Orca's own connector setup, which opens in its own dialog. */
@@ -66,95 +55,6 @@ export type BotAppsStep =
   | { kind: 'custom' }
   | { kind: 'composio-account'; app?: ComposioPick }
   | { kind: 'composio-wait'; app: ComposioPick; attempt: number; error: string | null }
-
-/** On <bot>: every route the bot has, in name order, each with Manage. */
-function BotAppsMineList({
-  botName,
-  query,
-  direct,
-  renderDirect,
-  byUrl,
-  webhooks,
-  composio,
-  onManage,
-  empty
-}: {
-  botName: string
-  query: string
-  direct: readonly DirectRow[]
-  renderDirect: (row: DirectRow) => React.ReactNode
-  /** The apps the bot has that were added by URL. */
-  byUrl: readonly BotToolApp[]
-  webhooks: boolean
-  /** The bot's Composio sign-ins: the app and who it signed in as. */
-  composio: readonly { slug: string; name: string; line: string }[]
-  onManage: () => void
-  empty: React.ReactNode
-}): React.JSX.Element {
-  const t = useTranslate()
-  const webhooksName = t('bots.webhooks.name', 'Webhooks')
-  const rows = [
-    ...direct
-      .filter((row) => matchesAppQuery(query, row.name, directAppLine(row.app)))
-      .map((row) => ({ name: row.name, node: renderDirect(row) })),
-    ...byUrl
-      .map(({ tool }) => ({ tool, name: botToolTitle(tool.name), line: botToolSubtitle(tool) }))
-      .filter((app) => matchesAppQuery(query, app.name, app.line))
-      .map((app) => ({
-        name: app.name,
-        node: (
-          <BotAppRow
-            key={`tool:${app.tool.name}`}
-            logo={<BotToolLogo name={app.tool.name} detail={app.tool.detail} />}
-            name={app.name}
-            line={app.line}
-            action={<ManageButton name={app.name} onClick={onManage} />}
-          />
-        )
-      })),
-    ...(webhooks && matchesAppQuery(query, webhooksName)
-      ? [
-          {
-            name: webhooksName,
-            node: (
-              <BotAppRow
-                key="webhooks"
-                logo={<BotAppLogo icon={<Webhook className="size-5" />} />}
-                name={webhooksName}
-                line={t('bots.apps.webhooks.line', 'Events from any tool or script')}
-                action={<ManageButton name={webhooksName} onClick={onManage} />}
-              />
-            )
-          }
-        ]
-      : []),
-    ...composio
-      .filter((app) => matchesAppQuery(query, app.name, app.line))
-      .map((app) => ({
-        name: app.name,
-        node: (
-          <BotAppRow
-            key={`composio:${app.slug}`}
-            logo={<BotAppLogo slug={app.slug} />}
-            name={app.name}
-            tag={t('bots.apps.viaComposio', 'via Composio')}
-            line={app.line}
-            action={<ManageButton name={app.name} onClick={onManage} />}
-          />
-        )
-      }))
-  ].sort((a, b) => a.name.localeCompare(b.name))
-  if (rows.length === 0) {
-    return <>{empty}</>
-  }
-  const title = t('bots.apps.onBot', 'On {{bot}}', { bot: botName })
-  return (
-    <section aria-label={title}>
-      <BotAppCaption title={title} count={rows.length} />
-      <ul className="flex flex-col">{rows.map((row) => row.node)}</ul>
-    </section>
-  )
-}
 
 /** Mounted only while the dialog shows, so each opening starts on All apps with an empty search. */
 export function BotAppsCatalog({
@@ -226,36 +126,12 @@ export function BotAppsCatalog({
     return count > 0 ? [{ category, count }] : []
   })
 
-  const connectComposio = (app: ComposioPick, attempt: number): void => {
-    setStep({ kind: 'composio-wait', app, attempt, error: null })
-    void connectComposioApp(bot, app.slug).catch((error: unknown) =>
-      setStep({ kind: 'composio-wait', app, attempt, error: botToolErrorMessage(error) })
-    )
-  }
-  // How an app signs in is the host's record of it, whichever list the row came from.
-  const addComposio = async (app: ComposioPick, keyOk: boolean): Promise<void> => {
-    if (!keyOk) {
-      setStep({ kind: 'composio-account', app })
-      return
-    }
-    const signIn = app.signIn ?? (await readComposioApp(bot, app.slug)).signIn
-    if (signIn === 'own') {
-      openComposioPage(COMPOSIO_PAGES.authConfigs)
-    } else if (signIn === 'none') {
-      await addComposioTool(bot)
-      manage()
-    } else {
-      connectComposio(app, 1)
-    }
-  }
-  const startComposio = (app: ComposioPick, keyOk: boolean): void => {
-    void addComposio(app, keyOk).catch((error: unknown) => toast.error(botToolErrorMessage(error)))
-  }
-  const composioActions: ComposioActions = {
-    add: (app) => startComposio(app, composio.status?.key === 'ok'),
-    resume: (app) => setStep({ kind: 'composio-wait', app, attempt: 0, error: null }),
+  const { connectComposio, startComposio, composioActions } = makeComposioAddFlow({
+    bot,
+    hasComposioKey: composio.status?.key === 'ok',
+    setStep,
     manage
-  }
+  })
   const browseAll = (): void => {
     setQuery('')
     if (composio.status?.key === 'ok') {

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { holdCodexRolloutForDeletion } from './codex-rollout-deletion-guard'
-import { linkCodexSessionFile, linkCodexSessionFileAsync } from './codex-session-link'
+import { linkCodexSessionFileAsync } from './codex-session-link'
 
 const NAME = 'rollout-2026-11-01T10-00-00-00000001-0000-4000-8000-000000000000.jsonl'
 
@@ -27,7 +27,9 @@ describe('Codex session links', () => {
     root = mkdtempSync(join(tmpdir(), 'orca-codex-link-'))
     const source = join(root, 'source', NAME)
 
-    expect(linkCodexSessionFile(source, join(root, 'sync.jsonl'))).toBe(false)
+    expect(
+      await linkCodexSessionFileAsync(source, join(root, 'sync.jsonl'), { hardlinkOnly: false })
+    ).toBe('failed')
     expect(
       await linkCodexSessionFileAsync(source, join(root, 'async.jsonl'), { hardlinkOnly: false })
     ).toBe('failed')
@@ -40,7 +42,9 @@ describe('Codex session links', () => {
     writeFileSync(source, '{}\n')
     const release = await holdCodexRolloutForDeletion(`${source}.zst`)
 
-    expect(linkCodexSessionFile(source, join(root, 'sync.jsonl'))).toBe(false)
+    expect(
+      await linkCodexSessionFileAsync(source, join(root, 'sync.jsonl'), { hardlinkOnly: false })
+    ).toBe('failed')
     expect(
       await linkCodexSessionFileAsync(source, join(root, 'async.jsonl'), { hardlinkOnly: false })
     ).toBe('failed')

@@ -20,11 +20,13 @@ import {
   type GoogleDefaultRead
 } from '../google/google-bot-accounts'
 
-export type BotConnectorSource = ConnectorSource | 'google'
+// Fork union: fork's Jira connector sits next to upstream's cloud sources.
+export type BotConnectorSource = ConnectorSource | 'google' | 'jira'
 
 export const BOT_CONNECTOR_SOURCE_NAMES: Record<BotConnectorSource, string> = {
   ...CONNECTOR_SOURCE_NAMES,
-  google: 'Google'
+  google: 'Google',
+  jira: 'Jira'
 }
 
 export type BotConnectorService = {
