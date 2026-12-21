@@ -1,17 +1,19 @@
 import { useMemo } from 'react'
 import { useAppStore } from '@/store/index'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { useShallow } from '@/store/shallow'
 import { getNewWorkspaceDialogEligibleRepos } from '../../../../../shared/new-workspace/new-workspace-dialog-repo'
 import { resolveComposerSeedRepoId } from '@/lib/workspace/creation/new-workspace-composer-repo'
 import { findProjectWindowRepo } from '@/lib/workspace/creation/project-window-create-target'
 import { useCurrentWindowProjectClaim } from '@/lib/workspace/ownership/window-ownership-client'
 import { getHeaderCreateWorkspaceTarget } from '@/components/sidebar/worktree-list/rows/header-create-workspace-target'
-import { buildExecutionHostRegistry } from '../../../../../shared/execution-host/execution-host-registry'
+import {
+  buildComposerHosts,
+  resolveComposerHostScope
+} from '@/lib/workspace/creation/new-workspace-composer-hosts'
 import { normalizeDefaultWorktreeHostId } from '../../../../../shared/execution-host/default-worktree-host'
 import { indexExecutionHostsById } from '../../../../../shared/execution-host/managed-orcad-execution-host'
 import { executionHostRouteId } from '../../../../../shared/remote-runtime/relay/relayed-wsl-direct-copies'
-import { getHostDisplayLabelOverrides } from '../../../../../shared/execution-host/host-setting-overrides'
 import type { GitHubWorkItem } from '../../../../../shared/github/work-items/work-item-types'
 import type { TaskSourceContext } from '../../../../../shared/work-items/task-source-context'
 import type { WorkspaceStatus } from '../../../../../shared/worktree/types'
@@ -137,22 +139,14 @@ export function useComposerTargetStore(options: ComposerStateInput, decisions: C
 
   const runtimeStatusByEnvironmentId = useAppStore((s) => s.runtimeStatusByEnvironmentId)
 
-  const workspaceHostScope = useAppStoreKey('workspaceHostScope')
-
   const eligibleRepos = useMemo(() => getNewWorkspaceDialogEligibleRepos(repos), [repos])
 
   const hostOptions = useMemo(
     () =>
-      buildExecutionHostRegistry({
-        repos,
-        settings,
-        hostSource: 'configured-only',
-        sshTargetLabels,
-        sshConnectionStates,
-        runtimeEnvironments,
-        runtimeStatusByEnvironmentId,
-        hostLabelOverrides: getHostDisplayLabelOverrides(settings)
-      }),
+      buildComposerHosts(
+        { repos, settings, sshTargetLabels, sshConnectionStates, runtimeEnvironments },
+        runtimeStatusByEnvironmentId
+      ),
     [
       repos,
       settings,
@@ -161,6 +155,11 @@ export function useComposerTargetStore(options: ComposerStateInput, decisions: C
       runtimeEnvironments,
       runtimeStatusByEnvironmentId
     ]
+  )
+
+  const workspaceHostScope = useAppStoreFields(
+    ['workspaceHostScope', 'visibleWorkspaceHostIds'],
+    (state) => resolveComposerHostScope(state, () => hostOptions)
   )
 
   const actionableHostIds = useMemo(

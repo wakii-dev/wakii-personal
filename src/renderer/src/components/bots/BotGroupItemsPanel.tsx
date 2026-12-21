@@ -339,7 +339,7 @@ export function BotGroupItemsPanel({
               uid={walk.uid}
               listed={listed ? merged.shown.find((item) => item.uid === walk.uid) : undefined}
               walk={walk}
-              offline={merged.offline}
+              offline={merged.reads.some((read) => isSameBot(read.bot, openBot) && read.offline)}
               onBack={back}
               named
             />
