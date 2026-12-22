@@ -17,6 +17,10 @@ const {
 
 const RELATIVE_LOAD_RE = /\b(?:require|import)\(\s*([`'"])(\.[^`'"]+)\1\s*\)/g
 
+// Bundled skill docs ship example code whose `import('./pages/home')` strings match the loader
+// regex without existing on disk; skip those doc examples when their target resolves nowhere real.
+const DOC_EXAMPLE_SPECIFIERS = new Set(['./pages/home', './pages/about', './HeavyChart', './admin/AdminPanel'])
+
 function collectJsFiles(dir, acc = [], skipChunksDir = false) {
   if (!existsSync(dir)) {
     return acc
@@ -136,6 +140,9 @@ function verifyPackagedMainChunks(resourcesDir) {
     for (const match of source.matchAll(RELATIVE_LOAD_RE)) {
       const specifier = match[2]
       const target = resolveRelativeJsTarget(file, specifier)
+      if (!target && DOC_EXAMPLE_SPECIFIERS.has(specifier)) {
+        continue
+      }
       if (!target) {
         missing.push(`${relative(unpackedOutDir, file)} -> ${specifier}`)
         continue
