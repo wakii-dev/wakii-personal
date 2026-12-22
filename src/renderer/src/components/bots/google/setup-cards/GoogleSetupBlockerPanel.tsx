@@ -11,6 +11,7 @@ import {
   type GoogleSetupBlocker
 } from '../../../../../../shared/google/google-setup-blocker'
 import type { GoogleSetupRun } from '../../../../../../shared/google/google-setup-run'
+import { googleSetupActionAnswer } from '../../../../../../shared/google/google-setup-card-view'
 import {
   googleEnableApisUrl,
   withGoogleAccount
@@ -50,10 +51,10 @@ export function GoogleSetupBlockerPanel({
   const client = host.status === 'ready' ? host.google.client : null
   const admin = useGoogleAdminCopy(client?.clientId ?? null)
   const accounts = host.status === 'ready' ? host.google.accounts : []
-  const answer = (values: string[]): Promise<void> => answerGoogleSetup(bot, 'step', values)
+  const answer = (values: string[]): Promise<void> => answerGoogleSetup(bot, 'step', values, run.id)
   const file = useGoogleClientFile(
     async (text) => {
-      await importGoogleApp(botTarget(bot), text)
+      await importGoogleApp(botTarget(bot), text, run)
       const client = run.steps.client?.status
       await answer(client === 'done' || client === 'skipped' ? ['resume'] : ['done', 'client'])
     },
@@ -67,7 +68,10 @@ export function GoogleSetupBlockerPanel({
     if (!signIn) {
       return
     }
-    const account = await signIn.connect(services ?? run.services ?? ['gmail'], email)
+    // A setup signs in through the app it made, even for a saved account.
+    const account = await signIn.connect(services ?? run.services ?? ['gmail'], email, {
+      currentApp: true
+    })
     if (account) {
       await answer(['resume'])
     }
@@ -83,20 +87,21 @@ export function GoogleSetupBlockerPanel({
   const press = async (action: GoogleSetupAction): Promise<void> => {
     switch (action.id) {
       case 'make-new-key':
-        return answer(['redo', 'client'])
+      case 'continue-without':
+      case 'keep-account':
+      case 'continue':
+      case 'start-over':
+      case 'let-me':
+      case 'done': {
+        const answered = googleSetupActionAnswer(action, run)
+        return answered ? answerGoogleSetup(bot, answered.card, answered.values, run) : undefined
+      }
       case 'import-key':
         return file.pick()
       case 'allow':
         return signInThen(action.services, run.account)
       case 'sign-in-again':
         return signInThen(run.services, action.email)
-      case 'continue-without': {
-        const left = (run.services ?? []).filter((choice) => !action.services.includes(choice))
-        // The host offers it only with a service left; an answer needs at least one.
-        return left.length > 0 ? answerGoogleSetup(bot, 'services', left) : undefined
-      }
-      case 'keep-account':
-        return answerGoogleSetup(bot, 'account', [action.email])
       case 'turn-on': {
         // An imported app names no project or account on the run; its key and sign-in do.
         const projectId = run.projectId ?? client?.projectId
@@ -112,14 +117,6 @@ export function GoogleSetupBlockerPanel({
         return admin.copyForAdmin()
       case 'check-again':
         return checkAgain()
-      case 'continue':
-        return answer(['resume'])
-      case 'start-over':
-        return answer(['start-over'])
-      case 'let-me':
-        return answer(['let-me', action.step])
-      case 'done':
-        return answer(['done', action.step])
     }
   }
   const act = (action: GoogleSetupAction): void => {

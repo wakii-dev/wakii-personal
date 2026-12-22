@@ -360,6 +360,7 @@ export function BotGroupItemsPanel({
             members={members}
             needsYou={merged.needsYou}
             working={merged.working}
+            countedSessions={merged.countedSessions}
             next={merged.next}
             now={clock}
             filter={
