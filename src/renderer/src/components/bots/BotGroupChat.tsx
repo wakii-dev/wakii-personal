@@ -55,6 +55,7 @@ import { nativeChatUploadDeliveryNotice } from '../native-chat/session/structure
 import type { NativeChatComposerHandle } from '../native-chat/composer/native-chat-composer-types'
 
 const GroupComposer = memo(NativeChatComposer)
+const EMPTY_MESSAGES: BotGroupMessage[] = []
 export function BotGroupChat({
   roomId,
   tabId,
@@ -97,9 +98,10 @@ export function BotGroupChat({
   const fileContexts = useBotGroupFileContexts(bots, group, tabId)
   const roomContext = (group && fileContexts.get(group.id)) ?? null
   useBotGroupRoomRead(group?.folderWorkspaceId, isVisible)
+  const loaded = data?.messages ?? EMPTY_MESSAGES
   const messages = useMemo(
-    () => botGroupRoomTimeline(data?.messages ?? [], data?.replies),
-    [data?.messages, data?.replies]
+    () => botGroupRoomTimeline(loaded, data?.replies),
+    [loaded, data?.replies]
   )
   const readers = useBotGroupReaders(group, bots, messages)
   const roomScope = `${BOT_GROUP_DRAFT_SCOPE_PREFIX}${roomId}`

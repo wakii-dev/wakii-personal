@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, vi } from 'vitest'
 import type { StructuredAgentSessionAdapter } from '../../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
+import { StructuredAgentRegistry } from '../../../../native-chat/agent-session-wire/providers/structured-agent-registry'
 import { codexProviderHandle } from '../../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle-encoding'
 import { formatOrcaSessionAddress } from '../../../../../shared/agent-session/identity/orca-session-address'
 import { testOrcaSessionId } from '../../../../../shared/agent-session/identity/orca-session-address-test-fixture'
@@ -99,6 +100,7 @@ export async function rig(
     deliver,
     now: () => 0,
     logger: recordingStructuredAgentSessionLogger().logger,
+    agents: () => new StructuredAgentRegistry([]),
     observe: (...args) => observer.observe(...args),
     forget: (id) => observer.forget(id)
   })

@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   watch: vi.fn(),
   stop: vi.fn()
 }))
-const DOWNLOADS: KeySource = { kind: 'downloads' }
+const DOWNLOADS: KeySource = { kind: 'downloads', runId: 'one' }
 
 beforeEach(() => {
   mocks.watch.mockReset()

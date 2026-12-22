@@ -79,7 +79,9 @@ describe('a bot setup run as its cards read it', () => {
       run: { ...run('one', 'running'), revision: 2 },
       blocker: null
     }))
-    await act(() => answerGoogleSetup({ hostId: 'local', id: 'ivy' }, 'step', ['redo', 'client']))
+    await act(() =>
+      answerGoogleSetup({ hostId: 'local', id: 'ivy' }, 'step', ['redo', 'client'], 'one')
+    )
     expect(card.result.current.run?.revision).toBe(2)
     expect(card.result.current.blocker).toBeNull()
   })
@@ -94,7 +96,7 @@ describe('a bot setup run as its cards read it', () => {
       emitBotsChangedWindowEvent('local')
     })
     mocks.call.mockImplementationOnce(async () => ({ run: { ...run('one', 'done'), revision: 3 } }))
-    await act(() => answerGoogleSetup({ hostId: 'local', id: 'ivy' }, 'step', ['resume']))
+    await act(() => answerGoogleSetup({ hostId: 'local', id: 'ivy' }, 'step', ['resume'], 'one'))
     expect(card.result.current?.state).toBe('done')
     await act(async () => {
       late({ run: { ...run('one', 'running'), revision: 2 } })

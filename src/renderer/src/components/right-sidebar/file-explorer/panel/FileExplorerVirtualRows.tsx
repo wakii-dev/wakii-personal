@@ -310,7 +310,7 @@ export function FileExplorerVirtualRows(props: FileExplorerVirtualRowsProps): Re
               sourceWorkspaceId={sourceWorkspaceId}
               resolveDragSourceOwner={resolveSourceOwner}
               runtimeDownloadContext={runtimeDownloadContext}
-              canOpenInWakiiBrowser={canOpenInWakiiBrowser(n.path)}
+              canOpenInOrcaBrowser={canOpenInWakiiBrowser(n.path)}
               canCollapseFolderSubtree={canCollapseFolderSubtree}
               targetDir={rowParentDir}
               targetDepth={n.isDirectory ? n.depth + 1 : n.depth}

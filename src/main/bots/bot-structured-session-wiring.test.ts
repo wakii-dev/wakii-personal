@@ -49,7 +49,8 @@ describe("a bot chat's launch", () => {
       bots: {
         endFirstRun: async () => undefined,
         setHome: async () => bot,
-        memory: createBotMemoryRecord(localBotHomeFilesystem)
+        memory: createBotMemoryRecord(localBotHomeFilesystem),
+        homeCleared: async () => undefined
       },
       turnReplied: () => {},
       chats: NO_BOT_CHAT_JOURNAL,
@@ -90,7 +91,8 @@ describe("a bot chat's tools", () => {
       bots: {
         endFirstRun: async () => undefined,
         setHome: async () => bot,
-        memory: createBotMemoryRecord(localBotHomeFilesystem)
+        memory: createBotMemoryRecord(localBotHomeFilesystem),
+        homeCleared: async () => undefined
       },
       turnReplied: () => {},
       chats: NO_BOT_CHAT_JOURNAL,
@@ -139,7 +141,8 @@ describe('a picked chat in a message', () => {
       bots: {
         endFirstRun: async () => undefined,
         setHome: async () => bot,
-        memory: createBotMemoryRecord(localBotHomeFilesystem)
+        memory: createBotMemoryRecord(localBotHomeFilesystem),
+        homeCleared: async () => undefined
       },
       turnReplied: () => {},
       chats: NO_BOT_CHAT_JOURNAL,
@@ -192,7 +195,8 @@ describe('a picked chat in a message', () => {
       bots: {
         endFirstRun: async () => undefined,
         setHome: async () => makeTestBot(),
-        memory: createBotMemoryRecord(localBotHomeFilesystem)
+        memory: createBotMemoryRecord(localBotHomeFilesystem),
+        homeCleared: async () => undefined
       },
       turnReplied: () => {},
       chats: NO_BOT_CHAT_JOURNAL,

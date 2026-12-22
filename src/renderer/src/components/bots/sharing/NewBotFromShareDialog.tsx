@@ -37,6 +37,7 @@ import { useBotCreateHost } from '../bot-create-hosts'
 import { reviewBotShare } from './bot-share-rpc'
 import { useBotAgentSetup } from '../use-bot-agent-setup'
 import { useNewBotHostLooks, useNewBotPicture } from '../use-new-bot-picture'
+import { useNewBotDialogPicture } from '../use-new-bot-generate-face'
 import { toolHost } from './bot-share-review-parts'
 import { Tick } from './BotShareTick'
 
@@ -155,6 +156,7 @@ export function NewBotFromShareDialog({
   const sharedMascot =
     review.bot.avatar && 'mascot' in review.bot.avatar ? review.bot.avatar.mascot : undefined
   const picture = useNewBotPicture(useNewBotHostLooks(hostId), sharedMascot, sharedPng)
+  const { face } = useNewBotDialogPicture(picture, creating)
   const trimmedName = name.trim()
 
   const create = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
@@ -233,6 +235,7 @@ export function NewBotFromShareDialog({
             onUpload={picture.onUpload}
             color={picture.color}
             onColorChange={picture.onColorChange}
+            generate={face}
           />
           <div>
             <Label htmlFor={nameId} className="sr-only">

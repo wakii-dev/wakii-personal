@@ -228,10 +228,10 @@ describe('local connector disconnect reply discard', () => {
       recordDelivery(db, 's3', account, id, conv, binding)
       fillAnswer(db, account, id, id)
     }
-    const owed = await journal.readOwed(account, null, 10)
+    const owed = await journal.readOwed!(account, null, 10)
     const kept = await dropStaleBindingReplies(journal, owed, 'inst-new')
     expect(kept?.map((r) => r.deliveryId)).toEqual(['d-current', 'd-legacy'])
-    expect((await journal.readOwed(account, null, 10)).map((r) => r.deliveryId)).toEqual([
+    expect((await journal.readOwed!(account, null, 10)).map((r) => r.deliveryId)).toEqual([
       'd-current',
       'd-legacy'
     ])
@@ -785,7 +785,7 @@ describe('local connector disconnect reply discard', () => {
       ...journal,
       readOwed: async (account, after, limit) => {
         await tgReadGate.promise
-        return journal.readOwed(account, after, limit)
+        return journal.readOwed!(account, after, limit)
       }
     }
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: minimal client identity stubs for stale-drain ownership test.
@@ -831,7 +831,7 @@ describe('local connector disconnect reply discard', () => {
       ...journal,
       readOwed: async (account, after, limit) => {
         await larkReadGate.promise
-        return journal.readOwed(account, after, limit)
+        return journal.readOwed!(account, after, limit)
       }
     }
     let activeLarkInstall = 'lark-inst-1'

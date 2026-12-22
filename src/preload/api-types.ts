@@ -1,5 +1,5 @@
 import type { TeamChatApi } from './api/team-chat-api'
-import type { AgentCliAutoUpdateState } from '../shared/updater/agent-cli-update-mode'
+import type { agentCliAutoUpdateApi } from './api/preferences/settings-bridge'
 import type { RecipeApi } from './api/recipe-api'
 import type { CompanyHrApi } from './api/company-hr-api'
 import type {
@@ -144,12 +144,7 @@ export type PreloadApi = {
   telemetryAssignBrowserExtensionsBanner: TelemetryApi['telemetryAssignBrowserExtensionsBanner']
   telemetryAcknowledgeBanner: TelemetryApi['telemetryAcknowledgeBanner']
   settings: SettingsApi
-  agentCliAutoUpdate: {
-    getState: () => Promise<AgentCliAutoUpdateState>
-    evaluate: () => Promise<void>
-    claimPrompt: () => Promise<{ claimed: boolean }>
-    onChanged: (callback: (state: AgentCliAutoUpdateState) => void) => () => void
-  }
+  agentCliAutoUpdate: typeof agentCliAutoUpdateApi
   agentAwake: AgentAwakeApi
   localhostWorktreeLabels: LocalhostWorktreeLabelsApi
   keybindings: KeybindingsApi

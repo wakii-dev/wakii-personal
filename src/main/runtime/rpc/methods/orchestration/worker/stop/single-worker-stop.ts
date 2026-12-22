@@ -209,7 +209,7 @@ export async function stopSingleWorker(
   })
   const structured = resolveStructuredWorkerForDispatch(db, dispatchId)
   if (structured) {
-    const stop = await stopStructuredWorker(structured, runtime)
+    const stop = await stopStructuredWorker(structured, runtime, { evictedBy: 'worker-stop' })
     if (!stop.stopped) {
       // Only proven exit settles; if no close was issued, the receipt must not claim one.
       return unknownReceipt(

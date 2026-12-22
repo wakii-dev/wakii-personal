@@ -247,6 +247,9 @@ describe('waits: automations that run once', () => {
             listAutomationRuns: (id) => store.listAutomationRuns(id),
             // Fork port: upstream's wait-cancel also reports into bot items.
             botItems: { waitEnded: async () => {} },
+            openAgentSessionRecordStore: async () => ({
+              cardsQueuedByAutomation: async () => []
+            }),
             deleteAutomation: async (id) => {
               store.deleteAutomation(id)
               return { removed: true, id }

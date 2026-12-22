@@ -84,6 +84,7 @@ function Session({ entries = botAndGroup }: { entries?: BotSearchEntry[] }): Rea
       <button onClick={search.toggleOpen}>Toggle search</button>
       <BotSidebarSearchHost
         search={search}
+        isDragArmed={() => false}
         panel={{
           entries,
           allEntries: entries,

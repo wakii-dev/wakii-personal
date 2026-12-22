@@ -1,6 +1,7 @@
 import type { AgentSessionJournal } from '../agent-session-journal/journal-store'
 import type { StructuredAgentSessionEventTarget } from '../agent-session-wire/journal-ingress/structured-agent-session-event-sink'
 import { StructuredAgentSessionSettledTurnRoutes } from '../agent-session-wire/host/structured-agent-session-settled-turn-routes'
+import { StructuredAgentRegistry } from '../agent-session-wire/providers/structured-agent-registry'
 
 const settledTurnRoutes = new WeakMap<
   AgentSessionJournal,
@@ -10,11 +11,14 @@ const settledTurnRoutes = new WeakMap<
 export function boundTarget(journal: AgentSessionJournal): StructuredAgentSessionEventTarget {
   let routes = settledTurnRoutes.get(journal)
   if (!routes) {
-    routes = new StructuredAgentSessionSettledTurnRoutes({ warn: () => {}, error: () => {} })
+    routes = new StructuredAgentSessionSettledTurnRoutes(
+      { warn: () => {}, error: () => {} },
+      () => new StructuredAgentRegistry([])
+    )
     settledTurnRoutes.set(journal, routes)
     const captured = routes
     journal.observeCommits((commit) =>
-      captured.deliver(journal.identity.sessionId, journal, commit)
+      captured.deliver(journal.identity.sessionId, journal, commit, undefined, () => 0)
     )
   }
   const route = routes
