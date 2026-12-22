@@ -45,6 +45,8 @@ export function wrapPosixHookCommand(
   if (options.exitOutsideOrca) {
     return `${POSIX_ORCA_PANE_GUARD} || exit 0; if ${fileGuards.join(' && ')}; then ${invocation}; else ${fallback}; fi`
   }
-  const guards = [POSIX_ORCA_PANE_GUARD, ...fileGuards].join(' && ')
+  const guards = [...(options.skipPaneGuard ? [] : [POSIX_ORCA_PANE_GUARD]), ...fileGuards].join(
+    ' && '
+  )
   return `if ${guards}; then ${invocation}; else ${fallback}; fi`
 }

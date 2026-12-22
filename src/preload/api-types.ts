@@ -1,4 +1,5 @@
 import type { TeamChatApi } from './api/team-chat-api'
+import type { AgentCliAutoUpdateState } from '../shared/updater/agent-cli-update-mode'
 import type { RecipeApi } from './api/recipe-api'
 import type { CompanyHrApi } from './api/company-hr-api'
 import type {
@@ -13,9 +14,9 @@ import type {
   MinimaxCredentialsApi,
   ZcodePlanCredentialsApi
 } from './api/agent-accounts/agent-account-api'
+import type { AgentsApi } from './api/agents/agents-api'
 import type { HooksApi } from './api/agent-hooks/agent-hook-api'
 import type { SkillsApi } from './api/skills/agent-skill-api'
-import type { AgentsApi } from './api/agents/agents-api'
 import type { AgentAwakeApi, AgentStatusApi } from './api/agent-status/agent-status-api'
 import type {
   ClaudeUsageApi,
@@ -144,10 +145,10 @@ export type PreloadApi = {
   telemetryAcknowledgeBanner: TelemetryApi['telemetryAcknowledgeBanner']
   settings: SettingsApi
   agentCliAutoUpdate: {
-    getState: () => Promise<import('../shared/updater/agent-cli-update-mode').AgentCliAutoUpdateState>
+    getState: () => Promise<AgentCliAutoUpdateState>
     evaluate: () => Promise<void>
     claimPrompt: () => Promise<{ claimed: boolean }>
-    onChanged: (callback: (state: import('../shared/updater/agent-cli-update-mode').AgentCliAutoUpdateState) => void) => () => void
+    onChanged: (callback: (state: AgentCliAutoUpdateState) => void) => () => void
   }
   agentAwake: AgentAwakeApi
   localhostWorktreeLabels: LocalhostWorktreeLabelsApi
@@ -174,9 +175,9 @@ export type PreloadApi = {
   oauthLoopback?: OauthLoopbackApi
   slackHandOff: SlackHandOffApi
   sharedBotHosts: SharedBotHostsApi
+  agents: AgentsApi
   avatarGeneration: AvatarGenerationApi
   skills: SkillsApi
-  agents: AgentsApi
   pet: PetApi
   appIcon: AppIconApi
   browser: BrowserApi

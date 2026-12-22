@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { readBots } from '@/lib/bot-catalog-snapshot'
 import { useBots } from '@/lib/bot-catalog'
 import { isSameBot, type BotRef } from '@/lib/bot-hosts'
-import { isBotAppTool } from '../../../../shared/bots/bot-connector-entries'
+import { isBotAppTool } from '../../../../shared/bots/bot-tool-app-entries'
 import type { BotOwnTool, BotToolProblem, BotTools } from '../../../../shared/bot-tools'
 import { subscribe, toolsRevision } from './bot-tools-revision'
 import {

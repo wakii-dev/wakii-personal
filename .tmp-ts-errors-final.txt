@@ -1,0 +1,84 @@
+src/cli/automations/automation-event-triggers-cli.ts:107: TS2339: Property 'signInServer' does not exist on type 'BotsListResult'.
+src/cli/automations/automations.ts:181: TS2339: Property 'githubCiFinished' does not exist on type 'HostBot'.
+src/cli/bots/bot-tools.ts:41: TS2339: Property 'own' does not exist on type 'BotTools'.
+src/cli/bots/bot-tools.ts:51: TS2339: Property 'inherited' does not exist on type 'BotTools'.
+src/cli/bots/bot-tools.ts:52: TS2339: Property 'inherited' does not exist on type 'BotTools'.
+src/cli/bots/bot-tools.ts:53: TS2339: Property 'inherited' does not exist on type 'BotTools'.
+src/main/command-code/hook-service.ts:62: TS2353: Object literal may only specify known properties, and 'skipPaneGuard' does not exist in type '{ fallbackStdout?: string | undefined; stdinMayStayOpen?: boolean | undefined; exitOutsideOrca?: boolean | undefined; }'.
+src/main/orca-profiles/cloud-auth/active-team-capabilities.ts:24: TS2739: Type 'Pick<OrcaCloudSession, "capabilities" | "identity" | "organizations">' is missing the following properties from type 'OrcaCloudSession': accessToken, refreshToken, expiresAt
+src/main/skills/bundled-skill-install/bundled-skill-op-application.ts:123: TS2339: Property 'text' does not exist on type 'BundledSkillSource'.
+src/main/skills/bundled-skill-install/bundled-skill-plan.ts:245: TS2339: Property 'text' does not exist on type 'BundledSkillSource'.
+src/shared/agent-hook-listener/providers/claude/lifecycle/claude-roster-state.ts:119: TS2551: Property 'claudeRunningNonAgentTaskPaneKeys' does not exist on type 'HookListenerState'. Did you mean 'claudeRunningNonAgentTasksByPaneKey'?
+src/shared/agent-hook-listener/providers/claude/lifecycle/claude-roster-state.ts:121: TS2551: Property 'claudeRunningNonAgentTaskPaneKeys' does not exist on type 'HookListenerState'. Did you mean 'claudeRunningNonAgentTasksByPaneKey'?
+src/shared/agent-hook-listener/providers/claude/lifecycle/claude-session-start-event.ts:24: TS2551: Property 'claudeRunningNonAgentTaskPaneKeys' does not exist on type 'HookListenerState'. Did you mean 'claudeRunningNonAgentTasksByPaneKey'?
+src/shared/agent-hook-listener/providers/dsh/dsh-events.ts:36: TS2551: Property 'dshChildSessionIdsByPaneKey' does not exist on type 'HookListenerState'. Did you mean 'childSessionIdsByPaneKey'?
+src/shared/agent-hook-listener/providers/dsh/dsh-events.ts:58: TS2551: Property 'dshChildSessionIdsByPaneKey' does not exist on type 'HookListenerState'. Did you mean 'childSessionIdsByPaneKey'?
+src/shared/agent-hook-listener/providers/dsh/dsh-events.ts:61: TS2551: Property 'dshChildSessionIdsByPaneKey' does not exist on type 'HookListenerState'. Did you mean 'childSessionIdsByPaneKey'?
+src/shared/agent-launch/picker/agent-launch-picker-rows.ts:61: TS2323: Cannot redeclare exported variable 'agentMenuRowSupportsChat'.
+src/shared/agent-launch/picker/agent-launch-picker-rows.ts:61: TS2393: Duplicate function implementation.
+src/shared/agent-launch/picker/agent-launch-picker-rows.ts:70: TS2323: Cannot redeclare exported variable 'agentMenuRowSupportsChat'.
+src/shared/agent-launch/picker/agent-launch-picker-rows.ts:70: TS2393: Duplicate function implementation.
+src/shared/agent-launch/startup/agent-resume-argv.ts:13: TS2366: Function lacks ending return statement and return type does not include 'undefined'.
+src/shared/agent-launch/startup/tui-agent-resume-startup.ts:70: TS2345: Argument of type '"antigravity" | "claude" | "codebuddy" | "codex" | "copilot" | "cursor" | "devin" | "droid" | "dsh" | "gemini" | "grok" | "hermes" | "jcode" | "kimi" | "kiro" | "mimo-code" | "muse" | ... 8 more ... | "zcode"' is not assignable to parameter of type 'TuiAgent'.
+src/shared/agent-launch/startup/tui-agent-resume-startup.ts:78: TS2322: Type '"antigravity" | "claude" | "codebuddy" | "codex" | "copilot" | "cursor" | "devin" | "droid" | "dsh" | "gemini" | "grok" | "hermes" | "jcode" | "kimi" | "kiro" | "mimo-code" | "muse" | ... 8 more ... | "zcode"' is not assignable to type 'TuiAgent'.
+src/shared/agent-launch/startup/tui-agent-resume-startup.ts:97: TS2345: Argument of type '"antigravity" | "claude" | "codebuddy" | "codex" | "copilot" | "cursor" | "devin" | "droid" | "dsh" | "gemini" | "grok" | "hermes" | "jcode" | "kimi" | "kiro" | "mimo-code" | "muse" | ... 8 more ... | "zcode"' is not assignable to parameter of type 'TuiAgent'.
+src/shared/agent-launch/startup/tui-agent-resume-startup.ts:115: TS2322: Type '"antigravity" | "claude" | "codebuddy" | "codex" | "copilot" | "cursor" | "devin" | "droid" | "dsh" | "gemini" | "grok" | "hermes" | "jcode" | "kimi" | "kiro" | "mimo-code" | "muse" | ... 8 more ... | "zcode"' is not assignable to type 'TuiAgent'.
+src/shared/agent-session/conversation-context/agent-session-continuation.ts:2: TS2307: Cannot find module '@/lib/agent-session/context/agent-session-fork-context' or its corresponding type declarations.
+src/shared/agent-session/conversation-context/agent-session-continuation.ts:3: TS2307: Cannot find module '../../../../../shared/telemetry/schemas/telemetry-property-schemas' or its corresponding type declarations.
+src/shared/agent-session/conversation-context/agent-session-continuation.ts:4: TS2307: Cannot find module '../../../../../shared/agent-launch/catalog/tui-agent' or its corresponding type declarations.
+src/shared/agent-session/lifecycle/agent-session-resume.ts:19: TS2322: Type '"gemini"' is not assignable to type 'TuiAgent'.
+src/shared/agent-session/lifecycle/agent-session-resume.ts:216: TS2678: Type '"gemini"' is not comparable to type '"amp" | "antigravity" | "claude" | "codebuddy" | "codex" | "command-code" | "copilot" | "cursor" | "devin" | "droid" | "dsh" | "grok" | "hermes" | "jcode" | "kimi" | "kiro" | "mimo-code" | ... 9 more ... | "zcode"'.
+src/shared/agent-session/lifecycle/resume/agent-resume-record-equivalence.ts:41: TS2339: Property 'terminalHandle' does not exist on type 'SleepingAgentSessionRecord'.
+src/shared/agent-session/lifecycle/resume/agent-resume-record-equivalence.ts:41: TS2339: Property 'terminalHandle' does not exist on type 'SleepingAgentSessionRecord'.
+src/shared/agent-session/requests/structured-agent-session-turn-reply.ts:3: TS2459: Module '"./structured-agent-session-latest-request"' declares 'rootAssistantProse' locally, but it is not exported.
+src/shared/agent-session/view/live-read/structured-agent-session-live-read.ts:86: TS2345: Argument of type 'number | undefined' is not assignable to parameter of type 'StructuredAgentSessionCoalescing | undefined'.
+src/shared/agent-status/title/agent-title-core.ts:67: TS2552: Cannot find name 'isQoderTerminalTitle'. Did you mean 'isPiTerminalTitle'?
+src/shared/agent-status/title/agent-title-core.ts:70: TS2552: Cannot find name 'isDshTerminalTitle'. Did you mean 'isPiTerminalTitle'?
+src/shared/agent-status/title/agent-title-core.ts:70: TS2304: Cannot find name 'isDeepSeekBuildTerminalTitle'.
+src/shared/agent-status/title/agent-title-core.ts:74: TS2304: Cannot find name 'hasGeminiStatusGlyph'.
+src/shared/agent-status/title/agent-title-core.ts:85: TS2304: Cannot find name 'titleHasAgentName'.
+src/shared/agent-status/title/agent-title-core.ts:88: TS2304: Cannot find name 'titleHasAgentName'.
+src/shared/agent-status/title/agent-title-core.ts:96: TS2366: Function lacks ending return statement and return type does not include 'undefined'.
+src/shared/agent-status/title/terminal-title-agent-type.ts:201: TS2322: Type '"gemini"' is not assignable to type 'TerminalAgent | undefined'.
+src/shared/bot-tool-paste.ts:62: TS2554: Expected 2 arguments, but got 3.
+src/shared/bot-tools.ts:212: TS2304: Cannot find name 'botToolUrlAuthority'.
+src/shared/bots/bot-connectors-view.ts:126: TS2322: Type '"gitlab"' is not assignable to type '"github" | "google" | "linear" | "slack"'.
+src/shared/bots/bot-connectors-view.ts:141: TS2344: Type '"github" | "gitlab" | "google" | "jira" | "linear" | "linearWorkspaces" | "slack" | "slackApps"' does not satisfy the constraint '"acceptedOffers" | "agent" | "avatar" | "avatarColor" | "avatarOutfit" | "avatarRevision" | "avatarRevisionEpoch" | "cancelledWaits" | "chatSessionId" | "createdAt" | "firstRun" | ... 31 more ... | "updatedAt"'.
+src/shared/bots/bot-connectors-view.ts:166: TS2322: Type 'BotConnectorService | { source: "jira"; tool: string; actsAs: "owner"; signedIn: boolean; gap?: string | undefined; wakes: false; }' is not assignable to type 'BotConnectorService'.
+src/shared/bots/bot-connectors-view.ts:168: TS2322: Type '"jira"' is not assignable to type '"github" | "google" | "linear" | "slack"'.
+src/shared/bots/bot-connectors-view.ts:176: TS2322: Type 'BotConnectorService | { source: "slack"; tool: string; actsAs: "bot"; signedIn: boolean; gap?: string | undefined; wakes: boolean; approveUrl?: string | undefined; } | undefined' is not assignable to type 'BotConnectorService'.
+src/shared/bots/bot-connectors-view.ts:187: TS2322: Type 'BotConnectorService | undefined' is not assignable to type 'BotConnectorService'.
+src/shared/bots/bot-connectors-view.ts:202: TS2367: This comparison appears to be unintentional because the types '"github" | "linear"' and '"jira"' have no overlap.
+src/shared/bots/bot-connectors-view.ts:203: TS2367: This comparison appears to be unintentional because the types '"github" | "linear"' and '"gitlab"' have no overlap.
+src/shared/bots/bot-group-schema.ts:9: TS2724: '"../automations/automation-run-message"' has no exported member named 'AutomationRunMessageSchema'. Did you mean 'AutomationRunMessage'?
+src/shared/bots/bot-item-groups.ts:86: TS2322: Type '"needs_you" | "planned" | "waiting" | "working"' is not assignable to type '"closed" | "needs_you" | "planned" | "snoozed" | "stale" | "working"'.
+src/shared/bots/bot-item-groups.ts:120: TS2366: Function lacks ending return statement and return type does not include 'undefined'.
+src/shared/bots/bot-item-note-lines.ts:312: TS2367: This comparison appears to be unintentional because the types '"other-chat"' and '"other-agent"' have no overlap.
+src/shared/bots/bot-tool-draft.ts:76: TS2554: Expected 2 arguments, but got 3.
+src/shared/keybindings/definitions-core-3.ts:171: TS2820: Type '"fileExplorer.rename"' is not assignable to type 'KeybindingActionId'. Did you mean '"fileExplorer.redo"'?
+src/shared/keybindings/definitions-core-3.ts:226: TS2820: Type '"fileExplorer.rename"' is not assignable to type 'KeybindingActionId'. Did you mean '"fileExplorer.redo"'?
+src/shared/mobile-web-bundle/locale-catalog-contract.ts:2: TS2307: Cannot find module './manifest-contract' or its corresponding type declarations.
+src/shared/native-chat/input/composer/native-chat-reported-skill.ts:5: TS2724: '"../../../text/display-text-safety"' has no exported member named 'isSafeDisplayCharacter'. Did you mean 'stripUnsafeDisplayCharacters'?
+src/shared/native-chat/input/session-options/native-chat-session-option-labels.ts:149: TS2366: Function lacks ending return statement and return type does not include 'undefined'.
+src/shared/native-chat/settings/native-chat-providers.ts:64: TS2344: Type '"agentDefaultSurfaceChosen"' does not satisfy the constraint '"activeClaudeManagedAccountId" | "activeClaudeManagedAccountIdsByRuntime" | "activeCodexManagedAccountId" | "activeCodexManagedAccountIdsByRuntime" | "activeRuntimeEnvironmentId" | ... 283 more ... | keyof WorktreeDeletionPreferences'.
+src/shared/notifications/notification-source-gate.ts:2: TS2724: '"./notification-settings-types"' has no exported member named 'HostNotificationSettings'. Did you mean 'NotificationSettings'?
+src/shared/orchestration/fleet/orchestration-fleet-worker-projection.ts:268: TS2353: Object literal may only specify known properties, and 'name' does not exist in type 'OrchestrationFleetWorker'.
+src/shared/orchestration/fleet/orchestration-fleet-worker-projection.ts:268: TS2339: Property 'workerName' does not exist on type 'FleetDurableWorker'.
+src/shared/orchestration/fleet/orchestration-fleet-worker-projection.ts:269: TS2339: Property 'createdAt' does not exist on type 'FleetDurableWorker'.
+src/shared/remote-runtime/session-graph/host-session-snapshot-authority.ts:4: TS2307: Cannot find module '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts' or its corresponding type declarations.
+src/shared/rpc-contract/connectors/connector-params.ts:89: TS2304: Cannot find name 'ConnectorDelivery'.
+src/shared/rpc-contract/connectors/connector-params.ts:94: TS2304: Cannot find name 'ConnectorDelivery'.
+src/shared/rpc-contract/connectors/connector-params.ts:97: TS2304: Cannot find name 'AgentLaunchFields'.
+src/shared/rpc-contract/connectors/connector-params.ts:101: TS2304: Cannot find name 'ConnectorDelivery'.
+src/shared/rpc-contract/rpc-params-catalog.generated.ts:142: TS2305: Module '"./bots-connector-setup-params"' has no exported member 'BotGitLabConnect'.
+src/shared/rpc-contract/rpc-params-catalog.generated.ts:143: TS2305: Module '"./bots-connector-setup-params"' has no exported member 'BotGitLabServer'.
+src/shared/rpc-contract/rpc-params-catalog.generated.ts:208: TS2305: Module '"./bots-params"' has no exported member 'BotSeatAssign'.
+src/shared/rpc-contract/rpc-params-catalog.generated.ts:209: TS2305: Module '"./bots-params"' has no exported member 'BotSeatList'.
+src/shared/rpc-contract/rpc-params-catalog.generated.ts:271: TS2305: Module '"./browser/browser-params"' has no exported member 'Screencast'.
+src/shared/rpc-contract/terminal/terminal-split-params.ts:20: TS2339: Property 'keepOpen' does not exist on type '{ worktree: ZodOptional<ZodPipe<ZodPipe<ZodUnknown, ZodTransform<string | undefined, unknown>>, ZodUnion<readonly [ZodString, ZodUndefined]>>>; ... 25 more ...; cwd: ZodOptional<...>; }'.
+src/shared/settings/default-experimental-settings.ts:13: TS2353: Object literal may only specify known properties, and 'experimentalAppRail' does not exist in type 'Partial<GlobalSettings>'.
+src/shared/settings/default-global-settings.ts:40: TS2322: Type '{ workspaceDir: string; worktreeVisibilityDefaults: { external: "hide"; }; workspaceCleanupPolicy: WorkspaceCleanupRules; nestWorkspaces: true; workspaceDirHistory: never[]; ... 251 more ...; voiceDictationModeDefaultedToAuto: true; }' is not assignable to type 'GlobalSettings'.
+src/shared/settings/host-owned-settings.ts:22: TS2353: Object literal may only specify known properties, and 'antigravityGoogleSignIn' does not exist in type '{ agentPermissionDefault?: ZodType<NonNullable<AgentPermissionChoice | undefined>, unknown, $ZodTypeInternals<NonNullable<AgentPermissionChoice | undefined>, unknown>> | undefined; ... 343 more ...; aiVaultSearch?: ZodType<...> | undefined; }'.
+src/shared/workspace-layout/persistence/workspace-layout-disk-fields.ts:249: TS2353: Object literal may only specify known properties, and 'terminalHandle' does not exist in type 'Record<keyof SleepingAgentSessionRecord, DiskFieldWritten>'.
+src/shared/workspace-layout/persistence/workspace-layout-disk-fields.ts:249: TS2345: Argument of type '"terminalHandle"' is not assignable to parameter of type '"agent" | "capturedAt" | "connectionId" | "interrupted" | "lastAssistantMessage" | "launchConfig" | "mainAgent" | "origin" | "prompt" | "providerSession" | "restoreOnTabOpenOnly" | "state" | "terminalTitle" | "updatedAt"'.
+src/shared/wsl-move/wsl-drive-unc-state-dispositions.ts:65: TS2739: Type '{ readonly schemaVersion: 'keep'; readonly repos: 'rewrite'; readonly projects: 'rewrite'; readonly projectHostSetups: 'rewrite'; readonly projectGroups: 'rewrite'; readonly folderWorkspaces: 'rewrite'; ... 36 more ...; readonly botsPermissionDefaultMigrated: 'keep'; }' is missing the following properties from type 'Record<keyof PersistedState, Disposition>': botOrder, botsNewerAgents, pairedPortForwards

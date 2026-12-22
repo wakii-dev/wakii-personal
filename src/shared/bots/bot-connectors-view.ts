@@ -2,14 +2,14 @@
 // this computer, and whether Orca Cloud wakes it there; with the workspaces it is in, as refs.
 import { botLinearWorkspaces, botSlackApps, type Bot } from '../bot-types'
 import {
-  CONNECTOR_SOURCE_NAMES,
-  type ConnectorSource
-} from '../connectors/external-conversation-link'
-import {
   chatAppConnectorServices,
   formatCapabilityDetail,
   summarizeCapabilities
 } from './bot-connectors-chat'
+import {
+  CONNECTOR_SOURCE_NAMES,
+  type ConnectorSource
+} from '../connectors/external-conversation-link'
 import type { GoogleAccountView, GoogleServiceReadiness } from '../google/google-connect-types'
 import { GOOGLE_SERVICE_INFO } from '../google/google-scopes'
 import { botGoogleConnectState, type GoogleHostConnect } from '../google/google-bot-connect-state'
@@ -20,17 +20,9 @@ import {
   type GoogleDefaultRead
 } from '../google/google-bot-accounts'
 
-// Fork union: fork's Jira connector sits next to upstream's cloud sources.
-export type BotConnectorSource = ConnectorSource | 'google' | 'jira'
-
-export const BOT_CONNECTOR_SOURCE_NAMES: Record<BotConnectorSource, string> = {
-  ...CONNECTOR_SOURCE_NAMES,
-  google: 'Google',
-  jira: 'Jira'
-}
-
 export type BotConnectorService = {
-  source: BotConnectorSource
+  /** The offer sources, plus GitLab and Jira rows this computer signs in to without a cloud trip. */
+  source: ConnectorSource | 'google' | 'gitlab' | 'jira'
   tool: string
   /** Who what the tool does shows as: the bot's owner, or the bot itself. */
   actsAs: 'owner' | 'bot'
@@ -282,8 +274,15 @@ export function botConnectorServices(
   ]
 }
 
+const SERVICE_SOURCE_NAMES: Record<BotConnectorService['source'], string> = {
+  ...CONNECTOR_SOURCE_NAMES,
+  google: 'Google',
+  gitlab: 'GitLab',
+  jira: 'Jira'
+}
+
 function serviceLines(service: BotConnectorService, botName: string): string[] {
-  const name = BOT_CONNECTOR_SOURCE_NAMES[service.source]
+  const name = SERVICE_SOURCE_NAMES[service.source]
   const as = service.actsAs === 'owner' ? 'as your owner' : `as ${botName}`
   const state = service.connectionUnknown
     ? `Couldn’t check connection. ${service.gap ?? ''}`.trim()

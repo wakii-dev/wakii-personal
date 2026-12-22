@@ -18,6 +18,8 @@ export const MAIN_BUILD_ENTRY_POINTS: Record<string, string> = {
   'plugin-source-transpile-worker-entry': resolve(
     'src/main/plugins/panels/plugin-source-transpile-worker-entry.ts'
   ),
+  // HOI-59 SF-3 — builtin team-chat autonomy loop (wake/watchdog/respawn/poll/cron).
+  'team-chat-worker-entry': resolve('src/main/team-chat/team-chat-worker-entry.ts'),
   'computer-sidecar': resolve('src/main/computer/computer-sidecar.ts'),
   'claude-conversation-fork-worker-entry': resolve(
     'src/main/claude/transcripts/claude-conversation-fork-worker-entry.ts'
@@ -43,7 +45,6 @@ export const MAIN_BUILD_ENTRY_POINTS: Record<string, string> = {
   ),
   'imessage-worker-entry': resolve('src/main/imessage/imessage-worker-entry.ts'),
   'bots-db-worker-entry': resolve('src/main/bots/db-worker/bots-db-worker-entry.ts'),
-  'team-chat-worker-entry': resolve('src/main/team-chat/team-chat-worker-entry.ts'),
   'orchestration-reader-entry': resolve(
     'src/main/runtime/orchestration/db/reader-worker/orchestration-reader-entry.ts'
   ),

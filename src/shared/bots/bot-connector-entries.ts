@@ -13,46 +13,30 @@ import {
   botTelegramHandle,
   type Bot,
   type BotDiscordServer,
-  type BotGitLabLink,
   type BotJiraLink,
   type BotLarkApp,
   type BotLinear,
   type BotTelegramLink
 } from '../bot-types'
 import type { BotOwnTool, BotToolProblem } from '../bot-tools'
-import { COMPOSIO_SESSION_MCP_URL, type ComposioConnection } from '../composio/composio-apps'
+import type { ComposioConnection } from '../composio/composio-apps'
 import { composioAppName } from '../composio/composio-curated-apps'
 import type { ConnectorGitHubInstallation } from '../connector-bot-github-contract'
-import { BOT_MCP_APPS, type BotMcpApp } from './bot-mcp-apps'
-import { botToolSubtitle, botToolTitle, isBotUrlTool } from './bot-tool-labels'
+import { botToolSubtitle, botToolTitle } from './bot-tool-labels'
+import {
+  botToolAppEntryKey,
+  botToolAppNeedsOwner,
+  botToolAppsOf,
+  type AppTool,
+  type BotToolApp,
+  type ComposioProblem,
+  type ComposioSignIn
+} from './bot-tool-app-entries'
 import {
   botConnectorTitles,
   type BotConnectorTitle,
   type BotConnectorTitleParts
 } from './bot-connector-titles'
-
-/** One Composio sign-in as each side reads it; an older host's has no id. */
-type ComposioSignIn = Pick<ComposioConnection, 'app' | 'label'> & {
-  id?: string
-  name?: string
-  status: string
-}
-
-/** A tool as each side reads it; the phone's sign-in carries only its state. */
-type AppTool = Pick<BotOwnTool, 'name' | 'detail' | 'remote' | 'keyMissing'> & {
-  signIn?: { state: NonNullable<BotOwnTool['signIn']>['state'] }
-}
-
-/** One remote tool as an app: `app` when it is one Add to <bot> lists, else added by URL. */
-export type BotToolApp<Tool extends AppTool = BotOwnTool> = {
-  tool: Tool
-  app: BotMcpApp | null
-  /** What the host's check says is wrong, for the bot's current agent; undefined: all is well. */
-  problem: BotToolProblem | undefined
-}
-
-/** key: the owner's Composio key is refused or unreadable; unread: the sign-ins couldn't be read. */
-export type ComposioProblem = 'key' | 'unread' | null
 
 type UntitledEntry<Connection, Tool extends AppTool> = { key: string; needsOwner: boolean } & (
   | {
@@ -61,6 +45,7 @@ type UntitledEntry<Connection, Tool extends AppTool> = { key: string; needsOwner
       /** Its app is installed but needs Slack's update, not a sign-in. */ updateNeeded?: true
     }
   | { kind: 'linear'; linear: BotLinear }
+  | { kind: 'jira'; jira: BotJiraLink }
   | { kind: 'discord'; discord: BotDiscordServer }
   | { kind: 'imessage'; imessage: IMessageCard }
   | { kind: 'telegram'; telegram: BotTelegramLink }
@@ -70,9 +55,8 @@ type UntitledEntry<Connection, Tool extends AppTool> = { key: string; needsOwner
       /** None: GitHub as a whole, until it is linked and installed. */ installation?: ConnectorGitHubInstallation
     }
   | { kind: 'google' }
+  | { kind: 'gitlab' }
   | { kind: 'webhooks' }
-  | { kind: 'gitlab'; gitlab: BotGitLabLink }
-  | { kind: 'jira'; jira: BotJiraLink }
   | { kind: 'composio'; connection: Connection; problem: ComposioProblem }
   /** An app the bot has as a tool: one Add to <bot> lists, or one added by URL. */
   | ({ kind: 'app' } & BotToolApp<Tool>)
@@ -97,6 +81,7 @@ export type BotConnectorFacts<Connection extends ComposioSignIn, Tool extends Ap
   discordNeedsOwner?: (server: BotDiscordServer) => boolean
   telegramNeedsOwner?: (tg: BotTelegramLink) => boolean
   larkNeedsOwner?: (app: BotLarkApp) => boolean
+  gitlabNeedsOwner?: () => boolean
   github: {
     /** The orgs Orca is installed in where the host is linked; none until read. */
     installations: readonly ConnectorGitHubInstallation[]
@@ -104,10 +89,6 @@ export type BotConnectorFacts<Connection extends ComposioSignIn, Tool extends Ap
   }
   /** Null until read. */
   google: { emails: readonly string[] } | null
-  /** Null until read. */
-  gitlab?: { urls: readonly string[] } | null
-  /** Null until read. */
-  jira?: { urls: readonly string[] } | null
   composio: {
     /** The host's ComposioKeyState (the phone reads it as any string); undefined until read. */
     key: string | undefined
@@ -129,56 +110,16 @@ type ConnectorBot = Pick<
   | 'slackApps'
   | 'linear'
   | 'linearWorkspaces'
+  | 'jira'
   | 'discordServers'
   | 'telegramBots'
   | 'larkApps'
   | 'members'
   | 'github'
-  | 'google'
   | 'gitlab'
+  | 'google'
   | 'jira'
 >
-
-/** URL servers other than Composio's own, which is drawn as its apps. */
-export function isBotAppTool(tool: AppTool): boolean {
-  return isBotUrlTool(tool) && !COMPOSIO_SESSION_MCP_URL.test(tool.detail)
-}
-
-/** A tool's connector entry key, which follows its name. */
-export function botToolAppEntryKey(name: string): string {
-  return `app:${name}`
-}
-
-/** Saved values go through Orca's relay, so neither Orca nor its agent's CLI signs in. */
-export function botToolAppSignsIn({
-  tool,
-  app
-}: Pick<BotToolApp<AppTool>, 'tool' | 'app'>): boolean {
-  return app?.signIn !== 'none' && (tool.signIn !== undefined || tool.remote)
-}
-
-/** Command tools stay in Tools; the Composio tool is drawn as its own app rows. */
-export function botToolAppsOf<Tool extends AppTool>(
-  own: readonly Tool[],
-  problems: Readonly<Record<string, BotToolProblem>>
-): BotToolApp<Tool>[] {
-  return own.filter(isBotAppTool).map((tool) => ({
-    tool,
-    app: BOT_MCP_APPS.find((app) => app.id === tool.name) ?? null,
-    problem: problems[tool.name]
-  }))
-}
-
-/** Signing in again, entering a missing key, or fixing a server that won't start is the owner's to do. */
-function botToolAppNeedsOwner({ tool, problem }: BotToolApp<AppTool>): boolean {
-  if (tool.signIn) {
-    return tool.signIn.state !== 'signed-in'
-  }
-  if (tool.keyMissing) {
-    return true
-  }
-  return problem?.kind === 'sign-in' || problem?.kind === 'failed'
-}
 
 /** The list itself, in the order both sides draw it. */
 export function botConnectorEntries<Connection extends ComposioSignIn, Tool extends AppTool>(
@@ -261,6 +202,18 @@ export function botConnectorEntries<Connection extends ComposioSignIn, Tool exte
       }
     )
   }
+  if (bot.jira) {
+    let jiraHost = bot.jira.siteUrl
+    try {
+      jiraHost = new URL(bot.jira.siteUrl).host
+    } catch {
+      jiraHost = bot.jira.siteUrl
+    }
+    add(
+      { kind: 'jira', key: `jira:${bot.jira.siteId}`, jira: bot.jira, needsOwner: false },
+      { service: 'Jira', place: bot.jira.siteName ?? jiraHost }
+    )
+  }
   if (bot.github) {
     const removed = bot.github.removedInstallationIds ?? []
     const orgs = facts.github.installations.filter(
@@ -284,26 +237,24 @@ export function botConnectorEntries<Connection extends ComposioSignIn, Tool exte
       )
     }
   }
+  if (bot.gitlab) {
+    let gitlabHost = bot.gitlab.baseUrl
+    try {
+      gitlabHost = new URL(bot.gitlab.baseUrl).host
+    } catch {
+      gitlabHost = bot.gitlab.baseUrl
+    }
+    add(
+      { kind: 'gitlab', key: 'gitlab', needsOwner: facts.gitlabNeedsOwner?.() ?? false },
+      { service: 'GitLab', place: gitlabHost }
+    )
+  }
   if (bot.google === true && facts.google) {
     const { emails } = facts.google
     // One row for every account, so it names none unless another row is also Google.
     add(
       { kind: 'google', key: 'google', needsOwner: emails.length === 0 },
       { service: 'Google', hints: [emails.join(', ')] }
-    )
-  }
-  if (bot.gitlab != null && facts.gitlab !== undefined) {
-    const link = bot.gitlab
-    add(
-      { kind: 'gitlab', key: `gitlab:${link.baseUrl}`, gitlab: link, needsOwner: false },
-      { service: 'GitLab', place: link.baseUrl }
-    )
-  }
-  if (bot.jira != null && facts.jira !== undefined) {
-    const link = bot.jira
-    add(
-      { kind: 'jira', key: `jira:${link.siteUrl}`, jira: link, needsOwner: false },
-      { service: 'Jira', place: link.siteUrl }
     )
   }
   // Shown once the bot has a hook; its row hides itself until then.

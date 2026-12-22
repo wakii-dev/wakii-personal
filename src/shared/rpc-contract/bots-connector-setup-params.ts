@@ -64,17 +64,6 @@ export const BotGitHubDefaultBot = lazyZodSchema(() =>
 )
 export const BotGitHubUnlink = lazyZodSchema(() => z.object({ userId: GitHubUserId }))
 
-export const BotGitLabConnect = lazyZodSchema(() =>
-  z.object({
-    /** The server's root URL, e.g. https://git2.fptshop.com.vn */
-    baseUrl: z.string().trim().url().max(2000),
-    token: z.string().trim().min(1).max(512)
-  })
-)
-export const BotGitLabServer = lazyZodSchema(() =>
-  z.object({ baseUrl: z.string().trim().url().max(2000) })
-)
-
 const DiscordSnowflake = lazyZodSchema(() => z.string().regex(DISCORD_SNOWFLAKE_PATTERN))
 export const BotDiscordGuild = lazyZodSchema(() => z.object({ guildId: DiscordSnowflake }))
 export const BotDiscordUnlink = lazyZodSchema(() => z.object({ userId: DiscordSnowflake }))
@@ -87,6 +76,16 @@ export const BotDiscordDefaultBot = lazyZodSchema(() =>
     guildId: DiscordSnowflake.optional(),
     userId: DiscordSnowflake.optional()
   })
+)
+export const BotGitLabConnect = lazyZodSchema(() =>
+  z.object({
+    /** The server's root URL, e.g. https://git2.fptshop.com.vn */
+    baseUrl: z.string().trim().url().max(2000),
+    token: z.string().trim().min(1).max(512)
+  })
+)
+export const BotGitLabServer = lazyZodSchema(() =>
+  z.object({ baseUrl: z.string().trim().url().max(2000) })
 )
 
 export const BotLarkStartQr = lazyZodSchema(() => z.object({ botId: Id, region: LarkRegionSchema }))

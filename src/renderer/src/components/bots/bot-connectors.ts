@@ -31,9 +31,11 @@ import {
 import { localConnectorStartupError } from './bot-connector-status'
 import { DiscordIcon } from '../icons/DiscordIcon'
 import { GitHubIcon } from '../icons/GitHubIcon'
+import { GitLabIcon } from '../icons/GitLabIcon'
 import { GoogleIcon } from '../icons/GoogleIcon'
 import { LarkIcon } from '../icons/LarkIcon'
 import { LinearIcon } from '../icons/LinearIcon'
+import { JiraIcon } from '../icons/JiraIcon'
 import { SlackIcon } from '../icons/SlackIcon'
 import { TelegramIcon } from '../icons/TelegramIcon'
 import { useWebhooksConnector } from './webhooks/use-webhooks-connector'
@@ -83,7 +85,9 @@ export const BOT_CONNECTORS: readonly BotConnector[] = [
   },
   { id: 'google', label: 'Google', Icon: GoogleIcon, available: true, add: 'link' },
   { id: 'linear', label: 'Linear', Icon: LinearIcon, available: true, add: 'link' },
+  { id: 'jira', label: 'Jira', Icon: JiraIcon, available: true, add: 'link' },
   { id: 'github', label: 'GitHub', Icon: GitHubIcon, available: true, add: 'link' },
+  { id: 'gitlab', label: 'GitLab', Icon: GitLabIcon, available: true, add: 'link' },
   {
     id: 'webhooks',
     get label() {
@@ -139,6 +143,7 @@ export function connectorAdded(
     (id === 'telegram' && botTelegramBots(bot).length > 0) ||
     (id === 'lark' && botLarkApps(bot).length > 0) ||
     (id === 'linear' && botLinearWorkspaces(bot).length > 0) ||
+    (id === 'jira' && bot.jira != null) ||
     (id === 'github' && bot.github !== null) ||
     (id === 'google' && bot.google === true) ||
     (id === 'gitlab' && bot.gitlab != null) ||
@@ -220,11 +225,11 @@ export function connectorAddAccessLabel(
   if (id === 'github') {
     return translate('bots.connectors.addGitHubAccess', 'Add repositories or organizations')
   }
-  if (id === 'discord') {
+  if (id === 'discord' || id === 'gitlab') {
     return translate('bots.connectors.addAnotherServer', 'Add another server')
   }
-  if (id === 'gitlab') {
-    return translate('bots.connectors.addAnotherGitLabServer', 'Add another GitLab server')
+  if (id === 'jira') {
+    return translate('bots.connectors.addAnotherJiraSite', 'Add another site')
   }
   return translate('bots.connectors.addAnotherWorkspace', 'Add another workspace')
 }

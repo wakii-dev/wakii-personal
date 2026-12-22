@@ -2,7 +2,7 @@
 import React from 'react'
 import { Webhook } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
-import type { BotToolApp } from '../../../../../shared/bots/bot-connector-entries'
+import type { BotToolApp } from '../../../../../shared/bots/bot-tool-app-entries'
 import { botToolSubtitle, botToolTitle } from '../../../../../shared/bots/bot-tool-labels'
 import { directAppLine, matchesAppQuery } from './bot-app-catalog'
 import { BotAppCaption, BotAppLogo, BotAppRow } from './BotAppRow'

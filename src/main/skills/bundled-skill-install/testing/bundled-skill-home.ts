@@ -32,7 +32,7 @@ export const EDITED_TEXT = `---\nname: ${NAME}\n---\nmine\n`
 const digest = (text: string) => createHash('sha256').update(text).digest('hex')
 export const NEW_SOURCE: BundledSkillSource = {
   name: NAME,
-  text: NEW_TEXT,
+  files: [{ path: 'SKILL.md', text: NEW_TEXT }],
   releasedDigests: [digest(OLD_TEXT), digest(NEW_TEXT)]
 }
 export const NPX_LOCK = JSON.stringify({

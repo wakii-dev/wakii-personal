@@ -45,3 +45,6 @@ export const BotGitLabSchema = z.object({
 
 export const BotGitLabLinkSchema = BotGitLabSchema.extend(BotLinkOwner)
 export const BotJiraLinkSchema = BotJiraSchema.extend(BotLinkOwner)
+
+export type BotGitLabLink = z.infer<typeof BotGitLabLinkSchema>
+export type BotJiraLink = z.infer<typeof BotJiraLinkSchema>

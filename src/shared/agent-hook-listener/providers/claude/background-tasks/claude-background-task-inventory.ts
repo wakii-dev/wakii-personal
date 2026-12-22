@@ -1,6 +1,7 @@
 import { classifyClaudeBackgroundTaskKind } from './claude-background-task-kind'
 import { isAgentChildWorkKind } from '../../../../agent-status/child-work/agent-status-child-work-liveness'
 import { runsOrcaOrchestrationWait } from '../../../../cli/orca-cli-invocations'
+import { redactString } from '../../../../observability/redactor'
 
 const CLAUDE_TERMINAL_BACKGROUND_TASK_STATUSES = new Set([
   'idle',
@@ -58,7 +59,7 @@ export function readClaudeBackgroundAgentTasks(hookPayload: Record<string, unkno
   runningNonAgentTaskIds: string[]
   /** Running shells blocked on `orca orchestration check --wait`, which recovers them after a listener restart. */
   runningAgentWaitIds: string[]
-  /** What each running shell-like entry runs (its command, else its description), except worker waits. */
+  /** Redacted command/description labels of the running shell-like entries, for worker status rows. */
   runningNonAgentTaskCommands: string[]
 } {
   const raw = hookPayload['background_tasks']
@@ -113,7 +114,7 @@ export function readClaudeBackgroundAgentTasks(hookPayload: Record<string, unkno
         (text): text is string => typeof text === 'string' && text.trim().length > 0
       )
       if (!runsOrcaOrchestrationWait(obj.command)) {
-        runningNonAgentTaskCommands.push(command?.trim() ?? 'background task')
+        runningNonAgentTaskCommands.push(command ? redactString(command.trim()) : 'background task')
       }
     }
     if (!isAgentTask) {

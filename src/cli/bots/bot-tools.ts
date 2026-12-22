@@ -56,6 +56,9 @@ export function formatBotTools(
   tools: BotTools,
   problems: Readonly<Record<string, BotToolProblem>> = {}
 ): string {
+  if ('unsupported' in tools) {
+    return `This bot's tools come from its ${tools.agent} setup; Orca adds tools only to Claude Code and Codex bots.`
+  }
   const own = tools.own.map((tool: BotOwnTool) => {
     const problem = problems[tool.name]
     return `${tool.name}  ${tool.detail}${problem ? `  (${problemText(problem)})` : ''}`

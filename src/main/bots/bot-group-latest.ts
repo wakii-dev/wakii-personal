@@ -22,6 +22,7 @@ import {
 import { handOffGroupMentions } from './bot-group-mention-handoffs'
 import { settleContinuedGroupTurns } from './bot-group-continued-turns'
 import { botGroupRoomTakesOver } from './bot-group-follow-up-delivery'
+import { appendRoomLifecycleLine } from './bot-group-room-lines'
 
 const owners = new WeakMap<BotGroupRuntime, () => boolean>()
 const drains = new WeakMap<BotGroupRuntime, { retry: boolean; wakes: boolean }>()
@@ -289,4 +290,11 @@ async function settleReply(
   if (finished) {
     await handOffGroupMentions(groups, message, turn, finished, isCurrent)
   }
+  appendRoomLifecycleLine(groups, message.groupId, {
+    operationId,
+    botName: turn.botName,
+    stage: 'settled',
+    outcome: ended.completed ? 'ok' : turn.error ? 'failed' : 'interrupted',
+    ...(message.threadId ? { threadId: message.threadId } : {})
+  })
 }

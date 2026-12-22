@@ -29,7 +29,7 @@ import { botMcpAppLine } from '../../../../../shared/bots/bot-app-lines'
 import {
   botToolAppEntryKey,
   botToolAppSignsIn
-} from '../../../../../shared/bots/bot-connector-entries'
+} from '../../../../../shared/bots/bot-tool-app-entries'
 import { botToolProblemOwnWords, botToolProblemText } from '../../../../../shared/bot-tools'
 
 export function BotToolAppRow({

@@ -22,7 +22,6 @@ import type {
   ConnectorGitHubState,
   ConnectorGitHubUsersResponse
 } from '../../../shared/connector-bot-github-contract'
-import type { GitLabConnectionStatus } from '../../../shared/gitlab/gitlab-connection-types'
 import type {
   ConnectorDiscordDisconnectResponse,
   ConnectorDiscordGuildsResponse,
@@ -41,66 +40,26 @@ import type {
   ConnectorTelegramPeopleResult,
   ConnectorTelegramState
 } from '../../../shared/connector-bot-telegram-contract'
-import {
-  CONNECT_ACCOUNT_CHANGED,
-  type ConnectorConnectSource
-} from '../../../shared/connectors/connector-cloud-contract'
+import { CONNECT_ACCOUNT_CHANGED } from '../../../shared/connectors/connector-cloud-contract'
 import type {
   ConnectorLinkKey,
   ConnectorLinksResponse
 } from '../../../shared/connectors/connector-links-contract'
 import { BOT_SLACK_SET_UP_APP_FOR_ACCOUNT_METHOD } from '../../../shared/rpc-contract/bots-connector-setup-params'
-import type { ConnectorConnectRedeem } from '../../../../cloud/packages/connector-contract/src/connect-messages'
 import { CONNECT_UPDATE_HOST } from '@/components/bots/bot-host-copy'
 import { botHostTarget } from './bot-hosts'
 import { BOTS_SLACK_SCOPED_REMOVE_RUNTIME_CAPABILITY } from '../../../shared/bot-runtime-capabilities'
 
-/** A trip's end: the linked account, or null when it ends at "Open Orca" and its deep link redeems. */
-export type ConnectorTripResult = BotSlackResult<ConnectorConnectRedeem | null>
-export type ConnectorTripWait =
-  | { state: 'waiting' }
-  | { state: 'done'; result: ConnectorTripResult }
-
-// A wait slice is 45 s on the host; the call allows for the trip there and back.
-const TRIP_WAIT_TIMEOUT_MS = 60_000
-export const CONNECTOR_TRIP_EXPIRED = 'expired'
-export const CONNECTOR_TRIP_CANCELLED = 'cancelled'
-
-export { call as connectorHostCall }
-
-/** An unreachable host, or one too old to have the method, reads as the cloud's plain failure. */
-function call<T>(
-  hostId: ExecutionHostId,
-  method: string,
-  params?: unknown,
-  timeoutMs?: number,
-  scope?: { requiredCapability?: string; expectedEnvironmentPairingRevision?: number }
-): Promise<BotSlackResult<T>> {
-  const target = botHostTarget(hostId)
-  const requiredCapability = scope?.requiredCapability
-  return callRuntimeRpc<BotSlackResult<T>>(target, method, params, {
-    timeoutMs,
-    ...(scope?.expectedEnvironmentPairingRevision === undefined
-      ? {}
-      : { expectedEnvironmentPairingRevision: scope.expectedEnvironmentPairingRevision }),
-    ...(requiredCapability
-      ? {
-          paramsForStatus: (status) => {
-            if (
-              target.kind === 'environment' &&
-              !status?.capabilities?.includes(requiredCapability)
-            ) {
-              throw new Error('host_lacks_scoped_slack_remove')
-            }
-            return params
-          }
-        }
-      : {})
-  }).catch(() => ({
-    ok: false,
-    error: BOT_SLACK_DESKTOP_ERRORS.failed
-  }))
-}
+export { connectorHostCall } from './bot-host-call'
+export {
+  CONNECTOR_TRIP_CANCELLED,
+  CONNECTOR_TRIP_EXPIRED,
+  connectorTripCalls,
+  waitForConnectorTrip,
+  type ConnectorTripResult,
+  type ConnectorTripWait
+} from './bot-connector-trip-calls'
+import { connectorHostCall as call } from './bot-host-call'
 
 export function botSlackCalls(hostId: ExecutionHostId) {
   return {
@@ -177,14 +136,7 @@ export function botGitHubCalls(hostId: ExecutionHostId) {
   }
 }
 
-export function botGitLabCalls(hostId: ExecutionHostId) {
-  return {
-    state: () => call<GitLabConnectionStatus>(hostId, 'bots.gitlab.state'),
-    connect: (args: { baseUrl: string; token: string }) =>
-      call<GitLabConnectionStatus>(hostId, 'bots.gitlab.connect', args),
-    unlink: (args: { baseUrl: string }) => call<undefined>(hostId, 'bots.gitlab.unlink', args)
-  }
-}
+export { botGitLabCalls } from './bot-gitlab-host-calls'
 
 export function botDiscordCalls(hostId: ExecutionHostId) {
   return {
@@ -254,82 +206,4 @@ export function connectorLinksCalls(hostId: ExecutionHostId) {
     list: () => call<ConnectorLinksResponse>(hostId, 'bots.links.list'),
     unlink: (link: ConnectorLinkKey) => call<undefined>(hostId, 'bots.links.unlink', link)
   }
-}
-
-export function connectorTripCalls(
-  hostId: ExecutionHostId,
-  source: ConnectorConnectSource,
-  expectedEnvironmentPairingRevision?: number
-) {
-  const scope =
-    expectedEnvironmentPairingRevision === undefined
-      ? undefined
-      : { expectedEnvironmentPairingRevision }
-  return {
-    /** The page to open once the host listens for its return; `addAccess` / `clientLoopback` come
-     *  back from a host that has them. */
-    start: (
-      switchAccount: boolean,
-      addAccess?: { workspace?: string },
-      returnTo?: 'client',
-      clientLoopback?: { port: number; nonce: string }
-    ) =>
-      call<{ tripId: string; authorizeUrl: string; addAccess?: true; clientLoopback?: true }>(
-        hostId,
-        'bots.connect.start',
-        {
-          source,
-          switchAccount,
-          ...(addAccess ? { addAccess } : {}),
-          ...(returnTo ? { returnTo } : {}),
-          ...(returnTo === 'client' && clientLoopback ? { clientLoopback } : {})
-        },
-        undefined,
-        scope
-      ),
-    /** One slice of waiting for the trip's end. */
-    wait: (tripId: string): Promise<ConnectorTripWait> =>
-      callRuntimeRpc<ConnectorTripWait>(
-        botHostTarget(hostId),
-        'bots.connect.wait',
-        { tripId },
-        { timeoutMs: TRIP_WAIT_TIMEOUT_MS, ...scope }
-      ),
-    cancel: () =>
-      (scope
-        ? callRuntimeRpc(botHostTarget(hostId), 'bots.connect.cancel', { source }, scope)
-        : callRuntimeRpc(botHostTarget(hostId), 'bots.connect.cancel', { source })
-      ).catch(() => {}),
-    redeem: (result: string) =>
-      call<ConnectorConnectRedeem>(
-        hostId,
-        'bots.connect.redeem',
-        { source, result },
-        undefined,
-        scope
-      )
-  }
-}
-
-/** Follows the host's wait slices while this window still owns the trip. */
-export async function waitForConnectorTrip(
-  calls: ReturnType<typeof connectorTripCalls>,
-  tripId: string,
-  isCurrent: () => boolean,
-  until: number
-): Promise<ConnectorTripResult> {
-  while (isCurrent()) {
-    const waited = await calls.wait(tripId).catch(() => null)
-    if (waited?.state === 'done') {
-      return waited.result
-    }
-    if (Date.now() > until) {
-      return { ok: false, error: CONNECTOR_TRIP_EXPIRED }
-    }
-    if (!waited) {
-      // The host keeps the trip during a dropped connection.
-      await new Promise((resolve) => setTimeout(resolve, 2_000))
-    }
-  }
-  return { ok: false, error: CONNECTOR_TRIP_CANCELLED }
 }
