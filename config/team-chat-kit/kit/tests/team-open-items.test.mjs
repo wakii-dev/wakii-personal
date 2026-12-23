@@ -155,4 +155,21 @@ if (lines6.length !== 2) { console.error('6) kỳ 2 item, thấy ' + lines6.leng
 if (!lines6[0].startsWith('1 [STALE >24h] HỎI')) { console.error('6) item stale thiếu flag đầu dòng: ' + lines6[0]); process.exit(1) }
 if (!lines6[1].startsWith('2 HỎI') || lines6[1].includes('[STALE')) { console.error('6) item tươi bị gắn flag stale: ' + lines6[1]); process.exit(1) }
 
-console.log('PASS team-chat open-items (FI-96 SF-B — DB): thứ tự ①②③④ + next: + room sạch + default channel + fail-soft LOST + flag STALE >24h')
+// ── 7) sender 'portal' (machine seat) role owner KHÔNG bị flag UNACK; sender khác vẫn flag ──
+const r7 = scenario({
+  rooms: roomsBase,
+  msgs: [
+    { at: T(10), from: 'portal', role: 'owner', text: 'deploy xong rồi nhé' }, // machine — phải bỏ qua
+    { at: T(9), from: 'wakii', role: 'owner', text: 'chạy lại test đi' }, // ③ UNACK thật
+  ],
+  workers: {}, terms: [],
+})
+if (r7.status !== 0) { console.error(`7) exit ≠ 0: ${r7.stderr}`); process.exit(1) }
+if (r7.stdout.includes('UNACK tin Wakii portal')) {
+  console.error(`7) portal bị đếm UNACK (machine sender phải bỏ qua):\n${r7.stdout}`); process.exit(1)
+}
+if (!r7.stdout.includes('UNACK tin Wakii wakii')) {
+  console.error(`7) mất UNACK tin owner sender=wakii — skip quá rộng:\n${r7.stdout}`); process.exit(1)
+}
+
+console.log('PASS team-chat open-items (FI-96 SF-B — DB): thứ tự ①②③④ + next: + room sạch + default channel + fail-soft LOST + flag STALE >24h + portal khỏi UNACK')

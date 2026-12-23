@@ -514,6 +514,8 @@ for m in msgs:
 for m in msgs:
     if m.get("role") != "owner":
         continue
+    if m.get("from") == "portal":
+        continue  # seat portal = machine sender, không phải tin Wakii cần ack
     if not any(x.get("at", 0) > m.get("at", 0) and x.get("role") in ("captain", "worker")
                for x in msgs):
         add(3, m.get("at", 0),
