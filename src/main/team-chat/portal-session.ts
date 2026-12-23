@@ -33,9 +33,20 @@ async function hasSession(): Promise<boolean> {
   }
 }
 
+// Parent cửa sổ chính (không phải login win) — ưu tiên focused → visible → đầu tiên.
+function pickParentWindow(): BrowserWindow | null {
+  const candidates = BrowserWindow.getAllWindows().filter((w) => !w.isDestroyed() && w !== win)
+  return (
+    candidates.find((w) => w.isFocused()) ??
+    candidates.find((w) => w.isVisible()) ??
+    candidates[0] ??
+    null
+  )
+}
+
 // Mở webview login khi chưa có session. User đóng window mà chưa login → reject
-// (caller trả {ok:false}, không treo). parentWindow đóng → đóng login theo (no leak).
-export async function ensurePortalSession(parentWindow?: BrowserWindow): Promise<string> {
+// (caller trả {ok:false}, không treo). Window chính đóng → đóng login theo (no leak).
+export async function ensurePortalSession(): Promise<string> {
   if (await hasSession()) {
     return PORTAL_URL
   }
@@ -46,6 +57,7 @@ export async function ensurePortalSession(parentWindow?: BrowserWindow): Promise
     title: 'Đăng nhập Portal AgentOS',
     webPreferences: { partition: PARTITION }
   })
+  const parent = pickParentWindow()
   try {
     await new Promise<void>((resolve, reject) => {
       const timer = setInterval(() => {
@@ -68,11 +80,15 @@ export async function ensurePortalSession(parentWindow?: BrowserWindow): Promise
       function cleanup(): void {
         clearInterval(timer)
         win?.removeListener('closed', onClosed)
-        parentWindow?.removeListener('closed', onParentClosed)
+        parent?.removeListener('closed', onParentClosed)
       }
       win!.on('closed', onClosed)
-      parentWindow?.once('closed', onParentClosed)
-      void win!.loadURL(`${PORTAL_URL}/auth/login`)
+      parent?.once('closed', onParentClosed)
+      // Portal không tới được → fail fast thay vì chờ đóng tay.
+      win!.loadURL(`${PORTAL_URL}/auth/login`).catch(() => {
+        cleanup()
+        reject(new Error('portal-unreachable'))
+      })
     })
   } finally {
     if (win && !win.isDestroyed()) {
