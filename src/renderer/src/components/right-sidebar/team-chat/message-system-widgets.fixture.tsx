@@ -46,19 +46,15 @@ export const systemWidgets = defineFixture({
           })
         ],
         getRooms: async () => rooms,
-        getRoomStatus: async () => ({ captain: 'captain', state: 'adopt' }),
         getProjects: async () => ({
           current: 'orca',
           currentPath: '/Users/hoivu/Desktop/projects/orca',
           items: []
         }),
         send: async () => ({ ok: true }),
-        roomCmd: async () => ({ ok: true }),
         pollNow: async () => ({ ok: true }),
         pageReq: async () => ({ ok: true }),
         getPageRes: async () => null,
-        searchReq: async () => ({ ok: true }),
-        getSearchRes: async () => null,
         onTailChanged: () => () => {}
       }
     }

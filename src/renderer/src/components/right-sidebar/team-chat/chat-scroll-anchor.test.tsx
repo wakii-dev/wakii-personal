@@ -12,8 +12,6 @@ import { TeamChatPanel } from './TeamChatPanel'
 const getTail = vi.fn()
 const getRooms = vi.fn()
 const getProjects = vi.fn()
-const getRoomStatus = vi.fn()
-const roomCmd = vi.fn()
 const send = vi.fn()
 let container: HTMLDivElement | null = null
 let root: Root | null = null
@@ -58,12 +56,8 @@ beforeEach(() => {
   getTail.mockReset()
   getRooms.mockReset()
   getProjects.mockReset()
-  getRoomStatus.mockReset()
-  roomCmd.mockReset()
   send.mockReset()
   send.mockResolvedValue({ ok: true })
-  roomCmd.mockResolvedValue({ ok: true })
-  getRoomStatus.mockResolvedValue(null)
   getTail.mockResolvedValue([msg()])
   getRooms.mockResolvedValue([room('general'), room('orca')])
   getProjects.mockResolvedValue(null)
@@ -74,8 +68,6 @@ beforeEach(() => {
         getTail,
         getRooms,
         getProjects,
-        getRoomStatus,
-        roomCmd,
         send,
         onTailChanged: (_cb: () => void) => () => {
           // test này không cần trigger tail push
@@ -98,7 +90,7 @@ afterEach(async () => {
 })
 
 describe('chat scroll anchor (CEO 18/11)', () => {
-  it('scroll remount: chat→settings→chat (stick stale false) → list neo lại đáy fromBottom=0', async () => {
+  it('mount neo đáy fromBottom=0; user đọc lưng rồi trở lại đáy → stick bật lại', async () => {
     // Stub prototype (không per-element): element remount phải được stub SỰN từ lúc
     // mount — effect anchor chạy trong commit, trước khi test kịp stub element mới.
     const proto = HTMLDivElement.prototype
@@ -139,26 +131,14 @@ describe('chat scroll anchor (CEO 18/11)', () => {
       await act(async () => {
         el1.dispatchEvent(new Event('scroll', { bubbles: false }))
       })
-      // Rời tab settings rồi vào lại chat — ChatMessageList remount, room KHÔNG đổi
-      // (room-effect không reset stick) → remount phải tự neo đáy.
-      const tabButton = (name: string): HTMLButtonElement | undefined =>
-        [
-          ...(container?.querySelectorAll<HTMLButtonElement>(
-            '[data-testid="team-chat-panel"] button'
-          ) ?? [])
-        ].find((b) => b.textContent?.trim() === name)
+      // Section tabs đã cắt (panel = chat duy nhất) — trở lại đáy → stick bật lại,
+      // tin mới tiếp tục kéo xuống fromBottom=0.
+      stMap.set(el1, 500)
       await act(async () => {
-        tabButton('settings')?.click()
+        el1.dispatchEvent(new Event('scroll', { bubbles: false }))
       })
-      await act(async () => {
-        tabButton('chat')?.click()
-      })
-      const el2 = container?.querySelector('[data-testid="chat-scroll"]') as HTMLDivElement
-      expect(el2).toBeTruthy()
-      expect(el2).not.toBe(el1)
-      // Vào lại list = thấy tin MỚI NHẤT ở đáy ngay: st=500 → fromBottom=0.
-      expect(stMap.get(el2)).toBe(500)
-      expect(500 - (stMap.get(el2) ?? 0) - 100).toBeLessThan(80)
+      expect(stMap.get(el1)).toBe(500)
+      expect(500 - (stMap.get(el1) ?? 0) - 100).toBeLessThan(80)
     } finally {
       if (nativeST) {
         Object.defineProperty(proto, 'scrollTop', nativeST)
@@ -194,8 +174,6 @@ describe('chat scroll anchor (CEO 18/11)', () => {
           getTail,
           getRooms,
           getProjects,
-          getRoomStatus,
-          roomCmd,
           send,
           pageReq,
           getPageRes,
