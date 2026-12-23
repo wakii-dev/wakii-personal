@@ -41,6 +41,11 @@ import {
   registerLazySkillsHandlers
 } from '../skills/lazy-skills-handlers'
 import { registerLazyWorkspacePortHandlers } from '../ports/lazy-workspace-ports-handlers'
+// Fork union (repair merge drop): team-chat builtin + company HR + recipe engine.
+import { registerTeamChatBuiltin } from './register-team-chat-builtin'
+import { registerCompanyHrHandlers } from '../company-hr'
+import { importExistingBotsIntoRoster } from '../../bots/company-roster-bots'
+import { registerRecipeHandlers } from '../recipe-handlers'
 import { registerLazyAutomationHandlers } from '../lazy-automations-handlers'
 import { registerLazyKeybindingHandlers } from '../lazy-keybindings-handlers'
 import { registerTelemetryHandlers } from '../telemetry'
@@ -214,6 +219,12 @@ export async function registerCoreHandlers(
     )
     registerFilesystemWatcherHandlers()
     registerRuntimeHandlers(runtime)
+    // Fork union (repair merge drop): team-chat builtin IPC + autonomy loop, company HR roster,
+    // recipe engine — cả 3 bị mất khỏi register-core trong merge upstream.
+    registerTeamChatBuiltin(() => app.getPath('userData'), runtime)
+    registerCompanyHrHandlers(() => runtime.bots)
+    importExistingBotsIntoRoster(runtime.bots)
+    registerRecipeHandlers()
     const hostsReady = registerRuntimeHostHandlers(
       store,
       () => runtime.getConnectorCloud()?.knownAccount() ?? null,
