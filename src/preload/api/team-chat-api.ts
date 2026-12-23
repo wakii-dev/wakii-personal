@@ -112,4 +112,12 @@ export type TeamChatApi = {
   pollNow: (args?: { room?: string; at?: number }) => Promise<TeamChatPollNowResult>
   /** Fires when the builtin worker publishes a new tail value. Returns an unsubscribe. */
   onTailChanged: (callback: () => void) => () => void
+  // Task 6 spec 2026-12-24 — gate card: duyệt [PLAN] inline qua portal session.
+  gateStatus: (
+    gateId: string
+  ) => Promise<{ status: 'pending' | 'approved' | 'rejected' | 'unknown' }>
+  gateResolve: (
+    gateId: string,
+    resolution: 'Duyệt' | 'Từ chối'
+  ) => Promise<{ ok: boolean; wakeBotId?: string | null }>
 }

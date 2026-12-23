@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { ChatComposer, ChatMessageList, RoomSelectHeader } from './chat-pane-widgets'
+import { GateCard } from './GateCard'
 import { useOlderPage } from './panel-hooks'
 import {
   channelOf,
@@ -187,6 +188,18 @@ export function TeamChatPanel({ isVisible = true }: TeamChatPanelProps): React.J
     return [...landed, ...optimistic]
   }, [messages, pending, room])
 
+  // Task 6 — gate card: tin [PLAN] (gate <id>) pending → render card duyệt inline.
+  const gateIds = useMemo(() => {
+    const ids: string[] = []
+    for (const m of visible) {
+      const match = /\[PLAN\] \(gate ([a-z0-9-]+)\)/.exec(typeof m.text === 'string' ? m.text : '')
+      if (match && !ids.includes(match[1])) {
+        ids.push(match[1])
+      }
+    }
+    return ids
+  }, [visible])
+
   // Auto-scroll đáy chuẩn chat: tin mới/room mới → xuống bottom, chỉ khi user
   // không đang cuộn lên (stickRef tự tắt qua onChatScroll khi xa đáy).
   useEffect(() => {
@@ -238,6 +251,9 @@ export function TeamChatPanel({ isVisible = true }: TeamChatPanelProps): React.J
         pending={pending}
         onReply={onReply}
       />
+      {gateIds.map((id) => (
+        <GateCard key={id} gateId={id} onResolved={() => void refresh()} />
+      ))}
       <ChatComposer draft={draft} onDraft={setDraft} onSubmit={onSubmit} />
     </div>
   )

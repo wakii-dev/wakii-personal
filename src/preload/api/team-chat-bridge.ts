@@ -15,6 +15,10 @@ export const teamChatApi = {
   pageReq: (args) => ipcRenderer.invoke('teamChat:pageReq', args),
   getPageRes: (args) => ipcRenderer.invoke('teamChat:getPageRes', args),
   pollNow: (args) => ipcRenderer.invoke('teamChat:pollNow', args),
+  // Task 6 — gate card: duyệt [PLAN] inline qua portal session.
+  gateStatus: (gateId) => ipcRenderer.invoke('teamChat:gateStatus', gateId),
+  gateResolve: (gateId, resolution) =>
+    ipcRenderer.invoke('teamChat:gateResolve', gateId, resolution),
   onTailChanged: (callback) => {
     const listener = (): void => callback()
     ipcRenderer.on('teamChat:tail', listener)

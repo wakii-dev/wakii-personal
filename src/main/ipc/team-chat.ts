@@ -21,6 +21,8 @@ import { unwrapStoredValue } from './team-chat-utils'
 import { registerTeamChatRoomCreateHandlers } from './team-chat-room-create'
 // Item 6 — room live (ghế + vấn đề mở + events) đọc team-chat.db main-side.
 import { registerTeamChatLiveHandlers } from './team-chat-live-handlers'
+// Task 6 spec 2026-12-24 — gate card: status đọc gates db + resolve qua portal session.
+import { registerTeamChatGateBridge } from '../team-chat/team-chat-gate-bridge'
 
 function parseTailLines(raw: unknown): Record<string, unknown>[] {
   const lines = Array.isArray(raw) ? raw : []
@@ -52,6 +54,8 @@ export function registerTeamChatHandlers(options: TeamChatHandlersOptions): void
   registerTeamChatRoomCreateHandlers(options.getBots)
   // Item 6 — room live snapshot (ghế + vấn đề + events) cho strip đầu room.
   registerTeamChatLiveHandlers()
+  // Task 6 — gate card: duyệt [PLAN] inline qua portal (mutation duy nhất của panel).
+  registerTeamChatGateBridge()
 
   ipcMain.removeHandler('teamChat:status')
   ipcMain.removeHandler('teamChat:send')
