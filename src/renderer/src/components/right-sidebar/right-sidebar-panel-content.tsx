@@ -20,6 +20,7 @@ const BotActivityPanel = lazy(rightSidebarPanelLoaders.botActivity)
 const BotConnectorsPanel = lazy(rightSidebarPanelLoaders.botConnectors)
 const BotChatsPanel = lazy(rightSidebarPanelLoaders.botChats)
 const BotPeoplePanel = lazy(rightSidebarPanelLoaders.botPeople)
+const TeamChatPanel = lazy(() => import('./team-chat/TeamChatPanel'))
 
 function ExplorerPanel({
   fallback,
@@ -132,6 +133,12 @@ export function RightSidebarPanelContent({
       {effectiveTab === 'bot-connectors' && <BotConnectorsPanel.WithFallback {...loading} />}
       {effectiveTab === 'bot-chats' && <BotChatsPanel.WithFallback {...loading} />}
       {effectiveTab === 'bot-people' && <BotPeoplePanel.WithFallback {...loading} />}
+      {effectiveTab === 'team-chat' && (
+        <TeamChatPanel.WithFallback
+          {...loading}
+          isVisible={rightSidebarOpen && effectiveTab === 'team-chat'}
+        />
+      )}
       {/* Plugin panels render in RetainedPluginPanels, which can keep one alive while hidden. */}
     </div>
   )

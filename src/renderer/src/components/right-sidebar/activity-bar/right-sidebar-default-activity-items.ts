@@ -4,6 +4,7 @@ import {
   GitBranch,
   House,
   ListChecks,
+  MessageSquareText,
   MessagesSquare,
   Plug,
   Users,
@@ -106,6 +107,12 @@ export function getDefaultRightSidebarActivityItems({
       id: 'vault',
       icon: AgentSessionHistoryIcon,
       title: t('auto.components.right.sidebar.index.aiVaultSessionHistory', 'Agents'),
+      shortcut: ''
+    },
+    {
+      id: 'team-chat',
+      icon: MessageSquareText,
+      title: t('rightSidebar.teamChat.tab', 'Team chat'),
       shortcut: ''
     },
     {
