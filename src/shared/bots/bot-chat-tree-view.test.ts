@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { matchBotChats } from './bot-chat-search'
 import { botOwnChatTree, type BotChatTreeChat, type BotChatTreeWorker } from './bot-chat-tree'
-import { botChatSearchHits, chatsTabWorkers, orderChatsTab } from './bot-chat-tree-view'
+import { botChatSearchHits, chatsTabWorkers } from './bot-chat-tree-view'
 
 function chat(chatId: string, patch: Partial<BotChatTreeChat> = {}): BotChatTreeChat {
   return {
@@ -24,27 +24,6 @@ function chat(chatId: string, patch: Partial<BotChatTreeChat> = {}): BotChatTree
 function worker(key: string, state: BotChatTreeWorker['state'] = 'done'): BotChatTreeWorker {
   return { key, title: key, state, startedAt: 0 }
 }
-
-describe('orderChatsTab', () => {
-  it('lists chats with something going first, then the rest, newest first in each, Home and closed included', () => {
-    const ordered = orderChatsTab([
-      chat('home', { origin: 'home', lastActiveAt: 10 }),
-      chat('closed', { closed: true, lastActiveAt: 900 }),
-      chat('newest', { lastActiveAt: 800 }),
-      chat('worker', { lastActiveAt: 50, running: [worker('w', 'running')], runningTotal: 1 }),
-      chat('replying', { live: 'replying', lastActiveAt: 40 }),
-      chat('waiting', { live: 'needs-you', lastActiveAt: 60 })
-    ])
-    expect(ordered.map((c) => c.chatId)).toEqual([
-      'waiting',
-      'worker',
-      'replying',
-      'closed',
-      'newest',
-      'home'
-    ])
-  })
-})
 
 describe('chatsTabWorkers', () => {
   const busy = chat('busy', {

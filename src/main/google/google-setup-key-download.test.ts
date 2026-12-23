@@ -40,7 +40,8 @@ function setup(runs: GoogleSetupRun[]) {
     botWorkspace: (botId) => (botId === 'ivy' ? 'ws-ivy' : null),
     importKey: vi.fn(),
     keyArrived: vi.fn(async () => {}),
-    keyRefused: vi.fn(async () => {})
+    keyRefused: vi.fn(async () => {}),
+    saved: vi.fn(async () => null)
   }
   return {
     claim: googleSetupKeyDownloadClaim(deps, {
@@ -74,7 +75,9 @@ describe("a click's effects on a setup page", () => {
         url: 'https://console.cloud.google.com/auth/branding'
       })
     ).toBe(false)
-    expect(googleSetupWithholdsPageText(() => waiting, { ...page, browserPageId: 'other' })).toBe(false)
+    expect(googleSetupWithholdsPageText(() => waiting, { ...page, browserPageId: 'other' })).toBe(
+      false
+    )
     // Saving the key doesn't close the Create dialog, which still shows the secret.
     const keyIn = run({ steps: { client: { status: 'done', at: 3 } } })
     expect(googleSetupWithholdsPageText(() => [keyIn], page)).toBe(true)

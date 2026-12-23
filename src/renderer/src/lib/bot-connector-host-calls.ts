@@ -50,6 +50,8 @@ import { CONNECT_UPDATE_HOST } from '@/components/bots/bot-host-copy'
 import { botHostTarget } from './bot-hosts'
 import { BOTS_SLACK_SCOPED_REMOVE_RUNTIME_CAPABILITY } from '../../../shared/bot-runtime-capabilities'
 
+type SlackSetUpArgs = { botId: string; teamId: string; viaOrca?: true }
+
 export { connectorHostCall } from './bot-host-call'
 export {
   CONNECTOR_TRIP_CANCELLED,

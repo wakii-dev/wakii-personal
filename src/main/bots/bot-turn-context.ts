@@ -17,11 +17,7 @@ import {
 } from './bot-turn-linked-skills'
 import type { BotTurnContext, BotFirstRun, Held } from './bot-turn-context-types'
 import type { StructuredAgentSessionTurnContextPlan as TurnPlan } from '../native-chat/agent-session-wire/structured-agent-session-turn-context'
-import {
-  botLaunchedInstructions,
-  resolvedBotTurnRules,
-  withBotRulesUpdate
-} from './bot-turn-rules-update'
+import { botLaunchedInstructions, withTurnOrcaRules } from './bot-turn-rules-update'
 import {
   type BotTurnGiven as Given,
   botTurnHomeUpdate,
@@ -37,7 +33,7 @@ import { endBotTurnMemory } from './bot-turn-end-memory'
 import type { BotAgent } from '../../shared/bot-types'
 import type { ChatAppSource } from '../../shared/connectors/chat-app-registry'
 import type { BotRulesOwner } from './bot-preamble'
-import { botTurnFirstRunRules, carriesBotFirstRunRules } from './bot-turn-first-run'
+import { botTurnFirstRunRulesForTurn } from './bot-turn-first-run'
 import type { BotHomeFilesystem } from './bot-home'
 import { type BotMemoryRecord, createBotMemoryRecord } from './bot-memory-record'
 
@@ -85,6 +81,10 @@ export function createBotTurnContext(
     await Promise.all([turnEnd.stored(sessionId), firstRunEnd.stored(sessionId)])
     return given.get(sessionId)
   }
+  const relinked = async (sessionId: string, entry: Given): Promise<Given> => {
+    update(sessionId, (await relinkedSkills(linkedSkills, sessionId, entry)) ?? {})
+    return given.get(sessionId) ?? entry
+  }
   const update = (sessionId: string, fields: Partial<Omit<Given, 'botId' | 'folder'>>): void => {
     const entry = given.get(sessionId)
     if (entry) {
@@ -102,26 +102,9 @@ export function createBotTurnContext(
     }
   }
   /** A project linked or unlinked since launch makes the list the agent should have now. */
-  const relinked = async (sessionId: string, entry: Given): Promise<Given> => {
-    const next = await relinkedSkills(linkedSkills, sessionId, entry)
-    if (next) {
-      update(sessionId, next)
-    }
-    return given.get(sessionId) ?? entry
-  }
   /** Orca's Tools and Rules, under the bot's current name and connected chat apps, go first. */
   const withOrcaRules = (sessionId: string, entry: Given, held: Held, plan: TurnPlan | null) =>
-    withBotRulesUpdate(
-      resolvedBotTurnRules(
-        entry.orcaRules,
-        entry.botId,
-        currentBot(entry.botId),
-        currentBotChatApps
-      ),
-      held,
-      plan,
-      (orcaRules) => update(sessionId, { orcaRules })
-    )
+    withTurnOrcaRules({ entry, currentBot, currentBotChatApps, sessionId, held, plan, update })
   return {
     launched: (sessionId, botId, folder, files, delivered, orcaRules, resumed, recordedKeys) => {
       if (!resumed) {
@@ -199,9 +182,14 @@ export function createBotTurnContext(
       ])
       const home = botTurnHomeUpdate(entry, files, topics, receiptVersion, false)
       update(sessionId, home.atStart)
-      const rules = carriesBotFirstRunRules(message)
-        ? await botTurnFirstRunRules(fs, firstRun, sessionId, entry, files.soul ?? null)
-        : null
+      const rules = await botTurnFirstRunRulesForTurn(
+        fs,
+        firstRun,
+        sessionId,
+        entry,
+        files.soul ?? null,
+        message
+      )
       const skillsNow = skillsUpdate(entry)
       const text = [rules, ...home.updates, skillsNow?.text, unanswered?.text].filter(Boolean)
       const { noteKeys, botContextKeys } = mergeBotTurnContextKeys(home.contextKeys, unanswered)
@@ -247,9 +235,14 @@ export function createBotTurnContext(
       const home = botTurnHomeUpdate(entry, files, topics, receiptVersion, true)
       update(sessionId, home.atStart)
       const skillsNow = skillsUpdate(entry)
-      const rules = carriesBotFirstRunRules(message)
-        ? await botTurnFirstRunRules(fs, firstRun, sessionId, entry, files.soul ?? null)
-        : null
+      const rules = await botTurnFirstRunRulesForTurn(
+        fs,
+        firstRun,
+        sessionId,
+        entry,
+        files.soul ?? null,
+        message
+      )
       const lists = recent && botTurnListsUpdate(entry.lists, recent, clientMessageId)
       const listKeys = lists ? { recentChats: botListKey(lists.next) } : undefined
       const { noteKeys, botContextKeys } = mergeBotTurnContextKeys(

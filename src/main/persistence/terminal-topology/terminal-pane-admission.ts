@@ -122,6 +122,7 @@ export function applyCommandToSession(
     return patched
       ? followRemoteSessionAfterPaneDetach(
           command,
+          session,
           followRemoteSessionAfterPaneClose(command, session, prunedOnRecord(command, patched))
         )
       : null

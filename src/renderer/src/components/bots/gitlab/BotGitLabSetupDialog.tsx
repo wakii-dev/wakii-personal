@@ -55,7 +55,7 @@ export function BotGitLabSetupDialog({
 }): React.JSX.Element {
   const t = useTranslate()
   const on = useOnAtOpen(bot, open)
-  useConnectorSetupOpen(open)
+  useConnectorSetupOpen('gitlab', open)
   const aside = useSetupStepAside()
   const title = on
     ? t('bots.gitlab.setup.titleOn', '{{name}} in GitLab', { name: bot.name })

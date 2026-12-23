@@ -19,7 +19,7 @@ export function BotJiraSetupDialog({
   onOpenChange: (open: boolean) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  useConnectorSetupOpen(open)
+  useConnectorSetupOpen('jira', open)
   const link = async (): Promise<void> => {
     await useAppStore.getState().checkJiraConnection()
     const { jiraStatus } = useAppStore.getState()

@@ -39,3 +39,18 @@ export async function botTurnFirstRunRules(
       : isStarterSoul(soul) || isProposalSoul(soul)
   return botFirstRunRules(writable, entry.orcaRules.cliCommand)
 }
+
+/** Fork union: the turn's message is optional (a launch update carries none); rules only ride a
+ *  person's first words. */
+export async function botTurnFirstRunRulesForTurn(
+  fs: Partial<Pick<BotHomeFilesystem, 'fileMissing'>>,
+  firstRun: Pick<BotFirstRun, 'active'>,
+  sessionId: string,
+  entry: Pick<BotTurnGiven, 'botId' | 'folder' | 'orcaRules'>,
+  soul: string | null,
+  message: AgentJournalMessageItem | undefined
+): Promise<string | null> {
+  return message !== undefined && carriesBotFirstRunRules(message)
+    ? botTurnFirstRunRules(fs, firstRun, sessionId, entry, soul)
+    : null
+}

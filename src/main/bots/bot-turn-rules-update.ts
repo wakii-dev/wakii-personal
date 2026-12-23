@@ -121,3 +121,25 @@ export function withBotRulesUpdate(
     }
   }
 }
+
+/** Fork union: a session's Tools and Rules refreshed on each turn, kept beside the rules update it rides. */
+export function withTurnOrcaRules(
+  orcaRules: BotTurnRules | null,
+  botId: string,
+  currentBot: (botId: string) => BotRulesOwner | null,
+  currentBotChatApps:
+    | ((botId: string, agent: BotAgent) => readonly ChatAppSource[] | null)
+    | undefined,
+  sessionId: string,
+  entry: { orcaRules: BotTurnRules | null; botId: string },
+  held: string | null | undefined,
+  plan: StructuredAgentSessionTurnContextPlan | null,
+  update: (sessionId: string, fields: { orcaRules: BotTurnRules }) => void
+): StructuredAgentSessionTurnContextPlan | null {
+  return withBotRulesUpdate(
+    resolvedBotTurnRules(entry.orcaRules, botId, currentBot(entry.botId), currentBotChatApps),
+    held,
+    plan,
+    (rules) => update(sessionId, { orcaRules: rules })
+  )
+}

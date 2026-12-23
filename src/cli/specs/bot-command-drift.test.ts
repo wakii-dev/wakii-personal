@@ -1,7 +1,8 @@
 // Every command and flag a bot is taught (its preamble's Tools and Rules, and the bots reference)
 // must parse against the real CLI, so a rename in the CLI fails here instead of in a bot's turn.
 import { describe, expect, it } from 'vitest'
-import { BOT_FIRST_RUN_RULES, BOT_ORCA_CLI, buildBotPreamble } from '../../main/bots/bot-preamble'
+import { BOT_ORCA_CLI } from '../../main/bots/bot-orca-cli-command'
+import { BOT_FIRST_RUN_RULES, buildBotPreamble } from '../../main/bots/bot-preamble'
 import { BUNDLED_SKILL_GUIDES } from '../skills/bundled-skill-guides'
 import {
   effectiveAllowedFlags,

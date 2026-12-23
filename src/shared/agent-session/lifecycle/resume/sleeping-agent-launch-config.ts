@@ -1,4 +1,11 @@
-import type { SleepingAgentLaunchConfig } from '../agent-session-resume'
+export type SleepingAgentLaunchConfig = {
+  agentCommand?: string
+  agentArgs: string
+  agentEnv: Record<string, string>
+  ompResumeFilePath?: string
+  /** Claude only: the session its fork opened from; a fork nothing was sent in writes no transcript to resume (#72389). */
+  forkParentSessionId?: string
+}
 
 export function buildSleepingAgentLaunchConfig(args: {
   agentCommand?: string | null

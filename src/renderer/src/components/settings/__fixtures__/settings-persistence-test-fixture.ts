@@ -81,6 +81,7 @@ export type SettingsPersistenceModel = SettingsInteractionModel &
 export function settingsModel(): SettingsPersistenceModel {
   const state = useAppStore.getState()
   const model = {
+    activeSectionId: 'general',
     settings: state.settings,
     updateSettings: state.updateSettings,
     updateSettingsOrThrow: state.updateSettingsOrThrow,

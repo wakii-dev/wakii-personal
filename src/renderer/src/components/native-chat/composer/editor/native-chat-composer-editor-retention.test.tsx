@@ -149,7 +149,7 @@ it('keeps a user selection in a loaded draft when the composer is replaced', () 
   installNativeChatDraftRecord(
     scope,
     { text: 'hello', images: [], savedAt: 1 },
-    { at: 'start', pending: true }
+    { at: 'loaded', pending: true }
   )
   const input = createRef<NativeChatComposerInput>()
   const pane = (shown: boolean) => (
