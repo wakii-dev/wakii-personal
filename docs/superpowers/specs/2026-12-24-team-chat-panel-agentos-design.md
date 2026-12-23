@@ -68,8 +68,17 @@ graph ngược trước khi xoá (worker tick có dependency chéo qua sections)
 
 ## Room captain + wake (B chốt 2026-12-24: per-room captain, không tạo bot)
 
-Mỗi room có **1 captain trực room**. Captain = **1 terminal chạy agent captain đã có
-sẵn** (orca session) — KHÔNG tạo bot/registry captain mới. Room chỉ lưu binding:
+**Mô hình room theo TEAM-WORKFLOW gốc: room = phòng NHIỀU agent cùng làm việc** —
+1 captain điều phối + N workers (mỗi worker worktree riêng, binding sẵn trong bảng
+`workers`: pane, name, room, worktree) + owner + system. Roles trong tin:
+`captain | worker | owner | system`. Chat = trí nhớ chung (captain embed
+research/analysis/design/decision; worker vào room đọc embeds trước). Worker được
+wake qua dispatch của captain (`orchestration dispatch/worker-start`) — cơ chế sẵn
+có, không đụng panel.
+
+Phần spec này chỉ thêm: **captain trực room** — agent điều phối của room. Captain =
+**1 terminal chạy agent captain đã có sẵn** (orca session) — KHÔNG tạo bot/registry
+captain mới. Room chỉ lưu binding:
 
 - Cột mới `captain_session_id` trong `rooms` (migration `team-db-schema.mjs`, nullable) —
   giá trị = orca session id của terminal captain (cùng hình dạng `bot_id` trong tickets,
