@@ -3,6 +3,7 @@ import { createReadStream } from 'node:fs'
 import { lstat, readdir } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 import { pluginPathSegmentError } from '../../../shared/plugins/installation/plugin-path-safety'
+import { isNestedWorktree } from './plugin-nested-worktree'
 
 // Immutable installs use sorted path/content hashes and reject symlinks to stay self-contained.
 
@@ -37,13 +38,21 @@ async function collectFiles(
   files: PluginFile[],
   counters: { entries: number; bytes: number },
   skipped: ReadonlySet<string>,
-  excluded: ReadonlySet<string>
+  excluded: ReadonlySet<string>,
+  dev: { manifestPaths: ReadonlySet<string> } | null
 ): Promise<string | null> {
   const entries = await readdir(dir, { withFileTypes: true })
   // localeCompare varies by locale/ICU; content identities must match across hosts.
   entries.sort((left, right) => (left.name < right.name ? -1 : left.name > right.name ? 1 : 0))
   for (const entry of entries) {
-    if ((dir === root && entry.name === '.git') || skipped.has(entry.name)) {
+    if (
+      (dir === root && entry.name === '.git') ||
+      (dev && DEV_FOLDER_SKIPPED_DIRECTORIES.has(entry.name))
+    ) {
+      continue
+    }
+    const full = join(dir, entry.name)
+    if (dev && entry.isDirectory() && (await isNestedWorktree({ root, dir: full, ...dev }))) {
       continue
     }
     if (
@@ -59,7 +68,6 @@ async function collectFiles(
     if (segmentError) {
       return `unsafe plugin path segment "${entry.name}": ${segmentError}`
     }
-    const full = join(dir, entry.name)
     const stat = await lstat(full)
     counters.entries += 1
     if (counters.entries > MAX_PLUGIN_FILES) {
@@ -69,7 +77,7 @@ async function collectFiles(
       return `symlink not allowed in plugin content: ${relative(root, full)}`
     }
     if (stat.isDirectory()) {
-      const error = await collectFiles(root, full, files, counters, skipped, excluded)
+      const error = await collectFiles(root, full, files, counters, skipped, excluded, dev)
       if (error) {
         return error
       }
@@ -115,7 +123,8 @@ async function hashFileBounded(
 /** `fileDigests` (optional) receives each file's own sha256, keyed by its `/`-separated path, from
  *  the same read that hashes the tree, so a later serve can prove it sends exactly those bytes.
  *  `only` (optional) hashes just the files whose lowercased `/`-separated path it holds; the whole
- *  tree is still walked, so its limits and symlink rule apply as before. */
+ *  tree is still walked, so its limits and symlink rule apply as before.
+ *  `manifestPaths` (with `devFolder`) keeps a nested worktree that holds a file the manifest names. */
 export async function hashPluginTree(
   root: string,
   options: {
@@ -123,6 +132,8 @@ export async function hashPluginTree(
     devFolder?: boolean
     /** `/`-separated tree-relative file paths to leave out of the hash. */
     excludePaths?: ReadonlySet<string>
+    /** With `devFolder`, manifest-named files keep a nested worktree in the hash. */
+    manifestPaths?: ReadonlySet<string>
     only?: ReadonlySet<string>
   } = {}
 ): Promise<PluginTreeHashResult> {
@@ -130,13 +141,17 @@ export async function hashPluginTree(
   try {
     const counters = { entries: 0, bytes: 0 }
     const skipped = options.devFolder ? DEV_FOLDER_SKIPPED_DIRECTORIES : new Set<string>()
+    const dev = options.devFolder
+      ? { manifestPaths: options.manifestPaths ?? new Set<string>() }
+      : null
     const error = await collectFiles(
       root,
       root,
       files,
       counters,
       skipped,
-      options.excludePaths ?? new Set()
+      options.excludePaths ?? new Set(),
+      dev
     )
     if (error) {
       return { ok: false, error }

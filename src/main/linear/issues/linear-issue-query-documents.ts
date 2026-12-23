@@ -19,6 +19,7 @@ export type LinearIssueNode = {
   dueDate?: string | null
   estimate?: number | null
   priority: number
+  createdAt?: string | null
   updatedAt: string
   children?: {
     nodes?: { id: string; state?: { type?: string | null } | null }[] | null
@@ -83,6 +84,7 @@ const LINEAR_ISSUE_SUMMARY_FIELDS = `
   dueDate
   priority
   estimate
+  createdAt
   updatedAt
   children {
     nodes {
