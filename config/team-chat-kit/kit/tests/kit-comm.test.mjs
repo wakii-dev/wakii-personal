@@ -40,6 +40,8 @@ function scenario(name) {
 async function initDb(dbPath) {
   const { initTeamDb } = await import(join(KIT, '..', 'lib', 'team-db.mjs'))
   initTeamDb(dbPath)
+  // room pre-create (task-1: send không tự tạo room nữa)
+  new DatabaseSync(dbPath).prepare("INSERT OR IGNORE INTO rooms (id, status, created_at) VALUES ('alpha', 'open', ?)").run(Date.now())
 }
 
 // ── 1) dedupe tin kép bot ────────────────────────────────────────────────────

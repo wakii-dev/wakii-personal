@@ -46,6 +46,7 @@ const env = { ...process.env, ORCA_BIN: fakeOrca, ORCA_APP_DATA: appData, HOME: 
   ORCA_AGENT_PANE: 'term_cap', TEAM_AUTO_CLOSE_WATCH_MAX_RUNTIME: '3' }
 const dbPath = join(appData, 'team-chat', 'team-chat.db'); initTeamDb(dbPath)
 const db = new DatabaseSync(dbPath)
+db.prepare("INSERT INTO rooms (id, status, created_at) VALUES ('orca', 'open', ?)").run(Date.now()) // room pre-create (task-1: send không tự tạo room)
 db.prepare("INSERT INTO workers (pane, name, room, worktree) VALUES ('term_cap', 'captain', 'orca', '')").run()
 
 const out = execFileSync(ORCH, ['worker-start', '--task', 'task_72', '--require-plan-approval',

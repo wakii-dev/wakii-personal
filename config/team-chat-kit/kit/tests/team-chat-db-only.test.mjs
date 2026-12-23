@@ -39,9 +39,18 @@ async function initDb(dbPath) {
   initTeamDb(dbPath)
 }
 
+// Room 'alpha' pre-create (send không tự tạo room nữa — task-1): room phải có
+// worktree trước khi gửi, đúng luật lib ensureRoom.
+async function seedRoom(scenario, id = 'alpha') {
+  const db = new DatabaseSync(scenario.dbPath)
+  db.prepare("INSERT INTO rooms (id, worktree, status, created_at) VALUES (?, ?, 'open', ?)").run(id, scenario.root, Date.now())
+  db.close()
+}
+
 // ── 1) DB lành — send → CHỈ DB có hàng (JSONL không được tạo), read thấy tin ──
 const s1 = scenario()
 await initDb(s1.dbPath)
+await seedRoom(s1)
 const r1 = s1.send('xin chào db-only')
 if (r1.status !== 0) { console.error('1) send exit ≠ 0: ' + r1.stderr); process.exit(1) }
 if (existsSync(s1.busLog)) { console.error('1) JSONL không được ghi nữa nhưng tồn tại'); process.exit(1) }
@@ -74,6 +83,7 @@ if (rd3.status !== 0 || rd3.stdout.includes('legacy tin') || rd3.stdout.trim() !
 // ── 4) event → bảng events với dedup qua event_id; meta_note (design) → rooms.meta ──
 const s4 = scenario()
 await initDb(s4.dbPath)
+await seedRoom(s4)
 const ev1 = s4.run(['event', 'worker.hired', '--repo', 'r1', '--task-id', 't1', '--actor', 'mason'])
 if (ev1.status !== 0 || !ev1.stdout.includes('event worker.hired')) { console.error('4) event fail: ' + ev1.stderr); process.exit(1) }
 const ev2 = s4.run(['event', 'worker.hired', '--repo', 'r1', '--task-id', 't1', '--actor', 'mason'])
@@ -95,6 +105,7 @@ db4b.close()
 // ── 5) done → ledger end hàng (khi room đã có dispatch); path in đường DB ──
 const s5 = scenario()
 await initDb(s5.dbPath)
+await seedRoom(s5)
 const { spawnSync: spawn5 } = await import('node:child_process')
 spawn5('python3', [join(KIT, 'lib', 'workers-reg.py'), 'put', 'term_w', 'name=w', 'room=alpha'],
   { encoding: 'utf8', env: { ...process.env, ORCA_APP_DATA: s5.appData } })
@@ -113,4 +124,28 @@ if (p5.status !== 0 || !p5.stdout.trim().endsWith('team-chat.db')) {
   console.error('5) path phải in đường DB: ' + p5.stdout); process.exit(1)
 }
 
-console.log('PASS team-chat-db-only: send CHỈ DB (không JSONL) + fail-loud khi chưa init + read DB (hết fallback JSONL) + event dedup DB + meta rooms.meta + done→ledger + path=DB')
+// ── 6) send vào room KHÔNG tồn tại → exit ≠ 0, KHÔNG tạo room floating ──
+const s6 = scenario()
+await initDb(s6.dbPath)
+const r6 = s6.run(['send', 'tin vào room ma', '--from', 'portal', '--role', 'worker', '--channel', 'khong-ton-tai'])
+if (r6.status === 0) { console.error('6) send vào room không tồn tại phải exit ≠ 0'); process.exit(1) }
+const db6 = new DatabaseSync(s6.dbPath)
+if (db6.prepare("SELECT COUNT(*) c FROM rooms WHERE id = 'khong-ton-tai'").get().c !== 0) {
+  console.error('6) room không được tự tạo (floating room)'); process.exit(1)
+}
+db6.close()
+
+// ── 7) room tồn tại trước (có worktree) → send vẫn OK ──
+const s7 = scenario()
+await initDb(s7.dbPath)
+await seedRoom(s7)
+const r7 = s7.send('tin vào room có thật')
+if (r7.status !== 0) { console.error(`7) send vào room có thật phải exit 0: ${r7.stderr}`); process.exit(1) }
+const db7b = new DatabaseSync(s7.dbPath)
+const rows7 = db7b.prepare("SELECT payload FROM messages WHERE room = 'alpha'").all()
+if (rows7.length !== 1 || JSON.parse(rows7[0].payload).text !== 'tin vào room có thật') {
+  console.error(`7) tin không vào room: ${JSON.stringify(rows7)}`); process.exit(1)
+}
+db7b.close()
+
+console.log('PASS team-chat-db-only: send CHỈ DB (không JSONL) + fail-loud khi chưa init + read DB (hết fallback JSONL) + event dedup DB + meta rooms.meta + done→ledger + path=DB + chối room floating (room phải tồn tại)')

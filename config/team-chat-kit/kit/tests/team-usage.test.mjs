@@ -30,7 +30,7 @@ function scenario({ ledger = [], sessions = {}, bus = [], reg = {} } = {}) {
   const dbPath = join(appData, 'team-chat', 'team-chat.db')
   initTeamDb(dbPath)
   const db = new DatabaseSync(dbPath)
-  const roomSet = new Set([...bus.map((m) => m.channel || 'alpha'), ...ledger.filter((r) => r.kind === 'dispatch').map(() => 'alpha')])
+  const roomSet = new Set([...bus.map((m) => m.channel || 'alpha'), ...ledger.filter((r) => r.kind === 'dispatch').map(() => 'alpha'), ...Object.values(reg).map((w) => w.room).filter(Boolean)])
   for (const room of roomSet) {
     db.prepare("INSERT OR IGNORE INTO rooms (id, status, created_at) VALUES (?, 'open', ?)").run(room, T(60))
   }

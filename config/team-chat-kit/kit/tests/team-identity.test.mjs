@@ -30,6 +30,7 @@ mkdirSync(wt)
 // schema DB do plugin init — REG/messages/events đều qua team-chat.db (DB-only)
 const { initTeamDb } = await import(join(HERE, '..', '..', 'lib', 'team-db.mjs'))
 initTeamDb(dbPath)
+new DatabaseSync(dbPath).prepare("INSERT INTO rooms (id, status, created_at) VALUES ('demo-hello', 'open', ?)").run(Date.now()) // room pre-create (task-1: send không tự tạo room)
 const workerRow = (pane) => {
   const db = new DatabaseSync(dbPath)
   const row = db.prepare('SELECT * FROM workers WHERE pane = ?').get(pane)

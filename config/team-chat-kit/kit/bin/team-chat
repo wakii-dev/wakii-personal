@@ -204,6 +204,22 @@ PY
   #       phân tích) KHÔNG ẩn tin (substring ăn oan tin forge + smith);
   #   (b) dedupe tin kép bot: kv marker sender+sha1(text), cửa sổ ~2' — tin trùng
   #       thứ 2 bị chặn (skip captain/owner — người thật có quyền nhắc lại).
+  # Room phải tồn tại TRƯỚC khi gửi — hết auto-create floating room (cột worktree
+  # không bao giờ được điền từ send path; room tạo qua registry/lib ensureRoom).
+  ROOM_EXISTS=$(python3 - "$DB" "${channel:0:32}" <<'PY'
+import sqlite3, sys
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    db.execute("PRAGMA busy_timeout=5000")
+    print(db.execute("SELECT COUNT(*) FROM rooms WHERE id = ?", (sys.argv[2],)).fetchone()[0])
+except sqlite3.Error:
+    print(0)
+PY
+)
+  if [ "$ROOM_EXISTS" = "0" ]; then
+    echo "ROOM CHỐI: room '$channel' không tồn tại — room phải tạo trước (có worktree), send không tự tạo room." >&2
+    exit 1
+  fi
   SEND_RC=0
   SEND_OUT=$(python3 - "$DB" "$from" "$role" "$channel" "$text" <<'PY'
 import hashlib, json, os, re, sys, time, sqlite3
@@ -212,7 +228,6 @@ at = int(time.time() * 1000)
 db = sqlite3.connect(db_path, timeout=5)
 db.execute("PRAGMA busy_timeout=5000")
 db.execute("PRAGMA foreign_keys=ON")
-db.execute("INSERT OR IGNORE INTO rooms (id, status, created_at) VALUES (?, 'open', ?)", (channel[:32], at))
 if re.search(r'(?:^|\s)(NO_REPLY|KHÔNG_TRẢ_LỜI)(?:\s*\(từ [^)]*\))?\s*$', text):
     eid = hashlib.sha1(f"no_reply|{channel}|{frm}|{text}".encode()).hexdigest()[:12]
     payload = json.dumps({"v": 1, "id": eid, "at": at, "kind": "no_reply", "room": channel,
