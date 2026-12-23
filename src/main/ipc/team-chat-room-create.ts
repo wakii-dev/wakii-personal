@@ -2,21 +2,16 @@
 // rooms table app DB, KHÔNG qua plugin invokeCommand (plugin disabled). Đúng
 // y logic kit bin đang dùng: ensureRoom INSERT OR IGNORE + meta JSON. Panel
 // team-chat thấy room ở tick kế (team-chat-worker-tick publish team.chat.rooms).
-import { basename } from 'node:path'
 import { ipcMain } from 'electron'
 import { ensureRoom, withTeamDbVal } from '../team-chat/lib/team-db.mjs'
+// Quy tắc room id dùng chung với worktree.create RPC — single source of truth.
+export { roomIdForWorktree } from '../team-chat/lib/worktree-room'
+import { roomIdForWorktree } from '../team-chat/lib/worktree-room'
 import { setBotSeat } from '../team-chat/bot-seat-map'
 import { listRosterMembers } from '../team-chat/company-roster'
 import type { BotController } from '../bots/bot-controller'
 
 type RoomRow = { id: string; worktree: string }
-
-/** room id = tên worktree (basename), chỉ giữ [a-z0-9._-] — kv/room id an toàn. */
-export function roomIdForWorktree(worktree: string): string {
-  const base = basename(worktree.replace(/\\/g, '/')).trim()
-  const cleaned = base.replace(/[^a-zA-Z0-9._-]/g, '-').replace(/^[-.]+|[-.]+$/g, '')
-  return (cleaned || 'room').slice(0, 60)
-}
 
 /** room id từ tên group — cùng quy tắc slug, lowercase khớp pattern room id
  *  RPC (bots.seat.* giới hạn ^[a-z0-9-]+$). */
