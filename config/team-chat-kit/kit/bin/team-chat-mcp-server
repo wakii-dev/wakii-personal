@@ -248,6 +248,7 @@ function openItemsDb(msgs, workers, room) {
   }
   for (const m of msgs) {
     if (m.role !== 'owner') continue;
+    if (m.sender === 'portal') continue; // seat portal = machine sender, không phải tin Wakii cần ack
     if (!msgs.some((x) => x.ts > m.ts && (x.role === 'captain' || x.role === 'worker'))) {
       add(3, m.ts, `UNACK tin Wakii ${m.sender} lúc ${hm(m.ts)}: ${m.text.slice(0, 60)} — next: ACK + nhận việc`);
     }
