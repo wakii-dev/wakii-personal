@@ -6,7 +6,8 @@ import { KIT_ROOT, installedKitIntact } from './kit-bins.mjs'
 import { validateKitManifest, notifyKitBlocked } from './kit-manifest.mjs'
 import { mergeStoryHooks } from './story-hooks.mjs'
 import { homeDir, chatDir } from './bus.mjs'
-import { baseClaudeHome } from './claude-root.mjs'
+import { baseClaudeHome, defaultDbPath } from './claude-root.mjs'
+import { initTeamDb } from './team-db.mjs'
 
 
 // Skills đã retire khỏi kit nhưng còn nằm lại ~/.claude/skills từ các bản cài
@@ -220,6 +221,24 @@ export function setupTeamChatMcp(userHome, claudeHome, log = () => {}, rosterFil
   for (const apply of Object.values(appliers)) apply(userHome, plan, log)
 }
 
+// ── Seed seat `portal` (máy ảo): bảng workers luôn có 1 row seat_portal sau
+// install/upgrade. pane cố tình KHÔNG thuộc namespace `term_` (UNDONE classifier
+// chỉ xét pane term_* — bin/team-chat-mcp-server); room='general' chỉ là giá trị
+// NOT NULL — room fence chỉ áp sender có env pane (bin/team-chat). 1 row dùng
+// cho mọi room vì guard flip/ghost-cleanup chỉ đụng row name='captain'
+// (team-db.mjs). Idempotent upsert — chạy lại không sinh row trùng, hired_at
+// refresh, ended_at=NULL hồi sinh row đã end. DB path resolve như
+// workers-reg.py db_path (defaultDbPath → claude-root.mjs).
+export function seedPortalSeat(dbPath = defaultDbPath()) {
+  const db = initTeamDb(dbPath)
+  try {
+    db.prepare(`INSERT INTO workers (pane, name, room, provider, hired_at, meta)
+      VALUES ('seat_portal', 'portal', 'general', 'claude', ?, '{"seat":"portal","machine":true}')
+      ON CONFLICT(pane) DO UPDATE SET name='portal', ended_at=NULL, hired_at=excluded.hired_at`)
+      .run(Date.now())
+  } finally { db.close() }
+}
+
 export function installKit(orca, { root, kitRoot: kitRootOverride } = {}) {
   try {
     const kitRoot = kitRootOverride || KIT_ROOT
@@ -281,6 +300,14 @@ export function installKit(orca, { root, kitRoot: kitRootOverride } = {}) {
         setupTeamChatMcp(homeDir(), claude, (m) => orca.log(m))
       } catch (e) {
         orca.log(`story-team-kit: mcp setup skip — ${e && e.message}`)
+      }
+      // Seed seat `portal` — chạy MỖI activate cùng MCP setup; fail không chặn
+      // install (DB chưa init ở boot đầu → plugin/team-db init sau sẽ tạo).
+      try {
+        seedPortalSeat()
+        orca.log('story-team-kit: seat portal seeded')
+      } catch (e) {
+        orca.log(`story-team-kit: seed seat portal skip — ${e && e.message}`)
       }
     }
     // Shared bash helper (resolve-orca-bin.sh) → ~/.claude/lib: kit bins source it từ
