@@ -66,18 +66,23 @@ Giữ: kit CLI (`team-chat` — bot dùng post `[PLAN]/[DONE]/[ASK]/[BLOCKED]`),
 Quy trình xoá: từng cụm 1 commit, `typecheck:node` + build xanh sau mỗi cụm; soi import
 graph ngược trước khi xoá (worker tick có dependency chéo qua sections).
 
-## Room captain + wake (B chốt 2026-12-24: per-room bot riêng)
+## Room captain + wake (B chốt 2026-12-24: per-room captain, không tạo bot)
 
-Mỗi room có **1 captain bot trực room** — cột mới `captain_bot_id` trong `rooms`
-(migration `team-db-schema.mjs`, nullable):
+Mỗi room có **1 captain trực room**. Captain = **1 terminal chạy agent captain đã có
+sẵn** (orca session) — KHÔNG tạo bot/registry captain mới. Room chỉ lưu binding:
 
-- **Epic room** (harness tạo cùng worktree): captain = `bot_id` của ticket — set tự động
-  lúc `open_room_for_worktree`.
+- Cột mới `captain_session_id` trong `rooms` (migration `team-db-schema.mjs`, nullable) —
+  giá trị = orca session id của terminal captain (cùng hình dạng `bot_id` trong tickets,
+  lấy từ `agent.list`).
+
+- **Epic room** (harness tạo cùng worktree): captain = session của bot nhận ticket
+  (`bot_id` trong tickets) — set tự động lúc `open_room_for_worktree`.
 - **Room thường** (hq, design…): B gắn captain qua portal (`PATCH /team-chat/{id}/captain`
-  {botId} — route mới, ghi db + audit).
+  {sessionId} — route mới, chọn từ `agent.list` các terminal đang có, ghi db + audit;
+  không tạo session mới).
 - **Wake trigger** (event-driven, không poll):
-  - Portal gửi tin vào room → wake `captain_bot_id` của room (thay logic tra ticket —
-    epic room captain đã = ticket bot nên hành vi cũ giữ nguyên).
+  - Portal gửi tin vào room → `agent.send` tới `captain_session_id` của room (thay logic
+    tra ticket — epic room captain đã = ticket bot nên hành vi cũ giữ nguyên).
   - Resolve gate epic → wake ticket bot (đã có) — trùng captain nên idempotent.
   - Tin từ CLI/bot không wake (bot gọi bot là vòng lặp) — chỉ portal (người thật) wake.
 - Captain `done/idle` vẫn nhận được tin qua `agent.send` inject — không cần tick.
@@ -87,7 +92,7 @@ Mỗi room có **1 captain bot trực room** — cột mới `captain_bot_id` tr
 Mọi đường tạo worktree phải tạo room chat cùng lúc:
 
 1. **Harness epic** (agentos): `open_room_for_worktree` — đã có; bổ sung set
-   `captain_bot_id` = ticket bot.
+   `captain_session_id` = session bot nhận ticket.
 2. **App Orca / CLI `orca worktree create`** (argonaut): sau khi tạo worktree thành công,
    main insert room row (status `open`, meta `{worktree}`) — captain bỏ trống, B gắn sau
    qua portal nếu cần bot trực. Room thiếu = INV `worktree_stale` ngược (worktree có mà
@@ -120,8 +125,9 @@ cùng audit. Không thêm backend mới.
 
 1. B test build hiện tại (fix split-brain `b181046fcc3`) — panel sống lại.
 2. Cắt cụm renderer + main (mỗi cụm 1 commit, build xanh).
-3. Room captain: migration `captain_bot_id` + set từ harness epic + route PATCH portal
-   - wake theo room (thay wake-tra-ticket bằng wake-captain).
+3. Room captain: migration `captain_session_id` + set từ harness epic + route PATCH portal
+   (chọn terminal từ `agent.list`) + wake theo room (thay wake-tra-ticket bằng
+   wake-captain).
 4. Worktree → room bất biến: đường tạo worktree của app/CLI insert room; watchdog INV
    `worktree_stale` phía agentos.
 5. Gate card + webview auth portal.
