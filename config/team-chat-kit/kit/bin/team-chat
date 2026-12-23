@@ -504,6 +504,8 @@ for m in msgs:
     kind = "HỎI" if txt.startswith("[HỎI]") else ("BLOCKED" if txt.startswith("BLOCKED") else "")
     if not kind or m.get("role") == "owner":
         continue  # chip của Wakii đi qua loại UNACK
+    if m.get("from") == "portal":
+        continue  # seat portal = machine sender, không sinh chip cần trả lời
     if not any(x.get("at", 0) > m.get("at", 0) and x.get("role") in ("captain", "owner")
                for x in msgs):
         add(2, m.get("at", 0),

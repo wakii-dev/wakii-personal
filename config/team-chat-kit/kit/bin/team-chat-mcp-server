@@ -242,6 +242,7 @@ function openItemsDb(msgs, workers, room) {
   for (const m of msgs) {
     const kind = m.text.startsWith('[HỎI]') ? 'HỎI' : m.text.startsWith('BLOCKED') ? 'BLOCKED' : '';
     if (!kind || m.role === 'owner') continue;
+    if (m.sender === 'portal') continue; // seat portal = machine sender, không sinh chip cần trả lời
     if (!msgs.some((x) => x.ts > m.ts && (x.role === 'captain' || x.role === 'owner'))) {
       add(2, m.ts, `${kind} từ ${m.sender} lúc ${hm(m.ts)}: ${m.text.slice(0, 60)} — next: trả lời chip`);
     }

@@ -228,7 +228,10 @@ export function setupTeamChatMcp(userHome, claudeHome, log = () => {}, rosterFil
 // cho mọi room vì guard flip/ghost-cleanup chỉ đụng row name='captain'
 // (team-db.mjs). Idempotent upsert — chạy lại không sinh row trùng, hired_at
 // refresh, ended_at=NULL hồi sinh row đã end. DB path resolve như
-// workers-reg.py db_path (defaultDbPath → claude-root.mjs).
+// workers-reg.py db_path (defaultDbPath → claude-root.mjs). Contract portal:
+// CHỈ gửi --role owner (chat_rooms.py) và room phải pre-create có worktree
+// (ensureRoom) trước khi send — classifier UNACK/chip (mcp-server openItemsDb
+// + bin/team-chat) bỏ qua sender 'portal' phòng drift sinh phantom item.
 export function seedPortalSeat(dbPath = defaultDbPath()) {
   const db = initTeamDb(dbPath)
   try {

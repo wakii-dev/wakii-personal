@@ -172,4 +172,21 @@ if (!r7.stdout.includes('UNACK tin Wakii wakii')) {
   console.error(`7) mất UNACK tin owner sender=wakii — skip quá rộng:\n${r7.stdout}`); process.exit(1)
 }
 
-console.log('PASS team-chat open-items (FI-96 SF-B — DB): thứ tự ①②③④ + next: + room sạch + default channel + fail-soft LOST + flag STALE >24h + portal khỏi UNACK')
+// ── 8) cat-2: chip HỎI worker-role của portal KHÔNG thành item; sender khác vẫn chip ──
+const r8 = scenario({
+  rooms: roomsBase,
+  msgs: [
+    { at: T(10), from: 'portal', role: 'worker', text: '[HỎI] chip portal cần trả lời' }, // machine drift — chip phải bỏ qua
+    { at: T(9), from: 'bee', role: 'worker', text: '[HỎI] chip bee chưa trả lời' }, // chip thật — vẫn flag
+  ],
+  workers: {}, terms: [],
+})
+if (r8.status !== 0) { console.error(`8) exit ≠ 0: ${r8.stderr}`); process.exit(1) }
+if (r8.stdout.includes('HỎI từ portal')) {
+  console.error(`8) chip portal bị đếm HỎI (machine sender phải bỏ qua):\n${r8.stdout}`); process.exit(1)
+}
+if (!r8.stdout.includes('HỎI từ bee')) {
+  console.error(`8) mất chip HỎI sender=bee — skip quá rộng:\n${r8.stdout}`); process.exit(1)
+}
+
+console.log('PASS team-chat open-items (FI-96 SF-B — DB): thứ tự ①②③④ + next: + room sạch + default channel + fail-soft LOST + flag STALE >24h + portal khỏi UNACK + khỏi chip HỎI')
