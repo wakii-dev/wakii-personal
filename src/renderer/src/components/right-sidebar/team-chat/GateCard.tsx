@@ -8,6 +8,7 @@ export function GateCard({ gateId, onResolved }: { gateId: string; onResolved: (
   const t = useTranslate()
   const [status, setStatus] = useState<string>('pending')
   const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
   useEffect(() => {
     let alive = true
     void window.api.teamChat
@@ -27,12 +28,17 @@ export function GateCard({ gateId, onResolved }: { gateId: string; onResolved: (
   }
   const act = async (resolution: 'Duyệt' | 'Từ chối'): Promise<void> => {
     setBusy(true)
+    setFailed(false)
     try {
-      await window.api.teamChat.gateResolve(gateId, resolution)
+      const r = await window.api.teamChat.gateResolve(gateId, resolution)
+      if (!r.ok) {
+        setFailed(true) // portal fail — giữ pending, báo lỗi cho lần thử sau
+        return
+      }
       setStatus(resolution === 'Duyệt' ? 'approved' : 'rejected')
       onResolved()
     } catch {
-      // lỗi IPC/portal — giữ pending cho lần thử sau
+      setFailed(true) // lỗi IPC/portal — giữ pending cho lần thử sau
     } finally {
       setBusy(false)
     }
@@ -63,6 +69,11 @@ export function GateCard({ gateId, onResolved }: { gateId: string; onResolved: (
       >
         {t(`${T_ROOT}.gateReject`, 'Từ chối')}
       </button>
+      {failed && (
+        <span className="text-xs text-destructive">
+          {t(`${T_ROOT}.gateFail`, 'Duyệt thất bại — thử lại')}
+        </span>
+      )}
     </div>
   )
 }
