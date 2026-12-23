@@ -66,6 +66,33 @@ Giữ: kit CLI (`team-chat` — bot dùng post `[PLAN]/[DONE]/[ASK]/[BLOCKED]`),
 Quy trình xoá: từng cụm 1 commit, `typecheck:node` + build xanh sau mỗi cụm; soi import
 graph ngược trước khi xoá (worker tick có dependency chéo qua sections).
 
+## Room captain + wake (B chốt 2026-12-24: per-room bot riêng)
+
+Mỗi room có **1 captain bot trực room** — cột mới `captain_bot_id` trong `rooms`
+(migration `team-db-schema.mjs`, nullable):
+
+- **Epic room** (harness tạo cùng worktree): captain = `bot_id` của ticket — set tự động
+  lúc `open_room_for_worktree`.
+- **Room thường** (hq, design…): B gắn captain qua portal (`PATCH /team-chat/{id}/captain`
+  {botId} — route mới, ghi db + audit).
+- **Wake trigger** (event-driven, không poll):
+  - Portal gửi tin vào room → wake `captain_bot_id` của room (thay logic tra ticket —
+    epic room captain đã = ticket bot nên hành vi cũ giữ nguyên).
+  - Resolve gate epic → wake ticket bot (đã có) — trùng captain nên idempotent.
+  - Tin từ CLI/bot không wake (bot gọi bot là vòng lặp) — chỉ portal (người thật) wake.
+- Captain `done/idle` vẫn nhận được tin qua `agent.send` inject — không cần tick.
+
+## Worktree → room bất biến
+
+Mọi đường tạo worktree phải tạo room chat cùng lúc:
+
+1. **Harness epic** (agentos): `open_room_for_worktree` — đã có; bổ sung set
+   `captain_bot_id` = ticket bot.
+2. **App Orca / CLI `orca worktree create`** (argonaut): sau khi tạo worktree thành công,
+   main insert room row (status `open`, meta `{worktree}`) — captain bỏ trống, B gắn sau
+   qua portal nếu cần bot trực. Room thiếu = INV `worktree_stale` ngược (worktree có mà
+   room không) — watchdog báo "Cần bạn".
+
 ## Gate card inline (phần mới duy nhất)
 
 - Renderer thấy tin `[PLAN] (gate <id>) [TICKET:tk_*]` — query gate status qua IPC
@@ -93,9 +120,13 @@ cùng audit. Không thêm backend mới.
 
 1. B test build hiện tại (fix split-brain `b181046fcc3`) — panel sống lại.
 2. Cắt cụm renderer + main (mỗi cụm 1 commit, build xanh).
-3. Gate card + webview auth portal.
-4. Portal `ChatRooms` gate card inline.
-5. E2E với epic bot đang chạy.
+3. Room captain: migration `captain_bot_id` + set từ harness epic + route PATCH portal
+   - wake theo room (thay wake-tra-ticket bằng wake-captain).
+4. Worktree → room bất biến: đường tạo worktree của app/CLI insert room; watchdog INV
+   `worktree_stale` phía agentos.
+5. Gate card + webview auth portal.
+6. Portal `ChatRooms` gate card inline.
+7. E2E với epic bot đang chạy.
 
 ## Không làm (YAGNI)
 
