@@ -18,12 +18,6 @@ import {
 } from './lib/team-db.mjs'
 import type { TeamChatStorageBridge } from './team-chat-protocol'
 import { unwrapStoredValue } from './team-chat-worker-autonomy-shared'
-import { consumeRoomCmd } from './team-chat-worker-room-cmd'
-import { maybeSnoozePush } from './team-chat-worker-snooze-section' // HOI-71 snooze push
-import { maybeDigest } from './team-chat-worker-digest-section' // HOI-63 daily digest
-import { seatMemoryTick } from './seat-memory-tick-section' // Feature B SF-4
-import { botMentionTick, botOpenItemsPollTick } from './bot-mention-prod' // Feature C SF-2 mention router + HOI-73 poll open items
-import { consumeSearchSection } from './team-chat-worker-search-section' // HOI-64 search + filter
 import { restoreCaptainSeenAt, routeOwnerMessages } from './team-chat-worker-router'
 import { buildRoomsList } from './team-chat-worker-rooms'
 import {
@@ -43,19 +37,11 @@ let tickLog: (message: string) => void = () => {}
 
 export type TeamChatTickState = {
   lastSendAt: number
-  lastRoomCmdAt: number
-  // HOI-71 — mốc throttle snooze push (60s, như pending retry plugin).
-  lastSnoozePushAt: number
-  // HOI-63 — mốc throttle scan digest (15').
-  lastDigestAt: number
-  // Feature B SF-4 — mốc throttle seat memory (queue + tidy, 7').
-  lastSeatMemoryAt: number
   lastInsert: { room: string; from: string; text: string; at: number } | null
   lastTailSig: string
   lastTailLen: number
   roomsSig: string
   lastPageResSig: string
-  lastSearchResSig: string
   captainSeenAt: number
   // CEO 'hello' 18/11 — restore mốc captainSeenAt từ kv đúng 1 lần trước tick
   // route đầu (tin giữa 2 restart không bị init Date.now() nuốt).
@@ -66,16 +52,11 @@ export type TeamChatTickState = {
 export function createTeamChatTickState(): TeamChatTickState {
   return {
     lastSendAt: 0,
-    lastRoomCmdAt: 0,
-    lastSnoozePushAt: 0,
-    lastDigestAt: 0,
-    lastSeatMemoryAt: 0,
     lastInsert: null,
     lastTailSig: '',
     lastTailLen: 0,
     roomsSig: '',
     lastPageResSig: '',
-    lastSearchResSig: '',
     captainSeenAt: Date.now(),
     captainSeenRestored: false,
     publishers: createTeamChatPublisherState()
@@ -238,20 +219,8 @@ export async function runTeamChatTick(
   } catch {
     // swallow — tick must survive DB/storage hiccups
   }
-  // SF-5 — roomCmd slot (nút Tạo room vô hiệu, CEO 19/11): consume trước publishRooms.
-  await consumeRoomCmd(bridge, state).catch(() => {})
-  // HOI-71 snooze push (plugin tick chết từ SF-3) — throttle 60s trong section.
-  await maybeSnoozePush(state, tickLog).catch(() => {})
-  await maybeDigest(state, tickLog).catch(() => {}) // HOI-63 digest, throttle 15'
-  // Feature B SF-4 — seat memory: kv queue (done --lesson) + tidy mark, throttle 7'.
-  await seatMemoryTick.maybeTick(state, tickLog).catch(() => {})
   try {
     await consumePageReq(bridge, state)
-  } catch {
-    // swallow
-  }
-  try {
-    await consumeSearchSection(bridge, state)
   } catch {
     // swallow
   }
@@ -289,12 +258,6 @@ export async function runTeamChatTick(
     restoreCaptainSeenAt(state)
     const tail = readTailFromDb()
     await routeOwnerMessages(tail, state)
-    // Feature C SF-2 — mention router: @bot trong tail → hand-off qua seam
-    // host-side (bot-mention-prod), claim per room chặn instance thứ 2.
-    await botMentionTick.maybeTick(tail, tickLog)
-    // HOI-73 — poll open items chủ động: room có tin chưa ai phản hồi →
-    // hand-off ghế bot đầu tiên (rate-limit 10', claim reuse mention router).
-    await botOpenItemsPollTick.maybeTick(tail, tickLog)
   } catch {
     // swallow — chat là best-effort
   }
@@ -303,10 +266,7 @@ export async function runTeamChatTick(
 export function startTeamChatTickLoop(
   bridge: TeamChatStorageBridge,
   log: (message: string) => void,
-  state: TeamChatTickState = createTeamChatTickState(),
-  // HOI-59 SF-3 — autonomy consumers (wake/watchdog/cron/poll/respawn) ride the
-  // same 2s interval; errors never kill the tick. Undefined = publishers only.
-  autonomyTick?: () => Promise<void>
+  state: TeamChatTickState = createTeamChatTickState()
 ): NodeJS.Timeout {
   setTeamDbLogger(log)
   tickLog = log
@@ -314,13 +274,6 @@ export function startTeamChatTickLoop(
     void runTeamChatTick(bridge, state).catch((err) => {
       log(`[team-chat-builtin] tick lỗi: ${(err && (err as Error).message) || String(err)}`)
     })
-    if (autonomyTick) {
-      void autonomyTick().catch((err) => {
-        log(
-          `[team-chat-builtin] autonomy tick lỗi: ${(err && (err as Error).message) || String(err)}`
-        )
-      })
-    }
   }, TICK_INTERVAL_MS)
   void runTeamChatTick(bridge, state).catch(() => {})
   return timer

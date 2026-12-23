@@ -25,12 +25,9 @@ type TeamChatHandlersOptions = {
 /** Unwrap the plugin host's storage envelope — impl ở team-chat-utils.ts (max-lines 300). */
 import { unwrapStoredValue } from './team-chat-utils'
 import { registerTeamChatParityHandlers } from './team-chat-parity-handlers'
-// Feature B SF-3 — 6 IPC seat (Member Card SOUL/MEMORY) qua seat-memory-host.
-import { registerTeamChatSeatHandlers } from './team-chat-seat-handlers'
 import { registerTeamChatRoomCreateHandlers } from './team-chat-room-create'
 // Item 6 — room live (ghế + vấn đề mở + events) đọc team-chat.db main-side.
 import { registerTeamChatLiveHandlers } from './team-chat-live-handlers'
-import { isSeatMemoryClaimed } from '../team-chat/seat-memory-tick-section'
 
 function parseTailLines(raw: unknown): Record<string, unknown>[] {
   const lines = Array.isArray(raw) ? raw : []
@@ -61,8 +58,6 @@ export function registerTeamChatHandlers(options: TeamChatHandlersOptions): void
   // Parity settings handlers (getAppSettings/setAppSettings/captainCmd) — tách file
   // team-chat-parity-handlers.ts (max-lines 300), cùng storage seam.
   registerTeamChatParityHandlers(storage)
-  // Feature B SF-3 — seat IPC: app claim room ghi (captain row live), app thứ 2 read-only.
-  registerTeamChatSeatHandlers({ claimed: isSeatMemoryClaimed })
   // 'Tạo room team-chat' từ context menu worktree — INSERT rooms app DB, không qua plugin.
   registerTeamChatRoomCreateHandlers(options.getBots)
   // Item 6 — room live snapshot (ghế + vấn đề + events) cho strip đầu room.

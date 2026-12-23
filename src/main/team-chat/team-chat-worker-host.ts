@@ -25,17 +25,6 @@ export const TEAM_CHAT_BUILTIN_ENV = 'ORCA_TEAM_CHAT_BUILTIN'
 export type TeamChatWorkerHostOptions = {
   userDataPath: string
   onTailChanged?: () => void
-  // Feature C SF-2 — hand-off @bot: worker phát hiện mention, main process
-  // (runtime bots duy nhất) gửi turn. Undefined = worker vẫn route, handoff no-op.
-  onBotMentionHandoff?: (input: {
-    room: string
-    seatId: string
-    botId: string
-    botName: string
-    from: string
-    text: string
-    messageId: string
-  }) => Promise<void>
 }
 
 export function isTeamChatBuiltinEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
@@ -74,26 +63,6 @@ export class TeamChatWorkerHost {
       }
       if (message.kind === 'tail-changed') {
         this.options.onTailChanged?.()
-        return
-      }
-      if (message.kind === 'bot-mention-handoff') {
-        console.log(
-          `[bot-mention-debug] main host nhận handoff seat=${(message.input as { botName?: string })?.botName ?? '?'}`
-        )
-        const handler = this.options.onBotMentionHandoff
-        if (!handler) {
-          // Không nuốt im lặng — thiếu wire phải thấy trong log.
-          console.log(
-            '[team-chat-builtin] bot-mention-handoff nhận nhưng onBotMentionHandoff chưa wire — bỏ qua'
-          )
-          console.log('[bot-mention-debug] HANDLER UNDEFINED')
-          return
-        }
-        void handler(message.input).catch((error: unknown) => {
-          console.log(
-            `[team-chat-builtin] bot mention handoff lỗi: ${(error as Error)?.message || String(error)}`
-          )
-        })
         return
       }
       if (message.kind === 'storage') {
@@ -170,10 +139,8 @@ export class TeamChatWorkerHost {
 // gate (ORCA_TEAM_CHAT_BUILTIN='0' opt-out) is off or a host is already running.
 export function startTeamChatBuiltinHost(
   userDataPath: string,
-  onTailChanged?: () => void,
-  // Feature C SF-2 — hand-off @bot (main-side host, runtime bots duy nhất).
-  onBotMentionHandoff?: TeamChatWorkerHostOptions['onBotMentionHandoff']
+  onTailChanged?: () => void
 ): TeamChatWorkerHost | null {
-  const host = new TeamChatWorkerHost({ userDataPath, onTailChanged, onBotMentionHandoff })
+  const host = new TeamChatWorkerHost({ userDataPath, onTailChanged })
   return host.start() ? host : null
 }
