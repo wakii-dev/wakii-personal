@@ -148,8 +148,11 @@ send_msg() {
   # Mặc định (HOI-78): thiếu --channel → seat đăng ký → room cuối caller nói →
   # room open mới nhất không ma. Hết đoán theo thời gian.
   if [ "$channel" = "__DEFAULT__" ]; then
-    channel=$(default_room "$from")
-    [ -n "$channel" ] || channel="general"
+    # (tk_380994da5a/1.3) fail-loud — hết room mặc định im lặng (tin rơi lạc
+    # 2 lần: #wakii-hq thay room dự án). Caller PHẢI nói rõ gửi đi đâu.
+    echo "LỖI: thiếu --channel <room> — room mặc định đã bỏ (tk_380994da5a/1.3)." >&2
+    echo "     Dùng: team-chat send \"<text>\" --channel <room>   (xem: team-chat rooms)" >&2
+    exit 2
   fi
   # P0-2 danh tính: pane đã đăng ký (team-orch worker-start) → tên bị khóa theo
   # registration. Không --from → ép về tên thật; --from khác tên = từ chối.
