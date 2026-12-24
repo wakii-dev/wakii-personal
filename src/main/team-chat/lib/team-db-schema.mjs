@@ -638,5 +638,10 @@ CREATE INDEX IF NOT EXISTS idx_company_risks_status ON company_risks(status);
 CREATE INDEX IF NOT EXISTS idx_company_risks_severity ON company_risks(severity);
 CREATE INDEX IF NOT EXISTS idx_learning_correlation ON company_learning_entries(correlation_id);
 `
+  },
+  // Room captain — agent điều phối trực room (terminal orca session, không tạo bot mới)
+  {
+    version: 24,
+    sql: `ALTER TABLE rooms ADD COLUMN captain_session_id TEXT;`
   }
 ]

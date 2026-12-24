@@ -359,17 +359,19 @@ export function hasRoomRow(db, roomId) {
 }
 
 export function upsertRoom(db, r) {
-  db.prepare(`INSERT INTO rooms (id, worktree, status, feature, repo, meta, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
+  db.prepare(`INSERT INTO rooms (id, worktree, status, feature, repo, meta, captain_session_id, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
       worktree=excluded.worktree, status=excluded.status, feature=excluded.feature,
-      repo=excluded.repo, meta=excluded.meta`).run(
+      repo=excluded.repo, meta=excluded.meta,
+      captain_session_id=excluded.captain_session_id`).run(
     r.id,
     r.worktree ?? null,
     r.status ?? 'open',
     r.feature ?? null,
     r.repo ?? null,
     r.meta ?? '{}',
+    r.captainSessionId ?? null,
     r.created_at ?? Date.now()
   )
 }
@@ -526,7 +528,7 @@ export function readOlderDb(db, channel, beforeAt, limit = 200) {
 
 // rooms seam — entry đầy đủ sống trong DB: cột chuẩn hoá + meta cho phần còn lại.
 function roomToRow(r) {
-  const { id, worktree, status, feature, repo, createdAt, ...meta } = r || {}
+  const { id, worktree, status, feature, repo, createdAt, captainSessionId, ...meta } = r || {}
   return {
     id,
     worktree: worktree ?? null,
@@ -534,22 +536,25 @@ function roomToRow(r) {
     feature: feature ?? null,
     repo: repo ?? null,
     meta: JSON.stringify(meta),
+    captainSessionId: captainSessionId ?? null,
     created_at: createdAt ?? Date.now()
   }
 }
 
 export function upsertRoomFull(db, r) {
   const row = roomToRow(r)
-  db.prepare(`INSERT INTO rooms (id, worktree, status, feature, repo, meta, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
+  db.prepare(`INSERT INTO rooms (id, worktree, status, feature, repo, meta, captain_session_id, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET worktree=excluded.worktree, status=excluded.status,
-      feature=excluded.feature, repo=excluded.repo, meta=excluded.meta`).run(
+      feature=excluded.feature, repo=excluded.repo, meta=excluded.meta,
+      captain_session_id=excluded.captain_session_id`).run(
     row.id,
     row.worktree,
     row.status,
     row.feature,
     row.repo,
     row.meta,
+    row.captainSessionId,
     row.created_at
   )
 }
@@ -577,6 +582,7 @@ export function loadRoomsDb(db) {
       feature: r.feature ?? meta.feature ?? null,
       repo: r.repo ?? meta.repo ?? null,
       worktree: r.worktree ?? meta.worktree ?? null,
+      captainSessionId: r.captain_session_id ?? null,
       status: r.status,
       createdAt: r.created_at
     }

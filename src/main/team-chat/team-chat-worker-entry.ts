@@ -10,8 +10,6 @@ import type {
   TeamChatWorkerOutboundMessage
 } from './team-chat-protocol'
 import { startTeamChatTickLoop, createTeamChatTickState } from './team-chat-worker-tick'
-import { createAutonomyWorker } from './team-chat-worker-autonomy'
-import { setBotMentionHandoffEmit } from './bot-mention-prod'
 import type { TeamChatStorageBridge } from './team-chat-protocol'
 
 const pending = new Map<number, (response: TeamChatStorageResponse) => void>()
@@ -77,15 +75,4 @@ const bridge: TeamChatStorageBridge = {
   }
 }
 
-// HOI-59 SF-3 — autonomy consumers (wake/watchdog/cron/poll/respawn) run in
-// this worker on the same 2s interval; kv claim keys stay identical to the
-// plugin's so the two hosts can never double-spawn. Host-level gate
-// (ORCA_TEAM_CHAT_BUILTIN !== '0', default ON) decides which host runs this.
-const autonomy = createAutonomyWorker({ bridge, log })
-startTeamChatTickLoop(bridge, log, createTeamChatTickState(), () => autonomy.runTick())
-
-// Feature C SF-2 — hand-off @bot sang main qua parentPort (runtime bots chỉ
-// sống main; worker không import — design §2.4 trade-off 6).
-setBotMentionHandoffEmit((input) => {
-  port.postMessage({ kind: 'bot-mention-handoff', input } satisfies TeamChatWorkerOutboundMessage)
-})
+startTeamChatTickLoop(bridge, log, createTeamChatTickState())

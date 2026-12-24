@@ -9,6 +9,8 @@ import {
 import { getLocalWorktreeCatalogVersion } from '../../../../workspaces/catalog/local-worktree-scan-generation'
 import { buildCliWorkspaceProvenance } from '../../../../../shared/worktree/creation/cli-workspace-provenance'
 import { createWorktreeWithStartupAgent } from '../../../../agent-launch/startup-agent-worktree-create'
+import { withTeamDb } from '../../../../team-chat/lib/team-db.mjs'
+import { ensureRoomForWorktree } from '../../../../team-chat/lib/worktree-room'
 import { notShared, defineMethod } from '../../core'
 import { defineLayoutWriteMethod } from '../../layout-write-method'
 import { buildManagedWorktreeCreateArgs, worktreeCreateRepoSelector } from './worktree-create-args'
@@ -152,6 +154,10 @@ export const WORKTREE_METHODS = [
               )
             )
             finishAutomationWorkspaceProvenanceRequest(params.automationProvenanceRequest)
+            // Spec 2026-12-24 — worktree luôn đi kèm room team-chat (bất biến, B chốt).
+            // Room lỗi không cản worktree (withTeamDb nuốt lỗi) — watchdog agentos
+            // INV worktree_stale báo room thiếu.
+            withTeamDb((db) => ensureRoomForWorktree(db, result.worktree.path))
             // Create notification already bumped generation; stamp the catalog containing the new worktree.
             const stamped = { ...result, catalogVersion: getLocalWorktreeCatalogVersion(repo.id) }
             // Agent callers need a stable target without duplicate terminal-list layout entries.

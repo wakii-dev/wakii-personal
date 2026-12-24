@@ -6,7 +6,6 @@
 import { execFile as execFileCb } from 'node:child_process'
 import { appendLine } from './lib/bus.mjs'
 import { claudeRoot } from './lib/claude-root.mjs'
-import { isKillSwitchMessage } from './lib/autonomy-captain.mjs'
 import {
   insertMessage,
   loadRoomsDb,
@@ -33,6 +32,12 @@ export function setRouterCliRunner(runner: RouterCliRunner | null): void {
 }
 
 type TailMsg = { at?: unknown; from?: unknown; role?: unknown; channel?: unknown; text?: unknown }
+
+// Copy trung thành từ lib/autonomy-captain.mjs (module chết sau cut autonomy
+// worker) — kill switch "dừng" không forward xuống captain (spec 2026-12-24).
+function isKillSwitchMessage(text: unknown): boolean {
+  return typeof text === 'string' && text.trim().toLowerCase() === 'dừng'
+}
 
 // CEO 'hello' 19:48:37 18/11 — tin rơi giữa app cũ tắt & worker builtin start:
 // init captainSeenAt=Date.now() lúc worker load nuốt tin vĩnh viễn. Persist

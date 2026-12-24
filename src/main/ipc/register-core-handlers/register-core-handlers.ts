@@ -228,7 +228,10 @@ export async function registerCoreHandlers(
       import('../../bots/company-roster-bots'),
       import('../recipe-handlers')
     ])
-    registerTeamChatBuiltin(() => app.getPath('userData'), runtime)
+    // Team-chat seam phải khớp resolveDbPath (claude-root.mjs): daemon inject
+    // ORCA_APP_DATA (app data thật) — userData theo tên app mới là dir khác →
+    // worker/kv đọc nhầm db, panel rơi room general (split-brain 2 db).
+    registerTeamChatBuiltin(() => process.env.ORCA_APP_DATA || app.getPath('userData'), runtime)
     registerCompanyHrHandlers(() => runtime.bots)
     importExistingBotsIntoRoster(runtime.bots)
     registerRecipeHandlers()

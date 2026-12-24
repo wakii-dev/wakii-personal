@@ -107,15 +107,23 @@ describe('Knowledge — publishArtifact', () => {
 
   it('freshnessDays truyền vào >0 → dùng giá trị đó; 0/âm → throw', async () => {
     const svc = await import('./company-knowledge')
-    const art1 = svc.publishArtifact(artifactInput({ freshnessDays: 30, contentRef: 'memory://adr-30' }))
+    const art1 = svc.publishArtifact(
+      artifactInput({ freshnessDays: 30, contentRef: 'memory://adr-30' })
+    )
     expect(art1.freshnessDays).toBe(30)
-    expect(() => svc.publishArtifact(artifactInput({ freshnessDays: 0, contentRef: 'memory://adr-0' }))).toThrow(/freshnessDays/)
-    expect(() => svc.publishArtifact(artifactInput({ freshnessDays: -1, contentRef: 'memory://adr-neg' }))).toThrow(/freshnessDays/)
+    expect(() =>
+      svc.publishArtifact(artifactInput({ freshnessDays: 0, contentRef: 'memory://adr-0' }))
+    ).toThrow(/freshnessDays/)
+    expect(() =>
+      svc.publishArtifact(artifactInput({ freshnessDays: -1, contentRef: 'memory://adr-neg' }))
+    ).toThrow(/freshnessDays/)
   })
 
   it('validate 6 trường rỗng + kind lạ → throw, không ghi audit', async () => {
     const svc = await import('./company-knowledge')
-    expect(() => svc.publishArtifact(artifactInput({ kind: 'unknown' as PublishArtifactInput['kind'] }))).toThrow(/kind/)
+    expect(() =>
+      svc.publishArtifact(artifactInput({ kind: 'unknown' as PublishArtifactInput['kind'] }))
+    ).toThrow(/kind/)
     expect(() => svc.publishArtifact(artifactInput({ title: ' ' }))).toThrow(/title/)
     expect(() => svc.publishArtifact(artifactInput({ ownerBotId: '' }))).toThrow(/ownerBotId/)
     expect(() => svc.publishArtifact(artifactInput({ source: '' }))).toThrow(/source/)
@@ -148,7 +156,9 @@ describe('Knowledge — supersedeArtifact', () => {
     const svc = await import('./company-knowledge')
     const reg = await import('./company-bot-registry')
     const old = svc.publishArtifact(artifactInput({ title: 'ADR-1', contentRef: 'memory://adr-1' }))
-    const fresh = svc.supersedeArtifact(supersedeInput({ artifactId: old.artifactId, contentRef: 'memory://adr-2', source: 'review' }))
+    const fresh = svc.supersedeArtifact(
+      supersedeInput({ artifactId: old.artifactId, contentRef: 'memory://adr-2', source: 'review' })
+    )
     expect(fresh.artifactId).not.toBe(old.artifactId)
     expect(fresh.version).toBe(old.version + 1)
     expect(fresh.kind).toBe(old.kind)
@@ -175,18 +185,24 @@ describe('Knowledge — supersedeArtifact', () => {
 
   it('throw: artifactId không tồn tại', async () => {
     const svc = await import('./company-knowledge')
-    expect(() => svc.supersedeArtifact(supersedeInput({ artifactId: 'no-such-id' }))).toThrow(/không tồn tại/)
+    expect(() => svc.supersedeArtifact(supersedeInput({ artifactId: 'no-such-id' }))).toThrow(
+      /không tồn tại/
+    )
   })
 
   it('throw: artifact không phải status=published', async () => {
     const svc = await import('./company-knowledge')
     const art = svc.publishArtifact(artifactInput({ contentRef: 'memory://adr-draft' }))
     svc.archiveArtifact(art.artifactId, 'bot-a')
-    expect(() => svc.supersedeArtifact(supersedeInput({ artifactId: art.artifactId }))).toThrow(/chỉ supersede artifact 'published'/)
+    expect(() => svc.supersedeArtifact(supersedeInput({ artifactId: art.artifactId }))).toThrow(
+      /chỉ supersede artifact 'published'/
+    )
     // superseded cũng fail
     const art2 = svc.publishArtifact(artifactInput({ contentRef: 'memory://adr-super' }))
     svc.supersedeArtifact(supersedeInput({ artifactId: art2.artifactId }))
-    expect(() => svc.supersedeArtifact(supersedeInput({ artifactId: art2.artifactId }))).toThrow(/chỉ supersede artifact 'published'/)
+    expect(() => svc.supersedeArtifact(supersedeInput({ artifactId: art2.artifactId }))).toThrow(
+      /chỉ supersede artifact 'published'/
+    )
   })
 
   it('validate rỗng + artifactId không tồn tại → throw', async () => {
@@ -222,7 +238,9 @@ describe('Knowledge — archiveArtifact', () => {
     const svc = await import('./company-knowledge')
     const art = svc.publishArtifact(artifactInput())
     svc.archiveArtifact(art.artifactId, 'bot-a')
-    expect(() => svc.archiveArtifact(art.artifactId, 'bot-a')).toThrow(/chỉ archive từ 'published'\/'draft'/)
+    expect(() => svc.archiveArtifact(art.artifactId, 'bot-a')).toThrow(
+      /chỉ archive từ 'published'\/'draft'/
+    )
   })
 
   it('draft→archive via direct DB insert → service archive thành công', async () => {
@@ -235,7 +253,21 @@ describe('Knowledge — archiveArtifact', () => {
         `INSERT INTO company_knowledge_artifacts
            (artifact_id, kind, title, owner_bot_id, version, source, status, freshness_days, access_scope, content_ref, superseded_by, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      ).run(draftId, 'adr', 'Draft ADR', 'bot-a', 1, 'dispatch', 'draft', 14, 'company', 'memory://draft', null, Date.now(), Date.now())
+      ).run(
+        draftId,
+        'adr',
+        'Draft ADR',
+        'bot-a',
+        1,
+        'dispatch',
+        'draft',
+        14,
+        'company',
+        'memory://draft',
+        null,
+        Date.now(),
+        Date.now()
+      )
       db.exec('COMMIT')
     } finally {
       db.close()
@@ -263,7 +295,14 @@ describe('Knowledge — getArtifact + listArtifacts', () => {
     const svc = await import('./company-knowledge')
     const a1 = svc.publishArtifact(artifactInput({ kind: 'adr', title: 'ADR-1' }))
     await sleep(2)
-    const a2 = svc.publishArtifact(artifactInput({ kind: 'project_brief', title: 'Brief', ownerBotId: 'bot-b', accessScope: 'department' }))
+    const a2 = svc.publishArtifact(
+      artifactInput({
+        kind: 'project_brief',
+        title: 'Brief',
+        ownerBotId: 'bot-b',
+        accessScope: 'department'
+      })
+    )
     await sleep(2)
     const a3 = svc.publishArtifact(artifactInput({ kind: 'adr', title: 'ADR-2' }))
     const a2arch = svc.archiveArtifact(a2.artifactId, 'bot-a')
@@ -288,7 +327,9 @@ describe('Knowledge — isFresh (pure, strict < freshnessDays*DAY_MS)', () => {
     expect(svc.isFresh(art, now + 14 * 86_400_000)).toBe(false)
     expect(svc.isFresh(art, now + 15 * 86_400_000)).toBe(false)
     // freshnessDays 30
-    const art30 = svc.publishArtifact(artifactInput({ freshnessDays: 30, contentRef: 'memory://f30' }))
+    const art30 = svc.publishArtifact(
+      artifactInput({ freshnessDays: 30, contentRef: 'memory://f30' })
+    )
     expect(svc.isFresh(art30, art30.updatedAt + 29 * 86_400_000)).toBe(true)
     expect(svc.isFresh(art30, art30.updatedAt + 30 * 86_400_000)).toBe(false)
   })
@@ -322,7 +363,12 @@ describe('Knowledge — openRisk + updateRisk lifecycle', () => {
 
   it('updateRisk: open→mitigated→closed (closedAt=now); closed terminal — throw chuyển tiếp từ closed', async () => {
     const svc = await import('./company-risk')
-    const risk = svc.openRisk({ title: 'Risk', severity: 'critical', ownerBotId: 'bot-a', actor: 'bot-a' })
+    const risk = svc.openRisk({
+      title: 'Risk',
+      severity: 'critical',
+      ownerBotId: 'bot-a',
+      actor: 'bot-a'
+    })
     const m1 = svc.updateRisk(risk.riskId, 'mitigated', 'bot-a')
     expect(m1.status).toBe('mitigated')
     expect(m1.closedAt).toBeNull()
@@ -336,15 +382,23 @@ describe('Knowledge — openRisk + updateRisk lifecycle', () => {
   it('throw: riskId không tồn tại; severity/status lạ', async () => {
     const svc = await import('./company-risk')
     expect(() => svc.updateRisk('no-such', 'open', 'bot-a')).toThrow(/không tồn tại/)
-    expect(() => svc.openRisk({ title: 't', severity: 'unknown' as RiskSeverity, ownerBotId: 'b', actor: 'a' })).toThrow(/severity/)
+    expect(() =>
+      svc.openRisk({ title: 't', severity: 'unknown' as RiskSeverity, ownerBotId: 'b', actor: 'a' })
+    ).toThrow(/severity/)
     expect(() => svc.updateRisk('id', 'invalid' as RiskStatus, 'a')).toThrow(/status/)
   })
 
   it('validate rỗng → throw', async () => {
     const svc = await import('./company-risk')
-    expect(() => svc.openRisk({ title: '', severity: 'high', ownerBotId: 'b', actor: 'a' })).toThrow(/title/)
-    expect(() => svc.openRisk({ title: 't', severity: 'high', ownerBotId: '', actor: 'a' })).toThrow(/ownerBotId/)
-    expect(() => svc.openRisk({ title: 't', severity: 'high', ownerBotId: 'b', actor: '' })).toThrow(/actor/)
+    expect(() =>
+      svc.openRisk({ title: '', severity: 'high', ownerBotId: 'b', actor: 'a' })
+    ).toThrow(/title/)
+    expect(() =>
+      svc.openRisk({ title: 't', severity: 'high', ownerBotId: '', actor: 'a' })
+    ).toThrow(/ownerBotId/)
+    expect(() =>
+      svc.openRisk({ title: 't', severity: 'high', ownerBotId: 'b', actor: '' })
+    ).toThrow(/actor/)
     expect(() => svc.updateRisk('', 'open', 'a')).toThrow(/riskId/)
     expect(() => svc.updateRisk('id', 'open', '')).toThrow(/actor/)
   })
@@ -353,9 +407,27 @@ describe('Knowledge — openRisk + updateRisk lifecycle', () => {
 describe('Knowledge — listRisks filters', () => {
   it('filter status / severity / linkedGoalId; ORDER BY created_at, risk_id', async () => {
     const svc = await import('./company-risk')
-    const r1 = svc.openRisk({ title: 'R1', severity: 'critical', ownerBotId: 'bot-a', actor: 'bot-a', linkedGoalId: 'goal-1' })
-    const r2 = svc.openRisk({ title: 'R2', severity: 'high', ownerBotId: 'bot-b', actor: 'bot-a', linkedGoalId: 'goal-1' })
-    const r3 = svc.openRisk({ title: 'R3', severity: 'medium', ownerBotId: 'bot-a', actor: 'bot-a', linkedGoalId: 'goal-2' })
+    const r1 = svc.openRisk({
+      title: 'R1',
+      severity: 'critical',
+      ownerBotId: 'bot-a',
+      actor: 'bot-a',
+      linkedGoalId: 'goal-1'
+    })
+    const r2 = svc.openRisk({
+      title: 'R2',
+      severity: 'high',
+      ownerBotId: 'bot-b',
+      actor: 'bot-a',
+      linkedGoalId: 'goal-1'
+    })
+    const r3 = svc.openRisk({
+      title: 'R3',
+      severity: 'medium',
+      ownerBotId: 'bot-a',
+      actor: 'bot-a',
+      linkedGoalId: 'goal-2'
+    })
     svc.updateRisk(r1.riskId, 'mitigated', 'bot-a')
     svc.updateRisk(r2.riskId, 'closed', 'bot-a')
     // listRisks() without filter should return all risks regardless of status (sorted by created_at, risk_id)
@@ -387,18 +459,22 @@ describe('Knowledge — schema v23 migration (BO-015)', () => {
   it('sqlite_master: 4 bảng + 6 index có tạo (sorted); company_risks insert không FK parent; close/reopen DB data intact; schema_migrations version=23', async () => {
     const db = initTeamDb()
     try {
-      const tables = db.prepare(
-        `SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'company_%' ORDER BY name`
-      ).all() as { name: string }[]
+      const tables = db
+        .prepare(
+          `SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'company_%' ORDER BY name`
+        )
+        .all() as { name: string }[]
       const tableNames = tables.map((t) => t.name)
       expect(tableNames).toContain('company_knowledge_artifacts')
       expect(tableNames).toContain('company_risks')
       expect(tableNames).toContain('company_performance_records')
       expect(tableNames).toContain('company_learning_entries')
 
-      const indexes = db.prepare(
-        `SELECT name FROM sqlite_master WHERE type='index' AND name LIKE 'idx_company_%' ORDER BY name`
-      ).all() as { name: string }[]
+      const indexes = db
+        .prepare(
+          `SELECT name FROM sqlite_master WHERE type='index' AND name LIKE 'idx_company_%' ORDER BY name`
+        )
+        .all() as { name: string }[]
       const indexNames = indexes.map((i) => i.name).sort()
       expect(indexNames).toContain('idx_company_knowledge_artifacts_kind')
       expect(indexNames).toContain('idx_company_knowledge_artifacts_status')
@@ -411,7 +487,18 @@ describe('Knowledge — schema v23 migration (BO-015)', () => {
       db.prepare(
         `INSERT INTO company_risks (risk_id, title, severity, status, linked_goal_id, linked_project_id, owner_bot_id, created_at, updated_at, closed_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      ).run('risk-mig-1', 'Migration risk', 'high', 'open', null, null, 'bot-a', Date.now(), Date.now(), null)
+      ).run(
+        'risk-mig-1',
+        'Migration risk',
+        'high',
+        'open',
+        null,
+        null,
+        'bot-a',
+        Date.now(),
+        Date.now(),
+        null
+      )
 
       // Close + reopen DB
       db.close()
@@ -424,9 +511,11 @@ describe('Knowledge — schema v23 migration (BO-015)', () => {
         expect(String(row?.title)).toBe('Migration risk')
         expect(String(row?.status)).toBe('open')
 
-        // schema_migrations version 23
-        const mig = db2.prepare('SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 1').get() as { version: unknown } | undefined
-        expect(Number(mig?.version ?? 0)).toBe(23)
+        // schema_migrations version mới nhất (v24 rooms.captain_session_id)
+        const mig = db2
+          .prepare('SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 1')
+          .get() as { version: unknown } | undefined
+        expect(Number(mig?.version ?? 0)).toBeGreaterThanOrEqual(23)
       } finally {
         db2.close()
       }

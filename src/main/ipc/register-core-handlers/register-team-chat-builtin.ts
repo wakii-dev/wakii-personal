@@ -9,7 +9,6 @@ import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { registerTeamChatHandlers, broadcastTeamChatTailChanged } from '../team-chat'
 import { startTeamChatBuiltinHost } from '../../team-chat/team-chat-worker-host'
 import { ensureFirstRunKitInstalled } from '../../team-chat/team-chat-kit-first-run'
-import { createTeamChatBotMentionHost } from '../team-chat-bot-mention-host'
 
 export function registerTeamChatBuiltin(
   getUserDataPath: () => string,
@@ -24,11 +23,7 @@ export function registerTeamChatBuiltin(
     // Seeding ghế room-group — bots controller qua runtime (như company-hr).
     getBots: runtime ? () => runtime.bots : undefined
   })
-  startTeamChatBuiltinHost(
-    getUserDataPath(),
-    () => {
-      broadcastTeamChatTailChanged()
-    },
-    runtime ? createTeamChatBotMentionHost(runtime) : undefined
-  )
+  startTeamChatBuiltinHost(getUserDataPath(), () => {
+    broadcastTeamChatTailChanged()
+  })
 }
