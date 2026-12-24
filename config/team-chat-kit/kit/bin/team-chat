@@ -138,11 +138,12 @@ PY
 }
 
 send_msg() {
-  local text="$1" from="${TEAM_CHAT_FROM:-${ORCA_AGENT_NAME:-worker}}" from_set=0 role="" role_set=0 channel="__DEFAULT__"
+  local text="$1" from="${TEAM_CHAT_FROM:-${ORCA_AGENT_NAME:-worker}}" from_set=0 role="" role_set=0 channel="__DEFAULT__" payload_json=""
   while [ $# -gt 1 ]; do case "$1" in
     --from) from="$2"; from_set=1; shift 2 ;;
     --role) role="$2"; role_set=1; shift 2 ;;
     --channel) channel=$(norm_room "$2"); shift 2 ;;
+    --payload) payload_json="$2"; shift 2 ;;
     *) shift ;;
   esac; done
   # Mặc định (HOI-78): thiếu --channel → seat đăng ký → room cuối caller nói →
@@ -231,9 +232,9 @@ PY
     exit 1
   fi
   SEND_RC=0
-  SEND_OUT=$(python3 - "$DB" "$from" "$role" "$channel" "$text" <<'PY'
+  SEND_OUT=$(python3 - "$DB" "$from" "$role" "$channel" "$text" "$payload_json" <<'PY'
 import hashlib, json, os, re, sys, time, sqlite3
-db_path, frm, role, channel, text = sys.argv[1:6]
+db_path, frm, role, channel, text, payload_json = sys.argv[1:7]
 at = int(time.time() * 1000)
 db = sqlite3.connect(db_path, timeout=5)
 db.execute("PRAGMA busy_timeout=5000")
@@ -261,8 +262,24 @@ if role not in ("captain", "owner"):
         raise SystemExit(3)
     db.execute("INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (?, ?, ?)",
                (key, json.dumps({"room": channel[:32]}), at))
-db.execute("INSERT INTO messages (room, sender, role, kind, payload, ts) VALUES (?, ?, ?, 'text', ?, ?)",
-           (channel[:32], frm[:40], role[:12], json.dumps({"text": text[:4000]}), at))
+# (tk_6c251a8e0e/P0.3) structured payload — JSON wins, tag text vẫn parse được
+kind = 'text'
+try:
+    structured = json.loads(payload_json) if payload_json else None
+except json.JSONDecodeError:
+    structured = None
+if structured and isinstance(structured, dict):
+    if not str(structured.get('text') or '').strip():
+        structured['text'] = text[:4000]
+    kind = str(structured.get('kind') or kind)
+    payload_col = json.dumps(structured, ensure_ascii=False)
+else:
+    m = re.match(r'^\[(ASK|DONE|BLOCKED|PLAN|DECISION|BRIEF)\]', text)
+    if m:
+        kind = m.group(1)
+    payload_col = json.dumps({"text": text[:4000]})
+db.execute("INSERT INTO messages (room, sender, role, kind, payload, ts) VALUES (?, ?, ?, ?, ?, ?)",
+           (channel[:32], frm[:40], role[:12], kind, payload_col, at))
 db.commit()
 PY
 ) || SEND_RC=$?
