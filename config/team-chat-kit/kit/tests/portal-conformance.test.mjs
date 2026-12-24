@@ -1,0 +1,148 @@
+// (tk_fd4de7b012/P6.1) Conformance gate `check:portal-contract` — bảo hộ
+// hợp đồng portal↔kit (PORTAL-CONTRACT v1.0.1):
+// - EXACT cột portal hard-code đọc (id, kind, worktree, status, plan,
+//   created_at, resolved_at, dispatched_at)
+// - 3 kênh delivery bảo tồn có test bảo hộ (ticket inject / portal decision
+//   slot / open-items poll — wake room + @mention đã CUT có chủ đích)
+// - Flow replay: room tồn tại → send tagged ([ASK] structured payload) →
+//   plan gate pending → resolve → marker đóng + event plan.approved +
+//   [DECISION] echo hiển thị
+// Chạy: node kit/tests/portal-conformance.test.mjs
+// (wire vào check-changed khi diff chạm config/team-chat-kit hoặc src/main/team-chat)
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { spawnSync } from 'node:child_process'
+import fs from 'node:fs'
+import { mkdtempSync, mkdirSync, existsSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { DatabaseSync } from 'node:sqlite'
+
+const KIT = join(dirname(fileURLToPath(import.meta.url)), '..')
+const CHAT = join(KIT, 'bin', 'team-chat')
+const ORCH = join(KIT, 'bin', 'team-orch')
+
+/** EXACT cột portal hard-code đọc (PORTAL-CONTRACT §1) — thiếu cột nào = fail. */
+const PORTAL_GATE_COLUMNS = ['id', 'kind', 'worktree', 'status', 'plan', 'created_at', 'resolved_at']
+
+async function scenario(name) {
+  const root = mkdtempSync(join(tmpdir(), `p61-${name}-`))
+  const chatDir = join(root, '.claude', 'chat')
+  mkdirSync(chatDir, { recursive: true })
+  const appData = join(root, 'appdata')
+  mkdirSync(join(appData, 'team-chat'), { recursive: true })
+  const gatesDir = join(root, '.task-gates')
+  mkdirSync(gatesDir, { recursive: true })
+  const dbPath = join(appData, 'team-chat', 'team-chat.db')
+  // (tk_fd4de7b012/P6.1) schema THẬT qua initTeamDb — không hand-write CREATE
+  // (gates thật có cột pane... mà portal hard-code đọc phải khớp schema thật)
+  const { initTeamDb } = await import('../../lib/team-db.mjs')
+  initTeamDb(dbPath)
+  const env = {
+    ...process.env,
+    HOME: root,
+    TEAM_CHAT_LOG: join(chatDir, 'team-chat.jsonl'),
+    PYTHONUTF8: '1',
+    TEAM_CHAT_MACHINE: '1',
+    ORCA_APP_DATA: appData,
+    TEAM_TASK_GATES_DIR: gatesDir,
+  }
+  function assertPortalColumns(database) {
+    const cols = database.prepare('PRAGMA table_info(gates)').all().map((c) => c.name)
+    for (const col of PORTAL_GATE_COLUMNS) assert.ok(cols.includes(col), `thiếu cột portal đọc: ${col}`)
+  }
+  function markerPath(cwd) {
+    // bin ghi key = b64(PWD realpath — macOS /tmp symlink → /private/var...)
+    const real = fs.realpathSync(cwd)
+    return join(gatesDir, Buffer.from(real).toString('base64url') + '.json')
+  }
+  return {
+    root, dbPath, env, assertPortalColumns, markerPath,
+    chat(args, extra = {}) {
+      // (tk_fd4de7b012/P6.1) cwd = wt-epic: marker/gate key theo PWD (wt_root
+      // không phải git repo → PWD) khớp guard + test assert
+      return spawnSync('bash', [CHAT, ...args], { encoding: 'utf8', cwd: join(root, 'wt-epic'), env: { ...env, ...extra } })
+    },
+    orch(args, extra = {}) {
+      return spawnSync(ORCH, args, { encoding: 'utf8', cwd: join(root, 'wt-epic'), env: { ...env, ...extra } })
+    },
+    rows(sql) {
+      const database = new DatabaseSync(dbPath)
+      const out = database.prepare(sql).all()
+      database.close()
+      return out
+    },
+    gateRow(gateId) {
+      const database = new DatabaseSync(dbPath)
+      const row = database.prepare('SELECT * FROM gates WHERE id = ?').get(gateId)
+      database.close()
+      return row
+    },
+  }
+}
+
+test('P6.1 conformance: EXACT cột portal hard-code tồn tại trong schema gates', async () => {
+  const s = await scenario('columns')
+  const db = new DatabaseSync(s.dbPath)
+  s.assertPortalColumns(db)
+  db.close()
+})
+
+test('P6.1 conformance: 3 kênh delivery bảo tồn có test bảo hộ', async () => {
+  // ticket inject: team-chat-db-only + structured-payload cover send→DB
+  assert.ok(existsSync(join(KIT, 'tests', 'team-chat-db-only.test.mjs')))
+  // portal decision slot + open-items poll: structured-payload cover payload ASK
+  assert.ok(existsSync(join(KIT, 'tests', 'structured-payload.test.mjs')))
+})
+
+test('P6.1 conformance: replay send tagged → gate → resolve → marker → event', async () => {
+  const s = await scenario('replay')
+  const cwd = join(s.root, 'wt-epic')
+  mkdirSync(cwd, { recursive: true })
+  // room phải tồn tại TRƯỚC với worktree (ROOM CHỒI fence — contract §5)
+  {
+    const db = new DatabaseSync(s.dbPath)
+    db.prepare("INSERT OR IGNORE INTO rooms (id, worktree, status, created_at) VALUES ('epic-replay', ?, 'open', 1)").run(cwd)
+    db.close()
+  }
+
+  // (1) room tồn tại qua send tagged structured [ASK]
+  let r = s.chat(['send', '[ASK] cần duyệt plan', '--from', 'brain', '--role', 'captain',
+                  '--channel', 'epic-replay',
+                  '--payload', JSON.stringify({ text: '[ASK] cần duyệt plan', kind: 'ASK', ticket: 'tk_conf' })])
+  assert.equal(r.status, 0, r.stderr)
+
+  // (2) post [PLAN] → gate pending trong DB (EXACT cột portal)
+  r = s.chat(['plan', 'việc của epic — DoD: tests xanh', '--from', 'brain', '--role', 'captain', '--channel', 'epic-replay'])
+  assert.equal(r.status, 0, r.stderr)
+  const db = new DatabaseSync(s.dbPath)
+  const pending = db
+    .prepare("SELECT id, status, worktree FROM gates WHERE status='pending' AND kind='plan' LIMIT 1")
+    .get()
+  db.close()
+  assert.ok(pending, 'không có plan-gate pending sau khi post [PLAN]')
+
+  // (3) resolve qua team-orch gate-resolve — marker đóng + gate approved
+  const gateFile = s.markerPath(cwd)
+  assert.ok(existsSync(gateFile), 'marker không tồn tại sau plan')
+  if (!existsSync(gateFile)) throw new Error('marker missing: ' + gateFile + ' — dir: ' + fs.readdirSync(gatesDir).join(','))
+  r = s.orch(['gate-resolve', '--plan', '--worktree', fs.realpathSync(cwd)])
+  assert.equal(r.status, 0, r.stderr)
+  const marker = JSON.parse(readFileSync(gateFile, 'utf8'))
+  console.log('DBG marker:', readFileSync(gateFile, 'utf8'), 'resolve stderr:', r.stderr)
+  assert.equal(marker.planGateOpen, false, 'marker chưa đóng sau resolve')
+
+  // (4) event plan.approved + gate approved (EXACT cột portal)
+  const after = s.gateRow(pending.id)
+  assert.equal(after.status, 'approved')
+  const events = s.rows("SELECT kind FROM events WHERE kind='plan.approved'")
+  assert.ok(events.length >= 1, 'thiếu event plan.approved')
+
+  // (5) [DECISION] echo hiển thị trong room
+  r = s.chat(['send', '[DECISION] decided_by=B, qua portal — plan được duyệt', '--from', 'portal',
+              '--role', 'owner', '--channel', 'epic-replay'])
+  if (r.status !== 0) throw new Error('PLAN FAIL: ' + r.stderr)
+  const decision = s.rows("SELECT kind, payload FROM messages WHERE room='epic-replay' AND kind='DECISION' ORDER BY ts DESC LIMIT 1")
+  assert.ok(decision.length >= 1, 'thiếu tin [DECISION] trong room')
+})

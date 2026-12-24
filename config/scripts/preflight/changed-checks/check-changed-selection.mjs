@@ -124,6 +124,13 @@ const RATCHET_INPUTS = {
 // runs when its own script changes.
 export const VERIFY_CHECKS = [
   {
+    name: 'portal contract conformance',
+    args: [
+      'config/team-chat-kit/kit/tests/portal-conformance.test.mjs'
+    ],
+    inputs: ['config/team-chat-kit/', 'src/main/team-chat/']
+  },
+  {
     name: 'rpc params catalog',
     args: [
       'config/scripts/plugin-authoring/rpc-catalog/generate-rpc-params-catalog.mjs',
