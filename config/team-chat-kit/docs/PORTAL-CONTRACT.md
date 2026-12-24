@@ -35,6 +35,8 @@
 
 Quy tắc chung: `--channel` bắt buộc trên mọi lệnh gửi tin; thiếu → fail-loud (không room mặc định).
 
+**Structured payload (P0.3)**: `team-chat send "<text>" --payload '{"text":"…","kind":"ASK","ticket":"tk_…","options":["A","B"]}'` — cột `payload` lưu JSON đầy đủ; `kind` lấy từ payload (JSON wins). Backward compat: send tag text (`[ASK] …`, `[DONE] …`) không payload → `kind` = tag, payload `{"text": …}` như cũ — tag text + JSON cùng tồn tại được, JSON wins.
+
 ## 3. Chat → bot: 3 kênh delivery bảo tồn (v1.0.1 — wake/@mention CUT có chủ đích)
 
 Cleanup argonaut (merge 106e1d8c651) đã cắt wake room + @mention khỏi tick — thay bằng inject + poll (không tự dựng kênh mới). Kênh còn lại:
