@@ -35,15 +35,15 @@
 
 Quy tắc chung: `--channel` bắt buộc trên mọi lệnh gửi tin; thiếu → fail-loud (không room mặc định).
 
-## 3. Chat → bot: 5 kênh delivery bảo tồn
+## 3. Chat → bot: 3 kênh delivery bảo tồn (v1.0.1 — wake/@mention CUT có chủ đích)
 
-Các kênh đưa tín hiệu từ chat về bot — **kênh nào nằm trong file bị cắt (carve-out) phải tách trước khi đổi file đó** (Task P0.2):
+Cleanup argonaut (merge 106e1d8c651) đã cắt wake room + @mention khỏi tick — thay bằng inject + poll (không tự dựng kênh mới). Kênh còn lại:
 
-1. **Wake room** — tin mới trong room đánh thức bot chờ.
-2. **@mention** — bot được nhắc trực tiếp.
-3. **Ticket inject** — dispatch task inject vào session bot.
-4. **Portal decision slot** — quyết định trên portal chèn vào luồng bot.
-5. **Open-items poll** — bot poll "Cần bạn"/open-items định kỳ.
+1. **Ticket inject** — dispatch task inject vào session bot (kênh chính).
+2. **Portal decision slot** — quyết định trên portal chèn vào luồng bot qua inject.
+3. **Open-items poll** — bot tự poll "Cần bạn"/open-items định kỳ.
+
+⚠ Captain KHÔNG dậy khi room có tin thường — chỉ dậy khi inject/poll. Room contract (mục 5) + staffing-on-create bù trừ: brief việc được gán ngay khi tạo room (atomic).
 
 ## 4. Vòng quyết định (HITL)
 
@@ -78,6 +78,14 @@ Nguyên tắc: **harness nắm orchestration semantics; kit nắm local enforcem
 | (f) | Logic thuộc đúng 1 lớp | Gray zone fail-safe: về enforcement + ASK B. Không có logic 2 nơi (bài học plan-gate double-source). |
 
 **Gray zone đã phân xử:** parse `[TICKET:tk_…]` — FORMAT định nghĩa 1 lần trong contract (mục 2), mỗi bên dùng chung spec parse, không tự chế riêng. Brain/kit đọc org memory: read-only qua canonical DB (pattern portal).
+
+## 6.1 Autonomy Policy v1 (B chốt 24/12 — áp dụng Epic E + P6.2)
+
+1. Scope mở đầu: CHỈ quickfix ≤1 file tự resolve gate. Fullflow checkpoint luôn human, KHÔNG ngoại lệ.
+2. Cap tự-merge: 3 PR/ngày. Vượt → chờ B.
+3. Merge authority standing: bot tự merge khi Warden review + tests xanh; còn lại chờ B duyệt.
+4. SLA: gate pending 4h / ASK 24h / bot_stuck 30ph — quá hạn nhắc → escalate ladder.
+5. Mọi quyết định tự động: decided_by=autonomy(scope) + audit đầy đủ; Warden/Auditor đối trọng.
 
 **Bảng phân loại logic:** enforcement local = fence send, plan-gate hook, containment, send/plan/resolve bins. Orchestration semantics = staffing-on-create, SLA/watchdog/merge queue, room-id + room naming, ticket routing repo→bot, PolicyGate evaluate. Room-id = semantics (harness API `GET /chat/rooms/for-worktree?path=`), lib thuần roomIdForWorktree nằm kit (nguồn duy nhất của quy tắc slug).
 
