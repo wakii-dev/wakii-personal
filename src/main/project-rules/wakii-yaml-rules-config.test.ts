@@ -87,7 +87,8 @@ describe('parseWakiiYamlConfig / team-chat', () => {
       teamChat: {
         agents: { 'captain-rai': { brief: '.claude/agents/captain-rai.md', role: 'captain' } },
         rooms: { 'orca-rai': { captain: 'captain-rai' } }
-      }
+      },
+      autonomyScope: { enabled: false, quickfixMaxFiles: 1 }
     })
   })
 
@@ -113,13 +114,14 @@ describe('parseWakiiYamlConfig / team-chat', () => {
   it('returns null teamChat when the section is absent', () => {
     expect(parseWakiiYamlConfig('scripts:\n  setup: pnpm install\n')).toEqual({
       rules: null,
-      teamChat: null
+      teamChat: null,
+      autonomyScope: { enabled: false, quickfixMaxFiles: 1 }
     })
   })
 
   it('returns null teamChat on empty file and invalid YAML', () => {
-    expect(parseWakiiYamlConfig('')).toEqual({ rules: null, teamChat: null })
-    expect(parseWakiiYamlConfig('team-chat: [broken\n')).toEqual({ rules: null, teamChat: null })
+    expect(parseWakiiYamlConfig('')).toEqual({ rules: null, teamChat: null, autonomyScope: { enabled: false, quickfixMaxFiles: 1 } })
+    expect(parseWakiiYamlConfig('team-chat: [broken\n')).toEqual({ rules: null, teamChat: null, autonomyScope: { enabled: false, quickfixMaxFiles: 1 } })
   })
 
   it('returns null teamChat on wrong schema shapes', () => {
@@ -214,5 +216,28 @@ describe('readWakiiRulesConfig', () => {
     } finally {
       fs.rmSync(root, { recursive: true, force: true })
     }
+  })
+})
+
+// (tk_3e9655ac47) Autonomy scope — opt-in, default TẮT theo Autonomy Policy v1
+describe('parseWakiiYamlConfig / autonomy', () => {
+  it('mặc định TẮT khi section vắng', () => {
+    const cfg = parseWakiiYamlConfig('rules:\n  declaration: rules/x.md\n')
+    expect(cfg.autonomyScope).toEqual({ enabled: false, quickfixMaxFiles: 1 })
+  })
+
+  it('bật đúng shape khi khai báo', () => {
+    const cfg = parseWakiiYamlConfig(
+      'autonomy:\n  scope:\n    enabled: true\n    quickfixMaxFiles: 2\n'
+    )
+    expect(cfg.autonomyScope).toEqual({ enabled: true, quickfixMaxFiles: 2 })
+  })
+
+  it('sai shape → default TẮT (không poison section khác)', () => {
+    const cfg = parseWakiiYamlConfig(
+      'autonomy:\n  scope:\n    enabled: "yes-please"\nrules:\n  declaration: rules/x.md\n'
+    )
+    expect(cfg.autonomyScope).toEqual({ enabled: false, quickfixMaxFiles: 1 })
+    expect(cfg.rules?.declaration).toBe('rules/x.md')
   })
 })

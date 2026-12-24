@@ -113,13 +113,16 @@ ok(workerRow('term_smith')?.name === 'smith', 'registration ghi pane→name (DB 
 
 // pane đã đăng ký, giả danh weaver → exit 1; đúng tên smith → exit 0
 r = run('team-chat', ['send', 'giả danh', '--from', 'weaver'], { ORCA_AGENT_PANE: 'term_smith' })
+  '--channel', 'general',
 ok(r.status === 1 && /TỪ CHỐI/.test(r.stderr), 'spoof phải bị từ chối exit 1')
 r = run('team-chat', ['send', 'smith thật', '--from', 'smith'], { ORCA_AGENT_PANE: 'term_smith' })
+  '--channel', 'general',
 ok(r.status === 0, 'gửi đúng tên phải OK: ' + r.stderr)
 ok(lastMsg()?.from === 'smith', 'bus ghi tên smith')
 
 // pane KHÔNG đăng ký → tự do (Wakii/Captain terminal)
 r = run('team-chat', ['send', 'từ terminal tự do', '--from', 'captain'], {
+  '--channel', 'general',
   ORCA_AGENT_PANE: 'term_other'
 })
 ok(r.status === 0, 'pane chưa đăng ký phải tự do')

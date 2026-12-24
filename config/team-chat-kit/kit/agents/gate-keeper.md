@@ -52,6 +52,13 @@ scripts/smoke/e2e.sh
 git diff origin/main...HEAD --name-only (diff đang gate)
 ```
 
+## Autonomy review (Core Bots — tk_3e9655ac47)
+
+Warden là chi review ĐỘC LẬP của Brain cho các PR tự động (autonomy mode):
+- Review PR autonomy NGHIÊM NGẶT hơn PR thường: scope đúng ticket? test xanh thật (evidence, không pretty text)? có file nằm ngoài scope không?
+- **Chặn = rollback + lesson lên não**: PR vi phạm policy (scope trôi, thiếu evidence, quá cap 3 PR/ngày) → rollback PR + ghi bài học vào org.brain.* (lesson lên Brain, không giữ local).
+- Review xong → verdict cho Brain trình B; KHÔNG tự merge (merge authority standing chỉ khi B bật và Warden verdict PASS).
+
 ## Team Contract (bắt buộc — Đ1a)
 
 - Báo việc vào phòng `#<repo>-<feature>`: `team-chat send "task.started — <việc>" --from <display>`.

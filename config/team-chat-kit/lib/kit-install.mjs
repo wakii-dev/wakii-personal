@@ -242,6 +242,18 @@ export function seedPortalSeat(dbPath = defaultDbPath()) {
   } finally { db.close() }
 }
 
+/** (tk_3e9655ac47 Core Bots) Seat Brain trong room epic-brain — idempotent,
+ *  bot_id stamp từ env ORCA_BOT_ID (mặc định 'default'). Fail không chặn install. */
+export function seedBrainSeat(dbPath = defaultDbPath()) {
+  const db = initTeamDb(dbPath)
+  try {
+    db.prepare(`INSERT INTO workers (pane, name, room, provider, worktree, hired_at, meta)
+      SELECT 'brain-captain', 'captain', 'epic-brain', 'claude', '', ?, '{"seat":"brain","bot_id":"' || (currentSetting('orca.bot_id') || '') || '"}'
+      WHERE NOT EXISTS (SELECT 1 FROM workers WHERE name='captain' AND room='epic-brain' AND ended_at IS NULL)`)
+      .run(Date.now())
+  } finally { db.close() }
+}
+
 export function installKit(orca, { root, kitRoot: kitRootOverride } = {}) {
   try {
     const kitRoot = kitRootOverride || KIT_ROOT
@@ -311,6 +323,12 @@ export function installKit(orca, { root, kitRoot: kitRootOverride } = {}) {
         orca.log('story-team-kit: seat portal seeded')
       } catch (e) {
         orca.log(`story-team-kit: seed seat portal skip — ${e && e.message}`)
+      }
+      try {
+        seedBrainSeat()
+        orca.log('story-team-kit: seat brain seeded')
+      } catch (e) {
+        orca.log(`story-team-kit: seed seat brain skip — ${e && e.message}`)
       }
     }
     // Shared bash helper (resolve-orca-bin.sh) → ~/.claude/lib: kit bins source it từ
