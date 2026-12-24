@@ -64,5 +64,22 @@ ask (bot) → surface (portal "Cần bạn" / room) → decide (người thật)
 - Room epic fullflow: `epic-<id>`; quickfix/project: room dự án (`#design` hoặc tương đương).
 - Tin rác không được post: mọi tin là một trong PLAN / DONE / BLOCKED / ASK / DECISION hoặc dữ liệu_ROOM (đọc) — status update ngắn vẫn phải gắn room đúng.
 
+## 6. Phân tầng kit ↔ harness (B duyệt 24/12)
+
+Nguyên tắc: **harness nắm orchestration semantics; kit nắm local enforcement; harness gọi kit qua bin/RPC cho mutation — không reimplement logic 2 nơi** (bài học plan-gate double-source).
+
+| # | Nguyên tắc | Nội dung |
+|---|---|---|
+| (a) | ENFORCEMENT LOCAL — kit | Fence send, plan-gate hook, containment, send/plan/resolve bins. Lý do: enforcement thời gian thực tại process agent, phải sống khi harness chết. Kit PHẢI standalone — hợp đồng chỉ với team-chat.db, không phụ thuộc harness. |
+| (b) | ORCHESTRATION SEMANTICS — harness | Staffing-on-create, SLA/watchdog/merge queue, room-id + room naming (compute qua lib kit, không reimplement), ticket routing repo→bot, PolicyGate rules evaluate. Execution resolve vẫn gọi kit bin (mutation qua fence). |
+| (c) | MUTATION qua fence | Mọi lớp đi qua fence kit — không ai ghi team-chat.db ngoài bin/RPC fence. |
+| (d) | Phụ thuộc 1 chiều harness→kit | Kit KHÔNG BAO GIỜ gọi ngược harness — harness chết = agent vẫn code an toàn + báo cáo room, chỉ mất điều phối mới. |
+| (e) | Schema bin call = hợp đồng phụ | Đổi args/return phải bump version đồng bộ cả 2; conformance suite test CẶP PHIÊN BẢN (kit N + harness M), không test từng cái riêng. |
+| (f) | Logic thuộc đúng 1 lớp | Gray zone fail-safe: về enforcement + ASK B. Không có logic 2 nơi (bài học plan-gate double-source). |
+
+**Gray zone đã phân xử:** parse `[TICKET:tk_…]` — FORMAT định nghĩa 1 lần trong contract (mục 2), mỗi bên dùng chung spec parse, không tự chế riêng. Brain/kit đọc org memory: read-only qua canonical DB (pattern portal).
+
+**Bảng phân loại logic:** enforcement local = fence send, plan-gate hook, containment, send/plan/resolve bins. Orchestration semantics = staffing-on-create, SLA/watchdog/merge queue, room-id + room naming, ticket routing repo→bot, PolicyGate evaluate. Room-id = semantics (harness API `GET /chat/rooms/for-worktree?path=`), lib thuần roomIdForWorktree nằm kit (nguồn duy nhất của quy tắc slug).
+
 ---
 *Bảo hộ: `check:portal-contract` (P6.1) đọc file này + team-chat.db bằng EXACT cột trên để xác nhận thực thi.*
