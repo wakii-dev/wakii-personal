@@ -122,7 +122,7 @@ ensureRoom(db5, 't1', repo5); db5.close()
 const mem5 = join(s5root, 'memory'); mkdirSync(mem5, { recursive: true })
 const r5 = spawnSync(RITUAL, ['--feature', 'f5', '--since', '24h', '--room', 't1', '--from', 'scribe'], {
   cwd: s5root, encoding: 'utf8',
-  env: { ...process.env, ORCA_APP_DATA: appData5, CAPTAIN_MEMORY_DIR: mem5, TEAM_CHAT_MACHINE: '1' },
+  env: { TEAM_CHAT_DEFAULT_ROOM: 'general', ...process.env, TEAM_CHAT_DEFAULT_ROOM: 'general', ORCA_APP_DATA: appData5, CAPTAIN_MEMORY_DIR: mem5, TEAM_CHAT_MACHINE: '1' },
 })
 if (r5.status !== 0) { console.error('5) không có docs/knowledge → exit phải 0: ' + (r5.stderr || r5.stdout)); process.exit(1) }
 if (!/skip|knowledge/i.test(r5.stdout + r5.stderr)) { console.error('5) phải log skip rõ ràng'); process.exit(1) }

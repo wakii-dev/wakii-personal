@@ -12,14 +12,35 @@ export type WakiiTeamChatConfig = {
   rooms: Record<string, { captain: string }>
 }
 
+export type WakiiAutonomyScope = {
+  enabled: boolean
+  /** CHỈ quickfix tự resolve; mỗi quickfix ≤ số file này (default 1). */
+  quickfixMaxFiles: number
+}
+
+/** (tk_3e9655ac47) Autonomy scope mặc định — TẮT (B chốt: opt-in, default FALSE). */
+export const DEFAULT_AUTONOMY_SCOPE: WakiiAutonomyScope = { enabled: false, quickfixMaxFiles: 1 }
+
 export type WakiiYamlConfig = {
   rules: WakiiRulesConfig | null
   teamChat: WakiiTeamChatConfig | null
+  autonomyScope: WakiiAutonomyScope
 }
 
 const wakiiRulesSchema = z.object({
   rules: z.object({
     declaration: z.string().trim().min(1)
+  })
+})
+
+// Section autonomy (tk_3e9655ac47 — Core Bots): scope tự resolve gate — OPT-IN,
+// vắng/sai shape → DEFAULT TẮT (enabled=false) theo Autonomy Policy v1.
+const wakiiAutonomySchema = z.object({
+  autonomy: z.object({
+    scope: z.object({
+      enabled: z.boolean().default(false),
+      quickfixMaxFiles: z.number().int().positive().default(1)
+    })
   })
 })
 
@@ -61,13 +82,15 @@ export function parseWakiiYamlConfig(source: string): WakiiYamlConfig {
   try {
     doc = parse(source)
   } catch {
-    return { rules: null, teamChat: null }
+    return { rules: null, teamChat: null, autonomyScope: DEFAULT_AUTONOMY_SCOPE }
   }
   const rulesResult = wakiiRulesSchema.safeParse(doc)
   const teamChatResult = wakiiTeamChatSchema.safeParse(doc)
+  const autonomyResult = wakiiAutonomySchema.safeParse(doc)
   return {
     rules: rulesResult.success ? { declaration: rulesResult.data.rules.declaration } : null,
-    teamChat: teamChatResult.success ? teamChatResult.data['team-chat'] : null
+    teamChat: teamChatResult.success ? teamChatResult.data['team-chat'] : null,
+    autonomyScope: autonomyResult.success ? autonomyResult.data.autonomy.scope : DEFAULT_AUTONOMY_SCOPE
   }
 }
 

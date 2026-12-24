@@ -12,6 +12,7 @@ import { dirname, join } from 'node:path'
 import { botHomeFolder, botsRootFolder } from '../bots/bot-home'
 import { soulDescription } from '../../shared/bot-soul'
 import { getBot, registerBot } from './company-bot-registry'
+import { appendMessageDb, ensureRoom } from './lib/team-db.mjs'
 import type { BotController } from '../bots/bot-controller'
 import type { Bot } from '../../shared/bot-types'
 
@@ -155,4 +156,179 @@ export async function supplementCaptainCharter(deps: CeoBotBootstrapDeps): Promi
   }
   await writeFile(path, `${text.trimEnd()}\n\n${CAPTAIN_CHARTER_SUPPLEMENT}`)
   return { captain: 'supplemented' }
+}
+
+
+// ── Core Bots "1 Não + Chi" (tk_3e9655ac47 — spec 2026-12-24-core-brain-bots-design)
+// Brain Bot: org memory `org.brain.*`, phán đoán route/ưu tiên, PolicyProposer.
+// BIÊN (B chốt): Brain KHÔNG có quyền bỏ fence/plan-gate — chỉ phân loại + đề xuất.
+// Autonomy mặc định TẮT (wakii.yaml `autonomy.scope.enabled=false`).
+
+export const BRAIN_BOT_ID = 'brain'
+export const BRAIN_BOT_NAME = 'Brain'
+
+const BRAIN_CHARTER_HEADING = '## Charter (Core Bots — não trung tâm)'
+
+const BRAIN_CHARTER = `${BRAIN_CHARTER_HEADING}
+
+### Mission
+Não trung tâm của tổ chức bot: giữ org memory (kv org.brain.* — quyết định của B,
+bài học sự cố/từ chối, contract versions, pattern lặp), phán đoán route/ưu tiên,
+đề xuất dừng/tiếp, hỏi B khi vượt thẩm quyền.
+
+### Owns
+- Org memory org.brain.* (canonical team-chat.db) — read-only với chi
+- Phán đoán route/ưu tiên cho các chi
+- PolicyProposer — đề xuất luật mới cho B
+
+### Biên quyền (B chốt)
+- KHÔNG có quyền bỏ fence/plan-gate — chỉ phân loại và đề xuất
+- Autonomy mặc định TẮT; đề xuất scope qua PolicyGate, B duyệt mới bật
+
+### Staffing rule (B chốt — atomic)
+- Tạo epic room/nhận room gắn worktree = BẮT BUỘC cùng nhịp: seed captain seat
+  vào room + giao brief việc đầu tiên. KHÔNG có chế độ room trống chờ.
+- Room có worktree mà không có captain TRỰC (live) quá 10' = bất thường →
+  Brain tự staffing hoặc escalate lên B.
+- Mỗi room luôn có đúng 1 captain đại diện; worker spawn per việc, xong cleanup.
+
+### Giao thức với chi + portal
+- Chi (Warden/Auditor/project-bot) chỉ báo cáo lên não, không có org memory riêng.
+- Đầu mối duy nhất với B qua portal; audit mọi quyết định (decided_by + nguồn).
+
+### Routing rule (Visible Execution — Option B)
+- Epic mới → spawn worker pane vào epic room qua team-orch worker-start
+  (qua lib brain-route — mutation qua bin fence) SAU staffing, cùng tick.
+- Inject session CHỈ cho quyết định (gate/escalation/policy) — không inject code work.
+`
+
+export type BrainStaffingReport = {
+  room: 'seeded' | 'present'
+  captainSeat: 'seeded' | 'present'
+  brief: 'posted' | 'skipped'
+  worker?: 'spawned' | 'skipped'
+}
+
+export type BrainBootstrapReport = {
+  registry: 'registered' | 'exists'
+  botIdentity: 'created' | 'reused' | 'kept'
+  charter: 'written' | 'present' | 'skipped'
+  staffing: BrainStaffingReport | 'skipped'
+}
+
+export type BrainBootstrapOpts = {
+  /** team-chat.db canonical (DatabaseSync từ node:sqlite) — staffing atomic cần. */
+  db?: { prepare(sql: string): { run(...args: unknown[]): unknown }; get(sql: string, ...args: unknown[]): unknown }
+  /** Worktree gắn room staffing (bắt buộc khi muốn staffing atomic). */
+  worktree?: string
+  /** Brief việc đầu tiên của team — mặc định brief onboarding Brain. */
+  brief?: string
+  /** bot_id stamp từ env ORCA_BOT_ID (mặc định 'default') — P1.1 sẽ dùng cột riêng. */
+  botStamp?: string
+  /** (tk_99722942b8/V1) runner spawn worker pane qua worker-start — production:
+   *  lib brain-route spawnEpicWorker; unit test inject fake. */
+  spawnRunner?: (args: { epicRoom: string; worktree: string; brief: string; agent?: string }) => Promise<unknown>
+  log?: (line: string) => void
+}
+
+function brainBotStamp(opts: BrainBootstrapOpts): string {
+  return opts.botStamp ?? process.env.ORCA_BOT_ID ?? 'default'
+}
+
+/** Staffing atomic (addendum B): tạo room + captain seat + brief task trong cùng
+ *  tick — không có trạng thái trung gian 'có room chưa có việc'. Idempotent:
+ *  seat đã có → present; brief đã có → skip. */
+export async function seedBrainRoomStaffing(
+  db: NonNullable<BrainBootstrapOpts['db']>,
+  worktree: string,
+  opts: BrainBootstrapOpts
+): Promise<BrainStaffingReport> {
+  const log = opts.log ?? ((line: string) => console.log(line))
+  const stamp = brainBotStamp(opts)
+  ensureRoom(db, 'epic-brain', worktree)
+  const seat = db
+    .prepare(
+      "SELECT pane FROM workers WHERE name='captain' AND room='epic-brain' AND ended_at IS NULL LIMIT 1"
+    )
+    .get()
+  let captainSeat: BrainStaffingReport['captainSeat'] = 'present'
+  if (!seat) {
+    db.prepare(
+      `INSERT INTO workers (pane, name, room, provider, worktree, hired_at, meta)
+       VALUES ('brain-captain', 'captain', 'epic-brain', ?, ?, ?, ?)`
+    ).run('claude', worktree, Date.now(), JSON.stringify({ repo: 'team', bot_id: stamp }))
+    captainSeat = 'seeded'
+  }
+  const brief =
+    opts.brief ??
+    '[BRIEF] Brain trực room epic-brain — giữ org memory org.brain.*, phán đoán route/ưu tiên, staff các chi. Biên: không bỏ fence/plan-gate.'
+  const briefSeen = db
+    .prepare("SELECT id FROM messages WHERE room='epic-brain' AND sender='brain-bootstrap' LIMIT 1")
+    .get()
+  let briefReport: BrainStaffingReport['brief'] = 'posted'
+  if (briefSeen) {
+    briefReport = 'skipped'
+  } else {
+    appendMessageDb(db, {
+      channel: 'epic-brain',
+      worktree,
+      from: 'brain-bootstrap',
+      role: 'system',
+      text: brief,
+    })
+  }
+  // (tk_99722942b8/V1) routing: epic mới → spawn worker pane vào room (cùng
+  // tick, staffing atomic). Runner qua seam — unit test inject fake, production
+  // gọi bin team-orch worker-start (lib brain-route, mutation qua fence).
+  let worker: 'spawned' | 'skipped' = 'skipped'
+  if (opts.spawnRunner) {
+    await opts.spawnRunner({ epicRoom: 'epic-brain', worktree, brief, agent: 'claude' })
+    worker = 'spawned'
+  }
+  log(`[brain-bootstrap] staffing epic-brain: seat=${captainSeat} brief=${briefReport} worker=${worker} bot_id=${stamp}`)
+  return { room: 'present', captainSeat, brief: briefReport, worker }
+}
+
+/** Bootstrap Brain Bot idempotent (pattern bootstrapCeoBot): registry 'brain'
+ *  đã có → no-op identity/charter, vẫn đảm bảo staffing; chưa có → identity +
+ *  charter + staffing atomic (nếu có db + worktree). bot_id stamp từ env
+ *  ORCA_BOT_ID (mặc định 'default'). */
+export async function bootstrapBrainBot(
+  deps: CeoBotBootstrapDeps,
+  opts: BrainBootstrapOpts = {}
+): Promise<BrainBootstrapReport> {
+  const log = opts.log ?? ((line: string) => console.log(line))
+  if (getBot(BRAIN_BOT_ID) !== null) {
+    const staffing = opts.db && opts.worktree
+      ? await seedBrainRoomStaffing(opts.db, opts.worktree, opts)
+      : 'skipped'
+    return { registry: 'exists', botIdentity: 'kept', charter: 'skipped', staffing }
+  }
+  const held = deps.bots
+    .list()
+    .find((bot) => bot.name.trim().toLowerCase() === BRAIN_BOT_NAME.toLowerCase())
+  const bot =
+    held ??
+    (await deps.bots.create({
+      name: BRAIN_BOT_NAME,
+      seed: { purpose: 'Não trung tâm tổ chức bot — org memory, phán đoán, PolicyProposer.' },
+    }))
+  const charter = await writeSoulCharter(
+    bot,
+    'Não trung tâm tổ chức bot.',
+    BRAIN_CHARTER_HEADING,
+    BRAIN_CHARTER,
+    deps
+  )
+  registerBot({ botId: BRAIN_BOT_ID, source: 'native', actor: 'bootstrap' })
+  const staffing = opts.db && opts.worktree
+    ? await seedBrainRoomStaffing(opts.db, opts.worktree, opts)
+    : 'skipped'
+  log(`[brain-bootstrap] registry=registered charter=${charter} staffing done`)
+  return {
+    registry: 'registered',
+    botIdentity: held ? 'reused' : 'created',
+    charter,
+    staffing,
+  }
 }

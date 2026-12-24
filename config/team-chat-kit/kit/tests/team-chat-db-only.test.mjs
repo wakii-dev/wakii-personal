@@ -24,7 +24,7 @@ function scenario() {
     run(args, extraEnv = {}) {
       return spawnSync('bash', [CHAT, ...args], {
         encoding: 'utf8',
-        env: { ...process.env, HOME: root, TEAM_CHAT_LOG: join(chatDir, 'team-chat.jsonl'), PYTHONUTF8: '1', TEAM_CHAT_MACHINE: '1', ORCA_APP_DATA: appData, ...extraEnv },
+        env: { TEAM_CHAT_DEFAULT_ROOM: 'general', ...process.env, TEAM_CHAT_DEFAULT_ROOM: 'general', HOME: root, TEAM_CHAT_LOG: join(chatDir, 'team-chat.jsonl'), PYTHONUTF8: '1', TEAM_CHAT_MACHINE: '1', ORCA_APP_DATA: appData, ...extraEnv },
       })
     },
     send(text, extraEnv = {}) {
@@ -108,7 +108,7 @@ await initDb(s5.dbPath)
 await seedRoom(s5)
 const { spawnSync: spawn5 } = await import('node:child_process')
 spawn5('python3', [join(KIT, 'lib', 'workers-reg.py'), 'put', 'term_w', 'name=w', 'room=alpha'],
-  { encoding: 'utf8', env: { ...process.env, ORCA_APP_DATA: s5.appData } })
+  { encoding: 'utf8', env: { TEAM_CHAT_DEFAULT_ROOM: 'general', ...process.env, TEAM_CHAT_DEFAULT_ROOM: 'general', ORCA_APP_DATA: s5.appData } })
 const db5 = new DatabaseSync(s5.dbPath)
 db5.prepare("INSERT INTO ledger (room, pane, session, kind, payload, ts) VALUES ('alpha', 'term_w', '', 'dispatch', '{}', ?)").run(Date.now())
 db5.close()

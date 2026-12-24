@@ -34,7 +34,7 @@ const roomOf = (needle, env) => {
   execFileSync(BIN, ['send', `msg-${needle}`, '--from', env.from || 'tester', ...(env.args || [])],
     // strip ORCA_TERMINAL_HANDLE ambient: bin resolve pane handle-first (HOI-58)
     // — handle của shell chạy test không có trong DB test → seat/history miss
-    { env: { ...process.env, ORCA_TERMINAL_HANDLE: '', ORCA_APP_DATA: appData, HOME: root, ...env.env }, encoding: 'utf8', stdio: 'pipe' })
+    { env: { TEAM_CHAT_DEFAULT_ROOM: 'general', ...process.env, TEAM_CHAT_DEFAULT_ROOM: 'general', ORCA_TERMINAL_HANDLE: '', ORCA_APP_DATA: appData, HOME: root, ...env.env }, encoding: 'utf8', stdio: 'pipe' })
   const r = db.prepare("SELECT room FROM messages WHERE payload LIKE ? ORDER BY id DESC LIMIT 1").get(`%msg-${needle}%`)
   return r && r.room
 }
