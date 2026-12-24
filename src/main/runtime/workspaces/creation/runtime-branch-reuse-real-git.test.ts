@@ -515,7 +515,7 @@ describe('derived branch namespace conflicts with real Git', () => {
     ).rejects.toBeInstanceOf(WorktreeCreateCollisionError)
   })
 
-  it('F6 — prefix trùng nhánh có sẵn (team + branch team) → drop prefix, tạo bare feature/x', async () => {
+  it('F6 — prefix trùng nhánh có sẵn (team + branch team) → flatten slash, tạo team-feature/x', async () => {
     const f = await fixture('origin', { branchPrefix: 'custom', branchPrefixCustom: 'team' })
     await git(f.repoPath, 'branch', 'team')
     const picked = await f.candidate({
@@ -523,8 +523,10 @@ describe('derived branch namespace conflicts with real Git', () => {
       branchNameOverride: undefined,
       branchIntent: 'create-new'
     })
-    // Trước fix: mọi candidate team/feature/x... D/F-blocked vĩnh viễn → không tạo được.
-    expect(picked.branchName).toBe('feature/x')
+    // Cũ (warden attempt 1): drop prefix tạo bare feature/x. Upstream #60208 thay
+    // bằng flatten D/F: `team/feature/x` bị `refs/heads/team` chặn → `team-feature/x`.
+    // Điểm bất biến giữ nguyên: KHÔNG bị D/F-block vĩnh viễn, vẫn tạo được worktree.
+    expect(picked.branchName).toBe('team-feature/x')
     expect(picked.checkoutExistingBranch).toBe(false)
   })
 
