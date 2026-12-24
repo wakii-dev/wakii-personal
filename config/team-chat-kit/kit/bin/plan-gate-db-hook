@@ -59,6 +59,26 @@ async function main() {
   try { realFile = fs.realpathSync(filePath); } catch {
     try { realFile = path.join(fs.realpathSync(path.dirname(filePath)), path.basename(filePath)); } catch { /* dir cũng chưa có → path gốc */ }
   }
+  // (tk_380994da5a/1.2) containment theo worktree CHỨA FILE, không phải cwd
+  // session (case thật: gate bind worktree A, session cwd = nơi khác → block oan).
+  // Fallback về cwd khi file không thuộc worktree nào đã đăng ký trong rooms.
+  let roomWorktrees = null;
+  try {
+    const db0 = new DatabaseSync(dbPath);
+    db0.exec('PRAGMA busy_timeout=5000');
+    roomWorktrees = db0.prepare('SELECT DISTINCT worktree FROM rooms WHERE worktree IS NOT NULL').all().map((r) => r.worktree);
+    db0.close();
+  } catch { roomWorktrees = null; }
+  const normWt = (x) => String(x ?? '').replace(/\\/g, '/').replace(/\/+$/, '');
+  const normFile = normWt(realFile);
+  let ownerWt = '';
+  for (const wt of (roomWorktrees ?? []).map(normWt).sort((a, b) => b.length - a.length)) {
+    if (normFile === wt || normFile.startsWith(wt + '/')) { ownerWt = wt; break; }
+  }
+  const wtForGate = ownerWt || worktree;
+  let realWtForGate = wtForGate;
+  try { realWtForGate = fs.realpathSync(wtForGate); } catch { /* giữ nguyên */ }
+
   try {
     const db = new DatabaseSync(dbPath);
     db.exec('PRAGMA busy_timeout=5000');
@@ -66,14 +86,14 @@ async function main() {
     // /private/tmp; team-chat plan lưu realpath) — lấy gate MỚI NHẤT.
     // P2-3: filter kind='plan' khớp approve-side (team-orch gate-resolve) —
     // gate kind khác (vd design) approved không được mở nhầm plan-gate.
-    const row = db.prepare("SELECT id, status FROM gates WHERE worktree IN (?, ?) AND kind = 'plan' ORDER BY created_at DESC, rowid DESC LIMIT 1").get(worktree, real);
+    const row = db.prepare("SELECT id, status FROM gates WHERE worktree IN (?, ?) AND kind = 'plan' ORDER BY created_at DESC, rowid DESC LIMIT 1").get(wtForGate, realWtForGate);
     if (row) { gateStatus = row.status; gateId = row.id; }
     db.close();
   } catch (e) {
     dbError = String(e?.message || e).slice(0, 200);
   }
 
-  const verdict = decidePlanGate({ filePath, gateStatus, gateId, dbError, tmpdir: os.tmpdir(), worktree: real, resolvedFilePath: realFile });
+  const verdict = decidePlanGate({ filePath, gateStatus, gateId, dbError, tmpdir: os.tmpdir(), worktree: realWtForGate, resolvedFilePath: realFile });
   if (verdict.decision === 'allow') process.exit(0);
   process.stderr.write('[plan-gate-db-hook] ' + verdict.reason + '\n');
   process.exit(2);
