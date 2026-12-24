@@ -169,3 +169,4 @@ ci-shards/
 .local/static-analysis-research/
 
 __pycache__/
+folder-1/
