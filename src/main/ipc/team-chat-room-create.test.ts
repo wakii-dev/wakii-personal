@@ -215,3 +215,49 @@ describe('teamChat:createRoom — room gắn group (meta.groupId) + seeding gh�
     expect(mod.handleTeamChatCreateRoom({ groupId: '   ' })).toEqual({ ok: false })
   })
 })
+
+// (tk_bb6e84ea7f / GH #234) seed ghế captain mặc định cho room worktree/plain
+describe('seedDefaultRoomSeats — room mới không trống (GH #234)', () => {
+  const bots = {
+    enabled: () => true,
+    list: () => [
+      { id: 'bot-agentos', name: 'AgentOS' },
+      { id: 'bot-wakii', name: 'Wakii' }
+    ]
+  } as unknown as Pick<BotController, 'enabled' | 'list'>
+
+  it('room mới → ghế captain seed ngay sau create, map bot đại diện đầu', async () => {
+    const { withTeamDbVal } = await import('../team-chat/lib/team-db.mjs')
+    const { getBotSeatBotId } = await import('../team-chat/bot-seat-map')
+
+    const result = mod.handleTeamChatCreateRoom({ worktree: '/repo/feature-seed' }, () => bots)
+
+    expect(result).toEqual({ ok: true, room: 'feature-seed', existed: false })
+    const seat = await withTeamDbVal(() => getBotSeatBotId('feature-seed', 'captain'), null)
+    expect(seat).toBe('bot-agentos') // bot đầu tiên = đại diện dự án
+  })
+
+  it('idempotent: create lại (existed) không đổi ghế đã có', async () => {
+    const { withTeamDbVal } = await import('../team-chat/lib/team-db.mjs')
+    const { setBotSeat, getBotSeatBotId } = await import('../team-chat/bot-seat-map')
+
+    setBotSeat('feature-seed', 'captain', 'bot-wakii') // ghế có sẵn từ seed trước
+    mod.handleTeamChatCreateRoom({ worktree: '/repo/feature-seed' }, () => bots)
+
+    const seat = await withTeamDbVal(() => getBotSeatBotId('feature-seed', 'captain'), null)
+    expect(seat).toBe('bot-wakii') // không ghi đè ghế hiện có
+  })
+
+  it('bots disabled → không seed', async () => {
+    const { withTeamDbVal } = await import('../team-chat/lib/team-db.mjs')
+    const { getBotSeatBotId } = await import('../team-chat/bot-seat-map')
+
+    const result = mod.handleTeamChatCreateRoom({ worktree: '/repo/feature-noseed' }, () => ({
+      enabled: () => false,
+      list: () => []
+    }))
+    expect(result).toEqual({ ok: true, room: 'feature-noseed', existed: false })
+    const seat = await withTeamDbVal(() => getBotSeatBotId('feature-noseed', 'captain'), null)
+    expect(seat).toBeNull()
+  })
+})

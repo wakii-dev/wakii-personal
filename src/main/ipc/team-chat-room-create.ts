@@ -7,7 +7,7 @@ import { ensureRoom, withTeamDbVal } from '../team-chat/lib/team-db.mjs'
 // Quy tắc room id dùng chung với worktree.create RPC — single source of truth.
 export { roomIdForWorktree } from '../team-chat/lib/worktree-room'
 import { roomIdForWorktree } from '../team-chat/lib/worktree-room'
-import { setBotSeat } from '../team-chat/bot-seat-map'
+import { getBotSeatBotId, setBotSeat } from '../team-chat/bot-seat-map'
 import { listRosterMembers } from '../team-chat/company-roster'
 import type { BotController } from '../bots/bot-controller'
 
@@ -63,6 +63,26 @@ export function seedGroupRoomSeats(
     seeded.push(seatId)
   }
   return seeded
+}
+
+/** (tk_bb6e84ea7f / GH #234) Seed ghế captain mặc định cho room worktree/plain
+ *  — room mới KHÔNG được trống (staffing rule): autonomy thấy room không ghế
+ *  bot sẽ rơi spawn worker pane thay vì giao bot. Chọn bot enabled đầu làm đại
+ *  diện dự án; room đã có ghế captain (harness staffing-on-create) → no-op;
+ *  bots disabled → skip. Idempotent qua getBotSeatBotId check. */
+export function seedDefaultRoomSeats(
+  room: string,
+  bots: Pick<BotController, 'enabled' | 'list'>
+): string | null {
+  if (!bots.enabled()) {
+    return null
+  }
+  if (getBotSeatBotId(room, 'captain') !== null) {
+    return null // đã có ghế captain (harness staffing / seed trước) — không nhân
+  }
+  const bot = bots.list()[0] // bot đầu tiên = đại diện dự án (roster thứ tự)
+  setBotSeat(room, 'captain', bot.id)
+  return bot.id
 }
 
 export function handleTeamChatCreateRoom(
@@ -125,6 +145,10 @@ export function handleTeamChatCreateRoom(
     }
     return true
   }, false)
+  // (tk_bb6e84ea7f / GH #234) room mới không trống — seed ghế captain mặc định
+  if (getBots) {
+    seedDefaultRoomSeats(room, getBots() ?? { enabled: () => false, list: () => [] })
+  }
   return { ok: true, room, existed: false }
 }
 
