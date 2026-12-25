@@ -7,11 +7,17 @@ import { withTeamDb, withTeamDbVal, upsertCaptainRow } from './lib/team-db.mjs'
 import { appendLine } from './lib/bus.mjs'
 import { homeDir } from './lib/claude-root.mjs'
 import { createCaptainRespawn, encodeCwdProject } from './lib/captain-respawn.mjs'
+import { cleanupSpawnClaims } from './lib/spawn-claim-ttl.mjs'
 import type { TeamDbRow, TeamDb } from './team-chat-worker-autonomy-shared'
 import type { WatchdogSectionCtx } from './team-chat-worker-watchdog'
 
 export function createCaptainRespawnSection(ctx: WatchdogSectionCtx) {
   const { log, cliRun, livePanes, roomWorktreeOf, cronKvClaim, wakeCaptainFor } = ctx
+  // (tk_a520b8b2aa / GH #239) dọn claim key spawn mồ côi mỗi tick — TTL 24h,
+  // fail-soft (db lỗi → 0, không phá watchdog).
+  withTeamDb((db: TeamDb) => {
+    cleanupSpawnClaims(db)
+  })
   // ── captain respawn (plugin main.mjs:1033-1158) ──
   const claudeProjectsDir = join(
     process.env.CLAUDE_CONFIG_DIR || join(homeDir(), '.claude'),
