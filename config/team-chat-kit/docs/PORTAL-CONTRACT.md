@@ -7,6 +7,7 @@
 ## 1. Định danh
 
 - **1 DB duy nhất** cho chat tổ chức: `team-chat.db` của Wakii (rooms / messages / workers / gates / tickets / events).
+- **Canonical path (pin cứng)**: db runtime sống dưới `~/Library/Application Support/wakii/` — KHÔNG bao giờ dưới `orca/` hay `orca-dev/` (dual-DB split-brain: conformance ASSERT 1 fail-loud, tk_2d5b70af60).
 - **`bot_id` composite key**: mọi hàng dữ liệu định danh theo `(bot_id, room_id | pane | gate)` — seat wakii và seat bot khác không trùng.
 - **Env định danh**: `ORCA_BOT_ID` — mặc định `'default'` khi thiếu. Ghi (stamp) lúc INSERT; đọc có thể scope theo `--bot <id>` nhưng mặc định trả hết kèm cột `bot_id` (không breaking cho portal).
 - Portal đọc bằng EXACT cột: `id, kind, worktree, status, plan, created_at, resolved_at` (gates) và `dispatched_at` (dispatch_contexts) — schema migration không xóa/các cột này.
