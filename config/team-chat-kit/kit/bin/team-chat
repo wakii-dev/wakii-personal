@@ -263,6 +263,20 @@ if role not in ("captain", "owner"):
     db.execute("INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (?, ?, ?)",
                (key, json.dumps({"room": channel[:32]}), at))
 # (tk_6c251a8e0e/P0.3) structured payload — JSON wins, tag text vẫn parse được
+# (tk_b515ace65e/V3) worker identity trong card: --payload explicit wins, không
+# có thì AUTO-stamp tên registration (workers theo ORCA_AGENT_PANE, role worker,
+# còn active) — worker post cards kèm ticket id + worker name cho Brain parse.
+worker_auto = ""
+pane = os.environ.get("ORCA_AGENT_PANE") or ""
+if pane and role == "worker":
+    try:
+        row = db.execute(
+            "SELECT name FROM workers WHERE pane = ? AND ended_at IS NULL LIMIT 1",
+            (pane,)).fetchone()
+        if row:
+            worker_auto = row[0]
+    except sqlite3.Error:
+        worker_auto = ""
 kind = 'text'
 try:
     structured = json.loads(payload_json) if payload_json else None
@@ -272,12 +286,18 @@ if structured and isinstance(structured, dict):
     if not str(structured.get('text') or '').strip():
         structured['text'] = text[:4000]
     kind = str(structured.get('kind') or kind)
+    if not structured.get('worker') and worker_auto:
+        structured['worker'] = worker_auto
     payload_col = json.dumps(structured, ensure_ascii=False)
 else:
     m = re.match(r'^\[(ASK|DONE|BLOCKED|PLAN|DECISION|BRIEF)\]', text)
     if m:
         kind = m.group(1)
-    payload_col = json.dumps({"text": text[:4000]})
+    if kind != 'text' and worker_auto:
+        payload_col = json.dumps({"text": text[:4000], "worker": worker_auto},
+                                 ensure_ascii=False)
+    else:
+        payload_col = json.dumps({"text": text[:4000]})
 db.execute("INSERT INTO messages (room, sender, role, kind, payload, ts) VALUES (?, ?, ?, ?, ?, ?)",
            (channel[:32], frm[:40], role[:12], kind, payload_col, at))
 db.commit()
@@ -479,9 +499,13 @@ try:
     msgs = []
     rows = db.execute("SELECT ts, sender, role, payload FROM messages WHERE room = ? ORDER BY ts, id", (channel,)).fetchall()
     for ts, sender, role, payload in rows:
-        try: text = json.loads(payload).get("text", "")
-        except Exception: text = ""
-        msgs.append({"at": ts, "from": sender, "role": role, "text": text})
+        try: pl = json.loads(payload)
+        except Exception: pl = {}
+        text = pl.get("text", "") if isinstance(pl, dict) else ""
+        msgs.append({"at": ts, "from": sender, "role": role, "text": text,
+                     "kind": pl.get("kind") if isinstance(pl, dict) else None,
+                     "worker": pl.get("worker") if isinstance(pl, dict) else None,
+                     "ticket": pl.get("ticket") if isinstance(pl, dict) else None})
     events = []
     for (payload,) in db.execute("SELECT payload FROM events").fetchall():
         try: events.append(json.loads(payload))
@@ -528,15 +552,21 @@ if panes is not None:
 # ② HỎI/BLOCKED chip chưa trả lời (captain/owner chưa nhắn lại sau chip)
 for m in msgs:
     txt = m.get("text", "")
-    kind = "HỎI" if txt.startswith("[HỎI]") else ("BLOCKED" if txt.startswith("BLOCKED") else "")
+    pkind = m.get("kind")
+    kind = ("BLOCKED" if (pkind == "BLOCKED" or txt.startswith("[BLOCKED]") or txt.startswith("BLOCKED"))
+            else ("HỎI" if (pkind == "ASK" or txt.startswith("[HỎI]") or txt.startswith("[ASK]"))
+                  else ""))
     if not kind or m.get("role") == "owner":
         continue  # chip của Wakii đi qua loại UNACK
     if m.get("from") == "portal":
         continue  # seat portal = machine sender, không sinh chip cần trả lời
     if not any(x.get("at", 0) > m.get("at", 0) and x.get("role") in ("captain", "owner")
                for x in msgs):
+        who = m.get("worker") or m.get("from", "?")
+        ticket = m.get("ticket")
+        label = f"{who} ({ticket})" if ticket else who
         add(2, m.get("at", 0),
-            f"{kind} từ {m.get('from', '?')} lúc {hm(m.get('at'))}: {txt[:60]} "
+            f"{kind} từ {label} lúc {hm(m.get('at'))}: {txt[:60]} "
             f"— next: trả lời chip (quyết của Wakii hoặc ép hướng anti-grind)")
 
 # ③ UNACK — tin Wakii/owner chưa có tin captain/worker nào sau đó
