@@ -158,7 +158,32 @@ báo cáo lên não; não là đầu mối duy nhất với portal (3 kênh deli
 
 ## 5. Không có gì ở mục này — dành chỗ mở rộng sau duyệt Owner.
 
-## 6. Pilot V5 — bổ sung sau
+## 6. Pilot V5 — kết quả (2026-12-25)
 
-(Chờ ticket #239 chạy xong: metrics thời gian/chi phí/tự-merge/ghost so model A
-— dashboard artifact sẽ tham chiếu vào đây.)
+Ticket thật: wakii #239 (claim key spawn không TTL — bom giờ claim-lost) qua
+tk_a520b8b2aa. PR #258 merged squash 12:27:43+07.
+
+| mốc | giờ (+07) | delta t0 |
+|---|---|---|
+| t0 tạo ticket (harness intake) | 12:20:25 | — |
+| t1 dispatch fix (auto-advance) | 12:20:40 | 15s |
+| t2 [PLAN] card payload ticket+worker (protocol V3) | 12:23:38 | 3m13s |
+| t3 plan-gate resolved (autonomy ≤ ngưỡng policy v1) | 12:23:39 | 3m14s |
+| t4 [DONE] fix 3 phần | 12:24:27 | 4m02s |
+| t5 dispatch mr + commit (auto-advance) | 12:24:50 | 4m25s |
+| t6 PR #258 mở | 12:25:06 | 4m41s |
+| t7 merge squash (review Wakii + owner) | 12:27:43 | 7m18s |
+
+Đọc pilot:
+- **Thời gian**: ticket→PR 4m41s, ticket→merge 7m18s — auto-advance 2 lần
+  không ai bấm; nhanh hơn model A (tham chiếu V1–V4: ~15–60ph phụ thuộc bấm).
+- **Tự-merge vs checkpoint**: 0 checkpoint human trong fix (quickfix ≤ ngưỡng,
+  đúng Autonomy Policy v1); PR KHÔNG tự merge — đúng flow review+owner.
+- **Ghost**: 0 phát hiện (pilot quickfix — vòng đời epic room đầy đủ worker
+  pane spawn chưa kích hoạt, cleanup epic room không áp dụng).
+- **Chi phí**: 1 session bot + room cards; token count chưa lấy từ runtime —
+  đo bằng turns (4 card room).
+
+Hạn chế pilot: mẫu 1 ticket, quickfix nhỏ. Dashboard đầy đủ:
+`v5-pilot-dashboard.html` (artifact chat Owner). Quyết định bỏ/giữ model A
+thuộc Owner dựa trên bảng trên + hạn chế.
