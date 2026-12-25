@@ -1421,11 +1421,12 @@ except Exception: pass" "$DB" "$WT" 2>/dev/null)
     # cleanup --worktree <path> [--harvest <subdir> --dest <abs>] — worker rời + không ai hoạt động:
     # thu hoạch sản phẩm (nếu có) → đóng terminal → XOÁ WORKTREE → dọn marker/registration → event.
     # Luật cleanup-on-merge (§9): worktree không keeping ai sau khi verify PASS.
-    WT="" HARVEST="" DEST=""
+    WT="" HARVEST="" DEST="" CLR=""
     while [ $# -gt 0 ]; do case "$1" in
       --worktree) WT="$2"; shift 2 ;;
       --harvest) HARVEST="$2"; shift 2 ;;
       --dest) DEST="$2"; shift 2 ;;
+      --room) CLR="$2"; shift 2 ;;  # (tk_f451626066/V2) epic đóng — release captain seat
       *) shift ;;
     esac; done
     [ -n "$WT" ] || { echo "cleanup cần --worktree <path> [--harvest <subdir> --dest <abs>]" >&2; exit 2; }
@@ -1515,6 +1516,30 @@ PY
       || { echo "worktree remove fail (xem selector path:)" >&2; "$ORCA" worktree remove --worktree "$WT" --force --json > /dev/null 2>&1 && echo "team-orch: ĐÃ XOÁ worktree $WT" || exit 1; }
     rm -f "$(marker "$WT")" "$(marker "path:$WT")" "$(marker "explicit:$WT")"  # A3: dọn cả key legacy
     [ -n "$CROOM" ] && [ "$CROOM" != "general" ] && rooms_reg close "$CROOM" || true
+    # (tk_f451626066/V2) cleanup --room: epic đóng — captain seat CHỈ release khi
+    # room không còn worker pane (term_) active; pane sống = KHÔNG ghost-safe,
+    # GIỮ seat + nói rõ. Idempotent: seat đã ended → no-op.
+    if [ -n "$CLR" ]; then
+      python3 - "$DB" "$CLR" <<'PYV2'
+import sqlite3, sys, time
+try:
+    db = sqlite3.connect(sys.argv[1], timeout=5)
+    live = db.execute(
+        "SELECT pane FROM workers WHERE room=? AND ended_at IS NULL "
+        "AND name <> 'captain' AND pane LIKE 'term_%' LIMIT 1", (sys.argv[2],)).fetchone()
+    if live:
+        print(f"team-orch: room #{sys.argv[2]} còn worker pane {live[0]} — GIỮ captain seat (không ghost)")
+    else:
+        cur = db.execute(
+            "UPDATE workers SET ended_at=? WHERE name='captain' AND room=? AND ended_at IS NULL",
+            (int(time.time()*1000), sys.argv[2]))
+        db.commit()
+        print(f"team-orch: captain seat room #{sys.argv[2]} "
+              + ("released" if cur.rowcount else "đã ended trước đó (no-op)"))
+except Exception as exc:
+    print(f"team-orch: release captain seat lỗi — GIỮ seat ({exc})")
+PYV2
+    fi
     emit worktree.cleaned system "$(repo_of_cwd)" "" "" "{\"worktree\":\"$WT\"}"
     echo "team-orch: cleanup xong — marker dọn, event worktree.cleaned phát"
     ;;
