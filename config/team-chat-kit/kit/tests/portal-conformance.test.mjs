@@ -146,3 +146,53 @@ test('P6.1 conformance: replay send tagged → gate → resolve → marker → e
   const decision = s.rows("SELECT kind, payload FROM messages WHERE room='epic-replay' AND kind='DECISION' ORDER BY ts DESC LIMIT 1")
   assert.ok(decision.length >= 1, 'thiếu tin [DECISION] trong room')
 })
+
+// ── (tk_2d5b70af60) 4 assert mở rộng — mỗi cái bắt 1 lớp giả định gãy thật ──
+import { assertCanonicalAppData, assertCliFlagParity, assertRunOwnership, assertSchemaPairs } from '../../lib/conformance-asserts.mjs'
+
+test('ASSERT 1 canonical path — fail-loud orca//orca-dev/, accept wakii/', () => {
+  const contract = readFileSync(new URL('../../docs/PORTAL-CONTRACT.md', import.meta.url), 'utf8')
+  assert.ok(contract.includes('Application Support/wakii/'), 'contract §1 phải pin canonical path')
+  assert.throws(() => assertCanonicalAppData('/Users/x/Library/Application Support/orca/team-chat'),
+    /dual-DB split-brain/)
+  assert.throws(() => assertCanonicalAppData('/Users/x/Library/Application Support/orca-dev/team-chat'),
+    /dual-DB split-brain/)
+  assert.equal(assertCanonicalAppData('/Users/x/Library/Application Support/wakii/team-chat'), true)
+})
+
+test('ASSERT 2 CLI flag parity — flag kit cần còn tồn tại ở bản orca CLI', () => {
+  const r = assertCliFlagParity()
+  assert.ok(r.missing.length === 0)
+  void r.skipped // CLI không có ở máy này → skip im lặng (CI có CLI sẽ chạy)
+})
+
+test('ASSERT 3 run-ownership — run có task live mà coordinator NULL = stranded', () => {
+  const makeDb = (coordinator) => {
+    const db = new DatabaseSync(':memory:')
+    db.exec(`CREATE TABLE runs (id TEXT PRIMARY KEY, coordinator_handle TEXT, coordinator_pane_key TEXT)`)
+    db.exec(`CREATE TABLE tasks (id TEXT PRIMARY KEY, status TEXT)`)
+    db.prepare('INSERT INTO runs (id, coordinator_handle, coordinator_pane_key) VALUES (?,?,?)')
+      .run('run_x', coordinator, coordinator ? 'pane' : null)
+    db.prepare('INSERT INTO tasks (id, status) VALUES (?,?)').run('task_live', 'dispatched')
+    return db
+  }
+  assert.throws(() => assertRunOwnership(makeDb(null)), /coordinator NULL/)
+  assert.deepEqual(assertRunOwnership(makeDb('term_cap')), { stranded: 0 })
+  assert.deepEqual(assertRunOwnership(null), { skipped: true }) // không db → skip
+})
+
+test('ASSERT 4 schema pairs — kit migrations + harness dispatch_contexts khớp portal', () => {
+  const schemaSrc = new URL('../../lib/team-db-schema.mjs', import.meta.url).pathname
+  const makeDb = () => {
+    const db = new DatabaseSync(':memory:')
+    db.exec(`CREATE TABLE dispatch_contexts (id TEXT PRIMARY KEY, task_id TEXT NOT NULL,
+      assignee_handle TEXT, status TEXT NOT NULL DEFAULT 'pending',
+      failure_count INTEGER NOT NULL DEFAULT 0, last_failure TEXT,
+      dispatched_at TEXT, completed_at TEXT)`)
+    return db
+  }
+  assert.equal(assertSchemaPairs(schemaSrc, makeDb()), true)
+  const bad = new DatabaseSync(':memory:')
+  bad.exec('CREATE TABLE dispatch_contexts (id TEXT PRIMARY KEY)')
+  assert.throws(() => assertSchemaPairs(schemaSrc, bad), /dispatch_contexts/)
+})
