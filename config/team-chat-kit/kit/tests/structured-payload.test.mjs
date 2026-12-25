@@ -22,13 +22,21 @@ function scenario(name) {
   db.exec(`CREATE TABLE messages (id INTEGER PRIMARY KEY AUTOINCREMENT, room TEXT, sender TEXT, role TEXT, kind TEXT, payload TEXT, ts INTEGER)`)
   db.exec(`CREATE TABLE kv (key TEXT PRIMARY KEY, value TEXT, updated_at INTEGER)`)
   db.exec(`CREATE TABLE events (kind TEXT, room TEXT, pane TEXT, payload TEXT, event_id TEXT, ts INTEGER)`)
+  db.exec(`CREATE TABLE workers (pane TEXT PRIMARY KEY, name TEXT, room TEXT, provider TEXT, agent TEXT, worktree TEXT, task TEXT, run TEXT, dispatch TEXT, hired_at INTEGER, ended_at INTEGER, meta TEXT)`)
   db.exec(`INSERT INTO rooms (id, worktree, status, created_at) VALUES ('alpha', '/wt/a', 'open', 1)`)
   db.close()
   const env = { ...process.env, HOME: root, TEAM_CHAT_LOG: join(chatDir, 'team-chat.jsonl'), PYTHONUTF8: '1', TEAM_CHAT_MACHINE: '1', ORCA_APP_DATA: appData }
   return {
     dbPath,
-    send(args) {
-      return spawnSync('bash', [CHAT, 'send', ...args], { encoding: 'utf8', env })
+    home: root,
+    appData,
+    send(args, extraEnv = {}) {
+      return spawnSync('bash', [CHAT, 'send', ...args],
+        { encoding: 'utf8', env: { ...env, ...extraEnv } })
+    },
+    openItems(channel) {
+      return spawnSync('bash', [CHAT, 'open-items', '--channel', channel],
+        { encoding: 'utf8', env: { ...env, ORCA_BIN: 'false' } })
     },
     rows() {
       const db = new DatabaseSync(dbPath)
@@ -67,4 +75,60 @@ test('payload JSON wins khi cả tag text + payload cùng tồn tại', () => {
           '--payload', JSON.stringify({ text: '[DONE] text tag', kind: 'ASK', ticket: 'tk_y' })])
   const rows = s.rows()
   assert.equal(rows[0].kind, 'ASK')
+})
+
+// (tk_b515ace65e/V3) worker protocol — worker identity trong card + round-trip
+test('worker đăng ký gửi tag text → payload auto-stamp worker name', () => {
+  const s = scenario('worker-auto')
+  const db = new DatabaseSync(s.dbPath)
+  db.prepare(`INSERT INTO workers (pane, name, room, provider, hired_at, ended_at) VALUES (?,?,?,?,?,NULL)`)
+    .run('term_w1', 'w-worker', 'alpha', 'claude', 1)
+  db.close()
+  s.send(['[ASK] cần key truy cập', '--from', 'w-worker', '--role', 'worker', '--channel', 'alpha'],
+         { ORCA_AGENT_PANE: 'term_w1' })
+  const rows = s.rows()
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].kind, 'ASK')
+  const payload = JSON.parse(rows[0].payload)
+  assert.equal(payload.worker, 'w-worker')
+  assert.equal(payload.text, '[ASK] cần key truy cập')
+})
+
+test('worker --payload explicit worker wins + ticket giữ nguyên round-trip', () => {
+  const s = scenario('worker-explicit')
+  const db = new DatabaseSync(s.dbPath)
+  db.prepare(`INSERT INTO workers (pane, name, room, provider, hired_at, ended_at) VALUES (?,?,?,?,?,NULL)`)
+    .run('term_w2', 'w-other', 'alpha', 'claude', 1)
+  db.close()
+  s.send(['câu hỏi', '--from', 'w-worker', '--role', 'worker', '--channel', 'alpha',
+          '--payload', JSON.stringify({ kind: 'ASK', ticket: 'tk_v3', worker: 'w-explicit', options: ['A'] })],
+         { ORCA_AGENT_PANE: 'term_w2' })
+  const payload = JSON.parse(s.rows()[0].payload)
+  assert.equal(payload.worker, 'w-explicit') // explicit wins
+  assert.equal(payload.ticket, 'tk_v3')
+  assert.deepEqual(payload.options, ['A'])
+})
+
+test('captain/owner gửi tag text → KHÔNG auto-stamp worker', () => {
+  const s = scenario('captain-no-stamp')
+  s.send(['[DONE] xong', '--from', 'brain', '--role', 'captain', '--channel', 'alpha'])
+  const payload = JSON.parse(s.rows()[0].payload)
+  assert.equal(payload.worker, undefined)
+})
+
+test('open-items: chip [ASK] structured của worker hiện worker + ticket', () => {
+  const s = scenario('open-items')
+  const db = new DatabaseSync(s.dbPath)
+  db.prepare(`INSERT INTO workers (pane, name, room, provider, hired_at, ended_at) VALUES (?,?,?,?,?,NULL)`)
+    .run('term_w3', 'w-worker', 'alpha', 'claude', 1)
+  db.close()
+  s.send(['chờ duyệt gate', '--from', 'w-worker', '--role', 'worker', '--channel', 'alpha',
+          '--payload', JSON.stringify({ kind: 'ASK', ticket: 'tk_v3', worker: 'w-worker' }),
+          { env: { ORCA_AGENT_PANE: 'term_w3', ORCA_BIN: 'false' } }])
+  // tin captain sau đó để chip KHÔNG hiện? — không: chip hiện khi chưa có trả lời
+  const out = spawnSync('bash', [CHAT, 'open-items', '--channel', 'alpha'], {
+    encoding: 'utf8',
+    env: { ...process.env, HOME: s.home, ORCA_APP_DATA: s.appData, ORCA_BIN: 'false' },
+  })
+  assert.match(out.stdout, /HỎI từ w-worker \(tk_v3\)/)
 })
