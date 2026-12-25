@@ -391,6 +391,12 @@ export function initTeamDb(dbPath = defaultDbPath()) {
       throw e
     }
   }
+  // (tk_d465e8149f / P2) bump user_version theo max migration — portal assert
+  // F3 đọc PRAGMA này để phát hiện schema cũ (trước đây luôn 0 → assert skip).
+  const latestVersion = MIGRATIONS.length
+    ? Math.max(...MIGRATIONS.map((m) => m.version))
+    : 0
+  db.exec(`PRAGMA user_version = ${latestVersion}`)
   return db
 }
 
