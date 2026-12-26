@@ -171,7 +171,7 @@ export default function HiddenWorktreeRecoveryList({
                       'All discovered worktrees are shown'
                     )
                   : t(
-                      'auto.components.sidebar.WorktreeVisibilityDialog.noneFound',
+                      'auto.components.sidebar.workspace.visibility.dialog.HiddenWorktreeRecoveryList.d5735092d4',
                       'No non-Wakii worktrees found'
                     )}
             </div>

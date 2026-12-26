@@ -265,7 +265,10 @@ export function TaskPageLinearFilters({
                       'auto.components.TaskPage.linearHasWorktreeSearchPlaceholder',
                       'Filter issues linked to a Wakii workspace...'
                     )
-                  : t('auto.components.TaskPage.eec0c5c079', 'Search Linear issues...')
+                  : t(
+                      'auto.components.task.page.linear.Filters.d745f89194',
+                      'Search Linear issues...'
+                    )
               }
               className="h-8 rounded-md border-border/50 bg-background pl-8 pr-8 text-xs"
             />

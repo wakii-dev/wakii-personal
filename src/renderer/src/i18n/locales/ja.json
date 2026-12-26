@@ -861,7 +861,6 @@
         }
       },
       "cli": {
-        "title": "コマンドライン",
         "otherTerminals": "他のターミナルでの {{command}}",
         "skillTitle": "Agent 用の Orca スキル",
         "description": "Orca 自身のターミナルではすでに使用できます。",
@@ -2380,7 +2379,6 @@
   "menu": {
     "checkForUpdates": "アップデートを確認…",
     "settings": "設定",
-    "exploreOrca": "Orca を探索",
     "gettingStarted": "Orca を使い始める",
     "reportCrash": "クラッシュを報告…",
     "file": "ファイル",
@@ -8420,8 +8418,7 @@
           "cliCreatedFromShell": "`orca worktree create` で作成",
           "cliStartupAgent": "{{value0}} で開始",
           "cliCreated": "Orca CLI が作成",
-          "linkedJira": "リンク済み Jira {{value0}}",
-          "openInOrcaBrowser": "Orca ブラウザで開く"
+          "linkedJira": "リンク済み Jira {{value0}}"
         },
         "WorktreeCardMetadataStatusBadges": {
           "fe188062a1": "状態: オープン",
@@ -9019,7 +9016,6 @@
           "port": "ポート",
           "identityFile": "秘密鍵ファイル",
           "identityFilePlaceholder": "~/.ssh/id_ed25519 (オプション)",
-          "nameInOrca": "Orca での名前",
           "serverNamePlaceholder": "開発環境",
           "accessLink": "アクセスリンク",
           "pairingCodePlaceholder": "orca://pair?code=...",
@@ -9045,7 +9041,6 @@
           "sshConfigPickerEmptyHint": "そこにホストエントリを追加するか、戻って詳細を手動で入力します。",
           "sshConfigPickerNoMatchHint": "別のフィルターを試すか、戻って手動で入力してください。",
           "sshConfigPickerMoreResults": "最初の {{value0}} 件の一致を表示しています。さらに見つけるにはフィルターを絞り込んでください。",
-          "sshConfigPickerInOrca": "Orca に追加済み",
           "sshConfigPickerPreviouslyRemoved": "Orca から削除されました",
           "sshConfigPickerBack": "戻る",
           "fillFromSshConfig": "~/.ssh/config から入力します…",
@@ -10330,7 +10325,6 @@
           "installIntro": "Orca Mobile は",
           "installOutro": "からインストールし、以下でペアリングしてください。",
           "androidApkLabel": "Android APK",
-          "49089c92b3": "Orca Mobile ボタンを表示",
           "signInOutro": "からインストールし、以下でサインインまたはペアリングしてください。",
           "accountAccessNote": "アカウントにサインインしているスマートフォンは、このコンピューターを開けます。"
         },
@@ -11057,7 +11051,6 @@
           "removing": "削除中…",
           "testing": "テスト中…",
           "select": "{{label}} を選択",
-          "orcaServer": "Orca サーバー",
           "moreActions": "{{label}} のその他の操作",
           "testConnection": "接続をテスト",
           "edit": "編集…",
@@ -13827,8 +13820,7 @@
                 "linear": "Linear",
                 "tickets": "チケット",
                 "issues": "Issue",
-                "skill": "スキル",
-                "orcaLinear": "orca-linear"
+                "skill": "スキル"
               }
             }
           }
@@ -13949,7 +13941,6 @@
           "liveTabs": "{{value0}} 個のライブタブ",
           "livePaneOne": "1 個のライブペイン",
           "livePanes": "{{value0}} 個のライブペイン",
-          "dca6780b3a": "リモート Orca サーバーを更新",
           "refreshFailed": "ペアリング済みサーバーを確認できませんでした。"
         },
         "RemoteServerUpdateStatus": {
@@ -14476,7 +14467,6 @@
           "signIn": "Orca にサインインする",
           "title": "Orca アカウント",
           "description": "作業を即座に共有し、どこにいても Orca Mobile からデスクトップにアクセスできます。",
-          "searchDescription": "Artifacts と Orca Relay で使用されるアカウントにサインインまたはサインアウトします。",
           "managed": "一部の Orca 設定はチームによって管理されています。",
           "deviceReportNamedViewers": "{{teams}} のオーナーと管理者は、このデバイスからのレポートを表示できます。",
           "deviceReportViewers": "チームのオーナーと管理者は、このデバイスからのレポートを表示できます。",
@@ -14489,13 +14479,6 @@
           "relayDescription": "モバイル回線または任意の Wi-Fi 経由で Orca Mobile をこのデスクトップに接続します。",
           "skillsTitle": "スキルの共有",
           "skillsDescription": "一覧に載らないリンクでスキルを共有し、他のデバイスにインストールします。",
-          "keywordAccount": "アカウント",
-          "keywordLogin": "ログイン",
-          "keywordLogout": "ログアウト",
-          "keywordSignIn": "サインイン",
-          "keywordSignOut": "サインアウト",
-          "keywordRelay": "リレー",
-          "keywordCloud": "クラウド",
           "mdmManaged": "このデバイスでは、組織のポリシーによりサインインが必須になっています。"
         },
         "automations": {
@@ -14767,9 +14750,7 @@
             "confirmForget": "このデスクトップから登録を解除",
             "keepLinked": "リンクを維持",
             "forgetDescription": "ホストに接続せずにリンクを解除します。サーバーはホスト上で動作し続けている可能性があります。",
-            "orcaVersion": "このホストの Orca: {{version}}",
             "stopOrcaDescription": "SSH ホスト上の Orca を停止し、この一覧から削除します。",
-            "updateOrcaOnHost": "このホストの Orca を更新",
             "updateAnyway": "それでも更新",
             "notNow": "後で",
             "forceUpdate": "ターミナルは動作を続け、サーバーの再起動後に再接続します。",
@@ -15091,7 +15072,6 @@
           "confirm": "復元"
         },
         "SshTargetList": {
-          "addedInOrca": "Orca で追加",
           "fromConfig": "~/.ssh/config から",
           "filteredCount": "{{total}} 件中 {{count}} 件",
           "selectManualGroup": "Orca で追加したホストをすべて選択",
@@ -15302,8 +15282,6 @@
           "stoppedTitle": "エラーのため停止しました",
           "stoppedBody": "クラッシュが続きました。再起動して再試行してください。",
           "invalidTitle": "Orca はこのプラグインを読み込めません",
-          "needsOrcaTitle": "Orca {{value0}} 以降が必要です",
-          "needsOrcaBody": "現在は Orca {{value0}} です。",
           "back": "プラグイン",
           "info": "情報",
           "version": "バージョン",
@@ -19962,7 +19940,6 @@
             "zoomIn": "拡大",
             "resetZoom": "ズームをリセット",
             "appearance": "外観",
-            "appearanceMatchOrca": "Orca に合わせる",
             "appearanceLight": "ライト",
             "appearanceDark": "ダーク",
             "fitWidth": "幅に合わせる",
@@ -21029,18 +21006,6 @@
           "copy": "コピー"
         }
       },
-      "orca": {
-        "profiles": {
-          "signout": {
-            "confirm": {
-              "title": "Orca からログアウトしますか？",
-              "description": "再度サインインするまで、アーティファクトと Orca Relay は利用できなくなります。ローカルのプロジェクトとワークツリーには影響しません。",
-              "cancel": "キャンセル",
-              "action": "サインアウト"
-            }
-          }
-        }
-      },
       "linear-issue-attribute-filter-dropdowns": {
         "removeFilter": "{{value0}} フィルターを解除",
         "teamRequired": "このワークスペースのステータス、担当者、ラベルを読み込むにはチームを選択してください。",
@@ -21114,7 +21079,6 @@
           "clearSearch": "検索をクリア",
           "notInstalled": "未インストール"
         },
-        "PluginListGroup": {},
         "PluginListRow": {
           "official": "公式"
         }
@@ -21453,11 +21417,7 @@
         "19af906d12": "フィルターを保存"
       },
       "OrcaSignInProgress": {
-        "waiting": "ブラウザでのサインインを待っています",
-        "copyLink": "サインインリンクをコピー",
-        "copyFailed": "リンクをコピーできませんでした。",
-        "signingIn": "サインイン中…",
-        "cancel": "キャンセル"
+        "signingIn": "サインイン中…"
       },
       "plainSshTerminal": {
         "open": "通常の SSH ターミナル",
@@ -21691,13 +21651,6 @@
       },
       "NativeChatResumeFailureGuidance": {
         "fallbackShort": "再開できませんでした。",
-        "unconfirmedShort": "続行を確認できませんでした。",
-        "supersededShort": "再起動後に新しい作業が届きました。",
-        "conflictShort": "別のウィンドウまたはターミナルで開いています。",
-        "ownershipUnknownShort": "まだ再開の準備ができていません。",
-        "notAttachedShort": "再接続できませんでした。",
-        "dispatchRejectedShort": "Agent が続行を拒否しました。",
-        "unsupportedShort": "Orca はこの Agent を再開できません。",
         "mayStillRunShort": "Agent がまだ実行中の可能性があります。",
         "notSignedInShort": "サインインしていません。",
         "notInstalledShort": "Agent がインストールされていません。",
@@ -24179,7 +24132,6 @@
         "connectService": "{{service}} に接続",
         "connected": "接続済み",
         "connectedIn": "接続済み: {{places}}",
-        "pausedStatus": "一時停止中",
         "addOrg": "組織を追加",
         "addWorkspace": "ワークスペースを追加",
         "githubAsYou": "gh ログインを通じて、あなたとして GitHub で作業することもできます。",
@@ -32284,7 +32236,6 @@
       "viaComposio": "Composio 経由",
       "appsCaption": "アプリ",
       "searchComposio": "Composio のアプリを検索",
-      "searchAdded": "追加したアプリを検索",
       "search": "アプリを検索",
       "filters": "アプリのフィルター",
       "categories": "カテゴリ",
@@ -32346,10 +32297,7 @@
           "japan": "日本",
           "australia": "オーストラリア",
           "unitedKingdom": "英国"
-        },
-        "elsewhereTitle": "{{app}} はすでに {{bot}} に追加されています",
-        "elsewhereLine": "{{place}} に追加されています。別のものを追加するには、「管理」で削除してください。",
-        "elsewhereOther": "別のものを追加するには、「管理」で削除してください。"
+        }
       },
       "unsupported": "このアプリはまだサポートされていません",
       "cantReach": "{{app}} に接続できません",
@@ -34428,7 +34376,6 @@
       "hostChoice": {
         "description": "{{bot}} が Gmail、カレンダー、ドライブにサインインする方法を選択してください。",
         "orca": "Orca ホスト",
-        "soon": "近日公開",
         "orcaNote": "Google でサインイン。",
         "self": "セルフホスト",
         "selfNote": "自分の Google アプリ。",

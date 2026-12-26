@@ -38,7 +38,7 @@ export function probeNotificationDelivery(): Promise<NotificationDeliveryProbeRe
   permissionDialogTriggeredThisSession = true
 
   const probe = new Notification({
-    title: translateMain('notifications.test.title', 'Wakii notifications are on'),
+    title: translateMain('notifications.permissionProbe.title', 'Wakii notifications are on'),
     body: translateMain(
       'notifications.permissionProbe.body',
       'Wakii will alert you when agents finish or terminals need attention.'

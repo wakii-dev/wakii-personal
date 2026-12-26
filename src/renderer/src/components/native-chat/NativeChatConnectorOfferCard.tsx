@@ -194,7 +194,13 @@ function SignInOffer({
   const answering = useNativeChatOffer(bot.id, messageId)
   const signedOut = useOrcaCloudSignedOut(bot.hostId)
   const tellBot = (): void =>
-    answering.send(t('bots.cloudSignIn.toldBot', 'I’m signed in to Orca now.'), [])
+    answering.send(
+      t(
+        'auto.components.native.chat.NativeChatConnectorOfferCard.baa861eab2',
+        'I’m signed in to Orca now.'
+      ),
+      []
+    )
   if (!signedOut || answering.sent) {
     return (
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -215,11 +221,11 @@ function SignInOffer({
       text={
         offer.source === 'webhook'
           ? t(
-              'bots.cloudSignIn.webhooksChat',
+              'auto.components.native.chat.NativeChatConnectorOfferCard.a6f35e14b0',
               'Webhooks need Orca sign-in. I’ll make it once you’re in.'
             )
           : t(
-              'bots.cloudSignIn.eventsChat',
+              'auto.components.native.chat.NativeChatConnectorOfferCard.283ed707c4',
               '{{source}} events need Orca sign-in. I’ll save this rule once you’re in.',
               { source: CONNECTOR_OFFER_NAMES[offer.source] }
             )

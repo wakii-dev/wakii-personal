@@ -147,9 +147,13 @@ export function findOrphanDagTasks(orchTasks, cancelledTickets) {
   const orphans = []
   for (const task of orchTasks || []) {
     const status = String(task.status || '').toLowerCase()
-    if (!ORPHAN_TASK_STATUSES.has(status)) continue
+    if (!ORPHAN_TASK_STATUSES.has(status)) {
+      continue
+    }
     const m = /^(tk_[A-Za-z0-9_-]+)\//.exec(String(task.task_title || task.title || ''))
-    if (!m) continue
+    if (!m) {
+      continue
+    }
     const ticketStatus = dead.get(m[1])
     if (ticketStatus) {
       orphans.push({ ticket: m[1], ticketStatus, taskId: task.id, taskStatus: status, title: task.task_title || task.title })

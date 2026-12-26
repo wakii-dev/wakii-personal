@@ -2266,7 +2266,6 @@
       },
       "cli": {
         "otherTerminals": "Diğer terminallerde {{command}}",
-        "title": "Komut satırı",
         "description": "Orca'nın kendi terminallerinde zaten kullanılabilir.",
         "skillTitle": "Ajanlar için Orca becerisi",
         "windowsUserPathRegistry": {
@@ -3459,7 +3458,6 @@
   "menu": {
     "checkForUpdates": "Güncellemeleri Kontrol Et...",
     "settings": "Ayarlar",
-    "exploreOrca": "Orca'yı Keşfet",
     "gettingStarted": "Orca ile Başlarken",
     "reportCrash": "Çökme Bildir...",
     "file": "Dosya",
@@ -9528,7 +9526,6 @@
           "c7fa72ead0": "Notları düzenle",
           "93cbea12c2": "Notlar",
           "dbe2d18972": "Daha fazla {{value0}} işlemi",
-          "openInOrcaBrowser": "Orca tarayıcısında aç",
           "2c67730e07": "Orca'da aç",
           "807b13b9ec": "Sorunu düzenle",
           "moreIssueActions": "Daha fazla sorun işlemi",
@@ -10087,7 +10084,6 @@
           "port": "Port",
           "identityFile": "Kimlik dosyası",
           "identityFilePlaceholder": "~/.ssh/id_ed25519 (isteğe bağlı)",
-          "nameInOrca": "Orca'daki adı",
           "serverNamePlaceholder": "Geliştirme sunucusu",
           "accessLink": "Erişim bağlantısı",
           "pairingCodePlaceholder": "orca://pair?code=...",
@@ -10113,7 +10109,6 @@
           "sshConfigPickerEmptyHint": "Oraya bir Host girişi ekleyin veya geri dönüp ayrıntıları manuel olarak girin.",
           "sshConfigPickerNoMatchHint": "Başka bir filtre deneyin veya geri dönüp manuel olarak girin.",
           "sshConfigPickerMoreResults": "İlk {{value0}} eşleşme gösteriliyor. Daha fazlasını bulmak için filtrenizi daraltın.",
-          "sshConfigPickerInOrca": "Orca'da",
           "sshConfigPickerPreviouslyRemoved": "Orca'dan kaldırıldı",
           "sshConfigPickerBack": "Geri",
           "fillFromSshConfig": "~/.ssh/config'den doldur…",
@@ -11444,7 +11439,6 @@
           "174f4a3c6d": "Terminalleri ve ajanları telefonunuzdan kontrol edin.",
           "682293cadf": "Sol kenar çubuğunun üst kısmında Orca Mobile düğmesini gösterin.",
           "d4f2b65f30": "Kenar çubuğunda Orca Mobile kısayolunu gösterin.",
-          "49089c92b3": "Orca Mobile Düğmesini Göster",
           "signInOutro": " üzerinden yükleyin, ardından aşağıdan oturum açın veya eşleştirin.",
           "accountAccessNote": "Hesabınızda oturum açmış telefonlar bu bilgisayarı açabilir."
         },
@@ -12177,7 +12171,6 @@
           "removing": "Kaldırılıyor…",
           "testing": "Test ediliyor…",
           "select": "{{label}} öğesini seç",
-          "orcaServer": "Orca sunucusu",
           "moreActions": "{{label}} için diğer işlemler",
           "testConnection": "Bağlantıyı test et",
           "edit": "Düzenle…",
@@ -14909,8 +14902,7 @@
                 "linear": "linear",
                 "tickets": "biletler",
                 "issues": "issue'lar",
-                "skill": "beceri",
-                "orcaLinear": "orca-linear"
+                "skill": "beceri"
               }
             }
           }
@@ -15031,7 +15023,6 @@
           "liveTabs": "{{value0}} canlı sekme",
           "livePaneOne": "1 canlı bölme",
           "livePanes": "{{value0}} canlı bölme",
-          "dca6780b3a": "Uzak Orca Sunucularını Güncelle",
           "refreshFailed": "Eşleştirilmiş sunucular kontrol edilemedi."
         },
         "RemoteServerUpdateStatus": {
@@ -15490,7 +15481,6 @@
           "signIn": "Orca'da oturum aç",
           "title": "Orca Hesabı",
           "description": "Çalışmanızı anında paylaşın ve nerede olursanız olun Orca Mobile'dan masaüstünüze ulaşın.",
-          "searchDescription": "Artifact'ler ve Orca Relay tarafından kullanılan hesapta oturum açın veya kapatın.",
           "managed": "Orca ayarlarının bir kısmı ekibiniz tarafından yönetiliyor.",
           "deviceReportNamedViewers": "{{teams}} içindeki sahipler ve yöneticiler bu cihazdan gelen raporları görüntüleyebilir.",
           "deviceReportViewers": "Ekip sahipleri ve yöneticileri bu cihazdan gelen raporları görüntüleyebilir.",
@@ -15503,13 +15493,6 @@
           "relayDescription": "Orca Mobile'ı mobil veri veya herhangi bir Wi-Fi üzerinden bu masaüstüne bağlayın.",
           "skillsTitle": "Beceri paylaşımı",
           "skillsDescription": "Becerileri listelenmeyen bir bağlantıyla paylaşın ve diğer cihazlara yükleyin.",
-          "keywordAccount": "hesap",
-          "keywordLogin": "giriş",
-          "keywordLogout": "çıkış",
-          "keywordSignIn": "oturum aç",
-          "keywordSignOut": "oturumu kapat",
-          "keywordRelay": "relay",
-          "keywordCloud": "bulut",
           "mdmManaged": "Kuruluşunuz bu cihazda oturum açmanızı zorunlu kılıyor."
         },
         "automations": {
@@ -15759,9 +15742,7 @@
             "confirmForget": "Bu masaüstünde unut",
             "keepLinked": "Bağlı tut",
             "forgetDescription": "Ana makineye bağlanmadan bağlantıyı kaldırın. Sunucu orada çalışıyor olabilir.",
-            "orcaVersion": "Bu ana makinedeki Orca: {{version}}",
             "stopOrcaDescription": "SSH sunucusundaki Orca'yı durdurur ve bu listeden kaldırır.",
-            "updateOrcaOnHost": "Bu ana makinedeki Orca'yı güncelle",
             "updateAnyway": "Yine de güncelle",
             "notNow": "Şimdi değil",
             "forceUpdate": "Terminaller çalışmaya devam eder ve sunucu yeniden başlatıldıktan sonra yeniden bağlanır.",
@@ -16137,7 +16118,6 @@
           "confirm": "Geri getir"
         },
         "SshTargetList": {
-          "addedInOrca": "Orca'da eklendi",
           "fromConfig": "~/.ssh/config kaynaklı",
           "filteredCount": "{{total}} öğeden {{count}}",
           "selectManualGroup": "Orca'da eklenen tüm SSH sunucularını seç",
@@ -16419,8 +16399,6 @@
           "stoppedTitle": "Bir hatadan sonra durduruldu",
           "stoppedBody": "Sürekli çöktü. Yeniden denemek için yeniden başlatın.",
           "invalidTitle": "Orca bu eklentiyi yükleyemiyor",
-          "needsOrcaTitle": "Orca {{value0}} veya üzeri gerekir",
-          "needsOrcaBody": "Sizdeki sürüm: Orca {{value0}}.",
           "newerTitle": "Daha yeni bir sürüm var",
           "newerBody": "Siz buradayken katalog değişti.",
           "showNewer": "Yenisini göster",
@@ -21060,7 +21038,6 @@
             "zoomIn": "Yakınlaştır",
             "resetZoom": "Yakınlaştırmayı sıfırla",
             "appearance": "Görünüm",
-            "appearanceMatchOrca": "Orca ile eşleştir",
             "appearanceLight": "Açık",
             "appearanceDark": "Koyu",
             "fitWidth": "Genişliğe sığdır",
@@ -22127,18 +22104,6 @@
           "copy": "Kopyala"
         }
       },
-      "orca": {
-        "profiles": {
-          "signout": {
-            "confirm": {
-              "title": "Orca'dan çıkış yapılsın mı?",
-              "description": "Yeniden oturum açana kadar Artifact'ler ve Orca Relay kullanılamayacak. Yerel projeleriniz ve worktree'leriniz etkilenmeyecek.",
-              "cancel": "İptal",
-              "action": "Çıkış yap"
-            }
-          }
-        }
-      },
       "linear-issue-attribute-filter-dropdowns": {
         "removeFilter": "{{value0}} filtresini kaldır",
         "teamRequired": "Bu çalışma alanı için durum, atanan kişi ve etiketleri yüklemek üzere bir takım seçin.",
@@ -22220,8 +22185,7 @@
         },
         "PluginListRow": {
           "official": "Resmi"
-        },
-        "PluginListGroup": {}
+        }
       },
       "terminalPane": {
         "useManualTerminalWorktreeParking": {
@@ -22536,11 +22500,7 @@
         "19af906d12": "Filtreyi kaydet"
       },
       "OrcaSignInProgress": {
-        "waiting": "Tarayıcınızda oturum açmanız bekleniyor",
-        "copyLink": "Oturum açma bağlantısını kopyala",
-        "copyFailed": "Bağlantı kopyalanamadı.",
-        "signingIn": "Oturum açılıyor…",
-        "cancel": "İptal"
+        "signingIn": "Oturum açılıyor…"
       },
       "plainSshTerminal": {
         "open": "Düz SSH terminali",
@@ -22763,13 +22723,6 @@
       },
       "NativeChatResumeFailureGuidance": {
         "fallbackShort": "Devam ettirilemedi.",
-        "unconfirmedShort": "Devam ettiği doğrulanamadı.",
-        "supersededShort": "Yeniden başlatmadan sonra yeni iş geldi.",
-        "conflictShort": "Başka bir pencerede veya terminalde açık.",
-        "ownershipUnknownShort": "Henüz devam ettirmeye hazır değil.",
-        "notAttachedShort": "Yeniden bağlanmadı.",
-        "dispatchRejectedShort": "Ajan devam etmeyi reddetti.",
-        "unsupportedShort": "Orca bu ajanı devam ettiremiyor.",
         "mayStillRunShort": "Ajanı hâlâ çalışıyor olabilir.",
         "notSignedInShort": "Oturum açılmadı.",
         "notInstalledShort": "Ajan yüklü değil.",
@@ -24429,7 +24382,6 @@
         "connectService": "{{service}} hizmetine bağlan",
         "connected": "Bağlandı",
         "connectedIn": "Bağlı olduğu yerler: {{places}}",
-        "pausedStatus": "Duraklatıldı",
         "addOrg": "Kuruluş ekle",
         "addWorkspace": "Çalışma alanı ekle",
         "githubAsYou": "Ayrıca gh oturumunuzu kullanarak GitHub’da sizin adınıza çalışabilir.",
@@ -31536,9 +31488,6 @@
         "datadog": {
           "siteLabel": "Datadog sitesi"
         },
-        "elsewhereLine": "{{place}} konumunda ekli. Başka bir tane eklemek için Yönet bölümünden kaldırın.",
-        "elsewhereOther": "Başka bir tane eklemek için Yönet bölümünden kaldırın.",
-        "elsewhereTitle": "{{app}} zaten {{bot}} üzerinde",
         "gitlab": {
           "hostHint": "Kendi yönettiğiniz kurulumlar veya Dedicated için. GitLab.com için boş bırakın.",
           "hostLabel": "GitLab adresi (isteğe bağlı)"
@@ -31650,7 +31599,6 @@
       "viaComposio": "Composio üzerinden",
       "appsCaption": "Uygulamalar",
       "searchComposio": "Composio uygulamalarında ara",
-      "searchAdded": "Eklenen uygulamalarda ara",
       "search": "Uygulamalarda ara",
       "filters": "Uygulama filtreleri",
       "categories": "Kategoriler",
@@ -33279,7 +33227,6 @@
       "hostChoice": {
         "description": "{{bot}} botunun Gmail, Takvim ve Drive hesaplarınıza nasıl giriş yapacağını seçin.",
         "orca": "Orca’da barındırılıyor",
-        "soon": "Yakında",
         "orcaNote": "Google ile oturum açın.",
         "self": "Kendi sunucunuzda",
         "selfNote": "Kendi Google uygulamanız.",

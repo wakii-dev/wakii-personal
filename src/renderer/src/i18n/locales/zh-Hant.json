@@ -2904,7 +2904,6 @@
         }
       },
       "cli": {
-        "title": "命令列",
         "otherTerminals": "在其他終端機中使用 {{command}}",
         "skillTitle": "給代理程式用的 Orca 技能",
         "description": "Orca 內建的終端機已經可以使用。",
@@ -3475,7 +3474,6 @@
   "menu": {
     "checkForUpdates": "檢查更新...",
     "settings": "設定",
-    "exploreOrca": "探索 Orca",
     "gettingStarted": "Orca 入門",
     "reportCrash": "傳送當機報告...",
     "file": "檔案",
@@ -9560,7 +9558,6 @@
           "c7fa72ead0": "編輯筆記",
           "93cbea12c2": "筆記",
           "dbe2d18972": "更多 {{value0}} 操作",
-          "openInOrcaBrowser": "在 Orca 瀏覽器中開啟",
           "2c67730e07": "在 Orca 中開啟",
           "807b13b9ec": "編輯議題",
           "moreIssueActions": "更多議題操作",
@@ -10119,7 +10116,6 @@
           "port": "連接埠",
           "identityFile": "身分檔案",
           "identityFilePlaceholder": "~/.ssh/id_ed25519（選填）",
-          "nameInOrca": "Orca 中的名稱",
           "serverNamePlaceholder": "開發機",
           "accessLink": "存取連結",
           "pairingCodePlaceholder": "orca://pair?code=...",
@@ -10145,7 +10141,6 @@
           "sshConfigPickerEmptyHint": "在該檔案中新增一筆 Host 項目，或返回並手動輸入詳細資料。",
           "sshConfigPickerNoMatchHint": "請改用其他篩選條件，或返回並手動輸入。",
           "sshConfigPickerMoreResults": "顯示前 {{value0}} 筆符合結果。縮小篩選範圍以找到更多。",
-          "sshConfigPickerInOrca": "在 Orca",
           "sshConfigPickerPreviouslyRemoved": "從 Orca 移除",
           "sshConfigPickerBack": "返回",
           "fillFromSshConfig": "從 ~/.ssh/config 填寫…",
@@ -11468,7 +11463,6 @@
           "174f4a3c6d": "透過手機控制終端機和代理程式。",
           "682293cadf": "在左側邊欄頂部顯示 Orca Mobile 按鈕。",
           "d4f2b65f30": "在側邊欄中顯示 Orca Mobile 按鈕。",
-          "49089c92b3": "顯示 Orca Mobile 按鈕",
           "signInOutro": "，然後在下方登入或配對。",
           "accountAccessNote": "已登入你帳戶的手機可以開啟這台電腦。"
         },
@@ -12201,7 +12195,6 @@
           "removing": "正在移除…",
           "testing": "正在測試…",
           "select": "選取 {{label}}",
-          "orcaServer": "Orca 伺服器",
           "moreActions": "{{label}} 的更多操作",
           "testConnection": "測試連線",
           "edit": "編輯…",
@@ -14935,8 +14928,7 @@
                 "linear": "Linear",
                 "tickets": "議題",
                 "issues": "議題",
-                "skill": "技能",
-                "orcaLinear": "orca-linear"
+                "skill": "技能"
               }
             }
           }
@@ -15057,7 +15049,6 @@
           "liveTabs": "{{value0}} 個使用中的分頁",
           "livePaneOne": "1 個使用中的窗格",
           "livePanes": "{{value0}} 個使用中的窗格",
-          "dca6780b3a": "更新遠端 Orca 伺服器",
           "refreshFailed": "無法檢查已配對的伺服器。"
         },
         "RemoteServerUpdateStatus": {
@@ -15516,7 +15507,6 @@
           "signIn": "登入 Orca",
           "title": "Orca 帳戶",
           "description": "無論你身在何處，都可以立即分享工作並透過 Orca Mobile 存取你的桌面。",
-          "searchDescription": "登入或登出使用成品與 Orca Relay 的帳戶。",
           "managed": "你的團隊管理部分 Orca 設定。",
           "deviceReportNamedViewers": "{{teams}} 的擁有者和管理員可以檢視此裝置的報告。",
           "deviceReportViewers": "團隊擁有者和管理員可以檢視此裝置的報告。",
@@ -15529,13 +15519,6 @@
           "relayDescription": "透過行動網路或任何 Wi-Fi 將 Orca Mobile 連線到此桌面。",
           "skillsTitle": "技能分享",
           "skillsDescription": "透過未公開列出的連結分享技能，並安裝到其他裝置。",
-          "keywordAccount": "帳戶",
-          "keywordLogin": "登入",
-          "keywordLogout": "登出",
-          "keywordSignIn": "登入",
-          "keywordSignOut": "登出",
-          "keywordRelay": "中繼",
-          "keywordCloud": "雲",
           "mdmManaged": "你的組織要求在此裝置上登入。"
         },
         "automations": {
@@ -15785,9 +15768,7 @@
             "confirmForget": "在此桌面上忘記",
             "keepLinked": "保持關聯",
             "forgetDescription": "不聯絡主機即可取消連結。伺服器可能仍在該主機上執行。",
-            "orcaVersion": "此主機上的 Orca：{{version}}",
             "stopOrcaDescription": "停止 SSH 主機上的 Orca，並將其從此清單移除。",
-            "updateOrcaOnHost": "更新此主機上的 Orca",
             "updateAnyway": "仍要更新",
             "notNow": "暫時不要",
             "forceUpdate": "終端機會持續執行，並在伺服器重新啟動後重新連線。",
@@ -16163,7 +16144,6 @@
           "confirm": "還原"
         },
         "SshTargetList": {
-          "addedInOrca": "在 Orca 中新增",
           "fromConfig": "來自 ~/.ssh/config",
           "filteredCount": "{{count}} / {{total}}",
           "selectManualGroup": "選取所有在 Orca 中新增的主機",
@@ -16445,8 +16425,6 @@
           "stoppedTitle": "發生錯誤後已停止",
           "stoppedBody": "它持續當機。請重新啟動以再試一次。",
           "invalidTitle": "Orca 無法載入此外掛",
-          "needsOrcaTitle": "需要 Orca {{value0}} 或更新版本",
-          "needsOrcaBody": "你目前使用 Orca {{value0}}。",
           "newerTitle": "有較新的版本",
           "newerBody": "你瀏覽此頁時目錄已有變更。",
           "showNewer": "顯示較新版本",
@@ -21087,7 +21065,6 @@
             "zoomIn": "放大",
             "resetZoom": "重設縮放比例",
             "appearance": "外觀",
-            "appearanceMatchOrca": "與 Orca 一致",
             "appearanceLight": "淺色",
             "appearanceDark": "深色",
             "fitWidth": "符合寬度",
@@ -22154,18 +22131,6 @@
           "copy": "複製"
         }
       },
-      "orca": {
-        "profiles": {
-          "signout": {
-            "confirm": {
-              "title": "登出 Orca？",
-              "description": "重新登入之前，成品和 Orca Relay 將無法使用。你的本機專案和工作樹不會受到影響。",
-              "cancel": "取消",
-              "action": "登出"
-            }
-          }
-        }
-      },
       "linear-issue-attribute-filter-dropdowns": {
         "removeFilter": "移除 {{value0}} 篩選器",
         "teamRequired": "選擇一個團隊以載入此工作區的狀態、負責人和標籤。",
@@ -22247,8 +22212,7 @@
         },
         "PluginListRow": {
           "official": "官方"
-        },
-        "PluginListGroup": {}
+        }
       },
       "terminalPane": {
         "useManualTerminalWorktreeParking": {
@@ -22563,11 +22527,7 @@
         "19af906d12": "儲存篩選器"
       },
       "OrcaSignInProgress": {
-        "waiting": "等待在瀏覽器中完成登入",
-        "copyLink": "複製登入連結",
-        "copyFailed": "無法複製連結。",
-        "signingIn": "正在登入…",
-        "cancel": "取消"
+        "signingIn": "正在登入…"
       },
       "plainSshTerminal": {
         "open": "純 SSH 終端機",
@@ -22801,13 +22761,6 @@
       },
       "NativeChatResumeFailureGuidance": {
         "fallbackShort": "無法恢復。",
-        "unconfirmedShort": "無法確認已繼續。",
-        "supersededShort": "重新啟動後有新的工作。",
-        "conflictShort": "已在其他視窗或終端機中開啟。",
-        "ownershipUnknownShort": "尚未準備好恢復。",
-        "notAttachedShort": "未重新連線。",
-        "dispatchRejectedShort": "代理程式拒絕繼續。",
-        "unsupportedShort": "Orca 無法恢復此代理程式。",
         "mayStillRunShort": "它的代理程式可能仍在執行。",
         "notSignedInShort": "未登入。",
         "notInstalledShort": "代理程式未安裝。",
@@ -25252,7 +25205,6 @@
         "connectService": "連線 {{service}}",
         "connected": "已連線",
         "connectedIn": "已連線於 {{places}}",
-        "pausedStatus": "已暫停",
         "addOrg": "新增組織",
         "addWorkspace": "新增工作區",
         "githubAsYou": "它也能透過你的 gh 登入，以你的身分在 GitHub 中運作。",
@@ -32104,7 +32056,6 @@
       "viaComposio": "透過 Composio",
       "appsCaption": "應用程式",
       "searchComposio": "搜尋 Composio 應用程式",
-      "searchAdded": "搜尋已新增的應用程式",
       "search": "搜尋應用程式",
       "filters": "應用程式篩選器",
       "categories": "類別",
@@ -32166,10 +32117,7 @@
           "japan": "日本",
           "australia": "澳洲",
           "unitedKingdom": "英國"
-        },
-        "elsewhereTitle": "{{app}} 已在 {{bot}} 上",
-        "elsewhereLine": "已新增於 {{place}}。請先在「管理」中移除，才能新增另一個。",
-        "elsewhereOther": "請先在「管理」中移除，才能新增另一個。"
+        }
       },
       "unsupported": "暫不支援此應用程式",
       "cantReach": "無法連線至 {{app}}",
@@ -34283,7 +34231,6 @@
       "hostChoice": {
         "description": "選擇 {{bot}} 登入你的 Gmail、日曆和雲端硬碟的方式。",
         "orca": "Orca 託管",
-        "soon": "即將推出",
         "orcaNote": "使用 Google 登入。",
         "self": "自行託管",
         "selfNote": "使用你自己的 Google 應用程式。",

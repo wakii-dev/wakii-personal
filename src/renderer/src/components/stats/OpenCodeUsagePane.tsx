@@ -20,7 +20,7 @@ const SCOPE_OPTIONS: { value: OpenCodeUsageScope; label: string }[] = [
   {
     value: 'orca',
     get label() {
-      return translate('auto.components.stats.OpenCodeUsagePane.e04c58327c', 'Wakii worktrees only')
+      return translate('auto.components.stats.OpenCodeUsagePane.b39abf2c98', 'Wakii worktrees only')
     }
   },
   {

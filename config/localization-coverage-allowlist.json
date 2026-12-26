@@ -468,5 +468,810 @@
     "dynamic": false,
     "count": 1,
     "reason": "Shape of a Telegram bot token, not prose."
+  },
+  {
+    "filePath": "src/renderer/src/components/bots/bot-connectors.ts",
+    "kind": "object-property:label",
+    "text": "Jira",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/bots/bot-connectors.ts",
+    "kind": "object-property:label",
+    "text": "GitLab",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/bots/gitlab/BotGitLabSetupDialog.tsx",
+    "kind": "jsx-attribute:placeholder",
+    "text": "https://gitlab.example.com",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/command-palette/CommandPalette.tsx",
+    "kind": "jsx-text",
+    "text": "&gt;",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/command-palette/CommandPalette.tsx",
+    "kind": "jsx-text",
+    "text": "esc",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/native-chat/workflow/NativeChatWorkflowRunRow.tsx",
+    "kind": "jsx-expression",
+    "text": "· ×",
+    "dynamic": true,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/recipes/recipe-panel.tsx",
+    "kind": "jsx-text",
+    "text": "until:",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/explorer-palette-commands.ts",
+    "kind": "object-property:title",
+    "text": "Reveal Active File in Explorer",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/explorer-palette-commands.ts",
+    "kind": "object-property:description",
+    "text": "Scroll the file explorer to the file open in the editor",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/explorer-palette-commands.ts",
+    "kind": "object-property:title",
+    "text": "File Explorer: New File",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/explorer-palette-commands.ts",
+    "kind": "object-property:description",
+    "text": "Create a file in the workspace root",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/explorer-palette-commands.ts",
+    "kind": "object-property:title",
+    "text": "File Explorer: New Folder",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/explorer-palette-commands.ts",
+    "kind": "object-property:description",
+    "text": "Create a folder in the workspace root",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/explorer-palette-commands.ts",
+    "kind": "object-property:title",
+    "text": "File Explorer: Collapse Folders",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/explorer-palette-commands.ts",
+    "kind": "object-property:description",
+    "text": "Collapse all expanded folders",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/file-explorer/combined-search/CombinedSearchStrip.tsx",
+    "kind": "jsx-text",
+    "text": "// The combined search has no replace row, so the query row gets no replace seams.",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/team-chat/GateCard.tsx",
+    "kind": "jsx-text",
+    "text": "— gate",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/team-chat/chat-pane-widgets.tsx",
+    "kind": "jsx-text",
+    "text": "tin",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/team-chat/message-item.tsx",
+    "kind": "jsx-expression",
+    "text": "→ đã poll ✓",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/team-chat/message-item.tsx",
+    "kind": "jsx-expression",
+    "text": "Poll now",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/team-chat/message-item.tsx",
+    "kind": "jsx-expression",
+    "text": "→ đã copy term ✓",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/team-chat/message-item.tsx",
+    "kind": "jsx-expression",
+    "text": "🔍 Peek",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/team-chat/message-item.tsx",
+    "kind": "jsx-attribute:title",
+    "text": "Tin từ bot",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/team-chat/message-item.tsx",
+    "kind": "jsx-expression",
+    "text": "· live",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/team-chat/message-provenance.tsx",
+    "kind": "jsx-attribute:title",
+    "text": "Reviewer: tin có số liệu nhưng không kèm dòng nguồn (Nguồn: …)",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/team-chat/message-provenance.tsx",
+    "kind": "jsx-text",
+    "text": "⚠ thiếu nguồn",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/team-chat/message-provenance.tsx",
+    "kind": "jsx-attribute:title",
+    "text": "Mở/đóng nguồn số liệu trong tin",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/team-chat/message-provenance.tsx",
+    "kind": "jsx-text",
+    "text": "🔗 nguồn",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/team-chat/message-widgets.tsx",
+    "kind": "jsx-expression",
+    "text": "→ đã gửi ✓",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/team-chat/message-widgets.tsx",
+    "kind": "jsx-expression",
+    "text": "Gửi trả lời:",
+    "dynamic": true,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/team-chat/message-widgets.tsx",
+    "kind": "jsx-expression",
+    "text": "Chọn câu trả lời…",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/team-chat/message-widgets.tsx",
+    "kind": "jsx-expression",
+    "text": "→ đã duyệt ✓",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/team-chat/message-widgets.tsx",
+    "kind": "jsx-expression",
+    "text": "✅ Duyệt",
+    "dynamic": true,
+    "count": 2
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/team-chat/message-widgets.tsx",
+    "kind": "jsx-attribute:alt",
+    "text": "gallery",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/team-chat/message-widgets.tsx",
+    "kind": "jsx-expression",
+    "text": "→ đã duyệt ✓",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/team-chat/message-widgets.tsx",
+    "kind": "jsx-expression",
+    "text": "✅ Duyệt",
+    "dynamic": true,
+    "count": 2
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/team-chat/message-widgets.tsx",
+    "kind": "jsx-expression",
+    "text": "→ đã gửi ✓",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/team-chat/message-widgets.tsx",
+    "kind": "jsx-expression",
+    "text": "✏️ Yêu cầu sửa",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/team-chat/message-widgets.tsx",
+    "kind": "jsx-expression",
+    "text": "→ đã chọn",
+    "dynamic": true,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/team-chat/message-widgets.tsx",
+    "kind": "jsx-expression",
+    "text": "Chọn",
+    "dynamic": true,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/team-chat/message-widgets.tsx",
+    "kind": "jsx-expression",
+    "text": "→ đã đóng ✓",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/team-chat/message-widgets.tsx",
+    "kind": "jsx-expression",
+    "text": "✅ Đã sửa — đóng bug",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/EditorBreadcrumbsSetting.tsx",
+    "kind": "jsx-attribute:keywords",
+    "text": "breadcrumbs",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/EditorBreadcrumbsSetting.tsx",
+    "kind": "jsx-attribute:keywords",
+    "text": "path",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/EditorBreadcrumbsSetting.tsx",
+    "kind": "jsx-attribute:keywords",
+    "text": "editor",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/EditorBreadcrumbsSetting.tsx",
+    "kind": "jsx-attribute:keywords",
+    "text": "reveal",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/EditorBreadcrumbsSetting.tsx",
+    "kind": "jsx-attribute:keywords",
+    "text": "explorer",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/EditorCaretAnimationSetting.tsx",
+    "kind": "jsx-attribute:keywords",
+    "text": "editor",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/EditorCaretAnimationSetting.tsx",
+    "kind": "jsx-attribute:keywords",
+    "text": "caret",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/EditorCaretAnimationSetting.tsx",
+    "kind": "jsx-attribute:keywords",
+    "text": "cursor",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/EditorCaretAnimationSetting.tsx",
+    "kind": "jsx-attribute:keywords",
+    "text": "smooth",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/EditorCaretAnimationSetting.tsx",
+    "kind": "jsx-attribute:keywords",
+    "text": "animation",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/EditorRenderWhitespaceSetting.tsx",
+    "kind": "jsx-attribute:keywords",
+    "text": "editor",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/EditorRenderWhitespaceSetting.tsx",
+    "kind": "jsx-attribute:keywords",
+    "text": "whitespace",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/EditorRenderWhitespaceSetting.tsx",
+    "kind": "jsx-attribute:keywords",
+    "text": "spaces",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/EditorRenderWhitespaceSetting.tsx",
+    "kind": "jsx-attribute:keywords",
+    "text": "tabs",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/EditorRenderWhitespaceSetting.tsx",
+    "kind": "jsx-attribute:keywords",
+    "text": "render",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/InlineBlameSetting.tsx",
+    "kind": "jsx-attribute:keywords",
+    "text": "inline",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/InlineBlameSetting.tsx",
+    "kind": "jsx-attribute:keywords",
+    "text": "blame",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/InlineBlameSetting.tsx",
+    "kind": "jsx-attribute:keywords",
+    "text": "git",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/InlineBlameSetting.tsx",
+    "kind": "jsx-attribute:keywords",
+    "text": "gitlens",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/InlineBlameSetting.tsx",
+    "kind": "jsx-attribute:keywords",
+    "text": "annotation",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/StickyScrollSetting.tsx",
+    "kind": "jsx-attribute:keywords",
+    "text": "sticky",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/StickyScrollSetting.tsx",
+    "kind": "jsx-attribute:keywords",
+    "text": "scroll",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/StickyScrollSetting.tsx",
+    "kind": "jsx-attribute:keywords",
+    "text": "scope",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/StickyScrollSetting.tsx",
+    "kind": "jsx-attribute:keywords",
+    "text": "header",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/explorer-settings-search.ts",
+    "kind": "user-visible-call",
+    "text": "auto follow",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/explorer-settings-search.ts",
+    "kind": "user-visible-call",
+    "text": "scroll",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeTeamRoomMenuItem.tsx",
+    "kind": "user-visible-call",
+    "text": "(room đã có sẵn)",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeTeamRoomMenuItem.tsx",
+    "kind": "user-visible-call",
+    "text": "Thiếu worktree",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/sidebar/workspace-actions/context-menu/use-worktree-team-room.ts",
+    "kind": "user-visible-call",
+    "text": "(room đã có sẵn)",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/sidebar/workspace-actions/context-menu/use-worktree-team-room.ts",
+    "kind": "user-visible-call",
+    "text": "Thiếu worktree",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-error-overlay.tsx",
+    "kind": "jsx-expression",
+    "text": "error.code =",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "VU-14 — mindmap.wakii viewer",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "Schema .wakii + bin story-mindmap",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "Main open-file + association 3 OS",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "Viewer renderer 2 chế độ + panel",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "E2E round-trip + checklist 3 OS",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "Schema v1 + structural validation",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "Bin story-mindmap: bracket + pack + impact",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "3 trigger wrapper + kit chore",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "OsOpenedWakiiFileState + IPC pull/push",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "File association mac / Windows / Linux",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "Assert electron-builder-config.test.mjs",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "Canvas 2 chế độ + pan/zoom",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "Side panel + hover hàng xóm bậc 1",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "Escape node title (title chứa <script>alert(1)</script>)",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "Golden E2E fixture 3 lớp",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "Manual checklist dmg / NSIS / deb",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "Đọc bracket + orchestration task-list",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "Hợp nhất context pack → steps",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "story-impact --json → lớp impact",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "Ghi atomic + idempotent",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "Consume payload IPC (đã decode)",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "Layout graph theo kind + parent",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "Render 2 chế độ + toolbar",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "Panel chi tiết + hover highlight",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "Kit / CLI",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "Main process",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "Renderer",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "Packaging",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "story-mindmap",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "os-wakii-file-open-bridge.ts",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "index.ts",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "editor slice",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "wakii-viewer.tsx",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "electron-builder.config.cjs",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-golden-graph.ts",
+    "kind": "object-property:title",
+    "text": "nsis-wakii.nsh",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-graph-edges.tsx",
+    "kind": "jsx-expression",
+    "text": "tier",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-graph-nodes.tsx",
+    "kind": "jsx-expression",
+    "text": "SF·T",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-side-panel.tsx",
+    "kind": "jsx-attribute:aria-label",
+    "text": "close",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-error-overlay.tsx",
+    "kind": "jsx-expression",
+    "text": "error.code =",
+    "dynamic": true,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-graph-edges.tsx",
+    "kind": "jsx-expression",
+    "text": "tier",
+    "dynamic": true,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/team-chat/message-widgets.tsx",
+    "kind": "jsx-expression",
+    "text": "✅ Duyệt",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/viewer/wakii-graph-nodes.tsx",
+    "kind": "jsx-expression",
+    "text": "SF·T",
+    "dynamic": true,
+    "count": 1
   }
 ]

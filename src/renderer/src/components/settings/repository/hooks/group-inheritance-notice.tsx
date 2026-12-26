@@ -1,6 +1,6 @@
 import type { OrcaHooks } from '../../../../../../shared/workspace-setup/orca-yaml-hook-types'
 import type { WorkspaceHookOwner } from '../../../../../../shared/workspace-setup/hooks/workspace-hook-owner'
-import { useAppStore } from '@/store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
 
 /**
@@ -15,10 +15,8 @@ export function GroupInheritanceNotice({
   yamlHooks: OrcaHooks | null
 }): React.JSX.Element | null {
   const t = useTranslate()
-  const group = useAppStore((state) =>
-    owner.projectGroupId
-      ? state.projectGroups.find((entry) => entry.id === owner.projectGroupId)
-      : undefined
+  const group = useAppStoreKey('projectGroups', (groups) =>
+    owner.projectGroupId ? groups.find((entry) => entry.id === owner.projectGroupId) : undefined
   )
   const groupSettings = group?.hookSettings
   if (!groupSettings) {
@@ -40,7 +38,7 @@ export function GroupInheritanceNotice({
       data-settings-row=""
       className="text-muted-foreground py-2 text-xs"
       title={t(
-        'settings.effective.precedence.help',
+        'settings.effective.precedenceHelp',
         'Thứ tự ưu tiên mỗi field: orca.yaml → group → repo. Lớp sau đè lớp trước khi lớp sau có giá trị.'
       )}
     >

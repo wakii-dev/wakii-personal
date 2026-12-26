@@ -2264,7 +2264,6 @@
         }
       },
       "cli": {
-        "title": "Ligne de commande",
         "otherTerminals": "{{command}} dans d'autres terminaux",
         "skillTitle": "Skill Orca pour les agents",
         "description": "Les terminaux d'Orca l'ont déjà.",
@@ -3089,7 +3088,6 @@
   "menu": {
     "checkForUpdates": "Rechercher les mises à jour...",
     "settings": "Paramètres",
-    "exploreOrca": "Découvrir Orca",
     "gettingStarted": "Premiers pas avec Orca",
     "reportCrash": "Signaler un plantage...",
     "file": "Fichier",
@@ -9318,8 +9316,7 @@
           "cliCreatedFromShell": "Créé via `orca worktree create`",
           "cliStartupAgent": "Démarré avec {{value0}}",
           "cliCreated": "Créé par Orca CLI",
-          "linkedJira": "Lié à Jira {{value0}}",
-          "openInOrcaBrowser": "Ouvrir dans le navigateur Orca"
+          "linkedJira": "Lié à Jira {{value0}}"
         },
         "WorktreeCardMetadataStatusBadges": {
           "fe188062a1": "État : ouvert",
@@ -9850,7 +9847,6 @@
           "port": "Port",
           "identityFile": "Fichier d'identité",
           "identityFilePlaceholder": "~/.ssh/id_ed25519 (facultatif)",
-          "nameInOrca": "Nom dans Orca",
           "serverNamePlaceholder": "Machine de dev",
           "accessLink": "Lien d'accès",
           "pairingCodePlaceholder": "orca://pair?code=...",
@@ -9876,7 +9872,6 @@
           "sshConfigPickerEmptyHint": "Ajoutez-y une entrée Host, ou revenez en arrière pour saisir les détails manuellement.",
           "sshConfigPickerNoMatchHint": "Essayez un autre filtre, ou revenez en arrière pour saisir manuellement.",
           "sshConfigPickerMoreResults": "Affichage des {{value0}} premières correspondances. Affinez le filtre pour en trouver davantage.",
-          "sshConfigPickerInOrca": "Dans Orca",
           "sshConfigPickerPreviouslyRemoved": "Retiré d'Orca",
           "sshConfigPickerBack": "Retour",
           "fillFromSshConfig": "Remplir depuis ~/.ssh/config…",
@@ -11223,7 +11218,6 @@
           "174f4a3c6d": "Contrôlez les terminaux et les agents depuis votre téléphone.",
           "682293cadf": "Afficher le bouton Orca Mobile en haut de la barre latérale gauche.",
           "d4f2b65f30": "Afficher le raccourci Orca Mobile dans la barre latérale.",
-          "49089c92b3": "Afficher le bouton Orca Mobile",
           "signInOutro": ", puis connectez-vous ou appairez ci-dessous.",
           "accountAccessNote": "Les téléphones connectés à votre compte peuvent ouvrir cet ordinateur."
         },
@@ -11957,7 +11951,6 @@
           "removing": "Suppression…",
           "testing": "Test en cours…",
           "select": "Sélectionner {{label}}",
-          "orcaServer": "Serveur Orca",
           "moreActions": "Autres actions pour {{label}}",
           "testConnection": "Tester la connexion",
           "edit": "Modifier…",
@@ -14690,8 +14683,7 @@
                 "linear": "linear",
                 "tickets": "billets",
                 "issues": "problèmes",
-                "skill": "compétence",
-                "orcaLinear": "orca-linear"
+                "skill": "compétence"
               }
             }
           }
@@ -14812,7 +14804,6 @@
           "liveTabs": "{{value0}} onglets actifs",
           "livePaneOne": "1 volet actif",
           "livePanes": "{{value0}} volets actifs",
-          "dca6780b3a": "Mettre à jour les serveurs distants Orca",
           "refreshFailed": "Impossible de vérifier les serveurs associés."
         },
         "RemoteServerUpdateStatus": {
@@ -15324,7 +15315,6 @@
           "signIn": "Se connecter à Orca",
           "title": "Compte Orca",
           "description": "Partagez instantanément votre travail et accédez à votre poste depuis Orca Mobile, où que vous soyez.",
-          "searchDescription": "Connectez-vous ou déconnectez-vous du compte utilisé par Artifacts et Orca Relay.",
           "managed": "Votre équipe gère certains paramètres d’Orca.",
           "deviceReportNamedViewers": "Les propriétaires et administrateurs de {{teams}} peuvent consulter les rapports de cet appareil.",
           "deviceReportViewers": "Les propriétaires et administrateurs de l’équipe peuvent consulter les rapports de cet appareil.",
@@ -15337,13 +15327,6 @@
           "relayDescription": "Connectez Orca Mobile à ce poste via réseau mobile ou n'importe quel Wi-Fi.",
           "skillsTitle": "Partage de skills",
           "skillsDescription": "Partagez des compétences par un lien non répertorié et installez-les sur d’autres appareils.",
-          "keywordAccount": "compte",
-          "keywordLogin": "se connecter",
-          "keywordLogout": "déconnexion",
-          "keywordSignIn": "se connecter",
-          "keywordSignOut": "se déconnecter",
-          "keywordRelay": "relais",
-          "keywordCloud": "nuage",
           "mdmManaged": "Votre organisation exige la connexion sur cet appareil."
         },
         "automations": {
@@ -15652,9 +15635,7 @@
             "confirmForget": "Oublier sur ce poste",
             "keepLinked": "Garder lié",
             "forgetDescription": "Dissociez sans contacter l’hôte. Le serveur peut encore y fonctionner.",
-            "orcaVersion": "Orca sur cet hôte : {{version}}",
             "stopOrcaDescription": "Arrête Orca sur l’hôte SSH et le retire de cette liste.",
-            "updateOrcaOnHost": "Mettre à jour Orca sur cet hôte",
             "updateAnyway": "Mettre à jour quand même",
             "notNow": "Pas maintenant",
             "forceUpdate": "Les terminaux continuent de fonctionner et se reconnectent après le redémarrage du serveur.",
@@ -15981,7 +15962,6 @@
           "confirm": "Restaurer"
         },
         "SshTargetList": {
-          "addedInOrca": "Ajoutés dans Orca",
           "fromConfig": "Depuis ~/.ssh/config",
           "filteredCount": "{{count}} sur {{total}}",
           "selectManualGroup": "Sélectionner tous les hôtes ajoutés dans Orca",
@@ -16194,8 +16174,6 @@
           "stoppedTitle": "Arrêté après une erreur",
           "stoppedBody": "Il plantait sans cesse. Redémarrez pour réessayer.",
           "invalidTitle": "Orca ne peut pas charger ce plugin",
-          "needsOrcaTitle": "Nécessite Orca {{value0}} ou une version ultérieure",
-          "needsOrcaBody": "Vous avez Orca {{value0}}.",
           "back": "Plugins",
           "info": "Informations",
           "version": "Version",
@@ -20911,7 +20889,6 @@
             "zoomIn": "Augmenter le zoom",
             "resetZoom": "Réinitialiser le zoom",
             "appearance": "Apparence",
-            "appearanceMatchOrca": "Comme Orca",
             "appearanceLight": "Clair",
             "appearanceDark": "Sombre",
             "fitWidth": "Ajuster à la largeur",
@@ -22029,18 +22006,6 @@
           "copy": "Copier"
         }
       },
-      "orca": {
-        "profiles": {
-          "signout": {
-            "confirm": {
-              "title": "Se déconnecter d'Orca ?",
-              "description": "Les artifacts et Orca Relay seront indisponibles jusqu'à votre reconnexion. Vos projets et worktrees locaux ne seront pas affectés.",
-              "cancel": "Annuler",
-              "action": "Se déconnecter"
-            }
-          }
-        }
-      },
       "linear-issue-attribute-filter-dropdowns": {
         "removeFilter": "Retirer le filtre {{value0}}",
         "teamRequired": "Sélectionnez une équipe pour charger les statuts, responsables et étiquettes de cet espace de travail.",
@@ -22114,7 +22079,6 @@
           "clearSearch": "Effacer la recherche",
           "notInstalled": "Non installé"
         },
-        "PluginListGroup": {},
         "PluginListRow": {
           "official": "Officiel"
         }
@@ -22459,11 +22423,7 @@
         "19af906d12": "Enregistrer le filtre"
       },
       "OrcaSignInProgress": {
-        "waiting": "En attente de la connexion dans votre navigateur",
-        "copyLink": "Copier le lien de connexion",
-        "copyFailed": "Impossible de copier le lien.",
-        "signingIn": "Connexion…",
-        "cancel": "Annuler"
+        "signingIn": "Connexion…"
       },
       "AgentStateDot": {
         "working": "En cours",
@@ -22698,13 +22658,6 @@
       },
       "NativeChatResumeFailureGuidance": {
         "fallbackShort": "Reprise impossible.",
-        "unconfirmedShort": "Reprise non confirmée.",
-        "supersededShort": "Nouveau travail après le redémarrage.",
-        "conflictShort": "Ouvert dans une autre fenêtre ou un terminal.",
-        "ownershipUnknownShort": "Pas encore prêt à reprendre.",
-        "notAttachedShort": "Pas reconnecté.",
-        "dispatchRejectedShort": "L’agent a refusé de continuer.",
-        "unsupportedShort": "Orca ne peut pas reprendre cet agent.",
         "mayStillRunShort": "Son agent est peut-être encore en cours d’exécution.",
         "notSignedInShort": "Non connecté.",
         "notInstalledShort": "L’agent n’est pas installé.",
@@ -25141,7 +25094,6 @@
         "connectService": "Connecter {{service}}",
         "connected": "Connecté",
         "connectedIn": "Connecté dans {{places}}",
-        "pausedStatus": "En pause",
         "addOrg": "Ajouter une organisation",
         "addWorkspace": "Ajouter un espace de travail",
         "githubAsYou": "Il peut aussi agir dans GitHub en votre nom, via votre connexion gh.",
@@ -32650,10 +32602,7 @@
           "japan": "Japon",
           "australia": "Australie",
           "unitedKingdom": "Royaume-Uni"
-        },
-        "elsewhereTitle": "{{app}} est déjà sur {{bot}}",
-        "elsewhereLine": "Elle est ajoutée à {{place}}. Retirez-la dans Gérer pour en ajouter une autre.",
-        "elsewhereOther": "Retirez-la dans Gérer pour en ajouter une autre."
+        }
       },
       "unsupported": "Cette app n’est pas encore prise en charge",
       "cantReach": "Impossible de joindre {{app}}",
@@ -32718,7 +32667,6 @@
         "line": "Événements de n’importe quel outil ou script",
         "how": "{{bot}} configure le webhook avec vous dans le chat : il vous demande ce qui doit le déclencher, puis vous donne l’adresse à appeler."
       },
-      "searchAdded": "Rechercher dans les apps ajoutées",
       "search": "Rechercher des apps",
       "filters": "Filtres des apps",
       "categories": "Catégories",
@@ -34376,7 +34324,6 @@
       "hostChoice": {
         "description": "Choisissez comment {{bot}} se connecte à votre Gmail, Agenda et Drive.",
         "orca": "Hébergé par Orca",
-        "soon": "Bientôt",
         "orcaNote": "Connexion avec Google.",
         "self": "Auto-hébergé",
         "selfNote": "Votre propre app Google.",

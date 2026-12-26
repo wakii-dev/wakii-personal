@@ -75,7 +75,7 @@ function ambiguousHostFailure(
       displayName,
       reasonCode: 'host-owner-unclear',
       message: translate(
-        'auto.store.slices.workspace.cleanup.hostUnresolved',
+        'auto.store.slices.workspace.cleanup.workspace.cleanup.removal.targets.1b2eb7c3dd',
         'Wakii cannot tell which host owns this workspace. Refresh projects and review it again.'
       )
     }

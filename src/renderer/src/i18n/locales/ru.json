@@ -2583,7 +2583,6 @@
         }
       },
       "cli": {
-        "title": "Командная строка",
         "otherTerminals": "{{command}} в других терминалах",
         "skillTitle": "Навык Orca для агентов",
         "description": "В собственных терминалах Orca он уже есть.",
@@ -3667,7 +3666,6 @@
   "menu": {
     "checkForUpdates": "Проверить обновления…",
     "settings": "Настройки",
-    "exploreOrca": "Возможности Orca",
     "gettingStarted": "Начало работы с Orca",
     "reportCrash": "Сообщить о сбое…",
     "file": "Файл",
@@ -10007,7 +10005,6 @@
           "c7fa72ead0": "Изменить заметки",
           "93cbea12c2": "Заметки",
           "dbe2d18972": "Другие действия с {{value0}}",
-          "openInOrcaBrowser": "Открыть в браузере Orca",
           "2c67730e07": "Открыть в Orca",
           "807b13b9ec": "Изменить задачу",
           "moreIssueActions": "Другие действия с задачей",
@@ -10608,7 +10605,6 @@
           "sshConfigPickerEmptyHint": "Добавьте туда запись Host или вернитесь и введите параметры вручную.",
           "sshConfigPickerNoMatchHint": "Попробуйте другой фильтр или вернитесь и введите параметры вручную.",
           "sshConfigPickerMoreResults": "Показаны первые {{value0}} совпадений. Уточните фильтр для поиска остальных.",
-          "sshConfigPickerInOrca": "В Orca",
           "sshConfigPickerPreviouslyRemoved": "Убрано из Orca",
           "sshConfigPickerBack": "Назад",
           "fillFromSshConfig": "Заполнить из ~/.ssh/config…",
@@ -10620,7 +10616,6 @@
           "sshConfigPickerRetry": "Попробовать ещё раз",
           "sshConfigPickerResolving": "Чтение…",
           "pairingHelpShareComputer": "Создайте это на другом компьютере: Настройки → Удалённые серверы Orca → Поделиться этим компьютером.",
-          "nameInOrca": "Имя в Orca",
           "sshConfigPickerImportDescription": "Выберите сервер, чтобы заполнить форму, или добавьте все новые серверы в список серверов Orca.",
           "sshImportSynced_one": "В Orca добавлен {{count}} сервер.",
           "sshImportSynced_other": "В Orca добавлено {{count}} сервера.",
@@ -11967,7 +11962,6 @@
           "174f4a3c6d": "Управляйте терминалами и агентами с телефона.",
           "682293cadf": "Показывать кнопку Orca Mobile вверху левой боковой панели.",
           "d4f2b65f30": "Показывать ярлык Orca Mobile в боковой панели.",
-          "49089c92b3": "Показать кнопку Orca Mobile",
           "signInOutro": ", затем войдите в аккаунт или выполните сопряжение ниже.",
           "accountAccessNote": "Телефоны, на которых выполнен вход в ваш аккаунт, могут открывать этот компьютер."
         },
@@ -12702,7 +12696,6 @@
           "removing": "Удаление…",
           "testing": "Проверка…",
           "select": "Выбрать {{label}}",
-          "orcaServer": "Сервер Orca",
           "moreActions": "Другие действия для {{label}}",
           "testConnection": "Проверить подключение",
           "edit": "Изменить…",
@@ -15436,8 +15429,7 @@
                 "linear": "linear",
                 "tickets": "задачи",
                 "issues": "задачи",
-                "skill": "навык",
-                "orcaLinear": "orca-linear"
+                "skill": "навык"
               }
             }
           }
@@ -15558,7 +15550,6 @@
           "livePaneOne": "Активных панелей: 1",
           "livePanes": "Активных панелей: {{value0}}",
           "restartWarning": "Обновление перезапускает эти серверы. {{value0}} и {{value1}} могут ненадолго отключиться.",
-          "dca6780b3a": "Обновить удалённые серверы Orca",
           "refreshFailed": "Не удалось проверить подключённые серверы."
         },
         "RemoteServerUpdateStatus": {
@@ -16017,7 +16008,6 @@
           "signIn": "Войти в Orca",
           "title": "Учётная запись Orca",
           "description": "Мгновенно делитесь работой и подключайтесь к компьютеру через Orca Mobile откуда угодно.",
-          "searchDescription": "Вход и выход из учётной записи для артефактов и Orca Relay.",
           "managed": "Некоторые настройки Orca управляются вашей командой.",
           "deviceReportNamedViewers": "Владельцы и администраторы {{teams}} могут просматривать отчёты с этого устройства.",
           "deviceReportViewers": "Владельцы и администраторы команды могут просматривать отчёты с этого устройства.",
@@ -16030,13 +16020,6 @@
           "relayDescription": "Подключайте Orca Mobile к этому компьютеру через мобильную сеть или любой Wi-Fi.",
           "skillsTitle": "Публикация навыков",
           "skillsDescription": "Делитесь навыками по ссылке, не включённой в общий каталог, и устанавливайте их на других устройствах.",
-          "keywordAccount": "учётная запись",
-          "keywordLogin": "вход",
-          "keywordLogout": "выход",
-          "keywordSignIn": "вход",
-          "keywordSignOut": "выйти",
-          "keywordRelay": "ретранслятор",
-          "keywordCloud": "облако",
           "mdmManaged": "Ваша организация требует входа в аккаунт на этом устройстве."
         },
         "automations": {
@@ -16321,9 +16304,7 @@
             "confirmForget": "Забыть на этом компьютере",
             "keepLinked": "Сохранить связь",
             "forgetDescription": "Отвязать без обращения к серверу. Сам сервер может продолжать работать.",
-            "orcaVersion": "Orca на этом сервере: {{version}}",
             "stopOrcaDescription": "Останавливает Orca на SSH-сервере и удаляет её из списка.",
-            "updateOrcaOnHost": "Обновить Orca на этом сервере",
             "updateAnyway": "Всё равно обновить",
             "notNow": "Не сейчас",
             "forceUpdate": "Терминалы продолжают работать и переподключаются после перезапуска сервера.",
@@ -16709,7 +16690,6 @@
           "confirm": "Восстановить"
         },
         "SshTargetList": {
-          "addedInOrca": "Добавлено в Orca",
           "fromConfig": "Из ~/.ssh/config",
           "filteredCount": "{{count}} из {{total}}",
           "selectManualGroup": "Выбрать все серверы, добавленные в Orca",
@@ -16995,8 +16975,6 @@
           "stoppedTitle": "Остановлен после ошибки",
           "stoppedBody": "Он постоянно падал. Перезапустите, чтобы попробовать снова.",
           "invalidTitle": "Orca не может загрузить этот плагин",
-          "needsOrcaTitle": "Требуется Orca {{value0}} или новее",
-          "needsOrcaBody": "У вас Orca {{value0}}.",
           "newerTitle": "Доступна более новая версия",
           "newerBody": "Каталог изменился, пока вы были на этой странице.",
           "showNewer": "Показать новую",
@@ -21752,7 +21730,6 @@
             "zoomIn": "Увеличить",
             "resetZoom": "Сбросить масштаб",
             "appearance": "Внешний вид",
-            "appearanceMatchOrca": "Как в Orca",
             "appearanceLight": "Светлая",
             "appearanceDark": "Тёмная",
             "fitWidth": "По ширине",
@@ -22883,18 +22860,6 @@
           "copy": "Копировать"
         }
       },
-      "orca": {
-        "profiles": {
-          "signout": {
-            "confirm": {
-              "title": "Выйти из учётной записи Orca?",
-              "description": "Артефакты и Orca Relay будут недоступны до повторного входа. Локальные проекты и рабочие деревья сохранятся.",
-              "cancel": "Отмена",
-              "action": "Выйти"
-            }
-          }
-        }
-      },
       "linear-issue-attribute-filter-dropdowns": {
         "removeFilter": "Убрать фильтр {{value0}}",
         "teamRequired": "Выберите команду, чтобы загрузить статусы, исполнителей и метки этого рабочего пространства.",
@@ -22976,8 +22941,7 @@
         },
         "PluginListRow": {
           "official": "Официальный"
-        },
-        "PluginListGroup": {}
+        }
       },
       "terminalPane": {
         "useManualTerminalWorktreeParking": {
@@ -23300,11 +23264,7 @@
         "19af906d12": "Сохранить фильтр"
       },
       "OrcaSignInProgress": {
-        "waiting": "Ожидание входа в браузере",
-        "copyLink": "Копировать ссылку входа",
-        "copyFailed": "Не удалось скопировать ссылку.",
-        "signingIn": "Вход…",
-        "cancel": "Отмена"
+        "signingIn": "Вход…"
       },
       "plainSshTerminal": {
         "open": "Обычный терминал SSH",
@@ -23559,13 +23519,6 @@
       },
       "NativeChatResumeFailureGuidance": {
         "fallbackShort": "Не удалось возобновить.",
-        "unconfirmedShort": "Продолжение не подтверждено.",
-        "supersededShort": "После перезапуска пришла новая работа.",
-        "conflictShort": "Открыт в другом окне или терминале.",
-        "ownershipUnknownShort": "Ещё не готов.",
-        "notAttachedShort": "Не переподключился.",
-        "dispatchRejectedShort": "Агент отказался продолжить.",
-        "unsupportedShort": "Orca не может его возобновить.",
         "mayStillRunShort": "Его агент, возможно, ещё работает.",
         "notSignedInShort": "Вход не выполнен.",
         "notInstalledShort": "Агент не установлен.",
@@ -26127,7 +26080,6 @@
         "connectService": "Подключить {{service}}",
         "connected": "Подключено",
         "connectedIn": "Подключено: {{places}}",
-        "pausedStatus": "Приостановлено",
         "addOrg": "Добавить организацию",
         "addWorkspace": "Добавить рабочее пространство",
         "githubAsYou": "Он также может работать в GitHub от вашего имени через ваш вход в gh.",
@@ -32825,9 +32777,6 @@
         "datadog": {
           "siteLabel": "Сайт Datadog"
         },
-        "elsewhereLine": "Оно добавлено в {{place}}. Удалите его в разделе «Управление», чтобы добавить другое.",
-        "elsewhereOther": "Удалите его в разделе «Управление», чтобы добавить другое.",
-        "elsewhereTitle": "{{app}} уже добавлено в {{bot}}",
         "gitlab": {
           "hostHint": "Для собственного сервера или Dedicated. Оставьте пустым для GitLab.com.",
           "hostLabel": "Адрес GitLab (необязательно)"
@@ -32922,7 +32871,6 @@
       "viaComposio": "через Composio",
       "appsCaption": "Приложения",
       "searchComposio": "Поиск приложений Composio",
-      "searchAdded": "Поиск добавленных приложений",
       "search": "Поиск приложений",
       "filters": "Фильтры приложений",
       "categories": "Категории",
@@ -35188,7 +35136,6 @@
       "hostChoice": {
         "description": "Выберите, как {{bot}} будет входить в ваши Gmail, Calendar и Drive.",
         "orca": "Через Orca",
-        "soon": "Скоро",
         "orcaNote": "Войдите через Google.",
         "self": "Свой хостинг",
         "selfNote": "Ваше собственное приложение Google.",

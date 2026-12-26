@@ -53,7 +53,7 @@ export function connectorDescription(id: BotConnectorId): string {
       )
     case 'gitlab':
       return translate(
-        'bots.connectors.gitlab',
+        'auto.components.bots.bot.connector.descriptions.0531820b89',
         'Give the bot work on a GitLab server, signed in with the owner\u2019s personal access token.'
       )
     case 'github':

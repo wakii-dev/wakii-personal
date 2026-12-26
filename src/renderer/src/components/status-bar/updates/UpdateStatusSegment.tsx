@@ -1,7 +1,8 @@
 import React from 'react'
 import { AlertCircle, CheckCircle2, Clock3, Download, Loader2 } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { useAppStore } from '../../../store/index'
+import { appStoreActions } from '@/store/actions'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
 import { getUpdateInstallBlockGuidance } from '../../maintenance/update-card/update-install-block-guidance'
 
@@ -9,8 +10,8 @@ import { getUpdateInstallBlockGuidance } from '../../maintenance/update-card/upd
 export function UpdateStatusSegment(): React.JSX.Element | null {
   const t = useTranslate()
   const status = useAppStore((s) => s.updateStatus)
-  const collapsed = useAppStore((s) => s.updateCardCollapsed)
-  const setCollapsed = useAppStore((s) => s.setUpdateCardCollapsed)
+  const collapsed = useAppStoreKey('updateCardCollapsed')
+  const setCollapsed = appStoreActions.setUpdateCardCollapsed
 
   if (status.state !== 'downloading' && status.state !== 'downloaded' && status.state !== 'error') {
     return null
@@ -27,7 +28,7 @@ export function UpdateStatusSegment(): React.JSX.Element | null {
         icon: <Download className="size-3 text-muted-foreground" />,
         label: `${pct}%`,
         tooltip: t(
-          'auto.components.status.bar.UpdateStatusSegment.248ee5d8ef',
+          'auto.components.status.bar.updates.UpdateStatusSegment.28114ca677',
           'Wakii v{{value0}} downloading… {{value1}}%',
           { value0: status.version, value1: pct }
         ),
@@ -72,7 +73,7 @@ export function UpdateStatusSegment(): React.JSX.Element | null {
         icon: <CheckCircle2 className="size-3 text-emerald-500" />,
         label: t('auto.components.status.bar.UpdateStatusSegment.57a29c3b0e', 'Update ready'),
         tooltip: t(
-          'auto.components.status.bar.UpdateStatusSegment.9d13213a56',
+          'auto.components.status.bar.updates.UpdateStatusSegment.214357d768',
           'Wakii v{{value0}} ready to install',
           { value0: readyVersion }
         ),

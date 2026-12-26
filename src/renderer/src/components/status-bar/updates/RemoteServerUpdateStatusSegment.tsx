@@ -1,14 +1,14 @@
 import type React from 'react'
 import { AlertCircle, CheckCircle2, RefreshCw } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { useAppStore } from '@/store/index'
+import { appStoreActions } from '@/store/actions'
 import { useTranslate } from '@/i18n/use-translate'
 
 export function RemoteServerUpdateStatusSegment(): React.JSX.Element | null {
   const t = useTranslate()
-  const entryMap = useAppStore((state) => state.remoteServerUpdates)
-  const running = useAppStore((state) => state.remoteServerUpdatesRunning)
-  const setDialogOpen = useAppStore((state) => state.setRemoteServerUpdateDialogOpen)
+  const entryMap = useAppStoreKey('remoteServerUpdates')
+  const running = useAppStoreKey('remoteServerUpdatesRunning')
+  const setDialogOpen = appStoreActions.setRemoteServerUpdateDialogOpen
   const entries = [...entryMap.values()]
   const failed = entries.filter((entry) => entry.phase === 'failed').length
   const updated = entries.filter((entry) => entry.phase === 'updated').length
@@ -31,7 +31,7 @@ export function RemoteServerUpdateStatusSegment(): React.JSX.Element | null {
           { value0: updated + failed, value1: updateCohort.length }
         ),
         tooltip: t(
-          'auto.components.status.bar.RemoteServerUpdateStatusSegment.updatingTooltip',
+          'auto.components.status.bar.updates.RemoteServerUpdateStatusSegment.7e93aafbbb',
           'Remote Wakii Server updates are in progress'
         )
       }
@@ -44,7 +44,7 @@ export function RemoteServerUpdateStatusSegment(): React.JSX.Element | null {
             { count: failed, defaultValue_one: '{{count}} server update failed' }
           ),
           tooltip: t(
-            'auto.components.status.bar.RemoteServerUpdateStatusSegment.failedTooltip',
+            'auto.components.status.bar.updates.RemoteServerUpdateStatusSegment.b100d472e8',
             'Open Remote Wakii Server updates to review and retry'
           )
         }
@@ -56,7 +56,7 @@ export function RemoteServerUpdateStatusSegment(): React.JSX.Element | null {
             { count: updated, defaultValue_one: '{{count}} server updated' }
           ),
           tooltip: t(
-            'auto.components.status.bar.RemoteServerUpdateStatusSegment.updatedTooltip',
+            'auto.components.status.bar.updates.RemoteServerUpdateStatusSegment.3f2810a57c',
             'Remote Wakii Server updates completed'
           )
         }
