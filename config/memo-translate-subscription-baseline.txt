@@ -2,3 +2,4 @@
 # subscribe to UI language changes. Each entry needs a note saying why it renders no
 # translated text. Prune after a fix: pnpm check:memo-translate-subscription-ratchet --prune
 
+src/renderer/src/viewer/wakii-graph-nodes.tsx#ViewerNode

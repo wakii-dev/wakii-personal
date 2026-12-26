@@ -31,3 +31,10 @@
 1 src/shared/secure-storage/secure-file.ts
 1 src/shared/shell/launch/openssh-default-shell.ts
 1 src/shared/shell/testing/fish-binary-requirement.ts
+1 src/main/browser/network/egress/browser-route-egress-electron-launch.ts
+2 src/main/codex-accounts/legacy-wsl-auth-drain/legacy-wsl-runtime-auth-drain-script-harness.ts
+1 src/main/git/command-runner/git-exec-file-sync.ts
+2 src/main/pty/shell-startup/zsh-startup-hook-pty-harness.ts
+1 src/main/team-chat/lib/autonomy-relations.mjs
+1 src/main/team-chat/lib/dependency-contract.mjs
+1 src/main/team-chat/lib/linear-state.mjs

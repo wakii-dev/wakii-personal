@@ -119,3 +119,5 @@
 7 src/renderer/src/store/workspace-layout/frames/workspace-layout-frame-held-tabs.ts
 3 src/renderer/src/store/workspace-layout/frames/workspace-layout-frame-slices.ts
 10 src/renderer/src/store/workspace-layout/frames/workspace-layout-frame-store-patch.ts
+4 src/renderer/src/components/terminal-pane/render-health/recovery/terminal-recovery-ledger-test-store.ts
+13 src/renderer/src/runtime/browser/creation/testing/web-runtime-browser-creation-placement-test-rig.ts

@@ -4,3 +4,6 @@
 # Regenerate/prune: pnpm check:max-lines-ratchet --prune   (removes stale entries only)
 inline src/main/ipc/worktrees/worktree-remote.ts
 inline src/renderer/src/components/terminal-pane/pty-transport/remote-runtime/remote-runtime-pty-transport.ts
+inline src/main/bots/bot-items-writes.ts
+inline src/main/github/pull-requests/conflicts/conflict-summary.ts
+inline src/main/runtime/orca-runtime.ts
