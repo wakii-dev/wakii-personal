@@ -513,15 +513,6 @@ export function tailMessages(db, room, n = 20) {
     .toReversed()
 }
 
-// Command queue at-least-once: nhận những hàng chưa taken, đánh dấu taken_at —
-// hết last-write-wins của roomCmd single-slot.
-export function takeCommands(db, limit = 1) {
-  return db.prepare(`UPDATE commands SET taken_at = ?
-    WHERE id IN (SELECT id FROM commands WHERE taken_at IS NULL ORDER BY id LIMIT ?)
-    RETURNING id, action, payload`)
-    .all(Date.now(), limit)
-}
-
 // ── Mirror helpers (task_d1f593d88eb0) — giờ chỉ phục vụ import JSON cũ một lần ──
 
 // Singleton lazy-init — init fail (path bại, đĩa đầy) trả null, KHÔNG cache lỗi
@@ -675,11 +666,6 @@ export function appendLedger(db, l) {
   db.prepare('INSERT OR IGNORE INTO ledger (room, pane, session, kind, payload, ts) VALUES (?, ?, ?, ?, ?, ?)')
     .run(l.room, l.pane ?? null, l.session ?? '', l.kind ?? null,
       l.payload ? JSON.stringify(l.payload) : null, l.ts || Date.now())
-}
-
-export function enqueueCommand(db, action, payload) {
-  db.prepare('INSERT INTO commands (action, payload) VALUES (?, ?)')
-    .run(action, JSON.stringify(payload ?? {}))
 }
 
 // ── Cutover DB-only (CEO 10/11): DB là kho duy nhất — JSON/JSONL chỉ là nguồn
