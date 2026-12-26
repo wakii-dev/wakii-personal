@@ -40,7 +40,15 @@ Logic domain sống trong `lib/*.mjs` — bảng layer dưới là NGUỒN SỰ 
 | L2 | `lib/autonomy-pr.mjs` | PR pipeline: review→pr_open + pr_url, fail-safe blocked, giám sát merged→done (KHÔNG auto-merge) | team-db |
 | L0 | `lib/setup-workspace-symlinks.mjs` | symlink workspace cho room | (không deps nội bộ) |
 | L0 | `lib/team-rooms-worktree-sync.mjs` | sync rooms ↔ worktree | (không deps nội bộ) |
-| L1 | `lib/team-db.mjs` | team-chat.db SQLite (initTeamDb WAL + migrations 7 bảng; upsertWorker/tailMessages/takeCommands/tickets) | claude-root |
+| L1 | `lib/team-db.mjs` | team-chat.db SQLite (initTeamDb WAL + migrations; upsertWorker/tailMessages) | claude-root, team-db-schema |
+| L0 | `lib/team-db-schema.mjs` | DDL migrations (MIGRATIONS array) — thuần chuỗi SQL | (không deps nội bộ) |
+| L0 | `lib/conformance-asserts.mjs` | 5 assert conformance (canonical path/CLI parity/run-ownership/schema pairs/orphan DAG) | (không deps nội bộ) |
+| L2 | `lib/context-bundle.mjs` | context.bundle — startup pack 1 call (room/dag/checkpoint/lessons/docs) | claude-root, team-db |
+| L1 | `lib/kit-drift.mjs` | kit drift check | claude-root |
+| L4 | `lib/kit-first-run.mjs` | first-run install gate | kit-bins |
+| L1 | `lib/migration-checklist.mjs` | migration checklist verify | team-db-schema |
+| L0 | `lib/snooze.mjs` | snooze helper | (không deps nội bộ) |
+| L0 | `lib/autonomy-signals.mjs` | signals thuần | (không deps nội bộ) |
 | L1 | `lib/kit-bins.mjs` | kit guard/repeat-guard, catalog, kitHash, intact, capability, runKit | L0 |
 | L2 | `lib/bus.mjs` | chat bus JSONL (readTail/appendLine) + re-export homeDir/chatDir từ claude-root | claude-root, team-db |
 | L2 | `lib/team-db-import.mjs` | import JSONL → DB | team-db |

@@ -639,5 +639,19 @@ CREATE INDEX IF NOT EXISTS idx_learning_correlation ON company_learning_entries(
     sql: `
 DROP TABLE IF EXISTS commands;
 `
+  },
+  {
+    // v25 (P3.1 queue Wakii, B chốt retire autonomy-cron): DROP tickets +
+    // timeline trigger — nguồn sự thật ticket = portal DAG (orchestration.db),
+    // room tickets workflow retired (team-chat bin bỏ claim/tickets/depends/
+    // timeline; autonomy-cron-run.sh xoá).
+    version: 25,
+    sql: `
+DROP TRIGGER IF EXISTS trg_tickets_status_timeline;
+DROP INDEX IF EXISTS idx_tickets_provider_issue;
+DROP INDEX IF EXISTS idx_tickets_room_status;
+DROP INDEX IF EXISTS idx_tickets_active;
+DROP TABLE IF EXISTS tickets;
+`
   }
 ]
