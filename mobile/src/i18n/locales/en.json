@@ -111,7 +111,10 @@
       "spacingCompact": "Compact",
       "spacingDefault": "Default",
       "spacingRelaxed": "Relaxed",
-      "reset": "Reset text settings"
+      "reset": "Reset text settings",
+      "previewAnswer": "The test waits on `setTimeout(0)` while the stream is still flushing, so it passes only when the flush wins.",
+      "previewQuestion": "Why is the resume test flaky?",
+      "previewTools": "Read 3 files · Ran pnpm test"
     },
     "nativeNotificationDeliverySettings": {
       "loadFailed": "Could not load delivery settings. Reopen this screen to retry.",
@@ -670,7 +673,12 @@
       "allAgents": "All agents",
       "lastUpdated": "Last updated",
       "created": "Created",
-      "agents": "Agents"
+      "agents": "Agents",
+      "noAgents": "No agents",
+      "agentCount": "{{count}} agents",
+      "agentsLabel": "Agents: {{agents}}",
+      "sortLabel": "Sort sessions: {{sort}}",
+      "sort": "Sort"
     },
     "filterSheet": {
       "title": "Filter & sort",
@@ -6807,7 +6815,10 @@
       "itemMissing": "That item isn’t on this computer."
     },
     "activity": {
-      "loading": "Loading activity…"
+      "loading": "Loading activity…",
+      "readFailed": "Couldn’t load activity.",
+      "lastRead": "Showing the last activity read.",
+      "retry": "Retry"
     },
     "automations": {
       "couldNotFinish": "Couldn’t finish",
@@ -6897,7 +6908,8 @@
     "saveFailed": "Couldn’t save",
     "sheet": {
       "automations": "Automations",
-      "settings": "Settings"
+      "settings": "Settings",
+      "activity": "Activity"
     },
     "events": {
       "slack": {
@@ -7970,6 +7982,9 @@
         "compacting": "Compacting the chat…",
         "starting": "Starting up…",
         "attention": "Waiting for you in the chat"
+      },
+      "strip": {
+        "view": "View"
       }
     },
     "needs": {
@@ -10048,7 +10063,8 @@
       "showMoreAgents_one": "Show {{count}} more agent",
       "showMoreAgents_other": "Show {{count}} more agents",
       "showMoreComputers_one": "Show {{count}} more computer",
-      "showMoreComputers_other": "Show {{count}} more computers"
+      "showMoreComputers_other": "Show {{count}} more computers",
+      "idleCount": "{{count}} idle"
     },
     "actions": {
       "offlineHint": "Its desktop is offline.",

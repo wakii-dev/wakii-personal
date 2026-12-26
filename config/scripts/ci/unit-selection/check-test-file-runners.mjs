@@ -57,9 +57,32 @@ const NON_UNIT_TEST_RUNNERS = [
   {
     name: 'bots chat-tree bench (node tests/tools/benchmarks/bot-chat-tree/bot-chat-tree-bench.mjs)',
     manual: true,
-    include: ['tests/tools/benchmarks/bot-chat-tree/*-benchmark.ts'],
+    include: [
+      'tests/tools/benchmarks/bot-chat-tree/*-benchmark.ts',
+      'tests/tools/benchmarks/bot-chat-tree/*-benchmark.test.tsx'
+    ],
     sources: ['tests/tools/benchmarks/bot-chat-tree/vitest.bot-chat-tree-bench.config.ts'],
-    mirrors: ["'tests/tools/benchmarks/bot-chat-tree/bot-chat-tree-notices-benchmark.ts'"]
+    mirrors: [
+      "'tests/tools/benchmarks/bot-chat-tree/bot-chat-tree-notices-benchmark.ts'",
+      "'tests/tools/benchmarks/bot-chat-tree/bots-changed-renders-benchmark.test.tsx'"
+    ]
+  },
+  {
+    name: 'bots panel-fold bench (tests/tools/benchmarks/bot-panel-fold)',
+    include: ['tests/tools/benchmarks/bot-panel-fold/*-benchmark.test.tsx'],
+    sources: ['tests/tools/benchmarks/bot-panel-fold/vitest.bot-panel-fold-bench.config.ts'],
+    mirrors: [
+      "include: ['tests/tools/benchmarks/bot-panel-fold/bot-panel-fold-benchmark.test.tsx']"
+    ]
+  },
+  {
+    // Runtime suite modules (src/**/*.spec.ts) register through sibling `.spec` registration
+    // modules; the fork pruned some entry importers, so they currently run ad hoc, not from CI.
+    name: 'runtime spec suites (ad hoc vitest run <file>)',
+    manual: true,
+    include: ['src/**/*.spec.ts', 'src/**/*.spec.tsx', 'src/**/*test-support.ts'],
+    sources: [],
+    mirrors: []
   },
   {
     name: 'mobile',
@@ -69,6 +92,24 @@ const NON_UNIT_TEST_RUNNERS = [
       'root: import.meta.dirname',
       "'src/**/*.test.ts', 'src/**/*.test.tsx', 'scripts/**/*.test.ts'"
     ]
+  },
+  {
+    // Standalone CLI suites run directly (`node .anti-slop-plugin/rules/<rule>.test.ts`) —
+    // oxlint's RuleTester needs no test-framework globals and they exit non-zero on failure.
+    name: 'anti-slop rule suites (node .anti-slop-plugin/rules/<rule>.test.ts)',
+    manual: true,
+    include: ['.anti-slop-plugin/**/*.test.ts'],
+    sources: [],
+    mirrors: []
+  },
+  {
+    // Standalone CLI suites run directly (`node config/team-chat-kit/kit/tests/<name>.test.mjs`)
+    // against the kit's real bins and a temp team-chat.db; vitest cannot collect them.
+    name: 'team-chat-kit CLI tests (node config/team-chat-kit/...)',
+    manual: true,
+    include: ['config/team-chat-kit/**/*.test.{mjs,ts,tsx}', 'config/team-chat-kit/**/*-tests.mjs'],
+    sources: [],
+    mirrors: []
   },
   ...['push', 'relay'].map((app) => ({
     name: `cloud ${app}`,
@@ -107,7 +148,8 @@ export const TEST_RUNNERS = [
     include: DEDICATED_UNIT_FILES,
     // Those jobs run config/vitest.config.ts, so a file there still needs a UNIT_INCLUDE name.
     within: UNIT_INCLUDE,
-    sources: ['.github/workflows/pr.yml', '.github/workflows/unit-tests.yml'],
+    // The fork prunes unit-tests.yml; pr.yml holds the dedicated unit jobs it mirrors.
+    sources: ['.github/workflows/pr.yml'],
     mirrors: DEDICATED_UNIT_FILES.map((glob) => glob.replace(/\*\*$/, ''))
   },
   ...NON_UNIT_TEST_RUNNERS
@@ -129,6 +171,11 @@ export function findRunnerDrift(runners, readSource) {
   const problems = []
   for (const { name, sources = [], mirrors = [] } of runners) {
     const texts = sources.map((source) => [source, readSource(source)])
+    // This fork prunes .github/ and cloud/ on each upstream sync; a runner whose whole
+    // config world is pruned has nothing to mirror here, so it is not drift.
+    if (sources.length > 0 && texts.every(([, text]) => text === null)) {
+      continue
+    }
     for (const [source, text] of texts) {
       if (text === null) {
         problems.push(`${name}: ${source} is missing`)

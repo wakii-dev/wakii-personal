@@ -11,11 +11,10 @@ import {
 } from 'node:fs'
 import { spawnSync, execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
-import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
+const HERE = import.meta.dirname
 const BIN = join(HERE, '..', 'bin')
 const root = mkdtempSync(join(tmpdir(), 'pg-id-'))
 // bugfix 14/11 (test leak watcher): watcher nền phải chết theo test —
@@ -53,7 +52,7 @@ const env = {
   TEAM_AUTO_CLOSE_WATCH_MAX_RUNTIME: '3'
 }
 const b64 = Buffer.from(wt).toString('base64url')
-const markerPath = join(gates, b64 + '.json')
+const markerPath = join(gates, `${b64}.json`)
 writeFileSync(markerPath, JSON.stringify({ taskId: 't1', planGateOpen: true, worktreePath: wt }))
 const guard = (payload) =>
   spawnSync('python3', [join(BIN, 'story-guard-plan-gate')], {
@@ -68,7 +67,7 @@ const run = (bin, args, extraEnv = {}) =>
   })
 const ok = (cond, msg) => {
   if (!cond) {
-    console.error('FAIL: ' + msg)
+    console.error(`FAIL: ${msg}`)
     process.exit(1)
   }
 }
@@ -108,21 +107,22 @@ let r = run('team-orch', [
   '--room',
   'demo-hello'
 ])
-ok(r.status === 0, 'register phải exit 0: ' + r.stderr)
+ok(r.status === 0, `register phải exit 0: ${r.stderr}`)
 ok(workerRow('term_smith')?.name === 'smith', 'registration ghi pane→name (DB workers)')
 
 // pane đã đăng ký, giả danh weaver → exit 1; đúng tên smith → exit 0
-r = run('team-chat', ['send', 'giả danh', '--from', 'weaver'], { ORCA_AGENT_PANE: 'term_smith' })
-  '--channel', 'general',
+r = run('team-chat', ['send', 'giả danh', '--from', 'weaver', '--channel', 'demo-hello'], {
+  ORCA_AGENT_PANE: 'term_smith'
+})
 ok(r.status === 1 && /TỪ CHỐI/.test(r.stderr), 'spoof phải bị từ chối exit 1')
-r = run('team-chat', ['send', 'smith thật', '--from', 'smith'], { ORCA_AGENT_PANE: 'term_smith' })
-  '--channel', 'general',
-ok(r.status === 0, 'gửi đúng tên phải OK: ' + r.stderr)
+r = run('team-chat', ['send', 'smith thật', '--from', 'smith', '--channel', 'demo-hello'], {
+  ORCA_AGENT_PANE: 'term_smith'
+})
+ok(r.status === 0, `gửi đúng tên phải OK: ${r.stderr}`)
 ok(lastMsg()?.from === 'smith', 'bus ghi tên smith')
 
 // pane KHÔNG đăng ký → tự do (Wakii/Captain terminal)
-r = run('team-chat', ['send', 'từ terminal tự do', '--from', 'captain'], {
-  '--channel', 'general',
+r = run('team-chat', ['send', 'từ terminal tự do', '--from', 'captain', '--channel', 'demo-hello'], {
   ORCA_AGENT_PANE: 'term_other'
 })
 ok(r.status === 0, 'pane chưa đăng ký phải tự do')
@@ -168,7 +168,7 @@ const r2 = spawnSync(
     env: { ...env2, ORCA_AGENT_PANE: '' }
   }
 )
-ok(r2.status === 0, 'captain duyệt phải exit 0: ' + r2.stderr)
+ok(r2.status === 0, `captain duyệt phải exit 0: ${r2.stderr}`)
 ok(
   JSON.parse(readFileSync(markerPath, 'utf8')).planGateOpen === false,
   'marker đóng sau captain duyệt'
@@ -210,7 +210,7 @@ const r3 = spawnSync(
     env: env3
   }
 )
-ok(r3.status === 0, 'worker-start (stub) phải exit 0: ' + r3.stderr + r3.stdout)
+ok(r3.status === 0, `worker-start (stub) phải exit 0: ${r3.stderr}${r3.stdout}`)
 // hooks cài vào wt2
 const settingsPath = join(wt2, '.claude', 'settings.json')
 ok(existsSync(settingsPath), 'worker-start cài .claude/settings.json vào worktree')
@@ -253,7 +253,7 @@ ok(
 )
 // marker mở theo worktree thật bóc từ receipt
 const b642 = Buffer.from(wt2).toString('base64url')
-const marker2 = JSON.parse(readFileSync(join(gates, b642 + '.json'), 'utf8'))
+const marker2 = JSON.parse(readFileSync(join(gates, `${b642}.json`), 'utf8'))
 ok(
   marker2.planGateOpen === true && marker2.worktreePath === wt2,
   'plan-gate mở theo path từ receipt'

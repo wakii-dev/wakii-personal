@@ -1,11 +1,19 @@
 import { build } from 'esbuild'
-import { globSync, readFileSync } from 'node:fs'
+import { existsSync, globSync, readFileSync } from 'node:fs'
 import { isBuiltin } from 'node:module'
 import path from 'node:path'
 
 // Cloud Verify installs only cloud dependencies. Desktop changes can affect its tests without triggering it.
 const root = path.resolve(import.meta.dirname, '../../../..')
 const relay = 'cloud/apps/relay-edge'
+// This fork prunes mobile/ and cloud/ on each upstream sync (keep-deleted policy), but merges can
+// partially resurrect the sources without their manifest. Nothing to guard then.
+if (!existsSync(path.join(root, relay, 'package.json'))) {
+  console.log(
+    `[cloud-relay-test-imports] ${relay}/package.json absent (pruned cloud tree); skipping.`
+  )
+  process.exit(0)
+}
 const manifest = JSON.parse(readFileSync(path.join(root, relay, 'package.json'), 'utf8'))
 const packages = Object.keys({ ...manifest.dependencies, ...manifest.devDependencies })
 const entryPoints = globSync(`${relay}/test/**/*.test.ts`, { cwd: root }).map((file) =>

@@ -85,7 +85,13 @@ beforeAll(() => {
   // userData/bots trong worktree (coordinator review finding)
   process.env.ORCA_APP_DATA = appData
   setAppEnvironment({
-    getPath: (name) => (name === 'appData' || name === 'userData' ? appData : name)
+    getPath: (name) => (name === 'appData' || name === 'userData' ? appData : name),
+    getAppPath: () => appData,
+    getVersion: () => 'test',
+    isPackaged: () => false,
+    onWillQuit: () => {},
+    exit: () => {},
+    getAppMetrics: () => []
   })
 })
 
