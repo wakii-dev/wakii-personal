@@ -32,12 +32,8 @@ import {
   withTeamDbVal,
   ensureRoom,
   upsertWorkerFull,
-  savePendingAnnounce,
-  listPendingAnnounces,
-  clearPendingAnnounce,
-  claimTicketStateNotified,
-} from './team-db.mjs'
-import { ticketNotifKey } from './autonomy-notify.mjs'
+    listPendingAnnounces,
+    } from './team-db.mjs'
 
 let dir
 
@@ -94,7 +90,8 @@ describe('initTeamDb', () => {
     expect(tables).toContain('messages')
     expect(tables).toContain('schema_migrations')
     expect(tables).not.toContain('commands')
-    expect(db.prepare('SELECT COUNT(*) c FROM schema_migrations').get().c).toBe(24) // v1..v23 + v24 DROP commands (P3.2)
+    expect(tables).not.toContain('tickets') // (P3.1) drop cùng timeline trigger
+    expect(db.prepare('SELECT COUNT(*) c FROM schema_migrations').get().c).toBe(25) // v1..v23 + v24 DROP commands (P3.2) + v25 DROP tickets (P3.1)
     db.close()
   })
 
@@ -378,35 +375,3 @@ describe('recentPollMessages — tin 🔄 poll lọc theo ts (HOI-24)', () => {
   })
 })
 
-describe('pending announce kv — tin 🎟 append fail retry (HOI-24)', () => {
-  it('save → list (decode JSON, ticketId từ key) → clear → list rỗng', () => {
-    const db = initTeamDb(join(dir, 'pending-announce.db'))
-    savePendingAnnounce(db, 'tk-1', 'orca', '🎟 ticket WAK-1 vào room')
-    savePendingAnnounce(db, 'tk-2', 'beta', '🎟 ticket WAK-2 vào room')
-    const out = listPendingAnnounces(db)
-    expect(out).toEqual([
-      { ticketId: 'tk-1', room: 'orca', text: '🎟 ticket WAK-1 vào room' },
-      { ticketId: 'tk-2', room: 'beta', text: '🎟 ticket WAK-2 vào room' },
-    ])
-    clearPendingAnnounce(db, 'tk-1')
-    expect(listPendingAnnounces(db).map((p) => p.ticketId)).toEqual(['tk-2'])
-    db.close()
-  })
-
-  it('save đè pending cũ cùng ticket (INSERT OR REPLACE) — không tích đống', () => {
-    const db = initTeamDb(join(dir, 'pending-announce-2.db'))
-    savePendingAnnounce(db, 'tk-1', 'orca', 'text cũ')
-    savePendingAnnounce(db, 'tk-1', 'orca', 'text mới')
-    expect(listPendingAnnounces(db)).toHaveLength(1)
-    expect(listPendingAnnounces(db)[0].text).toBe('text mới')
-    db.close()
-  })
-
-  it('claimTicketStateNotified ghi kv key ĐÚNG ticketNotifKey (chống drift HOI-24)', () => {
-    const db = initTeamDb(join(dir, 'notif-key.db'))
-    expect(claimTicketStateNotified(db, 'tk-9', 'blocked')).toBe(true)
-    expect(db.prepare('SELECT value FROM kv WHERE key = ?').get(ticketNotifKey('tk-9', 'blocked')).value).toBe('1')
-    expect(claimTicketStateNotified(db, 'tk-9', 'blocked')).toBe(false) // claim lần 2 → false
-    db.close()
-  })
-})

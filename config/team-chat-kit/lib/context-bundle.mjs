@@ -6,7 +6,6 @@
 import { readdirSync, statSync } from 'node:fs'
 import { join, dirname, basename } from 'node:path'
 import { resolveDbPath } from './claude-root.mjs'
-import { listActiveTickets } from './team-db.mjs'
 
 /** Routing multi-client (storage amend v1.2): team-chat-<client>.db cạnh
  * team-chat.db mặc định. clientId chỉ [A-Za-z0-9._-] — chặn path traversal.
@@ -52,11 +51,17 @@ export function roomBlock(db, room, { lastMessages = 10 } = {}) {
   return { room, exists: true, worktree: row.worktree, status: row.status, feature: row.feature, repo: row.repo, workers, messages }
 }
 
-/** Khối dag: tickets active của room (listActiveTickets — cùng nguồn captain). */
+/** Khối dag: tickets active của room — (P3.1) bảng tickets đã DROP khỏi
+ * team-chat.db (nguồn sự thật = portal DAG/orchestration.db); đọc trực tiếp
+ * với guard — bảng thiếu → rỗng. */
 export function dagBlock(db, room) {
   let tickets = []
   try {
-    tickets = listActiveTickets(db, room).map((t) => ({
+    tickets = db.prepare(
+      "SELECT identifier, status, priority, dispatch_id, updated_at FROM tickets "
+      + "WHERE room = ? AND archived_at = 0 AND status IN "
+      + "('queued','planning','building','review') ORDER BY created_at"
+    ).all(room).map((t) => ({
       identifier: t.identifier ?? t.id,
       status: t.status,
       priority: t.priority ?? null,

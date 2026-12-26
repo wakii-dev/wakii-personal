@@ -584,7 +584,14 @@
       "type": "bin",
       "category": "ops",
       "description": "CLI vào bus chat team (~/.claude/chat/team-chat.jsonl): send/read/tail — Captain & workers báo DONE/BLOCKED, panel app đọc cùng bus",
-      "owner": "wakii"
+      "owner": "wakii",
+      "inputs": [
+        "send|plan|done|ask|blocked <text> --channel",
+        "rooms",
+        "read [--channel]",
+        "open-items [--channel]",
+        "path"
+      ]
     },
     {
       "name": "team-workflow",
@@ -1446,17 +1453,6 @@
         "--room <id>"
       ],
       "outputs": "briefing text stdout",
-      "owner": "team-core"
-    },
-    {
-      "name": "autonomy-cron-run.sh",
-      "type": "bin",
-      "category": "infra",
-      "description": "Tier 3 headless captain loop — cron runner autonomy (design 14/11)",
-      "inputs": [
-        "--room <id>"
-      ],
-      "outputs": "cron tick actions",
       "owner": "team-core"
     },
     {
