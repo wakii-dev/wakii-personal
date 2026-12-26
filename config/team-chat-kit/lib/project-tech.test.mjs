@@ -3,11 +3,10 @@
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { projectTechBlock } from './project-tech.mjs'
 
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../..')
+const REPO_ROOT = resolve(import.meta.dirname, '../../../../..')
 
 function makeProject(files) {
   const root = mkdtempSync(join(tmpdir(), 'proj-tech-'))

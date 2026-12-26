@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- pre-existing length at wakii-dev tip; split deferred to a focused refactor */
 import type { PluginEventName } from '../../shared/plugins/contributions/plugin-event-contribution'
 import {
   capabilityKinds,

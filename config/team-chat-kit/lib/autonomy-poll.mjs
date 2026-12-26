@@ -40,7 +40,7 @@ export function createAutonomyPoll({
   // (đầy per-room hoặc hết ngân sách toàn cục) → queued chưa nhận vẫn phải được
   // captain nhặt. Chỉ chạy ở tick fetch thật → không lặp.
   const rewakeQueued = async (room) => {
-    if (!listQueuedUnclaimed) return
+    if (!listQueuedUnclaimed) {return}
     try {
       const unclaimed = await listQueuedUnclaimed(room)
       if (unclaimed.length > 0) {
@@ -50,15 +50,15 @@ export function createAutonomyPoll({
         // thì không đổi state, guard chặn = kẹt vĩnh viễn nếu captain miss).
         // claim lỗi → văng ra catch (skip wake tick đó — logged).
         const hasStaleBuilding = unclaimed.some((t) => t.status === 'building')
-        if (hasStaleBuilding && claimRewake && (await claimRewake(room, unclaimed)) !== true) return
-        log('[autonomy] room #' + room + ' còn ' + unclaimed.length + ' ticket queued chưa nhận — wake lại captain')
+        if (hasStaleBuilding && claimRewake && (await claimRewake(room, unclaimed)) !== true) {return}
+        log(`[autonomy] room #${  room  } còn ${  unclaimed.length  } ticket queued chưa nhận — wake lại captain`)
         await wake(room, unclaimed)
       }
-    } catch (e) { log('[autonomy] re-wake lỗi: ' + ((e && e.message) || e)) }
+    } catch { log(`[autonomy] re-wake lỗi: ${  (e && e.message) || e}`) }
   }
   const pollTick = async (rooms, signals = {}) => {
     const roomList = [...(rooms || [])]
-    if (!roomList.length) return { fetched: 0, newTickets: 0 }
+    if (!roomList.length) {return { fetched: 0, newTickets: 0 }}
     // enabled=false → zero work: không fetch, không enqueue, không đụng throttle.
     const active = []
     for (const room of roomList) {
@@ -68,10 +68,10 @@ export function createAutonomyPoll({
         active.push({ room, settings: s })
       }
     }
-    if (!active.length) return { fetched: 0, newTickets: 0 }
+    if (!active.length) {return { fetched: 0, newTickets: 0 }}
     // HOI-20 seam pollNow (nút "Thử lại ngay" panel): signals.force → reset mốc
     // nội bộ cho tick NÀY (bỏ throttle đúng 1 lần — mốc set lại ngay dưới).
-    if (signals && signals.force === true) lastPollAt = 0
+    if (signals && signals.force === true) {lastPollAt = 0}
     // HOI-54 tick adaptive: room có ticket active (building/review/pr_open) →
     // poll nhanh hơn (2'). lastPollAt là mốc toàn cục giữ nguyên — min interval
     // của room active thắng, mọi room hưởng nhịp nhanh (1 mốc chung như cũ).
@@ -80,11 +80,11 @@ export function createAutonomyPoll({
       for (const a of active) {
         try {
           const ms = await intervalFor(a.room)
-          if (ms && ms > 0 && ms < interval) interval = ms
-        } catch (e) { log('[autonomy] intervalFor lỗi room #' + a.room + ': ' + ((e && e.message) || e)) }
+          if (ms && ms > 0 && ms < interval) {interval = ms}
+        } catch { log(`[autonomy] intervalFor lỗi room #${  a.room  }: ${  (e && e.message) || e}`) }
       }
     }
-    if (now() - lastPollAt < interval) return { fetched: 0, newTickets: 0, throttled: true }
+    if (now() - lastPollAt < interval) {return { fetched: 0, newTickets: 0, throttled: true }}
     lastPollAt = now()
     // HOI-21 mục 5: ngân sách TOÀN CỤC — tổng ticket chưa terminal qua MỌI room
     // ≤ maxConcurrent toàn cục. Settings chưa có key mới → nguồn = max
@@ -97,11 +97,11 @@ export function createAutonomyPoll({
         globalActive += await countActive(a.room)
         globalMax = Math.max(globalMax, a.settings.maxConcurrent || 0)
       }
-    } catch (e) {
+    } catch {
       // HOI-24: count partial → ngân sách UNKNOWN, không dùng số dở để chặn
       // (fail-open giữ semantic đã duyệt HOI-21 mục 5).
       globalBudgetKnown = false
-      log('[autonomy] queue: lỗi đếm ngân sách toàn cục: ' + ((e && e.message) || e))
+      log(`[autonomy] queue: lỗi đếm ngân sách toàn cục: ${  (e && e.message) || e}`)
     }
     let totalFetched = 0
     let totalNew = 0
@@ -114,7 +114,7 @@ export function createAutonomyPoll({
           // nhặt — không thì room kẹt vĩnh viễn (fetch bị chặn, wake cũ chỉ chạy
           // với ticket MỚI). Chỉ chạy ở tick fetch thật (throttle 7') → không lặp.
           await rewakeQueued(room)
-          log('[autonomy] room #' + room + ' đầy (' + activeN + '/' + settings.maxConcurrent + ' active) — bỏ qua tick này')
+          log(`[autonomy] room #${  room  } đầy (${  activeN  }/${  settings.maxConcurrent  } active) — bỏ qua tick này`)
           continue
         }
         // Ngân sách toàn cục hết → room này skip lần đó (không ticket mới).
@@ -122,7 +122,7 @@ export function createAutonomyPoll({
         // chỉ vì ngân sách toàn cục đầy (cùng ruling CEO 14/11 với room-full).
         if (globalBudgetKnown && globalMax > 0 && globalActive >= globalMax) {
           await rewakeQueued(room)
-          log('[autonomy] queue: hết ngân sách toàn cục (' + globalActive + '/' + globalMax + ' đang chạy)')
+          log(`[autonomy] queue: hết ngân sách toàn cục (${  globalActive  }/${  globalMax  } đang chạy)`)
           continue
         }
         const issues = await fetchIssues({
@@ -145,7 +145,7 @@ export function createAutonomyPoll({
         }
         if (newest !== settings.lastSeenIssueAt) {
           await writeSettings(room, { ...settings, lastSeenIssueAt: newest })
-          log('[autonomy] room #' + room + ' lastSeenIssueAt → ' + newest)
+          log(`[autonomy] room #${  room  } lastSeenIssueAt → ${  newest}`)
         }
         // HOI-46 B4 — backfill "mốc kẹt": issue updatedAt TRƯỚC lastSeenIssueAt
         // không bao giờ qua fetch incremental. Cứ N tick fetch thật: fetch 1 lần
@@ -161,25 +161,25 @@ export function createAutonomyPoll({
             let recovered = 0
             for (const issue of all) {
               // Backfill vẫn tôn trọng ngân sách toàn cục — như nhánh fetch thường.
-              if (globalBudgetKnown && globalMax > 0 && globalActive >= globalMax) break
+              if (globalBudgetKnown && globalMax > 0 && globalActive >= globalMax) {break}
               const t = await enqueue({ room, provider: settings.taskSource.kind, issue })
               if (t) { recovered++; insertedTickets.push(t); globalActive++ }
             }
             if (recovered > 0) {
-              log('[autonomy] room #' + room + ' backfill: import ' + recovered + ' issue cũ kẹt trước mốc lastSeenIssueAt')
+              log(`[autonomy] room #${  room  } backfill: import ${  recovered  } issue cũ kẹt trước mốc lastSeenIssueAt`)
             }
-          } catch (e) {
-            log('[autonomy] room #' + room + ' backfill lỗi (tick chính vẫn sống): ' + ((e && e.message) || e))
+          } catch {
+            log(`[autonomy] room #${  room  } backfill lỗi (tick chính vẫn sống): ${  (e && e.message) || e}`)
           }
         }
         totalNew += insertedTickets.length
         if (insertedTickets.length > 0) {
-          log('[autonomy] room #' + room + ': ' + insertedTickets.length + ' ticket mới — wake captain')
+          log(`[autonomy] room #${  room  }: ${  insertedTickets.length  } ticket mới — wake captain`)
           await wake(room, insertedTickets) // đúng 1 lần/tick có ticket mới (không per-ticket)
           // Fix ngâm queue 15/11: ingest xong → tick cron NGAY (1 lần/batch).
           // Lỗi hook không được giết tick.
           if (onIngest) {
-            try { await onIngest(room) } catch (e) { log('[autonomy] onIngest lỗi: ' + ((e && e.message) || e)) }
+            try { await onIngest(room) } catch { log(`[autonomy] onIngest lỗi: ${  (e && e.message) || e}`) }
           }
         } else {
           // HOI-25 (CEO 14/11 22:3x): room KHÔNG đầy + fetch thật "mới 0" —
@@ -190,19 +190,19 @@ export function createAutonomyPoll({
         }
         // Slice 4: giám sát PR cùng throttle (merged→done); lỗi do monitorPrs
         // tự bắt — nhưng vẫn không được giết tick nếu văng ra.
-        if (monitorPrs) await monitorPrs(room).catch((e) => log('[autonomy-pr] lỗi tick: ' + ((e && e.message) || e)))
+        if (monitorPrs) {await monitorPrs(room).catch((e) => log(`[autonomy-pr] lỗi tick: ${((e && e.message) || e)}`))}
         // HOI-21 mục 1 (pilot observability): sau mỗi FETCH THẬT → hook observe
         // (main post tin 🔄 vào room). Lỗi hook không được giết tick.
         if (observe) {
           try {
             const tickets = listActive ? await listActive(room) : []
             await observe(room, { fetched: issues.length, newTickets: insertedTickets.length, tickets })
-          } catch (e) { log('[autonomy] observe lỗi: ' + ((e && e.message) || e)) }
+          } catch { log(`[autonomy] observe lỗi: ${  (e && e.message) || e}`) }
         }
-      } catch (e) {
+      } catch {
         // Lỗi task source (rate-limit, auth, JSON hỏng…) → skip tick đó.
         if (isRateLimitError(e)) { rlCount++; rlLastAt = now() }
-        log('[autonomy] room #' + room + ' fetch lỗi: ' + ((e && e.message) || e))
+        log(`[autonomy] room #${  room  } fetch lỗi: ${  (e && e.message) || e}`)
       }
     }
     return { fetched: totalFetched, newTickets: totalNew }

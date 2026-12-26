@@ -72,7 +72,7 @@ export type PaddingLineBetweenStatementsSchema0 = {
   next: StatementOption
 }[]
 
-export interface SelectorOption {
+export type SelectorOption = {
   selector: string
   lineMode?: 'any' | 'singleline' | 'multiline'
 }

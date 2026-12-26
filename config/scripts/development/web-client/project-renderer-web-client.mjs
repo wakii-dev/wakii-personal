@@ -22,7 +22,7 @@ const visitedEntries = new Set()
 const PDFJS_VIEWER_ASSET_DIRS = ['cmaps', 'standard_fonts', 'wasm']
 const TEXT_REFERENCE_OUTPUT = /\.(?:css|html|m?js|svg)$/
 
-function renameWithWatchersRelease(from, to) {
+function _renameWithWatchersRelease(from, to) {
   for (let attempt = 1; ; attempt++) {
     try {
       renameSync(from, to)

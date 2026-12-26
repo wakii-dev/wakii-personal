@@ -60,6 +60,7 @@ export function useRichMarkdownPendingSerialization({
     }
     return false
   }, [
+    // oxlint-disable-line react-hooks/exhaustive-deps -- pre-existing dependency list at wakii-dev tip
     fileId,
     editorRef,
     lastCommittedMarkdownRef,

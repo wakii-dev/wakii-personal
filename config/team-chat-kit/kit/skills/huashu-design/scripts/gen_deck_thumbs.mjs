@@ -20,18 +20,18 @@
  */
 import { chromium } from 'playwright';
 import sharp from 'sharp';
-import fs from 'fs';
-import path from 'path';
+import fs from 'node:fs';
+import path from 'node:path';
 
-const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > -1 && process.argv[i + 1] ? process.argv[i + 1] : d; };
+const arg = (n, d) => { const i = process.argv.indexOf(`--${  n}`); return i !== -1 && process.argv[i + 1] ? process.argv[i + 1] : d; };
 const slidesDir = arg('slides', 'slides');
 const outDir = arg('out', 'thumbs');
-const width = parseInt(arg('width', '1600'), 10);
-const quality = parseInt(arg('quality', '86'), 10);
-const W = parseInt(arg('canvas-w', '1920'), 10);
-const H = parseInt(arg('canvas-h', '1080'), 10);
+const width = Number.parseInt(arg('width', '1600'), 10);
+const quality = Number.parseInt(arg('quality', '86'), 10);
+const W = Number.parseInt(arg('canvas-w', '1920'), 10);
+const H = Number.parseInt(arg('canvas-h', '1080'), 10);
 
-if (!fs.existsSync(slidesDir)) { console.error('找不到 slides 目录: ' + slidesDir); process.exit(1); }
+if (!fs.existsSync(slidesDir)) { console.error(`找不到 slides 目录: ${  slidesDir}`); process.exit(1); }
 fs.mkdirSync(outDir, { recursive: true });
 const files = fs.readdirSync(slidesDir).filter(f => f.endsWith('.html')).sort();
 if (!files.length) { console.error('slides 目录里没有 .html'); process.exit(1); }
@@ -41,15 +41,15 @@ const page = await browser.newPage({ viewport: { width: W, height: H }, deviceSc
 let ok = 0;
 for (const f of files) {
   const base = f.replace(/\.html$/, '');
-  const out = path.join(outDir, base + '.jpg');
+  const out = path.join(outDir, `${base  }.jpg`);
   try {
-    await page.goto('file://' + path.resolve(slidesDir, f), { waitUntil: 'load' });
+    await page.goto(`file://${  path.resolve(slidesDir, f)}`, { waitUntil: 'load' });
     await page.waitForTimeout(2800);                 // 等 webfont / 图片 paint
     const buf = await page.screenshot({ type: 'png', clip: { x: 0, y: 0, width: W, height: H } });
     await sharp(buf).resize(width).jpeg({ quality }).toFile(out);
-    ok++; console.log('[ok] ' + out);
-  } catch (e) { console.error('[FAIL] ' + f + ': ' + e.message); }
+    ok++; console.log(`[ok] ${  out}`);
+  } catch (e) { console.error(`[FAIL] ${  f  }: ${  e.message}`); }
 }
 await browser.close();
 console.log(`\n=== ${ok}/${files.length} 张缩略图 → ${outDir}/ ===`);
-console.log('在 index.html 的 MANIFEST 每项加 thumb: "' + outDir + '/<同名>.jpg"（仅画廊模式用到）');
+console.log(`在 index.html 的 MANIFEST 每项加 thumb: "${  outDir  }/<同名>.jpg"（仅画廊模式用到）`);

@@ -10,7 +10,7 @@
 import { readFileSync } from 'node:fs'
 
 export function parseOutlineLine(line) {
-  if (!line.trim() || /^\s*#/.test(line)) return null
+  if (!line.trim() || /^\s*#/.test(line)) {return null}
   let i = 0
   let columns = 0
   let sawBox = false
@@ -38,7 +38,7 @@ export function parseOutlineLine(line) {
     return text ? { depth: columns + (conn ? 1 : 0), text } : null
   }
   const text = rest.trim()
-  if (!text) return null
+  if (!text) {return null}
   return { depth: Math.floor(((rest.match(/^ */)[0] || '').length) / 2), text }
 }
 
@@ -49,19 +49,21 @@ export function parseMindmap(path, opts = {}) {
   } catch {
     return null
   }
-  if (typeof raw !== 'string' || raw.trim() === '') return null
+  if (typeof raw !== 'string' || raw.trim() === '') {return null}
   const roots = []
   const stack = []
   for (const line of raw.split(/\r?\n/)) {
     const parsed = parseOutlineLine(line)
-    if (!parsed) continue
+    if (!parsed) {continue}
     const node = { text: parsed.text, depth: parsed.depth, children: [] }
-    while (stack.length && stack[stack.length - 1].depth >= parsed.depth) stack.pop()
-    if (stack.length) stack[stack.length - 1].node.children.push(node)
-    else roots.push(node)
+    while (stack.length && stack.at(-1).depth >= parsed.depth) {stack.pop()}
+    if (stack.length) {
+      stack.at(-1).node.children.push(node)
+    }
+    else {roots.push(node)}
     stack.push({ depth: parsed.depth, node })
   }
-  if (!roots.length) return null
+  if (!roots.length) {return null}
   return roots.length === 1 ? roots[0] : { text: '', depth: -1, children: roots }
 }
 

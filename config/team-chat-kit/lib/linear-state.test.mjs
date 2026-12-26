@@ -14,7 +14,7 @@ const mkSeams = () => {
     comments,
     seams: {
       kvClaim: (key) => {
-        if (kv.has(key)) return false
+        if (kv.has(key)) {return false}
         kv.set(key, String(Date.now()))
         return true
       },
@@ -73,7 +73,7 @@ describe('syncLinearTicketState — 1 seam chung idempotent, fail-soft', () => {
     let calls = 0
     const r1 = await syncLinearTicketState(TICKET, {
       kvClaim: (key) => {
-        if (kv.has(key)) return false
+        if (kv.has(key)) {return false}
         kv.set(key, '1')
         return true
       },
@@ -84,7 +84,7 @@ describe('syncLinearTicketState — 1 seam chung idempotent, fail-soft', () => {
     expect(r1.error).toContain('orca down')
     const r2 = await syncLinearTicketState(TICKET, {
       kvClaim: (key) => {
-        if (kv.has(key)) return false
+        if (kv.has(key)) {return false}
         kv.set(key, '1')
         return true
       },

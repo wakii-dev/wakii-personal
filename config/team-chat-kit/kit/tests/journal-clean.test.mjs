@@ -30,7 +30,7 @@ test('item nhắc cuối >48h bị tự đóng kèm suffix 1 dòng tổng kết 
   const res = sweepJournal({ items, msgs, now: NOW, state: {} })
   assert.equal(res.autoClose.length, 1)
   const line = res.closeLines.get(raw)
-  assert.ok(line.startsWith('- [x] ' + raw.slice('- [ ] '.length)), 'flip checkbox, giữ text')
+  assert.ok(line.startsWith(`- [x] ${  raw.slice('- [ ] '.length)}`), 'flip checkbox, giữ text')
   assert.ok(line.includes('auto-close'), 'có marker auto-close')
   assert.ok(line.includes('nhắc cuối'), 'có mốc nhắc cuối = tổng kết trạng thái')
 })

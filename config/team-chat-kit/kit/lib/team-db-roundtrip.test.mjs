@@ -1,7 +1,6 @@
 // DB-only contract test (CEO 10/11): tin ghi vào DB phải đọc ra được — unicode,
 // pagination không trùng, ensureRoom idempotent, worktree match exact.
 import { describe, it, expect, beforeAll } from 'vitest'
-import { DatabaseSync } from 'node:sqlite'
 import { initTeamDb, ensureRoom, insertMessage, loadRoomsDb, upsertRoom } from '../../lib/team-db.mjs'
 
 let db
@@ -25,7 +24,7 @@ describe('team-db DB-only contract', () => {
 
   it('phân trang SQL LIMIT không trùng, không sót', () => {
     ensureRoom(db, 'room-page', '/wt/room-page') // FK: room phải tồn tại trước message (worker luôn ensureRoom trước)
-    for (let i = 0; i < 10; i++) insertMessage(db, { room: 'room-page', from: 'w', role: 'worker', text: 'm' + i, at: 2000 + i })
+    for (let i = 0; i < 10; i++) {insertMessage(db, { room: 'room-page', from: 'w', role: 'worker', text: `m${i}`, at: 2000 + i })}
     const page1 = db.prepare("SELECT payload FROM messages WHERE room='room-page' ORDER BY id DESC LIMIT 5").all()
     expect(page1.length).toBe(5)
   })

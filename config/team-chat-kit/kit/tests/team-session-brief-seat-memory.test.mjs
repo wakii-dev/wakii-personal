@@ -6,12 +6,11 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
+const HERE = import.meta.dirname
 const BIN = join(HERE, '..', 'bin', 'team-session-brief')
-const ok = (cond, msg) => { if (!cond) { console.error('FAIL: ' + msg); process.exit(1) } }
+const ok = (cond, msg) => { if (!cond) { console.error(`FAIL: ${  msg}`); process.exit(1) } }
 
 const callFn = (home, envAppData, name, room) => execFileSync('python3', ['-I', '-c', `
 import importlib.util, importlib.machinery

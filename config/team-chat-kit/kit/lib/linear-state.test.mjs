@@ -27,7 +27,7 @@ const LINEAR_PAYLOAD = JSON.stringify({
 
 function happySpawn() {
   return mockSpawn((n, cmd, args) => {
-    if (args[0] === 'check') return { status: 0 }
+    if (args[0] === 'check') {return { status: 0 }}
     return { status: 0, stdout: LINEAR_PAYLOAD }
   })
 }

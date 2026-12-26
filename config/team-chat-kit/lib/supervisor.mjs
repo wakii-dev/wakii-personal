@@ -18,9 +18,9 @@ import { resolveClaudePath } from './claude-root.mjs'
 const regPy = () => resolveClaudePath(join('lib', 'workers-reg.py'))
 const regPut = (pane, e) => {
   withTeamDb((db) => upsertWorkerFull(db, pane, e))
-  return new Promise((res) => execFileCb('python3', [regPy(), 'put', pane, 'name=' + (e.name || ''), 'worktree=' + (e.worktree || ''),
-    'task=' + (e.task || ''), 'run=' + (e.run || ''), 'repo=' + (e.repo || ''), 'room=' + (e.room || ''),
-    'provider=' + (e.provider || ''), 'dispatch=' + (e.dispatch || '')], { timeout: 15000 }, () => res()))
+  return new Promise((res) => execFileCb('python3', [regPy(), 'put', pane, `name=${  e.name || ''}`, `worktree=${  e.worktree || ''}`,
+    `task=${  e.task || ''}`, `run=${  e.run || ''}`, `repo=${  e.repo || ''}`, `room=${  e.room || ''}`,
+    `provider=${  e.provider || ''}`, `dispatch=${  e.dispatch || ''}`], { timeout: 15000 }, () => res()))
 }
 const regPop = (pane) => {
   withTeamDb((db) => deleteWorker(db, pane))
@@ -33,7 +33,7 @@ const regPop = (pane) => {
 // DB hỏng → fail-open {ok:true} giữ hành vi cũ (regPut python cũng sẽ fail).
 const regCaptainGuarded = (handle, roomId, wt) => {
   const g = withTeamDbVal((db) => upsertCaptainRow(db, handle, roomId, wt), { ok: true })
-  if (!g || !g.ok) return false
+  if (!g || !g.ok) {return false}
   return true
 }
 
@@ -50,12 +50,12 @@ export function createSupervisor(orca, deps = {}) {
   const watchWorkers = async () => {
     try {
       const reg = withTeamDbVal(loadWorkersDb)
-      if (!Object.keys(reg).length) return
+      if (!Object.keys(reg).length) {return}
       // FI-98: trước đây truyền bare `orcaBin` (function) vào execFileCb →
       // TypeError chết im trong best-effort catch — watchdog chưa bao giờ chạy.
       const cliBin = orcaBin()
       const listOut = await new Promise((res) => execFileCb(cliBin, ['terminal', 'list', '--json'], { timeout: 15000, env: orcaCliEnv() }, (e, o) => res(e ? '' : o)))
-      if (!listOut) return
+      if (!listOut) {return}
       const terms = JSON.parse(listOut).result.terminals
       const byHandle = new Map(terms.map((t) => [t.handle, t]))
       // pane REG có thể dạng ngắn, handle list là UUID đầy đủ — so khớp prefix 2 chiều
@@ -63,20 +63,20 @@ export function createSupervisor(orca, deps = {}) {
         terms.find((t) => { const h = t.handle || ''; return h && (h.startsWith(pane) || pane.startsWith(h)) })
       const now = Date.now()
       for (const [pane, e] of Object.entries(reg)) {
-        if (!pane.startsWith('term_') || !e || typeof e !== 'object') continue
+        if (!pane.startsWith('term_') || !e || typeof e !== 'object') {continue}
         const room = e.room || ''
         const t = handleMatch(pane)
         // Tên 'worker' là default spawn thiếu --name — đính handle để CEO định danh
         const who = (!e.name || e.name === 'worker')
-          ? (e.name || 'worker') + ' (' + pane + ')'
+          ? `${e.name || 'worker'  } (${  pane  })`
           : (e.name || pane.slice(0, 14))
         const notify = (kind) => {
-          const key = pane + ':' + kind
+          const key = `${pane  }:${  kind}`
           const last = wdNotified.get(key)
-          if (last && now - last < 30 * 60 * 1000) return
+          if (last && now - last < 30 * 60 * 1000) {return}
           wdNotified.set(key, now)
           appendLine({ from: 'system', role: 'system', channel: room,
-            text: '⚠️ WATCHDOG: worker ' + who + ' ' + kind + ' (room #' + room + '). Captain: verify worktree worker này ngay — việc có thể đã xong chưa kịp báo DONE; dở thì respawn --background.' }).catch(() => {})
+            text: `⚠️ WATCHDOG: worker ${  who  } ${  kind  } (room #${  room  }). Captain: verify worktree worker này ngay — việc có thể đã xong chưa kịp báo DONE; dở thì respawn --background.` }).catch(() => {})
         }
         if (!t) {
           // 2 mẫu báo sai 12/11: orca terminal list hiccup (handle stale, list rỗng
@@ -88,7 +88,7 @@ export function createSupervisor(orca, deps = {}) {
           miss.firstAt = miss.firstAt || now
           wdMisses.set(pane, miss)
           const confirmed = miss.n >= 4 || (miss.n >= 2 && now - miss.firstAt >= 60 * 1000)
-          if (!confirmed) continue
+          if (!confirmed) {continue}
           wdMisses.delete(pane)
           notify('pane đã CHẾT')
           await regPop(pane)
@@ -99,9 +99,9 @@ export function createSupervisor(orca, deps = {}) {
         // Entry thiếu lastOutputAt (field chưa có) → staleMs không đáng tin —
         // bỏ qua, không alarm im lặng nhầm (bug 12/11 mẫu 2).
         const lastOut = t.lastOutputAt
-        if (typeof lastOut !== 'number' || !lastOut) continue
+        if (typeof lastOut !== 'number' || !lastOut) {continue}
         const staleMs = now - lastOut
-        if (staleMs > 15 * 60 * 1000 && e.name && e.name !== 'captain') notify('im lặng >15 phút')
+        if (staleMs > 15 * 60 * 1000 && e.name && e.name !== 'captain') {notify('im lặng >15 phút')}
       }
     } catch { /* watchdog best-effort */ }
   }
@@ -113,19 +113,19 @@ export function createSupervisor(orca, deps = {}) {
       // Throttle: chạy tối đa mỗi 30s (heartbeat riêng 10 phút)
       const now = Date.now()
       const isHeartbeatTick = now - supervisorAt > 10 * 60 * 1000
-      if (!isHeartbeatTick && now - supervisorAt < 30000) return
+      if (!isHeartbeatTick && now - supervisorAt < 30000) {return}
       supervisorAt = now
 
       // Đọc registry + REG
       const rooms = withTeamDbVal(loadRoomsDb)
-      if (!Object.keys(rooms).length) return
+      if (!Object.keys(rooms).length) {return}
       const reg = withTeamDbVal(loadWorkersDb)
 
       // Terminal list — KHÔNG đặt tên `orcaBin` ở đây: đè function orcaBin() của
       // module làm Layer-2 respawn (orcaBin() env resolve) nổ TypeError chết im.
       const orcaCli = orcaBin()
       const listOut = await new Promise((res) => execFileCb(orcaCli, ['terminal', 'list', '--json'], { timeout: 15000, env: orcaCliEnv() }, (e, o) => res(e ? '' : o)))
-      if (!listOut) return
+      if (!listOut) {return}
       const terms = JSON.parse(listOut).result.terminals
       const byHandle = new Map(terms.map((t) => [t.handle, t]))
       // pane REG có thể dạng ngắn, handle list là UUID đầy đủ — so khớp prefix 2 chiều
@@ -138,7 +138,7 @@ export function createSupervisor(orca, deps = {}) {
       const actions = []
 
       for (const [roomId, roomEntry] of Object.entries(rooms)) {
-        if (!roomEntry || roomEntry.status !== 'open') continue
+        if (!roomEntry || roomEntry.status !== 'open') {continue}
         const wt = roomEntry.worktree || ''
 
         // Tìm captain hiện tại trong REG
@@ -173,7 +173,7 @@ export function createSupervisor(orca, deps = {}) {
           supervisorMisses.delete(capPane)
           capPane = ''
           capEntry = null
-          actions.push('heal: xoá REG chết cho #' + roomId + ' (xác nhận ' + miss.n + ' tick, tuổi ' + Math.round(regAge / 60000) + ' phút)')
+          actions.push(`heal: xoá REG chết cho #${  roomId  } (xác nhận ${  miss.n  } tick, tuổi ${  Math.round(regAge / 60000)  } phút)`)
         }
 
         // Re-register: ưu tiên handle có worktreePath khớp room worktree;
@@ -181,20 +181,20 @@ export function createSupervisor(orca, deps = {}) {
         if (!capPane) {
           const normWt = wt.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
           for (const [handle, t] of byHandle) {
-            if (reg[handle] || regHasHandle(handle)) continue
+            if (reg[handle] || regHasHandle(handle)) {continue}
             const tPath = String(t.worktreePath || '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
             const title = String(t.title || '').toLowerCase()
             const wtMatch = normWt !== '' && tPath === normWt
             // Khớp nguyên roomId — phân đoạn đầu là tên repo, khớp lỏng sẽ nhận
             // captain của room khác cùng repo (bug 8/11).
             const titleMatch = title.includes('captain') && title.includes(roomId.toLowerCase())
-            if (!wtMatch && !titleMatch) continue
-            if (!regCaptainGuarded(handle, roomId, wt)) { actions.push('skip: heal chặn flip ' + handle.slice(0, 14) + ' (live room khác)'); continue }
+            if (!wtMatch && !titleMatch) {continue}
+            if (!regCaptainGuarded(handle, roomId, wt)) { actions.push(`skip: heal chặn flip ${  handle.slice(0, 14)  } (live room khác)`); continue }
             reg[handle] = { name: 'captain', worktree: wt, task: '', run: '', repo: roomEntry.repo || '', room: roomId, at: Date.now() }
             regPut(handle, reg[handle])
             supervisorMisses.delete(handle)
             capPane = handle
-            actions.push('heal: re-register ' + handle.slice(0, 14) + ' → captain #' + roomId)
+            actions.push(`heal: re-register ${  handle.slice(0, 14)  } → captain #${  roomId}`)
             break
           }
         }
@@ -203,16 +203,16 @@ export function createSupervisor(orca, deps = {}) {
         if (!capPane && wt) {
           const normWt = wt.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
           for (const [handle, t] of byHandle) {
-            if (reg[handle] || regHasHandle(handle)) continue
+            if (reg[handle] || regHasHandle(handle)) {continue}
             const tPath = String(t.worktreePath || '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
-            if (tPath !== normWt) continue
-            if (!String(t.title || '').toLowerCase().includes('claude')) continue
-            if (!regCaptainGuarded(handle, roomId, wt)) { actions.push('skip: adopt chặn flip ' + handle.slice(0, 14) + ' (live room khác)'); continue }
+            if (tPath !== normWt) {continue}
+            if (!String(t.title || '').toLowerCase().includes('claude')) {continue}
+            if (!regCaptainGuarded(handle, roomId, wt)) { actions.push(`skip: adopt chặn flip ${  handle.slice(0, 14)  } (live room khác)`); continue }
             reg[handle] = { name: 'captain', worktree: wt, task: '', run: '', repo: roomEntry.repo || '', room: roomId, at: Date.now() }
             regPut(handle, reg[handle])
             supervisorMisses.delete(handle)
             capPane = handle
-            actions.push('adopt: orphan ' + handle.slice(0, 14) + ' → captain #' + roomId)
+            actions.push(`adopt: orphan ${  handle.slice(0, 14)  } → captain #${  roomId}`)
             break
           }
         }
@@ -222,23 +222,23 @@ export function createSupervisor(orca, deps = {}) {
         // LAYER 3: HEARTBEAT PING — captain im >10 phút
         if (isHeartbeatTick && capPane) {
           const t = handleMatch(capPane)
-          if (!t) continue  // pane không trong list — LAYER 1 lo miss-count, không ping
+          if (!t) {continue}  // pane không trong list — LAYER 1 lo miss-count, không ping
           const lastOut = t.lastOutputAt || 0
           if (now - lastOut > 10 * 60 * 1000) {
             // FI-98: trước đây truyền bare `orcaBin` (function) → ping chết im.
             execFileCb(orcaCli, ['terminal', 'send', '--terminal', capPane, '--text',
               '[heartbeat] Captain còn đó không? Trả lời ngắn 1 tin team-chat vào room này.', '--enter'],
               { timeout: 15000, env: orcaCliEnv() }, () => {})
-            actions.push('ping: captain #' + roomId + ' im >10 phút')
+            actions.push(`ping: captain #${  roomId  } im >10 phút`)
           }
         }
       }
 
       if (actions.length > 0) {
-        orca.log('[captain-supervisor] ' + actions.join(' | '))
+        orca.log(`[captain-supervisor] ${  actions.join(' | ')}`)
       }
     } catch (e) {
-      try { orca.log('[captain-supervisor] lỗi: ' + (e && e.message || e)) } catch { /* */ }
+      try { orca.log(`[captain-supervisor] lỗi: ${  e && e.message || e}`) } catch { /* */ }
     }
   }
 

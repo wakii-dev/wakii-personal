@@ -8,12 +8,11 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, writeFileSync, chmodSync, symlinkSync, realpathSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { initTeamDb } from '../../lib/team-db.mjs'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
+const HERE = import.meta.dirname
 const ORCH = join(HERE, '..', 'bin', 'team-orch')
 const root = mkdtempSync(join(tmpdir(), 't-gate-rcpt-'))
 process.on('exit', () => { try { execFileSync('pkill', ['-f', root], { stdio: 'ignore' }) } catch {} })
@@ -43,7 +42,7 @@ const env = { ...process.env, ORCA_BIN: fakeOrca, HOME: root,
 
 const r = spawnSync('bash', [ORCH, 'gate-resolve', '--plan', '--worktree', physical],
   { env, encoding: 'utf8' })
-if (r.status !== 0) { console.error('gate-resolve exit ' + r.status + ': ' + r.stderr); process.exit(1) }
+if (r.status !== 0) { console.error(`gate-resolve exit ${  r.status  }: ${  r.stderr}`); process.exit(1) }
 
 const msg = db.prepare(
   "SELECT payload FROM messages WHERE room = 'orcar' AND payload LIKE '%RECEIPT gate CLOSED%' ORDER BY id DESC LIMIT 1"

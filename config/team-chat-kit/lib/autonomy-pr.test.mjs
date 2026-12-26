@@ -166,7 +166,7 @@ describe('pollPrStates — giám sát pr_open → done khi CEO merge', () => {
     transitionTicket(db, t2rec.id, 'review')
     promoteTicketToPr(db, t2rec.id, { prUrl: 'u2', prState: 'open' })
     const out = await pollPrStates(db, 'orca', {
-      viewPr: async (ticket) => { if (ticket.prUrl === 'u1') throw new Error('gh down'); return 'merged' },
+      viewPr: async (ticket) => { if (ticket.prUrl === 'u1') {throw new Error('gh down');} return 'merged' },
       log: (m) => logs.push(m),
     })
     expect(getTicket(db, t1.id).status).toBe('pr_open') // lỗi → giữ nguyên
@@ -296,8 +296,8 @@ const ticketBlockedWithPr = (db, issueId, identifier, { withPr = true } = {}) =>
   transitionTicket(db, t.id, 'planning')
   transitionTicket(db, t.id, 'building')
   transitionTicket(db, t.id, 'review')
-  promoteTicketToPr(db, t.id, { prUrl: 'https://github.com/x/pull/' + identifier, prState: 'open' })
-  if (!withPr) db.prepare('UPDATE tickets SET pr_url = NULL WHERE id = ?').run(t.id)
+  promoteTicketToPr(db, t.id, { prUrl: `https://github.com/x/pull/${  identifier}`, prState: 'open' })
+  if (!withPr) {db.prepare('UPDATE tickets SET pr_url = NULL WHERE id = ?').run(t.id)}
   transitionTicket(db, t.id, 'blocked', { lastError: 'CI đỏ' })
   return getTicket(db, t.id)
 }
@@ -340,7 +340,6 @@ describe('HOI-57 seam 1 — pollPrStates: blocked + PR merged → done', () => {
 
   it('announce seam: flip blocked→done đăng 1 tin room', async () => {
     const db = mkDb()
-    const t = ticketBlockedWithPr(db, 'i-s1-5', 'S1-E')
     const announced = []
     await pollPrStates(db, 'orca', {
       viewPr: async () => 'merged',

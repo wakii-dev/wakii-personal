@@ -6,11 +6,10 @@
 // Chạy: node tests/story-resume-tests.mjs
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, writeFileSync, chmodSync, rmSync, existsSync, readFileSync } from 'node:fs'
-import { join, dirname, resolve } from 'node:path'
+import { join,  resolve  } from 'node:path'
 import { tmpdir } from 'node:os'
-import { fileURLToPath } from 'node:url'
 
-const testsDir = dirname(fileURLToPath(import.meta.url))
+const testsDir = import.meta.dirname
 const BIN = resolve(testsDir, '../kit/bin/story-resume')
 const BASH = 'bash'
 const SF = 'sf-77-hfix'
@@ -20,14 +19,14 @@ let fail = 0
 const failures = []
 function check(caseId, name, cond, detail = '') {
   const ok = cond === true
-  if (ok) pass++
-  else fail++, failures.push(`${caseId} ${name}${detail ? ' — ' + detail : ''}`)
-  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ' — ' + (detail || 'assert sai')}`)
+  if (ok) {pass++}
+  else {fail++; failures.push(`${caseId} ${name}${detail ? ` — ${detail}` : ''}`)}
+  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ` — ${  detail || 'assert sai'}`}`)
 }
 
 function tempDir(tag) {
   const dir = mkdtempSync(join(tmpdir(), `story-resume-${tag}-`))
-  if (!dir.startsWith(tmpdir())) throw new Error('temp ngoài tmpdir — dừng')
+  if (!dir.startsWith(tmpdir())) {throw new Error('temp ngoài tmpdir — dừng')}
   return dir
 }
 
@@ -36,7 +35,7 @@ const GIT = (args) => spawnSync('git', args, { encoding: 'utf8' })
 // worktree giả: git repo thật (rev-parse + log) + bracket có SF-77/linear
 // model: ghi thêm dòng `Worktree model:` vào bracket (final review C2 —
 // resume prompt phải theo model: story-hub push-only, legacy merge-ngược)
-function makeWorktree(home, { terminals = [], freshLog = false, model = '' } = {}) {
+function makeWorktree(home, { _terminals = [], freshLog = false, model = '' } = {}) {
   const wt = join(home, 'orca', 'workspaces', 'ws1', SF)
   const bd = join(wt, 'docs', 'superpowers', 'brackets')
   mkdirSync(bd, { recursive: true })
@@ -53,7 +52,7 @@ Tasks: task-a
   GIT(['-C', wt, '-c', 'init.defaultBranch=main', 'init', '-q'])
   GIT(['-C', wt, '-c', 'user.email=t@t', '-c', 'user.name=t', 'add', '-A'])
   GIT(['-C', wt, '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'init'])
-  if (freshLog) writeFileSync(join(wt, '.agent-session.log'), 'đang ghi\n')
+  if (freshLog) {writeFileSync(join(wt, '.agent-session.log'), 'đang ghi\n')}
   return wt
 }
 
@@ -299,7 +298,7 @@ console.log('== R16 worktree đa .wakii: file story KHÁC (không có node sf-77
 
 console.log(`\n== TOTAL: ${pass} PASS / ${fail} FAIL ==`)
 if (failures.length) {
-  console.log('FAILURES:\n- ' + failures.join('\n- '))
+  console.log(`FAILURES:\n- ${  failures.join('\n- ')}`)
   process.exit(1)
 }
 console.log('HARNESS GREEN')

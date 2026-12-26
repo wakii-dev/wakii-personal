@@ -3,19 +3,18 @@
 // + các migrator (watermark, watchdog state). Node spawn python thật — KHÔNG
 // mock. Chạy: node tests/file-lock-tests.mjs
 import { spawnSync, spawn } from 'node:child_process'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, utimesSync } from 'node:fs'
-import { join, dirname, resolve } from 'node:path'
+import { mkdtempSync,   writeFileSync,   readFileSync,   existsSync,   utimesSync   } from 'node:fs'
+import { join,  resolve  } from 'node:path'
 import { tmpdir } from 'node:os'
-import { fileURLToPath } from 'node:url'
 
-const testsDir = dirname(fileURLToPath(import.meta.url))
+const testsDir = import.meta.dirname
 const CP_BIN = resolve(testsDir, '../kit/bin/story-checkpoint')
 const MEM_BIN = resolve(testsDir, '../kit/bin/story-memory')
 
 function resolvePython() {
   for (const name of ['python3', 'python', 'py']) {
     const r = spawnSync(name, ['--version'], { encoding: 'utf8', timeout: 15000 })
-    if (r.status === 0) return name
+    if (r.status === 0) {return name}
   }
   throw new Error('không tìm thấy python3/python/py chạy được')
 }
@@ -26,9 +25,9 @@ let fail = 0
 const failures = []
 function check(caseId, name, cond, detail = '') {
   const okFlag = cond === true
-  if (okFlag) pass++
-  else { fail++; failures.push(`${caseId} ${name}${detail ? ' — ' + detail : ''}`) }
-  console.log(`  [${okFlag ? 'PASS' : 'FAIL'}] ${caseId} ${name}${okFlag ? '' : ' — ' + (detail || 'assert sai')}`)
+  if (okFlag) {pass++}
+  else { fail++; failures.push(`${caseId} ${name}${detail ? ` — ${  detail}` : ''}`) }
+  console.log(`  [${okFlag ? 'PASS' : 'FAIL'}] ${caseId} ${name}${okFlag ? '' : ` — ${  detail || 'assert sai'}`}`)
 }
 
 function tempDir(tag) {
@@ -85,7 +84,7 @@ function spawnAgents(reqs) {
 function spawnAgentEchoPid(req) {
   return new Promise((res) => {
     const p = spawn(PY, ['-c',
-      `import os, sys\nprint("MYPID:", os.getpid(), file=sys.stderr)\n` + lockScript,
+      `import os, sys\nprint("MYPID:", os.getpid(), file=sys.stderr)\n${  lockScript}`,
       CP_BIN, JSON.stringify(req)], { encoding: 'utf8' })
     let out = '', err = ''
     p.stdout.on('data', (d) => { out += d })
@@ -384,7 +383,7 @@ console.log(`\n== (h) lock content pid+ts (review P0) + no-takeover holder sốn
 
 console.log(`\n== TOTAL: ${pass} PASS / ${fail} FAIL ==`)
 if (failures.length) {
-  console.log('FAILURES:\n- ' + failures.join('\n- '))
+  console.log(`FAILURES:\n- ${  failures.join('\n- ')}`)
   process.exit(1)
 }
 console.log('HARNESS GREEN (wm2p/wd2p/race/empty/pid/dl/exc)')

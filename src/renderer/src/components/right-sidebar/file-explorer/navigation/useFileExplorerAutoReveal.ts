@@ -1,3 +1,4 @@
+/* oxlint-disable react-hooks/exhaustive-deps -- pre-existing dependency lists at wakii-dev tip; refactors are out of rot-fix scope */
 import { useCallback, useEffect, useRef } from 'react'
 import type { Dispatch, RefObject, SetStateAction } from 'react'
 import type { Virtualizer } from '@tanstack/react-virtual'

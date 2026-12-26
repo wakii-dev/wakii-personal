@@ -27,9 +27,9 @@ function directiveSentences(text) {
   const out = []
   for (const raw of String(text ?? '').split(/\n+|(?<=[.!?…])\s+/)) {
     const sentence = raw.trim()
-    if (sentence.length < SENTENCE_MIN || sentence.length > SENTENCE_MAX) continue
+    if (sentence.length < SENTENCE_MIN || sentence.length > SENTENCE_MAX) {continue}
     const hasMarker = sentence.split(/\s+/).some((t) => MARKERS.has(cleanToken(t)))
-    if (hasMarker) out.push(sentence)
+    if (hasMarker) {out.push(sentence)}
   }
   return out
 }
@@ -39,14 +39,14 @@ export function ceoProfileBlock(rows) {
     .filter((r) => r?.role === 'owner' || r?.sender === 'owner')
     .map((r) => ({ ts: Number(r.ts) || 0, text: parseText(r.payload) }))
     .filter((m) => m.text)
-  if (owner.length === 0) return ''
+  if (owner.length === 0) {return ''}
 
   // chỉ thị lặp: chuẩn hoá câu → dedupe + đếm tần suất, nhớ lần thấy cuối
   const freq = new Map()
   for (const m of owner) {
     for (const s of directiveSentences(m.text)) {
       const key = normalizeSentence(s)
-      if (!key) continue
+      if (!key) {continue}
       const prev = freq.get(key)
       freq.set(key, { count: (prev?.count ?? 0) + 1, lastTs: Math.max(prev?.lastTs ?? 0, m.ts), sample: s })
     }
@@ -60,9 +60,9 @@ export function ceoProfileBlock(rows) {
 
   const lines = [
     'CEO đã chốt các rule dưới đây → áp dụng trực tiếp, KHÔNG hỏi lại:',
-    ...topRules.map((r) => '- [' + r.count + ' lần] ' + normalizeSentence(r.sample)),
+    ...topRules.map((r) => `- [${  r.count  } lần] ${  normalizeSentence(r.sample)}`),
     'Tin CEO gần nhất (ngữ cảnh):',
-    ...recent.map((m, i) => (i + 1) + '. ' + (m.text.length > RECENT_TEXT_CAP ? m.text.slice(0, RECENT_TEXT_CAP) + '…' : m.text)),
+    ...recent.map((m, i) => `${i + 1  }. ${  m.text.length > RECENT_TEXT_CAP ? `${m.text.slice(0, RECENT_TEXT_CAP)}…` : m.text}`),
   ]
   return lines.join('\n')
 }

@@ -4,11 +4,10 @@
 // Chạy: node tests/story-lesson-tests.mjs
 import { spawnSync, spawn } from 'node:child_process'
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs'
-import { join, dirname, resolve } from 'node:path'
+import { join,  resolve  } from 'node:path'
 import { tmpdir } from 'node:os'
-import { fileURLToPath } from 'node:url'
 
-const testsDir = dirname(fileURLToPath(import.meta.url))
+const testsDir = import.meta.dirname
 const BIN = resolve(testsDir, '../kit/bin/story-lesson')
 const CP_BIN = resolve(testsDir, '../kit/bin/story-checkpoint')
 const HOOK_STOP = resolve(testsDir, '../kit/bin/hook-stop')
@@ -16,7 +15,7 @@ const HOOK_STOP = resolve(testsDir, '../kit/bin/hook-stop')
 function resolvePython() {
   for (const name of ['python3', 'python', 'py']) {
     const r = spawnSync(name, ['--version'], { encoding: 'utf8', timeout: 15000 })
-    if (r.status === 0) return name
+    if (r.status === 0) {return name}
   }
   throw new Error('không tìm thấy python3/python/py chạy được')
 }
@@ -28,9 +27,9 @@ let fail = 0
 const failures = []
 function check(caseId, name, cond, detail = '') {
   const okFlag = cond === true
-  if (okFlag) pass++
-  else { fail++; failures.push(`${caseId} ${name}${detail ? ' — ' + detail : ''}`) }
-  console.log(`  [${okFlag ? 'PASS' : 'FAIL'}] ${caseId} ${name}${okFlag ? '' : ' — ' + (detail || 'assert sai')}`)
+  if (okFlag) {pass++}
+  else { fail++; failures.push(`${caseId} ${name}${detail ? ` — ${  detail}` : ''}`) }
+  console.log(`  [${okFlag ? 'PASS' : 'FAIL'}] ${caseId} ${name}${okFlag ? '' : ` — ${  detail || 'assert sai'}`}`)
 }
 
 function tempDir(tag) {
@@ -99,7 +98,7 @@ console.log(`\n== add: validation — text rỗng/ >1000, source enum, exit code
   check('val', 'text rỗng → exit 2', r.status === 2, `status=${r.status}`)
   r = lesson(['add', 'x'.repeat(1001), '--source', 'session'], { repo: repoA })
   check('val', 'text 1001 chars → exit 2', r.status === 2)
-  r = lesson(['add', 'đúng 1000 biên trên được chấp nhận: ' + 'y'.repeat(964), '--source', 'session'], { repo: repoA })
+  r = lesson(['add', `đúng 1000 biên trên được chấp nhận: ${  'y'.repeat(964)}`, '--source', 'session'], { repo: repoA })
   check('val', 'text đúng 1000 chars → exit 0', r.status === 0, `status=${r.status} err=${r.stderr}`)
   r = lesson(['add', 't', '--source', 'wiki'], { repo: repoA })
   check('val', 'source ngoài enum → exit 2', r.status === 2)
@@ -167,7 +166,7 @@ console.log(`\n== list: recency desc + --match case-insensitive trên text + tag
   r = lesson(['list', '--match', 'zqq-khong-co'], { repo: repoA })
   check('list', 'no match → 0', r.stdout.includes('-- 0/3 lessons'))
   // malformed + future skip
-  writeFileSync(lessonsPath(repoA), readLessons(repoA) + '{broken\n' + JSON.stringify({ v: 2, text: 'tương lai' }) + '\n')
+  writeFileSync(lessonsPath(repoA), `${readLessons(repoA)  }{broken\n${  JSON.stringify({ v: 2, text: 'tương lai' })  }\n`)
   r = lesson(['list'], { repo: repoA })
   check('list', 'malformed skip + đếm, v>1 skip im lặng',
     r.stdout.includes('malformed skip: 1') && r.stdout.includes('future-version skip: 1') && !r.stdout.includes('tương lai'), r.stdout.slice(-80))
@@ -297,11 +296,11 @@ print("import-safe", len(recs), mal, fut)
 }
 
 // ---- cleanup ----------------------------------------------------------------
-for (const d of [repoA]) rmSync(d, { recursive: true, force: true })
+for (const d of [repoA]) {rmSync(d, { recursive: true, force: true })}
 
 console.log(`\n== TOTAL: ${pass} PASS / ${fail} FAIL ==`)
 if (failures.length) {
-  console.log('FAILURES:\n- ' + failures.join('\n- '))
+  console.log(`FAILURES:\n- ${  failures.join('\n- ')}`)
   process.exit(1)
 }
 console.log('HARNESS GREEN (add/val/regen/migrate/nogit/list/audit/aud2/wrap/imp)')

@@ -4,10 +4,9 @@
 // kit-wide / provider-as-setting) — không gate nào bắt vì kit-rehash chỉ check
 // hash. Test này assert khối resolver + normalize orca.exe TỒN TẠI trong bin.
 import { readFileSync } from 'node:fs'
-import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
+const HERE = import.meta.dirname
 const KIT = join(HERE, '..')
 const s = readFileSync(join(KIT, 'bin', 'team-orch'), 'utf8')
 // resolver tách ra lib/resolve-orca-bin.sh (sibling kit/) — test soi CẢ hai file:
@@ -15,7 +14,7 @@ const s = readFileSync(join(KIT, 'bin', 'team-orch'), 'utf8')
 const resolverPath = join(KIT, '..', 'lib', 'resolve-orca-bin.sh')
 const rb = readFileSync(resolverPath, 'utf8')
 
-const ok = (cond, msg) => { if (!cond) { console.error('FAIL: ' + msg); process.exit(1) } }
+const ok = (cond, msg) => { if (!cond) { console.error(`FAIL: ${  msg}`); process.exit(1) } }
 
 ok(s.includes('resolve-orca-bin.sh'), 'team-orch phải source lib/resolve-orca-bin.sh (resolver tách khỏi bin)')
 ok(rb.includes('command -v orca'), 'resolve-orca-bin.sh phải resolve orca qua PATH (command -v) — fallback /opt/homebrew đơn lẻ vỡ trên Windows')

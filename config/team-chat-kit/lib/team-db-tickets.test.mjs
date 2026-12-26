@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- pre-existing length at wakii-dev tip; split deferred to a focused refactor */
 // Slice 1 AUTONOMY (spec docs/superpowers/specs/2026-11-13-autonomy-linear-pr.md
 // mục 3): migration v5 bảng tickets + state machine queued→planning→building→
 // review→pr_open→done (+blocked terminal, attempts cap 2). Test trên DB copy
@@ -31,7 +32,7 @@ describe('migration v5 — bảng tickets', () => {
     for (const c of ['id', 'room', 'provider', 'issue_id', 'identifier', 'title', 'status',
       'dispatch_id', 'worktree', 'pr_url', 'pr_state', 'attempts', 'last_error',
       'created_at', 'updated_at']) {
-      expect(cols, 'thiếu cột ' + c).toContain(c)
+      expect(cols, `thiếu cột ${  c}`).toContain(c)
     }
     const attempts = db.prepare("PRAGMA table_info('tickets')").all().find((c) => c.name === 'attempts')
     expect(attempts.dflt_value).toBe('0')
@@ -67,7 +68,7 @@ describe('migration v6 — dedupe notify bền vững (CEO 14/11 fix spam room)'
   it('claimTicketNotified — 5 lần claim liên tiếp cùng ticket chỉ lần đầu true', () => {
     const t = mod.insertTicket(db, { room: 'r1', provider: 'linear', issueId: 'iss-ntf', identifier: 'NTF-1' })
     const results = []
-    for (let i = 0; i < 5; i++) results.push(mod.claimTicketNotified(db, t.id))
+    for (let i = 0; i < 5; i++) {results.push(mod.claimTicketNotified(db, t.id))}
     expect(results).toEqual([true, false, false, false, false])
     expect(mod.getTicket(db, t.id).notified).toBe(1)
   })
@@ -82,7 +83,7 @@ describe('migration v6 — dedupe notify bền vững (CEO 14/11 fix spam room)'
 
   it('claimRoomPolicyPosted — 5 lần claim cùng room chỉ lần đầu true; room khác true riêng', () => {
     const results = []
-    for (let i = 0; i < 5; i++) results.push(mod.claimRoomPolicyPosted(db, 'r1'))
+    for (let i = 0; i < 5; i++) {results.push(mod.claimRoomPolicyPosted(db, 'r1'))}
     expect(results).toEqual([true, false, false, false, false])
     expect(mod.claimRoomPolicyPosted(db, 'r2')).toBe(true)
   })
@@ -139,9 +140,9 @@ describe('state machine — transitionTicket là hàm duy nhất kiểm rule', (
       review: ['planning', 'building', 'review'], pr_open: ['planning', 'building', 'review', 'pr_open'] }
     for (const [from, to] of [['queued', 'done'], ['queued', 'building'], ['planning', 'review'],
       ['building', 'planning'], ['review', 'building'], ['pr_open', 'review']]) {
-      const t = mod.insertTicket(db, { room: 'r1', provider: 'linear', issueId: 'f-' + from + '-' + to, identifier: 'F' })
-      for (const step of pathTo[from]) mod.transitionTicket(db, t.id, step)
-      expect(() => mod.transitionTicket(db, t.id, to), from + '→' + to + ' phải throw').toThrow()
+      const t = mod.insertTicket(db, { room: 'r1', provider: 'linear', issueId: `f-${  from  }-${  to}`, identifier: 'F' })
+      for (const step of pathTo[from]) {mod.transitionTicket(db, t.id, step)}
+      expect(() => mod.transitionTicket(db, t.id, to), `${from  }→${  to  } phải throw`).toThrow()
     }
   })
 
@@ -150,8 +151,8 @@ describe('state machine — transitionTicket là hàm duy nhất kiểm rule', (
       review: ['planning', 'building', 'review'], pr_open: ['planning', 'building', 'review', 'pr_open'] }
     const nonTerminal = ['queued', 'planning', 'building', 'review', 'pr_open']
     nonTerminal.forEach((from, i) => {
-      const t = mod.insertTicket(db, { room: 'r1', provider: 'linear', issueId: 'b-' + i, identifier: 'B' })
-      for (const step of pathTo[from]) mod.transitionTicket(db, t.id, step)
+      const t = mod.insertTicket(db, { room: 'r1', provider: 'linear', issueId: `b-${  i}`, identifier: 'B' })
+      for (const step of pathTo[from]) {mod.transitionTicket(db, t.id, step)}
       expect(mod.transitionTicket(db, t.id, 'blocked', { lastError: 'e' }).status).toBe('blocked')
       expect(() => mod.transitionTicket(db, t.id, 'queued')).toThrow()
     })
@@ -353,7 +354,7 @@ describe('claimTicketStateNotified + listTicketsByStates — mục 8', () => {
     mod.transitionTicket(db, pr.id, 'building')
     mod.transitionTicket(db, pr.id, 'review')
     mod.transitionTicket(db, pr.id, 'pr_open', { prUrl: 'https://github.com/x/y/pull/9' })
-    const queued = mod.insertTicket(db, { room: 'r8b', provider: 'linear', issueId: 'iss-8d', identifier: 'M8D' })
+    const _queued = mod.insertTicket(db, { room: 'r8b', provider: 'linear', issueId: 'iss-8d', identifier: 'M8D' })
     const out = mod.listTicketsByStates(db, 'r8b', ['blocked', 'pr_open'])
     expect(out.map((t) => t.id).sort()).toEqual([blocked.id, pr.id].sort())
     expect(out.find((t) => t.id === pr.id).prUrl).toBe('https://github.com/x/y/pull/9')
@@ -378,7 +379,7 @@ describe('DoD seam — transitionTicket sang done cần PR merged hoặc pilot e
   it('thiếu cả prMerged và pilotEvidence → throw "DoD thiếu" kèm identifier, ticket giữ pr_open', () => {
     const t = ticketAtPrOpen('dod-1', 'DOD-1')
     expect(() => mod.transitionTicket(db, t.id, 'done'))
-      .toThrow('DoD thiếu: cần PR merged hoặc pilot evidence (ticket ' + t.id + ', DOD-1)')
+      .toThrow(`DoD thiếu: cần PR merged hoặc pilot evidence (ticket ${  t.id  }, DOD-1)`)
     expect(mod.getTicket(db, t.id).status).toBe('pr_open') // throw trước khi ghi
   })
 
@@ -426,7 +427,7 @@ describe('HOI-53 mục 2 — queue priority', () => {
 // archiveDoneTickets (xoá → archive) + default views lọc archived.
 describe('migration v11 + archive — HOI-55 slice D', () => {
   function makeDone(db, identifier, updatedAgoMs) {
-    const t = mod.insertTicket(db, { room: 'r1', provider: 'linear', issueId: 'iss-' + identifier, identifier })
+    const t = mod.insertTicket(db, { room: 'r1', provider: 'linear', issueId: `iss-${  identifier}`, identifier })
     db.prepare('UPDATE tickets SET status = ?, updated_at = ? WHERE id = ?')
       .run('done', Date.now() - updatedAgoMs, t.id)
     return mod.getTicket(db, t.id)
@@ -561,8 +562,8 @@ describe('HOI-57 (7) — building→building attempts chỉ +1 khi thất bại 
 
 describe('HOI-57 (8) — claim idempotent: worker live giữ ticket building', () => {
   const regWorker = (dispatch, { endedAt = 0, hiredAt = Date.now() - 60_000 } = {}) => {
-    mod.upsertWorker(db, { pane: 'pane-' + dispatch, name: 'weaver-x', room: 'r1', provider: 'claude', dispatch, hired_at: hiredAt })
-    if (endedAt) db.prepare('UPDATE workers SET ended_at = ? WHERE pane = ?').run(endedAt, 'pane-' + dispatch)
+    mod.upsertWorker(db, { pane: `pane-${  dispatch}`, name: 'weaver-x', room: 'r1', provider: 'claude', dispatch, hired_at: hiredAt })
+    if (endedAt) {db.prepare('UPDATE workers SET ended_at = ? WHERE pane = ?').run(endedAt, `pane-${dispatch}`)}
   }
   const toBuilding = (identifier, issueId, dispatchId) => {
     const t = mod.insertTicket(db, { room: 'r1', provider: 'linear', issueId, identifier })
@@ -609,7 +610,7 @@ const H24 = 24 * 60 * 60_000
 describe('HOI-58 — guardPaneRoomFlip: registration pane khoá room gốc', () => {
   const reg = (pane, room, { endedAt = 0, hiredAt = Date.now() - 60_000, name = 'captain' } = {}) => {
     mod.upsertWorker(db, { pane, name, room, hired_at: hiredAt })
-    if (endedAt) db.prepare('UPDATE workers SET ended_at = ? WHERE pane = ?').run(endedAt, pane)
+    if (endedAt) {db.prepare('UPDATE workers SET ended_at = ? WHERE pane = ?').run(endedAt, pane)}
   }
 
   it('pane live trực #orca → adopt sang #wakii-site bị chặn, trả room gốc', () => {

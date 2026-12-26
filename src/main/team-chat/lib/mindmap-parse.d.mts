@@ -2,5 +2,5 @@
 export declare function parseMindmap(path: string): {
   text: string
   depth: number
-  children?: Array<{ text: string; depth: number; children?: unknown[] }>
+  children?: { text: string; depth: number; children?: unknown[] }[]
 } | null

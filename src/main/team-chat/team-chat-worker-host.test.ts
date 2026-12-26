@@ -12,7 +12,7 @@ vi.mock('../worker-threads/worker-thread-spawn', () => ({
 }))
 
 const fakeWorker = () => {
-  const listeners = new Map<string, Array<(...args: unknown[]) => void>>()
+  const listeners = new Map<string, ((...args: unknown[]) => void)[]>()
   return {
     on: (event: string, handler: (...args: unknown[]) => void) => {
       const list = listeners.get(event) ?? []

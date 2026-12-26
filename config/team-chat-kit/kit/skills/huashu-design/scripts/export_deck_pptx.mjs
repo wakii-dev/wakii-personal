@@ -26,11 +26,10 @@
  */
 
 import pptxgen from 'pptxgenjs';
-import fs from 'fs/promises';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const __dirname = import.meta.dirname;
 
 function parseArgs() {
   const args = {};
@@ -64,7 +63,7 @@ async function main() {
 
   console.log(`Converting ${files.length} slides via html2pptx...`);
 
-  const { createRequire } = await import('module');
+  const { createRequire } = await import('node:module');
   const require = createRequire(import.meta.url);
   let html2pptx;
   try {

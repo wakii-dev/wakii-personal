@@ -5,11 +5,10 @@
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
-const KIT = join(dirname(fileURLToPath(import.meta.url)), '..')
+const KIT = join(import.meta.dirname, '..')
 const BIN = join(KIT, 'bin', 'team-briefing.mjs')
 const LIB = join(KIT, '..', 'lib')
 const { initTeamDb, insertTicket } = await import(join(LIB, 'team-db.mjs'))
@@ -18,7 +17,7 @@ const { redact, renderBriefing, briefingDue, collectBriefing } = await import(jo
 let fails = 0
 const eq = (got, want, label) => {
   if (got !== want) { console.error(`FAIL ${label}: got ${JSON.stringify(got)} want ${JSON.stringify(want)}`); fails++ }
-  else console.log(`ok ${label}`)
+  else {console.log(`ok ${label}`)}
 }
 const ok = (cond, label) => eq(Boolean(cond), true, label)
 
@@ -38,7 +37,7 @@ const card = renderBriefing({
   openAsks: 2,
 })
 const lines = card.split('\n')
-ok(lines.length <= 10, 'card ≤10 dòng (' + lines.length + ')')
+ok(lines.length <= 10, `card ≤10 dòng (${  lines.length  })`)
 ok(lines[0].includes('🧭 Briefing #orca'), 'header room')
 ok(card.includes('HOI-43 🔨'), 'ticket active + icon')
 ok(card.includes('(+1 nữa)'), 'đếm ticket dư')

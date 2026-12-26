@@ -3,15 +3,14 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { chmodSync, cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { createSupervisor } from './supervisor.mjs'
 import { upsertWorkerFull, loadWorkersDb, withTeamDbVal, defaultDbPath } from './team-db.mjs'
 
 const run = promisify(execFile)
-const here = dirname(fileURLToPath(import.meta.url))
+const here = import.meta.dirname
 const helper = join(here, '..', 'kit', 'lib', 'workers-reg.py')
 
 let dir, fakeOrca, appData
@@ -85,11 +84,11 @@ describe('race 2 writer — DB serialize (WAL + busy_timeout), không mất hàn
       withTeamDbVal((db) => { db.prepare("UPDATE workers SET room = 'r' WHERE pane = ?").run(p) })
     }
     const ops = []
-    for (let i = 0; i < 10; i++) ops.push(run('python3', [helper, 'put', 'term_n' + i, 'name=w' + i, 'room=r']))
-    for (const p of ['term_x1', 'term_x2', 'term_x3', 'term_x4']) ops.push(run('python3', [helper, 'pop', p]))
+    for (let i = 0; i < 10; i++) {ops.push(run('python3', [helper, 'put', `term_n${i}`, `name=w${i}`, 'room=r']))}
+    for (const p of ['term_x1', 'term_x2', 'term_x3', 'term_x4']) {ops.push(run('python3', [helper, 'pop', p]))}
     await Promise.all(ops)
-    for (let i = 0; i < 10; i++) expect(rowOf('term_n' + i)?.name).toBe('w' + i) // không mất hàng
-    for (const p of ['term_x1', 'term_x2', 'term_x3', 'term_x4']) expect(rowOf(p)).toBeUndefined()
+    for (let i = 0; i < 10; i++) {expect(rowOf(`term_n${i}`)?.name).toBe(`w${i}`)} // không mất hàng
+    for (const p of ['term_x1', 'term_x2', 'term_x3', 'term_x4']) {expect(rowOf(p)).toBeUndefined()}
   })
 })
 

@@ -3,8 +3,7 @@
 import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, dirname } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { join } from 'node:path'
 
 const { agentSkillsHomeTargets, installKitSkillsToAgentHomes } = await import(new URL('../lib/kit-install.mjs', import.meta.url))
 
@@ -17,7 +16,7 @@ writeFileSync(join(kitRoot, 'skills', 'other-skill', 'SKILL.md'), '# other\n')
 
 // fake home: có .codex + .gemini + .cursor; KHÔNG có .kiro (test skip)
 const home = mkdtempSync(join(tmpdir(), 'kit-home-'))
-for (const d of ['.codex', '.gemini', '.cursor']) mkdirSync(join(home, d), { recursive: true })
+for (const d of ['.codex', '.gemini', '.cursor']) {mkdirSync(join(home, d), { recursive: true })}
 
 const done = installKitSkillsToAgentHomes(home, kitRoot)
 assert.deepEqual(done.sort(), [
@@ -46,4 +45,4 @@ const targets = agentSkillsHomeTargets(home).map((t) => t.target)
 assert.equal(new Set(targets).size, targets.length - 1, 'đúng 1 cặp entry chia sẻ target ~/.agents/skills')
 
 console.log('kit-multihome-tests: 6 asserts PASS')
-for (const p of [kitRoot, home]) rmSync(p, { recursive: true, force: true })
+for (const p of [kitRoot, home]) {rmSync(p, { recursive: true, force: true })}

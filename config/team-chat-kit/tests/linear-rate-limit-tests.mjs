@@ -1,12 +1,11 @@
 // linear-rate-limit tests — state machine + classify + fact-pack component.
 // Chạy: node tests/linear-rate-limit-tests.mjs
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs'
+import { mkdtempSync,  mkdirSync,  writeFileSync,  readFileSync,  existsSync  } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 
-const testsDir = dirname(fileURLToPath(import.meta.url))
+const testsDir = import.meta.dirname
 const pluginRoot = resolve(testsDir, '..')
 const BIN = join(pluginRoot, 'kit', 'bin')
 const LRL = join(BIN, 'linear-rate-limit')
@@ -14,7 +13,7 @@ const LRL = join(BIN, 'linear-rate-limit')
 let pass = 0
 let fail = 0
 const check = (name, cond, detail = '') => {
-  if (cond) { pass++; console.log(`  [PASS] ${name}`) } else { fail++; console.log(`  [FAIL] ${name}${detail ? ' — ' + detail : ''}`) }
+  if (cond) { pass++; console.log(`  [PASS] ${name}`) } else { fail++; console.log(`  [FAIL] ${name}${detail ? ` — ${  detail}` : ''}`) }
 }
 
 function tempDir(tag) {
@@ -88,7 +87,7 @@ console.log('== [lrl5] clear — xoá state ==')
 
 console.log('== [lrl6] classify — signature rate-limit ==')
 {
-  const body = tempDir('lrl6-body')
+  const _body = tempDir('lrl6-body')
   const cases = [
     ['HTTP/1.1 429 Too Many Requests', true],
     ['{"errors":[{"message":"rate limit exceeded"}]}', true],
@@ -100,7 +99,7 @@ console.log('== [lrl6] classify — signature rate-limit ==')
   let i = 0
   for (const [body, limited] of cases) {
     i++
-    const bf = join(tempDir('lrl6b' + i), 'body.txt')
+    const bf = join(tempDir(`lrl6b${  i}`), 'body.txt')
     mkdirSync(dirname(bf), { recursive: true })
     writeFileSync(bf, body)
     const r = spawnSync('bash', [LRL, 'classify', '--body', bf], { encoding: 'utf8' })
@@ -117,7 +116,7 @@ console.log('== [lrl7] pending — in JSON mảng ops ==')
   const r = run(['pending'], { LINEAR_RATE_LIMIT_STATE: st })
   check('lrl7: pending in mảng ops', (r.stdout || '').includes('"bin": "b"'), r.stdout.slice(0, 100))
   // state hỏng → fail-open
-  const bad = stateOf(dir) + '.bad'
+  const bad = `${stateOf(dir)  }.bad`
   writeFileSync(bad, '{broken json')
   const r2 = run(['pending'], { LINEAR_RATE_LIMIT_STATE: bad })
   check('lrl7: state hỏng → không crash', r2.status === 0)

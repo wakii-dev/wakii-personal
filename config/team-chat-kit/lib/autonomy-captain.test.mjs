@@ -115,7 +115,7 @@ describe('poll wake seam — wake nhận tickets (slice 3 mở rộng)', () => {
         { issueId: 'i-1', identifier: 'WAK-1', title: 'A', updatedAt: '2026-11-13T10:00:00.000Z', stateId: 'st' },
         { issueId: 'i-2', identifier: 'WAK-2', title: 'B', updatedAt: '2026-11-13T09:00:00.000Z', stateId: 'st' },
       ],
-      enqueue: async ({ provider, issue }) => ({ id: 'tk-' + issue.issueId, provider, identifier: issue.identifier }),
+      enqueue: async ({ provider, issue }) => ({ id: `tk-${  issue.issueId}`, provider, identifier: issue.identifier }),
       countActive: async () => 0,
       writeSettings: async () => {},
       wake: async (room, tickets) => { seen.push({ room, tickets }) },

@@ -6,11 +6,10 @@
 // Chạy: node tests/story-ownership-probe-real-lsof-tests.mjs
 import { spawn, spawnSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync, mkdirSync, chmodSync, rmSync, existsSync, readFileSync } from 'node:fs'
-import { join, dirname, resolve } from 'node:path'
+import { join,  resolve  } from 'node:path'
 import { tmpdir } from 'node:os'
-import { fileURLToPath } from 'node:url'
 
-const testsDir = dirname(fileURLToPath(import.meta.url))
+const testsDir = import.meta.dirname
 const KIT = resolve(testsDir, '../kit/bin')
 const LIB = join(KIT, 'story-ownership-probe')
 const LAUNCH = join(KIT, 'story-launch')
@@ -20,14 +19,14 @@ let fail = 0
 const failures = []
 function check(caseId, name, cond, detail = '') {
   const ok = cond === true
-  if (ok) pass++
-  else fail++, failures.push(`${caseId} ${name}${detail ? ' — ' + detail : ''}`)
-  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ' — ' + (detail || 'assert sai')}`)
+  if (ok) {pass++}
+  else {fail++; failures.push(`${caseId} ${name}${detail ? ` — ${detail}` : ''}`)}
+  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ` — ${  detail || 'assert sai'}`}`)
 }
 
 function tempDir(tag) {
   const dir = mkdtempSync(join(tmpdir(), `ownership-reallsof-${tag}-`))
-  if (!dir.startsWith(tmpdir())) throw new Error('temp ngoài tmpdir — dừng')
+  if (!dir.startsWith(tmpdir())) {throw new Error('temp ngoài tmpdir — dừng')}
   return dir
 }
 
@@ -74,7 +73,7 @@ function spawnRealProcess(cwd) {
 function waitVisible(snippet, env, want) {
   for (let i = 0; i < 30; i++) {
     const r = spawnSync('bash', ['-c', snippet], { encoding: 'utf8', timeout: 30000, env })
-    if (r.status === 0 && want(r.stdout || '')) return r
+    if (r.status === 0 && want(r.stdout || '')) {return r}
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200)
   }
   return null
@@ -109,8 +108,8 @@ Depends on: —
 }
 
 const LSOFLINE = process.platform === 'win32' // lsof/ps không có trên Windows — SKIP
-if (LSOFLINE) console.log('  [SKIP] toàn bộ R — chỉ chạy trên macOS/Linux (lsof)')
-else console.log('== R — real lsof + real-bin replay 03/10 (macOS/Linux) ==')
+if (LSOFLINE) {console.log('  [SKIP] toàn bộ R — chỉ chạy trên macOS/Linux (lsof)')}
+else {console.log('== R — real lsof + real-bin replay 03/10 (macOS/Linux) ==')}
 
 if (!LSOFLINE) {
   console.log('== R1 real lsof: scan thấy process thật cwd-trên-primary ==')
@@ -129,7 +128,7 @@ if (!LSOFLINE) {
       `, env, out => out.includes('|primary|'))
       check('R1', 'scan thấy process thật', r !== null, r ? `${r.stdout}${r.stderr}` : 'timeout 6s — lsof không thấy')
       if (r) {
-        const pid = parseInt((r.stdout.match(/HITS=\[(\d+)\|/) || [])[1] || '0', 10)
+        const pid = Number.parseInt((r.stdout.match(/HITS=\[(\d+)\|/) || [])[1] || '0', 10)
         check('R1', 'pid là pid thật (không phải fixture)', pid > 0 && pid === child.pid, `pid=${pid} expect=${child.pid}`)
       }
     } finally {
@@ -276,7 +275,7 @@ if (!LSOFLINE) {
 
 console.log(`\n== TOTAL: ${pass} PASS / ${fail} FAIL ==`)
 if (failures.length) {
-  console.log('FAILURES:\n- ' + failures.join('\n- '))
+  console.log(`FAILURES:\n- ${  failures.join('\n- ')}`)
   process.exit(1)
 }
 console.log('HARNESS GREEN')

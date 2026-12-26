@@ -9,11 +9,10 @@
 // Chạy: node tests/story-watchdog-wakii-tests.mjs
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, writeFileSync, chmodSync, rmSync, readFileSync } from 'node:fs'
-import { join, dirname, resolve } from 'node:path'
+import { join,  resolve  } from 'node:path'
 import { tmpdir } from 'node:os'
-import { fileURLToPath } from 'node:url'
 
-const testsDir = dirname(fileURLToPath(import.meta.url))
+const testsDir = import.meta.dirname
 const BIN = resolve(testsDir, '../kit/bin/story-watchdog')
 const STATUS = resolve(testsDir, '../kit/bin/story-status')
 
@@ -22,14 +21,14 @@ let fail = 0
 const failures = []
 function check(caseId, name, cond, detail = '') {
   const ok = cond === true
-  if (ok) pass++
-  else fail++, failures.push(`${caseId} ${name}${detail ? ' — ' + detail : ''}`)
-  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ' — ' + (detail || 'assert sai')}`)
+  if (ok) {pass++}
+  else {fail++; failures.push(`${caseId} ${name}${detail ? ` — ${detail}` : ''}`)}
+  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ` — ${  detail || 'assert sai'}`}`)
 }
 
 function tempDir(tag) {
   const dir = mkdtempSync(join(tmpdir(), `wd-wakii-${tag}-`))
-  if (!dir.startsWith(tmpdir())) throw new Error('temp ngoài tmpdir — dừng')
+  if (!dir.startsWith(tmpdir())) {throw new Error('temp ngoài tmpdir — dừng')}
   return dir
 }
 
@@ -52,7 +51,7 @@ function wakiiDoc({ story = 'WI-9 — Watchdog wakii fixture', epic = 'WI-9', de
 }
 
 // stub orca: repo list → fixture repo; linear issue → STUB_STATE (Done/Todo)
-function makeOrcaStub(dir, repoPath) {
+function makeOrcaStub(dir, _repoPath) {
   const stub = join(dir, 'orca-stub.sh')
   writeFileSync(stub, `#!/usr/bin/env bash
 case "$1 $2" in
@@ -82,11 +81,11 @@ exit 0
 function gitInit(repo, dests = []) {
   const run = (args) => {
     const r = spawnSync('git', ['-C', repo, ...args], { encoding: 'utf8' })
-    if (r.error || r.status !== 0) throw new Error(`git ${args.join(' ')} fail: ${r.stderr || r.error}`)
+    if (r.error || r.status !== 0) {throw new Error(`git ${args.join(' ')} fail: ${r.stderr || r.error}`)}
   }
   run(['init', '-q'])
   run(['-c', 'user.email=kit-test@example', '-c', 'user.name=kit-test', 'commit', '--allow-empty', '-m', 'init'])
-  for (const d of dests) run(['branch', d])
+  for (const d of dests) {run(['branch', d])}
 }
 
 // fixture: repo với mindmaps/*.wakii (tùy tên) + fake HOME; dests = branch thật
@@ -102,7 +101,7 @@ function makeRepo(tag, files, dests = [], git = true) {
       : join(repo, 'docs', 'superpowers', 'mindmaps', f.name)
     writeFileSync(p, f.content)
   }
-  if (git) gitInit(repo, dests)
+  if (git) {gitInit(repo, dests)}
   return { dir, home, repo }
 }
 
@@ -355,6 +354,6 @@ console.log('== S13 --story không kèm --launch-next/--dry-run → warn, không
 
 console.log(`\n== TOTAL: ${pass} PASS / ${fail} FAIL ==`)
 if (fail > 0) {
-  for (const f of failures) console.log('  FAIL: ' + f)
+  for (const f of failures) {console.log(`  FAIL: ${f}`)}
   process.exit(1)
 }

@@ -24,14 +24,14 @@ function roomInfoDir() {
 }
 
 export function readRoomInfo(room, opts = {}) {
-  if (!room || typeof room !== 'string') return null
+  if (!room || typeof room !== 'string') {return null}
   let raw
   try {
     raw = (opts.readFileSync ?? defaultRead)(join(opts.dir ?? roomInfoDir(), `${room}.json`))
   } catch {
     return null
   }
-  if (typeof raw !== 'string' || raw.trim() === '') return null
+  if (typeof raw !== 'string' || raw.trim() === '') {return null}
   let parsed
   try {
     parsed = JSON.parse(raw)

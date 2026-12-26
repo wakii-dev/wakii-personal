@@ -21,7 +21,7 @@ function makeHarness({ settings = {}, layerState = {}, intervalMs = 3600_000, no
     kvGet: async (k) => kv.get(k) ?? null,
     kvSet: async (k, v) => { kv.set(k, String(v)) },
     kvClaim: async (k) => {
-      if (kv.has(k)) return false
+      if (kv.has(k)) {return false}
       kv.set(k, '1')
       return true
     },

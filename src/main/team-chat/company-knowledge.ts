@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- pre-existing length at wakii-dev tip; split deferred to a focused refactor */
 // BO-015 — Knowledge artifact registry (plan §27.1–27.3). Risk registry ở
 // company-risk.ts (tách riêng vì max-lines). FENCE §27.2: Knowledge Service
 // KHÔNG tự biến report thành policy — KHÔNG có API ghi company_approvals/
@@ -60,7 +61,10 @@ function rowToArtifact(row: Record<string, unknown>): KnowledgeArtifact {
     freshnessDays: Number(row.freshness_days),
     accessScope: String(row.access_scope),
     contentRef: String(row.content_ref),
-    supersededBy: row.superseded_by === null || row.superseded_by === undefined ? null : String(row.superseded_by),
+    supersededBy:
+      row.superseded_by === null || row.superseded_by === undefined
+        ? null
+        : String(row.superseded_by),
     createdAt: Number(row.created_at),
     updatedAt: Number(row.updated_at)
   }
@@ -165,7 +169,12 @@ export function getArtifact(artifactId: string): KnowledgeArtifact | null {
 }
 
 export function listArtifacts(
-  filter: { kind?: ArtifactKind; status?: ArtifactStatus; ownerBotId?: string; accessScope?: string } = {}
+  filter: {
+    kind?: ArtifactKind
+    status?: ArtifactStatus
+    ownerBotId?: string
+    accessScope?: string
+  } = {}
 ): KnowledgeArtifact[] {
   const clauses: string[] = []
   const args: (string | number)[] = []
@@ -188,7 +197,9 @@ export function listArtifacts(
   const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : ''
   return withTeamDbVal((db: TeamDb) => {
     const rows = db
-      .prepare(`SELECT * FROM company_knowledge_artifacts ${where} ORDER BY created_at, artifact_id`)
+      .prepare(
+        `SELECT * FROM company_knowledge_artifacts ${where} ORDER BY created_at, artifact_id`
+      )
       .all(...args) as Record<string, unknown>[]
     return rows.map(rowToArtifact)
   }, [])
@@ -211,11 +222,15 @@ export function supersedeArtifact(input: SupersedeArtifactInput): KnowledgeArtif
         .prepare('SELECT * FROM company_knowledge_artifacts WHERE artifact_id = ?')
         .get(input.artifactId) as Record<string, unknown> | undefined
       if (!row) {
-        throw new Error(`knowledge: supersedeArtifact — artifact '${input.artifactId}' không tồn tại`)
+        throw new Error(
+          `knowledge: supersedeArtifact — artifact '${input.artifactId}' không tồn tại`
+        )
       }
       const old = rowToArtifact(row)
       if (old.status !== 'published') {
-        throw new Error(`knowledge: supersedeArtifact — chỉ supersede artifact 'published' (hiện '${old.status}')`)
+        throw new Error(
+          `knowledge: supersedeArtifact — chỉ supersede artifact 'published' (hiện '${old.status}')`
+        )
       }
       const now = Date.now()
       const fresh: KnowledgeArtifact = {
@@ -300,7 +315,9 @@ export function archiveArtifact(artifactId: string, actor: string): KnowledgeArt
       }
       const old = rowToArtifact(row)
       if (old.status !== 'published' && old.status !== 'draft') {
-        throw new Error(`knowledge: archiveArtifact — chỉ archive từ 'published'/'draft' (hiện '${old.status}')`)
+        throw new Error(
+          `knowledge: archiveArtifact — chỉ archive từ 'published'/'draft' (hiện '${old.status}')`
+        )
       }
       const now = Date.now()
       const updated: KnowledgeArtifact = { ...old, status: 'archived', updatedAt: now }

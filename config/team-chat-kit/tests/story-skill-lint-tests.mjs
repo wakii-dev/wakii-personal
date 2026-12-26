@@ -4,12 +4,11 @@
 // dead file references/, dead tool ref, story-base không ngữ cảnh phủ định.
 // Chạy: node tests/story-skill-lint-tests.mjs
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs'
-import { join, dirname, resolve } from 'node:path'
+import { cpSync,  mkdtempSync,  mkdirSync,  writeFileSync,  rmSync } from 'node:fs'
+import { join,  resolve  } from 'node:path'
 import { tmpdir } from 'node:os'
-import { fileURLToPath } from 'node:url'
 
-const testsDir = dirname(fileURLToPath(import.meta.url))
+const testsDir = import.meta.dirname
 const BIN = resolve(testsDir, '../kit/bin/story-skill-lint')
 const REAL_SKILL = resolve(testsDir, '../kit/skills/story-workflow')
 const BASH = 'bash'
@@ -19,14 +18,14 @@ let fail = 0
 const failures = []
 function check(caseId, name, cond, detail = '') {
   const ok = cond === true
-  if (ok) pass++
-  else fail++, failures.push(`${caseId} ${name}${detail ? ' — ' + detail : ''}`)
-  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ' — ' + (detail || 'assert sai')}`)
+  if (ok) {pass++}
+  else {fail++; failures.push(`${caseId} ${name}${detail ? ` — ${detail}` : ''}`)}
+  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ` — ${  detail || 'assert sai'}`}`)
 }
 
 function tempDir(tag) {
   const dir = mkdtempSync(join(tmpdir(), `skill-lint-${tag}-`))
-  if (!dir.startsWith(tmpdir())) throw new Error('temp ngoài tmpdir — dừng')
+  if (!dir.startsWith(tmpdir())) {throw new Error('temp ngoài tmpdir — dừng')}
   return dir
 }
 
@@ -75,7 +74,7 @@ console.log('== S3 pointer references/ đứt → VIOLATIONS ==')
 {
   const { dir, skillDir } = makeFixture('s3')
   const md = join(skillDir, 'SKILL.md')
-  writeText(md, readText(md) + '\nreferences/khong-ton-tai.md\n')
+  writeText(md, `${readText(md)  }\nreferences/khong-ton-tai.md\n`)
   const r = runLint(skillDir)
   check('S3', 'pointer đứt FAIL', r.code === 1 && r.out.includes('pointer đứt'), r.out)
   rmSync(dir, { recursive: true, force: true })
@@ -96,7 +95,7 @@ console.log('== S5 tool ref chết → VIOLATIONS ==')
 {
   const { dir, skillDir } = makeFixture('s5')
   const md = join(skillDir, 'SKILL.md')
-  writeText(md, readText(md) + '\nbin/story-tool-khong-ton-tai\n')
+  writeText(md, `${readText(md)  }\nbin/story-tool-khong-ton-tai\n`)
   const r = runLint(skillDir)
   check('S5', 'tool ref chết FAIL', r.code === 1 && r.out.includes('tool ref chết'), r.out)
   rmSync(dir, { recursive: true, force: true })
@@ -106,7 +105,7 @@ console.log('== S6 story-base không ngữ cảnh phủ định → VIOLATIONS =
 {
   const { dir, skillDir } = makeFixture('s6')
   const md = join(skillDir, 'SKILL.md')
-  writeText(md, readText(md) + '\ndùng story-base làm nhánh đích\n')
+  writeText(md, `${readText(md)  }\ndùng story-base làm nhánh đích\n`)
   const r = runLint(skillDir)
   check('S6', 'story-base FAIL', r.code === 1 && r.out.includes('story-base'), r.out)
   rmSync(dir, { recursive: true, force: true })
@@ -122,7 +121,7 @@ console.log('== S7 SKILL.md không tồn tại → exit 1 ==')
 
 console.log(`\n== TOTAL: ${pass} PASS / ${fail} FAIL ==`)
 if (failures.length) {
-  console.log('FAILURES:\n- ' + failures.join('\n- '))
+  console.log(`FAILURES:\n- ${  failures.join('\n- ')}`)
   process.exit(1)
 }
 console.log('HARNESS GREEN')

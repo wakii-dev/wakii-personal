@@ -33,12 +33,12 @@ export function resolveKitDriftState(claude = baseClaudeHome()) {
   }
   const srcKitRoot = typeof sidecar?.srcKitRoot === 'string' ? sidecar.srcKitRoot : ''
   const sourceHash = typeof sidecar?.kitHash === 'string' ? sidecar.kitHash.trim() : ''
-  if (!srcKitRoot || !sourceHash) return { mode: 'skip', reason: 'sidecar thiếu srcKitRoot/kitHash' }
-  if (!existsSync(join(srcKitRoot, 'kit.json'))) return { mode: 'skip', reason: `srcKitRoot không còn kit.json: ${srcKitRoot}` }
+  if (!srcKitRoot || !sourceHash) {return { mode: 'skip', reason: 'sidecar thiếu srcKitRoot/kitHash' }}
+  if (!existsSync(join(srcKitRoot, 'kit.json'))) {return { mode: 'skip', reason: `srcKitRoot không còn kit.json: ${srcKitRoot}` }}
   let markerText = ''
   try { markerText = readFileSync(join(claude, MARKER_NAME), 'utf8') } catch { /* chưa install xong lần nào */ }
   const markerHash = markerKitHash(markerText)
-  if (!markerHash) return { mode: 'drift', srcKitRoot, sourceHash, reason: 'marker thiếu hoặc không có hash' }
+  if (!markerHash) {return { mode: 'drift', srcKitRoot, sourceHash, reason: 'marker thiếu hoặc không có hash' }}
   return markerHash === sourceHash
     ? { mode: 'noop', srcKitRoot, sourceHash }
     : { mode: 'drift', srcKitRoot, sourceHash, reason: `marker ${markerHash} ≠ nguồn ${sourceHash}` }

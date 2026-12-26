@@ -25,7 +25,7 @@ export function pickTicket(eligible, priority = TICKET_PRIORITY) {
   return [...eligible].sort((a, b) => {
     const pa = priority.indexOf(a.status)
     const pb = priority.indexOf(b.status)
-    if (pa !== pb) return pa - pb
+    if (pa !== pb) {return pa - pb}
     return (a.created_at || 0) - (b.created_at || 0)
   })[0] || null
 }
@@ -40,11 +40,11 @@ export function pickTicket(eligible, priority = TICKET_PRIORITY) {
 // pane thay headless). Trả idle giữ nguyên emptyCount — không đếm vòng trống
 // (captain sống ≠ hết việc, disband không được triggered vì guard này).
 export function decideTick({ settings, tickets, emptyCount = 0, maxEmpty = 3, maxAttempts = 2, captainLive = false } = {}) {
-  if (!settings || settings.enabled !== true) return { action: 'off' }
+  if (!settings || settings.enabled !== true) {return { action: 'off' }}
   const ts = settings.taskSource || {}
   const hasScope = typeof ts.projectId === 'string' && ts.projectId.trim() !== ''
     || (Array.isArray(ts.stateIds) && ts.stateIds.length > 0)
-  if (!hasScope) return { action: 'scope-empty', emptyCount }
+  if (!hasScope) {return { action: 'scope-empty', emptyCount }}
   const { eligible, capped } = eligibleTickets(tickets, maxAttempts)
   if (captainLive && eligible.length > 0) {
     return { action: 'idle', blockedIds: capped.map((t) => t.id), emptyCount, captainLive: true }

@@ -1,8 +1,12 @@
+/* oxlint-disable max-lines -- pre-existing length at wakii-dev tip; split deferred to a focused refactor */
 // Cache journal fences before handlers run and follow every write; exit proof catches already-admitted spawns.
 import { resolve } from 'node:path'
 import { getRepoIdFromWorktreeId } from '../../../../shared/worktree/id'
 import { parseWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
-import { mayBeInWsl, resetUnreadJournalClassificationForTests } from './wsl-move-unread-journal-folders'
+import {
+  mayBeInWsl,
+  resetUnreadJournalClassificationForTests
+} from './wsl-move-unread-journal-folders'
 import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID
@@ -379,5 +383,3 @@ export function isWslMoveRepoHostOwned(repo: HostedRow & { id: string }): boolea
 export function isLocalWslMoveRow(row: HostedRow): boolean {
   return !row.connectionId && isWslMoveSourceHost(row.executionHostId)
 }
-
-

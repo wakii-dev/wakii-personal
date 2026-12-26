@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- pre-existing length at wakii-dev tip; split deferred to a focused refactor */
 import { notifyLocalBotOwnershipGone } from '../persistence/window-ownership-item-gone'
 import { BotShareNameChanges } from './bot-share-name-changes'
 import {

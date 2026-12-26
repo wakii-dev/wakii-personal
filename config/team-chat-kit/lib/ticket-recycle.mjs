@@ -12,9 +12,9 @@ import { cancelTicket, reopenTicket, getTicket } from './team-db.mjs'
 export function parseRecycleCommand(text) {
   const t = String(text || '').trim()
   let m = t.match(/^cancel\s+([A-Za-z][A-Za-z0-9._-]*)\s+([\s\S]+)$/)
-  if (m) return { action: 'cancel', identifier: m[1], reason: m[2].trim() }
+  if (m) {return { action: 'cancel', identifier: m[1], reason: m[2].trim() }}
   m = t.match(/^reopen\s+([A-Za-z][A-Za-z0-9._-]*)\s*$/)
-  if (m) return { action: 'reopen', identifier: m[1], reason: '' }
+  if (m) {return { action: 'reopen', identifier: m[1], reason: '' }}
   return null
 }
 
@@ -32,10 +32,10 @@ export async function recycleCancel(db, identifier, reason, opts = {}) {
   let linearOk = true
   try {
     await runStatusSet(identifier, states.canceled)
-    await runComment(identifier, '🗑 ' + (opts.actor || 'CEO') + ' canceled qua room: ' + (reason || '(không có lý do)') + ' — reopen bằng lệnh `reopen ' + identifier + '`.')
-  } catch (e) {
+    await runComment(identifier, `🗑 ${  opts.actor || 'CEO'  } canceled qua room: ${  reason || '(không có lý do)'  } — reopen bằng lệnh \`reopen ${  identifier  }\`.`)
+  } catch {
     linearOk = false
-    if (opts.log) opts.log('[ticket-recycle] linear cancel ' + identifier + ' lỗi: ' + ((e && e.message) || e))
+    if (opts.log) {opts.log(`[ticket-recycle] linear cancel ${identifier} lỗi: ${((e && e.message) || e)}`)}
   }
   return { ticket, linearOk }
 }
@@ -49,10 +49,10 @@ export async function recycleReopen(db, identifier, opts = {}) {
   let linearOk = true
   try {
     await runStatusSet(identifier, states.reopen)
-    await runComment(identifier, '♻️ ' + (opts.actor || 'CEO') + ' reopened — lý do cancel đã xoá, ticket xét lại từ queued.')
-  } catch (e) {
+    await runComment(identifier, `♻️ ${  opts.actor || 'CEO'  } reopened — lý do cancel đã xoá, ticket xét lại từ queued.`)
+  } catch {
     linearOk = false
-    if (opts.log) opts.log('[ticket-recycle] linear reopen ' + identifier + ' lỗi: ' + ((e && e.message) || e))
+    if (opts.log) {opts.log(`[ticket-recycle] linear reopen ${identifier} lỗi: ${((e && e.message) || e)}`)}
   }
   return { ticket, linearOk }
 }
@@ -66,8 +66,8 @@ function defaultRunStatusSet(identifier, state) {
   return new Promise((resolve, reject) => {
     execFile(process.env.ORCA_BIN || 'orca', ['linear', 'status', 'set', identifier, '--to', state, '--json'],
       { encoding: 'utf8', timeout: 20_000, env: orcaCliEnv() },
-      (e, stdout, stderr) => {
-        if (e) return reject(new Error('orca linear status set fail: ' + (String(stderr || '').trim().split('\n').filter(Boolean).pop() || e.message)))
+      (e, stdout) => {
+        if (e) {return reject(new Error(`orca linear status set fail: ${(String(stderr || '').trim().split('\n').findLast(Boolean) || e.message)}`))}
         resolve(stdout)
       })
   })
@@ -77,8 +77,8 @@ function defaultRunComment(identifier, text) {
   return new Promise((resolve, reject) => {
     execFile(process.env.ORCA_BIN || 'orca', ['linear', 'comment', 'add', identifier, text],
       { encoding: 'utf8', timeout: 20_000, env: orcaCliEnv() },
-      (e, stdout, stderr) => {
-        if (e) return reject(new Error('orca linear comment add fail: ' + (String(stderr || '').trim().split('\n').filter(Boolean).pop() || e.message)))
+      (e, stdout) => {
+        if (e) {return reject(new Error(`orca linear comment add fail: ${(String(stderr || '').trim().split('\n').findLast(Boolean) || e.message)}`))}
         resolve(stdout)
       })
   })

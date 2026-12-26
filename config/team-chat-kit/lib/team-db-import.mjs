@@ -21,7 +21,7 @@ function setImportOffset(db, file, n) {
 // Trả các dòng HOÀN CHỈNH (kết thúc \n) từ offset — element cuối của split là
 // '' (newline cuối) hoặc dòng cắt dở giữa lần ghi: cả hai đều bỏ, không đếm.
 function readCompleteLines(path, offset) {
-  if (!existsSync(path)) return { lines: [], endOffset: offset }
+  if (!existsSync(path)) {return { lines: [], endOffset: offset }}
   const all = readFileSync(path, 'utf8').split('\n')
   const complete = all.slice(0, -1)
   // file bị truncate/rotate (ngắn hơn offset đã lưu) — đọc lại từ đầu
@@ -35,11 +35,11 @@ export function backupChatInputs(chatDir, now = Date.now()) {
   mkdirSync(join(dest, 'ledger'), { recursive: true })
   for (const name of ['rooms.json', 'roster.json', '.workers.json', 'team-chat.jsonl', 'team-events.jsonl']) {
     const src = join(chatDir, name)
-    if (existsSync(src)) copyFileSync(src, join(dest, name))
+    if (existsSync(src)) {copyFileSync(src, join(dest, name))}
   }
   const ledgerDir = join(chatDir, 'ledger')
   if (existsSync(ledgerDir)) {
-    for (const f of readdirSync(ledgerDir)) copyFileSync(join(ledgerDir, f), join(dest, 'ledger', f))
+    for (const f of readdirSync(ledgerDir)) {copyFileSync(join(ledgerDir, f), join(dest, 'ledger', f))}
   }
   return dest
 }
@@ -51,10 +51,10 @@ export function importChatJsonl(db, path) {
   db.exec('BEGIN')
   try {
     for (const line of lines) {
-      if (!line.trim()) continue
+      if (!line.trim()) {continue}
       let m
       try { m = JSON.parse(line) } catch { continue }
-      if (!m || !m.channel || !m.text) continue
+      if (!m || !m.channel || !m.text) {continue}
       upsertRoom(db, { id: m.channel, created_at: m.at })
       insertMessage(db, { room: m.channel, from: m.from, role: m.role, kind: m.kind, text: m.text, at: m.at })
       imported++
@@ -75,10 +75,10 @@ export function importEventsJsonl(db, path) {
   db.exec('BEGIN')
   try {
     for (const line of lines) {
-      if (!line.trim()) continue
+      if (!line.trim()) {continue}
       let e
       try { e = JSON.parse(line) } catch { continue }
-      if (!e || !e.kind) continue
+      if (!e || !e.kind) {continue}
       insertEvent(db, { kind: e.kind, room: e.room ?? e.repoId ?? null, pane: e.pane ?? null, payload: e, ts: e.at })
       imported++
     }
@@ -92,7 +92,7 @@ export function importEventsJsonl(db, path) {
 }
 
 export function importLedgerDir(db, ledgerDir) {
-  if (!existsSync(ledgerDir)) return 0
+  if (!existsSync(ledgerDir)) {return 0}
   let imported = 0
   for (const f of readdirSync(ledgerDir).filter((n) => n.endsWith('.jsonl'))) {
     const file = `ledger/${f}`
@@ -101,10 +101,10 @@ export function importLedgerDir(db, ledgerDir) {
     db.exec('BEGIN')
     try {
       for (const line of lines) {
-        if (!line.trim()) continue
+        if (!line.trim()) {continue}
         let l
         try { l = JSON.parse(line) } catch { continue }
-        if (!l) continue
+        if (!l) {continue}
         const { kind, pane, session, startedAt, ...rest } = l
         appendLedger(db, { room, pane, session, kind, payload: rest, ts: startedAt })
         imported++

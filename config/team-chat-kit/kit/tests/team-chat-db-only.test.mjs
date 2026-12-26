@@ -6,11 +6,10 @@
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
-const KIT = join(dirname(fileURLToPath(import.meta.url)), '..')
+const KIT = join(import.meta.dirname, '..')
 const CHAT = join(KIT, 'bin', 'team-chat')
 
 function scenario() {
@@ -24,7 +23,7 @@ function scenario() {
     run(args, extraEnv = {}) {
       return spawnSync('bash', [CHAT, ...args], {
         encoding: 'utf8',
-        env: { TEAM_CHAT_DEFAULT_ROOM: 'general', ...process.env, TEAM_CHAT_DEFAULT_ROOM: 'general', HOME: root, TEAM_CHAT_LOG: join(chatDir, 'team-chat.jsonl'), PYTHONUTF8: '1', TEAM_CHAT_MACHINE: '1', ORCA_APP_DATA: appData, ...extraEnv },
+        env: { TEAM_CHAT_DEFAULT_ROOM: 'general', ...process.env, HOME: root, TEAM_CHAT_LOG: join(chatDir, 'team-chat.jsonl'), PYTHONUTF8: '1', TEAM_CHAT_MACHINE: '1', ORCA_APP_DATA: appData, ...extraEnv },
       })
     },
     send(text, extraEnv = {}) {
@@ -52,17 +51,17 @@ const s1 = scenario()
 await initDb(s1.dbPath)
 await seedRoom(s1)
 const r1 = s1.send('xin chào db-only')
-if (r1.status !== 0) { console.error('1) send exit ≠ 0: ' + r1.stderr); process.exit(1) }
+if (r1.status !== 0) { console.error(`1) send exit ≠ 0: ${  r1.stderr}`); process.exit(1) }
 if (existsSync(s1.busLog)) { console.error('1) JSONL không được ghi nữa nhưng tồn tại'); process.exit(1) }
 const db1 = new DatabaseSync(s1.dbPath)
 const rows1 = db1.prepare("SELECT m.payload, r.status room_status FROM messages m JOIN rooms r ON r.id = m.room WHERE m.room = 'alpha'").all()
 if (rows1.length !== 1 || JSON.parse(rows1[0].payload).text !== 'xin chào db-only' || rows1[0].room_status !== 'open') {
-  console.error('1) DB sai: ' + JSON.stringify(rows1)); process.exit(1)
+  console.error(`1) DB sai: ${  JSON.stringify(rows1)}`); process.exit(1)
 }
 db1.close()
 const rd1 = s1.run(['read', '--last', '5', '--channel', 'alpha'], { ORCA_APP_DATA: s1.appData })
 if (rd1.status !== 0 || !rd1.stdout.includes('xin chào db-only')) {
-  console.error('1) read không thấy tin: ' + rd1.stdout + rd1.stderr); process.exit(1)
+  console.error(`1) read không thấy tin: ${  rd1.stdout  }${rd1.stderr}`); process.exit(1)
 }
 
 // ── 2) DB chưa init — send FAIL-LOUD (hết JSON fallback) ──
@@ -74,10 +73,10 @@ if (r2.status === 0) { console.error('2) send phải fail-loud khi DB chưa init
 const s3 = scenario()
 const chatDir = join(s3.root, '.claude', 'chat')
 mkdirSync(chatDir, { recursive: true })
-writeFileSync(s3.busLog, JSON.stringify({ at: Date.now(), from: 'old', role: 'worker', channel: 'alpha', text: 'legacy tin' }) + '\n')
+writeFileSync(s3.busLog, `${JSON.stringify({ at: Date.now(), from: 'old', role: 'worker', channel: 'alpha', text: 'legacy tin' })  }\n`)
 const rd3 = s3.run(['read', '--last', '5', '--channel', 'alpha'])
 if (rd3.status !== 0 || rd3.stdout.includes('legacy tin') || rd3.stdout.trim() !== '') {
-  console.error('3) read phải in rỗng (không fallback JSONL): ' + rd3.stdout + rd3.stderr); process.exit(1)
+  console.error(`3) read phải in rỗng (không fallback JSONL): ${  rd3.stdout  }${rd3.stderr}`); process.exit(1)
 }
 
 // ── 4) event → bảng events với dedup qua event_id; meta_note (design) → rooms.meta ──
@@ -85,21 +84,21 @@ const s4 = scenario()
 await initDb(s4.dbPath)
 await seedRoom(s4)
 const ev1 = s4.run(['event', 'worker.hired', '--repo', 'r1', '--task-id', 't1', '--actor', 'mason'])
-if (ev1.status !== 0 || !ev1.stdout.includes('event worker.hired')) { console.error('4) event fail: ' + ev1.stderr); process.exit(1) }
+if (ev1.status !== 0 || !ev1.stdout.includes('event worker.hired')) { console.error(`4) event fail: ${  ev1.stderr}`); process.exit(1) }
 const ev2 = s4.run(['event', 'worker.hired', '--repo', 'r1', '--task-id', 't1', '--actor', 'mason'])
-if (ev2.status !== 0 || !ev2.stdout.includes('[dedup')) { console.error('4) event dedup fail: ' + ev2.stdout + ev2.stderr); process.exit(1) }
+if (ev2.status !== 0 || !ev2.stdout.includes('[dedup')) { console.error(`4) event dedup fail: ${  ev2.stdout  }${ev2.stderr}`); process.exit(1) }
 const db4 = new DatabaseSync(s4.dbPath)
 if (db4.prepare("SELECT COUNT(*) c FROM events WHERE kind = 'worker.hired'").get().c !== 1) {
   console.error('4) dedup sai — events có >1 hàng'); process.exit(1)
 }
 db4.close()
 const seed4 = s4.run(['send', 'khởi room', '--from', 'w1', '--channel', 'alpha'])
-if (seed4.status !== 0) { console.error('4) seed send fail: ' + seed4.stderr); process.exit(1) }
+if (seed4.status !== 0) { console.error(`4) seed send fail: ${  seed4.stderr}`); process.exit(1) }
 const dsn4 = s4.run(['design', 'flow A', '--from', 'w1', '--channel', 'alpha'])
-if (dsn4.status !== 0) { console.error('4) design fail: ' + dsn4.stderr); process.exit(1) }
+if (dsn4.status !== 0) { console.error(`4) design fail: ${  dsn4.stderr}`); process.exit(1) }
 const db4b = new DatabaseSync(s4.dbPath)
 const meta4 = JSON.parse(db4b.prepare("SELECT meta FROM rooms WHERE id = 'alpha'").get().meta || '{}')
-if (meta4.plan !== '[DESIGN] chờ Wakii duyệt') { console.error('4) meta_note không ghi rooms.meta: ' + JSON.stringify(meta4)); process.exit(1) }
+if (meta4.plan !== '[DESIGN] chờ Wakii duyệt') { console.error(`4) meta_note không ghi rooms.meta: ${  JSON.stringify(meta4)}`); process.exit(1) }
 db4b.close()
 
 // ── 5) done → ledger end hàng (khi room đã có dispatch); path in đường DB ──
@@ -108,12 +107,12 @@ await initDb(s5.dbPath)
 await seedRoom(s5)
 const { spawnSync: spawn5 } = await import('node:child_process')
 spawn5('python3', [join(KIT, 'lib', 'workers-reg.py'), 'put', 'term_w', 'name=w', 'room=alpha'],
-  { encoding: 'utf8', env: { TEAM_CHAT_DEFAULT_ROOM: 'general', ...process.env, TEAM_CHAT_DEFAULT_ROOM: 'general', ORCA_APP_DATA: s5.appData } })
+  { encoding: 'utf8', env: { TEAM_CHAT_DEFAULT_ROOM: 'general', ...process.env, ORCA_APP_DATA: s5.appData } })
 const db5 = new DatabaseSync(s5.dbPath)
 db5.prepare("INSERT INTO ledger (room, pane, session, kind, payload, ts) VALUES ('alpha', 'term_w', '', 'dispatch', '{}', ?)").run(Date.now())
 db5.close()
 const dn5 = s5.run(['done', 'task_x', '--did', 'việc', '--test', 'test', '--evidence', 'log'], { ORCA_AGENT_PANE: 'term_w', ORCA_APP_DATA: s5.appData })
-if (dn5.status !== 0) { console.error('5) done fail: ' + dn5.stderr); process.exit(1) }
+if (dn5.status !== 0) { console.error(`5) done fail: ${  dn5.stderr}`); process.exit(1) }
 const db5b = new DatabaseSync(s5.dbPath)
 if (db5b.prepare("SELECT COUNT(*) c FROM ledger WHERE room = 'alpha' AND kind = 'end'").get().c !== 1) {
   console.error('5) done không ghi ledger end'); process.exit(1)
@@ -121,7 +120,7 @@ if (db5b.prepare("SELECT COUNT(*) c FROM ledger WHERE room = 'alpha' AND kind = 
 db5b.close()
 const p5 = s5.run(['path'])
 if (p5.status !== 0 || !p5.stdout.trim().endsWith('team-chat.db')) {
-  console.error('5) path phải in đường DB: ' + p5.stdout); process.exit(1)
+  console.error(`5) path phải in đường DB: ${  p5.stdout}`); process.exit(1)
 }
 
 // ── 6) send vào room KHÔNG tồn tại → exit ≠ 0, KHÔNG tạo room floating ──

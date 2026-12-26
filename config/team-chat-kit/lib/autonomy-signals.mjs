@@ -18,9 +18,9 @@ export const createAutonomySignalsConsumer = ({ host, log, stopActiveTickets }) 
       if (pnVal && pnVal.at && pnVal.at !== lastPollNowAt) {
         lastPollNowAt = pnVal.at
         force = true
-        log('[autonomy] pollNow room=' + (pnVal.room || '?') + ' — bỏ throttle 1 tick')
+        log(`[autonomy] pollNow room=${  pnVal.room || '?'  } — bỏ throttle 1 tick`)
       }
-      if (pnVal) await host.call('storage.set', { key: 'team.chat.autonomy.pollNow', value: null }).catch(() => {})
+      if (pnVal) {await host.call('storage.set', { key: 'team.chat.autonomy.pollNow', value: null }).catch(() => {})}
     }
     const sa = await host.call('storage.get', { key: 'team.chat.autonomy.stopAll' }).catch(() => null)
     const saVal = sa && sa.value && typeof sa.value === 'object' ? sa.value : null
@@ -28,10 +28,10 @@ export const createAutonomySignalsConsumer = ({ host, log, stopActiveTickets }) 
       lastStopAllAt = saVal.at
       const room = saVal.room || ''
       let marked = 0
-      if (room) marked = stopActiveTickets(room)
-      log('[autonomy] stopAll room=' + room + ' — clear dispatch refs ' + marked + ' ticket')
+      if (room) {marked = stopActiveTickets(room)}
+      log(`[autonomy] stopAll room=${  room  } — clear dispatch refs ${  marked  } ticket`)
     }
-    if (saVal) await host.call('storage.set', { key: 'team.chat.autonomy.stopAll', value: null }).catch(() => {})
+    if (saVal) {await host.call('storage.set', { key: 'team.chat.autonomy.stopAll', value: null }).catch(() => {})}
     return force
   }
 }

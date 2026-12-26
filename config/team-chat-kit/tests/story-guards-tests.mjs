@@ -7,10 +7,9 @@
 // Chạy: node tests/story-guards-tests.mjs
 import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { join, dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import {   resolve   } from 'node:path'
 
-const testsDir = dirname(fileURLToPath(import.meta.url))
+const testsDir = import.meta.dirname
 const pluginRoot = resolve(testsDir, '..')
 const GUARDS = {
   secrets: resolve(pluginRoot, 'kit/bin/story-guard-secrets'),
@@ -26,16 +25,16 @@ for (const name of ['python3', 'python', 'py']) {
   const r = spawnSync(name, ['-c', 'import sys; print(sys.executable)'], { encoding: 'utf8', timeout: 15000 })
   if (r.status === 0 && r.stdout.trim()) { PY = name; break }
 }
-if (!PY) throw new Error('không tìm thấy python3/python/py chạy được')
+if (!PY) {throw new Error('không tìm thấy python3/python/py chạy được')}
 
 let pass = 0
 let fail = 0
 const failures = []
 function check(caseId, name, cond, detail = '') {
   const okFlag = cond === true
-  if (okFlag) pass++
-  else { fail++; failures.push(`${caseId} ${name}${detail ? ' — ' + detail : ''}`) }
-  console.log(`  [${okFlag ? 'PASS' : 'FAIL'}] ${caseId} ${name}${okFlag ? '' : ' — ' + (detail || 'assert sai')}`)
+  if (okFlag) {pass++}
+  else { fail++; failures.push(`${caseId} ${name}${detail ? ` — ${  detail}` : ''}`) }
+  console.log(`  [${okFlag ? 'PASS' : 'FAIL'}] ${caseId} ${name}${okFlag ? '' : ` — ${  detail || 'assert sai'}`}`)
 }
 
 function guard(name, toolName, toolInput, opts = {}) {
@@ -183,7 +182,7 @@ console.log('== [GA] false-positive audit — 20 lệnh thường, 0 block ==')
     let blocked = []
     for (const cmd of common) {
       const r = guard(gname, 'Bash', { command: cmd })
-      if (r.status !== 0) blocked.push(`"${cmd}" → ${r.status}`)
+      if (r.status !== 0) {blocked.push(`"${cmd}" → ${r.status}`)}
     }
     check('GA', `${gname}: 20/20 pass (0 block)`, blocked.length === 0,
       blocked.join(' · ') || '0 block')
@@ -194,7 +193,7 @@ console.log('== [GA] false-positive audit — 20 lệnh thường, 0 block ==')
 console.log('== [GP] perf — wall-time spawn (bao gồm python startup) ==')
 {
   const t0 = Date.now()
-  for (const cmd of ['git status', 'ls', 'echo x']) guard('secrets', 'Bash', { command: cmd })
+  for (const cmd of ['git status', 'ls', 'echo x']) {guard('secrets', 'Bash', { command: cmd })}
   const dt = Date.now() - t0
   check('GP', '3 spawns secrets < 5s (regex-only design; ngưỡng rộng chống flaky)', dt < 5000, `${dt}ms`)
   console.log(`  [INFO] 3 spawns secrets: ${dt}ms (~${Math.round(dt / 3)}ms/spawn gồm python startup)`)
@@ -231,7 +230,7 @@ console.log('== [GO] escape WAKII_GUARD_OFF=1 — mọi guard mọi input exit 0
 
 console.log(`\n== TOTAL: ${pass} PASS / ${fail} FAIL ==`)
 if (failures.length) {
-  console.log('FAILURES:\n- ' + failures.join('\n- '))
+  console.log(`FAILURES:\n- ${  failures.join('\n- ')}`)
   process.exit(1)
 }
 console.log('HARNESS GREEN (story-guards GS/GD/GE/GF/GA/GO/GP)')

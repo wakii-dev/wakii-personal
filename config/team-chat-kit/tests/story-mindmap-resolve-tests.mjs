@@ -7,12 +7,11 @@
 // KHÔNG đụng mindmap story nào khác.
 // Chạy: node tests/story-mindmap-resolve-tests.mjs
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync, readFileSync, mkdirSync, rmSync, existsSync } from 'node:fs'
+import { mkdtempSync,  writeFileSync,  readFileSync,  mkdirSync,  rmSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
-import { fileURLToPath } from 'node:url'
 
-const testsDir = dirname(fileURLToPath(import.meta.url))
+const testsDir = import.meta.dirname
 const BIN = resolve(testsDir, '../kit/bin/story-mindmap')
 
 let pass = 0
@@ -20,15 +19,15 @@ let fail = 0
 const failures = []
 function check(caseId, name, cond, detail = '') {
   const ok = cond === true
-  if (ok) pass++
-  else fail++, failures.push(`${caseId} ${name}${detail ? ' — ' + detail : ''}`)
-  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ' — ' + (detail || 'assert sai')}`)
+  if (ok) {pass++}
+  else {fail++; failures.push(`${caseId} ${name}${detail ? ` — ${detail}` : ''}`)}
+  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ` — ${  detail || 'assert sai'}`}`)
 }
 
 const TMP_ROOTS = []
 function tempDir(tag) {
   const dir = mkdtempSync(join(tmpdir(), `mindmap-resolve-${tag}-`))
-  if (!dir.startsWith(tmpdir())) throw new Error('temp ngoài tmpdir — dừng')
+  if (!dir.startsWith(tmpdir())) {throw new Error('temp ngoài tmpdir — dừng')}
   TMP_ROOTS.push(dir)
   return dir
 }
@@ -51,7 +50,7 @@ function wakiiDoc(states, extraMeta = {}) {
       dest: extraMeta.dest ?? 'story/fi900-fix',
       generatedAt: '2026-10-04T00:00:00Z',
       generator: 'story-mindmap 1.0.0',
-      ...(extraMeta.meta ?? {})
+      ...extraMeta.meta
     },
     nodes,
     edges: nodes.filter(n => n.id !== 'epic').map(n => ({ from: 'epic', to: n.id, rel: 'contains' }))
@@ -62,13 +61,13 @@ const MM_REL = 'docs/superpowers/mindmaps/fi900-fix.wakii'
 
 // repo: main có local copy (localStates, null = không có file) + nhánh đích
 // (destStates, null = không snapshot). destBranchExact: tên ref đích khớp meta.dest.
-function makeRepo(tag, { localStates, destStates, destBranchExact = true, worktreeCopy = null, extra = {} }) {
+function makeRepo(tag, { localStates, destStates, destBranchExact = true, _worktreeCopy = null, extra = {} }) {
   const repo = tempDir(tag)
   git(repo, ['init'])
   git(repo, ['symbolic-ref', 'HEAD', 'refs/heads/main'])
   mkdirSync(join(repo, dirname(MM_REL)), { recursive: true })
   writeFileSync(join(repo, MM_REL), JSON.stringify(localStates ? wakiiDoc(localStates, extra) : { placeholder: true }))
-  if (!localStates) rmSync(join(repo, MM_REL))
+  if (!localStates) {rmSync(join(repo, MM_REL))}
   writeFileSync(join(repo, 'README.md'), 'fixture\n')
   git(repo, ['add', 'README.md'])
   git(repo, ['commit', '-m', 'init'])
@@ -269,10 +268,10 @@ const json = r => { try { return JSON.parse(r.stdout) } catch { return null } }
 }
 
 // dọn fixture tmp (git repo + worktree thật — không dọn là tích müll mỗi lần chạy)
-for (const r of TMP_ROOTS) rmSync(r, { recursive: true, force: true })
+for (const r of TMP_ROOTS) {rmSync(r, { recursive: true, force: true })}
 
 console.log(`\nstory-mindmap-resolve: ${pass} pass, ${fail} fail`)
 if (fail > 0) {
-  console.error('FAILURES:\n' + failures.map(f => '  - ' + f).join('\n'))
+  console.error(`FAILURES:\n${  _failures.map(_f => `  - ${f}`).join('\n')}`)
   process.exit(1)
 }

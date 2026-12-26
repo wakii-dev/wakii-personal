@@ -17,43 +17,50 @@ export function buildSessionReport({ active = [], lastDone = null, room = '' }) 
     ids.push((t && t.identifier) || '?')
     byState.set(s, ids)
   }
-  const activePart = [...byState.entries()].map(([s, ids]) => s + ':' + ids.length + (ids.length ? ' (' + ids.join(', ') + ')' : '')).join(' ')
+  const activePart = [...byState.entries()]
+    .map(([s, ids]) => `${s}:${ids.length}${ids.length ? ` (${ids.join(', ')})` : ''}`)
+    .join(' ')
   const prRows = active.filter((t) => t && t.status === 'pr_open')
   const prPart = prRows.length
-    ? prRows.map((t) => t.identifier + ' → ' + (t.prUrl || '(chưa có link)')).join(' · ')
+    ? prRows.map((t) => `${t.identifier} → ${t.prUrl || '(chưa có link)'}`).join(' · ')
     : 'không'
-  const donePart = lastDone && lastDone.identifier
-    ? lastDone.identifier + ' "' + (lastDone.title || '') + '"'
-    : 'chưa có'
-  return '📋 Captain vào room #' + room + ' — phiên:' +
-    '\n• Tickets active: ' + (activePart || 'rỗng') +
-    '\n• PR chờ merge: ' + prPart +
-    '\n• Quả chốt gần nhất: ' + donePart
+  const donePart =
+    lastDone && lastDone.identifier ? `${lastDone.identifier} "${lastDone.title || ''}"` : 'chưa có'
+  return (
+    `📋 Captain vào room #${room} — phiên:` +
+    `\n• Tickets active: ${activePart || 'rỗng'}\n• PR chờ merge: ${
+      prPart
+    }\n• Quả chốt gần nhất: ${donePart}`
+  )
 }
 
 // 1 tin/spawn + kv mốc: kv trống HOẶC quá throttleMs → announce + set mốc;
 // announce fail → không set mốc (lần kế thử lại). Trả {posted:boolean}.
 export async function maybePostSessionReport({
   room,
-  buildReport,          // () => string — text báo cáo (caller đọc DB truyền vào)
-  getReportAt,          // async (room) => ms|0|null — kv mốc
-  setReportAt,          // async (room, at) => void — kv mốc
-  announce,             // async (room, text) => void — appendLine room
+  buildReport, // () => string — text báo cáo (caller đọc DB truyền vào)
+  getReportAt, // async (room) => ms|0|null — kv mốc
+  setReportAt, // async (room, at) => void — kv mốc
+  announce, // async (room, text) => void — appendLine room
   now = Date.now,
   throttleMs = 30 * 60_000,
-  log = () => {},
+  log = () => {}
 }) {
   const last = await getReportAt(room)
-  if (last && now() - last < throttleMs) return { posted: false, reason: 'throttled' }
+  if (last && now() - last < throttleMs) {
+    return { posted: false, reason: 'throttled' }
+  }
   let text
-  try { text = buildReport() } catch (e) {
-    log('session report build lỗi room #' + room + ': ' + ((e && e.message) || e))
+  try {
+    text = buildReport()
+  } catch (e) {
+    log(`session report build lỗi room #${room}: ${(e && e.message) || e}`)
     return { posted: false, reason: 'build-failed' }
   }
   try {
     await announce(room, text)
   } catch (e) {
-    log('session report announce lỗi room #' + room + ': ' + ((e && e.message) || e))
+    log(`session report announce lỗi room #${room}: ${(e && e.message) || e}`)
     return { posted: false, reason: 'announce-failed' }
   }
   await setReportAt(room, now())

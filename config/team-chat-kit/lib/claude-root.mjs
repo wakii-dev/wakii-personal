@@ -26,7 +26,7 @@ export const chatDir = join(baseClaudeHome(), 'chat')
 // (DB-only CEO 10/11 — đọc bảng rooms). DB hỏng → home (best-effort như cũ).
 export function resolveClaudeRoot(opts = {}) {
   const { env = process.env.WAKII_CLAUDE_HOME, home = homeDir(), rooms } = opts
-  if (env) return env
+  if (env) {return env}
   let reg = rooms
   if (!reg) {
     try {
@@ -42,7 +42,7 @@ export function resolveClaudeRoot(opts = {}) {
       .map((e) => (e && typeof e.worktree === 'string') ? e.worktree : '')
       .filter((w) => w && existsSync(join(w, '.claude'))))]
     // Singleton không có ngữ cảnh room — nhiều room worktree-bound là mơ hồ → home
-    if (wts.length === 1) return join(wts[0], '.claude')
+    if (wts.length === 1) {return join(wts[0], '.claude')}
   }
   return join(home, '.claude')
 }
@@ -55,7 +55,7 @@ export function claudeRoot() { return cachedRoot || (cachedRoot = resolveClaudeR
 // không fallback chatDir. ORCA_APP_DATA override (app/daemon set khi spawn bins).
 // Sống ở đây (path domain) để claude-root đọc rooms từ DB mà không cycle team-db.
 export function resolveDbPath(env = process.env.ORCA_APP_DATA, platform = process.platform, home = homeDir()) {
-  if (env) return join(env, 'team-chat', 'team-chat.db')
+  if (env) {return join(env, 'team-chat', 'team-chat.db')}
   if (platform === 'darwin') {
     return join(home, 'Library', 'Application Support', 'orca', 'team-chat', 'team-chat.db')
   }

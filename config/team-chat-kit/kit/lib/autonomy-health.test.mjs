@@ -10,7 +10,7 @@ function rawTicket({ id, status, updatedMinAgo }) {
   const now = Date.now()
   db.prepare(`INSERT INTO tickets (id, room, provider, issue_id, identifier, title, status, created_at, updated_at)
     VALUES (?, ?, 'linear', ?, ?, '', ?, ?, ?)`)
-    .run(id, 'r1', 'issue-' + id, 'HOI-T-' + id, status, now - 3600_000,
+    .run(id, 'r1', `issue-${  id}`, `HOI-T-${  id}`, status, now - 3600_000,
       updatedMinAgo == null ? now : now - updatedMinAgo * 60_000)
 }
 

@@ -5,11 +5,10 @@
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync, chmodSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
+const HERE = import.meta.dirname
 const BIN = join(HERE, '..', 'bin', 'team-chat')
 const root = mkdtempSync(join(tmpdir(), 'tc-open-items-'))
 const appData = join(root, 'appdata')
@@ -82,18 +81,18 @@ const r1 = scenario({
   events: [{ v: 1, id: 'e1', at: T(5), kind: 'worker.done', repoId: 'r1', runId: 'r1', taskId: 't9', actor: 'eve', data: {} }],
   terms: ['term_alive', 'term_live2', 'term_event'],
 })
-if (r1.status !== 0) { console.error('1) exit ≠ 0: ' + r1.stderr); process.exit(1) }
+if (r1.status !== 0) { console.error(`1) exit ≠ 0: ${  r1.stderr}`); process.exit(1) }
 const lines1 = r1.stdout.trim().split('\n')
-if (lines1.length !== 4) { console.error('1) kỳ 4 item, thấy ' + lines1.length + ':\n' + r1.stdout); process.exit(1) }
+if (lines1.length !== 4) { console.error(`1) kỳ 4 item, thấy ${  lines1.length  }:\n${  r1.stdout}`); process.exit(1) }
 const order1 = ['LOST', 'BLOCKED', 'HỎI', 'UNDONE']
 for (let i = 0; i < 4; i++) {
   if (!lines1[i].startsWith(`${i + 1} ${order1[i]}`)) {
     console.error(`1) vị trí ${i + 1} kỳ ${order1[i]}, thấy: ${lines1[i]}`); process.exit(1)
   }
-  if (!lines1[i].includes(' — next: ')) { console.error('1) thiếu next: — ' + lines1[i]); process.exit(1) }
+  if (!lines1[i].includes(' — next: ')) { console.error(`1) thiếu next: — ${  lines1[i]}`); process.exit(1) }
 }
 for (const noise of ['smith', 'eve', 'p0', 'other']) {
-  if (r1.stdout.includes(`'${noise}'`)) { console.error('1) đếm nhầm nhiễu: ' + noise); process.exit(1) }
+  if (r1.stdout.includes(`'${noise}'`)) { console.error(`1) đếm nhầm nhiễu: ${  noise}`); process.exit(1) }
 }
 
 // ── 2) ③UNACK + ④UNDONE (room beta): tin owner cuối chưa ACK, owner đầu đã ACK ──
@@ -108,15 +107,15 @@ const r2 = scenario({
   terms: ['term_beta1'],
   channel: ['open-items', '--channel', 'beta'],
 })
-if (r2.status !== 0) { console.error('2) exit ≠ 0: ' + r2.stderr); process.exit(1) }
+if (r2.status !== 0) { console.error(`2) exit ≠ 0: ${  r2.stderr}`); process.exit(1) }
 const lines2 = r2.stdout.trim().split('\n')
 if (lines2.length !== 2 || !lines2[0].startsWith('1 UNACK') || !lines2[1].startsWith('2 UNDONE')) {
-  console.error('2) kỳ [UNACK, UNDONE]:\n' + r2.stdout); process.exit(1)
+  console.error(`2) kỳ [UNACK, UNDONE]:\n${  r2.stdout}`); process.exit(1)
 }
 
 // ── 3) DB rỗng → room sạch ──
 const r3 = scenario({ rooms: { alpha: { status: 'open', createdAt: T(60) } }, msgs: [], workers: {}, terms: [] })
-if (r3.status !== 0 || !r3.stdout.includes('sạch')) { console.error('3) kỳ room sạch: ' + r3.stdout + r3.stderr); process.exit(1) }
+if (r3.status !== 0 || !r3.stdout.includes('sạch')) { console.error(`3) kỳ room sạch: ${  r3.stdout  }${r3.stderr}`); process.exit(1) }
 
 // ── 4) default channel = room open mới nhất (không --channel) ──
 const r4 = scenario({
@@ -125,7 +124,7 @@ const r4 = scenario({
   workers: {}, terms: [], channel: ['open-items'],
 })
 if (r4.status !== 0 || !r4.stdout.includes('UNACK') || !r4.stdout.includes('lệnh mới nhất')) {
-  console.error('4) default channel sai: ' + r4.stdout + r4.stderr); process.exit(1)
+  console.error(`4) default channel sai: ${  r4.stdout  }${r4.stderr}`); process.exit(1)
 }
 
 // ── 5) fail-soft: terminal list hỏng → bỏ qua LOST, không false-positive respawn ──
@@ -135,9 +134,9 @@ const r5 = scenario({
   workers: { term_dead: { name: 'ghost', room: 'alpha', at: T(12), task: 't2' } },
   rawTerms: '{not json', // stub trả JSON sai → parse fail → fail-soft
 })
-if (r5.status !== 0) { console.error('5) exit ≠ 0: ' + r5.stderr); process.exit(1) }
+if (r5.status !== 0) { console.error(`5) exit ≠ 0: ${  r5.stderr}`); process.exit(1) }
 if (r5.stdout.includes('LOST')) { console.error('5) terminal list hỏng mà vẫn flag LOST'); process.exit(1) }
-if (!r5.stdout.includes('UNACK')) { console.error('5) mất UNACK khi terminal list hỏng: ' + r5.stdout); process.exit(1) }
+if (!r5.stdout.includes('UNACK')) { console.error(`5) mất UNACK khi terminal list hỏng: ${  r5.stdout}`); process.exit(1) }
 
 // ── 6) item treo >24h → flag [STALE >24h] đầu dòng; item tươi không flag (CEO 12/11 mục 9) ──
 const r6 = scenario({
@@ -148,12 +147,12 @@ const r6 = scenario({
   ],
   workers: {}, terms: [],
 })
-if (r6.status !== 0) { console.error('6) exit ≠ 0: ' + r6.stderr); process.exit(1) }
+if (r6.status !== 0) { console.error(`6) exit ≠ 0: ${  r6.stderr}`); process.exit(1) }
 const lines6 = r6.stdout.trim().split('\n')
-if (lines6.length !== 2) { console.error('6) kỳ 2 item, thấy ' + lines6.length + ':\n' + r6.stdout); process.exit(1) }
+if (lines6.length !== 2) { console.error(`6) kỳ 2 item, thấy ${  lines6.length  }:\n${  r6.stdout}`); process.exit(1) }
 // stale (25h) cũ hơn → xếp trước (sort theo at trong cùng cat)
-if (!lines6[0].startsWith('1 [STALE >24h] HỎI')) { console.error('6) item stale thiếu flag đầu dòng: ' + lines6[0]); process.exit(1) }
-if (!lines6[1].startsWith('2 HỎI') || lines6[1].includes('[STALE')) { console.error('6) item tươi bị gắn flag stale: ' + lines6[1]); process.exit(1) }
+if (!lines6[0].startsWith('1 [STALE >24h] HỎI')) { console.error(`6) item stale thiếu flag đầu dòng: ${  lines6[0]}`); process.exit(1) }
+if (!lines6[1].startsWith('2 HỎI') || lines6[1].includes('[STALE')) { console.error(`6) item tươi bị gắn flag stale: ${  lines6[1]}`); process.exit(1) }
 
 // ── 7) sender 'portal' (machine seat) role owner KHÔNG bị flag UNACK; sender khác vẫn flag ──
 const r7 = scenario({

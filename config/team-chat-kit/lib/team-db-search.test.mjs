@@ -24,7 +24,7 @@ afterAll(() => { try { rmSync(home, { recursive: true, force: true }) } catch { 
 const db = () => {
   const d = initTeamDb()
   const seed = (room, from, text, at) => {
-    ensureRoom(d, room, '/wt/' + room)
+    ensureRoom(d, room, `/wt/${  room}`)
     insertMessage(d, { room, from, role: 'worker', text, at })
   }
   return { d, seed }
@@ -71,7 +71,7 @@ describe('searchMessages — room search full-text (HOI-54)', () => {
 
   it('limit cắt kết quả đúng', () => {
     const { d, seed } = db()
-    for (let i = 0; i < 5; i++) seed('r5', 'a', 'tick số ' + i, i + 1)
+    for (let i = 0; i < 5; i++) {seed('r5', 'a', `tick số ${i}`, i + 1)}
     const rows = searchMessages(d, 'r5', 'tick', { limit: 3 })
     expect(rows.length).toBe(3)
     expect(rows[0].text).toBe('tick số 4') // mới nhất trước

@@ -6,11 +6,10 @@
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
-const KIT = join(dirname(fileURLToPath(import.meta.url)), '..')
+const KIT = join(import.meta.dirname, '..')
 const RITUAL = join(KIT, 'bin', 'team-ritual')
 const { initTeamDb, ensureRoom, insertMessage } = await import(join(KIT, '..', 'lib', 'team-db.mjs'))
 
@@ -32,7 +31,7 @@ function scenario({ bus = [] } = {}) {
   mkdirSync(join(appData, 'team-chat'), { recursive: true })
   const db = initTeamDb(join(appData, 'team-chat', 'team-chat.db'))
   ensureRoom(db, 't1', repo)
-  for (const m of bus) insertMessage(db, { room: 't1', at: Date.now() - 60_000, ...m })
+  for (const m of bus) {insertMessage(db, { room: 't1', at: Date.now() - 60_000, ...m })}
   db.close()
   const mem = join(root, 'memory')
   mkdirSync(mem, { recursive: true })
@@ -56,7 +55,7 @@ const s1 = scenario({
   ],
 })
 const r1 = s1.run(['--feature', 'batch-c', '--since', '24h', '--room', 't1', '--from', 'scribe'])
-if (r1.status !== 0) { console.error('1) lần 1 exit ≠ 0: ' + (r1.stderr || r1.stdout)); process.exit(1) }
+if (r1.status !== 0) { console.error(`1) lần 1 exit ≠ 0: ${  r1.stderr || r1.stdout}`); process.exit(1) }
 const kb1 = readFileSync(join(s1.repo, 'docs', 'knowledge', 'proj.md'), 'utf8')
 if (!kb1.includes(MARKER('batch-c'))) { console.error('1) KB thiếu marker'); process.exit(1) }
 if (!kb1.includes('batch C')) { console.error('1) KB thiếu commit'); process.exit(1) }
@@ -65,31 +64,31 @@ if (!kb1.includes('rehash SAU edit cuối') || !kb1.includes('grep PASS để b�
   console.error('1) KB không extract được ①②③ từ tin DONE'); process.exit(1)
 }
 const memFiles1 = readdirSync(s1.mem)
-if (!memFiles1.includes('batch-c.md')) { console.error('1) thiếu memory file batch-c.md: ' + memFiles1); process.exit(1) }
+if (!memFiles1.includes('batch-c.md')) { console.error(`1) thiếu memory file batch-c.md: ${  memFiles1}`); process.exit(1) }
 const mem1 = readFileSync(join(s1.mem, 'batch-c.md'), 'utf8')
 if (!mem1.includes('name: batch-c') || !mem1.includes('description:')) { console.error('1) memory thiếu frontmatter'); process.exit(1) }
 const room1 = ritualMsgs(s1.dbPath)
-if (room1.length !== 1) { console.error('1) room phải đúng 1 tin ritual, thấy ' + room1.length); process.exit(1) }
+if (room1.length !== 1) { console.error(`1) room phải đúng 1 tin ritual, thấy ${  room1.length}`); process.exit(1) }
 const roomText1 = JSON.parse(room1[0].payload).text
 if (!roomText1.includes('rehash SAU edit cuối')) {
-  console.error('1) tin room không mang bài học: ' + roomText1); process.exit(1)
+  console.error(`1) tin room không mang bài học: ${  roomText1}`); process.exit(1)
 }
 if (!/batch-c/.test(room1[0].payload)) { console.error('1) tin room không nhắc feature'); process.exit(1) }
 
 // ── 2) lần 2 cùng --feature: không nhân đôi gì ──
 const r2 = s1.run(['--feature', 'batch-c', '--since', '24h', '--room', 't1', '--from', 'scribe'])
-if (r2.status !== 0) { console.error('2) lần 2 exit ≠ 0: ' + (r2.stderr || r2.stdout)); process.exit(1) }
+if (r2.status !== 0) { console.error(`2) lần 2 exit ≠ 0: ${  r2.stderr || r2.stdout}`); process.exit(1) }
 const kb2 = readFileSync(join(s1.repo, 'docs', 'knowledge', 'proj.md'), 'utf8')
 if (kb2.split(MARKER('batch-c')).length - 1 !== 1) { console.error('2) marker KB bị nhân đôi'); process.exit(1) }
 if (kb2 !== kb1) { console.error('2) KB bị sửa lần 2'); process.exit(1) }
 const memFiles2 = readdirSync(s1.mem)
 if (memFiles2.length !== memFiles1.length) { console.error('2) memory bị nhân đôi file'); process.exit(1) }
 const room2 = ritualMsgs(s1.dbPath)
-if (room2.length !== 1) { console.error('2) room bị post thêm lần 2: ' + room2.length); process.exit(1) }
+if (room2.length !== 1) { console.error(`2) room bị post thêm lần 2: ${  room2.length}`); process.exit(1) }
 
 // ── 3) feature khác → ghi section mới, không đụng section cũ ──
 const r3 = s1.run(['--feature', 'batch-d', '--since', '24h', '--room', 't1', '--from', 'scribe'])
-if (r3.status !== 0) { console.error('3) feature khác exit ≠ 0: ' + (r3.stderr || r3.stdout)); process.exit(1) }
+if (r3.status !== 0) { console.error(`3) feature khác exit ≠ 0: ${  r3.stderr || r3.stdout}`); process.exit(1) }
 const kb3 = readFileSync(join(s1.repo, 'docs', 'knowledge', 'proj.md'), 'utf8')
 if (kb3.split(MARKER('batch-c')).length - 1 !== 1 || kb3.split(MARKER('batch-d')).length - 1 !== 1) {
   console.error('3) 2 feature phải có 2 marker riêng, mỗi cái đúng 1'); process.exit(1)
@@ -99,7 +98,7 @@ if (!memFiles3.includes('batch-d.md')) { console.error('3) thiếu memory batch-
 
 // ── 4) slug bẩn → kebab hoá, không path traversal ──
 const r4 = s1.run(['--feature', '../Evil Slug!', '--since', '24h', '--room', 't1', '--from', 'scribe'])
-if (r4.status !== 0) { console.error('4) slug bẩn exit ≠ 0: ' + (r4.stderr || r4.stdout)); process.exit(1) }
+if (r4.status !== 0) { console.error(`4) slug bẩn exit ≠ 0: ${  r4.stderr || r4.stdout}`); process.exit(1) }
 if (readFileSync(join(s1.repo, 'docs', 'knowledge', 'proj.md'), 'utf8').includes('../')) {
   console.error('4) slug bẩn lọt nguyên văn vào KB'); process.exit(1)
 }
@@ -122,13 +121,13 @@ ensureRoom(db5, 't1', repo5); db5.close()
 const mem5 = join(s5root, 'memory'); mkdirSync(mem5, { recursive: true })
 const r5 = spawnSync(RITUAL, ['--feature', 'f5', '--since', '24h', '--room', 't1', '--from', 'scribe'], {
   cwd: s5root, encoding: 'utf8',
-  env: { TEAM_CHAT_DEFAULT_ROOM: 'general', ...process.env, TEAM_CHAT_DEFAULT_ROOM: 'general', ORCA_APP_DATA: appData5, CAPTAIN_MEMORY_DIR: mem5, TEAM_CHAT_MACHINE: '1' },
+  env: { TEAM_CHAT_DEFAULT_ROOM: 'general', ...process.env, ORCA_APP_DATA: appData5, CAPTAIN_MEMORY_DIR: mem5, TEAM_CHAT_MACHINE: '1' },
 })
-if (r5.status !== 0) { console.error('5) không có docs/knowledge → exit phải 0: ' + (r5.stderr || r5.stdout)); process.exit(1) }
+if (r5.status !== 0) { console.error(`5) không có docs/knowledge → exit phải 0: ${  r5.stderr || r5.stdout}`); process.exit(1) }
 if (!/skip|knowledge/i.test(r5.stdout + r5.stderr)) { console.error('5) phải log skip rõ ràng'); process.exit(1) }
 const db5r = new DatabaseSync(join(appData5, 'team-chat', 'team-chat.db'))
 const room5 = db5r.prepare("SELECT COUNT(*) c FROM messages WHERE room = 't1'").get().c
 db5r.close()
-if (room5 !== 1) { console.error('5) KB skip vẫn phải post room đúng 1 tin, thấy ' + room5); process.exit(1) }
+if (room5 !== 1) { console.error(`5) KB skip vẫn phải post room đúng 1 tin, thấy ${  room5}`); process.exit(1) }
 
 console.log('PASS team-ritual (CEO duyệt 14/11): 3 output KB/memory/room + idempotent 2 lần chạy + feature khác ghi riêng + slug bẩn kebab hoá + không có docs/knowledge skip loud')

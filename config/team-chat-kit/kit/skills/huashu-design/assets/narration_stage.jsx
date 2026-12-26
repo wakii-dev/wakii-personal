@@ -1,3 +1,4 @@
+/* oxlint-disable react/jsx-no-constructed-context-values -- static demo asset, remount-only by construction */
 /**
  * narration_stage.jsx · 解说驱动 Stage
  *
@@ -91,7 +92,7 @@ const NarrationStageLib = (() => {
 
     // 暴露给 render-video.js
     React.useEffect(() => {
-      if (typeof window === 'undefined') return;
+      if (typeof window === 'undefined') {return;}
       window.__totalDuration = timeline.totalDuration;
       window.__ready = true;
     }, [timeline.totalDuration]);
@@ -110,7 +111,7 @@ const NarrationStageLib = (() => {
         // 兼容 render-video.js（它依赖动画自然推进 + window.__seek 复位）
         let startedAt = null;
         const tick = (now) => {
-          if (startedAt === null) startedAt = now;
+          if (startedAt === null) {startedAt = now;}
           setTime(Math.min((now - startedAt) / 1000, timeline.totalDuration));
           raf = requestAnimationFrame(tick);
         };
@@ -137,12 +138,12 @@ const NarrationStageLib = (() => {
 
     // 当前 scene
     const currentScene = React.useMemo(() => {
-      if (!timeline.scenes) return null;
+      if (!timeline.scenes) {return null;}
       // 找到 start <= time < end 的段。最后一段保留到 end
       for (let i = 0; i < timeline.scenes.length; i++) {
         const s = timeline.scenes[i];
         const next = timeline.scenes[i + 1];
-        if (time >= s.start && (!next || time < next.start)) return s;
+        if (time >= s.start && (!next || time < next.start)) {return s;}
       }
       return timeline.scenes[0];
     }, [time, timeline.scenes]);
@@ -163,7 +164,7 @@ const NarrationStageLib = (() => {
     const isCueTriggered = React.useCallback(
       (cueId) => {
         const c = allCues[cueId];
-        if (!c) return false;
+        if (!c) {return false;}
         return time >= c.absoluteTime;
       },
       [allCues, time],
@@ -173,10 +174,10 @@ const NarrationStageLib = (() => {
     const cueProgress = React.useCallback(
       (cueId, ramp = 0.5) => {
         const c = allCues[cueId];
-        if (!c) return 0;
+        if (!c) {return 0;}
         const dt = time - c.absoluteTime;
-        if (dt <= 0) return 0;
-        if (dt >= ramp) return 1;
+        if (dt <= 0) {return 0;}
+        if (dt >= ramp) {return 1;}
         return dt / ramp;
       },
       [allCues, time],
@@ -186,7 +187,7 @@ const NarrationStageLib = (() => {
 
     // play/pause/seek 控制
     const handlePlayPause = () => {
-      if (!audioRef.current) return;
+      if (!audioRef.current) {return;}
       if (audioRef.current.paused) {
         audioRef.current.play();
         setPlaying(true);
@@ -197,8 +198,8 @@ const NarrationStageLib = (() => {
     };
 
     const handleSeek = (e) => {
-      if (!audioRef.current) return;
-      const t = parseFloat(e.target.value);
+      if (!audioRef.current) {return;}
+      const t = Number.parseFloat(e.target.value);
       audioRef.current.currentTime = t;
       setTime(t);
     };
@@ -206,6 +207,7 @@ const NarrationStageLib = (() => {
     const handleAudioEnded = () => setPlaying(false);
 
     return (
+// oxlint-disable-next-line react(jsx-no-constructed-context-values) -- static demo asset, remount-only by construction
       <NarrationContext.Provider value={ctx}>
         <div
           style={{
@@ -297,7 +299,7 @@ const NarrationStageLib = (() => {
   function Scene({ id, children, keepMounted = false }) {
     const { scene, sceneTime } = React.useContext(NarrationContext);
     const isActive = scene && scene.id === id;
-    if (!isActive && !keepMounted) return null;
+    if (!isActive && !keepMounted) {return null;}
     const content = typeof children === 'function' ? children(sceneTime, scene) : children;
     return (
       <div
@@ -349,7 +351,7 @@ const NarrationStageLib = (() => {
    */
   function visualLen(s) {
     let n = 0;
-    for (const ch of s) n += /[a-zA-Z0-9 .,'":;\-]/.test(ch) ? 0.5 : 1;
+    for (const ch of s) {n += /[a-zA-Z0-9 .,'":;-]/.test(ch) ? 0.5 : 1;}
     return n;
   }
   function splitChunkToLines(text, maxLen = 13) {
@@ -358,9 +360,9 @@ const NarrationStageLib = (() => {
     let buf = '';
     for (const ch of text) {
       buf += ch;
-      if ('。！？\n'.includes(ch)) { if (buf.trim()) sentences.push(buf.trim()); buf = ''; }
+      if ('。！？\n'.includes(ch)) { if (buf.trim()) {sentences.push(buf.trim());} buf = ''; }
     }
-    if (buf.trim()) sentences.push(buf.trim());
+    if (buf.trim()) {sentences.push(buf.trim());}
     for (const sent of sentences) {
       if (visualLen(sent) <= maxLen) { lines.push(sent); continue; }
       const parts = [];
@@ -369,18 +371,18 @@ const NarrationStageLib = (() => {
         pbuf += ch;
         if ('，、；：'.includes(ch)) { parts.push(pbuf); pbuf = ''; }
       }
-      if (pbuf) parts.push(pbuf);
+      if (pbuf) {parts.push(pbuf);}
       let merged = '';
       for (const p of parts) {
-        if (visualLen(merged) + visualLen(p) <= maxLen) merged += p;
-        else { if (merged) lines.push(merged); merged = p; }
+        if (visualLen(merged) + visualLen(p) <= maxLen) {merged += p;}
+        else { if (merged) {lines.push(merged);} merged = p; }
       }
       if (merged) {
-        if (visualLen(merged) <= maxLen) lines.push(merged);
+        if (visualLen(merged) <= maxLen) {lines.push(merged);}
         else {
           let hbuf = '';
           for (const ch of merged) { hbuf += ch; if (visualLen(hbuf) >= maxLen) { lines.push(hbuf); hbuf = ''; } }
-          if (hbuf) lines.push(hbuf);
+          if (hbuf) {lines.push(hbuf);}
         }
       }
     }
@@ -423,23 +425,23 @@ const NarrationStageLib = (() => {
       curLen += wLen;
       if (/[。！？]\s*$/.test(w.text)) { lines.push(cur); cur = []; curLen = 0; }
     }
-    if (cur.length > 0) lines.push(cur);
+    if (cur.length > 0) {lines.push(cur);}
     return lines;
   }
 
   function Subtitles({ bottom = 90, fontSize = 32, color = '#1a1a1a', haloColor = 'rgba(245,241,232,0.9)', maxLen = 13, karaoke = false, karaokeColor = '#e8590c' } = {}) {
     const { time, scene } = React.useContext(NarrationContext);
-    if (!scene || !scene.chunks) return null;
+    if (!scene || !scene.chunks) {return null;}
     const active = scene.chunks.find(c => time >= c.absoluteStart && time < c.absoluteEnd);
-    if (!active) return null;
+    if (!active) {return null;}
 
     // —— 卡拉OK模式：整行显示 + 逐字高亮（读到即变色，无 CSS transition，seek 渲染确定性）——
     if (karaoke && active.words && active.words.length > 0) {
       const wordLines = splitWordsToLines(active.words, maxLen);
       let activeWLine = wordLines[0];
       for (const ln of wordLines) {
-        if (time >= ln[0].absoluteStart) activeWLine = ln;
-        else break;
+        if (time >= ln[0].absoluteStart) {activeWLine = ln;}
+        else {break;}
       }
       const lineStart = activeWLine[0].absoluteStart;
       const lineProg = Math.max(0, Math.min(1, (time - (lineStart - 0.15)) / 0.15)); // 行提前 0.15s 淡入
@@ -462,11 +464,11 @@ const NarrationStageLib = (() => {
 
     // —— 普通 chunk 模式（原有行为，不变）——
     const lines = splitChunkToLines(active.text, maxLen);
-    if (lines.length === 0) return null;
+    if (lines.length === 0) {return null;}
     const totalLen = lines.reduce((s, l) => s + visualLen(l), 0);
     const chunkDur = active.absoluteEnd - active.absoluteStart;
     let acc = active.absoluteStart;
-    let activeLine = lines[lines.length - 1];
+    let activeLine = lines.at(-1);
     let lineStart = active.absoluteStart;
     for (const line of lines) {
       const dur = (visualLen(line) / totalLen) * chunkDur;
@@ -511,9 +513,9 @@ const NarrationStageLib = (() => {
    */
   function useSceneFade(sceneId, fadeIn = 0.5, fadeOut = 0.5) {
     const { time, timeline } = React.useContext(NarrationContext);
-    if (!timeline) return 0;
+    if (!timeline) {return 0;}
     const s = timeline.scenes.find(x => x.id === sceneId);
-    if (!s) return 0;
+    if (!s) {return 0;}
     const inT = (time - s.start) / fadeIn;
     const outT = (s.end - time) / fadeOut;
     const v = Math.min(1, Math.min(inT, outT));

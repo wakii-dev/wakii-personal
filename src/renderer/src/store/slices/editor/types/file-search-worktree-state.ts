@@ -33,5 +33,5 @@ export type FileSearchWorktreeState = {
   replaceVisible: boolean
   replaceAllInProgress: boolean
   cancelRequested: boolean
-  lastReplaceOp: import('@/components/right-sidebar/search-replace-op').SearchReplaceOp | null
+  lastReplaceOp: SearchReplaceOp | null
 }

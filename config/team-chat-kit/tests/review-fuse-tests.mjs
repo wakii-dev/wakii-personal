@@ -6,11 +6,10 @@
 // Chạy: node tests/review-fuse-tests.mjs
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
-import { join, dirname, resolve } from 'node:path'
+import { join,  resolve  } from 'node:path'
 import { tmpdir } from 'node:os'
-import { fileURLToPath } from 'node:url'
 
-const testsDir = dirname(fileURLToPath(import.meta.url))
+const testsDir = import.meta.dirname
 const BIN = resolve(testsDir, '../kit/bin/story-review-fuse')
 
 // Resolve python launcher: Windows spawnSync dính Store alias stub cho
@@ -18,7 +17,7 @@ const BIN = resolve(testsDir, '../kit/bin/story-review-fuse')
 function resolvePython() {
   for (const name of ['python3', 'python', 'py']) {
     const r = spawnSync(name, ['--version'], { encoding: 'utf8', timeout: 15000 })
-    if (r.status === 0) return name
+    if (r.status === 0) {return name}
   }
   throw new Error('không tìm thấy python3/python/py chạy được')
 }
@@ -30,14 +29,14 @@ let fail = 0
 const failures = []
 function check(caseId, name, cond, detail = '') {
   const ok = cond === true
-  if (ok) pass++
-  else fail++, failures.push(`${caseId} ${name}${detail ? ' — ' + detail : ''}`)
-  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ' — ' + (detail || 'assert sai')}`)
+  if (ok) {pass++}
+  else {fail++; failures.push(`${caseId} ${name}${detail ? ` — ${detail}` : ''}`)}
+  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ` — ${  detail || 'assert sai'}`}`)
 }
 
 function tempDir(tag) {
   const dir = mkdtempSync(join(tmpdir(), `review-fuse-${tag}-`))
-  if (!dir.startsWith(tmpdir())) throw new Error('temp ngoài tmpdir — dừng')
+  if (!dir.startsWith(tmpdir())) {throw new Error('temp ngoài tmpdir — dừng')}
   return dir
 }
 
@@ -50,8 +49,8 @@ function writeReviews(dir, files) {
 
 function runFuse(slug, dir, { minConf, dryRun, env = {} } = {}) {
   const args = [BIN, slug, '--dir', dir]
-  if (minConf) args.push('--min-conf', minConf)
-  if (dryRun) args.push('--dry-run')
+  if (minConf) {args.push('--min-conf', minConf)}
+  if (dryRun) {args.push('--dry-run')}
   const r = spawnSync(PY, args, {
     encoding: 'utf8', timeout: 30000,
     env: { ...process.env, ...env },
@@ -187,7 +186,7 @@ console.log('\n== A7 tie-break ổn định (cùng conf → file+line tăng) =='
   const iBeta = r.out.indexOf('(b.ts:20)')
   const iGamma = r.out.indexOf('(c.ts:1)')
   check('A7', 'exit 0', r.code === 0, `code=${r.code}`)
-  check('A7', 'thứ tự a.ts:5 < b.ts:20 < c.ts:1', iAlpha > -1 && iAlpha < iBeta && iBeta < iGamma, r.out.slice(0, 600))
+  check('A7', 'thứ tự a.ts:5 < b.ts:20 < c.ts:1', iAlpha !== -1 && iAlpha < iBeta && iBeta < iGamma, r.out.slice(0, 600))
   rmSync(dir, { recursive: true, force: true })
 }
 
@@ -335,7 +334,7 @@ console.log('\n== B3 regex-assert: VERDICT line byte-stable trong OUTBOX mới =
 
 console.log(`\n== TOTAL: ${pass} PASS / ${fail} FAIL ==`)
 if (failures.length) {
-  console.log('FAILURES:\n- ' + failures.join('\n- '))
+  console.log(`FAILURES:\n- ${  failures.join('\n- ')}`)
   process.exit(1)
 }
 console.log('HARNESS GREEN')

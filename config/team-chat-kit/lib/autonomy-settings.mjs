@@ -30,7 +30,7 @@ export function defaultAutonomySettings() {
 // mảng string; enabled coerce boolean. Giá trị rác → default, KHÔNG throw.
 export function normalizeAutonomySettings(raw) {
   const d = defaultAutonomySettings()
-  if (!raw || typeof raw !== 'object') return d
+  if (!raw || typeof raw !== 'object') {return d}
   const ts = raw.taskSource && typeof raw.taskSource === 'object' ? raw.taskSource : {}
   const kind = TASK_SOURCE_KINDS.includes(ts.kind) ? ts.kind : d.taskSource.kind
   const stateIds = Array.isArray(ts.stateIds) ? ts.stateIds.filter((s) => typeof s === 'string' && s.trim()) : []
@@ -54,8 +54,8 @@ export function normalizeAutonomySettings(raw) {
 // (vd room 'orca' lưu key 'orca', dev đọc room 'orca-dev'). Quan hệ variant =
 // chia sẻ prefix qua dấu '-'; key KHÔNG liên hệ không bao giờ được mượn.
 function isVariantRoomId(candidateId, roomId) {
-  if (candidateId === roomId) return false // exact đã thử ở trên
-  return candidateId.startsWith(roomId + '-') || roomId.startsWith(candidateId + '-')
+  if (candidateId === roomId) {return false} // exact đã thử ở trên
+  return candidateId.startsWith(`${roomId  }-`) || roomId.startsWith(`${candidateId  }-`)
 }
 
 // Host fail / slot rỗng / JSON sai shape → default (autonomy inert, không crash).
@@ -75,7 +75,7 @@ export async function readAutonomySettings(host, roomId) {
         .map((k) => k.slice(AUTONOMY_KEY_PREFIX.length))
         .filter((id) => isVariantRoomId(id, roomId))
         .sort((a, b) => a.length - b.length)[0]
-      if (variant) raw = await host.call('storage.get', { key: autonomyKey(variant) })
+      if (variant) {raw = await host.call('storage.get', { key: autonomyKey(variant) })}
     } catch { /* keys không khả dụng → default */ }
   }
   // fix-settings-unwrap (CEO 14/11): host.call('storage.get') thật trả BỌC

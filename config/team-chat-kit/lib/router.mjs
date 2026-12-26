@@ -14,7 +14,7 @@ export function createRouter(orca, deps = {}) {
   const cl = claudeRoot()
   // HOI-29: ACK có nghĩa — nêu việc sẽ làm + ETA, CẤM echo nguyên văn tin gốc.
   const captainAck = async (msg) => {
-    if (ackedAt.has(msg.at)) return
+    if (ackedAt.has(msg.at)) {return}
     ackedAt.add(msg.at)
     await appendLine({
       from: 'captain', role: 'captain', channel: msg.channel || 'general',
@@ -45,7 +45,7 @@ export function createRouter(orca, deps = {}) {
              || entries.find((c) => live.has(c.pane))
       if (pick) { await forwardTo(pick.pane, msg); return }
       appendLine({ from: 'system', role: 'system', channel: room,
-        text: '💤 Captain#' + room + ' đang offline — tin này CHƯA tới captain. Bấm 🔔 (⚙ settings) để đánh thức rồi gửi lại, hoặc chạy tay: ' + cl + '/bin/team-captain-spawn --room ' + room }).catch(() => {})
+        text: `💤 Captain#${  room  } đang offline — tin này CHƯA tới captain. Bấm 🔔 (⚙ settings) để đánh thức rồi gửi lại, hoặc chạy tay: ${  cl  }/bin/team-captain-spawn --room ${  room}` }).catch(() => {})
     } catch { /* route best-effort — ACK đã khẳng định presence */ }
   }
 

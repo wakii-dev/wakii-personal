@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- pre-existing length at wakii-dev tip; split deferred to a focused refactor */
 // HOI-59 SF-3 — PR monitor section of the builtin autonomy worker (plugin
 // main.mjs:327-610 parity): linear adapters, gh pr helpers, monitorPrs +
 // merge sweep/archive. Split from team-chat-worker-autonomy.ts (max-lines) —

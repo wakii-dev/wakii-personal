@@ -45,9 +45,9 @@ export type CompanyAuditEvent = {
  *  active (plan §7.4): chỉ liệt kê unresolved, không ghi registry. */
 export type BotRegistryMigrationReport = {
   registered: number
-  unresolved: Array<{
+  unresolved: {
     /** Vị trí nguồn không map được (vd kv key ghế bot). */
     origin: string
     reason: string
-  }>
+  }[]
 }

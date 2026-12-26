@@ -60,7 +60,7 @@ export function createCaptainRespawn({
 }) {
   const liveSet = async () => {
     let live = null
-    try { live = await livePanes() } catch (e) { log('livePanes lỗi: ' + ((e && e.message) || e)) }
+    try { live = await livePanes() } catch (e) { log(`livePanes lỗi: ${  (e && e.message) || e}`) }
     return live && typeof live.has === 'function' ? live : new Set(live || [])
   }
 
@@ -69,7 +69,7 @@ export function createCaptainRespawn({
     const live = await liveSet()
     for (const c of captains) {
       for (const h of live) {
-        if (paneMatches(c.pane, h)) return c
+        if (paneMatches(c.pane, h)) {return c}
       }
     }
     return null
@@ -79,7 +79,7 @@ export function createCaptainRespawn({
     const pane = sessionId
       ? await spawnResume(room, cwd, sessionId)
       : ''
-    if (pane) return { pane, mode: 'resume' }
+    if (pane) {return { pane, mode: 'resume' }}
     const fresh = await spawnFresh(room, cwd)
     return fresh ? { pane: fresh, mode: 'fresh' } : null
   }
@@ -98,7 +98,7 @@ export function createCaptainRespawn({
             await writeRoomSession(room, { ...sess, pane: alive.pane, at: now() })
             out.syncedSession = sess.sessionId
           }
-        } catch (e) { log('room #' + room + ' sync session lỗi: ' + ((e && e.message) || e)) }
+        } catch (e) { log(`room #${  room  } sync session lỗi: ${  (e && e.message) || e}`) }
         out.action = 'alive'
         return out
       }
@@ -114,7 +114,7 @@ export function createCaptainRespawn({
       const bucket = Math.floor(now() / respawnWindowMs)
       if (!(await claimRespawn(room, bucket))) {
         if (await claimEscalate(room, bucket)) {
-          await warn(room, '⚠️ [RESPAWN-LOOP] captain #' + room + ' chết lại trong 15 phút sau respawn — nhờ Wakii can thiệp (không respawn lần 2)')
+          await warn(room, `⚠️ [RESPAWN-LOOP] captain #${  room  } chết lại trong 15 phút sau respawn — nhờ Wakii can thiệp (không respawn lần 2)`)
           out.warned = true
         }
         out.action = 'throttled'
@@ -127,7 +127,7 @@ export function createCaptainRespawn({
       const cwd = (sess && sess.cwd) || wt || ''
       const r = await respawnWith(room, cwd, canResume ? sess.sessionId : '')
       if (!r) {
-        await warn(room, '⚠️ [RESPAWN-FAIL] captain #' + room + ' respawn fail (không tạo được pane) — nhờ Wakii can thiệp')
+        await warn(room, `⚠️ [RESPAWN-FAIL] captain #${  room  } respawn fail (không tạo được pane) — nhờ Wakii can thiệp`)
         out.action = 'fail'
         return out
       }
@@ -137,9 +137,9 @@ export function createCaptainRespawn({
         await endCaptainRows(room, r.pane)
         await putCaptainRow(r.pane, room, wt)
       }
-      await postRoom(room, '🔄 Captain respawn (' + (r.mode === 'resume'
-        ? 'claude --resume ' + String(sess.sessionId).slice(0, 8) + '… — giữ context'
-        : 'spawn mới brief hợp đồng — session cũ không hợp lệ/không có') + ') pane ' + r.pane)
+      await postRoom(room, `🔄 Captain respawn (${  r.mode === 'resume'
+        ? `claude --resume ${String(sess.sessionId).slice(0, 8)}… — giữ context`
+        : 'spawn mới brief hợp đồng — session cũ không hợp lệ/không có'  }) pane ${  r.pane}`)
       out.action = 'respawn'
       out.mode = r.mode
       out.pane = r.pane
@@ -147,7 +147,7 @@ export function createCaptainRespawn({
     } catch (e) {
       out.action = 'error'
       out.error = (e && e.message) || String(e)
-      log('room #' + room + ' respawn tick lỗi: ' + out.error)
+      log(`room #${  room  } respawn tick lỗi: ${  out.error}`)
     }
     return out
   }

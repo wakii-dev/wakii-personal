@@ -36,9 +36,13 @@ function addsOnlyLeaf(
   leafId: string
 ): boolean {
   const without = removeLayoutLeaf(proposed, leafId)
-  if (without === null) return false
+  if (without === null) {
+    return false
+  }
   const proposedIds = collectLayoutLeafIdsInOrder(proposed)
-  if (proposedIds.filter((id) => id === leafId).length !== 1) return false
+  if (proposedIds.filter((id) => id === leafId).length !== 1) {
+    return false
+  }
   // Canonical grid (CEO 2/11): so theo TẬP leaf — proposed được XẾP LẠI các pane
   // hiện có vào ghế chuẩn (3 trên/3 dưới) miễn không mất/thêm pane nào ngoài
   // leaf mới. samePanesIgnoringRatios (so cấu trúc chặt) vẫn dùng ở nơi khác.

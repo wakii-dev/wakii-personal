@@ -6,9 +6,8 @@
 // sync*FromJson trong lib/team-db.mjs) — archive sau khi CEO duyệt.
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
+const HERE = import.meta.dirname
 const KIT = join(HERE, '..')
 const PLUGIN = dirname(KIT)
 const FORBIDDEN = [/\brooms\.json\b/, /\.workers\.json\b/, /\bteam-events\.jsonl\b/, /\bteam-chat\.jsonl\b/, /ledger\/<room>\.jsonl/]
@@ -34,7 +33,7 @@ let bad = 0
 for (const f of files) {
   const lines = readFileSync(f, 'utf8').split('\n')
   lines.forEach((line, i) => {
-    if (line.includes('ARCHIVE-PATH-ONLY')) return // đường JSONL cũ chỉ cho import/archive
+    if (line.includes('ARCHIVE-PATH-ONLY')) {return} // đường JSONL cũ chỉ cho import/archive
     if (FORBIDDEN.some((re) => re.test(line))) {
       console.error(`JSON path sống lại: ${f}:${i + 1}: ${line.trim()}`)
       bad++

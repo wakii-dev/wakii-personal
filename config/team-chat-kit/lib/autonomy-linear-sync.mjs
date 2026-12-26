@@ -8,15 +8,15 @@ import { orcaCliEnv } from './orca-cli-bin.mjs'
 // 1 dòng mốc vào issue nguồn: identifier + timestamp ISO.
 export function buildDoneSyncText(ticket, { ts } = {}) {
   const id = (ticket && ticket.identifier) || '(không rõ)'
-  return '✅ Autonomy: ticket ' + id + ' DONE — ' + new Date(ts || Date.now()).toISOString()
+  return `✅ Autonomy: ticket ${  id  } DONE — ${  new Date(ts || Date.now()).toISOString()}`
 }
 
 function defaultRunStatusSet(id, state) {
   return new Promise((resolve, reject) => {
     execFile(process.env.ORCA_BIN || 'orca', ['linear', 'status', 'set', id, state],
       { encoding: 'utf8', timeout: 20_000, env: orcaCliEnv() },
-      (e, stdout, stderr) => {
-        if (e) return reject(new Error('orca linear status set fail: ' + (String(stderr || '').trim().split('\n').filter(Boolean).pop() || e.message)))
+      (e, stdout) => {
+        if (e) {return reject(new Error(`orca linear status set fail: ${(String(stderr || '').trim().split('\n').findLast(Boolean) || e.message)}`))}
         resolve(stdout)
       })
   })
@@ -26,8 +26,8 @@ function defaultRunComment(id, text) {
   return new Promise((resolve, reject) => {
     execFile(process.env.ORCA_BIN || 'orca', ['linear', 'comment', 'add', id, text],
       { encoding: 'utf8', timeout: 20_000, env: orcaCliEnv() },
-      (e, stdout, stderr) => {
-        if (e) return reject(new Error('orca linear comment add fail: ' + (String(stderr || '').trim().split('\n').filter(Boolean).pop() || e.message)))
+      (e, stdout) => {
+        if (e) {return reject(new Error(`orca linear comment add fail: ${(String(stderr || '').trim().split('\n').findLast(Boolean) || e.message)}`))}
         resolve(stdout)
       })
   })
@@ -39,7 +39,7 @@ function defaultRunComment(id, text) {
 export function createLinearDoneSync({ runStatusSet = defaultRunStatusSet, runComment = defaultRunComment, doneState = 'Done' } = {}) {
   return async function syncTicketDone(ticket) {
     const id = ticket && ticket.identifier
-    if (!id) throw new Error('linear done sync: ticket thiếu identifier')
+    if (!id) {throw new Error('linear done sync: ticket thiếu identifier')}
     await runStatusSet(id, doneState)
     await runComment(id, buildDoneSyncText(ticket))
   }

@@ -32,7 +32,9 @@ test('SF-5 Rule 0: .wakii viewer renders golden graph + decodeWarnings', async (
   await electronApp.evaluate(
     ({ BrowserWindow }, payload: unknown) => {
       const win = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed())
-      if (!win) throw new Error('no renderer window')
+      if (!win) {
+        throw new Error('no renderer window')
+      }
       win.webContents.send('ui:openWakiiFile', payload)
     },
     {

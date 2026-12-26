@@ -32,9 +32,9 @@ export function profileFromMessages(messages) {
     }
     const text = String(m.text ?? '')
     lengthSum += text.length
-    if (text.includes('?')) questionCount += 1
+    if (text.includes('?')) {questionCount += 1}
     for (const w of text.toLowerCase().match(/[a-zà-ỹäöüéèêơưạ-ỹ]+/gi) ?? []) {
-      if (!STOPWORDS.has(w) && w.length > 1) verbCounts.set(w, (verbCounts.get(w) ?? 0) + 1)
+      if (!STOPWORDS.has(w) && w.length > 1) {verbCounts.set(w, (verbCounts.get(w) ?? 0) + 1)}
     }
   }
 

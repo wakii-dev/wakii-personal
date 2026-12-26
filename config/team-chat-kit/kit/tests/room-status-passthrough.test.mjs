@@ -5,29 +5,28 @@
 // Chạy: node kit/tests/room-status-passthrough.test.mjs
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 
-const PLUGIN = join(dirname(fileURLToPath(import.meta.url)), '..')
+const PLUGIN = join(import.meta.dirname, '..')
 const root = mkdtempSync(join(tmpdir(), 'tc-pass-'))
 try {
   const { roomStatusPassthrough, ROOM_STATUS_ALLOWLIST_DEFAULT } = await import(join(PLUGIN, '..', 'main.mjs'))
 
   const files = {}
   const readRaw = (p) => files[p] ?? null
-  const ri = (room) => join(root, 'room-info', room + '.json')
+  const ri = (room) => join(root, 'room-info', `${room  }.json`)
 
   // 1) mặc định: allowlist đăng ký sẵn room-info/<room>.json field release
   const src = ROOM_STATUS_ALLOWLIST_DEFAULT.passthrough[0]
   if (src.file !== 'room-info/{room}.json' || !src.fields.includes('release')) {
-    throw new Error('1) mặc định phải gồm room-info/{room}.json field release: ' + JSON.stringify(src))
+    throw new Error(`1) mặc định phải gồm room-info/{room}.json field release: ${  JSON.stringify(src)}`)
   }
 
   // 2) release object trong room-info → merge ra; field thiếu/sai kiểu bỏ qua
   files[ri('orca')] = JSON.stringify({ release: { state: 'GREEN', tag: 'v2.3.12', at: '2026-11-12' }, probe: 'not-object' })
   const out = roomStatusPassthrough(ROOM_STATUS_ALLOWLIST_DEFAULT, 'orca', readRaw, root)
-  if (!out || out.release?.tag !== 'v2.3.12') throw new Error('2) release không được merge: ' + JSON.stringify(out))
-  if ('probe' in out) throw new Error('2) field ngoài allowlist bị merge')
+  if (!out || out.release?.tag !== 'v2.3.12') {throw new Error(`2) release không được merge: ${JSON.stringify(out)}`)}
+  if ('probe' in out) {throw new Error('2) field ngoài allowlist bị merge')}
 
   // 3) room khác không có file → null (không đụng room khác)
   if (roomStatusPassthrough(ROOM_STATUS_ALLOWLIST_DEFAULT, 'weaver', readRaw, root) !== null) {
@@ -43,17 +42,17 @@ try {
   files[join(root, 'extra', 'orca.json')] = JSON.stringify({ flag: { on: true } })
   const out2 = roomStatusPassthrough(allow2, 'orca', readRaw, root)
   if (out2?.release?.state !== 'RED' || out2?.tcGate2?.state !== 'GREEN' || out2?.flag?.on !== true) {
-    throw new Error('4) override allowlist merge sai: ' + JSON.stringify(out2))
+    throw new Error(`4) override allowlist merge sai: ${  JSON.stringify(out2)}`)
   }
 
   // 5) JSON hỏng / field rỗng → bỏ qua, không ném
   files[ri('orca')] = '{broken'
-  if (roomStatusPassthrough(ROOM_STATUS_ALLOWLIST_DEFAULT, 'orca', readRaw, root) !== null) throw new Error('5) JSON hỏng phải bỏ qua')
+  if (roomStatusPassthrough(ROOM_STATUS_ALLOWLIST_DEFAULT, 'orca', readRaw, root) !== null) {throw new Error('5) JSON hỏng phải bỏ qua')}
 
   console.log('room-status-passthrough: XANH — allowlist merge đúng, room thiếu file bỏ qua, override mở rộng được')
   process.exit(0)
 } catch (e) {
-  console.error('room-status-passthrough: ĐỎ — ' + ((e && e.message) || e))
+  console.error(`room-status-passthrough: ĐỎ — ${  (e && e.message) || e}`)
   process.exitCode = 1
 } finally {
   try { rmSync(root, { recursive: true, force: true }) } catch { /* tmp best-effort */ }

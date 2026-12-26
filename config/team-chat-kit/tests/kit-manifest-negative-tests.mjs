@@ -6,11 +6,11 @@
 // Chạy: node tests/kit-manifest-negative-tests.mjs
 // KIT_MAIN=<path kit-bins.mjs> — override target (demo đỏ trên code cũ).
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync, cpSync, rmSync } from 'node:fs'
-import { join, dirname, resolve } from 'node:path'
+import { join,  resolve  } from 'node:path'
 import { tmpdir } from 'node:os'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import {  pathToFileURL  } from 'node:url'
 
-const testsDir = dirname(fileURLToPath(import.meta.url))
+const testsDir = import.meta.dirname
 const mainPath = resolve(testsDir, process.env.KIT_MAIN || '../lib/kit-bins.mjs')
 const realKitDir = resolve(testsDir, '../kit')
 // Windows: ESM dynamic import cần file:// URL — path dạng C:\ bị ERR_UNSUPPORTED_ESM_URL_SCHEME
@@ -24,7 +24,7 @@ function mockOrca({ toastFails = false } = {}) {
     host: {
       call: async (action, payload) => {
         if (action === 'notifications.show') {
-          if (toastFails) throw new Error('toast unavailable')
+          if (toastFails) {throw new Error('toast unavailable')}
           calls.notifications.push(payload)
         }
         return { ok: true }
@@ -57,7 +57,7 @@ function buildValidKit(kitRoot, { version = '2.2.0' } = {}) {
 
 function tempDir(tag) {
   const dir = mkdtempSync(join(tmpdir(), `kit-harness-${tag}-`))
-  if (!dir.startsWith(tmpdir())) throw new Error('temp root ngoài tmpdir — dừng')
+  if (!dir.startsWith(tmpdir())) {throw new Error('temp root ngoài tmpdir — dừng')}
   return dir
 }
 
@@ -69,9 +69,9 @@ let fail = 0
 const failures = []
 function check(caseId, name, cond, detail = '') {
   const ok = cond === true
-  if (ok) pass++
-  else { fail++; failures.push(`${caseId} ${name}${detail ? ' — ' + detail : ''}`) }
-  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ' — ' + (detail || 'assert sai')}`)
+  if (ok) {pass++}
+  else { fail++; failures.push(`${caseId} ${name}${detail ? ` — ${  detail}` : ''}`) }
+  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ` — ${  detail || 'assert sai'}`}`)
 }
 async function runCase(caseId, fn) {
   console.log(`\n== ${caseId} ==`)
@@ -324,7 +324,7 @@ await runCase('[l] advisory-not-block', async () => {
   const orca = mockOrca()
   const call = () => runKit('l-probe', ['y'], { kitRoot })
   const results = []
-  for (let i = 1; i <= 9; i++) results.push(await call())
+  for (let i = 1; i <= 9; i++) {results.push(await call())}
   const baseline = results[0]
   check('[l]', 'mỗi call đều trả kết quả (không veto)', results.every(r => r && typeof r.ok === 'boolean' && typeof r.error === 'string'))
   check('[l]', 'ok/error giống hệt baseline ở mọi lần', results.every(r => r.ok === baseline.ok && r.error === baseline.error))
@@ -356,7 +356,7 @@ check('guard', 'marker ~/.claude không đổi', homeMarkerBefore === homeMarker
 
 console.log(`\n== TOTAL: ${pass} PASS / ${fail} FAIL — target: ${mainPath} ==`)
 if (failures.length) {
-  console.log('FAILURES:\n- ' + failures.join('\n- '))
+  console.log(`FAILURES:\n- ${  failures.join('\n- ')}`)
   process.exit(1)
 }
 console.log('HARNESS GREEN (12 cases [a]-[l] + positive control + HOME guard)')

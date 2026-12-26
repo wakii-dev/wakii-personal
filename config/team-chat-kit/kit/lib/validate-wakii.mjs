@@ -13,40 +13,40 @@ export function validateWakiiMindmap(obj) {
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
     return { ok: false, errors: ['root phải là object'] }
   }
-  if (obj.wakiiMindmap !== 1) push('wakiiMindmap phải === 1')
+  if (obj.wakiiMindmap !== 1) {push('wakiiMindmap phải === 1')}
   if (!obj.meta || typeof obj.meta !== 'object') {
     push('meta phải là object')
   } else {
     for (const f of ['story', 'generatedAt', 'generator']) {
-      if (typeof obj.meta[f] !== 'string' || !obj.meta[f]) push(`meta.${f} bắt buộc (string)`)
+      if (typeof obj.meta[f] !== 'string' || !obj.meta[f]) {push(`meta.${f} bắt buộc (string)`)}
     }
   }
-  if (!Array.isArray(obj.nodes) || !obj.nodes.length) push('nodes phải là array không rỗng')
-  if (!Array.isArray(obj.edges)) push('edges phải là array')
+  if (!Array.isArray(obj.nodes) || !obj.nodes.length) {push('nodes phải là array không rỗng')}
+  if (!Array.isArray(obj.edges)) {push('edges phải là array')}
 
   const ids = new Set()
   for (const [i, n] of (obj.nodes || []).entries()) {
     const at = `nodes[${i}]`
     if (!n || typeof n !== 'object') { push(`${at} phải là object`); continue }
-    if (!n.id || typeof n.id !== 'string') push(`${at}.id bắt buộc (string)`)
-    else if (ids.has(n.id)) push(`${at}.id trùng: '${n.id}'`)
-    else ids.add(n.id)
-    if (!NODE_KINDS.includes(n.kind)) push(`${at}.kind '${n.kind}' không hợp lệ (${NODE_KINDS.join('|')})`)
-    if (!n.title || typeof n.title !== 'string') push(`${at}.title bắt buộc (string)`)
-    if (n.state !== undefined && !NODE_STATES.includes(n.state)) push(`${at}.state '${n.state}' không hợp lệ (${NODE_STATES.join('|')})`)
-    if (n.kind === 'file' && (!n.path || typeof n.path !== 'string')) push(`${at} kind=file cần path`)
-    if (n.kind === 'step' && (!n.detail || typeof n.detail !== 'string')) push(`${at} kind=step cần detail`)
+    if (!n.id || typeof n.id !== 'string') {push(`${at}.id bắt buộc (string)`)}
+    else if (ids.has(n.id)) {push(`${at}.id trùng: '${n.id}'`)}
+    else {ids.add(n.id)}
+    if (!NODE_KINDS.includes(n.kind)) {push(`${at}.kind '${n.kind}' không hợp lệ (${NODE_KINDS.join('|')})`)}
+    if (!n.title || typeof n.title !== 'string') {push(`${at}.title bắt buộc (string)`)}
+    if (n.state !== undefined && !NODE_STATES.includes(n.state)) {push(`${at}.state '${n.state}' không hợp lệ (${NODE_STATES.join('|')})`)}
+    if (n.kind === 'file' && (!n.path || typeof n.path !== 'string')) {push(`${at} kind=file cần path`)}
+    if (n.kind === 'step' && (!n.detail || typeof n.detail !== 'string')) {push(`${at} kind=step cần detail`)}
   }
   for (const [i, e] of (obj.edges || []).entries()) {
     const at = `edges[${i}]`
     if (!e || typeof e !== 'object') { push(`${at} phải là object`); continue }
-    if (!ids.has(e.from)) push(`${at}.from '${e.from}' không trỏ node nào`)
-    if (!ids.has(e.to)) push(`${at}.to '${e.to}' không trỏ node nào`)
-    if (!EDGE_RELS.includes(e.rel)) push(`${at}.rel '${e.rel}' không hợp lệ (${EDGE_RELS.join('|')})`)
+    if (!ids.has(e.from)) {push(`${at}.from '${e.from}' không trỏ node nào`)}
+    if (!ids.has(e.to)) {push(`${at}.to '${e.to}' không trỏ node nào`)}
+    if (!EDGE_RELS.includes(e.rel)) {push(`${at}.rel '${e.rel}' không hợp lệ (${EDGE_RELS.join('|')})`)}
   }
-  if (!ids.has('epic')) push("thiếu node id='epic' (contract viewer layout: disc trung tâm)")
+  if (!ids.has('epic')) {push("thiếu node id='epic' (contract viewer layout: disc trung tâm)")}
   for (const [i, ev] of (obj.evidence || []).entries()) {
-    if (!ev || !ids.has(ev.node)) push(`evidence[${i}].node '${ev?.node}' không trỏ node nào`)
+    if (!ev || !ids.has(ev.node)) {push(`evidence[${i}].node '${ev?.node}' không trỏ node nào`)}
   }
   return { ok: errors.length === 0, errors }
 }

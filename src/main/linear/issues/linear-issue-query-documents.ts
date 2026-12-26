@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- pre-existing length at wakii-dev tip; split deferred to a focused refactor */
 import type { LinearIssueAttributeFilter } from '../../../shared/linear/issue-attribute-filter'
 import type { LinearIssueWriteRecord } from './linear-issue-write-support'
 

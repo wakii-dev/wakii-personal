@@ -16,7 +16,7 @@ function fixtureRead(specPath, dir) {
 function withSpec(content, fn) {
   const dir = mkdtempSync(join(tmpdir(), 'constitution-check-'))
   const specPath = join(dir, 'spec.md')
-  if (content !== null) writeFileSync(specPath, content, 'utf8')
+  if (content !== null) {writeFileSync(specPath, content, 'utf8')}
   try {
     return fn(specPath, dir)
   } finally {

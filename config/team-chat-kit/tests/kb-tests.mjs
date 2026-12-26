@@ -5,11 +5,10 @@
 // Chạy: node tests/kb-tests.mjs
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
-import { join, dirname, resolve } from 'node:path'
+import { join,  resolve  } from 'node:path'
 import { tmpdir } from 'node:os'
-import { fileURLToPath } from 'node:url'
 
-const testsDir = dirname(fileURLToPath(import.meta.url))
+const testsDir = import.meta.dirname
 const BIN = resolve(testsDir, '../kit/bin/story-kb')
 
 // Resolve python launcher: Windows spawnSync dính Store alias stub cho
@@ -19,16 +18,16 @@ for (const name of ['python3', 'python', 'py']) {
   const r = spawnSync(name, ['--version'], { encoding: 'utf8', timeout: 15000 })
   if (r.status === 0) { PY = name; break }
 }
-if (!PY) throw new Error('không tìm thấy python3/python/py chạy được')
+if (!PY) {throw new Error('không tìm thấy python3/python/py chạy được')}
 
 let pass = 0
 let fail = 0
 const failures = []
 function check(caseId, name, cond, detail = '') {
   const okFlag = cond === true
-  if (okFlag) pass++
-  else { fail++; failures.push(`${caseId} ${name}${detail ? ' — ' + detail : ''}`) }
-  console.log(`  [${okFlag ? 'PASS' : 'FAIL'}] ${caseId} ${name}${okFlag ? '' : ' — ' + (detail || 'assert sai')}`)
+  if (okFlag) {pass++}
+  else { fail++; failures.push(`${caseId} ${name}${detail ? ` — ${  detail}` : ''}`) }
+  console.log(`  [${okFlag ? 'PASS' : 'FAIL'}] ${caseId} ${name}${okFlag ? '' : ` — ${  detail || 'assert sai'}`}`)
 }
 
 function run(args, opts = {}) {
@@ -252,7 +251,7 @@ rmSync(emptyCwd, { recursive: true, force: true })
 
 console.log(`\n== TOTAL: ${pass} PASS / ${fail} FAIL ==`)
 if (failures.length) {
-  console.log('FAILURES:\n- ' + failures.join('\n- '))
+  console.log(`FAILURES:\n- ${  failures.join('\n- ')}`)
   process.exit(1)
 }
 console.log('HARNESS GREEN (story-kb 10 KB)')

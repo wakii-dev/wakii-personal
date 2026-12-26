@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- pre-existing length at wakii-dev tip; split deferred to a focused refactor */
 // Bot Registry BO-004 — bảng company_bot_registry + audit company_audit_events
 // (migration v14). Adapter là lớp đọc mới SONG SONG với company roster cũ:
 // CompanyRosterMember GIỮ NGUYÊN, không dual-write. Mutation chỉ qua hàm service
@@ -125,7 +126,14 @@ export function registerBot(input: RegisterBotInput): CompanyBotRecord {
       db.prepare(
         `INSERT INTO company_bot_registry (bot_id, identity_ref, source, status, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?)`
-      ).run(record.botId, record.identityRef, record.source, record.status, record.createdAt, record.updatedAt)
+      ).run(
+        record.botId,
+        record.identityRef,
+        record.source,
+        record.status,
+        record.createdAt,
+        record.updatedAt
+      )
       insertAuditEvent(db, {
         actor: input.actor,
         action: 'register',
@@ -151,7 +159,9 @@ export function registerBot(input: RegisterBotInput): CompanyBotRecord {
     }
   }, null)
   if (outcome === null) {
-    throw new Error('company_bot_registry: ghi FAIL — team-chat DB không mở được (thấy log [team-db])')
+    throw new Error(
+      'company_bot_registry: ghi FAIL — team-chat DB không mở được (thấy log [team-db])'
+    )
   }
   // CFA không thấy assignment trong callback (withTeamDbVal là .mjs untyped) —
   // sau guard null outcome narrow về never; cast ngược union để đọc .kind
@@ -307,9 +317,11 @@ export function setBotStatus(
       }
       const now = Date.now()
       const after: CompanyBotRecord = { ...before, status, updatedAt: now }
-      db.prepare(
-        'UPDATE company_bot_registry SET status = ?, updated_at = ? WHERE bot_id = ?'
-      ).run(after.status, after.updatedAt, after.botId)
+      db.prepare('UPDATE company_bot_registry SET status = ?, updated_at = ? WHERE bot_id = ?').run(
+        after.status,
+        after.updatedAt,
+        after.botId
+      )
       insertAuditEvent(db, {
         actor,
         action: 'set_status',
@@ -330,7 +342,9 @@ export function setBotStatus(
     }
   }, null)
   if (outcome === null) {
-    throw new Error('company_bot_registry: ghi FAIL — team-chat DB không mở được (thấy log [team-db])')
+    throw new Error(
+      'company_bot_registry: ghi FAIL — team-chat DB không mở được (thấy log [team-db])'
+    )
   }
   const resolved = outcome as MutationOutcome
   if (resolved.kind === 'missing') {
@@ -386,7 +400,14 @@ export function bootstrapBotRegistry(actor = 'bootstrap'): BotRegistryMigrationR
       db.prepare(
         `INSERT INTO company_bot_registry (bot_id, identity_ref, source, status, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?)`
-      ).run(record.botId, record.identityRef, record.source, record.status, record.createdAt, record.updatedAt)
+      ).run(
+        record.botId,
+        record.identityRef,
+        record.source,
+        record.status,
+        record.createdAt,
+        record.updatedAt
+      )
       insertAuditEvent(db, {
         actor,
         action: 'register',

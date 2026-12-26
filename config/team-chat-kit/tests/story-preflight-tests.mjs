@@ -9,9 +9,8 @@ import { spawnSync, spawn } from 'node:child_process'
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
-import { fileURLToPath } from 'node:url'
 
-const testsDir = dirname(fileURLToPath(import.meta.url))
+const testsDir = import.meta.dirname
 const BIN = resolve(testsDir, '../kit/bin/story-preflight')
 const BASH = 'bash'
 
@@ -20,14 +19,14 @@ let fail = 0
 const failures = []
 function check(caseId, name, cond, detail = '') {
   const ok = cond === true
-  if (ok) pass++
-  else fail++, failures.push(`${caseId} ${name}${detail ? ' — ' + detail : ''}`)
-  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ' — ' + (detail || 'assert sai')}`)
+  if (ok) {pass++}
+  else {fail++; failures.push(`${caseId} ${name}${detail ? ` — ${detail}` : ''}`)}
+  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ` — ${  detail || 'assert sai'}`}`)
 }
 
 function tempDir(tag) {
   const dir = mkdtempSync(join(tmpdir(), `preflight-${tag}-`))
-  if (!dir.startsWith(tmpdir())) throw new Error('temp ngoài tmpdir — dừng')
+  if (!dir.startsWith(tmpdir())) {throw new Error('temp ngoài tmpdir — dừng')}
   return dir
 }
 
@@ -138,7 +137,7 @@ function spawnSimAgent(cwd, { bypass = false } = {}) {
   child.unref()
   for (let i = 0; i < 40; i++) {
     const p = spawnSync('ps', ['-p', String(child.pid)], { encoding: 'utf8' })
-    if (p.status === 0 && String(p.stdout).includes(String(child.pid))) return child
+    if (p.status === 0 && String(p.stdout).includes(String(child.pid))) {return child}
     spawnSync('sleep', ['0.2'])
   }
   killSimAgent(child)
@@ -163,7 +162,7 @@ function makeStoryRepo(tag) {
 }
 
 function withAgents(children, fn) {
-  try { return fn() } finally { for (const c of children) killSimAgent(c) }
+  try { return fn() } finally { for (const c of children) {killSimAgent(c)} }
 }
 
 console.log('== F6 primary có story mở + agent sống → WARN đúng pid, không chặn ==')
@@ -262,7 +261,7 @@ rmSync(SCRATCH, { recursive: true, force: true })
 
 console.log(`\n== TOTAL: ${pass} PASS / ${fail} FAIL ==`)
 if (failures.length) {
-  console.log('FAILURES:\n- ' + failures.join('\n- '))
+  console.log(`FAILURES:\n- ${  failures.join('\n- ')}`)
   process.exit(1)
 }
 console.log('HARNESS GREEN')

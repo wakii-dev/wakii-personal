@@ -37,8 +37,18 @@ async function seedOrg() {
   const org = await import('./company-org-service')
   const pos = await import('./company-position-service')
   reg.registerBot({ botId: 'smith', source: 'native', actor: 'seed' })
-  const deptA = org.createDepartment({ code: 'engineering', name: 'Engineering', description: 'd', actor: 'ceo' })
-  const deptB = org.createDepartment({ code: 'research', name: 'Research', description: 'd', actor: 'ceo' })
+  const deptA = org.createDepartment({
+    code: 'engineering',
+    name: 'Engineering',
+    description: 'd',
+    actor: 'ceo'
+  })
+  const deptB = org.createDepartment({
+    code: 'research',
+    name: 'Research',
+    description: 'd',
+    actor: 'ceo'
+  })
   const position = pos.createPosition({
     departmentId: deptA.departmentId,
     title: 'Senior Engineer',
@@ -126,9 +136,12 @@ describe('Membership — addMembership qua service', () => {
     ).toThrow(/primary/)
     // conflict KHÔNG ghi audit (list ORDER BY valid_from,id — cùng ms nên so
     // dạng set, UUID tiebreak không đoán được thứ tự)
-    expect([...org.listBotMemberships('smith').map((x) => x.membershipId)].sort()).toEqual(
-      [primary.membershipId, sec1.membershipId, sec2.membershipId].sort()
-    )
+    expect(
+      org
+        .listBotMemberships('smith')
+        .map((x) => x.membershipId)
+        .sort()
+    ).toEqual([primary.membershipId, sec1.membershipId, sec2.membershipId].sort())
     // end primary cũ → thêm primary mới OK (home department đơn xét active)
     org.endMembership(primary.membershipId, 'ceo')
     const newPrimary = org.addMembership({
@@ -145,7 +158,12 @@ describe('Membership — addMembership qua service', () => {
     const reg = await import('./company-bot-registry')
     const { org, deptA } = await seedOrg()
     reg.registerBot({ botId: 'weaver', source: 'native', actor: 'seed' })
-    org.addMembership({ botId: 'smith', departmentId: deptA.departmentId, membershipType: 'primary', actor: 'x' })
+    org.addMembership({
+      botId: 'smith',
+      departmentId: deptA.departmentId,
+      membershipType: 'primary',
+      actor: 'x'
+    })
     const other = org.addMembership({
       botId: 'weaver',
       departmentId: deptA.departmentId,
@@ -224,9 +242,12 @@ describe('Position Assignment — assignPosition qua service', () => {
       actor: 'ceo'
     })
     // list ORDER BY valid_from,id — cùng ms nên so dạng set
-    expect([...pos.listBotPositions('smith').map((x) => x.assignmentId)].sort()).toEqual(
-      [a1.assignmentId, a2.assignmentId, a3.assignmentId].sort()
-    )
+    expect(
+      pos
+        .listBotPositions('smith')
+        .map((x) => x.assignmentId)
+        .sort()
+    ).toEqual([a1.assignmentId, a2.assignmentId, a3.assignmentId].sort())
     expect(pos.listBotPositions('ghost')).toEqual([])
     const assigns = reg.listAuditEvents('position_assignment', a1.assignmentId)
     expect(assigns).toHaveLength(1)
@@ -380,16 +401,20 @@ describe('Migration v16 — company_memberships + company_position_assignments',
 
       const db2 = initTeamDb(dbPath) // lần 2: migration bỏ qua qua schema_migrations
       expect(
-        db2.prepare('SELECT membership_id FROM company_memberships WHERE membership_id = ?').get('mem-mig')
+        db2
+          .prepare('SELECT membership_id FROM company_memberships WHERE membership_id = ?')
+          .get('mem-mig')
       ).toEqual({ membership_id: 'mem-mig' })
       expect(
         db2
           .prepare('SELECT assignment_id FROM company_position_assignments WHERE assignment_id = ?')
           .get('asg-mig')
       ).toEqual({ assignment_id: 'asg-mig' })
-      expect(db2.prepare('SELECT version FROM schema_migrations WHERE version = 16').get()).toEqual({
-        version: 16
-      })
+      expect(db2.prepare('SELECT version FROM schema_migrations WHERE version = 16').get()).toEqual(
+        {
+          version: 16
+        }
+      )
       db2.close()
     } finally {
       rmSync(dir, { recursive: true, force: true })

@@ -9,11 +9,10 @@
 // Chạy: node tests/qa-happy-path-chain.mjs
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs'
-import { join, dirname, resolve } from 'node:path'
+import { join,  resolve  } from 'node:path'
 import { tmpdir } from 'node:os'
-import { fileURLToPath } from 'node:url'
 
-const testsDir = dirname(fileURLToPath(import.meta.url))
+const testsDir = import.meta.dirname
 const BIN = resolve(testsDir, '../kit/bin')
 const HOOK_POST = join(BIN, 'hook-post-tool-use')
 const HOOK_SESSION = join(BIN, 'hook-session-start')
@@ -23,7 +22,7 @@ const LESSON = join(BIN, 'story-lesson')
 function resolvePython() {
   for (const name of ['python3', 'python', 'py']) {
     const r = spawnSync(name, ['--version'], { encoding: 'utf8', timeout: 15000 })
-    if (r.status === 0) return name
+    if (r.status === 0) {return name}
   }
   throw new Error('không tìm thấy python3/python/py chạy được')
 }
@@ -34,9 +33,9 @@ let pass = 0, fail = 0
 const failures = []
 function check(caseId, name, cond, detail = '') {
   const okFlag = cond === true
-  if (okFlag) pass++
-  else { fail++; failures.push(`${caseId} ${name}${detail ? ' — ' + detail : ''}`) }
-  console.log(`  [${okFlag ? 'PASS' : 'FAIL'}] ${caseId} ${name}${okFlag ? '' : ' — ' + (detail || 'assert sai')}`)
+  if (okFlag) {pass++}
+  else { fail++; failures.push(`${caseId} ${name}${detail ? ` — ${  detail}` : ''}`) }
+  console.log(`  [${okFlag ? 'PASS' : 'FAIL'}] ${caseId} ${name}${okFlag ? '' : ` — ${  detail || 'assert sai'}`}`)
 }
 
 function git(dir, ...args) {
@@ -58,7 +57,7 @@ git(repo, 'config', 'core.autocrlf', 'false') // CRLF checkout làm pop trả n�
 writeFileSync(join(repo, 'app.txt'), 'v1\n')
 git(repo, 'add', '-A')
 git(repo, 'commit', '-q', '-m', 'init')
-const SHA_INIT = git(repo, 'rev-parse', 'HEAD').out
+const _SHA_INIT = git(repo, 'rev-parse', 'HEAD').out
 
 const store = join(repo, '.wakii')
 const ENV_BASE = () => ({
@@ -75,7 +74,7 @@ const ENV_BASE = () => ({
 
 // ---- BƯỚC 1: executor commit trong story session (PostToolUse hook thật) ----
 console.log(`== B1. executor commit → checkpoint record qua PostToolUse wrapper ==`)
-let step
+let _step
 {
   writeFileSync(join(repo, 'feature.txt'), 'feature\n')
   git(repo, 'add', '-A')
@@ -105,7 +104,7 @@ let step
 
 // helper: record lần 2 có ORCA env để tạo checkpoint ref (giả lập executor
 // chạy trong task DAG) — assert ref riêng
-function ENV_BASE_STEPS(g, r, sha) {
+function ENV_BASE_STEPS(g, r, _sha) {
   writeFileSync(join(r, 'feature2.txt'), 'x\n')
   g(r, 'add', '-A'); g(r, 'commit', '-q', '-m', 'feat: ref target')
   const sha2 = g(r, 'rev-parse', 'HEAD').out
@@ -198,7 +197,7 @@ rmSync(repo, { recursive: true, force: true })
 
 console.log(`\n== TOTAL: ${pass} PASS / ${fail} FAIL ==`)
 if (failures.length) {
-  console.log('FAILURES:\n- ' + failures.join('\n- '))
+  console.log(`FAILURES:\n- ${  failures.join('\n- ')}`)
   process.exit(1)
 }
 console.log('QA-HAPPY-PATH GREEN (commit→record→fact-pack→lesson→list→fact-pack2→restore)')

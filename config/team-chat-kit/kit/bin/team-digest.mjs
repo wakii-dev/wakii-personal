@@ -19,8 +19,8 @@ const DEFAULT_WINDOW_MIN = 60
 const MAX_MILESTONES = 11 // header + 11 mốc = ≤ 12 dòng
 
 export function parseSince(val, nowMs) {
-  if (val === undefined || val === null || val === '') return null
-  if (/^\d+$/.test(String(val))) return nowMs - Number(val) * 60000
+  if (val === undefined || val === null || val === '') {return null}
+  if (/^\d+$/.test(String(val))) {return nowMs - Number(val) * 60000}
   const t = new Date(String(val)).getTime()
   return Number.isFinite(t) ? t : null
 }
@@ -28,10 +28,10 @@ export function parseSince(val, nowMs) {
 // Mốc loại gì — trả category hoặc null. Ưu tiên: fail > merge > done-pr > transition.
 export function categorize(text) {
   const t = String(text || '')
-  if (t.startsWith('⚠️') || /watchdog|spawn\s+fail|STALLED/i.test(t)) return 'fail'
-  if (/merge(d)?\s+(pull request\s+)?#\d+/i.test(t) || /PR\s+#\d+\s+merged/i.test(t)) return 'merge'
-  if (/^DONE\b/.test(t) && /#\d+/.test(t)) return 'done-pr'
-  if (/🎟/.test(t) || /(building|planning|queued|pr_open)\s*[→>-]+\s*(done|review|pr_open)/i.test(t)) return 'transition'
+  if (t.startsWith('⚠️') || /watchdog|spawn\s+fail|STALLED/i.test(t)) {return 'fail'}
+  if (/merge(d)?\s+(pull request\s+)?#\d+/i.test(t) || /PR\s+#\d+\s+merged/i.test(t)) {return 'merge'}
+  if (/^DONE\b/.test(t) && /#\d+/.test(t)) {return 'done-pr'}
+  if (/🎟/.test(t) || /(building|planning|queued|pr_open)\s*[→>-]+\s*(done|review|pr_open)/i.test(t)) {return 'transition'}
   return null
 }
 
@@ -40,27 +40,27 @@ const LABEL = { fail: '⚠️ fail/STALLED', merge: 'merge PR', 'done-pr': 'DONE
 // Tóm tắt 1 dòng chỉ từ token trích — không mang text gốc (HOI-29).
 export function summarize(text) {
   const cat = categorize(text)
-  if (!cat) return null
+  if (!cat) {return null}
   const ticket = (String(text).match(/\b[A-Z]{2,6}-\d+\b/) || [])[0] || ''
   const pr = (String(text).match(/#\d+/) || [])[0] || ''
   let line = LABEL[cat]
-  if (cat === 'merge' && pr) line = `merge PR ${pr}`
-  else if (cat === 'done-pr') line = `DONE${ticket ? ' ' + ticket : ''}${pr ? ' PR ' + pr : ''}`
-  else if (cat === 'transition') line = `🎟 ticket${ticket ? ' ' + ticket : ''} → chuyển trạng thái`
-  else line = `⚠️ watchdog/spawn fail${ticket ? ' ' + ticket : ''}`
+  if (cat === 'merge' && pr) {line = `merge PR ${pr}`}
+  else if (cat === 'done-pr') {line = `DONE${ticket ? ` ${ticket}` : ''}${pr ? ` PR ${pr}` : ''}`}
+  else if (cat === 'transition') {line = `🎟 ticket${ticket ? ' ' + `${ticket}` : ''} → chuyển trạng thái`}
+  else {line = `⚠️ watchdog/spawn fail${ticket ? ` ${ticket}` : ''}`}
   return { cat, line }
 }
 
 export function pickMilestones(rows, sinceMs, untilMs) {
   const out = []
   for (const { sender, payload, ts } of rows) {
-    if (ts < sinceMs || ts > untilMs) continue
+    if (ts < sinceMs || ts > untilMs) {continue}
     let text = ''
     try { text = (JSON.parse(payload) || {}).text || '' } catch { continue }
     const s = summarize(text)
-    if (!s) continue
+    if (!s) {continue}
     out.push({ ts, sender, ...s })
-    if (out.length >= MAX_MILESTONES) break
+    if (out.length >= MAX_MILESTONES) {break}
   }
   return out
 }
@@ -72,14 +72,14 @@ const hm = (ts) => {
 
 export function renderDigest(room, milestones, sinceMs, untilMs) {
   const header = `📋 Digest #${room} · ${hm(sinceMs)}–${hm(untilMs)}`
-  if (!milestones.length) return `${header} · không có mốc`
+  if (!milestones.length) {return `${header} · không có mốc`}
   return [`${header} · ${milestones.length} mốc`,
     ...milestones.map((m) => `${hm(m.ts)} ${m.sender} ${m.line}`)].join('\n')
 }
 
 export function getLastDigestTs(db, room) {
   const row = db.prepare('SELECT value FROM kv WHERE key = ?').get(`${KV_PREFIX}${room}${KV_SUFFIX}`)
-  if (!row) return null
+  if (!row) {return null}
   const n = Number(row.value)
   return Number.isFinite(n) && n > 0 ? n : null
 }
@@ -95,8 +95,8 @@ function main(argv) {
   let room = ''
   let sinceArg
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === '--room') room = argv[++i]
-    else if (argv[i] === '--since') sinceArg = argv[++i]
+    if (argv[i] === '--room') {room = argv[++i]}
+    else if (argv[i] === '--since') {sinceArg = argv[++i]}
     else { console.error(`team-digest: flag lạ '${argv[i]}' — dùng --room <r> [--since <ISO|phút>]`); process.exit(2) }
   }
   if (!room) { console.error('team-digest: thiếu --room <room>'); process.exit(2) }
@@ -116,4 +116,4 @@ function main(argv) {
   db.close()
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv.slice(2))
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {main(process.argv.slice(2))}

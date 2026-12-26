@@ -1,7 +1,7 @@
 // Registry + caches panel-side: roster mirror, .workers.json/.rooms.json đọc,
 // cache terminal sống (aliveCache/termsCache), publish slots cho panel,
 // resolve worktree room. Layer: cli-bin + bus ← registry (cấm import lên).
-import { readFile, writeFile } from 'node:fs/promises'
+import {  writeFile  } from 'node:fs/promises'
 import { readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { execFile as execFileCb } from 'node:child_process'
@@ -10,7 +10,7 @@ import { chatDir, homeDir } from './bus.mjs'
 import { collectTeamChatFromRooms } from './wakii-team-chat-config.mjs'
 import { checkProviderAvailability } from './provider-availability.mjs'
 import { setupWorkspaceSymlinks } from './setup-workspace-symlinks.mjs'
-import { withTeamDb, withTeamDbVal, loadRoomsDb, loadWorkersDb } from './team-db.mjs'
+import {  withTeamDbVal,  loadRoomsDb,  loadWorkersDb  } from './team-db.mjs'
 import { resolveProjectsFocus } from './projects-focus.mjs'
 
 // Factory nhận `orca` (capability-gated host API) — closures từng là biến
@@ -38,9 +38,9 @@ export function createRegistry(orca) {
       // nguyên vẹn. Lỗi parse → log + fallback roster thường (best-effort).
       try {
         const teamChat = collectTeamChatFromRooms(chatDir)
-        if (teamChat) data.teamChat = teamChat
+        if (teamChat) {data.teamChat = teamChat}
       } catch (e) {
-        try { orca.log('wakii.team-chat merge wakii.yaml LỖI (fallback roster thường): ' + ((e && e.message) || e)) } catch { /* mirror best-effort */ }
+        try { orca.log(`wakii.team-chat merge wakii.yaml LỖI (fallback roster thường): ${  (e && e.message) || e}`) } catch { /* mirror best-effort */ }
       }
       // Lazy symlink setup: fix .kiro/agents + .kiro/steering text-files on Windows
       // Run best-effort after each roster refresh; silently skips if already OK
@@ -49,13 +49,13 @@ export function createRegistry(orca) {
         const rooms = JSON.parse(readFileSync(roomsFile, 'utf8'))
         for (const room of Object.values(rooms)) {
           const wt = room && typeof room === 'object' ? room.worktree : null
-          if (wt) setupWorkspaceSymlinks(wt)
+          if (wt) {setupWorkspaceSymlinks(wt)}
         }
       } catch { /* best-effort ? never block roster write */ }
       const s = JSON.stringify(data)
       if (s !== rosterMirror) {
         rosterMirror = s
-        await writeFile(join(chatDir, 'roster.json'), s + '\n')
+        await writeFile(join(chatDir, 'roster.json'), `${s  }\n`)
       }
     } catch { /* mirror best-effort */ }
   }
@@ -63,12 +63,14 @@ export function createRegistry(orca) {
   // ── Captain room-scoped: mỗi room = 1 worktree + 1 captain trực ──
   let aliveCache = { at: 0, panes: new Set() }
   const livePanes = async () => {
-    if (Date.now() - aliveCache.at < 20000) return aliveCache.panes
+    if (Date.now() - aliveCache.at < 20000) {return aliveCache.panes}
     let panes = new Set()
     try {
       const bin = orcaBin()
       const out = await new Promise((res) => execFileCb(bin, ['terminal', 'list', '--json'], { timeout: 15000, env: orcaCliEnv() }, (e, o) => res(e ? '' : o)))
-      if (out) for (const t of JSON.parse(out).result.terminals) panes.add(t.handle)
+      if (out) {for (const t of JSON.parse(out).result.terminals) {
+      panes.add(t.handle)
+    }}
     } catch { /* list fail → rỗng để wake */ }
     aliveCache = { at: Date.now(), panes }
     return panes
@@ -78,12 +80,12 @@ export function createRegistry(orca) {
 
   let termsCache = { at: 0, sig: '' }
   const publishTerminals = async () => {
-    if (Date.now() - termsCache.at < 10000) return
+    if (Date.now() - termsCache.at < 10000) {return}
     termsCache.at = Date.now()
     try {
       const bin = orcaBin()
       const out = await new Promise((res) => execFileCb(bin, ['terminal', 'list', '--json'], { timeout: 15000, env: orcaCliEnv() }, (e, o) => res(e ? '' : o)))
-      if (!out) return
+      if (!out) {return}
       const list = JSON.parse(out).result.terminals.map((t) => ({ handle: t.handle, title: (t.title || '').slice(0, 60), worktreePath: t.worktreePath || '' }))
       const sig = JSON.stringify(list)
       if (sig !== termsCache.sig) { termsCache.sig = sig; await orca.host.call('storage.set', { key: 'team.chat.terminals', value: list }).catch(() => {}) }
@@ -110,9 +112,9 @@ export function createRegistry(orca) {
       const out = {}
       for (const [room, e] of Object.entries(rooms)) {
         const p = e && e.mindmap
-        if (typeof p !== 'string' || !p.endsWith('.wakii')) continue
+        if (typeof p !== 'string' || !p.endsWith('.wakii')) {continue}
         const abs = p.startsWith('/') ? p : join(String(e.worktree || ''), p)
-        if (!abs.startsWith('/')) continue
+        if (!abs.startsWith('/')) {continue}
         let st
         try {
           st = statSync(abs)
@@ -129,7 +131,7 @@ export function createRegistry(orca) {
         await orca.host.call('storage.set', { key: 'team.chat.mindmaps', value: out }).catch(() => {})
       }
     } catch (e) {
-      try { orca.log('wakii.team-chat mindmaps LỖI (best-effort): ' + ((e && e.message) || e)) } catch {}
+      try { orca.log(`wakii.team-chat mindmaps LỖI (best-effort): ${  (e && e.message) || e}`) } catch {}
     }
   }
 
@@ -140,21 +142,21 @@ export function createRegistry(orca) {
   let projectsAt = 0
   const publishProjects = async () => {
     try {
-      orca.log('[DEBUG-select] publishProjects chạy — throttle-gate kiểm tra (projectsAt=' + (Date.now() - projectsAt) + 'ms trước)')
+      orca.log(`[DEBUG-select] publishProjects chạy — throttle-gate kiểm tra (projectsAt=${  Date.now() - projectsAt  }ms trước)`)
       if (Date.now() - projectsAt < 60000) { orca.log('[DEBUG-select] BỎ vì throttle 60s — focus mới CHƯA được đọc'); return }
       projectsAt = Date.now()
       const out = await new Promise((res) => execFileCb(orcaBin(), ['worktree', 'list', '--json'], { timeout: 15000, env: orcaCliEnv() }, (e, o) => res(e ? '' : o)))
-      if (!out) return
+      if (!out) {return}
       const wts = JSON.parse(out).result.worktrees
       const items = []
       const seen = new Set()
       for (const w of wts) {
         // Chuẩn hoá \ → / để match /workspaces/ và tách tên trên cả path Windows.
         const p = String(w.path || '').replace(/\\/g, '/')
-        if (!p.startsWith('/') && !/^[a-z]:/i.test(p)) continue
+        if (!p.startsWith('/') && !/^[a-z]:/i.test(p)) {continue}
         const m = p.match(/\/workspaces\/([^/]+)\//)
-        const name = m ? m[1] : (p.split('/').filter(Boolean).slice(-1)[0] || p)
-        if (seen.has(name)) continue
+        const name = m ? m[1] : (p.split('/').findLast(Boolean) || p)
+        if (seen.has(name)) {continue}
         seen.add(name)
         items.push({ name, path: m ? p.slice(0, p.indexOf('/workspaces/')) : p })
       }
@@ -197,7 +199,7 @@ export function createRegistry(orca) {
       if (!availCache.data || Date.now() - availCache.at > 60000) {
         const clis = { claude: 'claude', codex: 'codex', gemini: 'gemini', cursor: 'cursor-agent' }
         for (const [k, e] of Object.entries(tc.providers || {})) {
-          if (e && typeof e === 'object' && typeof e.cli === 'string' && e.cli.trim()) clis[k] = e.cli.trim()
+          if (e && typeof e === 'object' && typeof e.cli === 'string' && e.cli.trim()) {clis[k] = e.cli.trim()}
         }
         availCache = { at: Date.now(), data: await checkProviderAvailability(clis) }
       }
@@ -221,7 +223,7 @@ export function createRegistry(orca) {
   let workersAt = 0
   const publishWorkers = async () => {
     try {
-      if (Date.now() - workersAt < 10000) return
+      if (Date.now() - workersAt < 10000) {return}
       workersAt = Date.now()
       const reg = withTeamDbVal(loadWorkersDb)
       const live = await livePanes()
@@ -242,20 +244,20 @@ export function createRegistry(orca) {
     try {
       const rooms = withTeamDbVal(loadRoomsDb)
       const meta = rooms[room] && rooms[room].worktree
-      if (meta) return meta
+      if (meta) {return meta}
     } catch { /* DB chưa có */ }
     try {
       const reg = withTeamDbVal(loadWorkersDb)
       const wt = Object.values(reg).find((e) => e && e.room === room && e.worktree && e.name !== 'captain')?.worktree
-      if (wt) return wt
+      if (wt) {return wt}
     } catch { /* DB chưa có registration */ }
     try {
       const rooms = withTeamDbVal(loadRoomsDb)
       const repo = rooms[room] && rooms[room].repo
       const out = await new Promise((res) => execFileCb(orcaBin(), ['worktree', 'list', '--json'], { timeout: 15000, env: orcaCliEnv() }, (e, o) => res(e ? '' : o)))
-      if (!out) return ''
+      if (!out) {return ''}
       const wts = JSON.parse(out).result.worktrees.map((w) => String(w.path || '').replace(/\\/g, '/'))
-      return wts.find((p) => repo && p.endsWith('/' + repo)) || wts.find((p) => repo && p.includes(repo)) || ''
+      return wts.find((p) => repo && p.endsWith(`/${  repo}`)) || wts.find((p) => repo && p.includes(repo)) || ''
     } catch { return '' }
   }
 

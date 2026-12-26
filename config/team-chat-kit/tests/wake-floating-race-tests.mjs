@@ -3,10 +3,10 @@
 // trước launch, clear trong finally → race chỉ spawn 1 Captain. Live không tái
 // lập được race → unit test là exit criterion (SF-2 acceptance #2).
 // Chạy: node tests/wake-floating-race-tests.mjs
-import { join, dirname, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { join,  resolve  } from 'node:path'
+import {  pathToFileURL  } from 'node:url'
 
-const testsDir = dirname(fileURLToPath(import.meta.url))
+const testsDir = import.meta.dirname
 const pluginRoot = resolve(testsDir, '..')
 const { wakeRoomCaptain, floatingCaptainBrief } = await import(
   pathToFileURL(join(pluginRoot, 'lib', 'wake.mjs'))
@@ -15,7 +15,7 @@ const { wakeRoomCaptain, floatingCaptainBrief } = await import(
 let pass = 0, fail = 0
 const ok = (name, cond, detail = '') => {
   if (cond) { pass++; console.log(`  [PASS] ${name}`) }
-  else { fail++; console.log(`  [FAIL] ${name}${detail ? ' — ' + detail : ''}`) }
+  else { fail++; console.log(`  [FAIL] ${name}${detail ? ` — ${  detail}` : ''}`) }
 }
 
 const TEXT_MAX = 4096 // khớp schema host: agent.launchFloating params.prompt.max
@@ -26,20 +26,20 @@ function makeDeps({ wt = '', resolveDelay = 0, launchError = null, spawnError = 
   const deps = {
     inFlight,
     resolveWorktree: async () => {
-      if (resolveDelay) await new Promise((r) => setTimeout(r, resolveDelay))
+      if (resolveDelay) {await new Promise((r) => setTimeout(r, resolveDelay))}
       return wt
     },
     launchFloating: async (params) => {
-      if (launchError) throw launchError
+      if (launchError) {throw launchError}
       calls.floating.push(params)
-      return { terminalId: 'term_test_' + calls.floating.length }
+      return { terminalId: `term_test_${  calls.floating.length}` }
     },
     spawnWorktree: async (room, path) => {
       calls.spawn.push({ room, wt: path })
       return spawnError ? { error: spawnError } : {}
     },
     registerFloating: async (pane, room) => {
-      if (registerError) throw registerError
+      if (registerError) {throw registerError}
       calls.registered.push({ pane, room })
     },
     log: () => {},

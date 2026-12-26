@@ -10,7 +10,7 @@ import assert from 'node:assert/strict'
 import { planRoomSync, slugifyRoomName } from '../lib/team-rooms-worktree-sync.mjs'
 
 let fail = 0
-const t = (name, fn) => { try { fn(); console.log('PASS ' + name) } catch (e) { fail++; console.log('FAIL ' + name + ' — ' + e.message) } }
+const t = (name, fn) => { try { fn(); console.log(`PASS ${  name}`) } catch (e) { fail++; console.log(`FAIL ${  name  } — ${  e.message}`) } }
 
 t('S1: slug leaf path + diacritics + đ', () => {
   assert.equal(slugifyRoomName('/a/b/dev-cli-test'), 'dev-cli-test')
@@ -63,5 +63,5 @@ t('S7: path rỗng/relative bị bỏ qua (caller đã lọc, hàm vẫn an toà
   assert.equal(r.dirty, false)
 })
 
-console.log(fail ? 'FAIL ' + fail : 'ALL PASS')
+console.log(fail ? `FAIL ${  fail}` : 'ALL PASS')
 process.exit(fail ? 1 : 0)

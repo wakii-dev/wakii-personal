@@ -1,8 +1,6 @@
 // (tk_d465e8149f / P2) migration checklist — conformance cột portal + user_version.
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs'
-import { dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -19,7 +17,7 @@ test('checklist BẮT source team-db không set user_version', () => {
   const dir = mkdtempSync(join(tmpdir(), 'mig-check-'))
   const fake = join(dir, 'team-db.mjs')
   writeFileSync(fake, readFileSync(
-    join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'lib', 'team-db-schema.mjs')))
+    join(import.meta.dirname, '..', '..', 'lib', 'team-db-schema.mjs')))
   const noPragma = 'export const MIGRATIONS = []\n'
   writeFileSync(fake, noPragma)
   const { ok, issues } = migrationChecklist(fake)

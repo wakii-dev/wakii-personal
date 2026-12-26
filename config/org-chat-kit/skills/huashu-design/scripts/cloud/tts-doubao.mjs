@@ -32,27 +32,34 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
-import { fileURLToPath } from 'node:url'
 import { randomUUID } from 'node:crypto'
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const __dirname = import.meta.dirname
 const SKILL_ROOT = path.resolve(__dirname, '..', '..')
 
 function loadEnv() {
   const envPath = path.join(SKILL_ROOT, '.env')
-  if (!fs.existsSync(envPath)) return
+  if (!fs.existsSync(envPath)) {
+    return
+  }
   const text = fs.readFileSync(envPath, 'utf8')
   for (const line of text.split('\n')) {
     const trimmed = line.trim()
-    if (!trimmed || trimmed.startsWith('#')) continue
+    if (!trimmed || trimmed.startsWith('#')) {
+      continue
+    }
     const idx = trimmed.indexOf('=')
-    if (idx < 0) continue
+    if (idx === -1) {
+      continue
+    }
     const key = trimmed.slice(0, idx).trim()
     let val = trimmed.slice(idx + 1).trim()
     if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
       val = val.slice(1, -1)
     }
-    if (!(key in process.env)) process.env[key] = val
+    if (!(key in process.env)) {
+      process.env[key] = val
+    }
   }
 }
 loadEnv()
@@ -61,15 +68,25 @@ function parseArgs(argv) {
   const args = { speed: '1.0', encoding: 'mp3' }
   for (let i = 2; i < argv.length; i++) {
     const a = argv[i]
-    if (a === '--text') args.text = argv[++i]
-    else if (a === '--text-file') args.textFile = argv[++i]
-    else if (a === '--out') args.out = argv[++i]
-    else if (a === '--speed') args.speed = argv[++i]
-    else if (a === '--voice') args.voice = argv[++i]
-    else if (a === '--encoding') args.encoding = argv[++i]
-    else if (a === '--timestamps') args.timestamps = true
-    else if (a === '--yes') args.yes = true
-    else if (a === '--help' || a === '-h') args.help = true
+    if (a === '--text') {
+      args.text = argv[++i]
+    } else if (a === '--text-file') {
+      args.textFile = argv[++i]
+    } else if (a === '--out') {
+      args.out = argv[++i]
+    } else if (a === '--speed') {
+      args.speed = argv[++i]
+    } else if (a === '--voice') {
+      args.voice = argv[++i]
+    } else if (a === '--encoding') {
+      args.encoding = argv[++i]
+    } else if (a === '--timestamps') {
+      args.timestamps = true
+    } else if (a === '--yes') {
+      args.yes = true
+    } else if (a === '--help' || a === '-h') {
+      args.help = true
+    }
   }
   return args
 }
@@ -107,8 +124,8 @@ function getDuration(filePath) {
       ],
       { encoding: 'utf8' }
     )
-    return parseFloat(out.trim())
-  } catch (e) {
+    return Number.parseFloat(out.trim())
+  } catch {
     return null
   }
 }
@@ -116,14 +133,20 @@ function getDuration(filePath) {
 function inferResourceId(voiceId) {
   // 复刻音色默认走 2.0：本账号只开通了 seed-icl-2.0（1.0 会 403 resource not granted），
   // 且字级时间戳（enable_subtitle）只有 2.0 资源支持。
-  if (voiceId.startsWith('S_')) return 'seed-icl-2.0'
-  if (voiceId.includes('uranus')) return 'seed-tts-2.0'
+  if (voiceId.startsWith('S_')) {
+    return 'seed-icl-2.0'
+  }
+  if (voiceId.includes('uranus')) {
+    return 'seed-tts-2.0'
+  }
   return 'seed-tts-1.0'
 }
 
 function speedToSpeechRate(speed) {
-  const ratio = parseFloat(speed)
-  if (!Number.isFinite(ratio)) return 0
+  const ratio = Number.parseFloat(speed)
+  if (!Number.isFinite(ratio)) {
+    return 0
+  }
   return Math.max(-50, Math.min(100, Math.round((ratio - 1) * 100)))
 }
 
@@ -142,8 +165,12 @@ function buildAuthHeaders({ requestId, resourceId }) {
     return headers
   }
 
-  if (!appId) throw new Error('缺 DOUBAO_TTS_API_KEY 或 DOUBAO_APP_ID（检查 .env）')
-  if (!accessKey) throw new Error('缺 DOUBAO_ACCESS_KEY（检查 .env）')
+  if (!appId) {
+    throw new Error('缺 DOUBAO_TTS_API_KEY 或 DOUBAO_APP_ID（检查 .env）')
+  }
+  if (!accessKey) {
+    throw new Error('缺 DOUBAO_ACCESS_KEY（检查 .env）')
+  }
 
   headers['X-Api-App-Id'] = appId
   headers['X-Api-Access-Key'] = accessKey
@@ -159,12 +186,14 @@ async function readV3Audio(res) {
 
   for (const line of text.split(/\r?\n/)) {
     const trimmed = line.trim()
-    if (!trimmed) continue
+    if (!trimmed) {
+      continue
+    }
 
     let json
     try {
       json = JSON.parse(trimmed)
-    } catch (e) {
+    } catch {
       throw new Error(`API 响应行不是 JSON：${trimmed.slice(0, 200)}`)
     }
 
@@ -177,7 +206,9 @@ async function readV3Audio(res) {
     if (code !== 0) {
       throw new Error(`API 返回错误 code=${code} msg=${json.message || JSON.stringify(json)}`)
     }
-    if (json.data) chunks.push(Buffer.from(json.data, 'base64'))
+    if (json.data) {
+      chunks.push(Buffer.from(json.data, 'base64'))
+    }
     if (json.sentence && Array.isArray(json.sentence.words)) {
       for (const w of json.sentence.words) {
         words.push({
@@ -213,7 +244,9 @@ async function tts({ text, voice, speed, encoding, timestamps }) {
   const resourceId = process.env.DOUBAO_TTS_RESOURCE_ID || inferResourceId(voiceId || '')
   const requestId = randomUUID()
 
-  if (!voiceId) throw new Error('缺 DOUBAO_TTS_VOICE_ID（检查 .env 或用 --voice 传）')
+  if (!voiceId) {
+    throw new Error('缺 DOUBAO_TTS_VOICE_ID（检查 .env 或用 --voice 传）')
+  }
 
   const body = {
     user: { uid: 'huashu-design' },
@@ -246,7 +279,9 @@ async function tts({ text, voice, speed, encoding, timestamps }) {
 
 async function main() {
   const args = parseArgs(process.argv)
-  if (args.help) usage()
+  if (args.help) {
+    usage()
+  }
 
   let text = args.text
   if (!text && args.textFile) {
@@ -290,7 +325,9 @@ async function main() {
     duration,
     text_chars: text.length
   }
-  if (args.timestamps) result.words = words
+  if (args.timestamps) {
+    result.words = words
+  }
   console.log(JSON.stringify(result))
 }
 

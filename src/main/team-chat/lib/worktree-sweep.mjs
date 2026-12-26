@@ -12,16 +12,29 @@
 // này (child worktrees của Orca, vd ~/orca/workspaces/...). Path ngoài root
 // (primary checkouts: ~/Desktop/projects, ~/Documents — room #orca trỏ thẳng
 // repo chính) KHÔNG BAO GIỜ được remove, kể cả khi active-check hụt tick.
-export function selectSweepRooms({ rooms = [], activeRooms = new Set(), keepPaths = [], rootAllow = '' }) {
+export function selectSweepRooms({
+  rooms = [],
+  activeRooms = new Set(),
+  keepPaths = [],
+  rootAllow = ''
+}) {
   const keep = keepPaths.map((p) => String(p).replace(/\/+$/, ''))
   const root = String(rootAllow).replace(/\/+$/, '')
   const out = []
   for (const r of Array.isArray(rooms) ? rooms : []) {
-    if (!r || !r.id || !r.worktree) continue
-    if (activeRooms.has(r.id)) continue
+    if (!r || !r.id || !r.worktree) {
+      continue
+    }
+    if (activeRooms.has(r.id)) {
+      continue
+    }
     const wt = String(r.worktree).replace(/\/+$/, '')
-    if (keep.includes(wt)) continue
-    if (root && !(wt + '/').startsWith(root + '/')) continue
+    if (keep.includes(wt)) {
+      continue
+    }
+    if (root && !`${wt}/`.startsWith(`${root}/`)) {
+      continue
+    }
     out.push({ id: r.id, worktree: wt })
   }
   return out
@@ -36,10 +49,10 @@ export async function sweepWorktrees({ candidates = [], remove, log = () => {} }
     try {
       await remove(c.worktree)
       removed.push(c.worktree)
-      log('[worktree-sweep] room #' + c.id + ' rác — đã remove ' + c.worktree)
+      log(`[worktree-sweep] room #${c.id} rác — đã remove ${c.worktree}`)
     } catch (e) {
       failed.push(c.worktree)
-      log('[worktree-sweep] remove ' + c.worktree + ' lỗi: ' + ((e && e.message) || e))
+      log(`[worktree-sweep] remove ${c.worktree} lỗi: ${(e && e.message) || e}`)
     }
   }
   return { removed, failed }

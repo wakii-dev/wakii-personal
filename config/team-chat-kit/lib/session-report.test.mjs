@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildSessionReport, maybePostSessionReport } from './session-report.mjs'
 
-const activeRow = (id, identifier, status, extra = {}) => ({ id, identifier, status, prUrl: null, prState: null, title: 't ' + identifier, ...extra })
+const activeRow = (id, identifier, status, extra = {}) => ({ id, identifier, status, prUrl: null, prState: null, title: `t ${  identifier}`, ...extra })
 
 describe('buildSessionReport — tóm tắt từ dữ liệu DB truyền vào (không bịa)', () => {
   it('đủ 3 phần: active theo state, pr_open kèm pr_url, last done', () => {

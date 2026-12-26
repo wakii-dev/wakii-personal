@@ -4,11 +4,10 @@
 // Chạy: node tests/story-checkpoint-tests.mjs
 import { spawn, spawnSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs'
-import { join, dirname, resolve } from 'node:path'
+import { join,  resolve  } from 'node:path'
 import { tmpdir } from 'node:os'
-import { fileURLToPath } from 'node:url'
 
-const testsDir = dirname(fileURLToPath(import.meta.url))
+const testsDir = import.meta.dirname
 const BIN = resolve(testsDir, '../kit/bin/story-checkpoint')
 
 // Resolve python launcher: Windows spawnSync dính Store alias stub cho
@@ -16,7 +15,7 @@ const BIN = resolve(testsDir, '../kit/bin/story-checkpoint')
 function resolvePython() {
   for (const name of ['python3', 'python', 'py']) {
     const r = spawnSync(name, ['--version'], { encoding: 'utf8', timeout: 15000 })
-    if (r.status === 0) return name
+    if (r.status === 0) {return name}
   }
   throw new Error('không tìm thấy python3/python/py chạy được')
 }
@@ -38,7 +37,7 @@ function callHelper(fnName, args, env = {}) {
   const c = spawnSync(PY, ['-c', helperScript, BIN, JSON.stringify({ fn: fnName, args })], {
     encoding: 'utf8', timeout: 30000, env: { ...process.env, ...env },
   })
-  if (c.status !== 0) throw new Error(`helper ${fnName} crash: ${c.stderr}`)
+  if (c.status !== 0) {throw new Error(`helper ${fnName} crash: ${c.stderr}`)}
   const line = c.stdout.trim().split('\n').at(-1)
   return JSON.parse(line)
 }
@@ -49,9 +48,9 @@ let fail = 0
 const failures = []
 function check(caseId, name, cond, detail = '') {
   const ok = cond === true
-  if (ok) pass++
-  else { fail++; failures.push(`${caseId} ${name}${detail ? ' — ' + detail : ''}`) }
-  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ' — ' + (detail || 'assert sai')}`)
+  if (ok) {pass++}
+  else { fail++; failures.push(`${caseId} ${name}${detail ? ` — ${  detail}` : ''}`) }
+  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ` — ${  detail || 'assert sai'}`}`)
 }
 
 function tempDir(tag) {
@@ -266,7 +265,7 @@ console.log(`\n== query ==`)
   // malformed + future-version skip
   const path = jsonl(repoA)
   const orig = readFileSync(path, 'utf8')
-  writeFileSync(path, orig + '{broken\n' + JSON.stringify({ v: 2, ts: 'x' }) + '\n')
+  writeFileSync(path, `${orig  }{broken\n${  JSON.stringify({ v: 2, ts: 'x' })  }\n`)
   r = q(['feature'])
   check('q', 'malformed skip + đếm, v>1 skip im lặng',
     r.stdout.includes('malformed skip: 1') && r.stdout.includes('future-version skip: 1'), r.stdout.slice(-80))
@@ -312,7 +311,7 @@ console.log(`\n== restore: stash-untracked transaction ==`)
 {
   const wt = tempDir('r') // worktree thứ 2 để restore an toàn (không phá repoA)
   const w = git(repoA, 'worktree', 'add', '-q', wt, '-b', 'wt-restore')
-  if (w.code !== 0) throw new Error('worktree add fail: ' + w.err)
+  if (w.code !== 0) {throw new Error(`worktree add fail: ${w.err}`)}
   // v2 đổi f.txt; local edit trên h.txt (file tracked từ v1, v2 không đụng) —
   // pop luôn sạch. (Edit cùng file restore lùi thì pop conflict KHẪN NGHIỆM cả
   // với git trần — case đó do pop-conflict test phía dưới phủ.)
@@ -323,7 +322,7 @@ console.log(`\n== restore: stash-untracked transaction ==`)
   const shaV2 = git(wt, 'rev-parse', 'HEAD').out
   writeFileSync(join(wt, 'h.txt'), 'h-local-edit\n') // edit tracked file ngoài vùng v2 đổi
   writeFileSync(join(wt, 'untracked-keep.txt'), 'untracked giữ đi giữ lại\n')
-  const r = spawnSync(PY, [BIN, 'restore', shaV2 + '~1'], {
+  const r = spawnSync(PY, [BIN, 'restore', `${shaV2  }~1`], {
     encoding: 'utf8', timeout: 60000, cwd: wt,
   })
   check('rst', 'exit 0', r.status === 0, `err=${r.stderr}`)
@@ -339,7 +338,7 @@ console.log(`\n== restore: giữ store .wakii (PF-1 — clean -fd không xoá st
 {
   const wt = tempDir('rs') // worktree có .wakii store riêng (kiểm cả env override)
   const w = git(repoA, 'worktree', 'add', '-q', wt, '-b', 'wt-store')
-  if (w.code !== 0) throw new Error('worktree add fail: ' + w.err)
+  if (w.code !== 0) {throw new Error(`worktree add fail: ${w.err}`)}
   // store .wakii trong wt với .gitignore self + data checkpoint + lesson
   mkdirSync(join(wt, '.wakii'), { recursive: true })
   writeFileSync(join(wt, '.wakii', '.gitignore'), '*\n!.gitignore\n')
@@ -351,7 +350,7 @@ console.log(`\n== restore: giữ store .wakii (PF-1 — clean -fd không xoá st
   git(wt, 'add', '-A'); git(wt, 'commit', '-q', '-m', 'v2-store')
   const shaV2 = git(wt, 'rev-parse', 'HEAD').out
   writeFileSync(join(wt, 'untracked-us.txt'), 'user file\n')
-  const r = spawnSync(PY, [BIN, 'restore', shaV2 + '~1'], {
+  const r = spawnSync(PY, [BIN, 'restore', `${shaV2  }~1`], {
     encoding: 'utf8', timeout: 60000, cwd: wt,
     env: { ...process.env, STORY_CHECKPOINT_STORE: join(wt, '.wakii') },
   })
@@ -377,7 +376,7 @@ console.log(`\n== restore: pop-conflict guarded ==`)
   const shaV2 = git(wt, 'rev-parse', 'HEAD').out
   // local edit f.txt → stash giữ nó; reset về cũ làm f.txt=v1; pop conflict vì v1 ≠ local edit
   writeFileSync(join(wt, 'f.txt'), 'local conflict edit\n')
-  const r = spawnSync(PY, [BIN, 'restore', shaV2 + '~1'], {
+  const r = spawnSync(PY, [BIN, 'restore', `${shaV2  }~1`], {
     encoding: 'utf8', timeout: 60000, cwd: wt,
   })
   check('pop', 'exit 1', r.status === 1, `status=${r.status}`)
@@ -400,7 +399,7 @@ console.log(`\n== restore: sạch → bỏ pop (không pop nhầm stash cũ) + s
   // user có stash cũ từ TRƯỚC restore; tree hiện tại sạch
   writeFileSync(join(wt, 'old.txt'), 'modified\n')
   git(wt, 'stash', 'push', '-m', 'user old stash')
-  const r = spawnSync(PY, [BIN, 'restore', shaHead + '~1'], {
+  const r = spawnSync(PY, [BIN, 'restore', `${shaHead  }~1`], {
     encoding: 'utf8', timeout: 60000, cwd: wt,
   })
   check('cln', 'exit 0', r.status === 0, r.stderr)
@@ -435,7 +434,7 @@ console.log(`\n== prune-refs ==`)
   // ref cũ hơn 30d: commit rỗng với committerdate 2020
   const envOld = { ...process.env, GIT_COMMITTER_DATE: '2020-01-01T00:00:00Z', GIT_AUTHOR_DATE: '2020-01-01T00:00:00Z' }
   const c = spawnSync('git', ['-C', wt, 'commit', '-q', '--allow-empty', '-m', 'old'], { encoding: 'utf8', env: envOld })
-  if (c.status !== 0) throw new Error('empty commit fail: ' + c.stderr)
+  if (c.status !== 0) {throw new Error(`empty commit fail: ${c.stderr}`)}
   const oldCommit = git(wt, 'rev-parse', 'HEAD').out
   git(wt, 'update-ref', 'refs/wakii/checkpoints/T-old/step', oldCommit)
   git(wt, 'update-ref', 'refs/wakii/checkpoints/T-new/step', base)
@@ -496,7 +495,7 @@ console.log(`\n== HOME guard: record ngoài repo không đẻ rác vào HOME ==`
 
 console.log(`\n== TOTAL: ${pass} PASS / ${fail} FAIL ==`)
 if (failures.length) {
-  console.log('FAILURES:\n- ' + failures.join('\n- '))
+  console.log(`FAILURES:\n- ${  failures.join('\n- ')}`)
   process.exit(1)
 }
 console.log('HARNESS GREEN (store/detect/filter/fail-open/env+ref/query/stats/concurrent/restore/pop-conflict/clean-restore/prune/helpers/import/guard)')

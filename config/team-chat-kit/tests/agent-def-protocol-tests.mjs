@@ -5,10 +5,9 @@
 // có đủ 3 điểm checkpoint-restore protocol.
 // Chạy: node tests/agent-def-protocol-tests.mjs
 import { readFileSync } from 'node:fs'
-import { join, dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join,  resolve  } from 'node:path'
 
-const testsDir = dirname(fileURLToPath(import.meta.url))
+const testsDir = import.meta.dirname
 const AGENTS = resolve(testsDir, '../kit/agents')
 
 let pass = 0
@@ -16,9 +15,9 @@ let fail = 0
 const failures = []
 function check(caseId, name, cond, detail = '') {
   const okFlag = cond === true
-  if (okFlag) pass++
-  else { fail++; failures.push(`${caseId} ${name}${detail ? ' — ' + detail : ''}`) }
-  console.log(`  [${okFlag ? 'PASS' : 'FAIL'}] ${caseId} ${name}${okFlag ? '' : ' — ' + (detail || 'assert sai')}`)
+  if (okFlag) {pass++}
+  else { fail++; failures.push(`${caseId} ${name}${detail ? ` — ${  detail}` : ''}`) }
+  console.log(`  [${okFlag ? 'PASS' : 'FAIL'}] ${caseId} ${name}${okFlag ? '' : ` — ${  detail || 'assert sai'}`}`)
 }
 
 // =====================================================================
@@ -35,8 +34,8 @@ console.log(`== [tex] task-executor def — bước lesson optional trong comple
   const iReview = md.indexOf('TESTER REVIEW:')
   const iMerge = md.indexOf('MERGE vào NHÁNH ĐÍCH')
   const iDone = md.indexOf('RỒI MỚI: orca linear status set <ISSUE> --to Done')
-  check('tex', 'exit criteria: sau bước tick plan', iTick > -1 && iLesson > iTick)
-  check('tex', 'exit criteria: trước tester review', iReview > -1 && iLesson < iReview)
+  check('tex', 'exit criteria: sau bước tick plan', iTick !== -1 && iLesson > iTick)
+  check('tex', 'exit criteria: trước tester review', iReview !== -1 && iLesson < iReview)
   check('tex', 'thứ tự toàn checklist: tick → lesson → review → merge → Done',
     iTick < iLesson && iLesson < iReview && iReview < iMerge && iMerge < iDone)
   // hướng dẫn skip + không tự trích
@@ -116,7 +115,7 @@ console.log(`\n== [gh40] task-executor def — REPORT fence template + validator
   // fence đứng SAU headline DONE/BLOCKED (headline giữ — spec T5)
   const iHeadline = md.indexOf('On failure: `BLOCKED <task-id>')
   const iFence = md.search(/^REPORT$/m)
-  check('gh40', 'fence đứng sau DONE/BLOCKED headline', iHeadline > -1 && iFence > iHeadline)
+  check('gh40', 'fence đứng sau DONE/BLOCKED headline', iHeadline !== -1 && iFence > iHeadline)
 }
 
 // =====================================================================
@@ -135,16 +134,16 @@ console.log(`\n== [gh42-exec] task-executor KHÔNG bị deny tool (GH-42) ==`)
 // FAIL (chặn agent biến mất khỏi listing vì YAML hỏng — skip âm thầm).
 function parseFrontmatter(md) {
   const m = md.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/)
-  if (!m) return null
+  if (!m) {return null}
   const fields = {}
   for (const line of m[1].split(/\r?\n/)) {
-    if (!line.trim()) continue
+    if (!line.trim()) {continue}
     const kv = line.match(/^([A-Za-z][A-Za-z0-9_-]*):(?:[ \t]*(.*))?$/)
-    if (!kv) return { invalid: line }
+    if (!kv) {return { invalid: line }}
     let value = kv[2] ?? ''
     // `#` mở inline comment chỉ khi đứng sau whitespace (đúng spec YAML)
     const hash = value.search(/(^|\s)#/)
-    if (hash !== -1) value = value.slice(0, hash)
+    if (hash !== -1) {value = value.slice(0, hash)}
     value = value.trim()
     if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
       value = value.slice(1, -1)
@@ -165,7 +164,7 @@ console.log(`\n== [gh42-yaml] frontmatter parse được trên cả 9 defs (ch�
     const md = readFileSync(join(AGENTS, `${name}.md`), 'utf8')
     const fm = parseFrontmatter(md)
     check('gh42-yaml', `${name}.md frontmatter block tồn tại`, fm !== null)
-    if (!fm || fm.invalid) continue
+    if (!fm || fm.invalid) {continue}
     check('gh42-yaml', `${name}.md name field parse được + khớp file`, fm.name === name, `got: ${JSON.stringify(fm.name)}`)
     check('gh42-yaml', `${name}.md color parse non-empty (inline comment strip đúng)`, typeof fm.color === 'string' && fm.color.length > 0)
     check('gh42-yaml', `${name}.md description parse non-empty`, typeof fm.description === 'string' && fm.description.length > 0)
@@ -260,7 +259,7 @@ console.log(`\n== [gh86] category + Use when: trên ${GH86_AGENT_FILES.length} a
     const md = readFileSync(join(AGENTS, `${name}.md`), 'utf8')
     const fm = parseFrontmatter(md)
     check('gh86', `${name}.md frontmatter parse được`, fm !== null && !fm.invalid)
-    if (!fm || fm.invalid) continue
+    if (!fm || fm.invalid) {continue}
     check('gh86', `${name}.md category ∈ enum`, GH86_CATEGORY_ENUM.includes(fm.category), `got: ${JSON.stringify(fm.category ?? null)}`)
     check('gh86', `${name}.md description có Use when: máy đọc được`, /Use when:/.test(fm.description ?? ''))
   }
@@ -273,7 +272,7 @@ console.log(`\n== [gh86] category + Use when: trên ${GH86_AGENT_FILES.length} a
 
 console.log(`\n== TOTAL: ${pass} PASS / ${fail} FAIL ==`)
 if (failures.length) {
-  console.log('FAILURES:\n- ' + failures.join('\n- '))
+  console.log(`FAILURES:\n- ${  failures.join('\n- ')}`)
   process.exit(1)
 }
 console.log('HARNESS GREEN (tex-lesson-step/rbf-restore-protocol)')

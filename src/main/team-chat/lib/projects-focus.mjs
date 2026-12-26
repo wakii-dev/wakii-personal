@@ -6,7 +6,7 @@ export function resolveProjectsFocus(ctxValue, terms) {
   const norm = (p) => String(p || '').replace(/\\/g, '/')
   const nameOf = (p) => {
     const m = p.match(/\/workspaces\/([^/]+)\//)
-    return m ? m[1] : (p.split('/').filter(Boolean).slice(-1)[0] || '')
+    return m ? m[1] : p.split('/').findLast(Boolean) || ''
   }
   // Host (HOI-59) trả path worktree focus — dùng trực tiếp, không đoán qua
   // terminal (focus worktree không terminal từng rơi nhầm ồn-nhất toàn app).
@@ -21,14 +21,18 @@ export function resolveProjectsFocus(ctxValue, terms) {
       terms.find((x) => x.handle === ftId || x.id === ftId) ||
       terms.find((x) => ft.title && x.title === ft.title)
     const w2 = t2 && norm(t2.worktreePath)
-    if (w2) return { current: nameOf(w2), currentPath: w2 }
+    if (w2) {
+      return { current: nameOf(w2), currentPath: w2 }
+    }
   }
   if (Array.isArray(terms)) {
     const withWt = terms
       .filter((t) => t.worktreePath)
       .sort((a, b) => (b.lastOutputAt || 0) - (a.lastOutputAt || 0))
     const wt = withWt[0] && norm(withWt[0].worktreePath)
-    if (wt) return { current: nameOf(wt), currentPath: wt }
+    if (wt) {
+      return { current: nameOf(wt), currentPath: wt }
+    }
   }
   return { current: '', currentPath: '' }
 }

@@ -36,21 +36,20 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const SKILL_ROOT = path.resolve(__dirname, '..');
+const __dirname = import.meta.dirname;
+const _SKILL_ROOT = path.resolve(__dirname, '..');
 const TTS_SCRIPT = path.join(__dirname, 'cloud', 'tts-doubao.mjs');
 
 function parseArgs(argv) {
   const args = {};
   for (let i = 2; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--script') args.script = argv[++i];
-    else if (a === '--out-dir') args.outDir = argv[++i];
-    else if (a === '--no-timestamps') args.noTimestamps = true;
-    else if (a === '--yes') args.yes = true;
-    else if (a === '--help' || a === '-h') args.help = true;
+    if (a === '--script') {args.script = argv[++i];}
+    else if (a === '--out-dir') {args.outDir = argv[++i];}
+    else if (a === '--no-timestamps') {args.noTimestamps = true;}
+    else if (a === '--yes') {args.yes = true;}
+    else if (a === '--help' || a === '-h') {args.help = true;}
   }
   return args;
 }
@@ -80,7 +79,7 @@ function parseScript(md) {
   if (fmMatch) {
     for (const line of fmMatch[1].split('\n')) {
       const idx = line.indexOf(':');
-      if (idx < 0) continue;
+      if (idx === -1) {continue;}
       const key = line.slice(0, idx).trim();
       const val = line.slice(idx + 1).trim();
       meta[key] = val;
@@ -131,7 +130,7 @@ function getDuration(filePath) {
     '-of', 'default=noprint_wrappers=1:nokey=1',
     filePath,
   ], { encoding: 'utf8' });
-  return parseFloat(out.trim());
+  return Number.parseFloat(out.trim());
 }
 
 let timestampsBroken = false; // 时间戳请求失败一次后，后续 chunk 全部降级，避免反复重试
@@ -139,10 +138,10 @@ let timestampsBroken = false; // 时间戳请求失败一次后，后续 chunk �
 function callTTS(text, outPath, opts) {
   // 同意门已在本管线入口过（见 main），子进程直接带 --yes
   const args = ['--text', text, '--out', outPath, '--yes'];
-  if (opts.voice) args.push('--voice', opts.voice);
-  if (opts.speed) args.push('--speed', String(opts.speed));
+  if (opts.voice) {args.push('--voice', opts.voice);}
+  if (opts.speed) {args.push('--speed', String(opts.speed));}
   const wantTimestamps = opts.timestamps && !timestampsBroken;
-  if (wantTimestamps) args.push('--timestamps');
+  if (wantTimestamps) {args.push('--timestamps');}
   try {
     const out = execFileSync('node', [TTS_SCRIPT, ...args], {
       encoding: 'utf8',
@@ -150,7 +149,7 @@ function callTTS(text, outPath, opts) {
     });
     return JSON.parse(out.trim());
   } catch (e) {
-    if (!wantTimestamps) throw e;
+    if (!wantTimestamps) {throw e;}
     // 字级时间戳可能不被当前音色/资源支持（仅 2.0 资源+中英文）——降级重试，不带时间戳
     timestampsBroken = true;
     console.error('[narrate] ⚠ 带 --timestamps 的 TTS 失败，降级为无时间戳模式（timeline 不含 words，卡拉OK字幕不可用）');
@@ -164,7 +163,7 @@ function callTTS(text, outPath, opts) {
 
 function ffmpegConcat(inputs, output) {
   // 用 concat demuxer 合并相同编码的 mp3
-  const listFile = output + '.list';
+  const listFile = `${output  }.list`;
   fs.writeFileSync(
     listFile,
     inputs.map((p) => `file '${p.replace(/'/g, "'\\''")}'`).join('\n'),
@@ -188,7 +187,7 @@ function makeSilence(duration, outPath) {
 
 async function main() {
   const args = parseArgs(process.argv);
-  if (args.help || !args.script || !args.outDir) usage();
+  if (args.help || !args.script || !args.outDir) {usage();}
 
   if (!args.yes && process.env.HUASHU_CLOUD_OK !== '1') {
     console.error(
@@ -214,15 +213,15 @@ async function main() {
   }
 
   const voice = meta.voice || undefined;
-  const speed = meta.speed ? parseFloat(meta.speed) : 1.0;
-  const gap = meta.gap ? parseFloat(meta.gap) : 0.3;
+  const speed = meta.speed ? Number.parseFloat(meta.speed) : 1;
+  const gap = meta.gap ? Number.parseFloat(meta.gap) : 0.3;
   const timestamps = !args.noTimestamps && meta.timestamps !== 'false';
 
   console.error(`[narrate] script=${path.basename(scriptPath)} scenes=${scenes.length} voice=${voice || '(env)'} speed=${speed} gap=${gap}s`);
 
   // 段间静音文件（共用一个）
   const gapFile = path.join(tmpDir, 'gap.mp3');
-  if (gap > 0) makeSilence(gap, gapFile);
+  if (gap > 0) {makeSilence(gap, gapFile);}
 
   const timeline = {
     title: meta.title || path.basename(scriptPath, '.md'),

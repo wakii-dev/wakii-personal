@@ -9,7 +9,7 @@ import { getUpdateInstallBlockGuidance } from '../../maintenance/update-card/upd
 // Always expose the collapsed update card so pending downloads and installs remain reachable.
 export function UpdateStatusSegment(): React.JSX.Element | null {
   const t = useTranslate()
-  const status = useAppStore((s) => s.updateStatus)
+  const status = useAppStoreKey('updateStatus')
   const collapsed = useAppStoreKey('updateCardCollapsed')
   const setCollapsed = appStoreActions.setUpdateCardCollapsed
 

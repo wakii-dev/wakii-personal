@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* oxlint-disable max-lines -- pre-existing length at wakii-dev tip; split deferred to a focused refactor */
 // story-coordinator-pass tests — spawn bin thật với stub orca + stub story-resume
 // (ORCA_BIN / STORY_RESUME_BIN seam, hermetic như story-plan-validate-tests —
 // KHÔNG đụng orca daemon thật). Matrix merge 2 nguồn (commit 6974ce74 + pass
@@ -15,11 +16,10 @@
 // Chạy: node tests/story-coordinator-pass-tests.mjs
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync, copyFileSync, chmodSync, rmSync, existsSync, readFileSync, mkdirSync } from 'node:fs'
-import { join, dirname, resolve } from 'node:path'
+import { join,  resolve  } from 'node:path'
 import { tmpdir } from 'node:os'
-import { fileURLToPath } from 'node:url'
 
-const testsDir = dirname(fileURLToPath(import.meta.url))
+const testsDir = import.meta.dirname
 const BIN = resolve(testsDir, '../kit/bin/story-coordinator-pass')
 const BASH = 'bash'
 
@@ -28,14 +28,14 @@ let fail = 0
 const failures = []
 function check(caseId, name, cond, detail = '') {
   const ok = cond === true
-  if (ok) pass++
-  else fail++, failures.push(`${caseId} ${name}${detail ? ' — ' + detail : ''}`)
-  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ' — ' + (detail || 'assert sai')}`)
+  if (ok) {pass++}
+  else {fail++; failures.push(`${caseId} ${name}${detail ? ` — ${detail}` : ''}`)}
+  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ` — ${  detail || 'assert sai'}`}`)
 }
 
 function tempDir(tag) {
   const dir = mkdtempSync(join(tmpdir(), `coord-pass-${tag}-`))
-  if (!dir.startsWith(tmpdir())) throw new Error('temp ngoài tmpdir — dừng')
+  if (!dir.startsWith(tmpdir())) {throw new Error('temp ngoài tmpdir — dừng')}
   return dir
 }
 
@@ -631,7 +631,7 @@ console.log('== C23 terminal cron bị consumer-fenced → run-use TRƯỚC chec
   })
   const iUse = r.argv.indexOf('orchestration run-use run_q')
   const iCheck = r.argv.indexOf('orchestration check --run run_q')
-  check('C23', 'run-use được gọi TRƯỚC check (bind trước khi fenced)', iUse > -1 && iCheck > -1 && iUse < iCheck, r.argv.slice(0, 300))
+  check('C23', 'run-use được gọi TRƯỚC check (bind trước khi fenced)', iUse !== -1 && iCheck !== -1 && iUse < iCheck, r.argv.slice(0, 300))
   check('C23', 'sau bind: check đọc được message → REPLY', /orchestration reply --id msg_q1/.test(r.argv), r.argv.slice(0, 400))
   check('C23', 'ack ngay sau batch (F3)', /orchestration check --run run_q --ack/.test(r.argv), r.argv)
   check('C23', 'summary replied=1', r.out.includes('replied=1'), r.out)
@@ -659,7 +659,7 @@ console.log('== C24 run-use fail → bỏ inbox, KHÔNG check (F2 degrade) ==')
 }
 
 const C25_WIN = process.platform === 'win32'; // known-red 03/10: Windows-sim test — PATH ';' + MSYS raw path chỉ đúng trên win32 (memory: kit-drift-guard)
-if (!C25_WIN) console.log('  [SKIP] C25 — Windows-sim, chỉ chạy trên win32')
+if (!C25_WIN) {console.log('  [SKIP] C25 — Windows-sim, chỉ chạy trên win32')}
 console.log('== C25 Windows MSYS-path ORCA_BIN → seam OSError → which(.EXE) resolve ==')
 {
   const dir = tempDir('c25')
@@ -681,23 +681,23 @@ console.log('== C25 Windows MSYS-path ORCA_BIN → seam OSError → which(.EXE) 
     `if(v&&process.env[v]){process.stdout.write(fs.readFileSync(process.env[v],'utf8'))}` +
     `process.exit(0)`)
   copyFileSync(process.execPath, join(dir, 'orca.exe'))
-  const msys = dir.replace(/^([A-Za-z]):[\\/]/, (_, d) => '/' + d.toLowerCase() + '/')
-    .replace(/\\/g, '/') + '/orca'
+  const msys = `${dir.replace(/^([A-Za-z]):[\\/]/, (d) => `/${d.toLowerCase()}/`)
+    .replace(/\\/g, '/')  }/orca`
   const r = runPass(dir, 'UNUSED-STUB-PATH', {
     RL_FIXTURE: fixture(dir, 'rl.json', { ok: true, result: { runs: [] } }),
     WL_FIXTURE: fixture(dir, 'wl.json', NO_WORKERS),
     TL_FIXTURE: fixture(dir, 'tl.json', OPEN_TASK),
     CHECK_FIXTURE: fixture(dir, 'ck.json', NO_MSGS),
     TERM_FIXTURE: fixture(dir, 'tm.json', TERM_ME_ONLY),
-    PATH: dir + ';' + process.env.PATH,
-    NODE_OPTIONS: '--require ' + hook.replace(/\\/g, '/'),
+    PATH: `${dir  };${  process.env.PATH}`,
+    NODE_OPTIONS: `--require ${  hook.replace(/\\/g, '/')}`,
     // ép python nhận RAW MSYS path (một số Git Bash không convert biến tự do —
     // env reviewer reproduce) — không có fix which() → WinError 2 chết toàn vòng
     MSYS2_ENV_CONV_EXCL: 'ORCA_BIN',
     PASS_CWD: dir,
     ORCA_BIN: msys,
   })
-  if (C25_WIN) check('C25', 'stub chạy qua seam (argv log có run-list)', r.argv.includes('run-list'), r.argv || '(rỗng)')
+  if (C25_WIN) {check('C25', 'stub chạy qua seam (argv log có run-list)', r.argv.includes('run-list'), r.argv || '(rỗng)')}
   check('C25', 'exit 0', r.code === 0, `code=${r.code} out=${r.out}`)
   check('C25', 'idle=no-active-runs (không degrade orca-unavailable)', r.out.includes('idle=no-active-runs'), r.out)
   rmSync(dir, { recursive: true, force: true })
@@ -705,7 +705,7 @@ console.log('== C25 Windows MSYS-path ORCA_BIN → seam OSError → which(.EXE) 
 
 console.log(`\n== TOTAL: ${pass} PASS / ${fail} FAIL ==`)
 if (failures.length) {
-  console.log('FAILURES:\n- ' + failures.join('\n- '))
+  console.log(`FAILURES:\n- ${  failures.join('\n- ')}`)
   process.exit(1)
 }
 console.log('HARNESS GREEN')

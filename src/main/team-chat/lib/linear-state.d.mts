@@ -12,9 +12,9 @@ export declare function linearState(
 }
 export declare function clearLinearStateCache(): void
 // HOI-59 SF-3 — consumed by team-chat-worker-autonomy.
-export declare function buildLinearDoneComment(ticket: any, room: string): string
+export declare function buildLinearDoneComment(ticket: unknown, room: string): string
 export declare function syncLinearTicketState(
-  ticket: any,
+  ticket: unknown,
   opts?: {
     linearState?: string | null
     room?: string

@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- pre-existing length at wakii-dev tip; split deferred to a focused refactor */
 // HOI-23 P1 — watchdog observe-only trong plugin (CEO duyệt [PLAN] 14/11):
 // worker live + im >30' → IDLE-WARN, >45' → STUCK (1 tin/ticket/giai đoạn,
 // dedupe kv claim INSERT OR IGNORE — 2 host cùng DB chỉ 1 host post; reset mốc
@@ -31,13 +32,13 @@ function makeHarness({
   const claimed = new Set()
   const kvClaim = async (key) => {
     calls.claims.push(key)
-    if (claimed.has(key)) return false
+    if (claimed.has(key)) {return false}
     claimed.add(key)
     return true
   }
   const wd = createWatchdog({
     listWorkers: async () => workers,
-    livePanes: async () => { if (livePanesThrows) throw new Error('pane query fail'); return live },
+    livePanes: async () => { if (livePanesThrows) {throw new Error('pane query fail');} return live },
     // Tôn trọng opts.since như SQL thật (HOI-55 slice A): chỉ tin SAU since.
     lastMessageAt: async (_room, sender, opts = {}) => {
       const at = sender ? smithMsgAt : roomMsgAt
@@ -129,7 +130,7 @@ describe('watchdog rule (a) — worker live im >30/45 phút', () => {
       listDispatchTickets: async () => [{ dispatch: 'ctx_1', identifier: 'HOI-23' }],
       warn: async () => {},
       kvClaim: async (key) => {
-        if (dbShared.has(key)) return false
+        if (dbShared.has(key)) {return false}
         dbShared.add(key)
         return true
       },
@@ -261,7 +262,7 @@ describe('watchdog rule (c) — HOI-55 slice C: credential chết → streak + c
       listBuildingTickets: async () => [],
       listDispatchTickets: async () => [],
       warn: async (_r, text) => warns.push(text),
-      kvClaim: async (k) => { if (claimed.has(k)) return false; claimed.add(k); return true },
+      kvClaim: async (k) => { if (claimed.has(k)) {return false;} claimed.add(k); return true },
       kvGet: async (k) => (kv.has(k) ? kv.get(k) : null),
       kvSet: async (k, v) => { kv.set(k, String(v)) },
       preflightLinear: async () => preflightOk,
@@ -299,7 +300,7 @@ describe('watchdog rule (c) — HOI-55 slice C: credential chết → streak + c
       listBuildingTickets: async () => [],
       listDispatchTickets: async () => [],
       warn: async () => {},
-      kvClaim: async (k) => { if (claimed.has(k)) return false; claimed.add(k); return true },
+      kvClaim: async (k) => { if (claimed.has(k)) {return false;} claimed.add(k); return true },
       kvGet: async (k) => (kv.has(k) ? kv.get(k) : null),
       kvSet: async (k, v) => { kv.set(k, String(v)) },
       preflightLinear: async () => ok,
@@ -437,7 +438,7 @@ describe('watchdog rule (a) qua nguồn (b) — worker orchestration live im (bu
       warn: async (room, text) => calls.warns.push({ room, text }),
       kvClaim: async (key) => {
         calls.claims.push(key)
-        if (claimed.has(key)) return false
+        if (claimed.has(key)) {return false}
         claimed.add(key)
         return true
       },
@@ -659,7 +660,7 @@ describe('watchdog rule (e) — DONE hộ khi worker xong chưa báo', () => {
       respawnWorker,
       warn: async (_room, text) => calls.warns.push(text),
       kvClaim: async (key) => {
-        if (claimed.has(key)) return false
+        if (claimed.has(key)) {return false}
         claimed.add(key)
         return true
       },
@@ -738,7 +739,7 @@ describe('watchdog rule (f) — auto respawn worker pane chết', () => {
       warn: async (_room, text) => calls.warns.push(text),
       kvClaim: async (key) => {
         calls.claims.push(key)
-        if (claimed.has(key)) return false
+        if (claimed.has(key)) {return false}
         claimed.add(key)
         return true
       },

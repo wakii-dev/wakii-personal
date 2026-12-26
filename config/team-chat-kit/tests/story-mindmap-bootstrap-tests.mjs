@@ -5,11 +5,10 @@
 // Chạy: node tests/story-mindmap-bootstrap-tests.mjs
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs'
-import { join, dirname, resolve } from 'node:path'
+import { join,  resolve  } from 'node:path'
 import { tmpdir } from 'node:os'
-import { fileURLToPath } from 'node:url'
 
-const testsDir = dirname(fileURLToPath(import.meta.url))
+const testsDir = import.meta.dirname
 const BIN = resolve(testsDir, '../kit/bin/story-mindmap')
 const VALIDATE = resolve(testsDir, '../kit/bin/wakii-validate')
 
@@ -18,14 +17,14 @@ let fail = 0
 const failures = []
 function check(caseId, name, cond, detail = '') {
   const ok = cond === true
-  if (ok) pass++
-  else fail++, failures.push(`${caseId} ${name}${detail ? ' — ' + detail : ''}`)
-  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ' — ' + (detail || 'assert sai')}`)
+  if (ok) {pass++}
+  else {fail++; failures.push(`${caseId} ${name}${detail ? ` — ${detail}` : ''}`)}
+  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ` — ${  detail || 'assert sai'}`}`)
 }
 
 function tempRepo(tag) {
   const repo = mkdtempSync(join(tmpdir(), `bootstrap-${tag}-`))
-  if (!repo.startsWith(tmpdir())) throw new Error('temp ngoài tmpdir — dừng')
+  if (!repo.startsWith(tmpdir())) {throw new Error('temp ngoài tmpdir — dừng')}
   mkdirSync(join(repo, 'docs', 'superpowers', 'brackets'), { recursive: true })
   mkdirSync(join(repo, 'docs', 'superpowers', 'contexts'), { recursive: true })
   return repo
@@ -137,11 +136,11 @@ console.log('== B3 đủ 3 lớp khớp bracket: structure + knowledge + progres
   check('B3', 'sf-2 tier 1 + depends-on SF-1', byId.get('sf-2')?.tier === 1 && edges('depends-on', 'sf-2').some((e) => e.to === 'sf-1'))
   check('B3', 'contains epic→sf', edges('contains', 'epic').length === 2)
   // knowledge: steps từ Spec slice + files từ Touch map + tasks từ Tasks
-  check('B3', 'step nodes từ pack (2)', [...byId.keys()].filter((id) => /^s-1\./.test(id)).length === 2)
+  check('B3', 'step nodes từ pack (2)', [...byId.keys()].filter((id) => id.startsWith('s-1.')).length === 2)
   check('B3', 'step detail dẫn Spec slice', (byId.get('s-1.1')?.detail || '').includes('Spec slice'))
   check('B3', 'file node writes từ touch map', (doc?.nodes ?? []).some((n) => n.kind === 'file' && n.path === 'src/main/example-wiring.ts') && edges('writes', 'sf-1').length >= 1)
   check('B3', 'file node impacts từ read-only', edges('impacts', 'sf-1').length >= 1)
-  check('B3', 'task nodes từ Tasks (2)', [...byId.keys()].filter((id) => /^t-1\./.test(id)).length === 2)
+  check('B3', 'task nodes từ Tasks (2)', [...byId.keys()].filter((id) => id.startsWith('t-1.')).length === 2)
   check('B3', 'evidence trỏ pack', (doc?.evidence ?? []).some((e) => (e.ref || '').includes('vi-1-fixture') && (e.ref || '').includes('sf-1.md')))
   // progress: SF không có nguồn orchestration → pending GHI RÕ
   check('B3', 'sf state pending khi orca rỗng', byId.get('sf-1')?.state === 'pending')
@@ -206,6 +205,6 @@ console.log('== B7 bracket CRLF (Windows): SF heading vẫn parse đủ ==')
 
 console.log(`\n== TOTAL: ${pass} PASS / ${fail} FAIL ==`)
 if (fail > 0) {
-  for (const f of failures) console.log('  FAIL: ' + f)
+  for (const f of failures) {console.log(`  FAIL: ${f}`)}
   process.exit(1)
 }

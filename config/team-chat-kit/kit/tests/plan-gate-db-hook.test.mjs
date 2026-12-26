@@ -6,10 +6,9 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
-import { fileURLToPath } from 'node:url'
 
-const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'plan-gate-db-hook')
-const LIB = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'lib', 'plan-gate.mjs')
+const HOOK = path.join(import.meta.dirname, '..', 'bin', 'plan-gate-db-hook')
+const LIB = path.join(import.meta.dirname, '..', 'lib', 'plan-gate.mjs')
 
 function makeEnv(fakeAppData) {
   const env = { ...process.env, ORCA_APP_DATA: fakeAppData }
@@ -26,13 +25,13 @@ async function makeFakeAppData(t, { rooms, gateWorktree, gateStatus }) {
   const db = new DatabaseSync(dbPath)
   db.exec("CREATE TABLE rooms (id TEXT PRIMARY KEY, worktree TEXT)")
   db.exec("CREATE TABLE gates (id TEXT PRIMARY KEY, kind TEXT, worktree TEXT, status TEXT, plan TEXT, created_at INTEGER, resolved_at INTEGER)")
-  for (const wt of rooms) db.prepare('INSERT INTO rooms (id, worktree) VALUES (?, ?)').run('r-' + Math.abs(wt.length) + '-' + wt.slice(-12), wt)
-  if (gateWorktree) db.prepare("INSERT INTO gates (id, kind, worktree, status, plan, created_at) VALUES ('pg_t','plan',?,?,'plan x',1)").run(gateWorktree, gateStatus)
+  for (const wt of rooms) {db.prepare('INSERT INTO rooms (id, worktree) VALUES (?, ?)').run(`r-${Math.abs(wt.length)}-${wt.slice(-12)}`, wt)}
+  if (gateWorktree) {db.prepare("INSERT INTO gates (id, kind, worktree, status, plan, created_at) VALUES ('pg_t','plan',?,?,'plan x',1)").run(gateWorktree, gateStatus)}
   db.close()
   return dir
 }
 
-function runHook(fakeAppData, payload) {
+function _runHook(fakeAppData, payload) {
   const res = spawnSync('node', [HOOK], {
     input: JSON.stringify(payload),
     env: makeEnv(fakeAppData),
@@ -44,7 +43,7 @@ function runHook(fakeAppData, payload) {
 // package.json "type": "module" của kit source khiến bin require() văng khi chạy
 // trực tiếp từ source — hook dùng bản install (CJS). Test copy bin+lib sang
 // sandbox không có type:module (mô phỏng bản install, cùng nội dung).
-function copyHookToSandbox(fakeAppData) {
+function copyHookToSandbox(_fakeAppData) {
   const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), 'hooksandbox-'))
   fs.mkdirSync(path.join(sandbox, 'bin'), { recursive: true })
   fs.mkdirSync(path.join(sandbox, 'lib'), { recursive: true })
@@ -59,7 +58,7 @@ test('1.2 containment: file trong worktree có gate approved → allow (exit 0)'
   const fake = await makeFakeAppData(t, { rooms: [wt], gateWorktree: wt, gateStatus: 'approved' })
   const sandbox = copyHookToSandbox(fake)
   const res = spawnSync('node', [path.join(sandbox, 'bin', 'plan-gate-db-hook')], {
-    input: JSON.stringify({ tool_name: 'Edit', cwd: '/elsewhere', tool_input: { file_path: wt + '/src/probe.ts' } }),
+    input: JSON.stringify({ tool_name: 'Edit', cwd: '/elsewhere', tool_input: { file_path: `${wt  }/src/probe.ts` } }),
     env: makeEnv(fake),
     encoding: 'utf8',
   })
@@ -71,7 +70,7 @@ test('1.2 containment: worktree gate pending → block đúng gate', async (t) =
   const fake = await makeFakeAppData(t, { rooms: [wt], gateWorktree: wt, gateStatus: 'pending' })
   const sandbox = copyHookToSandbox(fake)
   const res = spawnSync('node', [path.join(sandbox, 'bin', 'plan-gate-db-hook')], {
-    input: JSON.stringify({ tool_name: 'Edit', cwd: '/elsewhere', tool_input: { file_path: wt + '/src/x.ts' } }),
+    input: JSON.stringify({ tool_name: 'Edit', cwd: '/elsewhere', tool_input: { file_path: `${wt  }/src/x.ts` } }),
     env: makeEnv(fake),
     encoding: 'utf8',
   })
@@ -101,7 +100,7 @@ test('1.2 containment: nested worktree — longest prefix thắng', async (t) =>
   })
   const sandbox = copyHookToSandbox(fake)
   const res = spawnSync('node', [path.join(sandbox, 'bin', 'plan-gate-db-hook')], {
-    input: JSON.stringify({ tool_name: 'Edit', cwd: '/x', tool_input: { file_path: child + '/src/nested.ts' } }),
+    input: JSON.stringify({ tool_name: 'Edit', cwd: '/x', tool_input: { file_path: `${child  }/src/nested.ts` } }),
     env: makeEnv(fake),
     encoding: 'utf8',
   })

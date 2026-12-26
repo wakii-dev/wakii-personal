@@ -8,9 +8,8 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-const PLUGIN_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const PLUGIN_DIR = path.resolve(import.meta.dirname, '..');
 const SERVER = path.join(PLUGIN_DIR, 'kit', 'bin', 'wakii-mcp-server');
 
 const READ_ONLY_TOOLS = ['story_bracket_read', 'story_gate_list', 'story_watchdog_status', 'story_task_list'];
@@ -53,20 +52,20 @@ class McpClient {
       while ((idx = this.buffer.indexOf('\n')) >= 0) {
         const line = this.buffer.slice(0, idx);
         this.buffer = this.buffer.slice(idx + 1);
-        if (!line.trim()) continue;
+        if (!line.trim()) {continue;}
         const waiter = this.waiters.shift();
-        if (waiter) waiter(JSON.parse(line));
-        else this.queue.push(JSON.parse(line));
+        if (waiter) {waiter(JSON.parse(line));}
+        else {this.queue.push(JSON.parse(line));}
       }
     });
     this.child.stderr.on('data', () => {});
     this.exit = new Promise((resolve) => this.child.on('exit', (code) => resolve(code)));
   }
   send(msg) {
-    this.child.stdin.write(JSON.stringify(msg) + '\n');
+    this.child.stdin.write(`${JSON.stringify(msg)  }\n`);
   }
   recv(timeoutMs = 15000) {
-    if (this.queue.length) return Promise.resolve(this.queue.shift());
+    if (this.queue.length) {return Promise.resolve(this.queue.shift());}
     return new Promise((resolve, reject) => {
       const t = setTimeout(() => reject(new Error(`timeout (${timeoutMs}ms) waiting for server response`)), timeoutMs);
       this.waiters.push((msg) => {
@@ -139,9 +138,9 @@ try {
   // 4) tools/call story_task_list — JSON của orca phải đi qua nguyên vẹn
   await checkAsync('tools/call story_task_list: trả JSON parse được', async () => {
     const res = await client.callTool('story_task_list', {}, 4);
-    if (res.error) throw new Error(`JSON-RPC error: ${res.error.message}`);
+    if (res.error) {throw new Error(`JSON-RPC error: ${res.error.message}`);}
     const out = textOf(res);
-    if (res.result.isError) throw new Error(`isError từ server: ${out.slice(0, 300)}`);
+    if (res.result.isError) {throw new Error(`isError từ server: ${out.slice(0, 300)}`);}
     const parsed = JSON.parse(out); // phải là JSON — hoặc throw
     assert.ok(typeof parsed === 'object' && parsed !== null);
   });
@@ -167,19 +166,19 @@ try {
   // assert !isError: kết luận "trả text" với isError=true là paper-over spawn bug (bài 2.16.10).
   await checkAsync('story_watchdog_status: chạy story-resume --check, trả text', async () => {
     const res = await client.callTool('story_watchdog_status', {}, 7);
-    if (res.error) throw new Error(`JSON-RPC error: ${res.error.message}`);
+    if (res.error) {throw new Error(`JSON-RPC error: ${res.error.message}`);}
     assert.equal(typeof textOf(res), 'string');
     assert.ok(textOf(res).length > 0);
-    if (res.result.isError) throw new Error(`isError từ server: ${textOf(res).slice(0, 300)}`);
+    if (res.result.isError) {throw new Error(`isError từ server: ${textOf(res).slice(0, 300)}`);}
   });
 
   // 7) story_gate_list — hoặc JSON hoặc lỗi orca lộ ra isError (không crash)
   await checkAsync('story_gate_list: trả response (JSON hoặc isError rõ nguyên nhân)', async () => {
     const res = await client.callTool('story_gate_list', {}, 8);
-    if (res.error) throw new Error(`JSON-RPC error: ${res.error.message}`);
+    if (res.error) {throw new Error(`JSON-RPC error: ${res.error.message}`);}
     const out = textOf(res);
-    if (res.result.isError) assert.match(out, /orca/); // lỗi phải nêu rõ lệnh orca
-    else JSON.parse(out);
+    if (res.result.isError) {assert.match(out, /orca/);} // lỗi phải nêu rõ lệnh orca
+    else {JSON.parse(out);}
   });
 
   // 7b) ORCA_BIN extensionless — kit bins đều không extension; trên win32 spawn
@@ -197,8 +196,8 @@ try {
     const c3 = new McpClient(fixture, { ...process.env, ORCA_BIN: extStub, ARGV_LOG: extLog });
     try {
       const res = await c3.callTool('story_task_list', {}, 30);
-      if (res.error) throw new Error(`JSON-RPC error: ${res.error.message}`);
-      if (res.result.isError) throw new Error(`isError từ server: ${textOf(res).slice(0, 300)}`);
+      if (res.error) {throw new Error(`JSON-RPC error: ${res.error.message}`);}
+      if (res.result.isError) {throw new Error(`isError từ server: ${textOf(res).slice(0, 300)}`);}
       JSON.parse(textOf(res));
       const logged = fs.readFileSync(extLog, 'utf8').trim();
       assert.match(logged, /orchestration task-list --json$/);
@@ -291,8 +290,8 @@ try {
     const c = new McpClient(fixture, { ...process.env, ORCA_BIN: stub, ARGV_LOG: log });
     try {
       const res = await c.callTool('story_task_list', {}, 40);
-      if (res.error) throw new Error(`JSON-RPC error: ${res.error.message}`);
-      if (res.result.isError) throw new Error(`isError từ server: ${textOf(res).slice(0, 300)}`);
+      if (res.error) {throw new Error(`JSON-RPC error: ${res.error.message}`);}
+      if (res.result.isError) {throw new Error(`isError từ server: ${textOf(res).slice(0, 300)}`);}
       const parsed = JSON.parse(textOf(res));
       assert.deepEqual(parsed.result.items, ['ok-with-run']);
       const lines = () => fs.readFileSync(log, 'utf8').split('\n').filter(Boolean);
@@ -304,7 +303,7 @@ try {
       // gate-list cùng cơ chế
       const before = lines().length;
       const g = await c.callTool('story_gate_list', {}, 41);
-      if (g.result.isError) throw new Error(`isError từ server: ${textOf(g).slice(0, 300)}`);
+      if (g.result.isError) {throw new Error(`isError từ server: ${textOf(g).slice(0, 300)}`);}
       assert.match(textOf(g), /ok-with-run/);
       const after = lines().slice(before);
       assert.equal(after.filter((l) => l.includes('gate-list') && !l.includes('--run')).length, 2, 'gate-list: 2 attempt không --run');

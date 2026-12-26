@@ -28,11 +28,11 @@ function words(text) {
 export function goalKeywords(ticket) {
   const t = ticket && ticket.title ? String(ticket.title) : ''
   const scopes = Array.isArray(ticket && ticket.scopeIn) ? ticket.scopeIn : []
-  const raw = words(t + ' ' + scopes.join(' '))
+  const raw = words(`${t  } ${  scopes.join(' ')}`)
   const kept = new Set()
   for (const w of raw) {
-    if (w.includes('/') || (w.includes('.') && w.length > 3)) kept.add(w)
-    else if (w.length >= 3 && !STOP.has(w)) kept.add(w)
+    if (w.includes('/') || (w.includes('.') && w.length > 3)) {kept.add(w)}
+    else if (w.length >= 3 && !STOP.has(w)) {kept.add(w)}
   }
   return [...kept]
 }
@@ -54,7 +54,7 @@ export function checkDrift({ ticket, output }) {
   }
   if (!outText) {
     reasons.push('output rỗng — lane không báo gì để đối chiếu')
-    reasons.push('keyword mục tiêu không xuất hiện: ' + goals.join(', '))
+    reasons.push(`keyword mục tiêu không xuất hiện: ${  goals.join(', ')}`)
     return { verdict: 'drift', reasons }
   }
 
@@ -63,15 +63,15 @@ export function checkDrift({ ticket, output }) {
 
   if (ratio >= DRIFT_THRESHOLD) {
     reasons.push(`overlap ${(ratio * 100).toFixed(0)}% ≥ ngưỡng ${DRIFT_THRESHOLD * 100}%`)
-    reasons.push('keyword trúng: ' + hit.join(', '))
+    reasons.push(`keyword trúng: ${  hit.join(', ')}`)
     return { verdict: 'on-track', reasons }
   }
   if (hit.length === 0) {
     reasons.push(`0/${goals.length} keyword mục tiêu xuất hiện trong output`)
-    reasons.push('keyword mục tiêu: ' + goals.join(', '))
+    reasons.push(`keyword mục tiêu: ${  goals.join(', ')}`)
     return { verdict: 'drift', reasons }
   }
   reasons.push(`overlap ${(ratio * 100).toFixed(0)}% < ngưỡng ${DRIFT_THRESHOLD * 100}% (${hit.length}/${goals.length} keyword)`)
-  reasons.push('keyword trúng: ' + hit.join(', ') + '; thiếu: ' + goals.filter((g) => !hit.includes(g)).join(', '))
+  reasons.push(`keyword trúng: ${  hit.join(', ')  }; thiếu: ${  goals.filter((g) => !hit.includes(g)).join(', ')}`)
   return { verdict: 'unsure', reasons }
 }

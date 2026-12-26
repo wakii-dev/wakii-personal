@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path'
 export function orcaBin() {
   // Env override trước (baseline closures đọc `process.env.ORCA_BIN || 'orca'` —
   // refactor FI-98 phải giữ semantics, review tasks-2-5 P1).
-  if (process.env.ORCA_BIN) return process.env.ORCA_BIN
+  if (process.env.ORCA_BIN) {return process.env.ORCA_BIN}
   const isWin = process.platform === 'win32'
   const candidates = isWin ? [
     // Windows: binary sống cạnh app resources (exe + bin/orca.exe); ALSO the
@@ -23,7 +23,7 @@ export function orcaBin() {
     '/Applications/Orca.app/Contents/Resources/bin/orca'
   ]
   for (const c of candidates) {
-    try { if (c) accessSync(c); else continue; return c } catch { continue }
+    try { if (c) {accessSync(c);} else {continue;} return c } catch { continue }
   }
   return 'orca' // fallback to PATH (production app context)
 }
@@ -42,13 +42,13 @@ export function orcaCliEnv(base = process.env) {
   // ORCA_USER_DATA_PATH kế thừa rác: CLI resolve daemon theo USER_DATA_PATH
   // (launch-user-data-path.ts) — lệch 2 var = alive-check/terminal list nối
   // nhầm daemon khác instance rồi so khớp chéo với DB (task_5a37ab65eea8).
-  if (base.ORCA_APP_DATA) env.ORCA_USER_DATA_PATH = base.ORCA_APP_DATA
+  if (base.ORCA_APP_DATA) {env.ORCA_USER_DATA_PATH = base.ORCA_APP_DATA}
   return env
 }
 
 let winBashCache = null
 export function winBashBin() {
-  if (winBashCache) return winBashCache
+  if (winBashCache) {return winBashCache}
   const pf = process.env['ProgramFiles'] || 'C:\\Program Files'
   const cand = join(pf, 'Git', 'bin', 'bash.exe')
   winBashCache = existsSync(cand) ? cand : 'bash'

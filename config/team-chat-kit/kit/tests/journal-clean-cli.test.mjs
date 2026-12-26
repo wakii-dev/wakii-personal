@@ -4,11 +4,10 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
+const HERE = import.meta.dirname
 const CLI = join(HERE, '..', 'lib', 'journal-clean.cli.mjs')
 
 const H = 3600_000
@@ -53,7 +52,7 @@ test('CLI tự đóng item nhắc cuối >48h, GIỮ item có tin <48h, ghi stat
     assert.ok(text.includes('- [ ] CEO duyệt grid-seat cho smith'), 'item active nguyên vẹn')
     assert.ok(text.includes('- [x] việc cũ lãng quên còn treo — [auto-close'), 'item cũ flip + suffix')
     assert.ok(text.includes('nhắc cuối'), 'suffix có mốc nhắc cuối')
-    const state = JSON.parse(readFileSync(join(s.chat, 'notes', '.journal-clean.alpha.md'.replace('.md', '') + '.json'), 'utf8'))
+    const state = JSON.parse(readFileSync(join(s.chat, 'notes', `${'.journal-clean.alpha.md'.replace('.md', '')  }.json`), 'utf8'))
     assert.ok(state.__meta__.lastSweepClosed.length === 1, 'state list sweep cuối')
     assert.ok(state['- [ ] CEO duyệt grid-seat cho smith'], 'state có age item active')
   } finally { rmSync(s.root, { recursive: true, force: true }) }

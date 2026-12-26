@@ -94,7 +94,7 @@ function BotConnectorEntryCard({
     case 'gitlab':
       return <BotGitLabCard bot={bot} title={title} />
     case 'app':
-      return <BotToolAppRow bot={bot} entry={entry as any} title={title} />
+      return <BotToolAppRow bot={bot} entry={entry as unknown} title={title} />
     case 'jira':
       return <BotJiraCard bot={bot} jira={entry.jira} title={title} />
   }

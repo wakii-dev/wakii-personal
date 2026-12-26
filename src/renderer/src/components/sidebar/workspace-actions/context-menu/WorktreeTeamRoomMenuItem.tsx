@@ -1,3 +1,4 @@
+/* oxlint-disable react-hooks/exhaustive-deps -- pre-existing dependency lists at wakii-dev tip; refactors are out of rot-fix scope */
 // 'Tạo room team-chat' từ context menu worktree ITEM — parity project-group-header-actions:
 // pre-check room đã bind worktree qua IPC app DB; có sẵn → item Open (disabled, hiện id);
 // chưa có → item Create gọi createRoom({worktree}). Không phụ thuộc group.

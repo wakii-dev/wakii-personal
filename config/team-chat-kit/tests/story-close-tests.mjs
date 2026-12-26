@@ -6,11 +6,10 @@
 // Chạy: node tests/story-close-tests.mjs
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs'
-import { join, dirname, resolve } from 'node:path'
+import { join,  resolve  } from 'node:path'
 import { tmpdir } from 'node:os'
-import { fileURLToPath } from 'node:url'
 
-const testsDir = dirname(fileURLToPath(import.meta.url))
+const testsDir = import.meta.dirname
 const BIN = resolve(testsDir, '../kit/bin/story-close')
 const BASH = 'bash'
 
@@ -19,14 +18,14 @@ let fail = 0
 const failures = []
 function check(caseId, name, cond, detail = '') {
   const ok = cond === true
-  if (ok) pass++
-  else fail++, failures.push(`${caseId} ${name}${detail ? ' — ' + detail : ''}`)
-  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ' — ' + (detail || 'assert sai')}`)
+  if (ok) {pass++}
+  else {fail++; failures.push(`${caseId} ${name}${detail ? ` — ${detail}` : ''}`)}
+  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ` — ${  detail || 'assert sai'}`}`)
 }
 
 function tempDir(tag) {
   const dir = mkdtempSync(join(tmpdir(), `story-close-${tag}-`))
-  if (!dir.startsWith(tmpdir())) throw new Error('temp ngoài tmpdir — dừng')
+  if (!dir.startsWith(tmpdir())) {throw new Error('temp ngoài tmpdir — dừng')}
   return dir
 }
 
@@ -46,15 +45,15 @@ function makeRepo(tag, { sfMerged = true, sfDirty = false } = {}) {
   writeFileSync(join(dir, 'sf.txt'), 'sf work\n')
   g(['add', '.']); g(['commit', '-qm', 'sf work'])
   g(['checkout', '-q', 'story/t-close'])
-  if (sfMerged) g(['merge', '-q', '--no-ff', 'sf-1-close', '-m', 'merge sf-1'])
-  if (sfDirty) writeFileSync(join(dir, 'dirty.txt'), 'x\n')
+  if (sfMerged) {g(['merge', '-q', '--no-ff', 'sf-1-close', '-m', 'merge sf-1'])}
+  if (sfDirty) {writeFileSync(join(dir, 'dirty.txt'), 'x\n')}
   return dir
 }
 
 function makeSfWorktree(repo, name = 'sf-1-wt') {
   const wt = join(repo, '..', `wt-${name}-${Math.random().toString(36).slice(2, 6)}`)
   const r = git(repo, ['worktree', 'add', wt, 'sf-1-close'])
-  if (r.status !== 0) throw new Error('worktree add fail: ' + r.stderr)
+  if (r.status !== 0) {throw new Error(`worktree add fail: ${r.stderr}`)}
   return wt
 }
 
@@ -102,7 +101,7 @@ console.log('== T3 worktree dirty (tracked file sửa) → BLOCK, không xoá ==
 console.log('== T4 dry-run → audit nhưng không xoá ==')
 {
   const repo = makeRepo('t4', { sfMerged: true })
-  const wt = makeSfWorktree(repo)
+  const _wt = makeSfWorktree(repo)
   const r = runClose(repo, 'story/t-close', { flags: ['--dry-run'] })
   check('T4', 'exit 0 + dry-run note', r.code === 0 && r.out.includes('dry-run'), r.out)
   check('T4', 'branch còn (dry-run không xoá)', git(repo, ['branch', '--list', 'sf-1-close']).stdout.includes('sf-1-close'), '')
@@ -112,7 +111,7 @@ console.log('== T4 dry-run → audit nhưng không xoá ==')
 console.log('== T5 --json verdict parse được ==')
 {
   const repo = makeRepo('t5', { sfMerged: true })
-  const wt = makeSfWorktree(repo)
+  const _wt = makeSfWorktree(repo)
   const r = runClose(repo, 'story/t-close', { flags: ['--json'] })
   let j = null
   try { j = JSON.parse(r.out) } catch { /* check dưới bắt */ }
@@ -123,7 +122,7 @@ console.log('== T5 --json verdict parse được ==')
 console.log('== T6 bracket story-hub → next-steps nhắc story-hub cleanup (sau PR merge) ==')
 {
   const repo = makeRepo('t6', { sfMerged: true })
-  const wt = makeSfWorktree(repo)
+  const _wt = makeSfWorktree(repo)
   // bracket khớp dest + Worktree model: story-hub → cleanup line ĐƯỢC in
   const bd = join(repo, 'docs', 'superpowers', 'brackets')
   mkdirSync(bd, { recursive: true })
@@ -141,7 +140,7 @@ Worktree model: story-hub
 console.log('== T7 legacy (không bracket) → KHÔNG in cleanup story-hub ==')
 {
   const repo = makeRepo('t7', { sfMerged: true })
-  const wt = makeSfWorktree(repo)
+  const _wt = makeSfWorktree(repo)
   const r = runClose(repo, 'story/t-close')
   check('T7', 'exit 0', r.code === 0, `code=${r.code} out=${r.out}`)
   check('T7', 'không dính chú story-hub cleanup', !r.out.includes('story-hub cleanup'), r.out)
@@ -151,7 +150,7 @@ console.log('== T7 legacy (không bracket) → KHÔNG in cleanup story-hub ==')
 
 console.log(`\n== TOTAL: ${pass} PASS / ${fail} FAIL ==`)
 if (failures.length) {
-  console.log('FAILURES:\n- ' + failures.join('\n- '))
+  console.log(`FAILURES:\n- ${  failures.join('\n- ')}`)
   process.exit(1)
 }
 console.log('HARNESS GREEN')

@@ -10,16 +10,16 @@ import { transitionTicket, getTicket } from './team-db.mjs'
 // ngoài a-z0-9- (branch git không nhận space/slash giữa chừng).
 export function prBranchFor(ticket) {
   const raw = (ticket && (ticket.identifier || ticket.issueId)) || ''
-  return 'feat/autonomy-' + String(raw).toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '')
+  return `feat/autonomy-${  String(raw).toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '')}`
 }
 
 // Bracket DONE + reviewer ok (captain gọi): review→pr_open + pr_url/pr_state
 // vào DB. Chỉ hợp lệ từ 'review' — state khác → throw fail-loud (không nuốt).
 export function promoteTicketToPr(db, ticketId, { prUrl, prState = 'open' }) {
   const row = getTicket(db, ticketId)
-  if (!row) throw new Error('promoteTicketToPr: không thấy ticket ' + ticketId)
+  if (!row) {throw new Error(`promoteTicketToPr: không thấy ticket ${ticketId}`)}
   if (row.status !== 'review') {
-    throw new Error('promoteTicketToPr: ticket ' + ticketId + ' đang ' + row.status + ' — chỉ promote từ review')
+    throw new Error(`promoteTicketToPr: ticket ${  ticketId  } đang ${  row.status  } — chỉ promote từ review`)
   }
   return transitionTicket(db, ticketId, 'pr_open', { prUrl, prState })
 }
@@ -29,7 +29,7 @@ export function promoteTicketToPr(db, ticketId, { prUrl, prState = 'open' }) {
 // KHÔNG retry vô hạn — blocked là terminal, captain KHÔNG đụng lại).
 export function blockTicketForPr(db, ticketId, errorMessage) {
   const row = getTicket(db, ticketId)
-  if (!row) throw new Error('blockTicketForPr: không thấy ticket ' + ticketId)
+  if (!row) {throw new Error(`blockTicketForPr: không thấy ticket ${ticketId}`)}
   if (row.status === 'done' || row.status === 'blocked') {
     return { status: row.status, notifyRoom: false }
   }
@@ -40,8 +40,8 @@ export function blockTicketForPr(db, ticketId, errorMessage) {
 // Text comment lên issue nguồn lúc pr_open (đăng qua adapter seam — slice 6
 // đầy đủ; Linear: orca linear comment add).
 export function buildPrCommentText(ticket, prUrl) {
-  return '🎟 Autonomy: PR cho ' + ticket.identifier + ' ("' + ticket.title + '"): ' + prUrl
-    + ' — KHÔNG auto-merge, CEO merge bằng tay sau khi xem story-pr-checks.'
+  return `🎟 Autonomy: PR cho ${  ticket.identifier  } ("${  ticket.title  }"): ${  prUrl
+     } — KHÔNG auto-merge, CEO merge bằng tay sau khi xem story-pr-checks.`
 }
 
 // HOI-45 phần 2 — audit trail merge: poll thấy PR merged → comment 1 dòng đủ
@@ -49,9 +49,9 @@ export function buildPrCommentText(ticket, prUrl) {
 // (monitorPrs) inject instance + CI summary; pipeline vẫn KHÔNG tự merge.
 export function buildMergeAuditText(ticket, { instance, ci, prUrl, ts } = {}) {
   const at = new Date(ts || Date.now()).toISOString()
-  return '✅ ' + (instance || 'unknown-instance') + ' merged ' + (prUrl || ticket.prUrl || '(pr_url trống)')
-    + ' — tests: ' + (ci || 'không thu được (merge tay CEO)')
-    + ' — ' + at + ' — ticket ' + ticket.identifier
+  return `✅ ${  instance || 'unknown-instance'  } merged ${  prUrl || ticket.prUrl || '(pr_url trống)'
+     } — tests: ${  ci || 'không thu được (merge tay CEO)'
+     } — ${  at  } — ticket ${  ticket.identifier}`
 }
 
 // HOI-46 B2 — quality gate PR: pipeline KHÔNG bao giờ tự merge — gate chỉ
@@ -60,21 +60,21 @@ export function buildMergeAuditText(ticket, { instance, ci, prUrl, ts } = {}) {
 // 'ready' | 'blocked' (CI đỏ / change request) | 'wait' (chưa đủ — giữ nguyên).
 export function prGateDecision(info = {}) {
   const { rollup, reviews } = info || {}
-  if (!rollup) return { action: 'wait', reason: 'gate: CI/reviews không thu được (gh lỗi)' }
-  if (rollup.fail > 0) return { action: 'blocked', reason: 'gate: CI đỏ (' + rollup.fail + ' check fail)' }
-  if (rollup.pending > 0) return { action: 'wait', reason: 'gate: CI đang chạy (' + rollup.pending + ' pending)' }
-  if (!rollup.total) return { action: 'wait', reason: 'gate: chưa có check nào' }
-  if (!reviews) return { action: 'wait', reason: 'gate: reviews không thu được' }
-  if (reviews.includes('CHANGES_REQUESTED')) return { action: 'blocked', reason: 'gate: review CHANGES_REQUESTED' }
-  if (!reviews.includes('APPROVED')) return { action: 'wait', reason: 'gate: chưa có review APPROVED' }
+  if (!rollup) {return { action: 'wait', reason: 'gate: CI/reviews không thu được (gh lỗi)' }}
+  if (rollup.fail > 0) {return { action: 'blocked', reason: `gate: CI đỏ (${rollup.fail} check fail)` }}
+  if (rollup.pending > 0) {return { action: 'wait', reason: `gate: CI đang chạy (${rollup.pending} pending)` }}
+  if (!rollup.total) {return { action: 'wait', reason: 'gate: chưa có check nào' }}
+  if (!reviews) {return { action: 'wait', reason: 'gate: reviews không thu được' }}
+  if (reviews.includes('CHANGES_REQUESTED')) {return { action: 'blocked', reason: 'gate: review CHANGES_REQUESTED' }}
+  if (!reviews.includes('APPROVED')) {return { action: 'wait', reason: 'gate: chưa có review APPROVED' }}
   return { action: 'ready', reason: 'CI xanh + review APPROVED' }
 }
 
 // HOI-46 B2 — comment "PR ready" lên issue nguồn khi gate đủ (seam comment
 // pr_open sẵn có của caller; 1 lần/ticket do caller dedupe).
 export function buildPrReadyText(ticket, prUrl) {
-  return '✅ PR ready cho ' + ticket.identifier + ' ("' + ticket.title + '"): ' + (prUrl || ticket.prUrl || '(pr_url trống)')
-    + ' — CI xanh + có review APPROVED. KHÔNG auto-merge, CEO merge bằng tay.'
+  return `✅ PR ready cho ${  ticket.identifier  } ("${  ticket.title  }"): ${  prUrl || ticket.prUrl || '(pr_url trống)'
+     } — CI xanh + có review APPROVED. KHÔNG auto-merge, CEO merge bằng tay.`
 }
 
 // Giám sát PR (mục 4, cùng throttle poll): ticket pr_open → viewPr(ticket) →
@@ -99,18 +99,18 @@ export async function pollPrStates(db, room, { viewPr, announce = null, log = ()
         // DoD seam (HOI-25 slice 3): nhánh merged tự có chứng cứ PR merged.
         transitionTicket(db, ticket.id, 'done', { prState: 'merged', dod: { prMerged: true } })
         merged.push(getTicket(db, ticket.id))
-        log('[autonomy-pr] ticket ' + ticket.identifier + (wasBlocked
+        log(`[autonomy-pr] ticket ${  ticket.identifier  }${wasBlocked
           ? ' blocked → done (PR merged sau khi blocked)'
-          : ' pr_open → done (CEO merged)'))
+          : ' pr_open → done (CEO merged)'}`)
         if (announce) {
           try { await announce(room, wasBlocked
-            ? ticket.identifier + ' blocked → done (PR merged sau khi blocked)'
-            : ticket.identifier + ' pr_open → done — PR merged (' + (ticket.prUrl || 'pr_url trống') + ')') }
-          catch (e) { log('[autonomy-pr] announce merged ' + ticket.identifier + ' lỗi: ' + ((e && e.message) || e)) }
+            ? `${ticket.identifier  } blocked → done (PR merged sau khi blocked)`
+            : `${ticket.identifier  } pr_open → done — PR merged (${  ticket.prUrl || 'pr_url trống'  })`) }
+          catch (e) { log(`[autonomy-pr] announce merged ${  ticket.identifier  } lỗi: ${  (e && e.message) || e}`) }
         }
       }
     } catch (e) {
-      log('[autonomy-pr] viewPr lỗi cho ' + ticket.identifier + ': ' + ((e && e.message) || e))
+      log(`[autonomy-pr] viewPr lỗi cho ${  ticket.identifier  }: ${  (e && e.message) || e}`)
     }
   }
   return { merged }

@@ -21,22 +21,22 @@ export function createHealthPing({
   intervalMs = 60 * 60_000, // ping mỗi giờ
   maxConsecutive = 2, // lỗi liên tiếp 2 ping → khẩn
 }) {
-  const kLast = (room) => 'team.chat.health.last.' + room
-  const kFails = (room) => 'team.chat.health.fails.' + room
-  const kUrgent = (room, name) => 'team.chat.health.urgent.' + room + '.' + name
+  const kLast = (room) => `team.chat.health.last.${  room}`
+  const kFails = (room) => `team.chat.health.fails.${  room}`
+  const kUrgent = (room, name) => `team.chat.health.urgent.${  room  }.${  name}`
 
   // Claim-first throttle: set last TRƯỚC khi chạy checks — 2 host cùng DB chỉ
   // 1 ping (thua claim im lặng, ping kế lành lại).
   const healthTick = async (room) => {
     try {
       const s = await readSettings(room)
-      if (!s || s.enabled !== true) return { action: 'disabled' }
+      if (!s || s.enabled !== true) {return { action: 'disabled' }}
     } catch (e) {
-      log('room #' + room + ' đọc settings lỗi: ' + ((e && e.message) || e))
+      log(`room #${  room  } đọc settings lỗi: ${  (e && e.message) || e}`)
       return { action: 'error', error: String(e && e.message || e) }
     }
     const last = Number(await kvGet(kLast(room))) || 0
-    if (now() - last < intervalMs) return { action: 'throttled' }
+    if (now() - last < intervalMs) {return { action: 'throttled' }}
     await kvSet(kLast(room), String(now()))
 
     // Chạy 5 lớp — 1 lớp throw = ✗ với nguyên nhân (không giết các lớp kia).
@@ -79,16 +79,16 @@ export function createHealthPing({
     try {
       await postRoom(room, line)
     } catch (e) {
-      log('room #' + room + ' post health ping lỗi: ' + ((e && e.message) || e))
+      log(`room #${  room  } post health ping lỗi: ${  (e && e.message) || e}`)
     }
     for (const u of urgent) {
       try {
         await notify({
-          title: '💓 pipeline gãy: ' + u.name,
-          body: 'Lỗi liên tiếp ' + maxConsecutive + ' ping — ' + (u.reason || 'không rõ nguyên nhân') + ' · room #' + room,
+          title: `💓 pipeline gãy: ${  u.name}`,
+          body: `Lỗi liên tiếp ${  maxConsecutive  } ping — ${  u.reason || 'không rõ nguyên nhân'  } · room #${  room}`,
         })
       } catch (e) {
-        log('room #' + room + ' notify khẩn lỗi (' + u.name + '): ' + ((e && e.message) || e))
+        log(`room #${  room  } notify khẩn lỗi (${  u.name  }): ${  (e && e.message) || e}`)
       }
     }
     // HOI-54: trả kèm results — main mirror vào storage 'team.chat.health'
@@ -100,5 +100,5 @@ export function createHealthPing({
 
 // Format 1 dòng ping — 1 nguồn duy nhất cho cả healthTick lẫn test DoD.
 export function healthLine(results) {
-  return '💓 pipeline: ' + results.map((r) => r.name + (r.ok ? ' ✓' : ' ✗ (' + r.reason + ')')).join(' · ')
+  return `💓 pipeline: ${  results.map((r) => r.name + (r.ok ? ' ✓' : ` ✗ (${r.reason})`)).join(' · ')}`
 }

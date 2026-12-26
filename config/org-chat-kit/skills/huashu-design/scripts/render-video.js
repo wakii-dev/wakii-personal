@@ -38,16 +38,16 @@
  */
 
 const { chromium } = require('playwright')
-const path = require('path')
-const fs = require('fs')
-const { spawnSync } = require('child_process')
+const path = require('node:path')
+const fs = require('node:fs')
+const { spawnSync } = require('node:child_process')
 
 function arg(name, def) {
-  const p = process.argv.find((a) => a.startsWith('--' + name + '='))
+  const p = process.argv.find((a) => a.startsWith(`--${name}=`))
   return p ? p.slice(name.length + 3) : def
 }
 function hasFlag(name) {
-  return process.argv.includes('--' + name)
+  return process.argv.includes(`--${name}`)
 }
 
 const HTML_FILE = process.argv[2]
@@ -57,19 +57,19 @@ if (!HTML_FILE || HTML_FILE.startsWith('--')) {
   process.exit(1)
 }
 
-const DURATION = parseFloat(arg('duration', '30'))
-const WIDTH = parseInt(arg('width', '1920'))
-const HEIGHT = parseInt(arg('height', '1080'))
+const DURATION = Number.parseFloat(arg('duration', '30'))
+const WIDTH = Number.parseInt(arg('width', '1920'))
+const HEIGHT = Number.parseInt(arg('height', '1080'))
 const TRIM_OVERRIDE = arg('trim', null) // manual override (seconds). If unset, auto-detected.
-const FONT_WAIT = parseFloat(arg('fontwait', '1.5')) // fallback when no __ready signal
-const READY_TIMEOUT = parseFloat(arg('readytimeout', '8'))
+const FONT_WAIT = Number.parseFloat(arg('fontwait', '1.5')) // fallback when no __ready signal
+const READY_TIMEOUT = Number.parseFloat(arg('readytimeout', '8'))
 const KEEP_CHROME = hasFlag('keep-chrome')
 
 const HTML_ABS = path.resolve(HTML_FILE)
 const BASENAME = path.basename(HTML_FILE, path.extname(HTML_FILE))
 const DIR = path.dirname(HTML_ABS)
-const TMP_DIR = path.join(DIR, '.video-tmp-' + Date.now() + '-' + process.pid)
-const MP4_OUT = path.join(DIR, BASENAME + '.mp4')
+const TMP_DIR = path.join(DIR, `.video-tmp-${Date.now()}-${process.pid}`)
+const MP4_OUT = path.join(DIR, `${BASENAME}.mp4`)
 
 // CSS to hide "chrome" elements during recording.
 // Covers class-name conventions seen across skill-built animations,
@@ -95,7 +95,7 @@ console.log(`  output: ${MP4_OUT}`)
   fs.mkdirSync(TMP_DIR, { recursive: true })
 
   const browser = await chromium.launch()
-  const url = 'file://' + HTML_ABS
+  const url = `file://${HTML_ABS}`
 
   // ── Phase 1: WARMUP (no recording, caches fonts/assets) ─────────────
   console.log('▸ Warmup (caching fonts)…')
@@ -149,16 +149,26 @@ console.log(`  output: ${MP4_OUT}`)
       function hideChromeBars() {
         const vh = window.innerHeight
         document.querySelectorAll('div, nav, header, footer, section, aside').forEach((el) => {
-          if (el.hasAttribute(HIDE_MARK)) return
-          if (el.dataset.recordKeep === 'true') return
+          if (el.hasAttribute(HIDE_MARK)) {
+            return
+          }
+          if (el.dataset.recordKeep === 'true') {
+            return
+          }
           const s = getComputedStyle(el)
-          if (s.position !== 'fixed' && s.position !== 'sticky') return
+          if (s.position !== 'fixed' && s.position !== 'sticky') {
+            return
+          }
           const r = el.getBoundingClientRect()
           // Only skinny bars (not full-screen overlays)
-          if (r.height > vh * 0.25) return
+          if (r.height > vh * 0.25) {
+            return
+          }
           const atBottom = r.bottom >= vh - 30
           const atTop = r.top <= 30 && r.height < 80
-          if (!atBottom && !atTop) return
+          if (!atBottom && !atTop) {
+            return
+          }
           // Chrome-like: contains button or scrubber/time glyphs
           const txt = el.textContent || ''
           const hasBtn = !!el.querySelector('button, [role="button"]')
@@ -267,7 +277,9 @@ console.log(`  output: ${MP4_OUT}`)
   //                             loop may have started running already; without
   //                             this we'd capture mid-cycle frames)
   const resolvedTrim =
-    TRIM_OVERRIDE !== null ? parseFloat(TRIM_OVERRIDE) : animationStartSec + (hasReady ? 0.05 : 0.5)
+    TRIM_OVERRIDE !== null
+      ? Number.parseFloat(TRIM_OVERRIDE)
+      : animationStartSec + (hasReady ? 0.05 : 0.5)
 
   console.log(
     `▸ ffmpeg: trim=${resolvedTrim.toFixed(2)}s${TRIM_OVERRIDE !== null ? ' (manual)' : ' (auto)'}, encode H.264…`
@@ -298,7 +310,7 @@ console.log(`  output: ${MP4_OUT}`)
   )
 
   if (ffmpeg.status !== 0) {
-    console.error('✗ ffmpeg failed:\n' + ffmpeg.stderr.toString().slice(-2000))
+    console.error(`✗ ffmpeg failed:\n${ffmpeg.stderr.toString().slice(-2000)}`)
     process.exit(1)
   }
 

@@ -10,14 +10,14 @@ export async function runSentinel(tickets, { runSmoke, log = () => {} } = {}) {
       const out = await runSmoke(ticket)
       if (out && out.ok) {
         passed.push(ticket)
-        log('[autonomy-sentinel] smoke xanh cho ' + ticket.identifier)
+        log(`[autonomy-sentinel] smoke xanh cho ${  ticket.identifier}`)
       } else {
         failed.push({ ticket, output: (out && out.output) || '(smoke không trả output)' })
-        log('[autonomy-sentinel] smoke ĐỎ cho ' + ticket.identifier)
+        log(`[autonomy-sentinel] smoke ĐỎ cho ${  ticket.identifier}`)
       }
     } catch (e) {
-      failed.push({ ticket, output: 'smoke runner lỗi: ' + ((e && e.message) || e) })
-      log('[autonomy-sentinel] smoke runner lỗi cho ' + ticket.identifier)
+      failed.push({ ticket, output: `smoke runner lỗi: ${  (e && e.message) || e}` })
+      log(`[autonomy-sentinel] smoke runner lỗi cho ${  ticket.identifier}`)
     }
   }
   return { passed, failed }
@@ -27,7 +27,7 @@ export async function runSentinel(tickets, { runSmoke, log = () => {} } = {}) {
 // human gate của CEO nên lib KHÔNG tự revert — chỉ đề xuất.
 export function buildRegressionText(ticket, output) {
   const tail = String(output || '').trim().split('\n').filter(Boolean).slice(-5).join(' / ')
-  return '🔴 Regression sau merge ' + ((ticket && ticket.identifier) || '?') + ' (' + ((ticket && ticket.prUrl) || 'pr_url trống') + ')'
-    + ' — smoke vitest đỏ: ' + (tail || '(không có output)')
-    + ' — ĐỀ XUẤT: git revert -m 1 trên merge commit của PR (CEO duyệt tay, sentinel KHÔNG tự revert).'
+  return `🔴 Regression sau merge ${  (ticket && ticket.identifier) || '?'  } (${  (ticket && ticket.prUrl) || 'pr_url trống'  })`
+    + ` — smoke vitest đỏ: ${  tail || '(không có output)'
+     } — ĐỀ XUẤT: git revert -m 1 trên merge commit của PR (CEO duyệt tay, sentinel KHÔNG tự revert).`
 }

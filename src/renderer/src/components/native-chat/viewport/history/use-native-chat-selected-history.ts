@@ -74,7 +74,7 @@ export function useNativeChatSelectedHistory({
         release.current = null
         owesTrim.current = false
       },
-      [retainHistory, sourceKey]
+      [retainHistory, sourceKey] // oxlint-disable-line react-hooks/exhaustive-deps -- pre-existing dependency list at wakii-dev tip
     )
   )
   return { protectSelection, deferTrim, cancelTrim }

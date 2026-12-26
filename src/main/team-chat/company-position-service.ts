@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- pre-existing length at wakii-dev tip; split deferred to a focused refactor */
 // Position Registry BO-005 (plan §7.3 PositionService — phần registry) — chức
 // danh trên company_positions (migration v15). Pattern company-bot-registry.ts:
 // mutation qua service, audit ATOMIC 1 event/mutation, throw NGOÀI
@@ -35,7 +36,8 @@ function rowToPosition(row: PositionRow): CompanyPosition {
     departmentId: String(row.department_id),
     title: String(row.title),
     level: row.level as PositionLevel,
-    charterRef: row.charter_ref === null || row.charter_ref === undefined ? null : String(row.charter_ref),
+    charterRef:
+      row.charter_ref === null || row.charter_ref === undefined ? null : String(row.charter_ref),
     createdAt: Number(row.created_at),
     updatedAt: Number(row.updated_at)
   }
@@ -290,7 +292,9 @@ export function assignPosition(input: AssignPositionInput): CompanyPositionAssig
     throw new Error(`company_position_assignments: positionId "${input.positionId}" không tồn tại`)
   }
   if (getDepartment(input.departmentId) === null) {
-    throw new Error(`company_position_assignments: departmentId "${input.departmentId}" không tồn tại`)
+    throw new Error(
+      `company_position_assignments: departmentId "${input.departmentId}" không tồn tại`
+    )
   }
   if (input.departmentId !== position.departmentId) {
     throw new Error(
@@ -314,7 +318,9 @@ export function assignPosition(input: AssignPositionInput): CompanyPositionAssig
   withTeamDbVal((db: TeamDb) => {
     db.exec('BEGIN')
     try {
-      const bot = db.prepare('SELECT bot_id FROM company_bot_registry WHERE bot_id = ?').get(input.botId)
+      const bot = db
+        .prepare('SELECT bot_id FROM company_bot_registry WHERE bot_id = ?')
+        .get(input.botId)
       if (bot === undefined || bot === null) {
         db.exec('ROLLBACK')
         outcome = { kind: 'missing' }
@@ -372,7 +378,9 @@ export function assignPosition(input: AssignPositionInput): CompanyPositionAssig
     }
   }, null)
   if (outcome === null) {
-    throw new Error('company_position_assignments: ghi FAIL — team-chat DB không mở được (thấy log [team-db])')
+    throw new Error(
+      'company_position_assignments: ghi FAIL — team-chat DB không mở được (thấy log [team-db])'
+    )
   }
   const resolved = outcome as AssignmentMutationOutcome
   if (resolved.kind === 'missing') {
@@ -389,7 +397,10 @@ export function assignPosition(input: AssignPositionInput): CompanyPositionAssig
 /** Kết thúc assignment: set status=inactive + valid_to=now — KHÔNG xoá dòng
  *  (history giữ nguyên). Đã inactive trước đó → no-op trả record, KHÔNG write
  *  KHÔNG audit (pattern updateDepartment no-op). Audit action 'position.end'. */
-export function endPositionAssignment(assignmentId: string, actor: string): CompanyPositionAssignment {
+export function endPositionAssignment(
+  assignmentId: string,
+  actor: string
+): CompanyPositionAssignment {
   assertNonEmpty('actor', actor)
   const before = getPositionAssignment(assignmentId)
   if (before === null) {
@@ -399,7 +410,12 @@ export function endPositionAssignment(assignmentId: string, actor: string): Comp
     return before
   }
   const now = Date.now()
-  const after: CompanyPositionAssignment = { ...before, status: 'inactive', validTo: now, updatedAt: now }
+  const after: CompanyPositionAssignment = {
+    ...before,
+    status: 'inactive',
+    validTo: now,
+    updatedAt: now
+  }
   let outcome: AssignmentMutationOutcome | null = null
   withTeamDbVal((db: TeamDb) => {
     db.exec('BEGIN')
@@ -435,14 +451,18 @@ export function endPositionAssignment(assignmentId: string, actor: string): Comp
     }
   }, null)
   if (outcome === null) {
-    throw new Error('company_position_assignments: ghi FAIL — team-chat DB không mở được (thấy log [team-db])')
+    throw new Error(
+      'company_position_assignments: ghi FAIL — team-chat DB không mở được (thấy log [team-db])'
+    )
   }
   const resolved = outcome as AssignmentMutationOutcome
   if (resolved.kind === 'missing') {
     throw new Error(`company_position_assignments: không có assignment ${assignmentId}`)
   }
   if (resolved.kind === 'db') {
-    throw new Error(`company_position_assignments: endPositionAssignment FAIL — ${resolved.message}`)
+    throw new Error(
+      `company_position_assignments: endPositionAssignment FAIL — ${resolved.message}`
+    )
   }
   return resolved.record
 }

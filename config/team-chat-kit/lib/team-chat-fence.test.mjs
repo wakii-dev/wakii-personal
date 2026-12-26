@@ -8,10 +8,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 
-const here = dirname(fileURLToPath(import.meta.url))
+const here = import.meta.dirname
 const BIN = join(here, '..', 'kit', 'bin', 'team-chat')
 
 let dir, appData, oldDb
@@ -34,7 +33,7 @@ afterAll(() => {
   delete process.env.HOME
   delete process.env.ORCA_APP_DATA
   delete process.env.ORCA_BIN
-  if (oldDb !== undefined) process.env.ORCA_USER_DATA_PATH = oldDb
+  if (oldDb !== undefined) {process.env.ORCA_USER_DATA_PATH = oldDb}
 })
 
 const seedCaptain = (pane, room, hiredAgoMs) => {

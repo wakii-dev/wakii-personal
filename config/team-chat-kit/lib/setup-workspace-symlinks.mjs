@@ -19,7 +19,7 @@ function lstatSafe(p) {
 function isTextSymlink(p, expected) {
   // Git stores symlinks as text files on Windows (core.symlinks=false)
   const st = lstatSafe(p)
-  if (!st || !st.isFile()) return false
+  if (!st || !st.isFile()) {return false}
   try {
     return readFileSync(p, 'utf8').trim().replace(/\\/g, '/') === expected.replace(/\\/g, '/')
   } catch { return false }

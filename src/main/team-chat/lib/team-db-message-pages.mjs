@@ -10,7 +10,11 @@ const TAIL_FETCH_ROWS = 6000 // đủ phủ 240KB kể cả dòng 50B
 
 const toLine = (row) => {
   let text = ''
-  try { text = JSON.parse(row.payload).text ?? '' } catch { text = String(row.payload ?? '') }
+  try {
+    text = JSON.parse(row.payload).text ?? ''
+  } catch {
+    text = String(row.payload ?? '')
+  }
   return JSON.stringify({ at: row.ts, from: row.sender, role: row.role, channel: row.room, text })
 }
 
@@ -18,10 +22,13 @@ const toLine = (row) => {
 export const readTailFromDb = () => {
   try {
     const db = getTeamDb()
-    if (!db) return []
-    const rows = db.prepare('SELECT sender, role, payload, ts, room FROM messages ORDER BY id DESC LIMIT ?')
+    if (!db) {
+      return []
+    }
+    const rows = db
+      .prepare('SELECT sender, role, payload, ts, room FROM messages ORDER BY id DESC LIMIT ?')
       .all(TAIL_FETCH_ROWS)
-      .reverse()
+      .toReversed()
     const lines = rows.map(toLine)
     // Slot host re-serialize array (escape kép) — đo NGUYÊN cửa sổ
     // Buffer.byteLength(JSON.stringify(window), 'utf8') đúng hotfix 617a8ddf;
@@ -31,22 +38,34 @@ export const readTailFromDb = () => {
     let hi = lines.length - 1
     while (lo < hi) {
       const mid = (lo + hi) >> 1
-      if (Buffer.byteLength(JSON.stringify(lines.slice(mid)), 'utf8') > TAIL_MAX_JSON_BYTES) lo = mid + 1
-      else hi = mid
+      if (Buffer.byteLength(JSON.stringify(lines.slice(mid)), 'utf8') > TAIL_MAX_JSON_BYTES) {
+        lo = mid + 1
+      } else {
+        hi = mid
+      }
     }
     return lines.slice(lo)
-  } catch { return [] }
+  } catch {
+    return []
+  }
 }
 
 // Trang tin CŨ HƠN beforeAt của 1 room (infinite scroll), tối đa limit, tăng ts.
 export const readOlderFromDb = (channel, beforeAt, limit = 200) => {
   try {
     const db = getTeamDb()
-    if (!db) return []
+    if (!db) {
+      return []
+    }
     const before = Number(beforeAt) || 0
-    return db.prepare('SELECT sender, role, payload, ts, room FROM messages WHERE room = ? AND ts < ? ORDER BY id DESC LIMIT ?')
+    return db
+      .prepare(
+        'SELECT sender, role, payload, ts, room FROM messages WHERE room = ? AND ts < ? ORDER BY id DESC LIMIT ?'
+      )
       .all(String(channel || 'general'), before, limit)
-      .reverse()
+      .toReversed()
       .map(toLine)
-  } catch { return [] }
+  } catch {
+    return []
+  }
 }

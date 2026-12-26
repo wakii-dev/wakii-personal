@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* oxlint-disable max-lines -- pre-existing length at wakii-dev tip; split deferred to a focused refactor */
 // story-ownership-probe tests — lib probe dùng chung (LOCAL-1 SF-3) + block
 // pre-dispatch story-launch + cột owner watchdog/story-top + e2e 2-coordinator.
 // Stub orca hermetic (ARGV_LOG + fixtures — KHÔNG đụng daemon thật), cùng style
@@ -8,11 +9,10 @@
 // Chạy: node tests/story-ownership-probe-tests.mjs
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync, copyFileSync, mkdirSync, chmodSync, rmSync, existsSync, readFileSync } from 'node:fs'
-import { join, dirname, resolve } from 'node:path'
+import { join,  resolve  } from 'node:path'
 import { tmpdir } from 'node:os'
-import { fileURLToPath } from 'node:url'
 
-const testsDir = dirname(fileURLToPath(import.meta.url))
+const testsDir = import.meta.dirname
 const KIT = resolve(testsDir, '../kit/bin')
 const LIB = join(KIT, 'story-ownership-probe')
 const LAUNCH = join(KIT, 'story-launch')
@@ -25,14 +25,14 @@ let fail = 0
 const failures = []
 function check(caseId, name, cond, detail = '') {
   const ok = cond === true
-  if (ok) pass++
-  else fail++, failures.push(`${caseId} ${name}${detail ? ' — ' + detail : ''}`)
-  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ' — ' + (detail || 'assert sai')}`)
+  if (ok) {pass++}
+  else {fail++; failures.push(`${caseId} ${name}${detail ? ` — ${detail}` : ''}`)}
+  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ` — ${  detail || 'assert sai'}`}`)
 }
 
 function tempDir(tag) {
   const dir = mkdtempSync(join(tmpdir(), `ownership-probe-${tag}-`))
-  if (!dir.startsWith(tmpdir())) throw new Error('temp ngoài tmpdir — dừng')
+  if (!dir.startsWith(tmpdir())) {throw new Error('temp ngoài tmpdir — dừng')}
   return dir
 }
 
@@ -107,7 +107,7 @@ Depends on: —
   return { repo, bf }
 }
 
-const WTLIVE = 'worktree-live-name'
+const _WTLIVE = 'worktree-live-name'
 
 console.log('== L1 bash face: load + query maps đúng ==')
 {
@@ -159,8 +159,8 @@ console.log('== L2 exec --json: runs qua stdin + maps đầy đủ ==')
     encoding: 'utf8', timeout: 60000, input: runsJson,
     env: { ...process.env, ORCA_BIN: stub, RL_FIXTURE: fixture(dir, 'rl2.json', { ok: true, result: { runs: [] } }), WL_FIXTURE: wl },
   })
-  let d = null
-  try { d = JSON.parse(r.stdout) } catch {}
+  let _d = null
+  try { _d = JSON.parse(r.stdout) } catch {}
   check('L2', 'exit 0 + JSON parse', r.status === 0 && d !== null, `${r.status} ${r.stdout.slice(0, 200)}${r.stderr}`)
   check('L2', 'self=--self', d?.self === 'term_self', r.stdout)
   check('L2', 'orcaOk + workersOk true', d?.orcaOk === true && d?.workersOk === true, r.stdout)
@@ -756,7 +756,7 @@ console.log('== E1 e2e 2-coordinator: A giữ worker live, B bị chặn + skip-
 }
 
 const M1_WIN = process.platform === 'win32'; // known-red 03/10: Windows-sim test (memory: kit-drift-guard)
-if (!M1_WIN) console.log('  [SKIP] M1 — Windows-sim, chỉ chạy trên win32')
+if (!M1_WIN) {console.log('  [SKIP] M1 — Windows-sim, chỉ chạy trên win32')}
 console.log('== M1 Windows: OP_ORCA_BIN MSYS ext-less → which(orca.EXE) resolve, fetch sống ==')
 {
   // Case reviewer round 2/3 cho probe: caller set OP_ORCA_BIN từ
@@ -774,8 +774,8 @@ console.log('== M1 Windows: OP_ORCA_BIN MSYS ext-less → which(orca.EXE) resolv
     `if(v&&process.env[v]){process.stdout.write(fs.readFileSync(process.env[v],'utf8'))}` +
     `process.exit(0)`)
   copyFileSync(process.execPath, join(dir, 'orca.exe'))
-  const msys = dir.replace(/^([A-Za-z]):[\\/]/, (_, d) => '/' + d.toLowerCase() + '/')
-    .replace(/\\/g, '/') + '/orca'
+  const msys = `${dir.replace(/^([A-Za-z]):[\\/]/, (d) => `/${d.toLowerCase()}/`)
+    .replace(/\\/g, '/')  }/orca`
   const rl = fixture(dir, 'rl.json', { ok: true, result: { runs: [] } })
   const wl = fixture(dir, 'wl.json', { ok: true, result: { workers: [] } })
   const argvLog = join(dir, 'argv.log')
@@ -785,18 +785,18 @@ console.log('== M1 Windows: OP_ORCA_BIN MSYS ext-less → which(orca.EXE) resolv
     ownership_probe_load && echo LOADED=yes || echo LOADED=no
   `], { encoding: 'utf8', timeout: 60000,
     env: { ...process.env, ORCA_BIN: msys, MSYS2_ENV_CONV_EXCL: 'ORCA_BIN',
-      PATH: dir + ';' + process.env.PATH,
-      NODE_OPTIONS: '--require ' + hook.replace(/\\/g, '/'),
+      PATH: `${dir  };${  process.env.PATH}`,
+      NODE_OPTIONS: `--require ${  hook.replace(/\\/g, '/')}`,
       ORCA_COORDINATOR_HANDLE: 'term_self', RL_FIXTURE: rl, WL_FIXTURE: wl,
       ARGV_LOG: argvLog } })
   check('M1', 'load rc0 (orca resolve được)', r.stdout.includes('LOADED=yes'), (r.stdout || '') + (r.stderr || ''))
-  if (M1_WIN) check('M1', 'stub chạy (argv log có run-list)', readFileSync(argvLog, 'utf8').includes('run-list'), readFileSync(argvLog, 'utf8') || '(rỗng)')
+  if (M1_WIN) {check('M1', 'stub chạy (argv log có run-list)', readFileSync(argvLog, 'utf8').includes('run-list'), readFileSync(argvLog, 'utf8') || '(rỗng)')}
   rmSync(dir, { recursive: true, force: true })
 }
 
 console.log(`\n== TOTAL: ${pass} PASS / ${fail} FAIL ==`)
 if (failures.length) {
-  console.log('FAILURES:\n- ' + failures.join('\n- '))
+  console.log(`FAILURES:\n- ${  failures.join('\n- ')}`)
   process.exit(1)
 }
 console.log('HARNESS GREEN')

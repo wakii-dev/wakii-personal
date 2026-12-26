@@ -4,11 +4,10 @@
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
-const KIT = join(dirname(fileURLToPath(import.meta.url)), '..')
+const KIT = join(import.meta.dirname, '..')
 const USAGE = join(KIT, 'bin', 'team-usage')
 const CHAT = join(KIT, 'bin', 'team-chat')
 const { initTeamDb } = await import(join(KIT, '..', 'lib', 'team-db.mjs'))
@@ -53,7 +52,7 @@ function scenario({ ledger = [], sessions = {}, bus = [], reg = {} } = {}) {
   }
   db.close()
   for (const [name, lines] of Object.entries(sessions)) {
-    writeFileSync(join(projDir, name + '.jsonl'), lines.join('\n') + '\n')
+    writeFileSync(join(projDir, `${name  }.jsonl`), `${lines.join('\n')  }\n`)
   }
   return {
     root,
@@ -101,15 +100,15 @@ const s1 = scenario({
   },
 })
 const r1 = s1.run(['--room', 'alpha'])
-if (r1.status !== 0) { console.error('1) exit ≠ 0: ' + r1.stderr); process.exit(1) }
+if (r1.status !== 0) { console.error(`1) exit ≠ 0: ${  r1.stderr}`); process.exit(1) }
 const lines1 = r1.stdout.trim().split('\n')
 // smith total = 1000+100+50 + 2000+200+150 = 3500 (dòng T(5) sau endedAt phải bị loại)
 // vic total = 500+50+10 = 560
 if (!lines1[1].startsWith('1 smith') || !lines1[1].includes('total=3500')) {
-  console.error('1) rank/tổng smith sai:\n' + r1.stdout); process.exit(1)
+  console.error(`1) rank/tổng smith sai:\n${  r1.stdout}`); process.exit(1)
 }
 if (!lines1[2].startsWith('2 vic') || !lines1[2].includes('total=560')) {
-  console.error('1) rank/tổng vic sai:\n' + r1.stdout); process.exit(1)
+  console.error(`1) rank/tổng vic sai:\n${  r1.stdout}`); process.exit(1)
 }
 if (lines1[1].includes('99999')) { console.error('1) usage sau endedAt vẫn được cộng'); process.exit(1) }
 
@@ -126,18 +125,18 @@ const s2 = scenario({
   ],
 })
 const r2 = s2.run(['--why', 'term_a'])
-if (r2.status !== 0) { console.error('2) exit ≠ 0: ' + r2.stderr); process.exit(1) }
+if (r2.status !== 0) { console.error(`2) exit ≠ 0: ${  r2.stderr}`); process.exit(1) }
 const out2 = r2.stdout
 for (const key of ['round-trips=2', 'BLOCKED=1', 'hỏi=1', 'done=1', 'total(in+out+cacheW)=3500', 'task=t1', 'dispatch=d1']) {
-  if (!out2.includes(key)) { console.error(`2) thiếu "${key}":\n` + out2); process.exit(1) }
+  if (!out2.includes(key)) { console.error(`2) thiếu "${key}":\n${  out2}`); process.exit(1) }
 }
 
 // ── 3) --why pane lạ + ledger trống → thông điệp, exit 0 ──
 const r3 = s2.run(['--why', 'term_ghost'])
-if (r3.status !== 0 || !r3.stdout.includes('không có dispatch')) { console.error('3): ' + r3.stdout + r3.stderr); process.exit(1) }
+if (r3.status !== 0 || !r3.stdout.includes('không có dispatch')) { console.error(`3): ${  r3.stdout  }${r3.stderr}`); process.exit(1) }
 const s3 = scenario({})
 const r3b = s3.run(['--room', 'alpha'])
-if (r3b.status !== 0 || !r3b.stdout.includes('trống')) { console.error('3b) ledger trống: ' + r3b.stdout + r3b.stderr); process.exit(1) }
+if (r3b.status !== 0 || !r3b.stdout.includes('trống')) { console.error(`3b) ledger trống: ${  r3b.stdout  }${r3b.stderr}`); process.exit(1) }
 
 // ── 4) team-chat done → ghi hàng end vào ledger room (pane đã đăng ký qua workers-reg DB) ──
 const s4 = scenario({
@@ -146,7 +145,7 @@ const s4 = scenario({
 })
 const r4 = s4.chatRun(['done', 't1', '--did', 'xong', '--test', 'node test', '--evidence', 'PASS', '--channel', 'alpha'],
   { ORCA_AGENT_PANE: 'term_x' })
-if (r4.status !== 0) { console.error('4) done exit ≠ 0: ' + r4.stderr); process.exit(1) }
+if (r4.status !== 0) { console.error(`4) done exit ≠ 0: ${  r4.stderr}`); process.exit(1) }
 const db4 = new DatabaseSync(s4.dbPath)
 const endRow = db4.prepare("SELECT pane, room, payload FROM ledger WHERE kind = 'end'").get()
 db4.close()
@@ -158,7 +157,7 @@ if (!endRow || endRow.pane !== 'term_x' || endRow.room !== 'alpha' || !JSON.pars
 const s5 = scenario({ reg: { term_y: { name: 'cal', room: 'beta', worktree: WT, at: T(5) } } })
 const r5 = s5.chatRun(['done', 't9', '--did', 'x', '--test', 'y', '--evidence', 'z', '--channel', 'beta'],
   { ORCA_AGENT_PANE: 'term_y' })
-if (r5.status !== 0) { console.error('5) done exit ≠ 0: ' + r5.stderr); process.exit(1) }
+if (r5.status !== 0) { console.error(`5) done exit ≠ 0: ${  r5.stderr}`); process.exit(1) }
 const db5 = new DatabaseSync(s5.dbPath)
 const end5 = db5.prepare("SELECT COUNT(*) c FROM ledger WHERE room = 'beta' AND kind = 'end'").get().c
 db5.close()

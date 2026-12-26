@@ -1,3 +1,4 @@
+/* oxlint-disable react-hooks/exhaustive-deps -- pre-existing dependency lists at wakii-dev tip; refactors are out of rot-fix scope */
 import { fileExplorerOwnerReadOnly } from '../tree/file-explorer-types'
 import { useCallback, useEffect, useRef } from 'react'
 import { detectLanguage } from '../../../../../../shared/editor-language/editor-language-detect'
