@@ -67,6 +67,18 @@ ask (bot) → surface (portal "Cần bạn" / room) → decide (người thật)
 - Room epic fullflow: `epic-<id>`; quickfix/project: room dự án (`#design` hoặc tương đương).
 - Tin rác không được post: mọi tin là một trong PLAN / DONE / BLOCKED / ASK / DECISION hoặc dữ liệu_ROOM (đọc) — status update ngắn vẫn phải gắn room đúng.
 
+## 6. Unification — CONSISTENCY ƯU TIÊN CAO NHẤT (B chốt 25/12)
+
+Trên tốc độ, trên tiện, trên số tính năng. 3 luật:
+
+1. **Room không tự giữ trạng thái** — mọi hiển thị derive từ DAG. Room là mắt nhìn, không phải nguồn sự thật.
+2. **Mọi action trong room phải update DAG** — không có action "chỉ nói": tin room không phản ánh vào DAG = tin rác.
+3. **Một trạng thái = mọi mặt hiển thị giống nhau** — room/portal/map lệch nhau là **bug render**, không phải 2 sự thật.
+
+Vai trò `check:portal-conformance` nâng từ "test bảo hộ" thành **ENFORCEMENT của consistency**: mọi PR chạm kit/harness/portal không xanh = **block merge** (không phải note).
+
+Mọi design/spec/ticket từ nay PHẢI có mục **"Consistency check"**: chứng minh thay đổi không tạo nguồn sự thật thứ hai. Áp dụng mẫu: Brain routing (V1) đúng nguyên tắc — Brain đọc DAG, không tự giữ workflow riêng; Epic UI render từ DAG, không parse text messages làm state.
+
 ## 6. Phân tầng kit ↔ harness (B duyệt 24/12)
 
 Nguyên tắc: **harness nắm orchestration semantics; kit nắm local enforcement; harness gọi kit qua bin/RPC cho mutation — không reimplement logic 2 nơi** (bài học plan-gate double-source).
