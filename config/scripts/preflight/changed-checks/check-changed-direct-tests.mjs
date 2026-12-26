@@ -21,14 +21,42 @@ function escapeRegExp(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-// One `git grep` pattern for specifiers ending in a changed module's name (`dir` or `dir/index`).
-export function importerPattern(files) {
+function collectImporterNames(files) {
   const names = new Set()
   for (const file of files) {
     names.add(escapeRegExp(path.posix.basename(moduleKey(file))))
     names.add(escapeRegExp(path.posix.basename(file).replace(SCRIPT_EXTENSION, '')))
   }
-  return `['"/](${[...names].join('|')})(\\.[cm]?[jt]sx?)?['"]`
+  return names
+}
+
+// One `git grep` pattern for specifiers ending in a changed module's name (`dir` or `dir/index`).
+export function importerPattern(files) {
+  return `['"/](${[...collectImporterNames(files)].join('|')})(\\.[cm]?[jt]sx?)?['"]`
+}
+
+// A whole-diff basename list can exceed the per-exec argument cap (measured: 43,541 names from one
+// 80k-file diff made a 1.16M-char pattern die with E2BIG), so split it into OR'd patterns that each
+// stay under `limit` characters. Names are basenames, so no single name can exceed the limit.
+const PATTERN_OVERHEAD = `['"/]()`.length + `)(\\.[cm]?[jt]sx?)?['"]`.length
+
+export function importerPatterns(files, limit = 24_000) {
+  const patterns = []
+  let names = []
+  let length = 0
+  for (const name of collectImporterNames(files)) {
+    if (names.length > 0 && length + PATTERN_OVERHEAD + name.length + 1 > limit) {
+      patterns.push(`['"/](${names.join('|')})(\\.[cm]?[jt]sx?)?['"]`)
+      names = []
+      length = 0
+    }
+    names.push(name)
+    length += name.length + 1
+  }
+  if (names.length > 0) {
+    patterns.push(`['"/](${names.join('|')})(\\.[cm]?[jt]sx?)?['"]`)
+  }
+  return patterns
 }
 
 function resolveSpecifier(testFile, specifier) {

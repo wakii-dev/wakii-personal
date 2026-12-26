@@ -1,4 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process'
+import { chunkForCommandLine } from './check-changed.mjs'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
@@ -541,38 +542,45 @@ function isSuppressedDiagnostic(diagnostic, root) {
 
 function runOxlintScan(root, scan, files) {
   const { command, prefixArgs } = resolveOxlintInvocation(root)
-  const result = spawnSync(command, [...prefixArgs, ...scan.args, '--format', 'json', ...files], {
-    cwd: root,
-    encoding: 'utf8',
-    maxBuffer: 128 * 1024 * 1024,
-    windowsHide: true
-  })
-  if (result.error) {
-    throw result.error
+  // Why chunked: a fresh-worktree diff can hold tens of thousands of paths, past the argv cap.
+  const diagnostics = []
+  for (const chunk of chunkForCommandLine(files)) {
+    const result = spawnSync(command, [...prefixArgs, ...scan.args, '--format', 'json', ...chunk], {
+      cwd: root,
+      encoding: 'utf8',
+      maxBuffer: 128 * 1024 * 1024,
+      windowsHide: true
+    })
+    if (result.error) {
+      throw result.error
+    }
+    if (!result.stdout.trim()) {
+      process.stderr.write(result.stderr)
+      throw new Error(`${scan.label} failed before producing diagnostics.`)
+    }
+    diagnostics.push(...(parseOxlintOutput(result.stdout, scan.label).diagnostics ?? []))
   }
-  if (!result.stdout.trim()) {
-    process.stderr.write(result.stderr)
-    throw new Error(`${scan.label} failed before producing diagnostics.`)
-  }
-  return parseOxlintOutput(result.stdout, scan.label).diagnostics ?? []
+  return diagnostics
 }
 
 /** ast-grep matches as Oxlint-shaped diagnostics; `info` flaky-test rules are owned by their ratchet. */
 export function runAstGrepScan(root, files) {
-  return scanAstGrep(root, { minSeverity: 'warning', paths: files }).map((match) => ({
-    filename: match.file,
-    code: `ast-grep(${match.ruleId})`,
-    message: match.message,
-    labels: [
-      {
-        span: {
-          line: match.range.start.line + 1,
-          offset: match.range.byteOffset.start,
-          length: match.range.byteOffset.end - match.range.byteOffset.start
+  return chunkForCommandLine(files).flatMap((chunk) =>
+    scanAstGrep(root, { minSeverity: 'warning', paths: chunk }).map((match) => ({
+      filename: match.file,
+      code: `ast-grep(${match.ruleId})`,
+      message: match.message,
+      labels: [
+        {
+          span: {
+            line: match.range.start.line + 1,
+            offset: match.range.byteOffset.start,
+            length: match.range.byteOffset.end - match.range.byteOffset.start
+          }
         }
-      }
-    ]
-  }))
+      ]
+    }))
+  )
 }
 
 export function main(

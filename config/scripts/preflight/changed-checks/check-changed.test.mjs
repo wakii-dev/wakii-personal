@@ -13,6 +13,7 @@ import path from 'node:path'
 import { runProcess } from '@orca/process-host'
 import { buildWindowsCmdShimCommandLine } from '@orca/process-host/windows-command-line'
 import { afterEach, beforeEach, expect, it } from 'vitest'
+import { importerPatterns } from './check-changed-direct-tests.mjs'
 import { buildTasks, chunkMobileTestFiles, runTask } from './check-changed.mjs'
 import { runMobileTests, unreportedMobileTests } from './check-changed-mobile-tests.mjs'
 import { planChangedChecks } from './check-changed-selection.mjs'
@@ -105,9 +106,10 @@ it('rejects a successful mobile run with no JSON report', async () => {
 
 it('continues later root chunks after a failed chunk, with native runtime as a prerequisite', async () => {
   symlinkSync(path.join(repo, 'node_modules'), path.join(root, 'node_modules'), 'junction')
+  // Long enough to exceed the POSIX 200k-char chunk budget, so at least two chunks exist.
   const files = Array.from(
-    { length: 240 },
-    (_, index) => `src/${String(index).padStart(3, '0')}-${'a'.repeat(95)}.test.ts`
+    { length: 2_000 },
+    (_, index) => `src/${String(index).padStart(4, '0')}-${'a'.repeat(95)}.test.ts`
   )
   for (const file of files) {
     write(file)
@@ -187,4 +189,23 @@ it('keeps Windows chunks under the escaped cmd.exe limit without dropping paths'
     ])
     expect(`cmd.exe ${line}`.length).toBeLessThanOrEqual(8191)
   }
+})
+
+it('splits a whole-diff basename list into ORd patterns under the limit without dropping names', () => {
+  // Fixture mirrors the measured fresh-worktree failure, where 43,541 unique names made a
+  // 1.16M-char single pattern die with E2BIG; 5,000 here still forces multiple chunks.
+  const files = Array.from(
+    { length: 5_000 },
+    (_, index) => `src/module-${String(index).padStart(6, '0')}.ts`
+  )
+  const patterns = importerPatterns(files)
+  expect(patterns.length).toBeGreaterThan(1)
+  for (const pattern of patterns) {
+    expect(pattern.length).toBeLessThanOrEqual(24_000)
+  }
+  const joined = patterns.join('\n')
+  for (const file of files) {
+    expect(joined).toContain(`module-${file.slice(11, 17)}`)
+  }
+  expect(importerPatterns(['src/only.ts']).length).toBe(1)
 })

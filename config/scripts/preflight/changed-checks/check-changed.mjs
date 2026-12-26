@@ -1,7 +1,15 @@
 // Pre-handoff gate: runs the checks a change's paths need, in parallel, printing failures in full.
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { availableParallelism } from 'node:os'
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync
+} from 'node:fs'
+import { availableParallelism, tmpdir } from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
@@ -12,7 +20,7 @@ import {
   writePassHash
 } from './check-changed-pass-cache.mjs'
 import {
-  importerPattern,
+  importerPatterns,
   isUnitTestFile,
   selectImportingTests
 } from './check-changed-direct-tests.mjs'
@@ -115,9 +123,16 @@ function fitsCommandLine(files) {
   return files.reduce((total, file) => total + file.length + 1, 0) <= MAX_PATH_ARGUMENT_CHARS
 }
 
-function chunkForCommandLine(
+// Chunk budgets only guard against the per-exec argv cap, so POSIX can batch far more paths per
+// spawn than the Windows command-line budget; gate results are chunk-size independent.
+const CHUNK_CHAR_BUDGET = process.platform === 'win32' ? MAX_PATH_ARGUMENT_CHARS : 200_000
+// Past this many pattern characters the basename alternation reads slower than listing the
+// candidate test files and matching imports in-process.
+const GREP_PATTERN_BUDGET = 100_000
+
+export function chunkForCommandLine(
   files,
-  limit = MAX_PATH_ARGUMENT_CHARS,
+  limit = CHUNK_CHAR_BUDGET,
   measure = (file) => file.length + 1
 ) {
   /** @type {string[][]} */
@@ -153,41 +168,80 @@ function selectDirectTests(root, related, mobileOnly) {
   if (sources.length === 0) {
     return { files: [...direct], error: null }
   }
-  const grep = spawnSync(
-    'git',
-    [
-      'grep',
-      '-l',
-      '-z',
-      '-E',
-      '-e',
-      importerPattern(sources),
-      '--',
-      ...(mobileOnly
-        ? [':(glob)mobile/**/*.test.*']
-        : [
-            '*.test.ts',
-            '*.test.tsx',
-            '*.test.mts',
-            '*.test.cts',
-            '*.test.js',
-            '*.test.mjs',
-            '*.test.cjs',
-            '*.test.jsx'
-          ])
-    ],
-    { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
-  )
-  // Why: status 1 means no match; anything else is a grep failure, so fall back to the import graph.
-  if (grep.status !== 0 && grep.status !== 1) {
-    return {
-      files: null,
-      error: (grep.stderr || grep.error?.message || `git grep exited ${grep.status}`).trim()
+  const pathspecs = mobileOnly
+    ? [':(glob)mobile/**/*.test.*']
+    : [
+        '*.test.ts',
+        '*.test.tsx',
+        '*.test.mts',
+        '*.test.cts',
+        '*.test.js',
+        '*.test.mjs',
+        '*.test.cjs',
+        '*.test.jsx'
+      ]
+  const matched = new Set()
+  const patterns = importerPatterns(sources)
+  // The basename alternation matches every test-file line, so past this budget listing candidate
+  // files and letting selectImportingTests narrow them is faster; the selection is identical.
+  const useGrep =
+    patterns.reduce((total, pattern) => total + pattern.length, 0) <= GREP_PATTERN_BUDGET
+  if (useGrep) {
+    // Why a temp file: a whole-diff basename list blows the argv cap (E2BIG); `-f` reads
+    // unlimited patterns from disk instead.
+    const directory = mkdtempSync(path.join(tmpdir(), 'orca-importer-patterns-'))
+    try {
+      const patternsFile = path.join(directory, 'patterns')
+      writeFileSync(patternsFile, `${patterns.join('\n')}\n`)
+      const grep = spawnSync(
+        'git',
+        ['grep', '-l', '-z', '-E', '-f', patternsFile, '--', ...pathspecs],
+        {
+          cwd: root,
+          encoding: 'utf8',
+          maxBuffer: 64 * 1024 * 1024
+        }
+      )
+      // Why: status 1 means no match; anything else is a grep failure, so fall back to the import graph.
+      if (grep.status !== 0 && grep.status !== 1) {
+        return {
+          files: null,
+          error: (grep.stderr || grep.error?.message || `git grep exited ${grep.status}`).trim()
+        }
+      }
+      for (const file of (grep.stdout ?? '').split('\0')) {
+        matched.add(file)
+      }
+    } finally {
+      rmSync(directory, { recursive: true, force: true })
+    }
+  } else {
+    for (const listing of [
+      ['ls-files', '-z'],
+      ['ls-files', '-z', '--others', '--exclude-standard']
+    ]) {
+      const result = spawnSync('git', [...listing, '--', ...pathspecs], {
+        cwd: root,
+        encoding: 'utf8',
+        maxBuffer: 64 * 1024 * 1024
+      })
+      if (result.status !== 0) {
+        return {
+          files: null,
+          error: (
+            result.stderr ||
+            result.error?.message ||
+            `git ${listing[0]} exited ${result.status}`
+          ).trim()
+        }
+      }
+      for (const file of (result.stdout ?? '').split('\0')) {
+        matched.add(file)
+      }
     }
   }
-  const candidates = (grep.stdout ?? '')
-    .split('\0')
-    .filter((file) => isUnitTestFile(file))
+  const candidates = [...matched]
+    .filter((file) => isUnitTestFile(file) && existsSync(path.join(root, file)))
     .map((file) => [file, readFileSync(path.join(root, file), 'utf8')])
   for (const file of selectImportingTests(sources, candidates)) {
     direct.add(file)
