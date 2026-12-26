@@ -148,7 +148,7 @@ test('P6.1 conformance: replay send tagged → gate → resolve → marker → e
 })
 
 // ── (tk_2d5b70af60) 4 assert mở rộng — mỗi cái bắt 1 lớp giả định gãy thật ──
-import { assertCanonicalAppData, assertCliFlagParity, assertRunOwnership, assertSchemaPairs } from '../../lib/conformance-asserts.mjs'
+import { assertCanonicalAppData, assertCliFlagParity, assertRunOwnership, assertSchemaPairs, assertNoOrphanDag, findOrphanDagTasks } from '../../lib/conformance-asserts.mjs'
 
 test('ASSERT 1 canonical path — fail-loud orca//orca-dev/, accept wakii/', () => {
   const contract = readFileSync(new URL('../../docs/PORTAL-CONTRACT.md', import.meta.url), 'utf8')
@@ -195,4 +195,24 @@ test('ASSERT 4 schema pairs — kit migrations + harness dispatch_contexts khớ
   const bad = new DatabaseSync(':memory:')
   bad.exec('CREATE TABLE dispatch_contexts (id TEXT PRIMARY KEY)')
   assert.throws(() => assertSchemaPairs(schemaSrc, bad), /dispatch_contexts/)
+})
+
+test('ASSERT 5 orphan DAG detect — task ready treo dưới ticket cancelled/failed = report', () => {
+  const orch = [
+    { id: 'task_a', status: 'ready', task_title: 'tk_dead1/shape — Shape' },
+    { id: 'task_b', status: 'dispatched', task_title: 'tk_dead1/build — Build' },
+    { id: 'task_c', status: 'completed', task_title: 'tk_dead1/mr — MR' },
+    { id: 'task_d', status: 'ready', task_title: 'tk_live1/shape — Shape' },
+    { id: 'task_e', status: 'ready', task_title: 'tiêu đề không prefix ticket' },
+  ]
+  const dead = [
+    { id: 'tk_dead1', status: 'cancelled' },
+    { id: 'tk_live1', status: 'running' },
+  ]
+  assert.throws(() => assertNoOrphanDag(orch, dead), /orphan DAG detect FAIL.*tk_dead1/s)
+  assert.deepEqual(findOrphanDagTasks(orch, dead).map((o) => o.taskId), ['task_a', 'task_b'])
+  assert.deepEqual(assertNoOrphanDag([orch[2], orch[3], orch[4]], dead), { orphans: [], checked: 3 })
+  // failed ticket cũng tính
+  const orphans = findOrphanDagTasks([{ id: 't', status: 'pending', task_title: 'tk_f/fix' }], [{ id: 'tk_f', status: 'failed' }])
+  assert.equal(orphans.length, 1)
 })

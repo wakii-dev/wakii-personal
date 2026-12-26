@@ -28,4 +28,4 @@ thiếu mục bắt buộc → **422 kèm danh sách mục thiếu**, không t�
 ## Trạng thái
 
 - Kit-side: `kit/tests/g3-8-constraints.test.mjs` — 4/4 pass (tk_42e704040c)
-- Portal-side: ticket agentos riêng (intake validator 422 + DAG asserts) — sau D1
+- Portal-side: ticket agentos tk_b80c956d4c — intake validator 422 (required_spec_sections + create_ticket) + DAG asserts (test_g3_validator/test_g3_dag) + ASSERT 5 orphan DAG detect (report-only, conformance-asserts.mjs) — build 2026-12-26
