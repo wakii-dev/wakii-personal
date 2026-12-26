@@ -128,3 +128,46 @@ function extractTable(sql, table) {
   const m = re.exec(sql)
   return m ? m[0] : null
 }
+
+/** ASSERT 5 (tk_b80c956d4c / G3) — orphan DAG detect: task orchestration
+ *  ready/dispatched/pending còn treo dưới ticket portal đã cancelled/failed
+ *  (pattern thật: portal PG cancel không cascade sang orchestration wakii-side
+ *  — orphan tích tụ câm sau 502 timeout). REPORT-ONLY: assert BÁO danh sách
+ *  orphan thay vì câm — KHÔNG tự mutate/dọn; job dọn (nếu có) phải qua
+ *  destructive guard chuẩn (dry-run + backup + scoped + re-verify). */
+const ORPHAN_TASK_STATUSES = new Set(['ready', 'dispatched', 'pending'])
+const ORPHAN_TICKET_STATUSES = new Set(['cancelled', 'failed'])
+
+export function findOrphanDagTasks(orchTasks, cancelledTickets) {
+  const dead = new Map(
+    (cancelledTickets || [])
+      .filter((t) => ORPHAN_TICKET_STATUSES.has(String(t.status || '').toLowerCase()))
+      .map((t) => [String(t.id), String(t.status || '').toLowerCase()])
+  )
+  const orphans = []
+  for (const task of orchTasks || []) {
+    const status = String(task.status || '').toLowerCase()
+    if (!ORPHAN_TASK_STATUSES.has(status)) continue
+    const m = /^(tk_[A-Za-z0-9_-]+)\//.exec(String(task.task_title || task.title || ''))
+    if (!m) continue
+    const ticketStatus = dead.get(m[1])
+    if (ticketStatus) {
+      orphans.push({ ticket: m[1], ticketStatus, taskId: task.id, taskStatus: status, title: task.task_title || task.title })
+    }
+  }
+  return orphans
+}
+
+export function assertNoOrphanDag(orchTasks, cancelledTickets) {
+  const orphans = findOrphanDagTasks(orchTasks, cancelledTickets)
+  if (orphans.length) {
+    const lines = orphans
+      .map((o) => `  ${o.ticket} (${o.ticketStatus}) ← task ${o.taskId} [${o.taskStatus}] ${o.title}`)
+      .join('\n')
+    throw new Error(
+      `orphan DAG detect FAIL — ${orphans.length} task treo dưới ticket đã cancel/failed (portal PG không cascade orchestration):\n${lines}\n` +
+      'report-only: KHÔNG tự dọn ở đây — dọn qua destructive guard chuẩn (dry-run + backup + scoped + re-verify)'
+    )
+  }
+  return { orphans: [], checked: (orchTasks || []).length }
+}
