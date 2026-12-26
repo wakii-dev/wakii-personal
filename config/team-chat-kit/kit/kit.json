@@ -1491,7 +1491,21 @@
       ],
       "outputs": "test results stdout",
       "owner": "team-core"
+    },
+    {
+      "name": "context-bundle.mjs",
+      "type": "bin",
+      "category": "infra",
+      "description": "context.bundle — startup pack 1 call (room/dag/checkpoint/lessons/docs) JSON stdout, thuần đọc",
+      "inputs": [
+        "<room>",
+        "--client <id>",
+        "--docs <dir>",
+        "--last <N>"
+      ],
+      "outputs": "JSON context-bundle/1 stdout",
+      "owner": "team-core"
     }
   ],
-  "kitHash": "b50e31becd266306"
+  "kitHash": "eb2b3c96ceb0482c"
 }
