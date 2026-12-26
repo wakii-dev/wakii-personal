@@ -51,13 +51,6 @@ CREATE TABLE ledger (
 );
 CREATE UNIQUE INDEX idx_ledger_session ON ledger(room, session) WHERE session <> '';
 
-CREATE TABLE commands (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  action TEXT NOT NULL,
-  payload TEXT NOT NULL,
-  taken_at INTEGER
-);
-
 CREATE TABLE kv (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER);
 `
   },
@@ -637,6 +630,14 @@ CREATE INDEX IF NOT EXISTS idx_company_knowledge_artifacts_access_scope ON compa
 CREATE INDEX IF NOT EXISTS idx_company_risks_status ON company_risks(status);
 CREATE INDEX IF NOT EXISTS idx_company_risks_severity ON company_risks(severity);
 CREATE INDEX IF NOT EXISTS idx_learning_correlation ON company_learning_entries(correlation_id);
+`
+  },
+  {
+    // v24 (P3.2 queue Wakii): DROP commands — command queue dead code
+    // (takeCommands/enqueueCommand 0 caller ngoài test, hàm đã xóa).
+    version: 24,
+    sql: `
+DROP TABLE IF EXISTS commands;
 `
   }
 ]
