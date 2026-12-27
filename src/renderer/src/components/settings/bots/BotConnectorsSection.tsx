@@ -4,6 +4,7 @@ import { Plus } from 'lucide-react'
 import { AddConnectorButton } from '@/components/bots/AddConnectorButton'
 import { BotAppBrandLogo } from '@/components/bots/apps/BotAppBrandLogo'
 import { BotToolAppRow } from '@/components/bots/apps/BotToolAppRow'
+import type { BotToolApp } from '@/components/bots/apps/bot-tool-apps'
 import {
   type BotConnectorEntry,
   useBotConnectorInventory
@@ -94,7 +95,7 @@ function BotConnectorEntryCard({
     case 'gitlab':
       return <BotGitLabCard bot={bot} title={title} />
     case 'app':
-      return <BotToolAppRow bot={bot} entry={entry} title={title} />
+      return <BotToolAppRow bot={bot} entry={entry as BotToolApp} title={title} />
     case 'jira':
       return <BotJiraCard bot={bot} jira={entry.jira} title={title} />
   }
