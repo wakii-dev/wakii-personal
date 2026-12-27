@@ -2,13 +2,16 @@
   "schemaVersion": 1,
   "skills": {
     "be-api-contract": [
-      "2e27aa2d41f288a174f13046cfae2eb2dcd1e2bd1aa0c8359af5fa35a96967a6"
+      "2e27aa2d41f288a174f13046cfae2eb2dcd1e2bd1aa0c8359af5fa35a96967a6",
+      "431246231373d186eeadf20d0431f35ec22467dda1c2b596b9fe61552556466c"
     ],
     "be-messaging-kafka": [
-      "249125d392b9e18974c5dcf85f443b085c6da4a2c3b3c71992173ebceb98e223"
+      "249125d392b9e18974c5dcf85f443b085c6da4a2c3b3c71992173ebceb98e223",
+      "3de67095f7b30806da62198f03f9602945f9ea74d3a9a6e06d4783c10a7b70db"
     ],
     "be-service-ops": [
-      "1cefae2d452a5de5ad41c6a77c08798e1fb18d1833f5148e7db014ae599c756f"
+      "1cefae2d452a5de5ad41c6a77c08798e1fb18d1833f5148e7db014ae599c756f",
+      "4e5412e7cbb7662ff1160e0cc69cc3c72653d41c6f5d911d4298713c3ddf4368"
     ],
     "bot-setup": [
       "30561f3f4bf3e0cf4beb5ddaa36533a3cc89e0f22d0365a7e0942951aff68f66",
@@ -41,6 +44,7 @@
       "7f3aaa6ec84455f5dfaeb72d1591e80e662f297b84d747b6dc6c01bfddba09e7"
     ],
     "contract-first": [
+      "08694de4913ca4b4830afc79ca0f59bd1af142a21cedbcbbb1f509767783ada2",
       "3eaacf16a9bbd92888659e9c1e15b0fa4eb96a41c257dd9e08f2e63b824f0cea"
     ],
     "crew-recovery": [
@@ -48,9 +52,11 @@
       "cd5088a3141544e9a63534b43b5cd351755aceaace53aab53e7cece32060d902"
     ],
     "dart-flutter-patterns": [
-      "43b6e45cc3f15d8de113ed2aa9884528a9207f83f6bb1901f72a712698705706"
+      "43b6e45cc3f15d8de113ed2aa9884528a9207f83f6bb1901f72a712698705706",
+      "b02354ad15e7e805111f0b6d8eda206dbfc9f3a40f8418ac27592c8227b1990b"
     ],
     "database-migrations": [
+      "8b77fdae8726708875c50331def07da0916b813ff53a045bb3fb2e0e2c64b548",
       "dad2f1964295eee14a96e06213ce3f60992bbcdc1f37a50c828bbc2e1abd79dd"
     ],
     "delegate": [
@@ -59,16 +65,19 @@
       "b228f712f3dbbb07da7e3f5eff6d510206f153103dc41ef1714c1d6920ab3fdf"
     ],
     "design-taste-frontend": [
-      "8c207109f7a96542af80630cf1d5d26527b70351d88d4249fb95999d830e07e5"
+      "8c207109f7a96542af80630cf1d5d26527b70351d88d4249fb95999d830e07e5",
+      "f3a4f5a534229782529810954e2f3199a7b9b9bfbaceb87ae3f9d0729b0e2265"
     ],
     "dispatch-brief": [
       "18ada1a73994dcdb4076915bea2adbf2025b6e732f4edd475e05a813a5718fb0",
       "30f5390d1d4a3733bf689c1ff68a417669fa071c183441bc78c1d245959a0fc5"
     ],
     "docker-patterns": [
+      "7d6621a2d6b0a645a6b2b96e9dbda60eca12ff80af2bfda9fe22ad8ce198d0d7",
       "c0cedeb9b64d4468f5af3bb0a97659c654f0ceb916acbec867a29dc682dd633f"
     ],
     "error-handling": [
+      "774a4188061262f3101a302855ff26289767970abed38518498f7f1dd5e84bf0",
       "e8eec6756c950b570486493e64e3bf14c12baf6bf0858bf3928097fe2bfeaf79"
     ],
     "executing-plans": [
@@ -81,10 +90,12 @@
       "737bf1e246d84819b33056b236175a76738b9450a2946a72983336d58f336426"
     ],
     "figma-orientation": [
-      "4775dfc30ce34af5f517fa8c9ee7ec93d76febefce815f6103b4912b217cba38"
+      "4775dfc30ce34af5f517fa8c9ee7ec93d76febefce815f6103b4912b217cba38",
+      "47fd28dfbc06051fbce908ef8e3b1af8c03ff1ad1a4ed524805c1a67f937d73b"
     ],
     "flutter-dart-code-review": [
-      "5ceac13c9b99c97340f9a47c081737aceee1f803ed9045b7fbc980243b01db03"
+      "5ceac13c9b99c97340f9a47c081737aceee1f803ed9045b7fbc980243b01db03",
+      "8acf9a2ad7834ad95cfa6f3fe695dff584a85b98e354a7adc612ff6054dfb5e5"
     ],
     "frontend-design": [
       "1608ea77fbb6fc30d13a97d12cfa8ebf31358d40f0dd97beed24829d6b3f45dd"
@@ -94,12 +105,15 @@
       "ccd66a93f92de80f32ace491bc1a684818d5327db0e7cd9c1750fde4e69af21c"
     ],
     "hexagonal-architecture": [
-      "1579f70e4cd5a2dde39d29a2055d18b39f06b063a308d3b43a498900c99495b7"
+      "1579f70e4cd5a2dde39d29a2055d18b39f06b063a308d3b43a498900c99495b7",
+      "779f6b82b245b45fae9f4aa511bd26bc7190be68a215d76241314e69a81760ce"
     ],
     "i18n-ui-layout": [
-      "7491cbcfd6899f0ddcaf0813aea02333a2832a6504ab0ea69df316232fdbeda7"
+      "7491cbcfd6899f0ddcaf0813aea02333a2832a6504ab0ea69df316232fdbeda7",
+      "e8e670e7303e7bd2582112d0536b4dfd73141c45f0a1f86b5d9554eacc75c216"
     ],
     "image-to-code": [
+      "1633d226019c770f067ad9fc1ef60b111d1b737d77f965995ff313129df8c5d2",
       "54c69584b1ff6a3adb04591f2f35bd27a39970f478627404b643b23b83d4a081"
     ],
     "investigate-first": [
@@ -115,7 +129,8 @@
       "fa1c0556a7cccac21b2113714d66470589bb2be33a0c77098c0f645e37f2eada"
     ],
     "kubernetes-patterns": [
-      "808b2ec032224e251f1bef9f6e9879e88e2e7abd0feb393632fb6042d8ac5ecc"
+      "808b2ec032224e251f1bef9f6e9879e88e2e7abd0feb393632fb6042d8ac5ecc",
+      "afaa1bc7178a6feba56178609123ab0217de13c94de3e3faec87c2291ab6bbd0"
     ],
     "latency-critical-systems": [
       "e533b86d34fe05f5db46365608e15df35386f4d9ad2b8d9d0a350cce5fa8b59d"
@@ -346,18 +361,23 @@
       "efe19684bb9052ea4510af28cc23c4a8f08199e7390c36b2c1ed37d1f8d53187"
     ],
     "postgres-patterns": [
+      "60b41df6e5a6a2f65c38edeb12dfdfb430f2c6db4befe2d1e5b699bbc2d626e7",
       "9c8c391ae9e9aa87faa7ca091e1d395c97766df14080d0bfbea8a97721776163"
     ],
     "prompt-master": [
-      "b85718374d27bbada453791af92b7ae0b3256e5552d2f3f9d940ca4183131e4b"
+      "b85718374d27bbada453791af92b7ae0b3256e5552d2f3f9d940ca4183131e4b",
+      "cbdefd912ef9a886be75e92ad9bbf895e36ed0845c7dba059917a7ff35502b13"
     ],
     "react-native-patterns": [
+      "7d7f1f1c3b9e1437e5cf719db6cdfb47055cfdea3ea81f4d1ef334820626e558",
       "caf04da7ea1f20213b010f24dc19a8a20f1939c928156caa2f0482f26c31b12b"
     ],
     "react-performance": [
+      "2bfca3d7d65b776d6e61447ce73161116e71ffc8747a750437c8ee4e5dbe483a",
       "ac76e8694d4f802a7bccc3c07a73ac68ace6d82a65ea10f10d8b7384dda61a8f"
     ],
     "redis-patterns": [
+      "21f5326220737e4f81a1afc05d0b8f887abbb3c9ab07cb341360c4621827e734",
       "6cabb1cd03174a0584ff3538371c780aba90da156db15260691278ed3307d8fe"
     ],
     "scenario-browser": [

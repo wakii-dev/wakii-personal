@@ -1273,5 +1273,12 @@
     "text": "SF·T",
     "dynamic": true,
     "count": 1
+  },
+  {
+    "filePath": "src/shared/bots/bot-mcp-apps.ts",
+    "kind": "catalog-data:line",
+    "text": "Read and update issues and merge requests",
+    "dynamic": false,
+    "count": 1
   }
 ]
