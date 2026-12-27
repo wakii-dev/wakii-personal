@@ -166,7 +166,8 @@ export const ghMutationsAndProjectsApi = {
   },
   checkOrcaStarred: (): Promise<boolean | null> => ipcRenderer.invoke('gh:checkWakiiStarred'),
   starOrca: (source: AppStarSource): Promise<boolean> => ipcRenderer.invoke('gh:starWakii', source),
-  starWakii: (source: AppStarSource): Promise<boolean> => ipcRenderer.invoke('gh:starWakii', source),
+  starWakii: (source: AppStarSource): Promise<boolean> =>
+    ipcRenderer.invoke('gh:starWakii', source),
   rateLimit: (args?: { force?: boolean }): Promise<GetRateLimitResult> =>
     ipcRenderer.invoke('gh:rateLimit', args),
   diagnoseAuth: (args?: { host?: string }): Promise<GhAuthDiagnostic> =>

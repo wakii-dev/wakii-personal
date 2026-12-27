@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import { SearchReplacePreviewModal } from './search-replace-preview-modal'
 import type { ReplaceAllRunSummary } from './search-replace-all-runner'
-import { visit, type ReactElementLike } from './file-explorer/tree/file-explorer-element-tree-test-harness'
+import {
+  visit,
+  type ReactElementLike
+} from './file-explorer/tree/file-explorer-element-tree-test-harness'
 
 vi.mock('../editor/editor-lazy-views', () => ({
   DiffViewer: (props: Record<string, unknown>) => ({
@@ -171,7 +174,12 @@ describe('SearchReplacePreviewModal', () => {
 
   it('blocks confirm when the run was cancelled or stopped', () => {
     const cancelled = findTestIds(
-      renderModal({ summary: makeSummary({ cancelled: true, counts: { replaced: 0, skippedDirty: 0, skippedStale: 0, errors: 0, unprocessed: 2 } }) })
+      renderModal({
+        summary: makeSummary({
+          cancelled: true,
+          counts: { replaced: 0, skippedDirty: 0, skippedStale: 0, errors: 0, unprocessed: 2 }
+        })
+      })
     )
     expect(cancelled.get('replace-preview-confirm')?.props['disabled']).toBe(true)
 

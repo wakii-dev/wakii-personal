@@ -51,7 +51,9 @@ describe('v54 recipe tables migration (item 16 Phase B)', () => {
       "INSERT INTO recipe_step_runs (id, run_id, step_id, iteration, status) VALUES ('rs1', 'rr1', 'investigate', 1, 'done')"
     )
     const row = db.db
-      .prepare('SELECT r.recipe_name, s.step_id FROM recipe_runs r JOIN recipe_step_runs s ON s.run_id = r.id')
+      .prepare(
+        'SELECT r.recipe_name, s.step_id FROM recipe_runs r JOIN recipe_step_runs s ON s.run_id = r.id'
+      )
       .get() as { recipe_name: string; step_id: string }
     expect(row).toEqual({ recipe_name: 'fix-pipeline', step_id: 'investigate' })
     db.close()

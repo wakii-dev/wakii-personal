@@ -188,9 +188,7 @@ export function CustomAppStep({
         logo={appLogo}
         title={appTitle(phase.name)}
         onPaste={(paste) => setPhase({ ...phase, paste })}
-        onOpenAgain={
-          phase.owned ? () => signIn(phase.name, true) : undefined
-        }
+        onOpenAgain={phase.owned ? () => signIn(phase.name, true) : undefined}
         onEnded={(outcome) =>
           setPhase(
             outcome === 'done'

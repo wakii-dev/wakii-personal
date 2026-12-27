@@ -69,3 +69,4 @@ inline src/renderer/src/web/preload-api/preferences/web-ui-api.ts
 inline src/shared/keybindings/definitions-core-1.ts
 inline src/shared/settings/global-settings-types.ts
 inline src/shared/terminal/runtime/runtime-terminal-contracts.ts
+inline src/renderer/src/lib/file-icons/file-type-icons.ts

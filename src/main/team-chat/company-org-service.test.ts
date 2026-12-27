@@ -68,7 +68,12 @@ describe('Department — duplicate code', () => {
 
   it('audit chỉ có event của mutation thành công', async () => {
     const org = await import('./company-org-service')
-    const dept = org.createDepartment({ code: 'product', name: 'Product', description: 'd', actor: 'ceo' })
+    const dept = org.createDepartment({
+      code: 'product',
+      name: 'Product',
+      description: 'd',
+      actor: 'ceo'
+    })
     expect(() =>
       org.createDepartment({ code: 'product', name: 'Product 2', description: 'd', actor: 'ceo' })
     ).toThrow()
@@ -139,7 +144,12 @@ describe('assignDepartmentHead', () => {
   it('head không tồn tại → throw; gán hợp lệ + clear null; audit action org.assign-head', async () => {
     const reg = await import('./company-bot-registry')
     const org = await import('./company-org-service')
-    const dept = org.createDepartment({ code: 'eng', name: 'Engineering', description: 'd', actor: 'x' })
+    const dept = org.createDepartment({
+      code: 'eng',
+      name: 'Engineering',
+      description: 'd',
+      actor: 'x'
+    })
     expect(() => org.assignDepartmentHead(dept.departmentId, 'ghost', 'ceo')).toThrow(/ghost/)
 
     reg.registerBot({ botId: 'smith', source: 'native', actor: 'seed' })
@@ -161,7 +171,12 @@ describe('Position — createPosition qua service', () => {
   it('department thiếu → throw; tạo đủ trường; level sai throw; list ORDER BY title', async () => {
     const org = await import('./company-org-service')
     const pos = await import('./company-position-service')
-    const dept = org.createDepartment({ code: 'eng', name: 'Engineering', description: 'd', actor: 'x' })
+    const dept = org.createDepartment({
+      code: 'eng',
+      name: 'Engineering',
+      description: 'd',
+      actor: 'x'
+    })
 
     expect(() =>
       pos.createPosition({ departmentId: 'dept-missing', title: 'T', level: 'lead', actor: 'x' })
@@ -237,7 +252,12 @@ describe('Audit per mutation', () => {
   it('create/update mỗi mutation đúng 1 event (subject department, before/after JSON); no-op không audit', async () => {
     const reg = await import('./company-bot-registry')
     const org = await import('./company-org-service')
-    const dept = org.createDepartment({ code: 'eng', name: 'Engineering', description: 'd0', actor: 'ceo' })
+    const dept = org.createDepartment({
+      code: 'eng',
+      name: 'Engineering',
+      description: 'd0',
+      actor: 'ceo'
+    })
 
     const created = reg.listAuditEvents('department', dept.departmentId)
     expect(created).toHaveLength(1)
@@ -277,7 +297,11 @@ describe('Migration v15 — company_departments + company_positions', () => {
           )
           .all() as { name: string }[]
       ).map((r) => r.name)
-      expect(names).toEqual(['company_departments', 'company_positions', 'idx_company_positions_dept'])
+      expect(names).toEqual([
+        'company_departments',
+        'company_positions',
+        'idx_company_positions_dept'
+      ])
 
       db1
         .prepare(
@@ -294,9 +318,11 @@ describe('Migration v15 — company_departments + company_positions', () => {
           .prepare('SELECT department_id FROM company_departments WHERE department_id = ?')
           .get('dept-mig')
       ).toEqual({ department_id: 'dept-mig' })
-      expect(db2.prepare('SELECT version FROM schema_migrations WHERE version = 15').get()).toEqual({
-        version: 15
-      })
+      expect(db2.prepare('SELECT version FROM schema_migrations WHERE version = 15').get()).toEqual(
+        {
+          version: 15
+        }
+      )
       db2.close()
     } finally {
       rmSync(dir, { recursive: true, force: true })

@@ -43,9 +43,7 @@ describe('fs:readWakiiDocument', () => {
     registerFilesystemReadHandlers({ store: {} } as never)
     const handler = registeredHandler('fs:readWakiiDocument')
     const payload = { path: '/repo/map.wakii', mindmap: { wakiiMindmap: 1 } }
-    mocks.resolveOpenedWakiiFiles.mockResolvedValue([
-      { payload, contentHash: 'abc' }
-    ])
+    mocks.resolveOpenedWakiiFiles.mockResolvedValue([{ payload, contentHash: 'abc' }])
 
     const result = await handler({}, { filePath: '/repo/../repo/map.wakii' })
 

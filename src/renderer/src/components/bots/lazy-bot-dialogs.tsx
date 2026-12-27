@@ -35,8 +35,7 @@ const GroupMembers = lazyWithPreload(
   { reloadKey: 'bot-group-members-dialog' }
 )
 const AddConnector = lazyWithPreload(
-  () =>
-    import('./AddConnectorDialog').then((module) => ({ default: module.AddConnectorDialog })),
+  () => import('./AddConnectorDialog').then((module) => ({ default: module.AddConnectorDialog })),
   { reloadKey: 'add-connector-dialog' }
 )
 

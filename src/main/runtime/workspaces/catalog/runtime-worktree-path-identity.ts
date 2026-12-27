@@ -7,7 +7,11 @@ import {
   normalizeRuntimePathForComparison
 } from '../../../../shared/file-access/cross-platform-path'
 import { parsePtySessionId } from '../../../../shared/terminal/pty/lifecycle/pty-session-id-format'
-import { splitWorktreeId, worktreeIdentityKey, worktreeIdsEqual } from '../../../../shared/worktree/id'
+import {
+  splitWorktreeId,
+  worktreeIdentityKey,
+  worktreeIdsEqual
+} from '../../../../shared/worktree/id'
 import { normalizeLocalBranchName } from './runtime-worktree-selection'
 
 export type ResolvedWorktree = Worktree & {

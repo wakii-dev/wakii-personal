@@ -12,7 +12,7 @@ That's the entire diff. Because `PLUGIN_PANEL_ACTIONS` (the panel-bridge allowli
 
 The panel bridge is deliberately a closed transport — only `workspace.readContext`, `terminal.sendText`, `notifications.show` are panel-callable today. That's the right security posture, but it has a side effect: **a panel can never display dynamic data**, even data produced by its own worker. The only "output" channel a panel has is typing text into a terminal.
 
-Workers, by contrast, have full Node access (they can shell out to CLIs, fetch, etc.) and can already write results to plugin-private storage. Opening *read-only* `storage.get` to the panel closes the loop:
+Workers, by contrast, have full Node access (they can shell out to CLIs, fetch, etc.) and can already write results to plugin-private storage. Opening _read-only_ `storage.get` to the panel closes the loop:
 
 ```
 worker (Node, no CSP) ──storage.set──► plugin-private KV ──storage.get──► panel iframe (render)
@@ -21,7 +21,7 @@ worker (Node, no CSP) ──storage.set──► plugin-private KV ──storage
 Threat-model analysis for why this specific method is safe to expose:
 
 - **Read-only**: `mutation: false`. `storage.set`/`storage.delete` stay worker-only.
-- **Plugin-private scope**: the storage binding keys by `pluginId` — a panel can only read values its *own* plugin wrote, never another plugin's.
+- **Plugin-private scope**: the storage binding keys by `pluginId` — a panel can only read values its _own_ plugin wrote, never another plugin's.
 - **No new capability surface**: still gated behind the existing `storage` capability consent.
 - **Same bridge protections as existing actions**: session-token binding (32–128 chars, issued at panel load), 64 KB message cap, 30-msg/10s rate limit, zod-validated params.
 - **Size-bounded**: storage values are already capped at 256 KB per key by the store itself.

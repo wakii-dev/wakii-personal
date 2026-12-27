@@ -42,10 +42,7 @@ export async function activateWakiiExplorerFile(args: {
   }
   if ('error' in payload) {
     toast.error(
-      translate(
-        INVALID_MINDMAP_TOAST_KEY,
-        'This file is not a valid mindmap — opening it as text.'
-      )
+      translate(INVALID_MINDMAP_TOAST_KEY, 'This file is not a valid mindmap — opening it as text.')
     )
     return false
   }

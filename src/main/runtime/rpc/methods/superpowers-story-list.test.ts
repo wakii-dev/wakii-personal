@@ -501,7 +501,11 @@ describe('superpowers.storyList — mindmaps/*.wakii discovery (VU-14 SF-5)', ()
     const stories = await listStoriesForRuntime(runtime)
 
     expect(stories).toHaveLength(1)
-    expect(stories[0]).toMatchObject({ storyId: 'mindmaps/bad.wakii', parseError: true, sfTotal: 0 })
+    expect(stories[0]).toMatchObject({
+      storyId: 'mindmaps/bad.wakii',
+      parseError: true,
+      sfTotal: 0
+    })
   })
 
   it('lists both sources: mindmaps .wakii and legacy brackets coexist', async () => {

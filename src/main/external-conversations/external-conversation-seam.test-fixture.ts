@@ -14,7 +14,9 @@ import { fakeLinkStore } from './external-conversation.test-fixture'
 export function harness(
   records = fakeLinkStore(),
   db = new OrchestrationDb(':memory:'),
-  extra: Partial<Pick<ExternalConversationSeamDeps, 'namePlace' | 'promptsAudience' | 'askerImages'>> = {}
+  extra: Partial<
+    Pick<ExternalConversationSeamDeps, 'namePlace' | 'promptsAudience' | 'askerImages'>
+  > = {}
 ) {
   const removed = new Set<(worktreeId: string) => void>()
   const hookRows = new Map<string, AgentStatusIpcPayload>()

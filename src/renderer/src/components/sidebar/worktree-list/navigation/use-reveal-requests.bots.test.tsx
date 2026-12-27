@@ -171,7 +171,14 @@ beforeEach(() => {
     worktreesByRepo: { [repo.id]: [worker, projectRow] },
     settings: { ...getDefaultSettings('/home/me'), botsEnabled: true },
     hideBotCreatedWorkspaces: true,
-    botSidebarView: { sortBy: 'manual', hidePausedBots: false, hideSleepingBots: false, hideSleepingWorkers: false, hideSharedBots: false, hidePoppedOutBots: false }
+    botSidebarView: {
+      sortBy: 'manual',
+      hidePausedBots: false,
+      hideSleepingBots: false,
+      hideSleepingWorkers: false,
+      hideSharedBots: false,
+      hidePoppedOutBots: false
+    }
   })
   bots.list = [bot]
   children.map = new Map([[getFolderWorkspaceHostIdentity(home), [worker]]])

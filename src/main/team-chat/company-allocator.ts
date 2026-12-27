@@ -98,8 +98,7 @@ export function evaluateAllocation(request: AllocationRequest): AllocationResult
   assertNonEmpty('action', request.action)
   assertNonEmpty('actor', request.actor)
   const now = Date.now()
-  const concurrencyLimit =
-    request.concurrencyLimit ?? DEFAULT_BOT_CONCURRENCY_LIMIT
+  const concurrencyLimit = request.concurrencyLimit ?? DEFAULT_BOT_CONCURRENCY_LIMIT
   const engine = createPolicyEngine()
   const candidates: AllocatorCandidate[] = []
   for (const bot of listBots()) {
@@ -116,18 +115,25 @@ export function evaluateAllocation(request: AllocationRequest): AllocationResult
       return assoc === null || !skillCatalogAllows(skillId)
     })
     // 4. policy — chỉ 'allow' pass (deny/approval_required/unknown fail-closed)
-    const decision = engine.authorize(request.action, botId, { projectId: request.projectId ?? null })
+    const decision = engine.authorize(request.action, botId, {
+      projectId: request.projectId ?? null
+    })
     const policyAllowed = decision.effect === 'allow'
     // 5. workload
     const activeSquadCount = countActiveSquads(botId, now)
     const workloadOk = activeSquadCount < concurrencyLimit
     // 6. conflict-of-interest (ADR-011 §22.4)
-    const conflict = request.independentOfBotId !== null &&
+    const conflict =
+      request.independentOfBotId !== null &&
       request.independentOfBotId !== undefined &&
       request.independentOfBotId === botId
     const eligible =
-      identityActive && membershipActive && missingSkills.length === 0 &&
-      policyAllowed && workloadOk && !conflict
+      identityActive &&
+      membershipActive &&
+      missingSkills.length === 0 &&
+      policyAllowed &&
+      workloadOk &&
+      !conflict
     // factors — đủ 7 cho MỌI candidate (explainable §16.3)
     const skillFitScore = eligible
       ? request.requiredSkills.length * 3 +
@@ -153,7 +159,9 @@ export function evaluateAllocation(request: AllocationRequest): AllocationResult
       {
         factorId: 'availability',
         score: eligible && identityActive ? 1 : 0,
-        reason: identityActive ? 'identity active' : `identity ${getBot(botId)?.status ?? 'missing'}`
+        reason: identityActive
+          ? 'identity active'
+          : `identity ${getBot(botId)?.status ?? 'missing'}`
       },
       {
         factorId: 'workload',
@@ -163,7 +171,9 @@ export function evaluateAllocation(request: AllocationRequest): AllocationResult
       {
         factorId: 'project_context',
         score:
-          eligible && request.projectId !== null && request.projectId !== undefined &&
+          eligible &&
+          request.projectId !== null &&
+          request.projectId !== undefined &&
           hasProjectContext(botId, request.projectId, now)
             ? 2
             : 0,
@@ -221,10 +231,11 @@ export function evaluateAllocation(request: AllocationRequest): AllocationResult
       score: c.score,
       activeSquadCount: countActiveSquads(c.botId, now)
     }))
-    .sort((a, b) =>
-      b.score - a.score ||
-      a.activeSquadCount - b.activeSquadCount ||
-      (a.botId < b.botId ? -1 : a.botId > b.botId ? 1 : 0)
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        a.activeSquadCount - b.activeSquadCount ||
+        (a.botId < b.botId ? -1 : a.botId > b.botId ? 1 : 0)
     )
   const result: AllocationResult = {
     allocationId: createNonSecureContextUuid(),

@@ -147,7 +147,14 @@ export function OrcaLogo(): React.JSX.Element {
       xmlns="http://www.w3.org/2000/svg"
       style={{ opacity: 0.9, verticalAlign: 'middle' }}
     >
-      <path d="M26 42 L44 88 L64 48 L84 88 L102 42" stroke="#45E0A8" stroke-width={13} stroke-linecap="round" stroke-linejoin="round" transform="translate(-3 -1)" />
+      <path
+        d="M26 42 L44 88 L64 48 L84 88 L102 42"
+        stroke="#45E0A8"
+        stroke-width={13}
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        transform="translate(-3 -1)"
+      />
       <circle cx={106} cy={86} r={8.5} fill="#D7E2DD" />
     </svg>
   )

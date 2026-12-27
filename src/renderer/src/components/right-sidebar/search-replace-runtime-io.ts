@@ -1,7 +1,9 @@
-import { recordSelfWrite, clearSelfWrite, SELF_WRITE_REMOTE_TTL_MS } from '@/components/editor/external-changes/editor-self-write-registry'
 import {
-  readRuntimeFileContent
-} from '@/runtime/files/reads/runtime-file-read-client'
+  recordSelfWrite,
+  clearSelfWrite,
+  SELF_WRITE_REMOTE_TTL_MS
+} from '@/components/editor/external-changes/editor-self-write-registry'
+import { readRuntimeFileContent } from '@/runtime/files/reads/runtime-file-read-client'
 import { statRuntimePath } from '@/runtime/files/metadata/runtime-file-metadata-client'
 import { writeRuntimeFile } from '@/runtime/files/mutations/runtime-file-mutation-client'
 import { getRelativePathInsideWorktree } from '@/runtime/files/runtime-file-routing'
@@ -45,6 +47,11 @@ export function buildReplaceAllIo(context: RuntimeFileOperationArgs): ReplaceAll
             file.worktreeId === context.worktreeId && file.filePath === filePath && file.isDirty
         ),
     stamp: (filePath, content) =>
-      recordSelfWrite(filePath, content, runtimeEnvironmentId, remoteEcho ? SELF_WRITE_REMOTE_TTL_MS : undefined)
+      recordSelfWrite(
+        filePath,
+        content,
+        runtimeEnvironmentId,
+        remoteEcho ? SELF_WRITE_REMOTE_TTL_MS : undefined
+      )
   }
 }

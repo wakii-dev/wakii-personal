@@ -15,5 +15,6 @@ paths:
 5. Look-around Orca (2h/lần) là lớp quét độc lập với captain — giữ bật, không tắt khi refactor.
 
 Ví dụ:
+
 - WRONG: dispatch weaver xong, item ở In progress, không ai hẹn giờ kiểm — bot chết thì item treo vô hạn.
 - CORRECT: dispatch + automation --once --by 45m; hết hạn → check git/worktree ps: xong thì đóng item, working thì gia hạn, stall thì nhắc trong room → 15' nữa không phản hồi thì crew-recovery + item về Waiting kèm lý do.

@@ -23,11 +23,7 @@ export function assertBotGroupSessionAccess(
   }
   // Fork: callers that predate the human gate pass no caller identity; the human check is theirs
   // to make, so only identified non-human callers are refused here.
-  if (
-    caller !== undefined &&
-    caller?.kind !== 'desktop' &&
-    caller?.kind !== 'paired-device'
-  ) {
+  if (caller !== undefined && caller?.kind !== 'desktop' && caller?.kind !== 'paired-device') {
     throw new Error(
       'Only a human can operate a group bot session. Use explicit bot questions and handoffs for peer work.'
     )

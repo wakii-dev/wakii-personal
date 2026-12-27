@@ -123,8 +123,8 @@ function harness(
   })
   const host = testRunPower()
   const runner = new BotLookAroundRunner({
-      // Fork port: upstream's deps close superseded looks; the fork test needs no cleanup.
-      closeSupersededLooks: async () => {},
+    // Fork port: upstream's deps close superseded looks; the fork test needs no cleanup.
+    closeSupersededLooks: async () => {},
     bots: () => [bot],
     store,
     hadConversation: async () => options.hadConversation ?? true,

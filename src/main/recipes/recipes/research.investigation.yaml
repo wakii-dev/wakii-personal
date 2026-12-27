@@ -12,7 +12,7 @@ steps:
     agentRef: research.scout
     prompt: Investigate the question using read-only sources and produce an evidence-backed report.
     inputs:
-      question: "$input.question"
+      question: '$input.question'
     inputTypes:
       question: string
     outputs:
@@ -26,5 +26,5 @@ steps:
 outputs:
   report:
     type: artifact_ref
-    from: "$node.investigate.findings"
+    from: '$node.investigate.findings'
     required: true

@@ -12,7 +12,14 @@ function deps(
   realpathRoot: WslMappedDriveShareDeps['realpathRoot'],
   overrides: Partial<WslMappedDriveShareDeps> = {}
 ): WslMappedDriveShareDeps {
-  return { isRootBlocked: async () => false, platform: 'win32', realpathRoot, now: () => 0, timeoutMs: 50, ...overrides }
+  return {
+    isRootBlocked: async () => false,
+    platform: 'win32',
+    realpathRoot,
+    now: () => 0,
+    timeoutMs: 50,
+    ...overrides
+  }
 }
 
 afterEach(() => {

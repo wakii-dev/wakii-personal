@@ -127,7 +127,11 @@ it('drops a queued ask when this window edits the item, and asks once per list r
     marks: { gone: { cleared: 3 }, edited: { cleared: 3 } }
   }
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the catalog and sync only read these bot fields.
-  const bot = { id: 'prune-bot-2', hostId: 'local', itemActivityMarks: host.marks } as unknown as Bot
+  const bot = {
+    id: 'prune-bot-2',
+    hostId: 'local',
+    itemActivityMarks: host.marks
+  } as unknown as Bot
   publishBots([bot])
   useAppStore.setState({ botItemActivityMarks: {}, persistedUIReady: true })
   fakeHost(host, {})
@@ -160,7 +164,11 @@ it('asks again, backing off, when the host could not check a prune, while edits 
     unverified: { x: 2 }
   }
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the catalog and sync only read these bot fields.
-  const bot = { id: 'prune-bot-3', hostId: 'local', itemActivityMarks: host.marks } as unknown as Bot
+  const bot = {
+    id: 'prune-bot-3',
+    hostId: 'local',
+    itemActivityMarks: host.marks
+  } as unknown as Bot
   publishBots([bot])
   useAppStore.setState({ botItemActivityMarks: {}, persistedUIReady: true })
   // x is snoozed on the host: its unread no longer decides anything.
@@ -199,7 +207,11 @@ it("backs each unchecked ask off on its own: another's answer leaves it, and its
     unverified: { x: 2 }
   }
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the catalog and sync only read these bot fields.
-  const bot = { id: 'prune-bot-4', hostId: 'local', itemActivityMarks: host.marks } as unknown as Bot
+  const bot = {
+    id: 'prune-bot-4',
+    hostId: 'local',
+    itemActivityMarks: host.marks
+  } as unknown as Bot
   publishBots([bot])
   useAppStore.setState({ botItemActivityMarks: {}, persistedUIReady: true })
   // Both snoozed on the host: their unreads no longer decide anything.
@@ -249,7 +261,11 @@ it("forgets an unchecked ask's backoff once this window edits the item", async (
     unverified: { x: 1 }
   }
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the catalog and sync only read these bot fields.
-  const bot = { id: 'prune-bot-5', hostId: 'local', itemActivityMarks: host.marks } as unknown as Bot
+  const bot = {
+    id: 'prune-bot-5',
+    hostId: 'local',
+    itemActivityMarks: host.marks
+  } as unknown as Bot
   publishBots([bot])
   useAppStore.setState({ botItemActivityMarks: {}, persistedUIReady: true })
   fakeHost(host, { x: { othersLast: 4, listed: false } })
@@ -283,7 +299,11 @@ it('keeps no backoff for an ask answered unchecked after this window edited its 
     unverified: { x: 1 }
   }
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the catalog and sync only read these bot fields.
-  const bot = { id: 'prune-bot-6', hostId: 'local', itemActivityMarks: host.marks } as unknown as Bot
+  const bot = {
+    id: 'prune-bot-6',
+    hostId: 'local',
+    itemActivityMarks: host.marks
+  } as unknown as Bot
   publishBots([bot])
   useAppStore.setState({ botItemActivityMarks: {}, persistedUIReady: true })
   fakeHost(host, { x: { othersLast: 4, listed: false } })

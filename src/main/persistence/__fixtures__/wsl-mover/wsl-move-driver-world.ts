@@ -183,7 +183,12 @@ export function createWslMoveWorld(userDataPath: string): WslMoveWorld {
         }
       }
     },
-    readHolding: async () => ({ repos: [], repoIds: [], folderWorkspaceIds: [], highestGeneration: 0 })
+    readHolding: async () => ({
+      repos: [],
+      repoIds: [],
+      folderWorkspaceIds: [],
+      highestGeneration: 0
+    })
   }
   let exports = 0
   let migrations = 0

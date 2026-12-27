@@ -65,7 +65,9 @@ export type RunReplaceAllParams = {
   maxFiles?: number
 }
 
-export async function runReplaceAllAcrossFiles(params: RunReplaceAllParams): Promise<ReplaceAllRunSummary> {
+export async function runReplaceAllAcrossFiles(
+  params: RunReplaceAllParams
+): Promise<ReplaceAllRunSummary> {
   const {
     candidates,
     query,
@@ -193,7 +195,12 @@ async function processFile(
 
   if (derived.newContent === readResult.content) {
     summary.counts.skippedStale += 1
-    return { ...base, status: 'skipped-stale', reason: 'already matches replacement', matchCount: derived.matchCount }
+    return {
+      ...base,
+      status: 'skipped-stale',
+      reason: 'already matches replacement',
+      matchCount: derived.matchCount
+    }
   }
 
   // TOCTOU recheck, right before the write.
@@ -205,7 +212,12 @@ async function processFile(
   }
   if (baseline && (baseline.mtime !== recheck.mtime || baseline.size !== recheck.size)) {
     summary.counts.skippedStale += 1
-    return { ...base, status: 'skipped-stale', reason: 'changed on disk', matchCount: derived.matchCount }
+    return {
+      ...base,
+      status: 'skipped-stale',
+      reason: 'changed on disk',
+      matchCount: derived.matchCount
+    }
   }
 
   try {
@@ -240,9 +252,7 @@ function recordError(
 function describeError(err: unknown): string {
   const message = err instanceof Error ? err.message : String(err)
   const lower = message.toLowerCase()
-  if (
-    /too large|binary|eperm|eacces|permission|enoent|no such file|is a directory/.test(lower)
-  ) {
+  if (/too large|binary|eperm|eacces|permission|enoent|no such file|is a directory/.test(lower)) {
     return message
   }
   return TRANSPORT_REASON

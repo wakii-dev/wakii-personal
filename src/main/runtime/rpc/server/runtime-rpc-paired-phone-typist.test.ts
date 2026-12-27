@@ -90,11 +90,9 @@ async function declare(deviceId: string, connectionId: string, params: unknown):
 }
 
 function syncPhone(parentDeviceId: string, connectionId: string, phoneKey: string, name: string) {
-  const [phone] = server['syncDelegatedMobileDevices'](
-    parentDeviceId,
-    [{ phoneKey, name }],
-    { connectionId }
-  ).devices
+  const [phone] = server['syncDelegatedMobileDevices'](parentDeviceId, [{ phoneKey, name }], {
+    connectionId
+  }).devices
   return phone!.deviceId
 }
 

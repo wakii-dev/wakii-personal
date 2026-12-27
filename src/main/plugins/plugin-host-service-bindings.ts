@@ -168,7 +168,10 @@ export function bindPluginHostServices(input: {
       get: (key, itemKey) => new PluginKvStore(pluginsDataDir, key, 'storage.json').get(itemKey),
       set: (key, itemKey, value) =>
         // SAFETY: the host API validated this result against its zod schema before dispatch.
-        new PluginKvStore(pluginsDataDir, key, 'storage.json').set(itemKey, value as PluginJsonValue),
+        new PluginKvStore(pluginsDataDir, key, 'storage.json').set(
+          itemKey,
+          value as PluginJsonValue
+        ),
       delete: (key, itemKey) =>
         new PluginKvStore(pluginsDataDir, key, 'storage.json').delete(itemKey),
       keys: (key) => new PluginKvStore(pluginsDataDir, key, 'storage.json').keys()
@@ -176,14 +179,18 @@ export function bindPluginHostServices(input: {
     secrets: {
       get: (key, itemKey) => new PluginSecretsStore(pluginsDataDir, key).get(itemKey),
       // SAFETY: the host API's secrets result schema is a string; zod validated it before dispatch.
-      set: (key, itemKey, value) => new PluginSecretsStore(pluginsDataDir, key).set(itemKey, value as string),
+      set: (key, itemKey, value) =>
+        new PluginSecretsStore(pluginsDataDir, key).set(itemKey, value as string),
       delete: (key, itemKey) => new PluginSecretsStore(pluginsDataDir, key).delete(itemKey)
     },
     settings: {
       getAll: (key) => new PluginKvStore(pluginsDataDir, key, 'settings.json').getAll(),
       // SAFETY: the host API validated this result against its zod schema before dispatch.
       set: (key, itemKey, value) =>
-        new PluginKvStore(pluginsDataDir, key, 'settings.json').set(itemKey, value as PluginJsonValue)
+        new PluginKvStore(pluginsDataDir, key, 'settings.json').set(
+          itemKey,
+          value as PluginJsonValue
+        )
     },
     subscribeEvents
   }

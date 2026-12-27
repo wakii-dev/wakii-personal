@@ -41,14 +41,8 @@ describe('EditorBreadcrumbs', () => {
     const { container } = renderBreadcrumbs()
     const nav = container.querySelector('[data-testid="editor-breadcrumbs"]')
     expect(nav).not.toBeNull()
-    const segments = [...nav?.querySelectorAll('[data-testid="breadcrumb-segment"]') ?? []]
-    expect(segments.map((s) => s.textContent)).toEqual([
-      'src',
-      'lib',
-      'deep',
-      'nested',
-      'file.ts'
-    ])
+    const segments = [...(nav?.querySelectorAll('[data-testid="breadcrumb-segment"]') ?? [])]
+    expect(segments.map((s) => s.textContent)).toEqual(['src', 'lib', 'deep', 'nested', 'file.ts'])
   })
 
   it('reveals the file in the explorer when a parent segment is clicked', () => {

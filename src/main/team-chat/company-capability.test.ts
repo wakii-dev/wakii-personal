@@ -56,7 +56,9 @@ describe('Capability — register/read round-trip', () => {
       actor: 'ceo'
     })
     expect(svc.getCapabilityByAction('deploy-production')?.capabilityId).toBe('deploy-prod')
-    expect(svc.getCapabilityByAction('deploy-production')?.description).toBe('Deploy lên production')
+    expect(svc.getCapabilityByAction('deploy-production')?.description).toBe(
+      'Deploy lên production'
+    )
     expect(svc.getCapabilityByAction('read-repo')).toBeNull()
   })
 
@@ -171,17 +173,43 @@ describe('Capability — revoke', () => {
     expect(JSON.parse(revoke?.beforeJson ?? '{}')).toEqual(record)
     expect(revoke?.afterJson).toBeNull()
 
-    expect(() => svc.revokeCapability('read-repo', { actor: 'ceo' })).toThrow(/không có|không tồn tại/)
+    expect(() => svc.revokeCapability('read-repo', { actor: 'ceo' })).toThrow(
+      /không có|không tồn tại/
+    )
   })
 })
 
 describe('Capability — list', () => {
   it('listCapabilities() ORDER BY risk_tier, action; filter riskTier', async () => {
     const svc = await import('./company-capability')
-    svc.registerCapability({ capabilityId: 'c-deploy-staging', action: 'deploy-staging', resourceType: 'environment', riskTier: 'R2', actor: 'ceo' })
-    svc.registerCapability({ capabilityId: 'c-read-repo', action: 'read-repo', resourceType: 'repo', riskTier: 'R0', actor: 'ceo' })
-    svc.registerCapability({ capabilityId: 'c-edit-file', action: 'edit-file', resourceType: 'worktree', riskTier: 'R1', actor: 'ceo' })
-    svc.registerCapability({ capabilityId: 'c-run-tests', action: 'run-tests', resourceType: 'worktree', riskTier: 'R0', actor: 'ceo' })
+    svc.registerCapability({
+      capabilityId: 'c-deploy-staging',
+      action: 'deploy-staging',
+      resourceType: 'environment',
+      riskTier: 'R2',
+      actor: 'ceo'
+    })
+    svc.registerCapability({
+      capabilityId: 'c-read-repo',
+      action: 'read-repo',
+      resourceType: 'repo',
+      riskTier: 'R0',
+      actor: 'ceo'
+    })
+    svc.registerCapability({
+      capabilityId: 'c-edit-file',
+      action: 'edit-file',
+      resourceType: 'worktree',
+      riskTier: 'R1',
+      actor: 'ceo'
+    })
+    svc.registerCapability({
+      capabilityId: 'c-run-tests',
+      action: 'run-tests',
+      resourceType: 'worktree',
+      riskTier: 'R0',
+      actor: 'ceo'
+    })
 
     expect(svc.listCapabilities().map((c) => c.action)).toEqual([
       'read-repo',
@@ -249,11 +277,15 @@ describe('Migration v19 — company_capabilities', () => {
 
       const db2 = initTeamDb(dbPath) // lần 2: migration bỏ qua qua schema_migrations
       expect(
-        db2.prepare('SELECT action, risk_tier FROM company_capabilities WHERE capability_id = ?').get('mig-cap')
+        db2
+          .prepare('SELECT action, risk_tier FROM company_capabilities WHERE capability_id = ?')
+          .get('mig-cap')
       ).toEqual({ action: 'mig-action', risk_tier: 'R0' })
-      expect(db2.prepare('SELECT version FROM schema_migrations WHERE version = 19').get()).toEqual({
-        version: 19
-      })
+      expect(db2.prepare('SELECT version FROM schema_migrations WHERE version = 19').get()).toEqual(
+        {
+          version: 19
+        }
+      )
       db2.close()
     } finally {
       rmSync(dir, { recursive: true, force: true })

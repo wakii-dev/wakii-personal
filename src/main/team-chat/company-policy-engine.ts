@@ -84,17 +84,26 @@ export function createPolicyEngine(deps: Partial<PolicyEngineDeps> = {}): Policy
       try {
         cap = d.getCapabilityByAction(action)
       } catch (e) {
-        return { effect: 'unknown', reason: `policy engine: lookup capability ${action} lỗi: ${String(e)}` }
+        return {
+          effect: 'unknown',
+          reason: `policy engine: lookup capability ${action} lỗi: ${String(e)}`
+        }
       }
       if (!cap) {
-        return { effect: 'unknown', reason: `policy engine: action ${action} chưa đăng ký capability — fail-closed` }
+        return {
+          effect: 'unknown',
+          reason: `policy engine: action ${action} chưa đăng ký capability — fail-closed`
+        }
       }
 
       let grants: PermissionGrant[]
       try {
         grants = d.listPermissionGrantsForBot(actorBotId)
       } catch (e) {
-        return { effect: 'unknown', reason: `policy engine: đọc grant của ${actorBotId} lỗi: ${String(e)}` }
+        return {
+          effect: 'unknown',
+          reason: `policy engine: đọc grant của ${actorBotId} lỗi: ${String(e)}`
+        }
       }
 
       const now = context?.now ?? Date.now()
@@ -103,10 +112,22 @@ export function createPolicyEngine(deps: Partial<PolicyEngineDeps> = {}): Policy
         if (g.capabilityId !== cap.capabilityId) {
           continue
         }
-        if (g.status === 'revoked') { invalid.push('revoked'); continue }
-        if (g.status === 'expired') { invalid.push('expired'); continue }
-        if (g.expiresAt !== null && g.expiresAt <= now) { invalid.push('hết hạn'); continue }
-        if (!scopeMatches(g.scope, context)) { invalid.push('scope không khớp'); continue }
+        if (g.status === 'revoked') {
+          invalid.push('revoked')
+          continue
+        }
+        if (g.status === 'expired') {
+          invalid.push('expired')
+          continue
+        }
+        if (g.expiresAt !== null && g.expiresAt <= now) {
+          invalid.push('hết hạn')
+          continue
+        }
+        if (!scopeMatches(g.scope, context)) {
+          invalid.push('scope không khớp')
+          continue
+        }
         return { effect: 'allow', policyId: POLICY_ENGINE_ID, scope: JSON.stringify(g.scope) }
       }
 

@@ -143,7 +143,9 @@ export function clarifyGoal(input: ClarifyGoalInput): GoalRecord {
     input.actor,
     (current) => {
       if (input.actor !== current.ceoBotId) {
-        throw new Error(`goals: clarify chỉ CEO (${current.ceoBotId}) được làm, actor='${input.actor}'`)
+        throw new Error(
+          `goals: clarify chỉ CEO (${current.ceoBotId}) được làm, actor='${input.actor}'`
+        )
       }
       requireStatus(current, ['draft', 'clarifying'], 'clarifyGoal')
     },
@@ -194,7 +196,9 @@ export function planGoal(input: PlanGoalInput): GoalRecord {
     input.actor,
     (current) => {
       if (input.actor !== input.captainBotId) {
-        throw new Error(`goals: plan chỉ captain (${input.captainBotId}) được làm, actor='${input.actor}'`)
+        throw new Error(
+          `goals: plan chỉ captain (${input.captainBotId}) được làm, actor='${input.actor}'`
+        )
       }
       requireStatus(current, ['clarifying', 'planned'], 'planGoal')
     },
@@ -280,7 +284,9 @@ export function getGoal(goalId: string): GoalRecord | null {
 
 /** Filter status/ownerBotId/captainBotId — ORDER BY created_at, goal_id
  *  (đọc ổn định cho UI). */
-export function listGoals(filter: { status?: GoalStatus; ownerBotId?: string; captainBotId?: string } = {}): GoalRecord[] {
+export function listGoals(
+  filter: { status?: GoalStatus; ownerBotId?: string; captainBotId?: string } = {}
+): GoalRecord[] {
   const where: string[] = []
   const params: string[] = []
   if (filter.status !== undefined) {

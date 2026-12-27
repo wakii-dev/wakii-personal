@@ -36,7 +36,7 @@ function makeDeps(d: Deps = {}) {
   return {
     bots: d.bots,
     actor: d.actor ?? 'skill-migration',
-    dryRun: d.dryRun ?? false,
+    dryRun: d.dryRun ?? false
   }
 }
 
@@ -54,7 +54,7 @@ function skillExistsInAnyProviderRoot(name: string): boolean {
   const destinations = resolveSkillProviderDestinations({
     scope: 'global',
     homeDirectory: home,
-    detectedProviders: SKILL_INSTALL_PROVIDERS.map((provider) => provider.id),
+    detectedProviders: SKILL_INSTALL_PROVIDERS.map((provider) => provider.id)
   })
   return destinations.some((destination) =>
     existsSync(join(destination.rootPath, name, 'SKILL.md'))
@@ -75,7 +75,7 @@ export function migrateRosterSkillsToBotSkills(options: Deps = {}): SkillMigrati
     totalMembers: members.length,
     skillClaims: 0,
     skippedExisting: 0,
-    unresolved: [],
+    unresolved: []
   }
 
   const catalogNames = new Set(listSkillCatalog().map((entry) => entry.name))
@@ -86,7 +86,7 @@ export function migrateRosterSkillsToBotSkills(options: Deps = {}): SkillMigrati
       const unresolved: SkillMigrationUnresolved = {
         kind: 'identity',
         origin: member.id,
-        reason: `member.id không khớp /^roster-import-(.+)$/ hoặc botId không có trong registry/Bots.list()`,
+        reason: `member.id không khớp /^roster-import-(.+)$/ hoặc botId không có trong registry/Bots.list()`
       }
       report.unresolved.push(unresolved)
       continue
@@ -98,7 +98,7 @@ export function migrateRosterSkillsToBotSkills(options: Deps = {}): SkillMigrati
         report.unresolved.push({
           kind: 'skill',
           origin,
-          reason: `skillId không khớp SKILL_NAME: ${skillId}`,
+          reason: `skillId không khớp SKILL_NAME: ${skillId}`
         })
         continue
       }
@@ -106,7 +106,7 @@ export function migrateRosterSkillsToBotSkills(options: Deps = {}): SkillMigrati
         report.unresolved.push({
           kind: 'skill',
           origin,
-          reason: `skill "${skillId}" không có trong catalog và mọi provider root`,
+          reason: `skill "${skillId}" không có trong catalog và mọi provider root`
         })
         continue
       }
@@ -125,14 +125,14 @@ export function migrateRosterSkillsToBotSkills(options: Deps = {}): SkillMigrati
           source: 'legacy-roster',
           confidence: 'unverified',
           evidenceRef: `legacy-roster:${member.id}`,
-          actor: dep.actor,
+          actor: dep.actor
         })
         report.skillClaims++
       } catch (e) {
         report.unresolved.push({
           kind: 'conflict',
           origin,
-          reason: `grantBotSkill "${botId}:${skillId}" fail: ${errMessage(e)}`,
+          reason: `grantBotSkill "${botId}:${skillId}" fail: ${errMessage(e)}`
         })
       }
     }

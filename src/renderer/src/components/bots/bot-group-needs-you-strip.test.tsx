@@ -77,8 +77,20 @@ const binaryItem = {
     eventId: 'evt-1',
     text: 'Deploy now?',
     decisions: [
-      { question: 'Deploy now?', replies: [{ label: 'Yes', recommended: true }, { label: 'No', recommended: false }] },
-      { question: 'Rollback if fails?', replies: [{ label: 'Yes', recommended: false }, { label: 'No', recommended: true }] }
+      {
+        question: 'Deploy now?',
+        replies: [
+          { label: 'Yes', recommended: true },
+          { label: 'No', recommended: false }
+        ]
+      },
+      {
+        question: 'Rollback if fails?',
+        replies: [
+          { label: 'Yes', recommended: false },
+          { label: 'No', recommended: true }
+        ]
+      }
     ]
   }
 } as unknown as BotItem
@@ -162,7 +174,9 @@ describe('BotGroupNeedsYouStrip', () => {
     expect(document.querySelector('[data-testid="needs-you-approve"]')).toBeNull()
     expect(document.querySelector('[data-testid="needs-you-reject"]')).toBeNull()
     expect(
-      document.querySelector('[data-testid="bot-group-needs-you-strip"]')?.textContent?.includes('waiting on you') ?? false
+      document
+        .querySelector('[data-testid="bot-group-needs-you-strip"]')
+        ?.textContent?.includes('waiting on you') ?? false
     ).toBe(true)
   })
 })

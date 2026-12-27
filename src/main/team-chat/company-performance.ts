@@ -48,7 +48,10 @@ function rowToLearning(row: Record<string, unknown>): LearningEntry {
   return {
     learningId: String(row.learning_id),
     botId: String(row.bot_id),
-    correlationId: row.correlation_id === null || row.correlation_id === undefined ? null : String(row.correlation_id),
+    correlationId:
+      row.correlation_id === null || row.correlation_id === undefined
+        ? null
+        : String(row.correlation_id),
     topic: String(row.topic),
     outcome: String(row.outcome) as LearningEntry['outcome'],
     summary: String(row.summary),
@@ -126,7 +129,9 @@ export function recordPerformance(input: RecordPerformanceInput): PerformanceRec
     return true
   }, false)
   if (outcome === null) {
-    throw new Error('performance: recordPerformance FAIL — team-chat DB không mở được (thấy log [team-db])')
+    throw new Error(
+      'performance: recordPerformance FAIL — team-chat DB không mở được (thấy log [team-db])'
+    )
   }
   const resolved = outcome as MutationOutcome<PerformanceRecord>
   if (resolved.kind === 'db') {
@@ -182,11 +187,20 @@ export function rankBots(period: string, metric: string): RankedBot[] {
         `SELECT bot_id, value, denominator, evidence_ref FROM company_performance_records
          WHERE period = ? AND metric = ? ORDER BY created_at, performance_id`
       )
-      .all(period, metric) as { bot_id: unknown; value: unknown; denominator: unknown; evidence_ref: unknown }[]
+      .all(period, metric) as {
+      bot_id: unknown
+      value: unknown
+      denominator: unknown
+      evidence_ref: unknown
+    }[]
     const byBot = new Map<string, { value: number; denominator: number; evidenceRef: string }>()
     for (const row of rows) {
       const botId = String(row.bot_id)
-      const prev = byBot.get(botId) ?? { value: 0, denominator: 0, evidenceRef: String(row.evidence_ref) }
+      const prev = byBot.get(botId) ?? {
+        value: 0,
+        denominator: 0,
+        evidenceRef: String(row.evidence_ref)
+      }
       prev.value += Number(row.value)
       prev.denominator += Number(row.denominator)
       prev.evidenceRef = String(row.evidence_ref)
@@ -207,7 +221,9 @@ export function recordLearning(input: RecordLearningInput): LearningEntry {
   assertNonEmpty('evidenceRef', input.evidenceRef)
   assertNonEmpty('actor', input.actor)
   if (!LEARNING_OUTCOMES.includes(input.outcome)) {
-    throw new Error(`performance: outcome '${input.outcome}' không hợp lệ (chỉ ${LEARNING_OUTCOMES.join('|')})`)
+    throw new Error(
+      `performance: outcome '${input.outcome}' không hợp lệ (chỉ ${LEARNING_OUTCOMES.join('|')})`
+    )
   }
   const entry: LearningEntry = {
     learningId: createNonSecureContextUuid(),
@@ -258,7 +274,9 @@ export function recordLearning(input: RecordLearningInput): LearningEntry {
     return true
   }, false)
   if (outcome === null) {
-    throw new Error('performance: recordLearning FAIL — team-chat DB không mở được (thấy log [team-db])')
+    throw new Error(
+      'performance: recordLearning FAIL — team-chat DB không mở được (thấy log [team-db])'
+    )
   }
   const resolved = outcome as MutationOutcome<LearningEntry>
   if (resolved.kind === 'db') {
@@ -267,7 +285,9 @@ export function recordLearning(input: RecordLearningInput): LearningEntry {
   return resolved.record
 }
 
-export function listLearning(filter: { botId?: string; correlationId?: string } = {}): LearningEntry[] {
+export function listLearning(
+  filter: { botId?: string; correlationId?: string } = {}
+): LearningEntry[] {
   const clauses: string[] = []
   const args: (string | number)[] = []
   if (filter.botId !== undefined) {

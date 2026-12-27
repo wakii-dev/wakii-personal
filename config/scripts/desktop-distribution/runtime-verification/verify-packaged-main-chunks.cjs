@@ -19,7 +19,12 @@ const RELATIVE_LOAD_RE = /\b(?:require|import)\(\s*([`'"])(\.[^`'"]+)\1\s*\)/g
 
 // Bundled skill docs ship example code whose `import('./pages/home')` strings match the loader
 // regex without existing on disk; skip those doc examples when their target resolves nowhere real.
-const DOC_EXAMPLE_SPECIFIERS = new Set(['./pages/home', './pages/about', './HeavyChart', './admin/AdminPanel'])
+const DOC_EXAMPLE_SPECIFIERS = new Set([
+  './pages/home',
+  './pages/about',
+  './HeavyChart',
+  './admin/AdminPanel'
+])
 
 function collectJsFiles(dir, acc = [], skipChunksDir = false) {
   if (!existsSync(dir)) {

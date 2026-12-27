@@ -1,4 +1,5 @@
 import type { SearchResult } from '../../../../../../shared/file-search/code-search-types'
+import type { SearchReplaceOp } from '@/components/right-sidebar/search-replace-op'
 import type { FileSearchResultOwner } from '@/lib/files/search/file-search-result-owner'
 
 export type FileSearchError =

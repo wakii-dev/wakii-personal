@@ -1,7 +1,12 @@
 import type { SearchReplaceOp } from './search-replace-op'
 import type { ReplaceAllIo } from './search-replace-all-runner'
 
-export type UndoFileStatus = 'restored' | 'skipped-dirty' | 'skipped-stale' | 'error' | 'unprocessed'
+export type UndoFileStatus =
+  | 'restored'
+  | 'skipped-dirty'
+  | 'skipped-stale'
+  | 'error'
+  | 'unprocessed'
 
 export type UndoOutcome = {
   filePath: string
@@ -28,7 +33,10 @@ const TRANSPORT_REASON = 'transport error'
 // Undo mirrors the replace runner's safety rails: dirty buffers are skipped,
 // the TOCTOU baseline is re-checked, and a file whose content is neither the
 // replaced text nor the original (an agent edited it in between) is left alone.
-export async function undoReplaceOp(params: { op: SearchReplaceOp; io: ReplaceAllIo }): Promise<UndoSummary> {
+export async function undoReplaceOp(params: {
+  op: SearchReplaceOp
+  io: ReplaceAllIo
+}): Promise<UndoSummary> {
   const { op, io } = params
   const summary: UndoSummary = {
     totalFiles: op.files.length,
@@ -74,7 +82,11 @@ export async function undoReplaceOp(params: { op: SearchReplaceOp; io: ReplaceAl
     }
     if (current !== record.newContent) {
       summary.counts.skippedStale += 1
-      summary.outcomes.push({ ...base, status: 'skipped-stale', reason: 'changed on disk since replace' })
+      summary.outcomes.push({
+        ...base,
+        status: 'skipped-stale',
+        reason: 'changed on disk since replace'
+      })
       continue
     }
 

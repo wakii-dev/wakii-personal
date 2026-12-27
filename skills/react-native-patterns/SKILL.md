@@ -6,7 +6,7 @@ origin: ECC
 
 # React Native / Expo Patterns
 
-Practical patterns for building production React Native apps with Expo. Covers navigation, state, data fetching, lists, styling, and native APIs. Pairs with the `rules/react-native/` ruleset: rules say *what* to enforce, this skill shows *how*.
+Practical patterns for building production React Native apps with Expo. Covers navigation, state, data fetching, lists, styling, and native APIs. Pairs with the `rules/react-native/` ruleset: rules say _what_ to enforce, this skill shows _how_.
 
 Libraries named below (NativeWind, Zustand/Jotai, TanStack Query) are common, well-established options shown for illustration — the patterns matter more than the specific package, and any equivalent works. Zod is used for validation to stay consistent with ECC's existing `typescript/` rules.
 
@@ -71,14 +71,14 @@ export default function UserRoute() {
 
 Do not duplicate server data into a client store. Each concern has its own home.
 
-| Concern | Common choices |
-|---------|------|
-| Server state (remote data) | a server-cache library (TanStack Query, SWR) |
-| Client/UI state | a lightweight store (Zustand, Jotai) or Context |
-| Route/navigation state | Expo Router params |
-| Form state | a form library (e.g. React Hook Form) + schema validation |
-| Secrets / tokens | `expo-secure-store` |
-| Non-secret persistence | `AsyncStorage` / MMKV |
+| Concern                    | Common choices                                            |
+| -------------------------- | --------------------------------------------------------- |
+| Server state (remote data) | a server-cache library (TanStack Query, SWR)              |
+| Client/UI state            | a lightweight store (Zustand, Jotai) or Context           |
+| Route/navigation state     | Expo Router params                                        |
+| Form state                 | a form library (e.g. React Hook Form) + schema validation |
+| Secrets / tokens           | `expo-secure-store`                                       |
+| Non-secret persistence     | `AsyncStorage` / MMKV                                     |
 
 Prefer local `useState` until state genuinely needs sharing.
 
@@ -96,7 +96,7 @@ type User = z.infer<typeof User>
 export function useUser(id: string) {
   return useQuery({
     queryKey: ['user', id],
-    queryFn: async (): Promise<User> => User.parse(await api.getUser(id)),
+    queryFn: async (): Promise<User> => User.parse(await api.getUser(id))
   })
 }
 
@@ -104,7 +104,7 @@ export function useUpdateEmail(id: string) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (email: string) => api.updateEmail(id, email),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['user', id] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['user', id] })
   })
 }
 ```
@@ -114,10 +114,10 @@ export function useUpdateEmail(id: string) {
 ```tsx
 import { FlatList } from 'react-native'
 
-<FlatList
+;<FlatList
   data={items}
   keyExtractor={(item) => item.id}
-  renderItem={renderItem}          // memoized
+  renderItem={renderItem} // memoized
   initialNumToRender={10}
   windowSize={5}
 />
@@ -169,7 +169,9 @@ export function useCurrentLocation() {
       const pos = await Location.getCurrentPositionAsync({})
       if (active) setState({ status: 'granted', coords: pos.coords })
     })()
-    return () => { active = false }   // ignore stale result after unmount
+    return () => {
+      active = false
+    } // ignore stale result after unmount
   }, [])
 
   return state
@@ -181,7 +183,7 @@ export function useCurrentLocation() {
 ```tsx
 import * as SecureStore from 'expo-secure-store'
 
-await SecureStore.setItemAsync('auth_token', token)   // Keychain / Keystore
+await SecureStore.setItemAsync('auth_token', token) // Keychain / Keystore
 const token = await SecureStore.getItemAsync('auth_token')
 ```
 
@@ -203,7 +205,7 @@ type Order = z.infer<typeof OrderSchema>
 function useOrders() {
   return useQuery({
     queryKey: ['orders'],
-    queryFn: async () => OrdersSchema.parse(await api.listOrders()),
+    queryFn: async () => OrdersSchema.parse(await api.listOrders())
   })
 }
 
@@ -212,7 +214,9 @@ const OrderRow = memo(function OrderRow({ item }: { item: Order }) {
   return (
     <View className="px-4 py-3 border-b border-neutral-200">
       <Text className="font-medium">#{item.id}</Text>
-      <Text className="text-neutral-500">{item.status} · ${item.total}</Text>
+      <Text className="text-neutral-500">
+        {item.status} · ${item.total}
+      </Text>
     </View>
   )
 })
@@ -221,9 +225,24 @@ export default function OrdersScreen() {
   const { data, isLoading, isError, refetch, isRefetching } = useOrders()
   const renderItem = useCallback(({ item }: { item: Order }) => <OrderRow item={item} />, [])
 
-  if (isLoading) return <Centered><Text>Loading…</Text></Centered>
-  if (isError) return <Centered><Text accessibilityRole="alert">Could not load orders.</Text></Centered>
-  if (!data?.length) return <Centered><Text>No orders yet.</Text></Centered>
+  if (isLoading)
+    return (
+      <Centered>
+        <Text>Loading…</Text>
+      </Centered>
+    )
+  if (isError)
+    return (
+      <Centered>
+        <Text accessibilityRole="alert">Could not load orders.</Text>
+      </Centered>
+    )
+  if (!data?.length)
+    return (
+      <Centered>
+        <Text>No orders yet.</Text>
+      </Centered>
+    )
 
   return (
     <FlatList
@@ -249,9 +268,13 @@ const Schema = z.object({ email: z.string().email('Invalid email') })
 type FormValues = z.infer<typeof Schema>
 
 export function EmailForm({ onSubmit }: { onSubmit: (v: FormValues) => void }) {
-  const { control, handleSubmit, formState: { errors } } = useForm<FormValues>({
+  const {
+    control,
+    handleSubmit,
+    formState: { errors }
+  } = useForm<FormValues>({
     resolver: zodResolver(Schema),
-    defaultValues: { email: '' },
+    defaultValues: { email: '' }
   })
 
   return (

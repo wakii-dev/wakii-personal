@@ -20,10 +20,11 @@ export function EditorBreadcrumbs({
 }: EditorBreadcrumbsProps): React.JSX.Element {
   const segments = relativePath.split('/').filter(Boolean)
   // Stable unique keys: the accumulated path at each depth (segment names can repeat).
-  const segmentKeys = segments.map(
-    (_, depth) => `/${segments.slice(0, depth + 1).join('/')}`
+  const segmentKeys = segments.map((_, depth) => `/${segments.slice(0, depth + 1).join('/')}`)
+  const ariaLabel = translate(
+    'auto.components.editor.EditorBreadcrumbs.7a0b97acc9',
+    'File breadcrumbs'
   )
-  const ariaLabel = translate('auto.components.editor.EditorBreadcrumbs.7a0b97acc9', 'File breadcrumbs')
   const revealTitle = translate(
     'auto.components.editor.EditorBreadcrumbs.deb1973b7d',
     'Reveal in explorer'

@@ -11,7 +11,7 @@
 
 - Git remote: `https://github.com/wakii-dev/wakii.git`
 - Current branch: `wakii-dev`
-- Top-level: AGENTS.md, Casks/, LICENSE, PR-BODY.md, README.md, components.json, config/, docs/, electron.vite.config.ts, examples/, mobile/, native/, opencode.json, orca.yaml, package.json, pnpm-lock.yaml, pnpm-workspace.yaml, resolve-locale-conflicts.py, resources/, skill-guides/, skill-stubs/, skills/, src/, 
+- Top-level: AGENTS.md, Casks/, LICENSE, PR-BODY.md, README.md, components.json, config/, docs/, electron.vite.config.ts, examples/, mobile/, native/, opencode.json, orca.yaml, package.json, pnpm-lock.yaml, pnpm-workspace.yaml, resolve-locale-conflicts.py, resources/, skill-guides/, skill-stubs/, skills/, src/,
 - Scripts:
   - `npm run check:dependencies`
   - `npm run install:release`

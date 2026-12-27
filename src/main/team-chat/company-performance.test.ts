@@ -6,7 +6,10 @@
 import { cleanupTeamChatWorkerTestEnv } from './team-chat-worker-test-env'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { withTeamDbVal } from './lib/team-db.mjs'
-import type { RecordPerformanceInput, LearningOutcome } from '../../shared/company/company-performance-types'
+import type {
+  RecordPerformanceInput,
+  LearningOutcome
+} from '../../shared/company/company-performance-types'
 
 afterAll(() => {
   cleanupTeamChatWorkerTestEnv()
@@ -117,7 +120,9 @@ describe('Performance — recordPerformance', () => {
     expect(() => svc.recordPerformance(perfInput({ denominator: 0 }))).toThrow(/denominator/)
     expect(() => svc.recordPerformance(perfInput({ denominator: -1 }))).toThrow(/denominator/)
     expect(() => svc.recordPerformance(perfInput({ value: Number.NaN }))).toThrow(/value/)
-    expect(() => svc.recordPerformance(perfInput({ value: Number.POSITIVE_INFINITY }))).toThrow(/value/)
+    expect(() => svc.recordPerformance(perfInput({ value: Number.POSITIVE_INFINITY }))).toThrow(
+      /value/
+    )
     expect(auditCount()).toBe(0)
   })
 })
@@ -136,7 +141,9 @@ describe('Performance — getPerformance + listPerformance', () => {
     await sleep(2)
     const r2 = svc.recordPerformance(perfInput({ botId: 'bot-b', period: '2026-W51' }))
     await sleep(2)
-    const r3 = svc.recordPerformance(perfInput({ botId: 'bot-a', period: '2026-W51', metric: 'reviews_done' }))
+    const r3 = svc.recordPerformance(
+      perfInput({ botId: 'bot-a', period: '2026-W51', metric: 'reviews_done' })
+    )
     expect(svc.listPerformance()).toEqual([r1, r2, r3])
     expect(svc.listPerformance({ botId: 'bot-a' })).toEqual([r1, r3])
     expect(svc.listPerformance({ period: '2026-W51' })).toEqual([r2, r3])
@@ -150,18 +157,38 @@ describe('Performance — rankBots (fence §9: rate, không raw count)', () => {
   it('gom record theo bot, rate = Σvalue/Σdenominator DESC; evidenceRef record mới nhất', async () => {
     const svc = await import('./company-performance')
     // botA: 2 record 4/8 + 2/4 → 6/12 = 0.5; botB: 1 record 9/10 = 0.9
-    const a1 = svc.recordPerformance(perfInput({ botId: 'bot-a', value: 4, denominator: 8, evidenceRef: 'task_evidence://a1' }))
+    const a1 = svc.recordPerformance(
+      perfInput({ botId: 'bot-a', value: 4, denominator: 8, evidenceRef: 'task_evidence://a1' })
+    )
     await sleep(2)
-    svc.recordPerformance(perfInput({ botId: 'bot-b', value: 9, denominator: 10, evidenceRef: 'task_evidence://b1' }))
+    svc.recordPerformance(
+      perfInput({ botId: 'bot-b', value: 9, denominator: 10, evidenceRef: 'task_evidence://b1' })
+    )
     await sleep(2)
-    const a2 = svc.recordPerformance(perfInput({ botId: 'bot-a', value: 2, denominator: 4, evidenceRef: 'task_evidence://a2' }))
+    const a2 = svc.recordPerformance(
+      perfInput({ botId: 'bot-a', value: 2, denominator: 4, evidenceRef: 'task_evidence://a2' })
+    )
     const ranked = svc.rankBots('2026-W50', 'tasks_completed')
     expect(ranked).toHaveLength(2)
-    expect(ranked[0]).toEqual({ botId: 'bot-b', value: 9, denominator: 10, rate: 0.9, evidenceRef: 'task_evidence://b1' })
-    expect(ranked[1]).toEqual({ botId: 'bot-a', value: 6, denominator: 12, rate: 0.5, evidenceRef: 'task_evidence://a2' })
+    expect(ranked[0]).toEqual({
+      botId: 'bot-b',
+      value: 9,
+      denominator: 10,
+      rate: 0.9,
+      evidenceRef: 'task_evidence://b1'
+    })
+    expect(ranked[1]).toEqual({
+      botId: 'bot-a',
+      value: 6,
+      denominator: 12,
+      rate: 0.5,
+      evidenceRef: 'task_evidence://a2'
+    })
     expect(a1.createdAt).toBeLessThanOrEqual(a2.createdAt)
     // period/metric khác không lọt
-    svc.recordPerformance(perfInput({ botId: 'bot-c', period: '2026-W51', value: 100, denominator: 100 }))
+    svc.recordPerformance(
+      perfInput({ botId: 'bot-c', period: '2026-W51', value: 100, denominator: 100 })
+    )
     expect(svc.rankBots('2026-W50', 'tasks_completed')).toHaveLength(2)
     expect(svc.rankBots('2026-W51', 'tasks_completed')).toHaveLength(1)
     expect(svc.rankBots('2026-W50', 'reviews_done')).toEqual([])
@@ -221,31 +248,96 @@ describe('Performance — recordLearning + listLearning', () => {
   it('validate: rỗng + outcome lạ → throw, không ghi audit', async () => {
     const svc = await import('./company-performance')
     expect(() =>
-      svc.recordLearning({ botId: ' ', topic: 't', outcome: 'lesson', summary: 's', evidenceRef: 'e', actor: 'a' })
+      svc.recordLearning({
+        botId: ' ',
+        topic: 't',
+        outcome: 'lesson',
+        summary: 's',
+        evidenceRef: 'e',
+        actor: 'a'
+      })
     ).toThrow(/botId/)
     expect(() =>
-      svc.recordLearning({ botId: 'b', topic: '', outcome: 'lesson', summary: 's', evidenceRef: 'e', actor: 'a' })
+      svc.recordLearning({
+        botId: 'b',
+        topic: '',
+        outcome: 'lesson',
+        summary: 's',
+        evidenceRef: 'e',
+        actor: 'a'
+      })
     ).toThrow(/topic/)
     expect(() =>
-      svc.recordLearning({ botId: 'b', topic: 't', outcome: 'lesson', summary: ' ', evidenceRef: 'e', actor: 'a' })
+      svc.recordLearning({
+        botId: 'b',
+        topic: 't',
+        outcome: 'lesson',
+        summary: ' ',
+        evidenceRef: 'e',
+        actor: 'a'
+      })
     ).toThrow(/summary/)
     expect(() =>
-      svc.recordLearning({ botId: 'b', topic: 't', outcome: 'lesson', summary: 's', evidenceRef: '', actor: 'a' })
+      svc.recordLearning({
+        botId: 'b',
+        topic: 't',
+        outcome: 'lesson',
+        summary: 's',
+        evidenceRef: '',
+        actor: 'a'
+      })
     ).toThrow(/evidenceRef/)
     expect(() =>
-      svc.recordLearning({ botId: 'b', topic: 't', outcome: 'lesson', summary: 's', evidenceRef: 'e', actor: ' ' })
+      svc.recordLearning({
+        botId: 'b',
+        topic: 't',
+        outcome: 'lesson',
+        summary: 's',
+        evidenceRef: 'e',
+        actor: ' '
+      })
     ).toThrow(/actor/)
     expect(() =>
-      svc.recordLearning({ botId: 'b', topic: 't', outcome: 'epiphany' as LearningOutcome, summary: 's', evidenceRef: 'e', actor: 'a' })
+      svc.recordLearning({
+        botId: 'b',
+        topic: 't',
+        outcome: 'epiphany' as LearningOutcome,
+        summary: 's',
+        evidenceRef: 'e',
+        actor: 'a'
+      })
     ).toThrow(/outcome/)
     expect(auditCount()).toBe(0)
   })
 
   it('listLearning filter botId / correlationId', async () => {
     const svc = await import('./company-performance')
-    const e1 = svc.recordLearning({ botId: 'bot-a', topic: 't1', outcome: 'success', summary: 's', evidenceRef: 'e', correlationId: 'corr-1', actor: 'a' })
-    const e2 = svc.recordLearning({ botId: 'bot-b', topic: 't2', outcome: 'failure', summary: 's', evidenceRef: 'e', correlationId: 'corr-2', actor: 'a' })
-    const e3 = svc.recordLearning({ botId: 'bot-a', topic: 't3', outcome: 'lesson', summary: 's', evidenceRef: 'e', actor: 'a' })
+    const e1 = svc.recordLearning({
+      botId: 'bot-a',
+      topic: 't1',
+      outcome: 'success',
+      summary: 's',
+      evidenceRef: 'e',
+      correlationId: 'corr-1',
+      actor: 'a'
+    })
+    const e2 = svc.recordLearning({
+      botId: 'bot-b',
+      topic: 't2',
+      outcome: 'failure',
+      summary: 's',
+      evidenceRef: 'e',
+      correlationId: 'corr-2',
+      actor: 'a'
+    })
+    const e3 = svc.recordLearning({
+      botId: 'bot-a',
+      topic: 't3',
+      outcome: 'lesson',
+      summary: 's',
+      evidenceRef: 'e',
+      actor: 'a'
+    })
     const all = svc.listLearning()
     expect(all).toHaveLength(3)
     expect(all).toContainEqual(e1)

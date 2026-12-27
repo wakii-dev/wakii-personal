@@ -213,7 +213,9 @@ describe('workspace host actions', () => {
   })
 
   it('agent.launchFloating spawns the floating workspace terminal in the background', async () => {
-    const { rpc, calls } = runtime({ 'agent.launch': { outcome: { kind: 'terminal', handle: 'term-float' } } })
+    const { rpc, calls } = runtime({
+      'agent.launch': { outcome: { kind: 'terminal', handle: 'term-float' } }
+    })
     const outcome = await call('agent.launchFloating', { agent: 'claude' }, rpc)
     expect(outcome).toEqual({ ok: true, value: { terminalId: 'term-float' } })
     expect(calls[0]?.params).toEqual({
@@ -247,9 +249,10 @@ describe('workspace host actions', () => {
       prompt: { text: 'look around', delivery: 'submit' }
     })
     deliver({ outcome: { kind: 'terminal', handle: 'term-float' } })
-    await expect(
-      call('agent.launchFloating', { agent: 'nope' }, rpc)
-    ).resolves.toMatchObject({ ok: false, code: 'invalid_params' })
+    await expect(call('agent.launchFloating', { agent: 'nope' }, rpc)).resolves.toMatchObject({
+      ok: false,
+      code: 'invalid_params'
+    })
     await expect(
       call('agent.launchFloating', { agent: 'claude', prompt: '' }, rpc)
     ).resolves.toMatchObject({ ok: false, code: 'invalid_params' })

@@ -9,9 +9,7 @@ vi.mock('../../../../orchestration/workers/launch/worker-start-card', async (imp
   const actual = await importOriginal<typeof WorkerStartCard>()
   return {
     ...actual,
-    prepareWorkerStartCard: async (
-      ...args: Parameters<typeof actual.prepareWorkerStartCard>
-    ) => {
+    prepareWorkerStartCard: async (...args: Parameters<typeof actual.prepareWorkerStartCard>) => {
       const record = await actual.prepareWorkerStartCard(...args)
       return (started: Parameters<typeof record>[0]) => {
         recordedStarts.push(started.ready)

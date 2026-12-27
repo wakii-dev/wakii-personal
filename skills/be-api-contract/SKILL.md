@@ -22,11 +22,11 @@ rồi "bổ sung spec sau" — spec lệch code là drift, CI chặn.
 Cùng 1 nguồn `contracts/openapi/*.yaml` (tasks · activity · users · auth ·
 dotnet), mỗi stack tiêu thụ khác nhau:
 
-| Service | Chế độ | Cơ chế |
-|---------|--------|--------|
-| node-svc (Fastify+TS) | **Codegen TS types** | `pnpm --filter node-svc generate:types` → openapi-typescript đọc `contracts/openapi/tasks.yaml` → `src/types/api.d.ts` |
-| go-svc (chi) | **Snapshot bit-identical** — KHÔNG codegen | copy spec vào `internal/api/openapi/activity.yaml`; CI job `drift-guard` diff snapshot vs contract — sửa 1 bỏ 1 = fail |
-| spring-svc (Boot 3) | **openapi-generator codegen từ snapshot** | plugin 7.12.0 đọc snapshot `src/main/resources/openapi/users.yaml` (phải bit-identical contracts) trong phase `generate-sources` |
+| Service               | Chế độ                                     | Cơ chế                                                                                                                           |
+| --------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| node-svc (Fastify+TS) | **Codegen TS types**                       | `pnpm --filter node-svc generate:types` → openapi-typescript đọc `contracts/openapi/tasks.yaml` → `src/types/api.d.ts`           |
+| go-svc (chi)          | **Snapshot bit-identical** — KHÔNG codegen | copy spec vào `internal/api/openapi/activity.yaml`; CI job `drift-guard` diff snapshot vs contract — sửa 1 bỏ 1 = fail           |
+| spring-svc (Boot 3)   | **openapi-generator codegen từ snapshot**  | plugin 7.12.0 đọc snapshot `src/main/resources/openapi/users.yaml` (phải bit-identical contracts) trong phase `generate-sources` |
 
 Quy tắc chung cả 3: snapshot (nếu có) nằm **trong** service, contract nằm ở
 **contracts/** — sync snapshot = copy lại y nguyên, không sửa tay trong snapshot.

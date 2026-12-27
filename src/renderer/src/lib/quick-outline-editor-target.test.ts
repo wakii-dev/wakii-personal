@@ -10,15 +10,7 @@ import {
 describe('hasQuickOutlineSymbols', () => {
   it('matches the languages Monaco ships a DocumentSymbolProvider for', () => {
     // Probe (FI-33 task 1): tsMode (ts/js), jsonMode, cssMode (css/scss/less), htmlMode.
-    for (const language of [
-      'typescript',
-      'javascript',
-      'json',
-      'css',
-      'scss',
-      'less',
-      'html'
-    ]) {
+    for (const language of ['typescript', 'javascript', 'json', 'css', 'scss', 'less', 'html']) {
       expect(hasQuickOutlineSymbols(language), language).toBe(true)
     }
   })

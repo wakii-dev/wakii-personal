@@ -120,8 +120,16 @@ describe('parseWakiiYamlConfig / team-chat', () => {
   })
 
   it('returns null teamChat on empty file and invalid YAML', () => {
-    expect(parseWakiiYamlConfig('')).toEqual({ rules: null, teamChat: null, autonomyScope: { enabled: false, quickfixMaxFiles: 1 } })
-    expect(parseWakiiYamlConfig('team-chat: [broken\n')).toEqual({ rules: null, teamChat: null, autonomyScope: { enabled: false, quickfixMaxFiles: 1 } })
+    expect(parseWakiiYamlConfig('')).toEqual({
+      rules: null,
+      teamChat: null,
+      autonomyScope: { enabled: false, quickfixMaxFiles: 1 }
+    })
+    expect(parseWakiiYamlConfig('team-chat: [broken\n')).toEqual({
+      rules: null,
+      teamChat: null,
+      autonomyScope: { enabled: false, quickfixMaxFiles: 1 }
+    })
   })
 
   it('returns null teamChat on wrong schema shapes', () => {

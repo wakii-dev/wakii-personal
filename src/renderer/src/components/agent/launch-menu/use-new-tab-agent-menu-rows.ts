@@ -212,9 +212,7 @@ export function useAgentMenuObservation(
     detectedOnHost: detectedIds,
     chatAgents,
     chatProgram: (agent) =>
-      unresolvedTarget
-        ? 'unlearned'
-        : readChatProgram(hostStatuses, agent, input, detectedIds),
+      unresolvedTarget ? 'unlearned' : readChatProgram(hostStatuses, agent, input, detectedIds),
     hostChatAnswer: answerFor,
     offerAgentSetup: options?.offerAgentSetup,
     includeChatOnlyInstalled: options?.includeChatOnlyInstalled,

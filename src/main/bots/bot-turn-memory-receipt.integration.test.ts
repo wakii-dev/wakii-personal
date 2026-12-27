@@ -42,7 +42,15 @@ function setup() {
   }
   const record = createBotMemoryRecord(fs)
   const context = createBotTurnContext(fs, undefined, undefined, undefined, record)
-  context.launched('s1', 'b1', FOLDER, { soul: '', memory: '- old fact\n' }, true, HELD_BOT_RULES, false)
+  context.launched(
+    's1',
+    'b1',
+    FOLDER,
+    { soul: '', memory: '- old fact\n' },
+    true,
+    HELD_BOT_RULES,
+    false
+  )
   const message = {
     kind: 'message',
     role: 'user',

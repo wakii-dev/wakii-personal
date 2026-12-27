@@ -37,16 +37,36 @@ async function seedOrg() {
   const ctx = await import('./company-context-service')
   reg.registerBot({ botId: 'smith', source: 'native', actor: 'seed' })
   reg.registerBot({ botId: 'weaver', source: 'native', actor: 'seed' })
-  const deptA = org.createDepartment({ code: 'engineering', name: 'Engineering', description: 'Build', actor: 'seed' })
-  const deptB = org.createDepartment({ code: 'research', name: 'Research', description: 'Explore', actor: 'seed' })
+  const deptA = org.createDepartment({
+    code: 'engineering',
+    name: 'Engineering',
+    description: 'Build',
+    actor: 'seed'
+  })
+  const deptB = org.createDepartment({
+    code: 'research',
+    name: 'Research',
+    description: 'Explore',
+    actor: 'seed'
+  })
   const position = pos.createPosition({
     departmentId: deptA.departmentId,
     title: 'Senior Engineer',
     level: 'lead',
     actor: 'seed'
   })
-  org.addMembership({ botId: 'smith', departmentId: deptA.departmentId, membershipType: 'primary', actor: 'seed' })
-  org.addMembership({ botId: 'weaver', departmentId: deptA.departmentId, membershipType: 'secondary', actor: 'seed' })
+  org.addMembership({
+    botId: 'smith',
+    departmentId: deptA.departmentId,
+    membershipType: 'primary',
+    actor: 'seed'
+  })
+  org.addMembership({
+    botId: 'weaver',
+    departmentId: deptA.departmentId,
+    membershipType: 'secondary',
+    actor: 'seed'
+  })
   pos.assignPosition({
     botId: 'smith',
     positionId: position.positionId,
@@ -90,7 +110,9 @@ describe('CompanyContext — read-only aggregation (BO-009)', () => {
       headName: null,
       activeMemberCount: 2 // smith primary + weaver secondary, cùng active
     })
-    expect(context.departments.find((d) => d.departmentId === deptB.departmentId)?.activeMemberCount).toBe(0)
+    expect(
+      context.departments.find((d) => d.departmentId === deptB.departmentId)?.activeMemberCount
+    ).toBe(0)
 
     expect(context.positions).toHaveLength(1)
     expect(context.positions[0]).toMatchObject({
@@ -131,7 +153,9 @@ describe('CompanyContext — read-only aggregation (BO-009)', () => {
     expect(smith?.homeDepartmentId).toBeNull()
     expect(smith?.homeDepartmentName).toBeNull()
     expect(smith?.activePositionTitles).toEqual(['Senior Engineer']) // assignment independent
-    expect(context.departments.find((d) => d.departmentId === deptA.departmentId)?.activeMemberCount).toBe(1)
+    expect(
+      context.departments.find((d) => d.departmentId === deptA.departmentId)?.activeMemberCount
+    ).toBe(1)
   })
 
   it('resolveBotHomeDepartment: primary đúng; secondary-only/bot lạ → null; 2 primary → throw fail-loud', async () => {

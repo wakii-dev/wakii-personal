@@ -12,13 +12,13 @@ Cấu trúc file: §1 kiến trúc · §2 risk tier · §3 tool permission matri
 
 ### 1.1 Năm khối tách bạch
 
-| Khối | Vai trò | Nơi hiện tại gần nhất |
-|---|---|---|
-| AgentDefinition | Metadata role (capability, riskTier, resourceScope, approvalPolicy) | `config/team-chat-kit/kit/agents/*.md` frontmatter (32 file, hiện chỉ có `disallowedTools`) |
-| ToolPermissionMatrix | Per-agent allow/deny tool + bash prefix | `config/team-chat-kit/kit/permission-matrix.md` (10 agent, 3 cột) + `permission-allowlist.json` (allow/deny prefix) |
-| ResourceScope | Giới hạn 4 trục: path, network, shell, credential | rải rác — chưa có chỗ tập trung |
-| PolicyEngine | Ra quyết định `allow / deny / approval_required / unknown` | chưa tồn tại (hiện chỉ là flag bypass hoặc allowlist settings) |
-| ApprovalWorkflow | Request → review → grant/revoke + audit | `src/main/runtime/orchestration/workers/approvals/terminal-worker-approvals.ts` (2 provider, chưa có entity PermissionGrant) |
+| Khối                 | Vai trò                                                             | Nơi hiện tại gần nhất                                                                                                        |
+| -------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| AgentDefinition      | Metadata role (capability, riskTier, resourceScope, approvalPolicy) | `config/team-chat-kit/kit/agents/*.md` frontmatter (32 file, hiện chỉ có `disallowedTools`)                                  |
+| ToolPermissionMatrix | Per-agent allow/deny tool + bash prefix                             | `config/team-chat-kit/kit/permission-matrix.md` (10 agent, 3 cột) + `permission-allowlist.json` (allow/deny prefix)          |
+| ResourceScope        | Giới hạn 4 trục: path, network, shell, credential                   | rải rác — chưa có chỗ tập trung                                                                                              |
+| PolicyEngine         | Ra quyết định `allow / deny / approval_required / unknown`          | chưa tồn tại (hiện chỉ là flag bypass hoặc allowlist settings)                                                               |
+| ApprovalWorkflow     | Request → review → grant/revoke + audit                             | `src/main/runtime/orchestration/workers/approvals/terminal-worker-approvals.ts` (2 provider, chưa có entity PermissionGrant) |
 
 ### 1.2 Model vs Enforcement
 
@@ -31,14 +31,14 @@ Lý do: BO-001A §3 gap #9 cho thấy 2 đường worker-start hiện lệch nha
 
 ### 1.3 Bốn điểm enforcement
 
-| # | Điểm | Cơ chế | Hiện trạng |
-|---|---|---|---|
-| E1 | Spawn-time args | `--allowedTools` / `--disallowedTools` / env per provider | có sẵn Claude Code; `workfront-driver:208-209` dùng đúng (run_verify allow Read/Glob/Grep + git-read + vitest prefix, deny push/merge/commit/WebFetch/WebSearch) |
-| E1b | Spawn-time env | `YOLO_TUI_AGENT_ENV` (`tui-agent-permissions.ts:51`) | hiện chỉ mang giá trị bypass (GOOSE_MODE=auto, DSH_PERMISSION_MODE=danger-full-access) — đổi thành mang scope value |
-| E2 | Runtime PTY guard | permission-catchup write guard + agent-prompt permission hold | `src/main/runtime/terminal/input/agent-prompt-permission-hold.ts` (predicate, 1s recheck); write-guard scan: `src/main/runtime/terminal/input/terminal-input-dispatch.ts` (unverified — không grep trúng module guard hoàn chỉnh tại tip) |
-| E3 | RPC caller-scope deny | `denyRpcMethodForCaller` | `src/main/runtime/rpc/callers/rpc-caller-scope.ts:25` |
-| E3b | RPC method-permission tier | 8 tier `RpcMethodPermission` + `RUNTIME_DEVICE_GRANTS=['desktop-control']` | `src/main/runtime/rpc/callers/rpc-method-permission.ts:4-14,24-26` |
-| E4 | Approval holds | claude-permission-hook-hold (budget 122s) + antigravity-terminal-approval-holds + terminal-worker-approvals (unify) | `src/main/agent-hooks/server/claude-hold.ts:8` (hằng số, read: `claude-permission-hook-hold.ts:8`) · `src/main/runtime/orchestration/workers/approvals/terminal-worker-approvals.ts` |
+| #   | Điểm                       | Cơ chế                                                                                                              | Hiện trạng                                                                                                                                                                                                                                |
+| --- | -------------------------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| E1  | Spawn-time args            | `--allowedTools` / `--disallowedTools` / env per provider                                                           | có sẵn Claude Code; `workfront-driver:208-209` dùng đúng (run_verify allow Read/Glob/Grep + git-read + vitest prefix, deny push/merge/commit/WebFetch/WebSearch)                                                                          |
+| E1b | Spawn-time env             | `YOLO_TUI_AGENT_ENV` (`tui-agent-permissions.ts:51`)                                                                | hiện chỉ mang giá trị bypass (GOOSE_MODE=auto, DSH_PERMISSION_MODE=danger-full-access) — đổi thành mang scope value                                                                                                                       |
+| E2  | Runtime PTY guard          | permission-catchup write guard + agent-prompt permission hold                                                       | `src/main/runtime/terminal/input/agent-prompt-permission-hold.ts` (predicate, 1s recheck); write-guard scan: `src/main/runtime/terminal/input/terminal-input-dispatch.ts` (unverified — không grep trúng module guard hoàn chỉnh tại tip) |
+| E3  | RPC caller-scope deny      | `denyRpcMethodForCaller`                                                                                            | `src/main/runtime/rpc/callers/rpc-caller-scope.ts:25`                                                                                                                                                                                     |
+| E3b | RPC method-permission tier | 8 tier `RpcMethodPermission` + `RUNTIME_DEVICE_GRANTS=['desktop-control']`                                          | `src/main/runtime/rpc/callers/rpc-method-permission.ts:4-14,24-26`                                                                                                                                                                        |
+| E4  | Approval holds             | claude-permission-hook-hold (budget 122s) + antigravity-terminal-approval-holds + terminal-worker-approvals (unify) | `src/main/agent-hooks/server/claude-hold.ts:8` (hằng số, read: `claude-permission-hook-hold.ts:8`) · `src/main/runtime/orchestration/workers/approvals/terminal-worker-approvals.ts`                                                      |
 
 Bổ sung: renderer 12 permission path của seed card (`SCOUT-CARD-BO-001-PERMISSION-PATHS.md`) — TCC (macOS), onboarding default, per-agent chat override — là tầng setting hiển thị, không phải enforcement.
 
@@ -47,9 +47,9 @@ Bổ sung: renderer 12 permission path của seed card (`SCOUT-CARD-BO-001-PERMI
 ```ts
 type PolicyDecision =
   | { type: 'allow'; tier: RiskTier; grantId?: string }
-  | { type: 'deny'; reason: DenyReason }        // scope mismatch, tier vượt, grant hết hạn
-  | { type: 'approval_required'; ticketId: string }  // mở hold E4, gắn ticket
-  | { type: 'unknown' };                        // engine lỗi / matrix thiếu → KHÔNG PHẢI allow
+  | { type: 'deny'; reason: DenyReason } // scope mismatch, tier vượt, grant hết hạn
+  | { type: 'approval_required'; ticketId: string } // mở hold E4, gắn ticket
+  | { type: 'unknown' } // engine lỗi / matrix thiếu → KHÔNG PHẢI allow
 ```
 
 **Fail-closed**: `unknown` là deny mặc định. Quy ước trùng `Wakii_Bot_Organization_Architecture_Implementation_Plan.md` §17.4: policy-engine failure → unknown, unknown ≠ allow. Đây là điều kiện bắt buộc cho mọi seam BO-001C sẽ cắm.
@@ -71,13 +71,13 @@ BO-001B chỉ model Permission + Authority (Authorization) — Capability là in
 
 5 tier theo rủi ro hành động. Quy ước: **tier thấp không được leo tier cao** (§9 security test).
 
-| Tier | Ý nghĩa | Agent role (roster hiện có) | Tools | Approval policy |
-|---|---|---|---|---|
-| **R0** | read-only analysis | code-reviewer, security-audit, spec-critic, plan-critic, phase0-impact-analyst, verifier | Read, Grep, Glob + Bash-read (git log/diff/show/status) | never — không cần duyệt, không thể xin |
-| **R1** | write có giới hạn trong worktree | task-executor | R0 + Write/Edit/NotebookEdit **trong path scope worktree được giao** | per-session (dispatch = duyệt 1 lần phạm vi) |
-| **R2** | mutation qua CLI fence | story-medic | R0 + Bash qua CLI có fence (story-resume, orca orchestration) — 1 attempt/mutation | per-action |
-| **R3** | infrastructure / deploy | forge | R2 + docker/CI/deploy, network API provider | per-action |
-| **R4** | full-access explicit opt-in | captain (coordinator) | không giới hạn tool | explicit user grant + audit mọi quyết định |
+| Tier   | Ý nghĩa                          | Agent role (roster hiện có)                                                              | Tools                                                                              | Approval policy                              |
+| ------ | -------------------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------- |
+| **R0** | read-only analysis               | code-reviewer, security-audit, spec-critic, plan-critic, phase0-impact-analyst, verifier | Read, Grep, Glob + Bash-read (git log/diff/show/status)                            | never — không cần duyệt, không thể xin       |
+| **R1** | write có giới hạn trong worktree | task-executor                                                                            | R0 + Write/Edit/NotebookEdit **trong path scope worktree được giao**               | per-session (dispatch = duyệt 1 lần phạm vi) |
+| **R2** | mutation qua CLI fence           | story-medic                                                                              | R0 + Bash qua CLI có fence (story-resume, orca orchestration) — 1 attempt/mutation | per-action                                   |
+| **R3** | infrastructure / deploy          | forge                                                                                    | R2 + docker/CI/deploy, network API provider                                        | per-action                                   |
+| **R4** | full-access explicit opt-in      | captain (coordinator)                                                                    | không giới hạn tool                                                                | explicit user grant + audit mọi quyết định   |
 
 Ghi chú mapping:
 
@@ -108,16 +108,16 @@ Mỗi agent def thêm 4 field (field thiếu → mặc định fail-closed, §5)
 ```yaml
 ---
 name: task-executor
-riskTier: R1                      # R0-R4 (§2); thiếu → R0
+riskTier: R1 # R0-R4 (§2); thiếu → R0
 allowedTools: [Read, Grep, Glob, Bash, Write, Edit, NotebookEdit]
-disallowedTools: []               # giữ nguyên cú pháp comma/string hiện hành (gh42-yaml)
+disallowedTools: [] # giữ nguyên cú pháp comma/string hiện hành (gh42-yaml)
 resourceScope:
-  path: worktree:assigned         # none | worktree:assigned | repo-root | host
-  network: [linear-api, github-api, npm-registry]   # tên domain-group, không URL trần
-  bashAllow:  ["git diff:*", "git log:*", "pnpm vitest:*", "gh pr view:*"]
-  bashDeny:   ["git push --force:*", "git push origin wakii-dev:*", "git add -f:*"]
-  credentials: [env:LINEAR_TOKEN, env:GITHUB_TOKEN]  # env-var ref, cấm secret inline
-approvalPolicy: per-session       # never | per-session | per-action | explicit-user
+  path: worktree:assigned # none | worktree:assigned | repo-root | host
+  network: [linear-api, github-api, npm-registry] # tên domain-group, không URL trần
+  bashAllow: ['git diff:*', 'git log:*', 'pnpm vitest:*', 'gh pr view:*']
+  bashDeny: ['git push --force:*', 'git push origin wakii-dev:*', 'git add -f:*']
+  credentials: [env:LINEAR_TOKEN, env:GITHUB_TOKEN] # env-var ref, cấm secret inline
+approvalPolicy: per-session # never | per-session | per-action | explicit-user
 ---
 ```
 
@@ -139,12 +139,12 @@ approvalPolicy: per-session       # never | per-session | per-action | explicit-
 
 Nguyên tắc: matrix khai scope; **mỗi trục enforcement bằng cơ chế thật sự tồn tại ở lớp đó**, không pretend. Trục nào chưa có runtime guard thì nói rõ seam còn thiếu (đầu việc BO-001C).
 
-| Trục | Model (frontmatter) | Enforcement thật tại mỗi lớp |
-|---|---|---|
-| **path** | `worktree:assigned` / `repo-root` / `none` | Ràng buộc dispatch: worker-start/team-orch spawn **trong** worktree được giao (worktree tạo trước spawn — 9 path worker-start BO-001A §1). Bash-gap thật: `disallowedTools` là tool-level, không path-level (`permission-matrix.md:21-26` — `sed -i`/redirect/tee/heredoc vẫn ghi được); guard hiện có là **hậu kiểm story-diff-review**. Path-guard runtime E2 chưa verify tồn tại tại tip (`terminal-input-dispatch.ts` — unverified) → seam BO-001C cắm ở E2. |
-| **network** | nhóm domain per agent | Deny tool: R0-R2 deny `WebFetch`/`WebSearch` qua E1 (pattern `workfront-driver:209` đang deny đúng 2 tool này). Bash network (`curl`/`wget`) qua `bashDeny` prefix. Per-domain runtime allowlist chưa tồn tại → chỉ model, ghi rõ "chưa enforce runtime". |
-| **shell** | `bashAllow`/`bashDeny` prefix | E1 spawn arg: `--allowedTools "Bash(git diff:*)"` (pattern tham chiếu `workfront-driver:208-209`); merge vào `.claude/settings.local.json` main-checkout root theo comment `permission-allowlist.json:2` (worktree session resolve settings về root). PTY runtime: E2 guard cho phép chặn dòng lệnh gõ vào pane (hiện chỉ predicate permission-hold — `agent-prompt-permission-hold.ts`). |
-| **credential** | ref `env:*` | E1b spawn env whitelist: chỉ pass env được khai trong `credentials`; env khác không xuống process con. Thay giá trị E1b hiện mang (`YOLO_TUI_AGENT_ENV` bypass — `tui-agent-permissions.ts:51`) bằng scope value. Audit mọi grant dùng credential. |
+| Trục           | Model (frontmatter)                        | Enforcement thật tại mỗi lớp                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| -------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **path**       | `worktree:assigned` / `repo-root` / `none` | Ràng buộc dispatch: worker-start/team-orch spawn **trong** worktree được giao (worktree tạo trước spawn — 9 path worker-start BO-001A §1). Bash-gap thật: `disallowedTools` là tool-level, không path-level (`permission-matrix.md:21-26` — `sed -i`/redirect/tee/heredoc vẫn ghi được); guard hiện có là **hậu kiểm story-diff-review**. Path-guard runtime E2 chưa verify tồn tại tại tip (`terminal-input-dispatch.ts` — unverified) → seam BO-001C cắm ở E2. |
+| **network**    | nhóm domain per agent                      | Deny tool: R0-R2 deny `WebFetch`/`WebSearch` qua E1 (pattern `workfront-driver:209` đang deny đúng 2 tool này). Bash network (`curl`/`wget`) qua `bashDeny` prefix. Per-domain runtime allowlist chưa tồn tại → chỉ model, ghi rõ "chưa enforce runtime".                                                                                                                                                                                                        |
+| **shell**      | `bashAllow`/`bashDeny` prefix              | E1 spawn arg: `--allowedTools "Bash(git diff:*)"` (pattern tham chiếu `workfront-driver:208-209`); merge vào `.claude/settings.local.json` main-checkout root theo comment `permission-allowlist.json:2` (worktree session resolve settings về root). PTY runtime: E2 guard cho phép chặn dòng lệnh gõ vào pane (hiện chỉ predicate permission-hold — `agent-prompt-permission-hold.ts`).                                                                        |
+| **credential** | ref `env:*`                                | E1b spawn env whitelist: chỉ pass env được khai trong `credentials`; env khác không xuống process con. Thay giá trị E1b hiện mang (`YOLO_TUI_AGENT_ENV` bypass — `tui-agent-permissions.ts:51`) bằng scope value. Audit mọi grant dùng credential.                                                                                                                                                                                                               |
 
 Chi tiết per-tier path scope:
 
@@ -183,11 +183,11 @@ PermissionGrant (entity mới, thêm vào 5 khối §1.1):
 ```ts
 type PermissionGrant = {
   grantId: string
-  botId: string        // hoặc roleRef ('role:task-executor')
+  botId: string // hoặc roleRef ('role:task-executor')
   capabilityId: string // 'Write' | 'Bash:git push' | 'network:github-api' …
-  scope: string        // worktree path / domain group / command prefix
-  grantedBy: string    // captain | user:<id>
-  expiresAt: number    // hết hạn → deny ở bước 5.1.5
+  scope: string // worktree path / domain group / command prefix
+  grantedBy: string // captain | user:<id>
+  expiresAt: number // hết hạn → deny ở bước 5.1.5
 }
 ```
 
@@ -201,12 +201,12 @@ Mọi decision không phải `allow` + mọi grant/deny tạo/xoá → 1 dòng e
 
 ## §6 Gap closure P1 (BO-001A §3 #7-10)
 
-| # | Gap (file:line hiện trạng) | Seam thiết kế | Enforce ở |
-|---|---|---|---|
-| 7 | `YOLO_TUI_AGENT_ARGS`/`YOLO_TUI_AGENT_ENV` (`src/shared/agent-launch/permissions/tui-agent-permissions.ts:16,51`) — 1 công tắc Yolo phóng flag bypass cho ~30 TUI agent | Giữ bảng map (đúng chỗ, đúng chức năng per-provider) nhưng **đổi giá trị**: yolo setting → mở rộng tool-list **theo tier của agent** (R0: no-op vì đã read-only; R1: + Write/Edit scoped; R4 mới tương đương flag full). Không giá trị nào trong bảng còn là blanket bypass flag khi mode < full-access. `full-access` (chat permission choice) vẫn ra flag thật — nhưng qua E4 approval + audit (user chọn explicit). | E1/E1b |
-| 8 | `team-worker-split:201` đã có scoped `--disallowedTools Write,Edit,NotebookEdit` cho `WAKII_BOT_NO_WRITE=1` (default OFF) | Chuẩn hóa: **default ON** (fail-closed); mọi kit bin spawn dùng scoped tools từ frontmatter v2 làm default; bypass chỉ khi setting nói rõ + audit. Provider không hỗ trợ flag → giữ warning "CHƯA có rào ghi" hiện có (`team-worker-split:200-203`) thành **refuse spawn** cho tier R0-R2. | E1 (kit bins) |
-| 9 | 2 đường worker-start lệch: RPC inherit coordinator mode (`worker-chat-permission.ts:17`) vs kit bin hard-code bypass (`team-orch:107,125`) | 1 logic 2 skin: tách mode-resolve thành shared module; in-app RPC gọi trực tiếp; kit bin gọi qua subcommand `orca worker permission-mode --session <id>` (story-launch đã có tiền lệ đọc profile JSON `:484-511` — nhưng JSON đó là setting, mode logic vẫn phải về 1 hàm). Kit bin KHÔNG còn nhánh hard-code flag. | E1 (kit) + E1 (RPC) |
-| 10 | ACP full-access maps rải 4 spec: devin `:44-45` `'bypass'`, copilot `:53-55` `'on'`, qwen-code `:45-46` `'yolo'`, codebuddy `:49-54` `'fullAccess'` | 1 bảng tập trung `permission-mode-map` (mở rộng `agent-chat-permission-mode.ts` hoặc file mới cạnh nó trong `src/shared/agent-launch/permissions/`): per-provider × per-mode → giá trị flag + **giá trị scoped cho mode thấp hơn** (hiện mode < full-access mỗi spec tự quyết). 4 spec file import bảng. | E1 (headless) |
+| #   | Gap (file:line hiện trạng)                                                                                                                                              | Seam thiết kế                                                                                                                                                                                                                                                                                                                                                                                                          | Enforce ở           |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| 7   | `YOLO_TUI_AGENT_ARGS`/`YOLO_TUI_AGENT_ENV` (`src/shared/agent-launch/permissions/tui-agent-permissions.ts:16,51`) — 1 công tắc Yolo phóng flag bypass cho ~30 TUI agent | Giữ bảng map (đúng chỗ, đúng chức năng per-provider) nhưng **đổi giá trị**: yolo setting → mở rộng tool-list **theo tier của agent** (R0: no-op vì đã read-only; R1: + Write/Edit scoped; R4 mới tương đương flag full). Không giá trị nào trong bảng còn là blanket bypass flag khi mode < full-access. `full-access` (chat permission choice) vẫn ra flag thật — nhưng qua E4 approval + audit (user chọn explicit). | E1/E1b              |
+| 8   | `team-worker-split:201` đã có scoped `--disallowedTools Write,Edit,NotebookEdit` cho `WAKII_BOT_NO_WRITE=1` (default OFF)                                               | Chuẩn hóa: **default ON** (fail-closed); mọi kit bin spawn dùng scoped tools từ frontmatter v2 làm default; bypass chỉ khi setting nói rõ + audit. Provider không hỗ trợ flag → giữ warning "CHƯA có rào ghi" hiện có (`team-worker-split:200-203`) thành **refuse spawn** cho tier R0-R2.                                                                                                                             | E1 (kit bins)       |
+| 9   | 2 đường worker-start lệch: RPC inherit coordinator mode (`worker-chat-permission.ts:17`) vs kit bin hard-code bypass (`team-orch:107,125`)                              | 1 logic 2 skin: tách mode-resolve thành shared module; in-app RPC gọi trực tiếp; kit bin gọi qua subcommand `orca worker permission-mode --session <id>` (story-launch đã có tiền lệ đọc profile JSON `:484-511` — nhưng JSON đó là setting, mode logic vẫn phải về 1 hàm). Kit bin KHÔNG còn nhánh hard-code flag.                                                                                                    | E1 (kit) + E1 (RPC) |
+| 10  | ACP full-access maps rải 4 spec: devin `:44-45` `'bypass'`, copilot `:53-55` `'on'`, qwen-code `:45-46` `'yolo'`, codebuddy `:49-54` `'fullAccess'`                     | 1 bảng tập trung `permission-mode-map` (mở rộng `agent-chat-permission-mode.ts` hoặc file mới cạnh nó trong `src/shared/agent-launch/permissions/`): per-provider × per-mode → giá trị flag + **giá trị scoped cho mode thấp hơn** (hiện mode < full-access mỗi spec tự quyết). 4 spec file import bảng.                                                                                                               | E1 (headless)       |
 
 Ghi chú: gap #7 là captain lưu ý (c) — yolo mở rộng allowlist theo tier, không blanket flag; bảng trên encode đúng nghĩa đó.
 

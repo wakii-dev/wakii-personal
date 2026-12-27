@@ -77,9 +77,9 @@ export function registerOsWakiiFileOpenBridge(unsubs: (() => void)[]): void {
           return
         }
         for (const payload of payloads) {
-          void openWakiiFileRevealingFloatingWorkspace(
-            payload as WakiiFileOpenPayload
-          ).catch(reportOsRequestedWakiiFailure)
+          void openWakiiFileRevealingFloatingWorkspace(payload as WakiiFileOpenPayload).catch(
+            reportOsRequestedWakiiFailure
+          )
         }
       })
       .catch(reportOsRequestedWakiiFailure)

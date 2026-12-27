@@ -264,4 +264,3 @@ export function supportedStructuredSeedOptions(
 export function hostHasManagedRuntime(agent: string): boolean {
   return structuredAgentRuntimeMetadata(agent)?.definition.managedRuntime?.() === true
 }
-

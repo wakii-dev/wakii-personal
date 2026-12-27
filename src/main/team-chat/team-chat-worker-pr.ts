@@ -159,7 +159,7 @@ export function createPrSection(ctx: PrSectionCtx) {
         announce: (r: string, text: string) =>
           appendLine({ from: 'system', role: 'system', channel: r, text: `✅ ${text}` })
       })
-        .then(async (out: { merged?: TeamDbRow[] } | null) => {
+        .then(async (out: { merged?: Record<string, unknown>[] } | null) => {
           for (const t of dbh
             .prepare(
               "SELECT * FROM tickets WHERE room = ? AND archived_at = 0 AND status = 'pr_open'"
@@ -222,7 +222,7 @@ export function createPrSection(ctx: PrSectionCtx) {
               )
             }
           }
-          for (const t of out?.merged || []) {
+          for (const t of (out?.merged || []) as TeamDbRow[]) {
             if (autonomyMergeAudited.has(t.id as number)) {
               continue
             }
@@ -251,7 +251,7 @@ export function createPrSection(ctx: PrSectionCtx) {
               log
             })
           }
-          if (((out && out.merged) || []).length > 0) {
+          if (((out?.merged as TeamDbRow[] | undefined) || []).length > 0) {
             try {
               const live = await livePanes()
               const activeRooms = new Set<string>(

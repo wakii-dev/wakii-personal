@@ -55,7 +55,10 @@ export function useFileSearchReplaceRun({
           replaceTerm,
           flags,
           captureGuard: () =>
-            captureFileExplorerOperationGuard(worktreeId, getFileExplorerOperationOwner(worktreeId)),
+            captureFileExplorerOperationGuard(
+              worktreeId,
+              getFileExplorerOperationOwner(worktreeId)
+            ),
           buildIo: (route) =>
             buildReplaceAllIo({
               target: route.target,
@@ -70,7 +73,8 @@ export function useFileSearchReplaceRun({
             begin: () => useAppStore.getState().beginFileReplaceAll(worktreeId),
             finish: (op) => useAppStore.getState().finishFileReplaceAll(worktreeId, op),
             cancelRequested: () =>
-              useAppStore.getState().fileSearchStateByWorktree[worktreeId]?.cancelRequested ?? false,
+              useAppStore.getState().fileSearchStateByWorktree[worktreeId]?.cancelRequested ??
+              false,
             notifySummary: (summary) => {
               const { counts } = summary
               if (summary.stoppedOnTransportError) {

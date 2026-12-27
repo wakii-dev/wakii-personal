@@ -51,68 +51,81 @@ npm install bootstrap
 ## Appendix B - Canonical Sources (read these before reinventing)
 
 ### Material Web
+
 - https://github.com/material-components/material-web
 - https://material-web.dev/theming/material-theming/
 - https://m3.material.io/develop/web
 
 ### Fluent UI
+
 - https://fluent2.microsoft.design/get-started/develop
 - https://fluent2.microsoft.design/components/web/react/
 - https://github.com/microsoft/fluentui
 - https://learn.microsoft.com/en-us/fluent-ui/web-components/
 
 ### Carbon
+
 - https://carbondesignsystem.com/
 - https://github.com/carbon-design-system/carbon
 - https://carbondesignsystem.com/developing/react-tutorial/overview/
 - https://carbondesignsystem.com/developing/web-components-tutorial/overview/
 
 ### Shopify Polaris
+
 - https://shopify.dev/docs/api/app-home/web-components
 - https://github.com/Shopify/polaris-react
 - https://polaris-react.shopify.com/components
 
 ### Atlassian
+
 - https://atlassian.design/get-started/develop
 - https://atlassian.design/components/button/examples
 - https://atlaskit.atlassian.com/packages/design-system/button/example/disabled
 - https://atlassian.design/tokens/design-tokens
 
 ### Primer
+
 - https://primer.style/
 - https://github.com/primer/css
 - https://github.com/primer/brand
 
 ### GOV.UK
+
 - https://design-system.service.gov.uk/components/button/
 - https://design-system.service.gov.uk/styles/layout/
 - https://github.com/alphagov/govuk-frontend
 
 ### USWDS
+
 - https://designsystem.digital.gov/documentation/developers/
 - https://designsystem.digital.gov/components/button/
 - https://designsystem.digital.gov/components/card/
 - https://github.com/uswds/uswds
 
 ### Bootstrap
+
 - https://getbootstrap.com/docs/5.3/layout/grid/
 - https://getbootstrap.com/docs/5.3/components/card/
 
 ### Tailwind
+
 - https://tailwindcss.com/docs/dark-mode
 - https://tailwindcss.com/blog/tailwindcss-v4
 
 ### Radix
+
 - https://www.radix-ui.com/themes/docs/components/theme
 - https://www.radix-ui.com/themes/docs/components/card
 - https://github.com/radix-ui/themes
 
 ### shadcn/ui
+
 - https://ui.shadcn.com/docs
 - https://ui.shadcn.com/docs/components/card
 - https://github.com/shadcn-ui/ui
 
 ### Native CSS / W3C standards
+
 - https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/backdrop-filter
 - https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-color-scheme
 - https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-reduced-motion
@@ -121,6 +134,7 @@ npm install bootstrap
 - https://drafts.csswg.org/scroll-animations-1/
 
 ### Apple Liquid Glass (Apple platforms only)
+
 - https://developer.apple.com/design/human-interface-guidelines/materials
 - https://developer.apple.com/documentation/TechnologyOverviews/liquid-glass
 - https://developer.apple.com/documentation/TechnologyOverviews/adopting-liquid-glass
@@ -133,18 +147,22 @@ npm install bootstrap
 Do **not** treat random CSS snippets as official Apple Liquid Glass.
 
 ### What is official
+
 Apple documents Liquid Glass inside Apple's Human Interface Guidelines and Developer Documentation for **Apple platforms**. It is a dynamic material used across Apple platform UI. Apple's native implementation belongs to Apple platform APIs and system components, **not a public web CSS package**.
 
 Relevant official docs:
+
 - Apple Human Interface Guidelines → Materials
 - Apple Developer Documentation → Liquid Glass
 - Apple Developer Documentation → Adopting Liquid Glass
 - SwiftUI → Material
 
 ### What is NOT official
+
 There is no `liquid-glass.css` from Apple for normal websites.
 
 A web approximation can use:
+
 - `backdrop-filter`
 - transparent backgrounds
 - layered borders
@@ -163,54 +181,54 @@ But that is **web glassmorphism / frosted-glass approximation**, not official Ap
   isolation: isolate;
   overflow: hidden;
   border-radius: 999px;
-  border: 1px solid rgb(255 255 255 / .32);
+  border: 1px solid rgb(255 255 255 / 0.32);
   background:
-    linear-gradient(135deg, rgb(255 255 255 / .30), rgb(255 255 255 / .08)),
-    rgb(255 255 255 / .12);
+    linear-gradient(135deg, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.08)),
+    rgb(255 255 255 / 0.12);
   backdrop-filter: blur(24px) saturate(180%) contrast(1.05);
   -webkit-backdrop-filter: blur(24px) saturate(180%) contrast(1.05);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / .48),
-    inset 0 -1px 0 rgb(255 255 255 / .12),
-    0 18px 60px rgb(0 0 0 / .18);
+    inset 0 1px 0 rgb(255 255 255 / 0.48),
+    inset 0 -1px 0 rgb(255 255 255 / 0.12),
+    0 18px 60px rgb(0 0 0 / 0.18);
 }
 
 .liquid-glass-web-approx::before {
-  content: "";
+  content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
   border-radius: inherit;
   background:
-    radial-gradient(circle at 20% 0%, rgb(255 255 255 / .55), transparent 34%),
-    linear-gradient(90deg, rgb(255 255 255 / .18), transparent 42%, rgb(255 255 255 / .14));
+    radial-gradient(circle at 20% 0%, rgb(255 255 255 / 0.55), transparent 34%),
+    linear-gradient(90deg, rgb(255 255 255 / 0.18), transparent 42%, rgb(255 255 255 / 0.14));
   pointer-events: none;
 }
 
 .liquid-glass-web-approx::after {
-  content: "";
+  content: '';
   position: absolute;
   inset: 1px;
   border-radius: inherit;
-  border: 1px solid rgb(255 255 255 / .14);
+  border: 1px solid rgb(255 255 255 / 0.14);
   pointer-events: none;
 }
 
 @media (prefers-color-scheme: dark) {
   .liquid-glass-web-approx {
-    border-color: rgb(255 255 255 / .18);
+    border-color: rgb(255 255 255 / 0.18);
     background:
-      linear-gradient(135deg, rgb(255 255 255 / .16), rgb(255 255 255 / .04)),
-      rgb(15 23 42 / .42);
+      linear-gradient(135deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.04)),
+      rgb(15 23 42 / 0.42);
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / .22),
-      0 18px 60px rgb(0 0 0 / .42);
+      inset 0 1px 0 rgb(255 255 255 / 0.22),
+      0 18px 60px rgb(0 0 0 / 0.42);
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
   .liquid-glass-web-approx {
-    background: rgb(255 255 255 / .96);
+    background: rgb(255 255 255 / 0.96);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }

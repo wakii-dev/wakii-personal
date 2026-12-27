@@ -17,7 +17,10 @@ export function takeDocPreviewReadIntent(
   grant: DocPreviewGrant,
   relativePath: string
 ): DocPreviewReadIntent {
-  if (grant.owner.kind !== 'runtime' || !parseRelayedWslHostEnvironmentId(grant.owner.environmentId)) {
+  if (
+    grant.owner.kind !== 'runtime' ||
+    !parseRelayedWslHostEnvironmentId(grant.owner.environmentId)
+  ) {
     return { wake: true }
   }
   if (grant.openWakePending && relativePath === grant.entryRelativePath) {

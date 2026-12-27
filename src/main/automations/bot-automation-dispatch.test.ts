@@ -549,7 +549,17 @@ describe('bot automations', () => {
       delete scheduled.event
       for (const automation of [ownersAutomation, teammatesAutomation]) {
         for (const run of [runOf('event'), scheduled]) {
-          const launched = await launch({ automation, run, target, gate: { signal: new AbortController().signal, open: () => true, check: () => {}, accept: () => {} } })
+          const launched = await launch({
+            automation,
+            run,
+            target,
+            gate: {
+              signal: new AbortController().signal,
+              open: () => true,
+              check: () => {},
+              accept: () => {}
+            }
+          })
           endTurn({ outcome: 'success', message: 'Done.' })
           await launched.completion
         }

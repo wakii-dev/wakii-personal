@@ -60,7 +60,14 @@ export class RecipeParseError extends Error {
 
 const KNOWN_TOP_FIELDS = ['name', 'description', 'inputs', 'steps', 'exitCondition']
 const KNOWN_STEP_FIELDS = ['id', 'type', 'agent', 'description', 'input', 'outputs']
-const KNOWN_REPEAT_FIELDS = ['id', 'type', 'maxIterations', 'onMaxIterations', 'steps', 'exitCondition']
+const KNOWN_REPEAT_FIELDS = [
+  'id',
+  'type',
+  'maxIterations',
+  'onMaxIterations',
+  'steps',
+  'exitCondition'
+]
 
 function fail(reason: string, detail: string): never {
   throw new RecipeParseError(reason, detail)
@@ -70,7 +77,11 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function denyUnknown(fields: readonly string[], seen: Record<string, unknown>, where: string): void {
+function denyUnknown(
+  fields: readonly string[],
+  seen: Record<string, unknown>,
+  where: string
+): void {
   for (const key of Object.keys(seen)) {
     if (!fields.includes(key)) {
       fail('unknown-field', `${where} có field lạ "${key}" — schema chỉ nhận: ${fields.join(', ')}`)
@@ -115,7 +126,10 @@ function parseStep(raw: Record<string, unknown>, where: string, depth: number): 
     fail('invalid-type', `${where}.type phải là "step"`)
   }
   const agent = requireString(raw, 'agent', where)
-  if (!RECIPE_AGENT_ROLES.includes(agent as (typeof RECIPE_AGENT_ROLES)[number]) && !/^\{\{[\w.]+\}\}$/.test(agent)) {
+  if (
+    !RECIPE_AGENT_ROLES.includes(agent as (typeof RECIPE_AGENT_ROLES)[number]) &&
+    !/^\{\{[\w.]+\}\}$/.test(agent)
+  ) {
     fail(
       'agent-not-whitelisted',
       `${where}.agent "${agent}" không thuộc vai team ops (hoặc template {{<step>.agent}})`
@@ -125,7 +139,9 @@ function parseStep(raw: Record<string, unknown>, where: string, depth: number): 
   if (depth > RECIPE_MAX_DEPTH) {
     fail('depth-exceeded', `${where} sâu hơn cap ${RECIPE_MAX_DEPTH}`)
   }
-  const outputs = Array.isArray(raw.outputs) ? raw.outputs.filter((o): o is string => typeof o === 'string') : []
+  const outputs = Array.isArray(raw.outputs)
+    ? raw.outputs.filter((o): o is string => typeof o === 'string')
+    : []
   const input = typeof raw.input === 'string' ? raw.input : undefined
   return { id, type: 'step', agent, description, input, outputs }
 }
@@ -140,7 +156,11 @@ function parseNode(
   const id = requireString(raw, 'id', where)
   if (raw.type === 'repeat') {
     const maxIterations = raw.maxIterations
-    if (typeof maxIterations !== 'number' || maxIterations < 1 || maxIterations > RECIPE_MAX_ITERATIONS) {
+    if (
+      typeof maxIterations !== 'number' ||
+      maxIterations < 1 ||
+      maxIterations > RECIPE_MAX_ITERATIONS
+    ) {
       fail(
         'max-iterations-exceeded',
         `${where}.maxIterations phải số 1..${RECIPE_MAX_ITERATIONS} (nhận ${String(maxIterations)})`
@@ -214,10 +234,7 @@ export function parseRecipeYaml(text: string): RecipeGraph {
     nodes.push(node)
   })
   if (counter.total > RECIPE_MAX_TOTAL_STEPS) {
-    fail(
-      'too-many-steps',
-      `tổng step ${counter.total} vượt cap ${RECIPE_MAX_TOTAL_STEPS}`
-    )
+    fail('too-many-steps', `tổng step ${counter.total} vượt cap ${RECIPE_MAX_TOTAL_STEPS}`)
   }
   const inputs = isPlainObject(raw.inputs) ? Object.keys(raw.inputs) : []
   return {

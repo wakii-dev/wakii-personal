@@ -29,10 +29,7 @@ export function useWorktreeAgentSendTargets(worktreeId: string): BranchContext['
     ['agentSendPopoverTargetMode', 'agentStatusEpoch'],
     useShallow((s) => selectSendTargetControlInputs(s, worktreeId))
   )
-  const inputs = useAppStoreWithHostStatuses(
-    (s) => selectSendTargetInputs(s, worktreeId),
-    shallow
-  )
+  const inputs = useAppStoreWithHostStatuses((s) => selectSendTargetInputs(s, worktreeId), shallow)
   return useMemo(
     () =>
       recomputeOn([languageRevision], () => {

@@ -99,7 +99,13 @@ describe('git blame cache', () => {
     const cache = new GitBlameCache()
     const total = 45
     for (let i = 0; i < total; i += 1) {
-      cache.set('wt-1', `src/file-${i}.ts`, 'sha-1', { filePath: `src/file-${i}.ts`, lines: [] }, '')
+      cache.set(
+        'wt-1',
+        `src/file-${i}.ts`,
+        'sha-1',
+        { filePath: `src/file-${i}.ts`, lines: [] },
+        ''
+      )
     }
 
     expect(cache.get('wt-1', 'src/file-0.ts', 'sha-1', '')).toBeNull()

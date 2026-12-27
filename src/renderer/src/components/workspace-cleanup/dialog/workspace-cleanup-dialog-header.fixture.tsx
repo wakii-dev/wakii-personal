@@ -152,12 +152,7 @@ export const idle = defineFixture({ width: 900, render: () => <Top /> })
 
 export const selected = defineFixture({
   width: 900,
-  render: () => (
-    <Top
-      selected={2}
-      freshnessLabel="Scanned 45s ago · selections kept"
-    />
-  )
+  render: () => <Top selected={2} freshnessLabel="Scanned 45s ago · selections kept" />
 })
 
 export const optionOneDialog = defineFixture({
@@ -210,10 +205,7 @@ export const optionOneDialog = defineFixture({
       }
     ]
     return (
-      <Top
-        selected={2}
-        freshnessLabel="Scanned 45s ago · selections kept"
-      >
+      <Top selected={2} freshnessLabel="Scanned 45s ago · selections kept">
         <div>
           {rows.map((row) => {
             // The shared row derives its tag from the candidate, so rebuild it per fixture row.

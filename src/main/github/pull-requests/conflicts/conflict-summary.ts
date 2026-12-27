@@ -307,5 +307,3 @@ function parseMergeTreeNameOnlyOutput(stdout: string): string[] {
   const [, ...files] = entries
   return files
 }
-
-

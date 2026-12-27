@@ -1,3 +1,4 @@
+import type { GateTransitionEvent } from './decision-gates/decision-gate-store'
 import { CrewChanges } from '../crew/crew-changes'
 import Database from '../../../sqlite/sync-database'
 import { isSqliteCorruption } from '../../../sqlite/sqlite-read-failure'

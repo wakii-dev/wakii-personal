@@ -216,9 +216,15 @@ describe('host account expectation through registered RPC and local preload', ()
       methods: [...GITHUB_REPO_WORK_ITEM_METHODS, ...GITHUB_PULL_REQUEST_METHODS]
     })
     handle.mockClear()
-    registerGitHubWorkItemHandlers(store, { handle: (channel, listener) => handle(channel, listener) })
-    registerGitHubIssueMutationHandlers(store, { handle: (channel, listener) => handle(channel, listener) })
-    registerGitHubPRReviewHandlers(store, { handle: (channel, listener) => handle(channel, listener) })
+    registerGitHubWorkItemHandlers(store, {
+      handle: (channel, listener) => handle(channel, listener)
+    })
+    registerGitHubIssueMutationHandlers(store, {
+      handle: (channel, listener) => handle(channel, listener)
+    })
+    registerGitHubPRReviewHandlers(store, {
+      handle: (channel, listener) => handle(channel, listener)
+    })
     invoke.mockImplementation(async (channel, args) => {
       const listener = handle.mock.calls.find(([name]) => name === channel)?.[1]
       if (!listener) {

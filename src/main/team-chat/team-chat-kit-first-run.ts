@@ -37,7 +37,10 @@ export function ensureFirstRunKitInstalled(options: FirstRunKitOptions = {}): vo
   const log = options.log ?? ((m: string) => console.log(`[team-chat-kit] ${m}`))
   const warn = options.warn ?? ((m: string) => console.warn(`[team-chat-kit] ${m}`))
   try {
-    const kitRoot = resolveKitBundleRoot(options.resourcesPath ?? process.resourcesPath, options.appPath ?? '')
+    const kitRoot = resolveKitBundleRoot(
+      options.resourcesPath ?? process.resourcesPath,
+      options.appPath ?? ''
+    )
     if (!kitRoot) {
       log('first-run skip — không tìm thấy team-chat-kit/kit.json trong bundle/dev repo')
       return
@@ -53,7 +56,9 @@ export function ensureFirstRunKitInstalled(options: FirstRunKitOptions = {}): vo
       },
       (error, stdout) => {
         if (error) {
-          warn(`first-run install lỗi (app vẫn mở) — ${error.message}${stdout ? ` | ${stdout.trim()}` : ''}`)
+          warn(
+            `first-run install lỗi (app vẫn mở) — ${error.message}${stdout ? ` | ${stdout.trim()}` : ''}`
+          )
           return
         }
         const last = stdout.trim().split('\n').pop()

@@ -104,7 +104,9 @@ export abstract class AgentHookServerStatusInference extends AgentHookServerQues
   private claudeLeadPermissionCall(paneKey: string): ClaudeToolCall | null {
     const call = claudeSoleAwaitedPermissionCall(this.state, paneKey)
     // A sibling subagent's hook can restate the lead's wait, so ownership comes from the call.
-    return call && call.toolAgentId === undefined && !isClaudePluginToolCall({ toolUseId: call.toolUseId })
+    return call &&
+      call.toolAgentId === undefined &&
+      !isClaudePluginToolCall({ toolUseId: call.toolUseId })
       ? call
       : null
   }

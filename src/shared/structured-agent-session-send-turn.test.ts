@@ -54,7 +54,6 @@ const turnRow = (itemId: string, sequence: number, userItemId?: string) =>
     ...(userItemId === undefined ? {} : { userItemId })
   })
 
-
 const said = (itemId: string, sequence: number, turnItemId: string, ...texts: string[]) =>
   row(
     itemId,

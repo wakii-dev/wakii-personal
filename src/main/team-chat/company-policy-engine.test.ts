@@ -184,9 +184,9 @@ describe('PolicyEngine authorize — scope mismatch → deny', () => {
       getCapabilityByAction: () => cap('R1'),
       listPermissionGrantsForBot: () => [grant({ scope: { projectId: 'proj-a' } })]
     })
-    expect(
-      engine.authorize('edit-file', 'bot-1', { projectId: 'proj-b', now: NOW }).effect
-    ).toBe('deny')
+    expect(engine.authorize('edit-file', 'bot-1', { projectId: 'proj-b', now: NOW }).effect).toBe(
+      'deny'
+    )
     expect(engine.authorize('edit-file', 'bot-1', { now: NOW }).effect).toBe('deny')
   })
 

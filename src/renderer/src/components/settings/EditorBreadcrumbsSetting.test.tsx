@@ -32,7 +32,10 @@ function renderSetting(breadcrumbs: boolean | undefined, updateSettings = vi.fn(
   act(() => {
     root?.render(
       <EditorBreadcrumbsSetting
-        settings={{ ...getDefaultSettings(join('test', 'home')), editorBreadcrumbsEnabled: breadcrumbs }}
+        settings={{
+          ...getDefaultSettings(join('test', 'home')),
+          editorBreadcrumbsEnabled: breadcrumbs
+        }}
         updateSettings={updateSettings}
       />
     )

@@ -4,13 +4,7 @@
   "title": "Wakii Embedded Recipe v1",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "schemaVersion",
-    "id",
-    "name",
-    "description",
-    "steps"
-  ],
+  "required": ["schemaVersion", "id", "name", "description", "steps"],
   "properties": {
     "schemaVersion": {
       "const": 1
@@ -46,18 +40,10 @@
     "port": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "type"
-      ],
+      "required": ["type"],
       "properties": {
         "type": {
-          "enum": [
-            "string",
-            "number",
-            "boolean",
-            "json",
-            "artifact_ref"
-          ]
+          "enum": ["string", "number", "boolean", "json", "artifact_ref"]
         },
         "required": {
           "type": "boolean"
@@ -85,11 +71,7 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "type",
-            "id",
-            "agentRef"
-          ],
+          "required": ["type", "id", "agentRef"],
           "properties": {
             "type": {
               "const": "step"
@@ -110,13 +92,7 @@
             "inputTypes": {
               "type": "object",
               "additionalProperties": {
-                "enum": [
-                  "string",
-                  "number",
-                  "boolean",
-                  "json",
-                  "artifact_ref"
-                ]
+                "enum": ["string", "number", "boolean", "json", "artifact_ref"]
               }
             },
             "outputs": {
@@ -127,11 +103,7 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "type",
-            "id",
-            "steps"
-          ],
+          "required": ["type", "id", "steps"],
           "properties": {
             "type": {
               "const": "sequence"
@@ -151,12 +123,7 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "type",
-            "id",
-            "joinPolicy",
-            "branches"
-          ],
+          "required": ["type", "id", "joinPolicy", "branches"],
           "properties": {
             "type": {
               "const": "parallel"
@@ -165,10 +132,7 @@
               "$ref": "#/$defs/nodeId"
             },
             "joinPolicy": {
-              "enum": [
-                "all",
-                "allSettled"
-              ]
+              "enum": ["all", "allSettled"]
             },
             "branches": {
               "type": "array",
@@ -182,14 +146,7 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "type",
-            "id",
-            "maxIterations",
-            "onMaxIterations",
-            "stopCondition",
-            "steps"
-          ],
+          "required": ["type", "id", "maxIterations", "onMaxIterations", "stopCondition", "steps"],
           "properties": {
             "type": {
               "const": "repeat"
@@ -203,10 +160,7 @@
               "maximum": 10
             },
             "onMaxIterations": {
-              "enum": [
-                "pause",
-                "abort"
-              ]
+              "enum": ["pause", "abort"]
             },
             "stopCondition": {
               "type": "object",
@@ -224,12 +178,7 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "type",
-            "id",
-            "sourceRef",
-            "event"
-          ],
+          "required": ["type", "id", "sourceRef", "event"],
           "properties": {
             "type": {
               "const": "watch"
@@ -257,12 +206,7 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "type",
-            "id",
-            "authorityRef",
-            "prompt"
-          ],
+          "required": ["type", "id", "authorityRef", "prompt"],
           "properties": {
             "type": {
               "const": "human_gate"
@@ -285,19 +229,10 @@
     "recipeResult": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "type",
-        "from"
-      ],
+      "required": ["type", "from"],
       "properties": {
         "type": {
-          "enum": [
-            "string",
-            "number",
-            "boolean",
-            "json",
-            "artifact_ref"
-          ]
+          "enum": ["string", "number", "boolean", "json", "artifact_ref"]
         },
         "from": {
           "type": "string",

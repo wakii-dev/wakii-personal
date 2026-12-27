@@ -193,12 +193,7 @@ describe('Codex account usage on a paired host', () => {
   it('keeps the account identity and quota together when another client switches the host account', async () => {
     function ObservedMenu() {
       const owned = useOwnerUsageRateLimits(mocks.state().rateLimits)
-      return (
-        <CodexSwitcherMenu
-          codex={owned.rateLimits.codex ?? usage(0)}
-          ownerUsage={owned}
-        />
-      )
+      return <CodexSwitcherMenu codex={owned.rateLimits.codex ?? usage(0)} ownerUsage={owned} />
     }
     render(<ObservedMenu />)
     act(() => mocks.watchers[0].onSnapshot(ownerUsage().accounts))

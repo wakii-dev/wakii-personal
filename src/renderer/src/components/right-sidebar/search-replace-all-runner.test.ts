@@ -111,7 +111,12 @@ describe('runReplaceAllAcrossFiles', () => {
     expect(store.files['/wt/a.md'].content).toBe('baz bar')
     expect(store.files['/wt/b.md'].content).toBe('baz')
     expect(summary.writtenFiles).toEqual([
-      { filePath: '/wt/a.md', relativePath: '/wt/a.md', oldContent: 'foo bar', newContent: 'baz bar' },
+      {
+        filePath: '/wt/a.md',
+        relativePath: '/wt/a.md',
+        oldContent: 'foo bar',
+        newContent: 'baz bar'
+      },
       { filePath: '/wt/b.md', relativePath: 'b.md', oldContent: 'foo', newContent: 'baz' }
     ])
     expect(io.stamp).toHaveBeenCalledTimes(2)
@@ -210,7 +215,12 @@ describe('runReplaceAllAcrossFiles', () => {
   it('stops on transport errors and marks the rest unprocessed', async () => {
     const store = makeFileStore({
       '/wt/ok.md': { content: 'foo', mtime: 1, size: 3 },
-      '/wt/down.md': { content: 'foo', mtime: 1, size: 3, readError: new Error('SSH connection reset') },
+      '/wt/down.md': {
+        content: 'foo',
+        mtime: 1,
+        size: 3,
+        readError: new Error('SSH connection reset')
+      },
       '/wt/never.md': { content: 'foo', mtime: 1, size: 3 }
     })
     const io = makeIo(store)
@@ -245,7 +255,12 @@ describe('runReplaceAllAcrossFiles', () => {
         size: 0,
         readError: new Error('File too large: 9.0MB exceeds 8.0MB limit')
       },
-      '/wt/gone.md': { content: '', mtime: 1, size: 0, readError: new Error('ENOENT: no such file') },
+      '/wt/gone.md': {
+        content: '',
+        mtime: 1,
+        size: 0,
+        readError: new Error('ENOENT: no such file')
+      },
       '/wt/ok.md': { content: 'foo', mtime: 1, size: 3 }
     })
     const io = makeIo(store)
@@ -271,7 +286,12 @@ describe('runReplaceAllAcrossFiles', () => {
 
   it('classifies permission-denied writes as content errors and keeps going', async () => {
     const store = makeFileStore({
-      '/wt/ro.md': { content: 'foo', mtime: 1, size: 3, writeError: new Error('EACCES: permission denied, open') },
+      '/wt/ro.md': {
+        content: 'foo',
+        mtime: 1,
+        size: 3,
+        writeError: new Error('EACCES: permission denied, open')
+      },
       '/wt/rw.md': { content: 'foo', mtime: 1, size: 3 }
     })
     const io = makeIo(store)
@@ -366,8 +386,20 @@ describe('runReplaceAllAcrossFiles', () => {
     expect(io.stat).not.toHaveBeenCalled()
     expect(store.files['/wt/a.md'].content).toBe('foo\r\nbar')
     expect(summary.previews).toEqual([
-      { filePath: '/wt/a.md', relativePath: '/wt/a.md', oldContent: 'foo\r\nbar', newContent: 'baz\r\nbar', matchCount: 1 },
-      { filePath: '/wt/b.md', relativePath: '/wt/b.md', oldContent: 'foo', newContent: 'baz', matchCount: 1 }
+      {
+        filePath: '/wt/a.md',
+        relativePath: '/wt/a.md',
+        oldContent: 'foo\r\nbar',
+        newContent: 'baz\r\nbar',
+        matchCount: 1
+      },
+      {
+        filePath: '/wt/b.md',
+        relativePath: '/wt/b.md',
+        oldContent: 'foo',
+        newContent: 'baz',
+        matchCount: 1
+      }
     ])
   })
 

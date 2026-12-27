@@ -21,20 +21,20 @@ phải co được hoặc cắt được theo chủ đích.
 Nguồn danh sách: `src/renderer/src/i18n/locales/` (12 file JSON, i18next
 resource pack). `en` là baseline; độ dài label tiếng Anh × hệ số ước lượng:
 
-| Locale | Ngôn ngữ | Đặc tính layout |
-|--------|----------|-----------------|
-| `en`   | English  | Baseline — mọi hệ số đo từ đây |
-| `vi`   | Tiếng Việt | Gần baseline, dấu hai tầng (line-height cao hơn nhẹ) |
-| `de`   | Deutsch  | Nouns ghép dài — **+30–40%**, từ đơn lẻ dài nhất trong bảng; sát nhất lên pill/button |
-| `fr`   | Français | **+30–40%** (colonne, paramètres d'affichage) + dấu cách trước `: ! ?` |
-| `es`   | Español  | +25–35%, nhiều bài từ (artículos) |
-| `pt`   | Português | +25–35%, tương tự es |
-| `ru`   | Русский  | +30–40%, từ dài không hyphen tự nhiên — auto-hyphenation tắt |
-| `tr`   | Türkçe   | +25–35%, chữ I/i chuyển case đặc thù (İ/ı) — không lowercase blind |
-| `ja`   | 日本語    | Ngắn hơn en, **không dấu cách** — wrap ở ký tự bất kỳ (line-break: anywhere giữa CJK), dính chuỗi ký tự Latin lẻ |
-| `ko`   | 한국어    | Tương tự ja nhưng có dấu cách — wrap ở dấu cách + ký tự, hangul không cắt giữa âm tiết |
-| `zh`   | 简体中文   | Không dấu cách, wrap ký tự bất kỳ; dấu câu full-width chiếm ô riêng |
-| `zh-Hant` | 繁體中文 | Như zh, glyph phức tạp hơn — cần line-height/okukidashi（行頭禁則）đủ |
+| Locale    | Ngôn ngữ   | Đặc tính layout                                                                                                  |
+| --------- | ---------- | ---------------------------------------------------------------------------------------------------------------- |
+| `en`      | English    | Baseline — mọi hệ số đo từ đây                                                                                   |
+| `vi`      | Tiếng Việt | Gần baseline, dấu hai tầng (line-height cao hơn nhẹ)                                                             |
+| `de`      | Deutsch    | Nouns ghép dài — **+30–40%**, từ đơn lẻ dài nhất trong bảng; sát nhất lên pill/button                            |
+| `fr`      | Français   | **+30–40%** (colonne, paramètres d'affichage) + dấu cách trước `: ! ?`                                           |
+| `es`      | Español    | +25–35%, nhiều bài từ (artículos)                                                                                |
+| `pt`      | Português  | +25–35%, tương tự es                                                                                             |
+| `ru`      | Русский    | +30–40%, từ dài không hyphen tự nhiên — auto-hyphenation tắt                                                     |
+| `tr`      | Türkçe     | +25–35%, chữ I/i chuyển case đặc thù (İ/ı) — không lowercase blind                                               |
+| `ja`      | 日本語     | Ngắn hơn en, **không dấu cách** — wrap ở ký tự bất kỳ (line-break: anywhere giữa CJK), dính chuỗi ký tự Latin lẻ |
+| `ko`      | 한국어     | Tương tự ja nhưng có dấu cách — wrap ở dấu cách + ký tự, hangul không cắt giữa âm tiết                           |
+| `zh`      | 简体中文   | Không dấu cách, wrap ký tự bất kỳ; dấu câu full-width chiếm ô riêng                                              |
+| `zh-Hant` | 繁體中文   | Như zh, glyph phức tạp hơn — cần line-height/okukidashi（行頭禁則）đủ                                            |
 
 Cặp kiểm nhanh nhất: **de** (giãn ngang) và **ja** (không dấu cách, wrap khác)
 — UI sống qua 2 locale này thì gần như sống qua cả 12.

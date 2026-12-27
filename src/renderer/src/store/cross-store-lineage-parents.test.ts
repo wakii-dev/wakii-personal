@@ -107,8 +107,6 @@ describe('selectSidebarChildrenByParentIdentity', () => {
     }
     expect(selectSidebarChildrenByParentIdentity(statusOnly)).toBe(sources)
   })
-
-
 })
 
 describe('folder cards and badges over the sidebar children', () => {

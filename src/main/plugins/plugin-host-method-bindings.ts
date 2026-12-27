@@ -69,9 +69,7 @@ const HANDLERS = new Map<string, BoundPluginHostMethod>([
       displayName: context.displayName.slice(0, PLUGIN_WORKSPACE_LABEL_MAX_LENGTH),
       // HOI-59: focused worktree path — already public via terminal
       // worktreePath; lets plugins follow the selected workspace directly.
-      ...(context.path
-        ? { path: context.path.slice(0, PLUGIN_WORKSPACE_LABEL_MAX_LENGTH) }
-        : {}),
+      ...(context.path ? { path: context.path.slice(0, PLUGIN_WORKSPACE_LABEL_MAX_LENGTH) } : {}),
       terminals: terminals
         .filter(
           (terminal) =>

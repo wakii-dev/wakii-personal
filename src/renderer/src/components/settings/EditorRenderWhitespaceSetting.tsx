@@ -50,7 +50,10 @@ export function EditorRenderWhitespaceSetting({
         options={[
           {
             value: 'none',
-            label: translate('auto.components.settings.EditorRenderWhitespaceSetting.f08dbab703', 'None')
+            label: translate(
+              'auto.components.settings.EditorRenderWhitespaceSetting.f08dbab703',
+              'None'
+            )
           },
           {
             value: 'boundary',
@@ -75,7 +78,10 @@ export function EditorRenderWhitespaceSetting({
           },
           {
             value: 'all',
-            label: translate('auto.components.settings.EditorRenderWhitespaceSetting.b0974f678a', 'All')
+            label: translate(
+              'auto.components.settings.EditorRenderWhitespaceSetting.b0974f678a',
+              'All'
+            )
           }
         ]}
       />

@@ -250,18 +250,12 @@ export function githubApiRepositoryModuleMock(
         rest[0] as unknown,
         ...rest.slice(1)
       ),
-    getIssueGitHubApiRepository: async (
-      repoPath: string,
-      ...rest: unknown[]
-    ) => {
+    getIssueGitHubApiRepository: async (repoPath: string, ...rest: unknown[]) => {
       const connectionId = rest[0] as string | null | undefined
       const slug = await mocks.getIssueOwnerRepoMock(repoPath, connectionId)
       return slug ? { host: 'github.com', ...slug } : slug
     },
-    resolveIssueGitHubApiRepositorySource: async (
-      repoPath: string,
-      ...rest: unknown[]
-    ) => {
+    resolveIssueGitHubApiRepositorySource: async (repoPath: string, ...rest: unknown[]) => {
       const connectionId = rest[1] as string | null | undefined
       const slug = await mocks.getIssueOwnerRepoMock(repoPath, connectionId)
       return { source: slug ? { host: 'github.com', ...slug } : slug, fellBack: false }

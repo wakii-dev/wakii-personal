@@ -67,7 +67,12 @@ describe('Bot Registry — unique constraint', () => {
     const reg = await import('./company-bot-registry')
     reg.registerBot({ botId: 'smith', source: 'native', actor: 'bootstrap' })
     expect(() =>
-      reg.registerBot({ botId: 'smith-clone', source: 'native', identityRef: 'bots:smith', actor: 'x' })
+      reg.registerBot({
+        botId: 'smith-clone',
+        source: 'native',
+        identityRef: 'bots:smith',
+        actor: 'x'
+      })
     ).toThrow()
   })
 
@@ -214,9 +219,11 @@ describe('Migration v14 — company_bot_registry + company_audit_events', () => 
       expect(
         db2.prepare('SELECT bot_id FROM company_bot_registry WHERE bot_id = ?').get('mig-bot')
       ).toEqual({ bot_id: 'mig-bot' })
-      expect(db2.prepare('SELECT version FROM schema_migrations WHERE version = 14').get()).toEqual({
-        version: 14
-      })
+      expect(db2.prepare('SELECT version FROM schema_migrations WHERE version = 14').get()).toEqual(
+        {
+          version: 14
+        }
+      )
       db2.close()
     } finally {
       rmSync(dir, { recursive: true, force: true })

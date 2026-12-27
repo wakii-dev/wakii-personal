@@ -2,9 +2,7 @@
 export declare function paneMatches(pane: string, handle: string): boolean
 export declare function encodeCwdProject(cwd: string): string
 export declare function createCaptainRespawn(deps: unknown): {
-  checkTick: (
-    room: string
-  ) => Promise<{
+  checkTick: (room: string) => Promise<{
     action: string
     mode?: string
     pane?: string

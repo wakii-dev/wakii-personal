@@ -145,7 +145,9 @@ export function useFileSearchReplacePanel(args: ReplacePanelArgs): ReplacePanel 
         getFileExplorerOperationOwner(activeWorktreeId)
       )
     } catch (err) {
-      toast.error(err instanceof Error && err.message ? err.message : getFileExplorerOwnerUnresolvedMessage())
+      toast.error(
+        err instanceof Error && err.message ? err.message : getFileExplorerOwnerUnresolvedMessage()
+      )
       return
     }
     setReplacePreviewOpen(true)

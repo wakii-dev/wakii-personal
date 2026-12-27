@@ -5,47 +5,47 @@
 ### 5.A Sticky-Stack - Canonical Skeleton
 
 ```tsx
-"use client";
-import { useRef, useEffect } from "react";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useReducedMotion } from "motion/react";
+'use client'
+import { useRef, useEffect } from 'react'
+import { gsap } from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { useReducedMotion } from 'motion/react'
 
-gsap.registerPlugin(ScrollTrigger);
+gsap.registerPlugin(ScrollTrigger)
 
 export function StickyStack({ cards }: { cards: React.ReactNode[] }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
+  const ref = useRef<HTMLDivElement>(null)
+  const reduce = useReducedMotion()
 
   useEffect(() => {
-    if (reduce || !ref.current) return;
+    if (reduce || !ref.current) return
     const ctx = gsap.context(() => {
-      const cardEls = gsap.utils.toArray<HTMLElement>(".stack-card");
+      const cardEls = gsap.utils.toArray<HTMLElement>('.stack-card')
       cardEls.forEach((card, i) => {
-        if (i === cardEls.length - 1) return;
+        if (i === cardEls.length - 1) return
         ScrollTrigger.create({
           trigger: card,
-          start: "top top",                              // pin at viewport top
+          start: 'top top', // pin at viewport top
           endTrigger: cardEls[cardEls.length - 1],
-          end: "top top",
+          end: 'top top',
           pin: true,
-          pinSpacing: false,
-        });
+          pinSpacing: false
+        })
         gsap.to(card, {
           scale: 0.92,
           opacity: 0.55,
-          ease: "none",
+          ease: 'none',
           scrollTrigger: {
             trigger: cardEls[i + 1],
-            start: "top bottom",
-            end: "top top",
-            scrub: true,
-          },
-        });
-      });
-    }, ref);
-    return () => ctx.revert();
-  }, [reduce]);
+            start: 'top bottom',
+            end: 'top top',
+            scrub: true
+          }
+        })
+      })
+    }, ref)
+    return () => ctx.revert()
+  }, [reduce])
 
   return (
     <div ref={ref} className="relative">
@@ -58,7 +58,7 @@ export function StickyStack({ cards }: { cards: React.ReactNode[] }) {
         </div>
       ))}
     </div>
-  );
+  )
 }
 ```
 
@@ -67,38 +67,38 @@ Critical points: `start: "top top"`, `pin: true`, every card except the last is 
 ### 5.B Horizontal-Pan - Canonical Skeleton
 
 ```tsx
-"use client";
-import { useRef, useEffect } from "react";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useReducedMotion } from "motion/react";
+'use client'
+import { useRef, useEffect } from 'react'
+import { gsap } from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { useReducedMotion } from 'motion/react'
 
-gsap.registerPlugin(ScrollTrigger);
+gsap.registerPlugin(ScrollTrigger)
 
 export function HorizontalPan({ children }: { children: React.ReactNode }) {
-  const wrap = useRef<HTMLDivElement>(null);
-  const track = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
+  const wrap = useRef<HTMLDivElement>(null)
+  const track = useRef<HTMLDivElement>(null)
+  const reduce = useReducedMotion()
 
   useEffect(() => {
-    if (reduce || !wrap.current || !track.current) return;
+    if (reduce || !wrap.current || !track.current) return
     const ctx = gsap.context(() => {
-      const distance = track.current!.scrollWidth - window.innerWidth;
+      const distance = track.current!.scrollWidth - window.innerWidth
       gsap.to(track.current, {
         x: -distance,
-        ease: "none",
+        ease: 'none',
         scrollTrigger: {
           trigger: wrap.current,
-          start: "top top",                              // pin starts when section top hits viewport top
-          end: () => `+=${distance}`,                    // scroll distance = track width minus viewport
+          start: 'top top', // pin starts when section top hits viewport top
+          end: () => `+=${distance}`, // scroll distance = track width minus viewport
           pin: true,
           scrub: 1,
-          invalidateOnRefresh: true,
-        },
-      });
-    }, wrap);
-    return () => ctx.revert();
-  }, [reduce]);
+          invalidateOnRefresh: true
+        }
+      })
+    }, wrap)
+    return () => ctx.revert()
+  }, [reduce])
 
   return (
     <section ref={wrap} className="relative overflow-hidden">
@@ -106,7 +106,7 @@ export function HorizontalPan({ children }: { children: React.ReactNode }) {
         {children}
       </div>
     </section>
-  );
+  )
 }
 ```
 
@@ -117,11 +117,11 @@ Critical points: `start: "top top"`, `pin: true`, `end: "+=${distance}"` (scroll
 For simple "items appear as they enter viewport" (no pinning), prefer Motion's `whileInView` over GSAP - lighter, no ScrollTrigger needed:
 
 ```tsx
-"use client";
-import { motion, useReducedMotion } from "motion/react";
+'use client'
+import { motion, useReducedMotion } from 'motion/react'
 
 export function RevealStagger({ items }: { items: string[] }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotion()
   return (
     <ul className="grid gap-6">
       {items.map((item, i) => (
@@ -133,16 +133,15 @@ export function RevealStagger({ items }: { items: string[] }) {
           transition={{
             duration: 0.6,
             delay: i * 0.06,
-            ease: [0.16, 1, 0.3, 1],
+            ease: [0.16, 1, 0.3, 1]
           }}
         >
           {item}
         </motion.li>
       ))}
     </ul>
-  );
+  )
 }
 ```
 
 Use this for: feature lists, testimonial grids, logo walls, anything that just needs "enter on scroll." Save GSAP for actual pin/scrub work.
-

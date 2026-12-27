@@ -165,7 +165,9 @@ export function registerCapability(input: RegisterCapabilityInput): CompanyCapab
   }, null)
 
   if (outcome === null) {
-    throw new Error('company_capabilities: ghi FAIL — team-chat DB không mở được (thấy log [team-db])')
+    throw new Error(
+      'company_capabilities: ghi FAIL — team-chat DB không mở được (thấy log [team-db])'
+    )
   }
   if (outcome.kind === 'duplicate') {
     throw new Error(outcome.message)
@@ -227,7 +229,9 @@ export function revokeCapability(
     }
   }, null)
   if (outcome === null) {
-    throw new Error('company_capabilities: ghi FAIL — team-chat DB không mở được (thấy log [team-db])')
+    throw new Error(
+      'company_capabilities: ghi FAIL — team-chat DB không mở được (thấy log [team-db])'
+    )
   }
   const resolved = outcome as MutationOutcome
   if (resolved.kind === 'missing') {
@@ -255,22 +259,26 @@ export function getCapability(capabilityId: string): CompanyCapabilityRecord | n
 /** Theo action, hoặc null khi không có. */
 export function getCapabilityByAction(action: string): CompanyCapabilityRecord | null {
   return withTeamDbVal((db: TeamDb) => {
-    const row = db
-      .prepare('SELECT * FROM company_capabilities WHERE action = ?')
-      .get(action) as CapabilityRow | undefined
+    const row = db.prepare('SELECT * FROM company_capabilities WHERE action = ?').get(action) as
+      | CapabilityRow
+      | undefined
     return row === undefined ? null : rowToRecord(row)
   }, null)
 }
 
 /** Mọi record, hoặc lọc theo riskTier — ORDER BY risk_tier, action. */
-export function listCapabilities(input?: { riskTier?: CapabilityRiskTier }): CompanyCapabilityRecord[] {
+export function listCapabilities(input?: {
+  riskTier?: CapabilityRiskTier
+}): CompanyCapabilityRecord[] {
   return (
     withTeamDbVal(
       (db: TeamDb) =>
         (input?.riskTier === undefined
           ? db.prepare('SELECT * FROM company_capabilities ORDER BY risk_tier, action').all()
           : db
-              .prepare('SELECT * FROM company_capabilities WHERE risk_tier = ? ORDER BY risk_tier, action')
+              .prepare(
+                'SELECT * FROM company_capabilities WHERE risk_tier = ? ORDER BY risk_tier, action'
+              )
               .all(input.riskTier)) as CapabilityRow[],
       []
     )?.map(rowToRecord) ?? []

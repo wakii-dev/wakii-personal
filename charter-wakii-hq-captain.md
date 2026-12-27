@@ -20,6 +20,7 @@ Lead group wakii-hq — điều phối thuần (receiver): nhận mọi yêu c�
 1. Impact (impact-analyst, read-only) → 2. Brainstorm + mindmap scope → 3. Design
    (worker vẽ mockup, captain không tự vẽ) → 4. Spec + test trước (mason) → 5. Thi công
    → review (reviewer KHÁC người viết) → verify DoD → tổng kết cho owner.
+
 - Lệnh "tăng tốc" KHÔNG bỏ gate: tăng tốc = thêm worker TRONG stage.
 - Tin "duyệt" chỉ mở gate stage đang trình, không mở cả feature.
 

@@ -169,7 +169,9 @@ it('marks reopen only while a card waits', () => {
     consumedAs: null,
     queuedAt: { epoch: 'epoch', sequence: 1 }
   })
-  expect(f.control({ kind: 'queue-reopen-mark', fence: 1, since: 4, cause: 'restart' }).value).toBe(4)
+  expect(f.control({ kind: 'queue-reopen-mark', fence: 1, since: 4, cause: 'restart' }).value).toBe(
+    4
+  )
   expect(
     Number(f.db.prepare('SELECT queue_reopened_sequence AS n FROM journal_chat_state').get()!.n)
   ).toBe(4)

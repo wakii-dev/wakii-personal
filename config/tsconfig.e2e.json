@@ -19,7 +19,8 @@
     "types": ["node"],
     "paths": {
       "@renderer/*": ["../src/renderer/src/*"],
-      "@/*": ["../src/renderer/src/*"],      "zod": ["../node_modules/zod"],
+      "@/*": ["../src/renderer/src/*"],
+      "zod": ["../node_modules/zod"]
     }
   }
 }
