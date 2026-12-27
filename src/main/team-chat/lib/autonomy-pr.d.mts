@@ -25,4 +25,4 @@ export declare function pollPrStates(
     log?: (m: string) => void
     announce?: (room: string, text: string) => void
   }
-): Promise<{ merged?: unknown[] }>
+): Promise<{ merged?: Record<string, unknown>[] }>
