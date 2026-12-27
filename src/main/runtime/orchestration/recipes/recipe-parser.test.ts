@@ -33,7 +33,9 @@ describe('parseRecipeYaml — 4 recipe thật (AC6 xanh)', () => {
 describe('schema nghiêm — deny unknown field (AC6 đỏ trên cũ)', () => {
   it('reject field lạ ở cấp gốc kèm tên lỗi', () => {
     expect(() =>
-      parseRecipeYaml('name: x\ndescription: y\nsteps:\n  - id: a\n    type: step\n    agent: smith\n    description: d\nsecretBackdoor: merge-always')
+      parseRecipeYaml(
+        'name: x\ndescription: y\nsteps:\n  - id: a\n    type: step\n    agent: smith\n    description: d\nsecretBackdoor: merge-always'
+      )
     ).toThrow(RecipeParseError)
   })
 

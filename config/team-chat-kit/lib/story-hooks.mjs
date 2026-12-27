@@ -2,7 +2,7 @@
 // học GH-87). Layer L2: kit-bins ← story-hooks.
 import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
-import { KIT_BIN, KIT_ROOT } from './kit-bins.mjs'
+import {  KIT_ROOT  } from './kit-bins.mjs'
 
 const STORY_HOOK_WRAPPERS = {
   PostToolUse: { file: 'hook-post-tool-use', matcher: 'Bash' },
@@ -28,7 +28,7 @@ export function buildStoryHookGroups(claudeDir) {
     const hooksDir = join(KIT_ROOT, 'hooks')
     const groups = []
     for (const name of readdirSync(hooksDir).sort()) {
-      if (!name.endsWith('.json')) continue
+      if (!name.endsWith('.json')) {continue}
       let manifest
       try {
         manifest = JSON.parse(readFileSync(join(hooksDir, name), 'utf8'))
@@ -41,7 +41,7 @@ export function buildStoryHookGroups(claudeDir) {
         groups.push(g)
       }
     }
-    if (groups.length) out.PreToolUse = groups // array → merge loop flatten
+    if (groups.length) {out.PreToolUse = groups} // array → merge loop flatten
   } catch { /* không có kit/hooks (plugin chạy riêng) — bỏ qua như bin */ }
   return out
 }
@@ -54,9 +54,9 @@ export function buildStoryHookGroups(claudeDir) {
 // có command kết thúc /<bin-name> → skip (idempotent).
 function eventHasHookCmd(hooks, event, needle) {
   for (const group of (hooks[event] || [])) {
-    if (!group || typeof group !== 'object') continue
+    if (!group || typeof group !== 'object') {continue}
     for (const h of (group.hooks || [])) {
-      if (normCmdPath(h?.command).includes(needle)) return true
+      if (normCmdPath(h?.command).includes(needle)) {return true}
     }
   }
   return false
@@ -68,16 +68,16 @@ function upsertHookGroup(hooks, event, group, kitCmds) {
   let replaced = false
   for (let i = 0; i < arr.length; i++) {
     const ent = arr[i]
-    if (!ent || typeof ent !== 'object' || !Array.isArray(ent.hooks)) continue
+    if (!ent || typeof ent !== 'object' || !Array.isArray(ent.hooks)) {continue}
     const cmds = ent.hooks.map(h => normCmdPath(h?.command))
-    if (!cmds.includes(want)) continue
+    if (!cmds.includes(want)) {continue}
     const hasForeign = cmds.some(c => c && !kitCmds.has(c))
-    if (hasForeign) continue // mixed — giữ nguyên, append canonical riêng bên dưới
+    if (hasForeign) {continue} // mixed — giữ nguyên, append canonical riêng bên dưới
     arr[i] = JSON.parse(JSON.stringify(group))
     replaced = true
     break
   }
-  if (!replaced) arr.push(JSON.parse(JSON.stringify(group)))
+  if (!replaced) {arr.push(JSON.parse(JSON.stringify(group)))}
   hooks[event] = arr
 }
 
@@ -88,7 +88,7 @@ export function readKitHookManifests(kitDir, claudeDir) {
   let files = []
   try { files = readdirSync(join(kitDir, 'hooks')).sort() } catch { return out }
   for (const f of files) {
-    if (!f.endsWith('.json')) continue
+    if (!f.endsWith('.json')) {continue}
     try {
       const manifest = JSON.parse(readFileSync(join(kitDir, 'hooks', f), 'utf8'))
       for (const raw of manifest.hooks.PreToolUse) {
@@ -106,7 +106,7 @@ export function readKitHookManifests(kitDir, claudeDir) {
 }
 
 export function mergeStoryHookSettings(settings, claudeDir, kitDir) {
-  if (!settings || typeof settings !== 'object' || Array.isArray(settings)) return null
+  if (!settings || typeof settings !== 'object' || Array.isArray(settings)) {return null}
   const canon = buildStoryHookGroups(claudeDir)
   // canon value có thể là 1 group (wrappers) hoặc array groups (PreToolUse guards)
   const canonList = Object.entries(canon).flatMap(([event, g]) =>
@@ -120,7 +120,7 @@ export function mergeStoryHookSettings(settings, claudeDir, kitDir) {
   for (const { name, event, group } of readKitHookManifests(kitDir || KIT_ROOT, claudeDir)) {
     const firstCmd = (group.hooks || []).map(h => normCmdPath(h?.command)).find(c => c.includes('/'))
     const binName = firstCmd ? firstCmd.split('/').pop() : name
-    if (eventHasHookCmd(hooks, event, `/${binName}`)) continue // đã wired — idempotent
+    if (eventHasHookCmd(hooks, event, `/${binName}`)) {continue} // đã wired — idempotent
     upsertHookGroup(hooks, event, group, kitCmds)
   }
   next.hooks = hooks
@@ -143,9 +143,9 @@ export function mergeStoryHooks(claudeDir, kitDir) {
       }
     }
     const merged = mergeStoryHookSettings(current, claudeDir, kitDir)
-    if (!merged) return { ok: false, changed: false, error: 'settings.json không phải object' }
-    const nextText = JSON.stringify(merged, null, 2) + '\n'
-    if (currentText !== null && currentText === nextText) return { ok: true, changed: false }
+    if (!merged) {return { ok: false, changed: false, error: 'settings.json không phải object' }}
+    const nextText = `${JSON.stringify(merged, null, 2)  }\n`
+    if (currentText !== null && currentText === nextText) {return { ok: true, changed: false }}
     const tmp = join(claudeDir, `.settings.json.tmp-${process.pid}`)
     mkdirSync(claudeDir, { recursive: true })
     writeFileSync(tmp, nextText)

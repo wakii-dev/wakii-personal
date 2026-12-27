@@ -20,7 +20,10 @@ export function BotGroupNeedsYouStrip({ members }: { members: readonly Bot[] }):
   // Item 41 #1 — inline approve (done) / reject (canceled) cho item binary-safe.
   // Refusal (item đổi giữa chừng / close guard chặn) → surface lý do + không retry mù;
   // host publish items changed → read của strip tự refresh qua push có sẵn.
-  const decide = async (item: (typeof items.list.groups.needs_you)[number], to: 'done' | 'canceled'): Promise<void> => {
+  const decide = async (
+    item: (typeof items.list.groups.needs_you)[number],
+    to: 'done' | 'canceled'
+  ): Promise<void> => {
     setBusyUid(item.uid)
     setRefusal(null)
     try {
@@ -67,9 +70,13 @@ export function BotGroupNeedsYouStrip({ members }: { members: readonly Bot[] }):
                     <button
                       type="button"
                       data-testid="needs-you-approve"
-                      aria-label={t('bots.groups.needsYouStripApprove', 'Approve item #{{number}}', {
-                        number: item.number
-                      })}
+                      aria-label={t(
+                        'bots.groups.needsYouStripApprove',
+                        'Approve item #{{number}}',
+                        {
+                          number: item.number
+                        }
+                      )}
                       disabled={busy}
                       className="flex-none rounded px-1 py-0.5 text-[11px] text-status-success hover:bg-accent disabled:opacity-50"
                       onClick={() => void decide(item, 'done')}

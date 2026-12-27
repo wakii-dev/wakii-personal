@@ -10,8 +10,8 @@ const bin = resolve(import.meta.dirname, '../kit/bin/story-impact')
 let pass = 0, fail = 0
 function check(caseId, name, cond, detail = '') {
   const ok = cond === true
-  if (ok) pass++
-  else fail++, console.log(`  [FAIL] ${caseId} ${name} — ${detail}`)
+  if (ok) {pass++}
+  else {fail++; console.log(`  [FAIL] ${caseId} ${name} — ${detail}`)}
 }
 function run(args, cwd, env = {}) {
   try {

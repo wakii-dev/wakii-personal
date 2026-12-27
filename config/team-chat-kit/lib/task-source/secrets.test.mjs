@@ -5,13 +5,12 @@
 import { describe, expect, it } from 'vitest'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { createSecretResolver } from './secrets.mjs'
 import { createTokenSource } from './token-source.mjs'
 import { initTeamDb, appendMessageDb } from '../team-db.mjs'
 
-const PLUGIN_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
+const PLUGIN_DIR = join(import.meta.dirname, '..', '..')
 
 function fakeHost({ value = null, error = null } = {}) {
   const calls = []
@@ -19,7 +18,7 @@ function fakeHost({ value = null, error = null } = {}) {
     calls,
     call: async (method, params) => {
       calls.push({ method, params })
-      if (error) throw error
+      if (error) {throw error}
       return { value }
     },
   }
@@ -158,9 +157,9 @@ describe('HOI-24 cụm 4 — log không lộ hint + spy DB trực tiếp', () =>
       })
       await rVault.resolveSecret('github.token', { envVar: 'GITHUB_TOKEN' })
       // Mô phỏng pipeline thật: mọi dòng log → tin system trong room (DB).
-      for (const line of log) appendMessageDb(db, { channel: 'orca', worktree: '/wt/orca', from: 'system', role: 'system', text: line, at: 1 })
-      const dump = db.prepare('SELECT payload FROM messages').all().map((r) => r.payload).join('\n')
-        + '\n' + db.prepare('SELECT value FROM kv').all().map((r) => r.value).join('\n')
+      for (const line of log) {appendMessageDb(db, { channel: 'orca', worktree: '/wt/orca', from: 'system', role: 'system', text: line, at: 1 })}
+      const dump = `${db.prepare('SELECT payload FROM messages').all().map((r) => r.payload).join('\n')
+         }\n${  db.prepare('SELECT value FROM kv').all().map((r) => r.value).join('\n')}`
       expect(dump.includes('env-super-secret')).toBe(false)
       expect(dump.includes('vault-super-secret')).toBe(false)
       db.close()

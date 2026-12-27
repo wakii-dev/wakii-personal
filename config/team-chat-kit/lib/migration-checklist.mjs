@@ -5,8 +5,7 @@
 // docs/SCHEMA-CHANGELOG.md).
 import { MIGRATIONS } from './team-db-schema.mjs'
 import { readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import {  join  } from 'node:path'
 
 /** Cột portal đọc trực tiếp (P0.1 contract) — mất cột = vỡ portal/F3. */
 const PORTAL_COLUMNS = {
@@ -37,7 +36,7 @@ export function migrationChecklist(teamDbSourcePath) {
   // 2. migrate() phải set PRAGMA user_version = latest sau loop (F3 đọc; v0 =
   //    kit chưa đánh version → portal skip — mất khả năng phát hiện schema cũ)
   const src = teamDbSourcePath
-    ?? join(dirname(fileURLToPath(import.meta.url)), 'team-db.mjs')
+    ?? join(import.meta.dirname, 'team-db.mjs')
   const code = readFileSync(src, 'utf8')
   if (!code.includes('PRAGMA user_version')) {
     issues.push('team-db.mjs migrate() chưa set PRAGMA user_version — portal assert F3 luôn skip v0')

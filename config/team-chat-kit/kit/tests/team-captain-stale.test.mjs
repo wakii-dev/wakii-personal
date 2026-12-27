@@ -7,12 +7,11 @@
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync, chmodSync, mkdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { initTeamDb } from '../../lib/team-db.mjs'
 
-const KIT = dirname(fileURLToPath(import.meta.url))
+const KIT = import.meta.dirname
 const SPAWN_BIN = join(KIT, '..', 'bin', 'team-captain-spawn')
 const root = mkdtempSync(join(tmpdir(), 't-capstale-'))
 const fakeOrca = join(root, 'orca')
@@ -58,32 +57,32 @@ const runSpawn = (...extra) => execFileSync(SPAWN_BIN, ['--room', 'orca', ...ext
 writeFileSync(bufferFile, 'Bạn là CAPTAIN trực room #orca… xong nằm chờ lệnh Wakii qua router.')
 const out1 = runSpawn('--autonomy')
 if (!/replace-on-stale|contract cũ/.test(out1)) {
-  console.error('replace-on-stale: alive contract cũ phải báo replace:\n' + out1); process.exit(1)
+  console.error(`replace-on-stale: alive contract cũ phải báo replace:\n${  out1}`); process.exit(1)
 }
 let d = args()
 if (!/terminal\nclose\n--terminal\nterm_cap/.test(d)) {
-  console.error('replace-on-stale: phải close pane captain cũ term_cap:\n' + d); process.exit(1)
+  console.error(`replace-on-stale: phải close pane captain cũ term_cap:\n${  d}`); process.exit(1)
 }
-if (!/agent\nlaunch/.test(d)) { console.error('replace-on-stale: phải spawn captain mới (agent launch):\n' + d); process.exit(1) }
+if (!/agent\nlaunch/.test(d)) { console.error(`replace-on-stale: phải spawn captain mới (agent launch):\n${  d}`); process.exit(1) }
 if (!/AUTONOMY MODE/.test(d)) {
-  console.error('replace-on-stale: brief gửi vào pane mới phải có AUTONOMY MODE:\n' + d.slice(-2000)); process.exit(1)
+  console.error(`replace-on-stale: brief gửi vào pane mới phải có AUTONOMY MODE:\n${  d.slice(-2000)}`); process.exit(1)
 }
 
 // ── 2) alive + --autonomy + buffer ĐÃ có AUTONOMY MODE → không đụng gì ──
 writeFileSync(argsLog, '')
 writeFileSync(bufferFile, '…brief…\nAUTONOMY MODE: room có tickets queued — xử lý NGAY…')
 const out2 = runSpawn('--autonomy')
-if (!/ĐÃ online/.test(out2)) { console.error('autonomy-fresh: captain đã có AUTONOMY MODE phải bỏ qua:\n' + out2); process.exit(1) }
+if (!/ĐÃ online/.test(out2)) { console.error(`autonomy-fresh: captain đã có AUTONOMY MODE phải bỏ qua:\n${  out2}`); process.exit(1) }
 d = args()
 if (/agent\nlaunch|terminal\nclose/.test(d)) {
-  console.error('autonomy-fresh: captain hợp lệ không được kill/spawn lại:\n' + d); process.exit(1)
+  console.error(`autonomy-fresh: captain hợp lệ không được kill/spawn lại:\n${  d}`); process.exit(1)
 }
 
 // ── 3) alive, KHÔNG --autonomy → hành vi cũ: không làm gì ──
 writeFileSync(argsLog, '')
 writeFileSync(bufferFile, 'contract cũ bất kỳ')
 const out3 = runSpawn()
-if (!/ĐÃ online/.test(out3)) { console.error('legacy: không --autonomy phải giữ hành vi cũ (bỏ qua):\n' + out3); process.exit(1) }
+if (!/ĐÃ online/.test(out3)) { console.error(`legacy: không --autonomy phải giữ hành vi cũ (bỏ qua):\n${  out3}`); process.exit(1) }
 if (/agent\nlaunch/.test(args())) { console.error('legacy: không --autonomy không được spawn lại'); process.exit(1) }
 
 console.log('team-captain-stale tests: PASS')

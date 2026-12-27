@@ -458,7 +458,14 @@ describe('superpowers.storyDetail — mindmaps/*.wakii source (VU-14 SF-5)', () 
     },
     nodes: [
       { id: 'epic', kind: 'epic', title: 'WI-9 — Golden story' },
-      { id: 'sf-1', kind: 'sf', title: 'First SF', tier: 1, summary: 'RPC foundation', linear: 'FI-901' },
+      {
+        id: 'sf-1',
+        kind: 'sf',
+        title: 'First SF',
+        tier: 1,
+        summary: 'RPC foundation',
+        linear: 'FI-901'
+      },
       { id: 'sf-2', kind: 'sf', title: 'Second SF', tier: 2, summary: 'Client UI' }
     ],
     edges: [
@@ -471,7 +478,9 @@ describe('superpowers.storyDetail — mindmaps/*.wakii source (VU-14 SF-5)', () 
 
   it('projects sfs/destination/decodeWarnings from .wakii nodes + edges', async () => {
     const db = new OrchestrationDb(':memory:')
-    const wtPath = track(makeWakiiWorktree('orca-story-detail-wakii', { 'wi-9.wakii': GOLDEN_WAKII }))
+    const wtPath = track(
+      makeWakiiWorktree('orca-story-detail-wakii', { 'wi-9.wakii': GOLDEN_WAKII })
+    )
     const runtime = makeRuntime([makeCatalogEntry(`repo::${wtPath}`, wtPath, 'golden')], db)
 
     const result = (await callStoryDetail(runtime, 'mindmaps/wi-9.wakii')) as {
@@ -513,7 +522,9 @@ describe('superpowers.storyDetail — mindmaps/*.wakii source (VU-14 SF-5)', () 
 
   it('joins sf status from Linear by node linear id', async () => {
     const db = new OrchestrationDb(':memory:')
-    const wtPath = track(makeWakiiWorktree('orca-story-detail-wakii-lin', { 'wi-9.wakii': GOLDEN_WAKII }))
+    const wtPath = track(
+      makeWakiiWorktree('orca-story-detail-wakii-lin', { 'wi-9.wakii': GOLDEN_WAKII })
+    )
     const runtime = makeRuntime([makeCatalogEntry(`repo::${wtPath}`, wtPath, 'wt')], db)
     linearGetStatus.mockReturnValue({ connected: true })
     linearGetIssue.mockResolvedValue({ state: { name: 'Done', type: 'completed', color: '' } })

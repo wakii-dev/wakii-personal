@@ -127,7 +127,8 @@ export async function bootstrapCeoBot(deps: CeoBotBootstrapDeps): Promise<CeoBot
   const held = deps.bots
     .list()
     .find((bot) => bot.name.trim().toLowerCase() === CEO_BOT_NAME.toLowerCase())
-  const bot = held ?? (await deps.bots.create({ name: CEO_BOT_NAME, seed: { purpose: CEO_PURPOSE } }))
+  const bot =
+    held ?? (await deps.bots.create({ name: CEO_BOT_NAME, seed: { purpose: CEO_PURPOSE } }))
   const charter = await writeSoulCharter(bot, CEO_PURPOSE, CEO_CHARTER_HEADING, CEO_CHARTER, deps)
   registerBot({ botId: CEO_BOT_ID, source: 'native', actor: 'bootstrap' })
   return { registry: 'registered', botIdentity: held ? 'reused' : 'created', charter }
@@ -136,11 +137,11 @@ export async function bootstrapCeoBot(deps: CeoBotBootstrapDeps): Promise<CeoBot
 /** Charter Captain bổ sung (spec BO-008 mục 5): tìm bot captain theo tên,
  *  nối §4.2 vào SOUL sẵn có (heading có sẵn → no-op). Không có captain hoặc
  *  SOUL đọc không được → báo 'not-found', không tạo Captain mới. */
-export async function supplementCaptainCharter(deps: CeoBotBootstrapDeps): Promise<CaptainCharterReport> {
+export async function supplementCaptainCharter(
+  deps: CeoBotBootstrapDeps
+): Promise<CaptainCharterReport> {
   const log = deps.log ?? ((line: string) => console.log(line))
-  const bot = deps.bots
-    .list()
-    .find((entry) => entry.name.trim().toLowerCase() === CAPTAIN_BOT_NAME)
+  const bot = deps.bots.list().find((entry) => entry.name.trim().toLowerCase() === CAPTAIN_BOT_NAME)
   if (!bot) {
     log('[ceo-bootstrap] không có bot captain — charter bổ sung bỏ qua')
     return { captain: 'not-found' }
@@ -157,7 +158,6 @@ export async function supplementCaptainCharter(deps: CeoBotBootstrapDeps): Promi
   await writeFile(path, `${text.trimEnd()}\n\n${CAPTAIN_CHARTER_SUPPLEMENT}`)
   return { captain: 'supplemented' }
 }
-
 
 // ── Core Bots "1 Não + Chi" (tk_3e9655ac47 — spec 2026-12-24-core-brain-bots-design)
 // Brain Bot: org memory `org.brain.*`, phán đoán route/ưu tiên, PolicyProposer.
@@ -218,7 +218,9 @@ export type BrainBootstrapReport = {
 
 export type BrainBootstrapOpts = {
   /** team-chat.db canonical (DatabaseSync từ node:sqlite) — staffing atomic cần. */
-  db?: { prepare(sql: string): { run(...args: unknown[]): unknown }; get(sql: string, ...args: unknown[]): unknown }
+  db?: {
+    prepare(sql: string): { run(...args: unknown[]): unknown; get(...args: unknown[]): unknown }
+  }
   /** Worktree gắn room staffing (bắt buộc khi muốn staffing atomic). */
   worktree?: string
   /** Brief việc đầu tiên của team — mặc định brief onboarding Brain. */
@@ -227,7 +229,12 @@ export type BrainBootstrapOpts = {
   botStamp?: string
   /** (tk_99722942b8/V1) runner spawn worker pane qua worker-start — production:
    *  lib brain-route spawnEpicWorker; unit test inject fake. */
-  spawnRunner?: (args: { epicRoom: string; worktree: string; brief: string; agent?: string }) => Promise<unknown>
+  spawnRunner?: (args: {
+    epicRoom: string
+    worktree: string
+    brief: string
+    agent?: string
+  }) => Promise<unknown>
   log?: (line: string) => void
 }
 
@@ -274,7 +281,7 @@ export async function seedBrainRoomStaffing(
       worktree,
       from: 'brain-bootstrap',
       role: 'system',
-      text: brief,
+      text: brief
     })
   }
   // (tk_99722942b8/V1) routing: epic mới → spawn worker pane vào room (cùng
@@ -285,7 +292,9 @@ export async function seedBrainRoomStaffing(
     await opts.spawnRunner({ epicRoom: 'epic-brain', worktree, brief, agent: 'claude' })
     worker = 'spawned'
   }
-  log(`[brain-bootstrap] staffing epic-brain: seat=${captainSeat} brief=${briefReport} worker=${worker} bot_id=${stamp}`)
+  log(
+    `[brain-bootstrap] staffing epic-brain: seat=${captainSeat} brief=${briefReport} worker=${worker} bot_id=${stamp}`
+  )
   return { room: 'present', captainSeat, brief: briefReport, worker }
 }
 
@@ -299,9 +308,10 @@ export async function bootstrapBrainBot(
 ): Promise<BrainBootstrapReport> {
   const log = opts.log ?? ((line: string) => console.log(line))
   if (getBot(BRAIN_BOT_ID) !== null) {
-    const staffing = opts.db && opts.worktree
-      ? await seedBrainRoomStaffing(opts.db, opts.worktree, opts)
-      : 'skipped'
+    const staffing =
+      opts.db && opts.worktree
+        ? await seedBrainRoomStaffing(opts.db, opts.worktree, opts)
+        : 'skipped'
     return { registry: 'exists', botIdentity: 'kept', charter: 'skipped', staffing }
   }
   const held = deps.bots
@@ -311,7 +321,7 @@ export async function bootstrapBrainBot(
     held ??
     (await deps.bots.create({
       name: BRAIN_BOT_NAME,
-      seed: { purpose: 'Não trung tâm tổ chức bot — org memory, phán đoán, PolicyProposer.' },
+      seed: { purpose: 'Não trung tâm tổ chức bot — org memory, phán đoán, PolicyProposer.' }
     }))
   const charter = await writeSoulCharter(
     bot,
@@ -321,14 +331,13 @@ export async function bootstrapBrainBot(
     deps
   )
   registerBot({ botId: BRAIN_BOT_ID, source: 'native', actor: 'bootstrap' })
-  const staffing = opts.db && opts.worktree
-    ? await seedBrainRoomStaffing(opts.db, opts.worktree, opts)
-    : 'skipped'
+  const staffing =
+    opts.db && opts.worktree ? await seedBrainRoomStaffing(opts.db, opts.worktree, opts) : 'skipped'
   log(`[brain-bootstrap] registry=registered charter=${charter} staffing done`)
   return {
     registry: 'registered',
     botIdentity: held ? 'reused' : 'created',
     charter,
-    staffing,
+    staffing
   }
 }

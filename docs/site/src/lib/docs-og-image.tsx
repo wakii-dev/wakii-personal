@@ -1,3 +1,4 @@
+/* oxlint-disable next/no-img-element -- static export site; next/image optimization deferred */
 import { ImageResponse } from 'next/og'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -91,7 +92,8 @@ export async function createDocsOgImage({ title, url }: { title: string; url: st
             background: '#000000'
           }}
         >
-          <img src={logoSrc} width={32} height={20} alt="" />
+          <img src={logoSrc} width={32} height={20} alt="" />{' '}
+          {/* oxlint-disable-line next(no-img-element) -- static export site; next/image optimization deferred */}
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>

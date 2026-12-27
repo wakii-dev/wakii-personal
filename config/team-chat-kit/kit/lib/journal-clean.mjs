@@ -24,8 +24,8 @@ export function tokenize(text) {
   const out = []
   for (const m of cleaned.matchAll(/[\p{L}\p{N}][\p{L}\p{N}-]{3,}/gu)) {
     const tok = m[0].toLowerCase()
-    if (/^\d/.test(tok)) continue
-    if (STOPWORDS.has(tok)) continue
+    if (/^\d/.test(tok)) {continue}
+    if (STOPWORDS.has(tok)) {continue}
     out.push(tok)
   }
   return out
@@ -46,7 +46,7 @@ function msgTokens(msg) {
 export function tokenDf(msgs) {
   const df = new Map()
   for (const m of msgs) {
-    for (const t of new Set(msgTokens(m))) df.set(t, (df.get(t) || 0) + 1)
+    for (const t of new Set(msgTokens(m))) {df.set(t, (df.get(t) || 0) + 1)}
   }
   return df
 }
@@ -61,7 +61,7 @@ function matchItem(itemToks, msgTokSet, df, nMsgs) {
   for (const t of itemToks) {
     if (msgTokSet.has(t) && isRare(df, nMsgs, t)) {
       shared++
-      if (t.length >= 9) longShared = true
+      if (t.length >= 9) {longShared = true}
     }
   }
   return shared >= 2 || (shared >= 1 && longShared)
@@ -75,8 +75,8 @@ export function estimateAges(item, msgs, df) {
   let lastTs = null
   for (const m of msgs) {
     if (matchItem(tokSet, new Set(msgTokens(m)), dfMap, msgs.length)) {
-      if (firstTs === null || m.ts < firstTs) firstTs = m.ts
-      if (lastTs === null || m.ts > lastTs) lastTs = m.ts
+      if (firstTs === null || m.ts < firstTs) {firstTs = m.ts}
+      if (lastTs === null || m.ts > lastTs) {lastTs = m.ts}
     }
   }
   return { firstTs, lastTs }
@@ -85,7 +85,9 @@ export function estimateAges(item, msgs, df) {
 function jaccard(a, b) {
   const union = new Set([...a, ...b])
   let inter = 0
-  for (const t of a) if (b.has(t)) inter++
+  for (const t of a) {if (b.has(t)) {
+      inter++
+    }}
   return union.size ? inter / union.size : 0
 }
 
@@ -153,10 +155,10 @@ export function sweepJournal({ items, msgs = [], now, state = {}, idleMs = IDLE_
   const lastTsOf = (raw) => nextState[raw].lastTs ?? nextState[raw].firstSeen ?? 0
   const duped = new Set()
   for (let i = 0; i < survivors.length; i++) {
-    if (duped.has(i)) continue
+    if (duped.has(i)) {continue}
     for (let j = i + 1; j < survivors.length; j++) {
-      if (duped.has(j)) continue
-      if (jaccard(tokSets[i], tokSets[j]) < DEDUPE_JACCARD) continue
+      if (duped.has(j)) {continue}
+      if (jaccard(tokSets[i], tokSets[j]) < DEDUPE_JACCARD) {continue}
       const a = lastTsOf(survivors[i].raw)
       const b = lastTsOf(survivors[j].raw)
       const keepIdx = a > b ? i : b > a ? j : Math.max(i, j)
@@ -170,7 +172,7 @@ export function sweepJournal({ items, msgs = [], now, state = {}, idleMs = IDLE_
       })
       closeLines.set(drop.raw, line)
       autoClose.push(drop.raw)
-      if (dropIdx === i) break
+      if (dropIdx === i) {break}
     }
   }
 
@@ -185,8 +187,8 @@ export function packJournal({ openLines, state = {}, closedCount = 0, now, maxAg
   for (const raw of openLines) {
     const ent = state[raw]
     const firstTs = ent && (ent.firstTs ?? ent.firstSeen)
-    if (firstTs && now - firstTs > maxAgeMs) oldOpenCount++
-    else packOpen.push(raw)
+    if (firstTs && now - firstTs > maxAgeMs) {oldOpenCount++}
+    else {packOpen.push(raw)}
   }
   return {
     packOpen,

@@ -119,10 +119,7 @@ export function SearchReplacePreviewModal({
               </div>
             ) : null}
 
-            <div
-              data-testid="replace-preview-skips"
-              className="text-xs text-muted-foreground"
-            >
+            <div data-testid="replace-preview-skips" className="text-xs text-muted-foreground">
               {translate(
                 'auto.components.right.sidebar.SearchReplacePreview.8c31da6e05',
                 'Skipped — unsaved {{dirty}}, stale {{stale}}, errors {{errors}}, not attempted {{unprocessed}}.',
@@ -137,7 +134,11 @@ export function SearchReplacePreviewModal({
 
             <div className="max-h-80 space-y-3 overflow-y-auto scrollbar-sleek pr-1">
               {previewFiles.map((preview) => (
-                <div key={preview.filePath} data-testid="replace-preview-diff" className="space-y-1">
+                <div
+                  key={preview.filePath}
+                  data-testid="replace-preview-diff"
+                  className="space-y-1"
+                >
                   <div className="text-xs text-muted-foreground">
                     {preview.relativePath}
                     {` (${preview.matchCount})`}
@@ -176,7 +177,10 @@ export function SearchReplacePreviewModal({
             disabled={confirmDisabled}
             onClick={onConfirm}
           >
-            {translate('auto.components.right.sidebar.SearchReplacePreview.4e97d0246b', 'Replace All')}
+            {translate(
+              'auto.components.right.sidebar.SearchReplacePreview.4e97d0246b',
+              'Replace All'
+            )}
           </Button>
         </DialogFooter>
       </DialogContent>

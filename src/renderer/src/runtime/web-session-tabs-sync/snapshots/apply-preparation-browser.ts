@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- pre-existing length at wakii-dev tip; split deferred to a focused refactor */
 import { browserInitializationReceiptStale } from '../tab-projection/browser-initialization-presentation'
 import { buildWebSessionExistingTabIndex } from '../placement/web-session-existing-tab-index'
 import { resolveWebSessionVisibleTabId } from '../navigation/web-session-focus-intent'

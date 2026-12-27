@@ -13,8 +13,18 @@ import { acceptedAgentStatuses } from '@/store/slices/agent-status/status-owners
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true)
 
 const PANES = {
-  a: { tabId: 'tab-a', leafId: '11111111-1111-4111-8111-111111111111', worktreeId: 'wt-a', paneTitles: {} },
-  b: { tabId: 'tab-b', leafId: '22222222-2222-4222-8222-222222222222', worktreeId: 'wt-b', paneTitles: {} }
+  a: {
+    tabId: 'tab-a',
+    leafId: '11111111-1111-4111-8111-111111111111',
+    worktreeId: 'wt-a',
+    paneTitles: {}
+  },
+  b: {
+    tabId: 'tab-b',
+    leafId: '22222222-2222-4222-8222-222222222222',
+    worktreeId: 'wt-b',
+    paneTitles: {}
+  }
 }
 type Pane = keyof typeof PANES
 

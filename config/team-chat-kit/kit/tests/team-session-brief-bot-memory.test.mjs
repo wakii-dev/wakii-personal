@@ -6,12 +6,11 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
+const HERE = import.meta.dirname
 const BIN = join(HERE, '..', 'bin', 'team-session-brief')
-const ok = (cond, msg) => { if (!cond) { console.error('FAIL: ' + msg); process.exit(1) } }
+const ok = (cond, msg) => { if (!cond) { console.error(`FAIL: ${  msg}`); process.exit(1) } }
 
 const callFn = (home, envAppData, name) => execFileSync('python3', ['-I', '-c', `
 import importlib.util, importlib.machinery
@@ -27,7 +26,7 @@ const home1 = mkdtempSync(join(tmpdir(), 'tsb-bm-'))
 mkdirSync(join(home1, '.orca', 'bots', 'smith', 'memory'), { recursive: true })
 writeFileSync(join(home1, '.orca', 'bots', 'smith', 'SOUL.md'), 'TÔI LÀ SMITH BE-DEV\n')
 const memLines = Array.from({ length: 45 }, (_, i) => `- fact dòng ${i + 1}`)
-writeFileSync(join(home1, '.orca', 'bots', 'smith', 'MEMORY.md'), memLines.join('\n') + '\n')
+writeFileSync(join(home1, '.orca', 'bots', 'smith', 'MEMORY.md'), `${memLines.join('\n')  }\n`)
 let out = callFn(home1, '', 'smith')
 ok(out.includes('## Bot memory (smith)'), 'in header khối bot memory')
 ok(out.includes('TÔI LÀ SMITH BE-DEV'), 'SOUL.md nguyên văn')

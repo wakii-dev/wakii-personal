@@ -6,3 +6,6 @@ src/main/opencode-usage/schema-helpers.ts
 src/renderer/src/components/stats/share-card-utils.test.ts
 src/renderer/src/components/stats/share-card-utils.tsx
 tests/layout-owner-e2e/helpers
+src/main/ipc/team-chat-utils.ts
+src/renderer/src/components/right-sidebar/team-chat/room-utils.ts
+src/renderer/src/lib/utils.ts

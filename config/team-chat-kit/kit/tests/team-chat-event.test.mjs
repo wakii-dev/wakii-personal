@@ -5,11 +5,10 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
-const KIT = join(dirname(fileURLToPath(import.meta.url)), '..')
+const KIT = join(import.meta.dirname, '..')
 const BIN = join(KIT, 'bin', 'team-chat')
 const home = mkdtempSync(join(tmpdir(), 'tc-event-'))
 const appData = join(home, 'appdata')
@@ -31,9 +30,9 @@ const row = db.prepare("SELECT kind, event_id, payload, room FROM events WHERE k
 if (!row) { console.error('event không vào bảng events'); process.exit(1) }
 const line = { ...JSON.parse(row.payload), kind: row.kind, at: JSON.parse(row.payload).at || 0 }
 for (const k of ['v', 'id', 'at', 'kind', 'repoId', 'runId', 'taskId', 'actor', 'data']) {
-  if (!(k in JSON.parse(row.payload))) { console.error('thiếu field ' + k); process.exit(1) }
+  if (!(k in JSON.parse(row.payload))) { console.error(`thiếu field ${  k}`); process.exit(1) }
 }
-if (line.kind !== 'worker.done' || line.v !== 1 || line.repoId !== 'r1' || row.event_id.length !== 12) process.exit(1)
+if (line.kind !== 'worker.done' || line.v !== 1 || line.repoId !== 'r1' || row.event_id.length !== 12) {process.exit(1)}
 const expectId = createHash('sha1').update('worker.done|task_9').digest('hex').slice(0, 12)
 if (row.event_id !== expectId) { console.error(`id sai công thức entity: ${row.event_id} ≠ ${expectId}`); process.exit(1) }
 
@@ -52,7 +51,7 @@ if (rc === 0) { console.error('thiếu --repo phải exit ≠ 0'); process.exit(
 // 4) event khác taskId → hàng riêng (không dính dedup)
 const who = execFileSync(BIN, ['event', 'worker.done', '--repo', 'r1', '--task-id', 'task_z', '--actor', 'a'],
   { env, encoding: 'utf8' })
-if (!who.includes('→ event')) process.exit(1)
-if (db.prepare("SELECT COUNT(*) c FROM events").get().c !== 2) process.exit(1)
+if (!who.includes('→ event')) {process.exit(1)}
+if (db.prepare("SELECT COUNT(*) c FROM events").get().c !== 2) {process.exit(1)}
 db.close()
 console.log('PASS team-chat event (T1 — DB events + dedup event_id)')

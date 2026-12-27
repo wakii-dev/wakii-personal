@@ -72,23 +72,7 @@ export function canTransition(from, to, extra = {}) {
   return FORWARD_EDGES.has(`${from  }>${  to}`)
 }
 
-const ATTEMPTS_CAP = 2
 
-function rowToTicket(r) {
-  return {
-    id: r.id, room: r.room, provider: r.provider, issueId: r.issue_id,
-    identifier: r.identifier, title: r.title, status: r.status,
-    dispatchId: r.dispatch_id, worktree: r.worktree,
-    prUrl: r.pr_url, prState: r.pr_state,
-    issueUrl: r.issue_url || '',
-    priority: r.priority ?? null,
-    attempts: r.attempts, lastError: r.last_error,
-    cancelReason: r.cancel_reason ?? null,
-    archivedAt: r.archived_at ?? 0,
-    notified: r.notified,
-    createdAt: r.created_at, updatedAt: r.updated_at,
-  }
-}
 
 // Mỗi process 1 connection (WAL + busy_timeout 5000) — ghi serialize, không fail ngay.
 export function initTeamDb(dbPath = defaultDbPath()) {

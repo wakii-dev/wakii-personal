@@ -37,7 +37,7 @@ function renderHandlers(
       statPath: vi.fn().mockResolvedValue({ isDirectory: true }),
       authorizeExternalPath: vi.fn(),
       markPathAsDirectory: vi.fn(),
-      setSelectedPath: vi.fn(),
+      setSelectedPath: vi.fn()
     })
   )
 }

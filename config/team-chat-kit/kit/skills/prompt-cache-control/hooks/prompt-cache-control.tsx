@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- pre-existing length at wakii-dev tip; split deferred to a focused refactor */
 /**
  * prompt-cache-control — Claude Mod
  *
@@ -94,8 +95,8 @@ let compacted: { at: number; trigger: string; before?: number; after?: number } 
 type Policy = { warnMs: number; compactAtTokens: number }
 
 function current(policy: Policy, now: number) {
-  const last = samples[samples.length - 1]
-  const prev = samples[samples.length - 2]
+  const last = samples.at(-1)
+  const prev = samples.at(-2)
   const disabled = last ? isCachingDisabled(last.model, env) : isCachingDisabled('', env)
   if (last && compacted && compacted.at > last.startedAt) {
     // the conversation the last request cached is gone: the next one starts from the summary
@@ -125,7 +126,7 @@ const COLOR: Record<Advice['kind'], string | undefined> = {
 
 function shortLine(policy: Policy, now: number): string {
   const { last, advice, left } = current(policy, now)
-  if (!last || advice.kind === 'off') return `cache: ${advice.text}`
+  if (!last || advice.kind === 'off') {return `cache: ${advice.text}`}
   const clock = left > 0 ? ` · ${fmtClock(left)}` : ''
   return `cache ${Math.round(hitRatio(last) * 100)}%${clock}`
 }
@@ -139,12 +140,12 @@ async function readSettings($: EngineInterface): Promise<Settings> {
   const files = [cwd && `${cwd}/.claude/settings.local.json`, cwd && `${cwd}/.claude/settings.json`, home && `${home}/.claude/settings.json`]
   const out: Settings = {}
   for (const file of files) {
-    if (!file) continue
+    if (!file) {continue}
     try {
       const json = JSON.parse(await $.fs.read(file))
-      if (out.promptCacheTtl === undefined && (json.promptCacheTtl === '5m' || json.promptCacheTtl === '1h')) out.promptCacheTtl = json.promptCacheTtl
-      if (out.idleCompaction === undefined && typeof json.idleCompaction === 'boolean') out.idleCompaction = json.idleCompaction
-      if (out.autoCompactEnabled === undefined && typeof json.autoCompactEnabled === 'boolean') out.autoCompactEnabled = json.autoCompactEnabled
+      if (out.promptCacheTtl === undefined && (json.promptCacheTtl === '5m' || json.promptCacheTtl === '1h')) {out.promptCacheTtl = json.promptCacheTtl}
+      if (out.idleCompaction === undefined && typeof json.idleCompaction === 'boolean') {out.idleCompaction = json.idleCompaction}
+      if (out.autoCompactEnabled === undefined && typeof json.autoCompactEnabled === 'boolean') {out.autoCompactEnabled = json.autoCompactEnabled}
     } catch {
       // missing or unreadable: the next file
     }
@@ -158,7 +159,7 @@ async function readGlobalConfig($: EngineInterface): Promise<{ flag?: unknown; a
   const dir = await $.env.get('CLAUDE_CONFIG_DIR').catch(() => undefined)
   const home = await $.env.get('HOME').catch(() => undefined)
   const file = dir ? `${dir}/.claude.json` : home ? `${home}/.claude.json` : undefined
-  if (!file) return {}
+  if (!file) {return {}}
   try {
     const json = JSON.parse(await $.fs.read(file))
     const flag = json?.cachedGrowthBookFeatures?.tengu_sunny_locket
@@ -232,7 +233,7 @@ export const register: Register = (on, options) => {
       const key = `${advice.kind}|${advice.text}|${left > 0 ? fmtClock(left) : ''}|${showIdle && idleAt ? idleClock(idleAt, now) : ''}`
       if (key !== lastKey) {
         lastKey = key
-        if (showStatus) $.ui.status(shortLine(policy, now))
+        if (showStatus) {$.ui.status(shortLine(policy, now))}
         $.ui.invalidate('ui.render')
       }
       if (wantToast && last && left > 0 && promptTokens(last) >= TOAST_MIN_TOKENS) {
@@ -277,22 +278,22 @@ export const register: Register = (on, options) => {
     // a precompute only prepares a summary; the conversation is unchanged until it is used.
     // "idle" is newer than the d.ts (2.1.283), hence the string: re-check when it is regenerated
     const trigger = String(e.trigger)
-    if (e.agentId || trigger === 'precompute' || 'skip' in r) return r
+    if (e.agentId || trigger === 'precompute' || 'skip' in r) {return r}
     compacted = { at: Date.now(), trigger, before: r.tokensBefore, after: r.tokensAfter }
     lastKey = ''
     if (trigger === 'idle') {
       const sizes = r.tokensBefore && r.tokensAfter ? ` ${fmtTokens(r.tokensBefore)} → ${fmtTokens(r.tokensAfter)} tokens` : ''
       $.ui.log(`prompt-cache-control: compacted while idle${sizes}, before the ${ttl} cache lapsed`)
-      if (showIdle && wantToast) $.ui.toast(`compacted while idle${sizes}: your next message starts from the summary`)
+      if (showIdle && wantToast) {$.ui.toast(`compacted while idle${sizes}: your next message starts from the summary`)}
     }
-    if (showStatus) $.ui.status(shortLine(policy, Date.now()))
+    if (showStatus) {$.ui.status(shortLine(policy, Date.now()))}
     $.ui.invalidate('ui.render')
     return r
   })
 
   // each main-loop request: what the cache did with it
   on('turn.step', async function* ($, e, next) {
-    if (e.agentId) return yield* next(e)
+    if (e.agentId) {return yield* next(e)}
     const startedAt = Date.now()
     const r = yield* next(e)
     if (r.usage) {
@@ -306,7 +307,7 @@ export const register: Register = (on, options) => {
         fresh: r.usage.input_tokens,
         output: r.usage.output_tokens,
       })
-      if (samples.length > KEEP) samples = samples.slice(-KEEP)
+      if (samples.length > KEEP) {samples = samples.slice(-KEEP)}
       if (!pinned) {
         // the account can change under a session: a subscription running out of plan usage moves to usage credits
         account = accountOf((await $.session.usage().catch(() => undefined))?.rateLimits ?? [])
@@ -317,7 +318,7 @@ export const register: Register = (on, options) => {
           ttl = baseTtl
           ttlSource = envSource
         }
-        const seen = observeTtl(samples[samples.length - 2], samples[samples.length - 1], observed)
+        const seen = observeTtl(samples.at(-2), samples.at(-1), observed)
         if (seen !== observed) {
           observed = seen
           ttl = seen ?? baseTtl
@@ -326,7 +327,7 @@ export const register: Register = (on, options) => {
         }
       }
       lastKey = ''
-      if (showStatus) $.ui.status(shortLine(policy, Date.now()))
+      if (showStatus) {$.ui.status(shortLine(policy, Date.now()))}
       $.ui.invalidate('ui.render')
     }
     return r
@@ -346,22 +347,22 @@ export const register: Register = (on, options) => {
   })
 
   on('ui.close', async ($, e, next) => {
-    if (e.id !== PANE) return next(e)
+    if (e.id !== PANE) {return next(e)}
     isPaneOpen = false
     return next(e)
   })
 
   on('ui.press', async ($, e, next) => {
-    if (e.plugin !== $.plugin.name || e.requestId !== PANE) return next(e)
-    if (e.element === 'close') await $.ui.close({ id: PANE }).catch(() => undefined)
+    if (e.plugin !== $.plugin.name || e.requestId !== PANE) {return next(e)}
+    if (e.element === 'close') {await $.ui.close({ id: PANE }).catch(() => undefined)}
     return next(e)
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    if (!showBand || e.props.hasSurvey || isPaneOpen) return next(e)
+    if (!showBand || e.props.hasSurvey || isPaneOpen) {return next(e)}
     const now = Date.now()
     const { last, advice, left, idleAt } = current(policy, now)
-    if (!last && advice.kind !== 'off') return next(e)
+    if (!last && advice.kind !== 'off') {return next(e)}
     const { Box, Text } = $.ui.resolve(e)
     const columns = e.viewport?.columns ?? 100
     const color = COLOR[advice.kind]
@@ -374,7 +375,7 @@ export const register: Register = (on, options) => {
       </Box>
     )
 
-    if (!last) return stack(<Text dimColor>{fit(`cache: ${advice.text}`, columns)}</Text>)
+    if (!last) {return stack(<Text dimColor>{fit(`cache: ${advice.text}`, columns)}</Text>)}
 
     const ratio = hitRatio(last)
     const wide = columns >= 90
@@ -403,7 +404,7 @@ export const register: Register = (on, options) => {
   })
 
   on('ui.render', { component: 'Pane' }, async ($, e, next) => {
-    if (e.requestId !== PANE) return next(e)
+    if (e.requestId !== PANE) {return next(e)}
     const { Box, Text, Button } = $.ui.resolve(e)
     const width = Math.max(30, e.props.bodyColumns - 1)
     // HTML collapses runs of spaces and trims a text's ends; a no-break space keeps them
@@ -435,10 +436,10 @@ export const register: Register = (on, options) => {
     const rows = all.slice(-Math.max(3, (e.viewport?.rows ?? 24) - 16))
     // why the idle-compaction line says what it says
     const idleDetail = (at: number | undefined) => {
-      if (!idle.on) return `${idle.why}`
-      if (at !== undefined) return `if nobody types, Claude Code compacts at ${Math.round(idle.fraction * 100)}% of the 1h cache, ${idle.why}`
-      if (ttl !== '1h') return `needs the 1h cache; this session's is ${ttl}`
-      if (last && promptTokens(last) < idle.minTokens) return `waits for ${fmtTokens(idle.minTokens)} tokens; the prompt is ${fmtTokens(promptTokens(last))}`
+      if (!idle.on) {return `${idle.why}`}
+      if (at !== undefined) {return `if nobody types, Claude Code compacts at ${Math.round(idle.fraction * 100)}% of the 1h cache, ${idle.why}`}
+      if (ttl !== '1h') {return `needs the 1h cache; this session's is ${ttl}`}
+      if (last && promptTokens(last) < idle.minTokens) {return `waits for ${fmtTokens(idle.minTokens)} tokens; the prompt is ${fmtTokens(promptTokens(last))}`}
       return `armed while the cache is warm, ${idle.why}`
     }
     const icon = advice.kind === 'warm' ? '●' : advice.kind === 'soon' ? '▲' : advice.kind === 'expired' || advice.kind === 'miss' ? '✖' : '○'

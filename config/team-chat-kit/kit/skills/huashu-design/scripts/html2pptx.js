@@ -26,8 +26,8 @@
  */
 
 const { chromium } = require('playwright');
-const path = require('path');
-const sharp = require('sharp');
+const path = require('node:path');
+const _sharp = require('sharp');
 
 const PT_PER_PX = 0.75;
 const PX_PER_IN = 96;
@@ -40,8 +40,8 @@ async function getBodyDimensions(page) {
     const style = window.getComputedStyle(body);
 
     return {
-      width: parseFloat(style.width),
-      height: parseFloat(style.height),
+      width: Number.parseFloat(style.width),
+      height: Number.parseFloat(style.height),
       scrollWidth: body.scrollWidth,
       scrollHeight: body.scrollHeight
     };
@@ -56,8 +56,8 @@ async function getBodyDimensions(page) {
 
   if (widthOverflowPt > 0 || heightOverflowPt > 0) {
     const directions = [];
-    if (widthOverflowPt > 0) directions.push(`${widthOverflowPt.toFixed(1)}pt horizontally`);
-    if (heightOverflowPt > 0) directions.push(`${heightOverflowPt.toFixed(1)}pt vertically`);
+    if (widthOverflowPt > 0) {directions.push(`${widthOverflowPt.toFixed(1)}pt horizontally`);}
+    if (heightOverflowPt > 0) {directions.push(`${heightOverflowPt.toFixed(1)}pt vertically`);}
     const reminder = heightOverflowPt > 0 ? ' (Remember: leave 0.5" margin at bottom of slide)' : '';
     errors.push(`HTML content overflows body by ${directions.join(' and ')}${reminder}`);
   }
@@ -99,9 +99,9 @@ function validateTextBoxPosition(slideData, bodyDimensions) {
 
       if (fontSize > 12 && distanceFromBottom < minBottomMargin) {
         const getText = () => {
-          if (typeof el.text === 'string') return el.text;
-          if (Array.isArray(el.text)) return el.text.find(t => t.text)?.text || '';
-          if (Array.isArray(el.items)) return el.items.find(item => item.text)?.text || '';
+          if (typeof el.text === 'string') {return el.text;}
+          if (Array.isArray(el.text)) {return el.text.find(t => t.text)?.text || '';}
+          if (Array.isArray(el.items)) {return el.items.find(item => item.text)?.text || '';}
           return '';
         };
         const textPrefix = getText().substring(0, 50) + (getText().length > 50 ? '...' : '');
@@ -118,7 +118,7 @@ function validateTextBoxPosition(slideData, bodyDimensions) {
 }
 
 // Helper: Add background to slide
-async function addBackground(slideData, targetSlide, tmpDir) {
+async function addBackground(slideData, targetSlide, _tmpDir) {
   if (slideData.background.type === 'image' && slideData.background.path) {
     let imagePath = slideData.background.path.startsWith('file://')
       ? slideData.background.path.replace('file://', '')
@@ -160,11 +160,11 @@ function addElements(slideData, targetSlide, pres) {
 
       if (el.shape.fill) {
         shapeOptions.fill = { color: el.shape.fill };
-        if (el.shape.transparency != null) shapeOptions.fill.transparency = el.shape.transparency;
+        if (el.shape.transparency != null) {shapeOptions.fill.transparency = el.shape.transparency;}
       }
-      if (el.shape.line) shapeOptions.line = el.shape.line;
-      if (el.shape.rectRadius > 0) shapeOptions.rectRadius = el.shape.rectRadius;
-      if (el.shape.shadow) shapeOptions.shadow = el.shape.shadow;
+      if (el.shape.line) {shapeOptions.line = el.shape.line;}
+      if (el.shape.rectRadius > 0) {shapeOptions.rectRadius = el.shape.rectRadius;}
+      if (el.shape.shadow) {shapeOptions.shadow = el.shape.shadow;}
 
       targetSlide.addText(el.text || '', shapeOptions);
     } else if (el.type === 'list') {
@@ -183,7 +183,7 @@ function addElements(slideData, targetSlide, pres) {
         paraSpaceAfter: el.style.paraSpaceAfter,
         margin: el.style.margin
       };
-      if (el.style.margin) listOptions.margin = el.style.margin;
+      if (el.style.margin) {listOptions.margin = el.style.margin;}
       targetSlide.addText(el.items, listOptions);
     } else if (el.type === 'merged-text') {
       // data-pptx-merge container — all paragraphs in one editable text frame.
@@ -203,7 +203,7 @@ function addElements(slideData, targetSlide, pres) {
         margin: el.style.margin,
         inset: 0
       };
-      if (el.style.transparency != null) mergedOptions.transparency = el.style.transparency;
+      if (el.style.transparency != null) {mergedOptions.transparency = el.style.transparency;}
       targetSlide.addText(el.items, mergedOptions);
     } else {
       // Check if text is single-line (height suggests one line)
@@ -250,10 +250,10 @@ function addElements(slideData, targetSlide, pres) {
         inset: 0  // Remove default PowerPoint internal padding
       };
 
-      if (el.style.align) textOptions.align = el.style.align;
-      if (el.style.margin) textOptions.margin = el.style.margin;
-      if (el.style.rotate !== undefined) textOptions.rotate = el.style.rotate;
-      if (el.style.transparency !== null && el.style.transparency !== undefined) textOptions.transparency = el.style.transparency;
+      if (el.style.align) {textOptions.align = el.style.align;}
+      if (el.style.margin) {textOptions.margin = el.style.margin;}
+      if (el.style.rotate !== undefined) {textOptions.rotate = el.style.rotate;}
+      if (el.style.transparency !== null && el.style.transparency !== undefined) {textOptions.transparency = el.style.transparency;}
 
       targetSlide.addText(el.text, textOptions);
     }
@@ -272,33 +272,33 @@ async function extractSlideData(page) {
 
     // Helper: Check if a font should skip bold formatting
     const shouldSkipBold = (fontFamily) => {
-      if (!fontFamily) return false;
+      if (!fontFamily) {return false;}
       const normalizedFont = fontFamily.toLowerCase().replace(/['"]/g, '').split(',')[0].trim();
       return SINGLE_WEIGHT_FONTS.includes(normalizedFont);
     };
 
     // Unit conversion helpers
     const pxToInch = (px) => px / PX_PER_IN;
-    const pxToPoints = (pxStr) => parseFloat(pxStr) * PT_PER_PX;
+    const pxToPoints = (pxStr) => Number.parseFloat(pxStr) * PT_PER_PX;
     const rgbToHex = (rgbStr) => {
       // Handle transparent backgrounds by defaulting to white
-      if (rgbStr === 'rgba(0, 0, 0, 0)' || rgbStr === 'transparent') return 'FFFFFF';
+      if (rgbStr === 'rgba(0, 0, 0, 0)' || rgbStr === 'transparent') {return 'FFFFFF';}
 
       const match = rgbStr.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-      if (!match) return 'FFFFFF';
-      return match.slice(1).map(n => parseInt(n).toString(16).padStart(2, '0')).join('');
+      if (!match) {return 'FFFFFF';}
+      return match.slice(1).map(n => Number.parseInt(n).toString(16).padStart(2, '0')).join('');
     };
 
     const extractAlpha = (rgbStr) => {
       const match = rgbStr.match(/rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)/);
-      if (!match || !match[4]) return null;
-      const alpha = parseFloat(match[4]);
+      if (!match || !match[4]) {return null;}
+      const alpha = Number.parseFloat(match[4]);
       return Math.round((1 - alpha) * 100);
     };
 
     const applyTextTransform = (text, textTransform) => {
-      if (textTransform === 'uppercase') return text.toUpperCase();
-      if (textTransform === 'lowercase') return text.toLowerCase();
+      if (textTransform === 'uppercase') {return text.toUpperCase();}
+      if (textTransform === 'lowercase') {return text.toLowerCase();}
       if (textTransform === 'capitalize') {
         return text.replace(/\b\w/g, c => c.toUpperCase());
       }
@@ -325,7 +325,7 @@ async function extractSlideData(page) {
         // Try to match rotate() function
         const rotateMatch = transform.match(/rotate\((-?\d+(?:\.\d+)?)deg\)/);
         if (rotateMatch) {
-          angle += parseFloat(rotateMatch[1]);
+          angle += Number.parseFloat(rotateMatch[1]);
         } else {
           // Browser may compute as matrix - extract rotation from matrix
           const matrixMatch = transform.match(/matrix\(([^)]+)\)/);
@@ -340,7 +340,7 @@ async function extractSlideData(page) {
 
       // Normalize to 0-359 range
       angle = angle % 360;
-      if (angle < 0) angle += 360;
+      if (angle < 0) {angle += 360;}
 
       return angle === 0 ? null : angle;
     };
@@ -383,7 +383,7 @@ async function extractSlideData(page) {
 
     // Parse CSS box-shadow into PptxGenJS shadow properties
     const parseBoxShadow = (boxShadow) => {
-      if (!boxShadow || boxShadow === 'none') return null;
+      if (!boxShadow || boxShadow === 'none') {return null;}
 
       // Browser computed style format: "rgba(0, 0, 0, 0.3) 2px 2px 8px 0px [inset]"
       // CSS format: "[inset] 2px 2px 8px 0px rgba(0, 0, 0, 0.3)"
@@ -392,7 +392,7 @@ async function extractSlideData(page) {
 
       // IMPORTANT: PptxGenJS/PowerPoint doesn't properly support inset shadows
       // Only process outer shadows to avoid file corruption
-      if (insetMatch) return null;
+      if (insetMatch) {return null;}
 
       // Extract color first (rgba or rgb at start)
       const colorMatch = boxShadow.match(/rgba?\([^)]+\)/);
@@ -400,17 +400,17 @@ async function extractSlideData(page) {
       // Extract numeric values (handles both px and pt units)
       const parts = boxShadow.match(/([-\d.]+)(px|pt)/g);
 
-      if (!parts || parts.length < 2) return null;
+      if (!parts || parts.length < 2) {return null;}
 
-      const offsetX = parseFloat(parts[0]);
-      const offsetY = parseFloat(parts[1]);
-      const blur = parts.length > 2 ? parseFloat(parts[2]) : 0;
+      const offsetX = Number.parseFloat(parts[0]);
+      const offsetY = Number.parseFloat(parts[1]);
+      const blur = parts.length > 2 ? Number.parseFloat(parts[2]) : 0;
 
       // Calculate angle from offsets (in degrees, 0 = right, 90 = down)
       let angle = 0;
       if (offsetX !== 0 || offsetY !== 0) {
         angle = Math.atan2(offsetY, offsetX) * (180 / Math.PI);
-        if (angle < 0) angle += 360;
+        if (angle < 0) {angle += 360;}
       }
 
       // Calculate offset distance (hypotenuse)
@@ -421,7 +421,7 @@ async function extractSlideData(page) {
       if (colorMatch) {
         const opacityMatch = colorMatch[0].match(/[\d.]+\)$/);
         if (opacityMatch) {
-          opacity = parseFloat(opacityMatch[0].replace(')', ''));
+          opacity = Number.parseFloat(opacityMatch[0].replace(')', ''));
         }
       }
 
@@ -445,7 +445,7 @@ async function extractSlideData(page) {
         const isText = node.nodeType === Node.TEXT_NODE || node.tagName === 'BR';
         if (isText) {
           const text = node.tagName === 'BR' ? '\n' : textTransform(node.textContent.replace(/\s+/g, ' '));
-          const prevRun = runs[runs.length - 1];
+          const prevRun = runs.at(-1);
           if (prevNodeIsText && prevRun) {
             prevRun.text += text;
           } else {
@@ -458,16 +458,16 @@ async function extractSlideData(page) {
 
           // Handle inline elements with computed styles
           if (node.tagName === 'SPAN' || node.tagName === 'B' || node.tagName === 'STRONG' || node.tagName === 'I' || node.tagName === 'EM' || node.tagName === 'U') {
-            const isBold = computed.fontWeight === 'bold' || parseInt(computed.fontWeight) >= 600;
-            if (isBold && !shouldSkipBold(computed.fontFamily)) options.bold = true;
-            if (computed.fontStyle === 'italic') options.italic = true;
-            if (computed.textDecoration && computed.textDecoration.includes('underline')) options.underline = true;
+            const isBold = computed.fontWeight === 'bold' || Number.parseInt(computed.fontWeight) >= 600;
+            if (isBold && !shouldSkipBold(computed.fontFamily)) {options.bold = true;}
+            if (computed.fontStyle === 'italic') {options.italic = true;}
+            if (computed.textDecoration && computed.textDecoration.includes('underline')) {options.underline = true;}
             if (computed.color && computed.color !== 'rgb(0, 0, 0)') {
               options.color = rgbToHex(computed.color);
               const transparency = extractAlpha(computed.color);
-              if (transparency !== null) options.transparency = transparency;
+              if (transparency !== null) {options.transparency = transparency;}
             }
-            if (computed.fontSize) options.fontSize = pxToPoints(computed.fontSize);
+            if (computed.fontSize) {options.fontSize = pxToPoints(computed.fontSize);}
 
             // Apply text-transform on the span element itself
             if (computed.textTransform && computed.textTransform !== 'none') {
@@ -476,16 +476,16 @@ async function extractSlideData(page) {
             }
 
             // Validate: Check for margins on inline elements
-            if (computed.marginLeft && parseFloat(computed.marginLeft) > 0) {
+            if (computed.marginLeft && Number.parseFloat(computed.marginLeft) > 0) {
               errors.push(`Inline element <${node.tagName.toLowerCase()}> has margin-left which is not supported in PowerPoint. Remove margin from inline elements.`);
             }
-            if (computed.marginRight && parseFloat(computed.marginRight) > 0) {
+            if (computed.marginRight && Number.parseFloat(computed.marginRight) > 0) {
               errors.push(`Inline element <${node.tagName.toLowerCase()}> has margin-right which is not supported in PowerPoint. Remove margin from inline elements.`);
             }
-            if (computed.marginTop && parseFloat(computed.marginTop) > 0) {
+            if (computed.marginTop && Number.parseFloat(computed.marginTop) > 0) {
               errors.push(`Inline element <${node.tagName.toLowerCase()}> has margin-top which is not supported in PowerPoint. Remove margin from inline elements.`);
             }
-            if (computed.marginBottom && parseFloat(computed.marginBottom) > 0) {
+            if (computed.marginBottom && Number.parseFloat(computed.marginBottom) > 0) {
               errors.push(`Inline element <${node.tagName.toLowerCase()}> has margin-bottom which is not supported in PowerPoint. Remove margin from inline elements.`);
             }
 
@@ -500,7 +500,7 @@ async function extractSlideData(page) {
       // Trim leading space from first run and trailing space from last run
       if (runs.length > 0) {
         runs[0].text = runs[0].text.replace(/^\s+/, '');
-        runs[runs.length - 1].text = runs[runs.length - 1].text.replace(/\s+$/, '');
+        runs.at(-1).text = runs.at(-1).text.replace(/\s+$/, '');
       }
 
       return runs.filter(r => r.text.length > 0);
@@ -527,17 +527,15 @@ async function extractSlideData(page) {
     if (bgImage && bgImage !== 'none') {
       // Extract URL from url("...") or url(...)
       const urlMatch = bgImage.match(/url\(["']?([^"')]+)["']?\)/);
-      if (urlMatch) {
-        background = {
-          type: 'image',
-          path: urlMatch[1]
-        };
-      } else {
-        background = {
-          type: 'color',
-          value: rgbToHex(bgColor)
-        };
-      }
+      background = urlMatch
+        ? {
+            type: 'image',
+            path: urlMatch[1]
+          }
+        : {
+            type: 'color',
+            value: rgbToHex(bgColor)
+          };
     } else {
       background = {
         type: 'color',
@@ -552,7 +550,7 @@ async function extractSlideData(page) {
     const processed = new Set();
 
     document.querySelectorAll('*').forEach((el) => {
-      if (processed.has(el)) return;
+      if (processed.has(el)) {return;}
 
       // [data-pptx-merge="true"] — opt-in: merge all <p>/<h1>-<h6> descendants
       // into ONE PowerPoint text frame (single editable text box).
@@ -594,7 +592,7 @@ async function extractSlideData(page) {
           mergeComputed.borderRightWidth,
           mergeComputed.borderBottomWidth,
           mergeComputed.borderLeftWidth
-        ].map(b => parseFloat(b) || 0);
+        ].map(b => Number.parseFloat(b) || 0);
         const mHasBorder = mBorders.some(b => b > 0);
         const mHasUniformBorder = mHasBorder && mBorders.every(b => b === mBorders[0]);
 
@@ -617,14 +615,14 @@ async function extractSlideData(page) {
               } : null,
               rectRadius: (() => {
                 const radius = mergeComputed.borderRadius;
-                const radiusValue = parseFloat(radius);
-                if (radiusValue === 0) return 0;
+                const radiusValue = Number.parseFloat(radius);
+                if (radiusValue === 0) {return 0;}
                 if (radius.includes('%')) {
-                  if (radiusValue >= 50) return 1;
+                  if (radiusValue >= 50) {return 1;}
                   const minDim = Math.min(containerRect.width, containerRect.height);
                   return (radiusValue / 100) * pxToInch(minDim);
                 }
-                if (radius.includes('pt')) return radiusValue / 72;
+                if (radius.includes('pt')) {return radiusValue / 72;}
                 return radiusValue / PX_PER_IN;
               })(),
               shadow: parseBoxShadow(mergeComputed.boxShadow)
@@ -665,7 +663,7 @@ async function extractSlideData(page) {
           ]
         };
         const baseTransparency = extractAlpha(firstComputed.color);
-        if (baseTransparency !== null) baseStyle.transparency = baseTransparency;
+        if (baseTransparency !== null) {baseStyle.transparency = baseTransparency;}
 
         // Build the merged runs.
         const mergedRuns = [];
@@ -678,17 +676,17 @@ async function extractSlideData(page) {
           const elemFontSize = pxToPoints(tComputed.fontSize);
           const elemFontFace = tComputed.fontFamily.split(',')[0].replace(/['"]/g, '').trim();
           const elemColor = rgbToHex(tComputed.color);
-          const elemBold = tComputed.fontWeight === 'bold' || parseInt(tComputed.fontWeight) >= 600;
+          const elemBold = tComputed.fontWeight === 'bold' || Number.parseInt(tComputed.fontWeight) >= 600;
           const elemItalic = tComputed.fontStyle === 'italic';
           const elemUnderline = tComputed.textDecoration.includes('underline');
 
           const runBaseOptions = {};
-          if (elemFontSize !== baseStyle.fontSize) runBaseOptions.fontSize = elemFontSize;
-          if (elemFontFace !== baseStyle.fontFace) runBaseOptions.fontFace = elemFontFace;
-          if (elemColor !== baseStyle.color) runBaseOptions.color = elemColor;
-          if (elemBold && !shouldSkipBold(tComputed.fontFamily)) runBaseOptions.bold = true;
-          if (elemItalic) runBaseOptions.italic = true;
-          if (elemUnderline) runBaseOptions.underline = true;
+          if (elemFontSize !== baseStyle.fontSize) {runBaseOptions.fontSize = elemFontSize;}
+          if (elemFontFace !== baseStyle.fontFace) {runBaseOptions.fontFace = elemFontFace;}
+          if (elemColor !== baseStyle.color) {runBaseOptions.color = elemColor;}
+          if (elemBold && !shouldSkipBold(tComputed.fontFamily)) {runBaseOptions.bold = true;}
+          if (elemItalic) {runBaseOptions.italic = true;}
+          if (elemUnderline) {runBaseOptions.underline = true;}
 
           const hasInline = textEl.querySelector('b, i, u, strong, em, span, br');
           let runs;
@@ -701,12 +699,12 @@ async function extractSlideData(page) {
             );
           } else {
             const txt = applyTextTransform(textEl.textContent.trim(), transformStr);
-            if (!txt) return;
+            if (!txt) {return;}
             runs = [{ text: txt, options: { ...runBaseOptions } }];
           }
 
           if (runs.length > 0 && !isLast) {
-            runs[runs.length - 1].options.breakLine = true;
+            runs.at(-1).options.breakLine = true;
           }
           mergedRuns.push(...runs);
           processed.add(textEl);
@@ -737,11 +735,11 @@ async function extractSlideData(page) {
       if (textTags.includes(el.tagName)) {
         const computed = window.getComputedStyle(el);
         const hasBg = computed.backgroundColor && computed.backgroundColor !== 'rgba(0, 0, 0, 0)';
-        const hasBorder = (computed.borderWidth && parseFloat(computed.borderWidth) > 0) ||
-                          (computed.borderTopWidth && parseFloat(computed.borderTopWidth) > 0) ||
-                          (computed.borderRightWidth && parseFloat(computed.borderRightWidth) > 0) ||
-                          (computed.borderBottomWidth && parseFloat(computed.borderBottomWidth) > 0) ||
-                          (computed.borderLeftWidth && parseFloat(computed.borderLeftWidth) > 0);
+        const hasBorder = (computed.borderWidth && Number.parseFloat(computed.borderWidth) > 0) ||
+                          (computed.borderTopWidth && Number.parseFloat(computed.borderTopWidth) > 0) ||
+                          (computed.borderRightWidth && Number.parseFloat(computed.borderRightWidth) > 0) ||
+                          (computed.borderBottomWidth && Number.parseFloat(computed.borderBottomWidth) > 0) ||
+                          (computed.borderLeftWidth && Number.parseFloat(computed.borderLeftWidth) > 0);
         const hasShadow = computed.boxShadow && computed.boxShadow !== 'none';
 
         if (hasBg || hasBorder || hasShadow) {
@@ -826,7 +824,7 @@ async function extractSlideData(page) {
         const borderRight = computed.borderRightWidth;
         const borderBottom = computed.borderBottomWidth;
         const borderLeft = computed.borderLeftWidth;
-        const borders = [borderTop, borderRight, borderBottom, borderLeft].map(b => parseFloat(b) || 0);
+        const borders = [borderTop, borderRight, borderBottom, borderLeft].map(b => Number.parseFloat(b) || 0);
         const hasBorder = borders.some(b => b > 0);
         const hasUniformBorder = hasBorder && borders.every(b => b === borders[0]);
         const borderLines = [];
@@ -839,7 +837,7 @@ async function extractSlideData(page) {
           const h = pxToInch(rect.height);
 
           // Collect lines to add after shape (inset by half the line width to center on edge)
-          if (parseFloat(borderTop) > 0) {
+          if (Number.parseFloat(borderTop) > 0) {
             const widthPt = pxToPoints(borderTop);
             const inset = (widthPt / 72) / 2; // Convert points to inches, then half
             borderLines.push({
@@ -849,7 +847,7 @@ async function extractSlideData(page) {
               color: rgbToHex(computed.borderTopColor)
             });
           }
-          if (parseFloat(borderRight) > 0) {
+          if (Number.parseFloat(borderRight) > 0) {
             const widthPt = pxToPoints(borderRight);
             const inset = (widthPt / 72) / 2;
             borderLines.push({
@@ -859,7 +857,7 @@ async function extractSlideData(page) {
               color: rgbToHex(computed.borderRightColor)
             });
           }
-          if (parseFloat(borderBottom) > 0) {
+          if (Number.parseFloat(borderBottom) > 0) {
             const widthPt = pxToPoints(borderBottom);
             const inset = (widthPt / 72) / 2;
             borderLines.push({
@@ -869,7 +867,7 @@ async function extractSlideData(page) {
               color: rgbToHex(computed.borderBottomColor)
             });
           }
-          if (parseFloat(borderLeft) > 0) {
+          if (Number.parseFloat(borderLeft) > 0) {
             const widthPt = pxToPoints(borderLeft);
             const inset = (widthPt / 72) / 2;
             borderLines.push({
@@ -910,17 +908,17 @@ async function extractSlideData(page) {
                   // px values: divide by 96 (96px = 1 inch)
                   rectRadius: (() => {
                     const radius = computed.borderRadius;
-                    const radiusValue = parseFloat(radius);
-                    if (radiusValue === 0) return 0;
+                    const radiusValue = Number.parseFloat(radius);
+                    if (radiusValue === 0) {return 0;}
 
                     if (radius.includes('%')) {
-                      if (radiusValue >= 50) return 1;
+                      if (radiusValue >= 50) {return 1;}
                       // Calculate percentage of smaller dimension
                       const minDim = Math.min(rect.width, rect.height);
                       return (radiusValue / 100) * pxToInch(minDim);
                     }
 
-                    if (radius.includes('pt')) return radiusValue / 72;
+                    if (radius.includes('pt')) {return radiusValue / 72;}
                     return radiusValue / PX_PER_IN;
                   })(),
                   shadow: shadow
@@ -940,7 +938,7 @@ async function extractSlideData(page) {
       // Extract bullet lists as single text block
       if (el.tagName === 'UL' || el.tagName === 'OL') {
         const rect = el.getBoundingClientRect();
-        if (rect.width === 0 || rect.height === 0) return;
+        if (rect.width === 0 || rect.height === 0) {return;}
 
         const liElements = Array.from(el.querySelectorAll('li'));
         const items = [];
@@ -957,12 +955,12 @@ async function extractSlideData(page) {
           const runs = parseInlineFormatting(li, { breakLine: false });
           // Clean manual bullets from first run
           if (runs.length > 0) {
-            runs[0].text = runs[0].text.replace(/^[•\-\*▪▸]\s*/, '');
+            runs[0].text = runs[0].text.replace(/^[•*▪▸-]\s*/, '');
             runs[0].options.bullet = { indent: textIndent };
           }
           // Set breakLine on last run
           if (runs.length > 0 && !isLast) {
-            runs[runs.length - 1].options.breakLine = true;
+            runs.at(-1).options.breakLine = true;
           }
           items.push(...runs);
         });
@@ -998,14 +996,14 @@ async function extractSlideData(page) {
       }
 
       // Extract text elements (P, H1, H2, etc.)
-      if (!textTags.includes(el.tagName)) return;
+      if (!textTags.includes(el.tagName)) {return;}
 
       const rect = el.getBoundingClientRect();
       const text = el.textContent.trim();
-      if (rect.width === 0 || rect.height === 0 || !text) return;
+      if (rect.width === 0 || rect.height === 0 || !text) {return;}
 
       // Validate: Check for manual bullet symbols in text elements (not in lists)
-      if (el.tagName !== 'LI' && /^[•\-\*▪▸○●◆◇■□]\s/.test(text.trimStart())) {
+      if (el.tagName !== 'LI' && /^[•*▪▸○●◆◇■□-]\s/.test(text.trimStart())) {
         errors.push(
           `Text element <${el.tagName.toLowerCase()}> starts with bullet symbol "${text.substring(0, 20)}...". ` +
           'Use <ul> or <ol> lists instead of manual bullet symbols.'
@@ -1035,9 +1033,9 @@ async function extractSlideData(page) {
       };
 
       const transparency = extractAlpha(computed.color);
-      if (transparency !== null) baseStyle.transparency = transparency;
+      if (transparency !== null) {baseStyle.transparency = transparency;}
 
-      if (rotation !== null) baseStyle.rotate = rotation;
+      if (rotation !== null) {baseStyle.rotate = rotation;}
 
       const hasFormatting = el.querySelector('b, i, u, strong, em, span, br');
 
@@ -1070,7 +1068,7 @@ async function extractSlideData(page) {
         const textTransform = computed.textTransform;
         const transformedText = applyTextTransform(text, textTransform);
 
-        const isBold = computed.fontWeight === 'bold' || parseInt(computed.fontWeight) >= 600;
+        const isBold = computed.fontWeight === 'bold' || Number.parseInt(computed.fontWeight) >= 600;
 
         elements.push({
           type: el.tagName.toLowerCase(),

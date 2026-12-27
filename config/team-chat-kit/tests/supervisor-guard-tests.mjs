@@ -49,5 +49,5 @@ test('S3: supervisor.mjs captain reg phải đi qua guard upsertCaptainRow (khô
   assert.ok(src.includes('upsertCaptainRow'), 'supervisor phải import + dùng upsertCaptainRow cho captain reg')
   // 2 điểm captain reg (heal re-register + adopt) phải guard trước khi ghi
   const guarded = (src.match(/upsertCaptainRow/g) || []).length
-  assert.ok(guarded >= 2, 'cả heal lẫn adopt đều qua guard (thấy ' + guarded + ')')
+  assert.ok(guarded >= 2, `cả heal lẫn adopt đều qua guard (thấy ${  guarded  })`)
 })

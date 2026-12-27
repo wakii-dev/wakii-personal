@@ -29,16 +29,16 @@
  */
 
 const { chromium } = require('playwright');
-const path = require('path');
-const fs = require('fs');
-const { spawnSync } = require('child_process');
+const path = require('node:path');
+const fs = require('node:fs');
+const { spawnSync } = require('node:child_process');
 
 function arg(name, def) {
-  const p = process.argv.find(a => a.startsWith('--' + name + '='));
+  const p = process.argv.find(a => a.startsWith(`--${  name  }=`));
   return p ? p.slice(name.length + 3) : def;
 }
 function hasFlag(name) {
-  return process.argv.includes('--' + name);
+  return process.argv.includes(`--${  name}`);
 }
 
 const HTML_FILE = process.argv[2];
@@ -48,20 +48,20 @@ if (!HTML_FILE || HTML_FILE.startsWith('--')) {
   process.exit(1);
 }
 
-const DURATION    = parseFloat(arg('duration', '30'));
-const FPS         = parseFloat(arg('fps', '60'));      // 原生任意帧率，默认真 60fps
-const WIDTH       = parseInt(arg('width', '1920'));
-const HEIGHT      = parseInt(arg('height', '1080'));
-const CONCURRENCY = Math.max(1, parseInt(arg('concurrency', '4')));  // 并行 worker 数（每个一个 page）
-const SETTLE      = Math.max(1, parseInt(arg('settle', '2')));        // seek 后等几个 rAF 再截图
-const READY_TIMEOUT = parseFloat(arg('readytimeout', '8'));
+const DURATION    = Number.parseFloat(arg('duration', '30'));
+const FPS         = Number.parseFloat(arg('fps', '60'));      // 原生任意帧率，默认真 60fps
+const WIDTH       = Number.parseInt(arg('width', '1920'));
+const HEIGHT      = Number.parseInt(arg('height', '1080'));
+const CONCURRENCY = Math.max(1, Number.parseInt(arg('concurrency', '4')));  // 并行 worker 数（每个一个 page）
+const SETTLE      = Math.max(1, Number.parseInt(arg('settle', '2')));        // seek 后等几个 rAF 再截图
+const READY_TIMEOUT = Number.parseFloat(arg('readytimeout', '8'));
 const KEEP_CHROME = hasFlag('keep-chrome');
 
 const HTML_ABS = path.resolve(HTML_FILE);
 const BASENAME = path.basename(HTML_FILE, path.extname(HTML_FILE));
 const DIR      = path.dirname(HTML_ABS);
-const TMP_DIR  = path.join(DIR, '.seek-tmp-' + Date.now() + '-' + process.pid);
-const MP4_OUT  = path.join(DIR, BASENAME + '.mp4');
+const TMP_DIR  = path.join(DIR, `.seek-tmp-${  Date.now()  }-${  process.pid}`);
+const MP4_OUT  = path.join(DIR, `${BASENAME  }.mp4`);
 
 // 与 render-video.js 完全一致的 chrome 隐藏规则（保证两条链路出片外观一致）
 const HIDE_CHROME_CSS = `
@@ -87,7 +87,12 @@ console.log(`  output: ${MP4_OUT}`);
 async function waitRaf(page, n) {
   await page.evaluate((count) => new Promise(resolve => {
     let i = 0;
-    const step = () => { i++; (i >= count) ? resolve() : requestAnimationFrame(step); };
+    const step = () => { i++;
+      if (i >= count) {
+        resolve()
+      } else {
+        requestAnimationFrame(step)
+      }; };
     requestAnimationFrame(step);
   }), n);
 }
@@ -108,7 +113,7 @@ async function renderFrames(context, url, frames) {
     await page.evaluate((tt) => window.__seek(tt), t);
     await waitRaf(page, SETTLE);
     await page.screenshot({
-      path: path.join(TMP_DIR, 'frame-' + String(f).padStart(6, '0') + '.png'),
+      path: path.join(TMP_DIR, `frame-${  String(f).padStart(6, '0')  }.png`),
       clip: { x: 0, y: 0, width: WIDTH, height: HEIGHT },
     });
   }
@@ -119,7 +124,7 @@ async function renderFrames(context, url, frames) {
   fs.mkdirSync(TMP_DIR, { recursive: true });
 
   const browser = await chromium.launch();
-  const url = 'file://' + HTML_ABS;
+  const url = `file://${  HTML_ABS}`;
 
   const context = await browser.newContext({
     viewport: { width: WIDTH, height: HEIGHT },
@@ -147,15 +152,15 @@ async function renderFrames(context, url, frames) {
         const vh = window.innerHeight;
         document.querySelectorAll('div, nav, header, footer, section, aside')
           .forEach(el => {
-            if (el.hasAttribute(HIDE_MARK)) return;
-            if (el.dataset.recordKeep === 'true') return;
+            if (el.hasAttribute(HIDE_MARK)) {return;}
+            if (el.dataset.recordKeep === 'true') {return;}
             const s = getComputedStyle(el);
-            if (s.position !== 'fixed' && s.position !== 'sticky') return;
+            if (s.position !== 'fixed' && s.position !== 'sticky') {return;}
             const r = el.getBoundingClientRect();
-            if (r.height > vh * 0.25) return;
+            if (r.height > vh * 0.25) {return;}
             const atBottom = r.bottom >= vh - 30;
             const atTop = r.top <= 30 && r.height < 80;
-            if (!atBottom && !atTop) return;
+            if (!atBottom && !atTop) {return;}
             const txt = el.textContent || '';
             const hasBtn = !!el.querySelector('button, [role="button"]');
             const hasCtrls = /[⏸▶⏮⏭↻↺↩↪]|\d+\.\d+\s*s/.test(txt);
@@ -182,7 +187,7 @@ async function renderFrames(context, url, frames) {
 
   // 把帧 round-robin 分给 CONCURRENCY 个 worker（每个 page 独立 window，seek 互不干扰）
   const buckets = Array.from({ length: CONCURRENCY }, () => []);
-  for (let f = 0; f < TOTAL_FRAMES; f++) buckets[f % CONCURRENCY].push(f);
+  for (let f = 0; f < TOTAL_FRAMES; f++) {buckets[f % CONCURRENCY].push(f);}
 
   console.log(`▸ Capturing ${TOTAL_FRAMES} frames across ${CONCURRENCY} workers…`);
   try {
@@ -227,7 +232,7 @@ async function renderFrames(context, url, frames) {
   ], { stdio: ['ignore', 'ignore', 'pipe'] });
 
   if (ffmpeg.status !== 0) {
-    console.error('✗ ffmpeg failed:\n' + ffmpeg.stderr.toString().slice(-2000));
+    console.error(`✗ ffmpeg failed:\n${  ffmpeg.stderr.toString().slice(-2000)}`);
     process.exit(1);
   }
 

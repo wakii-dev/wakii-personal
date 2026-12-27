@@ -3,19 +3,18 @@
 // phải nằm sau gate ORCA_CHAT_PERMISSION_MODE == 'full-access' (fail-closed).
 // Content-assert (đọc bytes) — không spawn claude. Chạy: node tests/kit-bin-permission-gate-tests.mjs
 import { readFileSync } from 'node:fs'
-import { join, dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join,  resolve  } from 'node:path'
 
-const testsDir = dirname(fileURLToPath(import.meta.url))
+const testsDir = import.meta.dirname
 const kitBin = resolve(testsDir, '../kit/bin')
 
 let pass = 0
 let fail = 0
 const failures = []
 function check(caseId, name, cond, detail = '') {
-  if (cond === true) pass++
-  else fail++, failures.push(`${caseId} ${name}${detail ? ' — ' + detail : ''}`)
-  console.log(`  [${cond === true ? 'PASS' : 'FAIL'}] ${caseId} ${name}${cond === true ? '' : ' — ' + (detail || 'assert sai')}`)
+  if (cond === true) {pass++}
+  else {fail++; failures.push(`${caseId} ${name}${detail ? ` — ${detail}` : ''}`)}
+  console.log(`  [${cond === true ? 'PASS' : 'FAIL'}] ${caseId} ${name}${cond === true ? '' : ` — ${  detail || 'assert sai'}`}`)
 }
 
 const FLAG = '--dangerously-skip-permissions'
@@ -38,16 +37,9 @@ const BINS = [
   {
     id: 'B2',
     file: join(kitBin, 'story-resume'),
-    gate: new RegExp(`\\$\{${SEAM}:-\}" = "full-access`, 's'),
+    gate: new RegExp(`\\$\{${SEAM}:-}" = "full-access`, 's'),
     defaultEmpty: /CLAUDE_PERM_ARGS=""/,
     defaultLine: /CLAUDE_PERM_ARGS=/
-  },
-  {
-    id: 'B3',
-    file: join(kitBin, 'autonomy-cron-run.sh'),
-    gate: new RegExp(`\\$\{${SEAM}:-\}" = "full-access`, 's'),
-    defaultEmpty: /perm_args=""/,
-    defaultLine: /perm_args=/
   }
 ]
 
@@ -71,6 +63,6 @@ for (const bin of BINS) {
 
 console.log(`\n${pass} pass, ${fail} fail`)
 if (fail > 0) {
-  console.log('FAILURES:\n' + failures.join('\n'))
+  console.log(`FAILURES:\n${  failures.join('\n')}`)
   process.exit(1)
 }

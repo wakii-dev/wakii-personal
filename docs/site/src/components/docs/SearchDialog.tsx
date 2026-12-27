@@ -1,3 +1,4 @@
+/* oxlint-disable jsx-a11y/prefer-tag-over-role -- portal host element cannot be a native dialog root */
 'use client'
 
 import { useDocsSearch, type SearchClient } from 'fumadocs-core/search/client'
@@ -240,6 +241,7 @@ export default function SearchDialog({ dialogId = 'docs-search-dialog', onClose 
       <div
         id={dialogId}
         ref={dialogRef}
+        // oxlint-disable-next-line jsx-a11y(prefer-tag-over-role) -- portal host element cannot be a native dialog root
         role="dialog"
         aria-modal="true"
         aria-label="Search documentation"

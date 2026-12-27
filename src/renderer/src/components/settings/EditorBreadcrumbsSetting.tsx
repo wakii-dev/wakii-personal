@@ -14,7 +14,10 @@ export function EditorBreadcrumbsSetting({
 }: EditorBreadcrumbsSettingProps): React.JSX.Element {
   return (
     <SearchableSetting
-      title={translate('auto.components.settings.EditorBreadcrumbsSetting.fe2cb0ef78', 'Breadcrumbs')}
+      title={translate(
+        'auto.components.settings.EditorBreadcrumbsSetting.fe2cb0ef78',
+        'Breadcrumbs'
+      )}
       description={translate(
         'auto.components.settings.EditorBreadcrumbsSetting.9e7a1f613e',
         'Show the file path above the file editor.'
@@ -22,7 +25,10 @@ export function EditorBreadcrumbsSetting({
       keywords={['breadcrumbs', 'path', 'editor', 'reveal', 'explorer']}
     >
       <SettingsSwitchRow
-        label={translate('auto.components.settings.EditorBreadcrumbsSetting.fe2cb0ef78', 'Breadcrumbs')}
+        label={translate(
+          'auto.components.settings.EditorBreadcrumbsSetting.fe2cb0ef78',
+          'Breadcrumbs'
+        )}
         description={translate(
           'auto.components.settings.EditorBreadcrumbsSetting.9e7a1f613e',
           'Show the file path above the file editor.'

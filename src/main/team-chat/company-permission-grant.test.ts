@@ -118,9 +118,11 @@ describe('PermissionGrant — grant/read round-trip', () => {
     expect(granted.scope).toEqual({})
     const raw = withTeamDbVal(
       (db) =>
-        (db
-          .prepare('SELECT scope FROM company_permission_grants WHERE grant_id = ?')
-          .get(granted.grantId) as { scope: string }).scope,
+        (
+          db
+            .prepare('SELECT scope FROM company_permission_grants WHERE grant_id = ?')
+            .get(granted.grantId) as { scope: string }
+        ).scope,
       ''
     )
     expect(raw).toBe('{}')
@@ -284,15 +286,21 @@ describe('Migration v20 — permission grants + approvals', () => {
       const db2 = initTeamDb(dbPath) // lần 2: migration bỏ qua qua schema_migrations
       expect(
         db2
-          .prepare('SELECT grant_id, status, scope FROM company_permission_grants WHERE grant_id = ?')
+          .prepare(
+            'SELECT grant_id, status, scope FROM company_permission_grants WHERE grant_id = ?'
+          )
           .get('mig-grant')
       ).toEqual({ grant_id: 'mig-grant', status: 'active', scope: '{}' })
       expect(
-        db2.prepare('SELECT decision, approver FROM company_approvals WHERE approval_id = ?').get('mig-appr')
+        db2
+          .prepare('SELECT decision, approver FROM company_approvals WHERE approval_id = ?')
+          .get('mig-appr')
       ).toEqual({ decision: 'pending', approver: null })
-      expect(db2.prepare('SELECT version FROM schema_migrations WHERE version = 20').get()).toEqual({
-        version: 20
-      })
+      expect(db2.prepare('SELECT version FROM schema_migrations WHERE version = 20').get()).toEqual(
+        {
+          version: 20
+        }
+      )
       db2.close()
     } finally {
       rmSync(dir, { recursive: true, force: true })

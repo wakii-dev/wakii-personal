@@ -5,12 +5,11 @@
 // usage sai lệnh exit 1.
 // Chạy: node tests/story-attempt-tests.mjs
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, readdirSync, rmSync, existsSync } from 'node:fs'
-import { join, dirname, resolve } from 'node:path'
+import { mkdtempSync,  readdirSync,  rmSync,  existsSync  } from 'node:fs'
+import { join,  resolve  } from 'node:path'
 import { tmpdir } from 'node:os'
-import { fileURLToPath } from 'node:url'
 
-const testsDir = dirname(fileURLToPath(import.meta.url))
+const testsDir = import.meta.dirname
 const BIN = resolve(testsDir, '../kit/bin/story-attempt')
 
 let pass = 0
@@ -18,9 +17,9 @@ let fail = 0
 const failures = []
 function check(caseId, name, cond, detail = '') {
   const ok = cond === true
-  if (ok) pass++
-  else fail++, failures.push(`${caseId} ${name}${detail ? ' — ' + detail : ''}`)
-  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ' — ' + (detail || 'assert sai')}`)
+  if (ok) {pass++}
+  else {fail++; failures.push(`${caseId} ${name}${detail ? ` — ${detail}` : ''}`)}
+  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ` — ${  detail || 'assert sai'}`}`)
 }
 
 function attempt(home, args) {

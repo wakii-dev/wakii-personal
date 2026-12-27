@@ -219,7 +219,11 @@ export function workerOnlyFiles(graph, files, eventLoopEntries = []) {
 }
 
 /** Tracked event-loop sources under `pathspecs`: main-blocking sources minus worker-only modules. */
-export async function readEventLoopSources(root, pathspecs) {
+export async function readEventLoopSources(
+  root,
+  // Defaults to the roots readTrackedSources uses above, so shared runners that pass no pathspecs keep the full set.
+  pathspecs = ['src/main', 'src/shared', 'src/preload']
+) {
   const sources = readTrackedSources(
     root,
     ['src/main', 'src/shared', 'src/preload'],

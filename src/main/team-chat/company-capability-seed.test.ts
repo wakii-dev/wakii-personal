@@ -42,7 +42,12 @@ describe('seedDefaults', () => {
     expect(r1.skippedExisting).toBe(0)
     expect(r1.failures).toEqual([])
 
-    expect(svc.listCapabilities().map((c) => c.action).sort()).toEqual([...TWELVE_ACTIONS].sort())
+    expect(
+      svc
+        .listCapabilities()
+        .map((c) => c.action)
+        .sort()
+    ).toEqual([...TWELVE_ACTIONS].sort())
     // Tier spot-check theo bảng §17.3 (đủ 5 tier có mặt)
     expect(svc.getCapabilityByAction('read-repo')?.riskTier).toBe('R0')
     expect(svc.getCapabilityByAction('run-tests')?.riskTier).toBe('R0')

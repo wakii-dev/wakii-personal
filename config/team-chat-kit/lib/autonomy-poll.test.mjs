@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- pre-existing length at wakii-dev tip; split deferred to a focused refactor */
 // Slice 2 AUTONOMY (spec docs/superpowers/specs/2026-11-13-autonomy-linear-pr.md
 // mục 4): poll loop trong tick có sẵn — throttle 7', dedupe qua tickets, wake
 // captain khi issue mới. Test mock toàn bộ seams (settings/fetch/enqueue/wake)
@@ -54,9 +55,9 @@ function makeHarness({ nowMs = 1_700_000_000_000, pollIntervalMs = 7 * 60_000, i
       })
     }),
     enqueue: async ({ room, provider, issue }) => {
-      const key = provider + '|' + issue.issueId
-      if (ticketsByKey.has(key)) return null
-      const ticket = { id: 'tk-' + issue.issueId, room, provider, issueId: issue.issueId, status: 'queued' }
+      const key = `${provider  }|${  issue.issueId}`
+      if (ticketsByKey.has(key)) {return null}
+      const ticket = { id: `tk-${  issue.issueId}`, room, provider, issueId: issue.issueId, status: 'queued' }
       ticketsByKey.set(key, ticket)
       calls.enqueued.push(ticket)
       return ticket
@@ -473,7 +474,7 @@ describe('autonomy poll — re-wake queued chưa nhận (CEO 14/11)', () => {
     let claimed = false
     const h = fullHarness({
       listQueuedUnclaimed: async () => [{ id: 'tk-a', identifier: 'HOI-20', status: 'building' }],
-      claimRewake: async () => { if (claimed) return false; claimed = true; return true },
+      claimRewake: async () => { if (claimed) {return false;} claimed = true; return true },
     })
     await h.poll.pollTick(['orca'])
     expect(h.calls.wake).toEqual(['orca'])
@@ -663,7 +664,7 @@ describe('autonomy poll — rate-limit counter nhận diện 429/too many reques
         taskSource: { kind: 'linear', projectId: 'proj-a', stateIds: ['st-todo'] },
         maxConcurrent: 1, lastSeenIssueAt: null,
       }),
-      fetchIssues: async () => { if (fail) throw new Error('HTTP 429'); return [] },
+      fetchIssues: async () => { if (fail) {throw new Error('HTTP 429');} return [] },
       enqueue: async () => null,
       countActive: async () => 0,
       writeSettings: async () => {},
@@ -700,13 +701,13 @@ describe('autonomy poll — nợ P2 HOI-24 (budget + re-wake)', () => {
     })
 
   it('lỗi đếm ngân sách ở 1 room → fail-open, room còn lại vẫn fetch (không skip nhầm do count partial)', async () => {
-    let countCalls = 0
+    let _countCalls = 0
     const h = makeHarness({
       settingsByRoom: twoRoomSettings,
       fetchIssues: fetchByRoom,
       countActive: async (room) => {
         countCalls++
-        if (room === 'beta') throw new Error('db busy')
+        if (room === 'beta') {throw new Error('db busy')}
         return 3 // orca 3/4 — beta không đếm được → ngân sách toàn cục UNKNOWN
       },
     })
@@ -810,7 +811,7 @@ describe('autonomy poll — backfill mốc kẹt (HOI-46 B4)', () => {
         projectId: a.taskSource.projectId, stateIds: a.taskSource.stateIds, updatedSince: a.updatedSince,
       })
     })
-    for (let i = 0; i < 4; i++) await h.poll.pollTick(['orca'])
+    for (let i = 0; i < 4; i++) {await h.poll.pollTick(['orca'])}
     expect(argsSeen.filter((v) => v === null)).toHaveLength(0) // 4 tick đầu: chỉ incremental
     await h.poll.pollTick(['orca']) // tick 5 → backfill
     expect(argsSeen.filter((v) => v === null)).toHaveLength(1)
@@ -824,18 +825,18 @@ describe('autonomy poll — backfill mốc kẹt (HOI-46 B4)', () => {
     const h = mkBackfillHarness(async (a) => filterLinearIssues(STATIC_LINEAR_JSON.result.issues, {
       projectId: a.taskSource.projectId, stateIds: a.taskSource.stateIds, updatedSince: a.updatedSince,
     }))
-    for (let i = 0; i < 10; i++) await h.poll.pollTick(['orca']) // 2 chu kỳ backfill
+    for (let i = 0; i < 10; i++) {await h.poll.pollTick(['orca'])} // 2 chu kỳ backfill
     expect(h.calls.enqueued).toHaveLength(1) // i-1 import đúng 1 lần
   })
 
   it('backfill lỗi → tick chính vẫn sống, tick sau vẫn fetch incremental', async () => {
     let incrementalCalls = 0
     const h = mkBackfillHarness(async (a) => {
-      if (a.updatedSince === null) throw new Error('linear list timeout')
+      if (a.updatedSince === null) {throw new Error('linear list timeout')}
       incrementalCalls++
       return []
     })
-    for (let i = 0; i < 6; i++) await h.poll.pollTick(['orca'])
+    for (let i = 0; i < 6; i++) {await h.poll.pollTick(['orca'])}
     expect(incrementalCalls).toBe(6) // 6 tick đều fetch incremental bình thường
     expect(h.calls.logs.some((m) => m.includes('backfill lỗi'))).toBe(true)
   })

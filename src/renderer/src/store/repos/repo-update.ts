@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- pre-existing length at wakii-dev tip; split deferred to a focused refactor */
 import type { StateCreator } from 'zustand'
 import type { AppState } from '../types'
 import type { Repo } from '../../../../shared/repository/repo-types'

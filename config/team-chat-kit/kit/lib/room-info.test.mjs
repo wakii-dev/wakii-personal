@@ -22,7 +22,7 @@ const SAMPLE = JSON.stringify({
 
 function withRoom(name, content, fn) {
   const dir = mkdtempSync(join(tmpdir(), 'room-info-'))
-  if (content !== null) writeFileSync(join(dir, `${name}.json`), content, 'utf8')
+  if (content !== null) {writeFileSync(join(dir, `${name}.json`), content, 'utf8')}
   try {
     return fn(dir)
   } finally {

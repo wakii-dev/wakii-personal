@@ -47,7 +47,7 @@ const REAL_PATH = join(REPO_ROOT, 'docs', 'mindmap.wakii')
 function writeFixture(content) {
   const dir = mkdtempSync(join(tmpdir(), 'mindmap-parse-'))
   const path = join(dir, 'mindmap.wakii')
-  if (content !== null) writeFileSync(path, content, 'utf8')
+  if (content !== null) {writeFileSync(path, content, 'utf8')}
   return { dir, path }
 }
 

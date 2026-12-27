@@ -119,9 +119,9 @@ describe('Google downloads', () => {
 
   it('refuses a file whose stated size is over the cap, before reading it', async () => {
     const { api } = await apiWith([() => file(1_500_000, true)])
-    await expect(api.bytes('drive', `${DRIVE}/f1?alt=media`, { maxBytes: 1_000_000 })).rejects.toThrow(
-      'larger than 1 MB'
-    )
+    await expect(
+      api.bytes('drive', `${DRIVE}/f1?alt=media`, { maxBytes: 1_000_000 })
+    ).rejects.toThrow('larger than 1 MB')
   })
 
   it('refuses a file that streams past the cap without a stated size', async () => {

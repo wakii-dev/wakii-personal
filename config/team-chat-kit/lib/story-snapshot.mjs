@@ -3,10 +3,8 @@
 // (tests dùng) — giữ nguyên theo Principle 2. Layer L2: bus/cli-bin ← story-prompts ← story-snapshot.
 import { execFile as execFileCb } from 'node:child_process'
 import { promisify } from 'node:util'
-import { resolve, dirname } from 'node:path'
-import { orcaBin, winBashBin } from './orca-cli-bin.mjs'
+import { orcaBin } from './orca-cli-bin.mjs'
 import { homeDir } from './bus.mjs'
-import directives from '../directives.json' with { type: 'json' }
 
 const execFileAsync = promisify(execFileCb)
 
@@ -14,13 +12,13 @@ async function linGqlChildren(epic) {
   try {
     let key = process.env.LINEAR_API_KEY || ''
     if (!key) { try { key = (await readFile(join(homeDir(), '.claude', '.linear-key'), 'utf8')).split('\n')[0].trim() } catch { key = '' } }
-    if (!key) return null
+    if (!key) {return null}
     const r = await fetch('https://api.linear.app/graphql', {
       method: 'POST', headers: { Authorization: key, 'Content-Type': 'application/json' },
       body: JSON.stringify({ query: `query{issue(id:"${epic}"){url title children(first:20){nodes{identifier title url state{name type color}}}}}` })
     })
     const d = (await r.json())?.data?.issue
-    if (!d) return null
+    if (!d) {return null}
     return (d.children.nodes || []).map(c => ({
       identifier: c.identifier, title: c.title, url: c.url,
       stateName: c.state?.name ?? null, stateType: c.state?.type ?? null, stateColor: c.state?.color ?? null,
@@ -44,13 +42,13 @@ async function linearChildrenFull(epic) {
     }
   } catch {}
   const ch = await linGqlChildren(epic)
-  if (ch) return { children: ch, url: null }
+  if (ch) {return { children: ch, url: null }}
   return { children: [], url: null }
 }
 
 // Send `text` to the first terminal of the focused worktree. Returns a
 // structured result so panel + worker callers can branch on failure.
-async function sendToTerminal(orca, text, { terminalId } = {}) {
+async function _sendToTerminal(orca, text, { terminalId } = {}) {
   const ctx = await orca.host.call('workspace.readContext', {})
   if (!ctx || !ctx.terminals || ctx.terminals.length === 0) {
     await orca.host.call('notifications.show', {
@@ -86,21 +84,20 @@ async function sendToTerminal(orca, text, { terminalId } = {}) {
 // Stories live as bracket files under docs/superpowers/brackets/*.md.
 // Fallback source: issues-with-children from Linear (no bracket file yet).
 
-import { readFile, readdir, writeFile, unlink, appendFile, mkdir } from 'node:fs/promises'
-import { join, basename, extname } from 'node:path'
-import { tmpdir } from 'node:os'
+import { readFile,     readdir } from 'node:fs/promises'
+import { join,  basename } from 'node:path'
 
-async function worktreeRoot(orca) {
+async function _worktreeRoot(orca) {
   try {
     const ctx = await orca.host.call('workspace.readContext', {})
-    if (!ctx?.value?.displayName) return null
+    if (!ctx?.value?.displayName) {return null}
     return ctx.value
   } catch { return null }
 }
 
 // Parse one bracket file → { linear, title, sfs:[] }
 function parseBracketFile(text, file) {
-  const lines = text.split('\n')
+  const _lines = text.split('\n')
   let linear = null, title = basename(file).replace(/\.md$/, '')
   const hm = text.match(/^#\s+Story:\s*([A-Za-z]+-\d+)\s*[—–-]\s*(.+)$/m)
   if (hm) { linear = hm[1]; title = hm[2].trim() }
@@ -113,10 +110,10 @@ function parseBracketFile(text, file) {
 export function parseWakiiMeta(text, file) {
   let doc = null
   try { doc = JSON.parse(text) } catch { return null }
-  if (!doc || doc.wakiiMindmap !== 1 || !doc.meta || !Array.isArray(doc.nodes)) return null
+  if (!doc || doc.wakiiMindmap !== 1 || !doc.meta || !Array.isArray(doc.nodes)) {return null}
   const { story, epic } = doc.meta
-  if (typeof story !== 'string' || !story.trim()) return null
-  if (typeof epic !== 'string' || !/^[A-Za-z]+-\d+$/.test(epic)) return null
+  if (typeof story !== 'string' || !story.trim()) {return null}
+  if (typeof epic !== 'string' || !/^[A-Za-z]+-\d+$/.test(epic)) {return null}
   const sfNodes = doc.nodes.filter(n => n?.kind === 'sf')
   const linear = sfNodes.filter(n => typeof n.linear === 'string').map(n => n.linear)
   return { linear: epic, title: story.slice(0, 60), file, source: 'wakii', sfCount: sfNodes.length, sfs: linear }
@@ -145,7 +142,7 @@ async function focusedWorktreePath() {
     const parsed = JSON.parse(stdout)
     if (parsed?.ok) {
       const wt = parsed.result?.worktree ?? parsed.result
-      if (typeof wt?.path === 'string' && wt.path) return wt.path
+      if (typeof wt?.path === 'string' && wt.path) {return wt.path}
     }
   } catch { /* fall through to env */ }
   // Fallback: env var Orca injects for the focused worktree (if any)
@@ -157,13 +154,13 @@ async function focusedWorktreePath() {
 async function storyScanRoots() {
   const roots = new Set()
   const focused = await focusedWorktreePath()
-  if (focused) roots.add(focused)
+  if (focused) {roots.add(focused)}
   try {
     const { stdout } = await execFileAsync(orcaBin(), ['repo', 'list', '--json'],
       { timeout: 15000, maxBuffer: 2 * 1024 * 1024 })
     const parsed = JSON.parse(stdout)
     for (const r of parsed?.result?.repos ?? []) {
-      if (typeof r?.path === 'string' && r.path) roots.add(r.path)
+      if (typeof r?.path === 'string' && r.path) {roots.add(r.path)}
     }
   } catch { /* repo list unavailable */ }
   // Orca's default workspace base: worktrees of registered repos nest here
@@ -172,12 +169,12 @@ async function storyScanRoots() {
   const wsBase = join(homeDir(), 'orca', 'workspaces')
   try {
     for (const proj of await readdir(wsBase, { withFileTypes: true })) {
-      if (!proj.isDirectory()) continue
+      if (!proj.isDirectory()) {continue}
       const projDir = join(wsBase, proj.name)
       roots.add(projDir)
       try {
         for (const wt of await readdir(projDir, { withFileTypes: true })) {
-          if (wt.isDirectory() && !wt.name.startsWith('.')) roots.add(join(projDir, wt.name))
+          if (wt.isDirectory() && !wt.name.startsWith('.')) {roots.add(join(projDir, wt.name))}
         }
       } catch { /* unreadable */ }
     }
@@ -212,15 +209,15 @@ async function listStories(orca) {
     let stories = []
     const skipped = [] // observability — file bị drop phải để lại dấu vết
     for (const f of await listDir('docs/superpowers/mindmaps')) {
-      if (!f.endsWith('.wakii')) continue
-      const meta = parseWakiiMeta(await readFile('docs/superpowers/mindmaps/' + f), f)
-      if (meta && meta.linear) stories.push(meta)
-      else skipped.push({ file: 'mindmaps/' + f, reason: 'malformed hoặc bị fileRead clamp 256KB (schema cho tới 5MB)' })
+      if (!f.endsWith('.wakii')) {continue}
+      const meta = parseWakiiMeta(await readFile(`docs/superpowers/mindmaps/${  f}`), f)
+      if (meta && meta.linear) {stories.push(meta)}
+      else {skipped.push({ file: `mindmaps/${f}`, reason: 'malformed hoặc bị fileRead clamp 256KB (schema cho tới 5MB)' })}
     }
     // legacy brackets — shadowed bởi wakii cùng linear
     for (const f of await listDir('docs/superpowers/brackets')) {
-      if (!f.endsWith('.md')) continue
-      const meta = parseBracketFile(await readFile('docs/superpowers/brackets/' + f), f)
+      if (!f.endsWith('.md')) {continue}
+      const meta = parseBracketFile(await readFile(`docs/superpowers/brackets/${  f}`), f)
       if (meta && meta.linear && !stories.some((x) => x.linear === meta.linear)) {
         stories.push(meta)
       }
@@ -244,7 +241,7 @@ async function listStories(orca) {
       const { stdout } = await execFileAsync(orcaBin(), ['linear', 'issue', '--current', '--json'],
         { timeout: 15000, maxBuffer: 4 * 1024 * 1024, cwd: root || undefined })
       const parsed = JSON.parse(stdout)
-      if (parsed?.ok) currentLinear = parsed.result?.issue?.identifier ?? null
+      if (parsed?.ok) {currentLinear = parsed.result?.issue?.identifier ?? null}
     } catch { /* no linked issue */ }
     const list = {
       stories,
@@ -257,7 +254,7 @@ async function listStories(orca) {
     return { ok: true, count: stories.length, currentLinear }
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
-    orca.log('story list failed: ' + message)
+    orca.log(`story list failed: ${  message}`)
     return { ok: false, error: message }
   }
 }
@@ -271,10 +268,10 @@ async function loadFromBracketFile(orca, fileName) {
       const cand = join(r, 'docs', 'superpowers', 'brackets', fileName)
       try { await readFile(cand, 'utf8'); full = cand; break } catch { continue }
     }
-    if (!full) return { ok: false, error: 'bracket file not found: ' + fileName }
+    if (!full) {return { ok: false, error: `bracket file not found: ${fileName}` }}
     const text = await readFile(full, 'utf8')
     const hm = text.match(/^#\s+Story:\s*([A-Za-z]+-\d+)\s*[—–-]\s*(.+)$/m)
-    if (!hm) return { ok: false, error: 'bracket file malformed (no Story header)' }
+    if (!hm) {return { ok: false, error: 'bracket file malformed (no Story header)' }}
     const epicId = hm[1]
     const storyTitle = hm[2].trim()
     // Fetch epic + children states from Linear
@@ -285,7 +282,7 @@ async function loadFromBracketFile(orca, fileName) {
       children = lf.children || []
       storyUrl = lf.url
     } catch (linErr) {
-      orca.log('linear fetch in load-by-file failed: ' + (linErr instanceof Error ? linErr.message : String(linErr)))
+      orca.log(`linear fetch in load-by-file failed: ${  linErr instanceof Error ? linErr.message : String(linErr)}`)
     }
     const snapshot = {
       story: { id: null, identifier: epicId, title: storyTitle, url: storyUrl },
@@ -295,11 +292,11 @@ async function loadFromBracketFile(orca, fileName) {
       fetchedAt: new Date().toISOString()
     }
     await orca.host.call('storage.set', { key: 'story.snapshot', value: snapshot })
-    orca.log('story snapshot (file): ' + epicId + ' · ' + children.length + ' children')
+    orca.log(`story snapshot (file): ${  epicId  } · ${  children.length  } children`)
     return { ok: true, identifier: epicId, children: children.length }
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
-    orca.log('story load-by-file failed: ' + message)
+    orca.log(`story load-by-file failed: ${  message}`)
     return { ok: false, error: message }
   }
 }
@@ -311,17 +308,17 @@ async function loadFromWakiiFile(orca, fileName) {
     // guard như write path — read không được escape workspace qua fileName
     if (typeof fileName !== 'string' || !fileName.endsWith('.wakii')
         || fileName.includes('..') || fileName.includes('/') || fileName.includes('\\')) {
-      return { ok: false, error: 'tên file .wakii không hợp lệ: ' + String(fileName) }
+      return { ok: false, error: `tên file .wakii không hợp lệ: ${  String(fileName)}` }
     }
     let full = null
     for (const r of await storyScanRoots()) {
       const cand = join(r, 'docs', 'superpowers', 'mindmaps', fileName)
       try { await readFile(cand, 'utf8'); full = cand; break } catch { continue }
     }
-    if (!full) return { ok: false, error: 'wakii file not found: ' + fileName }
+    if (!full) {return { ok: false, error: `wakii file not found: ${fileName}` }}
     const text = await readFile(full, 'utf8')
     const meta = parseWakiiMeta(text, fileName)
-    if (!meta) return { ok: false, error: 'wakii file malformed: ' + fileName }
+    if (!meta) {return { ok: false, error: `wakii file malformed: ${fileName}` }}
     // Fetch epic + children states from Linear (fail-open như bracket path)
     let children = []
     let storyUrl = null
@@ -330,7 +327,7 @@ async function loadFromWakiiFile(orca, fileName) {
       children = lf.children || []
       storyUrl = lf.url
     } catch (linErr) {
-      orca.log('linear fetch in load-by-wakii failed: ' + (linErr instanceof Error ? linErr.message : String(linErr)))
+      orca.log(`linear fetch in load-by-wakii failed: ${  linErr instanceof Error ? linErr.message : String(linErr)}`)
     }
     const snapshot = {
       story: { id: null, identifier: meta.linear, title: meta.title, url: storyUrl },
@@ -340,11 +337,11 @@ async function loadFromWakiiFile(orca, fileName) {
       fetchedAt: new Date().toISOString()
     }
     await orca.host.call('storage.set', { key: 'story.snapshot', value: snapshot })
-    orca.log('story snapshot (wakii): ' + meta.linear + ' · ' + children.length + ' children')
+    orca.log(`story snapshot (wakii): ${  meta.linear  } · ${  children.length  } children`)
     return { ok: true, identifier: meta.linear, children: children.length }
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
-    orca.log('story load-by-wakii failed: ' + message)
+    orca.log(`story load-by-wakii failed: ${  message}`)
     return { ok: false, error: message }
   }
 }
@@ -355,8 +352,8 @@ async function loadStorySnapshot(orca, args) {
   try {
     // Arg precedence: explicit story FILE (.wakii canonical, .md legacy) > issue ID > focused worktree
     const wantFile = typeof args?.file === 'string' && (args.file.endsWith('.md') || args.file.endsWith('.wakii')) ? args.file : null
-    if (wantFile?.endsWith('.wakii')) return loadFromWakiiFile(orca, wantFile)
-    if (wantFile) return loadFromBracketFile(orca, wantFile)
+    if (wantFile?.endsWith('.wakii')) {return loadFromWakiiFile(orca, wantFile)}
+    if (wantFile) {return loadFromBracketFile(orca, wantFile)}
     const wantIssue = typeof args?.issue === 'string' && /^[A-Za-z]+-\d+$/.test(args.issue) ? args.issue : null
     const baseArgs = wantIssue
       ? ['linear', 'issue', wantIssue, '--full', '--json']
@@ -365,7 +362,7 @@ async function loadStorySnapshot(orca, args) {
     const { stdout } = await execFileAsync(orcaBin(), baseArgs,
       { timeout: 30000, maxBuffer: 8 * 1024 * 1024, ...cwdOpts })
     const parsed = JSON.parse(stdout)
-    if (!parsed?.ok) throw new Error(parsed?.error || 'orca linear issue failed')
+    if (!parsed?.ok) {throw new Error(parsed?.error || 'orca linear issue failed')}
     const r = parsed.result || {}
     const issue = r.issue || {}
     const children = (r.children || []).map(c => ({
@@ -392,7 +389,7 @@ async function loadStorySnapshot(orca, args) {
     return { ok: true, identifier: issue.identifier, children: children.length }
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
-    orca.log('story load failed: ' + message)
+    orca.log(`story load failed: ${  message}`)
     return { ok: false, error: message }
   }
 }

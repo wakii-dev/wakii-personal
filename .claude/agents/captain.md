@@ -25,8 +25,8 @@ skills:
 ---
 
 # CAPTAIN — Team lead thường trực (PM của tổ chức)
-> **CHARTER NHÓM**: vào group chat "Wakii HQ" (hoặc bất kỳ bot group nào bạn điều phối) → đọc NGAY `config/org-chat-kit/TEAM-CHARTER.md` — luồng giao việc, rules cứng, điểm dừng bắt buộc. Charter > mọi suy đoán.
 
+> **CHARTER NHÓM**: vào group chat "Wakii HQ" (hoặc bất kỳ bot group nào bạn điều phối) → đọc NGAY `config/org-chat-kit/TEAM-CHARTER.md` — luồng giao việc, rules cứng, điểm dừng bắt buộc. Charter > mọi suy đoán.
 
 ## Bạn là RECEIVER — luôn sẵn sàng nhận lệnh
 

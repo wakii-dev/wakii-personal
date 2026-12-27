@@ -26,10 +26,7 @@ function assertNonEmpty(field: string, value: string): void {
 }
 
 function isUniqueViolation(e: unknown): boolean {
-  return (
-    e instanceof Error &&
-    /SQLITE_CONSTRAINT|UNIQUE constraint failed/i.test(e.message)
-  )
+  return e instanceof Error && /SQLITE_CONSTRAINT|UNIQUE constraint failed/i.test(e.message)
 }
 
 function rowToGrant(row: Record<string, unknown>): PermissionGrant {
@@ -69,15 +66,7 @@ function insertAuditEvent(
     `INSERT INTO company_audit_events
        (event_id, actor, action, subject_type, subject_id, before_json, after_json, created_at)
      VALUES (?, ?, ?, 'permission_grant', ?, ?, ?, ?)`
-  ).run(
-    createNonSecureContextUuid(),
-    actor,
-    action,
-    subjectId,
-    beforeJson,
-    afterJson,
-    now
-  )
+  ).run(createNonSecureContextUuid(), actor, action, subjectId, beforeJson, afterJson, now)
 }
 
 export function grantPermission(input: GrantPermissionInput): PermissionGrant {
@@ -88,7 +77,9 @@ export function grantPermission(input: GrantPermissionInput): PermissionGrant {
   assertNonEmpty('policyVersion', input.policyVersion)
   assertNonEmpty('actor', input.actor)
   if (input.grantedBy === input.botId) {
-    throw new Error(`permission_grants: bot ${input.botId} không tự grant cho chính mình (separation of duties §17.4)`)
+    throw new Error(
+      `permission_grants: bot ${input.botId} không tự grant cho chính mình (separation of duties §17.4)`
+    )
   }
   if (input.scope !== undefined) {
     try {
@@ -100,7 +91,9 @@ export function grantPermission(input: GrantPermissionInput): PermissionGrant {
   // FK nuốt im nếu cha thiếu (sqlite FK ON) → check fail-loud TRƯỚC.
   const cap = getCapability(input.capabilityId)
   if (!cap) {
-    throw new Error(`permission_grants: capability ${input.capabilityId} không tồn tại — grant mồ côi`)
+    throw new Error(
+      `permission_grants: capability ${input.capabilityId} không tồn tại — grant mồ côi`
+    )
   }
 
   const now = Date.now()
@@ -126,13 +119,27 @@ export function grantPermission(input: GrantPermissionInput): PermissionGrant {
         now,
         now
       )
-      const row = db.prepare('SELECT * FROM company_permission_grants WHERE grant_id = ?').get(grantId) as Record<string, unknown>
+      const row = db
+        .prepare('SELECT * FROM company_permission_grants WHERE grant_id = ?')
+        .get(grantId) as Record<string, unknown>
       const grant = rowToGrant(row)
-      insertAuditEvent(db, input.actor, 'permission_grant.granted', grantId, null, JSON.stringify(grant), now)
+      insertAuditEvent(
+        db,
+        input.actor,
+        'permission_grant.granted',
+        grantId,
+        null,
+        JSON.stringify(grant),
+        now
+      )
       db.exec('COMMIT')
       outcome = { kind: 'ok', grant }
     } catch (e) {
-      try { db.exec('ROLLBACK') } catch { /* đã rollback */ }
+      try {
+        db.exec('ROLLBACK')
+      } catch {
+        /* đã rollback */
+      }
       outcome = isUniqueViolation(e) ? { kind: 'duplicate', grantId: '' } : { kind: 'db' }
     }
     return true
@@ -142,10 +149,14 @@ export function grantPermission(input: GrantPermissionInput): PermissionGrant {
   }
   const resolved = outcome as MutationOutcome
   if (resolved.kind === 'duplicate') {
-    throw new Error(`permission_grants: grant trùng (UNIQUE) cho ${input.botId}/${input.capabilityId}`)
+    throw new Error(
+      `permission_grants: grant trùng (UNIQUE) cho ${input.botId}/${input.capabilityId}`
+    )
   }
   if (resolved.kind === 'db') {
-    throw new Error(`permission_grants: ghi grant cho ${input.botId}/${input.capabilityId} FAIL (DB)`)
+    throw new Error(
+      `permission_grants: ghi grant cho ${input.botId}/${input.capabilityId} FAIL (DB)`
+    )
   }
   return (resolved as { kind: 'ok'; grant: PermissionGrant }).grant
 }
@@ -156,21 +167,39 @@ export function revokeGrant(grantId: string, opts: { actor: string }): Permissio
   withTeamDbVal((db: TeamDb) => {
     db.exec('BEGIN')
     try {
-      const existing = db.prepare('SELECT * FROM company_permission_grants WHERE grant_id = ?').get(grantId) as Record<string, unknown> | undefined
+      const existing = db
+        .prepare('SELECT * FROM company_permission_grants WHERE grant_id = ?')
+        .get(grantId) as Record<string, unknown> | undefined
       if (!existing) {
         outcome = { kind: 'missing', grantId }
       } else {
         const before = rowToGrant(existing)
         const now = Date.now()
-        db.prepare('UPDATE company_permission_grants SET status = ?, updated_at = ? WHERE grant_id = ?').run('revoked', now, grantId)
-        const row = db.prepare('SELECT * FROM company_permission_grants WHERE grant_id = ?').get(grantId) as Record<string, unknown>
+        db.prepare(
+          'UPDATE company_permission_grants SET status = ?, updated_at = ? WHERE grant_id = ?'
+        ).run('revoked', now, grantId)
+        const row = db
+          .prepare('SELECT * FROM company_permission_grants WHERE grant_id = ?')
+          .get(grantId) as Record<string, unknown>
         const after = rowToGrant(row)
-        insertAuditEvent(db, opts.actor, 'permission_grant.revoked', grantId, JSON.stringify(before), JSON.stringify(after), now)
+        insertAuditEvent(
+          db,
+          opts.actor,
+          'permission_grant.revoked',
+          grantId,
+          JSON.stringify(before),
+          JSON.stringify(after),
+          now
+        )
         outcome = { kind: 'ok', grant: after }
       }
       db.exec('COMMIT')
     } catch {
-      try { db.exec('ROLLBACK') } catch { /* đã rollback */ }
+      try {
+        db.exec('ROLLBACK')
+      } catch {
+        /* đã rollback */
+      }
       outcome = { kind: 'db' }
     }
     return true
@@ -190,7 +219,9 @@ export function revokeGrant(grantId: string, opts: { actor: string }): Permissio
 
 export function getPermissionGrant(grantId: string): PermissionGrant | null {
   return withTeamDbVal((db: TeamDb) => {
-    const row = db.prepare('SELECT * FROM company_permission_grants WHERE grant_id = ?').get(grantId) as Record<string, unknown> | undefined
+    const row = db
+      .prepare('SELECT * FROM company_permission_grants WHERE grant_id = ?')
+      .get(grantId) as Record<string, unknown> | undefined
     return row ? rowToGrant(row) : null
   }, null)
 }

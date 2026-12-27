@@ -6,11 +6,10 @@ import { describe, expect, it } from 'vitest'
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
+const HERE = import.meta.dirname
 const TEAM_CHAT = join(HERE, '..', 'bin', 'team-chat')
 const TEAM_ORCH = join(HERE, '..', 'bin', 'team-orch')
 const GUARD = join(HERE, '..', 'bin', 'story-guard-plan-gate')
@@ -52,7 +51,7 @@ describe('plan-gate P1 — Bash-write bypass qua marker', () => {
     expect(plan.stdout).toContain('[PLAN]')
 
     // marker tồn tại + planGateOpen true (chưa resolve)
-    const marker = join(env.TEAM_TASK_GATES_DIR, Buffer.from(lane).toString('base64url') + '.json')
+    const marker = join(env.TEAM_TASK_GATES_DIR, `${Buffer.from(lane).toString('base64url')  }.json`)
     expect(JSON.parse(readFileSync(marker, 'utf8')).planGateOpen).toBe(true)
 
     // guard Bash-write (marker) chặn khi pending
@@ -88,7 +87,7 @@ describe('plan-gate P1 — Bash-write bypass qua marker', () => {
 // ===== HOI-58 P2 audit — 3 mục E2E (mỗi test môi trường riêng) =====
 
 function mkLane(tag) {
-  const root = mkdtempSync(join(tmpdir(), 'pg-p2-' + tag + '-'))
+  const root = mkdtempSync(join(tmpdir(), `pg-p2-${  tag  }-`))
   const lane = join(root, 'lane')
   mkdirSync(join(lane, 'src'), { recursive: true })
   const env = mkEnv(root)

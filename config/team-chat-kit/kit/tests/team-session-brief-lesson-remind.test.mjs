@@ -4,12 +4,11 @@
 // print REMIND mà stdout không tới model — remind phải nằm trong brief.
 // RED trước khi có lesson_remind.
 import { execFileSync } from 'node:child_process'
-import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
+const HERE = import.meta.dirname
 const BIN = join(HERE, '..', 'bin', 'team-session-brief')
-const ok = (cond, msg) => { if (!cond) { console.error('FAIL: ' + msg); process.exit(1) } }
+const ok = (cond, msg) => { if (!cond) { console.error(`FAIL: ${  msg}`); process.exit(1) } }
 
 const callFn = () => execFileSync('python3', ['-I', '-c', `
 import importlib.util, importlib.machinery

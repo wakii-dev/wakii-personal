@@ -1,3 +1,4 @@
+/* oxlint-disable react/jsx-no-constructed-context-values -- static demo asset, remount-only by construction */
 /**
  * animations.jsx — 时间轴动画引擎
  *
@@ -34,21 +35,21 @@
     linear: t => t,
     easeIn: t => t * t,
     easeOut: t => 1 - (1 - t) * (1 - t),
-    easeInOut: t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2,
+    easeInOut: t => t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2,
     // expoOut: Anthropic-level 主 easing (cubic-bezier(0.16, 1, 0.3, 1))
     // 迅速启动 + 缓慢刹车，给数字元素物理重量感
-    expoOut: t => t === 1 ? 1 : 1 - Math.pow(2, -10 * t),
+    expoOut: t => t === 1 ? 1 : 1 - 2 ** (-10 * t),
     // overshoot: 带弹性的 toggle/按钮弹出 (cubic-bezier(0.34, 1.56, 0.64, 1))
     overshoot: t => {
       const c1 = 1.70158, c3 = c1 + 1;
-      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+      return 1 + c3 * (t - 1) ** 3 + c1 * (t - 1) ** 2;
     },
     spring: t => {
       const c = (2 * Math.PI) / 3;
-      return t === 0 ? 0 : t === 1 ? 1 : Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * c) + 1;
+      return t === 0 ? 0 : t === 1 ? 1 : 2 ** (-10 * t) * Math.sin((t * 10 - 0.75) * c) + 1;
     },
     anticipation: t => {
-      if (t < 0.2) return -0.3 * (t / 0.2) * (t / 0.2);
+      if (t < 0.2) {return -0.3 * (t / 0.2) * (t / 0.2);}
       const adjusted = (t - 0.2) / 0.8;
       return -0.012 + 1.012 * adjusted * adjusted * (3 - 2 * adjusted);
     },
@@ -58,8 +59,8 @@
     const [inStart, inEnd] = input;
     const [outStart, outEnd] = output;
 
-    if (t <= inStart) return outStart;
-    if (t >= inEnd) return outEnd;
+    if (t <= inStart) {return outStart;}
+    if (t >= inEnd) {return outEnd;}
 
     let progress = (t - inStart) / (inEnd - inStart);
     if (easing) {
@@ -162,12 +163,12 @@
     },
   };
 
-  function Stage({ duration = 10, width = 1920, height = 1080, fps = 60, loop = true, children, bgColor = '#fff' }) {
+  function Stage({ duration = 10, width = 1920, height = 1080, _fps = 60, loop = true, children, bgColor = '#fff' }) {
     const [time, setTime] = useState(0);
     const [playing, setPlaying] = useState(true);
     const [scale, setScale] = useState(1);
     const rafRef = useRef(null);
-    const startTimeRef = useRef(performance.now());
+    const _startTimeRef = useRef(performance.now());
     const canvasRef = useRef(null);
 
     // Recording mode: render-video.js injects window.__recording = true before goto.
@@ -197,12 +198,12 @@
         window.__seek = (t) => setTime(Math.min(t, duration - 0.001));
         return;
       }
-      if (!playing) return;
+      if (!playing) {return;}
       let cancelled = false;
       let last = null;
 
       function tick(now) {
-        if (cancelled) return;
+        if (cancelled) {return;}
         if (last === null) {
           // First animation frame. Set last=now so delta starts at 0,
           // AND announce readiness for video export.
@@ -210,7 +211,7 @@
           // the exact moment WebM captures frame 0 of the animation, so
           // render-video.js's trim offset equals the pre-animation gap.
           last = now;
-          if (typeof window !== 'undefined') window.__ready = true;
+          if (typeof window !== 'undefined') {window.__ready = true;}
         }
         const delta = (now - last) / 1000;
         last = now;
@@ -230,7 +231,7 @@
       // Wait for fonts before starting the clock — makes frame 0 the
       // real "finished-loading" frame users see, not a fallback-font flash.
       const startAfterFonts = () => {
-        if (cancelled) return;
+        if (cancelled) {return;}
         rafRef.current = requestAnimationFrame(tick);
       };
       if (typeof document !== 'undefined' && document.fonts && document.fonts.ready) {
@@ -275,6 +276,7 @@
     };
 
     return (
+// oxlint-disable-next-line react(jsx-no-constructed-context-values) -- static demo asset, remount-only by construction
       <TimeContext.Provider value={ctx}>
         <div style={stageStyles.wrapper}>
           <div style={stageStyles.stageHolder}>
@@ -327,6 +329,7 @@
     const spriteValue = { t, elapsed, duration, start, end: actualEnd };
 
     return (
+// oxlint-disable-next-line react(jsx-no-constructed-context-values) -- static demo asset, remount-only by construction
       <SpriteContext.Provider value={spriteValue}>
         <div style={{ position: 'absolute', inset: 0, ...style }}>
           {children}

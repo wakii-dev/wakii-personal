@@ -92,7 +92,12 @@ async function seedAlloc() {
   const alloc = await import('./company-allocator')
   reg.registerBot({ botId: 'smith', source: 'native', actor: 'seed' })
   reg.registerBot({ botId: 'weaver', source: 'native', actor: 'seed' })
-  const dept = org.createDepartment({ code: 'engineering', name: 'Engineering', description: 'd', actor: 'ceo' })
+  const dept = org.createDepartment({
+    code: 'engineering',
+    name: 'Engineering',
+    description: 'd',
+    actor: 'ceo'
+  })
   const position = pos.createPosition({
     departmentId: dept.departmentId,
     title: 'Senior Engineer',
@@ -125,7 +130,21 @@ async function seedAlloc() {
     membershipType: 'secondary',
     actor: 'ceo'
   })
-  return { reg, org, pos, skill, catalog, squad, alloc, dept, position, assignment, assignmentWeaver, membership, membershipWeaver }
+  return {
+    reg,
+    org,
+    pos,
+    skill,
+    catalog,
+    squad,
+    alloc,
+    dept,
+    position,
+    assignment,
+    assignmentWeaver,
+    membership,
+    membershipWeaver
+  }
 }
 
 /** Request chuẩn: smith eligible khi có skill + allow policy. */
@@ -146,14 +165,22 @@ async function seedSkill(botId: string, name = 'typescript') {
 describe('Allocator — validate input', () => {
   it('action rỗng → throw; actor rỗng → throw', async () => {
     const { alloc } = await seedAlloc()
-    expect(() => alloc.evaluateAllocation({ action: '  ', actor: 'a', requiredSkills: [] })).toThrow(/action/)
-    expect(() => alloc.evaluateAllocation({ action: 'run-tests', actor: '', requiredSkills: [] })).toThrow(/actor/)
+    expect(() =>
+      alloc.evaluateAllocation({ action: '  ', actor: 'a', requiredSkills: [] })
+    ).toThrow(/action/)
+    expect(() =>
+      alloc.evaluateAllocation({ action: 'run-tests', actor: '', requiredSkills: [] })
+    ).toThrow(/actor/)
   })
 
   it('registry trống → candidates rỗng, selected null, audit vẫn +1', async () => {
     const alloc = await import('./company-allocator')
     const before = auditCount()
-    const result = alloc.evaluateAllocation({ action: 'run-tests', actor: 'captain', requiredSkills: [] })
+    const result = alloc.evaluateAllocation({
+      action: 'run-tests',
+      actor: 'captain',
+      requiredSkills: []
+    })
     expect(result.candidates).toEqual([])
     expect(result.selectedBotId).toBeNull()
     expect(result.generatedAt).toBeGreaterThan(0)
@@ -207,7 +234,10 @@ describe('Allocator — eligibility §8.1', () => {
   it('thiếu 1 required skill → ineligible, reason nêu skill', async () => {
     const { alloc } = await seedSkill('smith')
     await allowAction('smith')
-    const result = alloc.evaluateAllocation({ ...BASE_REQUEST, requiredSkills: ['typescript', 'rust'] })
+    const result = alloc.evaluateAllocation({
+      ...BASE_REQUEST,
+      requiredSkills: ['typescript', 'rust']
+    })
     const smith = result.candidates.find((c) => c.botId === 'smith')
     expect(smith?.eligible).toBe(false)
     expect(smith?.ineligibleReasons.join(' ')).toMatch(/rust/)

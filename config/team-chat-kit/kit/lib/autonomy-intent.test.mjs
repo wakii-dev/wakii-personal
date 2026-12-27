@@ -59,7 +59,7 @@ describe('intentToTask — rule-based dịch tin CEO thành task chuẩn', () =>
   })
 
   it('title cắt ≤80 ký tự', () => {
-    const t = intentToTask('làm ' + 'chi tiết rất dài '.repeat(10) + 'trong 20 phút')
+    const t = intentToTask(`làm ${  'chi tiết rất dài '.repeat(10)  }trong 20 phút`)
     expect(t.title.length).toBeLessThanOrEqual(80)
     expect(t.title.endsWith('…')).toBe(true)
   })

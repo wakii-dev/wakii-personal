@@ -28,7 +28,7 @@ trong `contracts/events/fixtures/`):
   "id": "UUIDv4 — producer sinh, KHÓA IDEMPOTENCY của consumer",
   "type": "task.created | task.updated | task.assigned | task.deleted | task.assignment_failed",
   "occurredAt": "RFC3339 UTC — thời điểm mutation, không phải lúc publish",
-  "payload": { }
+  "payload": {}
 }
 ```
 
@@ -56,10 +56,10 @@ poll 500ms, batch 100, publish `task-events` rồi mark `published_at`.
 
 ## 3. Consumer: filter-by-type theo group + idempotency DB
 
-| Group | Nhận | Bỏ qua |
-|-------|------|--------|
-| `go-svc-activity` (go-svc) | mọi type **trừ** `task.assignment_failed` | compensating là của node |
-| `node-svc-compensation` (node-svc) | **chỉ** `task.assignment_failed` | 4 type còn lại |
+| Group                              | Nhận                                      | Bỏ qua                   |
+| ---------------------------------- | ----------------------------------------- | ------------------------ |
+| `go-svc-activity` (go-svc)         | mọi type **trừ** `task.assignment_failed` | compensating là của node |
+| `node-svc-compensation` (node-svc) | **chỉ** `task.assignment_failed`          | 4 type còn lại           |
 
 Thêm group mới = thêm dòng bảng này trong task-events.md cùng commit.
 
@@ -121,15 +121,15 @@ Giữ offset chưa commit → redelivery; DB idempotency lo insert trùng.
 
 ## 7. Anti-patterns — at-least-once vs exactly-once
 
-| Anti-pattern | Vì sao chết | Pattern đúng |
-|---|---|---|
-| Publish broker trực tiếp trong request handler | publish fail giữa chừng = mất event (ADR-0006 đã loại) | outbox + relay |
-| Dùng taskId làm khóa dedupe | re-assign hợp lệ = nhiều event cùng taskId, bị nuốt | envelope `id` mới mỗi event |
-| Auto-commit trước DB tx | crash = mất event đã commit offset | manual commit sau tx |
-| Retry vô hạn cùng partition | 1 poison block cả partition | ×3 → DLQ, không block |
-| Gửi compensating vào DLQ | node compensation không đọc DLQ — task kẹt sai mãi | compensating vào topic chính |
-| Coi DLQ = có sẵn replay | demo không có alert/replay | copy production: thêm alert + replay tool |
-| exactly-once tự chế (DB tx bao cả commit) | commit offset không transactional với DB | at-least-once + idempotent consumer |
+| Anti-pattern                                   | Vì sao chết                                            | Pattern đúng                              |
+| ---------------------------------------------- | ------------------------------------------------------ | ----------------------------------------- |
+| Publish broker trực tiếp trong request handler | publish fail giữa chừng = mất event (ADR-0006 đã loại) | outbox + relay                            |
+| Dùng taskId làm khóa dedupe                    | re-assign hợp lệ = nhiều event cùng taskId, bị nuốt    | envelope `id` mới mỗi event               |
+| Auto-commit trước DB tx                        | crash = mất event đã commit offset                     | manual commit sau tx                      |
+| Retry vô hạn cùng partition                    | 1 poison block cả partition                            | ×3 → DLQ, không block                     |
+| Gửi compensating vào DLQ                       | node compensation không đọc DLQ — task kẹt sai mãi     | compensating vào topic chính              |
+| Coi DLQ = có sẵn replay                        | demo không có alert/replay                             | copy production: thêm alert + replay tool |
+| exactly-once tự chế (DB tx bao cả commit)      | commit offset không transactional với DB               | at-least-once + idempotent consumer       |
 
 ## 8. Test consumer bằng gì
 

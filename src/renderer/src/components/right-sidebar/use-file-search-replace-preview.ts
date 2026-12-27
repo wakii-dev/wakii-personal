@@ -24,7 +24,9 @@ export type FileSearchReplacePreview = {
 
 // Why: the preview is a real dry-run over fresh disk content — counts come
 // from re-derivation, never from the stored search match list (P0).
-export function useFileSearchReplacePreview(params: FileSearchReplacePreviewParams): FileSearchReplacePreview {
+export function useFileSearchReplacePreview(
+  params: FileSearchReplacePreviewParams
+): FileSearchReplacePreview {
   const { open } = params
   const [loading, setLoading] = useState(false)
   const [summary, setSummary] = useState<ReplaceAllRunSummary | null>(null)

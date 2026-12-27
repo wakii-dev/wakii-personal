@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- pre-existing length at wakii-dev tip; split deferred to a focused refactor */
 // The top of a group's Items tab, in a bot header's shape: the group's own picture (its sidebar row's
 // faces) opening its member list, its name, a counts-only line, then the filter, gear and more.
 import { Suspense, useEffect, useState } from 'react'
@@ -360,10 +361,12 @@ export function BotGroupPanelHeader({
   )
 }
 
-
 /** Item 41 #2 — room-live seats cho presence line: 1 read khi mở + push tail/bots
  *  changed; KHÔNG poll (đúng ràng buộc item 6/7). */
-function useRoomLiveSeats(room: string, enabled: boolean): readonly { name: string; state: string; task: string }[] {
+function useRoomLiveSeats(
+  room: string,
+  enabled: boolean
+): readonly { name: string; state: string; task: string }[] {
   const [seats, setSeats] = useState<readonly { name: string; state: string; task: string }[]>([])
   useEffect(() => {
     const teamChat = window.api?.teamChat
@@ -422,11 +425,15 @@ function BotGroupRoomPresenceLine({
       className="truncate text-[11px] leading-4 text-muted-foreground"
     >
       {workingText
-        ? t('bots.groups.presenceLineWorking', 'Đang làm: {{working}} · Rảnh: {{idle}} · chờ bạn: {{needsYou}}', {
-            working: workingText,
-            idle: members.length - working.length,
-            needsYou
-          })
+        ? t(
+            'bots.groups.presenceLineWorking',
+            'Đang làm: {{working}} · Rảnh: {{idle}} · chờ bạn: {{needsYou}}',
+            {
+              working: workingText,
+              idle: members.length - working.length,
+              needsYou
+            }
+          )
         : t('bots.groups.presenceLineIdle', 'Rảnh: {{idle}} · chờ bạn: {{needsYou}}', {
             idle: members.length - working.length,
             needsYou

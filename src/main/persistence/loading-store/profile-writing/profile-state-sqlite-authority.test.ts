@@ -174,9 +174,7 @@ describe('Store with an injected SQLite profile-state authority', () => {
 
     expect(() =>
       writeVersionedProfileStateExport(dataFile, (path) => authority.writeJsonExport(path))
-    ).toThrow(
-      'already exists with different content'
-    )
+    ).toThrow('already exists with different content')
     expect(readFileSync(exportPath, 'utf8')).toContain('tampered')
     expect(
       readdirSync(directory).some((name) =>

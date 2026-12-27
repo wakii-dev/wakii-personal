@@ -6,11 +6,10 @@
 // Chạy: node tests/story-mindmap-update-state-tests.mjs
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
-import { join, dirname, resolve } from 'node:path'
+import { join,  resolve  } from 'node:path'
 import { tmpdir } from 'node:os'
-import { fileURLToPath } from 'node:url'
 
-const testsDir = dirname(fileURLToPath(import.meta.url))
+const testsDir = import.meta.dirname
 const BIN = resolve(testsDir, '../kit/bin/story-mindmap')
 
 let pass = 0
@@ -18,14 +17,14 @@ let fail = 0
 const failures = []
 function check(caseId, name, cond, detail = '') {
   const ok = cond === true
-  if (ok) pass++
-  else fail++, failures.push(`${caseId} ${name}${detail ? ' — ' + detail : ''}`)
-  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ' — ' + (detail || 'assert sai')}`)
+  if (ok) {pass++}
+  else {fail++; failures.push(`${caseId} ${name}${detail ? ` — ${detail}` : ''}`)}
+  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ` — ${  detail || 'assert sai'}`}`)
 }
 
 function tempDir(tag) {
   const dir = mkdtempSync(join(tmpdir(), `mindmap-update-${tag}-`))
-  if (!dir.startsWith(tmpdir())) throw new Error('temp ngoài tmpdir — dừng')
+  if (!dir.startsWith(tmpdir())) {throw new Error('temp ngoài tmpdir — dừng')}
   return dir
 }
 
@@ -77,7 +76,7 @@ function fixture(dir) {
     evidence: [{ node: 'sf-1', summary: 'evidence ghi tay', ref: 'commit abc' }]
   }
   const p = join(dir, 'fi900-test-story.wakii')
-  writeFileSync(p, JSON.stringify(doc, null, 2) + '\n')
+  writeFileSync(p, `${JSON.stringify(doc, null, 2)  }\n`)
   return p
 }
 
@@ -203,7 +202,7 @@ process.exit(1)
   const p = fixture(dir)
   const doc = load(p)
   doc.nodes.find(n => n.id === 'sf-1').state = 'done' // đã xong trước đó
-  writeFileSync(p, JSON.stringify(doc, null, 2) + '\n')
+  writeFileSync(p, `${JSON.stringify(doc, null, 2)  }\n`)
   const r = runUpdater(['--update-state', p], { STORY_ORCA_BIN: fake, STORY_MINDMAP_RUN: 'test-run' })
   check('T2.25', 'updater exit 0', r.status === 0, `exit=${r.status} out=${r.stdout} err=${r.stderr}`)
   check('T2.26', 'done absorbing — ready không hạ done', load(p).nodes.find(n => n.id === 'sf-1').state === 'done', load(p).nodes.find(n => n.id === 'sf-1').state)
@@ -227,6 +226,6 @@ console.log('inv:' + (bad.length === 0) + ':' + ['ready|pending', 'dispatched|in
 
 console.log(`\n${pass} PASS, ${fail} FAIL`)
 if (fail > 0) {
-  for (const f of failures) console.log('  FAIL: ' + f)
+  for (const f of failures) {console.log(`  FAIL: ${f}`)}
   process.exit(1)
 }

@@ -33,7 +33,8 @@ function rowToApproval(row: Record<string, unknown>): ApprovalRecord {
     decision: row.decision as ApprovalDecision,
     approver: row.approver === null || row.approver === undefined ? null : String(row.approver),
     reason: row.reason === null || row.reason === undefined ? null : String(row.reason),
-    evidenceRef: row.evidence_ref === null || row.evidence_ref === undefined ? null : String(row.evidence_ref),
+    evidenceRef:
+      row.evidence_ref === null || row.evidence_ref === undefined ? null : String(row.evidence_ref),
     createdAt: Number(row.created_at),
     updatedAt: Number(row.updated_at)
   }
@@ -52,15 +53,7 @@ function insertAuditEvent(
     `INSERT INTO company_audit_events
        (event_id, actor, action, subject_type, subject_id, before_json, after_json, created_at)
      VALUES (?, ?, ?, 'approval', ?, ?, ?, ?)`
-  ).run(
-    createNonSecureContextUuid(),
-    actor,
-    action,
-    subjectId,
-    beforeJson,
-    afterJson,
-    now
-  )
+  ).run(createNonSecureContextUuid(), actor, action, subjectId, beforeJson, afterJson, now)
 }
 
 export function requestApproval(input: RequestApprovalInput): ApprovalRecord {
@@ -88,13 +81,27 @@ export function requestApproval(input: RequestApprovalInput): ApprovalRecord {
         now,
         now
       )
-      const row = db.prepare('SELECT * FROM company_approvals WHERE approval_id = ?').get(approvalId) as Record<string, unknown>
+      const row = db
+        .prepare('SELECT * FROM company_approvals WHERE approval_id = ?')
+        .get(approvalId) as Record<string, unknown>
       const record = rowToApproval(row)
-      insertAuditEvent(db, input.actor, 'approval.requested', approvalId, null, JSON.stringify(record), now)
+      insertAuditEvent(
+        db,
+        input.actor,
+        'approval.requested',
+        approvalId,
+        null,
+        JSON.stringify(record),
+        now
+      )
       db.exec('COMMIT')
       outcome = { kind: 'ok', record }
     } catch {
-      try { db.exec('ROLLBACK') } catch { /* đã rollback */ }
+      try {
+        db.exec('ROLLBACK')
+      } catch {
+        /* đã rollback */
+      }
       outcome = { kind: 'db' }
     }
     return true
@@ -123,7 +130,9 @@ export function recordDecision(input: RecordApprovalDecisionInput): ApprovalReco
   withTeamDbVal((db: TeamDb) => {
     db.exec('BEGIN')
     try {
-      const existing = db.prepare('SELECT * FROM company_approvals WHERE approval_id = ?').get(input.approvalId) as Record<string, unknown> | undefined
+      const existing = db
+        .prepare('SELECT * FROM company_approvals WHERE approval_id = ?')
+        .get(input.approvalId) as Record<string, unknown> | undefined
       if (!existing) {
         outcome = { kind: 'missing', approvalId: input.approvalId }
       } else if (existing.decision !== 'pending') {
@@ -136,14 +145,28 @@ export function recordDecision(input: RecordApprovalDecisionInput): ApprovalReco
         db.prepare(
           'UPDATE company_approvals SET decision = ?, approver = ?, evidence_ref = ?, updated_at = ? WHERE approval_id = ?'
         ).run(input.decision, input.approver, input.evidenceRef ?? null, now, input.approvalId)
-        const row = db.prepare('SELECT * FROM company_approvals WHERE approval_id = ?').get(input.approvalId) as Record<string, unknown>
+        const row = db
+          .prepare('SELECT * FROM company_approvals WHERE approval_id = ?')
+          .get(input.approvalId) as Record<string, unknown>
         const after = rowToApproval(row)
-        insertAuditEvent(db, input.actor, 'approval.decided', input.approvalId, JSON.stringify(before), JSON.stringify(after), now)
+        insertAuditEvent(
+          db,
+          input.actor,
+          'approval.decided',
+          input.approvalId,
+          JSON.stringify(before),
+          JSON.stringify(after),
+          now
+        )
         outcome = { kind: 'ok', record: after }
       }
       db.exec('COMMIT')
     } catch {
-      try { db.exec('ROLLBACK') } catch { /* đã rollback */ }
+      try {
+        db.exec('ROLLBACK')
+      } catch {
+        /* đã rollback */
+      }
       outcome = { kind: 'db' }
     }
     return true
@@ -152,7 +175,9 @@ export function recordDecision(input: RecordApprovalDecisionInput): ApprovalReco
     throw new Error(`approvals: ${input.approvalId} đã có quyết định ${alreadyDecided}`)
   }
   if (selfApprove !== null) {
-    throw new Error(`approvals: ${selfApprove} không tự duyệt yêu cầu của chính mình (separation of duties §17.4)`)
+    throw new Error(
+      `approvals: ${selfApprove} không tự duyệt yêu cầu của chính mình (separation of duties §17.4)`
+    )
   }
   if (outcome === null) {
     throw new Error('approvals: ghi FAIL — team-chat DB không mở được')
@@ -169,7 +194,9 @@ export function recordDecision(input: RecordApprovalDecisionInput): ApprovalReco
 
 export function getApproval(approvalId: string): ApprovalRecord | null {
   return withTeamDbVal((db: TeamDb) => {
-    const row = db.prepare('SELECT * FROM company_approvals WHERE approval_id = ?').get(approvalId) as Record<string, unknown> | undefined
+    const row = db
+      .prepare('SELECT * FROM company_approvals WHERE approval_id = ?')
+      .get(approvalId) as Record<string, unknown> | undefined
     return row ? rowToApproval(row) : null
   }, null)
 }

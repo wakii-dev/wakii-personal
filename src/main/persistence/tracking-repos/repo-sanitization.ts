@@ -69,7 +69,6 @@ export function sanitizeForkSyncMode(value: unknown): Repo['forkSyncMode'] | und
   return value === 'ask' || value === 'safe-auto' || value === 'off' ? value : undefined
 }
 
-
 export function sanitizeRulesDeclaration(value: unknown): Repo['rulesDeclaration'] | undefined {
   if (typeof value !== 'string') {
     return undefined

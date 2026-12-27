@@ -8,13 +8,15 @@ import { createSecretResolver } from './secrets.mjs'
 const DEFAULT_ENV_BY_KIND = { github: 'GITHUB_TOKEN', jira: 'JIRA_API_TOKEN' }
 
 export function createTokenSource({ kind, host, env, log, secretKey, envVar } = {}) {
-  const key = secretKey || kind + '.token'
+  const key = secretKey || `${kind}.token`
   const fallbackEnv = envVar || DEFAULT_ENV_BY_KIND[kind]
   const { resolveSecret } = createSecretResolver({ host, env, log })
   async function ensureToken() {
     const token = await resolveSecret(key, { envVar: fallbackEnv })
     if (!token) {
-      throw new Error('[' + kind + '] token chưa cấu hình — secrets.set("' + key + '") hoặc env ' + fallbackEnv)
+      throw new Error(
+        `[${kind}] token chưa cấu hình — secrets.set("${key}") hoặc env ${fallbackEnv}`
+      )
     }
     return token
   }
@@ -24,6 +26,6 @@ export function createTokenSource({ kind, host, env, log, secretKey, envVar } = 
     async fetchIssues() {
       await ensureToken()
       return []
-    },
+    }
   }
 }

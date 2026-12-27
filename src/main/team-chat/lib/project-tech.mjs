@@ -10,7 +10,9 @@ const TECH_DIR = join('docs', 'knowledge')
 export function projectTechBlock(cwd = process.cwd()) {
   let names = []
   try {
-    names = readdirSync(join(cwd, TECH_DIR)).filter((n) => n.endsWith('-tech.md')).sort()
+    names = readdirSync(join(cwd, TECH_DIR))
+      .filter((n) => n.endsWith('-tech.md'))
+      .sort()
   } catch {
     return ''
   }
@@ -18,9 +20,15 @@ export function projectTechBlock(cwd = process.cwd()) {
   for (const n of names) {
     try {
       const body = readFileSync(join(cwd, TECH_DIR, n), 'utf8').trim()
-      if (body) bodies.push(body)
-    } catch { /* file biến mất giữa chừng → bỏ qua */ }
+      if (body) {
+        bodies.push(body)
+      }
+    } catch {
+      /* file biến mất giữa chừng → bỏ qua */
+    }
   }
-  if (!bodies.length) return ''
-  return 'PROJECT-TECH (trạng thái kỹ thuật dài hạn theo project — nạp hết, KHÔNG tra lại):\n' + bodies.join('\n\n')
+  if (!bodies.length) {
+    return ''
+  }
+  return `PROJECT-TECH (trạng thái kỹ thuật dài hạn theo project — nạp hết, KHÔNG tra lại):\n${bodies.join('\n\n')}`
 }

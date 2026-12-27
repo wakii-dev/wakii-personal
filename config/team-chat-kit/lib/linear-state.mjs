@@ -25,14 +25,14 @@ export function linearStateFor(status) {
 
 // kv dedupe key 1 lần/ticket/state — cùng pattern claim policy/rewake.
 export function linearSyncKey(ticketId, state) {
-  return 'linear.sync.' + ticketId + '.' + state
+  return `linear.sync.${  ticketId  }.${  state}`
 }
 
 // Text comment mốc lên issue nguồn lúc done (PR link + merge — caller truyền
 // prUrl từ ticket row; thiếu prUrl vẫn comment mốc done).
 export function buildLinearDoneComment(ticket, room) {
-  return '✅ Autonomy room #' + (room || '?') + ': ticket ' + ticket.identifier + ' done — '
-    + (ticket.prUrl || 'PR: (pr_url trống)') + ' — sync ngược từ DB tickets.'
+  return `✅ Autonomy room #${  room || '?'  }: ticket ${  ticket.identifier  } done — ${
+     ticket.prUrl || 'PR: (pr_url trống)'  } — sync ngược từ DB tickets.`
 }
 
 // Sync 1 ticket sang Linear theo opts.linearState (mặc định map từ status).
@@ -40,14 +40,14 @@ export function buildLinearDoneComment(ticket, room) {
 // runComment, log }. Trả { ok, skipped, state, error? } — KHÔNG throw.
 export async function syncLinearTicketState(ticket, opts = {}) {
   const state = opts.linearState || linearStateFor(ticket.status)
-  if (!state || !ticket || !ticket.identifier) return { ok: true, skipped: true, state: null }
+  if (!state || !ticket || !ticket.identifier) {return { ok: true, skipped: true, state: null }}
   const key = linearSyncKey(ticket.id, state)
   const kvClaim = opts.kvClaim
   const kvSet = opts.kvSet || (() => {})
   const log = opts.log || (() => {})
   try {
     if (typeof kvClaim === 'function') {
-      if (kvClaim(key, String(Date.now())) !== true) return { ok: true, skipped: true, state }
+      if (kvClaim(key, String(Date.now())) !== true) {return { ok: true, skipped: true, state }}
     }
     const runStatusSet = opts.runStatusSet || defaultRunStatusSet
     await runStatusSet(ticket.identifier, state)
@@ -58,7 +58,7 @@ export async function syncLinearTicketState(ticket, opts = {}) {
     }
     return { ok: true, skipped: false, state }
   } catch (e) {
-    log('[linear-state] sync ' + ticket.identifier + ' → ' + state + ' lỗi: ' + ((e && e.message) || e))
+    log(`[linear-state] sync ${  ticket.identifier  } → ${  state  } lỗi: ${  (e && e.message) || e}`)
     return { ok: false, skipped: false, state, error: (e && e.message) || String(e) }
   }
 }
@@ -67,8 +67,8 @@ function defaultRunStatusSet(identifier, state) {
   return new Promise((resolve, reject) => {
     execFile(process.env.ORCA_BIN || 'orca', ['linear', 'status', 'set', identifier, '--to', state, '--json'],
       { encoding: 'utf8', timeout: 20_000, env: orcaCliEnv() },
-      (e, stdout, stderr) => {
-        if (e) return reject(new Error('orca linear status set fail: ' + (String(stderr || '').trim().split('\n').filter(Boolean).pop() || e.message)))
+      (e, stdout) => {
+        if (e) {return reject(new Error(`orca linear status set fail: ${(String(stderr || '').trim().split('\n').findLast(Boolean) || e.message)}`))}
         resolve(stdout)
       })
   })
@@ -78,8 +78,8 @@ function defaultRunComment(identifier, text) {
   return new Promise((resolve, reject) => {
     execFile(process.env.ORCA_BIN || 'orca', ['linear', 'comment', 'add', identifier, text],
       { encoding: 'utf8', timeout: 20_000, env: orcaCliEnv() },
-      (e, stdout, stderr) => {
-        if (e) return reject(new Error('orca linear comment add fail: ' + (String(stderr || '').trim().split('\n').filter(Boolean).pop() || e.message)))
+      (e, stdout) => {
+        if (e) {return reject(new Error(`orca linear comment add fail: ${(String(stderr || '').trim().split('\n').findLast(Boolean) || e.message)}`))}
         resolve(stdout)
       })
   })

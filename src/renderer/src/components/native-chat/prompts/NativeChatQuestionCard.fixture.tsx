@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- pre-existing length at wakii-dev tip; split deferred to a focused refactor */
 import { defineFixture } from '../../../component-fixtures/component-fixture'
 import { NativeChatAwaitingInputRow } from './NativeChatAwaitingInputRow'
 import { NativeChatContextUsageRing } from '../usage/NativeChatContextUsageRing'

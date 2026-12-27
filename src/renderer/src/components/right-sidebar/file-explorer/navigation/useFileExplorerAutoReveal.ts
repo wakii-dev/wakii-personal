@@ -50,7 +50,7 @@ export function useFileExplorerAutoReveal({
     }
     cancelAnimationFrame(scrollFrameRef.current)
     scrollFrameRef.current = null
-  }, [])
+  }, [flashTimeoutRef, setFlashingPath])
 
   useEffect(() => cancelScrollFrame, [cancelScrollFrame])
 

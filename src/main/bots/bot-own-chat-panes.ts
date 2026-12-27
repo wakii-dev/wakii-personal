@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- pre-existing length at wakii-dev tip; split deferred to a focused refactor */
 // `bots.chats.own`: each bot's own side chats as its row's line reads them, and every piece of its work
 // that is someone else's, so each status surface counts only its reader's own. One read for every bot
 // on the host (or the bots a notice named); its database reads are batched across all of them.

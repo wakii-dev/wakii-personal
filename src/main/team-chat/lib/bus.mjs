@@ -25,9 +25,13 @@ export const TAIL_MAX_JSON_BYTES = 240 * 1024
 export const readTail = async () => {
   try {
     let out = []
-    withTeamDb((db) => { out = readTailDb(db, TAIL_MAX_JSON_BYTES) })
+    withTeamDb((db) => {
+      out = readTailDb(db, TAIL_MAX_JSON_BYTES)
+    })
     return out
-  } catch { return [] }
+  } catch {
+    return []
+  }
 }
 
 // Trang tin CŨ HƠN beforeAt của 1 room (infinite scroll): mới nhất gần beforeAt
@@ -35,24 +39,33 @@ export const readTail = async () => {
 export const readOlder = async (channel, beforeAt, limit = 200) => {
   try {
     let out = []
-    withTeamDb((db) => { out = readOlderDb(db, normalizeChannel(channel), beforeAt, limit) })
+    withTeamDb((db) => {
+      out = readOlderDb(db, normalizeChannel(channel), beforeAt, limit)
+    })
     return out
-  } catch { return [] }
+  } catch {
+    return []
+  }
 }
 
 export const normalizeChannel = (raw) => {
-  let ch = String(raw || '').trim().replace(/^#+/, '').toLowerCase()
+  let ch = String(raw || '')
+    .trim()
+    .replace(/^#+/, '')
+    .toLowerCase()
   ch = ch.replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '')
   return ch || 'general'
 }
 
 export const appendLine = async (msg) => {
   await mkdir(chatDir, { recursive: true })
-  withTeamDb((db) => appendMessageDb(db, {
-    channel: normalizeChannel(msg.channel).slice(0, 32).replace(/-+$/, ''),
-    from: String(msg.from || 'unknown').slice(0, 40),
-    role: String(msg.role || 'system').slice(0, 12),
-    text: String(msg.text || '').slice(0, 4000),
-    at: Date.now(),
-  }))
+  withTeamDb((db) =>
+    appendMessageDb(db, {
+      channel: normalizeChannel(msg.channel).slice(0, 32).replace(/-+$/, ''),
+      from: String(msg.from || 'unknown').slice(0, 40),
+      role: String(msg.role || 'system').slice(0, 12),
+      text: String(msg.text || '').slice(0, 4000),
+      at: Date.now()
+    })
+  )
 }

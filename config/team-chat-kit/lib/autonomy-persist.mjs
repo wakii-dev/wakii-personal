@@ -11,10 +11,10 @@ export function saveAutonomySets(db, { policyPosted = [], wakingRooms = [] } = {
 
 export function loadAutonomySets(db) {
   const row = db.prepare('SELECT value FROM kv WHERE key = ?').get(AUTONOMY_SETS_KEY)
-  if (!row) return { policyPosted: [], wakingRooms: [] }
+  if (!row) {return { policyPosted: [], wakingRooms: [] }}
   try {
     const parsed = JSON.parse(row.value)
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return { policyPosted: [], wakingRooms: [] }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {return { policyPosted: [], wakingRooms: [] }}
     const policyPosted = Array.isArray(parsed.policyPosted)
       ? parsed.policyPosted.filter((r) => typeof r === 'string' && r)
       : []

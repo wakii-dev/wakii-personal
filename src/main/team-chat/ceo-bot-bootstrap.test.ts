@@ -92,7 +92,11 @@ describe('bootstrapCeoBot', () => {
     expect(report).toEqual({ registry: 'registered', botIdentity: 'created', charter: 'written' })
     expect(created).toHaveLength(1)
     expect(created[0]?.name).toBe('CEO')
-    expect(registry.getBot('ceo')).toMatchObject({ botId: 'ceo', identityRef: 'bots:ceo', source: 'native' })
+    expect(registry.getBot('ceo')).toMatchObject({
+      botId: 'ceo',
+      identityRef: 'bots:ceo',
+      source: 'native'
+    })
     const audit = registry.listAuditEvents('bot', 'ceo')
     expect(audit).toHaveLength(1)
     expect(audit[0]).toMatchObject({ action: 'register', actor: 'bootstrap', subjectId: 'ceo' })
@@ -127,7 +131,8 @@ describe('bootstrapCeoBot', () => {
 
   it('Bots đã có bot CEO (registry chưa có) → reuse identity, không nhân bản bot mới', async () => {
     const { bootstrap, registry } = await load()
-    const oldSoul = '# CEO\n\nĐiều hành công ty theo owner giao.\n\n## How I work\n\n- Does: điều phối.\n'
+    const oldSoul =
+      '# CEO\n\nĐiều hành công ty theo owner giao.\n\n## How I work\n\n- Does: điều phối.\n'
     seedFakeBots([{ name: 'CEO', folder: 'folder-1', soul: oldSoul }])
     const report = await bootstrap.bootstrapCeoBot({ bots: fakeBots(), botsRoot })
     expect(report).toEqual({ registry: 'registered', botIdentity: 'reused', charter: 'written' })
@@ -170,7 +175,13 @@ describe('supplementCaptainCharter', () => {
     expect(report).toEqual({ captain: 'supplemented' })
     const soul = captainSoul()
     expect(soul.startsWith(oldSoul.trimEnd())).toBe(true)
-    for (const item of ['Load Company Context', 'Routing', 'Coordination', 'Execution', 'Reporting']) {
+    for (const item of [
+      'Load Company Context',
+      'Routing',
+      'Coordination',
+      'Execution',
+      'Reporting'
+    ]) {
       expect(soul).toContain(item)
     }
     expect(soul).toContain('## Company charter (BO-008)')

@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- pre-existing length at wakii-dev tip; split deferred to a focused refactor */
 import { aiVaultScopePathsForWslDistro } from '../../../../../shared/ai-vault/scanning/ai-vault-scope-cwd-match'
 import {
   recordSessionScanIssue,
@@ -328,4 +329,3 @@ export const captureOpenCode2SqliteSessionViaWorker = (
 export const captureZcodeSqliteSessionViaWorker = (
   args: SqliteCaptureArgs
 ): Promise<OpenCodeSqliteCaptureValue> => captureForHost({ ...args, agent: 'zcode' })
-

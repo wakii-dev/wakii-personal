@@ -3,24 +3,24 @@
 // bash wrappers + python bin) trên temp dirs. KHÔNG BAO GIỜ đụng ~/.claude thật:
 // mọi merge qua --root temp; cuối run so settings.json ~/.claude trước/sau.
 // Chạy: node tests/hooks-factpack-tests.mjs
-import { spawn, spawnSync } from 'node:child_process'
+import {  spawnSync  } from 'node:child_process'
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, readdirSync } from 'node:fs'
-import { join, dirname, resolve } from 'node:path'
+import { join,  resolve  } from 'node:path'
 import { tmpdir } from 'node:os'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import {  pathToFileURL  } from 'node:url'
 import { deepStrictEqual, ok } from 'node:assert'
 
-const testsDir = dirname(fileURLToPath(import.meta.url))
+const testsDir = import.meta.dirname
 const pluginRoot = resolve(testsDir, '..')
 const mainPath = join(pluginRoot, 'lib', 'story-hooks.mjs')
 const BIN = join(pluginRoot, 'kit', 'bin')
-const { mergeStoryHooks, mergeStoryHookSettings, buildStoryHookGroups } = await import(pathToFileURL(mainPath))
+const { mergeStoryHooks, _mergeStoryHookSettings, buildStoryHookGroups } = await import(pathToFileURL(mainPath))
 
 // Resolve python launcher (Windows Store alias stub → fallback python/py)
 function resolvePython() {
   for (const name of ['python3', 'python', 'py']) {
     const r = spawnSync(name, ['--version'], { encoding: 'utf8', timeout: 15000 })
-    if (r.status === 0) return name
+    if (r.status === 0) {return name}
   }
   throw new Error('không tìm thấy python3/python/py chạy được')
 }
@@ -29,7 +29,7 @@ const BASH = process.platform === 'win32' ? 'bash' : 'bash'
 
 function tempDir(tag) {
   const dir = mkdtempSync(join(tmpdir(), `hfp-${tag}-`))
-  if (!dir.startsWith(tmpdir())) throw new Error('temp root ngoài tmpdir — dừng')
+  if (!dir.startsWith(tmpdir())) {throw new Error('temp root ngoài tmpdir — dừng')}
   return dir
 }
 
@@ -38,9 +38,9 @@ let fail = 0
 const failures = []
 function check(caseId, name, cond, detail = '') {
   const okFlag = cond === true
-  if (okFlag) pass++
-  else { fail++; failures.push(`${caseId} ${name}${detail ? ' — ' + detail : ''}`) }
-  console.log(`  [${okFlag ? 'PASS' : 'FAIL'}] ${caseId} ${name}${okFlag ? '' : ' — ' + (detail || 'assert sai')}`)
+  if (okFlag) {pass++}
+  else { fail++; failures.push(`${caseId} ${name}${detail ? ` — ${  detail}` : ''}`) }
+  console.log(`  [${okFlag ? 'PASS' : 'FAIL'}] ${caseId} ${name}${okFlag ? '' : ` — ${  detail || 'assert sai'}`}`)
 }
 
 const readJson = (p) => JSON.parse(readFileSync(p, 'utf8'))
@@ -232,9 +232,9 @@ function initStoryRepo(dir, { brackets = true, checkpoints = [], lessons = null 
     ].join('\n'))
   }
   if (checkpoints.length) {
-    writeFileSync(join(dir, '.wakii', 'checkpoints.jsonl'), checkpoints.map(c => JSON.stringify(c)).join('\n') + '\n')
+    writeFileSync(join(dir, '.wakii', 'checkpoints.jsonl'), `${checkpoints.map(c => JSON.stringify(c)).join('\n')  }\n`)
   }
-  if (lessons) writeFileSync(join(dir, '.wakii', 'lessons.jsonl'), lessons)
+  if (lessons) {writeFileSync(join(dir, '.wakii', 'lessons.jsonl'), lessons)}
   return dir
 }
 
@@ -271,7 +271,7 @@ function initGitStoryRepo(dir, { lessons = null } = {}) {
   spawnSync('git', ['-C', dir, 'add', '-A'], { encoding: 'utf8' })
   spawnSync('git', ['-C', dir, 'commit', '-q', '-m', 'init'], { encoding: 'utf8' })
   mkdirSync(join(dir, '.wakii'), { recursive: true })
-  if (lessons !== null) writeFileSync(join(dir, '.wakii', 'lessons.jsonl'), lessons)
+  if (lessons !== null) {writeFileSync(join(dir, '.wakii', 'lessons.jsonl'), lessons)}
   return dir
 }
 
@@ -400,13 +400,13 @@ console.log(`\n== [fpc] size cap 2KB — cắt từ dưới lên, disclosure ở
   // → cắt từ dưới: tail mất trước, story hard-cut xuống budget
   const repo = initStoryRepo(tempDir('fp3'), {})
   const longLine = 'x'.repeat(300)
-  writeFileSync(join(repo, 'docs/superpowers/brackets/gh27-fixture.md'), [
+  writeFileSync(join(repo, 'docs/superpowers/brackets/gh27-fixture.md'), `${[
     `# Story: GH-27 — ${longLine}`,
     'Destination: story/gh27-atlas',
     ...Array.from({ length: 30 }, (_, i) => [`## SF-${i + 1} thành phần ${i + 1} ${longLine}`, 'Tier: 0', `linear: FI-${100 + i}`, ''].join('\n'))
-  ].join('\n') + '\n')
+  ].join('\n')  }\n`)
   writeFileSync(join(repo, '.wakii', 'checkpoints.jsonl'),
-    [CP1, CP2].map(c => JSON.stringify(c)).join('\n') + '\n')
+    `${[CP1, CP2].map(c => JSON.stringify(c)).join('\n')  }\n`)
   const r = runFactPack(repo, { source: 'startup', cwd: repo })
   check('fpc', 'exit 0', r.status === 0)
   const out = r.stdout
@@ -532,7 +532,7 @@ check('guard', '~/.claude/settings.json không đổi sau toàn bộ tests', hom
 
 console.log(`\n== TOTAL: ${pass} PASS / ${fail} FAIL ==`)
 if (failures.length) {
-  console.log('FAILURES:\n- ' + failures.join('\n- '))
+  console.log(`FAILURES:\n- ${  failures.join('\n- ')}`)
   process.exit(1)
 }
 console.log('HARNESS GREEN (inst/idem/fix/det/edge/bin/fp/fps/fpc/fpl/fpf/wrap/lat/guard)')

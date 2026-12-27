@@ -20,14 +20,14 @@ function makeHarness({ settings = {}, tickets = [], claimState = new Set(), noti
         return tickets.filter((t) => t.room === room && states.includes(t.status))
       },
       claimNotified: async (ticketId, state) => {
-        calls.claims.push(ticketId + ':' + state)
-        const key = ticketId + ':' + state
-        if (claimState.has(key)) return false
+        calls.claims.push(`${ticketId  }:${  state}`)
+        const key = `${ticketId  }:${  state}`
+        if (claimState.has(key)) {return false}
         claimState.add(key)
         return true
       },
       notify: async (n) => {
-        if (notifyThrows) throw new Error('notification host chết')
+        if (notifyThrows) {throw new Error('notification host chết')}
         calls.shown.push(n)
       },
       log: (m) => calls.logs.push(m),
@@ -108,7 +108,7 @@ describe('HOI-21 mục 8 — createTicketNotifier', () => {
     })
     h.notifier = createTicketNotifier({
       readSettings: async (room) => {
-        if (room === 'rBoom') throw new Error('settings hỏng')
+        if (room === 'rBoom') {throw new Error('settings hỏng')}
         return { enabled: true }
       },
       listTicketsByState: async (room, states) => (room === 'rOk' ? [{ id: 't-4', room, identifier: 'WAK-12', title: 'z', status: 'blocked' }].filter((t) => states.includes(t.status)) : []),

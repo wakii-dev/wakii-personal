@@ -22,8 +22,8 @@
 
 import { chromium } from 'playwright';
 import { PDFDocument } from 'pdf-lib';
-import fs from 'fs/promises';
-import path from 'path';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 
 function parseArgs() {
   const args = { width: 1920, height: 1080 };
@@ -36,8 +36,8 @@ function parseArgs() {
     console.error('用法: node export_deck_pdf.mjs --slides <dir> --out <file.pdf> [--width 1920] [--height 1080]');
     process.exit(1);
   }
-  args.width = parseInt(args.width);
-  args.height = parseInt(args.height);
+  args.width = Number.parseInt(args.width);
+  args.height = Number.parseInt(args.height);
   return args;
 }
 
@@ -62,7 +62,7 @@ async function main() {
   const pageBuffers = [];
   for (const f of files) {
     const page = await ctx.newPage();
-    const url = 'file://' + path.join(slidesDir, f);
+    const url = `file://${  path.join(slidesDir, f)}`;
     await page.goto(url, { waitUntil: 'networkidle' }).catch(() => page.goto(url));
     await page.waitForTimeout(1200);  // web-font paint
     // emulate "screen" so CSS colors/backgrounds render the same as browser

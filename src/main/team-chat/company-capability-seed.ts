@@ -3,7 +3,11 @@
 // theo capability_id; CHẦN TRƯỚC DB lỗi — catch → report không crash (pattern
 // backfill BO-010A). KHÔNG auto-run ở migration (migration chỉ schema; seed
 // là service-layer idempotent op).
-import type { CapabilitySeedReport, CapabilityResourceType, CapabilityRiskTier } from '../../shared/company/company-capability-types'
+import type {
+  CapabilitySeedReport,
+  CapabilityResourceType,
+  CapabilityRiskTier
+} from '../../shared/company/company-capability-types'
 import { getCapability, registerCapability } from './company-capability'
 
 type SeedRow = {
@@ -20,22 +24,49 @@ const SEED_ROWS: readonly SeedRow[] = [
   { capabilityId: 'read-repo', action: 'read-repo', resourceType: 'repo', riskTier: 'R0' },
   { capabilityId: 'edit-file', action: 'edit-file', resourceType: 'worktree', riskTier: 'R1' },
   { capabilityId: 'run-tests', action: 'run-tests', resourceType: 'worktree', riskTier: 'R0' },
-  { capabilityId: 'install-dependency', action: 'install-dependency', resourceType: 'worktree', riskTier: 'R1' },
+  {
+    capabilityId: 'install-dependency',
+    action: 'install-dependency',
+    resourceType: 'worktree',
+    riskTier: 'R1'
+  },
   { capabilityId: 'push-branch', action: 'push-branch', resourceType: 'branch', riskTier: 'R2' },
   { capabilityId: 'create-pr', action: 'create-pr', resourceType: 'repo', riskTier: 'R2' },
   { capabilityId: 'merge-pr', action: 'merge-pr', resourceType: 'branch', riskTier: 'R2' },
-  { capabilityId: 'deploy-staging', action: 'deploy-staging', resourceType: 'environment', riskTier: 'R2' },
-  { capabilityId: 'deploy-production', action: 'deploy-production', resourceType: 'environment', riskTier: 'R3' },
+  {
+    capabilityId: 'deploy-staging',
+    action: 'deploy-staging',
+    resourceType: 'environment',
+    riskTier: 'R2'
+  },
+  {
+    capabilityId: 'deploy-production',
+    action: 'deploy-production',
+    resourceType: 'environment',
+    riskTier: 'R3'
+  },
   { capabilityId: 'read-secrets', action: 'read-secrets', resourceType: 'secret', riskTier: 'R3' },
-  { capabilityId: 'change-permission-grants', action: 'change-permission-grants', resourceType: 'policy', riskTier: 'R4' },
-  { capabilityId: 'modify-policy-engine', action: 'modify-policy-engine', resourceType: 'policy', riskTier: 'R4' }
+  {
+    capabilityId: 'change-permission-grants',
+    action: 'change-permission-grants',
+    resourceType: 'policy',
+    riskTier: 'R4'
+  },
+  {
+    capabilityId: 'modify-policy-engine',
+    action: 'modify-policy-engine',
+    resourceType: 'policy',
+    riskTier: 'R4'
+  }
 ]
 
 /** Inject seam (pattern company-skill-migration Deps): test thay {get,
  *  register} để simulate service layer nổ mà không vi.mock module. */
 type SeedDeps = {
   get: (capabilityId: string) => ReturnType<typeof getCapability>
-  register: (input: Parameters<typeof registerCapability>[0]) => ReturnType<typeof registerCapability>
+  register: (
+    input: Parameters<typeof registerCapability>[0]
+  ) => ReturnType<typeof registerCapability>
 }
 
 const DEFAULT_DEPS: SeedDeps = { get: getCapability, register: registerCapability }

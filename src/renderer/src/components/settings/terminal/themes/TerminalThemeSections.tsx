@@ -154,7 +154,7 @@ export function TerminalThemeCatalogSection({
     : t('auto.components.settings.TerminalThemeSections.44a006ab99', 'Dark theme')
   const pickerDescription = isLightTarget
     ? t(
-        'auto.components.settings.TerminalThemeSections.d56af60e6f',
+        'auto.components.settings.terminal.themes.TerminalThemeSections.44a23f86ed',
         'Choose the theme used when Wakii is in light mode.'
       )
     : t(

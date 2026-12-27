@@ -33,7 +33,7 @@ export function WakiiProfileSignOutConfirmDialog({
           </DialogTitle>
           <DialogDescription>
             {translate(
-              'auto.components.wakii.profiles.signout.confirm.description',
+              'auto.components.orca.profiles.WakiiProfileSignOutConfirmDialog.8863c9aa2f',
               "Artifacts and Wakii Relay will be unavailable until you sign in again. Your local projects and worktrees won't be affected."
             )}
           </DialogDescription>

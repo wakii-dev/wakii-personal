@@ -8,10 +8,10 @@ import { autonomyKey, defaultAutonomySettings, normalizeAutonomySettings,
 function fakeHost(store) {
   return {
     call: async (action, { key, value } = {}) => {
-      if (action === 'storage.get') return store.has(key) ? store.get(key) : null
+      if (action === 'storage.get') {return store.has(key) ? store.get(key) : null}
       if (action === 'storage.set') { store.set(key, value); return undefined }
-      if (action === 'storage.keys') return { keys: [...store.keys()] }
-      throw new Error('action lạ: ' + action)
+      if (action === 'storage.keys') {return { keys: [...store.keys()] }}
+      throw new Error(`action lạ: ${  action}`)
     },
   }
 }
@@ -86,12 +86,12 @@ describe('autonomy settings', () => {
   // trước normalize.
   it('read unwrap wrapper {value}: host trả {value:{enabled:true}} → enabled=true (không poll skip)', async () => {
     const wrappedHost = {
-      call: async (action, { key } = {}) => {
+      call: async (action, { _key } = {}) => {
         if (action === 'storage.get') {
           const v = { enabled: true, taskSource: { kind: 'linear', projectId: 'p1', stateIds: ['Todo'] }, maxConcurrent: 2, lastSeenIssueAt: null }
           return { value: v }
         }
-        throw new Error('action lạ: ' + action)
+        throw new Error(`action lạ: ${  action}`)
       },
     }
     const s = await readAutonomySettings(wrappedHost, 'orca')
@@ -145,7 +145,7 @@ describe('autonomy settings', () => {
   })
 
   it('storage.keys fail (host chỉ có get) → default, không crash', async () => {
-    const host = { call: async (action) => { if (action === 'storage.get') return null; throw new Error('keys chết') } }
+    const host = { call: async (action) => { if (action === 'storage.get') {return null;} throw new Error('keys chết') } }
     expect(await readAutonomySettings(host, 'orca')).toEqual(defaultAutonomySettings())
   })
 })

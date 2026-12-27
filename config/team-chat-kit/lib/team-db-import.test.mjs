@@ -50,7 +50,7 @@ describe('importChatJsonl', () => {
     seedChat()
     runMigrationImport(db, dir, { backup: false })
     appendFileSync(join(dir, 'team-chat.jsonl'),
-      JSON.stringify({ at: 3000, from: 'forge', role: 'worker', channel: 'room-a', text: 'tin kế' }) + '\n')
+      `${JSON.stringify({ at: 3000, from: 'forge', role: 'worker', channel: 'room-a', text: 'tin kế' })  }\n`)
     expect(runMigrationImport(db, dir, { backup: false }).messages).toBe(1)
     expect(db.prepare("SELECT payload FROM messages WHERE payload LIKE '%tin kế%'").all()).toHaveLength(1)
   })
@@ -58,7 +58,7 @@ describe('importChatJsonl', () => {
   it('file bị truncate (rotate) ngắn hơn offset — đọc lại từ đầu không crash', () => {
     seedChat()
     runMigrationImport(db, dir, { backup: false })
-    writeFileSync(join(dir, 'team-chat.jsonl'), JSON.stringify({ at: 1000, from: 'captain', role: 'captain', channel: 'room-b', text: 'mới' }) + '\n')
+    writeFileSync(join(dir, 'team-chat.jsonl'), `${JSON.stringify({ at: 1000, from: 'captain', role: 'captain', channel: 'room-b', text: 'mới' })  }\n`)
     expect(runMigrationImport(db, dir, { backup: false }).messages).toBe(1)
     expect(db.prepare('SELECT COUNT(*) c FROM messages WHERE room = ?').get('room-b').c).toBe(1)
   })
@@ -80,11 +80,11 @@ describe('importChatJsonl', () => {
 describe('importEventsJsonl + importLedgerDir', () => {
   it('events + ledger import đúng, chạy lại không tăng', () => {
     writeFileSync(join(dir, 'team-events.jsonl'),
-      JSON.stringify({ v: 1, id: 'abc', at: 1000, kind: 'worker.hired', repoId: 'orca-fork', actor: 'weaver', data: { x: 1 } }) + '\n')
+      `${JSON.stringify({ v: 1, id: 'abc', at: 1000, kind: 'worker.hired', repoId: 'orca-fork', actor: 'weaver', data: { x: 1 } })  }\n`)
     mkdirSync(join(dir, 'ledger'), { recursive: true })
     writeFileSync(join(dir, 'ledger', 'room-a.jsonl'),
-      JSON.stringify({ v: 1, kind: 'dispatch', pane: 'term_1', name: 'forge', room: 'room-a', session: 'sess-1', startedAt: 2000, task: '' }) + '\n' +
-      JSON.stringify({ v: 1, kind: 'dispatch', pane: 'term_2', name: 'mason', room: 'room-a', session: '', startedAt: 3000, task: '' }) + '\n')
+      `${JSON.stringify({ v: 1, kind: 'dispatch', pane: 'term_1', name: 'forge', room: 'room-a', session: 'sess-1', startedAt: 2000, task: '' })  }\n${ 
+      JSON.stringify({ v: 1, kind: 'dispatch', pane: 'term_2', name: 'mason', room: 'room-a', session: '', startedAt: 3000, task: '' })  }\n`)
     const s1 = runMigrationImport(db, dir, { backup: false })
     expect(s1.events).toBe(1)
     expect(s1.ledger).toBe(2)

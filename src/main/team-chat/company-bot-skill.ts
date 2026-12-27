@@ -95,7 +95,9 @@ export function grantBotSkill(input: GrantBotSkillInput): CompanyBotSkillRecord 
   const evidenceRef = input.evidenceRef?.trim() ?? ''
   // Rule §14.3: verified KHÔNG giữ khi thiếu evidence — ép về unverified.
   const confidence: BotSkillConfidence =
-    evidenceRef !== '' && (input.confidence ?? 'unverified') === 'verified' ? 'verified' : 'unverified'
+    evidenceRef !== '' && (input.confidence ?? 'unverified') === 'verified'
+      ? 'verified'
+      : 'unverified'
   const proficiency = input.proficiency?.trim() || null
   const now = Date.now()
   const record: CompanyBotSkillRecord = {
@@ -112,7 +114,9 @@ export function grantBotSkill(input: GrantBotSkillInput): CompanyBotSkillRecord 
     db.exec('BEGIN')
     try {
       // bot KHÔNG có trong registry → throw missing (skill không tự đăng ký bot)
-      const bot = db.prepare('SELECT bot_id FROM company_bot_registry WHERE bot_id = ?').get(input.botId)
+      const bot = db
+        .prepare('SELECT bot_id FROM company_bot_registry WHERE bot_id = ?')
+        .get(input.botId)
       if (bot === undefined || bot === null) {
         db.exec('ROLLBACK')
         return {
@@ -170,7 +174,9 @@ export function grantBotSkill(input: GrantBotSkillInput): CompanyBotSkillRecord 
   }, null)
 
   if (outcome === null) {
-    throw new Error('company_bot_skills: ghi FAIL — team-chat DB không mở được (thấy log [team-db])')
+    throw new Error(
+      'company_bot_skills: ghi FAIL — team-chat DB không mở được (thấy log [team-db])'
+    )
   }
   if (outcome.kind === 'duplicate') {
     throw new Error(outcome.message)
@@ -189,7 +195,11 @@ export function grantBotSkill(input: GrantBotSkillInput): CompanyBotSkillRecord 
 
 /** Thu hồi skill (DELETE hẳn + audit 'revoke' 1 transaction). Row không tồn
  *  tại → throw. Plan không có status cho BotSkill — không bịa thêm. */
-export function revokeBotSkill(botId: string, skillId: string, actor: string): CompanyBotSkillRecord {
+export function revokeBotSkill(
+  botId: string,
+  skillId: string,
+  actor: string
+): CompanyBotSkillRecord {
   assertNonEmpty('botId', botId)
   assertNonEmpty('skillId', skillId)
   assertNonEmpty('actor', actor)
@@ -209,7 +219,10 @@ export function revokeBotSkill(botId: string, skillId: string, actor: string): C
         return
       }
       const before = rowToRecord(row)
-      db.prepare('DELETE FROM company_bot_skills WHERE bot_id = ? AND skill_id = ?').run(botId, skillId)
+      db.prepare('DELETE FROM company_bot_skills WHERE bot_id = ? AND skill_id = ?').run(
+        botId,
+        skillId
+      )
       insertAuditEvent(db, {
         actor,
         action: 'revoke',
@@ -230,7 +243,9 @@ export function revokeBotSkill(botId: string, skillId: string, actor: string): C
     }
   }, null)
   if (outcome === null) {
-    throw new Error('company_bot_skills: ghi FAIL — team-chat DB không mở được (thấy log [team-db])')
+    throw new Error(
+      'company_bot_skills: ghi FAIL — team-chat DB không mở được (thấy log [team-db])'
+    )
   }
   const resolved = outcome as MutationOutcome
   if (resolved.kind === 'missing') {
@@ -263,7 +278,9 @@ export function listBotSkills(botId?: string): CompanyBotSkillRecord[] {
         (botId === undefined
           ? db.prepare('SELECT * FROM company_bot_skills ORDER BY bot_id, skill_id').all()
           : db
-              .prepare('SELECT * FROM company_bot_skills WHERE bot_id = ? ORDER BY bot_id, skill_id')
+              .prepare(
+                'SELECT * FROM company_bot_skills WHERE bot_id = ? ORDER BY bot_id, skill_id'
+              )
               .all(botId)) as SkillRow[],
       []
     )?.map(rowToRecord) ?? []

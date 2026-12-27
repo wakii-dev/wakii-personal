@@ -43,7 +43,12 @@ export type GrantPermissionInput = {
 export type PolicyDecision =
   | { effect: 'allow'; policyId: string; scope: string; obligations?: string[] }
   | { effect: 'deny'; policyId: string; reason: string }
-  | { effect: 'approval_required'; policyId: string; approverRole: 'head' | 'owner'; reason: string }
+  | {
+      effect: 'approval_required'
+      policyId: string
+      approverRole: 'head' | 'owner'
+      reason: string
+    }
   /** unknown KHÔNG có policyId — engine không đủ thông tin để quyết. */
   | { effect: 'unknown'; reason: string }
 

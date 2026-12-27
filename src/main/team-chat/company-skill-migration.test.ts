@@ -141,7 +141,8 @@ describe('SkillMigration — unresolved', () => {
       {
         kind: 'identity',
         origin: 'plain-id',
-        reason: 'member.id không khớp /^roster-import-(.+)$/ hoặc botId không có trong registry/Bots.list()'
+        reason:
+          'member.id không khớp /^roster-import-(.+)$/ hoặc botId không có trong registry/Bots.list()'
       }
     ])
   })
@@ -185,16 +186,18 @@ describe('SkillMigration — roster KV nguyên vẹn', () => {
     catalog.setSkillCatalogEntry('a-skill', { enabled: true, source: 'bundled' })
 
     const before = withTeamDbVal(
-      (db) => db.prepare('SELECT value FROM kv WHERE key = ?').get('company.roster.member.roster-import-b1') as
-        | { value?: unknown }
-        | undefined,
+      (db) =>
+        db
+          .prepare('SELECT value FROM kv WHERE key = ?')
+          .get('company.roster.member.roster-import-b1') as { value?: unknown } | undefined,
       undefined
     )
     mig.migrateRosterSkillsToBotSkills()
     const after = withTeamDbVal(
-      (db) => db.prepare('SELECT value FROM kv WHERE key = ?').get('company.roster.member.roster-import-b1') as
-        | { value?: unknown }
-        | undefined,
+      (db) =>
+        db
+          .prepare('SELECT value FROM kv WHERE key = ?')
+          .get('company.roster.member.roster-import-b1') as { value?: unknown } | undefined,
       undefined
     )
     expect(after).toEqual(before)

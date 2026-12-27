@@ -147,9 +147,13 @@ export function findOrphanDagTasks(orchTasks, cancelledTickets) {
   const orphans = []
   for (const task of orchTasks || []) {
     const status = String(task.status || '').toLowerCase()
-    if (!ORPHAN_TASK_STATUSES.has(status)) continue
+    if (!ORPHAN_TASK_STATUSES.has(status)) {
+      continue
+    }
     const m = /^(tk_[A-Za-z0-9_-]+)\//.exec(String(task.task_title || task.title || ''))
-    if (!m) continue
+    if (!m) {
+      continue
+    }
     const ticketStatus = dead.get(m[1])
     if (ticketStatus) {
       orphans.push({ ticket: m[1], ticketStatus, taskId: task.id, taskStatus: status, title: task.task_title || task.title })
@@ -184,7 +188,9 @@ export function assertNoTeamChatStatusReads(sources) {
   for (const [file, src] of Object.entries(sources || {})) {
     const lines = String(src).split('\n')
     lines.forEach((line, i) => {
-      if (line.includes('guardrail-ignore') || line.includes('P0-allow') || line.trim().startsWith('//')) return
+      if (line.includes('guardrail-ignore') || line.includes('P0-allow') || line.trim().startsWith('//')) {
+        return
+      }
       if (TEAMCHAT_STATUS_TABLE_RE.test(line)) {
         offenders.push(`${file}:${i + 1}: ${line.trim().slice(0, 100)}`)
       }
@@ -192,8 +198,7 @@ export function assertNoTeamChatStatusReads(sources) {
   }
   if (offenders.length) {
     throw new Error(
-      `team-chat status read FAIL — ${offenders.length} chỗ api/FE đọc trạng thái từ team-chat.db (luật 1: state derive từ orchestration.db):\n` +
-      offenders.map((o) => `  ${o}`).join('\n')
+      `team-chat status read FAIL — ${offenders.length} chỗ api/FE đọc trạng thái từ team-chat.db (luật 1: state derive từ orchestration.db):\n${offenders.map((o) => `  ${o}`).join('\n')}`
     )
   }
   return { offenders: [], checked: Object.keys(sources || {}).length }

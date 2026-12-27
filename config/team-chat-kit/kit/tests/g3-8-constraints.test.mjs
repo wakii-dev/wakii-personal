@@ -5,11 +5,10 @@
 // mr_target default branch, (8) decided_by người thật.
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import {  join  } from 'node:path'
 import { test } from 'node:test'
 
-const TESTS = dirname(fileURLToPath(import.meta.url))
+const TESTS = import.meta.dirname
 const ROOT = join(TESTS, '..', '..') // config/team-chat-kit (docs)
 const KIT = join(ROOT, 'kit') // kit source (bin/lib)
 

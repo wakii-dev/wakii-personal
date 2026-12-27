@@ -10,8 +10,8 @@ const bin = resolve(import.meta.dirname, '../kit/bin/story-mindmap')
 const wrapper = resolve(import.meta.dirname, '../kit/bin/story-mindmap-trigger')
 let pass = 0, fail = 0
 function check(caseId, name, cond, detail = '') {
-  if (cond === true) pass++
-  else fail++, console.log(`  [FAIL] ${caseId} ${name} — ${detail}`)
+  if (cond === true) {pass++}
+  else {fail++; console.log(`  [FAIL] ${caseId} ${name} — ${detail}`)}
 }
 function run(file, args, cwd, env = {}) {
   try {
@@ -109,7 +109,7 @@ function tempStory(tag, { pack2 = PACK2, bracket = BRACKET } = {}) {
   check('c1', 'dest từ bracket', doc.meta.dest === 'story/vx-1-do-an-thu', doc.meta.dest)
   check('c1', 'generatedAt ISO', !Number.isNaN(Date.parse(doc.meta.generatedAt)), doc.meta.generatedAt)
   const kinds = {}
-  for (const n of doc.nodes) kinds[n.kind] = (kinds[n.kind] || 0) + 1
+  for (const n of doc.nodes) {kinds[n.kind] = (kinds[n.kind] || 0) + 1}
   check('c1', 'đủ 3 lớp: epic/sf/task + step + file/area', kinds.epic === 1 && kinds.sf === 2 && kinds.task === 3 && kinds.step === 4 && kinds.file === 2 && kinds.area === 1, JSON.stringify(kinds))
   const sf1 = doc.nodes.find(n => n.id === 'sf-1')
   const sf2 = doc.nodes.find(n => n.id === 'sf-2')
@@ -120,7 +120,7 @@ function tempStory(tag, { pack2 = PACK2, bracket = BRACKET } = {}) {
   const step1 = doc.nodes.find(n => n.id === 's-1.1')
   check('c1', 'step title rút gọn + detail đầy đủ + nguồn GHI RÕ', step1.title === 'Schema `.wakii` v1' && step1.detail.includes('Spec slice mục 1') && step1.detail.includes('best-effort'), JSON.stringify(step1))
   const rels = {}
-  for (const e of doc.edges) rels[e.rel] = (rels[e.rel] || 0) + 1
+  for (const e of doc.edges) {rels[e.rel] = (rels[e.rel] || 0) + 1}
   check('c1', 'edges 5 rel: contains/depends-on/flows-to/impacts/writes', rels.contains === 5 && rels['depends-on'] === 1 && rels['flows-to'] === 2 && rels.impacts === 2 && rels.writes === 1, JSON.stringify(rels))
   check('c1', 'file curated không computed / area computed', doc.nodes.find(n => n.id === 'f-kit-bin-lam-schema').computed === undefined && doc.nodes.find(n => n.kind === 'area').computed === true, '')
   check('c1', 'evidence có bracket + pack + impact refs', doc.evidence.length >= 3 && doc.evidence.some(e => e.ref === 'story-impact --json'), JSON.stringify(doc.evidence))

@@ -125,9 +125,9 @@ async function launch(initial: BotHostListingInput) {
       listeners.forEach((listener) => listener(current, previous))
     },
     homeIds: () =>
-      homes.withKeptBotHomes([], snapshot.readBotHostIds(), snapshot.readBots()).map(
-        (workspace) => workspace.id
-      ),
+      homes
+        .withKeptBotHomes([], snapshot.readBotHostIds(), snapshot.readBots())
+        .map((workspace) => workspace.id),
     botIds: () => snapshot.readBots().map((entry) => entry.id),
     settle: () => vi.advanceTimersByTime(kept.KEPT_BOT_LIST_FLUSH_MS)
   }

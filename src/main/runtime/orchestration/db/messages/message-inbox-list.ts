@@ -14,9 +14,7 @@ export function getInbox(
   const roomSql = room ? ' AND (room IS NULL OR room = ?)' : ''
   const list = room
     ? this.db
-        .prepare(
-          `SELECT * FROM messages${runSql}${roomSql} ORDER BY sequence DESC LIMIT ?`
-        )
+        .prepare(`SELECT * FROM messages${runSql}${roomSql} ORDER BY sequence DESC LIMIT ?`)
         .all(...(runId !== undefined ? [runId] : []), ...(room ? [room] : []), limit)
     : runId === undefined
       ? this.db.prepare('SELECT * FROM messages ORDER BY sequence DESC LIMIT ?').all(limit)

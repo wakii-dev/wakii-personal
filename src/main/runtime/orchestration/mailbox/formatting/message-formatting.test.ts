@@ -204,7 +204,13 @@ describe('the mail header', () => {
 describe('a room ask whose words live in the request record', () => {
   const request = 'Dispatcher heartbeat: quet backlog items Planned co vai tag + bot ranh khop vai.'
   const record = JSON.stringify({
-    group: { id: 'g1', rootRequestId: 'r0', rootSequence: 1, sourceSessionId: 'captain', targetSessionId: 'forge' },
+    group: {
+      id: 'g1',
+      rootRequestId: 'r0',
+      rootSequence: 1,
+      sourceSessionId: 'captain',
+      targetSessionId: 'forge'
+    },
     fromBotId: 'b0',
     fromBotName: 'captain',
     toBotId: 'b1',
@@ -216,19 +222,29 @@ describe('a room ask whose words live in the request record', () => {
     request
   })
   const roomPeer = {
-  getPeerMailMessage: () => undefined,
-  getBotRequest: (id: string) => (id === 'msg_ask' ? { record } : undefined)
-}
+    getPeerMailMessage: () => undefined,
+    getBotRequest: (id: string) => (id === 'msg_ask' ? { record } : undefined)
+  }
 
   it('injects the stored request text as the body when the stored body is empty', () => {
-    const row = message({ id: 'msg_ask', type: 'question', subject: 'Re-verify 5p: F6...', body: '' })
+    const row = message({
+      id: 'msg_ask',
+      type: 'question',
+      subject: 'Re-verify 5p: F6...',
+      body: ''
+    })
     const { text } = formatMessageBannerWithContent(row, { peerMail: roomPeer })
     expect(text).toContain(request)
     expect(text).toContain('Subject: Re-verify 5p: F6...')
   })
 
   it('keeps the stored body when it is present', () => {
-    const row = message({ id: 'msg_ask', type: 'question', subject: 'With body', body: 'real body' })
+    const row = message({
+      id: 'msg_ask',
+      type: 'question',
+      subject: 'With body',
+      body: 'real body'
+    })
     const { text, content } = formatMessageBannerWithContent(row, { peerMail: roomPeer })
     expect(text).not.toContain(request)
     expect(text.slice(...content.body!)).toBe('real body')

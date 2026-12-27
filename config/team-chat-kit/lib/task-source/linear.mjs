@@ -15,17 +15,17 @@ export const LINEAR_KIND = 'linear'
 // projectId rỗng/null = không lọc project (poll vẫn chặn trước qua settings).
 export function filterLinearIssues(issues, { projectId, stateIds, updatedSince } = {}) {
   const out = []
-  if (!Array.isArray(issues)) return out
+  if (!Array.isArray(issues)) {return out}
   const since = updatedSince ? Date.parse(updatedSince) : null
   for (const i of issues) {
-    if (!i || typeof i !== 'object' || !i.id || !i.identifier) continue
-    if (projectId && (!i.project || i.project.id !== projectId)) continue
+    if (!i || typeof i !== 'object' || !i.id || !i.identifier) {continue}
+    if (projectId && (!i.project || i.project.id !== projectId)) {continue}
     const stateId = i.state && i.state.id != null ? String(i.state.id) : ''
     const stateName = i.state && typeof i.state.name === 'string' ? i.state.name : ''
-    if (Array.isArray(stateIds) && stateIds.length && !stateIds.includes(stateId) && !stateIds.includes(stateName)) continue
+    if (Array.isArray(stateIds) && stateIds.length && !stateIds.includes(stateId) && !stateIds.includes(stateName)) {continue}
     if (since != null && !Number.isNaN(since)) {
-      const t = i.updatedAt ? Date.parse(i.updatedAt) : NaN
-      if (Number.isNaN(t) || t <= since) continue
+      const t = i.updatedAt ? Date.parse(i.updatedAt) : Number.NaN
+      if (Number.isNaN(t) || t <= since) {continue}
     }
     out.push({
       issueId: i.id,
@@ -46,13 +46,13 @@ function defaultRunList() {
   return new Promise((resolve, reject) => {
     execFile(process.env.ORCA_BIN || 'orca', ['linear', 'list', '--filter', 'all', '--limit', '250', '--json'],
       { encoding: 'utf8', timeout: 20_000, env: orcaCliEnv() },
-      (e, stdout, stderr) => {
-        if (e) return reject(new Error('orca linear list fail: ' + (String(stderr || '').trim().split('\n').filter(Boolean).pop() || e.message)))
+      (e, stdout) => {
+        if (e) {return reject(new Error(`orca linear list fail: ${(String(stderr || '').trim().split('\n').findLast(Boolean) || e.message)}`))}
         try {
           const payload = JSON.parse(stdout)
-          if (!payload || !payload.ok || !payload.result) return reject(new Error('orca linear list: payload sai shape'))
+          if (!payload || !payload.ok || !payload.result) {return reject(new Error('orca linear list: payload sai shape'))}
           resolve(payload)
-        } catch (pe) { reject(new Error('orca linear list: JSON hỏng — ' + pe.message)) }
+        } catch (pe) { reject(new Error(`orca linear list: JSON hỏng — ${  pe.message}`)) }
       })
   })
 }
@@ -63,8 +63,8 @@ function defaultRunComment(id, text) {
   return new Promise((resolve, reject) => {
     execFile(process.env.ORCA_BIN || 'orca', ['linear', 'comment', 'add', id, text],
       { encoding: 'utf8', timeout: 20_000, env: orcaCliEnv() },
-      (e, stdout, stderr) => {
-        if (e) return reject(new Error('orca linear comment add fail: ' + (String(stderr || '').trim().split('\n').filter(Boolean).pop() || e.message)))
+      (e, stdout) => {
+        if (e) {return reject(new Error(`orca linear comment add fail: ${(String(stderr || '').trim().split('\n').findLast(Boolean) || e.message)}`))}
         resolve(stdout)
       })
   })
@@ -74,13 +74,13 @@ function defaultRunProjectList() {
   return new Promise((resolve, reject) => {
     execFile(process.env.ORCA_BIN || 'orca', ['linear', 'project', 'list', '--json'],
       { encoding: 'utf8', timeout: 20_000, env: orcaCliEnv() },
-      (e, stdout, stderr) => {
-        if (e) return reject(new Error('orca linear project list fail: ' + (String(stderr || '').trim().split('\n').filter(Boolean).pop() || e.message)))
+      (e, stdout) => {
+        if (e) {return reject(new Error(`orca linear project list fail: ${(String(stderr || '').trim().split('\n').findLast(Boolean) || e.message)}`))}
         try {
           const payload = JSON.parse(stdout)
-          if (!payload || !payload.ok || !payload.result) return reject(new Error('orca linear project list: payload sai shape'))
+          if (!payload || !payload.ok || !payload.result) {return reject(new Error('orca linear project list: payload sai shape'))}
           resolve(payload)
-        } catch (pe) { reject(new Error('orca linear project list: JSON hỏng — ' + pe.message)) }
+        } catch (pe) { reject(new Error(`orca linear project list: JSON hỏng — ${  pe.message}`)) }
       })
   })
 }
@@ -89,13 +89,13 @@ function defaultRunTeamStates(teamKey) {
   return new Promise((resolve, reject) => {
     execFile(process.env.ORCA_BIN || 'orca', ['linear', 'team', 'states', '--json', '--team', String(teamKey)],
       { encoding: 'utf8', timeout: 20_000, env: orcaCliEnv() },
-      (e, stdout, stderr) => {
-        if (e) return reject(new Error('orca linear team states fail: ' + (String(stderr || '').trim().split('\n').filter(Boolean).pop() || e.message)))
+      (e, stdout) => {
+        if (e) {return reject(new Error(`orca linear team states fail: ${(String(stderr || '').trim().split('\n').findLast(Boolean) || e.message)}`))}
         try {
           const payload = JSON.parse(stdout)
-          if (!payload || !payload.ok || !payload.result) return reject(new Error('orca linear team states: payload sai shape'))
+          if (!payload || !payload.ok || !payload.result) {return reject(new Error('orca linear team states: payload sai shape'))}
           resolve(payload)
-        } catch (pe) { reject(new Error('orca linear team states: JSON hỏng — ' + pe.message)) }
+        } catch (pe) { reject(new Error(`orca linear team states: JSON hỏng — ${  pe.message}`)) }
       })
   })
 }
@@ -106,7 +106,7 @@ export function normalizeCatalog(rawProjects, rawStates, fetchedAt) {
   const cap = (arr) => {
     const out = []
     for (const x of Array.isArray(arr) ? arr : []) {
-      if (!x || typeof x !== 'object' || !x.id || typeof x.name !== 'string') continue
+      if (!x || typeof x !== 'object' || !x.id || typeof x.name !== 'string') {continue}
       out.push({ id: String(x.id), name: x.name })
     }
     return out
@@ -126,7 +126,7 @@ export function normalizeCatalog(rawProjects, rawStates, fetchedAt) {
 export function catalogStatesAsNames(states) {
   const out = []
   for (const s of Array.isArray(states) ? states : []) {
-    if (!s || typeof s.name !== 'string' || !s.name) continue
+    if (!s || typeof s.name !== 'string' || !s.name) {continue}
     out.push({ id: s.name, name: s.name })
   }
   return out
@@ -141,7 +141,7 @@ export function createLinearSource({ runList = defaultRunList, runComment = defa
     },
     // Interface mục 11: comment(id, text) — resolve stdout, reject lỗi spawn/CLI.
     async comment(id, text) {
-      if (!id || typeof text !== 'string' || !text.trim()) throw new Error('linear comment: thiếu issueId hoặc text rỗng')
+      if (!id || typeof text !== 'string' || !text.trim()) {throw new Error('linear comment: thiếu issueId hoặc text rỗng')}
       return runComment(id, text)
     },
     // HOI-20 dropdown catalog: đọc thuần catalog nguồn (panel sandbox không gọi
@@ -152,7 +152,7 @@ export function createLinearSource({ runList = defaultRunList, runComment = defa
       const rs = payload.result || {}
       const out = []
       for (const p of Array.isArray(rs.projects) ? rs.projects : []) {
-        if (!p || !p.id) continue
+        if (!p || !p.id) {continue}
         out.push({
           id: String(p.id),
           name: String(p.name || p.id),
@@ -162,12 +162,12 @@ export function createLinearSource({ runList = defaultRunList, runComment = defa
       return out
     },
     async listStates(teamKey) {
-      if (!teamKey) return []
+      if (!teamKey) {return []}
       const payload = await runTeamStates(teamKey)
       const rs = payload.result || {}
       const out = []
       for (const s of Array.isArray(rs.states) ? rs.states : []) {
-        if (!s || !s.id) continue
+        if (!s || !s.id) {continue}
         out.push({ id: String(s.id), name: String(s.name || s.id) })
       }
       return out

@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- pre-existing length at wakii-dev tip; split deferred to a focused refactor */
 import { WSL_CODEX_ACCOUNT_HISTORY_HELPER_FILENAME } from '../../../../shared/remote-runtime/orcad-distribution/remote-bundle-artifacts'
 import { toWindowsWslPath } from '../../../../shared/file-access/wsl-paths'
 import { runWslGuestNodeHelper } from '../../../wsl/execution/wsl-guest-node-helper'

@@ -75,6 +75,7 @@
               "scrollbar-sleek-lg",
               "scrollbar-sleek-parent",
               "toaster",
+              "wakii-*",
               "worktree-sidebar-scrollbar",
               "xterm-*"
             ]

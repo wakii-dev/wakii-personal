@@ -56,7 +56,7 @@ describe('sweepWorktrees — seam remove, có rác → remove; không rác → n
     const logs = []
     const out = await sweepWorktrees({
       candidates: [room('sf-1', '/wt/sf-1'), room('sf-2', '/wt/sf-2')],
-      remove: async (wt) => { if (wt === '/wt/sf-2') throw new Error('dirty worktree'); removed.push(wt) },
+      remove: async (wt) => { if (wt === '/wt/sf-2') {throw new Error('dirty worktree');} removed.push(wt) },
       log: (m) => logs.push(m),
     })
     expect(removed).toEqual(['/wt/sf-1'])

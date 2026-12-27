@@ -1,6 +1,6 @@
 ---
 name: database-migrations
-description: "Safe, reversible database migration patterns: forward-only production changes, expand-contract zero-downtime renames, concurrent indexes, batched backfills, and per-tool workflows for PostgreSQL, Prisma, Drizzle, Kysely, Django, and golang-migrate. Use when writing a schema or data migration, adding a column or index to a large table, planning a rollback, or preparing a zero-downtime deploy."
+description: 'Safe, reversible database migration patterns: forward-only production changes, expand-contract zero-downtime renames, concurrent indexes, batched backfills, and per-tool workflows for PostgreSQL, Prisma, Drizzle, Kysely, Django, and golang-migrate. Use when writing a schema or data migration, adding a column or index to a large table, planning a rollback, or preparing a zero-downtime deploy.'
 metadata:
   origin: ECC
 ---
@@ -193,16 +193,16 @@ npx drizzle-kit push
 ### Schema Example
 
 ```typescript
-import { pgTable, text, timestamp, uuid, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, uuid, boolean } from 'drizzle-orm/pg-core'
 
-export const users = pgTable("users", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  email: text("email").notNull().unique(),
-  name: text("name"),
-  isActive: boolean("is_active").notNull().default(true),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at").notNull().defaultNow(),
-});
+export const users = pgTable('users', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  email: text('email').notNull().unique(),
+  name: text('name'),
+  isActive: boolean('is_active').notNull().default(true),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow()
+})
 ```
 
 ## Kysely (TypeScript/Node.js)
@@ -240,9 +240,7 @@ export async function up(db: Kysely<any>): Promise<void> {
     .addColumn('id', 'serial', (col) => col.primaryKey())
     .addColumn('email', 'varchar(255)', (col) => col.notNull().unique())
     .addColumn('avatar_url', 'text')
-    .addColumn('created_at', 'timestamp', (col) =>
-      col.defaultTo(sql`now()`).notNull()
-    )
+    .addColumn('created_at', 'timestamp', (col) => col.defaultTo(sql`now()`).notNull())
     .execute()
 
   await db.schema
@@ -265,10 +263,7 @@ import { promises as fs } from 'fs'
 import * as path from 'path'
 // ESM only — CJS can use __dirname directly
 import { fileURLToPath } from 'url'
-const migrationFolder = path.join(
-  path.dirname(fileURLToPath(import.meta.url)),
-  './migrations',
-)
+const migrationFolder = path.join(path.dirname(fileURLToPath(import.meta.url)), './migrations')
 
 // `db` is your Kysely<any> database instance
 const migrator = new Migrator({
@@ -276,8 +271,8 @@ const migrator = new Migrator({
   provider: new FileMigrationProvider({
     fs,
     path,
-    migrationFolder,
-  }),
+    migrationFolder
+  })
   // WARNING: Only enable in development. Disables timestamp-ordering
   // validation, which can cause schema drift between environments.
   // allowUnorderedMigrations: true,
@@ -420,11 +415,11 @@ Day 7: Migration drops old status column
 
 ## Anti-Patterns
 
-| Anti-Pattern | Why It Fails | Better Approach |
-|-------------|-------------|-----------------|
-| Manual SQL in production | No audit trail, unrepeatable | Always use migration files |
-| Editing deployed migrations | Causes drift between environments | Create new migration instead |
-| NOT NULL without default | Locks table, rewrites all rows | Add nullable, backfill, then add constraint |
-| Inline index on large table | Blocks writes during build | CREATE INDEX CONCURRENTLY |
-| Schema + data in one migration | Hard to rollback, long transactions | Separate migrations |
-| Dropping column before removing code | Application errors on missing column | Remove code first, drop column next deploy |
+| Anti-Pattern                         | Why It Fails                         | Better Approach                             |
+| ------------------------------------ | ------------------------------------ | ------------------------------------------- |
+| Manual SQL in production             | No audit trail, unrepeatable         | Always use migration files                  |
+| Editing deployed migrations          | Causes drift between environments    | Create new migration instead                |
+| NOT NULL without default             | Locks table, rewrites all rows       | Add nullable, backfill, then add constraint |
+| Inline index on large table          | Blocks writes during build           | CREATE INDEX CONCURRENTLY                   |
+| Schema + data in one migration       | Hard to rollback, long transactions  | Separate migrations                         |
+| Dropping column before removing code | Application errors on missing column | Remove code first, drop column next deploy  |

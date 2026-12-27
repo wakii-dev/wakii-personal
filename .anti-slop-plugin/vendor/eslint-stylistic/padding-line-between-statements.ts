@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- pre-existing length at wakii-dev tip; split deferred to a focused refactor */
 // Vendored from ESLint Stylistic; see UPSTREAM.md and LICENSE in this directory.
 import type { ESTree, Context as RuleContext, SourceCode, Token as SyntaxToken, Comment, CreateRule, Location } from '@oxlint/plugins'
 type ASTNode = ESTree.Node
@@ -42,7 +43,7 @@ type NodeTest = (
   sourceCode: SourceCode,
 ) => boolean
 
-interface NodeTestObject {
+type NodeTestObject = {
   test: NodeTest
 }
 
@@ -101,14 +102,14 @@ function isIIFEStatement(node: ASTNode): boolean {
   if (node.type === 'ExpressionStatement') {
     let expression = skipChainExpression(node.expression)
     if (expression.type === 'UnaryExpression')
-      expression = skipChainExpression(expression.argument)
+      {expression = skipChainExpression(expression.argument)}
 
     if (expression.type === 'CallExpression') {
       let node: ASTNode = expression.callee
       while (node.type === 'SequenceExpression') {
         const lastExpression = node.expressions.at(-1)
         if (lastExpression === undefined)
-          throw new Error('Padding rule invariant: sequence expression is empty')
+          {throw new Error('Padding rule invariant: sequence expression is empty')}
         node = lastExpression
       }
 
@@ -130,7 +131,7 @@ function isCJSRequire(node: ASTNode): boolean {
     if (declaration?.init) {
       let call = declaration?.init
       while (call.type === 'MemberExpression')
-        call = call.object
+        {call = call.object}
 
       if (
         call.type === 'CallExpression'
@@ -168,7 +169,7 @@ function isBlockLikeStatement(
    * JSCS#disallowPaddingNewLinesAfterBlocks.
    */
   if (isIIFEStatement(node))
-    return true
+    {return true}
 
   // Checks the last token is a closing brace of blocks.
   const lastToken = sourceCode.getLastToken(node, isNotSemicolonToken)
@@ -220,10 +221,10 @@ function isDirectivePrologue(
   ) {
     for (const sibling of node.parent.body) {
       if (sibling === node)
-        break
+        {break}
 
       if (!isDirective(sibling, sourceCode))
-        return false
+        {return false}
     }
     return true
   }
@@ -243,7 +244,7 @@ function isCJSExport(node: ASTNode): boolean {
       let left = expression.left
       if (left.type === 'MemberExpression') {
         while (left.object.type === 'MemberExpression')
-          left = left.object
+          {left = left.object}
 
         return (
           left.object.type === 'Identifier'
@@ -323,12 +324,12 @@ function replacerToRemovePaddingLines(
 
 function getReportLoc(node: ASTNode, sourceCode: SourceCode): Location {
   if (isSingleLine(node))
-    return node.loc
+    {return node.loc}
 
   const line = node.loc.start.line
   const sourceLine = sourceCode.lines[line - 1]
   if (sourceLine === undefined)
-    throw new Error('Padding rule invariant: statement source line is missing')
+    {throw new Error('Padding rule invariant: statement source line is missing')}
 
   return {
     start: node.loc.start,
@@ -369,7 +370,7 @@ function verifyForNever(
   paddingLines: [Token, Token][],
 ): void {
   if (paddingLines.length === 0)
-    return
+    {return}
 
   context.report({
     node: nextNode,
@@ -377,11 +378,11 @@ function verifyForNever(
     loc: getReportLoc(nextNode, context.sourceCode),
     fix(fixer) {
       if (paddingLines.length >= 2)
-        return null
+        {return null}
 
       const paddingPair = paddingLines[0]
       if (paddingPair === undefined)
-        throw new Error('Padding rule invariant: reported padding pair is missing')
+        {throw new Error('Padding rule invariant: reported padding pair is missing')}
       const [prevToken, nextToken] = paddingPair
       const start = prevToken.range[1]
       const end = nextToken.range[0]
@@ -416,7 +417,7 @@ function verifyForAlways(
   paddingLines: [Token, Token][],
 ): void {
   if (paddingLines.length > 0)
-    return
+    {return}
 
   context.report({
     node: nextNode,
@@ -670,12 +671,12 @@ return {
     function collectSelectorOption(option: StatementOption): void {
       if (Array.isArray(option)) {
         for (const item of option)
-          collectSelectorOption(item)
+          {collectSelectorOption(item)}
         return
       }
 
       if (!isSelectorOption(option))
-        return
+        {return}
 
       selectorMatchedNodes.set(option.selector, new Set())
     }
@@ -712,7 +713,7 @@ return {
      */
     function exitScope(): void {
       if (scopeInfo)
-        scopeInfo = scopeInfo.upper
+        {scopeInfo = scopeInfo.upper}
     }
 
     /**
@@ -726,31 +727,32 @@ return {
       let innerStatementNode = node
 
       while (innerStatementNode.type === 'LabeledStatement')
-        innerStatementNode = innerStatementNode.body
+        {innerStatementNode = innerStatementNode.body}
 
       if (Array.isArray(type))
-        return type.some(match.bind(null, innerStatementNode))
+        {return type.some(match.bind(null, innerStatementNode))}
 
       if (isSelectorOption(type)) {
         const matchedNodes = selectorMatchedNodes.get(type.selector)
         if (!matchedNodes?.has(innerStatementNode))
-          return false
+          {return false}
 
         const lineMode = type.lineMode
 
         if (lineMode === 'singleline')
-          return isSingleLine(innerStatementNode)
+          {return isSingleLine(innerStatementNode)}
         else if (lineMode === 'multiline')
-          return !isSingleLine(innerStatementNode)
+          {return !isSingleLine(innerStatementNode)}
 
         return true
       }
-      else {
         const statementType = StatementTypes[type]
         if (statementType === undefined)
-          throw new Error(`Padding rule invariant: unsupported statement type ${type}`)
+          {
+      throw new Error(`Padding rule invariant: unsupported statement type ${type}`)
+    }
         return statementType.test(innerStatementNode, sourceCode)
-      }
+      
     }
 
     /**
@@ -767,7 +769,7 @@ return {
       for (let i = options.length - 1; i >= 0; --i) {
         const configure = options[i]
         if (configure === undefined)
-          throw new Error('Padding rule invariant: configuration entry is missing')
+          {throw new Error('Padding rule invariant: configuration entry is missing')}
         if (
           match(prevNode, configure.prev)
           && match(nextNode, configure.next)
@@ -800,7 +802,7 @@ return {
           })!
 
           if (token.loc.start.line - prevToken.loc.end.line >= 2)
-            pairs.push([prevToken, token])
+            {pairs.push([prevToken, token])}
 
           prevToken = token
         } while (prevToken.range[0] < nextNode.range[0])
@@ -837,7 +839,7 @@ return {
 
       // Verify.
       if (prevNode)
-        pendingPairs.push({ prevNode, nextNode: node })
+        {pendingPairs.push({ prevNode, nextNode: node })}
 
       scopeInfo!.prevNode = node
     }

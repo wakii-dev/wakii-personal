@@ -16,7 +16,11 @@
 // chính sách §8.1, có nguồn (company_squad_members).
 import { withTeamDbVal } from './lib/team-db.mjs'
 import type { TeamDb } from './team-chat-worker-autonomy-shared'
-import type { PositionLevel, MembershipType, AssignmentStatus } from '../../shared/company/company-org-types'
+import type {
+  PositionLevel,
+  MembershipType,
+  AssignmentStatus
+} from '../../shared/company/company-org-types'
 import type { BotRegistryStatus } from '../../shared/company/company-bot-types'
 import { DEFAULT_BOT_CONCURRENCY_LIMIT } from '../../shared/company/company-allocator-types'
 import { POLICY_ENGINE_ID } from './company-policy-engine'
@@ -78,13 +82,19 @@ export function getCompanyContext(): CompanyContext {
   const generatedAt = Date.now()
   return (
     withTeamDbVal((db: TeamDb): CompanyContext => {
-      const deptRows = db.prepare('SELECT * FROM company_departments ORDER BY code').all() as DeptRow[]
+      const deptRows = db
+        .prepare('SELECT * FROM company_departments ORDER BY code')
+        .all() as DeptRow[]
       const positionRows = db
         .prepare('SELECT * FROM company_positions ORDER BY department_id, title')
         .all() as PositionRow[]
-      const botRows = db.prepare('SELECT * FROM company_bot_registry ORDER BY bot_id').all() as BotRow[]
+      const botRows = db
+        .prepare('SELECT * FROM company_bot_registry ORDER BY bot_id')
+        .all() as BotRow[]
       const membershipRows = db
-        .prepare("SELECT * FROM company_memberships WHERE status = 'active' ORDER BY valid_from, membership_id")
+        .prepare(
+          "SELECT * FROM company_memberships WHERE status = 'active' ORDER BY valid_from, membership_id"
+        )
         .all() as MembershipRow[]
       const assignmentRows = db
         .prepare(
@@ -123,7 +133,9 @@ export function getCompanyContext(): CompanyContext {
       const titleByPositionId = new Map(
         positionRows.map((row) => [String(row.position_id), String(row.title)])
       )
-      const deptNameById = new Map(deptRows.map((row) => [String(row.department_id), String(row.name)]))
+      const deptNameById = new Map(
+        deptRows.map((row) => [String(row.department_id), String(row.name)])
+      )
 
       const activeMembersByDept = new Map<string, number>()
       const homeByBot = new Map<string, string>()
@@ -139,7 +151,10 @@ export function getCompanyContext(): CompanyContext {
       const activeAssignmentsByPosition = new Map<string, number>()
       for (const row of assignmentRows) {
         const positionId = String(row.position_id)
-        activeAssignmentsByPosition.set(positionId, (activeAssignmentsByPosition.get(positionId) ?? 0) + 1)
+        activeAssignmentsByPosition.set(
+          positionId,
+          (activeAssignmentsByPosition.get(positionId) ?? 0) + 1
+        )
         const titles = titlesByBot.get(String(row.bot_id)) ?? []
         const title = titleByPositionId.get(positionId)
         if (title !== undefined) {

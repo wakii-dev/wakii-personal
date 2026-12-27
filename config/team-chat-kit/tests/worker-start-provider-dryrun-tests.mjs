@@ -15,7 +15,7 @@ function fakeHome(roster) {
   const home = mkdtempSync(join(tmpdir(), 'ws-dryrun-home-'))
   const chat = join(home, '.claude', 'chat')
   mkdirSync(chat, { recursive: true })
-  if (roster) writeFileSync(join(chat, 'roster.json'), roster)
+  if (roster) {writeFileSync(join(chat, 'roster.json'), roster)}
   return home
 }
 
@@ -24,7 +24,7 @@ function dryRun(home, args) {
     env: { ...process.env, HOME: home, ORCA_BIN: '/nonexistent-orca' },
     encoding: 'utf8',
   })
-  return JSON.parse(out.trim().split('\n').filter((l) => l.startsWith('{'))[0])
+  return JSON.parse(out.trim().split('\n').find((l) => l.startsWith('{')))
 }
 
 test('dry-run --provider kiro: plan JSON lấy cli/cmd từ config team-chat.providers', () => {

@@ -11,7 +11,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/store', () => ({
   useAppStore: Object.assign(
-    (selector: (s: unknown) => unknown) => selector({ requestCancelFileReplaceAll: mocks.requestCancelFileReplaceAll }),
+    (selector: (s: unknown) => unknown) =>
+      selector({ requestCancelFileReplaceAll: mocks.requestCancelFileReplaceAll }),
     { getState: mocks.getState }
   )
 }))
@@ -63,7 +64,10 @@ describe('useFileSearchReplaceCancelGuard', () => {
     mocks.getState.mockReturnValue(stateWith('wt-1', true))
     const { rerender } = renderHook(
       (props: { explorerView: 'files' | 'search' }) =>
-        useFileSearchReplaceCancelGuard({ activeWorktreeId: 'wt-1', explorerView: props.explorerView }),
+        useFileSearchReplaceCancelGuard({
+          activeWorktreeId: 'wt-1',
+          explorerView: props.explorerView
+        }),
       { initialProps: { explorerView: 'search' } }
     )
     rerender({ explorerView: 'files' })
@@ -74,7 +78,10 @@ describe('useFileSearchReplaceCancelGuard', () => {
     mocks.getState.mockReturnValue(stateWith('wt-1', false))
     const { rerender } = renderHook(
       (props: { explorerView: 'files' | 'search' }) =>
-        useFileSearchReplaceCancelGuard({ activeWorktreeId: 'wt-1', explorerView: props.explorerView }),
+        useFileSearchReplaceCancelGuard({
+          activeWorktreeId: 'wt-1',
+          explorerView: props.explorerView
+        }),
       { initialProps: { explorerView: 'search' } }
     )
     rerender({ explorerView: 'files' })

@@ -104,7 +104,7 @@ export function createExplorerDirState(set: EditorSet, _get: EditorGet): Explore
     toggleCompactDir: (worktreeId, chainPaths) =>
       set((s) => {
         const current = s.expandedDirs[worktreeId] ?? new Set<string>()
-        const last = chainPaths[chainPaths.length - 1]
+        const last = chainPaths.at(-1)
         const expand = last === undefined || !current.has(last)
         const next = new Set(current)
         for (const chainPath of chainPaths) {

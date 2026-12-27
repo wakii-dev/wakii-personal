@@ -13,7 +13,7 @@ function makeHarness({ nowVal = 1_000_000_000_000, ceoNudgeAfterMs = 30 * 60_000
     kvGet: async (k) => kv.get(k) ?? null,
     kvSet: async (k, v) => { kv.set(k, String(v)) },
     kvDel: async (k) => { kv.delete(k) },    kvClaim: async (k) => {
-      if (kv.has(k)) return false
+      if (kv.has(k)) {return false}
       kv.set(k, '1')
       return true
     },
@@ -98,7 +98,7 @@ describe('commitment tracker (HOI-44)', () => {
     expect(r.late).toBe(0)
     expect(h.calls.posts).toHaveLength(0)
     // kv map rỗng — không còn cam kết sống
-    expect(JSON.parse(h.kv.get(COMMIT_KEY_PREFIX + 'orca') || '{}')).toEqual({})
+    expect(JSON.parse(h.kv.get(`${COMMIT_KEY_PREFIX  }orca`) || '{}')).toEqual({})
   })
 
   it('tin không khớp nội dung → cam kết vẫn trễ đúng hẹn', async () => {

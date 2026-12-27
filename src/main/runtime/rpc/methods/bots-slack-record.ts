@@ -14,7 +14,10 @@ import {
 import { CONNECT_ACCOUNT_CHANGED } from '../../../../shared/connectors/connector-cloud-contract'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 
-export function nextSlackApps(bot: Pick<Bot, 'slack' | 'slackApps'>, set: BotSlackApp): BotSlackApp[] {
+export function nextSlackApps(
+  bot: Pick<Bot, 'slack' | 'slackApps'>,
+  set: BotSlackApp
+): BotSlackApp[] {
   const apps = botSlackApps(bot)
   return apps.some((app) => app.teamId === set.teamId)
     ? apps.map((app) => (app.teamId === set.teamId ? { ...app, ...set } : app))

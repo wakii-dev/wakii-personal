@@ -87,11 +87,7 @@ const eolOf = (store: ReturnType<typeof createTestStore>) => {
     hostPlatform:
       setting === 'lf' || setting === 'crlf'
         ? null
-        : resolveEditorFileHostPlatform(
-            state,
-            state.runtimeStatusByEnvironmentId,
-            file
-          )
+        : resolveEditorFileHostPlatform(state, state.runtimeStatusByEnvironmentId, file)
   })
 }
 

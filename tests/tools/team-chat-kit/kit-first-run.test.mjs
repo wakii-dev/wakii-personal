@@ -32,10 +32,13 @@ describe('resolveFirstRunKitAction', () => {
   it('(b) intact → skip', () => {
     const claude = tmpDir()
     mkdirSync(join(claude, 'bin'), { recursive: true })
-    writeFileSync(join(claude, 'bin', '.kit-provides.json'), JSON.stringify({ kitHash: 'x', srcKitRoot: kitRoot }))
-    expect(
-      resolveFirstRunKitAction(claude, kitRoot, { intact: () => true })
-    ).toMatchObject({ mode: 'skip' })
+    writeFileSync(
+      join(claude, 'bin', '.kit-provides.json'),
+      JSON.stringify({ kitHash: 'x', srcKitRoot: kitRoot })
+    )
+    expect(resolveFirstRunKitAction(claude, kitRoot, { intact: () => true })).toMatchObject({
+      mode: 'skip'
+    })
     rmSync(claude, { recursive: true, force: true })
   })
 
@@ -46,9 +49,9 @@ describe('resolveFirstRunKitAction', () => {
       join(claude, 'bin', '.kit-provides.json'),
       JSON.stringify({ kitHash: 'deadbeefdeadbeef', srcKitRoot: '/đã-chết' })
     )
-    expect(
-      resolveFirstRunKitAction(claude, kitRoot, { intact: () => false })
-    ).toMatchObject({ mode: 'install' })
+    expect(resolveFirstRunKitAction(claude, kitRoot, { intact: () => false })).toMatchObject({
+      mode: 'install'
+    })
     rmSync(claude, { recursive: true, force: true })
   })
 
@@ -57,7 +60,11 @@ describe('resolveFirstRunKitAction', () => {
     mkdirSync(join(claude, 'bin'), { recursive: true })
     writeFileSync(join(claude, 'bin', '.kit-provides.json'), JSON.stringify({ kitHash: 'x' }))
     expect(
-      resolveFirstRunKitAction(claude, kitRoot, { intact: () => { throw new Error('kit tree mất') } })
+      resolveFirstRunKitAction(claude, kitRoot, {
+        intact: () => {
+          throw new Error('kit tree mất')
+        }
+      })
     ).toMatchObject({ mode: 'install' })
     rmSync(claude, { recursive: true, force: true })
   })
@@ -87,7 +94,10 @@ describe('CLI child — install chạy thật rồi skip idempotent', () => {
     const claude = join(base, '.claude')
     execFileSync(process.execPath, [cliPath, kitRoot], childEnv(base, claude))
     // Canary: file kit copy đúng bytes, tamper 1 bin → intact=false → lần sau install lại.
-    writeFileSync(join(claude, 'bin', 'team-chat'), `${readFileSync(join(claude, 'bin', 'team-chat'))}\n# tamper`)
+    writeFileSync(
+      join(claude, 'bin', 'team-chat'),
+      `${readFileSync(join(claude, 'bin', 'team-chat'))}\n# tamper`
+    )
     execFileSync(process.execPath, [cliPath, kitRoot], childEnv(base, claude))
     expect(readFileSync(join(claude, 'bin', 'team-chat'), 'utf8')).not.toContain('# tamper')
     rmSync(base, { recursive: true, force: true })

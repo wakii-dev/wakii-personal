@@ -121,10 +121,7 @@ describe('bots.slack', () => {
     const second = nextSlackApps(inT1, { appId: 'A2', teamId: 'T2' })
     expect(second).toEqual([inT1.slack, { appId: 'A2', teamId: 'T2' }])
     expect(
-      nextSlackApps(
-        { slack: second[0] ?? null, slackApps: second },
-        { appId: 'A9', teamId: 'T1' }
-      )
+      nextSlackApps({ slack: second[0] ?? null, slackApps: second }, { appId: 'A9', teamId: 'T1' })
     ).toEqual([
       { appId: 'A9', teamId: 'T1' },
       { appId: 'A2', teamId: 'T2' }

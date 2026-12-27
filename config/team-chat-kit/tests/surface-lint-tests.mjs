@@ -3,12 +3,11 @@
 // fixture 12 SC: SC1-SC7 + no-op + FAKE_NOW cases. KHÔNG chạm repo thật
 // (STORY_LINT_DIR trỏ temp). Chạy: node tests/surface-lint-tests.mjs
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs'
+import { mkdtempSync,   mkdirSync,   writeFileSync,   rmSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
-import { fileURLToPath } from 'node:url'
 
-const testsDir = dirname(fileURLToPath(import.meta.url))
+const testsDir = import.meta.dirname
 const BIN = resolve(testsDir, '../kit/bin/story-surface-lint')
 
 // Resolve python launcher: Windows spawnSync dính Store alias stub cho
@@ -16,7 +15,7 @@ const BIN = resolve(testsDir, '../kit/bin/story-surface-lint')
 function resolvePython() {
   for (const name of ['python3', 'python', 'py']) {
     const r = spawnSync(name, ['--version'], { encoding: 'utf8', timeout: 15000 })
-    if (r.status === 0) return name
+    if (r.status === 0) {return name}
   }
   throw new Error('không tìm thấy python3/python/py chạy được')
 }
@@ -28,9 +27,9 @@ let fail = 0
 const failures = []
 function check(caseId, name, cond, detail = '') {
   const ok = cond === true
-  if (ok) pass++
-  else fail++, failures.push(`${caseId} ${name}${detail ? ' — ' + detail : ''}`)
-  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ' — ' + (detail || 'assert sai')}`)
+  if (ok) {pass++}
+  else {fail++; failures.push(`${caseId} ${name}${detail ? ` — ${detail}` : ''}`)}
+  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ` — ${  detail || 'assert sai'}`}`)
 }
 
 function git(dir, ...args) {
@@ -40,7 +39,7 @@ function git(dir, ...args) {
 
 function tempDir(tag) {
   const dir = mkdtempSync(join(tmpdir(), `surface-lint-${tag}-`))
-  if (!dir.startsWith(tmpdir())) throw new Error('temp ngoài tmpdir — dừng')
+  if (!dir.startsWith(tmpdir())) {throw new Error('temp ngoài tmpdir — dừng')}
   return dir
 }
 
@@ -75,7 +74,7 @@ function initRepo(repo, baseFiles, headFiles) {
 
 function runLint(repo, baseRef, { fakeNow } = {}) {
   const env = { ...process.env, STORY_LINT_DIR: repo }
-  if (fakeNow) env.FAKE_NOW = fakeNow
+  if (fakeNow) {env.FAKE_NOW = fakeNow}
   const r = spawnSync(PY, [BIN, baseRef], { encoding: 'utf8', timeout: 60000, env })
   return { code: r.status, out: (r.stdout || ''), err: (r.stderr || '') }
 }
@@ -370,7 +369,7 @@ Renamed.
 
 console.log(`\n== TOTAL: ${pass} PASS / ${fail} FAIL ==`)
 if (failures.length) {
-  console.log('FAILURES:\n- ' + failures.join('\n- '))
+  console.log(`FAILURES:\n- ${  failures.join('\n- ')}`)
   process.exit(1)
 }
 console.log('HARNESS GREEN')

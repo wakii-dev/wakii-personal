@@ -27,8 +27,19 @@ export type RunnerSeams = {
     iteration: number
   }): Promise<{ dispatchId: string; output: string }>
   saveStepRun(record: StepRunRecord): void
-  escalateBlocked(args: { runId: string; stepId: string; iteration: number; lastOutput: string }): void
-  roomLine(args: { runId: string; stepId: string; iteration: number; stage: 'started' | 'settled' | 'blocked'; text: string }): void
+  escalateBlocked(args: {
+    runId: string
+    stepId: string
+    iteration: number
+    lastOutput: string
+  }): void
+  roomLine(args: {
+    runId: string
+    stepId: string
+    iteration: number
+    stage: 'started' | 'settled' | 'blocked'
+    text: string
+  }): void
 }
 
 const INTERPOLATION_PATTERN = /\{\{([\w.]+)\}\}/g
@@ -39,15 +50,16 @@ export function interpolate(template: string, values: Record<string, string>): s
   return template.replace(INTERPOLATION_PATTERN, (token, path: string) => values[path] ?? token)
 }
 
-export function roomLineId(runId: string, stepId: string, iteration: number, stage: string): string {
+export function roomLineId(
+  runId: string,
+  stepId: string,
+  iteration: number,
+  stage: string
+): string {
   return `recipe:${runId}:${stepId}:${iteration}:${stage}`
 }
 
-function collectOutputs(
-  node: RecipeNode,
-  iteration: number,
-  stored: Record<string, string>
-): void {
+function collectOutputs(node: RecipeNode, iteration: number, stored: Record<string, string>): void {
   if (node.type === 'repeat') {
     for (const step of node.steps) {
       stored[`${step.id}.output`] = stored[`__iter:${iteration}:${step.id}`] ?? ''
@@ -120,7 +132,12 @@ async function runRepeat(
     }
   }
   // Cạn vòng maxIterations mà chưa thoát → escalate-blocked (không vòng 4 — AC4).
-  seams.escalateBlocked({ runId: context.runId, stepId: node.id, iteration: node.maxIterations, lastOutput: '' })
+  seams.escalateBlocked({
+    runId: context.runId,
+    stepId: node.id,
+    iteration: node.maxIterations,
+    lastOutput: ''
+  })
   seams.roomLine({
     runId: context.runId,
     stepId: node.id,

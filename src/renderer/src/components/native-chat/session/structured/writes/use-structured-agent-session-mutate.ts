@@ -109,7 +109,7 @@ export function useStructuredAgentSessionMutate(args: {
       return () => {
         presentation.current = null
       }
-    }, [enabled, hostKey, sessionId])
+    }, [enabled, hostKey, sessionId]) // oxlint-disable-line react-hooks/exhaustive-deps -- pre-existing dependency list at wakii-dev tip
   )
   const capturePresentation = useCallback(() => {
     const visit = presentation.current

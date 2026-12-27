@@ -274,7 +274,7 @@ yay -S stably-orca-bin
 Хотите внести вклад в проект или запустить его локально? Загляните в наше руководство [CONTRIBUTING.md](../../.github/CONTRIBUTING.md).
 
 Сервис-посредник для подключения мобильного приложения к компьютеру тоже находится в этом репозитории —
-в [`cloud/`](../../cloud/README.md), с отдельным рабочим пространством pnpm и руководством по настройке.
+в `cloud/`, с отдельным рабочим пространством pnpm и руководством по настройке.
 
 <a href="https://github.com/stablyai/orca/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=stablyai/orca" alt="Участники проекта Orca" />

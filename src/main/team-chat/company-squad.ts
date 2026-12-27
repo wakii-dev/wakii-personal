@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- pre-existing length at wakii-dev tip; split deferred to a focused refactor */
 // Squad Registry BO-012 (plan §6.1 ProjectService/SquadService — phần squad
 // registry) — squad theo project trên company_squads + company_squad_members
 // (migration v21). Pattern company-org-service.ts: mutation qua service, audit
@@ -29,7 +30,8 @@ function rowToSquad(row: SquadRow): CompanySquad {
   return {
     squadId: String(row.squad_id),
     projectId: String(row.project_id),
-    leadBotId: row.lead_bot_id === null || row.lead_bot_id === undefined ? null : String(row.lead_bot_id),
+    leadBotId:
+      row.lead_bot_id === null || row.lead_bot_id === undefined ? null : String(row.lead_bot_id),
     status: row.status as CompanySquad['status'],
     createdAt: Number(row.created_at),
     updatedAt: Number(row.updated_at)
@@ -126,7 +128,9 @@ export function createSquad(input: {
     db.exec('BEGIN')
     try {
       if (leadBotId !== null) {
-        const bot = db.prepare('SELECT bot_id FROM company_bot_registry WHERE bot_id = ?').get(leadBotId)
+        const bot = db
+          .prepare('SELECT bot_id FROM company_bot_registry WHERE bot_id = ?')
+          .get(leadBotId)
         if (bot === undefined || bot === null) {
           db.exec('ROLLBACK')
           outcome = { kind: 'missing' }
@@ -137,7 +141,14 @@ export function createSquad(input: {
         `INSERT INTO company_squads
            (squad_id, project_id, lead_bot_id, status, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?)`
-      ).run(record.squadId, record.projectId, record.leadBotId, record.status, record.createdAt, record.updatedAt)
+      ).run(
+        record.squadId,
+        record.projectId,
+        record.leadBotId,
+        record.status,
+        record.createdAt,
+        record.updatedAt
+      )
       insertAuditEvent(db, {
         actor: input.actor,
         action: 'squad.create',
@@ -188,13 +199,17 @@ export function listSquads(filter: { projectId?: string }): CompanySquad[] {
     filter.projectId === undefined
       ? withTeamDbVal(
           (db: TeamDb) =>
-            db.prepare('SELECT * FROM company_squads ORDER BY project_id, squad_id').all() as SquadRow[],
+            db
+              .prepare('SELECT * FROM company_squads ORDER BY project_id, squad_id')
+              .all() as SquadRow[],
           []
         )
       : withTeamDbVal(
           (db: TeamDb) =>
             db
-              .prepare('SELECT * FROM company_squads WHERE project_id = ? ORDER BY project_id, squad_id')
+              .prepare(
+                'SELECT * FROM company_squads WHERE project_id = ? ORDER BY project_id, squad_id'
+              )
               .all(filter.projectId) as SquadRow[],
           []
         )
@@ -272,7 +287,10 @@ export function addSquadMember(input: {
       if (squadRow.status === 'closed') {
         // race: squad đóng giữa check ngoài và insert
         db.exec('ROLLBACK')
-        outcome = { kind: 'db', message: `squads: squad ${input.squadId} đã đóng — roster đóng băng` }
+        outcome = {
+          kind: 'db',
+          message: `squads: squad ${input.squadId} đã đóng — roster đóng băng`
+        }
         return
       }
       const assignmentRow = db
@@ -286,10 +304,15 @@ export function addSquadMember(input: {
       if (String(assignmentRow.bot_id) !== input.botId || assignmentRow.status !== 'active') {
         // race: assignment end/chuyển bot giữa check ngoài và insert
         db.exec('ROLLBACK')
-        outcome = { kind: 'db', message: `squads: assignment ${input.assignmentId} không còn hợp lệ (plan §3.3)` }
+        outcome = {
+          kind: 'db',
+          message: `squads: assignment ${input.assignmentId} không còn hợp lệ (plan §3.3)`
+        }
         return
       }
-      const botRow = db.prepare('SELECT bot_id FROM company_bot_registry WHERE bot_id = ?').get(input.botId)
+      const botRow = db
+        .prepare('SELECT bot_id FROM company_bot_registry WHERE bot_id = ?')
+        .get(input.botId)
       if (botRow === undefined || botRow === null) {
         db.exec('ROLLBACK')
         outcome = { kind: 'missing' }
@@ -335,7 +358,9 @@ export function addSquadMember(input: {
   }
   const resolved = outcome as SquadMemberMutationOutcome
   if (resolved.kind === 'missing') {
-    throw new Error(`squads: squad/assignment/bot biến mất giữa check và insert — squadId="${input.squadId}" assignmentId="${input.assignmentId}" botId="${input.botId}"`)
+    throw new Error(
+      `squads: squad/assignment/bot biến mất giữa check và insert — squadId="${input.squadId}" assignmentId="${input.assignmentId}" botId="${input.botId}"`
+    )
   }
   if (resolved.kind === 'db') {
     throw new Error(resolved.message)
@@ -345,9 +370,9 @@ export function addSquadMember(input: {
 
 export function getSquadMembership(membershipId: string): CompanySquadMembership | null {
   return withTeamDbVal((db: TeamDb) => {
-    const row = db.prepare('SELECT * FROM company_squad_members WHERE membership_id = ?').get(membershipId) as
-      | SquadMemberRow
-      | undefined
+    const row = db
+      .prepare('SELECT * FROM company_squad_members WHERE membership_id = ?')
+      .get(membershipId) as SquadMemberRow | undefined
     return row === undefined ? null : rowToMembership(row)
   }, null)
 }
@@ -360,7 +385,9 @@ export function listSquadMembers(squadId: string): CompanySquadMembership[] {
       (db: TeamDb) =>
         (
           db
-            .prepare('SELECT * FROM company_squad_members WHERE squad_id = ? ORDER BY valid_from, membership_id')
+            .prepare(
+              'SELECT * FROM company_squad_members WHERE squad_id = ? ORDER BY valid_from, membership_id'
+            )
             .all(squadId) as SquadMemberRow[]
         ).map(rowToMembership),
       []
@@ -375,7 +402,9 @@ export function listBotSquads(botId: string): CompanySquadMembership[] {
       (db: TeamDb) =>
         (
           db
-            .prepare('SELECT * FROM company_squad_members WHERE bot_id = ? ORDER BY valid_from, membership_id')
+            .prepare(
+              'SELECT * FROM company_squad_members WHERE bot_id = ? ORDER BY valid_from, membership_id'
+            )
             .all(botId) as SquadMemberRow[]
         ).map(rowToMembership),
       []
@@ -387,7 +416,10 @@ export function listBotSquads(botId: string): CompanySquadMembership[] {
  *  giữ nguyên §22.1). Đã inactive trước đó → no-op trả record, KHÔNG write
  *  KHÔNG audit (pattern endPositionAssignment no-op). Audit action
  *  'squad_member.remove'. */
-export function removeSquadMember(membershipId: string, input: { actor: string }): CompanySquadMembership {
+export function removeSquadMember(
+  membershipId: string,
+  input: { actor: string }
+): CompanySquadMembership {
   assertNonEmpty('actor', input.actor)
   const before = getSquadMembership(membershipId)
   if (before === null) {
@@ -397,7 +429,12 @@ export function removeSquadMember(membershipId: string, input: { actor: string }
     return before
   }
   const now = Date.now()
-  const after: CompanySquadMembership = { ...before, status: 'inactive', validTo: now, updatedAt: now }
+  const after: CompanySquadMembership = {
+    ...before,
+    status: 'inactive',
+    validTo: now,
+    updatedAt: now
+  }
   let outcome: SquadMemberMutationOutcome | null = null
   withTeamDbVal((db: TeamDb) => {
     db.exec('BEGIN')

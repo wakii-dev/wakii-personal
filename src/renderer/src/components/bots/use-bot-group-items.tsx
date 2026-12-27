@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- pre-existing length at wakii-dev tip; split deferred to a focused refactor */
 // A group's Items as one list: each member's items, asks and counts read as its own panel reads them
 // (the same shared host reads), then merged. Read-only: the members' seen marks stay where they are.
 import { memo, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react'

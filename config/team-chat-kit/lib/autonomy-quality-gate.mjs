@@ -16,7 +16,7 @@ export function parseDiffFiles(diffText) {
   const files = []
   for (const line of String(diffText || '').split('\n')) {
     const m = /^\+\+\+ b\/(.+)$/.exec(line)
-    if (m && !files.includes(m[1])) files.push(m[1])
+    if (m && !files.includes(m[1])) {files.push(m[1])}
   }
   return files
 }
@@ -41,18 +41,18 @@ export function runQualityGate({ diffText, skipTestReason, maxChangedLines = 300
   // (b) file rác
   const junk = findJunkFiles(files)
   if (junk.length) {
-    failures.push({ check: 'junk-files', detail: 'file rác trong diff: ' + junk.join(', ') })
+    failures.push({ check: 'junk-files', detail: `file rác trong diff: ${  junk.join(', ')}` })
   }
   // (c) ngưỡng diff lớn bất thường (đếm dòng trong diffText — gồm cả context)
   const changedLines = String(diffText || '').split('\n').length
   if (changedLines > maxChangedLines) {
-    failures.push({ check: 'diff-size', detail: changedLines + ' dòng diff > ngưỡng ' + maxChangedLines })
+    failures.push({ check: 'diff-size', detail: `${changedLines  } dòng diff > ngưỡng ${  maxChangedLines}` })
   }
   return { pass: failures.length === 0, files, changedLines, failures }
 }
 
 // Text tin ⚠️ vào room khi gate fail — 1 dòng nêu đủ mục fail.
 export function buildGateFailText(ticket, failures) {
-  const items = (failures || []).map((f) => f.check + ': ' + f.detail).join(' | ')
-  return '⚠️ Quality gate FAIL cho ' + ((ticket && ticket.identifier) || '?') + ' — không đánh merged-ready. ' + items
+  const items = (failures || []).map((f) => `${f.check  }: ${  f.detail}`).join(' | ')
+  return `⚠️ Quality gate FAIL cho ${  (ticket && ticket.identifier) || '?'  } — không đánh merged-ready. ${  items}`
 }

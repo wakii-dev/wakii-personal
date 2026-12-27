@@ -12,7 +12,14 @@
 // pendingApprovals, policyVersion — data sources giờ có sẵn.
 
 /** Goal status lifecycle (§9.1). */
-export type GoalStatus = 'draft' | 'clarifying' | 'planned' | 'executing' | 'verifying' | 'done' | 'cancelled'
+export type GoalStatus =
+  | 'draft'
+  | 'clarifying'
+  | 'planned'
+  | 'executing'
+  | 'verifying'
+  | 'done'
+  | 'cancelled'
 
 /** Goal record full lifecycle (§9.1). */
 export type GoalRecord = {
@@ -103,19 +110,28 @@ export type DecisionLogEntry = {
 }
 
 /** Company health report types (§9.2). */
-export type CompanyHealthReportType = 'company' | 'department' | 'project' | 'quality' | 'workforce' | 'governance'
+export type CompanyHealthReportType =
+  | 'company'
+  | 'department'
+  | 'project'
+  | 'quality'
+  | 'workforce'
+  | 'governance'
 
 /** Company health report (§9.2). */
 export type CompanyHealthReport = {
   reportId: string
   type: CompanyHealthReportType
   generatedAt: number
-  metrics: Record<string, {
-    value: number
-    denominator: number
-    timeWindow: string
-    source: string
-    evidenceRef: string | null
-  }>
+  metrics: Record<
+    string,
+    {
+      value: number
+      denominator: number
+      timeWindow: string
+      source: string
+      evidenceRef: string | null
+    }
+  >
   narrative: string
 }

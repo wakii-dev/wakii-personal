@@ -50,7 +50,10 @@ export function EditorCaretAnimationSetting({
         options={[
           {
             value: 'on',
-            label: translate('auto.components.settings.EditorCaretAnimationSetting.8e0f5141a1', 'On')
+            label: translate(
+              'auto.components.settings.EditorCaretAnimationSetting.8e0f5141a1',
+              'On'
+            )
           },
           {
             value: 'explicit',
@@ -61,7 +64,10 @@ export function EditorCaretAnimationSetting({
           },
           {
             value: 'off',
-            label: translate('auto.components.settings.EditorCaretAnimationSetting.84ecf4f030', 'Off')
+            label: translate(
+              'auto.components.settings.EditorCaretAnimationSetting.84ecf4f030',
+              'Off'
+            )
           }
         ]}
       />

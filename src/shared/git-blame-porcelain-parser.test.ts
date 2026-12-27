@@ -9,16 +9,18 @@ import type { GitBlameResult } from './git-blame-types'
 const FULL_SHA = 'b1c2f3a4d5e6f7089a0b1c2d3e4f5061728394a5'
 const PREV_SHA = '0a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d'
 
-function porcelainBlock(overrides: {
-  sha?: string
-  finalLine?: number
-  numLines?: number
-  author?: string
-  summary?: string
-  previous?: string
-  content?: string[]
-  boundary?: boolean
-} = {}): string {
+function porcelainBlock(
+  overrides: {
+    sha?: string
+    finalLine?: number
+    numLines?: number
+    author?: string
+    summary?: string
+    previous?: string
+    content?: string[]
+    boundary?: boolean
+  } = {}
+): string {
   const {
     sha = FULL_SHA,
     finalLine = 1,
@@ -94,10 +96,7 @@ describe('parseGitBlamePorcelain', () => {
 
   it('keeps a paragraph-joined subject verbatim, including embedded separators', () => {
     const joinedSubject = 'First line of subject Second line of body paragraph'
-    const result = parseGitBlamePorcelain(
-      porcelainBlock({ summary: joinedSubject }),
-      'src/file.ts'
-    )
+    const result = parseGitBlamePorcelain(porcelainBlock({ summary: joinedSubject }), 'src/file.ts')
     expect(result.lines[0].summary).toBe(joinedSubject)
   })
 
@@ -116,7 +115,11 @@ describe('parseGitBlamePorcelain', () => {
       'src/file.ts'
     )
     expect(result.lines.map((line) => line.lineNumber)).toEqual([2, 3, 4, 5])
-    expect(result.lines.slice(0, 3).map((line) => line.hash)).toEqual([FULL_SHA, FULL_SHA, FULL_SHA])
+    expect(result.lines.slice(0, 3).map((line) => line.hash)).toEqual([
+      FULL_SHA,
+      FULL_SHA,
+      FULL_SHA
+    ])
     expect(result.lines[3].summary).toBe('Later commit')
   })
 

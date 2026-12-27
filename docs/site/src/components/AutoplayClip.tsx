@@ -1,3 +1,4 @@
+/* oxlint-disable next/no-img-element -- static export site; next/image optimization deferred */
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
@@ -74,7 +75,8 @@ export function AutoplayClip({
           loading="lazy"
           decoding="async"
           className="absolute inset-0 w-full h-full"
-        />
+        />{' '}
+        {/* oxlint-disable-line next(no-img-element) -- static export site; next/image optimization deferred */}
         {video}
       </>
     )
@@ -89,7 +91,8 @@ export function AutoplayClip({
         loading="lazy"
         decoding="async"
         className="block w-full h-auto"
-      />
+      />{' '}
+      {/* oxlint-disable-line next(no-img-element) -- static export site; next/image optimization deferred */}
       {video}
     </span>
   )

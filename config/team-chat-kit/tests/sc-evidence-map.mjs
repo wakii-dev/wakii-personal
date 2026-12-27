@@ -6,10 +6,9 @@
 // test harness → kết luận SC COVERED / GAP theo kết quả thật của harness.
 // Chạy: node tests/sc-evidence-map.mjs
 import { spawnSync } from 'node:child_process'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import {  resolve  } from 'node:path'
 
-const testsDir = dirname(fileURLToPath(import.meta.url))
+const testsDir = import.meta.dirname
 
 // ---- harness registry: test file → hướng dẫn chạy (node trực tiếp) ----
 const HARNESS = {
@@ -37,7 +36,7 @@ for (const file of Object.keys(HARNESS)) {
     fail: m ? +m[2] : -1,
     tail: (r.stdout || '').trim().split('\n').at(-1) || r.stderr.slice(0, 200),
   }
-  if (r.status !== 0) totalFail++
+  if (r.status !== 0) {totalFail++}
   console.log(`  ${r.status === 0 ? 'GREEN' : 'RED  '} ${file} — ${results[file].pass} PASS / ${results[file].fail} FAIL`)
 }
 
@@ -112,7 +111,7 @@ for (const sc of SC_MAP) {
   // bằng chứng hợp lệ: harness tồn tại + GREEN + mỗi harness có ≥1 assert line
   const hasAssert = sc.evidence.every(([, a]) => a && a.length > 10)
   const covered = allGreen && hasAssert && harnesses.length > 0
-  if (!covered) gaps++
+  if (!covered) {gaps++}
   console.log(`  ${covered ? 'COVERED' : 'GAP    '} ${sc.id} — ${sc.text}`)
   for (const [f, a] of sc.evidence) {
     const green = results[f]?.ok ? 'GREEN' : 'RED  '
@@ -132,13 +131,13 @@ console.log('     file ngoài touch map SF-3. SC7 dựa harness hooks-factpack +
 
 console.log(`\n== TOTAL: harness ${Object.keys(HARNESS).length - totalFail}/${Object.keys(HARNESS).length} GREEN | SC ${SC_MAP.length - gaps}/${SC_MAP.length} COVERED ==`)
 if (totalFail > 0 || gaps > 0) {
-  console.log('GAPS/RED:\n- ' + [
+  console.log(`GAPS/RED:\n- ${  [
     ...Object.entries(results).filter(([, r]) => !r.ok).map(([f]) => `harness RED: ${f}`),
     ...SC_MAP.filter(sc => {
       const hs = [...new Set(sc.evidence.map(([f]) => f))]
       return !(hs.every(f => results[f]?.ok))
     }).map(sc => `SC gap: ${sc.id}`),
-  ].join('\n- '))
+  ].join('\n- ')}`)
   process.exit(1)
 }
 console.log('EVIDENCE-MAP GREEN (8/8 SC covered, mọi harness được trỏ đều GREEN)')

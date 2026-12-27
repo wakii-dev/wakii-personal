@@ -12,7 +12,7 @@ export const CODE_EXTENSIONS = [
 export function isCodeFile(filePath) {
   const ext = filePath.slice(filePath.lastIndexOf('.')).toLowerCase()
   // file không đuôi (bin script bash/node) = code — mặc định an toàn.
-  if (filePath.lastIndexOf('.') <= filePath.lastIndexOf('/')) return true
+  if (filePath.lastIndexOf('.') <= filePath.lastIndexOf('/')) {return true}
   return CODE_EXTENSIONS.includes(ext)
 }
 
@@ -22,10 +22,10 @@ export function isCodeFile(filePath) {
 // bảng isCodeFile là ranh giới "code cần gate"). Còn lại = 'code'.
 export function classifyPath(filePath, { tmpdir = '' } = {}) {
   const base = filePath.slice(filePath.lastIndexOf('/') + 1).toLowerCase()
-  if (/\.test\./.test(base) || /\.spec\./.test(base)) return 'exempt'
-  if (base.endsWith('.md') || base.endsWith('.wakii')) return 'exempt'
-  if (filePath.startsWith('/tmp/') || (tmpdir && (filePath === tmpdir || filePath.startsWith(tmpdir + '/')))) return 'exempt'
-  if (!isCodeFile(filePath)) return 'exempt' // P2-1: bảng extension sống trong decision path, không chỉ cho test
+  if (/\.test\./.test(base) || /\.spec\./.test(base)) {return 'exempt'}
+  if (base.endsWith('.md') || base.endsWith('.wakii')) {return 'exempt'}
+  if (filePath.startsWith('/tmp/') || (tmpdir && (filePath === tmpdir || filePath.startsWith(`${tmpdir  }/`)))) {return 'exempt'}
+  if (!isCodeFile(filePath)) {return 'exempt'} // P2-1: bảng extension sống trong decision path, không chỉ cho test
   return 'code'
 }
 
@@ -35,13 +35,13 @@ export function classifyPath(filePath, { tmpdir = '' } = {}) {
 // caller (hook) resolve realpath trước khi truyền resolvedFilePath/worktree.
 function normalizePfx(p) {
   let s = String(p ?? '').replace(/\\/g, '/')
-  while (s.length > 1 && s.endsWith('/')) s = s.slice(0, -1)
+  while (s.length > 1 && s.endsWith('/')) {s = s.slice(0, -1)}
   return s
 }
 
 export function decidePlanGate({ filePath, gateStatus, gateId = '', dbError = null, tmpdir = '', worktree = '', resolvedFilePath = '' } = {}) {
   const cls = classifyPath(String(filePath ?? ''), { tmpdir })
-  if (cls === 'exempt') return { decision: 'allow', reason: '', cls }
+  if (cls === 'exempt') {return { decision: 'allow', reason: '', cls }}
   if (dbError) {
     return {
       decision: 'block',
@@ -53,7 +53,7 @@ export function decidePlanGate({ filePath, gateStatus, gateId = '', dbError = nu
     // P2-4: gate approved chỉ áp dụng file trong worktree — chống ghi chéo worktree
     const wt = normalizePfx(worktree)
     const fp = normalizePfx(resolvedFilePath || filePath)
-    if (wt && fp !== wt && !fp.startsWith(wt + '/')) {
+    if (wt && fp !== wt && !fp.startsWith(`${wt  }/`)) {
       return {
         decision: 'block',
         cls,
@@ -69,8 +69,8 @@ export function decidePlanGate({ filePath, gateStatus, gateId = '', dbError = nu
     decision: 'block',
     cls,
     reason:
-      `BLOCK plan-gate${withGate}: "${filePath}" là file code mà worktree này chưa có gate approved` +
-      (gateStatus === 'pending' ? ' — [PLAN] đang chờ duyệt, đừng ghi trước.' : ' (không có gate).') +
-      ` Chạy \`team-chat plan "<files> | <tests> | <thời gian>"\` rồi chờ captain duyệt (RECEIPT gate CLOSED).`,
+      `BLOCK plan-gate${withGate}: "${filePath}" là file code mà worktree này chưa có gate approved${ 
+      gateStatus === 'pending' ? ' — [PLAN] đang chờ duyệt, đừng ghi trước.' : ' (không có gate).' 
+      } Chạy \`team-chat plan "<files> | <tests> | <thời gian>"\` rồi chờ captain duyệt (RECEIPT gate CLOSED).`,
   }
 }

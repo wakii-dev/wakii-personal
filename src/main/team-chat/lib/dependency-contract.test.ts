@@ -14,13 +14,19 @@ describe('BO-002A Dependency state contract', () => {
 
   describe('createDependencyReader', () => {
     let mockExec: ReturnType<typeof vi.fn<(args: string[]) => Promise<string>>>
-    let mockResolveLocal: ReturnType<typeof vi.fn<(identifier: string) => Promise<{ status: string } | null>>>
+    let mockResolveLocal: ReturnType<
+      typeof vi.fn<(identifier: string) => Promise<{ status: string } | null>>
+    >
     let reader: ReturnType<typeof createDependencyReader>
 
     beforeEach(() => {
       mockExec = vi.fn()
       mockResolveLocal = vi.fn()
-      reader = createDependencyReader({ exec: mockExec, resolveLocalTicket: mockResolveLocal, now: () => 1_000_000 })
+      reader = createDependencyReader({
+        exec: mockExec,
+        resolveLocalTicket: mockResolveLocal,
+        now: () => 1_000_000
+      })
     })
 
     it('not_required: ticket without identifier and no local deps', async () => {
@@ -30,7 +36,11 @@ describe('BO-002A Dependency state contract', () => {
 
     it('known+blockers empty: ticket with Linear readable, no blockedBy, no local deps', async () => {
       // Linear issue readable, no relations
-      mockExec.mockResolvedValueOnce(JSON.stringify({ result: { issue: { identifier: 'HOI-40', state: { type: 'started' } }, relations: [] } }))
+      mockExec.mockResolvedValueOnce(
+        JSON.stringify({
+          result: { issue: { identifier: 'HOI-40', state: { type: 'started' } }, relations: [] }
+        })
+      )
       const res = await reader({ identifier: 'HOI-40', dependsOn: '' })
       expect(res.state).toBe('known')
       expect((res as { blockers: string[] }).blockers).toEqual([])
@@ -39,14 +49,24 @@ describe('BO-002A Dependency state contract', () => {
 
     it('known+blocker active: Linear blocker in started + local dep not done', async () => {
       // issue HOI-40 has blockedBy HOI-42
-      mockExec.mockResolvedValueOnce(JSON.stringify({
-        result: {
-          issue: { identifier: 'HOI-40', state: { type: 'started' } },
-          relations: [{ relationship: 'blockedBy', direction: 'inbound', relatedIssue: { identifier: 'HOI-42' } }]
-        }
-      }))
+      mockExec.mockResolvedValueOnce(
+        JSON.stringify({
+          result: {
+            issue: { identifier: 'HOI-40', state: { type: 'started' } },
+            relations: [
+              {
+                relationship: 'blockedBy',
+                direction: 'inbound',
+                relatedIssue: { identifier: 'HOI-42' }
+              }
+            ]
+          }
+        })
+      )
       // blocker HOI-42 is started (active)
-      mockExec.mockResolvedValueOnce(JSON.stringify({ result: { issue: { identifier: 'HOI-42', state: { type: 'started' } } } }))
+      mockExec.mockResolvedValueOnce(
+        JSON.stringify({ result: { issue: { identifier: 'HOI-42', state: { type: 'started' } } } })
+      )
       // local dep HOI-44 not done
       mockResolveLocal.mockResolvedValue({ status: 'building' })
 

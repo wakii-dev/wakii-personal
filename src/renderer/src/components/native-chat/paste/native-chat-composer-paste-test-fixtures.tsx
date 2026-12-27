@@ -66,7 +66,9 @@ type ProbeArgs = {
   disabled: boolean
   resolveAttachmentOwner: () => NativeChatAttachmentOwner
   attachCopiedFiles: (paths: string[], options?: { focus?: boolean }) => void
-  captureCopiedFiles: (options?: { focus?: boolean }) => (reserved: NativeChatReservedAttachment[]) => Promise<void>
+  captureCopiedFiles: (options?: {
+    focus?: boolean
+  }) => (reserved: NativeChatReservedAttachment[]) => Promise<void>
   beginPendingImageAttachment: (
     previewUrl?: string,
     pendingName?: string,

@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- pre-existing length at wakii-dev tip; split deferred to a focused refactor */
 // BO-007 — migrateRosterToRegistry + listMembersCompat (plan §7.4/§14.1/§14.5).
 // Dry-run: walk y hệt nhưng KHÔNG mutation; counters = "sẽ tạo", skippedExisting=0.
 // Resolve botId: member.id regex /^roster-import-(.+)$/ → getBot exact → nếu
@@ -22,13 +23,13 @@ import {
   createDepartment,
   listDepartments,
   addMembership,
-  listBotMemberships,
+  listBotMemberships
 } from './company-org-service'
 import {
   createPosition,
   listPositionsByDepartment,
   assignPosition,
-  listBotPositions,
+  listBotPositions
 } from './company-position-service'
 import type { BotController } from '../bots/bot-controller'
 import type { CompanyRosterMember } from '../../shared/company/company-roster-types'
@@ -38,7 +39,7 @@ import type {
   RosterGroupMapping,
   RosterRoleMapping,
   RosterMigrationReport,
-  CompanyRosterMemberCompat,
+  CompanyRosterMemberCompat
 } from '../../shared/company/company-roster-migration-types'
 
 /** Mapping explicit groupId → department (owner duyệt, default RỖNG). */
@@ -49,7 +50,7 @@ export const ROSTER_ROLE_TO_POSITION: Record<string, RosterRoleMapping> = {}
 
 const IMPORT_BOT_ID = /^roster-import-(.+)$/
 
-interface Deps {
+type Deps = {
   bots?: Pick<BotController, 'enabled' | 'list'>
   actor?: string
   dryRun?: boolean
@@ -63,7 +64,7 @@ function makeDeps(d: Deps = {}) {
     actor: d.actor ?? 'roster-migration',
     dryRun: d.dryRun ?? false,
     groupToDepartment: d.groupToDepartment ?? ROSTER_GROUP_TO_DEPARTMENT,
-    roleToPosition: d.roleToPosition ?? ROSTER_ROLE_TO_POSITION,
+    roleToPosition: d.roleToPosition ?? ROSTER_ROLE_TO_POSITION
   }
 }
 
@@ -80,7 +81,9 @@ function countInvalidJson(): number {
       value: unknown
     }[]
     for (const row of rows) {
-      if (row.value === null) continue
+      if (row.value === null) {
+        continue
+      }
       try {
         JSON.parse(String(row.value))
       } catch {
@@ -96,12 +99,21 @@ function nameKeyOf(m: CompanyRosterMember): string {
   return m.name.trim().toLowerCase()
 }
 
-export function resolveBotId(member: CompanyRosterMember, bots?: Pick<BotController, 'enabled' | 'list'>): string | null {
+export function resolveBotId(
+  member: CompanyRosterMember,
+  bots?: Pick<BotController, 'enabled' | 'list'>
+): string | null {
   const m = IMPORT_BOT_ID.exec(member.id)
-  if (!m) return null
+  if (!m) {
+    return null
+  }
   const candidate = m[1]
-  if (getBot(candidate)) return candidate
-  if (!bots) return null
+  if (getBot(candidate)) {
+    return candidate
+  }
+  if (!bots) {
+    return null
+  }
   return bots.list().some((b) => b.id === candidate) ? candidate : null
 }
 
@@ -130,7 +142,12 @@ function ensureDepartment(dep: ResolvedDeps, code: string, name: string): Ensure
   return { id: dept.departmentId, created }
 }
 
-function ensurePosition(dep: ResolvedDeps, departmentId: string, title: string, level: PositionLevel): Ensured {
+function ensurePosition(
+  dep: ResolvedDeps,
+  departmentId: string,
+  title: string,
+  level: PositionLevel
+): Ensured {
   const positions = listPositionsByDepartment(departmentId)
   let pos = positions.find((p) => p.title === title && p.level === level)
   const created = !pos
@@ -194,7 +211,7 @@ export function migrateRosterToRegistry(options: Deps = {}): RosterMigrationRepo
     membershipsCreated: 0,
     assignmentsCreated: 0,
     skippedExisting: 0,
-    unresolved: [],
+    unresolved: []
   }
 
   // code → departmentId đã ensure trong run này (thật hoặc dry-run synthetic) —
@@ -208,7 +225,7 @@ export function migrateRosterToRegistry(options: Deps = {}): RosterMigrationRepo
       report.unresolved.push({
         kind: 'conflict',
         origin: key,
-        reason: `tên nhân sự trùng lower-case "${key}" (2+ member id) — owner quyết xong mới migrate`,
+        reason: `tên nhân sự trùng lower-case "${key}" (2+ member id) — owner quyết xong mới migrate`
       })
       continue
     }
@@ -218,19 +235,24 @@ export function migrateRosterToRegistry(options: Deps = {}): RosterMigrationRepo
       report.unresolved.push({
         kind: 'identity',
         origin: member.id,
-        reason: `member.id không khớp /^roster-import-(.+)$/ hoặc botId không có trong registry/Bots.list()`,
+        reason: `member.id không khớp /^roster-import-(.+)$/ hoặc botId không có trong registry/Bots.list()`
       })
       continue
     }
 
     if (!getBot(botId) && !dep.dryRun) {
       try {
-        registerBot({ botId, source: 'native', actor: dep.actor, identityRef: botIdentityRef(botId) })
+        registerBot({
+          botId,
+          source: 'native',
+          actor: dep.actor,
+          identityRef: botIdentityRef(botId)
+        })
       } catch (e) {
         report.unresolved.push({
           kind: 'conflict',
           origin: member.id,
-          reason: `registerBot "${botId}" fail: ${errMessage(e)}`,
+          reason: `registerBot "${botId}" fail: ${errMessage(e)}`
         })
         continue
       }
@@ -247,7 +269,7 @@ export function migrateRosterToRegistry(options: Deps = {}): RosterMigrationRepo
       report.unresolved.push({
         kind: 'group',
         origin: `${member.id}:${member.groupId}`,
-        reason: `groupId "${member.groupId}" chưa có mapping duyệt ROSTER_GROUP_TO_DEPARTMENT`,
+        reason: `groupId "${member.groupId}" chưa có mapping duyệt ROSTER_GROUP_TO_DEPARTMENT`
       })
       continue
     }
@@ -257,7 +279,7 @@ export function migrateRosterToRegistry(options: Deps = {}): RosterMigrationRepo
       report.unresolved.push({
         kind: 'conflict',
         origin: `${member.id}:${member.groupId}`,
-        reason: `createDepartment "${groupMap.code}" fail: ${deptEnsured.error}`,
+        reason: `createDepartment "${groupMap.code}" fail: ${deptEnsured.error}`
       })
       continue
     }
@@ -265,11 +287,13 @@ export function migrateRosterToRegistry(options: Deps = {}): RosterMigrationRepo
       report.unresolved.push({
         kind: 'group',
         origin: `${member.id}:${member.groupId}`,
-        reason: `department code "${groupMap.code}" không tạo được`,
+        reason: `department code "${groupMap.code}" không tạo được`
       })
       continue
     }
-    if (deptEnsured.created) report.departmentsCreated++
+    if (deptEnsured.created) {
+      report.departmentsCreated++
+    }
     ensuredDeptIds.set(groupMap.code, deptEnsured.id)
 
     if (hasActiveMembership(botId, deptEnsured.id)) {
@@ -277,12 +301,17 @@ export function migrateRosterToRegistry(options: Deps = {}): RosterMigrationRepo
     } else {
       if (!dep.dryRun) {
         try {
-          addMembership({ botId, departmentId: deptEnsured.id, membershipType: 'primary', actor: dep.actor })
+          addMembership({
+            botId,
+            departmentId: deptEnsured.id,
+            membershipType: 'primary',
+            actor: dep.actor
+          })
         } catch (e) {
           report.unresolved.push({
             kind: 'conflict',
             origin: `${member.id}:${deptEnsured.id}`,
-            reason: `addMembership "${botId}" fail: ${errMessage(e)}`,
+            reason: `addMembership "${botId}" fail: ${errMessage(e)}`
           })
           continue
         }
@@ -295,21 +324,22 @@ export function migrateRosterToRegistry(options: Deps = {}): RosterMigrationRepo
       report.unresolved.push({
         kind: 'role',
         origin: `${member.id}:${member.role}`,
-        reason: `role "${member.role}" chưa có mapping duyệt ROSTER_ROLE_TO_POSITION`,
+        reason: `role "${member.role}" chưa có mapping duyệt ROSTER_ROLE_TO_POSITION`
       })
       continue
     }
 
     // departmentCode của role mapping phải TỒN TẠI (từ group mapping hoặc DB) —
     // migration không tự tạo department theo role (spec BO-007 điểm 4).
-    const posDeptId = findDeptByCode(roleMap.departmentCode)?.departmentId
-      ?? ensuredDeptIds.get(roleMap.departmentCode)
-      ?? null
+    const posDeptId =
+      findDeptByCode(roleMap.departmentCode)?.departmentId ??
+      ensuredDeptIds.get(roleMap.departmentCode) ??
+      null
     if (!posDeptId) {
       report.unresolved.push({
         kind: 'role',
         origin: `${member.id}:${member.role}`,
-        reason: `departmentCode "${roleMap.departmentCode}" của role mapping không tồn tại`,
+        reason: `departmentCode "${roleMap.departmentCode}" của role mapping không tồn tại`
       })
       continue
     }
@@ -319,7 +349,7 @@ export function migrateRosterToRegistry(options: Deps = {}): RosterMigrationRepo
       report.unresolved.push({
         kind: 'conflict',
         origin: `${member.id}:${member.role}`,
-        reason: `createPosition "${roleMap.title}" fail: ${posEnsured.error}`,
+        reason: `createPosition "${roleMap.title}" fail: ${posEnsured.error}`
       })
       continue
     }
@@ -327,11 +357,13 @@ export function migrateRosterToRegistry(options: Deps = {}): RosterMigrationRepo
       report.unresolved.push({
         kind: 'role',
         origin: `${member.id}:${member.role}`,
-        reason: `position "${roleMap.title}" level "${roleMap.level}" không tạo được`,
+        reason: `position "${roleMap.title}" level "${roleMap.level}" không tạo được`
       })
       continue
     }
-    if (posEnsured.created) report.positionsCreated++
+    if (posEnsured.created) {
+      report.positionsCreated++
+    }
 
     if (hasActiveAssignment(botId, posEnsured.id)) {
       report.skippedExisting++
@@ -343,13 +375,13 @@ export function migrateRosterToRegistry(options: Deps = {}): RosterMigrationRepo
             positionId: posEnsured.id,
             departmentId: posDeptId,
             assignmentType: 'primary',
-            actor: dep.actor,
+            actor: dep.actor
           })
         } catch (e) {
           report.unresolved.push({
             kind: 'conflict',
             origin: `${member.id}:${posEnsured.id}`,
-            reason: `assignPosition "${botId}" fail: ${errMessage(e)}`,
+            reason: `assignPosition "${botId}" fail: ${errMessage(e)}`
           })
           continue
         }
@@ -362,7 +394,9 @@ export function migrateRosterToRegistry(options: Deps = {}): RosterMigrationRepo
   const seenUnresolved = new Set<string>()
   report.unresolved = report.unresolved.filter((u) => {
     const k = `${u.kind}:${u.origin}`
-    if (seenUnresolved.has(k)) return false
+    if (seenUnresolved.has(k)) {
+      return false
+    }
     seenUnresolved.add(k)
     return true
   })
@@ -384,7 +418,9 @@ export function listMembersCompat(): CompanyRosterMemberCompat[] {
       const bot = getBot(botId)
       if (bot) {
         registryStatus = bot.status
-        departmentIds = listBotMemberships(botId).filter((mem) => mem.status === 'active').map((mem) => mem.departmentId)
+        departmentIds = listBotMemberships(botId)
+          .filter((mem) => mem.status === 'active')
+          .map((mem) => mem.departmentId)
       }
     }
     result.push({ ...m, botId, registryStatus, departmentIds })

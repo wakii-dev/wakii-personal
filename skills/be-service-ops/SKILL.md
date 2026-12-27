@@ -66,10 +66,10 @@ COPY root lockfile trong context thư mục con = build fail ngay deps stage.
 
 ## 2. Healthcheck: `/healthz` + `/readyz` (conventions/02)
 
-| Endpoint | Ý nghĩa | Ổn | Chưa ổn |
-|----------|---------|-----|---------|
-| `/healthz` | liveness — process sống | `200 {"status":"ok"}` | process chết → không response |
-| `/readyz` | readiness — nhận traffic được | `200 {"status":"ok"}` | `503` error envelope `DEPENDENCY_DOWN` |
+| Endpoint   | Ý nghĩa                       | Ổn                    | Chưa ổn                                |
+| ---------- | ----------------------------- | --------------------- | -------------------------------------- |
+| `/healthz` | liveness — process sống       | `200 {"status":"ok"}` | process chết → không response          |
+| `/readyz`  | readiness — nhận traffic được | `200 {"status":"ok"}` | `503` error envelope `DEPENDENCY_DOWN` |
 
 - Body sẵn sàng đúng chữ: `{"status":"ok"}` — KHÔNG thêm trường (CI boot-smoke
   grep đúng shape này).
@@ -89,13 +89,13 @@ COPY root lockfile trong context thư mục con = build fail ngay deps stage.
 
 ## 3. Ports cố định (conventions/05)
 
-| Service | Port | | Service | Port |
-|---|---|---|---|---|
-| nginx gateway | **8080** (cổng duy nhất FE chạm) | | spring-svc | 8081 |
-| shell (MF host) | 3000 | | go-svc | 8082 |
-| remote tasks | 4001 | | dotnet-svc | 8083 |
-| remote activity | 4002 | | auth-svc | 8090 |
-| node-svc | 3001 | | postgres | 5432 |
+| Service         | Port                             |     | Service    | Port |
+| --------------- | -------------------------------- | --- | ---------- | ---- |
+| nginx gateway   | **8080** (cổng duy nhất FE chạm) |     | spring-svc | 8081 |
+| shell (MF host) | 3000                             |     | go-svc     | 8082 |
+| remote tasks    | 4001                             |     | dotnet-svc | 8083 |
+| remote activity | 4002                             |     | auth-svc   | 8090 |
+| node-svc        | 3001                             |     | postgres   | 5432 |
 
 - Service **listen** theo env riêng (`PORT` / `SERVER_PORT` / `DOTNET_SVC_PORT`),
   default = bảng. `*_PORT` env chỉ đổi port **host-side**; port trong mạng

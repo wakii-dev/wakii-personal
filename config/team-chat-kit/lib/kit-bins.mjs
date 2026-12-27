@@ -30,7 +30,7 @@ function guardLog(line) { try { guardLogSink?.(line) } catch { /* log không đ�
 const GUARD_REASON_MAX = 200
 function truncateReason(s, max = GUARD_REASON_MAX) {
   const t = String(s ?? '')
-  return t.length <= max ? t : t.slice(0, max - 1) + '…'
+  return t.length <= max ? t : `${t.slice(0, max - 1)  }…`
 }
 
 // Repeat-guard: đếm chuỗi gọi TRÙNG (bin + args) LIÊN TIẾP trong runKit; chạm
@@ -41,9 +41,9 @@ export function resetKitRepeatGuard() { repeatState = { key: null, count: 0 } }
 function recordKitRepeat(bin, args) {
   let key
   try { key = `${bin} ${JSON.stringify(args ?? null)}` } catch { key = `${bin} (args không tuần tự hoá được)` }
-  if (repeatState.key === key) repeatState.count++
-  else repeatState = { key, count: 1 }
-  if (!REPEAT_THRESHOLDS.includes(repeatState.count)) return null
+  if (repeatState.key === key) {repeatState.count++}
+  else {repeatState = { key, count: 1 }}
+  if (!REPEAT_THRESHOLDS.includes(repeatState.count)) {return null}
   guardLog(`[guard:repeat-tool-reminder] gọi trùng lần ${repeatState.count} — đây là guard nhắc, không phải lệnh mới (${truncateReason(key, 80)})`)
   return { guard: 'repeat-tool-reminder', repeat: repeatState.count, note: 'guard nhắc, không phải lệnh mới — kết quả call giữ nguyên' }
 }
@@ -53,7 +53,7 @@ function recordKitRepeat(bin, args) {
 export function kitBinCatalog(kitRoot = KIT_ROOT) {
   try {
     const manifest = JSON.parse(readFileSync(join(kitRoot, 'kit.json'), 'utf8'))
-    if (!manifest || !Array.isArray(manifest.provides)) return null
+    if (!manifest || !Array.isArray(manifest.provides)) {return null}
     return new Set(manifest.provides
       .filter(e => e && typeof e === 'object' && e.type === 'bin' && typeof e.name === 'string')
       .map(e => e.name))
@@ -87,9 +87,9 @@ function kitTreeFiles(kitRoot) {
     while (stack.length) {
       const rel = stack.pop()
       for (const ent of readdirSync(join(kitRoot, dir, rel), { withFileTypes: true })) {
-        if (skip.has(ent.name) || ent.name.endsWith('.pyc') || ent.name === '.DS_Store') continue
-        if (ent.isDirectory()) stack.push(rel ? `${rel}/${ent.name}` : ent.name)
-        else if (ent.isFile()) files.push(`${dir}/${rel ? rel + '/' : ''}${ent.name}`)
+        if (skip.has(ent.name) || ent.name.endsWith('.pyc') || ent.name === '.DS_Store') {continue}
+        if (ent.isDirectory()) {stack.push(rel ? `${rel}/${ent.name}` : ent.name)}
+        else if (ent.isFile()) {files.push(`${dir}/${rel ? `${rel}/` : ''}${ent.name}`)}
       }
     }
   }
@@ -103,8 +103,8 @@ export function installedKitIntact(claude, kitRoot = KIT_ROOT) {
   try {
     for (const rel of kitTreeFiles(kitRoot)) {
       const dst = join(claude, rel)
-      if (!existsSync(dst)) return false
-      if (!readFileSync(dst).equals(readFileSync(join(kitRoot, rel)))) return false
+      if (!existsSync(dst)) {return false}
+      if (!readFileSync(dst).equals(readFileSync(join(kitRoot, rel)))) {return false}
     }
     return true
   } catch {
@@ -115,7 +115,7 @@ export function installedKitIntact(claude, kitRoot = KIT_ROOT) {
 // Neovim lsp._unsupported_method: lỗi chỉ đích danh capability thiếu, chặn
 // TRƯỚC dispatch — không ENOENT vô tên giữa đường. catalog vắng → không cấm.
 export function assertCapability(name, catalog = kitBinCatalog()) {
-  if (!catalog || catalog.has(name)) return { ok: true }
+  if (!catalog || catalog.has(name)) {return { ok: true }}
   return { ok: false, blocked: 'capability',
     error: `capability '${name}' không có trong kit.json provides[] (bin) — không dispatch. Kit cũ/thiếu entry: sửa manifest + cài lại kit.` }
 }
@@ -125,13 +125,13 @@ export function assertCapability(name, catalog = kitBinCatalog()) {
 // (thật: "line 2: syntax error near '('"). Sniff shebang, ghép đúng interpreter:
 // node/python → thẳng interpreter; bash/sh → Git bash (fallback Program Files).
 function kitSpawnArgv(binPath, args) {
-  if (process.platform !== 'win32') return [binPath, args]
-  if (extname(binPath)) return [binPath, args]
+  if (process.platform !== 'win32') {return [binPath, args]}
+  if (extname(binPath)) {return [binPath, args]}
   let first = ''
   try { first = readFileSync(binPath, 'utf8').split('\n', 1)[0] || '' } catch { return [binPath, args] }
   const m = first.match(/^#!\s*\S*?(?:env\s+)?(node|python3?|bash|sh)\b/)
-  if (!m) return [binPath, args]
-  if (m[1] === 'bash' || m[1] === 'sh') return [winBashBin(), [binPath, ...args]]
+  if (!m) {return [binPath, args]}
+  if (m[1] === 'bash' || m[1] === 'sh') {return [winBashBin(), [binPath, ...args]]}
   return [m[1], [binPath, ...args]] // node/python3 — resolve qua PATH
 }
 
@@ -152,7 +152,7 @@ export async function runKit(bin, args, { kitRoot } = {}) {
     const base = err instanceof Error ? err.message : String(err)
     // stdout của bin exit != 0 (vd wakii-validate FAIL JSON) phải lộ vào error —
     // không thì panel chỉ thấy "Command failed" mất fails[]
-    const so = typeof err?.stdout === 'string' && err.stdout.trim() ? '\n' + err.stdout.slice(0, 1000) : ''
+    const so = typeof err?.stdout === 'string' && err.stdout.trim() ? `\n${  err.stdout.slice(0, 1000)}` : ''
     const error = base + so
     return advisory ? { ok: false, error, advisory } : { ok: false, error }
   }

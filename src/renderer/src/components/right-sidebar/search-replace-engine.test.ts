@@ -51,7 +51,12 @@ describe('deriveReplacements', () => {
   })
 
   it('expands $1 capture groups in regex mode', () => {
-    const result = deriveReplacements('abc123 def456', '(\\w+?)(\\d+)', '$2-$1', flags({ useRegex: true }))
+    const result = deriveReplacements(
+      'abc123 def456',
+      '(\\w+?)(\\d+)',
+      '$2-$1',
+      flags({ useRegex: true })
+    )
     expect(result.matchCount).toBe(2)
     expect(result.newContent).toBe('123-abc 456-def')
   })
@@ -92,7 +97,12 @@ describe('deriveReplacements', () => {
   })
 
   it('wholeWord wraps a regex pattern with the same boundaries', () => {
-    const result = deriveReplacements('foo bar', 'fo+', 'X', flags({ wholeWord: true, useRegex: true }))
+    const result = deriveReplacements(
+      'foo bar',
+      'fo+',
+      'X',
+      flags({ wholeWord: true, useRegex: true })
+    )
     expect(result.newContent).toBe('X bar')
   })
 

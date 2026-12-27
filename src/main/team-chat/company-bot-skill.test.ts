@@ -127,7 +127,12 @@ describe('BotSkill — revoke', () => {
     const reg = await import('./company-bot-registry')
     const svc = await import('./company-bot-skill')
     reg.registerBot({ botId: 'b1', source: 'native', actor: 'seed' })
-    const granted = svc.grantBotSkill({ botId: 'b1', skillId: 'a-skill', source: 'native', actor: 'ceo' })
+    const granted = svc.grantBotSkill({
+      botId: 'b1',
+      skillId: 'a-skill',
+      source: 'native',
+      actor: 'ceo'
+    })
 
     svc.revokeBotSkill('b1', 'a-skill', 'ceo')
     expect(svc.getBotSkill('b1', 'a-skill')).toBeNull()
@@ -222,11 +227,15 @@ describe('Migration v18 — company_bot_skills', () => {
 
       const db2 = initTeamDb(dbPath) // lần 2: migration bỏ qua qua schema_migrations
       expect(
-        db2.prepare('SELECT bot_id, skill_id FROM company_bot_skills WHERE bot_id = ?').get('mig-bot')
+        db2
+          .prepare('SELECT bot_id, skill_id FROM company_bot_skills WHERE bot_id = ?')
+          .get('mig-bot')
       ).toEqual({ bot_id: 'mig-bot', skill_id: 'mig-skill' })
-      expect(db2.prepare('SELECT version FROM schema_migrations WHERE version = 18').get()).toEqual({
-        version: 18
-      })
+      expect(db2.prepare('SELECT version FROM schema_migrations WHERE version = 18').get()).toEqual(
+        {
+          version: 18
+        }
+      )
       db2.close()
     } finally {
       rmSync(dir, { recursive: true, force: true })

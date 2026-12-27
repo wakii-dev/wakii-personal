@@ -114,8 +114,6 @@ export function isTurnEndEvent(source: AgentHookSource, eventName: unknown): boo
     case 'droid':
     case 'devin':
       return eventName === 'Stop'
-    case 'gemini':
-      return eventName === 'AfterAgent'
     case 'amp':
       return eventName === 'agent.end'
     case 'command-code':

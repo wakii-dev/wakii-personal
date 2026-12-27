@@ -7,27 +7,26 @@
 // Chạy: node tests/file-scope-guard-tests.mjs
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import {  join,  resolve  } from 'node:path'
 import { tmpdir } from 'node:os'
-import { fileURLToPath } from 'node:url'
 import { DatabaseSync } from 'node:sqlite'
 
-const testsDir = dirname(fileURLToPath(import.meta.url))
+const testsDir = import.meta.dirname
 const GUARD = resolve(testsDir, '../kit/lib/file-scope-guard.py')
 
 let pass = 0, fail = 0
 const failures = []
 function check(caseId, name, cond, detail = '') {
   const ok = cond === true
-  if (ok) pass++
-  else { fail++; failures.push(`${caseId} ${name}${detail ? ' — ' + detail : ''}`) }
-  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ' — ' + (detail || 'assert sai')}`)
+  if (ok) {pass++}
+  else { fail++; failures.push(`${caseId} ${name}${detail ? ` — ${  detail}` : ''}`) }
+  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ` — ${  detail || 'assert sai'}`}`)
 }
 
 function resolvePython() {
   for (const name of ['python3', 'python', 'py']) {
     const r = spawnSync(name, ['--version'], { encoding: 'utf8', timeout: 15000 })
-    if (r.status === 0) return name
+    if (r.status === 0) {return name}
   }
   throw new Error('không tìm thấy python3/python/py chạy được')
 }
@@ -53,8 +52,8 @@ function runGuard(dbPath, room, specText) {
   const r = spawnSync(PY, [GUARD, dbPath, room, '', '-'], {
     input: specText, encoding: 'utf8', timeout: 20000,
   })
-  if (r.status !== 0 || !r.stdout.trim()) return { error: r.stderr || 'guard hết stdout' }
-  try { return JSON.parse(r.stdout) } catch { return { error: 'JSON hỏng: ' + r.stdout.slice(0, 200) } }
+  if (r.status !== 0 || !r.stdout.trim()) {return { error: r.stderr || 'guard hết stdout' }}
+  try { return JSON.parse(r.stdout) } catch { return { error: `JSON hỏng: ${  r.stdout.slice(0, 200)}` } }
 }
 
 const SPEC_TRUNG = 'Sửa config/team-chat-kit/lib/team-db.mjs + tests mới.'
@@ -144,5 +143,5 @@ const SPEC_KHAC = 'Viết docs/superpowers/specs/moi.md và panel.html chip duy�
   db.close(); rmSync(dir, { recursive: true, force: true })
 }
 
-console.log(`\nfile-scope-guard: ${pass} PASS, ${fail} FAIL${failures.length ? '\n  ' + failures.join('\n  ') : ''}`)
+console.log(`\nfile-scope-guard: ${pass} PASS, ${fail} FAIL${failures.length ? `\n  ${  failures.join('\n  ')}` : ''}`)
 process.exit(fail > 0 ? 1 : 0)

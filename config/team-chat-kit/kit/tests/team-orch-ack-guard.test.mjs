@@ -7,12 +7,11 @@
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync, chmodSync, mkdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { initTeamDb } from '../../lib/team-db.mjs'
 
-const KIT = dirname(fileURLToPath(import.meta.url))
+const KIT = import.meta.dirname
 const BIN = join(KIT, '..', 'bin', 'team-orch')
 const IDLE_LIB = join(KIT, '..', 'lib', 'idle-stale.mjs')
 const root = mkdtempSync(join(tmpdir(), 't-ackguard-'))
@@ -88,9 +87,9 @@ if (lib.isIdlePromptTail('⏺ Reading file src/x.ts\n  ⎿ Done (2s)\n') !== fal
 execFileSync(BIN, ['ack-watch', '--name', 'smith', '--room', 'orca', '--since', String(now() - 60_000)],
   { env, encoding: 'utf8' })
 const warn1 = noAck('orca')
-if (warn1.length !== 1) { console.error('ack-watch không-ACK: phải đúng 1 tin ⚠️, got ' + warn1.length); process.exit(1) }
+if (warn1.length !== 1) { console.error(`ack-watch không-ACK: phải đúng 1 tin ⚠️, got ${  warn1.length}`); process.exit(1) }
 if (!/smith/.test(warn1[0].text) || !/respawn/.test(warn1[0].text)) {
-  console.error('ack-watch không-ACK: tin phải nêu tên + gợi ý respawn: ' + warn1[0].text); process.exit(1)
+  console.error(`ack-watch không-ACK: tin phải nêu tên + gợi ý respawn: ${  warn1[0].text}`); process.exit(1)
 }
 if (warn1[0].role !== 'system') { console.error('ack-watch ⚠️ phải role system'); process.exit(1) }
 
@@ -102,15 +101,15 @@ if (noAck('orca').length !== 1) { console.error('ack-watch đã-ACK: không đư
 
 // ── 4) worker-start --background: ack-watch tự bật, ⚠️ về đúng room --room ──
 execFileSync(BIN, ['worker-start', '--background', '--task', 'task_bg', '--name', 'smithy-x',
-  '--worktree', 'explicit:' + repoDir, '--repo', 'r1', '--run', 'run_1', '--room', 'broom'],
+  '--worktree', `explicit:${  repoDir}`, '--repo', 'r1', '--run', 'run_1', '--room', 'broom'],
   { env, encoding: 'utf8' })
 let warnBg = []
 for (let i = 0; i < 50; i++) {  // đợi watcher nền detached (timeout 2s + poll 1s + spawn trong)
   await new Promise((r) => setTimeout(r, 500))
   warnBg = noAck('broom')
-  if (warnBg.length >= 1) break
+  if (warnBg.length >= 1) {break}
 }
-if (warnBg.length !== 1) { console.error('spawn nền: ⚠️ phải về room broom đúng 1 lần, got ' + warnBg.length); process.exit(1) }
+if (warnBg.length !== 1) { console.error(`spawn nền: ⚠️ phải về room broom đúng 1 lần, got ${  warnBg.length}`); process.exit(1) }
 if (!/smithy/.test(warnBg[0].text)) { console.error('spawn nền: ⚠️ phải nêu tên worker smithy'); process.exit(1) }
 
 // ── 5) cleanup-workers dry-run: dispatch ready + tail idle → liệt kê idle-stale ──
@@ -127,9 +126,9 @@ writeFileSync(dispatchFile, [
 ].join('\n'))
 const outDry = execFileSync(BIN, ['cleanup-workers', '--dry-run'], { env, encoding: 'utf8' })
 if (!/ctx_a/.test(outDry) || !/idle-stale/.test(outDry)) {
-  console.error('cleanup dry-run: ctx_a phải được liệt kê idle-stale:\n' + outDry); process.exit(1)
+  console.error(`cleanup dry-run: ctx_a phải được liệt kê idle-stale:\n${  outDry}`); process.exit(1)
 }
-if (!/ctx_b/.test(outDry)) { console.error('cleanup dry-run: ctx_b (live nhưng không có tin gần, tail idle) phải được liệt kê:\n' + outDry); process.exit(1) }
+if (!/ctx_b/.test(outDry)) { console.error(`cleanup dry-run: ctx_b (live nhưng không có tin gần, tail idle) phải được liệt kê:\n${  outDry}`); process.exit(1) }
 if (/ctx_c.*idle-stale/.test(outDry)) { console.error('cleanup dry-run: dispatch settled ctx_c không được liệt kê'); process.exit(1) }
 if (!/không làm việc/.test(outDry)) { console.error('cleanup dry-run: mục idle-stale phải có lý do "không làm việc"'); process.exit(1) }
 
@@ -139,7 +138,7 @@ const capDb = new DatabaseSync(dbPath)
 capDb.prepare('UPDATE workers SET name = ? WHERE pane = ?').run('captain', 'term_idle')
 const outCap = execFileSync(BIN, ['cleanup-workers', '--dry-run'], { env, encoding: 'utf8' })
 if (/ctx_a.*idle-stale/.test(outCap)) { console.error('guard: pane captain không được liệt kê idle-stale'); process.exit(1) }
-if (!/ctx_b.*idle-stale|ctx_b/.test(outCap)) { console.error('guard captain: ctx_b vẫn phải được liệt kê:\n' + outCap); process.exit(1) }
+if (!/ctx_b.*idle-stale|ctx_b/.test(outCap)) { console.error(`guard captain: ctx_b vẫn phải được liệt kê:\n${  outCap}`); process.exit(1) }
 // trả smith lại cho test 7
 capDb.prepare('UPDATE workers SET name = ? WHERE pane = ?').run('smith', 'term_idle')
 
@@ -147,20 +146,20 @@ capDb.prepare('UPDATE workers SET name = ? WHERE pane = ?').run('smith', 'term_i
 seedMsg('orca', 'smith', 'đang làm, 2 phút nữa xong', now() - 120_000)
 const outRecent = execFileSync(BIN, ['cleanup-workers', '--dry-run'], { env, encoding: 'utf8' })
 if (/ctx_a.*idle-stale/.test(outRecent)) { console.error('guard: dispatch live có tin room <10 phút không được liệt kê idle-stale'); process.exit(1) }
-if (!/ctx_b/.test(outRecent)) { console.error('guard tin-gần: ctx_b (không có tin gần) vẫn phải liệt kê:\n' + outRecent); process.exit(1) }
+if (!/ctx_b/.test(outRecent)) { console.error(`guard tin-gần: ctx_b (không có tin gần) vẫn phải liệt kê:\n${  outRecent}`); process.exit(1) }
 
 // tin cũ (15 phút) → hết hiệu lực guard, ctx_a quay lại được liệt kê
 const oldDb = new DatabaseSync(dbPath)
 oldDb.prepare('UPDATE messages SET ts = ? WHERE sender = ?').run(now() - 15 * 60_000, 'smith')
 const outOld = execFileSync(BIN, ['cleanup-workers', '--dry-run'], { env, encoding: 'utf8' })
-if (!/ctx_a/.test(outOld)) { console.error('guard tin-cũ: tin 15 phút hết hiệu lực — ctx_a phải được liệt kê lại:\n' + outOld); process.exit(1) }
+if (!/ctx_a/.test(outOld)) { console.error(`guard tin-cũ: tin 15 phút hết hiệu lực — ctx_a phải được liệt kê lại:\n${  outOld}`); process.exit(1) }
 
 // ── 7) chế độ thật: idle-stale chỉ REPORT — KHÔNG close pane idle ──
 const argsBefore = readFileSync(argsLog, 'utf8')
 execFileSync(BIN, ['cleanup-workers'], { env, encoding: 'utf8' })
 const realOut = readFileSync(argsLog, 'utf8').slice(argsBefore.length)
 if (/close\n--terminal\nterm_idle/.test(realOut)) {
-  console.error('chế độ thật: KHÔNG được close pane idle-stale (chỉ REPORT — captain quyết)\n' + realOut); process.exit(1)
+  console.error(`chế độ thật: KHÔNG được close pane idle-stale (chỉ REPORT — captain quyết)\n${  realOut}`); process.exit(1)
 }
 
 // ── 8) ack-guard auto-respawn: không ACK → abandon dispatch + close pane + spawn lại cùng spec ──
@@ -168,10 +167,10 @@ if (/close\n--terminal\nterm_idle/.test(realOut)) {
 const envR = { ...env, TEAM_ACK_MAX_RESPAWN: '1' }
 seedWorker('term_r2', 'smith2', 'orca', { dispatch: 'ctx_r2' })
 const specFile = join(root, 'respawn-spec.txt')
-writeFileSync(specFile, [
-  '--task', 'task_r9', '--name', 'smith2', '--worktree', 'explicit:' + repoDir,
+writeFileSync(specFile, `${[
+  '--task', 'task_r9', '--name', 'smith2', '--worktree', `explicit:${repoDir}`,
   '--repo', 'r1', '--room', 'orca',
-].join('\n') + '\n')
+].join('\n')  }\n`)
 const argsBeforeR = readFileSync(argsLog, 'utf8')
 execFileSync(BIN, ['ack-watch', '--name', 'smith2', '--room', 'orca',
   '--since', String(now() - 60_000), '--respawn-spec', specFile], { env: envR, encoding: 'utf8' })
@@ -185,7 +184,7 @@ for (let i = 0; i < 40; i++) {
   await new Promise((r) => setTimeout(r, 500))
 }
 if (!sawRespawn) {
-  console.error('auto-respawn: phải abandon ctx_r2 + close term_r2 + spawn lại task_r9:\n' + respawnActs()); process.exit(1)
+  console.error(`auto-respawn: phải abandon ctx_r2 + close term_r2 + spawn lại task_r9:\n${  respawnActs()}`); process.exit(1)
 }
 const respawnMsgs = msgs().filter((m) => m.room === 'orca' && m.sender === 'system' && /respawn \d\/\d/.test(m.text))
 if (respawnMsgs.length < 1 || !/smith2/.test(respawnMsgs[0].text)) {
@@ -199,6 +198,6 @@ for (let i = 0; i < 40; i++) {
 }
 if (!sawBlocked) { console.error('auto-respawn: hết ngân sách phải post tin 🚫 BLOCKED nêu tên smith2'); process.exit(1) }
 const bgStarts = respawnActs().split('worker-start\n--task\ntask_r9').length - 1
-if (bgStarts !== 1) { console.error('auto-respawn: BLOCKED rồi phải DỪNG — spawn lại task_r9 đúng 1 lần, got ' + bgStarts); process.exit(1) }
+if (bgStarts !== 1) { console.error(`auto-respawn: BLOCKED rồi phải DỪNG — spawn lại task_r9 đúng 1 lần, got ${  bgStarts}`); process.exit(1) }
 
 console.log('team-orch ack-guard + idle-stale tests: PASS')

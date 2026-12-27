@@ -8,7 +8,10 @@ import { createNonSecureContextUuid } from '../../shared/identifiers/non-secure-
 import { withTeamDbVal } from './lib/team-db.mjs'
 import type { TeamDb } from './team-chat-worker-autonomy-shared'
 import type { CompanyAuditEvent } from '../../shared/company/company-bot-types'
-import type { DispatchIntent, DispatchIntentStatus } from '../../shared/company/company-dispatch-types'
+import type {
+  DispatchIntent,
+  DispatchIntentStatus
+} from '../../shared/company/company-dispatch-types'
 
 type IntentRow = {
   id: unknown
@@ -198,10 +201,11 @@ function insertDispatchIntent(
 }
 
 /** Intent được authorize (decideDispatch allow) — lưu trước claim nguyên tử. */
-export function createAuthorizedDispatchIntent(
-  input: CreateDispatchIntentInput
-): DispatchIntent {
-  return insertDispatchIntent(input, { status: 'authorized', auditAction: 'dispatch_intent.authorized' })
+export function createAuthorizedDispatchIntent(input: CreateDispatchIntentInput): DispatchIntent {
+  return insertDispatchIntent(input, {
+    status: 'authorized',
+    auditAction: 'dispatch_intent.authorized'
+  })
 }
 
 /** Intent bị deny (decideDispatch !allow) — reason vào after_json audit. */
@@ -225,9 +229,10 @@ export function markDispatchIntentClaimed(intentId: string): DispatchIntent {
   withTeamDbVal((db: TeamDb) => {
     db.exec('BEGIN')
     try {
-      const row = db
-        .prepare('SELECT * FROM dispatch_intents WHERE id = ?')
-        .get(intentId) as IntentRow | undefined | null
+      const row = db.prepare('SELECT * FROM dispatch_intents WHERE id = ?').get(intentId) as
+        | IntentRow
+        | undefined
+        | null
       if (row === undefined || row === null) {
         db.exec('ROLLBACK')
         outcome = { kind: 'missing' }
@@ -263,7 +268,9 @@ export function markDispatchIntentClaimed(intentId: string): DispatchIntent {
     }
   }, null)
   if (outcome === null) {
-    throw new Error('dispatch_intents: claimed FAIL — team-chat DB không mở được (thấy log [team-db])')
+    throw new Error(
+      'dispatch_intents: claimed FAIL — team-chat DB không mở được (thấy log [team-db])'
+    )
   }
   const resolved = outcome as IntentMutationOutcome
   if (resolved.kind === 'missing') {
@@ -282,9 +289,11 @@ export function listDispatchIntentsByTicket(ticketId: string): DispatchIntent[] 
   assertNonEmpty('ticket_id', ticketId)
   return (
     withTeamDbVal((db: TeamDb) => {
-      return (db
-        .prepare('SELECT * FROM dispatch_intents WHERE ticket_id = ? ORDER BY created_at ASC')
-        .all(ticketId) as IntentRow[]).map(rowToIntent)
+      return (
+        db
+          .prepare('SELECT * FROM dispatch_intents WHERE ticket_id = ? ORDER BY created_at ASC')
+          .all(ticketId) as IntentRow[]
+      ).map(rowToIntent)
     }, [] as DispatchIntent[]) ?? []
   )
 }

@@ -1,3 +1,4 @@
+/* oxlint-disable react-hooks/exhaustive-deps -- pre-existing dependency lists at wakii-dev tip; refactors are out of rot-fix scope */
 import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { forgeOwnerHostIdForWorkspace } from '@/runtime/source-control/forge/forge-credential-target'
 import { gitLabApiFor } from '@/runtime/repository-gitlab/gitlab-owner-api'

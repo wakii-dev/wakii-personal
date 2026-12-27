@@ -35,7 +35,10 @@ function renderSetting(
   act(() => {
     root?.render(
       <EditorCaretAnimationSetting
-        settings={{ ...getDefaultSettings(join('test', 'home')), editorCursorSmoothCaretAnimation: caretAnimation }}
+        settings={{
+          ...getDefaultSettings(join('test', 'home')),
+          editorCursorSmoothCaretAnimation: caretAnimation
+        }}
         updateSettings={updateSettings}
       />
     )

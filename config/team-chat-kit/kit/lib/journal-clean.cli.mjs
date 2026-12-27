@@ -12,8 +12,8 @@ const IDLE_MS = 48 * 3600_000
 function dbPath() {
   const env = process.env.ORCA_APP_DATA
   const home = homedir()
-  if (env) return join(env, 'team-chat', 'team-chat.db')
-  if (process.platform === 'darwin') return join(home, 'Library', 'Application Support', 'orca', 'team-chat', 'team-chat.db')
+  if (env) {return join(env, 'team-chat', 'team-chat.db')}
+  if (process.platform === 'darwin') {return join(home, 'Library', 'Application Support', 'orca', 'team-chat', 'team-chat.db')}
   if (process.platform === 'win32') {
     const base = process.env.APPDATA || join(home, 'AppData', 'Roaming')
     return join(base, 'orca', 'team-chat', 'team-chat.db')
@@ -42,7 +42,7 @@ try {
   for (const row of db.prepare("SELECT ts, payload FROM messages WHERE room = ? AND role = 'owner'").all(room)) {
     let text = ''
     try { text = JSON.parse(row.payload).text || '' } catch { text = '' }
-    if (text) msgs.push({ ts: Number(row.ts), text })
+    if (text) {msgs.push({ ts: Number(row.ts), text })}
   }
 } catch (e) {
   console.error(`⚠ không đọc được team-chat.db (${e.message}) — sweep không có tín hiệu tin, chỉ dùng state firstSeen`)
@@ -67,7 +67,7 @@ const now = Date.now()
 const openItems = []
 for (const l of lines) {
   const t = l.trim()
-  if (t.startsWith('- [ ]')) openItems.push({ raw: t, line: l })
+  if (t.startsWith('- [ ]')) {openItems.push({ raw: t, line: l })}
 }
 const before = openItems.length
 const { closeLines } = sweepJournal({ items: openItems, msgs, now, state, idleMs: IDLE_MS })
@@ -77,14 +77,14 @@ const newClosed = []
 const out = lines.map((l) => {
   const t = l.trim()
   const rep = closeLines.get(t)
-  if (rep === undefined) return l
+  if (rep === undefined) {return l}
   newClosed.push(rep)
   const indent = l.slice(0, l.length - l.trimStart().length)
   return indent + rep
 })
 let fileChanged = newClosed.length > 0
 if (fileChanged) {
-  copyFileSync(journalPath, journalPath + '.bak')
+  copyFileSync(journalPath, `${journalPath  }.bak`)
   writeFileSync(journalPath, out.join('\n'))
 }
 
@@ -92,7 +92,7 @@ if (fileChanged) {
 const remaining = []
 for (const l of out) {
   const t = l.trim()
-  if (t.startsWith('- [ ]')) remaining.push({ raw: t })
+  if (t.startsWith('- [ ]')) {remaining.push({ raw: t })}
 }
 const { state: nextState } = sweepJournal({ items: remaining, msgs, now, state, idleMs: IDLE_MS })
 const oldMeta = state.__meta__ || {}

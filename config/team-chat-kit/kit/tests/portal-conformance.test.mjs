@@ -15,11 +15,10 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import { mkdtempSync, mkdirSync, existsSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
-const KIT = join(dirname(fileURLToPath(import.meta.url)), '..')
+const KIT = join(import.meta.dirname, '..')
 const CHAT = join(KIT, 'bin', 'team-chat')
 const ORCH = join(KIT, 'bin', 'team-orch')
 
@@ -50,12 +49,14 @@ async function scenario(name) {
   }
   function assertPortalColumns(database) {
     const cols = database.prepare('PRAGMA table_info(gates)').all().map((c) => c.name)
-    for (const col of PORTAL_GATE_COLUMNS) assert.ok(cols.includes(col), `thiếu cột portal đọc: ${col}`)
+    for (const col of PORTAL_GATE_COLUMNS) {
+      assert.ok(cols.includes(col), `thiếu cột portal đọc: ${col}`)
+    }
   }
   function markerPath(cwd) {
     // bin ghi key = b64(PWD realpath — macOS /tmp symlink → /private/var...)
     const real = fs.realpathSync(cwd)
-    return join(gatesDir, Buffer.from(real).toString('base64url') + '.json')
+    return join(gatesDir, `${Buffer.from(real).toString('base64url')}.json`)
   }
   return {
     root, dbPath, env, assertPortalColumns, markerPath,
@@ -126,7 +127,9 @@ test('P6.1 conformance: replay send tagged → gate → resolve → marker → e
   // (3) resolve qua team-orch gate-resolve — marker đóng + gate approved
   const gateFile = s.markerPath(cwd)
   assert.ok(existsSync(gateFile), 'marker không tồn tại sau plan')
-  if (!existsSync(gateFile)) throw new Error('marker missing: ' + gateFile + ' — dir: ' + fs.readdirSync(gatesDir).join(','))
+  if (!existsSync(gateFile)) {
+      throw new Error(`marker missing: ${gateFile} — dir: ${fs.readdirSync(gatesDir).join(',')}`)
+    }
   r = s.orch(['gate-resolve', '--plan', '--worktree', fs.realpathSync(cwd)])
   assert.equal(r.status, 0, r.stderr)
   const marker = JSON.parse(readFileSync(gateFile, 'utf8'))
@@ -142,7 +145,9 @@ test('P6.1 conformance: replay send tagged → gate → resolve → marker → e
   // (5) [DECISION] echo hiển thị trong room
   r = s.chat(['send', '[DECISION] decided_by=B, qua portal — plan được duyệt', '--from', 'portal',
               '--role', 'owner', '--channel', 'epic-replay'])
-  if (r.status !== 0) throw new Error('PLAN FAIL: ' + r.stderr)
+  if (r.status !== 0) {
+      throw new Error(`PLAN FAIL: ${r.stderr}`)
+    }
   const decision = s.rows("SELECT kind, payload FROM messages WHERE room='epic-replay' AND kind='DECISION' ORDER BY ts DESC LIMIT 1")
   assert.ok(decision.length >= 1, 'thiếu tin [DECISION] trong room')
 })

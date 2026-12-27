@@ -93,7 +93,7 @@ export class RecoverableRenderErrorBoundary extends React.Component<Props, State
           <div className="font-medium text-foreground">
             {this.props.title ??
               translate(
-                'auto.components.error.boundaries.RecoverableRenderErrorBoundary.ab855c11f4',
+                'auto.components.error.boundaries.RecoverableRenderErrorBoundary.ffb0537413',
                 'This part of Wakii hit an error.'
               )}
           </div>

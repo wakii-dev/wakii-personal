@@ -36,7 +36,7 @@ export class AppError extends Error {
     message: string,
     public readonly code: string,
     public readonly statusCode: number = 500,
-    public readonly details?: unknown,
+    public readonly details?: unknown
   ) {
     super(message)
     this.name = this.constructor.name
@@ -77,9 +77,7 @@ export class RateLimitError extends AppError {
 For operations where failure is expected and common (parsing, external calls):
 
 ```typescript
-type Result<T, E = AppError> =
-  | { ok: true; value: T }
-  | { ok: false; error: E }
+type Result<T, E = AppError> = { ok: true; value: T } | { ok: false; error: E }
 
 function ok<T>(value: T): Result<T> {
   return { ok: true, value }
@@ -123,10 +121,10 @@ function handleApiError(error: unknown): NextResponse {
         error: {
           code: error.code,
           message: error.message,
-          ...(error.details ? { details: error.details } : {}),
-        },
+          ...(error.details ? { details: error.details } : {})
+        }
       },
-      { status: error.statusCode },
+      { status: error.statusCode }
     )
   }
 
@@ -137,13 +135,13 @@ function handleApiError(error: unknown): NextResponse {
         error: {
           code: 'VALIDATION_ERROR',
           message: 'Request validation failed',
-          details: error.issues.map(i => ({
+          details: error.issues.map((i) => ({
             field: i.path.join('.'),
-            message: i.message,
-          })),
-        },
+            message: i.message
+          }))
+        }
       },
-      { status: 422 },
+      { status: 422 }
     )
   }
 
@@ -151,7 +149,7 @@ function handleApiError(error: unknown): NextResponse {
   console.error('Unexpected error:', error)
   return NextResponse.json(
     { error: { code: 'INTERNAL_ERROR', message: 'An unexpected error occurred' } },
-    { status: 500 },
+    { status: 500 }
   )
 }
 
@@ -308,16 +306,8 @@ interface RetryOptions {
   retryIf?: (error: unknown) => boolean
 }
 
-async function withRetry<T>(
-  fn: () => Promise<T>,
-  options: RetryOptions = {},
-): Promise<T> {
-  const {
-    maxAttempts = 3,
-    baseDelayMs = 500,
-    maxDelayMs = 10_000,
-    retryIf = () => true,
-  } = options
+async function withRetry<T>(fn: () => Promise<T>, options: RetryOptions = {}): Promise<T> {
+  const { maxAttempts = 3, baseDelayMs = 500, maxDelayMs = 10_000, retryIf = () => true } = options
 
   let lastError: unknown
 
@@ -330,7 +320,7 @@ async function withRetry<T>(
 
       const jitter = Math.random() * baseDelayMs
       const delay = Math.min(baseDelayMs * 2 ** (attempt - 1) + jitter, maxDelayMs)
-      await new Promise(resolve => setTimeout(resolve, delay))
+      await new Promise((resolve) => setTimeout(resolve, delay))
     }
   }
 
@@ -338,9 +328,9 @@ async function withRetry<T>(
 }
 
 // Usage: retry transient network errors, not 4xx
-const data = await withRetry(() => fetch('/api/data').then(r => r.json()), {
+const data = await withRetry(() => fetch('/api/data').then((r) => r.json()), {
   maxAttempts: 3,
-  retryIf: (error) => !(error instanceof AppError && error.statusCode < 500),
+  retryIf: (error) => !(error instanceof AppError && error.statusCode < 500)
 })
 ```
 
@@ -355,7 +345,7 @@ const USER_ERROR_MESSAGES: Record<string, string> = {
   FORBIDDEN: "You don't have permission to do that.",
   VALIDATION_ERROR: 'Please check your input and try again.',
   RATE_LIMITED: 'Too many requests. Please wait a moment and try again.',
-  INTERNAL_ERROR: 'Something went wrong on our end. Please try again later.',
+  INTERNAL_ERROR: 'Something went wrong on our end. Please try again later.'
 }
 
 export function getUserMessage(code: string): string {

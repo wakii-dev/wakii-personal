@@ -158,12 +158,12 @@ function fakeEngine(
   limits: { kind: string; percentUsed: number }[] = [],
   files: Record<string, string> = {},
 ) {
-  on('fs.read', ($, e) => {
+  on('fs.read', () => {
     const text = files[e.path]
-    if (text === undefined) throw new Error(`ENOENT ${e.path}`)
+    if (text === undefined) {throw new Error(`ENOENT ${e.path}`)}
     return { value: text }
   })
-  on('session.compact', async ($, e) => ({ messages: [{ role: 'user', text: 'summary', toolUses: [], toolResults: [] }], tokensBefore: 240_000, tokensAfter: 30_000 }) as never)
+  on('session.compact', async () => ({ messages: [{ role: 'user', text: 'summary', toolUses: [], toolResults: [] }], tokensBefore: 240_000, tokensAfter: 30_000 }) as never)
   on('session.usage', () => ({ value: { startedAt: 0, context: {}, rateLimits: limits } }) as never)
   on('session.start', async ($, e) => ({ cwd: e.cwd }) as never)
   on('session.end', async () => ({ sessionId: 's1' }) as never)
@@ -190,7 +190,7 @@ function fakeEngine(
     calls.status.push((e as { text?: string }).text)
     return { value: undefined }
   })
-  on('turn.step', async function* ($, e) {
+  on('turn.step', async ($, e) => {
     return {
       turnId: e.turnId,
       index: e.index,
@@ -206,7 +206,7 @@ async function step($: Engine, over: { turnId?: string; index?: number; agentId?
   const stream = $.turn.step({ turnId: 't1', index: 0, model: 'claude-sonnet-5-5', messageCount: 3, ...over } as never)
   for (;;) {
     const n = await stream.next()
-    if (n.done) return n.value
+    if (n.done) {return n.value}
   }
 }
 

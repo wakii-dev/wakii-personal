@@ -13,10 +13,9 @@
 // }
 // File spec thiếu → throw Error (caller quyết; test case 3neo hành vi này).
 import { readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import {  join  } from 'node:path'
 
-const MODULE_DIR = dirname(fileURLToPath(import.meta.url))
+const MODULE_DIR = import.meta.dirname
 // kit/lib → root repo (6 mức); dùng làm mặc định cho rules/ + AGENTS.md.
 const REPO_ROOT = join(MODULE_DIR, '..', '..', '..', '..', '..', '..')
 
@@ -66,7 +65,7 @@ export function extractImmutableRules(sourceFiles, opts = {}) {
     const lines = read(file).split('\n')
     for (let i = 0; i < lines.length; i++) {
       const m = lines[i].match(/^\s*(?:- )?\*\*(.+)$/)
-      if (m) rules.push({ rule: lines[i].trim(), source: `${file}:${i + 1}`, line: i + 1 })
+      if (m) {rules.push({ rule: lines[i].trim(), source: `${file}:${i + 1}`, line: i + 1 })}
     }
   }
   return rules
@@ -78,7 +77,7 @@ export function scanClarificationMarkers(text) {
   const lines = text.split('\n')
   for (let i = 0; i < lines.length; i++) {
     const m = lines[i].match(/\*\*\[CHƯA RỐ:\s*([^\]]+)\]\*\*/)
-    if (m) markers.push({ line: i + 1, detail: m[1].trim() })
+    if (m) {markers.push({ line: i + 1, detail: m[1].trim() })}
   }
   return markers
 }

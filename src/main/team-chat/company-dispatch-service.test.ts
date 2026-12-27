@@ -146,9 +146,9 @@ describe('company-dispatch-service (BO-003)', () => {
     expect(() =>
       svc.createAuthorizedDispatchIntent(baseInput({ ticketId: '  ' }) as never)
     ).toThrow(/ticket_id/)
-    expect(() =>
-      svc.createAuthorizedDispatchIntent(baseInput({ action: '' }) as never)
-    ).toThrow(/action/)
+    expect(() => svc.createAuthorizedDispatchIntent(baseInput({ action: '' }) as never)).toThrow(
+      /action/
+    )
     expect(() =>
       svc.createAuthorizedDispatchIntent(baseInput({ policyVersion: '' }) as never)
     ).toThrow(/policy_version/)

@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- pre-existing length at wakii-dev tip; split deferred to a focused refactor */
 import { botShareScopedView } from '../../../bots/team-share/bot-share-scoped-view'
 import { botToolsEpoch, forgetBotToolsEpoch } from '../../../bots/bot-tools-revision'
 import { join } from 'node:path'
@@ -113,7 +114,6 @@ export async function toolsHomeFor(
     release.abort()
   }
 }
-
 
 /**
  * Moves saved values an older Orca left in the bot's tools file, and in the Claude config of the

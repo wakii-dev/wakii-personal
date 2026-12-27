@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- pre-existing length at wakii-dev tip; split deferred to a focused refactor */
 // A bot's items as its Items tab shows them (every open one, closed ones by page), read from the bot's
 // host and re-read when its items or workers change; and the owner's writes to them.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -96,7 +97,11 @@ export function readMoreBotItems(bot: BotRef): Promise<BotItemsRead | null> {
 }
 
 // Fork union: fork's closed-pages pager continues the same host read (cursor is host-side state).
-export function readMoreClosedItems(bot: BotRef, _cursor: string | null, _chats: readonly string[] | null): Promise<BotItemsRead | null> {
+export function readMoreClosedItems(
+  bot: BotRef,
+  _cursor: string | null,
+  _chats: readonly string[] | null
+): Promise<BotItemsRead | null> {
   return itemsRead.requestMore(bot)
 }
 

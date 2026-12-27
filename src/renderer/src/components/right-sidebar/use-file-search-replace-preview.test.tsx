@@ -18,7 +18,12 @@ function candidate(path: string): SearchFileResult {
 }
 
 function makeIo(files: Record<string, string>): ReplaceAllIo {
-  const stats = new Map(Object.entries(files).map(([path, content]) => [path, { size: content.length, isDirectory: false, mtime: 1 }]))
+  const stats = new Map(
+    Object.entries(files).map(([path, content]) => [
+      path,
+      { size: content.length, isDirectory: false, mtime: 1 }
+    ])
+  )
   const contents = new Map(Object.entries(files))
   return {
     stat: vi.fn(async (filePath: string) => {

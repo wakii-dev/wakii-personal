@@ -6,15 +6,14 @@
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { readFileSync as rf } from 'node:fs'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
+const HERE = import.meta.dirname
 const BIN = join(HERE, '..', 'bin', 'team-memory')
 const ORCH = join(HERE, '..', 'bin', 'team-orch')
 const KIT_JSON = join(HERE, '..', 'kit.json')
-const ok = (cond, msg) => { if (!cond) { console.error('FAIL: ' + msg); process.exit(1) } }
+const ok = (cond, msg) => { if (!cond) { console.error(`FAIL: ${  msg}`); process.exit(1) } }
 const today = new Date().toLocaleDateString('sv-SE') // YYYY-MM-DD theo local (không UTC)
 
 // Root theo rule botsRootFolder: ORCA_APP_DATA lệch profile chuẩn → <env>/bots.
@@ -22,8 +21,8 @@ const app = mkdtempSync(join(tmpdir(), 'tm-app-'))
 const envOf = (home) => ({ PATH: process.env.PATH, HOME: home, ORCA_APP_DATA: app })
 const seedBot = (name, home) => {
   mkdirSync(join(app, 'bots', name, 'memory'), { recursive: true })
-  writeFileSync(join(app, 'bots', name, 'SOUL.md'), 'SOUL CỦA ' + name + '\n')
-  if (home) return join(app, 'bots', name)
+  writeFileSync(join(app, 'bots', name, 'SOUL.md'), `SOUL CỦA ${  name  }\n`)
+  if (home) {return join(app, 'bots', name)}
   return join(app, 'bots', name)
 }
 const run = (args, env) => spawnSync('python3', ['-I', BIN, ...args], { encoding: 'utf8', env })
@@ -31,12 +30,12 @@ const run = (args, env) => spawnSync('python3', ['-I', BIN, ...args], { encoding
 // 1) append 1 fact → dòng "- <fact> · from: worker <bot> <YYYY-MM-DD>"
 seedBot('smith')
 let r = run(['--bot', 'smith', '--topic', 'dispatch-quirks', '--fact', 'kv captain.alive vuốt mỗi tick'], envOf(app))
-ok(r.status === 0, 'append fact đầu exit 0, stderr: ' + r.stderr)
+ok(r.status === 0, `append fact đầu exit 0, stderr: ${  r.stderr}`)
 const topicPath = join(app, 'bots', 'smith', 'memory', 'dispatch-quirks.md')
 ok(existsSync(topicPath), 'file memory/<topic>.md được tạo')
 const line1 = readFileSync(topicPath, 'utf8').trimEnd().split('\n')[0]
 ok(line1 === `- kv captain.alive vuốt mỗi tick · from: worker smith ${today}`,
-  'dòng fact + provenance khớp BOT_MEMORY_SOURCE_SEPARATOR, thấy: ' + line1)
+  `dòng fact + provenance khớp BOT_MEMORY_SOURCE_SEPARATOR, thấy: ${  line1}`)
 
 // 2) dedupe — fact trùng → skip, file không thêm dòng
 r = run(['--bot', 'smith', '--topic', 'dispatch-quirks', '--fact', 'kv captain.alive vuốt mỗi tick'], envOf(app))
@@ -57,8 +56,8 @@ ok(!readFileSync(topicPath, 'utf8').includes('AKIA'), 'secret KHÔNG rò vào fi
 
 // 5) cap spam — cùng worker+topic quá 5 dòng/ngày → chặn dòng thứ 6
 for (let i = 1; i <= 5; i++) {
-  r = run(['--bot', 'smith', '--topic', 'cap-topic', '--fact', 'fact riêng ' + i], envOf(app))
-  ok(r.status === 0, 'fact ' + i + '/5 trong cap exit 0')
+  r = run(['--bot', 'smith', '--topic', 'cap-topic', '--fact', `fact riêng ${  i}`], envOf(app))
+  ok(r.status === 0, `fact ${  i  }/5 trong cap exit 0`)
 }
 r = run(['--bot', 'smith', '--topic', 'cap-topic', '--fact', 'fact riêng 6 vượt cap'], envOf(app))
 ok(r.status !== 0, 'dòng thứ 6 cùng ngày → chặn')
@@ -107,9 +106,9 @@ ok(provides.includes('team-memory'), 'kit.json provides[] có team-memory')
 writeFileSync(join(homeStd, '.orca', 'bots', 'weaver', 'MEMORY.md'), '- bot tự ghi\n')
 mkdirSync(join(homeStd, '.orca', 'bots', 'no-memory-dir'), { recursive: true })
 r = run(['report', '--json'], envStd)
-ok(r.status === 0, 'report --json exit 0, stderr: ' + r.stderr)
+ok(r.status === 0, `report --json exit 0, stderr: ${  r.stderr}`)
 const rep = JSON.parse(r.stdout)
-ok(rep.bots === 2, 'report: 2 bot có memory/ (bỏ qua bot không có memory/), thấy: ' + rep.bots)
+ok(rep.bots === 2, `report: 2 bot có memory/ (bỏ qua bot không có memory/), thấy: ${  rep.bots}`)
 ok(rep.bots_with_worker_memory === 2, 'report: 2 bot có dòng worker')
 ok(rep.writeback_rate === 1, 'report: writeback_rate 1')
 ok(rep.worker_lines === 2 && rep.worker_lines_7d === 2, 'report: 2 worker dòng, hết trong 7 ngày')

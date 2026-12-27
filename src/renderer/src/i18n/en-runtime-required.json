@@ -137,7 +137,25 @@
         "activityMonitorCount_one": "Monitoring {{count}} background task",
         "activityMonitorCount_other": "Monitoring {{count}} background tasks",
         "activitySubagentCount_one": "{{count}} subagent running",
-        "activitySubagentCount_other": "{{count}} subagents running"
+        "activitySubagentCount_other": "{{count}} subagents running",
+        "continuedCount_one": "Resumed {{count}} chat",
+        "continuedCount_other": "Resumed {{count}} chats",
+        "notConfirmedCount_one": "Couldn’t confirm {{count}} chat was resumed",
+        "notConfirmedCount_other": "Couldn’t confirm {{count}} chats were resumed",
+        "notConfirmedOtherCount_one": "Couldn’t confirm {{count}} other chat was resumed",
+        "notConfirmedOtherCount_other": "Couldn’t confirm {{count}} other chats were resumed",
+        "notContinuedCount_one": "{{count}} chat couldn’t be resumed",
+        "notContinuedCount_other": "{{count}} chats couldn’t be resumed",
+        "resumeChats_one": "Resume {{count}} chat",
+        "resumeChats_other": "Resume {{count}} chats",
+        "serverResumeHereCount_one": "Resume {{count}} chat started here",
+        "serverResumeHereCount_other": "Resume {{count}} chats started here"
+      },
+      "NativeChatResumeRunPanel": {
+        "resumedOfTotal_one": "Resumed {{resumed}} of {{count}} chat",
+        "resumedOfTotal_other": "Resumed {{resumed}} of {{count}} chats",
+        "resumingCount_one": "Resuming {{count}} chat",
+        "resumingCount_other": "Resuming {{count}} chats"
       },
       "NativeChatResumeToast": {
         "didntResumeOn_one": "{{count}} agent didn’t resume on {{machine}}.",
@@ -425,6 +443,43 @@
               "eda2cea3ad": "Failed to export PDF"
             }
           }
+        },
+        "git": {
+          "blame": {
+            "hover": {
+              "card": {
+                "strings": {
+                  "0eae340db7": "Copy SHA",
+                  "3391c6e774": "Loading diff…",
+                  "40fa6020df": "Blame previous",
+                  "72ed431302": "Viewing blame at",
+                  "8e4efd3b58": "Could not load the diff.",
+                  "90ad97b410": "committed",
+                  "9e1ebf17fd": "Diff is truncated — the file is too large.",
+                  "a50716ea63": "View commit",
+                  "b82be82a58": "Back to HEAD",
+                  "d100bd0ac1": "Binary file — no text diff."
+                }
+              }
+            },
+            "strings": {
+              "1f078da5df": "Commit",
+              "1f32d46ce0": "File has too many lines for inline blame.",
+              "2f33a41d63": "Date",
+              "5d58990105": "File is too large for inline blame.",
+              "6f3313de46": "Author",
+              "e6fc8a66b3": "unsaved changes",
+              "f553e19e41": "You"
+            }
+          },
+          "context": {
+            "menu": {
+              "strings": {
+                "59d25cc797": "Toggle File Blame",
+                "99fa55520a": "Open File History"
+              }
+            }
+          }
         }
       },
       "github": {
@@ -647,6 +702,16 @@
               }
             }
           },
+          "file": {
+            "explorer": {
+              "wakii": {
+                "open": {
+                  "1661f00e0e": "Could not read the mindmap file — opening it as text.",
+                  "5f05f7de28": "This file is not a valid mindmap — opening it as text."
+                }
+              }
+            }
+          },
           "fileExplorerMultiDrag": {
             "moreItems_one": "+{{count}} more",
             "moreItems_other": "+{{count}} more"
@@ -717,6 +782,18 @@
               }
             }
           },
+          "teamChat": {
+            "composerPlaceholder": "Message",
+            "createRoom": "Tạo room",
+            "empty": "No messages yet",
+            "gateApprove": "Duyệt",
+            "gateFail": "Duyệt thất bại — thử lại",
+            "gatePending": "[PLAN] chờ duyệt",
+            "gateReject": "Từ chối",
+            "room": "Room",
+            "send": "Send",
+            "wtNoRoom": "Worktree này chưa có room"
+          },
           "useFileDeletion": {
             "deleteItems_one": "Delete {{count}} item?",
             "deleteItems_other": "Delete {{count}} items?",
@@ -761,6 +838,14 @@
           "0c9a33f468": "Capture app windows so agents can inspect visual state.",
           "4d03dec2d0": "Read app interface trees and perform requested actions.",
           "6b5a2cd3a5": "Accessibility"
+        },
+        "GeneralEditorSettingsSection": {
+          "7fef986df3": "Sticky Scroll",
+          "e9731181a3": "Keep the current scope header pinned at the top of the file editor."
+        },
+        "InlineBlameSetting": {
+          "683fd9af0f": "Inline Blame",
+          "9142b8bc2f": "Show commit author, date and summary at the end of the current line in the file editor."
         },
         "McpConfigSection": {
           "detectedServers_one": "{{detected}} detected · {{count}} server",
@@ -1178,12 +1263,20 @@
       "status": {
         "bar": {
           "NativeChatResumeStatusSegment": {
+            "ariaLabelCount_one": "{{count}} agent available to resume",
+            "ariaLabelCount_other": "{{count}} agents available to resume",
+            "chatsFailedAria_one": "{{count}} agent failed to resume. Click for details.",
+            "chatsFailedAria_other": "{{count}} agents failed to resume. Click for details.",
             "chatsFailedLabel_one": "{{count}} agent failed to resume",
             "chatsFailedLabel_other": "{{count}} agents failed to resume",
+            "checkAriaCount_one": "{{count}} agent to check after resuming. Click for details.",
+            "checkAriaCount_other": "{{count}} agents to check after resuming. Click for details.",
             "checkLabelCount_one": "{{count}} agent to check",
             "checkLabelCount_other": "{{count}} agents to check",
             "labelCount_one": "{{count}} agent to resume",
             "labelCount_other": "{{count}} agents to resume",
+            "resumedAriaCount_one": "{{count}} agent resumed. Click to see it.",
+            "resumedAriaCount_other": "{{count}} agents resumed. Click to see them.",
             "resumedLabelCount_one": "{{count}} agent resumed",
             "resumedLabelCount_other": "{{count}} agents resumed"
           },
@@ -1206,6 +1299,8 @@
             "runningSkills_other": "Updating {{count}} skills…"
           },
           "SshStatusSegment": {
+            "connectedHostCount_one": "{{count}} host",
+            "connectedHostCount_other": "{{count}} hosts",
             "moreSshHostMatches_one": "{{count}} more match. Keep typing to narrow it down.",
             "moreSshHostMatches_other": "{{count}} more matches. Keep typing to narrow them down.",
             "moreSshHosts_one": "Find {{count}} more SSH host…",
@@ -1417,6 +1512,10 @@
         "symlink": "Symbolic links cannot be attached.",
         "unsupported": "Unsupported file type."
       },
+      "emulator": {
+        "androidSdkNotFound": "Android SDK not found. Install Android Studio and set ANDROID_HOME.",
+        "xcodeSimulatorToolsUnavailable": "Xcode Simulator tools are unavailable. Install full Xcode, open it once, then select it with `sudo xcode-select --switch /Applications/Xcode.app/Contents/Developer`."
+      },
       "feedback": {
         "image": {
           "attachments": {
@@ -1568,6 +1667,28 @@
           "localBaseRefSyncTooltip_other": "Move {{count}} commits to a new branch, then match {{value0}}",
           "localBaseRefSyncedMoved_one": "New branch {{value0}} has your {{count}} commit",
           "localBaseRefSyncedMoved_other": "New branch {{value0}} has your {{count}} commits"
+        }
+      }
+    },
+    "viewer": {
+      "viewer-toolbar": {
+        "kindArea": {
+          "e5f6a7b8c9": "Area"
+        },
+        "kindEpic": {
+          "a1b2c3d4e5": "Epic"
+        },
+        "kindFile": {
+          "f6a7b8c9d0": "File"
+        },
+        "kindSf": {
+          "b2c3d4e5f6": "SF"
+        },
+        "kindStep": {
+          "d4e5f6a7b8": "Step"
+        },
+        "kindTask": {
+          "c3d4e5f6a7": "Task"
         }
       }
     },
@@ -1811,7 +1932,6 @@
         "cloudflare": "Manage Workers, DNS and the rest of an account",
         "context7": "Current docs and examples for code libraries",
         "datadog": "Search logs, metrics and monitors",
-        "gitlab": "Read and update issues and merge requests",
         "granola": "Search meeting notes and transcripts",
         "intercom": "Search conversations, contacts and articles",
         "neon": "Run SQL and manage Postgres branches",
@@ -1964,6 +2084,12 @@
         "repoCount_other": "{{count}} repos"
       }
     },
+    "google": {
+      "headline": {
+        "toFix_one": "Almost there: 1 thing to fix",
+        "toFix_other": "Almost there: {{count}} things to fix"
+      }
+    },
     "groups": {
       "allBotsCount": "All bots · {{count}}",
       "correctMention": "Correct mention",
@@ -2102,7 +2228,6 @@
         }
       }
     },
-    "upNext": {},
     "webhooks": {
       "card": {
         "starts": "Webhook · starts “{{automation}}”",
@@ -3289,6 +3414,12 @@
     "workspace": {
       "cleanup": {
         "browse": {
+          "selectAllSafetyChecked_one": "Select {{count}} safety-checked workspace",
+          "selectAllSafetyChecked_other": "Select all {{count}} safety-checked workspaces",
+          "selectionVanishedCount_one": "{{count}} selected workspace no longer exists.",
+          "selectionVanishedCount_other": "{{count}} selected workspaces no longer exist.",
+          "selectionWithheldCount_one": "{{count}} selected workspace is hidden by the current filters and was deselected.",
+          "selectionWithheldCount_other": "{{count}} selected workspaces are hidden by the current filters and were deselected.",
           "workspaceCount_one": "{{count}} workspace",
           "workspaceCount_other": "{{count}} workspaces"
         },
@@ -3578,11 +3709,32 @@
       "tfc425a57": "Multipass VM Recipes"
     }
   },
+  "profileState": {
+    "copyChoice": {
+      "archiveNote": "Orca archives both copies before switching, then restarts.",
+      "cause": "This usually happens after opening the profile in an older version of Orca.",
+      "sqliteOption": "SQLite: what this version of Orca saved. Changes made in the older version are discarded."
+    },
+    "repairChoice": {
+      "damagedCopyKept": "Orca keeps a copy of the damaged file in its data folder, then restarts.",
+      "newerProjectsRemoved": "Projects added after that backup will be removed from Orca, along with their workspace details. Files on disk are not touched.",
+      "projectsForgotten": "Orca will forget your projects and their workspace details. Files on disk are not touched."
+    },
+    "startupRecovery": {
+      "copyCommandDetail": "Copy the recovery command, then run it after Orca closes.",
+      "message": "Orca cannot safely open this profile.",
+      "quitDetail": "Quit Orca and resolve the profile-state authority before retrying.",
+      "title": "Orca profile state cannot be opened"
+    }
+  },
   "projectViews": {
     "error": {
       "tooLargeCount_one": "This view has {{count}} item — too large to render in Orca. Narrow the view's filter on GitHub.",
       "tooLargeCount_other": "This view has {{count}} items — too large to render in Orca. Narrow the view's filter on GitHub."
     }
+  },
+  "recipes": {
+    "inputsMissing": "Missing inputs: {{input.name}}"
   },
   "resourceManager": {
     "cleanup": {

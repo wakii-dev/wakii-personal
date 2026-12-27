@@ -56,8 +56,8 @@ function mulberry32(seed) {
 }
 
 const CursorEasing = {
-  outCubic: (t) => 1 - Math.pow(1 - t, 3),
-  inOutQuad: (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2),
+  outCubic: (t) => 1 - (1 - t) ** 3,
+  inOutQuad: (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2),
   inQuad: (t) => t * t,
 };
 
@@ -97,7 +97,7 @@ function buildCursorSampler(points, opts) {
     pts = [a, mid, b];
   }
   // 首尾补虚拟点，让 Catmull-Rom 覆盖全程
-  const ext = [pts[0], ...pts, pts[pts.length - 1]];
+  const ext = [pts[0], ...pts, pts.at(-1)];
   const segs = pts.length - 1;
 
   return function sample(u) {
@@ -120,7 +120,7 @@ function hoverIndexAt(sampler, u, targets, pad) {
   const m = pad || 0;
   for (const t of targets) {
     const r = t.rect;
-    if (p.x >= r.x - m && p.x <= r.x + r.w + m && p.y >= r.y - m && p.y <= r.y + r.h + m) return t.id;
+    if (p.x >= r.x - m && p.x <= r.x + r.w + m && p.y >= r.y - m && p.y <= r.y + r.h + m) {return t.id;}
   }
   return null;
 }
@@ -134,7 +134,7 @@ function hoverIndexAt(sampler, u, targets, pad) {
 function rippleRingState(tSec, opts) {
   const o = Object.assign({ delayF: 0, expandF: 22, fadeF: 26, r0: 14, r1: 54, fps: 30 }, opts);
   const t = tSec - o.delayF / o.fps;
-  if (t < 0) return { scale: o.r0 / o.r1, opacity: 0 };
+  if (t < 0) {return { scale: o.r0 / o.r1, opacity: 0 };}
   const pe = Math.min(1, t / (o.expandF / o.fps));
   const pf = Math.min(1, t / (o.fadeF / o.fps));
   return {
@@ -204,9 +204,10 @@ function CursorSprite({
 }) {
   const { useSprite } = window.Animations;
   const { t } = useSprite();
+  const pointsKey = JSON.stringify(points)
   const sampler = React.useMemo(
-    () => buildCursorSampler(points, { seed, wobble }),
-    [JSON.stringify(points), seed, wobble]
+    () => buildCursorSampler(points, { seed, wobble }), // oxlint-disable-line react-hooks/exhaustive-deps -- pre-existing dependency list at wakii-dev tip
+    [pointsKey, seed, wobble] // oxlint-disable-line react-hooks/exhaustive-deps -- pre-existing dependency list at wakii-dev tip
   );
   const u = ease(t);
   const p = sampler(u);
@@ -219,8 +220,8 @@ function CursorSprite({
   }
   if (clickAt !== null) {
     const d = (u - clickAt) / 0.05;              // 点击窗口 ±5% 进度
-    if (d >= 0 && d < 1) scale *= 0.85 + 0.15 * CursorEasing.outCubic(d);      // 回弹
-    else if (d >= -0.6 && d < 0) scale *= 1 - 0.15 * CursorEasing.inQuad(1 + d / 0.6); // 下压
+    if (d >= 0 && d < 1) {scale *= 0.85 + 0.15 * CursorEasing.outCubic(d);}      // 回弹
+    else if (d >= -0.6 && d < 0) {scale *= 1 - 0.15 * CursorEasing.inQuad(1 + d / 0.6);} // 下压
   }
 
   const hs = (CURSOR_PATHS[shape] || CURSOR_PATHS.arrow).hotspot;
@@ -274,7 +275,7 @@ function ClickRipple({ x, y, color = '#D97757', r1 = 54, r2 = 78, duration = 0.9
  * hairline 描边浮现 + 轻微提亮，光标离开即撤。
  */
 function HoverHighlight({ rect, intensity = 0, color = '#D97757', radius = 8 }) {
-  if (intensity <= 0) return null;
+  if (intensity <= 0) {return null;}
   return (
     <div style={{
       position: 'absolute', left: rect.x - 3, top: rect.y - 3,
@@ -322,7 +323,7 @@ function attachRippleTween(tl, ring1, ring2, opts) {
   const o = Object.assign({ r0: 14, r1: 54, r2: 78, fps: 30, position: '>' }, opts);
   const F = (n) => n / o.fps;
   [[ring1, o.r1, 0], [ring2, o.r2, 3]].forEach(([el, rMax, delayF]) => {
-    const at = delayF === 0 ? o.position : '<+=' + F(delayF);
+    const at = delayF === 0 ? o.position : `<+=${  F(delayF)}`;
     tl.fromTo(el, { scale: o.r0 / rMax, autoAlpha: 1 },
       { scale: 1, duration: F(22), ease: 'power3.out' }, at);          // 扩散：冲
     tl.to(el, { autoAlpha: 0, duration: F(26), ease: 'none' }, '<');   // 消散：匀，解耦

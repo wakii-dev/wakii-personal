@@ -27,7 +27,7 @@ export function auditWorktrees(list, opts = {}) {
   const keep = []
 
   for (const entry of entries) {
-    if (!entry || typeof entry.path !== 'string' || entry.path === '') continue
+    if (!entry || typeof entry.path !== 'string' || entry.path === '') {continue}
     if (mainPath && entry.path === mainPath) {
       keep.push({ path: entry.path, branch: entry.branch ?? null, name: basename(entry.path) })
       continue

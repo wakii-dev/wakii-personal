@@ -1,3 +1,4 @@
+import type { GateTransitionEvent } from './decision-gates/decision-gate-store'
 import { CrewChanges } from '../crew/crew-changes'
 import Database from '../../../sqlite/sync-database'
 import { isSqliteCorruption } from '../../../sqlite/sqlite-read-failure'
@@ -89,7 +90,7 @@ class OrchestrationDbCore {
 
   /** Fork union: decision-gate transitions (fork's gate receipt store). */
 
-  gateTransitionListener: ((event: import('./decision-gates/decision-gate-store').GateTransitionEvent) => void) | null = null
+  gateTransitionListener: ((event: GateTransitionEvent) => void) | null = null
   /** In-memory listeners woken when `orchestration.brief` stamps `brief_fetched_at`. */
   readonly briefFetchedListeners = new Map<string, Set<(fetchedAt: string) => void>>()
 

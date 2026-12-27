@@ -46,7 +46,7 @@ describe('ceoProfileBlock', () => {
 
   it('chỉ giữ tối đa 8 rule — ưu tiên tần suất cao, hoà → mới hơn', () => {
     const rows = []
-    for (let i = 0; i < 10; i++) rows.push(row('CEO', 'owner', 'rule phẩy số ' + i + ' phải tuân thủ', i))
+    for (let i = 0; i < 10; i++) {rows.push(row('CEO', 'owner', `rule phẩy số ${i} phải tuân thủ`, i))}
     rows.push(row('CEO', 'owner', 'rule phẩy số 0 phải tuân thủ', 99)) // lặp → tần suất 2
     const block = ceoProfileBlock(rows)
     const ruleLines = block.split('\n').filter((l) => l.startsWith('- ['))

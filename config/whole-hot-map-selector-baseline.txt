@@ -64,6 +64,7 @@
 1 src/renderer/src/components/bots/google/use-google-setup-start.tsx:wildcard
 2 src/renderer/src/components/bots/hand-to-bot/HandToBotFlow.tsx:wildcard
 1 src/renderer/src/components/bots/items/bot-item-link-context.ts:wildcard
+1 src/renderer/src/components/bots/jira/BotJiraCard.tsx:wildcard
 1 src/renderer/src/components/bots/slack/SlackSetupMount.tsx:wildcard
 1 src/renderer/src/components/bots/use-bot-access-place.ts:wildcard
 1 src/renderer/src/components/bots/use-bot-chat-composer-room.tsx:wildcard
@@ -101,6 +102,7 @@
 1 src/renderer/src/components/cmd-j/palette-live-status.tsx:tabsByWorktree
 1 src/renderer/src/components/cmd-j/palette-live-status.tsx:terminalLayoutsByTabId
 1 src/renderer/src/components/cmd-j/palette-live-status.tsx:wildcard
+6 src/renderer/src/components/command-palette/CommandPalette.tsx:wildcard
 2 src/renderer/src/components/dashboard/AgentDashboardDrawer.tsx:wildcard
 1 src/renderer/src/components/dashboard/popout-bridge/useDashboardPopoutBridge.ts:wildcard
 5 src/renderer/src/components/dashboard/rows/use-agent-row-conversation-name.ts:wildcard
@@ -116,6 +118,7 @@
 3 src/renderer/src/components/dashboard/snapshot/useLiveDashboardSnapshot.ts:wildcard
 2 src/renderer/src/components/diff-comments/use-diff-comment-owner.ts:wildcard
 1 src/renderer/src/components/diff-comments/use-visible-worktree-diff-comments.ts:wildcard
+1 src/renderer/src/components/editor/EditorContent.tsx:wildcard
 6 src/renderer/src/components/editor/EditorPanel.tsx:wildcard
 2 src/renderer/src/components/editor/autosave/EditorAutosaveController.tsx:wildcard
 1 src/renderer/src/components/editor/blame/use-monaco-git-blame.ts:wildcard
@@ -168,6 +171,10 @@
 1 src/renderer/src/components/integrations/source-control/source-control-preflight-card-status.ts:wildcard
 1 src/renderer/src/components/languages/use-ui-language-selection.ts:wildcard
 1 src/renderer/src/components/managed-runtime/ManagedRuntimeRemoveDialog.tsx:wildcard
+2 src/renderer/src/components/native-chat-recovery/NativeChatResumeOnRestartModal.tsx:wildcard
+2 src/renderer/src/components/native-chat-recovery/dialogs/NativeChatResumeAutoNote.tsx:wildcard
+2 src/renderer/src/components/native-chat-recovery/tree/NativeChatResumeOnRestartGroups.tsx:wildcard
+4 src/renderer/src/components/native-chat-recovery/tree/native-chat-resume-workspace-lookups.ts:wildcard
 1 src/renderer/src/components/native-chat/NativeChatBotCreateOfferCard.tsx:wildcard
 2 src/renderer/src/components/native-chat/NativeChatSignInOffer.tsx:wildcard
 1 src/renderer/src/components/native-chat/automation-run/NativeChatAutomationRunBody.tsx:wildcard
@@ -231,6 +238,7 @@
 1 src/renderer/src/components/right-sidebar/checks-panel/comments/comment-controls.tsx:wildcard
 3 src/renderer/src/components/right-sidebar/checks-panel/panel/use-checks-panel-controller-state.tsx:wildcard
 1 src/renderer/src/components/right-sidebar/checks-panel/review-state/use-checks-panel-context-state.tsx:wildcard
+2 src/renderer/src/components/right-sidebar/file-explorer-open-editors.ts:wildcard
 3 src/renderer/src/components/right-sidebar/file-explorer/content-search/useFileSearchRunner.ts:wildcard
 2 src/renderer/src/components/right-sidebar/file-explorer/content-search/useFileSearchScope.ts:wildcard
 2 src/renderer/src/components/right-sidebar/file-explorer/navigation/file-explorer-operation-owner.ts:wildcard
@@ -250,6 +258,7 @@
 1 src/renderer/src/components/right-sidebar/ports/PortsPanel.tsx:wildcard
 1 src/renderer/src/components/right-sidebar/ports/relayed-forwards-host-note.tsx:wildcard
 1 src/renderer/src/components/right-sidebar/source-control/ai/use-source-control-action-agent-choice.ts:wildcard
+1 src/renderer/src/components/right-sidebar/source-control/ai/use-source-control-launchable-agents.ts:wildcard
 2 src/renderer/src/components/right-sidebar/source-control/ai/useSourceControlAgentActionDialog.ts:wildcard
 1 src/renderer/src/components/right-sidebar/source-control/branches/WorkspaceBranchPicker.tsx:wildcard
 1 src/renderer/src/components/right-sidebar/source-control/branches/use-workspace-copy-status.ts:wildcard
@@ -268,6 +277,7 @@
 1 src/renderer/src/components/right-sidebar/source-control/sync/use-status-refresh.ts:wildcard
 3 src/renderer/src/components/right-sidebar/source-control/sync/use-worktree-git-status-observation.ts:wildcard
 1 src/renderer/src/components/right-sidebar/source-control/sync/worktree-git-owner-target.ts:wildcard
+1 src/renderer/src/components/right-sidebar/use-file-search-replace-cancel.ts:wildcard
 2 src/renderer/src/components/settings/agents/behavior/DeleteAgentHistoryWithWorkspaceSetting.tsx:wildcard
 2 src/renderer/src/components/settings/agents/launch/AgentLaunchSettingsCatalog.tsx:wildcard
 1 src/renderer/src/components/settings/agents/launch/AgentLaunchSettingsSection.tsx:wildcard
@@ -277,6 +287,7 @@
 1 src/renderer/src/components/settings/bots/bot-settings-server-detail.ts:wildcard
 1 src/renderer/src/components/settings/bots/use-bot-home-file.ts:wildcard
 1 src/renderer/src/components/settings/browser/BrowserPane.tsx:wildcard
+1 src/renderer/src/components/settings/browser/profiles/BrowserCookieImportMachineNotice.tsx:wildcard
 3 src/renderer/src/components/settings/browser/use/BrowserUsePane.tsx:wildcard
 2 src/renderer/src/components/settings/chat/ChatAgentLaunchSettings.tsx:wildcard
 1 src/renderer/src/components/settings/chat/ChatNamingSetting.tsx:wildcard
@@ -385,6 +396,7 @@
 1 src/renderer/src/components/status-bar/composition/use-status-bar-controller.ts:wildcard
 2 src/renderer/src/components/status-bar/plugins/PluginStatusBarItems.tsx:wildcard
 13 src/renderer/src/components/status-bar/resources/use-resource-usage-status-controller.ts:wildcard
+3 src/renderer/src/components/status-bar/updates/AgentCliUpdateStatusSegment.tsx:wildcard
 2 src/renderer/src/components/status-bar/usage/UsageMachine.fixture.tsx:wildcard
 1 src/renderer/src/components/status-bar/usage/use-owner-usage-rate-limits.ts:wildcard
 4 src/renderer/src/components/status-bar/usage/use-usage-host-options.ts:wildcard
@@ -450,6 +462,7 @@
 2 src/renderer/src/components/terminal-pane/pty-transport/remote-runtime/recovery/TerminalRemoteRuntimeReconnectBanner.tsx:wildcard
 2 src/renderer/src/components/terminal-pane/pty-transport/remote-runtime/recovery/use-managed-pairing-refused.ts:wildcard
 1 src/renderer/src/components/terminal-pane/quick-commands/TerminalQuickCommandEditorDialog.tsx:wildcard
+1 src/renderer/src/components/terminal-pane/titles/terminal-pane-attention-subscriptions.ts:wildcard
 5 src/renderer/src/components/terminal-pane/titles/use-pane-header-title.ts:wildcard
 1 src/renderer/src/components/terminal/provider-snapshots/use-terminal-provider-snapshot-capability.ts:wildcard
 1 src/renderer/src/components/terminal/tab-lifecycle/use-terminal-window-lifecycle.ts:wildcard
@@ -462,6 +475,13 @@
 1 src/renderer/src/components/terminal/workspace-files/use-terminal-editor-close-queue.ts:wildcard
 1 src/renderer/src/components/terminal/workspace-mounting/use-terminal-startup-activation.ts:wildcard
 1 src/renderer/src/components/workspace-cleanup/WorkspaceCleanupDialog.tsx:wildcard
+2 src/renderer/src/components/workspace-cleanup/browse/use-workspace-cleanup-browse-state.ts:wildcard
+1 src/renderer/src/components/workspace-cleanup/browse/use-workspace-cleanup-facet-rows.ts:agentStatusByPaneKey
+1 src/renderer/src/components/workspace-cleanup/browse/use-workspace-cleanup-facet-rows.ts:lastVisitedAtByWorktreeId
+1 src/renderer/src/components/workspace-cleanup/browse/use-workspace-cleanup-facet-rows.ts:tabsByWorktree
+1 src/renderer/src/components/workspace-cleanup/browse/use-workspace-cleanup-facet-rows.ts:wildcard
+2 src/renderer/src/components/workspace-cleanup/browse/use-workspace-cleanup-ignore.ts:wildcard
+4 src/renderer/src/components/workspace-cleanup/browse/use-workspace-cleanup-space-scan.ts:wildcard
 1 src/renderer/src/components/workspace-space/SpaceWindowStatePublisher.tsx:wildcard
 2 src/renderer/src/components/worktree-creation/PendingNativeChatCreation.tsx:wildcard
 1 src/renderer/src/components/worktree-jump/WorktreeJumpPalette.fixture.tsx:wildcard
@@ -497,7 +517,8 @@
 1 src/renderer/src/hooks/app-commands/settings-sidebar-ipc-bridge.ts:wildcard
 1 src/renderer/src/hooks/app-commands/use-global-keybindings.ts:wildcard
 1 src/renderer/src/hooks/app-commands/workspace-shortcut-ipc-bridge.ts:wildcard
-2 src/renderer/src/hooks/composer-state/workspace-target/composer-target-store.ts:wildcard
+1 src/renderer/src/hooks/composer-state/workspace-target/composer-target-store.ts:runtimeStatusByEnvironmentId
+3 src/renderer/src/hooks/composer-state/workspace-target/composer-target-store.ts:wildcard
 1 src/renderer/src/hooks/ipc-events/agent-status/agent-status-ipc-bridge.ts:wildcard
 3 src/renderer/src/hooks/ipc-events/app-lifetime-ipc-bridge.ts:wildcard
 1 src/renderer/src/hooks/ipc-events/bot-deep-link-ipc-bridge.ts:wildcard
@@ -583,6 +604,7 @@
 1 src/renderer/src/runtime/window-ownership/window-ownership-moved-toast.ts:wildcard
 1 src/renderer/src/runtime/window-ownership/window-ownership-selection-sync.ts:wildcard
 1 src/renderer/src/runtime/window-ownership/window-ownership-tab-reveal.ts:wildcard
+1 src/renderer/src/runtime/workspace-cleanup/remote-unsaved-editor-report.ts:wildcard
 2 src/renderer/src/runtime/workspace-cleanup/unsaved-editor-host-report.ts:wildcard
 1 src/renderer/src/runtime/workspace-layout/frames/workspace-layout-frame-sync.ts:wildcard
 1 src/renderer/src/runtime/workspace-layout/server/server-layout-frames.ts:wildcard

@@ -28,12 +28,9 @@ import {
   loadRoomsDb,
   saveWorkersDb,
   loadWorkersDb,
-  withTeamDb,
   withTeamDbVal,
-  ensureRoom,
-  upsertWorkerFull,
-    listPendingAnnounces,
-    } from './team-db.mjs'
+  ensureRoom
+} from './team-db.mjs'
 
 let dir
 
@@ -114,7 +111,7 @@ describe('tailMessages', () => {
   it('đúng thứ tự insert dù ts trùng ms — id là thứ tự thật', () => {
     const db = initTeamDb(join(dir, 'tail.db'))
     db.prepare("INSERT INTO rooms (id, created_at) VALUES ('r1', 1)").run()
-    for (let i = 0; i < 5; i++) seedMessage(db, 'r1', 'w', 'tin ' + i, 1000) // cùng ms
+    for (let i = 0; i < 5; i++) {seedMessage(db, 'r1', 'w', `tin ${i}`, 1000)} // cùng ms
     const tail = tailMessages(db, 'r1', 3)
     expect(tail.map((m) => JSON.parse(m.payload).text)).toEqual(['tin 2', 'tin 3', 'tin 4']) // cũ→mới
     db.close()
@@ -218,7 +215,7 @@ describe('dual-write CRUD', () => {
 
   it('deleteRoomMessages — xoá đúng room, room khác giữ nguyên', () => {
     const db = initTeamDb(join(dir, 'purge.db'))
-    for (const r of ['a', 'b']) db.prepare('INSERT INTO rooms (id, created_at) VALUES (?, 1)').run(r)
+    for (const r of ['a', 'b']) {db.prepare('INSERT INTO rooms (id, created_at) VALUES (?, 1)').run(r)}
     insertMessage(db, { room: 'a', from: 'x', role: 'w', text: '1' })
     insertMessage(db, { room: 'b', from: 'x', role: 'w', text: '2' })
     deleteRoomMessages(db, 'a')
@@ -262,17 +259,17 @@ describe('DB-only seams', () => {
 
   it('readTailDb cap byte — cắt cũ nhất trước, giữ tin mới', () => {
     const db = initTeamDb(join(dir, 'seam-cap.db'))
-    for (let i = 0; i < 300; i++) appendMessageDb(db, { channel: 'cap', worktree: '/wt/cap', from: 'u', role: 'w', text: 'x'.repeat(1000), at: 1000 + i })
+    for (let i = 0; i < 300; i++) {appendMessageDb(db, { channel: 'cap', worktree: '/wt/cap', from: 'u', role: 'w', text: 'x'.repeat(1000), at: 1000 + i })}
     const lines = readTailDb(db, 50 * 1024)
     expect(Buffer.byteLength(lines.join('\n'))).toBeLessThanOrEqual(50 * 1024)
     expect(lines.length).toBeLessThan(300)
-    expect(JSON.parse(lines[lines.length - 1]).at).toBe(1299) // tin mới nhất còn
+    expect(JSON.parse(lines.at(-1)).at).toBe(1299) // tin mới nhất còn
     db.close()
   })
 
   it('readOlderDb — tin cũ hơn beforeAt của đúng room, limit, tăng at', () => {
     const db = initTeamDb(join(dir, 'seam-older.db'))
-    for (let i = 0; i < 30; i++) appendMessageDb(db, { channel: 'p', worktree: '/wt/p', from: 'u', role: 'w', text: 'p' + i, at: 1000 + i })
+    for (let i = 0; i < 30; i++) {appendMessageDb(db, { channel: 'p', worktree: '/wt/p', from: 'u', role: 'w', text: `p${i}`, at: 1000 + i })}
     const older = readOlderDb(db, 'p', 1010, 5).map((l) => JSON.parse(l))
     expect(older.map((m) => m.text)).toEqual(['p5', 'p6', 'p7', 'p8', 'p9'])
     expect(readOlderDb(db, 'p', 1000, 5)).toEqual([])
@@ -360,7 +357,7 @@ describe('recentPollMessages — tin 🔄 poll lọc theo ts (HOI-24)', () => {
 
   it('limit cap đúng số dòng + room khác không lọt', () => {
     const db = initTeamDb(join(dir, 'poll-msgs-2.db'))
-    for (let i = 1; i <= 4; i++) seedPoll(db, '🔄 poll: lần ' + i, 1000 + i)
+    for (let i = 1; i <= 4; i++) {seedPoll(db, `🔄 poll: lần ${i}`, 1000 + i)}
     seedPoll(db, '🔄 poll: room khác', 9000, 'beta')
     const out = recentPollMessages(db, 'orca', { sinceMs: 0, limit: 2 })
     expect(out).toHaveLength(2)

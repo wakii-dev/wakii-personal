@@ -19,7 +19,7 @@ import {
 import {
   RuntimeMobileNotificationController,
   type MobileNotificationDispatchEvent,
-  type MobileNotificationEvent,
+  type MobileNotificationEvent
 } from './push/notifications/runtime-mobile-notification-controller'
 import { OrcaRuntimeService } from './orca-runtime'
 
@@ -161,7 +161,8 @@ describe('RuntimeMobileNotificationController dispatchPlugin focus gate', () => 
   const defaultSettings: NotificationSettings = {
     enabled: true,
     agentTaskComplete: true,
-    agentNeedsInput: true,    dockUnreadBadge: false,
+    agentNeedsInput: true,
+    dockUnreadBadge: false,
     terminalBell: true,
     suppressWhenFocused: true,
     notifyHiddenWorkspaces: false,

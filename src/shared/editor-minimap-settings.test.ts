@@ -29,11 +29,7 @@ describe('normalizeEditorMinimapDefaultOn', () => {
   })
 
   it('defaults a fresh or absent profile on', () => {
-    for (const settings of [
-      undefined,
-      {},
-      { editorMinimapEnabledDefaultedOnForAllUsers: true }
-    ]) {
+    for (const settings of [undefined, {}, { editorMinimapEnabledDefaultedOnForAllUsers: true }]) {
       expect(normalizeEditorMinimapDefaultOn(settings)).toEqual({
         editorMinimapEnabled: true,
         editorMinimapEnabledDefaultedOnForAllUsers: true

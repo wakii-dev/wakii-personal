@@ -81,9 +81,7 @@ export function deriveReplacements(
     replacements.push({
       start: match.index,
       end: match.index + match[0].length,
-      replacement: flags.useRegex
-        ? expandReplacementTemplate(replaceTerm, match)
-        : replaceTerm
+      replacement: flags.useRegex ? expandReplacementTemplate(replaceTerm, match) : replaceTerm
     })
   }
 

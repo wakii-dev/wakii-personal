@@ -40,8 +40,8 @@
     }
 
     connectedCallback() {
-      this._width = parseInt(this.getAttribute('width')) || 1920;
-      this._height = parseInt(this.getAttribute('height')) || 1080;
+      this._width = Number.parseInt(this.getAttribute('width')) || 1920;
+      this._height = Number.parseInt(this.getAttribute('height')) || 1080;
 
       // Shadow DOM 先渲染（独立于子节点，不受 parser 时机影响）
       this._render();
@@ -227,7 +227,7 @@
       window.addEventListener('resize', () => this._updateScale());
 
       document.addEventListener('keydown', (e) => {
-        if (e.target.matches('input, textarea, [contenteditable]')) return;
+        if (e.target.matches('input, textarea, [contenteditable]')) {return;}
 
         switch (e.key) {
           case 'ArrowRight':
@@ -271,7 +271,7 @@
     _handleHash() {
       const match = location.hash.match(/^#slide-(\d+)$/);
       if (match) {
-        const idx = parseInt(match[1]) - 1;
+        const idx = Number.parseInt(match[1]) - 1;
         if (idx >= 0 && idx < this._slides.length) {
           this.goTo(idx);
         }
@@ -282,18 +282,18 @@
       try {
         const stored = localStorage.getItem(this._storageKey);
         if (stored !== null) {
-          const idx = parseInt(stored);
+          const idx = Number.parseInt(stored);
           if (idx >= 0 && idx < this._slides.length) {
             this._currentSlide = idx;
           }
         }
-      } catch (e) {}
+      } catch {}
     }
 
     _saveSlide() {
       try {
         localStorage.setItem(this._storageKey, String(this._currentSlide));
-      } catch (e) {}
+      } catch {}
     }
 
     _updateScale() {
@@ -306,7 +306,7 @@
       }
 
       const stage = this.shadowRoot.getElementById('stage');
-      if (!stage) return;
+      if (!stage) {return;}
 
       const viewportW = window.innerWidth;
       const viewportH = window.innerHeight;
@@ -338,7 +338,7 @@
           slideIndexChanged: this._currentSlide,
           totalSlides: this._slides.length
         }, '*');
-      } catch (e) {}
+      } catch {}
 
       try {
         if (window.parent && window.parent !== window) {
@@ -347,7 +347,7 @@
             totalSlides: this._slides.length
           }, '*');
         }
-      } catch (e) {}
+      } catch {}
     }
 
     _setupPrintStyles() {

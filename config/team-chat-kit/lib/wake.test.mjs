@@ -214,7 +214,7 @@ describe('deliverWakeInject — confirm delivery + retry 1 lần', () => {
   })
 
   it('inject fail → retry đúng 1 lần sau 60s → OK lần 2 → không ⚠️', async () => {
-    const h = harness((n) => n === 1 ? false : true)
+    const h = harness((n) => n !== 1)
     const ok = await deliverWakeInject(h.deps)
     expect(ok).toBe(true)
     expect(h.calls.injects).toHaveLength(2)

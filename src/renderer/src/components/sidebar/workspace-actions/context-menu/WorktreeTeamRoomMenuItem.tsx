@@ -45,7 +45,7 @@ export function WorktreeTeamRoomMenuItem({
     return () => {
       cancelled = true
     }
-  }, [path])
+  }, [api, path])
   if (existingRoom === undefined) {
     return null
   }

@@ -99,7 +99,7 @@ writeFileSync(join(home5, '.claude.json'), '{ broken json')
 const logs6 = []
 setupTeamChatMcp(home5, join(home5, '.claude'), (m) => logs6.push(m), join(home5, 'chat', 'roster.json'))
 assert.ok(logs6.some((m) => m.includes('không đọc được')), 'JSON hỏng → log loud có lý do')
-assert.ok(!existsSync(join(home5, '.claude.json') + '.tmp'), 'không ghi đè file hỏng')
+assert.ok(!existsSync(`${join(home5, '.claude.json')  }.tmp`), 'không ghi đè file hỏng')
 
-for (const p of [home, home2, home3, homeW, home4, home5]) rmSync(p, { recursive: true, force: true })
+for (const p of [home, home2, home3, homeW, home4, home5]) {rmSync(p, { recursive: true, force: true })}
 console.log('kit-mcp-setup-tests: PASS')

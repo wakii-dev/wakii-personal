@@ -46,7 +46,7 @@ export class InMemoryOrchestrationMessages {
       sequence: this.sequence,
       created_at: '1970-01-01 00:00:00',
       delivered_at: null,
-    whole_offer_operation_id: null,
+      whole_offer_operation_id: null,
       sender_pane_key: null
     }
     this.messages.push(row)

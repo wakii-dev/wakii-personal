@@ -43,11 +43,11 @@ export function agentSkillsHomeTargets(userHome) {
 
 export function installKitSkillsToAgentHomes(userHome, kitRoot, log = () => {}) {
   const src = join(kitRoot, 'skills')
-  if (!existsSync(src)) return []
+  if (!existsSync(src)) {return []}
   const done = []
   const seen = new Set()
   for (const { detect, target } of agentSkillsHomeTargets(userHome)) {
-    if (!existsSync(detect) || seen.has(target)) continue
+    if (!existsSync(detect) || seen.has(target)) {continue}
     seen.add(target)
     try {
       mkdirSync(target, { recursive: true })
@@ -90,7 +90,7 @@ export function agentMcpPlan(rosterAgents, defaultProvider, claudeHome, platform
   const args = isWin ? [binPath] : []
   const plan = []
   for (const [name, info] of Object.entries(rosterAgents || {})) {
-    if (!name || typeof name !== 'string') continue
+    if (!name || typeof name !== 'string') {continue}
     const provider = (info && typeof info.provider === 'string' && info.provider) || defaultProvider || 'claude'
     plan.push({
       name,
@@ -109,8 +109,8 @@ const sameMcpEntry = (a, b) =>
   && JSON.stringify(a.env && typeof a.env === 'object' ? a.env : {}) === JSON.stringify(b.env && typeof b.env === 'object' ? b.env : {})
 
 function atomicWriteJson(path, value) {
-  const tmp = path + '.tmp'
-  writeFileSync(tmp, JSON.stringify(value, null, 2) + '\n')
+  const tmp = `${path  }.tmp`
+  writeFileSync(tmp, `${JSON.stringify(value, null, 2)  }\n`)
   renameSync(tmp, path)
 }
 
@@ -133,10 +133,10 @@ function applyClaudeMcp(userHome, plan, log) {
       return
     }
   }
-  if (!cfg.mcpServers || typeof cfg.mcpServers !== 'object') cfg.mcpServers = {}
+  if (!cfg.mcpServers || typeof cfg.mcpServers !== 'object') {cfg.mcpServers = {}}
   let dirty = false
   for (const e of plan) {
-    if (e.provider !== 'claude') continue
+    if (e.provider !== 'claude') {continue}
     const next = { type: 'stdio', command: e.command, args: e.args || [], env: e.env }
     const cur = cfg.mcpServers[mcpServerKey(e.name)]
     if (cur && typeof cur === 'object' && sameMcpEntry(cur, next)) {
@@ -147,7 +147,7 @@ function applyClaudeMcp(userHome, plan, log) {
     dirty = true
     log(`story-team-kit: mcp ${mcpServerKey(e.name)} (claude) ${cur ? 'update' : 'thêm'} → ${cfgPath}`)
   }
-  if (dirty) atomicWriteJson(cfgPath, cfg)
+  if (dirty) {atomicWriteJson(cfgPath, cfg)}
 }
 
 // ~/.zcode/cli/setting.json → mcp.servers (format stdio cùng trường). File vắng
@@ -166,11 +166,11 @@ function applyZcodeMcp(userHome, plan, log) {
     log(`story-team-kit: mcp zcode skip — ${cfgPath} không đọc được: ${e && e.message}`)
     return
   }
-  if (!cfg.mcp || typeof cfg.mcp !== 'object') cfg.mcp = {}
-  if (!cfg.mcp.servers || typeof cfg.mcp.servers !== 'object') cfg.mcp.servers = {}
+  if (!cfg.mcp || typeof cfg.mcp !== 'object') {cfg.mcp = {}}
+  if (!cfg.mcp.servers || typeof cfg.mcp.servers !== 'object') {cfg.mcp.servers = {}}
   let dirty = false
   for (const e of plan) {
-    if (e.provider !== 'zcode') continue
+    if (e.provider !== 'zcode') {continue}
     const next = { type: 'stdio', command: e.command, args: e.args || [], env: e.env }
     const cur = cfg.mcp.servers[mcpServerKey(e.name)]
     if (cur && typeof cur === 'object' && sameMcpEntry(cur, next)) {
@@ -181,7 +181,7 @@ function applyZcodeMcp(userHome, plan, log) {
     dirty = true
     log(`story-team-kit: mcp ${mcpServerKey(e.name)} (zcode) ${cur ? 'update' : 'thêm'} → ${cfgPath}`)
   }
-  if (dirty) atomicWriteJson(cfgPath, cfg)
+  if (dirty) {atomicWriteJson(cfgPath, cfg)}
 }
 
 // Roster nguồn: mirror ~/.claude/chat/roster.json (registry publish) — thiếu
@@ -207,7 +207,7 @@ export function setupTeamChatMcp(userHome, claudeHome, log = () => {}, rosterFil
     if (roster.teamChat && roster.teamChat.agents && typeof roster.teamChat.agents === 'object') {
       agents = roster.teamChat.agents
     }
-    if (typeof roster.defaultProvider === 'string' && roster.defaultProvider) defaultProvider = roster.defaultProvider
+    if (typeof roster.defaultProvider === 'string' && roster.defaultProvider) {defaultProvider = roster.defaultProvider}
   } catch { /* mirror chưa có → fallback */ }
   if (!agents) {
     log('story-team-kit: mcp roster.json thiếu teamChat.agents — fallback 7 agent mặc định (claude)')
@@ -216,9 +216,9 @@ export function setupTeamChatMcp(userHome, claudeHome, log = () => {}, rosterFil
   const plan = agentMcpPlan(agents, defaultProvider, claudeHome)
   const appliers = { claude: applyClaudeMcp, zcode: applyZcodeMcp }
   for (const e of plan) {
-    if (!appliers[e.provider]) log(`story-team-kit: mcp ${e.name} skip — provider '${e.provider}' chưa có config applier`)
+    if (!appliers[e.provider]) {log(`story-team-kit: mcp ${e.name} skip — provider '${e.provider}' chưa có config applier`)}
   }
-  for (const apply of Object.values(appliers)) apply(userHome, plan, log)
+  for (const apply of Object.values(appliers)) {apply(userHome, plan, log)}
 }
 
 // ── Seed seat `portal` (máy ảo): bảng workers luôn có 1 row seat_portal sau
@@ -258,7 +258,7 @@ export function installKit(orca, { root, kitRoot: kitRootOverride } = {}) {
   try {
     const kitRoot = kitRootOverride || KIT_ROOT
     const manifestPath = join(kitRoot, 'kit.json')
-    if (!existsSync(manifestPath)) return true // không bundle kit — silent no-op (plugin chạy riêng vẫn OK)
+    if (!existsSync(manifestPath)) {return true} // không bundle kit — silent no-op (plugin chạy riêng vẫn OK)
     let manifest
     try {
       manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
@@ -298,8 +298,8 @@ export function installKit(orca, { root, kitRoot: kitRootOverride } = {}) {
         kitHash,
       }
       const scPath = join(binDir, '.kit-provides.json')
-      const scTmp = scPath + '.tmp'
-      writeFileSync(scTmp, JSON.stringify(sidecar, null, 2) + '\n')
+      const scTmp = `${scPath  }.tmp`
+      writeFileSync(scTmp, `${JSON.stringify(sidecar, null, 2)  }\n`)
       renameSync(scTmp, scPath)
     } catch { /* sidecar chỉ phục vụ story-doctor — không chặn install */ }
     // Multi-home kit skills (CEO multi-home): chạy MỖI activate trước early-return
@@ -307,7 +307,7 @@ export function installKit(orca, { root, kitRoot: kitRootOverride } = {}) {
     // dir) → KHÔNG đụng home thật của user.
     if (!root) {
       const homes = installKitSkillsToAgentHomes(homeDir(), kitRoot, (m) => orca.log(m))
-      if (homes.length) orca.log(`story-team-kit: kit skills đa home → ${homes.length} agent home`)
+      if (homes.length) {orca.log(`story-team-kit: kit skills đa home → ${homes.length} agent home`)}
       // MCP team-chat per-provider (CEO 12/11) — merge roster-driven vào config
       // claude/zcode. Chạy MỖI activate (trước early-return) — roster đổi vẫn
       // cập nhật; root override (test harness) KHÔNG đụng config thật.
@@ -359,27 +359,27 @@ export function installKit(orca, { root, kitRoot: kitRootOverride } = {}) {
       const winBinDir = join(claude, 'bin')
       if (existsSync(winBinDir)) {
         for (const wEnt of readdirSync(winBinDir, { withFileTypes: true })) {
-          if (!wEnt.isFile() || extname(wEnt.name)) continue
+          if (!wEnt.isFile() || extname(wEnt.name)) {continue}
           try {
             const fp = join(winBinDir, wEnt.name)
             const shebang = readFileSync(fp, 'utf8').split('\n', 1)[0] || ''
-            if (!/^#!\s*\S*?(?:env\s+)?(bash|sh)\b/.test(shebang)) continue
-            const wrapper = [
+            if (!/^#!\s*\S*?(?:env\s+)?(bash|sh)\b/.test(shebang)) {continue}
+            const wrapper = `${[
               '@echo off',
               'set "BASH="',
               'if exist "%ProgramFiles%\\Git\\bin\\bash.exe" set "BASH=%ProgramFiles%\\Git\\bin\\bash.exe"',
               'if "%BASH%"=="" set "BASH=bash"',
               `"%BASH%" "%~dp0${wEnt.name}" %*`,
-            ].join('\r\n') + '\r\n'
-            writeFileSync(fp + '.cmd', wrapper)
+            ].join('\r\n')  }\r\n`
+            writeFileSync(`${fp  }.cmd`, wrapper)
           } catch { /* non-fatal per shim */ }
         }
       }
     }
-    if (existsSync(marker) && readFileSync(marker, 'utf8').trim() === expectedMarker && installedKitIntact(claude, kitRoot)) return true
+    if (existsSync(marker) && readFileSync(marker, 'utf8').trim() === expectedMarker && installedKitIntact(claude, kitRoot)) {return true}
     for (const name of ['skills', 'agents', 'bin']) {
       const src = join(kitRoot, name)
-      if (!existsSync(src)) continue
+      if (!existsSync(src)) {continue}
       const dst = join(claude, name)
       mkdirSync(dst, { recursive: true })
       for (const ent of readdirSync(src, { withFileTypes: true })) {
@@ -394,14 +394,14 @@ export function installKit(orca, { root, kitRoot: kitRootOverride } = {}) {
             try {
               const shebang = readFileSync(to, 'utf8').split('\n', 1)[0] || ''
               if (/^#!\s*\S*?(?:env\s+)?(bash|sh)\b/.test(shebang)) {
-                const wrapper = [
+                const wrapper = `${[
                   '@echo off',
                   'set "BASH="',
                   'if exist "%ProgramFiles%\\Git\\bin\\bash.exe" set "BASH=%ProgramFiles%\\Git\\bin\\bash.exe"',
                   'if "%BASH%"=="" set "BASH=bash"',
                   `"%BASH%" "%~dp0${ent.name}" %*`,
-                ].join('\r\n') + '\r\n'
-                writeFileSync(to + '.cmd', wrapper)
+                ].join('\r\n')  }\r\n`
+                writeFileSync(`${to  }.cmd`, wrapper)
               }
             } catch { /* non-fatal per shim */ }
           }
@@ -416,15 +416,15 @@ export function installKit(orca, { root, kitRoot: kitRootOverride } = {}) {
     // harness cross-check 2 đường deep-equal. Fail không chặn install: bin đã
     // copy, hook wrapper tự nuốt missing-bin.
     const merged = mergeStoryHooks(claude, kitRoot)
-    if (merged.ok) orca.log(`story-team-kit v${manifest.version}: hooks ${merged.changed ? 'merged' : 'up-to-date'}`)
-    else orca.log(`story-team-kit v${manifest.version}: hooks merge skip — ${merged.error}`)
+    if (merged.ok) {orca.log(`story-team-kit v${manifest.version}: hooks ${merged.changed ? 'merged' : 'up-to-date'}`)}
+    else {orca.log(`story-team-kit v${manifest.version}: hooks merge skip — ${merged.error}`)}
     // Verify gates config (FI-380 review plan): seed mặc định lần đầu —
     // evidence/realMode/checklist ON, smoke OFF (cần infra). Panel toggle
     // đè qua op verify-config; bins fail-open dùng default nếu file lỗi.
     const vcfgPath = join(claude, 'story-kit.json')
     if (!existsSync(vcfgPath)) {
-      writeFileSync(vcfgPath, JSON.stringify({ verify: {
-        evidenceGate: true, realModeRule: true, reviewerChecklist: true, runtimeSmoke: false, tddMode: true } }, null, 2) + '\n')
+      writeFileSync(vcfgPath, `${JSON.stringify({ verify: {
+        evidenceGate: true, realModeRule: true, reviewerChecklist: true, runtimeSmoke: false, tddMode: true } }, null, 2)  }\n`)
       orca.log('story-team-kit: verify config seeded (story-kit.json)')
     }
     orca.log(`story-team-kit self-installed: v${manifest.version}`)

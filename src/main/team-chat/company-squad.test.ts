@@ -53,7 +53,12 @@ async function seedSquad() {
   const squad = await import('./company-squad')
   reg.registerBot({ botId: 'smith', source: 'native', actor: 'seed' })
   reg.registerBot({ botId: 'weaver', source: 'native', actor: 'seed' })
-  const dept = org.createDepartment({ code: 'engineering', name: 'Engineering', description: 'd', actor: 'ceo' })
+  const dept = org.createDepartment({
+    code: 'engineering',
+    name: 'Engineering',
+    description: 'd',
+    actor: 'ceo'
+  })
   const position = pos.createPosition({
     departmentId: dept.departmentId,
     title: 'Senior Engineer',
@@ -104,9 +109,9 @@ describe('Squad — createSquad', () => {
 
   it('createSquad leadBotId không tồn tại → throw (getBot, không suy luận §16.2)', async () => {
     const { squad } = await seedSquad()
-    expect(() => squad.createSquad({ projectId: 'proj-x', leadBotId: 'ghost-bot', actor: 'ceo' })).toThrow(
-      /ghost-bot/
-    )
+    expect(() =>
+      squad.createSquad({ projectId: 'proj-x', leadBotId: 'ghost-bot', actor: 'ceo' })
+    ).toThrow(/ghost-bot/)
   })
 
   it('createSquad projectId rỗng → throw', async () => {
@@ -273,7 +278,9 @@ describe('Squad — removeSquadMember không xoá', () => {
     expect(again.status).toBe('inactive')
     expect(auditCount()).toBe(before)
 
-    expect(() => squad.removeSquadMember('missing-membership', { actor: 'x' })).toThrow(/missing-membership/)
+    expect(() => squad.removeSquadMember('missing-membership', { actor: 'x' })).toThrow(
+      /missing-membership/
+    )
   })
 
   it('membershipId không tồn tại → throw (fence, không xoá gì §16.2)', async () => {
@@ -345,11 +352,21 @@ describe('Squad — getters', () => {
       actor: 'ceo'
     })
 
-    expect(squad.listSquads({ projectId: 'proj-alpha' }).map((x) => x.squadId)).toEqual([s1.squadId])
-    expect(squad.listSquads({}).map((x) => x.squadId).sort()).toEqual([s1.squadId, s2.squadId].sort())
-    expect(squad.listSquadMembers(s1.squadId).map((x) => x.membershipId).sort()).toEqual(
-      [m1.membershipId, m2.membershipId].sort()
-    )
+    expect(squad.listSquads({ projectId: 'proj-alpha' }).map((x) => x.squadId)).toEqual([
+      s1.squadId
+    ])
+    expect(
+      squad
+        .listSquads({})
+        .map((x) => x.squadId)
+        .sort()
+    ).toEqual([s1.squadId, s2.squadId].sort())
+    expect(
+      squad
+        .listSquadMembers(s1.squadId)
+        .map((x) => x.membershipId)
+        .sort()
+    ).toEqual([m1.membershipId, m2.membershipId].sort())
     expect(squad.listSquadMembers(s2.squadId)).toEqual([])
     expect(squad.listBotSquads('smith').map((x) => x.membershipId)).toEqual([m1.membershipId])
     expect(squad.listBotSquads('ghost')).toEqual([])
@@ -430,15 +447,21 @@ describe('Migration v21 — company_squads + company_squad_members', () => {
       db1.close()
 
       const db2 = initTeamDb(dbPath) // lần 2: migration bỏ qua qua schema_migrations
-      expect(db2.prepare('SELECT squad_id FROM company_squads WHERE squad_id = ?').get('squad-mig')).toEqual({
+      expect(
+        db2.prepare('SELECT squad_id FROM company_squads WHERE squad_id = ?').get('squad-mig')
+      ).toEqual({
         squad_id: 'squad-mig'
       })
       expect(
-        db2.prepare('SELECT membership_id FROM company_squad_members WHERE membership_id = ?').get('mem-mig')
+        db2
+          .prepare('SELECT membership_id FROM company_squad_members WHERE membership_id = ?')
+          .get('mem-mig')
       ).toEqual({ membership_id: 'mem-mig' })
-      expect(db2.prepare('SELECT version FROM schema_migrations WHERE version = 21').get()).toEqual({
-        version: 21
-      })
+      expect(db2.prepare('SELECT version FROM schema_migrations WHERE version = 21').get()).toEqual(
+        {
+          version: 21
+        }
+      )
       db2.close()
     } finally {
       rmSync(dir, { recursive: true, force: true })

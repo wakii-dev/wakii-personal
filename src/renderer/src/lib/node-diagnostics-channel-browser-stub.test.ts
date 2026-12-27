@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { channel, default as stubDefault, hasSubscribers, subscribe, tracingChannel } from './node-diagnostics-channel-browser-stub'
+import {
+  channel,
+  default as stubDefault,
+  hasSubscribers,
+  subscribe,
+  tracingChannel
+} from './node-diagnostics-channel-browser-stub'
 
 describe('node:diagnostics_channel browser stub', () => {
   it('exposes a no-op channel surface for addon tracing', () => {

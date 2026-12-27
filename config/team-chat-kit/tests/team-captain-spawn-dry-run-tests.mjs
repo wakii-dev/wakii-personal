@@ -14,8 +14,8 @@ function fakeHome(workers, roster) {
   const home = mkdtempSync(join(tmpdir(), 'tc-spawn-home-'))
   const chat = join(home, '.claude', 'chat')
   mkdirSync(chat, { recursive: true })
-  if (workers) writeFileSync(join(chat, '.workers.json'), workers)
-  if (roster) writeFileSync(join(chat, 'roster.json'), roster)
+  if (workers) {writeFileSync(join(chat, '.workers.json'), workers)}
+  if (roster) {writeFileSync(join(chat, 'roster.json'), roster)}
   return home
 }
 

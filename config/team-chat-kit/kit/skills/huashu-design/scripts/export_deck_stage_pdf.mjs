@@ -29,8 +29,8 @@
  */
 
 import { chromium } from 'playwright';
-import fs from 'fs/promises';
-import path from 'path';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 
 function parseArgs() {
   const args = { width: 1920, height: 1080 };
@@ -43,8 +43,8 @@ function parseArgs() {
     console.error('用法: node export_deck_stage_pdf.mjs --html <deck.html> --out <file.pdf> [--width 1920] [--height 1080]');
     process.exit(1);
   }
-  args.width = parseInt(args.width);
-  args.height = parseInt(args.height);
+  args.width = Number.parseInt(args.width);
+  args.height = Number.parseInt(args.height);
   return args;
 }
 
@@ -64,15 +64,15 @@ async function main() {
   const ctx = await browser.newContext({ viewport: { width, height } });
   const page = await ctx.newPage();
 
-  await page.goto('file://' + htmlAbs, { waitUntil: 'networkidle' });
+  await page.goto(`file://${  htmlAbs}`, { waitUntil: 'networkidle' });
   await page.waitForTimeout(2500);  // 等 Google Fonts + deck-stage init
 
   // 核心修复：把 section 从 shadow DOM slot 拔出来摊平
   const sectionCount = await page.evaluate(({ W, H }) => {
     const stage = document.querySelector('deck-stage');
-    if (!stage) throw new Error('<deck-stage> not found — 这个脚本只适用于单文件 deck-stage 架构');
+    if (!stage) {throw new Error('<deck-stage> not found — 这个脚本只适用于单文件 deck-stage 架构');}
     const sections = Array.from(stage.querySelectorAll(':scope > section'));
-    if (!sections.length) throw new Error('No <section> found inside <deck-stage>');
+    if (!sections.length) {throw new Error('No <section> found inside <deck-stage>');}
 
     // 注入打印样式
     const style = document.createElement('style');
@@ -102,7 +102,7 @@ async function main() {
       container.appendChild(s);
     });
     // 最后一页不分页，避免尾部空白页
-    const last = sections[sections.length - 1];
+    const last = sections.at(-1);
     last.style.pageBreakAfter = 'auto';
     last.style.breakAfter = 'auto';
     document.body.appendChild(container);

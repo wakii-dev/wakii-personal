@@ -40,7 +40,9 @@ export function canonicalGridPlacement(
   newLeafId: string
 ): TerminalPanePlacement | null {
   const seats = seatLeafIds.filter((id) => id && id !== newLeafId)
-  if (seats.length === 0 || seats.length > 5) return null
+  if (seats.length === 0 || seats.length > 5) {
+    return null
+  }
   const all = [...seats, newLeafId]
   const leaf = (id: string): TerminalPaneLayoutNode => ({ type: 'leaf', leafId: id })
   let row1: TerminalPaneLayoutNode = leaf(all[0])
@@ -49,7 +51,10 @@ export function canonicalGridPlacement(
   }
   let row2: TerminalPaneLayoutNode | null = null
   for (let c = 3; c < all.length; c++) {
-    row2 = row2 === null ? leaf(all[c]) : { type: 'split', direction: 'vertical', first: row2, second: leaf(all[c]) }
+    row2 =
+      row2 === null
+        ? leaf(all[c])
+        : { type: 'split', direction: 'vertical', first: row2, second: leaf(all[c]) }
   }
   const proposed: TerminalPaneLayoutNode =
     row2 === null ? row1 : { type: 'split', direction: 'horizontal', first: row1, second: row2 }

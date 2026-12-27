@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- pre-existing length at wakii-dev tip; split deferred to a focused refactor */
 import { File, FileCog, FileLock, FileTerminal, Smartphone, type LucideIcon } from 'lucide-react'
 import { COMPOUND_EXTENSIONS, FILE_ICON_BY_EXTENSION } from './file-type-icon-extension-table'
 import { FILE_ICON_BY_NAME } from './file-type-icon-name-table'
@@ -41,37 +42,178 @@ const EXTENSION_COLOR_GROUPS: Record<string, FileTypeIconColorGroup> = {
   ...extensionGroup(['ts', 'tsx', 'js', 'jsx', 'mjs', 'cjs', 'mts', 'cts'], 'codeTsJs'),
   ...extensionGroup(
     [
-      'astro', 'c', 'cc', 'clj', 'cpp', 'cs', 'cxx', 'dart', 'erl', 'ex', 'exs', 'fs', 'fsx',
-      'go', 'h', 'hpp', 'hrl', 'hs', 'java', 'kt', 'kts', 'lua', 'nim', 'php', 'pl', 'pm',
-      'py', 'r', 'rb', 'rs', 'scala', 'sol', 'svelte', 'swift', 'vb', 'vue', 'zig'
+      'astro',
+      'c',
+      'cc',
+      'clj',
+      'cpp',
+      'cs',
+      'cxx',
+      'dart',
+      'erl',
+      'ex',
+      'exs',
+      'fs',
+      'fsx',
+      'go',
+      'h',
+      'hpp',
+      'hrl',
+      'hs',
+      'java',
+      'kt',
+      'kts',
+      'lua',
+      'nim',
+      'php',
+      'pl',
+      'pm',
+      'py',
+      'r',
+      'rb',
+      'rs',
+      'scala',
+      'sol',
+      'svelte',
+      'swift',
+      'vb',
+      'vue',
+      'zig'
     ],
     'code'
   ),
   ...extensionGroup(
     [
-      'asc', 'cer', 'cfg', 'conf', 'crt', 'csv', 'db', 'duckdb', 'gpg', 'gql', 'graphql',
-      'hcl', 'ini', 'ipynb', 'json', 'json5', 'jsonc', 'key', 'mmd', 'ods', 'p12', 'pem',
-      'pfx', 'prisma', 'properties', 'proto', 'pub', 'sql', 'sqlite', 'sqlite3', 'tf',
-      'tfvars', 'toml', 'tsv', 'xls', 'xlsx', 'xml', 'yaml', 'yml'
+      'asc',
+      'cer',
+      'cfg',
+      'conf',
+      'crt',
+      'csv',
+      'db',
+      'duckdb',
+      'gpg',
+      'gql',
+      'graphql',
+      'hcl',
+      'ini',
+      'ipynb',
+      'json',
+      'json5',
+      'jsonc',
+      'key',
+      'mmd',
+      'ods',
+      'p12',
+      'pem',
+      'pfx',
+      'prisma',
+      'properties',
+      'proto',
+      'pub',
+      'sql',
+      'sqlite',
+      'sqlite3',
+      'tf',
+      'tfvars',
+      'toml',
+      'tsv',
+      'xls',
+      'xlsx',
+      'xml',
+      'yaml',
+      'yml'
     ],
     'dataConfig'
   ),
   ...extensionGroup(
-    ['adoc', 'diff', 'doc', 'docx', 'log', 'md', 'mdx', 'patch', 'pdf', 'ppt', 'pptx', 'rst', 'rtf', 'tex', 'txt'],
+    [
+      'adoc',
+      'diff',
+      'doc',
+      'docx',
+      'log',
+      'md',
+      'mdx',
+      'patch',
+      'pdf',
+      'ppt',
+      'pptx',
+      'rst',
+      'rtf',
+      'tex',
+      'txt'
+    ],
     'markupDoc'
   ),
   ...extensionGroup(['css', 'htm', 'html', 'less', 'sass', 'scss', 'xhtml'], 'webStyle'),
   ...extensionGroup(['bash', 'bat', 'cmd', 'fish', 'nu', 'ps1', 'sh', 'zsh'], 'shell'),
   ...extensionGroup(
-    ['7z', 'br', 'bz2', 'dmg', 'gradle', 'gz', 'iso', 'lock', 'rar', 'tar', 'tar.bz2', 'tar.gz', 'tar.xz', 'tbz2', 'tgz', 'txz', 'xz', 'zip'],
+    [
+      '7z',
+      'br',
+      'bz2',
+      'dmg',
+      'gradle',
+      'gz',
+      'iso',
+      'lock',
+      'rar',
+      'tar',
+      'tar.bz2',
+      'tar.gz',
+      'tar.xz',
+      'tbz2',
+      'tgz',
+      'txz',
+      'xz',
+      'zip'
+    ],
     'binaryBuild'
   ),
   ...extensionGroup(
     [
-      'aac', 'ai', 'avi', 'avif', 'blend', 'bmp', 'eot', 'eps', 'fbx', 'flac', 'gif', 'glb',
-      'gltf', 'heic', 'ico', 'jpeg', 'jpg', 'm4a', 'm4v', 'mkv', 'mov', 'mp3', 'mp4', 'mpeg',
-      'mpg', 'obj', 'ogg', 'opus', 'otf', 'png', 'psd', 'svg', 'stl', 'tif', 'tiff', 'ttf',
-      'wav', 'webm', 'webp', 'woff', 'woff2'
+      'aac',
+      'ai',
+      'avi',
+      'avif',
+      'blend',
+      'bmp',
+      'eot',
+      'eps',
+      'fbx',
+      'flac',
+      'gif',
+      'glb',
+      'gltf',
+      'heic',
+      'ico',
+      'jpeg',
+      'jpg',
+      'm4a',
+      'm4v',
+      'mkv',
+      'mov',
+      'mp3',
+      'mp4',
+      'mpeg',
+      'mpg',
+      'obj',
+      'ogg',
+      'opus',
+      'otf',
+      'png',
+      'psd',
+      'svg',
+      'stl',
+      'tif',
+      'tiff',
+      'ttf',
+      'wav',
+      'webm',
+      'webp',
+      'woff',
+      'woff2'
     ],
     'asset'
   )
@@ -148,7 +290,9 @@ export function getFileTypeIcon(filePath: string | undefined | null): LucideIcon
   return classifyFile(filename).icon
 }
 
-export function getFileTypeIconColor(filePath: string | undefined | null): FileTypeIconColorGroup | null {
+export function getFileTypeIconColor(
+  filePath: string | undefined | null
+): FileTypeIconColorGroup | null {
   const filename = getFilename(filePath)
   if (!filename) {
     return null

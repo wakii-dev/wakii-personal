@@ -108,7 +108,9 @@ it('lands beside the chat even when focus moves to another group mid-open', () =
   )
   const intent = captureEditorOpenLinkIntent(state(), WT, 'chat')
   state().focusGroup(WT, 'c')
-  expect(openLinkedFileInEditor(FILE, intent, { line: null, column: null }, () => true)).not.toBeNull()
+  expect(
+    openLinkedFileInEditor(FILE, intent, { line: null, column: null }, () => true)
+  ).not.toBeNull()
   expect(previewTabs().map((tab) => tab.groupId)).toEqual(['b'])
 })
 

@@ -22,7 +22,7 @@ export function defaultAutonomySettings() {
     // HOI-25 slice 3 — watchdog rule (d): ngưỡng đứng ticket building/review
     // (ms). null = default 45' của watchdog. Số < 60000/rác → null (giả rác
     // không được phóng đại thành ngưỡng 0 = warn mọi tick).
-    stallMs: null,
+    stallMs: null
   }
 }
 
@@ -30,23 +30,30 @@ export function defaultAutonomySettings() {
 // mảng string; enabled coerce boolean. Giá trị rác → default, KHÔNG throw.
 export function normalizeAutonomySettings(raw) {
   const d = defaultAutonomySettings()
-  if (!raw || typeof raw !== 'object') return d
+  if (!raw || typeof raw !== 'object') {
+    return d
+  }
   const ts = raw.taskSource && typeof raw.taskSource === 'object' ? raw.taskSource : {}
   const kind = TASK_SOURCE_KINDS.includes(ts.kind) ? ts.kind : d.taskSource.kind
-  const stateIds = Array.isArray(ts.stateIds) ? ts.stateIds.filter((s) => typeof s === 'string' && s.trim()) : []
+  const stateIds = Array.isArray(ts.stateIds)
+    ? ts.stateIds.filter((s) => typeof s === 'string' && s.trim())
+    : []
   const mc = Number(raw.maxConcurrent)
-  const maxConcurrent = Number.isFinite(mc) ? Math.min(6, Math.max(1, Math.round(mc))) : d.maxConcurrent
+  const maxConcurrent = Number.isFinite(mc)
+    ? Math.min(6, Math.max(1, Math.round(mc)))
+    : d.maxConcurrent
   const sm = Number(raw.stallMs)
   return {
     enabled: raw.enabled === true,
     taskSource: {
       kind,
       projectId: typeof ts.projectId === 'string' ? ts.projectId.trim() : '',
-      stateIds,
+      stateIds
     },
     maxConcurrent,
-    lastSeenIssueAt: typeof raw.lastSeenIssueAt === 'string' && raw.lastSeenIssueAt ? raw.lastSeenIssueAt : null,
-    stallMs: Number.isFinite(sm) && sm >= 60_000 ? sm : null,
+    lastSeenIssueAt:
+      typeof raw.lastSeenIssueAt === 'string' && raw.lastSeenIssueAt ? raw.lastSeenIssueAt : null,
+    stallMs: Number.isFinite(sm) && sm >= 60_000 ? sm : null
   }
 }
 
@@ -54,8 +61,10 @@ export function normalizeAutonomySettings(raw) {
 // (vd room 'orca' lưu key 'orca', dev đọc room 'orca-dev'). Quan hệ variant =
 // chia sẻ prefix qua dấu '-'; key KHÔNG liên hệ không bao giờ được mượn.
 function isVariantRoomId(candidateId, roomId) {
-  if (candidateId === roomId) return false // exact đã thử ở trên
-  return candidateId.startsWith(roomId + '-') || roomId.startsWith(candidateId + '-')
+  if (candidateId === roomId) {
+    return false
+  } // exact đã thử ở trên
+  return candidateId.startsWith(`${roomId}-`) || roomId.startsWith(`${candidateId}-`)
 }
 
 // Host fail / slot rỗng / JSON sai shape → default (autonomy inert, không crash).
@@ -63,20 +72,26 @@ export async function readAutonomySettings(host, roomId) {
   let raw = null
   try {
     raw = await host.call('storage.get', { key: autonomyKey(roomId) })
-  } catch { /* host chết → default */ }
+  } catch {
+    /* host chết → default */
+  }
   if (raw === null || raw === undefined) {
     // Exact miss → fallback prefix variant (1 lần, không đệ quy): quét keys,
     // mượn settings của room variant ngắn nhất. storage.keys fail → giữ default.
     try {
       const keys = await host.call('storage.keys')
-      const list = Array.isArray(keys) ? keys : (keys && Array.isArray(keys.keys) ? keys.keys : [])
+      const list = Array.isArray(keys) ? keys : keys && Array.isArray(keys.keys) ? keys.keys : []
       const variant = list
         .filter((k) => typeof k === 'string' && k.startsWith(AUTONOMY_KEY_PREFIX))
         .map((k) => k.slice(AUTONOMY_KEY_PREFIX.length))
         .filter((id) => isVariantRoomId(id, roomId))
         .sort((a, b) => a.length - b.length)[0]
-      if (variant) raw = await host.call('storage.get', { key: autonomyKey(variant) })
-    } catch { /* keys không khả dụng → default */ }
+      if (variant) {
+        raw = await host.call('storage.get', { key: autonomyKey(variant) })
+      }
+    } catch {
+      /* keys không khả dụng → default */
+    }
   }
   // fix-settings-unwrap (CEO 14/11): host.call('storage.get') thật trả BỌC
   // {value: <giá trị>} — normalize wrapper trực tiếp đọc enabled=undefined

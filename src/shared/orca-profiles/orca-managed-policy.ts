@@ -259,7 +259,7 @@ export function parseRawManagedPolicy(
 }
 
 export type ManagedUpdateChannel = 'stable' | 'rc'
-export interface ManagedUpdatePolicy {
+export type ManagedUpdatePolicy = {
   disableUpdates?: boolean
   updateChannel?: ManagedUpdateChannel
   minimumVersion?: string

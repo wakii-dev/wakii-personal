@@ -4,7 +4,12 @@ import { createNonSecureContextUuid } from '../../shared/identifiers/non-secure-
 import { withTeamDbVal } from './lib/team-db.mjs'
 import { insertAuditEvent } from './lib/company-goal-shared'
 import type { TeamDb } from './team-chat-worker-autonomy-shared'
-import type { RiskSeverity, RiskStatus, RiskRecord, OpenRiskInput } from '../../shared/company/company-knowledge-types'
+import type {
+  RiskSeverity,
+  RiskStatus,
+  RiskRecord,
+  OpenRiskInput
+} from '../../shared/company/company-knowledge-types'
 
 const RISK_SEVERITIES: RiskSeverity[] = ['critical', 'high', 'medium', 'low']
 const RISK_STATUSES: RiskStatus[] = ['open', 'mitigated', 'closed']
@@ -36,8 +41,14 @@ function rowToRisk(row: Record<string, unknown>): RiskRecord {
     title: String(row.title),
     severity: String(row.severity) as RiskSeverity,
     status: String(row.status) as RiskStatus,
-    linkedGoalId: row.linked_goal_id === null || row.linked_goal_id === undefined ? null : String(row.linked_goal_id),
-    linkedProjectId: row.linked_project_id === null || row.linked_project_id === undefined ? null : String(row.linked_project_id),
+    linkedGoalId:
+      row.linked_goal_id === null || row.linked_goal_id === undefined
+        ? null
+        : String(row.linked_goal_id),
+    linkedProjectId:
+      row.linked_project_id === null || row.linked_project_id === undefined
+        ? null
+        : String(row.linked_project_id),
     ownerBotId: String(row.owner_bot_id),
     createdAt: Number(row.created_at),
     updatedAt: Number(row.updated_at),
@@ -131,9 +142,9 @@ export function updateRisk(riskId: string, status: RiskStatus, actor: string): R
   withTeamDbVal((db: TeamDb) => {
     db.exec('BEGIN')
     try {
-      const row = db
-        .prepare('SELECT * FROM company_risks WHERE risk_id = ?')
-        .get(riskId) as Record<string, unknown> | undefined
+      const row = db.prepare('SELECT * FROM company_risks WHERE risk_id = ?').get(riskId) as
+        | Record<string, unknown>
+        | undefined
       if (!row) {
         throw new Error(`risk: updateRisk — risk '${riskId}' không tồn tại`)
       }

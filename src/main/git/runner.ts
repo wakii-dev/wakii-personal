@@ -13,7 +13,7 @@ export {
   gitOptionalLocksDisabledEnv,
   nonInteractiveGitEnv,
   promptGuardGitEnv,
-  promptGuardShellEnv,
+  promptGuardShellEnv
 } from './command-runner/git-environment/git-process-env'
 export { gitExecFileAsync, gitExecFileAsyncBuffer } from './command-runner/git-exec-file'
 export { gitExecFileSync } from './command-runner/git-exec-file-sync'

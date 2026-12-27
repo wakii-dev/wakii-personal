@@ -35,7 +35,10 @@ function renderSetting(
   act(() => {
     root?.render(
       <EditorRenderWhitespaceSetting
-        settings={{ ...getDefaultSettings(join('test', 'home')), editorRenderWhitespace: renderWhitespace }}
+        settings={{
+          ...getDefaultSettings(join('test', 'home')),
+          editorRenderWhitespace: renderWhitespace
+        }}
         updateSettings={updateSettings}
       />
     )

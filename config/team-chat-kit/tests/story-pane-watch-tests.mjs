@@ -8,23 +8,22 @@
 // Chạy: node tests/story-pane-watch-tests.mjs
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, chmodSync, copyFileSync, rmSync } from 'node:fs'
-import { join, dirname, resolve } from 'node:path'
+import { join,  resolve  } from 'node:path'
 import { tmpdir } from 'node:os'
-import { fileURLToPath } from 'node:url'
 
-const testsDir = dirname(fileURLToPath(import.meta.url))
+const testsDir = import.meta.dirname
 const pluginRoot = resolve(testsDir, '..')
 const BIN = join(pluginRoot, 'kit', 'bin', 'story-pane-watch')
 
 let pass = 0, fail = 0
 const check = (id, name, cond, detail = '') => {
   if (cond) { pass++; console.log(`  [PASS] ${id} ${name}`) }
-  else { fail++; console.log(`  [FAIL] ${id} ${name}${detail ? ' — ' + detail : ''}`) }
+  else { fail++; console.log(`  [FAIL] ${id} ${name}${detail ? ` — ${  detail}` : ''}`) }
 }
 
 function tempDir(tag) {
   const dir = mkdtempSync(join(tmpdir(), `spw-${tag}-`))
-  if (!dir.startsWith(tmpdir())) throw new Error('temp ngoài tmpdir — dừng')
+  if (!dir.startsWith(tmpdir())) {throw new Error('temp ngoài tmpdir — dừng')}
   return dir
 }
 
@@ -93,13 +92,13 @@ console.log('== W1 classify 4 state (lineage) ==')
     term_w3: [{ terminal: { status: 'running', tail: ['✻ Forming… 30s · ↓ 2k tokens', '❯'] } }],
     term_w4: [{ terminal: { status: 'running', tail: ['✻ Forming… 30s · ↓ 2k tokens'] } }],
   }
-  const stub = makeStub(dir)
+  const _stub = makeStub(dir)
   // PATH-seam: KHÔNG set ORCA_BIN — bin fallback command -v orca → dir/bin/orca
   const r = runWatch(dir, {
     STUB_WTLIST: join(dir, 'wtlist.json'),
     STUB_READS: JSON.stringify(reads),
     STUB_CNT: join(dir, 'cnt'),
-    PATH: join(dir, 'bin') + ':' + process.env.PATH,
+    PATH: `${join(dir, 'bin')  }:${  process.env.PATH}`,
   })
   const rows = parseOut(r.out)
   check('W1', 'exit 0 + 4 panes', r.code === 0 && Array.isArray(rows) && rows.length === 4, `code=${r.code} out=${r.out.slice(0, 200)}`)

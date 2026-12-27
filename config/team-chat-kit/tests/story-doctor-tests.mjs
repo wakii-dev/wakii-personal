@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* oxlint-disable max-lines -- pre-existing length at wakii-dev tip; split deferred to a focused refactor */
 // story-doctor bin tests (GH-85 SF-1) — fixture install root qua --root temp
 // (KHÔNG đụng ~/.claude thật): khoẻ PASS, marker sai → FAIL c1, hash sai → FAIL
 // c2, thiếu bin → FAIL c3, python/node không chạy → FAIL c4 (mock PATH), settings
@@ -11,11 +12,11 @@
 // kit/ phải rehash kit.json trước thì DR1/DR16 mới xanh (rehash do coordinator).
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, existsSync, cpSync, readdirSync, statSync, rmSync, chmodSync } from 'node:fs'
-import { join, dirname, resolve } from 'node:path'
+import { join,  resolve  } from 'node:path'
 import { tmpdir } from 'node:os'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import {  pathToFileURL  } from 'node:url'
 
-const testsDir = dirname(fileURLToPath(import.meta.url))
+const testsDir = import.meta.dirname
 const pluginRoot = resolve(testsDir, '..')
 const BIN = resolve(pluginRoot, 'kit/bin/story-doctor')
 const KIT_ROOT = resolve(pluginRoot, 'kit')
@@ -31,16 +32,16 @@ for (const name of ['python3', 'python', 'py']) {
   const r = spawnSync(name, ['-c', 'import sys; print(sys.executable)'], { encoding: 'utf8', timeout: 15000 })
   if (r.status === 0 && r.stdout.trim()) { PY = name; PY_ABS = r.stdout.trim(); break }
 }
-if (!PY) throw new Error('không tìm thấy python3/python/py chạy được')
+if (!PY) {throw new Error('không tìm thấy python3/python/py chạy được')}
 
 let pass = 0
 let fail = 0
 const failures = []
 function check(caseId, name, cond, detail = '') {
   const okFlag = cond === true
-  if (okFlag) pass++
-  else { fail++; failures.push(`${caseId} ${name}${detail ? ' — ' + detail : ''}`) }
-  console.log(`  [${okFlag ? 'PASS' : 'FAIL'}] ${caseId} ${name}${okFlag ? '' : ' — ' + (detail || 'assert sai')}`)
+  if (okFlag) {pass++}
+  else { fail++; failures.push(`${caseId} ${name}${detail ? ` — ${  detail}` : ''}`) }
+  console.log(`  [${okFlag ? 'PASS' : 'FAIL'}] ${caseId} ${name}${okFlag ? '' : ` — ${  detail || 'assert sai'}`}`)
 }
 
 function run(args, opts = {}) {
@@ -53,11 +54,11 @@ function run(args, opts = {}) {
 // fxSized (kit root = chính fixture, kit.json mutated).
 function copyTree(src, dst) {
   for (const ent of readdirSync(src, { withFileTypes: true })) {
-    if (ent.name === '__pycache__' || ent.name === '.DS_Store' || ent.name.endsWith('.pyc')) continue
+    if (ent.name === '__pycache__' || ent.name === '.DS_Store' || ent.name.endsWith('.pyc')) {continue}
     const from = join(src, ent.name)
     const to = join(dst, ent.name)
     if (ent.isDirectory()) { mkdirSync(to, { recursive: true }); copyTree(from, to) }
-    else { cpSync(from, to); if (process.platform !== 'win32') chmodSync(to, 0o755) }
+    else { cpSync(from, to); if (process.platform !== 'win32') {chmodSync(to, 0o755)} }
   }
 }
 
@@ -86,9 +87,9 @@ function makeFixture({ marker = `${VER}:${HASH}`, settings = hookSettings, extra
     mkdirSync(join(fx, sub), { recursive: true })
     copyTree(join(KIT_ROOT, sub), join(fx, sub))
   }
-  for (const name of extraBins) writeFileSync(join(fx, 'bin', name), '#!/bin/sh\nlegacy\n')
-  if (marker !== null) writeFileSync(join(fx, '.story-team-kit-version'), marker)
-  if (settings !== null) writeFileSync(join(fx, 'settings.json'), settings(fx))
+  for (const name of extraBins) {writeFileSync(join(fx, 'bin', name), '#!/bin/sh\nlegacy\n')}
+  if (marker !== null) {writeFileSync(join(fx, '.story-team-kit-version'), marker)}
+  if (settings !== null) {writeFileSync(join(fx, 'settings.json'), settings(fx))}
   return fx
 }
 
@@ -110,12 +111,12 @@ console.log('== [DR1] khoẻ — full fixture, exit 0, --json parse ==')
     check('DR1', 'exit field ok', out.exit === 'ok', `got ${JSON.stringify(out.exit)}`)
     const by = Object.fromEntries((out.checks || []).map(c => [c.name, c]))
     for (const name of ['marker', 'kit-hash', 'bins', 'deps', 'hooks', 'kb', 'orphans', 'agents-skills', 'hooks-manifests'])
-      check('DR1', `check ${name} hiện diện`, !!by[name])
+      {check('DR1', `check ${name} hiện diện`, !!by[name])}
     for (const name of ['marker', 'kit-hash', 'bins', 'deps', 'hooks', 'orphans', 'agents-skills', 'hooks-manifests'])
-      check('DR1', `${name} PASS`, by[name] && by[name].status === 'pass', by[name] && by[name].status + ': ' + by[name].detail)
+      {check('DR1', `${name} PASS`, by[name] && by[name].status === 'pass', by[name] && `${by[name].status}: ${by[name].detail}`)}
     check('DR1', 'kb WARN (KB chưa config)', by.kb && by.kb.status === 'warn', by.kb && by.kb.status)
     for (const c of out.checks || [])
-      check('DR1', `${c.name} schema name/status/detail/fix`, typeof c.name === 'string' && typeof c.status === 'string' && typeof c.detail === 'string' && 'fix' in c)
+      {check('DR1', `${c.name} schema name/status/detail/fix`, typeof c.name === 'string' && typeof c.status === 'string' && typeof c.detail === 'string' && 'fix' in c)}
     // kit-hash PASS trên kit source = thuật toán python khớp computeKitHash node
     check('DR1', 'kit-hash khớp hash node (computeKitHash parity)', by['kit-hash'] && by['kit-hash'].status === 'pass', by['kit-hash'] && by['kit-hash'].detail)
   }
@@ -137,7 +138,7 @@ console.log('== [DR2] text mode — [PASS]/[WARN] prefix + tổng kết ==')
 // ---- DR3: marker sai version → FAIL c1, exit 1 --------------------------------
 console.log('== [DR3] marker sai version → FAIL marker ==')
 {
-  const fx = makeFixture({ marker: '9.9.9:' + HASH })
+  const fx = makeFixture({ marker: `9.9.9:${  HASH}` })
   const r = run(['--root', fx, '--json'], { cwd: emptyCwd, env: noKbEnv })
   check('DR3', 'exit 1', r.status === 1, `code=${r.status}`)
   const out = JSON.parse(r.stdout)
@@ -380,11 +381,11 @@ console.log('== [DR15] c9 hooks-manifests ==')
 // ---- DR16: --repair chữa marker drift + exec-bit + orphan → re-check PASS -----
 console.log('== [DR16] --repair — marker drift + exec-bit + orphan ==')
 {
-  const fx = makeFixture({ marker: '9.9.9:' + HASH, extraBins: ['zzz-legacy-orphan'] })
+  const fx = makeFixture({ marker: `9.9.9:${  HASH}`, extraBins: ['zzz-legacy-orphan'] })
   // retired skill dir (RETIRED_SKILL_DIRS trong main.mjs) — installKit phải dọn
   mkdirSync(join(fx, 'skills', 'gpt-taste'), { recursive: true })
   writeFileSync(join(fx, 'skills', 'gpt-taste', 'SKILL.md'), 'retired orphan')
-  if (process.platform !== 'win32') chmodSync(join(fx, 'bin', 'story-kb'), 0o644)
+  if (process.platform !== 'win32') {chmodSync(join(fx, 'bin', 'story-kb'), 0o644)}
   const r = run(['--root', fx, '--repair'], { cwd: emptyCwd, env: noKbEnv, timeout: 120000 })
   check('DR16', 'exit 0 (hết FAIL)', r.status === 0, `code=${r.status} stderr=${r.stderr}`)
   check('DR16', 'log action installKit', r.stdout.includes('installKit OK'), r.stdout)
@@ -414,7 +415,7 @@ console.log('== [DR17] --repair giữ settings.json của user ==')
 {
   const foreignCmd = '/usr/local/bin/user-own-hook --x 1'
   const fx = makeFixture({
-    marker: '9.9.9:' + HASH, // drift → repair chạy installKit (có merge hooks)
+    marker: `9.9.9:${  HASH}`, // drift → repair chạy installKit (có merge hooks)
     settings: root => JSON.stringify({
       hooks: {
         SessionStart: [
@@ -461,11 +462,11 @@ console.log('== [DR19] --uninstall --yes — xoá provides, giữ user file, hư
   const r = run(['--root', fx, '--uninstall', '--yes'], { cwd: emptyCwd, env: noKbEnv })
   check('DR19', 'exit 0', r.status === 0, `code=${r.status} stderr=${r.stderr}`)
   for (const s of kitJson.provides.filter(e => e.type === 'skill').map(e => e.name))
-    check('DR19', `skill ${s} biến mất`, !existsSync(join(fx, 'skills', s)))
+    {check('DR19', `skill ${s} biến mất`, !existsSync(join(fx, 'skills', s)))}
   for (const a of kitJson.provides.filter(e => e.type === 'agent').map(e => e.name))
-    check('DR19', `agent ${a}.md biến mất`, !existsSync(join(fx, 'agents', `${a}.md`)))
+    {check('DR19', `agent ${a}.md biến mất`, !existsSync(join(fx, 'agents', `${a}.md`)))}
   for (const b of ['story-doctor', 'story-kb', 'hook-session-start'])
-    check('DR19', `bin ${b} biến mất`, !existsSync(join(fx, 'bin', b)))
+    {check('DR19', `bin ${b} biến mất`, !existsSync(join(fx, 'bin', b)))}
   check('DR19', 'marker biến mất', !existsSync(join(fx, '.story-team-kit-version')))
   check('DR19', 'foreign bin user giữ nguyên', existsSync(join(fx, 'bin', 'user-own-tool')))
   check('DR19', 'foreign skill user giữ nguyên', existsSync(join(fx, 'skills', 'user-own-skill', 'SKILL.md')))
@@ -664,7 +665,7 @@ console.log('== [DR28] --repair không-source/hash-lệch → FAIL có hướng 
     copyTree(join(KIT_ROOT, sub), join(srcFx, sub))
   }
   const kbPath = join(srcFx, 'bin', 'story-kb')
-  writeFileSync(kbPath, readFileSync(kbPath, 'utf8') + '\n# drift-local\n') // hash lệch
+  writeFileSync(kbPath, `${readFileSync(kbPath, 'utf8')  }\n# drift-local\n`) // hash lệch
   const fx2 = makeFixture()
   writeFileSync(join(fx2, 'bin', SIDECAR), sidecarJson(srcFx, HASH))
   rmSync(join(fx2, 'bin', 'story-kb'))
@@ -739,7 +740,7 @@ rmSync(emptyCwd, { recursive: true, force: true })
 
 console.log(`\n== TOTAL: ${pass} PASS / ${fail} FAIL ==`)
 if (failures.length) {
-  console.log('FAILURES:\n- ' + failures.join('\n- '))
+  console.log(`FAILURES:\n- ${  failures.join('\n- ')}`)
   process.exit(1)
 }
 console.log('HARNESS GREEN (story-doctor 22 DR)')

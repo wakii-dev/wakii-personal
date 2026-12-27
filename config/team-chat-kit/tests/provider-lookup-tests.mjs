@@ -14,7 +14,7 @@ function fakeHome(roster) {
   const home = mkdtempSync(join(tmpdir(), 'provider-lookup-home-'))
   const chat = join(home, '.claude', 'chat')
   mkdirSync(chat, { recursive: true })
-  if (roster) writeFileSync(join(chat, 'roster.json'), roster)
+  if (roster) {writeFileSync(join(chat, 'roster.json'), roster)}
   return home
 }
 
@@ -22,8 +22,8 @@ function providerGet(home, name, permMode) {
   // BO-001C — điều khiển ORCA_CHAT_PERMISSION_MODE tường minh (default: xóa
   // hẳn như shell người dùng không export) để assert fail-closed vs full-access.
   const env = { ...process.env, HOME: home }
-  if (permMode === undefined) delete env.ORCA_CHAT_PERMISSION_MODE
-  else env.ORCA_CHAT_PERMISSION_MODE = permMode
+  if (permMode === undefined) {delete env.ORCA_CHAT_PERMISSION_MODE}
+  else {env.ORCA_CHAT_PERMISSION_MODE = permMode}
   return execFileSync('bash', [ORCH, 'provider-get', name], {
     env,
     encoding: 'utf8',

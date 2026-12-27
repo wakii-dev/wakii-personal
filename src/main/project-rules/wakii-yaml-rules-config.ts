@@ -90,7 +90,9 @@ export function parseWakiiYamlConfig(source: string): WakiiYamlConfig {
   return {
     rules: rulesResult.success ? { declaration: rulesResult.data.rules.declaration } : null,
     teamChat: teamChatResult.success ? teamChatResult.data['team-chat'] : null,
-    autonomyScope: autonomyResult.success ? autonomyResult.data.autonomy.scope : DEFAULT_AUTONOMY_SCOPE
+    autonomyScope: autonomyResult.success
+      ? autonomyResult.data.autonomy.scope
+      : DEFAULT_AUTONOMY_SCOPE
   }
 }
 

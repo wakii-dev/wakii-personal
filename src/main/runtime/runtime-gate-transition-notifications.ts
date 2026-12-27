@@ -8,7 +8,10 @@ import {
 import type { OrchestrationDb } from './orchestration/db/orchestration-db'
 import type { GateTransitionEvent } from './orchestration/db/decision-gates/decision-gate-store'
 import type { MobileNotificationDispatchEvent } from './push/notifications/runtime-mobile-notification-controller-types'
-import { runtimeWorktreeIdsEqual, type ResolvedWorktree } from './workspaces/catalog/runtime-worktree-path-identity'
+import {
+  runtimeWorktreeIdsEqual,
+  type ResolvedWorktree
+} from './workspaces/catalog/runtime-worktree-path-identity'
 
 // Why: gate transitions must reach mobile clients as notifications. The listener is
 // registered per db instance from BOTH runtime attach points (getOrchestrationDb lazy

@@ -64,7 +64,9 @@ function storedRequestText(
   try {
     const record: unknown = JSON.parse(row.record)
     const request =
-      record && typeof record === 'object' && typeof (record as { request?: unknown }).request === 'string'
+      record &&
+      typeof record === 'object' &&
+      typeof (record as { request?: unknown }).request === 'string'
         ? (record as { request: string }).request.trim()
         : ''
     return request || null

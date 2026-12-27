@@ -2,14 +2,13 @@
 // kit/ARCHITECTURE.md: lib/*.mjs chỉ import xuống dưới, cấm import main.mjs,
 // file mới phải được map. Fixture cycle dạng chuỗi (không tạo file thật).
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import assert from 'node:assert/strict'
 // Dual runner: vitest không thấy suite node:test ("No test suite found") —
 // chọn runner theo môi trường để cả `node --test` lẫn gate vitest chạy được.
 const { test } = process.env.VITEST ? await import('vitest') : await import('node:test')
 
-const PLUGIN_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
+const PLUGIN_ROOT = dirname(import.meta.dirname)
 
 // Layer map — NGUỒN SỰ THẬT phải khớp kit/ARCHITECTURE.md (test sync assert bên dưới).
 const LAYERS = {
@@ -72,14 +71,14 @@ function parseImports(src) {
   const out = []
   let m
   const re = new RegExp(IMPORT_RE.source, 'g')
-  while ((m = re.exec(src))) out.push(m[1])
+  while ((m = re.exec(src))) {out.push(m[1])}
   return out
 }
 
 function resolveRel(fromLib, rel) {
   // fromLib: tên file trong lib/; rel: './x.mjs' | '../directives.json' | '../main.mjs'
   // Trả về key khớp LAYERS (tên file lib) hoặc path gốc cho non-lib.
-  if (!rel.startsWith('../')) return rel.slice(2) // './x.mjs' → 'x.mjs' (cùng lib/)
+  if (!rel.startsWith('../')) {return rel.slice(2)} // './x.mjs' → 'x.mjs' (cùng lib/)
   return rel.slice(3) // '../y' → 'y'
 }
 
@@ -88,23 +87,23 @@ test('layer map: mọi lib/*.mjs đều được phân layer (file lạ → đ�
   assert.ok(existsSync(dir), 'lib/ phải tồn tại')
   const files = readdirSync(dir).filter((f) => f.endsWith('.mjs') && !f.endsWith('.test.mjs'))
   const unmapped = files.filter((f) => !(f in LAYERS))
-  assert.deepEqual(unmapped, [], 'lib file chưa có trong layer map: ' + unmapped.join(', '))
+  assert.deepEqual(unmapped, [], `lib file chưa có trong layer map: ${  unmapped.join(', ')}`)
 })
 
 test('import direction: lib chỉ import xuống dưới, cấm import main.mjs', () => {
   const bad = []
   for (const [f, layer] of Object.entries(LAYERS)) {
     const p = join(PLUGIN_ROOT, 'lib', f)
-    if (!existsSync(p)) continue
+    if (!existsSync(p)) {continue}
     const src = readFileSync(p, 'utf8')
     for (const rel of parseImports(src)) {
       if (rel === '../main.mjs' || rel === '../main.js') {
         bad.push(`${f}: import main.mjs (cấm tuyệt đối)`)
         continue
       }
-      if (!rel.startsWith('.')) continue // node: builtin hoặc json
+      if (!rel.startsWith('.')) {continue} // node: builtin hoặc json
       const target = resolveRel(f, rel)
-      if (target === 'directives.json') continue // dữ liệu, không phải module layer
+      if (target === 'directives.json') {continue} // dữ liệu, không phải module layer
       const tl = LAYERS[target]
       if (tl === undefined) {
         bad.push(`${f}: import '${rel}' — target không có trong layer map`)
@@ -113,14 +112,14 @@ test('import direction: lib chỉ import xuống dưới, cấm import main.mjs'
       }
     }
   }
-  assert.deepEqual(bad, [], 'Import direction violations:\n' + bad.join('\n'))
+  assert.deepEqual(bad, [], `Import direction violations:\n${  bad.join('\n')}`)
 })
 
 test('fixture: cycle trong chuỗi bị detector bắt (guard không phải guard-giấy)', () => {
   const fake = "import { x } from './bus.mjs'\nimport { y } from '../main.mjs'"
   const bad = []
   for (const rel of parseImports(fake)) {
-    if (rel === '../main.mjs') bad.push('main import bị bắt')
+    if (rel === '../main.mjs') {bad.push('main import bị bắt')}
   }
   assert.deepEqual(bad, ['main import bị bắt'])
 })
@@ -130,6 +129,6 @@ test('kit/ARCHITECTURE.md đồng bộ layer map (tồn tại + nhắc mọi mod
   assert.ok(existsSync(p), 'kit/ARCHITECTURE.md phải tồn tại')
   const doc = readFileSync(p, 'utf8')
   for (const f of Object.keys(LAYERS)) {
-    assert.ok(doc.includes('lib/' + f), `ARCHITECTURE.md thiếu module lib/${f}`)
+    assert.ok(doc.includes(`lib/${  f}`), `ARCHITECTURE.md thiếu module lib/${f}`)
   }
 })

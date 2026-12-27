@@ -32,7 +32,7 @@ function uploadTo(files: string[], _workspacePath = '/srv/work/app') {
       authorityEpoch: 1,
       issueClientPageCommand
     } as unknown as BrowserHostLeaseRegistry,
-    resolveWorkspace: async () => ({ id: 'ws-1' }),
+    resolveWorkspace: async () => ({ id: 'ws-1' })
   })
   return { route, issueClientPageCommand }
 }

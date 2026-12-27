@@ -14,9 +14,9 @@ const createFakeHost = (slots) => {
   return {
     calls,
     call: vi.fn(async (method, args) => {
-      if (method !== 'storage.get' && method !== 'storage.set') return null
+      if (method !== 'storage.get' && method !== 'storage.set') {return null}
       calls.push({ method, key: args.key, value: args.value })
-      if (method === 'storage.get') return { value: slots.get(args.key) ?? null }
+      if (method === 'storage.get') {return { value: slots.get(args.key) ?? null }}
       slots.set(args.key, args.value)
       return null
     })

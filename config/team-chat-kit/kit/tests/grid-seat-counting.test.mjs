@@ -8,12 +8,11 @@
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync, chmodSync, mkdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { initTeamDb } from '../../lib/team-db.mjs'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
+const HERE = import.meta.dirname
 const ORCH = join(HERE, '..', 'bin', 'team-orch')
 const SPLIT = join(HERE, '..', 'bin', 'team-worker-split')
 const root = mkdtempSync(join(tmpdir(), 't-seat-'))
@@ -89,7 +88,7 @@ writeFileSync(join(scen, 'terminals.json'), JSON.stringify({ result: { terminals
   { handle: 'term_lv2', tabId: 'tab1', leafId: 'l5' },
 ] } }))
 seedWorker('term_cap', 'captain', 'fbx')
-for (const [i, p] of ['term_r1', 'term_r2', 'term_r3'].entries()) seedWorker(p, `w${i + 1}`, 'fbx')
+for (const [i, p] of ['term_r1', 'term_r2', 'term_r3'].entries()) {seedWorker(p, `w${i + 1}`, 'fbx')}
 
 // ---- 1) cleanup-workers (không dry-run): release 3 settled + đóng đúng 3 pane retained
 execFileSync(ORCH, ['cleanup-workers'], { env, encoding: 'utf8' })
@@ -99,17 +98,17 @@ for (const d of ['ctx_a', 'ctx_b', 'ctx_c']) {
   }
 }
 for (const p of ['term_r1', 'term_r2', 'term_r3']) {
-  if (!closeCalled(p)) die(`cleanup-workers chưa đóng pane retained ${p}`)
+  if (!closeCalled(p)) {die(`cleanup-workers chưa đóng pane retained ${p}`)}
 }
-if (closeCalled('term_lv')) die('cleanup-workers ĐỤNG pane dispatch live (term_lv)')
-if (closeCalled('term_cap')) die('cleanup-workers ĐỤNG pane captain (term_cap)')
+if (closeCalled('term_lv')) {die('cleanup-workers ĐỤNG pane dispatch live (term_lv)')}
+if (closeCalled('term_cap')) {die('cleanup-workers ĐỤNG pane captain (term_cap)')}
 if (lines().some((l, i) => l === 'worker-release' && lines()[i + 2] === 'ctx_d')) {
   die('cleanup-workers release dispatch live (ctx_d) — phải giữ')
 }
 if (lines().some((l, i) => l === 'worker-release' && lines()[i + 2] === 'ctx_e')) {
   die('cleanup-workers release dispatch succeeded nhưng liveness=live (ctx_e) — phải giữ')
 }
-if (closeCalled('term_lv2')) die('cleanup-workers đóng pane dispatch liveness=live (term_lv2)')
+if (closeCalled('term_lv2')) {die('cleanup-workers đóng pane dispatch liveness=live (term_lv2)')}
 
 // ---- 2) cleanup-workers --dry-run: mặc định chỉ in kế hoạch, không đụng gì
 const before = lines().length
@@ -117,8 +116,8 @@ const dryStd = execFileSync(ORCH, ['cleanup-workers', '--dry-run'], { env, encod
 if (lines().slice(before).some((l) => l === 'worker-release' || l === 'close')) {
   die('cleanup-workers --dry-run vẫn mutate')
 }
-if (!dryStd.includes('[dry-run]')) die('dry-run thiếu nhãn [dry-run]')
-if (!dryStd.includes('term_r1') || !dryStd.includes('ctx_a')) die('dry-run thiếu kế hoạch release + đóng pane')
+if (!dryStd.includes('[dry-run]')) {die('dry-run thiếu nhãn [dry-run]')}
+if (!dryStd.includes('term_r1') || !dryStd.includes('ctx_a')) {die('dry-run thiếu kế hoạch release + đóng pane')}
 
 // ---- 3) team-worker-split: 3 pane retained chiếm ghế ảo — spawn phải THÀNH CÔNG
 // (RED trước fix: cnt=3 ≥ cap=3 → FULL từ chối oan)
@@ -127,9 +126,9 @@ writeFileSync(fakeOrca, mkOrca(scen)); chmodSync(fakeOrca, 0o755)
 const before3 = lines().length
 execFileSync(SPLIT, ['--room', 'fbx', '--name', 'wnew'], { env, encoding: 'utf8' })
 const out3 = lines().slice(before3)
-if (!out3.some((l) => l === 'split')) die('team-worker-split từ chối spawn dù chỉ còn pane retained (grid-full giả)')
+if (!out3.some((l) => l === 'split')) {die('team-worker-split từ chối spawn dù chỉ còn pane retained (grid-full giả)')}
 if (!out3.some((l, i) => l === 'register' || out3.slice(i, i + 2).includes('term_new'))) {
-  if (!out3.includes('term_new')) die('split không trả pane term_new')
+  if (!out3.includes('term_new')) {die('split không trả pane term_new')}
 }
 
 // ---- 4) team-worker-split: grid thật sự đầy (toàn live) → vẫn từ chối fail-loud
@@ -147,7 +146,7 @@ writeFileSync(fakeOrca, mkOrca(scenFull)); chmodSync(fakeOrca, 0o755)
 let refused = false
 try { execFileSync(SPLIT, ['--room', 'fbx', '--name', 'wfull'], { env, encoding: 'utf8' }) }
 catch (e) { refused = e.status === 4 }
-if (!refused) die('grid thật sự đầy (6 live) mà team-worker-split vẫn cho spawn — phải từ chối exit 4')
+if (!refused) {die('grid thật sự đầy (6 live) mà team-worker-split vẫn cho spawn — phải từ chối exit 4')}
 
 // ---- 5) team-orch worker-start grid: 5 pane retained + captain → split ghế 2, KHÔNG "grid đầy 6"
 // (RED trước fix: seats=6 vật lý → FULL exit 4)
@@ -165,8 +164,8 @@ writeFileSync(fakeOrca, mkOrca(scenGrid)); chmodSync(fakeOrca, 0o755)
 const repoDir = join(root, 'repo'); mkdirSync(repoDir, { recursive: true })
 const envG = { ...env, TEAM_TASK_GATES_DIR: join(root, 'gates2'), TEAM_REPO_ID: 'r1', HOME: root }
 execFileSync(ORCH, ['worker-start', '--task', 'task_seat', '--name', 'gridw-x', '--room', 'fbx',
-  '--worktree', 'explicit:' + repoDir, '--repo', 'r1'], { env: envG, encoding: 'utf8' })
-if (!lines().some((l) => l === 'split')) die('team-orch worker-start từ chối grid dù toàn pane retained (FULL oan)')
-if (!lines().includes('term_new')) die('team-orch worker-start không split ra pane mới')
+  '--worktree', `explicit:${  repoDir}`, '--repo', 'r1'], { env: envG, encoding: 'utf8' })
+if (!lines().some((l) => l === 'split')) {die('team-orch worker-start từ chối grid dù toàn pane retained (FULL oan)')}
+if (!lines().includes('term_new')) {die('team-orch worker-start không split ra pane mới')}
 
 console.log('PASS grid-seat-counting (cleanup-workers đóng pane retained + seat counting theo dispatch liveness)')

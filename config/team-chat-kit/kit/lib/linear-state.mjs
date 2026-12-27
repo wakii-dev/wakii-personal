@@ -18,9 +18,9 @@ export function linearState(issueId, opts = {}) {
   const now = opts.now ?? Date.now
   const spawn = opts.spawnSync ?? defaultSpawn
   const hit = cache.get(issueId)
-  if (hit && now() - hit.at < CACHE_TTL_MS) return hit.value
+  if (hit && now() - hit.at < CACHE_TTL_MS) {return hit.value}
   const value = fetchLinearState(issueId, spawn)
-  if (value.state !== 'unavailable') cache.set(issueId, { at: now(), value }) // lỗi không cache — poll kế thử lại
+  if (value.state !== 'unavailable') {cache.set(issueId, { at: now(), value })} // lỗi không cache — poll kế thử lại
   return value
 }
 
@@ -33,9 +33,9 @@ function defaultSpawn(cmd, args) {
 }
 
 function fetchLinearState(issueId, spawn) {
-  if (!issueId || typeof issueId !== 'string') return unavailable('missing-issue-id')
+  if (!issueId || typeof issueId !== 'string') {return unavailable('missing-issue-id')}
   // Đang cooldown rate-limit máy-level → không gọi Linear
-  if (isRateLimited(spawn)) return unavailable('rate-limited')
+  if (isRateLimited(spawn)) {return unavailable('rate-limited')}
   let res
   try {
     res = spawn(RATE_LIMIT_BIN, ['run', '--bin', 'linear-state', '--', 'orca', 'linear', 'issue', issueId, '--json'])
@@ -60,7 +60,7 @@ function fetchLinearState(issueId, spawn) {
     return unavailable('bad-json')
   }
   const issue = payload && payload.ok && payload.result ? payload.result.issue : null
-  if (!issue) return unavailable('no-issue')
+  if (!issue) {return unavailable('no-issue')}
   return {
     identifier: issue.identifier ?? issueId,
     title: issue.title ?? '',

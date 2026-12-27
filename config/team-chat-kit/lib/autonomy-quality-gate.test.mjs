@@ -73,7 +73,7 @@ describe('runQualityGate — 3 check', () => {
   })
 
   it('(b) file rác → fail check junk-files', () => {
-    const diff = DIFF_WITH_TEST + '\n+++ b/.DS_Store'
+    const diff = `${DIFF_WITH_TEST  }\n+++ b/.DS_Store`
     const r = runQualityGate({ diffText: diff })
     expect(r.pass).toBe(false)
     expect(r.failures.map((f) => f.check)).toEqual(['junk-files'])

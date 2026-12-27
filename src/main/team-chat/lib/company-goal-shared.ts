@@ -40,20 +40,28 @@ export function rowToGoal(row: GoalRow): GoalRecord {
   return {
     goalId: String(row.goal_id),
     ownerOutcome: String(row.owner_outcome),
-    clarifiedGoal: row.clarified_goal === null || row.clarified_goal === undefined ? null : String(row.clarified_goal),
+    clarifiedGoal:
+      row.clarified_goal === null || row.clarified_goal === undefined
+        ? null
+        : String(row.clarified_goal),
     successMeasures: parseStringArray(row.success_measures_json),
     priority: Number(row.priority),
     status: row.status as GoalStatus,
     ownerBotId: String(row.owner_bot_id),
     ceoBotId: String(row.ceo_bot_id),
-    captainBotId: row.captain_bot_id === null || row.captain_bot_id === undefined ? null : String(row.captain_bot_id),
-    projectId: row.project_id === null || row.project_id === undefined ? null : String(row.project_id),
+    captainBotId:
+      row.captain_bot_id === null || row.captain_bot_id === undefined
+        ? null
+        : String(row.captain_bot_id),
+    projectId:
+      row.project_id === null || row.project_id === undefined ? null : String(row.project_id),
     squadId: row.squad_id === null || row.squad_id === undefined ? null : String(row.squad_id),
     acceptanceCriteria: parseStringArray(row.acceptance_criteria_json),
     dependencies: parseStringArray(row.dependencies_json),
     createdAt: Number(row.created_at),
     updatedAt: Number(row.updated_at),
-    completedAt: row.completed_at === null || row.completed_at === undefined ? null : Number(row.completed_at)
+    completedAt:
+      row.completed_at === null || row.completed_at === undefined ? null : Number(row.completed_at)
   }
 }
 
@@ -188,7 +196,11 @@ export function transitionGoal(
   return resolved.record
 }
 
-export function requireStatus(current: GoalRecord, allowed: GoalStatus[], transition: string): void {
+export function requireStatus(
+  current: GoalRecord,
+  allowed: GoalStatus[],
+  transition: string
+): void {
   if (!allowed.includes(current.status)) {
     throw new Error(
       `goals: ${transition} cần status ${allowed.join('|')}, goal ${current.goalId} đang '${current.status}'`

@@ -6,11 +6,10 @@
 // Chạy: node tests/story-memory-parse-tests.mjs
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
-import { join, dirname, resolve } from 'node:path'
+import { join,  resolve  } from 'node:path'
 import { tmpdir } from 'node:os'
-import { fileURLToPath } from 'node:url'
 
-const testsDir = dirname(fileURLToPath(import.meta.url))
+const testsDir = import.meta.dirname
 const BIN = resolve(testsDir, '../kit/bin/story-memory-parse')
 const PY = process.platform === 'win32' ? 'python' : 'python3'
 const SEP = ' | '
@@ -20,14 +19,14 @@ let fail = 0
 const failures = []
 function check(caseId, name, cond, detail = '') {
   const ok = cond === true
-  if (ok) pass++
-  else fail++, failures.push(`${caseId} ${name}${detail ? ' — ' + detail : ''}`)
-  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ' — ' + (detail || 'assert sai')}`)
+  if (ok) {pass++}
+  else {fail++; failures.push(`${caseId} ${name}${detail ? ` — ${detail}` : ''}`)}
+  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ` — ${  detail || 'assert sai'}`}`)
 }
 
 function tempDir(tag) {
   const dir = mkdtempSync(join(tmpdir(), `memory-parse-${tag}-`))
-  if (!dir.startsWith(tmpdir())) throw new Error('temp ngoài tmpdir — dừng')
+  if (!dir.startsWith(tmpdir())) {throw new Error('temp ngoài tmpdir — dừng')}
   return dir
 }
 
@@ -40,7 +39,7 @@ function writeMemory(dir, { entities, triples, provs, onto = ONTOLOGY }) {
   mkdirSync(dir, { recursive: true })
   writeFileSync(join(dir, 'ontology.md'), onto)
   const w = (name, rows) =>
-    writeFileSync(join(dir, name), rows.map((r) => r.join(SEP)).join('\n') + '\n')
+    writeFileSync(join(dir, name), `${rows.map((r) => r.join(SEP)).join('\n')  }\n`)
   w('entities.md', entities)
   w('triples.md', triples)
   w('provenance.md', provs)
@@ -151,7 +150,7 @@ console.log('== M7 roundtrip: thiếu \\n cuối + CRLF → FAIL ==')
   const r = runParse(dir, 'roundtrip')
   check('M7', 'thiếu \\n cuối FAIL', r.status === 1 && r.stdout.includes('thiếu ký tự'), r.stdout)
   // CRLF case
-  writeFileSync(p, raw.replace(/\n$/, '').replace(/\n/g, '\r\n') + '\r\n')
+  writeFileSync(p, `${raw.replace(/\n$/, '').replace(/\n/g, '\r\n')  }\r\n`)
   const r2 = runParse(dir, 'roundtrip')
   check('M7', 'CRLF FAIL', r2.status === 1 && r2.stdout.includes('CRLF'), r2.stdout)
   rmSync(dir, { recursive: true, force: true })
@@ -167,7 +166,7 @@ console.log('== M8 sai subcommand → usage exit != 0 ==')
 
 console.log(`\n== TOTAL: ${pass} PASS / ${fail} FAIL ==`)
 if (failures.length) {
-  console.log('FAILURES:\n- ' + failures.join('\n- '))
+  console.log(`FAILURES:\n- ${  failures.join('\n- ')}`)
   process.exit(1)
 }
 console.log('HARNESS GREEN')

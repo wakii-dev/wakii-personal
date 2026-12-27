@@ -29,7 +29,12 @@ export function recordDecision(input: RecordDecisionInput): DecisionLogEntry {
   assertNonEmpty('action', input.action)
   assertNonEmpty('rationale', input.rationale)
   assertNonEmpty('source', input.source)
-  if (typeof input.confidence !== 'number' || !Number.isFinite(input.confidence) || input.confidence < 0 || input.confidence > 1) {
+  if (
+    typeof input.confidence !== 'number' ||
+    !Number.isFinite(input.confidence) ||
+    input.confidence < 0 ||
+    input.confidence > 1
+  ) {
     throw new Error('goals: confidence phải là số trong [0,1]')
   }
   const decisionId = createNonSecureContextUuid()
@@ -39,7 +44,8 @@ export function recordDecision(input: RecordDecisionInput): DecisionLogEntry {
     source: input.source,
     confidence: input.confidence
   })
-  let outcome: { kind: 'ok'; entry: DecisionLogEntry } | { kind: 'db'; message: string } | null = null
+  let outcome: { kind: 'ok'; entry: DecisionLogEntry } | { kind: 'db'; message: string } | null =
+    null
   withTeamDbVal((db: TeamDb) => {
     db.exec('BEGIN')
     try {
@@ -48,7 +54,14 @@ export function recordDecision(input: RecordDecisionInput): DecisionLogEntry {
         `INSERT INTO company_audit_events
            (event_id, actor, action, subject_type, subject_id, before_json, after_json, created_at)
          VALUES (?, ?, 'decision.log', 'decision', ?, ?, ?, ?)`
-      ).run(decisionId, input.actor, input.correlationId, input.beforeJson ?? null, afterJson, createdAt)
+      ).run(
+        decisionId,
+        input.actor,
+        input.correlationId,
+        input.beforeJson ?? null,
+        afterJson,
+        createdAt
+      )
       db.exec('COMMIT')
       outcome = {
         kind: 'ok',
@@ -77,14 +90,21 @@ export function recordDecision(input: RecordDecisionInput): DecisionLogEntry {
   if (outcome === null) {
     throw new Error('goals: ghi FAIL — team-chat DB không mở được (thấy log [team-db])')
   }
-  const resolved = outcome as { kind: 'ok'; entry: DecisionLogEntry } | { kind: 'db'; message: string }
+  const resolved = outcome as
+    | { kind: 'ok'; entry: DecisionLogEntry }
+    | { kind: 'db'; message: string }
   if (resolved.kind === 'db') {
     throw new Error(`goals: recordDecision FAIL — ${resolved.message}`)
   }
   return resolved.entry
 }
 
-function parseDecisionAfter(raw: unknown): { action: string; rationale: string; source: string; confidence: number } {
+function parseDecisionAfter(raw: unknown): {
+  action: string
+  rationale: string
+  source: string
+  confidence: number
+} {
   const fallback = { action: 'decision.log', rationale: '', source: '', confidence: 0 }
   if (typeof raw !== 'string' || raw === '') {
     return fallback
@@ -129,8 +149,10 @@ export function getDecisionLog(correlationId: string): DecisionLogEntry[] {
       rationale: sem.rationale,
       source: sem.source,
       confidence: sem.confidence,
-      beforeJson: row.before_json === null || row.before_json === undefined ? null : String(row.before_json),
-      afterJson: row.after_json === null || row.after_json === undefined ? null : String(row.after_json),
+      beforeJson:
+        row.before_json === null || row.before_json === undefined ? null : String(row.before_json),
+      afterJson:
+        row.after_json === null || row.after_json === undefined ? null : String(row.after_json),
       createdAt: Number(row.created_at)
     }
   })

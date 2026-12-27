@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- pre-existing length at wakii-dev tip; split deferred to a focused refactor */
 import { languages, type editor, type IRange, type IMarkdownString } from 'monaco-editor'
 import { useEffect, useRef, useState } from 'react'
 import { getRuntimeGitBlame, isGitBlameSupportedForHost } from '@/runtime/runtime-git-blame-client'
@@ -8,6 +9,7 @@ import {
 } from '@/runtime/runtime-git-blame-previous-client'
 import type { RuntimeGitContext } from '@/runtime/source-control/git/runtime-git-client-context'
 import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { requireRuntimeTargetForFileOwner } from '@/lib/file-owner-runtime-target'
 import type { GitBlameLine } from '../../../../shared/git-blame-types'
 import {
@@ -111,11 +113,12 @@ function viewFromResult(result: { lines: GitBlameLine[] }, isDirty: boolean): Bl
 }
 
 export function useMonacoGitBlame(args: UseMonacoGitBlameArgs): MonacoGitBlameApi {
-  const headSha = useAppStore((state) =>
-    args.worktreeId ? state.gitStatusHeadByWorktree[args.worktreeId] : undefined
+  const headSha = useAppStoreKey('gitStatusHeadByWorktree', (map) =>
+    args.worktreeId ? map[args.worktreeId] : undefined
   )
-  const activeRuntimeEnvironmentId = useAppStore(
-    (state) => state.settings?.activeRuntimeEnvironmentId
+  const activeRuntimeEnvironmentId = useAppStoreKey(
+    'settings',
+    (settings) => settings?.activeRuntimeEnvironmentId
   )
 
   const overlayRef = useRef<HTMLDivElement | null>(null)
@@ -272,7 +275,6 @@ export function useMonacoGitBlame(args: UseMonacoGitBlameArgs): MonacoGitBlameAp
           // as if it were the old revision.
           setRevisionState({ key: viewKey, revision: null })
           setRevisionSupported(false)
-          return
         }
         // Taxonomy is client-level: a host-unsupported answer was disabled
         // there; ordinary git failures skip this file silently while the

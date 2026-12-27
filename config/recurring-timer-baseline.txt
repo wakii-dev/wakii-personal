@@ -93,3 +93,8 @@
 1 src/shared/agent-hook-listener/presence/tmux-agent-hook-owner.ts
 1 src/shared/remote-runtime/control/remote-runtime-shared-control-app-heartbeat.ts
 1 src/shared/remote-runtime/remote-runtime-socket-liveness.ts
+1 src/main/crash-reporting/memory/renderer-heap-allocation-profile.ts
+1 src/main/team-chat/portal-session.ts
+1 src/main/team-chat/team-chat-worker-tick.ts
+1 src/renderer/src/components/bots/google/GoogleAccountReadiness.tsx
+1 src/renderer/src/components/native-chat/workflow/use-recipe-run-card-view.ts

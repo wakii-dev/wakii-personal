@@ -31,11 +31,9 @@ vi.mock('@/store', () => ({
 vi.mock('./ConflictComponents', () => ({
   ConflictBanner: () => null,
   ConflictPlaceholderView: () => null,
-  ConflictReviewPanel: ({
-    selectedContent
-  }: {
-    selectedContent: React.ReactNode
-  }) => <div data-testid="conflict-review-content">{selectedContent}</div>
+  ConflictReviewPanel: ({ selectedContent }: { selectedContent: React.ReactNode }) => (
+    <div data-testid="conflict-review-content">{selectedContent}</div>
+  )
 }))
 
 import { EditorConflictReviewSurface } from './conflict-review/EditorConflictReviewSurface'

@@ -18,10 +18,9 @@ const toLine = (row) => {
 export const readTailFromDb = () => {
   try {
     const db = getTeamDb()
-    if (!db) return []
+    if (!db) {return []}
     const rows = db.prepare('SELECT sender, role, payload, ts, room FROM messages ORDER BY id DESC LIMIT ?')
-      .all(TAIL_FETCH_ROWS)
-      .reverse()
+      .all(TAIL_FETCH_ROWS).toReversed()
     const lines = rows.map(toLine)
     // Slot host re-serialize array (escape kép) — đo NGUYÊN cửa sổ
     // Buffer.byteLength(JSON.stringify(window), 'utf8') đúng hotfix 617a8ddf;
@@ -31,8 +30,8 @@ export const readTailFromDb = () => {
     let hi = lines.length - 1
     while (lo < hi) {
       const mid = (lo + hi) >> 1
-      if (Buffer.byteLength(JSON.stringify(lines.slice(mid)), 'utf8') > TAIL_MAX_JSON_BYTES) lo = mid + 1
-      else hi = mid
+      if (Buffer.byteLength(JSON.stringify(lines.slice(mid)), 'utf8') > TAIL_MAX_JSON_BYTES) {lo = mid + 1}
+      else {hi = mid}
     }
     return lines.slice(lo)
   } catch { return [] }
@@ -42,11 +41,10 @@ export const readTailFromDb = () => {
 export const readOlderFromDb = (channel, beforeAt, limit = 200) => {
   try {
     const db = getTeamDb()
-    if (!db) return []
+    if (!db) {return []}
     const before = Number(beforeAt) || 0
     return db.prepare('SELECT sender, role, payload, ts, room FROM messages WHERE room = ? AND ts < ? ORDER BY id DESC LIMIT ?')
-      .all(String(channel || 'general'), before, limit)
-      .reverse()
+      .all(String(channel || 'general'), before, limit).toReversed()
       .map(toLine)
   } catch { return [] }
 }

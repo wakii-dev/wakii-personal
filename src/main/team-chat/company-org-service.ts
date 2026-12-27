@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- pre-existing length at wakii-dev tip; split deferred to a focused refactor */
 // Organization Registry BO-005 (plan §7.3 OrganizationService) — Department
 // registry trên company_departments (migration v15). Pattern y hệt
 // company-bot-registry.ts: mutation chỉ qua hàm service dưới đây (không ai ghi
@@ -40,8 +41,10 @@ function rowToDepartment(row: DepartmentRow): CompanyDepartment {
     departmentId: String(row.department_id),
     code: String(row.code),
     name: String(row.name),
-    description: row.description === null || row.description === undefined ? '' : String(row.description),
-    headBotId: row.head_bot_id === null || row.head_bot_id === undefined ? null : String(row.head_bot_id),
+    description:
+      row.description === null || row.description === undefined ? '' : String(row.description),
+    headBotId:
+      row.head_bot_id === null || row.head_bot_id === undefined ? null : String(row.head_bot_id),
     parentDepartmentId:
       row.parent_department_id === null || row.parent_department_id === undefined
         ? null
@@ -173,7 +176,9 @@ export function createDepartment(input: CreateDepartmentInput): CompanyDepartmen
     }
   }, null)
   if (outcome === null) {
-    throw new Error('company_departments: ghi FAIL — team-chat DB không mở được (thấy log [team-db])')
+    throw new Error(
+      'company_departments: ghi FAIL — team-chat DB không mở được (thấy log [team-db])'
+    )
   }
   // CFA không thấy assignment trong callback (withTeamDbVal là .mjs untyped) —
   // sau guard null outcome narrow về never; cast ngược union để đọc .kind
@@ -231,7 +236,9 @@ export function updateDepartment(
   const newParent = patch.parentDepartmentId
   if (newParent !== undefined && newParent !== null) {
     if (newParent === departmentId) {
-      throw new Error(`company_departments: cycle — ${departmentId} không thể tự làm cha của chính mình`)
+      throw new Error(
+        `company_departments: cycle — ${departmentId} không thể tự làm cha của chính mình`
+      )
     }
     if (getDepartment(newParent) === null) {
       throw new Error(`company_departments: parentDepartmentId "${newParent}" không tồn tại`)
@@ -243,7 +250,8 @@ export function updateDepartment(
     }
   }
   const changesName = patch.name !== undefined && patch.name !== before.name
-  const changesDescription = patch.description !== undefined && patch.description !== before.description
+  const changesDescription =
+    patch.description !== undefined && patch.description !== before.description
   const changesStatus = patch.status !== undefined && patch.status !== before.status
   const changesParent =
     patch.parentDepartmentId !== undefined && patch.parentDepartmentId !== before.parentDepartmentId
@@ -275,7 +283,14 @@ export function updateDepartment(
         `UPDATE company_departments
          SET name = ?, description = ?, status = ?, parent_department_id = ?, updated_at = ?
          WHERE department_id = ?`
-      ).run(after.name, after.description, after.status, after.parentDepartmentId, after.updatedAt, departmentId)
+      ).run(
+        after.name,
+        after.description,
+        after.status,
+        after.parentDepartmentId,
+        after.updatedAt,
+        departmentId
+      )
       insertAuditEvent(db, {
         actor,
         action: 'department.update',
@@ -296,7 +311,9 @@ export function updateDepartment(
     }
   }, null)
   if (outcome === null) {
-    throw new Error('company_departments: ghi FAIL — team-chat DB không mở được (thấy log [team-db])')
+    throw new Error(
+      'company_departments: ghi FAIL — team-chat DB không mở được (thấy log [team-db])'
+    )
   }
   const resolved = outcome as DepartmentMutationOutcome
   if (resolved.kind === 'missing') {
@@ -369,7 +386,9 @@ export function assignDepartmentHead(
     }
   }, null)
   if (outcome === null) {
-    throw new Error('company_departments: ghi FAIL — team-chat DB không mở được (thấy log [team-db])')
+    throw new Error(
+      'company_departments: ghi FAIL — team-chat DB không mở được (thấy log [team-db])'
+    )
   }
   const resolved = outcome as DepartmentMutationOutcome
   if (resolved.kind === 'missing') {
@@ -397,9 +416,9 @@ export function listDepartments(): CompanyDepartment[] {
   return (
     withTeamDbVal(
       (db: TeamDb) =>
-        (db.prepare('SELECT * FROM company_departments ORDER BY code').all() as DepartmentRow[]).map(
-          rowToDepartment
-        ),
+        (
+          db.prepare('SELECT * FROM company_departments ORDER BY code').all() as DepartmentRow[]
+        ).map(rowToDepartment),
       []
     ) ?? []
   )
@@ -408,13 +427,29 @@ export function listDepartments(): CompanyDepartment[] {
 /** Bộ 7 department khởi tạo — danh sách CHỐT theo plan §1.1/§1.2, KHÔNG suy
  *  luận thêm. headBotId để null hết (không auto-gán head). */
 const DEFAULT_DEPARTMENTS: readonly { code: string; name: string; description: string }[] = [
-  { code: 'executive-office', name: 'Executive Office', description: 'Ban điều hành / lãnh đạo công ty' },
+  {
+    code: 'executive-office',
+    name: 'Executive Office',
+    description: 'Ban điều hành / lãnh đạo công ty'
+  },
   { code: 'product', name: 'Product', description: 'Sản phẩm — discovery, roadmap' },
   { code: 'engineering', name: 'Engineering', description: 'Kỹ thuật — kiến trúc, phát triển' },
-  { code: 'quality-assurance', name: 'Quality Assurance', description: 'Đảm bảo chất lượng — kiểm thử độc lập' },
-  { code: 'devops-infrastructure', name: 'DevOps & Infrastructure', description: 'CI/CD, hạ tầng, vận hành hệ thống' },
+  {
+    code: 'quality-assurance',
+    name: 'Quality Assurance',
+    description: 'Đảm bảo chất lượng — kiểm thử độc lập'
+  },
+  {
+    code: 'devops-infrastructure',
+    name: 'DevOps & Infrastructure',
+    description: 'CI/CD, hạ tầng, vận hành hệ thống'
+  },
   { code: 'research', name: 'Research', description: 'Nghiên cứu kỹ thuật, đánh giá khả thi' },
-  { code: 'support-maintenance', name: 'Support & Maintenance', description: 'Hỗ trợ, bảo trì, tài liệu hoá' }
+  {
+    code: 'support-maintenance',
+    name: 'Support & Maintenance',
+    description: 'Hỗ trợ, bảo trì, tài liệu hoá'
+  }
 ]
 
 /** Seed bộ department khởi tạo — CHỈ khi bảng RỖNG (pattern
@@ -566,7 +601,9 @@ export function addMembership(input: AddMembershipInput): CompanyMembership {
   withTeamDbVal((db: TeamDb) => {
     db.exec('BEGIN')
     try {
-      const bot = db.prepare('SELECT bot_id FROM company_bot_registry WHERE bot_id = ?').get(input.botId)
+      const bot = db
+        .prepare('SELECT bot_id FROM company_bot_registry WHERE bot_id = ?')
+        .get(input.botId)
       if (bot === undefined || bot === null) {
         db.exec('ROLLBACK')
         outcome = { kind: 'missing' }
@@ -631,7 +668,9 @@ export function addMembership(input: AddMembershipInput): CompanyMembership {
     }
   }, null)
   if (outcome === null) {
-    throw new Error('company_memberships: ghi FAIL — team-chat DB không mở được (thấy log [team-db])')
+    throw new Error(
+      'company_memberships: ghi FAIL — team-chat DB không mở được (thấy log [team-db])'
+    )
   }
   const resolved = outcome as MembershipMutationOutcome
   if (resolved.kind === 'conflict') {
@@ -697,7 +736,9 @@ export function endMembership(membershipId: string, actor: string): CompanyMembe
     }
   }, null)
   if (outcome === null) {
-    throw new Error('company_memberships: ghi FAIL — team-chat DB không mở được (thấy log [team-db])')
+    throw new Error(
+      'company_memberships: ghi FAIL — team-chat DB không mở được (thấy log [team-db])'
+    )
   }
   const resolved = outcome as MembershipMutationOutcome
   if (resolved.kind === 'missing') {
@@ -707,7 +748,9 @@ export function endMembership(membershipId: string, actor: string): CompanyMembe
     throw new Error(`company_memberships: endMembership FAIL — ${resolved.message}`)
   }
   if (resolved.kind !== 'ok') {
-    throw new Error(`company_memberships: endMembership FAIL — trạng thái không ngờ ${resolved.kind}`)
+    throw new Error(
+      `company_memberships: endMembership FAIL — trạng thái không ngờ ${resolved.kind}`
+    )
   }
   return resolved.record
 }
@@ -718,7 +761,9 @@ export function listBotMemberships(botId: string): CompanyMembership[] {
       (db: TeamDb) =>
         (
           db
-            .prepare('SELECT * FROM company_memberships WHERE bot_id = ? ORDER BY valid_from, membership_id')
+            .prepare(
+              'SELECT * FROM company_memberships WHERE bot_id = ? ORDER BY valid_from, membership_id'
+            )
             .all(botId) as MembershipRow[]
         ).map(rowToMembership),
       []

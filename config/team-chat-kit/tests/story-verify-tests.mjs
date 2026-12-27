@@ -21,11 +21,10 @@
 // Refresh evidence/fixtures: tests/README-story-verify-refresh.md
 import { spawnSync } from 'node:child_process'
 import { chmodSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
-import { join, dirname, resolve } from 'node:path'
+import { join,  resolve  } from 'node:path'
 import { tmpdir } from 'node:os'
-import { fileURLToPath } from 'node:url'
 
-const testsDir = dirname(fileURLToPath(import.meta.url))
+const testsDir = import.meta.dirname
 const BIN = resolve(testsDir, '../kit/bin/story-verify')
 const SF = 'sf-91-hv'
 
@@ -34,9 +33,9 @@ let fail = 0
 const failures = []
 function check(caseId, name, cond, detail = '') {
   const ok = cond === true
-  if (ok) pass++
-  else fail++, failures.push(`${caseId} ${name}${detail ? ' — ' + detail : ''}`)
-  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ' — ' + (detail || 'assert sai')}`)
+  if (ok) {pass++}
+  else {fail++; failures.push(`${caseId} ${name}${detail ? ` — ${detail}` : ''}`)}
+  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ` — ${  detail || 'assert sai'}`}`)
 }
 
 const GIT = (args, extraEnv) => spawnSync('git', args, { encoding: 'utf8', env: extraEnv ? { ...process.env, ...extraEnv } : process.env })
@@ -79,8 +78,8 @@ Tasks: task-a
 function makeOrcaStub(dir, wtJson) {
   const stub = join(dir, 'orca-stub.sh')
   writeFileSync(stub, `#!/usr/bin/env bash
-case "\$1 \$2" in
-  "worktree list") printf '%s' "\$STUB_WT_JSON" ;;
+case "$1 $2" in
+  "worktree list") printf '%s' "$STUB_WT_JSON" ;;
   "linear issue"*) printf '{"result":{"issue":{"state":{"name":"Done"}},"comments":{"nodes":[]}}}' ;;
   *) printf '{}' ;;
 esac

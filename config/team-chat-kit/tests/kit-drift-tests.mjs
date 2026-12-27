@@ -17,7 +17,7 @@ const BIN = join(realKitRoot, 'bin', 'kit-drift-deploy')
 
 function tempDir(tag) {
   const dir = mkdtempSync(join(tmpdir(), `kit-drift-${tag}-`))
-  if (!dir.startsWith(tmpdir())) throw new Error('temp root ngoài tmpdir — dừng')
+  if (!dir.startsWith(tmpdir())) {throw new Error('temp root ngoài tmpdir — dừng')}
   return dir
 }
 
@@ -34,10 +34,10 @@ const manifest = JSON.parse(readFileSync(join(srcKitRoot, 'kit.json'), 'utf8'))
   const declared = new Set(manifest.provides.filter(e => e?.type === 'bin').map(e => e.name))
   const { readdirSync } = await import('node:fs')
   for (const f of readdirSync(join(srcKitRoot, 'bin'), { withFileTypes: true })) {
-    if (!f.isFile() || f.name.startsWith('.') || declared.has(f.name)) continue
+    if (!f.isFile() || f.name.startsWith('.') || declared.has(f.name)) {continue}
     manifest.provides.push({ type: 'bin', name: f.name, description: 'fixture declaration cho test (đĩa thiếu entry)' })
   }
-  writeFileSync(join(srcKitRoot, 'kit.json'), JSON.stringify(manifest, null, 2) + '\n')
+  writeFileSync(join(srcKitRoot, 'kit.json'), `${JSON.stringify(manifest, null, 2)  }\n`)
 }
 const sourceHash = String(manifest.kitHash || '').trim()
 ok(sourceHash, 'kit.json nguồn phải có kitHash để test drift')
@@ -49,7 +49,7 @@ function driftClaudeRoot(tag, { markerText = `0.0.0:ffffffffffffffff`, withMarke
   writeFileSync(join(claude, 'bin', '.kit-provides.json'), sidecarRaw ?? JSON.stringify({
     provides: ['hook-session-start'], srcKitRoot, kitHash: sourceHash,
   }))
-  if (withMarker) writeFileSync(join(claude, '.story-team-kit-version'), markerText)
+  if (withMarker) {writeFileSync(join(claude, '.story-team-kit-version'), markerText)}
   return claude
 }
 

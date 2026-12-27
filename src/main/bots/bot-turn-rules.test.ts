@@ -28,12 +28,20 @@ function chat(launch: { delivered: boolean; recorded: string | null }) {
     writeText: async () => false
   }
   const context = createBotTurnContext(fs)
-  context.launched('s1', 'bot-1', FOLDER, { soul: 'Be brief.', memory: '- a fact' }, true, {
-    block: BLOCK,
-    name: 'Scout',
-    rebuilt: false,
-    ...launch
-  }, false)
+  context.launched(
+    's1',
+    'bot-1',
+    FOLDER,
+    { soul: 'Be brief.', memory: '- a fact' },
+    true,
+    {
+      block: BLOCK,
+      name: 'Scout',
+      rebuilt: false,
+      ...launch
+    },
+    false
+  )
   return context
 }
 

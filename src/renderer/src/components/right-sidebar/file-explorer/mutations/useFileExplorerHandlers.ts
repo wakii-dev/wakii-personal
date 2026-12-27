@@ -242,6 +242,7 @@ export function useFileExplorerHandlers({
       runtimeEnvironmentId,
       canToggleDirectories,
       loadDir,
+      settlePendingDirToggle,
       markPathAsDirectory,
       openFile,
       statPath,

@@ -3,7 +3,7 @@
 // vào pane captain (1 lần/5 phút, kv chống spam; reset mốc khi tin captain mới
 // hoặc tickets đổi state). Test mock toàn bộ seams — KHÔNG đụng DB/pane thật.
 import { describe, expect, it } from 'vitest'
-import { createCaptainReprompt, repromptText, CAPTAIN_REPROMPT_TEXT } from './captain-reprompt.mjs'
+import { createCaptainReprompt,  repromptText } from './captain-reprompt.mjs'
 
 const IDLE_MS = 5 * 60_000
 
@@ -138,8 +138,8 @@ describe('captain-reprompt — HOI-55 slice B: wake mang ngữ cảnh ticket', (
       [{ identifier: 'HOI-55', status: 'queued', title: 'Trị 4 điểm yếu delivery' }],
       '🔄 poll: fetched 0 · mới 0 · tickets [HOI-55:queued]',
     )
-    expect(txt).toBe(T + '\nĐang chờ: HOI-55 queued — Trị 4 điểm yếu delivery'
-      + ' — tin room mới nhất: 🔄 poll: fetched 0 · mới 0 · tickets [HOI-55:queued]')
+    expect(txt).toBe(`${T  }\nĐang chờ: HOI-55 queued — Trị 4 điểm yếu delivery`
+      + ` — tin room mới nhất: 🔄 poll: fetched 0 · mới 0 · tickets [HOI-55:queued]`)
   })
 
   it('snapshot: không ticket → giữ nguyên text cũ', () => {
@@ -166,14 +166,14 @@ describe('captain-reprompt — HOI-55 slice B: wake mang ngữ cảnh ticket', (
     t += 6 * 60_000
     const out = await rp.checkTick('orca')
     expect(out.injected).toBe(true)
-    const expected = T + '\nĐang chờ: HOI-55 queued — Trị 4 điểm yếu — tin room mới nhất: 🔄 poll: fetched 0 · mới 0'
+    const expected = `${T  }\nĐang chờ: HOI-55 queued — Trị 4 điểm yếu — tin room mới nhất: 🔄 poll: fetched 0 · mới 0`
     expect(injects[0]).toBe(expected)
     expect(announces[0]).toBe(expected)
   })
 
   it('seam lastRoomMessage chưa wire (host cũ) → vẫn ghép dòng Đang chờ, bỏ tin room', async () => {
     expect(repromptText([{ identifier: 'HOI-20', status: 'building' }], '')).toBe(
-      T + '\nĐang chờ: HOI-20 building')
+      `${T  }\nĐang chờ: HOI-20 building`)
   })
 })
 

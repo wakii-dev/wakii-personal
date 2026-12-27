@@ -25,7 +25,10 @@ const GUARD: FileExplorerOperationGuard = {
 function makeIo(files: Record<string, string>) {
   const contents = new Map(Object.entries(files))
   const stats = new Map(
-    Object.entries(files).map(([path, content]) => [path, { size: content.length, isDirectory: false, mtime: 1 }])
+    Object.entries(files).map(([path, content]) => [
+      path,
+      { size: content.length, isDirectory: false, mtime: 1 }
+    ])
   )
   return {
     stat: vi.fn(async (filePath: string) => {
@@ -80,7 +83,11 @@ describe('executeFileReplaceAll', () => {
     const [op] = params.callbacks.finish.mock.calls[0]
     expect(op?.kind).toBe('replace-all')
     expect(op?.files).toHaveLength(1)
-    expect(op?.files[0]).toMatchObject({ filePath: '/wt/a.md', oldContent: 'foo', newContent: 'baz' })
+    expect(op?.files[0]).toMatchObject({
+      filePath: '/wt/a.md',
+      oldContent: 'foo',
+      newContent: 'baz'
+    })
     expect(params.callbacks.notifySummary).toHaveBeenCalledTimes(1)
     expect(params.callbacks.notifySummary.mock.calls[0][0].counts.replaced).toBe(1)
   })

@@ -10,9 +10,8 @@ import { spawnSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync, readFileSync, mkdirSync, rmSync, existsSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
-import { fileURLToPath } from 'node:url'
 
-const testsDir = dirname(fileURLToPath(import.meta.url))
+const testsDir = import.meta.dirname
 const BIN = resolve(testsDir, '../kit/bin/workfront-driver')
 
 let pass = 0
@@ -20,15 +19,15 @@ let fail = 0
 const failures = []
 function check(caseId, name, cond, detail = '') {
   const ok = cond === true
-  if (ok) pass++
-  else fail++, failures.push(`${caseId} ${name}${detail ? ' — ' + detail : ''}`)
-  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ' — ' + (detail || 'assert sai')}`)
+  if (ok) {pass++}
+  else {fail++; failures.push(`${caseId} ${name}${detail ? ` — ${detail}` : ''}`)}
+  console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${caseId} ${name}${ok ? '' : ` — ${  detail || 'assert sai'}`}`)
 }
 
 const TMP_ROOTS = []
 function tempDir(tag) {
   const dir = mkdtempSync(join(tmpdir(), `driver-resolve-${tag}-`))
-  if (!dir.startsWith(tmpdir())) throw new Error('temp ngoài tmpdir — dừng')
+  if (!dir.startsWith(tmpdir())) {throw new Error('temp ngoài tmpdir — dừng')}
   TMP_ROOTS.push(dir)
   return dir
 }
@@ -38,7 +37,7 @@ const git = (repo, args) => spawnSync('git', args, { cwd: repo, encoding: 'utf8'
 
 function wakiiDoc(states, dest = 'story/fi900-fix') {
   const nodes = [{ id: 'epic', kind: 'epic', title: 'FI-900 — fixture', state: 'in-progress' }]
-  for (const [id, st] of Object.entries(states)) nodes.push({ id, kind: 'sf', title: id, state: st, tier: 0 })
+  for (const [id, st] of Object.entries(states)) {nodes.push({ id, kind: 'sf', title: id, state: st, tier: 0 })}
   return {
     wakiiMindmap: 1,
     meta: { story: 'FI-900 — fixture', epic: 'FI-900', dest, generatedAt: '2026-10-04T00:00:00Z', generator: 'story-mindmap 1.0.0' },
@@ -132,10 +131,10 @@ function runDriver(repo, slug, env = {}) {
 }
 
 // dọn fixture tmp (repo + worktree + fake HOME thật — không dọn là tích müll)
-for (const r of TMP_ROOTS) rmSync(r, { recursive: true, force: true })
+for (const r of TMP_ROOTS) {rmSync(r, { recursive: true, force: true })}
 
 console.log(`\nworkfront-driver-resolve: ${pass} pass, ${fail} fail`)
 if (fail > 0) {
-  console.error('FAILURES:\n' + failures.map(f => '  - ' + f).join('\n'))
+  console.error(`FAILURES:\n${  _failures.map(_f => `  - ${f}`).join('\n')}`)
   process.exit(1)
 }

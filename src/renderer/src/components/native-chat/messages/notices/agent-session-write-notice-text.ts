@@ -70,22 +70,16 @@ const SENTENCES: Record<AgentSessionWriteNoticeSentence, () => string> = {
   savedInOtherFolder: () =>
     translate('components.native-chat.writeNotice.savedInOtherFolder', COPY.savedInOtherFolder),
   savedByNewerOrca: () =>
-    translate('components.native-chat.writeNotice.savedByNewerWakii', COPY.savedByNewerOrca),
+    translate('components.native-chat.writeNotice.savedByNewerOrca', COPY.savedByNewerOrca),
   updateOrcaToKeepUsing: () =>
     translate(
-      'components.native-chat.writeNotice.updateWakiiToKeepUsing',
+      'components.native-chat.writeNotice.updateOrcaToKeepUsing',
       COPY.updateOrcaToKeepUsing
     ),
   chatSavedByNewerOrca: () =>
-    translate(
-      'components.native-chat.writeNotice.chatSavedByNewerWakii',
-      COPY.chatSavedByNewerOrca
-    ),
+    translate('components.native-chat.writeNotice.chatSavedByNewerOrca', COPY.chatSavedByNewerOrca),
   updateOrcaToOpenChat: () =>
-    translate(
-      'components.native-chat.writeNotice.updateWakiiToOpenChat',
-      COPY.updateOrcaToOpenChat
-    ),
+    translate('components.native-chat.writeNotice.updateOrcaToOpenChat', COPY.updateOrcaToOpenChat),
   unsupported: () => translate('components.native-chat.writeNotice.unsupported', COPY.unsupported),
   notAvailable: () =>
     translate('components.native-chat.writeNotice.notAvailable', COPY.notAvailable),

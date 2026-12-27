@@ -48,4 +48,5 @@ không `show()`/`showInactive()`/`bringToFront()`/`app.focus()`. Screenshot rend
 Chi tiết xem: kit skill `electron-renderer` + AGENTS.md mục **Electron UI Validation**.
 
 ## 6 · Skills — frontend-design
+
 `frontend-design`: dùng bản user-level (`~/.claude/skills`), repo không giữ bản copy.

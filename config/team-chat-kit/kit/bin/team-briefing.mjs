@@ -12,7 +12,7 @@ import { collectBriefing, renderBriefing } from '../../lib/briefing.mjs'
 function main(argv) {
   let room = ''
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === '--room') room = argv[++i]
+    if (argv[i] === '--room') {room = argv[++i]}
     else { console.error(`team-briefing: flag lạ '${argv[i]}' — dùng --room <room>`); process.exit(2) }
   }
   if (!room) { console.error('team-briefing: thiếu --room <room>'); process.exit(2) }
@@ -23,4 +23,4 @@ function main(argv) {
   } finally { db.close() }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv.slice(2))
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {main(process.argv.slice(2))}

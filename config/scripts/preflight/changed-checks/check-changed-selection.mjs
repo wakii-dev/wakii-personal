@@ -125,9 +125,7 @@ const RATCHET_INPUTS = {
 export const VERIFY_CHECKS = [
   {
     name: 'portal contract conformance',
-    args: [
-      'config/team-chat-kit/kit/tests/portal-conformance.test.mjs'
-    ],
+    args: ['config/team-chat-kit/kit/tests/portal-conformance.test.mjs'],
     inputs: ['config/team-chat-kit/', 'src/main/team-chat/']
   },
   {

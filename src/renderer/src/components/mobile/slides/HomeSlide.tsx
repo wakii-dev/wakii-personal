@@ -199,7 +199,14 @@ function HomeSectionRow({
 function OrcaLogo(): React.JSX.Element {
   return (
     <svg viewBox="0 0 128 128" fill="none" aria-hidden>
-      <path d="M26 42 L44 88 L64 48 L84 88 L102 42" stroke="currentColor" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" transform="translate(-3 -1)" />
+      <path
+        d="M26 42 L44 88 L64 48 L84 88 L102 42"
+        stroke="currentColor"
+        stroke-width="13"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        transform="translate(-3 -1)"
+      />
       <circle cx="106" cy="86" r="8.5" fill="currentColor" />
     </svg>
   )

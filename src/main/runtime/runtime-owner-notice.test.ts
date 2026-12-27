@@ -38,7 +38,19 @@ describe('owner notices', () => {
   it('shows a banner and sends phones a plugin notice, with no agent state', () => {
     const { notifications, banners, sent } = controller()
 
-    notifications.dispatchOwnerNotice(notice, { enabled: true, agentTaskComplete: false, agentNeedsInput: false, terminalBell: false, suppressWhenFocused: false, customSoundId: 'system', customSoundPath: null, customSoundVolume: 100, mutedNotificationSourceIds: [], notifyHiddenWorkspaces: true, dockUnreadBadge: false })
+    notifications.dispatchOwnerNotice(notice, {
+      enabled: true,
+      agentTaskComplete: false,
+      agentNeedsInput: false,
+      terminalBell: false,
+      suppressWhenFocused: false,
+      customSoundId: 'system',
+      customSoundPath: null,
+      customSoundVolume: 100,
+      mutedNotificationSourceIds: [],
+      notifyHiddenWorkspaces: true,
+      dockUnreadBadge: false
+    })
 
     expect(banners).toEqual([{ title: notice.title, body: notice.body }])
     expect(sent).toEqual([
@@ -59,7 +71,22 @@ describe('owner notices', () => {
   it('shows only the banner when the phone already heard it', () => {
     const { notifications, banners, sent } = controller()
 
-    notifications.dispatchOwnerNotice({ ...notice, phone: false }, { enabled: true, agentTaskComplete: false, agentNeedsInput: false, terminalBell: false, suppressWhenFocused: false, customSoundId: 'system', customSoundPath: null, customSoundVolume: 100, mutedNotificationSourceIds: [], notifyHiddenWorkspaces: true, dockUnreadBadge: false })
+    notifications.dispatchOwnerNotice(
+      { ...notice, phone: false },
+      {
+        enabled: true,
+        agentTaskComplete: false,
+        agentNeedsInput: false,
+        terminalBell: false,
+        suppressWhenFocused: false,
+        customSoundId: 'system',
+        customSoundPath: null,
+        customSoundVolume: 100,
+        mutedNotificationSourceIds: [],
+        notifyHiddenWorkspaces: true,
+        dockUnreadBadge: false
+      }
+    )
 
     expect(banners).toHaveLength(1)
     expect(sent).toEqual([])
@@ -68,7 +95,22 @@ describe('owner notices', () => {
   it('sends only the phone notice when the windows already show it', () => {
     const { notifications, banners, sent } = controller()
 
-    notifications.dispatchOwnerNotice({ ...notice, desktop: false }, { enabled: true, agentTaskComplete: false, agentNeedsInput: false, terminalBell: false, suppressWhenFocused: false, customSoundId: 'system', customSoundPath: null, customSoundVolume: 100, mutedNotificationSourceIds: [], notifyHiddenWorkspaces: true, dockUnreadBadge: false })
+    notifications.dispatchOwnerNotice(
+      { ...notice, desktop: false },
+      {
+        enabled: true,
+        agentTaskComplete: false,
+        agentNeedsInput: false,
+        terminalBell: false,
+        suppressWhenFocused: false,
+        customSoundId: 'system',
+        customSoundPath: null,
+        customSoundVolume: 100,
+        mutedNotificationSourceIds: [],
+        notifyHiddenWorkspaces: true,
+        dockUnreadBadge: false
+      }
+    )
 
     expect(banners).toEqual([])
     expect(sent).toHaveLength(1)
@@ -77,7 +119,19 @@ describe('owner notices', () => {
   it('says nothing while notifications are off', () => {
     const { notifications, banners, sent } = controller()
 
-    notifications.dispatchOwnerNotice(notice, { enabled: false, agentTaskComplete: false, agentNeedsInput: false, terminalBell: false, suppressWhenFocused: false, customSoundId: 'system', customSoundPath: null, customSoundVolume: 100, mutedNotificationSourceIds: [], notifyHiddenWorkspaces: true, dockUnreadBadge: false })
+    notifications.dispatchOwnerNotice(notice, {
+      enabled: false,
+      agentTaskComplete: false,
+      agentNeedsInput: false,
+      terminalBell: false,
+      suppressWhenFocused: false,
+      customSoundId: 'system',
+      customSoundPath: null,
+      customSoundVolume: 100,
+      mutedNotificationSourceIds: [],
+      notifyHiddenWorkspaces: true,
+      dockUnreadBadge: false
+    })
 
     expect(banners).toEqual([])
     expect(sent).toEqual([])
@@ -87,9 +141,48 @@ describe('owner notices', () => {
     vi.useFakeTimers()
     const { notifications, sent } = controller()
 
-    notifications.dispatchOwnerNotice(notice, { enabled: true, agentTaskComplete: false, agentNeedsInput: false, terminalBell: false, suppressWhenFocused: false, customSoundId: 'system', customSoundPath: null, customSoundVolume: 100, mutedNotificationSourceIds: [], notifyHiddenWorkspaces: true, dockUnreadBadge: false })
-    notifications.dispatchOwnerNotice(notice, { enabled: true, agentTaskComplete: false, agentNeedsInput: false, terminalBell: false, suppressWhenFocused: false, customSoundId: 'system', customSoundPath: null, customSoundVolume: 100, mutedNotificationSourceIds: [], notifyHiddenWorkspaces: true, dockUnreadBadge: false })
-    notifications.dispatchOwnerNotice({ ...notice, id: 'other' }, { enabled: true, agentTaskComplete: false, agentNeedsInput: false, terminalBell: false, suppressWhenFocused: false, customSoundId: 'system', customSoundPath: null, customSoundVolume: 100, mutedNotificationSourceIds: [], notifyHiddenWorkspaces: true, dockUnreadBadge: false })
+    notifications.dispatchOwnerNotice(notice, {
+      enabled: true,
+      agentTaskComplete: false,
+      agentNeedsInput: false,
+      terminalBell: false,
+      suppressWhenFocused: false,
+      customSoundId: 'system',
+      customSoundPath: null,
+      customSoundVolume: 100,
+      mutedNotificationSourceIds: [],
+      notifyHiddenWorkspaces: true,
+      dockUnreadBadge: false
+    })
+    notifications.dispatchOwnerNotice(notice, {
+      enabled: true,
+      agentTaskComplete: false,
+      agentNeedsInput: false,
+      terminalBell: false,
+      suppressWhenFocused: false,
+      customSoundId: 'system',
+      customSoundPath: null,
+      customSoundVolume: 100,
+      mutedNotificationSourceIds: [],
+      notifyHiddenWorkspaces: true,
+      dockUnreadBadge: false
+    })
+    notifications.dispatchOwnerNotice(
+      { ...notice, id: 'other' },
+      {
+        enabled: true,
+        agentTaskComplete: false,
+        agentNeedsInput: false,
+        terminalBell: false,
+        suppressWhenFocused: false,
+        customSoundId: 'system',
+        customSoundPath: null,
+        customSoundVolume: 100,
+        mutedNotificationSourceIds: [],
+        notifyHiddenWorkspaces: true,
+        dockUnreadBadge: false
+      }
+    )
 
     expect(sent.map((event) => event.type === 'notification' && event.notificationId)).toEqual([
       notice.id,

@@ -24,11 +24,7 @@ let PREV_PERM_MODE: string | undefined
 function seedSessionFile() {
   // session transcript fake: <cfg>/projects/<enc-cwd>/<sid>.jsonl — sessionValid
   // chỉ existsSync, nội dung không cần parse
-  const sessDir = join(
-    process.env.WAKII_CLAUDE_HOME!,
-    'projects',
-    encodeCwdProject(CWD)
-  )
+  const sessDir = join(process.env.WAKII_CLAUDE_HOME!, 'projects', encodeCwdProject(CWD))
   mkdirSync(sessDir, { recursive: true })
   writeFileSync(join(sessDir, `${SESSION_ID}.jsonl`), '[]\n')
 }
@@ -43,9 +39,7 @@ function seedDb() {
       identifier: 'BO-001C-R',
       title: 'seed respawn'
     })
-    db.prepare(
-      "INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (?, ?, ?)"
-    ).run(
+    db.prepare('INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (?, ?, ?)').run(
       `captain.session.${ROOM}`,
       JSON.stringify({ sessionId: SESSION_ID, cwd: CWD, at: Date.now() }),
       Date.now()
@@ -140,9 +134,7 @@ describe('BO-001C — captain respawn theo seam ORCA_CHAT_PERMISSION_MODE', () =
       expect(out.mode).toBe('resume')
       const create = cliCalls.find((c) => c.args[1] === 'create')!
       const cmd = create.args[create.args.indexOf('--command') + 1]!
-      expect(cmd).toBe(
-        `claude --resume ${SESSION_ID} --dangerously-skip-permissions`
-      )
+      expect(cmd).toBe(`claude --resume ${SESSION_ID} --dangerously-skip-permissions`)
     } finally {
       if (PREV_PERM_MODE === undefined) {
         delete process.env.ORCA_CHAT_PERMISSION_MODE

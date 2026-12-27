@@ -11,7 +11,7 @@ vi.mock('node:child_process', () => ({
     execFileCalls.push({ bin, args, options })
     // mô phỏng callback成功 shape {ok, result} cho list/project-list/team-states
     const stdout = args[0] === 'comment' ? 'ok' : JSON.stringify({ ok: true, result: args[0] === 'list' ? { issues: [] } : args[0] === 'team' ? { states: [] } : { projects: [] } })
-    if (typeof options === 'function') options = cb, cb = options
+    if (typeof options === 'function') {options = cb}
     queueMicrotask(() => cb(null, stdout, ''))
   },
 }))

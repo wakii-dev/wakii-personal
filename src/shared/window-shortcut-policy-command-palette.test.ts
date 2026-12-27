@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { resolveWindowShortcutAction, type WindowShortcutInput } from './keybindings/window-shortcut-policy'
+import {
+  resolveWindowShortcutAction,
+  type WindowShortcutInput
+} from './keybindings/window-shortcut-policy'
 import type { KeybindingMatchOptions } from './keybindings/types'
 
 describe('command palette terminal yield (SF-1)', () => {
