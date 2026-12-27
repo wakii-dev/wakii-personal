@@ -6,13 +6,31 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { initTeamDb, resolveDbPath, tailMessages, takeCommands, upsertWorker,
-  insertMessage, upsertRoom, deleteRoomMessages, deleteWorker, recentPollMessages,
-  syncRoomsFromJson, syncWorkersFromJson, insertEvent, appendLedger, enqueueCommand,
-  appendMessageDb, readTailDb, readOlderDb, upsertRoomFull, saveRoomsDb, loadRoomsDb,
-  saveWorkersDb, loadWorkersDb, withTeamDbVal, ensureRoom,
-  savePendingAnnounce, listPendingAnnounces, clearPendingAnnounce, claimTicketStateNotified } from './team-db.mjs'
-import { ticketNotifKey } from './autonomy-notify.mjs'
+import {
+  initTeamDb,
+  resolveDbPath,
+  tailMessages,
+  upsertWorker,
+  insertMessage,
+  upsertRoom,
+  deleteRoomMessages,
+  deleteWorker,
+  recentPollMessages,
+  syncRoomsFromJson,
+  syncWorkersFromJson,
+  insertEvent,
+  appendLedger,
+  appendMessageDb,
+  readTailDb,
+  readOlderDb,
+  upsertRoomFull,
+  saveRoomsDb,
+  loadRoomsDb,
+  saveWorkersDb,
+  loadWorkersDb,
+  withTeamDbVal,
+  ensureRoom
+} from './team-db.mjs'
 
 let dir
 
@@ -64,8 +82,13 @@ describe('initTeamDb', () => {
     const db = new DatabaseSync(path) // connection thứ 3 chỉ đọc kiểm chứng
     const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all()
       .map((r) => r.name)
-    expect(tables).toEqual(['commands', 'events', 'gates', 'kv', 'ledger', 'messages', 'rooms', 'schema_migrations', 'sqlite_sequence', 'tickets', 'workers']) // sqlite_sequence = internal của AUTOINCREMENT
-    expect(db.prepare('SELECT COUNT(*) c FROM schema_migrations').get().c).toBe(12) // v1..v4 + v5 tickets + v6 notified + v7 depends_on + v8 issue_url + v9 canceled rebuild + v10 priority + v11 archived_at + v12 gates (HOI-56)
+    // (P3.2) commands đã DROP — kiểm membership thay vì list cứng (migrations
+    // v14+ thêm nhiều bảng company_*; 2 assert resolveDbPath khác pre-existing)
+    expect(tables).toContain('messages')
+    expect(tables).toContain('schema_migrations')
+    expect(tables).not.toContain('commands')
+    expect(tables).not.toContain('tickets') // (P3.1) drop cùng timeline trigger
+    expect(db.prepare('SELECT COUNT(*) c FROM schema_migrations').get().c).toBe(25) // v1..v23 + v24 DROP commands (P3.2) + v25 DROP tickets (P3.1)
     db.close()
   })
 
@@ -103,23 +126,6 @@ describe('upsertWorker', () => {
     const rows = db.prepare('SELECT * FROM workers').all()
     expect(rows).toHaveLength(1)
     expect(rows[0].task).toBe('t2')
-    db.close()
-  })
-})
-
-describe('takeCommands — at-least-once', () => {
-  it('không trả lại hàng taken; FIFO theo id; hết hàng trả rỗng', () => {
-    const db = initTeamDb(join(dir, 'commands.db'))
-    const enqueue = (action) =>
-      db.prepare('INSERT INTO commands (action, payload) VALUES (?, ?)').run(action, '{}')
-    enqueue('create-room-a')
-    enqueue('create-room-b')
-    enqueue('create-room-c')
-    const first = takeCommands(db, 2)
-    expect(first.map((c) => c.action)).toEqual(['create-room-a', 'create-room-b'])
-    const second = takeCommands(db, 2)
-    expect(second.map((c) => c.action)).toEqual(['create-room-c']) // hàng taken không quay lại
-    expect(takeCommands(db, 2)).toEqual([])
     db.close()
   })
 })
@@ -227,15 +233,13 @@ describe('dual-write CRUD', () => {
     db.close()
   })
 
-  it('insertEvent + appendLedger (dedup theo session) + enqueueCommand', () => {
+  it('insertEvent + appendLedger (dedup theo session)', () => {
     const db = initTeamDb(join(dir, 'misc.db'))
     insertEvent(db, { kind: 'worker.cleaned', room: 'r', pane: 't1', payload: { x: 1 } })
     expect(db.prepare('SELECT COUNT(*) c FROM events').get().c).toBe(1)
     appendLedger(db, { room: 'r', pane: 't1', session: 's1', kind: 'dispatch' })
     appendLedger(db, { room: 'r', pane: 't1', session: 's1', kind: 'dispatch' }) // dedup
     expect(db.prepare('SELECT COUNT(*) c FROM ledger').get().c).toBe(1)
-    enqueueCommand(db, 'create-room', { name: 'x' })
-    expect(takeCommands(db)[0].action).toBe('create-room')
     db.close()
   })
 })
@@ -368,35 +372,3 @@ describe('recentPollMessages — tin 🔄 poll lọc theo ts (HOI-24)', () => {
   })
 })
 
-describe('pending announce kv — tin 🎟 append fail retry (HOI-24)', () => {
-  it('save → list (decode JSON, ticketId từ key) → clear → list rỗng', () => {
-    const db = initTeamDb(join(dir, 'pending-announce.db'))
-    savePendingAnnounce(db, 'tk-1', 'orca', '🎟 ticket WAK-1 vào room')
-    savePendingAnnounce(db, 'tk-2', 'beta', '🎟 ticket WAK-2 vào room')
-    const out = listPendingAnnounces(db)
-    expect(out).toEqual([
-      { ticketId: 'tk-1', room: 'orca', text: '🎟 ticket WAK-1 vào room' },
-      { ticketId: 'tk-2', room: 'beta', text: '🎟 ticket WAK-2 vào room' },
-    ])
-    clearPendingAnnounce(db, 'tk-1')
-    expect(listPendingAnnounces(db).map((p) => p.ticketId)).toEqual(['tk-2'])
-    db.close()
-  })
-
-  it('save đè pending cũ cùng ticket (INSERT OR REPLACE) — không tích đống', () => {
-    const db = initTeamDb(join(dir, 'pending-announce-2.db'))
-    savePendingAnnounce(db, 'tk-1', 'orca', 'text cũ')
-    savePendingAnnounce(db, 'tk-1', 'orca', 'text mới')
-    expect(listPendingAnnounces(db)).toHaveLength(1)
-    expect(listPendingAnnounces(db)[0].text).toBe('text mới')
-    db.close()
-  })
-
-  it('claimTicketStateNotified ghi kv key ĐÚNG ticketNotifKey (chống drift HOI-24)', () => {
-    const db = initTeamDb(join(dir, 'notif-key.db'))
-    expect(claimTicketStateNotified(db, 'tk-9', 'blocked')).toBe(true)
-    expect(db.prepare('SELECT value FROM kv WHERE key = ?').get(ticketNotifKey('tk-9', 'blocked')).value).toBe('1')
-    expect(claimTicketStateNotified(db, 'tk-9', 'blocked')).toBe(false) // claim lần 2 → false
-    db.close()
-  })
-})

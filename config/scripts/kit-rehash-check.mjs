@@ -33,7 +33,8 @@ if (process.env.KIT_REHASH_SKIP === '1') {
 
 // bash -n fence (08/11: merge kit sót conflict marker trong bins — bash vỡ mà
 // manifest không bắt): mọi bin staged có shebang bash/sh phải parse pass.
-const stagedBins = staged.filter((f) => f.startsWith(`${KIT_DIR}/bin/`))
+// Staged deletions appear in the list with no file on disk — skip them.
+const stagedBins = staged.filter((f) => f.startsWith(`${KIT_DIR}/bin/`) && fs.existsSync(f))
 for (const bin of stagedBins) {
   const shebang = fs.readFileSync(bin, 'utf8').split('\n', 1)[0]
   if (!/#![^\n]*\b(bash|sh)\b/.test(shebang)) {

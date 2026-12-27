@@ -40,13 +40,6 @@ const BINS = [
     gate: new RegExp(`\\$\{${SEAM}:-}" = "full-access`, 's'),
     defaultEmpty: /CLAUDE_PERM_ARGS=""/,
     defaultLine: /CLAUDE_PERM_ARGS=/
-  },
-  {
-    id: 'B3',
-    file: join(kitBin, 'autonomy-cron-run.sh'),
-    gate: new RegExp(`\\$\{${SEAM}:-}" = "full-access`, 's'),
-    defaultEmpty: /perm_args=""/,
-    defaultLine: /perm_args=/
   }
 ]
 

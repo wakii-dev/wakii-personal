@@ -153,7 +153,7 @@ test('P6.1 conformance: replay send tagged → gate → resolve → marker → e
 })
 
 // ── (tk_2d5b70af60) 4 assert mở rộng — mỗi cái bắt 1 lớp giả định gãy thật ──
-import { assertCanonicalAppData, assertCliFlagParity, assertRunOwnership, assertSchemaPairs, assertNoOrphanDag, findOrphanDagTasks } from '../../lib/conformance-asserts.mjs'
+import { assertCanonicalAppData, assertCliFlagParity, assertRunOwnership, assertSchemaPairs, assertNoOrphanDag, findOrphanDagTasks, assertNoTeamChatStatusReads } from '../../lib/conformance-asserts.mjs'
 
 test('ASSERT 1 canonical path — fail-loud orca//orca-dev/, accept wakii/', () => {
   const contract = readFileSync(new URL('../../docs/PORTAL-CONTRACT.md', import.meta.url), 'utf8')
@@ -220,4 +220,18 @@ test('ASSERT 5 orphan DAG detect — task ready treo dưới ticket cancelled/fa
   // failed ticket cũng tính
   const orphans = findOrphanDagTasks([{ id: 't', status: 'pending', task_title: 'tk_f/fix' }], [{ id: 'tk_f', status: 'failed' }])
   assert.equal(orphans.length, 1)
+})
+
+test('ASSERT 6 — api/FE đọc status team-chat.db = vi phạm luật 1', () => {
+  const bad = {
+    'services/api/company_gates.py': "rows = _ro_rows(db, \"SELECT id, worktree FROM gates WHERE status='pending'\")  // P0-allow: bin routing lookup",
+    'services/ui-v2/src/x.ts': "const q = sql`SELECT status FROM workers WHERE pane = ?`",
+    'services/api/chat_workers.py': "SELECT payload FROM messages WHERE room = ?", // messages OK
+  }
+  assert.throws(() => assertNoTeamChatStatusReads(bad), /team-chat status read FAIL.*ui-v2\/src\/x\.ts:1/s)
+  const ok = {
+    'services/api/chat_workers.py': "SELECT payload FROM messages WHERE room = ?",
+    'services/api/dag_view.py': "SELECT status FROM dispatch_contexts WHERE assignee = ?",
+  }
+  assert.deepEqual(assertNoTeamChatStatusReads(ok), { offenders: [], checked: 2 })
 })

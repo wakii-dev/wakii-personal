@@ -175,3 +175,31 @@ export function assertNoOrphanDag(orchTasks, cancelledTickets) {
   }
   return { orphans: [], checked: (orchTasks || []).length }
 }
+
+/** ASSERT 6 (P0-DUALDB tk_f6c40aaa35) — api/FE cấm đọc/trích trạng thái từ
+ *  team-chat.db: state PHẢI derive từ orchestration.db (luật 1). team-chat.db
+ *  chỉ còn vai trò messages/rooms/events. Quét nguồn api/FE: câu lệnh
+ *  SELECT/UPDATE truy bảng state (gates/tickets/workers status) → FAIL liệt
+ *  kê từng chỗ. Whitelist: tên bảng messages/rooms/events chỉ log. */
+const TEAMCHAT_STATUS_TABLE_RE = /\b(FROM|UPDATE|JOIN)\s+(?:gates|tickets|workers)\b/i
+
+export function assertNoTeamChatStatusReads(sources) {
+  const offenders = []
+  for (const [file, src] of Object.entries(sources || {})) {
+    const lines = String(src).split('\n')
+    lines.forEach((line, i) => {
+      if (line.includes('guardrail-ignore') || line.includes('P0-allow') || line.trim().startsWith('//')) {
+        return
+      }
+      if (TEAMCHAT_STATUS_TABLE_RE.test(line)) {
+        offenders.push(`${file}:${i + 1}: ${line.trim().slice(0, 100)}`)
+      }
+    })
+  }
+  if (offenders.length) {
+    throw new Error(
+      `team-chat status read FAIL — ${offenders.length} chỗ api/FE đọc trạng thái từ team-chat.db (luật 1: state derive từ orchestration.db):\n${offenders.map((o) => `  ${o}`).join('\n')}`
+    )
+  }
+  return { offenders: [], checked: Object.keys(sources || {}).length }
+}
