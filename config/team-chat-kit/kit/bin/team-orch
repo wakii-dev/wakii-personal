@@ -1312,9 +1312,9 @@ GWPY
     exit 1
     ;;
   gate-resolve)
-    WT=""; PLAN=0; OWNER=0; PASS=()
+    WT=""; PLAN=0; OWNER=0; REJECT=0; PASS=()
     while [ $# -gt 0 ]; do case "$1" in
-      --plan) PLAN=1; shift ;; --owner) OWNER=1; shift ;; --worktree) WT="$2"; shift 2 ;; *) PASS+=("$1"); shift ;;
+      --plan) PLAN=1; shift ;; --owner) OWNER=1; shift ;; --reject) REJECT=1; shift ;; --worktree) WT="$2"; shift 2 ;; *) PASS+=("$1"); shift ;;
     esac; done
     WT="$(bare_wt "$WT")"  # A3: so khớp registration + marker theo cwd TRẦN —
                            # guard đọc key b64(cwd), prefix selector làm gate lệch key
@@ -1367,6 +1367,30 @@ RGPY
         echo "TỪ CHỐI: đây là gate của recipe run (owner duyệt) — bot không tự duyệt. Owner chạy thêm cờ --owner." >&2
         exit 5
       fi
+    fi
+    # (P0-DUALDB tk_f6c40aaa35) --reject: duyệt từ chối qua bin (fence) — marker
+    # GIỮ OPEN (worker vẫn chặn tới plan mới được duyệt — đúng semantics reject),
+    # gates status='rejected' + event gate.rejected. Không nhận --plan cùng lúc.
+    if [ "$REJECT" -eq 1 ] && [ -n "$WT" ]; then
+      python3 - "$DB" "$WT" <<'RJPY'
+import os, sqlite3, sys, time
+db_path, wt = sys.argv[1], sys.argv[2]
+try:
+    db = sqlite3.connect(db_path, timeout=5)
+    db.execute("PRAGMA busy_timeout=5000")
+    cur = db.execute(
+        "UPDATE gates SET status='rejected', resolved_at=? "
+        "WHERE worktree IN (?, ?) AND status='pending' AND kind='plan'",
+        (int(time.time() * 1000), wt, os.path.realpath(wt)))
+    db.commit()
+    print(f"team-orch: gate-reject OK @ {wt} — {cur.rowcount} gate(s) rejected (marker GIỮ OPEN)")
+except Exception as e:
+    print(f"team-orch: gate-reject lỗi: {e}", file=sys.stderr)
+    raise SystemExit(1)
+RJPY
+      emit gate.rejected captain "$(repo_of_cwd)" "" "" "{\"worktree\":\"$WT\"}"
+      TC_R="$HOME/.claude/bin/team-chat"; [ -x "$TC_R" ] || TC_R="$(dirname "$0")/team-chat"
+      exit 0
     fi
     if [ "$PLAN" -eq 1 ] && [ -n "$WT" ]; then
       MP="$(marker "$WT")"
